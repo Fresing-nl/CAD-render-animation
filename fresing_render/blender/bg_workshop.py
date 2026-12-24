@@ -20,10 +20,8 @@ drives its crane. A workshop of the user's own stays as it is; it gets a crane w
 * ``dressed(scene, ws)`` – ``maker_looks.DRESSED``: the hall's own objects get the cut-away (below);
 * ``line(scene)`` – the sentence the panel shows (task 0639c).
 
-**The camera's side:** a camera outside the hall sees the machine through what stands in front of it: the hall's
-walls, roof, doors, columns and lamps (never a floor, the yard or the crane) carry ``CUT_C`` / ``CUT_R``, and every
-look they wear ends in the node group ``GROUP``. An object without these properties is never cut, so another workshop
-that wears the same look stays whole. (Task 0639b puts the doll's house in the group.)
+**The camera's side:** a camera outside the hall sees a cut model, the walls on its side left out
+(``bg_workshop_view``, task 0639b); the looks of what stands in it are in ``bg_workshop_looks``.
 """
 
 from __future__ import annotations
@@ -37,14 +35,12 @@ from mathutils import Vector
 
 from ..core import bg_workshop as core
 from ..core import workshop as W
+from . import bg_workshop_view as VIEW
 
 KIND = core.KIND
 HALL = "fr_bg_hall"                 # on the background's root: the id of the hall that goes with it
 LINE = "fr_bg_line"                 # … the panel's sentence
 SHAPES = "fr_bg_shapes"             # on the contents' and the yard's object: what its mesh was made from
-GROUP = "FR hall cut-away"
-CUT_C, CUT_R = "fr_hall_c", "fr_hall_r"
-NEVER_CUT = ("floor", "slab", "yard", "apron", "marking")
 WEATHER = {"CLEAN": "new", "USED": "used"}       # the panel's Floor row -> the maker's weather
 CHANGED = "Your workshop was changed in the Surroundings maker: it stays as you made it – make it bigger there."
 OWN = "Your workshop from the Surroundings maker stays: the background adds what stands in it."
@@ -102,13 +98,14 @@ def build(scene, s, root, col, lo, hi) -> float:
     t1 = time.perf_counter()
     root[LINE] = words
     _furnish(scene, s, root, col, ws, lo, hi)
-    _keys(scene, root, lo, hi)
+    out_there = _land(scene, s, root, col, ws)
+    _keys(scene)
     TIMES.clear()
     TIMES.update(hall=t1 - t0, contents=time.perf_counter() - t1)
     reach = 0.0
     for x, y in (ws.nodes.values() if ws is not None else ()):
         reach = max(reach, abs(x - root.location.x), abs(y - root.location.y))
-    return 2.0 * reach + core.YARD + 20.0
+    return max(2.0 * reach + core.YARD + 20.0, out_there)
 
 
 def _hall(scene, s, root, lo, hi, have) -> tuple:
@@ -182,10 +179,10 @@ def _crane_in(scene, ws, lo, hi):
 def _shapes(scene, s, root, ws, lo, hi) -> dict:
     """{role: shapes} of what the background itself adds, in its root's frame."""
     if ws is None:
-        return {"contents": [], "yard": []}
+        return {**{r: [] for r in core.ROLES}, "yard": []}
     at = tuple(float(v) for v in root.location)
     room = core.room_with(ws, (lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0)
-    out = {"contents": core.contents(ws, room, lo, hi, at, s.env_detail == "DETAILED") if room else [], "yard": []}
+    out = {**core.by_side(ws, room, lo, hi, at, s.env_detail == "DETAILED"), "yard": []}
     if core.record(ws) is not None:
         try:
             out["yard"] = core.yard(ws, at)
@@ -205,6 +202,25 @@ def _furnish(scene, s, root, col, ws, lo, hi) -> None:
         ob[SHAPES] = _print(shapes)
 
 
+def _land(scene, s, root, col, ws) -> float:
+    """The open ground round the hall, gravel along its walls; none where the Outdoor tab has a terrain (that is the
+    ground). Returns how far it reaches."""
+    from ..core import open_ground
+    from . import outdoor_looks
+    from . import surroundings as SB
+    if ws is None or not ws.nodes or SB._terrain(scene) is not None:
+        return 0.0
+    xs, ys = [p[0] for p in ws.nodes.values()], [p[1] for p in ws.nodes.values()]
+    half, mid = ((max(xs) - min(xs)) / 2.0, (max(ys) - min(ys)) / 2.0), ((max(xs) + min(xs)) / 2.0, (max(ys) + min(ys)) / 2.0)
+    room = core.room_with(ws, *root.location[:2])
+    ob = SB._shapes_object("FR Workshop: land", "land", core.land(*half, s.env_detail == "DETAILED"), col, root)
+    level = W.room_level(ws, room) if room else float(root.location.z)
+    ob.location = (mid[0] - root.location.x, mid[1] - root.location.y, level - root.location.z)
+    ob[outdoor_looks.PAD] = (half[0] + 3.0, half[1] + 3.0, 0.0)
+    ob[outdoor_looks.PAD + "_at"] = (0.0, 0.0, 0.0)
+    return open_ground.RADIUS * 1.03
+
+
 def _refurnish(scene, s, root, ws) -> int:
     """The same objects with what they hold now (the maker moved a wall or a door). Returns how many changed."""
     from . import surroundings as SB
@@ -213,13 +229,16 @@ def _refurnish(scene, s, root, ws) -> int:
     n = 0
     for role, shapes in _shapes(scene, s, root, ws, lo, hi).items():
         ob = have.get(role)
-        if ob is None or ob.get(SHAPES) == _print(shapes):
+        if ob is not None and ob.get(SHAPES) == _print(shapes):
             continue
-        SB._rewrite_shapes(ob, shapes)
+        if ob is None:                                      # (a project from before task 0639b had one object for all)
+            ob = SB._shapes_object(f"FR Workshop: {role}", role, shapes, root.users_collection[0], root)
+        else:
+            SB._rewrite_shapes(ob, shapes)
         ob[SHAPES] = _print(shapes)
         n += 1
     if n:
-        _keys(scene, root, lo, hi)
+        _keys(scene)
     return n
 
 
@@ -347,7 +366,7 @@ def check_test(scene) -> str:
     j = MD.joint(scene, door.id) if door is not None else None
     need(j is not None and joints.get_value(j) > 0.95 * joints.limits(j)[1], "the end door is not open")
     parts = {ob.get(SB.TAG): len(ob.data.polygons) for ob in SB._objects(scene)}
-    need(parts.get("contents", 0) > 100 and parts.get("yard", 0) > 0, "no welding bays, racks or yard")
+    need(sum(parts.get(r, 0) for r in core.ROLES) > 100 and parts.get("yard", 0) > 0, "no welding bays, racks or yard")
     need(len(scene.fresing.lead_motions) >= 1, "no Lift and move for the crane")
     xs, ys = [p[0] for p in ws.nodes.values()], [p[1] for p in ws.nodes.values()]
     return (f"hall {max(xs) - min(xs):.0f} x {max(ys) - min(ys):.0f} m, eaves {ws.rooms[0].eaves:g} m; {c.capacity_t:g} t "
@@ -375,114 +394,35 @@ def show(scene, visible: bool) -> None:
             c.hide_viewport = not visible
 
 
-def _hall_objects(scene) -> list:
-    """The hall's objects a camera outside may look through."""
-    from . import maker_looks
-    from . import maker_workshop as MW
-    obs = [ob for name, ob in MW.objects(scene).items() if ob.type == "MESH" and not name.startswith(NEVER_CUT)]
-    return obs + maker_looks.door_pieces(scene)
-
-
-def _keys(scene, root, lo, hi) -> None:
+def _keys(scene) -> None:
+    """The doll's house (``bg_workshop_view``): each thing of the hall and each tall thing in it with its wall."""
     from . import surroundings as SB
-    centre = [(a + b) / 2.0 for a, b in zip(lo, hi)]
-    radius = (Vector(hi) - Vector(lo)).length / 2.0
+    from . import maker_workshop as MW
+    root = SB.root_object()
+    ws = MW.get(scene)
+    if root is None or ws is None or not ours(scene):
+        return
+    lo, hi = [float(v) for v in root["fr_min"]], [float(v) for v in root["fr_max"]]
+    centre = tuple((a + b) / 2.0 for a, b in zip(lo, hi))
+    room = core.room_with(ws, centre[0], centre[1])
+    if room is None:
+        return
+    for ob, v in VIEW.planes(scene, ws, room, centre).items():
+        VIEW.carry(ob, centre, v)
+    along = core.sides(ws, room, centre)
     for ob in SB._objects(scene):
-        if ob.get(SB.TAG) == "contents":                    # (these wear the halls' own cut-away: object space)
-            ob["fr_cut_c"] = [c - v for c, v in zip(centre, root.location)]
-            ob["fr_cut_r"] = radius
-    root[CUT_C], root[CUT_R] = centre, radius
-    dressed(scene)
+        if ob.get(SB.TAG) in along:
+            VIEW.carry(ob, centre, along[ob[SB.TAG]], whole=True)
 
 
 def dressed(scene, _ws=None) -> None:
-    """The hall's objects cut from the camera's side: their properties, and the group in every look they wear."""
-    from . import surroundings as SB
-    root = SB.root_object()
-    if root is None or root.get(CUT_R) is None or not ours(scene):
-        return
-    centre, radius = [float(v) for v in root[CUT_C]], float(root[CUT_R])
-    for ob in _hall_objects(scene):
-        if ob.get(CUT_R) != radius or [float(v) for v in ob.get(CUT_C, ())] != centre:
-            ob[CUT_C], ob[CUT_R] = centre, radius
-        for mat in ob.data.materials:
-            if mat is not None and "fr_ws_key" in mat:
-                _see_through(mat)
+    """``maker_looks.DRESSED``: the parts just made, or in other looks, know their walls again."""
+    _keys(scene)
 
 
 def _uncut(scene) -> None:
     """The hall stays without its background: nothing of it is cut any more."""
-    for ob in _hall_objects(scene):
-        for k in (CUT_C, CUT_R):
-            if k in ob:
-                del ob[k]
-
-
-def _see_through(mat) -> None:
-    nt = mat.node_tree
-    if nt is None or mat.library is not None or nt.nodes.get(GROUP) is not None:
-        return
-    out = nt.get_output_node("ALL")
-    if out is None or not out.inputs["Surface"].is_linked:
-        return
-    came = out.inputs["Surface"].links[0].from_socket
-    g = nt.nodes.new("ShaderNodeGroup")
-    g.node_tree, g.name, g.label = cut_group(), GROUP, GROUP
-    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
-    mix = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(g.outputs["Cut"], mix.inputs[0])
-    nt.links.new(came, mix.inputs[1])
-    nt.links.new(clear.outputs[0], mix.inputs[2])
-    nt.links.new(mix.outputs[0], out.inputs["Surface"])
-
-
-def cut_group():
-    """1 where the camera must not see the surface: it lies in the cone from the camera round the machine, nearer than
-    the machine (the halls' cut-away, ``surroundings._cutaway``, in world coordinates – a door's leaf turns). Only
-    camera rays: light, shadows and reflections stay."""
-    g = bpy.data.node_groups.get(GROUP)
-    if g is not None and g.library is None:
-        return g
-    g = bpy.data.node_groups.new(GROUP, "ShaderNodeTree")
-    g.interface.new_socket("Cut", in_out="OUTPUT", socket_type="NodeSocketFloat")
-
-    def node(kind, **kw):
-        n = g.nodes.new(kind)
-        for k, v in kw.items():
-            setattr(n, k, v)
-        return n
-
-    def put(n, *args):
-        for i, v in enumerate(args):
-            if isinstance(v, bpy.types.NodeSocket):
-                g.links.new(v, n.inputs[i])
-            else:
-                n.inputs[i].default_value = v
-        return n
-
-    def m(op, *args):
-        return put(node("ShaderNodeMath", operation=op), *args).outputs[0]
-
-    def v(op, out, *args):
-        return put(node("ShaderNodeVectorMath", operation=op), *args).outputs[out]
-
-    centre = node("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=CUT_C).outputs["Vector"]
-    radius = node("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name=CUT_R).outputs["Fac"]
-    geo = node("ShaderNodeNewGeometry")
-    dist = node("ShaderNodeCameraData").outputs["View Distance"]
-    ray = geo.outputs["Incoming"]                           # from the surface to the camera
-    back = node("ShaderNodeVectorMath", operation="SCALE")
-    g.links.new(ray, back.inputs[0])
-    g.links.new(dist, back.inputs["Scale"])
-    eye = v("ADD", "Vector", geo.outputs["Position"], back.outputs["Vector"])
-    to_m = v("SUBTRACT", "Vector", centre, eye)
-    far = v("LENGTH", "Value", to_m)
-    k = v("DOT_PRODUCT", "Value", ray, v("NORMALIZE", "Vector", to_m))
-    q = m("MULTIPLY", k, -1.0)                              # cos of the angle between the ray and the machine's middle
-    sin = m("SQRT", m("MAXIMUM", m("MULTIPLY_ADD", q, k, 1.0), 0.0))
-    cone = m("LESS_THAN", m("MULTIPLY", sin, far), m("MULTIPLY", m("MULTIPLY_ADD", radius, 1.15, 0.3), q))
-    nearer = m("LESS_THAN", m("MULTIPLY", dist, q), far)
-    seen = m("MULTIPLY", m("GREATER_THAN", radius, 0.0), node("ShaderNodeLightPath").outputs["Is Camera Ray"])
-    out = node("NodeGroupOutput")
-    g.links.new(m("MULTIPLY", seen, m("MULTIPLY", cone, nearer)), out.inputs[0])
-    return g
+    from . import maker_looks
+    from . import maker_workshop as MW
+    for ob in list(MW.objects(scene).values()) + maker_looks.door_pieces(scene):
+        VIEW.let_go(ob)

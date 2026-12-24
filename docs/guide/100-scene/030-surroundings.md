@@ -165,7 +165,8 @@ plates, gas bottles and workbenches. The big door at the end stands open to a ya
 
 - **Move the crane:** top bar, **Lead motions ▾** → **Lift and move**: the hook goes from inside the open door to over the
   machine. It starts at 0 %. Its three joints are in **4 Motion → Joints**.
-- **Look in from outside:** a camera outside the hall sees the machine through a round opening in the wall.
+- **Look in from outside:** a camera outside the hall sees a cut model: the walls on its side are left out, from above the
+  roof too. The light stays that of the closed hall; inside, nothing is left out.
 - **Change it:** it is a workshop of the [Surroundings maker](#surroundings-maker) – open **Fresing → Surroundings maker…** and
   change walls, doors, looks or the crane. From then on it is yours: it stays when you pick another background, and
   **Fit surroundings to the model** leaves it as it is.

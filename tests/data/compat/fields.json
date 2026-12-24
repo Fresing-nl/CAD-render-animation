@@ -16022,7 +16022,7 @@
   },
   "fr_cut_c": {
    "files": [
-    "blender/bg_workshop.py",
+    "blender/bg_workshop_view.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -16041,7 +16041,7 @@
   },
   "fr_cut_r": {
    "files": [
-    "blender/bg_workshop.py",
+    "blender/bg_workshop_view.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -16227,6 +16227,7 @@
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
+    "blender/bg_workshop_view.py",
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_zones.py",
@@ -17028,15 +17029,27 @@
    ],
    "kind": "derived"
   },
+  "fr_hall_all": {
+   "files": [
+    "blender/bg_workshop_view.py"
+   ],
+   "kind": "derived"
+  },
   "fr_hall_c": {
    "files": [
-    "blender/bg_workshop.py"
+    "blender/bg_workshop_view.py"
    ],
    "kind": "derived"
   },
   "fr_hall_r": {
    "files": [
-    "blender/bg_workshop.py"
+    "blender/bg_workshop_view.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hall_v": {
+   "files": [
+    "blender/bg_workshop_view.py"
    ],
    "kind": "derived"
   },
@@ -20531,7 +20544,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -21049,7 +21063,7 @@
   },
   "fr_ws_key": {
    "files": [
-    "blender/bg_workshop.py",
+    "blender/bg_workshop_view.py",
     "blender/maker_looks.py",
     "blender/maker_workshop.py",
     "blender/ui_maker_looks.py",

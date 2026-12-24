@@ -29,6 +29,8 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from . import open_ground
+from . import props_detail as P
 from . import surroundings as S
 from . import workshop as W
 from . import workshop_crane as C
@@ -57,6 +59,7 @@ MAX_EAVES = 20.0       # m: higher only when the machine itself is
 STEP = 0.5             # m: the eaves go up in these steps
 WAY_FREE = 0.8         # m round a door's way through that stays free
 KEEP = 1.2             # m round the machine that stays free of contents
+LAND = 0.06             # m the open ground lies under the hall's floor and the yard
 YARD = 30.0            # m of asphalt outside the open door
 
 
@@ -306,6 +309,66 @@ def _stands(sp: Spot, shapes, keep: tuple) -> bool:
     return not any(x0 < b and x1 > a and y0 < d and y1 > c for a, b, c, d in [keep] + sp.no)
 
 
+def _curtain(p0, p1, z0: float = 0.12, z1: float = 2.0) -> S.Loft:
+    """A welding curtain hanging in folds from its rail, p0 → p1 (x, y): one sheet; the folds open towards the foot."""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    long = math.hypot(dx, dy)
+    folds = max(2, round(long / 0.32))
+    n = folds * 8
+    rings = []
+    for i in range(n + 1):
+        a = 2.0 * math.pi * folds * i / n
+        way = 0.75 + 0.25 * math.sin(1.7 * i / 8.0 + 3.0 * p0[1])       # no two folds alike
+        ring = []
+        for z, r in ((z0, 0.075), ((z0 + z1) / 2.0, 0.062), (z1, 0.030)):
+            off, t = r * way * math.sin(a), i / n + 0.012 * way * math.sin(2.0 * a) / long
+            t = min(1.0, max(0.0, t))
+            ring.append((p0[0] + dx * t - dy / long * off, p0[1] + dy * t + dx / long * off, z))
+        rings.append(tuple(ring))
+    return S.Loft("weld_curtain", tuple(rings), closed=False, caps=False)
+
+
+def _frame(p0, p1, posts) -> list:
+    """The tube frame a curtain hangs from: posts on feet at ``posts`` (0 … 1 along it), a rail on top."""
+    at = [(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t) for t in posts]
+    out = [S.Tube("galvanized", (x, y, 0.0), (x, y, 2.06), 0.021, 10) for x, y in at]
+    out += [S.Box("galvanized", x, y, 0.0, 0.16, 0.16, 0.012) for x, y in at]
+    return out + [S.Tube("galvanized", (*p0, 2.03), (*p1, 2.03), 0.017, 10)]
+
+
+def _welder(x: float, y: float) -> list:
+    """A welding machine on wheels, its panel towards -x, the gas bottle behind it."""
+    out = [P.rbox("cabinet_red", x, y, 0.20, 0.62, 0.34, 0.58, 0.03), S.Box("machine_dark", x - 0.315, y, 0.27, 0.01, 0.28, 0.44),
+           S.Box("machine_dark", x + 0.10, y, 0.12, 0.95, 0.40, 0.08), S.Box("cabinet_grey", x - 0.322, y, 0.56, 0.01, 0.16, 0.10)]
+    out += [S.Tube("rubber", (x + dx, y + dy - 0.03, r), (x + dx, y + dy + 0.03, r), r, 16)
+            for dx, r in ((-0.28, 0.06), (0.42, 0.11)) for dy in (-0.21, 0.21)]
+    out += [S.Tube("machine_dark", (x - 0.22, y + dy, 0.78), (x - 0.22, y + dy, 0.92), 0.012, 8) for dy in (-0.12, 0.12)]
+    out.append(S.Tube("machine_dark", (x - 0.22, y - 0.13, 0.92), (x - 0.22, y + 0.13, 0.92), 0.014, 8))
+    lead = [(x - 0.33, y - 0.08, 0.36), (x - 0.48, y - 0.10, 0.22), (x - 0.62, y - 0.02, 0.03), (x - 0.90, y + 0.20, 0.02),
+            (x - 1.05, y + 0.05, 0.02), (x - 0.90, y - 0.14, 0.02), (x - 0.72, y + 0.02, 0.035)]
+    out.append(P.sweep("rubber", P.rounded_path(lead, 0.12, 4), 0.012, 8, True))
+    return out + S.place(_bottles([("bottle_grey", "bottle_green")]), x + 0.46, y, 0.2)
+
+
+def _bottles(paints) -> list:
+    """Gas bottles in a row along x, their middle at 0: (body, shoulder) paints."""
+    out: list = []
+    for i, (body, top) in enumerate(paints):
+        got = P._bottle((i - (len(paints) - 1) / 2.0) * 0.26, 0.0, "shoulder_white")
+        out += S.recolor(got, {"bottle_grey": body, "shoulder_white": top, "brass": "bottle_brass", "tank_label": "bottle_label"})
+    return out
+
+
+def _trestle(x: float, y: float, wide: float) -> list:
+    out = [S.Beam("machine_dark", (x, y - wide / 2, 0.64), (x, y + wide / 2, 0.64), 0.12, 0.12)]
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            out.append(S.Beam("machine_dark", (x + sx * 0.04, y + sy * (wide / 2 - 0.15), 0.60),
+                              (x + sx * 0.26, y + sy * (wide / 2 - 0.08), 0.0), 0.05, 0.05))
+        out.append(S.Beam("machine_dark", (x - 0.18, y + sy * (wide / 2 - 0.10), 0.22), (x + 0.18, y + sy * (wide / 2 - 0.10), 0.22), 0.04, 0.04))
+    return out
+
+
 def _groups(sp: Spot, detailed: bool) -> list:
     """What furnishes the room: ``[(kind, how many at most, shapes), …]`` in ``sp``'s frame, each a thing of its own
     that is left out whole when it does not fit. Three welding bays at the far end; along the back wall plates on
@@ -321,27 +384,38 @@ def _groups(sp: Spot, detailed: bool) -> list:
     for i in range(n):                                      # a booth: screens on three sides, a table, a welder
         y0, y1 = y0s + i * bw + 0.05, y0s + (i + 1) * bw - 0.05
         mid, half = (y0 + y1) / 2, (y1 - y0 - 1.6) / 2.0    # (the screens in front leave a way in)
-        b = [S.Box("weld_curtain", x_back + 0.1, y, 0.15, 0.03, half, 1.85) for y in (y0 + half / 2, y1 - half / 2)]
+        x0, x1 = x_back + 0.1, end - 0.1
+        b: list = []
+        for y in (y0 + half / 2, y1 - half / 2):
+            p, q = (x0, y - half / 2 + 0.02), (x0, y + half / 2 - 0.02)
+            b += [_curtain(p, q), *_frame(p, q, (0.0, 1.0))]
         for y in (y0, y1):
-            b.append(S.Box("weld_curtain", (x_back + end) / 2, y, 0.15, end - x_back - 0.4, 0.03, 1.85))
-            b += [S.Tube("galvanized", (x, y, 0.0), (x, y, 2.05), 0.025, 8)
-                  for x in (x_back + 0.1, (x_back + end) / 2, end - 0.2)]
-            b.append(S.Tube("galvanized", (x_back + 0.1, y, 2.05), (end - 0.2, y, 2.05), 0.02, 8))
-        b += [S.Box("machine_dark", x_back + WELD_BAYS / 2, mid, 0.0, 1.5, 1.0, 0.8),
-              S.Box("steel_plate", x_back + WELD_BAYS / 2, mid, 0.8, 1.6, 1.1, 0.02),
-              S.Box("cabinet_red", end - 0.6, y0 + 0.6, 0.0, 0.6, 0.5, 0.9)]
+            p, q = (x0, y), (x1, y)
+            b += [_curtain(p, q), *_frame(p, q, (0.0, 0.5, 1.0))]
+        tx = x_back + WELD_BAYS / 2
+        b += [S.Box("steel_plate", tx, mid, 0.79, 1.6, 1.1, 0.03), S.Box("machine_dark", tx, mid, 0.70, 1.5, 1.0, 0.09)]
+        b += [S.Box("machine_dark", tx + sx * 0.68, mid + sy * 0.43, 0.0, 0.08, 0.08, 0.70) for sx in (-1, 1) for sy in (-1, 1)]
+        # what is being welded: a bracket on the table
+        b += [S.Box("steel_plate", tx - 0.1, mid, 0.82, 0.6, 0.35, 0.015, 0.2 * i), S.Box("steel_plate", tx - 0.1, mid, 0.835, 0.58, 0.012, 0.22, 0.2 * i)]
+        b += _welder(end - 1.3, y0 + 0.75)
         out.append(("booth", 3, b))
     back = wide - face                                      # the back wall's side
     px, py = 3.2, back - 0.95                               # plates on trestles in the load bay's corner
-    b = [S.Box("machine_dark", px + dx, py, 0.0, 0.2, 1.5, 0.7) for dx in (-1.1, 1.1)]
-    b += [S.Box("steel_plate", px + 0.05 * k, py - 0.03 * k, 0.7 + k * 0.022, 3.0, 1.5, 0.02) for k in range(4)]
+    b = _trestle(px - 1.0, py, 1.5) + _trestle(px + 1.0, py, 1.5)
+    for k, (dx, dy, turn, long) in enumerate(((0.0, 0.0, 0.0, 3.0), (0.06, -0.03, 0.012, 3.0), (-0.12, 0.04, -0.02, 2.7),
+                                              (-0.35, -0.02, 0.03, 2.2))):
+        b.append(S.Box("steel_plate", px + dx, py + dy, 0.70 + k * 0.021, long, 1.5 - 0.1 * k, 0.02, turn))
     out.append(("plates", 1, b))
     gx, gy = x_back - 1.3, back - 0.25                      # gas bottles in their rack
-    b = [S.Box("galvanized", gx, gy, 0.0, 1.4, 0.5, 0.05)]
-    b += [S.Beam("galvanized", (gx - 0.7, gy + 0.2, z), (gx + 0.7, gy + 0.2, z), 0.04, 0.04) for z in (0.5, 1.1)]
-    for i in range(6):
-        x = gx - 0.55 + i * 0.22
-        b.append(S.Tube("bottle_grey" if i % 3 else "bottle_red", (x, gy, 0.05), (x, gy, 1.55), 0.105, 12))
+    b = [S.Box("galvanized", gx, gy, 0.0, 1.7, 0.5, 0.05)]
+    b += [S.Beam("galvanized", (gx - 0.83, gy + 0.2, z), (gx + 0.83, gy + 0.2, z), 0.04, 0.04) for z in (0.5, 1.1)]
+    b += [S.Box("galvanized", gx + dx, gy + 0.2, 0.05, 0.04, 0.04, 1.1) for dx in (-0.83, 0.83)]
+    b += S.place(_bottles([("bottle_grey", "bottle_white"), ("bottle_grey", "bottle_white"), ("bottle_red", "bottle_red"),
+                           ("bottle_red", "bottle_red"), ("bottle_grey", "bottle_green"), ("bottle_grey", "bottle_green")]),
+                 gx, gy + 0.03, 0.05)
+    slack = [(gx - 0.83, gy + 0.18, 0.95), (gx - 0.80, gy - 0.11, 0.95), *((gx - 0.65 + 0.26 * k, gy - 0.10 - 0.03 * (k % 2), 0.95
+             - 0.05 * math.sin(math.pi * k / 5)) for k in range(6)), (gx + 0.80, gy - 0.11, 0.95), (gx + 0.83, gy + 0.18, 0.95)]
+    b.append(P.sweep("galvanized", slack, 0.006, 6, True))   # the chain
     out.append(("bottles", 1, b))
     x = LOAD_BAY + 1.2                                      # cantilever racks with bars and beams, 6 m each
     while x + 6.3 <= gx - 1.0:
@@ -375,16 +449,22 @@ def _groups(sp: Spot, detailed: bool) -> list:
     return out
 
 
-def contents(ws: W.Workshop, room: str, lo, hi, root: tuple, detailed: bool = False) -> list:
-    """The shapes that furnish the room ``room`` round the machine's box, in the frame of the background's root
+ROLES = ("contents", "contents back", "contents end")     # low things; tall ones along the back wall, at the far end
+TALL = {"rack": ROLES[1], "bottles": ROLES[1], "booth": ROLES[2]}
+
+
+def by_side(ws: W.Workshop, room: str | None, lo, hi, root: tuple, detailed: bool = False) -> dict:
+    """{role: shapes} that furnish the room ``room`` round the machine's box, in the frame of the background's root
     (``root`` = its world place): the hall this background made, one the user changed, or the user's own – only what
-    fits there stands."""
-    sp = spot(ws, room)
+    fits there stands. The tall things lie apart by the wall they stand at: a camera outside that wall looks past them
+    (:func:`sides`)."""
+    out: dict = {r: [] for r in ROLES}
+    sp = spot(ws, room) if room else None
     if sp is None:
-        return []
+        return out
     x0, x1, y0, y1 = sp.box([(x, y) for x in (lo[0], hi[0]) for y in (lo[1], hi[1])])
     keep = (x0 - KEEP, x1 + KEEP, y0 - KEEP, y1 + KEEP)
-    out, count, put = [], {}, []
+    count, put = {}, []
     for kind, most, shapes in _groups(sp, detailed):
         if count.get(kind, 0) >= most or not _stands(sp, shapes, keep):
             continue
@@ -394,8 +474,25 @@ def contents(ws: W.Workshop, room: str, lo, hi, root: tuple, detailed: bool = Fa
         count[kind] = count.get(kind, 0) + 1
         more = 0.6 if kind in ("bench", "trolley") else 0.0
         put.append((box[0] - more, box[1] + more, box[2], box[3]))
-        out += shapes
-    return S.place(out, sp.at[0] - root[0], sp.at[1] - root[1], W.room_level(ws, room) - root[2], sp.turn)
+        out[TALL.get(kind, ROLES[0])] += shapes
+    z = W.room_level(ws, room) - root[2]
+    return {r: S.place(got, sp.at[0] - root[0], sp.at[1] - root[1], z, sp.turn) for r, got in out.items()}
+
+
+def contents(ws: W.Workshop, room: str, lo, hi, root: tuple, detailed: bool = False) -> list:
+    """Everything :func:`by_side` puts in the room."""
+    return [sh for got in by_side(ws, room, lo, hi, root, detailed).values() for sh in got]
+
+
+def sides(ws: W.Workshop, room: str, centre) -> dict:
+    """{role: the vector from ``centre`` (world) square to the wall its things stand at} – a tall thing goes with it."""
+    sp = spot(ws, room)
+    if sp is None:
+        return {}
+    x, y = sp.to(centre[0], centre[1])
+    c, s = math.cos(sp.turn), math.sin(sp.turn)
+    b, e = max(0.0, sp.width - y), max(0.0, sp.length - x)
+    return {ROLES[0]: (0.0, 0.0, 0.0), ROLES[1]: (-s * b, c * b, 0.0), ROLES[2]: (c * e, s * e, 0.0)}
 
 
 def yard(ws: W.Workshop, root: tuple) -> list:
@@ -418,6 +515,16 @@ def yard(ws: W.Workshop, root: tuple) -> list:
     z = W.room_level(ws, room) - root[2]
     return [S.Box("asphalt", cx + nx * far - root[0], cy + ny * far - root[1], z - 0.2, YARD, broad, 0.2,
                   math.atan2(ny, nx))]
+
+
+def land(half_x: float, half_y: float, detailed: bool = False) -> list:
+    """The open country the hall stands in (``core/open_ground``), in a frame at the hall's middle: flat round it, a
+    little under the yard (``LAND``), trees far off."""
+    pts, quads = open_ground.mesh()
+    pts = pts + (0.0, 0.0, -LAND)
+    clear = max(200.0, 4.0 * max(half_x, half_y))
+    return [S.Patch("open_ground", pts, quads)] + [S.Loft("far_trees", r, closed=False, smooth=True)
+                                                   for r in open_ground.tree_rows((), clear, 46 if detailed else 30)]
 
 
 RULES = {"HALL": _plan_hall}
