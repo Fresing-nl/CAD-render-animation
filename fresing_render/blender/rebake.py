@@ -303,6 +303,8 @@ def steps(scene, todo: dict, notes: list | None = None):
         try:
             yield from _steps_once(scene, todo, notes)
             animation.refresh_prints(scene, skip=mine)     # task 0493: the re-bake's keys are Build's, not an edit
+            from . import floor_ways
+            floor_ways.after_build(scene)                  # task 0866c: the cable may lie elsewhere now
             return
         except flex.ReadLost as exc:
             flex.drop_read()

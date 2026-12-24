@@ -1923,6 +1923,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
             bpy.context.view_layer.update()
         except Exception:
             pass
+        from . import floor_ways
+        floor_ways.touch(scene)                    # the ocean floor: the parts as they stand again (task 0866c)
 
 
 def _put_back(scene, rec: dict) -> None:
@@ -2786,6 +2788,8 @@ def _bake(scene, anim) -> dict:
         bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
     #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
+    from . import floor_ways
+    floor_ways.after_build(scene)         # task 0866c: the ocean floor is free where parts and cables go in this film
     if scene.camera is not None:
         scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
