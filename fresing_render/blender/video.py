@@ -816,9 +816,14 @@ def kit_from_settings(s) -> brand.BrandKit:
 
 
 def load_into_settings(s, folder: str, kit: brand.BrandKit) -> None:
-    s.brand_name = kit.name
-    s.brand_logo = brand.logo_path(brand_dir() if brand.is_shipped(kit.name) else folder, kit)
-    s.brand_color1 = brand.rgb_linear(kit.color1)
-    s.brand_color2 = brand.rgb_linear(kit.color2, brand.DEFAULT_COLOR_2)
-    s.brand_font = kit.font
+    live = s.live_update                     # task 0643: an exhibition stand is made again once, with the last one
+    s.live_update = False
+    try:
+        s.brand_name = kit.name
+        s.brand_logo = brand.logo_path(brand_dir() if brand.is_shipped(kit.name) else folder, kit)
+        s.brand_color1 = brand.rgb_linear(kit.color1)
+        s.brand_color2 = brand.rgb_linear(kit.color2, brand.DEFAULT_COLOR_2)
+        s.brand_font = kit.font
+    finally:
+        s.live_update = live
     s.brand_contact = kit.contact

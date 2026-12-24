@@ -117,6 +117,11 @@ def plan(scene, objs) -> dict:
     out["_rigs"] = [r.uid for r in going]
     for r in going:
         out["loses"].append(f"Vehicle '{r.name}' goes with its wheels, steering and suspension")
+    from . import track_ride                 # task 0868a
+    going = track_ride.going(scene, names)
+    out["_machines"] = [r.uid for r in going]
+    for r in going:
+        out["loses"].append(f"Machine '{r.name}' goes with its track sets")
 
     from . import pattern                    # task 0798: light copies show the original: they go with it
     for pt in pattern.patterns(scene):
@@ -286,6 +291,13 @@ def _take_off_items(scene, p: dict) -> None:
                 vehicle_rig.take_off(scene, vehicle_rig.by_uid(scene, uid))
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: Remove: a vehicle's set-up not taken off:", exc)
+    if p.get("_machines"):                        # task 0868a: a machine's joints and its row
+        from . import track_ride
+        for uid in p["_machines"]:
+            try:
+                track_ride.take_off(scene, track_ride.by_uid(scene, uid))
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: Remove: a machine's track sets not taken off:", exc)
     for name in p.get("_cylinders", ()):          # cylinders, mechanisms (with their own drive joint), slices
         c = s.cylinders.get(name) if hasattr(s.cylinders, "get") else None
         c = c or next((x for x in s.cylinders if x.name == name), None)

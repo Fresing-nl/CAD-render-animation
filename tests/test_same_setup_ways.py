@@ -202,7 +202,7 @@ def test_a_table_behind_a_joint_that_is_turned_is_named(cage):
     joints.set_table(scene, joints.find(scene, "Flag"), "Roller", [0.0, 1.0], [0.0, 0.01], "test:Flag")
     r = same_setup.apply(scene, top, _all(scene, top))
     assert sorted(r["tables"]) == ["Flag (OVER 2)", "Flag (UNDER 2)"]
-    assert any(x.startswith("Follows by a table made for the source's way") for x in same_setup.summary(r))
+    assert any(x.startswith("Follows by a table, a curve or two joints made for the source's way") for x in same_setup.summary(r))
 
 
 def _table_clamps():

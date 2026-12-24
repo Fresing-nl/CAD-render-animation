@@ -165,8 +165,7 @@ def _tops(scene, names) -> frozenset:
     out = set()
     for n in names:
         j = joints.find(scene, n)
-        top = joints.chain_map(scene, j)[0] if j is not None else None
-        out.add(top.name if top is not None else n)
+        out.update([t.name for t in joints.tops(scene, j)] or [n] if j is not None else [n])
     return frozenset(out)
 
 
@@ -661,8 +660,8 @@ def _close_joint(scene, cam) -> str:
     j = next((j for j in scene.fresing.joints if j.motion is mover), None) if mover is not None else None
     if j is None:
         return ""
-    top = joints.chain_map(scene, j)[0]
-    return top.name if top is not None else j.name
+    tops = joints.tops(scene, j)
+    return tops[0].name if tops else j.name
 
 
 def _out_of_picture(scene, anim, cam, at: float) -> bool:

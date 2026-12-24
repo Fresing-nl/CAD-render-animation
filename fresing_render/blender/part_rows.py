@@ -305,6 +305,24 @@ def _vehicle(scene, it, i) -> dict:
     return {"main": [o for o in obs if VR._uid(o) in mine], "riders": [o for o in obs if VR._uid(o) not in mine]}
 
 
+def _machine(scene, it, i) -> dict:
+    """Task 0868a: a machine's track sets; its frame and the rest of it as what rides along."""
+    from ..core import track_sets as S
+    from . import track_ride as TR
+    if it.top is None:
+        return {"main": [], "riders": []}
+    mine, obs = S.all_parts(TR.draft(it)), TR.parts_below(it.top, scene)
+    return {"main": [o for o in obs if TR._uid(o) in mine], "riders": [o for o in obs if TR._uid(o) not in mine]}
+
+
+def _track_set(scene, it, i) -> list:
+    from . import track_ride as TR
+    rig, k = TR.row_of(it)
+    ss = TR.draft(rig)["sets"]
+    keys = set(ss[k]["parts"]) if k < len(ss) and rig.top is not None else set()
+    return [o for o in TR.parts_below(rig.top, scene) if TR._uid(o) in keys] if keys else []
+
+
 def _follower(scene, it, i) -> dict:
     return _joint(scene, it.joint)
 
@@ -437,6 +455,8 @@ ROWS = (
     Row("tracks", "FRSceneSettings", "tracks", "tracks_index", "cables", _track),
     Row("wheels", "FRTrack", "wheels", "wheels_index", "cables", _wheel),
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
+    Row("track_rides", "FRSceneSettings", "track_rides", "track_rides_index", "cables", _machine),
+    Row("track_sets", "FRTrackRide", "sets", "sets_index", "cables", _track_set),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
@@ -447,6 +467,7 @@ ROWS = (
     Row("points", "FRLiftLoad", "points", "points_index", "lifting", _point),
     Row("visibility", "FRSceneSettings", "visibility_sets", "visibility_index", "visibility", _visibility),
     Row("still", "FRVessel", "still", "still_index", "visibility", _still),
+    Row("floating", "FRFloating", "items", "index", "visibility", lambda scene, it, i: [it.obj] if it.obj else []),
     Row("thrusters", "FRVesselWork", "thrusters", "thrusters_index", "visibility", _thruster),
     Row("callouts", "FRSceneSettings", "callouts", "callouts_index", "single", _part),
     Row("trails", "FRSceneSettings", "trails", "trails_index", "single", _part),
@@ -873,6 +894,15 @@ def _list_rows(scene, P: _Part):
     for i, vr in each(s.vehicle_rigs):
         if vr.top is not None and P.holds(*vehicle_rig.parts_below(vr.top, scene)):
             hit([("vehicles", i)], vr, i)
+    from . import track_ride                                # task 0868a
+    for i, tr in each(s.track_rides):
+        if tr.top is None or not P.holds(*track_ride.parts_below(tr.top, scene)):
+            continue
+        hit([("track_rides", i)], tr, i)
+        obs = {track_ride._uid(o): o for o in track_ride.parts_below(tr.top, scene)}
+        for k, one in enumerate(track_ride.draft(tr)["sets"][:len(tr.sets)]):
+            if P.holds(*[obs[u] for u in one["parts"] if u in obs]):
+                found.append(([("track_rides", i), ("track_sets", k)], f"{_label(tr, i)}{_SEP}{one['name']}"))
     for i, wc in each(s.waycovers):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):
@@ -904,6 +934,9 @@ def _list_rows(scene, P: _Part):
     for i, st in each(s.vessel.still):
         if st.uid in P.uids:
             hit([("still", i)], st, i)
+    for i, fl in each(s.floating.items):
+        if P.holds(fl.obj):
+            hit([("floating", i)], fl, i)
     for i, th in each(s.vessel_work.thrusters):
         if th.joint in P.joints:
             hit([("thrusters", i)], th, i)

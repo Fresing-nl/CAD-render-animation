@@ -15,7 +15,7 @@
 | **c** (R5) | "Real place" in the Outdoor tab | Opus · High | a, b, 0629d |
 | **d** (R6) | The far land | Opus · High | c, 0819 |
 | **e** (R7) | The real sun for a place and a date | Opus · Medium | **now** |
-| **f** (R8) | The Netherlands in detail | Opus · High | c |
+| **f** (R8) | The Netherlands in detail: roofs, the photo from above, the ground inland (**the coast and its sea bed: 0873b**) | Opus · High | c, 0873b |
 | **g** (R9) | The map page in the browser | Sonnet · Medium | after the new website is decided |
 | **h** (R10) | Real weather for a day | Opus · Medium | b |
 
@@ -78,7 +78,7 @@ Read first: `tasks/0801/PLACE-API.md`, `tasks/0802/HEIGHT-API.md`, and what the 
 
 # 0863e – The real sun for a place and a date
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/quirky-meitner-ixrqe1`
 **Area:** new `blender/place_sun.py`, one row in Background & surroundings, `props.py` (adds), tests, guide. The sums are there: `core/geo.py`, `core/sun.py`
 
 Tick **Real sun for this place**: paste a map link or type coordinates, a date and a clock time → the sun's height, side, colour and strength. A north arrow in the 3D view that can be turned. Summer time by itself. The sun below the horizon: dusk, then night, said in words. The time can run along a film (from 14:00 to 18:00). Off = today's sun, also in older projects. Nothing reaches the network.
@@ -87,7 +87,7 @@ Tick **Real sun for this place**: paste a map link or type coordinates, a date a
 
 # 0863b – Fetching (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's (network and Windows)
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/fervent-mccarthy-r0v9rf` (network and Windows)
 **Area:** new `blender/place_fetch.py` (**the only new file that may reach the network**), new `core/place_store.py`, `core/locations.py` (kind "Places", at the end), `docs/COMPANY-USE.md`, tests. **Not:** the Outdoor tab (0863c), the satellite photo (0863d), Dutch data (0863f), weather (0863h)
 
 Study 0636 section 2 has the table of what is sent to whom; 0801, 0802 and 0863a give the readers. No button yet: `--no-version`; 0863c brings the page.
@@ -103,3 +103,83 @@ Study 0636 section 2 has the table of what is sent to whom; 0801, 0802 and 0863a
 **No test reaches the network:** a small server inside the test plays every answer, also slow, broken, too large, refused and cut off. The real servers cannot be reached from the web machine: the report gives the owner **five numbered steps** to try one public square on his PC.
 **An independent reader** (a subagent that did not write it) checks the network and the Windows side.
 **Done when:** a square from the test server becomes a `Place` through 0863a's `make` · the folder opens on a machine without a network · one green `[full run]`, hand-over note `tasks/0863/FETCH-API.md`, report, queued.
+
+**Report** (23 Dec 2026, Opus · High: right – network and Windows, and the independent reader found much; web machine, 4 cores)
+
+- **What there is now:** the app can fetch the map, the heights and the land cover of one square, keep them in `<project>_place/` beside
+  the project and make a `Place` of them, later without a network too. **No button yet** (0863c). How to call it:
+  `tasks/0863/FETCH-API.md`. New: `blender/place_fetch.py` (the only new file that reaches the network), `core/place_store.py`.
+- **Changed against the study: another map server.** The study's `overpass-api.de` is kept by its operator (FOSSGIS) for
+  OpenStreetMap's own community; the OpenStreetMap wiki says use in commercial apps is "against the usage policy in pretty much all
+  cases". Now **`overpass.private.coffee`** (association Private.coffee, Graz): any project, commercial use too, no rate limit;
+  it asks to be told in advance about big use and for a donation from commercial projects. **Not for military projects or anything to do
+  with warfare.** Its map was **about 7 months old** (31 May 2026) today, and it is often busy. A company can name its own server.
+- **Read at the source today:** the terms of both map servers, the Overpass manual, the Copernicus heights' licence. Every request
+  carries the app's name, version and address, one at a time.
+- **Tried with the real servers** (from the web machine): in the real app with a window, the owner's steps below, 500 m in Rotterdam:
+  **done in 53 s, 4.0 MB**, 44 s of it waiting for the map server; made into 11 roads, 15 bridges, 59 buildings, 2 waters. A 1 km²
+  square an hour before: the map server was too busy three times in 2 minutes, and the app said so. Heights + land cover alone:
+  1 km² 4 – 7 s, 3.5 – 4.4 MB; 4 km² 8 s; 100 km² 11 s, 7.0 MB. **Not tried:** a map bigger than 500 m from the real server.
+- **Independent reader** (a Claude subagent that did not write it): 15 findings, all dealt with, most with a test. The main ones: a department's
+  "on" overruled the company's "off"; a request could go out without a yes when a kept place shrank meanwhile; fetching another
+  square destroyed the saved project's place before the project was saved; one file held open by another program left half a place;
+  a damaged file could never be fetched again; Cancel did not end a connection still being made; company networks whose
+  certificates Windows trusts were refused. A height file that is missing where the land cover shows land is now said.
+- **Tests:** 134 for the two new files, none reaches the network. The list of what may be asked is one table; an address outside it is refused, and
+  a test finds any other new file with a network module.
+- **Not tried:** a proxy with a Windows log-in (said in `docs/COMPANY-USE.md`), a proxy script (PAC: not read), a network share,
+  a full 10 x 10 km. Windows: the code was only read, not tried with a real proxy.
+- **Runs:** two full runs. The first (51439563356) had one red test: an older one that wanted "Props" to be the last kind of folder;
+  it takes later kinds now. The second (51445754293) is green, Windows too.
+- **Seen in the brief:** `core/locations.py`'s set-up file has the new words `real_place` and `real_place_servers`; an installed set-up file
+  that cannot be read counts as "off". New saved field: `fr_real_place` (the square and the folder's name).
+
+**For the owner: try one square on your PC** (five steps; needs the first version after 0.2.657 – this task raises no number itself)
+
+1. Start Fresing Render. **File > New**, then **File > Save As…** into a new empty folder, name `Place test`.
+2. Menu **Fresing > Show all of Blender**. At the top click the tab **Scripting**. The console is the box at the bottom left with `>>>`.
+3. Copy this line, click in the console, **Ctrl+V**, **Enter**:
+   `from bl_ext.user_default.fresing_render.blender import place_fetch as F; S = F.place_store.Square.of(51.909, 4.487, 500); q = F.question(S); print(q["expect"].words, q["off"]); [print("-", r["title"], ":", r["sends"], "->", r["host"]) for r in q["rows"]]`
+   You see the size line and three lines: what goes to which server. Nothing was sent yet. (If it says that online access is off:
+   **Edit > Preferences > System > Allow Online Access**.)
+4. When you agree with that list, the same with this line – it is your yes, and it fetches: `F.agree(); J = F.start(bpy.context.scene, S)`
+5. Wait a minute, then: `print(J.words, J.error, round(J.bytes / 1e6, 1), "MB in", J.folder)`. Good: **Done**, about 4 MB, and beside
+   your project a folder **Place test_place** with five files. "Too busy": wait a few minutes and do step 4 again. Anything else:
+   send me that line. (Back: **Fresing > Back to the Fresing window**.)
+
+---
+
+# 0863c – "Real place" in the Outdoor tab (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0863a, 0863b, 0629d, 0873b merged) · **Branch:** the session's
+**Area:** new `blender/make_place.py`, `ops_real_place.py`, `ui_real_place.py` (`ops_place.py` is 2 Structure > Place: another thing), one line in the Outdoor tab beside 0873a's entry, `props.py` (adds; or its own file when 0880b is in), `fields.json`, tests, tour, PC check, guide. **Not:** `place_fetch.py`, `core/real_place*.py`, `mapdata.py` beyond a fault found; the far land (0863d), the sun (0863e), roofs and the photo from above (0863f)
+
+All the parts exist: `tasks/0863/FETCH-API.md` (asking and fetching), `PLACE-DATA.md` (from map to pieces), `tasks/0873/COAST-NL.md` (the Dutch coast and its sea bed). This task gives them a page.
+
+1. **Where:** paste a map link or type coordinates, a size in metres; one line with size, time and megabytes, a warning from 4 km², never a block. No place in it is remembered outside the project.
+2. **Ask:** the table of what goes where, "Yes, fetch it". Off by the company's set-up or by Blender's switch: the sentence says who switched it off. **From files…** works without a network.
+3. **Get:** progress in words, Cancel at any moment. Then the **check picture**, drawn by the app from the data: roads, water, buildings, woods, with the square; the user moves or resizes it and gets only what is missing.
+4. **Make:** ground, paint, plants, water, roads with their crossings and roundabouts, buildings, the sea at its level: all as the Outdoor tab's own pieces that can be changed one by one afterwards. In steps with a bar, the window never stands still for more than 0.2 s. One undo step.
+5. **On a Dutch shore** the coast of 0873b comes in by itself: dunes, beach and sea bed as one ground, the water level chosen by gauge and tide.
+6. **What is not there is said:** bridges and tunnels are gaps until 0629e, what the map has and the place does not (`left_out`), which heights are guesses.
+7. **Put the machine there:** a click on the ground, level or with the slope (0797).
+8. **Credits** go into every picture, film, 3D page and copy that leaves the PC.
+9. Again with another size keeps what the user changed, or says plainly that it cannot and asks.
+
+**An independent tester** in the real app: Cancel at every stage, no network halfway, an unsaved project, Save As, undo after Make, a square in the sea, a square over a border, 9 km².
+**Tests never reach the network:** the invented samples and `tests/place_server.py`.
+**Done when:** three invented places (village with a river, harbour, dunes and beach) made with clicks, times per step for 1 and 4 km² · **six pictures at eye height and from above for the owner's OK ("WAITING FOR YOU:")**, with one thing named in each that still looks wrong · then `[full run]`, report, queued.
+
+---
+
+# 0863h – Real weather for a day (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0863e (same panel rows) and 0863c · **Branch:** the session's
+**Area:** new `core/weather_map.py` (from the study's prototype), `core/place_store.py` (one row in `SOURCES`), `blender/place_fetch.py` (one function through `_asked`), the row in 5 Scene & Render > Weather & time, `docs/COMPANY-USE.md`, tests, guide
+
+1. A tick **"Weather of that day"** under the real sun, off from the start. Now and the next days: MET Norway (forecast worldwide, waves for northern Europe). Read its terms again at the source: the app's name and a contact in every request, no more often than allowed, the credit line. A new row asks every user for a new yes.
+2. **A day in the past:** typed values (wind, cloud, rain, sight, wave height and period) with the words of a weather report beside the numbers. No history service in this task.
+3. Cloud, wind, rain or snow and sight go to the app's weather; wave height, period and direction to the sea's controls. Every value is shown before it is used and can be changed afterwards.
+4. Kept beside the project, used later without a network, never asked again by itself.
+
+**Done when:** five kinds of day as pictures from saved answers · refused, slow and broken answers each give one plain sentence · `[full run]`, report, queued.

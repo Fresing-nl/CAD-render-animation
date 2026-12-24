@@ -715,8 +715,8 @@ def test_a_dict_without_the_new_keys_builds_as_before():
 
 def test_the_new_kinds_are_at_the_end():
     names = KIND_NAMES
-    assert len(names) == 28 and tuple(names[-6:]) == NEW_KINDS
-    assert W.ROOFS[-1] == "sawtooth" and W.STEELS == ("none", "rafters", "trusses")
+    assert len(names) >= 28 and tuple(names[22:28]) == NEW_KINDS          # (task 0820a's come after them)
+    assert W.ROOFS[4] == "sawtooth" and W.STEELS[:3] == ("none", "rafters", "trusses")
 
 
 # ============================================================================================ changes never too few

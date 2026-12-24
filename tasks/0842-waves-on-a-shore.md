@@ -63,7 +63,7 @@
 
 # 0842b – The sea draws the surf
 
-**Who:** worker · **Model:** Opus · effort High (shape and render time; big) · **Status:** open – waits: 0842a, 0838b, 0805, 0646's picks (they touch the same edge) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (shape and render time; big) · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** new `blender/shore.py`, one hook in `surroundings.py`
 
 1. In the shore band the sea's own mesh and material read the maps. One sea, no seam at the band's edge.
