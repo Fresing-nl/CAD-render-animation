@@ -132,7 +132,8 @@ Hand-over note for 0862c – f and 0861: **`tasks/0862/APP-API.md`**. Tour set a
 **Item 9** – `test_real_undo_redo_and_open_in_a_real_blender`: the app was right, the test counted refreshes as they were before a later
 task. The test is put right.
 
-**Four full runs.** The third was red for two reasons outside the water: `test_workshop_gen.py::test_quick` (a speed check, once), and
+**Five full runs.** The third and fourth were red for reasons outside the water: `test_workshop_gen.py::test_quick` (0860a) scaled its limit the
+wrong way round, so a slow runner made it stricter (now the time is scaled; the limit stays 0.2 s), and
 `ui_test_lifting_make.py` left its own folders in the settings for `ui_test_locations.py`, which my new test had packed into the same
 job (it now puts them back). The second was red for a stored list (the PC check's) not written again after the tour stop moved; `main` was
 merged in before the third (a conflict in `props.py`). The first was red for four reasons: Blender crashed in the new PC-check line on GitHub's Windows, which has no graphics
