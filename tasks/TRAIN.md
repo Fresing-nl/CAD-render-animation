@@ -9,18 +9,17 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 16:51
+task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
 task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
 task 0856e · claude/gracious-cerf-kczixn · f51b15730660681c733c6b82fd15d4744b72de3a · run 51619877942 · queued 24 Dec 17:26
 
 ## On the train
 
-train 0.2.663 · train/0.2.663 · 5b47f4f3a41278e986c33a38921a9ebaf72431fb · tasks 0868b, 0834c · started 24 Dec 16:52 · re-runs 1
-task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 16:51
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
+next train: at most 1 task (a red train named no task)
 
 ## Left the train
 
-- 23 Dec 23:41 train 0.2.658 landed on main: tasks 0835d, 0858a, 0860a (a47f8d8)
 - 23 Dec 23:48 task 0846d waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/blender/props.py, which are not on main yet
 - 23 Dec 23:48 task 0866a waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py, which are not on main yet
 - 23 Dec 23:48 task 0857f waits for the next train: a conflict with task(s) 0857b, 0870a, 0838b in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py, which are not on main yet
@@ -50,3 +49,4 @@ task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae
 - 24 Dec 06:06 task 0856e sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 24 Dec 06:06 task 0871 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 24 Dec 06:30 train 0.2.662 landed on main: tasks 0852j, 0868a (4224354)
+- 24 Dec 17:33 train 0.2.663 (tasks 0868b, 0834c) red in run 51619280369 (realapp:locations, tools/ui_test_locations.py), no single task named: the next train takes at most 1
