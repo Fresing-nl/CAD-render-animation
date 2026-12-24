@@ -244,12 +244,13 @@ def plan(scene, objs) -> dict:
     out["_decals"], out["decals"] = decals, len(decals)
 
     # animation steps
+    from . import steps as step_kinds
     steps = []
     for a, anim in enumerate(s.animations):
         for b, blk in enumerate(anim.blocks):
             if _step_goes(blk, j_gone, cyl, mech, uids):
                 steps.append((a, b))
-            elif blk.kind == "CAMERA" and (blk.target_uid in uids or blk.aim_uid in uids):
+            elif step_kinds.camera_mode(blk) and (blk.target_uid in uids or blk.aim_uid in uids):
                 loses.append(f"Camera step '{blk.name or anim.name}' looked at or rode on it: pick its part again")
     out["_steps"], out["steps"] = steps, len(steps)
     return out

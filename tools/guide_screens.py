@@ -95,6 +95,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
+  vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -815,6 +816,7 @@ if MODE == "panels":
         ("panel_6_product_video", [("FRESING_PT_animation", False, True)]),     # Make a product video (task 0101)
         ("panel_6_back_to_cad", [("FRESING_PT_animation", False, True)]),       # a Back to CAD step (task 0129)
         ("panel_6_camera_path", [("FRESING_PT_animation", False, True)]),   # a Fly a path camera step (task 0087)
+        ("panel_6_camera_moves", [("FRESING_PT_animation", False, True)]),  # a Ready-made move step (task 0854b)
         ("panel_6_trails", [("FRESING_PT_trails", False, True)]),       # a trail line on the trolley, built
         ("panel_7_queue", [("FRESING_PT_queue", False, True)]),
         # task 0062: the top of the tab (Workspace row opened with its family ticks, the tabs, the Make list)
@@ -922,6 +924,15 @@ if MODE == "panels":
                     cp.show_path(sc, b)
                     trolley = ob("TROLLEY")
                     b.aim_uid, b.aim_name = trolley["fr_uid"], "TROLLEY"
+                a.blocks_index = len(a.blocks) - 1
+            elif name == "panel_6_camera_moves":        # task 0854b
+                if not sc.fresing.animations:
+                    sc.fresing.animations.add().name = "Animation"
+                a = sc.fresing.animations[0]
+                b = a.blocks.add()
+                b.kind, b.camera_mode, b.start = "CAMERA", "CUT", 0.0
+                mod("blender.camera_moves").choose(sc, a, b, "ORBIT")
+                b.mv_height = "HIGH"
                 a.blocks_index = len(a.blocks) - 1
             elif name == "panel_6_product_video":       # the fold open, the video made (task 0101)
                 mod("blender.ui")._OPEN_FOLDS = True
@@ -1498,7 +1509,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "float_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1517,6 +1528,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
+                "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
@@ -1749,6 +1761,15 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "vehicle_panel":
+
+        def _vehicle_setup():
+            sc = bpy.context.scene
+            mod("blender.ops_vehicle_rig").example(sc, mod("blender.build").model_roots(sc)[0])
+            return 2.0
+        step(_vehicle_setup)
+        _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
