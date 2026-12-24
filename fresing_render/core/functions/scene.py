@@ -113,12 +113,12 @@ fn(id="scene.maker_sawtooth", order=1502.2, title="Workshop: a saw-tooth roof wi
    manual_estimate=("use", 1800, "model a saw-tooth roof with its glazing and gables"))                                  # task 0624d
 fn(id="scene.maker_steel", order=1502.4, title="Workshop: roof steel – rafters or trusses under the roof",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.maker", guide="workshop-steel",
-   tour=("maker_steel",), pccheck=("maker.roofs",), since="0.2.633", short="Roof steel",
+   tour=("maker_steel",), pccheck=("maker.roofs",), since="0.2.633", changed="0.2.668", short="Roof steel",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model the rafters, trusses and purlins under a hall roof"))                                  # task 0624d
 fn(id="scene.maker_mezzanine", order=1503.2, title="Workshop: a mezzanine with a stair and guard rails",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_mezzanine", guide="workshop-mezzanine",
-   tour=("maker_mezzanine",), pccheck=("maker.mezzanine",), since="0.2.633", short="Mezzanine",
+   tour=("maker_mezzanine",), pccheck=("maker.mezzanine",), since="0.2.633", changed="0.2.668", short="Mezzanine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "model a mezzanine platform with its stair and rails to the standard"))                                  # task 0624d
 fn(id="scene.maker_markings", order=1503.4, title="Workshop: floor markings – lines, walkways, zones, hatched areas",

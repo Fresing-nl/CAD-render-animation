@@ -1760,7 +1760,12 @@ def camera_curve(ctx):
         1e-12, np.linalg.norm(step0) * np.linalg.norm(step1)))))))
     _check(turn < 15.0, f"the closed loop turns {turn:.0f}° where it closes (a corner)")
     _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
-    return f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit"
+    mid = (before.min(axis=0) + before.max(axis=0)) / 2           # task 0854d: the orbit is still round as a curve
+    far = np.linalg.norm(after - mid, axis=1)
+    out = float(np.abs(far / np.linalg.norm(before[0] - mid) - 1.0).max()) * 100
+    _check(out < 0.5, f"the orbit made a curve is {out:.1f} % out of round")
+    return (f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit, "
+            f"{out:.2f} % out of round")
 
 
 @line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.443",

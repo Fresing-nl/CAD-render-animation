@@ -119,9 +119,10 @@ def test_parts_and_followers_move_with_the_narrow_tag(scene):
 def test_the_click_handler_looks_at_updates_only_when_a_tree_is_kept(scene):
     class Graph:
         looked = 0
+        asked = 0
 
-        def id_type_updated(self, _t):
-            Graph.looked += 1
+        def id_type_updated(self, _t):               # one flag, whatever the model's size (task 0875a asks it always)
+            Graph.asked += 1
             return True
 
         @property
@@ -132,10 +133,12 @@ def test_the_click_handler_looks_at_updates_only_when_a_tree_is_kept(scene):
     logic.drop_tree_cache()
     handlers._on_depsgraph(scene, Graph())
     assert Graph.looked == 0, "nothing kept: a drag step must not walk the updated objects"
+    assert Graph.asked <= 1
     logic.cached_tree(scene)
     assert logic.tree_kept()
+    Graph.asked = 0
     handlers._on_depsgraph(scene, Graph())
-    assert Graph.looked > 0
+    assert Graph.looked > 0 or Graph.asked > 1, "a tree is kept: what the update says decides whether it stays"
     # task 0488a: a moved part keeps the tree (the structure is the same); a re-parent drops it
     tr, _w = trolley_and_wheel(scene)
     logic.cached_tree(scene)

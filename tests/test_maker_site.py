@@ -624,3 +624,34 @@ def test_an_office_has_an_entrance_and_two_rows_of_windows():
     kinds = [o.kind for o in ws.openings]
     assert kinds.count("double") == 1 and "roller" not in kinds and kinds.count("window") >= 10
     assert len({o.sill for o in ws.openings if o.kind == "window"}) == 2 and not W.check(ws)
+
+
+def test_a_moved_building_takes_its_loose_walls_doors_along():
+    """Task 0834e (0829b's B14): the hall's walls at the shop's corners stand loose; the shop goes 30 m away."""
+    MW, ST = mod("maker_workshop"), mod("maker_site")
+    sc = _scene()
+    MW.new_from(sc, W.example())
+    MW._change(sc, lambda ws: (ws.remove_wall("wDE"), {"node": "D"}))
+
+    def places():
+        bpy.context.view_layer.update()
+        out = {}
+        for o in sc.objects:
+            if o.type == "MESH" and len(o.data.vertices) and not o.name.startswith("FR terrain"):
+                dg = o.evaluated_get(bpy.context.evaluated_depsgraph_get())
+                pts = np.array([dg.matrix_world @ v.co for v in dg.data.vertices])
+                if len(pts):
+                    out[o.name.split(".")[0], len(out)] = np.concatenate([pts.min(0), pts.max(0)])
+        return sorted((k[0], *np.round(v, 2)) for k, v in out.items())
+    ST.move(sc, ST.buildings(sc)[0].id, 0, 30)
+    kept, data = places(), W.to_data(MW.get(sc))
+    fresh = W.parts(MW.get(sc))
+    for n in ("wall wCD", "opening o3 frame", "opening o4 frame"):
+        o = MW.objects(sc)[n]
+        y = np.array([(o.matrix_world @ v.co).y for v in o.data.vertices])
+        a = np.asarray(fresh[n].arrays()["co"]).reshape(-1, 3)[:, 1]
+        assert (y.min(), y.max()) == pytest.approx((a.min(), a.max()), abs=0.01), n
+    sc = _scene()                                        # the same workshop made at once: every part, the doors' leaves too
+    MW.new_from(sc, W.from_data(data))
+    assert [k[0] for k in kept] == [k[0] for k in places()]
+    assert np.abs(np.array([k[1:] for k in kept]) - np.array([k[1:] for k in places()])).max() < 0.02
