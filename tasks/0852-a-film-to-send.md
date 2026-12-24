@@ -208,6 +208,19 @@ the same moment on one machine, so rough; most of it was there before).
 3. The search window half covers the question "Switch to the workspace …?".
 4. A lesson says "Not yet: Not yet:", and its arrow covers the + it asks for.
 
+## Report (0852f, 24 Dec 2026)
+
+Each stop was repeated first in the real app (web machine, 4 cores, simulated clicks).
+
+1. **Import your first STEP… – not repeated, nothing changed.** The file window opened both times: with nothing running, and with the hub being made ("Make it now" in step 5, then Import). One tester saw it once. A likely way there, not proven: *Open the Learning hub* sits just under Import and does start making the hub.
+2. **The hub's time – fixed.** Cause: the first guess was a fixed 3 minutes (task 0199, far fewer projects) and the shown time could only go down, so it stood still. Now: guess 12 minutes (measured: 743 s for 110 projects, part of the time with a second app open) or the last build on this PC; then from the projects made so far (the start of the second Blender left out). It goes up only when it was far off (by half and two minutes). Replayed on the logged build: within about 3 minutes of the truth from 1:41 on; with the old 3-minute guess it recovers (2 → 4 → 7 min).
+3. **The workspace question – fixed.** Repeated: Blender's one-line question was wider than the search window and was cut off. Now a dialog of 420 px with the words wrapped; the same for Show me's "not saved" question. Seen in the real app.
+4. **Lesson – both fixed.** "Not yet:" once. The lesson's mark took the place of a button's icon, so an icon-only + became an arrow; on a + button it is now a + in the lesson's colour (seen on step 9 of the crane lesson).
+
+- **Tests:** `tests/test_small_stops_0852f.py` (question, "Not yet:", +), `tests/test_hub_progress.py` (the estimate). `fresing.search_do` joins the frozen popup list.
+- **Not tried:** Windows, a graphics card.
+- **Model and effort:** Sonnet, right for this.
+
 ---
 
 # 0852g – The queue does what you think
