@@ -88,7 +88,7 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 # 0866e – Vessel kinds: legs, skegs, save and load, small boats
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (24 Dec) · **Branch:** the session's
 **Area:** `core/hull_read.py` (`at_draught`), `core/vessel_kinds.py`, `tasks/0839/KINDS-API.md`, tests. Nothing in `blender/`; no version (`--no-version`)
 
 1. **A jack-up with her legs down** (134 × 40 m, legs 30 m under her) gets a waterline 24.8 m below her bottom and 340 t instead of 30,302 t, and `problems()` says nothing. The hull's draught counts from the hull's own bottom; what hangs `below` is found and left out of it. Two answers possible = it says so and names both.
@@ -275,3 +275,44 @@ under a standing sea and now fits the sea to it, as a user must.
 
 **Runs:** two full runs, the second (51635037241) green. The first (51625722629) was red in the PC check's `scene.sea_ground`: it puts a pile under a standing
 sea and counted on the next setting to move the sea down; it now fits the sea first. (Also one Windows piece: a download lost.)
+
+### 0866e – Vessel kinds (24 Dec 2026, branch `claude/practical-meitner-3lvdwb`, no version)
+
+All three findings repeated first: the review's scripts gave its recorded output, line for line.
+
+| Case | Before | Now |
+| --- | --- | --- |
+| Jack-up 134 x 40 m, legs 30 m down, tops at 12 / 20 / 30 / 40 / 60 m | water 24.8 m under her bottom, 340 t (four of five) | 5.16 m, 30,302 t in all five; `below` 30 m |
+| Pontoon with a skeg, saved and loaded | fullness 1.002 -> 0.90, 1,971 t pushes away 1,771 t | the same numbers back, no note |
+| The jack-up saved and loaded | legs 30 m -> 0 | the same numbers back |
+| A kind of 520 m | loaded as 130 m | refused at saving: "Length: 520 m cannot be used, it must lie between 2 m and 500 m." |
+| RIB 4.5 - 7.5 m, crew boat 14 m by `scaled()` | refused by the checker | pass; the circle grows in ship lengths |
+
+**What changed**
+- `hull_read.at_draught` looks for every waterline the draught fits and takes the one that carries most; another that
+  carries at least a tenth of it is in `Water.others`, and `from_model` names both. The body ends where her plan steps to
+  something with at most a quarter of it that hangs on down. A semi-submersible is no longer read as a hollow hull;
+  legs under a hollow hull are not filled up.
+- `vessel_kinds.limits` is the one list for `problems`, `save` and `read`. Two limits were too tight for real vessels:
+  fullness up to 3 (legs and pontoons count in it), what hangs below up to 150 m.
+- `scaled` keeps a small boat's circle and stopping way within the grip of the water; `sizes` = her smallest and largest.
+- `Thruster.diameter`, a guess from the power. `KINDS-API.md` put right about 0840b's boxes.
+
+**Tested:** 500 random box hulls with legs, skegs, a house, one or two hulls against hand sums (in the suite, 5 pieces of
+~4 s), 1,000 more by hand; semi-submersible, moonpool, catamaran with skegs, thrusters, legs with feet, lattice legs under a
+hull of plates, an open barge; every kind at 25 sizes from smallest to largest, checked, saved and loaded; 300 random kinds
+saved and loaded. The public ship's own tests are unchanged and pass.
+
+**What is not certain**
+- **The turning circle comes from a limit, not from measured circles.** The one source that could be opened, MAIB's trials of an
+  8 m RIB, gives angles: 25 - 30° of bank in tight turns, grip lost at 35 - 40°. That supports the 0.7 g the checker had, so the
+  limit stays and the circle follows. The pages with measured circles are blocked for this environment.
+- **Propeller sizes** rest on six published pairs read from search results; a waterjet's has no source.
+- **A hull of plates whose pontoons are hollow too** (a semi-submersible drawn that way) is still filled up from her
+  pontoons to the water, so she reads too heavy. Not built: no such model to try it on.
+- Legs or pontoons of about a tenth to a quarter of the hull's plan give two answers; typing her weight settles it.
+
+**For the lead:** 0843a can start when this has landed. 0838c runs now and can take `Thruster.diameter` after merging `main`.
+No independent tester (the brief asks for none); 0865a's scripts and the random hulls stand in for one. The review's own
+recorded outputs in `tasks/0865/a` are unchanged; `kind_big.py` now stops at the refusal, as it should.
+One GitHub run: `[full run]` 51651837636, green the first time (174 jobs, 28 min). Opus · Medium was right.
