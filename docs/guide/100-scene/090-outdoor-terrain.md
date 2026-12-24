@@ -177,7 +177,7 @@ large forest still shows where it stands. Grass has no dots: its painted place s
 #### Roads on the ground
 
 Step **6 Roads** of the **Outdoor** tab draws roads on the ground round the machine: a yard road, a lane, a country road,
-a street with kerbs and pavements, a gravel track or a farm track. The ground is cut and filled for the road, so it lies
+a street with kerbs and pavements, a gravel track, a farm track or a **motorway** (below). The ground is cut and filled for the road, so it lies
 in it with its own banks.
 
 <img src="img/maker_roads.png" alt="The Surroundings maker's Outdoor tab with a grey street past the machine and a lane that joins it, the lane's points and middle line drawn in blue">
@@ -206,7 +206,7 @@ Under the list are the picked road's settings: its **Kind** (another kind brings
 ground, so they have no kerbs or lines. The line at the bottom says what is odd, for example a bend that is tighter than that
 kind of road should have.
 
-A road drawn over another one makes a **crossing** with it (below).
+A road drawn over another one makes a **crossing** with it, over a motorway a **bridge** (below).
 
 <a id="roads-join"></a>
 #### Joining a side road
@@ -276,6 +276,68 @@ crossing again; **Remove the roundabout** does the same, or takes it away when n
 
 To connect a road, give it its last (or first) click on the roundabout. Five or more roads need a larger one: the line at the
 bottom says how large.
+
+<a id="roads-motorway"></a>
+#### A motorway
+
+**Add road › Motorway** draws a motorway like any other road: two lanes each way of 3.6 m, a hard shoulder on each side, and a
+grass strip in the middle with a guard rail. Where the ground falls away beside it, guard rails stand along the edge too.
+Its width and lines are fixed. Its bends should be wide: the line at the bottom says so when one is too tight.
+
+No road ends on a motorway and none crosses it at the same level. A road drawn over it goes on a **bridge**. To let traffic on
+and off, use an **interchange**.
+
+<a id="roads-bridges"></a>
+#### A road over another on a bridge
+
+Draw a road over a motorway: it passes over it on a concrete bridge with railings, and banks rise to it on both sides. The road
+below stays as it was. At least 5.5 m stay free under the bridge.
+
+- Two ordinary roads that cross: click their **crossing** and pick **Bridge** instead of Crossing or Roundabout. The second road
+  goes over the first.
+- Click the road on the bridge for its line **Over …**: **Swap** lets the other road pass over, **Crossing** makes it a crossing
+  again (not with a motorway).
+- Drag the roads as always: the bridge comes along.
+
+The road above needs room to climb: about 100 to 150 m on each side. When it ends too soon, or the roads meet at a sharp angle,
+the line at the bottom says so and nothing changes.
+
+<img src="img/maker_roads_bridge.png" alt="A lane on a concrete bridge over a motorway with guard rails, grass banks rising to the bridge">
+
+<a id="roads-interchanges"></a>
+#### Interchanges
+
+1. Press **Interchange** beside Add road and pick the shape.
+2. Click its middle in the view. Blue lines show its shape under the mouse. On a motorway you drew, a diamond or a cloverleaf takes
+   that place in it straight away.
+3. Anywhere else, and for a trumpet: move the mouse to turn it and click again.
+
+| Shape | For | Land it needs |
+| --- | --- | --- |
+| **Diamond** | An ordinary road over a motorway, a roundabout on each side of the bridge | 1.5–1.7 x 0.75 km |
+| **Trumpet** | A motorway that ends on another one | 1.1–1.3 x 0.75 km |
+| **Cloverleaf** | Two motorways that cross | 1.4–1.6 x 1.4–1.6 km |
+
+The bridge, the slip roads with their exits and entries, the guard rails, the lines and the banks all come with it. When the ground
+is too small it is made larger, and the line at the bottom says so: from then on the ground has points every 1 m, so small shapes
+you made with the brushes lose a little of their detail. Putting one down takes some seconds.
+
+<img src="img/maker_roads_interchange.png" alt="A diamond interchange in the Surroundings maker's Outdoor tab: the motorway, a road on a bridge, two roundabouts and four slip roads, and its settings on the page">
+
+Click its middle, or its row in the list, for its settings:
+
+- **Shape** – another shape in the same place.
+- **Made for** – 80, 100 or 120 km/h on the motorway. Faster means longer exits and entries, so more land.
+- **Turn**, **Height** and **Follow the ground**.
+- **Drag its middle** to move it; its roads come along when you let go.
+- **Remove the interchange** takes it away. The motorway it lay in is one road again.
+
+To connect a road, give its first or last click to one of the interchange's ends (the dots): a motorway to a motorway's end, any
+other road to a side road's end. **Country** changes it too: in the United Kingdom traffic keeps left, so the whole shape is mirrored.
+
+<img src="img/maker_roads_shapes.jpg" alt="The three shapes from above: a diamond, a trumpet and a cloverleaf">
+
+They are made to look right in a picture, with sizes from the British and Dutch road design guides. They are no road design.
 
 <a id="roads-pin"></a>
 #### A road's heights and pins

@@ -203,6 +203,22 @@ fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per 
    tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Road country",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
+fn(id="scene.interchange", order=1517.2, headline=True,
+   title="Roads: a motorway interchange - diamond, trumpet or cloverleaf - put down with two clicks, its bridge and slip roads with it",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.interchange_draw", guide="roads-interchanges",
+   tour=("road_interchange",), pccheck=("scene.road_interchange",), since="next", short="Interchanges",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "lay out the slip roads, model the bridge, rails and lines and shape the banks into the ground"))
+fn(id="scene.motorway", order=1517.4, title="Roads: a motorway, two lanes each way with hard shoulders and guard rails", family="scene",
+   panel="FRESING_PT_maker_window", button="fresing.road_draw", guide="roads-motorway", tour=("road_interchange",),
+   pccheck=("scene.road_interchange",), since="next", short="Motorway",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "model the carriageways, rails and lines and shape the ground to them"))
+fn(id="scene.road_bridge", order=1517.5, title="Roads: one road over another on a bridge, or a crossing made a bridge and back",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.road_bridge", guide="roads-bridges",
+   tour=("road_interchange",), pccheck=("scene.road_interchange",), since="next", short="Bridges",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "model a bridge with piers and railings and build the banks up to it"))      # task 0629e
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",

@@ -5780,6 +5780,22 @@
    "code": "94c290b7d834c7c9"
   },
   {
+   "id": "scene.road_interchange",
+   "title": "Outdoor > Roads: a motorway with an interchange, and a bridge",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629e) through its own functions, on the test crane's terrain, which grows for it: a diamond put down (the time), a country road drawn on from its end, a lane drawn over the motorway (a bridge), the interchange moved 15 m (the time) with its roads. No hole and no ground showing through; the free height under the bridges; saved and opened again; rendered small (processor, draft): judge the motorway with its guard rails, the concrete bridge, the two roundabouts and the slip roads, no green showing through a road",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_interchange_line",
+   "code": "d333e0c4592ceb20"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -6476,6 +6492,22 @@
    "limit": 0.0,
    "fn": "heavy_roads",
    "code": "989822b8459c678b"
+  },
+  {
+   "id": "heavy.motorway",
+   "title": "2 km of motorway with an interchange: put down, moved, opened again",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) round the test crane, a motorway across all of it, a lane over it on a bridge, a diamond interchange put in the motorway and moved 20 m along it, the project saved and opened again",
+   "expected": 90,
+   "shows": "How long each of these takes on this PC (s), the faces of the roads, the ground faces hidden under them and the project's size",
+   "not_shown": "The tools' mouse work (clicking and dragging in the maker's window), a render of the motorway",
+   "limit": 0.0,
+   "fn": "heavy_motorway",
+   "code": "d13b1d2ff36b2e8f"
   },
   {
    "id": "heavy.plants",
@@ -7575,6 +7607,7 @@
   "render_saved",
   "render_stop",
   "review",
+  "road_interchange_line",
   "road_junctions_line",
   "roads_edit_line",
   "roads_line",
@@ -8033,6 +8066,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "scene.road_interchange",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8074,6 +8108,7 @@
    "heavy.spool",
    "heavy.terrain",
    "heavy.roads",
+   "heavy.motorway",
    "heavy.plants",
    "heavy.welds",
    "heavy.maker_workshop",
@@ -8588,6 +8623,7 @@
     "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
+    "scene.road_interchange",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -8629,6 +8665,7 @@
     "heavy.spool",
     "heavy.terrain",
     "heavy.roads",
+    "heavy.motorway",
     "heavy.plants",
     "heavy.welds",
     "heavy.maker_workshop",
@@ -8687,6 +8724,7 @@
     "tour.road_junctions",
     "tour.water_bodies",
     "tour.outdoor_buildings",
+    "tour.road_interchange",
     "tour.water_edge",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -9274,6 +9312,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "scene.road_interchange",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

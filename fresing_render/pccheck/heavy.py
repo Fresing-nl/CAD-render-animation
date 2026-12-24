@@ -1680,6 +1680,64 @@ def heavy_roads(ctx):
     return text
 
 
+
+@line("heavy.motorway", "2 km of motorway with an interchange: put down, moved, opened again", "next", (H,), expected=90,
+      what="Fresing > Surroundings maker…, Outdoor, 6 Roads: a terrain of 2 x 0.9 km at 1 m (scaled down 1.7 x 0.8 km at 2 m) "
+           "round the test crane, a motorway across all of it, a lane over it on a bridge, a diamond interchange put in the "
+           "motorway and moved 20 m along it, the project saved and opened again",
+      shows="How long each of these takes on this PC (s), the faces of the roads, the ground faces hidden under them and the "
+            "project's size",
+      not_shown="The tools' mouse work (clicking and dragging in the maker's window), a render of the motorway")
+def heavy_motorway(ctx):
+    import bpy
+
+    from ..blender import maker_roads as MR, maker_terrain as M, ops_maker_roads as OR
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.time()
+    t = M.make(scene, *((1700.0, 800.0, 2.0) if small() else (2000.0, 900.0, 1.0)))
+    M.hills(scene, 3.0, 250.0, keep_flat=0.0)
+    ctx.metric("ground made", time.time() - t0, "s")
+    x0, y0, x1, y1 = t.rect
+    y = 0.5 * (y0 + y1) - 20.0
+    t0 = time.time()
+    OR.draw(scene, "motorway", [(x0 + 10.0, y), (x1 - 10.0, y)])
+    drawn = time.time() - t0
+    ctx.metric("motorway drawn", drawn, "s")
+    t0 = time.time()
+    lane = OR.draw(scene, "lane", [(x0 + 60.0, y - 200.0), (x0 + 60.0, y + 200.0)])
+    bridge = time.time() - t0
+    ctx.metric("bridge made", bridge, "s")
+    _check(len(OR.road(scene, lane).decks) == 1, "the lane drawn over the motorway is no bridge")
+    t0 = time.time()
+    iid, _words = OR.place_interchange(scene, "diamond", (x1 - 800.0, y), 0.0, 80)
+    put = time.time() - t0
+    ctx.metric("interchange put down", put, "s")
+    t0 = time.time()
+    OR.change_interchange(scene, iid, at=(x1 - 780.0, y))
+    move = time.time() - t0
+    ctx.metric("interchange moved", move, "s")
+    miss, up = MR.ground_missing(scene, most=4000), MR.ground_through(scene, 2000)
+    _check(miss == 0, f"{miss} places have neither ground nor road (a hole)")
+    _check(up < 0.0, f"the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    faces, hidden = sum(len(o.data.polygons) for o in MR.ribbons(scene)), MR.hidden_count(scene)
+    ctx.metric("road faces", faces, "")
+    ctx.metric("ground faces hidden", hidden, "")
+    want = OR.snapshot(scene)
+    blend = os.path.join(ctx.work, "heavy_motorway.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("project size", size, "MB")
+    t0 = time.time()
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    again = time.time() - t0
+    ctx.metric("reopen", again, "s")
+    _check(OR.snapshot(bpy.context.scene) == want, "the roads differ after saving and opening")
+    _memory(ctx)
+    return (f"{x1 - x0:.0f} m of motorway drawn in {drawn:.1f} s, a bridge over it {bridge:.1f} s, the interchange put down in "
+            f"{put:.1f} s and moved in {move:.1f} s; {faces:,} road faces, {hidden:,} ground faces hidden; opened in {again:.1f} s, "
+            f"{size:.1f} MB")
+
+
 @line("heavy.plants", "Big forest: 10,000 and 100,000 trees on the ground, rendered and viewed", "0.2.569", (H,),
       expected=240,
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 2.45 x 2.45 km at 2 m between points (scaled down 0.9 km) "

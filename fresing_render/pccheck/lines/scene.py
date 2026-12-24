@@ -3377,6 +3377,72 @@ def road_junctions_line(ctx):
     return f"{note}; moving the roundabout {drag:.2f} s; render {info['seconds']} s"
 
 
+@line("scene.road_interchange", "Outdoor > Roads: a motorway with an interchange, and a bridge", "next",
+      what="The Roads step (task 0629e) through its own functions, on the test crane's terrain, which grows for it: a diamond "
+           "put down (the time), a country road drawn on from its end, a lane drawn over the motorway (a bridge), the "
+           "interchange moved 15 m (the time) with its roads. No hole and no ground showing through; the free height under the "
+           "bridges; saved and opened again; rendered small (processor, draft): judge the motorway with its guard rails, the "
+           "concrete bridge, the two roundabouts and the slip roads, no green showing through a road", order=2597)
+def road_interchange_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import cameras, maker_roads as MR, maker_terrain as M, ops_maker_roads as OR, render
+    scene = ctx.fresh(CRANE_A)
+    M.set_up_test(scene)
+    t0 = _time.perf_counter()
+    iv = MR.set_up_interchange(scene)[0]
+    ctx.metric("roads.interchange", _time.perf_counter() - t0, "s")
+    lay = iv.layout()
+    ends = [p for p in lay.ports if p.motorway]
+    along = ends[1]
+    out = lambda a, b: (along.at[0] + along.out[0] * a - along.out[1] * b, along.at[1] + along.out[1] * a + along.out[0] * b)  # noqa: E731
+    t = M.current(scene)
+    room = min(max(0.0, t.rect[2] - along.at[0]) if along.out[0] > 0 else along.at[0] - t.rect[0], 400.0)
+    if room < 130.0:                                             # (the ground a little further that way)
+        M.make_room(scene, (along.at[0] - 10.0, along.at[1] - 140.0, along.at[0] + along.out[0] * 160.0, along.at[1] + 140.0)
+                    if along.out[0] > 0 else (along.at[0] - 160.0, along.at[1] - 140.0, along.at[0] + 10.0, along.at[1] + 140.0))
+    m = OR.draw(scene, "motorway", [along.at, out(150.0, 0.0)], iv.id)
+    lane = OR.draw(scene, "lane", [out(80.0, -125.0), out(80.0, 125.0)])
+    over = OR.road(scene, lane)
+    _check(over is not None and over.over == (m,), "the lane drawn over the motorway is no bridge")
+
+    def sound(when):
+        miss, up = MR.ground_missing(scene, most=2000), MR.ground_through(scene, 1500)
+        _check(miss == 0, f"{when} {miss} places have neither ground nor road (a hole)")
+        _check(up < 0.0, f"{when} the ground comes {up:.1f} mm above a road somewhere: it shows through")
+    sound("after drawing")
+    note = MR.check_interchange(scene)
+    under = OR.road(scene, m)
+    a, b, z = over.decks[0]
+    p = over.line().at([0.5 * (a + b)])[0]
+    free = z - float(under.z_centre(under.locate(p[:, 0], p[:, 1])[0])[0]) - 1.2
+    _check(free > 5.4, f"only {free:.2f} m are free under the lane's bridge")
+    x, y = iv.at
+    t0 = _time.perf_counter()
+    OR.change_interchange(scene, iv.id, at=(x + 9.0, y - 12.0))
+    drag = _time.perf_counter() - t0
+    ctx.metric("roads.interchange_move", drag, "s")
+    sound("after moving the interchange")
+    want = OR.snapshot(scene)
+    blend = os.path.join(ctx.work, "scene_road_interchange.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(OR.snapshot(scene) == want, "the roads and the interchange differ after saving and opening")
+    _check(MR.ground_missing(scene, most=1000) == 0, "after opening the project the ground under a road has a hole")
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check interchange", points=MR.interchange_view(scene))
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "scene_road_interchange.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "scene_road_interchange", "A motorway with a diamond interchange (processor, draft)",
+                model_check=False)
+    return f"{note}; {free:.1f} m free under the lane's bridge; moving it {drag:.1f} s; render {info['seconds']} s"
+
+
 @line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
       what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
            "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "

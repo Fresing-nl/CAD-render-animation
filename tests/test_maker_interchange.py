@@ -1,0 +1,213 @@
+"""Task 0629e: motorways, bridges and interchanges in the Outdoor tab's Roads step (blender/maker_roads.py, ops_maker_roads.py,
+maker_roads_view.py, ui_maker_roads.py, maker_terrain.make_room): put down with the tool's made-up events (ONE undo step
+each), its middle held, roads drawn on from its ends, the picked one's fields, a crossing made a bridge and back, the page and
+the Map, the ground made larger, saved and opened again; the ribbons whole. The core: tests/test_road_interchange.py; the
+real app's clicks: tools/ui_test_maker_roads.py.
+
+    ~/venv/bin/python -m pytest -q tests/test_maker_interchange.py
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+
+from fresing_render.core import terrain as T  # noqa: E402
+from test_maker_roads_step import (MR, MT, OR, RV, _click, _draw, _same, _state, _tool, ground, pushes,  # noqa: E402, F401
+                                   registered)
+from test_maker_water_step import _Ev  # noqa: E402
+
+
+@pytest.fixture
+def wide(ground):
+    """A 1,800 x 900 m ground with a point every 2 m and low hills."""
+    sc, _t, _rel = ground
+    MT().make(sc, 1800.0, 900.0, 2.0)
+    MT().hills(sc, 2.0, 200.0, keep_flat=0.0)
+    return sc
+
+
+def _whole(sc):
+    """No hole; no ground above a road (with a point every 2 m only, a ground face may reach a few mm over an edge)."""
+    assert MR().ground_missing(sc, most=6000) == 0
+    assert MR().ground_through(sc, 1500) < (0.0 if MT().current(sc).step <= 1.0 else 15.0)
+
+
+def _iv_tool(form, at):
+    op = SimpleNamespace()
+    cls = OR().FRESING_OT_interchange_draw
+    for name in ("modal", "words", "way", "_show_light", "put"):
+        setattr(op, name, getattr(cls, name).__get__(op))
+    op._form, op._at, op._along, op._made, op._end_asked = form, None, None, 0, False
+    op.gone = lambda: False
+    op.ground = lambda ev: at[0]
+    op.finish = lambda how="CANCELLED": {how}
+    return op
+
+
+def _port(sc, iid, motorway, k=0):
+    return [p for p in OR().interchange(sc, iid).ports() if p.motorway == motorway][k]
+
+
+def test_the_tool_puts_one_down_and_the_ground_grows(ground, pushes):
+    """On the small test ground (0.5 m): two clicks, one undo step, the ground larger at 1 m, its dents where they were."""
+    sc, t, rel = ground
+    P = np.array(rel((-30, 10), (0, 0), (25, -20), (40, 30)))
+    was = t.height(P[:, 0], P[:, 1])
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _iv_tool("diamond", at)
+    x, y = rel((-120, -200))[0]
+    at[0] = (x, y, 0.0)
+    op.modal(ctx, _Ev("MOUSEMOVE"))
+    assert OR().LIGHT["lines"] and not MR().interchanges(sc)
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    op.modal(ctx, _Ev("ESC"))
+    assert op._at is None
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    at[0] = (x + 60.0, y, 0.0)
+    op.modal(ctx, _Ev("MOUSEMOVE"))
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    iv, = MR().interchanges(sc)
+    t = MT().current(sc)
+    assert t.step == 1.0 and pushes == ["Place an interchange"] and OR().picked_interchange(sc) is iv
+    assert "ground" in OR().said(sc)[0] and not OR().said(sc)[1] and not OR().LIGHT["lines"]
+    assert np.abs(t.height(P[:, 0], P[:, 1]) - was).max() < 0.15
+    _whole(sc)
+    b = iv.layout().box
+    r = t.rect
+    assert r[0] <= iv.at[0] + b[0] and r[1] <= iv.at[1] + b[1] and r[2] >= iv.at[0] + b[2] and r[3] >= iv.at[1] + b[3]
+    assert op.modal(ctx, _Ev("ESC")) == {"FINISHED"}
+
+
+def test_on_a_motorway_one_click_is_enough_and_its_ends_take_roads(wide, pushes):
+    """Diamond on a drawn motorway: in its line, the motorway in two; a road's first click on its end, the wrong kind said."""
+    sc = wide
+    y = 20.0
+    OR().draw(sc, "motorway", [(-880, y), (880, y)])
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _iv_tool("diamond", at)
+    at[0] = (6.0, y + 5.0, 0.0)
+    op.modal(ctx, _Ev("MOUSEMOVE"))
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    iv, = MR().interchanges(sc)
+    assert abs(iv.at[1] - y) < 1e-6 and pushes == ["Place an interchange"] and len(MR().roads(sc)) == 2
+    assert all(iv.id in r.joins for r in MR().roads(sc))
+    _whole(sc)
+    p = _port(sc, iv.id, False)
+    go = _tool("road", at)
+    _click(go, ctx, at, (p.at[0] + 1.5, p.at[1]))
+    _click(go, ctx, at, (p.at[0] + 25.0, p.at[1] + 40.0 * p.out[1]))
+    go.modal(ctx, _Ev("RET"))
+    r = OR().picked(sc)
+    assert r is not None and iv.id in r.joins and np.hypot(r.points[0][0] - p.at[0], r.points[0][1] - p.at[1]) < 1e-3
+    _whole(sc)
+    # one step takes one thing away; the motorway is one road again
+    OR().remove(sc, r.id)
+    OR().remove_interchange(sc, iv.id)
+    assert len(MR().roads(sc)) == 1 and not MR().interchanges(sc)
+
+
+def test_its_middle_held_in_the_view(wide, pushes):
+    sc = wide
+    iid, _ = OR().place_interchange(sc, "diamond", (0.0, 0.0), 0.0, 80)
+    p = _port(sc, iid, False)
+    rid = OR().draw(sc, "road", [p.at, (p.at[0] + 10.0, p.at[1] + 45.0 * p.out[1])], iid)
+    was = _state(sc)
+    h = RV().InterchangeHold(sc, iid, (0.0, 0.0, 7.0))
+    h.to((18.0, 6.0, 0.0))
+    assert OR().LIGHT["lines"] and _same(_state(sc), was)                 # nothing worked out before the release
+    assert h.drop() and pushes == ["Move an interchange"]
+    q = _port(sc, iid, False)
+    assert np.hypot(*(np.array(OR().road(sc, rid).points[0]) - q.at)) < 1e-3
+    _whole(sc)
+    before = _state(sc)
+    h = RV().InterchangeHold(sc, iid, (18.0, 6.0, 7.0))
+    h.to((18.0, 5000.0, 0.0))
+    ok = h.drop()
+    if not ok:                                                            # (as large a ground as that is refused in words)
+        assert _same(_state(sc), before) and OR().said(sc)[1]
+    OR().no_light()
+
+
+def test_the_fields_change_the_picked_one(wide):
+    sc = wide
+    mk = sc.fresing.maker
+    iid, _ = OR().place_interchange(sc, "diamond", (0.0, 0.0), 0.0, 100)
+    assert (mk.interchange_form, mk.interchange_speed, mk.interchange_follow) == ("DIAMOND", "S100", True)
+    mk.interchange_speed = "S80"
+    mk.interchange_turn = 12.0
+    iv = OR().interchange(sc, iid)
+    assert iv.speed == 80 and iv.turn == 12.0
+    mk.interchange_height = iv.z + 1.5
+    assert not OR().interchange(sc, iid).follow and not mk.interchange_follow
+    mk.interchange_form = "TRUMPET"
+    assert OR().interchange(sc, iid).form == "trumpet" and mk.interchange_form == "TRUMPET"
+    mk.road_country = "GB"
+    assert OR().interchange(sc, iid).drive == "left"
+    _whole(sc)
+    out = _draw(sc)
+    for want in ("prop:interchange_form", "prop:interchange_speed", "prop:interchange_turn", "op:interchange_remove",
+                 "Interchange 1 · Trumpet"):
+        assert any(want in o for o in out), want
+    assert OR().map_shapes(sc)
+
+
+def test_a_crossing_becomes_a_bridge_and_back(ground):
+    """The page's Bridge kind, Swap and Crossing; the ribbon has a deck of concrete."""
+    sc, _t, _rel = ground
+    MT().make(sc, 700.0, 700.0, 1.0)
+    a = OR().draw(sc, "road", [(-330, 0), (330, 0)])
+    b = OR().draw(sc, "street", [(10, -330), (0, 330)])
+    j, = MR().junctions(sc)
+    OR().pick(sc, j.id)
+    faces = {ob.name: len(ob.data.polygons) for ob in MR().ribbons(sc)}
+    sc.fresing.maker.junction_kind = "BRIDGE"
+    assert not MR().junctions(sc) and OR().picked(sc).id == b and OR().road(sc, b).over == (a,)
+    assert not OR().said(sc)[1]
+    _whole(sc)
+    ob = next(o for o in MR().ribbons(sc) if len(o.data.materials) and any(
+        m is not None and "oncrete" in m.name for m in o.data.materials))
+    assert len(ob.data.polygons) > 100 and faces
+    out = _draw(sc)
+    assert any("road_bridge" in o for o in out)
+    assert bpy.ops.fresing.road_bridge(action="SWAP", up=b, down=a) == {"FINISHED"}
+    assert OR().road(sc, a).over == (b,) and OR().road(sc, b).over == ()
+    _whole(sc)
+    assert bpy.ops.fresing.road_bridge(action="CROSSING", up=a, down=b) == {"FINISHED"}
+    assert len(MR().junctions(sc)) == 1 and OR().road(sc, a).over == ()
+
+
+def test_refused_in_words_and_nothing_changed(wide, pushes):
+    """No room beside another interchange; a road through one; a motorway made a street with an interchange on it."""
+    sc = wide
+    iid, _ = OR().place_interchange(sc, "diamond", (0.0, 0.0), 0.0, 80)
+    was = _state(sc)
+    at, ctx = [None], SimpleNamespace(scene=sc)
+    op = _iv_tool("trumpet", at)
+    at[0] = (100.0, 60.0, 0.0)
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    at[0] = (160.0, 60.0, 0.0)
+    op.modal(ctx, _Ev("LEFTMOUSE"))
+    assert OR().said(sc)[1] and _same(_state(sc), was) and not pushes
+    with pytest.raises(T.TerrainError, match="runs through"):
+        OR().draw(sc, "road", [(-250.0, -430.0), (-250.0, 430.0)])
+    assert _same(_state(sc), was)
+
+
+def test_saved_and_opened_again(wide, tmp_path):
+    sc = wide
+    OR().draw(sc, "motorway", [(-880, 0), (880, 0)])
+    OR().place_interchange(sc, "diamond", (0.0, 0.0), 0.0, 80)
+    OR().draw(sc, "lane", [(-800.0, -300.0), (-800.0, 300.0)])
+    want = {ob.name: len(ob.data.polygons) for ob in MR().ribbons(sc)}
+    snap, h = OR().snapshot(sc), MT().current(sc).h.copy()
+    bpy.ops.wm.save_as_mainfile(filepath=str(tmp_path / "r.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(tmp_path / "r.blend"))
+    sc = bpy.context.scene
+    assert OR().snapshot(sc) == snap and np.array_equal(MT().current(sc).h, h)
+    assert {ob.name: len(ob.data.polygons) for ob in MR().ribbons(sc)} == want
+    _whole(sc)

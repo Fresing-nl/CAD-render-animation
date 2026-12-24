@@ -1999,10 +1999,14 @@ def hidden_faces(t: T.Terrain, rds, tx: int, ty: int) -> np.ndarray:
         m = (X - g.C[0]) ** 2 + (Y - g.C[1]) ** 2 <= (g.core + 1.0) ** 2
         if m.any():
             inside[m] |= g.cover(X[m], Y[m], HIDE_IN)
+    gap = None
     for iv in I.interchanges(t):                          # task 0629e
         if iv.meets((X[0, 0], Y[0, 0], X[0, -1], Y[-1, 0])):
-            inside |= iv.cover(X, Y, HIDE_IN)
-    return inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
+            cov, open_ = iv.hides(X, Y, HIDE_IN)
+            inside |= cov
+            gap = open_ if gap is None else gap | open_
+    out = inside[:-1, :-1] & inside[1:, :-1] & inside[:-1, 1:] & inside[1:, 1:]
+    return out if gap is None else out & ~gap
 
 
 def lane_offset(road: Road, lane: int = 1) -> float:

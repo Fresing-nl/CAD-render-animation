@@ -470,17 +470,22 @@ def place_interchange(scene, form: str, xy, turn: float = 0.0, speed: int = 100)
     return iv.id, did
 
 
-def change_interchange(scene, iid: str, snap: dict | None = None, **settings) -> None:
-    """An interchange's settings (``core/road_interchange.move``); ``snap`` as in ``shift``."""
+def change_interchange(scene, iid: str, snap: dict | None = None, **settings) -> str:
+    """An interchange's settings (``core/road_interchange.move``); ``snap`` as in ``shift``. The ground is made larger where it
+    needs it now; returns what was done to it in words."""
+    did = ""
+    if set(settings) & {"form", "speed", "turn", "at"}:
+        iv = interchange(scene, iid)
+        b = I.needs(settings.get("form", iv.form), settings.get("speed", iv.speed), settings.get("turn", iv.turn), iv.drive)
+        x, y = settings.get("at", iv.at)
+        did = MT.make_room(scene, (b[0] + x - 8.0, b[1] + y - 8.0, b[2] + x + 8.0, b[3] + y + 8.0))
+        if did:
+            MR.write(scene)
     if snap is not None:
         _from(scene, snap, lambda t: I.move(t, iid, **settings), {iid})
-        return
-    if set(settings) & {"form", "speed", "turn"}:
-        iv = interchange(scene, iid)
-        b = I.needs(settings.get("form", iv.form), settings.get("speed", iv.speed), settings.get("turn", iv.turn))
-        if MT.make_room(scene, (b[0] + iv.at[0] - 8.0, b[1] + iv.at[1] - 8.0, b[2] + iv.at[0] + 8.0, b[3] + iv.at[1] + 8.0)):
-            MR.write(scene)
-    MR.change_interchange(scene, iid, **settings)
+    else:
+        MR.change_interchange(scene, iid, **settings)
+    return did
 
 
 def remove_interchange(scene, iid: str) -> None:
@@ -497,6 +502,8 @@ def interchange_get(scene, setting: str, default):
         return FORMS.index(iv.form)
     if setting == "speed":
         return SPEEDS.index(iv.speed)
+    if setting == "turn":
+        return round(float(iv.turn), 2) % 360.0
     return float(iv.z) if setting == "height" else type(default)(getattr(iv, setting))
 
 
@@ -508,8 +515,7 @@ def interchange_set(scene, setting: str, value) -> None:
                "height": lambda: ("z", round(float(value), 3)), "follow": lambda: ("follow", bool(value)),
                "turn": lambda: ("turn", round(float(value), 3) % 360.0)}[setting]()
     try:
-        change_interchange(scene, iv.id, **{name: v})
-        say("")
+        say(change_interchange(scene, iv.id, **{name: v}))
     except T.TerrainError as exc:
         say(str(exc), bad=True)
     maker_window.redraw()

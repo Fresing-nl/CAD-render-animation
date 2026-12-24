@@ -317,3 +317,18 @@ def test_a_lane_of_the_motorway():
     r = R.new("motorway", [(0, 0), (400, 0)])
     assert abs(R.lane_offset(r, 1) + 8.0) < 1e-9 and abs(R.lane_offset(r, 2) + 4.4) < 1e-9
     assert C.Line(((0, 0), (10, 0)), 1.0).length == 10.0
+
+
+@pytest.mark.parametrize("a,b", [(-300, 250), (-880, 250), (-300, 880)])
+def test_a_motorway_that_ended_inside_comes_back(a, b):
+    """Shorter than the interchange, on one side or both: taken away, the motorway ends where it did, with its name."""
+    t = big()
+    R.add(t, R.new("motorway", [(a, 0), (b, 0)], id="A1"), cross=True)
+    iv = I.add(t, "diamond", (0, 3), speed=80, turn=180.0)
+    assert len(R.roads(t)) == (a == -880) + (b == 880)
+    I.move(t, iv.id, at=(12, 0))
+    I.remove(t, iv.id)
+    r, = R.roads(t)
+    assert r.id == "A1" and r.joins == ("", "")
+    want = [a if a == -880 else a + 12, b if b == 880 else b + 12]
+    assert sorted(p[0] for p in (r.points[0], r.points[-1])) == pytest.approx(want, abs=1e-6)

@@ -460,6 +460,8 @@ class Interchange(T.Stamp):
     reach: float = 24.0              # m its banks reach
     drive: str = "right"
     country: str = ""
+    road: str = ""                   # the motorway it was put into, and where that ended when it ended inside: (end, m along
+    tails: tuple = ()                # its line from the middle) – ``remove`` gives the motorway back
     id: str = "Interchange 1"
 
     order = ORDER
@@ -498,6 +500,12 @@ class Interchange(T.Stamp):
             raise T.TerrainError("An interchange's country is one of the list, or none")
         if not isinstance(self.follow, bool):
             raise T.TerrainError("An interchange's 'Follow the ground' is on or off")
+        try:
+            self.tails = tuple((str(n), R._num(u, "The end of an interchange's motorway")) for n, u in self.tails)
+        except (TypeError, ValueError):
+            raise T.TerrainError("The ends of an interchange's motorway are a name and a length") from None
+        if not isinstance(self.road, str):
+            raise T.TerrainError("An interchange's motorway is a name")
 
     # ---- the plane ----------------------------------------------------------------------------------------------------
     def plane(self, x, y):
@@ -647,7 +655,27 @@ class Interchange(T.Stamp):
         x, y = np.asarray(x, float), np.asarray(y, float)
         return self.shape(x, y, self.plane(x, y) + self.up)
 
-    def cover(self, X, Y, margin: float = 0.0):
+    def hides(self, X, Y, margin: float) -> tuple:
+        """For a tile's grid: (``cover`` of its points, the cells with four covered corners that are open inside – the thin
+        wedge where a slip road leaves the motorway)."""
+        each = []
+        cov = self.cover(X, Y, margin, each)
+
+        def cells(m):
+            return m[:-1, :-1] & m[1:, :-1] & m[:-1, 1:] & m[1:, 1:]
+        two = cells(cov)
+        for m in each:                                       # (under one and the same road: whole)
+            two &= ~cells(m.reshape(cov.shape))
+        r, c = np.nonzero(two)
+        if len(r):
+            f = np.array([1 / 6, 0.5, 5 / 6])
+            u, v = [q.ravel() for q in np.meshgrid(f, f)]
+            x = X[r, c][:, None] * (1 - u) + X[r, c + 1][:, None] * u
+            y = Y[r, c][:, None] * (1 - v) + Y[r + 1, c][:, None] * v
+            two[r, c] = ~self.cover(x, y, 0.004).all(1)
+        return cov, two
+
+    def cover(self, X, Y, margin: float = 0.0, each: list | None = None):
         """The points under its ribbon, ``margin`` m inside its edge (a bridge does not count: the ground is far below)."""
         X, Y = np.broadcast_arrays(np.asarray(X, float), np.asarray(Y, float))
         x, y = X.ravel(), Y.ravel()
@@ -658,6 +686,10 @@ class Interchange(T.Stamp):
             e = s.edge(sc, o)
             m = (np.abs(o) - e <= np.where(s.beside(sc, o), -max(min(margin, 0.005), 0.004), -margin)) & (a <= 1e-6) & ~s.on_deck(sc)
             out[n[m]] = True
+            if each is not None and m.any():
+                one = np.zeros(x.shape, bool)
+                one[n[m]] = True
+                each.append(one)
         for j in getattr(lay, "js", ()):
             g = j._try()
             if g is not None:
@@ -890,6 +922,9 @@ def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float) -> list:
             raise T.TerrainError(f"'{o.id}' passes over '{r.id}' where the interchange would lie: move or remove '{o.id}' first")
     base, out = R._settings(r), []
     base.update(nodes=(), decks=(), own=())
+    way = 1.0 if east.name == "east" else -1.0
+    iv.road, iv.tails = r.id, (*(((west.name, -way * s),) if s - a <= 30.0 else ()),
+                               *(((east.name, way * (ln.length - s)),) if s + b >= ln.length - 30.0 else ()))
     ks = ln.knot_s
     if s - a > 30.0:
         keep = [i for i in range(len(r.points)) if ks[i] < s - a - 10.0]
@@ -1032,7 +1067,23 @@ def remove(t: T.Terrain, iid: str) -> None:
                         o.over = tuple(dict.fromkeys(a.id if v == b.id else v for v in o.over))
                 R.move(t, a.id, points=pts, pins=pins, joins=(a.joins[0], b.joins[1]), ends=(a.ends[0], b.ends[1]),
                        dirs=(a.dirs[0], b.dirs[1]), over=tuple(dict.fromkeys((*a.over, *b.over))))
+        ends = {n: tuple(float(v) for v in iv.layout().world(u, 0.0)) for n, u in iv.tails if n not in on}      # it ended inside
+        if len(through) == 1 and len(ends) == 1:
+            r, k = through[0]
+            p = next(iter(ends.values()))
+            R.move(t, r.id, points=(*r.points[:-1], p) if k else (p, *r.points[1:]))
+        elif not through and len(ends) == 2 and math.dist(*ends.values()) >= 20.0:
+            R._commit(t, None, R._settings(old := R.new(R.MOTORWAY, list(ends.values()), drive=iv.drive, country=iv.country,
+                                                        id=iv.road if iv.road and t.stamp(iv.road) is None else _road_name(t))),
+                      refit=True, obj=old)
         J.settle(t)
+
+
+def _road_name(t: T.Terrain) -> str:
+    n = 1
+    while t.stamp(f"Motorway {n}") is not None:
+        n += 1
+    return f"Motorway {n}"
 
 
 def fit_stale(t: T.Terrain) -> list:
@@ -1076,9 +1127,9 @@ def port_near(t: T.Terrain, x: float, y: float, far: float = 25.0):
     return (iv, i) if d <= far else None
 
 
-def needs(form: str, speed: int = 100, turn: float = 0.0) -> tuple:
+def needs(form: str, speed: int = 100, turn: float = 0.0, drive: str = "right") -> tuple:
     """The ground a shape needs round its middle: (x0, y0, x1, y1)."""
-    b = Interchange(form=form, speed=speed, turn=turn).layout().box
+    b = Interchange(form=form, speed=speed, turn=turn, drive=drive).layout().box
     return tuple(float(v) for v in b)
 
 

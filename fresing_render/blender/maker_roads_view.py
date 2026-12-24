@@ -388,9 +388,9 @@ class InterchangeHold(Hold):
         return False
 
     def follow(self) -> None:
-        self.changed = True
+        self.changed, self.did = True, ""
         try:
-            OR.change_interchange(self.scene, self.rid, self.snap, at=self.xy)
+            self.did = OR.change_interchange(self.scene, self.rid, self.snap, at=self.xy)
             self.bad = ""
         except T.TerrainError as exc:
             self.bad = " ".join(str(exc).split())
@@ -407,7 +407,7 @@ class InterchangeHold(Hold):
             return False
         OW._push("Move an interchange")
         words = OR.problems(self.scene, OR.interchange(self.scene, self.rid))
-        OR.say(words[0] if words else "", bad=bool(words))
+        OR.say(words[0] if words else self.did, bad=bool(words))
         return True
 
 

@@ -282,3 +282,36 @@ One stamp per junction, `J.Junction` (`@T.stamp_kind("junction")`, order 35: aft
     the plane and the main band change the heights near joined ends.
 - **Task 0629d – crossings and roundabouts** (section 9). `R.add` / `R.move` take `cross=`; `Road.nodes`; `R.state` / `R.restore`;
   `Road.own`; `R.pin` / `unpin` on a point that is a junction's middle pin the junction. The golden heights of 0629a / b did not move.
+- **Task 0629e – motorway, bridges, interchanges** (section 10, below).
+
+## 10. Task 0629e: a motorway, a road over another, interchanges
+
+`R` = `core/roads.py`, `J` = `core/road_junctions.py`, `I` = `core/road_interchange.py`, `D` = `core/road_decks.py`, `K` =
+`core/road_course.py`; in Blender `MR` = `blender/maker_roads.py`, `OR` = `blender/ops_maker_roads.py`.
+
+- **Motorway** – `R.new("motorway", points)`: an ordinary road with kind `motorway` (26.2 m, 2 + 2 lanes, `STYLE` of its own). No
+  road joins it, no crossing or roundabout stands on it: refused in words. `R.lane_offset(r, 1)` = the lane beside the hard
+  shoulder (8.0 m), `2` = the fast one (4.4 m), `-1`, `-2` the other way.
+- **Bridges** – `Road.over` = the ids of the roads it passes over (saved, a choice); `Road.decks` = `((from, to, height), …)` along
+  it, worked out from the roads (`R.bridges`, at every change). `R.on_deck(r, s)`. A deck lies `D.UP` = 6.9 m over the road below
+  (5.5 m free + 1.2 m of bridge + camber), level; the road's profile holds it, its banks carry the rest, the ground under it
+  is the lower road's. `J.make_crossings` makes a bridge where a motorway is involved, else a crossing;
+  `J.to_bridge(t, jid)`, `J.swap_bridge(t, up, down)`, `J.to_crossing(t, up, down)`. Three roads over each other are refused.
+- **Driving over and under**: `Road.z_centre(s)` is the deck's height on a bridge. The terrain (`t.height`) is the ground UNDER
+  it – what drives over a bridge asks the ribbon (a ray, as the drive tool's `Underfoot` does) or `z_centre`.
+- **An interchange is ONE stamp** – `I.Interchange(form, at, turn, speed, …)`; form in `I.SHAPES` (`diamond`, `trumpet`,
+  `cloverleaf`), speed 80 / 100 / 120. `I.add(t, form, at, **settings)`: on a motorway (within 25 m of its line) it goes into it –
+  the motorway becomes two roads that end on it (`I.remove` makes them one again, with the old id). `I.planned` = the same
+  without doing it (it does not refuse for want of ground: `Layout.box` / `I.needs(form, speed, turn, drive)` say how much).
+  `I.move(t, id, **settings)`, `I.port_near(t, x, y)`.
+- **Its ends** – `iv.ports()` → `Port(at, out, motorway, name)`: a road whose first / last point is at a port and whose `joins`
+  names the interchange is held there in place, height and direction (`Road.dirs`), and comes along when it moves.
+- **Its inside** – `iv.layout()`: `mains`, `slips`, `rings` (the diamond's roundabouts), `strips` = all of them as `D.Strip` (`line`, `of("h", s)`
+  the height over the interchange's plane, `of("left" / "right", s)` the edges, `place(s, o)`, `on_deck(s)`), `shapes()` (Map), `outline()`.
+  A line to drive on: `strip.place(s, offset)`, its height `iv.plane(x, y) + strip.of("h", s)`. A new shape = a method `_<name>` that
+  calls `self.main / self.slip / self.port` + a row in `SHAPES` and `ABOUT`.
+- **Mesh** – `D.drawn(t, thing)` = ribbon and bridges as one mesh for a road or an interchange (`MR` draws both the same way).
+- **Ground** – `MT.make_room(scene, rect, step=1.0)`: grows the terrain to hold `rect`; one finer than 1 m becomes 1 m. `OR.place_interchange`
+  and `OR.change_interchange` call it. On a ground with a point every 2 m a ground face may stand a few mm over a road's edge.
+- **For maps of a real place (0863):** use bridges for what crosses at another height (`over`), not the interchanges: a real one has its
+  own shape. **For 0834i:** `MR.set_up_interchange(scene, form)` is the tour's scene.
