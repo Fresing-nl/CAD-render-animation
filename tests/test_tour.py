@@ -178,13 +178,17 @@ def built(tmp_path_factory):
 SET_SECONDS = json.load(open(os.path.join(os.path.dirname(__file__), "data", "tour_set_seconds.json"), encoding="utf-8"))
 # What is too much (task 0792; before it one number every new set raised, 240 -> 560 s): the sets of a piece together a
 # quarter slower than they were recorded, on the yardstick of tests/steady.py. A new set brings its own seconds along.
+# Never less than SLACK seconds on top (task 0877a): a piece is a tenth of the tour now, and on a loaded runner a tenth
+# swings more than a quarter did (127 s against 85 recorded) – the slack is what a quarter of the tour had.
 SLOWER = 1.25
+SLACK = 55.0
 
 
 def _box(sets) -> float:
     """The seconds the build of ``sets`` may take."""
     mean = sum(SET_SECONDS.values()) / len(SET_SECONDS)
-    return SLOWER * sum(SET_SECONDS.get(k, mean) for k in sets)
+    recorded = sum(SET_SECONDS.get(k, mean) for k in sets)
+    return max(SLOWER * recorded, recorded + SLACK)
 
 
 # The sets that cost most in their stops' checks: they are dealt first, so the pieces come out about even.
