@@ -68,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.660",
-   "fp": "7014518915f2d6a9"
+   "changed": "0.2.665",
+   "fp": "ce6bc4136827e02b"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -381,6 +381,11 @@
    "changed": "0.2.370",
    "fp": "a09ce2cb18646d98"
   },
+  "ring_lift": {
+   "added": "0.2.665",
+   "changed": "",
+   "fp": "021bf698748d9a9f"
+  },
   "road_junctions": {
    "added": "0.2.653",
    "changed": "",
@@ -476,10 +481,20 @@
    "changed": "",
    "fp": "b0698848376a5974"
   },
+  "under_water": {
+   "added": "0.2.665",
+   "changed": "",
+   "fp": "dbdeb8286df1c099"
+  },
   "update": {
    "added": "0.2.47",
    "changed": "0.2.203",
    "fp": "491378704f47758d"
+  },
+  "vehicle_ride": {
+   "added": "0.2.664",
+   "changed": "",
+   "fp": "16421436ab7d85a3"
   },
   "vehicles": {
    "added": "0.2.649",

@@ -1,0 +1,177 @@
+SILENT 'cover the boom in yellow'
+         painted, not meant: {'BOOM COVER': 'RAL 1023'} | meant, not painted: ['BOOM']
+said   'cover the frame with blue paint'
+         painted, not meant: {'SIDE COVER': 'RAL 5010', 'BOOM COVER': 'RAL 5010', 'ENGINE HATCH': 'RAL 5010', 'SLIDING DOOR': 'RAL 5010', 'CAB DOOR': 'RAL 5010', 'BOOM': 'RAL 5010', 'PEDESTAL': 'RAL 5010'} | meant, not painted: -
+         : no part is called "cover frame" – taken as cover and frame
+SILENT 'boom with a grey base coat'
+         painted, not meant: {'BASE': 'RAL 7037'} | meant, not painted: -
+said   'boom yellow with a grey base coat'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : boom yellow with a grey base coat: two looks in one piece – put a comma between them
+SILENT 'frame and window grey'
+         painted, not meant: {'BOOM': 'RAL 7040', 'MAIN FRAME': 'RAL 7040', 'PEDESTAL': 'RAL 7040', 'SKID': 'RAL 7040'} | meant, not painted: ['WINDOW']
+said   'window grey'
+         painted, not meant: - | meant, not painted: ['WINDOW']
+         : window grey: which parts? (write a part word before or after the look)
+SILENT 'skid yellow'
+         painted, not meant: {'BOOM': 'RAL 1023', 'MAIN FRAME': 'RAL 1023', 'PEDESTAL': 'RAL 1023'} | meant, not painted: -
+SILENT 'hatch yellow'
+         painted, not meant: {'SIDE COVER': 'RAL 1023', 'BOOM COVER': 'RAL 1023', 'SLIDING DOOR': 'RAL 1023', 'CAB DOOR': 'RAL 1023'} | meant, not painted: -
+said   'hatch yellow, covers grey'
+         painted, not meant: {'ENGINE HATCH': 'RAL 7037', 'SLIDING DOOR': 'RAL 7037', 'CAB DOOR': 'RAL 7037'} | meant, not painted: -
+         : hatch: its parts all take the look of another piece
+said   'covers grey, hatch yellow'
+         painted, not meant: {'SIDE COVER': 'RAL 1023', 'BOOM COVER': 'RAL 1023', 'SLIDING DOOR': 'RAL 1023', 'CAB DOOR': 'RAL 1023'} | meant, not painted: -
+         : covers: its parts all take the look of another piece
+said   'skid yellow, frame grey'
+         painted, not meant: {'BOOM': 'RAL 7037', 'PEDESTAL': 'RAL 7037', 'SKID': 'RAL 7037'} | meant, not painted: -
+         : skid: its parts all take the look of another piece
+said   "don't paint the boom, pedestal and hook red"
+         painted, not meant: {'PEDESTAL': 'RAL 3020', 'HOOK': 'RAL 3020'} | meant, not painted: -
+         : boom: 1 part left as it is
+said   'never paint the boom, the covers or the hook blue'
+         painted, not meant: {'SIDE COVER': 'RAL 5010', 'BOOM COVER': 'RAL 5010', 'ENGINE HATCH': 'RAL 5010', 'SLIDING DOOR': 'RAL 5010', 'CAB DOOR': 'RAL 5010', 'HOOK': 'RAL 5010'} | meant, not painted: -
+         : boom: 1 part left as it is
+said   'boom but also pedestal yellow'
+         painted, not meant: - | meant, not painted: ['PEDESTAL']
+         : pedestal: 1 part left as it is
+said   'boom yellow but also the pedestal'
+         painted, not meant: - | meant, not painted: ['PEDESTAL']
+         : pedestal: 1 part left as it is
+said   'not only the boom but also the pedestal yellow'
+         painted, not meant: - | meant, not painted: ['BOOM', 'PEDESTAL']
+         : boom, pedestal: 2 parts left as they are
+said   'nicht nur der Ausleger sondern auch der Sockel gelb'
+         painted, not meant: - | meant, not painted: ['BOOM', 'PEDESTAL']
+         : nicht nur der Ausleger sondern auch der Sockel gelb: not understood: sondern – what is to be left out?
+said   'giek maar ook sokkel geel'
+         painted, not meant: - | meant, not painted: ['PEDESTAL']
+         : sokkel: 1 part left as it is
+said   'Ausleger aber auch Sockel gelb'
+         painted, not meant: - | meant, not painted: ['PEDESTAL']
+         : sockel: 1 part left as it is
+said   'paint the steel frame, RAL 5010'
+         painted, not meant: {'BOOM': 'steel_machined', 'MAIN FRAME': 'steel_machined', 'PEDESTAL': 'steel_machined', 'SKID': 'steel_machined'} | meant, not painted: -
+         : RAL 5010: which parts? (write a part word before or after the look)
+SILENT 'paint the steel frame'
+         painted, not meant: {'BOOM': 'steel_machined', 'MAIN FRAME': 'steel_machined', 'PEDESTAL': 'steel_machined', 'SKID': 'steel_machined'} | meant, not painted: -
+said   'the frame is steel, paint it blue'
+         painted, not meant: {'BOOM': 'steel_machined', 'MAIN FRAME': 'steel_machined', 'PEDESTAL': 'steel_machined', 'SKID': 'steel_machined'} | meant, not painted: -
+         : paint it blue: which parts? (write a part word before or after the look)
+said   'wheel no. 2 red'
+         painted, not meant: - | meant, not painted: ['WHEEL 2']
+         : 2 red: no part is called that
+         : wheel: 2 parts left as they are
+said   'wheel no 2 red'
+         painted, not meant: - | meant, not painted: ['WHEEL 2']
+         : wheel no 2 red: not understood: 2 – what is to be left out? Nothing of this piece is painted
+said   'wheel 1 and 2 red'
+         painted, not meant: - | meant, not painted: ['WHEEL 2']
+         : wheel 1 and 2 red: not understood: 2 (the rest of this piece is used)
+said   'frame, boom and covers RAL 5010'
+         painted, not meant: {'SLIDING DOOR': 'RAL 5010', 'CAB DOOR': 'RAL 5010'} | meant, not painted: ['MAIN FRAME', 'SKID']
+         : frame: no colour or material in it
+said   'boom, pedestal: yellow'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : boom: no colour or material in it
+said   'boom yellow and frame and covers red'
+         painted, not meant: - | meant, not painted: ['BOOM', 'MAIN FRAME', 'SKID', 'BOOM COVER', 'SIDE COVER', 'ENGINE HATCH']
+         : boom yellow and frame and covers red: two looks in one piece – put a comma between them
+said   'change the boom from yellow to blue'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : change the boom from yellow to blue: two looks in one piece – put a comma between them
+said   'the boom is yellow now, make it blue'
+         painted, not meant: {'BOOM': 'RAL 1023'} | meant, not painted: -
+         : the boom is yellow now: not understood: now (the rest of this piece is used)
+         : make it blue: which parts? (write a part word before or after the look)
+said   'rest grey, boom yellow'
+         painted, not meant: - | meant, not painted: everything …
+         : rest grey: no part is called that
+said   'Rest grau, Ausleger gelb'
+         painted, not meant: - | meant, not painted: everything …
+         : Rest grau: no part is called that
+said   'alles grau ausser dem Ausleger, der gelb wird'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : der gelb wird: which parts? (write a part word before or after the look)
+         : ausleger: 1 part left as it is
+said   'nothing but the boom yellow'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : nothing but the boom yellow: no part is called that
+said   'niets behalve de giek geel'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : niets behalve de giek geel: no part is called that
+said   'nichts ausser dem Ausleger gelb'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : nichts ausser dem Ausleger gelb: no part is called that
+said   'no covers red, only the boom'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : covers, boom: 6 parts left as they are
+said   'paint no part red except the boom'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : paint no part red except the boom: not clear what to leave out – write what each part gets, with commas
+said   "don't forget to paint the boom yellow"
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : don't forget to paint the boom yellow: not understood: forget – what is to be left out?
+said   'vergeet de giek niet geel te maken'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : vergeet de giek niet geel te maken: not understood: te, maken – what is to be left out? Nothing of this piece is painted
+said   'why not make the boom yellow'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : why not make the boom yellow: no part is called that
+said   'boom same blue as the frame'
+         painted, not meant: {'MAIN FRAME': 'RAL 5010', 'PEDESTAL': 'RAL 5010', 'SKID': 'RAL 5010'} | meant, not painted: -
+         : boom same blue as the frame: not understood: same, as (the rest of this piece is used)
+said   'yellow stripes on the boom'
+         painted, not meant: {'BOOM': 'RAL 1023'} | meant, not painted: -
+         : yellow stripes on the boom: not understood: stripes (the rest of this piece is used)
+said   'black letters on the covers'
+         painted, not meant: {'SIDE COVER': 'RAL 9005', 'BOOM COVER': 'RAL 9005', 'ENGINE HATCH': 'RAL 9005', 'SLIDING DOOR': 'RAL 9005', 'CAB DOOR': 'RAL 9005'} | meant, not painted: -
+         : black letters on the covers: not understood: letters (the rest of this piece is used)
+said   'inside of the cabinet white'
+         painted, not meant: {'CABINET': 'RAL 9010'} | meant, not painted: -
+         : inside of the cabinet white: not understood: inside (the rest of this piece is used)
+said   'bolts on the frame black'
+         painted, not meant: {'BOOM': 'RAL 9005', 'MAIN FRAME': 'RAL 9005', 'PEDESTAL': 'RAL 9005', 'SKID': 'RAL 9005'} | meant, not painted: -
+         : no part is called "bolts frame" – taken as bolts and frame
+said   'hook of the boom black'
+         painted, not meant: {'BOOM': 'RAL 9005'} | meant, not painted: -
+         : no part is called "hook boom" – taken as hook and boom
+said   'Tueren weiss'
+         painted, not meant: - | meant, not painted: ['SLIDING DOOR', 'CAB DOOR']
+         : Tueren weiss: no part is called that
+SILENT 'cab white'
+         painted, not meant: {'CAB DOOR': 'RAL 9010'} | meant, not painted: -
+SILENT 'engine black'
+         painted, not meant: {'ENGINE HATCH': 'RAL 9005'} | meant, not painted: -
+SILENT 'glass window, frame black'
+         painted, not meant: {'BOOM': 'RAL 9005', 'PEDESTAL': 'RAL 9005'} | meant, not painted: -
+said   'kap van de giek rood'
+         painted, not meant: {'BOOM': 'RAL 3020'} | meant, not painted: ['BOOM COVER']
+         : kap van de giek rood: not understood: kap (the rest of this piece is used)
+SILENT 'Haube gelb'
+         painted, not meant: {'SLIDING DOOR': 'RAL 1023', 'CAB DOOR': 'RAL 1023'} | meant, not painted: -
+said   'raam zwart'
+         painted, not meant: - | meant, not painted: ['WINDOW']
+         : raam zwart: no part is called that
+said   'haak zwart'
+         painted, not meant: - | meant, not painted: ['HOOK']
+         : haak zwart: no part is called that
+said   'keep everything as it is but paint the boom yellow'
+         painted, not meant: - | meant, not painted: ['BOOM']
+         : keep everything as it is but paint the boom yellow: not clear what to leave out – write what each part gets, with commas
+said   'without the covers, everything grey'
+         painted, not meant: - | meant, not painted: ['SLIDING DOOR', 'CAB DOOR']
+         : covers: 5 parts left as they are
+said   'no paint on the gratings, frame blue'
+         painted, not meant: {'BOOM': 'RAL 5010', 'PEDESTAL': 'RAL 5010'} | meant, not painted: -
+         : gratings: 1 part left as it is
+SILENT 'grey-blue boom'
+         painted, not meant: {'BOOM': 'RAL 5008'} | meant, not painted: -
+said   'boom yellow - pedestal grey'
+         painted, not meant: - | meant, not painted: ['BOOM', 'PEDESTAL']
+         : boom yellow - pedestal grey: two looks in one piece – put a comma between them
+said   'frame 5010, boom 1003'
+         painted, not meant: - | meant, not painted: ['MAIN FRAME', 'SKID', 'BOOM']
+         : frame 5010: no colour or material in it
+         : boom 1003: no colour or material in it
+97 sentences {'ok': 36, 'SILENT': 11, 'said': 50}
