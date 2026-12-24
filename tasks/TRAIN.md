@@ -21,7 +21,7 @@ task 0834h · claude/eager-clarke-fotntl · c414c3d9cb55212c6d5b04ea92e1b7619e3a
 
 ## On the train
 
-train 0.2.669 · train/0.2.669 · d64e5a6eeadf4d6c9922e25c8cbf42a6444a486c · tasks 0859b, 0876a, 0859e, 0859d, 0852g, 0866c · started 24 Dec 22:52
+train 0.2.669 · train/0.2.669 · d64e5a6eeadf4d6c9922e25c8cbf42a6444a486c · tasks 0859b, 0876a, 0859e, 0859d, 0852g, 0866c · started 24 Dec 22:52 · re-runs 1
 task 0859b · claude/nice-cori-vdnre9 · 20b10ba07ac7e083f605c7288151e217cbfe2486 · run 51656197725 · queued 24 Dec 21:23
 task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f1bac34a3a2b · run 51655521186 · no version · queued 24 Dec 21:32
 task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
