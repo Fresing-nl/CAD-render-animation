@@ -772,7 +772,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – after 0866f (same file `core/floaters.py`) | tasks/0840-things-that-float.md |
 | 0841 | **The camera under water** (0597 F; light shafts off from the start) – pictures for his OK | worker | Opus · Medium | built, now with six looks under water; **the owner picks / says OK to the looks** (`tasks/0841/looks.jpg` on the branch), then merge `main`, `[full run]`, queue (branch `claude/fervent-tesla-1gfute`) | tasks/0841-camera-under-water.md |
-| 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | open – **can start** (0838b, 0805, 0842a done, 0646 picked, all ★) | tasks/0842-waves-on-a-shore.md |
+| 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | **running** (24 Dec, branch `claude/cad-render-task-0842b-jcjldj`) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
 | 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – after 0866e (vessel kinds put right; 0839a, c, 0846a done; `tasks/0839/KINDS-API.md`) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
