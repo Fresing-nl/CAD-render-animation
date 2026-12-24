@@ -229,6 +229,9 @@ def _wheels(item) -> list:
 
 def broken(scene, item) -> str:
     """'' when the cable can be drawn, else what is missing (plain words, for a list row)."""
+    if item.a_kind == "GROUND":                 # from the ground into the ground (task 0870b)
+        from . import paths_ground
+        return paths_ground.broken(scene, item)
     if not _alive(scene, item.part):
         return "its part is gone" if item.part_uid else "no path yet: use 'From CAD cable'"
     again = "draw the cable again or take it out of the list" if item.drawn else "use 'From CAD cable' again"
@@ -449,7 +452,7 @@ def _rel_now(item, slots) -> np.ndarray:
 def _can_move(item) -> bool:
     """Can the things that shape the cable move against each other or against the cable part? (Not: do they.)
     Never for a cable set to stay as drawn."""
-    if item.a_kind == "SPOOL" or item.b_kind == "SEA":
+    if item.a_kind in ("SPOOL", "GROUND") or item.b_kind == "SEA":
         return True                             # the start / the sea end moves with the payout (tasks 0080, 0081)
     if item.still:
         return False
@@ -824,7 +827,7 @@ def pay_map(scene, item) -> tuple:
     (the sea end, the seabed, the look's stripes, the rollers at Build). (top, 0, 0, sign) for a cable its speed joint
     carries (``carried``, task 0768): the joint's travel is not paid out again."""
     j = joints.find(scene, item.joint) if item.joint else None
-    if j is None:
+    if j is None or item.a_kind == "GROUND":    # (it lies still in the world: its metres stay on it, task 0870b)
         return None, 1.0, 0.0, 1.0
     top, k, c = joints.chain_affine(scene, j)
     sign = -1.0 if item.reverse else 1.0
@@ -2941,6 +2944,9 @@ def _sync(scene, item) -> None:
     """The cable part has its modifier with the inputs of its shapes mesh; a cable that is off, broken or has no
     path shows its CAD shape (modifier off)."""
     part = item.part
+    if item.a_kind == "GROUND":
+        from . import paths_ground
+        return paths_ground.sync(scene, item)
     if not _alive(scene, part):
         return
     sh = _shapes(scene, item)
@@ -3369,6 +3375,9 @@ def _rebuild(scene, item) -> list[str]:
     """The cable's shape again for how it is set now: the pose shown, or every frame read at the last Build."""
     if item is None:
         return []
+    if item.a_kind == "GROUND":                 # with the others of its guide (task 0870b)
+        from . import paths_ground
+        return paths_ground.rebuild(scene, paths_ground.lay_of(scene, item))
     _STATE["busy"] += 1
     try:
         if not _usable(scene, item):
@@ -4562,8 +4571,9 @@ def cable_renamed(scene, item) -> None:
         old = lost.pop() if len(lost) == 1 else ""
     if not old or not new:
         return
-    from . import paths_riders, spool
+    from . import paths_ground, paths_riders, spool
     spool.cable_renamed(scene, old, new)
+    paths_ground.cable_renamed(scene, item, old, new)
     for j in scene.fresing.joints:
         if j.motion is not None and j.motion.get(TAG) == old:
             j.motion[TAG] = new
@@ -4586,7 +4596,8 @@ def joint_renamed(scene, old: str, new: str) -> None:
     couplings put aside at Build (swivels, rollers) name it by its new name (task 0137)."""
     if not old or old == new:
         return
-    from . import paths_rollers, paths_swivel
+    from . import paths_ground, paths_rollers, paths_swivel
+    paths_ground.joint_renamed(scene, old, new)
     for it in scene.fresing.cables:
         if it.joint == old:
             with _quiet(it):
@@ -4690,6 +4701,9 @@ def add_contact(scene, item, ob, hit=None) -> int:
                         and not item.enabled) else "This cable has no path yet: use 'From CAD cable' first.")
     if ob is None or ob.type != "MESH" or ob.get(build.PROP_KIND) != "part" or ob == item.part:
         raise PathError(f"'{name}' is not a part the cable can run over.")
+    if item.a_kind == "GROUND":
+        from . import paths_ground
+        return paths_ground.add_wheel(scene, item, ob, hit if hit is not None else _world(ob)[:3, 3])
     got = _axis_k(ob, hit)
     if got is None:
         raise PathError(f"'{name}' has no round face: the cable needs a roller, a sheave or a round chute.")
@@ -4889,6 +4903,9 @@ def remove_contact(scene, item, index: int) -> None:
     cable. Raises PathError when the cable has no path without it."""
     if not 0 <= index < len(item.contacts):
         return
+    if item.a_kind == "GROUND":
+        from . import paths_ground
+        return paths_ground.remove_wheel(scene, item, index)
     iname = index_of(scene, item)
     c = item.contacts[index]
     cname, joint, made, coupled = c.name, c.joint, bool(c.made_joint), bool(c.coupled)
@@ -4928,6 +4945,9 @@ def flip_contact(scene, item, index: int) -> None:
     when it cannot."""
     if not 0 <= index < len(item.contacts):
         return
+    if item.a_kind == "GROUND":
+        from . import paths_ground
+        return paths_ground.flip(scene, item, index)
     iname = index_of(scene, item)
     cname = item.contacts[index].name
 
@@ -5060,6 +5080,8 @@ def set_end(scene, item, end: str, ob=None) -> None:
     key = end.lower()
     if key not in ("a", "b"):
         raise PathError("Pick end A or end B.")
+    if item.a_kind == "GROUND":
+        raise PathError("This cable comes from the ground and goes into the ground: its ends sit on no part.")
     if not _usable(scene, item):
         raise PathError("This cable is switched off: tick it in the list first." if (item.part is not None
                         and not item.enabled) else "This cable has no path yet: use 'From CAD cable' first.")
@@ -5109,6 +5131,7 @@ def remove(scene, index: int) -> None:
         return
     item = s.cables[index]
     name = index_of(scene, item)
+    ground = item.ground if item.a_kind == "GROUND" else ""
     _STATE["busy"] += 1
     try:
         _hand_over(scene, item)                 # (a sheave another cable also runs over stays, task 0374)
@@ -5150,6 +5173,9 @@ def remove(scene, index: int) -> None:
     finally:
         _STATE["busy"] -= 1
     forget()
+    if ground:
+        from . import paths_ground
+        paths_ground.after_remove(scene, ground)        # (the others in its guide close up, task 0870b)
     _drop_unused_trees()
     from . import paths_sea as _sea
     _sea.sync_bed(scene)
@@ -5170,8 +5196,11 @@ def _live(scene, force: bool = False) -> bool:
     now. True when something was written."""
     from . import paths_swivel
     wrote = paths_swivel.live(scene)            # (task 0125: a swivel turns to its wire before the wire is solved)
+    if len(scene.fresing.ground_lays):
+        from . import paths_ground
+        wrote = paths_ground.live(scene, force) or wrote
     for it in list(scene.fresing.cables):
-        if not _usable(scene, it) or not (it.moving or force):
+        if it.a_kind == "GROUND" or not _usable(scene, it) or not (it.moving or force):
             continue
         rel = _moved(scene, it)
         if rel is None and not force:
@@ -5195,8 +5224,11 @@ def refresh(scene, force: bool = False) -> None:
         return
     if _baked(scene):
         if force:
+            from . import paths_ground
+            paths_ground.rebuild_all(scene)
             for it in list(scene.fresing.cables):
-                _rebuild(scene, it)
+                if it.a_kind != "GROUND":
+                    _rebuild(scene, it)
         return
     if not force and not any(it.moving and it.enabled for it in scene.fresing.cables):
         return
@@ -5217,7 +5249,7 @@ def _plan(scene) -> tuple:
     the objects whose places must be read) – cables by their place in the list."""
     notes, its = [], []
     for i, it in enumerate(scene.fresing.cables):
-        if not it.enabled:
+        if not it.enabled or it.a_kind == "GROUND":        # (blender/paths_ground.py has its own, task 0870b)
             continue
         why = broken(scene, it)
         if why:
@@ -5252,8 +5284,9 @@ def _read_hook(scene) -> list:
         if not len(scene.fresing.cables):
             return []
         _notes, _its, _can, animated, obs = _plan(scene)
-        from . import paths_rollers, paths_swivel
-        return list(obs) + paths_swivel.objects(scene) + paths_rollers.objects(scene) if animated else []
+        from . import paths_ground, paths_rollers, paths_swivel
+        return (list(obs) + paths_swivel.objects(scene) + paths_rollers.objects(scene) if animated else []) \
+            + paths_ground.objects(scene)
     except Exception:
         return []
 
@@ -5446,7 +5479,7 @@ def _bake(scene) -> list[str]:
 def _bake_steps(scene, notes: list):
     """The cables' Build as steps: yields the share done (0 … 1) after the pass through the frames and after each
     cable (task 0192: the re-bake job redraws between them). ``notes`` gets the warnings."""
-    from . import paths_rollers, paths_swivel
+    from . import paths_ground, paths_rollers, paths_swivel
     from . import paths_sea as _sea
     _sea.sync_bed(scene)                        # the seabed's motion for the cables into the sea (task 0081)
     first, end = int(scene.frame_start), int(max(scene.frame_start, scene.frame_end))
@@ -5458,6 +5491,7 @@ def _bake_steps(scene, notes: list):
     # sheaves on swivels (task 0125), the ship the wheels of a drawn cable ride on (0845a): read in the same pass
     extra = paths_swivel.objects(scene) + paths_rollers.objects(scene)
     if can:
+        extra += paths_ground.objects(scene) if animated else []
         before = flex._STATE["steps"]
         mats = flex.read_places(scene, list({o.name: o for o in list(obs) + list(extra)}.values()), first,
                                 frames if animated else 1, keep_shown=False)
@@ -5530,6 +5564,8 @@ def _bake_steps(scene, notes: list):
         notes += _draw(scene, it, rel, first)
         yield (done + 1) / (len(order) + 1)
     notes += paths_rollers.after_bake(scene, first, frames, _STATE.get("drawn", {}), mats)   # (task 0125)
+    if len(scene.fresing.ground_lays):
+        notes += paths_ground.bake(scene, first, frames, mats if animated else {})           # (task 0870b)
     _STATE["drawn"] = {}
     yield 1.0
 
@@ -5676,7 +5712,7 @@ def after_clear(scene) -> None:
             j = joints.find(scene, it.joint) if it.joint else None
             if j is not None and j.motion is not None and TIGHT in j.motion:
                 del j.motion[TIGHT]             # (the winch's keys went with the others)
-            if not _usable(scene, it):
+            if it.a_kind == "GROUND" or not _usable(scene, it):
                 continue
             can = _can_move(it)
             had = _layout_of(_shapes(scene, it))[0] > 1
@@ -5687,6 +5723,9 @@ def after_clear(scene) -> None:
                 _drop_places(scene, it)
                 _wheels_, slots, _w, _a, _b = _inputs_of(it)
                 _draw(scene, it, _tight_now(scene, it, _rel_now(it, slots), slots)[None], None)
+        if len(scene.fresing.ground_lays):
+            from . import paths_ground
+            paths_ground.after_clear(scene)     # (task 0870b)
     finally:
         _STATE["busy"] -= 1
     forget()                                    # the parts may not be back in place yet: look again at the next update
@@ -5699,6 +5738,9 @@ def _moment_now(scene, item) -> int:
 
 def shape_now(scene, item) -> np.ndarray:
     """The drawn centreline at the frame shown (n, 3), world: read from the shapes mesh, not solved again."""
+    if item.a_kind == "GROUND":
+        from . import paths_ground
+        return paths_ground.shape_now(scene, item)[0]
     got = _arrays(scene, item)
     if got is None or not _alive(scene, item.part):
         return np.zeros((0, 3))
@@ -5707,6 +5749,9 @@ def shape_now(scene, item) -> np.ndarray:
 
 def lengths_now(scene, item) -> np.ndarray:
     """The metres along the cable of every point of ``shape_now``."""
+    if item.a_kind == "GROUND":
+        from . import paths_ground
+        return paths_ground.shape_now(scene, item)[1]
     got = _arrays(scene, item)
     return got[1][_moment_now(scene, item)].astype(float) if got is not None else np.zeros(0)
 
@@ -5730,6 +5775,9 @@ def status(scene, item) -> tuple[str, str]:
     why = broken(scene, item)
     if why:
         return why, "ERROR"
+    if item.a_kind == "GROUND":
+        from . import paths_ground
+        return paths_ground.status(scene, item)
     if _arrays(scene, item) is None:
         return (item.problem or "its path cannot be drawn"), "ERROR"
     if item.problem:
@@ -5990,6 +6038,8 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
         return any(u and (u in mapping or u in by_uid) for u in uids)
 
     names = [i for i, it in enumerate(s.cables) if concerned(it)]
+    from . import paths_ground
+    notes += paths_ground.before_update(scene, by_uid, mapping)          # (the guides of the cables into the ground, 0870b)
     _STATE["busy"] += 1
     try:
         for name in names:
@@ -6049,7 +6099,10 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
                 continue
             who = f"Cable '{label(it)}'"
             try:
-                if it.drawn and it.get(ROUTE):  # task 0298: laid again from its clicks over the new parts
+                if it.a_kind == "GROUND":
+                    notes += paths_ground.after_update(scene, it) if not same_model(scene, by_uid) else []
+                    notes += _keep_after_update(scene, name)
+                elif it.drawn and it.get(ROUTE):  # task 0298: laid again from its clicks over the new parts
                     if not relay(scene, it, lambda uid: flex._new_object(scene, uid, by_uid, mapping)):
                         notes.append(f"{who}: a part it was drawn over is gone in the new revision – it keeps its "
                                      "route as drawn")
@@ -6092,8 +6145,9 @@ def forget() -> None:
     _STATE["inputs"].clear()
     _STATE["rest"].clear()
     _STATE.pop("lift", None)
-    from . import paths_sea as _sea
+    from . import paths_ground, paths_sea as _sea
     _sea.forget()
+    paths_ground.forget()
 
 
 def _follow(scene) -> None:
@@ -6193,10 +6247,13 @@ def register() -> None:
         clash.HOOKS.append(_clash_hook)
     if _read_hook not in flex.READ_HOOKS:
         flex.READ_HOOKS.append(_read_hook)
+    from . import paths_ground
+    paths_ground.register()                     # (task 0870b)
 
 
 def unregister() -> None:
-    from . import cable_mark, clash
+    from . import cable_mark, clash, paths_ground
+    paths_ground.unregister()
     cable_mark.unregister()                     # (task 0532d: the red ring at a cable's tightest bend)
     for lst, fn in _handlers():
         while fn in lst:
