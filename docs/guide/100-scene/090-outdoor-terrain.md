@@ -22,10 +22,12 @@ stands level on a flat **pad** in the middle.
    The painted ground kinds show in the plain (solid) 3D view too, each in its swatch's colour.
 
 **The pad.** When the terrain is made, a flat concrete pad is laid under every machine, reaching **Pad margin**
-(2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. Brushes never
+(2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. The pad lies at the
+machine's feet: drag the machine up a hill, press **Fit the pad to the machine**, and the pad is made up there. Brushes never
 tilt the machine: next to the pad your ground blends into it. What the workshop makes itself never gets one. The
 line above **Fit the pad to the machine** says what is true: "No level pad yet", "The machine stands on its level pad"
-or "The machine has moved off its pad" – then press **Fit the pad to the machine**.
+or "The machine has moved off its pad" (or how far it stands over or under it) – then press **Fit the pad to the
+machine**.
 
 **Start with the place** ([more](#surroundings-first)). You can make the ground before there is a machine: **Fresing** > **Surroundings maker…**
 works in an empty project. The ground then has no pad ("No level pad yet – the first machine you import gets one").
@@ -129,6 +131,13 @@ their shadows), far trees are drawn as simple shapes in the 3D view, and grass i
 out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground's own grass colour. A picture always
 renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
 lists it like any other picked item.
+
+**Big woods stay quick by themselves.** On a site wider than 500 m with more than about 60,000 plants, a tree that is only a
+few picture points wide far away is no longer drawn one by one: a few stand for many, each a little wider, so the wood
+keeps its height, its colours and its speckle up to the horizon – in the 3D view and in pictures. Walk closer and every
+tree is back in its own place; while you walk the 3D view follows a few squares of ground at a time. There is nothing to
+set, nothing of it is stored in the project, and a smaller site is drawn as before. To see every plant whole in the 3D
+view all the same, tick **Full plants in the view**.
 
 **What grows:** three broadleaf trees (oak, birch, alder), two conifers (spruce and Scots pine), three bushes
 (hawthorn, dogwood, grey willow) and tufts of grass, each in several shapes. Every leaf sits on a twig, light shines
