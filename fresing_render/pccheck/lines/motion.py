@@ -1401,6 +1401,51 @@ def cables_second_end(ctx):
     return note
 
 
+@line("motion.ground_cables", "Five cables from the ground into the ground", "next",
+      what="The invented machine with five lanes: five cables of three thicknesses set up by clicks on their wheels and one guide, "
+           "a drive over a beach with a bend while the guide goes to two depths; every cable lies still on the ground and in its "
+           "slot, is drawn on its line, turns its wheel, and Stop lays them over the machine where it stands",
+      order=717)
+def motion_ground_cables(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, ground_cable_example as EX, paths, paths_ground as PG, render
+    scene = ctx.fresh(os.path.join(DATA, EX.MODEL))
+    s = scene.fresing
+    t0 = time.time()
+    a = EX.set_up_test(scene, build.model_roots(scene)[0])["animation"]
+    ctx.metric("set up five cables, the ground and the drive", time.time() - t0, "s")
+    its = PG.cables_of(scene, PG.lays(scene)[0])
+    _check(len(its) == 5, f"{len(its)} cables in the guide, expected 5")
+    bad = [paths.status(scene, it)[0] for it in its if paths.status(scene, it)[1] != "OK"]
+    _check(not bad, "; ".join(bad[:2]))
+    before = {it.name: PG.shape_now(scene, it)[0].copy() for it in its}
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the film with five cables", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = EX.test_check(scene)
+    _check(got["still"] < 0.02, f"a cable on the ground or in its slot moves {got['still'] * 1000:.0f} mm: it must lie still")
+    _check(got["drawn"] < 0.002, f"a cable is drawn {got['drawn'] * 1000:.1f} mm beside its line")
+    _check(0.7 < got["deep"] < 1.3, f"the deepest cable lies {got['deep']:.2f} m under the ground, expected 0.7 to 1.3 m")
+    scene.frame_set(int(scene.frame_end * 0.6))
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_ground_cables.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "ground_cables", "Five cables over a machine into the ground (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    PG.rebuild_all(scene)
+    off = 0.0
+    for it in its:
+        now = PG.shape_now(scene, it)[0]
+        off = max(off, abs(float(now[:, 2].max()) - float(before[it.name][:, 2].max())))
+    _check(off < 0.01, f"after Stop a cable's highest place is {off * 1000:.0f} mm off")
+    return (f"{got['went']:.1f} m laid, at most {got['deep']:.2f} m deep, a laid cable moves {got['still'] * 1000:.1f} mm")
+
+
 @line("motion.track_sets", "A machine on track sets over a ramp and a beach", "0.2.662",
       what="The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the "
            "Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a "

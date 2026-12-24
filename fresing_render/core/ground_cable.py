@@ -17,10 +17,14 @@ cable (level where it lies), so a stripe on a cable that lies still never turns.
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 
 import numpy as np
+
+from . import land_lay as L
+from . import paths as P
 
 NEAR = 1e-4                             # m: points nearer than this are one
 TOL = 0.0004                            # m: a line that lies still is drawn this near its true shape
@@ -252,3 +256,138 @@ def inside(verts, tris, top, foot, forward, room: float = 0.02):
     mid_b, w2 = across(low, np.array([0.0, 0.0, 1.0]), min(bottom + 0.1, 0.5 * (bottom + float(low[:, :, 2].max()))))
     mouth = f * float(foot @ f) + b * mid_b + np.array([0.0, 0.0, bottom])
     return entry, mouth, min(wide, w2)
+
+
+def groove(verts, tris, centre, axis, at: float, r: float):
+    """The middle of the groove nearest to the place ``at`` (metres from ``centre`` along ``axis``) of a round part, for a cable of
+    the radius ``r``: (place, radius from the axis to the cable's middle), or None when there is none within three cables."""
+    step = r / 12.0
+    far = 9.0 * r
+    x, high = P._outline(P._edges_of(verts, tris, centre, axis), at - far, at + far, step)
+    if len(x) < 24:
+        return None
+    grid = np.arange(float(x.min()), float(x.max()) + 0.5 * step, step)
+    high = np.interp(grid, x, high)
+    k = np.arange(-12, 13)
+    arch = np.sqrt(np.maximum(r * r - (k * step) ** 2, 0.0))
+    n = len(grid)
+    sits = np.max(np.where((np.arange(n)[:, None] + k >= 0) & (np.arange(n)[:, None] + k < n),
+                           high[np.clip(np.arange(n)[:, None] + k, 0, n - 1)] + arch, -np.inf), axis=1)
+    rim, best = 0.05 * 2.0 * r, None
+    i = 0
+    while i < n:                                            # stretches that lie as low as each other, with a rim on both sides
+        j = i
+        while j + 1 < n and abs(sits[j + 1] - sits[i]) < 0.002 * r:
+            j += 1
+        if i and j < n - 1 and sits[:i].max() > sits[i] + rim and sits[j + 1:].max() > sits[i] + rim \
+                and sits[i - 1] > sits[i] and sits[j + 1] > sits[i]:
+            place = 0.5 * float(grid[i] + grid[j])
+            key = max(float(grid[i]) - at, at - float(grid[j]), 0.0)
+            if key < 6.0 * r and (best is None or key < best[0]):
+                best = key, place, float(sits[i:j + 1].min())
+        i = j + 1
+    return None if best is None else best[1:]
+
+
+LINE_STEP = 0.05                # m between two points of a guide's own line
+
+
+def arc_line(entry, mouth, forward, radius: float):
+    """(k, 3) from ``entry`` to ``mouth``: straight down, then an arc of ``radius`` that comes out level at the mouth – for a guide
+    whose inside cannot be read (two side plates)."""
+    f = np.asarray(forward, float)
+    d = np.asarray(entry, float) - np.asarray(mouth, float)
+    x, z = float(d @ f), float(d[2])
+    side = d - x * f - np.array([0.0, 0.0, z])
+    if x <= 0.05 or z <= 0.05:
+        n = max(int(np.linalg.norm(d) / LINE_STEP), 4)
+        return np.asarray(mouth, float) + d * np.linspace(1.0, 0.0, n + 1)[:, None]
+    r = min(radius, 0.95 * (x * x + z * z) / (2.0 * z))
+    run = math.sqrt(max(x * x + (z - r) ** 2 - r * r, 0.0))
+    a = math.atan2(z - r, x) + math.atan2(r, run)
+    full = run + r * a
+    s = np.linspace(0.0, full, max(int(full / LINE_STEP), 6) + 1)       # from the mouth up
+    t = np.minimum(s / r, a)
+    rest = np.maximum(s - r * a, 0.0)
+    X, Z = r * np.sin(t) + rest * math.cos(a), r * (1.0 - np.cos(t)) + rest * math.sin(a)
+    q = np.asarray(mouth, float) + X[:, None] * f + Z[:, None] * np.array([0.0, 0.0, 1.0]) + (s / full)[:, None] * side
+    return q[::-1]
+
+
+def _smoothed(raw, stiff: float = 0.25):
+    """``raw`` (n, 2), a point per ``LINE_STEP``, without its facets. Both ends go on along the parabola of their last 0.85 m
+    meanwhile: a free end would straighten."""
+    n, m = len(raw), int(4.0 * stiff / LINE_STEP)
+    k = min(n, 18)
+
+    def on(q):
+        x = np.arange(k, dtype=float)
+        fit = np.polyfit(x, q[:k], 2)
+        out = -np.arange(m, 0, -1.0)[:, None]
+        return fit[0] * out ** 2 + fit[1] * out + fit[2]
+    long_ = np.concatenate([on(raw), raw, on(raw[::-1])[::-1]])
+    return L._beam(np.ones(len(long_)), np.full(len(long_) - 2, (stiff / LINE_STEP) ** 4), long_)[m:m + n]
+
+
+def floor_line(verts, tris, entry, mouth, forward, need: float = 0.0):
+    """(k, 3): the bottom inside a guide from its top to its foot, read from its shape in the plane through its middle; at the top the
+    line rises towards the guide's middle, as far as ``need`` (how high the cables lie on each other) leaves room. None when there
+    is no bottom to follow (two side plates)."""
+    f = np.asarray(forward, float)
+    b = np.array([-f[1], f[0], 0.0])
+    entry, mouth = np.asarray(entry, float), np.asarray(mouth, float)
+    if len(np.asarray(tris)) == 0:
+        return None
+    seg = section(verts, tris, mouth, b)
+    if not len(seg):
+        return None
+    flat = np.stack([(seg - mouth) @ f, seg[..., 2] - mouth[2]], axis=-1)       # (m, 2, 2): along, up
+    top = np.array([float((entry - mouth) @ f), float(entry[2] - mouth[2])])
+
+    def hit(p, d, most):
+        """How far from p along d the first piece lies (inf: none within ``most``)."""
+        a, e = flat[:, 0] - p, flat[:, 1] - flat[:, 0]
+        det = d[1] * e[:, 0] - d[0] * e[:, 1]
+        ok = np.abs(det) > 1e-12
+        det = np.where(ok, det, 1.0)
+        s = (a[:, 1] * e[:, 0] - a[:, 0] * e[:, 1]) / det
+        w = (a[:, 1] * d[0] - a[:, 0] * d[1]) / det
+        s = s[ok & (s > 1e-6) & (s < most) & (w > -1e-6) & (w < 1.0 + 1e-6)]
+        return float(s.min()) if len(s) else math.inf
+
+    d, probe = np.array([1.0, 0.0]), np.array([0.03, 0.12])
+    out, high = [], []
+    for _ in range(int(3.0 * np.linalg.norm(top) / LINE_STEP) + 20):
+        n = np.array([-d[1], d[0]])
+        down = hit(probe, -n, 0.6)
+        if not math.isfinite(down):
+            break
+        foot = probe - down * n
+        up = hit(foot + 1e-3 * n, n, 1.5)
+        out.append(foot)
+        high.append(up if math.isfinite(up) else math.nan)
+        if len(out) > 3:
+            way = out[-1] - out[-4]
+            d = way / max(float(np.linalg.norm(way)), 1e-9)
+            n = np.array([-d[1], d[0]])
+        lift = 0.12 if math.isnan(high[-1]) else min(0.5 * high[-1], 0.12)
+        probe = foot + LINE_STEP * d + lift * n
+    if len(out) < 8 or np.linalg.norm(out[-1] - top) > 0.35 * np.linalg.norm(top):
+        return None
+    way = (out[2] - out[0]) / max(float(np.linalg.norm(out[2] - out[0])), 1e-9)
+    raw = np.array([out[0] - out[0][0] * way, *out])        # (the first look was 3 cm inside: back to the click)
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(raw, axis=0), axis=1))])
+    even = np.arange(0.0, s[-1] + 0.5 * LINE_STEP, LINE_STEP)
+    raw = np.stack([np.interp(even, s, raw[:, k]) for k in (0, 1)], axis=1)
+    # (the facets of its bends smoothed: a beam 0.2 m stiff)
+    raw = _smoothed(raw)
+    t = np.gradient(raw, axis=0)
+    t /= np.linalg.norm(t, axis=1)[:, None]
+    room = high[-min(6, len(high)):]
+    room = 0.0 if np.isnan(room).any() else float(np.median(room))
+    rise = max(min(0.5 * room - 0.5 * need, room - 1.25 * need), 0.0)
+    w = np.linspace(0.0, 1.0, len(raw))
+    raw = raw + (rise * w * w * (3.0 - 2.0 * w))[:, None] * np.stack([-t[:, 1], t[:, 0]], axis=1)
+    side = float((entry - mouth) @ b)
+    q = mouth + raw[:, :1] * f + raw[:, 1:] * np.array([0.0, 0.0, 1.0]) + (side * w)[:, None] * b
+    return q[::-1]

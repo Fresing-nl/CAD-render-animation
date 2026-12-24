@@ -276,7 +276,7 @@ def _end_row(layout, context, cb, end: str) -> None:
     button that makes it a free end again, and the one that lets it go (task 0082)."""
     text, alert = end_text(cb, end)
     row = layout.row(align=True)
-    wrap(row.column(), context, text, inset=88, alert=alert)
+    wrap(row.column(), context, text, inset=12 if cb.a_kind == "GROUND" else 88, alert=alert)
     if end == "B" and cb.b_kind == "SEA" or cb.a_kind == "GROUND":       # (set in the folds Into the sea, … the ground)
         return
     op = row.operator("fresing.cable_end", text="", icon="EYEDROPPER")

@@ -33,7 +33,7 @@ LANES = (1040.0, 520.0, 0.0, -520.0, -1040.0)
 SHAFT_X, SHAFT_Z, SEAT = 3600.0, 2700.0, 2000.0             # the groove's bottom
 RIM_W = 260.0
 TOP, FOOT = (-1200.0, 2500.0), (-4300.0, 60.0)              # (x, z) of the guide's middle line
-BEND = 2400.0                                               # its radius at the foot
+BEND = 2800.0                                               # its radius at the foot
 WIDE, HIGH, WALL = 800.0, 300.0, 15.0                       # the guide inside, its plates
 
 NUMBERS = {"thick": tuple(t / 1e3 for t in THICK), "lanes": tuple(y / 1e3 for y in LANES),

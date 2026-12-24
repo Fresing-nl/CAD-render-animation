@@ -42,9 +42,11 @@ BENDS = {"LAND": 15.0, "DATA": 20.0}    # x its diameter: the smallest bend a ne
 BEND_SLACK = 0.015                      # a bend drawn at its limit measures this much tighter between its points
 SLOW = 0.04                             # s: a live update that takes longer waits until the machine rests
 REST = 0.2                              # s: … this long
-DRAWN_IN = re.compile(r"(Cable .*): up to ([\d.]+) m drawn in")
+DRAWN_IN = re.compile(r"(Cable .*): up to ([\d.]+) m (?:drawn in|given back)")
+OLD_GROUND = "lies on the ground as it was at the last Build: press Build & play again"
+GROUND_WAS = "fr_places_ground"         # on a lay: x, y, height of the terrain along the way at the last Build (derived)
 GROUND_KEPT = 3.0                       # s: the ground read while something is dragged is used again this long
-_STATE = {"last": {}, "packs": {}, "took": 0.0, "due": 0.0, "ground": {}, "solves": 0}
+_STATE = {"last": {}, "packs": {}, "took": 0.0, "due": 0.0, "ground": {}, "solves": 0, "lines": {}}
 
 
 # ------------------------------------------------------------------------------------------------- which cables
@@ -84,6 +86,8 @@ def broken(scene, item) -> str:
     if not paths._alive(scene, lay.guide):
         return "the guide it goes down through is gone: lay the cable again"
     for c in item.contacts:
+        if c.kind in ("SHEAVE", "CHUTE") and not paths._alive(scene, c.part):
+            return f"its wheel '{c.name}' is gone: take the cable out of the list and lay it again"
         if not paths._alive(scene, c.carrier):
             return f"what '{c.name}' sat on is gone: lay the cable again"
     if not len(paths._wheels(item)):
@@ -177,6 +181,23 @@ def _rigid(m) -> np.ndarray:
     return m
 
 
+def _upright(M, wheels, forward) -> np.ndarray:
+    """The machine's places in a frame that stands upright, as the core reads them: the mover's own when it does (its z up); else
+    one on the first wheels – a slide joint's frame has its z along the way it goes, a model drawn with Y up lies on its side.
+    ``wheels`` as in ``forward_of``, ``forward`` (world) at the first picture."""
+    if M[0, 2, 2] > 0.9:
+        return M
+    left = np.cross((0.0, 0.0, 1.0), forward)
+    y = np.zeros(3)
+    for _c, axis in wheels:
+        y += np.asarray(axis) * (1.0 if float(axis @ left) >= 0.0 else -1.0)
+    y = P._unit(y)
+    x = P._unit(forward - (forward @ y) * y)
+    U = np.eye(4)
+    U[:3, 0], U[:3, 1], U[:3, 2], U[:3, 3] = x, y, np.cross(x, y), M[0, :3, 3]
+    return M @ (np.linalg.inv(M[0]) @ U)
+
+
 def forward_of(wheels, mouth) -> np.ndarray:
     """The level way the machine drives (world): square to its first wheels' axes, from the guide's foot to the wheels.
     ``wheels`` = [(centre, axis)] of each cable's first wheel."""
@@ -249,7 +270,15 @@ def ground_of(scene, lay, its, entry, keep: bool = False):
 def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
     """The cables for these places (name -> (F, 4, 4)): a ``land_lay.Lay``. Raises ``LayError``, a sentence for the user."""
     from . import paths_sea
-    M = _rigid(mats[mover(scene, lay).name])
+    g = mats[lay.guide.name]
+    entry, mouth = _at(g, lay.entry), _at(g, lay.mouth)
+    first = []
+    for it in its:
+        c = paths._wheels(it)[0]
+        w = mats[c.carrier.name][0]
+        first.append((w[:3, :3] @ np.array(c.centre) + w[:3, 3], P._unit(w[:3, :3] @ np.asarray(c.axis, float))))
+    go = forward_of(first, mouth[0])
+    M = _upright(_rigid(mats[mover(scene, lay).name]), first, go)
     R, t = M[:, :3, :3], M[:, :3, 3]
 
     def own(p, direction=False):
@@ -257,31 +286,59 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
         q = np.einsum("fji,fj->fi", R, p if direction else p - t)
         return q[0] if float(np.abs(q - q[0]).max()) < 1e-6 else q
 
-    g = mats[lay.guide.name]
-    entry, mouth = _at(g, lay.entry), _at(g, lay.mouth)
-    cables, first = [], []
+    cables = []
     for it in its:
         ws, rims = [], []
         for c in paths._wheels(it):
             w = mats[c.carrier.name]
-            centre = _at(w, c.centre)
             axis = P._unit(w[:, :3, :3] @ np.asarray(c.axis, float))
-            if not ws:
-                first.append((centre[0], axis[0]))
-            ws.append(P.Wheel(own(centre), own(axis, True), paths.radius_of(it, c), int(c.side)))
+            ws.append(P.Wheel(own(_at(w, c.centre)), own(axis, True), paths.radius_of(it, c), int(c.side)))
             rims.append(paths._ratio_radius(it, c))
         cables.append(L.Cable(float(it.diameter), ws, name=f"Cable '{paths.label(it)}'", ahead=float(lay.ahead) or None,
                               pickup=float(lay.pickup) or None, bend=paths_sea.min_bend(it), rims=rims))
-    f = R[0].T @ forward_of(first, mouth[0])
+    f = R[0].T @ go
     ground = ground_of(scene, lay, its, entry, keep_ground)
     if lay.depth_from == "TYPED":
         depth = np.full(len(M), float(lay.depth))
     else:                                                   # (a foot over the ground: they lie on the ground)
         depth = np.maximum(ground(mouth[:, 0], mouth[:, 1]) - mouth[:, 2], 0.0)
+    own_g = _rigid(g)[0, :3, :3]
+    line = guide_line(scene, lay, its, own_g.T @ go, own_g.T @ R[0][:, 2])
+    line = np.einsum("fij,kj->fki", g[:, :3, :3], line) + g[:, None, :3, 3]
+    line = np.einsum("fji,fkj->fki", R, line - t[:, None])
     guide = L.Guide(own(mouth), float(lay.width), own(entry), float(lay.radius) or None, arrange=lay.arrange.lower(), order=_order(lay, its),
-                    gap=float(lay.gap))
+                    gap=float(lay.gap), line=line)
     _STATE["solves"] += 1
-    return L.lay(M, cables, guide, ground, depth, forward=f, behind=float(lay.behind), draw_from=lay.draw_from.lower())
+    try:
+        laid = L.lay(M, cables, guide, ground, depth, forward=f, behind=float(lay.behind), draw_from=lay.draw_from.lower())
+    except L.LayError as exc:
+        raise L.LayError(_plain(str(exc), its)) from None
+    laid.notes[:] = [_plain(n, its) for n in laid.notes]
+    return laid
+
+
+def _plain(text: str, its) -> str:
+    """The solver's "contact 2" said as the part it is, for the cable the sentence names."""
+    it = next((i for i in its if text.startswith(f"Cable '{paths.label(i)}'")), None)
+    if it is None or "ontact" not in text:
+        return text
+    ws = paths._wheels(it)
+    names = [w.name for w in ws]
+
+    def said(m):
+        k = int(m[1]) - 1
+        if not 0 <= k < len(names):
+            return m[0]
+        return f"'{names[k]}'" + (f" ({k + 1})" if names.count(names[k]) > 1 else "")
+    if "lies inside the circle of" in text:
+        k = re.search(r"[Cc]ontact (\d+)", text)
+        return (f"Cable '{paths.label(it)}' cannot come from {said(k)} to the guide: the guide's top or the ground lies inside that wheel. "
+                "Click a wheel that stands before the guide's top.")
+    if "overlap: no straight run" in text:
+        return re.sub(r"[Cc]ontact (\d+)", said, text).split(". ")[0] + ". " + " and ".join(
+            said(m) for m in re.finditer(r"[Cc]ontact (\d+)", text)) + (" are too near each other: the cable cannot go from one to the other. "
+                                                                        "Click wheels further apart, from the front to the back.")
+    return re.sub(r"[Cc]ontact (\d+)", said, text)
 
 
 def _order(lay, its):
@@ -451,8 +508,37 @@ def _store(lay, obs: dict, mats: dict, first: int) -> None:
     lay[PLACES_OF], lay[PLACES_FIRST] = _key_of(obs), int(first)
 
 
+def _heights(scene, xy):
+    from . import maker_terrain
+    t = maker_terrain.current(scene)
+    return None if t is None else np.asarray(t.height(xy[:, 0], xy[:, 1]), float)
+
+
+def _store_ground(scene, lay, places: np.ndarray) -> None:
+    """The terrain under the machine's way and round it, as this Build saw it."""
+    at = places[::max(len(places) // 80, 1), :2, 3]
+    way = P._unit(at[-1] - at[0] + (1e-9, 0.0))
+    ends = [at[0] - k * way for k in range(4, 41, 4)] + [at[-1] + k * way for k in range(4, 41, 4)]
+    around = [at + np.array([r * math.cos(a), r * math.sin(a)]) for r in (1.0, 3.0) for a in np.arange(6) * math.pi / 3.0]
+    xy = np.concatenate([at, np.array(ends), *around])
+    h = _heights(scene, xy)
+    if h is not None:
+        idprops.store_array(lay, GROUND_WAS, np.column_stack([xy, h]), dtype=np.float64)
+    elif GROUND_WAS in lay:
+        del lay[GROUND_WAS]
+
+
+def _ground_changed(scene, lay) -> bool:
+    """Is the terrain another one than at the last Build? (Opening and saving a project write its tiles again too.)"""
+    if GROUND_WAS not in lay:
+        return _heights(scene, np.zeros((1, 2))) is not None
+    was = np.array(lay[GROUND_WAS], dtype=float).reshape(-1, 3)
+    now = _heights(scene, was[:, :2])
+    return now is None or bool(np.nanmax(np.abs(now - was[:, 2])) > 0.005)
+
+
 def _drop(lay) -> None:
-    for key in (PLACES, PLACES_OF, PLACES_FIRST):
+    for key in (PLACES, PLACES_OF, PLACES_FIRST, GROUND_WAS):
         if key in lay:
             del lay[key]
 
@@ -475,6 +561,7 @@ def rebuild(scene, lay, keep_ground: bool = False) -> list:
     """The cables of a lay again for how it is set now: the pose shown, or every frame read at the last Build."""
     if lay is None:
         return []
+    lname = lay.name
     paths._STATE["busy"] += 1
     try:
         its = _usable(scene, lay)
@@ -485,9 +572,19 @@ def rebuild(scene, lay, keep_ground: bool = False) -> list:
             return []
         got = _stored(scene, lay, its) if paths._baked(scene) else None
         if got is not None:
-            return _work(scene, lay, its, got[0], got[1], keep_ground)
+            from . import animation
+            mine = animation.edited_keys(scene)
+            out = _work(scene, lay, its, got[0], got[1], keep_ground)
+            animation.refresh_prints(scene, mine)           # (the new keys of its joints are Build's, not the user's)
+            return out
         if not paths._baked(scene):
             _drop(lay)
+        elif PLACES in lay:                                 # another drive or joint moves it now: its film was read for the old one
+            from . import animation
+            animation.clear_keys(scene)
+            scene.fresing.last_message = "Another part moves the machine now: press Build & play again"
+            lay = get(scene, lname)
+            its = _usable(scene, lay)
         mats = _mats_now(scene, lay, its)
         _STATE["last"][scene.name, lay.name] = mats
         return _work(scene, lay, its, mats, None, keep_ground)
@@ -621,6 +718,7 @@ def bake(scene, first: int, frames: int, mats: dict) -> list:
         moving = n > 1 and any(float(np.abs(m - m[0]).max()) > paths.MOVE_TOL for m in got.values())
         if moving:
             _store(lay, obs, got, first)
+            _store_ground(scene, lay, got[lay.guide.name])
         else:
             _drop(lay)
             got = {k: m[:1] for k, m in got.items()}
@@ -695,7 +793,7 @@ def pack_of(scene, item):
 
 def shape_now(scene, item) -> tuple:
     """(points (n, 3) world, metres (n,)) of the cable at the frame shown."""
-    p = pack_of(scene, item)
+    p = pack_of(scene, item) if paths._alive(scene, item.part) else None
     if p is None:
         return np.zeros((0, 3)), np.zeros(0)
     return p.at(paths._moment_now(scene, item))
@@ -885,13 +983,13 @@ def guide_bodies(scene, ob, lift=None) -> list:
         c, d = box(o)
         same = np.minimum(b, d) - np.maximum(a, c) > 0.6 * np.maximum(size, d - c)
         gap = max(float(c[thin] - b[thin]), float(a[thin] - d[thin]))
-        if same[2] and same[1 - thin] and gap < 1.5:
+        if same[2] and same[1 - thin] and -0.02 < gap < 1.5:    # (beside it, not in one line with it: the blade before it)
             out.append(o)
     return out
 
 
-def read_guide(scene, ob, top, foot, forward):
-    """(entry, mouth, width) world, from the two clicks (``ground_cable.inside``)."""
+def _guide_mesh(scene, ob) -> tuple:
+    """(points (world), triangles) of the parts that make the guide."""
     v, t, n = [], [], 0
     for o in guide_bodies(scene, ob):
         verts, tris = flex._mesh_arrays(o.data)
@@ -899,7 +997,49 @@ def read_guide(scene, ob, top, foot, forward):
         v.append(verts @ m[:3, :3].T + m[:3, 3])
         t.append(np.asarray(tris) + n)
         n += len(verts)
-    return G.inside(np.concatenate(v), np.concatenate(t), top, foot, forward)
+    return np.concatenate(v), np.concatenate(t)
+
+
+def read_guide(scene, ob, top, foot, forward):
+    """(entry, mouth, width) world, from the two clicks (``ground_cable.inside``)."""
+    return G.inside(*_guide_mesh(scene, ob), top, foot, forward)
+
+
+def guide_line(scene, lay, its, forward, up) -> np.ndarray:
+    """(k, 3) in the guide's own numbers, from its top to its foot: the way the cables take through it, read from its shape
+    (``ground_cable.floor_line``); a guide of two side plates gives a straight run and an arc. ``forward`` and ``up``
+    (the machine's, at the first picture) in its own numbers: the same line wherever the machine stands. Kept until the guide, its clicks or the cables' stack change."""
+    from . import paths_sea
+    ob = lay.guide
+    thick = [float(it.diameter) for it in its]
+    try:
+        place, _n = L.lanes(thick, float(lay.width), lay.arrange.lower(), _order(lay, its), float(lay.gap))
+        need = float((place[:, 1] + 0.5 * np.array(thick)).max())
+        bend = max(paths_sea.min_bend(it) for it in its)
+    except L.LayError:                                      # (said by the lay itself)
+        need, bend = max(thick), L.BEND * max(thick)
+    key = (build.mesh_id(ob.data), tuple(round(v, 5) for v in (*lay.entry, *lay.mouth)), tuple(np.round((*forward, *up), 3)), round(need, 4),
+           round(float(lay.radius) or bend, 3))
+    have = _STATE["lines"].get((scene.name, lay.name))
+    if have is not None and have[0] == key:
+        return have[1]
+    m = np.array(paths._world(ob))
+    turn = _rigid(m[None])[0, :3, :3]
+    z = P._unit(np.round(up, 3))
+    x = np.round(forward, 3)
+    x = P._unit(x - (x @ z) * z)
+    U = np.stack([x, np.cross(z, x), z], axis=1)            # the guide stood upright, its way forward along x
+
+    def upright(p):
+        return np.round((np.asarray(p, float) - m[:3, 3]) @ turn @ U, 5)
+    verts, tris = _guide_mesh(scene, ob)
+    entry, mouth = (upright(m[:3, :3] @ np.array(v) + m[:3, 3]) for v in (lay.entry, lay.mouth))
+    line = G.floor_line(upright(verts), tris, entry, mouth, np.array([1.0, 0.0, 0.0]), need)
+    if line is None:
+        line = G.arc_line(entry, mouth, np.array([1.0, 0.0, 0.0]), float(lay.radius) or bend)
+    line = line @ U.T @ turn.T @ np.linalg.inv(m[:3, :3]).T
+    _STATE["lines"][(scene.name, lay.name)] = key, line
+    return line
 
 
 def foot_radius(scene, ob, mouth, forward) -> float:
@@ -928,9 +1068,27 @@ def _free_name(scene, base: str) -> str:
     return name
 
 
+def wheel_at(scene, ob, hit, thickness: float) -> dict:
+    """``paths._wheel_at``, in the middle of the groove – also when the rim beside it was clicked (what one sees of a wheel from
+    the side) or the groove is wider than the cable."""
+    d = paths._wheel_at(scene, ob, hit, 0.5 * thickness)
+    e, k = paths._axis_k(ob, hit)
+    if d["radius"] - 0.5 * thickness > 1.02 * float(e.axes[k, 6]) * paths._scale(paths._world(ob)) + 0.002:
+        # (a frame with a pin or a stub axle on it: the round face lies deep inside what goes round)
+        raise paths.PathError(f"'{paths._part_name(ob)}' is not round where you clicked it: click a wheel or quadrant, on its groove or "
+                              "its side.")
+    verts, tris = flex._mesh_arrays(ob.data)
+    m = np.array(paths._world(ob))
+    at = float((np.asarray(hit, float) - d["centre"]) @ d["axis"])
+    got = G.groove(verts @ m[:3, :3].T + m[:3, 3], tris, d["centre"], d["axis"], at, 0.5 * thickness)
+    if got is None or got[1] < 0.8 * d["radius"]:
+        return d
+    return {**d, "centre": d["centre"] + got[0] * d["axis"], "radius": got[1]}
+
+
 def _row(scene, ob, hit, thickness: float, forward, first: bool) -> dict:
     """A clicked wheel or quadrant as a contact row (places in the CAD pose)."""
-    d = paths._wheel_at(scene, ob, hit, 0.5 * thickness)
+    d = wheel_at(scene, ob, hit, thickness)
     axis = d["axis"]
     radial = np.asarray(hit, float) - d["centre"]
     radial -= (radial @ axis) * axis
@@ -957,7 +1115,7 @@ def hits_of(item) -> list:
 
 
 def _forward_now(scene, picks, mouth, thickness: float) -> np.ndarray:
-    w = paths._wheel_at(scene, picks[0][0], picks[0][1], 0.5 * thickness)
+    w = wheel_at(scene, picks[0][0], picks[0][1], thickness)
     return forward_of([(w["centre"], w["axis"])], mouth)
 
 
@@ -967,6 +1125,10 @@ def add(scene, picks, guide, top, foot, thickness: float, kind: str = "LAND", na
     ``paths.PathError``, a sentence; nothing stays then."""
     if not picks:
         raise paths.PathError("Click the wheel or quadrant the cable comes up over first.")
+    used = next((x for x in lays(scene) if x.guide == guide and cables_of(scene, x)), None)
+    if used is not None:
+        raise paths.PathError(f"Cables go down '{used.name}' already: press Next cable… for another one through it.")
+    picks, (top, foot) = _unbuilt(scene, picks, guide, [top, foot], thickness)
     try:
         f = _forward_now(scene, picks, foot, thickness)
     except L.LayError as exc:
@@ -976,6 +1138,11 @@ def add(scene, picks, guide, top, foot, thickness: float, kind: str = "LAND", na
         raise paths.PathError(f"'{paths._part_name(guide)}' cannot be read as a guide: click its top and then its foot, where the "
                               "cables come out.")
     entry, mouth, width = got
+    z = _guide_mesh(scene, guide)[0][:, 2]
+    tall = float(z.max() - z.min())
+    if entry[2] - mouth[2] < 0.3 * tall or mouth[2] > z.min() + 0.5 * tall or np.linalg.norm(np.subtract(top, foot)) < 0.3 * tall:
+        raise paths.PathError(f"The two clicks on '{paths._part_name(guide)}' are too near each other: click its top, where the cables go in, "
+                              "and then its foot, where they come out.")
     lay = lays(scene).add()
     with paths._quiet(lay):
         lay.name = _free_name(scene, paths._part_name(guide) or "Guide")
@@ -991,6 +1158,33 @@ def add(scene, picks, guide, top, foot, thickness: float, kind: str = "LAND", na
         if i >= 0:
             lays(scene).remove(i)
         raise
+
+
+def _unbuilt(scene, picks, guide, points, thickness: float) -> tuple:
+    """A built film is taken off before a cable is laid: the clicks, made where the parts stand in the film, go along with their
+    parts. Returns (picks, points on the guide). What cannot be a wheel is refused first, with the film left on."""
+    for ob, hit in picks:
+        wheel_at(scene, ob, hit, thickness)
+    if not paths._baked(scene):
+        return picks, points
+    from . import animation
+    own = [(ob, _local(ob, hit)) for ob, hit in picks]
+    on = [_local(guide, p) for p in points]
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+
+    def world(ob, p):
+        m = np.array(paths._world(ob))
+        return m[:3, :3] @ np.array(p) + m[:3, 3]
+    return [(ob, world(ob, p)) for ob, p in own], [world(guide, p) for p in on]
+
+
+def _groove_of(c) -> tuple:
+    return c.part.name, np.array(c.centre)
+
+
+def _same_groove(a, b, thickness: float) -> bool:
+    return a[0] == b[0] and float(np.linalg.norm(a[1] - b[1])) < 0.4 * thickness
 
 
 def _make(scene, lname: str, picks, thickness: float, kind: str, name: str) -> tuple:
@@ -1010,7 +1204,12 @@ def _make(scene, lname: str, picks, thickness: float, kind: str, name: str) -> t
             f = forward_of([(m[:3, :3] @ np.array(w.centre) + m[:3, 3], P._unit(m[:3, :3] @ np.array(w.axis)))], mouth)
     except L.LayError as exc:
         raise paths.PathError(str(exc)) from None
+    if len(picks) > 1:                                      # clicked from the back to the front: the other way round
+        along = np.diff([float(wheel_at(scene, ob, hit, thickness)["centre"] @ f) for ob, hit in picks])
+        if (along > 0.0).all():
+            picks = list(reversed(picks))
     rows = [_row(scene, ob, hit, thickness, f, k == 0) for k, (ob, hit) in enumerate(picks)]
+    taken = [_groove_of(c) for x in lays(scene) for it in cables_of(scene, x) for c in it.contacts if c.part is not None]
     k = K.get(kind) or K.get("LAND")
     size = next((s for s in k.sizes if abs(s.od - thickness) < 1e-6), None)
     item = paths.add_cable(scene, name or "Cable")
@@ -1038,6 +1237,8 @@ def _make(scene, lname: str, picks, thickness: float, kind: str, name: str) -> t
         for d in rows:
             d.setdefault("carrier", d["part"])
             paths._write_contact(item.contacts.add(), d, memo)
+        if any(_same_groove(_groove_of(c), x, thickness) for c in item.contacts if c.part is not None for x in taken):
+            raise paths.PathError("Another cable runs through this groove already: click the next quadrant or another groove.")
         part[paths.PART] = True
         paths._STATE["busy"] += 1
         try:
@@ -1077,7 +1278,7 @@ def twins(scene, item, ob, hit, thickness: float) -> tuple:
     """The next cable's wheels from its first one and the wheels of ``item``: ([(part, point)], the name of the wheel that has no
     twin beside it, '' when all have)."""
     ws, hits = paths._wheels(item), hits_of(item)
-    now = paths._wheel_at(scene, ob, hit, 0.5 * thickness)
+    now = wheel_at(scene, ob, hit, thickness)
     m = np.array(paths._world(ws[0].carrier))
     shift = now["centre"] - (m[:3, :3] @ np.array(ws[0].centre) + m[:3, 3])
     picks = [(ob, np.asarray(hit, float))]
@@ -1101,7 +1302,7 @@ def twins(scene, item, ob, hit, thickness: float) -> tuple:
             if d > 0.3 or (best is not None and d >= best[0]):
                 continue
             try:
-                got = paths._wheel_at(scene, o, p, 0.5 * thickness)
+                got = wheel_at(scene, o, p, thickness)
             except paths.PathError:
                 continue
             surface = got["radius"] - 0.5 * thickness
@@ -1117,18 +1318,15 @@ def add_next(scene, lay, picks, thickness: float, kind: str = "LAND", name: str 
     """Another cable through the same guide. ``picks``: its first wheel alone (the others are found beside those of the first
     cable) or all of them. Returns (cable, notes); raises ``paths.PathError``."""
     lname = lay.name
+    picks, _on = _unbuilt(scene, picks, lay.guide, [], thickness)
+    lay = get(scene, lname)
     have = _usable(scene, lay)
     if len(picks) == 1 and have:
         picks, missing = twins(scene, have[0], *picks[0], thickness)
         if missing:
             raise MissingWheel(f"There is no wheel for this cable beside '{missing}': click its other wheels too, from the front to "
                                "the back.")
-    taken = {(c.part.name, tuple(np.round(np.array(c.centre), 3))) for it in have for c in it.contacts if c.part is not None}
-    out = _make(scene, lname, picks, thickness, kind, name or (have[0].name if have else ""))
-    if any((c.part.name, tuple(np.round(np.array(c.centre), 3))) in taken for c in out[0].contacts if c.part is not None):
-        paths.remove(scene, paths.index_of(scene, out[0]))
-        raise paths.PathError("Another cable runs through this groove already: click the next quadrant or another groove.")
-    return out
+    return _make(scene, lname, picks, thickness, kind, name or (have[0].name if have else ""))
 
 
 class MissingWheel(paths.PathError):
@@ -1292,7 +1490,7 @@ def after_update(scene, item) -> list:
             m = np.array(paths._world(c.part))
             p = Vector(hit)
             ok, loc, _n, _i = c.part.closest_point_on_mesh(p)
-            d = paths._wheel_at(scene, c.part, m[:3, :3] @ np.array(loc if ok else p) + m[:3, 3], r)
+            d = wheel_at(scene, c.part, m[:3, :3] @ np.array(loc if ok else p) + m[:3, 3], 2.0 * r)
         except paths.PathError as exc:
             notes.append(f"Cable '{paths.label(item)}': {exc}")
             continue
@@ -1314,7 +1512,14 @@ def on_tiles(*_args, **_kw) -> None:
     _STATE["ground"].clear()
     for key in [k for k in _STATE["last"] if k[0] == scene.name]:
         del _STATE["last"][key]
-    if not bpy.app.background and not paths._baked(scene):
+    if paths._baked(scene):                                 # (the machine was driven over the ground as it was: Build again)
+        for lay in lays(scene):
+            its = _usable(scene, lay) if PLACES in lay and _ground_changed(scene, lay) else []
+            for it in its:
+                with paths._quiet(it):
+                    if not it.problem:
+                        it.problem, it.problem_frame = OLD_GROUND, 0
+    elif not bpy.app.background:
         _later()
 
 

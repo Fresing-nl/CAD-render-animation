@@ -76,7 +76,7 @@ class FRESING_OT_ground_cable(_Picker, bpy.types.Operator):
     def _click(self, context, ob, index, loc, normal):
         if not self._wheels:
             try:
-                paths._wheel_at(context.scene, ob, loc, 0.5 * float(context.scene.fresing.ground_thickness))
+                paths_ground.wheel_at(context.scene, ob, loc, float(context.scene.fresing.ground_thickness))
             except paths.PathError as exc:
                 self._status(context, f"{exc} {self._next_prompt(context)}", alert=True)
                 return {"RUNNING_MODAL"}

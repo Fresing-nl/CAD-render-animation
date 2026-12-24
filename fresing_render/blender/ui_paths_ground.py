@@ -16,7 +16,7 @@ class FRESING_UL_ground_order(bpy.types.UIList):
         row.label(text=item.cable, icon="CURVE_PATH")
         if cb is not None:
             sub = row.row(align=True)
-            sub.ui_units_x = 4.2
+            sub.ui_units_x = 5.4
             sub.prop(cb, "diameter", text="")
 
 
@@ -32,6 +32,7 @@ def ground_fold(layout, context, cb) -> None:
     if lay is None:
         wrap(body, context, "Cables lie on the ground before a machine that drives; it takes them up over its wheels or quadrants and "
              "lays them into the ground behind it", icon="INFO")
+    body.label(text="The first cable" if lay is None else "The next cable", icon="ADD")
     col = split_props(body)
     col.prop(s, "ground_kind", text="Kind")
     col.prop(s, "ground_thickness", text="Thickness")
@@ -47,16 +48,16 @@ def ground_fold(layout, context, cb) -> None:
     if lay.problem:
         wrap(body, context, lay.problem, icon="ERROR", alert=True)
     col = split_props(body)
-    col.prop(lay, "mover", text="Machine moves by")
+    col.prop(lay, "mover", text="Moved by")
     hint(body, context, f"Now: {paths_ground.mover_words(scene, lay)}")
     col = split_props(body)
     col.prop(lay, "depth_from", text="Depth")
     sub = col.column()
     sub.enabled = lay.depth_from == "TYPED"                 # (greyed, not hidden: the panel stays still)
-    UF.prop(sub, lay, "depth", text="Typed depth")
+    UF.prop(sub, lay, "depth", text="Typed")
     UF.prop(col, lay, "ahead", text="Lies ahead")
     UF.prop(col, lay, "behind", text="Lies behind")
-    UF.prop(col, lay, "pickup", text="Leaves the ground")
+    UF.prop(col, lay, "pickup", text="Comes up at")
     col.prop(lay, "draw_from", text="Gives way")
 
     gap(body, size=0.5)
