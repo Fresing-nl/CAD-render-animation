@@ -182,8 +182,8 @@ def draw_every_step(sc) -> dict:
 
 def test_the_table_of_set_ups():
     assert list(ui_setup.SETUPS) == ["CNC", "MECH", "CRANE_MOBILE", "CRANE_CRAWLER", "CRANE_KNUCKLE", "CRANE_OTHER",
-                                       "VEHICLE"]
-    # (task 0203: Set up a crane, four kinds; task 0847a: a vehicle)
+                                       "VEHICLE", "TRACKED"]
+    # (task 0203: Set up a crane, four kinds; task 0847a: a vehicle; task 0868a: a tracked machine)
     kinds = bpy.types.Scene.bl_rna.properties["fresing"].fixed_type.properties["setup_kind"].enum_items
     assert [e.identifier for e in kinds] == list(ui_setup.SETUPS), "props.py and SETUPS list the same set-ups"
     for kind, (title, steps) in ui_setup.SETUPS.items():
@@ -200,7 +200,7 @@ def test_the_table_of_set_ups():
 def test_every_step_draws_on_an_empty_scene(tmp_path):
     sc = new_scene(tmp_path)
     drawn = draw_every_step(sc)
-    assert len(drawn) == 9 + 14 + 13 + 13 + 9 + 5      # CNC, mechanism, the four crane kinds (task 0203), a vehicle (0847a)
+    assert len(drawn) == 9 + 14 + 13 + 13 + 9 + 5 + 5  # CNC, mechanism, the four crane kinds (task 0203), a vehicle (0847a), 0868a
     for (kind, k), seen in drawn.items():
         assert not ui_setup.is_done(bpy.context, kind, k), (kind, k)
         assert not seen["errors"], (kind, k, seen["errors"])
@@ -213,7 +213,7 @@ def test_every_step_draws_on_an_empty_scene(tmp_path):
     cls.draw_header(fake, bpy.context)
     cls.draw_header_preset(fake, bpy.context)
     assert not fake.layout.seen["errors"]
-    assert "5 of 5" in fake.layout.seen["labels"]      # the last kind drawn: a vehicle, 5 steps (task 0847a)
+    assert "5 of 5" in fake.layout.seen["labels"]      # the last kind drawn: a tracked machine, 5 steps (task 0868a)
     assert not cls.poll(bpy.context), "the tab shows only in a Set-up window"
 
 

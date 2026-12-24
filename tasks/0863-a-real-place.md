@@ -146,3 +146,40 @@ Study 0636 section 2 has the table of what is sent to whom; 0801, 0802 and 0863a
 5. Wait a minute, then: `print(J.words, J.error, round(J.bytes / 1e6, 1), "MB in", J.folder)`. Good: **Done**, about 4 MB, and beside
    your project a folder **Place test_place** with five files. "Too busy": wait a few minutes and do step 4 again. Anything else:
    send me that line. (Back: **Fresing > Back to the Fresing window**.)
+
+---
+
+# 0863c – "Real place" in the Outdoor tab (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0863a, 0863b, 0629d, 0873b merged) · **Branch:** the session's
+**Area:** new `blender/make_place.py`, `ops_real_place.py`, `ui_real_place.py` (`ops_place.py` is 2 Structure > Place: another thing), one line in the Outdoor tab beside 0873a's entry, `props.py` (adds; or its own file when 0880b is in), `fields.json`, tests, tour, PC check, guide. **Not:** `place_fetch.py`, `core/real_place*.py`, `mapdata.py` beyond a fault found; the far land (0863d), the sun (0863e), roofs and the photo from above (0863f)
+
+All the parts exist: `tasks/0863/FETCH-API.md` (asking and fetching), `PLACE-DATA.md` (from map to pieces), `tasks/0873/COAST-NL.md` (the Dutch coast and its sea bed). This task gives them a page.
+
+1. **Where:** paste a map link or type coordinates, a size in metres; one line with size, time and megabytes, a warning from 4 km², never a block. No place in it is remembered outside the project.
+2. **Ask:** the table of what goes where, "Yes, fetch it". Off by the company's set-up or by Blender's switch: the sentence says who switched it off. **From files…** works without a network.
+3. **Get:** progress in words, Cancel at any moment. Then the **check picture**, drawn by the app from the data: roads, water, buildings, woods, with the square; the user moves or resizes it and gets only what is missing.
+4. **Make:** ground, paint, plants, water, roads with their crossings and roundabouts, buildings, the sea at its level: all as the Outdoor tab's own pieces that can be changed one by one afterwards. In steps with a bar, the window never stands still for more than 0.2 s. One undo step.
+5. **On a Dutch shore** the coast of 0873b comes in by itself: dunes, beach and sea bed as one ground, the water level chosen by gauge and tide.
+6. **What is not there is said:** bridges and tunnels are gaps until 0629e, what the map has and the place does not (`left_out`), which heights are guesses.
+7. **Put the machine there:** a click on the ground, level or with the slope (0797).
+8. **Credits** go into every picture, film, 3D page and copy that leaves the PC.
+9. Again with another size keeps what the user changed, or says plainly that it cannot and asks.
+
+**An independent tester** in the real app: Cancel at every stage, no network halfway, an unsaved project, Save As, undo after Make, a square in the sea, a square over a border, 9 km².
+**Tests never reach the network:** the invented samples and `tests/place_server.py`.
+**Done when:** three invented places (village with a river, harbour, dunes and beach) made with clicks, times per step for 1 and 4 km² · **six pictures at eye height and from above for the owner's OK ("WAITING FOR YOU:")**, with one thing named in each that still looks wrong · then `[full run]`, report, queued.
+
+---
+
+# 0863h – Real weather for a day (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0863e (same panel rows) and 0863c · **Branch:** the session's
+**Area:** new `core/weather_map.py` (from the study's prototype), `core/place_store.py` (one row in `SOURCES`), `blender/place_fetch.py` (one function through `_asked`), the row in 5 Scene & Render > Weather & time, `docs/COMPANY-USE.md`, tests, guide
+
+1. A tick **"Weather of that day"** under the real sun, off from the start. Now and the next days: MET Norway (forecast worldwide, waves for northern Europe). Read its terms again at the source: the app's name and a contact in every request, no more often than allowed, the credit line. A new row asks every user for a new yes.
+2. **A day in the past:** typed values (wind, cloud, rain, sight, wave height and period) with the words of a weather report beside the numbers. No history service in this task.
+3. Cloud, wind, rain or snow and sight go to the app's weather; wave height, period and direction to the sea's controls. Every value is shown before it is used and can be changed afterwards.
+4. Kept beside the project, used later without a network, never asked again by itself.
+
+**Done when:** five kinds of day as pictures from saved answers · refused, slow and broken answers each give one plain sentence · `[full run]`, report, queued.

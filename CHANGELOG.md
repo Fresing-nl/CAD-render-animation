@@ -5,6 +5,35 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.662 – 24 Dec 2026 – Find joints says what it left out, and how far each joint goes (0852j) · Machines on track sets (0868a)
+
+### Find joints says what it left out, and how far each joint goes (task 0852j)
+
+- **4 Motion > Joints > Find joints…**: every row now says how far the joint goes each way and which parts meet there – "−92 mm (END MILL meets TABLE) … +420 mm (the end of LINEAR RAIL Z)". Make sets that as its Min and Max; tick **Leave 5 mm** to stop a little earlier.
+- New under the list: **"5 parts touch nothing"**. Click one to see it, and which part it went with. A small part beside a moving one now goes along (a button 1.7 mm off the spindle housing stayed behind).
+- **Sliding doors** are proposed too, as a guess that is not ticked.
+- New in a joint's box: **Find the limits**, for the joints you already have. What rides on the joint goes along, a cylinder's stroke counts too; Stop ends it.
+
+### Machines on track sets (task 0868a)
+
+- **New: Set up a tracked machine…** (4 Motion > Machines on track sets). For a heavy machine that stands on several track sets: click its
+  frame, and the app finds the sets from your tracks, and the pin each one tilts on. You set how far each set tilts, both ways and sideways.
+- Every set then lies on the ground under it – a ramp, a floor, a terrain. A hollow shorter than the track is bridged.
+- The frame rests on its sets and leans with the slope; the app says per set how many millimetres are left. Or let the frame **stay level** on
+  cylinders with a stroke you choose.
+- Every track runs as far as the ground passes under it: in a bend, backwards and in a turn on the spot too. Works with **Drive along a path**, and with a
+  machine that slides on a joint of its own.
+- A set at the end of its tilt, with nothing under it, or with a track that hangs, is named after the Build with the frames in which it happens.
+- **Try it:** sliders for Forward and for every set, and Back to start.
+
+## 0.2.661 – 24 Dec 2026 – The ship in your colours (task 0837b)
+
+- **Vessel deck** and **Quayside** (Look: Real) have a new row **Ship**: eight paint schemes as seen offshore – blue, red, orange, green, black, white or light blue hulls with a white or cream house. She is painted at once.
+- **Company colours** paints her from your brand kit and puts your logo on her side and funnels.
+- **Random** (the button beside it) gives another ship at every press; lock the paint or the set-up to keep that half.
+- The fold **Ship: paint and set-up** has every colour, her name and home port, and what is built on her: house forward or aft, 40 to 160 m long, deck cranes, helideck, rail or bulwark, cargo rail, lifeboats and four funnel shapes. What does not fit is left out and said there.
+- The ship you have now is the start value. Projects made before keep their ship; saved scenes and templates remember yours.
+
 ## 0.2.660 – 24 Dec 2026 – Drag poses and cameras on the time line (task 0856c)
 
 - **The time line has a second way to draw your steps: States.** A saved pose, a camera or an exploded view is a key

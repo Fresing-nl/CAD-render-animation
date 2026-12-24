@@ -139,6 +139,9 @@ def render(name, out, size=(760, 460), samples=40):
         i0, j0, nx, ny = round(x0 / c), round(y0 / c), round((x1 - x0) / c), round((y1 - y0) / c)
         S, L = s.f.read(i0, j0, nx, ny)
         X, Y = np.meshgrid((np.arange(nx) + i0 + 0.5) * c, (np.arange(ny) + j0 + 0.5) * c)
+        walls = s.f.walls(i0, j0, nx, ny)                               # (task 0869a: a slot's walls)
+        if walls:
+            X, Y = X + walls[0], Y + walls[1]
         k = np.arange(nx * ny).reshape(ny, nx)
         q = np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 4)
         ob = add("Ground", np.stack([X, Y + dy, S], -1).reshape(-1, 3), q, earth, True)

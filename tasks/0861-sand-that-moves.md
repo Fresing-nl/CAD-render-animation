@@ -82,3 +82,22 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 **An independent tester** (a subagent that did not write it) breaks it in the real app: undo while it works, delete the tool, jump about, save halfway.
 **Done when:** an invented trencher and an excavator's bucket cut a trench in a tour set · numbers on the web machine alone and beside the stress model, a Heavy line for the owner's PC · a short clip for the owner's OK before queueing ("WAITING FOR YOU:").
+
+---
+
+# 0861c – The look of the ground (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **starts from 0861b's finished branch**: if `main` does not have 0861b yet, merge `claude/peaceful-ptolemy-3kq2eg` into yours first; queue only when 0861b is on `main` · **ready by 2 January** · **Branch:** the session's
+**Area:** new `blender/soil_look.py`, `soil_bits.py`; `soil_draw.py` (only `material`, `VERSION`), one box in `ui_soil.py`, tests, tour, PC check, guide. **Not:** the solver (`core/soil.py`), the drawing's tiles, 0874's files, single grains (0861d)
+
+`tasks/0861/APP-API.md` ("Drawing") first, then the table "Still looks fake" of study 0795. Today the ground is one plain brown. It has to stand beside the app's own beach and grounds (0800, 0873a) in a film, seen from 3 to 60 m.
+
+1. **Five kinds that differ at once:** dry sand, wet sand, gravel, clay, mud. Colour, grain, shine, how a broken edge looks. Fresh and loose soil is a little darker or lighter than what lay there; the numbers `fr_soil` says which. Where the live ground ends, the look runs on into the terrain or floor under it with no line.
+2. **Shape between the squares:** crumbs and lumps on ridges and at the foot of slopes, grown from the ground itself, near the camera only; they stay where they fell. No black specks. Ridges are not even like a string of beads.
+3. **Marks:** a tread print under tracks and tyres; in a narrow slot (0869a) straight walls with the chain's scratches in cohesive soil, slumped edges in dry sand.
+4. **Wet and dry:** below the water line and below a typed ground-water level it is wet, dark and shiny, with a soft edge; dry sand thrown on wet sand is seen as such.
+5. **Dust** in dry sand and dry clay when something digs or drives, blown by the scene's wind; a slider, off at 0. **Under water a cloud** instead: it starts at the tool, flows round what stands in its way, drifts with the current, thins out; the slider is the sight in metres. No puffs on a rule. 0874 shows this cloud, it makes none of its own.
+6. **Cost:** at most 3 ms a picture in the 3D view beside the 11,500-part model, at most 15 % more render time without dust or cloud; with them, say what it costs. Cycles and EEVEE, the queue, a second PC: the same.
+
+**Push `tasks/0861/LOOK-API.md` early** (how to switch cloud and dust on for a tool), 0874 waits for it.
+**Done when:** a sheet of the five kinds at 3 m and 20 m, before and after · a trencher on the beach and under water, one still each and one clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.

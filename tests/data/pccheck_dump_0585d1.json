@@ -986,6 +986,38 @@
    "code": "108c463b64b7b0f0"
   },
   {
+   "id": "joints.find_left",
+   "title": "Find joints: what touches nothing, and how far each one goes",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The mill in its enclosure: the release button goes along with the spindle, both sliding doors are proposed as a guess, five parts that touch nothing are listed, and the spindle goes down until its end mill meets the table",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_find_left",
+   "code": "d286dd040cc0fff4"
+  },
+  {
+   "id": "joints.limits",
+   "title": "Joints: Find the limits",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "How far the mill's Z goes until something touches becomes its Min and Max (−92 … 420 mm), with 5 mm left when that is ticked",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_limits",
+   "code": "a9b51b4116d902bf"
+  },
+  {
    "id": "joints.stack",
    "title": "Joints: slide riding on a rotate (stack)",
    "since": "0.2.10",
@@ -1512,6 +1544,22 @@
    "limit": 0.0,
    "fn": "motion_vehicles",
    "code": "b4279b58360b4f76"
+  },
+  {
+   "id": "motion.track_sets",
+   "title": "A machine on track sets over a ramp and a beach",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_sets",
+   "code": "264cde31e8e377f1"
   },
   {
    "id": "motion.track_drive",
@@ -3018,6 +3066,22 @@
    "limit": 0.0,
    "fn": "scene_outdoor_look",
    "code": "4fdb0553f47b18eb"
+  },
+  {
+   "id": "scene.ship_setup",
+   "title": "Ship: eight paints, other set-ups, Random, the company's colours",
+   "since": "0.2.661",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the Vessel deck (task 0837b): every ready scheme paints the ship in place; the house aft with a helideck, a crane and 110 m builds another ship; Random twice gives two ships and keeps the locked paint; the company scheme takes the brand kit's colours and logo; one rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ship_setup",
+   "code": "82ed11435090ae3f"
   },
   {
    "id": "scene.props",
@@ -6928,6 +6992,24 @@
    "code": "8c466fc875f1af1f"
   },
   {
+   "id": "stress.free_way",
+   "title": "Stress model: how far a joint goes until something touches",
+   "since": "0.2.657",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "Find the limits (task 0852j) for every joint of the model that has one to find: the doors, the crane's slew, its 28 m lattice boom, the hoist, the davit – each against all other parts. Nothing is changed",
+   "expected": 10,
+   "shows": "How long the button takes on a big model: reading the parts (the window waits) and the work (it does not)",
+   "not_shown": "Find joints… itself on this model",
+   "limit": 30,
+   "fn": "stress_free_way",
+   "code": "3583e5845c5be24c"
+  },
+  {
    "id": "stress.part_show",
    "title": "Stress model: a list row shows its parts",
    "since": "0.2.404",
@@ -7340,7 +7422,9 @@
   "joints_ball_ends",
   "joints_cylinder",
   "joints_find",
+  "joints_find_left",
   "joints_follow_curve",
+  "joints_limits",
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
@@ -7456,6 +7540,7 @@
   "motion_swivel",
   "motion_toolchange",
   "motion_track_drive",
+  "motion_track_sets",
   "motion_tracks",
   "motion_vehicles",
   "online_allow",
@@ -7532,6 +7617,7 @@
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_ship_setup",
   "scene_shots",
   "scene_shots_film",
   "scene_showroom",
@@ -7671,6 +7757,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -7704,6 +7792,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -7798,6 +7887,7 @@
    "scene.hall_floor",
    "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -8223,6 +8313,8 @@
     "workspace.round3",
     "joints.rotate",
     "joints.find",
+    "joints.find_left",
+    "joints.limits",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -8256,6 +8348,7 @@
     "motion.swivel",
     "motion.tracks",
     "motion.vehicles",
+    "motion.track_sets",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -8350,6 +8443,7 @@
     "scene.hall_floor",
     "scene.showroom",
     "scene.outdoor_look",
+    "scene.ship_setup",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -8589,6 +8683,7 @@
     "tour.fine_sea",
     "tour.weather",
     "tour.outdoor_look",
+    "tour.ship_setup",
     "tour.weather_step",
     "tour.start_scene",
     "tour.night",
@@ -8673,6 +8768,7 @@
     "tour.track_drive",
     "tour.vehicle_car",
     "tour.vehicle_truck",
+    "tour.track_sets",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -8750,6 +8846,8 @@
     "tour.maker_doors",
     "tour.doors_page",
     "tour.find_joints",
+    "tour.find_joints_left",
+    "tour.joint_limits",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -8903,6 +9001,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -8936,6 +9036,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -9030,6 +9131,7 @@
    "scene.hall_floor",
    "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",

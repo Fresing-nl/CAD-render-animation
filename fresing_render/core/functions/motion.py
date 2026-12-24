@@ -14,7 +14,11 @@ from . import _WORK, fn
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
    "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
-   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623", changed="0.2.648")     # task 0754
+   guide="find-joints", tour=("find_joints", "find_joints_left"), pccheck=("joints.find", "joints.find_left"),
+   lesson="crane:3", since="0.2.623", changed="0.2.662")     # task 0754; 0852j: what touches nothing, how far each one goes
+fn(id="joints.limits", short="Find the limits", order=737, task_ws=('animator', 'builder'), title="Find the limits: how far a "
+   "joint goes until something touches", family="motion", panel="FRESING_PT_joints", button="fresing.free_way",
+   text="Find the limits", guide="joint-limits", tour=("joint_limits",), pccheck=("joints.limits",), since="0.2.662")   # task 0852j
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
    pccheck=("joints.rotate",), lesson="crane:4", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value

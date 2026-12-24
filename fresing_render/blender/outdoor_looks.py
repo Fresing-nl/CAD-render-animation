@@ -14,12 +14,13 @@ from . import floor_looks as F
 
 KEYS = ("open_ground", "far_trees", "riprap", "hull_sea", "hull_red_sea", "hull_boot", "ship_white", "deck_sea", "line_worn",
         "quay_used", "quay_wall", "rope", "raft", "lifeboat", "roof_out", "gate", "plinth", "quay_land", "funnel",
-        "ship_glass", "fence_wire", "weeds")
+        "ship_glass", "fence_wire", "weeds", "ship_gear", "ship_mark", "ship_band", "ship_crane", "ship_heli", "ship_logo")
 # two linear colours a kind's pattern mixes between (the terrain's grounds read tile pictures since task 0800)
 COLOURS = {"grass": {"a": (0.080, 0.160, 0.035), "b": (0.160, 0.220, 0.060)},
            "gravel": {"a": (0.300, 0.280, 0.250), "b": (0.450, 0.430, 0.400)},
            "mud": {"a": (0.100, 0.070, 0.045), "b": (0.170, 0.120, 0.080)}}
-VERSION = 2                 # of these looks (2: the ship and the quay, round 2 – task 0815): an older one is made again
+VERSION = 3                 # of these looks (2: the ship and the quay, round 2 – task 0815; 3: the ship's paint read from
+#                             her objects, task 0837b): an older one is made again
 POROUS = {"open_ground": 0.5, "riprap": 0.45, "deck_sea": 0.45, "quay_used": 0.55, "quay_wall": 0.5, "far_trees": 0.3,
           "rope": 0.5, "plinth": 0.5, "quay_land": 0.5, "weeds": 0.3}
 HAZE = "FR_env haze"
@@ -28,6 +29,7 @@ HAZE_VERSION = 1
 HAZE_FROM, HAZE_FULL = 250.0, 2500.0       # m from the camera
 HOLE = "fr_hole"                            # the terrain's place (half sizes; "_at" its middle; "_tint" its border's colour)
 SHIP = "fr_ship"                            # on the ship's object: its working deck's z, x of the forecastle, the bow's way
+PAINT = "fr_ship_"                          # task 0837b: + "hull", "house" … = the ship's paint, three linear numbers each
 QUAY = "fr_quay"                            # on the quay's: half length, edge, land; "_b": the road's x, the ditch's y, the drain's
 PAD = "fr_pad"                              # on the ground object: half sizes of the gravel pad and its middle
 
@@ -259,6 +261,26 @@ def _value(t, b, name):
     return b.xyz(at.outputs["Vector"])
 
 
+def _coat(t, name):
+    """The ship's paint ``name`` as a colour socket, read from her object: a new colour builds nothing again."""
+    at = t.node("ShaderNodeAttribute")
+    at.attribute_type, at.attribute_name = "OBJECT", PAINT + name
+    return at.outputs["Vector"]
+
+
+def set_paint(ob, paint: dict) -> bool:
+    """The colours on one of the ship's objects; True when one changed."""
+    new = False
+    for k, v in paint.items():
+        key, v = PAINT + k, [float(c) for c in v]
+        if key not in ob or any(abs(a - c) > 1e-6 for a, c in zip(ob[key], v)):
+            ob[key] = v
+            new = True
+    if new:
+        ob.update_tag(refresh={"OBJECT"})
+    return new
+
+
 def _band(b, v, at, half, soft):
     """1 within ``half`` of ``at``, 0 beyond ``soft`` more."""
     return b.step(b.m("ABSOLUTE", b.sub(v, at)), half, half + soft, 1.0, 0.0)
@@ -334,13 +356,15 @@ def _worn_paint(t, colour, rust: float, rough: float, salt: bool = False):
     b = F._B(t)
     n = t.node("ShaderNodeGroup")
     n.node_tree = _worn_group()
-    for sock, v in zip(n.inputs, (colour, tuple(c * 0.78 + 0.045 for c in colour), tuple(c * 0.4 for c in colour), rust, rough, float(salt))):
+    faded = b.vec("MULTIPLY_ADD", colour, (0.78, 0.78, 0.78))
+    faded.node.inputs[2].default_value = (0.045, 0.045, 0.045)
+    for sock, v in zip(n.inputs, (colour, faded, F_scaled(b, colour, 0.4), rust, rough, float(salt))):
         b.put(sock, v)
     return F._principled(t, b, n.outputs[0], n.outputs[1], normal=n.outputs[2])
 
 
-def _ship_white(t):
-    """The house's white paint: plates, dirt under the edges, a little rust that ran from the fittings. No gloss: a
+def _ship_white(t, colour):
+    """The house's paint (white, cream …): plates, dirt under the edges, a little rust that ran from the fittings. No gloss: a
     clear coat costs 1 s of an 8 s quay picture."""
     b = F._B(t)
     x, y, z = b.xyz(t.node("ShaderNodeTexCoord").outputs["Object"])
@@ -348,7 +372,7 @@ def _ship_white(t):
     p = b.combine(along, z)
     n_big = b.noise(p, 0.35, 2.0)
     streak = b.noise(b.combine(b.mul(along, 3.1), b.mul(z, 0.22)), 1.0, 4.0, 0.65)
-    col = b.mix(b.step(b.m("MULTIPLY_ADD", n_big, 0.55, b.mul(streak, 0.45)), 0.34, 0.68), F.srgb(0.80, 0.80, 0.77), F.srgb(0.91, 0.91, 0.895))
+    col = b.mix(b.step(b.m("MULTIPLY_ADD", n_big, 0.55, b.mul(streak, 0.45)), 0.34, 0.68), b.vec("MULTIPLY", colour, (0.74792, 0.74792, 0.71278)), colour)
     col = b.mix(b.mul(b.step(streak, 0.60, 0.74), 0.55), col, (0.36, 0.26, 0.17))
     du = b.mul(b.m("PINGPONG", b.m("DIVIDE", along, 2.4), 0.5), 2.4)
     col = b.mix(b.mul(b.step(du, 0.008, 0.03, 1.0, 0.0), 0.35), col, (0.36, 0.36, 0.34))
@@ -393,15 +417,15 @@ def _deck(t):
     b = F._B(t)
     p = t.node("ShaderNodeTexCoord").outputs["Object"]
     n_big, n_mid, grit = b.noise(p, 0.11, 3.0), b.noise(p, 1.1, 4.0, 0.62), b.noise(p, 55.0, 1.0)
-    base = F.srgb(0.33, 0.38, 0.36)
-    col = b.mix(b.step(b.m("MULTIPLY_ADD", n_big, 0.6, b.mul(n_mid, 0.4)), 0.32, 0.7), F._scaled(base, 0.62), F._scaled(base, 1.18))
+    base = _coat(t, "deck")
+    col = b.mix(b.step(b.m("MULTIPLY_ADD", n_big, 0.6, b.mul(n_mid, 0.4)), 0.32, 0.7), F_scaled(b, base, 0.62), F_scaled(b, base, 1.18))
     worn = b.step(b.m("MULTIPLY_ADD", n_mid, 0.62, b.mul(n_big, 0.38)), 0.575, 0.66)
     col = b.mix(b.mul(worn, 0.7), col, b.mix(grit, (0.115, 0.05, 0.024), (0.20, 0.105, 0.055)))
     seams = _lines(t, 6.0, 2.4, 0.03)
-    col = b.mix(b.mul(seams, 0.5), col, F._scaled(base, 0.3))
+    col = b.mix(b.mul(seams, 0.5), col, F_scaled(b, base, 0.3))
     wet = b.step(b.m("MULTIPLY_ADD", n_big, 0.75, b.mul(n_mid, 0.25)), 0.60, 0.70)
     rough = b.lerp(b.mul(wet, 0.7), 0.78, 0.25)
-    col = b.mix(b.mul(wet, 0.35), col, F._scaled(base, 0.35))
+    col = b.mix(b.mul(wet, 0.35), col, F_scaled(b, base, 0.35))
     normal = _bumped(t, b, b.m("MULTIPLY_ADD", seams, 0.004, b.mul(grit, 0.0012)))
     return F._principled(t, b, col, rough, normal=normal)
 
@@ -514,6 +538,32 @@ def _trees(t):
     return _hazed(t, _diffuse(t, b, col))
 
 
+SHIP_COATS = {"funnel": ("funnel", 0.4), "ship_crane": ("crane", 0.4), "ship_gear": ("gear", 0.5), "ship_mark": ("mark", 0.5)}
+LOGO_IMAGE = "FR ship logo"
+
+
+def _smooth_paint(t, colour, rough: float):
+    """``surroundings._paint`` with a colour that is read from the object."""
+    from .surroundings import _coords, _noise, _principled, _ramp
+    b = F._B(t)
+    n = _noise(t, 3.0, 3.0, 0.5, _coords(t))
+    k = b.lerp(_ramp(t, n, 0.0, 1.0), 0.96, 1.04)
+    return _principled(t, F_scaled(b, colour, k), _ramp(t, n, rough * 0.85, rough * 1.15))
+
+
+def _logo(t):
+    """The company's logo as a sticker: the picture packed in the project, see-through where it is."""
+    b = F._B(t)
+    tex = t.node("ShaderNodeTexImage")
+    tex.image, tex.extension = bpy.data.images.get(LOGO_IMAGE), "CLIP"
+    t.link(t.node("ShaderNodeUVMap").outputs[0], tex.inputs[0])
+    mix = t.node("ShaderNodeMixShader")
+    t.link(tex.outputs["Alpha"], mix.inputs[0])
+    t.link(t.node("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
+    t.link(F._principled(t, b, tex.outputs["Color"], 0.45), mix.inputs[2])
+    return mix.outputs[0]
+
+
 def make(t, key: str):
     """The shader socket of one of ``KEYS``."""
     from .surroundings import _bump, _lines, _paint, _principled, _ral
@@ -530,13 +580,20 @@ def make(t, key: str):
     if key == "quay_used":
         return _quay(t)
     if key == "hull_sea":
-        return _worn_paint(t, F.srgb(0.13, 0.24, 0.38), 1.0, 0.40, salt=True)
+        return _worn_paint(t, _coat(t, "hull"), 1.0, 0.40, salt=True)
     if key == "hull_red_sea":
-        return _worn_paint(t, _ral("RAL 3011"), 0.5, 0.6)
+        return _worn_paint(t, _coat(t, "under"), 0.5, 0.6)
     if key == "hull_boot":
-        return _worn_paint(t, (0.50, 0.50, 0.48), 0.8, 0.5)
-    if key == "ship_white":
-        return _ship_white(t)
+        return _worn_paint(t, _coat(t, "boot"), 0.8, 0.5)
+    if key in ("ship_white", "ship_band"):
+        return _ship_white(t, _coat(t, "house" if key == "ship_white" else "band"))
+    if key in SHIP_COATS:
+        name, rough = SHIP_COATS[key]
+        return _smooth_paint(t, _coat(t, name), rough)
+    if key == "ship_heli":
+        return _paint(t, F.srgb(0.16, 0.33, 0.25), 0.8)
+    if key == "ship_logo":
+        return _logo(t)
     if key == "ship_glass":
         return _ship_glass(t)
     if key == "fence_wire":
@@ -554,6 +611,5 @@ def make(t, key: str):
         slats = _lines(t, 0.0, 0.0, 0.015, axis_z=0.25)
         return _principled(t, _ral("RAL 5010"), 0.45, normal=_bump(t, slats, 0.5, 0.01))
     colour, rough = {"rope": ((0.42, 0.34, 0.20), 0.9), "raft": (_ral("RAL 9016"), 0.35),
-                     "lifeboat": (_ral("RAL 2004"), 0.4), "plinth": (F.srgb(0.42, 0.42, 0.41), 0.8),
-                     "funnel": (F.srgb(0.13, 0.24, 0.38), 0.4)}[key]
+                     "lifeboat": (_ral("RAL 2004"), 0.4), "plinth": (F.srgb(0.42, 0.42, 0.41), 0.8)}[key]
     return _paint(t, colour, rough)

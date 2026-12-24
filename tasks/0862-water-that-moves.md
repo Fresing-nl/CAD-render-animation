@@ -159,3 +159,22 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
   picture stays meanwhile.
 - A part that changes its shape in the film moves the water with its largest shape (said in the panel and the guide).
 - Of the look 0862c has left: ripples, stirred-up mud, better spray, the wet band, foam at a waterfall's edge.
+
+---
+
+# 0862c – The look: foam, ripples, spray (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **starts from 0862b's finished branch**: if `main` does not have 0862b yet, merge `claude/jolly-ride-zmcm7u` into yours first; queue only when 0862b is on `main` · **Branch:** the session's
+**Area:** `blender/moving_water_look.py`, `moving_water.LAYERS` (more rows), tests, one row in `ui_moving_water.py`, tour, PC check, guide. **Not:** `core/moving_water.py` beyond a fault found, the river's own material (0850a), the sea (0874)
+
+`tasks/0862/APP-API.md` section 3 names the layers and the call that makes Blender slow. Today foam is a plain white and the water between is the river's.
+
+1. *(Built in 0862b at the owner's wish, 24 Dec: see its report; left here: foam at a waterfall's edge.)* **Foam as in a river:** a dense white edge where water breaks at a pile or wheel, tearing into lace, then lanes that drift off with the current and die out in seconds. It moves with the water, never slides over it, never ends at the patch's border.
+2. **Ripples** ride on the moving water: stretched where it runs fast, crossing behind a thing, gone in its lee.
+3. **Stirred-up water:** brown over sand and mud when a wheel or leg stirs the bed, clearing downstream.
+4. **Spray:** drops of many sizes with a short life, denser at a wheel than at a pile; motion blur right; no string of equal balls.
+5. **A wet band** on the thing itself up to where the water was, drying slowly.
+6. At the patch's border and beside a fall (0850a's third round) the same colour, shine and foam on both sides.
+7. At most 4 ms a picture more beside a big model; render time before and after, Cycles and EEVEE.
+
+**Done when:** pile, rock and wheel from 2 m, 8 m and above, before and after, and a clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
