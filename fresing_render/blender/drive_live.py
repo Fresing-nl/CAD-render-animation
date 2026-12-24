@@ -2,7 +2,7 @@
 
 ``Live`` is the whole of it without a window: ``tick(held, pressed, dt)`` at any timer drives, stands the thing on the ground and
 moves it; ``back()`` = 5 s back, ``keep()`` = into the project (no undo step: the caller's), ``close()`` = everything as it was.
-The operator (``ops_drive_live.py``) gives it the keys; a game controller (0846e) sets ``Live.device`` / ``binding``.
+The operator (``ops_drive_live.py``) gives it the keys and, as ``Live.device``, the controllers (task 0846e, ``devices.py``).
 
 **What moves.** Only the top object, for real, while the file is small. In a big file every move costs a pass over all its objects
 (25,000 objects: 0.14 s), so there the thing itself is put out of sight once and a **stand-in** is drawn: its biggest parts, read
@@ -317,10 +317,9 @@ class Live:
         self.surface = surface
         self.rec = D.Recorder(self.model, state, surface)
         self.keys = ControlsMap(self.model.axes)
-        self.device = None                                        # 0846e: an object as ``drive_controls`` reads one
+        self.device = None                                        # 0846e: ``devices.for_drive()``; None = the keys only
         if c is not None:
             self.keys.set(c)
-        self.rest = tuple(self.keys.value.values())
         self.controls = c
         self.waiting = True                                       # nothing is recorded before the first key
         self._leads()
@@ -456,12 +455,7 @@ class Live:
         held, pressed = set(held), list(pressed)
         if self.waiting:
             keys = T.DRIVING | (set(T.LEAD_KEYS) if self.leads else set()) | ({"SPACE"} if self.again is not None else set())
-            if self.device is not None:
-                c = self.keys.tick(held, pressed, self.device, dt)
-                if max(abs(a - b) for a, b in zip(self.keys.value.values(), self.rest)) < 1e-9 and \
-                        max(abs(v) for v in c.axes()) < 0.05 and not (held | set(pressed)) & keys:
-                    return False
-            elif not (held | set(pressed)) & keys:
+            if not (held | set(pressed)) & keys and not self.keys.touched(self.device, self.again is not None):
                 return False
             self.waiting = False
         dt = min(max(float(dt), 0.0), D.HITCH)
@@ -528,6 +522,8 @@ class Live:
         if self.waiting:
             what = "goes on from here" if self.again is not None else "starts"
             first = "The lever's arrow keys" if self.keys.stop_is_press else "An arrow key"
+            if getattr(self.device, "name", ""):
+                first += f" or {self.device.name}"
             return f"{first}: it {what}"
         return ""
 

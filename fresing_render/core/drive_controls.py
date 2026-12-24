@@ -10,9 +10,9 @@ anticlockwise). What a key does to an axis is said by the kind that is driven (`
 - ``hold``   on only while held (sideways thrust, a turn on the spot).
 
 A **device** is anything with a ``name``, a ``kind`` ("keys", "pad", "wheel") and ``read()`` -> {name: raw number}, or
-None when it is gone (pulled out). A ``Binding`` says which raw number does what, with the rest, the end and the dead
-zone of each (a pedal may run backwards or never reach its end). What a user set there is his, in the app's settings
-folder (``to_dict`` / ``from_dict``), never in a project.
+None when it is gone (pulled out); it may bring its own ``binding`` (``drive_devices.Devices``: the user's). A ``Binding``
+says which raw number does what, with the rest, the end and the dead zone of each (a pedal may run backwards or never
+reach its end). What a user set there is his, in the app's settings folder (``drive_devices.load``), never in a project.
 
 A stick is a **wish** (``Controls.steer``): the vehicle's own steering rate and its smaller lock at speed apply. A
 steering wheel is a **position** (``Controls.wheel``, radians it is turned, + left): the wheels stand where it stands.
@@ -29,6 +29,7 @@ STOP_KEY, FINE_KEY = "SPACE", "SHIFT"
 BEHAVIOURS = ("pedal", "lever", "return", "hold")
 DEVICE_KINDS = ("keys", "pad", "wheel")
 FINE = 0.5                                   # Shift: half of everything
+TOUCHED = 0.05                               # an axis of a device this far from its rest starts a drive
 
 
 def _num(v) -> float:
@@ -225,6 +226,23 @@ class ControlsMap:
         self.lost = raw is None
         return raw
 
+    def _bound(self, device, raw) -> Binding | None:
+        if raw is None:
+            return None
+        bind = self.binding or getattr(device, "binding", None)
+        return bind if bind is not None else BINDINGS.get(getattr(device, "kind", ""), Binding)()
+
+    def touched(self, device, stop: bool = False) -> bool:
+        """Does somebody drive with the device now? Nothing is changed by asking. A steering wheel that merely stands
+        turned does not count; ``stop``: its stop button does."""
+        raw = self._raw(device)
+        bind = self._bound(device, raw)
+        if bind is None:
+            return False
+        if any(abs(bind.value(a, raw)) >= TOUCHED for a in self.axes if a != "steer" or bind.turn <= 0.0):
+            return True
+        return bool(stop and bind.stop and _num(raw.get(bind.stop)) > 0.5)
+
     def tick(self, held, pressed=None, device=None, dt: float = 1 / 60) -> Controls:
         """``held`` = the keys down now, ``pressed`` = every press since the last tick, in order (two quick taps in one
         slow tick are two notches); None = the keys that were not down at the last tick."""
@@ -234,11 +252,7 @@ class ControlsMap:
         new = set(presses) | (held - self._was)
         self._was = held
         raw = self._raw(device)
-        bind = self.binding
-        if raw is not None and bind is None:
-            bind = BINDINGS.get(getattr(device, "kind", ""), Binding)()
-        if raw is None:
-            bind = None
+        bind = self._bound(device, raw)
         fine = FINE_KEY in held or bool(bind and bind.fine and _num(raw.get(bind.fine)) > 0.5)
         k = FINE if fine else 1.0
         button = bool(bind and bind.stop and _num(raw.get(bind.stop)) > 0.5)
