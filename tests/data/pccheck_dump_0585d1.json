@@ -3470,6 +3470,22 @@
    "code": "850ac9e2dc9f5011"
   },
   {
+   "id": "video.cards",
+   "title": "Title and end card read on their ground",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A logo with dark letters gets a light end card by itself; a colour you chose stays",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "video_cards",
+   "code": "8b823078d0072921"
+  },
+  {
    "id": "milling.cut",
    "title": "Milling: material disappears where the bit cuts",
    "since": "0.2.19",
@@ -7810,6 +7826,7 @@
   "updates_safe",
   "updates_window",
   "user_keys",
+  "video_cards",
   "video_email_clip",
   "video_finishing",
   "video_labels",
@@ -8069,6 +8086,7 @@
    "camera.moves",
    "camera.curve",
    "video.finishing",
+   "video.cards",
    "milling.cut",
    "web3d.milling",
    "milling.cut_look",
@@ -8637,6 +8655,7 @@
     "camera.moves",
     "camera.curve",
     "video.finishing",
+    "video.cards",
     "milling.cut",
     "web3d.milling",
     "milling.cut_look",
@@ -9344,6 +9363,7 @@
    "camera.moves",
    "camera.curve",
    "video.finishing",
+   "video.cards",
    "milling.cut",
    "web3d.milling",
    "milling.cut_look",

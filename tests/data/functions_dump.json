@@ -10504,11 +10504,12 @@
 "finishing"
 ],
 "pccheck": [
-"video.finishing"
+"video.finishing",
+"video.cards"
 ],
 "lesson": "lay_film:9",
 "since": "0.2.23",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

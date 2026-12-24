@@ -23,8 +23,8 @@ fn(id="animation.music", order=2390, task_ws=('sales', 'animator', 'video'), tit
 fn(id="animation.labels", order=2400, task_ws=('animator', 'reviewer', 'video'), short="Labels", title="Labels with lines", family="video", panel="FRESING_PT_labels",
    button="fresing.callout_add", guide="labels", tour=("labels",), pccheck=("video.labels",), lesson="ws_animator:2", since="0.2.27")
 fn(id="animation.brand", order=2410, task_ws=('sales', 'animator', 'video'), title="Brand kit & logo", family="video", panel="FRESING_PT_brand",
-   button="fresing.brand_save", guide="brand-kit", tour=("finishing",), pccheck=("video.finishing",),
-   lesson="lay_film:9", since="0.2.23")
+   button="fresing.brand_save", guide="brand-kit", tour=("finishing",), pccheck=("video.finishing", "video.cards"),
+   lesson="lay_film:9", since="0.2.23", changed="next")
 fn(id="animation.watermark", order=2420, task_ws=('sales', 'animator', 'video'), title="Watermark", family="video", panel="FRESING_PT_watermark", prop="wm_on",
    guide="watermark", tour=("finishing",), pccheck=("video.finishing",), since="0.2.23")
 # task 0514 (user tests V4, V5): the finishing before the video, the e-mail clip
