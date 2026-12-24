@@ -19,14 +19,8 @@ task 0873a · claude/blissful-galileo-iauq7y · 3a06c3c26409e2b5a3318b2eda184b88
 task 0868a · claude/funny-dijkstra-bo2y6a · 5990d43da42509d9c92212ca28683f9545303b55 · run 51469336380 · queued 24 Dec 01:19
 task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48e5ed925a · run 51473849934 · queued 24 Dec 01:47
 
-## On the train
-
-train 0.2.662 · train/0.2.662 · e5c30b5dcc23f601fb31ca3854d99cccd7bbfa98 · tasks 0834c · started 24 Dec 03:24 · re-runs 1
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
-
 ## Left the train
 
-- 23 Dec 13:21 train no version (tasks 0820a, 0859a, 0861a, 0862a) red in run 51326269976 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 2
 - 23 Dec 13:48 train no version (tasks 0820a, 0859a) red in run 51331969898 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 1
 - 23 Dec 14:21 task 0820a sent back: train no version (tasks 0820a) red in run 51336806651 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before) – fix, push, wait for green, queue again
 - 23 Dec 14:22 task 0840b waits for the next train: a conflict with task(s) 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
@@ -56,3 +50,4 @@ task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae
 - 24 Dec 02:25 task 0856e waits for the next train: a conflict with task(s) 0834c, 0868b, 0870c in CLAUDE.md, which are not on main yet
 - 24 Dec 02:50 train 0.2.662 (tasks 0834c, 0868b, 0870c, 0859f, 0852j) red in run 51482991762 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_chain_make.py::test_eight_tracks_and_a_chain_run_within_five_milliseconds_a_picture, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 2
 - 24 Dec 03:21 train 0.2.662 (tasks 0834c, 0868b) red in run 51486782149 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 1
+- 24 Dec 03:56 task 0834c sent back: train 0.2.662 (tasks 0834c) red in run 51491316992 (realapp:startupdate) – fix, push, wait for green, queue again
