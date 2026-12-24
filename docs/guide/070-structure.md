@@ -391,7 +391,7 @@ the library is an ordinary part: looks, groups, joints, the clash check and the 
 3. Move over the machine and **click where it goes**:
    - on a **face** it stands on that face;
    - in a **hole** a bolt or a bearing takes the hole's size, and a bolt the length the hole wants;
-   - on a **shaft** a wheel, a gear or a coupling takes the shaft's size, and it turns with the shaft when the shaft has a joint;
+   - on a **shaft** (its round side or its flat end) a wheel, a gear or a coupling takes the shaft's size, and it turns with the shaft when the shaft has a joint;
    - next to a **part of the library** with a shaft – a motor, a gearbox – it goes on that shaft.
 
 While it hangs on the mouse:
@@ -431,7 +431,8 @@ click it.
 - **Make it turn** gives a wheel, gears, a belt or a chain its joints. Gears and belts turn together at the right ratio. You find
   the joints in [4 Motion > Joints](#move-joints). The same button takes them away again.
 - **Let go** frees a part from what it stands on; it stays where it is. **Fix it to…** and a click on a part make it go along again.
-- **Let it push…** (hydraulic cylinder): click the pin of the still part, then the pin of the part it moves.
+- **Let it push…** (hydraulic cylinder): first draw the cylinder from pin to pin – a click on each pin. Then press the button, click the
+  part its foot sits on and the part its rod pushes: it grows and shrinks as the machine moves.
 - The bin removes the part with its joints.
 
 The parts library is not there in the Client view.

@@ -69,11 +69,11 @@ def anyway(kind, s: dict, wanted: dict | None) -> str:
 def takes_three(kind, s: dict) -> bool:
     """Whether a line of three points gives another part than one of two (a pipe with its bend)."""
     try:
-        a = kind.drawn(s, [(0, 0, 0), (3000, 0, 0)])[0].s
-        b = kind.drawn(s, [(0, 0, 0), (3000, 0, 0), (3000, 3000, 0)])[0].s
+        A, B, C = (0, 0, 0), (3000, 0, 0), (3000, 3000, 0)
+        three = kind.drawn(s, [A, B, C])[0].s
+        return all(kind.drawn(s, two)[0].s != three for two in ([A, B], [A, C]))     # (a cylinder reads the first and the last)
     except Exception:  # noqa: BLE001
         return False
-    return any(a[k] != b[k] for k in a if k != "length")
 
 
 def along_axis(a, o, d, axes, limit: float = CATCH_DEG):

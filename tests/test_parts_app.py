@@ -107,7 +107,8 @@ def test_a_bolt_as_long_as_its_hole():
 
 def test_only_a_pipe_takes_a_third_point():
     assert H.takes_three(core.get("pipe"), core.get("pipe").settle({}).s)
-    assert not H.takes_three(core.get("beam"), core.get("beam").settle({}).s)
+    for k in ("beam", "shaft", "hydraulic_cylinder"):
+        assert not H.takes_three(core.get(k), core.get(k).settle({}).s), k
 
 
 def test_every_kind_has_a_drawing_with_edges():
@@ -408,3 +409,61 @@ def test_pulling_an_arrow_gives_real_sizes(empty):
     h = A.Hold(None, root, A.Seen(ar, (0, 0), (0, 46), 1.0), (0, 0))
     h.to((0, 30))
     assert h.s["size"] in kind.table("size", h.s) and h.s["size"] > s["size"] and "Size" in h.rows()[0] or "HEB" in h.rows()[1]
+
+
+def test_fix_it_to_a_part(crane):
+    from types import SimpleNamespace
+    base = named(crane, "BASE")
+    root = P.make(crane, "beam", at=(1.9, 0.35, 0.5))
+    O.select(bpy.context, root)
+    was = root.matrix_world.translation.copy()
+    O.FRESING_OT_part_fix.do(SimpleNamespace(got=[base]), bpy.context, root)
+    bpy.context.view_layer.update()
+    assert P.host(root) == base and near(root.matrix_world.translation, was)
+
+
+def test_a_cylinder_drawn_from_pin_to_pin_pushes(crane):
+    from types import SimpleNamespace
+    foot, eye = named(crane, "PEDESTAL.LUFF.PIN"), named(crane, "BOOM.LUFF.PIN")
+    joints.create(crane, "ROTATE", [named(crane, "BOOM.ASM")], named(crane, "BOOM.PIN").matrix_world.translation, Vector((0, 1, 0)), name="Luff")
+    h = O.Hold(crane, "hydraulic_cylinder")
+    assert h.line
+    for x, z in ((0.95, 1.38), (2.6, 2.025)):                                      # on the pins' heads, from the side
+        aim(h, crane, (x, -3.0, z + 0.5), (x + 0.02, 1.36, z + 0.02))
+        ready = h.click()
+    assert ready and [on for _p, on in h.points] == [foot.name, eye.name], h.points
+    assert abs(h.points[0][0][1] - h.points[1][0][1]) < 1e-4                       # one plane
+    root, _ = O.put_down(bpy.context, h)
+    text = O.FRESING_OT_part_cylinder.do(SimpleNamespace(got=[foot, eye]), bpy.context, root)
+    cyl = D.cylinder_of(crane, root)
+    assert "It pushes now" in text and cyl is not None
+    rod = P.objects(root)["Rod"]
+    bpy.context.view_layer.update()
+    inside = eye.matrix_world.inverted() @ rod.matrix_world.translation
+    was = rod.matrix_world.translation.copy()
+    joints.set_value(joints.find(crane, "Luff"), math.radians(-5), use_limits=False)
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.update()
+    assert (rod.matrix_world.translation - was).length > 0.01
+    assert P.data(root)["kind"] == "hydraulic_cylinder" and inside is not None
+    with pytest.raises(P.PartError):
+        O.FRESING_OT_part_cylinder.do(SimpleNamespace(got=[foot]), bpy.context, root)
+
+
+def test_a_new_size_keeps_its_place_and_what_it_stands_on(crane):
+    sp = spot(crane, (3.0, 0.5, 4.0), (2.9, 0.5, 0.5), "beam")
+    root, _ = PP.place(crane, "beam", sp)
+    O.select(bpy.context, root)
+    host = P.host(root)
+    bpy.context.window_manager.fr_part_text = "IPE 200 x 900"
+    assert P.host(root) == host and P.settings(root)["family"] == "IPE" and near(root.matrix_world.translation, sp.frame.translation)
+
+
+def test_a_wheel_on_the_flat_end_of_a_shaft(crane):
+    pin = named(crane, "BOOM.PIN")
+    sp = spot(crane, (0.4, -3.0, 2.6), (0.51, 1.05, 2.41), "wheel", "400 x 60")
+    assert sp.how == "shaft" and sp.on == pin.name and sp.s["bore"] == 100, sp
+    beam = spot(crane, (0.4, -3.0, 2.6), (0.51, 1.05, 2.41), "beam")
+    assert beam.how == "face"                                                      # what has no bore stands on it
+    side = spot(crane, (1.5, -3.0, 2.6), (1.5, 1.25, 2.45), "wheel")               # the boom's flat side is no shaft's end
+    assert side.how == "face"

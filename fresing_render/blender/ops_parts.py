@@ -235,14 +235,16 @@ class Hold:
         self.spot = PP.line(self.kind.id, self.base, pts, self.points[0][1], self.turn) if len(pts) > 1 else None
 
     def _point(self, scene, dg, o, d, exact) -> tuple:
-        """The line's next point: on a hole or shaft its middle, on a part or the ground the place itself, else along an axis."""
+        """The line's next point: on a hole or shaft its axis (a cylinder: halfway along the pin, so its two ends lie in one plane), on a part or the ground the place itself, else along an axis."""
         a = self.points[-1][0] if self.points else None
         h = hover.look(scene, dg, o, d)
         p, on = None, h.part
+        if h.kind == "flat":
+            h = PP.shaft_end(bpy.data.objects.get(h.part), h) or h
         if h.part and h.kind in ("hole", "shaft"):
             ob = bpy.data.objects.get(h.part)
             lo, hi, _dia = PP._round(ob, h.face, h.origin, h.direction)
-            t = 0.0 if h.kind == "shaft" else hi if Vector(h.direction).dot(Vector(d)) < 0 else lo
+            t = (lo + hi) / 2 if hasattr(self.kind, "pins") else 0.0 if h.kind == "shaft" else hi if Vector(h.direction).dot(Vector(d)) < 0 else lo
             p = Vector(h.origin) + Vector(h.direction).normalized() * t
         elif h.part:
             _ob, _i, loc, _n = hover.cast(scene, dg, o, d)
@@ -891,8 +893,8 @@ class FRESING_OT_part_fix(_Clicks, bpy.types.Operator):
 
 
 class FRESING_OT_part_cylinder(_Clicks, bpy.types.Operator):
-    """Click the part its foot sits on, then the part its rod pushes: from then on it stays between them and grows and shrinks as the
-    machine moves (4 Motion > Cylinders)"""
+    """Drawn from pin to pin: click the part its foot sits on, then the part its rod pushes. From then on it stays between them and
+    grows and shrinks as the machine moves (4 Motion > Cylinders)"""
     bl_idname = "fresing.part_cylinder"
     bl_label = "Let it push…"
     bl_options = {"UNDO"}

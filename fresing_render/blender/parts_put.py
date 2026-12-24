@@ -66,6 +66,39 @@ def _round(ob, face: int, origin, along) -> tuple:
     return lo, hi, float(f"{dia:.4g}") if dia else 0.0                   # (a mesh's points are 32 bits: 66.0001 is 66)
 
 
+def shaft_end(ob, h):
+    """A click on the flat end of a shaft or pin: the ``hover.look`` a click on its round side would give, or None. The flat face must be
+    that shaft's whole end (a disk) – the side of a plate with a round corner is none."""
+    if h.kind != "flat" or h.face < 0 or ob is None or ob.type != "MESH" or "fr_axis_faces" not in ob.data:
+        return None
+    from ..core import axis_radii
+    me, M = ob.data, np.array(ob.matrix_world, float)
+    P = (hover.face_shape(me, h.face)[0] @ M[:3, :3].T + M[:3, 3]).reshape(-1, 3, 3)
+    a = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2
+    if not a.sum() > 0:
+        return None
+    c, r, n = (P.mean(1) * a[:, None]).sum(0) / a.sum(), math.sqrt(a.sum() / math.pi), np.array(h.direction)
+    if np.linalg.norm(P.reshape(-1, 3) - c, axis=1).max() > 1.1 * r:     # no disk
+        return None
+    faces, axes, own = me["fr_axis_faces"], me["fr_axes"], axis_radii.of_mesh(me)
+    size = float(np.cbrt(abs(np.linalg.det(M[:3, :3]))))
+    starts = hover._mesh(me)[1]
+    best = None
+    for k in range(0, len(faces), 3):
+        x = axes[faces[k + 2] * 7: faces[k + 2] * 7 + 7]
+        o, d = M[:3, :3] @ np.array(x[:3]) + M[:3, 3], M[:3, :3] @ np.array(x[3:6])
+        d /= np.linalg.norm(d)
+        R = abs(axis_radii.radius_of(axes, own, k // 3, faces[k + 2])) * size
+        if abs(d @ n) < 0.9999 or np.linalg.norm(np.cross(c - o, d)) > 0.02 * r or not 0.98 * r < R < 1.35 * r:
+            continue
+        face = int(np.searchsorted(starts, faces[k], side="right") - 1)
+        lo, hi, _dia = _round(ob, face, Vector(c), Vector(d))
+        gap = min(abs(lo), abs(hi))                                      # (a chamfer or a rounding lies between them)
+        if gap < 0.6 * r and (best is None or gap < best[0]):
+            best = gap, hover.Hover(part=h.part, face=face, origin=Vector(c), direction=Vector(d), kind="shaft", diameter=R * 2000)
+    return None if best is None else best[1]
+
+
 def _mouth(ob, at: Vector, out: Vector, r: float) -> float:
     """How far (m) the face round a hole lies above its round face's end: the height of its chamfer."""
     M = ob.matrix_world
@@ -136,6 +169,8 @@ def under(scene, dg, o, d, kind_id: str, s: dict, turn: float = 0.0) -> Spot | N
     if normal.dot(d) > 0:
         normal = -normal
     h = hover.look(scene, dg, o, d)
+    if h.kind == "flat" and any(not p.gives for p in D.ports_of(kind, s)):     # something with a bore on the end of a shaft
+        h = shaft_end(ob, h) or h
     name = ob.get(build.PROP_NAME, ob.name)
     is_round = h.kind in ("hole", "shaft") and h.part == ob.name and h.face >= 0 and "round" in kind.places
     host = parts.root_of(ob)
