@@ -113,7 +113,10 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
   Undo. A look for references to removed things after each step found none. `main` with three KB-20 cranes: 0 in 80 runs – too few to say
   whether it is new with this task or was there before. To repeat: `tests/deck_cranes_undo_child.py`, many at once.
 - **Real app:** `tools/ui_test_deck_cranes.py` (11 checks: every A-frame step drawn, a crane clicked onto the deck, Ctrl+Z).
-- **Runs:** full run 51667437278 going (filled in when it ends).
+- **Runs:** two `[full run]`s. The first (51667437278) was red on two tests, both real: the readout failed on a record without a tilt, and in
+  the tour's no-go picture the boom stood 20 cm inside the A-frame's leg (`test_review_motions.py`; the tour clash test did not see it, it is
+  a still). The second (51670980630, with `main` merged in: a conflict in `surroundings.py` with 0866b) is green, 29 min. Both could
+  have been found here: my wide test run before the push took only the `test_lifting*` files.
 - **Open:**
   - The crane's own drum part stands still; the rope drawn on it turns with the hoist, not with the payout (0858d).
   - A pedestal drawn in one piece with a hull stays the ship's: the clearance check then calls the hull the nearest thing.
