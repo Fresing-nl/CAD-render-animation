@@ -128,3 +128,31 @@ A thing that drifts in a current feels a passing ship's waves as if it stood sti
 ---
 
 ## Reports (each part adds its own section)
+
+### 0866b – The ground stays under the wheels (24 Dec 2026, Opus; enough for this task)
+
+**Repeated first** on `main` 0.2.662: `q2` 77 – 216 mm of air under the tyres, `q1` the quay moved 20 m (and 14 cm down).
+**Now:** `q2` 0.000 m at every Forward (0 / 0.25 / 1 / 2 / 5 / 20 m), car and truck, Quayside, Sky, Factory hall; `q1` 0 / 0 / 0.
+
+- **Lowest point** (`surroundings._box_on_lowest`, called by `_model_box`): a turned part is measured by its own points, and
+  only where its box reaches below the lowest point found so far; an upright part by its box. Width, length and top
+  are as before. A part with a modifier is read as it is drawn.
+- **What stood stays** (`surroundings._stands`): a changed setting makes a background again at the place it was laid for.
+  Worked out anew: another background picked, a model updated or removed, and **Fit surroundings to the model** (the
+  button existed). A model that comes in together with a setting leaves it too; the note "sticks out" stays until fitted.
+- **Older projects** open and stay as they were, also after a setting; the button takes a gap away.
+- **Time**, invented stress model (11,228 parts), 4-core web machine: 4 – 8 ms more, also with every part turned.
+- **After Build:** within 1 mm: the ground is laid at the film's first frame, and a draft tyre has flat faces (0.6 mm).
+
+**Tests:** `tests/test_ground_under_wheels_0866b.py` (11): both scripts' cases, after Build, save and open, an older project,
+a tilted crane, 60 x random parts against every point, the cost counted. `test_sea_cutaway.py`'s `_with_pile` puts a pile
+under a standing sea and now fits the sea to it, as a user must.
+
+**Open, for the lead**
+1. **The plain Shadow / Colour floor has the same fault** in `logic.update_bounds` (not this task's file): it is right until
+   the model's size is read again (a saved scene used, a part hidden, a copy, Undo of those); then 0.147 m of air under
+   the car at Forward 0.25. The same measuring would mend it.
+2. `assets_scene._env_apply` ("Use the new Fresing looks") calls `ensure(replace=True)`, so it also moves the background to
+   where the model is now.
+3. The private vessel kit: a stage that adds parts or moves the ship after the sea was picked, and counted on a later
+   setting to fit the sea again, needs `ensure(scene, s, replace=True)`. Not looked at (this task may not); one run by hand tells.
