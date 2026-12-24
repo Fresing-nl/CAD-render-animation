@@ -740,7 +740,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629e (same file `core/roads.py`) | tasks/0834-places-keep-together.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – can start | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835f (d and i are done) | tasks/0835-app-and-motion-fixes.md |
-| 0836c1 | **Truck cabs and tractors, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | **running** (24 Dec; branch `claude/brave-fermi-bcgoau`) | tasks/0836-vehicles-build.md |
+| 0836c1 | **Truck cabs and tractors, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | **running – round 1 done, waits for the owner's picks** (24 Dec; page `tasks/0836_page/c1/index.html` on branch `claude/brave-fermi-bcgoau`) | tasks/0836-vehicles-build.md |
 | 0836c2 | **Truck bodies: two or three designs each** | worker | Opus · High | open – after 0836c1 | tasks/0836-vehicles-build.md |
 | 0836d1 | **Semi-trailers: two designs per kind** | worker | Opus · Medium | running (25 Dec) – `claude/dreamy-pasteur-ejw2ug`; choice sheet first, waits for his picks | tasks/0836-vehicles-build.md |
 | 0836d2 | **Drawbar trailers, and trailers behind cars and vans** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
