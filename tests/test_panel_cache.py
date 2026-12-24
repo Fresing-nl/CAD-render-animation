@@ -259,3 +259,20 @@ def test_a_joint_s_hidden_parts_are_counted_live_from_kept_parts():
     assert mine[1] not in main + riders
     assert panel_cache.joint_parts(sc, sc.fresing.joints[name]) == main + riders
     joints.remove(sc, sc.fresing.joints[name])
+
+
+def test_the_work_lights_are_listed_from_the_kept_answer_and_never_a_stale_one():
+    from fresing_render.blender import weather_sky
+    sc = _fresh()
+    _root, _asms, parts = _model(20)
+    assert panel_cache.work_lights(sc) == []
+    bpy.context.view_layer.update()
+    a = weather_sky.add_work_light(sc, parts[0], "SPOT")
+    b = weather_sky.add_work_light(sc, parts[1], "FLOOD")
+    assert set(panel_cache.work_lights(sc)) == {a, b} == set(weather_sky.work_lights(sc))
+    made = panel_cache.STATS["made"]
+    for _ in range(20):
+        panel_cache.work_lights(sc)
+    assert panel_cache.STATS["made"] == made
+    weather_sky.remove_work_light(sc, a)
+    assert panel_cache.work_lights(sc) == [b]

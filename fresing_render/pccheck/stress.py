@@ -1839,6 +1839,65 @@ def stress_joint_show(ctx):
     return f"{parts} parts: overlay ready in {click:.0f} ms, {redraw:.1f} ms per redraw (merged picture {merge:.0f} ms, once)"
 
 
+@stress_line("stress.panel_lists", "Stress model: the panels' lists and what they show, ms a redraw", 3, 10,
+             requires=("stress.build",), since="next",
+             what="What 6 Animation, 5 Scene & Render > Web 3D model, 4 Motion > Joints and every panel's own row ask of "
+                  "the whole model at each redraw (task 0875a): where the list stands in the project, the film's camera, "
+                  "the parts a joint moves, how many objects there are – each the old way and as the panels do it now, "
+                  "with the same answers",
+             shows="Whether the side panel follows the mouse smoothly on a big model with a built animation: the time per "
+                   "redraw before and after",
+             not_shown="Drawing the buttons themselves on your screen")
+def stress_panel_lists(ctx):
+    from types import SimpleNamespace
+
+    import bpy
+
+    from ..blender import build, item_path, joint_show, panel_cache
+    scene = ctx.scene_of("stress.import_normal")
+    s = scene.fresing
+    _check(len(s.animations) > 0, "the model has no animation (the line 'joints, Build and playback' makes one)")
+    a, j = s.animations[len(s.animations) - 1], _joint(scene, ": Slew")
+    joint_show.clear()                                    # not the joint shown in the view: that one holds its parts
+
+    def moved():
+        main, riders = joint_show.joint_parts(scene, j)
+        return main + riders
+
+    def redraw():                                         # what the panels of one redraw ask: 16 times at least
+        with panel_cache.drawing(SimpleNamespace(region=True)):
+            for _ in range(16):
+                n = panel_cache.state_key(scene)[1]
+        return n
+    asks = (("where 6 Animation's list stands", a.path_from_id, lambda: item_path.path_of(a)),
+            ("the film's camera", lambda: next((o for o in scene.objects if o.get("fr_anim_camera")
+                                                and o.type == "CAMERA"), None),
+             lambda: panel_cache.film_camera(scene)),
+            ("the parts a joint moves", moved, lambda: panel_cache.joint_parts(scene, j)),
+            ("the models", lambda: build.model_roots(scene), lambda: panel_cache.model_roots(scene)),
+            ("how many objects, 16 times", lambda: [len(bpy.data.objects) for _ in range(16)][-1], redraw))
+
+    def best(fn):
+        times = []
+        for _ in range(5):
+            t0 = time.perf_counter()
+            got = fn()
+            times.append((time.perf_counter() - t0) * 1000.0)
+        return min(times), got
+    before = after = 0.0
+    searched = item_path.STATS["searched"]
+    for what, old, new in asks:
+        t_old, was = best(old)
+        t_new, now = best(new)
+        _check(was == now, f"{what}: the panel's answer differs from the one worked out afresh")
+        ctx.metric(f"before: {what}", t_old, "ms")
+        ctx.metric(f"after: {what}", t_new, "ms")
+        before, after = before + t_old, after + t_new
+    _check(item_path.STATS["searched"] == searched, "the list's place was searched through the whole project")
+    _check(after < before, f"the panels' questions are not quicker than the old way ({before:.1f} -> {after:.1f} ms)")
+    return f"{len(bpy.data.objects)} objects: {after:.1f} ms a redraw (the old way {before:.1f} ms); same answers"
+
+
 @stress_line("stress.free_way", "Stress model: how far a joint goes until something touches", 10, 30,
              requires=("stress.build",), since="0.2.657",
              what="Find the limits (task 0852j) for every joint of the model that has one to find: the doors, the crane's slew, "
