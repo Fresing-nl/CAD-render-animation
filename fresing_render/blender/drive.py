@@ -434,6 +434,15 @@ class Underfoot(D.Surface):
         return self.walk(np.stack([np.ravel(x), np.ravel(y)], -1)[:, None, :])[:, 0].reshape(np.shape(x))
 
 
+    def grip(self, x, y):
+        """Task 0847d: how well the ground there holds a wheel (a muddy bend is taken slower)."""
+        if self.ground.terrain is None:
+            return super().grip(x, y)
+        from . import vehicle_terrain
+        z = self._way[1] if self._way is not None and self._way[0] == np.size(x) else None
+        return vehicle_terrain.grip(self.ground, x, y, z)
+
+
 def start_height(scene, item, drive=None, ground=None) -> float:
     """The height its path starts at: where it was clicked, else where the thing stands – also when the clicked floor is no
     longer there and the thing stands at the path's start (floor and thing were raised together). A thing that keeps its

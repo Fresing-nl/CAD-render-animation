@@ -111,7 +111,8 @@ def fine(ground, ways, reach: float, climb: float) -> VG.Fine:
     from . import ground_drag as GD
     out = VG.Fine(ways, reach, climb)
     if ground.terrain is not None:
-        out.function(ground.terrain.height, ground.terrain.rect)
+        from . import vehicle_terrain
+        vehicle_terrain.feel(out, ground.terrain)                      # task 0847d: ruts, potholes, how rough the ground is
     if len(ground.lo):
         kept: dict = {}
         for i in np.nonzero(out.touches(ground.lo, ground.hi))[0].tolist():
@@ -189,7 +190,9 @@ def ride(k, b, item, ob, track, f0: int) -> None:
             q = G @ np.array([x, 0.0, 0.0, 1.0])
             ways.append((q[:, :2], q[:, 2]))
         reach = max(abs(w.y) + w.w / 2 + w.r for w in body.wheels) + 0.1
-        ground = fine(drive._ground(scene, item), ways, reach, drive._climb(float(drive.measured(item)["size"][2])))
+        below = drive._ground(scene, item)
+        ground = fine(below, ways, reach, drive._climb(float(drive.measured(item)["size"][2])))
+        ground.terrain = below.terrain
     t1 = time.perf_counter()
     before = k.__dict__.setdefault("rides", {}).get(ob.name)
     go_on = None                                                       # the drive before this one: it may swing still
@@ -213,11 +216,32 @@ def ride(k, b, item, ob, track, f0: int) -> None:
         if j is not None:
             _travel_keys(k, j, label, f0, r.travel[w.key], n, more)
     k.warnings += [f"'{label}': {text}" for text in r.notes]
+    if ground.terrain is not None:
+        _on_terrain(k, scene, label, ground, body, r, n)
     LAST[rig.uid] = (f0, r)
     for fn in AFTER:
         fn(k, scene, rig, r, f0)
     STATS.update(ground=t1 - t0, solve=t2 - t1, keys=time.perf_counter() - t2, frames=n, tail=more, tiles=len(ground),
                  cell=ground.cell)
+
+
+def _on_terrain(k, scene, label: str, ground, body, r, n: int) -> None:
+    """Task 0847d: the fine ground under the wheels drawn, and how deep the water is that they go through."""
+    from . import vehicle_terrain
+    try:
+        vehicle_terrain.write(scene)
+        xy, z = [], []
+        for w in body.wheels:
+            q = r.place[:n] @ np.array([w.x, w.y, 0.0, 1.0])
+            xy.append(q[:, :2])
+            z.append(ground.height(q[:, 0], q[:, 1], q[:, 2]))
+        got = vehicle_terrain.ford(ground.terrain, np.concatenate(xy), np.concatenate(z))
+    except (ValueError, RuntimeError) as exc:
+        k.warnings.append(f"'{label}': the fine ground under its wheels was not drawn ({exc})")
+        return
+    if got is not None:
+        from ..core import units
+        k.warnings.append(f"'{label}': goes through water up to {units.show(got[0], 'size')} deep")
 
 
 def item_kind(item) -> str:

@@ -168,7 +168,8 @@ def fbm(x, y, scale: float, octaves: int = 5, seed: int = 1, gain: float = 0.5):
 # --------------------------------------------------------------------------------------------------------------------
 
 STAMPS: dict[str, type] = {}
-STAMP_MODULES = {"ground_pad": "area_pieces", "surface": "area_pieces", "quay": "area_pieces", "fence": "area_pieces"}
+STAMP_MODULES = {"ground_pad": "area_pieces", "surface": "area_pieces", "quay": "area_pieces", "fence": "area_pieces",
+                 "potholes": "ground_marks", "ruts": "ground_marks"}
 #                 task 0860g: kinds whose module is loaded when a saved terrain names them (nobody has to import it first)
 
 

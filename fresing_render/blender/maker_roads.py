@@ -45,6 +45,7 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
+from ..core import ground_marks as GM
 from ..core import road_junctions as J
 from ..core import road_look as RL
 from ..core import roads as R
@@ -78,6 +79,9 @@ EDGE_LINE_W = 0.15               # m
 CENTRE_LINE_W = 0.12             # m
 DASH, DASH_EVERY = 3.0, 9.0      # m: the centre line's dashes (owner 14 Dec, Q3)
 
+DEEP = "fr_road_deep"            # point attribute: how deep in a pothole or a rut (0 … 1, task 0847d)
+
+HIDERS: list = []                # task 0847d: fn(scene, t, tx, ty) -> more hidden squares of a tile (row = y), or None
 TIMES: dict = {}                 # the last operations' times (s) – tests and the PC check read them
 _PENDING: list = []              # inside a page call: the ribbons the hook found, written once at the call's end
 
@@ -250,6 +254,38 @@ def _asphalt(nt):
     bump.inputs["Distance"].default_value = 0.006
     L.new(grain, bump.inputs["Height"])
     L.new(bump.outputs[0], bsdf.inputs["Normal"])
+
+
+def _broken(m) -> None:
+    """Task 0847d: in a pothole the asphalt is gone – broken stone and dirt show (``DEEP``); once per material."""
+    nt = m.node_tree
+    if any(n.type == "ATTRIBUTE" and n.attribute_name == DEEP for n in nt.nodes):
+        return
+    N, L = nt.nodes, nt.links
+    bsdf = N.get("Principled BSDF")
+    if bsdf is None or not bsdf.inputs["Base Color"].is_linked:
+        return
+    deep = N.new("ShaderNodeAttribute")
+    deep.attribute_name = DEEP
+    stones = N.new("ShaderNodeTexVoronoi")
+    stones.inputs["Scale"].default_value = 28.0
+    L.new(N.new("ShaderNodeNewGeometry").outputs["Position"], stones.inputs["Vector"])
+    grey = N.new("ShaderNodeSeparateColor")
+    L.new(stones.outputs["Color"], grey.inputs[0])
+    ramp = N.new("ShaderNodeValToRGB")
+    for el, c in zip(ramp.color_ramp.elements, ((0.035, 0.028, 0.021, 1), (0.165, 0.14, 0.11, 1))):
+        el.color = c
+    L.new(grey.outputs[0], ramp.inputs[0])
+    edge = N.new("ShaderNodeMapRange")
+    edge.interpolation_type = "SMOOTHSTEP"
+    edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = 0.12, 0.65
+    L.new(deep.outputs["Fac"], edge.inputs["Value"])
+    mix = N.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    L.new(edge.outputs["Result"], mix.inputs["Factor"])
+    L.new(bsdf.inputs["Base Color"].links[0].from_socket, mix.inputs[6])
+    L.new(ramp.outputs[0], mix.inputs[7])
+    L.new(mix.outputs[2], bsdf.inputs["Base Color"])
 
 
 def _wear(nt, place) -> tuple:
@@ -454,6 +490,8 @@ def materials(new: bool = True) -> list:
     """The three road materials (slot 0 asphalt, 1 kerb, 2 pavement – ``core/roads.MAT_*``); made when missing."""
     out = [_mat(MAT_NAMES[0], _asphalt, new), _mat(MAT_NAMES[1], _stone(KERB, 0.85), new),
            _mat(MAT_NAMES[2], _tiles((0.27, 0.262, 0.25), (0.37, 0.36, 0.34), (0.10, 0.097, 0.09), 0.3, 0.3, 0.35), new)]
+    if new and out[0] is not None:
+        _broken(out[0])
     for m, c in zip(out[1:], (KERB, WALK)):
         if m is not None and tuple(m.diffuse_color)[:3] != c:
             m.diffuse_color = c + (1.0,)                 # the solid view's colour
@@ -525,6 +563,9 @@ def _fill(ob, m: dict, lift: float) -> None:
     a.data.foreach_set("value", m["mark"].astype(np.float32))
     a = me.attributes.get(WEAR) or me.attributes.new(WEAR, "FLOAT", "POINT")
     a.data.foreach_set("value", m["wear"].astype(np.float32))
+    if m.get("deep") is not None:
+        a = me.attributes.get(DEEP) or me.attributes.new(DEEP, "FLOAT", "POINT")
+        a.data.foreach_set("value", m["deep"].astype(np.float32))
     if m.get("colour") is not None:                      # a country's signs and shrubs
         c = me.attributes.get(COLOUR) or me.attributes.new(COLOUR, "FLOAT_COLOR", "POINT")
         c.data.foreach_set("color", np.column_stack([m["colour"], np.ones(len(V))]).astype(np.float32).ravel())
@@ -581,6 +622,7 @@ def _write_one(ob, t, road, rds) -> bool:
     ob[HALF] = float(road.radius if junction else road.half)
     ob[RING] = float(road.radius - 0.5 * road.ring) if junction and road.kind == "roundabout" else 0.0
     m["wear"] = _tracks(road, m["uv"]) if not junction else np.full(len(m["uv"]), 1.0 if ob[RING] else 0.0)
+    m = GM.refine(m, t)                                          # task 0847d: potholes and ruts in it
     c = RL.country(road.country)
     ob[LINE] = 1.0 if not junction and c is not None and c.line == "yellow" else 0.0
     ob[CYCLE] = float(RL.CYCLE_W if not junction and road.cycle else 0.0)
@@ -684,6 +726,10 @@ def holes(scene, ids, t=None) -> int:
         near = [r for r in rds if r.meets((tx * step - 1.0, ty * step - 1.0, (tx + 1) * step + 1.0,
                                            (ty + 1) * step + 1.0))]
         mask = R.hidden_faces(t, [r for r in near if isinstance(r, R.Road)], tx, ty) if near else None
+        for fn in HIDERS:
+            more = fn(scene, t, tx, ty)
+            if more is not None:
+                mask = more if mask is None else mask | more
         me = ob.data
         a = me.attributes.get(HIDE)
         if mask is None or not mask.any():

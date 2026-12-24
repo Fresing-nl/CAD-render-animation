@@ -440,7 +440,7 @@ def _is_ground(ob) -> bool:
     if _only_drawn(ob):
         return False
     from . import maker_terrain, world
-    if maker_terrain.is_tile(ob):
+    if maker_terrain.is_tile(ob) or ob.get("fr_ground_fine") is not None:
         return False                                             # read from the terrain's own numbers
     role = ob.get("fr_env")
     if role is not None:

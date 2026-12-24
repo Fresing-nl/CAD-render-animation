@@ -292,6 +292,8 @@ def register():
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
+    from .blender import vehicle_terrain
+    vehicle_terrain.register()               # task 0847d: ruts, potholes and the fine ground under vehicles, after the roads
     from .blender import maker_scatter
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
@@ -483,6 +485,8 @@ def unregister():
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
+    from .blender import vehicle_terrain
+    vehicle_terrain.unregister()             # task 0847d
     from .blender import maker_roads
     maker_roads.unregister()
     from .blender import ocean_floor

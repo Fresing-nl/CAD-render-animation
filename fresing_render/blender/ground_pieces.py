@@ -25,7 +25,8 @@ from . import maker_scatter as MS
 OBJ = "FR ground pieces"
 TAG = "fr_ground_pieces"
 KEY = "fr_ground_pieces_key"
-VERSION = 6
+VERSION = 7
+FINE = "fr_fine"                 # face attribute of ground cut fine (task 0847d): 0.25 = its square's middle face, else 1
 SHAPES = "FR ground piece shapes"
 UP = "fr_up_"                                    # on a tuft's points: how far up the blade
 ROOT = "fr_root"                                 # on grass: the colour of the ground picture it stands on, and a chance number
@@ -144,7 +145,9 @@ def _build(ng, slots: list, mats: list, tiles) -> None:
     some = N.out(N.n("GeometryNodeDeleteGeometry", {"Geometry": ci.outputs[0], "Selection": N.boolean("NOT", keep)},
                      domain="INSTANCE"))
     ground = N.out(N.n("GeometryNodeRealizeInstances", {"Geometry": some}))
-    cells = N.out(N.n("GeometryNodeMeshToPoints", {"Mesh": ground}, mode="FACES"))
+    # (task 0847d: ground cut fine for ruts and wheels has 100 faces a square: its middle one stands for it)
+    one = N.math("LESS_THAN", N.attr(FINE, "FLOAT"), 0.5)
+    cells = N.out(N.n("GeometryNodeMeshToPoints", {"Mesh": ground, "Selection": one}, mode="FACES"))
     cam = N.camera(N.out(N.n("GeometryNodeInputPosition")))
     keep = N.boolean("AND", N.math("LESS_THAN", cam[5], far), N.seen(cam, 0.4))
     keep = N.boolean("AND", keep, N.boolean("OR", N.math("GREATER_THAN", cam[0], 0.15), N.math("LESS_THAN", cam[5], 0.8)))
@@ -338,6 +341,7 @@ def _relief(b, N, ng, ground, slots: list, soft: list, looks_at):
         some = b.math("ADD", some, level[i])
     keep = N.boolean("AND", N.math("LESS_THAN", cam[5], GP.RELIEF_REACH), N.seen(cam, 0.5))
     keep = N.boolean("AND", keep, N.math("GREATER_THAN", some, 0.02))
+    keep = N.boolean("AND", keep, N.math("LESS_THAN", N.attr(FINE, "FLOAT"), 0.1))      # (a wheel stands on that ground)
     part = N.n("GeometryNodeSeparateGeometry", {"Geometry": ground, "Selection": keep}, domain="FACE")
     fine = N.out(N.n("GeometryNodeSubdivideMesh", {"Mesh": part.outputs[0], "Level": GP.RELIEF_CUTS}))
     stony = N.n("FunctionNodeSeparateColor", {0: N.attr(GL.VARY, "FLOAT_COLOR")}).outputs[2]
