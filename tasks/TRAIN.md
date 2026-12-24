@@ -18,7 +18,7 @@ task 0868a · claude/funny-dijkstra-bo2y6a · 5990d43da42509d9c92212ca28683f9545
 
 ## On the train
 
-train 0.2.661 · train/0.2.661 · 41a49b2b23f17ee0e45145718e1c563b37786f6a · tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c · started 24 Dec 01:20
+train 0.2.661 · train/0.2.661 · 41a49b2b23f17ee0e45145718e1c563b37786f6a · tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c · started 24 Dec 01:20 · re-runs 1
 task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
 task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
 task 0873b · claude/kind-galileo-g1rgsh · ded6c73bccf83b1d67acc604e2722f4a3224ef45 · run 51453699642 · no version · queued 24 Dec 00:23
