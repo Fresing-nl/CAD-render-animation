@@ -9,7 +9,7 @@ in ``save_pre``, written back after the save and after an open.
 **Where a fall can stand** is the river's own list (``core/water.Fall``): ``places``. A river without a choice looks as it
 always did.
 
-**When it is drawn.** ``maker_water.refresh`` calls two hooks: ``cuts`` (``maker_water.CUTS``) says which rectangle of the
+**When it is drawn.** ``maker_water.refresh`` calls two hooks: ``cuts`` (``maker_water.CUTS``) says which pieces of the
 river's mesh a fall draws itself, ``draw`` (``maker_water.AFTER_REFRESH``) writes the falls that changed. So a fall
 follows its river, its level and the ground – at a stroke's end, inside the stroke's undo step. A fall is worked out again
 only when what it is made from changed (``_key``); meshes are rewritten in place (CLAUDE.md 8, task 0682), and a read
@@ -49,7 +49,7 @@ PLAYED = ("drops", "mist")
 
 TIMES: dict = {}                 # the last times (s) – tests and measurements
 STATS = {"built": 0, "written": 0}
-_MADE: dict = {}                 # key -> (solids, water, points, cut box, numbers): the last falls worked out
+_MADE: dict = {}                 # key -> (solids, water, points, the river's holes, numbers, tail): the last falls worked out
 _PLAN: dict = {}                 # terrain collection pointer -> (what it was worked out from, [Place])
 _KEEP = 16
 
@@ -176,27 +176,32 @@ def remove(scene, cid: str) -> bool:
 
 # ---------------------------------------------------------------------------------------------------- working out
 
-def _key(choice, site, fall, river, t) -> str:
+def _key(choice, site, fall, river, t, above: str = "") -> str:
     """What a fall's shapes are made from: the choice, the river's numbers there and the ground round it (to 1 cm)."""
-    r = 12.0 + 2.2 * site.height + 0.8 * site.width
+    r = 16.0 + 5.0 * site.height + 0.8 * site.width
     win = t.window(fall.x - r, fall.y - r, fall.x + r, fall.y + r)
     h = hashlib.sha1(repr((F.VERSION, choice.look(), [round(float(v), 3) for v in dataclasses.astuple(fall)[1:]],
-                           [round(float(v), 2) for v in (site.width, site.depth, site.speed, min(site.up, 8.0), min(site.down, 40.0), t.step)],
-                           site.lake, river.points, tuple(round(v, 3) for v in river.water_levels()))).encode())
+                           [round(float(v), 2) for v in (site.width, site.depth, site.speed, site.drift, site.lo, site.hi, t.step)],
+                           site.lake, site.joins, above, river.points, tuple(round(v, 3) for v in river.water_levels()))).encode())
     if win is not None:
         h.update(np.round(t.h[win] * 100).astype(np.int32).tobytes())
     return h.hexdigest()[:20]
 
 
-def _made(choice, fall, river, falls, t, w) -> tuple:
+def _made(choice, fall, river, falls, t, w, stands: bool, above) -> tuple:
+    """``stands``: something is made of the next drop below too; ``above`` = (key, tail) of the fall whose water this one
+    takes over, or None."""
     lake = river.meets is not None and abs(fall.bottom - float(river.meets)) < 0.05
-    site = F.site_of(choice, fall, river, t, [f for f in falls if f.river == fall.river and f is not fall], lake)
-    key = _key(choice, site, fall, river, t)
+    here = [f for f in falls if f.river == fall.river]
+    site = F.site_of(choice, fall, river, t, [f for f in here if f is not fall], lake, F.drift_speed(river, here), stands,
+                     above[1] if above else None)
+    key = _key(choice, site, fall, river, t, above[0] if above else "")
     got = _MADE.pop(key, None)
     if got is None:
         t0 = time.perf_counter()
         m = F.build(site)
-        got = (*F.to_world(m, fall, river, t), m.cuts or (m.cut,), m.numbers)
+        solids, water, points, holes = F.to_world(m, fall, river, t)
+        got = (solids, water, points, holes, m.numbers, m.tail)
         STATS["built"] += 1
         TIMES["build"] = time.perf_counter() - t0
         while len(_MADE) >= _KEEP:
@@ -217,12 +222,20 @@ def _plan(scene, t, w) -> list:
         return last[1]
     cs = F.from_text(c.get(DATA))
     out = []
-    for i, fall in sorted(F.match(cs, w.falls, _ends(cs, t)).items()):
+    at = F.match(cs, w.falls, _ends(cs, t))
+    made = {id(f) for f in at.values()}
+    after = {id(a): b for a, b in zip(w.falls, w.falls[1:]) if a.river == b.river}
+    tails: dict = {}                                 # what a fall hands to the next one below, down the river
+    for i, fall in sorted(at.items(), key=lambda q: (q[1].river, q[1].s)):
         river = t.stamp(fall.river)
         if river is None:
             continue
         try:
-            out.append((cs[i], fall, *_made(cs[i], fall, river, w.falls, t, w)))
+            nxt = after.get(id(fall))
+            key, got = _made(cs[i], fall, river, w.falls, t, w, id(nxt) in made, tails.get(id(fall)))
+            if nxt is not None and got[5] is not None:
+                tails[id(nxt)] = (key, got[5])
+            out.append((cs[i], fall, key, got))
         except Exception as e:                       # one that cannot be made never keeps the river from being drawn
             print(f"Fresing Render: {cs[i].id} could not be made ({type(e).__name__}: {e}) - the river is drawn without it")
     _PLAN[tc] = (sig, out, w)
@@ -230,7 +243,7 @@ def _plan(scene, t, w) -> list:
 
 
 def cuts(scene, t, w, new) -> dict:
-    """``maker_water.CUTS``: per body the rectangles the falls draw themselves (the river, and what it runs into)."""
+    """``maker_water.CUTS``: per body the pieces the falls draw themselves (the river, and what it runs into)."""
     if new:
         _follow(scene, t, w)
     out: dict = {}
@@ -238,7 +251,18 @@ def cuts(scene, t, w, new) -> dict:
         river = t.stamp(fall.river)
         for bid in (fall.river, river.into):
             if bid:
-                out[bid] = out.get(bid, ()) + tuple((fall, tuple(box)) for box in made[3])
+                out[bid] = out.get(bid, ()) + made[3]
+    return out
+
+
+def drifts(scene, t, w) -> dict:
+    """``maker_water.DRIFTS``: a river with falls runs at the speed of its calm water, its drops not counted in – the
+    same speed the falls take over and hand back."""
+    cs = choices(scene)
+    out = {}
+    for fall in F.match(cs, w.falls, _ends(cs, t)).values():
+        if fall.river not in out:
+            out[fall.river] = F.drift_speed(t.stamp(fall.river), [f for f in w.falls if f.river == fall.river])
     return out
 
 
@@ -356,7 +380,7 @@ def draw(scene, t, w, new) -> None:
     obs = objects(scene)
     rivers = MW.objects(scene)
     n = 0
-    for choice, fall, key, (solids, water, points, _cut, _numbers) in _plan(scene, t, w):
+    for choice, fall, key, (solids, water, points, _holes, _numbers, _tail) in _plan(scene, t, w):
         drops = [points[k] for k in ("drops", "splash") if k in points]
         parts = {**solids, "water": water, "mist": points.get("mist"),
                  "drops": {k: np.concatenate([p[k] for p in drops]) for k in drops[0]} if drops else None}
@@ -444,6 +468,10 @@ def register():
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
+    if look.shore not in MW.LOOKS:
+        MW.LOOKS.append(look.shore)
+    if drifts not in MW.DRIFTS:
+        MW.DRIFTS.append(drifts)
     if cuts not in MW.CUTS:
         MW.CUTS.append(cuts)
     if draw not in MW.AFTER_REFRESH:
@@ -457,6 +485,10 @@ def unregister():
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:
             lst.remove(fn)
+    while look.shore in MW.LOOKS:
+        MW.LOOKS.remove(look.shore)
+    while drifts in MW.DRIFTS:
+        MW.DRIFTS.remove(drifts)
     while cuts in MW.CUTS:
         MW.CUTS.remove(cuts)
     while draw in MW.AFTER_REFRESH:

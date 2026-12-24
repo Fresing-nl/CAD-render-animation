@@ -39,6 +39,7 @@ Nothing here is a Python driver: the waves' time is the sea's simple-expression 
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import math
 import time
@@ -78,9 +79,11 @@ _SHORE: dict = {}                # terrain collection pointer -> (key, Shore | N
 _PENDING: set = set()            # terrain collection pointers: a stroke's dab met water – drawn at the stroke's end
 _EMPTIED: list = []              # scene names whose water save_pre emptied
 _WAITING: set = set()            # scene names whose water could not be written (a read while the page draws)
-CUTS: list = []                  # fn(scene, terrain, water, new) -> {body id: ((fall, box) …)}: pieces of a body's mesh that
+CUTS: list = []                  # fn(scene, terrain, water, new) -> {body id: (hole …)}: pieces of a body's mesh that
 #                                  something else draws (task 0850a: a waterfall, ``core/falls.cut_mesh``)
 CLEARED: list = []               # fn(): a terrain was taken away (its children's orphans go too)
+DRIFTS: list = []                # fn(scene, terrain, water) -> {river id: m/s}: the calm water between its falls runs so
+LOOKS: list = []                 # fn(material): what else the water of a river with falls (``DRIFTS``) gets
 AFTER_REFRESH: list = []         # fn(scene, terrain, water, new): draws it, once the bodies are written
 
 
@@ -198,16 +201,18 @@ def _new_object(coll, bid: str):
 
 # ---------------------------------------------------------------------------------------------------- the material
 
-def _rows(body, stamp, scene, step) -> tuple:
+def _rows(body, stamp, scene, step, drift: float | None = None) -> tuple:
     bft, toward = wind(scene)
     spec = W.spec_of(body, stamp, bft, toward, step)
+    if drift is not None:
+        spec = dataclasses.replace(spec, current=(drift, spec.current[1]))
     return spec, S.sines(spec, ROWS), bft, toward
 
 
-def _mat_key(rows, bft: float, toward: float) -> str:
+def _mat_key(rows, bft: float, toward: float, falls_too: bool = False) -> str:
     """What a body's material is made from: its rows to 3 significant digits, the wind (a lake a little larger keeps
     its material while its waves are the same)."""
-    vals = [f"{v:.3g}" for r in rows for v in r] + [f"{bft:.1f}", f"{toward:.0f}", str(ROWS), "d1"]
+    vals = [f"{v:.3g}" for r in rows for v in r] + [f"{bft:.1f}", f"{toward:.0f}", str(ROWS), "d1", *(["f1"] if falls_too else [])]
     return hashlib.sha1(" ".join(vals).encode()).hexdigest()[:16]
 
 
@@ -257,10 +262,10 @@ def _sea_tags_off(mat) -> None:
         del mat[k]
 
 
-def _material(scene, body, spec, rows, bft: float, toward: float):
+def _material(scene, body, spec, rows, bft: float, toward: float, falls_too: bool = False):
     """A new material for the body: the sea's water with its own rows, taken over, + the depth layer."""
     from . import surroundings as SU
-    key = _mat_key(rows, bft, toward)
+    key = _mat_key(rows, bft, toward, falls_too)
     t0 = time.perf_counter()
     sea = SU._water_material(scene, "WIND", False, True, (bft, toward), own=rows, spec_key="fresh " + key, spec=spec)
     mat = sea if not sea.users else sea.copy()
@@ -269,6 +274,8 @@ def _material(scene, body, spec, rows, bft: float, toward: float):
     mat[MAT_TAG] = body.id
     mat[MAT_KEY] = key
     _depth_layer(mat)
+    for fn in LOOKS if falls_too else ():
+        fn(mat)
     mat.diffuse_color = (*W.FRESH[0], 1.0)
     TIMES["material"] = time.perf_counter() - t0
     STATS["materials"] += 1
@@ -408,7 +415,9 @@ def refresh(scene, new: bool = True) -> int:
     drawn = _DRAWN.setdefault(key, {})
     n = 0
     try:
-        cuts = {}
+        cuts, drifts = {}, {}
+        for fn in DRIFTS:
+            drifts.update(fn(scene, t, w))
         for fn in CUTS:
             for bid, boxes in fn(scene, t, w, new).items():
                 cuts[bid] = cuts.get(bid, ()) + tuple(boxes)
@@ -428,14 +437,14 @@ def refresh(scene, new: bool = True) -> int:
                     continue
                 st = t.stamp(b.id)
                 V, F, A = W.surface_mesh(t, b)
-                for fall, box in cut:
-                    V, F, A = falls.cut_mesh(V, F, A, fall, box)
+                for hole in cut:
+                    V, F, A = falls.cut_mesh(V, F, A, hole)
                 _write_mesh(ob.data, V, F, A)
                 mat = ob.data.materials[0] if len(ob.data.materials) else None
                 if new and st is not None:
-                    spec, rows, bft, toward = _rows(b, st, scene, t.step)
-                    if mat is None or mat.get(MAT_KEY) != _mat_key(rows, bft, toward):
-                        _give_material(ob, _material(scene, b, spec, rows, bft, toward))
+                    spec, rows, bft, toward = _rows(b, st, scene, t.step, drifts.get(b.id))
+                    if mat is None or mat.get(MAT_KEY) != _mat_key(rows, bft, toward, b.id in drifts):
+                        _give_material(ob, _material(scene, b, spec, rows, bft, toward, b.id in drifts))
                 drawn[b.id] = (b, cut)
                 n += 1
             if new and obs:                                  # bodies gone: their objects, meshes and materials too

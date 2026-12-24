@@ -119,6 +119,7 @@ def test_a_river_without_a_fall_is_as_before():
 def test_add_change_and_remove_leave_nothing_behind():
     sc, _t = site()
     before, whole = counts(), area(MW().objects(sc)["river 1"])
+    calm = MW().objects(sc)["river 1"].data.materials[0].get(MW().MAT_KEY)
     falls = [p.fall for p in MF().places(sc)]
     a = MF().add(sc, falls[0])
     b = MF().add(sc, falls[1], "weir", gate=0.5)
@@ -130,6 +131,7 @@ def test_add_change_and_remove_leave_nothing_behind():
         assert ob.hide_select and ob.get("fr_kind") is None and ob.get("fr_env") is None
         assert ob.name.startswith("FR fall") and len(ob.data.vertices)
     assert area(MW().objects(sc)["river 1"]) < whole - 40                        # the falls draw those pieces themselves
+    assert MW().objects(sc)["river 1"].data.materials[0].get(MW().MAT_KEY) != calm           # its bank and its calm speed
     rocks = points(obs["fall 1", "rock"]).copy()
     MF().shuffle(sc, "fall 1")
     assert not np.array_equal(points(MF().objects(sc)["fall 1", "rock"]), rocks)
@@ -139,6 +141,7 @@ def test_add_change_and_remove_leave_nothing_behind():
     assert {p for c, p in MF().objects(sc) if c == "fall 2"} == {"rock", "water", "drops", "mist"}
     assert MF().remove(sc, "fall 1") and MF().remove(sc, "fall 2") and not MF().remove(sc, "fall 9")
     assert abs(area(MW().objects(sc)["river 1"]) - whole) < 0.01
+    assert MW().objects(sc)["river 1"].data.materials[0].get(MW().MAT_KEY) == calm      # the river looks as it always did
     after = counts()
     assert after["objects"] == before["objects"] and after["meshes"] == before["meshes"] and after["collections"] == before["collections"]
     assert not [m.name for m in bpy.data.materials if m.get(MF().look.RIVER_KEY)]

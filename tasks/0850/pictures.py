@@ -5,7 +5,7 @@ Views: ``fall`` ``foot`` ``weir`` (the study's own site, light and cameras: ``ta
 ``slope`` (3 m down over 12 m). Keys: ``detail=full|simple``, ``without=1`` (the
 rocks stay, the falling water is left out: what the times are compared with), ``engine=CYCLES|BLENDER_EEVEE``,
 ``frame=40``, ``frames=1-100`` (a clip, PNGs in the folder <out>), ``grass=0``, ``blur=0``,
-``part=x0,y0,x1,y1`` (a piece of it at full size). Prints one RESULT line."""
+``cam=up|side|top|down`` (round 3: from upstream over the edge, along the water, above, downstream; ``flight``: 150 frames along with the river), ``part=x0,y0,x1,y1`` (a piece of it at full size). Prints one RESULT line."""
 import json
 import os
 import sys
@@ -63,7 +63,7 @@ if own:
     sc, t = own_site(**SITES[view])
 else:
     sc, t, _w = P1.site()
-for fn, li in ((MF.cuts, MW.CUTS), (MF.draw, MW.AFTER_REFRESH)):
+for fn, li in ((MF.cuts, MW.CUTS), (MF.draw, MW.AFTER_REFRESH), (MF.drifts, MW.DRIFTS), (MF.look.shore, MW.LOOKS)):
     if fn not in li:
         li.append(fn)
 t1 = time.time()
@@ -104,7 +104,46 @@ if own:
     sc.camera.data.clip_start = 0.05
 else:
     L.look_at(sc, view)
+CAMS = {"up": ((-6.5, -1.1, 1.75), (1.6, 0.35, -0.55), 26.0), "side": ((-0.6, -4.6, 3.3), (1.7, 0.9, -0.75), 20.0),
+        "top": ((0.8, -0.6, 11.5), (1.4, 0.0, 0.0), 26.0), "down": ((11.5, -2.2, 1.35), (0.5, 0.1, 0.4), 28.0),
+        "bank": ((-3.6, 0.6, 1.15), (-1.2, -2.7, 0.0), 24.0), "low": ((5.6, 0.3, 0.9), (2.4, -2.9, 0.9), 22.0)}
+
+
+def around(name, x, top, drop, k):
+    """The third round's places to stand: ``x`` the edge, ``k`` = 1 for a fall of 2 m and a river of 5 m, more for a larger one.
+    ``up`` and ``side`` count from the water above, ``top`` too, ``down`` from the water below."""
+    eye, at, lens = CAMS[name]
+    z0 = top - drop if name in ("down", "low") else top
+    return (tuple((x if i == 0 else 0.0 if i == 1 else z0) + k * v for i, v in enumerate(eye)),
+            tuple((x if i == 0 else 0.0 if i == 1 else z0) + (drop / 2 if i == 2 and name in ("up", "side") else k) * v for i, v in enumerate(at)), lens)
+
+
+if opt.get("cam") in CAMS:
+    f0 = falls[1] if view == "weir" else falls[0]
+    edge = f0.x + (0.75 if view != "weir" and view != "rapid" else 0.3)
+    P1.camera(sc, *around(opt["cam"], edge, f0.top, f0.height, max(0.55 + 0.45 * f0.width / 5.0, 0.25 + 0.75 * f0.height / 2.0)))
+    sc.camera.data.clip_start = 0.05
+if opt.get("cam") == "flight":                                         # 150 frames: along with the river, over the edge and on
+    f0 = falls[0]
+    x0 = f0.x + 0.75
+    P1.camera(sc, (x0 - 8, 0, f0.top + 1.3), (x0, 0, f0.top), 20.0)
+    cam = sc.camera
+    cam.data.clip_start = 0.05
+    cam.rotation_mode = "XYZ"
+    ss = lambda a, b, v: (lambda u: u * u * u * (u * (6 * u - 15) + 10))(min(max((v - a) / (b - a), 0), 1))
+    go = np.cumsum(1 - 0.5 * np.exp(-((np.arange(150) / 149 - 0.46) / 0.15) ** 2))        # slower over the edge
+    for f in range(1, 151):
+        u = (f - 1) / 149
+        x = -8.0 + 20.0 * (go[f - 1] - go[0]) / (go[-1] - go[0])
+        z = f0.top + 1.25 + 0.65 * ss(-6, -0.5, x) - (f0.height + 0.55) * ss(0.2, 8.0, x)
+        down = 14 + 52 * ss(-5.0, 0.3, x) - 50 * ss(0.6, 8.0, x)
+        cam.location = (x0 + x, 0.35 * np.sin(2.2 * u), z)
+        cam.rotation_euler = (np.radians(90 - down), np.radians(1.2 * np.sin(5 * u)), np.radians(-90 + 5 * np.sin(3.1 * u)))
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_euler", frame=f)
 if opt.get("without") == "1":
+    MW.CUTS.remove(MF.cuts)                                            # the river whole again, as it lies under the fall
+    MW.refresh(sc)
     for (_c, part), ob in MF.objects(sc).items():
         if part not in MF.SOLID:
             ob.hide_render = ob.hide_viewport = True

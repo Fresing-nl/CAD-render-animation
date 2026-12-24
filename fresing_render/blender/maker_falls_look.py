@@ -19,9 +19,10 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import falls as F
 from ..core import water as W
 
-VERSION = 4                     # raise it when a tree or a material here changes
+VERSION = 5                     # raise it when a tree or a material here changes
 DROPS, MIST, WATER = "FR falls drops", "FR falls mist", "FR falls water"
 MATS = {"rock": "FR falls rock", "concrete": "FR falls concrete", "steel": "FR falls steel", "drops": "FR falls spray",
         "mist": "FR falls mist"}
@@ -257,10 +258,10 @@ def water_tree():
         return ng
     gi, go = n.node("NodeGroupInput"), n.node("NodeGroupOutput")
     t = n.node("GeometryNodeInputSceneTime").outputs["Seconds"]
-    c1, c2, k = n.xyz(n.at("fr_c"))
+    c1, c2, across = n.xyz(n.at("fr_c"))
     white, tear, q = n.xyz(n.at("fr_w"))
     rope, heave, age = n.xyz(n.at("fr_h"))
-    along = n.m("SUBTRACT", c2, n.m("MULTIPLY", k, t))
+    along = n.m("SUBTRACT", c2, n.m("MULTIPLY", F.RATE, t))
     gate = _gate(n, c1, n.m("SUBTRACT", t, age))
     falling = n.less(age, 8.5)
     gate = n("GeometryNodeSwitch", input_type="FLOAT", ins={"Switch": falling, "False": 0.75, "True": gate})
@@ -270,7 +271,7 @@ def water_tree():
     # broad tongues of whiter and greener water, carried down
     broad = n.noise(n.vec(n.m("MULTIPLY", c1, 1.1), n.m("MULTIPLY", along, 0.30), n.m("MULTIPLY", t, 0.2)), 1.0, 2.0, 0.55, dist=0.6)
     # the boil: lumps that come up, spread and go, carried along slowly
-    place = n.vec(n.m("MULTIPLY", c1, 1.9), n.m("MULTIPLY", along, 0.33), 0.0)
+    place = n.vec(n.m("MULTIPLY", across, 1.9), n.m("MULTIPLY", along, 0.33), 0.0)
     lump = n.noise(place, 1.0, 2.0, 0.5, w=n.m("MULTIPLY", t, 0.95))
     small = n.noise(place, 4.2, 3.0, 0.6, w=n.m("MULTIPLY", t, 1.7))
     up = n.m("ADD", n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.42), 1.9), n.m("MULTIPLY", n.m("SUBTRACT", small, 0.5), 1.1))
@@ -413,12 +414,64 @@ def material(kind: str):
     return {"rock": rock, "concrete": concrete, "steel": steel, "drops": drops, "mist": mist}[kind]()
 
 
-def water(river_mat, key: str, name: str, simple: bool = False):
-    """A new material for a fall's water: the river's own (copied, its waves and colour) + foam and holes.
+def shore(mat) -> None:
+    """``maker_water.LOOKS``: a river with falls has no cut edge – its last few centimetres thin out over the wet bank, on
+    an uneven line. The falls' water is a copy of it, so the line runs on beside them. And no light through its crests: on
+    ripples a millimetre high it only makes pale flecks that lie on the water like rain and end where a fall begins."""
+    n = N(mat.node_tree)
+    for k in mat.node_tree.nodes:
+        if k.bl_idname == "ShaderNodeMapRange" and abs(k.inputs["To Max"].default_value - 0.55) < 1e-5 and k.inputs["To Min"].default_value == 0.0:
+            k.inputs["To Max"].default_value = 0.0
+    for out in [o for o in mat.node_tree.nodes if o.bl_idname == "ShaderNodeOutputMaterial" and o.inputs["Surface"].links]:
+        own = out.inputs["Surface"].links[0].from_socket
+        n.put(out.inputs["Surface"], n("ShaderNodeMixShader", _there(n), n("ShaderNodeBsdfTransparent"), own))
 
-    Two halves, the pool and the falling water, mixed by ``rope``: a mix that is wholly one side never works out the
-    other, so no spot pays for both patterns. Shadows and light thrown about see a plain surface with the same holes
+
+def _there(n):
+    """1 water … 0 none: thin at its bank; for light on its way to the bed also none where it is shallow – what one sees
+    through its edge lies in the light."""
+    t = n.nt.nodes.get("fr_time")
+    laps = n.noise(n.node("ShaderNodeNewGeometry").outputs["Position"], 1.7, 3.0, 0.6,
+                   w=n.m("MULTIPLY", t.outputs[0], 0.35) if t is not None else 0.0)
+    deep = n.m("ADD", n.attr("fr_depth"), n.m("MULTIPLY", n.m("SUBTRACT", laps, 0.60), 0.10))
+    lit = n.node("ShaderNodeLightPath").outputs["Is Shadow Ray"]
+    return n.m("MINIMUM", n.ramp(deep, 0.0, 0.05), n.m("SUBTRACT", 1.0, n.m("MULTIPLY", lit, n.ramp(deep, 0.45, 0.20))))
+
+
+def _joined(nt, n: "N", few) -> None:
+    """The river's own surface made fit for water that bends, runs and heaves: its normals follow the shape, and where the
+    flow ripples (``fr_n``) small ripples carried along by the water take over from the river's own – at 0, at both ends of
+    a fall's water, it is the river's surface to the last digit."""
+    geo = n.node("ShaderNodeNewGeometry").outputs["Normal"]
+    for k in [k for k in nt.nodes if k.bl_idname == "ShaderNodeVectorMath" and k.operation == "SUBTRACT"
+              and not k.inputs[0].links and tuple(round(v, 6) for v in k.inputs[0].default_value) == (0.0, 0.0, 1.0)]:
+        nt.links.new(geo, k.inputs[0])
+    lean = {q.inputs["Normal"].links[0].from_socket for q in nt.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled" and q.inputs["Normal"].links}
+    amount = n.attr("fr_n")
+    for sock in lean:
+        users = [q.inputs["Normal"] for q in nt.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled"
+                 and q.inputs["Normal"].links and q.inputs["Normal"].links[0].from_socket == sock]
+        own = sock.node.inputs.get("Strength") if sock.node.bl_idname == "ShaderNodeBump" else None
+        if own is not None:
+            was = own.links[0].from_socket if own.links else own.default_value
+            nt.links.new(n.m("MULTIPLY", was, n.m("SUBTRACT", 1.0, n.m("MINIMUM", amount, 1.0))), own)
+        _x, y, w = n.xyz(n.attr("fr_p", vector=True))
+        flat = n.vec(n.xyz(n.attr("fr_c", vector=True))[2], n.m("MULTIPLY", y, 0.17), n.m("MULTIPLY", w, 0.6))
+        churned = n.ramp(n.xyz(n.attr("fr_a", vector=True))[1], 0.0, 0.25, 0.022, 0.060)
+        h = n.m("MULTIPLY", n.m("MULTIPLY", n.noise(flat, 4.6, few(5.0), 0.58), amount), churned)
+        more = n("ShaderNodeBump", ins={"Height": h, "Distance": 1.0, "Strength": 1.0, "Normal": sock})
+        for u in users:
+            nt.links.new(more, u)
+
+
+def water(river_mat, key: str, name: str, simple: bool = False):
+    """A new material for a fall's water: the river's own (copied: its waves, colour, mirror and shallow edges) + foam and
+    holes, so there is no other water anywhere on the way.
+
+    Two halves, the river's surface and the falling water, mixed by ``rope``: a mix that is wholly one side never works out
+    the other, so no spot pays for both patterns. Shadows and light thrown about see a plain surface with the same holes
     and tone. ``simple`` = fewer octaves in every pattern, one pattern to lean the light, the plain surface in mirrors too."""
+    deep = tuple(river_mat.get("fr_deep", W.FRESH[0]))[:3]
     m = river_mat.copy()
     m.name = name
     for k in [k for k in m.keys() if k.startswith("fr_")]:
@@ -428,6 +481,7 @@ def water(river_mat, key: str, name: str, simple: bool = False):
     nt = m.node_tree
     n = N(nt)
     few = (lambda d: max(1.0, d - 2.0)) if simple else (lambda d: d)
+    _joined(nt, n, few)
     light, dark = (0.87, 0.885, 0.89, 1), (0.42, 0.49, 0.49, 1)
     for out in [o for o in nt.nodes if o.bl_idname == "ShaderNodeOutputMaterial" and o.inputs["Surface"].links]:
         own = out.inputs["Surface"].links[0].from_socket
@@ -443,26 +497,25 @@ def water(river_mat, key: str, name: str, simple: bool = False):
             white = n("ShaderNodeMixShader", trans, n("ShaderNodeBsdfDiffuse", c, ins={"Normal": bump}),
                       n("ShaderNodeBsdfTranslucent", c, ins={"Normal": bump}))
             milk = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.15, 0.225, 0.195, 1), "Roughness": 0.08, "Normal": bump})
-            s = n("ShaderNodeMixShader", n.m("MULTIPLY", n.ramp(cover, -0.10, 0.55), n.ramp(foam, 0.02, 0.30, 0.0, 0.85)),
-                  under or n("ShaderNodeBsdfPrincipled", ins={"Base Color": (*W.FRESH[0], 1), "Roughness": 0.06, "IOR": 1.333, "Normal": bump}),
+            s = n("ShaderNodeMixShader", n.m("MULTIPLY", n.ramp(cover, -0.10, 0.55), n.ramp(foam, 0.02, 0.45, 0.0, 0.85)),
+                  under or n("ShaderNodeBsdfPrincipled", ins={"Base Color": (*deep, 1), "Roughness": 0.06, "IOR": 1.333, "Normal": bump}),
                   milk)
             return n("ShaderNodeMixShader", fac, s, white)
 
-        # the pool: bubbles and torn rafts, thin foam opens in round holes
-        flat = n.vec(x, n.m("MULTIPLY", y, 0.17), n.m("MULTIPLY", w, 0.35))
+        # below: bubbles and torn rafts, thin foam opens in round holes; farther on it lies in lanes, drawn out along the river
+        place, lanes = n.xyz(n.attr("fr_c", vector=True))[2], n.attr("fr_l")
+        flat = n.vec(place, n.m("MULTIPLY", y, 0.17), n.m("MULTIPLY", w, 0.35))
         clot = n.noise(flat, 2.6, few(6.0), 0.68, dist=0.5)
+        lane = n.noise(n.vec(n.m("MULTIPLY", place, 1.5), n.m("MULTIPLY", y, 0.055), n.m("MULTIPLY", w, 0.25)), 1.0, few(4.0), 0.55, dist=0.9)
         fine = n.noise(flat, 34.0, few(3.0), 0.7)
         bent = n.v("ADD", flat, n.scale(n.noise(flat, 3.0, few(2.0), colour=True), 0.35))
         cell = n("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", ins={"Vector": bent, "Scale": 4.5})
-        cover = n.m("ADD", n.m("MULTIPLY", foam, 1.15), n.m("MULTIPLY", n.m("SUBTRACT", clot, 0.55), 2.4))
+        lies = n.m("ADD", n.m("MULTIPLY", clot, n.mad(lanes, -0.55, 1.0)), n.m("MULTIPLY", lane, n.m("MULTIPLY", lanes, 0.55)))
+        cover = n.m("ADD", n.m("MULTIPLY", foam, 1.15), n.m("MULTIPLY", n.m("SUBTRACT", lies, 0.55), 2.4))
         cover = n.m("SUBTRACT", cover, n.m("MULTIPLY", n.ramp(foam, 0.75, 0.25), n.mad(n.ramp(cell, 0.03, 0.30), 0.36, 0.06)))
         cover = n.m("ADD", cover, n.m("MULTIPLY", n.m("SUBTRACT", fine, 0.5), 0.55))
-        # churned water is no mirror: small chop on it as far as the fall stirs it, then the river's own
-        chop = n("ShaderNodeBump", ins={"Height": n.noise(flat, 5.0, few(5.0), 0.62), "Distance": 1.0, "Strength": 0.32})
-        chop = n("ShaderNodeBsdfPrincipled", ins={"Base Color": (0.028, 0.056, 0.047, 1), "Roughness": 0.16, "IOR": 1.333, "Normal": chop})
-        stirred = n("ShaderNodeMixShader", n.ramp(foam, 0.0, 0.16), own, chop)
         lean = n.m("MULTIPLY", n.noise(flat, 7.0, few(4.0), 0.6), 0.05)
-        pool = side(stirred, cover, lean if simple else n.m("ADD", lean, n.m("MULTIPLY", fine, 0.022)),
+        pool = side(own, cover, lean if simple else n.m("ADD", lean, n.m("MULTIPLY", fine, 0.022)),
                     n.ramp(n.m("ADD", n.m("MULTIPLY", clot, 0.6), n.m("MULTIPLY", fine, 0.4)), 0.38, 0.60), 0.12)
 
         # on the way down: threads
@@ -480,6 +533,6 @@ def water(river_mat, key: str, name: str, simple: bool = False):
         far = (n.m("SUBTRACT", 1.0, lp.outputs["Is Camera Ray"]) if simple                      # Simple: mirrored too
                else n.m("MAXIMUM", lp.outputs["Is Shadow Ray"], lp.outputs["Is Diffuse Ray"]))
         dull = n("ShaderNodeBsdfDiffuse", n.mix(n.ramp(foam, 0.15, 0.75), (0.05, 0.09, 0.09, 1), (0.72, 0.75, 0.75, 1)))
-        dull = n("ShaderNodeMixShader", n.ramp(whole, 0.08, 0.34), clear, dull)
+        dull = n("ShaderNodeMixShader", n.m("MULTIPLY", n.ramp(whole, 0.08, 0.34), _there(n)), clear, dull)
         n.put(out.inputs["Surface"], n("ShaderNodeMixShader", far, s, dull))
     return m

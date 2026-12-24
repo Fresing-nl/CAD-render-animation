@@ -33,9 +33,13 @@ node trees and materials in `blender/maker_falls_look.py`. Nothing here pushes a
 
 ## What happens by itself
 
-- The falls follow their river: `maker_water.refresh` calls them (hooks `CUTS`, `AFTER_REFRESH`, `CLEARED`). A moved point, a level
+- The falls follow their river: `maker_water.refresh` calls them (hooks `CUTS`, `AFTER_REFRESH`, `CLEARED`, `DRIFTS`, `LOOKS`). A moved point, a level
   typed or dragged, a brush stroke beside it – nothing to call. A fall is worked out again only when something it is made
   from changed.
+- **River and fall fit each other** – no call, no setting: the water above speeds up and sinks towards the edge, below it the
+  foam drifts off and closes (about 12 – 15 m below a 2 m fall, more below a higher or fuller one), round bends, and into the
+  next fall when that one is close. A river with a fall also gets a softer bank line and the speed of its calm water; without
+  its falls it is the river it was.
 - A level dragged until nothing drops: the fall is gone, its choice waits (`choices` has it, `places` does not) and comes
   back with the drop – it never jumps to a neighbouring drop. A river taken away takes its choices along.
 - Saved: only the choices, one text on the collection "FR falls". Drops, rocks and water are worked out again after an open.
