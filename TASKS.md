@@ -801,7 +801,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
 | 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | **sent back by the train** – built, `claude/elegant-hopper-n9brl7`: the step dump lost a row; the session goes on (lead, 24 Dec) | tasks/0854-ready-camera-moves.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
-| 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | open – **can start** | tasks/0854-ready-camera-moves.md |
+| 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | running – `claude/epic-dirac-coyjl6` | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
