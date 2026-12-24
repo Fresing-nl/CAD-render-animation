@@ -92,6 +92,9 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
                 from ..core.words import plural
                 shown = ", ".join(lms[:3]) + (", …" if len(lms) > 3 else "")
                 wrap(col, context, f"Motions on the page ({plural(len(lms), 'slider')}): {shown}", icon="OPTIONS")
+                if web3d_lead.rings_near(scene):                     # task 0857f: said before Export
+                    wrap(col, context, "Closed ring: each slider moves it exactly. Two sliders used together can leave it a "
+                                       "little open on the page; the animation and the film are exact.", icon="INFO")
         gap(layout)
         draw_surroundings(context, layout, w)
         draw_light(context, layout, w)

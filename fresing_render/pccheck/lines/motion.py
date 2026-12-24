@@ -284,6 +284,49 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
+@line("joints.closed_ring", "Closed rings: the app works out what follows", "0.2.665",
+      what="A scissor lift pushed by a lever and a rod: the lever moves arms and platform, and out of reach is said in mm. "
+           "A helicopter's swashplate: the rotor turns while the plate tilts, built and read between the frames too",
+      order=588)
+def joints_closed_ring(ctx):
+    import math
+
+    from ...blender import animation, joints, loops
+    from ...blender import loops_examples as X
+    from ..checks import RING_LIFT, SWASHPLATE
+    scene = ctx.fresh(RING_LIFT)
+    X.set_up_test_lift(scene)
+    worst = 0.0
+    for deg in (-20, 20, 7):
+        joints.set_value(joints.find(scene, "Lever"), math.radians(deg))
+        _update()
+        worst = max(worst, X.test_lift_errors(scene)["worst"])
+    _check(worst < 0.01, f"the lift's ring is {worst:.3f} mm open")
+    joints.set_value(joints.find(scene, "Lever"), math.radians(80), use_limits=False)
+    _update()
+    said = scene.fresing.loops_note
+    _check("mm too" in said, f"out of reach is not said ({said!r})")
+    scene = ctx.fresh(SWASHPLATE)
+    X.set_up_test_swashplate(scene)
+    n = sum(loops.is_worked(j) for j in scene.fresing.joints)
+    _check(n == 8, f"{n} joints worked out, not 8")
+    a = scene.fresing.animations.add()
+    for kind, joint, field, to in (("MOTOR", "Rotor", "speed_rpm", 60.0), ("JOINT", "Tilt X", "to_angle", 0.12),
+                                   ("JOINT", "Height", "to_dist", 0.03)):
+        b = a.blocks.add()
+        b.kind, b.joint, b.duration = kind, joint, 1.0
+        setattr(b, field, to)
+    animation.bake(scene, a)
+    film = 0.0
+    for k in range(20):
+        t = 1 + k * 1.25
+        scene.frame_set(int(t), subframe=t - int(t))
+        _update()
+        film = max(film, X.test_swash_errors(scene)["worst"])
+    _check(film < 0.2, f"the swashplate's ring opens {film:.2f} mm in the film")
+    return f"closed to {worst:.4f} mm by hand, {film:.3f} mm in a film also between its frames; {said.split(' to get')[0]}"
+
+
 @line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
       what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
            "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
@@ -2846,3 +2889,54 @@ def motion_drive(ctx):
     now = drive.read(item).pieces[dot.id[1]].points[1]
     _check(abs(float(now[0]) - dot.at[0] - 1.0) < 1e-4, "a point of the path did not move")
     return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"
+
+
+@line("motion.drive_live", "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again", "0.2.667", (F,),
+      requires=("import.crane",),
+      what="Made arrow keys drive the tool trolley: Enter keeps it as Take 1 beside the drawn path, Build plays it exactly as "
+           "driven; a stretch driven again is Take 2; Esc puts everything back; also with the stand-in a big machine gets",
+      order=930)
+def motion_drive_live(ctx):
+    import numpy as np
+
+    import bpy
+
+    from ...blender import animation, drive
+    from ...blender import drive_live as L
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    item, a, b = drive.set_up_test(scene)
+    ob = item.thing
+    _update()
+    home = np.array(ob.matrix_world)
+    for real in (False, True):
+        live = L.Live(scene, item=item, real=real)
+        ms = 1000.0 * float(np.median(L.drive_with(live)))
+        ctx.metric("drive_live.tick" if real else "drive_live.stand_in", ms, "ms")
+        _check(live.metres > 3.0, f"the keys drove it only {live.metres:.1f} m")
+        if not real:
+            live.close()
+    way = np.array([r[:3] for r in live.trail])
+    item, words = live.keep()
+    _update()
+    _check(np.abs(np.array(ob.matrix_world) - home).max() < 1e-4, "the trolley did not go back to its place")
+    _check([t.name for t in item.takes] == ["Drawn path", "Take 1"] and drive.read(item).as_driven, f"it was not kept as a take: {words}")
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    f0, fps = animation.frame_of(a, b.start), animation.fps_of(a)
+    N = np.linalg.inv(drive.standing(item, home))
+    off = 0.0
+    n = int(b.duration * fps)
+    for i in range(0, n, 10):
+        scene.frame_set(f0 + i)
+        G = np.array(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world, float) @ N
+        off = max(off, *(abs(float(np.interp(i / fps, way[:, 0], way[:, k])) - G[k - 1, 3]) for k in (1, 2)))
+    _check(off < 0.02, f"the film runs {off:.3f} m beside the drive")
+    animation.clear_keys(scene)
+    first = item.data
+    live = L.Live(scene, item=item, again=(0, 0.5))
+    L.drive_with(live, ((1.0, ("UP", "RIGHT")), (1.0, ("UP",)), (1.5, ("SPACE",))))
+    live.keep()
+    _check(len(item.takes) == 3 and item.data != first, "the stretch driven again is no take of its own")
+    item.take = 1
+    _check(item.data == first, "picking Take 1 again did not bring it back")
+    return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"

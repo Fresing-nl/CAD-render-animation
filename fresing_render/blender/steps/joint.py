@@ -76,7 +76,8 @@ def check_joint(scene, b) -> str:
     j = scene.fresing.joints.get(b.joint)
     if j is None:
         return f"there is no joint '{b.joint}'"
-    return f"'{j.name}' follows '{j.follows}': move that one" if j.follows else ""
+    from .. import loops
+    return f"'{j.name}' follows '{j.follows}': move that one" if j.follows else loops.why_not(scene, j)
 
 
 TIME_LINE = OnTimeLine(STATE, _track, check=check_joint)

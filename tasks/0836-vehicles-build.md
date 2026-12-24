@@ -235,7 +235,7 @@ Box with tail lift · curtain side · refrigerated · flat bed and drop side · 
 
 # 0836d1 – Semi-trailers
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0836b · **Area:** new `core/vehicles/trailers.py`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** new `core/vehicles/trailers.py`
 
 Curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads. Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
 
@@ -247,7 +247,7 @@ Two- and three-axle, curtain side, tipper, flat. Small open box, twin-axle flat 
 
 # 0836e1 – Vans, made again
 
-**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** open – after 0836b · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
+**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** running (24 Dec) · **Branch:** `claude/happy-planck-gw3q4g` · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
 
 Six designs over three sizes: small city van · medium van, low · large van with a high roof, today's · the same class ten years older and squarer · electric van with a closed face · an old working van. Two lengths and two heights where they exist; closed, with windows, crew, chassis with box / tipper / flat bed. Workshop fit-out behind open doors, roof rack, ladder. Seats and wheel seen through the glass.
 

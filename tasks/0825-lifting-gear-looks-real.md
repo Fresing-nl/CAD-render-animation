@@ -42,7 +42,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0825a – Shackles, hooks, links, eye bolts, padeyes
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/intelligent-turing-nnzobo`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, pictures approved by the owner 24 Dec · **Branch:** `claude/intelligent-turing-nnzobo`
 **Area:** new `core/gear_hardware.py` (the shapes; `lifting_shapes.py` hands over to it), the shared pieces b and c need, looks (forged, galvanised, painted steel), tests, `tasks/0825/SIZES.md`
 **Not:** the crane's own hooks (`lifting_model/hooks.py`) – use their way of making a forged hook, do not change them · slings, ropes, chains (b) · beams and hoists (c)
 
@@ -54,7 +54,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0825b – Slings, chains and wire ropes
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0825a · **Branch:** `task/0825b-gear-slings`
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Branch:** `task/0825b-gear-slings`
 **Area:** new `core/gear_slings.py`, the leg parts of `lifting_shapes.py`, the sling looks in `blender/finishes.py`, tests
 **Not:** slings round a part beyond the fault below (0603 / 0604) · company tables (0657e, which follows this one: same file)
 
@@ -65,7 +65,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0825c – Spreader beams, frames, beam clamps and hoists
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0825a · **Branch:** `task/0825c-gear-beams`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0825c-gear-beams`
 **Area:** new `core/gear_beams.py`, `spreader`, `beam_clamp`, `hoist`, `crane_hook_block` in `lifting_shapes.py`, tests
 **Not:** the user's own lifting tools (their STEP model stays as it is) · the cranes' hook blocks (0807)
 
@@ -83,3 +83,53 @@ The cards and nodes of the Lifting gear window show the new shapes and stay read
 ---
 
 ## Report (each part adds its own section)
+
+### 0825a – shackles, hooks, links, eye bolts, padeyes (23 Dec 2026)
+
+**What changed.** `core/gear_hardware.py` holds the shapes; the functions in `lifting_shapes.py` keep their names, arguments
+and named points. Shackles with a smooth forged bow, bolt + nut + split pin or screw pin; self-locking and eye hooks; links with
+their weld; swivel; eye bolts after DIN 580; lift point; padeye with cheeks and welds. Bolts and pins bright, the shackle's
+bow painted. Kit for b and c: `tasks/0825/GEAR-KIT.md`. A **box load gets a lug welded under each shackle**; its pin goes through the
+lug. Hooks on the ready-made chain sets have the right size (were 40 % too small). Pictures, before beside after: `tasks/0825/a/`.
+
+**Sizes and sources:** `tasks/0825/SIZES.md`. Maker pages are blocked from the web machine: numbers were read as quoted in search
+results, not on the page. No source found: shackle inside sizes, nut and washer, weld size, section of the hooks (marked "proportion").
+
+**Sums.** Forces, angles, leg lengths as before. A box load hangs 19 – 29 mm lower (table in SIZES.md); a box hung before is marked
+out of date until Hang on the hook is pressed again. Loads of model parts do not move.
+
+**Measured** (4-core web machine, thread time, old and new code side by side):
+
+| | Before | After |
+| --- | --- | --- |
+| Hang on the hook again, AT-40, four chains (median of 4 runs of 12) | 0.32 s | 0.30 s |
+| … KB-20, two chains (median of 3 runs of 12) | 0.28 s | 0.29 s |
+| The very first hang, AT-40 (median of 4 pairs, one after the other) | 0.33 s | 0.44 s, pair by pair + 0.09 s (0.05 – 0.21) |
+| … KB-20 (median of 3 pairs) | 0.31 s | 0.34 s, + 0.03 s |
+| One drag step of the slew, AT-40 | 3.8 – 5.0 ms | 3.7 ms |
+| Shackle near / far, triangles | 1,428 / 134 | 1,878 / 242 |
+| Eye hook / swivel / eye bolt / padeye, near | 908 / 1,056 / 608 / 440 | 2,644 / 2,544 / 2,120 / 2,280 |
+
+The first hang of a box is solved twice: the lug is as high as the shackle needs that the app has just picked. One run in four was over
+the 0.1 s of the brief (0.21 s; its machine time swings by as much without the change); hanging again costs nothing extra.
+
+**Independent tester** (a subagent that did not write the code): 235 checks, 17 failed, all fixed: short shackles folded at the neck; head
+and nut 3 mm off the eyes at 150 t, or 2 mm in the bow; tag and stripes stopped on odd input. It also found an **older fault**, fixed
+here: a box removed and made again with the same name was still read in its old size (`lifting_wrap.mesh_local`).
+
+**After the owner's first look (24 Dec): the welds.** The scales were steps in a round bar and looked like a dashed strip. Now a true
+fillet: it runs out into both plates, goes round the plate's corners in one go, and its fine ripples lie in the surface, under the paint,
+as on the app's own welds. Picture 9. Hanging again takes 0.01 s longer for it (three pairs, median). Its own `[full run]`
+[51623875620](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51623875620): 172 jobs, green at the first try.
+
+**Open.**
+- The app's master links are 14 – 28 % longer and wider for their bar than real grade 8 ones. Real sizes would move every hang: a task of its own.
+- Library eye bolts say 1.75 x / 0.64 x thread, DIN 580 2.0 x / 0.8 x; no code reads them.
+- For 0825b: the choke hook is 6 % short; the last link of `chain_leg` stands up to 11 mm in the hook's fork (before: 14 mm).
+- A lift point on a box's side with a sling to a hook above the middle: the sling runs through the box, and nothing says so (as before).
+- The gear pictures are made again (`SHAPES_VERSION` 5); their look on the cards is 0825d's.
+
+**Model:** Opus · High, right for this one. **Runs:** one lane run (red: one limit in a test I had just written), one `[full run]`
+([51445371143](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51445371143), 172 jobs, green). Two of its jobs were run again: `liftdrawing`'s clock check ("a few ms a
+step", limit 20 ms) also fails on plain `main` on the web machine (44 – 77 ms there, 54 – 79 ms with this change) – it wants a steady clock; `startupdate`
+takes 435 – 475 s of its 600 s and ran over once – it wants splitting.
