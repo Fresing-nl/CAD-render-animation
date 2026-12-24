@@ -319,6 +319,49 @@ def motion_platform(ctx):
     return (f"ship {got['ship']:.0f} mm, platform {got['still']:.4f} mm, balls to {got['ball']:.4f} mm; {lines[0]}")
 
 
+@line("joints.closed_ring", "Closed rings: the app works out what follows", "0.2.665",
+      what="A scissor lift pushed by a lever and a rod: the lever moves arms and platform, and out of reach is said in mm. "
+           "A helicopter's swashplate: the rotor turns while the plate tilts, built and read between the frames too",
+      order=588)
+def joints_closed_ring(ctx):
+    import math
+
+    from ...blender import animation, joints, loops
+    from ...blender import loops_examples as X
+    from ..checks import RING_LIFT, SWASHPLATE
+    scene = ctx.fresh(RING_LIFT)
+    X.set_up_test_lift(scene)
+    worst = 0.0
+    for deg in (-20, 20, 7):
+        joints.set_value(joints.find(scene, "Lever"), math.radians(deg))
+        _update()
+        worst = max(worst, X.test_lift_errors(scene)["worst"])
+    _check(worst < 0.01, f"the lift's ring is {worst:.3f} mm open")
+    joints.set_value(joints.find(scene, "Lever"), math.radians(80), use_limits=False)
+    _update()
+    said = scene.fresing.loops_note
+    _check("mm too" in said, f"out of reach is not said ({said!r})")
+    scene = ctx.fresh(SWASHPLATE)
+    X.set_up_test_swashplate(scene)
+    n = sum(loops.is_worked(j) for j in scene.fresing.joints)
+    _check(n == 8, f"{n} joints worked out, not 8")
+    a = scene.fresing.animations.add()
+    for kind, joint, field, to in (("MOTOR", "Rotor", "speed_rpm", 60.0), ("JOINT", "Tilt X", "to_angle", 0.12),
+                                   ("JOINT", "Height", "to_dist", 0.03)):
+        b = a.blocks.add()
+        b.kind, b.joint, b.duration = kind, joint, 1.0
+        setattr(b, field, to)
+    animation.bake(scene, a)
+    film = 0.0
+    for k in range(20):
+        t = 1 + k * 1.25
+        scene.frame_set(int(t), subframe=t - int(t))
+        _update()
+        film = max(film, X.test_swash_errors(scene)["worst"])
+    _check(film < 0.2, f"the swashplate's ring opens {film:.2f} mm in the film")
+    return f"closed to {worst:.4f} mm by hand, {film:.3f} mm in a film also between its frames; {said.split(' to get')[0]}"
+
+
 @line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
       what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
            "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",

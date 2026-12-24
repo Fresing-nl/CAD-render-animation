@@ -96,10 +96,10 @@ def _span(j, diag: float) -> float:
 
 def usable_joints(scene, diag: float) -> list:
     """Joints worth showing: they move parts, are not followers, motors or cables; longest travel first."""
-    from . import paths
+    from . import loops, paths
     out = []
     for j in scene.fresing.joints:
-        if j.motion is None or j.follows or joints.is_motor(j) or not len(j.members):
+        if j.motion is None or j.follows or loops.is_worked(j) or joints.is_motor(j) or not len(j.members):
             continue
         if paths.is_cable_joint(scene, j) or j.get("fr_atc"):
             continue

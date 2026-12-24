@@ -1449,6 +1449,9 @@ def set_hand_key(scene, j, delete: bool = False) -> tuple[bool, str]:
         return False, f"'{j.name}': I keys the built animation – Build & play first (6 Animation)"
     if j.follows:
         return False, f"'{j.name}' follows '{j.follows}': key that joint instead"
+    from . import loops
+    if loops.is_worked(j):                                   # task 0857f
+        return False, loops.why_not(scene, j)
     if j.motion is None:
         return False, f"'{j.name}' is broken: no key"
     frame = float(scene.frame_current)
@@ -2472,7 +2475,7 @@ def _bake(scene, anim) -> dict:
     # clock (vessel motion, a seabed that sails) follow the frame even after Clear keys. Build ends there anyway.
     if scene.frame_current != 1 or scene.frame_subframe:
         scene.frame_set(1)
-    from . import people, sequence
+    from . import loops, people, sequence
     sequence.end_preview(scene)          # parts an Assembly sequence preview moved go back first (task 0100)
     people.end_preview(scene)            # people a preview moved go back too (task 0157)
     from . import xviews
@@ -2540,6 +2543,7 @@ def _bake(scene, anim) -> dict:
 
     # joints that follow another one get their place from it (drivers): no keys, no state of their own
     jstate = {j.name: joints.get_value(j) for j in s.joints if not j.follows}
+    jbase = dict(jstate)                                 # (where a closed ring stands when the film starts, task 0857f)
     ostate = _Lazy(lambda: joints.free_moves(scene))     # (task 0498: read only when a step needs the free moves)
     jkeys: dict[str, list] = {}
     okeys: dict[str, list] = {}
@@ -2588,6 +2592,9 @@ def _bake(scene, anim) -> dict:
             who = f"'{top.name}'" if top is not None else "the joint it follows"
             warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint and moves with it: "
                             f"move {who} instead")
+            return None
+        if loops.is_worked(j):                               # task 0857f
+            warnings.append(f"'{block_label(b)}': {loops.why_not(scene, j)}")
             return None
         return j
 
@@ -2681,6 +2688,7 @@ def _bake(scene, anim) -> dict:
         scene[JUMPS] = json.dumps({str(f): sorted(n) for f, n in sorted(jumps.items())})
     elif JUMPS in scene:
         del scene[JUMPS]
+    warnings += loops.bake_keys(scene, jkeys, f_end, jbase, anim)       # task 0857f: the joints closed rings work out
     warnings += _past_limits(scene, jkeys, f_end)
     warnings += _mechanism_keys(scene, jkeys, f_end)
     for name, keys in okeys.items():

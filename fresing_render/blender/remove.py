@@ -174,6 +174,10 @@ def plan(scene, objs) -> dict:
     out["cylinders"], out["_cylinders"] = len(cyl), cyl
     mech = [m.name for m in s.mechanisms if any(any_gone(_refs(lk.objs)) for lk in m.links)]
     out["mechanisms"], out["_mechanisms"] = len(mech), mech
+    from . import loops                       # task 0857f: what a closed ring loses with its part or rod
+    ring = [i for i, t in enumerate(s.loops) if t.rod in cyl or
+            any(o is not None and o.name in names for o, _p in loops.ends(scene, t))]
+    out["loops"], out["_loops"] = len(ring), ring
     covers = []
     for i, w in enumerate(getattr(s, "waycovers", ())):
         secs = [sec.joint for sec in getattr(w, "sections", ()) if getattr(sec, "joint", "")]
@@ -296,6 +300,10 @@ def _take_off_items(scene, p: dict) -> None:
                 vehicle_rig.take_off(scene, vehicle_rig.by_uid(scene, uid))
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: Remove: a vehicle's set-up not taken off:", exc)
+    if p.get("_loops"):                           # task 0857f: a closed ring opens where a part or rod goes
+        from . import loops
+        for i in sorted(p["_loops"], reverse=True):
+            loops.remove(scene, i)
     if p.get("_platforms"):                       # task 0857e: a platform's joints, its cylinders and its row
         from . import platforms
         for uid in p["_platforms"]:
@@ -408,7 +416,7 @@ def remove(scene, objs) -> dict:
                 continue
             model = reimport._model_objects_of(root, tree)
             st = reimport._State(root, root, None)
-            st.cyl_specs, st.mech_specs, st.specs = reimport._take_apart(scene, root)
+            st.cyl_specs, st.mech_specs, st.specs, st.loop_specs = reimport._take_apart(scene, root)
             kept = [o for o in model if o.name not in gone_names]
             goners = [o for o in model if o.name in gone_names]
             mapping = {_uid(o): _uid(o) for o in kept if _uid(o)}

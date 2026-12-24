@@ -16,6 +16,7 @@ from ..core import rules as R
 from ..core import showroom as _showroom
 from ..core import studio
 from ..core import surroundings as env
+from ..core import underwater as _underwater  # task 0841: the looks under water
 from ..core import vessel_motion as vessel_core
 from ..core import weather as weather_core
 from ..core import camera_moves as _cam_moves  # task 0854b
@@ -347,6 +348,24 @@ def _world_changed(self, context):
             world.apply(context.scene, self)
         except Exception as exc:  # never break the UI over a preview update
             print("Fresing Render: background update failed:", exc)
+
+
+def _under_look_picked(self, context):
+    from . import underwater
+    underwater.look_picked(self)
+
+
+def _under_slider_moved(self, context):
+    from . import underwater
+    underwater.moved(self)
+
+
+def _under_slider(key: str):
+    """One slider of the look under water (task 0841, ``core.underwater.SLIDERS``)."""
+    k = next(k for k in _underwater.SLIDERS if k.key == key)
+    return FloatProperty(name=k.name, default=k.usual, min=k.lo, max=k.hi, precision=0, step=100, subtype="PERCENTAGE",
+                         update=_under_slider_moved,
+                         description=f"Only for a camera under water. {k.about}")
 
 
 def _stand_brand_changed(self, context):
@@ -903,6 +922,8 @@ def _joint_limits_changed(self, context):
     if self.follows and self.hold_at_limits:            # task 0857b: they are part of how it follows
         joints.typed(context.scene, self)
     joints.apply_limits(self, joints._model_size(context.scene))
+    from . import loops
+    loops.limits_changed(context.scene)                  # task 0857f
 
 
 def _joint_base_changed(self, context):
@@ -1289,6 +1310,46 @@ class FRMechanism(bpy.types.PropertyGroup):
         name="Height", unit="LENGTH", get=_height_get, set=_height_set,
         description="Height of the platform's pin above the base's fixed pin. Drag it or type a number: "
                     "the arms move to match, within the drive joint's limits")
+
+
+# ---- closed rings (task 0857f) ----
+
+def _loop_renamed(self, context):
+    """A name is taken once: another tie's or a joint's (the ring's sentences name both)."""
+    s = context.scene.fresing
+    old, new = self.get("_old_name", ""), self.name.strip()
+    taken = sum(1 for t in s.loops if t.name == new) > 1 or s.joints.get(new) is not None
+    if old and (not new or taken):
+        self["name"] = old
+        return
+    if new != self.name:
+        self["name"] = new
+    self["_old_name"] = self.name
+    from . import loops
+    loops.forget()
+
+
+LOOP_KINDS = [
+    ("ROD", "Rod", "A rod with a ball at both ends: its two ends stay the rod's length apart"),
+    ("BALL", "Ball", "One point of both parts: a ball in its socket"),
+    ("PIN", "Pin", "A pin in a hole: both parts turn about it"),
+    ("SLOT", "Slot", "A pin, roller or ball that slides along a flat face of the other part"),
+]
+
+
+class FRLoop(bpy.types.PropertyGroup):
+    """One place where two parts of a closed ring stay together (``blender/loops.py``)."""
+    name: StringProperty(name="Name", update=_loop_renamed,
+                         description="Name of this place where two parts stay together, used in the ring's messages. "
+                                     "Double-click to rename")
+    kind: EnumProperty(name="Type", items=LOOP_KINDS, default="PIN")
+    a: PointerProperty(type=bpy.types.Object)
+    b: PointerProperty(type=bpy.types.Object)
+    point: FloatVectorProperty(size=3)                      # where, in a's own coordinates (as drawn)
+    along: FloatVectorProperty(size=3, default=(0.0, 0.0, 1.0))   # the pin's or the slot face's direction, in b's
+    seat: FloatVectorProperty(size=3)                       # where b was clicked, in b's own coordinates
+    size: FloatProperty(default=0.0)                        # m: the clicked ball's or pin's radius (0: none)
+    rod: StringProperty()                                   # ROD: the rod's name (4 Motion > Cylinders)
 
 
 class FRUid(bpy.types.PropertyGroup):
@@ -8915,6 +8976,22 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water: 5 to 10 m (16 to 33 ft) is a usual North Sea, 30 to "
                     "40 m (100 to 130 ft) very clear water. Things further away behind the water fade into the water's colour")
+    sea_under_look: EnumProperty(
+        name="Look under water", default="REAL", update=_under_look_picked,
+        items=[(k.key, k.name, k.about, i) for i, k in enumerate(_underwater.LOOKS)],
+        description="Only for a camera under water: the style of the picture, on top of the ocean type and Water clarity. "
+                    "Pick the one that fits your film, then change it with the sliders under Adjust the look; a saved scene "
+                    "keeps its own. The sea seen from above stays the same")
+    sea_uw_sight: _under_slider("sight")
+    sea_uw_bright: _under_slider("bright")
+    sea_uw_contrast: _under_slider("contrast")
+    sea_uw_hue: _under_slider("hue")
+    sea_uw_strong: _under_slider("strong")
+    sea_uw_deep: _under_slider("deep")
+    sea_uw_glow: _under_slider("glow")
+    sea_uw_beams: _under_slider("beams")
+    sea_uw_dance: _under_slider("dance")
+    sea_uw_bits: _under_slider("bits")
     sea_cutaway: BoolProperty(
         name="Cut-away behind the stern", default=False, update=_sea_cutaway_changed,
         description="Takes a box of water away behind the stern so you see the cable hang down to the seabed. "
@@ -9132,6 +9209,12 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                   description="Click a mechanism to see its settings below: its drive joint's arrow "
                                               "shows in the view and its moving links light up. Double-click to "
                                               "rename")
+    # closed rings (task 0857f): where parts of a ring stay together; the note: why a ring does not close, or stops
+    loops: CollectionProperty(type=FRLoop)
+    loops_index: IntProperty(name="Ring row", default=0, **_row_shows("loops", "loops_index"),
+                             description="Click a row to light up the two parts that stay together there. Double-click to "
+                                         "rename")
+    loops_note: StringProperty()
     mech_base: PointerProperty(type=bpy.types.Object)          # what Add mechanism stands on ('' = the parent)
     mech_kind: EnumProperty(name="Type", items=MECHANISM_KINDS, default="SCISSOR",
                             description="What kind of mechanism to add; the steps below change with it")
@@ -9484,6 +9567,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRLiftWrap,                      # task 0604a (before FRLiftLoad, which holds them)
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
+           FRLoop,                          # task 0857f
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
             FRExplodedPart, FRExplodedView, FRInstructions,
