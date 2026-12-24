@@ -214,3 +214,26 @@ def test_a_change_of_the_tree_is_seen_without_a_kept_tree_and_with_the_same_coun
     bpy.data.objects.remove(asms[0], do_unlink=True)
     bpy.context.view_layer.update()
     assert {o.name for o in panel_cache.model_roots(sc)} == {root.name, "Other"}
+
+
+def test_the_film_s_camera_is_found_once_and_never_a_stale_one():
+    sc = _fresh()
+    _model(20)
+    assert panel_cache.film_camera(sc) is None
+    cam = bpy.data.objects.new("Animation camera", bpy.data.cameras.new("c"))
+    cam["fr_anim_camera"] = True
+    sc.collection.objects.link(cam)
+    assert panel_cache.film_camera(sc) == cam
+    made = panel_cache.STATS["made"]
+    for _ in range(20):
+        assert panel_cache.film_camera(sc) == cam
+    assert panel_cache.STATS["made"] == made
+    del cam["fr_anim_camera"]                                        # no longer the film's
+    assert panel_cache.film_camera(sc) is None
+    cam["fr_anim_camera"] = True
+    panel_cache.changed()
+    assert panel_cache.film_camera(sc) == cam
+    new = bpy.data.objects.new("In its place", None)                 # freed, the count the same
+    bpy.data.objects.remove(cam, do_unlink=True)
+    sc.collection.objects.link(new)
+    assert panel_cache.film_camera(sc) is None

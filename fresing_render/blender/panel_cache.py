@@ -110,6 +110,21 @@ def part_count(scene=None) -> int:
     return _kept("parts", scene, lambda: sum(1 for _ in build.iter_parts(scene)))
 
 
+def film_camera(scene):
+    """The camera a built animation moves (tag ``fr_anim_camera``), or None: found once per file state (task 0875a:
+    5 Scene & Render > Web 3D model looked through every object five times a redraw)."""
+    def find():
+        return next((o for o in scene.objects if o.get("fr_anim_camera") and o.type == "CAMERA"), None)
+    ob = _kept("film_camera", scene, find)
+    try:
+        if ob is None or ob.get("fr_anim_camera"):
+            return ob
+    except ReferenceError:
+        pass
+    _C.pop("film_camera", None)                         # freed, or no longer the film's: look again
+    return _kept("film_camera", scene, find)
+
+
 def house_walked(scene) -> bool:
     """Is a house root in the scene, found by a walk (a project saved before the house mark): once per file state."""
     from . import house_import
