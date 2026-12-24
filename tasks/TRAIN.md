@@ -12,7 +12,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## On the train
 
-train 0.2.662 · train/0.2.662 · 688e775f19887dcf71c96a5ec1c7819c6841af4b · tasks 0852j, 0868a · started 24 Dec 06:06
+train 0.2.662 · train/0.2.662 · 688e775f19887dcf71c96a5ec1c7819c6841af4b · tasks 0852j, 0868a · started 24 Dec 06:06 · re-runs 1
 task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
 task 0868a · claude/funny-dijkstra-bo2y6a · b4c2dc40da69b21b4c729ffd202b640fcb345d41 · run 51508920378 · queued 24 Dec 01:19
 
