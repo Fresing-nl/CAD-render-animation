@@ -397,6 +397,7 @@ from . import ui_track_ride as _tracked  # noqa: E402
 SETUPS.update(_tracked.SETUPS)
 CHECKS.update(_tracked.CHECKS)
 KIND_ICONS.update(_tracked.KIND_ICONS)
+SETUPS["CRANE_AFRAME"] = SETUPS.pop("CRANE_AFRAME")          # (task 0858b: in props.py's order, where a new kind comes last)
 
 
 def current(scene) -> tuple:

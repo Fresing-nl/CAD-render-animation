@@ -1104,6 +1104,8 @@ def _with_cylinder(step, role):
 
 def _stands_done(context) -> str:
     scene = context.scene
+    if model_root(scene) is None:                         # (no crane yet: nothing chosen)
+        return ""
     return "Stands on a vessel" if settings(scene).stands_on == "VESSEL" else "Stands on the ground"
 
 
