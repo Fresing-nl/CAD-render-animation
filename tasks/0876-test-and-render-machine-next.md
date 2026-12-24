@@ -48,9 +48,11 @@ Claude Code on the web · Opus · Medium (right for this). Nothing was rented, b
 - **The tests grew:** 146 Linux pieces, 960 planned minutes against 131 and 674 on 21 Dec. 0788's 26 / 53 minutes become ~37 / ~76 (calculated).
 
 **Tried**
-@@SMALL@@
+- **The whole day in small** on the 4-core web machine, 40 minutes: all seven steps ran in order, each stopped at its own limit, wrote its result, switched the processor's cores off and on again. The four full-run steps had 5
+  minutes, too short for a test piece of ~8, so nothing was finished in them; then one of them again with a longer limit: 2 of 2 pieces done and passed, 14 minutes, folders cleaned up. Skipping: 3 test files, 2 real changes one after another and at
+  once (3 minutes each). Speed checks alone and beside a run: 4 of 4 passed.
 - `rent.sh` against a stand-in for Amazon (moto) with a false ssh: all seven commands, wrong region, no answer from Amazon, a second start, fetch and delete while it works, a stopped machine.
-- `card_memory.ps1` in PowerShell 7 on Linux with a false `nvidia-smi`. @@WINDOW@@
+- `card_memory.ps1` in PowerShell 7 on Linux with a false `nvidia-smi`. `window_on_card.py`: finds who draws the window; without a card it says so after 2 minutes and stops; the timing part ran with 2 of its 6 tests (22/22 and 17/17 checks, 100 s), drawn by the processor.
 - `tests/test_local_run.py`: 17 passed; the new test fails without the repair.
 
 **Not tried:** the real Amazon (account, limit, start, waking the big machine as a small one, the names of the buttons beyond Amazon's documents); Windows PowerShell 5.1; a real card; more than 4 cores.

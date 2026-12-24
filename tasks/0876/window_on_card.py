@@ -85,7 +85,7 @@ def main():
             print(f"The tests with the window drawn by the {k} (~4 min) …", flush=True)
             r[k].update(tests(k == "card"))
             w.append(f"{k}: {r[k]['seconds']} s, {r[k]['processor_s']} processor-seconds; "
-                     + ", ".join(f"{t['title']} {t['secs']} s{'' if t['ok'] else ' FAILED'}" for t in r[k]["tests"]))
+                     + ", ".join(f"{t['title'].split(' (')[0].split(' – ')[0]} {t['secs']} s{'' if t['ok'] else ' FAILED'}" for t in r[k]["tests"]))
     with open(os.path.join(OUT, "result.json"), "w", encoding="utf-8") as fh:
         json.dump(r, fh, indent=1)
     print("\n" + "\n".join(w) + "\n\nCopy these lines into the lead chat.")
