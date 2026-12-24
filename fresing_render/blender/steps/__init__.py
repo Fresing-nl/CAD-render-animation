@@ -63,6 +63,8 @@ class OnTimeLine:
     read: Optional[Callable] = None     # (scene, b, before): put the length that follows from its program or parts
     #                                     into ``b.duration`` (kinds whose ``Kind.length`` is not LASTS); ``before`` =
     #                                     the switched-on steps that start earlier, in time
+    name_of: Optional[Callable] = None  # (b) -> what is reached, on its key (task 0856c: "Lifted", not "To pose
+    #                                     Lifted"); "" or None: the step's name in the list
 
     @staticmethod
     def _of(value, scene, b):

@@ -5156,6 +5156,22 @@
    "code": "54b5fa9dce6fc305"
   },
   {
+   "id": "anim.key_bars",
+   "title": "Keys on the time line: poses dragged, copied, taken off",
+   "since": "0.2.660",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856c: the time line drawn as States; a pose's key dragged (nothing written before the release), stopped by its neighbour, put down once more with Ctrl, taken off again; built, the crane stands in each pose at its key; 60 keys laid out in well under 2 ms",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_key_bars",
+   "code": "48b877cc9f62eff1"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -7224,6 +7240,7 @@
   "_xv_drag_from_window",
   "_yard_ground",
   "anim_bars",
+  "anim_key_bars",
   "anim_presets",
   "anim_xview",
   "animation_back_to_cad",
@@ -7908,6 +7925,7 @@
    "libraries.travel_check",
    "libraries.blendkit",
    "anim.bars",
+   "anim.key_bars",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8459,6 +8477,7 @@
     "libraries.travel_check",
     "libraries.blendkit",
     "anim.bars",
+    "anim.key_bars",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -8620,6 +8639,7 @@
     "tour.camera",
     "tour.ride_whole",
     "tour.step_bars",
+    "tour.key_bars",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
@@ -9137,6 +9157,7 @@
    "libraries.travel_check",
    "libraries.blendkit",
    "anim.bars",
+   "anim.key_bars",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
