@@ -886,7 +886,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0878a | **Render on the server: send, receive, share the film over the cards** (0789 R1) | worker | Opus · High | open – after 0837b, 0852g (same file `queue.py`) | tasks/0878-render-server.md |
 | 0878b | **Render on the server: in the app** (0789 R3) | worker | Opus · Medium | open – after 0878a; brief later (lead) | tasks/0878-render-server.md |
 | 0880a | **`CLAUDE.md` short again** – the module notes in files of their own, by area; every session starts cheaper and no task is sent back for a line in it | worker | Opus · Medium | open – **can start** (brief 24 Dec) | tasks/0880-shared-files-that-stop-the-train.md |
-| 0880b | **New settings groups found by name**, not added to `props.py` – the second file that sends tasks back | worker | Opus · High | open – **can start** (brief 24 Dec) | tasks/0880-shared-files-that-stop-the-train.md |
+| 0880b | **New settings groups found by name**, not added to `props.py` – the second file that sends tasks back | worker | Opus · High | **running** (24 Dec, claude/festive-tesla-a3f3ex) | tasks/0880-shared-files-that-stop-the-train.md |
 | 0880c | **The guide-search tests judge a task, not the mix** – they turned at least six trains red in one night | worker | Sonnet · Medium | open – **can start** (brief 24 Dec) | tasks/0880-shared-files-that-stop-the-train.md |
 
 ## Done
