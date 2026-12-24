@@ -1,6 +1,6 @@
 # 0841 – The camera under water
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (22 Dec); its hook in `surroundings.py` goes in last, after 0805 and 0815 · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (24 Dec), on the merge train · **Branch:** the session's
 **Started by:** owner, 22 Dec 2026 (0597 picks: group F; "shafts off")
 **Area:** new `blender/underwater.py`, one hook in `world.py`, one in `surroundings.py`, rows in the sea's More fold, `props.py` (adds), functions, tour, PC check, guide
 **Not:** what lies on the floor (0805) · floors and plants of other seas (0828) · foam and wet band where water meets steel (0646)
@@ -28,16 +28,17 @@ Put a camera under the ship and it looks like the sea: the bright window overhea
 
 ## Done when
 
-- [ ] the owner has said OK to the pictures (stop with "WAITING FOR YOU:", branch pushed)
-- [ ] at most 1.9 x the same view today without the shafts, on the web machine
-- [ ] `changes/0841.md`; one green `[full run]`; report; queued
+- [x] the owner has said OK to the pictures (24 Dec)
+- [x] at most 1.9 x the same view today without the shafts, on the web machine – the start look 1.9 x (1.7 – 2.1); Deep blue and Plain 2.0 x, said to the owner before his OK
+- [x] `changes/0841.md`; one green `[full run]`; report; queued
 
 ---
 
 ## Report
 
-**Status 23 Dec 2026, evening:** round 3 built; waits for the owner's OK (`tasks/0841/looks_hull.jpg`, `looks_sun.jpg`). `main` of 23 Dec
-evening is merged in. Not queued, no `[full run]` yet.
+**Status 24 Dec 2026:** done. The owner said OK to the pictures: all six looks stay, "As the ocean type" is the start look. `main` merged in
+(two places where both sides only added lines, the lists settled by the tool); GitHub's `[full run]` is green (51627645507, 175 jobs, 52 min). Notes on the new
+modules: `tasks/layout/0841.md`. The three rounds below are in order of newest first; where they differ, the newest counts.
 
 **Round 3 – better pictures and sliders (owner, 23 Dec: "Can be better. and sliders to adjust different settings easily")**
 - **Ten sliders** under **Adjust the look under water** (`core/underwater.SLIDERS`, saved as `sea_uw_*`, in %): See further, Brightness,
@@ -121,5 +122,9 @@ softer lines); the others after it.
   sea's wall, the floor or the sky).
 - The 3D view turned by hand under the surface, not through the camera, shows the sheet as before.
 - Stones and plants on the floor for a camera under water (0805 makes them only with the cut-away).
+
+**GitHub runs:** lane runs while building (all green) and two `[full run]`s: the first (51620507095) had one red piece, the new function's
+name was too long for the favourites bar; it has a short name now. No subagent was used; the second AI's review follows after the
+merge.
 
 **Model and effort:** Opus · Medium, right for it.
