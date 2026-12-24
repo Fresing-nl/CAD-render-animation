@@ -10,7 +10,7 @@ import math
 
 import bpy
 
-from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, queue, ui, workspaces
+from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, ui, workspaces
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
 from ..core import ball_ends, units
@@ -443,6 +443,8 @@ def _draw_joints(context, layout, s):
                 else:
                     row.prop(j, "slide_min", text="")
                     row.prop(j, "slide_max", text="")
+            if not j.follows:
+                ops_free_way.draw(box, context, j)           # task 0852j: from the shapes
         if j.kind == "ROTATE":
             box.prop(j, "is_motor")
         _draw_coupling(context, box, s, j, lead)

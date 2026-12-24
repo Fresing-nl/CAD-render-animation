@@ -18,7 +18,7 @@ On the test crane (``tests/data/test_crane_a.step``), simulated events and the a
 # of checks this script reports.
 META = {
     "key": "findjoints",
-    "checks": 13,
+    "checks": 19,
     "run": "app",
     "about": ("Real app: Find joints… – the window's tick list on the crane, arrows on the model, a tick taken off, a "
               "row's parts, Make with Return, its records, one Ctrl+Z and redo, nothing proposed twice, Esc "
@@ -140,6 +140,7 @@ def names():
 
 
 def places():
+    bpy.context.view_layer.update()              # right after an undo Blender has not worked the places out yet
     return {o.name: [round(x, 5) for r in o.matrix_world for x in r] for o in scene().objects if o.type == "MESH"}
 
 
@@ -339,8 +340,10 @@ def s_made():
 
 @step
 def s_undone():
-    check("one Ctrl+Z takes both away, every part where it was", names() == S["before"] and places() == S["places"],
-          str(names()))
+    now = places()
+    moved = [k for k in S["places"] if now.get(k) != S["places"][k]]
+    check("one Ctrl+Z takes both away, every part where it was", names() == S["before"] and not moved,
+          f"{names()} {[(k, now.get(k), S['places'][k]) for k in moved[:2]]}")
     tap("Z", S["xy"], ctrl=True, shift=True)
     return 1.5
 
@@ -377,6 +380,120 @@ def s_closed():
     check("Esc closes the window and ends the proposals", not mod("blender.form_window").windows(OP)
           and A().state() == "" and not A().shown(),
           f"{len(mod('blender.form_window').windows(OP))} {A().shown()} {A().state()}")
+    return 0.5
+
+
+# ------------------------------------------------------------------------ task 0852j: the mill in its enclosure
+
+@step
+def s_mill():
+    with override():
+        bpy.ops.wm.read_homefile(app_template="fresing_render")
+    return 2.0
+
+
+@step
+def s_mill_import():
+    with override():
+        bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="All functions")
+        bpy.ops.fresing.import_step("EXEC_DEFAULT", True, filepath=os.path.join(DATA, "test_mill_cabinet.step"),
+                                    quality="draft")
+    S["t"] = time.time()
+    return 1.0
+
+
+@step
+def s_mill_open():
+    if scene().fresing.model_count < 1 and time.time() - S["t"] < 120:
+        wiggle()
+        return "again"
+    with override():
+        bpy.ops.ed.undo_push(message="Ready")
+    frame_model((65, 0, 35))
+    with override():
+        bpy.ops.fresing.find_joints("INVOKE_DEFAULT", True)
+    S["t"] = time.time()
+    return 1.0
+
+
+@step
+def s_mill_found():
+    win = one_window(OP)
+    if (win is None or A().running()) and time.time() - S["t"] < 60:
+        wiggle()
+        return "again"
+    a = A()
+    doors = [r for r in a.rows() if r.name.startswith("SLIDING DOOR")]
+    check("the mill: both sliding doors as a guess, not ticked", len(doors) == 2 and not any(r.ticked for r in doors),
+          str([r.name for r in a.rows()]))
+    check("... every joint with how far it goes", all(a.way(r.id) is not None for r in a.rows()))
+    button = next((r for r in a.loose() if r.name == "RELEASE BUTTON"), None)
+    area, reg = form_shots.page(win)
+    with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=reg):
+        bpy.ops.fresing.find_joints_show("EXEC_DEFAULT", row=button.id)
+    redraw()
+    return 1.0
+
+
+@step
+def s_mill_loose():
+    check("... a part that touches nothing is shown by a click", bool(mod("blender.part_show").active())
+          and A().picked().startswith("L"), A().picked())
+    pictures("mill")
+    form_shots.key(one_window(OP), "RET")
+    S["t"] = time.time()
+    return 1.5
+
+
+@step
+def s_mill_made():
+    if (len(names()) < 4 or mod("blender.form_window").windows(OP)) and time.time() - S["t"] < 30:
+        wiggle()
+        return "again"
+    f = scene().fresing
+    k = next(k for k, j in enumerate(f.joints) if j.name.startswith("Z.ASM"))
+    f.joints_index = k
+    S["lim"] = mod("blender.joints").limits(f.joints[k])
+    check("Make sets the ways as limits", f.joints[k].use_limits and abs(S["lim"][0] + 0.092) < 2e-4
+          and abs(S["lim"][1] - 0.42) < 2e-4, str(S["lim"]))
+    mod("blender.joints").set_limits(f.joints[k], -1.0, 1.0)
+    mod("blender.panels").show_only("FRESING_PT_joints")
+    with override():
+        bpy.ops.ed.undo_push(message="Limits of its own")
+        res = bpy.ops.fresing.free_way("INVOKE_DEFAULT", True)
+    log("Find the limits:", res)
+    S["t"] = time.time()
+    return 0.5
+
+
+@step
+def s_mill_limits():
+    f = scene().fresing
+    if (mod("blender.free_way").running() or f.joints[f.joints_index].slide_max > 0.9) and time.time() - S["t"] < 30:
+        wiggle()
+        return "again"
+    lim = mod("blender.joints").limits(f.joints[f.joints_index])
+    check("Find the limits gives the joint the same", max(abs(a - b) for a, b in zip(lim, S["lim"])) < 2e-4, str(lim))
+    redraw()
+    return 1.0
+
+
+@step
+def s_mill_undo():
+    shot_root("whole_mill_limits.png")
+    _win, _area, region = view()
+    xy = (region.x + region.width // 2, region.y + region.height // 2)
+    ev("MOUSEMOVE", "NOTHING", *xy)
+    tap("Z", xy, ctrl=True)
+    return 1.5
+
+
+@step
+def s_mill_undone():
+    f = scene().fresing
+    j = f.joints[f.joints_index]
+    check("Ctrl+Z gives it back its own limits", abs(j.slide_min + 1) < 1e-5 and abs(j.slide_max - 1) < 1e-5,
+          f"{j.slide_min} {j.slide_max}")
     return 0.5
 
 

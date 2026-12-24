@@ -16,7 +16,7 @@ One machine lays the cables along one line: in the water, over the beach, throug
 
 # 0879a – How tightly it may turn (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** open – after 0868a, 0869a, 0870a · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** new `core/cable_run.py`, tests, `tasks/0879/RUN-API.md`. Reads `drive_car.Tracked`, `land_lay.py`, `soil.py`; changes none of them
 
 1. **Two smallest turns, worked out from the shapes:** tool up = on the spot, or the machine's own smallest; **tool down** = from the length of the tool and guide in the ground, their thickness, the width of the slot, and how far they sit behind the point the machine turns about. Deeper is longer, so it changes with the depth.

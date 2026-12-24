@@ -49,6 +49,8 @@ chat and gives the exact sentence to paste, with where, which model and which ef
 when the owner can start it at that moment – its brief is on `main`, every task it waits for is merged and its lane is free
 (the number of code tasks already running is **never** a reason to hold a sentence back: section "Saving usage", Round 2) – **and the task has not started yet**: no branch of it on GitHub (`git fetch --depth=1 origin '+refs/heads/*:refs/remotes/origin/*'`, then `git for-each-ref --sort=-committerdate` and the branches' last commit messages), TASKS.md not "running" or "done"; when a previous lead chat gave its sentence near its end, ask the owner before giving it again (owner, 20 Nov 2026, after 0244 got a second sentence). A task that still waits gets one plain line ("0241: after 0221 and
 0236 are merged") and **no** sentence; the lead gives the sentence in the status check where it becomes startable.
+**Exception (24 Dec 2026):** a brief may say "starts from NNNN's finished branch": NNNN is built, its full run was green and only
+the owner's OK or the train is open. The worker merges that branch into its own first and queues only when NNNN is on `main`.
 
 **The permission to push to `main` is in the start sentence** (owner, 16 Nov 2026): a web session may push only to its
 own branch unless the owner says otherwise in the chat, and a worker that stops to ask waits unseen (0164 waited over
@@ -473,6 +475,11 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
 
 ## 3. Repository layout
 
+> **Since 24 Dec 2026 a task adds no lines to this section** (three finished tasks were sent back in one night only because
+> each had added some). Its notes on new modules, in the same style, go into a file of its own: **`tasks/layout/<task>.md`**.
+> A branch that conflicts here takes `main`'s version of this file and moves its own lines there. Looking for a module that
+> is not listed below: `grep -rn "<name>" tasks/layout`. Task 0880a makes this section short and sorts the notes by area.
+
 ```
 fresing_render/            the Blender extension (Python package)
   core/                    no Blender: fasteners (DIN/ISO names), rules, RAL table, materials, size presets, templates,
@@ -705,11 +712,17 @@ fresing_render/            the Blender extension (Python package)
                            depth, round islands and breakwaters by Fresnel's knife edge), breaking, white water, run-up, the
                            fade into the open sea; ``Maps.height`` = what the scene must draw, ``save`` / ``load`` = the cache
                            file, ``key`` = its name; hand-over note tasks/0842/SHORE-API.md)
+                           place_nl.py (task 0873b: the real Dutch coast – ``plan`` = what to fetch and how many MB, ``to_rd`` / ``from_rd`` = the
+                           Dutch grid, ``TIDES`` / ``tide_at`` = average water levels of 33 gauges, ``join`` = land every 0.5 m and
+                           sea bed every 20 m as one ground (walls upright, gaps filled and said, ``Coast.sea``), ``make`` → a ``Place``;
+                           no network; hand-over note tasks/0873/COAST-NL.md, invented sheets: tools/make_test_coast.py)
                            soil.py (task 0861a: the live ground that moving parts cut, push and heap, no Blender – ``Field`` (soil, cell,
                            hard ground, "falls in again") in tiles that come as a tool goes, never changed in place, ``Tool``
                            (any mesh; ``press``, ``takes``), ``Sim.step(places, dt)``, ``amount()`` = the soil's books (0),
                            ``Film`` = a jump gives what playing gives, to the bit; looks right, is no calculation;
-                           hand-over note tasks/0861/SOIL-API.md; pictures: tasks/0861/make_sheet.py)
+                           hand-over note tasks/0861/SOIL-API.md; pictures: tasks/0861/make_sheet.py; task 0869a: ``Slot`` = a
+                           part that digs a deep, narrow slot: walls that stand, shut behind it by metres (never by time), heaps;
+                           ``Field.walls`` = where to draw them, ``Field.profile`` = bottom, walls, disturbed soil, also when shut)
                            workshop.py (task 0618: the workshop maker's geometry – a workshop is ONE settings dict
                            (corners, walls, rooms' settings, openings, columns; ``to_data`` / ``from_data``, ``FORMAT``);
                            rooms = the closed faces of the wall graph (``sync_rooms``), mitred corners, walls cut round
@@ -791,6 +804,11 @@ fresing_render/            the Blender extension (Python package)
                            river; ``Thing`` = a mesh, how much of every cell it takes up; ``picture`` = height, foam, cloud, spray;
                            ``Film`` = the same film from the same input, jumps, a memory limit; its twin on the graphics card
                            blender/moving_water_gpu.py – change both; hand-over note tasks/0862/WATER-API.md)
+                           free_way.py + joint_ways.py (task 0852j: how far a slide or a turn goes each way until something touches,
+                           from the shapes – corners on faces and edges on edges solved for the moment they meet, an end is where
+                           the clash check would call it a clash; ``joint_ways`` = the words, the limits, the end of the rail,
+                           a cutter through its workpiece, what gives way), loose_parts.py (task 0852j: the finder's parts that touch
+                           nothing go with the nearest part up to 5 cm off; a pair of sliding doors as a guess)
                            swing.py (task 0803a: loads that swing on the hook – a pendulum in real time under a moving point:
                            ``solve`` (the rope's direction per frame from where it hangs and its length), ``STYLES`` Calm 3° /
                            Lively 8° with a soft limit, ``guided`` = held by hand in the last metre at the ground, ``turn``)
@@ -807,13 +825,11 @@ fresing_render/            the Blender extension (Python package)
                            (STATE / PLAY / MARK, track, what it covers), ``drop`` / ``move`` / ``remove`` → ``Plan`` in Build's
                            whole frames, ``settle`` = which "Starts" / "Lasts" rules give way; hand-over note
                            tasks/0856/KEYS-API.md)
-                           print_model.py + print_solid / print_joints / print_pieces / print_plate / print_files / print_sheet.py (task 0871: a
-                           scale model for a 3D printer, mm on the print, exact solids with manifold3d – no voxels. ``print_model.work(job,
-                           meshes)`` → pieces, joints, notes; ``write`` = 3MF, STL, PDF sheet, read back; run as a program of its own (``main``).
-                           ``print_solid.shape`` = any mesh closed, nothing thinner than the wall; ``print_joints.make`` = HINGE / LOOSE / TURNTABLE
-                           / SLIDE / THREAD: what is taken away, added, drilled, ``check`` over the whole range, ``TooSmall.factor``;
-                           ``print_pieces.build`` = groups, pockets, cuts with dowels, ``lay`` + ``pack``; after a union or simplify call
-                           ``.as_original()``: manifold3d drags a row per old body through every later step – 80 s became 6)
+                           cable_lift.py (task 0870c: a thick cable lifted from a rack and laid over a quadrant – ``Film(line, radius,
+                           supports, lifts, over=path)`` → ``points(k)`` / ``work(k, budget)``: keeps its length, never faster than
+                           1.4 x the hook, ends exactly on ``paths.py``'s path; ``Support`` (box, ``Drum``, ``groove``, ``Rope`` =
+                           another cable, ``Ground``, a mesh), ``Lift``, ``way``; ``words()`` = what cannot be; hand-over note
+                           tasks/0870/LIFT-API.md)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -852,6 +868,14 @@ fresing_render/            the Blender extension (Python package)
                            joint of the user's is used (``fr_rig_own``); what 0836 / 0846 / 0847 read and write:
                            tasks/0847/RIG-API.md; ``ops_vehicle_rig.example`` = tests, tour set "vehicles", PC check;
                            test models tools/make_test_vehicles.py; 4 Motion > Vehicles on their wheels, Set-up window
+    track_ride.py ops_track_ride.py ui_track_ride.py  task 0868a: **machines on track sets** – core/track_ride.py (the sets on the
+                           ground, the frame on its pivots, the way of every track; no Blender), core/track_sets.py (the ONE text of a
+                           machine, which tracks make a set, checks and results in words) and here the joints (tag ``fr_tset``: per set
+                           up/down → tilt → side, per track a run joint its track Follows), Try it, the drive's hooks
+                           (``drive.PLACES``, ``MEASURES``, ``BAKE_HOOKS["*"]``), a machine on a joint of its own (``bake_joints``: keys on
+                           the joint's motion, nothing runs while playing), another ground = ``GROUNDS`` (0861b);
+                           ``ops_track_ride.set_up_test`` = tour set "tracksets", PC check; test model
+                           tools/make_test_tracksets.py; what others read: tasks/0868/TRACKSET-API.md
     linkages.py            mechanisms (task 0014): a frame on the base, one empty per link it moves (keys when
                            built, a depsgraph handler while posing), the input is a normal joint; ops_linkages.py;
                            panel 4 Motion > Mechanisms in ui_motion.py
@@ -1153,7 +1177,11 @@ fresing_render/            the Blender extension (Python package)
     ops_auto_joints.py     already, arrow lines (no Blender); ``blender/auto_joints.py`` = the model read for the finder
     ui_auto_joints.py      (``core/auto_joints.find``, in a thread with Stop; a built animation is never taken off by looking),
                            arrows (draw handlers), ``make`` = joints / cylinders / mechanisms through their own create
-                           functions in one undo step + a review run "app:find joints"; nothing is saved for the proposals
+                           functions in one undo step + a review run "app:find joints"; nothing is saved for the proposals;
+                           task 0852j: ``way`` = how far each row goes (worked out in the same thread; Make sets it as limits),
+                           ``loose`` = the parts that touch nothing
+    free_way.py ops_free_way.py  task 0852j: **Find the limits** of a joint that exists: ``Reading`` (main thread: what rides on
+                           the joint by its real parents, what gives way left out) → ``work`` (thread, no bpy) → ``apply``
     hover.py               hover highlight while picking an axis (task 0088): ``look`` = the work of one mouse move
                            (``scene.ray_cast`` + ``decals.through`` = ``cast``, the CAD face from ``fr_face_starts``,
                            ``joints.axis_from_hit``), ``start``/``on_event``/``prompt``/``pick``/``end`` for a click
@@ -1286,14 +1314,14 @@ fresing_render/            the Blender extension (Python package)
     ops_anim_bars.py       previews them, ``anim_bars`` draws, ``ops_anim_bars`` has the mouse (``KeyDrag`` writes once, at the release);
     name_sheet.py          the ghost bar for a drag from elsewhere: tasks/0856/BARS-API.md; ``name_sheet`` = many names in one draw call
                            (``blf.draw`` costs 0.14 ms a name without a graphics card)
-    print_model.py ops_print_model.py  task 0871: File > **Model for 3D printing…** – ``collect`` = the shown parts as moving bodies
-                           (which joints: ``FRJoint.print_tick / print_moves / print_style``; settings ``scene.fresing.printing``), ``Reading`` = what
-                           the window says before anything is made, ``Task`` = the child program, ``left_out`` = cylinders, hoses, cables between
-                           bodies that move; ``set_up_test_model`` (test_print.step from tools/make_test_print.py) = tour, PC check, tests
     parts.py               task 0859a: a library part in the scene = a model root with its choices only (``fr_part``: kind, version,
                            settings): ``make / change / attach / let_go / turn / to_step``; a resize writes the SAME mesh under a new name
                            (a new mesh = 1.6 s at 25k parts): keep per-mesh results under ``build.mesh_id(me)``, never ``session_uid``
                            alone; fixed to a machine = the constraint ``build.HOLD``: walk up with ``build.above(ob)``, not ``ob.parent``
+    parts_drives.py        task 0859f: parts put on each other's shafts – ``put`` (placed key on key by the kinds' ``ports(s)``, sized, held, coupled),
+                           ``run`` / ``stop`` a chain or toothed belt (``tracks.add``), ``cylinder`` (-> cylinders.py), ``change`` in place of
+                           ``parts.change``; core/parts: drives, bearings, hydraulics, chains.py (links on ``core/tracks.Loop``, the centre
+                           distance from a whole number of links); tasks/0859/DRIVES-API.md
     same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
                            points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
                            the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed
