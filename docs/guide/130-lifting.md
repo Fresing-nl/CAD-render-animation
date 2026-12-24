@@ -673,7 +673,8 @@ left carries 31.3 t: 213 kPa on its 1.2 × 1.2 m mat, 85 % of the 250 kPa entere
 
 When the path, the crane's set-up, the load or the ground change, the line above the table says **Changed since it
 was checked**: check again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
-joint or the load. Its title says the worst status, or what is missing – for example *"not entered: ground pressure"*.
+joint or the load. When a number is missing, the title
+says **missing** and the line under **Check along the path** names it, for example *"Not entered: ground pressure."*
 The 3D view shows a small **use bar** beside the hook (the crane use, coloured by the worst check
 now; the white tick is your 75 % limit). It is worked out at most five times a second while you drag, so the drag is
 not slower (measured on the test crane: 9.6 → 9.7 ms per mouse move).
@@ -696,7 +697,6 @@ against the real crane or ground: the lift must be checked and approved by a com
 - **Clearance.** How close the **boom**, the **load** and the **rigging** come to everything else in the project –
   other models, a second crane as it stands, props, the **quay**, the **ship** with her hull, rails, house and deck
   cargo, a hall's or workshop's walls and roof, fences, vehicles, trees, a mast.
-  <a id="lifting-clearance-rule"></a>
   **What carries the lift is no obstacle.** The ground, a floor or a ship's deck does not count for what is above it.
   Lower the load past the quay's edge, and the quay's wall and the ship's side count. A pallet or a cradle the load
   stands on does not count for the load. What stands **beside** the load counts from the start, also where it is

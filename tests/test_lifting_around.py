@@ -125,7 +125,7 @@ def test_a_grey_check_says_what_is_missing():
     """Before: "worst: grey"."""
     ok = P.Row("C1", "Crane use", lifting.OK)
     g = P.Row("C5", "Outrigger load", lifting.NOT_CHECKED, limit="no allowable entered")
-    assert P.headline([ok, g]) == "not entered: ground pressure"
+    assert P.headline([ok, g]) == "not entered: ground pressure" and P.headline([ok, g], short=True) == "missing"
     assert P.headline([ok, P.grey("CLR", "no meshes")]) == "not checked: clearance"
     assert P.headline([ok, g, P.Row("C2", "Sling", lifting.RED)]) == "worst: red"
     assert P.headline([ok]) == "worst: green" and P.headline([]) == "not checked"

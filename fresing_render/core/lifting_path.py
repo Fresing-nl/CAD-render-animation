@@ -591,10 +591,13 @@ def missing(rows) -> str:
     return f"not {'entered' if enter else 'checked'}: {', '.join(names)}" if pick else ""
 
 
-def headline(rows) -> str:
-    """The checks in a few words: "worst: red", or what is missing where nothing is red or amber."""
+def headline(rows, short: bool = False) -> str:
+    """The checks in a few words: "worst: red", or what is missing where nothing is red or amber (``short``, for a
+    panel's title: "missing")."""
     w = worst_of(rows)
-    return missing(rows) or "not checked" if w == lifting.NOT_CHECKED else f"worst: {COLOUR[w]}"
+    if w != lifting.NOT_CHECKED:
+        return f"worst: {COLOUR[w]}"
+    return "missing" if short else missing(rows) or "not checked"
 
 
 @dataclass

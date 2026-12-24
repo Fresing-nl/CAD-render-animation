@@ -765,7 +765,7 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             header_status(self.layout, "not checked")
             return
         w = core.worst_status(r.status for r in rs)
-        header_status(self.layout, LP.P.headline(rs), icon=STATUS_ICON[w], alert=w == core.RED, limit=28)
+        header_status(self.layout, LP.P.headline(rs, short=True), icon=STATUS_ICON[w], alert=w == core.RED)
 
     def draw(self, context):
         from . import lifting_path as LP
@@ -817,7 +817,8 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             state = "Check again: ship and quay count now." if LP.older(scene) else \
                 "Changed since the check: check again."
         else:
-            state = f"Checked: {r['evaluations']} moments."
+            words = LP.P.headline(LP.rows(scene))           # task 0852l: "Not entered: ground pressure", not "grey"
+            state = f"Checked: {r['evaluations']} moments." if words.startswith("worst: ") else f"{words[0].upper()}{words[1:]}."
         row = layout.row()
         row.alert = stale
         row.label(text=state, icon="ERROR" if stale else "INFO")
@@ -826,7 +827,7 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
         gap(layout)
         live = LP.live_rows(scene)
         body = fold(layout, "fr_lifting_live", "Now (the pose shown)", icon="TIME", closed=True,
-                    state=LP.P.headline(live).removeprefix("worst: ") if isinstance(live, list) else "–")
+                    state=LP.P.headline(live, short=True).removeprefix("worst: ") if isinstance(live, list) else "–")
         if body is not None:
             if isinstance(live, str):
                 wrap(body, context, live, icon="ERROR", alert=True)
@@ -857,7 +858,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         if row is None or row.status == core.NOT_CHECKED:
             header_status(self.layout, "not checked")
             return
-        header_status(self.layout, f"clearance {row.value}", icon=STATUS_ICON[row.status],
+        header_status(self.layout, row.value.replace("more than ", "> "), icon=STATUS_ICON[row.status],
                       alert=row.status == core.RED)
 
     def draw(self, context):
