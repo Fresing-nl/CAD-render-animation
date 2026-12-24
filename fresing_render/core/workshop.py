@@ -2922,8 +2922,9 @@ def _build_opening(T: _Topo, o: Opening):
 # task 0624: what stands in a workshop besides walls, rooms, openings and columns comes from modules of its own; each
 # gives ``plan(T, detail) -> {name: fn}``, ``changes(T, rooms, **items) -> {name}``, ``check(ws, T) -> [Problem]`` and
 # may give ``ceiling_at(T, shape, v)`` (the lowest thing under a room's roof – the lamps hang under it)
-# 0630a: workshop_site = aprons, yards, levels; 0820a: workshop_outside = canopies, docks, outside steps
-ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site", "workshop_outside")
+# 0630a: workshop_site = aprons, yards, levels; 0820a: workshop_outside = canopies, docks, outside steps; 0860c:
+# workshop_small = vents, ladders, lamps, bollards, signs … on and beside the outer walls
+ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site", "workshop_outside", "workshop_small")
 
 
 def _addons() -> list:
@@ -3183,6 +3184,8 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
             ops.add(o.id)
             out.update(f"trim {sh.r.id}" for sh in T.rooms_at(o.wall)         # task 0820a: its downpipes stand clear
                        if sh.frame.prof is not None or sh.r.gutters != "standard")                  # of the doors
+            from . import workshop_small as _small                              # task 0860c: its lamp, its bollards …
+            out |= _small.names(T, o.wall)
     for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:
             out.update((f"opening {o.id} frame", f"opening {o.id} leaf", f"apron {o.id}"))

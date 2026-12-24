@@ -17650,7 +17650,8 @@
   },
   "fr_lamp_i": {
    "files": [
-    "blender/lamps.py"
+    "blender/lamps.py",
+    "blender/maker_looks_small.py"
    ],
    "kind": "derived"
   },
@@ -17662,7 +17663,8 @@
   },
   "fr_lamp_o": {
    "files": [
-    "blender/lamps.py"
+    "blender/lamps.py",
+    "blender/maker_looks_small.py"
    ],
    "kind": "derived"
   },
@@ -20531,7 +20533,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -21081,6 +21084,12 @@
     "blender/cameras.py",
     "blender/ground_drag.py",
     "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_small": {
+   "files": [
+    "blender/maker_looks_small.py"
    ],
    "kind": "derived"
   },

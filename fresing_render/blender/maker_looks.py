@@ -562,6 +562,8 @@ def restyle(scene) -> None:
     ws = MW.get(scene)
     if ws is not None:
         after(scene, ws, set(MW.objects(scene)))
+        from . import maker_looks_small
+        maker_looks_small.restyle(scene, ws)             # task 0860c: the small things outside in the new weather
 
 
 def set_weather(scene, weather: str) -> None:
@@ -626,6 +628,8 @@ def hook() -> None:
         MW.AFTER.append(after)
     from . import maker_looks_floors                     # task 0621e: the floors' wear map at every build
     maker_looks_floors.hook()
+    from . import maker_looks_small                      # task 0860c: the small things outside, their lamps
+    maker_looks_small.hook()
 
 
 def register():
@@ -639,3 +643,5 @@ def unregister():
             lst.remove(fn)
     from . import maker_looks_floors
     maker_looks_floors.unhook()
+    from . import maker_looks_small
+    maker_looks_small.unhook()
