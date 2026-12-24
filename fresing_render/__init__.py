@@ -300,6 +300,8 @@ def register():
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
     from .blender import maker_scatter_view
     maker_scatter_view.register()            # task 0819: big woods, after the plants
+    from .blender import soil
+    soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_site, maker_site_view
@@ -583,6 +585,8 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import soil
+    soil.unregister()                        # task 0861b
     from .blender import drive, drive_dots, drive_view
     from .blender import place_sun
     place_sun.unregister()                   # task 0863e

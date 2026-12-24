@@ -2078,6 +2078,22 @@
    "code": "bf6e1f763b3656e9"
   },
   {
+   "id": "motion.soil",
+   "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented trencher and excavator: a bed of wet sand made itself under them; the share dragged down and along digs (with the time a drag step takes); the film is worked out ahead, jumps to any picture and shows there what playing shows; no soil is lost; the saved project stays small and gives the same ground when it is opened again; rendered small (processor, draft): judge the trench and its heaps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_soil",
+   "code": "fda2e2aee7e0feff"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -6796,6 +6812,24 @@
    "code": "df5a51c411c8098a"
   },
   {
+   "id": "heavy.soil",
+   "title": "Big machine: live ground dug beside it, by hand and in a film",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0861b: the invented trencher and excavator imported beside the 3,000-part machine; the share dragged 40 steps through a bed of sand; then their film worked out and played, with the ground and without it",
+   "expected": 60,
+   "shows": "Whether the live ground stays quick with a big model in the project: a drag step and a played picture with the ground, against the same picture without it, and how long the film takes to be worked out (measured on the 4-core test machine beside 11,500 objects: 9 ms more a picture, a drag step 41 ms, 100 pictures in 4 s)",
+   "not_shown": "What the graphics card draws (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_soil",
+   "code": "cbeef854210121e2"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -7441,6 +7475,7 @@
   "SEA_CABLE",
   "SEQUENCE",
   "SEQUENCE_FRAME",
+  "SOIL",
   "SPOOL",
   "SWASHPLATE",
   "SWIVEL",
@@ -7725,6 +7760,7 @@
   "motion_sea_bends",
   "motion_sea_cable",
   "motion_sea_cable_current",
+  "motion_soil",
   "motion_spool",
   "motion_swivel",
   "motion_toolchange",
@@ -8017,6 +8053,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.soil",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8301,7 +8338,8 @@
    "heavy.float",
    "heavy.maker_crane",
    "heavy.bg_workshop",
-   "heavy.crane_drag"
+   "heavy.crane_drag",
+   "heavy.soil"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -8453,6 +8491,9 @@
    ],
    "heavy.crane_drag": [
     "heavy.import"
+   ],
+   "heavy.soil": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -8586,6 +8627,7 @@
     "motion.drive",
     "animation.user_keys",
     "motion.drive_live",
+    "motion.soil",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -8870,7 +8912,8 @@
     "heavy.float",
     "heavy.maker_crane",
     "heavy.bg_workshop",
-    "heavy.crane_drag"
+    "heavy.crane_drag",
+    "heavy.soil"
    ],
    "tour": [
     "tour.build",
@@ -9055,6 +9098,8 @@
     "tour.drive",
     "tour.drive_dots",
     "tour.drive_live",
+    "tour.soil",
+    "tour.soil_hand",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9295,6 +9340,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.drive_live",
+   "motion.soil",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
