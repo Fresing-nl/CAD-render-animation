@@ -817,7 +817,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | **running** (24 Dec, `claude/gallant-lamport-jnn63w`) | tasks/0859-parts-you-can-resize.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | **running** (24 Dec, branch `claude/trusting-ride-75jitb`) | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | **running** (24 Dec, `claude/keen-lovelace-h6t945`) | tasks/0859-parts-you-can-resize.md |
-| 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | running (24 Dec) – `claude/stoic-dijkstra-xz83ep` |
+| 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | running (branch claude/stoic-dijkstra-xz83ep) | running (24 Dec) – `claude/stoic-dijkstra-xz83ep` |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – after 0859b; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – after 0859b and the sets so far; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0860b | **A generator for workshops and yards: Generate… in the Workshop tab** | worker | Opus · Medium | running (24 Dec) – `claude/peaceful-lovelace-b2va87` | tasks/0860-workshop-generator.md |
