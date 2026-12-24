@@ -22,7 +22,7 @@ the label's names come from a kept map (``forget`` drops it on rename, undo, red
 
 from __future__ import annotations
 
-from . import Kind
+from . import MARK, Kind, OnTimeLine
 
 
 
@@ -333,7 +333,14 @@ def _add(context, a, b) -> None:
     init(context.scene, a, b)
 
 
+def _check(scene, b) -> str:
+    return "" if b.scr_key else "pick a screen first"
+
+
+TIME_LINE = OnTimeLine(MARK, check=_check)
+
 KINDS = (Kind("SCREEN", 17, "Screen", "Plays, pauses or switches a screen on the model (5 Scene & Render > Screens): "
               "play from a time in its video, pause, go on, show a picture, standby or off. It lasts until the "
               "screen's next step", "FILE_MOVIE", instant_always=True, new_duration=0.0,
-              label_of=label, draw=_draw, add=_add, after=bake_all, cleared=after_clear, retimed=retimed),)
+              label_of=label, draw=_draw, add=_add, after=bake_all, cleared=after_clear, retimed=retimed,
+              time_line=TIME_LINE),)

@@ -98,7 +98,7 @@ def browser_test(fn):
         if _browser_works(tmp_path):
             return fn(tmp_path)
         for name in env.SCRIPTS[1:]:
-            text = open(os.path.join(web3d.WEB_DIR, name), encoding="utf-8").read()
+            text = env._read(name)                  # (task 0736: fr_page.js without the lines of a workshop's page)
             assert text in env.page_html("x", b"x", env.settings(env.default_choice(), [0, 0, 0], [1, 1, 1]))
             if NODE:
                 subprocess.run([NODE, "--check", os.path.join(web3d.WEB_DIR, name)], check=True)

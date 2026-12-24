@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from fresing_render.core import lifting  # noqa: E402
+from fresing_render.importer import packed  # noqa: E402
 from fresing_render.lifting_model import charts as K  # noqa: E402
 from fresing_render.lifting_model import classes as C  # noqa: E402
 from fresing_render.lifting_model import equipment as E  # noqa: E402
@@ -44,14 +45,13 @@ def test_twelve_classes_in_three_kinds():
 
 @pytest.mark.parametrize("name", NAMES)
 def test_built_in_folder(name):
-    """Each class: <class>.json (equal to a fresh make), <class>.step (one model per class), <class>.png."""
+    """Each class: <class>.json (equal to a fresh make), <class>.step.gz (one packed model per class), <class>.png."""
     folder = os.path.join(DATA, name)
-    for ext in ("json", "step", "png"):
+    for ext in ("json", "step.gz", "png"):
         assert os.path.isfile(os.path.join(folder, f"{name}.{ext}")), ext
     with open(os.path.join(folder, f"{name}.png"), "rb") as fh:
         assert fh.read(8) == b"\x89PNG\r\n\x1a\n"
-    with open(os.path.join(folder, f"{name}.step"), encoding="utf-8", errors="replace") as fh:
-        head = fh.read(4000)
+    head = packed.read_bytes(os.path.join(folder, f"{name}.step"))[:4000].decode("utf-8", "replace")
     assert "ISO-10303-21" in head and f"PRODUCT('{name}','{name}'" in head
 
 
@@ -60,9 +60,9 @@ def test_files_are_up_to_date_and_small():
     assert tool.check() == []
     total = sum(os.path.getsize(os.path.join(dp, f)) for dp, _d, fs in os.walk(DATA) for f in fs)
     # 11.4 MB before task 0425, 11.7 MB after it (parts cut round each other instead of drawn into each other)
-    # task 0807 (cranes made again, owner 22 Dec 2026: "good in close shots"): 20.5 MB with the new hooks (0807a); all 12
-    # together about 40 MB when 0807b - d are in, never above 45 MB without asking him
-    assert total < 40.0e6, f"{total / 1e6:.1f} MB: the owner's size for the 12 cranes is about 40 MB (task 0807)"
+    # task 0807 (cranes made again, owner 22 Dec 2026: "good in close shots"): 66 MB as plain files, 13.2 MB packed (0848);
+    # never above 20 MB without asking him
+    assert total < 20.0e6, f"{total / 1e6:.1f} MB: the 12 cranes stay under 20 MB (task 0848)"
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -276,9 +276,9 @@ def test_no_maker_names_anywhere():
     texts = []
     for dp, _d, fs in os.walk(DATA):
         for f in fs:
-            if f.endswith((".json", ".step")):
-                with open(os.path.join(dp, f), encoding="utf-8", errors="replace") as fh:
-                    texts.append((f, fh.read()))
+            if f.endswith((".json", ".step.gz")):
+                texts.append((f, packed.read_bytes(os.path.join(dp, f.removesuffix(".gz"))).decode("utf-8", "replace")))
+    assert len(texts) == 24
     src = os.path.join(ROOT, "fresing_render", "lifting_model")
     for f in os.listdir(src):
         if f.endswith(".py"):

@@ -35,6 +35,8 @@ from . import build, logic
 MENU = "VIEW3D_MT_object_context_menu"
 HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
        "face": -1,            # task 0658: the polygon under the click (a merged object's member for Find in)
+       "copy": "",            # task 0798: a light copy of a pattern under the click
+       "prop": "",            # task 0840b: a prop for scale under the click
        "ray": None}           # task 0553c: (area pointer, mouse in the region, ray origin, direction) of the right-click
 DRAWN = [0]                  # the Fresing menu drawn (tests, the PC check)
 REFS: list = [None, None]    # the part and target of the last right-click (task 0658; read through ``ref``)
@@ -53,10 +55,14 @@ ON_PART = ("Find in", "Zoom to it",
            "Drag over the ground",                                # task 0797 ("Drag 'NAME' over the ground": its machine)
            "Copy", "Paste here",                                  # task 0293 (Paste here once something was copied)
            "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
+           "Pattern…",                                            # task 0798
+           "Let it float",                                        # task 0840b ("Take it out of the water" once it floats)
            "Remove…")                                             # task 0292
+ON_PROP = ("Let it float", "Drag over the ground", "Zoom to all", "Show all", "Paste")       # task 0840b
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
-                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…")
+                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…",
+                "Let it float")
 
 
 def _quiet() -> bool:
@@ -136,8 +142,12 @@ def pick(context, hit) -> None:
     scene = context.scene
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
-    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None)
+    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="", prop="")
     REFS[:] = [None, None]
+    if hit and not is_client and hit[0].get("fr_pattern"):       # task 0798: a pattern's light copy
+        from . import ops_pattern
+        HIT["copy"] = hit[0].name
+        ops_pattern._select_only(context, hit[0])
     if ob is not None:
         target = target_of(scene, ob)
         REFS[:] = [ob, target]           # task 0658: Find in takes them as they are (a name lookup costs ~8 ms at 100k)
@@ -148,6 +158,16 @@ def pick(context, hit) -> None:
         else:
             from . import lock
             lock.LAST_PICK[0] = ob.name      # task 0421: Measure's size follows the last click there too
+    elif hit and not is_client and not HIT["copy"]:              # task 0840b: a prop for scale, selected as a left click does
+        from . import ground_drag
+        prop = ground_drag._top_prop(hit[0])
+        if prop is not None:
+            HIT.update(prop=prop.name, point=tuple(hit[2]))
+            for o in list(context.selected_objects):
+                o.select_set(False)
+            if prop.visible_get() and not prop.hide_select:
+                prop.select_set(True)
+                context.view_layer.objects.active = prop
     HIT["hidden"] = anything_hidden(scene)
 
 
@@ -177,6 +197,21 @@ def _shows(scene, fid: str) -> bool:
     return workspaces.shows(scene, fid)
 
 
+def _draw_copy(layout, context, name: str) -> bool:
+    """Task 0798: the entries on a pattern's light copy (it has no parts: no part entries)."""
+    from . import pattern, ui_pattern
+    p, c = pattern.of_copy(context.scene, bpy.data.objects.get(name))
+    if c is None:
+        return False
+    layout.label(text=f"Light copy of {pattern.name_of(p.source)}", icon="OUTLINER_OB_EMPTY")
+    layout.separator()
+    ui_pattern.draw_copy(layout, context, p, c)
+    layout.separator()
+    layout.operator_context = "INVOKE_DEFAULT"
+    layout.operator("fresing.pattern", text="Change the pattern…", icon="MOD_ARRAY").key = p.key
+    return True
+
+
 def _draw(self, context):
     """The Fresing menu in place of Blender's own object menu (outside Full access, Object Mode)."""
     if context.mode != "OBJECT" or not _quiet():
@@ -189,7 +224,19 @@ def _draw(self, context):
     layout = self.layout
     layout.operator_context = "EXEC_DEFAULT"
     ob = ref(1, HIT["target"]) if HIT["target"] else None       # (task 0658: no name lookup per draw)
+    if HIT.get("copy") and _draw_copy(layout, context, HIT["copy"]):
+        return None
     if ob is None:
+        prop = bpy.data.objects.get(HIT["prop"]) if HIT["prop"] else None
+        if prop is not None:                     # task 0840b
+            layout.label(text=prop.name, icon="OBJECT_DATA")
+            layout.separator()
+            _draw_float(layout, context, prop)
+            if _shows(context.scene, "structure.place"):
+                layout.operator_context = "INVOKE_DEFAULT"
+                layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")
+                layout.operator_context = "EXEC_DEFAULT"
+            layout.separator()
         layout.operator("fresing.ctx_zoom", text="Zoom to all", icon="VIEWZOOM").part = ""
         layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")
         from . import ops_copy                   # task 0293: a copy beside the original
@@ -244,6 +291,12 @@ def _draw(self, context):
     layout.operator_context = "INVOKE_DEFAULT"
     if _shows(sc, "structure.use_setup_on") and build.logical_parent(ob) is not None:     # task 0769
         layout.operator("fresing.use_setup_on", text="Use this set-up on…", icon="LINKED").source = ob.name
+    if _shows(sc, "structure.pattern"):          # task 0798: copies in a row, grid, circle or line; one of them
+        layout.operator("fresing.pattern", text="Pattern…", icon="MOD_ARRAY").source = ob.name
+        from . import pattern, ui_pattern
+        p, c = pattern.of_copy(sc, ob)
+        if c is not None:
+            ui_pattern.draw_copy(layout, context, p, c)
     if _shows(sc, "structure.split_bodies"):     # task 0760: a part of several bodies, and the way back
         from . import bodies
         part = ref(1, HIT["part"]) if HIT["part"] else ob
@@ -252,10 +305,23 @@ def _draw(self, context):
         elif bodies.split_parent(part) is not None or bodies.is_split(ob):
             layout.operator("fresing.one_part_again", text="One part again…", icon="MESH_CUBE").part = (
                 part.name if bodies.split_parent(part) is not None else ob.name)
+    _draw_float(layout, context, ob)             # task 0840b
     if _shows(sc, "structure.remove"):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
     return None
+
+
+def _draw_float(layout, context, ob) -> None:
+    """Task 0840b: Let it float, or out of the water again."""
+    from . import floaters
+    if not _shows(context.scene, "offshore.float"):
+        return
+    layout.operator_context = "EXEC_DEFAULT"
+    if floaters.item_of(context.scene, ob) is not None:
+        layout.operator("fresing.float_remove", text="Take it out of the water", icon="MOD_OCEAN").selected = True
+    else:
+        layout.operator("fresing.float_add", text="Let it float", icon="MOD_OCEAN")
 
 
 def drag_text(context) -> str:
@@ -419,7 +485,8 @@ class FRESING_OT_view_menu(bpy.types.Operator):
         if scene is None or getattr(scene, "fresing", None) is None:
             return False
         from .maker_roads_view import point_under
-        if point_under(context):                # task 0629c: a right click on a road's point pins its height
+        from . import drive_view
+        if point_under(context) or drive_view.under(context):    # task 0629c / 0846c: a road's point, a path has its own
             return False
         try:                                    # a Blender user who chose right-click select keeps Blender's
             kc = context.window_manager.keyconfigs.active
@@ -432,7 +499,7 @@ class FRESING_OT_view_menu(bpy.types.Operator):
     def invoke(self, context, event):
         from .ops_motion import _raycast, over_panel
         OPENED[0] += 1
-        hit = None if over_panel(context, event) else _raycast(context, event)
+        hit = None if over_panel(context, event) else _raycast(context, event, copies=True)
         pick(context, hit)
         remember_ray(context, event if hit is not None else None)
         open_menu(context)

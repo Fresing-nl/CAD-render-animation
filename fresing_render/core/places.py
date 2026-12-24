@@ -24,6 +24,7 @@ SECTIONS = {
 PLACES = {
     # 2 Structure
     "FRESING_PT_place": ("FRESING_PT_structure", "Place"),
+    "FRESING_PT_patterns": ("FRESING_PT_structure", "Patterns"),          # task 0798
     "FRESING_PT_cleanup": ("FRESING_PT_structure", "Clean-up"),
     "FRESING_PT_visibility": ("FRESING_PT_structure", "Visibility sets"),
     # 3 Looks
@@ -53,10 +54,14 @@ PLACES = {
     "FRESING_PT_cables": ("FRESING_PT_motion", "Cables and paths"),
     "FRESING_PT_spools": ("FRESING_PT_motion", "Drums and carousels"),
     "FRESING_PT_tracks": ("FRESING_PT_motion", "Tracks and belts"),
+    "FRESING_PT_vehicles": ("FRESING_PT_motion", "Vehicles on their wheels"),
+    "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
+    "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
     # 5 Scene & Render, in the order the work goes (0062): surroundings, camera, saved scenes, outputs
     "FRESING_PT_weather": ("FRESING_PT_scene", "Weather & time"),
     "FRESING_PT_vessel_motion": ("FRESING_PT_scene", "Vessel motion"),
     "FRESING_PT_vessel_work": ("FRESING_PT_scene", "Vessel at work"),
+    "FRESING_PT_floaters": ("FRESING_PT_scene", "Let it float"),          # task 0840b
     "FRESING_PT_props": ("FRESING_PT_scene", "Props for scale"),
     "FRESING_PT_screens": ("FRESING_PT_scene", "Screens"),                # task 0579b1
     "FRESING_PT_house": ("FRESING_PT_scene", "House from House Planner"),

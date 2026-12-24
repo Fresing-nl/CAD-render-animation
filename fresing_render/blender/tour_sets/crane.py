@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.636", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.660", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -94,6 +94,7 @@ def build_crane(b: Build):
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
     step_bars(sc, _animation(b, BARS_ANIM, "Tour view"))         # task 0480d
+    key_bars(sc, _animation(b, KEYS_ANIM, "Tour view"))          # task 0856c
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
@@ -511,6 +512,64 @@ def _check_step_bars(scene):
     _check(scrub.mode == "motion", f"the trolley's scrub shows the plain frame ({scrub.mode})")
     scrub.end(keep=True)
     return f"2 bars in 1 row; dragged 1 s the trolley followed (3 s), Esc put both back; scrub '{scrub.mode}'"
+
+
+def _as_moves(scene) -> None:
+    scene.fresing.bars_view = "MOVES"
+
+
+KEYS_ANIM = "Drag a pose on the time line"
+KEYS_POSES = {"At rest": (0.0, 0.0), "Lifted": (30.0, 0.0), "Reached out": (30.0, TROLLEY_RUN)}
+
+
+def key_bars(scene, a) -> None:
+    """Task 0856c: three saved poses put on the time line at 1, 3 and 5 s, drawn as States."""
+    from .. import joints, key_states, states
+    for name, (boom, run) in KEYS_POSES.items():
+        joints.set_value(joints.find(scene, "Boom"), math.radians(boom))
+        joints.set_value(joints.find(scene, "Trolley"), run)
+        states.save_pose(scene, name)
+    states.reset_pose(scene)
+    for name, t in (("Lifted", 1.0), ("Reached out", 3.0), ("At rest", 5.0)):
+        got = key_states.drop(scene, a, key_states.pose(name), t)
+        _check(got.ok, f"'{name}' did not go on the time line: {got.refused}")
+    a.blocks_index = 1
+
+
+def _as_states(scene) -> None:
+    scene.fresing.bars_view = "STATES"
+
+
+def _check_key_bars(scene):
+    """Three keys; the middle one dragged to 4 s: only a ghost before the release, then both moves beside it follow;
+    dragged past its neighbour it stops one frame before it. Everything is put back."""
+    from ...core import anim_bars as core
+    from .. import anim_bars, animation, ops_anim_bars
+    a = scene.fresing.animations.get(KEYS_ANIM) or animation.active(scene)
+    stale = scene.get(animation.STALE)
+
+    def ends():
+        return [(round(b.start, 2), round(b.start + b.duration, 2)) for b in a.blocks]
+
+    def drag(t):
+        d = ops_anim_bars.KeyDrag(scene, a, 1, core.KEY, a.blocks[1].start + a.blocks[1].duration, 50.0)
+        d.to(t, free=True)
+        return d
+    keys = [(b.label, round(b.end, 2)) for b in anim_bars.state_bars(scene, a)]
+    _check(keys == [("Lifted", 1.0), ("Reached out", 3.0), ("At rest", 5.0)], f"the keys are {keys}")
+    was = ends()
+    d = drag(4.0)
+    _check(ends() == was and d.ghost is not None and d.ghost.at == 4.0, "the drag wrote something before its release")
+    d.finish(build=False)
+    moved = ends()
+    far = drag(9.0)
+    drag(3.0).finish(build=False)
+    if not stale and animation.STALE in scene:
+        del scene[animation.STALE]                 # the tour's project as Go left it
+    _check(moved == [(0.0, 1.0), (1.0, 4.0), (4.0, 5.0)], f"dragged to 4 s the steps are {moved}")
+    _check(round(far.ghost.at, 2) == 4.96, f"dragged past its neighbour it stands at {far.ghost.at:.2f} s, not 4.96 s")
+    _check(ends() == was, f"back at 3 s the steps are {ends()}")
+    return "3 keys; the middle one dragged to 4 s took both moves along, past its neighbour it stopped at 4.96 s"
 
 
 def _check_ride_whole(scene):
@@ -1210,8 +1269,18 @@ stop("step_bars", MOTION, HUB_SET, "Steps as bars on the time line",
      "row. Try it: drag the boom's bar to the right – the trolley's bar follows (it starts after the one above) and "
      "the animation is built again at once; drag a bar's right end to make it last longer; drag the small light "
      "handle at a bar's left end to play only that step under the mouse. Ctrl+Z puts a move back.",
-     where="the time line (6 Animation > Steps on the time line)", since="0.2.401", animation=BARS_ANIM, play=True,
-     check=_check_step_bars, auto="clip", order=430)
+     where="the time line (6 Animation > Steps on the time line, Drawn as: Moves)", since="0.2.401", animation=BARS_ANIM,
+     play=True, setup=_as_moves, check=_check_step_bars, auto="clip", order=430)
+
+stop("key_bars", MOTION, HUB_SET, "Drag a pose on the time line",
+     "The boom goes up, the trolley runs out, then both go back. On the time line each saved pose is a key with its name "
+     "at the moment the crane is there; the bar before it is the move to it. Try it: drag the key 'Reached out' to "
+     "the right – the move to it gets longer, the way back shorter, and the words beside the mouse say the time. It "
+     "lands on half seconds (Shift: free) and stops at its neighbours. Ctrl + drag puts the same pose there once "
+     "more; X with the mouse over a key takes it away; Ctrl+Z puts it back. Moves / States at the right end of the time "
+     "line's header changes the drawing.",
+     where="the time line (6 Animation > Steps on the time line, Drawn as: States)", since="0.2.660", animation=KEYS_ANIM,
+     play=True, setup=_as_states, check=_check_key_bars, auto="clip", order=435)
 
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
@@ -1334,8 +1403,9 @@ stop("shapes", OUT, HUB_SET, "Upright 9:16 and square 1:1",
 
 stop("quicklook", OUT, HUB_SET, "Quick look and a piece of film",
      "Make > Animation, the animation 'Queue video': 'Only a piece of the film' is on, From 0.1 s To 0.3 s, and the line "
-     "under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4 in seconds): an MP4 of only that piece, "
-     "drawn as the 3D view draws it, is in the Renders folder a few seconds later (Open beside the button plays it). "
+     "under them says 'Renders 0.1 – 0.3 s' and how many frames. Press Quick look (MP4, …; the two buttons under it pick Solid or Material preview): an MP4 of only that piece, "
+     "drawn as the 3D view draws it, is in the Renders folder a little later (Open beside the button plays it). Meanwhile "
+     "the row says 'Quick look 3 of 6, about 5 s left' and Cancel (or Esc) stops it. "
      "Render animation says 'about … on this PC' when it starts.",
      where="Make > Animation", animation="Queue video", setup=_quick_look_piece, check=_check_quick_look,
      since="0.2.371", order=1410)

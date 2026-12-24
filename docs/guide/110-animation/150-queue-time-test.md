@@ -5,10 +5,16 @@
    – 1080 × 1350 at 1080p –, or **9:16** upright for phones; the
    **Finishing** fold has the framing for the last two),
    **File** (**MP4 video**, plus the single frames; or **PNG frames only**) and **Quality**.
-2. First check the motion with Quality **Fast preview (EEVEE)**: minutes instead of hours. Render the
-   real video with **Preview** or **Final**.
-3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows
-   how long the whole video will take. The test frame is kept, so you can check the look. While it renders the box
+   The line under them names the **camera** of the film. It is the one you look through: pick another in 5 Scene &
+   Render > Camera, also when the animation is built already, and the film uses that one. A film with a start scene or
+   Camera steps has its own: "The film uses Camera 1 (start scene)". To start a film with Camera steps from another
+   camera, stop the animation (the **X**), pick the camera, then Build & play.
+2. First check the motion with [Quick look](#quick-look), or with Quality **Fast preview (EEVEE)**: minutes instead of
+   hours on a PC with a graphics card. Without one Fast preview is slower than **Draft**: the row then says
+   **Slow here**, and a click on that picks Draft. Render the real video with **Preview** or **Final**.
+3. **Time test:** and the film's name renders the first frame and a typical one with these settings, then shows
+   how long the whole video will take. The length and frames count the title and end card everywhere; the cards take no
+   render time, so the result also says how many frames are rendered. The test frame is kept, so you can check the look. While it renders the box
    says "frame 1 of 2" with the time left, and **Stop the Time test** (or Esc over the side panel) ends it. If you
    change Quality, Size or the piece afterwards, the old result turns grey with "Changed – test again". When it says
    more than half an hour, **Too long?** offers **Quick look** and **From – to** right beside it.
@@ -29,20 +35,33 @@ gives the piece's own time ("130.0 s per frame: about 17 min for 8 frames"), and
 of another piece, another quality or another size says **Changed – test again**.
 
 <a id="quick-look"></a>
-#### Quick look: the motion as an MP4 in seconds
+#### Quick look: the motion as an MP4
 
-**Quick look (MP4 in seconds)**, above **Time test** in **Make > Animation**, saves the 3D view's own drawing through
-the animation's camera as an MP4 in the Renders folder – the whole film, or only the piece above. It is the 3D view's
-look (Solid or Material preview; a **Live preview** view is recorded as Material preview), not a real render: use it to
-check the motion, the camera and the timing, or to send a colleague a first look. It is 540 px on its short side in the
-video's shape, without the view's grid and arrows. It builds the animation first when it is not built yet; the 3D view
-is put back as it was afterwards, and **Ctrl+Z** takes that Build back. **Open** beside the button opens the last quick look. Measured on a 4-core test
-machine without a graphics card (its 3D view drawn by the processor): the test crane's 4 s film (97 frames) in 17 s, a
-piece of 1 s in 4 s; the 11,228-part stress model's 5 s film in 4.7 min – a real Draft render of it would take about
-2 hours there. With a graphics card the 3D view draws much faster (not measured yet). It needs the app's window: in a
-background run (the PC check on a server) it says so and makes nothing. Since 0.2.384 the quick look has the
-finished video's title card, end card, logo, captions and labels on it, in the same places (a piece leaves the cards
-out, as Render animation does).
+**Quick look (MP4, Solid)** or **(MP4, Material preview)**, above **Time test** in **Make > Animation**, saves the 3D
+view's own drawing through the animation's camera as an MP4 in the Renders folder – the whole film, or only the piece
+above. It is not a real render: use it to check the motion, the camera and the timing, or to send a colleague a first
+look. It is 540 px on its short side in the video's shape, without the view's grid and arrows, and has the finished
+video's title card, end card, logo, captions and labels in the same places (a piece leaves the cards out, as Render
+animation does).
+
+- **What it draws:** the button's name says it, the two buttons under it change it. **Solid** shows the plain shapes in
+  their colours and is the quickest. **Material preview** shows the materials with a simple light. With a graphics card
+  it starts with what your 3D view shows; **without a graphics card it is Solid**, because the processor needs 6 to 8
+  times longer for Material preview.
+- **While it runs** the row says "Quick look 120 of 526, about 2 min left". **Cancel** under it, or **Esc**, stops it:
+  no half film is written, the last Quick look stays, and the 3D view and the frame are as before. You can keep looking
+  round in the 3D view meanwhile; Ctrl+Z waits until it is done, and the queue starts after it. When you change the film
+  while it runs, it stops and says so.
+- **When it takes longer than about 2 minutes** it says so after the first pictures. In Material preview it then offers
+  **Solid** with the time that takes: a click starts again in that look; otherwise a shorter piece of the film is the quicker way.
+
+It builds the animation first when it is not built yet, and **Ctrl+Z** takes that Build back. **Open** beside the button
+opens the last quick look. Measured on a 4-core test machine
+without a graphics card: the test crane 0.3 s a picture in Solid and 2.1 s in Material preview, an 11,500-part model
+3 s and 11 s. With a graphics card it is much quicker; the PC check's line "Quick look, a piece of the film" says the
+number for your PC.
+
+<img class="panel" src="img/quick_look.png" alt="Make > Animation twice: before Quick look, with Solid picked, and at picture 3 of 97 with Solid and Cancel under the progress">
 
 <a id="email-clip"></a>
 #### Short clip for e-mail

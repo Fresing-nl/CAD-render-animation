@@ -4,7 +4,7 @@ whole model or of one subassembly. Right after a Take apart of it, that step pla
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -88,6 +88,14 @@ def picked(context, b) -> None:
     b.cad_whole = False                         # picked a subassembly: only its joints go back
 
 
+def _check(scene, b) -> str:
+    return "" if b.cad_whole or b.target_uid else "pick a subassembly first (or tick Whole model)"
+
+
+TIME_LINE = OnTimeLine(STATE, ("motion",), covers=(("xview",), ("parts",)), check=_check,
+                       name_of=lambda b: "CAD position" if b.cad_whole else "")
+
 KINDS = (Kind("CAD", 13, "Back to CAD", "Brings every joint (of the whole model or of one subassembly) back to where the "
               "CAD file has it, and moved parts back to their places, over the step's duration: undoes a pose",
-              "LOOP_BACK", motion=True, label_of=label, bake=bake, draw=draw, add=add, picked=picked),)
+              "LOOP_BACK", motion=True, label_of=label, bake=bake, draw=draw, add=add, picked=picked,
+              time_line=TIME_LINE),)

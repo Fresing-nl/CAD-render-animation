@@ -26,6 +26,10 @@ View: a mechanism, a CNC gantry and two samples with wires on drums and moving p
 (`fresing_practice.json` in Blender's settings folder). The Offshore workspace's Learning hub lists the Cable lay
 lessons too.
 
+When you **stop** a lesson or open another project, the pictures and videos that the lesson's steps put in the render
+queue and that have not rendered yet are taken out of it again, so they do not render together with your own work. Your
+own renders stay.
+
 <a id="learn-basics"></a>
 ### Basics – how the app works
 
@@ -143,11 +147,10 @@ play makes it again for the new sea –, a Draft picture and the video **At sea*
 thrusters: the Learning hub's workboat (Vessel at work) shows those.
 
 <a id="learn-second-end"></a>
-**The second end over the quadrant** – lesson (10 steps) on the moving-cable test model – a gantry over the stern with a
-tilting hanger and a block with a sheave, standing in for the quadrant – with a pulley rig beside it: the cable end read
-and put **Into the sea** (the hang-off moves from the horn to the sheave), the lift wire with **Winch keeps it tight**, the
-end **let go** at 9.2 s so it lies on the seabed as the vessel sails on, a drawn guide wire with the pulley ticked **Only
-when the cable reaches it**, the frame tilting, Build & play.
+**The second end over the quadrant** – lesson (8 steps) on the workboat with its lay line: the cable's
+[second end](#second-end) comes off the carousel after 5 m, the quadrant is added as **a wheel it reaches later**, **holds
+the end**, goes down 20 m of water and **lets go** at 20.4 s; the end settles on the seabed, Build & play. One cable all the
+way; the app moves the vessel on by itself.
 
 <a id="learn-lay-film"></a>
 **A lay as a client film** – lesson (12 steps) on the finished lay of **Lay vessel**: a lead motion that pays the cable out,

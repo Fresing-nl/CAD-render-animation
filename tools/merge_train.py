@@ -43,7 +43,8 @@ DRIVER_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py", "fresing_re
                 "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py",
                 # task 0792: the lists every task adds rows to (tools/shared_lists.py ROWS)
                 "tests/data/guide_questions.json", "docs/SEARCH-WORDS.md", "tests/data/tour_set_seconds.json",
-                "tests/data/compat/fields.json", "tools/ci_times.json", "tools/ci_layout_times.json")
+                "tests/data/compat/fields.json", "tools/ci_times.json", "tools/ci_layout_times.json",
+                "TASKS.md")                       # task 0853: row by row (tools/task_list.py)
 #: the files ``recount`` looks at (counts, not version lines)
 COUNT_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py")
 
@@ -205,8 +206,21 @@ def merge_driver(o: str, a: str, b: str, path: str = "") -> int:
             with open(a, "w", encoding="utf-8", newline="") as fh:
                 fh.write(merge_files(base, ours, theirs)[0])
             return 1
+    elif path == "TASKS.md":                                                # task 0853: row by row
+        import task_list
+        clashes = []
+
+        def words(*three):
+            got = merge_lines(*three)
+            if got is None:
+                clashes.append("the text round the tables")
+            return got if got is not None else three[1]
+        text = task_list.merge(base, ours, theirs, words, side="ours", clashes=clashes)
+        if clashes:                                  # who is the task? --settle knows (ours), the train too
+            text = None
     if text is None:
         text, left = merge_files(base, ours, theirs)
+        left = max(left, path == "TASKS.md")
     with open(a, "w", encoding="utf-8", newline="") as fh:
         fh.write(text)
     return 1 if left else 0
@@ -268,12 +282,13 @@ def settle(cwd: str = ROOT, log=print) -> int:
     ours, theirs = git("rev-parse", "HEAD", "MERGE_HEAD", cwd=cwd).stdout.split()[:2]
     lists = shared_lists.Expected(cwd)
     lists.add(shared_lists.bases(cwd, ours, theirs), ours, theirs, person=True)
+    rows = settle_tasks(cwd, ours, theirs, "ours", person=True)            # task 0853
     left = _unmerged(cwd)
     if left:
         log("\n".join(lists.settled + ["For you to settle: " + ", ".join(left)
                                        + " – then git add, and --settle once more."]))
         return 1
-    bad = lists.write_again() or [x for x, _ in lists.problems()]
+    bad = rows + (lists.write_again() or [x for x, _ in lists.problems()])
     if lists.want:
         git("add", "-u", "--", *lists.want, cwd=cwd, check=False)
     log("\n".join(lists.settled + (["NOT settled: " + x for x in bad] + [MEANT] * bool(bad) or
@@ -289,6 +304,12 @@ TRAIN = "tasks/TRAIN.md"
 MERGING = "tasks/MERGING.md"
 K = 6                                             # tasks per train at most (study 0584: 6 at a 15-min run = ~250 a day)
 RERUNS = 2                                        # a red train's failed jobs are re-run at most this often ...
+TRIES = 4                                         # a write to main that main's next push beat: tried so often in a row
+BUILDS = 3                                        # a train whose main got new code while it was built: built so often
+WAKES = 5                                         # the train starts its own next step at most so often in a row
+AGAIN, LATER = 2, 3                               # a step's inner answers (task 0835j): lost to main's next push / GitHub
+                                                  # could not be asked – nothing outside will wake the train for either
+STOP_READ = 8                                     # the logs of so many stopped pieces are read (a cancelled run has 150)
 NO_RUN_MIN = 20                                   # a train pushed this long ago with no run: something is wrong
 TASK_NO = r"\d{4}(?:[a-z][a-z0-9]*)?"             # = ci_status.TASK_NO (task 0654)
 WHEN = r"\d{1,2} \w{3} \d{1,2}:\d{2}"
@@ -315,7 +336,7 @@ TRAIN_HEAD = (
 #: liftdrawing and lessoni checks steady and took them out; left: a segfault at teardown (project files) and two
 #: real-app pieces no task has looked at yet
 FLAKY = ("tests/test_project_files.py", "switch", "quiet")
-DOC_PATHS = ("TASKS.md", "tasks/")                # a conflict only here is settled for the task (its own row)
+DOC_PATHS = ("TASKS.md", "tasks/")                # a conflict only here is settled for the task
 VERSION_ONLY = re.compile(r"\d+\.\d+\.\d+\Z")
 
 
@@ -389,6 +410,13 @@ def write_train(state: dict, log_add=()) -> str:
     return out
 
 
+def _any_tasks_mark(state: dict) -> bool:
+    """Is the mark ``main red`` the one of a test that failed whatever tasks rode (task 0835j)? Said by the log line of
+    its run – the line itself has no room for it: an older checkout's --queue writes it again as it knows it."""
+    mark = state.get("main_red")
+    return bool(mark) and any(LOOKS in x and f"red in run {mark['run']} " in x for x in state["log"])
+
+
 def train_enqueue(state: dict, entry: dict) -> dict:
     """A task queued again (a new green commit) keeps its place; a new one goes to the end. A task on the train now
     is refused by the caller, not here."""
@@ -424,9 +452,86 @@ def green_commit(env, branch: str, head: str) -> tuple[str, dict | None]:
 
 # ------------------------------------------------------------------ the batch (a local git worktree; no network)
 
+def merge_words_of(base: str, ours: str, theirs: str, task_side: str = "theirs") -> str:
+    """The text of a document both sides changed: neighbouring lines both kept; the same line: the task's words win."""
+    text = merge_lines(base, ours, theirs)
+    if text is not None:
+        return text
+    with tempfile.TemporaryDirectory() as d:
+        paths = []
+        for n, txt in (("ours", ours), ("base", base), ("theirs", theirs)):
+            paths.append(os.path.join(d, n))
+            with open(paths[-1], "w", encoding="utf-8", newline="") as fh:
+                fh.write(txt)
+        return subprocess.run(["git", "merge-file", "-p", f"--{task_side}", *paths], capture_output=True, text=True,
+                              encoding="utf-8").stdout
+
+
+def settle_tasks(cwd: str, ours: str, theirs: str, task_side: str = "theirs", person: bool = False) -> list[str]:
+    """Task 0853: in (or right after) the merge of ``theirs`` into ``ours``: TASKS.md, when both sides changed it, is
+    merged row by row (``tools/task_list.py``) and staged – also when git called it clean. ``person``: a person makes
+    this merge; a list git has no conflict in (any more) is theirs and only compared. [] or the rows that are lost."""
+    import task_list
+    from shared_lists import UNREADABLE, blob
+    o, t = (blob(cwd, r, task_list.PATH) for r in (ours, theirs))
+    if o is None or t is None:
+        return []                                                 # no such file on one side: git's / _settle_docs' work
+    try:
+        b = tasks_base(cwd, ours, theirs)
+        for text in (o, t):
+            task_list.parse(text)                                 # not UTF-8: said, never a list without rows
+        if o == t or b in (o, t):
+            return []
+        if person and task_list.PATH not in _unmerged(cwd):
+            with open(os.path.join(cwd, task_list.PATH), encoding="utf-8", newline="") as fh:
+                return [f"{task_list.PATH}: {x}" for x in task_list.lost(b, o, t, fh.read(), by_hand=True)]
+        text = task_list.merge(b, o, t, lambda *x: merge_words_of(*x, task_side), side=task_side)
+        gone = task_list.lost(b, o, t, text)
+    except UNREADABLE as exc:
+        gone, text = [str(exc)], None
+    if gone:
+        return [f"{task_list.PATH}: {x}" for x in gone]
+    with open(os.path.join(cwd, task_list.PATH), "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    git("add", "--", task_list.PATH, cwd=cwd)
+    return []
+
+
+def tasks_base(cwd: str, ours: str, theirs: str) -> str:
+    """TASKS.md where the two commits parted; with several such places, their own merge (as git makes one)."""
+    import task_list
+    from shared_lists import bases, blob
+    commits = bases(cwd, ours, theirs).split()
+    text = (blob(cwd, commits[0], task_list.PATH) or "") if commits else ""
+    for c in commits[1:]:
+        other = blob(cwd, c, task_list.PATH) or ""
+        if other != text:
+            text = task_list.merge(tasks_base(cwd, commits[0], c), text, other, merge_words_of)
+    return text
+
+
+def landed_rows(cwd: str, tasks, version: str, titles: dict | None = None) -> bool:
+    """TASKS.md in the work tree: every task that lands gets its one row under Done, with ``version`` ('' = none)."""
+    import stamps
+    import task_list
+    path = os.path.join(cwd, task_list.PATH)
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, encoding="utf-8", newline="") as fh:
+            old = fh.read()
+    except UnicodeDecodeError:
+        raise TrainError(f"{task_list.PATH} is not UTF-8 text – save it as UTF-8", list(tasks)[:1]) from None
+    new = task_list.landed(old, tasks, version, stamps._read(cwd, stamps.CHANGELOG), titles)
+    if new != old:
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(new)
+    return new != old
+
+
 def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
-    """In a merge stopped on conflicts: every conflicted file under DOC_PATHS is settled – edits of neighbouring lines
-    (two tasks' rows in TASKS.md) both kept, an edit of the same line takes the TASK's words (``task_side``: "theirs"
+    """In a merge stopped on conflicts: every conflicted file under DOC_PATHS is settled (TASKS.md by ``settle_tasks``
+    before this, row by row) – edits of neighbouring lines both kept, an edit of the same line takes the TASK's words (``task_side``: "theirs"
     when a task is merged into the train, "ours" when main is merged into the first task – git merge-file --ours /
     --theirs; the rest of the other side's edits stay). Returns the conflicted files left (not documents)."""
     left = []
@@ -447,18 +552,8 @@ def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
                     fh.write(own.stdout)
                 git("add", f, cwd=cwd)
             continue
-        base = stages[1].stdout if not stages[1].returncode else ""
-        text = merge_lines(base, stages[2].stdout, stages[3].stdout)      # neighbouring rows: both kept
-        if text is None:                                                  # the same row: the task's own words win
-            with tempfile.TemporaryDirectory() as d:
-                paths = []
-                for n, txt in ((2, stages[2].stdout), (1, base), (3, stages[3].stdout)):
-                    p_ = os.path.join(d, str(n))
-                    with open(p_, "w", encoding="utf-8", newline="") as fh:
-                        fh.write(txt)
-                    paths.append(p_)
-                text = subprocess.run(["git", "merge-file", "-p", f"--{task_side}", *paths], capture_output=True,
-                                      text=True).stdout
+        text = merge_words_of(stages[1].stdout if not stages[1].returncode else "", stages[2].stdout, stages[3].stdout,
+                              task_side)
         with open(os.path.join(cwd, f), "w", encoding="utf-8", newline="") as fh:
             fh.write(text)
         git("add", f, cwd=cwd)
@@ -492,7 +587,9 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
         raise Later(f"git could not merge {sha[:8]} at all: {(r.stderr or r.stdout).strip()[-300:]}")
     before = lists.copy() if lists else None
     clash = lists.add(bases(cwd, head, sha), head, sha, task=tasks[1], ours_task=tasks[0]) if lists else []
-    left = _settle_docs(cwd, task_side) if r.returncode else []
+    gone = settle_tasks(cwd, head, sha, task_side)
+    left = _settle_docs(cwd, task_side) if r.returncode and not gone else []
+    left += gone
     left += [f for f in clash if f not in left]
     if left or _unmerged(cwd):
         git("merge", "--abort", cwd=cwd, check=False)
@@ -536,6 +633,10 @@ class Later(Exception):
     """GitHub or git could not be asked just now: try at the next step, send nobody back for it."""
 
 
+class Moved(Exception):
+    """main moved so that what this step worked out no longer holds (task 0835j): read everything again, start over."""
+
+
 def _named(text: str, tasks) -> list[str]:
     """The tasks whose own changes/<task>.md a message names."""
     return [t for t in tasks if f"changes/{t}.md" in text or f"{t}.md:" in text]
@@ -554,6 +655,18 @@ def fragment_problem(env, sha: str, task: str) -> str:
     except ValueError as exc:
         return f"its changes/{task}.md cannot be read: {exc}"
     return ""
+
+
+def _titles(cwd: str, tasks) -> dict[str, str]:
+    """{task: the first line of its changes/<task>.md} – for a task with no row in TASKS.md."""
+    import stamps
+    out = {}
+    for t in tasks:
+        try:
+            out[t] = "**" + stamps._read(cwd, f"{stamps.CHANGES}/{t}.md").splitlines()[0].lstrip("# ").strip() + "**"
+        except (OSError, IndexError):
+            pass
+    return out
 
 
 def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: str = "") -> dict:
@@ -606,6 +719,7 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     # version, as stamps.py --land does with its own fork point – the oldest fork of the batch covers every task's
     forks = [stamps.fork_version(e.get("head") or e["sha"], main, cwd) for e in entries if e["task"] in merged]
     since_v = min(forks, key=stamps.vtuple)
+    titles = _titles(cwd, merged)
     version = version_of() if _versioned(cwd, main) else ""
     landed = None
     if version:
@@ -628,6 +742,7 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
         raise TrainError("the lists every task writes again: " + "; ".join(x for x, _ in bad[:5])
                          + (f" (and {len(bad) - 5} more)" if len(bad) > 5 else ""),
                          sorted({t for _, t in bad if t in merged}))
+    landed_rows(cwd, merged, version, titles)
     git("add", "-u", "--", ".", cwd=cwd)
     tasks = ", ".join(merged)
     if version:
@@ -667,13 +782,82 @@ def unnamed(log: str) -> str:
     return "its logs could not be read" if UNREAD in log else "no test named in the logs"
 
 
-def shown(failing: set[str], log: str) -> str:
-    """The failing tests as "Left the train" names them: a test file with the tests in it that failed (task 0823)."""
+SHOWN = 5                                         # failing tests a log line names
+MORE_TESTS = "more failing tests"
+
+
+def _items(failing: set[str], log: str) -> list[str]:
+    """The failing tests one by one: a test file as the tests in it that failed (task 0823), else as the file; of the PC
+    check and the test tour (run in pieces) the lines that failed (task 0835j)."""
     out = []
     for f in sorted(failing):
         ids = sorted(set(re.findall(rf"(?:FAILED|ERROR) ({re.escape(f)}::[^\s\[]+)", log)))
+        if f in LINE_TESTS:
+            ids = [f"{f}:{x}" for x in sorted(set(re.findall(r"(?m)^(?:NEW )?\[FAIL\] ([\w.]+) ", log)
+                                                   + [x for ln in re.findall(r"(?m)^== .+?: FAIL - .*$", log)
+                                                      for x in re.findall(r"; ([a-z]\w*\.[\w.]+): ", ln)]
+                                                   + [x for part in re.findall(r"are not in the report: ([\w., ]+)", log)
+                                                      for x in re.findall(r"[a-z]\w*\.[\w.]*\w", part)]))]
         out += ids or [f]
-    return ", ".join(out[:5]) or unnamed(log)
+    return out
+
+
+def shown(failing: set[str], log: str) -> str:
+    """The failing tests (first: ``judge`` reads them back from the log line), the other files a traceback names and the
+    stopped pieces, as "Left the train" names them."""
+    tests = failing_tests(failing, log)
+    names = tests[:SHOWN] + [f"{len(tests) - SHOWN} {MORE_TESTS}"] * (len(tests) > SHOWN)
+    names += [x for x in _items(failing, log) if x not in tests][:max(0, SHOWN - len(tests))]
+    stopped = [stop_words(p) for p in stopped_pieces(log)]
+    more = [f"{len(stopped) - 3} more pieces stopped"] if len(stopped) > 3 else []
+    return ", ".join(names + stopped[:3] + more) or unnamed(log)
+
+
+# ------------------------------------------------------- task 0835j: a piece GitHub stopped at its time limit
+# Its job ends "cancelled" (or "timed_out"), not "failure"; no test failed in it. ``Env.failed_logs`` puts one line per
+# stopped piece in the text the train reads; the piece's own FAILED lines, when it got that far, count as always.
+
+STOPPED = "== STOPPED "
+LINE_TESTS = ("realapp:pccheck", "realapp:pccheckheavy", "realapp:tour")      # one key, many lines
+#: tools/ci_shard.py (task 0791) prints every thread's place 90 s before the limit – not a fault: it names no culprit
+DUMP = re.compile(r"(?ms)^[^\n]*Timeout \(\d+:\d\d:\d\d.*?(?=^[^\n]*(?:={5,} |\[ *\d+%\]|\d+ (?:passed|failed)|FAILED |ERROR "
+                  r"|PYTEST_FILE_SECS)|\Z)")
+
+
+def without_dump(log: str) -> str:
+    return DUMP.sub("", log)
+
+
+def stood_in(log: str) -> list[str]:
+    """Where a stopped piece was: the test files its threads' places name, else the real-app test begun and not ended."""
+    found = {m for d in DUMP.findall(log) for m in re.findall(r"tests/test_\w+\.py", d)}
+    if found:
+        return sorted(found)[:3]
+    begun = ""
+    for title in re.findall(r"(?m)^== (.+?)\s*$", log):
+        done = re.search(r": (?:PASS|FAIL)\b", title)
+        begun = "" if done or title.startswith(("installing ", "installed ")) else title
+    return ["realapp:" + _realapp_key(begun)] if begun else []
+
+
+def stop_line(job: str, minutes: str, tests, before: bool) -> str:
+    return STOPPED + " | ".join([job, minutes, " ".join(tests), "before" if before else ""])
+
+
+def stopped_pieces(log: str) -> list[dict]:
+    """The stopped pieces in ``Env.failed_logs``' text: [{job, minutes, tests, before}] – ``before``: this piece was
+    stopped in an earlier attempt of the run too."""
+    out = []
+    for ln in log.splitlines():
+        if ln.startswith(STOPPED):
+            job, minutes, tests, before = (ln[len(STOPPED):].split(" | ") + ["", "", ""])[:4]
+            out.append({"job": job, "minutes": minutes, "tests": tests.split(), "before": before == "before"})
+    return out
+
+
+def stop_words(p: dict) -> str:
+    return (f"{p['job']} stopped" + (f" at its {p['minutes']} minutes" if p["minutes"] else " before its end")
+            + (" twice" if p["before"] else "") + (" in " + " + ".join(p["tests"]) if p["tests"] else ""))
 
 
 def noted(job: str, notes: list) -> str:
@@ -750,6 +934,118 @@ def only_flaky(failing: set[str]) -> bool:
     return bool(tests) and all(k in FLAKY for k in tests)
 
 
+# task 0835j: is it the tasks at all? On the evening of 22 Dec a test that failed at random (crashstart, 0832) turned
+# train after train red, and each time the tasks that happened to ride were sent away, green and finished. The log in
+# tasks/TRAIN.md ("Left the train") is the memory: every red train's line names its tasks and its failing tests. No new
+# kind of line in the file: a session's older --queue writes the whole file again and drops what it does not know.
+
+LOOKS = "looks like main or the test, not the tasks"
+GOES_ON = "the train goes on"                     # main green again / a mark taken off
+RED_LINE = re.compile(rf"\btrain (?:\d+\.\d+\.\d+|no version) \(tasks (?P<tasks>{TASK_NO}(?:, {TASK_NO})*)\) red in run "
+                      r"(?P<run>\d+) \((?P<names>.*?)\)(?= – |, no single|: |$)")
+
+
+def red_words(t: dict, run_id, names: str) -> str:
+    """The part of a log line ``red_history`` reads again."""
+    return f"train {t['version']} (tasks {', '.join(t['tasks'])}) red in run {run_id} ({names})"
+
+
+def red_history(log: list[str]) -> tuple[list[dict], int]:
+    """"Left the train" -> (the red trains, oldest first: {run, tasks, tests, more: tests beyond the named ones, stuck:
+    where its stopped pieces were, looks, at}, the place of the last line that says a train landed or the train goes on;
+    -1 = none)."""
+    reds, passed = {}, -1
+    for i, ln in enumerate(log):
+        if " landed on main" in ln or GOES_ON in ln:
+            passed = i
+        m = RED_LINE.search(ln)
+        if m:
+            items = m.group("names").split(", ")
+            r = reds.setdefault(m.group("run"), {"run": m.group("run"), "tasks": set(m.group("tasks").split(", ")),
+                                                 "tests": set(), "more": False, "stuck": set(), "looks": False, "at": i})
+            stops = [x for x in items if " stopped " in x]
+            r["tests"] |= {x for x in items if x.startswith(("tests/", "realapp:")) and x not in stops}
+            r["more"] |= any(x.endswith(MORE_TESTS) for x in items)
+            for x in stops:
+                job, _, where = x.partition(" stopped ")
+                r["stuck"] |= set(where.partition(" in ")[2].split(" + ")) - {""} or {job}
+            r["looks"] |= LOOKS in ln
+    return list(reds.values()), passed
+
+
+def _same_test(a: str, b: str) -> bool:
+    """One test, or – where a log named only its file – one file."""
+    return a == b or ("::" not in a or "::" not in b) and a.split("::")[0] == b.split("::")[0]
+
+
+def failing_tests(failing: set[str], log: str) -> list[str]:
+    """The tests that failed (test file::test, real-app keys), without the files a traceback only runs through."""
+    items = [x for x in _items(failing, log) if x.startswith(("tests/", "realapp:"))]
+    said = [x for x in items if "::" in x or x.startswith("realapp:")
+            or re.search(rf"(?:FAILED|ERROR) {re.escape(x)}(?!:)", log)]
+    return said or items
+
+
+def _failed_with(r: dict, x: str, mine: list[str]) -> bool:
+    """Did test ``x`` fail on the red train ``r``? Its line names only the first ``SHOWN``: with more than those, the
+    others count when most of the named ones failed now too (one fault on main often breaks dozens of tests)."""
+    if any(_same_test(x, y) for y in r["tests"]):
+        return True
+    return r["more"] and 2 * sum(any(_same_test(m, y) for m in mine) for y in r["tests"]) > len(r["tests"])
+
+
+def _whatever_rides(batch: list[str], same: list[dict]) -> bool:
+    """It happened on ``same`` too, and no task was on board every time."""
+    return bool(same) and not set(batch).intersection(*(r["tasks"] for r in same))
+
+
+def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: dict, history: list[str],
+          run_id="") -> dict:
+    """A red train after its re-runs: ``after_red`` – but first: are the tasks to blame at all (task 0835j)?
+    ``history`` = the lines under "Left the train".
+
+    A test that failed (or that a piece was stopped in, twice) on trains with no task in common: main or the test. The
+    tasks wait again in front, once. It happens with them again: when trains with no task in common failed on it since
+    the last train landed (or the train went on), main itself is broken – ``stop``: no new train until main has new code
+    or a person says so; else the test can pass – the tasks are judged as always.
+
+    Only pieces that GitHub stopped, and not whatever rides: a task whose tests the piece stood in goes back; nobody
+    named: all wait again in front, not halved. Their next train stopped like that too: ``after_red``.
+    -> {back, again, hold, looks: [tests], others: [tasks of the other trains], stop: bool}"""
+    out = {"back": [], "again": list(batch), "hold": None, "looks": [], "others": [], "stop": False}
+    reds, passed = red_history(history)
+    reds = [r for r in reds if r["run"] != str(run_id)]
+    stopped = stopped_pieces(log)
+    only_stopped = bool(stopped) and not failing
+    if only_stopped:
+        mine = sorted({x for p in stopped for x in p["tests"] or [p["job"]]})
+        same = {x: [r for r in reds if x in r["stuck"]] for x in mine}
+    else:
+        mine = failing_tests(failing, log)
+        same = {x: [r for r in reds if _failed_with(r, x, mine)] for x in mine}
+    suspects = [x for x in mine if _whatever_rides(batch, same[x])]
+    stop = False
+    if any(r["looks"] and r["tasks"] & set(batch) for x in suspects for r in same[x]):       # they had their second try
+        suspects = [x for x in suspects if _whatever_rides(batch, [r for r in same[x] if r["at"] > passed])]
+        stop = bool(suspects)
+    if suspects:
+        others = sorted({t for x in suspects for r in same[x] for t in r["tasks"]} - set(batch))
+        out = dict(out, looks=suspects, others=others)
+        if only_stopped or len(suspects) == len(mine):
+            return dict(out, stop=stop)
+        rest = {x.split("::")[0] for x in mine if x not in suspects}       # other tests failed too: judged by themselves
+        rest = {":".join(x.split(":")[:2]) if x.startswith("realapp:") else x for x in rest}
+        return dict(out, **after_red(batch, rest, tests, changed))
+    if only_stopped:
+        stuck = {x for p in stopped for x in p["tests"]}
+        res = after_red(batch, stuck, tests, changed)
+        if any(stuck & tests.get(t, set()) for t in res["back"]) or any(r["stuck"] and not r["tests"]
+                                                                       and r["tasks"] & set(batch) for r in reds):
+            return dict(out, **res)
+        return out
+    return dict(out, **after_red(batch, failing, tests, changed))
+
+
 # ---------------------------------------------------------------------------------- GitHub and git, for the step
 
 class Env:
@@ -804,6 +1100,13 @@ class Env:
     def merge_base(self, a: str, b: str) -> str:
         return git("merge-base", a, b, cwd=self.cwd, check=False).stdout.strip()
 
+    def marked_at(self, run_id) -> str:
+        """The code of main the red train of this run was tested with: main's commit that wrote the run into
+        tasks/TRAIN.md – while a train rides its claim keeps other code off main. (Not the train's own commit: a fresh
+        clone has it only while its branch is there.)"""
+        return git("log", "--reverse", "--format=%H", f"-Sred in run {run_id} ", "origin/main", "--", TRAIN,
+                   cwd=self.cwd, check=False).stdout.partition("\n")[0].strip()
+
     def is_ancestor(self, a: str, b: str) -> bool:
         return git("merge-base", "--is-ancestor", a, b, cwd=self.cwd, check=False).returncode == 0
 
@@ -848,32 +1151,74 @@ class Env:
         return ci_precheck.run_is_proven(run, self.cs._jobs(self.cs.gh, run["id"], latest=True))
 
     def failed_logs(self, run: dict) -> str:
-        jobs = self.cs._jobs(self.cs.gh, run["id"], latest=True)
+        """What a red run's failed jobs say, and a line per piece GitHub stopped (task 0835j: "cancelled" /
+        "timed_out" – before it the train read nothing there and halved itself)."""
+        jobs = [j for j in self.cs._jobs(self.cs.gh, run["id"], latest=True) if "verdict" not in j["name"]]
         out = []
         for j in jobs:
-            if j.get("conclusion") == "failure" and "verdict" not in j["name"]:
-                try:
-                    text = self.cs._log(j["id"])
-                except Exception as exc:
-                    text = f"{UNREAD}: {exc})"
+            if j.get("conclusion") == "failure":
+                text = self._log_of(j)
                 if text.startswith(UNREAD):     # task 0823: the annotations name the test; gh's words stay in the step
-                    print(f"{j['name']}: {text}", file=sys.stderr)
-                    text = self.noted_of(j) or f"{UNREAD})"
-                out.append(text)
+                    text = noted(j["name"], self.notes_of(j)) or f"{UNREAD})"
+                out.append(without_dump(text))
+        stopped = [j for j in jobs if j.get("conclusion") in ("cancelled", "timed_out")]
+        before = {}
+        for n in range(1, int(run.get("run_attempt") or 1)) if stopped else ():   # a run's own list has the last attempt
+            for j in self.cs._jobs(self.cs.gh, f"{run['id']}/attempts/{n}", latest=False):
+                if j.get("conclusion") in ("cancelled", "timed_out"):
+                    before.setdefault(j["name"], []).append(j)
+        for n, j in enumerate(stopped):
+            text, notes = (self._log_of(j), self.notes_of(j)) if n < STOP_READ else ("", [])
+            limit = re.search(r"maximum execution time of (\d+)m", " ".join(a.get("message") or "" for a in notes))
+            where = stood_in(text)
+            for old in before.get(j["name"], []) if where else ():    # stopped somewhere else before: that names nobody
+                there = stood_in(self._log_of(old))
+                where = [x for x in where if x in there]
+            out.append(stop_line(j["name"], limit.group(1) if limit else "", where, j["name"] in before))
+            out += [ln for ln in without_dump(text).splitlines()     # what failed in it before it was stopped
+                    if re.match(r"(?:FAILED|ERROR) tests/|== .+: FAIL\b", ln)]
         return "\n".join(out)
 
-    def noted_of(self, job: dict) -> str:
+    def _log_of(self, job: dict) -> str:
         try:
-            return noted(job["name"], self.cs.gh(f"repos/{self.cs.REPO}/check-runs/{job['id']}/annotations?per_page=100"))
+            text = self.cs._log(job["id"])
+        except Exception as exc:
+            text = f"{UNREAD}: {exc})"
+        if text.startswith(UNREAD):
+            print(f"{job['name']}: {text}", file=sys.stderr)
+        return text
+
+    def notes_of(self, job: dict) -> list:
+        try:
+            return self.cs.gh(f"repos/{self.cs.REPO}/check-runs/{job['id']}/annotations?per_page=100")
         except Exception as exc:
             print(f"{job['name']}: annotations not available: {exc}", file=sys.stderr)
-            return ""
+            return []
+
+    def _post(self, path: str, *fields) -> bool:
+        r = subprocess.run(["gh", "api", "-X", "POST", f"repos/{self.cs.REPO}/actions/{path}", *fields],
+                           capture_output=True, text=True)
+        if r.returncode:
+            print(f"{path}: {(r.stderr or r.stdout).strip()[:300]}", file=sys.stderr)
+        return r.returncode == 0
 
     def rerun_failed(self, run: dict) -> bool:
-        r = subprocess.run(["gh", "api", "-X", "POST",
-                            f"repos/{self.cs.REPO}/actions/runs/{run['id']}/rerun-failed-jobs"],
-                           capture_output=True, text=True)
-        return r.returncode == 0
+        """The failed jobs of the run again – GitHub counts a stopped (cancelled) job among them."""
+        return self._post(f"runs/{run['id']}/rerun-failed-jobs")
+
+    def pause(self, seconds: float) -> None:
+        import time
+        time.sleep(seconds)
+
+    def again(self) -> int | None:
+        """How often in a row the train has started its own step up to this one; None = not in the workflow."""
+        n = os.environ.get("TRAIN_AGAIN", "")
+        return int(n) if n.isdigit() else None
+
+    def start_step(self, again: int) -> bool:
+        """Start the workflow's next step by hand (it waits until this one has ended: ``concurrency``)."""
+        return self._post("workflows/merge-train.yml/dispatches", "-f", "ref=main", "-F", "inputs[dry]=false",
+                          "-f", f"inputs[again]={again}")
 
     def released(self) -> set[str]:
         return self.cs._released()
@@ -974,9 +1319,9 @@ def _ready(env, e: dict, main_sha: str) -> tuple[str, str]:
             if more:
                 return "", ("its branch moved on after it queued (" + ", ".join(more[:3]) + ") – wait for that run, "
                             "then queue again")
-        run = env.run(e["run"])
+        run = env.run(e["run"]) or env.run(e["run"])          # one "not found" is no answer yet
         if run is None:
-            raise Later(f"run {e['run']} could not be read")
+            return "", f"its run {e['run']} is no longer on GitHub – push [full run] again, wait for green, queue again"
         if run.get("head_sha") != e["sha"]:
             return "", f"run {e['run']} is not the run of its queued commit"
         ok, why = env.proven(run)
@@ -995,7 +1340,9 @@ def _write_state(env, change, message: str, merging=None, tries: int = 4) -> tup
     ``change(state) -> (state, log lines)`` / ``merging(text) -> text``, push – again from the top when main moved
     meanwhile (a session queued). Never writes a state read before the push."""
     err = ""
-    for _ in range(tries):
+    for n in range(tries):
+        if n:
+            env.pause(2 * n)
         env.fetch_main()
         new, lines = change(read_train(env.main_text(TRAIN)))
         files = {TRAIN: write_train(new, lines)}
@@ -1014,9 +1361,55 @@ def _drop_claim(env, branch: str):
 
 
 def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, trailer: str = "",
-         log=print, start: bool = True) -> int:
+         log=print, start: bool = True, by_hand: bool = False) -> int:
     """One step of the train. 0 = done (whatever it did, it says), 1 = could not (it says why). ``start`` False (task
-    0792): no new train in this step – the workflow found nobody waiting and prepared no Blender for it."""
+    0792): no new train in this step – the workflow found nobody waiting and prepared no Blender for it. ``by_hand``:
+    started by a person: a mark "a test fails whatever rides" is taken off.
+
+    Task 0835j: main moved meanwhile = once more at once, ``BUILDS`` times; a step that still got nowhere starts the
+    next one itself (``_wake``) – on 22 Dec three lost races left the train standing until something else woke it."""
+    again = env.again()
+    if again and not dry:
+        env.pause(min(30 * again, 150))
+    code = AGAIN
+    for n in range(BUILDS):
+        if n:
+            env.pause(3 * n)
+        try:
+            code = _step(env, k, dry, entries, trailer, log, start, by_hand)
+            break
+        except Moved as exc:
+            log(f"main moved while the train was made ready: {exc}"
+                + (" – once more from main as it is now." if n + 1 < BUILDS else f" – {BUILDS} times in a row."))
+        except Exception:                                # never a red step that nothing wakes again
+            if again is None or dry:
+                raise
+            import traceback
+            log("The step stopped on an error:\n" + traceback.format_exc())
+            code = 1
+            break
+    if dry or code == 0:
+        return code
+    woke = _wake(env, again, log)
+    return 1 if code == 1 or woke is False or (code == AGAIN and not woke) else 0
+
+
+def _wake(env, again: int | None, log) -> bool | None:
+    """Start the next step ourselves. None = not in the workflow, False = not started (nothing wakes the train then)."""
+    if again is None:
+        return None
+    if again >= WAKES:
+        log(f"The train started itself {again} times in a row and got no further: it stops here. The next queue line or "
+            "the end of any Tests run wakes it; by hand: Actions → Merge train → Run workflow.")
+        return False
+    if not env.start_step(again + 1):
+        log("The next step could not be started (GitHub refused): by hand: Actions → Merge train → Run workflow.")
+        return False
+    log(f"The next step is started by the train itself ({again + 1} of at most {WAKES} in a row).")
+    return True
+
+
+def _step(env, k, dry, entries, trailer, log, start, by_hand) -> int:
     try:
         main_sha = env.fetch_main()
         state = read_train(env.main_text(TRAIN))
@@ -1029,6 +1422,12 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
         if not state["waiting"] and not state.get("main_red"):
             log("Nothing waits for the train.")
             return 0
+        if state.get("main_red"):
+            stop = _test_mark(env, state, main_sha, now, log, by_hand)
+            if stop is not None:
+                return stop
+            main_sha = env.fetch_main()                  # the mark was taken off, or it is main's own (looked at next)
+            state = read_train(env.main_text(TRAIN))
         stop = _main_check(env, state, main_sha, now, log)
         if stop is not None:
             return stop
@@ -1042,13 +1441,45 @@ def step(env, k: int = K, dry: bool = False, entries: list[dict] | None = None, 
         if why:
             log(f"The train waits: {why}.")
             return 0
+        why = "" if by_hand else _branch_refused(env, state["log"])
+        if why:
+            log(f"The train waits: {why}.")
+            return 0
         if not start:
             log("A task queued while this step was starting: the step its queue line woke builds the train.")
             return 0
         return _start(env, state, main_sha, now, k, trailer, log, drop, note)
-    except Later as exc:
+    except (Later, RuntimeError) as exc:                 # RuntimeError: ci_status.gh, its words
         log(f"GitHub could not be asked just now ({exc}) – nothing changed; the next step tries again.")
-        return 0
+        return LATER
+
+
+def _test_mark(env, state: dict, main_sha: str, now: str, log, by_hand: bool) -> int | None:
+    """Task 0835j: the mark ``main red`` set by a TRAIN's run (``judge``'s stop: a test fails whatever rides; main's own
+    run is often a reuse run that tested nothing, so its green proves nothing here). It goes when main has new code since
+    that train was built, or with a step started by hand. None = go on; an int = the step ends here."""
+    mark = state["main_red"]
+    if not _any_tasks_mark(state):
+        run = env.run(mark["run"])                        # its log line is gone: GitHub says whose run it was
+        if not run or not (run.get("head_branch") or "").startswith("train/"):
+            return None                                   # main's own red run: ``_main_check``
+    why = "a step was started by hand"
+    if not by_hand:
+        base = env.marked_at(mark["run"])
+        new = [f for f in env.diff_files(base, main_sha) if not (_doc_only([f]) or f.endswith(".md")
+                                                                  or f.startswith("docs/"))] if base else []
+        if not new:
+            log(f"No new train: a test failed in run {mark['run']} whatever tasks rode (since {mark['when']}) and main "
+                "has no new code since. The fix goes in by the claim path; Run workflow by hand tries again.")
+            return 0
+        why = f"main has new code ({', '.join(new[:3])})"
+    line = f"{now} {why}: {GOES_ON}"
+
+    def clear(st):
+        return dict(st, main_red=None), [line]
+    ok, err = _write_state(env, clear, "Merge train: goes on")
+    log(line + ("" if ok else f" (could not write: {err})"))
+    return None if ok else 1
 
 
 MAIN_WALK = 300                                   # task-list commits on main looked through for main's newest run
@@ -1160,6 +1591,49 @@ def _without(back):
     return change
 
 
+def _take_claim(env, state, main_sha, ride, riding, back, lines, drop, note) -> tuple[bool, str]:
+    """Write the train built on ``main_sha`` and its version claim to main, in one push. Task 0835j: another push was
+    first (a queue line, a lead's TASKS.md edit; three trains on 22 Dec) = read main again and write on top of that, at
+    once – what came is only the task list, as after the claim, where ``_land`` merges it in. Anything the train was
+    built from is different (code on main, a rider's line, the claim, the claim path's queue): ``Moved``."""
+    merging, queue_ = env.main_text(MERGING), env.main_text(env.cs.QUEUE)
+    first, seen, err = state, main_sha, ""
+    said = lambda st, t_: next((e for e in st["waiting"] if e["task"] == t_), None)
+    for n in range(TRIES):
+        if n:
+            env.pause(2 * n)
+            head = env.fetch_main()
+            if head != seen:
+                state = read_train(env.main_text(TRAIN))
+                if state["train"] and state["train"]["sha"] == ride["sha"]:
+                    return True, ""                       # our push had arrived; only its answer was lost
+                code = [f for f in env.diff_files(main_sha, head) if not _doc_only([f])]
+                if code:
+                    raise Moved(f"new code ({', '.join(code[:3])})")
+                if state["train"] or (state["hold"], state["main_red"]) != (first["hold"], first["main_red"]):
+                    raise Moved("another step wrote the train")
+                if (env.main_text(MERGING), env.main_text(env.cs.QUEUE)) != (merging, queue_):
+                    raise Moved("the version claim or its queue changed")
+                gone = [e["task"] for e in riding if said(state, e["task"]) != e]
+                if gone:
+                    raise Moved(f"task {', '.join(gone)} queued again")
+                seen = head
+        # a task sent back that queued a newer commit meanwhile keeps that line
+        left = {e["task"] for e in riding} | {t_ for t_ in back if said(state, t_) == said(first, t_)}
+        new = dict(state, waiting=[e for e in state["waiting"] if e["task"] not in left], train=ride, hold=None,
+                   riding=riding)
+        text = env.cs.remove_claims(merging, list(drop)) if drop else merging
+        text = env.cs.write_claim(text, _claim_line(ride["version"], ride["tasks"][0], ride["branch"], ride["when"]),
+                                  note if note.startswith(("took over from task ", "task ")) else "")
+        ok, err = env.push_main({TRAIN: write_train(new, lines), MERGING: text},
+                                f"Merge train {ride['version']}: tasks {', '.join(ride['tasks'])} claim")
+        if ok:
+            return True, ""
+    if seen != main_sha:
+        raise Moved(f"{TRIES} pushes in a row were beaten to it")
+    return False, err
+
+
 def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
     take, back = _take(env, state, main_sha, k)
     hold = state.get("hold")
@@ -1190,9 +1664,8 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
                 new, _ = _without(back)(st)
                 return dict(new, hold=hold), lines
             if not back and hold == state.get("hold"):
-                log("Nothing ready (GitHub could not be asked about the first task) – the next step tries again."
-                    if state["waiting"] else "Nothing waits for the train.")
-                return 0
+                log("Nothing ready (GitHub could not be asked about the first task) – the next step tries again.")
+                return LATER
             ok, err = _write_state(env, change, "Merge train: tasks sent back")
             log("\n".join(lines) or f"The next train takes at most {hold}.")
             return 0 if ok else 1
@@ -1201,22 +1674,16 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
         ride = {"version": version or "no version", "branch": branch, "sha": got["head"], "tasks": got["merged"],
                 "when": now, "reruns": 0}
         riding = [{x: v for x, v in e.items() if x != "head"} for e in take if e["task"] in got["merged"]]
-        gone = set(back) | set(got["merged"])
-        new = dict(state, waiting=[e for e in state["waiting"] if e["task"] not in gone], train=ride, hold=None,
-                   riding=riding)
-        merging = env.main_text(MERGING)
-        if drop:
-            merging = env.cs.remove_claims(merging, list(drop))
-        merging = env.cs.write_claim(merging, _claim_line(version, got["merged"][0], branch, now),
-                                     note if note.startswith(("took over from task ", "task ")) else "")
-        # ONE try, from the state read at the step's start: main moved meanwhile (a queue line) = refused, and the
-        # next step builds again on that main – a train is never started on a main it did not build on
-        ok, err = env.push_main({TRAIN: write_train(new, lines), MERGING: merging},
-                                f"Merge train {version or 'no version'}: tasks {', '.join(got['merged'])} claim")
+        ok, err = _take_claim(env, state, main_sha, ride, riding, back, lines, drop, note)
         if not ok:
-            log(f"Could not write the claim (main moved?): {err} – the next step tries again.")
+            log(f"Could not write the claim: {err}")
             return 1
-        ok, err = env.push_branch(got["head"], branch)
+        for n in range(TRIES):
+            if n:
+                env.pause(2 * n)
+            ok, err = env.push_branch(got["head"], branch)
+            if ok:
+                break
         if not ok:
             log(f"The train branch {branch} could not be pushed: {err}")
             return 1
@@ -1243,11 +1710,32 @@ def _proven_sha(env, sha: str, branch: str) -> tuple[str, dict | None]:
     return "none", None
 
 
+NO_BRANCH = "its branch"                          # the train was claimed, but GitHub does not have its commit
+NO_BRANCH_MAX, NO_BRANCH_MIN = 3, 60
+
+
+def _branch_refused(env, log_lines: list[str]) -> str:
+    """Why no new train is claimed now ('' = go on): the last ``NO_BRANCH_MAX`` trains, in a row, all stopped because
+    their branch never reached GitHub. Every claim and every "wait again" is a push that wakes the next step, so without
+    this the train went round for ever; it tries again after an hour, or by hand."""
+    last = log_lines[-NO_BRANCH_MAX:]
+    if len(last) < NO_BRANCH_MAX or not all(f" stopped: {NO_BRANCH} train/" in x for x in last):
+        return ""
+    when = re.match(r"(?:- )?(\d+ \w+ \d\d:\d\d) ", last[-1])
+    age = env.minutes_since(when.group(1)) if when else None
+    if age is not None and age > NO_BRANCH_MIN:
+        return ""
+    return (f"GitHub refused the train's branch {NO_BRANCH_MAX} times in a row – it tries again after {NO_BRANCH_MIN} "
+            "minutes, or by hand (Run workflow)")
+
+
 def _ride(env, state, t, main_sha, now, log) -> int:
-    if not env.fetch_branch(t["branch"]):
+    head = env.fetch_branch(t["branch"])
+    if not head or head != t["sha"] and not env.is_ancestor(t["sha"], head):       # none, or an older train's (its number)
         if env.is_ancestor(t["sha"], main_sha):
             return _landed(env, t, t["sha"], now, log)     # landed, then its branch was deleted
-        return _send_all_back(env, t, now, f"its branch {t['branch']} is gone", log)
+        return _send_all_back(env, t, now, f"{NO_BRANCH} {t['branch']} " + ("is another train's" if head else "is gone"),
+                              log)
     st, run = _proven_sha(env, t["sha"], t["branch"])
     if st == "going":
         log(f"Train {t['version']} ({', '.join(t['tasks'])}): run {run['id']} is going.")
@@ -1270,6 +1758,19 @@ def _ride(env, state, t, main_sha, now, log) -> int:
 
 
 def _land(env, state, t, main_sha, now, log) -> int:
+    """Fast-forward main to the green train; refused because main moved just then: once more at once (task 0835j)."""
+    for n in range(TRIES):
+        if n:
+            env.pause(2 * n)
+            main_sha = env.fetch_main()
+        code = _land_once(env, state, t, main_sha, now, log)
+        if code != AGAIN:
+            return code
+    log(f"main was pushed to {TRIES} times in a row just before the fast-forward: train {t['version']} still rides.")
+    return AGAIN
+
+
+def _land_once(env, state, t, main_sha, now, log) -> int:
     lost = _holds_claim(env, t)
     if lost:
         if env.is_ancestor(t["sha"], main_sha):          # landed already (the state write after it was lost)
@@ -1293,6 +1794,8 @@ def _land(env, state, t, main_sha, now, log) -> int:
             if left:
                 return _send_all_back(env, t, now, f"main moved and conflicts with the train in "
                                       f"{', '.join(left[:3])}", log)
+            if landed_rows(wt, t["tasks"], t["version"]):     # main has a row of them again
+                git("commit", "-q", "-a", "--amend", "--no-edit", cwd=wt)
             head = git("rev-parse", "HEAD", cwd=wt).stdout.strip()
         ok, err = env.push_branch(head, t["branch"])
         if not ok:
@@ -1311,8 +1814,8 @@ def _land(env, state, t, main_sha, now, log) -> int:
             return 0 if ok else 1
     ok, err = env.push_main_ff(target)
     if not ok:
-        log(f"The fast-forward of main was refused ({err}) – the next step merges main in again.")
-        return 0
+        log(f"The fast-forward of main was refused ({err}).")
+        return AGAIN
     return _landed(env, t, target, now, log)
 
 
@@ -1326,7 +1829,7 @@ def _landed(env, t, target, now, log) -> int:
     ok, err = _write_state(env, change, f"Merge train {t['version']}: landed, claim free",
                            merging=_drop_claim(env, t["branch"]))
     log(note + ("" if ok else f" (the train file could not be written: {err} – the next step writes it)"))
-    return 0
+    return 0 if ok else 1
 
 
 def _put_back(front: list[dict], st: dict) -> list[dict]:
@@ -1351,8 +1854,11 @@ def _send_all_back(env, t, now, why, log, free: bool = True) -> int:
 def _red(env, state, t, run, now, log) -> int:
     text = env.failed_logs(run)
     failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
+    stopped = stopped_pieces(text)
     attempt = int(run.get("run_attempt") or 1)
-    allowed = RERUNS if only_flaky(failing) else 1
+    # a piece GitHub stopped is run once more too, also when that was the re-run of another failure (task 0835j)
+    fresh_stop = not failing and any(not p["before"] for p in stopped)
+    allowed = RERUNS if only_flaky(failing) or fresh_stop else 1
     if attempt - 1 < allowed and t.get("reruns", 0) < allowed:
         if env.rerun_failed(run):
             def change(st):
@@ -1360,8 +1866,7 @@ def _red(env, state, t, run, now, log) -> int:
                     return st, []
                 return dict(st, train=dict(st["train"], reruns=st["train"].get("reruns", 0) + 1)), []
             _write_state(env, change, f"Merge train {t['version']}: failed jobs re-run")
-            log(f"Train {t['version']}: run {run['id']} red ({', '.join(sorted(failing)[:4]) or unnamed(text)}) – "
-                "failed jobs re-run.")
+            log(f"Train {t['version']}: run {run['id']} red ({shown(failing, text)}) – failed jobs re-run.")
             return 0
     # who: each task's own changes since it left main
     main_sha = env.fetch_main()
@@ -1373,18 +1878,29 @@ def _red(env, state, t, run, now, log) -> int:
             env.fetch_branch(e["branch"])
         changed[x] = set(env.diff_files(env.merge_base(main_sha, e["sha"]), e["sha"])) if e else set()
         tests[x] = tests_of(changed[x]) if changed[x] else set()
-    res = after_red(t["tasks"], failing, tests, changed)
-    names = shown(failing, text)
-    lines = [f"{now} task {x} sent back: train {t['version']} red in run {run['id']} ({names}) – fix, push, wait for "
-             "green, queue again" for x in res["back"]]
-    if res["hold"]:
-        lines.append(f"{now} train {t['version']} red in run {run['id']} ({names}), no single task named: the next "
-                     f"train takes at most {res['hold']}")
+    now_state = read_train(env.main_text(TRAIN))
+    res = judge(t["tasks"], failing, text, tests, changed, now_state["log"], run["id"])
+    red = red_words(t, run["id"], shown(failing, text))
+    lines = [f"{now} task {x} sent back: {red} – fix, push, wait for green, queue again" for x in res["back"]]
+    front = ", ".join(res["again"])
+    if res["looks"]:
+        lines.append(f"{now} {red}: {LOOKS} ({', '.join(res['looks'][:3])} failed "
+                     + (f"with task(s) {', '.join(res['others'][:6])} on board too)" if res["others"] else
+                        "on trains with no task in common)")
+                     + (f" – tasks {front} wait again in front" if res["again"] else "")
+                     + (f", at most {res['hold']} on the next train" if res["hold"] else "")
+                     + (" – NO NEW TRAIN until main has new code (the fix goes in by the claim path) or a step is "
+                        "started by hand" if res["stop"] else ""))
+    elif res["hold"]:
+        lines.append(f"{now} {red}, no single task named: the next train takes at most {res['hold']}")
+    elif not res["back"]:
+        lines.append(f"{now} {red}: no test failed – tasks {front} wait again in front")
 
     def change(st):
         riders = st["riding"] if st["train"] and st["train"]["branch"] == t["branch"] else []
         again = [e for e in riders if e["task"] in res["again"]]
-        return dict(st, waiting=_put_back(again, st), train=None, riding=[], hold=res["hold"]), lines
+        mark = {"run": str(run["id"]), "when": now} if res["stop"] else st.get("main_red")
+        return dict(st, waiting=_put_back(again, st), train=None, riding=[], hold=res["hold"], main_red=mark), lines
     ok, err = _write_state(env, change, f"Merge train {t['version']}: red, claim free",
                            merging=_drop_claim(env, t["branch"]))
     log("\n".join(lines) + ("" if ok else f" (could not write: {err})"))
@@ -1592,7 +2108,11 @@ def describe_train(text: str, merging: str = "", queue_text: str = "", now=None)
         t = st["train"]
         out.append(f"On the train: {t['version']} · {t['branch']} · tasks {', '.join(t['tasks'])} · started {t['when']}"
                    + (f" · re-runs {t['reruns']}" if t["reruns"] else ""))
-    if st["main_red"]:
+    if _any_tasks_mark(st):
+        out.append(f"NO NEW TRAIN: a test failed in run {st['main_red']['run']} whatever tasks rode (since "
+                   f"{st['main_red']['when']}) – {LOOKS}. The train starts again when main has new code (the fix goes in "
+                   "by the claim path) or by hand: Actions → Merge train → Run workflow.")
+    elif st["main_red"]:
         out.append(f"NO NEW TRAIN: main's run {st['main_red']['run']} is red (since {st['main_red']['when']}) – the "
                    "fix goes in by the claim path; the train starts again when main's run is green.")
     if st["hold"]:
@@ -1625,6 +2145,8 @@ def main(argv=None) -> int:
                     "tasks/TRAIN.md (the workflow: does this step build one?)")
     ap.add_argument("--step", action="store_true", help="one train step (the workflow runs it)")
     ap.add_argument("--no-start", action="store_true", help="with --step: look after a riding train, start no new one")
+    ap.add_argument("--by-hand", action="store_true", help="with --step: a person started it – also try again when a "
+                    "test failed whatever tasks rode")
     ap.add_argument("--dry", action="store_true", help="with --step: build + push train/dry-<time>, never main")
     ap.add_argument("--branches", default="", help="with --dry: these branches (their heads) instead of the queue")
     ap.add_argument("--k", type=int, default=K, help=f"tasks per train at most (default {K})")
@@ -1649,7 +2171,7 @@ def main(argv=None) -> int:
         text = env.failed_logs(env.cs.gh(f"repos/{env.cs.REPO}/actions/runs/{a.red}"))
         failing = {("realapp:" + _realapp_key(f[8:])) if f.startswith("realapp:") else f for f in failing_names(text)}
         print(f"run {a.red}: {shown(failing, text)}")
-        return 0 if failing else 1
+        return 0 if failing or stopped_pieces(text) else 1
     if a.settle:
         return settle(os.getcwd() if os.path.exists(os.path.join(os.getcwd(), ".git")) else ROOT)
     if a.recount:
@@ -1682,7 +2204,8 @@ def main(argv=None) -> int:
                 task = task_for_branch(env, b)
                 entries.append({"task": task, "branch": b, "sha": sha or "0" * 40,
                                 "run": str(run["id"]) if run else "0", "no_version": False, "when": env.now()})
-        return step(env, k=a.k, dry=a.dry, entries=entries, trailer="\n".join(a.trailer))
+        return step(env, k=a.k, dry=a.dry, entries=entries, trailer="\n".join(a.trailer),
+                    start=not a.no_start, by_hand=a.by_hand)
     ap.print_help()
     return 0
 

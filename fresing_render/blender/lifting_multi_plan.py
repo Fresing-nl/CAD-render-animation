@@ -161,6 +161,8 @@ def _data(scene, it, views: bool) -> S.Data:
         w, ch = _crane_words(scene, r.crane)
         cranes.append(S.CraneSheet(r.crane, w, ch))
     d = S.gather(lift, _info(scene, it, lift), cranes)
+    from . import gear_rating                       # task 0833a: never rated for several cranes – said on the sheet
+    d.words.insert(1, gear_rating.SEVERAL_PLAN)
     TIMING["gather_s"] = round(time.perf_counter() - t0, 3)
     if views:
         t1 = time.perf_counter()
@@ -171,10 +173,8 @@ def _data(scene, it, views: bool) -> S.Data:
 
 def _write(path: str, data_: bytes) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp = path + ".part"
-    with open(tmp, "wb") as fh:
-        fh.write(data_)
-    os.replace(tmp, path)
+    from ..core.picture_file import write_whole
+    write_whole(path, data_)
 
 
 def write_pdf(scene, it, paper: str | None = None, folder: str | None = None) -> dict:

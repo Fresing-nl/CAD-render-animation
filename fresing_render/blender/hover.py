@@ -134,12 +134,15 @@ class _Index:
         self.size = np.linalg.norm(whi - wlo, axis=1) if len(wlo) else np.zeros(0)
         self.objs = objs
         llo, lhi = [], []
+        self._copies(scene, wlo, whi)
         yield n
         for inst in depsgraph.object_instances:
             if not inst.is_instance:
                 continue
             par = inst.parent
             try:
+                if self.copies and par is not None and par.original in self.copy_obs:
+                    continue                                    # a pattern's light copy: met below (task 0798)
                 if par is not None and not par.original.visible_get():
                     continue
                 c = np.array([tuple(v) for v in inst.object.bound_box], dtype=np.float64)
@@ -156,9 +159,67 @@ class _Index:
             self.loose = boxes.Boxes(np.zeros((0, 3)), np.zeros((0, 3)))
         self.seconds = time.perf_counter() - t0      # (made in pieces: the time from the first piece to the last)
 
+    def _copies(self, scene, wlo, whi) -> None:
+        """Task 0798: a pattern's light copies – per copy its box and how it stands to the original; a ray that enters one
+        is turned into the original's place and meets the original's own parts."""
+        from ..core import boxes
+        self.copies, self.copy_obs, self.copy_boxes = [], set(), None
+        from . import pattern
+        if not pattern.has_light(scene):
+            return
+        at = {o.name: i for i, o in enumerate(self.objs)}
+        lo, hi = [], []
+        for p in pattern.patterns(scene):
+            if p.coll is None:
+                continue
+            rows = [at[n] for n in p.coll.objects.keys() if n in at]
+            if not rows:
+                continue
+            a, b = wlo[rows].min(axis=0), whi[rows].max(axis=0)
+            pts = np.array([(x, y, z, 1.0) for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
+            inside = frozenset(rows)
+            for c in p.copies:
+                if c.kind != "LIGHT" or c.ob is None or not c.ob.visible_get():
+                    continue
+                D = pattern.shift(c.ob)
+                w = pts @ np.array(D, dtype=float).T
+                lo.append(w[:, :3].min(axis=0))
+                hi.append(w[:, :3].max(axis=0))
+                self.copies.append((c.ob, D, D.inverted(), inside))
+                self.copy_obs.add(c.ob)
+        if self.copies:
+            pad = boxes.PAD_ABS + boxes.PAD_REL * np.abs(np.array(lo + hi)).max()
+            self.copy_boxes = boxes.Boxes(np.array(lo) - pad, np.array(hi) + pad)
+
     def ray(self, depsgraph, origin, direction):
+        """``own_ray``; a light copy of a pattern in front of it is met as its empty (task 0798: no part – what looks for
+        a part finds none, Blender's own click selects the copy)."""
+        res = self.own_ray(depsgraph, origin, direction)
+        if res is None or not self.copies:
+            return res
+        o, d = Vector(origin), Vector(direction).normalized()
+        best_t = (res[1] - o).dot(d) if res[0] else float("inf")
+        idx, entry = self.copy_boxes.crossing(o, d)
+        for i, t_in in zip(idx.tolist(), entry.tolist()):
+            if t_in >= best_t:
+                break
+            ob, D, back, inside = self.copies[i]
+            try:
+                got = self.own_ray(depsgraph, back @ o, back.to_3x3() @ d, inside)
+                if got is None or not got[0]:
+                    continue
+                p = D @ got[1]
+                t = (p - o).dot(d)
+                if t < best_t:
+                    best_t = t
+                    res = (True, p, (D.to_3x3() @ got[2]).normalized(), -1, ob, ob.matrix_world.copy())
+            except ReferenceError:
+                return None
+        return res
+
+    def own_ray(self, depsgraph, origin, direction, only=None):
         """As ``scene.ray_cast``: (hit, location, normal, polygon, object, matrix) in world coordinates, the object the
-        ORIGINAL one; or None when this ray must go to ``scene.ray_cast`` (it nears an instance, an object was
+        ORIGINAL one (``only``: among these rows of ``objs``); or None when this ray must go to ``scene.ray_cast`` (it nears an instance, an object was
         removed)."""
         o = Vector(origin)
         d = Vector(direction)
@@ -171,6 +232,8 @@ class _Index:
         for i, t_in in zip(idx.tolist(), entry.tolist()):
             if t_in > best_t + TIE:
                 break                                          # every box further on starts behind the best hit
+            if only is not None and i not in only:
+                continue
             ob = self.objs[i]
             try:
                 mw = ob.matrix_world.copy()
@@ -198,7 +261,7 @@ class _Index:
         elif hits:                                             # a tie: the smallest part, then the first name
             best = min((h for h in hits if h[0] <= best_t + TIE),
                        key=lambda h: (float(self.size[h[1]]), h[2][4].name))[2]
-        if len(self.loose):
+        if len(self.loose) and only is None:
             t_loose = self.loose.first_entry(o, d)
             if math.isfinite(t_loose) and t_loose <= best_t:
                 return None
@@ -210,14 +273,14 @@ class _Index:
 def _mesh_box(me):
     """The box of a mesh's own points (part coordinates), read once per mesh."""
     nv = len(me.vertices)
-    got = _MBOX.get(me.session_uid)
+    got = _MBOX.get(build.mesh_id(me))
     if got is not None and got[0] == nv:
         return got[1], got[2]
     co = np.empty(nv * 3, dtype=np.float32)
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3).astype(np.float64)
     a, b = (co.min(axis=0), co.max(axis=0)) if nv else (np.zeros(3), np.zeros(3))
-    _MBOX[me.session_uid] = (nv, a, b)
+    _MBOX[build.mesh_id(me)] = (nv, a, b)
     return a, b
 
 
@@ -251,7 +314,21 @@ def box_index(scene, depsgraph, build_now: bool = False):
 
 
 def ray(scene, depsgraph, origin, direction):
-    """``scene.ray_cast`` with the same answer, through the boxes when they are up to date."""
+    """``scene.ray_cast`` with the same answer, through the boxes when they are up to date. The foam and the wet band of a
+    thing that floats are looked through (task 0840b)."""
+    return through_wet(lambda o: _ray(scene, depsgraph, o, direction), origin, direction)
+
+
+def through_wet(cast_from, origin, direction):
+    res = cast_from(origin)
+    for _k in range(6):
+        if not res[0] or res[4] is None or not res[4].get("fr_float"):
+            break
+        res = cast_from(Vector(res[1]) + Vector(direction).normalized() * 1e-4)
+    return res
+
+
+def _ray(scene, depsgraph, origin, direction):
     idx = box_index(scene, depsgraph)
     if idx is not None:
         res = idx.ray(depsgraph, origin, direction)
@@ -262,6 +339,10 @@ def ray(scene, depsgraph, origin, direction):
     hit, loc, normal, i, ob, m = scene.ray_cast(depsgraph, origin, direction)
     if hit and ob is not None:
         ob = getattr(ob, "original", ob)
+        from . import pattern
+        light = pattern.copy_hit(scene, ob, m)
+        if light is not None:                                # task 0798: a light copy, never the original's part
+            return hit, loc, normal, -1, light, light.matrix_world.copy()
         return _tie_after(scene, depsgraph, origin, direction, (hit, loc, normal, i, ob, m))
     return hit, loc, normal, i, ob, m
 
@@ -463,9 +544,9 @@ def member_at(ob, index: int) -> tuple:
         return -1, None
     s = int(attr.data[index].value) - 1
     text = me.get(faces.PROP_SETS) or ""
-    got = _SETS.get(me.session_uid)
+    got = _SETS.get(build.mesh_id(me))
     if got is None or got[0] != text:
-        got = _SETS[me.session_uid] = (text, faces.get_sets(me))   # parsed once per mesh, not per mouse move
+        got = _SETS[build.mesh_id(me)] = (text, faces.get_sets(me))   # parsed once per mesh, not per mouse move
     sets = got[1]
     if not 0 <= s < len(sets):
         return -1, None
@@ -508,7 +589,7 @@ def _mesh(me):
     """(polygons, CAD face starts, triangles (n, 3), points (m, 3)) of a mesh, read once. Never writes the mesh."""
     from . import faces
     n = len(me.polygons)
-    hit = _MESH.get(me.session_uid)
+    hit = _MESH.get(build.mesh_id(me))
     if hit is not None and hit[0] == n and len(hit[3]) == len(me.vertices):
         return hit
     starts = None
@@ -521,14 +602,14 @@ def _mesh(me):
     co = np.empty(len(me.vertices) * 3, dtype=np.float32)
     me.vertices.foreach_get("co", co)
     hit = (n, starts, faces._triangles(me), co.reshape(-1, 3))
-    _MESH[me.session_uid] = hit
+    _MESH[build.mesh_id(me)] = hit
     return hit
 
 
 def face_shape(me, face: int):
     """Fill (triangle corners) and outline (edge ends) of one CAD face, part coordinates, float32; cached."""
     n, starts, tris, co = _mesh(me)
-    key = (me.session_uid, n, face)
+    key = (build.mesh_id(me), n, face)
     hit = _FACE.get(key)
     if hit is not None:
         return hit

@@ -17,9 +17,11 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import math
 import os
+import struct
 import time
 
 import bpy
@@ -31,7 +33,7 @@ from ..core import lifting_path as P
 from ..core import lifting_zones as Z
 from . import build, joints, lifting, logic
 
-GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "spray", "hull_foam", "sea_cut", "photo_dome",
+GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "floor_ways", "spray", "hull_foam", "sea_cut", "photo_dome",
                 "photo_ground", "root", "lights", "sky"}
 ENV_TAG = "fr_env"                     # surroundings.TAG
 RIGGING_TAG = "fr_rigging"             # lifting_rig.TAG
@@ -290,22 +292,46 @@ def _helper(ob) -> bool:
             and ob.get("fr_prop") is None)
 
 
+_REST = struct.Struct("<??q").pack            # hidden in viewports, eye, mesh points
+_PLACE = 16 * 8                               # bytes of one object's place
+
+
 def _walk(scene) -> tuple:
-    """(hash of every object's own place, shown state and mesh size; the objects' own obstacle kinds): ONE pass over
-    the scene's objects – the part of ``fingerprint`` that costs (~13 µs an object: 17 ms at 1,340 objects)."""
-    obs = []
+    """(digest of every obstacle's own place, shown state and mesh size; the objects' own obstacle kinds): ONE pass over
+    the scene's objects – the part of ``fingerprint`` that costs. The places are rounded in one go (task 0807b: number by
+    number was half of the pass).
+
+    The digest is saved with the check, so it is the same at every program start (task 0852a: Python's ``hash()`` of a
+    name is not). What can be in the way are meshes, and what carries them: a camera, a light or an empty with no mesh
+    below it is left out."""
+    rows = []                            # (the object when it is no mesh, its name, the rest of its bytes)
+    places = []
+    carry = set()                        # everything a counted mesh hangs under
     kinds = []
     for ob in scene.objects:
+        name, mesh = ob.name, ob.type == "MESH"
         k = ob.get(KIND_TAG)
         if k is not None:
-            kinds.append((ob.name, k))
-        if ob.get(build.PROP_KIND) == "joint" or (ob.type != "MESH" and ob.parent is not None) or _helper(ob):
+            kinds.append((name, k))
+        up = ob.parent
+        if (not mesh and up is not None) or ob.get(build.PROP_KIND) == "joint" or \
+                (name.startswith("FR ") and _helper(ob)):
             continue                     # joints' and cylinders' empties turn with the crane: meshes and roots count;
                                          # the app's own drawn helpers (the rope on the drum) are no obstacles
-        m = tuple(round(x, 5) for row in ob.matrix_basis for x in row)     # turned or scaled in place counts too
-        obs.append((ob.name, m, ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if ob.type == "MESH" else -1))
+        if mesh:
+            while up is not None and up not in carry:
+                carry.add(up)
+                up = up.parent
+        a, b, c, d = ob.matrix_basis                                       # turned or scaled in place counts too
+        places += (*a, *b, *c, *d)
+        shape = ob.data.name.split(".")[0].encode() if mesh and "fr_part_key" in ob else b""          # (0859a)
+        rows.append((None if mesh else ob, name.encode() + b"\0",
+                     _REST(ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if mesh else -1) + shape))
     COUNT["walk"] += 1
-    return hash(tuple(obs)), tuple(kinds)
+    at = (np.round(np.array(places, dtype="<f8"), 5) + 0.0).tobytes()      # (+ 0.0: -0 is 0)
+    data = b"".join(n + at[i * _PLACE:(i + 1) * _PLACE] + rest for i, (empty, n, rest) in enumerate(rows)
+                    if empty is None or empty in carry)
+    return hashlib.blake2b(data, digest_size=16).hexdigest(), tuple(kinds)
 
 
 # task 0660: the live drawings and rows look at the pose every LIVE_EVERY s, and each look asked for the fingerprint
@@ -325,7 +351,7 @@ _WALK: dict = {"value": None, "scene": None, "pose": None, "last": None, "change
 # marked (``fr_clear_kind``, a custom property: no update) goes through ``changed`` -> ``forget``. Inside a live look
 # the pass is kept while the pose and ``_GEN`` are those of the last pass, however long ago that was.
 _GEN = [0]
-_LOOK = [0]
+_LOOK = [0, 0]                         # how deep in a live look; the number of the look (task 0807b)
 SAME_LOOK = 0.1                        # s: calls this close together, at the pose of the last pass, are one look
 DEFER = [None]                         # tests: True / False; None = in the app only (never in a background Blender)
 
@@ -335,6 +361,8 @@ class live_look:
     passed over at most once, and not at all while the crane's pose keeps changing."""
 
     def __enter__(self):
+        if not _LOOK[0]:
+            _LOOK[1] += 1
         _LOOK[0] += 1
         return self
 
@@ -355,6 +383,9 @@ def _pose(scene, crane) -> tuple:
 def _scene_part(scene, crane) -> tuple:
     W = _WALK
     now = time.perf_counter()
+    if _LOOK[0] and W["value"] is not None and W.get("look") == _LOOK[1] and W["scene"] == scene.name \
+            and W.get("gen") == _GEN[0]:
+        return W["value"]                                             # passed over in this very look (task 0807b)
     if _LOOK[0] and _defer() and W["value"] is not None and W["scene"] == scene.name:
         pose = _pose(scene, crane)
         if pose != W["pose"]:
@@ -374,7 +405,7 @@ def _scene_part(scene, crane) -> tuple:
     pose = _pose(scene, crane)
     done = time.perf_counter()                                        # task 0692: after the walk (it can take > 0.1 s)
     W.update(value=value, scene=scene.name, pose=pose, last=pose, changed=now, at=done, seen=done, moving=False,
-             gen=gen)
+             gen=gen, look=_LOOK[1] if _LOOK[0] else 0)
     return value
 
 

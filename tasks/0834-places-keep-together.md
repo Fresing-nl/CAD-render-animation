@@ -1,0 +1,237 @@
+# 0834 – Places: cranes, halls, ground and roads that keep together (0834a – i, the fix rows of 0829a and 0829b)
+
+**Started by:** lead, 22 Dec 2026, from `tasks/0829-review-of-the-week.md`. "Finding An" = report 0829a, "Bn" = report 0829b; proofs in `tasks/0829/a/cranes/`, `tasks/0829/b/`.
+
+| Part | Title | Starts |
+| --- | --- | --- |
+| **a** | The overhead crane against doors, and a second crane in one room | **now** |
+| **b** | Lift and move follows the hall, and says where the hook ends | after 0626a |
+| **c** | Machine, building and ground keep one height; a move takes the hoses along | after 0800 |
+| **d** | Saved workshops keep their yards and doors | **now** |
+| **e** | Roof steel inside the hall, decks against walls and doors, loose walls | after 0820a |
+| **f** | An older project keeps its background; no step round the terrain | after 0805 and 0815 |
+| **g** | Map links and height files | **now** |
+| **h** | A photo ground takes over the whole material | after 0800 |
+| **i** | No ground through a road | after 0629d |
+
+`workshop_crane.py` (both): 0626a → **b** → 0831a → 0803c, one after the other. 0626b after a and b.
+
+## For every part
+
+1. Repeat the finding with its own script first; it becomes a test, red before, green after.
+2. What the app cannot do itself, it says in the page's list of problems, in plain words, with what to do. It never refuses to build a picture.
+3. An older project opens as it was. One undo step per action.
+4. One green `[full run]`, `changes/<part>.md`, guide where its text was wrong, report with model and effort, queued.
+
+---
+
+# 0834a – The overhead crane against doors, and a second crane
+
+**Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** A9, A12, A13
+**Area:** `core/workshop_runway.py`, `core/workshop_doors.py` (what an open door takes up), `blender/maker_simple.py`, `ops_maker_cranes.py`, tests, guide
+**Not:** `workshop_crane.py`, `maker_cranes.py` (b) · new kinds (0626b, 0831b)
+
+1. **Runway across a door** (A9): beams, brackets and columns are checked against every opening. The Simple page's own default hall must come out right by itself: the runway on the other walls, or the hall higher, or the door elsewhere, in that order; what it changed is said in one line. Settings the user typed are never changed: then the problem list says it, with the free height left.
+2. **An open door** (A13): sectional, roller, sliding and swing doors have a room they take when open and on the way; the crane's room over its whole travel is checked against it. 0831b and 0639a will use the same call: write it down in the docstring.
+3. **Add crane twice** (A12): in the same room the second goes on the same runway, apart from the first, or is refused with a sentence when it does not fit.
+4. "Fits." only when all of this was checked.
+
+**Done when:** 500 random halls (30 × 20 m default, L-shaped, all door kinds): whenever it says "Fits.", a separate box check finds no crane part inside a door, open or shut.
+
+## Report 0834a (22 Dec 2026)
+
+**What changed**
+- **One call for the room a door takes:** `core/workshop_doors.py` `room_taken(spec, door)` / `taken_in` (in the world) –
+  way through, leaf, gate, roll, track, window hole; shut, open and between; written down in its docstring for 0831b and 0639a.
+  `core/workshop_runway.py` `crane_room(crane)` / `placed_room` = the crane's side of it (beams, brackets, the remote's
+  stand; bridge, trolley, hook and pendant over the whole travel).
+- **Runway and doors (A9):** new sentences with the free height; brackets step aside for a door or window by themselves.
+  The Simple page's hall comes out right by itself – the other two walls, else higher eaves, else the doors in the end
+  walls – and its line says which. A typed eaves height is never changed. Its doors now stand between the hall's columns.
+- **Open doors (A13):** checked over the whole travel, the sentence says what meets what.
+- **Add crane twice (A12):** the second goes on the same runway at the far end, else in a free bay, else a sentence. Two
+  runways in one place (an older project) are said.
+- **New choice** in 6 Cranes: **Runs: Along the hall / Across**. An older project has no such entry and plans as before.
+- The tour's and PC check's hall: its roller door is 3.2 m high instead of 4.5 m – the old one stood under the runway.
+
+**Tested and measured** (web machine, 4 cores)
+- `tests/test_crane_doors_0834.py`, 33 tests. Its check uses the drawn shapes (crane pieces swept over the travel, leaves,
+  curtain and panels at 7 positions), never the boxes the app judges by. **500 random halls:** in 338 a crane stands;
+  149 were called clear, **0 of them with a crane part in a door**; 189 got a sentence, 179 of those true by the real shapes.
+- That check found faults of mine before the push: the remote's stand in a doorway, a door opening outwards, the columns'
+  base plates, five small pieces outside the crane's box (then held against ~360 random cranes).
+- A second test found that trying out a second crane changed the project's own list; fixed.
+- The findings' scripts (`tasks/0829/a/cranes/`) on the new code: every hall of `simple_page.py` clear of its doors and
+  "Fits." rightly; `door_and_crane.py` and `two_cranes.py` now get their sentences.
+- Real app `maker_cranes` 12 of 12; PC check lines maker.crane, .workshop, .presets, .doors OK; tour clash of the maker sets 0.
+- Full runs: one, 51197269305 (`f3642c9`). Everything green at once but `crashstart` (restart after a crash; the fixed 9 s
+  of task 0832, not about this task): red twice at different steps, green on the third try, only that job run again; 16 of 16
+  on the web machine.
+
+**For the lead / the owner**
+- **The order "other walls first" gives a very long bridge.** The default 30 × 20 m hall gets a 29.0 m span with its hook
+  at 3.7 m at most; a 24 × 12 m hall a 23.0 m span and so 10 t instead of 5 t. "Higher eaves first" would keep the short
+  bridge (18.6 m). It is one swap in `workshop_runway.fit_new`; built as the brief says.
+- A sectional door or gate in an end wall often gets a sentence because the **hook** can be lowered onto the open door, also
+  when bridge and girders pass over it. True over the whole travel, as asked, but strict.
+- Ready-made halls (0834d's files) only get the sentence; the app does not rearrange them.
+- Only the columns that carry the crane are judged against doors, not the hall's others.
+- Not tested: Windows, a graphics card (nothing here depends on them).
+
+**Model · effort:** Opus · Medium, no subagents; right for this task.
+
+# 0834b – Lift and move follows the hall
+
+**Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** A10, A11, the plate of A22 · **Waits:** 0626a merged
+**Area:** `blender/maker_cranes.py`, `blender/workshop_crane.py`, `core/workshop_crane.py`, tests, guide
+
+1. The hall, crane or machine changes → "Lift and move" is made again when it is still the app's own; one the user changed stays and is marked "made for the hall as it was: Make again".
+2. The words say what happens: "over the machine" only when the hook gets there; else how far it stops short, and why (0.59 m too low; machine outside the crane's reach).
+3. The hook never ends inside the machine (test with the case 8 → 6 m).
+4. The plate rounds down (4.996 t is not "5 t").
+
+# 0834c – Machine, building and ground keep one height
+
+**Who:** worker · **Model:** Opus · effort High (saved projects, several tools) · **Branch:** the session's · **Findings:** B1, B2, B3, B16, B19 and the suspected cables, drums and vessel motion · **Waits:** 0800 merged (`maker_terrain.py`)
+**Area:** `blender/maker_site.py`, `ops_maker_site.py`, `ground_drag.py`, `maker_terrain.py` (the pad), `maker_presets.py` (`use`), `ops_maker_plan.py` (clicks in a raised hall), tests, guide
+**Not:** `core/workshop_presets.py` (d) · speed with many buildings (0820c)
+
+1. **One place that knows the height a machine stands on** (its floor, pad or ground). Everything that today takes 0 asks it. Moving a hall, Fit the pad, a ready-made hall and a saved hall with a raised floor end with the machine on the floor, not in or above it.
+2. **A move with an animation built:** what follows a machine (hoses, cables, drums, ropes, vessel motion) moves with it, or the build is taken off and the page says "Build & play again". Never hoses 6.2 m behind. The same way as Place does it; one function for both.
+3. Adding or removing a building says when it takes the film off (B16).
+4. A building moved wholly inside another gives the right sentence (B19). Clicks in a raised hall land on its floor (suspected).
+5. A breaker subagent: random rows of drag, move, fit, preset, undo, save and open; after each the machine's lowest point is on what it stands on within 1 mm.
+
+# 0834d – Saved workshops keep their yards and doors
+
+**Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Findings:** B4, B5, B15
+**Area:** `core/workshop_presets.py`, `blender/ops_maker_presets.py`, tests, guide
+**Not:** `maker_presets.py` (c: name in the report what it needs there) · looks and sets (0820b)
+
+1. "Add to it" and a hall round a machine 50 m away bring yards, aprons and buildings along, moved the same way.
+2. A shared wall keeps each opening at its own side, also hinge side and swing; the four ready-made halls against all four walls, turned and mirrored.
+3. A damaged `.frsurr`: one plain sentence, nothing half added (1,500 copies with one bit changed: no Python error).
+
+### Report 0834d
+
+**Chat / date:** Claude Code on the web, 22 Dec 2026, Opus · effort low instead of the Medium in the brief (that is what
+the session stood at); it was enough. No subagents. Branch `claude/sleepy-dijkstra-89lhyp`.
+
+**What changed** (`core/workshop_presets.py`; one full stop in a tooltip in `blender/ops_maker_presets.py`):
+1. **Yards (B4):** `placed` moves and turns a yard's corners and its sloping plane, so every corner keeps its height;
+   `merge` brings the yards in with ids of their own. Aprons and other buildings follow by themselves (tested).
+   `beside` (Add to it) now also looks at yards: a hall never lands on the other's yard – it then goes 2 m right of it –,
+   and two halls whose floors are not level share no wall.
+2. **Doors in a shared wall (B5):** an opening keeps its place in the hall when the wall there runs the other way, and
+   its leaf's side (`Opening.flip`; hinge side and swing are seen from that side). This holds for the doors of the hall
+   that was there too: a higher hall added behind the wall used to turn them.
+3. **Damaged `.frsurr` (B15):** whatever the zip reader raises becomes one plain sentence; a file whose floor plan is
+   gone is refused as damaged; a damaged picture or snapping lines never raise.
+
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a module):
+- `tests/test_workshop_presets_0834d.py`, 15 tests, ~6 s: all 15 fail on `main` as it was, pass now. Four ready-made
+  halls x 4 sides x 4 turns x mirrored or not x leaf on either side x 3 pairs of eaves (768 merges): every opening at its
+  place and side. 1,500 copies with one bit changed: no Python error; each read whole or refused.
+- The review's own scripts (`repeat_workshop.py`, `s1`, `s5`, `s7`, `s16`) repeated: yards 2 of 2, doors at −2 / −7 m,
+  0 tracebacks of 1,500 (138 before).
+- Not tried by hand in the app's window. Guide and What's new updated. One `[full run]`, green at the first try (14.7 min).
+
+**Open points:**
+- For 0834c (`maker_presets.py`): `use` stores where the workshop came from before it builds it; a build that stopped
+  half-way would leave that note. A saved hall's floor level and its yards' heights come in as saved, on any ground.
+- A curved and a straight wall between the same two corners still count as one wall when workshops are added.
+- `top_picture` (the picture in the list) shows no yards.
+
+# 0834e – Roof steel, decks and loose walls
+
+**Who:** worker · **Model:** Opus · effort High (geometry) · **Branch:** the session's · **Findings:** B7, B8, B9, B14, B21 · **Waits:** 0820a merged (same files)
+**Area:** `core/workshop_steel.py`, `core/workshop_mezz.py`, `core/workshop.py` (`changes`), tests, guide
+
+1. Trusses, rafters and purlins follow the room's outline: none outside an L, T or U shape; inner corners get a column or a girder that carries them.
+2. Steel in front of a tall door, a deck through a deck, wall, corner or door, a stair through a deck: each a line in the problem list that names both things.
+3. No stair flight over the app's own 3 m, for every deck height in cm.
+4. A moved building takes its loose walls' doors along (B14): `changes` names every part that differs from a fresh build (1,600 random edits).
+
+# 0834f – An older project keeps its background
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** B6, B18 and the suspected places (`house_bake`, `shot_proposals`, `sales`, `asset_use`) · **Can start** (0805, 0815 merged)
+**Area:** `blender/lock.py` (`_put_look`), `blender/props.py` (`_background_changed`), `blender/surroundings.py` (`_hole_key`), the suspected places if proven, tests
+
+1. Only a click of the user on a background sets "Real". Putting a look back, a bake, a proposal or a sales picture never does: save, visit the Client view, leave, compare every background field.
+2. "Floor lower by" with a terrain under Sky: no step round the terrain.
+
+# 0834g – Map links and height files
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** B10, B11, B12, B20
+**Area:** `core/geo.py`, `core/geotiff.py`, tests
+
+1. Heights in feet are known from the vertical system too (key 4096; EPSG 6360, 8228 and the other feet systems, list from its source). Unknown unit: ask, do not guess.
+2. −9999 and its like never become pits, also in the reduced pictures and between them.
+3. A link with a view and a pin gives the **pin**. Google, Apple, Bing, OpenStreetMap: at least four forms each, read at the makers' own descriptions.
+4. The refused but readable coordinates of B20 are read. What stays unclear is asked, as today.
+
+# 0834h – A photo ground takes over the whole material
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Finding:** B13 · **Waits:** 0800 merged
+**Area:** `blender/ground_photo.py`, tests
+
+Copy every node setting: Value, Colour, curves, ramps, muted nodes, node groups. A test makes one of each, copies, renders both small and compares. A node that cannot come along is named.
+
+# 0834i – No ground through a road
+
+**Who:** worker · **Model:** Opus · effort Medium · **Branch:** the session's · **Finding:** B17 · **Waits:** 0629d merged
+**Area:** `core/workshop_site.py`, `core/roads.py`, `core/site_move.py`, tests, guide
+
+A new building or yard beside or over a road leaves the ground at least 3 mm under it, or the problem list says where they meet and what to do. Junctions of 0629d too. Time for adding a building with 10 roads before and after.
+
+---
+
+## Report 0834g – Map links and height files (22 Dec 2026)
+
+**What changed** (`core/geo.py`, `core/geotiff.py`; no button uses either yet):
+- A link with a view and a pin gives the pin: Google (8 forms in the test), Apple (5), Bing (4), OpenStreetMap (5).
+- Now read: DMS in a link's `q=` / place path, `/search/lat,+lng`, "53.5373 N, 9,9180 E", brackets, "/", Z = south,
+  "-33 S". "O" (was refused) is now **asked** (east or west).
+- Heights: the vertical system (key 4096) is read. 16 EPSG systems in feet are refused, depth systems too; a system the
+  app does not know raises `HeightUnitUnknown`, answered with `Request(..., metres=True)`. List: EPSG v12.029 from
+  PROJ 9.8.1 (pyproj).
+- −9999: a file that does not say its mark for "nothing here" is read from its full picture only (its smaller copies hold
+  blends), so such a file's very large area is refused with "Take a smaller area". −9999.x counts as −9999.
+
+**Measured** (web machine): the review's `s2` files: the −7,732 m pit is now −0.38 m at worst (the same as without
+smaller copies); feet files by vertical system are refused. New tests fail on the old code (15 links, 12 heights).
+
+**Not checked / open:**
+- The makers' own link descriptions could not be opened (hosts blocked); the forms rest on web-search summaries, the
+  review's list and existing tests. No link was tried against the live sites.
+- Feet are refused, not converted: converting would let US files be read (a follow-up if wanted).
+- "52,37,4,89" and "53 32 14 9 55 5" stay refused.
+
+**Model:** Sonnet · Medium – right. No subagent for review (pure functions, tests); one to read web pages.
+**Runs:** one `[full run]` (51194209994); one job re-run: `tourui` over its 600 s box, the known slow test, not this change.
+
+---
+
+## Report 0834f – An older project keeps its background (23 Dec 2026)
+
+**What changed**
+- One guard, `props.keep_look()`: a background the app sets itself is not the user's click. Used by the Client view's
+  putting back (`lock._put_look`, also round a save), the house bake and moment (`house_bake`, `house_import.set_weather`),
+  the brochure picture (`sales`), a proposed shot's light (`shot_proposals`) and a downloaded environment (`asset_use`).
+- The Client view now also remembers whether a Look was ever chosen, and takes a tried one away again.
+- A light look no longer sets the background it already has (that counted as a click on it).
+- "Floor lower by" with a terrain under Sky: the ground is made again, so it meets the terrain's edge
+  (`surroundings` key `gap`, only when there is a terrain or workshop hole and the gap is not 0).
+
+**Tested** (web machine): `tests/test_background_keeps_0834f.py`, 13 tests, 10 of them red on `main`'s code, all green.
+126 related test files, 2,883 passed. One `[full run]` (51281222340), green at the first try, 17.7 min. No picture,
+speed, Windows or graphics-card test by hand.
+
+**For the lead / the owner**
+- As the brief says ("only a click of the user on a background sets Real"): a **new** project where no background was
+  picked now keeps the plain look after a brochure picture or a proposed shot's light (before: Real). The guide says
+  to press Real.
+- Not changed, because they are the user's own actions and were not in the brief: importing a house, "Make the
+  terrain" and adding a building can still set Sky and with it the Real look in an older project.
+
+**Model · effort:** Sonnet · Medium as in the brief (the session stood at effort low); right. No subagents.

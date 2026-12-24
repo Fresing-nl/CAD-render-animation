@@ -738,7 +738,8 @@ def remove(scene, crane) -> dict:
              or (j.motion is not None and j.motion.name in inside) or (j.frame is not None and j.frame.name in inside)]
     # task 0687: the outside joints that followed one of the crane's – the only couplings to write again
     gone_names = set(names)
-    followers = [j.name for j in s.joints if j.follows in gone_names and j.name not in gone_names]
+    followers = [j.name for j in s.joints if j.name not in gone_names
+                 and (j.follows in gone_names or j.follows and j.follows2 in gone_names)]
     empties = []
     for n in sorted(names, key=lambda n: -joints.depth(scene, joints.find(scene, n))):
         j = joints.find(scene, n)
@@ -817,6 +818,8 @@ def remove(scene, crane) -> dict:
     col = bpy.data.collections.get(flex.COLLECTION)     # made by the hoist rope / tracks; made again when needed
     if col is not None and not col.all_objects and not col.children:
         bpy.data.collections.remove(col)
+    from . import condition
+    condition.tidy()                               # task 0807b: a worn crane's look out of materials others use
     L = plan(scene)
     idx = next(i for i, c in enumerate(L.cranes) if c.name == name)
     L.cranes.remove(idx)
@@ -1076,6 +1079,8 @@ def forget() -> None:
         lifting_zones.forget()
         from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
         lifting_wrap.forget()
+        from . import lifting_inhook            # task 0813: the hooks measured
+        lifting_inhook.forget()
         from . import lifting_plan              # task 0661: the support points kept per mesh and per obstacle
         lifting_plan.forget_meshes()
     except ImportError:
@@ -1138,7 +1143,7 @@ def load_of_object(scene, ob, tree=None):
 
 def _solid_of(ob) -> LD.Solid:
     me = ob.data
-    key = getattr(me, "session_uid", id(me))
+    key = build.mesh_id(me)
     got = _SOLID.get(key)
     if got is not None and got[0] == len(me.polygons):
         return got[1]
@@ -1385,7 +1390,8 @@ def new_box(scene, size, mass_t: float, location=None, name: str = ""):
 def remove_load(scene, load) -> None:
     L = plan(scene)
     name = load.name
-    from . import lifting_rig
+    from . import lifting_multi, lifting_rig
+    lifting_multi.load_removed(scene, load)
     lifting_rig.remove(scene, load)                  # task 0232: its rigging goes, its parts stand where they stood
     for ob in (load.marker, load.box):
         if ob is not None and ob.name in bpy.data.objects:
@@ -1546,6 +1552,11 @@ def load_changed(scene, recompute: bool = True) -> None:
         if ld is not None:
             r = compute(scene, ld)
             ld.volume_mass = r["mass"] if ld.kind == "PARTS" else lifting.kg(ld.mass_t)
+    try:                                            # task 0833a: the Lifting gear window never keeps the old numbers
+        from . import gear_rating
+        gear_rating.again()
+    except Exception as exc:  # noqa: BLE001 – a setting is changed: never stopped by a drawing's numbers
+        print("Fresing Render: the lifting gear could not be rated again:", exc)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1685,6 +1696,12 @@ def _mm(a, b) -> str:
 
 def _hook_block_world(scene, crane):
     """Where the hook block's hook point is now, read from the block's own place (not from the kinematics)."""
+    F = _hook_frame_world(scene, crane)
+    return None if F is None else F[:3, 3]
+
+
+def _hook_frame_world(scene, crane):
+    """The hook's frame now (4 x 4, world, m; task 0813): the origin = the hook point, the axes = the block's."""
     from . import sheet
     data = item_at(path_of(crane)).data
     hook = data["rig"]["hook"]
@@ -1699,8 +1716,9 @@ def _hook_block_world(scene, crane):
     R = np.array(crane.root.matrix_world)
     C0 = np.array(cad).reshape(4, 4)                            # the block in the CAD pose, model frame
     now = np.linalg.inv(R) @ np.array(ob.matrix_world)          # the block now, model frame
-    p = np.r_[np.asarray(hook["point"], float) / 1000.0, 1.0]   # the CAD hook point, model frame (m)
-    return (R @ now @ np.linalg.inv(C0) @ p)[:3]
+    P = np.eye(4)
+    P[:3, 3] = np.asarray(hook["point"], float) / 1000.0        # the CAD hook point, model frame (m)
+    return R @ now @ np.linalg.inv(C0) @ P
 
 
 # ---------------------------------------------------------------------------------------------------------------------

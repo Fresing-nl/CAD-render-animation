@@ -160,3 +160,115 @@ def test_the_choice_is_kept_in_the_settings_file_like_every_setting(win):
 def test_the_section_is_on_the_general_page(win):
     from fresing_render.blender import ui_settings
     assert any(s.key == "sling_tables" for s in ui_settings.sections("general"))
+
+
+# --- task 0833c: nothing is lost without a question ------------------------------------------------------------------------
+
+def _texts(win):
+    """What the window draws: (texts, buttons) – the draw run against a stand-in layout."""
+    from fresing_render.blender import ui_sling_tables as U
+    texts, buttons = [], []
+
+    class Lay:
+        def __setattr__(self, k, v):
+            pass
+
+        def __getattr__(self, name):
+            def call(*a, **k):
+                if name == "label":
+                    texts.append(k.get("text", ""))
+                if name == "operator":
+                    buttons.append(k.get("text") or a[0])
+                return Lay()
+            return call
+
+    class Op:
+        layout = Lay()
+    U.draw(Op(), bpy.context)
+    return texts, buttons
+
+
+def test_save_asks_before_it_replaces_and_each_answer_does_what_it_says(win):
+    from fresing_render.core import lifting_library as LL
+    lib = win.save_folders()[0][0]
+    LL.write_item(LL.new_item("spreader_beam", "", "Yoke 12", wll=12.0, mass=0.4), lib)
+    win.draft().std.name = "Yoke 12"
+    _op("sling_table_save")
+    assert "other lifting equipment" in win._S["message"] and win._S["bad"]
+    texts, buttons = _texts(win)
+    assert buttons[-3:] == ["Replace", "Save under another name", "Cancel"] and "fresing.sling_table_save" not in buttons
+    _op("sling_table_answer", answer="CANCEL")
+    assert win._S["ask"] is None and win._S["message"] == "" and win.tables(force=True) == []
+    _op("sling_table_save")
+    _op("sling_table_answer", answer="RENAME")
+    assert win._S["message"].startswith("Saved Yoke 12 2 v1")
+    assert {i.name: i.kind for i in LL.list_items(lib, None)} == {"Yoke 12": "spreader_beam", "Yoke 12 2": SS.KIND}
+    win.draft().std.name = "Yoke 12"
+    _op("sling_table_save")
+    _op("sling_table_answer", answer="REPLACE")
+    assert win._S["message"].startswith("Saved Yoke 12 v1")
+    _op("sling_table_answer", answer="REPLACE")                       # no question: nothing happens
+    assert win.draft().std.version == 1
+    assert _texts(win)[1][-1] == "fresing.sling_table_save"
+
+
+def test_new_tables_get_a_free_name(win):
+    assert win.draft().std.name == "My slings"
+    _op("sling_table_save")
+    _op("sling_table_new")
+    assert win.draft().std.name == "My slings 2"
+    _op("sling_table_save")
+    assert sorted(t.name for t in win.tables()) == ["My slings", "My slings 2"]
+
+
+def test_open_and_new_ask_when_there_are_changes_no_file_has(win):
+    _op("sling_table_save")
+    tid = win.tables()[0].id
+    d = win.draft()
+    d.set_field("label", "one hour of work")
+    for button, kw in (("sling_table_new", {}), ("sling_table_open", {"table_id": tid})):
+        _op(button, **kw)
+        assert "not saved" in win._S["message"] and win.draft() is d
+        assert _texts(win)[1][-2:] == ["Go on without saving", "Cancel"]
+        _op("sling_table_answer", answer="CANCEL")
+        assert win.draft() is d and d.field("label") == "one hour of work"
+    _op("sling_table_open", table_id=tid)
+    _op("sling_table_answer", answer="LEAVE")
+    assert win.draft() is not d and win.draft().field("label") == ""
+    _op("sling_table_new")                                            # nothing changed: no question
+    assert win.draft().fresh and win._S["ask"] is None
+
+
+def test_drawing_the_window_writes_nothing(win, monkeypatch):
+    from fresing_render.core import locations as CL
+    calls = []
+    monkeypatch.setattr(CL, "writable", lambda p: calls.append(p) or True)
+    win._S["draft"] = None
+    for _ in range(3):
+        _texts(win)
+        win._folder_items(None, None)
+        win._g_folder(None)
+    assert calls == []
+    _op("sling_table_new")                                            # a button may look
+    assert calls
+
+
+def test_a_window_opened_again_keeps_what_was_not_saved(win):
+    win.enter("")
+    d = win.draft()
+    d.set_field("label", "one hour of work")
+    win.enter("")
+    assert win.draft() is d and "still here" in win._S["message"]
+
+
+def test_a_table_goes_back_to_the_folder_it_came_from(win, tmp_path, monkeypatch):
+    from fresing_render.blender import ops_sling_tables as O
+    a, b = str(tmp_path / "Mine"), str(tmp_path / "Company")
+    os.makedirs(a), os.makedirs(b)
+    monkeypatch.setattr(O, "save_folders", lambda: [(a, "Mine", True), (b, "Company", True)])
+    from fresing_render.core import sling_draft as SD
+    path = SD.new_draft("Co").save(b)
+    std = SS.read(json.load(open(path, encoding="utf-8")), "company", path)
+    monkeypatch.setattr(O, "table_by_id", lambda sid: std)
+    O.start(std.id)
+    assert O.folder() == b

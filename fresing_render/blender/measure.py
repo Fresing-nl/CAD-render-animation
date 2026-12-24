@@ -140,7 +140,7 @@ def data_of(me) -> MeshData | None:
     """The CAD faces and edges of a part's mesh (None: no CAD face data – a mesh model, a milled part)."""
     from ..core import web3d_faces as wf
     n = len(me.polygons)
-    hit = _DATA.get(me.session_uid)
+    hit = _DATA.get(build.mesh_id(me))
     if hit is not None and hit.n_poly == n:
         return hit
     t0 = time.perf_counter()
@@ -199,7 +199,7 @@ def data_of(me) -> MeshData | None:
     d.ms = (time.perf_counter() - t0) * 1000.0
     if len(_DATA) > 200:
         _DATA.clear()
-    _DATA[me.session_uid] = d
+    _DATA[build.mesh_id(me)] = d
     return d
 
 
@@ -415,9 +415,9 @@ def _ray(scene, depsgraph, o: Vector, d: Vector):
     """The first PART on the ray: (part, polygon, location, normal) or (None, -1, None, None). As ``hover.cast`` (a
     sticker counts as the part under it), but what is not a part – a weld, the floor, the surroundings, the measuring
     objects themselves – is looked through."""
-    from . import decals
+    from . import decals, pattern
     for _k in range(16):
-        hit, loc, normal, index, ob, _m = scene.ray_cast(depsgraph, o, d)
+        hit, loc, normal, index, ob, _m = pattern.cast(scene, depsgraph, o, d)       # (task 0798: a light copy: through)
         if not hit or ob is None:
             return None, -1, None, None
         ob = getattr(ob, "original", ob)

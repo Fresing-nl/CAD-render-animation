@@ -47,6 +47,7 @@ def main() -> int:
         pkg.register()
     queue = importlib.import_module(package + ".blender.queue")
     qs = importlib.import_module(package + ".core.queue_store")
+    words = importlib.import_module(package + ".core.picture_file").words
 
     with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
         q = json.load(fh)
@@ -184,20 +185,25 @@ def main() -> int:
                 _out = importlib.import_module(package + ".core.customer")
                 if _out.is_customer_folder(os.path.dirname(out)):
                     msg = _out.saved_words(out)
+            if queue.NAME_NOTE:                      # task 0849: "Saved film_002.mp4 (film.mp4 is open in …)"
+                msg += f" ({queue.NAME_NOTE[-1]})"
             if job.get("also_dir") and job.get("kind") != "TEST" and out and os.path.exists(out):
                 try:                                 # task 0272: "Also save a copy to" another export place
                     _loc = importlib.import_module(package + ".core.locations")
                     _loc.copy_output(out, job["also_dir"])
                     msg += " (and a copy)"
                 except Exception as exc:  # noqa: BLE001 - the output itself is saved
-                    msg += f" (the copy failed: {exc})"
+                    msg += f" (the copy to {job['also_dir']} failed: {words(exc)})"
             st.update(status="DONE", progress=100.0, message=msg, output=out)
             note_done(job["id"], out, msg)
-        except queue.Stopped:
-            st.update(status="STOPPED", message="Stopped (start the queue again to continue)")
+        except queue.Stopped as exc:                 # task 0849: with its reason when the disk is full
+            st.update(status="STOPPED", message=str(exc) or "Stopped (start the queue again to continue)")
+            if str(exc):
+                print(f"[{job['label']}] {exc}", flush=True)
         except Exception as exc:
             traceback.print_exc()
-            st.update(status="FAILED", message=str(exc) or exc.__class__.__name__)
+            st.update(status="FAILED", message=f"Not finished: {words(exc)}" if isinstance(exc, OSError)
+                      else str(exc) or exc.__class__.__name__)
         write()
         to_store(job["id"], st)
         _note_device(q, qs, package)

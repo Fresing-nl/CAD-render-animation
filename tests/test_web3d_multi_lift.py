@@ -43,7 +43,7 @@ def made(tmp_path_factory):
     doc, binary = core.read_glb(open(out["path"], "rb").read())
     st = env.page_settings(open(out["html"], encoding="utf-8").read())
     return {"sc": sc, "ld": ld, "it": it, "job": job, "out": out, "doc": doc, "binary": binary, "lead": st["lead"],
-            "master": LMA.find(sc, it.master), "ML": ML, "T": T}
+            "master": LMA.find(sc, it.master), "ML": ML, "T": T, "st": st}
 
 
 def _places(m, p):
@@ -69,6 +69,24 @@ def test_the_load_and_the_reeving_are_on_the_page(made):
     names = {o.name for o, _n in made["job"]._nodes}
     assert made["ld"].box.name in names
     assert {"FR head sheaves West", "FR block sheaves East", "FR drum West"} <= names
+
+
+@pytest.mark.parametrize("p", [10.0, 50.0, 100.0])
+def test_the_slings_run_from_the_hooks_to_the_load(made, p):
+    """Task 0813: each leg is a line on the page from what hangs in its hook to its lift point, wherever the slider is."""
+    from fresing_render.blender import lifting_multi_gear as MG
+    from fresing_render.core import web3d_rope
+    legs = MG.web_legs(made["sc"])
+    ropes = made["st"]["ropes"]
+    assert len(legs) == 2 and len(ropes) >= 2 and "ropes_left" not in made["job"].result
+    k = [x["name"] for x in made["lead"]["motions"]].index(made["master"].name)
+    made["master"].position = p
+    bpy.context.view_layer.update()
+    legs = MG.web_legs(made["sc"])
+    for lg, rd in zip(legs, ropes[-2:]):
+        at = lead.page_places(made["doc"], made["binary"], made["lead"], rd["nodes"], [(k, p)])
+        got = web3d_rope.points(rd, at)
+        assert np.linalg.norm(got - lg.points, axis=1).max() < 2e-3, lg.ob.name
 
 
 @pytest.mark.parametrize("p", [10.0, 30.0, 50.0, 75.0, 100.0])

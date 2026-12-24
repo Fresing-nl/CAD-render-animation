@@ -1,0 +1,14 @@
+00:01.698  blend            | Read blend: "/tmp/claude-0/s/940702202808/scratchpad/w/base.blend"
+drawn in the app: True | ends in SEA | vessel motion on: True
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+page: vessel motion True | switch kept away: True
+frame 1: ship moved 0.255 m; wire on the page beside its place on the ship: 268 mm
+frame 26: ship moved 0.265 m; wire on the page beside its place on the ship: 404 mm
+frame 51: ship moved 0.142 m; wire on the page beside its place on the ship: 419 mm
+frame 76: ship moved 0.562 m; wire on the page beside its place on the ship: 602 mm
+frame 101: ship moved 0.693 m; wire on the page beside its place on the ship: 670 mm
+frame 126: ship moved 0.234 m; wire on the page beside its place on the ship: 242 mm
+frame 151: ship moved 0.450 m; wire on the page beside its place on the ship: 474 mm
+frame 176: ship moved 0.720 m; wire on the page beside its place on the ship: 709 mm
+WORST 709 mm at frame 176  (wire Ø 120 mm)

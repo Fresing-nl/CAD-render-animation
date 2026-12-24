@@ -1,0 +1,4 @@
+--- all made
+  of those, NOT in a collection switched off for the view layer (so they would render): []
+  objects looked at: 134 | collections that differ: []
+['room_roof', 'room_roof_lights', 'room_roof_material']

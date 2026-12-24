@@ -1,0 +1,26 @@
+Fresing Render: reading HINGE_PLATE.step (draft)
+HINGE PLATE -> nothing
+Fresing Render: reading HINGE_BRACKET.step (draft)
+HINGE BRACKET -> nothing
+Fresing Render: reading HINGE_COVER.step (draft)
+HINGE COVER -> nothing
+Fresing Render: reading CONNECTION_PLATE.step (draft)
+CONNECTION PLATE -> nothing
+Fresing Render: reading GUARD_RAIL_+_SLIDE_BLOCK.step (draft)
+GUARD RAIL + SLIDE BLOCK -> [('slide', 'SLIDE BLOCK', 2, 'not ticked', 'by its name, SLIDE BLOCK is a carriage: it lies on GUARD RAIL (3571 mm² with no play) and slides along it (3000 mm long)')]
+Fresing Render: reading DIN_RAIL_+_GUIDE_BLOCK.step (draft)
+DIN RAIL + GUIDE BLOCK -> [('slide', 'GUIDE BLOCK', 2, 'not ticked', 'by its name, GUIDE BLOCK is a carriage: it lies on DIN RAIL (3571 mm² with no play) and slides along it (3000 mm long)')]
+Fresing Render: reading HANDRAIL_+_CARRIAGE_SENSOR.step (draft)
+HANDRAIL + CARRIAGE SENSOR -> [('slide', 'CARRIAGE SENSOR', 2, 'not ticked', 'by its name, CARRIAGE SENSOR is a carriage: it lies on HANDRAIL (3571 mm² with no play) and slides along it (3000 mm long)')]
+Fresing Render: reading CABLE_TRAY_+_SENSOR.step (draft)
+CABLE TRAY + SENSOR -> nothing
+Fresing Render: reading SLEWING_RING_COVER.step (draft)
+SLEWING RING COVER -> [('turn', 'MOTOR HOUSING', 1, 'not ticked', 'by its name, SLEWING RING COVER is a slewing bearing drawn as one solid: MOTOR HOUSING turns about the axis of its own round faces; the slewing bearing moves as one with PEDESTAL (the bigger side)')]
+Fresing Render: reading SLEWING_RING_GASKET.step (draft)
+SLEWING RING GASKET -> [('turn', 'MOTOR HOUSING', 1, 'not ticked', 'by its name, SLEWING RING GASKET is a slewing bearing drawn as one solid: MOTOR HOUSING turns about the axis of its own round faces; the slewing bearing moves as one with PEDESTAL (the bigger side)')]
+Fresing Render: reading ROTARY_TABLE_BASE_PLATE.step (draft)
+ROTARY TABLE BASE PLATE -> [('turn', 'MOTOR HOUSING', 1, 'not ticked', 'by its name, ROTARY TABLE BASE PLATE is a rotary actuator drawn as one solid: MOTOR HOUSING turns about the axis of its own round faces; the rotary actuator moves as one with PEDESTAL (the bigger side)')]
+Fresing Render: reading SWIVEL_PLATE.step (draft)
+SWIVEL PLATE -> [('turn', 'MOTOR HOUSING', 1, 'not ticked', 'by its name, SWIVEL PLATE is a swivel drawn as one solid: MOTOR HOUSING turns about the axis of its own round faces; the swivel moves as one with PEDESTAL (the bigger side)')]
+Fresing Render: reading SPACER.step (draft)
+SPACER -> nothing

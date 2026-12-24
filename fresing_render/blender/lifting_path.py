@@ -101,11 +101,12 @@ def _plan_key(scene, crane, load) -> tuple:
 _CHECKS: dict = {}
 
 
-def checks(scene, crane, load, clearance: bool = True) -> P.Checks:
+def checks(scene, crane, load, clearance: bool = True, plan_key: tuple | None = None) -> P.Checks:
     """The crane's checks (its rig and charts read once per key); ``clearance`` False: without the clearance row (the
-    live rows add it themselves when the pose stands still)."""
+    live rows add it themselves when the pose stands still). ``plan_key``: ``_plan_key`` when the caller just made it."""
     key = (crane.name, lifting.path_of(crane), lifting._mtime(lifting.item_at(lifting.path_of(crane)).path or ""),
-           lifting._key(scene, crane, load)[3:], _plan_key(scene, crane, load), clearance)
+           lifting._key(scene, crane, load)[3:],
+           plan_key if plan_key is not None else _plan_key(scene, crane, load), clearance)
     got = _CHECKS.get((crane.name, clearance))
     if got is not None and got[0] == key:
         return got[1]
@@ -212,7 +213,7 @@ def _live_rows(scene, crane, load, force, now):
         return _LIVE["rows"]
     try:
         lifting.check_joints(scene, crane)
-        rows = checks(scene, crane, load, clearance=False).at(lifting.values(scene, crane))
+        rows = checks(scene, crane, load, clearance=False, plan_key=key[1]).at(lifting.values(scene, crane))
         from . import lifting_zones                  # task 0349: once the pose stands still
         rows.append(lifting_zones.live_row(scene, crane, load, key, force=force))
         gnd = ground_row(scene, load, force=force)   # task 0490: only when red
@@ -658,7 +659,7 @@ def bar_numbers(scene):
     crane = lifting.active_crane(scene)
     if crane is None or crane.root is None:
         return None
-    rs = live_rows(scene)
+    rs = live_rows(scene, crane)
     if isinstance(rs, str):
         return None
     c1 = next((r for r in rs if r.id == "C1"), None)

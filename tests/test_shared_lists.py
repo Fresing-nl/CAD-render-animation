@@ -29,7 +29,7 @@ BASE = questions(("hose", ["hoses"]), ("fade", ["fade"]), ("clash", ["clash"]))
 
 def test_every_listed_file_is_there_reads_and_merges_with_itself_to_the_byte():
     for x in sl.LISTS:
-        text = open(os.path.join(ROOT, x.path), encoding="utf-8", newline="").read()
+        text = sl._text(x.path, open(os.path.join(ROOT, x.path), "rb").read())
         assert len(x.records(text)) > 20, x.path
         assert sl.check_merge(x.path, text, text, text, text) == []
         assert (x.kind == "written") == bool(x.command) == (x.merge is None), x.path
@@ -38,6 +38,7 @@ def test_every_listed_file_is_there_reads_and_merges_with_itself_to_the_byte():
         for t in x.tests + x.command[:1]:
             assert os.path.isfile(os.path.join(ROOT, t)), t
     attributes = open(os.path.join(ROOT, ".gitattributes"), encoding="utf-8").read()
+    assert "TASKS.md merge=frcounts\n" in attributes                    # task 0853 (tools/task_list.py)
     assert all(f"{x.path} merge=frcounts\n" in attributes for x in sl.ROWS)
     assert not any(x.path in attributes for x in sl.WRITTEN)           # a plain git merge must still stop there
 

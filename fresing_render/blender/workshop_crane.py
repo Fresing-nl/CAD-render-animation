@@ -337,6 +337,12 @@ def _under(ob, owner) -> None:
 
 
 def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
+    from . import props
+    with props.held_looks():         # task 0639a: a new crane's paint groups reach the parts in one walk (beside
+        return _sync_parts(scene, root, c, was)      # 11,000 parts 3.5 s → 0.8 s: every value set walked them all)
+
+
+def _sync_parts(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
     """Make the crane's objects agree with ``c``: meshes written again, pieces that came made, pieces that went
     removed. Returns ``objects(root)``."""
     from . import clash, logic
@@ -630,36 +636,42 @@ def _unrig(scene, root):
     return names, values
 
 
-def remove(scene, root) -> None:
-    """Take a crane out of the project: its joints (the top of the stack first), its objects and its collection. What
-    the user hung on it by a joint of their own loses that joint and stays where it is."""
-    have = objects(root)
+def _let_go(scene, root) -> None:
+    """The joints the user made on the crane come off (the last made first); what they moved stays where it is."""
     gone = {ob for col in root.users_collection for ob in col.objects}
     own = set(_own_joints(scene, root))
-    for name in [j.name for j in scene.fresing.joints if j.name not in own and (j.frame in gone or j.motion in gone)][::-1]:
-        j = joints.find(scene, name)
-        bpy.context.view_layer.update()
-        kept = [(ob, ob.matrix_world.copy()) for ob in joints.members(j) if ob not in gone]
-        joints.remove(scene, j)
-        for ob, world in kept:
-            if ob.parent in gone:
-                ob.parent = None
-            ob.matrix_world = world
-    for key in ("hook", "trolley", "bridge"):
-        ob = have.get(key)
-        j = joints.joint_of_object(scene, ob) if ob is not None else None
-        if j is not None:
-            joints.remove(scene, j)
+    theirs = [j.name for j in scene.fresing.joints if j.name not in own and (j.frame in gone or j.motion in gone)]
+    if not theirs:
+        return
+    bpy.context.view_layer.update()
+    kept = [(ob, ob.matrix_world.copy()) for n in theirs for ob in joints.members(joints.find(scene, n)) if ob not in gone]
+    joints.remove_many(scene, theirs[::-1])
+    bpy.context.view_layer.update()
+    for ob, world in kept:
+        if ob.parent in gone:
+            ob.parent = None
+        ob.matrix_world = world
+
+
+def remove(scene, root) -> None:
+    """Take a crane out of the project: its joints, its objects and its collection. What the user hung on it by a joint
+    of their own loses that joint and stays where it is. Task 0639a: together – a joint and an object at a time took 10 s
+    beside 11,000 parts (each updated the whole project)."""
+    _let_go(scene, root)
     from . import clash
+    have = objects(root)
     cols = list(root.users_collection)
+    obs = [ob for col in cols for ob in col.objects]
+    own = [joints.joint_of_object(scene, have[k]) for k in ("hook", "trolley", "bridge") if have.get(k) is not None]
+    joints.remove_many(scene, [j.name for j in own if j is not None], gone=obs)
+    obs = [ob for col in cols for ob in col.objects]             # (the joints' own empties are gone)
+    for ob in obs:
+        if clash.NO_CLASH in ob:
+            clash.leave_out(ob, False)
+    meshes = {ob.data for ob in obs if ob.type == "MESH" and ob.data is not None}
+    bpy.data.batch_remove(obs)
+    bpy.data.batch_remove([me for me in meshes if me.users == 0])
     for col in cols:
-        for ob in list(col.objects):
-            if clash.NO_CLASH in ob:
-                clash.leave_out(ob, False)
-            me = ob.data if ob.type == "MESH" else None
-            bpy.data.objects.remove(ob, do_unlink=True)
-            if me is not None and me.users == 0:
-                bpy.data.meshes.remove(me)
         if not col.objects and not col.children:
             bpy.data.collections.remove(col)
     _tidy_plates()

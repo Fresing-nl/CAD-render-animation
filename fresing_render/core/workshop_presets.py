@@ -189,7 +189,21 @@ def _place_marking(d, move, turn) -> None:
                        and W._is_num(p[0]) and W._is_num(p[1]) else p for p in pts]
 
 
-PLACE_HOOKS: dict = {"mezzanines": _place_mezzanine, "markings": _place_marking}      # task 0625b (0624's lists)
+def _place_yard(d, move, turn) -> None:
+    """Task 0834d: a yard's corners as a marking's; its plane z = c + gx·x + gy·y moves and turns with them, so every
+    corner keeps its height."""
+    _place_marking(d, move, turn)
+    pl = d.get("plane") if isinstance(d, dict) else None
+    if isinstance(pl, (list, tuple)) and len(pl) == 3 and all(W._is_num(v) for v in pl):
+        c, gx, gy = (float(v) for v in pl)
+        t = math.radians(turn)
+        hx, hy = math.cos(t) * gx - math.sin(t) * gy, math.sin(t) * gx + math.cos(t) * gy
+        ox, oy = move(0.0, 0.0)
+        d["plane"] = [c - hx * ox - hy * oy, hx, hy]
+
+
+PLACE_HOOKS: dict = {"mezzanines": _place_mezzanine, "markings": _place_marking,      # task 0625b (0624's lists)
+                     "yards": _place_yard}                                            # task 0834d
 
 
 def placed(ws: W.Workshop, to=(0.0, 0.0), turn: float = 0.0, about=None) -> W.Workshop:
@@ -217,14 +231,40 @@ def placed(ws: W.Workshop, to=(0.0, 0.0), turn: float = 0.0, about=None) -> W.Wo
     return out
 
 
+def _door_sides(ws: W.Workshop) -> dict:
+    """{opening id: the unit normal to the side its leaf and gear are on} of the openings in straight walls."""
+    topo, out = W._Topo(ws), {}
+    for o in topo.openings:
+        mine = topo.of_wall.get(o.wall, ())
+        if len(mine) == 1:
+            seg, side = topo.segs[mine[0]], topo.inner_side(o)
+            out[o.id] = (-seg.dy * side, seg.dx * side)
+    return out
+
+
+def _at_on(o: W.Opening, wall: W.Wall, nodes: dict, have: W.Wall, there: dict) -> float:
+    """Task 0834d: where opening ``o`` of ``wall`` lies along ``have`` – the same wall of another workshop, which may
+    run the other way: its place in the hall is what counts, not its distance from corner a."""
+    (ax, ay), (bx, by) = nodes[wall.a], nodes[wall.b]
+    (px, py), (qx, qy) = there[have.a], there[have.b]
+    la, lp = math.hypot(bx - ax, by - ay), math.hypot(qx - px, qy - py)
+    if la < 1e-9 or lp < 1e-9:
+        return o.at
+    x, y = ax + (bx - ax) * o.at / la, ay + (by - ay) * o.at / la
+    return ((x - px) * (qx - px) + (y - py) * (qy - py)) / lp
+
+
 def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) -> tuple:
     """``into`` with ``ws`` added beside / into it: every id of ``ws`` renamed where it is taken (``tag`` + a number).
     Returns (the merged workshop, {old id: new id}). Walls that cross stay as drawn – ``check`` names
     them (``crossing`` …) so the user sees where the two meet. A corner within ``reach`` of a corner that is there
     becomes that corner, and a wall between two such corners that is there already is not added twice (its openings go
-    onto the wall that is there; ``check`` names an overlap). Neither input is changed."""
+    onto the wall that is there, at the same place in the hall; ``check`` names an overlap). Every opening of both keeps
+    its leaf on the side it had (``Opening.flip``, task 0834d: with a room on both sides of a wall the side would
+    follow the eaves; ``hand`` and ``swing`` are seen from that side). Neither input is changed."""
     out = _copy(into)
     add = _copy(ws)
+    was, was_add = _door_sides(out), _door_sides(add)
     taken = set(out.nodes) | {w.id for w in out.walls} | {r.id for r in out.rooms} | \
         {o.id for o in out.openings} | {c.id for c in out.columns}
     ren: dict = {}
@@ -248,11 +288,12 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
         nodes[k] = hit if hit is not None else new(k, "N")
         if hit is None:
             out.nodes[nodes[k]] = (x, y)
-    walls, shared, rooms = {}, {}, {}
+    walls, shared, rooms, ats = {}, {}, {}, {}
     for w in add.walls:
         have = out.wall_between(nodes[w.a], nodes[w.b])
         if have is not None:                      # the same wall twice: one wall (the one there keeps its settings)
             shared[w.id] = have.id
+            ats.update({o.id: _at_on(o, w, add.nodes, have, out.nodes) for o in add.openings if o.wall == w.id})
             continue
         walls[w.id] = new(w.id, "w")
         w.id, w.a, w.b = walls[w.id], nodes[w.a], nodes[w.b]
@@ -262,13 +303,17 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
         r.nodes = tuple(nodes[n] for n in r.nodes)
         out.rooms.append(r)
     for o in add.openings:
+        o.at = ats.get(o.id, o.at)
+        side = was_add.get(o.id)
         o.id = new(o.id, "o")
+        if side is not None:
+            was[o.id] = side
         o.wall = walls.get(o.wall) or shared[o.wall]
         out.openings.append(o)
     for c in add.columns:
         c.id = new(c.id, "c")
         out.columns.append(c)
-    for name, prefix in (("mezzanines", "m"), ("cranes", "k"), ("markings", "mk")):     # task 0625b: ids of their own
+    for name, prefix in (("mezzanines", "m"), ("cranes", "k"), ("markings", "mk"), ("yards", "y")):     # task 0625b: ids of their own (yards: 0834d)
         have = getattr(out, name)
         used = {d.get("id") for d in have if isinstance(d, dict) and isinstance(d.get("id"), str)}
         for d in getattr(add, name) or []:
@@ -283,24 +328,55 @@ def merge(into: W.Workshop, ws: W.Workshop, tag: str = "", reach: float = 0.05) 
                 d["room"] = rooms.get(d["room"], d["room"])         # its runway stays in its own room
             have.append(d)
     out.sync_rooms()
+    now = _door_sides(out)
+    for o in out.openings:
+        a, b = was.get(o.id), now.get(o.id)
+        if a is not None and b is not None and a[0] * b[0] + a[1] * b[1] < 0.0:
+            o.flip = not o.flip
     return out, ren
 
 
 GAP = 2.0                               # m between two workshops that cannot share a wall
 
 
+def _on_a_yard(a: W.Workshop, b: W.Workshop) -> bool:
+    """Does a yard of one lie under a building or a yard of the other?"""
+    from . import site_move as SM
+    from . import workshop_site as WS
+    ya, yb = ([[tuple(p) for p in y["points"]] for y in WS.yards(ws)] for ws in (a, b))
+    if not ya and not yb:
+        return False
+    ha, hb = ([list(p) for bd in WS.buildings(ws) for p in bd.polys] for ws in (a, b))
+    return any(SM.meet(p, q) for p in ya for q in hb + yb) or any(SM.meet(p, q) for p in yb for q in ha)
+
+
+def _reach_x(ws: W.Workshop) -> tuple:
+    """(smallest, largest x) of a workshop with its yards."""
+    from . import workshop_site as WS
+    x0, _y0, x1, _y1 = bounds(ws)
+    xs = [p[0] for y in WS.yards(ws) for p in y["points"]]
+    if not ws.nodes and xs:
+        return min(xs), max(xs)
+    return min([x0] + xs), max([x1] + xs)
+
+
 def beside(into: W.Workshop, ws: W.Workshop) -> tuple:
     """Task 0625b: how far (dx, dy) ``ws`` moves to stand to the right of ``into``, their fronts in line: against it
-    when the two can share that wall, else ``GAP`` between them (a wall half on another one is drawn twice)."""
+    when the two can share that wall, else ``GAP`` between them (a wall half on another one is drawn twice). Task
+    0834d: a hall never lands on the other's yard – then it goes right of the yards too –, and two halls whose floors
+    are not level share no wall."""
     ax0, ay0, ax1, _ay1 = bounds(into)
     bx0, by0, _bx1, _by1 = bounds(ws)
     dy = ay0 - by0
-    was = sum(1 for p in W.check(into) if p.stops) + sum(1 for p in W.check(ws) if p.stops)
+
+    def bad(w):
+        return sum(1 for p in W.check(w) if p.stops or p.code == "levels")
+    was = bad(into) + bad(ws)
     for dx in (ax1 - bx0, ax1 - bx0 + GAP):
-        both, _ren = merge(into, placed(ws, to=(dx, dy), about=(0.0, 0.0)), tag="b")
-        if sum(1 for p in W.check(both) if p.stops) <= was:
-            break
-    return (dx, dy)
+        there = placed(ws, to=(dx, dy), about=(0.0, 0.0))
+        if not _on_a_yard(into, there) and bad(merge(into, there, tag="b")[0]) <= was:
+            return (dx, dy)
+    return (max(ax1 - bx0, _reach_x(into)[1] - _reach_x(ws)[0]) + GAP, dy)
 
 
 def summary(ws: W.Workshop) -> dict:
@@ -448,6 +524,11 @@ def write(path: str, ws: W.Workshop, detail: str = "full", plan: dict | None = N
     return path
 
 
+def _damaged(base: str) -> PresetError:
+    return PresetError(f"'{base}' is damaged: it cannot be read whole. Save the workshop again, or get a new copy of "
+                       "the file.")
+
+
 def _member(zf: zipfile.ZipFile, name: str, limit: int) -> bytes:
     try:
         info = zf.getinfo(name)
@@ -468,7 +549,7 @@ def read(path: str, with_plan: bool = True) -> Saved:
     base = os.path.basename(path)
     try:
         zf = zipfile.ZipFile(path)
-    except (OSError, zipfile.BadZipFile, ValueError):
+    except Exception:  # noqa: BLE001 - a damaged zip's own list raises struct.error, NotImplementedError … too
         raise PresetError(f"'{base}' is not a saved workshop (it cannot be opened as one).") from None
     with zf:
         try:
@@ -505,13 +586,18 @@ def read(path: str, with_plan: bool = True) -> Saved:
                     plan = None                       # a plan we do not know how to read: left out, said by the caller
                 elif with_plan:
                     plan_bytes = _member(zf, pf, MAX_PLAN)
+                    if not plan_bytes:                # it says it holds a plan, and that is gone
+                        raise _damaged(base)
             lines = _lines_of(_member(zf, PLAN_LINES, MAX_PLAN)) if plan is not None and with_plan else None
             pic = _member(zf, PICTURE, MAX_PICTURE)
-        except zipfile.BadZipFile:
-            raise PresetError(f"'{base}' is damaged: it cannot be read whole.") from None
+        except PresetError:
+            raise
+        except Exception:  # noqa: BLE001 - task 0834d: one wrong bit gives zlib.error, OSError, NotImplementedError,
+            raise _damaged(base) from None            # EOFError, RuntimeError … as the zip and its parts are read
     det = data.get("detail") if data.get("detail") in ("simple", "full") else "full"
     known = {"format", "kind", "name", "saved", "app", "detail", "workshop", "plan", "source"}
-    return Saved(kind, str(data.get("name") or ws.name or os.path.splitext(base)[0]), ws, det, plan, plan_bytes,
+    name = data.get("name") if isinstance(data.get("name"), str) else ""
+    return Saved(kind, name or ws.name or os.path.splitext(base)[0], ws, det, plan, plan_bytes,
                  pic, data.get("source") if isinstance(data.get("source"), dict) else {},
                  str(data.get("app") or ""), str(data.get("saved") or ""),
                  {k: v for k, v in data.items() if k not in known}, lines)
@@ -532,7 +618,7 @@ def _lines_of(raw: bytes):
         return None
     try:
         arr = np.load(io.BytesIO(raw), allow_pickle=False)
-    except (ValueError, OSError, EOFError):
+    except Exception:  # noqa: BLE001 - a damaged header may ask for more memory than there is
         return None
     if arr.dtype.kind != "f" or arr.ndim != 2 or arr.shape[1] != 4 or len(arr) > MOST_LINES \
             or not np.isfinite(arr).all():
@@ -550,7 +636,7 @@ def picture_bytes(path: str) -> bytes:
     try:
         with zipfile.ZipFile(path) as zf:
             return _member(zf, PICTURE, MAX_PICTURE)
-    except (OSError, zipfile.BadZipFile, PresetError, ValueError):
+    except Exception:  # noqa: BLE001 - a damaged file: no picture (``read`` says what is wrong with it)
         return b""
 
 

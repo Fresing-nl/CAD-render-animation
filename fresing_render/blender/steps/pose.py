@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -39,5 +39,19 @@ def add(context, a, b) -> None:
         b.pose = s.poses[min(s.poses_index, len(s.poses) - 1)].name
 
 
+def _covers(scene, b) -> tuple:
+    """A full pose puts every other moved part back: also the pieces of an exploded view and of an Assembly sequence."""
+    pose = scene.fresing.poses.get(b.pose)
+    return () if pose is not None and pose.joints_only else (("xview",), ("parts",))
+
+
+def _check(scene, b) -> str:
+    if not b.pose:
+        return "pick a saved pose first"
+    return "" if scene.fresing.poses.get(b.pose) is not None else f"there is no pose '{b.pose}'"
+
+
+TIME_LINE = OnTimeLine(STATE, ("motion",), covers=_covers, check=_check, name_of=lambda b: b.pose)
+
 KINDS = (Kind("POSE", 1, "Go to pose", "Moves every joint and moved subassembly to a saved pose (e.g. an exploded view)",
-              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, draw=draw, add=add),)
+              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)

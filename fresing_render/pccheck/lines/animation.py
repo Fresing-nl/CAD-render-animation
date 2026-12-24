@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 import time
 
 from ..checks import (CRANE_A, DATA, F, line, Q, SEQUENCE, _boom_joint, _check, _ob, _per_frame, _queue_job,
@@ -746,6 +747,27 @@ def render_saved(ctx):
         _check(len(a) == len(b) and max(abs(x - y) for x, y in zip(a, b)) < 0.03,
                "Save picture… gives another picture than the normal save")
         _check(last_picture.folder_to_show(scene)[0] == by_hand, "Show in folder does not find the last picture")
+        # task 0835b: that name is there – never over it unasked; open in another program (Windows): both are kept
+        finish(os.path.join(blocked, "sub"))
+        with open(by_hand, "rb") as fh:
+            before = fh.read()
+        bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=os.path.join(top, "by hand"))
+        with open(by_hand, "rb") as fh:
+            _check(fh.read() == before and last_picture.can_save(scene), "Save picture… wrote over a picture without asking")
+        with open(by_hand, "rb") as held:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=by_hand, over="REPLACE")
+            _check(held.read() == before, "a picture open in another program was changed")
+        second = last_picture.path(scene)
+        want = os.path.join(top, "by hand_002.png") if os.name == "nt" else by_hand
+        _check(second == want and len(pixels(second)) == len(b), f"replacing an open picture: '{second}', "
+               f"'{last_picture.note(scene)}'")
+        finish(os.path.join(blocked, "sub"))
+        deep = os.path.join(top, *["a folder with a rather long name of fifty letters"] * 6, "deep.png")
+        try:
+            bpy.ops.fresing.save_picture("EXEC_DEFAULT", filepath=deep)
+            _check(os.path.isfile(last_picture.path(scene)), "a very long path: said to be saved, but it is not there")
+        except RuntimeError as exc:                      # (Windows without long paths: refused in words)
+            _check("too long" in str(exc) and last_picture.can_save(scene), f"a very long path: '{exc}'")
     finally:
         render.rescue_dir = keep
         ops_main._JOB.clear()
@@ -785,6 +807,57 @@ def queue_video(ctx):
     frames = sorted(f for f in os.listdir(job.output[:-4]) if f.endswith(".png"))
     ctx.picture(os.path.join(job.output[:-4], frames[-1]), "video_last", "MP4 video, last frame (Draft)")
     return f"{len(frames)} frames, {os.path.getsize(job.output) // 1024} KB"
+
+
+@line("queue.video_whole", "A video is only called made when it can be played", "0.2.652",
+      what="Six small pictures become an MP4 that is read back whole. Made again while the first one is held open, as a "
+           "player does: both are whole. A picture cut off in the middle and a video cut off in the middle are found",
+      order=1755)
+def queue_video_whole(ctx):
+    import bpy
+
+    from ...blender import queue
+    from ...core import picture_file, video_file
+    top = os.path.join(ctx.work, "video whole é")
+    frames = os.path.join(top, "frames")
+    os.makedirs(frames, exist_ok=True)
+    for k in range(1, 7):
+        img = bpy.data.images.new("FR video whole", 128, 72)
+        img.generated_color = (k / 6.0, 0.3, 0.1, 1.0)
+        img.filepath_raw, img.file_format = os.path.join(frames, f"frame_{k:04d}.png"), "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+    film = os.path.join(top, "film.mp4")
+    first = queue.encode_mp4(frames, film, 128, 72, 24, last=6)
+    _check(first == film and video_file.check(film, 6, 24, (128, 72))["frames"] == 6, "the first video is not whole")
+    with open(film, "rb") as held:                       # (open in a player: Windows does not let it be replaced)
+        old = held.read()
+        second = queue.encode_mp4(frames, film, 128, 72, 24, last=6)
+        held.seek(0)
+        _check(held.read() == old, "a video that is open in a player was changed")
+    video_file.check(second, 6, 24, (128, 72))
+    if os.name == "nt":
+        video_file.check(film, 6, 24, (128, 72))
+        _check(second != film, "Windows: an open video was said to be replaced")
+    _check(not os.path.exists(os.path.join(frames, "_video")), "the video's working file was left behind")
+    with open(second, "rb") as f:
+        data = f.read()
+    cut = os.path.join(top, "cut.mp4")
+    with open(cut, "wb") as f:
+        f.write(data[:len(data) // 2])
+    try:
+        video_file.check(cut, 6, 24, (128, 72))
+    except picture_file.Broken:
+        pass
+    else:
+        raise RuntimeError("a video cut off in the middle was called whole")
+    paths = [os.path.join(frames, f"frame_{k:04d}.png") for k in range(1, 7)]
+    with open(paths[3], "rb") as f:
+        data = f.read()
+    with open(paths[3], "wb") as f:
+        f.write(data[:len(data) // 2])
+    _check(queue.broken_frames(paths, (128, 72)) == [paths[3]], "a picture cut off in the middle was not found")
+    return f"whole; made again while open: {os.path.basename(second)}"
 
 
 @line("video.labels", "Labels with lines on a picture and an MP4 with music", "0.2.27", requires=("import.crane",),
@@ -1009,12 +1082,13 @@ def queue_time_test(ctx):
 
 @line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
       what="Task 0513: Only a piece renders 0.4 – 0.5 s of a 1 s film (3 frames, its own MP4); the time on this PC is "
-           "measured before it starts; Quick look records the 3D view as an MP4 (with the app's window); 4:5 upright "
-           "is 1080 × 1350", order=1810)
+           "measured before it starts; Quick look records the 3D view as an MP4, with its seconds a picture in Solid and "
+           "in Material preview (task 0852c); 4:5 upright "
+           "is 1080 × 1350; a camera picked after the Build is the film's (task 0852b)", order=1810)
 def video_quick_look(ctx):
     import bpy
 
-    from ...blender import estimate, queue, quick_look
+    from ...blender import animation, cameras, estimate, queue, quick_look
     from ...core import estimate as E
     from ...core import presets
     size = presets.compute("upright", "hd")
@@ -1025,6 +1099,10 @@ def video_quick_look(ctx):
     j = _boom_joint(scene)
     a = _short_animation(scene, "PC check piece", j.name, seconds=1.0, quality="draft")
     a.video, a.fps = "MP4", "25"
+    animation.bake(scene, a)                          # task 0852b: the camera picked after the Build is the film's
+    mine = cameras.add_camera(scene, "FRONT", name="PC check picked")
+    animation.bake(scene, a)
+    _check(scene.camera == mine, f"Build went back to '{scene.camera.name}' from the camera picked after it")
     a.piece_on = True
     a.piece_from, a.piece_to = 0.4, 0.5
     _check(queue.piece_of(a) == (11, 13), f"0.4 – 0.5 s is not frames 11 – 13: {queue.piece_of(a)}")
@@ -1041,13 +1119,27 @@ def video_quick_look(ctx):
     frames = sorted(f for f in os.listdir(folder) if f.startswith("frame_") and f.endswith(".png"))
     _check(len(frames) == 3, f"{len(frames)} frames rendered for a piece of 3")
     words = f"piece {len(frames)} frames in {took:.0f} s (said: {E.words(secs)})"
-    if bpy.app.background or not bpy.context.window_manager.windows:
-        return words + "; Quick look skipped: no window in this run"
-    info = quick_look.make(bpy.context, a)
+    # a run without a window draws too, once the graphics card is started; where there is none (a Windows test machine)
+    # that is not tried
+    if bpy.app.background and not ctx.has_gpu and not (sys.platform == "linux" and os.environ.get("DISPLAY")):
+        return words + "; Quick look skipped: no graphics card and no window in this run"
+    if bpy.app.background:
+        import gpu
+        try:
+            gpu.init()
+        except Exception as exc:  # noqa: BLE001 - said in the report
+            return words + f"; Quick look skipped: the 3D view cannot be drawn in this run ({exc})"
+    info = quick_look.make(bpy.context, a, "SOLID", background=True)
     ctx.metric("quick look", info["seconds"], "s")
+    ctx.metric("quick look Solid", info["each"], "s/frame")
     _check(os.path.getsize(info["path"]) > 1000, "Quick look wrote no video")
     _check(info["frames"] == 3, f"Quick look recorded {info['frames']} frames, not the piece's 3")
-    return words + f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s"
+    words += f"; Quick look {info['frames']} frames in {info['seconds']:.1f} s ({info['each']:.3f} s a picture in Solid"
+    if ctx.has_gpu:                                              # by the processor: 2 s a picture, 6 s to start
+        mat = quick_look.make(bpy.context, a, "MATERIAL", background=True)
+        ctx.metric("quick look Material", mat["each"], "s/frame")
+        words += f", {mat['each']:.3f} s in Material preview"
+    return words + ")"
 
 
 @line("video.email_clip", "Short clip for e-mail, labels and logo before the video", "0.2.384", requires=("import.crane",),
@@ -1414,3 +1506,65 @@ def anim_bars(ctx):
     _check(ms < 2.0, f"30 bars took {ms:.2f} ms to lay out")
     return f"3 bars in 2 rows; moved, stretched and built again with your key kept; G-code length refused; " \
            f"scrub held the camera; 30 bars {ms:.3f} ms"
+
+
+@line("anim.key_bars", "Keys on the time line: poses dragged, copied, taken off", "0.2.660",
+      what="Task 0856c: the time line drawn as States; a pose's key dragged (nothing written before the release), stopped by "
+           "its neighbour, put down once more with Ctrl, taken off again; built, the crane stands in each pose at its "
+           "key; 60 keys laid out in well under 2 ms", order=2515)
+def anim_key_bars(ctx):
+    import time
+
+    from ...blender import anim_bars as bars, animation, joints, key_states, ops_anim_bars, states
+    from ...core import anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    poses = {"Down": 0.0, "Half": 0.25, "Up": 0.5}
+    for name, v in poses.items():
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Keys", "25", 0.0
+    scene.fresing.animations_index = len(scene.fresing.animations) - 1
+    scene.fresing.bars_view = "STATES"
+    for name, t in (("Up", 2.0), ("Half", 4.0), ("Down", 6.0)):
+        got = key_states.drop(scene, a, key_states.pose(name), t)
+        _check(got.ok, f"'{name}' did not go on the time line: {got.refused}")
+    animation.bake(scene, a)
+
+    def drag(index, to, copy=False):
+        at = a.blocks[index].start + a.blocks[index].duration
+        d = ops_anim_bars.KeyDrag(scene, a, index, core.KEY, at, 50.0)
+        d.to(to, copy=copy)
+        _check(abs(a.blocks[index].start + a.blocks[index].duration - at) < 1e-6, "a drag wrote before its release")
+        return d.finish()[0]
+
+    def ends():
+        return sorted((b.pose, round(b.start + b.duration, 2)) for b in a.blocks)
+    text = drag(1, 5.0)
+    _check(ends() == [("Down", 6.0), ("Half", 5.0), ("Up", 2.0)] and "built again" in text, f"{ends()}: {text}")
+    drag(1, 9.0)
+    _check(("Half", 5.96) in ends(), f"dragged past its neighbour: {ends()}")
+    drag(1, 5.0)
+    drag(0, 3.0, copy=True)
+    _check(ends() == [("Down", 6.0), ("Half", 5.0), ("Up", 2.0), ("Up", 3.0)], f"Ctrl + drag: {ends()}")
+    for b in a.blocks:
+        scene.frame_set(animation.frame_of(a, b.start + b.duration))
+        v = joints.get_value(joints.find(scene, "Boom"))
+        _check(abs(v - poses[b.pose]) < 1e-4, f"at the key '{b.pose}' the boom stands at {v:.4f} rad, not {poses[b.pose]}")
+    said, gone = ops_anim_bars.remove_step(scene, a, a.blocks_index)
+    _check(gone and len(a.blocks) == 3, f"X: {said}")
+    names = list(poses)
+    for i in range(57):
+        key_states.drop(scene, a, key_states.pose(names[i % 3]), 7.0 + i)
+    keys = bars.state_bars(scene, a)
+    rows, hold = core.state_rows(keys, 20.0, 20.0), core.holds(keys, 70.0)
+    best = 1.0
+    for _ in range(10):
+        t0 = time.perf_counter()
+        lay = core.lay_out_states(keys, lambda t: 40.0 + 20.0 * t, 71.0, rows=rows, hold=hold)
+        best = min(best, time.perf_counter() - t0)
+    _check(len(lay.placed) == 60 and best < 0.004, f"{len(lay.placed)} keys laid out in {best * 1000:.2f} ms")
+    ctx.metric("60 keys laid out", best * 1000, "ms")
+    return f"three poses dragged, copied and taken off, each reached at its key; 60 keys laid out in {best * 1000:.2f} ms"

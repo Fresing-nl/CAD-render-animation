@@ -254,7 +254,8 @@ def _channelbag(id_block, id_type: str):
         if act is not None and id_block.get(USER_ACTION) is None:   # someone's own keys: kept aside, put back
             id_block[USER_ACTION] = act            # at Clear keys (an ID property holds it: it is never lost)
             id_block[USER_SLOT] = ad.action_slot.identifier if ad.action_slot is not None else ""
-        act = bpy.data.actions.new(f"FR {id_block.name}")
+        from . import live_made
+        act = live_made.made("actions", bpy.data.actions.new(f"FR {id_block.name}"))
         act[TAG] = True
         ad.action = act
     slot = ad.action_slot
@@ -1783,13 +1784,16 @@ def timing_changed(scene, b) -> None:
         scene[STALE] = True
 
 
-def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool = True) -> None:
+def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool = True, film=None) -> None:
     """Remove every key made by 'Build animation' and put the model back as it was. Keys changed and curves added by
     hand are kept for the next Build of the same animation (0380 row 2); ``forget`` (Stop animation) lets them go.
     Task 0498: only the objects in the Build's record are looked at and put back (see ``BUILT``); ``update`` False
-    (Build: it updates the scene itself a moment later) leaves the scene update to the caller."""
+    (Build: it updates the scene itself a moment later) leaves the scene update to the caller. ``film`` = the
+    animation a Build makes next (None: none, the built one decides what happens to the camera, ``_start_camera``)."""
     s = scene.fresing
     was_baked = bool(s.anim_baked)
+    # (task 0852b: asked now, while the scene still knows what was built)
+    cam = _start_camera(scene, film if film is not None else s.animations.get(s.anim_baked))
     rec = _record(scene)
     got = built_objects(scene, rec) if rec else None
     if got is not None and rec.get("n") != object_count(scene):
@@ -1869,9 +1873,10 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
                     joints.set_value(j, values[j.name], use_limits=False)
             joints.apply_free_moves(scene, deltas, reset_others=True)
             states.apply_visibility_data(scene, s.anim_restore_visibility)
-        cam = bpy.data.objects.get(s.anim_restore_camera)
         if cam is not None:
             scene.camera = cam
+    if LEFT_CAMERA in scene:
+        del scene[LEFT_CAMERA]
     from . import fade, gcode, trails
     if got is not None:                            # faded parts look as without the animation (task 0073)
         faded = set(rec.get("fade", ()))
@@ -1879,6 +1884,12 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     else:
         fade.after_clear(scene)
     trails.after_clear(scene)
+    from . import swing
+    swing.after_clear(scene)                       # loads hang straight again (task 0803a)
+    from . import track_ride
+    track_ride.after_clear(scene)                  # a machine on track sets moves straight on its joint again (0868a)
+    from . import floaters
+    floaters.after_clear(scene)                    # what floats lies on the water of the frame shown (task 0840b)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
     flex.after_clear(scene)                        # hoses and drag chains follow the parts live again (task 0058)
@@ -1892,6 +1903,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     tc_person.after_clear(scene)                   # the operator back where it stood (task 0156)
     from . import vessel_work
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
+    from . import vessel_sail
+    vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
     if was_baked:
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
             if kind.cleared is not None:
@@ -1946,6 +1959,113 @@ def _drop_action(id_block) -> None:
         if sl.identifier == slot:
             ad.action_slot = sl
             break
+
+
+# ---------------------------------------------------------------------------
+# which camera the film uses (task 0852b)
+# ---------------------------------------------------------------------------
+#
+# Build notes the camera it leaves the scene with (``LEFT_CAMERA``). Another camera active later is the user's own
+# choice: a film without a Camera step uses it at the next Build. The camera the film itself made active (its moving
+# camera, its start scene's) is no choice, so building twice never drifts to the last shot's camera.
+
+LEFT_CAMERA = "fr_anim_left_camera"    # on the scene while built: the camera Build left active (the Object)
+
+
+def _camera_ok(ob) -> bool:
+    return ob is not None and ob.type == "CAMERA"
+
+
+def _shot_camera(scene, a):
+    """The camera of the animation's start scene, or None."""
+    shot = scene.fresing.shots.get(a.start_shot) if a is not None and a.start_shot else None
+    cam = shot.camera if shot is not None else None
+    return cam if cam is not None and cam.name in scene.objects else None
+
+
+def _camera_steps(a, by_time: bool = True) -> list:
+    """The Camera steps that are switched on, in the order they start (or as they stand in the list)."""
+    out = [b for b in a.blocks if b.enabled and b.kind == "CAMERA"] if a is not None else []
+    return sorted(out, key=lambda b: b.start) if by_time else out
+
+
+def chosen_camera(scene):
+    """The camera the user made active since the last Build, or None. A project built before task 0852b has no note:
+    none, until he picks one (``after_load``)."""
+    cam = scene.camera
+    if not scene.fresing.anim_baked or LEFT_CAMERA not in scene or not _camera_ok(cam) or cam.get("fr_anim_camera"):
+        return None
+    return None if scene.get(LEFT_CAMERA) == cam else cam
+
+
+def _start_camera(scene, a):
+    """The camera that comes back when the built animation comes off, before ``a`` is built: the user's own choice
+    since the Build – but a film whose Camera steps start from it keeps the camera it started from."""
+    mine = chosen_camera(scene)
+    if mine is not None and (not _camera_steps(a) or _shot_camera(scene, a) is not None):
+        return mine
+    return bpy.data.objects.get(scene.fresing.anim_restore_camera)
+
+
+def camera_picked(scene, ob) -> None:
+    """The user picked ``ob`` himself, also when it was active already: from now on it is his choice."""
+    s = scene.fresing
+    if s.anim_baked and scene.get(LEFT_CAMERA) == ob and s.anim_restore_camera != ob.name:
+        scene[LEFT_CAMERA] = bpy.data.objects.get(s.anim_restore_camera)
+
+
+def after_load(scene) -> None:
+    """A project built before task 0852b: the camera active now is taken for the one Build left, so its film stays as
+    it was until the user picks a camera."""
+    if scene.fresing.anim_baked and LEFT_CAMERA not in scene and scene.camera is not None:
+        scene[LEFT_CAMERA] = scene.camera
+
+
+def film_camera(scene, a):
+    """(camera, why) the animation starts from when it is built now. ``why``: "" = the active one, "start scene",
+    "Camera steps", or "last Build" (an older project's, see ``after_load``)."""
+    s = scene.fresing
+    cam, steps_ = _shot_camera(scene, a), _camera_steps(a)
+    why = "start scene" if cam is not None else ""
+    if cam is None:
+        cam = scene.camera
+        if s.anim_baked and s.anim_restore_saved:
+            cam = _start_camera(scene, a) or cam
+        if not _camera_ok(cam) and steps_:             # as Build: the first step's camera
+            cam = next((b.camera for b in steps_ if b.camera is not None), None)
+    if steps_ and steps_[0].camera_mode == "CUT" and _camera_ok(steps_[0].camera) and frame_of(a, steps_[0].start) <= 1:
+        return steps_[0].camera, "Camera steps"
+    if not why and steps_:
+        why = "Camera steps"
+    elif not why and cam != scene.camera:
+        why = "last Build"
+    return cam, why
+
+
+def shows_film_camera(scene, a) -> bool:
+    """Is the scene's camera the one the film ``a`` has (built with Camera steps: its moving camera)?"""
+    cam = scene.camera
+    if cam is None:
+        return False
+    if _camera_steps(a) and scene.fresing.anim_baked == a.name:
+        return bool(cam.get("fr_anim_camera"))
+    return cam == film_camera(scene, a)[0]
+
+
+def camera_words(scene, a, room: int = 0) -> str:
+    """The camera row of the Video settings: "Camera: Camera 1", or, while another one is active, "The film uses
+    Camera 1 (start scene)". ``room`` (letters) shortens a long camera name, never the reason."""
+    cam, why = film_camera(scene, a)
+    if cam is None:
+        return "No camera yet: add one first"
+    if shows_film_camera(scene, a):
+        head, tail = "Camera: ", ""
+    else:
+        head = "The film starts from " if why == "Camera steps" else "The film uses "
+        tail = f" ({why})" if why else ""
+    name = cam.name
+    left = max(8, room - len(head) - len(tail)) if room else len(name)
+    return head + (name if len(name) <= left else name[:left - 1].rstrip() + "…") + tail
 
 
 # ---------------------------------------------------------------------------
@@ -2036,9 +2156,9 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
 def _cameras_of(scene, anim) -> list:
     """The start camera and every camera a Move to / Cut step goes to."""
     out = [scene.camera] if scene.camera is not None and scene.camera.type == "CAMERA" else []
-    for b in anim.blocks:
+    for b in _camera_steps(anim, by_time=False):
         cam = b.ride_camera if b.camera_mode == "RIDE" else b.camera if b.camera_mode in ("CUT", "MOVE") else None
-        if b.enabled and b.kind == "CAMERA" and cam is not None and cam.type == "CAMERA" and cam not in out:
+        if cam is not None and cam.type == "CAMERA" and cam not in out:
             out.append(cam)
     return out
 
@@ -2129,6 +2249,8 @@ def bake(scene, anim) -> dict:
         clamps.after_bake(scene, anim, info)     # task 0558: a value cut by its joint's limit, said in words
         from . import sea_cut
         sea_cut.after_build(scene, info)         # task 0532d: the sea's cut-away fitted to the animation's camera
+        from . import cylinders
+        info["warnings"] += cylinders.after_build(scene, anim, info["frames"])     # task 0857a: ball ends out of reach
         return info
     finally:
         clamps.drop_pending()
@@ -2229,7 +2351,12 @@ def _joints_only(scene, anim, light: bool) -> bool:
     if any(b.kind != "JOINT" for b in anim.blocks if b.enabled):
         return False
     s = scene.fresing
-    return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks))
+    if len(s.vessel.ships):                              # (task 0839b: a vessel's keys read where things stand)
+        return False
+    if any(j.swing != "NONE" for j in s.joints):         # (task 0803a: a swinging load reads where it hangs)
+        return False
+    return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks,
+                                    s.track_rides))
 
 
 def _capture_joints(scene, pose) -> None:
@@ -2250,7 +2377,8 @@ class Bake:
     ``seq_home``), the keys collected so far (``jkeys`` joints, ``okeys`` parts, ``vkeys`` visibility, ``fkeys`` /
     ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``), the lists
     keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
-    longer), ``warnings``, and the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
+    longer), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
+    the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
     ``place_now``, ``differs``, ``merge`` (= ``_merge``)."""
 
     def __init__(self, **kw):
@@ -2272,7 +2400,7 @@ def _bake(scene, anim) -> dict:
     xviews.reset(scene)                  # task 0480f: a view shown in the window is no free move – a step or the start
     #                                      scene plays it (0480c open point 4)
     was = s.anim_baked
-    clear_keys(scene, update=False)      # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
+    clear_keys(scene, update=False, film=anim)      # keeps the keys changed by hand per animation (0328 row 2, 0380 rows 2 + 3)
     if CLEAN in scene:                   # (the scene is updated below, after the start scene)
         del scene[CLEAN]                 # this Build tags objects again
     warnings: list[str] = []
@@ -2315,6 +2443,10 @@ def _bake(scene, anim) -> dict:
     resolve_times(anim)                                  # task 0480b: the steps' times from their rules …
     atc_blocks = gcode.prepare(scene, anim, warnings)    # G-code steps: their length from the program
     sequence.prepare(scene, anim)                        # Assembly sequence steps: their length from the parts
+    for b in anim.blocks:                                # task 0846c: a kind that works its own length out (a drive)
+        own = steps.get(b.kind)
+        if b.enabled and own is not None and own.prepare is not None:
+            own.prepare(scene, anim, b, warnings)
     resolve_times(anim)                                  # … again, now that programs and sequences have a length
     sequence.tidy_trails(scene)
     fps = fps_of(anim)
@@ -2406,7 +2538,7 @@ def _bake(scene, anim) -> dict:
              jwin=jwin, jsid=jsid, cur_step=cur_step, seq_home=seq_home, jumps=jumps, merge=_merge,
              joint_move=joint_move, object_move=object_move, free_joint=free_joint, place_now=place_now,
              differs=differs, cam_blocks=cam_blocks, wx_blocks=wx_blocks, vw_blocks=vw_blocks, lead_pos=lead_pos,
-             last_key=last_key)
+             last_key=last_key, driven={})
     for b in sorted(blocks + atc_blocks, key=lambda b: b.start):
         f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
         cur_step[0] = _step_id(b)
@@ -2432,7 +2564,7 @@ def _bake(scene, anim) -> dict:
     # A follower is a straight-line function of the joint at the top of its chain, so its extremes
     # are at that joint's keys (the motion between two keys never turns back).
     for f in s.joints:
-        if not f.follows or not f.use_limits:
+        if not f.follows or not f.use_limits or joints.has_more(scene, f):      # (these: ``_past_limits`` below)
             continue
         top = joints.driver_of(scene, f)
         if top is None or top.name not in jstate:
@@ -2468,6 +2600,7 @@ def _bake(scene, anim) -> dict:
         scene[JUMPS] = json.dumps({str(f): sorted(n) for f, n in sorted(jumps.items())})
     elif JUMPS in scene:
         del scene[JUMPS]
+    warnings += _past_limits(scene, jkeys, f_end)
     warnings += _mechanism_keys(scene, jkeys, f_end)
     for name, keys in okeys.items():
         ob = by_name.get(name)
@@ -2525,6 +2658,22 @@ def _bake(scene, anim) -> dict:
     for n, ((sig, fsig), obs) in enumerate(shared.items()):
         _shared_visibility(obs, [(f, v, "CONSTANT", "AUTO") for f, v in sig] if sig else None, n, fsig)
 
+    # ---- a machine on track sets that a joint moves (task 0868a): its place, tilts and tracks from the ground ---------
+    from . import track_ride
+    track_ride.bake_joints(scene, k, f_end)
+
+    # ---- vessels that sail (task 0839b): before everything that reads where things are -----------------------------
+    from . import vessel_sail
+    warnings += vessel_sail.bake(scene)
+
+    # ---- loads that swing on the hook (task 0803a): before the camera, trails, hoses and cables, which see it --------
+    from . import swing
+    warnings += swing.bake(scene, f_end)
+
+    # ---- what floats (task 0840b): after what carries it – a swinging hook too –, before what looks at it --------------
+    from . import floaters
+    warnings += floaters.bake(scene, f_end)
+
     # ---- camera -------------------------------------------------------------
     start_cam = scene.camera
     if cam_blocks:
@@ -2568,10 +2717,17 @@ def _bake(scene, anim) -> dict:
             if cam.data.dof.use_dof and marker is None:
                 _write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
             scene.camera = cam
+    refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
+    if refined:                                    # … and what was worked out on them before, again
+        swing.again(scene, f_end)
+        floaters.again(scene, f_end)
 
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))
     s.anim_baked = anim.name
+    if refined:
+        from . import rebake
+        rebake.cameras(scene)
     for kind in steps.all():                       # task 0579d: kinds keyed once from all their steps (Screen)
         if kind.after is not None:
             kind.after(scene, anim, [b for b in blocks if b.kind == kind.id], warnings)
@@ -2607,6 +2763,8 @@ def _bake(scene, anim) -> dict:
     keep = _keep_edits(scene, store.pop(anim.name, None), warnings)
     _write_edits(scene, store)
     if keep:
+        if swing.LAST:                    # task 0803a: worked out before these keys were laid, as hoses and cables are
+            warnings.append("A load that swings follows the steps' own keys, not the ones you changed by hand")
         scene[KEPT] = ", ".join(keep)     # 6 Animation says it while built (0380 row 27)
         last = _last_key(scene)
         if last > f_end + 1e-6:           # task 0422 (hunt 10 row 16, 0456 row 6): a kept key past the steps' end
@@ -2619,6 +2777,8 @@ def _bake(scene, anim) -> dict:
         bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
     #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
+    if scene.camera is not None:
+        scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}
 
@@ -2660,9 +2820,27 @@ def fit_timeline(scene) -> None:
     bpy.app.timers.register(run, first_interval=0.05)
 
 
+def _past_limits(scene, jkeys: dict, f_end: int) -> list[str]:
+    """Followers by a curve or of two joints that go past their limits somewhere in the film (task 0857b): a curve
+    turns back between two keys, so every frame is worked out. One that stops at its limits never does."""
+    import numpy as np
+    out = []
+    for f in scene.fresing.joints:
+        if not f.follows or not f.use_limits or joints.holds(f) or not joints.has_more(scene, f) \
+                or not any(t.name in jkeys for t in joints.tops(scene, f)):
+            continue
+        v = joints.played(scene, f, np.arange(1, f_end + 1))
+        if v is not None and any(joints.outside_limits(f, float(x)) for x in (v.min(), v.max())):
+            out.append(f"'{f.name}' follows {joints.leader_words(f)} and goes beyond its own limits (check its curve or "
+                       "ratio, tick Stops at its limits, or change the limits)")
+    return out
+
+
 def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
     """Mechanisms (task 0014): every link gets its place on every frame its drive joint moves (the solver walks
     along the frames, so it never jumps to another assembly mode). Returns warnings."""
+    import numpy as np
+
     from ..core import linkages as K
     from . import linkages
     warnings = []
@@ -2670,22 +2848,17 @@ def _mechanism_keys(scene, jkeys: dict, f_end: int) -> list[str]:
         if not linkages.is_valid(m):
             continue
         j = linkages.input_joint(scene, m)
-        top, k, c = joints.chain_affine(scene, j)
-        if top is None or top.name not in jkeys or top.motion is None:
+        if not any(t.name in jkeys for t in joints.tops(scene, j)):
             continue                                   # its drive joint does not move: the links stay put
-        fc = None
-        ad = top.motion.animation_data
-        if ad is not None and ad.action is not None:
-            cb = _channelbag(top.motion, "OBJECT")
-            fc = cb.fcurves.find(f'["{joints.VALUE}"]', index=0)
-        if fc is None:
+        vs = joints.played(scene, j, np.arange(1, f_end + 1))
+        if vs is None:
             continue
         _lk, _h, sign = linkages.linkage_of(m)
         sol = linkages.solver(m).copy()
         rows = []
         stuck = ""
         for f in range(1, f_end + 1):
-            v = sign * (k * fc.evaluate(f) + c)
+            v = sign * float(vs[f - 1])
             try:
                 sol.solve(v)
             except K.Unreachable as exc:
