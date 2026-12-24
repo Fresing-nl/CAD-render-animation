@@ -90,13 +90,31 @@ def shape_print(ob) -> bytes:
 def _placed(me, M) -> tuple:
     from . import clash
     v, t = clash._mesh_arrays(me)
-    return v.astype(np.float64) @ M[:3, :3].T + M[:3, 3], t
+    v = v.astype(np.float64) @ M[:3, :3].T + M[:3, 3]
+    good = np.isfinite(v).all(axis=1)
+    if not good.all():                                        # a broken corner would blind the whole check
+        t = t[good[t].all(axis=1)]
+        v = np.where(good[:, None], v, v[good][0] if good.any() else 0.0)
+    if np.linalg.det(M[:3, :3]) < 0.0:                        # mirrored: its faces look inwards
+        t = t[:, ::-1]
+    return v, t
 
 
 def _box(ob, M=None) -> tuple:
     M = ob.matrix_world if M is None else M
     c = np.array([M @ Vector(x) for x in ob.bound_box])
+    if not np.isfinite(c).all():                              # a broken corner: looked at, wherever it is
+        return np.full(3, -np.inf), np.full(3, np.inf)
     return c.min(axis=0), c.max(axis=0)
+
+
+SHAPED = ("CURVE", "SURFACE", "FONT", "META", "CURVES")       # things that are no mesh and may have faces (a pipe)
+
+
+def modified(ob) -> bool:
+    """An object whose modifiers may draw more than its mesh (copies in a row, a mirrored half) – the app's own ("FR …")
+    are told apart where they are read."""
+    return any(m.show_viewport and not m.name.startswith("FR ") for m in ob.modifiers)
 
 
 class Around:
@@ -175,10 +193,13 @@ class Around:
             x = A.crop(v[t], *self.box)
             return [A.Piece(ground, x, "ground", ob.name, True)] if len(x) else []
         own = ob.name.startswith("FR ") and ws is not None
-        if own and len(ob.modifiers):                         # a roller door's curtain is bent by its nodes
+        if (own and len(ob.modifiers)) or ob.type != "MESH" or modified(ob):   # a roller door's curtain, a row of copies
             self._dg = self._dg or bpy.context.evaluated_depsgraph_get()
             ev = ob.evaluated_get(self._dg)
             me = ev.to_mesh()
+            if me is None:
+                self._not(f"{name} (no faces)")
+                return []
             try:
                 v, t = _placed(me, np.array(ob.matrix_world))
             finally:

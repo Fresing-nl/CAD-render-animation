@@ -47,6 +47,8 @@ ROLE_WORDS = {"structure": "Hall column", "high": "Hall roof steel or crane", "s
 SHIP = (HULL, DECK)
 FIXED = (GROUND, QUAY, HULL)                         # one piece each, however many bodies they are drawn with
 
+GROUND_SLACK = 0.15                            # m: ground counts for what is lowered further than this below it
+BAND, BANDS = 0.5, 20                          # m, number: ground that rises on is cut in steps of this height
 GROUND_UP = 0.5                                # m: ground up to this much higher than where the load or crane stands
 DECK_UP = 0.15                                 # m: … a deck (weld seams, lashing plates)
 TOUCH = 0.05                                   # m: standing on
@@ -241,11 +243,6 @@ def closed(tris) -> bool:
     return bool(np.all(np.unique(e, axis=0, return_counts=True)[1] % 2 == 0))
 
 
-def solid(p) -> bool:
-    """Whether a point behind a face of ``p`` lies inside it: a model's part, what carries, a closed body."""
-    return not p.own or p.level is not None or closed(p.tris)
-
-
 def _is_deck(p) -> bool:
     return p.own and re.fullmatch(re.escape(DECK) + r"( \d+)?", p.name) is not None
 
@@ -329,14 +326,14 @@ def cut_at(piece, level: float, up: float, slack: float) -> list:
 
 
 def stands(pieces, box, touches) -> tuple:
-    """What a load with the world box ``box`` (lo, hi) stands on: ({the numbers of small things}, {number: level} of
-    floors and decks). ``touches``: the numbers of the pieces its surface touches. Followed downwards: a pallet, the
+    """What a load with the world box ``box`` (lo, hi) stands on: ({number: the height of the load on it} of small
+    things, {number: level} of floors and decks). ``touches``: the numbers of the pieces its surface touches. Followed downwards: a pallet, the
     deck under the pallet."""
     lo, hi = np.asarray(box[0], float), np.asarray(box[1], float)
     a, b = lo[:2] + TOUCH, hi[:2] - TOUCH
     mid = (lo[:2] + hi[:2]) / 2.0
     a, b = np.minimum(a, mid - 1e-3), np.maximum(b, mid + 1e-3)
-    small, floors = set(), {}
+    small, floors = {}, {}
     level, todo = float(lo[2]), {}
     for i, p in enumerate(pieces):
         if p.lo[2] <= lo[2] + TOUCH:
@@ -348,20 +345,20 @@ def stands(pieces, box, touches) -> tuple:
         return bool(np.any(lo[:2] - p.lo[:2] > BIG) or np.any(p.hi[:2] - hi[:2] > BIG))
     for i in list(todo):                                    # a cradle holds it higher than its lowest point
         if i in touches and todo[i] > lo[2] + TOUCH and not big(pieces[i]):
-            small.add(i)
+            small[i] = float(lo[2])
             level = min(level, float(pieces[i].lo[2]))
             del todo[i]
     found = True
     while found:
         found = False
         for i, z in list(todo.items()):
-            if level - DEEP <= z <= lo[2] + TOUCH:
+            if level - (TOUCH if level == lo[2] else DEEP) <= z <= lo[2] + TOUCH:
                 del todo[i]
                 found = True
                 if big(pieces[i]):
                     floors[i] = z
                 else:
-                    small.add(i)
+                    small[i] = float(lo[2])
                     level = min(level, float(pieces[i].lo[2]))
     return small, floors
 
@@ -380,13 +377,13 @@ def carriers(pieces, levels: dict, ground: float) -> tuple:
     for i, p in enumerate(pieces):
         zs = list(levels.get(i, ()))
         if p.family == "ground":
-            got = _two(p, [*zs, ground], GROUND_UP, GROUND_UP)
+            got = _steps(p, [*zs, ground])
         elif _is_deck(p):
             got = [p.part(p.tris, level=float(p.hi[2]), slack=DECK_UP)]
         elif p.own and p.family == "ship" and (decks or zs):
-            got = _two(p, zs or [min(decks)], DECK_UP, DECK_UP)
+            got = _bands(p, zs or [min(decks)], DECK_UP, DECK_UP)
         elif zs:
-            got = _two(p, zs, DECK_UP, DECK_UP)
+            got = _bands(p, zs, DECK_UP, DECK_UP)
         elif p.family in below and p.hi[2] <= below[p.family] + TOUCH:
             got = [p.part(p.tris, level=below[p.family], slack=DECK_UP)]
         else:
@@ -396,9 +393,34 @@ def carriers(pieces, levels: dict, ground: float) -> tuple:
     return out, who
 
 
-def _two(p, zs, up, slack) -> list:
-    lo, hi = min(zs), max(zs)
-    return cut_at(p, hi, up, slack + (hi - lo))
+def _bands(p, zs, up, slack) -> list:
+    """A carrier cut at every level it carries at: what lies up to the first counts below the first, what lies between
+    two of them below the higher one, what rises above the last always."""
+    out, rest = [], p
+    for z in sorted(set(zs)):
+        got = cut_at(rest, z, up, slack)
+        out += [x for x in got if x.level is not None]
+        rest = next((x for x in got if x.level is None), None)
+        if rest is None:
+            break
+    return out + ([rest] if rest is not None else [])
+
+
+def _steps(p, zs) -> list:
+    """The ground: as ``_bands`` at the levels it carries at, and in steps of ``BAND`` where it rises on – a slope below
+    a hanging load is no obstacle to it, the hill beside it is."""
+    out = _bands(p, zs, GROUND_UP, GROUND_SLACK)
+    if out and out[-1].level is None:
+        top, rest = max(zs) + GROUND_UP, out.pop()
+        for k in range(BANDS):
+            low, high = cut(rest.tris, 2, top + BAND * (k + 1))
+            if len(low):
+                out.append(rest.part(low, level=top + BAND * (k + 1), slack=BAND))
+            if not len(high):
+                return out
+            rest = rest.part(high)
+        out.append(rest)
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------

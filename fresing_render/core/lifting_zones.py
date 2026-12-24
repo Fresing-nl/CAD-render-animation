@@ -395,9 +395,10 @@ class Clearance:
         self.limits = limits
         # task 0852l: what carries (``core/lifting_around``). ``carried`` {obstacle index: (level m, slack m)}: a floor,
         # a deck, the ground – no obstacle to what is above it, one to what is lower than its level less the slack;
-        # ``stand`` {obstacle indices}: the small things the load stands on – never an obstacle to it or its rigging
+        # ``stand`` {obstacle index: the load's lowest point as it stood on it} (or just the indices): the small things
+        # the load stands on – no obstacle to it or its rigging while it is that high, one when it is lowered further
         self.carried = dict(carried or {})
-        self.stand = frozenset(stand)
+        self.stand = dict(stand) if isinstance(stand, dict) else {k: -math.inf for k in stand}
         self._levels = sorted({(lv, sl) for lv, sl in self.carried.values()}, key=lambda x: x[0] - x[1])
         self._mid = None                   # every body's box: its middle, half its size (``_where``)
         self._subs: dict = {}              # frozenset of left-out obstacle indices -> (obstacles without them, indices)
@@ -536,14 +537,15 @@ class Clearance:
         """Per body the obstacles (indices) that do not count for it where it is: the ground, the floors and the decks
         below it, and – for the load and its rigging – the small things the load stands on. The load and its rigging
         are one here: a shackle above the deck does not see the deck until the load itself is below it."""
-        if not self.carried:
-            return [self.stand if b.kind in HUNG else frozenset() for b in self.bodies]
-        top = max(lv - sl for lv, sl in self._levels)
+        if not self.carried and not self.stand:
+            return [frozenset()] * len(self.bodies)
+        top = max([lv - sl for lv, sl in self._levels] + [z for z in self.stand.values()])
         low = list(self._where(mats)[1] if low is None else low)
         for i in np.flatnonzero(np.array(low) < top):    # its box reaches lower than a level: its true lowest point
             b, M = self.bodies[i], mats[self.bodies[i].joint]
             low[i] = float((b.points @ M[2, :3]).min()) + float(M[2, 3])
         hung = min([z for z, b in zip(low, self.bodies) if b.kind in HUNG], default=math.inf)
+        stand = frozenset(k for k, z in self.stand.items() if hung >= z - A.TOUCH)
         by: dict = {}
         out = []
         for z, b in zip(low, self.bodies):
@@ -552,7 +554,7 @@ class Clearance:
             if n not in by:
                 under = set(self._levels[:n])
                 by[n] = frozenset(k for k, x in self.carried.items() if x in under)
-            out.append(by[n] | self.stand if b.kind in HUNG else by[n])
+            out.append(by[n] | stand if b.kind in HUNG else by[n])
         return out
 
     @staticmethod
@@ -606,6 +608,7 @@ class Clearances:
         """``carried`` / ``stand``: ``Clearance``'s, by obstacle; ``unseen``: the names of what is there and was not
         looked at – every row says them (task 0852l: never green for something not looked at)."""
         carried = dict(carried or {})
+        stand = stand if isinstance(stand, dict) else {k: -math.inf for k in stand}
         self.unseen = list(unseen)
         self.obstacles = obstacles
         self.bodies = list(bodies)
@@ -624,7 +627,8 @@ class Clearances:
             sub_ob, back = obstacles.without(others) if others else (obstacles, None)
             at = {x: n for n, x in enumerate(mine)}
             c = Clearance(self.bodies, sub_ob, motion, self.required_of[k], limits,
-                          {at[x]: v for x, v in carried.items() if x in at}, [at[x] for x in stand if x in at])
+                          {at[x]: v for x, v in carried.items() if x in at},
+                          {at[x]: stand[x] for x in stand if x in at})
             c.kind = k
             self.subs.append((k, c, back))
         self.required = max([c.required for _k, c, _b in self.subs] or [self.required_of["structure"]])

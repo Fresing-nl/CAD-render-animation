@@ -68,7 +68,7 @@ def test_the_load_stands_on_a_pallet_on_a_slab():
     ps = [_piece("SLAB", (-20, -20, -0.5), (20, 20, 0)), _piece("PALLET", (-1, -1, 0), (1, 1, 0.15)),
           _piece("PALLET", (3, -1, 0), (5, 1, 0.15)), _piece("WALL", (1.2, -9, 0), (1.4, 9, 4))]
     small, floors = A.stands(ps, ((-0.9, -0.9, 0.15), (0.9, 0.9, 2)), set())
-    assert small == {1} and floors == {0: 0.0}
+    assert small == {1: 0.15} and floors == {0: 0.0}
     small, floors = A.stands(ps, ((-0.9, -0.9, 3.15), (0.9, 0.9, 5)), set())
     assert not small and not floors                                                         # it hangs
 
@@ -76,8 +76,8 @@ def test_the_load_stands_on_a_pallet_on_a_slab():
 def test_a_cradle_that_reaches_up_beside_the_load():
     ps = [_piece("CRADLE", (-1, -1, 0), (1, 1, 0.6)), _piece("GROUND SLAB", (-9, -9, -1), (9, 9, 0))]
     at = ((-0.8, -0.8, 0.3), (0.8, 0.8, 2))
-    assert A.stands(ps, at, {0}) == ({0}, {1: 0.0})
-    assert A.stands(ps, at, set())[0] == set()                                              # it does not rest on it
+    assert A.stands(ps, at, {0}) == ({0: 0.3}, {1: 0.0})
+    assert A.stands(ps, at, set())[0] == {}                                              # it does not rest on it
 
 
 def test_what_carries_counts_only_for_what_is_lower():

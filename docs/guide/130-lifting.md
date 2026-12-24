@@ -702,7 +702,7 @@ against the real crane or ground: the lift must be checked and approved by a com
   stands on does not count for the load. What stands **beside** the load counts from the start, also where it is
   picked up and set down. Never counted: the crane's own parts, its mats, its rigging and the load.
   **What the app does not look at is named**, in the Clearance row and on the plan sheet: the water, grass and small
-  stones, parts that are hidden.
+  stones, parts that are hidden. Another machine that moves in the same film counts as it stands now, and the row says so.
   <a id="lifting-clearance-kinds"></a>
   **Clearance needed** has three numbers, one per **kind of obstacle**:
   - **Power lines** – default **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft for lines up to 50 kV. The grey line
@@ -824,7 +824,7 @@ since, it draws the **pose shown** only, and page 1 says so.
 The drawings are made from the model each time – nothing of them is kept in the project. The outlines are the parts as
 seen from above and from the side, one per joint (a boom section, the counterweight …).
 
-<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid, measured, with the title block">
+<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid beside a ship at the quay, measured, with the title block">
 
 <img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
 
