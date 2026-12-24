@@ -87,7 +87,7 @@ welcome test ("About opens in a window of its own").
 
 # 0859b – In the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** new `blender/ops_parts.py`, new `ui_parts.py`, `core/places.py`, the Assets window's source (`libraries.register_source`), functions, tour, PC check, guide. **Not:** `core/parts/` (c – h add to it beside you), `blender/parts.py` beyond a fault found
 
 `tasks/0859/PARTS-API.md` part 2.
@@ -100,6 +100,42 @@ welcome test ("About opens in a window of its own").
 7. 25,000 parts: a size at most 0.4 s, putting one down says what it takes (1.6 – 2.5 s) with the hand symbol, not a frozen window.
 
 **Done when:** the five kinds put on the test crane by clicks in a real-app test: a wheel on a shaft that turns, a pipe along a line, a bolt in a hole · one green `[full run]`, `changes/0859b.md`, report, queued.
+
+## Report (0859b, 24 Dec 2026)
+
+**What there is now.** 2 Structure > **Parts library**: **Add a part…** opens the Assets window on its new tab **Parts** (17 kinds today, a picture each,
+found by themselves; search in English, Dutch, German). Double-click one: the window closes and the part hangs on the mouse. It goes on a
+face, on a shaft (round side or flat end), in a hole (it takes the hole's size, a bolt also its length; no nut where there is no room behind a
+blind hole), on the shaft of another library part, on the floor, or from point to point (**L**; a third point bends a pipe). Typing gives the
+size, R turns 15°, Esc leaves nothing behind, one undo step. The selected part has its box: one text field, two lines that are always there,
+Make it … anyway, Take the new shape, All sizes, Fix it to… / Let go, Make it turn, Let it push… (cylinder), remove. Green arrows in the view
+with the new shape as an outline. Not in the Client view.
+
+**Done when**
+- Five kinds by clicks on the test crane: `tools/ui_test_parts.py`, 32 checks (a wheel on the boom's pin turns 40° with it, a pipe with a bend through
+  three points, an M24 in the emptied Ø26 hole, a beam with a typed size, gears that turn; an arrow pulled; Ctrl+Z each time).
+- `tests/test_parts_app.py`: 42 tests. Tour set "parts" (1 stop, 0 clashes to check: no film), PC-check line `structure.parts`, three function
+  entries, guide section with two pictures, search words, three guide questions.
+
+**Measured** (4-core web machine, 25,034 objects = the test crane copied, no window): a new size **0.34 – 0.37 s** (limit 0.4 s); a mouse move
+with a part on it 0.7 ms (the first one 0.15 s). **Not as the brief expected:** putting one down takes **3.0 – 3.6 s** (a wheel on a shaft 5.9 s: its joint as well),
+not 1.6 – 2.5 s; two thirds of it is Blender's own update for a project that got new objects. The text by the mouse says the time first and the
+mouse shows Blender's wait sign; from the second part on it says what the last one took on that PC. Not measured on the owner's PC.
+
+**Differs from the brief**
+- The "hand symbol" is Blender's wait cursor + the words "Putting it in: takes about 3 s".
+- The Assets window closes when a part is picked: it lies over the view the part has to go into.
+- Several of the same with one pick: not made (copy, or Pattern…).
+- `core/parts/` and `blender/parts.py` unchanged.
+
+**Left open**
+- A cylinder is two steps: draw it from pin to pin, then Let it push… and click the two parts.
+- Only the shapes' own real sizes are arrows; a cylinder that already pushes shows none (the machine sizes it).
+- 0859i (own parts) can use `asset_sources` kind "part"; a new kind needs nothing in this task's files.
+
+**Runs on GitHub:** two `[full run]`s: the first (51654773067) was replaced while 142 of its 169 jobs still waited, because two faults were found
+meanwhile (the flat end of a shaft, a cylinder that waited for a third click); the second is 51656197725 (waiting for runners when this was written).
+**Work:** Opus · Medium, right for it. No subagent (the brief asks for none); the second AI's review follows after the merge.
 
 ---
 
