@@ -14,7 +14,7 @@ One green `[full run]` each, report, queued with `--no-version` when nothing in 
 
 # 0880a – `CLAUDE.md` short again
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `CLAUDE.md`, new `docs/dev/layout/` (or a better place, named in the report), the tests that read `CLAUDE.md`, `tools/ci_precheck.py` if it needs a rule. No app code
 
 Every session reads `CLAUDE.md` at its start: 331 KB, 2,988 lines on 24 December, about 40 % of it section 3 (one note per module). That is usage spent before any work begins, in every session of every task.
@@ -27,6 +27,63 @@ Every session reads `CLAUDE.md` at its start: 331 KB, 2,988 lines on 24 December
 6. A branch that still adds lines to the old section 3 will conflict once: the rule says "take `main`'s `CLAUDE.md`, your lines go to `tasks/layout/<task>.md`". Write it where a worker who is sent back will see it (the train's own message for this file).
 
 **Done when:** a new session finds the notes of any three modules within two steps (tried by a subagent that knows only `CLAUDE.md`) · every test that reads the file is green for the right reason · sizes before and after.
+
+---
+
+## Report 0880a (24 Dec 2026, claude/festive-wright-2sq5mi)
+
+| `CLAUDE.md` | before | after |
+| --- | --- | --- |
+| bytes | 332,006 | 58,870 |
+| lines | 2,995 | 656 |
+
+**What changed**
+- **Section 3 is a map:** a table of 22 areas, 5 files on one subject each, and the folders. The notes stand in
+  `docs/dev/<area>.md` (2 – 27 KB each).
+- **`python3 tools/notes.py`** (new): `core/liquid.py` prints the notes on that module (none: its own docstring), `undo` the
+  notes with that word, `--area cables` one area, nothing the areas. It reads `tasks/layout/<task>.md` together with the area
+  files, so nothing is ever put together by hand and no two tasks write in one file. A task's file says `Area: cables`;
+  forgotten, it is still found and nothing goes red.
+- **Section 8** keeps what everybody needs, one line each; all 215 lessons stand in the area files.
+- **A task sent back for `CLAUDE.md`** reads in the train's line what to do (`merge_train.claude_hint`). The precheck writes
+  a note, never red, when the file passes 90 KB.
+- `tasks/layout/` held only its README, so there was nothing to fold in.
+
+**Old place → new place**
+
+| Was in `CLAUDE.md` | Is in |
+| --- | --- |
+| 3, the notes on modules | `docs/dev/<area>.md`, "Modules" |
+| 8, the lessons | `docs/dev/<area>.md`, "Learned the hard way"; the short form of the general ones stays in 8 |
+| 2, merge train: what it does, for the lead, the claim path, claim expiry; reuse and catch-up runs; who writes version numbers | `docs/dev/merge-train.md`; the order 1 – 6 stays in 2 |
+| 2, lane runs, width, red piece, red run, new test: the details | `docs/dev/github-runs.md`; the rules stay in 2 |
+| 5, "Automatic tests on GitHub": modes, jobs, width | `docs/dev/github-runs.md`; a summary and the commands stay in 5 |
+| 5, assets pack checks | `docs/dev/assets-pack.md` |
+| 6, baseline, saved fields, format and upgrade chain; 7, a release that raises `FORMAT` | `docs/dev/project-format.md`; the short rules stay in 6 |
+| 6, panel, Settings section, step kind, operator class, tooltip, PC check, tour, function list, lesson, guide | `docs/dev/new-function.md`; a checklist stays in 6 |
+| measurements and ways of working that a later task replaced | `tasks/0880-old-claude-md.md`, word for word, by task (one file, not spread over old task files) |
+
+**Rules put right on the way** (they contradicted each other): tests at "every push" → "in your `[full run]`"; the full suite
+locally at "every change" → GitHub does it; "helper agents only for …" of 5 Nov out, Round 2 of 21 Dec has the rule; "update
+your branch once before merging" → the train does it; when a second `[full run]` is right after a task was sent back.
+
+**Tested** (4-core web machine)
+- Every word of the old sections 3 and 8 is in the area files at least as often as before, but for 11 words of headings
+  (a script). Every sentence of the other sections is in `CLAUDE.md`, `docs/dev/` or the history file, or was reworded on
+  purpose; that check found one lost line (`--unclaim --force`), put back.
+- **A subagent (Sonnet) that was told to use only the new `CLAUDE.md`** found the notes of three modules (plants, cables,
+  areas) in **one step each**, and three ways of working (Settings row, sent back, claim path) in one each. Its remarks led to
+  the rules put right above.
+- `tests/test_notes.py` (new, 9 tests on made-up notes). `test_ci_tools.py`, `test_claim_queue.py` and `test_merge_train.py`
+  read the claim path where it stands now. GitHub: `[full run]` 51622112756, still queued when this was written.
+
+**Open points**
+- At 17:00 seven unmerged branches add lines to the old file: 0857f, 0866a, 0863e, 0868b and 0834c (on a train then), and
+  `jolly-ride`, `intelligent-turing` (0825a). Any that is not on `main` before this one conflicts once and moves its lines.
+- **If one of them lands first, this branch conflicts:** take this branch's `CLAUDE.md` and put the lines that came in
+  into `tasks/layout/<task>.md`.
+- `app` is the largest area (27 KB): `notes.py <word>` rather than the whole file.
+- Model and effort: Opus · Medium was right.
 
 ---
 
