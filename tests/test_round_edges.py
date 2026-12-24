@@ -38,15 +38,21 @@ def test_final_and_best_only():
 
 # ---- in Blender -----------------------------------------------------------------------------
 
-@pytest.fixture
-def scene():
+@pytest.fixture(scope="module")
+def app():
     import addon_utils
 
     import fresing_render
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
-    if not hasattr(bpy.types.Scene, "fresing"):
-        fresing_render.register()
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+@pytest.fixture
+def scene(app):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     yield bpy.context.scene
     from fresing_render.blender import round_edges
     round_edges.off()
