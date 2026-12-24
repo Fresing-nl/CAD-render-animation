@@ -3929,7 +3929,7 @@
 "joints.closed_ring"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.665",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -7288,7 +7288,7 @@
 "scene.under_water"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.665",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -7316,7 +7316,7 @@
 "scene.under_water"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.665",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -8147,7 +8147,7 @@
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "next",
+"changed": "0.2.665",
 "workspaces": [
 "lifting"
 ],

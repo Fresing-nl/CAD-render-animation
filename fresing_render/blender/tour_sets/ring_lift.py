@@ -10,7 +10,7 @@ import math
 from ..tour import Build, MOTION, _animation, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("ring_lift", "A closed ring", "test_ring_lift.step", added="next", order=116)
+@tour_set("ring_lift", "A closed ring", "test_ring_lift.step", added="0.2.665", order=116)
 def build_ring_lift(b: Build):
     from .. import loops_examples
     sc = b.scene
@@ -51,4 +51,4 @@ stop("ring_lift", MOTION, "ring_lift", "A closed ring: you move one",
      "lever has a step in the animation: the two arms and the platform are worked out by the app, so the feet stay in "
      "their slots and the rod keeps its length.",
      where="4 Motion > Closed rings", animation="Up and down", play=True, check=_check_ring_lift, auto="clip",
-     since="next", order=505)
+     since="0.2.665", order=505)

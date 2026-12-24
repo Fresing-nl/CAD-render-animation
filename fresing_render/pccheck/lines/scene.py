@@ -409,7 +409,7 @@ def scene_ocean_types(ctx):
             f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
 
 
-@line("scene.under_water", "Sea: a camera under water sees the water from inside; one above does not", "next",
+@line("scene.under_water", "Sea: a camera under water sees the water from inside; one above does not", "0.2.665",
       what="Task 0841: the test vessel on a Tropical sea; the camera under the hull (picture, processor, draft), then the "
            "lens in the surface, then above the water, where the sea draws as always and nothing of the underwater look is "
            "left on; the six looks under water each set their own colour and sight", order=1145)

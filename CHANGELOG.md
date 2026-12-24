@@ -5,6 +5,50 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.665 – 24 Dec 2026 – Shackles, hooks, links and eye bolts look like the real thing (0825a) · The camera under water (0841) · Closed rings: you move one joint, the app works out the others (0857f)
+
+### Shackles, hooks, links and eye bolts look like the real thing (task 0825a)
+
+- **8 Lifting plan > Rigging**: shackles have a smooth forged bow, a bolt with nut and split pin (or a screw pin with its eye);
+  sling hooks are forged, thinner to the tip, with a real latch; links, swivels, eye bolts (sizes of DIN 580), lift points
+  and padeyes with their welds are drawn as they are built. The gear pictures are made again by themselves.
+- A **box load** gets a lug welded under each shackle: the shackle no longer stands half in the box. The box hangs a few
+  centimetres lower for it; the leg lengths, angles and forces stay the same. A load that hangs from before is marked out
+  of date: press **Hang on the hook** once more.
+- The hooks on the ready-made chain sets have the size that belongs to their chain (they were too small).
+
+### The camera under water (task 0841)
+
+- **Put a camera under the surface and you see the sea from inside** – nothing to switch on: the water in the ocean
+  type's colour, the surface from below with the bright window overhead, the hull mirrored in it, less light the deeper
+  you go, small bits floating. A camera above the water sees the sea exactly as before, and costs no extra time.
+- **Look under water:** six styles for different films – As the ocean type, Clear, Deep blue, Bright turquoise, Murky green
+  and Plain (for explaining how something works).
+- **Ten sliders to make it yours** (Adjust the look under water): See further, Brightness, Contrast, Green – blue, Colour
+  strength, Dark at depth, Glow of the sun, Sunbeams, Dancing light, Floating bits. One button puts them back.
+- A saved scene keeps its look and its sliders, so one film can use several.
+- **Sunbeams** stop where a hull keeps the sun off, and hardly add to the render time.
+- **Through the surface in one shot:** a film's camera may sink into the water or come up; half in, half out shows both.
+- **Water clarity** says in words how far you can still make out a hull.
+- The foam round the hull lets light through, seen from below.
+- A picture under water takes about twice as long as the same view did before (measured: 1.6 to 2.1 times).
+
+### Closed rings: you move one joint, the app works out the others (task 0857f)
+
+- **4 Motion > Closed rings** (new): parts that hold each other in a ring – a lever, a rod, the arm it pushes, the slot the arm's foot
+  runs in – now move together. Give each part its joint as always, then press **These two stay together here** and click a pin and
+  its hole, a ball and its socket, or a roller and its slot; a rod with ball ends closes a ring with one button. It works in any
+  direction, also with more than one joint of your own (a platform on rods, a steering, a swashplate).
+- The panel says for every joint **who moves it: you or the app**. Press **the app** to take a joint yourself; another one is then
+  worked out instead.
+- **What does not fit is said:** too much, too loose, or out of reach – with the rod's name and how many millimetres it would have to
+  be longer or shorter. The ring then stays where it could still reach.
+- **Build animation** works the ring out for the whole film, also between the frames when it goes fast. Poses, saved scenes, lead
+  motions, Review and the clash check move it too. On the 3D page the film is exact; before the export the app says when a slider
+  is only nearly right.
+- Copies, **Use this set-up on…** and a **new revision of the model** take the ring along; a ball or pin that moved in the new
+  revision is named, with the millimetres.
+
 ## 0.2.664 – 24 Dec 2026 – Vehicles made in code: the kit (0836b) · Vehicles ride on their springs (0847c) · Ready-made camera moves (0854b) · Wires, cables and hoses in their place on the 3D page of a moving ship (0866a)
 
 ### Vehicles made in code: the kit (task 0836b)

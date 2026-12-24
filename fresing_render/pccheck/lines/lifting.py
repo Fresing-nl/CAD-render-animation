@@ -1159,7 +1159,7 @@ def lifting_in_hook(ctx):
     return "; ".join(said)
 
 
-@line("lifting.gear_real", "Lifting plan: shackles, hooks, links and eye bolts as they are built", "next",
+@line("lifting.gear_real", "Lifting plan: shackles, hooks, links and eye bolts as they are built", "0.2.665",
       what="Task 0825a: the smallest and the largest shackle, hook, master link, swivel, eye bolt, lift point and padeye made "
            "close and far (closed shapes, few triangles far away); a box load on two chains: a lug welded on the box under "
            "each shackle, the shackle's pin in its hole; a picture of one shackle from close by", order=2626)

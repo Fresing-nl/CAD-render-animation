@@ -1196,7 +1196,7 @@
   {
    "id": "joints.closed_ring",
    "title": "Closed rings: the app works out what follows",
-   "since": "next",
+   "since": "0.2.665",
    "modes": [
     "full"
    ],
@@ -2398,7 +2398,7 @@
   {
    "id": "scene.under_water",
    "title": "Sea: a camera under water sees the water from inside; one above does not",
-   "since": "next",
+   "since": "0.2.665",
    "modes": [
     "full"
    ],
@@ -5942,7 +5942,7 @@
   {
    "id": "lifting.gear_real",
    "title": "Lifting plan: shackles, hooks, links and eye bolts as they are built",
-   "since": "next",
+   "since": "0.2.665",
    "modes": [
     "full"
    ],

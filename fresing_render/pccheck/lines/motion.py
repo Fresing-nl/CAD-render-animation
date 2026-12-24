@@ -284,7 +284,7 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
-@line("joints.closed_ring", "Closed rings: the app works out what follows", "next",
+@line("joints.closed_ring", "Closed rings: the app works out what follows", "0.2.665",
       what="A scissor lift pushed by a lever and a rod: the lever moves arms and platform, and out of reach is said in mm. "
            "A helicopter's swashplate: the rotor turns while the plate tilts, built and read between the frames too",
       order=588)
