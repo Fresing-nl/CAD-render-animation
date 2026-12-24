@@ -6046,6 +6046,12 @@
    "kind": "choice",
    "type": "INT"
   },
+  "FRLiftCrane.foot": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRObjectRef",
+   "type": "COLLECTION"
+  },
   "FRLiftCrane.hold": {
    "default": false,
    "file": "blender/props.py",
@@ -15890,6 +15896,7 @@
     "blender/bodies.py",
     "blender/build.py",
     "blender/import_settings.py",
+    "blender/lifting_deck.py",
     "blender/ops_import.py",
     "blender/reimport.py",
     "blender/tour_sets/import.py",
@@ -17834,6 +17841,7 @@
     "blender/ground_drag.py",
     "blender/lamps.py",
     "blender/lamps_bench.py",
+    "blender/lifting_deck.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",

@@ -196,7 +196,8 @@ def test_cranes_of_the_vessels_own_model(workboat):
     assert a.in_ship and p.in_ship and a.root == p.root and not a.root.get("fr_lifting")
     assert not os.path.exists(os.path.join(os.path.dirname(lifting.path_of(a)), "Test A-frame.step"))
     names = {str(o.get("fr_name", o.name)) for o in lifting.crane_objects(sc, p)}
-    assert any("OUTER BOOM" in n for n in names) and not any("HULL" in n or "LEG" in n or "PEDESTAL" == n for n in names)
+    assert any("OUTER BOOM" in n for n in names) and not any("HULL" in n or "LEG" in n for n in names)
+    assert "PEDESTAL" in names                                             # (what it stands on is the crane's)
     assert LDK.on(sc, p).name == "TEST WORKBOAT" and LDK.angle(sc, p) == pytest.approx(90.0, abs=0.01)
     assert lifting.readout(sc, a, None).capacity == 12000.0
     set_joint(sc, a, "Hoist", 3000.0)

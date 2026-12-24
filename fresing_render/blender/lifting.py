@@ -435,7 +435,16 @@ def crane_objects(scene, crane) -> list:
             from . import cylinders
             for part in cylinders.barrel_objs(c) + cylinders.rod_objs(c):
                 out.update((o.name, o) for o in logic.subtree(part))
+    for r in crane.foot:                       # what it stands on or hinges in: pedestal, hinge feet, winch frame
+        if r.obj is not None:
+            out.setdefault(r.obj.name, r.obj)
     return list(out.values())
+
+
+def own_names(scene, crane) -> set:
+    """The names of the crane's own objects: what a click or a ray for its hook goes through (task 0858b: never the ship
+    a crane is drawn in)."""
+    return {o.name for o in crane_objects(scene, crane)} | ({crane.root.name} if crane.root is not None else set())
 
 
 def own_objects(root) -> list:
@@ -782,8 +791,9 @@ def crane_named(scene, name: str):
 
 
 def crane_of_root(scene, root):
+    """The crane placed as this model. (A crane drawn in the ship's own model, task 0858b, is not her: None.)"""
     for c in plan(scene).cranes:
-        if c.root == root:
+        if c.root == root and not c.in_ship:
             return c
     return None
 
@@ -1190,6 +1200,8 @@ def readout(scene, crane, load=None) -> LR.Readout | str:
     """The crane's live readout, or the reason there is none (a sentence)."""
     if load is not None and load.kind == "PARTS" and not load_parts(load):      # task 0337 (0328 row 24)
         return NO_PARTS.format(name=load.name)
+    if crane.root is None:
+        return f"{crane.name}: its model is gone. Remove it from the plan."
     try:
         key = _key(scene, crane, load)
     except Exception as exc:  # noqa: BLE001
@@ -1467,6 +1479,9 @@ def new_load(scene, objs, name: str = ""):
                              "in one load only.")
     if any(crane_of_root(scene, root) is not None for root in {build.model_root_of(o) for o in tops} - {None}):
         raise ValueError("A placed crane cannot be a load.")
+    own = {n for c in plan(scene).cranes if c.in_ship for n in own_names(scene, c)}
+    if any(x.name in own for o in tops for x in [o, *tree.descendants(o)]):
+        raise ValueError("That is (or holds) a crane of the plan: it cannot be a load.")
     L = plan(scene)
     ld = L.loads.add()
     ld.name = _unique_load(scene, name or str(objs[0].get(build.PROP_NAME, objs[0].name)))
@@ -1558,6 +1573,8 @@ def _ship_cranes_after_update(scene, by_uid) -> list[str]:
         roots = {build.model_root_of(m) for j in own_joints(scene, c) for m in joints.members(j)} - {None}
         if len(roots) == 1:
             c.root = next(iter(roots))
+            from . import lifting_deck
+            lifting_deck.read_foot(scene, c)
         gone = missing_joints(scene, c)
         if gone:
             notes.append(f"Crane {c.name}: its joint '{gone[0]}' is not in the new revision: set the crane up again")

@@ -209,6 +209,15 @@ class FrameRig(LR.Kinematics):
         return v / 1000.0
 
 
+    def hoist_range(self, given: dict) -> tuple:
+        """The hoist's limits at the frame's tilt in ``given``: its top end is where the block meets the sheave, which moves as
+        the winch pays out or the tilt takes rope."""
+        lo, hi = self.solve_range(self.role["hoist"])
+        if self.payout_joint:
+            lo = max(lo, lo - float(self.value_of(self.payout_joint, given)))
+        return lo, hi
+
+
 def falls_of(data: dict) -> int:
     hb = data.get("hook_blocks")
     hb = hb[0] if isinstance(hb, list) and hb and isinstance(hb[0], dict) else {}
@@ -253,13 +262,14 @@ def hook_to(rig: FrameRig, target, given: dict, load_kg: float = 0.0, tables=(),
     v = min(got, key=lambda q: abs(q - now))
     vals = dict(given)
     vals[tilt], vals[hoist] = v, 0.0
-    lo, hi = rig.solve_range(hoist)
+    lo, hi = rig.hoist_range(vals)
     dz = -float(rig.hook_dir(vals) @ rig.up)
     h = float((rig.hook(vals) - T) @ rig.up) / max(dz, 0.5)
     if h < lo - LR.HOIST_TOL or h > hi + LR.HOIST_TOL:
         by = lo - h if h < lo else h - hi
         return LR.Answer(False, reason=f"Out of reach: the hook comes {ut.m(by * dz / 1000.0, 2)} too "
-                                       f"{'low' if h < lo else 'high'} at that tilt.")
+                                       f"{'low' if h < lo else 'high'} at that tilt"
+                                       f"{': its block is at the sheave' if h < lo else ''}.")
     vals[hoist] = min(max(h, lo), hi)
     p = rig.hook(vals)
     err = float(np.linalg.norm(p - T - ((p - T) @ rig.n) * rig.n))
@@ -461,18 +471,70 @@ def readout(rig: FrameRig, values: dict, tables=(), load_kg: float = 0.0, contin
     left = rig.left_above(values)
     if left < -1e-3:
         out.status, out.words = lifting.RED, lifting.STATUS_WORDS[lifting.RED]
-        out.reason = (f"The tilt pulls the hook {ut.m(-left, 2)} into the sheave: lower the hook first, or tick Hold the "
-                      "hook's height.")
+        out.reason = (f"The hook is {ut.m(-left, 2)} into the sheave: lower the hook first" if rig.hold else
+                      f"The tilt pulls the hook {ut.m(-left, 2)} into the sheave: lower the hook first, or tick Hold the "
+                      "hook's height") + "."
     return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # a pasted table
 
-FORMAT_LINES = ("One row per tilt angle: 'tilt (°); standing still (t); while tilting (t)'.",
+FORMAT_LINES = ("One row per tilt angle: 'tilt (°); standing still (t); while tilting (t)'. A first line with the columns' names is "
+                "followed: 'tilt; still water; Hs 1.0 m' = two wave heights.",
                 "0° = upright, + = outboard, - = over the deck; the angles rise from row to row.",
                 "Leave a load empty where nothing is allowed; leave the third column out when it is not given.",
                 "A row 'Hs 1.5 m' starts the table for that wave height.")
+
+
+_STILL_WATER = re.compile(r"still water|calm|harbou?r|no waves", re.I)
+_WAVES = re.compile(r"(?:\bhs\b|wave height|waves)\s*[=:]?\s*([\d.,]+)\s*(m|ft)?", re.I)
+
+
+def _columns(cells: list, where: str, errors: list, hs) -> list:
+    """What each load column of a table is, from its names: [('still' or 'moving', wave height, unit or None)]. A column with
+    no known name is what its place says (the first standing still, the second while tilting); two for one thing: an error."""
+    from . import lifting_library as LL
+    names = cells[1:]
+    while names and not names[-1]:
+        names.pop()
+    if not names:                                        # ("Tilt" alone: nothing said about the loads)
+        return []
+    out = []
+    waves = any(_STILL_WATER.search(c) or _WAVES.search(c) for c in names)
+    for i, c in enumerate(names):
+        at, rest = hs, c
+        m = _WAVES.search(c)
+        if m:
+            at = float(m.group(1).replace(",", ".")) * (0.3048 if (m.group(2) or "").lower() == "ft" else 1.0)
+            rest = c[:m.start()] + c[m.end():]
+        elif _STILL_WATER.search(c):
+            at, rest = None, _STILL_WATER.sub("", c)
+        elif re.search(r"\bhs\b|wave|sea state", c, re.I):
+            errors.append(f"{where}: cannot read the wave height in '{c}' (write it like 'Hs 1.5 m').")
+            return []
+        u = LL._column_unit(rest)
+        if u is not None and u not in lifting.MASS_UNITS:
+            errors.append(f"{where}: unknown mass unit '{u}' (use t, kg or lb).")
+            u = None
+        if re.search(r"tilting|moving|motion|dynamic|luffing|operat", rest, re.I):
+            role = "moving"
+        elif re.search(r"still|static|stand|fixed|parked", rest, re.I) or waves:
+            role = "still"
+        elif len(names) <= 2 and (re.search(r"load|capacity|swl|wll", rest, re.I) or not re.sub(r"[^A-Za-z]", "", rest)
+                                  or u is not None):
+            role = ("still", "moving")[i]
+            if i == 0 and len(names) == 2 and re.search(r"still|static|stand", names[1], re.I):
+                role = "moving"
+        else:
+            errors.append(f"{where}: cannot tell what the column '{c}' is (standing still, while tilting, or a wave height like "
+                          "'Hs 1.5 m').")
+            return []
+        out.append((role, at, u))
+    if len({(r, h) for r, h, _u in out}) < len(out):
+        errors.append(f"{where}: two columns are for the same thing ({', '.join(names)}).")
+        return []
+    return out
 
 
 def csv_tables(text: str, mass_unit: str = "t") -> tuple[list, list]:
@@ -483,7 +545,8 @@ def csv_tables(text: str, mass_unit: str = "t") -> tuple[list, list]:
     if not body:
         return [], ["The table is empty."]
     delim = ";" if any(";" in ln for ln in body) else ("\t" if any("\t" in ln for ln in body) else ",")
-    out, errors, hs, f = {}, [], None, 1.0
+    out, errors, hs, cols = {}, [], None, []
+    names = None                                         # the line with the columns' names (read again after a wave height row)
     for n, raw in enumerate(lines, 1):
         s = raw.strip()
         if not s or s.startswith("//"):
@@ -493,20 +556,23 @@ def csv_tables(text: str, mass_unit: str = "t") -> tuple[list, list]:
             m = re.match(r"#?\s*(?:hs|wave height)\s*[=:]?\s*([\d.,]+)\s*(m|ft)?\s*$", s.rstrip(";,\t "), re.I)
             if m:
                 hs = float(m.group(1).replace(",", ".")) * (0.3048 if (m.group(2) or "").lower() == "ft" else 1.0)
-            elif re.search(r"tilt|angle|still|load|capacity", s, re.I):
-                u = LL._column_unit(cells[1]) if len(cells) > 1 else None
-                if u in lifting.MASS_UNITS:
-                    f = lifting.MASS_UNITS[u] / lifting.MASS_UNITS[mass_unit]
-                elif u is not None:
-                    errors.append(f"Line {n}: unknown mass unit '{u}' (use t, kg or lb).")
+                if names is not None:
+                    cols = _columns(names, f"Line {n}", errors, hs)
+            elif re.search(r"tilt|angle|still|load|capacity|\bhs\b|wave", s, re.I):
+                names, bad = cells, len(errors)
+                cols = _columns(cells, f"Line {n}", errors, hs)
+                if len(errors) > bad:
+                    return [], errors                    # (the rows below cannot be read without knowing the columns)
             else:
                 errors.append(f"Line {n}: cannot read '{s}'.")
             continue
-        while len(cells) > 3 and not cells[-1]:
+        want = cols or [("still", hs, None), ("moving", hs, None)]
+        while len(cells) > max(3, len(want) + 1) and not cells[-1]:
             cells.pop()
-        if len(cells) not in (2, 3):
+        if len(cells) < 2 or len(cells) > len(want) + 1:
             errors.append(f"Line {n}: the tilt, the load standing still and the load while tilting expected, found "
-                          f"{len(cells)} columns.")
+                          f"{len(cells)} columns." if not cols else
+                          f"Line {n}: {len(want) + 1} columns expected, as the first line names them, found {len(cells)}.")
             continue
         try:
             a = float(cells[0].replace("–", "-").replace("−", "-").replace("°", "").replace(" ", "").replace(",", "."))
@@ -517,12 +583,15 @@ def csv_tables(text: str, mass_unit: str = "t") -> tuple[list, list]:
         if any(u in lifting.LENGTH_UNITS for _v, u in vals):
             errors.append(f"Line {n}: the loads are masses, not lengths.")
             continue
-        vals = [None if v is None else round(v * (lifting.MASS_UNITS[u] / lifting.MASS_UNITS[mass_unit] if u else f), 6)
-                for v, u in vals]
-        t = out.setdefault(hs, {"tilt": [], "still": [], "moving": []})
-        t["tilt"].append(a)
-        t["still"].append(vals[0])
-        t["moving"].append(vals[1] if len(vals) > 1 else None)
+        for h in dict.fromkeys(h for _r, h, _u in want):
+            t = out.setdefault(h, {"tilt": [], "still": [], "moving": []})
+            t["tilt"].append(a)
+            t["still"].append(None)
+            t["moving"].append(None)
+        first = next((u for _r, _h, u in want if u is not None), None)          # (one unit named: it holds for all)
+        for (role, h, u), (v, own) in zip(want, vals):
+            f = lifting.MASS_UNITS[own or u or first or mass_unit] / lifting.MASS_UNITS[mass_unit]
+            out[h][role][-1] = None if v is None else round(v * f, 6)
     got = [dict(t, **({} if k is None else {"hs": round(k, 4)})) for k, t in out.items()]
     if not got and not errors:
         errors.append("The table has no rows.")
@@ -541,7 +610,6 @@ def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0):
     end = hook_to(rig, T, cur)
     if not end.ok:
         return P.Proposal(False, reason=end.reason)
-    lo, hi = rig.solve_range(hoist)
     steps, now, notes = [], dict(cur), []
 
     def height(v, z):
@@ -561,7 +629,10 @@ def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0):
         z = max(float(rig.hook(cur) @ up), float(T @ up)) + max(clearance_mm, 0.0)
         ks = [a0 + (a1 - a0) * k / P.SUB for k in range(P.SUB + 1)]
         # as high as the rope lets it on the whole way
-        top = min(float(rig.hook(dict(cur, **{tilt: a, hoist: lo})) @ up) for a in ks)
+        def room(v):
+            return rig.hoist_range(v)
+
+        top = min(float(rig.hook(dict(cur, **{tilt: a, hoist: room(dict(cur, **{tilt: a}))[0]})) @ up) for a in ks)
         if z > top + 1.0:
             notes.append(f"The hook goes up only {ut.m(max(top - float(rig.hook(cur) @ up), 0.0) / 1000.0, 2)}: the block is at "
                          "the sheave.")
@@ -569,10 +640,12 @@ def propose(rig: FrameRig, values: dict, target, clearance_mm: float = 2000.0):
         if z < float(T @ up) - 1.0:
             return P.Proposal(False, reason="The set-down point lies higher than the frame can carry the load over.",
                               notes=notes)
+        lo, hi = room(now)
         add("hoist", "Hoist clear", {hoist: min(max(height(now, z), lo), hi)})
         total = P._seconds(rig, now, {tilt: a1})
         for k in range(1, P.SUB + 1):
             q = dict(now, **{tilt: ks[k]})
+            lo, hi = room(q)
             ease = "EASE_IN" if k == 1 else ("EASE_OUT" if k == P.SUB else "LINEAR")
             add("luff", f"Tilt {k}/{P.SUB}", {tilt: ks[k], hoist: min(max(height(q, z), lo), hi)},
                 round(max(total / P.SUB, 0.3), 2), ease)

@@ -476,9 +476,11 @@ class FRESING_OT_lifting_remove(bpy.types.Operator):
 
     def execute(self, context):
         c = lifting.picked_crane(context.scene)
-        name = c.name
+        name, words = c.name, "Removed {}."
+        if c.in_ship:
+            words = "{} is out of the plan. Its joints and cylinders stay in 4 Motion: remove them there to set it up again."
         lifting.remove(context.scene, c)
-        lifting.say(context.scene, f"Removed {name}.", "equip")
+        lifting.say(context.scene, words.format(name), "equip")
         _redraw()
         return {"FINISHED"}
 
@@ -801,7 +803,7 @@ class FRESING_OT_lifting_hook_here(bpy.types.Operator):
         if context.area is None or context.area.type != "VIEW_3D":
             return self.execute(context)
         c = lifting.active_crane(context.scene)
-        self._ignore = frozenset([c.root.name] + [o.name for o in logic.descendants(c.root)])
+        self._ignore = frozenset(lifting.own_names(context.scene, c))
         self._ground = float(c.root.matrix_world.translation.z)
         context.window.cursor_modal_set("CROSSHAIR")
         _status(context, f"{c.name}: click where the hook should be · Esc: cancel")
@@ -921,7 +923,7 @@ class FRESING_OT_lifting_set_down_point(bpy.types.Operator):
             return self.execute(context)
         c = lifting.active_crane(context.scene)
         ld = lifting.active_load(context.scene)
-        names = [c.root.name] + [o.name for o in logic.descendants(c.root)]
+        names = list(lifting.own_names(context.scene, c))
         if ld is not None:
             names += [o.name for o in lifting.load_parts(ld)]
             from . import lifting_rig

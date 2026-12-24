@@ -5916,6 +5916,7 @@ class FRLiftCrane(bpy.types.PropertyGroup):
     areas: CollectionProperty(type=FRCraneArea)
     areas_on: StringProperty(description="The vessel the range and the no-go areas were set on")
     deck: PointerProperty(type=bpy.types.Object, description="The model whose deck was clicked: the vessel while no sea is on")
+    foot: CollectionProperty(type=FRObjectRef, description="A crane of the ship's own model: the parts it stands on or hinges in")
 
 
 def _lift_rig_changed(self, context):

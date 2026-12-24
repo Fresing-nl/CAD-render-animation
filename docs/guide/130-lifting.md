@@ -55,7 +55,7 @@ boom head. The gear is as heavy as the crane: light yellow, grey and red slings 
 and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
 
 **Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
-[New, Slightly worn, Worn out](#condition).
+[New, Slightly worn, Worn out](#condition). A crane that is drawn in a ship's own model wears with the ship, so it has no such line.
 
 You can film the **crawler cranes** (CC) from a few metres: boom and jib in sections pinned at the
 corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
@@ -645,7 +645,11 @@ starboard, 180° = to the bow, 270° = to port**.
 1. Import the ship. Press **Set up a crane…**, pick its kind and do the steps on the crane's own parts.
 2. In the step **Stands on** pick **A vessel**: there are no outriggers or tracks then.
 3. In the last step press **This is a crane of this vessel**. It is in 8 Lifting plan > Equipment, and its joints stay where you
-   made them. Do the same for the next crane of that ship. **Remove** takes it out of the plan only: the ship keeps every part.
+   made them. Do the same for the next crane of that ship. **Remove** takes it out of the plan only: the ship keeps every part, and
+   the crane its joints and cylinders in 4 Motion. To set it up again, remove those there first.
+
+The app finds the stern from the ship's shape: the bow is her narrow end. Wrong way round? Set **Bow** in 5 Scene & Render > Weather
+& time. Turn the ship and the angles turn with her.
 
 What holds the crane to the deck – the pedestal, the hinges, the welds, the deck itself – is **not checked** by the app; the plan
 says so.
@@ -691,7 +695,8 @@ It tilts on two cylinders and carries a sheave at its top; the winch stands on d
 angle**, standing still and while tilting.
 
 - **Load per tilt** (in Set up a crane…): paste the table, `tilt; standing still; while tilting`, 0° = upright, + = outboard. A line
-  `Hs 1.5 m` starts the table for that wave height. Between two rows the lower load counts.
+  `Hs 1.5 m` starts the table for that wave height, or give each wave height a column: `tilt; still water; Hs 1.5 m`. The app follows
+  the names in the first line and refuses a name it does not know. Between two rows the lower load counts.
 - **Hold the hook's height:** ticked, the winch pays out while the frame tilts and the hook goes out level. Not ticked, the winch
   stands still: the tilt lifts or lowers the hook. When the hook would come up into the sheave, the crane's line says so.
 - **Tilts with the load:** ticked, the load for tilting counts, else the one for standing still.

@@ -300,7 +300,8 @@ def _draw_crane(layout, context, scene, c):
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
     gap(layout)
     from . import ops_condition                      # task 0807b: New, Slightly worn, Worn out
-    ops_condition.draw_crane(layout, c)
+    if not c.in_ship:                                 # (a crane of the ship's own model wears with her: 3 Looks)
+        ops_condition.draw_crane(layout, c)
     gap(layout)
     row = layout.row(align=True)
     sub = row.row(align=True)

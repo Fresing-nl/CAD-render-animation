@@ -46,6 +46,7 @@ class On:
 
 def forget() -> None:
     _ON.clear()
+    _BOW.clear()
 
 
 def _ship_key(scene) -> tuple:
@@ -54,6 +55,7 @@ def _ship_key(scene) -> tuple:
     v = VM.settings(scene)
     out = [scene.fresing.background, VM.effective(scene), v.others, len(scene.objects), VM._bow(scene.fresing)]
     out += [(t.uid, t.ship) for t in v.belongs]
+    out += [(m.uid, m.mode) for m in v.still]
     for sh in v.ships:
         out.append((sh.uid, sh.name, round(sh.bow_turn, 5), sh.m_root, tuple(round(x, 4) for x in sh.m_bow)))
     return tuple(out)
@@ -63,7 +65,7 @@ def on(scene, crane) -> On:
     """What the crane stands on, and how its angles read there (kept until the crane, a vessel or the list changes)."""
     leads = _ON.get("leads", ())
     key = (_ship_key(scene), _basis(crane.root), crane.item_path, crane.hold, crane.in_ship,
-           crane.deck.name if crane.deck is not None else "",
+           (crane.deck.name, _basis(crane.deck)) if crane.deck is not None else "",
            tuple(_basis(bpy.data.objects.get(n)) for n in leads))
     got = _ON.get(crane.name)
     if got is not None and got[0] == key:
@@ -84,25 +86,87 @@ def _basis(ob):
     return None if ob is None else tuple(round(x, 5) for row in ob.matrix_basis for x in row)
 
 
+MODEL = "model:"                  # + the part id of the ship's model: the key of a vessel that is not in the list of vessels
+
+
+def _model_key(root) -> str:
+    return MODEL + str(root.get(build.PROP_UID, root.name))
+
+
 def _on(scene, crane) -> On:
     from . import vessel_motion as VM
     from . import vessel_sail as VS
     key, name, yaw = GROUND, "the ground", None
+    if crane.root is None:
+        return On(key, name, None, None)
+    ship = crane.root if crane.in_ship else (
+        crane.deck if crane.deck is not None and crane.deck.name in scene.objects else None)
     if len(VS.ships(scene)):
         sh = VS.ship_of(scene, crane.root)
         if sh is not None:
             h = VS.hull(scene, sh)
             key, name, yaw = sh.uid, sh.name, None if h is None else h.psi + math.pi
-    elif VM.hull(scene) is not None:
+    elif ship is not None:
+        # one vessel, or no sea at all: the model it is drawn in, or was put down on (one deleted since: the ground)
+        key, yaw = _model_key(ship), bow_of(scene, ship) + math.pi
+        name = str(ship.get(build.PROP_NAME, ship.name))
+    elif VM.hull(scene) is not None and not _ashore(scene, crane):
         key = OWN
         name = "the Vessel deck" if scene.fresing.background == "DECK" else "the vessel"
         yaw = math.radians(VM._bow(scene.fresing)) + math.pi
-    elif crane.in_ship or (crane.deck is not None and crane.deck.name in scene.objects):
-        # no sea is on: the model it is drawn in, or was put down on (one deleted since: the ground)
-        key, yaw = OWN, math.radians(VM._bow(scene.fresing)) + math.pi
-        root = crane.root if crane.in_ship else crane.deck
-        name = str(root.get(build.PROP_NAME, root.name))
     return On(key, name, yaw, _bearing(crane, yaw))
+
+
+def _ashore(scene, crane) -> bool:
+    """The crane was put down beside the scene's one vessel: it stays still (Vessel motion's own list "Still")."""
+    from . import vessel_motion as VM
+    uid = crane.root.get(build.PROP_UID)
+    return any(m.uid == uid and m.mode == "STILL" for m in VM.settings(scene).still)
+
+
+_BOW: dict = {}                    # {(model, its cache, its objects): the bow's direction in the model's own space}
+
+
+def bow_of(scene, root) -> float:
+    """Where the bow of a ship's model points now (rad, the world), read from her shape: the narrower end, as the list of
+    vessels reads it. Lying along the scene's x, as Weather & time > Bow counts, that setting (or what the sea read at the
+    waterline) says which end it is."""
+    from . import surroundings as SUR
+    M = np.array(lifting._rest_matrix(root))[:3, :3]
+    kids = [o for o in logic.descendants(root) if o.type == "MESH" and o.get(build.PROP_KIND) == "part"]
+    k = (root.name, str(root.get("fr_cache", "")), len(kids))
+    d = _BOW.get(k)
+    if d is None:
+        d = _BOW[k] = np.linalg.inv(M) @ _read_bow(scene, M, kids)
+    w = M @ d
+    psi = math.atan2(w[1], w[0])
+    if abs(math.sin(psi)) < 0.5:
+        env = SUR.root_object()
+        known = getattr(scene.fresing.weather, "bow", "AUTO") != "AUTO" or (
+            env is not None and env.get("fr_kind") in ("SEA", "DECK") and env.get(SUR.BOW_KEY) in (0.0, 180.0))
+        if known and math.cos(psi) * math.cos(math.radians(SUR.bow_az(scene))) < 0.0:
+            psi += math.pi
+    return psi
+
+
+def _read_bow(scene, M, parts) -> np.ndarray:
+    """The bow's direction (the world, a unit vector) from the biggest parts no joint moves, seen from above."""
+    from . import surroundings as SUR, vessel_sail as VS
+    fixed = VS._fixed(scene, parts)
+    size = {o.name: float(np.linalg.norm(np.array(o.dimensions, float)[:3])) for o in fixed}
+    pts = []
+    for ob in sorted(fixed, key=lambda o: -size[o.name])[:12]:
+        co = np.empty(len(ob.data.vertices) * 3, np.float32)
+        ob.data.vertices.foreach_get("co", co)
+        mw = np.array(logic.world(ob), float)
+        if len(co):
+            pts.append((co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])[:, :2])
+    ring = SUR._convex_hull(np.concatenate(pts)) if pts else np.zeros((0, 2))
+    if len(ring) < 3:
+        return np.array([-1.0, 0.0, 0.0])
+    axes = [math.atan2(M[1, i], M[0, i]) for i in range(2) if math.hypot(M[0, i], M[1, i]) > 0.9 * np.linalg.norm(M[:, i])]
+    psi = VS.outline_box(ring, axes)[1]
+    return np.array([math.cos(psi), math.sin(psi), 0.0])
 
 
 def _bearing(crane, yaw):
@@ -140,13 +204,28 @@ def moved_ship(scene, crane) -> str:
     """'' or why the range and the areas do not hold here: they were set on another vessel, or she is gone."""
     if not has_limits(crane) or not crane.areas_on:
         return ""
-    if crane.areas_on == on(scene, crane).key:
-        return ""
     from . import vessel_sail as VS
+    key = on(scene, crane).key
+    if crane.areas_on in _same(scene, key):
+        return ""
     was = VS.ship(scene, crane.areas_on)
-    what = f"on {was.name}" if was is not None else ("on the ground" if crane.areas_on == GROUND else
-                                                      "on another vessel")
+    root = VS._roots(scene).get(crane.areas_on[len(MODEL):]) if crane.areas_on.startswith(MODEL) else None
+    what = f"on {was.name}" if was is not None else f"on {root.get(build.PROP_NAME, root.name)}" if root is not None else (
+        "on the ground" if crane.areas_on == GROUND else "on another vessel")
     return f"The slew range and no-go areas were set {what}: propose them again, or press They hold here"
+
+
+def _same(scene, key: str) -> set:
+    """The keys of the same vessel: one of the list also as what she was before she got into it."""
+    from . import vessel_motion as VM
+    from . import vessel_sail as VS
+    out = {key}
+    sh = VS.ship(scene, key)
+    if sh is not None:
+        out |= {MODEL + t.uid for t in VM.settings(scene).belongs if t.ship == sh.uid}
+        if sh.own:
+            out.add(OWN)
+    return out
 
 
 def angle(scene, crane, value: float | None = None) -> float | None:
@@ -442,6 +521,7 @@ def _env_name(ob) -> str:
 def stand_on(scene, crane, ob=None) -> str:
     """The crane stands on what ``ob`` belongs to (the thing clicked; None: the ground or the sea): the vessel ``ob`` goes along
     with, else ashore. The place itself is the caller's. Returns the sentence about it."""
+    from . import surroundings as SUR
     from . import vessel_motion as VM
     from . import vessel_sail as VS
     if crane.in_ship:
@@ -450,6 +530,8 @@ def stand_on(scene, crane, ob=None) -> str:
         sh = VS.ship_of(scene, ob) if ob is not None else None
         VS.give(scene, [crane.root], sh.uid if sh is not None else VS.ASHORE)
         VM.changed(scene)
+    elif VM.hull(scene) is not None:
+        _stand_still(scene, crane, ob is None or ob.get(SUR.TAG) in SUR.SEA_ROLES)
     root = build.model_root_of(ob) if ob is not None else None
     if root is not None and (root.get("fr_lifting") or lifting.item_at(lifting.path_of(crane)).data.get("stands_on") != "vessel"):
         root = None                                          # another crane, or a crane made for the ground
@@ -461,6 +543,20 @@ def stand_on(scene, crane, ob=None) -> str:
     if not len(VS.ships(scene)) and VM.hull(scene) is None:
         return f"{crane.name} stands on {o.name}. It moves with her when a sea is on (5 Scene & Render)."
     return f"{crane.name} stands on {o.name} and moves with her."
+
+
+def _stand_still(scene, crane, ashore: bool) -> None:
+    """Beside the scene's one vessel the crane does not go along with her: it gets Vessel motion's mark "Still"; back on her
+    deck the mark goes."""
+    from . import vessel_motion as VM
+    was = _ashore(scene, crane)
+    if ashore and not was:
+        VM.add_marks(scene, [crane.root], "STILL")
+    elif was and not ashore:
+        still = VM.settings(scene).still
+        uid = crane.root.get(build.PROP_UID)
+        still.remove(next(i for i, m in enumerate(still) if m.uid == uid))
+        VM.changed(scene)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -545,6 +641,88 @@ def winch_file(w, lead=None, hold=None) -> tuple[dict, dict]:
 # ---------------------------------------------------------------------------------------------------------------------
 # a crane drawn in the ship's own model
 
+FOOT_GAP = 0.003                   # m: a standing part this near to a moving one is what it stands on or hinges in
+
+
+def _assembly_of(root, moving, others) -> set:
+    """The names of the parts in the smallest sub-assembly that holds every moving part – empty when that is the ship, when it
+    holds another crane too, or when it is mostly other things (deck equipment in one folder)."""
+    def above(ob):
+        way = []
+        while ob is not None and ob != root:
+            ob = build.logical_parent(ob)
+            if ob is not None and ob != root:
+                way.append(ob)
+        return way
+    moving = [o for o in moving if o.get(build.PROP_KIND) == "part"]
+    ways = [above(o) for o in moving]
+    if not ways:
+        return set()
+    names = set.intersection(*({o.name for o in w} for w in ways))
+    top = next((o for o in ways[0] if o.name in names), None)
+    if top is None:
+        return set()
+    inside = {o.name for o in logic.descendants(top) if o.type == "MESH" and o.get(build.PROP_KIND) == "part"}
+    return inside if not inside & others and len(inside) <= 3 * len(moving) else set()
+
+
+def read_foot(scene, crane) -> None:
+    """The parts a crane of the ship's own model stands on or hinges in (``FRLiftCrane.foot``): the standing parts of its own
+    sub-assembly, and the ship's that touch its moving ones in the CAD pose – the pedestal, the hinge and cylinder feet, the
+    winch's frame. They belong to the crane: its clearance is not measured to them. A part bigger than the crane (a hull drawn in one piece with the pedestal) stays the
+    ship's."""
+    from . import clash
+    from ..core import clash_pairs as CP
+    crane.foot.clear()
+    if crane.root is None:
+        return
+    with joints.cad_pose(scene):
+        lifting._update()
+        mine = {o.name: o for o in lifting.crane_objects(scene, crane)}
+        rope = {r.obj.name for r in crane.rope_objects if r.obj is not None}
+        taken = set(mine)
+        for c in lifting.plan(scene).cranes:
+            if c.in_ship and c.name != crane.name:
+                taken |= {o.name for o in lifting.crane_objects(scene, c)}
+
+        def box(ob):
+            w = np.array([logic.world(ob) @ Vector(c) for c in ob.bound_box])
+            return w.min(axis=0), w.max(axis=0)
+        parts = [(o, *box(o)) for o in mine.values() if o.type == "MESH" and o.name not in rope and len(o.data.polygons)]
+        if not parts:
+            return
+        lo, hi = np.min([p[1] for p in parts], axis=0), np.max([p[2] for p in parts], axis=0)
+        size, meshes, found = float(np.linalg.norm(hi - lo)), {}, []
+
+        def mesh(ob):
+            if ob.data.name not in meshes:
+                meshes[ob.data.name] = CP.Mesh(*clash._mesh_arrays(ob.data))
+            return meshes[ob.data.name]
+        whole = _assembly_of(crane.root, [o for o, _a, _b in parts], taken - set(mine))
+        for ob in logic.descendants(crane.root):
+            if ob.type != "MESH" or ob.name in taken or ob.get(build.PROP_KIND) != "part" or not len(ob.data.polygons):
+                continue
+            if ob.name in whole:
+                found.append(ob)
+                continue
+            a, b = box(ob)
+            if np.any(a > hi + FOOT_GAP) or np.any(b < lo - FOOT_GAP) or np.linalg.norm(b - a) > size:
+                continue
+            for o, c, d in parts:
+                if np.any(a > d + FOOT_GAP) or np.any(b < c - FOOT_GAP):
+                    continue
+                rel = np.linalg.inv(np.array(logic.world(o), float)) @ np.array(logic.world(ob), float)
+                k = float(np.linalg.norm(rel[:3, 0]))
+                if abs(k - 1.0) > 1e-3 or CP.separation(mesh(o), mesh(ob), rel, FOOT_GAP) > FOOT_GAP:
+                    continue
+                depth, gap = CP.narrow(mesh(o), mesh(ob), rel, near=FOOT_GAP)[:2]
+                if depth > 0.0 or gap <= FOOT_GAP:
+                    found.append(ob)
+                    break
+    for ob in found:
+        crane.foot.add().obj = ob
+
+
 def adopt(scene, path: str, name: str = ""):
     """"This is a crane of this vessel": the crane just set up in the ship's model (its file at ``path``) goes into the plan with
     the joints it has. Its joints, cylinders and poses get the crane's name in front, as a placed crane's have. The crane item."""
@@ -585,6 +763,7 @@ def adopt(scene, path: str, name: str = ""):
     lifting.keep_file_marks(c, item)
     c.pose = ""
     L.crane_index = len(L.cranes) - 1
+    read_foot(scene, c)
     rig_payout(scene, c)
     cs = SC.settings(scene)
     lifting_rig_out.clear_setup(cs)

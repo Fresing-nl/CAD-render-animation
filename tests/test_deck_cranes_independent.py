@@ -234,16 +234,16 @@ def test_a_click_on_her_own_deck_lands_on_the_deck(ship_file, monkeypatch, name)
 
 
 def test_condition_of_a_ships_crane_wears_the_crane_only(ship_file):
-    """FAULT: Condition in the crane's box makes all of the ship's parts worn."""
+    """FAULT: Condition in the crane's box made all of the ship's parts worn. The box has no Condition now: she wears as a whole,
+    in 3 Looks."""
     _DE, lifting, _D, _l, _o = mods()
-    from fresing_render.blender import ui_lifting  # noqa: F401
-    from fresing_render.blender import condition
+    from fresing_render.blender import ui_lifting
+    import inspect
     sc = T.reopen(ship_file)
-    p = T.crane(sc, 1)
-    condition.set_machine(sc, p.root, "WORN")
-    hull = next(o for o in sc.objects if o.type == "MESH" and o.name.startswith("HULL"))
-    from fresing_render.core import condition as CO
-    assert not any(k in hull for k in CO.PROPS), "the ship's hull is worn too"
+    assert T.crane(sc, 1).in_ship and lifting.crane_of_root(sc, T.crane(sc, 1).root) is None
+    src = inspect.getsource(ui_lifting)
+    at = src.index("ops_condition.draw_crane(layout, c)")
+    assert "if not c.in_ship:" in src[at - 120:at]
 
 
 def test_the_clearance_check_does_not_judge_the_crane_against_its_own_foot(ship_file):

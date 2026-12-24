@@ -20,7 +20,7 @@ kg, radians in the project's fields**.
 `lifting_reach.rig_for(data, hold=None)` gives the rig of ANY crane (`Rig` or `lifting_frame.FrameRig`, `rig.frame` True): use it,
 never `Rig` itself. `readout`, `hook_to` take both; `setup` may hold `hs` (m) and, for a frame, `moving`.
 `lifting_frame`: `rated(tables, tilt, moving, hs)`, `csv_tables(text, unit)`, `FrameRig.payout(tilt)` (mm of hook travel),
-`payout_table()`, `left_above(values)` (how far the hook is below the sheave).
+`payout_table()`, `hoist_range(values)` (its top end is the sheave), `left_above(values)` (how far the hook is below the sheave).
 
 ## The plan's crane (`FRLiftCrane`)
 
@@ -29,11 +29,14 @@ was clicked), `winch` (`FRCraneWinch`: 0 = not known, `delay_known`), `hs` (0 = 
 `range_first/last`, `areas` (`name`, `first`, `last`), `areas_on` (the vessel they were set on).
 
 **Whose crane it is is never stored**: `lifting_deck.on(scene, crane)` → `On(key, name, stern_yaw, bearing)`; `key` = the vessel's
-uid, `OWN` (the scene's one vessel) or `GROUND`. It asks 0839b's `vessel_sail.ship_of`.
+uid in the list of vessels, `"model:" + part id` of a ship's model not in that list, `OWN` (the app's own Vessel deck) or `GROUND`.
+It asks 0839b's `vessel_sail.ship_of`; without a list `bow_of(scene, root)` reads the bow from the ship's shape, so the angles turn
+with her model. `crane.foot` = the ship's parts a crane of her own model stands on or hinges in (`read_foot`, read again at a
+model update). A crane put down beside the scene's one vessel gets Vessel motion's mark "Still".
 
 | Ask | For |
 | --- | --- |
-| `lifting.crane_objects(scene, crane)` | every object of the crane – **never `logic.descendants(crane.root)`** (that is the whole ship when `in_ship`) |
+| `lifting.crane_objects(scene, crane)` | every object of the crane – **never `logic.descendants(crane.root)`** and never `crane_of_root` for the ship (None) (that is the whole ship when `in_ship`); `lifting.own_names` = their names, for clicks and rays |
 | `on(scene, crane)`, `angle(scene, crane, slew=None)` | whose, and where the boom points (0° = stern, 90° = starboard) |
 | `slewing(crane)` → `lifting_ship.Slewing` | range and areas for row C16 |
 | `state(scene, crane, slew=None)`, `joint_state`, `joint_way(scene, joint, a, b)` | the red words, "" = fine |
