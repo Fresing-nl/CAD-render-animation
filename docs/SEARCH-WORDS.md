@@ -178,6 +178,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
+| sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
 | underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
 | under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |
 | light theme | #look |

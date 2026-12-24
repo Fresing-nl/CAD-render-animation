@@ -16,6 +16,7 @@ def _roots(scene):
 
 
 WEATHER_ANIM = "Weather changes"
+SUN_ANIM = "Afternoon to night, Rotterdam"          # task 0863e: the real sun, its clock along the film
 
 # task 0299: the new presets, each a saved scene of the quay (stop id, preset)
 WEATHER_PRESET_STOPS = (("wx_sunrise", "SUNRISE"), ("wx_sunset", "SUNSET"), ("wx_mist", "SEA_MIST"),
@@ -86,6 +87,16 @@ def build_weather(b: Build):
     blk.wx_visibility, blk.wx_wind = 6000.0, 6.0
     blk.name = "Day to dusk, rain starting"
     a.start_shot = _shot(b, "Clear day").name
+    # task 0863e: the real sun of a place and a date in a film of its own; unticked again, the project is as it was
+    from .. import place_sun
+    place_sun.set_up_example(sc)
+    _update()
+    film = _animation(b, SUN_ANIM)
+    film.tail = 6.0
+    film.start_shot = _shot(b, "Real sun, Rotterdam").name
+    s.weather.real_sun = False
+    weather.use_preset(sc, "CLEAR_DAY")
+    _update()
 
 
 def _ship_scene(b: Build) -> None:
@@ -177,6 +188,31 @@ def _check_start_scene(scene):
     changes = states.start_scene_changes(scene, a.start_shot, ["weather"])
     _check(changes, f"the weather shown is the start scene's '{a.start_shot}': nothing to save into it")
     return f"Build puts back '{a.start_shot}': {states.start_scene_words(changes)}"
+
+
+def _check_real_sun(scene):
+    """Task 0863e: the clock runs along the film; every frame has the sun of its own moment."""
+    from ...core import weather as wx
+    from .. import place_sun
+    real = place_sun.active(scene)
+    _check(real is not None, "Real sun for this place is off")
+    run = place_sun.film_run(scene)
+    _check(run is not None and scene.fresing.anim_baked, "the clock does not run along the film")
+    f1, now, seen = scene.frame_end, scene.frame_current, []
+    try:
+        for f in (1, (1 + f1) // 2, f1):
+            scene.frame_set(f)
+            there, hour = run.at((f - 1) / (f1 - 1))
+            el, az = there.sun(hour)
+            _check(abs(_channel(scene, "sun_el") - el) < 0.05, f"frame {f}: the sun stands at "
+                                                              f"{_channel(scene, 'sun_el'):.2f}°, not {el:.2f}°")
+            seen.append(el)
+        _check(abs(_channel(scene, "sun_az") - wx.to_scene_az(az, scene.fresing.weather.real_north)) < 0.05,
+               "the sun stands on another side")
+    finally:
+        scene.frame_set(now)
+    _check(seen[0] > 55.0 and seen[-1] < -5.0, f"no afternoon and dusk: {seen[0]:.0f}° -> {seen[-1]:.0f}°")
+    return f"the sun goes from {seen[0]:.1f}° to {seen[-1]:.1f}°"
 
 
 def _check_night(scene):
@@ -336,3 +372,11 @@ stop("wx_heat", LOOK, "weather", "Hot and calm",
      "A hot afternoon without wind: bright sun, a pale warm haze over the far sea; in a render the horizon wavers "
      "with heat shimmer.", where="5 Scene & Render > Weather & time > Presets (Hot and calm); Heat",
      since="0.2.228", changed="0.2.330", check=_check_preset("HOT_CALM", _heat_on), order=280)
+
+stop("real_sun", LOOK, "weather", "Real sun for a place and date",
+     "The quay in Rotterdam's harbour on 21 June 2027, the clock running from 14:00 to 23:30 in seven seconds: the sun "
+     "sinks into the north-west, the light turns orange, dusk comes and the floodlights go on. In the side panel, under the "
+     "ticked Real sun for this place, you read where the sun stands, sunrise and sunset, and the clock there (summer time by "
+     "itself). On the ground beside the crane lies an arrow with an N: press on the N and drag – the sun turns along; "
+     "Ctrl+Z puts it back.", where="5 Scene & Render > Background & surroundings > Real sun for this place",
+     since="next", animation=SUN_ANIM, at=0.8, play=False, check=_check_real_sun, auto="clip", order=282)

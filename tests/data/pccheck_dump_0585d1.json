@@ -2508,6 +2508,22 @@
    "code": "3577a73191dbff71"
   },
   {
+   "id": "weather.real_sun",
+   "title": "The real sun for a place and a date",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the quay with a pasted map link (Rotterdam's harbour), 21 June 2027: the sun's height and side by the clock there with summer time, the clock running from 14:00 to 23:30 along a film, north turned, and unticked everything as before; 14:00 and 23:30 rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "weather_real_sun",
+   "code": "e08ee21f685aedc2"
+  },
+  {
    "id": "weather.rain",
    "title": "Weather: rain and the wet look",
    "since": "0.2.88",
@@ -7772,6 +7788,7 @@
   "weather_heat",
   "weather_mist",
   "weather_rain",
+  "weather_real_sun",
   "weather_sea",
   "weather_snow",
   "weather_step",
@@ -7957,6 +7974,7 @@
    "scene.sea_ground",
    "scene.ocean_floor",
    "weather.time",
+   "weather.real_sun",
    "weather.rain",
    "weather.snow",
    "weather.fog",
@@ -8519,6 +8537,7 @@
     "scene.sea_ground",
     "scene.ocean_floor",
     "weather.time",
+    "weather.real_sun",
     "weather.rain",
     "weather.snow",
     "weather.fog",
@@ -8810,6 +8829,7 @@
     "tour.wx_mist",
     "tour.wx_hail",
     "tour.wx_heat",
+    "tour.real_sun",
     "tour.vehicle_lamps",
     "tour.props",
     "tour.under_water",
@@ -9221,6 +9241,7 @@
    "scene.sea_ground",
    "scene.ocean_floor",
    "weather.time",
+   "weather.real_sun",
    "weather.rain",
    "weather.snow",
    "weather.fog",

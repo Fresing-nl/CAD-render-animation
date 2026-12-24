@@ -803,6 +803,7 @@ if MODE == "panels":
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
         ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
+        ("panel_5_real_sun", [("FRESING_PT_scene", False, True)]),         # task 0863e, on the quay
         ("panel_5_weather", [("FRESING_PT_weather", False, True)]),       # task 0109, Grey North Sea on the quay
         ("panel_5_output", [("FRESING_PT_output", False, True)]),
         ("panel_5_turntable", [("FRESING_PT_turntable", False, True)]),
@@ -1035,9 +1036,18 @@ if MODE == "panels":
                 v.enabled = True
                 mod("blender.vessel_motion").add_marks(sc, [ob("TROLLEY.ASM")], "STILL")
                 sc.frame_set(60)
+            elif name == "panel_5_real_sun":            # Rotterdam's harbour on 21 June 2027, 14:00 until 23:30
+                sc.fresing.vessel.enabled = False
+                sc.fresing.env_detail = "SIMPLE"
+                sc.fresing.background = "QUAY"
+                mod("blender.place_sun").set_up_example(sc)
+                mod("blender.ui").fold_set("fr_real_sun_more", True)
+                mod("blender.states").save_shot(sc, "Overview")      # the start scene has it too: no note
+                # (the guide's picture is cropped by hand to the row and its box)
             elif name == "panel_5_weather":             # on, Grey North Sea, on the Quayside
                 sc.fresing.env_detail = "DETAILED"
                 sc.fresing.background = "QUAY"
+                sc.fresing.weather.real_sun = False
                 sc.fresing.weather.enabled = True
                 mod("blender.weather").use_preset(sc, "GREY_NORTH_SEA")
                 sc.camera = sc.camera or next(iter(mod("blender.cameras").fr_cameras(sc)))
