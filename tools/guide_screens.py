@@ -94,6 +94,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   float_panel         5 Scene & Render > Let it float (panel_5_let_it_float; as "panels", on test_float.step, task 0840b)
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
+  soil_panel    the panel 4 Motion > Live ground (panel_soil; as "panels", on the invented trencher, task 0861b).
+  soil          the trencher's trench rendered (render_soil.jpg, task 0861b; as "render").
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
@@ -1498,7 +1500,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "float_panel"):
+              "second_end_panel", "drive_panel", "float_panel", "soil_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1517,6 +1519,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
+                "soil_panel": os.path.join(DATA, "test_soil.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
@@ -1749,6 +1752,26 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "soil_panel":
+        # task 0861b: 4 Motion > Live ground on the invented trencher, its film worked out, the share clicked
+        def _soil_setup():
+            sc = bpy.context.scene
+            X = mod("blender.soil_example")
+            with override():
+                X.set_up_test(sc)
+                sc.fresing.soil.kind, sc.fresing.soil.hard_on = "WET", True
+                mod("blender.animation").bake(sc, sc.fresing.animations[0])
+                mod("blender.soil").prepare(sc)
+                sc.fresing.last_message = ""
+                share = X.named(sc, "SHARE")
+                for ob in sc.objects:
+                    ob.select_set(ob == share)
+                bpy.context.view_layer.objects.active = share
+                sc.fresing.soil.parts_index = 0
+            return 2.0
+        step(_soil_setup)
+        _grab("panel_soil", [("FRESING_PT_soil", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
@@ -2731,6 +2754,31 @@ def render_crane(with_decals: bool = False, with_cut: bool = False):
     log("saved", name, f"{os.path.getsize(path) // 1024} KB")
 
 
+def render_soil():
+    """Task 0861b: the invented trencher and excavator near the end of their film, their trench behind them (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    X = mod("blender.soil_example")
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, X.MODEL), quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    X.set_up_test(sc)
+    s.soil.kind, s.background = "WET", "SKY"
+    mod("blender.animation").bake(sc, s.animations[0])
+    mod("blender.soil").prepare(sc)
+    sc.frame_set(191)
+    cam = mod("blender.cameras").add_camera(sc, "ISO", 32.0, name="Behind the trencher")
+    look, eye = Vector((3.2, 2.4, -0.3)), Vector((-4.0, -5.0, 5.6))
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    sc.camera = cam
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    assert bpy.ops.fresing.render(quality="draft") == {"FINISHED"}
+    path = os.path.join(OUT, "render_soil.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-resize", "1100x", "-quality", "86", path], check=True)
+    log("saved", "render_soil", f"{os.path.getsize(path) // 1024} KB")
+
+
 def render_operator():
     """Task 0156: the operator at the test mill in its cabinet, built, rendered as it takes the tool out of the
     spindle and as it lays it on the trolley (processor)."""
@@ -3303,6 +3351,12 @@ elif MODE == "people":
 elif MODE == "avoid":
     try:
         render_avoid()
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "soil":
+    try:
+        render_soil()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

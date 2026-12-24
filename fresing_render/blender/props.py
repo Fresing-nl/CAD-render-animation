@@ -1814,6 +1814,72 @@ class FRDrive(bpy.types.PropertyGroup):
                                          "than 0 is to the left")
 
 
+def _soil_changed(self, context):
+    """Task 0861b: a choice of the live ground: it is worked out again."""
+    from . import soil
+    soil.changed(self.id_data)
+
+
+class FRSoilPart(bpy.types.PropertyGroup):
+    """Task 0861b: a part (or sub-assembly) that moves the ground (``blender/soil.py``)."""
+    part: PointerProperty(type=bpy.types.Object)
+    press: BoolProperty(name="Presses", default=False, update=_soil_changed,
+                        description="For wheels, tracks and skids: the soil under it is pressed together. Without it the soil "
+                                    "is pushed aside and heaps up, as a share or a bucket does")
+    takes_on: BoolProperty(name="Takes soil away", default=False, update=_soil_changed,
+                           description="For a dredge head or a suction pipe: the soil in its way is gone instead of "
+                                       "heaped up beside it. More soil runs in after it")
+    takes: FloatProperty(name="How much", default=100.0, min=0.0, max=100.0, step=500, precision=0, subtype="PERCENTAGE",
+                         update=_soil_changed,
+                         description="How much of the soil in its way is taken away. The rest heaps up beside it")
+
+
+class FRSoilSettings(bpy.types.PropertyGroup):
+    """Task 0861b: the live ground's choices. The ground itself is never stored: it is worked out again from these."""
+    parts: CollectionProperty(type=FRSoilPart)
+    parts_index: IntProperty(name="Part that moves the ground", default=0, **_row_shows("soil", "parts_index"),
+                             description="Click a part to see its settings below")
+    show: BoolProperty(name="Show the live ground", default=True, update=_soil_changed,
+                       description="Shows the ground that the ticked parts cut and push, in the view and in renders. Off: the "
+                                   "terrain or the floor is as it was, your choices stay")
+    kind: EnumProperty(name="Soil", default="DRY", update=_soil_changed,
+                       items=[("DRY", "Dry sand", "Runs down to a gentle slope, never stands upright", 0),
+                              ("WET", "Wet sand", "Stands upright up to about half a metre, then breaks off", 1),
+                              ("CLAY", "Clay", "Stands upright up to about one and a half metres, then breaks off", 2),
+                              ("GRAVEL", "Gravel", "Heaps up a little steeper than dry sand", 3),
+                              ("MUD", "Mud", "Flows out nearly flat", 4)],
+                       description="What the ground is made of: how steep it stands and how it falls")
+    place: EnumProperty(name="Where", default="AUTO", update=_soil_changed,
+                        items=[("AUTO", "Found by itself", "The terrain of the Surroundings maker when there is one, else the "
+                                                           "seabed under the open sea, else a bed under the machine", 0),
+                               ("BED", "A bed of its own", "A flat bed of soil under the machine, also where there is a terrain "
+                                                           "or a seabed", 1)],
+                        description="Which ground the parts dig in")
+    level: FloatProperty(name="Height of the ground", default=0.0, subtype="DISTANCE", unit="LENGTH", step=5, precision=3,
+                         update=_soil_changed,
+                         description="How high the bed of soil lies. It was measured under the machine when you ticked the first "
+                                     "part; Under the machine measures it again")
+    hard_on: BoolProperty(name="Hard ground below", default=False, update=_soil_changed,
+                          description="Below this depth nothing can be dug: rock, or a concrete floor under a layer of sand")
+    hard: FloatProperty(name="Depth", default=1.0, min=0.0, soft_max=10.0, max=1000.0, subtype="DISTANCE", unit="LENGTH",
+                        step=5, precision=3, update=_soil_changed,
+                        description="How thick the soil lies on the hard ground")
+    falls: FloatProperty(name="Falls in again", default=0.0, min=0.0, max=100.0, step=500, precision=0, subtype="PERCENTAGE",
+                         update=_soil_changed,
+                         description="How far a trench fills up again behind the machine, as under water with a current. "
+                                     "0 %: it stays open. 100 %: nearly flat again")
+    falls_time: FloatProperty(name="Within", default=60.0, min=0.1, soft_max=600.0, max=100000.0, subtype="TIME_ABSOLUTE",
+                              unit="TIME_ABSOLUTE", step=100, precision=0, update=_soil_changed,
+                              description="How long it takes until the trench has fallen in again")
+    detail: EnumProperty(name="Detail", default="AUTO", update=_soil_changed,
+                         items=[("AUTO", "Fits the parts", "Fine for a share, coarser for a big bucket", 0),
+                                ("FINE", "Fine (2.5 cm)", "For small shares and wheels", 1),
+                                ("MEDIUM", "Medium (5 cm)", "Quicker than fine", 2),
+                                ("COARSE", "Coarse (10 cm)", "For big machines", 3),
+                                ("ROUGH", "Rough (25 cm)", "For ship-sized buckets and long ways", 4)],
+                         description="How fine the ground is worked out. Finer takes longer")
+
+
 def _anim_block_timing(self, context):
     """Task 0422 (0456 row 4): a step's start, length or motion changed – the built animation is out of date."""
     from . import animation
@@ -8892,6 +8958,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     drives_index: IntProperty(name="Drive", default=0, **_row_shows("drives", "drives_index"),
                               description="Click a drive to see its path in the view and its settings below. Double-click to "
                                           "rename")
+    # the live ground (task 0861b): parts that cut, push and press the soil
+    soil: PointerProperty(type=FRSoilSettings)
     # lead motions (task 0309): the short list of the machine's functions, one slider each
     lead_motions: CollectionProperty(type=FRLeadMotion)
     lead_index: IntProperty(name="Lead motion", default=0, **_row_shows("lead", "lead_index"),
@@ -9166,6 +9234,7 @@ _uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed"
 _uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
 _uf.twins(FRCable, "distance", None, "a_free", "b_free")
 _uf.twins(FRDrive, "distance", "m", "radius")
+_uf.twins(FRSoilSettings, "distance", "m", "hard", "level")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")
 _uf.twin(FRSpool, "wound", "distance", "m")
@@ -9217,7 +9286,7 @@ _uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRCurvePoint, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRCurvePoint, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRSoilPart, FRSoilSettings, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRShipLook, FRWeather,
