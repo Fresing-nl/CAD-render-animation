@@ -67,7 +67,7 @@ the rest:
 - **Ground water** and **Its height**: below it the soil is wet, dark and shining, and what comes up from there lies wet on the
   heap. On a beach or a seabed the sea does this by itself.
 - **Dust**: how much dust dry sand, gravel and clay give when a part digs or drives. It goes with the wind of your scene. 0 % = none.
-- **Sight in the cloud**: under water the digging stirs up a cloud instead of dust. This is how far you can still see in it. It
+- **Cloud sight**: under water the digging stirs up a cloud instead of dust. This is how far you can still see in it. It
   drifts with the current, flows round what stands in its way and thins out. 0 = no cloud.
 
 Dust and cloud show in a built film, and make a render clearly slower. Put them on 0 while you try things out.

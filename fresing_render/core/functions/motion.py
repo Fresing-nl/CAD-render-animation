@@ -135,7 +135,7 @@ fn(id="motion.soil_kind", order=2329.6, task_ws=('animator', 'builder', 'video')
    title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
    family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
    pccheck=("motion.soil",), since="next")
-fn(id="motion.soil_look", order=2329.7, task_ws=('animator', 'builder', 'video'), short="Look of the ground",
+fn(id="motion.soil_look", order=2329.7, task_ws=('animator', 'builder', 'video'), short="Ground look",
    title="How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
    family="motion", panel="FRESING_PT_soil", prop="dust", guide="live-ground-look", tour=("soil_look",),
    pccheck=("motion.soil_look",), since="next")

@@ -119,7 +119,7 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         sub.enabled = s.water_on
         units_fields.prop(sub, s, "water", "Its height")
         col.prop(s, "dust", slider=True)
-        units_fields.prop(col, s, "sight", "Sight in the cloud")
+        units_fields.prop(col, s, "sight", "Cloud sight")
         ground, sea = soil_look.water_of(scene)
         hint(box, context, "Dust and cloud show in the film" + (": a cloud under water, dust above it" if sea is not None else
                                                               ". The cloud needs a sea") + ". They make a render slower")
