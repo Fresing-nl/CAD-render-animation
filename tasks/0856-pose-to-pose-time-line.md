@@ -236,7 +236,9 @@ tooltip the checker could not trace: only the documentation check looks at that 
 the `[full run]`; I had, and read past it) after one red (51440320645: the PC check still counted 15 steps
 in the crane lesson; "Start here after an update" passed its 10-minute limit – it normally takes ~8, the tour builds were no
 slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push;
-a last one because `main` had changed the followers and two files clashed.
+a last one because `main` had changed the followers and two files clashed;
+then once more after the train of 24 Dec sent it back: `CLAUDE.md` is `main`'s again (the module notes are in
+`tasks/layout/0856e.md`), the joint's box has 0852j's "Find the limits" and below it Real speed, its picture made again.
 
 ---
 
