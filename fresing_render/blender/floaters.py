@@ -13,6 +13,8 @@ The numbers are ``core/floaters.py`` (how a body moves), ``core/float_body.py`` 
 * Build (``bake``) works all things out together over the whole film and keys the empties, as few keys as 1 mm and
   0.1 degrees allow; what hangs in a crane first takes over at its moment by a driver on the constraint's influence
   (``frame >= N``). Playing and rendering run no Python. ``after_clear`` takes it off again.
+* **Hits** (task 0840c, ``float_hits.py``): at Build they bump into ships, quays, piles and each other, and the waves of a
+  ship that sails past rock them; two ticks at the list's foot switch that off.
 * The ring of foam and the wet band (``float_wet.py``) hang on the empty, for at most ``WET_MAX`` things.
 
 The sea changed after Build (``changed``): 6 Animation asks for Build again."""
@@ -29,6 +31,7 @@ from bpy.app.handlers import persistent
 from mathutils import Matrix, Quaternion
 
 from ..core import float_body as body_core
+from ..core import floater_hits as hits_core
 from ..core import floaters as core
 from ..core import sea as sea_core
 
@@ -786,7 +789,8 @@ def _build_key(scene) -> str:
              round(it.weight, 3) if it.weight_mode == "TYPED" else 0.0,
              [round(v, 5) for r in it.obj.matrix_basis for v in r] if it.obj.animation_data is None or
              it.obj.animation_data.action is None else 0) for it in items(scene)]
-    return json.dumps([sea_key(scene), rows])
+    from . import float_hits
+    return json.dumps([sea_key(scene), rows, float_hits.settings_key(scene)])
 
 
 def _tie(it, b, xy, wind) -> dict | None:
@@ -830,8 +834,9 @@ class _Held:
 
 
 def _work_out(scene, its, bodies, frames: int):
-    """(P (frames, N, 3) world, R (frames, N, 3, 3) of the things' own axes, how each lies)."""
-    from . import flex
+    """(P (frames, N, 3) world, R (frames, N, 3, 3) of the things' own axes, the hits ``floater_hits.Hits`` or None)."""
+    from . import flex, float_hits
+    s = scene.fresing
     sea, at = _water(scene)
     fps = scene.render.fps / scene.render.fps_base
     t0, ahead = seconds(scene, 1), _ahead(scene)
@@ -848,9 +853,13 @@ def _work_out(scene, its, bodies, frames: int):
         specs.append(spec)
     hang = [(i, it) for i, it in enumerate(its) if it.start == "RELEASE"]
     rows = []
-    if hang:
-        last = min(max(release_frame(scene, it) for _i, it in hang) + 1, frames)
-        got = flex.read_places(scene, [it.obj for _i, it in hang], 1, max(last, 2))
+    around = float_hits.Around(scene, its) if s.float_bump else None
+    follow = around.followed() if around is not None else []
+    got = {}
+    if hang or follow:                                              # (one pass through the film for both)
+        last = min(max((release_frame(scene, it) for _i, it in hang), default=0) + 1, frames)
+        last = max(frames if follow else last, 2)
+        got = flex.read_places(scene, [*(it.obj for _i, it in hang), *follow], 1, last)
         for i, it in hang:
             M = got[it.obj.name]
             A = np.array([_rigid(Matrix(m.tolist())) for m in M])
@@ -858,32 +867,73 @@ def _work_out(scene, its, bodies, frames: int):
             P = np.einsum("fij,j->fi", A[:, :3, :3], b.cog) + A[:, :3, 3] - at
             rows.append((i, min(release_frame(scene, it), frames), P, A[:, :3, :3] @ b.turn))
         scene.frame_set(1)
+    ships = float_hits.waves(scene, frames, fps) if s.float_ship_waves else []
+    if ships:
+        sea = core.Sea(_drawn(scene), wind=_wind(scene), floor=_floor(scene, sea_object())[0], more=ships)
     sim = core.Sim(core.Bodies(specs), sea)
     s = sim.start(np.array(xy), R=np.array(R0), t=t0)
     held = _Held(rows, fps, ahead) if rows else None
-    after = None
-    if np.abs(ahead).max() > 0.0:
-        clock = [t0]
 
-        def after(state, t):
-            dt, clock[0] = t - clock[0], t
-            free = np.ones(len(its), bool)
-            for i, last, _P, _R in rows:
-                free[i] = t * fps > last + 1e-6
-            state.pos[free, :2] += ahead * dt
+    def hanging(t):
+        out = np.zeros(len(its), bool)
+        for i, last, _P, _R in rows:
+            out[i] = t * fps <= last + 1e-6
+        return out
+    hits, runs = None, np.abs(ahead).max() > 0.0
+    if around is not None:
+        low, high = _heights(sea, sim.b, rows, t0)
+        hits = hits_core.Hits(sim, around.obstacles(got, frames, fps, t0, at, xy, low, high, ahead),
+                              [float_hits.shape_of(scene, it, b) for it, b in zip(its, bodies)], flow=ahead,
+                              held=hanging if rows else None)
+    clock = [t0]
+
+    def after(state, t):
+        dt, clock[0] = t - clock[0], t
+        if runs:
+            state.pos[~hanging(t), :2] += ahead * dt
+        if hits is not None:
+            hits(state, t)
+    if hits is None and not runs:
+        after = None
     P, R = np.empty((frames, len(its), 3)), np.empty((frames, len(its), 3, 3))
     for f, st in enumerate(sim.frames(s, frames - 1, fps, t=t0, held=held, after=after)):
         P[f], R[f] = st.pos, st.R
     turn = np.array([b.turn for b in bodies])
-    return P + at, np.einsum("fnij,nkj->fnik", R, turn)
+    return P + at, np.einsum("fnij,nkj->fnik", R, turn), hits
 
 
-def _write(cog, P, R, first: int) -> int:
-    """The keys of one thing from frame ``first`` on; returns how many moments got one."""
+def _heights(sea, b, rows, t0) -> tuple:
+    """The heights over the still water (m) the things can reach: rising on the waves, let go from high up, sinking."""
+    far = np.sqrt((b.size ** 2).sum(-1)) / 2.0 + np.sqrt((b.cg ** 2).sum(-1))
+    wave = float(np.sqrt((sea.amp ** 2).sum() / 2.0)) * 3.0 + 0.5
+    low, high = -2.0 * float(far.max()) - wave, 2.0 * float(far.max()) + wave
+    if (b.mass > sea.rho * b.volume).any():
+        low = min(low, -40.0)
+    for i, _last, P, _R in rows:
+        high = max(high, float(P[:, 2].max()) + float(far[i]) + 0.5)
+    return low, high
+
+
+def hit_notes(hits, rows_from: dict) -> list[str]:
+    """What the user should know of a film's hits. ``rows_from``: body -> its name in the list."""
+    out = []
+    for a, b in sorted(hits.overlapping):
+        out.append(f"'{a}' and '{b}' lie in each other at the start, so they pass through each other until they are "
+                   "clear: move one of them")
+    for i, (t, deep, names) in sorted(hits.squeezed.items()):
+        between = " and ".join(f"'{n}'" for n in names)
+        out.append(f"'{rows_from.get(i, hits.names[i])}' is squeezed at {t:.1f} s ({between}): there is {deep * 100.0:.0f} cm "
+                   "too little room for it. Give the ship another line, or move it")
+    return out
+
+
+def _write(cog, P, R, first: int, jumps=()) -> int:
+    """The keys of one thing from frame ``first`` on, one at each of ``jumps`` (frames of a hit); returns how many moments
+    got one."""
     from . import animation
     q = body_core.quaternions(R)
     v = np.concatenate([P, q], axis=1)[first - 1:]
-    frames = body_core.thin(v[:, :3], v[:, 3:])
+    frames = body_core.thin(v[:, :3], v[:, 3:], [j - first for j in jumps])
     m = body_core.slopes(v)
     third = np.diff(frames) / 3.0
     left, right = np.r_[1.0, third], np.r_[third, 1.0]
@@ -925,7 +975,7 @@ def bake(scene, frames: int) -> list[str]:
         from . import swing
         with swing._quiet():
             try:
-                P, R = _work_out(scene, good, bodies, frames)
+                P, R, hits = _work_out(scene, good, bodies, frames)
             except (ValueError, FloatingPointError) as exc:
                 return [*notes, f"Nothing floats in this film: {exc}"]
         moments = 0
@@ -934,9 +984,11 @@ def bake(scene, frames: int) -> list[str]:
             if first > frames:
                 notes.append(f"'{it.name}' is let go after the end of the film: it does not float in it")
                 continue
-            moments += _write(body_empty(it), P[:, i], R[:, i], first)
+            moments += _write(body_empty(it), P[:, i], R[:, i], first, _hit_frames(scene, hits, i))
             if it.start == "RELEASE":
                 _take_over(scene, it, first)
+        if hits is not None:
+            notes += hit_notes(hits, {i: it.name for i, it in enumerate(good)})
         from . import float_wet
         float_wet.build(scene)
         scene[COST] = json.dumps({"things": len(good), "keys": moments, "bytes": moments * 7 * KEY_BYTES,
@@ -948,10 +1000,17 @@ def bake(scene, frames: int) -> list[str]:
     return notes
 
 
+def _hit_frames(scene, hits, i: int) -> list:
+    if hits is None:
+        return []
+    fps = scene.render.fps / scene.render.fps_base
+    return sorted({int(round(t * fps)) for t, a, other, _v in hits.log if a == i or other == hits.names[i]})
+
+
 def again(scene, frames: int) -> None:
     """The film worked out once more in the same Build: a vessel moves otherwise now (``vessel_sail.refine``, task 0839b),
-    so what is let go from her leaves her at another height. What starts in the water never saw her."""
-    if not any(it.start == "RELEASE" for it in items(scene)):
+    so what is let go from her leaves her at another height, and what she can hit meets her there."""
+    if not any(it.start == "RELEASE" for it in items(scene)) and not (items(scene) and scene.fresing.float_bump):
         return
     after_clear(scene)
     bake(scene, frames)
@@ -1066,8 +1125,10 @@ def after_model_update(scene, mapping: dict, notes: list) -> None:
 
 @persistent
 def _on_load(_dummy=None):
+    from . import float_hits
     for d in (_BODY, _LIE, _SEA, _STATE["sig"], _STATE["count"]):
         d.clear()
+    float_hits.forget()
 
 
 def register() -> None:

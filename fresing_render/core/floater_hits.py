@@ -51,8 +51,9 @@ SHAPE_MOST = 80          # corners of a body's shape
 SHAPE_TOL = 0.004        # m: so far a corner of the real one may stick out of it
 LEVEL = 0.5              # m: outlines are looked at at least every so many metres
 LEVEL_TOL = 0.01         # m: an outline in between that is so near the straight line between two others is left out
-LAYERS_MOST = 48
-FACE_AREA = 0.05         # m^2: a flat face at least this big makes a step (a deck, a quay's top)
+STEPS_MOST = 12          # flat faces that make a step, the biggest first
+THIN, HEIGHTS = 0.1, 40  # m: outlines are not looked at closer together than this, nor at (about) more heights
+FACE_AREA = 0.1          # m^2: a flat face at least this big makes a step (a deck, a quay's top)
 THICK = 0.5              # m: a sheet (one side only) counts as so thick, behind its face
 SLOP = 0.002             # m: so far in each other is "touching"
 DEEP = 0.05              # m: farther in each other than this at the start: they pass through each other until clear
@@ -328,29 +329,51 @@ def outline(meshes, z: float, keep=(), mouth: float = MOUTH) -> list:
 class Lines:
     """Closed outlines as segments ``A`` – ``B`` with the way out ``n`` and, at each end, the way out of the corner."""
 
-    def __init__(self, loops, piece: float = 5.0):
-        A, B, n, na, nb, bend = [], [], [], [], [], []
+    def __init__(self, loops):
+        rows = [[] for _ in range(6)]
         for p in loops:
+            d = np.roll(p, -1, axis=0) - p
+            long = np.sqrt((d * d).sum(-1))
+            p = p[long > 1e-9]
             q = np.roll(p, -1, axis=0)
             d = q - p
-            long = np.sqrt((d * d).sum(-1))
-            ok = long > 1e-9
-            p, q, d, long = p[ok], q[ok], d[ok], long[ok]
-            m = np.stack([d[:, 1], -d[:, 0]], -1) / long[:, None]
+            m = np.stack([d[:, 1], -d[:, 0]], -1) / np.sqrt((d * d).sum(-1))[:, None]
             before, after = np.roll(m, 1, axis=0), np.roll(m, -1, axis=0)
             turn = before[:, 0] * m[:, 1] - before[:, 1] * m[:, 0]           # > 0: a corner that sticks out
-            for i in range(len(p)):
-                k = max(int(math.ceil(long[i] / piece)), 1)
-                for j in range(k):
-                    A.append(p[i] + d[i] * (j / k))
-                    B.append(p[i] + d[i] * ((j + 1) / k) if j + 1 < k else q[i])
-                    n.append(m[i])
-                    na.append(m[i] + before[i] if j == 0 else m[i])
-                    nb.append(m[i] + after[i] if j + 1 == k else m[i])
-                    bend.append((turn[i], *before[i]) if j == 0 else (0.0, *m[i]))
-        s = lambda a, k: np.array(a, float).reshape(-1, k)
-        self.A, self.B, self.n, self.na, self.nb = s(A, 2), s(B, 2), s(n, 2), s(na, 2), s(nb, 2)
-        self.bend = s(bend, 3)                                       # at A: how it turns, the way out before it
+            for r, v in zip(rows, (p, q, m, m + before, m + after, np.column_stack([turn, before]))):
+                r.append(v)
+        c = lambda r, k: np.concatenate(r) if r else np.zeros((0, k))
+        self.A, self.B, self.n, self.na, self.nb = (c(r, 2) for r in rows[:5])
+        self.bend = c(rows[5], 3)                                    # at A: how it turns, the way out before it
+
+    def cut(self, piece: float = 5.0) -> "Lines":
+        """The same with no segment longer than ``piece``."""
+        long = np.sqrt(((self.B - self.A) ** 2).sum(-1))
+        k = np.maximum(np.ceil(long / piece).astype(int), 1)
+        i = np.repeat(np.arange(len(k)), k)
+        j = np.arange(len(i)) - np.repeat(np.cumsum(k) - k, k)
+        out = self.take(i)
+        out.na, out.nb = np.where((j == 0)[:, None], out.na, out.n), np.where((j + 1 == k[i])[:, None], out.nb, out.n)
+        d = (self.B - self.A)[i]
+        out.A, out.B = self.A[i] + d * (j / k[i])[:, None], np.where((j + 1 == k[i])[:, None], self.B[i],
+                                                                     self.A[i] + d * ((j + 1) / k[i])[:, None])
+        return out
+
+    def within(self, lo, hi) -> "Lines":
+        """What of it lies in the box ``lo`` – ``hi``."""
+        d = self.B - self.A
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t0, t1 = (lo - self.A) / d, (hi - self.A) / d
+        flat, out = d == 0.0, (self.A < lo) | (self.A > hi)
+        a = np.where(flat, np.where(out, np.inf, -np.inf), np.minimum(t0, t1)).max(-1).clip(0.0)
+        b = np.where(flat, np.inf, np.maximum(t0, t1)).min(-1).clip(None, 1.0)
+        i = np.flatnonzero(b > a)
+        new, a, b, d = self.take(i), a[i], b[i], d[i]
+        new.A, new.B = np.where((a > 0.0)[:, None], new.A + d * a[:, None], new.A), \
+            np.where((b < 1.0)[:, None], new.A + d * b[:, None], new.B)
+        new.na, new.nb = np.where((a > 0.0)[:, None], new.n, new.na), np.where((b < 1.0)[:, None], new.n, new.nb)
+        new.bend = np.where((a > 0.0)[:, None], np.column_stack([np.zeros(len(i)), new.n]), new.bend)
+        return new
 
     def __len__(self):
         return len(self.A)
@@ -428,9 +451,10 @@ class Obstacle:
     """Something that does not give way. ``meshes``: [(points (n, 3), triangles (m, 3))] in its own coordinates, z up and 0
     at the still water; ``band``: the heights a floating thing can reach (m; what lies above and below is not looked
     at); ``path``: its places over the film (None: it stands still, its own coordinates are the sea's); ``keep``: places in
-    its own coordinates somebody floats at (a dock basin's hole stays open)."""
+    its own coordinates somebody floats at (a dock basin's hole stays open); ``region``: (x0, y0, x1, y1) in its own
+    coordinates, all that can matter (a quay of 3 km)."""
 
-    def __init__(self, name: str, meshes, band, path=None, keep=(), mouth: float = MOUTH):
+    def __init__(self, name: str, meshes, band, path=None, keep=(), mouth: float = MOUTH, region=None):
         self.name, self.path = str(name), path
         lo, hi = float(band[0]), float(band[1])
         if not hi > lo:
@@ -443,10 +467,11 @@ class Obstacle:
                 T = T[(z.max(-1) >= lo) & (z.min(-1) <= hi)]
                 if len(T):
                     got.append((P, T))
-        self.layers = _layers(got, lo, hi, [np.asarray(k, float) for k in keep], mouth)
+        self.layers = _layers(got, lo, hi, [np.asarray(k, float) for k in keep], mouth, region)
         self.edges = _edges(self.layers, lo, hi)
         A = np.concatenate([np.concatenate([l.low.A, l.top.A]) for l in self.layers] or [np.zeros((0, 2))])
-        self.box = (A.min(0), A.max(0)) if len(A) else None
+        B = np.concatenate([np.concatenate([l.low.B, l.top.B]) for l in self.layers] or [np.zeros((0, 2))])
+        self.box = (np.minimum(A.min(0), B.min(0)), np.maximum(A.max(0), B.max(0))) if len(A) else None
 
     def __bool__(self):
         return self.box is not None
@@ -478,32 +503,43 @@ def _steps(meshes, lo, hi) -> list:
     mid, whole = mid[ok], whole[ok]
     out = []
     for i in np.argsort(-whole, kind="stable"):                      # the biggest first, none within 3 cm of another
-        if len(out) < LAYERS_MOST // 2 and all(abs(mid[i] - o) > 0.03 for o in out):
+        if len(out) < STEPS_MOST and all(abs(mid[i] - o) > 0.05 for o in out):
             out.append(float(mid[i]))
     return sorted(out)
 
 
 def _same(a: Lines, b: Lines, tol=LEVEL_TOL) -> bool:
-    if len(a) == 0 or len(b) == 0:
+    if a is b or len(a) == 0 or len(b) == 0:
         return len(a) == len(b)
-    return float(np.abs(b.distance(a.A)[0]).max()) < tol and float(np.abs(a.distance(b.A)[0]).max()) < tol
+    if len(a) == len(b) and np.abs(a.A - b.A).max() < tol:
+        return True
+    if np.abs(a.A.min(0) - b.A.min(0)).max() > tol or np.abs(a.A.max(0) - b.A.max(0)).max() > tol:
+        return False
+    for p, q in ((a, b), (b, a)):
+        for i in range(0, len(p), 64):                               # (most differ in the first few)
+            if float(np.abs(q.distance(p.A[i:i + 64])[0]).max()) >= tol:
+                return False
+    return True
 
 
-def _layers(meshes, lo, hi, keep, mouth) -> list:
+def _layers(meshes, lo, hi, keep, mouth, region=None) -> list:
     if not meshes:
         return []
     ends = [lo, *_steps(meshes, lo, hi), hi]
     known: dict = {}
+    thin = max(THIN, (hi - lo) / HEIGHTS)
 
     def at(z):
         if z not in known:
             known[z] = Lines(outline(meshes, z, keep, mouth))
+            if region is not None:
+                known[z] = known[z].within(np.asarray(region[:2], float), np.asarray(region[2:], float))
         return known[z]
 
     def between(z0, z1, a, b, out, depth):
         """The heights needed between two: until the outline half way is the mean of the two."""
         zm = (z0 + z1) / 2.0
-        if z1 - z0 > 0.02 and depth < 7:
+        if z1 - z0 > 2.0 * thin and depth < 7:
             m = at(zm)
             q = m.A if len(m) else np.zeros((0, 2))
             fits = len(a) > 0 and len(b) > 0 and len(m) > 0 and z1 - z0 <= 8.0 * LEVEL and \
@@ -597,9 +633,10 @@ def _edges(layers, lo, hi) -> Edges:
             if l.straight:
                 break
         # the level ones: where a layer ends and the next does not go on
-        for own, z, sign in ((l.low, l.z0, -1.0), (l.top, l.z1, 1.0)):
+        for whole, z, sign in ((l.low, l.z0, -1.0), (l.top, l.z1, 1.0)):
             if (z <= lo + 1e-9 if sign < 0 else z >= hi - 1e-9):
                 continue                                             # (cut off there by the band, no edge)
+            own = whole.cut()
             j = i + int(sign)
             next_l = layers[j] if 0 <= j < len(layers) else None
             if next_l is not None and abs((next_l.z0 if sign > 0 else next_l.z1) - z) > 1e-6:
