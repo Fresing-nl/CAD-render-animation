@@ -57,9 +57,12 @@ Their settings appear under the choice:
   too.
 - **More** (the fold): **Floor lower by** lowers the floor a little; **Show in the view** hides the
   surroundings while you work (renders always include them); **Fit surroundings to the model** after the
-  machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
-  where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
-  floor.
+  machine changed or went somewhere else (a new revision, parts removed in Clean-up, a vehicle you drove away).
+  The place is worked out when you pick a background: the ground touches the machine's lowest point, also when a
+  wheel, a drum or a boom is turned. After that no setting moves it – only this button, or picking a background
+  again. Importing another model leaves the surroundings where they are; if it sticks out, a note offers the same
+  button. Parts you only hide do not move the floor. **An older project** with a gap under its tyres opens as you
+  left it: click the button once.
 
 <a id="outdoor-look"></a>
 #### Outdoors: Real or Plain
