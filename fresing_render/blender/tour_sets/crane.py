@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.660", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.664", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1371,7 +1371,7 @@ stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
      "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round "
      "the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the "
      "camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of "
-     "the step's box has all ten moves.", where="6 Animation (Ready-made move step)", since="next",
+     "the step's box has all ten moves.", where="6 Animation (Ready-made move step)", since="0.2.664",
      animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455)
 
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",

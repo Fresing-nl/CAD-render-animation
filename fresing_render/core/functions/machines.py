@@ -72,7 +72,7 @@ fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'b
    tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")
 fn(id="machines.vehicle_ride", order=1036, task_ws=('animator', 'builder'), title="A vehicle rides over the ground on its springs",
    family="machines", panel="FRESING_PT_vehicles", prop="ride_firm", text="Soft – Firm", guide="vehicle-ride",
-   tour=("vehicle_ride_car", "vehicle_ride_truck"), pccheck=("motion.vehicle_ride",), since="next")
+   tour=("vehicle_ride_car", "vehicle_ride_truck"), pccheck=("motion.vehicle_ride",), since="0.2.664")
 fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator', 'builder'),
    title="Set up a tracked machine: track sets that tilt with the ground", family="machines", panel="FRESING_PT_track_sets",
    button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="0.2.662")

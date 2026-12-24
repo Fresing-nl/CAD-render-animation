@@ -96,7 +96,7 @@ def _drive(scene, item, name: str):
     return drive.add_step(scene, item)[0]
 
 
-@tour_set("vehicle_ride", "Wheels on any surface", "test_car.step", "test_truck.step", added="next", order=266)
+@tour_set("vehicle_ride", "Wheels on any surface", "test_car.step", "test_truck.step", added="0.2.664", order=266)
 def build_vehicle_ride(b: Build):
     from .. import build, logic
     sc = b.scene
@@ -178,10 +178,10 @@ stop("vehicle_ride_car", MOTION, "vehicle_ride", "A car over a rough deck",
      "Press Build & play. The test car drives up a ramp, over planks that do not lie level, and down again: every wheel stays "
      "on the wood, the arms swing, the body follows softly. It stops with its nose down and comes up again. Under 4 Motion > "
      "Vehicles on their wheels, change Load, Soft – Firm or Lean, then press Build & play again to see it.",
-     where=places.where("FRESING_PT_vehicles"), animation=CAR_ANIM, play=True, since="next", models=("car",),
+     where=places.where("FRESING_PT_vehicles"), animation=CAR_ANIM, play=True, since="0.2.664", models=("car",),
      check=lambda scene: check_ride(scene, "Test car"), auto="clip", order=675)
 
 stop("vehicle_ride_truck", MOTION, "vehicle_ride", "A truck brakes",
      "The test truck speeds up and brakes: its nose lifts a little, then dips, and it swings back when it stands.",
-     where=places.where("FRESING_PT_vehicles"), animation=TRUCK_ANIM, play=True, since="next", models=("truck",),
+     where=places.where("FRESING_PT_vehicles"), animation=TRUCK_ANIM, play=True, since="0.2.664", models=("truck",),
      check=lambda scene: check_ride(scene, "Test truck"), auto="clip", order=678)

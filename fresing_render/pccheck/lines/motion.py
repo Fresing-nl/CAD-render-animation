@@ -2737,7 +2737,7 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
-@line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "next",
+@line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
       what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
            "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
            "Stop puts everything back; a 1 km drive over made-up bumps is timed; rendered small (processor, draft): judge the "

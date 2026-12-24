@@ -1580,7 +1580,7 @@
   {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
-   "since": "next",
+   "since": "0.2.664",
    "modes": [
     "full"
    ],
@@ -3342,7 +3342,7 @@
   {
    "id": "camera.moves",
    "title": "Ready-made camera moves",
-   "since": "next",
+   "since": "0.2.664",
    "modes": [
     "full"
    ],

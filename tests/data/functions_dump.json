@@ -4313,7 +4313,7 @@
 "motion.vehicle_ride"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.664",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -9468,7 +9468,7 @@
 "camera.moves"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.664",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

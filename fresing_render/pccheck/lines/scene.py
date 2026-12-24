@@ -1610,7 +1610,7 @@ def camera_path(ctx):
     return note
 
 
-@line("camera.moves", "Ready-made camera moves", "next",
+@line("camera.moves", "Ready-made camera moves", "0.2.664",
       what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
            "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
            "film: the camera follows at once, without a Build", order=1565)
