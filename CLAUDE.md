@@ -1294,6 +1294,10 @@ fresing_render/            the Blender extension (Python package)
                            settings): ``make / change / attach / let_go / turn / to_step``; a resize writes the SAME mesh under a new name
                            (a new mesh = 1.6 s at 25k parts): keep per-mesh results under ``build.mesh_id(me)``, never ``session_uid``
                            alone; fixed to a machine = the constraint ``build.HOLD``: walk up with ``build.above(ob)``, not ``ob.parent``
+    parts_drives.py        task 0859f: parts put on each other's shafts – ``put`` (placed key on key by the kinds' ``ports(s)``, sized, held, coupled),
+                           ``run`` / ``stop`` a chain or toothed belt (``tracks.add``), ``cylinder`` (-> cylinders.py), ``change`` in place of
+                           ``parts.change``; core/parts: drives, bearings, hydraulics, chains.py (links on ``core/tracks.Loop``, the centre
+                           distance from a whole number of links); tasks/0859/DRIVES-API.md
     same_setup.py          task 0769: Use this set-up on… – ``find`` = the sub-assemblies the same as one (shapes by mesh
                            points / faces / size to 0.1 mm, places by the CAD matrices; the odd one named), ``apply`` =
                            the source's joints, cylinders, mechanisms, way covers, hoses, cables + drums onto each, placed
