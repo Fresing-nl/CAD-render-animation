@@ -368,13 +368,26 @@ def _open(b: B, gi):
     coarse = b.store(big.outputs[0], "gc_gone", at_edge)
     coarse = b.store(coarse, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
 
+    # the sea's cells grow with the distance: those the edge runs through are split, or one wider than the opening stays whole
+    s, u, _n = r.su(world())
+    ends = b.new("GeometryNodeInputMeshEdgeVertices")
+    wide = b.on(b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"])), "EDGE")
+    split = b.new("GeometryNodeSeparateGeometry")
+    split.domain = "FACE"
+    b.links.new(geo, split.inputs["Geometry"])
+    b.put(split.inputs["Selection"], b.less(b.math("ABSOLUTE", b.on(_least(b, _inside(b, r, s, u, 0.0)), "FACE")), b.math("MULTIPLY", b.on(wide, "FACE"), 1.5)))
+    finer = b.new("GeometryNodeSubdivideMesh")
+    finer.inputs["Level"].default_value = 3
+    b.links.new(split.outputs["Selection"], finer.inputs["Mesh"])
+    geo_ = b.pick(gi["Water"], geo, b.join(finer.outputs[0], split.outputs["Inverted"]), "GEOMETRY")
+
     # fine ones: the faces inside go, the corners of those on the edge are put onto it
     s, u, hold = r.su(world())
     sides = _inside(b, r, s, u, gi["Lip"])
     c = b.new("GeometryNodeCaptureAttribute")
     for label, kind in (("s", "FLOAT"), ("u", "FLOAT"), ("a", "VECTOR"), ("d", "VECTOR"), ("l", "VECTOR"), ("sa", "FLOAT"), ("gone", "FLOAT")):
         c.capture_items.new(kind, label)
-    b.links.new(geo, c.inputs["Geometry"])
+    b.links.new(geo_, c.inputs["Geometry"])
     for label, value in (("s", s), ("u", u), ("a", hold[0]), ("d", hold[1]), ("l", hold[2]), ("sa", hold[3]),
                          ("gone", b.more(_least(b, sides), 1e-6))):
         b.put(c.inputs[label], value)
@@ -399,7 +412,9 @@ def _open(b: B, gi):
     cell = b.math("MULTIPLY", cell, 1.3)
     m = b.math("ADD", b.math("MULTIPLY", _least(b, sides), 1.00001), 1e-5)            # (32-bit numbers: a hair more)
     # onto a side when it is the nearest one or both sides of a corner are near
-    to = [b.math("MAXIMUM", b.less(d, m), b.less(d, cell)) for d in sides]
+    # (of two sides that face each other only the nearer one)
+    to = [b.math("MULTIPLY", b.math("MAXIMUM", b.less(d, m), b.less(d, cell)), b.math("SUBTRACT", 1.0, b.less(other, d)))
+          for d, other in zip(sides, (sides[1], sides[0], sides[3], sides[2]))]
     nu = b.pick(to[0], b.pick(to[1], u, b.math("SUBTRACT", r.num("front"), lip)), b.math("ADD", r.num("back"), lip))
     ns = b.pick(to[2], b.pick(to[3], s, b.math("SUBTRACT", r.num("s1"), lip)), b.math("ADD", r.num("s0"), lip))
     ns = b.pick(gone, s, ns)

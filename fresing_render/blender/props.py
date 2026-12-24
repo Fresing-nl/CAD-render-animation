@@ -1985,13 +1985,13 @@ class FRGroundCut(bpy.types.PropertyGroup):
                          step=10, precision=2, update=_look_in_drawn, description="How deep under the ground the groundwater stands")
     staff: BoolProperty(name="Depth scale", default=True, update=_look_in_drawn,
                         description="A staff with the depth under the ground, in your units")
-    staff_at: FloatProperty(name="Scale at", default=7.0, min=0.0, max=100.0, precision=0, subtype="PERCENTAGE",
+    staff_at: FloatProperty(name="Scale at", default=14.0, min=0.0, max=100.0, precision=0, subtype="PERCENTAGE",
                             update=_look_in_drawn, description="Where the scale stands along the opening. 0 %: at its end behind the "
                                                            "machine")
     mark: BoolProperty(name="Depth line", default=True, update=_look_in_drawn,
                        description="One dimension line from the ground down to the cable, or to the slot's bottom. Its number "
                                    "follows the depth while the film runs")
-    mark_at: FloatProperty(name="Line at", default=26.0, min=0.0, max=100.0, precision=0, subtype="PERCENTAGE",
+    mark_at: FloatProperty(name="Line at", default=48.0, min=0.0, max=100.0, precision=0, subtype="PERCENTAGE",
                            update=_look_in_drawn, description="Where the depth line stands along the opening. 0 %: at its end behind "
                                                           "the machine")
     mark_part: PointerProperty(type=bpy.types.Object)                  # what the depth line goes down to; None: the slot's bottom

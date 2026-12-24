@@ -1,0 +1,317 @@
+"""Task 0869b: the look into the ground in the app (``blender/ground_cut.py`` …) on the invented cable trencher."""
+
+import importlib.util
+import math
+import os
+import sys
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+import addon_utils  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+import fresing_render  # noqa: E402
+from fresing_render.blender import (animation, ground_cut as C, ground_cut_draw as D, ground_cut_example as X,  # noqa: E402
+                                    maker_terrain, ops_ground_cut, ops_soil, soil, surroundings, world)
+
+MODEL = os.path.join(HERE, "data", X.MODEL)
+named = X.named
+
+
+@pytest.fixture(scope="module", autouse=True)
+def registered():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+@pytest.fixture
+def sc(tmp_path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    sc = bpy.context.scene
+    sc.fresing.out_folder = str(tmp_path)
+    assert bpy.ops.fresing.import_step(filepath=MODEL, quality="draft") == {"FINISHED"}
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    cam.location, sc.camera = (-2.0, -10.0, 5.0), cam
+    bpy.context.view_layer.update()
+    return sc
+
+
+def numbers(sc) -> dict:
+    me = C.part(sc, C.LINE).evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    return dict(zip(D.NUMS, (a.value for a in me.attributes["gc_num"].data)))
+
+
+def drawn(ob) -> dict:
+    """What a surface looks like now: its points in the world, along / beside the line, which are cut face."""
+    me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    M = np.array(ob.matrix_world)
+    out = {"p": co.reshape(-1, 3).astype(float) @ M[:3, :3].T + M[:3, 3], "faces": len(me.polygons),
+           "f": [list(f.vertices) for f in me.polygons]}
+    if "gc_top" in me.attributes:
+        t = np.empty(n, np.float32)
+        me.attributes["gc_top"].data.foreach_get("value", t)
+        face = [f.vertices[:] for f in me.polygons if f.material_index == len(me.materials) - 1]
+        k = np.zeros(n, bool)                                                     # the points of the cut face
+        k[[v for f in face for v in f]] = True
+        out["top"], out["face"] = t, k
+    return out
+
+
+def film(sc, seconds=2.0):
+    a = X.add_animation(sc, seconds)
+    got = animation.bake(sc, a)
+    soil.prepare(sc)
+    return got["warnings"]
+
+
+def inside(sc, p, spare=0.0):
+    """Which world points lie in the opening now."""
+    q = C._PLANS[sc.session_uid].line.to_su(p[:, :2])
+    n = numbers(sc)
+    return (q[:, 0] > n["s0"] + spare) & (q[:, 0] < n["s1"] - spare) & (q[:, 1] > n["back"] + spare) & (q[:, 1] < n["front"] - spare)
+
+
+def flat_faces_inside(sc, ob, spare=0.03) -> int:
+    d = drawn(ob)
+    mid = np.array([d["p"][f].mean(0) for f in d["f"]])
+    tall = np.array([np.ptp(d["p"][f][:, 2]) for f in d["f"]])
+    return int((inside(sc, mid, spare) & (tall < 0.3)).sum())
+
+
+def test_on_a_terrain_with_the_film(sc):
+    maker_terrain.set_up_test(sc)
+    X.add_joints(sc)
+    X.set_up(sc)
+    assert film(sc) == []
+    p = C._PLANS[sc.session_uid]
+    assert p.kind == "TERRAIN" and p.deep == pytest.approx(-X.FOOT, abs=0.05)
+    assert {"CHAIN", "CABLE 1", "CABLE GUIDE"} <= {q[3] for q in p.found}
+    sc.frame_set(1)
+    n = numbers(sc)
+    assert n["s1"] - n["s0"] < 0.01                                            # shut at the start of the film …
+    sc.frame_set(48)
+    n = numbers(sc)
+    assert n["s1"] - n["s0"] == pytest.approx(11.0, abs=0.01)                    # … and open at its end
+    tiles = [ob for ob in maker_terrain.tiles(sc) if ob.modifiers.get(D.MOD)]
+    assert tiles and sum(flat_faces_inside(sc, ob) for ob in tiles) == 0
+    assert all(ob.modifiers[-1].name == D.MOD for ob in tiles)
+    # the face stands behind the chain, the guide and every cable
+    d = np.concatenate([q["p"][q["face"]] for q in map(drawn, tiles) if "top" in q])
+    u = p.line.to_su(d[:, :2])[:, 1]
+    assert u.min() >= n["back"] - 1e-3 and n["back"] < min(q[0] for q in p.found) - 0.05
+    # it reaches down to the opening's bottom
+    assert d[:, 2].min() == pytest.approx(-C.pit(sc, p), abs=0.05)
+
+
+def test_it_goes_along_with_the_machine_and_shuts(sc):
+    X.add_joints(sc)
+    world.apply(sc, sc.fresing)
+    X.set_up(sc)
+    film(sc)
+    sc.frame_set(30)
+    a = numbers(sc)
+    sc.frame_set(50)
+    b = numbers(sc)
+    x = named(sc, "TRENCHER.ASM").matrix_world.translation.x
+    sc.frame_set(30)
+    assert b["s0"] - a["s0"] == pytest.approx(x - named(sc, "TRENCHER.ASM").matrix_world.translation.x, abs=0.01)
+    s = C.settings(sc)
+    s.on = False
+    assert C.home(sc, new=False) is None
+    assert not any(ob.modifiers.get(D.MOD) for ob in sc.objects)
+    assert named(sc, "CHAIN") == s.digger                                      # the choices stay
+    s.on = True
+    assert C.part(sc, C.LINE, new=False) is not None
+
+
+def test_a_big_floor_is_cut_exactly(sc):
+    """A floor of one face: what is gone is exactly the opening."""
+    X.add_joints(sc)
+    world.apply(sc, sc.fresing)
+    X.set_up(sc)
+    said = film(sc)
+    assert len(said) == 1 and "The floor lies at the machine's lowest point" in said[0]      # (nothing is dug there: it says so)
+    sc.frame_set(50)
+    n = numbers(sc)
+    for ob in soil_draw_floors(sc):
+        me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        k = ob.matrix_world.to_scale()
+        flat = sum(f.area for f in me.polygons if abs(f.normal.z) > 0.9) * k.x * k.y
+        whole = sum(f.area for f in ob.data.polygons) * k.x * k.y
+        assert whole - flat == pytest.approx((n["s1"] - n["s0"]) * (n["front"] - n["back"]), rel=0.01)
+
+
+def soil_draw_floors(sc):
+    from fresing_render.blender import soil_draw
+    obs = [ob for ob in soil_draw._floors(sc) if ob.modifiers.get(D.MOD) and len(ob.data.polygons) < 50]
+    assert obs
+    return obs
+
+
+def test_live_ground_without_a_gap(sc):
+    """The live tiles are cut along the same edge: their pieces of the face meet, also where a tile ends near a corner (the
+    first version pulled a tile's border into the corner)."""
+    X.add_joints(sc)
+    ops_soil.tick(sc, [named(sc, "TRACK L"), named(sc, "TRACK R")], press=True)
+    ops_soil.tick(sc, [named(sc, "CHAIN")])
+    X.set_up(sc)
+    film(sc)
+    line = C._PLANS[sc.session_uid].line
+    for f in (30, 41, 50):
+        sc.frame_set(f)
+        n = numbers(sc)
+        tops = []
+        for ob, how in C.surfaces(sc):
+            if not isinstance(ob.get(C.soil_draw.TAG), int) or ob.modifiers.get(D.MOD) is None:
+                continue
+            assert ob.modifiers[-1].name == D.MOD
+            d = drawn(ob)
+            if "top" not in d:
+                continue
+            k = d["face"] & (np.abs(d["p"][:, 2] - d["top"]) < 1e-5)
+            q = line.to_su(d["p"][k][:, :2])
+            row = np.sort(np.unique(q[np.abs(q[:, 1] - n["back"]) < 1e-3][:, 0].round(3)))
+            if len(row) > 1:
+                tops.append(row)
+                assert np.diff(row).max() < 0.12, (ob.name, f)
+        assert len(tops) > 2
+        tops.sort(key=lambda r: r[0])
+        for a, b in zip(tops, tops[1:]):
+            assert b[0] - a[-1] < 0.06, f
+
+
+def test_the_depth_line_follows(sc):
+    """The number is the depth: a cable 0.3 m higher makes it 0.3 m less."""
+    maker_terrain.set_up_test(sc)
+    X.add_joints(sc)
+    X.set_up(sc)
+    film(sc)
+    sc.frame_set(48)
+
+    def lengths():
+        ob = C.part(sc, C.MARKS)
+        me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        z = np.array([v.co.z for v in me.vertices])
+        return z.min(), z.max()
+    lo, hi = lengths()
+    assert hi - lo > 2.0
+    s = C.settings(sc)
+    s.staff = False
+    lo, hi = lengths()
+    a = hi - lo
+    assert a == pytest.approx(1.82, abs=0.1)
+    for v in named(sc, "CABLE 1").data.vertices:
+        v.co.z += 0.3 / named(sc, "CABLE 1").matrix_world.to_scale().z
+    named(sc, "CABLE 1").data.update()
+    bpy.context.view_layer.update()
+    lo, hi = lengths()
+    assert a - (hi - lo) == pytest.approx(0.3, abs=0.02)
+
+
+def test_without_live_ground_or_a_machine(sc):
+    """A line between two places, a slot of a given size, no film."""
+    world.apply(sc, sc.fresing)
+    s = C.settings(sc)
+    s.where, s.slot = "LINE", "TYPED"
+    s.start, s.end = (0.0, 6.0), (20.0, 6.0)
+    s.slot_deep, s.slot_wide, s.length = 1.2, 0.5, 8.0
+    s.on = True
+    p = C._PLANS[sc.session_uid]
+    assert p.deep == pytest.approx(1.2) and p.words == ()
+    n = numbers(sc)
+    assert n["s1"] - n["s0"] == pytest.approx(8.0, abs=0.01)
+    s.open = 25.0
+    bpy.context.view_layer.update()
+    n = numbers(sc)
+    assert 0.5 < n["s1"] - n["s0"] < 7.5
+    s.end = s.start
+    assert "no length" in " ".join(C.said(sc))
+
+
+def test_under_the_sea_water_and_ground_share_the_plane(sc):
+    fs = sc.fresing
+    X.add_joints(sc)
+    fs.background, fs.sea_depth = "SEA", 9.0
+    for _ in range(2):
+        world.apply(sc, fs)
+        bpy.context.view_layer.update()
+        fs.water_level += 9.0 - surroundings.waterline(sc)
+    world.apply(sc, fs)
+    X.set_up(sc)
+    film(sc)
+    sc.frame_set(50)
+    p = C._PLANS[sc.session_uid]
+    assert p.kind == "SEABED" and C.in_front(sc) == "AWAY"
+    n = numbers(sc)
+    walls = {}
+    for ob, how in C.surfaces(sc):
+        if ob.modifiers.get(D.MOD) and not ob.hide_render and how in ("WATER", "COARSE", "FINE"):
+            d = drawn(ob)
+            if "top" in d and d["face"].any():
+                q = d["p"][d["face"]]
+                su = p.line.to_su(q[:, :2])
+                k = (su[:, 1] < n["back"] + 0.05)
+                walls[how == "WATER"] = (q[k][:, 2].min(), q[k][:, 2].max(), su[k][:, 1].min(), su[k][:, 1].max())
+                assert how == "COARSE" or flat_faces_inside(sc, ob, 0.05) == 0, ob.name      # (no water before the face)
+    wet, dry = walls[True], walls[False]
+    assert wet[1] == pytest.approx(9.0, abs=0.6) and wet[0] < dry[1] + 0.01 < wet[0] + 0.2      # no gap between them
+    assert abs(wet[3] - dry[3]) < 0.03 and abs(wet[2] - dry[2]) < 0.03
+
+
+def test_layers_list(sc):
+    X.add_joints(sc)
+    world.apply(sc, sc.fresing)
+    X.set_up(sc)
+    s = C.settings(sc)
+    assert [k for k, _t, _c in C.layers(sc)] == [k for k, _t in C.G.LAYERS]
+    assert bpy.ops.fresing.ground_cut_layer(do="USUAL") == {"FINISHED"}
+    assert [it.kind for it in s.layers] == [k for k, _t in C.G.LAYERS]
+    bpy.ops.fresing.ground_cut_layer(do="ADD")
+    assert len(s.layers) == 5 and s.layers_index == 1
+    bpy.ops.fresing.ground_cut_layer(do="ADD")
+    assert len(s.layers) == 5
+    bpy.ops.fresing.ground_cut_layer(do="DOWN")
+    assert s.layers_index == 2
+    bpy.ops.fresing.ground_cut_layer(do="REMOVE")
+    assert len(s.layers) == 4
+    m = next(m for m in bpy.data.materials if m.get(D.TAG) == sc.name)
+    before = m["fr_cut_key"]
+    s.layers[0].thick = 0.33
+    assert m["fr_cut_key"] != before
+    assert ops_ground_cut.give(sc, "MARK", named(sc, "CABLE 2")) and s.mark_part == named(sc, "CABLE 2")
+
+
+def test_saved_and_opened_it_is_the_same(sc, tmp_path):
+    X.add_joints(sc)
+    world.apply(sc, sc.fresing)
+    X.set_up(sc)
+    film(sc)
+    sc.frame_set(40)
+    a = numbers(sc)
+    f = str(tmp_path / "p.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=f)
+    bpy.ops.wm.open_mainfile(filepath=f)
+    sc = bpy.context.scene
+    sc.frame_set(1)
+    sc.frame_set(40)
+    assert numbers(sc) == pytest.approx(a, abs=1e-4)
+
+
+def test_the_example_is_the_makers_model():
+    spec = importlib.util.spec_from_file_location("maker", os.path.join(os.path.dirname(HERE), "tools", "make_test_ground_cut.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert X.PIN == tuple(v / 1000 for v in m.PIN) and X.FOOT == pytest.approx(m.FOOT / 1000, abs=1e-3)
+    with open(MODEL, "rb") as a, open(os.path.join(os.path.dirname(HERE), "fresing_render", "data", X.MODEL), "rb") as b:
+        assert a.read() == b.read()
+    assert math.isclose(m.TILT, 58.0) and "ground_cut" in sys.modules[C.__name__].__name__

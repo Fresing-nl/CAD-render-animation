@@ -284,6 +284,18 @@
    "kind": "choice",
    "type": "INT"
   },
+  "FRAnimBlock.ground_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.ground_to": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRAnimBlock.joint": {
    "default": "",
    "file": "blender/props.py",
@@ -301,6 +313,7 @@
     "FADE_IN": 10,
     "FADE_OUT": 9,
     "GCODE": 8,
+    "GROUND": 20,
     "HIDE": 4,
     "JOINT": 0,
     "LEAD": 15,
@@ -5194,6 +5207,282 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "BOOLEAN"
+  },
+  "FRGroundCut.beside": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.beside_at": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.deep": {
+   "default": 3.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.deep_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.digger": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.end": {
+   "default": [
+    5.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.front": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "AWAY": 2,
+    "PIT": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.layers": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRGroundLayer",
+   "type": "COLLECTION"
+  },
+  "FRGroundCut.layers_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRGroundCut.length": {
+   "default": 12.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.mark_at": {
+   "default": 48.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark_part": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.mark_size": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.mark_text": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundCut.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundCut.on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.open": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.other_way": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.part": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRGroundCut.shift": {
+   "default": 0.7,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.side": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "LEFT": 1,
+    "RIGHT": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.slot": {
+   "default": "DUG",
+   "file": "blender/props.py",
+   "items": {
+    "DUG": 0,
+    "NONE": 2,
+    "TYPED": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.slot_deep": {
+   "default": 1.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.slot_wide": {
+   "default": 0.4,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.staff": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.staff_at": {
+   "default": 14.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.start": {
+   "default": [
+    -5.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.water": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.water_on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundCut.where": {
+   "default": "WAY",
+   "file": "blender/props.py",
+   "items": {
+    "LINE": 1,
+    "WAY": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundCut.wide": {
+   "default": 4.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundCut.window": {
+   "default": "TRAVELS",
+   "file": "blender/props.py",
+   "items": {
+    "STAYS": 1,
+    "TRAVELS": 0,
+    "WHOLE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLayer.colour": {
+   "default": [
+    0.4,
+    0.285,
+    0.155
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRGroundLayer.kind": {
+   "default": "SAND",
+   "file": "blender/props.py",
+   "items": {
+    "CLAY": 4,
+    "GRAVEL": 6,
+    "GREY": 2,
+    "PEAT": 5,
+    "ROCK": 7,
+    "SAND": 1,
+    "SILT": 3,
+    "TOP": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRGroundLayer.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRGroundLayer.own_colour": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRGroundLayer.thick": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRGroupAlias.name": {
    "default": "",
@@ -10167,6 +10456,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.ground_cut": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRGroundCut",
+   "type": "POINTER"
   },
   "FRSceneSettings.group_aliases": {
    "file": "blender/props.py",
@@ -16145,6 +16440,8 @@
   },
   "fr_cut_key": {
    "files": [
+    "blender/ground_cut_draw.py",
+    "blender/ground_cut_marks.py",
     "blender/machining.py"
    ],
    "kind": "derived"
@@ -17031,6 +17328,12 @@
    "json": true,
    "kind": "choice"
   },
+  "fr_ground_cut": {
+   "files": [
+    "blender/ground_cut_draw.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_distance": {
    "files": [
     "blender/ground_looks.py"
@@ -17375,6 +17678,12 @@
   "fr_how_floaters": {
    "files": [
     "blender/ui_floaters.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
    ],
    "kind": "name"
   },
@@ -18023,6 +18332,7 @@
   },
   "fr_light": {
    "files": [
+    "blender/ground_cut_draw.py",
     "blender/lightbake.py",
     "blender/surroundings.py"
    ],
@@ -18153,6 +18463,7 @@
   },
   "fr_mark": {
    "files": [
+    "blender/ground_cut_draw.py",
     "blender/tour_sets/crane.py",
     "core/functions/help.py"
    ],
@@ -18365,6 +18676,12 @@
     "blender/ocean_floor.py"
    ],
    "kind": "derived"
+  },
+  "fr_more_ground_cut": {
+   "files": [
+    "blender/ui_ground_cut.py"
+   ],
+   "kind": "name"
   },
   "fr_mount_z": {
    "files": [
@@ -20680,7 +20997,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },

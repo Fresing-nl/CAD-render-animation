@@ -22,11 +22,12 @@ import math
 import bpy
 import numpy as np
 
-from ..core import ground_cut as G
+from ..core import ground_cut as G, places
 from . import build, ground_cut_draw as D, live_made, soil, soil_draw
 
 LINE, WINDOW, BODY, SHAPE, MARKS = "line", "window", "body", "shape", "marks"
 FLAT = 9.0                           # m: a pit that had to be wider for the camera is no pit: everything in front goes
+BY_HAND = 40.0                       # m the line goes on both ways without a film: the machine can be dragged that far
 AWAY = 400.0                         # m: "everything in front of it"
 GRID = 0.5                           # m between the points of the ground's height round the line
 REACH = 6.0                          # m beside the line the ground's height is read at least
@@ -82,6 +83,10 @@ class Plan:
     nose = 0.0                        # m the digging part's front leaves the ground ahead of its lowest point
     kind = "FLOOR"
     words: tuple = ()
+    about = middle = whole = low = 0.0   # m along the line: where it digs deepest, its middle, its length; z of the deepest
+    top = lows = height = None        # per station: z of the ground and of the slot; height(x, y)
+    found: tuple = ()                 # what is under the ground: (least u, most u, lowest z, name)
+    by_hand = False                   # no film: the slot is as deep as the part is now
 
 
 # ---------------------------------------------------------------------------------------------------- reading the scene
@@ -259,7 +264,7 @@ def solve(scene) -> Plan:
         line = G.way(path, facing)
         about = float(line.to_su(path[deepest:deepest + 1])[0, 0])
     long_ = max(float(s.length), 0.1)
-    spare = long_ + abs(float(s.shift)) + 4.0
+    spare = long_ + abs(float(s.shift)) + (4.0 if whole else BY_HAND)
     whole_line = line.length
     line = line.stretched(spare, spare)
     about += spare
@@ -286,7 +291,11 @@ def solve(scene) -> Plan:
             p.reached, p.by_hand = None, True
             low = top - max(here - z, 0.0)
             if here - z < 0.02:
-                words.append(f"{soil.shown_name(dig)} is not under the ground" + (" anywhere in this film" if whole else " now"))
+                text = f"{soil.shown_name(dig)} is not under the ground" + (" anywhere in this film" if whole else " now")
+                if p.kind == "FLOOR":
+                    text += (". The floor lies at the machine's lowest point: make a terrain, or tick what the machine stands on "
+                             f"in {places.where('soil')}")
+                words.append(text)
         w = hull @ W[deepest][:3, :3].T + W[deepest][:3, 3]
         su = line.to_su(w[:, :2])
         p.near, p.far = float(su[:, 1].max()) + 0.02, float(su[:, 1].min()) - 0.02
@@ -435,9 +444,11 @@ def first_layers(scene) -> tuple:
     """The layers before any is chosen: under grass and mud top soil first, else sand."""
     from . import maker_terrain
     p = _PLANS.get(scene.session_uid)
-    t = maker_terrain.current(scene) if p is not None and p.kind == "TERRAIN" else None
-    if t is None:
+    t = maker_terrain.current(scene) if p is None or p.kind == "TERRAIN" else None
+    if t is None or maker_terrain.collection(scene) is None:
         return G.LAYERS
+    if p is None:                                                     # (just opened: nothing is worked out yet)
+        return G.LAND if t.slots[int(t.shares.sum((1, 2)).argmax())].kind in ("grass", "mud") else G.LAYERS
     q = np.concatenate([p.line.at(p.at, np.full(len(p.at), u)) for u in (-4.0, 4.0)])
     from ..core.terrain import TILE
     tx0, ty0 = t.tiles[0] * TILE * t.step, t.tiles[1] * TILE * t.step
@@ -614,9 +625,7 @@ def dress(scene, obs=None, everything: bool = False) -> int:
         if how in ("POINTS", "PIECES"):
             _mod(ob, D.points_group(), {"Line": line}, last=how == "PIECES")
         else:
-            wet = how == "WATER"
-            _mod(ob, D.open_group(), {"Line": line, "Face": water if wet else face, "Walls": how != "FLAT",
-                                      "Water": wet, "Coarse": how == "COARSE", "Lip": D.LIP if wet else 0.0})
+            _open_mod(ob, how, line, water if how == "WATER" else face)
         n += 1
     return n
 
@@ -635,9 +644,28 @@ def _off(ob) -> None:
 
 
 def new_tiles(scene, obs) -> None:
-    """``soil_draw.DRESS``: objects of the live ground were made, or their modifiers changed."""
-    if wanted(scene) and _PLANS.get(scene.session_uid) is not None:
-        dress(scene, obs)
+    """``soil_draw.DRESS``: objects of the live ground were made, or their modifiers changed. Runs while a film plays or
+    renders too, so nothing is worked out here: they get what the scene holds."""
+    line = part(scene, LINE, new=False) if wanted(scene) else None
+    face = next((m for m in bpy.data.materials if m.get(D.TAG) == scene.name and m.library is None), None)
+    if line is None or face is None or not len(line.data.vertices):
+        return
+    names = {ob.name for ob in obs}
+    for ob, how in surfaces(scene):
+        if ob.name in names and how in ("FINE", "COARSE"):
+            _open_mod(ob, how, line, face)
+
+
+def _open_mod(ob, how: str, line, face) -> None:
+    wet = how == "WATER"
+    _mod(ob, D.open_group(), {"Line": line, "Face": face, "Walls": how != "FLAT", "Water": wet, "Coarse": how == "COARSE",
+                              "Lip": D.LIP if wet else 0.0})
+
+
+def said(scene) -> tuple:
+    """What the user should know, as last worked out."""
+    p = _PLANS.get(scene.session_uid)
+    return p.words if p is not None and wanted(scene) else ()
 
 
 # ---------------------------------------------------------------------------------------------------- when
@@ -722,8 +750,12 @@ def _later():
 
 
 @bpy.app.handlers.persistent
-def _on_load(_dummy=None) -> None:
+def _on_load(*_args) -> None:
+    """Another project, or an undo: what was worked out belongs to a state that is gone."""
     _PLANS.clear()
+
+
+HANDLERS = ("load_post", "undo_post", "redo_post")
 
 
 def register():
@@ -732,7 +764,8 @@ def register():
         soil_draw.DRESS.append(new_tiles)
     if on_terrain not in maker_terrain.AFTER_UPDATE:
         maker_terrain.AFTER_UPDATE.append(on_terrain)
-    bpy.app.handlers.load_post.append(_on_load)
+    for name in HANDLERS:
+        getattr(bpy.app.handlers, name).append(_on_load)
 
 
 def unregister():
@@ -741,5 +774,25 @@ def unregister():
         soil_draw.DRESS.remove(new_tiles)
     if on_terrain in maker_terrain.AFTER_UPDATE:
         maker_terrain.AFTER_UPDATE.remove(on_terrain)
-    while _on_load in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.remove(_on_load)
+    for name in HANDLERS:
+        hooks = getattr(bpy.app.handlers, name)
+        while _on_load in hooks:
+            hooks.remove(_on_load)
+
+
+def carry_over(scene, ob_old, ob_new) -> None:
+    """A model update: the new part has the old one's place in the choices."""
+    s = settings(scene)
+    if s is None or ob_old is ob_new:
+        return
+    for key in ("digger", "part", "mark_part"):
+        if getattr(s, key) == ob_old:
+            s[key] = ob_new
+
+
+def web_left_out(scene) -> list:
+    """The web 3D model's page shows the machine without the ground (said under Export…)."""
+    return ["the look into the ground"] if wanted(scene) else []
+
+
+WEB_LEFT = web_left_out
