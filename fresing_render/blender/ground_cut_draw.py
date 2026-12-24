@@ -333,6 +333,49 @@ def _solid(b: B, r: Read, geo_line, gi):
     return whole.outputs[0]
 
 
+def _split(b: B, r: Read, geo, world):
+    """Faces split along the four sides of the opening, one after the other: a face that a side runs through is divided, and
+    the new points in the middle of a crossed edge and in the middle of the face go onto the side itself, so every piece lies
+    on one side of it. The new point: of its two (or all) corners, each
+    weighs 1 / its distance from the side, shared by the number of corners on its own hand – that sum lies on the side, and
+    all of it comes from means, which is what dividing a mesh gives."""
+    for k in range(4):
+        s, u, _n = r.su(world())
+        d = _inside(b, r, s, u, 0.0)[k]
+        place = b.new("GeometryNodeInputPosition").outputs[0]
+        c = b.new("GeometryNodeCaptureAttribute")
+        for label, kind in (("on", "FLOAT"), ("qa", "FLOAT"), ("qb", "FLOAT"), ("pa", "VECTOR"), ("pb", "VECTOR")):
+            c.capture_items.new(kind, label)
+        b.links.new(geo, c.inputs["Geometry"])
+        on = b.more(d, 0.0)
+        weight = b.math("DIVIDE", 1.0, b.math("MAXIMUM", b.math("ABSOLUTE", d), 1e-6))
+        qa, qb = b.math("MULTIPLY", weight, on), b.math("MULTIPLY", weight, b.math("SUBTRACT", 1.0, on))
+        for label, value in (("on", on), ("qa", qa), ("qb", qb), ("pa", b.vec("SCALE", place, scale=qa)),
+                             ("pb", b.vec("SCALE", place, scale=qb))):
+            b.put(c.inputs[label], value)
+        o = c.outputs
+
+        def crossed(share):
+            return b.math("MULTIPLY", b.more(share, 1e-3), b.less(share, 0.999))
+        part = b.new("GeometryNodeSeparateGeometry")
+        part.domain = "FACE"
+        b.links.new(o["Geometry"], part.inputs["Geometry"])
+        b.put(part.inputs["Selection"], crossed(b.on(o["on"], "FACE")))
+        four = b.new("GeometryNodeSubdivideMesh")
+        four.inputs["Level"].default_value = 1
+        three = b.new("GeometryNodeTriangulate")                       # (a hollow face can be crossed four times)
+        b.links.new(part.outputs["Selection"], three.inputs["Mesh"])
+        b.links.new(three.outputs[0], four.inputs["Mesh"])
+        off = b.math("SUBTRACT", 1.0, o["on"])                         # (x on x off: no division by nothing)
+        top = b.vec("ADD", b.vec("SCALE", o["pa"], scale=off), b.vec("SCALE", o["pb"], scale=o["on"]))
+        low = b.math("ADD", b.math("MULTIPLY", o["qa"], off), b.math("MULTIPLY", o["qb"], o["on"]))
+        moved = b.place(four.outputs[0], b.vec("SCALE", top, scale=b.math("DIVIDE", 1.0, low)), crossed(o["on"]))
+        size = b.new("GeometryNodeAttributeDomainSize")
+        b.links.new(part.outputs["Selection"], size.inputs[0])
+        geo = b.pick(b.more(size.outputs["Face Count"], 0.0), o["Geometry"], b.join(moved, part.outputs["Inverted"]), "GEOMETRY")
+    return geo
+
+
 def _open(b: B, gi):
     geo = gi["Geometry"]
     line = b.info(gi["Line"]).outputs["Geometry"]
@@ -348,9 +391,14 @@ def _open(b: B, gi):
     box = b.new("GeometryNodeBoundBox")
     b.links.new(geo, box.inputs[0])
     lo, hi = b.moved(box.outputs["Min"], me), b.moved(box.outputs["Max"], me)
-    ms, mu, _n = r.su(b.vec("SCALE", b.vec("ADD", lo, hi), scale=0.5))
-    far = b.math("MULTIPLY", b.vec("LENGTH", b.vec("SUBTRACT", hi, lo)), 0.5)
-    near = b.more(b.math("ADD", _least(b, _inside(b, r, ms, mu, 0.0)), far), 0.0)
+    ms, mu, there = r.su(b.vec("SCALE", b.vec("ADD", lo, hi), scale=0.5))
+    size = b.vec("SCALE", b.vec("ABSOLUTE", b.vec("SUBTRACT", hi, lo)), scale=0.5)
+    half = b.math("MULTIPLY", b.vec("LENGTH", size), 0.05)             # (and a little for a bend)
+    along, beside = (b.math("ADD", half, b.vec("DOT_PRODUCT", b.vec("ABSOLUTE", b.vec("MULTIPLY", there[k], (1.0, 1.0, 0.0))), size))
+                     for k in (1, 2))
+    q = _inside(b, r, ms, mu, 0.0)
+    near = b.math("MULTIPLY", b.more(b.math("ADD", b.math("MINIMUM", q[0], q[1]), beside), 0.0),
+                  b.more(b.math("ADD", b.math("MINIMUM", q[2], q[3]), along), 0.0))
     near = b.math("MULTIPLY", near, b.more(b.math("SUBTRACT", r.num("s1"), r.num("s0")), 1e-4))
 
     # floors of big faces: cut by the solid; what is left has its edge where it belongs
@@ -435,7 +483,55 @@ def _open(b: B, gi):
     gz = b.pick(ray.outputs["Is Hit"], own, hit)
     keep2 = b.store(kept.outputs[0], "gc_gone", gone)
     keep2 = b.store(keep2, "gc_su", b.xyz(ns, nu, 0.0), "FLOAT_VECTOR")
-    fine = b.place(keep2, b.xyz(gx, gy, gz), b.more(gone, 0.5))
+    wet = b.place(keep2, b.xyz(gx, gy, gz), b.more(gone, 0.5))
+
+    # fine ground: the faces inside go, those the edge runs through are split on it. (Points pulled onto the edge – as
+    # the water's are – left a corner open where two pieces of ground with other cells meet.)
+    s, u, _n = r.su(world())
+    least = b.new("GeometryNodeCaptureAttribute")
+    for label in ("in", "wide", "gone"):
+        least.capture_items.new("FLOAT", label)
+    b.links.new(geo, least.inputs["Geometry"])
+    ends = b.new("GeometryNodeInputMeshEdgeVertices")
+    b.put(least.inputs["in"], _least(b, _inside(b, r, s, u, 0.0)))
+    b.put(least.inputs["gone"], b.more(_least(b, _inside(b, r, s, u, 0.0)), 1e-6))
+    b.put(least.inputs["wide"], b.on(b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"])), "EDGE"))
+    deep, wide = b.on(least.outputs["in"], "FACE"), b.on(least.outputs["wide"], "FACE")
+    much = b.on(least.outputs["gone"], "FACE")                         # (a share of its corners: only a kept field gives that)
+    skirt = b.less(b.math("ABSOLUTE", b.parts(b.on(b.new("GeometryNodeInputNormal").outputs["True Normal"], "FACE", "FLOAT_VECTOR"))[2]), 1e-4)
+    left = b.new("GeometryNodeDeleteGeometry")
+    left.domain = "FACE"
+    b.links.new(least.outputs["Geometry"], left.inputs["Geometry"])
+    b.put(left.inputs["Selection"], b.math("MAXIMUM", b.more(much, 0.999), b.math("MULTIPLY", skirt, b.more(much, 0.001))))
+    crossed = b.new("GeometryNodeSeparateGeometry")
+    crossed.domain = "FACE"
+    seam = b.new("GeometryNodeCaptureAttribute")
+    seam.capture_items.new("FLOAT", "share")
+    chosen = b.math("MULTIPLY", b.math("SUBTRACT", 1.0, skirt), b.more(deep, b.math("MULTIPLY", wide, -1.0)))
+    b.links.new(left.outputs[0], seam.inputs["Geometry"])
+    b.put(seam.inputs["share"], b.on(b.on(chosen, "FACE"), "POINT"))
+    b.links.new(seam.outputs["Geometry"], crossed.inputs["Geometry"])
+    b.put(crossed.inputs["Selection"], chosen)
+    size = b.new("GeometryNodeAttributeDomainSize")
+    b.links.new(crossed.outputs["Selection"], size.inputs[0])
+    some = b.more(size.outputs["Face Count"], 0.0)                     # (most tiles have none: they are left at once)
+    cut = _split(b, r, crossed.outputs["Selection"], world)
+    bare = b.new("GeometryNodeDeleteGeometry")
+    bare.domain = "FACE"
+    b.links.new(cut, bare.inputs["Geometry"])
+    s, u, _n = r.su(world())
+    b.put(bare.inputs["Selection"], b.more(b.on(_least(b, _inside(b, r, s, u, 0.0)), "FACE"), 0.0))      # (its middle)
+    s, u, _n = r.su(world())
+    at_edge = b.less(b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0))), 6e-3)          # (a bend's edge: 3 mm)
+    fine = b.store(bare.outputs[0], "gc_gone", at_edge)
+    fine = b.store(fine, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
+    sewn = b.new("GeometryNodeMergeByDistance")                        # (one surface again: no line in its shading)
+    b.links.new(b.join(crossed.outputs["Inverted"], fine), sewn.inputs[0])
+    b.put(sewn.inputs["Distance"], 1e-5)
+    b.put(sewn.inputs["Selection"], b.math("MULTIPLY", b.more(seam.outputs["share"], 1e-3), b.less(seam.outputs["share"], 0.999)))
+    fine = b.pick(some, None, fine, "GEOMETRY")
+    has_edge = b.pick(gi["Coarse"], b.pick(gi["Water"], fine, wet, "GEOMETRY"), coarse, "GEOMETRY")      # (little: quick)
+    fine = b.pick(gi["Water"], b.pick(some, left.outputs[0], sewn.outputs[0], "GEOMETRY"), wet, "GEOMETRY")
 
     out = b.pick(gi["Coarse"], fine, coarse, "GEOMETRY")
     su = b.named("gc_su", "FLOAT_VECTOR")
@@ -446,7 +542,7 @@ def _open(b: B, gi):
     count = b.new("GeometryNodeInputMeshEdgeNeighbors").outputs[0]
     rim = b.new("GeometryNodeSeparateGeometry")
     rim.domain = "EDGE"
-    b.links.new(out, rim.inputs["Geometry"])
+    b.links.new(has_edge, rim.inputs["Geometry"])
     b.put(rim.inputs["Selection"], b.math("MULTIPLY", b.math("COMPARE", count, 1.0, 0.1), b.more(b.on(b.named("gc_gone"), "EDGE"), 0.999)))
     ext = b.new("GeometryNodeExtrudeMesh")
     ext.mode = "EDGES"

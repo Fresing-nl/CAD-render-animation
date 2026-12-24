@@ -396,3 +396,54 @@ def test_plants_on_the_opening_go(sc):
             continue
         s, u = line.to_su(np.array(i.matrix_world.translation[:2])[None])[0]
         assert not (n["s0"] + 0.02 < s < n["s1"] - 0.02 and n["back"] + 0.02 < u < n["front"] - 0.02)
+
+
+def bare_edge(sc, tol=2e-3) -> list:
+    """Where the opening's edge has no wall under it: (side, from, to) in metres, longer than ``tol``."""
+    n, line = numbers(sc), C._PLANS[sc.session_uid].line
+    ends = {"back": (n["s0"], n["s1"]), "front": (n["s0"], n["s1"]), "s0": (n["back"], n["front"]), "s1": (n["back"], n["front"])}
+    rows = {k: [] for k in ends}
+    for ob, how in C.surfaces(sc):
+        if how != "FINE" or ob.modifiers.get(D.MOD) is None:
+            continue
+        d = drawn(ob)
+        if "top" not in d or not d["face"].any():
+            continue
+        k = d["face"] & (np.abs(d["p"][:, 2] - d["top"]) < 1e-4)
+        q = np.full((len(k), 2), np.nan)
+        q[k] = line.to_su(d["p"][k][:, :2])
+        for f in d["f"]:
+            t = [v for v in f if k[v]]
+            if len(t) != 2:
+                continue
+            a, b = q[t[0]], q[t[1]]
+            for side, axis, at in (("back", 1, n["back"]), ("front", 1, n["front"]), ("s0", 0, n["s0"]), ("s1", 0, n["s1"])):
+                if abs(a[axis] - at) < 2e-3 and abs(b[axis] - at) < 2e-3:
+                    rows[side].append(sorted((a[1 - axis], b[1 - axis])))
+    out = []
+    for side, (lo, hi) in ends.items():
+        x = lo
+        for a, b in sorted(rows[side]):
+            if a > x + tol and x < hi - tol:                          # (a hair past the end: hidden in the soil)
+                out.append((side, round(float(x - lo), 3), round(float(a - lo), 3)))
+            x = max(x, b)
+        if x < hi - tol:
+            out.append((side, round(float(x - lo), 3), round(float(hi - lo), 3)))
+    return out
+
+
+def test_the_whole_edge_has_a_wall(sc):
+    """Found in the clip: in two of 126 pictures the back and the side wall left 3 cm open at their corner."""
+    maker_terrain.set_up_test(sc)
+    X.add_joints(sc)
+    ops_soil.tick(sc, [named(sc, "TRACK L"), named(sc, "TRACK R")], press=True)
+    ops_soil.tick(sc, [named(sc, "CHAIN")])
+    X.set_up(sc)
+    film(sc, 3.0)
+    bad = {}
+    for f in range(20, sc.frame_end + 1, 2):
+        sc.frame_set(f)
+        got = bare_edge(sc)
+        if got:
+            bad[f] = got
+    assert not bad
