@@ -1,6 +1,6 @@
 # 0874 – A machine that drives from the beach into the sea
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – 0868a is in; **starts from the finished branches**: what `main` does not have yet of 0861b (`claude/peaceful-ptolemy-3kq2eg`), 0862b (`claude/jolly-ride-zmcm7u`) and 0873a (`claude/blissful-galileo-iauq7y`), merge into yours first; queue only when all three are on `main` (lead, 24 Dec). The owner said OK to the clips of 0861b and 0862b. Their sessions merge `main` into the three branches right now: read and design first, `git fetch` them again before you merge them, and once more before your `[full run]` · **ready by 2 January** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running – 0868a is in; **starts from the finished branches**: what `main` does not have yet of 0861b (`claude/peaceful-ptolemy-3kq2eg`), 0862b (`claude/jolly-ride-zmcm7u`) and 0873a (`claude/blissful-galileo-iauq7y`), merge into yours first; queue only when all three are on `main` (lead, 24 Dec). The owner said OK to the clips of 0861b and 0862b. Their sessions merge `main` into the three branches right now: read and design first, `git fetch` them again before you merge them, and once more before your `[full run]` · **ready by 2 January** · **Branch:** the session's
 **Started by:** lead, 23 Dec 2026 (owner: the deck stays above the water, the rest goes from land through the water)
 **Area:** new `core/wading.py`, `blender/wading.py`, `ops_wading.py`; small hooks in `moving_water.py`, `soil.py` (named in the report), `props.py` (adds), `fields.json`; tests, tour, PC check, guide. **Not:** `blender/surroundings.py` beyond one line, hulls and harbours (0862e), the surf (0842b)
 
@@ -16,3 +16,21 @@ Neutral and invented, as all of 0868 – 0874. Each piece exists or is being bui
 
 **An independent tester** tries: standing half in, turning in the surf zone, driving out again, a very rough sea, a depth that changes while it digs.
 **Done when:** an invented machine drives in a film of 20 s from the dry beach into the water and digs there · times on the web machine · **a clip for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+## Design (24 Dec 2026)
+
+Merged first: 0861b, 0862b, 0873a and 0842b (the surf). No new solver and no second sea.
+
+- **The sea is one more water of 0862b's engine** (the same tick "Moves the water", film, queue, undo). `core/wading.py`:
+  `body_of` + `Waters` = the sea among the terrain's waters; `Waves` = the drawn sea asked at points (surf or open sea);
+  `SeaPatch(moving_water.Patch)` = the water held to **moving** waves; what comes out is the difference to the sea without the
+  machine, 0 at the border. Only where the terrain lies under the sea (a ship on the open sea is 0862e).
+- **Drawn without a seam:** "FR moving water sea" is a flat grid that runs through the sea's OWN wave nodes and then adds that
+  difference; the sea has a hole a little smaller than the window.
+- **Digging:** 0861b's ground is the bed of that patch (`moving_water.BEDS`): a trench under the still level fills by itself.
+- **Wet and dry:** three numbers and a direction per part and picture (`wet_path`), keyed at Build on the parts, read by one
+  node group "FR wet" before the look's BSDF. Derived: gone with Stop.
+- **How deep:** `how_deep` + one line in 4 Motion > Drive along a path.
+- Settings `scene.fresing.wading` in `blender/wading.py` (`SCENE_PROPS`).
+- Files: `core/wading.py`, `blender/wading.py`, `wading_look.py`, `ops_wading.py`; hooks in `moving_water.py`, `soil.py`,
+  `materials.build_nodes`, `ui_drive.py`.
