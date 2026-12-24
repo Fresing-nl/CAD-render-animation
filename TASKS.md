@@ -815,7 +815,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0857e | **Joints and mechanisms the app cannot do yet: Platform on cylinders, still at sea** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857f | **Joints and mechanisms the app cannot do yet: Loops in the app** | worker | Opus · High | **sent back by the train** – built, `claude/practical-curie-azigr6`: conflicts in `animation.py`, `props.py`, `review_motions.py` and others; the session goes on (lead, 24 Dec) | tasks/0857-more-joints-and-mechanisms.md |
 | 0857g | **Joints and mechanisms the app cannot do yet: Swashplate** | worker | Opus · Medium | open – after 0857f; brief later (lead) | tasks/0857-more-joints-and-mechanisms.md |
-| 0858b | **Cranes on a ship's deck: Kinds and set-up** | worker | Opus · High | open – **can start** (brief 24 Dec) | tasks/0858-cranes-on-ships.md |
+| 0858b | **Cranes on a ship's deck: Kinds and set-up** | worker | Opus · High | running (24 Dec) · `claude/funny-mccarthy-1nwp28` | tasks/0858-cranes-on-ships.md |
 | 0858c | **Cranes on a ship's deck: Invented ship cranes** | worker | Opus · Medium | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858d | **Cranes on a ship's deck: Riding the ship, winch modes** | worker | Opus · High | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | open – after 0858d (0858a merged); brief later (lead) | tasks/0858-cranes-on-ships.md |
