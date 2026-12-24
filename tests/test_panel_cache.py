@@ -169,3 +169,48 @@ def test_hidden_in_use_makes_no_whole_scene_pass():
         workspaces.hidden_in_use(sc)
     assert panel_cache.STATS["made"] == made
     assert (time.perf_counter() - t0) / 20 < 0.05
+
+
+# ---------------------------------------------------------------------------
+# task 0875a: more answers kept, one count of the objects per redraw
+# ---------------------------------------------------------------------------
+
+class _Region:                                                       # what a panel sees while Blender draws a region
+    region = object()
+
+
+def test_one_redraw_counts_the_objects_once_and_the_next_change_counts_again():
+    sc = _fresh()
+    _model(20)
+    with panel_cache.drawing(_Region):
+        panel_cache.model_roots(sc)
+        n = panel_cache.STATS["counted"]
+        for _ in range(16):                                          # the panels of one redraw
+            with panel_cache.drawing(_Region):
+                panel_cache.model_roots(sc)
+        assert panel_cache.STATS["counted"] == n
+    root2, _a, _p = _model(5, name="Second")                         # (its scene update says that objects came)
+    with panel_cache.drawing(_Region):                               # at once: well within ``COUNT_S``
+        assert len(panel_cache.model_roots(sc)) == 2
+    bpy.data.objects.remove(root2, do_unlink=True)
+    bpy.context.view_layer.update()
+    with panel_cache.drawing(_Region):
+        assert len(panel_cache.model_roots(sc)) == 1
+    n = panel_cache.STATS["counted"]
+    panel_cache.model_roots(sc)                                      # not while drawing: always counted
+    panel_cache.model_roots(sc)
+    assert panel_cache.STATS["counted"] == n + 2 and panel_cache._DRAWING[0] == 0
+
+
+def test_a_change_of_the_tree_is_seen_without_a_kept_tree_and_with_the_same_count():
+    """One out, one in: the count is the same and no part tree is kept, so only the update tells."""
+    sc = _fresh()
+    root, asms, _p = _model(10)
+    assert panel_cache.model_roots(sc) == [root]
+    assert not logic.tree_kept()
+    other = bpy.data.objects.new("Other", None)
+    other[build.PROP_ROOT] = 1
+    sc.collection.objects.link(other)
+    bpy.data.objects.remove(asms[0], do_unlink=True)
+    bpy.context.view_layer.update()
+    assert {o.name for o in panel_cache.model_roots(sc)} == {root.name, "Other"}
