@@ -140,11 +140,12 @@ merged in before the third (a conflict in `props.py`). The first was red for fou
 card (starting the graphics without a window does that; the render queue on such a PC would have crashed too: now guarded, with a
 test), the tour stop's title and place, and a list changed while it was read.
 
-**A sixth full run** for the foam (new code after the owner's answer), on top of `main` of 24 Dec (0.2.662).
+**Later full runs**, for the foam (new code after the owner's answers), on top of `main` of 24 Dec (0.2.662): the sixth was stopped by
+the push of the foam he then picked from, the seventh is that foam's.
 
 **The foam (owner, 24 Dec, on the first clip: "Improve the foam first").** Item 1 of 0862c's brief is done here: no plain white any
-more but threads round holes, made of small bubbles, dense where the water breaks and torn where there is less, with lighter water
-under it. Two patterns in turn are carried by the water's own drift (`c1`, `c2`, `mix`: three UV layers more), so the foam never
+more but froth: walls round holes of three sizes, made of small bubbles, dense where the water breaks and torn where there is less,
+with lighter water under it. The owner picked it from a sheet of four (B, "torn froth"; its numbers: `moving_water_look.FROTH`). Two patterns in turn are carried by the water's own drift (`c1`, `c2`, `mix`: three UV layers more), so the foam never
 slides over the water. Tests: `tests/test_moving_water_foam.py` (drawn from above: none = the river, lace, dense, goes with the water,
 no pulsing). Cycles in a close view (640 x 360, 4 cores): 3.9 – 4.9 s a picture, 3.5 – 4.0 s with the plain white; EEVEE shows the same.
 

@@ -22,7 +22,7 @@ It changes only what changed; call `soon(scene)` after anything that may matter,
   reads it; ~1 ms each a picture. **Never `mesh.attributes[…].data.foreach_set` or `mesh.update()` per picture**: Blender then goes over every object of
   the scene (11,500 objects: +80 ms a picture; UV layers and `vertices.foreach_set("co")`: +12 ms).
 - Read a layer in a material with an Attribute node (GEOMETRY), **Vector**, Separate XYZ: X = the first number, Y = the second.
-- `look.water(river material, name)` = a copy of the river's own material with foam over it (`_pattern`, `_foam`: item 1 of
+- `look.water(river material, name)` = a copy of the river's own material with foam over it (`FROTH` = its numbers, `_pattern`, `_foam`: item 1 of
   0862c's brief is done). Raise `LOOK` when it
   changes. `fr_flow` (along, across, m) is on the points, written once per window.
 - `look.drops(ob)`: three points a drop – its place, its speed (m/s), its size (m, in x; 0 = none).
