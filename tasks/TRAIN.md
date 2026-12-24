@@ -21,7 +21,7 @@ task 0857e · claude/pensive-babbage-093bhy · 8b13f503f9f71a141ca5ec6fabf8fb6ac
 
 ## On the train
 
-train 0.2.668 · train/0.2.668 · 0b7ccc3cf16ffbb6adfc796e8b6e98967e1ca39c · tasks 0875a, 0876b, 0866f, 0854d, 0866e, 0834e · started 24 Dec 22:12
+train 0.2.668 · train/0.2.668 · 0b7ccc3cf16ffbb6adfc796e8b6e98967e1ca39c · tasks 0875a, 0876b, 0866f, 0854d, 0866e, 0834e · started 24 Dec 22:12 · re-runs 1
 task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7f68b · run 51638763639 · queued 24 Dec 19:21
 task 0876b · claude/trusting-babbage-jk9uee · 3a8f908cb7bf171fac2e43b6fa4e7743e7037338 · run 51642592602 · queued 24 Dec 20:01
 task 0866f · claude/cad-render-task-0866f-dp7dxl · aaded0c94ea5307129bb77371062666dafdad5d5 · run 51651009882 · no version · queued 24 Dec 20:42
