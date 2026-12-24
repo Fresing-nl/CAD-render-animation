@@ -9,7 +9,7 @@
 | **c** | The ocean floor makes room again | 4, 5 | Opus · Medium | **now** |
 | **d** | Saved scenes keep the sea and its floor | 3, the pose of 0847a | Opus · Medium | **now** |
 | **e** | Vessel kinds: legs, skegs, save and load, small boats | 9, 10, 14 | Opus · Medium | **now**; before 0839e and 0843a |
-| **f** | Floating things: a ship's waves in a current | 8 | Opus · Medium | after 0840b (same file) |
+| **f** | Floating things: a ship's waves in a current | 8 | Opus · Medium | **done** (24 Dec) |
 | **g** | Small ones: a missing wheel, the lesson's sentence, "Vessel goes on by itself" | 11, 12, 13 | Sonnet · Medium | **now** |
 
 Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites that function and waits for the owner's OK.
@@ -103,7 +103,7 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 # 0866f – Floating things: a ship's waves in a current
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, queued for the train (no version) · **Branch:** `claude/cad-render-task-0866f-dp7dxl`
 **Area:** `core/floaters.py` (`Sea._other`), `tasks/0840/FLOAT-API.md`, tests
 
 A thing that drifts in a current feels a passing ship's waves as if it stood still: at 1 m/s the water's upward speed is 0.10 m/s off, of at most 0.45; a container's pitch range drops from 15.5° to 9.9°. The change with time must be taken **going along with the water**, as the sea's own waves already are.
@@ -111,6 +111,47 @@ A thing that drifts in a current feels a passing ship's waves as if it stood sti
 1. Repeat with `cores/again.txt` 1 and `float_more_current.txt`. The same wave given as the ship's and as the sea's own must move the box the same, at 0, 0.5, 1 and 1.5 m/s, along, against and across.
 2. No cost worth naming: before and after, 50 boxes.
 3. What 0840b made of it in the app: its clip again, with and without current.
+
+### Report 0866f (24 Dec 2026)
+
+**The fault repeated** on `main`: `again.txt` 1 gave 0.104 m/s off, `float_more_current` a pitch range of 9.9° at 1 m/s where
+the same wave as the sea's own gives 15.5°.
+
+**What changed** (`core/floaters.py`; only what is done with the waves of `more`)
+1. The change with time is taken going along with the current (`Sea._other`). This is the finding.
+2. Two older, smaller differences that were there without a current too, found by comparing at 0 m/s: these waves are now averaged
+   over a cell as the sea's own are (`wide`), and the term for how a wave bends is no longer left out (`Sea.along`).
+
+**The same wave given as the sea's own / as a ship's** (20 ft container, 12.3 t; wave 12 m long, 0.2 m amplitude; 60 s; no current)
+
+| | Roll | Pitch | Went |
+| --- | --- | --- | --- |
+| The sea's own | 8.6° | 15.50° | 7.72 m |
+| A ship's, before | 8.1° | 14.7° | 7.7 m (two faults that cancelled) |
+| A ship's, now | 8.7° | 15.49° | 7.91 m |
+
+In a current, tested at 0, 0.5, 1, 1.5 m/s along, 1.5 against and 1.5 across (40 s each): heave, roll and pitch ranges within 4 %, the way within
+0.5 m. The water itself at 200 points: within 0.002 (m, m/s, m/s²), also slantwise. `again.txt` 1 now gives 0.000 m/s off.
+Before the repair 10 of the 11 new tests fail (all but the still water's surface).
+
+The review's tug passing a container at 30 m (`float_ship.py`): the box moves 0.16 m up and down, no jump, the speed guard never needed.
+
+**Cost:** 50 boxes, web machine, one core: 33.7 ms a frame before, 33.5 after with a ship's wave; 31.8 and 31.6 without.
+
+**0840b's clip** (the example at Beaufort 5, 10 s, built in the app without a current and with 1 m/s): every place the same as before, to the
+bit. The app hands no ship's waves to the floating things yet, so nothing in it changes: no version, no What's new, no guide text.
+
+**For 0840c:** the waves are given in scene coordinates, the speed without the current (`tasks/0840/FLOAT-API.md`, "In a current"); `k`
+now also sets the averaging and the bend, so give the wave's own.
+
+**Left open**
+- A wave of `more` drifts a body by a value that swings about the right mean (`other_drift`), the sea's own by a steady one: up to
+  0.6 m apart after 60 s in a 30 m wave of 0.5 m, with and without a current.
+- The review's own output files in `tasks/0865/a/cores/` are left as they were.
+
+**Tested:** `test_floaters.py` (75, 11 of them new), `test_float_body.py` (12), `test_float_blender.py` (15). **Runs:** one full run (51651009882): one red piece, `ui_test_lift_drawing.py` ("a few ms a step", 25.9 ms on a runner that
+takes 624 ms to draw a step; it does not use this code); that piece run again: green.
+**Model:** Opus · Medium asked – right for this.
 
 ---
 
