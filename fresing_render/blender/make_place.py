@@ -348,7 +348,7 @@ def _put(scene, j: Job):
         hc = MW.collection(tmp)
         ctx = ML.WL.Context(ws)
         age = ws.weather if ws.weather in ML.AGE else "used"
-        with bpy.context.temp_override(scene=tmp), MW.looks_kept():
+        with bpy.context.temp_override(scene=tmp), MW.looks_kept(tmp):
             for kind in MW.W.KIND_IDS:                       # (a look is 30 … 60 ms of nodes: one a step)
                 MW._kept_look(kind, "")
                 yield W4, clock.now

@@ -102,6 +102,8 @@ def _read(text: str):
 def get(scene) -> W.Workshop | None:
     """The workshop of the project (read once per change of its text), or None (none, or its text cannot be read –
     ``error(scene)`` says why). Do not change it: ``copy`` gives one to change."""
+    if _HELD and _HELD[-1][0] is not None and _HELD[-1][0] == scene:
+        return _HELD[-1][1]
     text = state(scene).workshop
     if not text:
         return None
@@ -319,18 +321,40 @@ def _look_for(kind: str, choice: str):
 
 material = _look_for                 # the prototype's name
 
+_HELD: list = []                     # … and the settings read once meanwhile: (scene, workshop)
+_SLOTS: list = [None]                # … and the mesh new ones are copied from
 _KEPT: list = []                     # task 0863c: the looks asked for so far while many parts are written (``looks_kept``)
 
 
 @contextlib.contextmanager
-def looks_kept():
-    """While many parts are written in one go each surface's look is asked once: a town's 1,800 parts asked the same 33
-    looks 61,000 times, 7 of 11 s. Nothing that takes a material away may run inside."""
+def looks_kept(scene=None):
+    """While many parts are written in one go each surface's look is asked once (a town's 1,800 parts asked the same 33
+    looks 61,000 times, 7 of 11 s), ``scene``'s settings are read once, and a new mesh starts as a copy of one that has the
+    slots. Nothing that takes a material away or changes the settings may run inside."""
     _KEPT.append({})
+    _HELD.append((scene, get(scene)) if scene is not None else (None, None))
     try:
         yield
     finally:
         _KEPT.pop()
+        _HELD.pop()
+        if not _KEPT and _SLOTS[0] is not None:
+            bpy.data.meshes.remove(_SLOTS[0])
+            _SLOTS[0] = None
+
+
+def _new_mesh(name: str):
+    """An empty mesh; while many are made (``looks_kept``) with every kind's slot from the start (copied: 31 slots added one
+    by one took 1.3 ms a part in a town)."""
+    if not _KEPT:
+        return bpy.data.meshes.new(name)
+    if _SLOTS[0] is None:
+        _SLOTS[0] = bpy.data.meshes.new("FR workshop slots")
+        for k in W.KIND_IDS:
+            _SLOTS[0].materials.append(_kept_look(k, ""))
+    me = _SLOTS[0].copy()
+    me.name = name
+    return me
 
 
 def _kept_look(kind: str, choice: str):
@@ -412,7 +436,8 @@ def write_mesh(me, part: W.Part) -> None:
     """A part into a mesh with foreach_set (CLAUDE.md 8: fast enough while the mouse moves). The slots are kept: only
     a material the mesh has no slot for yet (a new choice) rewrites them. A material the user put on a surface by hand
     stays on it (``hand_materials``, task 0700)."""
-    hand = hand_materials(me) if len(me.polygons) else {}
+    stood = len(me.polygons) > 0
+    hand = hand_materials(me) if stood else {}
     a = part.arrays()
     n = len(a["co"])
     me.clear_geometry()
@@ -431,12 +456,14 @@ def write_mesh(me, part: W.Part) -> None:
             for kind, choice in a["slots"]]
     have = list(me.materials)
     if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
-        if have:                                 # so every mesh holds a slot for every kind's default from the start
+        if have and stood:                       # so every mesh holds a slot for every kind's default from the start
             SLOTS_CHANGED[0] += 1                # (a new mesh's first slots are no rewrite)
         base = [_kept_look(k, "") for k in W.KIND_IDS]
         extra = [m for m in dict.fromkeys(have + want) if m not in base]
-        me.materials.clear()
-        for m in base + extra:
+        if have != (base + extra)[:len(have)]:
+            me.materials.clear()
+            have = []
+        for m in (base + extra)[len(have):]:
             me.materials.append(m)
         have = base + extra
     where = {m: i for i, m in enumerate(have)}   # the same materials in another order: renumber the faces only
@@ -459,7 +486,7 @@ MADE_OR_DROPPED = [0]               # task 0700: goes up whenever a part's objec
 
 def _new_object(coll, name: str, part: W.Part):
     MADE_OR_DROPPED[0] += 1
-    me = bpy.data.meshes.new(PREFIX + name)
+    me = _new_mesh(PREFIX + name)
     write_mesh(me, part)
     ob = bpy.data.objects.new(PREFIX + name, me)
     ob[TAG] = name
@@ -490,7 +517,7 @@ def _leaf_names(claims: dict) -> set:
 def _put_parts(scene, built: dict, have: dict) -> tuple:
     coll = collection(scene)
     made = changed = 0
-    with looks_kept():
+    with looks_kept(scene):
         for name, part in built.items():
             ob = have.get(name)
             if ob is None:
