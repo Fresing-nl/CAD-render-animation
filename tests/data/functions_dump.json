@@ -3387,7 +3387,7 @@
 ],
 "lesson": "crane:3",
 "since": "0.2.623",
-"changed": "next",
+"changed": "0.2.662",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -3410,7 +3410,7 @@
 "joints.limits"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.662",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -4307,7 +4307,7 @@
 "motion.track_sets"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.662",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

@@ -11,7 +11,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 ANIM = "Machine over a beach"
 
 
-@tour_set("tracksets", "A machine on track sets", "test_tracksets.step", added="next", order=267)
+@tour_set("tracksets", "A machine on track sets", "test_tracksets.step", added="0.2.662", order=267)
 def build_tracksets(b: Build):
     from mathutils import Vector
 
@@ -49,5 +49,5 @@ stop("track_sets", MOTION, "tracksets", "A machine on four track sets",
      "Press Build & play. The machine goes up the ramp and over the rough beach. Each of its four track sets tilts at its own "
      "pivot and lies on the ground, the frame above them stays calm, and every track runs as far as the ground passes under it. "
      "4 Motion > Machines on track sets says how far the pivots left the frame, set by set.",
-     where=places.where("FRESING_PT_track_sets"), animation=ANIM, play=True, since="next", check=_check_track_sets,
+     where=places.where("FRESING_PT_track_sets"), animation=ANIM, play=True, since="0.2.662", check=_check_track_sets,
      auto="clip", order=676)

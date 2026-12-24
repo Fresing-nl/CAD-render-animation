@@ -72,7 +72,7 @@ fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'b
    tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")
 fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator', 'builder'),
    title="Set up a tracked machine: track sets that tilt with the ground", family="machines", panel="FRESING_PT_track_sets",
-   button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="next")
+   button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="0.2.662")
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
    pccheck=("motion.track_drive",), since="0.2.374")

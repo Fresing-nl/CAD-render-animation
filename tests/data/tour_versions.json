@@ -123,8 +123,8 @@
   },
   "findjoints": {
    "added": "0.2.623",
-   "changed": "",
-   "fp": "64ce6e6e618fe255"
+   "changed": "0.2.662",
+   "fp": "a8adc04599fc22bd"
   },
   "fine_sea": {
    "added": "0.2.397",
@@ -150,6 +150,11 @@
    "added": "0.2.657",
    "changed": "",
    "fp": "0eddea024b8710ff"
+  },
+  "free_way": {
+   "added": "0.2.662",
+   "changed": "",
+   "fp": "f1fa2b0893a2cf8d"
   },
   "from_project": {
    "added": "0.2.382",
@@ -460,6 +465,11 @@
    "added": "0.2.87",
    "changed": "0.2.374",
    "fp": "2139685d735ac91e"
+  },
+  "tracksets": {
+   "added": "0.2.662",
+   "changed": "",
+   "fp": "b0698848376a5974"
   },
   "update": {
    "added": "0.2.47",

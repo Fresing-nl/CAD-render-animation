@@ -10,7 +10,7 @@ from ..tour import Build, MOTION, _check, _shot, _update, stop, tour_set
 from .findjoints import clear
 
 
-@tour_set("free_way", "How far a joint goes", "test_mill_cabinet.step", added="next", order=658)
+@tour_set("free_way", "How far a joint goes", "test_mill_cabinet.step", added="0.2.662", order=658)
 def build_free_way(b: Build):
     """The mill as it is imported: nothing moves yet."""
     _shot(b, "@find_joints_left")
@@ -94,8 +94,8 @@ stop("find_joints_left", MOTION, "free_way", "Find joints: what is left out",
      "4 Motion > Joints: click Find joints…. Each row says how far the joint goes and which parts meet there (Z: down until "
      "the end mill meets the table). The two sliding doors are there as a guess, not ticked. Below the list: 5 parts touch "
      "nothing – click RELEASE BUTTON: it shows in the view, and it goes along with the spindle housing.",
-     where=places.where("FRESING_PT_joints"), since="next", setup=_open, check=check_found, order=1048)
+     where=places.where("FRESING_PT_joints"), since="0.2.662", setup=_open, check=check_found, order=1048)
 stop("joint_limits", MOTION, "free_way", "Find the limits of a joint",
      "4 Motion > Joints with the Z joint picked: click Find the limits. Min and Max become −92 and 420 mm; the line under the "
      "button says why: the end mill meets the table, and the rail ends. Tick Leave 5 mm and click again: −87 mm.",
-     where=places.where("FRESING_PT_joints"), since="next", setup=_setup_limits, check=check_limits, order=1049)
+     where=places.where("FRESING_PT_joints"), since="0.2.662", setup=_setup_limits, check=check_limits, order=1049)

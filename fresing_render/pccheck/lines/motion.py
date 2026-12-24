@@ -77,7 +77,7 @@ def joints_find(ctx):
     return check_crane(ctx.fresh(CRANE_A))
 
 
-@line("joints.find_left", "Find joints: what touches nothing, and how far each one goes", "next",
+@line("joints.find_left", "Find joints: what touches nothing, and how far each one goes", "0.2.662",
       what="The mill in its enclosure: the release button goes along with the spindle, both sliding doors are proposed as a "
            "guess, five parts that touch nothing are listed, and the spindle goes down until its end mill meets the table",
       order=527)
@@ -86,7 +86,7 @@ def joints_find_left(ctx):
     return check_found(ctx.fresh(MILL_CABINET))
 
 
-@line("joints.limits", "Joints: Find the limits", "next",
+@line("joints.limits", "Joints: Find the limits", "0.2.662",
       what="How far the mill's Z goes until something touches becomes its Min and Max (−92 … 420 mm), with 5 mm left when "
            "that is ticked", order=528)
 def joints_limits(ctx):
@@ -1401,7 +1401,7 @@ def cables_second_end(ctx):
     return note
 
 
-@line("motion.track_sets", "A machine on track sets over a ramp and a beach", "next",
+@line("motion.track_sets", "A machine on track sets over a ramp and a beach", "0.2.662",
       what="The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the "
            "Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a "
            "rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
