@@ -344,6 +344,11 @@ def main(argv=None) -> int:
                 os.remove(os.path.join(user_res, "config", "fresing_start.json"))
             except OSError:
                 pass
+        if key == "locations":                       # task 0819: begins with the first start's own folders – "liftingmake"
+            try:                                     # before it in the same job left its test folder as the user's
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
         if key == "locations":                       # task 0873a: a first start too – without the folders another test in
             try:                                     # the job left ("liftingmake" stores its own temporary library)
                 os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
@@ -356,6 +361,11 @@ def main(argv=None) -> int:
                 pass
         if key == "locations":                       # task 0863e: begins as a new user too – "liftingmake" and "panel"
             try:                                     # before it in the job point the own folders at a temporary one
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0846d: its first check is a new user's folders – what a test
+            try:                                     # before it in the job chose (liftingmake: its own folder) goes
                 os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
             except OSError:
                 pass
