@@ -225,10 +225,23 @@ def s_cancelled():
 # an existing user after an update
 # ---------------------------------------------------------------------------
 
+def _recent(w, tour, few=4):
+    """The newest version after which ``few`` test models or more are new or changed, and a function too. Not a fixed one:
+    since 0.2.150 every model had changed, so the test made all 100 of them – 9 minutes of its 10 – and no longer showed
+    that the others are left alone."""
+    now = w.version()
+    been = {v for ts in tour.SETS.values() for v in (ts.added, ts.changed) if v and v[0].isdigit()}
+    for v in sorted(been, key=lambda v: [int(q) for q in v.split(".")], reverse=True):
+        n = sum(bool(w.core.mark(ts.added, ts.changed, v, now)) for ts in tour.SETS.values())
+        if n >= few and w.functions_new(v):
+            return v
+    return "0.2.150"
+
+
 @step
 def s_update():
     w, tour = mod("blender.welcome"), mod("blender.tour")
-    older = os.environ.get("START_TEST_SINCE", "0.2.150")
+    older = os.environ.get("START_TEST_SINCE") or _recent(w, tour)
     st = w.core.fresh()
     st.update(last_run=older)
     st["welcome"]["done"] = True
@@ -241,7 +254,8 @@ def s_update():
     check("What's new lists the functions added or improved since then",
           bool(funcs) and all(w.core.in_range(f.since if k == "new" else f.changed, older, w.version())
                               for f, k in funcs), [f.id for f, _k in funcs])
-    check("... and the new and changed test models", [ts.id for ts, _k in sets] == want and want, want)
+    check("... and the new and changed test models, not all", [ts.id for ts, _k in sets] == want
+          and 0 < len(want) < len(tour.SETS), (older, want))
     log("What's new:", [f"{f.id} ({k})" for f, k in funcs], "sets:", [f"{ts.id} ({k})" for ts, k in sets])
     STATE["sets"] = want
     with override():

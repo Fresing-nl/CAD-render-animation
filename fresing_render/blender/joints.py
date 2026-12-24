@@ -364,6 +364,16 @@ def apply_limits(j, model_size: float = 10.0, clamp: bool = True) -> None:
             write_coupling(j.id_data, j)
 
 
+def set_limits(j, lo: float, hi: float) -> None:
+    """The joint's lowest and highest value (rad / m) at once, switched on (task 0852j): one look at the slider instead of
+    one per field."""
+    if j.kind == "ROTATE":
+        _set_raw(j, use_limits=True, rot_min=lo, rot_max=hi)
+    else:
+        _set_raw(j, use_limits=True, slide_min=lo, slide_max=hi)
+    apply_limits(j, _model_size(j.id_data))
+
+
 # ---------------------------------------------------------------------------
 # couplings: one joint follows another
 # ---------------------------------------------------------------------------
@@ -2941,6 +2951,8 @@ def rename(scene, j, old: str) -> None:
     tracks.joint_renamed(scene, old, j.name)
     from . import lead_motions                    # lead motions' rows (task 0309)
     lead_motions.joint_renamed(scene, old, j.name)
+    from . import track_ride                      # a machine on track sets that rides on it (task 0868a)
+    track_ride.joint_renamed(scene, old, j.name)
     for x in scene.fresing.joints:                # task 0857b: what a refused number goes back to names its leaders
         if x.get(GOOD):
             _note_good(scene, x)
@@ -3010,7 +3022,8 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
+SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+             "fr_tset", "fr_tset_old", "fr_tset_seat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 
 def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[dict]:

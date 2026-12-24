@@ -96,11 +96,14 @@ shapes of the parts, and names such as hinge, slewing bearing, rail, carriage, r
    them; with nothing selected, at the whole model.
 2. A window lists what it found, and every row has an arrow on the model: a **ring** turns, a **straight arrow** slides.
    **Green** = ticked, **yellow** = ticked, but with a doubt (the row says which), **red** = not ticked. Click a row to
-   see the parts it moves.
+   see the parts it moves. Under it stands **how far it goes** each way, and what ends it: "−92.0 mm (END MILL meets
+   TABLE) … +420.0 mm (the end of LINEAR RAIL Z)".
 3. Tick what is right and take the tick off what is not. A joint that only a **name** speaks for is not ticked: look at it
    first. Where it has two answers for one place they stand side by
    side: only one can be ticked.
-4. Click **Make the ticked**. All joints, cylinders and mechanisms are made in one go; one <kbd>Ctrl</kbd>+<kbd>Z</kbd>
+4. **Set these ways as the limits** (ticked) gives every joint its Min and Max from those lines; **Leave 5 mm** stops
+   5 mm before the parts touch.
+5. Click **Make the ticked**. All joints, cylinders and mechanisms are made in one go; one <kbd>Ctrl</kbd>+<kbd>Z</kbd>
    takes them all away again.
 
 <img class="small" src="img/view_find_joints.png" alt="The test crane with the arrows of Find joints: a yellow ring round the boom's pin, green arrows on the luffing cylinder, a red arrow on the trolley">
@@ -108,13 +111,39 @@ shapes of the parts, and names such as hinge, slewing bearing, rail, carriage, r
 
 Nothing is made or saved until you click Make; **Cancel** or <kbd>Esc</kbd> ends it. Joints you already have are not
 proposed again. Has a joint of yours only **part** of a movement, the row says so – "'Mine' already moves part of it" –
-and is not ticked: made as well, the two add up. **Limits are not found**: type each joint's Min and Max afterwards. When you do not tick a joint that
+and is not ticked: made as well, the two add up. When you do not tick a joint that
 another one rides on, the other one stands on the base – the line at the bottom of the main window says so. On a very big
-model it takes some seconds; you can go on working, and **Stop** ends it.
+model it takes some seconds; you can go on working, and **Stop** ends it. While it works out how far the joints go, Stop
+shows the list with what is known so far.
+
+**"5 parts touch nothing"**: under the list stand the parts the app could not place by their contacts – a button drawn
+1.7 mm off its housing, a control panel beside a machine. Each goes with the part nearest to it: "moves along with …" or
+"stands still, next to …". Click one to see it. When it is wrong: after Make click the part in the view, open the joint's
+**Set-up** and press **Add** or **Remove**.
+
+**Sliding doors** – two parts that touch only each other, one the mirror of the other, beside a rail or an opening – are
+proposed as **a guess** and never ticked by themselves: nothing in the model holds them, so look first.
 
 The answer is the same wherever the model stands and however it is turned. Move or turn the whole model while the window
 is open and its joints come along, where the arrows show. When its parts changed meanwhile (a model update), Make
 makes nothing and asks you to click **Look again**.
+
+<a id="joint-limits"></a>
+**Find the limits: how far a joint goes**
+
+For a joint you already have, the app works out from the shapes how far it goes each way until something touches.
+
+1. Click the joint in the list and click **Find the limits**, under its Limits. Everything that rides on the joint goes
+   along. **Stop** ends it.
+2. **Min** and **Max** are set, and the line under the button says which parts meet: "−60.0 mm (SPINDLE meets STOCK) …
+   +500.0 mm (the end of LINEAR RAIL Z)". A slide also ends where the rail it runs on ends.
+3. Tick **Leave 5 mm** first to stop 5 mm before the parts touch.
+
+"Nothing in the way" on one side: that side keeps the limit it has (a slide without one gets 10 m). A spindle that turns all
+the way round gets none. Left out are parts that give way or move by themselves – cylinders, the links of a mechanism,
+hoses, cables, drag chains, way covers, joints that follow this one –, and a cutter may go into its workpiece. Where a
+cylinder moves the part, the joint also ends where its stroke does. The limits hold for how everything else stands **now**: move another joint and
+click again.
 
 **Two or more joints on one subassembly**
 

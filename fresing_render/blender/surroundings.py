@@ -98,6 +98,7 @@ def wanted(s) -> str:
 GROUND_BACKGROUNDS = ("SKY", "HDRI")
 LOOK_KINDS = GROUND_BACKGROUNDS + ("DECK", "QUAY")          # the backgrounds with the row Real / Plain (task 0638)
 LOOKED = ("GROUND", "DECK", "QUAY")
+SHIP_KINDS = ("DECK", "QUAY")                                # the backgrounds with the app's work vessel (task 0837b)
 
 
 def real_look(s) -> bool:
@@ -225,6 +226,8 @@ def _layout_args(scene, s, kind: str, root) -> dict:
     if kind not in LOOKED or (kind != "GROUND" and not real_look(s)):
         return {}
     out = {"look": "REAL"}
+    if kind in SHIP_KINDS:
+        out["ship"] = _ship().current(s)          # task 0837b: how the ship is painted and set up
     if kind == "DECK":
         return out
     if kind == "QUAY":
@@ -263,6 +266,10 @@ def _settings_key(s, kind: str) -> dict:
         key["detail"] = s.env_detail
         if kind == "QUAY":                       # task 0815: how much stands on it
             key["things"] = int(s.env_things)
+        if kind in SHIP_KINDS:                   # task 0837b: her shape; her colours are set in place
+            shape = _ship().shape_key(s)
+            if shape:
+                key["ship"] = shape
         if kind != "DECK":
             hole = _hole_key(s.id_data)
             if hole:
@@ -316,6 +323,11 @@ def _settings_key(s, kind: str) -> dict:
     if kind == "PHOTO":
         key.update(photo=_photo_path(s), height=round(s.photo_height, 3))
     return key
+
+
+def _ship():
+    from . import ship
+    return ship
 
 
 def _vessel():
@@ -396,6 +408,8 @@ def ensure(scene, s, replace: bool = False) -> None:
         if not _sea_values(scene, s, kind, root, key):   # task 0554: Hs, Tp, a type: the sea's numbers in place
             _rebuild_sea(scene, s, kind, root)   # task 0402: a new ocean type builds only the sea again
         stale = False
+    if kind in SHIP_KINDS and not stale and _ship().paint_needs_build(scene, s, root):
+        stale = True                             # task 0837b: her materials are from before they read a colour
     if stale:
         _build(scene, s, kind, key, models)
         root = root_object()
@@ -632,7 +646,8 @@ def clear(scene, kind: str = "") -> None:
     if root is not None and root.get("fr_kind") == "SHOWROOM":
         showroom_looks.drop()
     if root is not None:
-        for k in ("fr_kind", "fr_key", "fr_models", "fr_far", "fr_misfit", BOW_KEY, "fr_env_pack"):
+        for k in ("fr_kind", "fr_key", "fr_models", "fr_far", "fr_misfit", BOW_KEY, "fr_env_pack", "fr_ship_words",
+                  "fr_ship_long"):
             if k in root:
                 del root[k]
 
@@ -775,6 +790,8 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
                     ob[outdoor_looks.HOLE] = ((x1 - x0) / 2, (y1 - y0) / 2, 0.0)
                     ob[outdoor_looks.HOLE + "_at"] = ((x0 + x1) / 2 - root.location.x, (y0 + y1) / 2 - root.location.y, 0.0)
                     ob[outdoor_looks.HOLE + "_tint"] = tint
+        if lay.ship is not None or lay.moored is not None:       # task 0837b
+            _ship().built(scene, s, lay, col, root)
         if lay.stand is not None:                # task 0643: the brand, its people and plants, each side's rule
             showroom_looks.finish(scene, lay, made, col, root)
         if pack:
@@ -814,6 +831,8 @@ def _update_live(scene, s, root) -> None:
     far = float(root.get("fr_far", 0.0))
     if far > 0:
         fix_clip(scene, far)
+    if root.get("fr_kind") in SHIP_KINDS and real_look(s):
+        _ship().paint(scene, s)                    # task 0837b: her colours, in place
     _update_under_water(scene, s, root)            # task 0081: the seabed's motion, the water's light
     if root.get("fr_kind") in S.SEA_KINDS:
         _work().sync(scene)                        # task 0154: the vessel's channels follow the panel
@@ -2899,7 +2918,7 @@ def _measure_waterlines(scene, s, kind: str, root, level: float) -> list:
     if kind == "DECK":
         mn, mx = np.array(root["fr_min"]), np.array(root["fr_max"])
         lay = S.build("DECK", tuple(float(v) for v in np.maximum(mx - mn, 0.05)), s.env_detail, s.water_level,
-                      look=s.env_look)
+                      look=s.env_look, ship=_ship().current(s))
         if lay.ship is not None:                       # task 0638: the real hull's own waterline
             return [np.array(lay.ship.outline(), float)]
         box = next((bx for bx in lay.parts.get("structure", []) if isinstance(bx, S.Box) and bx.mat == "hull"), None)

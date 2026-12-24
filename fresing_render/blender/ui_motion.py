@@ -10,7 +10,8 @@ import math
 
 import bpy
 
-from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, queue, real_speed, ui, workspaces
+from . import (animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, real_speed, ui,
+               workspaces)
 from . import units_fields as UF
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
@@ -445,6 +446,8 @@ def _draw_joints(context, layout, s):
                 else:
                     row.prop(j, "slide_min", text="")
                     row.prop(j, "slide_max", text="")
+            if not j.follows:
+                ops_free_way.draw(box, context, j)           # task 0852j: from the shapes
         row = box.row(align=True)                    # task 0856e: how fast the real machine moves it (0 = not known)
         if j.kind == "ROTATE":
             UF.prop(row, j, "real_turn", "Real speed")
