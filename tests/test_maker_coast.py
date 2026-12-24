@@ -222,6 +222,23 @@ def test_the_sea_bed_and_the_detailed_floor_stay_under_the_ground():
     assert top < float(t.h[: t.h.shape[0] // 2].min())
 
 
+@pytest.mark.parametrize("up, spot", [(0.4, 0.4), (5.0, 0.0)])
+def test_the_level_spot_lies_at_the_machines_own_height(up, spot):
+    """Task 0834c's rule on the beach: the ground comes to the machine – but never as a hill of metres."""
+    scene = fresh()
+    root = build.model_roots(scene)[0]
+    root.location.z += up
+    bpy.context.view_layer.update()
+    low = MT._pad_z(scene, None)
+    assert abs(low - up) < 0.01
+    notes = MC.make(scene, C.Coast(**SMALL))
+    t = MT.current(scene)
+    pad, c = t.stamp(MT.PAD), MC.current(scene)
+    assert abs(pad.z - spot) < 0.01
+    assert abs(float(t.height(np.array([c.at[0]]), np.array([c.at[1]]))[0]) - spot) < 0.02
+    assert any("Dry beach puts it on the sand" in n for n in notes) == (spot != low and up > MC.MOUND)
+
+
 def test_without_a_machine():
     scene = fresh(None)
     assert bpy.ops.fresing.coast_make(along=100.0, sea=60.0, bars=0, plants=False, entrance=False, gap=False, beyond=False) == {"FINISHED"}

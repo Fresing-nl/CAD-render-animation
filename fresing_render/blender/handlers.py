@@ -14,7 +14,7 @@ from __future__ import annotations
 import bpy
 from bpy.app.handlers import persistent
 
-from . import backups, build, logic
+from . import backups, build, logic, panel_cache
 
 _OWNER = object()
 _IGNORE: set[str] = set()
@@ -118,6 +118,8 @@ def _only_selection(depsgraph) -> bool:
 
 @persistent
 def _on_depsgraph(scene, _depsgraph=None):
+    if _depsgraph is None or _depsgraph.id_type_updated("COLLECTION"):
+        panel_cache.changed()                # an object came, went, was re-parented or hidden (task 0875a)
     logic.drop_driven()                      # parents / drivers may have changed (Hide's map of decals, task 0415 V2)
     if not logic.tree_kept():
         pass                                 # nothing to drop: the updates are not looked at (a joint drag, task 0326)

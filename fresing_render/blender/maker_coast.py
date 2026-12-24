@@ -38,6 +38,8 @@ FARM_ID = "beach_farm"           # the farm track's behind the dunes
 WHERE = {"DRY": "on the dry beach", "WATER_LINE": "at the water line", "IN_WATER": "in about 1 m of water",
          "INLAND": "on the land behind the dunes"}
 
+MOUND = 2.0                      # m: a machine further over or under the beach gets no hill of its own; the words say so
+
 TIMES: dict = {}
 _WET: dict = {}                  # "beach" -> (what it was worked out from, how wet the tide left it)
 _EDGE: dict = {}                 # terrain collection pointer -> (x, y, z) of the points on its edge as last written
@@ -92,7 +94,11 @@ def make(scene, c: C.Coast) -> list:
             MS.remove_layer(scene, lid)
     t = C.make(c)
     if rect is not None and _on(rect, c.at):         # level under the machine, no paint: it stands where it stood
-        t.add_stamp(T.Pad(rect=rect, z=0.0, margin=1.5, slope=8.0, slot=-1, id=MT.PAD))
+        z = MT._pad_z(scene, None)                   # (task 0834c: at the height the machine stands on)
+        if abs(z) > MOUND:
+            notes.append(f"the machine stands {abs(z):.1f} m {'over' if z > 0 else 'under'} the beach: Dry beach puts it on the sand")
+            z = 0.0
+        t.add_stamp(T.Pad(rect=rect, z=z, margin=1.5, slope=8.0, slot=-1, id=MT.PAD))
     notes += _tracks(t, c)
     want = [("grass", C.GRASS_LAYER, 0), ("bush", C.BUSH_LAYER, 1)] if c.plants else []
     ids = _free_ids(MS, scene, len(want))

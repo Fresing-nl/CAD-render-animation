@@ -75,6 +75,8 @@ A fourth followed on 24 December: the train sent the task back for a conflict in
 `tasks/layout/0873a.md`.
 It went red on the real-app test `locations`: a first-start test that found the folders `liftingmake` had stored before it in the same
 job. My new test changed which tests share a job. `tools/ci_real_app.py` now takes that settings file away first (the two together: red without it, 17 of 17 with it), so a fifth full run.
+A sixth followed late on 24 December: sent back again, now for a conflict in `maker_terrain.make` with 0834c (the ground starts at the
+machine's own height). Both stay; the beach's level spot under the machine follows the same rule up to 2 m, and says so in words beyond that.
 **For the lead:** that test builds every tour set changed since 0.2.150, so it grows with each release (350, 435, 475 s recorded; 584 s with all
 14 checks passed on the web machine, about 5 s of it the beach). It will stop trains now and then: let it start from a newer version, or cut
 it in two.
