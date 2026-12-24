@@ -340,6 +340,11 @@ def _work():
     return vessel_work
 
 
+def _shore():
+    from . import shore
+    return shore
+
+
 def _wake():
     from . import wake
     return wake
@@ -421,7 +426,8 @@ def ensure(scene, s, replace: bool = False) -> None:
 
 SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
                  "fine", "fade", "wcur", "bed", "wk")
-SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways")
+SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways",
+             "shore_net")
 
 
 def _sea_only(root, key: str, models: str, scene) -> bool:
@@ -544,7 +550,7 @@ def _sea_values(scene, s, kind: str, root, key: str) -> bool:
         want.add("hull_foam")
     if _spray_wind(s) is not None:
         want.add("spray")
-    if set(have) - set(UNDER_ROLES) != want:
+    if set(have) - set(UNDER_ROLES) - {"shore_net"} != want:
         return False
     if kind == "SEA" and "seabed" not in have:
         return False
@@ -2519,12 +2525,15 @@ def _water_shader(t: _NT, mat):
     field = sea_core.foam_field(own, bft, toward) if (foam_on and own) else None
     height, F = None, None
     damp = _wake().damping(own + swell) if wk else [(0, 0.0)] * len(rows)
+    sh = _shore().Shade(b, json.loads(mat["fr_shore"])) if mat.get("fr_shore") else None       # task 0842b: the surf
     grads, strain = {}, None          # (task 0838b: one sum per group of rows: the calm lane damps the short waves)
     for i, row in enumerate(own + swell):
         a, dx, dy, k, ph = row[:5]
         p = _row_phase(b, P, row)
         c = b.math("COSINE", p)
         f = fade(2 * math.pi / k)
+        if sh is not None:
+            f = sh.slope(i, f)
         g = b.vec("MULTIPLY", (a * k * dx, a * k * dy, 0.0), b.math("MULTIPLY", c, f))
         grp = damp[i][0]
         grads[grp] = g if grp not in grads else b.vec("ADD", grads[grp], g)
@@ -2555,6 +2564,8 @@ def _water_shader(t: _NT, mat):
         normal = b.vec("NORMALIZE", b.vec("CROSS_PRODUCT", tx, ty))
     else:
         normal = b.vec("NORMALIZE", b.vec("SUBTRACT", (0.0, 0.0, 1.0), grad)) if grad is not None else None
+    if sh is not None and normal is not None:
+        normal = sh.normal(normal)
     tile_foam = None
     if fine:
         # task 0404: the short waves are the FFT tiles' (their heights as a bump; the noise ripples are not drawn)
@@ -2594,6 +2605,8 @@ def _water_shader(t: _NT, mat):
     # light through the thin top of a crest
     sig = math.sqrt(sum(r[0] ** 2 for r in own) / 2.0) if own else 1.0
     crest = b.ramp(height, 1.0 * sig, 3.0 * sig, 0.0, 0.55, smooth=True) if height is not None else 0.0
+    if sh is not None:
+        crest = b.math("MULTIPLY", crest, sh.open)
     deep = tuple(mat.get("fr_deep", sea_core.DEEP))          # task 0402: an ocean type's water colour
     glow = tuple(mat.get("fr_scatter", sea_core.SCATTER))
     lit = tuple(d + s for d, s in zip(deep, glow))
@@ -2621,6 +2634,10 @@ def _water_shader(t: _NT, mat):
             b.put(n.inputs["Vector"], co)
             b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
+    if sh is not None:                   # task 0842b: white caps out at sea, breakers on the shore
+        surf = sh.foam(co, time)
+        foam = surf if foam is None else b.math("MAXIMUM", b.math("MULTIPLY", foam, sh.open), surf)
+        col, normal = sh.colour(t, col, lit), sh.lumpy(normal)
     if wk:
         foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
     if work and foam_on:                 # task 0154: the thrusters' jets
@@ -2637,9 +2654,11 @@ def _water_shader(t: _NT, mat):
     if wk:
         rough = b.math("MULTIPLY", rough, lie(_wake().CALM["gloss"]))
     if foam is not None:
-        col = _mix_color(t, foam, col, sea_core.FOAM)
+        col = _mix_color(t, foam, col, sea_core.FOAM if sh is None else sh.white(t, sea_core.FOAM))
         rough = b.ramp(foam, 0.0, 1.0, rough, 0.6)
     p = _principled(t, col, rough, normal=normal, IOR=1.333)
+    if sh is not None:
+        p = sh.clear(t.nt, p, foam)
     return p
 
 
@@ -2669,7 +2688,7 @@ def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool,
 def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swell=(), weather: bool = False,
                     wake: bool = False, cut: bool = False, work: dict | None = None, own=None, chop: float = 0.0,
                     spec_key: str = "", spec=None, fine: dict | None = None,
-                    foam_fade: float = WAKE_FADE) -> bpy.types.Material:
+                    foam_fade: float = WAKE_FADE, shore: str = "") -> bpy.types.Material:
     """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's.
     ``spec`` (task 0402): its colours, ripples and its own white caps' threshold. ``fine`` (task 0404, ``_fine``): the
     FFT tiles' bake; ``foam_fade``: the sea's Foam fade (s; the wake's foam fades with it)."""
@@ -2682,7 +2701,8 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
             f"{' wake2' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
             f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
-            f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
+            f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}"
+            f"{' shore ' + _rows_hash(shore) if shore else ''}")
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and _kept("water", mat):
         return mat
@@ -2690,7 +2710,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     if taken is not None:
         mat = taken
     elif mat is None:
-        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
+        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
         mat = _spare_water(foam, moving, weather, wake, cut, bool(work), sig)
         if mat is not None:
             mat.name = name
@@ -2707,7 +2727,11 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     mat["fr_n_own"] = len(own)
     mat["fr_chop"] = float(chop)
     mat["fr_moving"] = bool(moving)
-    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
+    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
+    if shore:
+        mat["fr_shore"] = shore                                 # task 0842b
+    elif "fr_shore" in mat:
+        del mat["fr_shore"]
     mat["fr_fine"] = json.dumps(fine) if fine else ""           # task 0404
     mat["fr_foam_fade"] = float(foam_fade)
     for k in ("fr_deep", "fr_scatter", "fr_ripples", "fr_foam_th"):      # task 0402: an ocean type's look
@@ -3667,7 +3691,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
                           and outline is not None,
                           cut=cut,
                           work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
-                          fine=fine, foam_fade=fade)
+                          fine=fine, foam_fade=fade, shore=_shore().about(scene) if detailed else "")
     if into:
         ob = into["sea"]
         if me.materials[0] != mat:
@@ -3696,6 +3720,8 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
         ng = _waves_group(label, own + swell_rows, chop, moving, near, fine)
         if mod.node_group != ng:
             mod.node_group = ng
+    _shore().put_on(scene, ob, col, root, {"rows": own + swell_rows, "near": near, "chop": chop, "moving": moving,
+                                           "fine": fine, "detailed": detailed})      # task 0842b
     if outline is None:
         for k in ("fr_wake", "fr_wake_flip", "fr_wake_v"):
             if k in ob:
