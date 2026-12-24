@@ -866,6 +866,11 @@ class Bed:
         for k, m in enumerate(mats):
             if k >= len(me.materials):
                 me.materials.append(m)
+        # (flat faces: smoothed with its sloping foot, the bed's last metre was shaded darker or lighter – a line on the seabed)
+        sharp = me.attributes.get("sharp_face") or me.attributes.new("sharp_face", "BOOLEAN", "FACE")
+        sharp.data.foreach_set("value", np.ones(len(f), bool))
+        if self.seabed is not None:                               # (its few mm of foot over the seabed take the light as the seabed does)
+            me.normals_split_custom_set([(0.0, 0.0, 1.0)] * f.size)
         rim_ = me.attributes.new("fr_rim", "FLOAT", "POINT")               # 1 at the foot: there it thins out (soil_look)
         rim_.data.foreach_set("value", np.r_[np.zeros(len(co) - len(edge)), np.ones(len(edge))].astype(np.float32))
         self.ob.location = (a * s, c * s, self.z)

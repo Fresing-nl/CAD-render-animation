@@ -454,6 +454,8 @@ def test_on_the_seabed(sc, detailed):
     assert under(x0 - 3, y0 - 3) and under(x1 + 3, y1 + 3)                      # (and nowhere else)
     # not dug, it looks as the seabed does (task 0861c)
     m = r.pool.mesh.materials[0]
+    up = [tuple(round(v, 3) for v in n.vector) for n in r.bed.ob.data.corner_normals]
+    assert set(up) == {(0.0, 0.0, 1.0)}                                         # (its foot shades like the seabed: no line round the bed)
     assert "in the seabed" in m.name and any(n.bl_idname == "ShaderNodeTexCoord" and n.object == bed for n in m.node_tree.nodes)
 
 
