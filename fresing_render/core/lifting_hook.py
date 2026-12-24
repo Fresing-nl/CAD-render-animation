@@ -623,7 +623,7 @@ def horn_tops(hook: Hook, plan: Plan, sides, pulls, forces) -> tuple:
 # ---------------------------------------------------------------------------------------------------------------------
 # drawn
 
-SLOTS = ("textile", "steel", "fittings", "pads")     # ``blender/lifting_wrap.PIECES``
+SLOTS = ("textile", "steel", "fittings", "pads", "welds")     # ``blender/lifting_wrap.PIECES``
 NEAR, FAR = 1, 2                                     # ``props_scale``'s levels
 RING = {NEAR: (14, 12), FAR: (4, 5)}                 # points round a ring's end, round its bar
 

@@ -322,9 +322,12 @@ def _principled_of(nt):
     return None
 
 
-def painted(src, process: str, rust: dict):
-    """A copy of the painted part's material with the ripples in its normal and worn, rusty toes."""
+def painted(src, process: str, rust: dict, deep: float = 1.0):
+    """A copy of the painted part's material with the ripples in its normal and worn, rusty toes. ``deep``: how much deeper
+    the ripples are than an ordinary weld's (task 0825a: the short, thick welds of lifting gear)."""
     look = {"v": LOOK_VERSION, "process": process, "toes": round(float(rust.get("toes", 0.0)), 3)}
+    if deep != 1.0:
+        look["deep"] = round(float(deep), 2)
     sig = source_signature(src)
     name = f"{PREFIX}paint {src.name if src is not None else 'none'} " + \
         hashlib.md5(json.dumps(look, sort_keys=True).encode()).hexdigest()[:6]
@@ -349,7 +352,8 @@ def painted(src, process: str, rust: dict):
         u, v = _uv(b)
         pitch = core.RIPPLE.get(process, 0.0016)
         h, across = _ripple_height(b, u, v, pitch, CHEVRON.get(process, 0.8))
-        bump = b.node("ShaderNodeBump", -200, -600, Strength=0.45, Distance=pitch * 0.18)
+        bump = b.node("ShaderNodeBump", -200, -600, Strength=0.45 if deep == 1.0 else 1.0,
+                      Distance=pitch * 0.18 * deep)
         b.put(bump.inputs["Height"], h)
         sock = bsdf.inputs["Normal"]
         if sock.is_linked:

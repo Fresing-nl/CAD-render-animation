@@ -19,13 +19,17 @@ import numpy as np
 from . import sling_standard as _SS
 
 
+PER_CORNER = ("corner", "weld")               # the attributes with a row per triangle corner, not per vertex
+
+
 @dataclass
 class Mesh:
     verts: np.ndarray                         # (n, 3) float, m
     tris: np.ndarray                          # (m, 3) int
     points: dict = field(default_factory=dict)     # named points of the item (its own frame, m): seats, pins, ends
     attrs: dict = field(default_factory=dict)      # per-vertex attributes (the chain tube's ``along``); "corner"
-    #                                           (task 0825a) = the normals per triangle corner, (3 m, 3)
+    #                                           (task 0825a) = the normals per triangle corner, (3 m, 3);
+    #                                           "weld" = metres along a weld, 0 … 1 across it, (3 m, 2)
     look: np.ndarray | None = None            # (m,) task 0825a: what each triangle is made of (``gear_hardware.BODY`` …)
 
     @property
@@ -76,6 +80,8 @@ def join(*parts: Mesh) -> Mesh:
         from . import gear_hardware as HW
         m.attrs["corner"] = np.vstack([p.attrs["corner"] if "corner" in p.attrs else
                                        HW.crisp(Mesh(p.verts, p.tris)).attrs["corner"] for p in parts])
+    if any("weld" in p.attrs for p in parts):
+        m.attrs["weld"] = np.vstack([p.attrs.get("weld", np.zeros((3 * len(p.tris), 2))) for p in parts])
     return m
 
 

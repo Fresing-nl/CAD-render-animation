@@ -170,7 +170,7 @@ def by_look(m: SH.Mesh) -> list:
         on = m.look == k
         T = m.tris[on]
         use, T = np.unique(T, return_inverse=True)
-        at = {q: (a[np.repeat(on, 3)] if q == "corner" else a[use]) for q, a in m.attrs.items()}
+        at = {q: (a[np.repeat(on, 3)] if q in SH.PER_CORNER else a[use]) for q, a in m.attrs.items()}
         out.append((int(k), SH.Mesh(m.verts[use], T.reshape(-1, 3), {}, at, m.look[on])))
     return out
 
@@ -259,21 +259,63 @@ def bolt(d: float, grip: float, lv: int = NEAR, nut: bool = True) -> SH.Mesh:
     return _whole(parts)
 
 
+RIPPLE = 0.0024                # m between two ripples in the weld's look (``weld_looks``, by hand); "weld" is counted in them
+_TUCK = 0.03                   # of the leg: the weld's toes lie this far under the two plates, so no edge stands free
+
+
+def _fillet(P, up, off, leg: float, closed: bool, lv: int) -> SH.Mesh:
+    """A fillet weld over the points ``P`` (m, 3) of the corner between two plates: from each it runs ``leg`` along ``up``
+    on the one plate and ``leg`` along ``off`` on the other ((m, 3), unit), a little proud between them. Its ripples are
+    no geometry: ``attrs["weld"]`` (per triangle corner) = metres along it, 0 … 1 across it, for the look to draw them."""
+    P, up, off = (np.asarray(x, float) for x in (P, up, off))
+    n, near = len(P), lv == NEAR
+    mid = P + 0.45 * leg * (up + off)
+    d = np.linalg.norm(np.diff(np.vstack([mid, mid[:1]]) if closed else mid, axis=0), axis=1)
+    U = np.r_[0.0, np.cumsum(d)]                                     # along the weld's middle
+    q = 2 * math.pi * U[:n] / max(U[-1], 1e-12)
+    many = max(2, int(U[-1] / (9 * leg)))                            # a hand's unevenness, the same every time
+    size = np.ones(n) if not near else 1 + 0.035 * np.sin(many * q + 0.7) + 0.025 * np.sin((2 * many + 1) * q)
+    if not closed:                                                   # it runs out at its ends
+        size = size * (0.55 + 0.45 * _ease(np.minimum(U[:n], U[-1] - U[:n]) / (0.9 * leg)))
+    v = np.linspace(0, 1, 5 if near else 3)
+    a = P + (leg * size)[:, None] * up - _TUCK * leg * off
+    b = P + (leg * size)[:, None] * off - _TUCK * leg * up
+    out = (up + off) / np.linalg.norm(up + off, axis=1)[:, None]
+    proud = (0.16 * leg * size)[:, None, None] * np.sin(np.pi * v)[None, :, None] * out[:, None]
+    R = a[:, None] + (b - a)[:, None] * v[None, :, None] + proud
+    R = np.concatenate([R, (P - 0.12 * leg * out)[:, None]], 1)      # (its back, in the plates)
+    m = loft(R, closed, look=WELD)
+    k = R.shape[1]
+    pitch = min(max(0.35 * leg, 0.0014), 0.004)                      # a bigger weld has bigger ripples
+    far = max(1, round(U[-1] / pitch)) * RIPPLE                      # a whole number of them: no seam where it closes
+    hand = 0.6 * RIPPLE * (np.sin((many + 1) * q) + 0.6 * np.sin((3 * many + 2) * q + 1.1) - 0.6 * math.sin(1.1)) if near else 0.0
+    u, w = np.r_[U[:n] / max(U[-1], 1e-12) * far + hand, 0.0, far], np.r_[v, 0.5]     # (never quite evenly spaced)
+    ring = np.where(m.tris < n * k, m.tris // k, n + m.tris - n * k)
+    uu = u[ring]
+    if closed:
+        uu[(ring == 0) & (ring == n - 1).any(1)[:, None]] = far
+    m.attrs["weld"] = np.stack([uu, np.where(m.tris < n * k, w[m.tris % k], 0.5)], 2).reshape(-1, 2)
+    return crisp(m, 60.0)
+
+
 def bead(path, leg: float, closed: bool = False, lv: int = NEAR, out=None, most: int = 60) -> SH.Mesh:
-    """A weld bead along ``path`` (m, 3: the corner between the two plates), ``leg`` high: a ridge with the scales the
-    welder's hand leaves. ``most``: the scales at most. ``out``: (3,) or (m, 3) the way it looks, from the corner into
-    the room (None: any way – the bead is round)."""
+    """A weld along ``path`` (m, 3: the corner between the two plates), ``leg`` high on both of them. ``out``: (3,) or (m, 3)
+    the way it looks, from the corner into the room, halfway between the plates (None: any way – a round bead).
+    ``most``: how many sections it has at most. The look draws its ripples (``_fillet``)."""
     P = np.asarray(path, float)
     Q = np.vstack([P, P[:1]]) if closed else P
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
-    if lv == NEAR:                                                   # a scale: it swells, then falls to the next
-        k = max(3, min(most, int(s[-1] / (0.7 * leg))))
-        x = ((np.arange(k)[:, None] + [0.0, 0.72]) / k).ravel() * s[-1]
-        size, lead = np.tile([0.82, 1.0], k), np.tile([0.0, 0.30], k)
-    else:
-        k = max(4, min(most, 16))
-        x = np.linspace(0, s[-1], k, endpoint=not closed)
-        size, lead = np.ones(k), np.zeros(k)
+    L = s[-1]
+    x = np.linspace(0, L, max(5, min(most, int(L / (1.6 * leg)) + 2 if lv == NEAR else 12)))
+    turns = s[1:-1]                                                  # its corners stay corners
+    if 0 < len(turns) <= most:
+        x = np.r_[x[[0, -1]], x[1:-1][np.abs(x[1:-1, None] - turns).min(1) > 0.35 * (x[1] - x[0])], turns]
+    if not closed and lv == NEAR and L > 3 * leg:
+        x = np.r_[x, 0.4 * leg, L - 0.4 * leg]
+    x = np.sort(x)
+    x = x[np.r_[True, np.diff(x) > 1e-3 * min(leg, L)]]
+    if closed:
+        x = x[:-1] if L - x[-1] < 1e-3 * min(leg, L) else x
     C = np.stack([np.interp(x, s, Q[:, j]) for j in range(3)], 1)
     t = (np.roll(C, -1, 0) - np.roll(C, 1, 0)) if closed else np.gradient(C, axis=0)
     t /= np.maximum(np.linalg.norm(t, axis=1), 1e-12)[:, None]
@@ -286,13 +328,11 @@ def bead(path, leg: float, closed: bool = False, lv: int = NEAR, out=None, most:
     O = O - t * np.einsum("ij,ij->i", O, t)[:, None]
     O = O / np.maximum(np.linalg.norm(O, axis=1), 1e-12)[:, None]
     B = np.cross(t, O)
-    a = np.radians([-118.0, -55.0, 0.0, 55.0, 118.0]) if lv == NEAR else np.radians([-120.0, 0.0, 120.0])
-    c = np.cos(a)
-    q = (0.80 * leg * size)[:, None, None]
-    R = C[:, None] + q * (c[None, :, None] * O[:, None] + np.sin(a)[None, :, None] * B[:, None])
-    R = R + (lead * leg)[:, None, None] * np.maximum(c, 0.0)[None, :, None] * t[:, None]       # its front is round
-    m = loft(R, closed, look=WELD)
-    return crisp(m, 16.0 if lv == NEAR else 60.0)
+    if out is not None:
+        return _fillet(C, (O + B) * math.sqrt(0.5), (O - B) * math.sqrt(0.5), leg, closed, lv)
+    a = np.linspace(0, 2 * math.pi, 10 if lv == NEAR else 5, endpoint=False)
+    R = C[:, None] + 0.8 * leg * (np.cos(a)[None, :, None] * O[:, None] + np.sin(a)[None, :, None] * B[:, None])
+    return crisp(loft(R, closed, look=WELD), 60.0)
 
 
 # letters of one stroke in a field of 4 x 6
@@ -837,14 +877,43 @@ def _lug_outline(R: float, drop: float, half: float, lv: int) -> np.ndarray:
     return np.vstack([right, right[-2:0:-1] * [-1, 1]])
 
 
-def _foot_weld(half: float, t: float, z: float, leg: float, lv: int) -> SH.Mesh:
-    """The bead all round the foot of a plate ``t`` thick and 2 x ``half`` long that stands on z ``z``."""
-    e = 0.15 * leg
-    x, y = half + e, t / 2 + e
-    way = _rounded(2 * x, 2 * y, 0.3 * leg, 2)
-    sg = way / [x, y]
-    sg = np.where(np.abs(sg) > 0.8, np.sign(sg), 0.0)
-    return bead(np.column_stack([way, np.full(len(way), z + e)]), leg, True, lv, np.column_stack([sg, np.ones(len(way))]), 20)
+def _foot_weld(half: float, t: float, z: float, leg: float, lv: int, edge: float = 0.0, lean: float = 0.0) -> SH.Mesh:
+    """The weld all round the foot of a plate ``t`` thick and 2 x ``half`` long that stands on z ``z``: it goes round the
+    plate's corners (broken by ``edge``) in one go. ``lean``: how much the plate's two ends lean in, per metre up."""
+    e = max(edge, 0.02 * leg)
+    near = lv == NEAR
+    P, O = [], []
+    turn = np.linspace(0, math.pi / 2, 4 if near else 2)
+    for k, L in enumerate((2 * half, t, 2 * half, t)):
+        o = np.array([(0, -1), (1, 0), (0, 1), (-1, 0)][k], float)
+        d = np.array([-o[1], o[0]])                                  # the way along this side
+        at = o * (t / 2 if k % 2 == 0 else half)
+        n = max(2, int((L - 2 * e) / (2.6 * leg)) + 1) if near else 2
+        for q in np.linspace(-(L / 2 - e), L / 2 - e, n)[:-1]:
+            P.append(at + d * q)
+            O.append(o)
+        for f in turn[:-1]:                                          # the corner after it
+            P.append(at + d * (L / 2 - e) + e * (d * f - o * f) / turn[-1])
+            O.append(o * math.cos(f) + d * math.sin(f))
+        P.append(at + d * L / 2 - o * e)
+        O.append(d)
+    P, O = np.array(P), np.array(O)
+    keep = np.r_[True, (np.linalg.norm(np.diff(P, axis=0), axis=1) + np.linalg.norm(np.diff(O, axis=0), axis=1)) > 1e-9]
+    if np.allclose(P[0], P[-1]) and np.allclose(O[0], O[-1]):
+        keep[-1] = False
+    P, O = P[keep], O[keep]
+    up = np.column_stack([-lean * P[:, 0] / half, np.zeros(len(O)), np.ones(len(O))])
+    return _fillet(np.column_stack([P, np.full(len(P), z)]), up / np.linalg.norm(up, axis=1)[:, None],
+                   np.column_stack([O, np.zeros(len(O))]), leg, True, lv)
+
+
+def _lean(outline) -> float:
+    """How much the side of ``_lug_outline``'s plate leans in, per metre up."""
+    O = np.asarray(outline)
+    i = int(np.argmin(np.hypot(O[:, 0] - O[:, 0].max(), O[:, 1] - O[:, 1].min())))
+    up = O[(O[:, 0] > 0) & (O[:, 1] > O[i, 1] + 1e-9)]
+    j = up[np.argmin(up[:, 1])]
+    return float((O[i, 0] - j[0]) / (j[1] - O[i, 1]))
 
 
 @_made_once
@@ -860,18 +929,19 @@ def padeye(wll_t: float, base: bool = True, lv: int = NEAR) -> SH.Mesh:
     outline = _lug_outline(R, 3.0 * s, half, lv)
     parts = [plate(outline, t, hole, 0.09 * s if near else 0.0).moved(SH._at(0, 0, zc))]
     ck, ct = 1.55 * s, 0.6 * s
-    a = np.linspace(0, 2 * math.pi, 20 if near else 8, endpoint=False)
+    a = np.linspace(0, 2 * math.pi, 22 if near else 8, endpoint=False)
     c = np.stack([np.cos(a), np.sin(a)], 1)
     for y in (-1, 1):
         parts.append(plate(c * ck, ct + 0.02 * s, hole, 0.08 * s if near else 0.0).moved(SH._at(0, y * (t + ct - 0.02 * s) / 2, zc)))
         if near:
-            ring = np.stack([c[:, 0] * (ck + 0.05 * s), np.full(len(c), y * (t / 2 + 0.05 * s)), zc + c[:, 1] * (ck + 0.05 * s)], 1)
-            parts.append(bead(ring, 0.8 * leg, True, lv, np.stack([c[:, 0], np.full(len(c), y * 1.0), c[:, 1]], 1), 16))
+            ring = np.stack([c[:, 0] * ck, np.full(len(c), y * t / 2), zc + c[:, 1] * ck], 1)
+            parts.append(_fillet(ring, np.tile([0.0, y, 0.0], (len(c), 1)), np.column_stack([c[:, 0], 0 * a, c[:, 1]]),
+                                 0.85 * leg, True, lv))
     if base:
         parts.append(plate(_rounded(9.6 * s, 5.76 * s, 0.35 * s, 4 if near else 2), foot, 0, 0.08 * s if near else 0.0).moved(
             SH.rot((1, 0, 0), math.pi / 2, (0, 0, foot / 2))))
     if near:                                                         # all round the plate's foot
-        parts.append(_foot_weld(half, t, foot, leg, lv))
+        parts.append(_foot_weld(half, t, foot, leg, lv, 0.09 * s, _lean(outline)))
     return _ready(parts, {"eye": (0, 0, zc), "base": (0, 0, 0)})
 
 
@@ -889,8 +959,7 @@ def lug(pin: float, jaw: float, lv: int = NEAR) -> SH.Mesh:
     t, zc = 0.78 * jaw, lug_height(pin)
     bore = pin / 2 + min(0.003, max(0.001, 0.015 * pin))
     R, half = 1.15 * pin, 1.75 * pin
-    parts = [plate(_lug_outline(R, zc, half, lv), t, bore, 0.05 * pin if near else 0.0).moved(SH._at(0, 0, zc))]
-    leg = 0.20 * pin
-    if near:
-        parts.append(_foot_weld(half, t, 0.0, leg, lv))
+    outline = _lug_outline(R, zc, half, lv)
+    parts = [plate(outline, t, bore, 0.05 * pin if near else 0.0).moved(SH._at(0, 0, zc))]
+    parts.append(_foot_weld(half, t, 0.0, 0.25 * pin, lv, 0.05 * pin, _lean(outline)))
     return _ready(parts, {"eye": (0, 0, zc)})

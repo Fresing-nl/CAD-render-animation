@@ -108,7 +108,7 @@ out of date until Hang on the hook is pressed again. Loads of model parts do not
 | … KB-20 (median of 3 pairs) | 0.31 s | 0.34 s, + 0.03 s |
 | One drag step of the slew, AT-40 | 3.8 – 5.0 ms | 3.7 ms |
 | Shackle near / far, triangles | 1,428 / 134 | 1,878 / 242 |
-| Eye hook / swivel / eye bolt / padeye, near | 908 / 1,056 / 608 / 440 | 2,644 / 2,544 / 2,120 / 2,416 |
+| Eye hook / swivel / eye bolt / padeye, near | 908 / 1,056 / 608 / 440 | 2,644 / 2,544 / 2,120 / 2,280 |
 
 The first hang of a box is solved twice: the lug is as high as the shackle needs that the app has just picked. One run in four was over
 the 0.1 s of the brief (0.21 s; its machine time swings by as much without the change); hanging again costs nothing extra.
@@ -116,6 +116,10 @@ the 0.1 s of the brief (0.21 s; its machine time swings by as much without the c
 **Independent tester** (a subagent that did not write the code): 235 checks, 17 failed, all fixed: short shackles folded at the neck; head
 and nut 3 mm off the eyes at 150 t, or 2 mm in the bow; tag and stripes stopped on odd input. It also found an **older fault**, fixed
 here: a box removed and made again with the same name was still read in its old size (`lifting_wrap.mesh_local`).
+
+**After the owner's first look (24 Dec): the welds.** The scales were steps in a round bar and looked like a dashed strip. Now a true
+fillet: it runs out into both plates, goes round the plate's corners in one go, and its fine ripples lie in the surface, under the paint,
+as on the app's own welds. Picture 9. Hanging again takes 0.01 s longer for it (three pairs, median).
 
 **Open.**
 - The app's master links are 14 – 28 % longer and wider for their bar than real grade 8 ones. Real sizes would move every hang: a task of its own.

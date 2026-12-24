@@ -260,10 +260,11 @@ def both(fn) -> list:
 
 
 def shackle_mats() -> list:
-    """A material per slot of a shackle: the painted bow, the bright pin (slot "fittings"), the lug under it ("pads")."""
+    """A material per slot of a shackle: the painted bow, the bright pin (slot "fittings"), the lug under it ("pads") and
+    its weld ("welds")."""
     from . import lifting_rig as RG
-    m = RG._mat("shackle")
-    return [m, m, gear_looks.fitting(), RG._mat("spreader")]
+    m, pad = RG._mat("shackle"), RG._mat("spreader")
+    return [m, m, gear_looks.fitting(), pad, gear_looks.weld(pad)]
 
 
 def leg_mats(material: str, colour: str) -> list:
@@ -272,9 +273,9 @@ def leg_mats(material: str, colour: str) -> list:
     from . import lifting_wrap
     if material in ("web", "round"):
         m = lifting_wrap._materials({"kind": material + "_sling", "colour": colour}, only=("textile",))
-        return [m[0], RG._mat("chain"), m[0], m[0]]
+        return [m[0], RG._mat("chain"), m[0], m[0], m[0]]
     m = RG._mat(material)
-    return [m, m, m, m]
+    return [m] * len(LH.SLOTS)
 
 
 def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_parent, legs_as, shackle_as, link_as,
@@ -297,7 +298,7 @@ def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_p
         lug = [] if n is None else gear_lug.parts(s.size, gear_lug.place(s.pin_at, R.T @ n, s.axis, s.size))
         out.append(piece(scene, shackle_as(nm), both(s.mesh) + lug, sm, h.F, coll, pin_parent, load))
     if links:
-        lm = sm if h.plan.how == "hole" else [RG._mat("chain")] * 4
+        lm = sm if h.plan.how == "hole" else [RG._mat("chain")] * len(LH.SLOTS)
         out.append(piece(scene, link_as, links, lm, h.F, coll, hook_ob, load))
     return out
 

@@ -62,7 +62,7 @@ fewer links go round a big hook and hang loads up to a few centimetres higher: e
 Rules read (mermaid-consultants.com "Padeye design and calculation", ook-calculator.com/PadEye): hole = pin + 2 mm or 3 %
 (at most 6 mm); plate at least 75 % of the shackle's inside width; round top at least one hole Ø in radius; cheek plates above 2 t, none thicker
 than the plate. The **lug** follows them: 78 % of the jaw, bore = pin + 3 % (2 – 6 mm), radius 1.15 x pin; its hole
-1.35 x pin over the face so that the shackle's eyes turn free. Weld size: no rule found, proportion.
+1.35 x pin over the face so that the shackle's eyes turn free. Weld size: no rule found, proportion (0.25 x pin high on the lug).
 
 ## In-line swivel, swivel lift point
 Overall sizes from the app, as before. The form is a proportion; no table read.

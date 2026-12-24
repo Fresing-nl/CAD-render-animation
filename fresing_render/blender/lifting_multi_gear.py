@@ -280,7 +280,7 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
             if n is not None:
                 axes[k] = gear_lug.axis(R.T @ n, bars[k].top - pins[k])
         if links:
-            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else [RG._mat("chain")] * 4,
+            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else [RG._mat("chain")] * len(HK.LH.SLOTS),
                     q["motion"], q["F"])
         for k, i in enumerate(mine):
             hold = lift.holds[i]

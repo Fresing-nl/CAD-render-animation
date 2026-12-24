@@ -22,22 +22,32 @@ def fitting():
     return _made("Gear bolts and pins", "zinc_plated")
 
 
+def weld(body):
+    """A weld in the paint ``body``: the ripples of the app's own welds (``weld_looks``) show through it."""
+    from . import weld_looks
+    try:
+        return weld_looks.painted(body, "STICK", {}, deep=1.4)
+    except Exception:  # noqa: BLE001 – a smooth weld rather than none
+        return body
+
+
 def mats(kind: str) -> list:
     """The materials of a piece of the kind ``kind`` (``lifting_rig._mat``), one per look of ``core/gear_hardware``."""
     from . import lifting_rig as RG
     body = RG._mat(kind)
-    return [body, fitting, body, lambda: _made("Gear rated-load plate", "aluminium_anodized"),
+    return [body, fitting, lambda: weld(body), lambda: _made("Gear rated-load plate", "aluminium_anodized"),
             lambda: _made("Gear lettering", "paint_satin", "RAL 9005")]
 
 
 def by_slot(parts, slot_of) -> list:
     """[(level, slot, Mesh)] with every piece that has looks taken apart: its body keeps its slot, its bolts and pins go
-    to the slot "fittings"."""
+    to the slot "fittings", the weld of a lug ("pads") to "welds"."""
     out = []
     for lv, s, m in parts:
         s = slot_of(s)
         for look, piece in HW.by_look(m):
-            out.append((lv, slot_of("fittings") if look == HW.FITTING else s, piece))
+            out.append((lv, slot_of("fittings") if look == HW.FITTING else
+                        slot_of("welds") if look == HW.WELD and s == slot_of("pads") else s, piece))
     return out
 
 

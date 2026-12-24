@@ -464,6 +464,10 @@ def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
     for key, arr, domain in rows:
         a = me.attributes.new(key, "FLOAT_VECTOR", domain)
         a.data.foreach_set("vector", np.ascontiguousarray(arr, np.float32).reshape(-1))
+    if any("weld" in m.attrs for _lv, _s, m in parts):  # task 0825a: where on the weld a corner lies, for its ripples
+        from . import weld_looks
+        uv = np.vstack([m.attrs.get("weld", np.zeros((3 * len(m.tris), 2))) for _lv, _s, m in parts])
+        me.uv_layers.new(name=weld_looks.UV).data.foreach_set("uv", np.ascontiguousarray(uv, np.float32).reshape(-1))
     return me
 
 
@@ -497,7 +501,7 @@ def in_hook(scene, ld, res, held, coll=None, hook_ob=None) -> dict:
     out: dict = {}
     links += _lie(rows, ends, bars, [held.plan] * len(rows), np.linalg.inv(to_hook), out)
     if links and hook_ob is not None:
-        mat = HK.shackle_mats() if held.plan.how == "hole" else [RG._mat("chain")] * 4
+        mat = HK.shackle_mats() if held.plan.how == "hole" else [RG._mat("chain")] * len(HK.LH.SLOTS)
         HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.F, coll, hook_ob, ld)
     return out
 

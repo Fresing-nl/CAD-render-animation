@@ -7,7 +7,7 @@ with normals per corner and a **look** per triangle. `lv`: `NEAR` (1) or `FAR` (
 
 | Piece | Call | Where it lies |
 | --- | --- | --- |
-| Weld bead | `bead(path, leg, closed=False, lv, out=None, most=60)` | along `path` (m, 3), the corner between two plates; `out` = away from the corner |
+| Weld bead | `bead(path, leg, closed=False, lv, out=None, most=60)` | along `path` (m, 3), the corner between two plates; `leg` = its height on both; `out` = from the corner into the room, halfway between the plates |
 | Bolt, nut, washers | `bolt(d, grip, lv, nut=True)` | along z, the head's underside at 0, the nut at `-grip` |
 | Hexagon, washer, thread | `hexagon(across, height)`, `washer(d)`, `thread(d, length)` | on z 0; the thread goes down |
 | Rated-load plate | `load_plate(["WLL 10 t", "SB-10"], width, lv)` | x-z plane, back at y 0, looks to -y; `points["size"]` |
@@ -26,6 +26,9 @@ with normals per corner and a **look** per triangle. `lv`: `NEAR` (1) or `FAR` (
 - Looks: `BODY`, `FITTING` (bright bolts and pins), `WELD`, `PLATE`, `INK`. In Blender `gear_looks.mesh(name, m, M, kind)`
   makes the mesh with its five materials for a gear kind ("spreader", "chain" …); `gear_looks.by_slot` for pieces with own slots.
 - `@_made_once` keeps a piece per size (its arguments must be numbers or texts).
-- A padeye costs 2,416 triangles near, 288 far; a bead `most` x 20. The gear pictures allow 20,000 a piece.
+- The weld's ripples are no geometry: `attrs["weld"]` says where on the weld a corner lies, and `gear_looks` gives a weld the
+  body's paint with the ripples of the app's own welds (`weld_looks.painted`). Never cut scales into the shape: the first
+  version did, and it looked like a dashed strip.
+- A padeye costs 2,280 triangles near, 288 far; a bead `most` x 10. The gear pictures allow 20,000 a piece.
 - `hook_for(chain)` = the hook's size for a chain; `padeye(wll, base=False)` = a padeye without its base plate, for a beam.
 - Changed a shape? Raise `SHAPES_VERSION` in `core/lifting_pictures.py`.

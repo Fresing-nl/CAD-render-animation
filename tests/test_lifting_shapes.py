@@ -117,10 +117,10 @@ def test_new_shapes_are_valid_closed_meshes(name):
 
 def test_new_shapes_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items_0544().items()}
-    assert counts == {"crane hook block 20 t": 3712, "fixed point 5 t": 2324, "in-line swivel 5 t": 2544,
+    assert counts == {"crane hook block 20 t": 3712, "fixed point 5 t": 2188, "in-line swivel 5 t": 2544,
                       "wire rope leg 16 mm, 1 m": 1576, "round sling 2 t, 1 m": 636,
-                      "spreader beam, 2 bottom padeyes": 9188, "spreader frame, 4 bottom padeyes": 18364,
-                      "welded padeye 5 t": 2416, "group: 4 legs 10 mm": 18712}
+                      "spreader beam, 2 bottom padeyes": 8644, "spreader frame, 4 bottom padeyes": 17276,
+                      "welded padeye 5 t": 2280, "group: 4 legs 10 mm": 18712}
 
 
 @pytest.mark.parametrize("make", [SH.crane_hook_block, SH.fixed_point, SH.swivel, SH.padeye,

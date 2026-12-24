@@ -134,3 +134,37 @@ def test_looks_and_normals_follow_a_moved_and_joined_piece():
     R = SH.rot((0, 1, 0), 0.7, (0, 0, 0))[:3, :3]
     k = len(a.tris) * 3
     assert np.allclose(b.attrs["corner"][:k], a.attrs["corner"] @ R.T, atol=1e-6)
+
+
+def _weld(m):
+    on = m.look == HW.WELD
+    return m.verts[np.unique(m.tris[on])], m.attrs["weld"][np.repeat(on, 3)], np.repeat(on, 3)
+
+
+@pytest.mark.parametrize("wll", [0.5, 4.75, 55.0])
+def test_a_lugs_weld_runs_out_into_the_plate_and_the_box(wll):
+    """The owner on the first pictures: the welds did not look good (steps cut in a round bar beside the plate)."""
+    n = GR.shackle_numbers(wll, "bow")
+    pin, jaw = n["pin"] / 1000, n["inside_width"] / 1000
+    m = HW.lug(pin, jaw)
+    V, uv, on = _weld(m)
+    leg, t = 0.25 * pin, 0.78 * jaw
+    side = V[np.abs(V[:, 0]) < pin]                                  # beside the plate's face
+    assert side[:, 2].max() == pytest.approx(leg, rel=0.12)          # as high on the plate …
+    assert np.abs(side[:, 1]).max() - t / 2 == pytest.approx(leg, rel=0.12)     # … as wide on the box
+    high = side[side[:, 2] > 0.8 * leg]
+    low = side[np.abs(side[:, 1]) > t / 2 + 0.8 * leg]
+    assert np.abs(high[:, 1]).min() < t / 2 and low[:, 2].min() < 0  # both toes in the steel: no edge stands free
+    assert uv[:, 1].min() == 0 and uv[:, 1].max() == 1
+    k = uv[:, 0].max() / HW.RIPPLE                                   # a whole number of ripples: no seam
+    assert k > 20 and abs(k - round(k)) < 0.4
+
+
+def test_a_weld_keeps_its_ripples_when_moved_joined_and_taken_apart():
+    a = HW.padeye(5.0)
+    b = SH.join(SH.box((0, 0, 0), (0.1, 0.1, 0.1)), a.moved(SH.rot((0, 1, 0), 0.7, (1, 2, 3))))
+    for m in (a, b):
+        assert m.attrs["weld"].shape == (3 * len(m.tris), 2)
+        weld = dict(HW.by_look(m))[HW.WELD]
+        assert weld.attrs["weld"].shape == (3 * len(weld.tris), 2) and np.ptp(weld.attrs["weld"][:, 0]) > 0.05
+    assert (b.attrs["weld"][:36] == 0).all()
