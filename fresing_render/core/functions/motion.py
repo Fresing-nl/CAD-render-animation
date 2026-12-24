@@ -14,7 +14,11 @@ from . import _WORK, fn
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
    "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
-   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623", changed="0.2.648")     # task 0754
+   guide="find-joints", tour=("find_joints", "find_joints_left"), pccheck=("joints.find", "joints.find_left"),
+   lesson="crane:3", since="0.2.623", changed="0.2.662")     # task 0754; 0852j: what touches nothing, how far each one goes
+fn(id="joints.limits", short="Find the limits", order=737, task_ws=('animator', 'builder'), title="Find the limits: how far a "
+   "joint goes until something touches", family="motion", panel="FRESING_PT_joints", button="fresing.free_way",
+   text="Find the limits", guide="joint-limits", tour=("joint_limits",), pccheck=("joints.limits",), since="0.2.662")   # task 0852j
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
    pccheck=("joints.rotate",), lesson="crane:4", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
@@ -38,6 +42,11 @@ fn(id="joints.couplings", order=790, task_ws=('animator', 'builder'), short="Cou
 fn(id="joints.move", short="Move a joint", order=800, task_ws=('essentials', 'sales', 'animator', 'builder', 'video'), title="Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
    family="motion", panel="FRESING_PT_joints", button="fresing.joint_value", text="CAD (0)", guide="move-joints",
    pccheck=("workspace.round3",), since="0.2.242")
+fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="Follow a curve",
+   title="Follow by a curve (cam, Geneva wheel), follow two joints, stop at a limit", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
+   pccheck=("joints.follow_curve",), since="0.2.659",
+   manual_estimate=("use", 1200, "a driver with a formula per cam, keys for every turn, and none that stops at a limit"))
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
    pccheck=("animation.hand_keys",), since="0.2.385", changed="0.2.543")     # task 0527 (user tests M1); 0694: keys on
@@ -117,3 +126,13 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0846d: driven with the keys, kept as takes
+fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
+   title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
+   family="motion", panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live",
+   tour=("drive_live",), pccheck=("motion.drive_live",), since="0.2.667",
+   manual_estimate=("use", 420, "draw the way, set every speed and stop, and correct them until it looks driven"))
+fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
+   title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
+   pccheck=("motion.drive_live",), since="0.2.667")

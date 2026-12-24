@@ -114,7 +114,7 @@ def is_made(rig) -> bool:
 
 def _core(text: str) -> dict:
     d = _load(text)
-    for k in ("round", "sig", "left_out", "name", "joints"):
+    for k in ("round", "sig", "left_out", "name", "joints", "ride"):
         d.pop(k, None)
     return d
 
@@ -350,7 +350,8 @@ def find(scene, rig, forward=None) -> None:
     parts, trees, T = read(rig.top)
     found = F.look(parts, trees, forward)
     _keep(rig, found)
-    write(rig, _spec_of(rig, found, T))
+    ride = draft(rig).get("ride")
+    write(rig, dict(_spec_of(rig, found, T), **({"ride": ride} if ride else {})))
 
 
 def _top_place(rig, sp, found) -> np.ndarray:
@@ -434,7 +435,8 @@ def set_axle(rig, i: int, **values) -> None:
 
 def axle_of(item) -> tuple:
     """(rig, number) of a row of ``rig.axles``: where it stands in the project."""
-    path = item.path_from_id()                          # fresing.vehicle_rigs[0].axles[1]
+    from . import item_path
+    path = item_path.path_of(item)                      # fresing.vehicle_rigs[0].axles[1]
     a, b = path.split("vehicle_rigs[", 1)[1].split("].axles[", 1)
     return item.id_data.fresing.vehicle_rigs[int(a)], int(b.rstrip("]"))
 
@@ -813,6 +815,8 @@ def _aside_followers(scene, name: str, to: str, own: set) -> None:
     for j in scene.fresing.joints:
         if j.follows == name and (j.name in own or str(j.name).startswith("\u00b7 ")):
             joints._set_raw(j, follows=to)
+        if j.follows and j.follows2 == name and (j.name in own or str(j.name).startswith("\u00b7 ")):
+            joints._set_raw(j, follows2=to)
 
 
 def _limit(j, p) -> None:
@@ -869,7 +873,11 @@ def take_off(scene, rig, with_item: bool = True) -> None:
     out = set(names)
     freed = [f.name for n in names for f in joints.followers(scene, joints.find(scene, n)) if f.name not in out]
     for n in dict.fromkeys(freed):
-        joints._free(scene, joints.find(scene, n))
+        f = joints.find(scene, n)
+        if f.follows in out:
+            joints._free(scene, f)
+        else:                                            # (only its second leader goes, task 0857b)
+            joints._lose_leader(scene, f, f.follows2)
     obs = [o for n in names for o in joints.members(joints.find(scene, n))]
     top = rig.top
     if names or own:

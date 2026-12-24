@@ -476,7 +476,7 @@ def carry(new: dict, old: dict) -> dict:
             new["axles"][i] = dict(was, name=a["name"])
     if len(new["axles"]) == 1:
         new["axles"][0]["steered"] = False
-    for k in ("steering_wheel", "rack", "max_steer", "coupling", "hitch", "name"):
+    for k in ("steering_wheel", "rack", "max_steer", "coupling", "hitch", "ride", "name"):
         if old.get(k):
             new[k] = old[k]
     return new

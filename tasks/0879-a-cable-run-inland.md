@@ -1,0 +1,83 @@
+# 0879 – A cable run from the sea, over the beach, inland (0879a, b)
+
+**From:** the owner, 23 Dec 2026: "Also think of inland beach cable run being laid by this beach trencher. It steers by changing track speeds. Small steering radius."
+**Group:** tracked machine (0868 – 0874); the rules of 0868 hold: neutral, invented models, **ready by 2 January 2027**.
+
+One machine lays the cables along one line: in the water, over the beach, through a gap in the dunes and on inland, to the place where the land cable begins. It may start at either end. It steers only by its tracks: slower on one side, or against each other.
+
+**What is there already:** `drive_car.Tracked` steers by track speeds, also on the spot; 0868a gives every track its own way; 0870a lays the cable through bends. **What nobody has looked at: turning while the digging tool is in the ground.** The tool is a long blade in a narrow slot behind the machine. The machine can turn tightly; the tool cannot.
+
+| Part | What | Model · effort | Waits for |
+| --- | --- | --- | --- |
+| **a** | How tightly it may turn, no Blender | Opus · High | 0868a, 0869a, 0870a |
+| **b** | The whole run in the app | Opus · High | a, 0870b, 0873a, 0874 |
+
+---
+
+# 0879a – How tightly it may turn (no Blender)
+
+**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** done (24 Dec) · **Branch:** `claude/stoic-noether-0tmvmx`
+**Area:** new `core/cable_run.py`, tests, `tasks/0879/RUN-API.md`. Reads `drive_car.Tracked`, `land_lay.py`, `soil.py`; changes none of them
+
+1. **Two smallest turns, worked out from the shapes:** tool up = on the spot, or the machine's own smallest; **tool down** = from the length of the tool and guide in the ground, their thickness, the width of the slot, and how far they sit behind the point the machine turns about. Deeper is longer, so it changes with the depth.
+2. **The slot follows the tool, not the middle of the machine:** in a bend it swings out. The line of the slot and of the cables is given, and how far it lies beside the driven line.
+3. **Check a whole line:** every place that is too tight for the tool, for a cable (each its own smallest bend) or for the guide; every place where the machine's corner or the crane swings over something (a dune foot, a fence, an older cable). With metre mark and in words.
+4. **Mend it:** ★ round the corner until it fits · or lift the tool, turn on the spot, lower it again, with the piece of slot and cable that is then missing said in metres. The user's points stay where they are when he says so.
+5. **Track speeds:** left and right along the line, in m/min, for a graph or a label; none above the top speed, so the machine slows down in a bend by itself.
+6. **Sections** along the line: in the water · beach · dune gap · inland, each with tool depth, speed, kind of soil.
+7. It looks at shapes. **It is no calculation** of forces, grip or strength, and says so.
+
+**An independent tester:** an S-bend with the tool at full depth, a turn right after the start, a line that crosses itself, a depth that changes in a bend, a tool far behind the machine, driving backwards.
+**Done when:** the checks are tests · a sheet with six lines, before and after · 2 km worked out within 2 s · RUN-API for b · report, queued (`--no-version`).
+
+### Report (0879a)
+
+**What there is.** `core/cable_run.py`: the tightest bend from the tool's shape at every depth; one drawn line worked out from the sea
+inland – the slot, the cables, what is too tight and why, what the machine swings over, the track speeds in m/min –; and a line
+mended by rounding a bend or by lifting the tool and turning on the spot. For 0879b: `tasks/0879/RUN-API.md`; six lines before and
+after: `tasks/0879/sheet.png`. Nothing to see in the app yet, no version. It looks at shapes, it is no calculation of forces.
+
+**Measured** (4-core web machine; invented machine and tools; `tests/test_cable_run.py`, 46 tests, `tests/test_cable_run_break.py`, 138):
+
+| Asked | Measured |
+| --- | --- |
+| 2 km within 2 s | 0.3 s with 4 cables and nothing on the map; 0.6 s with many bends too tight; 1.4 s with a fence of 300 points beside it |
+| the smallest bend | invented tool, 4 m deep, 15 cm of room and 5 cm more: 86 m; tool up: on the spot |
+| the tool in its slot against the tester's own brute force | within 6 mm or 9 % (seven tools, S-bends, a turn right at the start, backwards) |
+| the six lines | corner: 12 places wrong → 0, both rounded and lifted; S-bend 2 → 0; S-bend with the drawn points kept 1 → 0; four sections 2 → 0; the line that crosses itself: the crossing is said, not mended |
+| a corner lifted | 88° on the spot: 6.0 m of slot missing, at least 19.4 m of every cable open |
+| mending | 0.2 – 0.5 s a bend (17 bends on 1.7 km: 4 s) |
+
+**Independent tester** (one subagent, did not write the code): 13 faults, all mended, its tests kept. The ones that mattered: the film drove up
+to 6.3 m beside the line that was checked; in a bend where the depth changes the rule let a bend through that put the tool in the wall;
+mending one bend made another too tight without a word; a boom passed over a post unseen in a turn on the spot; false alarms at its own
+cables; a fence of 300 points took 6 s. **One of its tests I changed:** it held the rule for ONE depth against a bend in which the
+depth changes. That is a rule of its own now (`smallest_turn(…, to=)`), the test asks that one and still compares with brute force.
+With the last code about 200 random lines were mended (a script, not kept): none was left with a new fault unsaid.
+
+**Left open** (in RUN-API too):
+- Flat ground: depth and metres count as on a level.
+- A rounded bend comes out 4 – 25 % wider than the least that fits.
+- A cable in the slot is judged up to about 15 % too strictly; a tool on both sides of the turning point up to 7 mm too mildly.
+- 1,000 single posts, each a thing of its own, take 8 s: give a row as one thing.
+- For the lead: the Drive's planner lets one track run up to 14 % over its top speed for 3 – 4 pictures beside a turn on the spot (seen by
+  the tester, not in this module, not looked into).
+
+**Runs:** one full run on GitHub, green at the first go (174 jobs, 47 min). **Model:** Opus · High: right (new geometry; the tester earned its cost).
+
+---
+
+# 0879b – The whole run in the app
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0879a, 0870b, 0873a, 0874 · **Branch:** the session's
+**Area:** new `blender/cable_run.py`, `ops_cable_run.py`, `ui_cable_run.py`; hooks in the Drive step; `props.py` (adds), `fields.json`
+
+1. **Draw one line** from the sea inland (or the other way), with 0846c's points. Sections by themselves from the ground under it, each can be changed. A place that is too tight is red in the view with its reason on a row that is always there; one click rounds it, another puts in "lift, turn, lower".
+2. **The ground knows where it is:** wet sand, dry sand, a grass cover that is cut and lies torn beside the slot, clay or soil below. Behind the machine the slot is shut, the grass gone.
+3. **Turning marks:** tracks that run at different speeds push the sand sideways: small ridges at the outside, a churned patch where it turned on the spot.
+4. **The inland end:** a plain open pit with sloping sides where the cables come out and lie ready for the land cable. The sea end: the cables go on along the sea bed.
+5. Track speeds and steering as a small label or in the film's caption when asked.
+6. A film of the whole run in short pieces: the camera follows, and time may jump between sections, with the slot and cables already there.
+
+**An independent tester** in the real app: undo at each step, the line changed after Build, another depth, a model update, another ground.
+**Done when:** the invented machine lays five cables over 300 m from the water through a dune gap to the pit, with two bends and one turn on the spot · tour set, guide, PC-check line · **a clip for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.

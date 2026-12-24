@@ -980,28 +980,14 @@ def _draw(scene, ld, g, placed, spread) -> None:
         pieces.append(("Spreader", m.moved(M), "spreader"))
     coll = parent.users_collection[0] if parent.users_collection else scene.collection
     for name, m, mat in pieces:
-        _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, RG._mat(mat), parent, ld)
+        _new_mesh(f"FR gear {ld.name} {name}", m.moved(R), coll, mat, parent, ld)
 
 
 def _new_mesh(name, m, coll, mat, parent, ld):
+    from . import gear_looks
     from . import lifting_rig as RG
-    me = bpy.data.meshes.new(name)
-    v = np.asarray(m.verts, np.float32)
-    t = np.asarray(m.tris, np.int32)
-    me.vertices.add(len(v))
-    me.vertices.foreach_set("co", v.ravel())
-    me.loops.add(len(t) * 3)
-    me.loops.foreach_set("vertex_index", t.ravel())
-    me.polygons.add(len(t))
-    me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
-    me.update()
-    me.validate()
-    for poly in me.polygons:
-        poly.use_smooth = True
-    ob = bpy.data.objects.new(name, me)
+    ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), mat))
     coll.objects.link(ob)
-    if mat is not None:
-        ob.data.materials.append(mat)
     ob.parent = parent
     ob.matrix_parent_inverse = parent.matrix_world.inverted()
     ob[RG.TAG] = ld.name

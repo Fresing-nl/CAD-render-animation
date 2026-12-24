@@ -16,6 +16,7 @@ def _roots(scene):
 
 
 WEATHER_ANIM = "Weather changes"
+SUN_ANIM = "Afternoon to night, Rotterdam"          # task 0863e: the real sun, its clock along the film
 
 # task 0299: the new presets, each a saved scene of the quay (stop id, preset)
 WEATHER_PRESET_STOPS = (("wx_sunrise", "SUNRISE"), ("wx_sunset", "SUNSET"), ("wx_mist", "SEA_MIST"),
@@ -23,11 +24,15 @@ WEATHER_PRESET_STOPS = (("wx_sunrise", "SUNRISE"), ("wx_sunset", "SUNSET"), ("wx
 
 STORM_SHOT = "Storm coming"
 
+# task 0837b: the ship of the stop "Another ship" (what differs from the green scheme)
+SHIP = {"house_at": "AFT", "length": 90.0, "helideck": True, "crane_n": "ONE", "edge": "BULWARK", "funnels": "RAKED",
+        "name": "OLVANDRIS"}
+
 # where Go shows the thunderstorm: its set flash (Change to puts it at 80 % of the 4 s change: 3.2 s) in 4 s + 1 s tail
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.641", order=520)
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.666", order=520)
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -61,6 +66,7 @@ def build_weather(b: Build):
         weather.use_preset(sc, preset)
         _update()
         _shot(b, "@" + stop_id)
+    _ship_scene(b)                                          # task 0837b
     # the lesson's thunderstorm: from a clear day (the weather the project is left in, so Go puts back nothing), seen
     # low so the sky (and the bolts) show
     quay = sc.camera
@@ -81,6 +87,56 @@ def build_weather(b: Build):
     blk.wx_visibility, blk.wx_wind = 6000.0, 6.0
     blk.name = "Day to dusk, rain starting"
     a.start_shot = _shot(b, "Clear day").name
+    # task 0863e: the real sun of a place and a date in a film of its own; unticked again, the project is as it was
+    from .. import place_sun
+    place_sun.set_up_example(sc)
+    _update()
+    film = _animation(b, SUN_ANIM)
+    film.tail = 6.0
+    film.start_shot = _shot(b, "Real sun, Rotterdam").name
+    s.weather.real_sun = False
+    weather.use_preset(sc, "CLEAR_DAY")
+    _update()
+
+
+def _ship_scene(b: Build) -> None:
+    """Task 0837b: the crane at sea on another ship – another paint, the house aft, a crane of her own –, then the quay
+    with today's ship again."""
+    from .. import ship, weather
+    from ...core import ship_setup as SS
+    sc, s = b.scene, b.s
+    quay = sc.camera
+    weather.use_preset(sc, "CLEAR_DAY")
+    s.background = "DECK"
+    ship.apply(sc, SS.from_data({**SS.to_data(SS.with_scheme(SS.Setup(), "GREEN")), **SHIP}))
+    _update()
+    ship.aim(sc, _camera(b, "ISO", "Tour ship"), 58.0, 17.0, 1.05)
+    _update()
+    _shot(b, "@ship_setup")
+    ship.apply(sc, SS.Setup(), build=False)
+    s.background = "QUAY"
+    sc.camera = quay
+    _update()
+
+
+def _check_ship_setup(scene):
+    """Task 0837b: she is painted and built as set; a new colour builds nothing again."""
+    from .. import ship, surroundings
+    s = scene.fresing
+    _check(s.background == "DECK" and s.ship.scheme == "GREEN" and s.ship.house_at == "AFT", "not the green ship with the house aft")
+    obs = [ob for ob in surroundings._objects(scene) if "fr_ship_hull" in ob]
+    _check(obs, "the ship has no paint")
+    names = {m.name[len(surroundings.MAT_PREFIX):] for ob in obs for m in ob.data.materials if m is not None}
+    _check({"ship_crane", "ship_heli"} <= names, "the deck crane or the helideck is missing")
+    _check(abs(ship.length_now(scene) - SHIP["length"]) < 0.5, f"she is {ship.length_now(scene):.0f} m long")
+    meshes = {ob.name: ob.data.as_pointer() for ob in obs}
+    s.ship.scheme = "RED"
+    try:
+        _check(obs[0]["fr_ship_hull"][0] > 3 * obs[0]["fr_ship_hull"][1], "the red scheme does not paint her red")
+        _check({ob.name: ob.data.as_pointer() for ob in obs} == meshes, "a new paint built the ship again")
+    finally:
+        s.ship.scheme = "GREEN"
+    return f"green, house aft, {ship.length_now(scene):.0f} m, helideck and a deck crane"
 
 
 def _check_outdoor_look(scene):
@@ -132,6 +188,31 @@ def _check_start_scene(scene):
     changes = states.start_scene_changes(scene, a.start_shot, ["weather"])
     _check(changes, f"the weather shown is the start scene's '{a.start_shot}': nothing to save into it")
     return f"Build puts back '{a.start_shot}': {states.start_scene_words(changes)}"
+
+
+def _check_real_sun(scene):
+    """Task 0863e: the clock runs along the film; every frame has the sun of its own moment."""
+    from ...core import weather as wx
+    from .. import place_sun
+    real = place_sun.active(scene)
+    _check(real is not None, "Real sun for this place is off")
+    run = place_sun.film_run(scene)
+    _check(run is not None and scene.fresing.anim_baked, "the clock does not run along the film")
+    f1, now, seen = scene.frame_end, scene.frame_current, []
+    try:
+        for f in (1, (1 + f1) // 2, f1):
+            scene.frame_set(f)
+            there, hour = run.at((f - 1) / (f1 - 1))
+            el, az = there.sun(hour)
+            _check(abs(_channel(scene, "sun_el") - el) < 0.05, f"frame {f}: the sun stands at "
+                                                              f"{_channel(scene, 'sun_el'):.2f}°, not {el:.2f}°")
+            seen.append(el)
+        _check(abs(_channel(scene, "sun_az") - wx.to_scene_az(az, scene.fresing.weather.real_north)) < 0.05,
+               "the sun stands on another side")
+    finally:
+        scene.frame_set(now)
+    _check(seen[0] > 55.0 and seen[-1] < -5.0, f"no afternoon and dusk: {seen[0]:.0f}° -> {seen[-1]:.0f}°")
+    return f"the sun goes from {seen[0]:.1f}° to {seen[-1]:.1f}°"
 
 
 def _check_night(scene):
@@ -234,6 +315,13 @@ stop("outdoor_look", LOOK, "weather", "A quay in use, a vessel moored",
      where="5 Scene & Render > Background & surroundings > Look", shot="Clear day", check=_check_outdoor_look,
      since="0.2.625", changed="0.2.641", order=195)
 
+stop("ship_setup", LOOK, "weather", "The ship: her paint and set-up",
+     "The crane at sea on a green ship with a cream house: the Olvandris, 90 m, the house aft, a closed bulwark, a folding deck "
+     "crane, raked funnels and a helideck over the bow; wear, rust and draught marks as on any colour. In Background & "
+     "surroundings the row Ship shows her paint scheme; the button beside it (Random) gives another ship, and the fold "
+     "Ship: paint and set-up has every colour and part. Pick Red, white: she is painted at once.",
+     where="5 Scene & Render > Background & surroundings > Ship", check=_check_ship_setup, since="0.2.661", order=197)
+
 stop("weather_step", LOOK, "weather", "Weather changes in a video",
      "A Weather & time step: a clear late morning turns into a wet dusk over four seconds – the sun sinks and "
      "turns orange, clouds come in, the rain starts and the crane gets wet. Go shows it about halfway: the light is "
@@ -284,3 +372,11 @@ stop("wx_heat", LOOK, "weather", "Hot and calm",
      "A hot afternoon without wind: bright sun, a pale warm haze over the far sea; in a render the horizon wavers "
      "with heat shimmer.", where="5 Scene & Render > Weather & time > Presets (Hot and calm); Heat",
      since="0.2.228", changed="0.2.330", check=_check_preset("HOT_CALM", _heat_on), order=280)
+
+stop("real_sun", LOOK, "weather", "Real sun for a place and date",
+     "The quay in Rotterdam's harbour on 21 June 2027, the clock running from 14:00 to 23:30 in seven seconds: the sun "
+     "sinks into the north-west, the light turns orange, dusk comes and the floodlights go on. In the side panel, under the "
+     "ticked Real sun for this place, you read where the sun stands, sunrise and sunset, and the clock there (summer time by "
+     "itself). On the ground beside the crane lies an arrow with an N: press on the N and drag – the sun turns along; "
+     "Ctrl+Z puts it back.", where="5 Scene & Render > Background & surroundings > Real sun for this place",
+     since="0.2.666", animation=SUN_ANIM, at=0.8, play=False, check=_check_real_sun, auto="clip", order=282)

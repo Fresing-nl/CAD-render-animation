@@ -262,6 +262,8 @@ def _step(scene, it, i):
         return _lead(scene, lm, 0) if lm is not None else []
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return _by_uid(scene, [it.target_uid])
+    if k == "CAMERA_MOVE":                        # task 0854b: the part it goes round or towards
+        return _by_uid(scene, [it.aim_uid]) if it.aim_uid else []
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(it.drive)
         return _drive(scene, dr, 0) if dr is not None else []
@@ -301,6 +303,24 @@ def _vehicle(scene, it, i) -> dict:
         return {"main": [], "riders": []}
     mine, obs = V.all_parts(VR.spec(it)), VR.parts_below(it.top, scene)
     return {"main": [o for o in obs if VR._uid(o) in mine], "riders": [o for o in obs if VR._uid(o) not in mine]}
+
+
+def _machine(scene, it, i) -> dict:
+    """Task 0868a: a machine's track sets; its frame and the rest of it as what rides along."""
+    from ..core import track_sets as S
+    from . import track_ride as TR
+    if it.top is None:
+        return {"main": [], "riders": []}
+    mine, obs = S.all_parts(TR.draft(it)), TR.parts_below(it.top, scene)
+    return {"main": [o for o in obs if TR._uid(o) in mine], "riders": [o for o in obs if TR._uid(o) not in mine]}
+
+
+def _track_set(scene, it, i) -> list:
+    from . import track_ride as TR
+    rig, k = TR.row_of(it)
+    ss = TR.draft(rig)["sets"]
+    keys = set(ss[k]["parts"]) if k < len(ss) and rig.top is not None else set()
+    return [o for o in TR.parts_below(rig.top, scene) if TR._uid(o) in keys] if keys else []
 
 
 def _follower(scene, it, i) -> dict:
@@ -366,6 +386,13 @@ def _thruster(scene, it, i) -> dict:
     return _joint(scene, it.joint)
 
 
+def _loop(scene, it, i) -> list:
+    """task 0857f: the two parts that stay together, or the rod between them."""
+    from . import loops
+    c = loops.rod_of(scene, it) if it.kind == "ROD" else None
+    return _cylinder(scene, c, i) if c is not None else _objs(it.a, it.b)
+
+
 def _drive(scene, it, i) -> list:
     from . import drive
     return _objs(drive.thing_of(scene, it))
@@ -421,6 +448,7 @@ ROWS = (
     Row("found", "FRSceneSettings", "found", "found_index", "groups", _found),
     Row("welds", "FRWeldSettings", "items", "index", "welds", _weld, _weld_label, "welds.py"),
     Row("cylinders", "FRSceneSettings", "cylinders", "cylinders_index", "joints", _cylinder),
+    Row("loops", "FRSceneSettings", "loops", "loops_index", "joints", _loop, lambda it, i: it.rod or it.name),
     Row("lead", "FRSceneSettings", "lead_motions", "lead_index", "lead", _lead),
     Row("lead_rows", "FRLeadMotion", "rows", "rows_index", "lead", _lead_row,
         lambda it, i: (it.child if it.kind == "LEAD" else it.joint) or f"Row {i + 1}"),
@@ -435,6 +463,8 @@ ROWS = (
     Row("tracks", "FRSceneSettings", "tracks", "tracks_index", "cables", _track),
     Row("wheels", "FRTrack", "wheels", "wheels_index", "cables", _wheel),
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
+    Row("track_rides", "FRSceneSettings", "track_rides", "track_rides_index", "cables", _machine),
+    Row("track_sets", "FRTrackRide", "sets", "sets_index", "cables", _track_set),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
@@ -508,9 +538,10 @@ def _address(owner):
     """Where ``owner`` lives, as names: (bpy.data list, ID name, path inside the ID). A Python reference to an item
     of a collection property is freed with no warning when that collection changes (a cable's contacts removed or
     added) – reading it then crashes Blender (exit 139 in ui_test_paths.py) – so the picture keeps names only."""
+    from . import item_path
     idb = owner.id_data
     try:
-        path = owner.path_from_id()
+        path = item_path.path_of(owner)          # (never Blender's search over every row of the scene: task 0875a)
     except (ValueError, AttributeError):
         path = ""
     return _ID_LISTS.get(getattr(idb, "id_type", ""), ""), idb.name, path
@@ -820,6 +851,11 @@ def _list_rows(scene, P: _Part):
     for i, it in each(s.cylinders):
         if P.holds(*cylinders.members(it)):
             hit([("cylinders", i)], it, i)
+    # closed rings: the two parts that stay together, or the rod between them
+    for i, it in each(s.loops):
+        got = _loop(scene, it, i)
+        if P.holds(*(got["main"] if isinstance(got, dict) else got)):
+            hit([("loops", i)], it, i)
     # lead motions: the first row that moves the part (else the lead motion itself)
     from . import lead_motions
     for i, lm in each(s.lead_motions):
@@ -872,6 +908,15 @@ def _list_rows(scene, P: _Part):
     for i, vr in each(s.vehicle_rigs):
         if vr.top is not None and P.holds(*vehicle_rig.parts_below(vr.top, scene)):
             hit([("vehicles", i)], vr, i)
+    from . import track_ride                                # task 0868a
+    for i, tr in each(s.track_rides):
+        if tr.top is None or not P.holds(*track_ride.parts_below(tr.top, scene)):
+            continue
+        hit([("track_rides", i)], tr, i)
+        obs = {track_ride._uid(o): o for o in track_ride.parts_below(tr.top, scene)}
+        for k, one in enumerate(track_ride.draft(tr)["sets"][:len(tr.sets)]):
+            if P.holds(*[obs[u] for u in one["parts"] if u in obs]):
+                found.append(([("track_rides", i), ("track_sets", k)], f"{_label(tr, i)}{_SEP}{one['name']}"))
     for i, wc in each(s.waycovers):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):
@@ -954,6 +999,8 @@ def _step_holds(scene, b, P: _Part, cache: dict) -> bool:
         return bool(P.joint_how(cache[b.lead]))
     if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
         return bool(b.target_uid) and b.target_uid in P.uids
+    if k == "CAMERA_MOVE":                        # task 0854b
+        return bool(b.aim_uid) and b.aim_uid in P.uids
     if k == "DRIVE":                              # task 0846c
         dr = s.drives.get(b.drive)
         return dr is not None and P.holds(dr.thing)

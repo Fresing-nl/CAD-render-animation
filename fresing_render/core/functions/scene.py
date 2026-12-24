@@ -40,6 +40,9 @@ fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground 
 fn(id="scene.quay_things", order=1458, title="Things around: how much stands on the real quay", short="Things around",
    family="scene", panel="FRESING_PT_scene", fold="fr_scene_more", prop="env_things", guide="quay-things",
    tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.641")             # task 0815
+fn(id="scene.ship", order=1454, title="Ship: her paint and set-up, a company scheme, Random", short="Ship",
+   family="scene", panel="FRESING_PT_scene", button="fresing.ship_random", guide="ship-setup", tour=("ship_setup",),
+   pccheck=("scene.ship_setup",), since="0.2.661")             # task 0837b
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
@@ -110,12 +113,12 @@ fn(id="scene.maker_sawtooth", order=1502.2, title="Workshop: a saw-tooth roof wi
    manual_estimate=("use", 1800, "model a saw-tooth roof with its glazing and gables"))                                  # task 0624d
 fn(id="scene.maker_steel", order=1502.4, title="Workshop: roof steel – rafters or trusses under the roof",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.maker", guide="workshop-steel",
-   tour=("maker_steel",), pccheck=("maker.roofs",), since="0.2.633", short="Roof steel",
+   tour=("maker_steel",), pccheck=("maker.roofs",), since="0.2.633", changed="0.2.668", short="Roof steel",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model the rafters, trusses and purlins under a hall roof"))                                  # task 0624d
 fn(id="scene.maker_mezzanine", order=1503.2, title="Workshop: a mezzanine with a stair and guard rails",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_mezzanine", guide="workshop-mezzanine",
-   tour=("maker_mezzanine",), pccheck=("maker.mezzanine",), since="0.2.633", short="Mezzanine",
+   tour=("maker_mezzanine",), pccheck=("maker.mezzanine",), since="0.2.633", changed="0.2.668", short="Mezzanine",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "model a mezzanine platform with its stair and rails to the standard"))                                  # task 0624d
 fn(id="scene.maker_markings", order=1503.4, title="Workshop: floor markings – lines, walkways, zones, hatched areas",
@@ -207,7 +210,7 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
-   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.629", short="Plants and rocks",
+   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.667", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
 fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers, the Plants brush, density, size, shuffle, dots on the map",
@@ -242,12 +245,23 @@ fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your 
 fn(id="scene.sea_fine", short="Fine sea", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
    family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
    tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
+fn(id="scene.under_water", short="Under water", order=1545, title="The camera under water: the water from inside, by itself", family="scene",
+   panel="FRESING_PT_scene", prop="sea_under_look", guide="under-water",
+   tour=("under_water", "half_in_water"), pccheck=("scene.under_water",), since="0.2.665",
+   workspaces=("offshore", "education", "product"))                                          # task 0841
+fn(id="scene.under_water_sliders", order=1547, short="Underwater look", title="Adjust the look under water with sliders", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_under", button="fresing.under_look_reset",
+   guide="under-water-sliders", tour=("under_water_looks",), pccheck=("scene.under_water",), since="0.2.665",
+   workspaces=("offshore", "education", "product"))                                          # task 0841
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
 fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="scene", panel="FRESING_PT_scene",
    prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645",
    workspaces=("offshore", "education"))
+fn(id="scene.real_sun", order=1557, title="The real sun for a place and a date", short="Real sun", family="scene",
+   panel="FRESING_PT_scene", prop="real_sun", guide="real-sun", tour=("real_sun",), pccheck=("weather.real_sun",),
+   since="0.2.666", workspaces=("offshore", "education", "product"))
 fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
    guide="weather", tour=("weather",),
    pccheck=("weather.time", "weather.rain", "weather.snow", "weather.fog", "weather.sea"), since="0.2.88",

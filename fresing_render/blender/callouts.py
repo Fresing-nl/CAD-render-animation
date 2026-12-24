@@ -91,6 +91,10 @@ def payout_speed(scene, joint_name: str) -> float | None:
     j = joints.find(scene, joint_name) if joint_name else None
     if j is None:
         return None
+    if j.follows and joints.has_more(scene, j):          # task 0857b
+        t = scene.frame_current + scene.frame_subframe
+        v = joints.played(scene, j, (t - 0.5, t + 0.5))
+        return None if v is None else abs(float(v[1] - v[0])) * scene.render.fps / scene.render.fps_base * 60.0
     top, f = (j, None) if not j.follows else joints.chain_map(scene, j)
     if top is None or top.motion is None:
         return None

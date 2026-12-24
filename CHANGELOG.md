@@ -5,6 +5,291 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.668 – 24 Dec 2026 – Roof steel, decks and loose walls that fit (0834e) · An orbit made a curve stays round (0854d) · The side panel follows at once on big models (0875a) · Folders are found at once (0876b)
+
+### Roof steel, decks and loose walls that fit (task 0834e)
+
+- **Workshop, roof steel**: trusses, rafters and purlins stay inside an L, T or U shaped room; at an inner corner a beam
+  (and a column, when the room has columns) carries the steel that ends there.
+- **Workshop, what stands in the way**: steel in front of a tall door, a deck through a deck, a wall, an inner room or a
+  door, and a stair through a deck are now named in the workshop window – with both names and the height that stays free.
+  Everything is still built.
+- **Workshop, stairs**: no flight between two landings rises over 3 m, whatever the deck's height.
+- **Move a building**: loose walls at its corners take their doors and windows along.
+
+### An orbit made a curve stays round (task 0854d)
+
+- **6 Animation**, a camera step that goes round in an arc (an **Orbit**, a ride on a swinging boom) > **Make it a
+  curve**: the curve now stays round, within 0.2 % of the camera's distance (it was up to a few percent off, so the
+  machine grew and shrank a little on the way). It has a point every 30°, and both ends leave the way the arc goes.
+- A curve you made before stays exactly as it was.
+- A copied Fly a path step keeps the zoom and the roll of its points.
+
+### The side panel follows at once on big models (task 0875a)
+
+- **6 Animation on a big model**: the panel is drawn at once again, and adding, moving or removing a step no longer
+  waits for a search through every part of the project.
+- **5 Scene & Render > Web 3D model**, **4 Motion > Joints**, **2 Structure > Place**, the work lights and the fields of
+  a vehicle's axles: the same – they no longer look through the whole model each time the panel is drawn.
+- Nothing looks different and no button does anything else.
+- **PC check (stress)** has a new line, "the panels' lists and what they show", that times this on your PC.
+
+### Folders are found at once (task 0876b)
+
+- A folder that was looked for on a slow PC could read as "not known yet" although the answer was already there. Fixed.
+
+## 0.2.667 – 24 Dec 2026 – Big woods stay quick (0819) · Drive it yourself (0846d) · The ground stays under the wheels, the quay stays where it is (0866b)
+
+### Big woods stay quick (task 0819)
+
+- **Surroundings maker, Outdoor**: a big site with very many trees and bushes (wider than 500 m, more than about 60,000
+  plants) turns much faster in the 3D view, and a picture of a very large wood needs much less memory. Far away a few trees stand for
+  many, each a little wider: the wood looks the same up to the horizon. It switches itself on; there is nothing to set.
+- Woods in a picture no longer stop 2 km from the camera: they go on to the edge of the ground.
+- Clicking on a machine in front of a big wood is quicker too.
+- A small site looks and works exactly as before, and nothing of this is stored in your project.
+- The PC check **Heavy** has a new line: a million plants, walked through and rendered.
+
+### Drive it yourself (task 0846d)
+
+- **4 Motion > Drive along a path > Drive it yourself…**: drive a machine, a vehicle or a prop with the arrow keys; the view goes
+  with it, from behind or from above (C). Space stops, Shift is slow, Backspace takes the last 5 seconds back, Enter keeps the
+  drive, Esc throws it away. The keys stand on the screen.
+- A drive you kept plays exactly as you drove it, with the machine leaning on the ground as it did.
+- **Takes**: drive it as often as you like and pick the best one from the list. **Drive again from here…** (right click on the line)
+  drives only a stretch again.
+- **Boom, forks, doors while it drives**: press the number of a lead motion, then hold R or F. The film moves it at the same moments.
+- A very big machine is drawn simpler while you drive, so the view stays quick.
+
+### The ground stays under the wheels, the quay stays where it is (task 0866b)
+
+- **5 Scene & Render > Background & surroundings**: drive a car or truck and then pick a background: the ground now touches
+  the tyres. Before, there was 8 to 22 cm of air under them on the Quayside, the Sky and in the halls. The same for a
+  turned drum or a boom at an angle.
+- A background that stands stays where it is: changing **Things around**, **Detail** or another setting no longer moves the
+  quay along with a vehicle that drove away. **Fit surroundings to the model** (under **More**) moves it, or picking the
+  background again.
+- An older project opens as you left it. If it has a gap under the tyres, click **Fit surroundings to the model** once.
+
+## 0.2.666 – 24 Dec 2026 – The real sun for a place and a date (0863e) · A model for your 3D printer that moves (0871)
+
+### The real sun for a place and a date (task 0863e)
+
+- **5 Scene & Render > Background & surroundings** (Sky, Open sea, Vessel deck, Quayside): tick **Real sun for this place**,
+  paste a map link or type the coordinates, set a date and a time – the sun gets its real height, side, colour and
+  strength. The panel says where it stands, when it rises and sets, and when it is dusk or night.
+- Summer time goes by itself; the time zone follows from the place and can be changed under **Clock and north**.
+- A **north arrow** lies on the ground beside the machine: press on its N and drag, and the sun turns along.
+- **Time runs in the film**: from 14:00 until 18:00, or into the night.
+- Unticked, everything is as before. Nothing goes over the network: a pasted link is only read, not opened.
+
+### A model for your 3D printer that moves (task 0871)
+
+- **File > Model for 3D printing…** makes a scale model of the machine that is shown: closed pieces that fit your printer, as
+  3MF (with names and colours) and STL, and a PDF picture sheet with every piece, what to buy and how it goes together.
+- **The printed model moves**: every joint works with its limits as stops – track sets tilt, booms go up and down, a crane
+  slews, lifts and bends, a hook hangs on a thread. Pins: M2 screws, a piece of filament, 2 mm rod, or printed in place.
+- Pick a scale or a length: the window says what gets thicker, what falls away and which joint is too small before anything
+  is made.
+- **Gap test** comes with it: a small print that tells which gap your printer needs. Print it first.
+- Optional base plate with name, scale and logo, also as uneven ground with a trench.
+- New in the user guide: "Print your machine". New in the test tour: a tracked machine with ten joints.
+
+## 0.2.665 – 24 Dec 2026 – Shackles, hooks, links and eye bolts look like the real thing (0825a) · The camera under water (0841) · Closed rings: you move one joint, the app works out the others (0857f)
+
+### Shackles, hooks, links and eye bolts look like the real thing (task 0825a)
+
+- **8 Lifting plan > Rigging**: shackles have a smooth forged bow, a bolt with nut and split pin (or a screw pin with its eye);
+  sling hooks are forged, thinner to the tip, with a real latch; links, swivels, eye bolts (sizes of DIN 580), lift points
+  and padeyes with their welds are drawn as they are built. The gear pictures are made again by themselves.
+- A **box load** gets a lug welded under each shackle: the shackle no longer stands half in the box. The box hangs a few
+  centimetres lower for it; the leg lengths, angles and forces stay the same. A load that hangs from before is marked out
+  of date: press **Hang on the hook** once more.
+- The hooks on the ready-made chain sets have the size that belongs to their chain (they were too small).
+
+### The camera under water (task 0841)
+
+- **Put a camera under the surface and you see the sea from inside** – nothing to switch on: the water in the ocean
+  type's colour, the surface from below with the bright window overhead, the hull mirrored in it, less light the deeper
+  you go, small bits floating. A camera above the water sees the sea exactly as before, and costs no extra time.
+- **Look under water:** six styles for different films – As the ocean type, Clear, Deep blue, Bright turquoise, Murky green
+  and Plain (for explaining how something works).
+- **Ten sliders to make it yours** (Adjust the look under water): See further, Brightness, Contrast, Green – blue, Colour
+  strength, Dark at depth, Glow of the sun, Sunbeams, Dancing light, Floating bits. One button puts them back.
+- A saved scene keeps its look and its sliders, so one film can use several.
+- **Sunbeams** stop where a hull keeps the sun off, and hardly add to the render time.
+- **Through the surface in one shot:** a film's camera may sink into the water or come up; half in, half out shows both.
+- **Water clarity** says in words how far you can still make out a hull.
+- The foam round the hull lets light through, seen from below.
+- A picture under water takes about twice as long as the same view did before (measured: 1.6 to 2.1 times).
+
+### Closed rings: you move one joint, the app works out the others (task 0857f)
+
+- **4 Motion > Closed rings** (new): parts that hold each other in a ring – a lever, a rod, the arm it pushes, the slot the arm's foot
+  runs in – now move together. Give each part its joint as always, then press **These two stay together here** and click a pin and
+  its hole, a ball and its socket, or a roller and its slot; a rod with ball ends closes a ring with one button. It works in any
+  direction, also with more than one joint of your own (a platform on rods, a steering, a swashplate).
+- The panel says for every joint **who moves it: you or the app**. Press **the app** to take a joint yourself; another one is then
+  worked out instead.
+- **What does not fit is said:** too much, too loose, or out of reach – with the rod's name and how many millimetres it would have to
+  be longer or shorter. The ring then stays where it could still reach.
+- **Build animation** works the ring out for the whole film, also between the frames when it goes fast. Poses, saved scenes, lead
+  motions, Review and the clash check move it too. On the 3D page the film is exact; before the export the app says when a slider
+  is only nearly right.
+- Copies, **Use this set-up on…** and a **new revision of the model** take the ring along; a ball or pin that moved in the new
+  revision is named, with the millimetres.
+
+## 0.2.664 – 24 Dec 2026 – Vehicles made in code: the kit (0836b) · Vehicles ride on their springs (0847c) · Ready-made camera moves (0854b) · Wires, cables and hoses in their place on the 3D page of a moving ship (0866a)
+
+### Vehicles made in code: the kit (task 0836b)
+
+- The basis for vans, trucks, trailers and cars around your machine: a vehicle is a short list of choices – type, design, cab, body, doors, paint, dirt, lamps – and the app makes it from that. Only what fits together is possible, and the legal sizes hold.
+- Paint as on the road: plain white, one colour, two colours with a line, cab and body apart, stripes, contractor yellow or orange with a hatched rear, or your company's colours and logo. RAL colours, dirt from clean to filthy, invented number plates.
+- Nothing to click yet: the next tasks bring several designs of every type, and the page to choose and place them.
+
+### Vehicles ride on their springs (task 0847c)
+
+- **4 Motion > Vehicles on their wheels**: a vehicle that is set up and drives along a path now rides over the ground. Each wheel follows what is under it – a floor, a ramp, a deck, an imported ground, the terrain – and the body swings on its springs: its nose dips when it brakes, it leans out of bends and comes to rest after it stops.
+- Three new settings under **On a drive**: **Load**, **Soft – Firm** and **Lean**. Press Build & play to see a change.
+- Taken too fast over a crest, a vehicle leaves the ground; Build says where, and that slower keeps it down.
+
+### Ready-made camera moves (task 0854b)
+
+- **6 Animation** has a new step, **Ready-made move**: Orbit, Loop, Push in, Pull out, Crane up, Crane down, Hero, Slide,
+  Top-down and Side to top, picked by name. Each fits itself to the machine and to the shape of the video, and the
+  camera stays above the floor, the quay, the water or the hills.
+- Each move has only the options it needs (how high, how close, which way, how far round). Change one on a built
+  animation and the camera follows at once, without a new Build.
+- Orbit, Loop, Push in and Pull out can go round or in on a **part** and goes along when that part moves. The last row of the box says how the move
+  comes out.
+- The length follows the machine's size and the pace you pick; a length you type stays.
+- A Camera step **Move to** can go **In an arc** round the machine. It is off, also in your older animations.
+
+### Wires, cables and hoses in their place on the 3D page of a moving ship (task 0866a)
+
+- **3D page, vessel motion on:** a wire, cable, hose or drag chain now lies on its wheels, in its fittings and on the seabed as in the app. Before, the page moved one drawn in the app with the ship twice: a hoist wire was up to 0.6 m off, a lay cable up to 7 m at the seabed.
+- It also holds between a ship and a quay (hoses and drag chains too), between two ships, to a thing that floats, with the lead-motion sliders and in the Film.
+- **Vessel motion can be switched off** again on a page with a cable into the sea: the cable stays on its wheels and on the seabed.
+- **Steer together with a wheel's travel:** the sliders of a car or truck used together now put every part where the app has it (a tie rod was up to 9.5 mm off). The same for parts on a mechanism.
+
+## 0.2.663 – 24 Dec 2026 – Ropes that carry what the hook's plate says (0833e) · Machine, building and ground keep one height (0834c)
+
+### Ropes that carry what the hook's plate says (task 0833e)
+
+- **The cranes of the library have the rope their plate needs.** Until now the winch of a built-in crane could lift 9 to 59 % of
+  what stood on its hook block (counted with 2 % friction per sheave, as now). Now each has as many falls, a winch and a rope as a real crane of its size: AT-40 10 falls,
+  AT-100 14, AT-250 26, CC-100 10, CC-300 22.
+- **Two ropes on the largest.** The hook blocks of AT-500, CC-750 and CC-1600 hang on two ropes from two winches side by side,
+  2 x 26 falls, as on real cranes of that size.
+- **Loader cranes have two hooks** (KB-20 to KB-200): a smaller one on the rope with its own plate (2.3 to 19 t), and one fixed to
+  the end of the boom for the largest loads (8 to 52 t). The app hangs on the one your load needs; pick it yourself in
+  8 Lifting plan > Equipment. With the fixed hook the lift path raises and lowers the load with the boom.
+- **No rope through steel**: the rope runs over guide rollers along the boom, and the boom heads have room for the falls at every
+  angle and length.
+- **Make a crane**: under Hoist & hook a line says what the falls you typed can carry.
+- A crane already in a project keeps its rope. Remove it and place it again to get the new one.
+
+### Machine, building and ground keep one height (task 0834c)
+
+- **Surroundings maker:** the floor of the building a machine stands in is now always at the machine's feet, also up a hill
+  or when the file has its feet below 0. Before, moving the building, **Fit the pad to the machine**, a ready-made hall or
+  a saved hall could leave the machine hanging metres over the floor or standing deep in it.
+- A hall saved in a hilly project comes down to your machine when you use it in another project, its yards with it.
+- **Moving a hall with the machine** takes the hoses, cables and drums along (they stayed behind by metres when an
+  animation was built). The animation is taken off and the page says "Build & play again" – also when adding or removing
+  a building takes it off, and with **Place the machine**.
+- **Put on the floor** (2 Structure > Place) uses the floor of the hall the thing is in, or the terrain's ground.
+- A project from before with a machine off its floor opens as it was; the page says how far, and **Fit to the ground** on
+  that building puts the floor under the machine.
+- Two machines in one building: the page names the one that hangs over the floor or stands in it. **Fit the pad** puts the
+  pad under the machine in the open, not at the height of another one's hall.
+- An old pad no longer comes through the floor of a building put over it.
+- A building moved inside another one says so, instead of "That building is no longer there". Clicks in a hall with a
+  raised floor land on that floor.
+
+## 0.2.662 – 24 Dec 2026 – Find joints says what it left out, and how far each joint goes (0852j) · Machines on track sets (0868a)
+
+### Find joints says what it left out, and how far each joint goes (task 0852j)
+
+- **4 Motion > Joints > Find joints…**: every row now says how far the joint goes each way and which parts meet there – "−92 mm (END MILL meets TABLE) … +420 mm (the end of LINEAR RAIL Z)". Make sets that as its Min and Max; tick **Leave 5 mm** to stop a little earlier.
+- New under the list: **"5 parts touch nothing"**. Click one to see it, and which part it went with. A small part beside a moving one now goes along (a button 1.7 mm off the spindle housing stayed behind).
+- **Sliding doors** are proposed too, as a guess that is not ticked.
+- New in a joint's box: **Find the limits**, for the joints you already have. What rides on the joint goes along, a cylinder's stroke counts too; Stop ends it.
+
+### Machines on track sets (task 0868a)
+
+- **New: Set up a tracked machine…** (4 Motion > Machines on track sets). For a heavy machine that stands on several track sets: click its
+  frame, and the app finds the sets from your tracks, and the pin each one tilts on. You set how far each set tilts, both ways and sideways.
+- Every set then lies on the ground under it – a ramp, a floor, a terrain. A hollow shorter than the track is bridged.
+- The frame rests on its sets and leans with the slope; the app says per set how many millimetres are left. Or let the frame **stay level** on
+  cylinders with a stroke you choose.
+- Every track runs as far as the ground passes under it: in a bend, backwards and in a turn on the spot too. Works with **Drive along a path**, and with a
+  machine that slides on a joint of its own.
+- A set at the end of its tilt, with nothing under it, or with a track that hangs, is named after the Build with the frames in which it happens.
+- **Try it:** sliders for Forward and for every set, and Back to start.
+
+## 0.2.661 – 24 Dec 2026 – The ship in your colours (task 0837b)
+
+- **Vessel deck** and **Quayside** (Look: Real) have a new row **Ship**: eight paint schemes as seen offshore – blue, red, orange, green, black, white or light blue hulls with a white or cream house. She is painted at once.
+- **Company colours** paints her from your brand kit and puts your logo on her side and funnels.
+- **Random** (the button beside it) gives another ship at every press; lock the paint or the set-up to keep that half.
+- The fold **Ship: paint and set-up** has every colour, her name and home port, and what is built on her: house forward or aft, 40 to 160 m long, deck cranes, helideck, rail or bulwark, cargo rail, lifeboats and four funnel shapes. What does not fit is left out and said there.
+- The ship you have now is the start value. Projects made before keep their ship; saved scenes and templates remember yours.
+
+## 0.2.660 – 24 Dec 2026 – Drag poses and cameras on the time line (task 0856c)
+
+- **The time line has a second way to draw your steps: States.** A saved pose, a camera or an exploded view is a key
+  with its name at the moment it is there; the bar before it is the move to it. Switch between **Moves** and
+  **States** at the right end of the time line's header. New projects start with States; your older projects open with
+  Moves, as before.
+- **Drag a key** to another moment: the moves before and after it follow by themselves, and the words beside the mouse
+  say the new time. It lands on half seconds, on the ends of other bars and on the playhead (Shift: any frame).
+- **Ctrl + drag** puts the same pose there once more; dropped on another key it takes that key's place. **X** or
+  **Delete** with the mouse over a step takes it off the time line, also with Moves.
+- Hold a key at the left or right end of the time line and the time line moves on.
+- A drag ends by itself when the mouse button was let go outside the window.
+
+## 0.2.659 – 23 Dec 2026 – The water remembers where the vessel sailed (0838b) · Cams, Geneva wheels, planetary gears and stops (0857b)
+
+### The water remembers where the vessel sailed (task 0838b)
+
+- **The wake behind a sailing vessel is new**: white water with the lace of the white caps, then milky turquoise, then a
+  calm lane with smaller waves and no white caps, as far back as about ten minutes of sailing. It takes the colour of the
+  sea you picked.
+- **Trail**, a new slider under **Speed** in 5 Scene & Render > Vessel at work: how long the water keeps the trail
+  (0–200%). It works at once, also on a built animation.
+- **A vessel that slows down, stops or sails on in a video** leaves the right water behind her: the trail stays where she
+  sailed, and her waves lie down after a stop instead of standing still.
+- **Her own waves** (the V behind the bow) now bend and lie as real ship waves do (many were drawn much
+  too short), and the hard light stripe along the edge of the V is gone.
+- The new wake replaces the old one, also in projects you already have. Speeds, steps and thrusters stay as they are.
+
+### Cams, Geneva wheels, planetary gears and stops (task 0857b)
+
+- **4 Motion > Joints**, a joint that follows another: besides **By a ratio** there is now **By a curve**. Press **Ready
+  shape…** for a cam with a rest, a Geneva step, a valve lift or a sine, or type your own points. It moves smoothly and never
+  shoots past a point.
+- **Repeats each turn**: a cam on a turning shaft does its lift at every turn, a Geneva wheel goes on step by step.
+- **Also follows**: a joint can follow two others at once, each with its own ratio – planet carriers, differentials.
+- **Stops at its limits**: a follower waits at its limit while the other joint goes on, and comes along again on the way
+  back. Off for the joints you already have.
+- They work with motors, animation steps, lead motions, poses, cylinders and mechanisms, copies and on the web 3D page.
+  Joints that follow each other in a circle are refused in words.
+- New in the test tour: **Cam, Geneva wheel, planets**.
+
+## 0.2.658 – 23 Dec 2026 – Cables: rollers, free ends and the length of a lay line (task 0835d)
+
+- **4 Motion > Cables and paths:** a roller or sheave now turns by the cable that really runs over it at each moment –
+  dragged by a moving part, paid out, or both. 3 m of drag gives 3 m on the roller, also when a later step pays out, and
+  whichever end of the cable you clicked first. The sheave of a trolley that travels with its load no longer turns
+  twice as far. Press **Build & play** once more in an older project.
+- A **free end** of a cable over plain rollers now comes along when you move the machine. Before, it stayed behind in the
+  view.
+- **Lay line…** says the same length before and after **Make the cable**: from where the cable comes off its reel. A roller
+  you take out that the cable still lies on comes back, and the window now says why.
+- A drawn cable whose chute or sheave was deleted now tells you what to do: draw it again, or take that part out of the
+  list.
+
 ## 0.2.657 – 23 Dec 2026 – The machine on an exhibition stand (0643) · Let it float (0840b)
 
 ### The machine on an exhibition stand (task 0643)

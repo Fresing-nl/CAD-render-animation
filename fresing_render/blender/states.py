@@ -19,6 +19,7 @@ from mathutils import Matrix, Vector
 from . import build, joints, logic
 
 _joints = joints        # (``capture_pose`` / ``save_pose`` take a ``joints`` argument, task 0686)
+from ..core import underwater as _under
 from ..core import units
 
 # ---------------------------------------------------------------------------
@@ -52,7 +53,8 @@ def _unique(collection, base: str) -> str:
 def capture_pose(scene, pose, joints=None, places: bool = True, objs=None) -> None:
     """Store the current joint values and free moves into a pose item.
 
-    Only joints that move by themselves: a joint that follows another one gets its place from it.
+    Only joints that move by themselves: a joint that follows another one gets its place from it. A joint that a closed ring
+    works out is stored too (task 0857f): a ring can often be closed two ways, and the user may take that joint later.
     Task 0686: ``joints`` = the names of the joints to store (one crane's; None: every joint); ``places`` False = no
     free moves read (a model's own pose); ``objs`` = the free moves of these objects only."""
     want = None if joints is None else set(joints)
@@ -110,8 +112,8 @@ def pose_targets(scene, pose) -> tuple[dict, dict]:
 def apply_pose_data(scene, pose, joints_only: bool = False) -> None:
     values, deltas = pose_targets(scene, pose)
     for j in scene.fresing.joints:
-        if j.name in values and not j.follows:       # (a pose saved before it followed another joint)
-            joints.set_value(j, values[j.name])
+        if j.name in values and not j.follows:       # (a pose saved before it followed another; a ring that closes with
+            joints.set_value(j, values[j.name])      # these values stands so, else its own joints are worked out again)
     from . import linkages
     linkages.refresh_all(scene)                     # mechanisms follow their drive joint (also with no 3D view)
     if not joints_only and not pose.joints_only:    # a crane's own pose leaves hand-moved parts (task 0214)
@@ -276,7 +278,9 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "light_strength", "sun_elevation", "exposure", "floor", "floor_offset", "floor_use_own_color",
               "floor_color",
               # surroundings and props (task 0016)
-              "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
+              "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "sea_under_look", "sea_uw_sight", "sea_uw_bright", "sea_uw_contrast",
+              "sea_uw_hue", "sea_uw_strong", "sea_uw_deep", "sea_uw_glow", "sea_uw_beams", "sea_uw_dance", "sea_uw_bits",
+              "photo_ground", "photo_height",
               "props_visible", "operator_visible",
               # weather of the sky (task 0017)
               "sky_weather",
@@ -302,17 +306,23 @@ def _plain(v):
 WEATHER_KEYS = ("enabled", "preset", "hour", "use_date", "day", "latitude", "north", "clouds", "low_clouds",
                 "visibility", "rain", "drop_size", "wet", "snow", "snow_cover", "wind", "wind_from", "wind_ref",
                 "floodlights", "flood_strength", "spray", "flag", "vessel_speed",
-                "lightning", "flash_still", "mist", "hail", "heat")
+                "lightning", "flash_still", "mist", "hail", "heat",
+                # task 0863e: the real sun for a place and a date
+                "real_sun", "real_place", "real_known", "real_lat", "real_lon", "real_day", "real_month", "real_year",
+                "real_hour", "real_zone", "real_offset", "real_north", "real_film", "real_to_hour", "real_took_on")
 # task 0299: what a scene saved before these existed means by them (none of it): a start scene puts them back too
-WEATHER_LATER = {"lightning": 0.0, "flash_still": False, "mist": 0.0, "hail": 0.0, "heat": 0.0}
-VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust"}    # (task 0154)
+WEATHER_LATER = {"lightning": 0.0, "flash_still": False, "mist": 0.0, "hail": 0.0, "heat": 0.0, "real_sun": False}
+REAL_SILENT = ("real_place", "real_known", "real_took_on")      # follow from the others: not named in a warning
+VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust",
+                     "trail": "Trail"}    # (task 0154)
 
 
-VESSEL_WORK_KEYS = ("mode", "side", "thrust")      # what the vessel does (task 0154): saved with the scene
+VESSEL_WORK_KEYS = ("mode", "side", "thrust", "trail")      # what the vessel does (task 0154): saved with the scene
 
 # what Build puts back from the start scene and says so when it differs (task 0160, bug hunt 0147 row 12): the sea,
 # the water and Weather & time (vessel speed included). Key -> its name in a warning.
 BUILD_KEYS = {"sea_state": "Sea", "water_level": "Water level", "sea_foam": "Foam", "sea_moving": "Moving waves",
+              "sea_under_look": "Look under water", **{k.prop: k.name for k in _under.SLIDERS},      # task 0841
               # task 0452 (B6 row 2): the background and the light look are put back too – and said so
               "background": "Background", "lighting": "Light", "sky_weather": "Sky"}
 LOOK_KEYS = ("lighting", "sky_weather")        # what the Light look buttons set besides the background (task 0452)
@@ -324,7 +334,11 @@ WEATHER_NAMES = {"enabled": "Weather", "preset": "Weather", "hour": "Time of day
                  "snow": "Snow", "snow_cover": "Snow cover", "wind": "Wind", "wind_from": "Wind from",
                  "wind_ref": "Wind measured", "floodlights": "Floodlights", "flood_strength": "Floodlight strength",
                  "spray": "Spray", "flag": "Flag", "vessel_speed": "Vessel speed", "lightning": "Lightning",
-                 "flash_still": "Flash in the picture", "mist": "Sea mist", "hail": "Hail", "heat": "Heat"}
+                 "flash_still": "Flash in the picture", "mist": "Sea mist", "hail": "Hail", "heat": "Heat",
+                 "real_sun": "Real sun", "real_lat": "Place", "real_lon": "Place", "real_day": "Day",
+                 "real_month": "Month", "real_year": "Year", "real_hour": "Clock time", "real_zone": "Clock",
+                 "real_offset": "Hours ahead of UTC", "real_north": "North", "real_film": "Time runs in the film",
+                 "real_to_hour": "Until"}
 
 
 def _enum_name(key: str, v) -> str:
@@ -351,6 +365,9 @@ def distance_words(m: float) -> str:
 
 
 def _shown_value(key: str, v) -> str:
+    if key == "ship":
+        from ..core import ship_setup
+        return _ship().words(ship_setup.from_data(json.loads(v)))
     if isinstance(v, bool):
         return "on" if v else "off"
     if isinstance(v, str) and _enum_name(key, v):
@@ -406,9 +423,15 @@ def start_scene_changes(scene, shot_name: str, keys=None) -> list[tuple]:
                 continue
             if k != "enabled" and not (now_on and then_on):
                 continue                         # (weather off on either side: its settings change nothing seen)
+            if k in REAL_SILENT or k.startswith("real_") and k != "real_sun" and not (s.weather.real_sun and w["real_sun"]):
+                continue                         # task 0863e: the same for the real sun
             now = _plain(getattr(s.weather, k))
             if _differs(now, w[k]):
                 out.append((full, WEATHER_NAMES.get(k, k.replace("_", " ").capitalize()), now, w[k]))
+    if _shows_ship(data) and _ship().shown(s) and (keys is None or "ship" in keys):     # task 0837b
+        now, then = _ship().text_of(s), _ship_text(data.get("ship"))
+        if now != then:
+            out.append(("ship", "Ship", now, then))
     vw = data.get("vessel_work")                 # what the vessel does (task 0154)
     if isinstance(vw, dict):
         for k in VESSEL_WORK_KEYS:
@@ -430,6 +453,7 @@ def _tracked(scene) -> dict:
     out = {k: _plain(getattr(s, k)) for k in BUILD_KEYS}
     out.update({f"weather.{k}": _plain(getattr(s.weather, k)) for k in WEATHER_KEYS})
     out.update({f"vessel_work.{k}": _plain(getattr(s.vessel_work, k)) for k in VESSEL_WORK_KEYS})
+    out["ship"] = _ship().text_of(s)
     return out
 
 
@@ -489,6 +513,8 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
             data.setdefault("weather", {})[k.split(".", 1)[1]] = now
         elif k.startswith("vessel_work."):
             data.setdefault("vessel_work", {})[k.split(".", 1)[1]] = now
+        elif k == "ship":
+            data[k] = json.loads(now)
         else:
             data[k] = now
     shot.world = json.dumps(data)
@@ -498,14 +524,31 @@ def save_into_start_scene(scene, shot_name: str, keys=None) -> list[str]:
 STAND_KEYS = ("env_stand_style", "env_stand_kit", "env_stand_things")      # the exhibition stand's own (task 0643)
 
 
+def _ship_text(data) -> str:
+    """A stored ship as ``ship.text_of`` writes today's."""
+    from ..core import ship_setup
+    return json.dumps(ship_setup.to_data(ship_setup.from_data(data or {})), sort_keys=True)
+
+
+def _ship():
+    from . import ship
+    return ship
+
+
+def _shows_ship(data) -> bool:
+    return data.get("background") in ("DECK", "QUAY") and data.get("env_look") == "REAL"
+
+
 def settings_json(s, keys) -> str:
     if "background" in keys and s.is_property_set("env_look"):
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
     if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
         keys = tuple(keys) + ("env_things",)     # task 0815
+    if "background" in keys and s.background in ("DECK", "QUAY") and s.env_look == "REAL":
+        keys = tuple(keys) + ("ship",)           # task 0837b
     if "background" in keys and s.background == "SHOWROOM":
         keys = tuple(keys) + STAND_KEYS          # task 0643
-    return json.dumps({k: ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
+    return json.dumps({k: _ship().data_of(s) if k == "ship" else ({w: _plain(getattr(s.weather, w)) for w in WEATHER_KEYS} if k == "weather"
                            else {w: _plain(getattr(s.vessel_work, w)) for w in VESSEL_WORK_KEYS}
                            if k == "vessel_work" else _plain(getattr(s, k))) for k in keys})
 
@@ -553,6 +596,8 @@ def apply_settings_json(scene, text: str) -> None:
             if k == "weather":
                 _apply_weather(s.weather, v)
                 continue
+            if k == "ship":
+                continue
             if k == "vessel_work":
                 if isinstance(v, dict):
                     for w, x in v.items():
@@ -571,6 +616,8 @@ def apply_settings_json(scene, text: str) -> None:
                     setattr(s, k, v)
                 except (TypeError, ValueError):
                     pass
+        if _shows_ship(data):                    # task 0837b: none stored = saved before: today's ship
+            _ship().from_saved(scene, data.get("ship"))
     finally:
         s.live_update = live
         props.KEEP_LOOK[0] = keep
@@ -693,7 +740,8 @@ def shot_weather_words(shot) -> str:
             bits.append("weather off")
         else:
             name = wcore.PRESETS[w["preset"]][0] if w.get("preset") in wcore.PRESETS else "own weather"
-            bits.append(f"{name}, {wcore.clock(float(w.get('hour', 12.0)))}")
+            hour = w.get("real_hour", 12.0) if w.get("real_sun") and w.get("real_known") else w.get("hour", 12.0)
+            bits.append(f"{name}, {wcore.clock(float(hour))}")
     elif data:
         bits.append("weather off")
     return " · ".join(bits)

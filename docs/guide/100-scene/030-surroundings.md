@@ -57,9 +57,12 @@ Their settings appear under the choice:
   too.
 - **More** (the fold): **Floor lower by** lowers the floor a little; **Show in the view** hides the
   surroundings while you work (renders always include them); **Fit surroundings to the model** after the
-  machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
-  where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
-  floor.
+  machine changed or went somewhere else (a new revision, parts removed in Clean-up, a vehicle you drove away).
+  The place is worked out when you pick a background: the ground touches the machine's lowest point, also when a
+  wheel, a drum or a boom is turned. After that no setting moves it – only this button, or picking a background
+  again. Importing another model leaves the surroundings where they are; if it sticks out, a note offers the same
+  button. Parts you only hide do not move the floor. **An older project** with a gap under its tyres opens as you
+  left it: click the button once.
 
 <a id="outdoor-look"></a>
 #### Outdoors: Real or Plain
@@ -92,6 +95,36 @@ scenes keep the look they were saved with.
 
 A real place renders about as fast as the plain one: at most 1.25 times as long for the test crane and the AT-100 mobile
 crane, in most views the same (measured on a 4-core test machine without a graphics card, 640 px, Preview).
+
+<a id="ship-setup"></a>
+#### The ship: her paint and set-up
+
+On the **Vessel deck** and the **Quayside** with Look on **Real**, the row **Ship** paints and builds the app's own work
+vessel the way you want her:
+
+- **Ship**: eight ready paint schemes as seen offshore – a dark blue, red, orange, green, black, white or light blue
+  hull with a white or cream house (the list names the hull, then the house). The ship is painted at once, nothing is built again. **Company colours** takes your
+  brand kit (6 Animation > Brand kit & logo): its card colour on the hull and the funnels, its text colour as the
+  funnels' band, its logo on her side. Pick it again after you changed the brand kit.
+- The button beside it, **Random**, gives another ship at every press. Ctrl+Z brings the last one back.
+
+<img class="panel" src="img/panel_5_ship.png" alt="The row Ship and the fold Ship: paint and set-up">
+
+Open **Ship: paint and set-up** below it for everything else:
+
+- **Colours**: hull, boot-top (the band at the waterline), underwater, house, deck, funnel and its band, cranes, gear.
+  Change one and the scheme is called **Own colours**. Rust, salt, wear and the draught marks stay on any colour; her
+  name is written light on a dark hull and dark on a light one.
+- **Logo on her side**, **Name** and **Home port**. The names that come with the app are invented.
+- **House** forward or aft; **Own length** from 40 to 160 m (off: as long as the place needs); **Deck cranes** none, one
+  or two; the **Deck's edge** a rail or a closed bulwark; **Lifeboats** in davits, a small rescue boat, or a free-fall
+  boat over the stern; four shapes of **Funnels**; a **Helideck**; a **Cargo rail** along the deck.
+- **Lock**: press **Paint** or **Set-up** and **Random** leaves that half as it is.
+
+What the ship cannot carry is left out, and the last line of the fold says so: a helideck needs 60 m, a free-fall boat
+the house aft, and on the deck she is never shorter than your machine needs.
+
+The ship is kept in your saved scenes and templates. A project made before this keeps the ship it had.
 
 <a id="quay-things"></a>
 #### Things around: how much stands on the quay
@@ -263,7 +296,63 @@ each kind grows as deep as the light allows: short green turf to about 10 m (33 
 
 The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D
 view shows the ground and the boulders; the small things come in the Rendered view and in renders. The web 3D model keeps
-its own plain sand. Without the cut-away you see no seabed, so the switch changes nothing then.
+its own plain sand. Without the cut-away the switch changes nothing: a camera under water sees the ground in the floor's look, but no stones or plants.
+
+<a id="under-water"></a>
+**A camera under water.** Put a camera under the surface – with the mouse, by typing its height, or along a path in a
+film – and it sees the sea from inside, by itself:
+
+<img class="wide" src="img/under_water.jpg" alt="Under the hull: the surface overhead, the hull mirrored in it, dancing light">
+
+- the water has the ocean type's colour and hides what is far away; it gets darker the deeper you go, and at night it
+  is black except where your work lights shine;
+- the surface from below is bright straight above (the sky) and a mirror round that: you see the hull twice;
+- small bits float in the water, and the foam round the hull lets light through;
+- with the lens in the surface you see both: the sky and the ship above, the hull and the thrusters below.
+
+**Look under water** (under Water clarity) gives the picture a style, on top of the ocean type. Pick the one that fits
+your film:
+
+<img class="wide" src="img/under_water_looks.jpg" alt="The same view in the six looks">
+
+| Look | What you see | Good for |
+| --- | --- | --- |
+| **As the ocean type** | what a diver sees in this sea: its own colour and clarity | films that must be true to the place |
+| **Clear** | the sea's colour, three times as far to see, hardly anything floating | product films and stills |
+| **Deep blue** | dark blue below, bright above, sunbeams, strong dancing light, many floating bits | a trailer, an opening shot, a slow ride |
+| **Bright turquoise** | sunny shallow water, whatever the ocean type | cheerful company and website films |
+| **Murky green** | green-brown harbour water full of floating bits; only what is near shows | inspection and diving scenes |
+| **Plain** | calm, light grey-blue; true part colours, no bits, no dancing light, not darker with depth | explaining how something works |
+
+The grey line under **Water clarity** says how far you can still make out a hull, for example "A hull shows up to
+8 m away". It counts the look too. Is your picture too murky? Pick **Clear**, raise the clarity, or go closer with a wide lens (15–20 mm).
+
+A picture under water takes about twice as long as one of the same view above it. The fast renderer (EEVEE) draws the
+colour, the fading and the surface from below, but not the bend of the light, the mirrored hull or the dancing light. The view from inside follows the **scene's camera**: turning the 3D view under the surface without a
+camera shows the sea's sheet from below as before. Inside the box of **Cut-away behind the stern** it stays dry.
+
+<a id="under-water-sliders"></a>
+**Adjust the look under water** (a fold further down) has a slider for everything a look does. Picking a look puts
+them where it wants them; then move them. A live 3D view through the camera follows while you drag.
+
+| Slider | What it does |
+| --- | --- |
+| **See further** | 100 % is Water clarity as it stands, 200 % twice as far |
+| **Brightness** | how light the water itself is |
+| **Contrast** | how much brighter the water is above than below; 0 is even light |
+| **Green – blue** | left greener, right bluer; 0 is the look's own colour |
+| **Colour strength** | 0 is grey water |
+| **Dark at depth** | 0 is as light deep down as at the surface |
+| **Glow of the sun** | the bright place in the water towards the sun |
+| **Sunbeams** | beams from the surface, best seen looking towards the sun; a hull stops them. 0 is none |
+| **Dancing light** | the net of bright lines on the ground and the hull, strongest in the first 10 m. 0 is none |
+| **Floating bits** | small bits near the camera. 0 is none |
+
+The fold says "changed" when a slider stands elsewhere than the look has it; **Back to the look as made** puts them all back.
+Under an overcast sky there is no glow, no beam and no dancing light.
+
+A **saved scene keeps its look and its sliders**, so one film can use several: an opening in Deep blue, the explanation in
+Plain. Pictures from above the water stay the same in every look, and take no longer.
 
 <a id="fine-sea"></a>
 **The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.

@@ -94,6 +94,7 @@ _COMMON: tuple = ()
 # the customer's project
 NO_CLIENT = ("import.", "learn.", "help.tour", "help.demo", "help.start_here", "help.windows",
              "make.parts_list",      # task 0711: the full list with masses is not for a customer at the PC
+             "scene.ship",           # task 0837b: the ship is chosen by the maker of the project (blender/ship.draw)
              "scene.shots",          # task 0784: it makes cameras; the customer looks through the ones there are
              "panel.client_pin")     # task 0733: the row that LOCKS the Client view is not offered inside it
 # Families the side panel always shows (no tick): without them there is nothing to work on.
@@ -125,6 +126,7 @@ READING = {
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
+    "print-window", "print-gap", "print-joints", "print-pieces", "print-base",   # task 0871: parts of import.print_model
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)

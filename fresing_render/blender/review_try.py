@@ -259,7 +259,7 @@ def settle(scene) -> None:
     them to – ``lead_motions.follow`` is what Go to pose and the lead slider use)."""
     lead_motions = _app()[3]
     bpy.context.view_layer.update()
-    if len(scene.fresing.mechanisms) or len(getattr(scene.fresing, "flexes", ())):
+    if len(scene.fresing.mechanisms) or len(scene.fresing.loops) or len(getattr(scene.fresing, "flexes", ())):
         try:
             lead_motions.follow(scene)
         except Exception as exc:  # noqa: BLE001
@@ -314,8 +314,9 @@ def fields(scene, kind: str, ref) -> list:
                 add("flip", False)
                 o, d = joints.axis_world(j)
                 add("axis", {"origin": list(o), "direction": list(d)})
-            if j.follows:
+            if j.follows and not joints.by_curve(j):              # (a curve has no ratio, task 0857b)
                 add("couple_ratio", j.couple_ratio)
+            if j.follows:
                 add("couple_offset_angle" if j.kind == "ROTATE" else "couple_offset_dist",
                     j.couple_offset_angle if j.kind == "ROTATE" else j.couple_offset_dist)
     elif kind == "cylinder" and not ref.one_part:           # (task 0857a: a rod of one part has one length, its own)

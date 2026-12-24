@@ -45,7 +45,10 @@ model (a Ride along: ahead, or still at its part); change it under **Look**. Eac
 roll the camera had there, so a Move to step that zooms in keeps its zoom. The message line says how close it stays:
 "Now a curve through 5 points (within 3 mm, its zoom within 0.0 mm, its roll within 2.5° of the old camera)" – the
 roll can differ a little because the curve looks at the model. An **Orbit** of a whole turn becomes a **Closed loop**
-("… – a closed loop"): no gap where it closes. Build the animation first – the curve is fitted to the built camera. A
+("… – a closed loop"): no gap where it closes. A camera that goes round in an **arc** (an Orbit, a ride on a swinging
+boom) gets a point every 30° or a little less and stays round: within 0.2 % of its distance until you drag a point. A
+curve you made in an older version stays as it was; for a round one make the Orbit step again and click Make it a curve.
+Build the animation first – the curve is fitted to the built camera. A
 step you leave as it is keeps its own camera motion.
 
 **Blend in (s)**: how long the camera takes to glide from where it was into the step's view (0: it jumps). After

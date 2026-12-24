@@ -89,6 +89,8 @@ KINDS = (
     Kind("props", "Props", "Props",
          ".blend files with objects – things for scale beside the machine (task 0507; Blender's Asset Browser sees "
          "them too)"),
+    Kind("places", "Places", "Places",
+         "Real places you fetched: map, heights, land cover (task 0863b; the page that uses them comes in a later update)"),
 )
 KIND_KEYS = tuple(k.key for k in KINDS)
 BY_KEY = {k.key: k for k in KINDS}
@@ -137,6 +139,8 @@ class Setup:
                                                      # task 0507: + "online": bool, "addresses": [{"name", "url"}]
     units: dict = field(default_factory=dict)        # task 0536c: {"presets": [Preset dicts], "standard": name,
                                                      # "decimal": "," | "."} – read by ``_units`` (keys only when set)
+    real_place: str = ""                             # task 0863b: "off" / "ask" / "on" – may a real place be fetched
+    real_place_servers: dict = field(default_factory=dict)   # … {"map" / "heights" / "cover": the company's own address}
     content: dict = field(default_factory=dict)      # kind -> [relative file names] packed inside
     notes: list = field(default_factory=list)        # what was left out when reading (a newer app's parts)
 
@@ -154,11 +158,14 @@ class Setup:
                 "locations": {k: list(v) for k, v in self.locations.items() if v},
                 "exports": [dict(e) for e in self.exports], "first_start": dict(self.first_start)} | (
                     {"assets": dict(self.assets)} if self.assets else {}) | (
-                    {"units": _units_data(self.units)} if self.units else {})
+                    {"units": _units_data(self.units)} if self.units else {}) | (
+                    {"real_place": self.real_place} if self.real_place else {}) | (
+                    {"real_place_servers": dict(self.real_place_servers)} if self.real_place_servers else {})
 
 
 KNOWN_KEYS = {"format", "format_version", "id", "name", "level", "label", "version", "date", "made_by", "app",
-              "settings", "locations", "exports", "first_start", "first_setup", "assets", "units"}
+              "settings", "locations", "exports", "first_start", "first_setup", "assets", "units",
+              "real_place", "real_place_servers"}
 
 
 def new_id() -> str:
@@ -297,11 +304,12 @@ def from_data(data: dict, base: str = "the set-up") -> Setup:
     settings = data.get("settings") or {}
     if not isinstance(settings, dict):
         raise SetupError(f"{base}: its settings are not a list of names and values")
+    real_place, servers = _real_place(data, notes)
     return Setup(id=sid, name=str(data.get("name") or sid), level=level, label=str(data.get("label") or ""),
                  version=max(1, version), date=str(data.get("date") or ""), made_by=str(data.get("made_by") or ""),
                  app=str(data.get("app") or ""), settings=dict(settings), locations=locs, exports=exports,
                  first_start=_first_start(data), notes=notes, assets=_assets(data, notes),
-                 units=_units(data, level, notes))
+                 units=_units(data, level, notes), real_place=real_place, real_place_servers=servers)
 
 
 UNITS_KEYS = ("presets", "standard", "decimal")
@@ -411,6 +419,40 @@ def _assets(data: dict, notes: list) -> dict:
     if left:
         notes.append("Left out of 'assets': " + ", ".join(map(str, left)))
     return out
+
+
+def _real_place(data: dict, notes: list) -> tuple:
+    """Task 0863b: may a real place (map, heights, land cover) be fetched – ``"real_place": "off" | "ask" | "on"``
+    (true / false are read as "ask" / "off") and from which servers of the company's own – ``"real_place_servers": {"map":
+    "https://…/api/", "heights": "https://…/", "cover": "https://…/"}``. What cannot be read never opens a door: it counts
+    as "off", with a note – a wrong server address too, or the question would go to the public one."""
+    from . import place_store
+    v, use = data.get("real_place"), ""
+    if v is False:
+        use = "off"
+    elif v is True:
+        use = "ask"
+    elif isinstance(v, str) and v.strip().casefold() in ("off", "ask", "on"):
+        use = v.strip().casefold()
+    elif "real_place" in data:
+        use = "off"
+        notes.append(f"'real_place' is {v!r}, not off, ask or on: taken as off")
+    raw, out = data.get("real_place_servers"), {}
+    if raw is None:
+        return use, out
+    if not isinstance(raw, dict):
+        notes.append("'real_place_servers' is not a list of names and addresses: no real place is fetched")
+        return "off", out
+    for k, url in raw.items():
+        if k not in place_store.BY_KEY:
+            notes.append(f"Left out the real-place server '{k}' (known: {', '.join(place_store.KEYS)})")
+            continue
+        try:
+            out[k] = place_store.server_address(url)
+        except ValueError as exc:
+            use = "off"
+            notes.append(f"The real-place server for '{k}' cannot be used ({exc}): no real place is fetched")
+    return use, out
 
 
 def _addresses(value, notes: list) -> list:
@@ -620,6 +662,14 @@ def changes(old: Setup | None, new: Setup) -> list:
     if a_on != b_on:                                  # task 0507: the company switch
         out.append("Online asset sources: " + ("allowed again" if b_on else "switched off (only Fresing and "
                                                                            "your organisation's own assets)"))
+    if old.real_place != new.real_place:              # task 0863b
+        out.append("Real places (map, heights, land cover): " + {
+            "off": "may not be fetched any more", "on": "fetched without asking first",
+            "ask": "asked first", "": "asked first, as standard"}[new.real_place])
+    for k in sorted(set(old.real_place_servers) | set(new.real_place_servers)):
+        a, b = old.real_place_servers.get(k, ""), new.real_place_servers.get(k, "")
+        if a != b:
+            out.append(f"Real-place server for the {k}: {b or 'the public one again'}")
     out += _units_changes(old.units, new.units)
     ua = {x["url"]: x["name"] for x in old.assets.get("addresses") or []}
     ub = {x["url"]: x["name"] for x in new.assets.get("addresses") or []}
@@ -961,6 +1011,8 @@ class Reach:
         except Exception:  # noqa: BLE001 - any error: cannot be reached
             ok = False
         with self._lock:
+            if self._busy.get(path, (None,))[0] is not fut:     # written down already (state() or the helper thread)
+                return
             old = self._known.get(path, (None, 0))[0]
             self._known[path] = (ok, time.monotonic())
             self._busy.pop(path, None)
@@ -992,6 +1044,8 @@ class Reach:
                 busy[0].result(timeout=self.wait)
             except Exception:  # noqa: BLE001 - not yet (or failed): the record says
                 pass
+            if busy[0].done():          # the answer is in before the helper thread has written it down (task 0876b)
+                self._done(path, busy[0])
         with self._lock:
             k = self._known.get(path)
         return k[0] if k is not None else None

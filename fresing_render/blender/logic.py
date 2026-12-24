@@ -717,6 +717,8 @@ def update_bounds(scene, roots=None):
 def forget_bounds() -> None:
     """Task 0686: drop the kept boxes of every model (a load, an undo: they may not match the file any more)."""
     _BOXES.clear()
+    from . import camera_moves
+    camera_moves.forget()                     # task 0854b: what a ready-made camera move was measured with
 
 
 def cached_bounds(scene):

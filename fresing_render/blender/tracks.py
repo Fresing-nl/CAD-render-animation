@@ -1053,7 +1053,7 @@ def speed_map(scene, item):
         return None, 1.0, 0.0, f"its speed joint '{item.joint}' is gone" if item.joint else "it has no speed joint"
     top, k, c = joints.chain_affine(scene, j)
     if top is None or top.motion is None:
-        return None, 1.0, 0.0, f"'{j.name}' follows another joint by a table: pick a joint with a plain speed"
+        return None, 1.0, 0.0, f"'{j.name}' follows by a table, a curve, two joints or a stop: pick a joint with a plain speed"
     g, why = _metres_per(scene, item, j)
     if why:
         return None, 1.0, 0.0, why
