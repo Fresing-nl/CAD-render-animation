@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe3f4b9246 · run 51621028531 · queued 24 Dec 17:41
-task 0854b · claude/elegant-hopper-n9brl7 · 41d257f6714d241d517029f150accffeb9428d59 · run 51619968610 · queued 24 Dec 17:56
-task 0866a · claude/happy-hawking-ge0ool · d7c8657d51dc62b4fa12edf239f0206ffac73854 · run 51620701946 · queued 24 Dec 18:06
-task 0856e · claude/gracious-cerf-kczixn · f51b15730660681c733c6b82fd15d4744b72de3a · run 51619877942 · queued 24 Dec 17:26
-task 0836b · claude/gracious-archimedes-jgjw35 · 3f313ef82fd8d0a145a184e430bae5a521333b5b · run 51621980046 · queued 24 Dec 18:11
-task 0880a · claude/festive-wright-2sq5mi · a69cc47fe387573c338ba49953db12ce61ef69f4 · run 51622112756 · no version · queued 24 Dec 18:16
 task 0825a · claude/intelligent-turing-nnzobo · 6f98b0a0a4a9f36460add148a803134cfb7c21dc · run 51634096832 · queued 24 Dec 18:24
 task 0880c · claude/ecstatic-hopper-aqh112 · 13a61726fdf851ecae8092005f9ee5547407179e · run 51621054303 · no version · queued 24 Dec 18:25
 task 0873a · claude/blissful-galileo-iauq7y · b7c571c51777c1ce58533add8c98806225929ecc · run 51625193149 · queued 24 Dec 18:25
@@ -35,10 +29,16 @@ task 0858g · claude/pensive-meitner-ymkqn6 · 1af6c1d8648b58cc08a62f283915098b9
 task 0870b · claude/relaxed-planck-5qsglf · 63f9c004e24d6dfe80bda28d1518229ceae11943 · run 51640842484 · queued 24 Dec 19:21
 task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7f68b · run 51638763639 · queued 24 Dec 19:21
 
+## On the train
+
+train 0.2.664 · train/0.2.664 · 658dd7a2ac9beceae6fa5719fc17f43f597c8636 · tasks 0847c, 0854b, 0866a, 0836b · started 24 Dec 19:52
+task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe3f4b9246 · run 51621028531 · queued 24 Dec 17:41
+task 0854b · claude/elegant-hopper-n9brl7 · 41d257f6714d241d517029f150accffeb9428d59 · run 51619968610 · queued 24 Dec 17:56
+task 0866a · claude/happy-hawking-ge0ool · d7c8657d51dc62b4fa12edf239f0206ffac73854 · run 51620701946 · queued 24 Dec 18:06
+task 0836b · claude/gracious-archimedes-jgjw35 · 3f313ef82fd8d0a145a184e430bae5a521333b5b · run 51621980046 · queued 24 Dec 18:11
+
 ## Left the train
 
-- 24 Dec 00:22 task 0846d sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
-- 24 Dec 00:22 task 0866a sent back: a conflict with main in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py – merge main into your branch, push, queue again
 - 24 Dec 00:22 task 0857f sent back: a conflict with main in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py – merge main into your branch, push, queue again
 - 24 Dec 00:43 train 0.2.660 landed on main: tasks 0863b, 0856c, 0867 (6acb220)
 - 24 Dec 00:44 task 0854b sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[9]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[10]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[11]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Queue video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]" (and 23 more)
@@ -67,3 +67,5 @@ task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7
 - 24 Dec 18:39 task 0856e waits for the next train: a conflict with task(s) 0834c, 0833e in fresing_render/blender/lifting_path.py, which are not on main yet
 - 24 Dec 19:22 train 0.2.663 (tasks 0834c, 0833e, 0847c, 0854b, 0866a) red in run 51636775886 (realapp:liftdrawing), no single task named: the next train takes at most 2
 - 24 Dec 19:51 train 0.2.663 landed on main: tasks 0834c, 0833e (47367d4)
+- 24 Dec 19:52 task 0856e sent back: a conflict with main in fresing_render/blender/lifting_path.py – merge main into your branch, push, queue again
+- 24 Dec 19:52 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
