@@ -39,7 +39,7 @@ The solver is `core/loops.py` (`LOOPS-API.md`). This is what stands on it in Ble
 is said in the Build's warnings. **Refused** (`add`, `keep`): marks, note and built animation stay as they were.
 **Limits** that leave out the place as drawn are not kept to (`Plan.hint` says so); limits set after a Build that cut its keys are said.
 **A circle** (a joint that drives a ring follows what that ring works out, also by way of a second ring) opens the ring with words.
-**Followers:** a joint of the ring that follows another counts as given; one that others follow is never worked out.
+**Followers:** a joint of the ring that follows another – or two, a curve, with a stop (0857b) – counts as given; one that others follow is never worked out.
 
 ## For 0857g (the swashplate made easy)
 - The test model stands: `tests/data/test_swashplate.step` (made by `tools/make_test_loops.py swash`), set up by

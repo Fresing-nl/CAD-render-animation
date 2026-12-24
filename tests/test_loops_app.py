@@ -387,6 +387,13 @@ def test_remove_says_what_the_ring_loses_and_takes_it_off(lift):
     assert [t.name for t in sc.fresing.loops] == ["Foot in its slot", "Head in its slot"] and sc.fresing.loops_note == ""
 
 
+def test_limits_from_the_shapes_are_not_for_a_ring(lift):
+    """(task 0852j looks at one joint's own parts: the ring's other parts would stand still)"""
+    from fresing_render.blender import free_way
+    assert "closed ring" in free_way.check(lift, joints.find(lift, "Lever"))
+    assert "worked out by its closed ring" in free_way.check(lift, joints.find(lift, "Arm A"))
+
+
 def test_a_copy_has_a_ring_of_its_own(lift):
     root = build.model_roots(lift)[0]
     put(lift, "Lever", math.radians(9))
