@@ -68,9 +68,9 @@ def set_up(scene, car, truck) -> dict:
         return float(t.height(np.array([p[0]]), np.array([p[1]]))[0])
     if car is not None:
         OPS.example(scene, car).name = "Test car"
-        tool = ops_drive_road.Tool(scene, car, at=(-52.0, -31.5, 0.0))
+        tool = ops_drive_road.Tool(scene, car, at=(-34.0, -31.5, 0.0))
         tool.take(next(i for i, e in enumerate(tool.way.exits) if e.words.startswith("left")))
-        tool.stop_at(*tool.way.xy[-20])
+        tool.stop_at(*tool.way.xy[-40])
         item = tool.done()
         item.speed = 6.0
         out["street"] = _step(scene, item, STREET_ANIM)
@@ -79,7 +79,7 @@ def set_up(scene, car, truck) -> dict:
         out["yard"] = _step(scene, item, YARD_ANIM)
     if truck is not None:
         OPS.example(scene, truck).name = "Test truck"
-        way = _along(TRACK, 6.0)
+        way = _along(TRACK, 6.0)[1:-1]
         item = drive.add(scene, truck, way, ground(way[0]), "truck", "Truck, three axles")
         item.speed = 3.0
         out["track"] = _step(scene, item, TRACK_ANIM)

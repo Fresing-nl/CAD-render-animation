@@ -861,9 +861,9 @@ def remove(scene, put_back: bool = True) -> bool:
         return False
     if put_back:
         SAID["remove"] = give_back_the_floor(scene)
-    obs = [ob for ob in coll.objects if ob.get(TAG) is not None]
+    from . import ground_looks, ground_pieces, vehicle_terrain
+    obs = [ob for ob in coll.objects if ob.get(TAG) is not None or ob.get(vehicle_terrain.TAG) is not None]
     mats = {m for ob in obs if ob.data is not None for m in ob.data.materials if m is not None}
-    from . import ground_looks, ground_pieces
     ground_pieces.remove(scene)
     view = ground_view.group_of(obs)
     _CACHE.pop(_key(scene, coll), None)

@@ -51,6 +51,25 @@ says how wide it runs. Move the points apart, or make **Bend radius** smaller.
 
 A copy of a machine stands still: draw it a path of its own.
 
+<a id="drive-road"></a>
+**Along a road**
+
+A machine or a vehicle can follow a [road](#outdoor-roads) by itself, in its own lane.
+
+1. Select the vehicle. Is it the only one on its wheels? Then nothing has to be selected.
+2. Right click on the road where it starts and pick **Drive along this road…**. Or press **Along a road…** in the panel and click the
+   road. Click in the lane it should drive in: that also says which way it goes. It keeps to the side that road's country drives on.
+3. The path runs ahead to the first crossing or roundabout. Every way out has a dot with its words, for example "left – Street 2".
+   Click one, and the path goes on that way.
+4. Click on the path to make it stop there. **R** turns it round, **Backspace** takes the last choice back.
+5. Press **Enter**, then **Add to animation**.
+
+A vehicle on its wheels drives as a car or a truck, at 30 km/h on a street and slower on a small road; change **Speed** as always.
+
+Move the road in the [Surroundings maker](#outdoor-roads) and the path moves along; its speed dots keep their place on the way. Drag a point
+of the path yourself and the path is yours: from then on it stays where it is. When a road on the way is removed, the panel
+says so and the path stays as it was.
+
 <a id="drive-step"></a>
 **In the animation**
 

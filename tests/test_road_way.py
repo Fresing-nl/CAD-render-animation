@@ -107,3 +107,16 @@ def test_it_stops_where_it_is_told_and_a_click_beside_a_road_is_refused():
     assert abs(W.walk(t, r).xy[-1][0] + 60.0) < 0.5 and math.isclose(W.walk(t, r).length, 20.0, abs_tol=0.5)
     with pytest.raises(ValueError, match="no road"):
         W.start_at(t, 60.0, 60.0)
+
+
+def test_a_turn_keeps_clear_of_a_crossings_islands_and_kerbs():
+    t = T.Terrain.new(128, 128)
+    for rid, pts in (("A", ((-58.0, -30.0), (0.0, -32.0), (58.0, -30.0))), ("B", ((16.0, -58.0), (17.0, -31.0), (13.0, 50.0)))):
+        R.add(t, R.new("street", pts, id=rid), cross=True)
+    J.dress(t, "NL")
+    decks = J.junctions(t)[0].geo().look.decks
+    assert decks
+    r = W.start_at(t, -52.0, -31.5)
+    for e in W.walk(t, r).exits:
+        xy = W.walk(t, dict(r, turns=[[e.road, e.dir]])).xy
+        assert min(W._off(P, xy) for P, _h, _m in decks) > 0.5, e.words

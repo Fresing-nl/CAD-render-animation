@@ -203,6 +203,15 @@ fn(id="scene.road_country", order=1516.95, title="Roads: how junctions look per 
    tour=("road_junctions",), pccheck=("scene.road_junctions",), since="0.2.653", short="Road country",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 5400, "look up a country's markings and signs, model and place them at every junction"))   # task 0629d
+fn(id="scene.ground_marks", order=1516.97, title="Potholes and ruts brushed into the ground, with their real depth: wheels sink into them",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ground_marks_brush", guide="bumps-ruts",
+   tour=("vehicle_road_yard", "vehicle_road_track"), pccheck=("motion.vehicle_road",), since="next", short="Bumps and ruts",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 2400, "sculpt every hole and track into a fine mesh and measure how deep it is"))
+fn(id="scene.speed_bump", order=1516.98, title="A speed bump on every lane, with a right click on a road; kerb stones: wheels feel them",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.road_bump", guide="speed-bumps",
+   tour=("vehicle_road_street",), pccheck=("motion.vehicle_road",), since="next", short="Speed bump",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                               # task 0847d
 fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, stores, halls and offices on the ground, dragged in the view; yards",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.site_add", guide="outdoor-buildings",
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",

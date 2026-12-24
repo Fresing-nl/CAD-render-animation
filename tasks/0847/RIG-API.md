@@ -110,8 +110,16 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
   `pitch`, `roll` rad; `tail` = rows after the drive's end; `notes` = sentences for Build.
 - The text of a vehicle gets `"ride": {"class", "load", "firm", "lean", "stabiliser"}`, each only when changed; a preset may write
   `class` (CAR, TRUCK, CRANE, FORKLIFT) and `stabiliser` (0 … 1).
-- Ground: every mesh `ground_drag.Ground` sees, and the terrain's `terrain.height` as drawn. A finer terrain (0847d's
-  `height_fine`) goes in at `vehicle_ride.fine`.
+- Ground: every mesh `ground_drag.Ground` sees, props too (a speed bump), and the terrain through `vehicle_terrain.feel` (0847d).
+
+**The terrain** (0847d; `core/ground_marks.py`, `blender/vehicle_terrain.py`). `ground_marks.height(t, x, y)` = the terrain + its potholes and
+ruts + its kinds' own unevenness; `marks` = holes and ruts only (m, 0 or below, ridges above). `vehicle_terrain.write(scene)` draws the fine
+ground under every drive of a made vehicle (called by the ride); `add_holes`, `add_ruts`, `fill` = one change each. `grip(ground, x, y, z)` =
+share of a dry road's grip. `ford(t, xy, z)` = (depth m, place) of the water wheels at those heights go through – 0862d starts here.
+
+**A road** (`core/road_way.py`, `blender/drive_road.py`). A drive's `extra["road"]` = the route: `{"road", "dir", "from", "turns", "to", "made"}`.
+`road_way.walk(t, route)` → `Way` (dense line, `exits` to choose); `drive_road.add(scene, ob, route)` = a drive on it. A lane that changes a
+drive's points itself lets the route go (`drive_road.own` compares them with `made`).
 
 ## 5. Coupling (0847b)
 

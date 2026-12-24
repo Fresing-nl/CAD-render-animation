@@ -330,5 +330,10 @@
  ["look at the ship from under water", ["under-water"]],
 ["pick another look under water", ["under-water"]],
 ["make the water bluer", ["under-water-sliders"]],
-["stronger sunbeams under water", ["under-water-sliders"]]
+["stronger sunbeams under water", ["under-water-sliders"]],
+ ["make potholes in the road", ["bumps-ruts"]],
+ ["muddy track with ruts", ["bumps-ruts"]],
+ ["put a speed bump on the road", ["speed-bumps"]],
+ ["let the car follow the road", ["drive-road"]],
+ ["choose which way at a roundabout", ["drive-road", "roads-roundabouts"]]
 ]

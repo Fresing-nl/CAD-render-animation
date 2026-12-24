@@ -5,7 +5,7 @@
 
 Things everyone knows the size of, made in detail so they hold up in a close shot: **Person**, **20 ft
 container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxes), **Safety barrier**, **IBC tank**
-(1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
+(1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas), **Tool trolley**, **Speed bump** and **Kerb stones** ([wheels feel them](#speed-bumps)). No
 brand names or logos anywhere.
 
 1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.

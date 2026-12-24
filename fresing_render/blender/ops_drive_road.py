@@ -168,7 +168,7 @@ class FRESING_OT_drive_road(bpy.types.Operator):
             return False
         t = RD.terrain(context.scene)
         if t is None or not R.roads(t):
-            cls.poll_message_set("There is no road yet: draw one in the workshop maker's Outdoor tab, step 6 Roads")
+            cls.poll_message_set("There is no road yet: draw one in the Surroundings maker, Outdoor tab, step 6 Roads")
             return False
         return True
 

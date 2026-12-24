@@ -211,7 +211,7 @@ def write(scene, ids=None, new: bool = True) -> int:
         if not MT._full(tile) or (ob is None and (not new or tid not in want)):
             continue
         key = _key(t, tid, cor, tile) if tid in want else ""
-        if ob is not None and ob.get(KEY) == key and (len(ob.data.polygons) or ob.get("fr_ground_none") == key):
+        if ob is not None and ob.get(KEY) == key and not (new and not key) and (len(ob.data.polygons) or ob.get("fr_ground_none") == key):
             continue
         near = [r for r in MR.drawn(t) if isinstance(r, R.Road) and _meets(t, r, tid)]
         p = G.patch(t, *tid, cor, R.hidden_faces(t, near, *tid) if near else None) if tid in want else None

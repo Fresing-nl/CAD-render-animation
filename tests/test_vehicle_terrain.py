@@ -13,6 +13,7 @@ import fresing_render  # noqa: E402
 from fresing_render.blender import (animation, build, drive as DR, drive_road as RW, ground_marks as GM,  # noqa: E402
                                     maker_roads as MR, maker_terrain as MT, ops_drive_road as OR, ops_maker_roads as OMR,
                                     surroundings, vehicle_terrain as VT, workspaces)
+from fresing_render.blender import tour  # noqa: E402, F401 - before a file of its sets
 from fresing_render.blender.tour_sets import vehicle_road as T  # noqa: E402
 from fresing_render.core import drive as D  # noqa: E402
 from fresing_render.core import ground_marks as G  # noqa: E402
@@ -79,7 +80,10 @@ def test_strokes_of_the_page_are_drawn_as_deep_as_they_say_and_filled_up_again()
     mk.marks_tool, mk.marks_rut_depth = "RUTS", 0.12
     GM.stroke(scene, [(-15.0, -10.0), (0.0, -8.0), (10.0, -12.0)])
     bpy.context.view_layer.update()
-    assert drawn(scene, -5.0, -8.6)[1].get(VT.TAG) is not None
+    over = [drawn(scene, -5.0, y) for y in np.arange(-11.0, -6.0, 0.05)]
+    assert sum(ob.get(VT.TAG) is not None for _z, ob in over) >= 14                 # both tracks, drawn fine
+    level = float(MT.current(scene).height(np.array([-5.0]), np.array([-8.6]))[0])
+    assert 0.09 < level - min(z for z, _ob in over) < 0.15
     mk.marks_tool, mk.marks_reach = "FILL", 25.0
     GM.stroke(scene, [(0.0, 0.0)])
     assert G.of(MT.current(scene)) == [] and not VT.patches(scene) and {o.name for o in scene.objects} == before
@@ -215,3 +219,16 @@ def test_mud_takes_a_bend_slower_than_asphalt():
     got = VT.grip(g, x, y, t.height(x, y))
     assert got[0] < 0.7 * got[1] <= 1.0
     assert VT.grip(g, x, y, t.height(x, y) + 5.0).tolist() == [1.0, 1.0]        # a bridge over it is not mud
+
+
+def test_a_terrain_taken_away_leaves_nothing_of_the_fine_ground():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    MT.make(scene, 64.0, 64.0, 0.5)
+    MT.remove(scene)
+    left = [len(getattr(bpy.data, k)) for k in ("objects", "meshes", "collections", "materials")]
+    MT.make(scene, 64.0, 64.0, 0.5)
+    VT.add_holes(scene, [(20.0, 20.0)], 1.0, 0.6, 0.08)
+    assert VT.patches(scene)
+    MT.remove(scene)
+    assert [len(getattr(bpy.data, k)) for k in ("objects", "meshes", "collections", "materials")] == left

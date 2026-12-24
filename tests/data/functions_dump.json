@@ -544,6 +544,7 @@
 "make.parts_list",
 "motion.drive",
 "motion.drive_live",
+"motion.drive_road",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.lead_motions",
@@ -891,6 +892,7 @@
 "make.parts_list",
 "motion.drive",
 "motion.drive_live",
+"motion.drive_road",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.lead_motions",
@@ -1016,6 +1018,7 @@
 "make.parts_list",
 "motion.drive",
 "motion.drive_live",
+"motion.drive_road",
 "motion.drive_step",
 "motion.drive_takes",
 "motion.lead_motions",
@@ -7042,6 +7045,71 @@
 "short": "Road country"
 },
 {
+"id": "scene.ground_marks",
+"title": "Potholes and ruts brushed into the ground, with their real depth: wheels sink into them",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ground_marks_brush",
+"text": "",
+"prop": "",
+"guide": "bumps-ruts",
+"tour": [
+"vehicle_road_yard",
+"vehicle_road_track"
+],
+"pccheck": [
+"motion.vehicle_road"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+2400,
+"sculpt every hole and track into a fine mesh and measure how deep it is"
+],
+"headline": false,
+"short": "Bumps and ruts"
+},
+{
+"id": "scene.speed_bump",
+"title": "A speed bump on every lane, with a right click on a road; kerb stones: wheels feel them",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.road_bump",
+"text": "",
+"prop": "",
+"guide": "speed-bumps",
+"tour": [
+"vehicle_road_street"
+],
+"pccheck": [
+"motion.vehicle_road"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Speed bump"
+},
+{
 "id": "scene.water_pond",
 "title": "Water: draw a pond on the ground, its banks dug in",
 "family": "scene",
@@ -10095,6 +10163,34 @@
 ],
 "headline": true,
 "short": "Drive a path"
+},
+{
+"id": "motion.drive_road",
+"title": "Drive along this road: in its lane, on the country's side, the way out of a crossing or roundabout with a click",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_road",
+"text": "",
+"prop": "",
+"guide": "drive-road",
+"tour": [
+"vehicle_road_street"
+],
+"pccheck": [
+"motion.vehicle_road"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+420,
+"click a path point by point in the middle of the lane, round every bend and roundabout"
+],
+"headline": false,
+"short": "Along a road"
 },
 {
 "id": "motion.drive_step",

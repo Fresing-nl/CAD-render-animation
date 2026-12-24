@@ -172,6 +172,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
 | springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
+| pothole, potholes, hole in the road, rut, ruts, wheel tracks, muddy track, rough road, bumpy road, uneven ground, dirt road | #bumps-ruts |
+| speed bump, speed hump, sleeping policeman, drempel, kerbstone, curb stone, cable ramp | #speed-bumps |
+| follow the road, stay in lane, traffic, drive on the road, take the roundabout, turn left at the crossing, ford | #drive-road |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
 | take, takes, second try, drive again, do it again, redo a stretch, re-drive | #drive-takes |

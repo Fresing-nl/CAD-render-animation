@@ -10,7 +10,7 @@ drives along it, where he starts, which road he takes at each junction, and wher
 an ``Exit`` with the place to click. A road that was moved gives the line on its new place; a road that is gone raises
 ``ValueError`` in words. ``points(way)`` = the few points a drive needs for it.
 
-At a **crossing** the way leaves its lane at the junction's edge and takes the widest bend into the other lane; round a
+In a **crossing** the way takes the widest bend that keeps clear of the kerbs and does not cut the corner; round a
 **roundabout** it goes round the middle of the ring, the way the country does; at a **T-junction** (a road that ends on another)
 it turns into that road's lane. Straight on past a side road is not asked: its exit is there to click.
 
@@ -30,6 +30,8 @@ from . import roads as R
 STEP = 0.25                     # m between two places of the line
 TURN = 6.0                      # m: the bend into a side road starts so far from the other road's edge
 TOL = 0.06                      # m: the drive's few points keep to the line
+CLEAR = 1.3                     # m from the middle of the way to a kerb in a crossing
+PAST = 1.5                      # m beyond the middle of a crossing a turn across the other lane may cut
 SWING = math.radians(38)        # how far round the ring the way in and the way out blend with it
 
 
@@ -194,8 +196,57 @@ def _bezier(p0, h0, p1, h1, k: float = 0.4) -> np.ndarray:
     return (1 - u) ** 3 * p0 + 3 * (1 - u) ** 2 * u * a + 3 * (1 - u) * u * u * b + u ** 3 * p1
 
 
-def bend(p0, h0, p1, h1) -> np.ndarray:
-    """From one lane into another: straight, the widest arc that fits, straight."""
+def _through(j, p0, h0, p1, h1) -> np.ndarray:
+    """Through a crossing: the widest arc that keeps ``CLEAR`` from its kerbs and, turning across the other lane, passes no further
+    than ``PAST`` beyond the middle."""
+    g, best = j._try(), None
+    c = np.array(j.at, float)
+    for r in (60.0, 45.0, 35.0, 28.0, 22.0, 18.0, 15.0, 13.0, 11.0, 9.5, 8.0, 7.0, 6.0):
+        xy = bend(p0, h0, p1, h1, r)
+        if g is None:
+            return xy
+        ins = np.minimum(np.hypot(*(xy - p0).T), np.hypot(*(xy - p1).T)) > 1.0       # (the ends lie on its edge)
+        d, _e, _l = g.field(xy[ins, 0], xy[ins, 1])
+        over = float(np.max(d)) + CLEAR if len(d) else 0.0
+        for P, _h, _m in (g.look.decks if g.look is not None else ()):          # its raised islands
+            over = max(over, CLEAR - _off(P, xy))
+        X = _cross(p0, h0, p1, h1)
+        if g.paths and X is not None and float((h1 - h0) @ (c - X)) < 0.0:
+            over = max(over, r - (j.corner or 6.0) - 3.0)        # (round the near corner: not over the cycle path behind its island)
+        if X is not None:                                        # beyond the middle, seen from where the two lanes meet
+            v = c - X
+            m = math.hypot(*v)
+            if m > 1e-3 and float((h1 - h0) @ v) > 0.0:
+                over = max(over, float(np.hypot(*(xy - X).T).min()) - m - PAST if m < 12.0 else -1.0)
+        if over <= 0.0:
+            return xy
+        if best is None or over < best[0] - 0.05:
+            best = (over, xy)
+    return best[1]
+
+
+def _off(P, xy) -> float:
+    """How far a line of points stays from the closed outline ``P``, m (< 0: it runs over it)."""
+    P = np.asarray(P, float)
+    e = np.roll(P, -1, axis=0) - P
+    v = xy[:, None] - P[None]
+    u = np.clip((v * e).sum(-1) / np.maximum((e * e).sum(-1), 1e-12), 0.0, 1.0)
+    gap = np.sqrt(((v - u[..., None] * e) ** 2).sum(-1)).min(1)
+    from .road_look import inside
+    return float(np.where(inside(P, xy[:, 0], xy[:, 1]), -gap, gap).min())
+
+
+def _cross(p0, h0, p1, h1):
+    """Where two lanes' lines meet, or None."""
+    x = h0[0] * h1[1] - h0[1] * h1[0]
+    if abs(x) < 0.15:
+        return None
+    w = p1 - p0
+    return p0 + (w[0] * h1[1] - w[1] * h1[0]) / x * h0
+
+
+def bend(p0, h0, p1, h1, most: float = math.inf) -> np.ndarray:
+    """From one lane into another: straight, the widest arc that fits (``most`` = its largest radius), straight."""
     p0, h0, p1, h1 = (np.asarray(v, float) for v in (p0, h0, p1, h1))
     x = h0[0] * h1[1] - h0[1] * h1[0]
     turn = math.atan2(x, float(h0 @ h1))
@@ -206,7 +257,7 @@ def bend(p0, h0, p1, h1) -> np.ndarray:
     b = float((p1 - p0 - a * h0) @ h1)
     if a <= 0.2 or b <= 0.2:
         return _bezier(p0, h0, p1, h1)
-    leg = min(a, b)
+    leg = min(a, b, most * math.tan(abs(turn) / 2))
     r = leg / math.tan(abs(turn) / 2)
     X = p0 + a * h0
     q0, q1 = X - leg * h0, X + leg * h1
@@ -273,6 +324,8 @@ def walk(t, route: dict) -> Way:
         (p0, h0), (p1, h1) = _pose(road, d, ev.s), _pose(q, e, s1)
         if ev.kind == "junction" and ev.what[0].kind == "roundabout":
             parts.append(_round(ev.what[0], p0, h0, p1, h1, road.drive != "left"))
+        elif ev.kind == "junction":
+            parts.append(_through(ev.what[0], p0, h0, p1, h1))
         else:
             parts.append(bend(p0, h0, p1, h1))
         road, d, s = q, e, s1

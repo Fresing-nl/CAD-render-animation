@@ -63,6 +63,10 @@ Press **Build & play** again after a change. Build says it when a wheel leaves t
 does – drive slower there. It names a step or a hole that is too steep to drive over too. **On the ground** in Drive along a path must say **Leans with it**; upright or at a kept height it goes
 without its springs.
 
+On the [terrain](#outdoor-terrain) every kind of ground feels as it is: asphalt is flat, grass is a little rough, mud is rougher, and a muddy bend is
+taken slower. Build draws that unevenness under the path too, so no wheel floats or sinks. Potholes, ruts and
+speed bumps: [Bumps and ruts](#bumps-ruts). Through water the wheels stand on the bottom, and Build says how deep it is.
+
 **In poses and animations.** The wheels, the steering and the suspension are ordinary joints, named after the vehicle ("Test car Steer"). Use them in
 poses, lead motions and in the steps of **6 Animation**. The clash check and the web 3D page know them too. While an animation is built, stop it
 to drive by hand.

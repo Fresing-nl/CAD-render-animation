@@ -240,7 +240,7 @@ def _draw(self, context):
                 layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")
                 layout.operator_context = "EXEC_DEFAULT"
             layout.separator()
-        if HIT["road"] is not None and _shows(context.scene, "drive.road"):      # task 0847d
+        if HIT["road"] is not None and _shows(context.scene, "motion.drive_road"):      # task 0847d
             layout.operator_context = "INVOKE_DEFAULT"
             op = layout.operator("fresing.drive_road", text="Drive along this road…", icon="AUTO")
             op.here, op.at = True, HIT["road"]
