@@ -1,0 +1,211 @@
+"""Lift a cable over, in Blender without a window (task 0870d): the set-up by clicks, Build, what is drawn, Stop, a reopened project, a
+copy of the step, refusals in words. The sums: tests/test_lift_over.py; the clicks in a window: tools/ui_test_cable_lift.py."""
+
+import os
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+import addon_utils  # noqa: E402
+
+import fresing_render  # noqa: E402
+from fresing_render.blender import (animation, build, cable_lift as CB, cable_lift_example as EX, joints, lifting,  # noqa: E402
+                                    ops_motion, paths, paths_ground as PG, workspaces)
+from fresing_render.core import lift_over as LO  # noqa: E402
+
+DATA = os.path.join(os.path.dirname(__file__), "data")
+_KEPT = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def addon():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+@pytest.fixture(scope="module")
+def files(tmp_path_factory):
+    """The example set up, and built: two project files, made once."""
+    if not _KEPT:
+        folder = tmp_path_factory.mktemp("lift")
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        addon_utils.enable("cycles", default_set=True)
+        assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, EX.MODEL), quality="draft") == {"FINISHED"}
+        scene = bpy.context.scene
+        workspaces.switch(scene, "All functions")
+        machine = build.model_roots(scene)[0]
+        rack, crane = EX.place(bpy.context)
+        _KEPT["got"] = EX.set_up_test(scene, machine, rack, crane, short=True)["lift"]
+        _KEPT["message"] = scene.fresing.last_message
+        _KEPT["set up"] = str(folder / "set_up.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=_KEPT["set up"])
+        _KEPT["warnings"] = animation.bake(scene, scene.fresing.animations[EX.ANIMATION])["warnings"]
+        _KEPT["film"] = str(folder / "film.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=_KEPT["film"])
+    return _KEPT
+
+
+def opened(files, which="set up"):
+    bpy.ops.wm.open_mainfile(filepath=files[which])
+    scene = bpy.context.scene
+    return scene, CB.sets(scene)[0], scene.fresing.animations[EX.ANIMATION]
+
+
+def drawn_line(scene, it):
+    """The middle line of a cable's drawn tube at the frame shown, as (n, 3) world."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    ob = it.part.evaluated_get(dg)
+    me = ob.to_mesh()
+    co = np.empty(3 * len(me.vertices), np.float32)
+    me.vertices.foreach_get("co", co)
+    ob.to_mesh_clear()
+    m = np.array(it.part.matrix_world)
+    n = len(PG.pack_of(scene, it).at(scene.frame_current - 1)[0])
+    return (co.reshape(-1, 3)[:n * paths.SIDES] @ m[:3, :3].T + m[:3, 3]).reshape(n, paths.SIDES, 3).mean(axis=1)
+
+
+def test_set_up_by_clicks(files):
+    scene, item, a = opened(files)
+    assert [r.name for r in item.rows] == ["Cable 1", "Cable 2", "Cable 3"]            # the farthest quadrant first
+    assert [r.part.get(build.PROP_NAME)[:9] for r in item.rows] == ["CABLE 120", "CABLE 60", "CABLE 120"]
+    assert CB.crane_of(scene, item).name.startswith("AT-40") and CB.problem(scene, item) == ""
+    b = a.blocks[0]
+    assert b.kind == "CABLE_LIFT" and animation.block_label(b) == "Lift 3 cables over"
+    assert b.duration == pytest.approx(CB.seconds(item), abs=1e-3) and a.blocks[1].start == pytest.approx(b.duration, abs=0.01)
+    assert PG.lays(scene)[0].behind == 0.0 and "'Lies behind'" in files["message"]
+    item.rows[1].lift = 9.0                                                            # a time changed: the step and the next one follow
+    assert b.duration == pytest.approx(CB.seconds(item), abs=1e-3) and a.blocks[1].start == pytest.approx(b.duration, abs=0.01)
+
+
+def test_the_film(files):
+    assert files["warnings"] == []
+    scene, item, _a = opened(files, "film")
+    got = EX.test_check(scene)
+    assert got["cables"] == 3 and got["off"] < 0.002 and got["seam"] < 0.02 and 6.0 < got["high"] < 7.5
+    legs = [o for o in CB.gear_of(scene)]
+    assert len(legs) == 8                                                             # two empty slings, two for each cable
+    for f in (1, int(item.rows[0].until) - 60, int(item.rows[2].until) - 60, scene.frame_end):
+        scene.frame_set(f)
+        assert sum(not o.hide_render for o in legs) == 2, f
+        assert all(r.part.hide_render for r in item.rows)                             # the cables of the rack are the lifted ones now
+        for r in item.rows:
+            it = paths.find(scene, r.name)
+            want = PG.pack_of(scene, it).at(f - 1)[0]
+            assert np.abs(drawn_line(scene, it) - want).max() < 0.002, (f, r.name)
+    # as long at every picture: a lifted cable is no longer and no shorter than before
+    it = paths.find(scene, "Cable 2")
+    long_ = [np.linalg.norm(np.diff(PG.pack_of(scene, it).at(f)[0], axis=0), axis=1).sum() for f in range(0, int(item.rows[1].until), 40)]
+    assert np.ptp(long_) < 0.03
+
+
+def test_an_opened_project_keeps_the_lift(files):
+    scene, item, _a = opened(files, "film")
+    CB.forget()
+    f = int(item.rows[1].until) - 60
+    was = {r.name: np.array(PG.pack_of(scene, paths.find(scene, r.name)).at(f)[0]) for r in item.rows}
+    PG.rebuild(scene, PG.lays(scene)[0])                                              # only the cables are worked out again
+    for name, line in was.items():
+        assert np.abs(PG.pack_of(scene, paths.find(scene, name)).at(f)[0] - line).max() < 1e-4
+    paths.find(scene, "Cable 2").name = "Data line"
+    assert [r.name for r in item.rows] == ["Cable 1", "Data line", "Cable 3"]
+    PG.lays(scene)[0].gap = 0.03                                                       # now they lie elsewhere in the guide
+    assert any("press Build & play again" in r.problem for r in item.rows)
+
+
+def test_stop_puts_everything_back(files):
+    scene, item, a = opened(files, "film")
+    animation.clear_keys(scene)
+    assert not CB.gear_of(scene) and not any(r.part.hide_render or r.part.hide_viewport for r in item.rows)
+    assert not any(r.until for r in item.rows)
+    crane = CB.crane_of(scene, item)
+    assert all(abs(v) < 1e-6 or n for n, v in lifting.values(scene, crane).items())
+    top = PG.shape_now(scene, paths.find(scene, "Cable 1"))[0][:, 2].max()
+    assert top == pytest.approx(4.76, abs=0.05)                                        # it lies over its quadrant
+
+
+def test_the_machine_drives_too_early(files):
+    scene, item, a = opened(files)
+    a.blocks.move(1, 0)                                                               # the drive first
+    for b in a.blocks:
+        b.start_rule = "AFTER"
+    animation.resolve_times(a)
+    for r in item.rows:
+        r.fetch, r.lift = 1.5, 3.5
+    said = animation.bake(scene, a)["warnings"]
+    assert sum("is not lifted over" in w and "put this step before" in w for w in said) == 3
+    assert item.rows[0].problem
+
+
+def test_a_grip_and_an_undrawn_cable(files):
+    """A cable grip; and a rack without drawn cables: the rack itself is clicked."""
+    scene, item, a = opened(files)
+    while len(item.rows) > 1:
+        CB.remove_row(scene, item, 1)
+    item.rows[0].part.hide_viewport = item.rows[0].part.hide_render = True             # (as if the file had no cables)
+    item.rows[0].part = None
+    item.rows[0].spot = CB._to_rack(item.rack, (3.5, -4.1, 1.0))
+    item.gear = "GRIP"
+    CB.propose(scene, item)
+    said = animation.bake(scene, a)["warnings"]
+    assert not [w for w in said if "Lift" in w], said
+    f = int(item.rows[0].until) - 60
+    scene.frame_set(f)
+    shown = [o for o in CB.gear_of(scene) if not o.hide_render]
+    assert sorted(o.name for o in shown) == ["FR cable grip 1", "FR grip rope"]
+    grip = np.array(next(o for o in shown if "cable grip" in o.name).matrix_world)
+    line = PG.pack_of(scene, paths.find(scene, "Cable 1")).at(f - 1)[0]
+    d = np.diff(line, axis=0)
+    t = np.clip(((grip[:3, 3] - line[:-1]) * d).sum(axis=1) / (d * d).sum(axis=1), 0, 1)
+    off = np.linalg.norm(line[:-1] + t[:, None] * d - grip[:3, 3], axis=1)
+    k = int(off.argmin())
+    assert off[k] < 0.03 and abs(grip[:3, 0] @ d[k]) / np.linalg.norm(d[k]) > 0.99    # it sits on the cable, along it
+
+
+def test_what_cannot_be_is_said_and_leaves_nothing(files):
+    scene, item, a = opened(files)
+    steps, n = len(a.blocks), len(CB.sets(scene))
+    rack, crane = item.rack, CB.crane_of(scene, item)
+    quad = EX.G.wheel(scene, 0.52)
+    top = tuple(np.array(quad.matrix_world.translation) + (0, 0, 2))
+    cad = item.rows[0].part
+    with pytest.raises(CB.CableLiftError, match="belongs to no crane"):
+        CB.crane_at(scene, quad)
+    free = EX.G.wheel(scene, 1.04)
+    with pytest.raises(CB.CableLiftError, match="No cable runs over"):
+        CB.add(scene, (cad, (3.5, -4.1, 1.1)), rack, crane, (free, (3.6, 1.04, 4.7)))
+    with pytest.raises(CB.CableLiftError, match="Every cable over a quadrant is lifted already"):
+        CB.add_next(scene, item, (cad, (3.5, -4.1, 1.1)))
+    lifting.place_at(crane, (60.0, -60.0, 0.0), 0.0)
+    bpy.context.view_layer.update()
+    with pytest.raises(CB.CableLiftError, match="does not get to"):
+        CB.add(scene, (cad, (3.5, -4.1, 1.1)), rack, crane, (quad, top))
+    assert len(a.blocks) == steps and len(CB.sets(scene)) == n
+    said = animation.bake(scene, a)["warnings"]                                        # and at Build
+    assert any("does not get to" in w for w in said) and not CB.gear_of(scene)
+
+
+def test_copy_and_removal_of_the_step(files):
+    scene, item, a = opened(files)
+    a.blocks_index = 0
+    bpy.ops.fresing.block_duplicate()
+    assert len(CB.sets(scene)) == 2 and a.blocks[a.blocks_index].cable_lift != a.blocks[0].cable_lift
+    dup = CB.get(scene, a.blocks[a.blocks_index].cable_lift)
+    assert [r.name for r in dup.rows] == [r.name for r in CB.sets(scene)[0].rows] and dup.rows[1].part is not None
+    bpy.ops.fresing.block_remove()
+    assert len(CB.sets(scene)) == 1 and CB.step_of(scene, CB.sets(scene)[0])[1] is not None
+    i = scene.fresing.cables.find("Cable 3")
+    scene.fresing.cables_index = i
+    bpy.ops.fresing.cable_remove()
+    assert "Cable 3" in CB.problem(scene, CB.sets(scene)[0])
+    CB.remove_row(scene, CB.sets(scene)[0], 2)
+    assert CB.problem(scene, CB.sets(scene)[0]) == ""
+
+
+def test_the_number_of_the_step_is_its_own():
+    from fresing_render.blender import steps
+    k = steps.get("CABLE_LIFT")
+    assert k.number == 21 and ops_motion is not None and LO.MOST == 8 and joints is not None

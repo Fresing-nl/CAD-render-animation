@@ -25,6 +25,11 @@ fn(id="paths.ground", order=1065, short="Into the ground", title="Cables from th
    tour=("ground_cables",), pccheck=("motion.ground_cables",), since="next",
    manual_estimate=("use", 5400, "draw every cable over its wheel and through the guide, keep it lying still on and in the ground "
                                  "while the machine drives under it, and turn the wheels with it"))
+fn(id="paths.cable_lift", order=1066, short="Lift cables over", title="Lift a cable over: a crane takes cables from a rack to a machine",
+   family="offshore", panel="FRESING_PT_animation", button="fresing.cable_lift", guide="cable-lift",
+   tour=("cable_lift",), pccheck=("motion.cable_lift",), since="next",
+   manual_estimate=("use", 10800, "move the crane's joints so that the hook fetches every cable, draw the cable's shape while it hangs and "
+                                  "is laid over its quadrant, and swap it for the machine's cable without a jump"))
 fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
    family="offshore", panel="FRESING_PT_cables", button="fresing.cable_draw", guide="lay-line",
    tour=("lay_line", "lay_whole"), pccheck=("cables.lay_line", "app.lesson_lay"), lesson="lay:3", since="0.2.403",

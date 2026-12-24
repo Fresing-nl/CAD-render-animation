@@ -1489,6 +1489,52 @@ def motion_ground_cables(ctx):
     return (f"{got['went']:.1f} m laid, at most {got['deep']:.2f} m deep, a laid cable moves {got['still'] * 1000:.1f} mm")
 
 
+@line("motion.cable_lift", "A crane lifts three cables from a rack over a machine", "next",
+      what="An invented rack with three cables, the invented machine and the AT-40 crane: the step set up as by clicks – cable, rack, "
+           "hook, quadrant, then one click for each further cable –, Build; the slings stay on the hook, no cable jumps as it is let go, and "
+           "Stop puts everything back",
+      order=718)
+def motion_cable_lift(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import animation, build, cable_lift, cable_lift_example as EX, cameras, render
+    scene = ctx.fresh(os.path.join(DATA, EX.MODEL))
+    s = scene.fresing
+    t0 = time.time()
+    machine = build.model_roots(scene)[0]
+    rack, crane = EX.place(bpy.context)
+    a = EX.set_up_test(scene, machine, rack, crane, short=True)["animation"]
+    ctx.metric("set up the rack, the crane and three cables", time.time() - t0, "s")
+    item = cable_lift.sets(scene)[0]
+    parts = [r.part for r in item.rows]
+    _check([p is not None for p in parts] == [True] * 3, "a cable on the rack was not read")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the film with three lifted cables", time.time() - t0, "s")
+    bad = [w for w in info["warnings"] if "in the guide" not in w]          # (as tight in the guide as the short way down makes it)
+    _check(not bad, "; ".join(bad[:2]))
+    got = EX.test_check(scene)
+    _check(got["cables"] == 3 and got["off"] < 0.002, f"the slings are {got['off'] * 1000:.0f} mm beside the hook")
+    _check(got["seam"] < 0.03, f"a cable jumps {got['seam'] * 1000:.0f} mm as it is let go")
+    _check(all(p.hide_render for p in parts), "a cable of the rack shows twice")
+    scene.frame_set(int(item.rows[1].until) - 70)
+    cam = cameras.add_camera(scene, "ISO", 28.0, "Lift view")
+    m = (Vector((4.0, -3.0, 2.6)) - Vector((17.0, -19.0, 10.0))).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = (17.0, -19.0, 10.0)
+    cam.matrix_world = m
+    scene.camera = cam
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_cable_lift.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "cable_lift", "A crane lifts a cable over a machine (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    _check(not cable_lift.gear_of(scene) and not any(p.hide_render for p in parts), "Stop left a sling, or a cable of the rack hidden")
+    return f"3 cables lifted up to {got['high']:.1f} m high, {scene.frame_end} frames"
+
+
 @line("motion.track_sets", "A machine on track sets over a ramp and a beach", "0.2.662",
       what="The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the "
            "Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a "

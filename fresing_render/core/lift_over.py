@@ -15,6 +15,7 @@ It looks right; it is no calculation of forces."""
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -24,16 +25,20 @@ from . import ground_cable as G
 from . import units_text as ut
 
 MOST = 8                                # cables in one step
+LANE = 10.0                             # m of its lane on the ground before the S that are worked out with it
 STEP = 0.1                              # m between the points of a start line
 SPREAD = 1.2                            # m: two slings hold this far to both sides of the middle
 LEAD = 10                               # pictures of a cable's film before it is taken
 TAIL = 1.2                              # s of its film after it is let go: then the machine's own cable shows
+SLIDES = 0.6                            # of the lane: over this share it comes from its lane to where it is pulled
+SETTLE = 20                             # pictures in which it settles there onto the machine's own cable
 TAKE, LET_GO = 0.8, 0.6                 # s the hook stands still to take a cable, and to let it go
 ROOM, WIDER = 1.12, 1.3                 # the start line and the film are bent this much wider than the cable's limit
 TIGHT = 0.95                            # a bend in the air under this share of the limit is said
 EMPTY, LOADED = 2.0, 1.3                # m/s: how fast the hook goes on the way when no time is set, empty and with a cable
 QUICK = 3.0                             # s: a lift shorter than this lays a cable badly
 RISE = 0.8                              # m: over this height the slings swing between hanging and holding
+SWING = 1.0                             # s: … and never quicker than this
 HANG = math.radians(3.0)                # two empty slings hang this far apart
 SMALL = 0.25                            # m: a hook this far beside its place is said
 
@@ -97,6 +102,7 @@ class Start:
     first: float                        # the cable's own metre at which the piece begins
     hold: float                         # the piece's metre that comes to lie on top of the quadrant
     rack: tuple                         # (from, to): its metres that lie on the rack
+    lane: float = 0.0                   # its first metres lie in its lane at the start and at the end
 
 
 def _hermite(p0, t0, p1, t1, n: int):
@@ -167,11 +173,16 @@ def start(path, s, end: float, hold: float, rack, radius: float, bend: float, gr
     over = np.interp(flat, flat[k0:k1 + 1], np.concatenate([rack[:1, 2], rack[1:, 2]]))
     w = np.where(flat < m0, smooth((flat - (m0 - n0)) / n0), np.where(flat > m1, smooth((m1 + n1 - flat) / n1), 1.0))
     line = np.c_[out, z * (1.0 - w) + over * w]
+    lane = min(LANE, max(first - float(s[0]), 0.0))         # (a piece of its lane goes along: pulled, it slides there)
+    if lane > STEP:
+        first -= lane
+        line = np.concatenate([at(path, s, first + np.arange(0.0, lane - 0.5 * STEP, STEP)), line])
+        k0, k1 = (k + len(line) - len(out) for k in (k0, k1))
     m = CL.metres(line)
     long_ = float(end) - first
     want = np.append(np.arange(0.0, long_ - 0.5 * STEP, STEP), long_)
     sw = np.append(np.arange(first, end - 0.025, 0.05), end)
-    return Start(at(line, m, want), at(path, s, sw), first, float(hold) - first, (float(m[k0]), float(m[k1])))
+    return Start(at(line, m, want), at(path, s, sw), first, float(hold) - first, (float(m[k0]), float(m[k1])), lane)
 
 
 def _join(path, s, leave: float, q0, t0, ahead, room: float):
@@ -448,8 +459,9 @@ def said(lifted: Lifted, bend: float, name: str, first_frame: int = 1) -> list:
         words = f.words()
     finally:
         f.min_radius = keep
-    if f._worst[0] < 0.5 * f.radius:                        # (a cable's end that dips a little into the ground for a moment)
+    if f._worst[0] < 0.8 * f.radius:                        # (a cable's end that dips a little into the ground for a moment)
         words = [w for w in words if " is pressed " not in w]
+    words = [w for w in words if not re.search(r" is put \d mm into its place", w)]        # (``splice`` spreads that over ``SETTLE``)
     last = max(lf.let_go for lf in f.lifts)
     worst = min(((*f.bend(k), k) for k in range(last)), key=lambda t: t[0], default=(math.inf, 0.0, 0))
     if worst[0] < TIGHT * float(bend):
@@ -464,7 +476,6 @@ def said(lifted: Lifted, bend: float, name: str, first_frame: int = 1) -> list:
 
 
 def _frames(text: str, first: int) -> str:
-    import re
     return re.sub(r"picture (\d+)", lambda m: f"frame {int(m[1]) + int(first)}", text)
 
 
@@ -486,7 +497,7 @@ def _frame(x, z):
     return np.stack([x, np.cross(z, x), z], axis=-1)
 
 
-def legs(p: Plan, turns: list, films: list, leg: float) -> Legs:
+def legs(p: Plan, turns: list, films: list, leg: float, fps: float = 25.0) -> Legs:
     """Where the slings (two), the sling or the grip (one) are at every picture: hanging while empty, and on the cable's own
     held places – as it is drawn – while they hold."""
     N, n = p.pictures, len(turns[0].off0)
@@ -517,7 +528,8 @@ def legs(p: Plan, turns: list, films: list, leg: float) -> Legs:
         was = (turns[i - 1].off1, ends[i - 1][1]) if i else (turns[0].off0, ends[0][0])
         nxt = (turns[i].off0, ends[i][0]) if i < len(turns) else was
         x = p.share[k][:, None]
-        x = np.where(p.turn[k][:, None] == i - 1, 0.0, x) if i else x
+        go = np.flatnonzero(x[:, 0] < 0.5)                  # (it stands there a moment first, its last move still at 1)
+        x = np.where(np.arange(len(k))[:, None] < (go[0] if len(go) else len(k)), 0.0, x)
         z = p.hook[k, 2]
         for j in range(n):
             o0, o1 = was[0][j], nxt[0][j]
@@ -525,8 +537,8 @@ def legs(p: Plan, turns: list, films: list, leg: float) -> Legs:
             turn_ = a0 + (math.remainder(a1 - a0, 2.0 * math.pi)) * smooth(x[:, 0])
             T[k, j] = np.stack([np.cos(turn_), np.sin(turn_), np.zeros(len(k))], axis=-1)
             side = 0.0 if n == 1 else (-1.0, 1.0)[j]
-            open0 = _open(z - (p.hook[p.let_go[i - 1], 2] if i else np.inf))
-            open1 = _open(z - (p.hook[p.take[i], 2] if i < len(turns) else np.inf))
+            open0 = _slow(_open(z - p.hook[p.let_go[i - 1], 2]), SWING * fps) if i else np.zeros(len(k))
+            open1 = _slow(_open(z - p.hook[p.take[i], 2])[::-1], SWING * fps)[::-1] if i < len(turns) else np.zeros(len(k))
             full0 = math.asin(min(float(np.linalg.norm(o0[:2])) / leg, 0.9))
             full1 = math.asin(min(float(np.linalg.norm(o1[:2])) / leg, 0.9))
             near0 = open0 * (1.0 - smooth(x[:, 0]))
@@ -546,9 +558,16 @@ def legs(p: Plan, turns: list, films: list, leg: float) -> Legs:
     return Legs(top, end, holds)
 
 
+def _slow(x, n: float):
+    """``x`` that never falls from 1 to 0 in fewer than ``n`` pictures, and starts and ends softly."""
+    k = np.arange(len(x))
+    line = np.maximum.accumulate(x + k / n) - k / n
+    return smooth(np.clip(line, 0.0, 1.0))
+
+
 def _open(dz):
     """1 = as wide as on the cable, 0 = hanging: by how far the hook is over where it held or will hold."""
-    return 1.0 - smooth(np.minimum(dz, 1e6) / RISE)
+    return 1.0 - np.clip(np.minimum(dz, 1e6) / RISE, 0.0, 1.0)
 
 
 # ------------------------------------------------------------------------------------------------- into the drawn cable
@@ -578,34 +597,55 @@ def splice(pack: G.Pack, lifted: Lifted, first: int, shift: float = 0.0) -> G.Pa
     used = np.unique(which)
     line = np.stack([lifted.film.points(int(k)) for k in used])
     s = lifted.start.first + shift + lifted.film.s
+    p, m = pack.at(min(first + lifted.until, F - 1))        # where it lies in the end
+    if first + lifted.until < F:                            # (it settles the last millimetres onto the cable that takes over)
+        off = at(p, m, s) - lifted.film.points(n_film - 1)
+        line = line + smooth((used - (n_film - 1 - SETTLE)) / float(SETTLE))[:, None, None] * off
+    # Before the S it lies in its lane: what is pulled out of there slides along it, and what lies before that with it.
+    lane = min(lifted.start.lane, float(s[0] - m[0]) + lifted.start.lane)
+    slid = np.zeros(len(used))
+    if lane > 1.0 and s[0] > m[0] + G.NEAR:
+        way = _unit(at(p, m, s[0] + 0.5) - at(p, m, s[0]))
+        slid = (line[:, 0] - at(p, m, s[0])) @ way
+        w = smooth(lifted.film.s / (SLIDES * lane))[None, :, None]
+        line = line * w + at(p, m, s + slid[:, None]) * (1.0 - w)
     side = G.across(line, np.broadcast_to(s, line.shape[:2]))
     table = pack.table.copy()
     co, sm, nn = [pack.co], [pack.s], [pack.n]
     at_, made = len(pack.co), {}
     for f in range(until):
-        a0, na = int(round(pack.table[f, 2])), int(round(pack.table[f, 3]))
-        key = (int(which[f]), tuple(np.round(pack.table[f, :8], 6).tolist()))
+        j = int(np.searchsorted(used, which[f]))
+        key = (j, tuple(np.round(pack.table[f, :8], 6).tolist()))
         got = made.get(key)
         if got is None:
-            still = pack.s[a0:a0 + na] + pack.table[f, 6]
-            keep = int((still < s[0] - G.NEAR).sum())
+            a0, na = int(round(pack.table[f, 2])), int(round(pack.table[f, 3]))
+            still = pack.s[a0:a0 + na] + pack.table[f, 6] - slid[j]
+            lies = np.flatnonzero((still > m[0] + G.NEAR) & (still < s[0] - G.NEAR))
             k, off = pack.index(f)
-            m = pack.s[k] + off
-            own = np.ones(len(k), bool)
-            own[1:1 + na] = False
-            own[0] = True
-            mine = own & (m < s[0] - G.NEAR)
-            j = int(np.searchsorted(used, which[f]))
-            p = np.concatenate([pack.co[k[mine]], line[j]])
-            if not mine[0]:                                 # (the lifted piece begins at the cable's end: that is its first point)
-                keep = 0
-            co.append(p)
-            sm.append(np.concatenate([m[mine], s]))
+            mine = np.ones(len(k), bool)
+            mine[1:1 + na] = False
+            own = pack.s[k] + off - slid[j]
+            mine[1:] &= (own[1:] > m[0] + G.NEAR) & (own[1:] < s[0] - G.NEAR)
+            mine[0] = s[0] > m[0] + G.NEAR                  # (else the lifted piece begins at the cable's own end)
+            q, own = pack.co[k[mine]].copy(), own[mine]
+            if mine[0]:
+                q[0], own[0] = _along(p, m, m[0] + slid[j]), m[0]
+            else:
+                lies = lies[:0]
+            pts = np.concatenate([q, line[j]])
+            co.append(pts)
+            sm.append(np.concatenate([own, s]))
             nn.append(np.concatenate([pack.n[k[mine]], side[j]]))
-            got = made[key] = at_, len(p) + keep, keep
-            at_ += len(p)
-        table[f, 0], table[f, 1], table[f, 3], table[f, 5] = got[0], got[1], got[2], 0.0
+            got = made[key] = at_, len(pts) + len(lies), a0 + (int(lies[0]) if len(lies) else 0), len(lies), pack.table[f, 6] - slid[j]
+            at_ += len(pts)
+        table[f, 0], table[f, 1], table[f, 2], table[f, 3], table[f, 6] = got
+        table[f, 5] = 0.0
     return G.Pack(table, np.concatenate(co), np.concatenate(sm), np.concatenate(nn))
+
+
+def _along(p, m, x: float):
+    """The place at the metre ``x`` of a line, straight on before its first point."""
+    return at(p, m, x) if x >= m[0] else p[0] + (x - m[0]) * _unit(p[1] - p[0])
 
 
 def keep(pack: G.Pack, old: G.Pack, until: int, tol: float = 0.002) -> G.Pack | None:

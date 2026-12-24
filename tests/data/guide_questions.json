@@ -318,6 +318,8 @@
  ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
  ["cables from the ground into the ground", ["ground-cables"]],
  ["bury a cable in a trench", ["ground-cables"]],
+ ["lift a cable from a rack with a crane", ["cable-lift"]],
+ ["lay a cable over a quadrant with a crane", ["cable-lift"]],
  ["where does the sun stand at a real place", ["real-sun"]],
  ["paste a google maps link", ["real-sun"]],
  ["turn the north arrow", ["real-sun"]],

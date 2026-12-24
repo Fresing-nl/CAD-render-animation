@@ -411,6 +411,57 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
 - A copy of the machine does not take its cables along: add them on the copy.
 - It looks right; it is no calculation of forces.
 
+<a id="cable-lift"></a>
+#### Lift a cable over with a crane
+
+Before a machine drives off, its cables have to come over it. The step **Lift a cable over** shows that: a crane takes a cable from its
+rack, lifts it over the machine and lays it over its quadrant, then the next one, up to eight. From the picture the hook lets go, it is
+the machine's own cable and goes into the ground when the machine drives.
+
+<img class="wide" src="img/view_cable_lift.jpg" alt="A mobile crane lifts a black cable with two slings over a test machine with three quadrants; two more cables lie on a green rack beside it">
+
+**You need**
+
+- the machine with its cables laid [from the ground into the ground](#ground-cables) – one for every quadrant you want to use,
+- a rack beside it: a model of its own, or a sub-assembly. The cables may be drawn on it, but need not be,
+- a crane: one of the app's own from [Lifting](#lifting), or your own set up there.
+
+**Set it up**
+
+1. In **6 Animation**, press **+** and pick **Lift a cable over**.
+2. In the step's box, press **Cable, rack, hook, quadrant…** and click in the 3D view:
+   1. the **cable** on its rack – or the rack itself, there where a cable lies;
+   2. the **rack**;
+   3. the crane's **hook** – any part of the crane will do;
+   4. the **quadrant** or wheel the cable is laid over.
+3. The other cables: press **Next cable…** and click the cable. One click each. It goes to the quadrant farthest from the rack that has
+   none yet, so no cable is lifted over one that lies already.
+4. Put the step that drives the machine **after** this one, with its path starting where the machine stands. Then **Build & play**.
+
+<img class="panel" src="img/panel_cable_lift.png" alt="The box of the step Lift a cable over: the crane, two slings of 2.5 m, the list of three cables with their quadrants, the height over the quadrant and the two times">
+
+**The settings**
+
+| Setting | What it does |
+| --- | --- |
+| **Held by** | **Two slings** hold the cable 1.2 m to both sides, so it keeps a wide bend. **One sling** or a **Cable grip** hold it in the middle. |
+| **Length** | From the hook to the cable. |
+| **Lay it** | **Up to the guide**: the cable's end runs down inside the guide, where nobody sees it. **Into the guide too**: for a guide that is open on top. |
+| **Over the quadrant** | How high the chosen cable goes over its quadrant before it is laid down. |
+| **To the cable**, **Lift it over** | The seconds of the empty hook's way, and of the lift. **Propose times** works them out from the way: about 2 m/s empty, 1.3 m/s with a cable. |
+
+**Good to know**
+
+- The rack stands best **along** the machine, with the middle of its cables beside the quadrants. The app says it when a cable is taken
+  before or behind the rack, when two cables cross, or when the crane cannot reach.
+- The machine must stand still until the last cable lies. Else that cable is shown as it lies, and the app says why.
+- After a change of the machine, the cables, the rack or the crane, press **Build & play** again.
+- A cable that bends too tight while it hangs, or is held by something on its way, is named with the frame: use two slings, more height or
+  more time.
+- **Lies behind** of the guide is set to 0: before they are lifted over, no cable lies in the ground yet.
+- The slings are not on the [3D page](#web3d); the cables and the crane are.
+- It looks right; it is no calculation of forces. Whether the crane may lift it is in [Lifting](#lifting).
+
 <a id="into-the-sea"></a>
 #### Into the sea
 

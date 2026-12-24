@@ -37,7 +37,7 @@ SLING_T = 3.0                           # t: the round slings drawn (a size to l
 WIRE = 0.018                            # m: the wire rope over a cable grip
 GRIP_LONG = 0.5                         # m
 STILL = 0.003                           # m: the machine stands still when its cable moves less than this
-NEAR = 0.02                             # m: … and where the cable is laid is where the machine has it
+NEAR = 0.08                             # m: … and where the cable is laid is where the machine has it
 _READY: dict = {}                       # (scene, cable) -> (LO.Lifted, the plan's first frame), from this Build
 _FILMS: dict = {}                       # a set's name -> (what it was made from, the films): the same Build again costs nothing
 _BUSY = [0]
@@ -310,23 +310,29 @@ def _body(ob):
     return got
 
 
-def _rack_supports(scene, item, lines, skip) -> list:
-    """The rack's parts near the cables."""
+def _supports(scene, roots, lines, skip, whose: str, clear=None) -> list:
+    """The shown parts under ``roots`` that the cables may touch on their way: near the ``lines``. ``clear`` [(line, radius)]: a part one
+    of these cables runs through in the end (its guide) is none."""
     from . import flex_avoid, logic
     from . import ground_drag as GD
     P = np.concatenate(lines)
+    low, high = P.min(axis=0) - 0.6, P.max(axis=0) + 0.6
     out = []
-    for o in GD.members(scene, [item.rack]).values():
+    for o in GD.members(scene, roots).values():
         if o.type != "MESH" or o in skip or not flex_avoid._shown(o) or not len(o.data.polygons):
             continue
         W = np.array(logic.world(o))
         c = np.array([W[:3, :3] @ np.array(p) + W[:3, 3] for p in o.bound_box])
         lo, hi = c.min(axis=0) - 0.6, c.max(axis=0) + 0.6
-        if not ((P >= lo) & (P <= hi)).all(axis=1).any():
+        if (lo > high).any() or (hi < low).any() or (clear is None and not ((P >= lo) & (P <= hi)).all(axis=1).any()):
             continue
         body = _body(o)
-        if body is not None:
-            out.append(CL.Support(body, flex_avoid._rigid(W), f"the rack's '{_name(o)}'"))
+        if body is None:
+            continue
+        M = np.asarray(flex_avoid._rigid(W), float)
+        if any(float(body.distance((q - M[:3, 3]) @ M[:3, :3])[0].min()) < r - 0.01 for q, r in clear or ()):
+            continue
+        out.append(CL.Support(body, M, f"the {whose}'s '{_name(o)}'"))
     return out
 
 
@@ -367,11 +373,13 @@ def work_out(scene, item, fps: float, now: dict | None = None, times: bool = Fal
         rows.append((r, it, path, s, entry, height, its))
         out.bends.append(float(paths_sea.min_bend(it)))
         soft = max(soft, out.bends[-1])
+    lies: list = []
     for (r, it, path, s, entry, height, its), bend in zip(rows, out.bends):
         radius, name = 0.5 * float(it.diameter), cable_label(scene, r)
         mine = [w for n, w in _wheels_of(scene, [it])]
         top = max(mine, key=lambda w: float(w.centre[2]) + float(w.radius))
-        end = float(s[-1]) if item.down == "ALL" else float(s[int(np.argmin(((path - entry) ** 2).sum(axis=1)))])
+        into = float(s[int(np.argmin(((path - entry) ** 2).sum(axis=1)))])
+        end = float(s[-1]) if item.down == "ALL" else into
         rack = rack_line(scene, item, r, radius)
         near = path[(path[:, :2] > rack[:, :2].min(axis=0) - 40.0).all(axis=1) & (path[:, :2] < rack[:, :2].max(axis=0) + 40.0).all(axis=1)]
         grid = LO.Grid(height, [rack, near if len(near) else path[-2:]], room=12.0)
@@ -388,6 +396,7 @@ def work_out(scene, item, fps: float, now: dict | None = None, times: bool = Fal
         out.names.append(name)
         out.radii.append(radius)
         out.starts.append(st)
+        lies.append(st.over[CL.metres(st.over) <= into - st.first + 0.05])       # (in the guide they lie close and cross each other)
         out.turns.append(t)
         out.stiff.append(None)
         sup = [CL.Support(grid.body(), name="the ground")]
@@ -400,11 +409,18 @@ def work_out(scene, item, fps: float, now: dict | None = None, times: bool = Fal
                 m = CL.frame(w.centre, w.axis)
                 sup.append(CL.Support(CL.Drum(float(w.radius) - rr, -1.5 * rr, 1.5 * rr), m, f"the quadrant of cable '{paths.label(other)}'"))
         out.supports.append(sup)
-    rack_parts = _rack_supports(scene, item, [st.line for st in out.starts], skip)
+    around = _supports(scene, [item.rack], [st.line for st in out.starts], skip, "rack")
+    ends = [(st.over, radius) for st, radius in zip(out.starts, out.radii)]
+    for name in lays:                                       # the machine's own parts: its other wheels, its cab
+        used = {w.part for it in solved[name][0] for w in paths._wheels(it)} | {it.part for it in solved[name][0]} | \
+            {lays[name].guide}
+        root = build.model_root_of(lays[name].guide)
+        around += _supports(scene, [root] if root is not None else [], [q[-120:] for st in out.starts for q in (st.line, st.over)],
+                            skip | used, "machine", ends)
     for i in range(len(out.rows)):
-        out.supports[i] += rack_parts
+        out.supports[i] += around
         for j in range(i):                                  # (what lies already)
-            out.supports[i].append(CL.Support(CL.Rope(out.starts[j].over, out.radii[j]), name=out.names[j][0].lower() + out.names[j][1:]))
+            out.supports[i].append(CL.Support(CL.Rope(lies[j], out.radii[j]), name=out.names[j][0].lower() + out.names[j][1:]))
     out.notes += LO.crossings(out.starts, out.radii, out.names)
     rig, charts, setup = lifting.rig_of(crane), lifting.charts_of(crane), lifting.setup(scene, crane)
     boom = lifting.boom_kept(crane)
@@ -927,11 +943,29 @@ def _joint_keys(k, scene, crane, label, p, f0) -> None:
         k.jstate[j.name] = v[-1]
 
 
+def _moves_too(k, scene, item) -> bool:
+    """Does another step of the animation move the crane (then the slings are there only while this one does)?"""
+    from . import lifting
+    crane = crane_of(scene, item)
+    pre, mine = lifting.prefix(crane), 0
+    for b in k.anim.blocks:
+        if not b.enabled:
+            continue
+        other = get(scene, b.cable_lift) if b.kind == KIND else None
+        mine += b.kind == KIND and b.cable_lift == item.name
+        if b.kind in {"POSE", "LEAD"} or b.kind == "JOINT" and b.joint.startswith(pre) \
+                or other is not None and other.name != item.name and other.crane == item.crane:
+            return True
+    return mine > 1
+
+
 def _gear_keys(k, scene, item, work, films, f0) -> None:
     """The slings go with the hook; on the cable where it is held."""
+    from . import animation
     p = work.plan
-    L = LO.legs(p, work.turns, films, float(item.leg))
+    L = LO.legs(p, work.turns, films, float(item.leg), animation.fps_of(k.anim))
     frames = np.arange(p.pictures) + f0
+    alone = not _moves_too(k, scene, item)
     for ob, kind, j, which in _Gear(scene, item, work).rows:
         M = (L.top if kind == "leg" else L.end)[:, j]
         if which is None:
@@ -949,8 +983,9 @@ def _gear_keys(k, scene, item, work, films, f0) -> None:
         if keys[0][0] > 1:
             keys.insert(0, (1, keys[0][1], "CONSTANT", "AUTO"))
         k.okeys[ob.name] = keys
-        vis = [(1, True, "CONSTANT", "AUTO")]
-        for i in np.flatnonzero(np.diff(np.concatenate([[False], on, [False]]).astype(int))):
+        # (before and after the step they hang there too, as long as nothing else moves the crane)
+        vis = [(1, not (alone and on[0]), "CONSTANT", "AUTO")]
+        for i in np.flatnonzero(np.diff(np.concatenate([[alone and on[0]], on, [alone and on[-1]]]).astype(int))):
             show = bool(i < len(on) and on[i])
             f = int(f0 + i)
             if vis[-1][0] == f:

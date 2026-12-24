@@ -15,12 +15,13 @@ from . import ground_cable_example as G
 MODEL = G.MODEL
 RACK = "test_cable_rack.step"
 ANIMATION = "Three cables over the machine"
-CRANE, CRANE_AT, HEADING = "KB-100", (3.0, -11.0, 0.0), 0.0
+CRANE, CRANE_AT, HEADING = "AT-40", (3.0, -11.0, 0.0), 0.0        # (the KB-100 does it too; its clash check takes 4 x as long)
 LANES = ((0.52, 0.12, "LAND", -4.1), (0.0, 0.06, "DATA", -4.6), (-0.52, 0.12, "LAND", -5.1))        # quadrant, Ø, kind, its place on the rack
 WAY = [(6.0, 0.0), (12.0, 0.0), (22.0, 0.0)]                # m from where the machine stands
 SPEED = 2.0
 RACK_X, RACK_TOP = 3.5, 1.0
-DOWN = 0.9                                                  # m the guide goes down as the machine sets off
+QUICK = (4.0, 3.5, 5.0)                                     # s: the first way to a cable, the others, each lift (``short``)
+DOWN = 0.45                                                 # m the guide goes down as the machine sets off
 
 
 def place(context, crane: str = CRANE) -> tuple:
@@ -44,8 +45,9 @@ def click(scene, rack, lane):
     return part(scene, rack, f"CABLE {thick * 1000:.0f}", y), (RACK_X, y, RACK_TOP + thick)
 
 
-def set_up_test(scene, machine, rack, crane) -> dict:
-    """The cables over the quadrants, the lift and the drive after it. Nothing is built."""
+def set_up_test(scene, machine, rack, crane, short: bool = False) -> dict:
+    """The cables over the quadrants, the lift and the drive after it. Nothing is built. ``short``: quicker than a real crane, half the
+    pictures (the test tour and the PC check)."""
     import bpy
     from mathutils import Vector
 
@@ -70,8 +72,11 @@ def set_up_test(scene, machine, rack, crane) -> dict:
     name = item.name
     for lane in LANES[1:]:
         cable_lift.add_next(scene, cable_lift.get(scene, name), click(scene, rack, lane))
+    if short:
+        for i, r in enumerate(cable_lift.get(scene, name).rows):
+            r.fetch, r.lift = QUICK[min(i, 1)], QUICK[2]
     x, y, _z = ground_drag.Thing(scene, [machine]).now()
-    item = drive.add(scene, machine, [(x, y), *((x + dx, y + dy) for dx, dy in WAY)])
+    item = drive.add(scene, machine, [(x, y), *((x + dx, y + dy) for dx, dy in (WAY[:2] if short else WAY))])
     item.speed = SPEED
     a, _b = drive.add_step(scene, item)
     a.name, a.tail, a.fps = ANIMATION, 0.0, "25"
