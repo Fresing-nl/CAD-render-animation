@@ -30,10 +30,11 @@ import numpy as np
 from bpy.app.handlers import persistent
 
 from ..core import soil as C
+from ..core import soil_air as SA
 from ..core import soil_look as CL
 from ..core import units
 from . import build, live_made
-from . import soil_bits, soil_look
+from . import soil_air, soil_bits, soil_look
 from . import soil_draw as D
 
 SAY = "It looks right, but it is no calculation of depth, forces or stability"
@@ -383,7 +384,9 @@ class Run:
         self.film_rect = None
         self.marks = self.damp = None     # the prints of what presses, what came up from below the water (task 0861c)
         self.drawn_marks: dict = {}
-        self.bits = None                  # the crumbs' object
+        self.bits = self.dust = None      # the crumbs' object, the dust's (``soil_bits``, ``soil_air``)
+        self.heard: dict = {}             # picture -> where soil moved in it (dust and cloud start there)
+        self.wet_key = self.air_key = None
 
     # ---- set-up ----------------------------------------------------------------------------------------------------
     def shift(self) -> float:
@@ -435,6 +438,10 @@ class Run:
         same_t = t is None or (self.look is not None and self.look.t is t)
         if key == self.key and self.sim is not None and same_t:
             self.shapes = good
+            if self.wet_key != soil_look.water_of(scene):                       # (only the look: nothing is worked out again)
+                self.looks(scene, self.film.path if self.film is not None else None)
+                self.drawn = {q: None for q in self.drawn}
+            self.airs(scene)
             return False
         hand = not self.filming(scene, good)
         old, before, same_tools = None, self.key, False   # what was dug by hand stays when another part is ticked, or the soil
@@ -480,6 +487,7 @@ class Run:
         c, f = self.sim.f.cell, self.sim.f
         water, sea = soil_look.water_of(scene)
         soil_look.levels(scene, water, sea)
+        self.wet_key = (water, sea)
         first = path if path is not None else [self.now(scene)]
         treads = []
         for n, sh in enumerate(self.shapes):
@@ -500,6 +508,29 @@ class Run:
         self.marks.film(path)
         for k, places in enumerate(path):
             self.wets(k, places)
+
+    def airs(self, scene, again: bool = False) -> None:
+        """Dust and cloud for this film, from where its soil moved (``heard``)."""
+        now = soil_air.key(scene)
+        if self.dust is None or (now == self.air_key and not again and (self.dust.air is not None or self.film is None)):
+            return
+        self.air_key = now
+        self.dust.air = soil_air.of_film(scene, self, self.film.path) if self.film is not None else None
+        self.dust.last = None if self.film is not None else self.dust.last
+
+    def listen(self) -> None:
+        """The film's steps say where soil moved."""
+        sim, step = self.sim, self.sim.step
+
+        def heard(places, dt):
+            film = self.film
+            k = film.k + 1 if film is not None and film.k is not None and dt > 0 else 0
+            before = sim.f.tiles if k in self.heard else dict(sim.f.tiles)
+            got = step(places, dt)
+            if k not in self.heard:
+                self.heard[k] = SA.heard(before, sim.f.tiles, lambda q: sim.f.tile(*q), sim.f.cell, k) if k else None
+            return got
+        sim.step = heard
 
     def wets(self, k: int, places) -> None:
         if self.damp.level is None:
@@ -540,6 +571,7 @@ class Run:
         else:
             self.look = None
         self.bits = soil_bits.Bits(scene, KINDS[settings(scene).kind])
+        self.dust = soil_air.Dust(scene, KINDS[settings(scene).kind])
         self.pool = D.Pool(scene, f.cell, f.z0 + (LIFT if t is None else 0.0), KINDS[settings(scene).kind], mats)
         self.pool.look = t is not None
         self.pool.fits()
@@ -590,6 +622,9 @@ class Run:
         D.make_room(scene, None, 0.0)
         if self.bits is not None and self.bits.alive():
             self.bits.clear()
+        if self.dust is not None and self.dust.alive():
+            self.dust.air = None
+            self.dust.clear()
         self.under = None
         self.drawn = {}
         self.sim = self.film = None
@@ -754,13 +789,17 @@ class Run:
         if self.film is not None and abs(self.film.fps - fps) < 1e-9:
             k = self.film.change(path)
             self.done = min(self.done, k)
+            self.heard = {q: a for q, a in self.heard.items() if q < k}
         else:
             self.fresh()
+            self.heard = {}
+            self.listen()
             self.film = C.Film(self.sim, path, fps, every=1, limit_mb=MEMORY_MB)
             self.done = 0
         self.worked = self.worked if self.done else 0.0
         self.path_sig = sig
         self.looks(scene, path)
+        self.airs(scene, True)
         self.film_rect = self.reach(path)
         self.span = _span(scene)
         self.last_places = None
@@ -856,18 +895,21 @@ class Run:
         show = self.holes if self.holes is not None else self.bed
         if todo or away:
             show.show(self.pool.of)
-        TIMES["bits"] = self.crumbs(scene, todo, away)
+        TIMES["bits"] = self.crumbs(scene, todo, away, k)
         if n or away:
             _STATE["wrote"] = time.perf_counter()
         TIMES["draw"], TIMES["tiles"] = time.perf_counter() - t0, n
         return n
 
-    def crumbs(self, scene, todo, away) -> float:
-        """The crumbs near the camera (``soil_bits``)."""
+    def crumbs(self, scene, todo, away, k) -> float:
+        """The crumbs near the camera (``soil_bits``), dust and cloud (``soil_air``)."""
         t0 = time.perf_counter()
         if self.bits is not None:
             whole = bpy.app.background or _STATE["rendering"]
             self.bits.draw(scene, self, todo, away, whole)
+            TIMES["dust"] = -time.perf_counter()
+            self.dust.draw(scene, self, k, whole)
+            TIMES["dust"] += time.perf_counter()
         return time.perf_counter() - t0
 
     def grow(self, scene, n: int) -> None:
