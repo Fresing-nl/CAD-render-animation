@@ -414,6 +414,27 @@ class FRESING_PT_vehicles(_Panel, bpy.types.Panel):
             return
         gap(layout)
         draw_try(layout, context, rig)
+        gap(layout)
+        draw_ride(layout, context, rig)
+
+
+def draw_ride(layout, context, rig) -> None:
+    """How it feels on a drive (task 0847c): always the same rows, greyed until the vehicle is set up."""
+    from . import vehicle_ride
+    made = VR.is_made(rig)
+    split = layout.row().split(factor=0.5)
+    split.label(text="On a drive", icon="FORCE_HARMONIC")
+    right = split.row()
+    right.alignment = "RIGHT"
+    right.active = False
+    right.label(text=vehicle_ride.words(rig) if made else "after Set it up")
+    col = layout.column(align=True)
+    col.enabled = made
+    col.prop(rig, "ride_load", slider=True)
+    col.prop(rig, "ride_firm", slider=True)
+    col.prop(rig, "ride_lean", slider=True)
+    ui.hint(layout, context, f"Give it a path in {where('drive')}: at Build & play its wheels follow the ground and its body "
+                             "swings on its springs.")
 
 
 CLASSES = (FRESING_UL_vehicles, FRESING_PT_vehicles)

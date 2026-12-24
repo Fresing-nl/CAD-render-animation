@@ -1513,6 +1513,11 @@ fresing_render/            the Blender extension (Python package)
                            itself (`_FR_DOOR` per point; formula in core/web3d_doors.py, its twin web/fr_doors.js – change both);
                            fr_page.js lines marked `// [hall]` / `// [bent]` go only into a page that needs them
                            (`web3d_env.page_script`), so any other page stays byte for byte; `page` / `worst` = the check of tour + PC check
+                           web3d_ride.py (task 0866a): **what the page moves with the ship** – the one rule at its top: a thing, and every
+                           point of a wire, cable, hose or chain, goes with what carries it in the app (``carried``, ``added``; never asked
+                           from its kind); one between two that move apart takes its shares along (``rw``); core/web3d_ride.py = the
+                           sums without Blender, its twin web/fr_ride.js (change both); fr_page.js lines marked `// [ride]` go only into a
+                           page with ``st["ride"]``; tests/ride_page.py = where the page has a line, against the app
                            web3d_rope.py (task 0613c): the **hoist rope** – "FR rope <crane>"'s line split by its vertex groups
                            (drum / head / block), each point in the coordinates of a page node that rides on the same joint (`_best`;
                            none shown = left out, the result says so) -> `ST.ropes`; core/web3d_rope.py = the entry + `points`, the
