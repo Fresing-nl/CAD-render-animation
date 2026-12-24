@@ -1282,7 +1282,7 @@
   "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[0]": 40.8,
   "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[1]": 32.9,
   "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[2]": 27.8,
-  "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[3]": 117.9,
+  "tests/test_lifting_make_app_cc_b_long.py::test_made_cc_crane_in_the_app[3]": 117.9,
   "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[4]": 33.2,
   "tests/test_lifting_make_app_cc_c.py::test_made_cc_crane_in_the_app[0]": 37.3,
   "tests/test_lifting_make_app_cc_c.py::test_made_cc_crane_in_the_app[1]": 29.4,
@@ -1333,8 +1333,8 @@
   "tests/test_site_projects.py::test_project_builds_with_no_clash[ceb_press]": 45.4,
   "tests/test_site_projects.py::test_project_builds_with_no_clash[thor]": 71.3,
   "tests/test_site_turbine_standin.py::test_sheet_joints_are_on_the_standins_axes[offshore]": 20.1,
-  "tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]": 161.9,
-  "tests/test_site_turbine_standin.py::test_standin_project_builds_with_no_clash[offshore]": 101.0,
+  "tests/test_site_turbine_standin_project.py::test_standin_check_animation_has_no_clash[offshore]": 161.9,
+  "tests/test_site_turbine_standin_project.py::test_standin_project_builds_with_no_clash[offshore]": 101.0,
   "tests/test_step_kinds_0585g.py::test_the_dump_equals_the_one_made_on_main_before_the_move": 49.1,
   "tests/test_stress.py::test_the_small_model_is_like_a_real_assembly": 20.3,
   "tests/test_studio_cameras.py::test_turntable_video_in_the_queue": 39.1,
@@ -7692,7 +7692,7 @@
     20.7,
     20.6
    ],
-   "tests/test_lifting_make_app_cc_b.py::test_made_cc_crane_in_the_app[3]": [
+   "tests/test_lifting_make_app_cc_b_long.py::test_made_cc_crane_in_the_app[3]": [
     117.9,
     112.7,
     111.9
@@ -7914,12 +7914,12 @@
    "tests/test_site_turbine_standin.py::test_sheet_joints_are_on_the_standins_axes[offshore]": [
     20.1
    ],
-   "tests/test_site_turbine_standin.py::test_standin_check_animation_has_no_clash[offshore]": [
+   "tests/test_site_turbine_standin_project.py::test_standin_check_animation_has_no_clash[offshore]": [
     145.1,
     106.9,
     161.9
    ],
-   "tests/test_site_turbine_standin.py::test_standin_project_builds_with_no_clash[offshore]": [
+   "tests/test_site_turbine_standin_project.py::test_standin_project_builds_with_no_clash[offshore]": [
     91.6,
     70.5,
     101.0
