@@ -332,7 +332,7 @@ def _frame(p0, p1, posts) -> list:
     """The tube frame a curtain hangs from: posts on feet at ``posts`` (0 … 1 along it), a rail on top."""
     at = [(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t) for t in posts]
     out = [S.Tube("galvanized", (x, y, 0.0), (x, y, 2.06), 0.021, 10) for x, y in at]
-    out += [S.Box("galvanized", x, y, 0.0, 0.16, 0.16, 0.012) for x, y in at]
+    out += [S.Box("galvanized", x, y, 0.0, 0.18, 0.08, 0.012) for x, y in at]   # (two booths' screens stand 0.1 apart)
     return out + [S.Tube("galvanized", (*p0, 2.03), (*p1, 2.03), 0.017, 10)]
 
 
@@ -386,9 +386,9 @@ def _groups(sp: Spot, detailed: bool) -> list:
         mid, half = (y0 + y1) / 2, (y1 - y0 - 1.6) / 2.0    # (the screens in front leave a way in)
         x0, x1 = x_back + 0.1, end - 0.1
         b: list = []
-        for y in (y0 + half / 2, y1 - half / 2):
+        for y, post in ((y0 + half / 2, 1.0), (y1 - half / 2, 0.0)):     # (the corner's post is the side screen's)
             p, q = (x0, y - half / 2 + 0.02), (x0, y + half / 2 - 0.02)
-            b += [_curtain(p, q), *_frame(p, q, (0.0, 1.0))]
+            b += [_curtain(p, q), *_frame(p, q, (post,))]
         for y in (y0, y1):
             p, q = (x0, y), (x1, y)
             b += [_curtain(p, q), *_frame(p, q, (0.0, 0.5, 1.0))]
@@ -409,7 +409,7 @@ def _groups(sp: Spot, detailed: bool) -> list:
     gx, gy = x_back - 1.3, back - 0.25                      # gas bottles in their rack
     b = [S.Box("galvanized", gx, gy, 0.0, 1.7, 0.5, 0.05)]
     b += [S.Beam("galvanized", (gx - 0.83, gy + 0.2, z), (gx + 0.83, gy + 0.2, z), 0.04, 0.04) for z in (0.5, 1.1)]
-    b += [S.Box("galvanized", gx + dx, gy + 0.2, 0.05, 0.04, 0.04, 1.1) for dx in (-0.83, 0.83)]
+    b += [S.Box("galvanized", gx + dx, gy + 0.2, 0.05, 0.05, 0.05, 1.1) for dx in (-0.83, 0.83)]
     b += S.place(_bottles([("bottle_grey", "bottle_white"), ("bottle_grey", "bottle_white"), ("bottle_red", "bottle_red"),
                            ("bottle_red", "bottle_red"), ("bottle_grey", "bottle_green"), ("bottle_grey", "bottle_green")]),
                  gx, gy + 0.03, 0.05)
@@ -421,7 +421,7 @@ def _groups(sp: Spot, detailed: bool) -> list:
     while x + 6.3 <= gx - 1.0:
         b = []
         for a in (x + 0.3, x + 3.0, x + 5.7):
-            b += [S.Box("rack_blue", a, back - 0.12, 0.0, 0.2, 0.22, 3.0),
+            b += [S.Box("rack_blue", a, back - 0.12, 0.1, 0.18, 0.22, 2.9),
                   S.Box("rack_blue", a, back - 0.5, 0.0, 0.2, 1.0, 0.12)]
             b += [S.Beam("rack_blue", (a, back - 0.12, z), (a, back - 0.95, z + 0.04), 0.1, 0.1) for z in (0.6, 1.4, 2.2)]
         for z in (0.7, 1.5, 2.3):

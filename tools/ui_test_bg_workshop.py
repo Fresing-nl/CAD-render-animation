@@ -175,7 +175,8 @@ def s_pick():
 def s_picked():
     st = S["with"] = state()
     check("picked: hall, crane, doors, contents, yard and Lift and move", st[0] == KIND and st[1] > 15 and st[2] == 1
-          and st[3] >= S["before"][3] + 6 and st[4] == S["before"][4] + 1 and st[5] == ["contents", "yard"] and st[6], str(st))
+          and st[3] >= S["before"][3] + 6 and st[4] == S["before"][4] + 1
+          and st[5] == ["contents", "contents back", "contents end", "land", "yard"] and st[6], str(st))
     try:
         told, ok = mod("blender.bg_workshop").check_test(bpy.context.scene), True
     except ValueError as exc:
