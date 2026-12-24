@@ -1042,6 +1042,8 @@ def nodes_of(t: T.Terrain, road: R.Road) -> tuple:
         j = next((j for j in js if tuple(j.at) == tuple(p)), None)
         if j is None:
             continue
+        if road.kind == R.MOTORWAY:
+            raise T.TerrainError(f"'{road.id}' is a motorway: it has no {_word(j)}s – put an interchange on it")
         g = j.geo()
         k = next(k for k, r in enumerate(g.roads) if r is road or r.id == road.id)
         back, ahead = g.zone(k)
@@ -1263,8 +1265,28 @@ def make_crossings(t: T.Terrain, road: R.Road) -> list:
         if hit is None:
             break
         other, xy = hit
+        if R.MOTORWAY in (road.kind, other.kind):      # task 0629e: a motorway is crossed on a bridge
+            up = other if road.kind == R.MOTORWAY != other.kind else road
+            down = road if up is other else other
+            bridge(t, up, down)
+            continue
         out.append(_cross_at(t, road, other, xy))
     return out
+
+
+def bridge(t: T.Terrain, up: R.Road, down: R.Road) -> None:
+    """Task 0629e: ``up`` passes over ``down`` from now on (inside ``roads._change``; the heights follow in ``roads._commit``).
+    Where ``up`` is too short for a bridge ``down`` goes over it instead."""
+    for a, b in ((up, down), (down, up)):
+        was = a.over, a.decks
+        a.over = (*a.over, b.id)
+        try:
+            R.bridges(t, a)
+            return
+        except T.TerrainError as e:
+            a.over, a.decks = was
+            why = e if a is up else why
+    raise why
 
 
 NEAR_POINT = 2.5          # m: a crossing this near one of the standing road's points takes that point …

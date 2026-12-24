@@ -483,7 +483,7 @@ follows the mouse and the ground follows when the mouse rests. Set-up of the tes
 
 # 0629e – Roads O3 P4: the motorway with full interchanges (lead's brief, 14 Dec)
 
-**Who:** worker · **Status:** findings done, waits for the owner's pick (23 Dec) · **Branch:** `claude/zealous-lovelace-6tem3w` (the session's branch)
+**Who:** worker · **Status:** running (24 Dec) – owner's pick A: diamond, trumpet and cloverleaf first · **Branch:** `claude/zealous-lovelace-6tem3w` (the session's branch)
 **Model:** Opus · effort High · **Area:** findings first (≤ 1 h, a section `## Findings` here before any code); then
 `core/roads.py` (the motorway section, ramps), new `core/road_decks.py` (decks above the ground), `blender/maker_roads.py`
 (+ new `blender/maker_road_decks.py`), the Roads step, tests, visible bits.
@@ -565,3 +565,23 @@ over another road on a bridge comes with the first piece whatever is picked.
 **8. Build order after the pick.** (a) `core/road_decks.py`: deck, piers, abutments, the motorway section, tapers – with
 golden heights. (b) The picked shapes as one thing with its choices (middle, turn, size), placed like a roundabout. (c)
 Blender side and the Roads step. (d) Real-app test, Heavy line, tour stop, guide, pictures for the owner's OK.
+
+
+## Design (0629e, 24 Dec – pick A)
+
+- **An interchange is one stamp of its own** (`core/road_interchange.py`, `@stamp_kind("interchange")`, order 29.5: before the
+  roads). Stored: shape, middle, turn, speed (120 / 100 / 80: NOA's lengths), height, side driven on, country. Everything else is
+  worked out (`Layout`, cached by the settings): *strips* (`core/road_decks.Strip`: a line of straights, easing-in and round pieces
+  – `core/road_course.py` –, heights over the interchange's plane, edges that vary along it), decks, the diamond's two roundabouts
+  (0629d's own `Junction`, on a small inner list that is never saved), *ports* where roads go on.
+- **One surface:** the ground is worked out from all strips at once (pavement, verge, banks 1 : 2, the slopes under a deck's
+  ends), not strip after strip, so no slip road's bank cuts into the road beside it.
+- **Edges never overlap:** where a slip road runs beside the motorway its pavement starts at the motorway's outer lane line and the
+  motorway's own edge lies there too; past the nose the hard shoulder comes back.
+- **The motorway is a road kind** (`core/roads.py` `KINDS["motorway"]`, 26.2 m, flat across) with the same drawing as a strip. It
+  goes on from an interchange's ports (`joins` = the interchange's name, `dirs` = the direction there). An interchange put on a
+  motorway takes its direction and stands in the line; the motorway becomes two roads. No side roads, no level crossings on it.
+- **A bridge** (`Road.over` = the roads it passes over; `Road.decks` = the stretches, worked out again with every change). A road
+  drawn over a motorway gets one by itself; a crossing of two ordinary roads can be turned into one and back.
+- **Drawn:** one ribbon object per road / interchange as before, one object per deck set ("FR road deck …"), both tagged
+  `fr_road`. No new saved meshes.
