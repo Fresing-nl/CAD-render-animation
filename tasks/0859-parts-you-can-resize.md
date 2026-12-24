@@ -132,6 +132,8 @@ bolt, levelling foot, and **bolts for a hole pattern**. 0859a's bolt stays.
 **Differs from the brief**
 - The eye bolt is DIN 444 (the flat eye a pin goes through), because DIN 580 is lifting gear (0825a). Typing "DIN 580" says so.
 - 0859a's bolt was to stay as it is; only its M14 size changed.
+- One line in a shared file, `core/parts/check.py`: a kind may name a saved value that nobody types (`kept`: the places of holes that lie on no
+  circle). As a `Field` it failed 0859b's test "every setting has a field"; found by trying both branches together, before the train.
 
 **Measured** (4-core web machine, 25,000 simple objects, no window): 12 bolts with nuts and washers (48 parts): another thickness or thread 0.27 – 0.29 s;
 making them 1.9 s, another number of holes 1.6 s, a single screw 1.5 s (Blender's own pass over the scene, as in 0859a). Triangles: 12 x M20 11,280 with
@@ -144,7 +146,6 @@ faces; every screw of a set turns out about its own middle). One `[full run]`, g
 - How thick the clamped parts are is the button's to find (0859b); the function takes the number.
 - The levelling feet are one maker's range (Elesa LMP, plate 40 – 80, M8 – M24), without the rubber versions. Which eye-bolt lengths exist per thread was
   in no source: the usual series is offered.
-- The panel should skip a field without limits or choices (the hole places of a set).
 - No independent tester (the second AI's review follows after the merge).
 - With the owner's OK in the chat, `www.elesa.com` and `www.westfieldfasteners.co.uk` were added to the environment's allowed hosts (still there).
 

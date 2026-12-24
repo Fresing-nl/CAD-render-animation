@@ -748,40 +748,42 @@ class BoltSet(_Sold):
     words = ("flange bolts", "bolt circle", "every hole", "flensbouten", "steekcirkel", "Lochkreis", "Flanschschrauben")
     places = ("face",)
     start = {"n": 4, "d": 16, "circle": 145, "clamp": 40, "head": "hex", "nuts": "washers", "points": []}
+    kept = ("points",)
     fields = (Field("n", "Holes", 2, MOST_HOLES, "", whole=True), _thread([d for d in ISO_HEX if d >= 5]),
               Field("circle", "Hole circle", 10, 8000, tip="The diameter of the circle the holes lie on"),
               Field("clamp", "Clamps", 1, 450, tip="How thick all that lies between is together: the bolt's length follows from it"),
               Field("head", "Bolts", unit="", choices=(("hex", "Hexagon bolts"), ("socket", "Socket head screws"), ("stud", "Studs"))),
-              Field("nuts", "Held by", unit="", choices=(("washers", "Nuts and washers"), ("nut", "Nuts"), ("tapped", "Thread in the part"))),
-              Field("points", "Places of the holes", unit=""))
+              Field("nuts", "Held by", unit="", choices=(("washers", "Nuts and washers"), ("nut", "Nuts"), ("tapped", "Thread in the part"))))
     tries = ("8 x M16 on 240, clamps 40", "12 x M20 on 295", "M12", "clamps 44")
 
     def table(self, key, s):
         return tuple(d for d in sorted(SOCKET) if d >= 5) if key == "d" and s["head"] == "socket" else super().table(key, s)
 
     def fix(self, s):
-        at = []
-        for p in s["points"] if isinstance(s["points"], list) else []:
+        wide = max(between(PLAIN, s["d"])[1], 1.155 * between(ISO_HEX, s["d"])[1])
+        least = math.ceil(1.02 * wide / math.sin(math.pi / s["n"]))
+        if s["circle"] >= least:
+            return Typed(s)
+        return Typed({**s, "circle": least}, f"{s['n']} x M{num(s['d'])} need a circle of {least} mm: closer they touch")
+
+    def settle(self, s):
+        """``points`` (the holes that lie on no circle) is no setting anyone types, so no ``Field``: it is kept here."""
+        s, at = s if isinstance(s, dict) else {}, []
+        for p in s["points"] if isinstance(s.get("points"), (list, tuple)) else []:
             try:
                 x, y = (round(float(v), 4) for v in p)
             except (TypeError, ValueError, OverflowError):
                 continue
             if abs(x) <= 1e5 and abs(y) <= 1e5 and all(math.hypot(x - a, y - b) > 0.5 for a, b in at):         # (nan: False)
                 at.append([x, y])
-        at, notes, o = at[:MOST_HOLES], [], dict(s)
+        at = at[:MOST_HOLES]
         if len(at) < 2:
-            at = []
-        o["points"] = at
-        if at and s["n"] != len(at):
-            o["n"] = len(at)
-            notes.append(f"{len(at)} bolts: their holes were picked in the model")
-        if not at:
-            wide = max(between(PLAIN, s["d"])[1], 1.155 * between(ISO_HEX, s["d"])[1])
-            least = math.ceil(1.02 * wide / math.sin(math.pi / s["n"]))
-            if s["circle"] < least:
-                o["circle"] = least
-                notes.append(f"{s['n']} x M{num(s['d'])} need a circle of {least} mm: closer they touch")
-        return Typed(o, say(*notes))
+            return super().settle(s)
+        f = self.field("circle")
+        t = super().settle({**s, "circle": f.hi})
+        far = min(max(round(2 * max(math.hypot(*p) for p in at), 3), f.lo), f.hi)
+        note = "" if t.s["n"] == len(at) else f"{len(at)} bolts: their holes were picked in the model"
+        return Typed({**t.s, "n": len(at), "circle": far, "points": at}, say(t.note, note))
 
     def read(self, text, s):
         t, typed, more = str(text)[:200], {}, {}

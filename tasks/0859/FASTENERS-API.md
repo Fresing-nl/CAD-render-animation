@@ -22,5 +22,5 @@ hole's edge along −normal to the last face; or ask): the kind only takes the n
 - One sub-assembly per hole ("Bolt 1" …): an exploded view turns every screw out about its own middle.
 - At most 64 holes; one hole is refused with a sentence: make a `hex_screw` or `bolt` there.
 
-What the contract could not do: nothing was missing. One wish: a `Field` that is not shown (`points` of a `bolt_set` is a list, no box to type in): the
-panel should skip fields with `lo` None and no choices.
+What the contract could not do: nothing was missing. The hole places (`points`) are a saved value, not a `Field`: nobody types them, the panel
+shows none. A kind says so with `kept = ("points",)` (one line in `check.py` allows it) and keeps them in its own `settle`.
