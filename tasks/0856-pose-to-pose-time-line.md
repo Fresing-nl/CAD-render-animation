@@ -213,6 +213,10 @@ speed.
 **After merging `main` (0857b):** a follower with a curve, two leaders or a stop at its limits counts at its fastest moment too –
 checked on that task's test model against its own formulas (carrier between two leaders, bolt at its stop, Geneva wheel).
 
+**Queued with `--as-merged`:** 0856c and this task each added a film to the crane set. In the step dump this film moved from
+`animations[6]` to `[7]`, it has 0856c's row "Drawn as", and 0856c's film shows this task's line "Faster than real". No step, stop
+or row is gone.
+
 **Not as in the brief / open**
 - The review's Checks (0778) ask for no speed anywhere today, so nothing reads the field there yet.
 - Run motor, a G-code program and an Assembly sequence have their own speed or length: "At real speed" keeps the motor's
