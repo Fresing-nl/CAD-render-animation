@@ -267,6 +267,14 @@ for one thing, the tour stop's title was 5 characters too long for the panel; no
 test `welds` ("Cancel stops the picker") went red once: no welding code changed, green in the first run and 23/23 on the web
 machine; that one job run again: green. 0791 fixed this test at its cause, so it is worth a look.
 
+**Sent back once, 24 Dec** (a conflict with `main` in `props.py`: two tasks named a class in the same line). Merged, both sides kept.
+0868a's machines on track sets had come in meanwhile and stopped the live drive of anything tracked, and every "Drive again from
+here…": its hooks ask a drive for its scene, which the live copy did not have. Put right; such a machine now also says itself how it
+drives and "Drives as" is not asked. New test: that machine driven, kept, built (it ends where it was driven to within 1 cm / 0.6°,
+its tracks run) and a stretch driven again, as itself and as the stand-in. **While you drive it, its sets and tracks stand still**; in
+the film they move. The module note moved from `CLAUDE.md` to `tasks/layout/0846d.md`. Local: 16 + 424 + 84 tests of driving and
+track sets, the real app 27/27. One more full run (51621714321), still going when this was written.
+
 ---
 
 # 0846e – Game controller (V8)
