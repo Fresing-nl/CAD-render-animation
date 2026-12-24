@@ -117,7 +117,9 @@ independent tester (the brief asks for none).
 **Runs:** two `[full run]`s. The first (51654745110) was red in 11 pieces: lists and checks that named the crane lesson's 15
 steps, the left panel's order and the lesson's film, and the review fault above; one (`locations`, folders "not ready") had
 another cause: 17/17 on the web machine, green in the second. The second (51660525029, `main` merged in) is green, 27 min. In that merge
-`steps_0585g/dump.json.gz` was settled by hand: both sides had added an animation to the crane, so its numbers moved.
+`steps_0585g/dump.json.gz` was settled by hand: both sides had added an animation to the crane, so its numbers moved, and
+`main`'s new camera rows stand in this task's camera steps too. Nothing was lost, so it was queued with `--as-merged`; the newest `main`
+(0.2.666) test-merged after that settles by itself.
 **Model:** Opus · Medium, right for it.
 
 **Open:** not tried on Windows or on a graphics card · in the time line's header Moves / States is still cut off at 200 %
