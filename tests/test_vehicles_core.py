@@ -20,7 +20,8 @@ def baked(**kw):
     return sp, BAKED[k]
 
 
-SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"})
+SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"},
+          *({"kind": "van", "design": "van_" + i} for i in ("city", "medium", "large", "large_old", "electric", "old")))          # 0836e1
 
 
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
@@ -298,6 +299,9 @@ def test_a_shape(kw):
         paintwork = np.isin(a["mat"], [looks.KEYS.index("body")])
         P = a["V"][np.unique(a["T"][paintwork])]
         P = P[np.abs(P[:, 1]) < 1.29]
+        for d in m["lamps"]:                                                                            # (mirrors are no width: a painted cap)
+            if d["name"].startswith("turn_mirror"):
+                P = P[np.linalg.norm(P - d["at"], axis=1) > .30]
         assert abs(P[:, 1]).max() * 2 <= size.width + .01
         every = a["V"]
         front = every[(np.abs(every[:, 1]) < 1.0) & (every[:, 2] < 2.5)][:, 0].max()                   # (a sun visor is no length)
@@ -308,7 +312,7 @@ def test_a_shape(kw):
     assert L.check(lamps) == []
     assert L.places([p for p in lamps if p.name != "stop_high"], size.width / 2) == []         # (a third stop lamp has a place of its own)
     kinds = {p.kind for p in lamps}
-    assert {"dipped", "main", "daytime", "front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate"} <= kinds
+    assert {"dipped", "main", "daytime", "front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate"} - ({"daytime"} if sp["design"] == "van_old" else set()) <= kinds     # (older than that rule)
     for level in ("near", "light"):
         names = {n.rpartition(":")[0] for n in m["names"][level]}
         for p in lamps:
