@@ -25,7 +25,7 @@ import functools
 import hashlib
 import math
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import props_detail as P
 from . import workshop as W
@@ -113,6 +113,12 @@ def _seed(*a) -> int:
 
 # ------------------------------------------------------------------------------------------------------ small pieces
 
+def _rbox(mat, x, y, z, sx, sy, sz, r, n, rot=0.0):
+    """A box with broken edges; a single chamfer stays flat (shaded smooth, a sheet-metal door looks blown up)."""
+    s = P.rbox(mat, x, y, z, sx, sy, sz, r, n, rot)
+    return replace(s, smooth=False) if n <= 1 else s
+
+
 def _legs(mat, L, D, h, w=0.045, inset=0.03, foot=True) -> list:
     out = []
     for sx in (-1, 1):
@@ -126,14 +132,14 @@ def _legs(mat, L, D, h, w=0.045, inset=0.03, foot=True) -> list:
 
 def _drawers(mat, face, x, y, z, w, d, h, rows, near, pull="chrome") -> list:
     """A cabinet body whose front (−y) is drawers with gaps and a pull bar."""
-    out = [P.rbox(mat, x, y, z, w, d, h, 0.006, 1) if near else Box(mat, x, y, z, w, d, h)]
+    out = [_rbox(mat, x, y, z, w, d, h, 0.006, 1) if near else Box(mat, x, y, z, w, d, h)]
     if not near:
         return out + [Box(face, x, y - d / 2 - 0.004, z + 0.02, w - 0.03, 0.01, h - 0.04)]
     total, at = sum(rows), z + h - 0.02
     for r in rows:
         dh = (h - 0.04) * r / total
         at -= dh
-        out.append(P.rbox(face, x, y - d / 2 - 0.004, at + 0.003, w - 0.03, 0.016, dh - 0.006, 0.003, 1))
+        out.append(_rbox(face, x, y - d / 2 - 0.004, at + 0.003, w - 0.03, 0.016, dh - 0.006, 0.003, 1))
         out.append(Box(pull, x, y - d / 2 - 0.02, at + dh - 0.028, w * 0.62, 0.014, 0.012))
         out.append(Box("paper", x - w * 0.36, y - d / 2 - 0.0128, at + dh - 0.030, 0.045, 0.002, 0.018))
     return out
@@ -185,7 +191,7 @@ def _goods(rng, what, h, near) -> list:
                 x, y, t = x + rng.uniform(-0.004, 0.004), y + rng.uniform(-0.004, 0.004), rng.uniform(-0.012, 0.012)
                 sx, sy = 1.16 / nx - 0.012, 0.77 / ny - 0.012
                 if near:
-                    out.append(P.rbox(mat, x, y, k * bh, sx, sy, bh - 0.003, 0.005, 1, t))
+                    out.append(_rbox(mat, x, y, k * bh, sx, sy, bh - 0.003, 0.005, 1, t))
                     if what == "boxes":
                         out.append(Box("tape", x, y, k * bh + bh - 0.0032, sx * 0.998, 0.05, 0.001, t))
                         out.append(Box("paper", x + sx * 0.2, y - sy / 2 - 0.0005, k * bh + bh * 0.45, 0.09, 0.0012, 0.06, t))
@@ -220,7 +226,7 @@ def _goods(rng, what, h, near) -> list:
                     m = main if rng.random() < 0.85 else rng.choice(mats)
                     z = k * 0.27
                     if near:
-                        out.append(P.rbox(m, i, j, z, 0.55, 0.35, 0.25, 0.012, 1))
+                        out.append(_rbox(m, i, j, z, 0.55, 0.35, 0.25, 0.012, 1))
                         out.append(Box(m, i, j, z + 0.225, 0.592, 0.392, 0.03))
                         out.append(Box("plastic_black", i, j - 0.1765, z + 0.15, 0.12, 0.004, 0.03))
                     else:
@@ -264,7 +270,7 @@ def _goods(rng, what, h, near) -> list:
     top = max(0.35, min(h, 0.85))
     out += [Box("wood", 0.0, y, 0.0, 1.0, 0.09, 0.07) for y in (-0.22, 0.22)]
     seg = 28 if near else 10
-    out.append(P.rbox(m, -0.1, 0.0, 0.07, 0.55, 0.5, top * 0.62, 0.05, 3) if near else Box(m, -0.1, 0.0, 0.07, 0.55, 0.5, top * 0.62))
+    out.append(_rbox(m, -0.1, 0.0, 0.07, 0.55, 0.5, top * 0.62, 0.05, 3) if near else Box(m, -0.1, 0.0, 0.07, 0.55, 0.5, top * 0.62))
     zc = 0.07 + top * 0.36
     out += [Tube("bare_steel", (0.17, 0.0, zc), (0.21, 0.0, zc), top * 0.27, seg), Tube(m, (0.2, 0.0, zc), (0.5, 0.0, zc), top * 0.2, seg),
             Tube("chrome", (0.5, 0.0, zc), (0.58, 0.0, zc), 0.035, seg // 2),
@@ -322,10 +328,10 @@ def _drum(mat, h, near) -> list:
 def _vice(x, y, z) -> list:
     """A bench vice, its jaws to the front (−y)."""
     m = "steel_blue"
-    return [Tube(m, (x, y, z), (x, y, z + 0.03), 0.085, 18), P.rbox(m, x, y + 0.01, z + 0.03, 0.1, 0.16, 0.085, 0.02, 2),
-            P.rbox(m, x, y - 0.02, z + 0.085, 0.15, 0.05, 0.075, 0.012, 2), P.rbox(m, x, y - 0.125, z + 0.085, 0.15, 0.05, 0.075, 0.012, 2),
+    return [Tube(m, (x, y, z), (x, y, z + 0.03), 0.085, 18), _rbox(m, x, y + 0.01, z + 0.03, 0.1, 0.16, 0.085, 0.02, 2),
+            _rbox(m, x, y - 0.02, z + 0.085, 0.15, 0.05, 0.075, 0.012, 2), _rbox(m, x, y - 0.125, z + 0.085, 0.15, 0.05, 0.075, 0.012, 2),
             Box("bare_steel", x, y - 0.05, z + 0.135, 0.14, 0.012, 0.028), Box("bare_steel", x, y - 0.094, z + 0.135, 0.14, 0.012, 0.028),
-            P.rbox(m, x, y - 0.07, z + 0.045, 0.06, 0.2, 0.05, 0.008, 1), Tube("chrome", (x, y - 0.14, z + 0.07), (x, y - 0.235, z + 0.07), 0.013, 10),
+            _rbox(m, x, y - 0.07, z + 0.045, 0.06, 0.2, 0.05, 0.008, 1), Tube("chrome", (x, y - 0.14, z + 0.07), (x, y - 0.235, z + 0.07), 0.013, 10),
             Tube("chrome", (x - 0.09, y - 0.225, z + 0.09), (x + 0.09, y - 0.225, z + 0.05), 0.006, 8),
             Sphere("chrome", (x - 0.09, y - 0.225, z + 0.09), 0.011, 8), Sphere("chrome", (x + 0.09, y - 0.225, z + 0.05), 0.011, 8)]
 
@@ -348,7 +354,7 @@ def _hammer(x, y, z, up=True) -> list:
 
 def _grinder(x, y, z, rot) -> list:
     s = [Tube("steel_blue", (-0.14, 0, 0.045), (0.09, 0, 0.045), 0.032, 14), Tube("plastic_black", (-0.2, 0, 0.045), (-0.14, 0, 0.045), 0.026, 12),
-         P.rbox("bare_steel", 0.12, 0, 0.018, 0.07, 0.06, 0.055, 0.012, 2), Tube("mill_steel", (0.12, 0, 0.006), (0.12, 0, 0.010), 0.062, 20),
+         _rbox("bare_steel", 0.12, 0, 0.018, 0.07, 0.06, 0.055, 0.012, 2), Tube("mill_steel", (0.12, 0, 0.006), (0.12, 0, 0.010), 0.062, 20),
          Tube("plastic_black", (0.11, 0.03, 0.05), (0.11, 0.13, 0.05), 0.013, 10)]
     return place(s, x, y, z, rot)
 
@@ -357,8 +363,8 @@ def _cup(x, y, z) -> list:
     return [Tube("mark_white", (x, y, z), (x, y, z + 0.095), 0.04, 16), Tube("plastic_black", (x, y, z + 0.094), (x, y, z + 0.0955), 0.035, 14)]
 
 
-def _small_boxes(rng, x0, x1, y, z, d, hmax, near) -> list:
-    """Boxes, cases and tins side by side from x0 to x1 on a shelf."""
+def _small_boxes(rng, x0, x1, y, z, d, hmax, near, both=False) -> list:
+    """Boxes, cases and tins side by side from x0 to x1 on a shelf (``both``: their labels at the back too)."""
     out, x = [], x0
     while x < x1 - 0.1:
         w = min(rng.uniform(0.14, 0.42), x1 - x)
@@ -371,12 +377,13 @@ def _small_boxes(rng, x0, x1, y, z, d, hmax, near) -> list:
         if what < 0.45:
             m = rng.choice(("box_blue", "box_grey", "box_red", "box_yellow", "box_green"))
             h = min(h, 0.17)
-            out.append(P.rbox(m, x + w / 2, y, z, w - 0.02, dd, h, 0.008, 1, t) if near else Box(m, x + w / 2, y, z, w - 0.02, dd, h, t))
+            out.append(_rbox(m, x + w / 2, y, z, w - 0.02, dd, h, 0.008, 1, t) if near else Box(m, x + w / 2, y, z, w - 0.02, dd, h, t))
             if near:
-                out.append(Box("paper", x + w / 2, y - dd / 2 - 0.002, z + h * 0.35, min(0.09, w * 0.5), 0.003, 0.03, t))
+                out += [Box("paper", x + w / 2, y + f * (dd / 2 + 0.002), z + h * 0.35, min(0.09, w * 0.5), 0.003, 0.03, t)
+                        for f in ((-1, 1) if both else (-1,))]
         elif what < 0.75:
             m = "board" if rng.random() < 0.8 else "board_white"
-            out.append(P.rbox(m, x + w / 2, y, z, w - 0.02, dd, h, 0.004, 1, t) if near else Box(m, x + w / 2, y, z, w - 0.02, dd, h, t))
+            out.append(_rbox(m, x + w / 2, y, z, w - 0.02, dd, h, 0.004, 1, t) if near else Box(m, x + w / 2, y, z, w - 0.02, dd, h, t))
             if near:
                 out.append(Box("tape", x + w / 2, y, z + h - 0.0002, w - 0.022, 0.04, 0.001, t))
         elif what < 0.9:
@@ -388,7 +395,7 @@ def _small_boxes(rng, x0, x1, y, z, d, hmax, near) -> list:
                     out.append(Tube("chrome", (cx, y, z + th), (cx, y, z + th + 0.004), r * 0.93, 18))
         else:                                                   # a power tool's case
             h = min(h, 0.2)
-            out.append(P.rbox("steel_blue" if rng.random() < 0.5 else "plastic_black", x + w / 2, y, z, w - 0.02, dd * 0.8, h, 0.02, 2, t)
+            out.append(_rbox("steel_blue" if rng.random() < 0.5 else "plastic_black", x + w / 2, y, z, w - 0.02, dd * 0.8, h, 0.02, 2, t)
                        if near else Box("steel_blue", x + w / 2, y, z, w - 0.02, dd * 0.8, h, t))
             if near:
                 out.append(Box("plastic_grey", x + w / 2, y - dd * 0.4 - 0.01, z + h * 0.55, 0.1, 0.02, 0.02, t))
@@ -401,7 +408,7 @@ def _small_boxes(rng, x0, x1, y, z, d, hmax, near) -> list:
 def _workbench(rng, L, D, H, near, board=False) -> list:
     leg = rng.choice(("steel_grey", "steel_light", "steel_blue", "steel_grey"))
     top = H - 0.045
-    out = [P.rbox("bench_top", 0, 0, top, L, D, 0.045, 0.006, 1) if near else Box("bench_top", 0, 0, top, L, D, 0.045)]
+    out = [_rbox("bench_top", 0, 0, top, L, D, 0.045, 0.006, 1) if near else Box("bench_top", 0, 0, top, L, D, 0.045)]
     out += _legs(leg, L, D, top, 0.05)
     out += [Beam(leg, (-L / 2 + 0.055, y, top - 0.03), (L / 2 - 0.055, y, top - 0.03), 0.03, 0.05) for y in (-D / 2 + 0.055, D / 2 - 0.055)]
     side = rng.choice((-1, 1))
@@ -434,7 +441,7 @@ def _workbench(rng, L, D, H, near, board=False) -> list:
         elif what == 3:
             out += _cup(cx, 0.14, H)
         elif what == 4:
-            out.append(P.rbox("bare_steel", cx, y + 0.05, H, 0.16, 0.12, 0.06, 0.004, 1, rng.uniform(-0.4, 0.4)))
+            out.append(_rbox("bare_steel", cx, y + 0.05, H, 0.16, 0.12, 0.06, 0.004, 1, rng.uniform(-0.4, 0.4)))
             out.append(Tube("bare_steel", (cx, y + 0.05, H + 0.06), (cx, y + 0.05, H + 0.10), 0.035, 18))
         elif what == 5:
             out += [Box("paper", cx, y, H + 0.0005, 0.21, 0.297, 0.001, rng.uniform(-0.3, 0.3)),
@@ -468,7 +475,7 @@ def _workbench(rng, L, D, H, near, board=False) -> list:
             x = -L / 2 + 0.2
             while x < L / 2 - 0.2:                                  # a row of small bins under them
                 if rng.random() < 0.75:
-                    out.append(P.rbox(rng.choice(("box_blue", "box_red", "box_yellow")), x, yy - 0.055, z0 + 0.12, 0.1, 0.12, 0.075, 0.006, 1))
+                    out.append(_rbox(rng.choice(("box_blue", "box_red", "box_yellow")), x, yy - 0.055, z0 + 0.12, 0.1, 0.12, 0.075, 0.006, 1))
                 x += 0.115
         else:
             out.append(Box("mill_steel", -L / 6, y - 0.03, z1 - 0.3, L * 0.5, 0.01, 0.2))
@@ -487,7 +494,7 @@ def _cabinet(rng, L, D, H, near, look=0) -> list:
     out = [Box("steel_black", 0, 0.01, 0, L - 0.04, D - 0.06, 0.07)]
     y = -D / 2 + 0.03
     if not ajar:
-        out.append(P.rbox(body, 0, 0.012, 0.07, L, D - 0.03, H - 0.07, 0.006, 1) if near else Box(body, 0, 0.012, 0.07, L, D - 0.03, H - 0.07))
+        out.append(_rbox(body, 0, 0.012, 0.07, L, D - 0.03, H - 0.07, 0.006, 1) if near else Box(body, 0, 0.012, 0.07, L, D - 0.03, H - 0.07))
     else:                                                           # the right door stands open: shelves with boxes
         d = D - 0.03
         out += [Box(body, s * (L / 2 - 0.006), 0.012, 0.07, 0.012, d, H - 0.07) for s in (-1, 1)]
@@ -503,7 +510,7 @@ def _cabinet(rng, L, D, H, near, look=0) -> list:
             out += place(leaf, L / 2 - 0.01, y - 0.01, 0.0, math.radians(88))
             continue
         x = s * L / 4
-        out.append(P.rbox(door, x, y - 0.012, 0.08, dw, 0.02, dh, 0.004, 1) if near else Box(door, x, y - 0.012, 0.08, dw, 0.02, dh))
+        out.append(_rbox(door, x, y - 0.012, 0.08, dw, 0.02, dh, 0.004, 1) if near else Box(door, x, y - 0.012, 0.08, dw, 0.02, dh))
         if near:
             out += [Box("steel_black", x, y - 0.0225, z, L * 0.26, 0.002, 0.006) for z in (0.2, 0.225, 0.25, H - 0.27, H - 0.245, H - 0.22)]
             out += [Tube("steel_black", (s * (L / 2 - 0.012), y - 0.022, z), (s * (L / 2 - 0.012), y - 0.022, z + 0.07), 0.007, 8) for z in (0.25, H - 0.35)]
@@ -578,6 +585,7 @@ def _pallet_thing(rng, L, D, H, near) -> list:
 
 
 def _shelf(rng, L, D, H, near) -> list:
+    """Open on both sides, the same from both: the rules (version 1) put some of them with their back to the room."""
     m = rng.choice(("steel_light", "steel_blue", "zinc", "steel_grey"))
     out = [Box(m, sx * (L / 2 - 0.02), sy * (D / 2 - 0.02), 0, 0.04, 0.04, H) for sx in (-1, 1) for sy in (-1, 1)]
     n = max(3, int(round(H / 0.42)))
@@ -585,7 +593,7 @@ def _shelf(rng, L, D, H, near) -> list:
         z = 0.1 + k * (H - 0.14) / (n - 1)
         out.append(Box("zinc" if m != "zinc" else "ply", 0, 0, z, L - 0.01, D - 0.01, 0.028))
         free = (H - 0.14) / (n - 1) - 0.09
-        out += _small_boxes(rng, -L / 2 + 0.05, L / 2 - 0.05, 0.0, z + 0.028, D - 0.05, min(0.3, free if k < n - 1 else 0.0), near) if k < n - 1 else []
+        out += _small_boxes(rng, -L / 2 + 0.05, L / 2 - 0.05, 0.0, z + 0.028, D - 0.05, min(0.3, free if k < n - 1 else 0.0), near, True) if k < n - 1 else []
     return out
 
 
@@ -684,7 +692,7 @@ def _steel_rack(rng, L, D, H, near) -> list:
 
 def _desk(rng, L, D, H, near) -> list:
     top, leg = rng.choice(("desk_top", "desk_top", "desk_oak")), rng.choice(("steel_light", "steel_black", "zinc"))
-    out = [P.rbox(top, 0, 0, H - 0.026, L, D, 0.026, 0.004, 1) if near else Box(top, 0, 0, H - 0.026, L, D, 0.026)]
+    out = [_rbox(top, 0, 0, H - 0.026, L, D, 0.026, 0.004, 1) if near else Box(top, 0, 0, H - 0.026, L, D, 0.026)]
     for s in (-1, 1):
         x = s * (L / 2 - 0.08)
         out += [Box(leg, x, 0, 0.02, 0.05, 0.07, H - 0.046), Box(leg, x, 0, 0, 0.06, D - 0.1, 0.025), Box(leg, x, 0, H - 0.05, 0.05, D - 0.16, 0.024)]
@@ -695,14 +703,14 @@ def _desk(rng, L, D, H, near) -> list:
     for k in range(rng.choice((1, 2, 2))):
         two = rng.random() < 0.9
         x, a = c + (k * 0.6 - 0.3 if two else 0.0) * (1 if k else 1), (0.16 if k else -0.16)
-        mon = [P.rbox("plastic_black", 0, 0, 0.13, 0.56, 0.03, 0.34, 0.006, 1) if near else Box("plastic_black", 0, 0, 0.13, 0.56, 0.03, 0.34),
+        mon = [_rbox("plastic_black", 0, 0, 0.13, 0.56, 0.03, 0.34, 0.006, 1) if near else Box("plastic_black", 0, 0, 0.13, 0.56, 0.03, 0.34),
                Box("monitor", 0, -0.0165, 0.145, 0.53, 0.002, 0.305), Box("plastic_black", 0, 0.03, 0.0, 0.04, 0.03, 0.25),
                Box("plastic_black", 0, 0.03, 0.0, 0.22, 0.16, 0.01)]
         x = max(-L / 2 + 0.33, min(L / 2 - 0.33, x))
         out += place(mon, x, D / 2 - 0.2, H, -a)
     if near:
-        out += [P.rbox("plastic_black", c, -0.12, H, 0.43, 0.13, 0.018, 0.005, 1), Box("plastic_grey", c, -0.12, H + 0.0165, 0.40, 0.105, 0.004),
-                P.rbox("plastic_black", c + 0.3, -0.12, H, 0.06, 0.1, 0.03, 0.013, 2)]
+        out += [_rbox("plastic_black", c, -0.12, H, 0.43, 0.13, 0.018, 0.005, 1), Box("plastic_grey", c, -0.12, H + 0.0165, 0.40, 0.105, 0.004),
+                _rbox("plastic_black", c + 0.3, -0.12, H, 0.06, 0.1, 0.03, 0.013, 2)]
         for _ in range(rng.randint(1, 3)):
             out.append(Box("paper", s * rng.uniform(0.35, L / 2 - 0.2), rng.uniform(-0.2, 0.05), H + 0.0004, 0.21, 0.297, rng.uniform(0.001, 0.02), rng.uniform(-0.4, 0.4)))
         if rng.random() < 0.7:
@@ -723,10 +731,10 @@ def _chair(near) -> list:
         out.append(Beam("plastic_black", (0, 0, 0.1), (x, y, 0.075), 0.045, 0.03))
         out.append(Sphere("rubber", (x, y, 0.029), 0.029, 8 if near else 6))
     if near:
-        out += [P.rbox("chair", 0, 0, 0.43, 0.48, 0.46, 0.075, 0.032, 3), P.rbox("chair", 0, -0.235, 0.6, 0.44, 0.06, 0.48, 0.028, 3),
+        out += [_rbox("chair", 0, 0, 0.43, 0.48, 0.46, 0.075, 0.032, 3), _rbox("chair", 0, -0.235, 0.6, 0.44, 0.06, 0.48, 0.028, 3),
                 Beam("plastic_black", (0, -0.12, 0.43), (0, -0.27, 0.72), 0.07, 0.02)]
         for s in (-1, 1):
-            out += [Box("plastic_black", s * 0.27, -0.02, 0.45, 0.035, 0.05, 0.2), P.rbox("plastic_black", s * 0.27, -0.0, 0.64, 0.065, 0.25, 0.03, 0.012, 2)]
+            out += [Box("plastic_black", s * 0.27, -0.02, 0.45, 0.035, 0.05, 0.2), _rbox("plastic_black", s * 0.27, -0.0, 0.64, 0.065, 0.25, 0.03, 0.012, 2)]
     else:
         out += [Box("chair", 0, 0, 0.43, 0.48, 0.46, 0.075), Box("chair", 0, -0.235, 0.6, 0.44, 0.06, 0.48)]
     return out
@@ -771,7 +779,7 @@ def _covered(rng, L, D, H, near) -> list:
 
 
 def _weld_table(rng, L, D, H, near) -> list:
-    out = [P.rbox("mill_steel", 0, 0, H - 0.1, L, D, 0.1, 0.006, 1) if near else Box("mill_steel", 0, 0, H - 0.1, L, D, 0.1)]
+    out = [_rbox("mill_steel", 0, 0, H - 0.1, L, D, 0.1, 0.006, 1) if near else Box("mill_steel", 0, 0, H - 0.1, L, D, 0.1)]
     out += _legs("steel_blue", L, D, H - 0.1, 0.09, 0.1)
     if near:                                                         # its rows of holes
         nx, ny = int(L / 0.1) - 1, int(D / 0.1) - 1
@@ -808,7 +816,7 @@ def _pallet_truck(rng, L, D, H, near) -> list:
     m, x = "guard", L / 2 - 0.36
     out = [Box(m, x - 0.62, s * 0.19, 0.06, 1.15, 0.16, 0.05) for s in (-1, 1)]
     out += [Tube("rubber", (x - 1.08, s * 0.19 - 0.04, 0.04), (x - 1.08, s * 0.19 + 0.04, 0.04), 0.04, 12) for s in (-1, 1)]
-    out += [P.rbox(m, x, 0, 0.1, 0.16, 0.5, 0.3, 0.03, 2) if near else Box(m, x, 0, 0.1, 0.16, 0.5, 0.3), Tube("chrome", (x + 0.12, 0, 0.18), (x + 0.12, 0, 0.45), 0.03, 14),
+    out += [_rbox(m, x, 0, 0.1, 0.16, 0.5, 0.3, 0.03, 2) if near else Box(m, x, 0, 0.1, 0.16, 0.5, 0.3), Tube("chrome", (x + 0.12, 0, 0.18), (x + 0.12, 0, 0.45), 0.03, 14),
             Tube("rubber", (x + 0.12, -0.09, 0.09), (x + 0.12, -0.02, 0.09), 0.09, 20 if near else 10), Tube("rubber", (x + 0.12, 0.02, 0.09), (x + 0.12, 0.09, 0.09), 0.09, 20 if near else 10),
             Tube(m, (x + 0.13, 0, 0.42), (x + 0.24, 0, H - 0.17), 0.018, 10)]
     if near:

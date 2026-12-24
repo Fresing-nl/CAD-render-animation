@@ -48,5 +48,8 @@ Chairs, vices and open doors reach at most 0.75 m out in front (`T.FRONT`).
 A new kind: a line in `KINDS`, a function in `_MAKE` that gives near and far shapes from a seeded `random.Random`, its materials
 in `MATS`. A changed shape: raise `maker_things.SHAPES_VERSION`; a changed material: `MAT_VERSION`.
 
+**For version 2 of the rules:** in most sheds (26 of 36 looked at) version 1 puts the shelf with its front (−y) to the wall.
+The shelf's shape is therefore the same from both sides; version 2 should turn it round.
+
 ## Pictures
 `tasks/0860/things_sheet.py` (`--row near,far,goods`, `--kinds …`, `--join`).

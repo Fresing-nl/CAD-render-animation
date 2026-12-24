@@ -436,15 +436,18 @@ def ensure_modifiers(ob, scene) -> None:
 
 # --------------------------------------------------------------------------------------------- objects and their rows
 
-def collection(scene, make: bool = False):
+def collection(scene):
+    """The things' own collection, or None."""
     for c in scene.collection.children:
         if STAMP in c:
             return c
     for c in scene.collection.children_recursive:                    # the user put it under another one
         if STAMP in c:
             return c
-    if not make:
-        return None
+    return None
+
+
+def _make_collection(scene):
     c = bpy.data.collections.new(COLLECTION)
     c[STAMP] = "{}"
     scene.collection.children.link(c)
@@ -675,7 +678,9 @@ def _rows_there(coll) -> list:
 def _sync(scene, ws) -> None:
     """Make, move and remove objects until they are the rows."""
     rows, n = T.rows(ws), T.number(ws)
-    coll = collection(scene, make=bool(rows))
+    coll = collection(scene)
+    if coll is None and rows:
+        coll = _make_collection(scene)
     if coll is None:
         return
     levels, have, spare = _levels(ws), {}, []

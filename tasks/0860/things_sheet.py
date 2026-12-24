@@ -25,13 +25,14 @@ from fresing_render.core import workshop_gen as G  # noqa: E402
 from fresing_render.core import workshop_kinds as K  # noqa: E402
 from fresing_render.core import workshop_things as T  # noqa: E402
 
-SHOW = {"shed": ("M", 1, 0.6), "small": ("M", 3, 0.5), "machine": ("M", 5, 0.6), "fabrication": ("M", 8, 1.0),
+SHOW = {"shed": ("M", 1, -0.3), "small": ("M", 3, 0.1), "machine": ("M", 5, 0.6), "fabrication": ("M", 8, 1.0),
         "assembly": ("M", 5, 1.0), "warehouse": ("M", 5, 0.8), "shipyard": ("M", 7, 1.9)}      # size, number, exposure
-GROUPS = (("workbench", 0, 1000), ("workbench", 1, 0), ("cabinet", 0, 0), ("cabinet", 1, 0), ("cabinet", 2, 0), ("shelf", 0, 0), ("shelf", 1, 0),
-          ("bin", 0, 0), ("bin", 1, 0), ("bin", 2, 0), ("pallet", 0, 0), ("pallet", 1, 0), ("pallet", 2, 0), ("pallet", 3, 0), ("screen", 0, 0),
-          ("screen", 1, 0), ("steel_rack", 0, 0), ("racking", 0, 0), ("desk", 0, 0), ("desk", 1, 0),
-          ("drawers", 0, 0), ("drawers", 1, 0), ("gas_rack", 0, 0), ("trolley", 0, 0), ("ibc", 0, 0), ("covered", 0, 0), ("covered", 1, 0), ("weld_table", 0, 0),
-          ("trestles", 0, 0), ("trestles", 1, 0), ("pallet_truck", 0, 0), ("drums", 0, 0))
+GROUPS = (("workbench", 1, 0), ("bin", 0, 0), ("bin", 1, 0), ("pallet", 0, 0), ("pallet", 2, 0), ("pallet", 3, 0), ("drawers", 0, 0),
+          ("drawers", 1, 0), ("trolley", 0, 0), ("pallet_truck", 0, 0),
+          ("workbench", 0, 1000), ("desk", 0, 0), ("desk", 1, 0), ("weld_table", 0, 0), ("trestles", 0, 0), ("trestles", 1, 0),
+          ("cabinet", 0, 0), ("cabinet", 1, 0), ("cabinet", 2, 0), ("shelf", 0, 0), ("shelf", 1, 0), ("screen", 0, 0), ("gas_rack", 0, 0),
+          ("ibc", 0, 0), ("drums", 0, 0),
+          ("covered", 0, 0), ("steel_rack", 0, 0), ("racking", 0, 0), ("covered", 1, 0))
 
 
 def start():
@@ -83,8 +84,8 @@ def row(mode, path, a):
         return
     for kind, look, more in GROUPS:
         ln, dp, hi = T.KINDS[kind].size
-        if x + ln > 15.5:
-            x, y = 0.0, y + deep + 2.0
+        if x + ln > 16.5:
+            x, y = 0.0, y + deep + 2.3
             deep = 0.0
         q = {"id": "t1", "kind": kind, "x": x + ln / 2, "y": y, "turn": 0.0, "length": ln, "depth": dp, "height": hi, "hand": True, "look": look + more}
         if kind == "racking":
@@ -95,7 +96,7 @@ def row(mode, path, a):
         MT.ensure_modifiers(ob, sc)
         x, deep = x + ln + 0.45, max(deep, dp)
     _ = PS
-    shoot(sc, path, (7.4, -11.5, 9.0), (7.4, 4.2, 0.2), 27, 0.0, a.res, a.samples, a.threads)
+    shoot(sc, path, (8.0, -11.0, 10.5), (8.0, 4.3, 0.4), 28, 0.0, a.res, a.samples, a.threads)
 
 
 def room(kind, view, path, a):
@@ -120,7 +121,7 @@ def room(kind, view, path, a):
     if view == "above":
         for ob in list(MW.objects(sc).values()):
             name = ob[MW.TAG]
-            if name.startswith(("roof", "steel", "lamps", "gable", "purlin", "truss")):
+            if name.startswith(("roof", "steel", "lamps", "solar", "flashings", "trim")):
                 ob.hide_render = True
         for r in ws.rooms[1:]:
             pass

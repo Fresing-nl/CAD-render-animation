@@ -148,6 +148,25 @@ The generator already writes where things stand (`ws.more["things"]`: kind, plac
 
 **Done when:** the seven kinds furnished, from the door at eye height and from above, **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
 
+## Report 0860d (built; waiting for the owner's OK of the pictures: `tasks/0860/img/things_kinds.jpg`, `things_all.jpg`)
+
+**Built:** 18 kinds of things, near and far, each in several looks; the generator places nine of them, the other nine are ready for
+0860e. One ordinary object per thing; what the user moves, turns, copies or deletes counts, also after Again; a thing that now stands
+in a wall, a column, a doorway or outside is named under the page's problems. They ride with the building and go into saved workshops.
+Hand-over: `tasks/0860/THINGS-API.md` (0860b: ask `maker_things.current` / `maker_workshop.copy`, not the stored rows).
+**Not in the app yet** (no button before 0860b): no version.
+
+**Measured** (web machine, 4 cores, no graphics card): 54 things made in 0.19 s, a large warehouse's 58 with 4,677 pallets in the racks 0.29 s
+(allowed 0.5). A picture beside 11,500 parts: 0 – 2 ms more while the view or a part moves; **3 – 7 ms more while the scene's camera
+rides** (each thing looks how far the camera is, as every prop does). The machine's own times swing by more than that. Drawing on a
+graphics card was not measured.
+
+**Open, for the lead:**
+- "Out of the clash check until ticked": they are out, like all props; there is no tick yet (no page has one for props).
+- Version 1 puts most sheds' shelves with their front to the wall; the shelf looks the same from both sides for it. Offices upstairs and
+  mezzanines get nothing from version 1. Both for 0860e.
+- The 3D web page takes the things, not the goods on the racks (it says so).
+
 ---
 
 # 0860e – Cranes, mezzanines and doors in it (brief 24 Dec, lead)
