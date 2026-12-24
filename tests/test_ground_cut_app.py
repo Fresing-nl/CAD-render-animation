@@ -447,3 +447,44 @@ def test_the_whole_edge_has_a_wall(sc):
         if got:
             bad[f] = got
     assert not bad
+
+
+def test_a_model_update_and_a_part_taken_away(sc):
+    from fresing_render.blender import build, reimport, remove
+    maker_terrain.set_up_test(sc)
+    X.add_joints(sc)
+    X.set_up(sc)
+    film(sc)
+    sc.frame_set(48)
+    want = X.result(sc)
+    root = build.model_roots(sc)[0]
+    reimport.update_model(bpy.context, root, root["fr_cache"])
+    s = C.settings(sc)
+    assert (soil.shown_name(s.digger), soil.shown_name(s.mark_part)) == ("CHAIN", "CABLE 1")
+    animation.bake(sc, sc.fresing.animations[0])
+    sc.frame_set(48)
+    got = X.result(sc)
+    assert got["over"] == 0 and got["deep"] == pytest.approx(want["deep"], abs=0.01) and got["line"] == pytest.approx(want["line"], abs=0.02)
+    animation.clear_keys(sc)
+    remove.remove(sc, [named(sc, "CABLE 1")])                                   # (the line then goes down to the slot's bottom)
+    assert s.on and C.part(sc, C.MARKS, new=False) is not None and X.result(sc)["over"] == 0
+    remove.remove(sc, [build.model_roots(sc)[0]])
+    assert s.on and C.digger(sc) is None                                       # nothing stops; the panel says what is missing
+
+
+def test_the_panels_part_buttons_and_two_scenes(sc):
+    X.add_joints(sc)
+    world.apply(sc, sc.fresing)
+    s = C.settings(sc)
+    chain = named(sc, "CHAIN")
+    for ob in sc.objects:
+        ob.select_set(ob == chain)
+    bpy.context.view_layer.objects.active = chain
+    assert bpy.ops.fresing.ground_cut_pick(role="DIGGER") == {"FINISHED"} and s.digger == chain
+    assert bpy.ops.fresing.ground_cut_pick(role="MARK") == {"FINISHED"} and s.mark_part == chain
+    assert bpy.ops.fresing.ground_cut_clear(role="MARK") == {"FINISHED"} and s.mark_part is None
+    s.on = True
+    other = bpy.data.scenes.new("Other")
+    assert C.home(other, new=False) is None and not C.wanted(other) and C.home(sc, new=False) is not None
+    C.refresh(other)
+    assert C.home(sc, new=False) is not None
