@@ -774,7 +774,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – **can start** | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
-| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – **can start** (0833e done) | tasks/0847-vehicles-on-their-wheels.md |
+| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | running (branch `claude/admiring-rubin-kjec77`) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – **can start** (0847c, 0800, 0629d done) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – **can start** | open – after 0847g (same box, `ui_drive.py`) |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b (0846b, 0847c done) | tasks/0847-vehicles-on-their-wheels.md |
