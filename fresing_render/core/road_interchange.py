@@ -196,8 +196,9 @@ class Layout:
             if uu[0] > uu[-1]:
                 uu, oo = uu[::-1], oo[::-1]
             e = getattr(m, side)
-            on = (m.s >= uu[0]) & (m.s <= uu[-1])
-            e[on] = np.minimum(e[on], np.interp(m.s[on], uu, oo))
+            tip, step = float(u[0 if k == 0 else -1]), float(np.diff(m.s).max()) + 1e-6
+            on = (m.s >= uu[0]) & (m.s <= uu[-1]) & (np.abs(m.s - tip) > step)       # (full width again just before the tip)
+            e[on] = np.minimum(e[on], np.interp(m.s[on], uu, oo) + 0.005)            # (no hairline between the two)
             a, b = sorted((float(u[0 if k == 0 else -1]), float(u[i])))
             m.marks.setdefault("open_" + side, [])
             m.marks["open_" + side].append((a, b))
@@ -285,8 +286,9 @@ class Layout:
         S.marks["reserve"] = (x + dh, wide(x, 0.8, D.RES))
         S.marks["lanes"] = (x + dh, _smooth(70.0, 190.0, x))
         S.lows = [(*self.C, *self.e, 0.0, D.RES)]
-        self.slip("Loop", K.straight(go) + B + [(lb + tb, 0.0, 0.0)], (-x1, -dh, 0.0, -1.0), entry=M, h0=up)
-        self.slip("Round the loop", [(te + la, 0.0, 0.0)] + cut[1:], (-r0 - te - la, -AUX, 1.0, 0.0), exit=M, h1=up)
+        self.slip("Loop", K.straight(go) + B + [(lb + tb, 0.0, 0.0)], (-x1, -dh, 0.0, -1.0), entry=M, h0=up, keep0=95.0)      # (level while the two lie side by side)
+        self.slip("Round the loop", [(te + la, 0.0, 0.0)] + cut[1:], (-r0 - te - la, -AUX, 1.0, 0.0), exit=M, h1=up,
+                  keep1=95.0)
         self.slip("Right turn 1", [(te + la, 0.0, 0.0)] + turn + [(side[2] + side[3], 0.0, 0.0)],
                   (v1 + te + la, AUX, -1.0, 0.0), exit=M, entry=S, tapers=(te, la, side[2], side[3]))
         self.slip("Right turn 2", [(side[0] + side[1], 0.0, 0.0)] + turn + [(lb + tb, 0.0, 0.0)],
@@ -654,7 +656,7 @@ class Interchange(T.Stamp):
         for s in lay.strips:
             n, sc, o, a = s.locate(x, y, s.wide + 0.5)
             e = s.edge(sc, o)
-            m = (np.abs(o) - e <= np.where(s.beside(sc, o), 0.02, -margin)) & (a <= 1e-6) & ~s.on_deck(sc)
+            m = (np.abs(o) - e <= np.where(s.beside(sc, o), -max(min(margin, 0.005), 0.004), -margin)) & (a <= 1e-6) & ~s.on_deck(sc)
             out[n[m]] = True
         for j in getattr(lay, "js", ()):
             g = j._try()

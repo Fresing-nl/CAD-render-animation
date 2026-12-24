@@ -244,6 +244,10 @@ class Strip:
             s = min(s + (fine or (2.0 if k > 1 / 400.0 else 4.0)), b)
             out.append(s)
         ends = [v for d in self.decks for v in d[:2]]
+        for side in ("left", "right"):                       # where the edge itself has a corner (a slip road leaves)
+            w = np.broadcast_to(np.asarray(self.of(side, self.s), float), self.s.shape)
+            slope = np.diff(w) / np.maximum(np.diff(self.s), 1e-9)
+            ends += list(self.s[1:-1][np.abs(np.diff(slope)) > 0.02])
         r = np.unique(np.concatenate([np.array(out), np.asarray(ends, float), *[np.asarray(m, float).ravel() for m in more]]))
         r = r[(r >= a) & (r <= b)]
         return r[np.concatenate([[True], np.diff(r) > 1e-3])]
