@@ -212,7 +212,7 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852g – The queue does what you think
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0849, 0851b (answer 2: ★) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** `blender/queue.py`, the queue's store and words, `queue_runner.py`, 7 Render queue, `estimate.py`
 
 1. **★ Stop now stops only the running job.** The others stay "waiting". A stopped or failed job stays so until he starts it himself (*Render again* on its row); *Start queue* leaves it out and says "2 stopped jobs are left out". Today it renders them again, before his film, in a night.

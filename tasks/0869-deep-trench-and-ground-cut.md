@@ -69,7 +69,7 @@ Also: walls across an old shut slot, and heaps of a leaning part. Its own random
 
 # 0869b – A look into the ground
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0861b (the drawn ground) and 0869a (the profile); pictures for the owner's OK · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – 0869a is in; **starts from 0861b's finished branch**: if `main` does not have 0861b yet, merge `claude/peaceful-ptolemy-3kq2eg` into yours first, and queue only when 0861b is on `main` (lead, 24 Dec); pictures for the owner's OK · **Branch:** the session's
 **Area:** new `core/ground_cut.py`, `blender/ground_cut.py`, `ops_ground_cut.py`, `ui_ground_cut.py`; reads the sea's cut-away (0148), does not change it
 
 The picture that explains the machine: the earth cut open along the way it goes, with the digging tool and the cables visible under the ground.

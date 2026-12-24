@@ -68,7 +68,7 @@ spot laid cable sideways.
 
 # 0870b – In the app: from the ground, into the ground
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0870a and 0835d (then 0851e waits for this one: same file) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (lead, 24 Dec; 0851e waits for this one: same file) · **Branch:** the session's
 **Area:** new `blender/paths_ground.py`, `ops_paths_ground.py`; small hooks in `paths.py`, `ui_paths.py`; `props.py` (adds)
 
 1. Two new cable ends beside "Into the sea": **From the ground** and **Into the ground**. Choices: which drive or joint moves the machine, how far ahead the cable lies, the guide part, depth from the tool or typed.

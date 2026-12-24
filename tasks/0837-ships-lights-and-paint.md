@@ -7,7 +7,7 @@
 | --- | --- | --- |
 | **a** | Lights on the app's own ships | after 0836a and 0815 |
 | **b** | Paint schemes and set-ups of the work vessel | **now** (0815 merged, 0.2.641); beside a (other files) |
-| **c** | More ships and boats, drawn from real ones | after b; the kinds' numbers come from 0839c |
+| **c1 – c4** | More ships and boats, drawn from real ones (split 24 Dec, table below) | c1 **now**, c2 – c4 after it |
 
 One green `[full run]` each, `changes/<part>.md`, pictures for the owner's OK before queueing, report, queued.
 
@@ -61,8 +61,37 @@ Queued with `--as-merged`: the check names 26 rows, all this task's own changes 
 - The gap round the letter I in the ship's name is a bit wide; it was so before and stays, so today's ship does not change.
 - `core/ship_setup.py` and `blender/ship.py` are not yet in CLAUDE.md's section 3 (the lead's file).
 
-# 0837c – More ships and boats, drawn from real ones
+# 0837c – More ships and boats, drawn from real ones (split 24 Dec, lead)
 
-**Who:** workers, one per set · **Model:** Opus · effort High · the lead splits it once b is merged
+**The way of 0836** (the owner, 23 Dec, on vehicles: a task per type, several designs of each to choose from): every part works in two rounds. **Round 1, the choice sheet:** the number of designs in the table, each clearly another ship, not another colour; three cameras (bow quarter at eye height from the quay, side, from above), in grey and in one paint; a page `tasks/0837_page/<part>/index.html` with numbers, ticks and a Copy bar; then **"WAITING FOR YOU:"**. **Round 2:** the designs he took, finished. The rest does not go into the app.
 
-The way of 0826 (`tasks/0826/FROM-PICTURES.md`): real ships of a class as reference (general arrangement drawings, photos, class sizes), ours a mix that nobody can name. Likely first, for the owner's work: crew transfer vessel, harbour tug, platform supply vessel, multicat, flat barge, jack-up, small work boat and RIB, coaster, pilot boat, car carrier in the distance. Each with 0837a's lights, 0837b's paint and its floating data for 0597.
+| Part | Types | Designs in round 1 | Model · effort | Waits for |
+| --- | --- | --- | --- | --- |
+| **c1** | The frame for all, with **crew transfer vessels** and **small work boats / RIBs** | 4 + 3 | Opus · High | **now** |
+| **c2** | **Harbour tugs, multicats, pilot boats** | 4 + 3 + 2 | Opus · High | c1 on `main` |
+| **c3** | **Platform supply vessels, coasters** | 3 + 3 | Opus · High | c1 on `main` |
+| **c4** | **Flat barges, jack-ups**, and a car carrier for the distance | 3 + 2 + 1 | Opus · High | c1 on `main` |
+
+**Rules for every part**
+1. From real ones, the way of `tasks/0826/FROM-PICTURES.md`: a general arrangement drawing first, the scale from one known size, checked on a second one. Several real ships of a class, ours a mix that nobody can name. No name, badge, line's colours or reference picture in the repository.
+2. Below the water line too: hull, keel, propellers, rudders or jets. The hull is one closed body that 0839c's `Hull` can weigh.
+3. Moving things are parts of their own: propellers, rudders, crane, doors, a jack-up's legs, radar.
+4. Lights with their right arcs by `core/lamps.py`; the states come with 0837a.
+5. Paint schemes, company scheme, draught marks, wear and Random as 0837b has them; the same words and page.
+6. Three levels: at most 80,000 / 8,000 / 400 triangles; twenty ships far off cost next to nothing.
+7. **No cable-lay equipment on any of them** (CLAUDE.md section 6).
+
+---
+
+# 0837c1 – The frame, crew transfer vessels, small boats
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0837b, 0839c merged) · **Branch:** the session's
+**Area:** new package `core/boats/` (`__init__.py` = the contract; `designs/<id>.py` one file each, found by name), new `blender/boats.py`, one entry where vessels and props are picked, tests, `tasks/0837/BOAT-API.md`, tour, PC check, guide. **Not:** `core/ship_hull.py` and `ship_setup.py` beyond being read, `surroundings.py`
+
+1. **The contract first,** on `main` early as `BOAT-API.md` (`[skip ci]`): a design = one file with id, title, type, sizes, set-ups that fit, `parts(setup, level)`, lamps, named moving parts, floating numbers (`vessel_kinds`). No list that two tasks would both edit; an id never changes. Look how 0836b's vehicles do it (`claude/gracious-archimedes-jgjw35`, `VEHICLE-API.md`) and use the same words.
+2. **In the app:** put a boat on the sea at the clicked place, afloat at her own draught (0840b), moving with the waves; or let her sail a line (0839b). Another design, paint or set-up afterwards from the same place.
+3. **Crew transfer vessels:** two hulls, 18 to 30 m, the fender bow that pushes on at a turbine, foredeck with a small crane or containers, wheelhouse forward or aft. **Small boats:** a RIB with console, a landing-craft type with a bow door, a steel work boat.
+4. Round 1 sheet for both types in the first third of the work.
+
+**An independent tester:** weight against draught, every set-up of every design, clicked in the real app beside another ship, saved, copied, undone.
+**Done when:** the owner's picks finished, his OK on the pictures (day, dusk, in waves), one green `[full run]`, report, queued. c2 – c4 get their sections from the lead when this has landed.

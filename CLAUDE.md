@@ -49,6 +49,8 @@ chat and gives the exact sentence to paste, with where, which model and which ef
 when the owner can start it at that moment – its brief is on `main`, every task it waits for is merged and its lane is free
 (the number of code tasks already running is **never** a reason to hold a sentence back: section "Saving usage", Round 2) – **and the task has not started yet**: no branch of it on GitHub (`git fetch --depth=1 origin '+refs/heads/*:refs/remotes/origin/*'`, then `git for-each-ref --sort=-committerdate` and the branches' last commit messages), TASKS.md not "running" or "done"; when a previous lead chat gave its sentence near its end, ask the owner before giving it again (owner, 20 Nov 2026, after 0244 got a second sentence). A task that still waits gets one plain line ("0241: after 0221 and
 0236 are merged") and **no** sentence; the lead gives the sentence in the status check where it becomes startable.
+**Exception (24 Dec 2026):** a brief may say "starts from NNNN's finished branch": NNNN is built, its full run was green and only
+the owner's OK or the train is open. The worker merges that branch into its own first and queues only when NNNN is on `main`.
 
 **The permission to push to `main` is in the start sentence** (owner, 16 Nov 2026): a web session may push only to its
 own branch unless the owner says otherwise in the chat, and a worker that stops to ask waits unseen (0164 waited over
@@ -472,6 +474,11 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
     | The lead | Opus · Medium (High only while writing the brief of a hard task) |
 
 ## 3. Repository layout
+
+> **Since 24 Dec 2026 a task adds no lines to this section** (three finished tasks were sent back in one night only because
+> each had added some). Its notes on new modules, in the same style, go into a file of its own: **`tasks/layout/<task>.md`**.
+> A branch that conflicts here takes `main`'s version of this file and moves its own lines there. Looking for a module that
+> is not listed below: `grep -rn "<name>" tasks/layout`. Task 0880a makes this section short and sorts the notes by area.
 
 ```
 fresing_render/            the Blender extension (Python package)
