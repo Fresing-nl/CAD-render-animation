@@ -5565,13 +5565,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
+   "what": "Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – 10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to 16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay, Lift and move is made again; it goes from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across the hall on its rails, the hook hanging over the mill, the lamps above the crane",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "maker_crane",
-   "code": "9eb084e5f3b2be6c"
+   "code": "286648fe9409db11"
   },
   {
    "id": "lifting.own_gear_use",

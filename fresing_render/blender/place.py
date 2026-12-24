@@ -480,6 +480,8 @@ def _after(scene) -> None:
         paths.refresh(scene)
     except Exception as exc:  # noqa: BLE001 - a follower that cannot follow never stops a move
         print("Fresing Render: after Place:", exc)
+    from . import maker_cranes
+    maker_cranes.machine_changed(scene)          # task 0834b: Lift and move ends over the machine where it stands now
 
 
 def back_to_cad(scene, objs) -> str:

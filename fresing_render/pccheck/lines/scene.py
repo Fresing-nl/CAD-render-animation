@@ -2471,8 +2471,8 @@ def maker_looks(ctx):
 @line("maker.crane", "Surroundings maker: an overhead crane that follows the workshop", "0.2.622",
       what="Fresing > Surroundings maker…, Workshop, More, 6 Cranes: Add crane in the made-up hall round the test mill – "
            "10 t with two girders by the hall's size, on brackets, as wide and high as fits; its capacity changed to "
-           "16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay; Lift and move from "
-           "the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across "
+           "16 t and back, the hall's eaves raised 1 m: the rail goes up 1 m, the same joints stay, Lift and "
+           "move is made again; it goes from the roller door to over the mill; rendered small from inside (processor, draft): judge the bridge across "
            "the hall on its rails, the hook hanging over the mill, the lamps above the crane", order=2579)
 def maker_crane(ctx):
     import bpy
@@ -2499,6 +2499,12 @@ def maker_crane(ctx):
     up = WC.crane_of(MC.roots(scene)[cid]).rail_z - rail
     _check(abs(up - 1.0) < 0.01, f"the eaves went up 1 m, the crane's rail {up:.2f} m")
     _check(MC.roots(scene)[cid] == root and joints_of() == names, "the crane lost its joints when the hall changed")
+    lms = scene.fresing.lead_motions                             # task 0834b: Lift and move is made again by itself
+    lms[-1].position = 100.0
+    bpy.context.view_layer.update()
+    off = (WC.hook_point(scene, root) - MC.lift_points(scene, cid)[1]).length
+    lms[-1].position = 0.0
+    _check(len(lms) == 1 and off < 0.01, f"the hall changed and Lift and move ends {off:.2f} m from its place over the mill")
     M.set_room(scene, rid, eaves=M.TEST_EAVES)
     MC.check_test(scene)
     ctx.metric("maker_crane.add", r["added"], "s")
