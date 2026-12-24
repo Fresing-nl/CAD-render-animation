@@ -11,6 +11,7 @@
  "cylinder": 3.5,
  "ball_ends": 3.5,
  "cams": 3.5,
+ "ring_lift": 3.0,
  "linkage": 4.1,
  "waycover": 4.0,
  "waycover2": 4.1,
@@ -28,6 +29,7 @@
  "tracks": 4.7,
  "tracksets": 6.0,
  "vehicles": 5.0,
+ "vehicle_ride": 6.0,
  "copies": 2.0,
  "update": 3.1,
  "clash": 3.3,
@@ -93,6 +95,8 @@
  "lifting_two_hooks": 5.0,
  "stand": 3.0,
  "float": 9.0,
+ "print_model": 5.0,
+ "under_water": 6.0,
  "deck_cranes": 9.0,
  "ship_own_cranes": 12.0
 }

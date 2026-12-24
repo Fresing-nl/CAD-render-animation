@@ -255,6 +255,9 @@ class Project(Bound):
                             "off first (Stop, at the top of the left panel).")
         if j.follows:
             raise H.Refused(f"'{joint}' follows '{j.follows}': move that one.")
+        from . import loops
+        if loops.is_worked(j):                                 # task 0857f
+            raise H.Refused(loops.why_not(sc, j) + ".")
         before = {x.name: float(joints.get_value(x)) for x in sc.fresing.joints if not x.follows and x.motion}
         with logic.awake(sc):
             geo = RM.geo_of(sc)

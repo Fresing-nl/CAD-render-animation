@@ -31,7 +31,7 @@ from mathutils import Matrix
 
 from ..core import lifting_hook as LH
 from ..core import lifting_set as LS
-from . import lifting
+from . import gear_lug, lifting
 from . import lifting_inhook as HK
 
 KEY = "fr_multi_gear"               # on every drawn piece: "link" | "leg" | "shackle" | "pin" (the empty a leg turns to)
@@ -67,6 +67,8 @@ def made_for(it, load) -> str:
     d = [load.sling, load.shackle, load.get(RG.SET_KEY, ""), round(float(load.leg_length), 4), round(float(load.top_length), 4),
          [(p.name, [round(x, 4) for x in p.co], round(float(p.length), 4)) for p in load.points],
          sorted((h.point, h.crane) for h in it.holds)]
+    if gear_lug.any_on(load):
+        d.append("lugs")                                 # task 0825a: a lift from before it ended in the box's face
     return hashlib.sha1(json.dumps(d, default=str).encode()).hexdigest()[:12]
 
 
@@ -123,7 +125,7 @@ def before(scene, it, lift, load) -> dict | None:
         holds, links, nodes, eyes = _gear(scene, it, load, lift)
     except (ValueError, ML.MM.LiftError):
         return None
-    out = {"holds": holds, "links": links, "nodes": nodes, "eyes": [None, *eyes], "cranes": {}, "axes": {}}
+    out = {"holds": holds, "links": links, "nodes": nodes, "eyes": [None, *eyes], "cranes": {}, "axes": {}, "lugs": {}}
     for c in lift.cranes:
         mine = [i for i, h in enumerate(lift.holds) if h.crane == c.key]
         crane = ML._crane(scene, c.key)
@@ -143,6 +145,8 @@ def before(scene, it, lift, load) -> dict | None:
     for p in load.points:
         a = HK.hole_axis(p)
         out["axes"][p.name] = None if a is None else Ri @ a
+        n = gear_lug.normal(load, p)
+        out["lugs"][p.name] = None if n is None else Ri @ n
     return out
 
 
@@ -167,14 +171,15 @@ def drops(got: dict | None, lift) -> dict:
 
 def _object(scene, it, name: str, kind: str, parts, mats, parent, M):
     """One piece: ``parts`` [(level, slot, Mesh)] (None: an empty), its place ``M`` (4 x 4) against ``parent``."""
-    from . import lifting_wrap, props_scale
+    from . import gear_looks, lifting_wrap, props_scale
     if parts is None:
         ob = bpy.data.objects.new(name, None)
         ob.empty_display_size = 0.01
         ob.hide_render = True
     else:
-        used = sorted({HK.SH_SLOT(s) for _lv, s, _m in parts})
-        me = lifting_wrap.mesh_of(name, [(lv, used.index(HK.SH_SLOT(s)), m) for lv, s, m in parts])
+        parts = gear_looks.by_slot(parts, HK.SH_SLOT)
+        used = sorted({s for _lv, s, _m in parts})
+        me = lifting_wrap.mesh_of(name, [(lv, used.index(s), m) for lv, s, m in parts])
         for s in used:
             me.materials.append(mats[s])
         ob = bpy.data.objects.new(name, me)
@@ -230,6 +235,13 @@ def _shackle(scene, it, name, sh, mats, parent, to):
     return ob
 
 
+def _lug(scene, it, name, n, sh, mats, parent) -> None:
+    """The lug the shackle's pin goes through on a box without eyes (task 0825a): it stands still on the load."""
+    if n is not None:
+        _object(scene, it, name, "lug", gear_lug.parts(sh.size, gear_lug.place(sh.pin_at, n, sh.axis, sh.size)), mats,
+                parent, np.eye(4))
+
+
 def _at(p) -> np.ndarray:
     M = np.eye(4)
     M[:3, 3] = p
@@ -244,7 +256,7 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
     remove(it)
     if not got or not got["cranes"]:
         return []
-    sm = [RG._mat("shackle")] * 4
+    sm = HK.shackle_mats()
     name = NAME + it.name + " "
     lug = {}
     for b, d in enumerate(got["nodes"], 1):
@@ -263,8 +275,12 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
         axes = [got["eyes"][hd.body] if hd.body else got["axes"].get(hd.name) for hd in (lift.holds[i] for i in mine)]
         axes = [None if x is None else R.T @ x for x in axes]
         links, bars = LH.upper(h.hook, h.plan, pins)
+        for k, hd in enumerate(lift.holds[i] for i in mine):
+            n = None if hd.body else got["lugs"].get(hd.name)
+            if n is not None:
+                axes[k] = gear_lug.axis(R.T @ n, bars[k].top - pins[k])
         if links:
-            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else [RG._mat("chain")] * 4,
+            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else [RG._mat("chain")] * len(HK.LH.SLOTS),
                     q["motion"], q["F"])
         for k, i in enumerate(mine):
             hold = lift.holds[i]
@@ -278,17 +294,24 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
                        pins[k], q["F"], pin, size)
             sh.pin_at, sh.axis, sh.up = np.asarray(hold.point, float), R @ sh.axis, R @ sh.up
             _shackle(scene, it, word + " shackle", sh, sm, body, leg)
+            if not hold.body:
+                _lug(scene, it, word + " lug", got["lugs"].get(hold.name), sh, sm, body)
     for i, ln in enumerate(lift.links):                 # from a spreader's bottom padeye down
         (ba, pa), (bb, pb) = ln.top, ln.bottom
         mat, size, colour, own = got["links"][i]
         A = LH.shackle_at(pa, pb, lug.get(ba, own), got["eyes"][ba])
-        B = LH.shackle_at(pb, pa, lug.get(bb, own), got["eyes"][bb] if bb else got["axes"].get(ln.name))
+        n = None if bb else got["lugs"].get(ln.name)
+        ax = gear_lug.axis(n, np.asarray(pa, float) - pb) if n is not None else \
+            got["eyes"][bb] if bb else got["axes"].get(ln.name)
+        B = LH.shackle_at(pb, pa, lug.get(bb, own), ax)
         parts = HK.leg_parts(mat, A.crown(), B.crown(), size)
         ea, eb = T.hang_empty(scene, it, ba), T.hang_empty(scene, it, bb)
         word = f"{name}{ln.name or i + 1}"
         pin = _object(scene, it, word + " pin", "pin", None, None, eb, _at(pb))
         leg = _leg(scene, it, word, parts, HK.leg_mats(mat, colour), ea, np.asarray(pa, float), pb, np.eye(4), pin, size)
         _shackle(scene, it, word + " shackle", B, sm, eb, leg)
+        if not bb:
+            _lug(scene, it, word + " lug", n, B, sm, eb)
         _shackle(scene, it, word + " upper shackle", A, sm, ea, pin)
     from . import lifting_multi as ML
     load = ML._load(scene, it)
