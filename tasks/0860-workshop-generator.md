@@ -131,6 +131,9 @@ on the yardstick of `tests/steady.py`), and a count that it is not worked out mo
 - Beside four busy programs: 7 of 7 green, 22 – 45 ms. A first version (work per step) failed there and was dropped.
 - Red when the app is made slow on purpose: worked out at every step (60 times of 27 allowed), and four times as dear (113 ms).
 - The whole test: 13 of 13 on a run where the old check read 79 ms. Files: `tools/ui_test_lift_drawing.py` only.
+- Third full run (51623839101): `liftdrawing` green, 25 ms. One Windows piece red: the PC check's `web3d.surroundings`, "the browser did not
+  finish in 45 s", on a slow machine (10.9 min, 6.2 planned); this task touches no web page code. That job run once more: green.
+  0791 mended this for a browser's first start; it can still happen.
 
 **Open points:**
 - The sizes (falls, kerbs, fenders, ladders, posts) are usual values, **not checked at a source**; only the quay's height over the
