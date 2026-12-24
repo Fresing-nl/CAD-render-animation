@@ -12,7 +12,7 @@ MOVES = (("Track set 1", (6, -6, 0)), ("Track set 2", (-6, 6, 0)), ("Track set 3
          ("Crane slew", (0, 60, 0)), ("Crane knuckle", (0, -40, 0)))
 
 
-@tour_set("print_model", "Model for 3D printing", "test_print.step", added="next", order=95)
+@tour_set("print_model", "Model for 3D printing", "test_print.step", added="0.2.666", order=95)
 def build_print_model(b: Build):
     from .. import print_model
     sc = b.scene
@@ -52,4 +52,4 @@ stop("print_model", OUT, "print_model", "A 3D print that moves",
      "325 × 84 × 84 mm, ten joints are ticked, and the window lists what gets thicker. Make writes the files for the "
      "slicer and a picture sheet (about a minute).",
      where="File > Model for 3D printing…", animation="Everything that moves in the print", play=True,
-     check=_check_print_model, auto="clip", since="next", order=1545)
+     check=_check_print_model, auto="clip", since="0.2.666", order=1545)

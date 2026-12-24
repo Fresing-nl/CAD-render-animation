@@ -249,7 +249,7 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
-@line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "next",
+@line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "0.2.666",
       what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
            "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
            "thread, 3MF, STL and the picture sheet written", order=915)

@@ -7403,7 +7403,7 @@
 "weather.real_sun"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.666",
 "changed": "",
 "workspaces": [
 "offshore",
@@ -10235,7 +10235,7 @@
 "view.print_model"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.666",
 "changed": "",
 "workspaces": [
 "cnc",

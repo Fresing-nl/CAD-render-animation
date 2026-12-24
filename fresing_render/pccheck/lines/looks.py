@@ -702,7 +702,7 @@ def weather_time(ctx):
     return f"sun follows the clock; {len(lamps)} night lamps; noon {noon['seconds']} s, night {night['seconds']} s"
 
 
-@line("weather.real_sun", "The real sun for a place and a date", "next",
+@line("weather.real_sun", "The real sun for a place and a date", "0.2.666",
       what="The crane on the quay with a pasted map link (Rotterdam's harbour), 21 June 2027: the sun's height and side by "
            "the clock there with summer time, the clock running from 14:00 to 23:30 along a film, north turned, and unticked "
            "everything as before; 14:00 and 23:30 rendered small (processor, draft)", order=1185)

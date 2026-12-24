@@ -371,6 +371,11 @@
    "changed": "0.2.349",
    "fp": "c40f2e5481d95746"
   },
+  "print_model": {
+   "added": "0.2.666",
+   "changed": "",
+   "fp": "ba8bc10fd62297a1"
+  },
   "productvideo": {
    "added": "0.2.81",
    "changed": "0.2.444",
@@ -528,8 +533,8 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.661",
-   "fp": "a1d4bb04f0280f78"
+   "changed": "0.2.666",
+   "fp": "983e5c63722656a2"
   },
   "welds": {
    "added": "0.2.231",

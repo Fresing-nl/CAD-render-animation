@@ -261,7 +261,7 @@ fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="sce
    workspaces=("offshore", "education"))
 fn(id="scene.real_sun", order=1557, title="The real sun for a place and a date", short="Real sun", family="scene",
    panel="FRESING_PT_scene", prop="real_sun", guide="real-sun", tour=("real_sun",), pccheck=("weather.real_sun",),
-   since="next", workspaces=("offshore", "education", "product"))
+   since="0.2.666", workspaces=("offshore", "education", "product"))
 fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
    guide="weather", tour=("weather",),
    pccheck=("weather.time", "weather.rain", "weather.snow", "weather.fog", "weather.sea"), since="0.2.88",

@@ -1932,7 +1932,7 @@
   {
    "id": "view.print_model",
    "title": "File > Model for 3D printing: the crane made as a model that moves",
-   "since": "next",
+   "since": "0.2.666",
    "modes": [
     "full"
    ],
@@ -2510,7 +2510,7 @@
   {
    "id": "weather.real_sun",
    "title": "The real sun for a place and a date",
-   "since": "next",
+   "since": "0.2.666",
    "modes": [
     "full"
    ],
