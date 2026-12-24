@@ -366,6 +366,51 @@ in red.
 - The cable going into the sea: **Into the sea**, just below. The coil on a carousel or a drum: **Drums and
   carousels**, below. The tensioner tracks that grip the cable: **Tracks and belts**, after it.
 
+<a id="ground-cables"></a>
+#### From the ground into the ground
+
+A machine that puts cables into the ground on land drives **under** its cables: they lie still before it, come up over its wheels or
+quadrants, run through a guide and lie still again in the slot behind it. The app does the same with up to eight cables at once.
+
+<img class="panel" src="img/panel_ground_cables.png" alt="The fold From / into the ground: kind and thickness of the next cable, the guide, the depth and the list of five cables in the guide">
+
+<img class="wide" src="img/view_ground_cables.jpg" alt="A test machine drives under five cables of three thicknesses: they come up from the beach over its wheels and run together into one orange guide">
+
+**Set it up**
+
+1. In 4 Motion > **Cables and paths**, open the fold **From / into the ground**.
+2. Pick the **Kind** (power cable or data cable) and type the **Thickness** of the first cable.
+3. Press **Cable from the ground…** and click in the 3D view:
+   1. the wheel or quadrant the cable comes up over first – its groove or its side; more wheels follow in the order of the cable;
+   2. press **Enter** after the last wheel;
+   3. the **top** of the guide, where the cables go in;
+   4. the **foot** of the guide, where they come out near the ground.
+4. The next cable: set its kind and thickness, press **Next cable…** and click its wheel. One click each: it runs through the same guide.
+5. Let the machine drive: 4 Motion > [Drive along a path](#drive-path), or a [joint](#move-joints) that slides it. Then **Build & play**.
+
+**The settings**
+
+| Setting | What it does |
+| --- | --- |
+| **Moved by** | The drive or joint that moves the machine. Empty: the app finds it. |
+| **Depth** | **From the machine**: as deep as the guide's foot goes – put the guide on a slide joint and the cables follow it. **Typed**: always the depth you type. |
+| **Lies ahead**, **Lies behind** | How far the cables lie before and behind the machine at the start. Ahead 0 = as far as it drives: you never see an end. |
+| **Up before** | How far before the wheel a cable leaves the ground. 0 = worked out. |
+| **Gives way** | When the guide goes deeper more cable is needed: it is drawn from **before** or from **behind** the machine. |
+| **In the guide** | The cables from left to right. The arrows change the order; **This order is mine** is then on. Off: as they come from their wheels, so none crosses another. |
+| **They lie**, **Gap**, **Guide inside** | Beside or on top of each other, the room between them, how wide the guide is. What does not fit in the width goes on top. |
+
+**Good to know**
+
+- The ground is the terrain of the Outdoor tab or the floor. On a beach the cables go on under the water line without a break.
+- A cable bent tighter than it may be is named with the radius and the place. Lower the guide over a longer way, or drive a wider
+  bend. So is a cable that runs through a part of the machine:
+  the [clash check](#clash) lists it.
+- The cables in the slot lie under the ground, so you see them only where the ground is open.
+- Not possible with these cables, and the app says so: into the sea at one end, let go, parts that ride on the cable.
+- A copy of the machine does not take its cables along: add them on the copy.
+- It looks right; it is no calculation of forces.
+
 <a id="into-the-sea"></a>
 #### Into the sea
 

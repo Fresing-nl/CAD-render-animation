@@ -1594,6 +1594,22 @@
    "code": "264cde31e8e377f1"
   },
   {
+   "id": "motion.ground_cables",
+   "title": "Five cables from the ground into the ground",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine with five lanes: five cables of three thicknesses set up by clicks on their wheels and one guide, a drive over a beach with a bend while the guide goes to two depths; every cable lies still on the ground and in its slot, is drawn on its line, turns its wheel, and Stop lays them over the machine where it stands",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_ground_cables",
+   "code": "39ac9a9319535a8a"
+  },
+  {
    "id": "motion.vehicle_ride",
    "title": "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs",
    "since": "0.2.664",
@@ -7699,6 +7715,7 @@
   "motion_flex_avoid",
   "motion_flex_kinds",
   "motion_gcode",
+  "motion_ground_cables",
   "motion_hose_clash",
   "motion_hover",
   "motion_lay_window",
@@ -7970,6 +7987,7 @@
    "motion.tracks",
    "motion.vehicles",
    "motion.track_sets",
+   "motion.ground_cables",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",
@@ -8538,6 +8556,7 @@
     "motion.tracks",
     "motion.vehicles",
     "motion.track_sets",
+    "motion.ground_cables",
     "motion.vehicle_ride",
     "motion.track_drive",
     "motion.hose_clash",
@@ -8971,6 +8990,7 @@
     "tour.vehicle_truck",
     "tour.vehicle_ride_car",
     "tour.track_sets",
+    "tour.ground_cables",
     "tour.vehicle_ride_truck",
     "tour.sea_cable",
     "tour.along",
@@ -9245,6 +9265,7 @@
    "motion.tracks",
    "motion.vehicles",
    "motion.track_sets",
+   "motion.ground_cables",
    "motion.vehicle_ride",
    "motion.track_drive",
    "motion.hose_clash",
