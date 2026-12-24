@@ -21,7 +21,8 @@ the ground afterwards, one by one.
 5. **4 Make.** Press **Make this place**. First everything is worked out while you go on working, then the pieces are put down;
    the bar shows how far it is and **Cancel** leaves the project as it was. **Ctrl+Z** takes the whole place away in one step.
 6. **5 The machine.** Press **Click where the machine goes** and click on the ground. **Level** keeps it upright, **With the
-   slope** lets it lean with the ground.
+   slope** lets it lean with the ground. Making the place puts the machine on its ground too (over water: on the nearest dry
+   ground). An animation you built is taken off by that: press **Build & play** again.
 
 <img src="img/real_place_map.png" alt="The Real place page beside the map drawn from above, with streets, buildings, water and woods and a green square with handles">
 
