@@ -177,6 +177,9 @@ def register():
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import ops_parts, parts_arrows
+    ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
+    parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -561,6 +564,9 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import ops_parts, parts_arrows
+    parts_arrows.unregister()                # task 0859b
+    ops_parts.unregister()
     from .blender import drive, drive_dots, drive_view
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
