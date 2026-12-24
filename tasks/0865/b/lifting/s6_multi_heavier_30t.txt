@@ -1,0 +1,21 @@
+
+two cranes placed in 4.3 s
+proposed + checked: load mass (12000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 6000 kg, use 0.566 , colour amber
+     East - most over the lift: share 6000 kg, use 0.566 , colour amber
+     stored check bands: ([], [])
+asked for a new table: False
+load made heavier: load mass (30000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 6000 kg, use 0.566 , colour amber
+     East - most over the lift: share 6000 kg, use 0.566 , colour amber
+     stored check bands: ([], [])
+the panel's own look says: ([], '6ad08662c4a8e852')
+Check pressed again: load mass (30000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 6000 kg, use 0.566 , colour amber
+     East - most over the lift: share 6000 kg, use 0.566 , colour amber
+     stored check bands: ([], ['West at 97 % of its chart with its share of 15.00 t – above the tandem limit of 75 % entered by J. Smit – red (at 85 % of the slider).', 'East at 97 % of its chart with its share of 15.00 t – above the tandem limit of 75 % entered by J. Smit – red (at 97 % of 
+sheet refused: ''
+table made again: load mass (30000.0, 'estimate') x 1 | bars old: False | problems: []
+     West - most over the lift: share 15000 kg, use 1.293 , colour RED
+     East - most over the lift: share 15000 kg, use 1.293 , colour RED
+     stored check bands: ([], ['West at 97 % of its chart with its share of 15.00 t – above the tandem limit of 75 % entered by J. Smit – red (at 85 % of the slider).', 'East at 97 % of its chart with its share of 15.00 t – above the tandem limit of 75 % entered by J. Smit – red (at 97 % of 
