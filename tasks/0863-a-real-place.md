@@ -110,7 +110,10 @@ Tick **Real sun for this place**: paste a map link or type coordinates, a date a
   `main` 0.2.658 merged in: green after one job was run again.
 - **Sent back once** (24 Dec 03:57, a conflict in `states.py`): `main` had given the vessel's work a trail on the lines beside
   the real sun's. Both kept, the shared lists written again (`--settle`), nothing else changed. A third full run on the
-  merged code: 51620369957 (still going when this line was written).
+  merged code: 51620369957 red in one piece,
+  not from the sun: `liftingmake` leaves its temporary folder in the settings file `fresing_locations.json`, so `locations` after it in
+  one job fails every time (seen on the web machine too; the same red stopped train 0.2.663 at 17:33 on 24 Dec). Repaired in
+  `tools/ci_real_app.py`: `locations` starts without that file, as `start` does without its own. A fourth full run followed.
 - **Seen, not from this task:** the real-app test `startupdate` (What's new after an update) stopped at its 10 minutes in the
   second run; its job took 6 – 11 min on eight runs that evening (0583d recorded 475 s). It needs a split or fewer sets soon.
 
