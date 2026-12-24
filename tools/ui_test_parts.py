@@ -26,10 +26,14 @@ import subprocess
 import time
 import traceback
 
+import sys
+
 import bpy
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_parts"))
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ui_wait  # noqa: E402
 CRANE = os.path.join(HERE, "..", "tests", "data", "test_crane_a.step")
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_parts.log"), "w", encoding="utf-8")
@@ -229,8 +233,7 @@ def s_window_open():
 
 @step
 def s_window_closed():
-    if hand() is None and S.setdefault("w", 0) < 60:
-        S["w"] += 1
+    if ui_wait.more("a part on the mouse", lambda: hand() is not None):
         return "again"
     check("a picked kind closes the window and hangs on the mouse", hand() is not None and hand().kind.id == "beam"
           and not mod("blender.ops_material_picker").materials_windows())
@@ -277,6 +280,8 @@ def s_beam_click():
 
 @step
 def s_beam_down():
+    if ui_wait.more("the part put down", lambda: hand() is None):
+        return "again"
     r = last()
     check("the click puts it down, selected and fixed to the base", hand() is None and len(roots()) == 1 and r is not None
           and P().host(r).name == "BASE" and P().settings(r)["length"] == 1200, scene().fresing.last_message)
@@ -287,6 +292,8 @@ def s_beam_down():
 
 @step
 def s_beam_undone():
+    if ui_wait.more("the beam undone", lambda: not roots()):
+        return "again"
     check("one Ctrl+Z takes it away again", not roots() and len(scene().objects) == S["n"], str(len(scene().objects)))
     key("Z", "z", ctrl=True, shift=True)
     return 0.8
@@ -295,6 +302,8 @@ def s_beam_undone():
 # ---- a green arrow
 @step
 def s_arrow():
+    if ui_wait.more("the beam again", lambda: bool(roots())):
+        return "again"
     check("… and redo brings it back", len(roots()) == 1)
     O().select(bpy.context, roots()[0])
     look((2.9, 0.4, 1.1), (-0.3, 0.9, -0.3), 5.0)
@@ -310,6 +319,8 @@ def arrow(key_):
 
 @step
 def s_arrow_hover():
+    if ui_wait.more("the beam selected", lambda: last() is not None):
+        return "again"
     region, x = arrow("length")
     mid = (x.a + x.b) / 2
     S["dir"] = (x.b - x.a) / math.dist(x.a, x.b)
@@ -348,6 +359,8 @@ def s_arrow_held():
 
 @step
 def s_arrow_done():
+    if ui_wait.more("the pulled size", lambda: P().settings(last())["length"] != 1200):
+        return "again"
     check("letting go makes it", P().settings(last())["length"] == S["want"], f"{P().settings(last())['length']} / {S['want']}")
     undo()
     return 0.8
@@ -355,6 +368,8 @@ def s_arrow_done():
 
 @step
 def s_arrow_undone():
+    if ui_wait.more("the size undone", lambda: P().settings(roots()[0])["length"] == 1200):
+        return "again"
     check("one Ctrl+Z gives it its size again", P().settings(roots()[0])["length"] == 1200)
     O().select(bpy.context, roots()[0])
     bpy.context.window_manager.fr_part_text = "HEB 210 x 1200"
@@ -364,6 +379,8 @@ def s_arrow_undone():
 # ---- its box
 @step
 def s_box():
+    if ui_wait.more("the typed size", lambda: P().settings(roots()[0])["size"] != 160):
+        return "again"
     r = roots()[0]
     check("typed in the box: the nearest size that exists, said", P().settings(r)["size"] in (200, 220) and "210" in O().said(r), O().said(r))
     grab("6_box.png")
@@ -376,6 +393,8 @@ def s_box():
 
 @step
 def s_box_undone():
+    if ui_wait.more("the odd size undone", lambda: P().settings(roots()[0])["size"] != 210):
+        return "again"
     check("… is one step too", P().settings(roots()[0])["size"] in (200, 220))
     # a bolt: a hole seen from above
     look((0.1, 0.975, 0.56), (0.25, 0.0, -1.0), 1.4)
@@ -386,6 +405,8 @@ def s_box_undone():
 # ---- a bolt in a hole
 @step
 def s_bolt():
+    if ui_wait.more("a part on the mouse", lambda: hand() is not None):
+        return "again"
     move(px((0.1129, 0.975, 0.54)))
     return 0.5
 
@@ -402,6 +423,8 @@ def s_bolt_click():
 
 @step
 def s_bolt_down():
+    if ui_wait.more("the part put down", lambda: hand() is None):
+        return "again"
     r = last()
     check("the bolt sits in the hole", r is not None and P().data(r)["kind"] == "bolt" and P().host(r).name == "PEDESTAL"
           and math.dist(r.matrix_world.translation, (0.1, 0.975, 0.56)) < 1e-3)
@@ -411,6 +434,8 @@ def s_bolt_down():
 
 @step
 def s_bolt_undone():
+    if ui_wait.more("the bolt undone", lambda: len(roots()) == 1):
+        return "again"
     check("one Ctrl+Z takes only the bolt", len(roots()) == 1)
     look((0.5, 1.09, 2.4), (0.75, 1.0, -0.6), 5.0)
     O().start_from_window("wheel")
@@ -420,6 +445,8 @@ def s_bolt_undone():
 # ---- a wheel on a pin that turns
 @step
 def s_wheel():
+    if ui_wait.more("a part on the mouse", lambda: hand() is not None):
+        return "again"
     write("400 x 60")
     key("RET")
     move(px((0.5 - 0.035, 1.09, 2.4 + 0.035)))
@@ -438,6 +465,8 @@ def s_wheel_click():
 
 @step
 def s_wheel_down():
+    if ui_wait.more("the part put down", lambda: hand() is None):
+        return "again"
     r = last()
     J = mod("blender.joints")
     names = P().turns(scene(), r) if r is not None else []
@@ -464,6 +493,8 @@ def s_wheel_turned():
 # ---- a pipe along a line
 @step
 def s_pipe():
+    if ui_wait.more("a part on the mouse", lambda: hand() is not None):
+        return "again"
     key("L", "l")
     write("DN 100")
     key("RET")
@@ -503,6 +534,8 @@ def s_pipe_click():
 
 @step
 def s_pipe_down():
+    if ui_wait.more("the part put down", lambda: hand() is None):
+        return "again"
     r = last()
     s = P().settings(r) if r is not None and P().data(r)["kind"] == "pipe" else {}
     check("the third click puts it down", hand() is None and s.get("dn") == 100 and abs(s["a"] - 2000) < 60 and abs(s["b"] - 1500) < 60, str(s))
@@ -513,6 +546,8 @@ def s_pipe_down():
 # ---- gears on the floor, Esc and Ctrl+Z in the hand
 @step
 def s_gears_esc():
+    if ui_wait.more("a part on the mouse", lambda: hand() is not None):
+        return "again"
     S["count"] = len(roots())
     move(px((-2.6, -1.4, 0.0)))
     S["had"] = hand() is not None
@@ -529,6 +564,8 @@ def s_gears_gone():
 
 @step
 def s_gears():
+    if ui_wait.more("a part on the mouse", lambda: hand() is not None):
+        return "again"
     move(px((-2.6, -1.4, 0.0)))
     return 0.4
 
@@ -541,6 +578,8 @@ def s_gears_click():
 
 @step
 def s_gears_down():
+    if ui_wait.more("the part put down", lambda: hand() is None):
+        return "again"
     r = last()
     check("gears on the floor", r is not None and P().data(r)["kind"] == "gears" and P().host(r) is None)
     with override():
@@ -567,6 +606,8 @@ def s_all_undone():
 
 @step
 def s_hand_undo():
+    if ui_wait.more("a part on the mouse", lambda: hand() is not None):
+        return "again"
     S["had"] = hand() is not None
     S["count"] = len(roots())
     undo()
@@ -575,6 +616,8 @@ def s_hand_undo():
 
 @step
 def s_hand_undone():
+    if ui_wait.more("the part gone from the mouse", lambda: hand() is None and len(roots()) < S["count"]):
+        return "again"
     check("Ctrl+Z with a part on the mouse: it goes, and the last step is undone", S["had"] and hand() is None and len(roots()) == S["count"] - 1,
           f"{S['had']} {len(roots())}/{S['count']}")
     with override():

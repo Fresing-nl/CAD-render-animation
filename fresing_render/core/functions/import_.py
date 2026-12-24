@@ -101,11 +101,11 @@ fn(id="structure.parts", order=484, task_ws=('builder',), short="Parts library",
    "that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow", family="import",
    panel="FRESING_PT_parts", button="fresing.part_use", guide="parts-library", tour=("parts_library",),
    pccheck=("structure.parts",), since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))
-fn(id="structure.parts_size", order=485, task_ws=('builder',), short="Resize a part", title="Give a part of the library another size: type it, pull its "
+fn(id="structure.parts_size", order=486, task_ws=('builder',), short="Resize a part", title="Give a part of the library another size: type it, pull its "
    "green arrow or change one number; Make it … anyway for a size that does not exist", family="import", panel="FRESING_PT_parts",
    button="fresing.part_anyway", guide="parts-size", tour=("parts_library",), pccheck=("structure.parts",), since="next",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
-fn(id="structure.parts_turn", order=486, task_ws=('builder',), short="Make it turn", title="Make it turn – a wheel, gears, a belt or a chain of the parts "
+fn(id="structure.parts_turn", order=487, task_ws=('builder',), short="Make it turn", title="Make it turn – a wheel, gears, a belt or a chain of the parts "
    "library gets its joints in one click", family="import", panel="FRESING_PT_parts", button="fresing.part_turn", guide="parts-turn",
    tour=("parts_library",), pccheck=("structure.parts",), since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.use_setup_on", order=482, task_ws=('builder',), short="Same set-up",

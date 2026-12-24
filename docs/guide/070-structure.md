@@ -429,7 +429,7 @@ click it.
 #### Make it turn, let it go
 
 - **Make it turn** gives a wheel, gears, a belt or a chain its joints. Gears and belts turn together at the right ratio. You find
-  the joints in [4 Motion > Joints](#joints). The same button takes them away again.
+  the joints in [4 Motion > Joints](#move-joints). The same button takes them away again.
 - **Let go** frees a part from what it stands on; it stays where it is. **Fix it to…** and a click on a part make it go along again.
 - **Let it push…** (hydraulic cylinder): click the pin of the still part, then the pin of the part it moves.
 - The bin removes the part with its joints.

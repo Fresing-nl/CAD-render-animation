@@ -2720,36 +2720,6 @@
 "short": "Parts library"
 },
 {
-"id": "structure.parts_size",
-"title": "Give a part of the library another size: type it, pull its green arrow or change one number; Make it … anyway for a size that does not exist",
-"family": "import",
-"panel": "FRESING_PT_parts",
-"fold": "",
-"button": "fresing.part_anyway",
-"text": "",
-"prop": "",
-"guide": "parts-size",
-"tour": [
-"parts_library"
-],
-"pccheck": [
-"structure.parts"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [
-"cnc",
-"offshore",
-"product",
-"education",
-"lifting"
-],
-"manual_estimate": [],
-"headline": false,
-"short": "Resize a part"
-},
-{
 "id": "structure.split_bodies",
 "title": "Split a part of several bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); One part again puts it back",
 "family": "import",
@@ -2778,6 +2748,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Split bodies"
+},
+{
+"id": "structure.parts_size",
+"title": "Give a part of the library another size: type it, pull its green arrow or change one number; Make it … anyway for a size that does not exist",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_anyway",
+"text": "",
+"prop": "",
+"guide": "parts-size",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Resize a part"
 },
 {
 "id": "structure.parts_turn",

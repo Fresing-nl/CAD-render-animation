@@ -5,7 +5,7 @@ The test crane with one of each first kind put on it (``parts_example.set_up_tes
 from __future__ import annotations
 
 from ...core import places
-from ..tour import Build, MOTION, _check, _shot, stop, tour_set
+from ..tour import ALL, Build, MOTION, _check, _shot, stop, tour_set
 
 
 @tour_set("parts", "Parts you can resize", "test_crane_a.step", added="next", order=616)
@@ -28,4 +28,4 @@ stop("parts_library", MOTION, "parts", "Parts you can resize",
      "Five parts of the library on and beside the crane: a beam on its base, a bolt in the corner hole of the yellow foot, a wheel on the "
      "boom's pin, a pipe with a bend and a pair of gears on the floor. Try it: click the beam and type HEB 220 x 900 in its box, or pull "
      "its green arrow; Add a part… puts another one on your mouse.",
-     where=places.where("FRESING_PT_parts") + " > Add a part…", since="next", check=_check_parts, order=988)
+     where=places.where("FRESING_PT_parts") + " > Add a part…", since="next", models=ALL, check=_check_parts, order=988)
