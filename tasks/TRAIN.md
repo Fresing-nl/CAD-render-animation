@@ -22,14 +22,8 @@ task 0880c · claude/ecstatic-hopper-aqh112 · 13a61726fdf851ecae8092005f9ee5547
 task 0873a · claude/blissful-galileo-iauq7y · b7c571c51777c1ce58533add8c98806225929ecc · run 51625193149 · queued 24 Dec 18:25
 task 0860g · claude/exciting-cerf-of74uv · d9a3ac17d9ea5d13834d7aaca106a200864e5cb8 · run 51623839101 · no version · queued 24 Dec 18:30
 
-## On the train
-
-train 0.2.663 · train/0.2.663 · d720ec57c84f3fc47b54558c67c1bbe9eaf44956 · tasks 0868b · started 24 Dec 17:40 · re-runs 1
-task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 16:51
-
 ## Left the train
 
-- 23 Dec 23:48 task 0846d waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/blender/props.py, which are not on main yet
 - 23 Dec 23:48 task 0866a waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py, which are not on main yet
 - 23 Dec 23:48 task 0857f waits for the next train: a conflict with task(s) 0857b, 0870a, 0838b in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py, which are not on main yet
 - 24 Dec 00:21 train 0.2.659 landed on main: tasks 0857b, 0870a, 0838b (a5e2427)
@@ -59,3 +53,4 @@ task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265
 - 24 Dec 06:06 task 0871 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 24 Dec 06:30 train 0.2.662 landed on main: tasks 0852j, 0868a (4224354)
 - 24 Dec 17:33 train 0.2.663 (tasks 0868b, 0834c) red in run 51619280369 (realapp:locations, tools/ui_test_locations.py), no single task named: the next train takes at most 1
+- 24 Dec 18:34 task 0868b sent back: train 0.2.663 (tasks 0868b) red in run 51627219437 (realapp:locations, tools/ui_test_locations.py) – fix, push, wait for green, queue again
