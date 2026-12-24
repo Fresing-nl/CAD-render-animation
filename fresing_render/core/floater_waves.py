@@ -1,0 +1,103 @@
+"""A passing ship's own waves, for what floats beside her (task 0840c). No Blender.
+
+``ShipWaves(track, hull)`` is what ``floaters.Sea(more=…)`` takes: the waves ``core/wake.py`` draws behind a vessel, as
+water that moves. Her waves are of two kinds – transverse ones that follow her, divergent ones that run out to the sides –
+and at every place each kind is a plain wave of its own (``wake.kelvin_parts``): its height as drawn, its length
+2 pi U^2 / g / (1 + tan^2 a), and the way it runs, ``a`` off the way she had there. A wave in deep water of that length
+moves the water at the surface with its height x sqrt(g k), along the way it runs. The two are given one after the other
+(``ship.parts``), as each fades with depth by its own length.
+
+    waves = ShipWaves(wake.track(t, x, y, psi, u, v, current), wake.Hull(length, hb))
+    water = floaters.Sea(drawn, wind, floor, more=waves.parts)
+
+The sea as drawn does not bend with her waves (they are shading, 0838b), so a small thing rises and falls a little against
+the water shown: 0.1 – 0.2 m beside a tug at 10 knots."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from . import wake
+
+G = 9.81
+
+
+class ShipWaves:
+    def __init__(self, track: wake.Track, hull: wake.Hull, folder: str | None = None, flow=(0.0, 0.0)):
+        """``track``, ``hull``, ``folder``: as ``wake.passages``. ``flow`` (x, y) m/s: how the water runs past a vessel that
+        sails on the spot ("Ahead"); her current is in the track."""
+        self.hull = hull
+        self.p = wake.passages(track, hull, folder=folder)
+        x, y = np.asarray(track.x, float) + track.ox, np.asarray(track.y, float) + track.oy
+        t = np.asarray(track.t, float)
+        # which way she went at every moment, through the water; standing still: as before
+        dx, dy = (np.gradient(x, t), np.gradient(y, t)) if len(t) > 1 else (np.zeros(len(t)), np.zeros(len(t)))
+        far = np.hypot(dx, dy)
+        go = far > wake.STILL_BELOW
+        if go.any():
+            self._t, self._c, self._s = t[go], dx[go] / far[go], dy[go] / far[go]
+        else:
+            self._t, self._c, self._s = t[:1], np.ones(1), np.zeros(1)
+        self.flow = np.array(flow, float)
+        self._kept: dict = {}
+        self.parts = () if self.p.kind == wake.STILL else (_Part(self, 0), _Part(self, 1))
+
+    def _layer(self, r, t, way, now):
+        h = self.hull
+        xb = way - r.s + r.lead
+        if not ((xb > 0.0) & (r.U > 0.05) & (np.abs(r.d) < self.p.reach)).any() or now <= 0.0:       # none here
+            z = np.zeros(np.shape(xb))
+            return [(z, z, z, z)] * 2, xb
+        size, one, two, tt, td = wake.kelvin_parts(xb, r.d, r.U, h)
+        size = size * wake.fast_mute(r.U, h) * wake.edge(r.d, self.p.reach) * now
+        size = np.where((xb > 0.0) & (r.U > 0.05), size, 0.0)
+        c, s = np.interp(r.T, self._t, self._c), np.interp(r.T, self._t, self._s)
+        far = np.maximum(np.hypot(c, s), 1e-9)
+        c, s, side = c / far, s / far, np.where(r.d < 0.0, -1.0, 1.0)      # d > 0: to port of her way
+        k0 = G / np.maximum(r.U * r.U, 1e-4)
+        out = []
+        for share, tan in ((one, tt), (two, td)):
+            tan = np.minimum(tan, 1e3)
+            q = np.sqrt(1.0 + tan * tan)
+            k = k0 * q * q
+            z = size * share
+            u = z * np.sqrt(G * k) / q
+            out.append((z, u * (c - side * tan * s), u * (s + side * tan * c), k))
+        return out, xb
+
+    def _both(self, x, y, t):
+        """The two kinds at places in the scene at time ``t``, each (height, vx, vy, k)."""
+        t = float(t)
+        key = (t, x.tobytes(), y.tobytes())
+        if key in self._kept:
+            return self._kept[key]
+        p = self.p
+        ox, oy = p.shift_at(t)
+        way, now = p.way_at(t), wake.kelvin_now(p.knots_at(t))
+        r = p.read(x + ox, y + oy)
+        got, xb = self._layer(r, t, way, now)
+        if len(p.layers) > 1:                                        # she comes back over her own way: as ``wake.fields``
+            r1 = p.read(x + ox, y + oy, "first")
+            old, _ = self._layer(r1, t, way, now)
+            there = (xb > 0.0) & (np.abs(r.d) < p.reach)
+            got = [tuple(np.where(there, a, b) for a, b in zip(g, o)) for g, o in zip(got, old)]
+        if len(self._kept) > 15:
+            self._kept.clear()
+        self._kept[key] = got
+        return got
+
+    def height(self, x, y, t):
+        a, b = self._both(np.asarray(x, float), np.asarray(y, float), t)
+        return a[0] + b[0]
+
+
+class _Part:
+    """One kind of her waves as ``floaters.Sea`` asks for it."""
+
+    def __init__(self, ship: ShipWaves, which: int):
+        self.ship, self.which, self.flow = ship, which, ship.flow
+
+    def __call__(self, x, y, t):
+        return self.ship._both(x, y, t)[self.which]
