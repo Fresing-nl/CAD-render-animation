@@ -806,7 +806,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
-| 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0856-pose-to-pose-time-line.md |
+| 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | **running** (24 Dec) – `claude/brave-newton-wy99zo` | tasks/0856-pose-to-pose-time-line.md |
 | 0856d | **Put things on the time line, pose to pose: Drag from the list with the ghost bar** | worker | Opus · High | open – after 0856b, 0856c; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
 | 0856e | **Put things on the time line, pose to pose: Real speed, "Machine", "From the state before"** | worker | Opus · High | **sent back by the train** – built, `claude/gracious-cerf-kczixn`: conflicts in `CLAUDE.md`, `ui_motion.py`; the session goes on (lead, 24 Dec) | tasks/0856-pose-to-pose-time-line.md |
 | 0856f | **Put things on the time line, pose to pose: More rows** | worker | Sonnet · Medium | open – after 0856d; brief later (lead) | tasks/0856-pose-to-pose-time-line.md |
