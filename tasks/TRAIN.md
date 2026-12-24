@@ -20,7 +20,7 @@ task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48
 
 ## On the train
 
-train 0.2.662 · train/0.2.662 · c537915b812f921c2e448f4da79acbe17a97e4ce · tasks 0834c, 0868b · started 24 Dec 02:53
+train 0.2.662 · train/0.2.662 · c537915b812f921c2e448f4da79acbe17a97e4ce · tasks 0834c, 0868b · started 24 Dec 02:53 · re-runs 1
 task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
 task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
 
