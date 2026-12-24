@@ -215,12 +215,15 @@ checked on that task's test model against its own formulas (carrier between two 
 
 **Queued with `--as-merged`:** 0856c and this task each added a film to the crane set. In the step dump this film moved from
 `animations[6]` to `[7]`, it has 0856c's row "Drawn as", and 0856c's film shows this task's line "Faster than real". No step, stop
-or row is gone.
+or row is gone. The third merge: the same again (the Turntable film `[11]` → `[12]`, 0854b's film `[9]` → `[10]` with this task's line
+"At real speed" under its boom step).
 
 **Not as in the brief / open**
 - The review's Checks (0778) ask for no speed anywhere today, so nothing reads the field there yet.
 - Run motor, a G-code program and an Assembly sequence have their own speed or length: "At real speed" keeps the motor's
   typed time.
+- A closed ring's worked-out joints are not checked: only the user's own joints say how long a step needs.
+- A Ready-made camera move with "Machine" keeps 0854b's own ramp (1.5 s); its box has no Ramp row.
 - Parts moved by hand in a pose have no speed; they arrive with the joints.
 - Older apps do not know the three new choices (before the baseline, no upgrade step needed).
 - No independent tester (usage): the second AI's review after the merge should try "From state before" with exploded views
@@ -238,7 +241,10 @@ in the crane lesson; "Start here after an update" passed its 10-minute limit –
 slower than on `main`, and it was green the next time in 8.9 min for the piece) and two stopped early by a newer push;
 a last one because `main` had changed the followers and two files clashed;
 then once more after the train of 24 Dec sent it back: `CLAUDE.md` is `main`'s again (the module notes are in
-`tasks/layout/0856e.md`), the joint's box has 0852j's "Find the limits" and below it Real speed, its picture made again.
+`tasks/layout/0856e.md`), the joint's box has 0852j's "Find the limits" and below it Real speed, its picture made again;
+and once more the same evening (seven code files). New with what `main` brought: a joint that a closed ring works out (0857f) has no
+real speed of its own – its field is greyed out and no step waits for it –, and "Move to" in an arc (0854b) takes the step's own
+ramp with Motion "Machine", as the straight way does (two new tests, 38 now).
 
 ---
 
