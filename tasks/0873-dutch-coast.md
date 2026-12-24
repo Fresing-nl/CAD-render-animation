@@ -73,6 +73,8 @@ A third full run followed: after queueing, 0857b had landed on `main` with a lin
 settled by hand needs a full run of its own.
 A fourth followed on 24 December: the train sent the task back for a conflict in `CLAUDE.md`; the notes on the new modules now stand in
 `tasks/layout/0873a.md`.
+It went red on the real-app test `locations`: a first-start test that found the folders `liftingmake` had stored before it in the same
+job. My new test changed which tests share a job. `tools/ci_real_app.py` now takes that settings file away first (the two together: red without it, 17 of 17 with it), so a fifth full run.
 **For the lead:** that test builds every tour set changed since 0.2.150, so it grows with each release (350, 435, 475 s recorded; 584 s with all
 14 checks passed on the web machine, about 5 s of it the beach). It will stop trains now and then: let it start from a newer version, or cut
 it in two.
