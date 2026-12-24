@@ -211,3 +211,23 @@ def test_saved_and_opened_again(wide, tmp_path):
     assert OR().snapshot(sc) == snap and np.array_equal(MT().current(sc).h, h)
     assert {ob.name: len(ob.data.polygons) for ob in MR().ribbons(sc)} == want
     _whole(sc)
+
+
+def test_a_vehicle_drives_under_and_over_the_bridge(wide):
+    """The ground as the drive tool walks it (4 Motion > Drive along a path): on under the bridge, and over it from roundabout
+    to roundabout, on the road's own surface."""
+    from fresing_render.blender import drive as DR
+    sc = wide
+    iid, _w = OR().place_interchange(sc, "diamond", (0.0, 0.0), 0.0, 80)
+    iv = OR().interchange(sc, iid)
+    lay = iv.layout()
+    bpy.context.view_layer.update()
+    for a, b, up in (((-70.0, -6.0), (70.0, -6.0), 0.0), ((-1.5, -60.0), (-1.5, 60.0), None)):
+        u = np.linspace(0.0, 1.0, 141)[:, None]
+        P = np.array([lay.world(*(np.array(a) * (1 - q) + np.array(b) * q)) for q in u[:, 0]])
+        z0 = float(iv.plane(*P[0])) + (up if up is not None else iv.up)
+        got = DR.Underfoot(DR._ground(sc), z0, 1.0).walk(P[:, None, :])[:, 0]
+        want = iv.plane(P[:, 0], P[:, 1]) + (0.0 if up is not None else iv.up)
+        near = np.abs(u[:, 0] - 0.5) < 0.15                       # on the bridge, and under it
+        assert np.abs(got - want)[near].max() < 0.25, (up, got[near].min(), got[near].max())
+        assert np.abs(np.diff(got)).max() < 0.12

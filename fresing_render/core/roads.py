@@ -701,7 +701,8 @@ class Road(T.Stamp):
         along = T.smoothstep(EDGE_SOFT, 0.0, a) * near
         if self.decks:
             along = along * ~self.on_deck(s)
-        carr = T.smoothstep(self.half + EDGE_SOFT, self.half, d) * along
+        to = self.half - (I.UNDER + EDGE_SOFT if self.kind == MOTORWAY else 0.0)
+        carr = T.smoothstep(to + EDGE_SOFT, to, d) * along
         mid = None
         if self.middle > 0:
             m2 = 0.5 * self.middle

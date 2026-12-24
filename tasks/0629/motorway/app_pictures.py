@@ -49,14 +49,14 @@ trees, bushes = MS.add_layer(sc, "broadleaf").id, MS.add_layer(sc, "bush").id
 rng = np.random.default_rng(5)
 eyes = [np.array(e[:2]) for e, _t, _l in VIEWS.values()]
 n = 0
-for x, y in rng.uniform(-520, 520, (900, 2)):
+for x, y in rng.uniform(-520, 520, (2500, 2)):
     r = float(rng.uniform(9, 26))
     if clear(x, y) < r + 9.0 or min(np.hypot(*(e - (x, y))) for e in eyes) < r + 45.0:
         continue
     MS.paint(sc, trees, x, y, r)
     MS.paint(sc, bushes, x, y, r + 3.0, 0.5)
     n += 1
-    if n >= 46:
+    if n >= 90:
         break
 s = sc.fresing
 s.background = "SKY"
@@ -66,7 +66,7 @@ sc.collection.objects.link(cam)
 cam.data.clip_end = 20000.0
 sc.camera = cam
 s.use_gpu = False
-s.out_format, s.out_custom_w, s.out_custom_h, s.lighting = "custom", 1600, 900, "SKY"
+s.out_format, s.out_custom_w, s.out_custom_h, s.lighting = "custom", 2560, 1440, "SKY"
 for name in (sys.argv[4].split(",") if len(sys.argv) > 4 else VIEWS):
     eye, to, lens = VIEWS[name]
     g = float(MT.current(sc).height(eye[0], eye[1]))

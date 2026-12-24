@@ -35,6 +35,7 @@ ABOUT = {"diamond": "an ordinary road over a motorway, with a roundabout on each
          "cloverleaf": "two motorways that cross"}
 SPEEDS = {120: (100.0, 150.0, 250.0, 100.0), 100: (90.0, 110.0, 200.0, 90.0), 80: (70.0, 80.0, 155.0, 80.0)}
 #         km/h: exit taper, exit lane, entry lane, entry taper (m)
+UNDER = 1.0               # m: the ground's asphalt ends this far inside a ribbon's edge (else the 1 m ground shows teeth beside it)
 ORDER = 29.5
 AUX = D.LE + D.SLIP                    # 12.6: the middle of a slip road beside the motorway
 R_LOOP, EASE = 75.0, 45.0
@@ -633,7 +634,8 @@ class Interchange(T.Stamp):
         for s in lay.strips:
             n, sc, o, a = s.locate(x, y, s.wide + D.VERGE + 0.5)
             d = np.sqrt(np.maximum(np.abs(o) - s.edge(sc, o), 0.0) ** 2 + a * a)
-            q = np.where(s.on_deck(sc), 0.0, _smooth(R.EDGE_SOFT, 0.0, d))
+            inner = np.abs(o) - s.edge(sc, o)
+            q = np.where(s.on_deck(sc) | (a > 0.0), 0.0, _smooth(-UNDER, -UNDER - 0.5, inner))
             res = np.interp(sc, *s.marks["reserve"]) if "reserve" in s.marks else D.RES
             green = _smooth(res, res - 0.4, np.abs(o)) if s.kind == "dual" else 0.0
             carr[n] = np.maximum(carr[n], q * (1.0 - green))

@@ -585,3 +585,25 @@ Blender side and the Roads step. (d) Real-app test, Heavy line, tour stop, guide
   drawn over a motorway gets one by itself; a crossing of two ordinary roads can be turned into one and back.
 - **Drawn:** one ribbon object per road / interchange as before, one object per deck set ("FR road deck …"), both tagged
   `fr_road`. No new saved meshes.
+
+## Report (0629e, 24 Dec 2026) – built, waits for the owner's OK on the pictures
+
+**What there is now** (Outdoor tab, step 6 Roads): Add road › **Motorway**; a road drawn over it goes on a **bridge**; a crossing of
+two roads can be made a bridge and back, and swapped; **Interchange** puts a **diamond**, a **trumpet** or a **cloverleaf** down
+(pick A), for 80 / 100 / 120 km/h, made larger ground included; its middle is dragged with its roads, roads are drawn on from its
+ends; left-hand traffic with the country. Taken away, the motorway is as it was.
+
+**Independent tester** (a subagent that did not write the code, `tests/test_road_interchange_tester.py`, 26 cases): 18 failed at first,
+each a real fault – a cloverleaf could not go into a motorway, a motorway shorter than the interchange was lost, bridges in a ring
+hung the app 17 s, a slanted bridge on a slope was 0.6 m too low … All fixed; 55 more random sequences (12 changes each) stay sound.
+
+**Measured on the 4-core web machine:** PC check line `scene.road_interchange`: putting one down 12.2 s, moving it 13.1 s, 5.7 m
+free under the bridge. Core only: 20 roads + 2 trumpets: one change 0.2–0.4 s. Not measured on the owner's PC.
+
+**Checks:** core 36 + 26 tests, Blender side 8, real app 13 of 13 (`tools/ui_test_maker_motorway.py`), the older road, terrain and
+page tests. `test_maker_water` / `test_terrain_save_breakers` "real Blender" undo fail on this web machine on plain `main` too.
+
+**Left open:**
+- On ground with a point every 2 m the grass may reach ~12 mm over a road's edge; the tool makes the ground 1 m.
+- A road close beside an interchange or a bridge's bank, at another height, cuts into it: the page says so, it is not refused.
+- The two other shapes (half cloverleaf, cloverleaf with flyovers) are not built.
