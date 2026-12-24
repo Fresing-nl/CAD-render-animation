@@ -237,3 +237,25 @@ def test_the_film_s_camera_is_found_once_and_never_a_stale_one():
     bpy.data.objects.remove(cam, do_unlink=True)
     sc.collection.objects.link(new)
     assert panel_cache.film_camera(sc) is None
+
+
+def test_a_joint_s_hidden_parts_are_counted_live_from_kept_parts():
+    from fresing_render.blender import joint_show, joints
+    sc = _fresh()
+    _root, asms, parts = _model(40)
+    j = joints.create(sc, "ROTATE", [asms[0]], (0, 0, 0), (0, 0, 1), name="Boom")
+    name = j.name
+    assert joint_show.hidden_count(sc, sc.fresing.joints[name]) == 0
+    made = panel_cache.STATS["made"]
+    for _ in range(10):
+        joint_show.hidden_count(sc, sc.fresing.joints[name])
+    assert panel_cache.STATS["made"] == made
+    mine = [p for p in parts if p.parent == asms[0]]
+    mine[0].hide_set(True)                                           # by hand in the Outliner: no structure changed
+    assert joint_show.hidden_count(sc, sc.fresing.joints[name]) == 1
+    mine[1].parent = asms[1]                                         # a part taken out of the sub-assembly
+    bpy.context.view_layer.update()
+    main, riders = joint_show.joint_parts(sc, sc.fresing.joints[name])
+    assert mine[1] not in main + riders
+    assert panel_cache.joint_parts(sc, sc.fresing.joints[name]) == main + riders
+    joints.remove(sc, sc.fresing.joints[name])

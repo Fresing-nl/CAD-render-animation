@@ -125,6 +125,16 @@ def film_camera(scene):
     return _kept("film_camera", scene, find)
 
 
+def joint_parts(scene, j) -> list:
+    """The parts joint ``j`` moves, riders too (``joint_show.joint_parts``), kept per file state."""
+    from . import joint_show
+
+    def find():
+        main, riders = joint_show.joint_parts(scene, j)
+        return main + riders
+    return _kept("joint:" + j.name, scene, find)
+
+
 def house_walked(scene) -> bool:
     """Is a house root in the scene, found by a walk (a project saved before the house mark): once per file state."""
     from . import house_import
