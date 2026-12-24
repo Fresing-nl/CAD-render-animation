@@ -902,18 +902,6 @@ def take_off(scene, ld) -> None:
     lifting._READ.clear()
 
 
-def _frame_z(a, b) -> np.ndarray:
-    """4 x 4 at ``a`` whose z points to ``b``."""
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    z = b - a
-    z = z / max(1e-12, float(np.linalg.norm(z)))
-    x = np.cross([0.0, 0.0, 1.0], z) if abs(z[2]) < 0.95 else np.cross([1.0, 0.0, 0.0], z)
-    x = x / np.linalg.norm(x)
-    M = np.eye(4)
-    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, np.cross(z, x), z, a
-    return M
-
-
 def _T(v) -> np.ndarray:
     M = np.eye(4)
     M[:3, 3] = v
@@ -923,7 +911,9 @@ def _T(v) -> np.ndarray:
 def _draw(scene, ld, g, placed, spread) -> None:
     """The gear on the load at rest, with G1's shapes: the shackles at their snap frames, the legs, the link at the
     meeting point, a spreader; drawn hung, then brought back with the load's own pose (it hangs only on the hook)."""
+    from ..core import gear_slings as GS
     from ..core import lifting_shapes as S
+    from . import lifting_inhook as HK
     from . import lifting_rig as RG
     tops = RG.top_objects(ld)
     if not tops:
@@ -945,12 +935,11 @@ def _draw(scene, ld, g, placed, spread) -> None:
         d = float(LS.numbers(flat.node(leg), look).diameter or 0.016) if leg else d0
         k = flat.kind(leg) if leg else "chain"
         a, b = np.asarray(lg.bottom, float), np.asarray(lg.top, float)
-        L = float(np.linalg.norm(b - a))
-        if k == "chain":
-            m = S.chain_tube(L, d).moved(_frame_z(a, b))
+        if k in ("chain", "wire"):                      # task 0825b: a real leg, its couplings / its eyes
+            m = GS.whole([(s, x) for lv, s, x in HK.free_leg(k, b, a, HK.size_of(k, 0.0, d)) if lv == 1])
         else:
-            m = S.cyl(a, b, d / 2 if k == "wire" else 0.45 * d, n=12)
-        pieces.append((f"Leg {lg.name}", m, "chain" if k == "chain" else "wire" if k == "wire" else "round"))
+            m = S.cyl(a, b, 0.45 * d, n=12)
+        pieces.append((f"Leg {lg.name}", m, k if k in ("chain", "wire") else "round"))
     hk = np.asarray(placed.hook, float)
     up = LS.path_up(flat, placed.legs[0])
     meet = flat.kind(up[1]) if len(up) > 1 else ""
@@ -987,6 +976,7 @@ def _new_mesh(name, m, coll, mat, parent, ld):
     from . import gear_looks
     from . import lifting_rig as RG
     ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), mat))
+    gear_looks.rope(ob, [(1, 0, m)])
     coll.objects.link(ob)
     ob.parent = parent
     ob.matrix_parent_inverse = parent.matrix_world.inverted()

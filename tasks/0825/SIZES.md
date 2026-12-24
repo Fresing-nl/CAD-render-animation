@@ -42,7 +42,7 @@ Eye Ø drawn = 2.1 x pin. The bow is wider than the jaw by a proportion. Nut, sp
 Source: Hi-Sea clevis self-locking hook, EN 1677-3 (chinahisea.com; read). Its length R (pin to seat): 95 mm for 7 / 8 mm
 chain, 125 for 10, 157 for 13, 189 for 16. `hook_for(chain)` = 3.8 x chain gives 94 (8 mm: 99), 124, 161, 198 mm: within 5 %.
 The ready-made chain sets drew hooks of 2.2 x chain (72 mm for 10 mm chain): corrected, only a picture, no sum reads it.
-The choke hook round a part stays 3.6 x chain (117 mm for 10 mm; 6 % short): changing it would move the path – for 0825b.
+The choke hook round a part stays 3.6 x chain (117 mm for 10 mm; 6 % short): changing it would move the path (0825b looked at it: left, the sums stay).
 Section and tip: proportion.
 
 ## Master links
@@ -82,3 +82,22 @@ ends at the shackle's pin in the lug, `1.35 x pin` over the face. Loads made of 
 | AT-40, 4 legs, 4 t | 1.161 t | 30.6° | 2861 mm | 2884 mm | 24 mm |
 | CC-300, 4 legs, 4 t | 1.122 t | 27.0° | 2990 mm | 3014 mm | 24 mm |
 | KB-20, 2 legs, 1 t | 0.555 t | 25.7° | 2863 mm | 2882 mm | 19 mm |
+
+# Slings, chains and wire ropes (task 0825b)
+
+Read the same way: quoted in search results, the pages not opened. Diameters and WLLs come from the app's own list
+(`core/lifting_gear.py`: chain 10 – 32 mm, wire rope 12 – 52 mm, round and web slings 1 – 10 t), nothing in it was changed.
+
+| Piece | Read (mm) | Drawn, x rope or chain Ø | For that size (mm) |
+| --- | --- | --- | --- |
+| Thimble, 16 mm rope – DIN 6899 B (reca.co.at, biat.de) | groove 18, 24 wide over all, 40 inside wide, 64 inside long, wall 4.7 | groove 1.04, 1.5, 2.5, wall 0.27 | 17, 24, 40, wall 4.3 |
+| Pressed aluminium ferrule no. 16 – EN 13411-3 (gotec-shop.de, WIROP) | Ø 32 pressed, 56 long before pressing (it gets longer) | Ø 2.1, 4.0 long | Ø 34, 64 |
+| Lay of the strands | one turn in 6 x Ø (industry.gov.au, Nobles); right-hand ordinary lay, EN 12385-4 (pfeifer.info) | 6.5 | 104 |
+| Coupling link, 10 mm chain, 3.15 t | 62 – 77 long inside, 25 – 26 wide, 12 thick (globus-hebetechnik.de, techniektotaal.com and others) | 6 or more long, 1.2 thick; wider when the steel in it is thick | 60 and more, 12 |
+| Shortening claw, 10 mm chain | 72 bearing to bearing (cgahrens.de, shz-gmbh.de), 88 long (hebezone.de) | 9.0 = three links, so that the chain's length stays | 90 |
+| Tag | no size found: proportion | 3.6 x the link's bar, 48 – 110 mm | |
+
+The thimble's length follows from its point (50°): proportion. A thimble goes round steel up to 2.6 x the rope in radius; over thicker
+steel the rope has a soft eye. Round and web slings: the lay widths and thicknesses are the app's (task 0603), the sewn joint 1.12 x as thick: proportion.
+
+**Sums:** nothing moved. Leg lengths, angles, forces, heights and masses are worked out as before; only the shapes changed.

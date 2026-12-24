@@ -8182,11 +8182,12 @@
 "lifting.hang",
 "lifting.ground",
 "lifting.in_hook",
-"lifting.gear_real"
+"lifting.gear_real",
+"lifting.slings_real"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.665",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],

@@ -43,8 +43,8 @@ fn(id="lifting.rig", order=1790, short="Lift points", title="Rigging: lift point
    tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang",), since="0.2.192", workspaces=_LIFT)
 fn(id="lifting.hang", order=1800, short="Hang on the hook", title="Hang the load on the hook: tilt, leg angles and forces, C2–C4",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_hang", guide="lifting-hang",
-   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground", "lifting.in_hook", "lifting.gear_real"),
-   since="0.2.192", changed="0.2.665", workspaces=_LIFT)     # task 0825a: the gear as it is built, a lug on a box load
+   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground", "lifting.in_hook", "lifting.gear_real", "lifting.slings_real"),
+   since="0.2.192", changed="next", workspaces=_LIFT)     # tasks 0825a / b: the gear and the slings as they are made
 fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope in its falls over head and block sheaves, line pull",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_reeve", guide="lifting-reeve",
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", changed="0.2.663", workspaces=_LIFT)

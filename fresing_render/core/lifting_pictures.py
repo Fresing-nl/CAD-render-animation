@@ -41,7 +41,7 @@ import numpy as np
 from . import lifting_shapes as S
 from . import sling_standard as _SS
 
-SHAPES_VERSION = 5             # raise when a shape or the look changes: the cache's pictures are made again
+SHAPES_VERSION = 6             # raise when a shape or the look changes: the cache's pictures are made again
 NODE, STRIP = 128, 256         # px: a node's picture, the gear strip's picture
 SIZES = (NODE, STRIP)
 SAMPLES = 4                    # 4 x 4 samples a pixel (the study's)
@@ -190,7 +190,7 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
     if kind == "swivel":
         return [(S.swivel(5.0), LIGHT_STEEL)]
     if kind == "chain":
-        return [(S.chain_leg(10.0, 0.16, end="none"), DARK_STEEL)]
+        return [(S.chain_leg(10.0, 0.19, end="none"), DARK_STEEL)]
     if kind == "wire":
         return [(S.wire_leg(20.0, 0.26), DARK_STEEL)]
     if kind == "round_sling":

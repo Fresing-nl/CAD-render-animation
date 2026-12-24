@@ -116,7 +116,19 @@ def legs_of(load) -> tuple:
         return "chain", size_of("chain", 0.0, 0.016), ""
     mat = "web" if RG._legs_are_web(load) or s.material == "web" else s.material
     mat = mat if mat in ("chain", "wire", "round", "web") else "chain"
-    return mat, size_of(mat, s.wll or 0.0, s.diameter), s.colour
+    size = size_of(mat, s.wll or 0.0, s.diameter)
+    size["tag"] = set_tag(size, len(load.points))      # task 0825b
+    return mat, size, s.colour
+
+
+def set_tag(size: dict, n: int) -> str:
+    """The words on a chain or wire rope set's tag: how many legs of which WLL ("" for a web or round sling, which has a
+    label of its own, and for a set without a WLL)."""
+    wll = float(size.get("wll") or 0.0)
+    if "kind" in size or wll <= 0:
+        return ""
+    t = f"{wll / 1000.0:.3g} t"
+    return f"{n} x {t}" if n > 1 else t
 
 
 def shackle_size(g) -> tuple:
@@ -233,6 +245,7 @@ def piece(scene, name, parts, mats, F, coll, parent, load):
     for s in used:
         me.materials.append(mats[s])
     ob = bpy.data.objects.new(name, me)
+    gear_looks.rope(ob, parts)
     coll.objects.link(ob)
     ob.parent = parent
     ob.matrix_parent_inverse = parent.matrix_world.inverted()
@@ -253,6 +266,17 @@ def SH_SLOT(s) -> int:
 def leg_parts(material: str, a, b, size: dict) -> list:
     """[(level, slot, Mesh)] of one leg between two bars, near and far."""
     return [(lv, s, m) for lv in (LH.NEAR, LH.FAR) for s, m in LH.leg(material, a, b, size, lv)]
+
+
+def free_leg(material: str, a, b, size: dict) -> list:
+    """[(level, slot, Mesh)] of a leg by itself from the place ``a`` (above) to ``b``: where nothing says what steel it
+    lies on, a plain bar as thick as its own stands in."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    u = _unit(a - b)
+    ax = np.cross(u, [0.0, 0.0, 1.0])
+    ax = _unit(ax) if np.linalg.norm(ax) > 1e-3 else np.array([1.0, 0.0, 0.0])
+    r = 0.4 * size["d"] if "kind" in size else 0.7 * size["d"]
+    return leg_parts(material, LH.Bar(a, u, ax, r), LH.Bar(b, -u, ax, r), size)
 
 
 def both(fn) -> list:
@@ -276,7 +300,16 @@ def leg_mats(material: str, colour: str) -> list:
         m = lifting_wrap._materials({"kind": material + "_sling", "colour": colour}, only=("textile",))
         return [m[0], RG._mat("chain"), m[0], m[0], m[0]]
     m = RG._mat(material)
-    return [m] * len(LH.SLOTS)
+    if material == "wire":                             # the rope, its thimbles, its pressed ferrules
+        return [m, m, gear_looks.fitting(), gear_looks.ferrule(), m]
+    return [m, m, gear_looks.fitting(), m, m]
+
+
+def link_mats() -> list:
+    """A material per slot of the links in the hook and the set's tag on them."""
+    from . import lifting_rig as RG
+    m = RG._mat("chain")
+    return [m, m, gear_looks.fitting(), gear_looks.tag(), gear_looks.ink()]
 
 
 def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_parent, legs_as, shackle_as, link_as,
@@ -299,7 +332,7 @@ def draw(scene, load, h: Held, pins, shackles, axes, names, coll, hook_ob, pin_p
         lug = [] if n is None else gear_lug.parts(s.size, gear_lug.place(s.pin_at, R.T @ n, s.axis, s.size))
         out.append(piece(scene, shackle_as(nm), both(s.mesh) + lug, sm, h.F, coll, pin_parent, load))
     if links:
-        lm = sm if h.plan.how == "hole" else [RG._mat("chain")] * len(LH.SLOTS)
+        lm = sm if h.plan.how == "hole" else link_mats()
         out.append(piece(scene, link_as, links, lm, h.F, coll, hook_ob, load))
     return out
 

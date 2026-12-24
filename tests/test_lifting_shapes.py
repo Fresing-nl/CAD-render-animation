@@ -118,16 +118,20 @@ def test_new_shapes_are_valid_closed_meshes(name):
 def test_new_shapes_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items_0544().items()}
     assert counts == {"crane hook block 20 t": 3712, "fixed point 5 t": 2188, "in-line swivel 5 t": 2544,
-                      "wire rope leg 16 mm, 1 m": 1576, "round sling 2 t, 1 m": 636,
+                      "wire rope leg 16 mm, 1 m": 2632, "round sling 2 t, 1 m": 2924,
                       "spreader beam, 2 bottom padeyes": 8644, "spreader frame, 4 bottom padeyes": 17276,
-                      "welded padeye 5 t": 2280, "group: 4 legs 10 mm": 18712}
+                      "welded padeye 5 t": 2280, "group: 4 legs 10 mm": 19416}
 
 
-@pytest.mark.parametrize("make", [SH.crane_hook_block, SH.fixed_point, SH.swivel, SH.padeye,
-                                  lambda w: SH.round_sling(w, 1.0)])
+@pytest.mark.parametrize("make", [SH.crane_hook_block, SH.fixed_point, SH.swivel, SH.padeye])
 def test_new_shapes_grow_with_their_wll(make):
     small, big = make(2.0), make(50.0)
     assert np.ptp(big.verts, 0).max() > np.ptp(small.verts, 0).max() * 1.2
+
+
+def test_a_round_sling_grows_with_its_wll():
+    small, big = (np.ptp(SH.round_sling(w, 1.0).verts, 0) for w in (1.0, 10.0))      # (its body; the length stays)
+    assert (big[:2] > 1.7 * small[:2]).all()
 
 
 def test_wire_leg_and_round_sling_lengths():

@@ -1508,7 +1508,7 @@ def _mat(kind: str, colour: str = ""):
         if kind == "chain":
             return materials.ensure_material("Chain sling", "steel_raw", "")
         if kind == "wire":
-            return materials.ensure_material("Wire rope sling", "galvanized", "")
+            return materials.ensure_material("Wire rope sling", "wire_rope_galv", "")
         if kind in ("round", "web"):
             hexv = SS.screen_hex(colour) or SS.NAMES["blue"]
             word = "Web sling" if kind == "web" else "Round sling"

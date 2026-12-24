@@ -240,7 +240,12 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
   shackle's pin goes through the lug's hole. The leg ends at that hole, so the box hangs a few centimetres lower.
 
 A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
-a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
+a longer link or a shackle. Close to the camera you see every chain link, further away a light shape.
+
+**What the slings look like.** They are drawn as they are made: a **wire rope** shows its strands and lies in a steel thimble with a
+pressed ferrule at each end (over thick steel: a soft eye, the bare rope). A **chain** leg starts and ends with a coupling link; a set of
+two legs and more has a shortening claw on each leg. A chain or wire rope set carries a **tag** on its link with its legs and their
+WLL, such as "4 x 3.15 t". A **round sling** shows its cover's folds, its sewn joint and its label, a **web sling** its sewn eyes.
 
 **The ground.** Before it hangs a load, the app looks straight down under it (the ground, a deck, a truck bed – the
 crane, the load and its rigging are looked through): a load that would hang **into the ground** is refused, with how

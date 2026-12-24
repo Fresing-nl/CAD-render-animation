@@ -32,3 +32,19 @@ with normals per corner and a **look** per triangle. `lv`: `NEAR` (1) or `FAR` (
 - A padeye costs 2,280 triangles near, 288 far; a bead `most` x 10. The gear pictures allow 20,000 a piece.
 - `hook_for(chain)` = the hook's size for a chain; `padeye(wll, base=False)` = a padeye without its base plate, for a beam.
 - Changed a shape? Raise `SHAPES_VERSION` in `core/lifting_pictures.py`.
+
+## The legs of a sling (task 0825b)
+
+`fresing_render/core/gear_slings.py` – from the same kit, `d` = the rope's or chain's diameter (m).
+
+| Piece | Call | Where it lies |
+| --- | --- | --- |
+| Wire rope | `rope(points, d, lv)` | along the points; carries `fr_cable` – its object needs `gear_looks.rope(ob, parts)` for the strands |
+| A leg of it | `wire(ends, d, lv)`, `wire_leg(d, length)` | between two eyes; alone: down -z from the eye's inside top at 0 |
+| Thimble, ferrule | `thimble(d, Ri, lv)`, `ferrule(d, length, lv)` | x-z plane, z 0 = its inside top; from z 0 down |
+| Coupling link | `coupling(length, width, bar, over, under, longer=0)` | x-z plane, its middle at 0; None = no room for its pin |
+| Shortening claw | `claw(d, lv)` | z 0 = its eye's inside top, the chain hangs at -9 d, the prongs to +x |
+| Set tag | `tag(text, bar, lv)` | round a standing bar at 0, +x away from the link |
+
+**A leg between two pieces of steel:** `lifting_hook.leg(material, bar, bar, size, lv)`; in Blender `lifting_inhook.free_leg` when nothing
+says what it hangs on. A loop lies where it is pulled: `Bar.facing(pull)`, never over the bar's top.

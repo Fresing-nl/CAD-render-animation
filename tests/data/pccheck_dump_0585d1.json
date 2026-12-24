@@ -6022,6 +6022,22 @@
    "code": "73cc209af19324d1"
   },
   {
+   "id": "lifting.slings_real",
+   "title": "Lifting plan: wire ropes, chains, round and web slings as they are made",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0825b: the smallest and the largest leg of the app's list in each material between two round bars: every eye lies on its bar (at most 1 mm in it), few triangles far away; a box on four wire ropes: strands, thimbles, ferrules and the set's tag on its link; a picture of the legs in the link",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_slings_real",
+   "code": "bcbb6c25496b118f"
+  },
+  {
    "id": "lifting.crawlers",
    "title": "Lifting plan: a crawler crane up close",
    "since": "0.2.656",
@@ -7627,6 +7643,7 @@
   "lifting_reeve",
   "lifting_setup",
   "lifting_sling_table",
+  "lifting_slings_real",
   "lifting_truck_cranes",
   "lifting_two_hooks",
   "lifting_user_tests",
@@ -8240,6 +8257,7 @@
    "lifting.in_hook",
    "lifting.gear_real",
    "lifting.mobile_look",
+   "lifting.slings_real",
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
@@ -8808,6 +8826,7 @@
     "lifting.in_hook",
     "lifting.gear_real",
     "lifting.mobile_look",
+    "lifting.slings_real",
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
@@ -9515,6 +9534,7 @@
    "lifting.in_hook",
    "lifting.gear_real",
    "lifting.mobile_look",
+   "lifting.slings_real",
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",

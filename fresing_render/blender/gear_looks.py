@@ -6,6 +6,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..core import gear_hardware as HW
+from ..core import gear_slings as GS
 from ..core import lifting_shapes as SH
 
 
@@ -22,6 +23,30 @@ def fitting():
     return _made("Gear bolts and pins", "zinc_plated")
 
 
+def ferrule():
+    """A wire rope's pressed ferrules (task 0825b): bright drawn aluminium."""
+    return _made("Gear ferrules", "aluminium_anodized")
+
+
+def tag():
+    """A sling set's tag, and a hook's rated-load plate."""
+    return _made("Gear rated-load plate", "aluminium_anodized")
+
+
+def ink():
+    return _made("Gear lettering", "paint_satin", "RAL 9005")
+
+
+def rope(ob, parts) -> None:
+    """The wire rope's look on the object ``ob`` when ``parts`` [(level, slot, Mesh)] hold one: its strands' lay for its
+    own thickness (``cable_looks``; the look reads it from the object)."""
+    d = next((GS.rope_size(m) for _lv, _s, m in parts if GS.CABLE in m.attrs), 0.0)
+    if d > 0:
+        from . import cable_looks as CL
+        ob[CL.LOOK] = CL.look_values("ROPE", d, GS.LAY * d, -1.0)       # (a right-hand lay)
+        ob[CL.PAY] = CL.PAY_BIAS
+
+
 def weld(body):
     """A weld in the paint ``body``: the ripples of the app's own welds (``weld_looks``) show through it."""
     from . import weld_looks
@@ -35,8 +60,7 @@ def mats(kind: str) -> list:
     """The materials of a piece of the kind ``kind`` (``lifting_rig._mat``), one per look of ``core/gear_hardware``."""
     from . import lifting_rig as RG
     body = RG._mat(kind)
-    return [body, fitting, lambda: weld(body), lambda: _made("Gear rated-load plate", "aluminium_anodized"),
-            lambda: _made("Gear lettering", "paint_satin", "RAL 9005")]
+    return [body, fitting, lambda: weld(body), tag, ink]
 
 
 def by_slot(parts, slot_of) -> list:

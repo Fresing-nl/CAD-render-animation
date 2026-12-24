@@ -183,6 +183,7 @@ def _object(scene, it, name: str, kind: str, parts, mats, parent, M):
         for s in used:
             me.materials.append(mats[s])
         ob = bpy.data.objects.new(name, me)
+        gear_looks.rope(ob, parts)
     scene.collection.objects.link(ob)
     ob.parent = parent
     ob.matrix_basis = Matrix(np.asarray(M, float).tolist())
@@ -275,18 +276,19 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
         axes = [got["eyes"][hd.body] if hd.body else got["axes"].get(hd.name) for hd in (lift.holds[i] for i in mine)]
         axes = [None if x is None else R.T @ x for x in axes]
         links, bars = LH.upper(h.hook, h.plan, pins)
+        links = links + LH.tag_on(h.plan, HK.set_tag(got["holds"][mine[0]][1], len(mine)), pins)
         for k, hd in enumerate(lift.holds[i] for i in mine):
             n = None if hd.body else got["lugs"].get(hd.name)
             if n is not None:
                 axes[k] = gear_lug.axis(R.T @ n, bars[k].top - pins[k])
         if links:
-            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else [RG._mat("chain")] * len(HK.LH.SLOTS),
+            _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else HK.link_mats(),
                     q["motion"], q["F"])
         for k, i in enumerate(mine):
             hold = lift.holds[i]
             mat, size, colour, _sh = got["holds"][i]
             sh = LH.shackle_at(pins[k], bars[k].top, sizes[k], axes[k])
-            parts = HK.leg_parts(mat, bars[k], sh.crown(), size)
+            parts = HK.leg_parts(mat, bars[k], sh.crown(), LH.in_a_set(size, pins, k) if mat == "chain" else size)
             body = T.hang_empty(scene, it, hold.body)
             word = f"{name}{c.key} {hold.name or k + 1}"
             pin = _object(scene, it, word + " pin", "pin", None, None, body, _at(hold.point))
