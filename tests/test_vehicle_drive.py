@@ -12,6 +12,7 @@ bpy = pytest.importorskip("bpy")
 import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
+from fresing_render.blender import tour  # noqa: E402,F401  (before a file of tour_sets)
 from fresing_render.blender import (animation, build, drive as DR, joints, ops_vehicle_rig, vehicle_drive as VD,  # noqa: E402
                                     vehicle_ride as RD, vehicle_rig as VR, workspaces, states)
 from fresing_render.blender.tour_sets import vehicle_drive as TV  # noqa: E402
