@@ -193,3 +193,7 @@ Facts + links: `LOOK.md`; cost per kind: `PLANT-API.md` section 3; how the pictu
 more of the picture), before the last changes monsoon 1.18 x, Australia 1.03 x, savanna 0.90 x, tropical coast 0.84 x. Camera
 move with the forest 0.7 – 1.0 ms against 0.85 ms; in the test area 5.4 – 8.3 ms against 5.9 ms (one run, before the grass was made
 lighter). 0628's Heavy line has no region: its plants are untouched. Memory and the owner's graphics card: not measured.
+
+**Tests** (web machine): the plant tests 644 passed; scatter, terrain, water and 0814's plants 866 passed, 1 failed:
+`test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (its check `undo_core`). It fails the same way on `main`'s code
+from before this task (8c7c08d66) on the same machine, so it is not from 0818c; the cause was not looked for. The `[full run]` on GitHub comes after the owner's OK.
