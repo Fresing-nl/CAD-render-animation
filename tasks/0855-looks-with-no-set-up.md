@@ -45,3 +45,39 @@ Parts without a section below are briefed by the lead when they can start; the s
 5. An older project: off, with a tick to switch it on.
 
 **Pictures for the owner's OK before queueing:** at 100 %, before and after: crane, mill, a close-up of bolts, a painted cover.
+
+### Report 0855b
+
+**Date:** 24 Dec 2026, Claude Code on the web. **State: waits for the owner's OK on the pictures; no `[full run]` yet, not queued.**
+
+**What changed**
+- 5 Scene & Render > Image size & render has the tick **Rounded edges** under Quality. On in a new project, off in an older one. Works in Final and Best only.
+- `core/round_edges.py` = how wide; `blender/round_edges.py` = Bevel nodes put into the parts' looks when a Final / Best picture starts and taken out when it ends. Nothing of it is saved; the Live preview, Quick look, web 3D page and baked looks never see it.
+- Width: 1.5 pixels at the part's distance, at least 1 mm; never above 2 % of the part's longest side or 40 % of its thinnest.
+- Left out: glass, lamps, cable looks, materials the user made in Blender.
+- Guide text + panel picture, tooltip, tour stop `round_edges`, PC-check line `looks.round_edges` (measures the time on the owner's card), function entry, field recorded.
+
+**Measured** (4-core web machine, processor only, 960 x 540, 32 samples, mean of 3 each, on ÷ off)
+
+| Picture | Off | On | Times |
+| --- | --- | --- | --- |
+| Test crane, whole | 19.9 s | 23.1 s | 1.16 |
+| Test mill, whole | 21.5 s | 23.2 s | 1.08 |
+| Crane in the factory set | 32.2 s | 34.0 s | 1.06 |
+| Crane CC-1600, whole | 19.7 s | 21.9 s | 1.11 |
+| CC-1600, its base fills the frame (320 x 288) | 6.8 s | 8.3 s | 1.21 |
+| Crane's cover fills the frame | 19.3 s | 24.2 s | **1.26** |
+| Mill's table fills the frame | 22.0 s | 28.3 s | **1.28** |
+
+What costs is the share of the picture the machine fills, not the size of the model: a close-up that fills the frame is just over 1.25. Nothing is measured on a graphics card.
+
+**Looked at, before and after:** crane, mill, bolt, painted cover (`tasks/0855/0855b-*.jpg`); finishes, painted faces, decals, tool marks, cylinder: unharmed. Glass (left out) and thin parts (width capped) were not looked at in a picture of their own.
+The line is clear on a bolt close by, thin on the cover, hardly visible on a whole machine: the test models have their chamfers drawn.
+
+**Tested here:** `test_round_edges.py` (9) and the tests of functions, fields, guide, settings, PC check and tour lists, undo, looks, tool marks, decals, estimate, render view, queue, instructions, condition; the new tour stop; the PC-check line. **Not run:** the web page's tests, the real app, the full suite, Windows (the `[full run]` does).
+
+**Open points**
+- Blender's own F12 render in Full access has no rounded edges.
+- A project made by a background run starts with the tick off.
+
+**Model and effort:** Opus · Medium was right.
