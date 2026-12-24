@@ -235,6 +235,7 @@
 "sales": [
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.email_clip",
 "animation.finish_in_view",
 "animation.finishing",
@@ -456,6 +457,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -534,12 +536,16 @@
 "looks.light_look",
 "machines.ball_ends",
 "machines.cylinder",
+"machines.loops",
 "machines.mechanism",
 "machines.track_sets",
+"machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -873,16 +879,20 @@
 "machines.chains",
 "machines.cylinder",
 "machines.hoses",
+"machines.loops",
 "machines.mechanism",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -939,6 +949,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -1004,7 +1015,9 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -1255,6 +1268,11 @@
 "navigate",
 "own-gear-use",
 "panel-gone",
+"print-base",
+"print-gap",
+"print-joints",
+"print-pieces",
+"print-window",
 "remove",
 "render-problems",
 "renders-folder",
@@ -3906,6 +3924,34 @@
 "short": ""
 },
 {
+"id": "machines.loops",
+"title": "Closed rings: the app works out the joints that follow",
+"family": "machines",
+"panel": "FRESING_PT_loops",
+"fold": "",
+"button": "fresing.loop_hold",
+"text": "",
+"prop": "",
+"guide": "closed-rings",
+"tour": [
+"ring_lift"
+],
+"pccheck": [
+"joints.closed_ring"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"bones and inverse kinematics, or every joint keyed by hand, frame by frame"
+],
+"headline": false,
+"short": "Closed rings"
+},
+{
 "id": "machines.waycover",
 "title": "Way covers",
 "family": "machines",
@@ -4289,6 +4335,31 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "machines.vehicle_ride",
+"title": "A vehicle rides over the ground on its springs",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "",
+"text": "Soft – Firm",
+"prop": "ride_firm",
+"guide": "vehicle-ride",
+"tour": [
+"vehicle_ride_car",
+"vehicle_ride_truck"
+],
+"pccheck": [
+"motion.vehicle_ride"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
 },
 {
 "id": "machines.track_sets",
@@ -6358,7 +6429,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6420,7 +6491,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6727,7 +6798,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "0.2.629",
+"changed": "0.2.667",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7245,6 +7316,63 @@
 "short": "Fine sea"
 },
 {
+"id": "scene.under_water",
+"title": "The camera under water: the water from inside, by itself",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_under_look",
+"guide": "under-water",
+"tour": [
+"under_water",
+"half_in_water"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Under water"
+},
+{
+"id": "scene.under_water_sliders",
+"title": "Adjust the look under water with sliders",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_sea_under",
+"button": "fresing.under_look_reset",
+"text": "",
+"prop": "",
+"guide": "under-water-sliders",
+"tour": [
+"under_water_looks"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Underwater look"
+},
+{
 "id": "scene.sea_ground",
 "title": "Sea cut-away shows the ground",
 "family": "scene",
@@ -7297,6 +7425,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.real_sun",
+"title": "The real sun for a place and a date",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "real_sun",
+"guide": "real-sun",
+"tour": [
+"real_sun"
+],
+"pccheck": [
+"weather.real_sun"
+],
+"lesson": "",
+"since": "0.2.666",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Real sun"
 },
 {
 "id": "scene.weather",
@@ -8059,11 +8215,12 @@
 "pccheck": [
 "lifting.hang",
 "lifting.ground",
-"lifting.in_hook"
+"lifting.in_hook",
+"lifting.gear_real"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.650",
+"changed": "0.2.665",
 "workspaces": [
 "lifting"
 ],
@@ -8089,13 +8246,39 @@
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "",
+"changed": "0.2.663",
 "workspaces": [
 "lifting"
 ],
 "manual_estimate": [],
 "headline": false,
 "short": "Reeve the rope"
+},
+{
+"id": "lifting.hook_choice",
+"title": "A loader crane's two hooks: the rope's own and the one fixed to the boom's end, picked by the load",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hook_choice",
+"guide": "lifting-two-hooks",
+"tour": [
+"lifting_two_hooks"
+],
+"pccheck": [
+"lifting.two_hooks"
+],
+"lesson": "",
+"since": "0.2.663",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Two hooks"
 },
 {
 "id": "lifting.gear",
@@ -9430,6 +9613,30 @@
 "short": "Camera path"
 },
 {
+"id": "animation.camera_moves",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.camera_ready_made",
+"text": "",
+"prop": "",
+"guide": "camera-moves",
+"tour": [
+"camera_moves"
+],
+"pccheck": [
+"camera.moves"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera moves"
+},
+{
 "id": "animation.camera_curve",
 "title": "Edit the camera path as a curve",
 "family": "animation",
@@ -9447,7 +9654,7 @@
 ],
 "lesson": "",
 "since": "0.2.388",
-"changed": "0.2.413",
+"changed": "0.2.668",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9948,6 +10155,58 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_live",
+"title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "0.2.667",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+420,
+"draw the way, set every speed and stop, and correct them until it looks driven"
+],
+"headline": true,
+"short": "Drive yourself"
+},
+{
+"id": "motion.drive_takes",
+"title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive again from this dot…",
+"prop": "",
+"guide": "drive-takes",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "0.2.667",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive takes"
+},
+{
 "id": "view.measure",
 "title": "Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
 "family": "scene",
@@ -10050,6 +10309,40 @@
 ],
 "headline": false,
 "short": "Export mesh"
+},
+{
+"id": "import.print_model",
+"title": "Model for 3D printing: a scale model that moves, as files for your slicer",
+"family": "import",
+"panel": "TOPBAR_MT_file",
+"fold": "",
+"button": "fresing.print_model",
+"text": "Model for 3D printing…",
+"prop": "",
+"guide": "print-model",
+"tour": [
+"print_model"
+],
+"pccheck": [
+"view.print_model"
+],
+"lesson": "",
+"since": "0.2.666",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"split the model, thicken it and draw hinges for a 3D printer in CAD"
+],
+"headline": false,
+"short": "3D print model"
 },
 {
 "id": "animation.lead_motion_step",

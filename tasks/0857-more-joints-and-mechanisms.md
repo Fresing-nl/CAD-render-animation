@@ -215,6 +215,53 @@ Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
 **An independent tester** (a subagent that did not write it) builds five mechanisms the brief does not name and edits them at random.
 **Done when:** the study's swashplate and a scissor with links run through all of the above on test models · one green `[full run]`, `changes/0857f.md`, report with what 0857g needs, queued.
 
+## Design 0857f (as built)
+`core/loop_choice.py` (no Blender: which ties are one ring, which joints are worked out, the keys of a film) · `blender/loops.py` (ties and marks in the project, live, Build, copy, model update) · `ops_loops.py`, `ui_loops.py` (4 Motion > Closed rings) · `loops_examples.py` (the two test models set up) · hooks of a few lines where joints are set or keyed. Calls and stored fields: **`tasks/0857/LOOPS-APP.md`**.
+
+## Report 0857f (23 Dec 2026)
+**What there is now:** 4 Motion > **Closed rings**. The user makes joints as always, adds rods with ball ends, and closes the ring with a click on two parts (ball, pin or slot). The app works out the joints that have to follow and says which stay the user's; "Whose?" swaps them. The ring then follows a slider, a lead motion, a pose, Build, the queue, Review and the clash check, and goes along with a copy, Use this set-up on… and a model update. What does not fit is said with the part's name and the millimetres. The scissor lift with a push rod and the swashplate run through all of it (tests, tour stop "Closed rings", PC-check line, a guide section with a picture).
+
+**Measured** (web machine, 4 cores, no graphics card):
+
+| Asked | Result |
+| --- | --- |
+| Live ≤ 3 ms of its own | 0.36 ms a step beside 5,000 more objects (not measured on the 11,000-part stress model itself) |
+| Closed by hand | within 0.0004 mm on seven machines |
+| ≤ 0.2 mm between two frames | 0.195 mm at most at ordinary speeds, 0.144 mm at 900 rpm (keys between the frames come by themselves); at 6,000 rpm it opens 8.2 mm between two frames and Build says so |
+| 3D page: the film exact | within 0.10 mm of the app's film (the page leaves out keys that change less than 0.1 mm); its sliders do not move a ring, said before Export |
+| No false clashes | 0 rows on the swashplate with a turning rotor and on the tour's animation |
+| A project without a ring | one look at an empty list |
+
+**Independent tester** (a subagent that did not write the code): seven machines the brief does not name, 1,150 random edits without an error, undo / redo in the real Blender. It found **nine faults**, all fixed; its 37 tests stay (`tests/test_loops_independent.py`, + 2 of mine):
+1. A film started as drawn, not the way round the ring stood: now it starts where it stands.
+2. A pose did not bring a ring back the same way round. **This differs from the brief's item 4:** poses do store the worked-out joints' values, only to know which of the two ways round; they never drive those joints. Build says when a Go to pose step would need the other way round.
+3. Limits set after a Build cut the ring's keys without a word: said now.
+4. A joint that drives a ring could follow that ring itself (also by way of a second ring): refused in words.
+5. A ring did not close again after the tie that was too much was removed.
+6. + 7. A refused click took the built animation off and wiped the message: a refusal now changes nothing.
+8. Limits that leave out the drawn place switched the ring off: it closes, and says that it does not keep to those limits.
+9. The wrong joint was named as the follower.
+
+Found on the way: the Remove window did not count what a ring loses (it does now); a fast rotor gave false clash rows (the check now looks at the ring's own keys between frames too).
+
+**GitHub:** two full runs, one meant. The first push was to be a lane run, but it changed shared files (`reimport.py`, `animation.py`) and so ran full (51438960820: 4 red pieces – Find in, the colour list, a Review test, the length of the Client view's list; all fixed). Then the one `[full run]`: 51444806506, green at the first try, nothing re-run (165 jobs, ~50 min: GitHub was short of runners, most of it waiting).
+
+**Sent back by the train, merged again (24 Dec 2026):** `main` had 0857b by then. Both sides kept. What the two needed from each other:
+- A ring's joint may now follow two joints or a curve, or stop at its limits: live, out of reach (its leaders go back together), in films and for a circle by the second leader. Tested on the five-bar and the carried machine (3 new tests).
+- A film's check between two keys looked only halfway; a cam's corner lies anywhere, and a cam at 120 rpm opened 0.30 mm without a word. It now looks at three places and stays under 0.2 mm.
+- **Limits from the shapes** (0852j) looks at one joint's own parts, so it is off for a joint that moves a ring and says why.
+Full runs: 51621465202 (166 jobs green, one red: the real-app test "locations" after "liftingmake" in one piece – red on train 0.2.663 too, not this
+task; 0873a's five lines taken over word for word) and 51627850918, green. The notes on the new modules are in `tasks/layout/0857f.md`.
+
+**Model · effort:** Opus · High was right: the independent tester's nine faults were all about which way round a ring stands, limits and circles.
+
+**What 0857g needs** (`tasks/0857/LOOPS-APP.md` has the calls):
+- `loops_examples.py` sets up the study's swashplate by calls: the joints, `loops.add` for each ball, `loops.keep` for whose joint it is. A one-click swashplate = finding the parts, then those same calls.
+- Collective and cyclic as two or three sliders are lead motions on the given joints; nothing new is needed for them.
+- Blades that follow the plate through the pitch links are worked out already, at 0.3 – 0.4 ms a frame.
+
+**Open:** the 3D page's sliders cannot move a ring (0857g or a task of its own) · speed on the owner's PC not measured.
+
 ---
 
 # 0857c – Ready joints in one click (brief 24 Dec, lead)

@@ -182,6 +182,8 @@ class FRESING_OT_restore_excluded(bpy.types.Operator):
 
     def execute(self, context):
         n = logic.restore_excluded(context.scene)
+        from . import lifting_hook_choice
+        lifting_hook_choice.show_all(context.scene)              # a loader crane's hook that is not in use stays away
         self.report({"INFO"}, f"Restored {plural(n, 'part')}")
         context.scene.fresing.bounds_valid = False
         return {"FINISHED"}

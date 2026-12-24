@@ -16,7 +16,7 @@ One machine lays the cables along one line: in the water, over the beach, throug
 
 # 0879a – How tightly it may turn (no Blender)
 
-**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (new geometry) · **Status:** done (24 Dec) · **Branch:** `claude/stoic-noether-0tmvmx`
 **Area:** new `core/cable_run.py`, tests, `tasks/0879/RUN-API.md`. Reads `drive_car.Tracked`, `land_lay.py`, `soil.py`; changes none of them
 
 1. **Two smallest turns, worked out from the shapes:** tool up = on the spot, or the machine's own smallest; **tool down** = from the length of the tool and guide in the ground, their thickness, the width of the slot, and how far they sit behind the point the machine turns about. Deeper is longer, so it changes with the depth.
@@ -29,6 +29,41 @@ One machine lays the cables along one line: in the water, over the beach, throug
 
 **An independent tester:** an S-bend with the tool at full depth, a turn right after the start, a line that crosses itself, a depth that changes in a bend, a tool far behind the machine, driving backwards.
 **Done when:** the checks are tests · a sheet with six lines, before and after · 2 km worked out within 2 s · RUN-API for b · report, queued (`--no-version`).
+
+### Report (0879a)
+
+**What there is.** `core/cable_run.py`: the tightest bend from the tool's shape at every depth; one drawn line worked out from the sea
+inland – the slot, the cables, what is too tight and why, what the machine swings over, the track speeds in m/min –; and a line
+mended by rounding a bend or by lifting the tool and turning on the spot. For 0879b: `tasks/0879/RUN-API.md`; six lines before and
+after: `tasks/0879/sheet.png`. Nothing to see in the app yet, no version. It looks at shapes, it is no calculation of forces.
+
+**Measured** (4-core web machine; invented machine and tools; `tests/test_cable_run.py`, 46 tests, `tests/test_cable_run_break.py`, 138):
+
+| Asked | Measured |
+| --- | --- |
+| 2 km within 2 s | 0.3 s with 4 cables and nothing on the map; 0.6 s with many bends too tight; 1.4 s with a fence of 300 points beside it |
+| the smallest bend | invented tool, 4 m deep, 15 cm of room and 5 cm more: 86 m; tool up: on the spot |
+| the tool in its slot against the tester's own brute force | within 6 mm or 9 % (seven tools, S-bends, a turn right at the start, backwards) |
+| the six lines | corner: 12 places wrong → 0, both rounded and lifted; S-bend 2 → 0; S-bend with the drawn points kept 1 → 0; four sections 2 → 0; the line that crosses itself: the crossing is said, not mended |
+| a corner lifted | 88° on the spot: 6.0 m of slot missing, at least 19.4 m of every cable open |
+| mending | 0.2 – 0.5 s a bend (17 bends on 1.7 km: 4 s) |
+
+**Independent tester** (one subagent, did not write the code): 13 faults, all mended, its tests kept. The ones that mattered: the film drove up
+to 6.3 m beside the line that was checked; in a bend where the depth changes the rule let a bend through that put the tool in the wall;
+mending one bend made another too tight without a word; a boom passed over a post unseen in a turn on the spot; false alarms at its own
+cables; a fence of 300 points took 6 s. **One of its tests I changed:** it held the rule for ONE depth against a bend in which the
+depth changes. That is a rule of its own now (`smallest_turn(…, to=)`), the test asks that one and still compares with brute force.
+With the last code about 200 random lines were mended (a script, not kept): none was left with a new fault unsaid.
+
+**Left open** (in RUN-API too):
+- Flat ground: depth and metres count as on a level.
+- A rounded bend comes out 4 – 25 % wider than the least that fits.
+- A cable in the slot is judged up to about 15 % too strictly; a tool on both sides of the turning point up to 7 mm too mildly.
+- 1,000 single posts, each a thing of its own, take 8 s: give a row as one thing.
+- For the lead: the Drive's planner lets one track run up to 14 % over its top speed for 3 – 4 pictures beside a turn on the spot (seen by
+  the tester, not in this module, not looked into).
+
+**Runs:** one full run on GitHub, green at the first go (174 jobs, 47 min). **Model:** Opus · High: right (new geometry; the tester earned its cost).
 
 ---
 

@@ -216,7 +216,7 @@ class Job:
         import gpu
         import numpy as np
 
-        from . import finish_view
+        from . import finish_view, maker_scatter_view
         scene = self.scene
         cam = scene.camera
         if cam is None:
@@ -228,6 +228,8 @@ class Job:
             self._off = gpu.types.GPUOffScreen(w, h)
         dg = layer.depsgraph
         dg.update()
+        if maker_scatter_view.settle_camera(scene, w, dg):      # big woods: far and near plants are the camera's
+            dg.update()
         eye = cam.evaluated_get(dg)
         shading, overlay, rv3d = space.shading, space.overlay, space.region_3d
         old = shading.type, overlay.show_overlays, space.show_gizmo, rv3d.view_perspective

@@ -5,7 +5,7 @@ from __future__ import annotations
 import bpy
 
 from ..core import drive as D
-from ..core import drive_models
+from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
@@ -20,6 +20,11 @@ class FRESING_UL_drives(bpy.types.UIList):
         row.prop(item, "name", text="", emboss=False, icon="ERROR" if gone else "AUTO")
         ln = DD._LINES.get(item.name)
         row.label(text="nothing to move" if gone else ln["line"].foot.partition(" · ")[0] if ln and ln["line"] is not None else "")
+
+
+class FRESING_UL_drive_takes(bpy.types.UIList):
+    def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
+        layout.prop(item, "name", text="", emboss=False, icon="RADIOBUT_ON" if index == DR.take_index(data) else "RADIOBUT_OFF")
 
 
 class FRESING_MT_drive_kind(bpy.types.Menu):
@@ -52,13 +57,15 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         scene = context.scene
         s = scene.fresing
         steps(layout, context, ["Select a machine, a vehicle or a prop",
-                                "Draw a path…: click along the ground, Enter ends it",
+                                "Draw a path…: click along the ground, Enter ends it. Or Drive it yourself…: the arrow keys, Enter "
+                                "keeps it",
                                 "In the view: drag a point, press on the line for a new one, X deletes, right click for a stop "
                                 "or a speed",
                                 "Add to animation, then Build & play"],
               key="fr_how_drive", used=len(s.drives) > 0)
         gap(layout)
         big(layout, "fresing.drive_draw", "Draw a path…", "GREASEPENCIL")
+        big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
             return
@@ -69,6 +76,12 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         if item is None:
             return
         ob = DR.thing_of(scene, item)
+        if len(item.takes):
+            row = layout.row()
+            row.template_list("FRESING_UL_drive_takes", "", item, "takes", item, "take", rows=list_rows(len(item.takes), 1, 5))
+            sub = row.column(align=True)
+            sub.enabled = len(item.takes) > 1
+            sub.operator("fresing.drive_take_remove", text="", icon="REMOVE")
         gap(layout)
         row = layout.row(align=True)
         row.label(text=DR.shown_name(ob) if ob is not None else "Nothing to move", icon="OBJECT_DATA" if ob is not None else "ERROR")
@@ -95,6 +108,9 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         # -- the picked dot (always drawn, so nothing moves when one is clicked)
         gap(layout)
         _dot(layout, item, drive, unit)
+        row = layout.row()
+        row.enabled = DR.picked(item) is not None
+        row.operator("fresing.drive_live", text="Drive again from this dot…", icon="LOOP_FORWARDS").again = True
         gap(layout)
         layout.operator("fresing.drive_draw", text="Add to the end of the path…", icon="ADD").more = True
         big(layout, "fresing.drive_add_step", "Add to animation", "RENDER_ANIMATION")
@@ -135,6 +151,12 @@ def _state(layout, context, scene, item) -> None:
         text = f"{got['line'].foot} · {plural(DR.count(DR.read(item)), 'point')}"
         notes = got["line"].track.notes if got["line"].track is not None else []
     layout.label(text=text, icon="TIME")
+    try:
+        said = drive_take.driven_words(DR.read(item), DR.model_of(item))
+    except ValueError:
+        said = ""
+    if said:
+        hint(layout, context, said)
     if DR.SAID[0]:
         wrap(layout, context, DR.SAID[0], icon="ERROR", alert=True)
     for t in notes[:4]:
@@ -151,5 +173,5 @@ def draw_step(context, box, col, scene, a, b) -> None:
         hint(box, context, f"Takes {b.duration:.1f} s – from its path and speeds in {where('FRESING_PT_drive')}", inset=12)
 
 
-CLASSES = (FRESING_UL_drives, FRESING_MT_drive_kind)
+CLASSES = (FRESING_UL_drives, FRESING_UL_drive_takes, FRESING_MT_drive_kind)
 PANELS = (FRESING_PT_drive,)

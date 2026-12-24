@@ -266,6 +266,67 @@ class _Seg:
         return self.centre + u * math.cos(t) + np.cross(n, u) * math.sin(t)
 
 
+def guide_rollers(asm: Asm, p: dict, joint: str, d: float, foot, spread: int = 1, light: bool = False, color=BOOM_YELLOW) -> None:
+    """The rope's guide rollers that ride on ``joint`` (``pts["rollers"]``, task 0833e), each between two cheeks: ``foot(q)``
+    gives the polygon (x, z) its cheeks stand on (they reach into the steel under them). ``spread``: how many ropes run
+    side by side over it."""
+    from . import details as D
+    for q in p.get("rollers") or []:
+        if q["joint"] != joint:
+            continue
+        x, z, r = q["at"][0], q["at"][1], q["r"]
+        ym = 0.0 if spread > 1 else q["y"]
+        half = (abs(q["y"]) if spread > 1 else 0.0) + 1.1 * d
+        core, rim = r - d / 2 - 0.3, r + 0.75 * d
+        prof = [(0, -half - 0.5 * d), (rim, -half - 0.5 * d), (rim, -half), (core, -half), (core, half), (rim, half), (rim, half + 0.5 * d), (0, half + 0.5 * d)]
+        t = max(10.0, 0.5 * d)
+        y1 = half + 0.5 * d + 4.0
+        pin = 0.28 * r
+        roller = g.cut(g.revolve(prof, (x, ym, z), (0, 1, 0)), g.cyl(pin + 0.5, 4 * half, (x, ym - 2 * half, z), (0, 1, 0)))
+        put(asm, Part("ROPE GUIDE ROLLER", roller, STEEL))
+        cheeks = [one(D.across(D.convex(D.ring(2.0 * pin, (x, z), 16) + list(foot(q))), y, y + t)) for y in (ym + y1, ym - y1 - t)]
+        axle = g.cyl(pin, 2 * (y1 + t) + 10.0, (x, ym - y1 - t - 5.0, z), (0, 1, 0))
+        put(asm, Part("ROPE GUIDE STAND", one(*cheeks, axle), color))
+
+
+def seat(root: Asm) -> None:
+    """What stands on a boom (the rope's rollers, a loader crane's winch) ends at the steel it stands on: its feet are drawn
+    a little into it and cut off there (task 0833e)."""
+    order = ("ROPE GUIDE BEAM", "ROPE GUIDE STAND", "WINCH STAND")
+    rows = [(n, W, g.xform(n.shape, W)) for n, _u, W, *_r in g.walk(root) if isinstance(n, Part) and n.name != "HOIST ROPE"]
+    boxes = [_bounds(s) for _n, _W, s in rows]
+    for i in sorted((i for i, r in enumerate(rows) if r[0].name in order), key=lambda i: order.index(rows[i][0].name)):
+        n, W, s = rows[i]
+        mine = boxes[i]
+        near = [rows[k][2] for k in range(len(rows)) if k != i and np.all(np.minimum(mine[1], boxes[k][1]) - np.maximum(mine[0], boxes[k][0]) > 0.1)
+                and not (rows[k][0].name in order and order.index(rows[k][0].name) >= order.index(n.name)) and "ROLLER" not in rows[k][0].name]
+        if near:
+            # cut in the part's own place (a crane's head is 100 m from the drawing's origin: the rounding there leaves faces
+            # that do not close), a hair further on when the library still makes no sound solid of it
+            back, own = np.linalg.inv(W), n.shape
+            near = [g.xform(q, back) for q in near]
+            for hair in (0.0, 0.3, -0.3, 0.7, -0.7, 1.5):
+                cut = largest(g.cut(own, *(near if not hair else [g.xform(q, g.T(hair, 0.0, 0.7 * hair)) for q in near])))
+                if _sound(cut):
+                    break
+            n.shape = cut
+            rows[i] = (n, W, g.xform(cut, W))
+
+
+def _sound(shape) -> bool:
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    return g.solids(shape) == 1 and BRepCheck_Analyzer(shape).IsValid()
+
+
+def _bounds(shape) -> tuple:
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    b = Bnd_Box()
+    BRepBndLib.Add_s(shape, b, False)
+    lo, hi = b.CornerMin(), b.CornerMax()
+    return np.array([lo.X(), lo.Y(), lo.Z()]), np.array([hi.X(), hi.Y(), hi.Z()])
+
+
 class _Route:
     def __init__(self, segments):
         self.segments = segments

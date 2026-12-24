@@ -99,6 +99,20 @@ Rolls of a curve are exact per piece of constant curvature; add up pieces. Backw
 than asked). `V.centre(side)`, `V.radius(side)` = wheel centre and tyre radius in the vehicle frame; the tyre touches at
 `centre - (0, 0, r)`. Pitch, roll and height of the body = the top object, as in 3.
 
+**The ride** (`blender/vehicle_ride.py`, sums `core/vehicle_ride.py`, ground `core/vehicle_ground.py`). `ride` is a hook of
+`drive.BAKE_HOOKS`: at Build it reads the drive's keys (where it goes), replaces height and lean of the thing, keys every
+`<n><side>.travel`, and lets it come to rest after the drive. It runs for "Leans with it" when one made vehicle hangs under the
+thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` after its keys. It writes neither Steer nor the rolls: that is 0847g's.
+
+- `vehicle_ride.AFTER.append(fn)`, `fn(k, scene, rig, ride, f0)` = called with the finished ride. `vehicle_ride.LAST[rig.uid]` = `(f0, ride)`.
+- `ride.place` (n, 4, 4) the vehicle frame in the world; `travel[key]` m; `load[key]` = how much of the wheel's weight at rest it
+  carries (0 = in the air) – for tracks and dust (0847e); `rolled[key]` m over the ground – divide by `V.radius` for a roll;
+  `pitch`, `roll` rad; `tail` = rows after the drive's end; `notes` = sentences for Build.
+- The text of a vehicle gets `"ride": {"class", "load", "firm", "lean", "stabiliser"}`, each only when changed; a preset may write
+  `class` (CAR, TRUCK, CRANE, FORKLIFT) and `stabiliser` (0 … 1).
+- Ground: every mesh `ground_drag.Ground` sees, and the terrain's `terrain.height` as drawn. A finer terrain (0847d's
+  `height_fine`) goes in at `vehicle_ride.fine`.
+
 ## 5. Coupling (0847b)
 
 `"coupling": {"kind": "FIFTH_WHEEL" | "TOW_BALL" | "EYE", "at": [x,y,z], "part": "…"}` on the vehicle that pulls,

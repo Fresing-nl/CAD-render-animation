@@ -131,8 +131,8 @@ def hidden_count(scene, j) -> int:
                     c["hidden"] = n
                     part_show.refresh()
                 return n
-        main, riders = joint_parts(scene, j)
-        return sum(1 for o in main + riders if not o.visible_get())
+        from . import panel_cache                       # (31 ms a redraw on a 25,000-part ship, task 0875a)
+        return sum(1 for o in panel_cache.joint_parts(scene, j) if not o.visible_get())
     except (ReferenceError, AttributeError):
         return 0
 
