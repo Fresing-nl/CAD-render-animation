@@ -131,13 +131,21 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 
 ## Report 0861c (24 Dec 2026) – built, waits for the owner's OK on the pictures
 
-**What changed.** Dry sand, wet sand, clay, gravel and mud each have their own colour, grain, shine and broken edge; dug soil looks fresher than what lay there and runs on into the terrain or the seabed without a line. Crumbs and lumps lie on the heaps and at their foot, near the camera. Tracks and tyres leave their print. Below the sea or a typed **Ground water** height soil is wet and dark, and what comes up from there lies wet on the heap. **Dust** goes with the scene's wind; under water it is a cloud that drifts with the current, flows round the digging parts and thins out (**Cloud sight** in metres). One new box in 4 Motion > Live ground: **How it looks**. Code: `core/soil_look.py`, `core/soil_air.py`, `blender/soil_look.py`, `soil_bits.py`, `soil_air.py`; hand-over note `tasks/0861/LOOK-API.md` (on `main` since the morning, for 0874). Tour set "Live ground - how it looks", PC-check line `motion.soil_look`, guide section, `tests/test_soil_look.py` (23 tests).
+**What changed.** Dry sand, wet sand, clay, gravel and mud each have their own colour, grain, shine and broken edge; dug soil looks fresher than what lay there and runs on into the terrain or the seabed without a line. Crumbs and lumps lie on the heaps and at their foot, near the camera. Tracks and tyres leave their print. Below the sea or a typed **Ground water** height soil is wet and dark, and what comes up from there lies wet on the heap. **Dust** goes with the scene's wind; under water it is a cloud that drifts with the current, flows round the digging parts and thins out (**Cloud sight** in metres). One new box in 4 Motion > Live ground: **How it looks**. Code: `core/soil_look.py`, `core/soil_air.py`, `blender/soil_look.py`, `soil_bits.py`, `soil_air.py`; hand-over note `tasks/0861/LOOK-API.md` (on `main` since the morning, for 0874). Tour set "Live ground - how it looks", PC-check line `motion.soil_look`, guide section, `tests/test_soil_look.py` (24 tests).
 
-**Mended in 0861b's drawing on the way:** the seabed's ripples and stones stood through the bed; a light dashed line along filled trenches; a line where the bed meets the seabed; the bed kept its own colour on a seabed.
+**Mended in 0861b's drawing on the way:** the seabed's ripples and stones stood through the bed; a light dashed line along filled trenches; two lines where the bed meets the seabed; the bed kept its own colour on a seabed.
 
 **More than the brief's files:** `soil.py` (which picture shows which prints, crumbs, dust – the engine calls the look) and `soil_draw.py` (the tiles' picture has a second half for the prints). The solver is untouched.
 
-@@MEASURED@@
+**Measured (web machine, 4 cores, no graphics card; median of a playing film)**
+
+| A picture while it plays | 0861b | now, without crumbs and dust | + crumbs | + wet | + dust (all) |
+| --- | --- | --- | --- | --- | --- |
+| the live ground alone | 8.4 ms | 12.4 | 13.9 | 15.8 | 16.9 |
+| beside the 11,228-part stress model | 58 – 61 ms | 65.7 | 67.2 | 74.2 | 70.2 |
+
+So the look costs about 6 ms a picture beside the big model with crumbs (the brief: 3), up to about 9 with everything on; the numbers of that row swing by several ms from run to run. While it plays, prints, wetness and crumbs are drawn every 4th picture and dust every 3rd; standing still and in renders every picture is exact.
+Render (Cycles, processor): no difference at film distance; + 20 – 30 % when dug soil fills the picture from about 2 m (the brief: 15); dust or the cloud: 2 to 3 times the time.
 
 **The same everywhere:** crumbs, prints, wetness and dust follow from the picture's number alone; the tests compare playing, jumping, and saving + opening again to the bit. EEVEE tried (one picture, software drawing): it shows all of it.
 

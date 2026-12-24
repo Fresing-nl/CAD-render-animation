@@ -232,9 +232,12 @@ STEP, FLAT = 16, 8                 # the block grows in steps of so many cells
 MOST, HIGH = 96, 32               # cells along x and y, and up, at most
 
 
-def _blur(a, axis: int, width: float):
-    """Three boxes ≈ a bell of ``width`` cells (standard deviation)."""
-    w = max(int(round((math.sqrt(4 * width * width + 1) - 1) / 2)), 0)
+SOFT = (1, 2, 3, 5, 8, 13, 21)        # cells: the blurs there are, three boxes of this half width = a bell of ``r (r + 1)`` cells²
+#                                       (never less than one: a fresh puff is no dot)
+
+
+def _blur(a, axis: int, w: int):
+    """Three boxes of ``w`` cells to each side ≈ a bell."""
     for _ in range(3 if w else 0):
         a = np.moveaxis(a, axis, 0)
         pad = np.zeros((w + 1, *a.shape[1:]), a.dtype)
@@ -266,17 +269,22 @@ def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST):
         if not some.any() or thick <= 0:
             continue
         sumd = np.zeros((nz, n, n), F)
-        w = wide / cell
-        edges = [0.0, 0.9, 1.5, 2.4, 3.8, 6.0, 1e9]
-        for a, b in zip(edges[:-1], edges[1:]):
-            on = some & (w >= a) & (w < b)
+        # a puff's mass lies between the two blurs its own width is between: as it grows it slides from one to the next (a whole
+        # group that took the next blur in one picture made the cloud jump)
+        have = np.array([r * (r + 1.0) for r in SOFT])
+        w2 = np.clip(P[:, WIDE] / cell ** 2, have[0], have[-1])
+        lower = np.clip(np.searchsorted(have, w2, side="right") - 1, 0, len(have) - 2)
+        up = (w2 - have[lower]) / (have[lower + 1] - have[lower])
+        for level, r in enumerate(SOFT):
+            share = np.where(lower == level, 1.0 - up, np.where(lower + 1 == level, up, 0.0))
+            on = some & (share > 0)
             if not on.any():
                 continue
             part = np.zeros(nz * n * n, F)
             q = g[on]
             base = np.floor(q).astype(int)
             f = q - base
-            m = P[on, M] / F(cell ** 3)
+            m = P[on, M] * share[on] / F(cell ** 3)
             for c in range(8):
                 e = np.array([c & 1, c >> 1 & 1, c >> 2])
                 i = base + e
@@ -284,9 +292,8 @@ def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST):
                 s = np.where(e, f, 1 - f).prod(1) * m
                 part += np.bincount((i[ok, 2] * n + i[ok, 1]) * n + i[ok, 0], s[ok], nz * n * n).astype(F)
             part = part.reshape(nz, n, n)
-            mean = float(np.sqrt((P[on, WIDE]).mean())) / cell
             for ax in range(3):
-                part = _blur(part, ax, mean)
+                part = _blur(part, ax, r)
             sumd += part
         out += F(CAP * thick) * (1 - np.exp(-sumd * F(THICK[wet] / CAP)))
     if n == most:                                                                       # it runs out softly at the block's edge

@@ -312,3 +312,25 @@ def test_nothing_of_it_is_saved(sc, tmp_path):
     got = shown(s)
     assert got.keys() == want.keys() and all(np.array_equal(got[k], want[k]) for k in want)
     assert soil_example.look(s)["crumbs"] > 100
+
+
+def test_a_growing_cloud_never_softens_all_at_once():
+    """Many puffs of about one width grow a little each picture: the block follows evenly (whole groups used to take the next
+    blur in one picture – the cloud jumped in the film)."""
+    from fresing_render.core import soil_air as A
+    rng = np.random.default_rng(3)
+    P = np.zeros((300, max(A.M, A.WIDE, A.WET) + 1))
+    P[:, :3] = rng.uniform((-1.5, -1.5, 0.0), (1.5, 1.5, 0.8), (300, 3))
+    P[:, A.M], P[:, A.WET] = 1e-3, 1.0
+    cell, changes, before = 0.14, [], None
+    for w in np.linspace(0.15, 0.60, 120):
+        P[:, A.WIDE] = w * w * rng.uniform(0.98, 1.02, 300) if before is None else P[:, A.WIDE] * 0 + w * w
+        B, o = A.box(P, cell, 0.0, 1.0)
+        big = np.zeros((90, 90, 90), np.float32)
+        i = np.round(o / cell).astype(int) + 45
+        big[i[2]:i[2] + B.shape[0], i[1]:i[1] + B.shape[1], i[0]:i[0] + B.shape[2]] = B
+        if before is not None:
+            changes.append(float(np.abs(big - before).sum()))
+        before = big
+    c = np.array(changes[2:])
+    assert c.sum() > 50 and c.max() < 0.05 * c.sum(), np.round(c, 2)            # (it was a third of it all in one picture)
