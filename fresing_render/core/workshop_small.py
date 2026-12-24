@@ -424,7 +424,7 @@ class Pen:
             if c == " ":
                 x += 0.55 * high
                 continue
-            narrow = c in "I."
+            narrow, d = c in "I.", v
             for stroke in FONT.get(c, "03 43").split("|"):
                 pts = [((int(q[0]) - (2 if narrow else 0)) * w + (0.07 * high if narrow else 0.0), int(q[1]) * w)
                        for q in stroke.split()]
@@ -432,9 +432,10 @@ class Pen:
                     L = math.hypot(bx - ax, by - ay)
                     dx, dy = (bx - ax) / L * t, (by - ay) / L * t
                     e = 0.75
+                    d += 0.0004                              # strokes that cross never lie in one plane: they would flicker
                     ax2, ay2, bx2, by2 = ax - dx * e, ay - dy * e, bx + dx * e, by + dy * e
-                    self.quad([(x + ax2 + dy, z + ay2 - dx, v), (x + bx2 + dy, z + by2 - dx, v),
-                               (x + bx2 - dy, z + by2 + dx, v), (x + ax2 - dy, z + ay2 + dx, v)], m)
+                    self.quad([(x + ax2 + dy, z + ay2 - dx, d), (x + bx2 + dy, z + by2 - dx, d),
+                               (x + bx2 - dy, z + by2 + dx, d), (x + ax2 - dy, z + ay2 + dx, d)], m)
             x += (0.34 if narrow else 0.9) * high
 
 
