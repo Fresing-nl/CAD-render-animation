@@ -170,6 +170,34 @@ All the parts exist: `tasks/0863/FETCH-API.md` (asking and fetching), `PLACE-DAT
 **Tests never reach the network:** the invented samples and `tests/place_server.py`.
 **Done when:** three invented places (village with a river, harbour, dunes and beach) made with clicks, times per step for 1 and 4 km² · **six pictures at eye height and from above for the owner's OK ("WAITING FOR YOU:")**, with one thing named in each that still looks wrong · then `[full run]`, report, queued.
 
+**Report** (24 Dec 2026, Opus · High; web machine, 4 cores, no graphics card)
+
+*What there is.* **Outdoor > step 1 > Real place…**: a page with five boxes (Where, Get the map, Is this the spot?, Make, The machine), as the brief says. The parts: `blender/make_place.py` (the job), `ops_real_place.py`, `ui_real_place.py`, `core/place_fit.py`, `place_crossings.py`, `place_picture.py`; notes in `tasks/layout/0863c.md`. Everything is worked out in a thread and put down in a scene of its own; one switch brings it into the project, one Ctrl+Z takes it away.
+
+*Files outside the area, and why.* `core/place_store.py` + `blender/place_fetch.py`: the Dutch shore (0873b) had no fetch yet, brief point 5 needs one – two more servers in the table, asked for only near the coast and only when the map shows the sea in the square. `core/road_junctions.py`, `road_look.py`, `roads.py`, `terrain.py`, `water.py`, `workshop.py`, `workshop_site.py`: speed only, the results compared bit for bit with the old code (four places; the lake filling on 6,000 random grounds). `maker_water.py`: a fault from before this task – the ground beside a sea that is not at height 0 was drawn wet all over after a project was opened; fixed with a test.
+
+*The three places, clicked together in the real app* (`tasks/0863c/`, each at eye height and from above; invented maps and heights): village with a river 700 m, harbour 900 m, dunes and beach 900 m. What still looks wrong: village – houses have no windows or doors (eye height), the ground ends at the square and there are no gardens or fences (above); harbour – the quay is bare, no bollards, fenders or rails (eye), sheds are plain boxes and the sea ends in a grey line at the horizon (above); dunes – the lighthouse is a plain cylinder (eye), the waves run into the sand without breaking (above).
+
+*Times* (Blender as a module, nothing else running; no heights file, so a real one adds its reading):
+
+| Square | What was in it | In all | Worked out beside you | Put down | Longest standstill | Most memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 km² open country | 15 waters | 12 s | 4 s | 8 s | 0.3 s | 1.4 GB |
+| 1 km² dense town | 1,150 buildings, 71 streets, 72 crossings | 98 s | 68 s | 30 s | 2.1 s | 3.4 GB |
+| 4 km² country with a village | 128 buildings, 7,418 trees, 16 waters | 62 s | 21 s | 41 s | 1.5 s | 4.8 GB |
+| 4 km² dense town | about 5,000 buildings, 31,861 objects | 13.6 min | 8.6 min | 5 min | 8.5 s | 11.3 GB |
+| 9 km² country (the tester) | 221 buildings, 14,975 trees | 43 s | 20 s | 23 s | 3.7 s | 4.5 GB |
+
+In the app's own window on the test machine, which draws without a graphics card, it takes 2 to 5 times as long, and **making the sea stands still for 6 to 10 s** (0.9 s as a module): Blender builds the sea's material there. **The brief's 0.2 s is therefore not met at the very end**: the switch into the project must be one go, or an undo could land in the middle of it. To be looked at on the owner's PC.
+
+*The independent tester* (one subagent that did not write the code, real app, own server): 18 findings, among them 4 bad ones, all fixed with tests: own work (painted plants, columns, yards …) was replaced without being named; a machine with all parts hidden made the last step fail while the page said nothing had changed; a file that could not be opened left half a place in the project; those two together stopped Blender (3 of 3; its own scripts run again: gone). Also fixed: redo, the user's own stamp text and background, an own terrain taken for a place, a square out at sea, Belgium and Germany getting Dutch signs (the border is now a line, 1 to 3 km true), the Client view, a broken height file, Yandex links, leftovers after Cancel, wording. Not changed: a square within a few hundred metres of a pole asks for over a hundred files.
+
+*Found by looking at the pictures:* a quay's wall was taken for a very steep beach, so a calm sea wetted the quay 6 m in (`core/water.shore`, from before this task; test added).
+
+*Open.* Bridges and tunnels are gaps (0629e). The ground ends at the square (0863d). Not tried: Windows, a graphics card, a real fetch by this page (0863b tried the servers).
+
+*State:* built, pictures wait for the owner's OK; then `[full run]` and the queue.
+
 ---
 
 # 0863h – Real weather for a day (brief 24 Dec, lead)

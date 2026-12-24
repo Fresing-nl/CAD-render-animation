@@ -61,7 +61,7 @@ class Picture:
     def making(self, km2: float) -> str:
         """How long making the square takes, in words (six invented places from 0.5 to 4 km², measured on 4 cores)."""
         c = self.counts
-        s = 5 + 12 * km2 + 0.55 * c.get("road", 0) + 0.02 * c.get("building", 0)
+        s = 5 + 12 * km2 + 0.55 * c.get("road", 0) + 0.02 * c.get("building", 0) + 1e-5 * c.get("building", 0) ** 2
         how = "less than half a minute" if s < 28 else "about half a minute" if s < 45 else "about a minute" if s < 90 \
             else f"about {round(s / 60)} minutes"
         much = " So many buildings need over 10 GB of free memory: with less, take a smaller square." \
