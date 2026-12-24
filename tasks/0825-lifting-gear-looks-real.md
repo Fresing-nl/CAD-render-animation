@@ -119,7 +119,8 @@ here: a box removed and made again with the same name was still read in its old 
 
 **After the owner's first look (24 Dec): the welds.** The scales were steps in a round bar and looked like a dashed strip. Now a true
 fillet: it runs out into both plates, goes round the plate's corners in one go, and its fine ripples lie in the surface, under the paint,
-as on the app's own welds. Picture 9. Hanging again takes 0.01 s longer for it (three pairs, median).
+as on the app's own welds. Picture 9. Hanging again takes 0.01 s longer for it (three pairs, median). Its own `[full run]`
+[51623875620](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51623875620): 172 jobs, green at the first try.
 
 **Open.**
 - The app's master links are 14 – 28 % longer and wider for their bar than real grade 8 ones. Real sizes would move every hang: a task of its own.
