@@ -1467,6 +1467,8 @@ def read_cad(scene, item, part, update: bool = False, starts=None) -> list[str]:
     there. Returns notes for the report. Raises PathError (nothing is changed then)."""
     if index_of(scene, item) < 0:
         raise PathError("This cable is not in the list.")
+    if item.a_kind == "GROUND":
+        raise PathError("This cable comes from the ground: the app lays it, there is no CAD cable to read.")
     name = index_of(scene, item)
     was_sea = item.b_kind == "SEA"
     _STATE["busy"] += 1
@@ -3913,6 +3915,8 @@ def let_go(scene, item, which, frame=None) -> None:
     stored (Build reads it again): from the frames of a built animation, or the pose shown at the frame shown. A
     frame of an animation not built yet only sets the frame – its place is read when the animation is built (the
     pose shown is not that frame's). Raises PathError when it cannot be let go."""
+    if item.a_kind == "GROUND":
+        raise PathError("A cable into the ground lies still already: nothing of it needs letting go")
     from . import second_end
     w = _which_of(item, which)
     group = second_end.together(item, w)        # (task 0532g: a held second end and its wheel)

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 
 import bpy
@@ -41,6 +42,7 @@ BENDS = {"LAND": 15.0, "DATA": 20.0}    # x its diameter: the smallest bend a ne
 BEND_SLACK = 0.015                      # a bend drawn at its limit measures this much tighter between its points
 SLOW = 0.04                             # s: a live update that takes longer waits until the machine rests
 REST = 0.2                              # s: … this long
+DRAWN_IN = re.compile(r"(Cable .*): up to ([\d.]+) m drawn in")
 GROUND_KEPT = 3.0                       # s: the ground read while something is dragged is used again this long
 _STATE = {"last": {}, "packs": {}, "took": 0.0, "due": 0.0, "ground": {}, "solves": 0}
 
@@ -276,7 +278,7 @@ def _solve(scene, lay, its, mats: dict, keep_ground: bool = False):
         depth = np.full(len(M), float(lay.depth))
     else:                                                   # (a foot over the ground: they lie on the ground)
         depth = np.maximum(ground(mouth[:, 0], mouth[:, 1]) - mouth[:, 2], 0.0)
-    guide = L.Guide(own(mouth), float(lay.width), own(entry), arrange=lay.arrange.lower(), order=_order(lay, its),
+    guide = L.Guide(own(mouth), float(lay.width), own(entry), float(lay.radius) or None, arrange=lay.arrange.lower(), order=_order(lay, its),
                     gap=float(lay.gap))
     _STATE["solves"] += 1
     return L.lay(M, cables, guide, ground, depth, forward=f, behind=float(lay.behind), draw_from=lay.draw_from.lower())
@@ -341,14 +343,23 @@ def _say(scene, lay, its, laid, first) -> list:
                 it.length = c.length
         if problem:
             out.append(f"Cable '{paths.label(it)}' {problem}")
-    notes = [G.frames_in(n, first) for n in laid.notes]
+    notes, most = [], None
+    for n in laid.notes:                                    # (a tight bend is said by its cable; what is drawn in: the most of it)
+        got = DRAWN_IN.match(n)
+        if got is not None and (most is None or float(got[2]) > most[0]):
+            most = float(got[2]), n
+        elif got is None and " bends to a radius of " not in n:
+            notes.append(G.frames_in(n, first))
+    out += notes
+    if most is not None:                                    # (as it should be: for the panel, no warning)
+        notes.append(G.frames_in(most[1], first))
     text = json.dumps(notes)
     with paths._quiet(lay):
         if lay.problem:
             lay.problem = ""
         if lay.notes != text:
             lay.notes = text
-    return out + notes
+    return out
 
 
 def notes_of(lay) -> list:
@@ -891,6 +902,20 @@ def read_guide(scene, ob, top, foot, forward):
     return G.inside(np.concatenate(v), np.concatenate(t), top, foot, forward)
 
 
+def foot_radius(scene, ob, mouth, forward) -> float:
+    """The radius of the arc the guide's foot was drawn with, as the cables run on it (0: it has none)."""
+    best = 0.0, 0.05
+    for o in guide_bodies(scene, ob):
+        axes = np.array(o.data.get("fr_axes", ()), float).reshape(-1, 7)
+        m = np.array(paths._world(o))
+        for row in axes:
+            c, d = m[:3, :3] @ row[:3] + m[:3, 3], P._unit(m[:3, :3] @ row[3:6])
+            up, along = float(c[2] - mouth[2]), float((c - mouth) @ forward)
+            if abs(float(d[2])) < 0.1 and abs(float(d @ forward)) < 0.1 and 0.3 < up and abs(along) < best[1] * up:
+                best = up, abs(along) / up
+    return round(best[0], 4)
+
+
 def _box_of(ob) -> list:
     c = np.array([tuple(v) for v in ob.bound_box])
     return [*c.min(axis=0), *c.max(axis=0)]
@@ -957,6 +982,7 @@ def add(scene, picks, guide, top, foot, thickness: float, kind: str = "LAND", na
         lay.guide, lay.guide_uid = guide, paths._uid(guide)
         lay.entry, lay.mouth, lay.guide_box = _local(guide, entry), _local(guide, mouth), _box_of(guide)
         lay.width = max(math.floor(width * 1000.0) / 1000.0, 0.01)
+        lay.radius = foot_radius(scene, guide, mouth, f)
     lname = lay.name
     try:
         return _make(scene, lname, picks, thickness, kind, name)
@@ -1290,6 +1316,30 @@ def on_tiles(*_args, **_kw) -> None:
         del _STATE["last"][key]
     if not bpy.app.background and not paths._baked(scene):
         _later()
+
+
+# ------------------------------------------------------------------------------------------------- the 3D page
+
+WEB_TOL = 0.004                         # m: the page's line lies this near the cable
+
+
+def web_count(scene, ob) -> int:
+    """How many rings the 3D page draws this cable with, the same in every picture (0: it is no such cable, or never moves)."""
+    it = next((it for it in scene.fresing.cables if is_ground(it) and it.part == ob), None)
+    p = pack_of(scene, it) if it is not None and paths._usable(scene, it) else None
+    if p is None or len(p.table) < 2:
+        return 0
+    return max(len(G.simple(p.at(f)[0], WEB_TOL)) for f in range(0, len(p.table), 4)) + 4
+
+
+def web_rows(points, n: int) -> np.ndarray:
+    """Which ``n`` of a picture's points the page draws (the last one again and again when fewer are enough)."""
+    tol = WEB_TOL
+    k = G.simple(points, tol)
+    while len(k) > n:
+        tol *= 1.5
+        k = G.simple(points, tol)
+    return np.concatenate([k, np.full(n - len(k), len(points) - 1)])
 
 
 # ------------------------------------------------------------------------------------------------- the clash check

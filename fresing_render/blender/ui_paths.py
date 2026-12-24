@@ -12,7 +12,7 @@ from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core import units_text as ut
 from ..core.words import plural
-from . import joints, ops_drawn, ops_paths, paths, second_end
+from . import joints, ops_drawn, ops_paths, paths, second_end, ui_paths_ground
 from .ops_flex import _name
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, split_props,
                  steps, where, wrap)
@@ -170,6 +170,8 @@ def end_text(item, end: str) -> tuple[str, bool]:
     part = getattr(item, key + "_part")
     wheels = [c for c in item.contacts if c.kind in paths.SHAPING]
     near = wheels[0 if key == "a" else -1].name if wheels else ""
+    if item.a_kind == "GROUND":                 # (task 0870b)
+        return ("Start: lies on the ground before the machine" if key == "a" else "End: goes into the ground"), False
     if key == "b" and item.b_kind == "SEA":
         return f"End: into the sea from {near}" if near else "End: into the sea", False
     if getattr(item, key + "_kind") == "WHEEL" and near:
@@ -275,7 +277,7 @@ def _end_row(layout, context, cb, end: str) -> None:
     text, alert = end_text(cb, end)
     row = layout.row(align=True)
     wrap(row.column(), context, text, inset=88, alert=alert)
-    if end == "B" and cb.b_kind == "SEA":       # (set in the fold Into the sea)
+    if end == "B" and cb.b_kind == "SEA" or cb.a_kind == "GROUND":       # (set in the folds Into the sea, … the ground)
         return
     op = row.operator("fresing.cable_end", text="", icon="EYEDROPPER")
     op.end, op.free = end, False
@@ -393,17 +395,17 @@ def _contact_details(layout, context, cb, index: int) -> None:
         col.label(text="Has no joint: it does not turn")
     else:
         col.label(text="Does not turn")
-    if ct.kind in paths.LATER_KINDS:            # (task 0762: a wheel the cable reaches only later)
+    if ct.kind in paths.LATER_KINDS and cb.a_kind != "GROUND":           # (task 0762: a wheel the cable reaches only later)
         on = paths.reaches_later(ct)
         box.operator("fresing.cable_contact_later", text="Only when the cable reaches it",
                      icon="CHECKBOX_HLT" if on else "CHECKBOX_DEHLT", emboss=False)
-    if ct.kind == "SHEAVE":                     # (task 0125: a sheave head that turns to its wire)
+    if ct.kind == "SHEAVE" and cb.a_kind != "GROUND":                    # (task 0125: a sheave head that turns to its wire)
         split_props(box).prop_search(ct, "swivel", scene.fresing, "joints", text="Swivel")
     if ct.note:
         gap = ct.note.startswith(GAP_NOTE) or (ct.note.startswith(paths.SHARED) and "ONE groove" not in ct.note)
         wrap(box, context, ct.note[:1].upper() + ct.note[1:], icon="INFO" if gap else "ERROR", inset=12,
              alert=not gap)
-    if ct.kind in paths.SHAPING:
+    if ct.kind in paths.SHAPING and cb.a_kind != "GROUND":
         _hold_rows(box, context, cb, index)     # (task 0532g)
         if ct.let_go_frame >= 0:                # (task 0082)
             _let_go_row(box, context, cb, str(index), "It")
@@ -637,13 +639,16 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
                                 "A cable in the CAD model: click it in the 3D view",
                                 "Press 'Add cable': the app reads what it runs over and makes all of that "
                                 "turn with it",
-                                f"Give it a speed: in {where('animation')} add the step 'Run motor', speed in "
+                                "Cables a driving machine lays into the ground: open the fold From / into the ground",
+                              f"Give it a speed: in {where('animation')} add the step 'Run motor', speed in "
                                 "m/min, then press Build & play"],
               key="fr_how_cables", used=bool(len(s.cables)))
         gap(layout)
         if not len(s.cables):
             _speed_from(layout, scene)
             _add_buttons(layout, scene, first=True)
+            gap(layout)
+            ui_paths_ground.ground_fold(layout, context, None)
             return
 
         # -- the list
@@ -660,6 +665,7 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         cb = paths.active(scene)
         if cb is None:
             return
+        ground = cb.a_kind == "GROUND"          # (task 0870b: its machine gives it its speed, no sea, no loose ends)
         gap(layout)
         wrap(layout, context, paths.label(cb), icon=ICON)
         text, level = paths.status(scene, cb)
@@ -673,7 +679,7 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
             wrap(layout, context, text[:1].upper() + text[1:], icon=LEVEL_ICONS[level])
 
         # -- its speed
-        if cb.joint and joints.find(scene, cb.joint) is not None:
+        if cb.joint and joints.find(scene, cb.joint) is not None and not ground:
             gap(layout)
             wrap(layout, context, f"Cable speed: joint '{cb.joint}'", icon="FORCE_VORTEX")
             layout.prop(cb, "keep_tight", text="Winch keeps it tight")
@@ -719,7 +725,9 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
                 col.prop(cb, "yarn_angle", text="Lay angle")
                 col.prop(cb, "yarn_color", text="Yarn colour")
                 col.prop(cb, "wear", text="Wear")
-        if cb.drawn:                            # task 0240: drawn by clicking – the CAD part it may replace
+        if ground:
+            pass
+        elif cb.drawn:                          # task 0240: drawn by clicking – the CAD part it may replace
             from .ui_flex import _replaces_rows
             _replaces_rows(layout, context, cb, "CABLE")
         else:
@@ -746,9 +754,11 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         _second_end_row(layout, context, cb)
         _end_row(layout, context, cb, "B")
 
-        # -- into the sea, things on the cable (task 0081)
+        # -- into the sea, things on the cable (task 0081); from the ground, into the ground (task 0870b)
         gap(layout)
-        _sea_fold(layout, context, cb)
+        if not ground:
+            _sea_fold(layout, context, cb)
+        ui_paths_ground.ground_fold(layout, context, cb)
         gap(layout)
         _along_fold(layout, context, cb)
 
@@ -762,6 +772,8 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
                 UF.prop(col, cb, "a_free", text="Free at start")
             if cb.b_free_end and cb.b_kind != "SEA":
                 UF.prop(col, cb, "b_free", text="Free at end")
+            if ground:
+                return
             col = body.column(align=True)
             col.prop(cb, "reverse", text="Runs the other way")
             col.prop(cb, "still", text="Stays as drawn")

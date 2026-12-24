@@ -1,0 +1,409 @@
+"""Cables from the ground into the ground, in Blender without a window (task 0870b): the set-up by clicks, Build, what is drawn
+against the numbers, live posing, the settings, save, model update, copy, removal, the 3D page. The sums: tests/test_land_lay.py,
+tests/test_ground_cable.py; the clicks in a window: tools/ui_test_ground_cables.py."""
+
+import json
+import math
+import os
+import struct
+import sys
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+import addon_utils  # noqa: E402
+
+import fresing_render  # noqa: E402
+from fresing_render.blender import (animation, build, drive, ground_cable_example as EX, ground_drag as GD, joints,  # noqa: E402
+                                    ops_paths_ground as OPS, paths, paths_ground as PG, paths_riders, paths_sea, workspaces)
+
+DATA = os.path.join(os.path.dirname(__file__), "data")
+_KEPT = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def addon():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+def fresh():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, EX.MODEL), quality="draft") == {"FINISHED"}
+    scene = bpy.context.scene
+    workspaces.switch(scene, "All functions")
+    return scene, build.model_roots(scene)[0]
+
+
+def on_floor():
+    """The machine on the empty scene's floor with its five cables; nothing drives it."""
+    scene, root = fresh()
+    EX.add_cables(scene)
+    return scene, root
+
+
+@pytest.fixture(scope="module")
+def film(tmp_path_factory):
+    """The example built and saved once: its file."""
+    if "film" not in _KEPT:
+        scene, root = fresh()
+        got = EX.set_up_test(scene, root)
+        _KEPT["warnings"] = animation.bake(scene, got["animation"])["warnings"]
+        _KEPT["film"] = str(tmp_path_factory.mktemp("film") / "film.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=_KEPT["film"])
+    return _KEPT["film"]
+
+
+def opened(path):
+    bpy.ops.wm.open_mainfile(filepath=path)
+    return bpy.context.scene
+
+
+def cables(scene):
+    return [it for it in scene.fresing.cables if PG.is_ground(it)]
+
+
+def drawn(scene, it):
+    """(middle of each ring, its metres) as Blender draws the cable now, world."""
+    ob = it.part.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ob.to_mesh()
+    co, a = np.empty(3 * len(me.vertices), np.float32), np.empty(3 * len(me.vertices), np.float32)
+    me.vertices.foreach_get("co", co)
+    me.attributes["fr_cable"].data.foreach_get("vector", a)
+    ob.to_mesh_clear()
+    m = np.array(it.part.matrix_world)
+    n = len(co) // 3 // paths.SIDES
+    ring = (co.reshape(-1, 3)[:n * paths.SIDES] @ m[:3, :3].T + m[:3, 3]).reshape(n, paths.SIDES, 3)
+    return ring.mean(axis=1), a.reshape(-1, 3)[:n * paths.SIDES, 2].reshape(n, paths.SIDES)[:, 0], ring
+
+
+def check_drawn(scene):
+    for it in cables(scene):
+        pts, s = PG.shape_now(scene, it)
+        mid, at, ring = drawn(scene, it)
+        assert len(mid) == len(pts) and np.abs(mid - pts).max() < 1e-4 and np.abs(at - s).max() < 1e-4
+        assert np.linalg.norm(ring - mid[:, None], axis=2)[0].mean() == pytest.approx(0.5 * it.diameter, rel=1e-3)
+
+
+def place_at(pts, s, metres):
+    return np.array([np.interp(metres, s, pts[:, k]) for k in range(3)])
+
+
+# ---- the film -----------------------------------------------------------------------------------------------------------
+
+def test_five_cables_of_three_thicknesses_over_a_bend_with_a_change_of_depth(film):
+    scene = opened(film)
+    assert _KEPT["warnings"] == []
+    assert sorted({round(it.diameter, 3) for it in cables(scene)}) == [0.06, 0.10, 0.12] and len(cables(scene)) == 5
+    got = EX.test_check(scene)
+    assert got["cables"] == 5 and got["drawn"] < 1e-3 and got["still"] < 1e-3
+    assert 1.1 < got["deep"] < 1.3 and got["went"] > 30.0
+    assert all(paths.status(scene, it)[1] == "OK" for it in cables(scene))
+    lay = PG.lays(scene)[0]
+    assert "drive" in PG.mover_words(scene, lay) and [r.cable for r in lay.order] == [f"Cable {k}" for k in range(1, 6)]
+
+
+def test_what_lies_in_the_ground_never_moves_and_no_two_cables_touch(film):
+    scene = opened(film)
+    last = scene.frame_end
+    ends = {}
+    for f in (last, last - 40, last - 120):
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        for it in cables(scene):
+            pts, s = PG.shape_now(scene, it)
+            lies = s[-1] - 25.0                             # far behind the machine at all three pictures
+            ends.setdefault(it.name, []).append(np.array([place_at(pts, s, m) for m in np.linspace(lies, s[-1] - 2.0, 12)]))
+    for name, got in ends.items():
+        for q in got[1:]:
+            assert np.abs(q - got[0]).max() < 5e-3, name
+    scene.frame_set(last)
+    its = cables(scene)
+    lines = []
+    for it in its:
+        pts, s = PG.shape_now(scene, it)
+        lines.append(np.array([place_at(pts, s, m) for m in np.arange(0.0, s[-1], 0.05)]))
+    for i in range(len(its)):
+        for j in range(i):
+            d = min(np.linalg.norm(lines[j] - p, axis=1).min() for p in lines[i][::4])
+            assert d > 0.5 * (its[i].diameter + its[j].diameter) - 0.004
+
+
+def test_its_wheels_turn_as_the_cable_runs_over_them(film):
+    scene = opened(film)
+    lay = PG.lays(scene)[0]
+    its = PG._usable(scene, lay)
+    places, first = PG._stored(scene, lay, its)
+    laid = PG._solve(scene, lay, its, places)
+    seen = 0
+    for it, c in zip(its, laid.cables):
+        w = it.contacts[0]
+        if w.kind != "SHEAVE":
+            continue
+        seen += 1
+        j = joints.find(scene, w.joint)
+        for f in (1, 120, 333, scene.frame_end):
+            scene.frame_set(f)
+            assert joints.get_value(j) == pytest.approx(float(c.turn[f - first, 0]), abs=2e-3)
+        frame = np.array(j.motion.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world)
+        assert abs(math.degrees(joints.get_value(j))) > 700.0 and np.isfinite(frame).all()
+    assert seen == 2                                        # the two outer ones are round all the way; quadrants stand still
+
+
+def test_the_way_goes_on_under_the_water_line(film):
+    """The beach falls under the water at z -0.8: the cable has no kink, gap or jump in its metres there."""
+    scene = opened(film)
+    scene.frame_set(scene.frame_end)
+    bpy.context.view_layer.update()
+    for it in cables(scene):
+        mid, s, _r = drawn(scene, it)
+        d = np.linalg.norm(np.diff(mid, axis=0), axis=1)
+        assert np.abs(np.diff(s) - d).max() < 0.02 and mid[:, 2].min() < -1.5
+        p = np.array([place_at(mid, s, m) for m in np.arange(1.0, s[-1] - 1.0, 0.2)])
+        t = np.diff(p, axis=0)
+        t /= np.linalg.norm(t, axis=1)[:, None]
+        turn = np.degrees(np.arccos(np.clip((t[1:] * t[:-1]).sum(axis=1), -1.0, 1.0)))
+        assert turn.max() < np.degrees(0.2 / (0.9 * it.mbr)) + 1.0
+
+
+def test_saved_and_opened_again_it_is_the_same(film):
+    scene = opened(film)
+    was = {}
+    for f in (1, 200, scene.frame_end):
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        check_drawn(scene)
+        was[f] = [drawn(scene, it)[0] for it in cables(scene)]
+    assert PG.rebuild_all(scene) == []                      # … and worked out again from the places it kept
+    for f, lines in was.items():
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        for it, line in zip(cables(scene), lines):
+            now = drawn(scene, it)[0]
+            assert now.shape == line.shape and np.abs(now - line).max() < 1e-4
+
+
+def test_a_setting_changed_after_build_needs_no_second_pass(film):
+    scene = opened(film)
+    lay = PG.lays(scene)[0]
+    lay.depth_from, lay.depth = "TYPED", 0.5
+    scene.frame_set(scene.frame_end)
+    assert not lay.problem and EX.test_check(scene, [scene.frame_end])["deep"] == pytest.approx(0.5, abs=0.06)
+    animation.clear_keys(scene)
+    assert PG.PLACES not in lay and all(it.moving for it in cables(scene))
+    check_drawn(scene)
+
+
+def test_the_3d_page_shows_them_running(film, tmp_path):
+    from fresing_render.blender import web3d
+    scene = opened(film)
+    scene.frame_end = 60                                    # (the export's time goes with the pictures)
+    out = str(tmp_path / "a.glb")
+    web3d.export(scene, out, size=512, animation=True, page=False, light="LIVE")
+    raw = open(out, "rb").read()
+    g = json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
+    tubes = [n["extras"]["fr_tube"] for n in g["nodes"] if "fr_tube" in n.get("extras", {})]
+    assert len(tubes) == 5 and all(t["k"] > 10 and 50 < t["n"] < 400 for t in tubes)
+
+
+# ---- posing and settings ------------------------------------------------------------------------------------------------
+
+def test_the_cables_follow_the_machine_live():
+    scene, root = on_floor()
+    check_drawn(scene)
+    was = [PG.shape_now(scene, it)[0].copy() for it in cables(scene)]
+    root.location.x += 1.5
+    bpy.context.view_layer.update()
+    paths.refresh(scene)
+    bpy.context.view_layer.update()
+    for it, old in zip(cables(scene), was):
+        now, _s = PG.shape_now(scene, it)
+        assert now[:, 2].max() == pytest.approx(old[:, 2].max(), abs=1e-3)
+        assert now[int(np.argmax(now[:, 2])), 0] - old[int(np.argmax(old[:, 2])), 0] == pytest.approx(1.5, abs=0.02)
+    check_drawn(scene)
+
+
+def test_width_order_and_pile():
+    scene, _root = on_floor()
+    lay = PG.lays(scene)[0]
+    assert lay.width == pytest.approx(0.8, abs=2e-3) and lay.radius == pytest.approx(2.4, abs=0.02)
+    lay.width = 0.3
+    assert any("2 layers" in t or "3 layers" in t for t in PG.notes_of(lay)) and not lay.problem
+    lay.width = 0.05                                        # no cable fits: they stay as they were drawn, and it says so
+    assert lay.problem and all(paths.status(scene, it)[1] == "ERROR" for it in cables(scene))
+    lay.width = 0.8
+    assert not lay.problem and not PG.notes_of(lay)
+    lay.arrange = "OVER"
+    low = [float(PG.shape_now(scene, it)[0][-3, 2]) for it in cables(scene)]
+    assert len({round(z, 2) for z in low}) == 5 and [r.cable for r in lay.order][0]
+    lay.arrange = "BESIDE"
+    assert PG.move_in_order(scene, lay, 0, up=False) and lay.own_order and lay.order[0].cable == "Cable 2"
+    y = {it.name: float(PG.shape_now(scene, it)[0][-3, 1]) for it in cables(scene)}
+    assert y["Cable 2"] > y["Cable 1"] > y["Cable 3"]
+    lay.own_order = False
+    assert [r.cable for r in lay.order] == [f"Cable {k}" for k in range(1, 6)]
+    cables(scene)[2].diameter = 0.09
+    assert PG.shape_now(scene, cables(scene)[2])[0][:, 2].max() == pytest.approx(4.7 + 0.045, abs=0.004)
+
+
+def test_depth_is_the_guides_foot_or_typed():
+    scene, _root = on_floor()
+    lay = PG.lays(scene)[0]
+    it = cables(scene)[0]
+    assert PG.shape_now(scene, it)[0][-1, 2] == pytest.approx(0.05, abs=0.01)     # the foot stands over the ground: they lie on it
+    lay.depth_from, lay.depth = "TYPED", 1.0
+    assert PG.shape_now(scene, it)[0][-1, 2] == pytest.approx(-0.95, abs=0.01)
+    lay.behind = 5.0
+    short = it.length
+    lay.behind = 30.0
+    assert it.length > short + 20.0
+
+
+def test_what_rides_along_is_no_ground():
+    """The machine drives on the ground its cables lie on, never over them; they lie on the ground, never on the machine."""
+    scene, root = on_floor()
+    g = GD.Ground(scene, GD.members(scene, [root]))
+    names = {ob.name for ob, _i in g.objs}
+    assert not names & {it.part.name for it in cables(scene)}
+    for it in cables(scene):
+        assert PG.shape_now(scene, it)[0][0, 2] == pytest.approx(0.5 * it.diameter, abs=1e-3)
+
+
+# ---- changes to the project ---------------------------------------------------------------------------------------------
+
+def test_refusals_say_why_and_leave_nothing():
+    scene, _root = fresh()
+    s = scene.fresing
+    joints_were = len(s.joints)
+    guide, w = EX.named(scene, "CABLE GUIDE"), EX.wheel(scene, 1.04)
+    top = (EX.WHEEL[0], 1.04, EX.WHEEL[1] + EX.WHEEL[2])
+    with pytest.raises(paths.PathError):                    # not a wheel
+        PG.add(scene, [(EX.named(scene, "CABIN"), (5.0, 2.3, 3.0))], guide, EX.TOP, EX.FOOT, 0.1)
+    with pytest.raises(paths.PathError, match="cannot be read as a guide"):       # its foot over its top
+        PG.add(scene, [(w, top)], guide, EX.FOOT, EX.TOP, 0.1)
+    with pytest.raises(paths.PathError):                    # a cabin is no guide
+        PG.add(scene, [(w, top)], EX.named(scene, "CABIN"), (5.0, 2.86, 3.0), (5.0, 2.86, 2.9), 0.1)
+    with pytest.raises(paths.PathError, match="wide"):      # thicker than the guide
+        PG.add(scene, [(w, top)], guide, EX.TOP, EX.FOOT, 0.9)
+    assert not len(s.cables) and not len(PG.lays(scene)) and len(s.joints) == joints_were
+    it, _n = PG.add(scene, [(w, top)], guide, EX.TOP, EX.FOOT, 0.1)
+    lay = PG.lays(scene)[0]
+    with pytest.raises(paths.PathError, match="already"):
+        PG.add_next(scene, lay, [(w, top)], 0.1)
+    assert len(s.cables) == 1 and len(lay.order) == 1
+    for call in (lambda: paths.set_end(scene, it, "A", w), lambda: paths.let_go(scene, it, "a"),
+                 lambda: paths_sea.add_sea_end(scene, it), lambda: paths.remove_contact(scene, it, 0),
+                 lambda: paths.read_cad(scene, it, it.part)):
+        with pytest.raises(paths.PathError):
+            call()
+    with pytest.raises(paths_riders.RiderError):
+        paths_riders.add(scene, it, [w])
+
+
+def test_one_out_of_the_middle_the_others_close_up_and_the_last_takes_all():
+    scene, _root = on_floor()
+    s = scene.fresing
+    y = float(PG.shape_now(scene, cables(scene)[4])[0][-1, 1])
+    paths.remove(scene, 2)
+    lay = PG.lays(scene)[0]
+    assert [r.cable for r in lay.order] == ["Cable 1", "Cable 2", "Cable 4", "Cable 5"]
+    assert abs(float(PG.shape_now(scene, cables(scene)[3])[0][-1, 1]) - y) > 0.02
+    s.cables[0].enabled = False
+    assert [it.name for it in PG._usable(scene, lay)] == ["Cable 2", "Cable 4", "Cable 5"]
+    s.cables[0].enabled = True
+    while len(s.cables):
+        paths.remove(scene, 0)
+    assert not len(PG.lays(scene)) and not len(s.joints)
+    assert not [o for o in bpy.data.objects if "FR cable shapes" in o.name and o.users]
+
+
+def test_names_go_along():
+    scene, root = on_floor()
+    d = drive.add(scene, root, EX.WAY)
+    lay = PG.lays(scene)[0]
+    lay.mover = d.name
+    d.name = "Site drive"
+    cables(scene)[1].name = "North"
+    assert lay.mover == "Site drive" and [r.cable for r in lay.order][1] == "North" and PG.mover(scene, lay) == root
+    lay.mover = "Nobody"
+    assert "Nobody" in paths.status(scene, cables(scene)[0])[0]
+    lay.mover = ""
+    assert paths.status(scene, cables(scene)[0])[1] == "OK"
+
+
+def test_wheels_come_and_go():
+    scene, _root = fresh()
+    w = EX.wheel(scene, 1.04)
+    top = (EX.WHEEL[0], 1.04, EX.WHEEL[1] + EX.WHEEL[2])
+    PG.add(scene, [(w, top)], EX.named(scene, "CABLE GUIDE"), EX.TOP, EX.FOOT, 0.1)
+    it = scene.fresing.cables[0]
+    high = float(PG.shape_now(scene, it)[0][:, 2].max())
+    side = it.contacts[0].side
+    try:
+        paths.flip_contact(scene, it, 0)                    # under the wheel, where there is a way …
+        assert it.contacts[0].side == -side and float(PG.shape_now(scene, it)[0][:, 2].max()) < high - 1.0
+        paths.flip_contact(scene, it, 0)
+    except paths.PathError:                                 # … else refused, and it lies as it lay
+        pass
+    assert it.contacts[0].side == side and float(PG.shape_now(scene, it)[0][:, 2].max()) == pytest.approx(high, abs=1e-6)
+    assert paths.status(scene, it)[1] == "OK" and len(it.contacts) == 1
+    check_drawn(scene)
+
+
+def test_a_new_revision_with_bigger_wheels_and_a_longer_guide(tmp_path):
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+    import make_test_ground_cables as M
+    new = str(tmp_path / EX.MODEL)
+    M.write(new, True)
+    scene, root = on_floor()
+    lay = PG.lays(scene)[0]
+    entry = tuple(lay.entry)
+    assert bpy.ops.fresing.import_step(filepath=new, quality="draft", update_root=root.name) == {"FINISHED"}
+    lay = PG.lays(scene)[0]
+    its = cables(scene)
+    assert len(its) == 5 and all(paths.status(scene, it)[1] == "OK" for it in its), [paths.status(scene, it) for it in its]
+    for it, (_y, thick, _k) in zip(its, EX.LANES):
+        assert it.contacts[0].surface == pytest.approx(2.1, abs=2e-3)
+        assert PG.shape_now(scene, it)[0][:, 2].max() == pytest.approx(EX.WHEEL[1] + 2.1 + 0.5 * thick, abs=0.004)
+    assert lay.entry[2] == pytest.approx(entry[2] + 0.06, abs=0.02)
+    check_drawn(scene)
+
+
+def test_a_copied_machine_says_its_cables_stay():
+    from fresing_render.blender import copy as CP
+    scene, root = on_floor()
+    got = CP.paste(scene, [root])
+    assert sum("Cable" in t and "not copied" in t for t in got["left"]) == 5 and len(scene.fresing.cables) == 5
+    check_drawn(scene)
+
+
+def test_undo_brings_a_cable_back():
+    scene, _root = on_floor()
+    bpy.ops.ed.undo_push(message="Five")
+    paths.remove(scene, 0)
+    bpy.ops.ed.undo_push(message="Four")
+    if not bpy.ops.ed.undo.poll():
+        pytest.skip("no undo in this Blender")
+    bpy.ops.ed.undo()
+    scene = bpy.context.scene
+    assert len(cables(scene)) == 5 and len(PG.lays(scene)[0].order) == 5
+    bpy.context.view_layer.update()
+    check_drawn(scene)
+
+
+def test_the_words_of_the_panel():
+    scene, _root = on_floor()
+    from fresing_render.blender import ui_paths
+    it = cables(scene)[0]
+    assert ui_paths.end_text(it, "A") == ("Start: lies on the ground before the machine", False)
+    assert ui_paths.end_text(it, "B") == ("End: goes into the ground", False)
+    assert ui_paths.short_status(scene, it) == ("", False) and ui_paths.pass_word(scene, it, 0) == "over"
+    assert "(5 cables in it)" in OPS.said(scene, it)
+    it.mbr = 3.0
+    PG.rebuild(scene, PG.lays(scene)[0])
+    assert ui_paths.short_status(scene, cables(scene)[0]) == ("tight bend", True) or paths.status(scene, cables(scene)[0])[1] == "WARN"

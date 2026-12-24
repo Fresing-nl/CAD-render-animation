@@ -4197,6 +4197,7 @@ class FRGroundLay(bpy.types.PropertyGroup):
     entry: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the guide's top, in the guide's own numbers
     mouth: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))      # the middle of the slot's bottom where they come out
     guide_box: FloatVectorProperty(size=6, default=(0.0,) * 6)       # the guide's box when it was clicked (its own numbers)
+    radius: FloatProperty(default=0.0)                               # of the arc at its foot, read from it (0: as the cables bend)
     mover: StringProperty(
         name="Machine moves by", default="", update=_lay_changed, search=_lay_movers,
         description="The drive or the joint that moves the machine over the ground. Empty: the app takes the one its guide and "

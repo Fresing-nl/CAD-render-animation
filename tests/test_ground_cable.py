@@ -48,3 +48,46 @@ def test_a_picture_number_becomes_a_frame():
     text = "Cable 1 bends to 1.88 m (picture 12)."
     assert G.frames_in(text, 25) == "Cable 1 bends to 1.88 m (frame 36)."
     assert G.frames_in(text, None) == "Cable 1 bends to 1.88 m."
+
+
+# ---- a clicked guide ------------------------------------------------------------------------------------------------
+
+def _plate(a, b, c, d):
+    return np.array([a, b, c, d], float), np.array([[0, 1, 2], [0, 2, 3]])
+
+
+def _box(lo, hi):
+    """(points, triangles) of a closed box."""
+    x = np.array([[(lo, hi)[(k >> a) & 1][a] for a in range(3)] for k in range(8)], float)
+    q = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+    return x, np.array([t for a, b, c, d in q for t in ((a, b, c), (a, c, d))])
+
+
+def _guide(turn=0.0, shift=(0.0, 0.0, 0.0)):
+    """Two side plates 0.6 m apart, open at the front and the back, 2 m high: a guide."""
+    parts = [_box((-1.0, s * 0.31 - 0.01, 0.0), (0.0, s * 0.31 + 0.01, 2.0)) for s in (1, -1)]
+    v = np.concatenate([p[0] for p in parts])
+    t = np.concatenate([parts[0][1], parts[1][1] + 8])
+    c, s = np.cos(turn), np.sin(turn)
+    R = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+    return v @ R.T + shift, t, R
+
+
+@pytest.mark.parametrize("turn", [0.0, 0.7, 2.5])
+def test_a_guide_is_read_from_a_click_at_its_top_and_its_foot(turn):
+    at = np.array([40.0, -7.0, 1.0])
+    v, t, R = _guide(turn, at)
+    top, foot = R @ [-0.2, 0.32, 1.95] + at, R @ [-0.8, 0.32, 0.1] + at
+    entry, mouth, width = G.inside(v, t, top, foot, R @ [1.0, 0.0, 0.0])
+    assert width == pytest.approx(0.6, abs=2e-3)
+    for p in (entry, mouth):
+        assert abs(float((p - at) @ (R @ [0.0, 1.0, 0.0]))) < 2e-3       # in the middle between the plates
+    assert entry[2] - mouth[2] > 1.5
+    assert G.inside(v, t, foot, top, R @ [1.0, 0.0, 0.0]) is None or \
+        G.inside(v, t, foot, top, R @ [1.0, 0.0, 0.0])[0][2] < 1.5       # (upside down: no guide, or said by the app)
+
+
+def test_a_cut_through_a_box_is_its_outline():
+    v, t = _box((0.0, 0.0, 0.0), (1.0, 2.0, 3.0))
+    s = G.section(v, t, np.array([0.5, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]))
+    assert np.linalg.norm(s[:, 1] - s[:, 0], axis=1).sum() == pytest.approx(10.0) and np.abs(s[..., 0] - 0.5).max() < 1e-12
