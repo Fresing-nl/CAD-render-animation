@@ -89,7 +89,11 @@ hand (GitHub runs the PC-check line there).
 **For you, in this order:** 1. "Gap test - print this first": type the gap that turned well in the window. 2. One track set with its pivot, and
 the crane. 3. The big pieces.
 
-**Runs on GitHub:** two full runs. The first was red: my own – the result window drawn before anything was made,
+**Runs on GitHub:** four full runs. The first was red: my own – the result window drawn before anything was made,
 the guide section in a file of its own, a recorded list – and two not from this task (the workshop generator's time box, the crane
 set-up window after a fixed 3 s); the second green (174 jobs, 14.4 min). It also brings the search word "sea waves", whose guide test
-turned train 0.2.661 red. **Subagents:** one (the tester). **Model · effort:** Opus · High, right for this one (new geometry).
+turned train 0.2.661 red. **Sent back once** by the train (24 Dec): this task's lines in section 3 of `CLAUDE.md` met other tasks'.
+`main` merged, its `CLAUDE.md` taken, the lines moved to `tasks/layout/0871.md`. Third full run 51619845343 (merged code) red: `heavy.web3d_turn`
+(Chromium did not start in 30 s; green when run again) and the real-app test `locations`, twice – a real cause, not chance: `liftingmake` leaves its
+temporary folder in the settings, and this task's new tests made the planner put it before `locations`. `tools/ci_real_app.py` now gives
+`locations` a first start of its own, as `start` has; fourth full run 51628743819 green (175 jobs; 54 min, GitHub was busy). **Subagents:** one (the tester). **Model · effort:** Opus · High, right for this one (new geometry).
