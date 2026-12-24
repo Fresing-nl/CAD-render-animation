@@ -34,6 +34,7 @@ FRONT_SHARE = (0.35, 1.5)  # … and between these many radians of the wave
 TROUGH = 0.42            # a breaking wave's trough: this share of its amplitude under the middle
 STAYS = 3.6              # s: the foam behind a breaker thins out over this time
 SHEET = 0.22             # m: the water that runs up the beach is about this thick at most
+LOW = (0.10, 0.35)       # m: a wave on the beach under the first is no white water, over the second it is as in the surf
 ROUGH = 0.16             # the roller's lumps, x the wave's height
 EXTRA = ("water", "way", "edge")      # the tiles after the groups'
 
@@ -154,7 +155,7 @@ def drawn(F, atlas: Atlas, x, y, t, bed) -> dict:
 
     ``z``: the long waves' water, m above the still level; ``dx``, ``dy``: how far the point is pushed sideways; ``deep``:
     the water's depth there (under 0: the ground is dry); ``roller`` / ``trail``: white water 0 … 1; ``ahead``: metres
-    ahead of (−: behind) the crest; ``fade``, ``short``: ``Atlas``."""
+    ahead of (−: behind) the crest; ``edge``: 1 at the edge of the water on the beach; ``fade``, ``short``: ``Atlas``."""
     G = atlas.groups
     fade, sat, white, h0 = F.tile(G, x, y)
     ux, uy, k, short = F.tile(G + 1, x, y)
@@ -203,9 +204,10 @@ def drawn(F, atlas: Atlas, x, y, t, bed) -> dict:
     # 3. white water
     age = s / atlas.omega
     dense = F.most(front, 1.0 - F.smooth(age, 0.25, 1.1))
-    roller = brk * dense
+    froth = brk * (1.0 - on * (1.0 - F.smooth(2.0 * A, *LOW)))       # a ripple that runs over the wet sheet stays clear
+    roller = froth * dense
     behind = F.exp(-1.0 * age / STAYS)
-    trail = F.most(F.most(brk * 0.92, F.smooth(white, 0.55, 1.0) * F.smooth(h, 0.05, 0.6) * 0.75) * behind, white * 0.22)
+    trail = F.most(F.most(froth * 0.92, F.smooth(white, 0.55, 1.0) * F.smooth(h, 0.05, 0.6) * 0.75) * behind, white * 0.22)
     ahead = (F.mod(s + math.pi, 2.0 * math.pi) - math.pi) * -1.0 / k
     lumps = F.noise(ahead, x * uy - y * ux, t * 1.6, 3.0, 0.9, 3.0)
     wave = wave + lumps * roller * ROUGH * 2.0 * A
@@ -214,6 +216,8 @@ def drawn(F, atlas: Atlas, x, y, t, bed) -> dict:
     deep = mean + wave - bed
     thin = SHEET * (1.0 - F.exp(-1.0 * F.most(deep, 0.0) / SHEET)) + F.least(deep, 0.0)
     deep = F.most(deep + (thin - deep) * on, -0.4)
-    return {"z": bed + deep, "dx": push * ux, "dy": push * uy, "deep": deep, "roller": roller, "trail": trail,
+    # the water's edge, where foam gathers: not the trough of a wave that runs over the wet sheet, thin as that is
+    edge = F.smooth(on, 0.5, 0.95) * (1.0 - F.smooth(level - bed, 0.04, 0.12))
+    return {"edge": edge, "z": bed + deep, "dx": push * ux, "dy": push * uy, "deep": deep, "roller": roller, "trail": trail,
             "ahead": ahead, "along": x * uy - y * ux, "fade": fade, "short": short, "on": on, "level": level,
             "brk": brk, "A": A, "k": k}

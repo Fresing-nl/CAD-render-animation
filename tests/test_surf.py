@@ -103,6 +103,32 @@ def test_the_edge_of_the_water_goes_up_and_down(beach):
     assert max(edge) - min(edge) > 1.0 and max(edge) < 40.0
 
 
+def test_foam_gathers_at_the_waters_edge_only():
+    """No line of foam in the middle of the wet sheet: neither where a trough makes it as thin as at its edge, nor at the front
+    of a ripple of a few cm that runs over it. (A coast that bends: there the ripples show.)"""
+    t = T.Terrain.new(128, 128, step=1.0)
+    ny, nx = t.shape
+    X, Y = np.meshgrid(t.origin[0] + np.arange(nx) * t.step, t.origin[1] + np.arange(ny) * t.step)
+
+    def coast(x, y):
+        return np.clip((x + 6.0 * np.sin(y / 25.0)) / 16.0, -5.0, 3.0)
+    t.base[:] = coast(X, Y)
+    t.refresh_all()
+    at = U.pack(Q.make(t, 0.0, ST.type_spec("NORTH_SEA")))
+    x, y = (a.ravel() for a in np.meshgrid(np.arange(-20.0, 25.0, 0.1), np.arange(-50.0, 50.0, 2.0)))
+    bed = coast(x, y)
+    low = seen = 0
+    for when in np.linspace(0, 12, 25):
+        d = U.drawn(U.Arrays(at), at, x, y, when, bed)
+        wet = d["deep"] > 0.0
+        assert d["edge"][wet & (d["level"] - bed > 0.12)].max(initial=0.0) == 0.0
+        ripple = wet & (d["on"] == 1.0) & (2.0 * d["A"] < 0.10) & (d["brk"] > 0.9)
+        assert d["roller"][ripple].max(initial=0.0) == 0.0
+        low += int(ripple.sum())
+        seen += int((wet & (d["deep"] < 0.035) & (d["edge"] > 0.5)).sum())
+    assert low > 50 and seen > 50, (low, seen)
+
+
 def test_deep_water_is_the_maps_own_sum(beach):
     """Where the waves do not feel the bottom much, the drawn long waves are ``Maps.height``'s but for their sharper crests."""
     m, at = beach
