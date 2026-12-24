@@ -198,7 +198,7 @@ def page(task: str, title: str, items: list, size: tuple = (960, 600), groups: d
         head(i, "h1") + f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(i)}"><h2>{n} · {e(name)}</h2></label><p>{e(more)}</p>'
         f'<div class="six">{"".join(img(i, p, v, name) for p in ("grey", "colour") for v in VIEWS)}</div>{states(i, name)}'
         f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>' for n, (i, name, more) in enumerate(items, 1))
-    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1">'
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="claude:search" content="A choice sheet with pictures of vehicle designs side by side, in grey and in colour. Tick the designs you want, write a remark, and copy one line with the picks."><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<style>{STYLE}</style></head><body><header class="band top"><div class="in"><h1>{e(title)}</h1>'
             "<p>Tick every design you want in the app: as many as you like. All pictures have the same cameras and the same light; the grey ones show the shape alone. "
             "You can also ask for a mix, for example “the face of 2 on 5”. Then press Copy my picks and paste the line in the chat.</p></div></header>"
