@@ -435,6 +435,14 @@ def _tile_mesh(me, cell: float) -> None:
     me[TAG] = float(cell)
 
 
+DRESS: list = []                   # fn(scene, objects): these got a new modifier of the live ground (task 0869b: the cut comes after)
+
+
+def _dressed(scene, obs) -> None:
+    for fn in DRESS if obs else ():
+        fn(scene, obs)
+
+
 class Pool:
     """The tile objects of a scene. ``of`` = tile -> object number; the numbers are the order they were made in."""
 
@@ -495,7 +503,7 @@ class Pool:
         """At least ``n`` objects (in blocks: every new one makes Blender sort the whole scene again). True = made some."""
         if n <= len(self.obs):
             return False
-        n = max(n, min(2 * len(self.obs), len(self.obs) + 256), 32)
+        n, before = max(n, min(2 * len(self.obs), len(self.obs) + 256), 32), len(self.obs)
         g = tile_group(self.look)
         for i in range(len(self.obs), n):
             ob = live_made.made("objects", bpy.data.objects.new(f"{COLL} {i + 1}", self.mesh))
@@ -510,6 +518,7 @@ class Pool:
             give(m, g, {"Picture": im, **({"Look": self.looks[i]} if self.look else {})})
             self.coll.objects.link(ob)
             self.free.insert(0, i)
+        _dressed(self.scene, self.obs[-(n - before):])
         return True
 
     def fits(self) -> None:
@@ -722,6 +731,7 @@ class Holes:
         coll = MT.collection(self.scene)
         have = MT._tile_map(coll) if coll is not None else {}
         g = nud = None
+        new = []
         for tid in tids:
             ob = have.get(tid)
             if ob is None:
@@ -733,6 +743,7 @@ class Holes:
             if m is None:
                 m = ob.modifiers.new(HOLE, "NODES")
                 m.show_expanded = False
+                new.append(ob)
             ids = _ids(m.node_group) if m.node_group == g else {}
             im = own(getattr(m.properties.inputs, ids["Picture"]).value) if ids else None
             if im is None:
@@ -743,6 +754,7 @@ class Holes:
                 self.dark[tid] = (im, np.zeros((T.TILE, T.TILE, 4), np.float32))
             else:
                 self.dark[tid] = (im, self.dark[tid][1])
+        _dressed(self.scene, new)
 
     def show(self, tiles, again: bool = False) -> None:
         """The faces under ``tiles`` are gone, all others are there. ``again``: written whatever was there."""
@@ -877,6 +889,7 @@ class Bed:
         self.px = np.zeros((h, w, 4), np.float32)
         give(self.mod, hole_group(), {"Picture": self.im, "Origin": (0.0, 0.0, 0.0), "Size": (w * s, h * s, 1.0),
                                       "Nudge": self.holes.nudger()})
+        _dressed(self.scene, [self.ob])
         return True
 
     def alive(self) -> bool:
@@ -959,6 +972,7 @@ def make_room(scene, rect, level: float) -> int:
                 m = ob.modifiers.new(CUT, "NODES")
                 m.show_expanded = False
             give(m, cut_group(fine), {"Middle": tuple(at), "Size": tuple(big), "Turn": tuple(turn.to_euler())})
+            _dressed(scene, [ob])
             n += 1
         elif m is not None:
             ob.modifiers.remove(m)
