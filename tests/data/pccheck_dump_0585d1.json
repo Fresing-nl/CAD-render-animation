@@ -1818,6 +1818,22 @@
    "code": "3644da06f881f750"
   },
   {
+   "id": "view.print_model",
+   "title": "File > Model for 3D printing: the crane made as a model that moves",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a thread, 3MF, STL and the picture sheet written",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "view_print_model",
+   "code": "49e0f0a615a644e5"
+  },
+  {
    "id": "motion.lead_motion",
    "title": "Lead motions: one slider per function",
    "since": "0.2.236",
@@ -7506,6 +7522,7 @@
   "video_multi_lift",
   "video_quick_look",
   "view_measure",
+  "view_print_model",
   "view_size_export",
   "weather_fog",
   "weather_hail",
@@ -7654,6 +7671,7 @@
    "couplings.motor",
    "view.measure",
    "view.size_export",
+   "view.print_model",
    "motion.lead_motion",
    "motion.there_and_back",
    "motion.lead_bars",
@@ -8202,6 +8220,7 @@
     "couplings.motor",
     "view.measure",
     "view.size_export",
+    "view.print_model",
     "motion.lead_motion",
     "motion.there_and_back",
     "motion.lead_bars",
@@ -8561,6 +8580,7 @@
     "tour.fade",
     "tour.camera",
     "tour.ride_whole",
+    "tour.print_model",
     "tour.step_bars",
     "tour.hand_key",
     "tour.camera_curve",
@@ -8875,6 +8895,7 @@
    "couplings.motor",
    "view.measure",
    "view.size_export",
+   "view.print_model",
    "motion.lead_motion",
    "motion.there_and_back",
    "motion.lead_bars",
