@@ -212,7 +212,7 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852g – The queue does what you think
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0849, 0851b (answer 2: ★) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** `blender/queue.py`, the queue's store and words, `queue_runner.py`, 7 Render queue, `estimate.py`
 
 1. **★ Stop now stops only the running job.** The others stay "waiting". A stopped or failed job stays so until he starts it himself (*Render again* on its row); *Start queue* leaves it out and says "2 stopped jobs are left out". Today it renders them again, before his film, in a night.
@@ -299,6 +299,57 @@ Report 0830a, rows 7 and 8; repeat them first on the test mill.
 **An independent tester** compares the free way with the clash check on 200 joints.
 
 ---
+
+## Report (0852j, 23 Dec 2026)
+
+**What is new.** *Find joints…* says for every row how far the joint goes each way and which parts meet there, and Make sets
+that as Min and Max (tick **Leave 5 mm** to stop earlier). Under the list: "5 parts touch nothing" – a click shows the part
+and says what it went with. Sliding doors are proposed as a guess, not ticked. In a joint's box: **Find the limits**, for
+joints that exist, with Stop. A cylinder that moves the part ends the way at its stroke.
+
+**Repeated first on the test mill in its enclosure (0830a, rows 7 and 8):** RELEASE BUTTON stood 1.7 mm off the spindle housing
+and stayed behind; the two doors touch only each other and were not proposed. Now: the button goes along, both doors are there,
+Z goes −92 mm (END MILL meets TABLE) … +420 mm (the end of its rail).
+
+**The independent test** (a subagent that did not write the code; its judge = the clash check's own measure, own stepping):
+- 201 joints, both ways, on 83 test models: 200 right at first, **201 right now**. Eight ways name another pair of parts than
+  the test does: both pairs are in each other's way at once (the test: within 2 mm or 0.1°).
+- Made-up boxes and arms: it found ends that came too late (81 of 998 slides, up to 24 mm deep in the other part; 6 of 1,034
+  turns). Cause: two edges that cross go into each other beside the point where they met. Now every pair that touched is
+  measured whole by the clash check's own test. The same scripts on the final code: slides 0 late of 885 ends, turns 0 of
+  4,488, other shapes 0 late in 201 joints with nothing in each other at the start.
+  Pairs that touch or overlap by up to 3 mm where they stand: 2 of 98 and 2 of 99 joints still end late – one is a rod through a
+  thin plate, where the clash check itself sees no overlap at the start; the other goes about 1.2 – 1.6 mm deep.
+- A longer run of its arm script afterwards found one more kind (7 of 3,844): parts that lie exactly against each other and turn
+  into each other. Fixed, with a test.
+- Its other findings, fixed with a test each: the button went past a cylinder's stroke; limits wrong by the scale when a model
+  is scaled after its joints were made; solid parts left out for a word in their name ("WIRE ROPE DRUM"); the answer kept for
+  another joint of the same name; a plain cabinet got one door instead of two. Fixed without a test of its own through the
+  button: the job ends while another scene is shown.
+- Left as it is: parts whose surface is not closed can give an end that is too late.
+
+**Also found on the way:** a joint made to *sit on* a moving sub-assembly did not count as riding along (0° for the guide's boom).
+
+**Times (web machine, 4 cores).** Stress model, 11,228 parts: reading 0.4 – 1.1 s (the window waits), then the work beside the
+window: 7 of the 8 joints under 1 s, **the 28 m lattice boom 3.0 s – over the goal of 2 s** (it was 2.4 s before the extra
+measuring; correct ends were worth more). Find joints on the same model: 8.1 → 8.8 s on the timed test's scale (limit 10 s), measured before the independent test's
+fixes; the timed test passes on the code after them.
+On the owner's PC: not measured (PC check, Stress line "how far a joint goes").
+
+**Tests.** `test_free_way.py`, `test_find_joints_ways.py`; the real-app test of Find joints has 6 more checks (19); tour set
+"How far a joint goes" with 2 stops (0 clashes); PC-check lines `joints.find_left`, `joints.limits`, Stress `stress.free_way`.
+
+**GitHub runs:** 3. One lane run while building (red: a wrong stop name and a title too long); a
+first `[full run]` red through my own faults (the two new PC-check lines did not import their model – not run by themselves
+before the push –, the Stress line's version ahead of the app's) and one drawing-time check in the real app (r24, not in this
+task's code; green in the next run); the second `[full run]` 51458885875 green after one piece ran again (a browser that did not
+start on GitHub's machine).
+
+**Model and effort:** Opus · High, right for this one. One subagent (the independent test).
+
+**Open:** limits hold for how everything else stands now (a second joint moved: click again). Models with many parts already in
+touch (ball ends) take 7 – 8 s for 7 joints. The Stress line's version number is set by hand: the land step does not know that
+kind of line (`stamps.CALLS`).
 
 # 0852l – The clearance check sees the ship
 

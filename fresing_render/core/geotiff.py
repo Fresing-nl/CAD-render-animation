@@ -1088,6 +1088,11 @@ class Heights(_Sum):
             self._z[rows, cols] += sz / (n * n)
             self._w[rows, cols] += sw / (n * n)
 
+    def known(self) -> np.ndarray:
+        """The heights where the files have them, nan elsewhere: for a caller that fills the holes itself (task 0873b)."""
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return np.where(self._w < 0.5 - 1e-9, np.nan, self._z / self._w)
+
     def finish(self) -> "Ground":
         """The heights at every point, holes filled from the ground round them and counted."""
         empty = self._w < 0.5 - 1e-9

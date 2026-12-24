@@ -42,8 +42,8 @@ def _template_lists():
 def test_every_list_of_the_table_has_its_own_list_class_that_gets_the_icon():
     lists = _template_lists()
     missing = [r.key for r in part_rows.ROWS if (r.coll, r.index) not in lists]
-    # the lifting lists and a drum's followers are drawn as rows of their own, not template_list (they have no list class to wrap)
-    assert set(missing) <= {"cranes", "loads", "points", "followers"}, missing
+    # the lifting lists, a drum's followers and the track sets are drawn as rows of their own, not template_list (they have no list class to wrap)
+    assert set(missing) <= {"cranes", "loads", "points", "followers", "track_sets"}, missing
     classes = [c for c in fresing_render._classes() if isinstance(c, type) and issubclass(c, bpy.types.UIList)]
     wrapped = {c.__name__ for c in classes if c.__dict__.get("_fr_zoom")}
     for r in part_rows.ROWS:
