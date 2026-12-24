@@ -4,6 +4,9 @@ and in a colour that suits it, as pictures and a page the owner ticks and copies
     ~/venv/bin/python tools/vehicle_sheet.py truck --task 0836c1 --out tasks/0836_page/c1 --with body=tractor
     ~/venv/bin/python tools/vehicle_sheet.py van --designs van_a,van_b --out /tmp/sheet --width 480 --samples 8     (a quick look)
 
+Two kinds on one page: ``forklift,telehandler``. ``--own`` = each design fills its own pictures (when they differ much in size), ``--left`` =
+seen from the left (where a telehandler has its cab), ``--row "Raised|mast=up boom=up"`` = one long picture of all at their true size beside each other.
+
 Without ``--designs`` it takes all designs the kind offers. A design that is not made with a choice of ``--with`` keeps its own first one.
 The cameras stand as far off as the largest design of the sheet needs, so a small vehicle looks small. About 11 s a
 picture at the usual size on 4 cores (measured with the van of 0836b), six pictures a design: run one sheet at a time.
@@ -26,8 +29,9 @@ SAID = {"front": "front corner, at eye height", "side": "side", "rear": "rear co
 LENS, SENSOR, SHAPE = 50.0, 36.0, 0.625                                   # mm, mm, a picture's height by its width
 
 
-def cameras(sizes: list) -> dict:
-    """{view: (place, aim)} for a vehicle whose middle stands at x = 0: the same for all, by the largest of ``sizes`` (core ``Size``)."""
+def cameras(sizes: list, left: bool = False) -> dict:
+    """{view: (place, aim)} for a vehicle whose middle stands at x = 0: the same for all, by the largest of ``sizes`` (core ``Size``).
+    ``left`` = from the vehicle's left side."""
     long, wide, high = max(s.length for s in sizes), max(s.width for s in sizes), max(s.height for s in sizes)
     half = SENSOR / LENS / 2
     aim = (0.0, 0.0, high * .46)
@@ -37,20 +41,23 @@ def cameras(sizes: list) -> dict:
         across = long * abs(math.sin(a)) + wide * abs(math.cos(a))             # as wide as it looks from there
         deep = (long * abs(math.cos(a)) + wide * abs(math.sin(a))) / 2          # its near corner stands closer by this
         away = max(across / 2, high / 2 / SHAPE) * 1.10 / half + deep * .75
-        out[view] = ((away * math.cos(a), -away * math.sin(a), 1.65), aim)
+        out[view] = ((away * math.cos(a), (away if left else -away) * math.sin(a), 1.65), aim)
     return out
 
 
 def specs(kind: str, ids: list, wish: dict) -> list:
-    """One vehicle per design with the wished choices, as far as the design is made with them."""
+    """One vehicle per design with the wished choices, as far as its kind (``kind``: one or more, by commas) and the design have them."""
     from fresing_render.core import vehicles as V
+    has = lambda k, n, v: V.get(k).field(n) is not None and v in V.get(k).field(n).ids()                 # noqa: E731
+    for n, v in wish.items():
+        if not any(has(k, n, v) for k in kind.split(",")):
+            raise SystemExit(f"{kind} has no choice {n}={v}")
     out = []
     for i in ids:
-        sp = V.new(kind, design=i, dirt=0.0, seed=len(out) + 1)
+        its = V.design(i).kind
+        sp = V.new(its, design=i, dirt=0.0, seed=len(out) + 1)
         for n, v in wish.items():
-            if V.get(kind).field(n) is None or v not in V.get(kind).field(n).ids():
-                raise SystemExit(f"{kind} has no choice {n}={v}")
-            if not V.why_not(sp, n, v):
+            if has(its, n, v) and not V.why_not(sp, n, v):
                 sp = V.change(sp, **{n: v})
         out.append(sp)
     return out
@@ -86,8 +93,39 @@ def _stage(scene):
     return cam, sun
 
 
-def pictures(sps: list, folder: str, width: int = 960, samples: int = 16, say=print) -> None:
-    """``<design>_<grey | colour>_<view>.jpg`` for every vehicle."""
+def _row(scene, cam, sun, sps, path, left, width):
+    """All vehicles nose to tail at their true size, straight from the side. The picture's (width, height)."""
+    import bpy
+    from mathutils import Matrix, Vector
+    from fresing_render.blender import vehicles as B
+    from fresing_render.core import vehicles as V
+    sizes, gap, way = [V.design_of(sp).size(sp) for sp in sps], .7, 1 if left else -1
+    x, obs = 0.0, []
+    for sp, s in zip(sps, sizes):                                              # the first one on the picture's left
+        x += gap + s.length
+        ob = B.add(scene, sp, (-x - s.rear if left else x - s.front, 0, 0), lights=False)
+        B.set_level(ob, "NEAR")
+        B.change(scene, ob, paint={"scheme": "one", "c1": V.design_of(sp).colour})
+        obs.append(ob)
+    wide, high = x + gap, max(s.height for s in sizes) * 1.06 + .5
+    r, c = scene.render, cam.data
+    shape = (width * 2, max(2, round(width * 2 * high / wide)))
+    r.resolution_x, r.resolution_y = shape
+    c.type, c.ortho_scale = "ORTHO", wide
+    aim, side = Vector((-wide / 2 * way, 0, high / 2 - .35)), Vector((0, way, 0))
+    at = aim + side * 60 + Vector((0, 0, 5))
+    cam.matrix_world = Matrix.Translation(at) @ (at - aim).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    sun.matrix_world = (Matrix.Rotation(math.radians(38), 3, "Z") @ side + Vector((0, 0, .95))).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    r.filepath = path
+    bpy.ops.render.render(write_still=True)
+    c.type = "PERSP"
+    for ob in obs:
+        B.remove(scene, ob)
+    return shape
+
+
+def pictures(sps: list, folder: str, width: int = 960, samples: int = 16, say=print, own: bool = False, left: bool = False, rows: list = ()) -> list:
+    """``<design>_<grey | colour>_<view>.jpg`` for every vehicle; ``rows`` = lists of vehicles, each one ``row_<n>.jpg`` -> their sizes."""
     import bpy
     from mathutils import Matrix, Vector
     from fresing_render.blender import vehicles as B
@@ -100,9 +138,10 @@ def pictures(sps: list, folder: str, width: int = 960, samples: int = 16, say=pr
     r.resolution_x, r.resolution_y, r.resolution_percentage = width, round(width * SHAPE), 100
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 88
     sizes = [V.design_of(sp).size(sp) for sp in sps]
-    views = cameras(sizes)
+    views = cameras(sizes, left) if sizes else {}
     for sp, size in zip(sps, sizes):
         t = time.time()
+        views = cameras([size], left) if own else views
         ob = B.add(scene, sp, (-(size.front + size.rear) / 2, 0, 0), lights=False)
         B.set_level(ob, "NEAR")
         for paint, colour in (("grey", GREY), ("colour", V.design_of(sp).colour)):
@@ -118,6 +157,7 @@ def pictures(sps: list, folder: str, width: int = 960, samples: int = 16, say=pr
                 bpy.ops.render.render(write_still=True)
         B.remove(scene, ob)
         say(f"{sp['design']}: 6 pictures, {time.time() - t:.0f} s")
+    return [_row(scene, cam, sun, row, os.path.join(folder, f"row_{n}.jpg"), left, width) for n, row in enumerate(rows, 1)]
 
 
 STYLE = """:root{color-scheme:light dark;--bg:light-dark(#fff,#12171c);--ink:light-dark(#252e36,#e9edf0);--soft:light-dark(#55606a,#a9b4bd);--line:light-dark(#ccd3d9,#36424c);--green:light-dark(#2f6a1b,#7ed65b);--fill:light-dark(#e8f4e2,#1d3117);--deep:#1a2027}
@@ -148,8 +188,9 @@ const sel=()=>{const r=document.createRange();r.selectNodeContents(out);const s=
 try{navigator.clipboard.writeText(line()).then(ok,sel)}catch(_){sel()}};"""
 
 
-def page(task: str, title: str, items: list, size: tuple = (960, 600)) -> str:
-    """The page. ``items`` = [(design id, title, one line on its size and choices)], numbered from 1 in this order."""
+def page(task: str, title: str, items: list, size: tuple = (960, 600), own: bool = False, rows: list = ()) -> str:
+    """The page. ``items`` = [(design id, title, one line on its size and choices)], numbered from 1 in this order; ``rows`` = [(caption, (width,
+    height))] of the long pictures."""
     e = html.escape
 
     def img(i, paint, view, name):
@@ -160,11 +201,13 @@ def page(task: str, title: str, items: list, size: tuple = (960, 600)) -> str:
         f'<section class="d" id="d{n}"><label class="h"><input type="checkbox" value="{n}" data-id="{e(i)}"><h2>{n} · {e(name)}</h2></label><p>{e(more)}</p>'
         f'<div class="six">{"".join(img(i, p, v, name) for p in ("grey", "colour") for v in VIEWS)}</div>'
         f'<input type="text" data-n="{n}" placeholder="A remark on {n} (optional)" aria-label="A remark on {n}"></section>' for n, (i, name, more) in enumerate(items, 1))
+    long = "".join(f'<figure><a href="img/row_{n}.jpg"><img src="img/row_{n}.jpg" width="{w}" height="{h}" alt="{e(t)}"></a><figcaption>{e(t)}</figcaption></figure>' for n, (t, (w, h)) in enumerate(rows, 1))
+    same = "Each design fills its own pictures; the light is the same" if own else "All pictures have the same cameras and the same light"
     return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<style>{STYLE}</style></head><body><header class="band top"><div class="in"><h1>{e(title)}</h1>'
-            "<p>Tick every design you want in the app: as many as you like. All pictures have the same cameras and the same light; the grey ones show the shape alone. "
+            f"<p>Tick every design you want in the app: as many as you like. {same}; the grey ones show the shape alone. "
             "You can also ask for a mix, for example “the face of 2 on 5”. Then press Copy my picks and paste the line in the chat.</p></div></header>"
-            f'<section class="band"><div class="in"><h2>Side by side</h2><div class="all">{everyone}</div></div></section>'
+            f'<section class="band"><div class="in"><h2>Side by side</h2>{long}<div class="all">{everyone}</div></div></section>'
             f'<main class="band"><div class="in">{each}</div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="A mix, or what is missing? (optional)" aria-label="A mix, or what is missing">'
             f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps(task).replace("<", chr(92) + "u003c"))}</script></body></html>\n')
@@ -193,6 +236,9 @@ def main(argv=None) -> int:
     p.add_argument("--with", dest="wish", nargs="*", default=[], metavar="FIELD=CHOICE")
     p.add_argument("--width", type=int, default=960)
     p.add_argument("--samples", type=int, default=16)
+    p.add_argument("--own", action="store_true", help="each design fills its own pictures")
+    p.add_argument("--left", action="store_true", help="seen from the vehicle's left side")
+    p.add_argument("--row", action="append", default=[], metavar="CAPTION|FIELD=CHOICE ...", help="one long picture of all, true to size")
     p.add_argument("--page-only", action="store_true", help="write the page again, keep the pictures")
     a = p.parse_args(argv)
     import bpy                                                            # first: it brings the other one
@@ -201,22 +247,29 @@ def main(argv=None) -> int:
     addon_utils.enable("cycles", default_set=True)
     import fresing_render
     from fresing_render.core import vehicles as V
-    if V.get(a.kind) is None:
+    kinds = a.kind.split(",")
+    if any(V.get(k) is None for k in kinds):
         print(f"no kind '{a.kind}': one of {', '.join(k.id for k in V.kinds())}")
         return 2
-    ids = [i.strip() for i in a.designs.split(",") if i.strip()] or [d.id for d in V.designs_of(a.kind)]
+    ids = [i.strip() for i in a.designs.split(",") if i.strip()] or [d.id for k in kinds for d in V.designs_of(k)]
     if not ids:
-        print(f"'{a.kind}' offers no design yet; drafts by --designs: {', '.join(d.id for d in V.designs_of(a.kind, offered=False))}")
+        print(f"'{a.kind}' offers no design yet; drafts by --designs: {', '.join(d.id for k in kinds for d in V.designs_of(k, offered=False))}")
         return 2
-    sps = specs(a.kind, ids, dict(w.split("=", 1) for w in a.wish))
+    choices = lambda words: dict(w.split("=", 1) for w in words)                                  # noqa: E731
+    sps = specs(a.kind, ids, choices(a.wish))
+    rows = [(t, specs(a.kind, ids, choices([*a.wish, *w.split()]))) for t, _, w in (q.partition("|") for q in a.row)]
+    os.makedirs(os.path.join(a.out, "img"), exist_ok=True)
+    shapes = [None] * len(rows)
     fresing_render.register()
     try:
         if not a.page_only:
-            pictures(sps, os.path.join(a.out, "img"), a.width, a.samples, lambda t: print(t, flush=True))
+            shapes = pictures(sps, os.path.join(a.out, "img"), a.width, a.samples, lambda t: print(t, flush=True), a.own, a.left, [q for _, q in rows])
+        elif rows:
+            shapes = [tuple(bpy.data.images.load(os.path.abspath(os.path.join(a.out, "img", f"row_{n}.jpg"))).size) for n in range(1, len(rows) + 1)]
     finally:
         fresing_render.unregister()
-    os.makedirs(a.out, exist_ok=True)
-    text = page(a.task, a.title or f"{V.get(a.kind).title}: which designs?", [(sp["design"], V.design_of(sp).title, about(sp)) for sp in sps], (a.width, round(a.width * SHAPE)))
+    title = a.title or " / ".join(V.get(k).title for k in kinds) + ": which designs?"
+    text = page(a.task, title, [(sp["design"], V.design_of(sp).title, about(sp)) for sp in sps], (a.width, round(a.width * SHAPE)), a.own, [(t, z) for (t, _), z in zip(rows, shapes)])
     with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(os.path.join(a.out, "index.html"))
