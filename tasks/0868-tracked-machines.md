@@ -83,15 +83,17 @@ terrain ends high above it. The test model's pivot pins sit in slots of ±110 mm
 - The live ground (0861b) is not on `main` yet: it adds one function to `track_ride.GROUNDS` (`tasks/0868/TRACKSET-API.md`).
 - Tracks are not copied with a machine (Tracks and belts, 0868b's area).
 - Not tried: your PC, the graphics card, a real machine model.
-- **For the lead, not from this task:** the real-app test `startupdate` is at its 10-minute limit. It makes the tour's "new and changed" sets since
-  0.2.150, by now all of them (100 of 100 in 532 s on another branch without this task, run 51450030709; stopped at 600 s here on a slower
-  runner). It will go red now and then on any branch or train until it starts from a newer version (then it also proves "only the changed ones" again).
+- **Shared tests put right here, because they sent tasks back (also 0834c and 0868b):** the real-app test `startupdate` made nearly all ~100 tour models (9 of
+  its 10 minutes); it now starts from the newest version with four or more changed models: 5 of 104 in 34 s, and it shows again that the others are left
+  alone. Two guide questions ("sea waves", "a joint that stops at its limit …") lost their place with any new guide section; each has a line of its own
+  in `docs/SEARCH-WORDS.md`. Checked with 0870c, 0859f, 0852j, 0871 and 0868b merged in together: every question right. `test_workshop_gen::test_quick`: see Runs.
 
-**Runs:** 6. Three while building (all in full mode, because shared files changed), each stopped by my next push; the second showed three list tests that
+**Runs:** 7. Three while building (all in full mode, because shared files changed), each stopped by my next push; the second showed three list tests that
 did not know the new function yet. Then the `[full run]` 51451711721: green, `startupdate` at the second try (above). `main` had moved meanwhile and
 both sides had added lines to `joints.rename`: merged by hand (both kept), so one more full run, 51464481789: every piece green but the speed check
 `test_workshop_gen::test_quick` (0860a's), red twice. It scaled its limit instead of the measured time, so a slow runner got a tighter limit (0.065 s
-in place of 0.2 s; measured 0.084 s): that one line is put right here. The run after it, 51469336380, is green in one go. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
+in place of 0.2 s; measured 0.084 s): that one line is put right here. The run after it, 51469336380, is green in one go. Queued 24 Dec 01:19; after three hours of red trains `main` had moved so far that the guide
+search test failed with this task on board too, so one more full run with the three tests above put right. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
 
 # 0868b – Ready-made tracks and digging chains
 
