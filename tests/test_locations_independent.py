@@ -431,7 +431,13 @@ def test_a_relative_folder_of_a_copied_setup(loc, tmp_path):
 
 def test_items_of_an_unreachable_folder_are_left_out_quickly(loc, tmp_path, monkeypatch):
     dead = str(tmp_path / "dead server")
-    monkeypatch.setenv(L.SLOW_ENV, f"{dead}=2")
+    release, look = threading.Event(), L.Reach._look
+
+    def never(path):                          # the server does not answer while the test runs
+        if path.startswith(dead):
+            release.wait(60)
+        return look(path)
+    monkeypatch.setattr(L.Reach, "_look", staticmethod(never))
     loc.load()
     loc.wait_reach()
     for k in ("logos", "stickers", "rule_sets", "templates"):
@@ -440,7 +446,11 @@ def test_items_of_an_unreachable_folder_are_left_out_quickly(loc, tmp_path, monk
     for _ in range(3):
         loc.items("logos", (".png",))
         loc.save_choices("rule_sets")
-    assert time.monotonic() - t0 < 1.0
+    took = time.monotonic() - t0
+    release.set()
+    # task 0876b: 1.1 s beside four busy processes (limit was 1 s); any wait for the answer itself is Reach's 8 s
+    # time-out or the 60 s above
+    assert took < 5.0
 
 
 def test_badge_of_a_file_beside_a_folder_with_a_longer_name(loc, tmp_path):
