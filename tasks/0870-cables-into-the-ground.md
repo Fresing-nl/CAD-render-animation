@@ -7,7 +7,7 @@ A machine drives over land. Cables lie on the ground before it, come up over the
 | Part | What | Model · effort | Waits for |
 | --- | --- | --- | --- |
 | **a** | The laid cable, no Blender | Opus · High | **now** |
-| **b** | In the app: from the ground, into the ground | Opus · High | a, 0835d (`paths.py`) |
+| **b** | In the app: from the ground, into the ground | Opus · High | **done** |
 | **c** | A cable lifted from a rack onto a quadrant, no Blender | Opus · High | **done** |
 | **d** | In the app: lift, lay in, let go | Opus · High | b, c |
 
@@ -124,7 +124,7 @@ You should see: the wheels turn, the cables before the machine and behind it do 
 - Not possible, and the app says so: the sea end on such a cable, let go, parts that ride on it.
 - Not tried on Windows or with a graphics card.
 
-**For 0870d, 0851e, 0879b:** `tasks/layout/0870b.md` says what to call. **Subagent:** one, the tester above. **Runs:** RUNS. **Model:** Opus · High – right: the lay inside the guide was new geometry.
+**For 0870d, 0851e, 0879b:** `tasks/layout/0870b.md` says what to call. **Subagent:** one, the tester above. **Runs:** two full runs, no lane run (the tests of the area ran here). The first (51635204385) was red in three pieces: the tour stop's title was too long, the two new panel files were missing in the colour list, and Locations and Exports, a known fault from another test's folders (0873a's fix taken over). The second, with those mended, was green (175 jobs, 11.8 min). **Model:** Opus · High – right: the lay inside the guide was new geometry.
 
 ---
 
