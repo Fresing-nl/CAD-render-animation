@@ -402,6 +402,12 @@ PLACES = {
         "on the 3D view", "no", FINE, "Every line carries its own dark under-line: readable on a light 3D view too."),
     B + "ops_maker_site.py": row("Tools' clicks on the 3D view (Draw yard's corners, the new building's form): drawn by "
         "maker_site_view / ops_maker_water's own colours", "on the 3D view", "no", FINE, "As ops_maker_water.py."),
+    # --- task 0863c, 24 Dec 2026 --------------------------------------------------------------------------------------
+    B + "ops_real_place.py": row("Real place's check picture over the 3D view: a paper-light map of its own (core/place_picture.py), "
+        "the square's green line and white handles, dark words with a light shadow", "on the 3D view", "no", FINE,
+        "The map fills the view behind the lines, so the theme's ground is never under them."),
+    B + "ui_real_place.py": row("Refusals in the theme's alert red; the map's colours as swatches", "panel", "yes", FINE,
+        "The theme's own colour."),
     # --- task 0629c, 22 Dec 2026 --------------------------------------------------------------------------------------
     B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
         "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,

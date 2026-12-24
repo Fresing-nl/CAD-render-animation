@@ -2857,6 +2857,44 @@ def _move_store(scene, M, V, bid):
     return step, max(down, _time.perf_counter() - t0)
 
 
+@line("maker.real_place", "Real place: a village made from a map file, the machine on its meadow", "next",
+      what="Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its "
+           "map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, "
+           "houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; "
+           "rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line "
+           "that names OpenStreetMap at the top left", order=2581.5)
+def maker_real_place(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import make_place as MP, ops_real_place as O
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "place_make"), "the Real place page's Make this place button is missing")
+    n = len(bpy.data.objects)
+    k = O.test_kept()
+    j = MP.start(scene, k.make, k.square)
+    j._thread.join()
+    while j.running and j.share < MP.WORK + 0.2 * MP.PUT:
+        MP.step(j)
+    _check(j.putting, f"the place was not being put down: {j.error or j.state}")
+    MP.cancel()
+    _check(len(bpy.data.objects) == n and len(bpy.data.scenes) == 1 and not MP.made(scene),
+           "after Cancel something of the half-made place is left in the project")
+    t0 = _time.perf_counter()
+    O.set_up_test(scene)
+    ctx.metric("real_place.make", _time.perf_counter() - t0, "s")
+    ctx.metric("real_place.longest_step", MP.TIMES["longest"], "s")
+    note = O.check_test(scene)
+    scene.camera = O.test_camera(scene, "PC check real place")
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "maker_real_place", "A village from a map file, the crane on its meadow (processor, draft)",
+                      model_check=False)
+    _check(scene.render.use_stamp and "OpenStreetMap" in scene.render.stamp_note_text,
+           "the picture does not name OpenStreetMap")
+    return f"{note}; made in {MP.TIMES['all']:.1f} s, longest step {MP.TIMES['longest']:.1f} s; render {info['seconds']} s"
+
+
 @line("maker.without_model", "Surroundings maker without a model: the place first, the machine later", "0.2.577",
       what="An empty project: a 30 x 20 m workshop made with Make the workshop (its middle on the origin), the side "
            "panel's sections that light up (5 Scene & Render, not 2 Structure), Make > Picture of the workshop alone "

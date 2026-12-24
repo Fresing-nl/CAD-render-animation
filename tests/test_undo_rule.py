@@ -65,6 +65,8 @@ NOT_FOLLOWED = {
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
 # fails ``test_every_exception_is_still_needed``.
 EXCEPTIONS: dict[str, str] = {
+    "place_make": "starts the job of make_place.py; ops_real_place._made pushes the one step when the place stands, and a "
+                  "stopped job leaves nothing (task 0863c)",
     "copy": "It writes a file outside the project. With a value being tried, the old value stands in the project while "
             "the file is written and the try stands again before it ends: nothing is changed (task 0835h)",
     "copy_key": "It presses Copy: see there (task 0835h)",

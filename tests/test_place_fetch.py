@@ -151,7 +151,7 @@ def test_an_own_server_without_any_of_the_files_is_a_wrong_address(srv, tmp_path
 def test_the_public_stores_say_that_a_file_is_not_there(srv, monkeypatch):
     """Without own servers: 404 counts as open sea only in the store's own words, not a proxy's or a hotel's page."""
     from dataclasses import replace
-    by = {k: replace(s, base=srv.servers()[k]) for k, s in P.BY_KEY.items()}
+    by = {k: replace(s, base=srv.servers()[k]) for k, s in P.BY_KEY.items() if k in P.KEYS}
     monkeypatch.setattr(P, "BY_KEY", by)
     monkeypatch.setattr(F, "policy", lambda: P.Policy("on"))
     srv.files.clear()

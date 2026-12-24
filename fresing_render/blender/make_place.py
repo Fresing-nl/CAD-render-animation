@@ -486,7 +486,6 @@ def _after(scene, j: Job):
                 "words": result_words(pl, rd)}
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
-        "size": [round(t.width, 1), round(t.depth, 1)] if hasattr(t, "width") else None,
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (pl.warnings + j.result["notes"])[:40],
         "stamp": PF.stamp(t, maker_scatter.layers(scene), MW.get(scene))})
@@ -659,7 +658,7 @@ def sign(scene, *_args) -> None:
             for k in _STAMPS:
                 render._set(r, "use_stamp_" + k, False)
             r.use_stamp_labels = False
-            r.stamp_foreground, r.stamp_background = (1.0, 1.0, 1.0, 0.9), (0.0, 0.0, 0.0, 0.3)
+            r.stamp_foreground, r.stamp_background = (1.0, 1.0, 1.0, 1.0), (0.0, 0.0, 0.0, 0.5)
     if scene[SIGNED]:                                         # (the user's own line in the picture stays above it)
         lines = [str(scene[SIGNED]), *lines]
     share = r.resolution_percentage / 100.0

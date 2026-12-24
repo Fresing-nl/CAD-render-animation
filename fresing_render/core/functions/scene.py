@@ -208,6 +208,11 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    tour=("outdoor_buildings",), pccheck=("maker.buildings",), since="0.2.626", short="Buildings",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
+fn(id="scene.real_place", order=1519, title="Real place: a spot on the map made as ground, streets, water, plants and buildings",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.place_make", guide="real-place",
+   tour=("real_place",), pccheck=("maker.real_place",), since="next", short="Real place",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 28800, "find heights and a map of the site, model the ground, streets and buildings from them"))  # task 0863c
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
    tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.629", short="Plants and rocks",

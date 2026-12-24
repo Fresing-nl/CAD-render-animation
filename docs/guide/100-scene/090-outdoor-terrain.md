@@ -1,5 +1,5 @@
 <a id="outdoor-terrain"></a>
-### Surroundings maker, Outdoor: the ground round the machine
+### Outdoor: the ground round the machine
 
 <img src="img/maker_terrain.png" alt="The Surroundings maker's Outdoor tab: the steps on the left – Ground area, Shape, Ground, View – and the test crane on its level pad on the new ground">
 

@@ -120,6 +120,7 @@ READING = {
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
+    "real-place-credits",  # task 0863c: the line the app writes into pictures of a real place by itself (reading)
     "vessel-on-type", "vessel-work-current",   # task 0403: how the vessel / its wake follow an ocean type (reading)
     "learn-basics", "learn-workspaces", "learn-samples",   # task 0304: the Learn window's chapters (each lesson's
                           # functions have their own sections)

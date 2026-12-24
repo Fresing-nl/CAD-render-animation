@@ -393,6 +393,80 @@ def credit_lines(scene) -> list:
         return []
 
 
+# ------------------------------------------------------------------------- the invented village (tour, PC check, pictures)
+
+TEST_MAP = "test_place.json.gz"           # tests/data/place/village.json, packed: nothing in it exists
+TEST_AT = (44.0, -30.0)                   # … in the open Atlantic
+TEST_MACHINE = (-40.0, -64.0)             # a meadow in it
+
+
+def test_kept(side: float = 300.0) -> place_store.Kept:
+    """The invented village as if it had been fetched, on gentle hills; no network."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", TEST_MAP)
+    k = place_store.from_files(place_store.Square.of(*TEST_AT, side), path)[1]
+    a = k.square.area()
+    n, m = a.shape
+    y, x = np.mgrid[0:n, 0:m] * a.step - (np.array([n, m]) - 1)[:, None, None] * a.step / 2
+    k.heights = 24.0 + 3.0 * np.sin(x / 90.0 + 0.6) * np.cos(y / 110.0) + 0.012 * y
+    k.surface = False
+    return k
+
+
+def set_up_test(scene, side: float = 300.0) -> dict:
+    """The village made as the page makes it, the machine put on its meadow. The job's result."""
+    k = test_kept(side)
+    set_at(scene, *TEST_AT)
+    set_square(scene, k.square)
+    st = state(scene)
+    st.update(kept=k, looked=True)
+    got = MP.make_now(scene, k.make, k.square, country(scene), None, k.credits())
+    if machines(scene):
+        put_at(scene, *TEST_MACHINE)
+    from . import world
+    from ..core import studio
+    s = scene.fresing
+    live, s.live_update = s.live_update, False
+    try:
+        for key, v in studio.look_settings("SUN", s.background).items():
+            setattr(s, key, v)
+    finally:
+        s.live_update = live
+    world.apply(scene, s)
+    return got
+
+
+def test_camera(scene, name: str):
+    """From the end of the meadow: the machine, the houses and the street behind it."""
+    from mathutils import Vector
+    from . import cameras, maker_terrain
+    t = maker_terrain.current(scene)
+    x, y = TEST_MACHINE
+    cam = cameras.add_camera(scene, "HIGH", 28.0, name)
+    a, b = (x - 24.0, y - 28.0), (x + 2.0, y + 9.0)
+    at, to = Vector((*a, t.height(*a) + 8.0)), Vector((*b, t.height(*b) + 2.5))
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    return cam
+
+
+def check_test(scene) -> str:
+    """The village in numbers; raises when something of it is missing."""
+    from . import ground_drag, maker_roads, maker_scatter, maker_site, maker_terrain
+    t = maker_terrain.current(scene)
+    if t is None or not MP.stands(scene):
+        raise RuntimeError("no place stands in this project")
+    nb, nr = len(maker_site.buildings(scene)), len(maker_roads.R.roads(t))
+    if nb < 60 or nr < 5 or not maker_scatter.layers(scene):
+        raise RuntimeError(f"{nb} buildings and {nr} streets stand there: the village has more")
+    if not any("OpenStreetMap" in x for x in MP.credit(scene)):
+        raise RuntimeError("the pictures of this place would not name OpenStreetMap")
+    if any(not ground_drag.stands_there(r) for r in machines(scene)):
+        raise RuntimeError("the machine does not stand on the ground")
+    if said := MP.changes(scene):
+        raise RuntimeError("changed since it was made: " + ", ".join(said))
+    return f"{nb} buildings, {nr} streets, {len(MP.credit(scene))} source named in pictures"
+
+
 # -------------------------------------------------------------------------------------------------------- the operators
 
 class _Op:

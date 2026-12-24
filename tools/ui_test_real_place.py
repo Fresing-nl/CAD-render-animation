@@ -198,6 +198,12 @@ def main_undo():
 
 
 
+def key(k, at, **mods):
+    move(*at)
+    ev(k, "PRESS", *at, **mods)
+    ev(k, "RELEASE", *at, **mods)
+
+
 def OP():
     return mod("blender.ops_real_place")
 
