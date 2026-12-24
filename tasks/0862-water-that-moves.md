@@ -185,3 +185,29 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
 7. At most 4 ms a picture more beside a big model; render time before and after, Cycles and EEVEE.
 
 **Done when:** pile, rock and wheel from 2 m, 8 m and above, before and after, and a clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+## Report 0862c (25 Dec 2026)
+
+**Built; waits for the owner's OK on the clip.** Before and after: `tasks/0862/look_before_after.jpg` (left 0862b, right now).
+
+- **Edge and foam:** white where water piles up at a part; foam and mud thin out over 2 m before the window's border.
+- **Ripples** on the moving water: drawn out where it is fast, crossing behind a part, the river's own waves lie down in its lee.
+- **Stirred-up soil:** by the metres a part goes through the bed; most in mud, little in gravel, none on rock or paving.
+- **Spray:** each drop of the solver is one lump and 16 finer drops; they carry their speed, so motion blur draws streaks (before, it
+  drew lines between unrelated drops).
+- **Wet band** on every part, dries from the top (2.5 cm a second); a jump shows exactly what playing shows. One new setting for mud and
+  wet band: **More > Mud and wet parts** (on).
+- **A fault of 0862a found and put right:** the river ran straight through an open pipe pile. One that leans still lets it through.
+
+**Measured (web machine, 4 cores, no graphics card)**
+
+| What | 0862b | Now |
+| --- | --- | --- |
+| Drawing a finished picture beside 11,500 objects | 9.6 ms | 11.5 ms (**+1.9**, limit 4) |
+| Drawing it alone | 11.5 ms | 10.8 ms |
+RENDERROWS
+
+**Not tried:** a real graphics card, Windows. EEVEEROW
+**Beside a waterfall (item 6):** not seen together, 0850a is not on `main`; who lands second carries its numbers over (`tasks/0862/APP-API.md`).
+**No soil is stirred while a part is dragged by hand**, only in a film.
+**Independent check:** the second AI's review after the merge. **Model:** Opus · Medium.
