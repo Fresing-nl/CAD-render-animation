@@ -832,7 +832,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – after 0859b and the sets so far; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0860b | **A generator for workshops and yards: Generate… in the Workshop tab** | worker | Opus · Medium | open – **can start** (brief 24 Dec) | tasks/0860-workshop-generator.md |
 | 0860c | **A generator for workshops and yards: Small fittings outside: vents, door lamps, bollards, sign** | worker | Opus · Medium | open – **can start** (brief 24 Dec) | tasks/0860-workshop-generator.md |
-| 0860d | **A generator for workshops and yards: Things inside** | worker | Opus · Medium | open – **can start** (brief 24 Dec) | tasks/0860-workshop-generator.md |
+| 0860d | **A generator for workshops and yards: Things inside** | worker | Opus · Medium | **running** (24 Dec) – `claude/charming-keller-8yllx6` | tasks/0860-workshop-generator.md |
 | 0860e | **A generator for workshops and yards: Cranes, mezzanines and doors in it** | worker | Sonnet · Medium | open – after 0626a, 0860c, 0860d (brief 24 Dec) | tasks/0860-workshop-generator.md |
 | 0860f | **A generator for workshops and yards: The number in saved workshops** | worker | Sonnet · Medium | open – after 0860b; brief later (lead) | tasks/0860-workshop-generator.md |
 | 0860g | **A generator for workshops and yards: Outdoor pieces: surface in an outline, pads, quay edge, fence line** | worker | Opus · High | **sent back by the train** – built, `claude/exciting-cerf-of74uv`: `liftdrawing`, a clock test that fails on `main` too: mend it on the way; the session goes on (lead, 24 Dec) | tasks/0860-workshop-generator.md |

@@ -136,7 +136,7 @@ Look first at what 0820a already draws; build what is missing.
 
 # 0860d – Things inside (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/charming-keller-8yllx6`
 **Area:** new `core/workshop_things.py` (the shapes), new `blender/maker_things.py` (objects from the rows), a hook in `maker_workshop.AFTER`, `workshop_presets.placed` / `merge` and `maker_site.move` (the rows move along), tests, `tasks/0860/THINGS-API.md`. **Not:** the generator's rules (0860e brings version 2), Generate… (0860b)
 
 The generator already writes where things stand (`ws.more["things"]`: kind, place, size), nothing draws them yet.
