@@ -763,7 +763,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0837c2 | **Boats: harbour tugs, multicats, pilot boats** – 4 + 3 + 2 designs | worker | Opus · High | open – after 0837c1; section by the lead then | tasks/0837-ships-lights-and-paint.md |
 | 0837c3 | **Ships: platform supply vessels, coasters** – 3 + 3 designs | worker | Opus · High | open – after 0837c1; section by the lead then | tasks/0837-ships-lights-and-paint.md |
 | 0837c4 | **Flat barges, jack-ups, a car carrier for the distance** – 3 + 2 + 1 designs | worker | Opus · High | open – after 0837c1; section by the lead then | tasks/0837-ships-lights-and-paint.md |
-| 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | open – **can start** (0838b done; not beside 0838d: same files) | tasks/0838-wake-round-2.md |
+| 0838c | **Propeller churn, thruster wash when holding place, current** – pictures for his OK | worker | Opus · Medium | running (24 Dec), branch `claude/optimistic-dirac-nyyi2f` | tasks/0838-wake-round-2.md |
 | 0838d | **The fast-boat wake** – narrow V, hollow, rooster tail, spray, up to 45 knots; pictures for his OK | worker | Opus · High | open – after 0838c (same files) | tasks/0838-wake-round-2.md |
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0842b, 0841 (`blender/surroundings.py`) | tasks/0839-vessels-that-sail.md |
