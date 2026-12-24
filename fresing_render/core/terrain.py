@@ -759,7 +759,8 @@ class Terrain:
             k[1:-1, 1:-1] = (b[:-2, 1:-1] + b[2:, 1:-1] + b[1:-1, :-2] + b[1:-1, 2:] + 4 * b[1:-1, 1:-1]) / 8.0
             b += (k - b) * np.clip(w * amount, 0.0, 1.0)
         elif brush == "reset":
-            b -= b * np.clip(w * amount, 0.0, 1.0)
+            pad = self.stamp("pad")                               # task 0834c: the machine's floor, not always 0
+            b += ((pad.z if pad is not None else 0.0) - b) * np.clip(w * amount, 0.0, 1.0)
         self.base[win] = np.clip(b, -HEIGHT_MAX, HEIGHT_MAX)     # task 0628a: heights stay finite (float32)
         self._changed(win)
         return True

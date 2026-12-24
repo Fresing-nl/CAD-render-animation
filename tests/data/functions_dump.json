@@ -235,6 +235,7 @@
 "sales": [
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.email_clip",
 "animation.finish_in_view",
 "animation.finishing",
@@ -456,6 +457,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -536,6 +538,7 @@
 "machines.cylinder",
 "machines.mechanism",
 "machines.track_sets",
+"machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
@@ -876,6 +879,7 @@
 "machines.mechanism",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
@@ -939,6 +943,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -4289,6 +4294,31 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "machines.vehicle_ride",
+"title": "A vehicle rides over the ground on its springs",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "",
+"text": "Soft – Firm",
+"prop": "ride_firm",
+"guide": "vehicle-ride",
+"tour": [
+"vehicle_ride_car",
+"vehicle_ride_truck"
+],
+"pccheck": [
+"motion.vehicle_ride"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
 },
 {
 "id": "machines.track_sets",
@@ -8055,13 +8085,39 @@
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "",
+"changed": "0.2.663",
 "workspaces": [
 "lifting"
 ],
 "manual_estimate": [],
 "headline": false,
 "short": "Reeve the rope"
+},
+{
+"id": "lifting.hook_choice",
+"title": "A loader crane's two hooks: the rope's own and the one fixed to the boom's end, picked by the load",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hook_choice",
+"guide": "lifting-two-hooks",
+"tour": [
+"lifting_two_hooks"
+],
+"pccheck": [
+"lifting.two_hooks"
+],
+"lesson": "",
+"since": "0.2.663",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Two hooks"
 },
 {
 "id": "lifting.gear",
@@ -9394,6 +9450,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Camera path"
+},
+{
+"id": "animation.camera_moves",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.camera_ready_made",
+"text": "",
+"prop": "",
+"guide": "camera-moves",
+"tour": [
+"camera_moves"
+],
+"pccheck": [
+"camera.moves"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera moves"
 },
 {
 "id": "animation.camera_curve",

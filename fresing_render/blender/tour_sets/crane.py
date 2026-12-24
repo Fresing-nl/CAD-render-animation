@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.660", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.664", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -97,6 +97,7 @@ def build_crane(b: Build):
     key_bars(sc, _animation(b, KEYS_ANIM, "Tour view"))          # task 0856c
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
+    camera_moves_film(sc, _animation(b, MOVES_ANIM, "Tour view"))   # task 0854b: three ready-made moves in a row
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     lead_bars_set_up(sc)                                       # task 0572c: "Set up" = Boom up, then Trolley out
     _shot(b, "@lead_bars")
@@ -600,6 +601,73 @@ def _check_ride_whole(scene):
     _check(ride_mm < 0.01, f"the riding camera is {ride_mm:.3f} mm off the boom")
     return f"camera {ride.start:.1f}–{ride.start + ride.duration:.1f} s with the lift, keyed to frame {last:.0f}, " \
            f"{ride_mm:.4f} mm off the boom"
+
+
+MOVES_ANIM = "Three ready-made camera moves"
+
+
+def camera_moves_film(scene, a):
+    """Task 0854b: the boom goes up while the camera makes three ready-made moves in a row – it pushes in on the trolley,
+    goes round the crane, and rises over it. Also used by the PC check line camera.moves. Returns the three steps."""
+    from .. import animation, camera_moves
+    from ...core import camera_moves as cm
+    _joint_step(a, "Boom", 0.0, 6.0, math.radians(25), label="The boom goes up")
+    first = len(a.blocks)
+    for move, part, options in (("PUSH_IN", "TROLLEY", {}), ("ORBIT", None, {"height": "HIGH"}), ("CRANE_UP", None, {})):
+        b = a.blocks.add()
+        b.kind, b.camera_mode, b.start = "CAMERA", "CUT", (animation.block_end(a.blocks[-2])
+                                                               if len(a.blocks) > first + 1 else 0.0)
+        camera_moves.choose(scene, a, b, move, part=_ob(scene, part) if part else None)
+        b.mv_pace = "QUICK"
+        for k, v in options.items():
+            setattr(b, "mv_" + k, v)
+        b.name = f"{cm.KINDS[move].label}: the camera " + {"PUSH_IN": "goes in on the trolley", "ORBIT": "goes round",
+                                                           "CRANE_UP": "rises over the crane"}[move]
+    a.blocks_index = len(a.blocks) - 1
+    return [x for x in a.blocks if x.kind == camera_moves.KIND]
+
+
+def _check_camera_moves(scene):
+    """The crane stays in the picture and the camera above the floor in all three; an option keys the camera at once."""
+    import bpy
+    import numpy as np
+
+    from .. import animation, camera_moves, camera_path, cameras, logic
+    a = scene.fresing.animations[MOVES_ANIM]
+    moves = [b for b in a.blocks if b.kind == camera_moves.KIND]
+    _check([b.mv_kind for b in moves] == ["PUSH_IN", "ORBIT", "CRANE_UP"], "the film has not its three ready-made moves")
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    asp = camera_moves.aspect_of(a)
+    floor = float(logic.cached_bounds(scene)[0][2])
+
+    def look(b, share):
+        f0, f1 = animation.frame_of(a, b.start), animation.frame_of(a, animation.block_end(b))
+        scene.frame_set(round(f0 + (f1 - 1 - f0) * share))
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = cam.evaluated_get(dg)
+        m, p = np.array(ev.matrix_world), np.array(ev.calc_matrix_camera(dg, x=round(900 * asp), y=900))
+        pts = camera_path.corners_of(_ob(scene, "TROLLEY")) if b.mv_kind == "PUSH_IN" else cameras._points(scene)
+        v = np.c_[pts, np.ones(len(pts))] @ np.linalg.inv(m).T @ p.T
+        return m[:3, 3], float(np.abs(v[:, :2] / v[:, 3:]).max())
+    reach, low = 0.0, 1e9
+    for b in moves:
+        for share in ((1.0,) if b.mv_kind == "PUSH_IN" else (0.0, 0.5, 1.0)):
+            pos, most = look(b, share)
+            reach, low = max(reach, most), min(low, float(pos[2]) - floor)
+    _check(reach < 1.03, f"the machine reaches {reach * 100:.0f} % of the way to the picture's edge")
+    _check(low > 0.0, f"the camera is {-low:.2f} m under the floor")
+    orbit = moves[1]
+    before = look(orbit, 0.5)[0]
+    orbit.mv_height = "MIDDLE"                       # one option: the camera's keys only, no Build
+    after = look(orbit, 0.5)[0]
+    orbit.mv_height = "HIGH"
+    back = look(orbit, 0.5)[0]
+    _check(before[2] - after[2] > 0.5, "Height did not move the built camera")
+    _check(float(np.abs(back - before).max()) < 1e-3 and not animation.is_stale(scene),
+           "Height put back did not put the camera back without a Build")
+    return f"three moves, the machine within {reach * 100:.0f} % of the picture, the camera {low:.1f} m and more above the " \
+           f"floor, Height moved it by {before[2] - after[2]:.1f} m at once"
 
 
 CURVE_ANIM = "The camera flies a curve"
@@ -1298,6 +1366,13 @@ stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",
      "the line to add a point, X over a dot to remove it, Enter when done, Esc to put it back.",
      where="6 Animation (Camera step: Fly a path > Edit in the view)", since="0.2.388", animation=CURVE_ANIM,
      play=True, check=_check_camera_curve, auto="clip", order=450)
+
+stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
+     "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round "
+     "the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the "
+     "camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of "
+     "the step's box has all ten moves.", where="6 Animation (Ready-made move step)", since="0.2.664",
+     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455)
 
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "

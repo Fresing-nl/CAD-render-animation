@@ -1164,6 +1164,9 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
     out = []
     lo, hi = (j.rot_min, j.rot_max) if j.kind == "ROTATE" else (j.slide_min, j.slide_max)
     motor = joints.is_motor(j)
+    from . import lifting_hook_choice
+    if lifting_hook_choice.stands(scene, j.name):              # task 0833e: a loader crane's fixed hook hangs there
+        return out + [C.fine("limits", "Stands still: the crane's fixed hook is in use, no rope runs")]
     lim = [] if motor else C.limits_settings(j.name, j.kind, j.use_limits, lo, hi,
                                              float(joints.get_value(j)) if not j.follows else None)
     asks = _asks(scene, j)

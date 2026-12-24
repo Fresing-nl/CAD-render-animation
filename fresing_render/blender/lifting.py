@@ -159,7 +159,8 @@ def item_at(path: str):
         return got[1]
     it = LL.read_item(path)
     _ITEM[key] = (_mtime(it.path or path), it)
-    _RIG.pop(key, None)
+    for k in (key, (key, True)):
+        _RIG.pop(k, None)
     _CHARTS.pop(key, None)
     return it
 
@@ -195,10 +196,36 @@ def rig_changed(crane) -> str:
     it = item_at(path_of(crane))
     if not it.ok:
         return ""
-    if rig_hash(it) != crane.rig_hash:
+    if rig_hash(it) != crane.rig_hash and not old_rope(crane):
         return (f"{os.path.basename(it.path or crane.item_path)} was made again since {crane.name} was placed: its "
                 "model or rig changed. Remove the crane and place it again.")
     return ""
+
+
+# Task 0833e: the built-in cranes' rigs before their ropes got the falls their plates need (0.2.… and older): the joints, the
+# hook points and the charts are the same, so such a crane goes on as it stands – with its own rope, until it is placed again.
+OLD_ROPES = {                      # the hash of its rig: its hook block, t
+    "sha256:0459c4204a2f7d3f174a5522d3c53fc4be655a5e6463d8d405fbb30c1992c1e0": 0.45,      # AT-40
+    "sha256:072ac672506346ee465222723ac6b6ec3bf4bb4f71c0d5e74880790b440e0bbc": 1.0,      # AT-100
+    "sha256:b39233a977a86296e3028845970469dd4eb5e3b44cebaaeaa518272fefc9f932": 2.3,      # AT-250
+    "sha256:69215ca46fe97f57307b55c19ed9d8d93f99b2122993efc95f1860fcbc9e289c": 4.5,      # AT-500
+    "sha256:2e4102dae63aad7e11926b39c5c4d9bac37463e2dac4e7dd9ffd3bb6d6ba832f": 1.3,      # CC-100
+    "sha256:825ab376591eaef55d8ab9a5657e3a7d41212816ff04e252c8ad5c26a1424c93": 3.2,      # CC-300
+    "sha256:99b7623cf47500debf9bd50bf0297eccc439a3f38cd49a77bd27c7eb6d9c727f": 7.5,      # CC-750
+    "sha256:816c39bc0421ddeb8f93b94bc027dc7b448f10cb2e00e2aa929f24cd07cf81b4": 15.0,      # CC-1600
+    "sha256:d16bd912cb1c6108182e1e88b9bbef8ba628369f33396c0bcfe7d269b6809aea": 0.05,      # KB-20
+    "sha256:e77ce9d6d83b5798f7d9f4f77a631b51afc6456616bf1d3f29d24337eb1ec47c": 0.1,      # KB-50
+    "sha256:5da016fad4c4dfc51d9a2b684f379487941e5671520d84cb18b25d2438a3a593": 0.25,      # KB-100
+    "sha256:f6176d9968649ab6230509f7cb3ea750ce0e30e1a394e04b1313060c4efed504": 0.4,      # KB-200
+}
+
+
+def old_rope(crane) -> str:
+    """'' or the reason in words that this crane still has the rope it was placed with, not its file's."""
+    if crane.rig_hash not in OLD_ROPES:
+        return ""
+    return (f"{crane.name} was placed with fewer falls of rope than its file has now (remove it and place it again to get "
+            "them)")
 
 
 def missing_joints(scene, crane) -> list:
@@ -230,10 +257,14 @@ def rig_of(crane) -> LR.Rig:
     it = item_at(path)
     if not it.ok:
         raise LR.ReachError(file_changed(crane) or it.problems[0])
+    from . import lifting_hook_choice as HC
+    fixed = HC.in_use(crane)                   # task 0833e: the hook without rope: the hoist stands still
+    if fixed:
+        key = (key, True)
     got = _RIG.get(key)
     if got is None:
         try:
-            got = LR.Rig(it.data)
+            got = LR.Rig(HC.rig_data(crane, it.data) if fixed else it.data)
         except LR.ReachError as exc:
             got = str(exc)
         _RIG[key] = got
@@ -260,6 +291,11 @@ def hook_block_kg(crane) -> float:
         blocks = LL.hook_blocks_of(item_at(path_of(crane)))
     except LL.LibraryError:
         return 0.0
+    from . import lifting_hook_choice as HC
+    if crane.rig_hash in OLD_ROPES:            # task 0833e: the block it was placed with
+        return lifting.kg(OLD_ROPES[crane.rig_hash])
+    if HC.in_use(crane):
+        return next((float(kg) for name, kg in blocks if name == "fixed"), 0.0)
     return float(blocks[0][1]) if blocks else 0.0
 
 
@@ -461,6 +497,8 @@ def _rig(scene, root, item, name: str, rope: bool):
         c.counterweight = lifting.tonnes(vals["counterweight"][-1])     # the models carry their largest
     c.pose = data["rig"].get("start_pose", "")
     L.crane_index = len(L.cranes) - 1
+    from . import lifting_hook_choice as HC            # task 0833e: a loader crane's fixed hook lies on its truck
+    HC.show(scene, c)
     _update()
     return c
 
@@ -887,7 +925,11 @@ def values(scene, crane) -> dict:
 
 
 def set_values(scene, crane, vals: dict) -> None:
+    from . import lifting_hook_choice as HC
     p = prefix(crane)
+    if HC.in_use(crane):                       # task 0833e: no rope: the hoist stands where the fixed hook hangs
+        hoist = (item_at(path_of(crane)).data["rig"].get("hook") or {}).get("joint", "Hoist")
+        vals = dict(vals, **{hoist: float(HC.fixed_block(crane)["hoist"])})
     for k, v in vals.items():
         j = joints.find(scene, p + k)
         if j is None or j.follows:
@@ -913,6 +955,13 @@ def keep_for_build(scene, crane) -> None:
             v = s.anim_restore_pose.joints.add()
             v.joint = j.name
         v.value = joints.get_value(j)
+
+
+def moved(scene, crane) -> None:
+    """The crane's joints were set by the plan: what follows them, and the pose the next Build starts from."""
+    _after_move(scene)
+    keep_for_build(scene, crane)
+    _READ.pop(crane.name, None)
 
 
 def _after_move(scene) -> None:
@@ -958,14 +1007,23 @@ def setup(scene, crane) -> dict:
 
 
 def line_pull(scene, crane, gross: float):
-    """Task 0232, check C10: the hoist line's pull for a gross load (kg) on the crane's falls, against its winch."""
+    """Task 0232, check C10: the hoist line's pull for a gross load (kg) on the crane's falls, against its winch. Task
+    0833e: grey, with the reason (``details["why"]``), for a load on the hook without rope and for a crane whose file has
+    another rope now than the one it was placed with."""
+    from . import lifting_hook_choice as HC
     from . import lifting_rope
     data = item_at(path_of(crane)).data
     falls = lifting_rope.falls_of(data)
+    why = old_rope(crane) or ("the load hangs on the hook fixed to the boom's end, not on the rope" if HC.in_use(crane) else "")
+    if why:
+        return lifting.Result("C10", "Hoist line pull", "", inputs={"gross": gross, "falls": 0}, details={"why": why},
+                              message=f"Hoist line pull: not checked – {why}.")
     mx = (data.get("limits") or {}).get("max_line_pull")
     k = float((data.get("reeving") or {}).get("k", lifting.K_ROLLER))
     fm = lifting.MASS_UNITS[LL.units_of(data)[0]]
-    return lifting.hoist_line_pull(gross, falls, None if mx is None else float(mx) * fm, k=k)
+    from ..core import lifting_reeve as RV
+    return lifting.hoist_line_pull(gross, falls, None if mx is None else float(mx) * fm, k=k,
+                                   ropes=RV.ropes_in(data.get("reeving") or {}, falls))
 
 
 def boom_choices(crane) -> list:
@@ -998,11 +1056,18 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
     """Put the hook (plumb) on a world point: the answer; the crane moves only when it is ok. The boom length is the
     plan's choice (``crane.boom_m``, task 0533) or the shortest that reaches."""
     check_joints(scene, crane)
+    from . import lifting_hook_choice as HC
+    was = HC.in_use(crane)
+    other = HC.follow(scene, crane, load)          # task 0833e: a loader crane's largest loads hang on its fixed hook
     rig = rig_of(crane)
     m = load_mass(scene, load) if load is not None else (0.0, "")
     contingency = float(load.contingency) if load is not None else 1.0
-    a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
-                   load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
+    try:
+        a = LR.hook_to(rig, to_model(crane, world_point), values(scene, crane), charts_of(crane), setup(scene, crane),
+                       load_kg=m[0] * contingency, hook_block_kg=hook_block_kg(crane), boom_m=boom_kept(crane))
+    except LR.ReachError:
+        HC.back(scene, crane, was)
+        raise
     if a.ok:
         set_values(scene, crane, a.values)
         crane.pose = ""                            # no longer one of the file's poses
@@ -1018,8 +1083,9 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
             why = ro if isinstance(ro, str) else (ro.reason or ro.words)
             a.warning = f"no crane use: {why}" if why else "no crane use: no chart for this radius."
             msg += f" – {a.warning}"
-        plan(scene).message = msg
+        plan(scene).message = msg + (f" {other}." if other else "")
     else:
+        HC.back(scene, crane, was)
         plan(scene).message = a.reason
     return a
 
@@ -1039,7 +1105,7 @@ def _key(scene, crane, load):
         ld = (load.name, load.mass_mode, round(load.mass_t, 6), round(load.contingency, 6),
               round(load.volume_mass, 3), load.source, load.sling, load.shackle, load.spreader,
               round(load.leg_length, 4), round(load.top_length, 4), len(load.points))
-    return (crane.name, vals, R, st, ld, _mtime(item_at(path_of(crane)).path or path_of(crane)))
+    return (crane.name, vals, R, st, ld, crane.hook_fixed, _mtime(item_at(path_of(crane)).path or path_of(crane)))
 
 
 NO_PARTS = "Load '{name}' has no parts left: its model was removed. Remove this load or use other parts."
@@ -1715,7 +1781,7 @@ def _hook_frame_world(scene, crane):
         return None
     R = np.array(crane.root.matrix_world)
     C0 = np.array(cad).reshape(4, 4)                            # the block in the CAD pose, model frame
-    now = np.linalg.inv(R) @ np.array(ob.matrix_world)          # the block now, model frame
+    now = np.linalg.inv(R) @ np.array(logic.world(ob))          # the block now, model frame (hidden too: task 0833e)
     P = np.eye(4)
     P[:3, 3] = np.asarray(hook["point"], float) / 1000.0        # the CAD hook point, model frame (m)
     return R @ now @ np.linalg.inv(C0) @ P

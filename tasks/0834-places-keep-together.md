@@ -235,3 +235,56 @@ speed, Windows or graphics-card test by hand.
   terrain" and adding a building can still set Sky and with it the Real look in an older project.
 
 **Model · effort:** Sonnet · Medium as in the brief (the session stood at effort low); right. No subagents.
+
+---
+
+## Report 0834c – Machine, building and ground keep one height (23 Dec 2026)
+
+**What changed** (new: `blender/machine_floor.py`, the ONE place that knows the height a machine stands on):
+- Moving or turning a hall, Fit the pad, a ready-made or saved hall with a raised floor, Place the machine: the machine
+  ends on the floor (B1, B3). A hall that is moved keeps its floor's height.
+- A move takes hoses, cables, drums and joints along (Place's way, `machine_floor.carry`). A built animation is taken
+  off and the page says so; the same when a building is added or removed (B2, B16).
+- A building moved wholly inside another: "cannot stand inside" with what to do (B19). Clicks, corner drags and cameras
+  in a raised hall work on its floor.
+- What cannot be put right is said in the page's problems, also for a second machine in the same building.
+
+**The suspicions:** hoses were left 6.2 m behind before this task: true. Cables and drums, also on a moving ship and with
+a film, already moved correctly.
+
+**The breaker** (one subagent, about 190 random rows, 4,370 actions) found nine faults the author's own tests had
+passed; all are fixed and its rows stay as a test (`tests/test_places_height_break_0834c.py`):
+1. With a film built, a machine was measured at the frame shown, not where it stands (up to 0.3 m off).
+2. An old pad came through the floor of a building put over it.
+3. A machine 2 – 100 mm off its floor stopped the page with an error.
+4. Fit the pad took the height of another machine's hall.
+5. Put on the floor with a film measured the frame, not the machine.
+6. A floor climbed to a machine on the roof; "Add to it" moved the floors of other halls.
+7. A second machine off the floor was not named.
+8. A building beside a pad dug into it.
+9. A machine drawn on its side was looked for in the wrong place.
+
+After the fixes, rows with new numbers showed one more fault: a cancelled corner drag could leave the ground changed
+where a machine had been dragged out before. Fixed. Every other row that went red was a wrong expectation of the test
+(a wall straight through the machine, two halls with one name, a pad under the other machine); those were corrected in
+the test, the last one after its row 5011.
+
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- 25 tests of its own. The first 20 fail on the old code (three or four of them only because the new module is missing there).
+- Related tests: 1,865 passed, 2 failed: `test_maker_water.py` and `test_terrain_save_breakers.py`, each its real undo in a
+  real Blender. Both fail the same way on the old code on this machine; GitHub's run below is the judge.
+- 29 tour tests; real app on the final code: drag over the ground, buildings, terrain, ready-made halls. The other 11
+  real-app tests and the 10 PC-check lines ran before the breaker's fixes, then again in GitHub's run.
+- Speed with 20,000 parts: a hall moved 0.7 – 0.9 s before, 0.9 s now; a hall added 6.2 s before, 5.1 s now.
+
+**Open:**
+- A film built with an older version holds no heights: the machine's drawn pose is used until the next Build.
+- The random rows hold no hoses, cranes, yards or mouse clicks; not tried on Windows by hand or with a real STEP model.
+- Buildings that partly overlap stay allowed; the page's problems name them.
+- `tools/ui_test_move.py` (G / R in the view): under heavy load its last step still fails now and then; when the test first
+  deselects the boom, its click after Stop never selects it again (3 of 3, three runs at once). Not looked into.
+
+**Model:** Opus · High – right (many files, saved places). One subagent, the breaker; its faults were fixed by the session.
+**Runs:** two `[full run]`s. 51445517032 was red: two drawing tests and one ground test still held the old rule (mine: they
+were not among the tests I had picked locally), and "Lock it again" in `ui_test_move.py`, which looked after a fixed
+second; `main` without this task fails it the same way on a busy machine (3 of 3), it now waits for the popup. 51455383867: green.

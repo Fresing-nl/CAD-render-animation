@@ -99,7 +99,7 @@ Read first what 0627, 0629a – c, 0630b and 0631 already give (stamps, yards, p
 
 # 0860b – Generate… in the Workshop tab (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a, 0639a merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/peaceful-lovelace-b2va87`
 **Area:** new `blender/ops_maker_generate.py`, `ui_maker_generate.py`; one line on the Workshop tab's Simple page and one in Outdoor's step Buildings, tests, tour, PC check, functions, guide. **Not:** `core/workshop_gen.py`, `workshop_kinds.py` (frozen rules), the things as objects (0860d), saved workshops (0860f)
 
 `tasks/0860/GEN-API.md` has every call.
@@ -136,7 +136,7 @@ Look first at what 0820a already draws; build what is missing.
 
 # 0860d – Things inside (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running · **Branch:** `claude/charming-keller-8yllx6`
 **Area:** new `core/workshop_things.py` (the shapes), new `blender/maker_things.py` (objects from the rows), a hook in `maker_workshop.AFTER`, `workshop_presets.placed` / `merge` and `maker_site.move` (the rows move along), tests, `tasks/0860/THINGS-API.md`. **Not:** the generator's rules (0860e brings version 2), Generate… (0860b)
 
 The generator already writes where things stand (`ws.more["things"]`: kind, place, size), nothing draws them yet.

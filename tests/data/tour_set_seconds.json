@@ -28,6 +28,7 @@
  "tracks": 4.7,
  "tracksets": 6.0,
  "vehicles": 5.0,
+ "vehicle_ride": 6.0,
  "copies": 2.0,
  "update": 3.1,
  "clash": 3.3,
@@ -90,6 +91,7 @@
  "drive": 5.0,
  "bg_workshop": 5.0,
  "lamps": 6.0,
+ "lifting_two_hooks": 5.0,
  "stand": 3.0,
  "float": 9.0
 }

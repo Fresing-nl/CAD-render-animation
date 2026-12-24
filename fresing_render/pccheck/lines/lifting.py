@@ -647,9 +647,9 @@ def lifting_multi_window(ctx):
     return f"{len(ev)} events, lift-off at {ev[0][0]:.0f} %; off the ground {shares}; strip {t_lay * 1000:.2f} ms"
 
 
-@line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
-      what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
-           "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown", order=260)
+@line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 14 falls", "0.2.192",
+      what="The AT-100 placed: its hoist rope runs from the drum over 7 head and 7 block sheaves in 14 falls; the hook "
+           "1 m up winds 14 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown", order=260)
 def lifting_reeve(ctx):
     import bpy
 
@@ -670,6 +670,33 @@ def lifting_reeve(ctx):
     lp = lifting.line_pull(scene, c, ro.gross if not isinstance(ro, str) else 0.0)
     ctx.metric("hook move, AT-100 reeved", round(t_move * 1000.0, 1), "ms")
     return msg + f"; {lp.message}"
+
+
+@line("lifting.two_hooks", "Lifting plan: a loader crane's two hooks, two ropes on the CC-1600", "0.2.663",
+      what="The KB-50 with boxes of 2 t and 5 t: the light one is given the rope's hook, the heavy one the hook fixed to the "
+           "boom's end, the rope hidden, its load following the boom; a lift path with the boom alone; then the CC-1600, whose "
+           "block hangs on two ropes in 52 falls: both drawn, 1 m of hook winds 26 m on each winch", order=265)
+def lifting_two_hooks(ctx):
+    import bpy
+
+    from ...blender import lifting, lifting_path as LP, lifting_rig, lifting_rope
+    from ...blender.tour_sets import lifting_two_hooks as TS
+    scene = ctx.fresh(LOADS)
+    c = TS.place(scene)
+    was = TS.set_up_example(scene, c)
+    _check("rope" in was[TS.LIGHT] and "Fixed" in was[TS.HEAVY], f"the hooks given: {was}")
+    msg = TS.summary(scene)
+    ld = lifting.active_load(scene)
+    lifting_rig.check_hang(scene, c, ld)
+    h = lifting.hook_world(scene, c)
+    pr = LP.propose(scene, point=(h[0] + 3.0, h[1] - 0.5, 0.0))
+    _check(pr.ok and len(pr.steps) > 3, f"the lift path with the fixed hook: {pr.reason}")
+    big = lifting.place(bpy.context, os.path.join(DATA, "lifting", "CC-1600"), (60.0, 0.0, 0.0), 0.0)
+    t0 = time.time()
+    two = lifting_rope.check(scene, big, 1.0)
+    ctx.metric("hook 1 m up and back, CC-1600 on two ropes", round((time.time() - t0) * 1000.0, 1), "ms")
+    _check(len(lifting_rope.rope_objects(big)) == 2, "the CC-1600's block does not hang on two ropes")
+    return f"{msg}; {two}"
 
 
 @line("lifting.path", "Lifting plan: lift path and the checks along it", "0.2.269",

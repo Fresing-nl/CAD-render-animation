@@ -1,0 +1,20 @@
+the age a room wears = its own (looks) or the workshop's weather
+brickworks   file keeps it True   age before used     after adding new        'changed by hand' says True
+concrete70   file keeps it True   age before old      after adding new        'changed by hand' says True
+logistics    file keeps it True   age before new      after adding new        'changed by hand' says True
+shipyard     file keeps it True   age before old      after adding new        'changed by hand' says True
+farm         file keeps it True   age before used     after adding new        'changed by hand' says True
+assembly     file keeps it True   age before new      after adding new        'changed by hand' says True
+timber       file keeps it True   age before used     after adding new        'changed by hand' says True
+background hall: False
+after a set: True
+copy same: True
+
+the whole workshop dressed with one set, nothing touched since; 'changed by hand' per building:
+  brickworks   whole: False   per building: [True, True]
+  concrete70   whole: False   per building: [True, True]
+  logistics    whole: False   per building: [True, True]
+  shipyard     whole: False   per building: [True, True]
+  farm         whole: False   per building: [True, True]
+  assembly     whole: False   per building: [True, True]
+  timber       whole: False   per building: [True, True]

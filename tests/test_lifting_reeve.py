@@ -103,7 +103,7 @@ def test_cranes_carry_their_reeving(name):
     rv = d["reeving"]
     falls = d["hook_blocks"][0]["falls"]
     r = R.from_data(rv, falls)
-    assert 0 < r.block_r <= r.head_r and r.rope_d > 0 and rv["drum"]["joint"] == "Slew"
+    assert 0 < r.block_r <= r.head_r and r.rope_d > 0 and rv["drum"]["joint"] == ("Knuckle" if name == "KB-20" else "Slew")
     assert r.head * r.head_pitch < 3.0
-    if name == "AT-100":
-        assert (r.falls, r.head, r.block) == (8, 4, 4)
+    assert (r.total, r.ropes, r.head, r.block) == {"AT-40": (10, 1, 5, 5), "AT-100": (14, 1, 7, 7), "CC-1600": (52, 2, 13, 13),
+                                                   "KB-20": (2, 1, 1, 1)}[name]
