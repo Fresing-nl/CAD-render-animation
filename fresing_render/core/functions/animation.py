@@ -47,9 +47,13 @@ fn(id="animation.motor", order=2200, task_ws=('animator', 'builder', 'video'), t
 fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_add_view", guide="camera-path", tour=("camera", "basics_flight"),
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
+fn(id="animation.camera_moves", order=2215, task_ws=("animator", "video", "sales"), short="Camera moves",
+   title="Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …", family="animation",
+   panel="FRESING_PT_animation", button="fresing.camera_ready_made", guide="camera-moves", tour=("camera_moves",),
+   pccheck=("camera.moves",), since="0.2.664")
 fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
+   pccheck=("camera.curve",), since="0.2.388", changed="0.2.668")
 fn(id="animation.fade", order=2230, task_ws=('animator', 'video'), short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", order=2240, task_ws=('animator', 'video'), title="Trail lines", family="animation", panel="FRESING_PT_trails",

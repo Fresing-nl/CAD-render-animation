@@ -510,3 +510,68 @@ def test_two_leaders_a_stop_and_a_geneva_wheel(addon):
     f = [follow_example.wanted(d / 4.0, 0.0, 0.0, 0.0)["Geneva wheel"] for d in range(4 * 360 + 1)]
     top = max(abs(q - p) for p, q in zip(f, f[1:])) * 4 * 360                            # its fastest, per turn of the shaft
     assert lasts("Shaft", 2 * math.pi, "Geneva wheel", 30.0) == pytest.approx(top / 30.0, rel=0.05)
+
+
+def test_joints_a_closed_ring_works_out_have_no_speed_of_their_own(addon):
+    """Task 0857f's ring lift: only the lever is the user's. Speeds typed on the joints the ring works out (or left from
+    before the ring closed) make no step longer – not in a pose or Back to CAD either, which name every joint."""
+    from fresing_render.blender import loops, loops_examples
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    model = os.path.join(os.path.dirname(HERE), "fresing_render", "data", "test_ring_lift.step")
+    assert bpy.ops.fresing.import_step(filepath=model, quality="draft") == {"FINISHED"}
+    sc = bpy.context.scene
+    loops_examples.set_up_test_lift(sc)
+    lever = joints.find(sc, "Lever")
+    worked = [j for j in sc.fresing.joints if loops.is_worked(j)]
+    assert worked and not loops.is_worked(lever)
+    lever.real_turn = 10.0
+    for j in worked:
+        j.real_turn = j.real_slide = 0.01
+    up = math.radians(10.0)
+    joints.set_value(lever, up)
+    bpy.context.view_layer.update()
+    loops.refresh_all(sc)
+    from fresing_render.blender import states
+    states.save_pose(sc, "Up")
+    joints.set_value(lever, 0.0)
+    bpy.context.view_layer.update()
+    loops.refresh_all(sc)
+    a = sc.fresing.animations.add()
+    for kind, more in (("JOINT", {"joint": "Lever", "to_angle": up}), ("CAD", {"cad_whole": True}),
+                       ("POSE", {"pose": "Up"})):
+        add(a, kind, easing="LINEAR", length_rule="REAL", start_rule="AFTER", **more)
+    animation.resolve_times(a)
+    got = [(a.blocks[i].duration, n.who, n.unknown) for i, n in sorted(real_speed.needs(sc, a).items())]
+    assert [(w, u) for _d, w, u in got] == [("Lever", ())] * 3, got
+    assert got[0][0] == pytest.approx(1.0, abs=1e-3) and got[2][0] == pytest.approx(1.0, abs=1e-3), got
+    res = animation.bake(sc, a)
+    assert not [w for w in res["warnings"] if "ring" in w.lower()], res["warnings"]
+    fps = animation.fps_of(a)
+    for f, want in ((1, 0.0), (1 + fps // 2, 5.0), (1 + fps, 10.0)):
+        sc.frame_set(f)
+        assert math.degrees(joints.get_value(joints.find(sc, "Lever"))) == pytest.approx(want, abs=0.3), f
+
+
+def test_a_camera_that_goes_in_an_arc_takes_the_steps_own_ramp(crane):
+    """Move to as an arc (task 0854b) with Motion "Machine": the ramp the step shows, as on the straight way."""
+    from fresing_render.blender import cameras
+    sc, a = crane
+    one, two = cameras.add_camera(sc, "FRONT", name="Front"), cameras.add_camera(sc, "RIGHT", name="Side")
+    sc.camera = one
+    bpy.context.view_layer.update()
+    b = add(a, "CAMERA", camera_mode="MOVE", camera=two, start_rule="AT", start=0.0, duration=4.0, easing="MACHINE")
+    n = round(4.0 * animation.fps_of(a))
+    tops = {}
+    for typed, ramp in ((0.0, 0.15), (0.4, 0.1), (2.0, 0.5)):
+        for arc in (False, True):
+            b.machine_ramp, b.cam_arc = typed, arc
+            animation.bake(sc, a)
+            cam, way = bpy.data.objects[animation.ANIM_CAMERA], []
+            for f in range(1, n + 2):
+                sc.frame_set(f)
+                way.append(cam.matrix_world.translation.copy())
+            steps_ = [(q - p).length for p, q in zip(way, way[1:])]
+            tops[typed, arc] = steps_[0] / max(steps_)
+            # the first frame is as slow as the ramp says: half a frame up a ramp of so many frames
+            assert steps_[0] / max(steps_) == pytest.approx(0.5 / (ramp * n), rel=0.35), (typed, arc)
+    assert tops[2.0, True] < tops[0.0, True] < tops[0.4, True], tops

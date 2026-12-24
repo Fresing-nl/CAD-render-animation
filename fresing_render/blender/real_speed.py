@@ -10,7 +10,8 @@ fields (``lifting_path.speeds_of``).
 
 **How a step is read:** from first to last, as Build takes them, with the joints' values kept from step to step. Each kind
 that moves joints says how in its file (``steps.Kind.ways``): ``ways(w, b)`` gets this ``Walk`` and answers with a ``Way``.
-A joint that follows another one counts too, by its own speed. Parts moved by hand in a pose have no speed: they arrive
+A joint that follows another one counts too, by its own speed. One that a closed ring works out (0857f) does not: how fast
+it goes is the ring's answer, not read here. Parts moved by hand in a pose have no speed: they arrive
 with the joints. Nothing is written, nothing runs while playing; the answer is kept until something it was made from is
 another one (``_key``), and a project without a speed pays only for looking.
 """
@@ -52,8 +53,9 @@ class Walk:
     """The joints' values from step to step, for the kinds' ``ways``."""
 
     def __init__(self, scene, anim):
-        from . import lead_motions
+        from . import lead_motions, loops
         self.scene, self.anim, self.s = scene, anim, scene.fresing
+        self.worked = {j.name for j in self.s.joints if loops.is_worked(j)}
         self.at = lead_motions._start_state(scene, anim)
         self.lead_pos: dict = {}
         self.speed = {j.name: speed_of(j) for j in self.s.joints}
@@ -71,13 +73,15 @@ class Walk:
     def free(self, name: str):
         """The joint, when a step can move it."""
         j = self.s.joints.get(name) if name else None
-        return j if j is not None and not j.follows and j.name in self.at else None
+        return j if j is not None and not j.follows and j.name in self.at and j.name not in self.worked else None
 
     def step(self, b) -> Need:
         kind = steps.get(b.kind)
         way = kind.ways(self, b) if kind is not None and kind.ways is not None else None
         if way is None:
             return Need()
+        for n in self.worked & set(way.values):               # (Back to CAD and a pose name every joint)
+            del way.values[n]
         need = self._need(way, b)
         self.at.update(way.ends)
         self.at.update({n: v[-1] for n, v in way.values.items() if v})
@@ -151,14 +155,14 @@ _STEP = ("kind", "start", "duration", "easing", "machine_ramp", "ramp", "joint",
 
 def _key(scene, anim) -> tuple:
     """Everything the answer is made from, but the shapes of cylinders, lifts and programs (``again``)."""
-    from . import lead_motions
+    from . import lead_motions, loops
     s = scene.fresing
     on = [b for b in anim.blocks if b.enabled]
     poses = {b.pose for b in on if b.kind == "POSE"}
     leads = any(b.kind == "LEAD" for b in on)
     return (scene.session_uid, anim.name, tuple((i,) + tuple(getattr(b, k, None) for k in _STEP)
                                          for i, b in enumerate(anim.blocks) if b.enabled),
-            tuple((j.name, j.kind, speed_of(j), j.follows, joints.limits(j),
+            tuple((j.name, j.kind, speed_of(j), j.follows, loops.is_worked(j), joints.limits(j),
                    joints._signature(scene, j) if j.follows and speed_of(j) > 0.0 else None) for j in s.joints),
             tuple(lead_motions._start_state(scene, anim).items()),
             tuple((p.name, tuple((v.joint, v.value) for v in p.joints)) for p in s.poses if p.name in poses),

@@ -151,8 +151,8 @@ panel opens in a window of its own from the right-click menu: **Move / turn…**
 6. **Move by**: type a distance (e.g. 4000 mm) and pick **X**, **Y**, **Z** (World or the model's own axes, as step 2
    says) or **Edge**: **Pick an edge**, then click an edge of a part in the view – a deck's side, a rail – and **Move
    by** moves it that far along that edge. A minus distance moves the other way.
-7. **Put on the floor** moves it straight down (or up) until its lowest point sits on the floor (the surroundings'
-   floor, else height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
+7. **Put on the floor** moves it straight down (or up) until its lowest point sits on the floor (the floor
+   of the workshop building it is in, the terrain's ground, else the surroundings' floor or height 0). **Back to the CAD place** puts a subassembly or part back where the CAD file has it;
    for a whole model the button is **Back to where it was imported**.
 
 To put something down **on the ground, a floor, a quay or a deck**, drag it there: [Drag over the

@@ -47,14 +47,32 @@ def _catmull_rom(p0, p1, p2, p3, n: int) -> np.ndarray:
     return out
 
 
+def _beyond(p0, p1, p2) -> np.ndarray:
+    """The neighbour the curve is given before its first point ``p0`` when its ends go on round (task 0854d): the next
+    point of the circle through the first three points, as far before p0 as p1 lies behind it. Three points on one line
+    give the mirrored point, as an end always had."""
+    d, a, b = p1 - p0, p0 - p2, p1 - p2
+    n = float(np.linalg.norm(d))
+    side = -a - d * (float(np.dot(-a, d)) / max(n * n, 1e-18))       # square to p0 -> p1, to the side p2 lies on
+    h, la, lb = float(np.linalg.norm(side)), float(np.linalg.norm(a)), float(np.linalg.norm(b))
+    if h < 1e-9 * max(n, 1.0) or la < 1e-9 or lb < 1e-9:
+        return 2 * p0 - p1
+    # half the arc p0 -> p1 = the angle p2 sees it under; a sharp corner at p1 is no arc: never more than 45 degrees
+    half = min(math.atan2(float(np.linalg.norm(np.cross(a, b))), float(np.dot(a, b))), math.pi / 4)
+    return p0 - d * math.cos(2 * half) + side / h * (n * math.sin(2 * half))
+
+
 class Path:
     """A smooth curve through ``points`` (at least two different ones), measured along its length.
 
     ``closed`` (task 0551d, the owner's pick P3 (a)): the curve runs on from the last point back to the first and
     closes without a corner – a last point on the first one is dropped (it is the same place). ``at_point`` then has
-    one more entry: the first point again, at the path's length."""
+    one more entry: the first point again, at the path's length.
 
-    def __init__(self, points, samples: int = SAMPLES, closed: bool = False):
+    ``round_ends`` (task 0854d): an open curve leaves its first point and reaches its last one along the circle through
+    the three points there, not heading straight at the next point – what keeps an arc round up to its ends."""
+
+    def __init__(self, points, samples: int = SAMPLES, closed: bool = False, round_ends: bool = False):
         pts = clean(points)
         if closed and len(pts) > 2 and np.linalg.norm(pts[-1] - pts[0]) <= SAME:
             pts = pts[:-1]
@@ -65,6 +83,9 @@ class Path:
         if self.closed:                      # the neighbours wrap round: every piece is an inside piece
             ends = np.vstack([pts[-1:], pts, pts[:2]])
             n = len(pts)
+        elif round_ends and len(pts) > 2:
+            ends = np.vstack([_beyond(*pts[:3]), pts, _beyond(*pts[:-4:-1])])
+            n = len(pts) - 1
         else:
             # end points mirrored, so the curve leaves the first point and reaches the last one heading at the next
             ends = np.vstack([2 * pts[0] - pts[1], pts, 2 * pts[-1] - pts[-2]])
@@ -162,9 +183,9 @@ FIT_SAMPLES = 24         # points per piece when a fitted path is measured again
 FIT_MOST = 16            # a fitted path has at most this many points
 
 
-def deviation(points, samples, closed: bool = False) -> np.ndarray:
+def deviation(points, samples, closed: bool = False, round_ends: bool = False) -> np.ndarray:
     """How far (m) each of ``samples`` (N x 3) lies from the smooth path through ``points``."""
-    path = Path(points, samples=FIT_SAMPLES, closed=closed)
+    path = Path(points, samples=FIT_SAMPLES, closed=closed, round_ends=round_ends)
     a, b = path.dense[:-1], path.dense[1:]
     ab = b - a
     n2 = np.einsum("ij,ij->i", ab, ab)
@@ -232,3 +253,64 @@ def fit_index(samples, tolerance: float | None = None, most: int = FIT_MOST,
         tries = [t for t in tries if len(t[0]) > len(idx)] or tries
         idx, dev = min(tries, key=lambda t: float(t[1].max()))
     return idx, float(min(dev.max(), 1e9))
+
+
+# ---------------------------------------------------------------------------
+# task 0854d: an arc stays round as a curve
+# ---------------------------------------------------------------------------
+
+ARC_STEP = math.radians(30.0)   # a point at least every 30 degrees of an arc
+ARC_LEAST = math.radians(10.0)  # less of a turn than this is fitted like any other way
+ARC_OFF = 1e-3                  # places this share of the radius off one circle still are an arc
+
+
+def arc_angles(samples) -> np.ndarray | None:
+    """How far round (radians, from 0, always growing) each of ``samples`` (N x 3) lies when they all lie on one circle
+    and go round it one way – an orbit, a ride on a swinging boom; None when they do not."""
+    pts = np.asarray(samples, dtype=float).reshape(-1, 3)
+    if len(pts) < 4 or len(clean(pts)) < 4:
+        return None
+    mid = pts.mean(axis=0)
+    _u, _s, axes = np.linalg.svd(pts - mid, full_matrices=False)
+    xy, off = (pts - mid) @ axes[:2].T, (pts - mid) @ axes[2]
+    size = float(np.abs(xy).max())                          # the circle through them by least squares, in units of 1
+    q = xy / size
+    sol, _r, rank, _sv = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], np.einsum("ij,ij->i", q, q), rcond=1e-12)
+    r2 = float(sol[2] + sol[0] ** 2 + sol[1] ** 2)
+    if rank < 3 or r2 <= 0.0:
+        return None
+    radius, d = math.sqrt(r2) * size, xy - sol[:2] * size
+    if max(float(np.abs(np.hypot(d[:, 0], d[:, 1]) - radius).max()), float(np.abs(off).max())) > ARC_OFF * radius:
+        return None
+    turn = np.arctan2(d[:, 1], d[:, 0])
+    step = (np.diff(turn) + math.pi) % (2 * math.pi) - math.pi
+    ang = np.concatenate([[0.0], np.cumsum(step)])
+    if ang[-1] < 0.0:
+        ang, step = -ang, -step
+    if ang[-1] < ARC_LEAST or float(step.min()) < -ARC_OFF:             # (it swings back: no arc)
+        return None
+    return np.maximum.accumulate(ang)
+
+
+def arc_places(samples) -> tuple[np.ndarray, np.ndarray] | None:
+    """A point every 30 degrees (or a little less) of the arc that ``samples`` go round, evenly spread, the first and
+    the last sample among them: (points K x 3, which sample each one is – between two samples a fraction). None when
+    they are no arc."""
+    pts = np.asarray(samples, dtype=float).reshape(-1, 3)
+    ang = arc_angles(pts)
+    if ang is None:
+        return None
+    n = max(2, int(math.ceil(ang[-1] / ARC_STEP - 1e-3)))
+    want = np.linspace(0.0, ang[-1], n + 1)
+    hi = np.clip(np.searchsorted(ang, want), 1, len(ang) - 1)
+    lo = hi - 1
+    gap = ang[hi] - ang[lo]
+    f = np.where(gap > 0.0, (want - ang[lo]) / np.where(gap > 0.0, gap, 1.0), 1.0)
+    # on the circle itself, also between two samples: place = c0 + (cos - 1) x c1 + sin x c2, by least squares
+    def terms(t):
+        return np.c_[np.ones(len(t)), np.cos(t) - 1.0, np.sin(t)]
+    out = pts[0] + terms(want) @ np.linalg.lstsq(terms(ang), pts - pts[0], rcond=None)[0]
+    out[0], out[-1] = pts[0], pts[-1]
+    at = lo + f
+    at[0], at[-1] = 0.0, len(pts) - 1.0
+    return out, at

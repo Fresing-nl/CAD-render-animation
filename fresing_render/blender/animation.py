@@ -359,7 +359,8 @@ BUILT = "fr_anim_built"            # on the scene while built: JSON {"obs": [obj
 #                                    data names], "n": the scene's object count after the Build, "sure": the list is
 #                                    whole, "light": the restore needs only "bases" {name: its matrix_basis before the
 #                                    Build, 16 numbers} and "vis" {name: hidden before the Build}, "uids" {name: part
-#                                    id} of those, "fade": [faded names]}
+#                                    id} of those, "fade": [faded names], "stand": see
+#                                    ``stand_before``}
 CLEAN = "fr_anim_clean"            # on the scene: no object of it carries a Build's tag (set by Clear keys)
 GRAPH_LIST = "fr_graph_shown_list"  # on the scene: JSON [names] the Graph Editor's helpers shown (``show_for_graph``)
 CLEAR_STATS: dict = {}             # the last Clear keys: objects looked at, from a record, light restore (tests)
@@ -496,13 +497,19 @@ def built_objects(scene, rec=None):
     return list(named.values()), cams
 
 
-def _write_record(scene, light: bool, bases: dict, vis: dict, fade_names, by_name: dict) -> None:
+def stand_before(scene) -> dict:
+    """{machine's root: [its matrix_basis (16), its lowest point]} from before the Build (``machine_floor``), {} when
+    nothing is built or an older app built it."""
+    return _record(scene).get("stand") or {}
+
+
+def _write_record(scene, light: bool, bases: dict, vis: dict, fade_names, by_name: dict, stand=None) -> None:
     noted = _NOTED[-1] if _NOTED else {"obs": set(), "cams": set()}
     uids = {n: by_name[n][build.PROP_UID] for n in set(bases) | set(vis)
             if n in by_name and isinstance(by_name[n].get(build.PROP_UID), str)}
     rec = {"obs": sorted(noted["obs"] | set(fade_names)), "cams": sorted(noted["cams"]), "sure": True,
            "n": object_count(scene), "light": bool(light), "bases": bases, "vis": vis, "uids": uids,
-           "fade": sorted(fade_names)}
+           "fade": sorted(fade_names), "stand": stand or {}}
     scene[BUILT] = json.dumps(rec)
     _NAMED.pop(scene.name, None)
 
@@ -1499,6 +1506,9 @@ def set_hand_key(scene, j, delete: bool = False) -> tuple[bool, str]:
         return False, f"'{j.name}': I keys the built animation – Build & play first (6 Animation)"
     if j.follows:
         return False, f"'{j.name}' follows '{j.follows}': key that joint instead"
+    from . import loops
+    if loops.is_worked(j):                                   # task 0857f
+        return False, loops.why_not(scene, j)
     if j.motion is None:
         return False, f"'{j.name}' is broken: no key"
     frame = float(scene.frame_current)
@@ -2075,7 +2085,7 @@ def _shot_camera(scene, a):
 
 def _camera_steps(a, by_time: bool = True) -> list:
     """The Camera steps that are switched on, in the order they start (or as they stand in the list)."""
-    out = [b for b in a.blocks if b.enabled and b.kind == "CAMERA"] if a is not None else []
+    out = [b for b in a.blocks if b.enabled and steps.camera_mode(b)] if a is not None else []
     return sorted(out, key=lambda b: b.start) if by_time else out
 
 
@@ -2123,7 +2133,7 @@ def film_camera(scene, a):
             cam = _start_camera(scene, a) or cam
         if not _camera_ok(cam) and steps_:             # as Build: the first step's camera
             cam = next((b.camera for b in steps_ if b.camera is not None), None)
-    if steps_ and steps_[0].camera_mode == "CUT" and _camera_ok(steps_[0].camera) and frame_of(a, steps_[0].start) <= 1:
+    if steps_ and steps.camera_mode(steps_[0]) == "CUT" and _camera_ok(steps_[0].camera) and frame_of(a, steps_[0].start) <= 1:
         return steps_[0].camera, "Camera steps"
     if not why and steps_:
         why = "Camera steps"
@@ -2201,30 +2211,39 @@ def _camera_track(anim, segs, start: CamState, centre: Vector, f_end: int, ctx=N
     fly a path or keep a part in the middle (task 0087); without it they are left out."""
     plan = []                     # (f0, f1, state at a frame of the step, end state)
     cur = start
+    if ctx is not None:
+        ctx.last = f_end
     for b in segs:
         f0, f1 = frame_of(anim, b.start), frame_of(anim, b.start + b.duration)
-        if b.camera_mode in ("RIDE", "PATH", "AIM"):
+        mode = steps.camera_mode(b)
+        if mode in ("RIDE", "PATH", "AIM", "READY"):
             if ctx is None:
                 continue
             from . import camera_path
             got = camera_path.plan(ctx, anim, b, cur, f0, f1, warnings if warnings is not None else [])
             if got is None:
                 continue
-            at, end = got
+            at, end = got[:2]
+            f1 = got[2] if len(got) > 2 else f1        # (task 0854b: a film that is one Loop runs on to its last frame)
             plan.append((f0, max(f1, f0), at, end))
             cur = end
             continue
-        if b.camera_mode == "ORBIT":
+        if mode == "ORBIT":
             end = cur.orbited(centre, b.orbit_angle)
         elif b.camera is not None and b.camera.type == "CAMERA":
             end = CamState.of(b.camera)
         else:
             continue
-        if b.camera_mode == "CUT":
+        if mode == "CUT":
             f1 = f0
         f1 = max(f1, f0)
+        if mode == "MOVE" and b.cam_arc and ctx is not None and f1 > f0:     # task 0854b: round the machine
+            from . import camera_moves
+            plan.append((f0, f1, camera_moves.swing(ctx, anim, b, cur, end, centre, f0, f1), end))
+            cur = end
+            continue
 
-        def at(f, a=cur, b_end=end, f0=f0, f1=f1, mode=b.camera_mode, angle=b.orbit_angle, go=ease_of(b)):
+        def at(f, a=cur, b_end=end, f0=f0, f1=f1, mode=mode, angle=b.orbit_angle, go=ease_of(b)):
             p = go((f - f0) / max(1, f1 - f0))
             return a.orbited(centre, angle * p) if mode == "ORBIT" else a.blend(b_end, p)
         plan.append((f0, f1, at, end))
@@ -2247,7 +2266,8 @@ def _cameras_of(scene, anim) -> list:
     """The start camera and every camera a Move to / Cut step goes to."""
     out = [scene.camera] if scene.camera is not None and scene.camera.type == "CAMERA" else []
     for b in _camera_steps(anim, by_time=False):
-        cam = b.ride_camera if b.camera_mode == "RIDE" else b.camera if b.camera_mode in ("CUT", "MOVE") else None
+        mode = steps.camera_mode(b)
+        cam = b.ride_camera if mode == "RIDE" else b.camera if mode in ("CUT", "MOVE") else None
         if cam is not None and cam.type == "CAMERA" and cam not in out:
             out.append(cam)
     return out
@@ -2265,9 +2285,9 @@ def _fresh_blur(scene, anim) -> None:
 def _one_marker(start_cam, cam_blocks):
     """The sharp-spot marker every camera of the move shares, or None (no spot, or cameras with different ones)."""
     from . import cameras
-    cams = [start_cam] + [b.camera for b in cam_blocks if b.camera_mode in ("CUT", "MOVE") and b.camera is not None
+    cams = [start_cam] + [b.camera for b in cam_blocks if steps.camera_mode(b) in ("CUT", "MOVE") and b.camera is not None
                           and b.camera.type == "CAMERA"]
-    cams += [b.ride_camera for b in cam_blocks if b.camera_mode == "RIDE" and b.ride_camera is not None
+    cams += [b.ride_camera for b in cam_blocks if steps.camera_mode(b) == "RIDE" and b.ride_camera is not None
              and b.ride_camera.type == "CAMERA"]
     markers = {cameras.focus_marker(c) for c in cams}
     return markers.pop() if len(markers) == 1 else None
@@ -2284,6 +2304,12 @@ def _anim_camera(scene, like) -> bpy.types.Object:
     elif ob.name not in scene.objects:
         cameras.collection(scene).objects.link(ob)
     d, src = ob.data, like.data
+    if d.get("fr_shaped"):                       # (task 0854b: framed for the shape of the film before this one)
+        del d["fr_shaped"]
+        d.sensor_fit = "AUTO"
+    if ob == like:                               # (a film that starts without any camera: its own, ``_own_camera``)
+        ob.rotation_mode = "QUATERNION"
+        return ob
     d.type = src.type
     d.display_size = src.display_size
     d.sensor_width, d.sensor_height, d.sensor_fit = src.sensor_width, src.sensor_height, src.sensor_fit
@@ -2292,6 +2318,58 @@ def _anim_camera(scene, like) -> bpy.types.Object:
     d.dof.aperture_fstop = src.dof.aperture_fstop
     ob.rotation_mode = "QUATERNION"
     return ob
+
+
+def _own_camera(scene):
+    """Task 0854b: the Animation camera itself, for a film of ready-made moves in a project without a camera."""
+    ob = next((o for o in bpy.data.objects if o.get("fr_anim_camera")), None)
+    if ob is not None:
+        return ob
+    from . import cameras
+    ob = bpy.data.objects.new(ANIM_CAMERA, bpy.data.cameras.new(ANIM_CAMERA))
+    ob["fr_anim_camera"] = True
+    cameras.collection(scene).objects.link(ob)
+    return ob
+
+
+def _put_number(data, name: str, value: float) -> None:
+    if abs(getattr(data, name) - value) > 1e-6 * max(1.0, abs(value)):
+        setattr(data, name, value)
+
+
+def _ready_made(cam_blocks) -> bool:
+    """Is one of the film's camera steps a ready-made move (task 0854b)?"""
+    return any(steps.camera_mode(b) == "READY" for b in cam_blocks)
+
+
+def key_camera(cam, track: list, cam_blocks, ctx=None, focus: bool = False) -> None:
+    """Write the Animation camera's keys, one per frame from frame 1 (Build and the re-key). Task 0854b: in a film with
+    a ready-made move the camera takes the film's shape, and it sees as far as its moves need."""
+    k = 1.0
+    if ctx is not None:
+        _put_number(cam.data, "clip_start", ctx.clip[0])
+        _put_number(cam.data, "clip_end", ctx.clip[1])
+    if ctx is not None and _ready_made(cam_blocks):
+        ctx.shape.set(cam.data)
+        k = ctx.shape.ortho                          # (a cropped picture is lower: 0854b keys what the queue would scale)
+    cb = _channelbag(cam, "OBJECT")
+    rows = []
+    q_prev = None
+    for f, st in enumerate(track, start=1):
+        loc, rot, _sc = st.matrix.decompose()
+        if q_prev is not None and q_prev.dot(rot) < 0:
+            rot = Quaternion((-rot.w, -rot.x, -rot.y, -rot.z))
+        q_prev = rot
+        rows.append((f, loc, rot, st))
+    for i in range(3):
+        _write(cb, "location", i, [(f, loc[i], "LINEAR", "AUTO") for f, loc, _r, _s in rows])
+    for i in range(4):
+        _write(cb, "rotation_quaternion", i, [(f, rot[i], "LINEAR", "AUTO") for f, _l, rot, _s in rows])
+    dcb = _channelbag(cam.data, "CAMERA")
+    _write(dcb, "lens", 0, [(f, st.lens, "LINEAR", "AUTO") for f, _l, _r, st in rows])
+    _write(dcb, "ortho_scale", 0, [(f, st.ortho_scale * k, "LINEAR", "AUTO") for f, _l, _r, st in rows])
+    if focus:
+        _write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
 
 
 # ---------------------------------------------------------------------------
@@ -2483,7 +2561,7 @@ def _bake(scene, anim) -> dict:
     # clock (vessel motion, a seabed that sails) follow the frame even after Clear keys. Build ends there anyway.
     if scene.frame_current != 1 or scene.frame_subframe:
         scene.frame_set(1)
-    from . import people, sequence
+    from . import loops, people, sequence
     sequence.end_preview(scene)          # parts an Assembly sequence preview moved go back first (task 0100)
     people.end_preview(scene)            # people a preview moved go back too (task 0157)
     from . import xviews
@@ -2510,6 +2588,8 @@ def _bake(scene, anim) -> dict:
         states.capture_visibility(scene, s.anim_restore_visibility)
     s.anim_restore_camera = scene.camera.name if scene.camera else ""
     s.anim_restore_saved = True
+    from . import machine_floor
+    stand = machine_floor.before_build(scene)      # task 0834c: how high each machine stands, asked while it is built
 
     if anim.start_shot:
         before = states.settings_json(s, ("weather",))
@@ -2551,6 +2631,7 @@ def _bake(scene, anim) -> dict:
 
     # joints that follow another one get their place from it (drivers): no keys, no state of their own
     jstate = {j.name: joints.get_value(j) for j in s.joints if not j.follows}
+    jbase = dict(jstate)                                 # (where a closed ring stands when the film starts, task 0857f)
     ostate = _Lazy(lambda: joints.free_moves(scene))     # (task 0498: read only when a step needs the free moves)
     jkeys: dict[str, list] = {}
     okeys: dict[str, list] = {}
@@ -2600,6 +2681,9 @@ def _bake(scene, anim) -> dict:
             who = f"'{top.name}'" if top is not None else "the joint it follows"
             warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint and moves with it: "
                             f"move {who} instead")
+            return None
+        if loops.is_worked(j):                               # task 0857f
+            warnings.append(f"'{block_label(b)}': {loops.why_not(scene, j)}")
             return None
         return j
 
@@ -2696,6 +2780,7 @@ def _bake(scene, anim) -> dict:
         scene[JUMPS] = json.dumps({str(f): sorted(n) for f, n in sorted(jumps.items())})
     elif JUMPS in scene:
         del scene[JUMPS]
+    warnings += loops.bake_keys(scene, jkeys, f_end, jbase, anim)       # task 0857f: the joints closed rings work out
     warnings += _past_limits(scene, jkeys, f_end)
     warnings += _mechanism_keys(scene, jkeys, f_end)
     for name, keys in okeys.items():
@@ -2776,42 +2861,30 @@ def _bake(scene, anim) -> dict:
         if start_cam is None or start_cam.type != "CAMERA":
             first = next((b.camera for b in cam_blocks if b.camera is not None), None)
             start_cam = first
+        if start_cam is None and any(steps.camera_mode(b) == "READY" for b in cam_blocks):
+            start_cam = _own_camera(scene)           # task 0854b: a ready-made move needs no camera to start from
         if start_cam is None:
             warnings.append("Camera blocks need a start camera: pick one in the start scene or add a cut")
         else:
             centre = _model_centre(scene)
             ctx = None
-            if any(b.camera_mode in ("RIDE", "PATH", "AIM") for b in cam_blocks):
-                from . import camera_path
-                ctx = camera_path.Context(scene, anim, cam_blocks, uids, centre, warnings)
-            track = _camera_track(anim, cam_blocks, CamState.of(start_cam), centre, f_end, ctx, warnings)
+            from . import camera_moves, camera_path
+            start = CamState.of(start_cam)
+            if any(camera_path.worked_out(b) for b in cam_blocks):
+                ctx = camera_path.Context(scene, anim, cam_blocks, uids, centre, warnings, camera=start_cam.data)
+            track = _camera_track(anim, cam_blocks, start, centre, f_end, ctx, warnings)
             cam = _anim_camera(scene, start_cam)
-            cb = _channelbag(cam, "OBJECT")
-            rows = []
-            q_prev = None
-            for f, st in enumerate(track, start=1):
-                loc, rot, _sc = st.matrix.decompose()
-                if q_prev is not None and q_prev.dot(rot) < 0:
-                    rot = Quaternion((-rot.w, -rot.x, -rot.y, -rot.z))
-                q_prev = rot
-                rows.append((f, loc, rot, st))
-            for i in range(3):
-                _write(cb, "location", i, [(f, loc[i], "LINEAR", "AUTO") for f, loc, _r, _s in rows])
-            for i in range(4):
-                _write(cb, "rotation_quaternion", i, [(f, rot[i], "LINEAR", "AUTO") for f, _l, rot, _s in rows])
-            dcb = _channelbag(cam.data, "CAMERA")
-            _write(dcb, "lens", 0, [(f, st.lens, "LINEAR", "AUTO") for f, _l, _r, st in rows])
-            _write(dcb, "ortho_scale", 0, [(f, st.ortho_scale, "LINEAR", "AUTO") for f, _l, _r, st in rows])
             # one sharp spot for the whole move: the camera keeps it in focus on every frame, also while its
             # part moves (bug hunt row 10); otherwise the sharp distance goes from one camera's to the next
             marker = _one_marker(start_cam, cam_blocks)
-            if ctx is not None and any(camera_path.looks_at_part(b) or (b.camera_mode == "PATH" and
+            if ctx is not None and any(camera_path.looks_at_part(b) or (steps.camera_mode(b) == "PATH" and
                                                                          b.path_look == "MODEL")
-                                       for b in cam_blocks if b.camera_mode in camera_path.MODES):
+                                       for b in cam_blocks if steps.camera_mode(b) in camera_path.MODES):
                 marker = None           # the sharp distance follows the part the camera watches (task 0087)
             cam.data.dof.focus_object = marker
-            if cam.data.dof.use_dof and marker is None:
-                _write(dcb, "dof.focus_distance", 0, [(f, st.focus, "LINEAR", "AUTO") for f, _l, _r, st in rows])
+            key_camera(cam, track, cam_blocks, ctx, focus=cam.data.dof.use_dof and marker is None)
+            if ctx is not None:
+                camera_moves.remember(scene, ctx)
             scene.camera = cam
     refined = vessel_sail.refine(scene)            # task 0839b: vessels far from the camera ride on the waves drawn there
     if refined:                                    # … and what was worked out on them before, again
@@ -2839,7 +2912,7 @@ def _bake(scene, anim) -> dict:
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
-    _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name)   # task 0498: what this Build tagged
+    _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name, stand)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name
     by_joint = {j.name: uid for uid, j in ids.values()}
     wins = {f'J:{by_joint[n]}:["{joints.VALUE}"]:0': sorted(w) for n, w in jwin.items() if n in by_joint}

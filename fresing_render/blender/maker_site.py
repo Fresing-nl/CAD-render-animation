@@ -7,9 +7,10 @@ The numbers are ``core/workshop_site.py``'s (levels, aprons, yards, the terrain'
   build and rebuild of the workshop (``maker_workshop.AFTER``), when a terrain is made and when its pad is fitted
   (``maker_terrain``) – the walls and the ground change inside ONE undo step (the settings are a scene property, the
   ground the tiles' meshes and the collection's settings).
-* **The building the machine stands in stays at 0** – the machine stands on its joints' and animations' floor (0468: it
-  is never lifted). ``set_level`` and ``fit`` refuse in words; ``machine_placed`` takes a level away that the building
-  had before the machine came into it.
+* **The machine, its building and the ground keep one height** (task 0834c): the floor of the building a machine stands
+  in is the machine's own lowest point (``machine_floor`` knows it), and the ground is fitted to that floor – the machine
+  is never lifted for a building (0468). ``set_level`` and ``fit`` refuse in words; ``machine_placed`` brings the floor of
+  the building a machine came into under it; ``move`` takes the machine along the way 2 Structure > Place does.
 * one plain function per change (``add``, ``set_level``, ``fit``, ``move``, ``remove``, ``draw_yard``, ``set_surface``,
   ``fit_yard``, ``remove_yard``): the page, the view's tools, tests, the tour and the PC check run the very same code.
   None pushes an undo step (the caller's); a refusal is a ``core.workshop.WorkshopError`` with a plain sentence.
@@ -30,10 +31,13 @@ from ..core import terrain as T
 from ..core import units
 from ..core import workshop as W
 from ..core import workshop_site as S
+from . import build
+from . import machine_floor as MF
 from . import maker_workshop as MW
 
 TIMES: dict = {}                    # the last sync's / change's times (s) – tests and the PC check read them
 PENDING = [False]                   # a sync was skipped while a corner was dragged (``maker_cranes.HOLD``)
+_BEFORE: list = []                  # task 0834c: [the buildings a machine stood in when that drag began]
 _KEPT: dict = {"ws": None, "buildings": [], "forms": {}}      # the buildings of the workshop read last (every redraw asks)
 FIT_WORDS: dict = {}                # {building's stamp id: the last Fit's words} – the page's line under the level
 
@@ -90,13 +94,13 @@ def building(scene, bid: str):
 def _machine_points(scene) -> list:
     """Where each machine stands (x, y): the middle of its footprint as the floor's wear map keeps it on the root
     (never measured here – a redraw asks), else its root."""
-    from mathutils import Vector
-    from .maker_looks_floors import ROOT_BOX
+    from . import maker_looks_floors as LF
     out = []
     for r in MW.machine_roots(scene):
-        box = r.get(ROOT_BOX)
-        if box is not None and len(box) == 4:
-            p = r.matrix_world @ Vector(((box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0, 0.0))
+        box = LF.kept_box(r)
+        if box is not None:
+            q = LF.outline(r, box)
+            p = ((q[0][0] + q[2][0]) / 2.0, (q[0][1] + q[2][1]) / 2.0)
         else:
             p = r.matrix_world.translation
         out.append((r, (float(p[0]), float(p[1]))))
@@ -129,14 +133,17 @@ def sync(scene, ws=None) -> dict:
                 return {}
             ws = W.Workshop()
     t0 = time.perf_counter()
-    machine = set()
+    machine, points = set(), _machine_points(scene)
+    held = set()
     for b in S.buildings(ws):
-        if any(W._point_in(q, x, y) for q in b.polys for _r, (x, y) in _machine_points(scene)):
+        inside = [r.name for r, (x, y) in points if any(W._point_in(q, x, y) for q in b.polys)]
+        if inside:
             machine.add(b.id)
-    done = S.sync(t, ws, machine)
+            held.update(inside)
+    from . import maker_terrain
+    done = S.sync(t, ws, machine, maker_terrain.on_pad(scene, held))
     t1 = time.perf_counter()
     if any(done.values()):
-        from . import maker_terrain
         maker_terrain._put_meta(maker_terrain.collection(scene), t)
         maker_terrain.update(scene)
     TIMES.update(sync_core=t1 - t0, sync_tiles=time.perf_counter() - t1)
@@ -156,10 +163,32 @@ def after(scene, ws, names) -> None:
         print(f"Fresing Render: the ground under the buildings was not fitted ({e})")
 
 
+def machine_left(scene) -> None:
+    """A machine was dragged into or out of a building (task 0834c): the ground is worked out for who stands where now,
+    not at the next change of the workshop – there it jumped."""
+    if terrain(scene) is None or not MW.has_workshop(scene) or MW.locked(scene):
+        return
+    try:
+        sync(scene)
+    except Exception as e:  # noqa: BLE001 – the machine stands where it was let go
+        print(f"Fresing Render: the ground under the buildings was not fitted ({e})")
+
+
 def release(scene) -> None:
-    """The corner was put down (``ops_maker_workshop._Drag``): the ground follows now, inside its undo step."""
+    """The corner was put down (``ops_maker_workshop._Drag``): the ground follows now, inside its undo step – and the
+    floor of a building that grew round a machine goes under it (task 0834c)."""
     if PENDING[0]:
+        was, now = (_BEFORE[0] if _BEFORE else None), machine_buildings(scene)
+        if was is not None and now - was and not MW.locked(scene):
+            for bid in sorted(now - was):
+                _to_the_machine(scene, bid)
         after(scene, MW.get(scene), set())
+    _BEFORE.clear()
+
+
+def hold(scene) -> None:
+    """A corner is taken hold of: which buildings hold a machine now (``release`` compares)."""
+    _BEFORE[:] = [machine_buildings(scene)]
 
 
 def _follows_the_machine(ws) -> bool:
@@ -169,17 +198,48 @@ def _follows_the_machine(ws) -> bool:
     return bg_workshop.record(ws) is not None
 
 
-def machine_placed(scene) -> str:
-    """The machine was put down somewhere else (Place the machine, an import): a building it stands in now goes to
-    level 0, its ground stays under its floor. Returns the words ("" = nothing to say)."""
-    said = ""
-    for b in [] if _follows_the_machine(MW.get(scene)) else buildings(scene):
-        if machines_in(scene, b) and abs(b.level) > 1e-6:
-            MW._change(scene, lambda ws, b=b: (None, _set_level(ws, b.id, 0.0)))
-            said = f"The {b.name}'s floor went to {_show(0.0)}: the machine stands in it."
-            break
+def _to_the_machine(scene, bid: str, wanted=None) -> float | None:
+    """The building's floor under the machine that stands in it (``wanted``: only these machines count). Returns the
+    level it went to, None when it lay there already."""
+    b = building(scene, bid)
+    inside = [r for r in machines_in(scene, b) if wanted is None or r in wanted] if b is not None else []
+    inside = [r for r in inside if not MF.on_a_thing(r)]
+    to = MF.level_for(MF.heights(scene, inside).values(), b.level) if inside else None
+    if to is None or abs(to - b.level) <= 1e-6:
+        return None
+    _site_change(scene, lambda ws: (None, _set_level(ws, bid, to)))
+    FIT_WORDS.pop(b.stamp_id, None)
+    return to
+
+
+def machine_placed(scene, moved=None) -> str:
+    """The machine was put down somewhere else (Place the machine, an import; ``moved`` = its roots, None: all): the
+    floor of the building it stands in now goes to the machine's height, the ground with it (task 0834c; it was 0) –
+    unless another machine stands on that floor already: then the one that came is put down on it. Returns the words
+    ("" = nothing to say)."""
+    said = []
+    if not _follows_the_machine(MW.get(scene)) and not MW.locked(scene):
+        bpy.context.view_layer.update()
+        for bid in [b.id for b in buildings(scene)]:
+            b = building(scene, bid)
+            inside = [r for r in machines_in(scene, b) if r in MF.roots(scene)] if b is not None else []
+            came = [r for r in inside if moved is None or r in moved]
+            if not came:
+                continue
+            zs = MF.heights(scene, inside)
+            others = [r for r in inside if r not in came and abs(zs.get(r.name, math.inf) - b.level) <= MF.TOL]
+            if others:
+                low = min((zs[r.name] for r in came if r.name in zs), default=b.level)
+                if abs(low - b.level) > MF.TOL:
+                    from mathutils import Matrix
+                    MF.carry(scene, came, Matrix.Translation((0.0, 0.0, b.level - low)))
+                    said.append(f"It was put down on the {b.name}'s floor, at {_show(b.level)}.")
+                continue
+            to = _to_the_machine(scene, bid, came)
+            if to is not None and abs(to - b.level) > MF.TOL:
+                said.append(f"The {b.name}'s floor went to {_show(to)}: the machine stands in it.")
     sync(scene)
-    return said
+    return " ".join(said)
 
 
 # ------------------------------------------------------------------------------------------------------- changes
@@ -251,8 +311,31 @@ def _set_level(ws, bid: str, level: float) -> dict:
 
 def _stays(scene, b) -> None:
     if machines_in(scene, b):
-        raise SiteRefused(f"The machine stands in the {b.name}: its floor stays at {_show(0.0)}, and the ground is "
+        raise SiteRefused(f"The machine stands in the {b.name}: its floor stays at {_show(b.level)}, and the ground is "
                           "fitted to it.")
+
+
+def held_words(scene, b) -> str:
+    """The page's line under a building that holds a machine: its floor's real level, and – task 0834c, a project from
+    before it – that the machine does not stand on it."""
+    off = MF.off_floor(scene, b)
+    if off:
+        return f"The machine {_off_words(off)}: Fit to the ground puts the floor under it"
+    return f"The machine stands in it: its floor stays at {_show(b.level) if abs(b.level) > 1e-6 else '0'}"
+
+
+def _off_words(off: float) -> str:
+    far = _show(abs(off), "size" if abs(off) < 0.1 else "distance")
+    return f"hangs {far} over this floor" if off > 0 else f"stands {far} deep in this floor"
+
+
+def _inside_words(ws, name: str, x: float, y: float) -> str:
+    """Why a building cannot stand at (x, y): what is there (task 0834c, B19 – it said "no longer there")."""
+    host = next((b for b in S.buildings(ws) if any(W._point_in(p, x, y) for p in b.polys)), None)
+    if host is None:
+        return f"The {name} cannot stand there: another building's walls run through it. Put it beside the other one."
+    return (f"The {name} cannot stand inside the {host.name}. Put it beside it – or draw a room in the {host.name} with "
+            "Draw walls in the Workshop tab.")
 
 
 def _need_terrain(scene):
@@ -303,7 +386,7 @@ def add(scene, kind: str, x: float, y: float, turn: float = 0.0, fit: bool = Tru
         rooms = S.add_building(ws, kind, (x, y), turn, 0.0, name)
         b = S.building_of(ws, rooms[0]) if len(rooms) == 1 else None
         if b is None or set(b.rooms) != set(rooms):
-            raise SiteRefused("The building cannot stand there: another building's walls run through it.")
+            raise SiteRefused(_inside_words(MW.get(scene) or ws, S.RECIPE_WORDS[kind], x, y))
         if fit and t is not None:
             f = S.fit_level(t, b, own=b.stamp_id)
             S.set_level(ws, b, f.level)
@@ -332,8 +415,11 @@ def set_level(scene, bid: str, level: float) -> None:
 
 def fit(scene, bid: str) -> str:
     """The level that needs about as much ground dug away as filled in. Returns the words."""
-    t = _need_terrain(scene)
     b = _need_building(scene, bid)
+    if MF.off_floor(scene, b):                        # task 0834c: a project from before it – the floor under the machine
+        to = _to_the_machine(scene, bid)
+        return f"The floor went to {_show(to if to is not None else b.level)}, under the machine"
+    t = _need_terrain(scene)
     _stays(scene, b)
     f = S.fit_level(t, b, own=b.stamp_id)
     _site_change(scene, lambda ws: (None, _set_level(ws, bid, f.level)))
@@ -348,49 +434,56 @@ def fit_words(f: S.Fit) -> str:
     return text
 
 
-def _move_roots(roots, middle, dx, dy, turn) -> list:
-    """The machines moved with their building (their roots only, 0468); returns what puts them back."""
+def _turned_move(middle, dx, dy, turn):
+    """The world move of what stands in a building moved by (dx, dy) and turned about its middle."""
     from mathutils import Matrix
-    was = [(r, r.matrix_world.copy()) for r in roots]
     mx, my = middle
-    to = (Matrix.Translation((mx + dx, my + dy, 0.0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
-          @ Matrix.Translation((-mx, -my, 0.0)))
-    for r in roots:
-        r.matrix_world = to @ r.matrix_world
-    return was
+    return (Matrix.Translation((mx + dx, my + dy, 0.0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+            @ Matrix.Translation((-mx, -my, 0.0)))
 
 
 def move(scene, bid: str, dx: float, dy: float, turn: float = 0.0, fit_it: bool = True) -> str:
     """Move a building by (dx, dy), turned ``turn`` degrees about its middle, and make its walls, aprons and ground
-    once. Its floor is fitted to the ground there; the machine that stands in it goes along and its floor stays at 0.
-    Returns what it stands on that is no ground for a building ("" = nothing)."""
+    once. Its floor is fitted to the ground there; the machine that stands in it goes along (task 0834c: the way
+    2 Structure > Place moves it – joints, hoses, cables and drums follow, a built animation is taken off) and its floor
+    stays under it. Returns what it stands on that is no ground for a building ("" = nothing)."""
     b = _need_building(scene, bid)
     if MW.locked(scene):
         return ""
     t = terrain(scene)
     inside = machines_in(scene, b)
     said: dict = {}
+    D = _turned_move(b.middle, dx, dy, turn)
+    carried = []
 
     def edit(ws):
         x = _find(ws, bid)
         S.move_building(ws, x, dx, dy, turn)
-        x = _find(ws, bid)
-        if inside and _follows_the_machine(ws):
-            pass                                      # (task 0639a: the floor stays under the machine)
-        elif inside:
-            S.set_level(ws, x, 0.0)
-        elif fit_it and t is not None:
+        there = {q.id: q for q in S.buildings(ws)}
+        x = there.get(bid)
+        lost = [q for q in buildings(scene) if q.id not in there]
+        if x is None or (lost and max(q.area for q in lost) > b.area):       # (two in one keep the first one's id)
+            raise SiteRefused(_inside_words(_without(scene, bid), b.name, b.middle[0] + dx, b.middle[1] + dy))
+        if lost:
+            raise SiteRefused(f"The {b.name} cannot stand over the {lost[0].name}: put it beside it, or remove the "
+                              f"{lost[0].name} first.")
+        if not inside and fit_it and t is not None:
             f = S.fit_level(t, x, own=x.stamp_id)
             S.set_level(ws, x, f.level)
             said[x.stamp_id] = f
+        if inside:                                    # (last: nothing is refused after it)
+            MF.STAYS.add(bid)                         # its floor goes along as it is, whatever a machine stands on
+            carried.append(inside)
+            MF.carry(scene, inside, D)
         return None, {"level": x.rooms[0]}
-    was = _move_roots(inside, b.middle, dx, dy, turn)
     try:
         _site_change(scene, edit)
     except Exception:
-        for r, m in was:
-            r.matrix_world = m
+        if carried:
+            MF.carry(scene, inside, D.inverted())
         raise
+    finally:
+        MF.STAYS.clear()
     for k, f in said.items():
         FIT_WORDS[k] = fit_words(f)
     if inside:
@@ -398,6 +491,16 @@ def move(scene, bid: str, dx: float, dy: float, turn: float = 0.0, fit_it: bool 
         maker_terrain.pad_follows(scene)
     now = building(scene, bid)
     return M.stands_on(t, MW.get(scene), now) if t is not None and now is not None else ""
+
+
+def _without(scene, bid: str):
+    """The workshop without that building (a copy): who stands where it would go."""
+    ws = MW.copy(scene)
+    try:
+        S.remove_building(ws, _find(ws, bid))
+    except Exception:  # noqa: BLE001 – only for the words
+        pass
+    return ws
 
 
 def place(scene, bid: str, x: float | None = None, y: float | None = None, turn: float | None = None) -> str:
@@ -523,7 +626,8 @@ def problems(scene) -> list:
     t = terrain(scene)
     bs = buildings(scene)                             # (a changed workshop empties what is kept)
     key = (t.version if t is not None and hasattr(t, "version") else 0,
-           tuple(s.id for s in t.stamps) if t is not None else ())
+           tuple(s.id for s in t.stamps) if t is not None else (),
+           tuple(round(v, 6) for r in MW.machine_roots(scene) for row in r.matrix_world for v in row))
     if _KEPT.get("problems_key") == key:
         return _KEPT["problems"]
     out = []
@@ -538,6 +642,14 @@ def problems(scene) -> list:
         for o in bs[:i]:
             if any(M.meet(p, M.outline(q, o.wall_half)) for p in mine for q in o.polys):
                 out.append(f"The {b.name} stands on the {o.name}.")
+        off = MF.off_floor(scene, b)                  # task 0834c: said, never put right by itself (an older project)
+        if off:
+            out.append(f"The machine {_off_words(off)[:-len('this floor')]}the {b.name}'s floor: pick the {b.name} and "
+                       "press Fit to the ground.")
+        else:
+            for r, z in MF.others_off(scene, b):      # one stands on the floor, this one does not
+                out.append(f"{r.get(build.PROP_NAME) or r.name} {_off_words(z)[:-len('this floor')]}the {b.name}'s floor: select it "
+                           "and press Put on the floor (2 Structure > Place).")
         if t is not None:
             w = M.stands_on(t, ws, b)
             if w:
@@ -610,8 +722,8 @@ def check_test(scene) -> str:
         if abs(under - (b.level - S.STEP_DOWN)) > 0.02:
             raise RuntimeError(f"the ground under the {b.name} lies at {under * 1000:.0f} mm, its floor at "
                                f"{b.level * 1000:.0f} mm")
-        if b.id in held and abs(b.level) > 1e-6:
-            raise RuntimeError(f"the machine stands in the {b.name}, but its floor is not at 0")
+        if b.id in held and MF.off_floor(scene, b):
+            raise RuntimeError(f"the machine {_off_words(MF.off_floor(scene, b))} ({b.name})")
         out.append(f"{b.name} {b.level * 1000:.0f} mm, {len(S.aprons(b))} aprons")
     stamps = [s.id for s in t.stamps if s.KIND in ("building", "yard")]
     want = {b.stamp_id for b in bs} | {f"yard {y['id']}" for y in yards(scene)}
@@ -624,6 +736,8 @@ def check_test(scene) -> str:
 @persistent
 def forget(*_args) -> None:
     PENDING[0] = False
+    _BEFORE.clear()
+    MF.forget()
     _KEPT.clear()
     _KEPT.update(ws=None, buildings=[], forms={})
     FIT_WORDS.clear()

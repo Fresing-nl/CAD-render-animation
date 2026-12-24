@@ -471,6 +471,8 @@ def _after(scene) -> None:
         pass
     scene.fresing.bounds_valid = False
     logic.drop_tree_cache()
+    from . import machine_floor
+    machine_floor.forget()                       # task 0834c: a machine's lowest point may be another one now
     try:
         from . import flex, linkages, paths
         linkages.refresh_all(scene)
@@ -803,10 +805,25 @@ def _straight(me, edges, pick) -> tuple:
 
 def put_on_floor(scene, objs) -> float:
     """Move the chosen things up or down so their lowest point sits on the floor. Returns the move in metres."""
+    from . import animation, machine_floor       # task 0834c: the floor of the building it is in, the terrain's ground
+    if animation.has_keys(scene):                # a frame of the film is no pose to put down: as it stands without it
+        known = machine_floor.heights(scene, [o for o in objs if o.get(build.PROP_ROOT)])
+        box = bounds_many(scene, objs)
+        floor = machine_floor.under(scene, [min(b[0][i] for b in box) for i in range(3)],
+                                    [max(b[1][i] for b in box) for i in range(3)])
+        floor = floor_z(scene) if floor is None else floor
+        if len(known) == len(objs) and abs(min(known.values()) - floor) < 1e-5:
+            return 0.0                                            # (it stands there: the film stays)
+        _take_build_off(scene)
+        bpy.context.view_layer.update()
     z = lowest_z(scene, objs)
     if not math.isfinite(z):
         return 0.0
-    dz = core.to_floor(z, floor_z(scene))
+    box = bounds_many(scene, objs)
+    lo = [min(b[0][i] for b in box) for i in range(3)]
+    hi = [max(b[1][i] for b in box) for i in range(3)]
+    under = machine_floor.under(scene, lo, hi)
+    dz = core.to_floor(z, floor_z(scene) if under is None else under)
     if abs(dz) > 1e-7:
         move(scene, objs, Matrix.Translation((0.0, 0.0, dz)))
     return dz

@@ -1472,16 +1472,21 @@
   function setupTubes(gltf) {
     var holders = [];
     gltf.scene.traverse(function (o) { if (o.userData && o.userData.fr_tube) holders.push(o); });
+    [stillGroup, levelGroup].forEach(function (g) {       // [ride] and those that stand still, or stay level
+      g.traverse(function (o) { if (o.userData && o.userData.fr_tube) holders.push(o); });     // [ride]
+    });                                                                                        // [ride]
     if (!holders.length || !window.FRTubes) return Promise.resolve();
     var parser = gltf.parser;
     return Promise.all(holders.map(function (o) {
       var spec = o.userData.fr_tube, keys = window.FRTubes.KEYS.filter(function (k) {
         return typeof spec[k] === 'number' && spec[k] === Math.floor(spec[k]) && (k !== 'pay' || spec.pay_t != null);
       });
+      if (spec.rw != null) keys.push('rw');                                                    // [ride] task 0866a
       return Promise.all(keys.map(function (k) { return parser.getDependency('accessor', spec[k]); })).then(function (got) {
         var a = {};
         keys.forEach(function (k, i) { a[k] = got[i].array; });
         var tb = window.FRTubes.make(spec, a);
+        if (a.rw) window.FRRide.tube(tb, spec, a.rw);                                          // [ride]
         var src = null;
         o.traverse(function (c) {
           if (c.isMesh && !c.userData.frTube) {
@@ -1532,6 +1537,27 @@
     page.info.ropes = tubes.filter(function (tb) { return tb.rope; }).length;
     updateTubes(0);
   }
+  var rides = !!ST.ride && !!window.FRRide;                                                    // [ride]
+  function rideNow(t, tScene) {                                                                // [ride]
+    var tt = leadOn ? LEAD.t : ST.animated ? t : 0;                                            // [ride]
+    if (page.duration > 0) tt = tt % page.duration;                                            // [ride]
+    window.FRRide.now(M, ST.vessel, on.vessel !== false, tScene, tt, ST.time.start);           // [ride]
+    window.FRRide.update();                                                                    // [ride]
+  }                                                                                            // [ride]
+  function setupRides(gltf) {      // [ride] the parts that move as one piece: their shares read from the file
+    var all = [];                                                                              // [ride]
+    top.traverse(function (o) { if (o.userData && o.userData.fr_ride) all.push(o); });         // [ride]
+    return Promise.all(all.map(function (o) {                                                  // [ride]
+      if (o.userData.fr_ride.line) { window.FRRide.shape(T, o, o.userData.fr_ride); return null; }           // [ride]
+      var spec = o.userData.fr_ride, keys = ['times', 'rw'].filter(function (k) { return spec[k] != null; });  // [ride]
+      return Promise.all(keys.map(function (k) { return gltf.parser.getDependency('accessor', spec[k]); }))    // [ride]
+        .then(function (got) {                                                                 // [ride]
+          var a = {};                                                                          // [ride]
+          keys.forEach(function (k, i) { a[k] = got[i].array; });                              // [ride]
+          window.FRRide.node(T, o, spec, a);                                                   // [ride]
+        });                                                                                    // [ride]
+    }));                                                                                       // [ride]
+  }                                                                                            // [ride]
   var ropeInv = new T.Matrix4();
   function updateRope(tb) {
     var R0 = tb.rope, lo = tb.a.lo, key = [], gone = false, i, c;
@@ -1563,6 +1589,7 @@
     for (var i = 0; i < tubes.length; i++) {
       var tb = tubes[i];
       if (tb.rope) { updateRope(tb); continue; }
+      if (tb.ride && window.FRRide.due(tb, t)) tb.last = null;      // [ride] the ship has moved on: its points too
       if (tb.last !== null && (!tb.moves || tb.last === t)) continue;
       tb.at(t);
       var d = tb.fill();
@@ -3061,6 +3088,7 @@
     else if (mixer) mixer.setTime(ST.animated ? t : 0);
     if (merged && merged.active) merged.sync();   // task 0734: a part a slider moved is drawn by itself
     if (wantPlaces) placeProbe();
+    if (rides) rideNow(t, tScene);  // [ride] task 0866a: cables, hoses, chains between two things that move apart
     if (tubes.length) {            // the moment the mixer shows: the animation repeats (t = its length is its start)
       var tt = leadOn ? LEAD.t : ST.animated ? t : 0;
       if (page.duration > 0) tt = tt % page.duration;
@@ -3328,6 +3356,7 @@
             judgeModel(gltf);
             prepare(gltf);
             setupTubes(gltf).then(setupRopes)                                 // tasks 0142, 0613c
+              .then(function () { return setupRides(gltf); })                 // [ride] task 0866a
               .then(function () { return setupStock(gltf); })                 // task 0575
               .then(function () { page.info.doors = doorsBent = window.FRDoors.setup(T, top, page.nodes, meshes); })   // [bent]
               .then(function () { batchParts(gltf); resize(); oneLess(); }, bad);

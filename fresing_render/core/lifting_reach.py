@@ -1074,6 +1074,15 @@ def _diagnose(rig: Rig, pl: Plane, R: float, X: float, Z: float) -> str:
     lo, hi = rig.solve_range(rig.role["hoist"])
     if band.any():
         zmax, zmin = z[band].max() - lo * pl.dz, z[band].min() - hi * pl.dz
+        if hi - lo < 1e-6 and not zmin <= Z <= zmax:         # task 0833e: a hook fixed to the boom's end, no rope to pay out
+            there = r[np.abs(z - lo * pl.dz - Z) < 100.0]    # the radii at which the boom's end comes to this height
+            word, far = ("low", zmin - Z) if Z < zmin else ("high", Z - zmax)
+            where = ""
+            if len(there):
+                n = float(there[np.argmin(np.abs(there - X))])
+                where = f" It gets there {ut.m(math.hypot(n, y) / 1000, 1)} from the slew axis."
+            return (f"Out of reach: the hook fixed to the boom's end does not come so {word} {ut.m(R / 1000, 1)} from the "
+                    f"slew axis, by {ut.m(far / 1000, 2)}.{where}")
         if Z > zmax:
             return f"Out of reach: about {ut.m((Z - zmax) / 1000, 2)} higher than the hook reaches at this radius."
         if Z < zmin:

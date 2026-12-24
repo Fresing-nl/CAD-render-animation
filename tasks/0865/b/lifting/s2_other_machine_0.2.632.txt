@@ -1,0 +1,6 @@
+checked: clearance ('ok', 0.682, 'more than 4.47 m') out of date: False
+the other crane's hook put in the load's way: True  [9.  2.5 4. ] load's hook [9.   0.   7.84]
+check out of date: False | the sheet prints: ['Nothing comes within 4.47 m of the boom, the load or the rigging (3.05 m needed: machines) – green.']
+Check pressed again: ('ok', 0.682, 'more than 4.47 m')
+the app started again, then Check: ('red', 2.592, '1.18 m')
+Error: Not freed memory blocks: 360, total unfreed memory 116.130684 MB

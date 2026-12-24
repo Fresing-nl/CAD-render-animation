@@ -67,9 +67,10 @@ def active(scene):
 
 def owner_of(item):
     """The lead motion a row belongs to (from the row's path: fresing.lead_motions[3].rows[0])."""
+    from . import item_path
     scene = item.id_data
     try:
-        path = item.path_from_id()
+        path = item_path.path_of(item)
     except (ValueError, AttributeError):
         return None
     if not path.startswith("fresing.lead_motions["):
@@ -138,7 +139,8 @@ def _joint_problem(scene, name: str) -> str:
         return "missing"
     if j.follows:
         return f"follows {j.follows}"
-    return ""
+    from . import loops
+    return "worked out by its ring" if loops.is_worked(j) else ""          # task 0857f
 
 
 def child_problem(scene, lm, r) -> str:
@@ -204,8 +206,9 @@ def left_out_owned(scene, lm, lib=None) -> list:
 
 
 def free_joints(scene) -> list:
-    """The joints a lead motion can list: every joint that does not follow another one."""
-    return [j for j in scene.fresing.joints if not j.follows and j.motion is not None]
+    """The joints a lead motion can list: every joint that does not follow another one and no closed ring works out."""
+    from . import loops
+    return [j for j in scene.fresing.joints if not j.follows and j.motion is not None and not loops.is_worked(j)]
 
 
 def current(scene, names=None) -> dict:
@@ -629,6 +632,9 @@ def add_row(scene, lm, joint_name: str):
         raise RuntimeError("Pick a joint from the list")
     if j.follows:
         raise RuntimeError(f"'{j.name}' follows '{j.follows}' and moves with it: add '{j.follows}' instead")
+    from . import loops
+    if loops.is_worked(j):                                   # task 0857f
+        raise RuntimeError(loops.why_not(scene, j))
     v0 = joints.get_value(j)
     if j.use_limits:
         lo, hi = joints.limits(j)
@@ -692,8 +698,9 @@ def stop_item_renamed(stop) -> None:
     old = stop.get("_old_name", "")
     new = stop.name
     stop["_old_name"] = new
+    from . import item_path
     try:
-        path = stop.path_from_id()
+        path = item_path.path_of(stop)
     except (ValueError, AttributeError):
         return
     if not path.startswith("fresing.lead_motions["):
@@ -863,7 +870,9 @@ def _moves(scene, x) -> set:
         return set(leaf_joints(scene, lm)) if lm is not None else set()
     if x.kind == "POSE":
         pose = s.poses.get(x.pose)
-        return {v.joint for v in pose.joints} if pose is not None else set()
+        from . import loops
+        return {v.joint for v in pose.joints if not ((j := s.joints.get(v.joint)) and loops.is_worked(j))} \
+            if pose is not None else set()                                      # (a closed ring's own joints: no step's)
     return set()
 
 

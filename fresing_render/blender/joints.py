@@ -57,7 +57,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import follow_curve as FC
-from . import build
+from . import build, module_props
 
 VALUE = "fr_value"
 EPS = 1e-7
@@ -3059,6 +3059,7 @@ def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[di
             # task 0776: the joint's lasting id (review links, hand keys) – a model update builds it again with it
             "id": _id_of(j),
             **({"more": more_of(j)} if more_of(j) else {}),     # task 0857b: a curve, a second leader, a stop
+            **({"module": own} if (own := module_props.joint_values(j)) else {}),      # task 0880b: JOINT_PROPS
         })
     return out
 
@@ -3244,6 +3245,7 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict, objs=None) -> lis
             _set_raw(j, is_motor=bool(sp.get("motor", False)) and sp["kind"] == "ROTATE")
             j.swing, j.swing_top = sp.get("swing", "NONE"), sp.get("swing_top", 0.0)     # task 0803a
             _set_raw(j, real_turn=sp.get("real_turn", 0.0), real_slide=sp.get("real_slide", 0.0))     # task 0856e
+            module_props.put_joint_values(j, sp.get("module"))      # task 0880b: the modules' own settings
             for k, v in (sp.get("tags") or {}).items():         # (bug hunt 0068 row 14)
                 j.motion[k] = v
             _carry_id(scene, j, sp.get("id"))               # task 0776

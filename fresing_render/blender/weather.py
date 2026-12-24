@@ -17,8 +17,11 @@ without this task (only the sea itself is new).
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import bpy
 
+from ..core import place_sun as place_core
 from ..core import weather as core
 from ..core import weather_fx as fx_core
 
@@ -61,9 +64,11 @@ def bow_az(scene) -> float:
 
 def state(scene) -> core.State:
     w = settings(scene)
-    return core.State(**{k: (int(getattr(w, k)) if k == "day" else
+    real = place_core.from_settings(w)       # task 0863e: a real place: its own clock and its own north
+    st = core.State(**{k: (int(getattr(w, k)) if k == "day" else
                              getattr(w, k) if k in ("use_date", "wind_ref", "floodlights") else float(getattr(w, k)))
-                         for k in PROPS}, bow_az=bow_az(scene))
+                         for k in PROPS}, bow_az=bow_az(scene), real=real)
+    return st if real is None else replace(st, hour=float(w.real_hour), north=float(w.real_north))
 
 
 def put_state(scene, st: core.State) -> None:
@@ -73,7 +78,10 @@ def put_state(scene, st: core.State) -> None:
     w["_busy"] = True
     try:
         for k in PROPS:
-            setattr(w, k, getattr(st, k))
+            if st.real is None or k not in ("hour", "north"):
+                setattr(w, k, getattr(st, k))
+        from . import place_sun                  # task 0863e: a weather with a clock of its own ends the real sun
+        place_sun.put(w, st)
     finally:
         del w["_busy"]
         del w["_preset_busy"]
@@ -81,7 +89,6 @@ def put_state(scene, st: core.State) -> None:
 
 def channels(scene, st: core.State | None = None) -> dict:
     if st is not None and st.bow_az != bow_az(scene):
-        from dataclasses import replace
         st = replace(st, bow_az=bow_az(scene))
     ch = core.derive(st or state(scene), place(scene))
     if settings(scene).flash_still and ch["lightning"] > 0.0:      # task 0299: a still picture with a flash
@@ -186,6 +193,7 @@ def changed(scene) -> None:
     """A weather control changed (or a preset was picked)."""
     if not enabled(scene):
         return
+    settings(scene).real_took_on = False     # (used for itself: the real sun's tick leaves it on, task 0863e)
     write_channels(scene, channels(scene))
     _rebuild_world(scene)
 
@@ -201,6 +209,9 @@ def _rebuild_world(scene) -> None:
 def switched(scene) -> None:
     """Weather & time switched on or off."""
     w = settings(scene)
+    if not w.enabled and w.real_sun:           # task 0863e: the real sun stands in the weather's sky
+        from . import place_sun
+        place_sun.end(w)
     if w.enabled and not w.get("fr_started"):
         # the first time: start from the project's own sky (Sun / Overcast, sun height, light rotation)
         s = scene.fresing
@@ -358,7 +369,6 @@ STEP_TAG = "fr_weather_keys"          # on the scene: a Build keyed its channels
 
 def step_state(start: core.State, b) -> core.State:
     """The weather at the end of a Weather & time step that starts from ``start``."""
-    from dataclasses import replace
     return replace(start, **{k: float(getattr(b, f)) for f, k in STEP_FIELDS})
 
 
@@ -390,7 +400,8 @@ def _is_preset(b) -> bool:
     """The step's values are still its 'To' preset's (not changed by hand afterwards)."""
     if b.wx_preset == "CUSTOM" or b.wx_preset not in core.PRESETS:
         return False
-    want = core.preset(b.wx_preset)
+    real = place_core.from_settings(b.id_data.fresing.weather)
+    want = core.preset(b.wx_preset, None if real is None else core.State(hour=float(b.wx_hour), real=real))
     return all(abs(float(getattr(b, f)) - float(getattr(want, k))) < 1e-3 for f, k in STEP_FIELDS
                if k not in ("wind_from",))
 
@@ -444,7 +455,9 @@ def bake(scene, anim, blocks, frame_of, f_end: int = 0) -> list[str]:
     change non-linearly), constant before and after. Lightning (task 0299): the flashes of the whole animation
     (``f_end``) – at random while lightning is above 0 (the panel's or a step's), and at a step's set moments. Returns
     warnings."""
-    if not blocks:
+    from . import place_sun
+    run = place_sun.film_run(scene) if f_end and enabled(scene) and place(scene) == "sky" else None      # task 0863e
+    if not blocks and run is None:
         if f_end and enabled(scene) and state(scene).lightning > 0.0 and place(scene) == "sky":
             return _bake_flashes(scene, anim, [], frame_of, f_end, None)
         return []
@@ -465,7 +478,7 @@ def bake(scene, anim, blocks, frame_of, f_end: int = 0) -> list[str]:
         f0, f1 = frame_of(b.start), frame_of(b.start + b.duration)
         f1 = max(f1, f0 + 1)
         steps.append((b, f0, f1, animation.ease_of(b, (f1 - f0) / animation.fps_of(anim))))
-    last = max(f1 for _b, _f0, f1, _go in steps)
+    last = max([f1 for _b, _f0, f1, _go in steps] + ([int(f_end)] if run is not None else []))
 
     def at(f):
         """The weather at frame ``f``: each step leads from the weather of that moment (the steps before it, also
@@ -475,6 +488,9 @@ def bake(scene, anim, blocks, frame_of, f_end: int = 0) -> list[str]:
             if f <= f0:
                 continue
             st = core.mix(st, step_state(st, b), go((f - f0) / (f1 - f0)))
+        if run is not None:                  # the clock of the whole film; the steps change the weather only
+            real, hour = run.at((f - 1) / max(int(f_end) - 1, 1))
+            st = replace(st, real=real, hour=hour)
         return st
 
     end = max(last, int(f_end or 0))

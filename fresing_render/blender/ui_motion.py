@@ -18,6 +18,7 @@ from . import render_pace  # task 0567
 from .steps import _common as step_rows  # task 0856e
 from ..core import ball_ends, units
 from ..core.words import plural
+from . import loops  # task 0857f
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
 
@@ -40,7 +41,7 @@ def _value_row(layout, j, label: str):
     for a follower. While an animation is built its keys set the joint (task 0422): the field shows the keyed value,
     and a value dragged there is kept only by a key of your own – Key next to it, or I over it (task 0527); without
     one it is gone at the next frame."""
-    if j.follows:
+    if j.follows or loops.is_worked(j):              # (task 0857f: a closed ring works it out)
         row = layout.row(align=True)
         row.enabled = False
         row.label(text=value_text(j, label))
@@ -58,7 +59,7 @@ def key_row(layout, context, j) -> None:
     here = any(abs(f - scene.frame_current) < 1e-6 for f, _v in mine)
     row = layout.row(align=True)
     sub = row.row(align=True)
-    sub.enabled = not j.follows
+    sub.enabled = not j.follows and not loops.is_worked(j)
     op = sub.operator("fresing.joint_key", text=f"Key at {scene.frame_current}" if built else "Key (I)",
                       icon="DECORATE_KEYFRAME" if here else "DECORATE_ANIMATE")
     op.joint = j.name
@@ -212,11 +213,12 @@ class FRESING_UL_joints(bpy.types.UIList):
         if d:
             row.separator(factor=1.2 * d)
         row.prop(item, "name", text="", emboss=False, icon=joint_icon(item))
-        if item.follows:
-            row.label(text="", icon="LINKED")
+        worked = loops.is_worked(item)              # task 0857f: a closed ring works it out
+        if item.follows or worked:
+            row.label(text="", icon="LINKED" if item.follows else "CON_FOLLOWPATH")
         sub = row.row(align=True)
         sub.ui_units_x = 5.0                   # room for "-1234 mm" (4.2 cut "20 mm" to "20 m", 0550); the name the rest
-        if item.motion is not None and item.follows:
+        if item.motion is not None and (item.follows or worked):
             sub.enabled = False
             sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind
         elif item.motion is not None:
@@ -349,6 +351,9 @@ def _draw_move_only(context, layout, s):
         wrap(box, context, f"Follows {joints.leader_words(j)}: move that joint" if not j.follows2 else
              f"Follows {joints.leader_words(j)}: move one of those", icon="LINKED", inset=12)
         return
+    if loops.is_worked(j):
+        wrap(box, context, loops.why_not(context.scene, j), icon="LINKED", inset=12)
+        return
     row = box.row(align=True)
     row.scale_y = BIG
     _value_row(row, j, "Angle" if j.kind == "ROTATE" else "Distance")
@@ -428,7 +433,11 @@ def _draw_joints(context, layout, s):
                 _plus_note(row, scene, j)           # task 0694: which way + is ("+ = up"), on the value row
         if joints.is_motor(j):
             box.label(text=f"= {joints.get_value(j) / joints.TURN:.2f} turns", icon="FORCE_VORTEX")
-        if not j.follows:
+        if loops.is_worked(j):                       # (in place of the CAD / Min / Max row: the box stays as high)
+            row = box.row(align=True)
+            row.label(text="Worked out by its closed ring", icon="CON_FOLLOWPATH")
+            row.operator("fresing.loop_show", text="Show ring")
+        elif not j.follows:
             row = box.row(align=True)
             for t, label in (("ZERO", "CAD (0)"), ("MIN", "Min"), ("MAX", "Max")):
                 sub = row.row(align=True)
@@ -449,6 +458,7 @@ def _draw_joints(context, layout, s):
             if not j.follows:
                 ops_free_way.draw(box, context, j)           # task 0852j: from the shapes
         row = box.row(align=True)                    # task 0856e: how fast the real machine moves it (0 = not known)
+        row.enabled = not loops.is_worked(j)         # (a closed ring works it out: no speed of its own)
         if j.kind == "ROTATE":
             UF.prop(row, j, "real_turn", "Real speed")
         else:
@@ -1078,6 +1088,9 @@ def _beyond_limits(j, b) -> str:
 
 def _follower_note(context, box, scene, j) -> bool:
     """A step cannot move a joint that follows another one: say which one to move instead."""
+    if loops.is_worked(j):                           # task 0857f
+        wrap(box, context, loops.why_not(scene, j), icon="ERROR", alert=True, inset=12)
+        return True
     if j is None or not j.follows:
         return False
     top = joints.driver_of(scene, j)
@@ -1121,7 +1134,7 @@ class FRESING_UL_blocks(bpy.types.UIList):
         kind = step_kinds.get(item.kind)
         if kind is not None and kind.picks_joint and item.joint:
             j = context.scene.fresing.joints.get(item.joint)
-            row.alert = j is not None and bool(j.follows)          # it would do nothing: the details say why
+            row.alert = j is not None and (bool(j.follows) or loops.is_worked(j))          # it would do nothing: the details say why
         row.prop(item, "enabled", text="")
         row.label(text=animation.block_label(item), icon=_kind_icon(item.kind))
         sub = row.row()

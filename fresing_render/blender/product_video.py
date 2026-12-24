@@ -18,7 +18,7 @@ import math
 import numpy as np
 
 from ..core import presets, sequence as seq_core
-from . import animation, build, cameras, joints, logic, sequence, states
+from . import animation, build, cameras, joints, logic, sequence, states, steps
 
 TAG = "fr_product_video"
 NAME = "Product video"
@@ -96,10 +96,10 @@ def _span(j, diag: float) -> float:
 
 def usable_joints(scene, diag: float) -> list:
     """Joints worth showing: they move parts, are not followers, motors or cables; longest travel first."""
-    from . import paths
+    from . import loops, paths
     out = []
     for j in scene.fresing.joints:
-        if j.motion is None or j.follows or joints.is_motor(j) or not len(j.members):
+        if j.motion is None or j.follows or loops.is_worked(j) or joints.is_motor(j) or not len(j.members):
             continue
         if paths.is_cable_joint(scene, j) or j.get("fr_atc"):
             continue
@@ -609,7 +609,7 @@ def video_logo(scene) -> str:
 def _whole_frames(a) -> int:
     """The last frame that shows the whole machine: before the first step whose camera moves to a closer view (the
     subassembly's camera, the close-ups)."""
-    starts = [b.start for b in a.blocks if b.kind == "CAMERA" and b.camera_mode in ("MOVE", "CUT") and b.enabled]
+    starts = [b.start for b in a.blocks if steps.camera_mode(b) in ("MOVE", "CUT", "READY") and b.enabled]
     end = min(starts) if starts else animation.length_seconds(a)
     return max(1, animation.frame_of(a, end))
 
@@ -626,7 +626,7 @@ def _fit_start(scene, a, cam, size, margin: float) -> str:
     r.resolution_x, r.resolution_y = size.width, size.height
     r.pixel_aspect_x = r.pixel_aspect_y = 1.0
     try:
-        moves = any(b.enabled and b.kind != "CAMERA" for b in a.blocks)
+        moves = any(b.enabled and not steps.camera_mode(b) for b in a.blocks)
         pts = None
         if moves:
             built = animation.bake(scene, a)

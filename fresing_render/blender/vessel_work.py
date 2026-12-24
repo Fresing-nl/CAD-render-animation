@@ -269,14 +269,14 @@ def _axis_sign(j) -> float:
 def pose(scene) -> int:
     """The azimuths' steer joints turned to the panel's command (the propellers' turn is only seen in a video).
     Returns how many joints moved."""
-    from . import joints
+    from . import joints, loops
     c = command_now(scene)
     moved = 0
     for r, kind, jet in zip(rows(scene), [t.kind for t in thrusters(scene)], c.jets):
         if r.kind != "AZIMUTH" or kind != "AZIMUTH":
             continue
         j = _joint(scene, r.steer)
-        if j is None or j.follows:
+        if j is None or j.follows or loops.is_worked(j):
             continue
         v = core.steer(jet) * _axis_sign(j)
         if abs(joints.get_value(j) - v) > 1e-6:

@@ -59,6 +59,14 @@ def orbit(angle: float | None = None, seconds: float | None = None) -> Thing:
     return Thing("CAMERA", {"camera_mode": "ORBIT", **({} if angle is None else {"orbit_angle": angle})}, seconds)
 
 
+def camera_move(scene, anim, move: str, part=None, seconds: float | None = None, **options) -> Thing:
+    """A ready-made camera move (task 0854b): ``move`` = "ORBIT", "PUSH_IN" … (``core.camera_moves.KINDS``), round or
+    towards ``part`` (an object), ``options`` = ``height="HIGH"`` … It plays as long as the pace rule says."""
+    from . import camera_moves
+    settings, pace = camera_moves.settings_of(scene, anim, move, part, **options)
+    return Thing(camera_moves.KIND, settings, pace if seconds is None else seconds)
+
+
 def view(name: str, percent: float = 100.0) -> Thing:
     """An exploded view at so many %."""
     return Thing("XVIEW", {"xview": name, "xview_to": float(percent)})
@@ -163,6 +171,11 @@ class _New:
         if p is None:
             raise AttributeError(name)
         return () if p.type == "COLLECTION" else None if p.type == "POINTER" else p.default
+
+
+def unsaved(kind: str, settings: dict) -> _New:
+    """A step that is not in the project, to read as one."""
+    return _New(Thing(kind, settings))
 
 
 def _checked(thing: Thing) -> None:

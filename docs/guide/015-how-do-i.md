@@ -297,7 +297,7 @@ When the part moves, the line follows it. More: [Labels](#labels).
 4. Tick **Closed loop** for a camera that goes round and round. **Edit in the view** lets you drag the points.
 5. **Build & play** to see it.
 
-For a camera that stays on a moving part use **Ride along**; to keep a part in the middle use **Watch part**. More:
+Quicker: a [ready-made move](#camera-moves) (Orbit, Push in, Crane up …) fits itself to the machine. For a camera that stays on a moving part use **Ride along**; to keep a part in the middle use **Watch part**. More:
 [Camera that rides along, flies a path or watches a part](#camera-path).
 
 <a id="how-fade-cover"></a>
