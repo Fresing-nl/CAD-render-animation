@@ -795,10 +795,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | **running** (24 Dec, branch `claude/intelligent-johnson-esfys5`) | tasks/0852-a-film-to-send.md |
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after 0852g (same file `estimate.py`; answer 1: ★) | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | open – **can start** (answer 3: ★) | tasks/0852-a-film-to-send.md |
-| 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | **running** (24 Dec, `claude/relaxed-fermat-q4t2c4`) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – after 0866a (built, on its way in: `core/web3d_env.py`) | tasks/0852-a-film-to-send.md |
-| 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
+| 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – 0852l is built | tasks/0852-a-film-to-send.md |
 | 0854b | **Ready-made camera moves: The step "Ready-made move"** | worker | Opus · High | **sent back by the train** – built, `claude/elegant-hopper-n9brl7`: the step dump lost a row; the session goes on (lead, 24 Dec) | tasks/0854-ready-camera-moves.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | running – `claude/epic-dirac-coyjl6` | tasks/0854-ready-camera-moves.md |
@@ -891,6 +890,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0852l | **A film to send: the clearance check sees the ship** – quay, ship, deck cargo, halls, fences and trees count; what is not looked at is named; the sheet draws the quay's edge, the ship and her deck; "worst: grey" says what is missing; tasks/0852-a-film-to-send.md | train |
 | 0873b | **The real Dutch coast, no Blender** – land every 0.5 m and sea bed every 20 m as one ground without a step, from open data; harbour walls upright, gaps filled and said, average tides of 33 gauges; 1 km² = ~2 MB to fetch, 1.9 s; tried on three real squares; nothing in the app yet (0863b, c); tasks/0873/COAST-NL.md, tasks/0873-dutch-coast.md | no version |
 | 0867 | **Two tests that turn other tasks' runs red** – `tourui` makes three small sets (476 → 62 s), the hover speed test is steady, the sling test file takes a third less time; a slow hang solver in the app is reported; tasks/0867-two-tests-that-stop-others.md | 0.2.660 |
 | 0856c | **Put things on the time line, pose to pose: Keys on the bars** – the time line drawn as **Moves** or **States**: a pose, camera or exploded view is a key with its name; drag it in time and the moves round it follow, Ctrl + drag = the same again, X takes it off, a ghost shows it before you let go; ten random films edited by drags play their states; the independent tester's faults put right; 1.7 ms a redraw with 60 steps beside 25,000 objects (web machine). Open: no room for bars in the default time line at 1920 × 1080 (0856f); not tried on Windows; the ghost bar for 0856d: `tasks/0856/BARS-API.md`; tasks/0856-pose-to-pose-time-line.md | 0.2.660 |
