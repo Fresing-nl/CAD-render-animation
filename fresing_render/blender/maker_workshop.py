@@ -34,6 +34,7 @@ rewriting slots costs ~1.5 s at 25,000 objects, a geometry change ~0.25 s); new 
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import time
@@ -318,6 +319,28 @@ def _look_for(kind: str, choice: str):
 
 material = _look_for                 # the prototype's name
 
+_KEPT: list = []                     # task 0863c: the looks asked for so far while many parts are written (``looks_kept``)
+
+
+@contextlib.contextmanager
+def looks_kept():
+    """While many parts are written in one go each surface's look is asked once: a town's 1,800 parts asked the same 33
+    looks 61,000 times, 7 of 11 s. Nothing that takes a material away may run inside."""
+    _KEPT.append({})
+    try:
+        yield
+    finally:
+        _KEPT.pop()
+
+
+def _kept_look(kind: str, choice: str):
+    if not _KEPT:
+        return _look_for(kind, choice)
+    got = _KEPT[-1]
+    if (kind, choice) not in got:
+        got[kind, choice] = _look_for(kind, choice)
+    return got[kind, choice]
+
 
 def _look_of_part(name: str, kind: str, choice: str):
     """Task 0630b: the material of a surface whose look depends on its part (an apron, a yard), or None. Asked when the
@@ -404,13 +427,13 @@ def write_mesh(me, part: W.Part) -> None:
     me.polygons.foreach_set("loop_start", a["loop_start"])
     uv = me.uv_layers.new(name="metres")
     uv.data.foreach_set("uv", a["uv"].ravel())
-    want = [hand.get((kind, choice)) or _look_of_part(part.name, kind, choice) or _look_for(kind, choice)
+    want = [hand.get((kind, choice)) or _look_of_part(part.name, kind, choice) or _kept_look(kind, choice)
             for kind, choice in a["slots"]]
     have = list(me.materials)
     if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
         if have:                                 # so every mesh holds a slot for every kind's default from the start
             SLOTS_CHANGED[0] += 1                # (a new mesh's first slots are no rewrite)
-        base = [_look_for(k, "") for k in W.KIND_IDS]
+        base = [_kept_look(k, "") for k in W.KIND_IDS]
         extra = [m for m in dict.fromkeys(have + want) if m not in base]
         me.materials.clear()
         for m in base + extra:
@@ -467,14 +490,15 @@ def _leaf_names(claims: dict) -> set:
 def _put_parts(scene, built: dict, have: dict) -> tuple:
     coll = collection(scene)
     made = changed = 0
-    for name, part in built.items():
-        ob = have.get(name)
-        if ob is None:
-            _new_object(coll, name, part)
-            made += 1
-        else:
-            write_mesh(ob.data, part)
-            changed += 1
+    with looks_kept():
+        for name, part in built.items():
+            ob = have.get(name)
+            if ob is None:
+                _new_object(coll, name, part)
+                made += 1
+            else:
+                write_mesh(ob.data, part)
+                changed += 1
     return made, changed
 
 

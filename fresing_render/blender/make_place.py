@@ -1,0 +1,643 @@
+"""A real place put into the project (task 0863c): the ``Place`` of ``core/real_place.py`` as the Outdoor tab's own ground,
+streets, water, plants and buildings – in steps, so the window stays alive, with a bar and Cancel at any moment.
+
+1. **Working out** (``core/place_fit.work_out``) in a thread: no Blender data is touched, the project can be used.
+2. **Putting it down** (``_put``, a generator: each step a few hundredths of a second): everything is made in a scene of
+   its own that no window shows (``BUILDER``), so Blender works nothing out in between and Cancel only has to throw that scene
+   away. Then **one switch**: the old ground, plants and buildings go, the new ones are linked into the user's scene. That switch
+   is the one step Blender itself needs time for (it looks at every new object once).
+
+``start`` runs it as a job (``tick`` on a timer; the button's modal operator keeps clicks away meanwhile), ``make_now`` in one go
+(tests, tour, PC check). A failed or stopped job leaves the project as it was. The undo step is the button's.
+
+What was made is remembered in a few numbers (``MADE`` on the scene): ``changes`` names what the user changed since.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import json
+import threading
+import time
+import traceback
+
+import bpy
+from bpy.app.handlers import persistent
+
+from ..core import place_fit as PF
+from ..core import terrain as T
+from ..core.words import plural
+
+BUILDER = "FR place being made"
+BUILDER_TAG = "fr_place_making"
+MADE = "fr_real_made"                 # on the scene: {"square", "country", "region", "stamp", "notes", "credit"}
+STEP_S = 0.05                         # a step of the putting down stops after this long
+TICK = 0.02
+WORK, PUT = 0.55, 0.45                # their shares of the bar
+
+_JOB: list = [None]
+TIMES: dict = {}                      # the last job's times (s): per step, "longest" = the longest single step
+
+
+class PlaceRefused(RuntimeError):
+    """One sentence: why the place cannot be made."""
+
+
+class Job:
+    """One place being made. ``state``: running, done, failed, stopped."""
+
+    def __init__(self, scene, make, square=None, country=None, region=None, on_done=None):
+        self.scene_uid = scene.session_uid
+        self.make, self.square, self.country, self.region = make, square, country, region
+        self.on_done = on_done
+        self.state, self.words, self.share, self.error = "running", "Starting", 0.0, ""
+        self.ready: PF.Ready | None = None
+        self.result: dict = {}
+        self.t0 = time.perf_counter()
+        self._stop = False
+        self._end = ""                          # what the thread ended with
+        self._steps = None
+        self._thread = threading.Thread(target=self._work, name="FR real place", daemon=True)
+
+    @property
+    def running(self) -> bool:
+        return self.state == "running"
+
+    @property
+    def putting(self) -> bool:
+        """Blender data is being made (the first part only works in a thread)."""
+        return self.running and self._steps is not None
+
+    def cancel(self, why: str = "") -> bool:
+        if not self.running:
+            return False
+        self._stop, self.error = True, why
+        th = self._thread
+        if self._steps is None and th.is_alive() and th.ident:
+            ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(th.ident), ctypes.py_object(PF.Stopped))
+        self._finish("stopped")
+        return True
+
+    def _say(self, key, share) -> None:
+        self.words, self.share = PF.WORDS.get(key, ""), WORK * share
+
+    def _work(self) -> None:
+        end, error = "failed", ""
+        try:
+            self.ready = PF.work_out(self.make, self.country, self.region, self._say, lambda: self._stop)
+            end = "ready"
+        except PF.Stopped:
+            end = "stopped"
+        except MemoryError:
+            error = "There is not enough memory for this place: take a smaller square"
+        except Exception as ex:  # noqa: BLE001 – said in words, the console has the rest
+            error = _sentence(ex)
+        self.error = self.error or error
+        self._end = end
+
+    def _finish(self, state: str) -> None:
+        if self.state != "running":
+            return
+        self.state = state
+        if self._steps is not None:
+            self._steps.close()
+            self._steps = None
+        if state != "done":
+            clear_builder()
+        self.make = None
+        if state == "done":
+            self.words, self.share = "Done", 1.0
+        TIMES["all"] = time.perf_counter() - self.t0
+
+
+def _sentence(ex) -> str:
+    from ..core import geotiff, mapdata, place_nl, place_store, real_place
+    known = (mapdata.MapError, geotiff.HeightFileError, place_store.PlaceStoreError, place_nl.CoastError, T.TerrainError,
+             PlaceRefused, getattr(real_place, "PlaceError", ValueError))
+    if isinstance(ex, known) or type(ex).__name__ in ("WaterError", "ScatterError", "WorkshopError", "Refused"):
+        return str(ex)
+    traceback.print_exception(ex)
+    return f"The place could not be made ({type(ex).__name__}: {ex}). Nothing in the project changed"
+
+
+# ----------------------------------------------------------------------------------------------------- the job
+
+def job() -> Job | None:
+    return _JOB[0]
+
+
+def busy() -> bool:
+    return _JOB[0] is not None and _JOB[0].running
+
+
+def _check(scene) -> None:
+    from . import compat, longjob, maker_workshop  # noqa: F401
+    if busy():
+        raise PlaceRefused("A place is being made already: wait for it or press Cancel")
+    if why := compat.blocked(scene):
+        raise PlaceRefused(why)
+    if maker_workshop.locked(scene):
+        raise PlaceRefused("This is the Client view: nothing in the project can be changed")
+
+
+def start(scene, make, square=None, country=None, region=None, on_done=None) -> Job:
+    """Make a place in the background; ``make()`` gives the ``Place`` (``place_store.Kept.make``). ``PlaceRefused`` when it
+    may not start. ``on_done(job)`` in the main thread when it stands."""
+    _check(scene)
+    TIMES.clear()
+    j = _JOB[0] = Job(scene, make, square, country, region, on_done)
+    j._thread.start()
+    if not bpy.app.background and not bpy.app.timers.is_registered(tick):
+        bpy.app.timers.register(tick, first_interval=TICK)
+    return j
+
+
+def make_now(scene, make, square=None, country=None, region=None) -> dict:
+    """The same in one go; returns the job's result. ``PlaceRefused`` in words when it could not."""
+    j = start(scene, make, square, country, region)
+    j._thread.join()
+    while j.running:
+        step(j)
+    if j.state != "done":
+        raise PlaceRefused(j.error or "Stopped: nothing was changed")
+    return j.result
+
+
+def _scene(j: Job):
+    return next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
+
+
+def step(j: Job) -> None:
+    """The main thread's next few hundredths of a second."""
+    if not j.running:
+        return
+    if j._steps is None:
+        if not j._end:
+            return
+        if j._end != "ready":
+            j._finish(j._end)
+            return
+        scene = _scene(j)
+        if scene is None:
+            j._finish("stopped")
+            return
+        j._steps = _put(scene, j)
+        TIMES.update(work={k: v for k, v in j.ready.seconds.items()}, longest=0.0, put={})
+    t0 = time.perf_counter()
+    try:
+        while time.perf_counter() - t0 < STEP_S:
+            t1 = time.perf_counter()
+            words, share = next(j._steps)
+            dt = time.perf_counter() - t1
+            TIMES["put"][words] = TIMES["put"].get(words, 0.0) + dt
+            if dt > 0.1:
+                TIMES["slow"] = sorted([*TIMES.get("slow", ()), (round(dt, 2), words, round(share, 3))], reverse=True)[:9]
+            TIMES["longest"] = max(TIMES["longest"], dt)
+            j.words, j.share = words, WORK + PUT * share
+    except StopIteration:
+        j._finish("done")
+        if j.on_done:
+            try:
+                j.on_done(j)
+            except Exception:  # noqa: BLE001 – the place stands whatever the page does with it
+                traceback.print_exc()
+    except Exception as ex:  # noqa: BLE001
+        j.error = _sentence(ex)
+        j._finish("failed")
+
+
+def tick():
+    j = _JOB[0]
+    if j is None:
+        return None
+    step(j)
+    redraw()
+    return (TICK if j.putting else 0.1) if j.running else None
+
+
+def redraw() -> None:
+    if bpy.app.background:
+        return
+    for win in bpy.context.window_manager.windows:
+        for area in win.screen.areas:
+            if area.type == "VIEW_3D":
+                for r in area.regions:
+                    if r.type in ("TOOLS", "HEADER"):
+                        r.tag_redraw()
+
+
+def cancel(why: str = "") -> bool:
+    return _JOB[0] is not None and _JOB[0].cancel(why)
+
+
+# --------------------------------------------------------------------------------------------------- putting it down
+
+def _builders() -> list:
+    return [s for s in bpy.data.scenes if s.get(BUILDER_TAG)]
+
+
+def _drop_collections(colls) -> None:
+    """Collections with everything in them (objects and meshes nothing else uses)."""
+    obs, todo, all_ = [], list(colls), []
+    while todo:
+        c = todo.pop()
+        all_.append(c)
+        obs += list(c.objects)
+        todo += list(c.children)
+    meshes = {o.data for o in obs if o.type == "MESH" and o.data is not None}
+    if obs:
+        bpy.data.batch_remove(list(dict.fromkeys(obs)))
+    gone = [m for m in meshes if m.users == 0]
+    if gone:
+        bpy.data.batch_remove(gone)
+    for c in reversed(all_):
+        bpy.data.collections.remove(c)
+
+
+def clear_builder() -> None:
+    """The half-made place thrown away (Cancel, a fault)."""
+    from . import maker_scatter as MS
+    for s in _builders():
+        colls = [c for c in s.collection.children if c.get(MS.SHAPES_TAG) is None]
+        for c in s.collection.children:
+            if c.get(MS.SHAPES_TAG) is not None:
+                s.collection.children.unlink(c)
+        _drop_collections(colls)
+        bpy.data.scenes.remove(s)
+    MS._drop_unused()
+
+
+def _put(scene, j: Job):
+    """The steps: yields (words, share 0 … 1) after each."""
+    from . import ground_looks, ground_view
+    from . import maker_looks as ML
+    from . import maker_roads as MR
+    from . import maker_scatter as MS
+    from . import maker_terrain as MT
+    from . import maker_water as MA
+    from . import maker_workshop as MW
+    rd = j.ready
+    t, sc, ws = rd.place.terrain, rd.scatter, rd.place.workshop
+    clear_builder()
+    tmp = bpy.data.scenes.new(BUILDER)
+    tmp[BUILDER_TAG] = True
+    clock = _Clock(t, rd)
+    W1, W2, W3, W4 = "The ground", "The streets", "The plants", "The houses"
+    # ---- the ground
+    coll = bpy.data.collections.new(MT.COLL)
+    coll[MT.COLL_TAG] = scene.name
+    coll[MT.BOXES] = "{}"
+    MT._put_meta(coll, t)
+    tmp.collection.children.link(coll)
+    MT._CACHE[MT._key(tmp, coll)] = t
+    yield W1, clock.now
+    mats = MT._show_mats(t, ground_looks.material(t), [])
+    view = ground_view.group(t)
+    yield W1, clock.now
+    blank = MT._Blank(mats)
+    try:
+        for tid in t.tile_ids():
+            MT._new_tile(coll, t, *tid, mats, blank, view)
+            yield W1, clock.up("tiles")
+    finally:
+        blank.done()
+    t.take_dirty()
+    MT._pieces(coll, t)
+    yield W1, clock.now
+    # ---- streets
+    rds = MR.R.roads(t)
+    show = MR.drawn(t)
+    if show:
+        mats = MR.materials()
+        yield W2, clock.now
+        MR.white_material()
+        MR.look_materials()
+        rc = MR._make_coll(tmp)
+        yield W2, clock.now
+        for r in show:
+            ob = MR._new_ribbon(rc, r, mats)
+            if MR._write_one(ob, t, r, rds, rd.ribbons.get(r.id)):
+                ob[MR.KEY] = MR._key(t, r)
+            yield W2, clock.up("roads")
+        for tid in t.tile_ids():
+            MR.holes(tmp, [tid], t)
+            yield W2, clock.up("holes")
+    # ---- water
+    MA._SYNC[MT._key(tmp, coll)] = rd.water
+    MA.refresh(tmp)
+    yield "The water", clock.now
+    # ---- plants
+    if sc.layers:
+        pc = bpy.data.collections.new(MS.COLL)
+        pc[MS.COLL_TAG] = json.dumps(sc.to_data())
+        tmp.collection.children.link(pc)
+        MS._LIVE[MS._key(pc)] = (sc, t)
+        MS._SEEN[MS._key(pc)] = t.version
+        yield W3, clock.now
+        for ly in sc.layers:
+            yield from _shapes(tmp, MS, ly, sc, W3, clock)
+            MS._new_object(tmp, pc, ly, None, sc)
+            yield W3, clock.now
+            MS.write(tmp, ly.id)
+            yield W3, clock.now
+    # ---- houses
+    if rd.parts:
+        st = MW.state(tmp)
+        st["detail"] = list(MW.DETAIL).index("SHELL")
+        MW.put(tmp, ws)
+        hc = MW.collection(tmp)
+        ctx = ML.WL.Context(ws)
+        age = ws.weather if ws.weather in ML.AGE else "used"
+        with bpy.context.temp_override(scene=tmp), MW.looks_kept():
+            for kind in MW.W.KIND_IDS:                       # (a look is 30 … 60 ms of nodes: one a step)
+                MW._kept_look(kind, "")
+                yield W4, clock.now
+            for name, part in rd.parts.items():
+                ob = MW._new_object(hc, name, part)
+                ML.apply(ob, name, part, ctx, age)
+                yield W4, clock.up("parts")
+    # ---- the switch
+    yield "Putting it in the project", 0.96
+    _switch(scene, tmp, j)
+    yield "Putting it in the project", 0.98
+    yield from _after(scene, j)
+
+
+def _shapes(scene, MS, ly, sc, words, clock):
+    """A layer's plants grown one shape at a time (the first time a file has them they are a second or two)."""
+    if MS.S.KINDS[ly.kind].dense:
+        return
+    mix = sc.mix_of(ly)
+    if mix is None:
+        for lod in MS.LODS:
+            root = MS._sources_root(scene)
+            name = MS._source_name(ly.kind, lod)
+            col = next((c for c in root.children if c.name.rsplit(".", 1)[0] == name), None)
+            if col is None:
+                col = bpy.data.collections.new(name)
+                root.children.link(col)
+            have = {str(ob.data.get(MS.SHAPE_KEY, "")) for ob in col.objects if ob.data is not None}
+            for v in range(MS.S.KINDS[ly.kind].variants):
+                key = f"{ly.kind}:{lod}:{v}"
+                if key not in have:
+                    col.objects.link(MS._new_shape(f"FR {ly.kind} {lod.lower()} {v:02d}", ly.kind, v, lod, key))
+                    yield words, clock.now
+        return
+    for lod in MS.LODS:                                  # (one version of the region's plants after the other)
+        MS.mix_sources(scene, mix, (lod,))
+        yield words, clock.now
+
+
+class _Clock:
+    """The bar: how many pieces are written of all."""
+
+    def __init__(self, t, rd):
+        n = len(t.tile_ids())
+        self.all = {"tiles": 4.0 * n, "roads": 8.0 * max(len(rd.ribbons), 1), "holes": 1.0 * n,
+                    "parts": 0.6 * max(len(rd.parts), 1)}
+        self.each = {"tiles": 4.0, "roads": 8.0, "holes": 1.0, "parts": 0.6}
+        self.whole = sum(self.all.values()) + 0.15 * sum(self.all.values())
+        self.done = 0.0
+
+    @property
+    def now(self) -> float:
+        return min(0.95, self.done / self.whole)
+
+    def up(self, key: str) -> float:
+        self.done += self.each[key]
+        return self.now
+
+
+def _switch(scene, tmp, j: Job) -> None:
+    """What the project had goes, the new place is linked in; the scene it was made in is taken away."""
+    from . import maker_roads as MR
+    from . import maker_scatter as MS
+    from . import maker_terrain as MT
+    from . import maker_workshop as MW
+    took = MT._took(MT.collection(scene))
+    if MT.collection(scene) is not None:
+        MT.remove(scene, put_back=False)
+    old = MS.collection(scene)
+    if old is not None:
+        MS._LIVE.pop(MS._key(old), None)
+        _drop_collections([old])
+    if MW.has_workshop(scene):
+        MW.remove(scene)
+    st, new = MW.state(scene), MW.state(tmp)
+    was = MW.collection(scene, make=False)
+    if was is not None and not len(was.objects):
+        st.collection = None
+        bpy.data.collections.remove(was)
+    for c in list(tmp.collection.children):
+        shapes = c.get(MS.SHAPES_TAG) is not None
+        tmp.collection.children.unlink(c)
+        if c.name not in scene.collection.children:
+            scene.collection.children.link(c)
+        if shapes:
+            MS._exclude(scene, c)
+    if j.ready.parts:
+        st["detail"] = list(MW.DETAIL).index("SHELL")
+        ws = MW.get(tmp)
+        st.collection = new.collection
+        new.collection = None
+        MW.put(scene, ws)
+    if took:
+        MT.collection(scene)[MT.TOOK] = json.dumps(took)
+    if j.ready.country and scene.get(MR.CHOSEN) != j.ready.country:
+        scene[MR.CHOSEN] = j.ready.country
+    bpy.data.scenes.remove(tmp)
+    MS._drop_unused()
+
+
+def _after(scene, j: Job):
+    """The light, the sea, the cameras and the machine – each on its own."""
+    from . import ground_drag, maker_scatter, panel_cache
+    from . import maker_terrain as MT
+    from . import maker_workshop as MW
+    from . import surroundings
+    rd = j.ready
+    pl, t = rd.place, rd.place.terrain
+    words = "Sky, sea and cameras"
+    bpy.context.view_layer.update()
+    yield words, 0.98
+    MT.take_the_floor(scene)
+    yield words, 0.985
+    if pl.sea is not None:
+        set_sea(scene, pl)
+    elif scene.fresing.background == "SEA":                 # (the last place's sea would stand on this one)
+        MT._set_world(scene, {"background": "SKY"})
+    yield words, 0.99
+    MT._see_all(scene)
+    panel_cache.drop()
+    maker_scatter.update_picture(scene)
+    roots = [r for r in MT._roots(scene) if not ground_drag.stands_there(r)]
+    if roots:
+        put_machine(scene, roots, None)
+    yield words, 0.995
+    j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": list(pl.warnings), "counts": dict(pl.counts),
+                "words": result_words(pl, rd)}
+    scene[MADE] = json.dumps({
+        "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
+        "size": [round(t.width, 1), round(t.depth, 1)] if hasattr(t, "width") else None,
+        "words": j.result["words"], "notes": (pl.warnings + j.result["notes"])[:40],
+        "stamp": PF.stamp(t, maker_scatter.layers(scene), MW.get(scene))})
+    surroundings.refresh_ground(scene, t.tile_ids())
+    yield words, 1.0
+
+
+def result_words(pl, rd) -> str:
+    c = pl.counts
+    bits = [plural(c.get("buildings", 0), "building"), plural(c.get("roads", 0), "street")]
+    if rd.crossings.made:
+        bits.append(plural(len(rd.crossings.made), "crossing"))
+    n = c.get("waters", 0) + c.get("rivers", 0)
+    if n:
+        bits.append(plural(n, "water"))
+    if c.get("trees"):
+        bits.append(f"{c['trees']:,} trees")
+    return " · ".join(bits)
+
+
+# ------------------------------------------------------------------------------------------------ the sea, the machine
+
+def set_sea(scene, pl) -> None:
+    """The background is the open sea at the place's own level (a calm one, unless a sea was picked before)."""
+    from . import maker_terrain as MT
+    from . import surroundings as SU
+    s = scene.fresing
+    coll = MT.collection(scene)
+    took = MT._took(coll)
+    if s.background != "SEA":
+        took.setdefault("background", s.background)
+        coll[MT.TOOK] = json.dumps(took)
+    values = {"sea_depth": float(max(2.0, min(200.0, pl.sea - float(pl.terrain.h.min()) + 0.5)))}
+    if s.background != "SEA":
+        values["background"] = "SEA"
+        if not s.is_property_set("sea_state"):
+            values["sea_state"] = "CALM"
+    MT._set_world(scene, values)
+    for _ in range(2):                                     # it is measured from the machine: look where it lies, put it right
+        bpy.context.view_layer.update()
+        now = SU.waterline(scene)
+        if now is None or abs(now - pl.sea) < 1e-3:
+            break
+        MT._set_world(scene, {"water_level": float(s.water_level) + float(pl.sea) - now})
+
+
+def put_machine(scene, objs, at, lean: bool = False) -> str:
+    """The machine (``objs``) with its middle at ``at`` = (x, y) on the ground, upright or leaning with the slope (task
+    0797's drag); ``at`` None: where it stands, put down on the ground. Returns what it stands on, in words."""
+    from ..core import ground_place as G
+    from . import ground_drag
+    bpy.context.view_layer.update()
+    dr = ground_drag.Drag(scene, list(objs))
+    dr.mode = G.FOLLOW if lean else G.UPRIGHT
+    x, y = at if at is not None else (float(dr.thing.under.middle[0]), float(dr.thing.under.middle[1])) \
+        if hasattr(getattr(dr.thing, "under", None), "middle") else _middle(scene, objs)
+    dr.put(float(x), float(y), 0.0)
+    dr.release()
+    return dr.words()
+
+
+def _middle(scene, objs) -> tuple:
+    from . import build
+    parts = [p for o in objs for p in build.iter_parts(scene) if build.model_root_of(p, {}) == o]
+    mn, mx = build.world_bounds(parts or list(objs))
+    return (mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2
+
+
+# ------------------------------------------------------------------------------------------------------ what stands
+
+def made(scene) -> dict:
+    """What ``MADE`` says, {} without a place."""
+    try:
+        d = json.loads(scene.get(MADE, "") or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def stands(scene) -> bool:
+    """The project has a place that was made and its ground is still there."""
+    from . import maker_terrain as MT
+    return bool(made(scene)) and MT.collection(scene) is not None
+
+
+def changes(scene) -> list:
+    """What the user changed since the place was made, in words (reads the whole ground: for a button, not for a draw)."""
+    from . import maker_scatter as MS
+    from . import maker_terrain as MT
+    from . import maker_workshop as MW
+    was = made(scene).get("stamp")
+    if not was:
+        return []
+    return PF.changed(was, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene)))
+
+
+def own_things(scene) -> list:
+    """What is in the project already that a place would replace and that no place made, in words."""
+    from . import maker_scatter as MS
+    from . import maker_terrain as MT
+    from . import maker_workshop as MW
+    if stands(scene):
+        return []
+    out = []
+    if MT.collection(scene) is not None:
+        out.append("the terrain")
+    if MW.has_workshop(scene):
+        out.append("the workshop")
+    if MS.collection(scene) is not None and MS.layers(scene):
+        out.append("the plants")
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------ handlers
+
+@persistent
+def _undo_pre(*_args) -> None:
+    j = _JOB[0]
+    if j is not None and j.putting:
+        j.cancel("Undo was used while the place was put down: press Make again")
+
+
+@persistent
+def _save_pre(*_args) -> None:
+    j = _JOB[0]
+    if j is not None and j.putting:
+        j.cancel("The project was saved while the place was put down: press Make again")
+
+
+@persistent
+def _load_pre(*_args) -> None:
+    j, _JOB[0] = _JOB[0], None
+    if j is not None and j.running:
+        j._stop = True
+        j._steps = None
+        j.state = "stopped"
+
+
+@persistent
+def _load_post(*_args) -> None:
+    for s in _builders():                                 # (never saved by the app; a file written by a crash's rescue)
+        if len(bpy.data.scenes) > 1:
+            clear_builder()
+            break
+
+
+HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
+            ("load_post", _load_post))
+
+
+def register():
+    for name, fn in HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        if fn not in lst:
+            lst.append(fn)
+
+
+def unregister():
+    cancel()
+    for name, fn in HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        while fn in lst:
+            lst.remove(fn)

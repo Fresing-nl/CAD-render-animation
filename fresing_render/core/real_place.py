@@ -90,6 +90,7 @@ class Place:
     credit_link: str = M.CREDIT_LINK
     date: str = ""
     seconds: dict = field(default_factory=dict)
+    sea_points: object = None                      # rows x columns: where the terrain's points are sea (task 0863c), None = none
     coast: object = None                           # the joined land and sea bed (``place_nl.Coast``), when it was given
 
     @property
@@ -467,6 +468,8 @@ class _Maker:
         for n, b in enumerate(self.w.bodies):
             if b.sea:
                 self.place.sea = b.level
+                mine = self.w.own == n + 1
+                self.place.sea_points = mine if self.place.sea_points is None else self.place.sea_points | mine
             else:
                 b.id = self.names("", "lake")              # (a street may be called "lake 1")
             self.place.water_areas[b.id] = self.place.water_areas.get(b.id, 0.0) + b.area

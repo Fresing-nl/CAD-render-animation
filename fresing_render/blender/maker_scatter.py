@@ -439,7 +439,8 @@ def fill_shapes() -> int:
 
 
 def _exclude(scene, coll) -> None:
-    for lc in scene.view_layers[0].layer_collection.children if scene.view_layers else ():
+    top = scene.view_layers[0].layer_collection if scene.view_layers else None      # (None: a scene made just now)
+    for lc in top.children if top is not None else ():
         if lc.collection == coll and not lc.exclude:
             lc.exclude = True
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import operator
 import re
 from dataclasses import dataclass
 
@@ -1002,10 +1003,27 @@ def junction(t: T.Terrain, jid: str) -> Junction:
     return j
 
 
+def _on_points(t: T.Terrain) -> dict:
+    """{a road's point: [(road, its number)]}, kept while the stamps and the roads' points are the same objects (task 0863c:
+    a town's 72 junctions asked this 49,000 times for one change of the ground, 18 s)."""
+    kept = getattr(t, "_road_points", None)
+    if kept is not None:
+        stamps, rds, was, on = kept
+        if len(stamps) == len(t.stamps) and all(map(operator.is_, stamps, t.stamps)) \
+                and all(r.points is p for r, p in zip(rds, was)):
+            return on
+    rds = R.roads(t)
+    on: dict = {}
+    for r in rds:
+        for i, p in enumerate(r.points):
+            on.setdefault(tuple(p), []).append((r, i))
+    t._road_points = (list(t.stamps), rds, [r.points for r in rds], on)
+    return on
+
+
 def members(t: T.Terrain, j: Junction) -> list:
     """[(road, index of its point on the middle)]."""
-    at = tuple(j.at)
-    return [(r, i) for r in R.roads(t) for i, p in enumerate(r.points) if tuple(p) == at]
+    return list(_on_points(t).get(tuple(j.at), ()))
 
 
 def at_point(t: T.Terrain, xy) -> Junction | None:

@@ -1,0 +1,312 @@
+"""What a real place needs before it goes into a project (task 0863c). No Blender, no network – it runs in a thread.
+
+``core/real_place.py`` hands over a ``Place``: ground, streets, water, buildings and plants in the Outdoor tab's own data.
+``work_out`` makes it ready to be drawn: land that lies lower than the sea is lifted (the sea is one level surface that
+reaches everywhere: a polder behind the dunes would lie under water), streets that meet get crossings and roundabouts, the
+plants of that part of the world, and everything heavy – the streets' surfaces, the plants' places, the walls and roofs, the
+water – worked out here, so Blender's part is writing numbers.
+
+``stamp`` / ``changed``: what a place looked like when it was made, in a few numbers, to tell later what the user changed.
+"""
+
+from __future__ import annotations
+
+import time
+import zlib
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import place_crossings as PC
+from . import place_nl
+from . import plant_regions as PR
+from . import road_junctions as J
+from . import roads as R
+from . import scatter as S
+from . import terrain as T
+from . import water as W
+from . import workshop as WS
+from .words import plural
+
+FREE = 0.3                # m: land beside the sea lies at least this much over it
+WORDS = {"ground": "Working out the ground, water, streets and houses", "crossings": "Laying the crossings",
+         "plants": "Placing the trees and bushes", "streets": "Drawing the streets", "houses": "Building the houses",
+         "water": "Filling the water"}
+
+
+class Stopped(Exception):
+    """Cancel was pressed."""
+
+
+@dataclass
+class Ready:
+    """A place worked out: all that Blender still has to write."""
+    place: object
+    scatter: S.Scatter
+    ribbons: dict = field(default_factory=dict)        # road or junction id -> its ribbon's numbers
+    parts: dict = field(default_factory=dict)          # building part name -> workshop.Part
+    water: dict = field(default_factory=dict)          # core/water.sync's cache
+    crossings: PC.Done = field(default_factory=PC.Done)
+    country: str = ""
+    region: str = ""
+    notes: list = field(default_factory=list)          # what is not there, or not as in the map, in words
+    seconds: dict = field(default_factory=dict)
+
+
+def country_at(lat: float, lon: float) -> str:
+    """The country whose crossings and signs a place gets by itself: the Netherlands, else plain ("") – a wrong country's
+    signs are worse than none, and one click in step Roads picks another."""
+    try:
+        place_nl.plan(lat, lon, 1000.0)
+        return "NL"
+    except (place_nl.CoastError, ValueError):
+        return ""
+
+
+def region_of(lat: float, lon: float) -> tuple:
+    """(the plants' region, a note) of a place."""
+    try:
+        got = PR.region_at(lat, lon)
+    except PR.RegionError:
+        return "", ""
+    return got.region, got.words
+
+
+def dry_land(pl) -> str:
+    """Land lower than the sea lifted just over it (its own words when there was some)."""
+    if pl.sea is None or pl.sea_points is None:
+        return ""
+    t = pl.terrain
+    low = float(pl.sea) + FREE
+    land = ~np.asarray(pl.sea_points, bool)
+    under = land & (t.base < low)
+    # beside the sea itself the beach runs down into it: only land with dry ground or more low land round it is lifted
+    if not under.any():
+        return ""
+    near = _near(~land, int(round(12.0 / t.step)))
+    lift = under & ~near
+    if not lift.any():
+        return ""
+    deepest = float(low - t.base[lift].min())
+    share = float(lift.mean())
+    t.base[lift] = low
+    t.refresh_all()
+    if share < 0.002:
+        return ""
+    return (f"{share * 100:.0f} % of the square is land lower than the sea (up to {deepest - FREE:.1f} m): it is lifted to just "
+            "over the water, or the sea would stand on it")
+
+
+def _near(mask: np.ndarray, n: int) -> np.ndarray:
+    """Points within ``n`` points of ``mask`` (a square reach)."""
+    out = mask.astype(np.int32)
+    for axis in (0, 1):
+        k = np.apply_along_axis(np.cumsum, axis, np.pad(out, [(n + 1, n) if a == axis else (0, 0) for a in (0, 1)]))
+        hi = np.take(k, range(2 * n + 1, k.shape[axis]), axis)
+        lo = np.take(k, range(0, k.shape[axis] - 2 * n - 1), axis)
+        out = (hi - lo > 0).astype(np.int32)
+    return out.astype(bool)
+
+
+# What a building's walls and roof look like when the map does not say it (it hardly ever does): ordinary choices of the
+# Workshop tab, so each can be changed there. (walls, roof tiles) – a street mostly has one kind, with others between.
+HOMES = (("brick red", "roof_tiles"), ("brick red", "roof_tiles #4b4a4a"), ("brick brown", "roof_tiles #4b4a4a"),
+         ("brick yellow", "roof_tiles"), ("plaster", "roof_tiles #4b4a4a"), ("brick_white", "roof_tiles"))
+FLATS = ("brick red", "plaster", "brick brown", "concrete_panel", "brick yellow")
+BLOCK_M = 110.0           # m: houses this near mostly look alike
+
+
+def _round(p: np.ndarray) -> bool:
+    d = np.hypot(*(p - p.mean(0)).T)
+    return bool(d.max() - d.min() < 0.12 * d.mean())
+
+
+def dress(ws: WS.Workshop) -> int:
+    """Walls and roofs for the buildings of a place: houses in brick or plaster under tiles, sheds in timber, offices and flats
+    in brick or concrete; halls keep their sheet. By the building's size, roof and place alone – the same map gives the same
+    town. Returns how many were dressed."""
+    of = {}
+    for w in ws.walls:
+        of.setdefault(frozenset((w.a, w.b)), []).append(w)
+    n = 0
+    for r in ws.rooms:
+        p = np.array([ws.nodes[k] for k in r.nodes], float)
+        if len(p) < 3:
+            continue
+        q = np.roll(p, -1, 0)
+        area = 0.5 * abs(float((p[:, 0] * q[:, 1] - q[:, 0] * p[:, 1]).sum()))
+        c = p.mean(0)
+        own = zlib.crc32(np.round(c, 1).tobytes())
+        block = zlib.crc32(np.floor(c / BLOCK_M).astype(np.int64).tobytes())
+        pick = own if own % 100 < 30 else block
+        roof = ""
+        if r.roof == "pitched" and r.pitch >= 25.0:
+            walls, roof = HOMES[(pick >> 8) % len(HOMES)]
+        elif area < 45.0:
+            walls, roof = "timber", ""
+        elif len(p) > 7 and r.roof == "flat" and area < 1200.0 and _round(p):
+            continue                                       # a tank, a silo
+        elif area < 1200.0 and r.eaves >= 5.5 and r.roof == "flat":
+            walls = FLATS[(pick >> 8) % len(FLATS)]
+        else:
+            continue
+        n += 1
+        if roof and not r.roof_material:
+            r.roof_material = roof
+        for a, b in zip(r.nodes, r.nodes[1:] + r.nodes[:1]):
+            for w in of.get(frozenset((a, b)), ()):
+                if not w.material:
+                    w.material = walls
+    return n
+
+
+def drawn(t: T.Terrain) -> list:
+    """The roads and junctions with a ribbon of their own (``blender/maker_roads.drawn``)."""
+    return [r for r in R.roads(t) if r.surface == "ribbon"] + [j for j in J.junctions(t) if j.ribbon]
+
+
+def ribbon(t: T.Terrain, road, rds):
+    return J.mesh(t, road) if isinstance(road, J.Junction) else R.mesh(road, rds, t)
+
+
+def work_out(make, country: str | None = None, region: str | None = None, say=None, stop=None) -> Ready:
+    """``make()`` gives the ``Place`` (``place_store.Kept.make``). ``country`` / ``region`` None: the place's own. ``say(key,
+    share)`` hears how far it is, ``stop()`` is asked between the parts: True ends it with ``Stopped``."""
+    clock: dict = {}
+    t0 = time.perf_counter()
+
+    def at(key, share):
+        nonlocal t0
+        now = time.perf_counter()
+        if clock:
+            clock[next(reversed(clock))] = round(now - t0, 3)
+        t0 = now
+        if stop is not None and stop():
+            raise Stopped
+        if key:
+            clock[key] = 0.0
+            if say is not None:
+                say(key, share)
+
+    at("ground", 0.0)
+    pl = make()
+    t = pl.terrain
+    out = Ready(pl, S.Scatter.from_data(pl.scatter.to_data()))
+    said = dry_land(pl)
+    if said:
+        out.notes.append(said)
+    at("crossings", 0.40)
+    out.country = country_at(pl.lat, pl.lon) if country is None else country
+    done = PC.build(t, pl.crossings, out.country, stop)
+    if done is None:
+        raise Stopped
+    out.crossings = done
+    if done.words():
+        out.notes.append(done.words())
+    at("plants", 0.65)
+    words = ""
+    if region is None:
+        region, words = region_of(pl.lat, pl.lon)
+    out.region = region
+    for ly in out.scatter.layers:
+        if ly.channel not in t.channels:
+            t.channel(ly.channel)
+    out.scatter.region = region if region in PR.REGIONS else ""
+    out.scatter.update(t)
+    at("streets", 0.75)
+    rds = R.roads(t)
+    for r in drawn(t):
+        if stop is not None and stop():
+            raise Stopped
+        m = ribbon(t, r, rds)
+        if m is not None:
+            out.ribbons[r.id] = m
+    at("water", 0.88)
+    W.sync(t, out.water)
+    at("houses", 0.90)
+    if pl.workshop.rooms:
+        dress(pl.workshop)
+        out.parts = WS.parts(pl.workshop, detail="simple")
+    at("", 1.0)
+    out.notes += missing(pl)
+    out.seconds = clock
+    return out
+
+
+def missing(pl) -> list:
+    """What the map has and the place does not, in words."""
+    out = []
+    if pl.bridges:
+        out.append(f"{plural(len(pl.bridges), 'bridge')} left open: the street stops at both ends (bridges come later)")
+    if pl.tunnels:
+        out.append(f"{plural(len(pl.tunnels), 'tunnel')} left out")
+    if pl.left_out:
+        rows = sorted(pl.left_out.items(), key=lambda kv: -kv[1][0])
+        out.append("Not made: " + ", ".join(f"{n} {what}" if n else what for what, (n, _m) in rows[:8])
+                   + (" …" if len(rows) > 8 else ""))
+    guessed = len({f.piece for f in pl.facts if f.what == "height" and f.source == "guess"})
+    if guessed:
+        out.append(f"The height of {plural(guessed, 'building')} is a guess: the map does not say it")
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- what the user changed
+
+def _crc(v) -> int:
+    return zlib.crc32(v if isinstance(v, bytes) else repr(v).encode())
+
+
+def _plain(v):
+    if isinstance(v, (list, tuple)):
+        return tuple(_plain(x) for x in v)
+    if isinstance(v, dict):
+        return tuple(sorted((k, _plain(x)) for k, x in v.items()))
+    if isinstance(v, (float, np.floating)):
+        return round(float(v), 4) + 0.0
+    return v
+
+
+def stamp(t: T.Terrain | None, layers, ws) -> dict:
+    """What stands, in a few numbers: per stamp and building one, the ground's own heights and paint one each."""
+    d: dict = {"stamps": {}, "rooms": {}, "ground": 0, "paint": 0, "plants": 0}
+    if t is not None:
+        for st in t.stamps:
+            if st.KIND in ("pad", "building", "yard"):          # (they follow the machine and the houses)
+                continue
+            d["stamps"][st.id] = _crc(_plain(st.to_data()))
+        d["ground"] = _crc(np.round(np.asarray(t.base, np.float32), 3).tobytes())
+        d["paint"] = _crc(np.round(np.asarray(t.paint, np.float32), 2).tobytes())
+    d["plants"] = _crc(_plain([vars(ly) for ly in layers or ()]))
+    if ws is not None:
+        nodes = {k: tuple(round(float(c), 3) for c in p) for k, p in ws.nodes.items()}
+        walls = {}
+        for w in ws.walls:
+            walls.setdefault(frozenset((w.a, w.b)), w)
+        for r in ws.rooms:
+            d["rooms"][r.id] = _crc((_plain({k: v for k, v in vars(r).items() if not k.startswith("_")}),
+                                     tuple(nodes.get(n) for n in r.nodes)))
+        d["openings"] = _crc(_plain([vars(o) for o in ws.openings]))
+        d["walls"] = _crc(_plain([vars(w) for w in ws.walls]))
+    return d
+
+
+def changed(was: dict, now: dict) -> list:
+    """What differs between two ``stamp``s, in words the user knows ([] = nothing)."""
+    out = []
+    a, b = was.get("stamps", {}), now.get("stamps", {})
+    n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+    if n:
+        out.append(plural(n, "street, crossing or water", "streets, crossings or waters"))
+    a, b = was.get("rooms", {}), now.get("rooms", {})
+    n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+    if n:
+        out.append(plural(n, "building"))
+    elif was.get("openings") != now.get("openings") or was.get("walls") != now.get("walls"):
+        out.append("walls, doors or windows")
+    if was.get("ground") != now.get("ground"):
+        out.append("the shape of the ground")
+    if was.get("paint") != now.get("paint"):
+        out.append("the painted ground")
+    if was.get("plants") != now.get("plants"):
+        out.append("the plants")
+    return out

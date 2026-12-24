@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 FORMAT = 1                      # to_data's format number; from_data refuses a higher one in words
+MANY_TILES = 12                 # a change of more tiles than this asks each stamp only for the tiles it reaches
 TILE = 64                       # cells per tile side: 32 m at the default step
 STEPS = (0.25, 0.5, 1.0, 2.0)   # the choices of "Detail" (m between points); fixed when the terrain is made
 STEP = 0.5
@@ -626,6 +627,9 @@ class Terrain:
             win = self.window(*r, pad=1)
             if win is not None:
                 tiles |= self._tiles_of(win)
+        if len(tiles) > MANY_TILES:                            # task 0863c: a whole place's crossings at once
+            self._work_out(sorted(tiles))
+            return
         for tx, ty in sorted(tiles):
             self._refresh(self.tile_window(tx, ty))
 
