@@ -816,6 +816,7 @@ if MODE == "panels":
         ("panel_6_product_video", [("FRESING_PT_animation", False, True)]),     # Make a product video (task 0101)
         ("panel_6_back_to_cad", [("FRESING_PT_animation", False, True)]),       # a Back to CAD step (task 0129)
         ("panel_6_camera_path", [("FRESING_PT_animation", False, True)]),   # a Fly a path camera step (task 0087)
+        ("panel_6_camera_moves", [("FRESING_PT_animation", False, True)]),  # a Ready-made move step (task 0854b)
         ("panel_6_trails", [("FRESING_PT_trails", False, True)]),       # a trail line on the trolley, built
         ("panel_7_queue", [("FRESING_PT_queue", False, True)]),
         # task 0062: the top of the tab (Workspace row opened with its family ticks, the tabs, the Make list)
@@ -923,6 +924,15 @@ if MODE == "panels":
                     cp.show_path(sc, b)
                     trolley = ob("TROLLEY")
                     b.aim_uid, b.aim_name = trolley["fr_uid"], "TROLLEY"
+                a.blocks_index = len(a.blocks) - 1
+            elif name == "panel_6_camera_moves":        # task 0854b
+                if not sc.fresing.animations:
+                    sc.fresing.animations.add().name = "Animation"
+                a = sc.fresing.animations[0]
+                b = a.blocks.add()
+                b.kind, b.camera_mode, b.start = "CAMERA", "CUT", 0.0
+                mod("blender.camera_moves").choose(sc, a, b, "ORBIT")
+                b.mv_height = "HIGH"
                 a.blocks_index = len(a.blocks) - 1
             elif name == "panel_6_product_video":       # the fold open, the video made (task 0101)
                 mod("blender.ui")._OPEN_FOLDS = True

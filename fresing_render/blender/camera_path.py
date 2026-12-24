@@ -14,6 +14,8 @@ Fly a path   a smooth curve through points (core/camera_path.Path), flown at an 
              renders) and kept in the step (``path_points``).
 Watch part   the camera stays where it is and turns so the part's middle is in the middle of the picture.
 
+Ready-made   (task 0854b) a move worked out by core/camera_moves.py; its scene side is camera_moves.py.
+
 Every new step glides in from where the camera was over ``cam_blend`` seconds, so it never jumps; after the step the
 camera stays where the step left it, and the next step starts from there.
 """
@@ -21,15 +23,16 @@ camera stays where the step left it, and the next step starts from there.
 from __future__ import annotations
 
 import math
+from contextlib import contextmanager
 
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 from ..core import camera_path as P
-from . import build
+from . import build, steps
 
-MODES = ("RIDE", "PATH", "AIM")
+MODES = ("RIDE", "PATH", "AIM", "READY")          # READY = a ready-made move (task 0854b, camera_moves.py)
 CENTRE = "fr_cam_centre"                 # on the scene: the model's centre the Build's camera steps used (task 0192)
 MOTION_KEY = "fr_cam_motion_key"         # on the scene: the vessel motion the camera keys were worked out for (0192)
 PROP_PATH = "fr_camera_path"            # on the curve object that shows a step's path
@@ -40,8 +43,22 @@ PROP_PATH = "fr_camera_path"            # on the curve object that shows a step'
 # ---------------------------------------------------------------------------
 
 def looks_at_part(b) -> bool:
-    return (b.camera_mode == "AIM" or (b.camera_mode == "RIDE" and b.ride_look == "PART")
-            or (b.camera_mode == "PATH" and b.path_look == "PART"))
+    mode = steps.camera_mode(b)
+    if mode == "READY":
+        from . import camera_moves
+        return bool(camera_moves.part_uid(b))
+    return (mode == "AIM" or (mode == "RIDE" and b.ride_look == "PART")
+            or (mode == "PATH" and b.path_look == "PART"))
+
+
+def is_arc(b) -> bool:
+    """A Move to step that goes round the machine in an arc (task 0854b)."""
+    return steps.camera_mode(b) == "MOVE" and b.cam_arc
+
+
+def worked_out(b) -> bool:
+    """A camera step whose keys need more than the saved cameras: a ``Context``."""
+    return steps.camera_mode(b) in MODES or is_arc(b)
 
 
 def label(b) -> str:
@@ -75,10 +92,22 @@ class Context:
     """Where the parts the new camera steps ride or watch are, at every frame they need (read once, at Build)."""
 
     def __init__(self, scene, anim, blocks, uids: dict, centre: Vector, warnings: list, places: dict | None = None,
-                 first: int = 1):
+                 first: int = 1, camera=None, old=None):
         """``places`` (task 0238): world matrices already read in a pass through the frames – name -> (n, 4, 4) from
-        frame ``first`` (the re-bake's pass, ``flex.read_steps``); the frames they hold are not set again."""
-        from . import animation
+        frame ``first`` (the re-bake's pass, ``flex.read_steps``); the frames they hold are not set again. Task 0854b:
+        ``camera`` = the camera's data the film's keys are for (its sensor, its near and far clip), ``old`` = the
+        Context of the last Build: what it measured is taken from it (an option changed, nothing moved)."""
+        from . import animation, camera_moves
+        self.film = anim.name
+        self.shape = camera_moves.Shape(anim, camera) if camera is not None else None
+        self.clip = [float(camera.clip_start), float(camera.clip_end)] if camera is not None else [0.1, 100.0]
+        self.last = 0                                 # the film's last frame (``animation._camera_track``)
+        self.corners: dict[str, np.ndarray] = {}      # the corners of the part's boxes, in its own coordinates
+        self._seen = dict(old._seen) if old is not None else {}
+        self._shell = old._shell if old is not None else None
+        self._moves = old._moves if old is not None else None      # does the film move the machine?
+        self._old = old is not None
+        self._anim = anim
         self.scene = scene
         self.centre = Vector(centre)
         scene[CENTRE] = [float(v) for v in centre]      # (the re-bake after a sea change takes the keys again, 0192)
@@ -93,31 +122,44 @@ class Context:
         self.mats: dict[str, dict[int, Matrix]] = {}
         frames: dict[str, set] = {}
         for b in blocks:
-            if b.camera_mode not in MODES:
+            mode = steps.camera_mode(b)
+            if mode not in MODES:
                 continue
             f0, f1 = animation.frame_of(anim, b.start), animation.frame_of(anim, b.start + b.duration)
             span = set(range(f0, max(f1, f0) + 1))
             wanted = []
-            if b.camera_mode == "RIDE":
+            if mode == "RIDE":
                 wanted.append((b.target_uid, b.target_name, "the part to ride on"))
             if looks_at_part(b):
                 wanted.append((b.aim_uid, b.aim_name, "the part to keep in the middle"))
             for uid, name, what in wanted:
-                ob = uids.get(uid) if uid else None
+                ob = old.objects.get(uid) if old is not None and uid else None
                 if ob is None:
-                    warnings.append(f"'{animation.block_label(b)}': " + (f"'{name}' not found" if uid else
-                                                                         f"pick {what}"))
+                    ob = uids.get(uid) if uid else None
+                if ob is None:
+                    said = f"'{name}' not found" if uid else f"pick {what}"
+                    if mode == "READY":
+                        said += ": the camera looks at the whole model"
+                    warnings.append(f"'{animation.block_label(b)}': {said}")
                     continue
+                if mode == "READY" and camera_moves.still(ob):
+                    span = {1}                       # (nothing moves it: no frame is read for it)
                 self.objects[uid] = ob
                 frames.setdefault(uid, set()).update(span)
         for fs in frames.values():
             fs.add(1)                       # frame 1: the model as it stands at Build (the same in the queue)
+        if old is not None:                 # task 0854b: what the last Build read is not read again – nor what a longer
+            late = animation.is_stale(scene)          # step needs besides: such a film has to be built again anyway
+            for uid in list(frames):
+                if uid in old.corners and (late or frames[uid] <= set(old.mats.get(uid, ()))):
+                    self.mats[uid], self.corners[uid] = old.mats[uid], old.corners[uid]
+                    self.middle[uid], self.at_build[uid] = old.middle[uid], old.at_build[uid]
+                    del frames[uid]
         self._sample(frames, places or {}, int(first))
 
     def _sample(self, frames: dict, places: dict, first: int) -> None:
         if not frames:
             return
-        from . import clash
         scene = self.scene
         # task 0238 (bug hunt 0209 row 20): the frames a pass already read are taken from it – on the demo the re-bake
         # set 4,481 frames here in one call (13 s without a redraw); now its pass reads them a frame per job step
@@ -133,34 +175,63 @@ class Context:
         if (need_one and scene.frame_current == 1 and not scene.frame_subframe
                 and not any(frames.values())):
             for uid in need_one:            # (the scene shows frame 1 already: its places as they are)
-                ob = self.objects[uid]
-                self.at_build[uid] = ob.matrix_world.copy()
-                self.middle[uid] = self.at_build[uid].inverted_safe() @ _middle(ob)
+                self._first(uid)
+                self.mats.setdefault(uid, {})
             return
         for uid in need_one:
             frames[uid].add(1)
         every = sorted(set().union(*frames.values()))
-        keep = (scene.frame_current, scene.frame_subframe)
-        needed = set(self.objects.values())
-        shy = [o for o in scene.objects if not o.hide_viewport and o not in needed
-               and any(m.type == "NODES" for m in getattr(o, "modifiers", ()))]
-        for o in shy:                       # only drawn (toolpath, chips, coolant): not worked out at every frame
-            o.hide_viewport = True
-        try:
-            with clash._Guard():
-                for f in every:
-                    scene.frame_set(int(f))
-                    for uid, fs in frames.items():
-                        if f in fs:
-                            ob = self.objects[uid]
-                            self.mats.setdefault(uid, {})[f] = ob.matrix_world.copy()
-                            if f == 1 and uid not in self.at_build:
-                                self.at_build[uid] = ob.matrix_world.copy()
-                                self.middle[uid] = self.at_build[uid].inverted_safe() @ _middle(ob)
-        finally:
-            for o in shy:
-                o.hide_viewport = False
-            scene.frame_set(keep[0], subframe=keep[1])
+        with reading(scene, self.objects.values()):
+            for f in every:
+                scene.frame_set(int(f))
+                for uid, fs in frames.items():
+                    if f in fs:
+                        ob = self.objects[uid]
+                        self.mats.setdefault(uid, {})[f] = ob.matrix_world.copy()
+                        if f == 1 and uid not in self.at_build:
+                            self._first(uid)
+
+    def _first(self, uid: str) -> None:
+        """The part as it stands at Build: its place, its middle and the corners of its boxes in its own coordinates."""
+        ob = self.objects[uid]
+        w = self.at_build[uid] = ob.matrix_world.copy()
+        pts = corners_of(ob)
+        back = w.inverted_safe()
+        self.middle[uid] = back @ Vector(((pts.min(axis=0) + pts.max(axis=0)) / 2).tolist())
+        m = np.array(back)
+        self.corners[uid] = pts @ m[:3, :3].T + m[:3, 3]
+
+    # ---- a ready-made move (task 0854b) ----
+
+    def seen(self, sid: str, f0: int, f1: int):
+        """The machine as the step shows it, measured once per Build (``camera_moves.Seen``): once for all steps of a
+        film that moves nothing."""
+        from . import camera_moves
+        if self._moves is None:
+            self._moves = camera_moves.machine_moves(self.scene, self._anim)
+        key = (sid, f0, f1) if self._moves else ()
+        if key not in self._seen:
+            if self._old:                      # its length changed since the Build, which has to be made again anyway:
+                was = next((v for k, v in self._seen.items() if k and k[0] == sid), None)     # as that one saw it
+                if was is not None:            # (a slider: reading the frames takes 0.5 s each on a big machine)
+                    return was
+            self._seen[key] = camera_moves._look_at(self.scene, self._anim, f0, f1)
+        return self._seen[key]
+
+    def shell(self) -> bool:
+        """Is there a workshop or a house round the machine a camera could stand behind?"""
+        if self._shell is None:
+            from . import cameras
+            self._shell = cameras.has_shell(self.scene)
+        return self._shell
+
+    def reach(self, places, model) -> None:
+        """A camera at ``places`` (n x 3) has to see ``model``: the near and far clip that takes."""
+        d = np.linalg.norm(np.asarray(places) - model.centre, axis=1)
+        near = np.abs(np.asarray(places) - model.centre) - model.half
+        near = np.linalg.norm(np.maximum(near, 0.0), axis=1)
+        self.clip[0] = min(self.clip[0], max(1e-3, 0.2 * float(near.min()))) if float(near.min()) > 0 else self.clip[0]
+        self.clip[1] = max(self.clip[1], 1.2 * float(d.max() + model.radius))
 
     def has(self, uid: str) -> bool:
         return uid in self.mats
@@ -176,18 +247,43 @@ class Context:
         return self.world(uid, f) @ self.middle[uid]
 
 
-def _middle(ob) -> Vector:
-    """The middle of the box round the part (or every part of the subassembly), in the world."""
+@contextmanager
+def reading(scene, needed):
+    """While the frames are set one by one to read places: what is only drawn (toolpath, chips, coolant) is not worked
+    out; the frame shown comes back at the end."""
+    from . import clash
+    keep = (scene.frame_current, scene.frame_subframe)
+    needed = set(needed)
+    shy = [o for o in scene.objects if not o.hide_viewport and o not in needed
+           and any(m.type == "NODES" for m in getattr(o, "modifiers", ()))]
+    for o in shy:
+        o.hide_viewport = True
+    try:
+        with clash._Guard():
+            yield
+    finally:
+        for o in shy:
+            o.hide_viewport = False
+        scene.frame_set(keep[0], subframe=keep[1])
+
+
+def corners_of(ob) -> np.ndarray:
+    """The corners of the boxes of the part (or of every part of the subassembly), in the world (n x 3)."""
     obs = [o for o in [ob] + list(ob.children_recursive)
            if o.type == "MESH" and o.data is not None and not o.get(build.PROP_EXCLUDED)]
     if not obs:
-        return ob.matrix_world.translation.copy()
-    pts = []
+        return np.array([tuple(ob.matrix_world.translation)], dtype=float)
+    out = []
     for o in obs:
-        mw = o.matrix_world
-        pts += [mw @ Vector(c) for c in o.bound_box]
-    arr = np.array([tuple(p) for p in pts])
-    return Vector(((arr.min(axis=0) + arr.max(axis=0)) / 2).tolist())
+        m = np.array(o.matrix_world)
+        out.append(np.array([tuple(c) for c in o.bound_box]) @ m[:3, :3].T + m[:3, 3])
+    return np.concatenate(out)
+
+
+def _middle(ob) -> Vector:
+    """The middle of the box round the part (or every part of the subassembly), in the world."""
+    pts = corners_of(ob)
+    return Vector(((pts.min(axis=0) + pts.max(axis=0)) / 2).tolist())
 
 
 # ---------------------------------------------------------------------------
@@ -196,8 +292,10 @@ def _middle(ob) -> Vector:
 
 def plan(ctx: Context, anim, b, cur, f0: int, f1: int, warnings: list):
     """(state at a frame of the step, state at its end) for a new camera step starting from ``cur`` (a CamState),
-    or None when it cannot be done (a warning says why)."""
-    from . import animation
+    or None when it cannot be done (a warning says why). A ready-made move also gives its last frame."""
+    from . import animation, camera_moves
+    if steps.camera_mode(b) == camera_moves.MODE:
+        return camera_moves.plan(ctx, anim, b, cur, f0, f1, warnings)
     CamState = animation.CamState
     name = animation.block_label(b)
     f1 = max(f1, f0)
@@ -485,19 +583,21 @@ def built_anim(scene, b):
     return anim if any(x == b for x in anim.blocks) else None
 
 
-def rekey(scene) -> list | None:
+def rekey(scene, arc: bool = False) -> list | None:
     """Work the built animation's camera keys out again from its steps as they are now (a path point moved, added or
     taken off): the camera follows at once, without a new Build. Keys the user changed by hand stay named as such
     (0493's rule, as the re-bake after a sea change). Returns Build's warnings of the camera steps, or None when
-    nothing is built (or nothing to re-key)."""
+    nothing is built (or nothing to re-key). ``arc``: a Move to step was an arc until now."""
     from . import animation, rebake
-    if not scene.fresing.anim_baked or not rebake.moving_cameras(scene):
+    if not scene.fresing.anim_baked or not (rebake.moving_cameras(scene) or arc):
         return None
     try:
         mine = set(animation.edited_keys(scene))
     except Exception:  # noqa: BLE001
         mine = set()
-    warnings = rebake.cameras(scene)
+    from . import camera_moves
+    warnings = rebake.cameras(scene, always=arc,
+                              old=camera_moves.kept(scene, scene.fresing.animations[scene.fresing.anim_baked]))
     animation.refresh_prints(scene, skip=mine)
     _show_frame(scene)
     return warnings
@@ -617,7 +717,7 @@ def make_curve(scene, anim, b) -> tuple[int, float, str, dict]:
     m, the Look it got, {"lens": largest lens difference in mm, "roll": largest roll difference in degrees – None when
     the old camera did not zoom / roll –, "closed": bool}, measured at the same place on the curve as the distance).
     Raises ValueError with a plain reason."""
-    if b.kind != "CAMERA" or b.camera_mode in ("CUT", "AIM"):
+    if b.kind != "CAMERA" or b.camera_mode in ("CUT", "AIM"):          # (a ready-made move: task 0854d)
         raise ValueError("only a camera step that travels (Move to, Orbit, Ride along, Fly a path) can be made a curve")
     if scene.fresing.anim_baked != anim.name:
         raise ValueError(f"build '{anim.name}' first: the curve is fitted to where its camera goes")

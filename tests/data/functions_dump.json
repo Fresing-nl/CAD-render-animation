@@ -235,6 +235,7 @@
 "sales": [
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.email_clip",
 "animation.finish_in_view",
 "animation.finishing",
@@ -456,6 +457,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -941,6 +943,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -9447,6 +9450,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Camera path"
+},
+{
+"id": "animation.camera_moves",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.camera_ready_made",
+"text": "",
+"prop": "",
+"guide": "camera-moves",
+"tour": [
+"camera_moves"
+],
+"pccheck": [
+"camera.moves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera moves"
 },
 {
 "id": "animation.camera_curve",

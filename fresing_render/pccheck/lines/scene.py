@@ -1610,6 +1610,37 @@ def camera_path(ctx):
     return note
 
 
+@line("camera.moves", "Ready-made camera moves", "next",
+      what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
+           "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
+           "film: the camera follows at once, without a Build", order=1565)
+def camera_moves_line(ctx):
+    from ...blender import animation, camera_moves, tour
+    from ...core import camera_moves as cm
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.MOVES_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    tour.camera_moves_film(scene, a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_camera_moves(scene)
+    b = next(x for x in a.blocks if x.kind == camera_moves.KIND and x.mv_kind == "ORBIT")
+    b.duration_typed = 4.0                         # (a length of its own: the film stays as long as it is)
+    animation.resolve_times(a)
+    animation.bake(scene, a)
+    slowest = 0.0
+    for move in cm.KINDS:
+        t0 = time.time()
+        camera_moves.choose(scene, a, b, move)
+        slowest = max(slowest, time.time() - t0)
+        _check(b.mv_kind == move and not animation.is_stale(scene), f"{cm.KINDS[move].label}: the film asks for a Build")
+    ctx.metric("follow", slowest * 1000, "ms")
+    return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
+
+
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",
       what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
            "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "

@@ -3340,6 +3340,22 @@
    "code": "4153d8ba2c6d369d"
   },
   {
+   "id": "camera.moves",
+   "title": "Ready-made camera moves",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "camera_moves_line",
+   "code": "40d41424fdbaef52"
+  },
+  {
    "id": "camera.curve",
    "title": "The camera path as a curve you drag",
    "since": "0.2.388",
@@ -7404,6 +7420,7 @@
   "cables_wheels_at_sea",
   "cables_whole_winch",
   "camera_curve",
+  "camera_moves_line",
   "camera_path",
   "couplings_motor",
   "decals_add",
@@ -7922,6 +7939,7 @@
    "scene.blur",
    "scene.turntable",
    "camera.path",
+   "camera.moves",
    "camera.curve",
    "video.finishing",
    "milling.cut",
@@ -8479,6 +8497,7 @@
     "scene.blur",
     "scene.turntable",
     "camera.path",
+    "camera.moves",
     "camera.curve",
     "video.finishing",
     "milling.cut",
@@ -8757,6 +8776,7 @@
     "tour.key_bars",
     "tour.hand_key",
     "tour.camera_curve",
+    "tour.camera_moves",
     "tour.lead_motions",
     "tour.review",
     "tour.proposals",
@@ -9170,6 +9190,7 @@
    "scene.blur",
    "scene.turntable",
    "camera.path",
+   "camera.moves",
    "camera.curve",
    "video.finishing",
    "milling.cut",
