@@ -122,6 +122,16 @@ bank began right against a quay's back on a 1 m grid, a basin kept a hump in its
 **Runs:** two full runs. The first was red in one job only: the new test file left out 9 combinations as "skipped" and a piece may skip
 one; every test had passed. The combinations are now listed, none is skipped.
 
+**Sent back once by the merge train (24 Dec):** the real-app test `liftdrawing` was red (12 of 13), not through this task. Its check "the
+drawing's own work: a few ms a step" timed the lifting plan's drawing inside a drag with the view drawn at every step. The
+drawing is worked out at most every 0.2 s; on a software screen that takes 0.7 s a picture it falls due at every step, and all of
+it counted (26.7 ms against 20). Now, without the screen: the cost of **one** working out in processor time (median of a drag, best of 3,
+on the yardstick of `tests/steady.py`), and a count that it is not worked out more often than every 0.2 s. The limit is tighter:
+100 ms once = 8 ms a mouse step, was 20.
+- Beside four busy programs: 7 of 7 green, 22 – 45 ms. A first version (work per step) failed there and was dropped.
+- Red when the app is made slow on purpose: worked out at every step (60 times of 27 allowed), and four times as dear (113 ms).
+- The whole test: 13 of 13 on a run where the old check read 79 ms. Files: `tools/ui_test_lift_drawing.py` only.
+
 **Open points:**
 - The sizes (falls, kerbs, fenders, ladders, posts) are usual values, **not checked at a source**; only the quay's height over the
   water has one (0635). It looks right, it is no design.
