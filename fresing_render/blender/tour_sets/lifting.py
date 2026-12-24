@@ -550,7 +550,7 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "carries the skid, amber within your 75 % limit; the four mats coloured by the pressure under them. 8 Lifting plan "
      "> Clearance & zones shows three distances needed – Power lines, Machines, Structures (3.05 m "
      "each, the OSHA voltage table under them), the Mark as buttons and how many obstacles of each kind the lift has "
-     "– and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind. The camera "
+     "– and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind – red here: the counterweight swings past the rail of the ship at the quay. The camera "
      "view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to "
      "print.",
      where="8 Lifting plan > Clearance & zones", since="0.2.275", changed="0.2.508", check=_check_lifting_zones, setup=_lift_zones,

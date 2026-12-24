@@ -67,6 +67,7 @@
  ["render queue", ["queue"]],
  ["sling", ["lifting-rigging"]],
  ["lift plan pdf", ["lifting-plan"]],
+ ["does the clearance count the ship and the quay", ["lifting-clearance-rule", "lifting-zones"]],
  ["turn off the exclusion zone", ["lifting-ground-button", "lifting-zones"]],
  ["tandem lift plan sheet", ["lifting-multi-sheets"]],
  ["test tour", ["tour", "tour-test"]],

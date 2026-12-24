@@ -2,10 +2,11 @@
 8 Lifting plan > Clearance & zones. The numbers are ``core/lifting_zones``'s; this module reads the project.
 
 * **Clearance**: what moves in the lift – the crane's parts that turn with its slew, the hook block, the load and its
-  rigging – against every other part shown (other models, other cranes as they stand, props, a hall's walls; not the
-  ground, the floor or the sea). Each part's triangles once, in its joint's frame at zero (``Body``); at any joint
+  rigging – against everything else shown (other models, other cranes as they stand, props, the quay, the ship and
+  her deck cargo, halls, fences, trees: ``lifting_around``; the ground, a floor or a deck under the load or the crane
+  is no obstacle to what is above it – task 0852l – and what was not looked at is named). Each part's triangles once, in its joint's frame at zero (``Body``); at any joint
   values the joint's motion (the crane's file, the rig) puts them in place – no frame is set. The row ``CLR`` joins
-  the checks (live and along the path); what the load stands on at the pick and the set-down does not count for it.
+  the checks (live and along the path).
 * **Reach rings, exclusion zone, ground footprint**: drawn on the ground in the 3D view where the Lifting plan shows
   (POST_VIEW), never in a camera's picture; worked out at most ``lifting_path.LIVE_EVERY`` apart, only on a change.
 * **Outlines** (task 0412): the crane's, the load's and the obstacles' outlines on the ground, the same data as the
@@ -29,13 +30,12 @@ import numpy as np
 from mathutils import Vector
 
 from ..core import lifting as core
+from ..core import lifting_around as A
 from ..core import lifting_path as P
 from ..core import lifting_zones as Z
 from . import build, joints, lifting, logic
+from . import lifting_around as AR
 
-GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "floor_ways", "spray", "hull_foam", "sea_cut", "photo_dome",
-                "photo_ground", "root", "lights", "sky"}
-ENV_TAG = "fr_env"                     # surroundings.TAG
 RIGGING_TAG = "fr_rigging"             # lifting_rig.TAG
 LIFT_GAP = 0.02                        # m: the drawings lie this far above the ground
 
@@ -136,9 +136,12 @@ class BVHObstacles:
     """The obstacles as one Blender BVH tree (world, m, round a local origin: 32-bit numbers), with the same methods
     as ``core.lifting_zones.Triangles``: ``nearest`` = Blender's own nearest point on the triangles."""
 
-    def __init__(self, parts):
+    def __init__(self, parts, solid=None):
+        """``solid``: per part whether it has an inside (default: all) – behind a sheet's face is not inside."""
         from mathutils.bvhtree import BVHTree
         self.parts = list(parts)
+        self._closed: dict = {}
+        self.solid = np.ones(len(self.parts), bool) if solid is None else np.asarray(solid, bool)
         self.names, verts, polys, owner, lo, hi = [], [], [], [], [], []
         n = 0
         allv = [np.asarray(v, float) for _nm, v, _t in parts]
@@ -179,12 +182,18 @@ class BVHObstacles:
             g = np.linalg.norm(gap, axis=1)
             nn = np.linalg.norm(n, axis=1)
             inside = (g > 1e-9) & (nn > 1e-12) & (np.einsum("ij,ij->i", gap, n) < -Z.FACING * g * nn)
-            d[np.array(hit)[inside]] = 0.0
+            at = np.array(hit)
+            d[at[inside & self.solid[who[at]]]] = 0.0
         return d, who
+
+    def closed(self, k: int) -> bool:
+        if k not in self._closed:
+            self._closed[k] = Z.part_closed(self.parts[k])
+        return self._closed[k]
 
     def without(self, drop):
         keep = [k for k in range(len(self.parts)) if k not in drop]
-        return BVHObstacles([self.parts[k] for k in keep]), np.array(keep, np.int64)
+        return BVHObstacles([self.parts[k] for k in keep], self.solid[keep]), np.array(keep, np.int64)
 
 
 def _mkey(ob, extra) -> tuple:
@@ -225,20 +234,14 @@ def moving_objects(scene, crane, load):
     return out
 
 
-def _quay(ob) -> bool:
-    """A part of the Quayside surroundings (its floor, kerb, fenders, bollards, lamp posts, containers): the ground the
-    crane stands on, never an obstacle (owner 30 Nov, task 0424)."""
-    from ..core import surroundings as S
-    return ob.get(ENV_TAG) is not None and ob.name.startswith(f"FR {S.KIND['QUAY'].label}:")
+SUPPORT_AROUND = 0.5                   # m: what the crane stands on reaches under its standing parts (this far round them)
 
 
-SUPPORT_UP = 0.05                      # m: a support's top lies at most this far above the crane's base
-SUPPORT_AROUND = 0.5                   # m: … and reaches under the crane's standing parts (this far round them)
-
-
-def _supports(crane, standing) -> tuple:
-    """(base z, xy low, xy high) of the crane's standing parts (carrier, outriggers, pads – what does not slew): a mesh
-    entirely below the base that reaches under that box is what the crane stands on (its mats, a timber stack)."""
+def _foot(crane, moving) -> tuple | None:
+    """(base z, xy low, xy high) of the crane's standing parts (carrier, outriggers, pads – what does not slew)."""
+    moved = {o.name for o, _k, _j in moving}
+    standing = [o for o in crane.root.children_recursive if o.type == "MESH" and o.name not in moved and _visible(o)
+                and o.get(build.PROP_KIND) in ("part", None)]
     if not standing:
         return None
     pts = np.array([ob.matrix_world @ Vector(c) for ob in standing for c in ob.bound_box])
@@ -246,50 +249,29 @@ def _supports(crane, standing) -> tuple:
     return base, pts[:, :2].min(axis=0) - SUPPORT_AROUND, pts[:, :2].max(axis=0) + SUPPORT_AROUND
 
 
-def _under_crane(ob, sup) -> bool:
-    if sup is None:
-        return False
-    base, lo, hi = sup
-    bb = np.array([ob.matrix_world @ Vector(c) for c in ob.bound_box])
-    blo, bhi = bb.min(axis=0), bb.max(axis=0)
-    return bool(bhi[2] <= base + SUPPORT_UP and np.all(bhi[:2] >= lo) and np.all(blo[:2] <= hi))
-
-
-def obstacle_objects(scene, crane, load, moving) -> list:
-    """Every mesh shown that can be in the way (owner 30 Nov, task 0424: everything but the crane's own parts, its
-    rigging, the load and the ground / quay): not this crane, not what it stands on (its mats under its standing
-    parts), not the load or its rigging, not the ground, the floor, the sea or the quay of the surroundings, not an
-    app helper that is not a part (cable shapes)."""
-    tree = crane.root.children_recursive
-    own = {o.name for o in tree} | {crane.root.name}
-    moved = {o.name for o, _k, _j in moving}
-    own |= moved
-    sup = _supports(crane, [o for o in tree if o.type == "MESH" and o.name not in moved and _visible(o)
-                            and o.get(build.PROP_KIND) in ("part", None)])
+def obstacle_objects(scene, crane, load, moving, hidden=None) -> list:
+    """Everything shown that can be in the way (task 0852l: the ship, the quay, halls, fences and trees too): not this
+    crane, not the load or its rigging, not what the app only draws (cable shapes, rain). What of it carries the load
+    or the crane is told apart later, piece by piece (``clearance_for``). ``hidden``: a list that gets the parts that
+    are there but not shown."""
+    own = {o.name for o in crane.root.children_recursive} | {crane.root.name} | {o.name for o, _k, _j in moving}
     if load is not None:
         own |= {o.name for o in lifting.load_parts(load)}
     out = []
     for ob in scene.objects:
-        if ob.type != "MESH" or ob.name in own or not _visible(ob):
+        placed = ob.type == "EMPTY" and ob.instance_type == "COLLECTION" and ob.instance_collection is not None
+        if (ob.type != "MESH" and not placed) or ob.name in own:
             continue
-        if ob.get(ENV_TAG) in GROUND_ROLES or (load is not None and ob.get(RIGGING_TAG) == load.name):
+        if ob.get(RIGGING_TAG) is not None and (load is None or ob.get(RIGGING_TAG) == load.name):
             continue
-        if _quay(ob) or _under_crane(ob, sup):
+        if not placed and (AR.helper(ob) or not (len(ob.data.polygons) or ob.get("fr_scatter_layer") is not None)):
             continue
-        if ob.get(RIGGING_TAG) is not None and load is None:
-            continue
-        if _helper(ob):
-            continue
-        if len(ob.data.polygons) == 0:
+        if not _visible(ob):
+            if hidden is not None and ob.get(build.PROP_KIND) == "part":
+                hidden.append(ob)
             continue
         out.append(ob)
     return out
-
-
-def _helper(ob) -> bool:
-    """An object the app draws for itself (a rope on a drum, cable shapes): not a part, a prop or surroundings."""
-    return (ob.name.startswith("FR ") and ob.get(ENV_TAG) is None and ob.get(build.PROP_KIND) != "part"
-            and ob.get("fr_prop") is None)
 
 
 _REST = struct.Struct("<??q").pack            # hidden in viewports, eye, mesh points
@@ -315,7 +297,7 @@ def _walk(scene) -> tuple:
             kinds.append((name, k))
         up = ob.parent
         if (not mesh and up is not None) or ob.get(build.PROP_KIND) == "joint" or \
-                (name.startswith("FR ") and _helper(ob)):
+                (name.startswith("FR ") and AR.helper(ob)):
             continue                     # joints' and cylinders' empties turn with the crane: meshes and roots count;
                                          # the app's own drawn helpers (the rope on the drum) are no obstacles
         if mesh:
@@ -325,6 +307,8 @@ def _walk(scene) -> tuple:
         a, b, c, d = ob.matrix_basis                                       # turned or scaled in place counts too
         places += (*a, *b, *c, *d)
         shape = ob.data.name.split(".")[0].encode() if mesh and "fr_part_key" in ob else b""          # (0859a)
+        if mesh and name.startswith("FR "):                                # what the app makes again in place (0852l)
+            shape += AR.shape_print(ob)
         rows.append((None if mesh else ob, name.encode() + b"\0",
                      _REST(ob.hide_viewport, ob.hide_get(), len(ob.data.vertices) if mesh else -1) + shape))
     COUNT["walk"] += 1
@@ -467,64 +451,127 @@ def obstacle_kind(ob, machines=()) -> str:
     return Z.kind_of(str(ob.get(build.PROP_NAME, ob.name)), ob.name in machines, str(ob.get(KIND_TAG) or ""))
 
 
-def clearance_for(scene, crane, load) -> Z.Clearances:
-    """The lift's clearance (cached on ``fingerprint``)."""
-    key = fingerprint(scene, crane, load)
-    got = _CLEAR.get(crane.name)
-    if got is not None and got[0] == key:
-        return got[1]
-    rig = lifting.rig_of(crane)
-    motion = motion_of(crane, rig)
-    vals = lifting.values(scene, crane)
-    moving = moving_objects(scene, crane, load)
-    bodies = []
-    for ob, kind, jn in moving:
-        v, t = _arrays(ob)
-        if not len(t):
-            continue
-        G = motion(jn, vals)
-        loc, sp = _points(("mesh", ob.data.name, len(v), len(t)), v, t)   # in the mesh's own space, once per mesh
-        if not len(loc):
-            continue
-        pw = _world(ob, loc)                                # on the surface, world, as it stands now
-        z = (pw - G[:3, 3]) @ G[:3, :3]                     # into the joint's frame at zero (G is rigid)
-        bodies.append(Z.Body(str(ob.get(build.PROP_NAME, ob.name)), kind, jn, z, z.min(axis=0), z.max(axis=0),
-                             spacing=sp))
-    # only what the lift can come near: within the moving parts' reach of the slew axis (+ the search distance)
-    centre = lifting.to_world(crane, rig.slew_centre(vals))
-    reach = 0.0
-    for b in bodies:
-        c = np.array([[x, y, zz] for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1]) for zz in (b.lo[2], b.hi[2])])
-        reach = max(reach, float(np.max(np.linalg.norm(c[:, :2] - centre[:2], axis=1))))
-    if load is not None and load.rig_state == "HUNG":
-        reach += 2.0
-    need = Z.NEED * max(required(scene)) / core.DEFAULT_LIMITS.crane
-    parts = []
-    kinds = []
-    machines = machine_names(scene, crane)
-    for ob in obstacle_objects(scene, crane, load, moving):
-        bb = np.array([ob.matrix_world @ Vector(c) for c in ob.bound_box])
-        lo, hi = bb.min(axis=0), bb.max(axis=0)
-        near = np.clip(centre[:2], lo[:2], hi[:2])
-        if float(np.linalg.norm(near - centre[:2])) > reach + need:
-            continue
-        v, t = _arrays(ob)
-        if not len(t):
-            continue
-        parts.append((str(ob.get(build.PROP_NAME, ob.name)), _world(ob, v), t))
-        kinds.append(obstacle_kind(ob, machines))
-    obstacles = BVHObstacles(parts)
-    c = Z.Clearances(bodies, obstacles, motion, required_of(scene), kinds)
-    c.leave_out_touching([vals])                         # what the load stands on now (the pick)
+def _ends(scene, crane) -> list:
+    """The joint values where the lift starts and ends – when its path is the animation built –, else []."""
     from . import lifting_path
     a = lifting_path.path_anim(scene)
-    if a is not None and scene.fresing.anim_baked == a.name:
-        try:
-            at, _keys, (f0, f1) = lifting_path.reader(scene, crane)
-            c.leave_out_touching([at(f0), at(f1)])
-        except Exception:  # noqa: BLE001
-            pass
-    _CLEAR[crane.name] = (key, c)
+    if a is None or scene.fresing.anim_baked != a.name:
+        return []
+    try:
+        at, _keys, (f0, f1) = lifting_path.reader(scene, crane)
+        return [at(f0), at(f1)]
+    except Exception:  # noqa: BLE001 - a path being set up: the pose shown counts
+        return []
+
+
+def _hangs(bodies, motion, values) -> tuple | None:
+    """((low, high), points) of the load – or its rigging alone – at ``values``, in the world."""
+    mine = [b for b in bodies if b.kind == "load"] or [b for b in bodies if b.kind == "rigging"]
+    if not mine:
+        return None
+    pts = []
+    for b in mine:
+        M = np.asarray(motion(b.joint, values), float)
+        pts.append(b.points @ M[:3, :3].T + M[:3, 3])
+    pts = np.concatenate(pts)
+    return (pts.min(axis=0), pts.max(axis=0)), pts
+
+
+class _Read:
+    """What ``fingerprint`` stands for, read once: the moving bodies and everything round them."""
+
+    def __init__(self, scene, crane, load, vals):
+        rig = lifting.rig_of(crane)
+        self.motion = motion = motion_of(crane, rig)
+        moving = moving_objects(scene, crane, load)
+        self.bodies = bodies = []
+        for ob, kind, jn in moving:
+            v, t = _arrays(ob)
+            if not len(t):
+                continue
+            G = motion(jn, vals)
+            loc, sp = _points(("mesh", ob.data.name, len(v), len(t)), v, t)   # in the mesh's own space, once per mesh
+            if not len(loc):
+                continue
+            pw = _world(ob, loc)                                # on the surface, world, as it stands now
+            z = (pw - G[:3, 3]) @ G[:3, :3]                     # into the joint's frame at zero (G is rigid)
+            bodies.append(Z.Body(str(ob.get(build.PROP_NAME, ob.name)), kind, jn, z, z.min(axis=0), z.max(axis=0),
+                                 spacing=sp))
+        # only what the lift can come near: within the moving parts' reach of the slew axis (+ the search distance)
+        centre = lifting.to_world(crane, rig.slew_centre(vals))
+        reach = 0.0
+        for b in bodies:
+            c = np.array([[x, y, zz] for x in (b.lo[0], b.hi[0]) for y in (b.lo[1], b.hi[1])
+                          for zz in (b.lo[2], b.hi[2])])
+            reach = max(reach, float(np.max(np.linalg.norm(c[:, :2] - centre[:2], axis=1))))
+        if load is not None and load.rig_state == "HUNG":
+            reach += 2.0
+        need = Z.NEED * max(required(scene)) / core.DEFAULT_LIMITS.crane
+        hidden: list = []
+        obs = obstacle_objects(scene, crane, load, moving, hidden)
+        self.around = AR.Around(scene, obs, centre, reach + need, hidden)
+        machines = machine_names(scene, crane)
+        kinds: dict = {}
+        for ob in obs:
+            kinds[ob.name] = obstacle_kind(ob, machines)
+        self.kinds = [Z.kind_of(p.name, False, "") if p.own else kinds.get(p.source, "structure")
+                      for p in self.around.pieces]
+        foot = _foot(crane, moving)
+        self.base = float(crane.root.matrix_world.translation.z)
+        self.mats, self.floors = self.around.under_crane(*foot) if foot is not None else (set(), {})
+        self.stood: set = set()                                 # small things the load stood on at a pose shown before
+
+    def stands(self, moments, live: bool) -> tuple:
+        """(the numbers of the small things the load stands on, {number: [levels]} of the floors) at ``moments``."""
+        small, levels = set(self.stood) if live else set(), {i: {z} for i, z in self.floors.items()}
+        for v in moments:
+            got = _hangs(self.bodies, self.motion, v)
+            if got is None:
+                continue
+            sm, fl = self.around.stands(*got)
+            small |= sm
+            for i, z in fl.items():
+                levels.setdefault(i, set()).add(round(z, 4))
+        if live:
+            self.stood = set(small)
+        return frozenset(small), tuple(sorted((i, tuple(sorted(z))) for i, z in levels.items()))
+
+    def clearances(self, scene, small, levels) -> Z.Clearances:
+        """The pieces as obstacles, the ground, floors and decks cut at the level that carries."""
+        idx = [i for i in range(len(self.around.pieces)) if i not in self.mats]
+        at = {i: n for n, i in enumerate(idx)}
+        cut, who = A.carriers([self.around.pieces[i] for i in idx], {at[i]: z for i, z in levels if i in at}, self.base)
+        parts = [(p.name, *AR.arrays(p)) for p in cut]
+        c = Z.Clearances(self.bodies, BVHObstacles(parts, [A.solid(p) for p in cut]), self.motion, required_of(scene),
+                         [self.kinds[idx[n]] for n in who],
+                         carried={k: (p.level, p.slack) for k, p in enumerate(cut) if p.level is not None},
+                         stand=[k for k, n in enumerate(who) if idx[n] in small], unseen=self.around.unseen)
+        c.around = self.around
+        c.pieces = cut
+        return c
+
+
+def clearance_for(scene, crane, load) -> Z.Clearances:
+    """The lift's clearance (cached on ``fingerprint``). What the load stands on is looked for where the lift starts
+    and ends; without a built path at the pose shown."""
+    key = fingerprint(scene, crane, load)
+    got = _CLEAR.get(crane.name)
+    vals = lifting.values(scene, crane)
+    read = got[1] if got is not None and got[0] == key else _Read(scene, crane, load, vals)
+    ends = _ends(scene, crane)
+    moments = ends or [vals]
+    mk = tuple(tuple(sorted((k, round(v, 3)) for k, v in m.items())) for m in moments)
+    if got is not None and got[1] is read:
+        if got[2] == mk:
+            return got[4]
+        st = read.stands(moments, not ends)
+        if st == got[3]:
+            _CLEAR[crane.name] = (key, read, mk, st, got[4])
+            return got[4]
+    else:
+        st = read.stands(moments, not ends)
+    c = read.clearances(scene, *st)
+    _CLEAR[crane.name] = (key, read, mk, st, c)
     return c
 
 
@@ -911,6 +958,19 @@ def needed_line(scene, units="m") -> str:
 def needed_words(scene, crane, load) -> str:
     """The note on what each distance stands on (the kinds the lift has obstacles of)."""
     return Z.required_words_kinds(required_of(scene), kind_counts(scene, crane, load))
+
+
+RULE = ("Everything shown counts, the quay, the ship, her deck cargo, halls, fences and trees too; the ground, a floor "
+        "or a deck does not count for what is above it.")
+
+
+def unseen_line(scene, crane, load) -> str:
+    """What the clearance did not look at, by name (the plan sheets)."""
+    try:
+        names = clearance_for(scene, crane, load).unseen
+    except Exception as exc:  # noqa: BLE001 - the row says the same
+        return f"everything ({str(exc).rstrip('.').lower()})"
+    return ", ".join([AR.OWN, *names])
 
 
 def _names(scene, crane, load) -> list:
