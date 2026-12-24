@@ -640,11 +640,11 @@ def _write_one(ob, t, road, rds) -> bool:
     ob[HALF] = float(2.0 * D.TRACK_AT if own else road.radius if junction else road.half)
     ob[RING] = float(road.radius - 0.5 * road.ring) if junction and road.kind == "roundabout" else 0.0
     if junction:
-        m["wear"] = np.full(len(m["uv"]), 1.0 if ob[RING] else 0.0)
+        m.update(wear=np.full(len(m["uv"]), 1.0 if ob[RING] else 0.0))
     elif not own:                                        # (what a bridge adds lies behind the ribbon's points)
         wear = m.get("wear", np.ones(len(m["uv"])))
         n = len(wear) if not big else int(m.get("ribbon", len(wear)))
-        m["wear"] = np.concatenate([_tracks(road, m["uv"][:n]), wear[n:]])
+        m.update(wear=np.concatenate([_tracks(road, m["uv"][:n]), wear[n:]]))
     c = RL.country(road.country)
     ob[LINE] = 1.0 if not junction and c is not None and c.line == "yellow" else 0.0
     ob[CYCLE] = float(RL.CYCLE_W if isinstance(road, R.Road) and not own and road.cycle else 0.0)

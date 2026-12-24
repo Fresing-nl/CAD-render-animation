@@ -335,7 +335,7 @@ Click its middle, or its row in the list, for its settings:
 To connect a road, give its first or last click to one of the interchange's ends (the dots): a motorway to a motorway's end, any
 other road to a side road's end. **Country** changes it too: in the United Kingdom traffic keeps left, so the whole shape is mirrored.
 
-<img src="img/maker_roads_shapes.jpg" alt="The three shapes from above: a diamond, a trumpet and a cloverleaf">
+<img src="img/maker_roads_shapes.jpg" alt="The three shapes from the air: a diamond, a trumpet and a cloverleaf">
 
 They are made to look right in a picture, with sizes from the British and Dutch road design guides. They are no road design.
 
