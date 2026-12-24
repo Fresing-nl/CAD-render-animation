@@ -966,7 +966,9 @@ def _noded(road: Road, lv: np.ndarray) -> tuple:
                 d = float(_node_z(road, nd, edge)) - float(_cr(lv, np.array([edge / L * (n - 1)]))[0])
                 away = (st - edge) * sign
                 room = min([(q[1] - edge if sign > 0 else edge - q[2]) for q in zones if q[0] is not nd and
-                            (q[1] >= edge if sign > 0 else q[2] <= edge)] + [np.inf])
+                            (q[1] >= edge if sign > 0 else q[2] <= edge)] +
+                           ([L - edge] if sign > 0 and road.joins[1] else [edge] if sign < 0 and road.joins[0] else []) +
+                           [np.inf])                                  # (task 0629e: a joined end keeps its height)
                 w = min(width(d), room)
                 lv = lv + np.where(away > 0, d * T.smoothstep(max(w, step), 0.0, away), 0.0)
         for nd, lo, hi in zones:                        # one level each side of it too: the curve through them is flat
@@ -1074,44 +1076,69 @@ DECK_GAP = 15.0           # m: two bridges nearer than this are one
 
 def bridges(t: T.Terrain, road: Road) -> tuple:
     """Task 0629e: (the roads it still passes over, ``Road.decks``) – a level deck over each place where it crosses one of the
-    roads in ``over``, ``road_decks.UP`` over that road (or at the ground's height where that is higher), long enough for the
-    road below and the slopes under the deck's ends. Refused in words where the road is too short for one."""
-    names, out = [], []
-    L = road.line().length
+    roads in ``over`` (not where the two meet at a crossing), ``road_decks.UP`` over that road (or at the ground's height where
+    that is higher), long enough for the road below and the slopes under the deck's ends, down to that road. Refused in words
+    where the road is too short for one."""
+    names, hits = [], []
+    ln = road.line()
+    L = ln.length
+    js = J.junctions(t)
     for name in road.over:
         o = t.stamp(name)
         if not isinstance(o, Road) or road.id in o.over:
             continue
-        hits = _segments_cross(_thin(road), _thin(o))
-        if len(hits):
-            names.append(name)
-        for h in hits:
+        for h in _segments_cross(_thin(road), _thin(o)):
+            if any(tuple(j.at) in road.points and tuple(j.at) in o.points and
+                   math.dist(h, j.at) <= (j.radius if j.kind == "roundabout" else 1.5) for j in js):
+                continue
+            if name not in names:
+                names.append(name)
             s, _o, _a, _n = road.locate(h[None, 0], h[None, 1], far=1e9)
             so, _o, _a, _n = o.locate(h[None, 0], h[None, 1], far=1e9)
             s, so = float(s[0]), float(so[0])
-            ta, tb = road.line().at(np.array([s]))[1][0], o.line().at(np.array([so]))[1][0]
+            ta, tb = ln.at(np.array([s]))[1][0], o.line().at(np.array([so]))[1][0]
             sin = abs(float(ta[0] * tb[1] - ta[1] * tb[0]))
             if sin < 0.34:
                 raise T.TerrainError(f"'{road.id}' crosses '{name}' at too sharp an angle for a bridge "
                                      f"({math.degrees(math.asin(sin)):.0f}°): 20° or more is needed")
-            half = D.half_deck(o.outer, sin, road.edge)
-            a, b = s - half, s + half
-            if a < LANDING or b > L - LANDING:
-                raise T.TerrainError(f"'{road.id}' is too short for a bridge over '{name}': it needs {half + LANDING:.0f} m on "
-                                     "each side of it, and as much again to climb – draw it further")
-            q = np.linspace(so - road.edge / sin, so + road.edge / sin, 9)
-            z = float(o.z_centre(np.clip(q, 0.0, o.line().length)).max()) + D.UP
-            q = np.linspace(a, b, 9)
-            P = road.line().at(q)[0]
-            z = max(z, float(ground_under(t, road, P[:, 0], P[:, 1]).mean()))
-            out.append((a, b, z))
-    out.sort()
+            cos = math.sqrt(max(1.0 - sin * sin, 0.0))
+
+            def low(far, o=o, so=so):                           # the road below, as far as the bridge lies over it
+                q = np.linspace(so - far, so + far, 17)
+                return o.z_centre(np.clip(q, 0.0, o.line().length))
+            hits.append([s, D.half_deck(o.outer, sin, road.edge), float(low((road.edge + o.edge * cos) / sin).max()) + D.UP,
+                         o, sin, cos, low])
     got: list = []
-    for a, b, z in out:
-        if got and a - got[-1][1] < DECK_GAP:
-            got[-1] = (got[-1][0], max(b, got[-1][1]), max(z, got[-1][2]))
-        else:
-            got.append((a, b, z))
+    for _ in range(6):                                          # longer where it lies higher, one height for bridges that meet
+        for h in hits:
+            s, half, z, o, sin, cos, low = h
+            q = np.linspace(max(s - half, 0.0), min(s + half, L), 9)
+            P = ln.at(q)[0]
+            h[2] = z = max(z, float(ground_under(t, road, P[:, 0], P[:, 1]).mean()))
+            h[1] = max(half, D.half_deck(o.outer, sin, road.edge, z - float(low(half * cos + road.edge / sin).min())))
+        was, got = got, []
+        for s, half, z, *_ in sorted(hits, key=lambda h: h[0] - h[1]):
+            if got and s - half - got[-1][1] < DECK_GAP:
+                got[-1] = (got[-1][0], max(s + half, got[-1][1]), max(z, got[-1][2]))
+            else:
+                got.append((s - half, s + half, z))
+        for h in hits:
+            h[2] = next(z for a, b, z in got if a <= h[0] <= b)
+        if got == was:
+            break
+    for s, half, _z, o, *_ in hits:
+        if s - half < LANDING or s + half > L - LANDING:
+            raise T.TerrainError(f"'{road.id}' is too short for a bridge over '{o.id}': it needs {half + LANDING:.0f} m on "
+                                 "each side of it, and as much again to climb – draw it further")
+    pins = dict(road.pins)
+    for k in (0, 1) if got else ():                              # a joined end so near that the road cannot come down to it
+        v = pins.get(0 if k == 0 else len(road.points) - 1)
+        if road.joins[k] and v is not None and road.max_grade > 0:
+            a, b, z = got[0] if k == 0 else got[-1]
+            room, need = (a if k == 0 else L - b) - LANDING, abs(z - v) / (STEEP * road.max_grade)
+            if room < need:
+                raise T.TerrainError(f"'{road.id}' cannot come down from its bridge to '{road.joins[k]}': it needs "
+                                     f"{need - room:.0f} m more between them")
     for i, _z, _gx, _gy, back, ahead, _fb, _fa in road.nodes:
         sc = _pin_s(road, int(i))
         if any(a < sc + ahead + FADE_DECK and b > sc - back - FADE_DECK for a, b, _z2 in got):
@@ -1119,6 +1146,7 @@ def bridges(t: T.Terrain, road: Road) -> tuple:
     return tuple(names), tuple((round(a, 3), round(b, 3), round(z, 4)) for a, b, z in got)
 
 
+STEEP = 2.0               # a bridge's way down to a joined end may be this much steeper than the road should be (it is said)
 FADE_DECK = 10.0          # m between a crossing and a bridge
 
 
@@ -1196,6 +1224,8 @@ def _place(road: Road, k: int, main: Road, strict: bool, snap: bool = True) -> t
             raise T.TerrainError(words)
         return None
 
+    if any(d[0] - road.outer < s < d[1] + road.outer for d in main.decks):
+        return no(f"'{main.id}' is on a bridge there: a road cannot join it – end it further along")
     if main.kind == MOTORWAY:
         return no(f"'{main.id}' is a motorway: a road cannot end on it – put an interchange on the motorway")
     if a > 0.0 or s - road.outer < 0.0 or s + road.outer > L:
@@ -1270,7 +1300,12 @@ def _with_joins(t: T.Terrain, s: dict, strict: bool, follow: bool = False) -> di
             if got is None:
                 joins[k], ends[k] = "", ()
                 continue
-            i = 0 if k == 0 else len(pts) - 1
+            i, n = (0, 1) if k == 0 else (len(pts) - 1, len(pts) - 2)
+            sg = 1.0 if k == 0 else -1.0
+            if (follow and not joins[1 - k] and not any(J.at_point(t, p) for p in pts)
+                    and sg * sum((pts[n][q] - got[0][q]) * got[3][q] for q in (0, 1)) < 5.0):
+                dx, dy = (got[0][q] - pts[i][q] for q in (0, 1))      # the end went past its next point: all of it goes along
+                pts = [(p[0] + dx, p[1] + dy) for p in pts]
             pts[i], pins[i], ends[k], dirs[k] = got
             continue
         main = _main_of(t, trial, k)
@@ -1311,7 +1346,7 @@ def _change(t: T.Terrain):
     order = list(t.stamps)
     before = [(st, {k: v for k, v in vars(st).items() if k != "_t"}) for st in order if isinstance(st, mine)]
     was = {id(st): (st.key(), st.areas()) for st in order if isinstance(st, whole)}
-    t._road_change = True
+    t._road_change, t._road_lifts = True, {}
     try:
         yield
         rects = []
@@ -1360,6 +1395,10 @@ def _settle_road(t: T.Terrain, road: Road, refit: bool, nodes: bool = True, pins
     if road.over or road.decks:                      # task 0629e: its bridges, at the heights the roads below ask
         road.decks = ()
         road.over, road.decks = bridges(t, road)
+        i = next((i for i, st in enumerate(t.stamps) if st is road), None)
+        last = max((q for q, st in enumerate(t.stamps) if st.id in road.over), default=-1) if i is not None else -1
+        if last > i if i is not None else False:         # over the roads below it: their banks would cut into its approach
+            t.stamps.insert(last, t.stamps.pop(i))
     held = road.nodes or road.decks
     if road.own and (road.follow or not held):
         road.levels, road.own = road.own, ()
@@ -1453,14 +1492,22 @@ def _follow(t: T.Terrain, rid: str) -> None:
         elif trial.pins:
             s = {**s, "levels": _pinned(trial, np.asarray((trial.own if trial.nodes else ()) or trial.levels, float))}
         _set(r, s)
+        if r.over:                                       # (its line changed: its bridges stand elsewhere along it)
+            _settle_road(t, r, r.follow)
         why = crossing(t, r)
         if why:
             raise T.TerrainError(f"'{r.id}' is joined to '{rid}' and would cross another road when it follows: {why}")
         _follow(t, r.id)
     for r in roads(t):                                   # task 0629e: the bridges over it
         if rid in r.over and bridges(t, r) != (r.over, r.decks):
+            lifts = getattr(t, "_road_lifts", {})
+            lifts[r.id] = lifts.get(r.id, 0) + 1
+            if lifts[r.id] > 9:
+                raise T.TerrainError(f"The bridges of '{rid}' and '{r.id}' lift each other higher and higher: they stand too "
+                                     "near each other in a ring – let one road pass under the others, or move them apart")
             _settle_road(t, r, r.follow)
             _follow(t, r.id)
+            lifts[r.id] -= 1
 
 
 def add(t: T.Terrain, road: Road, cross: bool = False) -> Road:
@@ -1570,6 +1617,9 @@ def pin(t: T.Terrain, rid: str, i: int, z: float) -> None:
         J.move(t, j.id, z=T._number(z, "A pinned height"))
         return
     sp = _pin_s(road, i)
+    if any(d[0] - 1.0 <= sp <= d[1] + 1.0 for d in road.decks):
+        raise T.TerrainError("This point lies on a bridge: its height follows from the road below – pin a point before or "
+                             "after the bridge instead")
     for nd in road.nodes:
         sc = _pin_s(road, int(nd[0]))
         if sc - nd[4] - 1.0 <= sp <= sc + nd[5] + 1.0:
@@ -2061,11 +2111,11 @@ def problems(t: T.Terrain, road: Road) -> list:
                    + ("the heights you pinned need it" if road.pins else
                       "the crossings and roundabouts on it lie at different heights" if road.nodes else
                       "its ends need it"))
-    for i, v in road.pins if road.nodes else ():
+    for i, v in road.pins if road.nodes or road.decks else ():
         z = float(road.section(np.array([_pin_s(road, i)]), np.zeros(1))[0])
         if abs(z - v) > 0.02:
             out.append(f"The height pinned at point {i + 1} is not kept ({z:.2f} m, not {v:.2f} m): it lies too close to a "
-                       "crossing or roundabout – move the point further away")
+                       + ("crossing or roundabout" if road.nodes else "bridge") + " – move the point further away")
     if road.reach >= REACH_MAX - 1e-6:
         out.append(f"A bank would reach further than {REACH_MAX:g} m: it ends in a steep step there")
     x0, y0, x1, y1 = t.rect
@@ -2096,6 +2146,36 @@ def problems(t: T.Terrain, road: Road) -> list:
                 on &= np.sqrt(((P - np.array(j.at)) ** 2).sum(1)) > (g.core if g else 0.0) + 1.0
         if on.any():
             out.append(f"It runs on top of '{o.id}' – move it further away, or join it to '{o.id}'")
+    return out + [f"It lies so near '{n}', at another height, that its bank cuts into that road – move it further away"
+                  for n in _digs(t, road)]
+
+
+def _digs(t: T.Terrain, road: Road) -> list:
+    """Task 0629e: the interchanges, and the roads beside a bridge's approach, into whose pavement ``road``'s banks reach."""
+    ln, out, far = road.line(), [], 30.0
+    s = np.arange(0.0, ln.length + 1e-6, 3.0)
+    P, z, up = ln.at(s)[0], road.z_centre(s), road.on_deck(s)
+
+    def deep(d, h):
+        return np.where(h > z, (h - z) * road.cut, (z - h) * road.fill) - 0.6 > np.maximum(d - road.outer, 0.0)
+    for iv in I.interchanges(t):
+        d, h = iv.layout().field(P[:, 0], P[:, 1], road.outer + far)
+        m = ~up & (d < road.outer + far)
+        for k, e in enumerate((P[0], P[-1])):
+            if road.joins[k] == iv.id:
+                m &= np.hypot(*(P - e).T) > 60.0
+        if (m & deep(d, h + iv.plane(P[:, 0], P[:, 1]))).any():
+            out.append(iv.id)
+    for o in roads(t):
+        if o is road or not (o.decks or road.decks):
+            continue
+        so, off, a, near = o.locate(P[:, 0], P[:, 1], far=o.half + road.outer + far)
+        m = near & (a <= 0.0) & ~up & ~o.on_deck(so) & ~road.in_node(s) & ~o.in_node(so)
+        for jp in _join_points(road, o):
+            m &= np.hypot(*(P - jp).T) > 60.0
+        d = np.abs(off) - o.half
+        if (m & (d > 0.0) & deep(d, o.section(so, np.sign(off) * o.half))).any():
+            out.append(o.id)
     return out
 
 

@@ -32,6 +32,7 @@ import numpy as np
 
 from . import road_look as L
 from . import roads as R
+from . import road_interchange as I  # noqa: F401 - (task 0629e)
 from . import terrain as T
 
 KINDS = ("crossing", "roundabout")
@@ -1120,6 +1121,10 @@ def check(t: T.Terrain) -> None:
                 raise T.TerrainError(f"'{a.id}' and '{b.id}' touch: move them further apart, or make them smaller")
     for j in js:
         g = j.geo()
+        for iv in I.interchanges(t):                      # task 0629e
+            d, _h = iv.layout().field(np.array([j.at[0]]), np.array([j.at[1]]), g.core + 2.0)
+            if d[0] < g.core + 1.0:
+                raise T.TerrainError(f"'{j.id}' lies on '{iv.id}': move it further away")
         on = {r.id: k for k, r in enumerate(g.roads)}
         for r in R.roads(t):
             xy, ss = r.line().xy, r.line().s

@@ -79,7 +79,7 @@ def test_the_tool_puts_one_down_and_the_ground_grows(ground, pushes):
     _whole(sc)
     b = iv.layout().box
     r = t.rect
-    assert r[0] <= iv.at[0] + b[0] and r[1] <= iv.at[1] + b[1] and r[2] >= iv.at[0] + b[2] and r[3] >= iv.at[1] + b[3]
+    assert r[0] <= b[0] and r[1] <= b[1] and r[2] >= b[2] and r[3] >= b[3]
     assert op.modal(ctx, _Ev("ESC")) == {"FINISHED"}
 
 

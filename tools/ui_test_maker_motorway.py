@@ -19,7 +19,7 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img; the maker window 
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_motorway",
-    "checks": 12,
+    "checks": 13,
     "run": "app",
     "about": ("Real app: motorways, bridges and interchanges in the Surroundings maker's Roads step (task 0629e) on a "
               "1920 x 1080 screen – a motorway drawn with clicks, a lane over it on a bridge, a diamond put into the motorway "

@@ -16,6 +16,7 @@ Lengths of exits and entries: NOA (Rijkswaterstaat 2007) 3-5 and 3-9; steepest 6
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass
 
@@ -821,20 +822,23 @@ def fit_plane(t: T.Terrain, iv: Interchange) -> dict:
             if st.order < iv.order and st is not iv:
                 H = st.shape(P[:, 0], P[:, 1], H)
         return H
-    P, h = [], []
+    P, h, far = [], [], []
     for s in lay.mains + lay.slips:
         q = np.arange(s.span[0], s.span[1], 10.0)
-        P.append(s.place(q, 0.0))
-        h.append(s.of("h", q))
-    P, h = np.vstack(P), np.concatenate(h)
+        for d in (0.0, 8.0, 16.0, 26.0, 38.0):                   # … and beside them: where the banks meet the ground
+            for sg in ((1.0, -1.0) if d else (0.0,)):
+                P.append(s.place(q, sg * (s.of("left" if sg > 0 else "right", q) + D.VERGE + d)))
+                h.append(s.of("h", q))
+                far.append(np.full(len(q), d))
+    P, h, far = np.vstack(P), np.concatenate(h), np.concatenate(far)
     x0, y0, x1, y1 = t.rect
     m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1)
-    if m.sum() < 10:
+    if (m & (far == 0)).sum() < 10:
         raise T.TerrainError("The interchange lies outside the ground area")
-    P, h = P[m], h[m]
+    P, h, far = P[m], h[m], far[m]
     g = ground(P)
     out = {"z": iv.z, "gx": iv.gx, "gy": iv.gy}
-    low = h < 0.5
+    low = (h < 0.5) & (far == 0)
     if iv.follow and low.sum() > 5:
         A = np.column_stack([np.ones(low.sum()), P[low] - np.array(iv.at)])
         M = A.T @ A
@@ -847,7 +851,8 @@ def fit_plane(t: T.Terrain, iv: Interchange) -> dict:
         z = float((g[low] - A[:, 1] * gx - A[:, 2] * gy).mean())
         out = {"z": round(z, 4), "gx": round(float(gx), 6), "gy": round(float(gy), 6)}
     z = out["z"] + (P - np.array(iv.at)) @ np.array([out["gx"], out["gy"]]) + h
-    out["reach"] = round(float(min(R.REACH_MAX, max(D.BANK * iv.up + 2.0, D.BANK * np.abs(z - g).max() + 4.0))), 2)
+    need = D.BANK * np.abs(z - g)
+    out["reach"] = round(float(min(R.REACH_MAX, max(D.BANK * iv.up + 2.0, need[need > far].max(initial=0.0) + 4.0))), 2)
     return out
 
 
@@ -901,7 +906,7 @@ def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float) -> list:
     """The motorway ``r`` makes room for ``iv`` put on it at station ``s``: what is left before and after it, as settings with
     the end that goes on from the interchange: [(settings, end)]."""
     ln = r.line()
-    west, east = (p for p in iv.ports()[:2])
+    west, east = (next(p for p in iv.ports() if p.name == n) for n in ("west", "east"))
     a, b = (abs((p.at[0] - iv.at[0]) * p.out[0] + (p.at[1] - iv.at[1]) * p.out[1]) for p in (west, east))
     tg = ln.at(np.array([s]))[1][0]
     if tg[0] * east.out[0] + tg[1] * east.out[1] < 0:
@@ -920,6 +925,9 @@ def _cut(t: T.Terrain, iv: Interchange, r: R.Road, s: float) -> list:
         if r.id in o.over and any(abs(float(r.locate(h[None, 0], h[None, 1], far=1e9)[0][0]) - s) < max(a, b)
                                   for h in R._segments_cross(R._thin(o), R._thin(r))):
             raise T.TerrainError(f"'{o.id}' passes over '{r.id}' where the interchange would lie: move or remove '{o.id}' first")
+    for end, d in ((0, s - a), (1, ln.length - s - b)):
+        if d <= 30.0 and r.joins[end]:
+            raise T.TerrainError(f"'{r.joins[end]}' is too near: leave 30 m of motorway between the two")
     base, out = R._settings(r), []
     base.update(nodes=(), decks=(), own=())
     way = 1.0 if east.name == "east" else -1.0
@@ -951,18 +959,24 @@ def add(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> Inter
         if on is not None:
             parts = _cut(t, iv, *on)
             t.stamps.remove(on[0])
+            for n, (s, _end) in enumerate(parts):
+                if n:
+                    m = 2
+                    while t.stamp(f"{on[0].id} ({m})") is not None:
+                        m += 1
+                    s["id"] = f"{on[0].id} ({m})"
+            above = [(o, R._thin(o)) for o in R.roads(t) if on[0].id in o.over]
+            for o, _P in above:
+                o.over = tuple(v for v in o.over if v != on[0].id)
         for k, v in fit_plane(t, iv).items():
             setattr(iv, k, v)
         t.stamps.append(iv)
-        for n, (s, _end) in enumerate(parts):
-            if n:
-                m = 2
-                while t.stamp(f"{on[0].id} ({m})") is not None:
-                    m += 1
-                s["id"] = f"{on[0].id} ({m})"
-            R._commit(t, None, R._settings(R.Road(**{**s, "joins": s["joins"]})), refit=True, obj=R.Road(**s))
-        if on is not None and parts and len(parts) > 1:      # what lay on the second half of the old road goes on there
-            _rename(t, on[0].id, parts[1][0]["id"])
+        for s, _end in parts:                                # a bridge over the old road stands over the part it crosses
+            new = R.Road(**s)
+            for o, P in above:
+                if len(R._segments_cross(P, R._thin(new))):
+                    o.over = (*o.over, new.id)
+            R._commit(t, None, R._settings(new), refit=True, obj=new)
         _checks(t, iv)
         J.settle(t)
     return iv
@@ -990,15 +1004,6 @@ def planned(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> t
     return iv, on
 
 
-def _rename(t: T.Terrain, old: str, new: str) -> None:
-    """Bridges over the old road that now cross its second half."""
-    b = t.stamp(new)
-    for o in R.roads(t):
-        if old in o.over and len(R._segments_cross(R._thin(o), R._thin(b))):
-            o.over = (*o.over, new)
-            R._settle_road(t, o, o.follow)
-
-
 def _set(iv: Interchange, settings: dict) -> None:
     for k, v in settings.items():
         if k in ("gx", "gy", "reach") or k not in iv.settings():
@@ -1017,11 +1022,15 @@ def move(t: T.Terrain, iid: str, **settings) -> Interchange:
     with R._change(t):
         ports, side = iv.ports(), iv.drive
         _set(iv, settings)
+        if iv.drive != side and iv.form == "trumpet" and "turn" not in settings:
+            iv.turn = iv.turn + 180.0                        # (mirrored the other way: its road stays on the side it lies on)
         T._checked(iv)
         had = {p.name: i for i, p in enumerate(ports)}
         if iv.drive != side:                                 # mirrored: a road stays on the end that lies there now
-            had = {min(iv.ports(), key=lambda q, p=p: (q.motorway != p.motorway) * 1e6 + math.dist(q.at, p.at)).name: i
-                   for i, p in enumerate(ports)}
+            new = iv.ports()
+            best = min(itertools.permutations(range(len(new))), key=lambda o: sum(
+                (new[q].motorway != p.motorway) * 1e6 + math.dist(new[q].at, p.at) for q, p in zip(o, ports)))
+            had = {new[q].name: i for i, q in enumerate(best)}
         now = {p.name: (i, p.motorway) for i, p in enumerate(iv.ports())}
         for r in R.roads(t):                                 # another shape: a road stays on the same side, or lets go
             for k in (0, 1):
@@ -1066,12 +1075,12 @@ def remove(t: T.Terrain, iid: str) -> None:
                     if b.id in o.over:
                         o.over = tuple(dict.fromkeys(a.id if v == b.id else v for v in o.over))
                 R.move(t, a.id, points=pts, pins=pins, joins=(a.joins[0], b.joins[1]), ends=(a.ends[0], b.ends[1]),
-                       dirs=(a.dirs[0], b.dirs[1]), over=tuple(dict.fromkeys((*a.over, *b.over))))
+                       dirs=(a.dirs[0], b.dirs[1]), over=tuple(dict.fromkeys((*a.over, *b.over))), refit=True)
         ends = {n: tuple(float(v) for v in iv.layout().world(u, 0.0)) for n, u in iv.tails if n not in on}      # it ended inside
         if len(through) == 1 and len(ends) == 1:
             r, k = through[0]
             p = next(iter(ends.values()))
-            R.move(t, r.id, points=(*r.points[:-1], p) if k else (p, *r.points[1:]))
+            R.move(t, r.id, points=(*r.points[:-1], p) if k else (p, *r.points[1:]), refit=True)
         elif not through and len(ends) == 2 and math.dist(*ends.values()) >= 20.0:
             R._commit(t, None, R._settings(old := R.new(R.MOTORWAY, list(ends.values()), drive=iv.drive, country=iv.country,
                                                         id=iv.road if iv.road and t.stamp(iv.road) is None else _road_name(t))),
