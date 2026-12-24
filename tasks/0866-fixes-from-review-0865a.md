@@ -112,23 +112,6 @@ A thing that drifts in a current feels a passing ship's waves as if it stood sti
 2. No cost worth naming: before and after, 50 boxes.
 3. What 0840b made of it in the app: its clip again, with and without current.
 
----
-
-# 0866g – Small ones
-
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
-**Area:** `core/drive_car.py` (`from_rig`); `blender/lessons/second_end.py`; `blender/second_end.py`, `ui_paths.py` (`_hold_rows`); tests, guide
-
-1. **A vehicle with one wheel missing on an axle** can be set up, and driving it stops with "'2L' is not in list". It drives on the wheels it has; the panel's note about the missing wheel stays.
-2. **The second end's lesson** says the last stretch "lies down in line with the cable before it". In its own film the last 4 m bend aside and the end lies 2.24 m beside the line. Say it as the tour does ("in the bend it had").
-3. **"Vessel goes on by itself"** stays ticked and does nothing when the cable's Vessel speed comes from Weather & time. The tick goes grey with the reason beside it, on its own row (the panel stays still).
-4. A warning can read "is 0.00 m too short": below 1 cm it is not a warning; else two digits that say something.
-5. **`from_rig` keeps the preset's fifth wheel** also for another wheelbase (the review's suspicion): repeat it first; if true, take the rig's own coupling, else a place worked out from the axles.
-
----
-
-## Reports (each part adds its own section)
-
 ### Report 0866f (24 Dec 2026)
 
 **The fault repeated** on `main`: `again.txt` 1 gave 0.104 m/s off, `float_more_current` a pitch range of 9.9° at 1 m/s where
@@ -166,5 +149,23 @@ now also sets the averaging and the bend, so give the wave's own.
   0.6 m apart after 60 s in a 30 m wave of 0.5 m, with and without a current.
 - The review's own output files in `tasks/0865/a/cores/` are left as they were.
 
-**Tested:** `test_floaters.py` (75, 11 of them new), `test_float_body.py` (12), `test_float_blender.py` (15). **Runs:** one full run (51651009882), still going when this was written.
+**Tested:** `test_floaters.py` (75, 11 of them new), `test_float_body.py` (12), `test_float_blender.py` (15). **Runs:** one full run (51651009882): one red piece, `ui_test_lift_drawing.py` ("a few ms a step", 25.9 ms on a runner that
+takes 624 ms to draw a step; it does not use this code), run again.
 **Model:** Opus · Medium asked – right for this.
+
+---
+
+# 0866g – Small ones
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `core/drive_car.py` (`from_rig`); `blender/lessons/second_end.py`; `blender/second_end.py`, `ui_paths.py` (`_hold_rows`); tests, guide
+
+1. **A vehicle with one wheel missing on an axle** can be set up, and driving it stops with "'2L' is not in list". It drives on the wheels it has; the panel's note about the missing wheel stays.
+2. **The second end's lesson** says the last stretch "lies down in line with the cable before it". In its own film the last 4 m bend aside and the end lies 2.24 m beside the line. Say it as the tour does ("in the bend it had").
+3. **"Vessel goes on by itself"** stays ticked and does nothing when the cable's Vessel speed comes from Weather & time. The tick goes grey with the reason beside it, on its own row (the panel stays still).
+4. A warning can read "is 0.00 m too short": below 1 cm it is not a warning; else two digits that say something.
+5. **`from_rig` keeps the preset's fifth wheel** also for another wheelbase (the review's suspicion): repeat it first; if true, take the rig's own coupling, else a place worked out from the axles.
+
+---
+
+## Reports (each part adds its own section)
