@@ -197,52 +197,6 @@ def test_thin_slow_curve_error_bounded():
     assert np.abs(rec - v).max() < 1e-4
 
 
-def test_exit_distance_everywhere():
-    hl, hb = 18.0, 6.0
-    for ang in np.linspace(-math.pi, math.pi, 25):
-        for (u, v) in [(0, 0), (18, 6), (-18, -6), (18, 0), (0, 6), (10, -6), (-18, 6), (5, 5.999)]:
-            d = C.exit_distance(u, v, float(ang), hl, hb)
-            assert math.isfinite(d) and d >= 0.0
-            eu, ev = u + d * math.cos(ang), v + d * math.sin(ang)
-            assert abs(eu) <= hl + 1e-6 and abs(ev) <= hb + 1e-6, (ang, u, v)
-            assert abs(abs(eu) - hl) < 1e-6 or abs(abs(ev) - hb) < 1e-6, (ang, u, v, eu, ev)
-
-
-def test_exit_distance_axis_aligned_exact():
-    assert C.exit_distance(0, 0, C.PORT, 18, 6) == pytest.approx(6.0)
-    assert C.exit_distance(0, 0, C.STBD, 18, 6) == pytest.approx(6.0)
-    assert C.exit_distance(0, 0, C.AFT, 18, 6) == pytest.approx(18.0)
-    assert C.exit_distance(0, 0, 0.0, 18, 6) == pytest.approx(18.0)
-    # thruster exactly on the edge pushing outwards leaves at once
-    assert C.exit_distance(0, 6, C.PORT, 18, 6) == pytest.approx(0.0)
-    assert C.exit_distance(0, -6, C.PORT, 18, 6) == pytest.approx(12.0)
-
-
-def test_jet_properties():
-    s = np.linspace(-50, 200, 400)
-    for load in (0.0, 0.3, 1.0):
-        j = C.jet(s, 0.0, load, 5.0)
-        assert np.all(np.isfinite(j)) and np.all(j >= 0) and np.all(j <= 1.0 + 1e-12)
-    assert np.all(C.jet(s, 0.0, 0.0, 5.0) == 0.0)
-    assert C.jet(5.0, 0.0, 1.0) > C.jet(5.0, 0.0, 0.3)
-    assert C.jet(5.0, 0.0, 1.0) > C.jet(50.0, 0.0, 1.0)         # fades away from the hull
-    assert C.jet(5.0, 0.0, 1.0) > C.jet(5.0, 20.0, 1.0)         # narrow
-    assert C.jet(-100.0, 0.0, 1.0) == 0.0
-
-
-def test_jet_at_is_on_the_side_it_pushes():
-    t = C.Thruster("TUNNEL", 10.0, 0.0)
-    a = float(C.jet_at(10.0, 8.0, t, 1.0, C.PORT, 18.0, 6.0))      # just outside the port side
-    b = float(C.jet_at(10.0, -8.0, t, 1.0, C.PORT, 18.0, 6.0))     # starboard side: nothing
-    assert a > 0.3 and b < 1e-3
-    # corner / edge thrusters, all directions, are finite
-    for tu, tv in ((18.0, 6.0), (-18.0, -6.0), (18.0, 0.0), (0.0, 6.0)):
-        for ang in np.linspace(-math.pi, math.pi, 17):
-            v = C.jet_at(np.linspace(-30, 30, 7), np.linspace(-20, 20, 7), C.Thruster("AZIMUTH", tu, tv), 1.0,
-                         float(ang), 18.0, 6.0, 5.0)
-            assert np.all(np.isfinite(v))
-
-
 def test_channels_and_words():
     ch = C.channels(C.command(C.Setting("AHEAD", 8.0), KINDS3))
     assert set(ch) == set(C.CHANNEL_NAMES) and len(ch) == 1 + 2 * C.MAX_THRUSTERS

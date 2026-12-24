@@ -20531,7 +20531,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -20551,6 +20552,12 @@
    "files": [
     "blender/surroundings.py",
     "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wash_film": {
+   "files": [
+    "blender/vessel_work.py"
    ],
    "kind": "derived"
   },

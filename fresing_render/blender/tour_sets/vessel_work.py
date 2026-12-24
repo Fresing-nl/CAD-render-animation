@@ -64,9 +64,10 @@ def _check_vessel_work(scene):
 
 stop("vessel_work", MOTION, "vessel_work", "Vessel at work: wake and jets",
      "A blue workboat (a fine bow under a raised forecastle, a white wheelhouse) sails ahead, seen from close by off "
-     "its port bow: a white wake trails behind its stern, fading and breaking up; its waves fan out "
+     "its port bow: a white wake trails behind its stern, a stream from each propeller, fading and breaking up; its waves fan out "
      "behind the bow in a wedge each side (about 20° to the track) and white water rolls off the bow. After 3 s it "
      "slows to a stop and pushes sideways: the azimuths under the stern swing round, the wake fades, and white, boiling "
-     "jets stream out from the port side – the bow thruster's and the azimuths' – while the propellers turn.",
+     "jets stream out from the port side – the bow thruster's and the azimuths' – while the propellers turn. They "
+     "spread, break up and turn milky; nothing jumps on the way.",
      where="5 Scene & Render > Vessel at work; 6 Animation: Vessel at work step", animation=VESSEL_ANIM, play=True,
-     since="0.2.127", check=_check_vessel_work, auto="clip", changed="0.2.196", order=690)
+     since="0.2.127", check=_check_vessel_work, auto="clip", changed="next", order=690)

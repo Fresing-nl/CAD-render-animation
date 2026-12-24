@@ -26,10 +26,12 @@ surroundings). Without a sea the panel shows one line and the button **Use the O
      below), the waves of a ship – a wedge of about 19.5° each side behind the bow, their crests
      2πV²/g apart (about 10 m at 8 knots) – white water rolling off the bow and along the sides,
      as wide as suits the size of the hull. The propellers
-     push, the azimuths point aft.
+     push, the azimuths point aft: each leaves its own stream of white water right behind the stern, whiter and longer
+     the harder it pushes; further back they run together.
    - **Sideways** (DP: holding or shifting the vessel's place): **Push to** port or starboard with **Thrust** (1 = full
      power). The azimuths swing round, the tunnel thrusters run; white jets stream out on the other side, where the
-     water goes, as long and as white as the thrust makes them.
+     water goes, as long and as white as the thrust makes them. Each jet slows down, spreads, breaks up into
+     patches and fades to milky turquoise.
    - **Turning** on the spot: **Bow to** port or starboard. The thrusters forward push the bow one way, those aft the
      stern the other.
 
@@ -48,7 +50,9 @@ left: the trail no longer grows after a stop, and her waves lie down.
 <a id="vessel-work-step"></a>
 **In a video:** add a **Vessel at work** step in 6 Animation. It starts from what the vessel did before it (the
 panel's setting, or the step before) and changes to its own over the step's time: from **Ahead** to **Sideways** the
-vessel slows, the wake fades, the azimuths swing round and the jets grow. **Build & play** turns the propellers – each
+vessel slows, the wake fades, the azimuths swing round and the jets grow. The water a propeller has thrown out stays
+where it went: a thruster that stops leaves its white water to fade, one that swings round starts a new stream beside
+the old one. **Build & play** turns the propellers – each
 as fast as its load, speeding up and slowing down with the steps – and steers the azimuths. A propeller that another
 step already moves (a Run motor step) is left to that step; Build says so. Saved scenes keep what the vessel does. Change the panel after
 Build (what the vessel does, the speed, a thruster) and the built animation is taken off, as it would still show the
@@ -59,7 +63,7 @@ vessel as before: press **Build & play** again.
 none): the wake follows the water flowing past the hull, not the bow. A ship laying cable at 0.3 kn in the North Sea's
 0.6 m/s current from the side leaves a trail that drifts off about 75° from the stern line, downstream, and its waves
 belong to its speed through the water; the line under the buttons says so ("the wake drifts 76° to port, 1.2 kn
-through the water"). The thrusters' jets are bent downstream too. A vessel lying still shows a faint trail drifting
+through the water"). The propellers' water goes along too: a jet bends over downstream and drifts away while it fades. A vessel lying still shows a faint trail drifting
 downstream from its stern once the current is at least **Trail from** (in **More**, standard 0.5 m/s): raise
 it to keep a still vessel's water clean, lower it to show the trail in a weaker current. Without a current all of this
 is as before.

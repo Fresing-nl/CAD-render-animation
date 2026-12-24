@@ -123,7 +123,7 @@ rooster tail only where she went ahead (`goes_ahead(lead)`), and churn only wher
 `xs + lead > 0` and `|d| < reach`, else `first`. `fields()` does all of this and is the reference for shader and page.
 `wob` (metres, the shader's noise, up to 0.3 x beam) lets the bands' edges wander.
 
-Not here: thruster wash when holding place, and "Trail from" (`vessel_work.trail_knots`): 0838c.
+The propellers' water (ahead, holding place, turning) is `core/wash.py` since 0838c, below; `churn` here is drawn by nobody.
 
 ## What 0838b added (the sea draws it: `blender/wake.py`)
 
@@ -137,5 +137,26 @@ Not here: thruster wash when holding place, and "Trail from" (`vessel_work.trail
   `blender/wake.py` together: `tests/test_wake_nodes.py` compares them.
 - **0839b (a vessel that sails):** put `fn(scene, frames, seconds) -> Track` (in the sea object's coordinates) into
   `blender/wake.TRACKS`; Build then makes the map from it. Per hull more than one wake (0839d): one group node each.
-- **0838c (churn, thruster wash) / 0838d (hollow, rooster tail):** `fields` has them; add an output to `OUTPUTS`, raise `VERSION`
+- **0838d (hollow, rooster tail):** `fields` has them; add an output to `OUTPUTS`, raise `VERSION`
   in `blender/wake.py`. **0844 (3D page):** `core/wake` gives the map; nothing of the wake goes on the page yet.
+
+## What 0838c added: the propellers' streams (`core/wash.py`, `blender/vessel_work.py`)
+
+One stream per propeller, whatever she does. A stream = 6 parcels of water of fixed ages (0, 1.5, 5, 14, 35, 80 s): each left
+the propeller where it was *then*, the way it pointed and as hard as it turned *then*; since then it ran out along its jet
+(speed ~ 1 / distance), drifted with the water and spread. The shader draws the chain through them.
+
+- `wash.streams(thrusters, beam, both)`, `wash.moves(t, commands, mid, heading, current, pose)`, `wash.points(moves, stream, at)`
+  → (moments, 6, 4) = x, y, half width, strength in the sea object's coordinates; `wash.water(x, y, points)` = the shader's
+  formula (white, milky, before the texture). `VW.Thruster` has `dia` and `depth` (0 = not known, then from the beam).
+- In the scene: channels `fr_vw_s<stream>_<parcel>` (4 numbers each) and `fr_vw_wx, wy, rx, ry` (the water's texture). The
+  panel writes them at once (`sync_streams`); a film with a step or a sailing vessel keys them at Build (`key_streams`, thinned
+  to 2 cm / 0.002), from the `t<i>`, `a<i>`, `ahead` channels, and again by itself when the sea is built anew.
+- `water_nodes` → white, the boil's height, the boil's strength, milky. **Never put a stream into a Bump's Height**: a bump works
+  its height out three times (17 % of a render against 4 %).
+- A change of the nodes = `wash.VERSION` + 1. A formula changes in `wash.chain` and `vessel_work.chain_nodes` together
+  (`tests/test_wash.py` compares them).
+- **0839d / 0843b (a vessel that sails a line):** her place and heading come from `wake.TRACKS`, so her streams follow the bends by
+  themselves. **Her propellers' loads do not come from her line yet**: they are what Vessel at work says (panel, steps). Whoever wants
+  them to follow the line's speed keys `fr_vw_t<i>` / `fr_vw_a<i>` before `key_streams` runs.
+- A tunnel that pushes to both sides somewhere in the project has two streams, one per opening (`layout["both"]`).

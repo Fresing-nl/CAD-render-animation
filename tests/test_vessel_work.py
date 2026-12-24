@@ -92,27 +92,6 @@ def test_waves_fade_with_distance_and_grow_with_speed():
     assert not np.any(W.kelvin(pts, 0 * pts, 0.0))
 
 
-def test_jet_is_strongest_where_it_leaves_the_hull():
-    s = np.array([0.0, 5.0, 20.0, 60.0])
-    j = W.jet(s, 0 * s, 0.8)
-    assert np.all(np.diff(j) < 0) and j[0] == pytest.approx(0.8) and j[-1] < 0.05
-    assert W.jet(10.0, 30.0, 1.0) == 0.0                                   # far beside it
-    assert W.jet(-10.0, 0.0, 1.0) == 0.0                                   # not upstream
-    assert W.jet(5.0, 0.0, 0.0) == 0.0                                     # off: nothing
-    assert W.jet(10.0, 0.0, 1.0) > W.jet(10.0, 0.0, 0.3)
-
-
-def test_jet_comes_up_beside_or_behind_the_hull():
-    hl, hb = 18.0, 6.0
-    t = W.Thruster("TUNNEL", 14.0, 0.0)
-    assert W.exit_distance(14.0, 0.0, W.PORT, hl, hb) == pytest.approx(6.0)
-    assert W.exit_distance(-16.0, 3.0, W.AFT, hl, hb) == pytest.approx(2.0)
-    assert W.exit_distance(-16.0, 3.0, W.STBD, hl, hb) == pytest.approx(9.0)
-    # the tunnel's jet to port is white beside the hull at port, nothing at starboard
-    assert W.jet_at(14.0, 8.0, t, 1.0, W.PORT, hl, hb) > 0.8
-    assert W.jet_at(14.0, -8.0, t, 1.0, W.PORT, hl, hb) == 0.0
-
-
 def test_bow_wave_by_speed_and_place():
     s0, r0 = W.bow_wave(np.array([0.2, 1.0]), 0.0)
     assert np.all(s0 == 0.0) and np.all(r0 == 1.0)
@@ -252,8 +231,9 @@ def test_thrusters_found_with_their_kinds(scene):
     lay = VW.stored_layout(scene)
     assert lay["sign"] == 1.0 and lay["hl"] == pytest.approx(20.0, abs=0.05)         # 18 before task 0234's bow
     assert [t[0] for t in lay["thrusters"]] == ["AZIMUTH", "AZIMUTH", "TUNNEL"]
-    assert lay["thrusters"][0][1:] == pytest.approx([-18.0, 3.0], abs=0.05)          # (-16, 3 and 14, 0 before)
-    assert lay["thrusters"][2][1:] == pytest.approx([12.0, 0.0], abs=0.05)
+    assert lay["thrusters"][0][1:3] == pytest.approx([-18.0, 3.0], abs=0.05)          # (-16, 3 and 14, 0 before)
+    assert lay["thrusters"][2][1:3] == pytest.approx([12.0, 0.0], abs=0.05)
+    assert all(0.5 < t[3] < 4.0 and 0.5 < t[4] < 5.0 for t in lay["thrusters"])           # task 0838c: size, depth
     assert all(joints.is_motor(joints.find(scene, r.joint)) for r in rows)
 
 
@@ -277,7 +257,7 @@ def test_effects_in_the_water_material_and_off_when_still():
     mat = sea_material(sc)
     assert mat.get("fr_wake") and mat.get("fr_vw")
     names = {n.attribute_name for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeAttribute"}
-    assert {W.prop("ahead"), W.prop("t0"), W.prop("a2")} <= names and W.prop("t3") not in names
+    assert {W.prop("s0_0"), W.prop("s2_5"), W.prop("wx")} <= names and W.prop("s3_0") not in names
     hull = next(o for o in bpy.data.objects if o.get("fr_env") == "hull_foam")
     assert hull.data.attributes.get("fr_u") is not None and hull["fr_foam_w"] > hull["fr_foam_w0"]
     # still, and nothing anywhere makes it sail or push: the sea is built without any of it (as before 0154)

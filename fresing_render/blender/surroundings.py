@@ -2598,9 +2598,13 @@ def _water_shader(t: _NT, mat):
     glow = tuple(mat.get("fr_scatter", sea_core.SCATTER))
     lit = tuple(d + s for d, s in zip(deep, glow))
     col = _mix_color(t, crest, deep, lit)
-    if wk:                            # task 0838b: the calm lane's tone, the milky turquoise of the bubbles
+    # tasks 0154, 0838c: the propellers' streams (white, the boil's height, the milky water round them)
+    wf, hj, hs, wm = _work().water_nodes(b, x, y, time, work, float(mat.get("fr_foam_fade", WAKE_FADE))) \
+        if work and foam_on else (None, None, None, None)
+    if wk or wm is not None:          # task 0838b: the calm lane's tone, the milky turquoise of the bubbles
         milky, lane = _wake().lane_colours(deep, glow)
-        col = _mix_color(t, wk["Turquoise"], _mix_color(t, calm, col, lane), milky)
+        much = wm if not wk else wk["Turquoise"] if wm is None else b.math("MAXIMUM", wk["Turquoise"], wm)
+        col = _mix_color(t, much, _mix_color(t, calm, col, lane) if wk else col, milky)
     foam = None
     if F is not None:
         th = _foam_threshold_socket(b, bft, weather, mat.get("fr_foam_th"))
@@ -2623,16 +2627,14 @@ def _water_shader(t: _NT, mat):
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
     if wk:
         foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
-    if work and foam_on:                 # task 0154: the thrusters' jets
-        wf, hj = _work().water_nodes(b, x, y, time, work)
-        if wf is not None:
-            foam = wf if foam is None else b.math("MAXIMUM", foam, wf)
-            bump2 = b.new("ShaderNodeBump")
-            bump2.inputs["Distance"].default_value = 1.0
-            bump2.inputs["Strength"].default_value = 1.0
-            b.put(bump2.inputs["Height"], hj)
-            b.put(bump2.inputs["Normal"], normal)
-            normal = bump2.outputs["Normal"]
+    if wf is not None:
+        foam = wf if foam is None else b.math("MAXIMUM", foam, wf)
+        bump2 = b.new("ShaderNodeBump")
+        bump2.inputs["Distance"].default_value = 1.0
+        b.put(bump2.inputs["Strength"], hs)
+        b.put(bump2.inputs["Height"], hj)
+        b.put(bump2.inputs["Normal"], normal)
+        normal = bump2.outputs["Normal"]
     rough = b.ramp(dist, 20.0, 3000.0, *sea_core.ROUGHNESS)
     if wk:
         rough = b.math("MULTIPLY", rough, lie(_wake().CALM["gloss"]))
@@ -3100,9 +3102,40 @@ def _fan(ring: np.ndarray, out: np.ndarray) -> tuple:
             np.column_stack([out[i, 0] * c - out[i, 1] * s, out[i, 0] * s + out[i, 1] * c]))
 
 
+def _long_axis(outline: np.ndarray) -> np.ndarray:
+    """Which way a hull lies (a unit vector, x >= 0): the long axis of the area its waterline encloses, or – a hull about as
+    wide as long – the side of the smallest rectangle round it. Within half a degree of x: x itself, so a hull that
+    lies along it keeps its numbers to the bit."""
+    p = np.asarray(outline, float) - np.mean(outline, axis=0)
+    q = np.roll(p, -1, axis=0)
+    k = p[:, 0] * q[:, 1] - q[:, 0] * p[:, 1]
+    area = k.sum() / 2.0
+    if abs(area) < 1e-6:
+        return np.array([1.0, 0.0])
+    c = ((p + q) * k[:, None]).sum(axis=0) / (6.0 * area)
+    xx, yy = (((p * p + p * q + q * q) * k[:, None]).sum(axis=0) / 12.0) / area - c * c
+    xy = ((p[:, 0] * q[:, 1] + 2 * p[:, 0] * p[:, 1] + 2 * q[:, 0] * q[:, 1] + q[:, 0] * p[:, 1]) * k).sum() / 24.0 / area - c[0] * c[1]
+    split = math.hypot(xx - yy, 2.0 * xy)
+    a = 0.5 * math.atan2(2.0 * xy, xx - yy)
+    if split < 0.12 * (xx + yy):
+        hull = _convex_hull(p)
+        edges = np.roll(hull, -1, axis=0) - hull
+        turn = np.mod(np.arctan2(edges[:, 1], edges[:, 0]), math.pi / 2)
+        turn = np.concatenate([[0.0], np.where(turn > math.pi / 4, turn - math.pi / 2, turn)])
+        co, si = np.cos(turn)[:, None], np.sin(turn)[:, None]
+        box = np.ptp(p[None, :, 0] * co + p[None, :, 1] * si, axis=1) * np.ptp(p[None, :, 1] * co - p[None, :, 0] * si, axis=1)
+        a = float(turn[np.argmin(np.where(np.arange(len(turn)) == 0, 0.999, 1.0) * box)])
+    if abs(math.sin(a)) < math.sin(math.radians(0.5)) and math.cos(a) > 0.0:
+        return np.array([1.0, 0.0])
+    out = np.array([math.cos(a), math.sin(a)])
+    return out if out[0] >= 0.0 else -out
+
+
 def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
     """(points, quads, ``fr_d``, ``fr_u``) of the hull foam strip (``_hull_foam_mesh``)."""
-    length, beam = (float(v) for v in np.ptp(outline, axis=0))
+    ax = _long_axis(outline)                                        # task 0838c: along the hull, however she lies
+    along = outline @ ax if ax[1] else outline[:, 0]
+    length, beam = float(np.ptp(along)), float(np.ptp(outline @ (-ax[1], ax[0]) if ax[1] else outline[:, 1]))
     width = width * sea_core.hull_foam_share(length, beam)          # task 0804: each hull's own size (the shader only
     ring = _resample(outline, min(1.0, max(length, beam) / 40.0))   # reads the share of the reach, the same for all)
     n = len(ring)
@@ -3112,9 +3145,10 @@ def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0)
     out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
     ring, out = _fan(ring, out)
     n = len(ring)
-    cx = (ring[:, 0].min() + ring[:, 0].max()) / 2
-    half = max((ring[:, 0].max() - ring[:, 0].min()) / 2, 1.0)
-    end = np.abs(ring[:, 0] - cx) / half
+    along = ring @ ax if ax[1] else ring[:, 0]
+    cx = (along.min() + along.max()) / 2
+    half = max((along.max() - along.min()) / 2, 1.0)
+    end = np.abs(along - cx) / half
     reach = width * (0.75 + 0.7 * end ** 6)
     rows = np.array([-0.8, -0.3, 0.0, 0.15, 0.32, 0.5, 0.7, 0.95, 1.25, 1.55, 1.8])
     verts, dvals = [], []
@@ -3126,7 +3160,7 @@ def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0)
     i = np.arange(n)
     faces = np.concatenate([np.stack([j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i],
                                      axis=1) for j in range(len(rows) - 1)])
-    u = np.clip((ring[:, 0] - cx) / half * bow_sign * 0.5 + 0.5, 0.0, 1.0)
+    u = np.clip((along - cx) / half * bow_sign * 0.5 + 0.5, 0.0, 1.0)
     return (verts, faces, np.concatenate(dvals).astype(np.float32), np.tile(u, len(rows)).astype(np.float32))
 
 
@@ -3652,7 +3686,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
     sail = _work().sea_key(scene)                         # task 0154: the vessel sails / its thrusters run somewhere
     work = None
     if foam and outline is not None and sail:
-        work = _work().layout(scene, outline, bow_sign=-float(stern_side(s, outline)))
+        work = _work().layout(scene, outline, bow_sign=-float(stern_side(s, outline)), level=level)
         work["ahead"] = bool(sail.get("ahead"))
         if not sail.get("thr"):
             work["thrusters"] = []

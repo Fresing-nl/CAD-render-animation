@@ -1,6 +1,6 @@
 """Vessel at work (task 0154): what the vessel does – still, ahead, sideways (DP), turning – and what follows from it:
 the propellers and the azimuths' steer joints, a wake with the Kelvin wave pattern, a bow wave and hull wash, the
-thrusters' white jets.
+propellers' streams of white water.
 
 The setting lives in ``scene.fresing.vessel_work`` (5 Scene & Render > Vessel at work; the speed ahead is the vessel
 speed of Weather & time); a **Vessel at work** step in 6 Animation changes it during a video. ``core/vessel_work.py``
@@ -9,9 +9,13 @@ turns it into a command per thruster; that command is written as **channels** �
 read them with View Layer attributes (``water_nodes``, ``hull_nodes``): no drivers, no Python while playing or
 rendering, scripts off is fine.
 
-The thrusters' places and kinds are read when the sea is built (``layout``) and baked into the water material as
-numbers; the sea is built again when the thruster list changes, or when the vessel first sails or pushes at all
-(``sea_key``).
+The thrusters' places, sizes and kinds are read when the sea is built (``layout``); the sea is built again when the
+thruster list changes, or when the vessel first sails or pushes at all (``sea_key``).
+
+**The propellers' streams** (task 0838c, ``core/wash.py``): per stream the water's material reads ``wash.POINTS`` parcels from
+the channels ``fr_vw_s<stream>_<parcel>`` (x, y in the sea object's coordinates, half width, strength) and draws a chain
+through them; the panel writes them at once (``sync``), a film with steps keys them at Build (``key_streams``), from the
+channels above – so they are made again by themselves when an ocean type brings another current.
 
 At Build (``bake``) the propellers' joints get keys: the angle is the integral of each propeller's turning rate, one key
 per frame while the rate changes and none in between where it is even; an azimuth's steer joint follows its command.
@@ -20,7 +24,7 @@ A joint another step moves already is left to that step (a warning says so).
 **In a current** (task 0403): an ocean type's current (``current_uv``, the vessel frame) goes into the layout as
 ``cur`` (and ``trail`` when a still vessel shows a trail: the current is at least "Trail from current",
 ``trail_from``) – constants of the sea's build. The wake (``blender/wake.py``, task 0838b) lies along her way through the
-water, the jets' boil is carried downstream.
+water, the propellers' streams are carried downstream.
 
 **The wake** – white, turquoise, the calm lane, her waves – is ``blender/wake.py``: at one speed live from the speed
 channel, in a film whose speed changes from a map made at Build (``bake`` here calls it).
@@ -35,7 +39,9 @@ import bpy
 import numpy as np
 
 from ..core import units_text as ut
+from ..core import thin_keys
 from ..core import vessel_work as core
+from ..core import wash
 
 STEP_TAG = "fr_vw_step"                 # on the scene: a Vessel at work step was built
 LAYOUT_KEY = "fr_vw_layout"             # on the sea object: the layout the water material was built with
@@ -96,11 +102,42 @@ def _root_xy(scene):
     return np.array(root.location)[:2]
 
 
-def layout(scene, outline=None, bow_sign: float | None = None) -> dict:
+def _across(scene, j, p, d) -> float:
+    """The diameter (m) of what joint ``j`` turns: twice the farthest its parts reach from the axis (0 = no parts)."""
+    from . import joints
+    p, d = np.array(p, float), np.array(d, float)
+    far = 0.0
+    for ob in joints.members(j):
+        for o in [ob] + ([] if ob.type == "MESH" else list(ob.children_recursive)):
+            if o.type != "MESH" or o.data is None or not len(o.data.vertices):
+                continue
+            co = np.empty(len(o.data.vertices) * 3, np.float32)
+            o.data.vertices.foreach_get("co", co)
+            m = np.array(o.matrix_world)
+            q = co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3] - p
+            q -= np.outer(q @ d, d)
+            far = max(far, float(np.sqrt((q * q).sum(axis=1).max())))
+    return 2.0 * far
+
+
+def _both_ways(scene, ths) -> list:
+    """The tunnels (their numbers) that push to port and to starboard somewhere: in the panel or a step of an animation.
+    Each has two streams, one per opening."""
+    way: dict = {}
+    for st in [setting(scene)] + [block_setting(b) for b in _steps(scene)]:
+        c = core.command(st, ths)
+        for i, t in enumerate(ths):
+            if t.kind == "TUNNEL" and c.loads[i] > 0.0:
+                way.setdefault(i, set()).add(math.sin(c.jets[i]) > 0.0)
+    return sorted(i for i, w in way.items() if len(w) == 2)
+
+
+def layout(scene, outline=None, bow_sign: float | None = None, level: float | None = None) -> dict:
     """The vessel frame and the thrusters, in the surroundings' frame (the sea object's x, y): ``mid`` the hull's
     middle, ``sign`` +1 when the bow points to +x, ``hl`` / ``hb`` half its length / beam at the waterline, and per
-    thruster [kind, u, v] (u to the bow, v to port, m from the middle). ``outline``: the waterline (the sea's build);
-    without it the model's box."""
+    thruster [kind, u, v, diameter, depth] (u to the bow, v to port, m from the middle; 0 = not known). ``outline``: the
+    waterline, ``level``: the water's height (the sea's build); without them the model's box and no depth. ``both``: the
+    tunnels that push both ways (``_both_ways``)."""
     from . import joints, surroundings
     sign = _bow_sign(scene) if bow_sign is None else float(bow_sign)
     if outline is not None and len(outline) >= 3:
@@ -120,11 +157,17 @@ def layout(scene, outline=None, bow_sign: float | None = None) -> dict:
         j = _joint(scene, r.joint)
         if j is None or j.frame is None:
             continue
-        p, _d = joints.axis_world(j)
+        p, d = joints.axis_world(j)
         x, y = float(p[0] - origin[0] - mid[0]), float(p[1] - origin[1] - mid[1])
-        th.append([r.kind, round(sign * x, 3), round(sign * y, 3)])
+        dia = min(_across(scene, j, p, d), 0.7 * float(half[1]))          # (a joint that turns more than a propeller)
+        root = surroundings.root_object()
+        deep = 0.0 if level is None or root is None else max(float(root.location.z) + level - float(p[2]), 0.0)
+        th.append([r.kind, round(sign * x, 3), round(sign * y, 3), round(dia, 2), round(deep, 2)])
     out = {"mid": [round(float(mid[0]), 3), round(float(mid[1]), 3)], "sign": sign,
            "hl": round(float(half[0]), 3), "hb": round(float(half[1]), 3), "thrusters": th}
+    both = _both_ways(scene, [core.Thruster(*t) for t in th])
+    if both:
+        out["both"] = both
     out.update(_current_layout(scene, sign))      # task 0403: the current (none: the layout as before)
     return out
 
@@ -167,7 +210,7 @@ def _current_layout(scene, sign: float) -> dict:
 
 def thrusters(scene, lay: dict | None = None) -> list[core.Thruster]:
     lay = lay or stored_layout(scene) or layout(scene)
-    return [core.Thruster(k, u, v) for k, u, v in lay["thrusters"]]
+    return [core.Thruster(*t) for t in lay["thrusters"]]
 
 
 def stored_layout(scene) -> dict | None:
@@ -210,6 +253,10 @@ def sea_key(scene) -> dict:
     rs = rows(scene)
     if rs and may_push(scene):
         out["thr"] = [[r.kind, r.joint] for r in rs]
+        out["ws"] = wash.VERSION                     # task 0838c: the streams' nodes
+        both = _both_ways(scene, [core.Thruster(r.kind) for r in rs])      # (tunnels: their places do not matter)
+        if both:
+            out["both"] = both
     cur = _current_layout(scene, _bow_sign(scene))   # task 0403: the current turns the wake (a still vessel's trail)
     if out or cur.get("trail"):
         out.update(cur)
@@ -256,8 +303,125 @@ def command_now(scene, lay: dict | None = None) -> core.Command:
 def sync(scene) -> None:
     """The channels follow the panel (the sea's build and every surroundings update call it; cheap)."""
     write_channels(scene, core.channels(command_now(scene)))
+    sync_streams(scene)
     from . import wake
     wake.sync(scene)
+
+
+# ---- the propellers' streams (task 0838c)
+
+FILM = "fr_wash_film"                   # on the scene: a film whose streams are keyed: its end, fps, what they stand on (JSON)
+FLOW = ("wx", "wy", "rx", "ry")         # channels: a place + (wx, wy) + (rx, ry) x seconds = that place in the water
+TOL = (0.02, 0.02, 0.02, 0.002)         # m, m, m, strength: a film's keys are thinned to this
+
+
+def stream_name(n: int, k: int) -> str:
+    return f"s{n}_{k}"
+
+
+def _frame_of(lay: dict) -> dict:
+    """How ``core.wash`` is told where the vessel lies: her middle, her heading, the current in the sea's x and y."""
+    sign, cur = float(lay["sign"]), lay.get("cur") or (0.0, 0.0)
+    return {"mid": tuple(lay["mid"]), "heading": 0.0 if sign > 0 else math.pi,
+            "current": (sign * float(cur[0]), sign * float(cur[1]))}
+
+
+def streams(lay: dict) -> list:
+    return wash.streams([core.Thruster(*t) for t in lay.get("thrusters", [])[:core.MAX_THRUSTERS]],
+                        2.0 * float(lay.get("hb", 1.0)), lay.get("both") or ())
+
+
+def _write_stream(scene, name: str, vals) -> None:
+    key, vals = core.prop(name), [float(v) for v in vals]
+    was = scene.get(key)
+    if was is None or list(was) != vals:
+        scene[key] = vals
+        try:
+            scene.id_properties_ui(key).update(min=-1.0e7, max=1.0e7)
+        except (TypeError, KeyError):
+            pass
+
+
+def film(scene) -> dict | None:
+    try:
+        return json.loads(scene[FILM]) if scene.get(FILM) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def sync_streams(scene) -> None:
+    """The streams as the panel sets them; in a built film whose steps key them: made again when what they stand on
+    changed (the current of another ocean type)."""
+    lay = stored_layout(scene)
+    if lay is None:
+        return
+    f = film(scene)
+    if f is not None:
+        if f.get("on") != layout_json(lay):
+            key_streams(scene, int(f["end"]), float(f["fps"]))
+        return
+    c = core.command(setting(scene), [core.Thruster(*t) for t in lay["thrusters"]])
+    at = _frame_of(lay)
+    m = wash.steady(c, **at)
+    for n, st in enumerate(streams(lay)):
+        for k, vals in enumerate(wash.points(m, st, [1.0])[0]):
+            _write_stream(scene, stream_name(n, k), np.round(vals, 5))
+    write_channels(scene, dict(zip(FLOW, (0.0, 0.0) + wash.flow(c, at["heading"], at["current"]))))
+
+
+def _commands(scene, frames) -> list:
+    """What the built film's channels say at ``frames``: a command per frame."""
+    curves = {fc.data_path: fc for fc in _scene_curves(scene)}
+    vals = {}
+    for name in core.CHANNEL_NAMES:
+        fc = curves.get(f'["{core.prop(name)}"]')
+        now = float(scene.get(core.prop(name), 0.0))
+        vals[name] = [fc.evaluate(float(f)) for f in frames] if fc is not None else [now] * len(frames)
+    n = range(core.MAX_THRUSTERS)
+    return [core.Command(max(vals["ahead"][i], 0.0), [vals[f"t{k}"][i] for k in n], [vals[f"a{k}"][i] for k in n])
+            for i in range(len(frames))]
+
+
+def key_streams(scene, end: int, fps: float) -> bool:
+    """The film's streams, keyed from its channels (a vessel that sails through the scene, ``wake.TRACKS``, takes them
+    along). False: nothing changes in the film, the panel's streams hold. A sea that has no streams yet (Build under a
+    vessel that lies still in the panel): they are keyed when it is built (``sync_streams``, before a render at the
+    latest)."""
+    from . import animation, wake
+    if FILM in scene:
+        del scene[FILM]
+    frames = np.arange(1, max(int(end), 1) + 1)
+    seconds = frames / float(fps)
+    commands, tr = _commands(scene, frames), wake.sailed(scene, frames, seconds)
+    if tr is None and all(c == commands[0] for c in commands):
+        return False
+    lay = stored_layout(scene)
+    scene[STEP_TAG] = True
+    scene[FILM] = json.dumps({"end": int(end), "fps": float(fps), "on": layout_json(lay) if lay else ""})
+    if lay is None or not lay.get("thrusters"):
+        return True
+    at = _frame_of(lay)
+    pose = None if tr is None else (np.interp(seconds, tr.t, tr.x), np.interp(seconds, tr.t, tr.y),
+                                    np.interp(seconds, tr.t, np.unwrap(tr.psi)))
+    m = wash.moves(seconds, commands, pose=pose, **at)
+    cb = animation._channelbag(scene, "SCENE")
+
+    def key(name, index, vals, tol):
+        rows = thin_keys.thin(frames, vals, tol)
+        keys = [(int(frames[i]), float(vals[i]), "LINEAR", "AUTO") for i in rows]
+        animation._write(cb, f'["{core.prop(name)}"]', index, keys)
+    for n, st in enumerate(streams(lay)):
+        pts = wash.points(m, st, seconds)
+        for k in range(wash.POINTS):
+            _write_stream(scene, stream_name(n, k), pts[0, k])
+            for i, tol in enumerate(TOL):
+                if float(np.ptp(pts[:, k, i])) > 1e-6:
+                    key(stream_name(n, k), i, pts[:, k, i], tol)
+    write_channels(scene, {"wx": float(m.sx[0]), "wy": float(m.sy[0]), "rx": 0.0, "ry": 0.0})
+    for name, vals in (("wx", m.sx), ("wy", m.sy)):
+        if float(np.ptp(vals)) > 1e-6:
+            key(name, 0, vals, 1e-3)
+    return True
 
 
 def _axis_sign(j) -> float:
@@ -447,9 +611,11 @@ def busy_joints(scene) -> set:
 
 
 def bake(scene, anim, blocks, frame_of, ease, jkeys: dict, jstate: dict, f_end: int, fps: float) -> list[str]:
-    """``_bake``, then the wake of the film as it was keyed (task 0838b). Returns warnings."""
+    """``_bake``, then the propellers' streams and the wake of the film as it was keyed (tasks 0838c, 0838b). Returns
+    warnings."""
     from . import wake
     warnings = _bake(scene, anim, blocks, frame_of, ease, jkeys, jstate, f_end, fps)
+    key_streams(scene, f_end, fps)
     return warnings + wake.bake(scene, f_end, fps)
 
 
@@ -548,8 +714,9 @@ def after_clear(scene) -> None:
     """'Clear keys': the channels and the steer joints go back to the panel's setting."""
     from . import wake
     wake.after_clear(scene)                      # (before ``sync`` below shows the live wake again)
-    if BUILT_KEY in scene:
-        del scene[BUILT_KEY]
+    for key in (BUILT_KEY, FILM):
+        if key in scene:
+            del scene[key]
     if scene.get(STEP_TAG):
         del scene[STEP_TAG]
         from . import animation
@@ -617,69 +784,98 @@ def speed_socket(b):
     return _channel(b, "ahead")
 
 
-def _jet_nodes(b, u, v, V, i, tu, tv, hl, hb, cur=None):
-    """``core.jet_at`` in nodes for thruster slot ``i`` at (tu, tv): its foam. ``cur`` (task 0403): the current (u, v)
-    m/s – the boil carried downstream (``core.jet_coords``); None: as before."""
-    load = _channel(b, f"t{i}")
-    ang = _channel(b, f"a{i}")
-    du, dv = b.math("COSINE", ang), b.math("SINE", ang)
-
-    def reach(h, p, d):
-        return b.math("DIVIDE", b.math("SUBTRACT", h, b.math("MULTIPLY", b.math("SIGN", d), p)),
-                      b.math("MAXIMUM", b.math("ABSOLUTE", d), core.TAN_MIN))
-    r = b.math("MAXIMUM", b.math("MINIMUM", reach(hl, tu, du), reach(hb, tv, dv)), 0.0)
-    pu = b.math("SUBTRACT", u, b.math("MULTIPLY_ADD", du, r, tu))
-    pv = b.math("SUBTRACT", v, b.math("MULTIPLY_ADD", dv, r, tv))
-    s = b.math("MULTIPLY_ADD", pu, du, b.math("MULTIPLY", pv, dv))
-    qn = b.math("SUBTRACT", b.math("MULTIPLY", pv, du), b.math("MULTIPLY", pu, dv))
-    if True:      # task 0702: always these nodes (no current: 1 + 0 and 0 – the same numbers), so a type change
-        cu, cv = (float(c) / core.JET_SPEED for c in (cur or (0.0, 0.0)))     # sets them in place
-        ud = b.math("MULTIPLY_ADD", du, cu, b.math("MULTIPLY_ADD", dv, cv, 1.0))         # 1 + U.d / c
-        un = b.math("MULTIPLY_ADD", du, cv, b.math("MULTIPLY", dv, -cu))                  # U.n / c
-        s = b.math("DIVIDE", s, b.math("MAXIMUM", ud, core.JET_STRETCH_MIN))
-        qn = b.math("SUBTRACT", qn, b.math("MULTIPLY", s, un))
-    q = b.math("ABSOLUTE", qn)
-    a0, a1, a2 = core.JET_LENGTH
-    length = b.math("MULTIPLY_ADD", V, a2, b.math("MULTIPLY_ADD", load, a1, a0))
-    sp = b.math("MAXIMUM", s, 0.0)
-    w = b.math("MULTIPLY_ADD", sp, core.JET_WIDTH[1], core.JET_WIDTH[0])
-    along = b.math("MULTIPLY", b.math("EXPONENT", b.math("DIVIDE", b.math("MULTIPLY", sp, -1.0), length)),
-                   b.math("SUBTRACT", 1.0, _smooth(b, b.math("MULTIPLY", s, -1.0), 0.0, core.JET_BACK)))
-    across = b.math("SUBTRACT", 1.0, _smooth(b, q, b.math("MULTIPLY", w, 0.45), w))
-    return b.math("MULTIPLY", b.math("MINIMUM", b.math("MAXIMUM", load, 0.0), 1.0), b.math("MULTIPLY", along, across))
+def _swell(b, x, lo, hi):
+    return b.ramp(x, lo, hi, 0.0, 1.0)
 
 
-def water_nodes(b, x, y, time, lay: dict):
-    """The thrusters' jets in the sea's shader: (their foam or None, the boil's height for a bump or None). ``x``, ``y``:
-    the sea object's coordinates; ``lay``: ``layout`` as built. (Her wake and waves: ``blender/wake.py``, task 0838b.)"""
+def chain_nodes(b, x, y, points, wob):
+    """``wash.chain`` in nodes: (strength, age). ``points``: per parcel (its x, y, half width as a vector, its strength)."""
+    here = b.comb(x, y, 0.0)
+    flat = [b.vec("MULTIPLY", p, (1.0, 1.0, 0.0)) for p, _s in points]
+    wide = [b.sep(p)["Z"] for p, _s in points]
+    best, age = None, None
+    for k in range(len(points) - 1):
+        along, off = b.vec("SUBTRACT", flat[k + 1], flat[k]), b.vec("SUBTRACT", here, flat[k])
+        f = b.math("DIVIDE", b.vec("DOT_PRODUCT", off, along), b.math("MAXIMUM", b.vec("DOT_PRODUCT", along, along), 1e-6))
+        f = b.math("MINIMUM", b.math("MAXIMUM", f, 0.0), 1.0)
+        d = b.vec("LENGTH", b.vec("SUBTRACT", off, b.vec("SCALE", along, scale=f)))
+        w = b.math("MULTIPLY_ADD", b.math("SUBTRACT", wide[k + 1], wide[k]), f, wide[k])
+        n = b.math("ADD", b.math("DIVIDE", d, w), wob)
+        s0, s1 = points[k][1], points[k + 1][1]
+        s = b.math("MULTIPLY", b.math("MULTIPLY_ADD", b.math("SUBTRACT", s1, s0), f, s0),
+                   b.ramp(n, *wash.CORE_SHARE, 1.0, 0.0, smooth=True))
+        a = b.math("MULTIPLY_ADD", f, wash.AGES[k + 1] - wash.AGES[k], wash.AGES[k])
+        best, age = (s, a) if best is None else _stronger(b, s, a, best, age)
+    return best, age
+
+
+def _stronger(b, s, a, best, age):
+    more = b.math("GREATER_THAN", s, best)
+    return b.math("MAXIMUM", s, best), b.math("MULTIPLY_ADD", b.math("SUBTRACT", a, age), more, age)
+
+
+# the look (task 0838c; by eye)
+EDGE_CELL = (0.16, 2.0, 0.6)            # the streams' edges wander: noise scale 1/m, detail, roughness
+PUFF = (0.40, 0.11, 2.0, 0.55)          # the water comes in puffs that run out with it: cells a second, a metre, detail, roughness
+PUFF_SHARE = 0.75                       # … how much a gap between two of them takes away
+LACE = (0.55, 5.0, 0.65, 0.35)          # the foam's lace: noise scale 1/m, detail, roughness, how fast it changes
+LACE_FROM = (0.72, 0.30, 0.13)          # its threshold where the stream is weak, where it is strong; half its soft edge
+WHITE_FROM = 0.16                       # strength at which the white is whole (before the lace)
+PATCH_LEFT = 0.35                       # the milky water between two puffs
+
+
+def _noise(b, vec, scale, detail, rough, w):
+    n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = detail
+    n.inputs["Roughness"].default_value = rough
+    b.put(n.inputs["Vector"], vec)
+    b.put(n.inputs["W"], w)
+    return n.outputs["Fac"]
+
+
+def stream_points(b, n: int) -> list:
+    """Stream ``n``'s parcels from the scene's channels: (vector x, y, half width; strength) each."""
+    out = []
+    for k in range(wash.POINTS):
+        at = b.new("ShaderNodeAttribute", attribute_type="VIEW_LAYER", attribute_name=core.prop(stream_name(n, k)))
+        out.append((at.outputs["Vector"], at.outputs["Alpha"]))
+    return out
+
+
+def water_nodes(b, x, y, time, lay: dict, foam_fade: float = 4.0):
+    """The propellers' streams in the sea's shader: (white foam, the boil's height for a bump and that bump's strength,
+    milky water), None each when no propeller ever runs. (The streams are in the bump's strength, not in its height: a
+    bump works its height out three times, and all streams with it – 7 % of a render.) ``x``, ``y``: the sea object's coordinates; ``lay``: ``layout`` as built. (Her wake and
+    waves: ``blender/wake.py``, task 0838b.)"""
     if not lay.get("thrusters"):                        # task 0702: no nodes at all (a still vessel)
-        return None, None
-    sign, (mx, my) = float(lay["sign"]), lay["mid"]
-    hl, hb = float(lay["hl"]), float(lay["hb"])
-    u = b.math("MULTIPLY", b.math("SUBTRACT", x, mx), sign)
-    v = b.math("MULTIPLY", b.math("SUBTRACT", y, my), sign)
-    V = speed_socket(b)
-    cur = lay.get("cur") or (0.0, 0.0)        # task 0403: the current (vessel frame, m/s); task 0702: 0 = as before
-    jets = None
-    for i, (_kind, tu, tv) in enumerate(lay.get("thrusters", [])[:core.MAX_THRUSTERS]):
-        j = _jet_nodes(b, u, v, V, i, float(tu), float(tv), hl, hb, cur)
-        jets = j if jets is None else b.math("MAXIMUM", jets, j)
-    boil = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-    boil.inputs["Scale"].default_value = 0.6
-    boil.inputs["Detail"].default_value = 3.0
-    b.put(boil.inputs["Vector"], b.comb(x, y, 0.0))
-    b.put(boil.inputs["W"], b.math("MULTIPLY", time, 0.8))
-    heave = b.math("MULTIPLY", b.math("SUBTRACT", boil.outputs["Fac"], 0.5), 2.0 * core.JET_BOIL)
-    height = b.math("MULTIPLY", heave, jets)
-    lace = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
-    lace.inputs["Scale"].default_value = 0.8
-    lace.inputs["Detail"].default_value = 6.0
-    lace.inputs["Roughness"].default_value = 0.65
-    b.put(lace.inputs["Vector"], b.comb(x, y, 0.0))
-    b.put(lace.inputs["W"], b.math("MULTIPLY", time, 0.5))
-    foam = b.math("MULTIPLY", b.ramp(jets, 0.0, 0.7, 0.0, 1.0),
-                  b.ramp(lace.outputs["Fac"], 0.34, 0.66, 0.08, 1.0))
-    return foam, height
+        return None, None, None, None
+    # the texture lies still in the water, not in the sea's coordinates: it runs past a vessel that sails "Ahead"
+    wx, wy, rx, ry = (_channel(b, k) for k in FLOW)
+    here = b.comb(b.math("ADD", x, b.math("MULTIPLY_ADD", rx, time, wx)),
+                  b.math("ADD", y, b.math("MULTIPLY_ADD", ry, time, wy)), 0.0)
+    wob = b.math("MULTIPLY", b.ramp(_noise(b, here, *EDGE_CELL, b.math("MULTIPLY", time, 0.12)), 0.3, 0.7, -1.0, 1.0),
+                 wash.WOBBLE)
+    best, age = None, None
+    for n in range(len(streams(lay))):
+        s, a = chain_nodes(b, x, y, stream_points(b, n), wob)
+        a = b.math("ADD", a, 100.0 * n)                  # (each its own puffs)
+        best, age = (s, a) if best is None else _stronger(b, s, a, best, age)
+    p = 4.0 / max(float(foam_fade), 0.1)
+    puff = b.ramp(_noise(b, b.vec("SCALE", here, scale=PUFF[1]), 1.0, PUFF[2], PUFF[3],
+                         b.math("MULTIPLY", b.math("SUBTRACT", time, age), PUFF[0])), 0.32, 0.62, 1.0 - PUFF_SHARE, 1.0,
+                  smooth=True)
+    strong = b.math("MULTIPLY", b.math("POWER", b.math("MAXIMUM", best, 0.0), p), puff)
+    lace = _noise(b, here, *LACE[:3], b.math("MULTIPLY", time, LACE[3]))
+    th = b.ramp(strong, 0.0, 0.6, LACE_FROM[0], LACE_FROM[1])
+    white = b.math("MULTIPLY", _swell(b, strong, 0.0, WHITE_FROM),
+                   b.ramp(lace, b.math("SUBTRACT", th, LACE_FROM[2]), b.math("ADD", th, LACE_FROM[2]), 0.0, 1.0))
+    milky = b.math("MULTIPLY", b.math("POWER", b.math("MAXIMUM", best, 0.0), wash.MILKY * p),
+                   b.math("MULTIPLY", b.ramp(best, 0.0, wash.MILKY_END, 0.0, 1.0),
+                          b.math("MULTIPLY_ADD", puff, 1.0 - PATCH_LEFT, PATCH_LEFT)))
+    boil = _noise(b, here, 0.6, 2.0, 0.5, b.math("MULTIPLY", time, 0.8))
+    heave = b.math("MULTIPLY", b.math("SUBTRACT", boil, 0.5), 2.0 * core.JET_BOIL)
+    return white, heave, best, milky
 
 
 def hull_nodes(b, u_attr, k_static):

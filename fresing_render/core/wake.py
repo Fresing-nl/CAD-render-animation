@@ -81,7 +81,7 @@ SPEED_ON = (0.5, 2.0)    # knots: nothing below, everything above (the app's wak
 FOAM_BAND = (0.55, 1.0)  # x half width: white inside, gone outside (the app's wake band)
 FOAM_TAU = (23.33, 38.88, 2.0)   # s: e-fold at Foam fade 4 s = a + b / max(kn, c) = the app's (12 kn + 20 m) / U
 FOAM_LATE = (1.5, 0.18)  # the lace's threshold rises by b over a x the e-fold (the app's "late")
-FOAM_NEAR = (0.45, 6.0)  # the band's white right behind the stern (a) grows to full over b x beam: the propellers' two
+FOAM_NEAR = (0.30, 6.0)  # the band's white right behind the stern (a) grows to full over b x beam: the propellers' two
                          # streams stand out there (by eye)
 
 BUB_BAND = (0.30, 1.05)  # (by eye)

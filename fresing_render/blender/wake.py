@@ -570,16 +570,20 @@ def _ahead_curve(scene):
     return next((fc for fc in vessel_work._scene_curves(scene) if fc.data_path == path), None)
 
 
+def sailed(scene, frames, seconds):
+    """The track of a vessel that sails through the scene (the first of ``TRACKS`` that answers), or None."""
+    return next((tr for tr in (fn(scene, frames, seconds) for fn in TRACKS) if tr is not None), None)
+
+
 def track_of(scene, end: int, fps: float):
     """(track, moves) of the built film in the sea object's coordinates: a vessel that sails (``TRACKS``), or "Ahead" at
     the speeds keyed in the film. (None, False): one speed throughout."""
     from . import vessel_work
     frames = np.arange(1, max(int(end), 1) + 1)
     seconds = frames / float(fps)                      # (the water's own clock: ``surroundings._time_driver``)
-    for fn in TRACKS:
-        tr = fn(scene, frames, seconds)
-        if tr is not None:
-            return tr, True
+    tr = sailed(scene, frames, seconds)
+    if tr is not None:
+        return tr, True
     fc = _ahead_curve(scene)
     lay = vessel_work.stored_layout(scene)
     if fc is None or not lay:
