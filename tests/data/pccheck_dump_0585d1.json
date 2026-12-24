@@ -3022,7 +3022,7 @@
   {
    "id": "scene.ship_setup",
    "title": "Ship: eight paints, other set-ups, Random, the company's colours",
-   "since": "next",
+   "since": "0.2.661",
    "modes": [
     "full"
    ],

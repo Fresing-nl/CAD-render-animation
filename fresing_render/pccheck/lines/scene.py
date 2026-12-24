@@ -1154,7 +1154,7 @@ def scene_outdoor_look(ctx):
     return "renders: " + ", ".join(said)
 
 
-@line("scene.ship_setup", "Ship: eight paints, other set-ups, Random, the company's colours", "next",
+@line("scene.ship_setup", "Ship: eight paints, other set-ups, Random, the company's colours", "0.2.661",
       what="The crane on the Vessel deck (task 0837b): every ready scheme paints the ship in place; the house aft with a helideck, a "
            "crane and 110 m builds another ship; Random twice gives two ships and keeps the locked paint; the company "
            "scheme takes the brand kit's colours and logo; one rendered small (processor, draft)", order=1458)

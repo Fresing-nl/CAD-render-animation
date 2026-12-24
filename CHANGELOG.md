@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.661 – 24 Dec 2026 – The ship in your colours (task 0837b)
+
+- **Vessel deck** and **Quayside** (Look: Real) have a new row **Ship**: eight paint schemes as seen offshore – blue, red, orange, green, black, white or light blue hulls with a white or cream house. She is painted at once.
+- **Company colours** paints her from your brand kit and puts your logo on her side and funnels.
+- **Random** (the button beside it) gives another ship at every press; lock the paint or the set-up to keep that half.
+- The fold **Ship: paint and set-up** has every colour, her name and home port, and what is built on her: house forward or aft, 40 to 160 m long, deck cranes, helideck, rail or bulwark, cargo rail, lifeboats and four funnel shapes. What does not fit is left out and said there.
+- The ship you have now is the start value. Projects made before keep their ship; saved scenes and templates remember yours.
+
 ## 0.2.660 – 24 Dec 2026 – Drag poses and cameras on the time line (task 0856c)
 
 - **The time line has a second way to draw your steps: States.** A saved pose, a camera or an exploded view is a key

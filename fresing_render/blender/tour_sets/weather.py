@@ -31,7 +31,7 @@ SHIP = {"house_at": "AFT", "length": 90.0, "helideck": True, "crane_n": "ONE", "
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.641", order=520)
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.661", order=520)
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -284,7 +284,7 @@ stop("ship_setup", LOOK, "weather", "The ship: her paint and set-up",
      "crane, raked funnels and a helideck over the bow; wear, rust and draught marks as on any colour. In Background & "
      "surroundings the row Ship shows her paint scheme; the button beside it (Random) gives another ship, and the fold "
      "Ship: paint and set-up has every colour and part. Pick Red, white: she is painted at once.",
-     where="5 Scene & Render > Background & surroundings > Ship", check=_check_ship_setup, since="next", order=197)
+     where="5 Scene & Render > Background & surroundings > Ship", check=_check_ship_setup, since="0.2.661", order=197)
 
 stop("weather_step", LOOK, "weather", "Weather changes in a video",
      "A Weather & time step: a clear late morning turns into a wet dusk over four seconds – the sun sinks and "
