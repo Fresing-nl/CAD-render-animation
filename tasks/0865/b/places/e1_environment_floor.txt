@@ -1,0 +1,7 @@
+floor level of the hall in its project: -0.9  machine's lowest point: -0.9
+objects in the environment: 53  floor tops: [-0.899]
+contents / yard of the background in it: []  in the project: ['FR Workshop: contents', 'FR Workshop: yard']
+used in another project it stands at z = asset_use._floor(scene) = -0.9 (here)
+-> its floor under this same machine: [-1.799]  machine's feet: -0.9
+Surroundings: Hall (its floor under the machine)
+measured: floor of the used environment at [-1.799]  machine's feet at -0.9

@@ -130,6 +130,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |
+| orbit, loop, push in, zoom in, pull out, crane shot, hero shot, slide past, top down, camera preset, ready made camera, endless video, repeats without a jump, camera goes round the machine | #camera-moves |
 | camera flying around the machine, fly, flying, fly around, camera flight, drone shot, camera move, camera moving | #camera-path, #how-camera-move |
 | where is my video, where did my video go, output folder, my renders, finished video, saved video, output | #renders-folder |
 | new version, revision, new revision of the step, changed step file, new version of the step file, new step file | #update-model, #how-new-revision |
@@ -163,6 +164,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
 | car, truck, lorry, trailer, van, tyre, tire, wheels, steering, steer, axle, suspension, wishbone, strut, leaf spring, kingpin, Ackermann, drive a car, rolling wheels | #vehicles-on-wheels |
 | crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
+| springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |

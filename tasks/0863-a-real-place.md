@@ -151,7 +151,7 @@ Study 0636 section 2 has the table of what is sent to whom; 0801, 0802 and 0863a
 
 # 0863c – "Real place" in the Outdoor tab (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0863a, 0863b, 0629d, 0873b merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/exciting-shannon-ssw60e`
 **Area:** new `blender/make_place.py`, `ops_real_place.py`, `ui_real_place.py` (`ops_place.py` is 2 Structure > Place: another thing), one line in the Outdoor tab beside 0873a's entry, `props.py` (adds; or its own file when 0880b is in), `fields.json`, tests, tour, PC check, guide. **Not:** `place_fetch.py`, `core/real_place*.py`, `mapdata.py` beyond a fault found; the far land (0863d), the sun (0863e), roofs and the photo from above (0863f)
 
 All the parts exist: `tasks/0863/FETCH-API.md` (asking and fetching), `PLACE-DATA.md` (from map to pieces), `tasks/0873/COAST-NL.md` (the Dutch coast and its sea bed). This task gives them a page.

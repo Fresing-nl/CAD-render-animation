@@ -68,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.660",
-   "fp": "7014518915f2d6a9"
+   "changed": "0.2.664",
+   "fp": "7ec072c73313febd"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -480,6 +480,11 @@
    "added": "0.2.47",
    "changed": "0.2.203",
    "fp": "491378704f47758d"
+  },
+  "vehicle_ride": {
+   "added": "0.2.664",
+   "changed": "",
+   "fp": "16421436ab7d85a3"
   },
   "vehicles": {
    "added": "0.2.649",

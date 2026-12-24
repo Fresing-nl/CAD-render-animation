@@ -1531,7 +1531,10 @@ class Job:
         self._bed_track = None                 # task 0143: (times, seabed's world x, y) over the animation
         self._tubes_done = False
         self._rested = False                   # task 0189: the parts are read at rest (vessel motion muted)
-        self._sea_kept = False                 # task 0189: a sea cable on a page with vessel motion (no switch)
+        self._rides = None                     # task 0866a: what carries the drawn things (web3d_ride.Rides)
+        self._ride_nodes: dict = {}            # … its stiff parts between two groups of the page: (groups, own, shares)
+        self._rode = False                     # … and the page needs fr_ride.js
+        self._times = np.zeros(1)
         # task 0252: the Film's extras on the page (the export's tick boxes), and the film read with the motion
         self.film_want = {"captions": bool(film_captions), "labels": bool(film_labels), "cards": bool(film_cards)}
         self._film = None
@@ -1560,11 +1563,13 @@ class Job:
         return str(ob.get(build.PROP_GROUP) or "")
 
     def steps(self):
-        rest = None
+        rest = hold = None
         try:
             if self.surroundings is not None:  # task 0106: the parts where they stand on a still sea; the page moves them
                 from . import vessel_motion
                 if vessel_motion.effective(self.scene):
+                    from . import web3d_ride
+                    hold = web3d_ride.held().__enter__()     # task 0866a: drawn things stay as the app has them now
                     rest = vessel_motion.at_rest(self.scene)
                     rest.__enter__()
                     self._rested = True
@@ -1584,6 +1589,8 @@ class Job:
                 self._baker = None
             if rest is not None:
                 rest.__exit__(None, None, None)
+            if hold is not None:
+                hold.__exit__(None, None, None)
 
     def _steps(self):
         from . import spool
@@ -1628,7 +1635,6 @@ class Job:
         if left:
             self.result["left_out"] = left
         self._modes = {}
-        self._sea_cables()
         if self.surroundings is None:          # 0107 / 0134: the plain page, the project's light
             from . import surroundings
             self._floor = surroundings.floor_height(scene)
@@ -1641,6 +1647,8 @@ class Job:
             parts = parts + web3d_env.deck_objects(scene, self.surroundings)
             mn, mx = build.world_bounds(parts)            # the deck too: the page frames the whole vessel
             self._bounds = ([float(v) for v in mn], [float(v) for v in mx])
+            if self._rested:
+                self._carried(parts + marks)
         yield 0.02
 
         # -- looks
@@ -1956,6 +1964,12 @@ class Job:
             if mode:                           # task 0106: stays still / level while the vessel moves
                 node["extras"] = {"fr_vm": mode}
             card = "" if is_decal else self._card(ob, labels)
+            ride = self._rides.items.get(ob.name) if self._rides is not None else None
+            if ride is not None and ride.groups and self._drawn.kind(ob) == web3d_drawn.RIGID:      # task 0866a
+                self._ride_nodes[ob.name] = (ride.groups, ride.base, ride.last[None])
+            elif ride is not None and ride.shape is not None:            # (a chain drawn as one mesh: point by point)
+                node.setdefault("extras", {})["fr_ride"] = ride.shape
+                self._rode = True
             if card:                           # task 0135: the part's card in the page
                 node.setdefault("extras", {})["fr_card"] = card
             if is_decal:                       # task 0135: the page's tools look through a sticker to its part
@@ -2006,6 +2020,7 @@ class Job:
         if not self._tubes_done:               # task 0142: the drawn tubes at the frame shown (their looks' stripes)
             self._drawn.read(bpy.context.evaluated_depsgraph_get(), {})
             self._tubes(np.zeros(1))
+        self._rides_out(self._times)
         self.result.update(triangles=triangles, parts=len(parts), decals=len(marks), animated=anim,
                            drawn=self._drawn.counts())
         self._write_faces()
@@ -2364,6 +2379,7 @@ class Job:
         curves = [visibility_curve(ob) for ob in obs]
         shown = np.ones((len(frames), len(obs)), bool)     # task 0111: keyed visibility (tool copies)
         from . import web3d_drawn
+        ridden = self._drawn.ridden(web3d_drawn.RIGID)
         rigid = {j: self._drawn.items[ob.name] for j, ob in enumerate(obs)
                  if self._drawn.kind(ob) == web3d_drawn.RIGID}
         from . import web3d_film                # task 0252: the video's Animation camera, read on the same frames
@@ -2374,6 +2390,8 @@ class Job:
         try:
             for i, f in enumerate(frames):
                 scene.frame_set(f)
+                if self._rides is not None:
+                    self._rides.at(f)
                 if bed is not None:            # task 0143: the seabed moves aft with a cable into the sea
                     bed.append(web3d_env.bed_xy(scene))
                 now = {}
@@ -2385,6 +2403,8 @@ class Job:
                         continue
                     mats[i, j] = np.array(ob.matrix_world)
                 self._drawn.read(bpy.context.evaluated_depsgraph_get(), now)
+                if ridden:
+                    self._rides.note(ridden)
                 if self._film is not None:
                     self._film.read(f)
                 if i % 10 == 0:
@@ -2392,16 +2412,22 @@ class Job:
                     yield 0.9 + 0.08 * i / len(frames)
         finally:
             scene.frame_set(keep)
+            if self._rides is not None:
+                self._rides.at(keep)
         for j, it in rigid.items():            # task 0142: a link moved by its modifier: the move on its place
             mv = web3d_drawn.moves(it)
             if mv is None:                     # its modifier changes its shape, not only its place
                 mv = np.tile(it.move, (len(frames), 1, 1))
                 self.result.setdefault("drawn_still", []).append(it.name)
             mats[:, j] = (mats[:, j].astype(np.float64) @ mv).astype(np.float32)
+            if it.name in ridden:              # task 0866a: with what carries it
+                mats[:, j], shares = self._rides.track(it.name, mats[:, j])
+                if it.name in self._ride_nodes:
+                    self._ride_nodes[it.name] = (*self._ride_nodes[it.name][:2], shares)
         for j in np.where(~shown.all(axis=0))[0]:  # hidden at the start: the place where it first shows
             first = int(np.argmax(shown[:, j])) if shown[:, j].any() else 0
             mats[:first, j] = mats[first, j]
-        times = (np.array(frames, np.float64) - frames[0]) / fps
+        times = self._times = (np.array(frames, np.float64) - frames[0]) / fps
         if bed:
             self._bed_track = (times, np.array(bed, np.float64))
         blink = ~shown.all(axis=0)
@@ -2483,33 +2509,47 @@ class Job:
             return 1.0
         return float(np.linalg.norm(co.reshape(-1, 3), axis=1).max()) * sc if len(co) else 1.0
 
-    def _sea_cables(self) -> None:
-        """Task 0189 (0183 row 6): a cable into the sea is solved with the vessel moving, in the coordinates of its part
-        (which rides on the vessel); the export reads the parts at rest. With vessel motion on the page, the page puts
-        the motion back (and its switch is left out: without the motion the cable would leave the seabed). Without it,
-        each point is put between where the vessel at rest carries it (at and above the water) and where it lies in the
-        world (on the seabed), by its height in the water – it dipped 0.78 m into the seabed or floated 0.85 m above."""
-        if not self._rested:
+    def _carried(self, obs: list) -> None:
+        """Task 0866a: what carries each thing in the app is what the page moves it with (``web3d_ride``, the rule at its
+        top) – a wire, cable, hose or chain the app draws point by point; what nothing carries stands still."""
+        from . import animation, web3d_env, web3d_ride
+        rides = web3d_ride.Rides(self)
+        block = None
+        if self.surroundings.get("vessel"):
+            block = web3d_env.vessel_block(self.scene, self.surroundings,
+                                           web3d_env.sea_block(self.scene, self.surroundings, *self._bounds))
+        rides.on_page(block, self.animation and animation.has_keys(self.scene)
+                      and self.scene.frame_end > self.scene.frame_start)
+        rides.at(self.scene.frame_current)
+        rides.find(self._drawn)
+        self._rides = rides
+        self._drawn.ride(rides)
+        if block is None:
             return
-        from . import vessel_motion, web3d_env
-        modes = web3d_env.vessel_modes(self.scene)
-        names = [it.part.name for it in getattr(self.scene.fresing, "cables", [])
-                 if it.b_kind == "SEA" and it.part is not None and not modes.get(it.part.name)]
-        names = [n for n in names if self._drawn.items.get(n) is not None]
-        if not names:
-            return
-        if self.surroundings is not None and self.surroundings.get("vessel"):
-            self._sea_kept = True
-            return
-        from . import paths_sea, surroundings
-        water = surroundings.waterline(self.scene)
-        beds = {}
-        for it in getattr(self.scene.fresing, "cables", []):          # task 0215 (0209 row 30): each cable's own bottom
-            if it.b_kind == "SEA" and it.part is not None and water is not None:
-                beds[it.part.name] = water + paths_sea.bottom_z(self.scene, it)
-        fix = SeaRest(self.scene, vessel_motion.rig("pivot"), beds)
-        for n in names:
-            self._drawn.fix(n, fix)
+        for ob in obs:
+            ride = rides.items.get(ob.name)
+            self._modes[ob.name] = ride.base if ride is not None else rides.group_of(ob)
+
+    def _rides_out(self, times: np.ndarray) -> None:
+        """Task 0866a: ``extras.fr_ride`` on every part that moves as one piece between two groups of the page."""
+        for name, (groups, base, shares) in self._ride_nodes.items():
+            node = next((n for ob, n in self._nodes if ob.name == name), None)
+            if node is None:
+                continue
+            spec = {"rg": list(groups), "rb": base}
+            s = np.asarray(shares, np.float64)
+            keep = np.arange(1)
+            if len(s) > 1 and np.ptp(s, axis=0).max() > 1e-4:
+                from ..core import web3d_tubes as T
+                x = np.concatenate([s, np.zeros((len(s), 3 * ((s.shape[1] + 2) // 3) - s.shape[1]))], axis=1)
+                keep = T.thin_frames(x.reshape(len(s), -1, 3), 0.002, times)
+                spec["times"] = self.gltf.accessor(times[keep].astype(np.float32), "SCALAR", core.FLOAT)
+                spec["rw"] = self.gltf.accessor(np.round(np.clip(s[keep], 0.0, 1.0) * 65535.0).astype(np.uint16).ravel(),
+                                                "SCALAR", core.USHORT)
+            else:
+                spec["w"] = [round(float(v), 5) for v in s[0]]
+            self.gltf.doc["nodes"][node].setdefault("extras", {})["fr_ride"] = spec
+            self._rode = True
 
     def _tubes(self, times: np.ndarray) -> bool:
         """``extras.fr_tube`` on every drawn tube and spool rope (task 0142) from what was read at ``times``. True
@@ -2521,11 +2561,13 @@ class Job:
         for name, it in self._drawn.items.items():
             if it.kind not in (web3d_drawn.TUBE, web3d_drawn.SPOOL) or name not in node_of:
                 continue
-            spec = web3d_drawn.tube_spec(self.gltf, it, times)
+            spec = web3d_drawn.tube_spec(self.gltf, it, times,
+                                         self._rides.items.get(name) if self._rides is not None else None)
             if spec is None:
                 continue
             nd = self.gltf.doc["nodes"][node_of[name]]
             nd.setdefault("extras", {})["fr_tube"] = spec
+            self._rode |= "rw" in spec or bool(self._modes.get(name))     # (one that stands still is found by it too)
             moved |= int(spec.get("k", 1)) > 1 or "pay_t" in spec or "trim_t" in spec
         return moved
 
@@ -2544,8 +2586,6 @@ class Job:
             animated = bool(self.result.get("animated"))
             ch = self.surroundings if self.surroundings is not None else web3d_env.plain_choice(self.scene)
             st, pictures = web3d_env.block(self.scene, ch, *self._bounds, self._floor)
-            if self._sea_kept and st.get("vessel"):      # task 0189: no "Vessel motion" switch (see _sea_cables)
-                st["vessel"]["keep"] = True
             if st.get("under") and self._bed_track is not None:
                 st["under"] = env.under_motion(st["under"], *self._bed_track)
             if self._lit is not None:
@@ -2558,6 +2598,8 @@ class Job:
                 st["hall"] = {"start": self._start}
             if self._bends:
                 st["bent"] = len(self._bends)
+            if self._rode and st.get("vessel"):           # task 0866a: things between two that move differently
+                st["ride"] = True
             from . import units_choice                 # task 0536i: the words follow the project's Units for outputs
             st["units"] = env.units_block(units_choice.output_choice(self.scene))
             if self._film_block is not None and animated:      # task 0252: the Film button and its camera
@@ -2653,36 +2695,6 @@ class Job:
         for _ in self.steps():
             pass
         return self.finish()
-
-
-class SeaRest:
-    """Task 0189 (0183 row 6): a sea cable's points for a page without vessel motion, read while the parts stand at rest
-    (``vessel_motion.at_rest``). The cable was solved with the vessel moving: in the world its points are the moving
-    part's (``V @ W @ p``, V the vessel rig's matrix at the frame, W the part's place at rest). At and above the water
-    a point rides with the vessel (at rest: ``W @ p``); on the seabed it lies where it lies; in between it is blended
-    by its height between the seabed and the water."""
-
-    def __init__(self, scene, rig, beds: dict | None = None):
-        from . import surroundings
-        self.rig = rig
-        self.beds = beds or {}          # task 0215 (0209 row 30): a cable's own bottom (``paths_sea.bottom_z``) by part
-        self.bed = surroundings.seabed_z(scene)
-        self.water = surroundings.waterline(scene)
-
-    def __call__(self, ob, co: np.ndarray, dg) -> np.ndarray:
-        bed = self.beds.get(ob.name, self.bed)
-        from . import vessel_motion
-        rig = vessel_motion.rig_of(ob) or self.rig           # (task 0839b: each vessel has its own)
-        if rig is None or bed is None or self.water is None or not len(co):
-            return co
-        W = np.array(ob.evaluated_get(dg).matrix_world, np.float64)
-        V = np.array(rig.evaluated_get(dg).matrix_world, np.float64)
-        rest = co @ W[:3, :3].T + W[:3, 3]
-        world = rest @ V[:3, :3].T + V[:3, 3]
-        w = np.clip((world[:, 2] - bed) / max(self.water - bed, 1e-6), 0.0, 1.0)[:, None]
-        p = w * rest + (1.0 - w) * world
-        Wi = np.linalg.inv(W)
-        return p @ Wi[:3, :3].T + Wi[:3, 3]
 
 
 # task 0336 (0328 row 31): the user ticks which cameras become the page's saved views. The tick is a custom property
