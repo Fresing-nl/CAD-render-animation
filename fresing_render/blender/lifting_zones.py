@@ -727,10 +727,13 @@ RGBA = {core.OK: (0.30, 0.69, 0.31, 0.55), core.AMBER: (0.98, 0.66, 0.15, 0.65),
 
 
 def ground_on(scene) -> bool:
-    """Task 0660: the header's ground-drawing button is on and one of the four ticks with it."""
+    """Task 0660: the header's ground-drawing button is on and one of the ticks with it (task 0858b: the no-go areas count when a
+    crane has any)."""
     L = lifting.plan(scene)
     return bool(getattr(L, "show_ground", False)) and bool(L.show_reach or L.show_zone or L.show_footprint
-                                                          or L.show_outlines or L.show_sectors)
+                                                          or L.show_outlines or (
+                                                              L.show_sectors and any(c.use_range or len(c.areas)
+                                                                                     for c in L.cranes)))
 
 
 _BATCH: dict = {"key": None, "items": None}
