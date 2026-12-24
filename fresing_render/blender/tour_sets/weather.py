@@ -24,11 +24,15 @@ WEATHER_PRESET_STOPS = (("wx_sunrise", "SUNRISE"), ("wx_sunset", "SUNSET"), ("wx
 
 STORM_SHOT = "Storm coming"
 
+# task 0837b: the ship of the stop "Another ship" (what differs from the green scheme)
+SHIP = {"house_at": "AFT", "length": 90.0, "helideck": True, "crane_n": "ONE", "edge": "BULWARK", "funnels": "RAKED",
+        "name": "OLVANDRIS"}
+
 # where Go shows the thunderstorm: its set flash (Change to puts it at 80 % of the 4 s change: 3.2 s) in 4 s + 1 s tail
 STORM_AT = 3.2 / 5.0
 
 
-@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.641", order=520)
+@tour_set("weather", "Weather and time of day", "test_crane_a.step", added="0.2.88", changed="0.2.661", order=520)
 def build_weather(b: Build):
     """The weather lesson's steps first (``lessons/weather.py``, task 0299: Weather & time on, a preset, Change to
     Thunderstorm at the playhead), then the tour's own scenes."""
@@ -62,6 +66,7 @@ def build_weather(b: Build):
         weather.use_preset(sc, preset)
         _update()
         _shot(b, "@" + stop_id)
+    _ship_scene(b)                                          # task 0837b
     # the lesson's thunderstorm: from a clear day (the weather the project is left in, so Go puts back nothing), seen
     # low so the sky (and the bolts) show
     quay = sc.camera
@@ -92,6 +97,46 @@ def build_weather(b: Build):
     s.weather.real_sun = False
     weather.use_preset(sc, "CLEAR_DAY")
     _update()
+
+
+def _ship_scene(b: Build) -> None:
+    """Task 0837b: the crane at sea on another ship – another paint, the house aft, a crane of her own –, then the quay
+    with today's ship again."""
+    from .. import ship, weather
+    from ...core import ship_setup as SS
+    sc, s = b.scene, b.s
+    quay = sc.camera
+    weather.use_preset(sc, "CLEAR_DAY")
+    s.background = "DECK"
+    ship.apply(sc, SS.from_data({**SS.to_data(SS.with_scheme(SS.Setup(), "GREEN")), **SHIP}))
+    _update()
+    ship.aim(sc, _camera(b, "ISO", "Tour ship"), 58.0, 17.0, 1.05)
+    _update()
+    _shot(b, "@ship_setup")
+    ship.apply(sc, SS.Setup(), build=False)
+    s.background = "QUAY"
+    sc.camera = quay
+    _update()
+
+
+def _check_ship_setup(scene):
+    """Task 0837b: she is painted and built as set; a new colour builds nothing again."""
+    from .. import ship, surroundings
+    s = scene.fresing
+    _check(s.background == "DECK" and s.ship.scheme == "GREEN" and s.ship.house_at == "AFT", "not the green ship with the house aft")
+    obs = [ob for ob in surroundings._objects(scene) if "fr_ship_hull" in ob]
+    _check(obs, "the ship has no paint")
+    names = {m.name[len(surroundings.MAT_PREFIX):] for ob in obs for m in ob.data.materials if m is not None}
+    _check({"ship_crane", "ship_heli"} <= names, "the deck crane or the helideck is missing")
+    _check(abs(ship.length_now(scene) - SHIP["length"]) < 0.5, f"she is {ship.length_now(scene):.0f} m long")
+    meshes = {ob.name: ob.data.as_pointer() for ob in obs}
+    s.ship.scheme = "RED"
+    try:
+        _check(obs[0]["fr_ship_hull"][0] > 3 * obs[0]["fr_ship_hull"][1], "the red scheme does not paint her red")
+        _check({ob.name: ob.data.as_pointer() for ob in obs} == meshes, "a new paint built the ship again")
+    finally:
+        s.ship.scheme = "GREEN"
+    return f"green, house aft, {ship.length_now(scene):.0f} m, helideck and a deck crane"
 
 
 def _check_outdoor_look(scene):
@@ -269,6 +314,13 @@ stop("outdoor_look", LOOK, "weather", "A quay in use, a vessel moored",
      "the horizon, Vessel deck the ship with its bow.",
      where="5 Scene & Render > Background & surroundings > Look", shot="Clear day", check=_check_outdoor_look,
      since="0.2.625", changed="0.2.641", order=195)
+
+stop("ship_setup", LOOK, "weather", "The ship: her paint and set-up",
+     "The crane at sea on a green ship with a cream house: the Olvandris, 90 m, the house aft, a closed bulwark, a folding deck "
+     "crane, raked funnels and a helideck over the bow; wear, rust and draught marks as on any colour. In Background & "
+     "surroundings the row Ship shows her paint scheme; the button beside it (Random) gives another ship, and the fold "
+     "Ship: paint and set-up has every colour and part. Pick Red, white: she is painted at once.",
+     where="5 Scene & Render > Background & surroundings > Ship", check=_check_ship_setup, since="0.2.661", order=197)
 
 stop("weather_step", LOOK, "weather", "Weather changes in a video",
      "A Weather & time step: a clear late morning turns into a wet dusk over four seconds – the sun sinks and "

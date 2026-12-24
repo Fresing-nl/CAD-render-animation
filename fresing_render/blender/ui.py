@@ -1249,6 +1249,10 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if bg in ("SKY", "HDRI", "DECK", "QUAY") and not (bg == "HDRI" and s.hdri_path):
             row = col.row(align=True)                     # task 0638: a real place outdoors, or the plain shapes
             row.prop(s, "env_look", text="Look", expand=True)
+        from . import ship as _ship
+        if _ship.shown(s):                                # task 0837b: her paint and set-up
+            _ship.draw(layout, col, context, s)
+            col = split_props(layout)
         if hall:                                          # task 0637: a floor that is worked on, or as new
             row = col.row(align=True)
             row.prop(s, "env_floor", text="Floor", expand=True)

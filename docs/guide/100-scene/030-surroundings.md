@@ -93,6 +93,36 @@ scenes keep the look they were saved with.
 A real place renders about as fast as the plain one: at most 1.25 times as long for the test crane and the AT-100 mobile
 crane, in most views the same (measured on a 4-core test machine without a graphics card, 640 px, Preview).
 
+<a id="ship-setup"></a>
+#### The ship: her paint and set-up
+
+On the **Vessel deck** and the **Quayside** with Look on **Real**, the row **Ship** paints and builds the app's own work
+vessel the way you want her:
+
+- **Ship**: eight ready paint schemes as seen offshore – a dark blue, red, orange, green, black, white or light blue
+  hull with a white or cream house (the list names the hull, then the house). The ship is painted at once, nothing is built again. **Company colours** takes your
+  brand kit (6 Animation > Brand kit & logo): its card colour on the hull and the funnels, its text colour as the
+  funnels' band, its logo on her side. Pick it again after you changed the brand kit.
+- The button beside it, **Random**, gives another ship at every press. Ctrl+Z brings the last one back.
+
+<img class="panel" src="img/panel_5_ship.png" alt="The row Ship and the fold Ship: paint and set-up">
+
+Open **Ship: paint and set-up** below it for everything else:
+
+- **Colours**: hull, boot-top (the band at the waterline), underwater, house, deck, funnel and its band, cranes, gear.
+  Change one and the scheme is called **Own colours**. Rust, salt, wear and the draught marks stay on any colour; her
+  name is written light on a dark hull and dark on a light one.
+- **Logo on her side**, **Name** and **Home port**. The names that come with the app are invented.
+- **House** forward or aft; **Own length** from 40 to 160 m (off: as long as the place needs); **Deck cranes** none, one
+  or two; the **Deck's edge** a rail or a closed bulwark; **Lifeboats** in davits, a small rescue boat, or a free-fall
+  boat over the stern; four shapes of **Funnels**; a **Helideck**; a **Cargo rail** along the deck.
+- **Lock**: press **Paint** or **Set-up** and **Random** leaves that half as it is.
+
+What the ship cannot carry is left out, and the last line of the fold says so: a helideck needs 60 m, a free-fall boat
+the house aft, and on the deck she is never shorter than your machine needs.
+
+The ship is kept in your saved scenes and templates. A project made before this keeps the ship it had.
+
 <a id="quay-things"></a>
 #### Things around: how much stands on the quay
 

@@ -24,6 +24,7 @@ RIVERS_MOST = 120              # rivers with water of their own; the smallest be
 SAME_LEVEL = 0.5               # m: touching waters nearer than this are one body
 FALLS = 3.0                    # m: a wide river whose ground falls more than this along it is no still water
 SMALLEST = 25.0                # m²: smaller waters are left out
+DUNE = 4.0                     # m over the sea: measured ground this high is land, whatever the map's coast line says
 WEIR = 0.05                    # m: the sill between two bodies at different levels
 
 
@@ -56,6 +57,15 @@ class Waters:
     quay: np.ndarray = None                # piers and quays standing in water
     small: int = 0
     dropped: dict = field(default_factory=dict)            # why -> [count, metres] of the lines left out
+
+
+@dataclass
+class Known:
+    """A ground measured down to the sea bed (task 0873b): where the sea stands, which points keep their own height, and
+    the sea's level (in the ground's own heights)."""
+    sea: np.ndarray
+    keep: np.ndarray
+    level: float
 
 
 def row_of(what: str) -> TB.WaterRow:
@@ -112,10 +122,10 @@ def _rim_level(z, own_mask, dry, steep: bool, flat_drop: float):
 
 
 def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay: np.ndarray, paved: np.ndarray,
-         built: np.ndarray, sea_level: float | None, notes: list) -> Waters:
+         built: np.ndarray, sea_level: float | None, notes: list, known: Known | None = None) -> Waters:
     """``things`` = [(thing, rings)] of water areas, ``coast`` = lines, ``lines`` = [(thing, points)] of streams …;
     ``h`` (the ground, changed in place: beds cut, banks kept over the water); ``quay`` = piers (dry); ``paved`` =
-    works and port land (its waters get upright walls)."""
+    works and port land (its waters get upright walls); ``known``: the sea bed is measured and stays as it is."""
     w = Waters(notes=notes, quay=quay)
     ny, nx = g.shape
     of = np.zeros((ny, nx), np.int32)                     # thing number + 1 per point
@@ -128,10 +138,13 @@ def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay:
         if at > 4.0 and beside < at - 2.0:                 # the heights say it: the sea does not lie on a hill
             sea = ~sea
             notes.append("The coast line runs the wrong way round in the map: the sea is put on its low side.")
+    if known is not None:                                  # the map's sea and the measured one; dunes in it stay land
+        sea = known.sea if sea is None else known.sea | (sea & ~(known.keep & (h > known.level + DUNE)))
     if sea is not None and sea.any():
         use.append((None, None, "sea"))
         of[sea] = 1
-        segs.append(csegs)
+        if csegs is not None:
+            segs.append(csegs)
     for k in order:
         th, rings = things[k]
         rs, cs, m = P.fill(g, rings)
@@ -155,6 +168,8 @@ def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay:
         for k in range(1, n + 1):
             v = vals[cut[k - 1]:cut[k]]
             level1[k] = float(np.percentile(v, 30)) if len(v) else np.nan
+            if known is not None and use[k - 1][2] == "sea":
+                level1[k] = known.level
         root = np.arange(n + 1)
 
         def find(a):
@@ -224,6 +239,8 @@ def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay:
             lv, how = _rim_level(hs, sub, dry[r0:r1, c0:c1], steep, drop)
             if is_sea and sea_level is not None and abs(lv - sea_level) < 3.0:
                 lv, how = min(lv, sea_level) if how != "the ground inside it" else sea_level, "sea level"
+            if is_sea and known is not None:
+                lv, how = known.level, "the chosen water level"
             w.bodies.append(Body(f"lake {len(w.bodies) + 1}" if not is_sea else "sea", big,
                                  [use[k - 1][0] for k in mine if use[k - 1][0] is not None], lv,
                                  float(size[c] * g.step ** 2), row, is_sea, how,
@@ -240,7 +257,7 @@ def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay:
                     w.level[k] = lv
         w.dry = h.copy()
         if w.bodies:
-            _cut_beds(g, h, w, segs)
+            _cut_beds(g, h, w, segs, known)
     else:
         w.own = np.zeros((ny, nx), np.int32)
         w.level = np.zeros(0)
@@ -248,10 +265,13 @@ def make(g: P.Grid, h: np.ndarray, things: list, coast: list, lines: list, quay:
     return w
 
 
-def _cut_beds(g: P.Grid, h, w: Waters, segs) -> None:
+def _cut_beds(g: P.Grid, h, w: Waters, segs, known: Known | None = None) -> None:
     wet = w.own > 0
-    A = np.vstack([a for a, _b in segs])
-    B = np.vstack([b for _a, b in segs])
+    A = np.vstack([a for a, _b in segs] or [np.zeros((0, 2))])
+    B = np.vstack([b for _a, b in segs] or [np.zeros((0, 2))])
+    if known is not None:
+        was = h.copy()
+        stays = known.keep & (~wet | np.array([b.sea for b in w.bodies])[np.maximum(w.own, 1) - 1])
     reach = max(b.row.depth * b.row.bank for b in w.bodies)
     d = P.distance_in(wet, g.step, min(reach, 60.0) + g.step)
     edge = P.near(g, A, B, 2.2 * g.step)                  # the true distance to the shore line, beside it
@@ -282,6 +302,11 @@ def _cut_beds(g: P.Grid, h, w: Waters, segs) -> None:
     low = hi[ring] + np.where(e < 1.2 * g.step, np.minimum(e / bk, TB.BANK_ABOVE), TB.BANK_ABOVE)
     h[ring] = np.maximum(np.maximum(h[ring], low), hi[ring] + 0.03)
     w.dry[ring] = h[ring]
+    if known is not None:                                  # what is measured keeps its height
+        by_lake = ring & ~np.isin(side, [k + 1 for k, b in enumerate(w.bodies) if b.sea])
+        stays &= ~by_lake
+        h[stays] = was[stays]
+        w.dry[stays] = np.where(wet[stays], np.maximum(was[stays], known.level + 0.3), was[stays])
 
 
 def _falling(g, sub, corner, lines, w: Waters, area: float) -> bool:
