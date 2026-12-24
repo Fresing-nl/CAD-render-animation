@@ -114,7 +114,7 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 
 # 0861c – The look of the ground (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **starts from 0861b's finished branch**: if `main` does not have 0861b yet, merge `claude/peaceful-ptolemy-3kq2eg` into yours first; queue only when 0861b is on `main` · **ready by 2 January** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK – **started from 0861b's finished branch**: if `main` does not have 0861b yet, merge `claude/peaceful-ptolemy-3kq2eg` into yours first; queue only when 0861b is on `main` · **ready by 2 January** · **Branch:** the session's
 **Area:** new `blender/soil_look.py`, `soil_bits.py`; `soil_draw.py` (only `material`, `VERSION`), one box in `ui_soil.py`, tests, tour, PC check, guide. **Not:** the solver (`core/soil.py`), the drawing's tiles, 0874's files, single grains (0861d)
 
 `tasks/0861/APP-API.md` ("Drawing") first, then the table "Still looks fake" of study 0795. Today the ground is one plain brown. It has to stand beside the app's own beach and grounds (0800, 0873a) in a film, seen from 3 to 60 m.
@@ -128,3 +128,23 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 
 **Push `tasks/0861/LOOK-API.md` early** (how to switch cloud and dust on for a tool), 0874 waits for it.
 **Done when:** a sheet of the five kinds at 3 m and 20 m, before and after · a trencher on the beach and under water, one still each and one clip of 6 s **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+## Report 0861c (24 Dec 2026) – built, waits for the owner's OK on the pictures
+
+**What changed.** Dry sand, wet sand, clay, gravel and mud each have their own colour, grain, shine and broken edge; dug soil looks fresher than what lay there and runs on into the terrain or the seabed without a line. Crumbs and lumps lie on the heaps and at their foot, near the camera. Tracks and tyres leave their print. Below the sea or a typed **Ground water** height soil is wet and dark, and what comes up from there lies wet on the heap. **Dust** goes with the scene's wind; under water it is a cloud that drifts with the current, flows round the digging parts and thins out (**Cloud sight** in metres). One new box in 4 Motion > Live ground: **How it looks**. Code: `core/soil_look.py`, `core/soil_air.py`, `blender/soil_look.py`, `soil_bits.py`, `soil_air.py`; hand-over note `tasks/0861/LOOK-API.md` (on `main` since the morning, for 0874). Tour set "Live ground - how it looks", PC-check line `motion.soil_look`, guide section, `tests/test_soil_look.py` (23 tests).
+
+**Mended in 0861b's drawing on the way:** the seabed's ripples and stones stood through the bed; a light dashed line along filled trenches; a line where the bed meets the seabed; the bed kept its own colour on a seabed.
+
+**More than the brief's files:** `soil.py` (which picture shows which prints, crumbs, dust – the engine calls the look) and `soil_draw.py` (the tiles' picture has a second half for the prints). The solver is untouched.
+
+@@MEASURED@@
+
+**The same everywhere:** crumbs, prints, wetness and dust follow from the picture's number alone; the tests compare playing, jumping, and saving + opening again to the bit. EEVEE tried (one picture, software drawing): it shows all of it.
+
+**Open points**
+- The look costs more than the brief's 3 ms in the 3D view and, when soil fills the picture from about 2 m, more than its 15 % in a render (numbers above).
+- The walls of a deep, narrow slot (0869a) have their look ready (`fr_slot`: the chain's scratches); the app does not draw such a slot yet, 0869b writes that number.
+- Waves do not stir the cloud: it goes by the sea's mean level.
+- Not tried on a real graphics card; the queue was tried by 0861b, not again with dust.
+
+**Runs on GitHub:** lane runs only so far; the one `[full run]` follows after the owner's OK. **Subagents:** none. **Model · effort:** Opus · Medium.

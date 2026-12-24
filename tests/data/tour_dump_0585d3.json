@@ -933,7 +933,7 @@
   },
   {
    "id": "soil_look",
-   "title": "Live ground: how it looks",
+   "title": "Live ground - how it looks",
    "models": [
     "test_soil.step"
    ],

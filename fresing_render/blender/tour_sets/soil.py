@@ -35,7 +35,7 @@ def build_soil(b: Build):
     _update()
 
 
-@tour_set("soil_look", "Live ground: how it looks", "test_soil.step", added="next", order=618.5)
+@tour_set("soil_look", "Live ground - how it looks", "test_soil.step", added="next", order=618.5)
 def build_soil_look(b: Build):
     """Task 0861c: clay with ground water 0.35 m down; the trencher digs, the excavator drives and leaves its prints; dust."""
     from mathutils import Matrix, Vector
