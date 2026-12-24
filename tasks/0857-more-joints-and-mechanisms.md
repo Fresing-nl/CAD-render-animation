@@ -250,7 +250,8 @@ Found on the way: the Remove window did not count what a ring loses (it does now
 - A ring's joint may now follow two joints or a curve, or stop at its limits: live, out of reach (its leaders go back together), in films and for a circle by the second leader. Tested on the five-bar and the carried machine (3 new tests).
 - A film's check between two keys looked only halfway; a cam's corner lies anywhere, and a cam at 120 rpm opened 0.30 mm without a word. It now looks at three places and stays under 0.2 mm.
 - **Limits from the shapes** (0852j) looks at one joint's own parts, so it is off for a joint that moves a ring and says why.
-Full run RUN2.
+Full runs: 51621465202 (166 jobs green, one red: the real-app test "locations" after "liftingmake" in one piece – red on train 0.2.663 too, not this
+task; 0873a's five lines taken over word for word) and 51627850918, green. The notes on the new modules are in `tasks/layout/0857f.md`.
 
 **Model · effort:** Opus · High was right: the independent tester's nine faults were all about which way round a ring stands, limits and circles.
 
