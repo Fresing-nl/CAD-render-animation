@@ -87,7 +87,7 @@ fn(id="animation.there_and_back", order=2362, task_ws=('sales', 'animator', 'vid
    family="animation", panel="FRESING_PT_animation", button="fresing.lead_and_back", guide="there-and-back",
    tour=("there_and_back",), pccheck=("motion.there_and_back",), since="0.2.649", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "add every step again the other way round and type its percentages"))   # task 0852e
-fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder'), title="Clash check", family="animation", panel="FRESING_PT_clash",
+fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder', "animator", "video"), title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
    lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))

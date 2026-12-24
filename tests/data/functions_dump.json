@@ -112,7 +112,8 @@
 "web": [
 "cnc",
 "offshore",
-"product"
+"product",
+"lifting"
 ],
 "house": [],
 "lifting": [
@@ -460,6 +461,7 @@
 "animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.clash",
 "animation.email_clip",
 "animation.fade",
 "animation.finish_in_view",
@@ -801,8 +803,11 @@
 ],
 "builder": [
 "animation.add",
+"animation.brand",
 "animation.build",
 "animation.clash",
+"animation.finish_in_view",
+"animation.finishing",
 "animation.joint_step",
 "animation.motor",
 "flex.avoid",
@@ -952,6 +957,7 @@
 "animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.clash",
 "animation.email_clip",
 "animation.fade",
 "animation.finish_in_view",
