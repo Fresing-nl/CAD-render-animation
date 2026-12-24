@@ -186,6 +186,9 @@ def check(scene, j) -> str:
     m = linkages.drives(scene, j)
     if m is not None:
         return f"It drives the mechanism '{m.name}': its limits are how far the links reach"
+    from . import platforms
+    if platforms.of_joint(scene, j) is not None:              # task 0857e
+        return "It moves a platform on cylinders: its limits are how far their strokes reach, and the app set them"
     if j.follows:
         return f"It follows '{j.follows}': find the limits of that joint"
     return ""

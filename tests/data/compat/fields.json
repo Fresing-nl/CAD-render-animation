@@ -9355,6 +9355,126 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRPlatform.base": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRPlatform.base_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.front": {
+   "default": "+X",
+   "file": "blender/props.py",
+   "items": {
+    "+X": 0,
+    "+Y": 2,
+    "-X": 1,
+    "-Y": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRPlatform.good": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPlatform.height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.last": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRPlatform.made": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.name": {
+   "default": "Platform",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.plat": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRPlatform.plat_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.shift_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.shift_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.still": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPlatform.strokes": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRPlatform.tilt_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.tilt_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRPose.joints": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -10600,6 +10720,18 @@
    "of": "FRPlaceSettings",
    "type": "POINTER"
   },
+  "FRSceneSettings.platforms": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPlatform",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.platforms_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
   "FRSceneSettings.poses": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -10979,6 +11111,7 @@
     "CRANE_MOBILE": 2,
     "CRANE_OTHER": 5,
     "MECH": 1,
+    "PLATFORM": 8,
     "TRACKED": 7,
     "VEHICLE": 6
    },
@@ -15273,6 +15406,7 @@
     "blender/own_gear.py",
     "blender/parts.py",
     "blender/paths.py",
+    "blender/platforms.py",
     "blender/round_parts.py",
     "blender/setup_crane.py",
     "blender/spool.py",
@@ -17326,6 +17460,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_platforms": {
+   "files": [
+    "blender/ui_platforms.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_review": {
    "files": [
     "blender/ui_review.py"
@@ -18678,6 +18818,13 @@
     "blender/showroom_looks.py"
    ],
    "kind": "derived"
+  },
+  "fr_plat": {
+   "files": [
+    "blender/joints.py",
+    "blender/platforms.py"
+   ],
+   "kind": "choice"
   },
   "fr_product_video": {
    "files": [
@@ -20531,7 +20678,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },

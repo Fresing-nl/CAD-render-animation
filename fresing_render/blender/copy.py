@@ -214,6 +214,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     out["_rigs"] = vehicle_rig.for_copy(scene, names, j_in, left, onto)
     from . import track_ride                # task 0868a: a machine on track sets whose parts are all in the copy
     out["_machines"] = track_ride.for_copy(scene, names, j_in, left, onto)
+    from . import platforms                 # task 0857e: a platform on cylinders, its base, its cylinders all in the copy
+    out["_platforms"] = platforms.for_copy(scene, names, j_in, left)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
@@ -645,7 +647,7 @@ def _snapshot(scene, p) -> dict:
             "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
-            "machines": len(s.track_rides),
+            "machines": len(s.track_rides), "platforms": len(s.platforms),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
@@ -671,7 +673,8 @@ def _roll_back(scene, before: dict, local=None) -> None:
         flex.remove(scene, i)
     for coll, n in ((s.callouts, before["callouts"]), (s.waycovers, before["waycovers"]),
                     (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
-                    (s.track_rides, before.get("machines", len(s.track_rides)))):
+                    (s.track_rides, before.get("machines", len(s.track_rides))),
+                    (s.platforms, before.get("platforms", len(s.platforms)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -881,6 +884,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if one.get("_machines"):    # task 0868a
                     from . import track_ride
                     track_ride.copy_to(scene, one["_machines"], one["_uids"], one["_by_uid"], one["names_j"])
+                if one.get("_platforms"):   # task 0857e
+                    from . import platforms
+                    platforms.copy_to(scene, one["_platforms"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:

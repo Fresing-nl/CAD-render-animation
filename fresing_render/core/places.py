@@ -39,6 +39,7 @@ PLACES = {
     # 4 Motion
     "FRESING_PT_joints": ("FRESING_PT_motion", "Joints"),       # task 0290: a fold of its own, first
     "FRESING_PT_cylinders": ("FRESING_PT_motion", "Cylinders"),
+    "FRESING_PT_platforms": ("FRESING_PT_motion", "Platforms on cylinders"),       # task 0857e
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
     "FRESING_PT_milling": ("FRESING_PT_motion", "Milling"),
