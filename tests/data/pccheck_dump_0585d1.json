@@ -6978,7 +6978,7 @@
   {
    "id": "stress.panel_lists",
    "title": "Stress model: the panels' lists and what they show, ms a redraw",
-   "since": "0.2.664",
+   "since": "0.2.662",
    "modes": [
     "stress"
    ],
