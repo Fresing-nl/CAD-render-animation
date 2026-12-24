@@ -68,7 +68,7 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 # 0861b – The live ground in the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** built, full run green – waits for the owner's OK on the clip · **Branch:** claude/peaceful-ptolemy-3kq2eg
+**Who:** worker · **Model:** Opus · effort High · **Status:** done – the owner said OK to the clip (24 Dec 2026) · **Branch:** claude/peaceful-ptolemy-3kq2eg
 **Area:** new `blender/soil.py`, `ops_soil.py`, `ui_soil.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_terrain.py` (its ground gets a hole where the live one lies), `places.py`; tests, tour, PC check, guide. **Not:** the look beyond a plain earth material (0861c), single grains (0861d), milling and coolant (0861f), 0862b's files
 
 `tasks/0861/SOIL-API.md` first; study 0795, "Two findings for the rest of the app".
@@ -102,13 +102,14 @@ The drawing is 9 ms a picture beside the big model (the brief's aim was 10). A d
 Also tried: a render through the queue's own Blender (24 of 26 pictures, then stopped by my time box: right), a machine driven along a path (bed and terrain).
 
 **Open points**
-- A bucket does not lift soil along (0861e); the guide and the tour say so.
+- A bucket does not lift soil along (0861e); the guide and the tour say so. **The owner asked for it (24 Dec) as a task of its own**: scoop, carry as a heap, tip out, the amount of soil stays right.
+- `track_ride.GROUNDS` (0868a) does not ask the live ground yet (`soil.height_at` is there for it): 0874.
 - What is dug by hand is not in a render from the queue; the panel and the guide say so. Another Detail or Hard ground starts smooth.
 - A machine moved by a path, a ship or a mechanism: its movement is read in a pass through the frames (slower on a big model) instead of from the joints' keys. Not tried: a ship's motion.
 - Not tried on a real graphics card.
 - The web 3D page shows the machine without the ground (said under Export…).
 
-**Runs on GitHub:** four full runs. 1: list checks of a new tour set, the real-app test's closing line. 2: Find in… did not know the list, the test bucket stood 4.5 mm in its arm. 3 (after merging `main`): one guide-search rank; `startupdate` at its 10-minute limit (known). 4 (`main` merged once more, 51469493653): `test_workshop_gen::test_quick`, a known clock check outside this task – that one piece run again, green. **Subagents:** one (the tester). **Model · effort:** Opus · High, right: undo, saving and copies in Blender were the hard part.
+**Runs on GitHub:** five full runs. 1: list checks of a new tour set, the real-app test's closing line. 2: Find in… did not know the list, the test bucket stood 4.5 mm in its arm. 3 (after merging `main`): one guide-search rank; `startupdate` at its 10-minute limit (known). 4 (`main` merged once more, 51469493653): `test_workshop_gen::test_quick`, a known clock check outside this task – that one piece run again, green. 5 (51619900660, after `main` brought 0868a into the same lines of `copy.py`): still running when this was written. **Subagents:** one (the tester). **Model · effort:** Opus · High, right: undo, saving and copies in Blender were the hard part.
 
 ---
 
