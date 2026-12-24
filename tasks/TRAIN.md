@@ -25,7 +25,7 @@ task 0856b · claude/brave-newton-wy99zo · 4bf2611df527311c84e3c8ee4d1a9f388482
 
 ## On the train
 
-train 0.2.667 · train/0.2.667 · dfc8cce0999e9005b6df6978fa6907af26b742ff · tasks 0819, 0879a, 0846d, 0866b · started 24 Dec 21:30
+train 0.2.667 · train/0.2.667 · dfc8cce0999e9005b6df6978fa6907af26b742ff · tasks 0819, 0879a, 0846d, 0866b · started 24 Dec 21:30 · re-runs 1
 task 0819 · claude/laughing-davinci-ytls42 · 64f89866ee5b771170c2ef38e7c9955432837fcc · run 51629602546 · queued 24 Dec 18:53
 task 0879a · claude/stoic-noether-0tmvmx · 8a78d92b8cb866ae12fe2270e370876b15b11c9c · run 51631300670 · no version · queued 24 Dec 18:56
 task 0846d · claude/hopeful-ritchie-1vqe8t · 2cd68c66da21d02bd70395b574e3d6527658c52b · run 51633035944 · queued 24 Dec 18:59
