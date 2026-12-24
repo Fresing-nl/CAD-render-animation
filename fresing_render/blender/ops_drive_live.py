@@ -37,7 +37,8 @@ def rows() -> list:
     out = [[(cap, text, key in HUD["held"]) for key, cap, text in T.caps(live.model.axes)]]
     dev = live.device
     if dev is not None and dev.current is not None:
-        out.append(drive_devices.caps(dev.current, dev.binding, dev.raw, live.model.axes))
+        row = drive_devices.caps(dev.current, dev.binding, dev.raw, live.model.axes)
+        out += [row] if row else []                                # (the user may have set everything to nothing)
     leads = live.lead_words()
     if leads:
         row = [(str(n), f"{name} {pct:.0f} %", on) for n, name, pct, on in leads]

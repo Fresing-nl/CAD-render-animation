@@ -543,6 +543,7 @@
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
@@ -890,6 +891,7 @@
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
@@ -1015,6 +1017,7 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_device",
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
@@ -10171,6 +10174,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.drive_device",
+"title": "Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > Controllers",
+"family": "motion",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.settings",
+"text": "",
+"prop": "",
+"guide": "drive-controller",
+"tour": [
+"drive_device"
+],
+"pccheck": [
+"motion.drive_device"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive controller"
 },
 {
 "id": "view.measure",

@@ -71,6 +71,17 @@ def _check_drive_live(scene):
     return f"made keys: {got['metres']:.1f} m in {got['seconds']:.1f} s, {got['head'][0]} at the end, plays as driven"
 
 
+def _check_drive_device(scene):
+    from .. import devices, drive
+    got = devices.test_check(scene, drive.active(scene))
+    _check(got["waited"], "the drive began before the controller was touched")
+    _check(got["metres"] > 2.0 and got["turned"] > 20.0,
+           f"a made-up controller drove the trolley {got['metres']:.1f} m and turned it {got['turned']:.0f}° to the left")
+    _check(got["gone"] and got["keys"] > 0.5, "with the controller pulled out the arrow keys did not go on")
+    _check(got["as_driven"], "the take is not kept as driven")
+    return f"a made-up controller: {got['metres']:.1f} m, {got['turned']:.0f}° to the left, pulled out, the arrow keys went on"
+
+
 stop("drive", MOTION, "drive", "Drive: a trolley up the hill",
      "Press Build & play. The tool trolley drives off the pad, stands still for 2 s at its stop, goes on faster and leans "
      "with the hillside. The Drive step took its length from the path.",
@@ -86,3 +97,9 @@ stop("drive_live", MOTION, "drive", "Drive it yourself: five things",
      "2. Shift for slow, Space to stop; 3. C to look from above, the mouse wheel for nearer; 4. Backspace – the last 5 s never "
      "happened; 5. Enter – the panel lists Drawn path and Take 1: click one, then Build & play. Esc throws a drive away.",
      where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="0.2.667", check=_check_drive_live, order=989)
+
+stop("drive_device", MOTION, "drive", "Drive with a game controller",
+     "For a PC with a game controller (Xbox type). 1. Plug it in; Fresing > Settings…, tab Controllers: it is listed, and the bars "
+     "move with its sticks and triggers. 2. Press Drive it yourself…: the right trigger goes, the left one brakes, the left stick "
+     "steers. 3. Pull it out while you drive: the trolley rolls on and the arrow keys take over.",
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="next", check=_check_drive_device, order=989.5)

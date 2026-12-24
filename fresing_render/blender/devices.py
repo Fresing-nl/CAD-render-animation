@@ -10,6 +10,7 @@ Settings > Controllers. The sums and the file: ``core/drive_devices.py``; Window
 
 from __future__ import annotations
 
+import math
 import os
 
 import bpy
@@ -57,9 +58,9 @@ def binding_of(device):
 
 
 def change(device, binding) -> None:
-    """What the user set for this sort of device, kept for every project. OSError when it cannot be written."""
+    """What the user set for this sort of device, kept for every project. OSError or ValueError when it cannot be written."""
     all_ = dict(own())
-    if binding is None or binding == DD.standard(device):
+    if binding is None or DD.same(binding, DD.standard(device)):
         all_.pop(device.key, None)
     else:
         all_[device.key] = binding
@@ -93,13 +94,46 @@ def found() -> str:
     names = [d.name for d, _raw in DEVICES.look()]
     if names:
         return "controller found: " + ", ".join(names)
-    return "controller: none – skipped" + (f" ({PADS.why})" if PADS.why else "")
+    odd = sorted({c for c in PADS.codes.values() if c not in (gamepad.OK, gamepad.NOT_THERE)})
+    said = PADS.why or f"asked {PADS.said}" + (f", it answered {', '.join(str(c) for c in odd)}" if odd else "")
+    return f"controller: none – skipped ({said})"
+
+
+TEST_RAW = ((1.0, {}), (2.0, {"right_trigger": 1.0}), (1.2, {"right_trigger": 1.0, "left_x": -1.0}), (0.5, None))
+
+
+def test_check(scene, item) -> dict:
+    """A made-up controller drives the drive's thing, is pulled out on the way, the arrow keys go on; nothing of the project
+    changes (the test tour, the PC check). The user's own choices and a real controller stay out of it."""
+    from . import drive_live as L
+    dev = DD.MadeUp(gamepad.PARTS, {})
+    dev.raw = still = {p.name: 0.0 for p in dev.parts}
+    live = L.Live(scene, item=item)
+    try:
+        live.device = DD.Devices([dev.look])
+        dt, got, h = 1.0 / 60.0, {}, live.rec.state.heading
+        for i, (seconds, raw) in enumerate(TEST_RAW):
+            dev.raw = None if raw is None else {**still, **raw}
+            for _ in range(int(round(seconds / dt))):
+                live.tick((), (), dt)
+            if i == 0:
+                got["waited"] = live.waiting and live.seconds == 0.0
+            elif i == 2:
+                got.update(metres=live.metres, turned=math.degrees(live.rec.state.heading - h))
+        got["gone"] = live.keys.lost and live.controls.axes() == (0.0,) * 4
+        way = live.metres
+        L.drive_with(live, ((1.5, ("UP",)),))
+        got["keys"] = live.metres - way
+        got["as_driven"] = live.take()[0].as_driven
+        return got
+    finally:
+        live.close()
 
 
 # ------------------------------------------------------------------------------------------------ the page
 
 def _numbers(there) -> tuple:
-    return tuple((d.id, tuple(sorted((n, round(float(v), 2)) for n, v in raw.items()))) for d, raw in there)
+    return tuple((d.id, tuple(sorted((n, round(float(v) * 50.0)) for n, v in raw.items()))) for d, raw in there)
 
 
 def _on_screen() -> list:
@@ -111,6 +145,7 @@ def _on_screen() -> list:
 
 
 def _tick():
+    from . import ui_settings
     try:
         areas = _on_screen()
     except (AttributeError, ReferenceError, RuntimeError):
@@ -121,8 +156,10 @@ def _tick():
     now = _numbers(there)
     if now != _SEEN["now"]:
         _SEEN["now"] = now
-        for a in areas:
-            a.tag_redraw()
+        for a in areas:                                            # the page alone, not the 3D view behind it
+            for r in a.regions:
+                if r.type == ui_settings.REGION:
+                    r.tag_redraw()
     return LIVE_S if there else IDLE_S
 
 
@@ -132,13 +169,14 @@ def draw_page(layout, context, _prefs) -> None:
     there = DEVICES.look()
     _SEEN["now"] = _numbers(there)
     own()
-    hint(layout, context, "For 4 Motion > Drive along a path > Drive it yourself…. The arrow keys always work too.")
+    hint(layout, context, "For Drive it yourself… (4 Motion > Drive along a path). The arrow keys always work too.")
     if _OWN["note"]:
         wrap(layout, context, _OWN["note"], icon="ERROR", alert=True)
     gap(layout)
     if not there:
         layout.label(text="No controller is plugged in", icon="INFO")
-        hint(layout, context, PADS.why or "Plug one in or switch it on: it shows here by itself, within two seconds.")
+        hint(layout, context, PADS.why or "Plug one in or switch it on: it shows here by itself, within two seconds. "
+                                         "A steering wheel or a flight stick is not read yet.")
         return
     for i, (dev, raw) in enumerate(there):
         if i:
@@ -153,7 +191,7 @@ def _device(box, context, dev, raw) -> None:
     head = box.row()
     head.label(text=dev.name, icon="CHECKMARK")
     sub = head.row()
-    sub.enabled = b != DD.standard(dev)
+    sub.enabled = not DD.same(b, DD.standard(dev))
     sub.operator("fresing.settings_device_reset", text="Reset", icon="LOOP_BACK").key = dev.key
     titles = dict(DD.halves(dev.parts))
     col = box.column(align=True)
@@ -166,6 +204,7 @@ def _device(box, context, dev, raw) -> None:
         op.key, op.function = dev.key, f
         rest.progress(text="", factor=DD.level(b, f, raw), type="BAR")
     row = box.row(align=True)
+    row.enabled = DD.has_stick(b, dev.parts)
     row.label(text=f"Dead zone of the sticks: {100.0 * DD.dead_zone(b, dev.parts):.0f} %")
     for icon, by in (("REMOVE", -DD.DEAD_STEP), ("ADD", DD.DEAD_STEP)):
         op = row.operator("fresing.settings_device_dead", text="", icon=icon)
@@ -183,7 +222,7 @@ def _device_of(op, key: str):
 def _change(op, dev, binding) -> set:
     try:
         change(dev, binding)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         op.report({"ERROR"}, f"Your choice could not be kept: {exc}")
         return {"CANCELLED"}
     from . import ops_setup

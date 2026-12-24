@@ -12,10 +12,11 @@ import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
 from fresing_render.blender import devices as DV, drive as DR, drive_live as L, lock, ops_drive_live as OPS, surroundings, ui_settings  # noqa: E402
-from fresing_render.core import drive_devices as DD  # noqa: E402
+from fresing_render.core import drive_devices as DD, gamepad  # noqa: E402
 from fresing_render.core.drive_controls import pad_binding  # noqa: E402
 
 DT = 1.0 / 60.0
+REST = {p.name: 0.0 for p in gamepad.PARTS}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -38,7 +39,7 @@ def pad(monkeypatch):
     monkeypatch.setattr(DV, "SOURCES", [])
     monkeypatch.setattr(DV, "DEVICES", DD.Devices(DV.SOURCES, DV.binding_of))
     DV.forget()
-    dev = DV.made_up()
+    dev = DV.made_up(REST)
     yield dev
     L.stop()
     if os.path.exists(DV.path()):
@@ -99,7 +100,7 @@ def test_pulled_out_while_driving_the_keys_go_on(pad):
     t, way = live.seconds, live.metres
     go(live, 2.0, "UP")
     assert live.seconds == pytest.approx(t + 2.0, abs=0.05) and live.metres > way + 2.0
-    pad.raw = {}
+    pad.raw = dict(REST)
     go(live, 0.1)
     pad.raw = {"left_trigger": 1.0}
     u = live.speed
@@ -146,6 +147,23 @@ def test_the_screen_shows_what_the_controller_does(pad):
         row = OPS.rows()[1]
         assert row[0] == ("Right trigger", "go", True) and ("Left stick", "steer", False) in row
         assert not any("ideways" in w for _c, w, _on in row)            # a car has no such axis
+    finally:
+        OPS.HUD.update(live=None)
+        live.close()
+
+
+def test_everything_set_to_nothing_leaves_the_keys_on_the_screen(pad):
+    scene, ob = scene_with_trolley()
+    b = DV.binding_of(pad)
+    for f in DD.TITLES:
+        b = DD.put(b, f, "", pad.parts)
+    DV.change(pad, b)
+    live = L.Live(scene, ob, kind="car", preset="Van")
+    try:
+        OPS.HUD.update(live=live, held=set())
+        live.device = DV.for_drive()
+        live.tick((), (), DT)
+        assert live.device.name and len(OPS.rows()) == 2 and OPS.lay_out(900.0, 1.0, lambda size, t: len(t) * size * 0.5)
     finally:
         OPS.HUD.update(live=None)
         live.close()
@@ -205,7 +223,7 @@ def test_a_choice_counts_at_once_and_is_kept(pad):
     assert dev.binding.value("go", dev.raw) == 1.0
     assert use(key="pad", function="fine", half="-") == {"FINISHED"} and DD.used(DV.binding_of(pad), "fine") == ""
     assert bpy.ops.fresing.settings_device_dead(key="pad", by=0.05) == {"FINISHED"}
-    assert DD.dead_zone(DV.binding_of(pad), pad.parts) == pytest.approx(0.2)
+    assert DD.dead_zone(DV.binding_of(pad), pad.parts) == pytest.approx(0.3)
     assert bpy.ops.fresing.settings_device_reset(key="pad") == {"FINISHED"}
     assert DV.binding_of(pad) == pad_binding() and not os.path.exists(DV.path())
     assert use(key="pad", function="stop", half="left_x+") == {"CANCELLED"}
@@ -220,6 +238,12 @@ def test_a_folder_that_cannot_be_written_is_said(pad, monkeypatch, tmp_path):
     with pytest.raises(RuntimeError, match="could not be kept"):
         bpy.ops.fresing.settings_device_use(key="pad", function="go+", half="a+")
     assert DV.binding_of(pad) == pad_binding()
+
+
+def test_a_name_that_cannot_be_written_is_said(pad):
+    DV._OWN.update(read=True, own={"x": DD.Binding(stop="\ud800")})
+    with pytest.raises(RuntimeError, match="could not be kept"):
+        bpy.ops.fresing.settings_device_use(key="pad", function="go+", half="a+")
 
 
 def test_the_client_view_may_look():

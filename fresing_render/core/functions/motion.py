@@ -136,3 +136,7 @@ fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
    pccheck=("motion.drive_live",), since="0.2.667")
+fn(id="motion.drive_device", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Drive controller",
+   title="Drive with a game controller: sticks, triggers and buttons beside the arrow keys; which does what in Fresing Settings > "
+   "Controllers", family="motion", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="drive-controller",
+   tour=("drive_device",), pccheck=("motion.drive_device",), since="next")

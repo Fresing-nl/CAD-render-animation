@@ -5,9 +5,10 @@ the user set is kept under it: all controllers of one sort share it), ``id`` (th
 -> [(device, its raw numbers)] of what is plugged in now (``gamepad.Pads().look``); a steering wheel is one more source.
 
 - ``Devices(sources, binding_of, in_front)`` is what the drive reads as its ``device``: all of them as one. The one that is
-  **touched** counts; pulled out, its axes are 0 (``read`` -> None) until it is back or another one is touched. A device counts only
-  after it was seen at rest once: a controller that lies on its trigger never drives off by itself. While another program is in
-  front nothing counts (a controller, unlike the keys, is heard there too).
+  **touched** counts; pulled out, its axes are 0 (``read`` -> None) until it is back or another one is touched. Each part counts only
+  after it was seen at rest once, and from where it rests: a controller that lies on its trigger, or a trigger that does not come
+  back all the way, never drives off by itself. While another program is in front nothing counts (a controller, unlike the keys,
+  is heard there too), and afterwards every part has to be let go first.
 - ``FUNCTIONS`` = what can be done, each a direction of its own ("go+" = go, "go-" = brake, back …); a **half** = one direction of
   one part: "left_x-" = the left stick to the left. ``used`` / ``put`` read and change a ``Binding`` that way, ``level`` = how far
   it is pressed now.
@@ -21,11 +22,12 @@ import json
 import os
 from dataclasses import dataclass
 
-from .drive_controls import AXES, BINDINGS, Binding, Channel, _num
+from .drive_controls import AXES, BINDINGS, STICK_DEAD, Binding, Channel, _num
 
 FILE_NAME = "fresing_devices.json"
 FORMAT, VERSION = "fresing-devices", 1
 PRESSED = 0.1                                # share of the way (after the dead zone) from which a thing counts as touched
+REST = 0.35                                  # a raw number nearer to 0 than this may be where a worn part rests
 MOVED = 0.3                                  # … of a raw number, for "You move:"
 DEAD_STEP, DEAD_MAX = 0.05, 0.6
 TRIGGER_DEAD = 0.05
@@ -34,11 +36,13 @@ STEER_CURVE = 1.5                            # a stick is finer near its middle
 
 @dataclass(frozen=True)
 class Part:
-    """One thing on a device that moves: ``plus`` / ``minus`` = its two directions in words (a stick), none = a button, a pedal."""
+    """One thing on a device that moves: ``plus`` / ``minus`` = its two directions in words (a stick), none = a button, a
+    pedal. ``settles`` = it goes back to 0 by itself; False (a steering wheel): its number is passed on as it is."""
     name: str
     title: str
     plus: str = ""
     minus: str = ""
+    settles: bool = True
 
 
 FUNCTIONS = (("go+", "Go"), ("go-", "Brake, back"), ("steer+", "Steer left"), ("steer-", "Steer right"),
@@ -119,10 +123,26 @@ def _sticks(binding: Binding, parts) -> list:
     return [c for a in AXES for c in binding.axes.get(a, ()) if c is not None and c.name in names]
 
 
+def has_stick(binding: Binding, parts) -> bool:
+    return bool(_sticks(binding, parts))
+
+
 def dead_zone(binding: Binding, parts) -> float:
     """How far a stick moves before it counts (share of its way)."""
     got = _sticks(binding, parts)
-    return got[0].dead if got else 0.15
+    return got[0].dead if got else STICK_DEAD
+
+
+def same(a: Binding, b: Binding) -> bool:
+    """Do both do the same? A stick that steers both ways, or each way picked by itself, is one thing said in two ways."""
+    def flat(x):
+        out = {}
+        for axis, (plus, minus) in x.axes.items():
+            pair = _halved(plus, minus), _halved(minus, plus)
+            if pair != (None, None):
+                out[axis] = pair
+        return out, x.stop, x.fine, x.turn
+    return flat(a) == flat(b)
 
 
 def with_dead_zone(binding: Binding, parts, share: float) -> Binding:
@@ -189,7 +209,11 @@ class Devices:
         self.current = None
         self.raw: dict = {}
         self._gone = ""                                            # the id of the one that was pulled out
-        self._down: dict = {}                                      # id -> touched at the last look; not in it = not seen at rest yet
+        self._forget()
+
+    def _forget(self) -> None:
+        self._zero: dict = {}                                      # id -> {part: where it rests}; not in it = not seen at rest yet
+        self._down: dict = {}                                      # id -> touched at the last look
 
     def look(self) -> list:
         """[(device, raw)] that are plugged in now. A source that fails has none."""
@@ -203,24 +227,45 @@ class Devices:
                     print("Fresing Render: a controller could not be read:", exc)
         return out
 
+    def _settled(self, device, raw: dict) -> dict:
+        """The numbers counted from where each part rests; 0 for a part that was not let go yet."""
+        zero = self._zero.setdefault(device.id, {})
+        loose = {p.name for p in device.parts if p.settles}
+        out = dict(raw)
+        for n in loose & set(raw):
+            v, z = _num(raw[n]), zero.get(n)
+            if z is None:
+                if abs(v) > REST:
+                    out[n] = 0.0
+                    continue
+                z = v
+            elif z * v <= 0.0:
+                z = 0.0
+            elif abs(v) < abs(z):                                  # it was held a little: it rests nearer to 0
+                z = v
+            zero[n] = z
+            out[n] = (v - z) / (1.0 - abs(z))
+        return out
+
     def touched(self, device, raw: dict) -> bool:
         b = self.binding_of(device)
         return any(level(b, f, raw) > PRESSED for f in TITLES if not (b.turn > 0.0 and f.startswith("steer")))
 
     def read(self) -> dict | None:
         if not self.in_front():                                    # another program: as if nobody touched it
-            self._down = {i: True for i in self._down}             # (what is held when the app is back is no new touch)
+            self._forget()
             self.raw = {}
             return {} if self.current is not None else None
-        now = {d.id: (d, raw) for d, raw in self.look()}
+        now = {d.id: (d, self._settled(d, raw)) for d, raw in self.look()}
         new = None
         for i, (d, raw) in now.items():
             on = self.touched(d, raw)
             if on and self._down.get(i) is False:
                 new = d
-            if i in self._down or not on:
-                self._down[i] = on
-        self._down = {i: on for i, on in self._down.items() if i in now}
+            self._down[i] = on
+        for i in [i for i in self._down if i not in now]:          # pulled out: it starts anew when it is back
+            self._down.pop(i)
+            self._zero.pop(i, None)
         if new is not None:
             self.current = new
         elif self.current is not None and self.current.id not in now:
@@ -232,7 +277,7 @@ class Devices:
             self.raw = {}
             return None
         self._gone = ""
-        self.raw = now[self.current.id][1] if self.current.id in self._down else {}
+        self.raw = now[self.current.id][1]
         return self.raw
 
     @property
@@ -280,11 +325,12 @@ def load(path: str) -> tuple:
     if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("devices"), dict):
         keep_broken(path)
         return {}, "Your controller settings could not be read: the standard ones are used"
-    return {k: Binding.from_dict(v) for k, v in data["devices"].items() if isinstance(v, dict) and isinstance(v.get("axes"), dict)}, ""
+    out = {k: Binding.from_dict(v) for k, v in data["devices"].items() if isinstance(v, dict) and isinstance(v.get("axes"), dict)}
+    return out, ""
 
 
 def save(path: str, own: dict) -> None:
-    """Writes them (a temporary file, then a rename); nothing of his own = no file. OSError when it cannot be written."""
+    """Writes them (a temporary file, then a rename); nothing of his own = no file. OSError or ValueError when it cannot be written."""
     if not own:
         try:
             os.remove(path)

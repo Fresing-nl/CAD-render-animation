@@ -135,17 +135,18 @@ def two(**kw):
 
 def test_the_one_that_is_touched():
     a, b, dev = two()
-    assert dev.read() == {} and dev.name == "A"
+    a.raw, b.raw = {"left_x": 0.0, "a": 0.0}, {"right_trigger": 0.0, "left_x": 0.0}
+    assert dev.read() == a.raw and dev.name == "A"
     b.raw = {"right_trigger": 0.5}
     assert dev.read() == {"right_trigger": 0.5} and dev.name == "B" and dev.kind == "pad"
-    a.raw = {"left_x": 0.2}                                             # a worn stick beside its middle: nobody touched it
-    assert dev.read() == b.raw and dev.name == "B"
+    a.raw = {"left_x": 0.3}                                             # a worn stick beside its middle: nobody touched it
+    assert dev.read() == {"right_trigger": 0.5} and dev.name == "B"
     a.raw = {"a": 1.0}                                                  # the newest touch counts, though B is still held
     dev.read()
     assert dev.name == "A"
     dev.read()
     assert dev.name == "A"
-    b.raw = {}
+    b.raw = {"right_trigger": 0.0, "left_x": 0.0}
     dev.read()
     b.raw = {"left_x": -1.0}
     dev.read()
@@ -156,15 +157,15 @@ def test_a_controller_that_lies_on_its_trigger_never_drives_off():
     a, b, dev = two()
     a.raw = {"right_trigger": 1.0}
     for _ in range(5):
-        assert dev.read() == {}
+        assert dev.read() == {"right_trigger": 0.0}
     b.raw = {"right_trigger": 0.6}                                      # B too was held before the drive began
     dev.begin()
-    assert dev.read() == {}
-    b.raw = {}
+    assert dev.read() == {"right_trigger": 0.0}
+    b.raw = {"right_trigger": 0.0}
     dev.read()
     b.raw = {"right_trigger": 0.6}
     assert dev.read() == b.raw and dev.name == "B"
-    a.raw = {}
+    a.raw = {"right_trigger": 0.0}
     dev.read()
     a.raw = {"right_trigger": 1.0}                                      # seen at rest: now it counts
     assert dev.read() == a.raw and dev.name == "A"
@@ -172,7 +173,7 @@ def test_a_controller_that_lies_on_its_trigger_never_drives_off():
 
 def test_pulled_out_and_back():
     a, b, dev = two()
-    b.raw = None
+    b.raw, a.raw = None, {"right_trigger": 0.0}
     dev.read()
     a.raw = {"right_trigger": 1.0}
     keys = ControlsMap({"go": Axis("pedal"), "steer": Axis("return")})
@@ -183,12 +184,13 @@ def test_pulled_out_and_back():
     b.raw = {}                                                          # another one that nobody touches does not take over
     assert dev.read() is None and dev.name == ""
     a.raw = {"right_trigger": 1.0}                                      # back with its trigger down: first let go
-    assert dev.read() == {} and dev.name == "A"
-    a.raw = {}
+    assert dev.read() == {"right_trigger": 0.0} and dev.name == "A"
+    a.raw = {"right_trigger": 0.0}
     dev.read()
     a.raw = {"right_trigger": 1.0}
     assert keys.tick((), (), dev, 0.1).go == 1.0 and not keys.lost
     a.raw = None
+    b.raw = {"b": 0.0}
     dev.read()
     b.raw = {"b": 1.0}
     assert dev.read() == {"b": 1.0} and dev.name == "B"
@@ -197,6 +199,7 @@ def test_pulled_out_and_back():
 def test_another_program_in_front():
     front = [True]
     a, b, dev = two(in_front=lambda: front[0])
+    a.raw = {"right_trigger": 0.0}
     dev.read()
     a.raw = {"right_trigger": 1.0}
     assert dev.read() == a.raw
@@ -205,23 +208,68 @@ def test_another_program_in_front():
     b.raw = {"right_trigger": 1.0}                                      # a game that is played with B meanwhile
     assert dev.read() == {}
     front[0] = True
-    a.raw = {}
-    assert dev.read() == {} and dev.name == "A"
+    for _ in range(3):                                                  # still held when the app is back: first let go
+        assert dev.read() == {"right_trigger": 0.0} and dev.name == "A"
+    a.raw = {"right_trigger": 0.0}
+    dev.read()
+    a.raw = {"right_trigger": 1.0}
+    assert dev.read() == a.raw
+
+
+REST_AT = [{"right_trigger": 0.12}, {"left_x": -0.3}, {"right_x": -0.26, "left_x": 0.2}, {"left_trigger": 0.34}, {"right_trigger": 1.0},
+           {"right_x": 0.5}, {"left_bumper": 1.0}]
+
+
+@pytest.mark.parametrize("rest", REST_AT)
+@pytest.mark.parametrize("kind", drive_models.kinds())
+def test_a_worn_controller_never_drives_by_itself_and_still_works(kind, rest):
+    """The independent reader's faults 1 and 3: a part that rests beside its middle, or is stuck, moves nothing – and does not
+    make the rest of the controller dead."""
+    a = DD.MadeUp(PARTS, {p.name: rest.get(p.name, 0.0) for p in PARTS})
+    dev = DD.Devices([a.look])
+    keys = ControlsMap(drive_models.make(kind).axes)
+    for _ in range(60):
+        assert not keys.touched(dev)
+        assert keys.tick((), (), dev, 1 / 60).axes() == (0.0,) * 4
+    stuck = "right_trigger" in rest
+    go = "left_trigger" if stuck else "right_trigger"
+    a.raw = {**a.raw, go: 1.0}
+    assert keys.touched(dev)
+    for _ in range(20):
+        c = keys.tick((), (), dev, 1 / 60)
+    assert abs(c.go) > 0.1 and c.steer == c.side == c.spin == 0.0
+    v = {}
+    a.raw = {**a.raw, go: 0.0}                                          # let go: a lever stays, nothing creeps on
+    keys.tick((), (), dev, 1 / 60)
+    v = keys.value["go"]
+    for _ in range(600):
+        keys.tick((), (), dev, 1 / 60)
+    assert keys.value["go"] == v
+
+
+def test_a_trigger_that_was_held_a_little_at_the_start():
+    a = DD.MadeUp(PARTS, {"right_trigger": 0.3, "left_y": 0.3})
+    dev = DD.Devices([a.look])
+    assert dev.read() == {"right_trigger": 0.0, "left_y": 0.0}
+    a.raw = {"right_trigger": 0.0, "left_y": 0.0}                       # let go: no pull the other way
+    assert dev.read() == {"right_trigger": 0.0, "left_y": 0.0}
+    a.raw = {"right_trigger": 0.4, "left_y": -1.0}
+    assert dev.read() == {"right_trigger": 0.4, "left_y": -1.0}
 
 
 def test_a_source_that_fails_leaves_the_others():
-    a = DD.MadeUp(PARTS, {"a": 1.0})
+    a = DD.MadeUp(PARTS, {"a": 0.0})
 
     def bad():
         raise RuntimeError("x")
     dev = DD.Devices([bad, a.look])
-    assert [d for d, _r in dev.look()] == [a] and dev.read() == {}
+    assert [d for d, _r in dev.look()] == [a] and dev.read() == {"a": 0.0}
 
 
 # ------------------------------------------------------------------------------------------------ what starts a drive
 
 def test_asking_whether_it_is_touched_changes_nothing():
-    a = DD.MadeUp(PARTS, {})
+    a = DD.MadeUp(PARTS, {p.name: 0.0 for p in PARTS})
     dev = DD.Devices([a.look])
     keys = ControlsMap({"go": Axis("lever"), "steer": Axis("return")})
     keys.set({"go": 0.6})
@@ -246,7 +294,7 @@ def test_asking_whether_it_is_touched_changes_nothing():
 @pytest.mark.parametrize("kind", drive_models.kinds())
 def test_every_kind_starts_and_steers_with_a_controller(kind):
     keys = ControlsMap(drive_models.make(kind).axes)
-    a = DD.MadeUp(PARTS, {})
+    a = DD.MadeUp(PARTS, {p.name: 0.0 for p in PARTS})
     dev = DD.Devices([a.look])
     dev.read()
     a.raw = {"right_trigger": 1.0, "left_x": -1.0}
@@ -292,11 +340,13 @@ def test_every_function_takes_every_half_and_keeps_the_others(function):
 def test_a_stick_taken_apart_steers_as_before():
     b = pad_binding()
     c = DD.put(DD.put(b, "steer+", "left_x-", PARTS), "steer-", "left_x+", PARTS)
-    for x in (-1.0, -0.6, -0.16, -0.1, 0.0, 0.1, 0.4, 1.0):
+    for x in (-1.0, -0.6, -0.26, -0.1, 0.0, 0.1, 0.4, 1.0):
         assert c.value("steer", {"left_x": x}) == pytest.approx(b.value("steer", {"left_x": x}))
         assert DD.level(b, "steer+", {"left_x": x}) == pytest.approx(max(0.0, b.value("steer", {"left_x": x})))
+    assert c != b and DD.same(c, b) and DD.same(b, c)                   # said in two ways: Reset has nothing to do
     turned = DD.put(DD.put(b, "steer+", "left_x+", PARTS), "steer-", "left_x-", PARTS)
-    assert turned.value("steer", {"left_x": 1.0}) == 1.0
+    assert turned.value("steer", {"left_x": 1.0}) == 1.0 and not DD.same(turned, b)
+    assert not DD.same(DD.put(b, "stop", "x+", PARTS), b) and not DD.same(DD.with_dead_zone(b, PARTS, 0.3), b)
 
 
 def test_what_cannot_be_is_refused_in_words():
@@ -351,7 +401,8 @@ def test_a_broken_file_is_put_aside(tmp_path, text):
 def test_a_file_with_nonsense_in_it_never_stops_the_app(tmp_path):
     path = tmp_path / DD.FILE_NAME
     path.write_text(json.dumps({"format": DD.FORMAT, "version": 7, "devices": {
-        "pad": {"axes": {"go": [{"name": "right_trigger", "dead": "x", "end": None}, 5], "nose": 1}, "stop": 4, "turn": "far"},
+        "pad": {"axes": {"go": [{"name": "right_trigger", "dead": "x", "end": None, "rest": 10 ** 400}, 5], "nose": 1}, "stop": 4,
+                "turn": 10 ** 400},
         "other": 5, "third": {"axes": []}}}))
     own, said = DD.load(str(path))
     assert set(own) == {"pad"} and said == "" and own["pad"].value("go", {"right_trigger": 1.0}) == 1.0

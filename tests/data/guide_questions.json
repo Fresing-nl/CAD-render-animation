@@ -308,6 +308,8 @@
  ["drive it myself with the arrow keys", ["drive-live"]],
  ["steer a truck with the keyboard", ["drive-live"]],
  ["drive a stretch again", ["drive-takes"]],
+ ["drive with an xbox controller", ["drive-controller"]],
+ ["the stick turns the car while I hold nothing", ["drive-controller"]],
  ["turn the headlights on", ["vehicle-lamps"]],
  ["how many lamps light the ground", ["vehicle-lamps"]],
  ["move a pose to another time on the time line", ["keys-on-the-time-line"]],

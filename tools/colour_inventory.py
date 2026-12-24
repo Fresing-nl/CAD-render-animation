@@ -286,6 +286,8 @@ PLACES = {
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),
+    B + "devices.py": row("Settings > Controllers (task 0846e): `wrap(alert=True)` when the own settings file cannot be read or written",
+        "Settings window", "no", FINE, "Theme-driven alert red, as every problem line; the moving bars are Blender's own."),
     B + "ops_drive_live.py": row("Drive it yourself (task 0846d): the keys, speed and words on the hover pick's dark box in white / grey, a pressed key in "
         "the highlight's line colour with dark ink, a refusal amber", "on the 3D view", "no", ASKS,
         "Asks ui_colours.palette() at every draw."),

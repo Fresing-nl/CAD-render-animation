@@ -29,6 +29,7 @@ STOP_KEY, FINE_KEY = "SPACE", "SHIFT"
 BEHAVIOURS = ("pedal", "lever", "return", "hold")
 DEVICE_KINDS = ("keys", "pad", "wheel")
 FINE = 0.5                                   # Shift: half of everything
+STICK_DEAD = 0.25                            # a stick's dead zone: Microsoft's own numbers for its controllers are 0.24 and 0.265
 TOUCHED = 0.05                               # an axis of a device this far from its rest starts a drive
 
 
@@ -36,7 +37,7 @@ def _num(v) -> float:
     """A raw number made safe: not a number = 0."""
     try:
         v = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
     return v if math.isfinite(v) else 0.0
 
@@ -123,7 +124,10 @@ def _kept(name: str, v):
     """A stored value of a ``Channel``, None when it is not what belongs there."""
     if name in ("name", "both"):
         return v if isinstance(v, str if name == "name" else bool) else None
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+    try:
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+    except OverflowError:                                         # (a whole number of 400 digits)
+        return None
 
 
 @dataclass
@@ -168,8 +172,8 @@ class Binding:
 def pad_binding() -> Binding:
     """A game controller: left stick = steer, the triggers = go, right stick = side, the bumpers = spin."""
     return Binding(axes={"go": (Channel("right_trigger", dead=0.05), Channel("left_trigger", dead=0.05)),
-                         "steer": (Channel("left_x", end=-1.0, dead=0.15, both=True, curve=1.5), None),
-                         "side": (Channel("right_x", end=-1.0, dead=0.2, both=True), None),
+                         "steer": (Channel("left_x", end=-1.0, dead=STICK_DEAD, both=True, curve=1.5), None),
+                         "side": (Channel("right_x", end=-1.0, dead=STICK_DEAD, both=True), None),
                          "spin": (Channel("left_bumper"), Channel("right_bumper"))},
                    stop="a", fine="b")
 
