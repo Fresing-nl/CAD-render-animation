@@ -108,6 +108,9 @@ Tick **Real sun for this place**: paste a map link or type coordinates, a date a
 - **Model:** Opus · Medium was right. No subagents. **Runs:** two full runs. 51449501634: three pieces red, all from this task's paperwork (the tour stop's title over 32
   letters, the guide text in a file of its own instead of the section's, the step dump not written again). 51459752028 with
   `main` 0.2.658 merged in: green after one job was run again.
+- **Sent back once** (24 Dec 03:57, a conflict in `states.py`): `main` had given the vessel's work a trail on the lines beside
+  the real sun's. Both kept, the shared lists written again (`--settle`), nothing else changed. A third full run on the
+  merged code: 51620369957 (still going when this line was written).
 - **Seen, not from this task:** the real-app test `startupdate` (What's new after an update) stopped at its 10 minutes in the
   second run; its job took 6 – 11 min on eight runs that evening (0583d recorded 475 s). It needs a split or fewer sets soon.
 
