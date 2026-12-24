@@ -27,6 +27,7 @@ from ..demo_model.geom import Asm, Part
 from . import classes as C
 from . import common as K
 from . import details as D
+from . import equipment as E
 from . import hooks as H
 from . import truck as TR
 from . import truck_gear as GEAR
@@ -424,6 +425,7 @@ class Boom:
         self.fork_y = self.lug_y + 20.0
         self.sweep = 0.55 * c.boom_h                   # the outer boom's round foot turns within this of the pin
         self.sec = Section(c.boom_w, c.boom_h, light)
+        self.o2 = self.p2 + 0.5 * c.boom_h * self.no   # the outer boom's box: its middle over the knuckle pin (task 0833e)
         self.hose = round(0.035 * c.boom_w + 9.0, 1)
 
 
@@ -483,36 +485,64 @@ def _outer_boom(mb: Asm, B: Boom) -> Asm:
     q2 = np.array(B.kc["rod_pin"]["point"])
     r2 = B.kc["fit"]["rod_r"]
     wall = 0.05 * w
-    front = c.outer_len - 300.0
-    tube = B.sec.tube(p2, uo, no, 0.0, front, 0.0, wall)
+    front = c.outer_len - B.p["ext_back"][0]
+    o2 = B.o2
+    tube = B.sec.tube(o2, uo, no, 0.0, front, 0.0, wall)
     # the round foot keeps the tube's inside free from just behind the retracted extensions (task 0214: extension 1
     # ran 17-54 mm into a solid foot)
     foot = g.cut(g.cyl(B.sweep - 20.0, w, p2 - np.array([0.0, w / 2, 0.0]), (0, 1, 0)),
-                 K.solid_box(p2, uo, no, 2.2 * pin_r + 40.0, B.sweep + 10.0, w - 2 * wall, h - 2 * wall))
+                 K.solid_box(o2, uo, no, 2.2 * pin_r + 40.0, B.sweep + 10.0, w - 2 * wall, h - 2 * wall))
     # the lever the knuckle cylinder pushes: two plates from its pin down to the foot and forward along the top
     dist = float(np.linalg.norm(q2 - p2))
     down = K.unit(p2 - q2)
     r = 1.3 * r2
     fwd = min(0.95 * h, 0.40 * front)
-    top = dist - h / 2 + 8.0                           # from the pin to just under the boom's top plate
-    hole = None if B.light else (0.13 * h, 0.66 * top, 0.30 * fwd)
+    top = dist - h + 8.0                               # from the pin to just under the boom's top plate
+    hole = None if B.light else (0.09 * h, 0.72 * top, 0.36 * fwd)
     lever = _ears(q2, down, uo, r, r, fwd, top, 1.6 * r2 + 10.0, 40.0, 0.45 * r2 + 1.0, hole)
     lever += K.lug_pair(q2, p2 - q2, 1.6 * r2 + 10.0, 40.0, r, dist, 0.45 * r2 + 1.0)
     pieces = [tube, foot]
     if not B.light:
-        pieces.append(g.cut(B.sec.solid(p2, uo, no, front - 55.0, front, -10.0), B.sec.solid(p2, uo, no, front - 60.0, front + 5.0, wall, 0.0)))
+        pieces.append(g.cut(B.sec.solid(o2, uo, no, front - 55.0, front, -10.0), B.sec.solid(o2, uo, no, front - 60.0, front + 5.0, wall, 0.0)))
     if not B.light:                                    # the lever's plates open out only over the boom's inside, never in it
-        free = B.sec.solid(p2, uo, no, 2.2 * pin_r + 40.0, front, wall, 0.0)
+        free = B.sec.solid(o2, uo, no, 2.2 * pin_r + 40.0, front, wall, 0.0)
         lever = [g.cut(x, free) for x in lever]
     else:
-        lever = [g.cut(x, B.sec.solid(p2, uo, no, 2.2 * pin_r + 40.0, front, wall)) for x in lever]
+        lever = [g.cut(x, B.sec.solid(o2, uo, no, 2.2 * pin_r + 40.0, front, wall)) for x in lever]
     shape = g.cut(K.one(*pieces, *lever), K.pin_across(p2, pin_r + 1.0, B.lug_y))
     ext = Extensions(B, wall)
     shape = ext.dress(shape, 0)
     K.put(ob, Part("OUTER BOOM", shape, K.BOOM_YELLOW))
     K.put(ob, Part("CYLINDER PIN", K.pin_across(q2, 0.45 * r2, 0.8 * r2 + 57.0), K.STEEL))
     ext.add(ob)
+    _winch(ob, B, ext)
     return ob
+
+
+def _winch(ob: Asm, B: Boom, ext) -> None:
+    """The rope winch on the outer boom: two plates up beside the extension cylinders, the drum just inside the one the app
+    draws, its motor."""
+    c, uo, no = B.c, B.uo, B.no
+    p = B.p
+    wr, w = p["winch"][2], p["winch_w"]
+    at = np.array([p["winch"][0], 0.0, p["winch"][1]])
+    y = w / 2 + 62.0                                   # outside the drawn drum's flanges and their spokes
+    t = max(10.0, 0.03 * c.boom_w)
+    high = float((at - B.p2) @ no) - c.boom_h          # over the box's top
+    a = float((at - B.p2) @ uo)
+    foot = min(1.3 * wr, a - 40.0)
+    prof = D.convex([(-6.0, a - foot), (-6.0, a + foot)] + [(high + u, a + v) for u, v in D.ring(0.62 * wr, n=16)])
+    m = lambda y0: g.Frame(B.p2 + c.boom_h * no + np.array([0.0, y0, 0.0]), no, np.cross(no, uo))            # noqa: E731
+    base = np.cross(no, uo)                            # (across: +y or -y)
+    s = float(base[1])
+    plates = [g.prism(prof, t, m(y0)) for y0 in ((y if s > 0 else y + t), (-y - t if s > 0 else -y))]
+    tie = K.solid_box(B.p2, uo, no, a + 0.55 * foot, a + 0.55 * foot + 1.6 * t, 2 * (y + 0.5 * t), 1.6 * t, dn=c.boom_h + 0.86 * (high - p["winch_full"]))
+    K.put(ob, Part("WINCH STAND", K.one(*plates, tie), K.BOOM_YELLOW))
+    K.put(ob, Part("HOIST WINCH DRUM", g.cyl(wr - 2.0, 2 * y - 2.0, tuple(at - np.array([0.0, y - 1.0, 0.0])), (0, 1, 0)), K.STEEL))
+    gr = 0.50 * wr
+    motor = [(0, 0), (gr, 0), (gr, 0.5 * wr), (0.7 * gr, 0.55 * wr), (0.7 * gr, 0.95 * wr), (0, 0.95 * wr)]
+    K.put(ob, Part("HOIST WINCH DRIVE", g.revolve(motor if not B.light else [(0, 0), (gr, 0), (gr, 0.9 * wr), (0, 0.9 * wr)],
+                                                  tuple(at + np.array([0.0, y + t + 0.5, 0.0])), (0, 1, 0)), K.COUNTERWEIGHT))
 
 
 class Extensions:
@@ -520,19 +550,19 @@ class Extensions:
     bracket of section k - 1, its rod's end at section k's. Two side by side, the next pair above: a bracket is only as
     high as its own two cylinders, so the ones further out pass over it."""
 
-    STEP = 30.0                    # a section's front end past the one round it (extensions in)
+    STEP = 30.0                    # a section's rear end, from one to the next
     BR = 18.0                      # a bracket's thickness
 
     def __init__(self, B: Boom, wall: float):
         self.B = B
-        c, h, w = B.c, B.c.boom_h, B.c.boom_w
-        self.front = c.outer_len - 300.0
-        self.ewall, self.gap = max(6.0, 0.025 * w), 10.0
-        self.d = [0.0]                                 # how much smaller section k is, all round
-        for k in range(1, c.extensions + 1):
-            self.d.append(self.d[-1] + (wall if k == 1 else self.ewall) + self.gap)
+        c, h = B.c, B.c.boom_h
+        s = C.extension_sizes(c)
+        self.ends = [c.outer_len - v for v in B.p["ext_back"]]      # every section's front end (extensions in)
+        self.front = self.ends[0]
+        self.ewall, self.gap = s["ewall"], s["gap"]
+        self.d = s["d"]                                # how much smaller section k is, all round
         self.wall = wall
-        self.rb = max(18.0, 0.10 * w)
+        self.rb = s["rb"]
         self.rr = 0.60 * self.rb
         self.len = c.ext_stroke + 5.0 * self.rb
         # room behind the front bracket: the lever's foot on top of the boom, then the barrels
@@ -551,7 +581,7 @@ class Extensions:
         B = self.B
         if not self.on:
             return shape
-        a1 = self.front + k * self.STEP
+        a1 = self.ends[k]
         n = B.c.extensions
         add, holes = [], []
         for j in (k, k + 1):
@@ -560,9 +590,9 @@ class Extensions:
             y, up = self.at(j)
             hi = up + self.rb + 4.0
             lo = B.c.boom_h / 2 - self.d[k] - 0.5 * (self.wall if k == 0 else self.ewall)
-            add.append(K.solid_box(B.p2, B.uo, B.no, a1 - self.BR, a1, 2 * self.rb + 11.9, hi - lo, dn=0.5 * (hi + lo), dy=-y))
+            add.append(K.solid_box(B.o2, B.uo, B.no, a1 - self.BR, a1, 2 * self.rb + 11.9, hi - lo, dn=0.5 * (hi + lo), dy=-y))
             if j == k + 1:
-                c = B.p2 + (a1 - self.BR - 1.0) * B.uo + up * B.no + np.array([0.0, y, 0.0])
+                c = B.o2 + (a1 - self.BR - 1.0) * B.uo + up * B.no + np.array([0.0, y, 0.0])
                 holes.append(g.cyl(self.rr + 3.0, self.BR + 2.0, c, B.uo))
         s = K.one(shape, *add)
         if not holes:
@@ -573,14 +603,14 @@ class Extensions:
 
     def add(self, ob: Asm) -> None:
         B, c = self.B, self.B.c
-        p2, uo, no, light = B.p2, B.uo, B.no, B.light
+        p2, uo, no, light = B.o2, B.uo, B.no, B.light
         h, w = c.boom_h, c.boom_w
-        rs = B.p["sheave_r"]
+        rs = B.p["head_sheave_r"]
         parent = ob
         for k in range(1, c.extensions + 1):
             d, wall = self.d[k], self.ewall
-            a1 = self.front + k * self.STEP
-            a0 = a1 - (c.outer_len - 2.2 * B.pin_r - 300.0) + k * self.STEP
+            a1 = self.ends[k]
+            a0 = 2.2 * B.pin_r + 2 * k * self.STEP
             ext = Asm(f"EXTENSION {k}.ASM")
             K.put(parent, ext)
             last = k == c.extensions
@@ -596,15 +626,15 @@ class Extensions:
             if last:
                 for q in tip_parts:
                     K.put(ext, q)
-                K.hook_tree(ext, B.tip, rs, B.p["d0"], c.block_h, max(5.0, 0.04 * rs), H.spec_of(c), swings=2, light=light)
+                K.hook_tree(ext, B.tip, rs, B.p["d0"], c.block_h, max(5.0, 0.04 * rs), H.spec_of(c), swings=2, light=light, fixed_end=True)
             parent = ext
 
     def _barrel(self, k: int):
         """Cylinder k's barrel, its front end on the bracket's back."""
         B = self.B
         y, up = self.at(k)
-        a = self.front + (k - 1) * self.STEP - self.BR
-        p0 = B.p2 + (a - self.len) * B.uo + up * B.no + np.array([0.0, y, 0.0])
+        a = self.ends[k - 1] - self.BR
+        p0 = B.o2 + (a - self.len) * B.uo + up * B.no + np.array([0.0, y, 0.0])
         L, rb, rr = self.len, self.rb, self.rr
         if B.light:
             s = g.cyl(rb, L, p0, B.uo)
@@ -618,41 +648,61 @@ class Extensions:
             return
         B = self.B
         y, up = self.at(k)
-        a1 = self.front + k * self.STEP - self.BR
-        a0 = self.front + (k - 1) * self.STEP - self.BR - B.c.ext_stroke - 2.0 * self.rb
-        c = B.p2 + a0 * B.uo + up * B.no + np.array([0.0, y, 0.0])
+        a1 = self.ends[k] - self.BR
+        a0 = self.ends[k - 1] - self.BR - B.c.ext_stroke - 2.0 * self.rb
+        c = B.o2 + a0 * B.uo + up * B.no + np.array([0.0, y, 0.0])
         K.put(asm, Part("EXTENSION ROD", g.cyl(self.rr, a1 - a0 - 0.2, c, B.uo), K.CHROME))
 
+    def _tie(self, far: float, R: float, d: float) -> tuple:
+        """Where the bar over the sheaves goes, (no, uo) from their axle: clear of the rope that comes down from the roller."""
+        B, q = self.B, self.B.p["rollers"][0]
+        v = np.array([q["at"][0], 0.0, q["at"][1]]) - B.tip
+        cx, cz, rr = float(v @ B.uo), float(v @ B.no), q["r"]                         # the roller's middle, the rope's bend
+        D = math.hypot(cx, cz)
+        n = math.atan2(cz, cx) - math.acos(max(-1.0, min(1.0, (R - rr) / D)))            # the straight's normal, front side
+        spots = [(far * math.sin(math.radians(a)), far * math.cos(math.radians(a))) for a in (70.0, 85.0, 100.0, 55.0, 115.0, 40.0)]
+        gap = lambda z, x: abs(x * math.cos(n) + z * math.sin(n) - R) - 1.05 * d                             # noqa: E731
+        return next((q_ for q_ in spots if gap(*q_) > 4.0), max(spots, key=lambda q_: gap(*q_)))
+
     def _tip(self, tube, a1: float, w: float, h: float, rs: float) -> tuple:
-        """The head: two plates round the hook's sheave that taper from the last section, a guard over the sheave."""
+        """The head (task 0833e): a back plate on the last section, two cheeks outside the sheaves and the rope's fixed end
+        down to their pin under the boom, a bar that keeps the rope on the sheaves, the rope's roller on top."""
         B = self.B
-        p2, uo, no, tip = B.p2, B.uo, B.no, B.tip
-        ln = float((tip - p2) @ uo) - a1
-        nose = min(0.8 * rs, 0.40 * h)
-        plates = []
-        for s in (-1, 1):
-            y = s * (0.2 * w + 12.5)
-            plates.append(_plate(_ear(nose, 0.42 * h, 0.42 * h, ln), tip, no, -uo, y - 12.5, y + 12.5))
-        # task 0425: the tip sheave reached back into the tip's cross block and the extension (30–92 mm): both are cut
-        # round it, 5 mm clear, and the extension round the tip
-        room = g.cyl(rs + 5.0, 0.4 * w - 2.0, tip - np.array([0.0, 0.2 * w - 1.0, 0.0]), (0, 1, 0))
-        sheave = K.sheave_part("TIP SHEAVE", tip, rs, 0.3 * w)
-        pieces = [*plates, K.solid_box(p2, uo, no, a1, a1 + 40.0, 0.4 * w + 49.0, 0.79 * h)]
-        if not B.light:
-            # the plates' bosses and a bar that keeps the rope on the sheave
-            for s in (-1, 1):
-                y0 = 0.2 * w + 24.0 if s > 0 else -0.2 * w - 36.0
-                pieces.append(g.cyl(0.36 * nose, 12.0, (tip[0], y0, tip[2]), (0, 1, 0)))
-            rg = max(6.0, 0.06 * rs)
-            back, low = math.cos(math.radians(28.0)), math.sin(math.radians(28.0))         # behind and under the axle
-            R = rs + 6.0 + rg
-            if R * back < ln - rg and R * low + rg < nose + (0.42 * h - nose) * R * back / ln:
-                pieces.append(K.pin_across(tip - R * back * uo - R * low * no, rg, 0.2 * w + 5.0))
-        shape = g.cut(K.one(*pieces), room, sheave.shape)          # (its hub sits in the plates)
-        tube = g.cut(tube, shape, room)
-        if g.solids(shape) != 1:
-            shape = K.largest(shape)
-        return [Part("BOOM TIP", shape, K.BOOM_YELLOW), sheave], tube
+        c, o2, uo, no, tip = B.c, B.o2, B.uo, B.no, B.tip
+        s = H.spec_of(c)
+        d = s.rope_d
+        gi, t, r_ax, ts = H.tip_sizes(c, s)
+        low = self.d[c.extensions]                      # the last section's underside over the line to the sheaves
+        plate = K.solid_box(o2, uo, no, a1, a1 + 16.0, 2 * (gi + t), h)
+        back = c.outer_len - a1
+        ro = max(0.62 * rs, 2.3 * r_ax)
+        # in the plane (no, uo) from the sheaves' axle
+        far = rs + 8.0 + 0.6 * d
+        tie = self._tie(far, s.head_r, d)
+        prof = D.convex([(low + 0.04 * h, -back + 15.0), (low + 0.80 * h, -back + 15.0)] + D.ring(ro, n=20) + D.ring(1.5 * d, tie, 10))
+        across = np.cross(no, uo)
+        side = float(across[1])
+        cheeks = []
+        for y0 in (gi, -gi - t):
+            cheeks.append(g.prism(prof, t, g.Frame(tip + np.array([0.0, y0 if side > 0 else y0 + t, 0.0]), no, across)))
+        # (over the sheaves, not where the rope's end hangs plumb beside them and swings past it)
+        far_y = gi + 2.0 if s.kind == "ball" else (s.heads - 1) / 2 * s.head_pitch + s.dead - 2.1 * d
+        bar = g.cyl(0.55 * d, gi + 2.0 + far_y, tip + tie[0] * no + tie[1] * uo - np.array([0.0, gi + 2.0, 0.0]), (0, 1, 0))
+        shape = g.cut(K.one(plate, *cheeks, bar), K.pin_across(tip, r_ax + 0.5, 2 * gi + 4 * t))
+        out = [Part("BOOM TIP", K.largest(shape), K.BOOM_YELLOW)]
+        out.append(Part("TIP SHEAVE PIN", K.pin_across(tip, r_ax, gi + t + 2.0 + ts + 8.0), K.STEEL))   # its ends carry the fixed hook
+        M = g.Frame(tip, (1, 0, 0), (0, 1, 0))
+        for k in range(s.heads):
+            y = (k - (s.heads - 1) / 2) * s.head_pitch
+            sh = H.sheave_shape(s.head_r, d, 0.82 * s.head_pitch, r_ax + 0.4, 0, B.light, tip=s.head_r + 0.84 * d)
+            out.append(Part("TIP SHEAVE", g.xform(sh, g.T(0, y, 0) @ M), K.STEEL))
+        tmp = Asm("ROLLER")
+        foot = [tuple((o2 + (a1 + u) * uo + v * no)[[0, 2]]) for u, v in ((4.0, 0.15 * h), (12.0, 0.15 * h), (4.0, 0.46 * h), (12.0, 0.46 * h))]
+        K.guide_rollers(tmp, B.p, B.p["head_joint"], d, lambda _q: foot, 1, B.light)
+        for part, _u, W, *_ in g.walk(tmp):
+            if isinstance(part, Part):
+                out.append(Part(part.name, g.xform(part.shape, W), part.color))
+        return out, tube
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -714,12 +764,12 @@ def _hoses(col: Asm, mb: Asm, ob: Asm, B: Boom, cr: float, drop: float) -> None:
             continue
         y_o = y_k + wa + 1.0
         K.put(ob, _swivel("HOSE SWIVEL", p2, s, y_o, r, wa))
-        front = c.outer_len - 300.0 - 80.0
+        front = c.outer_len - B.p["ext_back"][0] - 80.0
         a_in2 = max(1.05 * h, 2.4 * pin_r + 7 * d)
         if front - a_in2 < 300.0:
             continue
         for k in range(2):
-            lev = -0.06 * h - k * lane
+            lev = 0.44 * h - k * lane
             f1 = p2 + (r + 0.3) * uo + (y_o + 2.0 + 0.75 * d + k * lane) * S
             far = 1.3 * lane * k
             g1 = p2 + (a_in2 + far) * uo + lev * no + y_side * S
@@ -729,6 +779,26 @@ def _hoses(col: Asm, mb: Asm, ob: Asm, B: Boom, cr: float, drop: float) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+
+def _fixed_hook(tr: Asm, c: C.Knuckle, t, light: bool) -> None:
+    """STOWED FIXED HOOK.ASM on its side on the bed: what is seen while the rope's hook is in use (the app shows this one or
+    the one on the boom's end: ``blender/lifting_hook_choice``)."""
+    s = H.spec_of(c)
+    gi, tk, r_ax, ts = H.tip_sizes(c, s)
+    half = gi + tk + 2.0 + ts + max(4.0, 0.5 * ts) * 1.8 + 1.0
+    zf = t.deck + 104.0
+    x, y = (t.free if t.free else (t.bed_x0 + 200.0, 0.0))
+    x += 0.9 * H.fixed_hook_size(s)
+    M = g.T(x, y, zf + half + 1.0) @ np.array([[0, 0, 1.0, 0], [-1.0, 0, 0, 0], [0, -1.0, 0, 0], [0, 0, 0, 1.0]])
+    fx = Asm("STOWED FIXED HOOK.ASM")
+    K.put(tr, fx, M)
+    for p, m in H.fixed_hook(c, light, "STOWED HOOK"):
+        K.put(fx, p, m)
+    w = 1.6 * s.head_r                                  # on two timbers: under the bowl and under the straps
+    a = H.fixed_hook_size(s)
+    for at, up in ((-0.30 * a, half - 0.32 * a), (0.76 * s.height, half - gi - tk - 4.0 - ts)):      # (2 mm under the nameplate)
+        K.put(tr, Part("HOOK TIMBER", g.box(0.0, 0.0, 0.0, 60.0, w, up), GEAR.WOOD), g.T(x + at - 30.0, y - w / 2, zf + 0.5))
+
 
 def build(c: C.Knuckle, light: bool = False):
     """The crane's tree and its layout. ``light``: the same crane with few triangles."""
@@ -749,6 +819,8 @@ def build(c: C.Knuckle, light: bool = False):
              base_half=0.275 * W, bed_x0=max(p["out_x"][0] + 600.0, base_r + 60.0), pad_top=p["pad_z0"] + 0.12 * pad_r, pad_r=pad_r,
              light=light, moment=c.moment)
     TR.truck(tr, t)
+    if len(E.hook_blocks(c)) > 1:                      # the hook without rope lies on the bed until it is hung on
+        _fixed_hook(tr, c, t, light)
     _base(tr, c, p, cr, light)
     _stabilisers(root, c, p, light)
     col = _column(root, c, L, cyl, cr, light)
@@ -762,4 +834,12 @@ def build(c: C.Knuckle, light: bool = False):
         bar, rod = _cylinder(cy["barrel"][0], cy["rod"][0], cy["barrel_pin"]["point"], cy["rod_pin"]["point"], cy["fit"], out, light)
         K.put(root, bar)
         K.put(root, rod)
+    if len(E.hook_blocks(c)) > 1:                      # … and hung on the ends of the tip's axle, plumb beside the falls
+        s = H.spec_of(c)
+        swing = next(n for n, *_r in g.walk(root) if isinstance(n, Asm) and n.name == "HOOK SWING 2.ASM")
+        fx = Asm("FIXED HOOK.ASM")
+        K.put(swing, fx)
+        for q, m in D.upright([(q, g.T(p["tip"][0], 0.0, p["tip"][2] - s.height) @ m) for q, m in H.fixed_hook(c, light)]):
+            K.put(fx, q, m)
+    K.seat(root)
     return root, L

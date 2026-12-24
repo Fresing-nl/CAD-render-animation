@@ -27,9 +27,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | colour, color, recolour, change colour, colour of a part, paint, repaint, type the colours, colours in words | #looks, #material-picker, #faces, #looks-words |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
+| fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
 | hall, shed, building, factory hall, walls, wall, draw walls, draw the walls of my hall | #workshop |
+| ship, vessel, boat, paint the ship, hull colour, red ship, ship's name, helideck, lifeboat, bulwark, funnel, ship's crane, bridge aft, another ship | #ship-setup |
 | parked cars, vans, forklift on the quay, fence, clutter, empty quay, fewer, fewer things, less on the quay | #quay-things |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
@@ -66,6 +68,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
 | polyhaven, ambientcg, ambient cg, free hdri, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
@@ -127,6 +130,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |
+| orbit, loop, push in, zoom in, pull out, crane shot, hero shot, slide past, top down, camera preset, ready made camera, endless video, repeats without a jump, camera goes round the machine | #camera-moves |
 | camera flying around the machine, fly, flying, fly around, camera flight, drone shot, camera move, camera moving | #camera-path, #how-camera-move |
 | where is my video, where did my video go, output folder, my renders, finished video, saved video, output | #renders-folder |
 | new version, revision, new revision of the step, changed step file, new version of the step file, new step file | #update-model, #how-new-revision |
@@ -136,6 +140,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colour, customer color, client colour, ral colour of the customer | #how-customer-colour, #schemes |
 | company logo on the machine, sticker, our logo, logo on the machine, aufkleber | #how-customer-logo, #decals |
 | vessel at work step, vessel work step, the vessel step, step of the vessel at work | #vessel-work-step |
+| wake, trail, water behind the ship, turquoise water, churned water, calm lane, length of the wake | #vessel-work-trail |
 | second end, other end, last end, end of the lay, cable end over the stern, quadrant, quadrant lowering, second end lay | #second-end |
 | kabel, kabels, slang, slangen, sleepketting, kabelrups, schlauch, schläuche, kette, schleppkette | #cables, #hoses, #draw-chain |
 | render is black, black render, black picture, picture is black, video is black, black screen | #render-problems |
@@ -147,6 +152,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | seabed, sea floor, sea bottom, stones, boulders, gravel, mud, rock, seaweed, shells, scour | #ocean-floor |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
+| find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |
 | review, check my joints, does every joint move right, go through all joints, checked mark, tick off motions, test move, mark fell off, what did I check already, motions checklist | #review-motions |
 | try a limit, try another value, what if, test a limit without changing, put the old value back, apply or reset | #review-try |
 | accept a change, proposed by claude, what does the ai want to change, skip a proposal, accept all, ai changes my project | #review-proposed |
@@ -157,7 +163,12 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | picture not saved, did not save, render not saved, it didn't save, lost my render, output folder is empty, empty folder | #save-picture, #renders-folder |
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
 | car, truck, lorry, trailer, van, tyre, tire, wheels, steering, steer, axle, suspension, wishbone, strut, leaf spring, kingpin, Ackermann, drive a car, rolling wheels | #vehicles-on-wheels |
+| crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
+| springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
+| keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
+| cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
+| a joint that stops at its limit | #follow-curve |

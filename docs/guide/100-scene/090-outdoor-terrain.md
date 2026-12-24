@@ -22,10 +22,12 @@ stands level on a flat **pad** in the middle.
    The painted ground kinds show in the plain (solid) 3D view too, each in its swatch's colour.
 
 **The pad.** When the terrain is made, a flat concrete pad is laid under every machine, reaching **Pad margin**
-(2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. Brushes never
+(2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. The pad lies at the
+machine's feet: drag the machine up a hill, press **Fit the pad to the machine**, and the pad is made up there. Brushes never
 tilt the machine: next to the pad your ground blends into it. What the workshop makes itself never gets one. The
 line above **Fit the pad to the machine** says what is true: "No level pad yet", "The machine stands on its level pad"
-or "The machine has moved off its pad" – then press **Fit the pad to the machine**.
+or "The machine has moved off its pad" (or how far it stands over or under it) – then press **Fit the pad to the
+machine**.
 
 **Start with the place** ([more](#surroundings-first)). You can make the ground before there is a machine: **Fresing** > **Surroundings maker…**
 works in an empty project. The ground then has no pad ("No level pad yet – the first machine you import gets one").

@@ -60,7 +60,8 @@ def hook_of(scene, crane, F) -> LH.Hook:
     """The crane's hook, measured from its block's own mesh (any crane: built in, made, a supplier's)."""
     from . import lifting_wrap, logic, sheet
     data = lifting.item_at(lifting.path_of(crane)).data
-    name = data["rig"]["hook"]["assembly"]
+    from . import lifting_hook_choice as HC
+    name = HC.assembly(crane)                  # task 0833e: the rope's hook or the one fixed to the boom's end
     m = sheet.Model(scene, lifting.sheet_of(data), root=crane.root, prefix=lifting.prefix(crane))
     blocks = m.by_name.get(name, [])
     if not blocks:

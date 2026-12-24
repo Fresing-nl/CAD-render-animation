@@ -78,3 +78,9 @@ pl.to_data()                                              # {"terrain", "scatter
 | Countryside, 25 km² | 950 buildings, 94 roads (88.6 km), 30,800 trees | 31 s (goal 60) + 5 s to write its text |
 
 The countryside's terrain text is 19.5 MB in the project.
+
+## A measured sea bed (task 0873b)
+
+`make(..., coast=co)` in place of `ground=`: one ground joined from land heights and soundings (`core/place_nl.py`,
+`tasks/0873/COAST-NL.md`). The sea then stands at the chosen level and its bed keeps the measured heights; the classes'
+depths count only where nothing was measured. `Place.coast` is that ground; without `coast` nothing changes.

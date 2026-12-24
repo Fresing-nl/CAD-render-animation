@@ -46,11 +46,17 @@ def draw(context, box, col, scene, a, b) -> None:
         row = box.row(align=True)
         for m in modes:
             row.prop_enum(b, "camera_mode", m)
+    from .camera_move import move_menu                      # task 0854b: "Ready-made ▾"
+    move_menu(box, b)
     mode = b.camera_mode
     if mode == "ORBIT":
         split_props(box).prop(b, "orbit_angle", text="Turn")
     elif mode in ("CUT", "MOVE"):
-        split_props(box).prop(b, "camera", text="To camera")
+        col = split_props(box)
+        col.prop(b, "camera", text="To camera")
+        row = col.row()
+        row.active = mode == "MOVE"                         # (always drawn: the rows under it stay still)
+        row.prop(b, "cam_arc")
     elif mode == "RIDE":
         box.label(text="Ride on:")
         _pick_row(box, context, b.target_name, "Pick the part it rides on", "fresing.block_target")
@@ -143,9 +149,13 @@ def _check(scene, b) -> str:
     return "pick the part to keep in the middle first" if mode == "AIM" and not b.aim_uid else ""
 
 
-TIME_LINE = OnTimeLine(_role, ("camera",), check=_check)
+def _name(b) -> str:
+    return b.camera.name if b.camera_mode in ("CUT", "MOVE") and b.camera is not None else ""
+
+
+TIME_LINE = OnTimeLine(_role, ("camera",), check=_check, name_of=_name)
 
 KINDS = (Kind("CAMERA", 2, "Camera", "Cuts to a camera, flies to it, or turns around the model", "VIEW_CAMERA",
               label_of=label, instant=instant, bake=bake, draw=draw, draw_motion=draw_motion, add=add,
               time_line=TIME_LINE,
-              duplicate=duplicate),)
+              duplicate=duplicate, camera=lambda b: b.camera_mode),)

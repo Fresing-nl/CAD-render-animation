@@ -1,7 +1,7 @@
 # 0836 – Vehicles: lamps that work, many set-ups, placed and changed with a click (0836a – h)
 
 **Started by:** owner, 22 Dec 2026 (his words are at the top of the addition in `tasks/0826-vehicles-that-look-real.md`)
-**Order:** **a** now · then the owner's picks on 0826's page · **b** · **c, d, e, f** side by side (one owner per file) · **g** beside them once b's note is on `main` · **h** last
+**Order:** **a** done · **b**, the frame · then one task per type, c1 – f4, first **c1 and e1** (table under "How it goes on") · **g** beside them once b is on `main` · **h** last
 **Not:** driving, steering, paths (0598's picks) · the lifting cranes (0807) · parts to resize (0827: wheels come from one place, agree in b)
 
 ## Goal
@@ -118,41 +118,158 @@ of the lamp's mesh as the road. A camera cut by a timeline marker reaches the la
 5. Invented number plates in a plain European form, never a real one.
 6. **The van and the tractor of 0826** are the first two in it.
 
-# 0836c – Trucks: one cab family, many set-ups
+## Report – 0836b (23 Dec 2026)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits: 0836b · **Area:** new `core/vehicles/trucks.py`, `truck_bodies.py`
+**What is there.** `core/vehicles/` (the text of choices, what fits, legal sizes, random, paint, plates, the shape tools, a large van and a truck) and
+`blender/vehicles.py` (put down, change, remove, lamps, levels, logo, ready to drive). How to use it and add kinds: `tasks/0836/VEHICLE-API.md`.
+The van: doors closed / driver's door / open at the back, pallets, light bar. The truck: tractor or box, day / distribution / sleeper / high-roof cab, light bar,
+driver's door. Pictures: `tasks/img/0836b_day.jpg`, `0836b_lineup.jpg` (kinds held, the rest drawn by number), `0836b_dusk.jpg`, `0836b_company.jpg` (a made-up company).
 
-- **Cabs:** distribution (narrow, low), day, sleeper, high-roof sleeper, building-site (higher, steel bumper), crew cab.
-- **Chassis:** 4×2, 6×2 with lifting axle, 6×4, 8×4; side guards, tanks, spare wheel, mudguards.
-- **Bodies:** tractor · box with tail lift · curtain side · refrigerated · flat bed and drop side · tipper · hook lift with container · loader crane behind the cab or at the rear (shapes of 0807d) · tank · concrete mixer · container carrier · breakdown truck · road-works truck with arrow board.
-- Extras: roof bar with lamps, beacon, sun visor, air deflector, tool boxes.
+**0826's "not yet" points.** Against the measured outline: the van's nose and bumper within 40 mm (two slots, under the grille and in the lip, are 72 and
+96 mm deep), its roof within 32 mm; the tractor's front, roof and back wall within 24 mm, on the two steep roof corners 60 mm in height (under 30 mm square to the roof).
+The study's front doors swung into the cab: turned round, with a test.
 
-# 0836d – Trailers for trucks and cars
+**Measured (web machine, 4 cores, no graphics card).**
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits: 0836b · **Area:** new `core/vehicles/trailers.py`
+| | Van | Tractor | Box truck |
+| --- | --- | --- | --- |
+| Triangles near / light / far | 59,331 / 5,871 / 268 | 59,201 / 5,783 / 290 | 58,940 / 5,808 / 290 |
+| Made the first time | 5.5 s | 4.4 s | 4.8 s |
 
-- **Semi-trailers:** curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads (the owner's work: put the user's machine on it).
-- **Drawbar trailers:** two- and three-axle, curtain side, tipper, flat.
-- **Behind cars and vans:** small open box, twin-axle flat bed, closed box, car transporter, small excavator trailer, boat trailer, cable-drum trailer.
-- Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
+| Vehicles drawn by number | Shapes | Put down (shapes made or read) | A frame | Project file | More memory |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1.5 s | < 0.1 ms | 2.8 MB | 404 MB (Blender's render included) |
+| 50 | 9 | 16 s | 0.2 ms | 19 MB | 634 MB |
+| 200 | 14 | 25 s | 0.8 ms | 30 MB | 745 MB |
 
-# 0836e – Vans, pickups, SUVs, cars
+**Changed in 0836a's files:** `Lamp.ahead` (new last field) and its use in `blender/lamps.py` `_light`: a pair of headlamps shines as one light between them, and
+that stood inside a curved nose, so the road stayed dark.
 
-**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** waits: 0836b · **Area:** new `core/vehicles/cars.py`, `vans.py`
+**Not here:** a button, tour stop, PC-check line and guide (0836g), the 3D page (0836h; "2 vehicles" stands under what is left out).
+**Open:** how often a colour is seen: only the white and silver vans have a count behind them (Britain, 2012), the rest is an estimate. The plate form is unlike every ordinary
+series on the page read; Germany, Austria and Switzerland were not described there.
+**Model:** Opus · High, right for it (shapes, shading, sharing). **Subagents:** one, to read a web page; no independent tester (the second AI reviews after the merge).
 
-Vans in two lengths and two heights, closed, with windows, crew, chassis with box / tipper / flat bed; workshop fit-out behind open doors, roof rack, ladder. Pickup, crew-cab pickup. SUV small and large. Small car, hatchback, estate, saloon, electric without a grille. Seats and wheel seen through the glass.
+**Added after the owner's answer (24 Dec).** "The principle is OK": the van and the truck are drafts now and are made again (c1, e1).
+- **`design` is a choice of every kind.** `core/vehicles/designs/<id>.py` = one design per file, found by itself, the file's name is its id. A design makes the shape and says
+  which of its kind's choices it is made with (`only`), its own rules, version, weight, a colour that suits it. No list that two tasks edit.
+- **Choosing:** `V.designs_of(kind)` = what a page shows, `V.options(sp, "design")` = what fits the other choices, `V.change(sp, design=…)` = another design in its place, the rest gives way.
+  Random draws one, or holds one, several, or how often each. A design this app does not know (a newer app's) stays as it is and is named.
+- **Drafts:** `van_draft`, `truck_draft` with `offered=False`: never shown, never at random, made when asked for by id.
+- **Choice sheet:** `tools/vehicle_sheet.py <kind>` – every design, three cameras, one light, grey and one colour, the page with ticks, remarks and a Copy bar (tried in a
+  browser). 11 s a picture on the web machine, six pictures a design: about 7 minutes for six designs.
+- `VEHICLE-API.md` section 6 = how to add a design; module notes in `tasks/layout/0836b.md`.
+- For 0836g: the drafts are all there is until c1 or e1 lands, so Random says "No vehicle fits what is held" unless a draft is held by its id.
 
-# 0836f – Machines on wheels
+**GitHub runs:** one lane run (two red pieces: my test file left the app switched on, mended; the test tour over its 10 minutes on a slow machine, known), a second lane run (only the test tour, over its time again),
+and one full run (51621980046: green at the first try, 58 minutes, most of it waiting for free machines).
+**Queued with `--as-merged`,** because the check named two files of my merge of `main`; nothing is lost. `tests/data/steps_0585g/dump.json.gz` is `main`'s own, byte for byte: this
+branch never changed it, its older copy came from `main` 0.2.651 through 0836a's branch; written again from the merged code it comes out the same (420 records, 0 different).
+`tests/data/compat/fields.json`: `fr_wake_map` names one file more than on `main` (`pccheck/lines/scene.py`, which does use it), found by `compat_fields.py --record`.
+ Model: Opus · High; one subagent read web pages, nothing else.
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits: 0836b and 0826's ranked list · **Area:** new `core/vehicles/site.py`
+---
 
-By the list's order for port, factory and building site; the first likely: forklift (small, large), telehandler, reach stacker, terminal tractor, wheel loader, excavator on tracks and on wheels, dumper, self-propelled modular transporter, aerial platform. The lead splits it in two once the list is there.
+# How it goes on (owner, 23 Dec 2026, on 0836b's pictures)
+
+**"The principle is OK, but I want different tasks to create the different vehicles, and from that I get multiple of each type of vehicle to choose from which one to add to the project. And get the looks I want. So also a task to redo these ones, and multiple tasks to make more options to choose from."**
+
+So: **0836b is the frame and goes in; its van and its truck are drafts and are made again (e1, c1).** Every type has a task of its own, and every task gives **several clearly different designs** of its type, not one design in several colours.
+
+**Design** = the whole look of one vehicle: proportions, face, roof line, windows, lamps, wheels, details. Cab length, body, paint, doors and dirt are choices *within* a design.
+
+## The way of every task c1 – f4: two rounds
+
+1. **Round 1, the choice sheet (early, within the first third of the work).** Six designs, or as many as the table says, far enough made to judge the look: right proportions, face, windows, lamps, wheels; bodies and insides may still be plain. Each one from the same three cameras (front corner at eye height, side, rear corner), in the same light, all in one mid-grey and beside it in a colour that fits. One page `tasks/0836_page/<part>/index.html` with numbers, a tick per design, a line for remarks and a Copy bar. Then stop: **"WAITING FOR YOU:"**. He may take any number, ask for a mix ("the face of 2 on 5") or say what is missing.
+2. **Round 2, finished.** The designs he took, with all their set-ups, near / light / far, lamps, moving parts. Pictures again for his OK, then `[full run]`, report, queued. What he did not take does not go into the app.
+
+**What makes designs different:** another age (today's · ten years old · an old working one), another class (light · heavy), another purpose (long distance · town · building site), another shape (short bonnet, round, square), not another colour. Put side by side in grey, everyone must see at once that they are different vehicles.
+
+**What he saw in the drafts (lead's reading of the pictures; mend it in c1 and e1):** all trucks have the same face with one very large grille of plain slats, wide flat surfaces and hardly any joints, steps or mirrors with depth; the glass is nearly black by day; the red and the orange truck differ from the blue one in paint only. The van's face is small and flat against its body.
+
+The house rules above stay: sizes from real ones, our own design, no make's badge, name, grille pattern or lamp signature.
+
+| Part | Type | Designs in round 1 | Model · effort | Waits for |
+| --- | --- | --- | --- | --- |
+| **c1** | **Truck cabs and tractors, made again** | 6 | Opus · High | 0836b |
+| **c2** | Truck bodies (box, curtain, flat bed, tipper, tank, mixer, hook lift, loader crane …) | 2 – 3 per body | Opus · High | c1 (chassis) |
+| **d1** | Semi-trailers: curtain, box, container, flat bed, tipper, tank, low loader, extendable, heavy modular | 2 per kind | Opus · Medium | 0836b |
+| **d2** | Drawbar trailers and trailers behind cars and vans | 2 per kind | Opus · Medium | d1 (same file) |
+| **e1** | **Vans, made again** (small, medium, large; closed, windows, crew, chassis with a body) | 6 | Opus · High | 0836b |
+| **e2** | Pickups and SUVs | 4 pickups, 4 SUVs | Opus · High | e1 (body tools) |
+| **e3** | Cars (small, hatchback, estate, saloon, electric) | 8 | Opus · High | e1 |
+| **f1** | Forklifts and telehandlers | 4 forklifts from 2 to 16 t, 3 telehandlers | Opus · Medium | 0836b |
+| **f2** | Port machines: reach stacker, terminal tractor, empty-container handler | 2 – 3 each | Opus · Medium | f1 |
+| **f3** | Building site: wheel loader, excavator on tracks and on wheels, dumper, aerial platform | 2 – 3 each | Opus · High | f1 |
+| **f4** | Heavy transport: self-propelled modular trailers, any number of axles, coupled side by side | 2 | Opus · Medium | d1 |
+
+**First: c1 and e1,** the two he saw. One owner per file; parts of the same table row's file wait for each other.
+
+---
+
+# 0836b – addition before it lands (23 Dec, lead)
+
+The principle has his OK. Before the merge, a small change so that the tasks above can run side by side:
+1. **`design` is a choice of every kind.** Each design is a file of its own in `core/vehicles/designs/`, found by itself, with an id that never changes, a title and the kind it belongs to. No list two tasks would both edit.
+2. The page (0836g), Random and `options` know designs: hold one, hold several, weight each.
+3. **The van and the truck of today become drafts:** `offered=False`, so never shown and never at random; asked for by id they still work (tests, 0847).
+4. A tool that makes the choice sheet of one kind: every design, three cameras, same light, grey and one colour, as pictures plus the page with the Copy bar.
+5. `VEHICLE-API.md`, section 6 says how to add a design.
+
+Then merge `main`, `[full run]`, report, queue. No new pictures for his OK.
+
+---
+
+# 0836c1 – Truck cabs and tractors, made again
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0836b · **Area:** `core/vehicles/designs/truck_*.py`, `trucks.py`
+
+Six designs, for example: long distance of today with a rounded nose · long distance of ten years ago, squarer · distribution truck, low and narrow with large side windows · building-site truck, high, steel bumper, small lamps behind grids · electric truck with a closed face · an old working truck. Per design the cabs that fit it (day, sleeper, high roof, crew). Chassis 4×2, 6×2 with lifting axle, 6×4, 8×4; side guards, tanks, spare wheel, mudguards. Extras: roof bar with lamps, beacon, sun visor, air deflector, tool boxes.
+**Close by it must hold at 5 m:** door joints, steps, handles, wipers, mirrors with arms, lamps with depth, a cab one can look into by day.
+
+# 0836c2 – Truck bodies
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0836c1 · **Area:** new `core/vehicles/truck_bodies.py`
+
+Box with tail lift · curtain side · refrigerated · flat bed and drop side · tipper · hook lift with container · loader crane behind the cab or at the rear (shapes of 0807d) · tank · concrete mixer · container carrier · breakdown truck · road-works truck with arrow board. Two or three designs of each; every body fits every cab design it is allowed on.
+
+# 0836d1 – Semi-trailers
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0836b · **Area:** new `core/vehicles/trailers.py`
+
+Curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads. Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
+
+# 0836d2 – Drawbar trailers, and trailers behind cars and vans
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0836d1 · **Area:** `core/vehicles/trailers_small.py`
+
+Two- and three-axle, curtain side, tipper, flat. Small open box, twin-axle flat bed, closed box, car transporter, small excavator trailer, boat trailer, cable-drum trailer.
+
+# 0836e1 – Vans, made again
+
+**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** open – after 0836b · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
+
+Six designs over three sizes: small city van · medium van, low · large van with a high roof, today's · the same class ten years older and squarer · electric van with a closed face · an old working van. Two lengths and two heights where they exist; closed, with windows, crew, chassis with box / tipper / flat bed. Workshop fit-out behind open doors, roof rack, ladder. Seats and wheel seen through the glass.
+
+# 0836e2 – Pickups and SUVs · 0836e3 – Cars
+
+**Who:** worker each · **Model:** Opus · effort High · **Status:** open – after 0836e1 · **Area:** e2 `designs/pickup_*.py`, `suv_*.py`, `pickups.py` · e3 `designs/car_*.py`, `cars.py`
+
+e2: single and crew cab, work and leisure, bed open, covered or with a tool box; SUV small and large. e3: small car, hatchback, estate, saloon, small electric, large electric without a grille, taxi set-up, an older one.
+
+# 0836f1 – Forklifts, telehandlers · f2 – Port machines · f3 – Building site · f4 – Heavy transport
+
+**Who:** worker each · **Model and waits:** the table above · **Area:** one file each: `forklifts.py`, `port.py`, `site.py`, `spmt.py`
+
+Everything that moves is a part with its hinge where it really is: mast, forks, boom, bucket, spreader, steering axle, each bogie. Working lamps and beacon. f4: 4, 6, 8 or more axle lines, coupled lengthwise and side by side, the bed goes up and down; **the user's machine can be put on it.**
+
+---
 
 # 0836g – In the app: choose, random, change
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits: 0836b's note on `main`; merges after 0836c · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits: 0836b; merges after 0836c1 or 0836e1, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
 
-1. **Placing:** Add vehicle opens a page with pictures by kind; pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
+1. **Placing:** Add vehicle opens a page: first the type (truck, van, trailer, car, machine), then **a picture of every design of that type side by side** (owner, 23 Dec: "multiple of each type of vehicle to choose from which one to add to the project"); pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
 2. **Changing later:** select it → **Change…** opens the same page with its choices. Place, direction and lamps' state stay. **Another at random** changes it in place. Locks hold what must stay ("keep the colour"). Several selected at once: change them all, or each its own.
 3. **Many at once:** along a road by lane and density, in parking bays, as a queue at a gate, on a quay. A number and a seed; **Shuffle** for others; each one can still be picked, changed or deleted. Trucks on the truck lane, parked ones with lamps off, driving ones on.
 4. Vehicles of older projects and the simple ones of 0815 can be changed to new ones, never by themselves.
@@ -161,4 +278,4 @@ By the list's order for port, factory and building site; the first likely: forkl
 
 # 0836h – Line-up, guide, lessons
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** waits: 0836c – g · **Area:** tour set "vehicles", guide section, search words, list pictures, a lesson "A quay with traffic"
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** waits: 0836g and the types so far · **Area:** tour set "vehicles", guide section, search words, list pictures, a lesson "A quay with traffic"

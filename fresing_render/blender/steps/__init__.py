@@ -6,7 +6,7 @@ side panel, what the + sets on a new step. ``animation.py``, ``ui_motion.py``, `
 this registry instead of a chain of ``kind ==`` lines.
 
 **A new step kind is one new file** ``steps/<kind>.py`` with a line ``KINDS = (Kind(...),)`` and the next free number
-(the last is ``DRIVE`` = 18; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
+(the last is ``CAMERA_MOVE`` = 19; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
 freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py``.
 
 - Found by name, like ``blender/registry.py``: every ``steps/*.py`` not starting with ``_`` whose text has a line
@@ -31,6 +31,8 @@ freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py
   ``retimed(scene, a)``                  the steps of animation ``a`` got other starts, were switched on / off, removed
                                          or moved (``animation.steps_changed``; every kind with the hook is told)
 
+- ``camera`` (task 0854b) = what a step does with the camera, ``(b) -> mode``: a kind with it is a camera step (its keys
+  are the Animation camera's, one track for all of them). Everything else asks ``steps.camera_mode(b)``, never the id.
 - ``time_line`` (task 0856a) = an ``OnTimeLine``: what the kind is when it is put on the time line at a moment, and on
   which track (``blender/key_states.py``; tasks/0856/KEYS-API.md). A kind without one cannot be put there or dragged:
   it is refused in words, never guessed.
@@ -63,6 +65,8 @@ class OnTimeLine:
     read: Optional[Callable] = None     # (scene, b, before): put the length that follows from its program or parts
     #                                     into ``b.duration`` (kinds whose ``Kind.length`` is not LASTS); ``before`` =
     #                                     the switched-on steps that start earlier, in time
+    name_of: Optional[Callable] = None  # (b) -> what is reached, on its key (task 0856c: "Lifted", not "To pose
+    #                                     Lifted"); "" or None: the step's name in the list
 
     @staticmethod
     def _of(value, scene, b):
@@ -105,6 +109,7 @@ class Kind:
     after: Optional[Callable] = None
     cleared: Optional[Callable] = None
     retimed: Optional[Callable] = None
+    camera: Optional[Callable] = None           # task 0854b: (b) -> the camera mode of this step ("CUT" … "READY")
     time_line: Optional[OnTimeLine] = None      # task 0856a: how it sits on the time line, pose to pose
 
     def is_instant(self, b) -> bool:
@@ -141,6 +146,13 @@ def unregister(kind_id: str) -> None:
 
 def get(kind_id: str) -> Optional[Kind]:
     return _BY_ID.get(kind_id)
+
+
+def camera_mode(b) -> str:
+    """What step ``b`` does with the camera: CUT, MOVE, ORBIT, RIDE, PATH, AIM, READY (a ready-made move) – "" for a
+    step that is no camera step."""
+    k = _BY_ID.get(b.kind)
+    return k.camera(b) if k is not None and k.camera is not None else ""
 
 
 def all() -> list:  # noqa: A001 – the registry's own word

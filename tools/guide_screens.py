@@ -31,6 +31,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   ball_ends   4 Motion > Cylinders with ball ends and rods of one part (task 0857a; as "panels").
 
+  follow_curve   4 Motion > Joints on the cams' model: a cam's curve, two leaders (task 0857b; as "panels").
+
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
 
   clash  6 Animation > Clash check (task 0065) on the clash test model, checked and its row clicked, and the two
@@ -91,8 +93,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       imported and one moment baked, task 0114).
   float_panel         5 Scene & Render > Let it float (panel_5_let_it_float; as "panels", on test_float.step, task 0840b)
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
-      0154: Sideways, the Thrusters fold open).
+      0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
+  vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -264,7 +267,8 @@ def grab_screen():
 
 
 # task 0730: pictures cut from another one (name -> [(new name, top in px, height)]); look at the result after a layout change
-DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 725, 310)]}
+DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 725, 310)],
+           "panel_5_ship": [("panel_5_ship", 1034, 1042)]}           # (task 0837b: the ship's row and fold only)
 
 
 def save_png(im, name: str) -> str:
@@ -791,6 +795,7 @@ if MODE == "panels":
         ("panel_4_coupling", [("FRESING_PT_joints", False, True)]),     # a wheel follows the trolley
         ("panel_5_scene", [("FRESING_PT_scene", False, True)]),
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
+        ("panel_5_ship", [("FRESING_PT_scene", False, True)]),
         ("panel_5_showroom", [("FRESING_PT_scene", False, True)]),                  # task 0643: the exhibition stand
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
@@ -811,6 +816,7 @@ if MODE == "panels":
         ("panel_6_product_video", [("FRESING_PT_animation", False, True)]),     # Make a product video (task 0101)
         ("panel_6_back_to_cad", [("FRESING_PT_animation", False, True)]),       # a Back to CAD step (task 0129)
         ("panel_6_camera_path", [("FRESING_PT_animation", False, True)]),   # a Fly a path camera step (task 0087)
+        ("panel_6_camera_moves", [("FRESING_PT_animation", False, True)]),  # a Ready-made move step (task 0854b)
         ("panel_6_trails", [("FRESING_PT_trails", False, True)]),       # a trail line on the trolley, built
         ("panel_7_queue", [("FRESING_PT_queue", False, True)]),
         # task 0062: the top of the tab (Workspace row opened with its family ticks, the tabs, the Make list)
@@ -865,6 +871,10 @@ if MODE == "panels":
             elif name in ("panel_4_motion", "panel_4_poses"):
                 mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
+                if name == "panel_4_motion":            # task 0852j: the active joint's limits found from the shapes
+                    j, fw = sc.fresing.joints[sc.fresing.joints_index], mod("blender.free_way")
+                    fw.find(sc, j)
+                    fw.apply(sc, j)
             elif name == "panel_5_scene":               # a light look picked: its button pressed
                 with override():
                     bpy.ops.fresing.light_look(look="PRODUCT")
@@ -915,6 +925,15 @@ if MODE == "panels":
                     trolley = ob("TROLLEY")
                     b.aim_uid, b.aim_name = trolley["fr_uid"], "TROLLEY"
                 a.blocks_index = len(a.blocks) - 1
+            elif name == "panel_6_camera_moves":        # task 0854b
+                if not sc.fresing.animations:
+                    sc.fresing.animations.add().name = "Animation"
+                a = sc.fresing.animations[0]
+                b = a.blocks.add()
+                b.kind, b.camera_mode, b.start = "CAMERA", "CUT", 0.0
+                mod("blender.camera_moves").choose(sc, a, b, "ORBIT")
+                b.mv_height = "HIGH"
+                a.blocks_index = len(a.blocks) - 1
             elif name == "panel_6_product_video":       # the fold open, the video made (task 0101)
                 mod("blender.ui")._OPEN_FOLDS = True
                 mod("blender.product_video").make(sc)
@@ -963,6 +982,11 @@ if MODE == "panels":
                     sc.frame_set(1)
             elif name == "panel_5_surroundings":        # a built-in surrounding: its settings below the choice
                 sc.fresing.background = "DECK"
+            elif name == "panel_5_ship":                # task 0837b: the ship's row and its fold open
+                sc.fresing.background = "DECK"
+                sc.fresing.env_look = "REAL"
+                sc.fresing.ship.scheme = "GREEN"
+                mod("blender.ui").fold_set("fr_ship", True)
             elif name == "panel_5_showroom":            # task 0643: the exhibition stand, dark, the shipped kit
                 sc.fresing.env_stand_style = "DARK"
                 sc.fresing.env_stand_things = True
@@ -1485,7 +1509,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "float_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1504,6 +1528,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
+                "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
@@ -1651,6 +1676,17 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
         step(_vw_setup)
         _grab("panel_5_vessel_work", [("FRESING_PT_vessel_work", False, True)])
 
+        def _vw_ahead():                       # task 0838b: Ahead with its Speed and Trail
+            sc = bpy.context.scene
+            with override():
+                sc.fresing.vessel_work.mode = "AHEAD"
+                sc.fresing.weather.vessel_speed = 10.0
+            mod("blender.ui")._OPEN_FOLDS = False
+            sc.fresing.last_message = ""
+            return 1.0
+        step(_vw_ahead)
+        _grab("panel_5_vessel_trail", [("FRESING_PT_vessel_work", False, True)])
+
     elif MODE == "float_panel":
         # task 0840b: 5 Scene & Render > Let it float on its example, the crate that is let go picked
         def _float_setup():
@@ -1725,6 +1761,15 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "vehicle_panel":
+
+        def _vehicle_setup():
+            sc = bpy.context.scene
+            mod("blender.ops_vehicle_rig").example(sc, mod("blender.build").model_roots(sc)[0])
+            return 2.0
+        step(_vehicle_setup)
+        _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
@@ -2280,6 +2325,29 @@ elif MODE == "ball_ends":
         return 2.5
     step(_ball_setup)
     step(lambda: (shoot_sidebar("panel_4_ball_ends"), 0.5)[1])
+
+elif MODE == "follow_curve":
+    # task 0857b: 4 Motion > Joints on the cams' test model, the tappet's row picked (its cam curve)
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_cams.step")))
+    step(_wait_import)
+
+    def _cams_setup(which="Tappet"):
+        sc = bpy.context.scene
+        J = mod("blender.joints")
+        if J.find(sc, "Shaft") is None:
+            mod("blender.follow_example").set_up_test_model(sc)
+        for name, deg in (("Shaft", 60), ("Sun", 40), ("Ring", 20)):
+            J.set_value(J.find(sc, name), math.radians(deg))
+        sc.fresing.joints_index = sc.fresing.joints.find(which)
+        select_only()
+        show_only([("FRESING_PT_joints", False, True)])
+        wiggle()
+        return 2.5
+    step(_cams_setup)
+    step(lambda: (shoot_sidebar("panel_4_follow_curve"), 0.5)[1])
+    step(lambda: _cams_setup("Carrier"))
+    step(lambda: (shoot_sidebar("panel_4_follow_two"), 0.5)[1])
 
 elif MODE == "people_panel":
     # task 0157: 6 Animation > People with the example set up on the crane, Anna selected, her third step selected

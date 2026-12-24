@@ -11,7 +11,7 @@ from ...core import places
 from ..tour import Build, MOTION, _check, _ob, _shot, _update, stop, tour_set
 
 
-@tour_set("findjoints", "Find joints", "test_crane_a.step", added="0.2.623", order=657)
+@tour_set("findjoints", "Find joints", "test_crane_a.step", added="0.2.623", changed="0.2.662", order=657)
 def build_find_joints(b: Build):
     """The crane as it is imported: nothing moves yet."""
     _shot(b, "@find_joints")

@@ -10,8 +10,8 @@ import math
 import os
 import time
 
-from ..checks import (CRANE_A, DATA, F, GANTRY, line, MILL, PATHS, Q, SEA_CABLE, SEQUENCE, SPOOL, _boom_joint, _check,
-                      _cpu_still, _ob, _small_output, _tip, _update)  # noqa: F401
+from ..checks import (CRANE_A, DATA, F, GANTRY, line, MILL, MILL_CABINET, PATHS, Q, SEA_CABLE, SEQUENCE, SPOOL, _boom_joint,
+                      _check, _cpu_still, _ob, _small_output, _tip, _update)  # noqa: F401
 
 
 LUFFER = os.path.join(DATA, "test_cylinder_a.step")
@@ -75,6 +75,23 @@ def joints_stack(ctx):
 def joints_find(ctx):
     from ...blender.tour_sets.findjoints import check_crane
     return check_crane(ctx.fresh(CRANE_A))
+
+
+@line("joints.find_left", "Find joints: what touches nothing, and how far each one goes", "0.2.662",
+      what="The mill in its enclosure: the release button goes along with the spindle, both sliding doors are proposed as a "
+           "guess, five parts that touch nothing are listed, and the spindle goes down until its end mill meets the table",
+      order=527)
+def joints_find_left(ctx):
+    from ...blender.tour_sets.free_way import check_found
+    return check_found(ctx.fresh(MILL_CABINET))
+
+
+@line("joints.limits", "Joints: Find the limits", "0.2.662",
+      what="How far the mill's Z goes until something touches becomes its Min and Max (−92 … 420 mm), with 5 mm left when "
+           "that is ticked", order=528)
+def joints_limits(ctx):
+    from ...blender.tour_sets.free_way import check_limits
+    return check_limits(ctx.fresh(MILL_CABINET))
 
 
 @line("joints.sits_on", "Joints: a new trolley joint is offered to sit on the boom", "0.2.543",
@@ -265,6 +282,36 @@ def joints_ball_ends(ctx):
     said = cylinders.reach_problem(c, cylinders.stroke_now(scene, c))
     _check("'Tie rod' is" in said and "mm too" in said, f"a rod that does not fit is not said ({said!r})")
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
+
+
+@line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
+      what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
+           "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
+      order=587)
+def joints_follow_curve(ctx):
+    from ...blender import follow_example, joints
+    from ..checks import CAMS
+    scene = ctx.fresh(CAMS)
+    follow_example.set_up_test_model(scene)
+    worst = {}
+    for shaft, sun, ring, push in ((45, 90, 0, 30), (205, -300, 80, 60), (1165, 500, -120, 95), (3600, 0, 0, 0),
+                                   (-3435, -720, 160, 100)):
+        for name, v in (("Shaft", shaft), ("Sun", sun), ("Ring", ring), ("Pusher", push)):
+            j = joints.find(scene, name)
+            joints.set_value(j, joints.from_display(j.kind, v))
+        _update()
+        for name, off in follow_example.test_errors(scene).items():
+            worst[name] = max(worst.get(name, 0.0), off)
+    _check(len(worst) == 7, f"{len(worst)} followers, not 7")
+    _check(max(worst.values()) < 0.02, f"a follower stands beside its place (° / mm): {worst}")
+    try:
+        joints.set_second(scene, joints.find(scene, "Ring"), "Carrier", 1.0)
+        said = ""
+    except RuntimeError as exc:
+        said = str(exc)
+    _check(bool(said), "a circle of joints that follow each other was not refused")
+    return (f"tappet to {worst['Tappet']:.4f} mm, Geneva wheel to {worst['Geneva wheel']:.4f}°, carrier to "
+            f"{worst['Carrier']:.5f}°; a circle is refused")
 
 
 @line("joints.mechanism", "Mechanisms: scissor lift height, slider-crank", "0.2.26",
@@ -1352,6 +1399,54 @@ def cables_second_end(ctx):
     else:
         raise RuntimeError("more metres than there are on the carousel were taken")
     return note
+
+
+@line("motion.track_sets", "A machine on track sets over a ramp and a beach", "0.2.662",
+      what="The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the "
+           "Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a "
+           "rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
+      order=716)
+def motion_track_sets(ctx):
+    import bpy
+
+    from ...blender import animation, build, cameras, ops_track_ride, render, track_ride
+    scene = ctx.fresh(os.path.join(DATA, "test_tracksets.step"))
+    s = scene.fresing
+    t0 = time.time()
+    rig, _item, a, _b = ops_track_ride.set_up_test(scene, build.model_roots(scene)[0])
+    ctx.metric("set up the machine, its ground and its drive", time.time() - t0, "s")
+    sets = track_ride.spec(rig)["sets"]
+    _check([(len(q["tracks"]), q["from"]) for q in sets] == [(2, "pin")] * 4, f"found: {track_ride.S.count_words(track_ride.spec(rig))}")
+    start = rig.top.matrix_world.copy()
+    rig.forward = 1.0
+    bpy.context.view_layer.update()
+    went = (rig.top.matrix_world.translation - start.translation).length
+    _check(abs(went - 1.0) < 1e-4, f"Forward 1 m moved it {went:.3f} m")
+    track_ride.back_to_start(scene, rig)
+    bpy.context.view_layer.update()
+    back = (rig.top.matrix_world.translation - start.translation).length
+    _check(back < 1e-5, f"Back to start leaves it {back * 1000:.2f} mm off")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build the drive", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = ops_track_ride.test_check(scene, rig)
+    _check(got["sinks"] < 0.03 and got["hangs"] < 0.03,
+           f"a track sinks {got['sinks'] * 1000:.0f} mm or hangs {got['hangs'] * 1000:.0f} mm: at most 30 mm")
+    _check(got["went"] > 18.0 and got["tilt"] > 4.0, f"it went {got['went']:.1f} m, its sets tilt {got['tilt']:.1f}°")
+    scene.frame_set(int(scene.frame_end * 0.6))
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "test_tracksets.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "track_sets", "A machine on four track sets on a rough beach (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    back = (rig.top.matrix_world.translation - start.translation).length
+    _check(back < 1e-4, f"Stop leaves it {back * 1000:.2f} mm off")
+    return (f"went {got['went']:.1f} m, sets tilt up to {got['tilt']:.1f}°, tracks at most {got['sinks'] * 1000:.0f} mm in and "
+            f"{got['hangs'] * 1000:.0f} mm off the ground")
 
 
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
@@ -2640,6 +2735,67 @@ def proposals(ctx):
         _check("part of cylinder" in out.get("refused", ""), f"the cylinder moves its barrel, but the answer is {out}")
         bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
+
+
+@line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
+      what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
+           "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
+           "Stop puts everything back; a 1 km drive over made-up bumps is timed; rendered small (processor, draft): judge the "
+           "car on the planks", order=718)
+def motion_vehicle_ride(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, render, vehicle_ride
+    from ...blender.tour_sets import vehicle_ride as T
+    from ...core import vehicle_ride as core
+    notes = []
+    for key in ("car", "truck"):
+        scene = ctx.fresh(os.path.join(DATA, f"test_{key}.step"))
+        s = scene.fresing
+        root = build.model_roots(scene)[0]
+        if key == "truck":
+            root.location = (-6.0, T.BESIDE, 0.0)
+        T.ground(scene)
+        bpy.context.view_layer.update()
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+        a = T.set_up(scene, *((root, None) if key == "car" else (None, root)))[key]
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+        t0 = time.time()
+        said = animation.bake(scene, a)["warnings"]
+        ctx.metric(f"ride of the test {key}: Build", time.time() - t0, "s")
+        _check(not said, "Build says: " + "; ".join(said[:2]))
+        notes.append(f"Test {key}: " + T.check_ride(scene, f"Test {key}"))
+        if key == "car":
+            scene.frame_set(100)
+            T.side_camera(_Scene(scene), "PC check ride", (15.0, -11.0, 2.4), (14.0, 0.0, 0.8), 30.0)
+            _small_output(s)
+            s.use_gpu = False
+            path = os.path.join(ctx.work, "vehicle_ride.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, "vehicle_ride", "The test car on the planks (processor, draft)")
+            spec = vehicle_ride.VR.spec(vehicle_ride.VR.rigs(scene)[0])
+        animation.clear_keys(scene)
+        bpy.context.view_layer.update()
+        off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+        _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off")
+    t0 = time.time()
+    n = 2501                                                           # 1 km at 10 m/s, 25 pictures a second
+    x = np.arange(n) * 0.4
+    way = core.Way(x, 0 * x, 0 * x, 0 * x, 0 * x, 0 * x, 0.0, 25.0)
+    bumps = vehicle_ride.VG.Fine([(np.stack([x + q, 0 * x], -1), 0 * x) for q in (0.0, -2.8)], 1.6, 0.5)
+    bumps.function(lambda u, v: 0.02 * np.sin(1.7 * u + 0.8 * v) + 0.01 * np.sin(4.1 * u - v))
+    ride = core.solve(spec, way, bumps)
+    ctx.metric("ride of 1 km", time.time() - t0, "s")
+    _check(np.abs(core.planted(spec, ride, bumps, way)).max() < 0.07, "a wheel left the made-up bumps")
+    return "; ".join(notes)
+
+
+class _Scene:
+    """What ``tour._camera`` asks of a tour build."""
+
+    def __init__(self, scene):
+        self.scene = scene
 
 
 @line("motion.drive", "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step", "0.2.652", (F,),
