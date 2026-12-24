@@ -822,7 +822,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858d | **Cranes on a ship's deck: Riding the ship, winch modes** | worker | Opus · High | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | open – after 0858d (0858a merged); brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
-| 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | running (24 Dec) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
@@ -893,6 +892,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0858g | Cranes on a ship's deck: The passive unit as gear | train |
 | 0873b | **The real Dutch coast, no Blender** – land every 0.5 m and sea bed every 20 m as one ground without a step, from open data; harbour walls upright, gaps filled and said, average tides of 33 gauges; 1 km² = ~2 MB to fetch, 1.9 s; tried on three real squares; nothing in the app yet (0863b, c); tasks/0873/COAST-NL.md, tasks/0873-dutch-coast.md | no version |
 | 0867 | **Two tests that turn other tasks' runs red** – `tourui` makes three small sets (476 → 62 s), the hover speed test is steady, the sling test file takes a third less time; a slow hang solver in the app is reported; tasks/0867-two-tests-that-stop-others.md | 0.2.660 |
 | 0856c | **Put things on the time line, pose to pose: Keys on the bars** – the time line drawn as **Moves** or **States**: a pose, camera or exploded view is a key with its name; drag it in time and the moves round it follow, Ctrl + drag = the same again, X takes it off, a ghost shows it before you let go; ten random films edited by drags play their states; the independent tester's faults put right; 1.7 ms a redraw with 60 steps beside 25,000 objects (web machine). Open: no room for bars in the default time line at 1920 × 1080 (0856f); not tried on Windows; the ghost bar for 0856d: `tasks/0856/BARS-API.md`; tasks/0856-pose-to-pose-time-line.md | 0.2.660 |

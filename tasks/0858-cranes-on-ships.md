@@ -92,7 +92,7 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
 
 # 0858g – The passive unit as gear (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** running (24 Dec) · **Branch:** `claude/pensive-meitner-ymkqn6`
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (24 Dec), queued for the merge train · **Branch:** `claude/pensive-meitner-ymkqn6`
 **Area:** `core/lifting_gear.py` (one more kind), its shape in a new `core/gear_swell.py`, the gear window's list and node, tests, one tour line, guide
 
 A passive heave unit hangs between hook and load: a gas spring that softens the ship's motion.
@@ -102,3 +102,30 @@ A passive heave unit hangs between hook and load: a gas spring that softens the 
 4. **On land it is only a heavy link:** no promise about softening without a ship. Its rows in the plan come with 0858e; until then the plan says "not checked".
 
 **Done when:** in the gear window's node maker, on the hook of a placed crane, in the gear list with its weight · hand sums for three loads as tests · `[full run]`, report, queued.
+
+## Report (24 Dec 2026)
+
+**What is there now.** A new gear kind, **passive heave unit** (`heave_unit`), with three made-up sample sizes (up to
+10, 30 and 80 t) and own numbers by typing (**Type own numbers…**). It is in the gear strip (group *Heave units*) and
+the Shift+A menu of the Lifting gear window, snaps in between the hook and what hangs from it, is drawn (cylinder, rod,
+two gas bottles, an eye at each end) as far out as the load pulls it, hangs on a placed crane's hook, and counts in the
+gear list and the crane's load with its own mass. The window says when the load is outside its range or the stroke is at
+an end. On land it is only a heavy link: the window says softening is not checked and the plan has the row *Heave
+unit: not checked* (its real rows are 0858e's). No saved field was added (a unit's numbers are in the set's own data).
+
+**Rules chosen (the brief did not say).** One unit per set, only above the slings and the spreader. The gas is taken as
+charged for the load it carries (kept inside its range) unless a charge is typed, so inside the range it sits mid-stroke.
+
+**Tested (web machine).** `tests/test_gear_swell.py` (hand sums for three loads on the 10 t size: own period 5.93 s,
+mid-stroke at its charge, 0.58 m out at 10.5 t, on the end stop at 12 t and 2 t; words, own numbers, where it may hang,
+mass), `tests/test_gear_swell_app.py` (put on, drawn, weighed, "not checked", on an AT-100's hook), the gear and lifting
+tests, the two PC-check lines. Frozen lists updated for the new group, picture, pop-up and sample source.
+
+**GitHub.** One `[full run]` (51635364920). One piece failed and was green when re-run: real app "Set up a crane –
+AT-40", the Set-up window had not opened (not a part of this change).
+
+**Model / effort.** Run as Claude Sonnet; the effort level is not visible from inside the session. It was enough.
+
+**Left open.** No guide picture of the unit. No independent check by a second agent (the second AI's review after the
+merge). The unit was not looked at in a rendered picture; its look is for the owner to judge (tour stop *Lifting:
+passive heave unit*).
