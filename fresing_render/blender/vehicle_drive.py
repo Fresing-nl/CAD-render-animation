@@ -201,7 +201,7 @@ def turn_wheels(k, b, item, ob, track, f0: int) -> None:
     values = {key: _dense(k.jkeys[j.name], np.maximum(frames, f0)) for key, j in js.items() if key.endswith(".travel") and j.name in k.jkeys}
     values.update({key: joints.get_value(j) for key, j in js.items() if key.endswith(".travel") and key not in values})
     if steer is not None:
-        values["steer"] = np.r_[steer, np.repeat(steer[-1], end - last)]
+        values.update(steer=np.r_[steer, np.repeat(steer[-1], end - last)])
     elif "steer" in js:
         values["steer"] = joints.get_value(js["steer"])
     plan = _plan(rig)
