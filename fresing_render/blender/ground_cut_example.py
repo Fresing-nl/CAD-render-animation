@@ -53,13 +53,16 @@ def add_animation(scene, seconds: float = 6.0):
 def camera_place() -> tuple:
     """(eye, looks at): from the side of the cable, a little from above."""
     from mathutils import Vector
-    return Vector((WAY - 4.0, -10.6, 5.0)), Vector((WAY - 0.4, 0.0, -0.35))
+    return Vector((WAY - 6.4, -11.4, 5.0)), Vector((WAY - 2.6, 0.0, -0.45))
 
 
 def set_up_test(scene, seconds: float = 6.0):
     """On a still terrain: the slot is drawn as deep as the chain goes, no live ground."""
     from . import maker_terrain
-    maker_terrain.make(scene, 80.0, 60.0, 0.5)
+    t = maker_terrain.make(scene, 80.0, 60.0, 0.5)
+    t.stamps[:] = []                                                  # (grass right up to the machine, no pad)
+    t._refresh(t._all())
+    maker_terrain.update(scene)
     maker_terrain.take_the_floor(scene)
     add_joints(scene)
     set_up(scene)
