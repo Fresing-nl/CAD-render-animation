@@ -46,7 +46,7 @@ fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short=
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
+   pccheck=("camera.curve",), since="0.2.388", changed="next")
 fn(id="animation.fade", order=2230, task_ws=('animator', 'video'), short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", order=2240, task_ws=('animator', 'video'), title="Trail lines", family="animation", panel="FRESING_PT_trails",

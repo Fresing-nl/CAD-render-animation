@@ -58,6 +58,66 @@ def test_fit_of_a_loop_back_to_its_start():
     assert len(pts) >= 4 and worst <= 0.005 * 2 * math.pi * 3 + 1e-6
 
 
+# ---- task 0854d: an arc stays round ----
+
+def _round_arc(deg, n=101, radius=130.0, tilt=0.0, smooth=True):
+    """Keyed places on an arc, as Blender keeps them (32 bits), slow at both ends as a Smooth step."""
+    p = np.linspace(0.0, 1.0, n)
+    t = (p * p * (3 - 2 * p) if smooth else p) * math.radians(deg)
+    s = np.c_[radius * np.cos(t), radius * np.sin(t) * math.cos(tilt), radius * np.sin(t) * math.sin(tilt) + 7.0]
+    return s.astype(np.float32).astype(float)
+
+
+def _out_of_round(line, middle, radius):
+    return float(np.abs(np.linalg.norm(np.asarray(line) - middle, axis=1) / radius - 1.0).max())
+
+
+@pytest.mark.parametrize("deg, points", [(90, 4), (180, 7), (270, 10), (360, 13), (-360, 13), (100, 5), (20, 3), (720, 25)])
+@pytest.mark.parametrize("n", [21, 251])
+def test_an_arc_stays_round_as_a_curve(deg, points, n):
+    for radius, tilt in ((0.4, 0.0), (130.0, 0.0), (8.0, 0.7)):
+        s = _round_arc(deg, n, radius, tilt)
+        pts, at = P.arc_places(s)
+        assert len(pts) == len(at) == points
+        assert np.array_equal(pts[0], s[0]) and np.array_equal(pts[-1], s[-1]) and at[0] == 0 and at[-1] == n - 1
+        for closed in {False, abs(deg) % 360 == 0}:                # (a loop: also when Closed loop is unticked)
+            line = P.Path(pts, closed=closed, round_ends=True).dense
+            assert _out_of_round(line, (0.0, 0.0, 7.0), radius) < 0.002          # asked: 0.5 %
+    assert P.arc_places(s[::-1]) is not None
+
+
+def test_the_ends_of_an_arc_go_on_round():
+    s = _round_arc(90, radius=5.0)
+    pts, _at = P.arc_places(s)
+    plain, arc = P.Path(pts), P.Path(pts, round_ends=True)
+    assert _out_of_round(plain.dense, (0, 0, 7), 5.0) > 0.01                     # (heading straight at the next point)
+    first, last = arc.dense[1] - arc.dense[0], arc.dense[-1] - arc.dense[-2]
+    assert first[1] / np.linalg.norm(first) > 0.999 and -last[0] / np.linalg.norm(last) > 0.999
+
+
+def test_what_is_no_arc_is_fitted_as_before():
+    t = np.linspace(0.0, 1.0, 80)
+    a = _round_arc(120)
+    for s in (np.c_[t, 2 * t, 0 * t], np.ones((30, 3)), np.c_[3 * np.cos(t * 5), 2 * np.sin(t * 5), 0 * t],
+              np.c_[np.cos(t * 5), np.sin(t * 5), t], np.vstack([a, a[::-1]]), a[:3], _round_arc(5)):
+        assert P.arc_places(s) is None
+
+
+def test_round_ends_never_go_wild():
+    """The points of such a curve are the user's to drag: on one line, back on themselves, a hairpin."""
+    rng = np.random.default_rng(854)
+    line = [(0, 0, 0), (1, 0, 0), (3, 0, 0)]
+    assert np.allclose(P.Path(line, round_ends=True).dense, P.Path(line).dense)
+    two = line[:2]
+    assert np.array_equal(P.Path(two, round_ends=True).dense, P.Path(two).dense)
+    odd = [[(0, 0, 0), (1, 0, 0), (0, 0, 0)], [(0, 0, 0), (5, 0, 0), (0.01, 0.001, 0)], [(0, 0, 0), (1, 0, 0), (0.5, 0, 0)]]
+    for pts in odd + [rng.uniform(-10, 10, (k, 3)) for k in (3, 4, 6) for _ in range(100)]:
+        pts = np.asarray(pts, dtype=float)
+        path = P.Path(pts, round_ends=True)
+        assert np.isfinite(path.dense).all() and path.length < 1.5 * P.Path(pts).length
+        assert np.allclose(path.dense[0], pts[0]) and np.allclose(path.dense[-1], pts[-1])
+
+
 def test_piece_of_a_line_segment():
     from fresing_render.blender import ops_camera_path as O
     assert [O.piece_of(i) for i in (0, 23, 24, 47, 48)] == [0, 0, 1, 1, 2]
@@ -228,9 +288,9 @@ def test_make_it_a_curve_from_a_built_orbit(scene):
     assert b.path_obj is not None and scene.fresing.anim_baked == a.name
     pts = [tuple(p.co) for p in b.path_points]
     travel = np.linalg.norm(np.diff(before, axis=0), axis=1).sum()
-    assert P.deviation(pts, before).max() <= 0.005 * travel + 1e-6      # the curve runs where the camera went
+    assert P.deviation(pts, before, round_ends=b.path_round).max() <= 0.005 * travel + 1e-6      # the curve runs where the camera went
     after = camera_path.keyed_places(scene, a, b)                    # and the camera now flies that curve
-    assert P.deviation(pts, after).max() < 1e-3
+    assert P.deviation(pts, after, round_ends=b.path_round).max() < 1e-3
     assert np.linalg.norm(after[0] - before[0]) < 1e-3 and np.linalg.norm(after[-1] - before[-1]) < 1e-3
 
 
@@ -369,3 +429,77 @@ def test_path_edits_keep_the_build_record_sure(scene):
     animation.clear_keys(sc)
     st = dict(animation.CLEAR_STATS)
     assert st["record"] and st["looked"] == len(rec["obs"]) < len(sc.objects), st
+
+
+# ---------------------------------------------------------------------------
+# task 0854d: an arc stays round as a curve
+# ---------------------------------------------------------------------------
+
+def _orbit(sc, deg, easing="SMOOTH", seconds=4.0):
+    a = _anim(sc)
+    b = a.blocks.add()
+    b.kind, b.camera_mode, b.start, b.duration, b.orbit_angle = "CAMERA", "ORBIT", 0.0, seconds, math.radians(deg)
+    b.easing = easing
+    a.blocks_index = len(a.blocks) - 1
+    info = animation.bake(sc, a)
+    assert not info["warnings"], info
+    return a, b
+
+
+def _middle_of(sc):
+    return np.array(animation._model_centre(sc), dtype=float)
+
+
+@pytest.mark.parametrize("deg", [90, -180, 270, 360, 359])
+def test_a_built_orbit_flies_round_as_a_curve(scene, deg):
+    a, b = _orbit(scene, deg)
+    before = camera_path.keyed_places(scene, a, b)
+    mid = _middle_of(scene) * (1, 1, 0) + (0, 0, before[0][2])
+    radius = np.linalg.norm(before[0] - mid)
+    assert _out_of_round(before, mid, radius) < 1e-5
+    n, worst, _look, info = camera_path.make_curve(scene, a, b)
+    assert b.path_round and n == math.ceil(abs(deg) / 30) + 1 and b.path_closed == info["closed"] == (deg == 360)
+    after = camera_path.keyed_places(scene, a, b)
+    assert _out_of_round(after, mid, radius) < 0.002 and worst < 0.002 * radius
+    assert np.linalg.norm(after[0] - before[0]) < 1e-4 and np.linalg.norm(after[-1] - before[-1]) < 1e-3
+    line = [tuple(p.co)[:3] for p in b.path_obj.data.splines[0].points]            # the line in the view, the editor's
+    assert _out_of_round(line, mid, radius) < 0.002 and _out_of_round(camera_path.line_points(b), mid, radius) < 0.002
+    animation.bake(scene, a)                                                       # and at every Build again
+    assert np.allclose(camera_path.keyed_places(scene, a, b), after, atol=1e-4)
+
+
+def test_a_curve_made_before_never_changes_by_itself(scene):
+    a = _anim(scene)
+    b = _path_step(scene, a)
+    assert not b.path_round
+    pts = [tuple(p.co) for p in b.path_points]
+    assert np.array_equal(camera_path.line_points(b), P.Path(pts, samples=24).dense)
+    animation.bake(scene, a)
+    flown = camera_path.keyed_places(scene, a, b)
+    assert P.deviation(pts, flown).max() < 5e-3 and P.deviation(pts, flown, round_ends=True).max() > 0.1
+
+
+def test_a_round_curve_copied_stays_round_and_a_new_path_does_not(scene):
+    a, b = _orbit(scene, 90)
+    camera_path.make_curve(scene, a, b)
+    line = camera_path.line_points(b)
+    assert bpy.ops.fresing.block_duplicate() == {"FINISHED"}
+    nb = a.blocks[a.blocks_index]
+    assert nb.path_round and np.allclose(camera_path.line_points(nb), line)
+    assert bpy.ops.fresing.path_clear() == {"FINISHED"} and not nb.path_round
+    cameras.add_camera(scene, "FRONT", name="Two")
+    nb.path_round = True
+    assert bpy.ops.fresing.path_from_cameras() == {"FINISHED"} and not nb.path_round
+
+
+def test_a_ride_on_a_swinging_boom_stays_round(scene):
+    a = _anim(scene)                                                               # the boom turns 60 degrees
+    b = a.blocks.add()
+    b.kind, b.camera_mode, b.start, b.duration, b.cam_blend = "CAMERA", "RIDE", 0.0, 4.0, 0.0
+    b.target_uid, b.target_name = ob(scene, "BOOM.ASM")[build.PROP_UID], "BOOM.ASM"
+    a.blocks_index = len(a.blocks) - 1
+    animation.bake(scene, a)
+    before = camera_path.keyed_places(scene, a, b)
+    n, worst, _look, _info = camera_path.make_curve(scene, a, b)
+    radius = np.linalg.norm((before[0] - np.array(PIVOT))[:2])
+    assert n == 3 and b.path_round and worst < 0.002 * radius

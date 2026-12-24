@@ -411,6 +411,12 @@
    "of": "FRCamPathPoint",
    "type": "COLLECTION"
   },
+  "FRAnimBlock.path_round": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.path_slow_start": {
    "default": false,
    "file": "blender/props.py",
@@ -20531,7 +20537,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
