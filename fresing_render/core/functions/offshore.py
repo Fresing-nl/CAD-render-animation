@@ -84,7 +84,15 @@ fn(id="offshore.vessel_motion", order=1160, title="Vessel motion at sea", family
    lesson="ship_at_sea:3", since="0.2.65", changed="0.2.643")
 fn(id="offshore.vessel_work", order=1170, title="Vessel at work: wake, waves, thruster jets", family="offshore",
    panel="FRESING_PT_vessel_work", prop="mode", guide="vessel-work", tour=("vessel_work",),
-   pccheck=("scene.vessel_work",), lesson="ship_at_sea:4", since="0.2.127")
+   pccheck=("scene.vessel_work",), lesson="ship_at_sea:4", since="0.2.127", changed="0.2.659")
+fn(id="offshore.wake_trail", order=1172, short="Trail", title="The trail behind the vessel", family="offshore",
+   panel="FRESING_PT_vessel_work", prop="trail", guide="vessel-work-trail", tour=("vessel_work",),
+   pccheck=("scene.wake",), since="0.2.659")
+fn(id="offshore.float", order=1175, title="Let it float: things ride on the waves", family="offshore",
+   panel="FRESING_PT_floaters", button="fresing.float_add", guide="let-it-float", tour=("float", "float_let_go"),
+   pccheck=("scene.float",), since="0.2.657",
+   manual_estimate=("use", 3600, "key by hand how each thing rises, tilts, turns and drifts on the waves you see, so it "
+                                 "neither sinks into them nor hovers over them"))
 fn(id="offshore.thrusters", order=1180, short="Thrusters", title="The vessel's thrusters", family="offshore", panel="FRESING_PT_vessel_work",
    fold="fr_vessel_thrusters", button="fresing.vessel_thrusters_find", guide="vessel-work", tour=("vessel_work",),
    since="0.2.127")

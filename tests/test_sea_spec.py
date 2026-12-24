@@ -466,6 +466,6 @@ def test_the_wake_draws_on_a_spec_sea(scene):
     _apply(scene, sea.study_sea("SHALLOW"))
     mat = _env("sea")[0].data.materials[0]
     assert mat["fr_wake"] and mat["fr_vw"]
-    names = {n.attribute_name for n in mat.node_tree.nodes if n.type == "ATTRIBUTE"}
-    assert {"fr_wake", "fr_wake_flip"} <= names
+    from fresing_render.blender import wake
+    assert mat.node_tree.nodes[wake.NODE].node_tree["fr_wake_tree"] == "straight"      # (task 0838b)
     assert _env("hull_foam")

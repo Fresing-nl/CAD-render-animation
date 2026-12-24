@@ -74,7 +74,7 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0857b – Follow by a curve, two leaders, stops
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/serene-lovelace-858flx`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** `claude/serene-lovelace-858flx`
 **Area:** new `core/follow_curve.py`; `blender/joints.py`, the coupling box in `ui_motion.py`, `props.py` (`FRJoint.curve`, `.curve_repeat`, `.follows2`, `.ratio2`, `.hold_at_limits`), tests
 
 1. **Follow by a curve:** ready shapes (cam with a dwell, Geneva step, valve lift, sine) and own points (value of the leader, value of the follower). Smooth between points without overshoot. **Repeats each turn** when ticked: today two turns read −1.4 mm instead of 0.
@@ -85,6 +85,52 @@ Parts without a section below are briefed by the lead when they can start; the s
 6. Measured: 200 such followers on the stress model, one step of a drag.
 
 **An independent tester** compares 1,000 random curves with plain sums, forwards, backwards and over ten turns.
+
+## Report 0857b (23 Dec 2026)
+
+**What there is now, 4 Motion > Joints, a joint that follows another:** **By a ratio | By a curve** (Ready shape…: cam with a
+rest, Geneva step, valve lift, sine; or own points in a list), **Repeats each turn**, **Also follows** (a second joint with its
+own ratio), **Stops at its limits**. All off for joints that exist already. Guide section "By a curve: cams, Geneva wheels,
+valves, latches", tour set "Cam, Geneva wheel, planets" (0 clashes), PC-check line `joints.follow_curve`, function entry, new
+invented test model `test_cams.step`. Hand-over note for 0857c / f / g: `tasks/0857/FOLLOW-API.md`.
+
+**Measured** (web machine, 4 cores, no graphics card):
+
+| Asked | Result |
+| --- | --- |
+| Smooth, no overshoot | goes through every point, never past the two it lies between; 1,000 random curves at 26,000 places over ±10 turns, forwards and backwards: none wrong against the tester's own sums |
+| Repeats each turn | the cam's tappet stands within 0.003 mm of its real cam, the Geneva wheel within 0.006° (tried up to 40 turns) |
+| Two leaders | planet carrier and planets within 0.001° of rolling gears |
+| Stops at its limit | the bolt within 0.001 mm of its stop, along again on the way back |
+| Scripts off | only simple expressions and Blender's own curves; checked for every joint of the test model |
+| 3D page | the parts within 0.5 mm of Blender's places, also when both leaders move by one slider (planets were 10 mm off before the page learned to add two joints itself); any page without such a joint is byte for byte what it was |
+| A circle | refused in words, by either leader; none came out of ~1,150 random projects |
+| 200 followers, stress model (11,542 objects), one step of a drag, middle of 90 steps | the leader alone 40.1 ms · 200 by a ratio (as before) 41.0 · 200 by a repeating cam 41.6 · with a second leader too 48.8 · that stop at a limit 46.8 |
+
+**Independent tester** (a subagent that did not write the code; `tests/test_follow_more_breaker.py`, 23 tests): the 1,000
+curves, measured again on the final code, within 1.1 µm / 0.001° (steep ones 14 µm / 0.09°, from Blender's 32-bit numbers) – and **nine faults, all mended**: a
+Geneva wheel stood a whole step wrong for one frame at some whole turns (Blender's "repeat with offset"; now drawn as a curve
+that comes back + an even slope); a typed number that the joints behind cannot take froze them without a word (now it goes back
+to the last one that worked, with the reason); a refused change lost the curve or took the film off (now nothing changes); a
+click on the type button that was on already; a stop on a slowly creeping curve; a mechanism behind a typed curve point kept its
+old keys (now the built animation is taken off); 0.1 mm of sticking at a stop; a rest before a very sharp snap; absurd numbers.
+
+**What it cannot do, and says so in words:** more than two curves added up, a curve or stop behind a curve with two leaders,
+two repeats whose lengths never fit together. Speed joints of cables and tracks, way-cover sections and drum tables keep only a
+plain ratio.
+
+**Left open:**
+- Before this task already: a plain *ratio* typed while an animation is built leaves the keys of a mechanism behind it as they
+  were, until Build & play is pressed again. Only joints with a curve, a second leader or a stop take the film off now.
+- Not tried: Ctrl+Z after a refused change in the real app, saved poses put back on such joints by the independent tester.
+- Not tried on Windows by hand or on a graphics card (nothing in it is Windows or graphics code).
+
+**Runs:** 2 full runs, 1 of them marked `[full run]`. The first (51435236659) was meant as a check while building and ran full because
+`props.py` and `joints.py` changed; 3 jobs red, all real and small: a changed sentence, a list index without a name, a page test
+that did not know the new marks. The second (51440095011, `[full run]`) was green in 44 min.
+
+**Model:** Opus · High was right: the drivers, the 3D page and the 20 places that read couplings had to be thought through at once.
+
 
 ---
 
@@ -132,3 +178,66 @@ crank). A refusal speaks of the way the machine is assembled now. 5000 steps (13
 **Model · effort:** Opus · High – right: the step rule needed it, and so did the tester.
 
 **Open:** nothing for d. 0857f still waits for 0857a.
+
+---
+
+# 0857e – Platform on cylinders, still at sea (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `core/platform.py`, new `blender/platforms.py`, `ui_setup.py` (one entry in `SETUPS` and `CHECKS`), `props.py` (`FRPlatform`), `fields.json`, a test model from the study's bench, tests, tour, PC check, guide. **Not:** `cylinders.py` (use it), the loop solver in the app (0857f)
+
+Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
+1. **Set-up window > "Platform on cylinders":** click the base, click the platform, OK. The three or six cylinders are found with their balls (`ball_pick.rod_ends`); what is not certain is asked.
+2. **Sliders for where the platform should be:** height, tilt two ways; a gangway also shift and turn. The cylinders follow. They are ordinary joints, so poses, steps, lead motions and Build work as they are.
+3. **"Keep still at sea":** the platform stays level and in its place while the ship moves (study: the gangway's tip moved 0.002 mm). A setting for how good that is (100 % … 80 %); a real one lags a little.
+4. **The stroke over the whole film:** "'Leg 5' runs out of stroke at 1.4 s: needs 1,144 mm, has 900 mm", at Build and in Review. The slider stops at the last good place.
+5. Model update, copy, Use this set-up on…, queue, 3D page (its limits with two joints are in 0857a's report: say them here too).
+6. The motion checks must not move one leg alone and cry clash.
+
+**Done when:** three and six legs, on a ship in a rough sea: ball ends within 0.01 mm · invented model only, nothing like a customer's · one green `[full run]`, `changes/0857e.md`, report, queued.
+
+---
+
+# 0857f – Loops in the app (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/practical-curie-azigr6`
+**Area:** new `blender/loops.py`, new `ops_loops.py`; hooks of a few lines in `animation.py` (Build), `states.py` (poses), `lead_motions.py` (`refresh_all`), `reimport.py`, `review_motions.py`; `props.py` (`FRLoop`), `fields.json`, tests, tour, PC check, guide. **Not:** `core/loops.py` beyond a fault found, `joints.py` (0857b)
+
+`tasks/0857/LOOPS-API.md` and study 0808 section 4. Parts that hold each other in a ring move as one: scissor with links, steering, a delta robot; the swashplate gets its own set-up in 0857g.
+1. **What the user does:** joints as always; rods with ball ends (0857a) and pins closed by a click on two parts ("These two stay together here"). The app says which joints it will work out and which stay his; a set that is loose or too tight is said in the solver's own words.
+2. **Live:** the slider of a given joint moves the ring; at most 3 ms of its own beside the stress model. Out of reach: back to the last good place, with the sentence.
+3. **Build:** given joints' curves → `film` → keys on the worked-out joints. Between two frames at most 0.2 mm open; a fast ring gets keys at half frames, by itself.
+4. **Poses and saved scenes** leave worked-out joints out. A lead motion moves the ring with its slider; Review and the clash check move it too (no false alarms: the study's "Pitch link 2 goes 8 mm into Blade 2").
+5. **3D page:** the film exact; what its sliders cannot do is said before Export.
+6. Undo, copy, Use this set-up on…, model update (a ball that moved is said in mm), Save As, the queue.
+7. A project without a loop: no cost, nothing changes.
+
+**An independent tester** (a subagent that did not write it) builds five mechanisms the brief does not name and edits them at random.
+**Done when:** the study's swashplate and a scissor with links run through all of the above on test models · one green `[full run]`, `changes/0857f.md`, report with what 0857g needs, queued.
+
+---
+
+# 0857c – Ready joints in one click (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – 0857a and b are in; **after 0857f and 0856e have landed** (both are finished and change the same boxes of `ui_motion.py`) · **Branch:** the session's
+**Area:** new `blender/joint_sets.py`, `ops_joint_sets.py`; the Add button and one row kind of the list in `ui_motion.py`; `props.py` (`FRJoint.set_id`, `.set_kind`), `fields.json`, tests, a test model from the study's bench, tour, PC check, guide
+
+Study 0808 sections 1, 2 and 9 (J3). Each of these is several ordinary joints that belong together:
+
+| Kind | Clicks | Made of |
+| --- | --- | --- |
+| Ball | the ball or its socket (0857a finds the middle) | three turns |
+| Universal | two shafts and the cross | two turns, the uneven follow by 0857b's curve |
+| Screw | the spindle, the nut, pitch and hand | a turn and a slide that follows it |
+| Cylindrical | the shaft | a turn and a slide |
+| Flat | the face it lies on | two slides and a turn |
+| Pin in a slot | the pin, the slot | a slide and a turn, ends from the slot's length |
+
+1. **Add joint > More kinds:** a picture and one line per kind; the picker of today with its highlight.
+2. **One row in the list** with the sliders of that kind under it; folded open, the joints it is made of. Rename, limits, delete, copy, "moved by", Follows and poses work on the row as on one joint.
+3. A ball turns freely in any direction without locking up at 90°: try it, say what it cannot.
+4. Model update, Use this set-up on…, templates, the 3D page, the clash check and the review know a set; what one cannot do says so.
+5. Find joints (0754) may propose a ball or a screw only when the shape proves it.
+
+**An independent tester** compares each kind with the exact sum at 200 positions and takes a set apart in every way the panel offers.
+**Done when:** all six on the test model with clicks · numbers per kind (largest error) · `[full run]`, report, queued.

@@ -1,0 +1,130 @@
+# 0866 – Fixes from review 0865a: cables, sea, ships, driving (0866a – g)
+
+**Started by:** lead, 23 Dec 2026, from `tasks/0865-review-of-22-and-23-december.md` (report 0865a: 14 findings, fix rows A – G; scripts with their output in `tasks/0865/a/`).
+
+| Part | What | Findings | Model · effort | Starts |
+| --- | --- | --- | --- | --- |
+| **a** | Drawn wires, cables and hoses in their place on the 3D page of a moving ship; Steer with wheel travel | 1, 6 | Opus · High | **now** |
+| **b** | The ground stays under the wheels, the quay stays where it is | 2 | Opus · Medium | **now** |
+| **c** | The ocean floor makes room again | 4, 5 | Opus · Medium | **now** |
+| **d** | Saved scenes keep the sea and its floor | 3, the pose of 0847a | Opus · Medium | **now** |
+| **e** | Vessel kinds: legs, skegs, save and load, small boats | 9, 10, 14 | Opus · Medium | **now**; before 0839e and 0843a |
+| **f** | Floating things: a ship's waves in a current | 8 | Opus · Medium | after 0840b (same file) |
+| **g** | Small ones: a missing wheel, the lesson's sentence, "Vessel goes on by itself" | 11, 12, 13 | Sonnet · Medium | **now** |
+
+Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites that function and waits for the owner's OK.
+
+**Every part:** run the review's script for your finding first; it must fail on today's `main`. Not repeated = write that down, do not "fix" it · the script's case becomes a test · one owner per file: only the files named · guide text where a word changes, `changes/<part>.md`, one green `[full run]`, report here, queue for the merge train. a – e and g run side by side.
+
+---
+
+# 0866a – Drawn wires, cables and hoses in their place on the 3D page
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `blender/web3d.py` (`_sea_cables`, `SeaRest`), `web3d_drawn.py`, `web3d_rope.py` if needed, `web3d_lead.py` (`followers_of`), the page's `fr_page.js`, tests. **Not:** `web3d_env.py` (0852n), the look of the page, 0844a's wake
+
+**The fault:** a wire, lay cable or hose drawn in the app stands in the world and its points already hold the ship's motion. The page moves it with the ship once more. Hoist wire up to 589 mm off, lay cable 709 mm, hose ends 213 – 455 mm off their fittings, the lay line at the seabed up to 7 m. The view and the render are right. Older than this week: `SeaRest` takes for granted that the cable's part rides on the ship, and today's test uses a CAD cable only.
+
+1. **One rule for what the page moves with the ship,** asked from the object itself (what carries it), not from its kind. Written down at the top of the code.
+2. With the page's vessel motion **on**: every wire, cable and hose lies on its wheels, fittings and seabed point as in the app. **Off**: the wheels rest and so does the wire; nothing wanders.
+3. **Every kind × page motion on and off × project motion on and off:** hoist wire, lay cable with its sea end, second end over the quadrant, wound rope on a drum, hose before and after Build, drag chain, a CAD cable (as today), a cable from the ship to a thing that stands still, one between two vessels (0839b). A table with the largest error in mm; the limit is 2 mm on the wheels and fittings.
+4. The same in the film and with the lead-motion sliders.
+5. **Steer and a wheel's travel together** (finding 6): tie rod 9.5 mm, tyre 7.4 mm off the app; one slider alone 0.04 mm. `followers_of` frees only what follows a page joint directly: whatever hangs behind it must go along too. A few levels deep, and tried on a mechanism as well.
+6. A page without such parts stays the same, byte for byte.
+
+**An independent tester** (a subagent that did not write it) builds five ships with other combinations and compares the page's places with the app's.
+**Done when:** the table under 3 is in the report · `tasks/0865/a/cables/page_wire_*` and `places/h1_`, `p1_`, `p2_`, `v3_`, `v5_` come out right · until then the guide's page chapter is not changed (the owner knows the way round it: vessel motion off in the project before the export).
+
+---
+
+# 0866b – The ground stays under the wheels
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `blender/surroundings.py`: **only `_model_box`** and a helper of its own, tests. **Not:** anything else in that file (0838b's branch changes the wake and the hull's foam there)
+
+**The fault:** drive a car or truck, then pick a background or change one: 8 – 22 cm of air under the tyres on Quayside, Sky and Factory hall. `_model_box` takes the box of each part turned with it: the box of a rolled wheel reaches below its tyre. And after 20 m of driving, one step of *Things around* moved the whole quay 20 m.
+
+1. The lowest point is the model's real lowest point: from the parts' own points where a part is turned, the quick box where it is not. At most 20 ms more on the stress model (11,228 parts).
+2. **What stood stays:** a change of a setting never moves a background that is there. Its place is worked out when it is picked, or when the user asks for it (the button that exists for it, else say so in the report); a model that went away from it is no reason.
+3. The same with a cylinder at an angle, a crane's boom, a turned drum: what is lowest by points counts.
+4. Older projects: the ground does not jump when they are opened.
+
+**Done when:** `places/q1_quay_vehicle` and `q2_floor_sinks` give 0.000 m · the same for Forward 0, after driving, after Build, and after save and open.
+
+---
+
+# 0866c – The ocean floor makes room again
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `blender/ocean_floor.py` (`_part_ways`, `_cable_ways`, `refresh_ways`), the call after Place and after a drag, tests, guide
+
+1. **A part put down or moved on the seabed clears its place** (finding 4: 10 – 19 stones to 1.66 m went through the test crane in 3 of 4 places). The guide already says so. Only what is near is worked out again; the rest of the floor stays the same stones in the same places.
+2. A part taken away: its stones come back, the same ones.
+3. **The cable's clear way fits a ship that moves** (finding 5: 6.17 m wide with the ship still, 2.12 m with her moving, while the laid cable strays 2.05 m). Take the cable as Build laid it, over the whole film.
+4. A part that moves over the floor in the film (a plough, a load put down): its whole way is free. Say what that costs on a long film.
+5. Nothing here may slow a drag down: at the release, not at every mouse move.
+
+**Done when:** `places/o2_` and `o4_` come out clean for all four Shuffle numbers · 100 random placings: no stone or weed inside a part or the cable.
+
+---
+
+# 0866d – Saved scenes keep the sea and its floor
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `blender/states.py` (`WORLD_KEYS` and what is saved beside it), `ops_main.py` (templates), `queue.py` where it reads `WORLD_KEYS`, tests, guide. `fields.json` for anything new that is stored
+
+**The fault:** the guide says a saved scene brings back "all of it". Tropical, 12 m, cut-away, Rock were saved; after North Sea, 30 m, Mud, "Use" brought back none of: ocean type, depth, clarity, cut-away, kind of floor, How much, Shuffle, Things people left behind.
+
+1. A saved scene holds every choice of the sea and its floor, and brings it back. Read the settings from their groups (`scene.fresing.sea`, the floor's), so that a setting added later comes along by itself; a test fails when one is left out without a reason written beside it.
+2. **An older saved scene has none of it: it changes nothing of the sea,** and says so once ("saved before the sea was kept: update it to keep the sea too").
+3. Templates, the queue's job, Save As, copy between projects, the client pack: the same list, tried one by one.
+4. Go through the other background settings with the same question (Look, Things around, workshop, terrain, fog, night lights, a place with its sun) and list what is not kept. Build only what is one line; the rest goes in the report.
+5. Changing between two saved scenes with the same sea does not build the sea again.
+6. **A pose used after Back to start** (0847a's open point, corrected by the review): a car that is a whole model stays at the start with rolled wheels, 3 – 4 m from the saved place. A pose or saved scene puts it where it stood, or says in words that the place is not part of it. Choose what 2 Structure > Place does today.
+
+**Done when:** `places/w1_saved_scene` gives everything back · twenty random settings of the sea, saved, changed and used again: the same picture.
+
+---
+
+# 0866e – Vessel kinds: legs, skegs, save and load, small boats
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `core/hull_read.py` (`at_draught`), `core/vessel_kinds.py`, `tasks/0839/KINDS-API.md`, tests. Nothing in `blender/`; no version (`--no-version`)
+
+1. **A jack-up with her legs down** (134 × 40 m, legs 30 m under her) gets a waterline 24.8 m below her bottom and 340 t instead of 30,302 t, and `problems()` says nothing. The hull's draught counts from the hull's own bottom; what hangs `below` is found and left out of it. Two answers possible = it says so and names both.
+2. The same for skegs, thrusters that hang down, a moonpool, a catamaran, a semi-submersible with columns.
+3. **What is "fine" comes back as it was saved.** `problems`, `save` and `read` hold to one list of limits. Today a pontoon's fullness 1.002 became 0.90, legs of 30 m became 0, a kind of 520 m loaded as 130 m. A value outside the limits is refused at saving, in words, never changed at loading.
+4. **Small boats:** a RIB of 5.5 – 7.5 m or a crew boat of 14 m made with `scaled()` is refused by the checker of the same file. The rule of the turning circle must fit small boats too; read real numbers at the source.
+5. The note `KINDS-API.md` says 0840b's boxes take `gm`; they do not. Put it right. Say there too that a kind's thrusters have no propeller diameter, which `wake.Hull` asks for: give each a usual one from its power, marked as a guess (0838c uses it).
+
+**Done when:** `cores/again.txt` 2 and 3, `kind_from_hull`, `kind_big` come out right · 500 random hulls of boxes with legs and skegs against hand sums · every shipped kind, scaled to its smallest and largest, passes its own checker.
+
+---
+
+# 0866f – Floating things: a ship's waves in a current
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Area:** `core/floaters.py` (`Sea._other`), `tasks/0840/FLOAT-API.md`, tests
+
+A thing that drifts in a current feels a passing ship's waves as if it stood still: at 1 m/s the water's upward speed is 0.10 m/s off, of at most 0.45; a container's pitch range drops from 15.5° to 9.9°. The change with time must be taken **going along with the water**, as the sea's own waves already are.
+
+1. Repeat with `cores/again.txt` 1 and `float_more_current.txt`. The same wave given as the ship's and as the sea's own must move the box the same, at 0, 0.5, 1 and 1.5 m/s, along, against and across.
+2. No cost worth naming: before and after, 50 boxes.
+3. What 0840b made of it in the app: its clip again, with and without current.
+
+---
+
+# 0866g – Small ones
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `core/drive_car.py` (`from_rig`); `blender/lessons/second_end.py`; `blender/second_end.py`, `ui_paths.py` (`_hold_rows`); tests, guide
+
+1. **A vehicle with one wheel missing on an axle** can be set up, and driving it stops with "'2L' is not in list". It drives on the wheels it has; the panel's note about the missing wheel stays.
+2. **The second end's lesson** says the last stretch "lies down in line with the cable before it". In its own film the last 4 m bend aside and the end lies 2.24 m beside the line. Say it as the tour does ("in the bend it had").
+3. **"Vessel goes on by itself"** stays ticked and does nothing when the cable's Vessel speed comes from Weather & time. The tick goes grey with the reason beside it, on its own row (the panel stays still).
+4. A warning can read "is 0.00 m too short": below 1 cm it is not a warning; else two digits that say something.
+5. **`from_rig` keeps the preset's fifth wheel** also for another wheelbase (the review's suspicion): repeat it first; if true, take the rig's own coupling, else a place worked out from the axles.
+
+---
+
+## Reports (each part adds its own section)

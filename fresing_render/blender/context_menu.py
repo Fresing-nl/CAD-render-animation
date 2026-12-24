@@ -36,6 +36,7 @@ MENU = "VIEW3D_MT_object_context_menu"
 HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
        "face": -1,            # task 0658: the polygon under the click (a merged object's member for Find in)
        "copy": "",            # task 0798: a light copy of a pattern under the click
+       "prop": "",            # task 0840b: a prop for scale under the click
        "ray": None}           # task 0553c: (area pointer, mouse in the region, ray origin, direction) of the right-click
 DRAWN = [0]                  # the Fresing menu drawn (tests, the PC check)
 REFS: list = [None, None]    # the part and target of the last right-click (task 0658; read through ``ref``)
@@ -55,10 +56,13 @@ ON_PART = ("Find in", "Zoom to it",
            "Copy", "Paste here",                                  # task 0293 (Paste here once something was copied)
            "Use this set-up on…",                                 # task 0769 (on a sub-assembly or part, not a model)
            "Pattern…",                                            # task 0798
+           "Let it float",                                        # task 0840b ("Take it out of the water" once it floats)
            "Remove…")                                             # task 0292
+ON_PROP = ("Let it float", "Drag over the ground", "Zoom to all", "Show all", "Paste")       # task 0840b
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
 CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
-                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…")
+                "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…",
+                "Let it float")
 
 
 def _quiet() -> bool:
@@ -138,7 +142,7 @@ def pick(context, hit) -> None:
     scene = context.scene
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
-    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="")
+    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="", prop="")
     REFS[:] = [None, None]
     if hit and not is_client and hit[0].get("fr_pattern"):       # task 0798: a pattern's light copy
         from . import ops_pattern
@@ -154,6 +158,16 @@ def pick(context, hit) -> None:
         else:
             from . import lock
             lock.LAST_PICK[0] = ob.name      # task 0421: Measure's size follows the last click there too
+    elif hit and not is_client and not HIT["copy"]:              # task 0840b: a prop for scale, selected as a left click does
+        from . import ground_drag
+        prop = ground_drag._top_prop(hit[0])
+        if prop is not None:
+            HIT.update(prop=prop.name, point=tuple(hit[2]))
+            for o in list(context.selected_objects):
+                o.select_set(False)
+            if prop.visible_get() and not prop.hide_select:
+                prop.select_set(True)
+                context.view_layer.objects.active = prop
     HIT["hidden"] = anything_hidden(scene)
 
 
@@ -213,6 +227,16 @@ def _draw(self, context):
     if HIT.get("copy") and _draw_copy(layout, context, HIT["copy"]):
         return None
     if ob is None:
+        prop = bpy.data.objects.get(HIT["prop"]) if HIT["prop"] else None
+        if prop is not None:                     # task 0840b
+            layout.label(text=prop.name, icon="OBJECT_DATA")
+            layout.separator()
+            _draw_float(layout, context, prop)
+            if _shows(context.scene, "structure.place"):
+                layout.operator_context = "INVOKE_DEFAULT"
+                layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")
+                layout.operator_context = "EXEC_DEFAULT"
+            layout.separator()
         layout.operator("fresing.ctx_zoom", text="Zoom to all", icon="VIEWZOOM").part = ""
         layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")
         from . import ops_copy                   # task 0293: a copy beside the original
@@ -281,10 +305,23 @@ def _draw(self, context):
         elif bodies.split_parent(part) is not None or bodies.is_split(ob):
             layout.operator("fresing.one_part_again", text="One part again…", icon="MESH_CUBE").part = (
                 part.name if bodies.split_parent(part) is not None else ob.name)
+    _draw_float(layout, context, ob)             # task 0840b
     if _shows(sc, "structure.remove"):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
     return None
+
+
+def _draw_float(layout, context, ob) -> None:
+    """Task 0840b: Let it float, or out of the water again."""
+    from . import floaters
+    if not _shows(context.scene, "offshore.float"):
+        return
+    layout.operator_context = "EXEC_DEFAULT"
+    if floaters.item_of(context.scene, ob) is not None:
+        layout.operator("fresing.float_remove", text="Take it out of the water", icon="MOD_OCEAN").selected = True
+    else:
+        layout.operator("fresing.float_add", text="Let it float", icon="MOD_OCEAN")
 
 
 def drag_text(context) -> str:

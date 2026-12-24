@@ -481,6 +481,7 @@ def build_setup(op, path: str) -> L.Setup:
         s.exports += [dict(e) for e in locations.state()["exports"]["own"] if e["name"] not in names]
     if inuse is not None:
         s.assets = dict(inuse.assets)
+        s.real_place, s.real_place_servers = inuse.real_place, dict(inuse.real_place_servers)      # task 0863b
     _assets_of(op, s)
     if hasattr(op, "unit_pick"):
         s.units = units_block(op)                   # task 0536c: the Units row (the set-up's own as it was edited)

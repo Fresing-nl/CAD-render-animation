@@ -46,7 +46,7 @@ Take from the prototype what DESIGN §10 says "yes" to, with its 8 tests. The ba
 
 # 0639b – Looks of the contents and the doll's house
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0639a merged; beside 0639c · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** new `blender/bg_workshop_looks.py`, new `blender/bg_workshop_view.py`; `blender/bg_workshop.py` (calls only)
 
 **Goal:** welding screens, steel, plates, gas bottles and yard look real, and a camera outside the hall sees a cut model: the walls on its side are left out, instead of a round hole.
@@ -59,7 +59,7 @@ Take from the prototype what DESIGN §10 says "yes" to, with its 8 tests. The ba
 
 # 0639c – Panel rows and guide
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: 0639a merged; beside 0639b · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** `blender/ui.py` (Background & surroundings, additive), `blender/world.py` (one line), guide, search words, `tests/data/guide_questions.json`
 
 **Done when:**

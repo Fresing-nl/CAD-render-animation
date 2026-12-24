@@ -82,3 +82,153 @@ of every file touched. Model · effort: Opus · High – right for it. Subagents
 jobs were red the first time for reasons outside this task and were run again alone: the test tour's real-app test did not finish in its
 10 minutes (it took 9 – 10 minutes in three other tasks' green runs that morning: **it needs splitting**), and one timing check of the
 welcome test ("About opens in a window of its own").
+
+---
+
+# 0859b – In the app (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/ops_parts.py`, new `ui_parts.py`, `core/places.py`, the Assets window's source (`libraries.register_source`), functions, tour, PC check, guide. **Not:** `core/parts/` (c – h add to it beside you), `blender/parts.py` beyond a fault found
+
+`tasks/0859/PARTS-API.md` part 2.
+1. **A tab Parts in the Assets window** with a picture per kind, by set, with search in three languages (`words`). Kinds are found by themselves: one that lands tomorrow shows up. Pictures are made from the shapes, kept, and made again when a kind's `version` changes.
+2. **Add a part…** in 2 Structure: pick, then it hangs on the mouse. On a face, on a shaft or in a hole (it takes the size of the hole), along a drawn line. R turns, Esc stops, one undo step.
+3. **Its box** when it is selected: one text field ("DN 200", "400 x 100", "M16 x 60"), its settings under it, notes on a row that is always there, **Make it anyway**, **Take the new shape**. A half-typed size is not drawn: it waits for Enter or a short pause.
+4. **Green arrows** in the view for the sizes; a light outline while pulling, the change at the release.
+5. **Make it turn** in one click, fixed to what it was put on; **Let go**.
+6. Client view: not there. Look, groups, joints, clash check and 3D page as any part.
+7. 25,000 parts: a size at most 0.4 s, putting one down says what it takes (1.6 – 2.5 s) with the hand symbol, not a frozen window.
+
+**Done when:** the five kinds put on the test crane by clicks in a real-app test: a wheel on a shaft that turns, a pipe along a line, a bolt in a hole · one green `[full run]`, `changes/0859b.md`, report, queued.
+
+---
+
+# 0859c – Bolts, nuts, holes (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `core/parts/fasteners.py` (yours alone; today's bolt kind stays as it is), tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
+
+1. Hexagon bolts and screws (ISO 4014, 4017), socket head (ISO 4762), countersunk (ISO 10642), nuts (ISO 4032, lock nut), washers, studs, eye bolt for machines (not lifting gear: 0825a), levelling foot (table of a maker).
+2. **Every hole of a pattern in one part:** a flange with 12 holes gets 12 bolts with nut and washers, the length worked out from what is clamped, rounded up to a real one. Give the function; 0859b's button calls it.
+3. Names so that `core/fasteners.py` puts them in the right group.
+4. What the tester of 0859a doubted in the bolt's sizes (`SOURCES.md`).
+
+**Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/c/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+---
+
+# 0859d – Steel, stairs, ladders, handrails, gratings (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `core/parts/steel.py` (yours alone; today's beam kind stays as it is), new `core/parts/access.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
+
+1. Angles, channels, flat bars, square and round tube beside today's beams, cut at an angle; end plates and base plates with their holes.
+2. **Handrail along a line**, also on a slope and round corners: posts, knee rail, toe board (EN ISO 14122-3). **Stairs** and **ladder with cage** (EN ISO 14122-3 and -4): height typed, steps and rungs worked out inside the limits, and said when it cannot be.
+3. **Grating** with its bearing bars, light from afar; **cable tray** along a line with supports and cables; **safety fence** with posts, mesh panels and a door that opens.
+4. A walkway from these: grating between two beams with rails on the open sides, as one kind.
+
+**Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/d/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+---
+
+# 0859e – Pipes, bends, flanges, valves (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** `core/parts/pipes.py` (yours alone; today's pipe kind stays as it is), tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
+
+1. **A pipe along a line with any number of bends:** cut lengths worked out, a bend that does not fit between two corners is said with the millimetres.
+2. Tee, reducer (even and flat on one side), cap, loose and weld-neck flange, blind flange, gasket; two flanges face to face with their bolts.
+3. Valves with a hand wheel that turns: gate, ball, butterfly (EN 558 lengths). Pipe supports and clamps.
+4. What 0859a's tester doubted for this part (`SOURCES.md`): walls and most weld-neck rows were from memory.
+
+**Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/e/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+---
+
+# 0859f – Motors, bearings, gears, chains, cylinders, with their motion (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** done · **Branch:** the session's
+**Area:** new `core/parts/drives.py`, new `core/parts/chains.py`, new `blender/parts_drives.py` for what needs the scene, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
+
+1. Electric motor (IEC 60072-1: size or kW, foot or flange), gearbox (worm and in line), bearing loose and housed, coupling, shaft with key, hydraulic cylinder (ISO 6020-2) with its ends as pins or balls.
+2. **Chain with two sprockets, belt with two pulleys:** the path worked out, a whole number of links, the centre distance set right and said. They run with `core/tracks.py` / `blender/tracks.py`: use that code, no second one.
+3. **Motion ready:** motor shaft → gearbox (ratio) → sprocket → chain in "Make it turn" steps that couple by themselves when one is put on the other's shaft; a cylinder becomes the app's own cylinder (`blender/cylinders.py`).
+4. A rack with its gear; a bevel gear pair if the time allows, else say so.
+5. Clash check: a gear pair, a chain and a bearing give 0 rows over a full turn.
+
+**An independent tester** (a subagent that did not write it): 300 random pairs of teeth, chain and belt; nothing cuts, nothing slips.
+
+**Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/f/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+---
+
+## Design (0859f, 23 Dec 2026)
+
+- `core/parts/drives.py` motor, worm and in-line gearbox, coupling, shaft, rack; `bearings.py` loose and housed; `hydraulics.py` the
+  cylinder; `chains.py` chain, toothed belt, V-belts. A kind with a shaft end or a bore says so with **`ports(s)`** → `Port` (at, along,
+  up, dia, length, gives, joint): a shaft in a bore = the two frames in one place. That is all putting together needs.
+- `chains.py` lays its links on `core/tracks.Loop` built from the teeth, the centre distance found by halving from a whole number of
+  links; so what is drawn is what `blender/tracks.py` runs. `apart` = every link a part of its own (needed to run).
+- `blender/parts_drives.py`: `put` (one on the other's shaft: placed, sized, held, coupled), `run` / `stop` (a chain by `tracks.add`),
+  `cylinder` (→ `blender/cylinders.py`), `change` (other settings for one that runs or is such a cylinder). Nothing new is saved.
+
+## Report (0859f, 23 Dec 2026)
+
+**What there is now.** Twelve kinds in the set "Drives": electric motor (frame 63 … 315 by size or kW; foot, flange, both), worm gearbox, in-line
+gearbox (with a motor flange or a shaft of its own), jaw coupling, shaft with keys, rack with its gear, ball bearing, bearing in a housing
+(pillow, square, oval), hydraulic cylinder (pins, balls or a flange), chain with two sprockets, toothed belt and V-belts with two pulleys.
+The gear pair is 0859a's. `blender/parts_drives.py` puts them together; for the panel: **`tasks/0859/DRIVES-API.md`**. Pictures of every kind
+small, usual, large and beside a person: `tasks/0859/f/`; `drive-train.jpg` is a whole train put together by `put`.
+
+- **Put on a shaft:** placed key on key, the bore takes the shaft's size (a sprocket gets the teeth it needs, a gearbox the flange of the motor), two
+  shafts get a coupling, and the turning couples by itself: one slider moves motor → gearbox → chain → second shaft. What sits on a part goes along
+  when that part gets another size.
+- **Chain and belts:** a whole number of links (chains: even; belts: lengths that exist), the centre distance worked out from it and said. They run by
+  the app's own tracks. V-belts are drawn standing still, their pulleys turn.
+- **Cylinder:** becomes the app's own cylinder between two parts of a machine, whatever pose the machine is in.
+
+**Measured (web machine, 4 cores).** Clash check over a full turn: 0 rows for a gear pair, a chain, a toothed belt, a bearing; the rack over a tenth
+of a turn too. Independent: 300 random drives, worst cut 0.053 mm (chains) and 0.012 mm (belts) – the size of the wheels' facets –, nothing can slip.
+Triangles at the usual size 1,160 (shaft) … 19,516 (chain). `check --step` right for all twelve.
+
+**The independent tester** (a subagent that did not write it) found 14 faults, 3 bad: a cylinder made in another pose than the file's was 291 mm off its
+pin; a refused circle was left half done; what sat on a part stayed behind when it grew. All are repaired; its 59 checks are
+`tests/test_parts_drives_independent.py`.
+
+**Left open / to know**
+- **Bevel gears: not made.** The contract's shapes have no tooth that gets smaller along its length; that needs a new piece in `shapes.py` + `step.py`.
+- **A 3 mm toothed belt on a pulley of 40 teeth or more cannot run** (rarely an 8 mm one near 96): `core/tracks.py` takes three pins within 0.2 mm for a
+  straight run. `D.run` says so. The cure is one line there, not mine to change: `STRAIGHT` → `min(STRAIGHT, 0.02 * p)`.
+- **0859b:** use `parts_drives.change` in place of `parts.change`, and `D.run` for "Make it turn" of a chain; else a chain stands still while its
+  sprockets turn.
+- Two files more than the brief named (`bearings.py`, `hydraulics.py`): one file would have been 1,450 lines.
+- Sizes come from one transcription of one handbook and four smaller MIT sources, no maker's sheet was opened; what has no source is listed in
+  `tasks/0859/f/SOURCES.md`. Chains 40B and 48B are left out (no tooth width found).
+- Not tried: Windows, the real app's window (there is no button yet), undo, copies of a whole train, a model update under one.
+
+**Runs:** two full ones. The first was red: `tests/test_parts.py` sends every kind out as STEP and in again and took every part for round (keys, screw heads
+and a name plate are not): one line of that test put right; I had not run that file with the new kinds before pushing. In the second, two
+pieces outside this task failed on slow runners (`tests/test_soil.py` 26.2 ms against 25; the real-app test `startupdate` at its 10-minute limit); both
+green when only those were run again (run 51458088182).
+
+**Work:** Opus · High, right for it. One subagent (the tester); its findings were repaired by the session. No version: nothing to see in the app before 0859b.
+
+# 0859g – Controls and handling (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `core/parts/controls.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
+
+Control cabinet with doors that open, box with buttons and emergency stop (how many, which colours), signal lamp with its colours, hand wheel, handle, knob, lever, castor (swivel or fixed; its fork turns, the wheel rides on it), gauge, sensor, light fitting. No maker's name, logo or colours.
+
+**Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/g/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+---
+
+# 0859h – Ship and quay (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `core/parts/ship.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
+
+Bollard (ISO 13795, double and single), cleat, fairlead with rollers that turn, Panama chock, hatch cover, watertight door that opens, ventilator, manhole, ladder rungs for a hull, rubber fender (cylinder, cone, D), container corner casting and twist lock, sea-fastening plate and stopper, deck padeye drawn as steel only (rated ones are 0825a's). Sizes from standards or two makers' tables.
+
+**Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/h/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.

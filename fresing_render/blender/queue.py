@@ -2976,6 +2976,12 @@ def _scene_settings(s):
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
             yield "env_things", s.env_things
+        from . import ship
+        if ship.shown(s) and ship.data_of(s):    # task 0837b (today's ship adds nothing)
+            yield "ship", ship.text_of(s)
+    if s.background == "SHOWROOM":               # task 0643: the stand and the brand kit on its walls
+        from . import showroom_looks
+        yield "stand", json.dumps(showroom_looks.key_of(s.id_data))
     for g in s.groups:
         yield "group " + g.name, (g.material, states._plain(g.color))
 
