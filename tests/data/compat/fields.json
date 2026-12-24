@@ -5728,6 +5728,32 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRJoint.print_moves": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRJoint.print_style": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "HINGE": 1,
+    "LOOSE": 2,
+    "SLIDE": 4,
+    "THREAD": 5,
+    "TURNTABLE": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRJoint.print_tick": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
   "FRJoint.ratio2": {
    "default": 1.0,
    "file": "blender/props.py",
@@ -9639,6 +9665,183 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRPrint.base": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.folder": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.gap": {
+   "default": 0.2,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.ground": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.how": {
+   "default": "GROUP",
+   "file": "blender/props.py",
+   "items": {
+    "ASSEMBLY": 1,
+    "GROUP": 0,
+    "ONE": 3,
+    "SPACE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.infill": {
+   "default": 15.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.inside": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.length": {
+   "default": 300.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.letters": {
+   "default": "RAISED",
+   "file": "blender/props.py",
+   "items": {
+    "RAISED": 0,
+    "SUNK": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.logo": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.own_gap": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.pin": {
+   "default": "SCREW",
+   "file": "blender/props.py",
+   "items": {
+    "FILAMENT": 1,
+    "PLACE": 3,
+    "ROD": 2,
+    "SCREW": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.printer": {
+   "default": "H2S",
+   "file": "blender/props.py",
+   "items": {
+    "FILAMENT": 2,
+    "H2S": 0,
+    "H2S_FINE": 1,
+    "OWN": 5,
+    "POWDER": 4,
+    "RESIN": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.scale_own": {
+   "default": 75.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.scale_pick": {
+   "default": "100",
+   "file": "blender/props.py",
+   "items": {
+    "100": 1,
+    "150": 2,
+    "200": 3,
+    "50": 0,
+    "OWN": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.size_by": {
+   "default": "SCALE",
+   "file": "blender/props.py",
+   "items": {
+    "LENGTH": 1,
+    "SCALE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPrint.small": {
+   "default": 2.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.space": {
+   "default": [
+    220.0,
+    220.0,
+    250.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.strip": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPrint.title": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPrint.trench": {
+   "default": 20.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPrint.wall": {
+   "default": 0.8,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRProjectMaterial.blend_mat": {
    "default": "",
    "file": "blender/props.py",
@@ -10871,6 +11074,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRSceneSettings.printing": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPrint",
+   "type": "POINTER"
   },
   "FRSceneSettings.project_materials": {
    "file": "blender/props.py",

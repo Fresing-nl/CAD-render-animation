@@ -249,6 +249,44 @@ def view_size_export(ctx):
     return f"5 000 × 3 000 × 500 mm; STL {n} triangles, OBJ and .glb with {len(doc['materials'])} colours, no pictures"
 
 
+@line("view.print_model", "File > Model for 3D printing: the crane made as a model that moves", "next",
+      what="The invented tracked machine at 1 : 150, only its crane shown: the window's words, then Make in a program of its "
+           "own – every piece closed and read back, the crane slews, lifts and bends with room on its whole way, the hook on a "
+           "thread, 3MF, STL and the picture sheet written", order=915)
+def view_print_model(ctx):
+    import bpy
+
+    from ...blender import build, ops_print_model, print_model
+    scene = ctx.fresh(os.path.join(DATA, "test_print.step"))
+    crane = ("Crane slew", "Crane boom", "Crane knuckle", "Hook")
+    print_model.set_up_test_model(scene, only=crane)
+    for o in list(scene.objects):
+        up, names = o, []
+        while up is not None:
+            names.append(str(up.get(build.PROP_NAME, "")))
+            up = up.parent
+        if o.type == "MESH" and not {"CRANE.ASM", "CHASSIS FRAME", "DECK PLATE"} & set(names):
+            o.hide_set(True)
+    s = scene.fresing.printing
+    s.folder = os.path.join(ctx.work, "print model é")
+    s.title, s.scale_pick = "Test crane é", "150"
+    words = ops_print_model.before_words(scene, ops_print_model.reading(bpy.context, again=True))
+    _check(any("DECK PLATE" in t for t in words["thick"]), "the window does not say that the deck gets thicker")
+    res = bpy.ops.fresing.print_model()
+    _check(res == {"FINISHED"}, scene.fresing.last_message)
+    got, folder = ops_print_model.STATE["result"], ops_print_model.STATE["folder"]
+    ctx.metric("print_model", got["seconds"], "s")
+    room = {j["name"]: j["least"] for j in got["joints"]}
+    _check(set(room) == set(crane), f"only {', '.join(room) or 'nothing'} moves in the print")
+    tight = [f"{n} {v:.2f} mm" for n, v in room.items() if v is not None and v < 0.1]
+    _check(not tight, f"too little room on the way: {', '.join(tight)}")
+    _check(not got["wrong"], f"files that did not pass the check: {got['wrong']}")
+    missing = [f for f in got["files"] if not os.path.isfile(os.path.join(folder, f))]
+    _check(not missing, f"not written: {missing}")
+    _check(any(f.endswith(".pdf") for f in got["files"]), "no picture sheet")
+    return f"{len(got['pieces'])} closed pieces, 4 joints with at least {min(v for v in room.values() if v is not None):.2f} mm"
+
+
 @line("scene.sea", "Surroundings: open sea", "0.2.12", what="The crane on the open sea (Simple), rendered small", order=1120)
 def scene_sea(ctx):
     from ...blender import surroundings
