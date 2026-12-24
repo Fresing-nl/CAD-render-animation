@@ -428,4 +428,5 @@ def test_eight_tracks_and_a_chain_run_within_five_milliseconds_a_picture(plain):
         picture()
         each.append(time.perf_counter() - t0)
     print(f"a picture: best {min(each) * 1000:.2f} ms, middle {sorted(each)[20] * 1000:.2f} ms")
-    assert min(each) < steady.scaled(0.012, steady.yard())    # (3 - 4 ms on a quiet web machine; the best of 40 pictures)
+    # the measured time is what is scaled, never the limit: a slower machine must not get a stricter one
+    assert steady.scaled(min(each), steady.yard()) < 0.012    # (3 - 4 ms on a quiet web machine; the best of 40 pictures)
