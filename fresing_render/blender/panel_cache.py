@@ -5,7 +5,7 @@ line, counted every part for the 2 Structure header and passed over every scene 
 house root: 0.14 / 0.29 / 0.60 / 1.20 s at 11k / 25k / 50k / 100k objects. Now each answer is worked out once and
 kept while the file state is the same.
 
-The **file state** is the scene's name, the file's object count and ``logic``'s tree generation
+The **file state** is the scene, the file's object count and ``logic``'s tree generation
 (raised at every load, undo / redo, import, place, remove, copy, joint attach, and at an object's move or new object
 while a part tree is kept). Nothing here is saved in the project: everything is worked out again from the scene.
 Since task 0875a also: every update that says an object came, went, was re-parented or hidden (``changed``, called by
@@ -63,7 +63,7 @@ def _count() -> int:
 
 def state_key(scene) -> tuple:
     """The file state the answers belong to (cheap: the file's object count and two numbers)."""
-    return (scene.name, _count(), logic._TREE["gen"], _CHANGED[0])
+    return (scene.session_uid, _count(), logic._TREE["gen"], _CHANGED[0])     # (two scenes may share a name: a linked one)
 
 
 def drop() -> None:
@@ -137,13 +137,22 @@ def work_lights(scene) -> list:
 
 
 def joint_parts(scene, j) -> list:
-    """The parts joint ``j`` moves, riders too (``joint_show.joint_parts``), kept per file state."""
+    """The parts joint ``j`` moves, riders too (``joint_show.joint_parts``), kept per file state – under the joint's own
+    motion object, not its name: a rename is no change of the file state, and another joint may take the name."""
     from . import joint_show
 
     def find():
         main, riders = joint_show.joint_parts(scene, j)
         return main + riders
-    return _kept("joint:" + j.name, scene, find)
+    key = f"joint:{j.motion.session_uid if j.motion is not None else j.name}"
+    parts = _kept(key, scene, find)
+    try:
+        for o in parts:
+            o.name                                      # noqa: B018 - raises for a part that Blender has freed
+    except ReferenceError:
+        _C.pop(key, None)
+        parts = _kept(key, scene, find)
+    return parts
 
 
 def house_walked(scene) -> bool:
