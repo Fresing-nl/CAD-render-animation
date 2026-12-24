@@ -25,7 +25,7 @@ On a machine of 64 cores the longest single file decides how long a run takes. C
 
 # 0877b – The skipping, on trial
 
-**Who:** worker · **Model:** Opus · effort High (release tooling) · **Status:** open – after 0876b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (release tooling) · **Status:** running (24 Dec, claude/compassionate-ride-oj6fu0) · **Branch:** the session's
 **Area:** new `tools/test_reach.py`, `tools/ci_shard.py`, `tools/ci_precheck.py`, `.github/workflows/tests.yml`, their tests. The prototype on `claude/keen-pascal-cnlr1p` is read, never merged
 
 1. **Recorder:** per test file what it ran, opened, looked for, listed and started; with the Blender version, the Python packages, the test's own files and the settings.
