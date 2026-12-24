@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0825a · claude/intelligent-turing-nnzobo · 6f98b0a0a4a9f36460add148a803134cfb7c21dc · run 51634096832 · queued 24 Dec 18:24
-task 0880c · claude/ecstatic-hopper-aqh112 · 13a61726fdf851ecae8092005f9ee5547407179e · run 51621054303 · no version · queued 24 Dec 18:25
-task 0873a · claude/blissful-galileo-iauq7y · b7c571c51777c1ce58533add8c98806225929ecc · run 51625193149 · queued 24 Dec 18:25
-task 0860g · claude/exciting-cerf-of74uv · d9a3ac17d9ea5d13834d7aaca106a200864e5cb8 · run 51623839101 · no version · queued 24 Dec 18:30
-task 0841 · claude/fervent-tesla-1gfute · bc91642575eaab51e624cc68e5a6b17a7d10f965 · run 51627645507 · queued 24 Dec 18:38
-task 0857f · claude/practical-curie-azigr6 · 2b94d68561374ef2f1506cbe9813769d07848477 · run 51627850918 · queued 24 Dec 18:39
 task 0880b · claude/festive-tesla-a3f3ex · 93a26c0ac2f08bcffde9224b864495a610624c0e · run 51634457762 · no version · queued 24 Dec 18:45
 task 0861b · claude/peaceful-ptolemy-3kq2eg · b3b27d99af7416d0074d08ee2bc8f95a4b4566e3 · run 51626978823 · queued 24 Dec 18:46
 task 0871 · claude/laughing-hamilton-440ab2 · 91d62e920d28cd42e5d3c5700dbe8cd95340cbd3 · run 51628743819 · queued 24 Dec 18:46
@@ -29,10 +23,21 @@ task 0858g · claude/pensive-meitner-ymkqn6 · 1af6c1d8648b58cc08a62f283915098b9
 task 0870b · claude/relaxed-planck-5qsglf · 63f9c004e24d6dfe80bda28d1518229ceae11943 · run 51640842484 · queued 24 Dec 19:21
 task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7f68b · run 51638763639 · queued 24 Dec 19:21
 task 0876b · claude/trusting-babbage-jk9uee · 3a8f908cb7bf171fac2e43b6fa4e7743e7037338 · run 51642592602 · queued 24 Dec 20:01
+task 0866f · claude/cad-render-task-0866f-dp7dxl · aaded0c94ea5307129bb77371062666dafdad5d5 · run 51651009882 · no version · queued 24 Dec 20:42
+task 0854d · claude/epic-dirac-coyjl6 · 4bc03ec5a2ba8ccb4f031084e53c021eaf62f0ce · run 51650822385 · queued 24 Dec 20:42
+task 0866e · claude/practical-meitner-3lvdwb · 6b553e6d19382ce38de7a3eb14dc3b5418940de5 · run 51651837636 · no version · queued 24 Dec 20:49
+
+## On the train
+
+train 0.2.665 · train/0.2.665 · ee0cbdee935c9b2204c6cb52a8a70c8385020aaf · tasks 0825a, 0880c, 0860g, 0841, 0857f · started 24 Dec 20:21
+task 0825a · claude/intelligent-turing-nnzobo · 6f98b0a0a4a9f36460add148a803134cfb7c21dc · run 51634096832 · queued 24 Dec 18:24
+task 0880c · claude/ecstatic-hopper-aqh112 · 13a61726fdf851ecae8092005f9ee5547407179e · run 51621054303 · no version · queued 24 Dec 18:25
+task 0860g · claude/exciting-cerf-of74uv · d9a3ac17d9ea5d13834d7aaca106a200864e5cb8 · run 51623839101 · no version · queued 24 Dec 18:30
+task 0841 · claude/fervent-tesla-1gfute · bc91642575eaab51e624cc68e5a6b17a7d10f965 · run 51627645507 · queued 24 Dec 18:38
+task 0857f · claude/practical-curie-azigr6 · 2b94d68561374ef2f1506cbe9813769d07848477 · run 51627850918 · queued 24 Dec 18:39
 
 ## Left the train
 
-- 24 Dec 00:43 train 0.2.660 landed on main: tasks 0863b, 0856c, 0867 (6acb220)
 - 24 Dec 00:44 task 0854b sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[9]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Every function / step 2 (LEAD): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[10]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[11]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Finished video / step 1 (JOINT): list row has a row nobody's change explains: "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]"; tests/data/steps_0585g/dump.json.gz: crane / Queue video / step 1 (JOINT): list row lost the row "[\"L\", \"op.set\", \"path\", \"fresing.animations[12]\"]" (and 23 more)
 - 24 Dec 00:49 task 0873a sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
 - 24 Dec 01:16 train 0.2.661 (tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c) red in run 51467574699 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question): looks like main or the test, not the tasks (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question failed with task(s) 0643 on board too) – tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c wait again in front
@@ -62,3 +67,4 @@ task 0876b · claude/trusting-babbage-jk9uee · 3a8f908cb7bf171fac2e43b6fa4e7743
 - 24 Dec 19:52 task 0856e sent back: a conflict with main in fresing_render/blender/lifting_path.py – merge main into your branch, push, queue again
 - 24 Dec 19:52 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 24 Dec 20:19 train 0.2.664 landed on main: tasks 0847c, 0854b, 0866a, 0836b (5862a1b)
+- 24 Dec 20:21 task 0873a sent back: a conflict with main in fresing_render/blender/maker_terrain.py – merge main into your branch, push, queue again
