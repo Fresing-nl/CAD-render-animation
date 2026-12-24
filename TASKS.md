@@ -744,10 +744,10 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836c2 | **Truck bodies: two or three designs each** | worker | Opus · High | open – after 0836c1 | tasks/0836-vehicles-build.md |
 | 0836d1 | **Semi-trailers: two designs per kind** | worker | Opus · Medium | open – can start | tasks/0836-vehicles-build.md |
 | 0836d2 | **Drawbar trailers, and trailers behind cars and vans** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
-| 0836e1 | **Vans, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – can start (**first**) | tasks/0836-vehicles-build.md |
+| 0836e1 | **Vans, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | **running** (24 Dec) – `claude/happy-planck-gw3q4g` | tasks/0836-vehicles-build.md |
 | 0836e2 | **Pickups and SUVs: four designs each** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
 | 0836e3 | **Cars: eight designs** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
-| 0836f1 | **Forklifts and telehandlers: seven designs** | worker | Opus · Medium | open – can start | tasks/0836-vehicles-build.md |
+| 0836f1 | **Forklifts and telehandlers: seven designs** | worker | Opus · Medium | running (24 Dec, `claude/confident-fermi-7seozl`) | tasks/0836-vehicles-build.md |
 | 0836f2 | **Port machines: reach stacker, terminal tractor, empty-container handler** | worker | Opus · Medium | open – after 0836f1 | tasks/0836-vehicles-build.md |
 | 0836f3 | **Building site: wheel loader, excavators, dumper, aerial platform** | worker | Opus · High | open – after 0836f1 | tasks/0836-vehicles-build.md |
 | 0836f4 | **Heavy transport: self-propelled modular trailers** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
@@ -774,8 +774,8 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | open – **can start** | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
-| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | open – **can start** (0833e done) | tasks/0847-vehicles-on-their-wheels.md |
-| 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | open – **can start** (0847c, 0800, 0629d done) | tasks/0847-vehicles-on-their-wheels.md |
+| 0847b | **Vehicle presets; the AT cranes' steering** (V7) | worker | Opus · Medium | running (branch `claude/admiring-rubin-kjec77`) | tasks/0847-vehicles-on-their-wheels.md |
+| 0847d | **On the terrain and along a road; bumps, potholes, ruts** (V6) – pictures for his OK | worker | Opus · Medium | **running** (24 Dec; `claude/loving-turing-21cwm4`) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847e | **Tyres that squash; motion blur with one tick** (V9, 0300 E) | worker | Opus · Medium | open – **can start** | open – after 0847g (same box, `ui_drive.py`) |
 | 0847f | **Trailer, tracked machines, the crane driving onto site** (V10) – clip for his OK | worker | Opus · High | open – after 0847b (0846b, 0847c done) | tasks/0847-vehicles-on-their-wheels.md |
 | 0847g | **The wheels turn when it drives** – joins 0846c's path and 0847a's wheels | worker | Opus · Medium | open – after 0846d (built, on its way in: same file `drive.py`) | open – **can start** (0846d is in) |
@@ -832,7 +832,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0861e | **Sand and soil that move: Final level, bucket that lifts soil** | worker | Opus · High | open – after 0861d; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0861f | **Sand and soil that move: The quick drawing trick for milling and coolant** | worker | Opus · High | open – after 0861b; brief later (lead) | tasks/0861-sand-that-moves.md |
 | 0862b | **Water that moves round things: The tick "Moves the water", in the app** | worker | Opus · High | built; **waits for the owner's OK** on the clip (opens 0862c, 0874) – `claude/jolly-ride-zmcm7u` | **sent back by the train** (24 Dec 20:56) – built, clip OK, `claude/jolly-ride-zmcm7u`: conflict in `tools/guide_screens.py`; the session goes on |
-| 0862c | **Water that moves round things: The look: foam, ripples, spray** | worker | Opus · Medium | open – brief 24 Dec; **starts from 0862b's finished branch**, once the owner said OK to its clip | open – **can start**: **starts from 0862b's finished branch**; the owner said OK to its clip (24 Dec) |
+| 0862c | **Water that moves round things: The look: foam, ripples, spray** | worker | Opus · Medium | **running** (25 Dec) – `claude/peaceful-keller-y7jjsh` | `claude/peaceful-keller-y7jjsh` |
 | 0862d | **Water that moves round things: Wheels and tracks, wet tyres** | worker | Opus · Medium | open – after 0862b (0847c done); brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | open – after 0862b (0839b done), 0874; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
