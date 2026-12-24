@@ -7241,6 +7241,63 @@
 "short": "Fine sea"
 },
 {
+"id": "scene.under_water",
+"title": "The camera under water: the water from inside, by itself",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_under_look",
+"guide": "under-water",
+"tour": [
+"under_water",
+"half_in_water"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Under water"
+},
+{
+"id": "scene.under_water_sliders",
+"title": "Adjust the look under water with sliders",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_sea_under",
+"button": "fresing.under_look_reset",
+"text": "",
+"prop": "",
+"guide": "under-water-sliders",
+"tour": [
+"under_water_looks"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Underwater look"
+},
+{
 "id": "scene.sea_ground",
 "title": "Sea cut-away shows the ground",
 "family": "scene",

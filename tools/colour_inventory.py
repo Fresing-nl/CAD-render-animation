@@ -457,6 +457,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/start.py", "TEXT_SIZES false hit: not a colour"),
     ("fresing_render/core/template.py", "app template default colour string"),
     ("fresing_render/core/look_adjust.py", "dirt colour of a look"),
+    ("fresing_render/core/underwater.py", "the water seen from inside (task 0841): absorption and haze colours of renders"),
     ("fresing_render/blender/ground_photo.py", "task 0632: a photo ground's mean colour (the solid view) and the made-up "
      "test texture's pictures: render colours"),
     ("fresing_render/core/house_snow.py", "snow colour of a house scene"),

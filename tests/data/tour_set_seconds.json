@@ -93,5 +93,6 @@
  "lamps": 6.0,
  "lifting_two_hooks": 5.0,
  "stand": 3.0,
- "float": 9.0
+ "float": 9.0,
+ "under_water": 6.0
 }

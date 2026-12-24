@@ -239,6 +239,8 @@ def register():
     pattern.register()                       # task 0798: light copies follow their original when it is moved
     ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
+    from .blender import underwater
+    underwater.register()                    # task 0841: a camera in the water sees the sea from inside
     from .blender import floaters                # task 0840b
     floaters.register()
     from .blender import flex
@@ -510,6 +512,8 @@ def unregister():
     lay_window.unregister()
     paths.unregister()
     from .blender import flex
+    from .blender import underwater
+    underwater.unregister()
     flex.unregister()
     from .blender import vessel_motion
     vessel_motion.unregister()

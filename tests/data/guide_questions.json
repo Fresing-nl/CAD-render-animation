@@ -312,5 +312,10 @@
  ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],
  ["make a cam lift a valve", ["follow-curve"]],
  ["planetary gear", ["follow-curve"]],
- ["a joint that stops at its limit while the other goes on", ["follow-curve"]]
+ ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
+ ["put the camera under water", ["under-water"]],
+ ["look at the ship from under water", ["under-water"]],
+["pick another look under water", ["under-water"]],
+["make the water bluer", ["under-water-sliders"]],
+["stronger sunbeams under water", ["under-water-sliders"]]
 ]
