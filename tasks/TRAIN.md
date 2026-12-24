@@ -9,12 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0880b · claude/festive-tesla-a3f3ex · 93a26c0ac2f08bcffde9224b864495a610624c0e · run 51634457762 · no version · queued 24 Dec 18:45
-task 0861b · claude/peaceful-ptolemy-3kq2eg · b3b27d99af7416d0074d08ee2bc8f95a4b4566e3 · run 51626978823 · queued 24 Dec 18:46
-task 0871 · claude/laughing-hamilton-440ab2 · 91d62e920d28cd42e5d3c5700dbe8cd95340cbd3 · run 51628743819 · queued 24 Dec 18:46
-task 0626a · claude/confident-rubin-r5mrty · 47af906ba32fb48b53d2c08b3711ce91a471f3a6 · run 51629758850 · no version · queued 24 Dec 18:47
-task 0863e · claude/quirky-meitner-ixrqe1 · e6120a217fcc35d3b1bddbaad1848a8674a6bbb2 · run 51628821933 · queued 24 Dec 18:47
-task 0862b · claude/jolly-ride-zmcm7u · e3b46565aeaed38ca48534e954bd79974a111ba0 · run 51636010742 · queued 24 Dec 18:51
 task 0819 · claude/laughing-davinci-ytls42 · 64f89866ee5b771170c2ef38e7c9955432837fcc · run 51629602546 · queued 24 Dec 18:53
 task 0879a · claude/stoic-noether-0tmvmx · 8a78d92b8cb866ae12fe2270e370876b15b11c9c · run 51631300670 · no version · queued 24 Dec 18:56
 task 0846d · claude/hopeful-ritchie-1vqe8t · 2cd68c66da21d02bd70395b574e3d6527658c52b · run 51633035944 · queued 24 Dec 18:59
@@ -27,10 +21,16 @@ task 0866f · claude/cad-render-task-0866f-dp7dxl · aaded0c94ea5307129bb7737106
 task 0854d · claude/epic-dirac-coyjl6 · 4bc03ec5a2ba8ccb4f031084e53c021eaf62f0ce · run 51650822385 · queued 24 Dec 20:42
 task 0866e · claude/practical-meitner-3lvdwb · 6b553e6d19382ce38de7a3eb14dc3b5418940de5 · run 51651837636 · no version · queued 24 Dec 20:49
 
+## On the train
+
+train 0.2.666 · train/0.2.666 · 3fcf6d748c6be71eaa26438994c79fd6dbd8b629 · tasks 0880b, 0871, 0626a, 0863e · started 24 Dec 20:56
+task 0880b · claude/festive-tesla-a3f3ex · 93a26c0ac2f08bcffde9224b864495a610624c0e · run 51634457762 · no version · queued 24 Dec 18:45
+task 0871 · claude/laughing-hamilton-440ab2 · 91d62e920d28cd42e5d3c5700dbe8cd95340cbd3 · run 51628743819 · queued 24 Dec 18:46
+task 0626a · claude/confident-rubin-r5mrty · 47af906ba32fb48b53d2c08b3711ce91a471f3a6 · run 51629758850 · no version · queued 24 Dec 18:47
+task 0863e · claude/quirky-meitner-ixrqe1 · e6120a217fcc35d3b1bddbaad1848a8674a6bbb2 · run 51628821933 · queued 24 Dec 18:47
+
 ## Left the train
 
-- 24 Dec 00:49 task 0873a sent back: its branch moved on after it queued (CHANGELOG.md, CLAUDE.md, docs/SEARCH-WORDS.md) – wait for that run, then queue again
-- 24 Dec 01:16 train 0.2.661 (tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c) red in run 51467574699 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question): looks like main or the test, not the tasks (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question failed with task(s) 0643 on board too) – tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c wait again in front
 - 24 Dec 01:51 train 0.2.661 (tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c) red in run 51472597851 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 3
 - 24 Dec 02:24 train 0.2.661 landed on main: tasks 0869a, 0837b, 0873b (01bfe4b)
 - 24 Dec 02:25 task 0856e waits for the next train: a conflict with task(s) 0834c, 0868b, 0870c in CLAUDE.md, which are not on main yet
@@ -59,3 +59,5 @@ task 0866e · claude/practical-meitner-3lvdwb · 6b553e6d19382ce38de7a3eb14dc3b5
 - 24 Dec 20:19 train 0.2.664 landed on main: tasks 0847c, 0854b, 0866a, 0836b (5862a1b)
 - 24 Dec 20:21 task 0873a sent back: a conflict with main in fresing_render/blender/maker_terrain.py – merge main into your branch, push, queue again
 - 24 Dec 20:52 train 0.2.665 landed on main: tasks 0825a, 0880c, 0860g, 0841, 0857f (e24cead)
+- 24 Dec 20:56 task 0861b sent back: a conflict with main in fresing_render/blender/copy.py, tests/test_find_in.py, tests/test_part_rows.py – merge main into your branch, push, queue again
+- 24 Dec 20:56 task 0862b sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
