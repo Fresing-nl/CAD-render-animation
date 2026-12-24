@@ -323,6 +323,7 @@ def _patches(a, b) -> float:
 def test_a_wall_never_stands_between_the_camera_and_the_machine(scene, tmp_path):
     """From behind each wall the picture is the same with and without that wall's objects."""
     s = scene.fresing
+    s.true_colours = False                       # (the limit below was measured in these colours, task 0855a)
     s.env_stand_style = "WOOD"
     s.background = "SHOWROOM"
     from fresing_render.blender import logic

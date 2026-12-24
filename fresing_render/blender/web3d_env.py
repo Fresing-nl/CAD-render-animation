@@ -368,6 +368,9 @@ def page_exposure(s, sun_height: float | None) -> float:
     """The page's exposure (task 0855a): the project's, or – while that is still the app's own – what the light on the
     page needs: less glare under a sun ``sun_height`` degrees high, none to take off without one (None)."""
     want = 0.0 if sun_height is None else view_colours.sun_glare(1.0, sun_height)
+    from . import weather
+    if weather.sky_on(s.id_data) and s.exposure_auto == 0.0:      # the slider adds to what Weather & time takes off
+        return float(s.exposure) + want
     return float(view_colours.settle(s.exposure, s.exposure_auto, want)[0])
 
 

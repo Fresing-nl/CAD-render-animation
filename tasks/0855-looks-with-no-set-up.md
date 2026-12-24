@@ -31,6 +31,39 @@ Parts without a section below are briefed by the lead when they can start; the s
 **Pictures for the owner's OK before queueing:** test crane, test mill, ship on the sea, factory hall: before and after, side by side.
 **Done when:** an older project gives the same picture (test) · the list of places under 4 is checked one by one.
 
+
+## Report 0855a (state 24 Dec 2026: built, waits for the owner's OK on the pictures; not queued)
+
+Branch `claude/blissful-faraday-p2qj9g`. Pictures `tasks/0855/sheet_*.jpg` (1280 x 720, Final, samples capped at 96, web machine, no
+graphics card), made by `tasks/0855/pictures.py`.
+
+- **How:** the settings' defaults stay the older projects' (AgX, Soft studio, 0); a new, empty project gets the new values
+  written (`blender/view_colours.py`). Nothing of an older project is converted; test: same picture bit for bit.
+- **Colour:** boom against its CAD colour #F9A800, CIEDE2000, middle of its pixels: 3.9 (before 11.0) in the picture; 3.7 (before
+  10.0) in the PC-check line `looks.true_colours`. Single highlights lie further off (one pixel in ten above 20).
+- **Exposure in the sun – question for the owner:** −1 was chosen in the study on the old colours. With the new ones it
+  makes the ship and the shadows dark; −0.5 looks right (`core/view_colours.GLARE`, one number).
+- **Signal red, RAL 3020, white, black:** true and stronger; white is a little warmer. A glossy black top mirrors the Product
+  studio's rim light and looks grey there. **Lamps:** a bright one still goes pale, a little less than before.
+
+| Place (point 4) | Follows | How checked |
+| --- | --- | --- |
+| Render image, Render this view | yes | rendered |
+| Live preview | yes | the scene's own view setting; not seen on a graphics card |
+| Queue, video | yes | the queue runs the same render function; finished frames are joined without a second colour change (code read) |
+| Quick look, Material preview | yes | drawn with the scene's colours (code read) |
+| Quick look, Solid | no | Blender's Solid view has no light or paint of its own |
+| Thumbnails of materials | always the new colours, older projects too | 105 pictures made again |
+| 3D page | yes | page against render in a browser: mean 4.7 of 255 (old colours 4.6) |
+| Simple model-viewer page | as before | it has used this colour view already |
+| Client pack | – | not found in the app's code: nothing to change yet |
+
+- Fixed on the way: Weather & time no longer overrides an Exposure the user set.
+- Tests changed because their limits were measured in the old colours: fog, thick grille, plant switch, stand wall (they now
+  set the old colours). In the new colours the far Italian cypress is 1.31 x as bright as the near one (limit 1.22): open.
+- The first GitHub run (51652396581) was red: lessons whose step "pick Product studio" counted as done, and the tests above.
+- The PC check will flag changed pictures once after this update: expected.
+
 ---
 
 # 0855b – Edges that catch the light

@@ -23,6 +23,7 @@ TOP = 0.985                                # white itself would ask for endless 
 
 GLARE = -1.0                               # EV: as the look Outdoor sun has had since task 0017
 OLDER = -99.0                              # ``exposure_auto`` of a project the app leaves alone
+OWN = -98.0                                # … where the user set the Exposure
 SUNNY = ("SKY", "SEA", "DECK", "QUAY")     # the backgrounds under the app's own sky
 
 
@@ -71,10 +72,13 @@ def start_exposure(background: str, sky_weather: str, timed: bool) -> float:
 
 
 def settle(exposure: float, auto: float, wanted: float) -> tuple:
-    """(Exposure, ``exposure_auto``) after the place changed: the app moves only a value that is still its own."""
-    if auto == OLDER or abs(exposure - auto) > 1e-6:
+    """(Exposure, ``exposure_auto``) after the place changed: the app moves only a value that is still its own. One the
+    user set stays (``OWN``) until it is the app's own number again."""
+    if auto == OLDER:
         return exposure, auto
-    return wanted, wanted
+    if abs(exposure - auto) <= 1e-6:
+        return wanted, wanted
+    return exposure, (wanted if abs(exposure - wanted) <= 1e-6 else OWN)
 
 
 def sun_glare(sun: float, sun_el: float) -> float:

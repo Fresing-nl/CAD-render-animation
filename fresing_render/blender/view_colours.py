@@ -65,7 +65,10 @@ def settle(scene, s) -> None:
     if not manages(s):
         return
     from . import weather
-    want = core.start_exposure(s.background, s.sky_weather, weather.sky_on(scene))
+    timed = weather.sky_on(scene)
+    if timed and s.exposure_auto == 0.0:         # Weather & time took the glare off already: the slider adds to it
+        return
+    want = core.start_exposure(s.background, s.sky_weather, timed)
     exposure, auto = core.settle(s.exposure, s.exposure_auto, want)
     if (exposure, auto) != (s.exposure, s.exposure_auto):
         _put(s, exposure, auto)
@@ -77,9 +80,14 @@ def by_the_app(s) -> None:
         s.exposure_auto = s.exposure
 
 
+def takes_glare(s) -> bool:
+    """Weather & time takes the sun's glare off: a new project whose Exposure was not the user's when it came on."""
+    return s.exposure_auto not in (core.OLDER, core.OWN)
+
+
 def glare(scene, ch: dict) -> dict:
     """Weather & time's channels with the sun's glare taken off in a new project."""
-    if manages(scene.fresing) and ch["sun_el"] > 0.0:
+    if takes_glare(scene.fresing) and ch["sun_el"] > 0.0:
         from . import weather
         if weather.place(scene) == "sky":
             ch["exposure"] += core.sun_glare(ch["sun"], ch["sun_el"])

@@ -48,7 +48,8 @@ def test_delta_e_is_ciede2000():
 
 def test_the_exposure_follows_only_while_it_is_the_apps():
     assert V.settle(0.0, 0.0, -1.0) == (-1.0, -1.0)
-    assert V.settle(0.3, 0.0, -1.0) == (0.3, 0.0)              # the user's stays
+    assert V.settle(0.3, 0.0, -1.0) == (0.3, V.OWN) == V.settle(0.3, V.OWN, 0.0)       # the user's stays
+    assert V.settle(-1.0, V.OWN, -1.0) == (-1.0, -1.0)         # … until it is the app's own number again
     assert V.settle(0.0, V.OLDER, -1.0) == (0.0, V.OLDER)      # an older project is left alone
     assert [V.start_exposure(b, "SUN", False) for b in ("COLOR", "FACTORY", "SKY", "SEA", "DECK", "QUAY")] == [0, 0, -1, -1, -1, -1]
     assert V.start_exposure("SEA", "OVERCAST", False) == 0.0 == V.start_exposure("SEA", "SUN", True)
@@ -119,10 +120,23 @@ def test_weather_takes_the_glare_off_and_gives_it_back(app, scene):
     s.weather.enabled = True
     app.context.view_layer.update()
     assert s.exposure == 0.0 and scene["fr_wx_exposure"] == pytest.approx(-1.0, abs=0.1)
+    s.exposure = 0.4                                          # the slider adds to it, no jump
+    assert scene["fr_wx_exposure"] == pytest.approx(-1.0, abs=0.1)
+    s.exposure = 0.0
     s.weather.hour = 23.0
     assert scene["fr_wx_exposure"] >= 0.0
     s.weather.enabled = False
     assert (s.exposure, round(scene.view_settings.exposure, 3)) == (-1.0, -1.0)
+
+
+def test_an_exposure_of_the_users_own_stays_when_the_weather_comes_on(app, scene):
+    s = scene.fresing
+    s.background = "SKY"
+    s.exposure = 0.3
+    s.weather.hour, s.weather.enabled = 12.0, True
+    assert s.exposure == pytest.approx(0.3) and scene["fr_wx_exposure"] == 0.0
+    s.weather.enabled = False
+    assert scene.view_settings.exposure == pytest.approx(0.3)
 
 
 def _render(scene, path) -> np.ndarray:

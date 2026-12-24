@@ -117,9 +117,14 @@ def addon():
         delattr(fresing_render.blender, name)
 
 
-def fresh(background="QUAY", model=True):
+def fresh(background="QUAY", model=True, older=False):
+    """``older``: as a project from before task 0855a (its colours, light and exposure)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
+    if older:
+        for k in ("true_colours", "exposure_auto", "lighting"):
+            bpy.context.scene.fresing.property_unset(k)
+        bpy.context.scene.view_settings.view_transform = "AgX"
     if model:
         assert bpy.ops.fresing.import_step(filepath=CRANE, quality="draft") == {"FINISHED"}
     sc = bpy.context.scene
@@ -180,7 +185,7 @@ def _render(sc, w, h, name="fr_sky_test.png"):
 def test_weather_off_world_is_exactly_as_before():
     """Old projects (weather off): the world tree, exposure and film are the same as with the world.py of before
     this task – and the same again after the weather was switched on and off."""
-    sc = fresh(model=False)
+    sc = fresh(model=False, older=True)
     s = sc.fresing
     s.live_update = False
     got = {}
@@ -296,7 +301,7 @@ def test_old_projects_sun_stays_when_switched_on():
 
 
 def test_exposure_is_added_and_restored():
-    sc = fresh("SKY", model=False)
+    sc = fresh("SKY", model=False, older=True)                   # (a new project: test_view_colours.py)
     sc.fresing.exposure = -1.0
     weather_on(sc, hour=23.0)
     assert sc.view_settings.exposure == pytest.approx(-1.0 + 2.0 + W.NIGHT_EV, abs=1e-4)
@@ -325,7 +330,7 @@ def test_fog_on_and_off():
 
 def test_fog_hides_the_far_sea():
     """A render: below the horizon the far sea turns into one grey at 400 m; the model close by stays."""
-    sc = fresh("SEA")
+    sc = fresh("SEA", older=True)                   # (the limits below were measured in those colours)
     cd = bpy.data.cameras.new("T")
     cd.clip_end = 30000.0
     cam = bpy.data.objects.new("T", cd)
