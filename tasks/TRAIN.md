@@ -9,18 +9,22 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
-task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
-task 0873b · claude/kind-galileo-g1rgsh · ded6c73bccf83b1d67acc604e2722f4a3224ef45 · run 51453699642 · no version · queued 24 Dec 00:23
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
-task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
-task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
 task 0856e · claude/gracious-cerf-kczixn · 280e195f53b2b59940b718935dae24279ca43999 · run 51461599231 · queued 24 Dec 00:40
 task 0859f · claude/nice-feynman-s3ckyv · 5959389390f6b9a3df8efa606f902010701093d4 · run 51458088182 · no version · queued 24 Dec 00:43
 task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
 task 0863e · claude/quirky-meitner-ixrqe1 · 83c0abb18a1705ddf2eb13358993603cbdb96e33 · run 51459752028 · queued 24 Dec 00:50
 task 0873a · claude/blissful-galileo-iauq7y · 3a06c3c26409e2b5a3318b2eda184b881a309f74 · run 51467752671 · queued 24 Dec 01:15
 task 0868a · claude/funny-dijkstra-bo2y6a · 5990d43da42509d9c92212ca28683f9545303b55 · run 51469336380 · queued 24 Dec 01:19
+
+## On the train
+
+train 0.2.661 · train/0.2.661 · 41a49b2b23f17ee0e45145718e1c563b37786f6a · tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c · started 24 Dec 01:20
+task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
+task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
+task 0873b · claude/kind-galileo-g1rgsh · ded6c73bccf83b1d67acc604e2722f4a3224ef45 · run 51453699642 · no version · queued 24 Dec 00:23
+task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
+task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
+task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
 
 ## Left the train
 
