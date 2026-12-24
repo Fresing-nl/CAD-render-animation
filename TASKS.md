@@ -784,7 +784,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | open – after 0835d, 0870b (same file `paths.py`; brief 23 Dec evening) | tasks/0851-from-file-to-film-fixes.md |
-| 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
+| 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | **running** (24 Dec, `claude/festive-gauss-is4pya`) | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | open – can start | tasks/0852-a-film-to-send.md |
 | 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | **running** (24 Dec, branch `claude/intelligent-johnson-esfys5`) | tasks/0852-a-film-to-send.md |
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – after 0852g (same file `estimate.py`; answer 1: ★) | tasks/0852-a-film-to-send.md |
