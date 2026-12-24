@@ -189,6 +189,8 @@ def plan(scene, objs) -> dict:
     for it in getattr(s, "drives", ()):          # task 0846c
         if it.thing is not None and it.thing.name in names:
             loses.append(f"Drive '{it.name}' has nothing to move any more (its path stays: pick another thing for it)")
+    from . import moving_water                   # task 0862b
+    loses += [f"The water no longer moves round '{moving_water.shown_name(o)}'" for o in moving_water.names_in(scene, names)]
     cuts = []
     for i, cut in enumerate(getattr(s, "cuts", ())):
         tu = [t.uid for t in cut.targets if t.uid]

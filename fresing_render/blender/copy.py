@@ -850,6 +850,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             _flex(scene, one, copies, uids, by_uid, src, build_now=False)
             _labels(scene, one, copies, src)
             _soil(scene, one, copies, src)
+            from . import moving_water                       # task 0862b: a copy moves the water as its original does
+            moving_water.add(scene, [copies[o.name] for o in moving_water.names_in(src, copies)])
             one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src, rebuild_now=False)
             one["copy_root"] = top.name
             one["name"] = name

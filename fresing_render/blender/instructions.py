@@ -409,6 +409,8 @@ def _setup(scene, quality: str, size: tuple) -> None:
     ground_pieces.sync_for_render(scene)
     from . import soil                               # task 0861b: the live ground at the frame shown
     soil.sync_for_render(scene)
+    from . import moving_water                       # task 0862b: the water at this frame worked out to the end
+    moving_water.sync(scene)
     im = r.image_settings
     try:
         im.media_type = "IMAGE"

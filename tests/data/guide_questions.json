@@ -27,6 +27,8 @@
  ["camera", ["camera"]],
  ["video", ["animation", "product-video"]],
  ["sea waves", ["ocean-types", "surroundings"]],
+ ["water moves round a pile", ["moving-water"]],
+ ["splash when a part goes through the river", ["moving-water"]],
  ["boulders and mud on the sea floor", ["ocean-floor"]],
  ["update", ["updates"]],
  ["wire rope drum", ["drums", "learn-drums"]],

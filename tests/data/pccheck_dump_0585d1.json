@@ -6118,6 +6118,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "scene.moving_water",
+   "title": "Water that moves round parts",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on the processor and – with a graphics card – on the card, and how far the two differ; rendered small (processor, draft): judge foam and drops at the wheel and no line round the moving water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_moving_water",
+   "code": "21853e589e7a9873"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -7829,6 +7845,7 @@
   "scene_hall",
   "scene_hall_floor",
   "scene_looks",
+  "scene_moving_water",
   "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
@@ -8298,7 +8315,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "scene.moving_water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8872,7 +8890,8 @@
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
-    "lifting.truck_cranes"
+    "lifting.truck_cranes",
+    "scene.moving_water"
    ],
    "heavy": [
     "heavy.scene",
@@ -8969,6 +8988,7 @@
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
+    "tour.moving_water",
     "tour.outdoor_beach",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
@@ -9585,7 +9605,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "scene.moving_water"
   ]
  }
 }
