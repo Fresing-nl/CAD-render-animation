@@ -342,6 +342,11 @@ def main(argv=None) -> int:
                 os.remove(os.path.join(user_res, "config", "fresing_start.json"))
             except OSError:
                 pass
+        if key == "locations":                       # task 0819: begins with the first start's own folders – "liftingmake"
+            try:                                     # before it in the same job left its test folder as the user's
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
         if key == "firstsetup":                      # task 0276: a new settings folder of its own – no Blender
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
             shutil.rmtree(first, ignore_errors=True)
