@@ -140,6 +140,12 @@ merged in before the third (a conflict in `props.py`). The first was red for fou
 card (starting the graphics without a window does that; the render queue on such a PC would have crashed too: now guarded, with a
 test), the tour stop's title and place, and a list changed while it was read.
 
+**The foam (owner, 24 Dec, on the first clip: "Improve the foam first").** Item 1 of 0862c's brief is done here: no plain white any
+more but threads round holes, made of small bubbles, dense where the water breaks and torn where there is less, with lighter water
+under it. Two patterns in turn are carried by the water's own drift (`c1`, `c2`, `mix`: three UV layers more), so the foam never
+slides over the water. Tests: `tests/test_moving_water_foam.py` (drawn from above: none = the river, lace, dense, goes with the water,
+no pulsing). Cycles in a close view (640 x 360, 4 cores): 3.9 – 4.9 s a picture, 3.5 – 4.0 s with the plain white; EEVEE shows the same.
+
 **The independent tester** (a helper that did not write it, 43 minutes) found 14 faults after the author's 27 tests and 21 real-app checks had
 passed: no crash of Blender, no wrong edge. Most were one kind: an edit the app did not notice (the film's range, a turn beside the
 keys, a constraint, a modifier, a part resized or deleted) while the panel said "Ready". The app now compares what the water was made
@@ -152,4 +158,4 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
 - After a change at the film's start the water first flows in for 3 s of film: some 3 – 6 s "Working: 0 of …" on the processor, the old
   picture stays meanwhile.
 - A part that changes its shape in the film moves the water with its largest shape (said in the panel and the guide).
-- Foam is a plain white: 0862c.
+- Of the look 0862c has left: ripples, stirred-up mud, better spray, the wet band, foam at a waterfall's edge.

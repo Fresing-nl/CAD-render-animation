@@ -17,12 +17,13 @@ It changes only what changed; call `soon(scene)` after anything that may matter,
   in the background. `mode`: film / live (moved by hand now) / held (moved without a key, calm).
 
 ## 3. The look (0862c)
-- `moving_water.LAYERS`: what goes onto each corner, two numbers a **UV layer**: today `fr_df` = depth (m), foam 0 … 1. Add
-  `("fr_sc", "stir", "cloud")`, `("fr_c1", "c1", None)`, `("fr_c2", "c2", None)`, `("fr_mix", "mix", None)` when the look reads them; ~1 ms each a
-  picture. **Never `mesh.attributes[…].data.foreach_set` or `mesh.update()` per picture**: Blender then goes over every object of
+- `moving_water.LAYERS`: what goes onto each corner, two numbers a **UV layer**: `fr_df` = depth (m), foam 0 … 1; `fr_c1`, `fr_c2` = the
+  two drifts (m) and `fr_mix` = the first one's share, which carry the foam's pattern. Add `("fr_sc", "stir", "cloud")` when the look
+  reads it; ~1 ms each a picture. **Never `mesh.attributes[…].data.foreach_set` or `mesh.update()` per picture**: Blender then goes over every object of
   the scene (11,500 objects: +80 ms a picture; UV layers and `vertices.foreach_set("co")`: +12 ms).
 - Read a layer in a material with an Attribute node (GEOMETRY), **Vector**, Separate XYZ: X = the first number, Y = the second.
-- `look.water(river material, name)` = a copy of the river's own material with the white mixed over it. Raise `LOOK` when it
+- `look.water(river material, name)` = a copy of the river's own material with foam over it (`_pattern`, `_foam`: item 1 of
+  0862c's brief is done). Raise `LOOK` when it
   changes. `fr_flow` (along, across, m) is on the points, written once per window.
 - `look.drops(ob)`: three points a drop – its place, its speed (m/s), its size (m, in x; 0 = none).
 

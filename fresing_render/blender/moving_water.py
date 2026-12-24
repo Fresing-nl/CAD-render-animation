@@ -44,7 +44,7 @@ from . import build, live_made, logic, maker_terrain, maker_water
 NAME = "FR moving water"
 TAG = "fr_moving_water"          # on each drawn mesh: its water's id; on the drops: "spray"
 LOOK_FROM = "fr_moving_from"     # on a moving water's material: the river's material it was made from
-LOOK = 1                         # raise when the look changes: it is made again
+LOOK = 2                         # raise when the look changes: it is made again
 F = np.float32
 
 KEEP_MB = 400.0                  # all films together
@@ -1094,9 +1094,9 @@ def _spray_object(scene):
 
 # What a material reads, two numbers a layer, on **UV layers**: writing any other attribute makes Blender 5.2.3 go over every
 # object of the scene again (11,500 objects: +80 ms a picture; a UV layer and ``vertices`` "co": as a moved object, +12 ms).
-# Each costs ~1 ms a picture (23,000 cells), so only what the look reads is written; 0862c adds ("fr_sc", "stir", "cloud"),
-# ("fr_c1", "c1", None), ("fr_c2", "c2", None), ("fr_mix", "mix", None) – ``_pair`` knows them all.
-LAYERS = (("fr_df", "depth", "foam"),)
+# Each costs ~1 ms a picture (23,000 cells), so only what the look reads is written: the two drifts that carry the foam's pattern
+# and the share of the first. 0862c adds ("fr_sc", "stir", "cloud") – ``_pair`` knows it.
+LAYERS = (("fr_df", "depth", "foam"), ("fr_c1", "c1", None), ("fr_c2", "c2", None), ("fr_mix", "mix", None))
 DROPS = 128                      # the drops' points come in steps of so many: a new number of points is dear
 
 

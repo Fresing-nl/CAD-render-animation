@@ -15138,12 +15138,16 @@
   },
   "fr_c1": {
    "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
     "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
   "fr_c2": {
    "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
     "blender/showroom_looks.py"
    ],
    "kind": "derived"
@@ -17875,6 +17879,13 @@
    ],
    "kind": "derived"
   },
+  "fr_mix": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_mk_a": {
    "files": [
     "core/toolmarks.py"
@@ -20172,7 +20183,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },

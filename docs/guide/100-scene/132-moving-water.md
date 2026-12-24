@@ -24,7 +24,8 @@ film has to be run through once to read the new movement – press the round arr
 - **Fineness**: how small the waves can be. **By itself** takes 5 cm on a graphics card and 10 cm on the processor.
   **2.5 cm** is for a close-up of a small part and takes long.
 - **Downstream**: how far behind the part the river still moves differently.
-- **Foam**: how much white water and how many drops. 0 is none.
+- **Foam**: how much white water and how many drops. 0 is none. The foam is dense where the water breaks, tears into lace and
+  fades while the current carries it off.
 
 **Good to know**
 

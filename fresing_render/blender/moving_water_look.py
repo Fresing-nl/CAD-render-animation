@@ -1,5 +1,7 @@
-"""The look of moving water (task 0862b: a plain white; foam with bubbles, ripples and spray are 0862c's). It reads what
-``moving_water.LAYERS`` says, two numbers a UV layer: ``fr_df`` = depth (m), foam (0 … 1). Raise ``moving_water.LOOK`` when it changes."""
+"""The look of moving water: the river's own with foam over it (task 0862b; ripples, mud, spray and a wet band are 0862c's). It
+reads what ``moving_water.LAYERS`` says, two numbers a UV layer: ``fr_df`` = depth (m), foam (0 … 1); ``fr_c1`` / ``fr_c2`` = how far the
+water carried the foam's pattern since each of its two phases began (m); ``fr_mix`` = the first phase's share. Raise
+``moving_water.LOOK`` when it changes."""
 
 from __future__ import annotations
 
@@ -7,12 +9,87 @@ import bpy
 
 from . import live_made, maker_water
 
-FOAM = "FR moving foam"
 TAG = "fr_moving_water"          # on what is made here (``moving_water.sweep`` takes it away with the last tick)
 
 
+# The foam's pattern: bubbles that crowd together leave holes, big ones between small ones; the walls between the holes are the
+# foam. More foam = thicker walls, until they close (dense white); less = thin walls that tear: lace, then threads.
+THREAD = 0.27                    # how wide the big holes are, m: thin threads run round them
+HOLE = 0.085                     # the small round holes in the threads, m
+BUBBLE = 0.022                   # the bubbles the foam is made of, m: its rim crumbles into them
+WARP = (0.55, 0.15)              # the pattern bent: over how much water, how far (m)
+SPREAD = (0.9, 0.42)             # thick and thin places: how wide (m), how much
+
+
+def _pattern(b, at, seed: float):
+    """The foam's pattern at the places ``at`` (m, a vector socket): 0 in the middle of a hole … about 1 on a thick wall."""
+    at = b.vec("ADD", at, (seed * 7.31, seed * 3.17, 0.0))
+    bend = b.new("ShaderNodeTexNoise", noise_dimensions="2D")
+    bend.inputs["Scale"].default_value, bend.inputs["Detail"].default_value = 1.0 / WARP[0], 2.0
+    b.put(bend.inputs["Vector"], at)
+    at = b.vec("ADD", at, b.vec("SCALE", b.vec("SUBTRACT", bend.outputs["Color"], (0.5, 0.5, 0.5)), scale=2 * WARP[1]))
+
+    def cells(size, **kw):
+        v = b.new("ShaderNodeTexVoronoi", voronoi_dimensions="2D", **kw)
+        v.inputs["Scale"].default_value = 1.0 / size
+        b.put(v.inputs["Vector"], at)
+        return v.outputs["Distance"]
+    thick = b.new("ShaderNodeTexNoise", noise_dimensions="2D")
+    thick.inputs["Scale"].default_value, thick.inputs["Detail"].default_value = 1.0 / SPREAD[0], 3.0
+    b.put(thick.inputs["Vector"], at)
+    total = b.math("MULTIPLY", b.ramp(cells(THREAD, feature="DISTANCE_TO_EDGE"), 0.0, 0.34, 1.0, 0.0), 0.66)
+    total = b.acc(total, b.ramp(cells(HOLE, feature="F1"), 0.12, 0.62), 0.30)
+    total = b.acc(total, b.ramp(cells(BUBBLE, feature="F1"), 0.0, 0.8, 1.0, 0.0), 0.12)
+    return b.acc(total, b.math("SUBTRACT", thick.outputs["Fac"], 0.5), SPREAD[1])
+
+
+def _two(b, name: str):
+    at = b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=name)
+    return at.outputs["Vector"]
+
+
+def _foam(b, foam, base):
+    """``base`` (a shader) with foam over it. ``foam`` = how much, 0 … 1. The pattern lies on the water and goes where the water
+    goes: carried along by two drifts in turn (``fr_c1``, ``fr_c2``), each starts afresh while the other one shows."""
+    P = b.new("ShaderNodeNewGeometry").outputs["Position"]
+    one = b.sep(_two(b, "fr_mix"))[0]
+    other = b.math("SUBTRACT", 1.0, one)
+    p1 = _pattern(b, b.vec("SUBTRACT", P, _two(b, "fr_c1")), 1.0)
+    p2 = _pattern(b, b.vec("SUBTRACT", P, _two(b, "fr_c2")), 2.0)
+    mean = 0.45
+    both = b.acc(b.math("MULTIPLY", b.math("SUBTRACT", p1, mean), one), b.math("SUBTRACT", p2, mean), other)
+    # (the middle of two patterns is flatter than either: stretched back, or the foam would pulse)
+    size = b.math("SQRT", b.math("MULTIPLY_ADD", one, one, b.math("MULTIPLY", other, other)))
+    wall = b.math("ADD", b.math("DIVIDE", both, size), mean)
+    need = b.ramp(foam, 0.02, 0.75, 1.02, -0.05)                       # how thick a wall must be to be foam
+    over = b.math("SUBTRACT", wall, need)
+    here = b.ramp(foam, 0.015, 0.10)
+    thin = b.math("MULTIPLY", b.ramp(over, -0.16, 0.06, smooth=True), 0.30)         # its rim: single bubbles, half clear
+    lace = b.math("MULTIPLY", b.math("MAXIMUM", thin, b.ramp(over, 0.0, 0.16, smooth=True)), here)
+    white = b.new("ShaderNodeBsdfPrincipled")
+    white.inputs["Base Color"].default_value = (0.78, 0.82, 0.82, 1.0)
+    white.inputs["Roughness"].default_value = 0.5
+    bump = b.new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value, bump.inputs["Strength"].default_value = 0.02, 0.6
+    b.put(bump.inputs["Height"], b.ramp(over, 0.0, 0.5, smooth=True))              # (rounded: thickest in the middle)
+    b.put(white.inputs["Normal"], bump.outputs["Normal"])
+    # small bubbles under the water round the foam: lighter, greener water
+    milk = b.new("ShaderNodeBsdfDiffuse")
+    milk.inputs["Color"].default_value = (0.20, 0.34, 0.33, 1.0)
+    under = b.new("ShaderNodeMixShader")
+    b.put(under.inputs[0], b.ramp(foam, 0.03, 0.6, 0.0, 0.55, smooth=True))
+    b.put(under.inputs[1], base)
+    b.put(under.inputs[2], milk.outputs[0])
+    mix = b.new("ShaderNodeMixShader")
+    b.put(mix.inputs[0], b.math("MULTIPLY", lace, 0.94))
+    b.put(mix.inputs[1], under.outputs[0])
+    b.put(mix.inputs[2], white.outputs["BSDF"])
+    return mix.outputs[0]
+
+
 def water(river, name: str):
-    """The river's own material with a plain white over it where the water foams: beside the window nothing changes."""
+    """The river's own material with foam over it where the water breaks: beside the window nothing changes."""
+    from .surroundings import _NB
     mat = river.copy()
     for k in (maker_water.MAT_TAG, maker_water.MAT_KEY):
         if k in mat:
@@ -22,31 +99,12 @@ def water(river, name: str):
     out = next((n for n in nt.nodes if n.bl_idname == "ShaderNodeOutputMaterial" and n.is_active_output), None)
     if out is None or not out.inputs["Surface"].links:
         return mat
-    base = out.inputs["Surface"].links[0].from_socket
-    at = nt.nodes.new("ShaderNodeAttribute")
-    at.name, at.attribute_type, at.attribute_name = FOAM, "GEOMETRY", "fr_df"
-    two = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(at.outputs["Vector"], two.inputs[0])
+    b = _NB(nt)
+    two = b.sep(_two(b, "fr_df"))
     for n in [n for n in nt.nodes if n.bl_idname == "ShaderNodeAttribute" and n.attribute_name == "fr_depth"]:
         for ln in list(n.outputs["Fac"].links):             # the river's own depth comes from the same layer
-            nt.links.new(two.outputs["X"], ln.to_socket)
-    share = nt.nodes.new("ShaderNodeMapRange")
-    share.interpolation_type = "SMOOTHSTEP"
-    share.inputs["From Min"].default_value, share.inputs["From Max"].default_value = 0.06, 0.55
-    share.inputs["To Max"].default_value = 0.85
-    nt.links.new(two.outputs["Y"], share.inputs["Value"])
-    white = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    white.inputs["Base Color"].default_value = (0.80, 0.84, 0.84, 1.0)
-    white.inputs["Roughness"].default_value = 0.6
-    mix = nt.nodes.new("ShaderNodeMixShader")
-    x, y = out.location
-    out.location = (x + 400, y)
-    for n, dx, dy in ((at, -460, 260), (two, -290, 260), (share, -100, 260), (white, -100, -320), (mix, 180, 0)):
-        n.location = (x + dx, y + dy)
-    nt.links.new(share.outputs["Result"], mix.inputs[0])
-    nt.links.new(base, mix.inputs[1])
-    nt.links.new(white.outputs["BSDF"], mix.inputs[2])
-    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+            nt.links.new(two[0], ln.to_socket)
+    b.put(out.inputs["Surface"], _foam(b, two[1], out.inputs["Surface"].links[0].from_socket))
     return mat
 
 
