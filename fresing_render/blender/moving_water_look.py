@@ -73,7 +73,7 @@ def _ripples(b, mix, stir, speed):
             a = math.pi * i / k["ways"] + 0.2
             d, e = (math.cos(a), math.sin(a), 0.0), (-math.sin(a), math.cos(a), 0.0)
             n = b.new("ShaderNodeTexNoise", noise_dimensions="2D")
-            n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.0, 2.0
+            n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.0, 1.0
             b.put(n.inputs["Vector"], b.comb(
                 b.math("MULTIPLY_ADD", b.vec("DOT_PRODUCT", at, d), 1 / (k["size"] * k["long"]), 13.7 * i),
                 b.math("MULTIPLY", b.vec("DOT_PRODUCT", at, e), 1 / k["size"]), 0.0))
@@ -98,14 +98,15 @@ def _with_ripples(b, mix, stir, speed):
     high, fast = _ripples(b, mix, stir, speed)
     lee = b.math("MULTIPLY", b.ramp(stir, 0.25, 0.6), b.ramp(fast, 0.15, 0.7, 0.85, 0.0))
     flat = b.new("ShaderNodeNewGeometry").outputs["Normal"]
+    bump = b.new("ShaderNodeBump")                       # (one for all: it asks for the height three times over)
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 1.0, RIPPLES["high"]
+    b.put(bump.inputs["Height"], high)
+    lean = b.vec("SUBTRACT", bump.outputs["Normal"], flat)
     for src, to in ends.items():
         calm = b.vec("ADD", b.vec("SCALE", src, scale=b.math("SUBTRACT", 1.0, lee)), b.vec("SCALE", flat, scale=lee))
-        bump = b.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 1.0, RIPPLES["high"]
-        b.put(bump.inputs["Height"], high)
-        b.put(bump.inputs["Normal"], b.vec("NORMALIZE", calm))
+        out = b.vec("NORMALIZE", b.vec("ADD", b.vec("NORMALIZE", calm), lean))
         for s in to:
-            nt.links.new(bump.outputs["Normal"], s)
+            nt.links.new(out, s)
 
 
 def _muddy(b, base, cloud, mud, mix, normal):
