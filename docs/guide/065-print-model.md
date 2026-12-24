@@ -76,7 +76,10 @@ hoses and cables between two parts that move against each other are left out, be
 
 - **Pieces**: **By colour group** (each piece one colour), **By sub-assembly**, **As few as possible** (one per moving part,
   cut only where it is bigger than the printer – cuts get pins and holes) or **All in one**. Pieces of one moving part are
-  glued; each has a shallow pocket in the piece it goes onto. Pieces under 8 mm are printed in one with their neighbour.
+  glued; each has a shallow pocket in the piece it goes onto. Pieces under 8 mm are printed in one with their neighbour. With more
+  than 120 pieces that limit goes up by itself.
+- **A piece that touches nothing** gets a small bridge to its neighbour when that is within 2.5 mm. Farther away it is named
+  under "Look at this": glue a pin or a wire to it, or hide the part and make the model again.
 - **Thin parts are made thicker**: with a 0.4 mm nozzle nothing thinner than 0.8 mm prints well, so a railing or a deck
   plate becomes 0.8 mm. Small holes close, open or inside-out faces are mended, surfaces without thickness get one.
 - **What falls away**: bolts and loose parts under 2 mm on the print and parts nobody sees from outside. Change both under

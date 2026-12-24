@@ -28,6 +28,7 @@ from .print_solid import _mf, _points_on, as_mesh, box_of, labels, mesh_of, norm
 
 GROUP, ASSEMBLY, SPACE, ONE = "GROUP", "ASSEMBLY", "SPACE", "ONE"
 SMALL = 8.0                        # mm: a piece smaller than this in every direction is no fun to glue
+MOST = 120                         # so many pieces of one moving part can still be glued by hand
 WAYS = [(0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
 
 
@@ -236,6 +237,18 @@ def _split(m) -> list:
     return [c for c in cs if 2 * c.volume() > 0.06 * c.surface_area()]
 
 
+def _heaps(its: list) -> list:
+    """The parts in heaps whose boxes touch: what lies apart is worked out apart."""
+    if len(its) < 50:
+        return [its]
+    b = [box_of(i.solid) for i in its]
+    at = np.array(list(near_boxes(np.array([q[0] for q in b]), np.array([q[1] for q in b]), 0.01)), int).reshape(-1, 2)
+    out: dict = {}
+    for i, k in zip(its, labels(len(its), at[:, 0], at[:, 1])):
+        out.setdefault(int(k), []).append(i)
+    return list(out.values())
+
+
 def gather(items: list, extras: list, how: str, reach: float, say, notes: list, reserve=None) -> list:
     """The parts of one body as pieces: joined by key, bridged, small ones given to their neighbours."""
     body = items[0].body
@@ -245,10 +258,10 @@ def gather(items: list, extras: list, how: str, reach: float, say, notes: list, 
     clear = union([e.clear for e in extras if e.clear is not None and not e.clear.is_empty()])
     pieces: list = []
     for key, its in keys.items():
-        whole = union([i.solid for i in its])
-        if not clear.is_empty():
-            whole = whole - clear
-        comps = _split(whole)
+        comps = []
+        for some in _heaps(its):                              # (taking one body with 10,000 loose bits apart takes minutes)
+            whole = union([i.solid for i in some])
+            comps += _split(whole if clear.is_empty() else whole - clear)
         lo = np.array([box_of(c)[0] for c in comps]).reshape(-1, 3)
         hi = np.array([box_of(c)[1] for c in comps]).reshape(-1, 3)
         if len(comps) > 1:                                    # nearly touching parts of one key: bridged
@@ -336,7 +349,15 @@ def _small_ones(pieces: list, reach: float, notes: list, clear) -> list:
         return pieces
     boxes = [box_of(p.solid) for p in pieces]
     size = np.array([np.sort(b[1] - b[0]) for b in boxes])     # 9 x 1.5 x 1.5 mm is a crumb too: nobody glues that
-    keep = [p for p, s in zip(pieces, size) if s[2] >= SMALL and (s[1] >= 3.0 or s[2] >= 3 * SMALL and s[1] >= 1.6) or p.lies]
+    limit = SMALL
+    while True:
+        keep = [p for p, s in zip(pieces, size) if s[2] >= limit and (s[1] >= 3.0 or s[2] >= 3 * limit and s[1] >= 1.6) or p.lies]
+        if len(keep) <= MOST:
+            break
+        limit *= 1.25
+    if limit > SMALL:
+        notes.append(("joined", "Pieces", f"more than {MOST} pieces to glue: everything under {limit:.0f} mm is printed in one with "
+                                          "its neighbour"))
     if not keep:
         keep = [pieces[0]]
     small = [p for p in pieces if not any(p is k for k in keep)]
@@ -353,11 +374,13 @@ def _small_ones(pieces: list, reach: float, notes: list, clear) -> list:
             a, b = box_of(s.solid)
             near = np.nonzero(((lo <= b + reach) & (hi >= a - reach)).all(1))[0]
             best, most, br = None, 0.0, None
-            for k in near:
-                v, m = shared(keep[k].solid, s.solid), None
-                if v < 0.2:
-                    m = bridge(keep[k].solid, s.solid, reach)
-                    v = 0.0 if m.is_empty() else m.volume()
+            for k in near:                                     # what it runs into (quick) …
+                v = shared(keep[k].solid, s.solid)
+                if v > max(most, 0.2):
+                    best, most = int(k), v
+            for k in near if best is None else ():             # … else what it nearly touches
+                m = bridge(keep[k].solid, s.solid, reach)
+                v = 0.0 if m.is_empty() else m.volume()
                 if v > most:
                     best, most, br = int(k), v, m
             if best is None:
@@ -377,9 +400,13 @@ def _small_ones(pieces: list, reach: float, notes: list, clear) -> list:
     else:
         todo = []
     for s in todo:
-        lost.setdefault(s.name, []).append(s)
+        c, d = box_of(s.solid)
+        if (d - c).max() >= SMALL:
+            keep.append(s)                                     # small only beside so many others
+        else:
+            lost.setdefault(s.name, []).append(s)
     for (a, b), got in joined.items():
-        notes.append(("joined", a, f"{len(got)} small piece{'s' if len(got) > 1 else ''} of {a} (under {SMALL:.0f} mm) "
+        notes.append(("joined", a, f"{len(got)} small piece{'s' if len(got) > 1 else ''} of {a} (under {limit:.0f} mm) "
                                    f"printed in one with {b}"))
     for a, got in lost.items():
         names = sorted({n for s in got for n in s.parts})
@@ -567,7 +594,9 @@ def fit(pieces: list, gap: float, reach: float, notes: list, say=None, wall: flo
         way = None if bad else way_in(own, [r for _q, r in new])
         if way is None and not p.lies:
             q = near[0][1]
-            q.solid = union([q.solid, p.solid, bridge(near[0][2], p.solid, max(reach, 0.05))])
+            by = near[0][2]                                    # (no bridge where they run well into one another)
+            br = [] if shared(by, p.solid) > 3.0 else [bridge(by, p.solid, max(reach, 0.05))]
+            q.solid = union([q.solid, p.solid] + br)
             q.parts += p.parts
             for _t, o, by in near[1:]:
                 r = o.solid - pocket(p.solid, by, gap)

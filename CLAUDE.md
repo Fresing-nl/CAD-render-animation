@@ -781,6 +781,13 @@ fresing_render/            the Blender extension (Python package)
                            (STATE / PLAY / MARK, track, what it covers), ``drop`` / ``move`` / ``remove`` → ``Plan`` in Build's
                            whole frames, ``settle`` = which "Starts" / "Lasts" rules give way; hand-over note
                            tasks/0856/KEYS-API.md)
+                           print_model.py + print_solid / print_joints / print_pieces / print_plate / print_files / print_sheet.py (task 0871: a
+                           scale model for a 3D printer, mm on the print, exact solids with manifold3d – no voxels. ``print_model.work(job,
+                           meshes)`` → pieces, joints, notes; ``write`` = 3MF, STL, PDF sheet, read back; run as a program of its own (``main``).
+                           ``print_solid.shape`` = any mesh closed, nothing thinner than the wall; ``print_joints.make`` = HINGE / LOOSE / TURNTABLE
+                           / SLIDE / THREAD: what is taken away, added, drilled, ``check`` over the whole range, ``TooSmall.factor``;
+                           ``print_pieces.build`` = groups, pockets, cuts with dowels, ``lay`` + ``pack``; after a union or simplify call
+                           ``.as_original()``: manifold3d drags a row per old body through every later step – 80 s became 6)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -1233,6 +1240,10 @@ fresing_render/            the Blender extension (Python package)
                            property ``fr_ground`` (JSON), ``changed`` / ``stand_again``; ops: the press-and-drag (CLICK_DRAG
                            in the select tools' keymaps; passes on what is not its own), ``Hold`` = the plain Python state the
                            drawing reads (Blender frees an operator by itself), ``set_up_test`` = tour + PC check
+    print_model.py ops_print_model.py  task 0871: File > **Model for 3D printing…** – ``collect`` = the shown parts as moving bodies
+                           (which joints: ``FRJoint.print_tick / print_moves / print_style``; settings ``scene.fresing.printing``), ``Reading`` = what
+                           the window says before anything is made, ``Task`` = the child program, ``left_out`` = cylinders, hoses, cables between
+                           bodies that move; ``set_up_test_model`` (test_print.step from tools/make_test_print.py) = tour, PC check, tests
     parts.py               task 0859a: a library part in the scene = a model root with its choices only (``fr_part``: kind, version,
                            settings): ``make / change / attach / let_go / turn / to_step``; a resize writes the SAME mesh under a new name
                            (a new mesh = 1.6 s at 25k parts): keep per-mesh results under ``build.mesh_id(me)``, never ``session_uid``

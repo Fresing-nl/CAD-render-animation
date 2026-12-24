@@ -523,6 +523,11 @@ def below_ground(made: list, bodies: dict, low: float) -> dict:
 
 # ---- all of it -----------------------------------------------------------------------------------------------------
 
+def _fewer(m, tol: float):
+    s = m.as_original().simplify(tol)                           # (without it the seams of earlier cuts are kept)
+    return m if s.is_empty() or abs(s.volume() - m.volume()) >= 0.01 * m.volume() else s
+
+
 def work(job: dict, meshes: list, say=None) -> dict:
     """The job's pieces, joints, notes and numbers (nothing is written yet)."""
     say = say or (lambda share, text="": None)
@@ -553,7 +558,8 @@ def work(job: dict, meshes: list, say=None) -> dict:
         notes.append(("small", name, f"{n} × {name}: smaller than {st['small']:g} mm on the print, left out"))
     for name, why in job.get("left", []):
         notes.append(("left", name, f"{name}: {why}"))
-    rules = Rules(wall=st["wall"], hole=st["hole"], detail=min(1.0, st["small"]))
+    fine = 0.025 * min(2.4, max(1.0, len(keep) / 500))           # many parts: 0.06 mm at most, under a printer's layer
+    rules = Rules(wall=st["wall"], hole=st["hole"], detail=min(1.0, st["small"]), smooth=fine)
     shapes = Shapes(meshes, k, rules)
     items, thin, sheets, lost, holes, turned = [], {}, {}, {}, {}, {}
     for n, i in enumerate(keep):
@@ -720,13 +726,13 @@ def work(job: dict, meshes: list, say=None) -> dict:
     pp.own_names(pieces)
     pp.number(pieces)
     for p in pieces:
-        for tol in (0.004, 0.01, 0.02):                          # until no two corners are one in the file's 32 bits
-            s = p.solid.simplify(tol)
-            if not s.is_empty() and abs(s.volume() - p.solid.volume()) < 0.01 * p.solid.volume():
-                p.solid = s
-            if files.sound(*as_mesh(p.solid)):
-                break
+        p.solid = _fewer(p.solid, 0.004)
     beds = pp.pack(pieces, bed)
+    for p in pieces:                                            # until no two corners are one in the file's 32 bits
+        for tol in (0.006, 0.01, 0.02, 0.03):
+            if files.sound(*as_mesh(pj.moved(p.solid, p.turn))):
+                break
+            p.solid = _fewer(p.solid, tol)
     lap("laying")
     bought: dict = {}
     for m in made:

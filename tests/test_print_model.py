@@ -127,3 +127,11 @@ def test_the_model_files_are_the_makers():
     with open(os.path.join(ROOT, "tests", "data", "test_print.step"), "rb") as a, \
             open(os.path.join(ROOT, "fresing_render", "data", "test_print.step"), "rb") as b:
         assert a.read() == b.read()
+
+
+def test_the_crane_s_files_hold_in_32_bits(crane):
+    """An STL file rounds every corner to 32 bits where the piece lies on the bed: no two may become one."""
+    for p in crane["pieces"]:
+        V, T = ps.as_mesh(p.solid.transform(np.asarray(p.turn, float)[:3]))
+        W, at = np.unique((V - V.min(0)).astype(np.float32), axis=0, return_inverse=True)
+        assert closed(W, at.ravel()[np.asarray(T)]), p.name
