@@ -16230,6 +16230,7 @@
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_zones.py",
+    "blender/maker_things.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -17929,11 +17930,23 @@
    ],
    "kind": "derived"
   },
+  "fr_load": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "derived"
+  },
   "fr_load_box": {
    "files": [
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_load_turn": {
+   "files": [
+    "blender/maker_things.py"
    ],
    "kind": "derived"
   },
@@ -19938,6 +19951,30 @@
    ],
    "kind": "choice"
   },
+  "fr_thing": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_thing_mat": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "stamp"
+  },
+  "fr_thing_mesh": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_things": {
+   "files": [
+    "blender/maker_things.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_time": {
    "files": [
     "blender/float_wet.py",
@@ -20406,6 +20443,7 @@
     "blender/fade.py",
     "blender/float_wet.py",
     "blender/maker_scatter.py",
+    "blender/maker_things.py",
     "blender/props_scale.py",
     "blender/showroom_looks.py"
    ],
@@ -20531,7 +20569,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },

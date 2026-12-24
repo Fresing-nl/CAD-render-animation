@@ -137,6 +137,8 @@ def apply_detail(scene) -> None:
     they carry both detail levels in one mesh, as a prop does)."""
     for ob in sur.props(scene):
         ensure_modifier(ob, scene)
+    from . import maker_things                           # task 0860d: a workshop's loose things
+    maker_things.apply_detail(scene)
     for ob in scene.objects:
         if (ob.type == "MESH" and (WRAP_KEY in ob.keys() or "fr_rigging" in ob.keys()     # (0813: every sling, link)
                                       or "fr_multi_gear" in ob.keys())

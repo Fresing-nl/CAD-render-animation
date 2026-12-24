@@ -132,7 +132,10 @@ def copy(scene) -> W.Workshop:
     if ws is None:
         raise WorkshopError(error(scene) or "There is no workshop in this project yet: draw its walls or make one "
                                             "on the Simple page first.")
-    return W.from_data(W.to_data(ws))
+    out = W.from_data(W.to_data(ws))
+    from . import maker_things
+    maker_things.fill(scene, out)                     # task 0860d: the loose things as they stand now
+    return out
 
 
 def forget() -> None:

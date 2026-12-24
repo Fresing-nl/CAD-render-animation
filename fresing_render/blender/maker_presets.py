@@ -189,9 +189,10 @@ DRAWN = ("MESH", "CURVE", "FONT", "SURFACE")
 def _drawn_objects(scene) -> tuple:
     """(the workshop's, doors' and cranes' objects that are drawn, their collections) – from those collections and the
     cranes' own trees, never a walk of the scene."""
-    from . import maker_cranes, maker_doors, tree_maps
+    from . import maker_cranes, maker_doors, maker_things, tree_maps
     objs, colls = [], []
-    for col in (MW.collection(scene, make=False), maker_doors.collection(scene, make=False)):
+    for col in (MW.collection(scene, make=False), maker_doors.collection(scene, make=False),
+                maker_things.collection(scene)):
         if col is not None:
             colls.append(col)
             objs += [ob for ob in col.objects if MW.LAMP_TAG not in ob]
@@ -385,7 +386,7 @@ def use(scene, saved: P.Saved | W.Workshop, how: str = "replace", where: str = "
     if where == "beside" and adding:                    # task 0625b: to the right of the workshop there
         ws = P.placed(ws, to=P.beside(MW.get(scene), ws), about=(0.0, 0.0))
     if adding:
-        ws, _ren = P.merge(MW.get(scene), ws, tag="b")
+        ws, _ren = P.merge(MW.copy(scene), ws, tag="b")          # (0860d: the things as they stand)
         stops = [p for p in W.check(ws) if p.stops]
         if stops:
             notes.append("Where the two meet: " + stops[0].sentence(MW._show))
