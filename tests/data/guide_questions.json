@@ -301,6 +301,7 @@
  ["what if the disk is full", ["queue", "image-size"]],
  ["room on the disk for a long render", ["queue"]],
  ["the truck dips its nose when it brakes", ["vehicle-ride"]],
+ ["make the wheels turn when the car drives", ["vehicle-drive"]],
  ["drive over a bumpy ground with springs", ["vehicle-ride"]],
  ["let a truck drive along a path", ["drive-path"]],
  ["draw a path on the ground", ["drive-path"]],

@@ -96,5 +96,6 @@
  "stand": 3.0,
  "float": 9.0,
  "print_model": 5.0,
- "under_water": 6.0
+ "under_water": 6.0,
+ "vehicle_drive": 9.0
 }

@@ -2780,6 +2780,44 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
+@line("motion.vehicle_drive", "A car drives a figure of eight: its wheels steer and roll without slipping", "next",
+      what="The test car is set up on its wheels and drives along a painted eight. Every wheel is followed picture by picture: its "
+           "rim must go exactly as far as its middle, its front wheels must steer both ways, Stop puts everything back; rendered "
+           "small (processor, draft): judge the turned front wheels", order=717)
+def motion_vehicle_drive(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, render, vehicle_drive
+    from ...blender.tour_sets import vehicle_drive as T
+    from ...blender.tour_sets.vehicle_ride import side_camera
+    scene = ctx.fresh(os.path.join(DATA, "test_car.step"))
+    s = scene.fresing
+    T.yard(scene, ("car",))
+    a = T.set_up(scene, build.model_roots(scene)[0], None)["car"]
+    bpy.context.view_layer.update()
+    home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+    t0 = time.time()
+    said = animation.bake(scene, a)["warnings"]
+    ctx.metric("figure of eight: Build", time.time() - t0, "s")
+    ctx.metric("figure of eight: of which the wheels", vehicle_drive.STATS["seconds"] * 1000.0, "ms")
+    _check(not said, "Build says: " + "; ".join(said[:2]))
+    note = "Test car: " + T.check_drive(scene, "Test car")
+    scene.frame_set(150)
+    at = s.vehicle_rigs[0].top.matrix_world.translation
+    side_camera(_Scene(scene), "PC check drive", (at.x + 5.0, at.y - 5.0, 2.2), (at.x, at.y, 0.5), 40.0)
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "vehicle_drive.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "vehicle_drive", "The test car in a bend (processor, draft)")
+    animation.clear_keys(scene)
+    bpy.context.view_layer.update()
+    off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+    _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off")
+    return note
+
+
 @line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
       what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
            "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
