@@ -41,7 +41,7 @@ def _check_ground_cables(scene):
     return (f"5 cables, {got['went']:.1f} m laid, at most {got['deep']:.2f} m deep, a laid cable moves {got['still'] * 1000:.1f} mm")
 
 
-stop("ground_cables", MOTION, "groundcables", "Five cables from the ground into the ground",
+stop("ground_cables", MOTION, "groundcables", "Five cables into the ground",
      "Press Build & play. Five cables of three thicknesses lie on the beach before the machine. The machine drives under them: they "
      "come up over its two wheels and three quadrants, run together into one orange guide and go into the ground behind it, first "
      "deep, later less deep. A cable that lies on or in the ground does not move; only the wheels turn. 4 Motion > Cables and paths "

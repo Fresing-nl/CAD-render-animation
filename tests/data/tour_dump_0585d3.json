@@ -3365,7 +3365,7 @@
    "id": "ground_cables",
    "group": "Motion",
    "set": "groundcables",
-   "title": "Five cables from the ground into the ground",
+   "title": "Five cables into the ground",
    "see": "Press Build & play. Five cables of three thicknesses lie on the beach before the machine. The machine drives under them: they come up over its two wheels and three quadrants, run together into one orange guide and go into the ground behind it, first deep, later less deep. A cable that lies on or in the ground does not move; only the wheels turn. 4 Motion > Cables and paths > From / into the ground has the depth and the order in the guide.",
    "where": "4 Motion > Cables and paths",
    "since": "next",
@@ -8303,7 +8303,7 @@
    }
   },
   "groundcables": {
-   "fp": "d7cb02f5523fa019",
+   "fp": "87b3124f82c4fcb0",
    "added": "next",
    "changed": "",
    "models": [
@@ -8314,7 +8314,7 @@
    ],
    "stops": {
     "ground_cables": {
-     "fp": "70c068dc6983e2b0",
+     "fp": "1197f4a82c61ff60",
      "since": "next",
      "changed": ""
     }
