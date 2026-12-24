@@ -137,7 +137,7 @@ bolt, levelling foot, and **bolts for a hole pattern**. 0859a's bolt stays.
 making them 1.9 s, another number of holes 1.6 s, a single screw 1.5 s (Blender's own pass over the scene, as in 0859a). Triangles: 12 x M20 11,280 with
 nuts and washers; 24 x M30 studs 29,568.
 
-**Tested:** `core.parts.check --step` clean for all ten kinds; 99 new tests, 3 of the set-up in Blender (bolts put into a leaning flange from its own round
+**Tested:** `core.parts.check --step` clean for all ten kinds; 99 new tests, 4 of them in Blender (bolts put into a leaning flange from its own round
 faces; every screw of a set turns out about its own middle). One `[full run]`, green the first time (51681424021, 14.1 min).
 
 **Left open**
