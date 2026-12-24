@@ -306,7 +306,7 @@ FROM: dict = {}                                              # name -> the modul
 def prefs_modules() -> list:
     """The modules of blender/ whose text has a line ``PREFS =`` (the registry's one read of the texts)."""
     from . import registry
-    return [n for n in registry.declaring(PREFS_LINE) if n != "prefs"]
+    return [n for n in registry.declaring(PREFS_LINE, word="PREFS") if n != "prefs"]
 
 
 def gather(cls=None, modules=None, package: str | None = None) -> dict:

@@ -142,7 +142,8 @@ def test_nothing_hangs_in_the_air(name):
 
 @pytest.mark.parametrize("name", NAMES)
 def test_the_ropes_go_free_through_the_boom_head(name):
-    """The falls on the boom's side of the head sheaves, plumb at any luff, and the lead rope over the sheaves."""
+    """The falls on the boom's side of the head sheaves, plumb at any luff. (The lead rope comes over a guide roller since task
+    0833e: ``test_lifting_rope_way.py`` follows its whole way.)"""
     c = C.CLASSES[name]
     root, L = mobile.build(c)
     spec = mobile_upper.Boom(c, L, mobile_carrier.look(c)).spec
@@ -151,7 +152,7 @@ def test_the_ropes_go_free_through_the_boom_head(name):
     r, hit = spec.head_r, []
     for k in range(spec.heads):
         y = (k - (spec.heads - 1) / 2) * spec.head_pitch
-        ropes = [((x, y, z + r), (-1.0, 0.0, 0.0), "lead")]
+        ropes = []
         for deg in (3, 10, 25, 45, 60, 82):
             a = np.radians(deg)
             ropes.append(((x - r * np.cos(a), y, z + r * np.sin(a)), (-np.sin(a), 0.0, -np.cos(a)), deg))
@@ -223,7 +224,7 @@ def test_room_for_the_rope_the_app_draws(name):
                     assert g.volume(g.common(sh, f)) < 1.0, (name, part.name)
                 seen += 1
     assert seen >= 9
-    assert names(root)["ROPE WEDGE SOCKET"] == 1 and names(root)["ROPE ANCHOR PLATE"] == 1       # the rope's fixed end
+    assert names(root)["ROPE WEDGE SOCKET"] == names(root)["ROPE ANCHOR PLATE"] == s.ropes       # each rope's fixed end
 
 
 def test_the_corner_trim_never_loses_a_part():

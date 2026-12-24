@@ -130,6 +130,8 @@ EXCEPTIONS: dict[str, str] = {
         "Writes the texture's material file: the material and its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
     "lifting_plan_sheet":
         "Writes the PDF sheet: its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
+    "print_model":
+        "Writes files for a 3D printer: the logo's picture is read for a moment and removed again in the same call: the project is left as its last undo step says",
     "render":
         "Renders the picture: the scene made for the finished picture is made for a moment and removed again in the same call: the project is left as its last undo step says",
     "render_view":

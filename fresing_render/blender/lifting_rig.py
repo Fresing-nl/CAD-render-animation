@@ -51,7 +51,7 @@ from ..core import lifting_library as LL
 from ..core import lifting_shapes as SH
 from ..core import lifting_wrap as CW
 from ..core import units_text as ut
-from . import build, lifting, logic, swing
+from . import build, gear_lug, lifting, logic, swing
 from . import lifting_inhook as HK
 
 CON = "FR hang"
@@ -485,9 +485,11 @@ def point_world(p) -> np.ndarray | None:
     return np.array(p.obj.matrix_world @ Vector(tuple(p.co)))
 
 
-def point_rest(p) -> np.ndarray:
-    """A lift point where it is with the load at rest (``solve`` takes the hang's constraints off first)."""
-    return point_world(p)
+def pin_world(load, p) -> np.ndarray | None:
+    """Where the leg ends at a lift point (world, m): the shackle's pin – the point itself, or the hole of the lug on a
+    box that has no eyes (task 0825a)."""
+    w = point_world(p)
+    return None if w is None else w + gear_lug.rise(load, p)
 
 
 def add_point(scene, load, ob, world) -> object:
@@ -698,8 +700,9 @@ def solve(scene, crane, load):
         _detach(load)
         lifting._update()
     try:
-        pts = [point_rest(p) for p in load.points]
+        pts = [pin_world(load, p) for p in load.points]      # (at rest: the hang's constraints are off)
         axes = [HK.hole_axis(p) for p in load.points]
+        lugs = [gear_lug.normal(load, p) for p in load.points]
         cog = _cog_rest(load)
         held = HK.held(scene, crane, load, len(pts) if sp is None else len(sp.top))      # task 0813: what hangs in it
         L = lengths(load, sling)
@@ -722,7 +725,7 @@ def solve(scene, crane, load):
             lifting._update()
     if held.plan.words:
         h.notes.append(held.plan.words + ".")
-    used.update(mass=mass, sling=sling, lengths=L, points=pts, cog=cog, held=held, axes=axes)
+    used.update(mass=mass, sling=sling, lengths=L, points=pts, cog=cog, held=held, axes=axes, lugs=lugs)
     return h, used
 
 
@@ -882,6 +885,8 @@ def _key(scene, load) -> list:
         key.append("two carry")        # task 0812: a hang from before it planned these drops too mildly – out of date
     if len(load.points) or len(load.wraps):
         key.append("in the hook")      # task 0813: a hang from before it began at the hook point, not under its link
+    if gear_lug.any_on(load):
+        key.append("lugs")             # task 0825a: a hang from before it ended in the box's face, not in a lug
     if _two_shackled(load):
         key.append("two shackled legs")    # task 0816: a hang from before it rated such a set too mildly – out of date
     stamp = project_stamp(scene)
@@ -920,6 +925,7 @@ def _auto_gear(load, h, mass) -> bool:
         it = _shackle_that_fits(load, f)
         if it is not None:
             load["shackle"] = it.path
+            new = new or gear_lug.any_on(load)          # task 0825a: the lug is as high as its shackle needs
     return new
 
 
@@ -1561,35 +1567,37 @@ def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
     own_sh = HK.shackle_size(shackle_of(load))
     turned = np.asarray(h.poses[0], float)[:3, :3]        # the load's holes as it hangs
     axes = [None if a is None else turned @ a for a in used["axes"]]
+    lugs = [None if n is None else turned @ n for n in used["lugs"]]
+    low = [lg for lg in h.legs if not lg.at_hook] if used.get("spreader") is not None else h.legs
+    axes = [a if n is None else gear_lug.axis(n, np.asarray(lg.top, float) - lg.bottom) for a, n, lg in zip(axes, lugs, low)]
     sp = used.get("spreader")
     if sp is None:
         HK.draw(scene, load, held, [lg.bottom for lg in h.legs], [own_sh] * len(h.legs), axes, [lg.name for lg in h.legs],
                 coll, hook_ob, emp, lambda n: f"{SLING}{load.name} {n}", lambda n: f"{SHACKLE}{load.name} {n}",
-                f"{LINK}{load.name}")
+                f"{LINK}{load.name}", lugs=lugs)
         return
     M = np.asarray(h.poses[1], float) @ np.asarray(used["spreader_rest"], float)
     _draw_top_legs(scene, load, h, held, sp, M, coll, hook_ob, material, colour)
-    low = [lg for lg in h.legs if not lg.at_hook]
-    lugs = _lugs(load, sp, "bottom", own_sh)
-    for lg, ax in zip(low, axes):
+    eyes = _lugs(load, sp, "bottom", own_sh)
+    for lg, ax, n in zip(low, axes, lugs):
         i = min(range(len(sp.bottom)), key=lambda k: float(np.linalg.norm((M @ np.r_[sp.bottom[k], 1.0])[:3] - lg.top)))
-        HK.draw_between(scene, load, lg.top, lg.bottom, lugs[i], own_sh, M[:3, 1], ax, size, material, colour, coll,
+        HK.draw_between(scene, load, lg.top, lg.bottom, eyes[i], own_sh, M[:3, 1], ax, size, material, colour, coll,
                         hook_ob, emp, f"{SLING}{load.name} {lg.name}", f"{LUG_SHACKLE}{load.name} {lg.name}",
-                        f"{SHACKLE}{load.name} {lg.name}")
+                        f"{SHACKLE}{load.name} {lg.name}", n)
     if _draw_own_model(load, h, used, coll, hook_ob, scene):   # task 0607: its own model
         return
     from . import lifting_wrap as LW
     wll_t = max(0.1, float(sp.wll or 5000.0) / 1000.0)
     m = SH.spreader([list(b) for b in sp.bottom], wll_t, [list(t) for t in sp.top])
     fit = LW._fit_height(m, {"bottom": sp.bottom, "top": sp.top}, wll_t)
-    _new_mesh(f"{SPREADER}{load.name}", m, M @ fit, coll, _mat("spreader"), hook_ob, load)
+    _new_mesh(f"{SPREADER}{load.name}", m, M @ fit, coll, "spreader", hook_ob, load)
 
 
 def _draw_unit(scene, load, held, coll, hook_ob) -> None:
     from ..core import gear_swell as SW
     m = SW.mesh(held.swell, held.unit)
     HK.piece(scene, f"{UNIT}{load.name}", [(lv, "steel", m) for lv in (HK.LH.NEAR, HK.LH.FAR)],
-             [_mat("spreader")] * 4, held.F, coll, hook_ob, load)
+             [_mat("spreader")] * len(HK.LH.SLOTS), held.F, coll, hook_ob, load)
 
 
 def _lugs(load, sp, side: str, fallback: tuple) -> list:
@@ -1621,19 +1629,8 @@ def _draw_top_legs(scene, load, h, held, sp, M, coll, hook_ob, material, colour,
 def _new_mesh(name, m, M, coll, mat, parent, load):
     """One drawn piece (an ``lifting_shapes.Mesh``; ``M``: its frame → world as hung) parented to ``parent`` where it
     hangs now – rigid with the hook."""
-    v = np.asarray(m.verts, float) @ M[:3, :3].T + M[:3, 3]
-    t = np.asarray(m.tris, np.int32)
-    me = bpy.data.meshes.new(name)
-    me.vertices.add(len(v))
-    me.vertices.foreach_set("co", np.ascontiguousarray(v, np.float32).ravel())
-    me.loops.add(t.size)
-    me.loops.foreach_set("vertex_index", t.ravel())
-    me.polygons.add(len(t))
-    me.polygons.foreach_set("loop_start", np.arange(0, t.size, 3, dtype=np.int32))
-    me.polygons.foreach_set("use_smooth", np.ones(len(t), bool))
-    me.update(calc_edges=True)
-    if mat is not None:
-        me.materials.append(mat)
+    from . import gear_looks
+    me = gear_looks.mesh(name, m, M, mat)
     ob = bpy.data.objects.new(name, me)
     coll.objects.link(ob)
     ob.parent = parent
@@ -1663,7 +1660,7 @@ def _draw_wrap_spreader(scene, crane, load, h, used, hook_ob) -> list:
                          "top leg ")
     for name, m, mat in pieces:
         if name == "Spreader" and not own:               # (its top legs and the link: above)
-            out.append(_new_mesh(f"{SPREADER}{load.name}", m, M, coll, _mat(mat), hook_ob, load))
+            out.append(_new_mesh(f"{SPREADER}{load.name}", m, M, coll, mat, hook_ob, load))
     return out
 
 
@@ -1904,7 +1901,7 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
         M = rest_matrix(load)
         pts = [(M @ np.r_[np.asarray(lg["bottom_rest"], float), 1.0])[:3] for lg in r["legs"]]
     else:
-        pts = [point_world(p) for p in load.points]
+        pts = [pin_world(load, p) for p in load.points]
     m = r["mass"]
     hook_legs = [lg for lg in r["legs"] if lg["at_hook"]]
     if not has_sp and len(pts) == len(hook_legs):   # task 0813: each leg begins at its own link or horn: seen from there
@@ -1929,18 +1926,23 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     up = sum(lg["force"] for lg in r["legs"] if lg["taut"] and lg["at_hook"])
     if up < m * core.G * (1 - rel):
         raise ValueError("the legs at the hook carry less than the load")
-    # it follows the hook: lower it 0.5 m and look again
+    # it follows the hook: lower it 0.5 m and look again (the hook without rope, task 0833e: the boom moves it)
+    from . import lifting_hook_choice
     rig = lifting.rig_of(crane)
-    hoist = rig.role["hoist"]
-    was = lifting.values(scene, crane)
+    fixed = lifting_hook_choice.in_use(crane)
+    name = rig.role["luff" if fixed else "hoist"]
+    was = float(lifting.values(scene, crane).get(name, 0.0))
+    before = lifting.hook_world(scene, crane)
+    hi = rig.solve_range(name)[1] if fixed else 0.0
     try:
-        lifting.set_values(scene, crane, {hoist: float(was.get(hoist, 0.0)) + 500.0})
+        lifting.set_values(scene, crane, {name: was + ((1.0 if was + 1.0 <= hi else -1.0) if fixed else 500.0)})
         lifting._update()
         moved = lifting.cog_world(load) - cog
+        want = lifting.hook_world(scene, crane) - before if fixed else np.array([0, 0, -0.5])
     finally:
-        lifting.set_values(scene, crane, {hoist: float(was.get(hoist, 0.0))})
+        lifting.set_values(scene, crane, {name: was})
         lifting._update()
-    if np.linalg.norm(moved - np.array([0, 0, -0.5])) > 0.002:
+    if np.linalg.norm(moved - want) > 0.002 or np.linalg.norm(want) < 0.01:
         raise ValueError(f"the load did not follow the hook ({moved})")
     forces = ", ".join(f"{lg['name']} {core.tonnes(lg['force'] / core.G):.2f} t at {lg['angle']:.0f}°"
                        for lg in r["legs"])

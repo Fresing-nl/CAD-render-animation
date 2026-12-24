@@ -34,7 +34,8 @@ def camera(scene):
     from . import vessel_sail
     if vessel_sail.sailing(scene):           # task 0839b: the vessels lie still on the page, the camera would sail alone
         return None
-    ob = next((o for o in scene.objects if o.get("fr_anim_camera") and o.type == "CAMERA"), None)
+    from . import panel_cache
+    ob = panel_cache.film_camera(scene)
     if ob is None or not ob.get(animation.TAG):
         return None
     ad = ob.animation_data
@@ -48,19 +49,32 @@ def built_animation(scene):
     return s.animations.get(s.anim_baked) if s.anim_baked else None
 
 
+def picture_size(scene) -> tuple[int, int]:
+    """The film's picture in pixels: the render's – but a film with a ready-made camera move is framed for the video's
+    own shape (task 0854b: 9:16 …), whatever the still picture's is."""
+    from . import callouts, camera_moves
+    cam, anim = camera(scene), built_animation(scene)
+    if cam is not None and anim is not None and cam.data.get(camera_moves.SHAPED):
+        return round(1080 * camera_moves.aspect_of(anim)), 1080
+    return callouts.picture_size(scene)
+
+
 def picture_aspect(scene) -> float:
     r = scene.render
-    return (r.resolution_x * r.pixel_aspect_x) / max(1.0, r.resolution_y * r.pixel_aspect_y)
+    x, y = picture_size(scene)
+    return (x * r.pixel_aspect_x) / max(1.0, y * r.pixel_aspect_y)
 
 
 def cut_frames(scene) -> list[int]:
-    """Scene frames where the video cuts (a Cut step: the camera is the new one from that frame on)."""
-    from . import animation
+    """Scene frames where the video cuts (a Cut step, a ready-made move that does not blend in: the camera is the new
+    one from that frame on)."""
+    from . import animation, steps
     anim = built_animation(scene)
     if anim is None:
         return []
     return sorted({animation.frame_of(anim, b.start) for b in anim.blocks
-                   if b.enabled and b.kind == "CAMERA" and b.camera_mode == "CUT"})
+                   if b.enabled and (steps.camera_mode(b) == "CUT" or
+                                     steps.camera_mode(b) == "READY" and round(b.cam_blend * int(anim.fps)) < 1)})
 
 
 def _logo_url(path: str) -> str:
@@ -105,7 +119,7 @@ class Film:
         self.vfov: list = []
         self.frames: list = []
         self.labels: list = []
-        size = callouts.picture_size(scene)
+        size = picture_size(scene)
         self.size = size
         if labels and scene.fresing.callouts_on:
             node_of = {ob.name: n for ob, n in nodes}

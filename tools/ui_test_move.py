@@ -35,11 +35,15 @@ META = {
 import importlib
 import math
 import os
+import sys
 import time
 import traceback
 import types
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_move"))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -340,6 +344,9 @@ def s_pop_enter():
 @step
 def s_again_shown():
     pp = mod("blender.place_popups")
+    if ui_wait.more("Lock it again after the move",              # (a busy machine opens it later than a fixed wait)
+                    lambda: pp.geometry("again")[2] is not None and "FRESING_OT_lock_again" in modal()):
+        return "again"
     now, was = place(), S["before"]
     check("… and X, 100, Enter moves it 100 mm", abs(now[0] - was[0] - 0.1) < 1e-4, f"{now} was {was}")
     ar, reg, c = pp.geometry("again")
@@ -668,6 +675,8 @@ def s_stopped_g():
 
 @step
 def s_stopped_typed():
+    if ui_wait.more("Blender's move after Stop", lambda: "TRANSFORM_OT_translate" in modal()):
+        return "again"
     _typed()
     return 0.3
 
@@ -709,6 +718,8 @@ def driver():
         log("ERROR in", fn.__name__, traceback.format_exc())
         check(fn.__name__, False, "exception")
         r = 0.5
+    if r == "again":
+        return 0.1
     if r == "wait":
         if not _w[0]:
             _w[0] = time.time()

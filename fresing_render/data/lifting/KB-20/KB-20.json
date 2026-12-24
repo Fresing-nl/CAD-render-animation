@@ -997,8 +997,18 @@
     {
       "name": "main",
       "mass": 0.05,
-      "falls": 1,
-      "wll": 8.0
+      "falls": 2,
+      "sheaves": 1,
+      "wll": 2.3
+    },
+    {
+      "name": "fixed",
+      "mass": 0.078,
+      "falls": 0,
+      "sheaves": 0,
+      "wll": 8.0,
+      "assembly": "FIXED HOOK.ASM",
+      "hoist": -499.2
     }
   ],
   "limits": {
@@ -1029,24 +1039,56 @@
   "reeving": {
     "units": "mm",
     "rope_d": 8.0,
-    "head_r": 42.0,
-    "block_r": 35.7,
-    "head_pitch": 24.0,
-    "block_pitch": 24.0,
+    "ropes": 1,
+    "head_r": 72.8,
+    "block_r": 72.8,
+    "head_pitch": 17.6,
+    "block_pitch": 17.6,
+    "dead_end": 24.0,
     "block_above_hook": 340.4,
     "drum": {
       "centre": [
-        -500.0,
+        3783.6,
         0.0,
-        2574.0
+        4395.9
       ],
-      "r": 150.0,
-      "w": 300.0,
-      "joint": "Slew"
+      "r": 72.0,
+      "w": 130.0,
+      "joint": "Knuckle",
+      "leave": 66.66
     },
-    "k": 1.04,
+    "guides": [
+      {
+        "name": "boom tip",
+        "joint": "Extension 3",
+        "centre": [
+          5571.6,
+          0.0,
+          3604.7
+        ],
+        "r": 32.0,
+        "from": 66.66,
+        "to": 1.56,
+        "y": 0.0
+      },
+      {
+        "name": "lead sheave",
+        "joint": "Extension 3",
+        "centre": [
+          5544.2,
+          0.0,
+          3113.4
+        ],
+        "r": 72.8,
+        "from": 1.56,
+        "to": -50.0,
+        "y": 0.0
+      }
+    ],
+    "onto": 45.0,
+    "k": 1.0204,
     "bearings": "roller",
-    "source": "sheave friction factor K = 1.04 (roller bearings), API RP 9B"
+    "source": "sheave efficiency 0.98 (rolling bearings), DIN 15020-1: K = 1 / 0.98"
   },
   "sample": true,
   "source": "invented sample – Fresing Render",

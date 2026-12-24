@@ -26,10 +26,14 @@ import importlib
 import math
 import os
 import subprocess
+import sys
 import time
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_wait  # noqa: E402 - wait for the thing itself, not a fixed time (task 0876b)
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_lead_motions"))
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
@@ -359,6 +363,11 @@ def _timeline_range():
 @step
 def s_built_long_2():
     sc = bpy.context.scene
+    def fitted():
+        r = _timeline_range()
+        return r is not None and r[0] <= 1.5 and r[1] >= 300.5
+    if ui_wait.more("the timeline fitted to the new animation", fitted):
+        return "again"
     rng = _timeline_range()
     log("timeline before", S.get("timeline0"), "after", rng)
     check("the timeline shows the whole new animation (frames 1 … 301)", rng is not None and rng[0] <= 1.5
@@ -432,6 +441,8 @@ def s_keep_open():
 @step
 def s_keep_open_2():
     fw = mod("blender.form_window")
+    if ui_wait.more("the Keep open window", lambda: fw.is_open("fresing.lead_keep_open")):
+        return "again"
     check("Keep open shows the sliders in a window of their own", fw.is_open("fresing.lead_keep_open"))
     grab("lead_motions_keep_open_full.png")
     fw.close("fresing.lead_keep_open")
@@ -449,6 +460,8 @@ def s_editor():
 @step
 def s_editor_2():
     fw = mod("blender.form_window")
+    if ui_wait.more("the lead motion editor", lambda: fw.is_open("fresing.lead_edit")):
+        return "again"
     ok = fw.is_open("fresing.lead_edit")
     ls = mod("blender.lead_strip")                   # task 0572c: the picture once the strip is laid out
     win = ls.window()
@@ -529,10 +542,19 @@ def s_client_click():
 @step
 def s_client_click_2():
     ui_lm = mod("blender.ui_lead_motions")
+    if S.pop("regrab2", False):                              # as s_find_button_2: a bar not drawn again in time
+        S["on2"] = find_button()
+        redraw_all()
+        return "again"
     off = grab("_topbar_off2.png", (0, 0, win0().width, topbar_height()))
     ui_lm.HIDE[0] = False
     redraw_all()
     cols = _diff_columns(S["on2"], off)
+    if (cols is None or cols[1] - cols[0] > win0().width // 3) and S.get("find_tries2", 0) < 3:
+        S["find_tries2"] = S.get("find_tries2", 0) + 1
+        log(f"the Client view's top bar differed in columns {cols}: the pictures again ({S['find_tries2']})")
+        S["regrab2"] = True
+        return "again"
     check("the Client view's top bar draws Lead motions", cols is not None, str(cols))
     if cols:
         win = win0()
