@@ -175,7 +175,7 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 
 # 0833e – Ropes that can carry what the hook's plate says
 
-**Who:** worker · **Model:** Opus · effort High (reeving geometry, 12 crane files) · **Status:** running (23 Dec) · **Branch:** claude/fervent-euler-91j62s
+**Who:** worker · **Model:** Opus · effort High (reeving geometry, 12 crane files) · **Status:** done (24 Dec), waits for the owner's OK on the pictures · **Branch:** claude/fervent-euler-91j62s
 **Finding:** 14 · row I. **The owner's choice, 22 Dec 2026: more ropes, not a lower number.**
 **Area:** `lifting_model/classes.py`, `equipment.py`, `hooks.py`, `common.py` (heads), `blender/lifting_rope.py`, `core/lifting_reeve.py`, `data/lifting/` made again, tests
 **Not:** charts, capacities, joints · the gear library's own blocks (0825c) · the overhead crane
@@ -190,3 +190,49 @@ machine) and the real app's gear, canvas, settings and wrap tests (158 checks).
 6. The hoist's turning drum, the 3D page's rope and the sheet read the new falls. Time per frame before and after (28 falls and more).
 
 **Done when:** the table of the 12 classes with plate, falls, line pull, rope, safety; pictures of AT-500, CC-1600, KB-200 head and block; **the owner's OK on them before queueing**.
+
+
+## Report (0833e)
+
+**What changed.** The 12 cranes have the falls, winch and rope their hook's plate asks for; AT-500, CC-750 and CC-1600 hang on two ropes
+from two winches. The loader cranes have two hooks: the rope's own with its own plate, and a fixed one at the boom's end for the chart's
+maximum. The app hangs on the one the load needs (`blender/lifting_hook_choice.py`; By the load / On the rope / Fixed in 8 Lifting plan >
+Equipment). With the fixed hook the lift path moves the boom only, and the line pull says "not checked" with the reason. The rope runs
+over guide rollers along the boom. The files of all 12 and their list pictures are made again (15 MB). Table, sources and their limits: `tasks/0833/REEVING.md`; pictures: `tasks/0833/e/`.
+
+**Counted how – the owner has to know.** Every plate is reached with 2 % friction per sheave (roller bearings, DIN 15020-1). With the
+4 % finding 14 used, the winches lift 80 – 99 % of the plate. The rope's safety of 4.5 and more takes a compacted hoist rope; for an
+ordinary 6x36 rope it is 3.3 – 4.6. Both choices come from search excerpts, no maker's document could be opened here.
+
+**No class needed a lower plate,** but the ropes of the loader cranes carry 2.3 / 3.8 / 13.3 / 19 t, not the crane's 8 / 16 / 30 / 52 t.
+
+**What is different to work with**
+- The heavier blocks count as load: CC-1600 15 → 44 t, CC-750 7.5 → 14 t, AT-500 4.5 → 9 t, AT-250 2.3 → 3.5 t, CC-300 3.2 → 4.5 t. A real
+  crane takes a smaller block for a light load far out; the app has one per crane.
+- The fixed hook does not come low close to the truck: 2.5 m above the ground only from about 4.2 / 5.5 / 6.8 / 8.0 m out.
+- One hook per crane for a whole film; in a lift with several cranes it is picked by hand.
+- The hoist's range is as before, so the drums hold up to 22 layers – more than a real one.
+- Charts, joints, hook points and hook heights are as they were. A crane already in a project keeps its rope and block; its line pull
+  reads "not checked" and says why (tried with a project saved by the version on `main`).
+
+**Measured** (4-core web machine, one hoist + boom move per frame): CC-1600 2.0 ms with 28 falls before, 1.9 ms with 52 now; KB-200 1.4 ms.
+
+**Tested.** All 12: plate, falls and safety against a formula written apart (`test_lifting_falls_0833e.py`); no rope through steel over
+boom angle and length (`test_lifting_rope_way.py`, all 12 by hand with `FRESING_ALL_ROPES=1`; GitHub runs six);
+no two solids overlap (`tools/model_overlaps.py`, all 12: 0).
+
+**Subagents.** One independent tester who had not written the code: ten faults, among them a lift with several cranes that took the
+fixed hook 0.55 m wrong, and the wrong hook left on after a refused move. All ten are fixed or said in the app, each app fault with a
+test (`test_lifting_two_hooks_app.py`). One reader for the makers' documents: none could be opened (their sites are blocked here).
+
+**Left open**
+- Cranes made from your own numbers: with 11 of 400 random telescopic cranes the drawn rope touches the second section when the boom is
+  fully in and stands at 78 – 85°. None of the 12 does. A made loader crane's rope meets its own truck only where the boom is down in it.
+- For the lead: the ground pressure under tracks counts in 8 pieces, up to 1.4 % too little on one track where the pressure ends inside a
+  piece (seen on CC-750 with its heavier block; `lifting_zones`, not this task's file). The test now also checks with 160 pieces.
+- The demo kit in the private repository was not tried; no function it uses was renamed.
+
+**Runs:** two of all jobs on GitHub: 51447258911 while building (33 red jobs, all from this task: made cranes refused, the tests' clash check
+seeing both hooks, the rope's end in the boom head) and the `[full run]` 51463759197, green at the first try.
+
+**Model:** Opus · High – right: new geometry on 12 cranes, two hooks through the app and many clash checks.

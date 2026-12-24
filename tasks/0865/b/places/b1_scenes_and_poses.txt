@@ -1,0 +1,10 @@
+picked                             background WORKSHOP_CRANE  hall True  crane {'bridge': 0.0, 'trolley': 0.0, 'hoist': 4.597}  lead [('Lift and move – Workshop crane', 0.0, 4)]
+Lift and move at 60 %              background WORKSHOP_CRANE  hall True  crane {'bridge': 9.375, 'trolley': 0.0, 'hoist': 0.0}  lead [('Lift and move – Workshop crane', 60.0, 4)]
+Sky, saved as Outside              background SKY             hall False  crane {}  lead []
+  messages: []
+scene Hall used again              background WORKSHOP_CRANE  hall True  crane {'bridge': 0.0, 'trolley': 0.0, 'hoist': 4.597}  lead [('Lift and move – Workshop crane', 0.0, 4)]
+  the saved pose holds: {'Roller door o1': 0.0, 'Personnel door o2': 0.0, 'Roller door o3': 5.35, 'Workshop crane bridge': 9.375, 'Workshop crane trolley': 0.0, 'Workshop crane hoist': 0.0}
+  messages: []
+scene Hall used a second time      background WORKSHOP_CRANE  hall True  crane {'bridge': 9.375, 'trolley': 0.0, 'hoist': 0.0}  lead [('Lift and move – Workshop crane', 0.0, 4)]
+Sky and back by hand               background WORKSHOP_CRANE  hall True  crane {'bridge': 0.0, 'trolley': 0.0, 'hoist': 4.597}  lead [('Lift and move – Workshop crane', 0.0, 4)]
+pose At work by hand               background WORKSHOP_CRANE  hall True  crane {'bridge': 9.375, 'trolley': 0.0, 'hoist': 0.0}  lead [('Lift and move – Workshop crane', 0.0, 4)]

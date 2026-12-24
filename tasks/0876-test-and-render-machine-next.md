@@ -14,7 +14,7 @@
 
 # 0876a – The rented day, prepared
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** prepared – **waiting for the owner's yes** · **Branch:** the session's
 **Area:** `tasks/0876/`, `tools/local_run.py` (small repairs). No app code
 
 0788's plan ("Before anything is bought") is an outline by the hour. After this task the day runs from a sheet, and nobody has to think while the meter runs.
@@ -28,6 +28,45 @@
 
 **An independent reader** (a subagent) follows the sheet as if it were the owner and names every place where it gets stuck.
 **Done when:** scripts tried on the sample · the sheet · price and the most it can cost · what each answer means for the purchase · row "waiting for the owner's yes", `[skip ci]` unless `tools/` changed.
+
+## Report 0876a (24 Dec 2026)
+
+Claude Code on the web · Opus · Medium (right for this). Nothing was rented, bought or ordered; no account was made.
+
+**Ready:**
+- [OWNER-SHEET.md](0876/OWNER-SHEET.md) – the owner's steps: a few days before, the day, deleting; and the two measurements on his PC.
+- [WHAT-IT-MEANS.md](0876/WHAT-IT-MEANS.md) – each answer, the number expected, the number at which the purchase changes.
+- [MACHINE.md](0876/MACHINE.md) – renting prices, list B today, room to grow.
+- Scripts: `rent.sh` (Amazon's window), `day.py` (seven steps on the machine), `card_memory.ps1`, `window_on_card.py` (his PC).
+
+**Results**
+- **The day:** Amazon c6a.metal, Frankfurt, $8.38 an hour. Expected €41 – 57 without VAT; at most **€70 (€85 with VAT)** when its 8-hour clock has to stop it. Forgotten
+  after it is off: €62 a month with VAT. An account needs 192 threads allowed first (standard: 5) and the paid plan.
+- **List B:** ~€5,700, €5,770 with the bigger power supply that is advised (0789: 5,615). Shop prices did not move; the dollar did. The board is the hard part to get.
+- **Room to grow:** yes to 128 cores with 2 x 7713 (225 W). **Not proven with 2 x 7763 (280 W)**: Supermicro's own server with this board stops at 240 W. Three cards; the ones in slots 4 and 6 at most two
+  slots thick. With one processor: slots 3 – 6 and 8 memory places work. 2 x 32 now and replacing both later is cheaper, unless 128 cores **and** 512 GB are certain.
+- **The tests grew:** 146 Linux pieces, 960 planned minutes against 131 and 674 on 21 Dec. 0788's 26 / 53 minutes become ~37 / ~76 (calculated).
+
+**Tried**
+- **The whole day in small** on the 4-core web machine, 40 minutes: all seven steps ran in order, each stopped at its own limit, wrote its result, switched the processor's cores off and on again. The four full-run steps had 5
+  minutes, too short for a test piece of ~8, so nothing was finished in them; then one of them again with a longer limit: 2 of 2 pieces done and passed, 14 minutes, folders cleaned up. Skipping: 3 test files, 2 real changes one after another and at
+  once (3 minutes each). Speed checks alone and beside a run: 4 of 4 passed.
+- `rent.sh` against a stand-in for Amazon (moto) with a false ssh: all seven commands, wrong region, no answer from Amazon, a second start, fetch and delete while it works, a stopped machine.
+- `card_memory.ps1` in PowerShell 7 on Linux with a false `nvidia-smi`. `window_on_card.py`: finds who draws the window; without a card it says so after 2 minutes and stops; the timing part ran with 2 of its 6 tests (22/22 and 17/17 checks, 100 s), drawn by the processor.
+- `tests/test_local_run.py`: 17 passed; the new test fails without the repair.
+
+**Not tried:** the real Amazon (account, limit, start, waking the big machine as a small one, the names of the buttons beyond Amazon's documents); Windows PowerShell 5.1; a real card; more than 4 cores.
+
+**Independent reader** (one subagent, did not write it): 16 points, all handled. The worst: `look` said "does not answer yet" on a healthy machine and the sheet then said "delete"; `fetch` called a half result
+finished; a start from the wrong region lost the key. The script now refuses or asks in these cases.
+
+**Changed outside `tasks/`:** `tools/local_run.py`, one line: `--setup` said "NOT ready" on every machine without a monitor (`xdotool version` wants a screen). + a test.
+
+**For the lead**
+- **A fault in the app:** `blender/ui_clash.py:132` calls `hint(…)` without importing it (since 0798): 6 Animation > Clash check cannot draw that line in a project with light pattern copies. Not repaired here (no app code in this task).
+- 0788's prototype stops on today's `main`: that same fault, and a false alarm on `tests/test_drive_vessel_0597.py`. It also covers only the pytest files, not the real-app tests. `day.py` works round both; 0877 must repair them.
+- Before buying: ask Supermicro whether H12DSi-N6 carries 280 W processors; ask the board's seller for the BIOS and whether a 7003 processor was tested in it.
+- The environment's allowed hosts grew by eight (Amazon's and Microsoft's price pages, Supermicro, Thomas-Krenn, two listing sites; the owner approved). They can go again.
 
 ---
 

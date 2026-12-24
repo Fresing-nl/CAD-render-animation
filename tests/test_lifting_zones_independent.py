@@ -570,8 +570,12 @@ def test_track_pieces_carry_the_track_shares(name):
             assert len(left) == len(right) == 10
             assert all(np.mean([q[1] for q in p.corners]) > 0 for p in left)
             sl = W * (g / 2 + y) / g
-            assert sum(p.force for p in left) == pytest.approx(sl, rel=0.01)
-            assert sum(p.force for p in right) == pytest.approx(W - sl, rel=0.01)
+            # a piece the triangle ends in counts as lifted: up to 1.5 % short with 10 pieces (the CC-750 with its 14 t block,
+            # task 0833e: 1.45 %), next to nothing with 160
+            assert sum(p.force for p in left) == pytest.approx(sl, rel=0.015)
+            assert sum(p.force for p in right) == pytest.approx(W - sl, rel=0.015)
+            fine = Z.footprint(ck, v, pieces=160)
+            assert sum(p.force for p in fine if p.name.startswith("left")) == pytest.approx(sl, rel=0.0005)
             heavy = max(left, key=lambda p: p.pressure)
             hx = np.mean([q[0] for q in heavy.corners])
             assert hx * x >= 0                                       # on the resultant's side

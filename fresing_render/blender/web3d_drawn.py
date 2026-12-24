@@ -252,7 +252,7 @@ class Drawn:
         self.copies: list = []
         self.levels: dict = {}              # task 0735: name -> the stiff copy drawn (one level of detail; a bevel)
         self.notes: list = []
-        self.fixes: dict = {}               # task 0189: name -> fn(ob, local points (m, 3), dg) -> points (TUBE)
+        self.rides = None                   # task 0866a: ``web3d_ride.Rides`` – what each of them is carried by
         try:
             self._make(obs, animated)
         except BaseException:
@@ -431,18 +431,24 @@ class Drawn:
         finally:
             sc.frame_set(keep)
 
-    def fix(self, name: str, fn) -> bool:
-        """Task 0189 (0183 row 6): ``fn(ob, points, dg)`` moves a TUBE's points (its own coordinates) before they are
-        read at every frame, and its drawn copy now. False when ``name`` is not a drawn tube."""
-        it = self.items.get(name)
-        if it is None or it.kind != TUBE or it.mesh is None:
-            return False
-        self.fixes[name] = fn
+    def ride(self, rides) -> None:
+        """Task 0866a: the drawn things of ``rides`` as the page's ship takes them along (``web3d_ride``): their drawn
+        copies now, and what is read of them from here on."""
+        self.rides = rides
         dg = bpy.context.evaluated_depsgraph_get()
-        co = fn(it.ob, _vertices(it.mesh).astype(np.float64), dg)
-        it.mesh.vertices.foreach_set("co", np.asarray(co, np.float32).ravel())
-        it.mesh.update()
-        return True
+        for name in rides.items:
+            it = self.items.get(name)
+            if it is None or it.mesh is None or it.kind not in (TUBE, SHAPE):
+                continue
+            co = _vertices(it.mesh).astype(np.float64)
+            co = rides.rings(it.ob, co, it.count, dg) if it.kind == TUBE else rides.loose(it.ob, co, dg)
+            it.mesh.vertices.foreach_set("co", np.asarray(co, np.float32).ravel())
+            it.mesh.update()
+
+    def ridden(self, kind: str) -> list:
+        """The names of that kind whose place or points ``rides`` works out."""
+        return [n for n in (self.rides.items if self.rides is not None else ())
+                if n in self.items and self.items[n].kind == kind]
 
     # -- per frame
     def read(self, dg, shown: dict) -> None:
@@ -474,16 +480,18 @@ class Drawn:
         co = _vertices(me)
         if len(co) != it.count * it.sides:
             return None
-        fn = self.fixes.get(it.name)
-        if fn is not None:
-            co = fn(it.ob, co.astype(np.float64), dg if dg is not None else bpy.context.evaluated_depsgraph_get())
+        more = ()
+        if self.rides is not None and it.name in self.rides.items:
+            co = self.rides.rings(it.ob, co.astype(np.float64), it.count,
+                                  dg if dg is not None else bpy.context.evaluated_depsgraph_get())
+            more = (self.rides.items[it.name].last,)
         r = co.reshape(it.count, it.sides, 3).astype(np.float64)
         c = r.mean(axis=1)
         nr = r[:, 0] - c
         nr /= np.maximum(np.linalg.norm(nr, axis=1), 1e-300)[:, None]
         cab = _attr(me, cable_looks.ATTR, "VEC")
         s = cab.reshape(it.count, it.sides, 3)[:, 0, 2].copy() if cab is not None else np.zeros(it.count, np.float32)
-        return (c.astype(np.float32), nr[0].copy(), s, _pay(ev), T.oct_encode(nr))
+        return (c.astype(np.float32), nr[0].copy(), s, _pay(ev), T.oct_encode(nr)) + more
 
     def _spool_now(self, it: Item, ev, me):
         L = _attr(me, "fr_L")
@@ -545,7 +553,10 @@ def _place(self, ob):
     from mathutils import Matrix
     it = self.items.get(ob.name)
     if it is not None and it.kind == RIGID:
-        return ob.matrix_world @ Matrix([list(r) for r in it.move])
+        m = ob.matrix_world @ Matrix([list(r) for r in it.move])
+        if self.rides is not None and ob.name in self.rides.items:
+            m = Matrix(self.rides.rigid(ob, m).tolist())
+        return m
     return ob.matrix_world
 
 
@@ -572,7 +583,7 @@ def _filled(frames: list) -> list:
     return out
 
 
-def tube_spec(gltf, it: Item, times) -> dict | None:
+def tube_spec(gltf, it: Item, times, ride=None) -> dict | None:
     """``extras.fr_tube`` of a TUBE or SPOOL item from its readings at ``times`` (s), its accessors written into
     ``gltf``. None when nothing was read, or a plain-looking tube that never moves (its evaluated mesh says it all)."""
     from ..core import web3d as core
@@ -582,6 +593,7 @@ def tube_spec(gltf, it: Item, times) -> dict | None:
     times = np.asarray(times, np.float64)[:len(frames)]
     unit = _scale(it.ob)
     tol = T.POS_TOL / unit
+    with_ = list(ride.groups) if ride is not None else []       # task 0866a: groups of the page beside the node's own
     spec = {"v": T.VERSION, "sides": int(it.sides), "r": float(it.radius), "unit": unit}
     if it.look is not None:
         spec["look"] = it.look
@@ -606,7 +618,7 @@ def tube_spec(gltf, it: Item, times) -> dict | None:
         pay = np.array([f[3] for f in frames])
         still = (np.abs(pts - pts[:1]).max() <= 1e-7 and np.abs(n0 - n0[:1]).max() <= 1e-7
                  and np.abs(sa - sa[:1]).max() <= 1e-7)
-        if it.look is None and still:
+        if it.look is None and still and not with_:
             return None
         # the length along the cable: s0 + chords of the points as the page gets them (rounded to 16 bits), unless
         # the app's own differs from that (task 0248: points that fall on one place round apart – it adds up)
@@ -620,6 +632,10 @@ def tube_spec(gltf, it: Item, times) -> dict | None:
                  np.c_[s0 / unit * (T.POS_TOL / T.S_TOL), np.zeros((len(s0), 2))][:, None]]
         if own_s:
             parts.append(np.stack([sa / unit * (T.POS_TOL / T.S_TOL), np.zeros_like(sa), np.zeros_like(sa)], axis=2))
+        if with_:                                                    # the shares of the page's other groups: to 0.002
+            shares = np.stack([f[5] for f in frames])                # (F, n, groups)
+            for g in range(len(with_)):
+                parts.append(np.stack([shares[..., g] * (tol / 0.002)] + [np.zeros_like(shares[..., g])] * 2, axis=2))
         x = np.concatenate(parts, axis=1)
         del parts
         keep = T.thin_frames(x, tol, times) if len(frames) > 1 else np.arange(1)
@@ -661,6 +677,10 @@ def tube_spec(gltf, it: Item, times) -> dict | None:
                                        "VEC2", core.SHORT, pack=True)
             spec["nqd"] = 1                      # task 0175: differences, as ``q``
         channel("pay", pay, T.S_TOL)
+        if with_:                                # moment after moment, point after point, one number per group
+            spec["rg"], spec["rb"] = with_, ride.base
+            spec["rw"] = acc(np.round(np.clip(shares[keep], 0.0, 1.0) * 65535.0).astype(np.uint16).ravel(), "SCALAR",
+                             core.USHORT)
         return spec
     # SPOOL: the whole wound path once, its cut per frame
     pts, s = it.spool_path

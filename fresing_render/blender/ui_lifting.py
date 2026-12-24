@@ -279,8 +279,17 @@ def _draw_crane(layout, context, scene, c):
                     hint(layout, context, f"The pose gives {ut.m(sp, 2)}.")
     gap(layout)
     from . import lifting_rope
+    from . import lifting_hook_choice as HC
+    old = lifting.old_rope(c)
+    if HC.fixed_block(c) is not None and not old:                  # task 0833e: a loader crane's two hooks
+        layout.label(text=HC.words(c), icon="PINNED")
+        layout.row(align=True).prop(c, "hook_choice", expand=True)
     if lifting_rope.is_reeved(c):
-        layout.label(text=f"Hoist rope: {plural(c.falls, 'fall')}, reeved", icon="CON_FOLLOWPATH")
+        n = lifting_rope.ropes_of(lifting.item_at(lifting.path_of(c)).data) if not old else 1
+        layout.label(text=f"Hoist rope: {plural(c.falls, 'fall')}{' on two ropes' if n > 1 else ''}, reeved",
+                     icon="CON_FOLLOWPATH")
+        if old:
+            wrap(layout, context, old + ".", icon="INFO")
     else:
         hint(layout, context, "The hoist rope is one piece: Reeve the rope runs it in its falls.")
         layout.operator("fresing.lifting_reeve", text="Reeve the rope", icon="CON_FOLLOWPATH")
@@ -715,11 +724,14 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
             row.alert = red
             row.label(text=f"Gross load {_t(ro.gross)}: {ro.words}", icon=STATUS_ICON.get(ro.status, "INFO"))
             wrap(layout, context, ro.reason, icon="ERROR" if red else "INFO", alert=red)
+        from . import lifting_hook_choice as HC
         lp = lifting.line_pull(scene, c, ro.gross)
         row = layout.row()
         row.alert = lp.status == core.RED
-        row.label(text=f"Line pull {_t(lp.value)} ({plural(int(lp.inputs['falls']), 'fall')})"
-                       + (f": {lp.use * 100:.0f} %" if lp.use is not None else ""),
+        why = lp.details.get("why")                    # task 0833e: the hook without rope, a crane with its old rope
+        row.label(text=("Line pull: not checked" + (" (fixed hook)" if HC.in_use(c) else " (old rope)")) if why else
+                  f"Line pull {_t(lp.value)} ({plural(int(lp.inputs['falls']), 'fall')})"
+                  + (f": {lp.use * 100:.0f} %" if lp.use is not None else ""),
                   icon=STATUS_ICON[lp.status])
         if ro.sample:
             _sample_line(layout, context, [c.name])
