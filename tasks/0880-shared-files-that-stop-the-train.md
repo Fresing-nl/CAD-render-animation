@@ -46,6 +46,45 @@ Every session reads `CLAUDE.md` at its start: 331 KB, 2,988 lines on 24 December
 
 **An independent tester** tries to lose or mix up a saved value.
 
+## Report 0880b
+
+**Chat / date:** Claude Code on the web, 24 Dec 2026, Opus · High (right: the work was in finding where a joint or step is
+copied by hand). No version: nothing the owner sees changes, and no module uses it yet.
+
+**What changed**
+- `blender/module_props.py`: a module writes `SCENE_PROPS`, `MAKER_PROPS`, `JOINT_PROPS` or `STEP_PROPS = {name: property}`
+  and is found by name. The settings go on the classes of `props.py` before Blender registers them; nothing there moved.
+  How to write one: its docstring and `tasks/layout/0880b.md`. The rule is in `CLAUDE.md` section 6.
+- **Which places, and why:** of 68 tasks landed since 12 Dec (`git diff` of each train merge), 19 touched `props.py`: 9 added
+  to the project's settings, 5 brought groups of their own, 2 the maker's, 1 a joint's, 1 a step's, none an object's. So
+  those four; objects are left out. One more place is one line in `PLACES`.
+- Joints and steps take plain settings only: a list or pointer would be lost at a model update or a copy. A joint made again
+  from its plain data (model update, copy, Use this set-up on…) now carries its modules' settings by itself.
+- The start stops with a sentence at: one name in two modules, a name `props.py` or Blender has, one class name for two
+  groups (also twice in one file, as `FRShip` was), a wrong type or unit, too long a name. A test finds a line that stands
+  where the start would not look (`steps/`, inside an `if`).
+- `fields.json` names the module's file; the checks of list items, row indexes and lane runs see the new way too.
+
+**Tested and measured** (4-core web machine)
+- An invented module (`tests/module_props_child.py`, test crane): save, open, copy, model update, duplicate step, scene copy,
+  app off and on; undo and redo in a real Blender. A project saved with the same settings written in `props.py` reads the
+  same, one from before them has the defaults, and one saved in between by an app without the module loses nothing.
+- Start of the app: 1.56 s against 1.85 s on `main` (processor time, best of 6): not slower.
+- GitHub: the one `[full run]` (51623597277) is still going at this push.
+- The undo check needs a real Blender: it runs on a web machine, **not on GitHub** (said in the test).
+
+**Independent tester** (a subagent): no value lost for ordinary settings. Mended after it: a joint's setting with its own
+`get` / `set` was lost at a model update (now refused), a line in the wrong place was ignored without a word, ticks / bytes /
+matrix on a step broke the drag-copy (refused), five unclear stops.
+
+**Open points for the lead**
+- **An older fault, not from this task:** Vehicles on their wheels > Update makes the vehicle's joints new and loses what the
+  user set on them (measured: the new settings on all 18 joints, and `swing_top` from `props.py` as well). Track sets and a door made again
+  also create joints; only read, not tried.
+- Duplicate step sets one setting after the other: an `update=` that changes another setting can change the copy. Also the
+  old way; written in the docstring.
+- Tasks that are built already keep their additions in `props.py`; nothing has to move.
+
 ---
 
 # 0880c – The guide-search tests judge a task, not the mix
