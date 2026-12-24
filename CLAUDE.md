@@ -861,6 +861,14 @@ fresing_render/            the Blender extension (Python package)
                            joint of the user's is used (``fr_rig_own``); what 0836 / 0846 / 0847 read and write:
                            tasks/0847/RIG-API.md; ``ops_vehicle_rig.example`` = tests, tour set "vehicles", PC check;
                            test models tools/make_test_vehicles.py; 4 Motion > Vehicles on their wheels, Set-up window
+    track_ride.py ops_track_ride.py ui_track_ride.py  task 0868a: **machines on track sets** – core/track_ride.py (the sets on the
+                           ground, the frame on its pivots, the way of every track; no Blender), core/track_sets.py (the ONE text of a
+                           machine, which tracks make a set, checks and results in words) and here the joints (tag ``fr_tset``: per set
+                           up/down → tilt → side, per track a run joint its track Follows), Try it, the drive's hooks
+                           (``drive.PLACES``, ``MEASURES``, ``BAKE_HOOKS["*"]``), a machine on a joint of its own (``bake_joints``: keys on
+                           the joint's motion, nothing runs while playing), another ground = ``GROUNDS`` (0861b);
+                           ``ops_track_ride.set_up_test`` = tour set "tracksets", PC check; test model
+                           tools/make_test_tracksets.py; what others read: tasks/0868/TRACKSET-API.md
     linkages.py            mechanisms (task 0014): a frame on the base, one empty per link it moves (keys when
                            built, a depsgraph handler while posing), the input is a normal joint; ops_linkages.py;
                            panel 4 Motion > Mechanisms in ui_motion.py

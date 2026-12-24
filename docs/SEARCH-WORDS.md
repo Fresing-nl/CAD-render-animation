@@ -67,6 +67,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
 | polyhaven, ambientcg, ambient cg, free hdri, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
@@ -160,9 +161,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | picture not saved, did not save, render not saved, it didn't save, lost my render, output folder is empty, empty folder | #save-picture, #renders-folder |
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
 | car, truck, lorry, trailer, van, tyre, tire, wheels, steering, steer, axle, suspension, wishbone, strut, leaf spring, kingpin, Ackermann, drive a car, rolling wheels | #vehicles-on-wheels |
+| crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
 | keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
+| a joint that stops at its limit | #follow-curve |

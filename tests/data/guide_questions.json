@@ -293,6 +293,8 @@
  ["the second end comes off the carousel", ["second-end", "learn-second-end"]],
  ["put a car on its wheels", ["vehicles-on-wheels"]],
  ["set up the suspension of a truck", ["vehicles-on-wheels"]],
+ ["let the tracks of a machine tilt with the ground", ["track-sets"]],
+ ["set up a tracked machine", ["track-sets"]],
  ["what if the disk is full", ["queue", "image-size"]],
  ["room on the disk for a long render", ["queue"]],
  ["let a truck drive along a path", ["drive-path"]],

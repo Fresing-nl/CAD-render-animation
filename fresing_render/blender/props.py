@@ -8301,6 +8301,80 @@ class FRVehicleRig(bpy.types.PropertyGroup):
                                        "puts it back")
 
 
+def _set_row(what: str) -> dict:
+    """Get / set of one field of a track set's row (task 0868a): the number stands in the machine's text."""
+    def get(self):
+        from . import track_ride
+        return track_ride.row_get(self, what)
+
+    def set_(self, value):
+        from . import track_ride
+        track_ride.row_set(self, what, value)
+    return {"get": get, "set": set_}
+
+
+def _track_ride(getter: str, setter: str) -> dict:
+    def get(self):
+        from . import track_ride
+        return getattr(track_ride, getter)(self)
+
+    def set_(self, value):
+        from . import track_ride
+        getattr(track_ride, setter)(self, value)
+    return {"get": get, "set": set_}
+
+
+def _track_ride_renamed(self, context):
+    from . import track_ride
+    track_ride.renamed(self)
+
+
+class FRTrackSet(bpy.types.PropertyGroup):
+    """Task 0868a: one set of tracks of a machine (nothing is stored here: ``track_ride.row_get``)."""
+    name: StringProperty(name="Name", options={"SKIP_SAVE"}, **_set_row("name"),
+                         description="The set's name: messages after a Build and its joints are called after it")
+    tilt: FloatProperty(name="Tilt", subtype="ANGLE", min=0.0, max=math.radians(45.0), step=100, precision=1,
+                        options={"SKIP_SAVE"}, **_set_row("tilt"),
+                        description="How far this set tilts forwards and backwards, each way. At the end of it the set "
+                                    "stays there and the message after the Build says at which frame")
+    side: FloatProperty(name="Side tilt", subtype="ANGLE", min=0.0, max=math.radians(30.0), step=100, precision=1,
+                        options={"SKIP_SAVE"}, **_set_row("side"),
+                        description="How far this set tilts to the left and to the right, each way. 0 = it only tilts "
+                                    "forwards and backwards")
+
+
+class FRTrackRide(bpy.types.PropertyGroup):
+    """Task 0868a: a machine on track sets (``track_ride.py``; the text in ``data`` / ``made``: ``core/track_sets.py``)."""
+    name: StringProperty(name="Name", default="Machine", update=_track_ride_renamed,
+                         description="The machine's name. Its joints are called after it when they are made")
+    uid: StringProperty(default="")
+    top: PointerProperty(type=bpy.types.Object, description="The sub-assembly or model that holds the frame and all sets")
+    top_uid: StringProperty(default="")
+    data: StringProperty(default="", description="The machine's set-up: its sets, their pivots and how far they tilt")
+    made: StringProperty(default="", description="The set-up its joints were made from; empty = not made yet")
+    sets: CollectionProperty(type=FRTrackSet)
+    sets_index: IntProperty(name="Set", default=0, **_row_shows("track_sets", "sets_index"),
+                            description="Which set the page shows")
+    level: EnumProperty(
+        name="The frame", options={"SKIP_SAVE"}, **_track_ride("level_get", "level_set"),
+        description="How the frame rests on its sets",
+        items=[("PLANE", "Rests on its sets", "The frame lies as flat over all pivots as it can and tilts with the ground. What "
+                "is left at each pivot is said in millimetres after the Build", "", 0),
+               ("LEVEL", "Stays level", "The frame stays level; a cylinder at each set goes up and down with the ground", "", 1)])
+    stroke: FloatProperty(name="Stroke", unit="LENGTH", min=0.0, soft_max=2.0, precision=2, options={"SKIP_SAVE"},
+                          **_track_ride("stroke_get", "stroke_set"),
+                          description="How far a set can go up and down against the frame, each way from where the model has it. "
+                                      "A set at the end of it is named after the Build")
+    trip: StringProperty(default="", description="How far Try it has driven the machine from its start")
+    start: FloatVectorProperty(size=16, default=[1.0 if i % 5 == 0 else 0.0 for i in range(16)],
+                               description="Where the machine stood before Try it")
+    gone: FloatProperty(default=0.0, description="Metres driven with Try it")
+    last: StringProperty(default="", description="What the last Build said about its pivots")
+    forward: FloatProperty(name="Forward", unit="LENGTH", soft_min=-20.0, soft_max=20.0, step=10, precision=2,
+                           options={"SKIP_SAVE"}, **_track_ride("forward_get", "forward_set"),
+                           description="Drives the machine straight on: every track runs as far. Back to start puts it back")
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -8997,6 +9071,10 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     vehicle_rigs: CollectionProperty(type=FRVehicleRig)
     vehicle_rigs_index: IntProperty(name="Vehicle", default=0, **_row_shows("vehicles", "vehicle_rigs_index"),
                                     description="Which vehicle the page shows")
+    # ---- machines on track sets (task 0868a) ----
+    track_rides: CollectionProperty(type=FRTrackRide)
+    track_rides_index: IntProperty(name="Machine", default=0, **_row_shows("track_rides", "track_rides_index"),
+                                   description="Which machine the page shows")
     # ---- the lifting plan (task 0201) ----
     crane_setup: PointerProperty(type=FRCraneSetup, description="Set up a crane: the steps' settings (task 0203)")
     lifting: PointerProperty(type=FRLifting, description="The lifting plan: placed cranes and loads "
@@ -9047,7 +9125,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("CRANE_OTHER", "Set up another crane", "Any other crane: its joints in your order, each given its "
                                                        "role by hand"),
                ("VEHICLE", "Set up a vehicle", "A car, a truck or a trailer on its wheels: its wheels, which axles "
-                                               "steer, its suspension")])
+                                               "steer, its suspension"),
+               ("TRACKED", "Set up a tracked machine", "A heavy machine whose frame rests on two or more sets of tracks: "
+                                                       "the sets, their pivots, how far they tilt")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "
@@ -9150,7 +9230,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
             FRExplodedPart, FRExplodedView, FRInstructions,
-            FRVehicleAxle, FRVehicleRig,                     # task 0847a
+            FRVehicleAxle, FRVehicleRig, FRTrackSet, FRTrackRide,                     # task 0847a
             FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
            FRPatternCopy, FRPattern, FRPlaceSettings, FRSceneSettings)
 

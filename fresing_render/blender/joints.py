@@ -2951,6 +2951,8 @@ def rename(scene, j, old: str) -> None:
     tracks.joint_renamed(scene, old, j.name)
     from . import lead_motions                    # lead motions' rows (task 0309)
     lead_motions.joint_renamed(scene, old, j.name)
+    from . import track_ride                      # a machine on track sets that rides on it (task 0868a)
+    track_ride.joint_renamed(scene, old, j.name)
     for x in scene.fresing.joints:                # task 0857b: what a refused number goes back to names its leaders
         if x.get(GOOD):
             _note_good(scene, x)
@@ -3020,7 +3022,8 @@ def spec_key(ob, root=None):
     return ob.get(build.PROP_UID)
 
 
-SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
+SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
+             "fr_tset", "fr_tset_old", "fr_tset_seat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 
 def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[dict]:
