@@ -1,8 +1,8 @@
 <a id="look-into-the-ground"></a>
 ### Look into the ground
 
-The earth is cut open beside your machine: you see the layers, the slot, and the chain and cables in it. The opening goes
-along with the machine and slides open in the film.
+The earth is cut open beside your machine: you see the layers of the ground, the slot, and how deep the cable lies in it.
+The opening goes along with the machine and slides open in the film.
 
 **It shows how it works. It is no calculation** of depth, forces or stability, and no survey of the ground.
 
