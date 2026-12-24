@@ -235,9 +235,20 @@ Box with tail lift · curtain side · refrigerated · flat bed and drop side · 
 
 # 0836d1 – Semi-trailers
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** new `core/vehicles/trailers.py`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** `core/vehicles/semis.py`, `trailer_parts.py`, `trailer_bodies.py`, `designs/semi_*.py` (a file `trailers.py` would hide `vehicles.trailers()`)
 
 Curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads. Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
+
+**State, 25 Dec 2026 – round 1 is done, waits for the owner's picks** (`tasks/0836_page/d1/index.html`, on the branch):
+- 20 designs, two of each of the ten kinds, in one file each (`designs/semi_*.py`), choices in `semis.py`; sizes and their sources: `tasks/0836/REF-d1.md`.
+- Made already, more than a sheet needs, because the sheet shows it: landing legs down / up, containers 20 / 40 / 45 ft, both tippers tipped, ramps down,
+  both extendable ones pulled out, lamps by the rules, near / light / far shape within the limits.
+- Tests: `tests/test_trailers.py` (every design in every state), three set-ups in `test_a_shape`, the sheet tool's new options.
+- The near shape of the two heavy ones is thinned from ~80,000 triangles to 60,000 by `kit.within`.
+
+**Round 2, after the picks:** take out what is not picked (the number of designs is written in `tests/test_trailers.py`) · hoses between truck and trailer ·
+the bed's height and place as data, and "Put a machine on it" · tipping, ramps, legs and the sliding deck as parts that move in the app · close-up pictures for his OK ·
+tour stop, PC check, guide, function entry (with 0836g's page) · `changes/0836d1.md`, `[full run]`, report, queue.
 
 # 0836d2 – Drawbar trailers, and trailers behind cars and vans
 

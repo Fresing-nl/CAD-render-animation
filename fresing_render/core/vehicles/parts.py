@@ -287,6 +287,11 @@ def opened(parts, doors, share):
             R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
             c = np.asarray(d.pivot, float)
             out.append(p.moved(R, c - R @ c))
+        elif d.how == "y":                                          # tips up about a hinge across the vehicle: + lifts what lies ahead of it
+            a = math.radians(d.far) * f
+            R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
+            c = np.asarray(d.pivot, float)
+            out.append(p.moved(R, c - R @ c))
         else:
             out.append(p.moved(t=np.asarray(d.far, float) * f))
     return out
