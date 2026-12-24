@@ -553,7 +553,7 @@
   {
    "id": "lifting.two_hooks",
    "title": "Lifting plan: a loader crane's two hooks, two ropes on the CC-1600",
-   "since": "next",
+   "since": "0.2.663",
    "modes": [
     "full"
    ],

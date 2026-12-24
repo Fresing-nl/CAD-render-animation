@@ -70,7 +70,7 @@ def summary(scene) -> str:
     return f"{HC.words(c)}; crane use {ro.use * 100:.0f} %"
 
 
-@tour_set("lifting_two_hooks", "Lifting plan, a loader crane's two hooks", "test_wrap.step", added="next", order=607)
+@tour_set("lifting_two_hooks", "Lifting plan, a loader crane's two hooks", "test_wrap.step", added="0.2.663", order=607)
 def build_lifting_two_hooks(b: Build):
     """The KB-50 on the yard, a box of 2 t and one of 5 t beside it, the heavy one on the hook at the boom's end."""
     sc = b.scene
@@ -105,5 +105,5 @@ stop("lifting_two_hooks", MOTION, "lifting_two_hooks", "Lifting: a loader's two 
      "Pick the box of 2 t under The load and press Above the load (set the other one down first): the rope's hook comes back "
      "and the fixed one lies on the truck. 8 Lifting plan > Equipment says which hook hangs there – By the load, On the rope or "
      "Fixed.",
-     where="8 Lifting plan > Equipment", since="next", check=_check_lifting_two_hooks, setup=None, models=ALL, order=814)
+     where="8 Lifting plan > Equipment", since="0.2.663", check=_check_lifting_two_hooks, setup=None, models=ALL, order=814)
 

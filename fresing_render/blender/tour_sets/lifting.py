@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.650", order=580)
+          changed="0.2.663", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -491,7 +491,7 @@ stop("lifting_hook", MOTION, "lifting", "Lifting: Hook to here, crane use",
      "radius), the gross load (6 t + the rigging picked for it + the 0.45 t hook block), the crane use in % with "
      "'Within entered limits' and the hoist line pull on its 10 falls. Boom length above the buttons says 'Shortest "
      "that reaches'; its list offers the chart's boom lengths to keep for the plan.",
-     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="next", check=_check_lifting_hook,
+     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.663", check=_check_lifting_hook,
      setup=_lift_rest, models=ALL, order=780)
 
 stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
@@ -502,7 +502,7 @@ stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "The hoist rope runs in its 10 falls over 5 head and 5 block sheaves to the winch drum. Go close to the hook: a "
      "master link hangs in it, round its steel, with two links that take two chains each; each chain ends in the bow of "
      "its shackle.",
-     where="8 Lifting plan > Rigging", since="0.2.192", changed="next", check=_check_lifting_rig, setup=_lift_rig,
+     where="8 Lifting plan > Rigging", since="0.2.192", changed="0.2.663", check=_check_lifting_rig, setup=_lift_rig,
      models=ALL, order=790)
 
 stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",

@@ -8055,7 +8055,7 @@
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "next",
+"changed": "0.2.663",
 "workspaces": [
 "lifting"
 ],
@@ -8080,7 +8080,7 @@
 "lifting.two_hooks"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.663",
 "changed": "",
 "workspaces": [
 "lifting"

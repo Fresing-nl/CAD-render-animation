@@ -672,7 +672,7 @@ def lifting_reeve(ctx):
     return msg + f"; {lp.message}"
 
 
-@line("lifting.two_hooks", "Lifting plan: a loader crane's two hooks, two ropes on the CC-1600", "next",
+@line("lifting.two_hooks", "Lifting plan: a loader crane's two hooks, two ropes on the CC-1600", "0.2.663",
       what="The KB-50 with boxes of 2 t and 5 t: the light one is given the rope's hook, the heavy one the hook fixed to the "
            "boom's end, the rope hidden, its load following the boom; a lift path with the boom alone; then the CC-1600, whose "
            "block hangs on two ropes in 52 falls: both drawn, 1 m of hook winds 26 m on each winch", order=265)
