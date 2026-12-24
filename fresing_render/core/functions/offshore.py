@@ -93,7 +93,7 @@ fn(id="offshore.float", order=1175, title="Let it float: things ride on the wave
    pccheck=("scene.float",), since="0.2.657",
    manual_estimate=("use", 3600, "key by hand how each thing rises, tilts, turns and drifts on the waves you see, so it "
                                  "neither sinks into them nor hovers over them"))
-fn(id="offshore.float_hits", order=1177, short="Bumps into things",
+fn(id="offshore.float_hits", order=1177, short="Hits afloat",
    title="Floating things bump into ships, quays and each other, and rock in a ship's waves", family="offshore",
    panel="FRESING_PT_floaters", prop="float_bump", guide="float-hits", tour=("float_bumps",),
    pccheck=("scene.float_hits",), since="next",

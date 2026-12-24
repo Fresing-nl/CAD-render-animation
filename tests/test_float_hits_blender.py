@@ -80,6 +80,31 @@ def test_let_go_over_the_quay_it_lands_on_it():
     animation.clear_keys(scene)
 
 
+def test_let_go_over_the_deck_of_a_ship_it_goes_along_on_her():
+    from fresing_render.blender import vessel_motion, vessel_sail
+    scene = SS.empty()
+    root = SS.model(SS.BARGE)
+    X.sea(scene, 2.0, level=5.15, still=True)
+    sh = vessel_sail.add(scene, [root], "Barge")
+    mid = vessel_sail.hull(scene, sh).mid
+    vessel_sail.set_line(sh, [(mid.x, mid.y), (mid.x + 200.0, mid.y)])
+    sh.begins, sh.speed = "SAILING", 6.0
+    crate = surroundings.add_prop(scene, "PALLET")
+    crate.matrix_basis = Matrix.Translation((10.0, 1.0, 3.5))          # (her deck there is 2.5 m high)
+    SS.update()
+    F.add(scene, [crate], start="RELEASE", release=0.5)
+    a = SS.film(scene, 6.0)
+    info = animation.bake(scene, a)
+    assert not [w for w in info["warnings"] if crate.name in w], info["warnings"]
+    rig = vessel_motion.rig_of(root)
+    M = _film(scene, [crate, rig], every=1)
+    aboard = np.array([np.linalg.inv(m[1]) @ m[0] for m in M])[:, :3, 3]
+    assert np.linalg.norm(M[-1, 1, :2, 3] - M[0, 1, :2, 3]) > 15.0
+    assert np.abs(aboard[-50:] - aboard[-1]).max() < 0.05               # it lies still on her
+    assert abs(aboard[-1, 2] - aboard[0, 2] + 1.0) < 0.05 and np.abs(aboard[-1, :2] - aboard[0, :2]).max() < 1.0
+    animation.clear_keys(scene)
+
+
 def test_what_counts_as_an_obstacle():
     """A part on a joint is a piece of its own; hidden parts, the sea and what floats itself do not count."""
     from fresing_render.blender import build
