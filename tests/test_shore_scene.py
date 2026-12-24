@@ -364,6 +364,7 @@ def test_the_cache_folder_stays_small(tmp_path):
 
 
 def test_the_project_holds_choices_only(made):
+    bpy.ops.wm.open_mainfile(filepath=made[0])
     sc = bpy.context.scene
     about = json.loads(shore.sea_of(sc).data.materials[0].get("fr_shore", "{}") or "{}")
     assert os.path.getsize(made[0]) < 4_000_000 and set(about) <= {"v", "rect", "short", "n"}
