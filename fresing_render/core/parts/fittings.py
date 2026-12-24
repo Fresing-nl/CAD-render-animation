@@ -79,7 +79,7 @@ def through_bolt(d, z0, z1) -> list:
 
 def branched(ri, ro, rb_i, rb_o, half, reach) -> list:
     """A pipe (along z, its middle at the origin, ``half`` to each side) with a branch towards +x that ends at ``reach``, both
-    bores open into each other. The shapes have no hole in a round wall, so near the branch the pipe is laid in slices, each
+    bores open into each other. The shapes have no hole in a round wall, so near the branch the pipe is laid in slices (for a STEP file; ``Branched`` has the exact mesh), each
     open as far as the branch is wide there, and the branch in strips, each as long as the pipe's side is far away: every
     step between them lies inside the other's wall. Neighbours differ by a hundredth of a mm: OpenCascade cannot tidy up faces
     that lie on one round face and end in steps ("Courbes non jointives", and the STEP file is lost)."""
@@ -88,20 +88,68 @@ def branched(ri, ro, rb_i, rb_o, half, reach) -> list:
     out = []
     zs = [mid * math.sin(math.pi / 2 * k / n) for k in range(n)] + [mid]
     rm = (ri + ro) / 2
+    wide = rb_i ** 2 + 0.2 * (rb_o ** 2 - rb_i ** 2)                     # (no slice's corner stands in the branch's bore)
     for k, (a, b) in enumerate(zip(zs, zs[1:])):
-        c, d = (a + b) / 2, 0.01 * (k % 3 + 1)
-        open_ = math.degrees(math.asin(min(1.0, math.sqrt(max(0.0, mid * mid - c * c)) / rm)))
+        d = 0.01 * (k % 3 + 1)
+        open_ = math.degrees(math.asin(min(1.0, math.sqrt(max(0.0, wide - a * a)) / rm)))
         for lo, hi in ((a, b), (-b, -a)):
             out.append(Turn(poly((ri - d, lo), (ro + d, lo), (ro + d, hi), (ri - d, hi)), open_, 360 - open_))
     out += [tube(ri, ro, mid, half), tube(ri, ro, -half, -mid)]
     to_x, step = along((0, 0, 0), (1, 0, 0), (0, 0, 1)), 90 / n         # (its own x = the pipe's z)
     low = lambda y: math.sqrt(max(0.0, (0.75 * ri + 0.25 * ro) ** 2 - y * y))
     for k in range(n):
-        x0 = low(mid * math.sin(math.radians(step * (k + 0.5))))
+        x0 = low(mid * math.sin(math.radians(step * (k + 0.2))))
         for i, a in enumerate((k * step, 180 - (k + 1) * step, 180 + k * step, 360 - (k + 1) * step)):
             d = 0.01 * (1 + (k + 2 * (i % 2)) % 4)                       # (the strips that meet at 0° and 90° differ too)
             out.append(Turn(poly((rb_i - d, x0), (rb_o + d, x0), (rb_o + d, reach), (rb_i - d, reach)), a, a + step, m=to_x))
     return out
+
+
+class Branched(Copies):
+    """``branched``'s shape. The mesh is exact – the two pipes really meet in their curve, inside and outside; the slices are
+    for the STEP file only."""
+
+    def __init__(self, ri, ro, rb_i, rb_o, half, reach, m=EYE):
+        self.run, self.arm, self.half, self.reach = (ri, ro), (rb_i, rb_o), half, reach
+        super().__init__(branched(ri, ro, rb_i, rb_o, half, reach), [m])
+
+    def geo(self):
+        b, (ri, ro), (qi, qo), half = _Faces(), self.run, self.arm, self.half
+        sin_ = lambda q, r: min(1.0, q / r)
+        side = min(max(math.asin(sin_(qi, ri)), math.asin(sin_(qo, ro))) + math.radians(25), math.radians(150))
+        step = 2 * math.pi / max(48, sides_for(ro))
+        top, up, deep = 2 * math.ceil(side / step), 16, max(4, math.ceil(math.radians(35) / step))
+        # round the branch: w = the angle there, (a, z) = the point on the edge of the pipe's piece it belongs to
+        lin = lambda p, q, n: np.linspace(p, q, n, endpoint=False)
+        q = math.pi / 4
+        w = np.concatenate((lin(-q, q, up), lin(q, 3 * q, top), lin(3 * q, 5 * q, up), lin(5 * q, 7 * q, top)))
+        a = np.concatenate((np.full(up, side), lin(side, -side, top), np.full(up, -side), lin(-side, side, top)))
+        z = np.concatenate((lin(-half, half, up), np.full(top, half), lin(half, -half, up), np.full(top, -half)))
+        w, a, z = (np.append(v, v[0]) for v in (w, a, z))
+        w[-1] += 2 * math.pi
+        n, cols = len(w), max(4, math.ceil((2 * math.pi - 2 * side) / step))
+
+        add = lambda v, nor, rows, axis=None: b.add(v, nor, _grid(rows, len(v) // rows), axis)
+        for r, q, out in ((ro, qo, 1.0), (ri, qi, -1.0)):
+            on = lambda ang, h, r=r: np.stack((r * np.cos(ang), r * np.sin(ang), h), -1).reshape(-1, 3)
+            flat_ = lambda v: out * v * (1, 1, 0) / r
+            hole = np.arcsin(np.clip(q * np.cos(w) / r, -1, 1)), q * np.sin(w)
+            f = np.linspace(0, 1, deep + 1)[:, None]
+            v = on(hole[0] * (1 - f) + a * f, hole[1] * (1 - f) + z * f)
+            add(v, flat_(v), deep + 1, (np.zeros(3), np.array((0.0, 0, 1)), r))
+            v = on(*np.meshgrid(np.linspace(side, 2 * math.pi - side, cols + 1), np.linspace(-half, half, up + 1)))
+            add(v, flat_(v), up + 1, (np.zeros(3), np.array((0.0, 0, 1)), r))
+            y, h = q * np.cos(w), q * np.sin(w)
+            x = r * np.cos(hole[0])
+            v = np.concatenate((np.stack((x, y, h), 1), np.stack((np.full(n, self.reach), y, h), 1)))
+            add(v, out * v * (0, 1, 1) / q, 2, (np.zeros(3), np.array((1.0, 0, 0)), q))
+        y, h = np.cos(w), np.sin(w)
+        add(np.concatenate([np.stack((np.full(n, self.reach), q * y, q * h), 1) for q in (qi, qo)]), np.tile((1.0, 0, 0), (2 * n, 1)), 2)
+        ang = np.concatenate((np.linspace(-side, side, top + 1), np.linspace(side, 2 * math.pi - side, cols + 1)[1:]))
+        for s in (1.0, -1.0):
+            add(np.concatenate([np.stack((r * np.cos(ang), r * np.sin(ang), np.full(len(ang), s * half)), 1) for r in (ri, ro)]),
+                np.tile((0, 0, s), (2 * len(ang), 1)), 2)
+        return b.geo().copies(self.mats)
 
 
 class Tee(DnKind):
@@ -159,7 +207,7 @@ class Tee(DnKind):
         reach = 0.45 * m + 0.55 * (p.ro + fat)
         ends = Turn(poly((p.ri, half), (p.ro + fat, half), (p.ro, c), (p.ri, c)))
         neck = Turn(poly((q.ri, reach), (q.ro + fat2, reach), (q.ro, m), (q.ri, m)), m=along((0, 0, 0), (1, 0, 0), (0, 0, 1)))
-        return {"": {"Tee": ("pipe", [Copies([*branched(p.ri, p.ro + fat, q.ri, q.ro + fat2, half, reach), ends,
+        return {"": {"Tee": ("pipe", [Copies([Branched(p.ri, p.ro + fat, q.ri, q.ro + fat2, half, reach), ends,
                                               Copies([ends], [R("x", 180)]), neck], [up])])}}
 
 
@@ -167,31 +215,14 @@ class Tee(DnKind):
 
 class Slant(Copies):
     """A round wall between two circles that lie side by side: ``a`` and ``b`` = (x of its middle, z, inside radius, outside
-    radius). The mesh is exact and smooth; for a STEP file (the shapes know no such face) it is made of ``strips`` flat ones."""
+    radius). The mesh is exact and smooth; the STEP writer knows no such face, so there it is ``n`` thin cones, each a step
+    further to the side (flat strips were tried: OpenCascade loses them where they meet the round ends)."""
 
-    def __init__(self, a, b, strips=48, m=EYE):
-        self.a, self.b, self.strips = a, b, strips
-        super().__init__(self._strips(), [m])
-
-    def _at(self, end, r, ang):
-        return np.array((end[0] + r * math.cos(ang), r * math.sin(ang), end[1]))
-
-    def _strips(self) -> list:
-        out, n = [], self.strips
-        grow = 1.0 / math.cos(math.pi / n)                               # flat sides on the circle, not inside it
-        for k in range(n):
-            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-            q = [self._at(e, e[3] * (1 + grow) / 2, w) for e, w in ((self.a, a0), (self.a, a1), (self.b, a1), (self.b, a0))]
-            x = (q[1] - q[0]) / np.linalg.norm(q[1] - q[0])
-            z = np.cross(x, (q[2] + q[3]) / 2 - (q[0] + q[1]) / 2)
-            z /= np.linalg.norm(z)
-            f = np.eye(4)
-            f[:3, 0], f[:3, 1], f[:3, 2], f[:3, 3] = x, np.cross(z, x), z, q[0]
-            to = np.linalg.inv(f)
-            flat = [(to[:3, :3] @ p + to[:3, 3])[:2] for p in q]
-            t = min(self.a[3] - self.a[2], self.b[3] - self.b[2])
-            out.append(Plate(poly(*[tuple(p) for p in flat]), -t, 0, m=f))
-        return out
+    def __init__(self, a, b, n=32, m=EYE):
+        self.a, self.b = np.asarray(a, float), np.asarray(b, float)
+        at = lambda k: self.a + (self.b - self.a) * k / n
+        ring_ = lambda p, q: Turn(poly((p[2], p[1]), (p[3], p[1]), (q[3], q[1]), (q[2], q[1])), m=T((p[0] + q[0]) / 2, 0, 0))
+        super().__init__([ring_(at(k), at(k + 1)) for k in range(n)], [m])
 
     def geo(self):
         b, n = _Faces(), sides_for(max(self.a[3], self.b[3]))
@@ -572,8 +603,9 @@ class Support(DnKind):
         out = [box(ex, ey, 0, t, dowel, [(x, y, 0.6 * dowel) for x in (-hx, hx) for y in (-hy, hy)])]
         # the saddle across the pipe (its top cut out round it) and a web along it, under the pipe only
         zc = s["height"]
-        across = [line((-half, low), (half, low)), line((half, low), (half, zc - r * math.cos(math.radians(a)))),
-                  arc((0, zc), r, a - 90, -a - 90), line((-half, zc - r * math.cos(math.radians(a))), (-half, low))]
+        sunk = low - 0.4 * t                                             # (into the plate it stands on)
+        across = [line((-half, sunk), (half, sunk)), line((half, sunk), (half, zc - r * math.cos(math.radians(a)))),
+                  arc((0, zc), r, a - 90, -a - 90), line((-half, zc - r * math.cos(math.radians(a))), (-half, sunk))]
         stand = along((0, 0, 0), (1, 0, 0), (0, 1, 0))                   # (x of the outline = y, y = z)
         wide = between(BAND, p.od)[1]
         out += [Plate(across, x - t / 2, x + t / 2, m=stand) for x in (-0.3 * wide, 0.3 * wide)]

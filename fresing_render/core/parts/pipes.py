@@ -63,16 +63,21 @@ def flange(p: Row) -> list:
                       (p.ro, p.height), (p.ri, p.height)))]
 
 
-def flange_bolts(p: Row) -> list:
+def flange_bolts(p: Row, sides=None) -> list:
     """The half of its bolts a flange carries: nuts on its back, the thread through to the sealing face."""
     d = for_hole(p.hole)
-    return [Copies(nut_on(d, p.thick, 0.35 * d, p.thick), ring(p.holes, p.circle / 2, 0, 180.0 / p.holes))]
+    one = nut_on(d, p.thick, 0.35 * d, p.thick)
+    for q in one if sides else ():
+        if isinstance(q, Turn):
+            q.sides = sides
+    return [Copies(one, ring(p.holes, p.circle / 2, 0, 180.0 / p.holes))]
 
 
 def weld(p: Row, z, sides=None) -> Turn:
     """The seam round the pipe at ``z``."""
     w, r = p.wall, p.ro
-    return Turn(poly((r - 0.4 * w, z - 0.7 * w), (r, z - 0.7 * w), (r + 0.35 * w, z - 0.3 * w, w), (r + 0.35 * w, z + 0.3 * w, w),
+    k = w if sides is None else 0.0                                      # (rounded only where there are few of them)
+    return Turn(poly((r - 0.4 * w, z - 0.7 * w), (r, z - 0.7 * w), (r + 0.35 * w, z - 0.3 * w, k), (r + 0.35 * w, z + 0.3 * w, k),
                      (r, z + 0.7 * w), (r - 0.4 * w, z + 0.7 * w)), sides=sides)
 
 
@@ -268,7 +273,6 @@ class DnKind(Kind):
     """A kind whose sizes are pipe sizes: ``dn`` first, then its other number fields; another DN is ``dn2`` (no bigger)."""
     set = "Pipes"
     places = ("face", "round")
-    needs = 0                                                            # ``dn2`` at least this many sizes smaller
 
     def called(self, key, v, s):
         return f"DN {num(v)}" if key in ("dn", "dn2") else super().called(key, v, s)
@@ -296,7 +300,10 @@ class DnKind(Kind):
             t = self.table("dn2", {**s, "dn": nearest(dn, PN16)}) if dn == dn else ()
             if t and s["dn2"] not in t:
                 typed["dn2"] = nearest(s["dn2"], t)
-        return super().with_(s, **typed)
+        t, d = super().with_(s, **typed), typed.get("dn2")
+        if d in PN16:                                                    # (the size exists, only not from this one)
+            t = t._replace(note=t.note.replace(f"DN {num(d)} does not exist:", f"There is none to DN {num(d)}:"))
+        return t
 
     def notes(self, s):
         out = "" if s["dn"] in self.table("dn", s) else (f"DN {num(s['dn'])} does not exist (there is {self.near('dn', s['dn'], self.table('dn', s), s)}): "
@@ -549,10 +556,10 @@ class PipeLine(DnKind):
                 tube.append(Copies([weld(p, z, sides) for z in seams], [m]))
         at = ([EYE] if h0 else []) + ([along(P[-1], -u[-1], u[-2] if len(u) > 1 else None)] if h1 else [])
         if at:
-            tube.append(Copies([*flange(p), weld(p, p.height)], at))
+            tube.append(Copies([*flange(p), weld(p, p.height, sides)], at))
         out = {"Pipe": ("pipe", tube)}
         if at and s["bolts"]:
-            out["Bolts"] = ("bolts", [Copies(flange_bolts(p), at)])
+            out["Bolts"] = ("bolts", [Copies(flange_bolts(p, 12), at)])
         return {"": out}
 
 
