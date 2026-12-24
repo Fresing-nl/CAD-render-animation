@@ -431,12 +431,28 @@ def water_over(scene) -> bool:
     return level is not None and float(np.min(p.top)) < level
 
 
+def first_layers(scene) -> tuple:
+    """The layers before any is chosen: under grass and mud top soil first, else sand."""
+    from . import maker_terrain
+    p = _PLANS.get(scene.session_uid)
+    t = maker_terrain.current(scene) if p is not None and p.kind == "TERRAIN" else None
+    if t is None:
+        return G.LAYERS
+    q = np.concatenate([p.line.at(p.at, np.full(len(p.at), u)) for u in (-4.0, 4.0)])
+    from ..core.terrain import TILE
+    tx0, ty0 = t.tiles[0] * TILE * t.step, t.tiles[1] * TILE * t.step
+    i = np.clip(np.rint((q[:, 0] - tx0) / t.step).astype(int), 0, t.shape[1] - 1)
+    j = np.clip(np.rint((q[:, 1] - ty0) / t.step).astype(int), 0, t.shape[0] - 1)
+    most = int(t.shares[:, j, i].sum(1).argmax())
+    return G.LAND if t.slots[most].kind in ("grass", "mud") else G.LAYERS
+
+
 def layers(scene) -> list:
     """(kind, metres, colour) from the surface down."""
     s = settings(scene)
     out = [(it.kind, max(float(it.thick), 0.02), tuple(it.colour) if it.own_colour else G.BY_ID[it.kind].colour)
            for it in s.layers][:G.MOST_LAYERS]
-    return out or [(k, t, G.BY_ID[k].colour) for k, t in G.LAYERS]
+    return out or [(k, t, G.BY_ID[k].colour) for k, t in first_layers(scene)]
 
 
 def _show(scene, p: Plan) -> None:
@@ -600,8 +616,7 @@ def dress(scene, obs=None, everything: bool = False) -> int:
         else:
             wet = how == "WATER"
             _mod(ob, D.open_group(), {"Line": line, "Face": water if wet else face, "Walls": how != "FLAT",
-                                      "Water": wet, "Coarse": how == "COARSE", "Lip": D.LIP if wet else 0.0,
-                                      "Skirt From": (soil_draw.N - 1) ** 2 if isinstance(ob.get(soil_draw.TAG), int) else 0})
+                                      "Water": wet, "Coarse": how == "COARSE", "Lip": D.LIP if wet else 0.0})
         n += 1
     return n
 

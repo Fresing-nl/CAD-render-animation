@@ -267,18 +267,18 @@ class Soil:
 
 
 KINDS = (
-    Soil("TOP", "Top soil", (0.060, 0.038, 0.022), 38.0, 0.55, 0.05, 0.10, "Dark, with roots and crumbs"),
-    Soil("SAND", "Sand", (0.40, 0.285, 0.155), 95.0, 0.30, 0.45, 0.00, "Light, in fine bands"),
-    Soil("GREY", "Grey sand", (0.215, 0.180, 0.130), 80.0, 0.30, 0.35, 0.02, "Denser and darker than the sand on top"),
-    Soil("SILT", "Silt", (0.150, 0.125, 0.092), 60.0, 0.15, 0.55, 0.00, "Very fine, in thin bands"),
-    Soil("CLAY", "Clay", (0.100, 0.082, 0.070), 9.0, 0.28, 0.10, 0.00, "Smooth and dark, breaks in lumps"),
+    Soil("TOP", "Top soil", (0.070, 0.045, 0.026), 38.0, 0.55, 0.05, 0.10, "Dark, with roots and crumbs"),
+    Soil("SAND", "Sand", (0.50, 0.365, 0.205), 95.0, 0.30, 0.45, 0.00, "Light, in fine bands"),
+    Soil("GREY", "Grey sand", (0.285, 0.240, 0.175), 80.0, 0.30, 0.35, 0.02, "Denser and darker than the sand on top"),
+    Soil("SILT", "Silt", (0.200, 0.170, 0.125), 60.0, 0.15, 0.55, 0.00, "Very fine, in thin bands"),
+    Soil("CLAY", "Clay", (0.150, 0.140, 0.135), 9.0, 0.28, 0.10, 0.00, "Smooth and dark, breaks in lumps"),
     Soil("PEAT", "Peat", (0.034, 0.020, 0.012), 30.0, 0.65, 0.60, 0.00, "Nearly black, fibres lying flat"),
-    Soil("GRAVEL", "Gravel", (0.250, 0.215, 0.170), 45.0, 0.45, 0.10, 1.00, "Stones of all sizes in sand"),
+    Soil("GRAVEL", "Gravel", (0.340, 0.285, 0.215), 45.0, 0.45, 0.10, 1.00, "Stones of all sizes in sand"),
     Soil("ROCK", "Rock", (0.165, 0.160, 0.155), 5.0, 0.35, 0.20, 0.00, "Grey, with cracks"),
 )
 BY_ID = {k.id: k for k in KINDS}
-LAYERS = (("SAND", 1.2), ("GREY", 2.6), ("CLAY", 2.4), ("GRAVEL", 2.0))     # what a new cut starts with: kind, m thick
-LAND = (("TOP", 0.35), ("SAND", 1.6), ("GREY", 2.4), ("CLAY", 2.4), ("GRAVEL", 2.0))
+LAYERS = (("SAND", 0.9), ("GREY", 0.8), ("CLAY", 1.4), ("GRAVEL", 2.0))     # what a new cut starts with: kind, m thick
+LAND = (("TOP", 0.3), ("SAND", 0.8), ("CLAY", 0.8), ("GRAVEL", 2.0))       # … under grass
 MOST_LAYERS = 5
 WANDER = 0.10                       # a border wanders up and down by this share of the thinner layer beside it …
 WANDER_MOST = 0.22                  # … and never by more than this (m)

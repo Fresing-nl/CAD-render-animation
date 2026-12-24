@@ -6,7 +6,7 @@ machine stands – so a dragged part, a playing film, the queue and another PC a
 
 **Every surface of the ground closes itself.** The terrain, the live ground's tiles, the bed, the sea get one modifier
 (``open_group``) that reads that object: faces inside the cut go, the corners of those on its edge are put onto the edge
-(at the height the surface has there), and the edge is drawn down as the cut face (a live tile's skirt, its faces from ``Skirt From`` on, goes where it is cut). So the face follows the ground to the
+(at the height the surface has there), and the edge is drawn down as the cut face (a live tile's skirt, its upright faces, goes where it is cut). So the face follows the ground to the
 millimetre, also while it is being dug, and there is nothing to hide with a see-through material: the solid view, EEVEE and
 Cycles show one and the same shape. Water is cut by the same tree a centimetre before the soil: its face ends where the
 ground begins, whatever the waves do. Floors of a few big faces are cut by a solid first (``coarse``).
@@ -369,9 +369,8 @@ def _open(b: B, gi):
     coarse = b.store(coarse, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
 
     # fine ones: the faces inside go, the corners of those on the edge are put onto it
-    lip = gi["Lip"]
     s, u, hold = r.su(world())
-    sides = _inside(b, r, s, u, lip)
+    sides = _inside(b, r, s, u, gi["Lip"])
     c = b.new("GeometryNodeCaptureAttribute")
     for label, kind in (("s", "FLOAT"), ("u", "FLOAT"), ("a", "VECTOR"), ("d", "VECTOR"), ("l", "VECTOR"), ("sa", "FLOAT"), ("gone", "FLOAT")):
         c.capture_items.new(kind, label)
@@ -381,12 +380,15 @@ def _open(b: B, gi):
         b.put(c.inputs[label], value)
     o = c.outputs
     s, u, gone, hold = o["s"], o["u"], o["gone"], (o["a"], o["d"], o["l"], o["sa"])
-    sides = _inside(b, r, s, u, lip)
+    sides = _inside(b, r, s, u, gi["Lip"])
+    _x, _y, high = b.parts(world())
+    # (water stands a hair before the ground's face; where it is under the ground – up the beach – a hair behind it)
+    lip = b.math("MULTIPLY", gi["Lip"], b.pick(b.less(high, b.math("SUBTRACT", r.ground(s, u), 0.01)), 1.0, -2.0))
     much = b.on(gone, "FACE")
     kept = b.new("GeometryNodeDeleteGeometry")
     kept.domain = "FACE"
     b.links.new(o["Geometry"], kept.inputs["Geometry"])
-    skirt = b.math("MULTIPLY", b.more(gi["Skirt From"], 0.5), b.more(b.new("GeometryNodeInputIndex").outputs[0], b.math("SUBTRACT", gi["Skirt From"], 0.5)))
+    skirt = b.less(b.math("ABSOLUTE", b.parts(b.on(b.new("GeometryNodeInputNormal").outputs["True Normal"], "FACE", "FLOAT_VECTOR"))[2]), 1e-4)
     b.put(kept.inputs["Selection"], b.math("MAXIMUM", b.more(much, 0.999), b.math("MULTIPLY", skirt, b.more(much, 0.001))))
     edge = b.new("GeometryNodeSeparateGeometry")                       # what lies on the edge: the heights come from here
     edge.domain = "FACE"
@@ -395,7 +397,7 @@ def _open(b: B, gi):
     ends = b.new("GeometryNodeInputMeshEdgeVertices")
     cell = b.on(b.on(b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"])), "EDGE"), "POINT")
     cell = b.math("MULTIPLY", cell, 1.3)
-    m = b.math("ADD", _least(b, sides), 1e-7)
+    m = b.math("ADD", b.math("MULTIPLY", _least(b, sides), 1.00001), 1e-5)            # (32-bit numbers: a hair more)
     # onto a side when it is the nearest one or both sides of a corner are near
     to = [b.math("MAXIMUM", b.less(d, m), b.less(d, cell)) for d in sides]
     nu = b.pick(to[0], b.pick(to[1], u, b.math("SUBTRACT", r.num("front"), lip)), b.math("ADD", r.num("back"), lip))
@@ -417,16 +419,9 @@ def _open(b: B, gi):
     fine = b.place(keep2, b.xyz(gx, gy, gz), b.more(gone, 0.5))
 
     out = b.pick(gi["Coarse"], fine, coarse, "GEOMETRY")
-    # water under the ground's own surface beside the cut is nobody's to see
     su = b.named("gc_su", "FLOAT_VECTOR")
     s, u, _z = b.parts(su)
     _x, _y, wz = b.parts(world())
-    deep = b.less(wz, b.math("SUBTRACT", r.ground(s, u), 0.01))
-    dry = b.new("GeometryNodeDeleteGeometry")
-    dry.domain = "FACE"
-    b.links.new(out, dry.inputs["Geometry"])
-    b.put(dry.inputs["Selection"], b.math("MULTIPLY", b.more(b.on(deep, "FACE"), 0.999), b.more(b.on(b.named("gc_gone"), "FACE"), 0.001)))
-    out = b.pick(gi["Water"], out, dry.outputs[0], "GEOMETRY")
 
     # the cut face: the edge drawn down
     count = b.new("GeometryNodeInputMeshEdgeNeighbors").outputs[0]
@@ -453,7 +448,7 @@ def _open(b: B, gi):
     wall = b.store(wall, "gc_dug", r.row("gc_dug", s))
     wall = b.store(wall, "gc_down", b.math("SUBTRACT", b.named("gc_top"), wz))
     way = b.new("GeometryNodeSetMeshNormal")
-    way.mode, way.domain = "FREE", "POINT"
+    way.mode, way.domain = "FREE", "FACE"                     # (a point between two faces drawn either way round would get none)
     b.links.new(wall, way.inputs["Mesh"])
     b.put(way.inputs["Custom Normal"], b.new("GeometryNodeInputNormal").outputs["True Normal"])
     mat = b.new("GeometryNodeSetMaterial")
@@ -465,7 +460,7 @@ def _open(b: B, gi):
 
 def open_group():
     return _group("FR ground cut", (("Line", "Object"), ("Face", "Material"), ("Walls", "Bool"), ("Water", "Bool"),
-                                    ("Coarse", "Bool"), ("Lip", "Float"), ("Skirt From", "Int")), _open)
+                                    ("Coarse", "Bool"), ("Lip", "Float")), _open)
 
 
 def _points(b: B, gi):
@@ -607,7 +602,7 @@ def face_material(scene, layers, slot: float, back: float, wet: float | None):
     lump = b.new("ShaderNodeTexVoronoi")
     lump.feature = "DISTANCE_TO_EDGE"
     lump.inputs["Scale"].default_value = 2.6
-    b.links.new(b.vec("ADD", here, b.vec("SCALE", b.xyz(mid, band, fine), scale=0.25)), lump.inputs["Vector"])
+    b.links.new(b.vec("ADD", here, b.vec("SCALE", b.xyz(mid, band, fine), scale=0.9)), lump.inputs["Vector"])
 
     # the slot: soil that was dug and fell back
     dugz = b.attribute("gc_dug").outputs["Fac"]
@@ -632,8 +627,8 @@ def face_material(scene, layers, slot: float, back: float, wet: float | None):
     tone = b.math("ADD", 1.0, b.math("MULTIPLY", speck, b.math("MULTIPLY", b.math("SUBTRACT", fine, 0.5), 2.2)))
     tone = b.math("MULTIPLY", tone, b.math("ADD", 1.0, b.math("MULTIPLY", bands, b.math("MULTIPLY", b.math("SUBTRACT", band, 0.5), 1.9))))
     tone = b.math("MULTIPLY", tone, b.math("MULTIPLY_ADD", b.math("SUBTRACT", mid, 0.5), 0.5, 1.0))
-    crack = b.math("MULTIPLY", lumps, b.math("SUBTRACT", 1.0, step(lump.outputs["Distance"], 0.02, 0.02)))
-    tone = b.math("MULTIPLY", tone, b.math("MULTIPLY_ADD", crack, -0.35, 1.0))
+    crack = b.math("MULTIPLY", lumps, b.math("SUBTRACT", 1.0, step(lump.outputs["Distance"], 0.025, 0.03)))
+    tone = b.math("MULTIPLY", tone, b.math("MULTIPLY_ADD", crack, -0.17, 1.0))
     r1, g1, _b1 = b.split(cells.outputs["Color"])
     is_stone = b.math("MULTIPLY", b.less(r1, b.math("MULTIPLY", stones, 0.8)), b.math("SUBTRACT", 1.0, step(cells.outputs["Distance"], b.math("MULTIPLY_ADD", g1, 0.25, 0.22), 0.03)))
     colour = b.vec("SCALE", colour, scale=b.math("MAXIMUM", tone, 0.15))
@@ -644,6 +639,9 @@ def face_material(scene, layers, slot: float, back: float, wet: float | None):
         below = step(b.math("SUBTRACT", wet, z), b.math("MULTIPLY", b.math("SUBTRACT", noise(1.3), 0.5), 0.12), 0.06)
         colour = b.vec("SCALE", colour, scale=b.math("MULTIPLY_ADD", below, -0.42, 1.0))
         rough = b.math("MULTIPLY_ADD", below, -0.38, rough)
+        dash = b.less(b.math("FRACT", b.math("MULTIPLY", s, 2.5)), 0.6)                # the water's level: a thin broken line
+        line = b.math("MULTIPLY", b.less(b.math("ABSOLUTE", b.math("SUBTRACT", z, wet)), 0.012), dash)
+        colour = b.mix("RGBA", line, colour, (0.30, 0.62, 0.80, 1.0))
     high = b.math("ADD", b.math("ADD", b.math("MULTIPLY", fine, 0.35), b.math("MULTIPLY", mid, 0.6)),
                   b.math("SUBTRACT", b.math("MULTIPLY", is_stone, 0.7), b.math("MULTIPLY", crack, 0.6)))
     bump = b.new("ShaderNodeBump")

@@ -1950,7 +1950,7 @@ class FRGroundCut(bpy.types.PropertyGroup):
                          description="Which part of the way is open")
     length: FloatProperty(name="Length", default=12.0, min=0.2, soft_max=100.0, max=5000.0, subtype="DISTANCE", unit="LENGTH",
                           step=50, precision=1, update=_look_in_changed, description="How long the opening is, along the way")
-    shift: FloatProperty(name="Ahead", default=0.4, soft_min=-20.0, soft_max=20.0, subtype="DISTANCE", unit="LENGTH", step=20,
+    shift: FloatProperty(name="Ahead", default=0.7, soft_min=-20.0, soft_max=20.0, subtype="DISTANCE", unit="LENGTH", step=20,
                          precision=1, update=_look_in_changed,
                          description="How far the opening goes on ahead of the digging part; the rest of it lies behind. Below 0: "
                                      "it ends before the part. Without a digging part: how far its middle is moved")
