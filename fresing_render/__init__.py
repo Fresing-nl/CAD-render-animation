@@ -280,6 +280,8 @@ def register():
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
     from .blender import surroundings
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
+    from .blender import shore_maps
+    shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
@@ -446,6 +448,8 @@ def unregister():
     maker_workshop.unregister()
     from .blender import maker_water
     maker_water.unregister()
+    from .blender import shore_maps
+    shore_maps.unregister()
     from .blender import surroundings
     surroundings.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter

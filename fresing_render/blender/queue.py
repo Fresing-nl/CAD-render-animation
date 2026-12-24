@@ -2615,6 +2615,8 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
+    shore_maps.sync_for_render(scene)
     quality = job.get("quality") or anim.quality
     size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
     if job.get("scale"):                         # the automatic test tour (task 0059): small frames

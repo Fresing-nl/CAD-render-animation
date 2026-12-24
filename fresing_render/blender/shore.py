@@ -7,12 +7,17 @@ camera takes their place, joined into the same object. Its points are moved by t
 the shore's inside (``fade``), so there is no step. The material reads what the points carry (``ATTRS``); a point without them
 is the open sea, so nothing changes there. No coast = no modifier, the material as it was.
 
-**The maps** (``core/shore.steps``) and the ground lie as two pictures in the cache folder, never in the project.
-Nothing runs in Python while a film plays.
+**The maps** (``core/shore.steps``) and the ground lie as two pictures in the cache folder, never in the project;
+``shore_maps.py`` makes them in the background. Nothing runs in Python while a film plays.
+
+**Undo.** New maps come after the last undo step, so they may only write into datablocks that are there (task 0810):
+``frame`` makes the modifier, the net's object, the node trees and the two images – empty, by a button or in a step of
+their own –, ``put_on`` fills them.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -25,12 +30,13 @@ from ..core import surf as U
 from ..core import wake as W
 
 CACHE = "shore"
-KEEP = 12                          # maps kept in the cache folder
 MOD = "Shore"
 GROUP = "FR_env shore"
 VERSION = 1                        # raise it when the nodes change
 CELL = 4.0                         # m: the net's cells in deep water; the surf's are half that
 NEAR = (240.0, 90.0, 36.0, 12.0)   # m from the camera (a normal lens): the surf's cells in the picture are halved once more
+SURF = (0.17, 0.25, 0.30, 0.35)    # … and only this far into the surf (``ground_picture``)
+SOFT = 20.0                        # m
 LENS = 1.7                         # … the projection's x scale of that lens; a longer one sees as fine further out
 FAR = 400.0                        # … at most this far
 GROUND_MAX = 1400                  # points along the ground picture's longer side at most
@@ -140,8 +146,8 @@ def cache_dir() -> str:
 
 
 def ground_picture(t, level: float, m: Q.Maps) -> dict:
-    """The ground as the net reads it: ``a`` [y, x, 4] = (metres above the still level, 1 in the surf and on the wet
-    beach with a margin, 1 where the surf's fine net alone is drawn, 0)."""
+    """The ground as the net reads it: ``a`` [y, x, 4] = (metres above the still level, how far into the surf and the wet
+    beach: 0.5 at their edge, 0 ``SOFT`` m outside and 1 as far inside, 0, 1)."""
     ny, nx = t.shape
     f = max(1, int(math.ceil(max(nx, ny) / GROUND_MAX)))
     h = np.asarray(t.h, float)[::f, ::f] - level
@@ -155,20 +161,20 @@ def ground_picture(t, level: float, m: Q.Maps) -> dict:
     def wide(a, metres):
         r = max(1, int(round(metres / st)))
         return Q._box(a.astype(float), r) > 1e-6
-    core = wide(surf, 6.0)
     a = np.zeros((gy, gx, 4), np.float32)
-    a[..., 0], a[..., 1], a[..., 2], a[..., 3] = h, wide(core, 2.5 * CELL), core, 1.0
+    a[..., 0], a[..., 1], a[..., 3] = h, Q._box(wide(surf, 6.0).astype(float), max(1, int(round(SOFT / st)))), 1.0
     return {"a": a, "x0": float(t.origin[0]), "y0": float(t.origin[1]), "step": st, "top": top}
 
 
-def _picture(layer: str, path: str) -> bpy.types.Image:
+def _picture(layer: str, path: str = "") -> bpy.types.Image:
     """The image of one picture: the same two datablocks for every map (its path says which)."""
     im = next((i for i in bpy.data.images if i.library is None and i.get("fr_shore_map") == layer), None)
     if im is None:
-        im = bpy.data.images.load(path, check_existing=False)
+        im = bpy.data.images.new(f"FR shore {layer}", 4, 4, alpha=True, float_buffer=True)
         im["fr_shore_map"] = layer
-        im.name = f"FR shore {layer}"
-    elif os.path.normcase(bpy.path.abspath(im.filepath)) != os.path.normcase(path):
+    if path and (im.source != "FILE" or os.path.normcase(bpy.path.abspath(im.filepath)) != os.path.normcase(path)
+                 or not im.has_data):
+        im.source = "FILE"
         im.filepath = path
         im.reload()
     if im.colorspace_settings.name != "Non-Color":
@@ -181,15 +187,22 @@ def _picture(layer: str, path: str) -> bpy.types.Image:
 
 
 def write(m: Q.Maps, t, level: float, folder: str) -> dict:
-    """The two pictures in ``folder``; returns what the nodes need to know (``info``)."""
+    """The two pictures in ``folder``; returns what the nodes need to know (``info``). No bpy: any thread."""
     at = U.pack(m)
     gr = ground_picture(t, level, m)
     os.makedirs(folder, exist_ok=True)
-    base = os.path.join(folder, f"{m.key}_{U.VERSION}")
+    own = hashlib.sha1(gr["a"].tobytes()).hexdigest()[:8]         # (the maps' key leaves out what the waves never feel)
     n, ny, nx, four = at.tiles.shape
+    files = {}
     for name, a in (("waves", at.tiles.reshape(n * ny, nx, four)), ("ground", gr["a"])):
-        W._swap_in(f"{base}_{name}.exr", W.exr_bytes(a))
-    return {"atlas": at, "ground": gr, "files": {k: f"{base}_{k}.exr" for k in ("waves", "ground")}}
+        path = files[name] = os.path.join(folder, f"{m.key}_{U.VERSION}{'_' + own if name == 'ground' else ''}_{name}.exr")
+        if os.path.isfile(path):
+            os.utime(path)
+        else:
+            W._swap_in(path, W.exr_bytes(a))
+    r = m.rows
+    rows = [tuple(float(v[i]) for v in (r.amp, r.dx, r.dy, r.k, r.phase, r.omega)) for i in range(len(r))]
+    return {"atlas": at, "ground": gr, "files": files, "rows": rows, "maps": m, "stamp": f"{m.key} {U.VERSION} {own}"}
 
 
 # ---------------------------------------------------------------------------------------- the net and its nodes
@@ -216,6 +229,50 @@ def _store(b, geo, name, kind, value):
     b.put(st.inputs["Name"], name)
     b.put(st.inputs["Value"], value)
     return st.outputs[0]
+
+
+def _border(b, geo, cell: float, x0: float, y0: float):
+    """Marks (``fr_odd``) the points on the border of ``geo`` that its coarser neighbour, with cells of ``cell`` m, does not
+    have: ``_stitch`` puts them on the neighbour's straight edge, so there is no crack and no step."""
+    en = b.new("GeometryNodeInputMeshEdgeNeighbors")
+    edge = b.new("GeometryNodeFieldOnDomain", data_type="BOOLEAN", domain="EDGE")
+    b.put(edge.inputs[0], b.math("COMPARE", en.outputs[0], 1.0, 0.1))
+    p = b.sep(b.new("GeometryNodeInputPosition").outputs[0])
+    odd = None
+    for v, o in ((p["X"], x0), (p["Y"], y0)):
+        f = b.math("FLOORED_MODULO", b.math("DIVIDE", b.math("SUBTRACT", v, o), cell), 1.0)
+        f = b.math("COMPARE", f, 0.5, 0.2)
+        odd = f if odd is None else b.math("MAXIMUM", odd, f)
+    return _store(b, geo, "fr_odd", "FLOAT", b.math("MULTIPLY", odd, edge.outputs[0]))
+
+
+def _place(b, geo, position, pick=None):
+    n = b.new("GeometryNodeSetPosition")
+    b.put(n.inputs["Geometry"], geo)
+    if pick is not None:
+        b.put(n.inputs["Selection"], pick)
+    b.put(n.inputs["Position"], position)
+    return n.outputs[0]
+
+
+def _stitch(b, geo):
+    """The points ``_border`` marked, halfway between the two beside them on the border."""
+    en = b.new("GeometryNodeInputMeshEdgeNeighbors")
+    ends = b.new("GeometryNodeInputMeshEdgeVertices")
+    both = b.vec("ADD", ends.outputs["Position 1"], ends.outputs["Position 2"])
+    inner = b.math("GREATER_THAN", en.outputs[0], 1.5)                  # the border's own two edges come first
+    total = None
+    for i in (0, 1):
+        ev = b.new("GeometryNodeEdgesOfVertex")
+        b.put(ev.inputs["Weights"], inner)
+        ev.inputs["Sort Index"].default_value = i
+        at = b.new("GeometryNodeFieldAtIndex", data_type="FLOAT_VECTOR", domain="EDGE")
+        b.put(at.inputs["Index"], ev.outputs["Edge Index"])
+        b.put(at.inputs["Value"], both)
+        total = at.outputs[0] if total is None else b.vec("ADD", total, at.outputs[0])
+    pos = b.new("GeometryNodeInputPosition").outputs[0]
+    return _place(b, geo, b.vec("SUBTRACT", b.vec("SCALE", total, scale=0.5), pos),
+                  b.math("GREATER_THAN", _named(b, "fr_odd"), 0.5))
 
 
 def _capture(b, geo, values) -> tuple:
@@ -260,10 +317,10 @@ def _inside(b, p, gr):
 
 
 def _flat_net(b, info, img):
-    """The still net over the maps, on the water's level: cells of ``CELL`` m, half of that in the surf; none where
-    the ground is dry for good. Two finenesses overlap by a cell: both lie on the same water, so no gap can show."""
+    """The still net over the maps, on the water's level: (cells of ``CELL`` m, half of that in the surf); none where the
+    ground is dry for good."""
     x0, y0, x1, y1 = rect(info)
-    nx, ny = int(math.ceil((x1 - x0) / CELL)) + 1, int(math.ceil((y1 - y0) / CELL)) + 1
+    nx, ny = max(2, int(round((x1 - x0) / CELL)) + 1), max(2, int(round((y1 - y0) / CELL)) + 1)
     g = b.new("GeometryNodeMeshGrid")
     for k, v in (("Size X", x1 - x0), ("Size Y", y1 - y0)):
         g.inputs[k].default_value = v
@@ -281,10 +338,9 @@ def _flat_net(b, info, img):
     c, inside = ground()
     wet = _delete(b, mv.outputs[0], b.math("GREATER_THAN", b.math("MULTIPLY", c["X"], inside), gr["top"] + 0.8))
     c, inside = ground()
-    fine = _delete(b, wet, b.math("LESS_THAN", b.math("MULTIPLY", c["Y"], inside), 0.02))
-    c, inside = ground()
-    coarse = _delete(b, wet, b.math("GREATER_THAN", b.math("MULTIPLY", c["Z"], inside), 0.98))
-    return coarse, _halve(b, fine, 1)
+    surf = b.math("GREATER_THAN", b.math("MULTIPLY", c["Y"], inside), 0.02)
+    fine = _halve(b, _delete(b, wet, b.math("SUBTRACT", 1.0, surf)), 1)
+    return _delete(b, wet, surf), _border(b, fine, CELL, x0, y0)
 
 
 def net_group(info) -> bpy.types.NodeTree:
@@ -307,6 +363,7 @@ def net_group(info) -> bpy.types.NodeTree:
         # past the ground's sides there is water, whatever the ground was
         bed = b.math("MINIMUM", c["X"], b.math("MULTIPLY_ADD", _inside(b, p, gr), 1e4, -1.5))
         geo = _store(b, geo, "fr_bed", "FLOAT", bed)
+        geo = _store(b, geo, "fr_surf", "FLOAT", b.math("MULTIPLY", c["Y"], _inside(b, p, gr)))
         at = info["atlas"]
         x0, y0, _x1, _y1 = rect(info)
         n, ny, nx = at.tiles.shape[:3]
@@ -350,6 +407,11 @@ def _tree(kind: str, ins, outs, body) -> bpy.types.NodeTree:
             b.put(gout.inputs[i], v)
     S._build_tree(ng, ng, build)
     return ng
+
+
+SUM = ([(n, "Float") for n in "XYT"], [(n, "Float") for n in ("Height", "Push X", "Push Y")])
+WAVE = ([(n, "Float") for n in ("X", "Y", "T", "Bed")], [("Offset", "Vector"), ("Short", "Float")] + [
+    (n, "Vector") for n in "ABC"])
 
 
 def _row_group() -> bpy.types.NodeTree:
@@ -418,22 +480,21 @@ def _wave_group(at, img) -> bpy.types.NodeTree:
         less = F.smooth(d["deep"], 0.05, 1.2) * d["short"]
         return [b.comb(d["dx"].s, d["dy"].s, d["z"].s), less.s, b.comb(d["fade"].s, (1.0 - less).s, d["deep"].s),
                 b.comb(d["roller"].s, d["trail"].s, d["on"].s), b.comb(d["ahead"].s, d["along"].s, d["brk"].s)]
-    return _tree("wave", [(n, "Float") for n in ("X", "Y", "T", "Bed")],
-                 [("Offset", "Vector"), ("Short", "Float")] + [(n, "Vector") for n in "ABC"], body)
+    return _tree("wave", *WAVE, body)
 
 
-def _short_group(at, sea: dict) -> bpy.types.NodeTree:
-    """The sea's short rows alone (``surroundings._surface_sum``)."""
+def _sum_group(kind: str, rows, sea: dict) -> bpy.types.NodeTree:
+    """``surroundings._surface_sum`` of ``rows`` as a group: "open" = the sea as the rings draw it, "short" = the maps'
+    short rows alone. (Not the sea's own group: these are filled after the last undo step, that one is the sea's.)"""
     from . import surroundings as S
-    rows = [sea["rows"][i] for i in at.short]
 
     def body(b, i):
         h, px, py = S._surface_sum(b, i[0], i[1], i[2], rows, sea["near"], sea["chop"])
         return [h, px if px is not None else 0.0, py if py is not None else 0.0]
-    return _tree("short", [(n, "Float") for n in "XYT"], [(n, "Float") for n in ("Height", "Push X", "Push Y")], body)
+    return _tree(kind, *SUM, body)
 
 
-def _moved(b, geo, at, img, t, sea: dict, rim: bool):
+def _moved(b, geo, trees, t, sea: dict):
     """The net ``geo`` as the water at time ``t``, with what the material reads (``ATTRS``)."""
     from . import surroundings as S
     pos = b.new("GeometryNodeInputPosition").outputs[0]
@@ -445,25 +506,25 @@ def _moved(b, geo, at, img, t, sea: dict, rim: bool):
         if sea["fine"]:                                     # the detail tiles
             h, px, py = S._fine_geometry(b, x, y, h, px, py, sea["fine"], sea["moving"])
         return b.comb(px, py, h)
-    long, less, a, f, q = _call(b, _wave_group(at, img), x, y, t, _named(b, "fr_bed"))
+    wave, short_rows, open_rows = trees
+    long, less, a, f, q = _call(b, wave, x, y, t, _named(b, "fr_bed"))
     # (all in ONE node: Blender works the waves out once for all of them, not once for each)
-    values = [long, b.vec("SCALE", surface(_short_group(at, sea)), scale=less), a, f, q, pos]
-    if rim:                                                 # the open sea, as the rings beside it draw it
-        values.append(surface(S._surface_group(sea["rows"], sea["chop"], sea["near"])))
-    geo, (long, short, a, f, q, rest_at, *open_) = _capture(b, geo, values)
+    values = [long, b.vec("SCALE", surface(short_rows), scale=less), a, f, q, pos]
+    geo, (long, short, a, f, q, rest_at) = _capture(b, geo, values)
     # the long waves' own surface first: its normals are the material's (the short ones it works out itself)
-    s1 = b.new("GeometryNodeSetPosition")
-    b.put(s1.inputs["Geometry"], geo)
-    b.put(s1.inputs["Offset"], long)
-    geo, (normal,) = _capture(b, s1.outputs[0], (b.new("GeometryNodeInputNormal").outputs[0],))
-    off = b.vec("ADD", long, short)
-    if rim:
-        fade = b.sep(a)["X"]
-        off = b.vec("ADD", b.vec("SCALE", open_[0], scale=b.math("SUBTRACT", 1.0, fade)), b.vec("SCALE", off, scale=fade))
-    s2 = b.new("GeometryNodeSetPosition")
-    b.put(s2.inputs["Geometry"], geo)
-    b.put(s2.inputs["Position"], b.vec("ADD", rest_at, off))
-    geo = s2.outputs[0]
+    geo, (normal,) = _capture(b, _place(b, geo, b.vec("ADD", rest_at, long)), (
+        b.new("GeometryNodeInputNormal").outputs[0],))
+    whole = b.vec("ADD", rest_at, b.vec("ADD", long, short))
+    # at the net's rim the open sea takes over, as the rings beside it draw it (worked out there only)
+    fade = b.sep(a)["X"]
+    rim = b.math("LESS_THAN", fade, 0.9999)
+    geo = _place(b, geo, whole, b.math("SUBTRACT", 1.0, rim))
+    pos = rest_at
+    xyz = b.sep(pos)
+    x, y = xyz["X"], xyz["Y"]
+    geo = _place(b, geo, b.vec("ADD", b.vec("SCALE", b.vec("ADD", rest_at, surface(open_rows)), scale=b.math(
+        "SUBTRACT", 1.0, fade)), b.vec("SCALE", whole, scale=fade)), rim)
+    geo = _stitch(b, geo)
     for name, v in zip(ATTRS, (a, f, q, normal)):
         geo = _store(b, geo, name, "FLOAT_VECTOR", v)
     geo = _store(b, geo, "fr_rest", "FLOAT_VECTOR", rest_at)
@@ -476,8 +537,9 @@ def sea_group(info, net_ob, mat, sea: dict) -> bpy.types.NodeTree:
     from . import surroundings as S
     ng = _group("sea")
     img = _picture("waves", info["files"]["waves"])
-    at = info["atlas"]
     x0, y0, x1, y1 = rect(info)
+    trees = (_wave_group(info["atlas"], img), _sum_group("short", [info["rows"][i] for i in info["atlas"].short], sea),
+             _sum_group("open", sea["rows"], sea))
 
     def build(nt):
         b = S._NB(nt)
@@ -496,19 +558,25 @@ def sea_group(info, net_ob, mat, sea: dict) -> bpy.types.NodeTree:
         fine = b.math("GREATER_THAN", _named(b, "fr_fine"), 0.5)
         parts = [_delete(b, geo, fine)]
         rest = _delete(b, geo, b.math("SUBTRACT", 1.0, fine))
-        cell = CELL / 2.0
-        for near in NEAR:                     # (each fineness reaches 2 cells over the next: no gap can show)
-            parts.append(_delete(b, rest, b.math("GREATER_THAN", eye.near(near, 0.0), 0.999)))
-            rest = _halve(b, _delete(b, rest, b.math("LESS_THAN", eye.near(near, 2.0 * cell), 0.001)), 1)
+        cell = CELL / 2.0                     # each fineness reaches a little further than the next, so no two that
+        reach = [0.0] * (len(NEAR) + 1)       # touch are more than one step apart
+        for i in range(len(NEAR) - 1, -1, -1):
+            reach[i] = reach[i + 1] + (3.0 * cell / 2 ** (i + 1) if i + 1 < len(NEAR) else 0.0)
+        for i, near in enumerate(NEAR):
+            pick = b.math("MULTIPLY", eye.near(near, 2.0 * reach[i]), b.math("GREATER_THAN", _named(b, "fr_surf"), SURF[i]))
+            parts.append(_delete(b, rest, pick))
+            rest = _border(b, _halve(b, _delete(b, rest, b.math("SUBTRACT", 1.0, pick)), 1), cell, x0, y0)
             cell /= 2.0
-        net = _join(b, *parts, rest)
-        t = S._scene_seconds(b, sea["moving"])
-        # the net's rim, where the open sea takes over, needs both kinds of waves; the rest only the shore's
-        rim = b.math("LESS_THAN", _named(b, "fr_fade"), 0.9999)
-        out = [_moved(b, _delete(b, net, b.math("SUBTRACT", 1.0, rim)), at, img, t, sea, True),
-               _moved(b, _delete(b, net, b.math("GREATER_THAN", rim, 0.0001)), at, img, t, sea, False)]
+        weld = b.new("GeometryNodeMergeByDistance")
+        b.put(weld.inputs["Geometry"], _join(b, *parts, rest))
+        en = b.new("GeometryNodeInputMeshEdgeNeighbors")
+        edge = b.new("GeometryNodeFieldOnDomain", data_type="BOOLEAN", domain="EDGE")
+        b.put(edge.inputs[0], b.math("COMPARE", en.outputs[0], 1.0, 0.1))
+        b.put(weld.inputs["Selection"], edge.outputs[0])
+        weld.inputs["Distance"].default_value = 0.002
+        net = _moved(b, weld.outputs[0], trees, S._scene_seconds(b, sea["moving"]), sea)
         sm = b.new("GeometryNodeSetShadeSmooth")
-        b.put(sm.inputs[0], _join(b, *out))
+        b.put(sm.inputs[0], net)
         look = b.new("GeometryNodeSetMaterial")
         b.put(look.inputs["Geometry"], sm.outputs[0])
         look.inputs["Material"].default_value = mat
@@ -522,9 +590,11 @@ def sea_group(info, net_ob, mat, sea: dict) -> bpy.types.NodeTree:
 class Shade:
     """What the shore adds to the water's shader (``surroundings._water_shader``). ``about``: {"rect", "short"}."""
 
-    def __init__(self, b, about: dict):
+    def __init__(self, b, about: dict, rows):
         self.b, self.about = b, about
         self.short = set(about["short"])
+        if len(rows) != about["n"]:                      # (the sea was changed: the maps on show are the old sea's)
+            self.short = {i for i, r in enumerate(rows) if 2.0 * math.pi / r[3] < Q.L_MIN}
 
         def attr(name, out="Vector"):
             return b.new("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name=name).outputs[out]
@@ -578,11 +648,16 @@ class Shade:
         rim = b.math("MULTIPLY", rim, b.ramp(lace, 0.45, 0.75, 0.05, 1.0))
         return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MAXIMUM", front, left), rim), self.here)
 
-    def white(self, t, foam):
+    def _mix(self, fac, a, c):
+        n = self.b.new("ShaderNodeMix", data_type="RGBA")
+        for i, v in ((0, fac), (6, a), (7, c)):                 # 0 factor, 6 and 7 the colours
+            self.b.put(n.inputs[i], (*v[:3], 1.0) if isinstance(v, tuple) else v)
+        return n.outputs[2]
+
+    def white(self, foam):
         """Foam's colour: a thin film lets the water through, thick foam is white."""
-        from . import surroundings as S
-        return S._mix_color(t, self.b.math("MULTIPLY", self.here, self.b.math("SUBTRACT", 1.0, self.thick)), foam,
-                            tuple(c * f for c, f in zip(foam, (0.52, 0.56, 0.56))))
+        return self._mix(self.b.math("MULTIPLY", self.here, self.b.math("SUBTRACT", 1.0, self.thick)), foam,
+                         tuple(c * f for c, f in zip(foam, (0.52, 0.56, 0.56))))
 
     def lumpy(self, normal):
         """The foam stands up a little: it has a light and a dark side."""
@@ -594,17 +669,15 @@ class Shade:
         b.put(n.inputs["Normal"], normal)
         return n.outputs["Normal"]
 
-    def colour(self, t, col, glow):
+    def colour(self, col, glow):
         """The water's colour: stirred-up sand where it is shallow, light through a wave that stands up."""
-        from . import surroundings as S
         b = self.b
         n = b.sep(self.normal_at)
         steep = b.math("MULTIPLY", b.ramp(n["Z"], 0.96, 0.6, 0.0, 0.55, smooth=True), self.fade)
-        col = S._mix_color(t, b.math("MULTIPLY", self.here, b.math("EXPONENT", b.math("DIVIDE", self.deep, -1.6))), col,
-                           SAND_WATER)
-        return S._mix_color(t, steep, col, glow)
+        col = self._mix(b.math("MULTIPLY", self.here, b.math("EXPONENT", b.math("DIVIDE", self.deep, -1.6))), col, SAND_WATER)
+        return self._mix(steep, col, glow)
 
-    def clear(self, nt, shader, foam):
+    def clear(self, shader, foam):
         """See-through: the thin sheet on the sand, and the open sea's far rings where the net lies."""
         b = self.b
         x0, y0, x1, y1 = self.about["rect"]
@@ -616,42 +689,115 @@ class Shade:
         thin = b.math("MULTIPLY", thin, b.math("SUBTRACT", 1.0, foam))
         mix = b.new("ShaderNodeMixShader")
         b.put(mix.inputs["Fac"], b.math("MAXIMUM", rings, thin))
-        nt.links.new(shader, mix.inputs[1])
-        nt.links.new(b.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[2])
+        b.put(mix.inputs[1], shader)
+        b.put(mix.inputs[2], b.new("ShaderNodeBsdfTransparent").outputs[0])
         return mix.outputs[0]
 
 
 # ---------------------------------------------------------------------------------------- putting it on the sea
 
 INFO: dict = {}                    # scene name -> what ``write`` gave for the maps shown
+SEA: dict = {}                     # scene name -> what the sea was last built with (``put_on``)
+STAMP = "fr_shore"                 # on the sea: which maps its trees were filled with
+_LIVE = [False]                    # new maps are being put on after the last undo step: no new datablock
+
+
+def net_of(scene):
+    from . import surroundings as S
+    return next((o for o in S._objects(scene) if o.get(S.TAG) == "shore_net"), None)
+
+
+def sea_of(scene):
+    from . import surroundings as S
+    return next((o for o in S._objects(scene) if o.get(S.TAG) == "sea"), None)
+
+
+def framed(scene) -> bool:
+    """Is everything there that ``put_on`` writes into?"""
+    ob = sea_of(scene)
+    return ob is not None and ob.modifiers.get(MOD) is not None and net_of(scene) is not None and {
+        g.get("fr_shore_tree") for g in bpy.data.node_groups if g.library is None} >= set(TREES) and {
+        i.get("fr_shore_map") for i in bpy.data.images if i.library is None} >= {"waves", "ground"}
+
+
+TREES = ("net", "sea", "wave", "row", "short", "open")
+
+
+def frame(scene, sea_ob, col, root) -> None:
+    """The datablocks the shore is drawn with, still empty and switched off."""
+    from . import surroundings as S
+    for kind in ("net", "sea"):
+        _group(kind)
+    _group("wave", *WAVE)
+    _row_group()
+    for kind in ("short", "open"):
+        _group(kind, *SUM)
+    for layer in ("waves", "ground"):
+        _picture(layer)
+    if net_of(scene) is None:
+        net = S._new_object("FR Sea: shore", bpy.data.meshes.new("FR Sea: shore"), "shore_net", col, root)
+        net.hide_render = net.hide_viewport = True
+        net.modifiers.new("Net", "NODES").node_group = _group("net")
+    if sea_ob.modifiers.get(MOD) is None:
+        mod = sea_ob.modifiers.new(MOD, "NODES")
+        mod.node_group = _group("sea")
+        mod.show_viewport = mod.show_render = False
+
+
+def fill(scene):
+    """The still empty trees of a new shore filled one after the other, a generator: ``put_on`` in one go took 3 s of the
+    user's time. The modifier is off meanwhile."""
+    info, sea = INFO.get(scene.name), SEA.get(scene.name)
+    if info is None or sea is None or not framed(scene) or len(_group("sea").nodes):
+        return
+    img = _picture("waves", info["files"]["waves"])
+    for make in (lambda: net_group(info), lambda: _wave_group(info["atlas"], img),
+                 lambda: _sum_group("short", [info["rows"][i] for i in info["atlas"].short], sea),
+                 lambda: _sum_group("open", sea["rows"], sea)):
+        make()
+        yield
 
 
 def about(scene) -> str:
     """What the water's material needs to know, as text; "" = no shore drawn."""
+    from . import shore_maps
     info = INFO.get(scene.name)
-    if info is None:
+    if not shore_maps.coast(scene):
         return ""
-    return json.dumps({"v": VERSION, "rect": [round(v, 3) for v in rect(info)], "short": info["atlas"].short})
+    if info is None:                       # (a project just opened: what its material has)
+        ob = sea_of(scene)
+        mat = ob.data.materials[0] if ob is not None and ob.data.materials else None
+        return str(mat.get("fr_shore", "")) if mat is not None else ""
+    return json.dumps({"v": VERSION, "rect": [round(v, 3) for v in rect(info)], "short": info["atlas"].short,
+                       "n": len(info["rows"])})
 
 
 def put_on(scene, sea_ob, col, root, sea: dict) -> None:
-    """After the sea was built: the modifier "Shore" with the maps shown, or taken off."""
-    from . import surroundings as S
-    info = INFO.get(scene.name)
+    """After the sea was built or got new numbers: the modifier "Shore" with the maps shown; without a coast none."""
+    from . import shore_maps
     mod = sea_ob.modifiers.get(MOD)
-    net = next((o for o in S._objects(scene) if o.get(S.TAG) == "shore_net"), None)
-    if info is None or not sea["detailed"]:
-        if mod is not None:
+    if not sea["detailed"] or not shore_maps.coast(scene):
+        if mod is not None and not _LIVE[0]:
             sea_ob.modifiers.remove(mod)
         return
-    if net is None:
-        net = S._new_object("FR Sea: shore", bpy.data.meshes.new("FR Sea: shore"), "shore_net", col, root)
-        net.hide_render = net.hide_viewport = True
-        net.modifiers.new("Net", "NODES").node_group = net_group(info)
-    else:
+    SEA[scene.name] = sea
+    if not _LIVE[0]:
+        frame(scene, sea_ob, col, root)
+        shore_maps.later(scene, changed=True)
+    info, mod = INFO.get(scene.name), sea_ob.modifiers.get(MOD)
+    if info is None or mod is None:
+        return
+    net = net_of(scene)
+    trees = {m: m.node_group for m in (mod, net.modifiers["Net"]) if not len(m.node_group.nodes)}
+    for m in trees:                                  # (a tree in use: Blender looks at the scene again at every node)
+        m.node_group = None
+    try:
         net_group(info)
-    ng = sea_group(info, net, sea_ob.data.materials[0], sea)
-    if mod is None:
-        mod = sea_ob.modifiers.new(MOD, "NODES")
-    if mod.node_group != ng:
-        mod.node_group = ng
+        sea_group(info, net, sea_ob.data.materials[0], sea)
+    finally:
+        for m, ng in trees.items():
+            m.node_group = ng
+    if sea_ob.get(STAMP) != info["stamp"]:
+        sea_ob[STAMP] = info["stamp"]
+    if not mod.show_viewport or not mod.show_render:
+        mod.show_viewport = mod.show_render = True

@@ -1321,10 +1321,18 @@ class _Replay:
     the n-th node of the last build (of the same kind, else ``_Mismatch``), and only the numbers the build writes
     into it change. The links are compared at the end (``finish``): the same links, no more, no fewer – else
     ``_Mismatch``, and the caller makes the tree new. Making ~700 shader nodes took ~4 s (the sea's water); writing
-    their numbers takes a few hundredths of that."""
+    their numbers takes a few hundredths of that.
 
-    def __init__(self, nt, order=None):
+    **Extra nodes** (``extra``, task 0842b): a part of the build that is there or not (the surf in the sea's water). Its
+    nodes go in between the others of the last build, or out again, and only the links that differ are written."""
+
+    def __init__(self, nt, order=None, extras=()):
         self.tree = nt
+        self.old_extras = set(extras)        # names: the last build's extra nodes
+        self.extras = []                     # this build's
+        self.at = 0                          # how far ``order`` is used up
+        self.unused = []                     # the last build's extra nodes this one has not
+        self.changed = False
         self.made = []
         self.wanted = {}                     # input socket (pointer) -> (output socket, input socket): links asked for
         self.order = None
@@ -1353,11 +1361,41 @@ class _Replay:
             return got[0] if got else None
         return sock.links[0].from_socket if sock.links else None
 
+    def take(self, kind, extra: bool = False):
+        """The node for the next ``nodes.new(kind)`` of a replay."""
+        if not extra:
+            while self.at < len(self.order) and self.order[self.at].name in self.old_extras:
+                self.unused.append(self.order[self.at])
+                self.at += 1
+        n = self.order[self.at] if self.at < len(self.order) else None
+        if n is not None and n.bl_idname == kind and (n.name in self.old_extras) == extra:
+            self.at += 1
+            self.made.append(n)
+            return _ReplayNode(n)
+        if not extra:
+            raise _Mismatch(f"node {len(self.made)} is not a {kind}")
+        n = self.tree.nodes.new(kind)
+        self.made.append(n)
+        self.changed = True
+        return n
+
     def finish(self) -> None:
         if self.order is None:
             return
-        if len(self.made) != len(self.order):
+        rest = self.order[self.at:]
+        if any(n.name not in self.old_extras for n in rest):
             raise _Mismatch("fewer nodes than the last build")
+        if self.changed or self.unused or rest:
+            for n in self.unused + rest:
+                self.tree.nodes.remove(n)
+            have = {link.to_socket.as_pointer(): link for link in self.tree.links}
+            for k in [k for k in have if k not in self.wanted]:
+                self.tree.links.remove(have[k])
+            have = {link.to_socket.as_pointer(): link.from_socket.as_pointer() for link in self.tree.links}
+            for k, (a, b) in self.wanted.items():
+                if have.get(k) != a.as_pointer():
+                    self.tree.links.new(a, b)
+            return
         have = {}
         for link in self.tree.links:
             have[link.to_socket.as_pointer()] = link.from_socket.as_pointer()
@@ -1380,11 +1418,7 @@ class _ReplayNodes:
             n = rp.tree.nodes.new(kind)
             rp.made.append(n)
             return n
-        i = len(rp.made)
-        if i >= len(rp.order) or rp.order[i].bl_idname != kind:
-            raise _Mismatch(f"node {i} is not a {kind}")
-        rp.made.append(rp.order[i])
-        return _ReplayNode(rp.order[i])
+        return rp.take(kind)
 
     def clear(self):
         if self.rp.order is None:
@@ -1395,6 +1429,26 @@ class _ReplayNodes:
 
     def __iter__(self):
         return iter(self.rp.tree.nodes)
+
+
+class _ExtraNodes:
+    """``nt`` for the nodes of a part that is there or not (``_Replay``)."""
+
+    def __init__(self, rp: _Replay):
+        self.rp, self.nodes, self.links = rp, self, rp.links
+
+    def new(self, kind):
+        rp = self.rp
+        if rp.order is not None:
+            n = rp.take(kind, True)
+        else:
+            n = rp.tree.nodes.new(kind)
+            rp.made.append(n)
+        rp.extras.append(n.name)
+        return n
+
+    def linked_from(self, sock):
+        return self.rp.linked_from(sock)
 
 
 class _ReplayLinks:
@@ -1412,6 +1466,7 @@ class _ReplayLinks:
         return getattr(self.rp.tree.links, k)
 
 
+EXTRA_KEY = "fr_extra"              # … and the names of those of a part that is there or not (``_Replay``)
 ORDER_KEY = "fr_order"              # on a material / node group: its nodes' names in the order the build made them
 
 
@@ -1422,9 +1477,12 @@ def _build_tree(owner, nt, build) -> bool:
     order = owner.get(ORDER_KEY)
     if order is not None and len(nt.nodes):
         try:
-            rp = _Replay(nt, list(order))
+            rp = _Replay(nt, list(order), list(owner.get(EXTRA_KEY) or ()))
             build(rp)
             rp.finish()
+            if rp.names != list(order):
+                owner[ORDER_KEY] = rp.names
+                _keep_extras(owner, rp)
             return True
         except _Mismatch:
             pass
@@ -1432,7 +1490,15 @@ def _build_tree(owner, nt, build) -> bool:
     rp = _Replay(nt)
     build(rp)
     owner[ORDER_KEY] = rp.names
+    _keep_extras(owner, rp)
     return False
+
+
+def _keep_extras(owner, rp: _Replay) -> None:
+    if rp.extras:
+        owner[EXTRA_KEY] = rp.extras
+    elif EXTRA_KEY in owner:
+        del owner[EXTRA_KEY]
 
 
 class _NT:
@@ -2525,7 +2591,7 @@ def _water_shader(t: _NT, mat):
     field = sea_core.foam_field(own, bft, toward) if (foam_on and own) else None
     height, F = None, None
     damp = _wake().damping(own + swell) if wk else [(0, 0.0)] * len(rows)
-    sh = _shore().Shade(b, json.loads(mat["fr_shore"])) if mat.get("fr_shore") else None       # task 0842b: the surf
+    sh = _shore().Shade(_NB(_ExtraNodes(t.nt)), json.loads(mat["fr_shore"]), rows) if mat.get("fr_shore") else None       # task 0842b: the surf
     grads, strain = {}, None          # (task 0838b: one sum per group of rows: the calm lane damps the short waves)
     for i, row in enumerate(own + swell):
         a, dx, dy, k, ph = row[:5]
@@ -2606,7 +2672,7 @@ def _water_shader(t: _NT, mat):
     sig = math.sqrt(sum(r[0] ** 2 for r in own) / 2.0) if own else 1.0
     crest = b.ramp(height, 1.0 * sig, 3.0 * sig, 0.0, 0.55, smooth=True) if height is not None else 0.0
     if sh is not None:
-        crest = b.math("MULTIPLY", crest, sh.open)
+        crest = sh.b.math("MULTIPLY", crest, sh.open)
     deep = tuple(mat.get("fr_deep", sea_core.DEEP))          # task 0402: an ocean type's water colour
     glow = tuple(mat.get("fr_scatter", sea_core.SCATTER))
     lit = tuple(d + s for d, s in zip(deep, glow))
@@ -2636,8 +2702,8 @@ def _water_shader(t: _NT, mat):
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
     if sh is not None:                   # task 0842b: white caps out at sea, breakers on the shore
         surf = sh.foam(co, time)
-        foam = surf if foam is None else b.math("MAXIMUM", b.math("MULTIPLY", foam, sh.open), surf)
-        col, normal = sh.colour(t, col, lit), sh.lumpy(normal)
+        foam = surf if foam is None else sh.b.math("MAXIMUM", sh.b.math("MULTIPLY", foam, sh.open), surf)
+        col, normal = sh.colour(col, lit), sh.lumpy(normal)
     if wk:
         foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
     if work and foam_on:                 # task 0154: the thrusters' jets
@@ -2654,11 +2720,11 @@ def _water_shader(t: _NT, mat):
     if wk:
         rough = b.math("MULTIPLY", rough, lie(_wake().CALM["gloss"]))
     if foam is not None:
-        col = _mix_color(t, foam, col, sea_core.FOAM if sh is None else sh.white(t, sea_core.FOAM))
+        col = _mix_color(t, foam, col, sea_core.FOAM if sh is None else sh.white(sea_core.FOAM))
         rough = b.ramp(foam, 0.0, 1.0, rough, 0.6)
     p = _principled(t, col, rough, normal=normal, IOR=1.333)
     if sh is not None:
-        p = sh.clear(t.nt, p, foam)
+        p = sh.clear(p, foam)
     return p
 
 
