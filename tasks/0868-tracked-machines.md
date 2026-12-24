@@ -87,11 +87,11 @@ terrain ends high above it. The test model's pivot pins sit in slots of ±110 mm
   0.2.150, by now all of them (100 of 100 in 532 s on another branch without this task, run 51450030709; stopped at 600 s here on a slower
   runner). It will go red now and then on any branch or train until it starts from a newer version (then it also proves "only the changed ones" again).
 
-**Runs:** 5. Three while building (all in full mode, because shared files changed), each stopped by my next push; the second showed three list tests that
+**Runs:** 6. Three while building (all in full mode, because shared files changed), each stopped by my next push; the second showed three list tests that
 did not know the new function yet. Then the `[full run]` 51451711721: green, `startupdate` at the second try (above). `main` had moved meanwhile and
 both sides had added lines to `joints.rename`: merged by hand (both kept), so one more full run, 51464481789: every piece green but the speed check
-`test_workshop_gen::test_quick` (0.086 s against a limit scaled down to 0.065 s; this task does not touch it, 3 of 3 green on the web machine),
-run once more. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
+`test_workshop_gen::test_quick` (0860a's), red twice. It scaled its limit instead of the measured time, so a slow runner got a tighter limit (0.065 s
+in place of 0.2 s; measured 0.084 s): that one line is put right here, and the run after it is the one that counts. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
 
 # 0868b – Ready-made tracks and digging chains
 
