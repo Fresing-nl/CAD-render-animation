@@ -35,7 +35,7 @@ GROUP = "FR_env shore"
 VERSION = 1                        # raise it when the nodes change
 CELL = 4.0                         # m: the net's cells in deep water; the surf's are half that
 NEAR = (240.0, 90.0, 36.0, 12.0)   # m from the camera (a normal lens): the surf's cells in the picture are halved once more
-SURF = (0.17, 0.25, 0.30, 0.35)    # … and only this far into the surf (``ground_picture``)
+SURF = (0.26, 0.38, 0.44, 0.47)    # … and only this far into the surf (``ground_picture``)
 SOFT = 20.0                        # m
 LENS = 1.7                         # … the projection's x scale of that lens; a longer one sees as fine further out
 FAR = 400.0                        # … at most this far
@@ -162,7 +162,7 @@ def ground_picture(t, level: float, m: Q.Maps) -> dict:
         r = max(1, int(round(metres / st)))
         return Q._box(a.astype(float), r) > 1e-6
     a = np.zeros((gy, gx, 4), np.float32)
-    a[..., 0], a[..., 1], a[..., 3] = h, Q._box(wide(surf, 6.0).astype(float), max(1, int(round(SOFT / st)))), 1.0
+    a[..., 0], a[..., 1], a[..., 3] = h, Q._box(wide(surf, 12.0).astype(float), max(1, int(round(SOFT / st)))), 1.0
     return {"a": a, "x0": float(t.origin[0]), "y0": float(t.origin[1]), "step": st, "top": top}
 
 
@@ -193,16 +193,18 @@ def write(m: Q.Maps, t, level: float, folder: str) -> dict:
     os.makedirs(folder, exist_ok=True)
     own = hashlib.sha1(gr["a"].tobytes()).hexdigest()[:8]         # (the maps' key leaves out what the waves never feel)
     n, ny, nx, four = at.tiles.shape
-    files = {}
+    files, new = {}, False
     for name, a in (("waves", at.tiles.reshape(n * ny, nx, four)), ("ground", gr["a"])):
         path = files[name] = os.path.join(folder, f"{m.key}_{U.VERSION}{'_' + own if name == 'ground' else ''}_{name}.exr")
         if os.path.isfile(path):
             os.utime(path)
         else:
             W._swap_in(path, W.exr_bytes(a))
+            new = True
     r = m.rows
     rows = [tuple(float(v[i]) for v in (r.amp, r.dx, r.dy, r.k, r.phase, r.omega)) for i in range(len(r))]
-    return {"atlas": at, "ground": gr, "files": files, "rows": rows, "maps": m, "stamp": f"{m.key} {U.VERSION} {own}"}
+    return {"atlas": at, "ground": gr, "files": files, "rows": rows, "maps": m, "stamp": f"{m.key} {U.VERSION} {own}",
+            "new": new}
 
 
 # ---------------------------------------------------------------------------------------- the net and its nodes
@@ -316,6 +318,15 @@ def _inside(b, p, gr):
     return b.math("MULTIPLY", b.math("COMPARE", p["X"], gr["x0"] + hx, hx), b.math("COMPARE", p["Y"], gr["y0"] + hy, hy))
 
 
+def _surf(b, p, c, gr):
+    """How far into the surf (``ground_picture``), going out over 60 m past the ground's sides."""
+    gy, gx = gr["a"].shape[:2]
+    hx, hy = (gx - 1) * gr["step"] / 2, (gy - 1) * gr["step"] / 2
+    out = b.math("MAXIMUM", b.math("SUBTRACT", b.math("ABSOLUTE", b.math("SUBTRACT", p["X"], gr["x0"] + hx)), hx),
+                 b.math("SUBTRACT", b.math("ABSOLUTE", b.math("SUBTRACT", p["Y"], gr["y0"] + hy)), hy))
+    return b.math("MULTIPLY", c["Y"], b.ramp(out, 0.0, 3.0 * SOFT, 1.0, 0.0))
+
+
 def _flat_net(b, info, img):
     """The still net over the maps, on the water's level: (cells of ``CELL`` m, half of that in the surf); none where the
     ground is dry for good."""
@@ -331,14 +342,10 @@ def _flat_net(b, info, img):
     gr = info["ground"]
     gy, gx = gr["a"].shape[:2]
 
-    def ground():
-        p = b.sep(b.new("GeometryNodeInputPosition").outputs[0])
-        c = _sample(b, img, p["X"], p["Y"], gr["x0"], gr["y0"], gr["step"], gx, gy)
-        return c, _inside(b, p, gr)
-    c, inside = ground()
-    wet = _delete(b, mv.outputs[0], b.math("GREATER_THAN", b.math("MULTIPLY", c["X"], inside), gr["top"] + 0.8))
-    c, inside = ground()
-    surf = b.math("GREATER_THAN", b.math("MULTIPLY", c["Y"], inside), 0.02)
+    p = b.sep(b.new("GeometryNodeInputPosition").outputs[0])
+    c = _sample(b, img, p["X"], p["Y"], gr["x0"], gr["y0"], gr["step"], gx, gy)
+    wet = _delete(b, mv.outputs[0], b.math("GREATER_THAN", b.math("MULTIPLY", c["X"], _inside(b, p, gr)), gr["top"] + 0.8))
+    surf = b.math("GREATER_THAN", _surf(b, p, c, gr), 0.02)
     fine = _halve(b, _delete(b, wet, b.math("SUBTRACT", 1.0, surf)), 1)
     return _delete(b, wet, surf), _border(b, fine, CELL, x0, y0)
 
@@ -363,7 +370,7 @@ def net_group(info) -> bpy.types.NodeTree:
         # past the ground's sides there is water, whatever the ground was
         bed = b.math("MINIMUM", c["X"], b.math("MULTIPLY_ADD", _inside(b, p, gr), 1e4, -1.5))
         geo = _store(b, geo, "fr_bed", "FLOAT", bed)
-        geo = _store(b, geo, "fr_surf", "FLOAT", b.math("MULTIPLY", c["Y"], _inside(b, p, gr)))
+        geo = _store(b, geo, "fr_surf", "FLOAT", _surf(b, p, c, gr))
         at = info["atlas"]
         x0, y0, _x1, _y1 = rect(info)
         n, ny, nx = at.tiles.shape[:3]
@@ -447,6 +454,7 @@ class _Eye:
         self.has = b.math("GREATER_THAN", ci.outputs["Clip End"], 0.0)
         pm = b.new("FunctionNodeSeparateMatrix")
         b.put(pm.inputs[0], self.proj)
+        self.m = pm.outputs                                   # column after column
         self.px, self.py = (b.math("ABSOLUTE", pm.outputs[i]) for i in (0, 5))
         self.zoom = b.math("MINIMUM", b.math("MAXIMUM", b.math("DIVIDE", self.px, LENS), 0.7), 4.0)
 
@@ -458,16 +466,16 @@ class _Eye:
         b.put(tp.inputs["Vector"], pos)
         b.put(tp.inputs["Transform"], self.inv)
         pc = tp.outputs[0]
-        depth = b.math("MULTIPLY", b.sep(pc)["Z"], -1.0)
-        pp = b.new("FunctionNodeProjectPoint")
-        b.put(pp.inputs["Vector"], pc)
-        b.put(pp.inputs["Transform"], self.proj)
-        ndc = b.sep(pp.outputs[0])
-        safe = b.math("MAXIMUM", depth, 0.01)
-        out = b.math("MULTIPLY", self.has, b.math("GREATER_THAN", depth, -reach))
-        for v, p in ((ndc["X"], self.px), (ndc["Y"], self.py)):
-            out = b.math("MULTIPLY", out, b.math("LESS_THAN", b.math("ABSOLUTE", v), b.math(
-                "ADD", b.math("DIVIDE", b.math("MULTIPLY", p, reach), safe), 1.0)))
+        pc = b.sep(pc)
+        z = pc["Z"]
+
+        def row(i):                                    # one row of the projection (perspective, ortho, shifted)
+            v = b.math("MULTIPLY_ADD", z, self.m[8 + i], self.m[12 + i])
+            return b.math("MULTIPLY_ADD", pc["XY"[i]], self.m[5 * i], v) if i < 2 else v
+        w = b.math("MAXIMUM", row(3), 0.0)
+        out = b.math("MULTIPLY", self.has, b.math("LESS_THAN", z, reach))
+        for i, p in ((0, self.px), (1, self.py)):
+            out = b.math("MULTIPLY", out, b.math("LESS_THAN", b.math("ABSOLUTE", row(i)), b.math("MULTIPLY_ADD", p, reach, w)))
         far = b.math("ADD", b.math("MINIMUM", b.math("MULTIPLY", self.zoom, metres), FAR), reach)
         return b.math("MULTIPLY", out, b.math("LESS_THAN", b.vec("DISTANCE", pos, self.at), far))
 

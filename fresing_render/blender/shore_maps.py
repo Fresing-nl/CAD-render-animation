@@ -327,7 +327,11 @@ def _put(scene, sig) -> bool:
         return False
     ob = shore.sea_of(scene)
     if not new and ob.get(shore.STAMP) == shore.INFO[scene.name]["stamp"] and ob.modifiers[shore.MOD].show_render:
-        return False                                         # (the same maps by another way: an undo, a hill inland)
+        info = shore.INFO[scene.name]                        # (the same maps by another way: an undo, a hill inland)
+        if info["new"]:                                      # (the cache folder had lost their pictures)
+            for layer, path in info["files"].items():
+                shore._picture(layer, path).reload()
+        return False
     ok = apply(scene)
     if not ok:
         print("Fresing Render: the waves on the shore show once the sea is built again")
@@ -426,6 +430,15 @@ def _draw() -> None:
 
 
 # ---------------------------------------------------------------------------------------------------- hooks
+
+def after_surroundings(scene) -> None:
+    """The end of ``surroundings.ensure`` (a button's own work): the sea just made has its shore's datablocks."""
+    ob = shore.sea_of(scene)
+    if ob is None or ob.modifiers.get(shore.MOD) is not None or not coast(scene):
+        return
+    _make_frame(scene)
+    later(scene, changed=True)
+
 
 def on_tiles(scene, _ids=None) -> None:
     from . import maker_water

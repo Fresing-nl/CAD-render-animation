@@ -162,6 +162,8 @@ PLACES = {
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...) – the theme's menu greys on a light ground. Was: Window-sized card drawn with gpu+blf over the app: a dark box on a light UI looks foreign and its blue buttons are fixed "
         "(BAR (0.20,0.52,0.92), BTN_MAIN) instead of the app colour. Take BG/EDGE/TEXT from the theme (or a light variant)."),
+    B + "shore_maps.py": row("One line at the foot of the 3D view while the waves on the shore are worked out (task 0842b)",
+        "draws its own dark box", "yes", ASKS, "palette().box(...) once per draw, as the hub's card."),
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
         "draws its own dark box", "yes", ASKS,
         "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),

@@ -422,6 +422,8 @@ def ensure(scene, s, replace: bool = False) -> None:
     _vessel().after_surroundings(scene)              # task 0085: the deck (maybe new) moves with the vessel
     from . import marine_looks
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
+    from . import shore_maps
+    shore_maps.after_surroundings(scene)             # task 0842b: a sea that meets the terrain's ground
 
 
 SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
