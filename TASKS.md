@@ -886,13 +886,13 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0878a | **Render on the server: send, receive, share the film over the cards** (0789 R1) | worker | Opus · High | open – after 0837b, 0852g (same file `queue.py`) | tasks/0878-render-server.md |
 | 0878b | **Render on the server: in the app** (0789 R3) | worker | Opus · Medium | open – after 0878a; brief later (lead) | tasks/0878-render-server.md |
 | 0880a | **`CLAUDE.md` short again** – the module notes in files of their own, by area; every session starts cheaper and no task is sent back for a line in it | worker | Opus · Medium | open – **can start** (brief 24 Dec) | tasks/0880-shared-files-that-stop-the-train.md |
-| 0880b | **New settings groups found by name**, not added to `props.py` – the second file that sends tasks back | worker | Opus · High | **running** (24 Dec, claude/festive-tesla-a3f3ex) | tasks/0880-shared-files-that-stop-the-train.md |
 | 0880c | **The guide-search tests judge a task, not the mix** – they turned at least six trains red in one night | worker | Sonnet · Medium | open – **can start** (brief 24 Dec) | tasks/0880-shared-files-that-stop-the-train.md |
 
 ## Done
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0880b | **New settings groups found by name** – a module writes `SCENE_PROPS`, `MAKER_PROPS`, `JOINT_PROPS` or `STEP_PROPS` in its own file, nothing more is added to `props.py`; saved projects read as before, the start is not slower; nothing in the app changes; tasks/0880-shared-files-that-stop-the-train.md | train |
 | 0873b | **The real Dutch coast, no Blender** – land every 0.5 m and sea bed every 20 m as one ground without a step, from open data; harbour walls upright, gaps filled and said, average tides of 33 gauges; 1 km² = ~2 MB to fetch, 1.9 s; tried on three real squares; nothing in the app yet (0863b, c); tasks/0873/COAST-NL.md, tasks/0873-dutch-coast.md | no version |
 | 0867 | **Two tests that turn other tasks' runs red** – `tourui` makes three small sets (476 → 62 s), the hover speed test is steady, the sling test file takes a third less time; a slow hang solver in the app is reported; tasks/0867-two-tests-that-stop-others.md | 0.2.660 |
 | 0856c | **Put things on the time line, pose to pose: Keys on the bars** – the time line drawn as **Moves** or **States**: a pose, camera or exploded view is a key with its name; drag it in time and the moves round it follow, Ctrl + drag = the same again, X takes it off, a ghost shows it before you let go; ten random films edited by drags play their states; the independent tester's faults put right; 1.7 ms a redraw with 60 steps beside 25,000 objects (web machine). Open: no room for bars in the default time line at 1920 × 1080 (0856f); not tried on Windows; the ghost bar for 0856d: `tasks/0856/BARS-API.md`; tasks/0856-pose-to-pose-time-line.md | 0.2.660 |

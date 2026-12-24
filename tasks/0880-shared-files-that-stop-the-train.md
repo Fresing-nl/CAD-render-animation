@@ -70,7 +70,9 @@ copied by hand). No version: nothing the owner sees changes, and no module uses 
   app off and on; undo and redo in a real Blender. A project saved with the same settings written in `props.py` reads the
   same, one from before them has the defaults, and one saved in between by an app without the module loses nothing.
 - Start of the app: 1.56 s against 1.85 s on `main` (processor time, best of 6): not slower.
-- GitHub: the one `[full run]` (51623597277) is still going at this push.
+- GitHub: one `[full run]` (51623597277, 59 min: GitHub was short of machines). Everything green but one Windows piece, whose line
+  `web3d.surroundings` stopped because Edge gave no answer in 45 s (the job took 10.6 min, 6.2 planned); only that piece was run
+  again: green in 4.2 min.
 - The undo check needs a real Blender: it runs on a web machine, **not on GitHub** (said in the test).
 
 **Independent tester** (a subagent): no value lost for ordinary settings. Mended after it: a joint's setting with its own
@@ -99,3 +101,7 @@ matrix on a step broke the drag-copy (refused), five unclear stops.
 3. The closest ten get search words of their own now.
 4. A guide with twenty invented extra sections still passes: that is the test of the test. A search made worse on purpose still fails.
 5. When it fails it says which question, which section pushed in front, and the line to add to `docs/SEARCH-WORDS.md`.
+- **After 0880a is on `main`:** `docs/dev/new-function.md` still says a step kind's fields "go at the end of `FRAnimBlock` in
+  `props.py`"; it is `STEP_PROPS` now (a list or a pointer still in `props.py`). Not changed here: the two branches would
+  have conflicted. The old `CLAUDE.md` says the same in its step-kind rule, which 0880a takes out.
+- `web3d.surroundings` ran into the browser's 45 s again on a slow Windows runner.
