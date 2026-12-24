@@ -357,14 +357,15 @@ def _put(scene, j: Job):
         MR.look_materials()
         rc = MR._make_coll(tmp)
         yield W2, clock.now
-        for r in show:
-            ob = MR._new_ribbon(rc, r, mats)
-            if MR._write_one(ob, t, r, rds, rd.ribbons.get(r.id)):
-                ob[MR.KEY] = MR._key(t, r)
-            yield W2, clock.up("roads")
-        for tid in t.tile_ids():
-            MR.holes(tmp, [tid], t)
-            yield W2, clock.up("holes")
+        with t.still():                                      # (nothing moves it: each crossing's streets are asked once)
+            for r in show:
+                ob = MR._new_ribbon(rc, r, mats)
+                if MR._write_one(ob, t, r, rds, rd.ribbons.get(r.id)):
+                    ob[MR.KEY] = MR._key(t, r)
+                yield W2, clock.up("roads")
+            for tid in t.tile_ids():
+                MR.holes(tmp, [tid], t)
+                yield W2, clock.up("holes")
     # ---- water
     MA._SYNC[MT._key(tmp, coll)] = rd.water
     for _ in MA.refresh_steps(tmp, sea=(rd.place.sea, sea_spec(_scene(j), rd.place))
