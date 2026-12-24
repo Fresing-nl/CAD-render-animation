@@ -386,7 +386,8 @@ def far_clip(scene) -> float:
 def ensure(scene, s, replace: bool = False) -> None:
     """Make the surroundings match the settings. Cheap when nothing changed.
 
-    ``replace``: read the model's size and position again (button 'Fit surroundings to the model')."""
+    ``replace``: read the model's size and position again (button 'Fit surroundings to the model'). Without it a
+    background that stands is made again where it is, wherever the model went since (task 0866b, ``_stands``)."""
     kind = wanted(s)
     root = root_object()
     if not kind:
