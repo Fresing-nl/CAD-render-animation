@@ -822,7 +822,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858d | **Cranes on a ship's deck: Riding the ship, winch modes** | worker | Opus · High | open – after 0858b; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858e | **Cranes on a ship's deck: The lift's checks and the plan** | worker | Opus · High | open – after 0858d (0858a merged); brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0858f | **Cranes on a ship's deck: Two cranes of a ship; ship and quay** | worker | Opus · Medium | open – after 0858d; brief later (lead) | tasks/0858-cranes-on-ships.md |
-| 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | open – **can start** (brief 24 Dec) | tasks/0858-cranes-on-ships.md |
+| 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | running (24 Dec) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
