@@ -15,6 +15,10 @@ sheaves (``core/lifting_reeve.path``) to the dead end. The app draws it itself:
   "FR drum <crane>" (barrel, flanges, spokes) turns with it; "FR drum rope <crane>" is the rope on it, its outside
   radius driven by the same table.
 
+Task 0833e: a big crane's block hangs on **two ropes** ("FR rope <crane>" and "FR rope <crane> 2") from two winches on one
+shaft, so one drum joint turns both; a rope that runs over guide rollers on its way along the boom (the file's ``guides``) has
+a vertex group more for every joint such rollers ride on.
+
 The CAD's one-piece "HOIST ROPE" part is hidden for good (excluded) and its cable (4 Motion > Cables and paths) goes.
 New cranes are reeved when they are placed; cranes of older projects keep their one-piece rope until Reeve the rope.
 """
@@ -47,6 +51,11 @@ def falls_of(data: dict) -> int:
     hb = (data.get("hook_blocks") or [{}])[0]
     n = hb.get("falls") or (data.get("rig") or {}).get("hook", {}).get("falls") or hb.get("sheaves") or 1
     return max(1, int(n))
+
+
+def ropes_of(data: dict) -> int:
+    """How many ropes the crane's block hangs on (1 or 2, task 0833e)."""
+    return RV.ropes_in(data.get("reeving") or {}, falls_of(data))
 
 
 def spec(data: dict, rig) -> dict:
@@ -162,7 +171,8 @@ def _motion(scene, crane, name: str):
 
 
 def _frames(scene, crane, rig, sp, vals):
-    """World matrices (m) of the three frames now: their origins on the head axle, the block axle and the drum."""
+    """World matrices (m) of the frames now: their origins on the head axle, the block axle, the drum's and each guide
+    roller's (a roller on a joint the crane does not have is left out: ``reeve`` then takes the way without rollers)."""
     hoist = rig.role["hoist"]
     head_joint = rig.by[hoist].get("rides_on") or hoist
     drum_joint = (sp.get("drum") or {}).get("joint") or rig.role["slew"]
@@ -174,7 +184,10 @@ def _frames(scene, crane, rig, sp, vals):
     block_c = hook + np.array([0.0, 0.0, float(sp.get("block_above_hook", 800.0))])
     drum_c = np.asarray(sp["drum"]["centre"], float)
     out = {}
-    for key, jn, c in (("head", head_joint, head_c), ("block", hoist, block_c), ("drum", drum_joint, drum_c)):
+    rows = [("head", head_joint, head_c), ("block", hoist, block_c), ("drum", drum_joint, drum_c)]
+    rows += [(f"guide {k}", str(q["joint"]), np.asarray(q["centre"], float)) for k, q in enumerate(sp.get("guides") or [], 1)
+             if q["joint"] in rig.by]
+    for key, jn, c in rows:
         M = rig.motion(jn, vals)                         # mm, model frame, relative to the CAD pose
         F = np.eye(4)
         F[:3, :3] = M[:3, :3]
@@ -186,6 +199,20 @@ def _frames(scene, crane, rig, sp, vals):
 @swing.hangs_straight
 def reeve(scene, crane) -> dict:
     """Reeve the crane's rope (again): the objects, the drum joint and its table. Returns a summary dict."""
+    from . import lifting_hook_choice as HC
+    if lifting.old_rope(crane):                          # task 0833e: the new falls do not fit through its old head
+        raise ValueError(lifting.old_rope(crane))
+    fixed = HC.in_use(crane)
+    if fixed:                                            # task 0833e: the rope is drawn with its own hook on it
+        HC.hang(scene, crane, False)
+    try:
+        return _reeve(scene, crane)
+    finally:
+        if fixed:
+            HC.hang(scene, crane, True)
+
+
+def _reeve(scene, crane) -> dict:
     rig = lifting.rig_of(crane)
     data = lifting.item_at(lifting.path_of(crane)).data
     sp = spec(data, rig)
@@ -195,41 +222,24 @@ def reeve(scene, crane) -> dict:
     lifting._update()
     vals = lifting.values(scene, crane)
     fr = _frames(scene, crane, rig, sp, vals)
+    if len(fr) < 3 + len(rv.guides):
+        rv.guides = ()
+        fr = {k: v for k, v in fr.items() if k in ("head", "block", "drum")}
     targets = {k: _motion(scene, crane, jn).motion for k, (_M, jn) in fr.items()}
     H, B, D = (fr[k][0] for k in ("head", "block", "drum"))
     s = float(np.linalg.norm(H[:3, 0]))                  # the root's scale (1 for the built-ins)
 
     def local(M, p):
         return (np.linalg.inv(M) @ np.r_[p, 1.0])[:3] / s
-    pts = RV.path(rv, local(H, D[:3, 3]), local(D, H[:3, 3]))
     coll = crane.root.users_collection[0] if crane.root.users_collection else scene.collection
     made = []
-    # the rope
-    world = [(H if fr_ == "head" else B if fr_ == "block" else D) @ np.r_[p * s, 1.0] for fr_, p in pts]
-    me = bpy.data.meshes.new(ROPE + crane.name)
-    me.from_pydata([tuple(map(float, w[:3])) for w in world], [(i, i + 1) for i in range(len(world) - 1)], [])
-    me.update()
-    rope = bpy.data.objects.new(ROPE + crane.name, me)
-    coll.objects.link(rope)
-    mat = _material("rope")
-    if mat is not None:
-        # on the object: the tube its nodes make brings an empty slot of its own that hides the mesh's (task 0807b: the
-        # rope was plain white)
-        rope.data.materials.append(None)
-        rope.material_slots[0].link = "OBJECT"
-        rope.material_slots[0].material = mat
-    for key in ("drum", "head", "block"):
-        vg = rope.vertex_groups.new(name=key)
-        vg.add([i for i, (f, _p) in enumerate(pts) if f == key], 1.0, "REPLACE")
-    for key in ("drum", "head", "block"):
-        m = rope.modifiers.new(f"FR hook {key}", "HOOK")
-        m.object = targets[key]
-        m.vertex_group = key
-        m.falloff_type = "NONE"
-        m.matrix_inverse = targets[key].matrix_world.inverted() @ rope.matrix_world
-    gn = rope.modifiers.new("FR rope tube", "NODES")
-    gn.node_group = _tube_tree("FR rope tube " + crane.name, rv.rope_d / 2.0 * s)
-    made.append(rope)
+    # the rope – or two, task 0833e
+    tube = _tube_tree("FR rope tube " + crane.name, rv.rope_d / 2.0 * s)
+    n_pts = 0
+    for k in range(rv.ropes):
+        pts = RV.path(rv, local(H, D[:3, 3]), local(D, H[:3, 3]), rope=k)
+        n_pts += len(pts)
+        made.append(_draw_rope(ROPE + crane.name + (f" {k + 1}" if k else ""), pts, fr, targets, s, tube, coll))
     # the sheaves: one disc per sheave, a little bigger than the rope's middle
     smat = _material("sheave")
     for key, M, prefix_ in (("head", H, HEAD), ("block", B, BLOCK)):
@@ -256,11 +266,46 @@ def reeve(scene, crane) -> dict:
     _hide_cad_rope(scene, crane, data)
     crane.reeved = True
     crane.falls = falls
+    from . import lifting_hook_choice
+    lifting_hook_choice.show(scene, crane)
     from . import condition                            # task 0807b: a worn crane's rope is greasy and a little rusty
     condition.follow(scene, crane.root)
     lifting._update()
-    return {"falls": falls, "head": rv.head, "block": rv.block, "dead_end": rv.dead_end, "points": len(pts),
+    return {"falls": falls, "head": rv.ropes * rv.head, "block": rv.ropes * rv.block, "dead_end": rv.dead_end, "points": n_pts, "ropes": rv.ropes,
             "guessed": bool(sp.get("guessed"))}
+
+
+def _draw_rope(name: str, pts, fr: dict, targets: dict, s: float, tube, coll):
+    """One rope's object: its line (``core/lifting_reeve.path``), a hook on every joint that carries points of it, the tube."""
+    world = [fr[f][0] @ np.r_[p * s, 1.0] for f, p in pts]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(map(float, w[:3])) for w in world], [(i, i + 1) for i in range(len(world) - 1)], [])
+    me.update()
+    rope = bpy.data.objects.new(name, me)
+    coll.objects.link(rope)
+    mat = _material("rope")
+    if mat is not None:
+        # on the object: the tube its nodes make brings an empty slot of its own that hides the mesh's (task 0807b: the
+        # rope was plain white)
+        rope.data.materials.append(None)
+        rope.material_slots[0].link = "OBJECT"
+        rope.material_slots[0].material = mat
+    # rollers that ride on one joint share one hook (each hook goes over the whole line at every frame)
+    first = {}
+    for f in sorted((k for k in fr if k.startswith("guide")), key=lambda k: int(k.split()[1])):
+        first.setdefault(targets[f], f)
+    group = {f: first.get(targets[f], f) if f.startswith("guide") else f for f in fr}
+    for key in dict.fromkeys(["drum", "head", "block"] + list(first.values())):
+        vg = rope.vertex_groups.new(name=key)
+        vg.add([i for i, (f, _p) in enumerate(pts) if group[f] == key], 1.0, "REPLACE")
+        m = rope.modifiers.new(f"FR hook {key}", "HOOK")
+        m.object = targets[key]
+        m.vertex_group = key
+        m.falloff_type = "NONE"
+        m.matrix_inverse = targets[key].matrix_world.inverted() @ rope.matrix_world
+    gn = rope.modifiers.new("FR rope tube", "NODES")
+    gn.node_group = tube
+    return rope
 
 
 def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
@@ -286,22 +331,26 @@ def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
     u, v, w = D[:3, 0] / s, D[:3, 2] / s, D[:3, 1] / s
     c = D[:3, 3]
     vs, fs = [], []
-    _disc(vs, fs, c, u, v, w, rv.drum_r * s, rv.drum_w / 2 * s)                 # barrel
-    for side in (-1, 1):                                                         # flanges
-        _disc(vs, fs, c + w * side * (rv.drum_w / 2 + 0.02) * s, u, v, w,
-              (float(table.outside.max()) + rv.rope_d) * s, 0.02 * s)
-    for k in range(4):                                                           # spokes on the flanges: it turns
-        a = k * math.pi / 2
-        d = u * math.cos(a) + v * math.sin(a)
-        for side in (-1, 1):
-            p = c + w * side * (rv.drum_w / 2 + 0.045) * s + d * rv.drum_r * 0.6 * s
-            _disc(vs, fs, p, u, v, w, 0.03 * s + 0.08 * rv.drum_r * s, 0.008 * s, n=8)
+    mids = (0.0,) if rv.ropes < 2 else (-rv.drum_y, rv.drum_y)                   # two winches side by side on one shaft
+    for ym in mids:
+        cy = c + w * ym * s
+        _disc(vs, fs, cy, u, v, w, rv.drum_r * s, rv.drum_w / 2 * s)             # barrel
+        for side in (-1, 1):                                                     # flanges
+            _disc(vs, fs, cy + w * side * (rv.drum_w / 2 + 0.02) * s, u, v, w,
+                  (float(table.outside.max()) + rv.rope_d) * s, 0.02 * s)
+        for k in range(4):                                                       # spokes on the flanges: it turns
+            a = k * math.pi / 2
+            d = u * math.cos(a) + v * math.sin(a)
+            for side in (-1, 1):
+                p = cy + w * side * (rv.drum_w / 2 + 0.045) * s + d * rv.drum_r * 0.6 * s
+                _disc(vs, fs, p, u, v, w, 0.03 * s + 0.08 * rv.drum_r * s, 0.008 * s, n=8)
     drum = _mesh_object(DRUM + crane.name, vs, fs, coll, _material("drum"))
     _keep_on(drum, turn)
     # the rope on the drum: a unit cylinder about local z, scaled out to the rope's outside radius by a table driver
     vs, fs = [], []
-    _disc(vs, fs, np.zeros(3), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), 1.0,
-          rv.drum_w / 2 * s * 0.98, n=32)
+    for ym in mids:
+        _disc(vs, fs, np.array([0.0, 0.0, ym * s]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0]), 1.0,
+              rv.drum_w / 2 * s * 0.98, n=32)
     coil = _mesh_object(COIL + crane.name, vs, fs, coll, _material("rope"))
     F = np.eye(4)
     F[:3, 0], F[:3, 1], F[:3, 2], F[:3, 3] = u, v, w, c
@@ -386,10 +435,12 @@ def unreeve(scene, crane, keep_cad: bool = False) -> int:
 # reading it back (PC check, tour, tests)
 
 def rope_object(crane):
-    for r in crane.rope_objects:
-        if r.obj is not None and r.obj.name.startswith(ROPE):
-            return r.obj
-    return None
+    return next(iter(rope_objects(crane)), None)
+
+
+def rope_objects(crane) -> list:
+    """The drawn rope, or both of a crane whose block hangs on two."""
+    return [r.obj for r in crane.rope_objects if r.obj is not None and r.obj.name.startswith(ROPE)]
 
 
 def evaluated_points(scene, crane) -> np.ndarray:
@@ -416,18 +467,16 @@ def evaluated_points(scene, crane) -> np.ndarray:
 
 
 def falls_drawn(scene, crane) -> int:
-    """How many straight pieces of the drawn rope run between a head point and a block point."""
-    ob = rope_object(crane)
-    if ob is None:
-        return 0
-    grp = {}
-    for v in ob.data.vertices:
-        for g in v.groups:
-            grp[v.index] = ob.vertex_groups[g.group].name
+    """How many straight pieces of the drawn rope (of both, when there are two) run between a head and a block point."""
     n = 0
-    for i in range(len(ob.data.vertices) - 1):
-        if {grp.get(i), grp.get(i + 1)} == {"head", "block"}:
-            n += 1
+    for ob in rope_objects(crane):
+        grp = {}
+        for v in ob.data.vertices:
+            for g in v.groups:
+                grp[v.index] = ob.vertex_groups[g.group].name
+        for i in range(len(ob.data.vertices) - 1):
+            if {grp.get(i), grp.get(i + 1)} == {"head", "block"}:
+                n += 1
     return n
 
 
@@ -458,8 +507,8 @@ def check(scene, crane, travel: float = 1.0) -> str:
     if got != falls:
         raise ValueError(f"{got} falls drawn, the hook block has {falls}")
     hs, bs = sheaves_drawn(crane)
-    if (hs, bs) != (rv.head, rv.block):
-        raise ValueError(f"{hs} + {bs} sheaves drawn, the reeving needs {rv.head} + {rv.block}")
+    if (hs, bs) != (rv.ropes * rv.head, rv.ropes * rv.block):
+        raise ValueError(f"{hs} + {bs} sheaves drawn, the reeving needs {rv.ropes * rv.head} + {rv.ropes * rv.block}")
     hoist = rig.role["hoist"]
     was = lifting.values(scene, crane)
     h0 = float(was.get(hoist, 0.0))
@@ -474,7 +523,7 @@ def check(scene, crane, travel: float = 1.0) -> str:
         lifting.set_values(scene, crane, {hoist: h0})
     length = lambda p: float(np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)))   # noqa: E731
     dl = abs(length(p1) - length(p0))                    # the rope between drum and dead end: falls x travel
-    want = falls * travel
+    want = rv.falls * travel                             # (one rope's: each of two winds half of the falls)
     if abs(dl - want) > 0.01 * want + 0.05:
         raise ValueError(f"the drawn rope changed by {dl:.3f} m for {travel:g} m of hook travel, not {want:g} m")
     turned = abs(a1 - a0)
@@ -482,7 +531,8 @@ def check(scene, crane, travel: float = 1.0) -> str:
     r_hi = r_lo + 60 * rv.rope_d
     if turned <= 0 or not (r_lo - 1e-6 <= want / turned <= r_hi):
         raise ValueError(f"the drum turned {math.degrees(turned):.0f}° for {want:g} m of rope")
-    return (f"{crane.name}: {falls} falls over {hs} + {bs} sheaves, dead end on the {rv.dead_end}; hook "
+    two = f" on {rv.ropes} ropes" if rv.ropes > 1 else ""
+    return (f"{crane.name}: {falls} falls{two} over {hs} + {bs} sheaves, dead end on the {rv.dead_end}; hook "
             f"{travel:g} m: rope {dl:.3f} m, drum {math.degrees(abs(a1 - a0)):.0f}°")
 
 

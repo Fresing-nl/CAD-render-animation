@@ -160,7 +160,10 @@ IMPORT_HOPS = 2                                    # a file no test names: follo
 # so no test names it for that) also runs these checks in a lane run – two sections with one order on a page, a name
 # declared twice, every page drawing (pattern on the file's text, test files)
 LANE_MARKS = ((re.compile(r"^(SETTINGS_SECTIONS|SETTINGS_PAGES|PREFS)\s*[:=]", re.M),
-               {"tests/test_settings_sections.py"}),)
+               {"tests/test_settings_sections.py"}, "Settings sections / preferences"),
+              # task 0880b: … and a module with settings of its own in the project (blender/module_props.py)
+              (re.compile(r"\b(SCENE_PROPS|MAKER_PROPS|JOINT_PROPS|STEP_PROPS)\b"),      # (anywhere: the test says where it is not found)
+               {"tests/test_module_props.py", "tests/test_compat_fields.py"}, "settings of its own in the project"))
 
 
 def lane_registry(path: str) -> tuple[set, set] | None:
@@ -353,12 +356,12 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             continue
         if f.endswith(".py") and f.startswith("fresing_render/"):
             text = None
-            for mark, checks in LANE_MARKS:                # task 0585f: declared by a marker line
+            for mark, checks, what in LANE_MARKS:              # task 0585f: declared by a marker line
                 text = _read(root, f) if text is None else text
                 got = {t for t in checks if t in texts} if mark.search(text) else set()
                 if got:
                     picked |= got
-                    why.append(f"{f}: declares Settings sections / preferences → {', '.join(sorted(got))}")
+                    why.append(f"{f}: declares {what} → {', '.join(sorted(got))}")
         keys = _keys(f)
         hit = {t for t, txt in texts.items() if _strict(txt, keys)}
         hit_real = {k for k, txt in script_text.items() if _strict(txt, keys) or os.path.basename(f) == scripts[k]}

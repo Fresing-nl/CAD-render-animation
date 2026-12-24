@@ -520,6 +520,8 @@ on the owner's own naming, ask him for one of his own models (attached in the ch
   on the landing page shows only a basic interior. Never put the Fresing 400 or any part of it on the site, in a web 3D
   model, a test model, a guide picture or a report, unless the owner releases it explicitly.
 - New behaviour gets a test. A bug fix gets a test that failed before.
+- **A new setting of the project, the maker, a joint or a step goes in the feature's own module, never in `props.py`** (task
+  0880b): `SCENE_PROPS` / `MAKER_PROPS` / `JOINT_PROPS` / `STEP_PROPS = {"name": …Property(…)}`; how: `blender/module_props.py`.
 - Speed claims are measured, with the model and machine named. Before/after numbers in the
   task report.
 - **Windows-only code** (ctypes calls, subprocess flags, PowerShell installer, paths) cannot

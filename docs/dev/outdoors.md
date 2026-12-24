@@ -100,7 +100,8 @@ One note: `python3 tools/notes.py <file or word>`. New modules: a file of your o
   page's Country row, ``J.dress``): cycle paths, zebras, islands, lorry strip, signs, lamps, flowers
 - **blender/maker_site.py ops_maker_site.py ui_maker_site.py** – task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
   workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
-  tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
+  tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building has its floor
+  at the machine's feet (``machine_floor``)
   and takes the machine along; `set_up_test` = tour set outdoor_buildings, PC checks maker.buildings +
   heavy.move_building; the page = Outdoor's step 8 Buildings; aprons' and yards' looks in
   maker_looks_yards.py (`maker_workshop.PART_LOOKS`: a part's own look BEFORE its object stands – a

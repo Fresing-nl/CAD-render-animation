@@ -259,7 +259,7 @@ def test_lift_and_move_from_the_door_to_over_the_machine(mill_hall):
     assert "largest door" in words and "over the machine" in words
     lo, hi = MC._machine_box(sc)
     assert place.x == pytest.approx((lo[0] + hi[0]) / 2) and place.z == pytest.approx(hi[2] + MC.PLACE_ABOVE)
-    assert pick.z == 0.0
+    assert abs(lo[2]) < 1e-5 and pick.z == pytest.approx(lo[2], abs=1e-5)       # the hall's floor is at the mill's feet
     # the pick lies inside the room, just in from the roller door
     info = W.layout(MW.get(sc))[0]
     assert MC._inside((pick.x, pick.y), info.outline)

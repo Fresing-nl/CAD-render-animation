@@ -70,7 +70,7 @@ EDIT_DROPS = ("wm.call_panel", "wm.batch_rename", "lock_object_mode", "screen.us
 # task 0367: what the quiet File / Render / Window menus hold, in order (tests, the PC check) and what they leave out
 FILE_KEEPS = ("fresing.close_ask", "wm.open_mainfile", "TOPBAR_MT_file_open_recent", "wm.revert_mainfile",
               "TOPBAR_MT_file_recover", "fresing.save", "fresing.save_as", "fresing.save_copy",
-              "fresing.import_step", "fresing.import_mesh", "fresing.house_import", "fresing.export_mesh",
+              "fresing.import_step", "fresing.import_mesh", "fresing.house_import", "fresing.export_mesh", "fresing.print_model",
               "fresing.close_ask")        # task 0560: New project and Quit ask first, then go on
 FILE_DROPS = ("wm.link", "wm.append", "TOPBAR_MT_file_previews", "TOPBAR_MT_file_import", "TOPBAR_MT_file_export",
               "wm.collection_export_all", "TOPBAR_MT_file_external_data", "TOPBAR_MT_file_cleanup",
@@ -309,6 +309,9 @@ def _file(self, context):
     _op(layout, "fresing.import_mesh", text="Import mesh model...", icon="IMPORT")
     _op(layout, "fresing.house_import", text="Import House Planner scene...", icon="IMPORT")   # (task 0114)
     _op(layout, "fresing.export_mesh", text="Export mesh...", icon="EXPORT")   # task 0395: STL / OBJ / glTF
+    if _has("fresing.print_model"):
+        from . import ops_print_model                 # task 0871
+        ops_print_model.menu_line(layout)
     layout.separator()
     from . import queue                      # task 0515: a later start of the render queue waits – ask to keep it
     if queue.delay_pending():

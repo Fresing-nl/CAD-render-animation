@@ -77,6 +77,26 @@ def test_a_tasks_own_file_is_found_and_belongs_to_its_areas(repo, capsys):
     assert code == 0 and re.search(r"cables .*KB  0900", text) and "0901.md" in text.split("Without a line")[1]
 
 
+def test_a_tasks_file_in_another_form_is_read_too(repo, capsys, tmp_path):
+    """The files that landed on 24 Dec before this tool did: a list of files in a code block or set in, names in backticks."""
+    (tmp_path / "tasks/layout/0902.md").write_text(
+        "# 0902 – Wells\n\n```\ncore/well.py        the well – ``DEPTH``\n                    core/rope.py goes down it\n"
+        "blender/well.py ops_well.py   the well in the scene\n```\nHand-over note: x.\n", encoding="utf-8")
+    (tmp_path / "tasks/layout/0903.md").write_text(
+        "# 0903\n\n    core/mill.py     a mill\n                     with sails\n    ui_mill.py       its panel\n", encoding="utf-8")
+    (tmp_path / "tasks/layout/0904.md").write_text(
+        "`core/kiln.py` + `bricks.py`,\n`tiles.py` – hot\n- `kiln.fire` = burns\n- `fresing_render/blender/oven.py`: asks\n"
+        "  tools/bake.py for bread\n", encoding="utf-8")
+    text = out(capsys, "core/well.py")[1]
+    assert "[tasks/layout/0902.md:4]" in text and "goes down it" in text and "in the scene" not in text
+    assert "in the scene" in out(capsys, "ops_well.py")[1] and "[tasks/layout/0902.md:4]" in out(capsys, "depth")[1]
+    text = out(capsys, "mill.py")[1]
+    assert "with sails" in text and "its panel" not in text and "its panel" in out(capsys, "blender/ui_mill.py")[1]
+    for name in ("core/kiln.py", "bricks.py", "tiles.py"):
+        assert "– hot" in out(capsys, name)[1].split("Also named")[0], name
+    assert "for bread" in out(capsys, "blender/oven.py")[1]       # a wrapped line of a "- " note starts none
+
+
 def test_words_and_a_module_without_a_note(repo, capsys):
     code, text = out(capsys, "undo")
     assert code == 0 and "An Undo in the middle" in text.split("\n")[1] and "`undone`" in text

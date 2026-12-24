@@ -52,16 +52,27 @@ def task_files(root: str = ROOT) -> dict[str, list[str]]:
     return {p: [a for a in areas_of(_read(root, p)) if a in known] for p in _files(root, LAYOUT)}
 
 
-def blocks(text: str) -> list[tuple[int, str]]:
+NAME = r"[\w./-]*\w\.(?:py|js|yml|json|toml|ps1|bat)\b"
+
+
+def blocks(text: str, layout: bool = False) -> list[tuple[int, str]]:
     """A file cut into its notes: (line number, text). A note starts at ``- `` in the first column or after an empty
-    line; headings are no notes. An indented line after an empty line, and a code block, stay with the note before."""
+    line; headings are no notes. An indented line after an empty line, and a code block, stay with the note before.
+    ``layout`` = a task's own file: many are written like a list of files (``core/x.py    what it is``, in a code block or
+    set in), so there a line that starts with a file's name starts a note too, but for the wrapped line of a ``- ``."""
     out: list[tuple[int, list[str]]] = []
     fresh, code = True, False
     for n, line in enumerate(text.splitlines(), 1):
+        if layout and re.match(r" {0,8}" + NAME, line) and (code or not out or not out[-1][1][0].startswith("- ")):
+            out.append((n, [line]))
+            fresh = False
+            continue
         if code or line.startswith("```"):
             code = not code if line.startswith("```") else code
             if out:
                 out[-1][1].append(line)
+            elif layout and line.strip() and not line.startswith("```"):
+                out.append((n, [line]))
             continue
         if re.match(r"#{1,6} ", line) or not line.strip():
             fresh = True
@@ -76,13 +87,19 @@ def blocks(text: str) -> list[tuple[int, str]]:
 def notes(root: str = ROOT) -> list[tuple[str, int, str]]:
     """Every note of the repository: (file, line, text); the tasks' own files last (the newest say)."""
     files = _files(root, DEV) + _files(root, LAYOUT)
-    return [(p, n, t) for p in files for n, t in blocks(_read(root, p))]
+    return [(p, n, t) for p in files for n, t in blocks(_read(root, p), p.startswith(LAYOUT))]
 
 
 def head(text: str) -> str:
     """The file names (or the first bold words) a note starts with."""
-    m = re.match(r"- \*\*(.+?)\*\*|- `(.+?)`", text)
-    return (m.group(1) or m.group(2)) if m else ""
+    m = re.match(r"- \*\*(.+?)\*\*", text)
+    if m:
+        return m.group(1)
+    m = re.match(r"(?:- |\s*)((?:`?" + NAME + r"`?[\s,+]*)+)", text)      # core/a.py b.py   or   `core/a.py` + `b.py`
+    if m:
+        return " ".join(m.group(1).replace("`", "").split()).rstrip(" ,+")
+    m = re.match(r"- `(.+?)`", text)
+    return m.group(1) if m else ""
 
 
 def _is_module(word: str) -> bool:
@@ -98,7 +115,7 @@ def about(module: str, root: str = ROOT) -> tuple[list, list]:
     found = [(p, n, t) for p, n, t in notes(root) if pat.search(t)]
     own = [x for x in found if pat.search(head(x[2]))]
     if folder:
-        own = [x for x in own if head(x[2]).startswith(folder + "/")] or own
+        own = [x for x in own if re.search(r"(?<!\w)" + re.escape(folder) + "/", head(x[2]))] or own
     return own, [x for x in found if x not in own]
 
 

@@ -2212,6 +2212,15 @@ def test_the_start_and_surroundings_tests_are_two_tests_each_and_clean_up():
     assert 'if key in ("start", "startupdate"):' in runner and '"fresing_start.json"' in runner
 
 
+def test_the_locations_test_starts_with_the_first_starts_own_folders():
+    """Task 0819: "liftingmake" makes its test folder the user's own; packed before "locations" in one job, that test
+    found it instead of the ready-made folders and failed on every run (51620925012, twice)."""
+    with open(os.path.join(ROOT, "tools", "ci_real_app.py"), encoding="utf-8") as fh:
+        runner = fh.read()
+    at = runner.index('if key == "locations":')
+    assert '"fresing_locations.json"' in runner[at:runner.index("if key ==", at + 10)]
+
+
 def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
     tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""

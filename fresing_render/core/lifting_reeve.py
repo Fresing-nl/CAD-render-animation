@@ -16,6 +16,14 @@ frames (Blender: hooks) stays right whatever the hoist does, because only the st
 **Paying out.** Lowering the hook by dh pays out falls x dh of rope off the drum (``payout``). The drum's layers come
 from ``core/spool.py`` (``drum_table``): the turn of the drum and the outside of the rope on it for every hoist value.
 
+**Two ropes, guide rollers** (task 0833e). A big crane's block hangs on **two ropes** (``ropes`` = 2), each from a winch of
+its own on one shaft: each has half of the falls, its lead sheave in the middle of the head and its dead end outside,
+the one the other's mirror picture. ``guides`` (``Guide``) are the rollers the lead runs over on its way along the boom,
+each riding on a joint: the rope lies on their upper side, clear of the steel under it at every boom angle and length. The
+last one is the lead sheave itself where the lead comes onto it: that point turns with the boom, the point where the rope
+leaves it hangs plumb, so the arc between is drawn in two pieces, one in each frame (they lie on one another in the
+groove while the boom is flat). A crane file without them is reeved as before: straight from the drum to the lead sheave.
+
 **Line pull** (check C10 in ``core/lifting.py``): gross / (falls x E), E the reeving efficiency of API RP 9B.
 
 Units: m, rad.
@@ -56,10 +64,25 @@ def line_pull(gross: float, falls: int, k: float = lifting.K_ROLLER) -> float:
     return float(gross) / (int(falls) * efficiency(falls, k))
 
 
+@dataclass(frozen=True)
+class Guide:
+    """A roller on the lead's way (m, rad): ``centre`` in the crane's CAD pose, ``r`` the rope's middle round it, the rope
+    lies on it from angle ``a0`` to ``a1`` (x-z plane of the CAD pose, from +x towards +z, clockwise = falling), ``y`` where
+    across; it rides on the crane's joint ``joint``."""
+    joint: str
+    centre: tuple
+    r: float
+    a0: float
+    a1: float
+    y: float = 0.0
+    name: str = ""
+
+
 @dataclass
 class Reeving:
     """A crane's reeving, m. ``head_r`` / ``block_r``: the rope's middle round a sheave (sheave radius − half a rope);
-    ``drum_r``: the drum's barrel radius; ``drum_w``: between its flanges."""
+    ``drum_r``: the drum's barrel radius; ``drum_w``: between its flanges. ``falls`` are ONE rope's; ``ropes``: how many
+    ropes the block hangs on (1 or 2)."""
     falls: int
     head_r: float
     block_r: float
@@ -69,6 +92,17 @@ class Reeving:
     drum_r: float = 0.3
     drum_w: float = 0.8
     k: float = lifting.K_ROLLER
+    ropes: int = 1
+    dead: float = 0.0              # the dead end beside the last sheave (0: one pitch)
+    drum_y: float = 0.0            # two ropes: their drums' middles at -/+ this
+    leave: float | None = None     # rad: where the rope leaves the drum (None: worked out from the pose)
+    guides: tuple = ()             # ``Guide``s in the order the lead passes them
+    onto: float | None = None      # rad: where the plumb piece of the lead sheave's arc begins (with ``guides``)
+
+    @property
+    def total(self) -> int:
+        """The falls of all the ropes together."""
+        return self.falls * self.ropes
 
     @property
     def head(self) -> int:
@@ -90,11 +124,28 @@ def from_data(d: dict, falls: int) -> Reeving:
     head_r = float(d["head_r"]) * mm
     block_r = float(d["block_r"]) * mm
     drum = d.get("drum") if isinstance(d.get("drum"), dict) else {}      # its own size (task 0848: it was never read)
-    return Reeving(falls=int(falls), head_r=head_r, block_r=block_r,
+    ropes = ropes_in(d, falls)
+    guides = tuple(Guide(str(q["joint"]), tuple(float(v) * mm for v in q["centre"]), float(q["r"]) * mm,
+                         math.radians(float(q["from"])), math.radians(float(q["to"])), float(q.get("y", 0.0)) * mm,
+                         str(q.get("name", ""))) for q in d.get("guides") or [])
+    leave, onto = drum.get("leave"), d.get("onto")
+    return Reeving(falls=int(falls) // ropes, head_r=head_r, block_r=block_r,
                    head_pitch=float(d.get("head_pitch", max(2.5 * rope * 1000, 40.0))) * mm,
                    block_pitch=float(d.get("block_pitch", max(2.5 * rope * 1000, 40.0))) * mm,
                    rope_d=rope, drum_r=float(drum.get("r") or 300.0) * mm, drum_w=float(drum.get("w") or 800.0) * mm,
-                   k=float(d.get("k", lifting.K_ROLLER)))
+                   k=float(d.get("k", lifting.K_ROLLER)), ropes=ropes, dead=float(d.get("dead_end", 0.0)) * mm,
+                   drum_y=float(drum.get("y") or 0.0) * mm, guides=guides,
+                   leave=None if leave is None else math.radians(float(leave)),
+                   onto=None if onto is None else math.radians(float(onto)))
+
+
+def ropes_in(d: dict | None, falls: int) -> int:
+    """How many ropes a crane file's ``reeving`` table says the block hangs on: 2 only when the falls divide by it."""
+    try:
+        n = int((d or {}).get("ropes", 1) or 1)
+    except (TypeError, ValueError):
+        return 1
+    return n if n == 2 and int(falls) % 4 == 0 and int(falls) >= 4 else 1
 
 
 def guess(rig) -> dict:
@@ -112,6 +163,14 @@ def guess(rig) -> dict:
 
 def ys(n: int, pitch: float) -> np.ndarray:
     return (np.arange(n) - (n - 1) / 2.0) * pitch
+
+
+def rope_ys(rv: Reeving, n: int, pitch: float, rope: int = 0) -> np.ndarray:
+    """Where across one rope's ``n`` sheaves stand, its lead sheave first. Two ropes: from the middle outwards, the first
+    rope towards -y, the second towards +y."""
+    if rv.ropes < 2:
+        return ys(n, pitch)
+    return (np.arange(n) + 0.5) * pitch * (1.0 if rope else -1.0)
 
 
 def _arc(r: float, y: float, a0: float, a1: float) -> list:
@@ -151,26 +210,38 @@ def tangent_out(r: float, p) -> float:
     return max(cands, key=lambda th: math.sin(th))               # the upper one: the rope comes off the top
 
 
-def path(rv: Reeving, drum_in_head, head_in_drum, drum_out: float | None = None) -> list:
+def path(rv: Reeving, drum_in_head, head_in_drum, drum_out: float | None = None, rope: int = 0) -> list:
     """The rope's middle line from the drum to the dead end: a list of (frame, point) with frame 'drum', 'head' or
     'block' and the point in that frame (m). ``drum_in_head``: the drum's centre in the head frame (to find where the
     lead comes onto the lead sheave); ``head_in_drum``: the head's centre in the drum frame. ``drum_out``: the rope's
-    radius on the drum (default: its first layer)."""
-    hy, by = ys(rv.head, rv.head_pitch), ys(max(rv.block, 1), rv.block_pitch)
+    radius on the drum (default: its first layer). ``rope``: 0, or 1 = the second of two. With guide rollers there are
+    frames 'guide 1', 'guide 2' … between drum and head, each with its origin on its roller's axle."""
+    hy = rope_ys(rv, rv.head, rv.head_pitch, rope)
+    by = rope_ys(rv, max(rv.block, 1), rv.block_pitch, rope)
+    side = -1.0 if rv.ropes > 1 and rope == 0 else 1.0
+    dead = side * (rv.dead or rv.head_pitch)
     R, r = rv.head_r, rv.block_r
     rd = rv.drum_r + rv.rope_d / 2 if drum_out is None else float(drum_out)
     dh = np.asarray(drum_in_head, float)
     hd = np.asarray(head_in_drum, float)
     out = []
-    # the lead: off the drum's top towards the lead sheave, onto it, over its top to the +x side
-    # where the lead touches the lead sheave, seen from the drum (two rounds: each tangent depends on the other)
-    th_in = tangent_in(R, (dh[0], dh[2]))
-    for _ in range(3):
-        t_head = np.array([R * math.cos(th_in), R * math.sin(th_in)])           # head frame (x, z)
-        th_out = tangent_out(rd, (hd[0] + t_head[0], hd[2] + t_head[1]))
-        t_drum = np.array([rd * math.cos(th_out), rd * math.sin(th_out)])         # drum frame
-        th_in = tangent_in(R, (dh[0] + t_drum[0], dh[2] + t_drum[1]))
-    out.append(("drum", np.array([t_drum[0], hy[0], t_drum[1]])))
+    if rv.guides and rv.leave is not None:
+        yd = side * rv.drum_y if rv.ropes > 1 else _in(hy[0], 0.5 * rv.drum_w - rv.rope_d)
+        out.append(("drum", np.array([rd * math.cos(rv.leave), yd, rd * math.sin(rv.leave)])))
+        for k, q in enumerate(rv.guides, 1):
+            y = side * q.y if rv.ropes > 1 else q.y
+            out += [(f"guide {k}", p) for p in _arc(q.r, y, q.a0, q.a1)]
+        th_in = rv.onto if rv.onto is not None else math.pi / 4
+    else:
+        # the lead: off the drum's top towards the lead sheave, onto it, over its top to the +x side
+        # where the lead touches the lead sheave, seen from the drum (two rounds: each tangent depends on the other)
+        th_in = tangent_in(R, (dh[0], dh[2]))
+        for _ in range(3):
+            t_head = np.array([R * math.cos(th_in), R * math.sin(th_in)])           # head frame (x, z)
+            th_out = tangent_out(rd, (hd[0] + t_head[0], hd[2] + t_head[1]))
+            t_drum = np.array([rd * math.cos(th_out), rd * math.sin(th_out)])         # drum frame
+            th_in = tangent_in(R, (dh[0] + t_drum[0], dh[2] + t_drum[1]))
+        out.append(("drum", np.array([t_drum[0], side * rv.drum_y if rv.ropes > 1 else hy[0], t_drum[1]])))
     out += [("head", p) for p in _arc(R, hy[0], th_in, 0.0)]
     hi, bi = 0, 0
     for i in range(1, rv.falls + 1):
@@ -186,8 +257,12 @@ def path(rv: Reeving, drum_in_head, head_in_drum, drum_out: float | None = None)
                 out += [("head", p) for p in _arc(R, hy[hi], math.pi, 0.0)]
                 bi += 1
             else:                                         # even falls: the dead end on the head
-                out.append(("head", np.array([-R, hy[-1] + rv.head_pitch, 0.0])))
+                out.append(("head", np.array([-R, hy[-1] + dead, 0.0])))
     return out
+
+
+def _in(v: float, most: float) -> float:
+    return max(-abs(most), min(abs(most), float(v)))
 
 
 def falls_of(points) -> int:
@@ -200,9 +275,9 @@ def falls_of(points) -> int:
 
 
 def sheave_list(rv: Reeving) -> list:
-    """(frame, y, rope radius) of every sheave: the head's, then the block's."""
-    return ([("head", float(y), rv.head_r) for y in ys(rv.head, rv.head_pitch)]
-            + [("block", float(y), rv.block_r) for y in ys(rv.block, rv.block_pitch)])
+    """(frame, y, rope radius) of every sheave, both ropes': the head's, then the block's."""
+    return ([("head", float(y), rv.head_r) for y in ys(rv.ropes * rv.head, rv.head_pitch)]
+            + [("block", float(y), rv.block_r) for y in ys(rv.ropes * rv.block, rv.block_pitch)])
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -230,13 +305,23 @@ def drum_table(rv: Reeving, hmax: float, dead_turns: float = 3.0) -> DrumTable:
     hmax = max(float(hmax), 1e-3)
     d = rv.rope_d
     w0 = rv.falls * hmax + dead_turns * 2 * math.pi * (rv.drum_r + d / 2.0)
-    layers = 1
-    path_ = None
-    while layers <= 60:
-        path_ = S.wind(drum_spool(rv, layers))
-        if S.capacity(path_) >= w0:
+    # the fewest layers that hold it, looked for from a guess (task 0833e: a drum of 15 layers wound anew for each of them
+    # took 7 s): one layer's rope is about its turns round its middle
+    layers, held = 1, 0.0
+    while layers < 60:
+        held += max(1.0, rv.drum_w / d) * 2 * math.pi * (rv.drum_r + d * (0.5 + 0.9 * (layers - 1)))
+        if held >= w0:
             break
         layers += 1
+    path_ = S.wind(drum_spool(rv, layers))
+    while layers > 1 and S.capacity(path_) >= w0:
+        less = S.wind(drum_spool(rv, layers - 1))
+        if S.capacity(less) < w0:
+            break
+        layers, path_ = layers - 1, less
+    while layers < 60 and S.capacity(path_) < w0:
+        layers += 1
+        path_ = S.wind(drum_spool(rv, layers))
     p_hi = rv.falls * hmax
     pts = S.breaks(path_, w0, 0.0, p_hi)
     if len(pts) > 400:                                    # many layers: thin out (the angle is linear between)

@@ -17,6 +17,7 @@ Area: model, app
 - **`Area:`** one or more names of `python3 tools/notes.py` (the files in `docs/dev/`). Forgotten: the notes are still found
   by name and by word, and `notes.py` says so; nothing goes red.
 - A note starts with `- ` and its module's name (or the lesson) in bold: that is how it is found.
+  A list of files (`core/x.py    what it is`), in a code block or not, is read too; write the folder in front of the name.
 - **A note of an older task that is no longer true:** correct it where it stands (`notes.py` prints file and line).
 - Your branch still added lines to section 3 or 8 of the old, long `CLAUDE.md` and now conflicts: take `main`'s version
   (`git checkout --theirs CLAUDE.md` while you merge `main` into your branch), put your lines here, `git add` both. Only a
