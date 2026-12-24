@@ -9,6 +9,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
+task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
+task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
+task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
+task 0859f · claude/nice-feynman-s3ckyv · 5959389390f6b9a3df8efa606f902010701093d4 · run 51458088182 · no version · queued 24 Dec 00:43
+task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
 task 0856e · claude/gracious-cerf-kczixn · 3a22a4b3e81baa54710f8fadf605a913e156ef17 · run 51467953379 · queued 24 Dec 00:40
 task 0863e · claude/quirky-meitner-ixrqe1 · 83c0abb18a1705ddf2eb13358993603cbdb96e33 · run 51459752028 · queued 24 Dec 00:50
 task 0873a · claude/blissful-galileo-iauq7y · 3a06c3c26409e2b5a3318b2eda184b881a309f74 · run 51467752671 · queued 24 Dec 01:15
@@ -17,16 +22,10 @@ task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48
 
 ## On the train
 
-train 0.2.662 · train/0.2.662 · 75eed6ad3849171271bb03531903078547cde889 · tasks 0834c, 0868b, 0870c, 0859f, 0852j · started 24 Dec 02:25 · re-runs 1
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 00:24
-task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
-task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
-task 0859f · claude/nice-feynman-s3ckyv · 5959389390f6b9a3df8efa606f902010701093d4 · run 51458088182 · no version · queued 24 Dec 00:43
-task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
+next train: at most 2 tasks (a red train named no task)
 
 ## Left the train
 
-- 23 Dec 12:53 task 0837b sent back: a conflict with main in fresing_render/blender/outdoor_looks.py – merge main into your branch, push, queue again
 - 23 Dec 12:53 task 0840b waits for the next train: a conflict with task(s) 0820a, 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
 - 23 Dec 13:21 train no version (tasks 0820a, 0859a, 0861a, 0862a) red in run 51326269976 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 2
 - 23 Dec 13:48 train no version (tasks 0820a, 0859a) red in run 51331969898 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 1
@@ -56,3 +55,4 @@ task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af
 - 24 Dec 01:51 train 0.2.661 (tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c) red in run 51472597851 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 3
 - 24 Dec 02:24 train 0.2.661 landed on main: tasks 0869a, 0837b, 0873b (01bfe4b)
 - 24 Dec 02:25 task 0856e waits for the next train: a conflict with task(s) 0834c, 0868b, 0870c in CLAUDE.md, which are not on main yet
+- 24 Dec 02:50 train 0.2.662 (tasks 0834c, 0868b, 0870c, 0859f, 0852j) red in run 51482991762 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_chain_make.py::test_eight_tracks_and_a_chain_run_within_five_milliseconds_a_picture, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 2
