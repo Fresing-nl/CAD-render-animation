@@ -124,6 +124,19 @@ def test_a_slider_stops_at_the_last_place_all_reach_and_says_which(scene):
     assert all(abs(v) < 1e-9 for v in PL.values(scene, gang).values())
 
 
+def test_a_hair_past_the_end_is_the_stop_not_a_problem(scene, monkeypatch):
+    """A slider stops up to TOL past the end; on Windows the rounding put it a hair further: "0 mm past the end of its stroke"."""
+    table = two(scene)[1]
+    table.tilt_x = 1.4
+    update()
+    for m in (-PL.P.TOL, -1.2 * PL.P.TOL, -2 * PL.P.TOL):
+        monkeypatch.setattr(PL, "margin", lambda _s, _i, m=m: (m, "TRI.2"))
+        text, bad = PL.state_words(scene, table)
+        assert text.startswith("Stops here") and not bad, (m, text)
+    monkeypatch.setattr(PL, "margin", lambda _s, _i: (-0.005, "TRI.2"))
+    assert PL.state_words(scene, table) == ("'TRI.2' is 5 mm past the end of its stroke", True)
+
+
 def test_a_stroke_typed_later_counts_at_once(scene):
     gang, _table = two(scene)
     c = cylinders.find(scene, "LEG.4")

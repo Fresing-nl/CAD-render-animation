@@ -892,7 +892,7 @@ def state_words(scene, item) -> tuple:
     if why:
         return why, True
     m, name = margin(scene, item)
-    if m < -P.TOL:
+    if m < -4 * P.TOL:                                      # a slider stops within TOL of the end: rounding is not a problem
         return f"'{name}' is {P.mm(-m)} past the end of its stroke", True
     if item.uid in SAID:
         return SAID[item.uid], False
