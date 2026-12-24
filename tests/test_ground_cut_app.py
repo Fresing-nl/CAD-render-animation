@@ -315,3 +315,84 @@ def test_the_example_is_the_makers_model():
     with open(MODEL, "rb") as a, open(os.path.join(os.path.dirname(HERE), "fresing_render", "data", X.MODEL), "rb") as b:
         assert a.read() == b.read()
     assert math.isclose(m.TILT, 58.0) and "ground_cut" in sys.modules[C.__name__].__name__
+
+
+
+def test_a_halls_walls_stay_whole_above_the_ground(sc):
+    """An opening that runs through a wall takes its foot, not the wall."""
+    from fresing_render.blender import maker_workshop
+    maker_workshop.set_up_test(sc, os.path.join(HERE, "data"))
+    bpy.context.view_layer.update()
+    s = C.settings(sc)
+    s.where, s.slot, s.front, s.wide = "LINE", "TYPED", "PIT", 3.0
+    s.start, s.end, s.length = (-60.0, 0.5), (60.0, 0.5), 110.0
+    s.slot_deep, s.slot_wide = 1.0, 0.5
+    s.on = True
+    walls = [ob for ob in sc.objects if str(ob.get("fr_ws_part", "")).startswith("wall")]
+    assert walls
+    dg = bpy.context.evaluated_depsgraph_get()
+    met = 0
+    for ob in walls:
+        raw = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
+        now = np.array([ob.matrix_world @ v.co for v in ob.evaluated_get(dg).data.vertices])
+        assert len(now) and now[:, 2].max() == pytest.approx(raw[:, 2].max(), abs=1e-3), ob.name
+        area = [sum(f.area for f in me.polygons) for me in (ob.data, ob.evaluated_get(dg).data)]
+        assert area[1] > area[0] - 14.0, ob.name
+        met += ob.modifiers.get(D.MOD) is not None and abs(area[1] - area[0]) > 0.01
+    assert met
+    assert not any(ob.modifiers.get(D.MOD) for ob in sc.objects if str(ob.get("fr_ws_part", "")).startswith("lamp"))
+
+
+def test_round_a_bend(sc):
+    """The machine turns 90 degrees over 20 m: the opening bends along and stays behind the cable."""
+    X.add_joints(sc)
+    world.apply(sc, sc.fresing)
+    X.set_up(sc)
+    root = named(sc, "TRENCHER.ASM")
+    while root.parent is not None:
+        root = root.parent
+    a = X.add_animation(sc, 2.0)
+    animation.bake(sc, a)
+    root.rotation_mode = "XYZ"
+    home, r = root.location.copy(), 13.0
+    for f in range(sc.frame_start, sc.frame_end + 1):
+        t = math.pi / 2 * (f - sc.frame_start) / (sc.frame_end - sc.frame_start)
+        root.location = home + type(home)((r * math.sin(t), r - r * math.cos(t), 0))
+        root.rotation_euler = (0, 0, t)
+        root.keyframe_insert("location", frame=f)
+        root.keyframe_insert("rotation_euler", frame=f)
+    C.refresh(sc)
+    line = C._PLANS[sc.session_uid].line
+    assert 8 < line.turned() < 20 and line.length > 25
+    for f in (30, 45):
+        sc.frame_set(f)
+        n = numbers(sc)
+        assert n["s1"] - n["s0"] == pytest.approx(11.0, abs=0.05)
+        q = line.to_su(np.array(named(sc, "TRENCHER.ASM").matrix_world.translation[:2])[None])[0]
+        assert n["s0"] - 3 < q[0] < n["s1"] + 6
+        for ob in soil_draw_floors(sc):                                       # (all of it is gone, and nothing else)
+            k = ob.matrix_world.to_scale()
+            whole, left = (sum(f.area for f in me.polygons if abs(f.normal.z) > 0.9) * k.x * k.y
+                           for me in (ob.data, ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data))
+            wide = n["front"] - n["back"]
+            assert whole - left == pytest.approx(11.0 * wide * (1 + 0.5 * (n["front"] + n["back"]) / line.turned()), rel=0.1) or \
+                whole - left == pytest.approx(11.0 * wide * (1 - 0.5 * (n["front"] + n["back"]) / line.turned()), rel=0.1)
+
+
+def test_plants_on_the_opening_go(sc):
+    from fresing_render.blender import maker_scatter
+    maker_scatter.set_up_test(sc)
+    X.add_joints(sc)
+    X.set_up(sc)
+    assert film(sc) == []
+    sc.frame_set(48)
+    obs = [ob for ob, how in C.surfaces(sc) if how == "POINTS"]
+    assert obs and all(ob.modifiers.get(D.MOD) for ob in obs if len(ob.data.vertices))
+    dg = bpy.context.evaluated_depsgraph_get()
+    n = numbers(sc)
+    line = C._PLANS[sc.session_uid].line
+    for i in dg.object_instances:                                             # (nothing grows in the air over the pit)
+        if not i.is_instance or i.parent is None or i.parent.original not in obs:
+            continue
+        s, u = line.to_su(np.array(i.matrix_world.translation[:2])[None])[0]
+        assert not (n["s0"] + 0.02 < s < n["s1"] - 0.02 and n["back"] + 0.02 < u < n["front"] - 0.02)

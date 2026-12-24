@@ -119,7 +119,7 @@ def way(points, facing=(1.0, 0.0), step: float = STEP) -> Line:
         return Line([(0.0, 0.0), tuple(f)])
     total = float(np.hypot(*(p[1:] - p[:-1]).T).sum()) if len(p) > 1 else 0.0
     step = max(step, total / MOST)
-    kept = [p[0]]
+    kept, back = [p[0]], [p[0]]                                       # its way, and how it goes back over it
     head = None
     for q in p[1:]:
         d = q - kept[-1]
@@ -127,9 +127,15 @@ def way(points, facing=(1.0, 0.0), step: float = STEP) -> Line:
         if far < step:
             continue
         d = d / far
-        if head is not None and float(d @ head) < 0.0:               # (it goes back over ground it has been on)
+        if head is not None and float(d @ head) < 0.0:               # back over ground it has been on …
+            if float(np.hypot(*(q - back[-1]))) >= step:
+                back.append(q)
+                if len(back) > len(kept):                             # … farther than it had come: that is its way
+                    kept, back = back, [q]                            # (a tool's foot swings back while it is lowered)
+                    head = (kept[-1] - kept[-2]) / float(np.hypot(*(kept[-1] - kept[-2])))
             continue
         kept.append(q)
+        back = [q]
         head = d
     if len(kept) < 2:
         return Line([kept[0], kept[0] + f])
@@ -188,8 +194,8 @@ def digging(line: Line, s_at, tops, hull, places) -> tuple:
         now = np.interp(s_at, x, z, left=np.inf, right=np.inf)
         if len(x) == 1:
             now[int(np.argmin(np.abs(s_at - x[0])))] = z[0]
-        if was is not None and x[0] - was[0] > step:                  # a quick machine: what lies between two pictures
-            n = int(min(math.ceil((x[0] - was[0]) / step), 400))
+        if was is not None and x[0] - was[0] > step / 8.0:            # what lies between two pictures: its lowest corner
+            n = int(min(math.ceil((x[0] - was[0]) / (step / 8.0)), 400))   # comes by every station
             for f in (np.arange(1, n) / n):
                 now = np.minimum(now, np.interp(s_at - (1 - f) * (was[0] - x[0]), x, z + (1 - f) * (was[1] - z.min()),
                                                 left=np.inf, right=np.inf))

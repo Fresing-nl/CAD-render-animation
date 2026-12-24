@@ -31,6 +31,7 @@ MOD = "FR ground cut"              # the modifier on what is cut
 VERSION = 1
 NUMS = ("s0", "s1", "back", "front", "bench", "stations", "step", "first", "columns", "u0", "du", "tool", "reach")
 ROWS = 260                         # pieces along the bench and the floor
+OVER = 0.4                         # m: so far over the ground the cut goes
 LIP = 0.012                        # m: water is cut this far before the soil
 
 
@@ -310,7 +311,8 @@ def _least(b: B, sides):
 
 
 def _solid(b: B, r: Read, geo_line, gi):
-    """The cut as a solid, for floors of a few big faces: a strip along the line, 200 m high."""
+    """The cut as a solid, for floors of a few big faces: a strip along the line, from deep down to just over the ground (a
+    hall's walls stay whole above it)."""
     grid = b.new("GeometryNodeMeshGrid")
     grid.inputs["Size X"].default_value = grid.inputs["Size Y"].default_value = 1.0
     grid.inputs["Vertices X"].default_value, grid.inputs["Vertices Y"].default_value = 81, 2
@@ -320,7 +322,9 @@ def _solid(b: B, r: Read, geo_line, gi):
     flat = b.place(grid.outputs[0], r.at(r.along(s), s, u, -100.0))
     ext = b.new("GeometryNodeExtrudeMesh")
     b.links.new(flat, ext.inputs["Mesh"])
-    b.put(ext.inputs["Offset"], b.xyz(0.0, 0.0, 200.0))            # (a typed one is not used: unlinked it is the normal)
+    over = b.math("ADD", r.ground(s, u), b.math("ADD", OVER, b.math("MULTIPLY", b.math("ABSOLUTE", u), 0.05)))
+    b.put(ext.inputs["Offset"], b.xyz(0.0, 0.0, b.math("ADD", over, 100.0)))    # (a typed one is not used: unlinked it
+    #                                                                              is the normal)
     ext.inputs["Individual"].default_value = False
     flip = b.new("GeometryNodeFlipFaces")
     b.links.new(flat, flip.inputs[0])

@@ -110,6 +110,8 @@ def ground(scene) -> tuple:
     bed = surroundings.seabed_z(scene)
     if bed is not None and kind != "BED":
         return (lambda x, y: np.full(np.shape(x), float(bed) + lift)), "SEABED"
+    if not live and any(ob.get("fr_ws_part") and not ob.hide_render for ob in soil_draw._floors(scene)):
+        return (lambda x, y: np.zeros(np.shape(x))), "FLOOR"          # (the workshop drawn in the maker stands on 0)
     z = float(soil.settings(scene).level) + lift if live else surroundings.floor_height(scene)
     return (lambda x, y: np.full(np.shape(x), float(z))), "BED" if live else "FLOOR"
 
@@ -592,12 +594,14 @@ def surfaces(scene) -> list:
     return [(ob, how) for ob, how in out if ob is not None and ob.type == "MESH"]
 
 
-def _near(p: Plan, ob, reach: float) -> bool:
+def _near(p: Plan, ob, how: str, reach: float) -> bool:
     """Can the opening ever reach this object? (Only what stays where it is, and is small, is left out.)"""
     if not len(ob.data.vertices) or any(m.type == "NODES" and m.name != D.MOD for m in ob.modifiers) or ob.constraints:
         return True
     M = soil_draw._stands(ob)
     b = np.array([tuple(c) for c in ob.bound_box]) @ M[:3, :3].T + M[:3, 3]
+    if b[:, 2].min() > float(p.top.max()) + D.OVER + 0.05 * reach and how == "COARSE":
+        return False                                                  # (a lamp, a roof)
     lo, hi = b[:, :2].min(0), b[:, :2].max(0)
     q = np.clip(p.line.at(p.at), lo, hi)
     return bool((np.hypot(*(q - p.line.at(p.at)).T) < reach).any())
@@ -619,7 +623,7 @@ def dress(scene, obs=None, everything: bool = False) -> int:
     for ob, how in surfaces(scene):
         if obs is not None and ob not in obs:
             continue
-        if not _near(p, ob, reach):
+        if not _near(p, ob, how, reach):
             _off(ob)
             continue
         if how in ("POINTS", "PIECES"):
