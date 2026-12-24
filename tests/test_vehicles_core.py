@@ -21,7 +21,7 @@ def baked(**kw):
 
 
 SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"},
-          *({"kind": "van", "design": "van_" + i} for i in ("city", "medium", "large", "large_old", "electric", "old")))          # 0836e1
+          *({"kind": "van", "design": i} for i in ("van_city", "van_medium", "van_large", "van_large_old", "van_electric", "van_old")))    # 0836e1
 
 
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
