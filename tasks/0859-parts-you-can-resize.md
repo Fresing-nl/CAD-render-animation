@@ -140,7 +140,7 @@ making them 1.9 s, another number of holes 1.6 s, a single screw 1.5 s (Blender'
 nuts and washers; 24 x M30 studs 29,568.
 
 **Tested:** `core.parts.check --step` clean for all ten kinds; 99 new tests, 4 of them in Blender (bolts put into a leaning flange from its own round
-faces; every screw of a set turns out about its own middle). One `[full run]`, green the first time (51681424021, 14.1 min).
+faces; every screw of a set turns out about its own middle). Two `[full run]`s, both green (51681424021, 51684268545): the second for the `check.py` line, found after the first. Together with 0859b's branch: 532 parts tests pass.
 
 **Left open**
 - How thick the clamped parts are is the button's to find (0859b); the function takes the number.
