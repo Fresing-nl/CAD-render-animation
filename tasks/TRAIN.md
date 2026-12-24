@@ -19,7 +19,7 @@ task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48
 
 ## On the train
 
-train 0.2.662 · train/0.2.662 · ffc01df6dea3ce9935cb25cf36a865c8babf9f4f · tasks 0868b · started 24 Dec 04:49
+train 0.2.662 · train/0.2.662 · ffc01df6dea3ce9935cb25cf36a865c8babf9f4f · tasks 0868b · started 24 Dec 04:49 · re-runs 1
 task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
 
 ## Left the train
