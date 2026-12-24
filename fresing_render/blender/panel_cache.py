@@ -125,6 +125,17 @@ def film_camera(scene):
     return _kept("film_camera", scene, find)
 
 
+def work_lights(scene) -> list:
+    """``weather_sky.work_lights`` kept per file state (14 ms a redraw on a 25,000-part ship)."""
+    from . import weather_sky
+    try:
+        return [o for o in _kept("work_lights", scene, lambda: weather_sky.work_lights(scene))
+                if o.get(weather_sky.WORK_TAG) is not None]
+    except ReferenceError:                              # one was freed since: look again
+        _C.pop("work_lights", None)
+        return _kept("work_lights", scene, lambda: weather_sky.work_lights(scene))
+
+
 def joint_parts(scene, j) -> list:
     """The parts joint ``j`` moves, riders too (``joint_show.joint_parts``), kept per file state."""
     from . import joint_show

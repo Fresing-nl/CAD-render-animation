@@ -159,13 +159,13 @@ def light_count(scene) -> int:
 
 
 def _work_lights(layout, context) -> None:
-    from . import weather_sky
+    from . import panel_cache
     scene = context.scene
     n = light_count(scene)
     body = fold(layout, "fr_weather_work", f"Work lights ({n})" if n else "Work lights", "LIGHT_SPOT")
     if not body:
         return
-    lights = weather_sky.work_lights(scene)            # the fold is open: the lights themselves
+    lights = panel_cache.work_lights(scene)            # the fold is open: the lights themselves (kept: task 0875a)
     wrap(body, context, "Select a part (a lamp on the machine), then make it a light:")
     row = body.row(align=True)
     row.operator("fresing.work_light_add", text="Spot", icon="LIGHT_SPOT").kind = "SPOT"
