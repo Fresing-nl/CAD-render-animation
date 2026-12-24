@@ -67,9 +67,10 @@ def active(scene):
 
 def owner_of(item):
     """The lead motion a row belongs to (from the row's path: fresing.lead_motions[3].rows[0])."""
+    from . import item_path
     scene = item.id_data
     try:
-        path = item.path_from_id()
+        path = item_path.path_of(item)
     except (ValueError, AttributeError):
         return None
     if not path.startswith("fresing.lead_motions["):
@@ -692,8 +693,9 @@ def stop_item_renamed(stop) -> None:
     old = stop.get("_old_name", "")
     new = stop.name
     stop["_old_name"] = new
+    from . import item_path
     try:
-        path = stop.path_from_id()
+        path = item_path.path_of(stop)
     except (ValueError, AttributeError):
         return
     if not path.startswith("fresing.lead_motions["):

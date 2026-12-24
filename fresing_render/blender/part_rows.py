@@ -528,9 +528,10 @@ def _address(owner):
     """Where ``owner`` lives, as names: (bpy.data list, ID name, path inside the ID). A Python reference to an item
     of a collection property is freed with no warning when that collection changes (a cable's contacts removed or
     added) – reading it then crashes Blender (exit 139 in ui_test_paths.py) – so the picture keeps names only."""
+    from . import item_path
     idb = owner.id_data
     try:
-        path = owner.path_from_id()
+        path = item_path.path_of(owner)          # (never Blender's search over every row of the scene: task 0875a)
     except (ValueError, AttributeError):
         path = ""
     return _ID_LISTS.get(getattr(idb, "id_type", ""), ""), idb.name, path

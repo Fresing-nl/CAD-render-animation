@@ -434,7 +434,8 @@ def set_axle(rig, i: int, **values) -> None:
 
 def axle_of(item) -> tuple:
     """(rig, number) of a row of ``rig.axles``: where it stands in the project."""
-    path = item.path_from_id()                          # fresing.vehicle_rigs[0].axles[1]
+    from . import item_path
+    path = item_path.path_of(item)                      # fresing.vehicle_rigs[0].axles[1]
     a, b = path.split("vehicle_rigs[", 1)[1].split("].axles[", 1)
     return item.id_data.fresing.vehicle_rigs[int(a)], int(b.rstrip("]"))
 

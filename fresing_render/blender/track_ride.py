@@ -631,7 +631,8 @@ def clear_pivot(scene, rig, i: int) -> None:
 
 def row_of(item) -> tuple:
     """(rig, number) of a row of ``rig.sets``."""
-    path = item.path_from_id()                                   # fresing.track_rides[0].sets[1]
+    from . import item_path
+    path = item_path.path_of(item)                               # fresing.track_rides[0].sets[1]
     a, b = path.split("track_rides[", 1)[1].split("].sets[", 1)
     return item.id_data.fresing.track_rides[int(a)], int(b.rstrip("]"))
 
