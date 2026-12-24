@@ -70,7 +70,7 @@ From `tasks/0616/ship_cranes.py` and its tests:
 
 # 0858b – Kinds and set-up (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (24 Dec) · **Branch:** `claude/funny-mccarthy-1nwp28`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (24 Dec) · **Branch:** `claude/funny-mccarthy-1nwp28`
 **Area:** `core/lifting_setup.py`, `core/lifting_library.py`, `blender/lifting.py` (whose crane it is), `ops_lifting_make.py`, `ui_lifting_make.py`, `props.py` (adds), `fields.json`, tests, tour, PC check, guide. **Not:** the rope and its falls (0833e), the hook riding the ship (0858d), the plan's rows (0858e), sample cranes (0858c)
 
 Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
@@ -87,6 +87,35 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
 **Done when:** an A-frame at the stern and a knuckle-boom at the side of the app's own work vessel, set up with clicks, moving with her in the waves · tour set, guide · the note `tasks/0858/SETUP-API.md` for c, d, f · `[full run]`, report, queued.
 
 **Public repository:** the app's own ship with cranes only. No cable-lay equipment on her (CLAUDE.md section 6).
+
+**Report** (0858b, 24 Dec 2026, Opus · High: right – many modules at once and a tester who found much; web machine, 4 cores)
+- **What there is:** all seven points of the brief, on the app's own work vessel and in a ship's own model. How c, d and f use it:
+  `tasks/0858/SETUP-API.md`. New modules: `tasks/layout/0858b.md`.
+- **Measured:** the A-frame's hook stays level within 0.0 mm over 60° of tilt with Hold on (0.07 mm between the frames of a film); its place
+  against a hand sum within 0.2 mm; both cranes move with the vessel within 0.00 mm; 0 clashes in the new tour sets. Dragging a
+  crane with the ground drawing on takes as long as on `main` (5.4 against 5.6 ms a step).
+- **Choices made here:**
+  - Whose crane it is is asked, never stored twice. The stern is read from the ship's shape (her narrow end is the bow), so the angles
+    turn with her; Weather & time > Bow corrects it.
+  - Areas nearer than 15° that come from one thing are one area. Another A-frame counts over its whole tilt.
+  - A tilt table's columns go by their names; an unknown name is refused.
+  - A crane of the ship's own model has no Condition of its own: she wears as a whole.
+  - A crane put down on the water beside the scene's one vessel gets Vessel motion's mark "Still".
+  - Set up a crane… can pick the crane's own winch drum (all kinds), and the rope is drawn from there.
+- **Independent tester** (a subagent that did not write the code; `tests/test_deck_cranes_independent.py`, undo in a real Blender in
+  `tests/deck_cranes_undo_child.py`): **ten faults**, all fixed, its cases stay as tests. The worst: a table with wave-height columns was
+  read as "while tilting"; Remove on the ship took one crane off the plan and left her; Hook to here and Propose put the hook
+  into the sheave and said ok; a click on the ship's own deck went through it; a ship turned by 90° kept the old angles. One of its
+  tests was changed: Condition is gone from that box, so it checks that. **The fixes were not given to it again.** It did not try
+  the PDF plan, a multi-crane lift with a ship's own crane or the 3D page: worth a look by the second AI.
+- **Rare undo crash:** being looked into (filled in when the runs end).
+- **Real app:** `tools/ui_test_deck_cranes.py` (11 checks: every A-frame step drawn, a crane clicked onto the deck, Ctrl+Z).
+- **Runs:** full run 51667437278 going (filled in when it ends).
+- **Open:**
+  - The crane's own drum part stands still; the rope drawn on it turns with the hoist, not with the payout (0858d).
+  - A pedestal drawn in one piece with a hull stays the ship's: the clearance check then calls the hull the nearest thing.
+  - Wave height shows in the project's length unit ("1000 mm"). The two test cranes are not in the app's Place list (0858c brings some).
+  - After Remove, a crane of the ship's own model keeps its joints and cylinders; they must go before it is set up again (the app says so).
 
 ---
 
