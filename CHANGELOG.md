@@ -5,6 +5,39 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.667 – 24 Dec 2026 – Big woods stay quick (0819) · Drive it yourself (0846d) · The ground stays under the wheels, the quay stays where it is (0866b)
+
+### Big woods stay quick (task 0819)
+
+- **Surroundings maker, Outdoor**: a big site with very many trees and bushes (wider than 500 m, more than about 60,000
+  plants) turns much faster in the 3D view, and a picture of a very large wood needs much less memory. Far away a few trees stand for
+  many, each a little wider: the wood looks the same up to the horizon. It switches itself on; there is nothing to set.
+- Woods in a picture no longer stop 2 km from the camera: they go on to the edge of the ground.
+- Clicking on a machine in front of a big wood is quicker too.
+- A small site looks and works exactly as before, and nothing of this is stored in your project.
+- The PC check **Heavy** has a new line: a million plants, walked through and rendered.
+
+### Drive it yourself (task 0846d)
+
+- **4 Motion > Drive along a path > Drive it yourself…**: drive a machine, a vehicle or a prop with the arrow keys; the view goes
+  with it, from behind or from above (C). Space stops, Shift is slow, Backspace takes the last 5 seconds back, Enter keeps the
+  drive, Esc throws it away. The keys stand on the screen.
+- A drive you kept plays exactly as you drove it, with the machine leaning on the ground as it did.
+- **Takes**: drive it as often as you like and pick the best one from the list. **Drive again from here…** (right click on the line)
+  drives only a stretch again.
+- **Boom, forks, doors while it drives**: press the number of a lead motion, then hold R or F. The film moves it at the same moments.
+- A very big machine is drawn simpler while you drive, so the view stays quick.
+
+### The ground stays under the wheels, the quay stays where it is (task 0866b)
+
+- **5 Scene & Render > Background & surroundings**: drive a car or truck and then pick a background: the ground now touches
+  the tyres. Before, there was 8 to 22 cm of air under them on the Quayside, the Sky and in the halls. The same for a
+  turned drum or a boom at an angle.
+- A background that stands stays where it is: changing **Things around**, **Detail** or another setting no longer moves the
+  quay along with a vehicle that drove away. **Fit surroundings to the model** (under **More**) moves it, or picking the
+  background again.
+- An older project opens as you left it. If it has a gap under the tyres, click **Fit surroundings to the model** once.
+
 ## 0.2.666 – 24 Dec 2026 – The real sun for a place and a date (0863e) · A model for your 3D printer that moves (0871)
 
 ### The real sun for a place and a date (task 0863e)

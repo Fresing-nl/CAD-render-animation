@@ -1750,7 +1750,7 @@ def heavy_plants(ctx):
     return "; ".join(out)
 
 
-@line("heavy.big_woods", "Big woods: a million plants on 2.6 x 2.6 km, walked through and rendered", "next", (H,),
+@line("heavy.big_woods", "Big woods: a million plants on 2.6 x 2.6 km, walked through and rendered", "0.2.667", (H,),
       expected=150,
       what="A terrain of 2.6 x 2.6 km overgrown with trees, conifers and bushes (about a million plants; scaled down 0.7 x 0.7 km "
            "with about 70,000). How long the plants take, how long the 3D view's squares of far woods take to be made, the "

@@ -6798,7 +6798,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "next",
+"changed": "0.2.667",
 "workspaces": [
 "cnc",
 "offshore",
@@ -10137,7 +10137,7 @@
 "motion.drive_live"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.667",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -10165,7 +10165,7 @@
 "motion.drive_live"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.667",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

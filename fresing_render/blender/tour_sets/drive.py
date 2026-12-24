@@ -13,7 +13,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 DRIVE_ANIM = "Trolley drives"
 
 
-@tour_set("drive", "Drive along a path", "test_crane_a.step", added="0.2.652", order=617)
+@tour_set("drive", "Drive along a path", "test_crane_a.step", added="0.2.652", changed="0.2.667", order=617)
 def build_drive(b: Build):
     """Task 0846c: the trolley's path with a stop and a speed dot, and its Drive step."""
     from mathutils import Vector
@@ -85,4 +85,4 @@ stop("drive_live", MOTION, "drive", "Drive it yourself: five things",
      "Press Drive it yourself… and try: 1. the arrow keys – the view goes with the trolley, its keys light up on the screen; "
      "2. Shift for slow, Space to stop; 3. C to look from above, the mouse wheel for nearer; 4. Backspace – the last 5 s never "
      "happened; 5. Enter – the panel lists Drawn path and Take 1: click one, then Build & play. Esc throws a drive away.",
-     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="next", check=_check_drive_live, order=989)
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="0.2.667", check=_check_drive_live, order=989)

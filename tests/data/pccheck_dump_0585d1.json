@@ -2062,7 +2062,7 @@
   {
    "id": "motion.drive_live",
    "title": "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again",
-   "since": "next",
+   "since": "0.2.667",
    "modes": [
     "full"
    ],
@@ -6642,7 +6642,7 @@
   {
    "id": "heavy.big_woods",
    "title": "Big woods: a million plants on 2.6 x 2.6 km, walked through and rendered",
-   "since": "next",
+   "since": "0.2.667",
    "modes": [
     "heavy"
    ],

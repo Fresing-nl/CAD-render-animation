@@ -2891,7 +2891,7 @@ def motion_drive(ctx):
     return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"
 
 
-@line("motion.drive_live", "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again", "next", (F,),
+@line("motion.drive_live", "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again", "0.2.667", (F,),
       requires=("import.crane",),
       what="Made arrow keys drive the tool trolley: Enter keeps it as Take 1 beside the drawn path, Build plays it exactly as "
            "driven; a stretch driven again is Take 2; Esc puts everything back; also with the stand-in a big machine gets",
