@@ -288,11 +288,14 @@ PLACES = {
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),
+    B + "name_sheet.py": row("The names on the time line's bars, drawn from one white sheet (task 0856c)", "on the time line", "no",
+        FINE, "Takes its colour from the caller (anim_bars.ink)."),
     B + "anim_bars.py": row("Step bars on the time line: GREY (0.52,0.52,0.52,0.50) l.33, selected = app base 0.70 (l.217-220), "
         "hover outline white 0.9 (l.265), handles white 0.55 / 0.30 (l.262), names white 0.95 (l.292), hint 0.85 grey (l.307)",
         "on the time line", "yes", ASKS,
         "Task 0549a P3: asks ui_colours (Dark unchanged). Was: Half see-through grey bars come out light on a light time line and the white names on them fail; the hint has no "
-        "backing. Text / handles / outline from the ground (dark on light), bars on the time line's own grey."),
+        "backing. Text / handles / outline from the ground (dark on light), bars on the time line's own grey. Task 0856c: "
+        "States' track colours asked with pick(ground, TRACK_DARK, TRACK_LIGHT)."),
     B + "lead_strip.py": row("Lead motion bars in Edit lead motions… (0572c): bars grey 0.40 / 0.50, picked = app base, "
         "red when two fight; on the ground: hint / scale text 0.80 / 0.75, outline white 0.35, pauses white 0.05",
         "on the Text editor's ground", "no", ASKS,

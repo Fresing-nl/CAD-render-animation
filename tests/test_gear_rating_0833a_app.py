@@ -613,17 +613,20 @@ def test_window_list_and_plan_on_random_loads(registered, seed, monkeypatch):
         g, at, size, mass, cont, cog, axes = _random_case(rng)
         if LS.problems(g, len(at), solving=True):
             continue
-        GN.STATE["rated_for"] = None                    # (not worked out again at each step of the set-up below)
-        ld.rig_state, ld.rig_result = "NONE", ""
-        ld.box.data.clear_geometry()                    # the same box object with another size
-        x, y, z = size[0] / 2, size[1] / 2, size[2]
-        ld.box.data.from_pydata([(sx * x, sy * y, h) for h in (0.0, z) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
-                                [], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-        ld.mass_t, ld.contingency = mass, cont
-        BL.ensure_marker(sc, ld).location = Vector((cog[0], cog[1], 0.5))
-        _set(ld, g, at, size, axes)
-        for p in ld.points:
-            p.length = 0.0                              # (as a hole just picked; else the last load's lengths count)
+        # Task 0867: every property set below would rate the half-made set again (313 ratings for 40 cases, most of
+        # the test's minutes). The window is asked afterwards.
+        with monkeypatch.context() as held:
+            held.setattr(RT, "again", lambda: None)
+            ld.rig_state, ld.rig_result = "NONE", ""
+            ld.box.data.clear_geometry()                    # the same box object with another size
+            x, y, z = size[0] / 2, size[1] / 2, size[2]
+            ld.box.data.from_pydata([(sx * x, sy * y, h) for h in (0.0, z) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                                    [], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+            ld.mass_t, ld.contingency = mass, cont
+            BL.ensure_marker(sc, ld).location = Vector((cog[0], cog[1], 0.5))
+            _set(ld, g, at, size, axes)
+            for p in ld.points:
+                p.length = 0.0                              # (as a hole just picked; else the last load's lengths count)
         last.clear()
         _window(ld)
         placed = last.get("placed")
@@ -631,8 +634,10 @@ def test_window_list_and_plan_on_random_loads(registered, seed, monkeypatch):
             assert "not worked out on the load: " in GN.STATE["summary"] and GN.STATE["summary_state"] != "ok"
             continue                                    # a leg too short for this box: said, and no tick
         try:
-            for nid, L in zip(placed.ends, placed.lengths):
-                GW.point_of(ld, nid).length = float(L)
+            with monkeypatch.context() as held:
+                held.setattr(RT, "again", lambda: None)
+                for nid, L in zip(placed.ends, placed.lengths):
+                    GW.point_of(ld, nid).length = float(L)
             h, used = RG.solve(sc, c, ld)
         except ValueError:
             continue                                    # Hang on the hook refuses it, in words

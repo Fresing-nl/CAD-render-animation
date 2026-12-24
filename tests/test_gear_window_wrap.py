@@ -12,11 +12,14 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 
 import numpy as np
 import pytest
 
 bpy = pytest.importorskip("bpy")
+
+import steady  # noqa: E402
 
 import fresing_render  # noqa: E402
 from fresing_render.core import gear_points as GP  # noqa: E402
@@ -138,7 +141,10 @@ def test_the_hover_shows_the_closed_section_square_to_the_pipe(tmp_path, model):
     TIMES["preview first ms"] = ms[0]
     TIMES["preview ms"] = float(np.median(ms[1:]))
     print("\n0604c window preview on the test pipe (ms):", [round(x, 2) for x in ms])
-    assert np.median(ms[1:]) < GW.SLOW_MS
+    # Task 0867: not the app's own clock (27 ms twice on a busy GitHub runner, 2.4 - 5 ms here) – this thread's
+    # processor time of a whole look (ray and section), best of 5, on the yardstick of tests/steady.py
+    took, y = steady.best(lambda: GW.look(bpy.context, o, d, ld), tries=5, clock=time.thread_time)
+    assert steady.scaled(took, y) * 1000.0 < GW.SLOW_MS, (took, y)
 
 
 def test_the_hover_refuses_in_words(tmp_path, model, monkeypatch):
