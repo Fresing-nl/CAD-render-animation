@@ -23,6 +23,10 @@ fn(id="machines.ball_ends", order=885, task_ws=('animator', 'builder'), short="B
 fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
    pccheck=("joints.mechanism",), since="0.2.26", changed="0.2.597")
+fn(id="machines.loops", order=895, task_ws=('animator', 'builder'), short="Closed rings",
+   title="Closed rings: the app works out the joints that follow", family="machines", panel="FRESING_PT_loops",
+   button="fresing.loop_hold", guide="closed-rings", tour=("ring_lift",), pccheck=("joints.closed_ring",), since="0.2.665",
+   manual_estimate=("use", 3600, "bones and inverse kinematics, or every joint keyed by hand, frame by frame"))
 fn(id="machines.waycover", order=900, task_ws=('builder',), title="Way covers", family="machines", panel="FRESING_PT_waycover",
    button="fresing.waycover_make", guide="way-covers", tour=("waycover",), pccheck=("machining.waycover",),
    since="0.2.28", changed="0.2.338", workspaces=("cnc", "education"),
@@ -70,6 +74,9 @@ fn(id="machines.tracks", order=1030, task_ws=('builder',), title="Tracks and bel
 fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'builder'), title="Set up a vehicle: wheels, steering, suspension",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_setup", guide="vehicles-on-wheels",
    tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")
+fn(id="machines.vehicle_ride", order=1036, task_ws=('animator', 'builder'), title="A vehicle rides over the ground on its springs",
+   family="machines", panel="FRESING_PT_vehicles", prop="ride_firm", text="Soft – Firm", guide="vehicle-ride",
+   tour=("vehicle_ride_car", "vehicle_ride_truck"), pccheck=("motion.vehicle_ride",), since="0.2.664")
 fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator', 'builder'),
    title="Set up a tracked machine: track sets that tilt with the ground", family="machines", panel="FRESING_PT_track_sets",
    button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="0.2.662")

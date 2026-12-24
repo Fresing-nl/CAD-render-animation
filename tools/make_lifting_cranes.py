@@ -59,6 +59,7 @@ def picture(name: str, folder: str = M.BUILTIN_DIR, size=PICTURE_SIZE, samples: 
     from fresing_render.blender import build, cameras, paths
     import tempfile
     r = LR.Rigged(name, folder=folder, out=tempfile.mkdtemp(prefix="fr_lifting_"))
+    LR.one_hook(r)                    # a loader crane shows the hook on its rope, as the app does (task 0833e)
     sc = r.scene
     cab = r.data["rig"]["cables"][0]
     it = paths.add_cable(sc, cab["name"])

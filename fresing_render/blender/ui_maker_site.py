@@ -67,7 +67,7 @@ def draw_building(box, context, b) -> None:
     row.operator("fresing.site_fit", icon="TRIA_DOWN_BAR")
     row = c.row()                                        # always drawn: what the fit moved, or why the floor stays
     row.active = False
-    row.label(text="The machine stands in it: its floor stays at 0" if held
+    row.label(text=MS.held_words(scene, b) if held
               else MS.FIT_WORDS.get(b.stamp_id, "The ground under it follows its floor"))
     c = box.column(align=True)
     row = c.row(align=True)

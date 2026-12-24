@@ -70,6 +70,8 @@ class Spec:
     head_r: float = 0.0           # the head sheaves: the rope's middle, their pitch and number (the fixed point)
     head_pitch: float = 0.0
     heads: int = 0
+    dead: float = 0.0             # the rope's fixed end beside the last head sheave (0: one pitch)
+    ropes: int = 1                # two ropes: a fixed end on each side, ``sheaves`` and ``heads`` count both ropes'
 
 
 def kind_for(rated: float, falls: int) -> str:
@@ -82,10 +84,11 @@ def spec_of(c) -> Spec:
     from ..core import lifting_reeve as RV
     rv, hb = E.reeving(c), E.hook_blocks(c)[0]
     falls = int(hb["falls"])
-    heads, n, _dead = RV.sheaves_for(falls)
-    return Spec(kind_for(float(hb["wll"]), falls), float(hb["wll"]), int(n), float(rv["rope_d"]), float(rv["block_r"]),
-                float(rv["block_pitch"]), float(rv["block_above_hook"]), float(c.block_h), float(rv["head_r"]),
-                float(rv["head_pitch"]), int(heads))
+    ropes = int(rv["ropes"])
+    heads, n, _dead = RV.sheaves_for(falls // ropes)
+    return Spec(kind_for(float(hb["wll"]), falls), float(hb["wll"]), ropes * int(n), float(rv["rope_d"]),
+                float(rv["block_r"]), float(rv["block_pitch"]), float(rv["block_above_hook"]), float(c.block_h),
+                float(rv["head_r"]), float(rv["head_pitch"]), ropes * int(heads), float(rv["dead_end"]), ropes)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -349,6 +352,56 @@ def block(s: Spec, light: bool = False) -> list:
     return rows
 
 
+def tip_sizes(c, s: Spec) -> tuple:
+    """The loader crane's boom head (task 0833e): (half the room between its cheeks, their thickness, the sheaves' axle radius,
+    the thickness of the straps of the hook without rope, which hangs on the axle's ends) (mm)."""
+    from . import classes as C
+    e = C.extension_sizes(c)
+    t = max(12.0, 0.035 * c.boom_w)
+    gi = max((s.heads - 1) / 2 * s.head_pitch + s.dead + 3.15 * s.rope_d + 4.0, c.boom_w / 2 - e["d"][-1] - 14.0)
+    return gi, t, max(1.4 * s.rope_d, 0.16 * s.head_r), max(10.0, 0.025 * s.height)
+
+
+def fixed_hook_size(s: Spec) -> float:
+    """The seat of the hook without rope: its nut stays clear under the tip's sheaves."""
+    return min(0.23 * s.height, (s.height - s.head_r - 2.5 * s.rope_d) / 2.8)
+
+
+def fixed_hook(c, light: bool = False, word: str = "FIXED HOOK") -> list:
+    """The loader crane's hook without rope (task 0833e): two straps on the ends of the boom tip's axle, a crosshead and the
+    forged hook, whose seat is where the rope's hook stands when it is right up. (Part, 4 x 4) rows in the hook point's
+    frame."""
+    s = spec_of(c)
+    gi, t, r_ax, ts = tip_sizes(c, s)
+    top = s.height                                      # the axle over the hook point
+    y0 = gi + t + 2.0
+    a = fixed_hook_size(s)
+    shank, hh, zc = 0.25 * a, 0.30 * a, 2.02 * a
+    over = zc + hh + 0.36 * a
+    eye = np.eye(4)
+    tk = max(4.0, 0.5 * ts)
+    tr = 0.24 * a
+    beam = g.prism(D.round_rect(3.3 * shank, 2 * (y0 - 1.5), 0.5 * shank), 2 * hh, g.T(0, 0, zc - hh))
+    cross = g.cut(K.one(beam, _pin(tr, y0 + ts, tk, zc)), g.cyl(1.02 * shank + 0.5, 4 * hh, (0, 0, zc - 2 * hh)))
+    rows = [(Part(f"{word} CROSSHEAD", cross, K.STEEL), eye),
+            (Part(word, single_hook(a, over, light), K.STEEL), eye),
+            (Part(f"{word} NUT", nut(shank, zc + hh + 0.5, over - 0.06 * a, light), K.STEEL), eye),
+            (Part(f"{word} LATCH", latch(a, light), K.STEEL), eye)]
+    ro, rl = 2.1 * r_ax, 1.75 * tr
+    outline = D.hull((0, 0), ro, (0, zc - top), rl)
+    for y in (-y0 - ts, y0):
+        strap = g.cut(D.across(outline, y, y + ts, (0, 0, top)), g.cyl(r_ax + 0.4, 4 * ts, (0, y - ts, top), (0, 1, 0)),
+                      g.cyl(tr + 0.3, 4 * ts, (0, y - ts, zc), (0, 1, 0)))
+        rows.append((Part(f"{word} STRAP", strap, PAINT), eye))
+    kp = Part(f"{word} KEEPER PLATE", _keeper(tr, tk, light), K.STEEL)
+    rows += [(kp, _frame(zc, y0 + ts)), (kp, TURN @ _frame(zc, y0 + ts))]
+    zp = 0.5 * (zc + 2.2 * tr + top - ro)
+    pw = 1.7 * min(ro, rl)
+    for p in D.load_plate(load_words(float(c.max_cap)), pw, 0.5 * pw, max(1.2, 0.08 * ts), light, word):
+        rows += [(p, _frame(zp, y0 + ts)), (p, TURN @ _frame(zp, y0 + ts))]
+    return rows
+
+
 def cheek_stripes(outline, z: Sizes, low: float, t: float, free):
     """The black stripes on a cheek plate (outline round the axle, the crosshead ``low`` under it): bands at 45 degrees
     held by a thin border, clear of the pins, bolts and the load plate."""
@@ -459,20 +512,23 @@ def fixed_point(s: Spec, light: bool = False) -> list:
     if s.kind == "ball" or not s.heads:
         return []
     d = s.rope_d
-    y = (s.heads + 1) / 2 * s.head_pitch
+    away = (s.heads - 1) / 2 * s.head_pitch + (s.dead or s.head_pitch)
     up = 8.2 * d
-    if 0.86 * s.head_r < 4.9 * d + 3.0:                            # a thick rope on small sheaves: no room for a socket
-        r_ax = max(1.4 * d, 0.16 * s.head_r)                       # beside the axle – a plate the rope ends on
-        plate = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, 0), 1.1 * d), y - 0.6 * d, y + 0.6 * d)
-        plate = g.cut(plate, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)))
-        return [(Part("ROPE ANCHOR PLATE", plate, K.BOOM_YELLOW), np.eye(4))]
-    M = g.T(-s.head_r, y, 0) @ g.Rot((0, 1, 0), 180.0)             # the rope comes from below
-    rows = [(p, M) for p, _m in socket(d, (0.0, -up), light, reach=0.1)]      # (a flat head: the last sheave runs beside it)
-    half = 1.45 * d
-    t = 0.7 * d
     r_ax = max(1.4 * d, 0.16 * s.head_r)
-    link = [D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t) for y0 in (y + half + 0.2 * d,)]
-    link = g.cut(link[0], g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)),
-                 g.cyl(0.72 * d + 0.3, 8 * d, (-s.head_r, y - 4 * d, up), (0, 1, 0)))
-    rows.append((Part("ROPE ANCHOR PLATE", link, K.BOOM_YELLOW), np.eye(4)))
+    rows = []
+    for side in (1, -1)[:s.ropes]:                                 # (two ropes: one end on each side)
+        y = side * away
+        if 0.86 * s.head_r < 4.9 * d + 3.0:                        # a thick rope on small sheaves: no room for a socket
+            plate = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, 0), 1.1 * d), y - 0.6 * d, y + 0.6 * d)      # beside the
+            plate = g.cut(plate, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)))           # axle – a plate the rope ends on
+            rows.append((Part("ROPE ANCHOR PLATE", plate, K.BOOM_YELLOW), np.eye(4)))
+            continue
+        M = g.T(-s.head_r, y, 0) @ g.Rot((0, 1, 0), 180.0)         # the rope comes from below
+        rows += [(p, M) for p, _m in socket(d, (0.0, -up), light, reach=0.1)]      # (a flat head: the last sheave runs beside it)
+        t = 0.7 * d
+        y0 = y + side * 1.65 * d - (t if side < 0 else 0.0)
+        link = D.across(D.hull((0, 0), 1.9 * r_ax, (-s.head_r, up), 1.6 * d), y0, y0 + t)
+        link = g.cut(link, g.cyl(r_ax + 0.5, 8 * d, (0, y - 4 * d, 0), (0, 1, 0)),
+                     g.cyl(0.72 * d + 0.3, 8 * d, (-s.head_r, y - 4 * d, up), (0, 1, 0)))
+        rows.append((Part("ROPE ANCHOR PLATE", link, K.BOOM_YELLOW), np.eye(4)))
     return rows

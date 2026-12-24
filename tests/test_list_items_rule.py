@@ -51,6 +51,14 @@ def list_names(mods: dict) -> dict:
             if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name) and isinstance(n.annotation, ast.Call) \
                     and getattr(n.annotation.func, "id", getattr(n.annotation.func, "attr", "")) == "CollectionProperty":
                 out[n.target.id] = out.get(n.target.id, 0) + 1
+            # task 0880b: a list a module declares for the project – SCENE_PROPS = {"name": CollectionProperty(…)}
+            if isinstance(n, (ast.Assign, ast.AnnAssign)) and isinstance(n.value, ast.Dict) \
+                    and any(getattr(x, "id", "").endswith("_PROPS")
+                            for x in (n.targets if isinstance(n, ast.Assign) else [n.target])):
+                for key, v in zip(n.value.keys, n.value.values):
+                    if isinstance(key, ast.Constant) and isinstance(v, ast.Call) \
+                            and getattr(v.func, "id", getattr(v.func, "attr", "")) == "CollectionProperty":
+                        out[key.value] = out.get(key.value, 0) + 1
     return out
 
 

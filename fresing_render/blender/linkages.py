@@ -796,6 +796,12 @@ def _keyed(m) -> bool:
 def refresh_all(scene, force: bool = False) -> None:
     if _STATE["cad"]:
         return
+    from . import loops
+    loops.refresh_all(scene)                       # task 0857f: a closed ring first – a mechanism may hang on it
+    _follow(scene, force)
+
+
+def _follow(scene, force: bool = False) -> None:
     for m in list(scene.fresing.mechanisms):
         if is_valid(m) and not _keyed(m):
             refresh(scene, m, force=force)
@@ -813,7 +819,7 @@ def _on_depsgraph(scene, _depsgraph=None):
     _STATE["busy"] = True
     _STATE["moved"] = False
     try:
-        refresh_all(scene)
+        _follow(scene)
         if _STATE["moved"]:
             _redraw_views()
     except Exception as exc:                       # never break the app's update loop

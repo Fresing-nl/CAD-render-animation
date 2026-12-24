@@ -20,7 +20,7 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 # 0866a – Drawn wires, cables and hoses in their place on the 3D page
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done 23 Dec (report at the end) · **Branch:** the session's
 **Area:** `blender/web3d.py` (`_sea_cables`, `SeaRest`), `web3d_drawn.py`, `web3d_rope.py` if needed, `web3d_lead.py` (`followers_of`), the page's `fr_page.js`, tests. **Not:** `web3d_env.py` (0852n), the look of the page, 0844a's wake
 
 **The fault:** a wire, lay cable or hose drawn in the app stands in the world and its points already hold the ship's motion. The page moves it with the ship once more. Hoist wire up to 589 mm off, lay cable 709 mm, hose ends 213 – 455 mm off their fittings, the lay line at the seabed up to 7 m. The view and the render are right. Older than this week: `SeaRest` takes for granted that the cable's part rides on the ship, and today's test uses a CAD cable only.
@@ -128,3 +128,76 @@ A thing that drifts in a current feels a passing ship's waves as if it stood sti
 ---
 
 ## Reports (each part adds its own section)
+
+### 0866a – Drawn wires, cables and hoses on the 3D page of a moving ship (23 Dec 2026)
+
+**What the owner sees now.** On the page of a ship at sea every wire, cable, hose and drag chain lies on its wheels, in its
+fittings and on the seabed as in the app: at any moment, in the Film, with a slider, and with the visitor's Vessel motion
+switched off. Before: 0.2 – 7 m beside them. That switch is back on pages where it had been taken away. Steer, rolling and a
+wheel's travel can be used together (a truck's tie rod was 9.5 mm off, now 0.1 mm).
+
+**The rule** (top of `blender/web3d_ride.py`): the page moves a thing, and every point of a line, with what carries it in the
+app; what nothing carries stands still. Asked from the object, never from its kind. A line between two that move apart takes
+each point's shares along; `web/fr_ride.js` moves it with the page's own ship (twin of `core/web3d_ride.py`).
+
+**Largest error in mm** (limit 2; measured on the exported page's numbers against the app, several frames, 3 moments of the sea):
+
+| Kind | page motion on | switched off by the visitor | exported without | project's motion off |
+| --- | --- | --- | --- | --- |
+| Hoist wire, load on the ship | 0.22 | 0.22 | 0.22 | 0.39 |
+| Hoist wire, load stands still | 0.63 | 0.63 | 0.74 | 0.39 |
+| Lay cable with a sea end, built | 0.59 | 0.59 | 0.59 | 0.62 |
+| Lay cable, not built | 0.0 | 0.0 | 0.0 | 0.0 |
+| Second end over the quadrant | 0.82 | 0.68 | 0.68 | 0.02 |
+| Rope on a drum + CAD cable | 0.75 | 0.75 | 0.75 | 0.75 |
+| CAD wire over sheaves | 0.01 | 0.01 | 0.01 | 0.01 |
+| Hoses (CAD and drawn), built | 0.88 | 0.88 | 0.88 | 0.88 |
+| Hoses, not built | 0.02 | 0.02 | 0.02 | 0.02 |
+| Drag chains from CAD, built / not | 0.07 / 0.0 | 0.07 / 0.0 | 0.07 / 0.0 | 0.07 / 0.0 |
+| Drag chain drawn in the app, both ends on the ship | 0.0 | 0.0 | 0.0 | 0.0 |
+| … one end stands still | 0.01 | 0.01 | 0.0 | 0.0 |
+| Hose from the ship to a thing that stands still | 0.28 | 0.28 | 0.0 | 0.03 |
+| Hose from the ship to another vessel | 0.01 | 0.01 | 0.0 | 0.03 |
+| Hose from the ship to a thing that floats (0840b) | 0.0 | 0.0 | 0.0 | 0.08 |
+
+**The review's scripts** (0865a), before → after: hoist wire 589 → 1 mm; lay cable 709 → 0 mm (3 mm at one frame with the motion
+off: a point hanging just above the seabed, on no wheel); `h1` 213 – 455 → 0.3 mm; `p1` 0.8 – 7.25 m → 0.0; `v3` 7.42 → 0.12 mm;
+`v5` 9.53 → 0.08 mm. `p2` reads 0.00 m at the exported moment; at other moments it still prints metres, because that script does
+not run the page's own code that moves the line (`fr_ride.js`): the new tests do.
+
+**Sliders:** `followers_of` hands a follower on as free when what it follows can move by another slider (several levels). Car
+0.13, truck 0.10 mm at most with one to three sliders in both orders; tried on a mechanism too (15.9 → ≤ 0.2 mm).
+
+**A page without such parts is the same byte for byte:** .glb and .html of 8 models, `main` against the branch.
+
+**The independent tester** (a subagent that did not write it; `tests/test_web3d_ride_independent.py`, five ships and more) found two
+faults, both fixed: a drag chain drawn in the app with one end on a thing that stands still (up to 179 mm) and CAD links that
+moved when others of the chain were hidden (150 mm). It also showed where our measuring was too kind (a line's end is now compared
+point to point). Parts fitted on a sea cable: 1.6 mm at most.
+
+**While this was built** `main` got things that float (0840b), carried in a new way: a hose to one was 860 mm off until the rule
+knew it. The page itself still shows what floats at its place on a still sea (0844b).
+
+**Tested where:** 4-core web machine; the page's own code in Chromium (hose ship – quay, chains, Film, slider, switch) and in Node.
+GitHub's Linux machines have no browser: there the browser part ends early and the Node part runs.
+
+**Edits outside the area:** `core/web3d_env.py` (0852n's file): three small places that put `fr_ride.js` and the `// [ride]` lines
+only into a page that needs them. The guide's Vessel motion bullet (4 lines).
+
+**Open:**
+- A drawn hose's baked light is worked out with the hose where it is at that moment, not at rest: off by the ship's motion (as before).
+- Drawn cables and hoses do not follow the lead-motion sliders on the page (as before).
+- A cable on a second vessel stands still with that vessel (0844b).
+- `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` and `test_web3d_sea.py::test_the_short_waves…` fail now and then on a
+  busy 4-core machine (fixed waits in the browser). Run again: the first green in 1 of 2, the second in 2 of 2. The Film page's
+  file is byte for byte that of `main`, so not from this task; whoever is next there: the first one is worth a look.
+
+**Model and effort:** Opus · High fitted (many cases, two twins). **GitHub runs:** two `[full run]`s: 51444254069 (green) and, after the train sent
+the task back, 51620701946 (below).
+
+**Sent back by the train, 24 Dec:** `main` had task 0857b's mark (`// [two]`) on the same lines of `core/web3d_env.py` and
+`tests/test_web3d_workshop.py`; both sides kept. The two tasks also met in `followers_of`: a part that follows two joints and
+sits behind a follower only this task gives a clip of its own was up to 183 mm off with the sliders; now 0.19 mm at most, with a
+test (`test_web3d_lead_behind.py`). All tests above and the byte-for-byte check (8 models) were run again on the merged code. In
+run 51620701946 one job was red and run again: real-app `liftdrawing`, "a few ms a step" 24 ms against 20 on a slow software
+screen (610 ms a draw), as task 0643 saw it; nothing of this task is in it.
