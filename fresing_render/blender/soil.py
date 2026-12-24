@@ -442,6 +442,11 @@ class Run:
                 self.looks(scene, self.film.path if self.film is not None else None)
                 self.drawn = {q: None for q in self.drawn}
             self.airs(scene)
+            sb = self.seabed()
+            if self.bed is not None and self.pool is not None and self.bed.alive() and self.pool.alive():      # (a sea made anew)
+                self.bed.seabed = self.pool.seabed = sb
+                self.bed.materials(KINDS[s.kind])
+                self.pool.materials(KINDS[s.kind], ())
             return False
         hand = not self.filming(scene, good)
         old, before, same_tools = None, self.key, False   # what was dug by hand stays when another part is ticked, or the soil
@@ -486,7 +491,7 @@ class Run:
         ``path``: a film's places."""
         c, f = self.sim.f.cell, self.sim.f
         water, sea = soil_look.water_of(scene)
-        soil_look.levels(scene, water, sea)
+        soil_look.levels(scene, water, sea, self.kind == "SEABED")
         self.wet_key = (water, sea)
         first = path if path is not None else [self.now(scene)]
         treads = []
@@ -572,7 +577,8 @@ class Run:
             self.look = None
         self.bits = soil_bits.Bits(scene, KINDS[settings(scene).kind])
         self.dust = soil_air.Dust(scene, KINDS[settings(scene).kind])
-        self.pool = D.Pool(scene, f.cell, f.z0 + (LIFT if t is None else 0.0), KINDS[settings(scene).kind], mats)
+        self.pool = D.Pool(scene, f.cell, f.z0 + (LIFT if t is None else 0.0), KINDS[settings(scene).kind], mats,
+                           self.seabed())
         self.pool.look = t is not None
         self.pool.fits()
         for i in range(len(self.pool.obs)):
@@ -587,9 +593,16 @@ class Run:
         else:
             self.holes = None
             self.under = None
-            self.bed = D.Bed(scene, size, f.z0 + LIFT, KINDS[settings(scene).kind])
+            self.bed = D.Bed(scene, size, f.z0 + LIFT, KINDS[settings(scene).kind], self.seabed())
             _show(self.bed.ob, True)
         self.rides(scene)
+
+    def seabed(self):
+        """The seabed's object when the soil is the seabed: what is not dug looks as it does."""
+        from . import surroundings
+        if self.kind != "SEABED":
+            return None
+        return next((o for o in surroundings.seabed_objects() if o.get(surroundings.TAG) == "seabed"), None)
 
     def rides(self, scene) -> None:
         """What is drawn slides along with the seabed when that slides."""

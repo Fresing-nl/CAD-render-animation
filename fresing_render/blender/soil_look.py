@@ -24,7 +24,7 @@ from . import live_made
 
 TAG = "fr_soil_look"
 VERSION = 1
-WATER, SEA = "fr_soil_water", "fr_soil_sea"
+WATER, SEA, LIGHT = "fr_soil_water", "fr_soil_sea", "fr_soil_light"
 NONE = -1.0e5                      # a level that is not there
 SOAK = 0.16                        # m: how far the water climbs in the soil (damp, not shining)
 
@@ -182,6 +182,9 @@ def _group(kind: str):
     damp, film = _wetness(b, z, b.math("SUBTRACT", wide, 0.5))
     damp = b.math("MAXIMUM", damp, b.attribute("fr_damp").outputs["Fac"])
     darker = b.math("MULTIPLY_ADD", damp, lk["wet"] - 1.0, 1.0)
+    light = b.new("ShaderNodeAttribute")                         # (dug in the seabed: as little and as blue light as the seabed has)
+    light.attribute_type, light.attribute_name = "VIEW_LAYER", LIGHT
+    ratio = b.vec("MULTIPLY", ratio, light.outputs["Vector"])
 
     # --- its shape between the points: the picture's relief, clods, scratches, the print
     def slope(look_id, span_, relief, at_):
@@ -275,16 +278,82 @@ def _mixed(b, yes, a, c):
     return both.outputs[0]
 
 
-def material(kind: str, dug: bool = False, over=None):
+def _of(ob, name: str) -> tuple:
+    if name == "fr_seabed_bump":                               # (its ripples: shaded, the bed itself is flat)
+        return 1.0, 1.0, 1.0
+    v = ob.get(name, 0.0)
+    v = tuple(v) if hasattr(v, "__len__") and not isinstance(v, str) else (v,) * 3
+    return tuple(float(q) for q in (*v, 0.0, 0.0, 0.0)[:3])
+
+
+def _as_it_lay(m, ob):
+    """``ob``'s material (the seabed) copied into ``m``: what was not dug keeps its look. Returns its shader's socket."""
+    src = ob.data.materials[0].node_tree
+    nt = m.node_tree
+    made = {}
+    for n in src.nodes:
+        if n.bl_idname == "ShaderNodeOutputMaterial":
+            continue
+        if n.bl_idname == "ShaderNodeAttribute" and n.attribute_type == "OBJECT":       # (what only the seabed's object knows)
+            made[n.name] = q = nt.nodes.new("ShaderNodeCombineXYZ")
+            for i, v in enumerate(_of(ob, n.attribute_name)):
+                q.inputs[i].default_value = v
+            continue
+        q = nt.nodes.new(n.bl_idname)
+        made[n.name] = q
+        for p in n.bl_rna.properties:
+            if not p.is_readonly and p.identifier not in ("parent", "select", "location", "location_absolute", "warning_propagation"):
+                try:
+                    setattr(q, p.identifier, getattr(n, p.identifier))
+                except (AttributeError, TypeError, ValueError):
+                    pass
+        ramp = getattr(n, "color_ramp", None)
+        if ramp is not None:
+            while len(q.color_ramp.elements) < len(ramp.elements):
+                q.color_ramp.elements.new(0.5)
+            for a, b in zip(q.color_ramp.elements, ramp.elements):
+                a.position, a.color = b.position, b.color
+        for a, b in zip(q.inputs, n.inputs):
+            if hasattr(b, "default_value"):
+                try:
+                    a.default_value = b.default_value
+                except (AttributeError, TypeError, ValueError):
+                    pass
+        for a, b in zip(q.outputs, n.outputs):
+            if n.bl_idname in ("ShaderNodeValue", "ShaderNodeRGB"):
+                a.default_value = b.default_value
+        if n.bl_idname == "ShaderNodeTexCoord" and n.object is None:
+            q.object = ob
+            q["fr_seabed"] = True
+    for ln in src.links:
+        a, b = made.get(ln.from_node.name), made.get(ln.to_node.name)
+        if a is not None and b is not None:
+            nt.links.new(a.outputs[0 if a.bl_idname != ln.from_node.bl_idname else list(ln.from_node.outputs).index(ln.from_socket)],
+                         b.inputs[list(ln.to_node.inputs).index(ln.to_socket)])
+    out = next((n for n in src.nodes if n.bl_idname == "ShaderNodeOutputMaterial" and n.is_active_output), None)
+    got = out.inputs["Surface"].links[0] if out is not None and out.inputs["Surface"].is_linked else None
+    return made[got.from_node.name].outputs[list(got.from_node.outputs).index(got.from_socket)] if got is not None else None
+
+
+def material(kind: str, dug: bool = False, over=None, bed=None):
     """The soil's material. ``dug``: the same, darker in the solid view, so a trench shows there. ``over``: the material of the
-    terrain it lies on (the one that mixes its grounds)."""
+    terrain it lies on (the one that mixes its grounds). ``bed``: the seabed's object it lies in."""
     ground = GL.mixer(over) if over is not None else None
-    name = f"FR live ground – {kind.lower()}{' (dug)' if dug else ''}{' on the terrain' if ground is not None else ''}"
+    own = bed.data.materials[0] if ground is None and bed is not None and len(bed.data.materials) and bed.data.materials[0] is not None \
+        and bed.data.materials[0].node_tree is not None else None
+    name = f"FR live ground – {kind.lower()}{' (dug)' if dug else ''}{' on the terrain' if ground is not None else ' in the seabed' if own is not None else ''}"
     ng = _group(kind)
     want = f"{VERSION} {ng[TAG]} {ground.name if ground is not None else ''}"
+    if own is not None:
+        want += f" {own.name} {len(own.node_tree.nodes)} {len(own.node_tree.links)} {own.get('fr_env_version', '')} "
+        want += str([[round(v, 3) for v in _of(bed, n.attribute_name)] for n in own.node_tree.nodes
+                     if n.bl_idname == "ShaderNodeAttribute" and n.attribute_type == "OBJECT"])
     m = next((m for m in bpy.data.materials if m.get(TAG) == want and m.name.startswith(name) and m.library is None
               and bool(m.get("fr_soil_dug")) == dug), None)
     if m is not None:
+        for n in m.node_tree.nodes if own is not None else ():         # (a sea made anew has a new seabed object)
+            if n.bl_idname == "ShaderNodeTexCoord" and n.get("fr_seabed") and n.object != bed:
+                n.object = bed
         return m
     m = bpy.data.materials.get(name)
     if m is None or m.library is not None:
@@ -304,6 +373,8 @@ def material(kind: str, dug: bool = False, over=None):
         gt.node_tree = ground
         there = _seen(b, gt.outputs["Near"], gt.outputs["Far Color"], gt.outputs["Plain Color"])
         shader = _mixed(b, _covers(b, cover, o["Order"]), there, shader)
+    elif own is not None and (there := _as_it_lay(m, bed)) is not None:
+        shader = _mixed(b, _covers(b, cover, o["Order"]), there, shader)
     else:
         # the bed's foot thins out on the floor under it
         thin = b.attribute("fr_rim").outputs["Fac"]
@@ -321,8 +392,12 @@ def _covers(b, much, order):
     return b.math("GREATER_THAN", b.math("MULTIPLY", much, 1.0), b.math("ADD", need, 0.01))
 
 
-def levels(scene, water: float | None, sea: float | None) -> None:
-    """The heights the material asks for (world z, m), on the scene; written only when they change."""
+def levels(scene, water: float | None, sea: float | None, seabed: bool = False) -> None:
+    """The heights the material asks for (world z, m) and the light on a ``seabed``, on the scene; written only when they change."""
+    from . import ocean_floor
+    light = tuple(round(float(v), 4) for v in ocean_floor.light_of(scene.fresing)) if seabed else (1.0, 1.0, 1.0)
+    if LIGHT not in scene or any(abs(a - b) > 1e-4 for a, b in zip(scene[LIGHT], light)):
+        scene[LIGHT] = light
     top = max([v for v in (water, sea) if v is not None], default=NONE)
     for name, v in ((WATER, top), (SEA, NONE if sea is None else sea)):
         if abs(float(scene.get(name, 0.0)) - v) > 1e-6:

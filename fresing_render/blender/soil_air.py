@@ -14,7 +14,7 @@ import bpy
 import numpy as np
 
 from ..core import soil_air as A
-from . import live_made
+from . import live_made, ocean_floor, soil_look
 
 ROLE = "dust"
 NAME = "FR live ground dust"
@@ -23,8 +23,8 @@ VERSION = 1
 DUST_CELL, CLOUD_CELL = 0.26, 0.14      # m: a cell of the block in a render; twice that in the 3D view
 VIEW_MOST = 48
 STAND_IN_WAY: list = []
-COLOURS = {"Dry sand": (0.80, 0.68, 0.52), "Wet sand": (0.62, 0.52, 0.38), "Clay": (0.66, 0.52, 0.38), "Gravel": (0.70, 0.67, 0.62),
-           "Mud": (0.46, 0.38, 0.29)}
+COLOURS = {"Dry sand": (0.96, 0.89, 0.77), "Wet sand": (0.84, 0.75, 0.60), "Clay": (0.90, 0.79, 0.65), "Gravel": (0.93, 0.91, 0.87),
+           "Mud": (0.70, 0.61, 0.50)}
 
 
 def _tree(b) -> None:
@@ -73,20 +73,32 @@ def material(kind: str):
     nt.nodes.clear()
     new, link = nt.nodes.new, nt.links.new
     out, vol = new("ShaderNodeOutputMaterial"), new("ShaderNodeVolumePrincipled")
-    vol.inputs["Color"].default_value = (*COLOURS[kind], 1.0)
-    vol.inputs["Anisotropy"].default_value = 0.25
+    # in the water its colour is what the light down there leaves of it
+    tint, sea, geo = new("ShaderNodeAttribute"), new("ShaderNodeAttribute"), new("ShaderNodeNewGeometry")
+    tint.attribute_type, tint.attribute_name = "OBJECT", "fr_tint"
+    sea.attribute_type, sea.attribute_name = "VIEW_LAYER", soil_look.SEA
+    sep, under, mix = new("ShaderNodeSeparateXYZ"), new("ShaderNodeMath"), new("ShaderNodeMix")
+    link(geo.outputs["Position"], sep.inputs[0])
+    under.operation = "LESS_THAN"
+    link(sep.outputs[2], under.inputs[0])
+    link(sea.outputs["Fac"], under.inputs[1])
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    link(under.outputs[0], mix.inputs[0])
+    mix.inputs[6].default_value = (*COLOURS[kind], 1.0)
+    link(tint.outputs["Color"], mix.inputs[7])
+    link(mix.outputs[2], vol.inputs["Color"])
+    vol.inputs["Anisotropy"].default_value = 0.1
     vol.inputs["Density Attribute"].default_value = ""
     at = new("ShaderNodeAttribute")
     at.attribute_name = "density"
-    geo, drift = new("ShaderNodeNewGeometry"), new("ShaderNodeAttribute")
+    drift = new("ShaderNodeAttribute")
     drift.attribute_type, drift.attribute_name = "OBJECT", "fr_drift"
     go = new("ShaderNodeVectorMath")
     go.operation = "SUBTRACT"
     link(geo.outputs["Position"], go.inputs[0])
     link(drift.outputs["Vector"], go.inputs[1])
     no = new("ShaderNodeTexNoise")
-    no.inputs["Scale"].default_value, no.inputs["Detail"].default_value, no.inputs["Roughness"].default_value = 1.9, 3.0, 0.62
-    no.inputs["Distortion"].default_value = 0.6
+    no.inputs["Scale"].default_value, no.inputs["Detail"].default_value, no.inputs["Roughness"].default_value = 1.9, 2.0, 0.62
     link(go.outputs[0], no.inputs["Vector"])
     ra = new("ShaderNodeMapRange")
     ra.inputs["From Min"].default_value, ra.inputs["From Max"].default_value = 0.34, 0.66
@@ -114,7 +126,7 @@ class Dust:
             self.ob = live_made.made("objects", bpy.data.objects.new(NAME, live_made.made("meshes", bpy.data.meshes.new(NAME))))
             self.ob[D.TAG] = ROLE
             self.ob.hide_select = True
-            self.ob["fr_drift"] = (0.0, 0.0, 0.0)
+            self.ob["fr_drift"], self.ob["fr_tint"] = (0.0, 0.0, 0.0), (1.0, 1.0, 1.0)
             c.objects.link(self.ob)
         m = self.ob.modifiers.get(D.MOD) or self.ob.modifiers.new(D.MOD, "NODES")
         m.show_expanded = False
@@ -176,11 +188,12 @@ class Dust:
         self.ob.scale = (cell, cell, cell * (1.0 + D.NUDGE * z))
         way = (air.current if air.water is not None and air.down > 0 else air.wind) * (0.7 * k * air.dt)
         self.ob["fr_drift"] = (float(way[0]), float(way[1]), 0.0)
+        self.ob["fr_tint"] = tuple(float(v) for v in ocean_floor.light_of(scene.fresing))
 
 
 def _winds(scene) -> tuple:
     """(wind, current, the sea's height or None): what carries dust and cloud."""
-    from . import floaters, soil_look
+    from . import floaters
     _ground, sea = soil_look.water_of(scene)
     current = tuple(floaters._drawn(scene).current) if sea is not None else (0.0, 0.0)
     return tuple(floaters._wind(scene)), current, sea

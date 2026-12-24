@@ -24,8 +24,9 @@ STILL = 1.5e-3                     # m: ground that sinks by less a picture is o
 DUSTY = {"Dry sand": 0.55, "Wet sand": 0.0, "Clay": 1.0, "Gravel": 0.30, "Mud": 0.0}
 CLOUDY = {"Dry sand": 0.35, "Wet sand": 0.40, "Clay": 1.0, "Gravel": 0.20, "Mud": 1.3}
 SINKS = {"Dry sand": 0.030, "Wet sand": 0.022, "Clay": 0.004, "Gravel": 0.05, "Mud": 0.003}   # m/s in water
-THICK = 22.0                       # 1/m of a cubic metre of moved soil in a cubic metre
-DUST_LIFE, CLOUD_LIFE = 2.0, 12.0  # s until a puff has thinned to a third
+THICK = (6.0, 2.4)                 # how fast it gets thick with the soil in it (dust, cloud); never past ``CAP`` times the slider's
+CAP = 3.0
+DUST_LIFE, CLOUD_LIFE = 1.8, 9.0  # s until a puff has thinned to a third
 GONE = 0.03                        # of its first mass: it is taken out
 HEAD = 0.30                        # m: how high the stirred water stands over the tool's foot at first
 # puffs: x, y, z, mass (m³ of soil), age (s), spread² (m²), own number, 1 = in the water
@@ -38,7 +39,7 @@ def _rand(own, salt):
 
 def sees(dust: float) -> float:
     """The thickest dust (1/m) for the slider (0 … 100 %)."""
-    return 1.6 * (dust / 100.0) ** 1.3
+    return 1.1 * (dust / 100.0) ** 1.4
 
 
 class Thing:
@@ -161,14 +162,14 @@ class Air:
             d = ~wet
             U = float(np.hypot(*self.wind))
             V[d, :2] = self.wind * np.clip((over[d] / 3.0) ** 0.25, 0.25, 1.1)[:, None]
-            V[d] += self._eddies(P[d], t, 2.6, 0.22 + 0.10 * U)
-            V[d, 2] += 0.75 * np.exp(-age[d] / 0.7) * (0.4 + _rand(own[d], 4)) - 0.07
+            V[d] += self._eddies(P[d], t, 2.6, 0.15 + 0.07 * U)
+            V[d, 2] += 0.60 * np.exp(-age[d] / 0.6) * (0.2 + _rand(own[d], 4)) - 0.09
             V[d, :2] += 0.5 * np.exp(-age[d] / 0.5)[:, None] * (np.stack([_rand(own[d], 5), _rand(own[d], 6)], 1) - 0.5) * 2
         if wet.any():
             U = float(np.hypot(*self.current))
             V[wet, :2] = self.current * np.clip((over[wet] / 1.5) ** 0.2, 0.3, 1.1)[:, None]
-            V[wet] += self._eddies(P[wet], t, 1.7, 0.055 + 0.12 * U)
-            V[wet, 2] += 0.14 * np.exp(-age[wet] / 1.6) * (0.3 + _rand(own[wet], 4)) - SINKS[self.kind]
+            V[wet] += self._eddies(P[wet], t, 1.7, 0.035 + 0.10 * U)
+            V[wet, 2] += 0.10 * np.exp(-age[wet] / 1.6) * (0.3 + _rand(own[wet], 4)) - SINKS[self.kind]
             V[wet, :2] += 0.22 * np.exp(-age[wet] / 1.0)[:, None] * (np.stack([_rand(own[wet], 5), _rand(own[wet], 6)], 1) - 0.5) * 2
         for th in self.things:
             self._round(P, V, th, k)
@@ -287,7 +288,7 @@ def box(P, cell: float, dust: float, cloud: float, look=None, most: int = MOST):
             for ax in range(3):
                 part = _blur(part, ax, mean)
             sumd += part
-        out += F(thick) * (1 - np.exp(-sumd * F(THICK / thick)))
+        out += F(CAP * thick) * (1 - np.exp(-sumd * F(THICK[wet] / CAP)))
     if n == most:                                                                       # it runs out softly at the block's edge
         e = np.minimum(np.arange(n), np.arange(n)[::-1]) / F(6.0)
         e = np.minimum(e, 1.0)
