@@ -10,15 +10,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 
-## On the train
-
-train 0.2.662 · train/0.2.662 · 688e775f19887dcf71c96a5ec1c7819c6841af4b · tasks 0852j, 0868a · started 24 Dec 06:06 · re-runs 1
-task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
-task 0868a · claude/funny-dijkstra-bo2y6a · b4c2dc40da69b21b4c729ffd202b640fcb345d41 · run 51508920378 · queued 24 Dec 01:19
-
 ## Left the train
 
-- 23 Dec 22:42 task 0860g sent back: train no version (tasks 0860g) red in run 51438700401 (realapp:liftdrawing) – fix, push, wait for green, queue again
 - 23 Dec 23:41 train 0.2.658 landed on main: tasks 0835d, 0858a, 0860a (a47f8d8)
 - 23 Dec 23:48 task 0846d waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/blender/props.py, which are not on main yet
 - 23 Dec 23:48 task 0866a waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py, which are not on main yet
@@ -48,3 +41,4 @@ task 0868a · claude/funny-dijkstra-bo2y6a · b4c2dc40da69b21b4c729ffd202b640fcb
 - 24 Dec 06:05 train no version landed on main: tasks 0870c, 0859f (c4e7b83)
 - 24 Dec 06:06 task 0856e sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 24 Dec 06:06 task 0871 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
+- 24 Dec 06:30 train 0.2.662 landed on main: tasks 0852j, 0868a (4224354)
