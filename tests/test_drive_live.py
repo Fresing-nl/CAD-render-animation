@@ -226,6 +226,35 @@ def test_a_stretch_driven_again_starts_at_its_place_and_speed_and_goes_back_on_t
     assert item.data == old
 
 
+@pytest.mark.parametrize("real", [True, False])
+def test_a_machine_on_track_sets_is_driven_and_played_the_same(real):
+    """Task 0868a's machine: it says itself how it drives, and in the film its sets and tracks go along."""
+    from fresing_render.blender import ops_track_ride as TO, track_ride as TR
+    scene, root = fresh("test_tracksets")
+    rig = TO.example(scene, root)
+    ob, was = rig.top, W(rig.top)
+    live = L.Live(scene, ob, real=real)
+    assert live.kind == "tracked" and live.model.spec.title == rig.name
+    go(live, 3.0, "UP")
+    go(live, 1.0, "UP", "LEFT")
+    end = live.rec.state
+    x, y, h = end.x, end.y, end.heading
+    item, _w = live.keep()
+    assert np.allclose(W(ob), was, atol=1e-6) and DR.read(item).kind == "tracked"
+    a, _b = DR.add_step(scene, item)
+    animation.bake(scene, a)
+    N = foot(scene, item, scene.frame_end)
+    assert N[:2, 3] == pytest.approx((x, y), abs=0.01) and math.atan2(N[1, 0], N[0, 0]) == pytest.approx(h, abs=0.01)
+    runs = [joints.get_value(j) for k, j in TR.joints_of(scene, rig).items() if k.endswith(".run")]
+    assert len(runs) > 1 and min(runs) > 0.5 and max(runs) - min(runs) > 0.05        # they ran, the outer ones further
+    animation.clear_keys(scene)
+    assert np.allclose(W(ob), was, atol=1e-5)
+    live = L.Live(scene, item=item, again=(0, 0.5), real=real)
+    go(live, 1.0, "UP", "RIGHT")
+    item, _w = live.keep()
+    assert len(item.takes) == 2 and np.allclose(W(ob), was, atol=1e-5)
+
+
 def crane_with_boom():
     scene, root = fresh("test_crane_a")
     from fresing_render.blender import tour

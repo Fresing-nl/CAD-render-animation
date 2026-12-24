@@ -47,7 +47,8 @@ STATS: dict = {}
 class Own:
     """A drive's own numbers on a copy: what ``drive.py`` asks of an ``FRDrive``, nothing written to the project."""
 
-    def __init__(self, ob, kind: str = "glide", preset: str = "", item=None):
+    def __init__(self, scene, ob, kind: str = "glide", preset: str = "", item=None):
+        self.id_data = scene                                      # as an item of the scene's list answers
         self.name = item.name if item is not None else DR.shown_name(ob)
         self.thing, self.home = ob, ""
         self.data = item.data if item is not None else json.dumps({"format": D.FORMAT, "kind": kind, "preset": preset, "pieces": []})
@@ -281,7 +282,9 @@ class Live:
         self.item_name = item.name if item is not None else ""
         self.again, self.take_name = again, name
         self.ended = False
-        self.own = Own(ob, kind or "glide", preset, item)
+        if item is None and not kind:
+            kind = DR.says_kind(scene, ob)
+        self.own = Own(scene, ob, kind or "glide", preset, item)
         self.members = GD.members(scene, [ob])
         self.old = DR.read(item) if item is not None else None
         self.kind = kind or (self.old.kind if self.old is not None else "glide")

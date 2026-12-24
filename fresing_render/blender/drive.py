@@ -93,6 +93,11 @@ def _glide(item, drive):
 MODELS["glide"] = _glide
 
 
+def says_kind(scene, ob) -> str:
+    """The kind of a thing that says itself how it drives (task 0868a: a machine on track sets), or ""."""
+    return next((q["kind"] for q in (fn(scene, None, ob) for fn in MEASURES) if q and q.get("kind")), "")
+
+
 def model_of(item, drive=None):
     """The vehicle of an item; ``drive``: a changed copy that is not written yet (its speeds count)."""
     d = drive or read(item)
@@ -772,8 +777,8 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     why = check_thing(scene, ob)
     if why:
         raise RuntimeError(why)
-    if kind == "glide" and not preset:                       # task 0868a: a thing that says how it drives
-        kind = next((q["kind"] for q in (fn(scene, None, ob) for fn in MEASURES) if q and q.get("kind")), kind)
+    if kind == "glide" and not preset:
+        kind = says_kind(scene, ob) or kind
     drive = D.drawn(kind, points, preset, closed=closed)
     if z is not None:
         drive.extra["z"] = round(float(z), 4)

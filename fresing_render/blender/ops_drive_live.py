@@ -247,7 +247,9 @@ class FRESING_OT_drive_live(bpy.types.Operator):
             self.report({"WARNING"}, why or "Select a machine, a vehicle or a prop first")
             return {"CANCELLED"}
         if item is None and not self.kind:
-            return self._ask(context)
+            self.kind = DR.says_kind(scene, ob)                   # a machine on track sets is not asked how it drives
+            if not self.kind:
+                return self._ask(context)
         win, area, region = V.view(context)
         if area is None or region is None:
             self.report({"WARNING"}, "Open a 3D view first")
