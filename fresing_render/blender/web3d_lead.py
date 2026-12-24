@@ -67,14 +67,53 @@ def _follow(scene) -> None:
 _FREE: dict = {}                        # task 0613a: followers read as joints of their own: {name: (path, index)}
 
 
+def carriers_of(scene) -> list:
+    """Task 0866a: for every joint and every link of a mechanism the joints that carry it, from the ground up, itself last
+    ([names]). A link of a mechanism counts as the joint that drives the mechanism, sitting on what the mechanism stands on."""
+    from . import build, linkages
+    motion = {j.motion.name: j for j in scene.fresing.joints if j.motion is not None}
+    link, frames = {}, []
+    for m in getattr(scene.fresing, "mechanisms", []):
+        j = linkages.input_joint(scene, m)
+        if j is None or m.frame is None:
+            continue
+        frames.append((m.frame, j.name))
+        for ln in m.links:
+            if ln.empty is not None:
+                link[ln.empty.name] = (m.frame, j.name)
+
+    def below(ob) -> list:
+        out, seen = [], set()
+        while ob is not None and ob.name not in seen:
+            seen.add(ob.name)
+            if ob.name in motion:
+                j = motion[ob.name]
+                out.append(j.name)
+                ob = j.frame if j.frame is not None else build.above(ob)
+            elif ob.name in link:
+                frame, name = link[ob.name]
+                out.append(name)
+                ob = frame
+            else:
+                hangs = next((c.target for c in ob.constraints if c.type == "CHILD_OF" and not c.mute
+                              and c.target is not None), None)
+                ob = build.above(ob) if hangs is None else hangs
+        return out[::-1]
+
+    out = [below(j.frame) + [j.name] for j in scene.fresing.joints if j.motion is not None]
+    return out + [below(f) + [n] for f, n in frames]
+
+
 def followers_of(scene, names, obs=None) -> tuple[dict, dict]:
     """task 0613a: (freed, baked), each {follower name: (top name, joints.Map)} – the followers whose chain ends at one
     of ``names`` (the joints the lead motions set).
 
     **freed** – a joint of its own on the page, whose value the page works out from its top joint: a follower that
     rides on a page joint its top does not ride on (the hook swing follows the luff but rides on the telescope: baked
-    into the luff's clip it turned about a point the telescope moves, 0.33 m off). Its move is then a ride on its
-    carriers like any joint's. **baked** – every other follower stays in its top's clip, as before: exact there, and
+    into the luff's clip it turned about a point the telescope moves, 0.33 m off), and (task 0866a) one that hangs
+    behind another page joint which itself sits on something its top moves (``core.to_free``: a tie rod follows the wheel's
+    travel behind the steering), and (task 0857b) one that two joints move whose clips do not add up. Its move is then a
+    ride on its carriers like any joint's. **baked** – every other follower stays in its top's clip, as before: exact there, and
     each freed joint costs the export a pass over the parts (a stress model's doors that follow its boom: +54 %).
     ``obs`` = the parts the file holds: a top joint that moves none of them itself (a cable's speed, which only turns
     the rollers that follow it) is not on the page, so its followers are always baked."""
@@ -135,6 +174,36 @@ def followers_of(scene, names, obs=None) -> tuple[dict, dict]:
             freed[n] = (None, joints.value_of(scene, joints.find(scene, n)))
         more |= also
         page |= more
+    # task 0866a: and those that hang behind another page joint their own top sits below – at any depth, also through a
+    # mechanism's links (their place comes from the joint that drives it). Here also with a top that moves no part itself
+    # (a wheel's "up / down"): what follows it further in keeps its clip on the page
+    follows, maps = {}, {}
+    for j in scene.fresing.joints:
+        if j.follows and j.motion is not None and j.name not in freed:
+            top, m = joints.chain_map(scene, j)
+            if top is not None and top.name in names:
+                follows[j.name], maps[j.name] = top.name, m
+    chains = carriers_of(scene)
+    # (task 0857b's followers of two joints: worked out on the page as well when something that moves on the page by a clip
+    # other than its own two joints' – or by both of them – carries it, at any depth)
+    on = {c[-1]: c[:-1] for c in chains}
+    both = {}
+    for n, tops in _two_leaders(scene, names).items():
+        v = joints.value_of(scene, joints.find(scene, n)) if len(tops) > 1 else None
+        if v is not None:
+            carry = {t.name for x in on.get(n, ()) for t in joints.tops(scene, joints.find(scene, x))} & set(names)
+            both[n] = (v, len(carry) > 1 or not carry <= set(tops))
+    while True:
+        more = core.to_free(chains, follows, set(follows) - set(freed), page)
+        for n in more:
+            freed[n] = (follows[n], maps[n])
+        also = {n for n, (_v, apart) in both.items()
+                if n not in freed and (apart or any(x in freed for x in on.get(n, ())))}
+        for n in also:
+            freed[n] = (None, both[n][0])
+        page |= more | also
+        if not also:
+            break
     baked = {n: (top.name, m) for n, (top, m, _on) in cand.items() if n not in freed}
     return freed, baked
 

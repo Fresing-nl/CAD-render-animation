@@ -227,6 +227,8 @@ PLACES = {
     B + "demo.py": row("Demo project maker (a hex string / colour constant)", "n/a", "no", OUT_, "Model/render content."),
     B + "material_sheet.py": row("Material sheet picture generator (a hex string)", "n/a", "no", OUT_, "Pictures of looks; own colours."),
     B + "fade.py": row("DEFAULT_COLOR light blue for faded parts (linear)", "on the 3D view", "no", OUT_, "Render/animation look of a part, not a UI colour."),
+    B + "steps/camera_move.py": row("Ready-made move's box (task 0854b): `row.alert` on the row that says how the move comes out, "
+        "only for a problem", "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "sequence.py": row("TRAIL_COLOR blue trail lines of the assembly sequence step (objects, rendered)", "on the 3D view", "no", OUT_,
         "Scene objects: shown in renders too; blue reads on light and dark."),
     B + "rust.py": row("Rust paint colours (MEAN, WHITE)", "n/a", "no", OUT_, "Render look."),
@@ -446,6 +448,8 @@ OUT_OF_SCOPE = [
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
     ("fresing_render/core/lamps.py", "the colours of vehicles' and ships' lamps (linear): render colours"),
+    ("fresing_render/core/vehicles/paint.py", "vehicles' paint and number plates: render colours"),
+    ("fresing_render/blender/vehicles.py", "the pictures of a vehicle's far shape and of the plates' letters: render pictures"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
     ("fresing_render/core/workshop_sets.py", "the workshop maker's sets of looks (hex): render colours"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),

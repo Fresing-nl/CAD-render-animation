@@ -79,7 +79,9 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
-LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
+# "startupdate" makes nearly every tour project in the app: 475 s recorded, 7.4 - 10.7 min on 23 Dec 2026 (task 0847c); its
+# job gets the time too (ci_layout.plan) and its own wait is 13 min (ui_test_start.py) - past that it must be split.
+LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40, "startupdate": 14}
 
 # Task 0585a: no list to edit – every real-app script declares itself in a ``META = {...}`` at its top (read with ast,
 # no Blender): "key" (its name for --only), "checks" (the fewest checks it must report: a check that silently disappears
