@@ -148,6 +148,7 @@ class Target:
     to_end: float = math.inf        # m left in the piece; inf = it runs on into the next one
     astern: bool = False            # travels astern: the heading is the path's direction + half a turn + heading_off
     wind: tuple = (0.0, 0.0)
+    bend: float = 0.0               # 1/m, how the path bends (+ = to the left), ``Model.preview`` metres further on
 
 
 class Model:
@@ -186,6 +187,10 @@ class Model:
 
     def lookahead(self) -> float:
         return max(1.2 * self.length, 5.0)
+
+    def preview(self, state: State) -> float:
+        """m further on where the pilot wants to know ``Target.bend``: as far as it goes until its turn has come."""
+        return 0.0
 
 
 def _of(model, name):
