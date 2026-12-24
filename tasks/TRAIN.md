@@ -20,19 +20,8 @@ task 0860b · claude/peaceful-lovelace-b2va87 · faa2d143a59aea9753cfb6afe0314d7
 task 0857e · claude/pensive-babbage-093bhy · 8b13f503f9f71a141ca5ec6fabf8fb6ac75893ec · run 51663514755 · queued 24 Dec 22:11
 task 0852l · claude/relaxed-fermat-q4t2c4 · db203218ad69c84b7864c56308945f45ef67c95d · run 51669092575 · queued 24 Dec 22:43
 
-## On the train
-
-train 0.2.668 · train/0.2.668 · 0b7ccc3cf16ffbb6adfc796e8b6e98967e1ca39c · tasks 0875a, 0876b, 0866f, 0854d, 0866e, 0834e · started 24 Dec 22:12 · re-runs 1
-task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7f68b · run 51638763639 · queued 24 Dec 19:21
-task 0876b · claude/trusting-babbage-jk9uee · 3a8f908cb7bf171fac2e43b6fa4e7743e7037338 · run 51642592602 · queued 24 Dec 20:01
-task 0866f · claude/cad-render-task-0866f-dp7dxl · aaded0c94ea5307129bb77371062666dafdad5d5 · run 51651009882 · no version · queued 24 Dec 20:42
-task 0854d · claude/epic-dirac-coyjl6 · 4bc03ec5a2ba8ccb4f031084e53c021eaf62f0ce · run 51650822385 · queued 24 Dec 20:42
-task 0866e · claude/practical-meitner-3lvdwb · 6b553e6d19382ce38de7a3eb14dc3b5418940de5 · run 51651837636 · no version · queued 24 Dec 20:49
-task 0834e · claude/busy-darwin-x7j9eo · 541d40d2332473b684484bcfb6381f9d2f1a6789 · run 51656386922 · queued 24 Dec 21:23
-
 ## Left the train
 
-- 24 Dec 03:21 train 0.2.662 (tasks 0834c, 0868b) red in run 51486782149 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 1
 - 24 Dec 03:56 task 0834c sent back: train 0.2.662 (tasks 0834c) red in run 51491316992 (realapp:startupdate) – fix, push, wait for green, queue again
 - 24 Dec 03:57 task 0863e sent back: a conflict with main in fresing_render/blender/states.py – merge main into your branch, push, queue again
 - 24 Dec 03:57 task 0856e waits for the next train: a conflict with task(s) 0868b, 0870c, 0859f, 0852j in CLAUDE.md, docs/img/panel_4_motion.png, fresing_render/blender/ui_motion.py, which are not on main yet
@@ -62,3 +51,4 @@ task 0834e · claude/busy-darwin-x7j9eo · 541d40d2332473b684484bcfb6381f9d2f1a6
 - 24 Dec 21:30 task 0858g sent back: a conflict with main in fresing_render/blender/lifting_inhook.py, fresing_render/blender/lifting_wrap.py – merge main into your branch, push, queue again
 - 24 Dec 21:30 task 0870b sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 24 Dec 22:11 train 0.2.667 landed on main: tasks 0819, 0879a, 0846d, 0866b (b6cc8f1)
+- 24 Dec 22:50 train 0.2.668 landed on main: tasks 0875a, 0876b, 0866f, 0854d, 0866e, 0834e (b873316)
