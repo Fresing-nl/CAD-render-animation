@@ -1,4 +1,5 @@
-"""Real-app test, test tour (task 0059): Make test tour project (built in this Blender), Open test tour project, the
+"""Real-app test, test tour (task 0059): Make test tour project (built in this Blender, only the small sets the
+buttons need: SETS below), Open test tour project, the
 Test tour panel on top of the Fresing tab, Go on a stop of the open project (animation built, playing, looking through
 the camera), Go on a stop of another project (it opens, and the stop is set up after loading), OK / Problem, a note,
 Copy results (clipboard and the text file).
@@ -7,6 +8,9 @@ Install the extension and the app template first (see ui_test_app.py), then run:
     xvfb-run -a -s "-screen 0 1800x1400x24" blender --app-template fresing_render --enable-event-simulate \\
         --python tools/ui_test_tour.py
 Screenshots and ui_test_tour.log go to $UITEST_OUT (default ~/fresing_ui_test_tour).
+
+Task 0867: making EVERY set here took 445 - 594 s on GitHub. Building every set and every stop's Go and number check
+is the PC check's tour.make_1 ... tour.make_6 (and tests/test_tour.py); this script tests the buttons.
 """
 
 # Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
@@ -25,6 +29,10 @@ import time
 import traceback
 
 import bpy
+
+# The sets the buttons below need: the hub (crane), a second project for "Go in another project" / Next (cylinder)
+# and one with a stop that turns Live preview on (looks).
+SETS = "crane,cylinder,looks"
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_tour"))
 os.makedirs(OUT, exist_ok=True)
@@ -137,9 +145,11 @@ def s_make():
     STATE["folder"] = folder
     STATE["version"] = _version()
     t0 = time.time()
-    r = op("fresing.tour_make", folder=folder, in_place=True)
+    r = op("fresing.tour_make", folder=folder, in_place=True, only=SETS)
     hub = tour().hub_path(folder, STATE["version"])
-    check("Make test tour project builds every project", r == {"FINISHED"} and os.path.isfile(hub),
+    made = sorted(tour().made_sets(folder, STATE["version"]))
+    check("Make test tour project builds the asked projects", r == {"FINISHED"} and os.path.isfile(hub)
+          and made == sorted(SETS.split(",")),
           f"{time.time() - t0:.0f} s")
     log("built in", round(time.time() - t0), "s")
     STATE["hub"] = hub
@@ -245,11 +255,23 @@ def s_copy():
 
 
 @step
+def s_back_to_hub():
+    """Next is tried from a crane stop onto a stop of another project: the crane's project open first."""
+    with override():
+        if bpy.context.screen.is_animation_playing:
+            bpy.ops.screen.animation_cancel(restore_frame=False)
+    op("fresing.tour_go", stop="joint")
+    return 3.0
+
+
+@step
 def s_next():
     """Task 0275: Next = pick + Go in one click (the panel's Next button is ``fresing.tour_go``)."""
-    here = tour().find("cylinder")
+    if bpy.context.scene.get(tour().TAG) != "crane":
+        return "wait"
+    here = tour().find("exploded_views")
     nxt = next((s for s in tour().STOPS if s.number == here.number + 1), None)
-    check("the stop after the cylinder's exists", nxt is not None)
+    check("the stop after the crane's exploded views is in another project", nxt is not None and nxt.set != "crane")
     import inspect
     src = inspect.getsource(mod("blender.ui_tour"))
     check("the panel's Next button is Go on the next stop",

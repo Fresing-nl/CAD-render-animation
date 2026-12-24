@@ -900,6 +900,101 @@ def scene_vessel_work(ctx):
     return f"ahead rendered in {a['seconds']} s, sideways in {b['seconds']} s; azimuths steer to -90°"
 
 
+@line("scene.float", "Let it float: weights, waves, a crate let go", "0.2.657",
+      what="The float test model on the open sea at Beaufort 4: how deep the buoy, the pallet and the crate lie and that the "
+           "steel block sinks; Build of a 10 s film in which a davit lowers the crate and lets go after 4 s; the same Build "
+           "again gives the same film; Stop puts everything back. One frame rendered small (processor, draft): judge that "
+           "the buoy lies in the waves with a thin ring of foam and nothing hovers over the water", order=1442)
+def scene_float(ctx):
+    import numpy as np
+
+    from ..checks import FLOAT
+    from ...blender import animation, float_example as X, floaters
+    from ...blender.tour_sets import float as tour_float
+    scene = ctx.fresh(FLOAT)
+    t0 = time.time()
+    o = X.set_up(scene)
+    _update()
+    ctx.metric("set up (with the sea)", time.time() - t0, "s")
+    said = tour_float._check_float(scene)
+    obs = [o["buoy"], o["pallet"], o["crate"], o["block"]]
+    rest = [np.array(ob.matrix_basis) for ob in obs]
+
+    def places(frames):
+        out = []
+        for f in frames:
+            scene.frame_set(f)
+            out.append([np.array(ob.matrix_world) for ob in obs])
+        return np.array(out)
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"]))
+    moved = tour_float._check_let_go(scene)
+    cost = floaters.cost(scene)
+    ctx.metric("size in the project", cost["bytes"] / 1000.0, "kB")
+    frames = range(1, r["frames"], 31)
+    first = places(frames)
+    animation.bake(scene, o["animation"])
+    _check(np.array_equal(first, places(frames)), "the same Build gave another film")
+    X.camera(scene, "PC check afloat")
+    scene.frame_set(170)
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "float", "Let it float: Beaufort 4 (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(all(np.allclose(np.array(ob.matrix_basis), m, atol=1e-5) for ob, m in zip(obs, rest)),
+           "Stop did not put everything back")
+    return f"{said}; {moved}"
+
+
+@line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
+      what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
+           "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "
+           "map that is gone from the cache folder is made again. One small picture just after the stop (processor, "
+           "draft): judge a white-to-turquoise trail that no longer grows", order=1445)
+def scene_wake(ctx):
+    import bpy
+
+    from ...blender import animation, vessel_work, wake
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    s = scene.fresing
+    vessel_work.set_up_test_model(scene)
+    s.weather.vessel_speed = 10.0
+    _check(wake.shown(scene) == "straight", f"sailing ahead the water shows \"{wake.shown(scene)}\", not her live wake")
+    anim = s.animations.add()
+    anim.name, anim.tail = "PC check wake", 6.0
+    blk = anim.blocks.add()
+    blk.kind, blk.start, blk.duration, blk.vw_mode = "VESSEL", 6.0, 6.0, "STILL"
+    t0 = time.time()
+    r = animation.bake(scene, anim)
+    ctx.metric("build with the wake's map", time.time() - t0, "s")
+    _check(not [w for w in r["warnings"] if "wake" in w], "; ".join(r["warnings"]))
+    _check(wake.shown(scene) == "map", "the film with a stop did not make the wake's map")
+    maps = [i for i in bpy.data.images if i.get("fr_wake_map")]
+    _check(maps and all(os.path.isfile(bpy.path.abspath(i.filepath)) for i in maps), "the wake's map is not in the cache folder")
+    s.vessel_work.trail = 50.0
+    _check(s.anim_baked and wake.shown(scene) == "map", "moving Trail took the built animation off")
+    s.vessel_work.trail = 100.0
+    scene.frame_set(scene.frame_end)
+    _check(abs(float(scene[wake.PREFIX + "kn"])) < 1e-6, "after the stop her waves still follow a sailing vessel")
+    t0 = time.time()
+    scene.frame_set(scene.frame_start)
+    scene.frame_set(scene.frame_end)
+    ctx.metric("frame change", (time.time() - t0) / 2 * 1000, "ms")
+    from mathutils import Matrix, Vector
+    cam = bpy.data.objects.new("PC check wake", bpy.data.cameras.new("PC check wake"))
+    scene.collection.objects.link(cam)
+    at, look = Vector((-90.0, -45.0, 45.0)), Vector((-25.0, 0.0, 0.0))
+    cam.matrix_world = Matrix.Translation(at) @ (look - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.lens, cam.data.clip_end = 28.0, 5000.0
+    scene.camera = cam
+    _small_output(s)
+    _cpu_still(ctx, scene, "wake_stop", "The wake after a stop (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(wake.shown(scene) == "straight", "Clear keys did not bring the live wake back")
+    return "live, a stop, Trail and Clear keys all show the right water"
+
+
 @line("scene.hall", "Surroundings: CNC hall", "0.2.12", what="The crane in the CNC hall (Simple), rendered small", order=1450)
 def scene_hall(ctx):
     from ...blender import surroundings
@@ -990,6 +1085,38 @@ def scene_hall_floor(ctx):
     return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
+@line("scene.showroom", "Surroundings: an exhibition stand in the brand kit's colours", "0.2.657",
+      what="The crane on the exhibition stand (task 0643): the three styles built, the kit's logo on the wall, the counter "
+           "with a person, rendered small (processor, draft); back on Solid colour nothing of the stand is left", order=1456)
+def scene_showroom(ctx):
+    from ...blender import showroom_looks, surroundings
+    from ...core import brand
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+
+    def names():
+        return {ob.name.split(": ")[-1].split(".")[0] for ob in surroundings._objects(scene)}
+
+    s.env_detail = "SIMPLE"
+    t0 = time.time()
+    s.background = "SHOWROOM"
+    ctx.metric("build the exhibition stand (the first time)", time.time() - t0, "s")
+    _check({"back", "side", "floor", "logo", "contact"} <= names(), f"a part of the stand is missing: {sorted(names())}")
+    s.env_stand_kit = brand.SHIPPED_NAME
+    _check(showroom_looks.kit(scene).name == brand.SHIPPED_NAME, "the picked brand kit is not on the stand")
+    _check("person" not in names(), "Things around is off, but a person stands there")
+    s.env_stand_things = True
+    s.env_stand_style = "WOOD"
+    _check("person" in names() and any(n.startswith("plant") for n in names()), "no person or no plants on the wooden stand")
+    s.env_stand_style = "DARK"
+    _check(not any(n.startswith("plant") for n in names()), "the wooden stand's plants stand on the dark one too")
+    _small_output(s)
+    info = _cpu_still(ctx, scene, "showroom", "Exhibition stand, dark (processor, draft)", model_check=False)
+    s.background = "COLOR"
+    _check(not surroundings._objects(scene), "the stand is still there with Solid colour")
+    return f"three styles, kit '{brand.SHIPPED_NAME}'; render {info['seconds']} s"
+
+
 @line("scene.outdoor_look", "Outdoors: open ground, a real ship, a quay in use", "0.2.625",
       what="The crane under Sky, on the Vessel deck and on the Quayside with Look: Real (task 0638): the ground reaches "
            "the horizon and goes on round the machine, the ship has a bow, a vessel lies at the quay; each rendered "
@@ -1025,6 +1152,49 @@ def scene_outdoor_look(ctx):
     s.background = "SKY"
     _check(not list(surroundings._objects(scene)), "Look: Plain still has a ground under the sky")
     return "renders: " + ", ".join(said)
+
+
+@line("scene.ship_setup", "Ship: eight paints, other set-ups, Random, the company's colours", "0.2.661",
+      what="The crane on the Vessel deck (task 0837b): every ready scheme paints the ship in place; the house aft with a helideck, a "
+           "crane and 110 m builds another ship; Random twice gives two ships and keeps the locked paint; the company "
+           "scheme takes the brand kit's colours and logo; one rendered small (processor, draft)", order=1458)
+def scene_ship_setup(ctx):
+    import bpy
+
+    from ...blender import cameras, ship, surroundings, video
+    from ...core import brand, ship_setup as SS
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _small_output(s)
+    s.background = "DECK"
+    _check(s.env_look == "REAL", "a new project's Look is not on Real")
+    obs = {ob.name: ob.data.as_pointer() for ob in surroundings._objects(scene)}
+    t0 = time.time()
+    for scheme, _n, label, colours, _tip in SS.SCHEMES[1:]:
+        s.ship.scheme = scheme
+        ob = next(o for o in surroundings._objects(scene) if "fr_ship_hull" in o)
+        _check(all(abs(a - b) < 1e-3 for a, b in zip(ob["fr_ship_hull"], colours["hull"])), f"{label}: the hull has another colour")
+    ctx.metric("paint her in a ready scheme", (time.time() - t0) / 7, "s")
+    _check({o.name: o.data.as_pointer() for o in surroundings._objects(scene)} == obs, "a new paint built the ship again")
+    ship.apply(scene, SS.from_data({"house_at": "AFT", "helideck": True, "crane_n": "ONE", "length": 110.0}))
+    _check(abs(ship.length_now(scene) - 110.0) < 0.5, f"asked for 110 m, she is {ship.length_now(scene):.0f} m")
+    names = {m.name[len(surroundings.MAT_PREFIX):] for o in surroundings._objects(scene) for m in o.data.materials if m is not None}
+    _check({"ship_heli", "ship_crane"} <= names, "the helideck or the crane is missing")
+    s.ship.keep_paint = True
+    seen = {ship.text_of(s)}
+    for seed in (5, 6):
+        _check(bpy.ops.fresing.ship_random(seed=seed) == {"FINISHED"}, "Random did not work")
+        seen.add(ship.text_of(s))
+    _check(len(seen) == 3 and s.ship.scheme == "BLUE", "Random gave the same ship again or changed the locked paint")
+    s.brand_color1, s.brand_color2 = (0.004, 0.16, 0.16), (0.80, 0.26, 0.01)
+    s.brand_logo = os.path.join(video.brand_dir(), brand.SHIPPED_LOGO_REVERSED)
+    s.ship.scheme = "COMPANY"
+    _check(s.ship.logo and any(o.name.startswith("FR ship logo") for o in surroundings._objects(scene)), "the logo is not on her side")
+    cam = cameras.add_camera(scene, "ISO", 35.0, "Ship")
+    scene.camera = cam
+    ship.aim(scene, cam, 55.0, 15.0, 1.1)
+    info = _cpu_still(ctx, scene, "ship_company", "The company's ship (processor, draft)", model_check=False)
+    return f"8 schemes, 4 set-ups; render {info['seconds']} s"
 
 
 @line("scene.props", "Props for scale and people in detail", "0.2.124",

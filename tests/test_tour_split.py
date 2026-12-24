@@ -84,6 +84,22 @@ def test_the_readers_agree_with_the_tour():
     assert list(d["fingerprints"]) == [s["id"] for s in d["sets"]]
 
 
+def test_no_test_loads_a_set_file_before_the_tour():
+    """A set file imported before ``tour`` registers its stops twice, and every later test of that process that counts
+    the tour fails (the merge train sent task 0820a back for it, 23 Dec 2026). Inside a test the app is registered,
+    which loads the tour; at the top of a test file the tour must come first."""
+    import re
+    here, bad = os.path.dirname(os.path.abspath(__file__)), []
+    for f in sorted(os.listdir(here)):
+        if not f.endswith(".py"):
+            continue
+        text = open(os.path.join(here, f), encoding="utf-8").read()
+        first = re.search(r"^(from|import) fresing_render\.blender\.tour_sets", text, re.M)
+        if first and not re.search(r"^from fresing_render\.blender import (.*\W)?tour\b(?!_)", text[:first.start()], re.M):
+            bad.append(f)
+    assert not bad, f"import fresing_render.blender.tour before a file of tour_sets in: {bad}"
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--write"]:
         with open(DUMP, "w", encoding="utf-8") as fh:

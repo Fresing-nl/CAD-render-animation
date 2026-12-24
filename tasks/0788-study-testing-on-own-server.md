@@ -222,6 +222,8 @@ Then switch it off and delete it – it costs money until deleted. A worker prep
 
 ### Choices for the owner
 
+**Picked 23 Dec 2026: 1 – 3 all ★** (machine: must be able to grow to 128 cores and more cards → 0876a). 4: the trial goes ahead as 0876b → 0877b, everything still runs. 5: ★ until he says otherwise. Build: 0876, 0877.
+
 1. **Way:** the new way ★ · B (one full run a task) · A.
 2. **Machine for the tests:** 2 x 32 cores, 256 GB ★ · 32 cores + 128 GB now, the second later · 2 x 64 cores.
 3. **Rent a machine for a day first (~€50):** yes ★ · no.

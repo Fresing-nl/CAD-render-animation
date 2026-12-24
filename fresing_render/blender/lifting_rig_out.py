@@ -79,6 +79,9 @@ def joints_out(scene, root, problems: list) -> list:
         if j.follows:
             d_out["follows"] = j.follows
             d_out["ratio"] = round(float(j.couple_ratio), 6)
+            if joints.more_of(j):                        # task 0857b: the lift's checks work with plain ratios
+                problems.append((f"'{j.name}' follows by a curve, two joints or with a stop: a crane's file keeps only "
+                                 "its ratio", "joints"))
         out.append(d_out)
     return out
 
