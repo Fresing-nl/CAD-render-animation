@@ -487,7 +487,7 @@ def _wave_group(at, img) -> bpy.types.NodeTree:
         d = U.drawn(F, at, N(b, i[0]), N(b, i[1]), N(b, i[2]), N(b, i[3]))
         less = F.smooth(d["deep"], 0.05, 1.2) * d["short"]
         return [b.comb(d["dx"].s, d["dy"].s, d["z"].s), less.s, b.comb(d["fade"].s, (1.0 - less).s, d["deep"].s),
-                b.comb(d["roller"].s, d["trail"].s, d["edge"].s), b.comb(d["ahead"].s, d["along"].s, d["brk"].s)]
+                b.comb(d["roller"].s, d["trail"].s, d["on"].s), b.comb(d["ahead"].s, d["along"].s, d["brk"].s)]
     return _tree("wave", *WAVE, body)
 
 
@@ -611,7 +611,7 @@ class Shade:
         self.fade, self.deep = a["X"], a["Z"]
         self.keep = b.math("SUBTRACT", 1.0, b.math("MULTIPLY", a["X"], a["Y"]))        # of the short waves
         self.open = b.math("SUBTRACT", 1.0, a["X"])
-        self.roller, self.trail, self.edge = f["X"], f["Y"], f["Z"]
+        self.roller, self.trail, self.on = f["X"], f["Y"], f["Z"]
         self.ahead, self.along, self.brk = p["X"], p["Y"], p["Z"]
         self.normal_at = attr(ATTRS[3])
 
@@ -642,6 +642,8 @@ class Shade:
         roll = self._noise(b.comb(b.math("MULTIPLY", self.ahead, 0.7), self.along, 0.0), 1.1, 5.0,
                            b.math("MULTIPLY", time, 0.9))
         front = b.ramp(b.math("MULTIPLY_ADD", b.math("SUBTRACT", roll, 0.5), 1.5, self.roller), 0.22, 0.55, smooth=True)
+        # only where a wave rolls: ``ahead`` jumps in the trough between two waves, and there the grain alone drew thin lines
+        front = b.math("MULTIPLY", front, b.ramp(self.roller, 0.0, 0.12))
         cells = self._noise(co, 0.55, 3.0, b.math("MULTIPLY", time, 0.05))
         web = b.math("SUBTRACT", 1.0, b.math("MULTIPLY", b.math("ABSOLUTE", b.math("SUBTRACT", self._noise(
             co, 1.5, 4.0, b.math("MULTIPLY", time, 0.12)), 0.5)), 6.0))          # 1 on the threads of the net
@@ -652,7 +654,7 @@ class Shade:
                       b.ramp(self.trail, 0.02, 0.6, 0.0, 0.85))
         self.thick = b.math("MAXIMUM", front, b.ramp(lace, 0.3, 0.95, 0.0, 0.8))      # 1 = thick white foam
         self.lumps = b.math("MULTIPLY_ADD", front, roll, b.math("MULTIPLY", left, b.math("MULTIPLY", lace, 0.35)))
-        rim = b.math("MULTIPLY", b.ramp(self.deep, 0.008, 0.035, 0.9, 0.0), self.edge)
+        rim = b.math("MULTIPLY", b.ramp(self.deep, 0.008, 0.035, 0.9, 0.0), b.ramp(self.on, 0.5, 0.95))
         rim = b.math("MULTIPLY", rim, b.ramp(lace, 0.45, 0.75, 0.05, 1.0))
         return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MAXIMUM", front, left), rim), self.here)
 

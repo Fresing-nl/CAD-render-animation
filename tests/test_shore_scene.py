@@ -299,6 +299,58 @@ def test_the_water_with_extra_nodes_is_the_water_made_new(scene):
     assert state(mat) == grown
 
 
+def _foam_picture(roller, folder):
+    """The foam of ``Shade`` on a flat sheet whose waves' phase (``ahead``) jumps along its middle, as in a trough."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    sc = bpy.context.scene
+    n = 41
+    x = np.linspace(-5.0, 5.0, n)
+    P = np.array([(a, c, 0.0) for c in x for a in x])
+    me = bpy.data.meshes.new("Sheet")
+    me.from_pydata(P.tolist(), [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i)
+                                    for j in range(n - 1) for i in range(n - 1)])
+    one = np.ones(n * n)
+    ahead = np.where(P[:, 0] < 0, P[:, 0] + 5.0, P[:, 0] - 5.0)
+    values = {"fr_sh_a": (one, 0 * one, 0.15 * one), "fr_sh_f": (roller * one, 0 * one, one),
+              "fr_sh_p": (ahead, P[:, 1], one), "fr_sh_n": (0 * one, 0 * one, one)}
+    for name, v in values.items():
+        me.attributes.new(name, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack(v, -1).astype(np.float32).ravel())
+    me.attributes.new("fr_shore", "FLOAT", "POINT").data.foreach_set("value", one.astype(np.float32))
+    mat = bpy.data.materials.new("Foam")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    b = surroundings._NB(nt)
+    sh = shore.Shade(b, {"v": 1, "short": [], "n": 0}, [])
+    co = b.new("ShaderNodeTexCoord").outputs["Object"]
+    em, out = b.new("ShaderNodeEmission"), b.new("ShaderNodeOutputMaterial")
+    b.put(em.inputs["Color"], sh.foam(co, 3.0))
+    nt.links.new(em.outputs[0], out.inputs[0])
+    me.materials.append(mat)
+    sc.collection.objects.link(bpy.data.objects.new("Sheet", me))
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    cam.data.type, cam.data.ortho_scale, cam.location = "ORTHO", 9.5, (0, 0, 5)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    r = sc.render
+    r.engine, r.resolution_x, r.resolution_y, r.resolution_percentage = "CYCLES", 160, 160, 100
+    sc.cycles.samples, sc.cycles.use_denoising = 4, False
+    sc.view_settings.view_transform = "Raw"
+    r.image_settings.file_format, r.filepath = "PNG", str(folder / "foam.png")
+    bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(r.filepath)
+    px = np.empty(160 * 160 * 4, np.float32)
+    im.pixels.foreach_get(px)
+    return px.reshape(-1, 4)[:, 0]
+
+
+def test_no_foam_where_no_wave_rolls(tmp_path):
+    """The seam between two waves drew thin white lines on the wet sand: the foam's grain without a roller."""
+    assert _foam_picture(0.0, tmp_path).max() < 0.01
+    assert _foam_picture(1.0, tmp_path).mean() > 0.5
+
+
 def test_the_cache_folder_stays_small(tmp_path):
     for i in range(12):
         for end in (".npz", "_1_waves.exr", "_1_abcd_ground.exr"):
