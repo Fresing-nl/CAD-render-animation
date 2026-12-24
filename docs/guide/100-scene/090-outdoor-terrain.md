@@ -328,7 +328,7 @@ Click its middle, or its row in the list, for its settings:
 
 - **Shape** – another shape in the same place.
 - **Made for** – 80, 100 or 120 km/h on the motorway. Faster means longer exits and entries, so more land.
-- **Turn**, **Height** and **Follow the ground**.
+- **Direction**, **Height** and **Follow the ground**.
 - **Drag its middle** to move it; its roads come along when you let go.
 - **Remove the interchange** takes it away. The motorway it lay in is one road again.
 
