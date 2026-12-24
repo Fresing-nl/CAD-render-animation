@@ -1840,7 +1840,7 @@ def stress_joint_show(ctx):
 
 
 @stress_line("stress.panel_lists", "Stress model: the panels' lists and what they show, ms a redraw", 3, 10,
-             requires=("stress.build",), since="next",
+             requires=("stress.build",), since="0.2.664",
              what="What 6 Animation, 5 Scene & Render > Web 3D model, 4 Motion > Joints and every panel's own row ask of "
                   "the whole model at each redraw (task 0875a): where the list stands in the project, the film's camera, "
                   "the parts a joint moves, how many objects there are – each the old way and as the panels do it now, "
