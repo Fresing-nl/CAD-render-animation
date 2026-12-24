@@ -22,9 +22,11 @@ import bpy
 import numpy as np
 
 from ..core import soil as C
+from ..core import soil_look as CL
 from ..core import terrain as T
 from . import ground_looks as GL
 from . import live_made
+from .soil_look import material
 
 COLL = "FR live ground"
 TAG = "fr_soil"                    # on the collection: its scene's name; on its objects: what each one is
@@ -35,62 +37,9 @@ MOD = "FR live ground"
 HOLE = "FR live ground hole"
 CUT = "FR live ground cut"
 NUDGE = 2.4e-7
-VERSION = 1
+VERSION = 2
+ROWS = 2 * N                        # a tile's picture: its heights, over them its marks (task 0861c)
 BLOCKS = 6                         # of a look picture: fr_tz0, fr_tz1, fr_tt, fr_tv, wet, the faces' materials
-LOOSE = 0.10                       # m of loose soil that looks loose all through
-
-COLOURS = {                        # firm, loose (linear), roughness, grain per metre, bump
-    "Dry sand": ((0.46, 0.35, 0.21), (0.60, 0.47, 0.30), 0.95, 140.0, 0.25),
-    "Wet sand": ((0.22, 0.155, 0.090), (0.30, 0.215, 0.13), 0.72, 110.0, 0.35),
-    "Clay": ((0.185, 0.115, 0.070), (0.245, 0.16, 0.10), 0.80, 28.0, 0.70),
-    "Gravel": ((0.23, 0.215, 0.195), (0.34, 0.32, 0.29), 0.90, 45.0, 1.00),
-    "Mud": ((0.085, 0.060, 0.040), (0.115, 0.082, 0.056), 0.38, 14.0, 0.40),
-}
-
-
-# ---------------------------------------------------------------------------------------------------- the material
-
-def material(kind: str, dug: bool = False):
-    """The plain earth of a soil (task 0861c makes the real looks): loose soil lighter, wide patches, fine grain. ``dug``:
-    the same look, only darker in the solid view, so a trench shows there."""
-    name = f"FR live ground – {kind.lower()}{' (dug)' if dug else ''}"
-    m = bpy.data.materials.get(name)
-    if m is not None and m.library is None and m.get(TAG) == VERSION:
-        return m
-    if m is None or m.library is not None:
-        m = live_made.made("materials", bpy.data.materials.new(name))
-    m[TAG] = VERSION
-    firm, loose, rough, grain, bump = COLOURS[kind]
-    m.diffuse_color = (*((0.33 if dug else 0.5) * (a + b) for a, b in zip(firm, loose)), 1.0)
-    m.use_nodes = True
-    m.node_tree.nodes.clear()
-    b = GL.Nodes(m.node_tree)
-    pos = b.new("ShaderNodeNewGeometry").outputs["Position"]
-
-    def noise(scale, detail):
-        n = b.new("ShaderNodeTexNoise")
-        n.inputs["Scale"].default_value = scale
-        n.inputs["Detail"].default_value = detail
-        b.links.new(pos, n.inputs["Vector"])
-        return n.outputs[0]
-    fine, wide = noise(grain, 3.0), noise(1.7, 3.0)
-    much = b.attribute("fr_soil").outputs["Fac"]
-    much = b.math("MULTIPLY_ADD", much, 2.0, -1.0, clamp=True)
-    much = b.math("ADD", b.math("MULTIPLY", much, 0.8), b.math("MULTIPLY_ADD", wide, 0.9, -0.35), clamp=True)
-    col = b.mix("RGBA", much, (*firm, 1.0), (*loose, 1.0))
-    tone = b.math("MULTIPLY_ADD", fine, 0.7, 0.65)
-    col = b.vec("SCALE", col, scale=tone)
-    sh = b.new("ShaderNodeBsdfPrincipled")
-    b.links.new(col, sh.inputs["Base Color"])
-    sh.inputs["Roughness"].default_value = rough
-    sh.inputs["Specular IOR Level"].default_value = 0.25
-    bm = b.new("ShaderNodeBump")
-    bm.inputs["Strength"].default_value = bump
-    bm.inputs["Distance"].default_value = 0.35 / grain
-    b.links.new(fine, bm.inputs["Height"])
-    b.links.new(bm.outputs[0], sh.inputs["Normal"])
-    b.links.new(sh.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
-    return m
 
 
 # ---------------------------------------------------------------------------------------------------- the node trees
@@ -167,7 +116,8 @@ def _xyz(b, x, y, z):
 def _tile_nodes(look: bool):
     def build(b):
         gi = b.new("NodeGroupInput", -900)
-        t = _picture(b, gi.outputs["Picture"], _named(b, "fr_uv", "FLOAT_VECTOR"))
+        uv = _named(b, "fr_uv", "FLOAT_VECTOR")
+        t = _picture(b, gi.outputs["Picture"], b.vec("MULTIPLY", uv, (1.0, 0.5, 1.0)))
         rgb = b.new("FunctionNodeSeparateColor")
         b.links.new(t.outputs["Color"], rgb.inputs[0])
         what = t.outputs["Alpha"]
@@ -193,6 +143,14 @@ def _tile_nodes(look: bool):
             b.put(s.inputs["Value"], value)
             geo = s.outputs[0]
         store("fr_soil", b.math("MULTIPLY_ADD", what, 0.5, -0.5, clamp=True))       # 0 as it was, 0.5 … 1 dug (loose)
+        # task 0861c: the print there (along, across, how clear; which) and how much of the soil came up from below the water
+        m = _picture(b, gi.outputs["Picture"], b.vec("MULTIPLY_ADD", uv, (1.0, 0.5, 1.0), (0.0, 0.5, 0.0)))
+        sep = b.new("FunctionNodeSeparateColor")
+        b.links.new(m.outputs["Color"], sep.inputs[0])
+        which = b.math("FLOOR", b.math("MULTIPLY", sep.outputs[2], 0.5))
+        store("fr_mark", _xyz(b, sep.outputs[0], sep.outputs[1], b.math("MULTIPLY_ADD", which, -2.0, sep.outputs[2])), "FLOAT_VECTOR")
+        store("fr_tread", which)
+        store("fr_damp", m.outputs["Alpha"])
         if look:
             pic = gi.outputs["Look"]
             info = b.new("GeometryNodeImageInfo")
@@ -464,7 +422,8 @@ class Pool:
             ids = _ids(m.node_group) if m.node_group is not None else {}
             p = getattr(m.properties.inputs, ids["Picture"]).value if "Picture" in ids else None
             q = getattr(m.properties.inputs, ids["Look"]).value if "Look" in ids else None
-            self.pics.append(own(p) or picture(TILE_NAME, N, N))
+            self.pics.append(own(p) or picture(TILE_NAME, N, ROWS))
+            fit(self.pics[-1], N, ROWS)
             self.looks.append(own(q))
         self.mesh = self.obs[0].data if self.obs else None
 
@@ -481,7 +440,8 @@ class Pool:
 
     def materials(self, kind: str, mats) -> None:
         """Slot 0 the soil, then the terrain's (what is not dug keeps its look); on a bed slot 1 = where it is dug."""
-        want = [material(kind), *(mats if self.look else (material(kind, True),))]
+        over = next((m for m in mats if GL.mixer(m) is not None), None) if self.look else None
+        want = [material(kind, over=over), *(mats if self.look else (material(kind, True),))]
         me = self.mesh
         while len(me.materials) > len(want):
             me.materials.pop()
@@ -503,7 +463,7 @@ class Pool:
             ob.hide_select = True
             m = ob.modifiers.new(MOD, "NODES")
             m.show_expanded = False
-            im = picture(f"{TILE_NAME} {i + 1}", N, N)
+            im = picture(f"{TILE_NAME} {i + 1}", N, ROWS)
             self.obs.append(ob)
             self.pics.append(im)
             self.looks.append(picture(f"{TILE_NAME} look {i + 1}", 3, 3 * BLOCKS) if self.look else None)
@@ -533,7 +493,7 @@ class Pool:
         ob.scale.z = 1.0 if ob.scale.z != 1.0 else 1.0 + NUDGE
 
     def put(self, tile, data, look=None) -> bool:
-        """A tile's picture (N x N x 4, rows = y). False: no object is free."""
+        """A tile's picture (ROWS x N x 4, rows = y; ``numbers``). False: no object is free."""
         i = self.of.get(tile)
         if i is None:
             if not self.free:
@@ -566,21 +526,27 @@ class Pool:
             self.drop(t)
 
 
-def numbers(field, tile, slopes=None) -> np.ndarray:
-    """A tile's picture: height less ``z0``, normal x and y (over z), and 1 = as it was, 2 … 3 = dug (how loose)."""
+def numbers(field, tile, slopes=None, marks=None) -> np.ndarray:
+    """A tile's picture. First N rows: height less ``z0`` (loose soil a little uneven: ``core/soil_look``), normal x and y (over z),
+    and what lies there (``core/soil_look.covered``: 1 as it was, up to 2 a thin layer, 2 … 3 dug, how loose). The next N:
+    ``marks(tile, heights)`` = metres along and across a print, 2 x which one + how clear, how much came up from the water."""
     n = C.TILE
-    S, L = field.read(tile[0] * n - 1, tile[1] * n - 1, N + 2, N + 2)
-    U = field.read_undug(tile[0] * n - 1, tile[1] * n - 1, N + 2, N + 2)
+    i0, j0 = tile[0] * n - 1, tile[1] * n - 1
+    S, L = field.read(i0 - 2, j0 - 2, N + 6, N + 6)
+    S, L = S[2:-2, 2:-2], CL.beside(L, field.cell)
+    U = field.read_undug(i0, j0, N + 2, N + 2)
+    out = np.zeros((ROWS, N, 4), np.float32)
+    out[:N, :, 3] = CL.covered((S - U)[1:-1, 1:-1], L[1:-1, 1:-1])
+    if marks is not None:
+        marks(tile, S[1:-1, 1:-1], out[N:])
+    S = S + CL.uneven(field.soil.name, L, i0, j0, field.cell)
     D = S - U
-    out = np.empty((N, N, 4), np.float32)
-    out[..., 0] = S[1:-1, 1:-1]
+    out[:N, :, 0] = S[1:-1, 1:-1]
     k = -0.5 / field.cell
-    out[..., 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
-    out[..., 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
+    out[:N, :, 1] = (D[1:-1, 2:] - D[1:-1, :-2]) * k
+    out[:N, :, 2] = (D[2:, 1:-1] - D[:-2, 1:-1]) * k
     if slopes is not None:
-        out[..., 1:3] += slopes
-    dug = (np.abs(D) > 5e-4) | (L > 5e-4)
-    out[..., 3] = np.where(dug[1:-1, 1:-1], 2.0 + np.minimum(L[1:-1, 1:-1] / LOOSE, 1.0), 1.0)
+        out[:N, :, 1:3] += slopes
     return out
 
 
@@ -870,6 +836,8 @@ class Bed:
         for k, m in enumerate(mats):
             if k >= len(me.materials):
                 me.materials.append(m)
+        rim_ = me.attributes.new("fr_rim", "FLOAT", "POINT")               # 1 at the foot: there it thins out (soil_look)
+        rim_.data.foreach_set("value", np.r_[np.zeros(len(co) - len(edge)), np.ones(len(edge))].astype(np.float32))
         self.ob.location = (a * s, c * s, self.z)
         self.rect = key
         w, h = max(nx, 1), max(ny, 1)
