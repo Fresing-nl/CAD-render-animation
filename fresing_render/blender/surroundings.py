@@ -41,7 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
-from . import underwater
+from . import underwater, wading_look
 from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
@@ -2927,6 +2927,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
         if cut:                                    # task 0081: see-through inside the cut-away box
             _add_box_cut(mat, from_below=True, nt=nt)
     underwater.detach(mat)                         # task 0841: its look from inside is put back by underwater.sync
+    wading_look.detach(mat)                        # task 0874: the foam round machines (put back with the next picture)
     mat["fr_replayed"] = _build_tree(mat, mat.node_tree, build)
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "water"

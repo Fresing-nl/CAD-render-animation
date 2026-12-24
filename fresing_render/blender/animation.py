@@ -757,7 +757,8 @@ def _built_curves(scene) -> dict:
             continue
         head = _head(idb, kind, ids)
         for fc in cb.fcurves:
-            out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
+            if not fc.data_path.startswith('["fr_wet_'):          # (worked out again when a slider moves: task 0874)
+                out[f"{head}:{fc.data_path}:{fc.array_index}"] = (idb, fc)
     return out
 
 
@@ -1915,7 +1916,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     vessel_work.after_clear(scene)                 # what the vessel does: the panel's setting again (task 0154)
     from . import vessel_sail
     vessel_sail.after_clear(scene, update)         # vessels lie where they were put again (task 0839b)
-    from . import moving_water
+    from . import moving_water, wading_machine
+    wading_machine.after_clear(scene)              # parts are dry again (task 0874)
     moving_water.after_clear(scene)                # the water follows the parts as they stand again (task 0862b)
     if was_baked:
         for kind in steps.all():                   # task 0579d: what a kind's ``after`` made goes back
@@ -2821,6 +2823,8 @@ def _bake(scene, anim) -> dict:
     warnings += people.bake(scene, anim)           # people walk and act (task 0157): keys per frame
     from . import tc_person
     warnings += tc_person.bake(scene, anim)        # the operator who changes the tools (task 0156): keys per frame
+    from . import wading_machine
+    warnings += wading_machine.bake(scene)         # task 0874: how wet the parts of a machine in the sea are
     _aside_curves(scene, warnings)                 # the user's own keys play along where Build keys nothing (row 3)
     _write_record(scene, light, bases, vis, set(fkeys) | set(fxray), by_name, stand)   # task 0498: what this Build tagged
     ids = _joint_ids(scene, make=True)             # task 0422: kept edits go by the joint's id, not its name

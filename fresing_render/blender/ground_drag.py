@@ -46,7 +46,7 @@ REAL_PARTS = 300                  # up to this many parts follow the mouse for r
 REAL_FILE = 8000                  # … in a file of at most this many objects (study 0756's measurements)
 CHANGED = 0.002                   # m: ground that moved this much under it = "the ground under it changed"
 STATS: dict = {}                  # the last drag's times (the PC check, the report)
-NOT_GROUND_ENV = {"sea", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root"}
+NOT_GROUND_ENV = {"sea", "shore_net", "sea_cut", "hull_foam", "spray", "photo_dome", "soil", "lights", "root"}
 WORKSHOPS = ("fr_ws_doors", "fr_wcrane")      # the workshop's own doors and cranes: they go with their wall and rails
 VEHICLES = ("forklift", "truck", "trailer", "van", "car", "excavator", "loader", "tractor", "trolley", "reach truck",
             "heftruck", "vrachtwagen", "aanhanger", "stapler", "lkw", "anhänger", "bagger")

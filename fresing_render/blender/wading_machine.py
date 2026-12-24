@@ -1,0 +1,400 @@
+"""A machine that goes into the sea (task 0874): how deep its way takes it, what of it is wet, sand on its tracks. Without
+Blender: ``core/wading.py``; the materials: ``wading_look.py``; its rows in the drive panel and their buttons: ``ops_wading.py``.
+
+**How deep** looks at shapes only: the ground under the way, the still water, the deck's underside, the waves of the chosen sea
+for some minutes. No stability, no strength – the panel says so. The depth is there at once, the waves a moment later.
+
+**Wet and dry**: Build reads where the machine's parts go (what a joint or a drive moves, once each), and writes two numbers per
+part that got wet, as keys: how high it is wet and how wet it still is. Nothing runs while the film plays. Stop takes them off."""
+
+from __future__ import annotations
+
+import json
+import time
+
+import bpy
+import numpy as np
+from bpy.props import BoolProperty, FloatProperty, PointerProperty
+
+from ..core import wading as A
+from . import build, maker_terrain, wading, wading_look
+
+DECK = "fr_wade_deck"                    # on a machine's top: the part picked as its deck (its ``fr_uid``; none = found by itself)
+HIGH, FILM = "fr_wet_high", "fr_wet_film"        # on a part while built: keyed
+SAND = "fr_wet_sand"                     # on a part of its tracks while built
+LOOK_EVERY = 0.2                         # s: the water is asked at a part this often
+MINUTES = 5.0
+_DEEP: dict = {}                         # drive name -> (key, Deep, with waves?)
+_ASKED: dict = {}                        # drive name -> (scene name, key): the waves are still to be looked at
+
+
+def _again(self, context):
+    scene = self.id_data
+    if any(HIGH in o or SAND in o for o in scene.objects):
+        bake(scene)
+
+
+class FRWading(bpy.types.PropertyGroup):
+    """How machines come out of the sea (one per project)."""
+    wet: BoolProperty(
+        name="Wet and dry", default=True, update=_again,
+        description="Parts of a driven machine are dark and shining up to where the water and its waves came, and dry slowly "
+                    "once they are out. Worked out with Build animation")
+    dries: FloatProperty(
+        name="Dries", default=1.0, min=0.1, max=20.0, soft_max=5.0, precision=1, update=_again,
+        description="How slowly wet parts dry: 1 = about two minutes, 2 = twice as slow, 0.5 = twice as fast. Takes effect at once "
+                    "on a built animation")
+    sand: FloatProperty(
+        name="Sand on the tracks", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_again,
+        description="Sand that sticks to the tracks and to what stands on the ground: 0 = clean, 1 = thick. Wet sand is darker. "
+                    "Shows on a built animation")
+
+
+SCENE_PROPS = {"wading": PointerProperty(type=FRWading)}
+
+
+def settings(scene) -> FRWading:
+    return scene.fresing.wading
+
+
+# ---------------------------------------------------------------------------------------------------- which parts
+
+def parts_of(top) -> list:
+    """The shown parts of a machine: [object with a mesh]."""
+    out, todo = [], [top]
+    while todo:
+        o = todo.pop()
+        todo += list(o.children)
+        if o.type == "MESH" and not o.hide_render and len(o.data.vertices):
+            out.append(o)
+    return out
+
+
+def _boxes(obs) -> tuple:
+    B = np.array([[v[:] for v in o.bound_box] for o in obs], float)
+    return B.min(1), B.max(1)
+
+
+def _raw_boxes(obs) -> tuple:
+    """Boxes of the meshes themselves (a part drawn by nodes: as made)."""
+    lo, hi, memo = [], [], {}
+    for o in obs:
+        k = o.data.as_pointer()
+        if k not in memo:
+            c = np.empty(len(o.data.vertices) * 3, np.float32)
+            o.data.vertices.foreach_get("co", c)
+            c = c.reshape(-1, 3)
+            memo[k] = (c.min(0), c.max(0))
+        lo.append(memo[k][0])
+        hi.append(memo[k][1])
+    return np.array(lo, float).reshape(-1, 3), np.array(hi, float).reshape(-1, 3)
+
+
+def _corners(lo, hi) -> np.ndarray:
+    return np.array([[(lo, hi)[i][0], (lo, hi)[j][1], (lo, hi)[k][2]] for i in (0, 1) for j in (0, 1) for k in (0, 1)])
+
+
+def deck_of(scene, top) -> tuple:
+    """(the deck part, was it picked?) – else the largest flat, level part that lies clear of the ground; (None, False)."""
+    uid = top.get(DECK)
+    parts = parts_of(top)
+    if uid:
+        got = next((o for o in parts if o.get(build.PROP_UID) == uid or o.name == uid), None)
+        if got is not None:
+            return got, True
+    if not parts:
+        return None, False
+    T = np.linalg.inv(np.array(top.matrix_world, float))
+    lo, hi = _raw_boxes(parts)
+    best, size = None, 0.0
+    M = np.array([T @ np.array(o.matrix_world, float) for o in parts])
+    mid, half = 0.5 * (lo + hi), 0.5 * (hi - lo)
+    up = np.array(top.matrix_world, float)[:3, :3].T @ np.array([0.0, 0.0, 1.0])
+    a = int(np.argmax(np.abs(up)))
+    flat = [i for i in range(3) if i != a]
+    c = np.einsum("nij,nj->ni", M[:, :3, :3], mid) + M[:, :3, 3]
+    h = np.einsum("nij,nj->ni", np.abs(M[:, :3, :3]), half)
+    sign = 1.0 if up[a] > 0 else -1.0
+    low, high = sign * c[:, a] - h[:, a], sign * c[:, a] + h[:, a]
+    ground, tall = low.min(), high.max() - low.min()
+    for k, o in enumerate(parts):
+        w = 2 * h[k, flat]
+        if low[k] < ground + 0.12 * tall or high[k] - low[k] > 0.35 * w.min():
+            continue
+        if w[0] * w[1] > size:
+            best, size = o, w[0] * w[1]
+    return best, False
+
+
+def _underside(top, deck) -> np.ndarray:
+    """Points of the deck's underside in the machine's coordinates (its four corners, the sides' middles, the middle)."""
+    lo, hi = _raw_boxes([deck])
+    M = np.linalg.inv(np.array(top.matrix_world, float)) @ np.array(deck.matrix_world, float)
+    P = _corners(lo[0], hi[0]) @ M[:3, :3].T + M[:3, 3]
+    up = np.array(top.matrix_world, float)[:3, :3].T @ np.array([0.0, 0.0, 1.0])
+    P = P[np.argsort(P @ up)[:4]]
+    m = P.mean(0)
+    P = P[np.argsort(np.arctan2(*((P - m) @ np.linalg.svd(P - m)[2][:2].T).T))]
+    return np.concatenate([P, 0.5 * (P + np.roll(P, 1, 0)), m[None]])
+
+
+# ---------------------------------------------------------------------------------------------------- how deep
+
+def _sea(scene) -> tuple:
+    """(level, the terrain) when there is a sea on the terrain."""
+    from . import maker_water
+    if getattr(scene.fresing, "background", None) not in maker_water.SEA_KINDS or maker_terrain.collection(scene) is None:
+        return None, None
+    t = maker_terrain.current(scene)
+    return (maker_water.sea_level(scene), t) if t is not None and maker_water.shore(scene, t) is not None else (None, None)
+
+
+def _key(scene, item, top) -> tuple:
+    deck, _own = deck_of(scene, top)
+    t = maker_terrain.current(scene)
+    return (item.data, item.speed, item.measured, item.ride, wading.key(scene), t.version if t is not None else 0,
+            deck.name if deck is not None else "", tuple(np.round(np.array(top.matrix_world, float)[:3, :3].ravel(), 4)))
+
+
+def _way(scene, item, top) -> np.ndarray:
+    """The machine's places along its way (every half metre or so)."""
+    from . import drive as DR
+    track = DR.track_of(scene, item)
+    G, _notes = DR.places(item, track, DR.surface_of(scene, item))
+    d = np.r_[0.0, np.cumsum(np.hypot(np.diff(track.x), np.diff(track.y)))]
+    keep = np.unique(np.searchsorted(d, np.linspace(0.0, d[-1], max(int(d[-1] / 0.5), 1) + 1)).clip(0, len(d) - 1))
+    G = np.asarray(G, float)[keep]
+    # the standing frame -> the machine's own coordinates
+    m = DR.measured(item)
+    x, y, foot, h = DR.home_place(scene, item, top)
+    c, s = np.cos(h), np.sin(h)
+    S = np.array([[c, -s, 0, x], [s, c, 0, y], [0, 0, 1, foot], [0, 0, 0, 1.0]])
+    del m
+    return G @ np.linalg.inv(S) @ np.array(DR.home_world(scene, top), float)
+
+
+def _look(scene, item, top, minutes: float) -> A.Deep:
+    from . import drive as DR
+    level, t = _sea(scene)
+    deck, _own = deck_of(scene, top)
+    m = DR.measured(item)
+    ref, (ahead, side) = np.array(m["ref"], float), (max(float(v), 0.02) for v in m["foot"])
+    f, up = DR._level(item.front, m["up"])
+    left = np.cross(up, f)
+    size = np.linalg.norm(np.array(top.matrix_world, float)[:3, 0]) or 1.0
+    feet = [ref + (a * f + b * left) / size for a, b in ((0, 0), (ahead, side), (ahead, -side), (-ahead, side), (-ahead, -side))]
+    places = _way(scene, item, top)
+    waves = wading.waves(scene) if minutes else A.Waves(_calm(), level, None, False)
+    return A.how_deep(places, _underside(top, deck) if deck is not None else None, lambda x, y: t.height(x, y), waves,
+                      minutes=minutes, feet=feet)
+
+
+def _calm():
+    from ..core import sea
+    return sea.Drawn(np.zeros((0, 6)))
+
+
+def deep(scene, item) -> tuple:
+    """(``core.wading.Deep``, are its waves looked at?) for a drive, or (None, False) without a sea on the ground. The waves
+    come a moment later (``_tick``); in the background at once. ValueError / RuntimeError in words when it has no way."""
+    from . import drive as DR
+    top = DR.thing_of(scene, item)
+    if top is None or _sea(scene)[0] is None:
+        return None, False
+    key = _key(scene, item, top)
+    got = _DEEP.get(item.name)
+    if got is not None and got[0] == key:
+        return got[1], got[2]
+    if bpy.app.background:
+        got = _DEEP[item.name] = (key, _look(scene, item, top, MINUTES), True)
+    else:
+        got = _DEEP[item.name] = (key, _look(scene, item, top, 0.0), False)
+        _ASKED[item.name] = (scene.name, key)
+        if not bpy.app.timers.is_registered(_tick):
+            bpy.app.timers.register(_tick, first_interval=0.4)
+    return got[1], got[2]
+
+
+def _tick():
+    from . import drive as DR
+    if not _ASKED:
+        return None
+    name, (sname, key) = next(iter(_ASKED.items()))
+    del _ASKED[name]
+    scene = bpy.data.scenes.get(sname)
+    item = DR.get(scene, name) if scene is not None else None
+    top = DR.thing_of(scene, item) if item is not None else None
+    if top is not None:
+        try:
+            if _key(scene, item, top) == key:
+                t0 = time.perf_counter()
+                d = _look(scene, item, top, 0.25)                      # (how long a look takes on this PC)
+                long_ = min(MINUTES, max(1.0, 0.25 * 1.0 / max(time.perf_counter() - t0, 1e-3)))
+                _DEEP[name] = (key, _look(scene, item, top, long_) if long_ > 0.25 else d, True)
+        except Exception as exc:  # noqa: BLE001 - a line in a panel never stops anything
+            print("Fresing Render: how deep:", exc)
+    from .ops_setup import redraw_all
+    redraw_all()
+    return 0.1 if _ASKED else None
+
+
+def words(scene, item) -> str:
+    """The line in the drive's panel ("" without a sea)."""
+    d, waves = deep(scene, item)
+    if d is None:
+        return ""
+    if not waves:
+        d = A.Deep(d.water, d.room, None, 0.0, 0.0, d.way)
+        text = A.deep_words(d)
+        return text.split(" · no wave")[0]
+    return A.deep_words(d)
+
+
+# ---------------------------------------------------------------------------------------------------- wet and dry
+
+def machines(scene) -> list:
+    """The tops of what goes along a path in the built animation, or moves the water."""
+    from . import drive as DR
+    from . import moving_water as MW
+    a = scene.fresing.animations.get(scene.fresing.anim_baked) if scene.fresing.anim_baked else None
+    names = {b.drive for b in a.blocks if b.kind == "DRIVE"} if a is not None else set()
+    out = [DR.thing_of(scene, it) for it in DR.items(scene) if it.name in names]
+    out += [n for n in MW.nodes(scene) if n is not None]
+    seen, tops = set(), []
+    for o in out:
+        if o is not None and o.name not in seen:
+            seen.add(o.name)
+            tops.append(o)
+    return tops
+
+
+def _movers(parts) -> dict:
+    """{part: the nearest object at or above it that something moves (itself when nothing does)}."""
+    from . import moving_water as MW
+    memo: dict = {}
+
+    def up(o):
+        if o.name not in memo:
+            above = build.above(o)
+            memo[o.name] = o if MW._moves([o]) or above is None else up(above)
+        return memo[o.name]
+    return {o: up(o) for o in parts}
+
+
+def wet_numbers(scene, parts, first: int, n: int) -> tuple:
+    """(frames looked at, high (k, p), film (k, p)) for these parts along the film."""
+    from . import flex, logic
+    level, t = _sea(scene)
+    waves = wading.waves(scene)
+    fps = scene.render.fps / scene.render.fps_base
+    every = max(1, int(round(LOOK_EVERY * fps)))
+    ks = np.unique(np.r_[np.arange(0, n, every), n - 1])
+    own = _movers(parts)
+    movers = {m.name: m for m in own.values()}
+    got = flex.read_places(scene, list(movers.values()), first, n)
+    now = {k: np.linalg.inv(np.array(logic.world(m), float)) for k, m in movers.items()}
+    P = np.stack([got[own[o].name][ks] @ (now[own[o].name] @ np.array(logic.world(o), float)) for o in parts], 1)
+    lo, hi = _raw_boxes(parts)
+    tops = P[:, :, :3, 3] + np.einsum("npij,pj->npi", P[:, :, :3, :3], 0.5 * (lo + hi))
+    water = np.full(P.shape[:2], np.nan)
+    size = np.linalg.norm(np.where(np.isfinite(P[:, :, 2, :3]), P[:, :, 2, :3], 0.0) * 0.5 * (hi - lo), axis=2)
+    most = level + 3.0 * max(waves_height(waves), 0.1)
+    for j, k in enumerate(ks):
+        near = np.isfinite(tops[j, :, 0]) & (tops[j, :, 2] - 2.0 * size[j] < most)
+        if not near.any():
+            continue
+        x, y = tops[j, near, 0], tops[j, near, 1]
+        bed = np.asarray(t.height(x, y), float)
+        h = waves.at(x, y, wading.seconds(scene, first + int(k)), bed)[0]
+        water[j, near] = np.where(level + h > bed, level + h, np.nan)
+    high, film = A.wet_paths(P, lo, hi, water, every / fps, settings(scene).dries)
+    return first + ks, high, film
+
+
+def waves_height(waves) -> float:
+    rows = np.asarray(waves.sea.rows, float) if len(waves.sea.rows) else np.zeros((1, 1))
+    return 4.0 * float(np.sqrt(0.5 * (rows[:, 0] ** 2).sum()))
+
+
+def _stands(scene, top, parts) -> list:
+    """What carries it on the ground: the tracks' parts and whatever reaches down to the ground."""
+    from . import tracks
+    names = {o.name for it in tracks.items(scene) for o in tracks.parts_of(scene, it)}
+    lo, hi = _raw_boxes(parts)
+    M = np.array([np.array(o.matrix_world, float) for o in parts])
+    low = np.einsum("nij,nj->ni", M[:, :3, :3], 0.5 * (lo + hi))[:, 2] + M[:, 2, 3] - \
+        np.einsum("nij,nj->ni", np.abs(M[:, :3, :3]), 0.5 * (hi - lo))[:, 2]
+    del top
+    return [o for o, z in zip(parts, low) if o.name in names or z < low.min() + 0.15]
+
+
+def clear(scene) -> None:
+    """The numbers off the parts, and their keys."""
+    for o in scene.objects:
+        if not (HIGH in o or SAND in o):
+            continue
+        ad = o.animation_data
+        if ad is not None and ad.action is not None:
+            from . import machining as M
+            for fc in [c for c in M._fcurves(o) if c.data_path in (f'["{HIGH}"]', f'["{FILM}"]')]:
+                _bag(o).fcurves.remove(fc)
+        for k in (HIGH, FILM, SAND):
+            if k in o:
+                del o[k]
+
+
+def _bag(ob):
+    """The channel bag of a part's keys, made when it has none (one that parts share – Show and Hide – becomes its own)."""
+    from . import animation
+    ad = ob.animation_data
+    if ad is not None and ad.action is not None and ad.action.get(animation.TAG) and ad.action.users > 1:
+        slot = ad.action_slot.identifier if ad.action_slot is not None else ""
+        ad.action = ad.action.copy()
+        ad.action_slot = next((q for q in ad.action.slots if q.identifier == slot), None)
+    return animation._channelbag(ob, "OBJECT")
+
+
+def bake(scene) -> list:
+    """For Build (``animation._bake``), and for a setting changed on a built film: the parts that got wet get their numbers,
+    the tracks their sand. -> words."""
+    clear(scene)
+    s = settings(scene)
+    if not scene.fresing.anim_baked or _sea(scene)[0] is None or not (s.wet or s.sand > 0):
+        return []
+    first, n = int(scene.frame_start), int(scene.frame_end - scene.frame_start + 1)
+    from ..core import thin_keys
+    from . import animation
+    wired = set()
+    for top in machines(scene):
+        parts = parts_of(top)
+        if not parts:
+            continue
+        if s.wet:
+            frames, high, film = wet_numbers(scene, parts, first, n)
+            for j, o in enumerate(parts):
+                if film[:, j].max() <= 0.0:
+                    continue
+                o[HIGH], o[FILM] = float(high[0, j]), float(film[0, j])
+                bag = _bag(o)
+                for path, v, tol in ((HIGH, high[:, j], 0.01), (FILM, film[:, j], 0.02)):
+                    keep = thin_keys.thin(frames, v, tol)
+                    animation._write(bag, f'["{path}"]', 0, [(float(frames[i]), float(v[i]), "LINEAR", "AUTO") for i in keep])
+                wired |= {m for m in (sl.material for sl in o.material_slots) if m is not None}
+        if s.sand > 0:
+            for o in _stands(scene, top, parts):
+                o[SAND] = float(s.sand)
+                wading_look.remember_rest(o.data)
+                wired |= {m for m in (sl.material for sl in o.material_slots) if m is not None}
+    for m in wired:
+        wading_look.wet_wire(m)
+    return []
+
+
+def after_clear(scene) -> None:
+    clear(scene)
+    wading_look.wet_unwire_all()
+
+
+def forget() -> None:
+    _DEEP.clear()
+    _ASKED.clear()

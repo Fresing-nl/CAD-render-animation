@@ -25,8 +25,11 @@ Merged first: 0861b, 0862b, 0873a and 0842b (the surf). No new solver and no sec
   `body_of` + `Waters` = the sea among the terrain's waters; `Waves` = the drawn sea asked at points (surf or open sea);
   `SeaPatch(moving_water.Patch)` = the water held to **moving** waves; what comes out is the difference to the sea without the
   machine, 0 at the border. Only where the terrain lies under the sea (a ship on the open sea is 0862e).
-- **Drawn without a seam:** "FR moving water sea" is a flat grid that runs through the sea's OWN wave nodes and then adds that
-  difference; the sea has a hole a little smaller than the window.
+- **Drawn without a seam: there is no second surface.** The sea's own mesh gets one more modifier behind its waves, "Moves"
+  (`blender/wading.py`): inside the windows its faces are halved until they are as fine as the water worked out, and the
+  difference that water made (0 at the window's border) is added; foam comes into the sea's own material by one node. The
+  numbers lie on a small object that is never drawn. So the surf (0842b), the cut-away and the look from under water (0841) stay
+  what they are.
 - **Digging:** 0861b's ground is the bed of that patch (`moving_water.BEDS`): a trench under the still level fills by itself.
 - **Wet and dry:** three numbers and a direction per part and picture (`wet_path`), keyed at Build on the parts, read by one
   node group "FR wet" before the look's BSDF. Derived: gone with Stop.

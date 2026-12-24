@@ -120,16 +120,21 @@ def test_wet_up_to_the_water_and_slowly_dry():
     n = 400
     P = np.repeat(np.eye(4)[None], n, 0)
     P[:, 2, 3] = np.concatenate([np.linspace(1.5, 0.0, 100), np.zeros(100), np.linspace(0, 3.0, 100), np.full(100, 3.0)])
-    way, high, low, film = A.wet_path(P, (-1, -1, -1), (1, 1, 1), np.zeros(n), 25.0)
-    assert np.allclose(way, (0, 0, 1)) and film[0] == 0.0 and high[0] <= -1.0
-    assert film[199] == 1.0 and abs(high[199] - A.EDGE) < 1e-6 and abs(low[199] - A.EDGE) < 1e-6
+
+    def wet(P, level):
+        high, film = A.wet_paths(P[:, None], [(-1, -1, -1)], [(1, 1, 1)], np.full((len(P), 1), level), 0.04)
+        return high[:, 0], film[:, 0]
+    high, film = wet(P, 0.0)
+    assert film[0] == 0.0 and high[0] <= -1.0
+    assert film[199] == 1.0 and abs(high[199] - A.EDGE) < 1e-6
     assert 0.5 < film[-1] < 1.0 and -1.0 < high[-1] < high[199], "out of the water: still wet, less every second"
     P[5] = np.nan
-    assert np.isfinite(np.concatenate([a.ravel() for a in A.wet_path(P, (-1, -1, -1), (1, 1, 1), np.zeros(n), 25.0)])).all()
+    assert np.isfinite(np.concatenate(wet(P, 0.0))).all()
+    assert wet(P, np.nan)[1].max() == 0.0, "no water there: never wet"
     # upside down: wet at the end that points down
     F_ = np.repeat(np.diag([1.0, -1, -1, 1])[None], 50, 0)
-    way, high, _low, _film = A.wet_path(F_, (-1, -1, -1), (1, 1, 1), np.full(50, -0.5), 25.0)
-    assert np.allclose(way[-1], (0, 0, -1)) and high[-1] < 0
+    high, _film = wet(F_, -0.5)
+    assert high[-1] < 0
 
 
 @pytest.mark.parametrize("deep", (2.0, 6.0, 10.0))

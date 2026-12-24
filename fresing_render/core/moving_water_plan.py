@@ -145,7 +145,7 @@ class Waters:
         if not W_.any():
             return r
         i, j = np.nonzero(W_.any(0))[0], np.nonzero(W_.any(1))[0]
-        m = SHORE + s
+        m = getattr(body, "shore", SHORE) + s                 # (the sea's waves run up a beach: task 0874)
         return _clip(r, (x0 + (a + i[0]) * s - m, y0 + (b + j[0]) * s - m, x0 + (a + i[-1]) * s + m, y0 + (b + j[-1]) * s + m))
 
 
@@ -257,7 +257,7 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
                 if len(D):
                     r = min(wide / 2 + 1.0, 3.0)
                     full = _union(full, (D[:, 0].min() - r, D[:, 1].min() - r, D[:, 0].max() + r, D[:, 1].max() + r))
-            shore = _grow(waters.box(b), SHORE)
+            shore = _grow(waters.box(b), getattr(b, "shore", SHORE))
             full = waters.trim(b, _clip(full, shore))
             found.append([b, full, _clip(_grow(tight, free / 2), full), [k], mid])
         if seen:
@@ -287,13 +287,14 @@ def windows(waters: Waters, parts, fine: float = 0.0, down: float = 0.0, card: b
         kept = next((o for o in old if o[0] == b.id and _inside(need, o[1]) and _inside(o[1], t.rect)
                      and _area(o[1]) <= KEEP_AREA * _area(rect)
                      and (fine <= 0 or abs(o[2] - share_of(t.step, fine)) < 1e-9)), None)
-        most = MOST_CARD if card else MOST_PLAIN
+        on_card = card and b.kind != "sea"                      # (the sea's own waves are the processor's: task 0874)
+        most = MOST_CARD if on_card else MOST_PLAIN
         left = []
         if kept is not None and cells(kept[1], kept[2]) <= MOST_CARD and _inside(rect, _grow(kept[1], 0.35 * max(
                 rect[2] - rect[0], rect[3] - rect[1]))):
             rect, dx = tuple(kept[1]), float(kept[2])
         else:
-            dx = _cell(t, rect, fine, card)
+            dx = _cell(t, rect, fine, on_card)
             if cells(rect, dx) > most:
                 whole = max(rect[2] - rect[0], rect[3] - rect[1])
                 rect, part = _cut(t, rect, dx, most, mid)
@@ -324,7 +325,7 @@ def _joined(t, out, card):
 # -------------------------------------------------------------------------------------------------- the words
 
 def none_words(name: str, why: str) -> str:
-    return why or f"'{name}' reaches no water of the Outdoor tab: a pond, a lake or a river"
+    return why or f"'{name}' reaches no water of the Outdoor tab: a pond, a lake, a river or the sea on its ground"
 
 
 __all__ = ["Waters", "Window", "windows", "boxes_of", "title", "W"]

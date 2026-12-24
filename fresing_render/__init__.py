@@ -290,6 +290,8 @@ def register():
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
     from .blender import moving_water
     moving_water.register()                  # task 0862b: water that moves round parts, after the water's own handlers
+    from .blender import wading
+    wading.register()                        # task 0874: … also in the sea, and over the live ground
     from .blender import surroundings
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
     from .blender import maker_coast
@@ -464,7 +466,8 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
-    from .blender import moving_water
+    from .blender import moving_water, wading
+    wading.unregister()
     moving_water.unregister()
     from .blender import maker_water
     maker_water.unregister()

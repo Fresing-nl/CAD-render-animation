@@ -39,7 +39,7 @@ from ..core import moving_water as MW
 from ..core import moving_water_plan as P
 from ..core import water as W
 from ..core.words import plural
-from . import build, live_made, logic, maker_terrain, maker_water
+from . import build, live_made, logic, maker_terrain, maker_water, wading
 
 NAME = "FR moving water"
 TAG = "fr_moving_water"          # on each drawn mesh: its water's id; on the drops: "spray"
@@ -84,6 +84,16 @@ class Area:
     @property
     def rect(self):
         return self.patch.rect
+
+    @property
+    def live(self):
+        return self._live
+
+    @live.setter
+    def live(self, on):
+        self._live = on
+        if not on and hasattr(self.patch, "hold_time"):
+            self.patch.hold_time(None)                  # (the film's own time again: task 0874)
 
     def grid(self):
         """(corners' numbers used, their x and y, quads): only where the water can come."""
@@ -130,6 +140,7 @@ class Runtime:
         self.check, self.check_ms = None, 0.0      # when to compare it next, and what that took
         self.out: set = set()         # parts a hidden collection hides
         self.shapes: dict = {}        # ``session_uid`` -> (what the shape was made from, points, triangles)
+        self.tracks: dict = {}        # a track's first link's ``session_uid`` -> all its links
         self.varies: set = set()      # parts whose shape is another one at another frame
         self.here = 0                 # ticked objects in the scene
         self.stale = False            # the movement changed and is not read yet (it would take long)
@@ -376,7 +387,47 @@ def _meshes(scene, rt) -> list:
             rt.left.append(f"'{shown_name(node)}': its {MOST_READ} largest parts are looked at")
         seen |= {o.name for o in got}
         obs += got
-    return obs
+    return _tracks_whole(scene, rt, obs)
+
+
+def _tracks_whole(scene, rt, obs) -> list:
+    """A track moves the water as one body, not link by link (task 0874): its first link stands for it (``_track_shape``), its
+    other links and its wheels are inside."""
+    from . import tracks
+    rt.tracks = {}
+    names, gone = {o.name for o in obs}, set()
+    for it in tracks.items(scene) if any(o.get(tracks.TAG) for o in obs) else ():
+        links = [o for o in tracks.parts_of(scene, it) if o.name in names]
+        if len(links) < 3:
+            continue
+        rt.tracks[links[0].session_uid] = links
+        gone |= {o.name for o in links[1:]} | {o.name for o in tracks.wheel_parts(scene, it)}
+    return [o for o in obs if o.name not in gone] if gone else obs
+
+
+def _track_shape(links, dg) -> tuple:
+    """(points, triangles) of the hull round a track's links, in the first one's coordinates."""
+    import bmesh
+    home = np.linalg.inv(np.array(links[0].evaluated_get(dg).matrix_world, float))
+    X = []
+    for o in links:
+        V, T = _shape(o, dg)
+        M = home @ np.array(o.evaluated_get(dg).matrix_world, float)
+        V = V[np.unique(T)] if len(T) else V
+        lo, hi = V.min(0), V.max(0)
+        V = V[((V - lo < 1e-3) | (hi - V < 1e-3)).any(1)]                      # (what can lie on the hull of all)
+        X.append(V @ M[:3, :3].T + M[:3, 3])
+    bm = bmesh.new()
+    try:
+        for p in np.unique(np.concatenate(X).round(3), axis=0):
+            bm.verts.new(p)
+        bmesh.ops.convex_hull(bm, input=bm.verts)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.verts.index_update()
+        return (np.array([v.co for v in bm.verts], np.float32).reshape(-1, 3),
+                np.array([[v.index for v in f.verts] for f in bm.faces], np.int32).reshape(-1, 3))
+    finally:
+        bm.free()
 
 
 def _raw(me) -> tuple:
@@ -434,6 +485,12 @@ def _shapes(scene, rt, obs, made, sig: str, may_step: bool) -> None:
     dg = bpy.context.evaluated_depsgraph_get() if bpy.context.scene == scene else None
     have, todo = {}, []
     for ob in obs:
+        whole = rt.tracks.get(ob.session_uid)
+        if whole is not None and dg is not None:
+            key = (made[ob.session_uid], ("track", len(whole)))
+            got = rt.shapes.get(ob.session_uid)
+            have[ob.session_uid] = got if got is not None and got[0] == key else (key, *_track_shape(whole, dg))
+            continue
         varies = dg is not None and _changes_shape(ob)
         key = (made[ob.session_uid], sig if varies else "")
         got = rt.shapes.get(ob.session_uid)
@@ -697,7 +754,7 @@ def _look(scene, rt) -> tuple:
 
 
 def _asks(scene) -> tuple:
-    return (int(scene.frame_start), int(max(scene.frame_start, scene.frame_end)), *_choices(scene).values())
+    return (int(scene.frame_start), int(max(scene.frame_start, scene.frame_end)), *_choices(scene).values(), wading.key(scene))
 
 
 def _changed(scene, rt) -> bool:
@@ -832,15 +889,17 @@ def _choices(scene) -> dict:
 def _lay(scene, rt, win, old) -> Area | None:
     """An area for the window: the one that lies there when its water is the same, else a new one."""
     from . import moving_water_gpu as G
-    body = maker_water.water(scene).body(win.body)
+    body = wading.water(scene).body(win.body)
     kw = _choices(scene)
-    key = (win.rect, win.dx, tuple(kw.items()), bool(rt.card))
+    sea = body.kind == "sea"                            # task 0874: held to the sea's own waves, by the processor
+    key = (win.rect, win.dx, tuple(kw.items()), (rt.first, wading.key(scene)) if sea else bool(rt.card))
     for a in old:
         if a.body is body and getattr(a, "key", None) == key:
             a.win = win
             return a
-    patch = MW.lay(maker_terrain.current(scene), maker_water.water(scene), win.body, win.rect, win.dx,
-                   cls=G.CardPatch if rt.card else MW.Patch, **kw)
+    patch = wading.lay(scene, win, rt.first, **kw) if sea else \
+        MW.lay(maker_terrain.current(scene), maker_water.water(scene), win.body, win.rect, win.dx,
+               cls=G.CardPatch if rt.card else MW.Patch, **kw)
     STATS["laid"] += 1
     for a in old:                                       # the same water, read again (an undo): its film stays
         if a.win.body == win.body and a.patch.key() == patch.key():
@@ -903,7 +962,7 @@ def plan(scene, read=None) -> None:
         _empty(scene, rt)
         return
     t = maker_terrain.current(scene)
-    w = maker_water.water(scene) if t is not None else None
+    w = wading.water(scene) if t is not None else None
     waters = P.Waters(t, w) if t is not None and w is not None else None
     obs, made, moving, sig = _look(scene, rt)
     look = (_asks(scene), [o.session_uid for o in obs], sig)
@@ -1046,6 +1105,8 @@ def objects(scene) -> dict:
 
 def _make(scene, key: str, name: str):
     c = maker_water.collection(scene)
+    if c is None:                                       # (no river, only the sea: task 0874)
+        c = live_made.made("collections", maker_water.collection(scene, make=True))
     me = live_made.made("meshes", bpy.data.meshes.new(name))
     ob = live_made.made("objects", bpy.data.objects.new(name, me))
     ob[TAG] = key
@@ -1063,6 +1124,9 @@ def _sheet(scene, bid: str):
 
 
 def _give_look(scene, ob, bid: str) -> None:
+    if bid == wading.SEA:
+        wading.look(scene, ob)
+        return
     from . import moving_water_look as L
     river = maker_water.objects(scene).get(bid)
     src = river.data.materials[0] if river is not None and len(river.data.materials) else None
@@ -1116,6 +1180,8 @@ def _write(scene, rt, bid: str) -> bool:
             _whole(scene, rt, bid)
             return False
         ob = _sheet(scene, bid)
+    if bid == wading.SEA:
+        return wading.write(scene, rt, ob, here)
     me = ob.data
     if not here:
         if len(me.vertices):
@@ -1283,7 +1349,7 @@ def _ahead(scene, rt) -> bool:
 
 def _touching(scene, rt, mats) -> list | None:
     """The windows for the parts as they stand now, or None when the ones that lie there still hold them all."""
-    waters = P.Waters(maker_terrain.current(scene), maker_water.water(scene))
+    waters = P.Waters(maker_terrain.current(scene), wading.water(scene))
     boxes = [P.boxes_of(p.lo, p.hi, np.full((1, 4, 4), np.nan) if m is None else m[None]) for p, m in zip(rt.parts, mats)]
     for k, B in enumerate(boxes):
         for b in waters.bodies:
@@ -1306,7 +1372,7 @@ def _live(scene, rt) -> float | None:
     t0 = time.perf_counter()
     mats = now_of(rt)
     t = maker_terrain.current(scene)
-    if mats is None or t is None or maker_water.water(scene) is None:
+    if mats is None or t is None or wading.water(scene) is None:
         rt.mode = "film"                                # (the part, the ground or the water is gone: look again)
         soon(scene, 0.0)
         return 0.0
@@ -1340,6 +1406,8 @@ def _live(scene, rt) -> float | None:
         if not (a.live or moved):
             continue
         things = [(rt.parts[k].thing, mats[k]) for k in a.things]
+        if hasattr(a.patch, "hold_time"):
+            a.patch.hold_time(wading.seconds(scene))    # (the sea stands still with the picture)
         if not a.live:
             f = max(int(scene.frame_current), rt.first)
             if a.film is not None and a.at == f and a.film.todo(f) == 0 and len(a.film.things) == len(things):
@@ -1623,7 +1691,7 @@ def on_water(scene, ids) -> None:
         if _on(scene):
             soon(scene)
         return
-    w = maker_water.water(scene)
+    w = wading.water(scene)
     for bid in ids:
         got = rt.drawn.get(bid)
         if got is None or (w is not None and w.body(bid) is got[0]):
@@ -1724,7 +1792,7 @@ def _box_now(scene, ob):
 
 def in_water(scene, ob) -> str:
     """The water an object stands in now ("river 1"), or "". Kept until it moves or the water changes: a panel asks."""
-    w = maker_water.water(scene) if maker_terrain.collection(scene) is not None else None
+    w = wading.water(scene) if maker_terrain.collection(scene) is not None else None
     if w is None or not w.bodies or ob is None:
         return ""
     key = (scene.name, ob.name, tuple(round(v, 4) for r in ob.matrix_world for v in r), id(w), len(ob.children))
