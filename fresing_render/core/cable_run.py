@@ -371,7 +371,7 @@ def problems(machine: Machine, depth: float, backwards: bool = False) -> list:
     edge = np.where(some.any(axis=0), np.where(some, dug, -np.inf).max(axis=0), -np.inf)
     for j, name in enumerate(names):
         there = ~np.isnan(s.front[j])
-        ahead = np.where(there, s.front[j], -np.inf) - edge
+        ahead = np.where(there, s.front[j], np.nan) - edge
         if not (ahead > 0.01).any():
             continue
         if backwards and not some.any():
