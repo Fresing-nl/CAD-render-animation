@@ -72,8 +72,9 @@ def test_thin_foam_is_lace_and_much_foam_is_dense(draw):
     print("covered", cover)
     assert 0.02 < cover[0] < 0.45 < cover[2] and cover[0] < cover[1] < cover[2], cover
     assert cover[2] > 0.85
-    # lace: white threads and open water beside each other, no even veil
-    assert (some > 0.55).mean() > 0.15 and (some < 0.3).mean() > 0.15, cover
+    # torn: white froth and open water beside each other, no even veil (the water between is lighter: bubbles under it)
+    assert (some > 0.55).mean() > 0.15 and (some < 0.4).mean() > 0.15, cover
+    assert np.percentile(some, 90) > 2 * np.percentile(some, 10)
 
 
 def test_the_pattern_goes_where_the_water_goes(draw):
