@@ -115,7 +115,7 @@ seeds ran past 100 s on the web machine, branch and `main` alike) and has no tim
 
 # 0847c – Ground and ride (V5)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** built, full run green; the clip waits for the owner's OK · **Area:** new `core/vehicle_ground.py`, `core/vehicle_ride.py`, `blender/vehicle_ride.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (24 Dec; the owner said OK to the clip) · **Area:** new `core/vehicle_ground.py`, `core/vehicle_ride.py`, `blender/vehicle_ride.py`
 
 0. **Not yours:** the wheels' turning and steering along a path is **0847g** (running beside this one). Write the body's ride through `drive.BAKE_HOOKS`; whoever lands second joins the two.
 1. **What the wheels feel:** fine tiles under the way (6.4 m at 5 cm), filled once at Build from any mesh: a deck, a ramp, an imported ground.
@@ -167,12 +167,12 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 - A box higher than about 0.5 m in the way at 4 m/s still throws a vehicle about its own height; Build says to lead the path round it.
 - Not tested: a deck lying on the terrain, another step on a wheel's own travel joint during a drive.
 
-**Runs:** four full runs pushed. 1: cancelled by 2 a few minutes in (the tour's cameras did not show the vehicles stopping). 2: two red pieces of ~165: a list item used after its list changed in the new tour set (fixed), and the real-app test `startupdate`, stopped at its 10 minutes. 3: only `startupdate` red again: the outer limit was raised, the test's own 600 s was not (my miss) – it makes ~90 tour projects, 7.4 – 10.7 min on that evening's runners for every task; now 13 min inside, 14 outside. 4: with that and `main` merged, `startupdate` green; one piece red for a speed check of task 0860a (`test_workshop_gen::test_quick`: 0.083 s of the 0.2 s allowed, but the yardstick shrank the limit to 0.065 s on that runner; 3 of 3 green on the web machine), only that piece run again: green. **For the lead:** `startupdate` and `tourui` grow with every tour set and must be split.
-**Before queueing (24 Dec 00:55):** `main` (0867) changed `LONG_MIN` in `tools/ci_real_app.py` too: merge `main` once after the owner's OK, keep `"startupdate": 14` beside 0867's line (it dropped `tourui`), write the tour dump again, `[full run]`, then queue.
+**Runs:** five full runs pushed. 1: cancelled by 2 a few minutes in (the tour's cameras did not show the vehicles stopping). 2: two red pieces of ~165: a list item used after its list changed in the new tour set (fixed), and the real-app test `startupdate`, stopped at its 10 minutes. 3: only `startupdate` red again: the outer limit was raised, the test's own 600 s was not (my miss) – it makes ~90 tour projects, 7.4 – 10.7 min on that evening's runners for every task; now 13 min inside, 14 outside. 4: with that and `main` merged, `startupdate` green; one piece red for a speed check of task 0860a (`test_workshop_gen::test_quick`: 0.083 s of the 0.2 s allowed, but the yardstick shrank the limit to 0.065 s on that runner; 3 of 3 green on the web machine), only that piece run again: green. **For the lead:** `startupdate` and `tourui` grow with every tour set and must be split.
+5 (24 Dec, after the owner's OK on the clip): `main` merged by hand – others had changed the same lines (`CLAUDE.md`, now in `tasks/layout/0847c.md`; `LONG_MIN`), and 0868a had taken the same numbers in the function list and the tour: run 51621028531 (this row is queued only when it is green).
 
 **Model and effort:** Opus · High – right for the solver and the independent test.
 
-**Next:** 0847d and 0847e can start when their other waits are in.
+**Next:** 0847d and 0847e can start.
 
 ---
 
