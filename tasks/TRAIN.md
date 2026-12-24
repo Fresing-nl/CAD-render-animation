@@ -10,10 +10,11 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 ## Waiting
 
 task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
+task 0856e · claude/gracious-cerf-kczixn · f51b15730660681c733c6b82fd15d4744b72de3a · run 51619877942 · queued 24 Dec 17:26
 
 ## On the train
 
-train 0.2.663 · train/0.2.663 · 5b47f4f3a41278e986c33a38921a9ebaf72431fb · tasks 0868b, 0834c · started 24 Dec 16:52
+train 0.2.663 · train/0.2.663 · 5b47f4f3a41278e986c33a38921a9ebaf72431fb · tasks 0868b, 0834c · started 24 Dec 16:52 · re-runs 1
 task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 16:51
 task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
 
