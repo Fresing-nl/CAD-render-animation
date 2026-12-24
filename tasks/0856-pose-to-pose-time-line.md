@@ -221,7 +221,10 @@ checked on that task's test model against its own formulas (carrier between two 
 - Older apps do not know the three new choices (before the baseline, no upgrade step needed).
 - No independent tester (usage): the second AI's review after the merge should try "From state before" with exploded views
   and the lifting plan with slow cranes.
-- "Start here after an update" builds nearly every tour model and has little time left under its limit: worth splitting (CI lane).
+- "Start here after an update" builds nearly every tour model and has little time left under its limit: worth splitting (CI lane). It ran
+  out of its 10 minutes twice here; the last full run (51467953379) is green after that one job was run again.
+- `ui_test_key_bars.py` (0856c) fails one check on the web machine ("X over the orbit takes the step off"), on plain `main` too;
+  green on GitHub.
 - Nothing was tried on the owner's PC.
 
 **Model:** Opus · effort High – right for the rules and the curves. **Runs on GitHub:** two green full runs (the first, 51447674092, left one
