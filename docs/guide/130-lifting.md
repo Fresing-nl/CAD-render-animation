@@ -328,6 +328,23 @@ A set with a spreader and legs beside it (two paths to the hook) cannot be put o
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
 
+<a id="lifting-heave-unit"></a>
+### Passive heave unit: a gas spring between the hook and the load
+
+In the Lifting gear window the gear strip has **Heave units** (sample sizes for up to 10 t, 30 t and 80 t; all made up,
+marked SAMPLE). Click the hook on the canvas, then a unit: it snaps in between the hook and everything below it, so the
+slings or the spreader hang from the unit. It is refused under a sling or a spreader, and there is one in a set.
+The unit is drawn as a cylinder with its rod and two gas bottles, with an eye at each end, as far out as the load pulls
+it (its gas charged for the load it carries, inside its load range).
+
+Select the unit to read its load range, stroke, mass, length with the rod in and out, its own period and where the rod
+stands. **Type own numbers…** takes a real unit's: smallest and largest load, mass, the two lengths, and either its own
+period or its gas volume and piston diameter. The words under the canvas say when the load is below or above the
+range, or the rod stands on an end.
+
+The unit's own mass is counted with the gear, on everything above it and on the crane. **On land it is only a heavy
+link:** how much it softens a ship's motion is not said here, and the plan's row *Heave unit* says *not checked*.
+
 <a id="lifting-wrap"></a>
 #### Slings round a part (choke, basket)
 

@@ -423,6 +423,22 @@
    "code": "daae2c111b5ec1ba"
   },
   {
+   "id": "lifting.heave_unit",
+   "title": "Lifting gear: a passive heave unit under the hook, the box hung on the crane",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The AT-40 on the yard of test_loads.step; a 5 t box on a set with the sample heave unit HU-10 (the card '4 legs'), hung on the hook: the unit drawn, its mass with the gear, the plan's row 'Heave unit' saying not checked",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_heave_unit",
+   "code": "97c824a15197bdbf"
+  },
+  {
    "id": "lifting.wrap",
    "title": "Slings round a part: two chokes clicked on a pipe, Put on the load, hung on the hook",
    "since": "0.2.500",
@@ -7425,6 +7441,7 @@
   "lifting_gear_window",
   "lifting_ground",
   "lifting_hang",
+  "lifting_heave_unit",
   "lifting_hook",
   "lifting_hooks",
   "lifting_in_hook",
@@ -7705,6 +7722,7 @@
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
+   "lifting.heave_unit",
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",
@@ -8260,6 +8278,7 @@
     "lifting.ground",
     "lifting.own_gear",
     "lifting.gear_window",
+    "lifting.heave_unit",
     "lifting.wrap",
     "lifting.wrap_spreader",
     "lifting.wrap_across",
@@ -8777,6 +8796,7 @@
     "tour.lifting_rig",
     "tour.lifting_spreader",
     "tour.lifting_gear",
+    "tour.lifting_heave",
     "tour.lifting_wrap",
     "tour.lifting_sling_table",
     "tour.lifting_wrap_spreader",
@@ -8946,6 +8966,7 @@
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
+   "lifting.heave_unit",
    "lifting.wrap",
    "lifting.wrap_spreader",
    "lifting.wrap_across",

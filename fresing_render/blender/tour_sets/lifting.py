@@ -83,6 +83,10 @@ def build_lifting(b: Build):
     _update()
     _camera(b, LIFT_VIEW, "Tour lifting gear", lens=35.0, points=_gear_points(sc))
     _shot(b, "@lifting_gear")
+    _lift_heave(sc)
+    _update()
+    _camera(b, LIFT_VIEW, "Tour lifting heave", lens=35.0, points=_heave_points(sc))
+    _shot(b, "@lifting_heave")
     _own_gear(sc)                              # task 0606: the H-frame made with Make lifting gear, kept by Use once
     _update()
     _shot(b, "@lifting_own_gear")
@@ -134,7 +138,66 @@ def _lift_rest(scene) -> None:
     for ld in _lift_loads(scene).values():
         if ld.rig_state != "NONE":
             lifting_rig.remove(scene, ld)
+    heave = _lift_loads(scene).get(HEAVE_LOAD)
+    if heave is not None:                    # task 0858g: the box on the passive heave unit goes too
+        lifting.remove_load(scene, heave)
     scene.fresing.lifting.load_index = 0
+
+
+HEAVE_LOAD = "Heave box"
+
+
+def _lift_heave(scene) -> None:
+    """Task 0858g: a 5 t box on a set with a passive heave unit under the hook (``gear_window.set_up_heave``), hung on
+    the crane's hook."""
+    from .. import gear_window, lifting, lifting_rig
+    _lift_rest(scene)
+    try:
+        ld = gear_window.set_up_heave(scene, PATH_DOWN, HEAVE_LOAD)
+    except ValueError as exc:
+        _check(False, str(exc))
+    L = lifting.plan(scene)
+    L.load_index = list(L.loads).index(ld)
+    c = L.cranes[0]
+    p = lifting.above_load(scene, ld)
+    p[2] += HEAVE_CLEAR - ld.clearance
+    a = lifting.hook_to(scene, c, p, ld)
+    _check(a.ok, f"Hook to here above the heave box: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    _update()
+
+
+def _heave_points(scene):
+    """The box and the gear over it up to the hook."""
+    import numpy as np
+
+    from .. import lifting
+    ld = _lift_loads(scene)[HEAVE_LOAD]
+    pts = []
+    for ob in [ld.box] + [r.obj for r in ld.rig_objects if r.obj is not None]:
+        M = np.array(ob.matrix_world)
+        pts.extend((M @ np.r_[np.asarray(c, float), 1.0])[:3] for c in ob.bound_box)
+    return np.array(pts)
+
+
+def _check_lifting_heave(scene):
+    from .. import gear_nodes, lifting_rig
+    from ...core import gear_swell as SW
+    ld = _lift_loads(scene).get(HEAVE_LOAD)
+    _check(ld is not None, "the box is not a load")
+    g = gear_nodes.graph(ld)
+    nid = next((n["id"] for n in g.nodes if n["kind"] == "heave_unit"), None)
+    _check(nid is not None, "no passive heave unit in the set")
+    unit = SW.unit_of(g.node(nid), lifting_rig.lookup(scene))
+    r = lifting_rig.result(ld)
+    _check(r is not None, "the box does not hang on the hook")
+    row = next((x for x in r["checks"] if x.get("check") == "Heave unit"), None)
+    _check(row is not None and row["status"] == "not_checked", "the plan's row 'Heave unit' does not say not checked")
+    drawn = [o.obj for o in ld.rig_objects if o.obj is not None]
+    _check(any("Heave" in o.name for o in drawn), "the heave unit is not drawn")
+    mass = lifting_rig.rigging_mass(ld)
+    _check(mass >= unit.mass, f"the gear weighs {mass:.0f} kg: the unit alone is {unit.mass:.0f} kg")
+    return f"{SW.label_of(g.node(nid))} · stroke {unit.stroke:.1f} m · gear {mass:.0f} kg"
 
 
 def _hang_one(scene, name: str) -> None:
@@ -156,6 +219,8 @@ def _lift_rig(scene) -> None:
 
 
 PATH_DOWN = (-3.5, 2.5, 0.0)        # m: where the skid is set down (clear of the IBC and the crane's mats)
+
+HEAVE_CLEAR = 9.0                  # m: the hook that far above the box's top
 
 PATH_GROUND = (200.0, 1.44)         # kPa entered for the yard; the tour's crane mats (m, square)
 
@@ -522,6 +587,14 @@ stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
      "for the 10 mm eye plates in the shackles' wider jaws (spacers keep a shackle in line).",
      where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.419", check=_check_lifting_gear, setup=_lift_gear,
      models=ALL, order=810)
+
+stop("lifting_heave", MOTION, "lifting", "Lifting: passive heave unit",
+     "A 5 t box hangs on a set with a passive heave unit (the sample 10 t size, a gas spring with a rod) between the "
+     "crane's hook and the four chains: a cylinder with its rod and two gas bottles, drawn as far out as the load "
+     "pulls it. 8 Lifting plan > Rigging lists the unit's mass with the gear and its row 'Heave unit: not checked' – "
+     "on land it is only a heavy link; how much it softens a ship's motion is not said here.",
+     where="8 Lifting plan > Rigging", since="next", check=_check_lifting_heave, setup=_lift_heave,
+     models=ALL, order=812)
 
 stop("lifting_own_gear", MOTION, "lifting", "Lifting: Make lifting gear",
      "An invented H-frame spreader was made from its STEP file with 8 Lifting plan > Equipment > Make lifting gear…: "

@@ -8091,6 +8091,32 @@
 "short": "Lifting gear"
 },
 {
+"id": "lifting.heave_unit",
+"title": "A passive heave unit (a gas spring) between the hook and the load: three sample sizes or your own numbers, drawn as far out as the load pulls it",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-heave-unit",
+"tour": [
+"lifting_heave"
+],
+"pccheck": [
+"lifting.heave_unit"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Heave unit"
+},
+{
 "id": "lifting.wrap",
 "title": "Slings round a part: a choke or basket round a pipe or beam, the spot clicked on the part, Put on the load, hung on the hook",
 "family": "lifting",

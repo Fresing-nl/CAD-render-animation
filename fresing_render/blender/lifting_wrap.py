@@ -476,7 +476,7 @@ def in_hook(scene, ld, res, held, coll=None, hook_ob=None) -> dict:
     if held is None or getattr(res, "spreader", None) is not None:
         return {}
     M = np.asarray(res.hang.poses[0], float)
-    to_hook = np.linalg.inv(held.F) @ M                  # the load's rest frame → the hook's
+    to_hook = np.linalg.inv(held.G) @ M                  # the load's rest frame → the hook's
     rows = _leaves(res)
     ends = [to_hook[:3, :3] @ p + to_hook[:3, 3] for _path, _i, p in rows]
     if len(ends) != held.plan.n:
@@ -487,7 +487,7 @@ def in_hook(scene, ld, res, held, coll=None, hook_ob=None) -> dict:
     links += _lie(rows, ends, bars, [held.plan] * len(rows), np.linalg.inv(to_hook), out)
     if links and hook_ob is not None:
         mat = [RG._mat("shackle" if held.plan.how == "hole" else "chain")] * 4
-        HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.F, coll, hook_ob, ld)
+        HK.piece(scene, f"{RG.LINK}{ld.name}", links, mat, held.G, coll, hook_ob, ld)
     return out
 
 
