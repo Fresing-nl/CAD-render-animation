@@ -16277,6 +16277,12 @@
    ],
    "kind": "derived"
   },
+  "fr_bed": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bed_box_": {
    "files": [
     "blender/ocean_floor.py"
@@ -17264,6 +17270,12 @@
    ],
    "kind": "derived"
   },
+  "fr_extra": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_face_": {
    "files": [
     "blender/compat.py"
@@ -17318,6 +17330,7 @@
   "fr_fade": {
    "files": [
     "blender/fade.py",
+    "blender/shore.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -17359,6 +17372,7 @@
   },
   "fr_fine": {
    "files": [
+    "blender/shore.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -18569,6 +18583,7 @@
     "blender/assets_scene.py",
     "blender/coolant.py",
     "blender/sea_detail.py",
+    "blender/shore_maps.py",
     "blender/surroundings.py",
     "blender/tour_sets/vessel.py",
     "blender/vessel_motion.py",
@@ -18594,6 +18609,7 @@
     "blender/models_listing.py",
     "blender/place.py",
     "blender/sea_detail.py",
+    "blender/shore_maps.py",
     "blender/surroundings.py",
     "blender/tour_sets/productvideo.py",
     "blender/tour_sets/stand.py",
@@ -19432,6 +19448,12 @@
    ],
    "kind": "derived"
   },
+  "fr_odd": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
   "fr_off": {
    "files": [
     "blender/decals.py",
@@ -19792,6 +19814,7 @@
   },
   "fr_pushed": {
    "files": [
+    "blender/shore.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -19933,6 +19956,7 @@
   },
   "fr_rest": {
    "files": [
+    "blender/shore.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -20543,6 +20567,30 @@
    ],
    "kind": "name"
   },
+  "fr_sh_a": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sh_f": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sh_n": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sh_p": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
   "fr_shaped": {
    "files": [
     "blender/animation.py",
@@ -20629,6 +20677,25 @@
    "files": [
     "blender/vessel_motion.py",
     "blender/vessel_sail.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shore": {
+   "files": [
+    "blender/shore.py",
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shore_map": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shore_tree": {
+   "files": [
+    "blender/shore.py"
    ],
    "kind": "derived"
   },
@@ -20909,6 +20976,12 @@
   "fr_sun": {
    "files": [
     "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_surf": {
+   "files": [
+    "blender/shore.py"
    ],
    "kind": "derived"
   },
