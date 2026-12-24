@@ -823,7 +823,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | running (24 Dec) | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859b | **A library of parts you can resize: In the app** | worker | Opus · Medium | **running** (24 Dec, `claude/nice-cori-vdnre9`) | tasks/0859-parts-you-can-resize.md |
-| 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
+| 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | **running** (24 Dec, `claude/wonderful-goldberg-30fi66`) | tasks/0859-parts-you-can-resize.md |
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | **running** (24 Dec, `claude/gallant-lamport-jnn63w`) | tasks/0859-parts-you-can-resize.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | **running** (24 Dec, branch `claude/trusting-ride-75jitb`) | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | open – **can start** (brief 23 Dec evening) | tasks/0859-parts-you-can-resize.md |
