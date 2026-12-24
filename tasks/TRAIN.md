@@ -9,8 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
-task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
 task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe3f4b9246 · run 51621028531 · queued 24 Dec 17:41
 task 0854b · claude/elegant-hopper-n9brl7 · 41d257f6714d241d517029f150accffeb9428d59 · run 51619968610 · queued 24 Dec 17:56
 task 0866a · claude/happy-hawking-ge0ool · d7c8657d51dc62b4fa12edf239f0206ffac73854 · run 51620701946 · queued 24 Dec 18:06
@@ -39,7 +37,9 @@ task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7
 
 ## On the train
 
-next train: at most 2 tasks (a red train named no task)
+train 0.2.663 · train/0.2.663 · 4c7a0588c5b7e1f7977d81e034e0abbc2aaf0749 · tasks 0834c, 0833e · started 24 Dec 19:26 · re-runs 1
+task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
+task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
 
 ## Left the train
 
