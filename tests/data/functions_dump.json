@@ -539,6 +539,7 @@
 "machines.loops",
 "machines.mechanism",
 "machines.track_sets",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
@@ -883,6 +884,7 @@
 "machines.mechanism",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_presets",
 "machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
@@ -4384,6 +4386,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Track sets"
+},
+{
+"id": "machines.vehicle_presets",
+"title": "Vehicle presets: keep a set-up, use it on another model",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "fresing.vehicle_preset_save",
+"text": "",
+"prop": "",
+"guide": "vehicle-presets",
+"tour": [
+"vehicle_preset"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Vehicle presets"
 },
 {
 "id": "machines.track_drive",
@@ -8031,6 +8057,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Crane pose"
+},
+{
+"id": "lifting.crane_road",
+"title": "Ready for the road: an all-terrain crane rolls, steers and crabs",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_road",
+"text": "",
+"prop": "",
+"guide": "crane-road",
+"tour": [
+"crane_road"
+],
+"pccheck": [
+"motion.vehicle_presets"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane on road"
 },
 {
 "id": "lifting.crane_setup",

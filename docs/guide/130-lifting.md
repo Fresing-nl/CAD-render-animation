@@ -108,6 +108,17 @@ charts are used, check the plan again. If the crane itself was made again (**Mak
 block or boom), the panel says "Remove the crane and place it again": until then Hook to here and the readout stop,
 because the crane in the project is still the old one.
 
+<a id="crane-road"></a>
+**Ready for the road.** At an all-terrain crane (AT-40 to AT-500, and one you made with Make a crane…) this button puts the legs in, the boom down on its
+rest and the hook up, and sets the crane on its own wheels: they roll and steer. Nothing has to be picked. Set the load down first, and
+stop a built animation. Then drive it in 4 Motion > [Vehicles on their wheels](#vehicles-on-wheels), by hand or along a path. There **Steering** says how:
+
+- **On the road**: the front axles steer (2 of the AT-40's three, 4 of the AT-500's eight), up to 85 km/h.
+- **On site**: every axle steers, for the tightest bend, up to 20 km/h – and the crane can **crab**: with the slider **Crab** all wheels turn the same way and it
+  goes slantwise without turning.
+
+These are usual values of cranes of this class, not a data sheet of yours.
+
 <a id="lifting-load"></a>
 ### Load: what is lifted, its mass
 

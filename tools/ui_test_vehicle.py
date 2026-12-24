@@ -14,7 +14,7 @@ Screenshots and ui_test_vehicle.log go to $UITEST_OUT (default ~/fresing_ui_test
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "vehicle",
-    "checks": 19,
+    "checks": 25,
     "run": "app",
     "about": ("Real app: Set up a vehicle – the test car and the test truck from their bare STEP with a click on the body "
               "and the Set-up window's buttons, each page drawn, Try it, a wheel clicked back, Ctrl+Z "
@@ -379,6 +379,104 @@ def s_undone():
     if S["i"] < len(CASES):
         _i[0] = STEPS.index(s_import) - 1
     return 0.5
+
+
+# ----- task 0847b: a preset with a question, Ready for the road
+
+@step
+def p_import():
+    with override():
+        bpy.ops.wm.read_homefile(use_empty=True)
+    mod("blender.workspaces").use_all(scene())
+    op("fresing.import_step", filepath=os.path.join(DATA, "test_car.step"), quality="normal")
+    return 1.0
+
+
+@step
+def p_use():
+    B, VP, VR = mod("blender.build"), mod("blender.vehicle_presets"), mod("blender.vehicle_rig")
+    if ui_wait.more("the car imported", lambda: len(B.model_roots(scene())) == 1, end=240.0):
+        return "again"
+    k = part("Front L Upright")
+    k[B.PROP_NAME] = "Forging 77"
+    S["knuckle"] = VR._uid(k)
+    mod("blender.panels").show_only(("FRESING_PT_vehicles",))
+    path = next(p for n, p, _w in VP.presets() if n == "Test car")
+    with override():
+        bpy.ops.fresing.vehicle_preset_use("INVOKE_DEFAULT", path=path)
+    return 1.0
+
+
+@step
+def p_asked():
+    F = mod("blender.form_window")
+    if ui_wait.more("the question's window", lambda: F.windows("fresing.vehicle_preset_use")):
+        return "again"
+    return 1.5
+
+
+@step
+def p_answer():
+    F, OP = mod("blender.form_window"), mod("blender.ops_vehicle_presets")
+    win = F.windows("fresing.vehicle_preset_use")[0]
+    shot(win, "preset_asks")
+    asks = OP._ASKED["look"].match.asks
+    check("preset: only the renamed part is asked", len(asks) == 1 and asks[0].ids[0] == S["knuckle"], asks[0].words if asks else "")
+    with override(win):
+        bpy.ops.fresing.vehicle_part_show("EXEC_DEFAULT", part=asks[0].ids[0])
+        check("preset: the arrow shows the part", "Forging 77" in selected())
+        bpy.ops.fresing.form_ok("EXEC_DEFAULT", True)
+    return 1.5
+
+
+@step
+def p_made():
+    VR = mod("blender.vehicle_rig")
+    r = rig()
+    ok = r is not None and VR.is_made(r) and VR.look_like(r) == "4 wheels on 2 axles"
+    check("preset: the car is set up", ok and S["knuckle"] in VR.spec(r)["axles"][0]["sides"]["L"]["knuckle"])
+    with override():
+        bpy.ops.wm.read_homefile(use_empty=True)
+    mod("blender.workspaces").use_all(scene())
+    return 1.5
+
+
+@step
+def c_place():
+    L = mod("blender.lifting")
+    with override():
+        c = L.place(bpy.context, os.path.join(HERE, "..", "fresing_render", "data", "lifting", "AT-40"))
+        L.apply_pose(scene(), c, "Working")
+        bpy.ops.ed.undo_push(message="Ready")
+    L.set_understood(True)
+    mod("blender.panels").show_only(("FRESING_PT_lifting", "FRESING_PT_lifting_equipment"))
+    redraw()
+    return 1.5
+
+
+@step
+def c_road():
+    shot(main_window(), "crane_before")
+    op("fresing.crane_road")
+    VP, VR, L = mod("blender.vehicle_presets"), mod("blender.vehicle_rig"), mod("blender.lifting")
+    c = L.active_crane(scene())
+    check("crane: Ready for the road", VP.mode_of(VR.spec(rig())) == "ROAD" and c.pose == "Travel" and VR.look_like(rig()) == "6 wheels on 3 axles")
+    op("fresing.vehicle_steering", mode="SITE")
+    check("crane: On site it can crab", VR.joint(scene(), rig(), "crab") is not None)
+    mod("blender.joints").set_value(VR.joint(scene(), rig(), "crab"), math.radians(6.0))
+    mod("blender.panels").show_only(("FRESING_PT_vehicles",))
+    redraw()
+    return 1.5
+
+
+@step
+def c_undo():
+    shot(main_window(), "crane_panel")
+    with override():
+        bpy.ops.ed.undo()
+        bpy.ops.ed.undo()
+    check("crane: Ctrl+Z twice takes it off its wheels", len(scene().fresing.vehicle_rigs) == 0)
+    return 1.0
 
 
 @step

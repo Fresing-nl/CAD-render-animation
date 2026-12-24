@@ -181,6 +181,27 @@ def kind_of(name: str) -> str:
     return CLASSES[name].kind
 
 
+# How an all-terrain crane steers (task 0847b), read in the makers' published words on 24 Dec 2026 through a web search – their
+# pages could not be opened from here. All axles steer: 3 axles 50 t "6 x 4 x 6", 85 km/h, outer turning radius 9.05 m
+# (liebherr.com LTM 1050-3.1; fleetfile.com type 491); 5 axles 100 t "10 x 6 x 10", 85 km/h (liebherr.com LTM 1100-5.3); 6 axles
+# 300 t "12 x 6 x 12", "at crab steering speed all six axles are steered" (liebherr.com LTM 1300-6.2); 8 axles 650 t "16 x 8 x 16"
+# and 450 t, all rear axles steered, none raised to crab (liebherr.com LTM 1650-8.1, LTM 1450-8.1), 500 t 15.02 m
+# (fleetfile.com type 123). On the road the front axles steer by the wheel and the rear ones are held straight at speed
+# (LTM 1100-5.2's sheet; LTM 1350-6.1's from 60 km/h).
+# Not published, chosen here: the wheel's largest angle, the crab angle, the speed on site.
+STEER_MOST, CRAB_MOST = 38.0, 20.0             # degrees
+ROAD_TOP, SITE_TOP, BACKWARDS = 85.0, 20.0, 7.0      # km/h
+
+
+def steering(L) -> dict:
+    """How a mobile crane's carrier steers, from its layout: ``axles`` (mm along x, front to back), ``wheelbase`` (mm, first
+    to last), ``road`` = how many axles from the front steer on the road (the group before the largest gap), ``site`` = all."""
+    xs = sorted((float(x) for x in L.pts["axles"]), reverse=True)
+    gaps = [a - b for a, b in zip(xs, xs[1:])]
+    return {"axles": xs, "wheelbase": xs[0] - xs[-1], "road": gaps.index(max(gaps)) + 1, "site": len(xs),
+            "most": STEER_MOST, "crab": CRAB_MOST}
+
+
 def names(kind: str | None = None) -> list[str]:
     return [n for n, c in CLASSES.items() if kind is None or c.kind == kind]
 
