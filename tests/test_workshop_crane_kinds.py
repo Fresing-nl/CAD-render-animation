@@ -1,7 +1,7 @@
 """Task 0626a: the shapes and the rig of jib and gantry cranes (``core/workshop_crane_kinds.py``) – 200 random cranes of
 every kind: what cannot be made is said and fitted, closed solids inside the triangle budget, joints right at both limits,
-the hook where ``hook_point`` says, everything inside the envelope and the zones; and no part through another over the
-whole travel. The overhead crane of 0617 stays as it was.
+the hook where ``hook_point`` says, everything inside the envelope and the zones. The overhead crane of 0617 stays as it
+was. (No part through another: ``test_workshop_crane_kinds_through.py``.)
 """
 
 import functools
@@ -13,11 +13,8 @@ import random
 import numpy as np
 import pytest
 
-pytest.importorskip("bpy")                                       # (mathutils' BVH trees)
-from mathutils.bvhtree import BVHTree  # noqa: E402
-
-from fresing_render.core import workshop_crane as wc  # noqa: E402
-from fresing_render.core import workshop_crane_kinds as wk  # noqa: E402
+from fresing_render.core import workshop_crane as wc
+from fresing_render.core import workshop_crane_kinds as wk
 
 KINDS = wc.KINDS[1:]
 FROZEN = os.path.join(os.path.dirname(__file__), "data", "workshop_crane_frozen.json")
@@ -241,78 +238,6 @@ def test_the_wall_stays_whole():
         v = points(ps["bridge"] + ps["trolley"] + ps["hook"] + ps.get("pendant", []))
         for b in np.radians(np.linspace(c.slew_from, c.slew_to, 7)):
             assert moved(v, first(c, b))[:, 0].min() > 0.02, (c, b)
-
-
-# --------------------------------------------------------------------------------------- no part through another
-
-class Body:
-    """Pieces as one mesh, with a BVH tree for every place they were asked at."""
-
-    def __init__(self, pieces):
-        self.v, self.t = solid(pieces)
-
-    def at(self, m):
-        return BVHTree.FromPolygons((moved(self.v, m)).tolist(), self.t.tolist(), epsilon=0.0) if len(self.t) else None
-
-
-def cuts(a, b):
-    """How many triangle pairs of two trees cut each other (a wheel stands 0.4 mm over its rail: 0)."""
-    return len(a.overlap(b)) if a is not None and b is not None else 0
-
-
-def between_the_legs(c, t):
-    """Whether the hook at this trolley value is clear of the legs' and sills' own width."""
-    s = wc.sizes(c)
-    r, half = wk._block_half(s), c.span / 2.0
-    return abs(t) <= half - s.inner - r or abs(t) >= half + s.inner + r
-
-
-def through(c, n=9):
-    """[(what, where)]: the moving groups that cut another one, at places along the whole travel."""
-    ps = wc.parts(c)
-    s = wc.sizes(c)
-    (b0, b1), (t0, t1), (_h0, h1) = (s.limits[k] for k in ("bridge", "trolley", "hoist"))
-    one = np.eye(4)
-    still = [("runway", Body(ps.get("runway", [])).at(one)), ("remote", Body(ps.get("remote", [])).at(one))]
-    arm = Body(ps["bridge"] + ps.get("pendant", []))
-    car, hook = Body(ps["trolley"]), Body(ps["hook"])
-    a0, bad = arm.at(one), []
-    jib = c.kind in wk.JIBS
-    if cuts(hook.at(one), car.at(one)):
-        bad.append(("hook in trolley",))
-    for t in np.linspace(t0, t1, 5):
-        T2 = second(c, t)
-        if cuts(car.at(T2), a0):
-            bad.append(("trolley in bridge", t))
-        low = h1 if jib or between_the_legs(c, t) else max(0.0, min(h1, s.hook_high - wc.hook_clear(c)))
-        for h in (0.0, low):
-            if cuts(hook.at(T2 @ wc.T(0.0, 0.0, -h)), a0):
-                bad.append(("hook in bridge", t, h))
-    if wc.hook_clear(c):                                         # over the sill, from one end to the other
-        up = wc.T(0.0, 0.0, -max(0.0, min(h1, s.hook_high - wc.hook_clear(c))))
-        for t in np.linspace(t0, t1, 24):
-            if cuts(hook.at(second(c, t) @ up), a0):
-                bad.append(("hook over the sill", t))
-    for b in np.linspace(b0, b1, n if jib else 3):
-        B = first(c, b)
-        moving = [("bridge", arm.at(B))]
-        for t in (t0, t1):
-            M = B @ second(c, t)
-            moving += [("trolley", car.at(M))] + [("hook", hook.at(M @ wc.T(0.0, 0.0, -h))) for h in (0.0, 0.5 * h1, h1)]
-        for what, tree in moving:
-            for name, other in still:
-                if cuts(tree, other):
-                    bad.append((f"{what} in {name}", b))
-    return bad
-
-
-@pytest.mark.parametrize("kind", KINDS)
-@pytest.mark.parametrize("part", range(4))
-def test_no_part_runs_through_another(kind, part):
-    """200 random cranes of every kind (50 a piece): the arm or gantry, the trolley and the hook at both limits and
-    between them, against the parts that stand still and against each other."""
-    for c in cranes(kind, 200, 2)[part::4]:
-        assert through(c) == [], c
 
 
 # ----------------------------------------------------------------------------------------------- the overhead crane
