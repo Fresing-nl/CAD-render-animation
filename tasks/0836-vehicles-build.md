@@ -263,6 +263,34 @@ e2: single and crew cab, work and leisure, bed open, covered or with a tool box;
 
 Everything that moves is a part with its hinge where it really is: mast, forks, boom, bucket, spreader, steering axle, each bogie. Working lamps and beacon. f4: 4, 6, 8 or more axle lines, coupled lengthwise and side by side, the bed goes up and down; **the user's machine can be put on it.**
 
+## Report 0836f1 – state after round 1 (24 Dec 2026): waits for the owner's picks
+
+**Page:** `tasks/0836_page/f1/index.html` (branch `claude/confident-fermi-7seozl`). Seven shapes, all new, each in grey and in a colour from the same three
+places, plus two rows at true size (driving, raised). Each design fills its own pictures, as the largest is three times as long as the smallest;
+seen from the left, where a telehandler has its cab.
+
+| No. | Design | Size with forks | Near / light triangles |
+| --- | --- | --- | --- |
+| 1 | Diesel 3.5 t, closed cab | 4.00 × 1.26 × 2.48 m | 45,364 / 5,954 |
+| 2 | Electric 2 t, three wheels, round | 3.08 × 1.15 × 2.20 | 31,302 / 4,682 |
+| 3 | Gas 3 t, old, square, bottle on the back | 3.85 × 1.24 × 2.36 | 35,140 / 5,042 |
+| 4 | Diesel 16 t, twin tyres, cab high up | 7.94 × 2.54 × 3.55 | 58,836 / 5,881 |
+| 5 | Telehandler for the site, 4 t / 17 m, two stabilisers | 7.30 × 2.38 × 2.68 | 46,326 / 5,910 |
+| 6 | Telehandler, compact, 2.5 t / 6 m | 5.11 × 1.81 × 2.06 | 35,962 / 5,812 |
+| 7 | Telehandler with a turning upper part, 5 t / 25 m, four outriggers | 9.11 × 2.48 × 3.21 | 47,484 / 5,902 |
+
+Far ≤ 300 triangles for all. Made in: `core/vehicles/machines.py` (tools every machine can use: soft bodies, posts, glass, wheels, lugged tyres,
+lamps on stalks, forks, cylinders – f2 and f3 start here), `forklifts.py`, `telehandlers.py`, `designs/forklift_*`, `designs/telehandler_*`.
+`tools/vehicle_sheet.py` got `--own`, `--left`, `--row` and two kinds on one page.
+
+**Sizes** were read as quoted in search results, not from the data sheets themselves (their sites are closed to the build machine; the owner did not
+open them): `tasks/0836/REFERENCES-f1.md`. **Tested:** `tests/test_vehicles_machines.py` (new, 22), `test_vehicle_sheet.py`, `test_vehicles_core.py`,
+`test_vehicles.py`, here on the 4-core web machine. No full run yet.
+
+**Round 2, after his picks:** take out what he does not take · hinges for mast tilt and lift, boom, sections, fork head, turning upper part, stabilisers
+and outriggers in `bake.pivot` (now it knows doors, wheels and the steering wheel; the parts are already apart) · full reach of the booms ·
+working lamps in the scene · pictures again for his OK · `changes/0836f1.md`, `tasks/layout/0836f1.md`, full run, queue.
+
 ---
 
 # 0836g – In the app: choose, random, change

@@ -112,7 +112,7 @@ def rail(name, mat, pts, r=.016, bend=.06, node="body"):
     return tube(name, mat, bent(pts, bend, 4), r, 8, node)
 
 
-def pane(name, outline, frame, w, mat="glass", node="body"):
+def pane(name, outline, frame, w, mat="clear", node="body"):
     """One sheet of glass (one surface, so it is no darker than glass is)."""
     c = cross(outline)
     P = c.to_polygons()
@@ -125,7 +125,7 @@ def pane(name, outline, frame, w, mat="glass", node="body"):
     return part(name, mat, V, T, 30, node)
 
 
-def framed(name, outline, frame, w, bead=.035, t=.03, mat="black", glass="glass", r=.02, node="body"):
+def framed(name, outline, frame, w, bead=.035, t=.03, mat="black", glass="clear", r=.02, node="body"):
     """A window: a rubber or steel frame round the outline with its glass."""
     o = rounded(outline, r, 4)
     lo, hi = min(w, w - math.copysign(t, w)), max(w, w - math.copysign(t, w))

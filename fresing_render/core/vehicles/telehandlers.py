@@ -86,7 +86,7 @@ def fork_x(hinge, angle, length, sections, out_, nose, drop):
     return hinge[0] + (end + .31) * math.cos(a) + drop * math.sin(a) + .30
 
 
-def sheet(name, path, y0, y1, mat="glass", node="body"):
+def sheet(name, path, y0, y1, mat="clear", node="body"):
     """One sheet of glass bent along ``path`` (x, z), from y0 to y1; it faces the way the path's left side looks."""
     P = np.array([(q[0], q[1]) for q in path], float)
     k = len(P)

@@ -269,7 +269,8 @@ def main(argv=None) -> int:
     finally:
         fresing_render.unregister()
     title = a.title or " / ".join(V.get(k).title for k in kinds) + ": which designs?"
-    text = page(a.task, title, [(sp["design"], V.design_of(sp).title, about(sp)) for sp in sps], (a.width, round(a.width * SHAPE)), a.own, [(t, z) for (t, _), z in zip(rows, shapes)])
+    named = lambda sp: (V.get(sp["kind"]).title + " · " if len(kinds) > 1 else "") + V.design_of(sp).title        # noqa: E731
+    text = page(a.task, title, [(sp["design"], named(sp), about(sp)) for sp in sps], (a.width, round(a.width * SHAPE)), a.own, [(t, z) for (t, _), z in zip(rows, shapes)])
     with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(os.path.join(a.out, "index.html"))

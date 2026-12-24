@@ -112,7 +112,7 @@ def make(sp, level="near", split=False) -> Model:
 def size(sp) -> Size:
     a, o = way(sp)
     x = fork_x(HINGE, a, B["length"], B["sections"], o, B["nose"], B["drop"]) + 1.20
-    return Size(REAR, x, W, 10.72 if sp["boom"] == "up" else 2.68)
+    return Size(REAR, x, W, 10.81 if sp["boom"] == "up" else 2.68)
 
 
 DESIGN = Design("telehandler_site", "Building site, 4 t / 17 m, two stabilisers", "telehandler", size, make, weight=3.0, colour="RAL 1007", waist=lambda sp: 1.0)
