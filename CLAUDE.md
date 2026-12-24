@@ -1955,6 +1955,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   as choice / derived / stamp / name – before your `[full run]`. The file also freezes every enum's item numbers (Blender
   stores the number) and every default (Blender does not store one): new items only at the end; a changed number or
   default is re-recorded before the baseline and needs a chain step after it (`tests/test_compat_fields.py`).
+- **A new setting of the project, the maker, a joint or a step goes in the feature's own module, never in `props.py`**
+  (task 0880b): `SCENE_PROPS` / `MAKER_PROPS` / `JOINT_PROPS` / `STEP_PROPS = {"name": …Property(…)}`; how: `blender/module_props.py`.
 - **Keep saved data small (owner 25 Nov 22:5x).** A project stores the user's choices and work (model link, joints,
   keys, looks picked, settings); everything that can be worked out again – bakes, caches, meshes made by the app,
   liquid, cable shapes, baked lights – is rebuilt from those choices, never upgraded. New saved data gets a name in the
@@ -2027,7 +2029,7 @@ small render of every item shows no pink and no black. OK / one line per problem
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
   It says with `time_line=OnTimeLine(role, track, …)` what it is on the time line (task 0856a: a state, something that
   plays, a mark; without it `blender/key_states.py` refuses it in words).
-  Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
+  Its fields: `STEP_PROPS` in the feature's own module beside it (task 0880b; a list or a pointer still in `props.py`). No `kind ==` branch in `animation.py`, `ui_motion.py`
   or `ops_motion.py`; ask the kind (`steps.get(b.kind)`) or a flag (`steps.ids(motion=True)`).
 - **A button that changes the project has an undo step** (task 0722): `bl_options` with `UNDO` (`{"UNDO", "INTERNAL"}`
   for a button without a redo box), or a push of its own (`ops_panels.undo_step`), or Ctrl+Z kept away while a job runs

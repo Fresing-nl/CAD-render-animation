@@ -1,4 +1,7 @@
-"""Settings stored in the .blend file (scene.fresing)."""
+"""Settings stored in the .blend file (scene.fresing).
+
+A new setting does not go in here (task 0880b): the feature's own module says ``SCENE_PROPS`` / ``MAKER_PROPS`` /
+``JOINT_PROPS`` / ``STEP_PROPS = {…}`` and it is found by name – ``module_props.py`` says how."""
 
 from __future__ import annotations
 
@@ -9235,8 +9238,19 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRPatternCopy, FRPattern, FRPlaceSettings, FRSceneSettings)
 
 
+_REGISTERED: list = []
+
+
+def all_classes() -> list:
+    """``CLASSES`` with the settings and groups other modules declare for the project (task 0880b, module_props.py)."""
+    from . import module_props
+    module_props.gather()
+    return module_props.ordered(CLASSES)
+
+
 def register():
-    for c in CLASSES:
+    _REGISTERED[:] = all_classes()
+    for c in _REGISTERED:
         bpy.utils.register_class(c)
     bpy.types.Scene.fresing = PointerProperty(type=FRSceneSettings)
     bpy.types.Object.fresing_person = PointerProperty(type=FRPersonSettings)     # task 0155
@@ -9252,5 +9266,5 @@ def unregister():
     del bpy.types.Object.fresing_import
     del bpy.types.Object.fresing_person
     del bpy.types.Scene.fresing
-    for c in reversed(CLASSES):
+    for c in reversed(_REGISTERED):
         bpy.utils.unregister_class(c)
