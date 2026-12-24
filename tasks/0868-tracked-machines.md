@@ -91,7 +91,7 @@ terrain ends high above it. The test model's pivot pins sit in slots of ±110 mm
 did not know the new function yet. Then the `[full run]` 51451711721: green, `startupdate` at the second try (above). `main` had moved meanwhile and
 both sides had added lines to `joints.rename`: merged by hand (both kept), so one more full run, 51464481789: every piece green but the speed check
 `test_workshop_gen::test_quick` (0860a's), red twice. It scaled its limit instead of the measured time, so a slow runner got a tighter limit (0.065 s
-in place of 0.2 s; measured 0.084 s): that one line is put right here, and the run after it is the one that counts. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
+in place of 0.2 s; measured 0.084 s): that one line is put right here. The run after it, 51469336380, is green in one go. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
 
 # 0868b – Ready-made tracks and digging chains
 
