@@ -253,7 +253,7 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 A first version rendered 1.17 x: the streams stood in a bump's height, which is worked out three times. Now they are its strength.
 
-**Pictures** (`tasks/0838/img/c_*.jpg`; today above, new below; sent to the owner at 2560 px; by day and overcast): `stern_half` (4.5 kn = half load), `stern_full` (12 kn), `holding_place` (0.5 m/s current from 50° off the bow, half thrust), `sideways` (from above, 80 % thrust, no current). **Waiting for his OK** (24 Dec).
+**Pictures** (`tasks/0838/img/c_*.jpg`; today above, new below; sent to the owner at 2560 px; by day and overcast): `stern_half` (4.5 kn = half load), `stern_full` (12 kn), `holding_place` (0.5 m/s current from 50° off the bow, half thrust), `sideways` (from above, 80 % thrust, no current). **His answer (24 Dec): change the turquoise and the foam along the hull first**, direction not said. Variants to pick from: `tasks/0838/c_variants.patch` (tried through `FR_T` = A as built / B paler / C weaker and `FR_H` = empty as built / B ragged / C ragged, narrower; not in the code yet). Waiting for his pick.
 
 **Both engines:** the real Blender under xvfb draws the same streams in Cycles and EEVEE (software drawing), ahead and sideways. **GitHub:** one lane run (51654311989), green at the first go, 14 min.
 

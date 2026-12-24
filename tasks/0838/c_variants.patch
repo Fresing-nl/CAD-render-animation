@@ -1,0 +1,83 @@
+diff -ru -x __pycache__ fresing_render/blender/surroundings.py b/fresing_render/blender/surroundings.py
+--- a/fresing_render/blender/surroundings.py	2026-12-24 19:29:04.296828142 +0000
++++ b/fresing_render/blender/surroundings.py	2026-12-24 22:54:09.974484219 +0000
+@@ -2603,7 +2603,14 @@
+         if work and foam_on else (None, None, None, None)
+     if wk or wm is not None:          # task 0838b: the calm lane's tone, the milky turquoise of the bubbles
+         milky, lane = _wake().lane_colours(deep, glow)
++        import os
++        T = os.environ.get("FR_T", "")
++        if T == "B":
++            lum = 0.25 * milky[0] + 0.65 * milky[1] + 0.10 * milky[2]
++            milky = tuple(0.45 * v + 0.55 * w * lum for v, w in zip(milky, (0.82, 1.05, 1.02)))
+         much = wm if not wk else wk["Turquoise"] if wm is None else b.math("MAXIMUM", wk["Turquoise"], wm)
++        if T == "C":
++            much = b.math("MULTIPLY", much, 0.5)
+         col = _mix_color(t, much, _mix_color(t, calm, col, lane) if wk else col, milky)
+     foam = None
+     if F is not None:
+@@ -3168,8 +3175,10 @@
+     """White foam where ``fr_d`` is small, broken up and moving; see-through elsewhere (and inside the cut-away box
+     with ``cut``, task 0081)."""
+     name = MAT_PREFIX + "hull foam" + (" cut" if cut else "")
++    import os
++    want = f"{MAT_VERSION}{os.environ.get('FR_H', '')}"
+     mat = bpy.data.materials.get(name)
+-    if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
++    if mat is not None and mat.get("fr_try") == want:
+         return mat
+     if mat is None:
+         mat = bpy.data.materials.new(name)
+@@ -3177,6 +3186,7 @@
+         mat.use_nodes = True
+     except Exception:
+         pass
++    mat["fr_try"] = want
+     t = _NT(mat)
+     b = _NB(t.nt)
+     tv = b.new("ShaderNodeValue")
+@@ -3206,8 +3216,21 @@
+     scale = b.math("DIVIDE", wb, b.math("MAXIMUM", b.math("MULTIPLY", w_now, more), 0.1))
+     has = b.math("GREATER_THAN", wb, 0.0)                     # (a strip without the numbers: as before)
+     reach = b.math("MULTIPLY", reach, b.math("MULTIPLY_ADD", has, b.math("SUBTRACT", scale, 1.0), 1.0))
++    import os
++    V = os.environ.get("FR_H", "")
++    if V == "C":
++        reach = b.math("MULTIPLY", reach, 1.7)
+     band = b.ramp(reach, 0.3, 1.1, 1.0, 0.0, smooth=True)
+-    alpha = b.math("MULTIPLY", b.math("MULTIPLY", band, b.ramp(lace.outputs["Fac"], 0.28, 0.6, 0.3, 1.0)), k)
++    if V:
++        lace.inputs["Scale"].default_value = 0.55
++        lace.inputs["Roughness"].default_value = 0.66
++        band = b.ramp(reach, 0.0, 1.15, 1.0, 0.0)
++        have = b.math("MULTIPLY", band, k)
++        th = b.ramp(have, 0.0, 0.9, 0.72, 0.30)
++        alpha = b.math("MULTIPLY", b.ramp(lace.outputs["Fac"], b.math("SUBTRACT", th, 0.05), b.math("ADD", th, 0.07), 0.0, 1.0),
++                       b.ramp(have, 0.0, 0.35, 0.0, 1.0))
++    else:
++        alpha = b.math("MULTIPLY", b.math("MULTIPLY", band, b.ramp(lace.outputs["Fac"], 0.28, 0.6, 0.3, 1.0)), k)
+     foam = _principled(t, sea_core.FOAM, 0.6)
+     clear = t.node("ShaderNodeBsdfTransparent")
+     mix = t.node("ShaderNodeMixShader", Fac=alpha)
+diff -ru -x __pycache__ fresing_render/blender/wake.py b/fresing_render/blender/wake.py
+--- a/fresing_render/blender/wake.py	2026-12-24 19:08:28.406106348 +0000
++++ b/fresing_render/blender/wake.py	2026-12-24 22:55:37.242880497 +0000
+@@ -359,9 +359,17 @@
+     for f in layers:
+         f.update(field_nodes(b, f["d"], f["age"], f["xs"], f["U"], f["beam"], f["reach"], hull, wob))
+         if not plain:
+-            f["white"] = _mul(b, b.ramp(b.math("MAXIMUM", f["foam"], f["arms"]), 0.0, 0.8, 0.0, 1.0),
++            import os
++            own = bool(os.environ.get("FR_H"))
++            f["white"] = _mul(b, b.ramp(f["foam"] if own else b.math("MAXIMUM", f["foam"], f["arms"]), 0.0, 0.8, 0.0, 1.0),
+                               b.ramp(lace, b.math("ADD", f["late"], LACE_FROM[0]), b.math("ADD", f["late"], LACE_FROM[1]),
+                                      0.0, 1.0))
++            if own:
++                th = b.ramp(f["arms"], 0.0, W.ARM_FOAM, 0.68, 0.45)
++                f["white"] = b.math("MAXIMUM", f["white"], b.math("MULTIPLY", b.ramp(f["arms"], 0.0, 0.5 * W.ARM_FOAM, 0.0, 0.75),
++                    b.ramp(_noise(b, b.comb(b.math("MULTIPLY", f["s"], 1.0 / 7.0), b.math("MULTIPLY", f["d"], 1.0 / 2.2), 0.0),
++                                  1.0, 5.0, 0.62, b.math("MULTIPLY", t, 0.12)),
++                           b.math("SUBTRACT", th, 0.03), b.math("ADD", th, 0.09), 0.0, 1.0)))
+     last = layers[0]
+     out = {k: last[k] for k in ("foam", "bubbles", "slick", "arms", "white") if k in last}
+     w = {k: last[k] for k in ("d", "xs", "s", "U", "lead", "reach", "cx", "cy")}
