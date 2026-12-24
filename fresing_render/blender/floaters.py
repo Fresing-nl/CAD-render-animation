@@ -987,6 +987,7 @@ def bake(scene, frames: int) -> list[str]:
             moments += _write(body_empty(it), P[:, i], R[:, i], first, _hit_frames(scene, hits, i))
             if it.start == "RELEASE":
                 _take_over(scene, it, first)
+        _STATE["meets"] = hits is not None and any(o.path is not None for o in hits.obstacles)
         if hits is not None:
             notes += hit_notes(hits, {i: it.name for i, it in enumerate(good)})
         from . import float_wet
@@ -1010,7 +1011,7 @@ def _hit_frames(scene, hits, i: int) -> list:
 def again(scene, frames: int) -> None:
     """The film worked out once more in the same Build: a vessel moves otherwise now (``vessel_sail.refine``, task 0839b),
     so what is let go from her leaves her at another height, and what she can hit meets her there."""
-    if not any(it.start == "RELEASE" for it in items(scene)) and not (items(scene) and scene.fresing.float_bump):
+    if not any(it.start == "RELEASE" for it in items(scene)) and not _STATE.get("meets"):
         return
     after_clear(scene)
     bake(scene, frames)

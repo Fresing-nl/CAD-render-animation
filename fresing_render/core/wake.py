@@ -538,7 +538,7 @@ class Passages:
         if self.kind == MAP:                     # (a map ends with the film)
             over = over * 0.0
         side = np.where(t < self._t[0], 0, -1)
-        return tuple(np.interp(t, self._t, o) + over * w[side] for o, w in zip(self._o, self._w))
+        return tuple(np.interp(t, self._t, o) + over * np.asarray(w)[side] for o, w in zip(self._o, self._w))
 
     def read(self, x, y, layer: str = "last") -> Reading:
         """(d, T, s, U, beam, lead) at places in the water's frame."""

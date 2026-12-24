@@ -47,7 +47,7 @@ class ShipWaves:
     def _layer(self, r, t, way, now):
         h = self.hull
         xb = way - r.s + r.lead
-        if not ((xb > 0.0) & (r.U > 0.05) & (np.abs(r.d) < self.p.reach)).any() or now <= 0.0:       # none here
+        if not ((xb > 0.0) & (r.U > 0.05) & (np.abs(r.d) < self.p.reach)).any() or not np.any(now > 0.0):   # none here
             z = np.zeros(np.shape(xb))
             return [(z, z, z, z)] * 2, xb
         size, one, two, tt, td = wake.kelvin_parts(xb, r.d, r.U, h)
@@ -68,9 +68,9 @@ class ShipWaves:
         return out, xb
 
     def _both(self, x, y, t):
-        """The two kinds at places in the scene at time ``t``, each (height, vx, vy, k)."""
-        t = float(t)
-        key = (t, x.tobytes(), y.tobytes())
+        """The two kinds at places in the scene at time ``t`` (one, or one per place), each (height, vx, vy, k)."""
+        t = np.asarray(t, float)
+        key = (t.tobytes(), x.tobytes(), y.tobytes())
         if key in self._kept:
             return self._kept[key]
         p = self.p
@@ -95,6 +95,8 @@ class ShipWaves:
 
 class _Part:
     """One kind of her waves as ``floaters.Sea`` asks for it."""
+
+    many = True
 
     def __init__(self, ship: ShipWaves, which: int):
         self.ship, self.which, self.flow = ship, which, ship.flow
