@@ -11,6 +11,7 @@ water – worked out here, so Blender's part is writing numbers.
 
 from __future__ import annotations
 
+import math
 import time
 import zlib
 from dataclasses import dataclass, field
@@ -233,6 +234,30 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
     out.notes += missing(pl)
     out.seconds = clock
     return out
+
+
+def dry_spot(pl, water, x: float, y: float, r: float):
+    """The nearest point to (``x``, ``y``) with dry ground ``r`` m round it, or None: it is dry there, or there is no such
+    ground. ``water`` = ``water.Water`` of the place."""
+    t = pl.terrain
+    wet = np.zeros(t.h.shape, bool) if pl.sea is None else t.h < pl.sea + FREE
+    for b in water.bodies:
+        wet[b.win] |= b.wet
+    if not wet.any():
+        return None
+    k = max(1, int(math.ceil(r / t.step)))
+    c = np.pad(np.cumsum(np.cumsum(wet, 0, dtype=np.int64), 1), ((1, 0), (1, 0)))
+    ny, nx = wet.shape
+    if min(ny, nx) <= 2 * k + 1:
+        return None
+    n = c[2 * k + 1:, 2 * k + 1:] - c[:-2 * k - 1, 2 * k + 1:] - c[2 * k + 1:, :-2 * k - 1] + c[:-2 * k - 1, :-2 * k - 1]
+    J, I = np.nonzero(n == 0)                                # (whole squares of dry points, by their lower left corner)
+    if not len(J):
+        return None
+    X, Y = t.origin[0] + (I + k) * t.step, t.origin[1] + (J + k) * t.step
+    d = np.hypot(X - x, Y - y)
+    i = int(d.argmin())
+    return None if d[i] < 1.5 * t.step else (float(X[i]), float(Y[i]))
 
 
 def missing(pl) -> list:

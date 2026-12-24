@@ -10,7 +10,7 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 
 META = {
     "key": "real_place",
-    "checks": 23,
+    "checks": 24,
     "run": "app",
     "about": ("Real app: Real place (task 0863c) on a 1920 x 1080 screen – a link typed, the list of servers and the yes, the "
               "check picture with its square dragged by hand, Cancel in the middle, the place made and undone, the machine "
@@ -293,6 +293,16 @@ def s_start():
     for k, at in (("map", "/api/"), ("heights", "/heights/"), ("cover", "/cover/")):       # the public servers, played here
         P.BY_KEY[k] = replace(P.BY_KEY[k], base=srv.url + at)
     F().policy = lambda: P.Policy("ask")
+    page, S["faults"] = mod("blender.ui_real_place"), []
+    old = page.draw
+
+    def draw(*a, **k):
+        try:
+            return old(*a, **k)
+        except Exception as ex:
+            S["faults"].append(repr(ex))
+            raise
+    page.draw = draw
     return 1.0
 
 
@@ -525,6 +535,7 @@ def s_change():
 def s_sure():
     shot("rp_6_sure")
     fres("place_keep")
+    check("the page was drawn whole every time", not S["faults"], str(S["faults"][:2]))
     check("Keep it: nothing is made", not PM().busy() and not OP().state(bpy.context.scene)["sure"])
     p = bpy.context.preferences
     p.system.use_region_overlap = S["overlap"]

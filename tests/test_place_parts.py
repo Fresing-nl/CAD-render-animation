@@ -190,3 +190,20 @@ def test_a_crossing_asked_while_the_ground_stands_still_sees_a_change_afterwards
     with t.still():
         assert len(J.members(t, j)) == len(ms) - 1
     ms[0][0].points = was
+
+
+def test_a_machine_over_water_goes_to_the_nearest_dry_ground():
+    pl = TP.make_place("port")
+    from fresing_render.core import water as W
+    none = W.Water([], 0, 1.0)
+    t = pl.terrain
+    x, y = PF.dry_spot(pl, none, -30.0, 40.0, 6.0)                  # (the middle of a harbour basin)
+    ix, iy = round(x - t.origin[0]), round(y - t.origin[1])
+    assert t.h[iy - 6:iy + 7, ix - 6:ix + 7].min() > pl.sea + 0.3 and np.hypot(x + 30, y - 40) < 90
+    assert PF.dry_spot(pl, none, 60.0, 300.0, 6.0) is None           # (dry already)
+
+
+def test_the_water_row_names_its_gauge():
+    from fresing_render.blender import ops_real_place as OP
+    said = OP.tide_words(P.Square.of(52.10, 4.26, 800))
+    assert said.startswith("Scheveningen, 0 km away: low") and "above NAP" in said

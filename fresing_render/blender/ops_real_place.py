@@ -328,7 +328,7 @@ def tide_words(sq) -> str:
 
     def m(v):
         return units.show(v, "distance", decimals=1)
-    return f"{t.name}, {t.away / 1000:.0f} km away: low {m(t.low)}, mean {m(t.mean)}, high {m(t.high)} above NAP. Averages, not today's water."
+    return f"{t.place}, {t.away / 1000:.0f} km away: low {m(t.low)}, mean {m(t.mean)}, high {m(t.high)} above NAP. Averages, not today's water."
 
 
 def replaces(scene) -> list:

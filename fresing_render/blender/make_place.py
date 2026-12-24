@@ -57,6 +57,7 @@ class Job:
         self.ready: PF.Ready | None = None
         self.result: dict = {}
         self.t0 = time.perf_counter()
+        self.ticked = 0.0                                # when the last step ended (``tick``)
         self._stop = False
         self._end = ""                          # what the thread ended with
         self._steps = None
@@ -171,8 +172,8 @@ def _scene(j: Job):
     return next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
 
 
-def step(j: Job) -> None:
-    """The main thread's next few hundredths of a second."""
+def step(j: Job, budget: float = 0.0) -> None:
+    """The main thread's next few hundredths of a second (``budget`` s when that is more)."""
     if not j.running:
         return
     if j._steps is None:
@@ -192,7 +193,7 @@ def step(j: Job) -> None:
     t0 = time.perf_counter()
     try:
         # (after the switch nothing may come in between: an undo there would find objects no undo step knows of)
-        while j.switched or time.perf_counter() - t0 < STEP_S:
+        while j.switched or time.perf_counter() - t0 < max(STEP_S, budget):
             t1 = time.perf_counter()
             words, share = next(j._steps)
             dt = time.perf_counter() - t1
@@ -217,8 +218,11 @@ def tick():
     j = _JOB[0]
     if j is None:
         return None
-    step(j)
+    # (where the window's own drawing takes long – a big model, no graphics card –, as much work as drawing each time, or
+    # the drawing would make up nearly all of the wait)
+    step(j, min(0.15, time.perf_counter() - j.ticked - TICK) if j.ticked else 0.0)
     redraw()
+    j.ticked = time.perf_counter()
     return (TICK if j.putting else 0.1) if j.running else None
 
 
@@ -486,7 +490,11 @@ def _after(scene, j: Job):
     maker_scatter.update_picture(scene)
     roots = [r for r in MT._roots(scene) if not ground_drag.stands_there(r)]
     if roots:
-        put_machine(scene, roots, None)
+        x, y, r = _middle(scene, roots, True)
+        dry = PF.dry_spot(pl, rd.water, x, y, min(r, 40.0)) if t.window(x, y, x, y) is not None else None
+        put_machine(scene, roots, dry)
+        if dry is not None:
+            pl.notes.append("The machine stands on the nearest dry ground: the middle of the square is water")
     yield words, 0.995
     j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
@@ -568,11 +576,13 @@ def put_machine(scene, objs, at, lean: bool = False) -> str:
     return dr.words()
 
 
-def _middle(scene, objs) -> tuple:
+def _middle(scene, objs, size: bool = False) -> tuple:
+    """(x, y) of the machine's middle; ``size``: and half its longest side."""
     from . import build
     parts = [p for o in objs for p in build.iter_parts(scene) if build.model_root_of(p, {}) == o]
     mn, mx = build.world_bounds(parts or list(objs))
-    return (mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2
+    at = (mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2
+    return (*at, max(mx[0] - mn[0], mx[1] - mn[1]) / 2) if size else at
 
 
 # ------------------------------------------------------------------------------------------------------ what stands
