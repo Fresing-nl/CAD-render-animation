@@ -6429,7 +6429,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6491,7 +6491,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -9620,7 +9620,7 @@
 ],
 "lesson": "",
 "since": "0.2.388",
-"changed": "next",
+"changed": "0.2.668",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
