@@ -5032,6 +5032,8 @@ def set_reaches_later(scene, item, index: int, on: bool) -> str:
         raise PathError("Pick a contact in the list first.")
     c0 = item.contacts[index]
     cname = c0.name
+    if item.a_kind == "GROUND":
+        raise PathError("A cable that comes from the ground lies on its wheels from the start.")
     if c0.kind not in LATER_KINDS:
         raise PathError(f"'{cname}' is not a sheave or a chute: only a wheel the cable bends round can be reached "
                         "later.")

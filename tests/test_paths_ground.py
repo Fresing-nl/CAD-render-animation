@@ -337,6 +337,16 @@ def test_one_out_of_the_middle_the_others_close_up_and_the_last_takes_all():
     assert not [o for o in bpy.data.objects if "FR cable shapes" in o.name and o.users]
 
 
+def test_what_these_cables_cannot_do_is_refused():
+    scene, _root = fresh()
+    item = EX.add_cables(scene)[0]
+    assert not bpy.ops.fresing.cable_motor_step.poll()      # (the machine's way makes them run)
+    with pytest.raises(paths.PathError, match="from the start"):
+        paths.set_reaches_later(scene, item, 0, True)
+    with pytest.raises(paths.PathError, match="lies still already"):
+        paths.let_go(scene, item, "A")
+
+
 def test_names_go_along():
     scene, root = on_floor()
     d = drive.add(scene, root, EX.WAY)
@@ -611,3 +621,22 @@ def test_dug_soil_is_no_ground_to_lie_on(monkeypatch):
     assert abs(z() - 0.4) < 1e-6
     soil.ground_kind = lambda s: "TERRAIN"
     assert abs(z() - was) < 1e-6
+
+
+def test_the_clash_check_finds_a_cable_through_a_part():
+    from fresing_render.blender import clash
+    scene, root = fresh()
+    a = EX.set_up_test(scene, root, ground=False)["animation"]
+    box = EX.named(scene, "POWER UNIT")
+    lo, hi = (np.array(box.bound_box).min(axis=0), np.array(box.bound_box).max(axis=0))
+    mid = box.matrix_world @ Vector(tuple(0.5 * (lo + hi)))
+    pts = PG.shape_now(scene, scene.fresing.cables[2])[0]
+    top = pts[int(np.argmax(pts[:, 2]))]
+    on = pts[int(np.argmin(np.abs(pts[:, 0] - (top[0] - 2.5)) + 100.0 * (pts[:, 2] < 1.0)))]      # between the wheel and the guide
+    box.matrix_world.translation += Vector(tuple(on)) - mid
+    bpy.context.view_layer.update()
+    for key in (build.PROP_CAD_BASIS, build.PROP_REST_BASIS):
+        build.set_mat(box, key, box.matrix_basis)
+    animation.bake(scene, a)
+    said = [(r.a, r.b, str(r)) for r in clash.check(scene, store=False).rows]
+    assert any("Cable 3" in " ".join(x) and "POWER UNIT" in " ".join(x) for x in said), said
