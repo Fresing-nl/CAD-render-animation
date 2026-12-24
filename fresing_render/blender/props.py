@@ -4413,7 +4413,8 @@ class FRCable(bpy.types.PropertyGroup):
         name="Vessel goes on by itself", default=True, update=_cable_changed,
         description="On: while the held end goes down, the app moves the vessel on just as far as it takes to keep the "
                     "cable's pull at the seabed as it was – no pile, no cable too short. Off: you do it with a step for "
-                    "the cable speed")
+                    "the cable speed. Grey when the cable's Vessel speed comes from Weather & time and the vessel "
+                    "sails: the seabed then moves with the clock")
 
 
 # ---------------------------------------------------------------------------

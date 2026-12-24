@@ -128,6 +128,43 @@ def test_hold_and_hold_no_more(lay):
     pose(sc, {lay["joint"]: pay})
 
 
+def test_the_vessels_tick_is_grey_when_weather_sails(lay):
+    """0865a finding 13: with the vessel speed of Weather & time the tick did nothing and said nothing."""
+    sc = lay["sc"]
+    f, it = sc.fresing, cable(lay)
+    before = (it.sea_speed, f.vessel_work.mode, f.weather.vessel_speed)
+    assert it.b_kind == "SEA" and second_end.idle_tick(sc, it) == ""
+    rows = len(holder_row(lay))
+    try:
+        f.vessel_work.mode, f.weather.vessel_speed = "AHEAD", 2.0
+        cable(lay).sea_speed = "WEATHER"
+        assert second_end.idle_tick(sc, cable(lay)) == "Weather & time"
+        texts = holder_row(lay)
+        assert "Weather & time" in texts and "Goes on by itself" in texts
+        f.weather.vessel_speed = 0.0                                  # it does not sail: the tick works
+        assert second_end.idle_tick(sc, cable(lay)) == "" and "Weather & time" not in holder_row(lay)
+    finally:
+        cable(lay).sea_speed, f.vessel_work.mode, f.weather.vessel_speed = before
+    assert len(holder_row(lay)) == rows
+
+
+def test_a_cable_short_by_millimetres_is_not_warned(lay):
+    """0865a finding 13: "is 0.00 m too short"."""
+    from fresing_render.blender import paths_sea
+    from fresing_render.core import catenary as C
+
+    def said(short):
+        sea = {"kind": np.array([C.STRETCHED]), "excess": np.array([-short]), "steep": np.array([False]),
+               "kink": np.array([0.0]),
+               "short": np.array([False]), "a": np.array([0.0]), "h": np.array([20.0]), "suspended": np.array([30.0])}
+        return [t for _f, t in paths_sea._notes(cable(lay), sea, np.array([True]))]
+
+    assert said(0.001) == [] and said(0.0099) == []
+    assert said(0.012)[0].startswith("is 0.012 m too short") and said(1.5)[0].startswith("is 1.50 m too short")
+    assert not paths_sea.stretched({"kind": C.STRETCHED, "excess": -0.004})
+    assert paths_sea.stretched({"kind": C.STRETCHED, "excess": -0.02}) and paths_sea.stretched({"kind": C.STRETCHED})
+
+
 def test_let_go_of_the_held_end_from_the_start(lay):
     it = cable(lay)
     assert bpy.ops.fresing.cable_let_go(which="A") == {"FINISHED"}
