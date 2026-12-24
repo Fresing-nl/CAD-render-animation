@@ -1,6 +1,6 @@
 # 0819 – Big woods stay quick: far trees in simpler pieces, in the 3D view and in renders
 
-**Who:** worker · **Model:** Opus · effort High (performance work) · **Status:** waiting for the owner's OK on the pictures · **Branch:** `claude/laughing-davinci-ytls42`
+**Who:** worker · **Model:** Opus · effort High (performance work) · **Status:** done, queued for the merge train · **Branch:** `claude/laughing-davinci-ytls42`
 **Started by:** lead, 22 Dec 2026 (owner: trees for areas made from satellite data "need to be well optimized"; study 0799 idea B, its tasks 3 and 4; study 0636 R6, the woods part)
 **Area:** new `core/scatter_cells.py`, new `blender/maker_scatter_view.py`, small hooks in `blender/maker_scatter.py`; PC check (Heavy line)
 **Not:** new plants (0818) · the land out to the horizon, roads and buildings far away (0636 R6) · skipping what is behind hills (0799: not worth it)
@@ -29,19 +29,19 @@ A square of 2 km with a million trees turns in the 3D view about as quickly as t
 
 ## Done when
 
-- [ ] 0799's table again (100,000 and 1 million plants, 260 m and 2 km), before and after, machine named
-- [ ] memory and time of one render at 1, 4 and 25 km² of wooded land, before and after; **aim: 25 km² under 3 GB**
-- [ ] a small site looks and costs exactly as before
-- [ ] pictures and the fly-over for the owner's OK (stop with "WAITING FOR YOU:")
-- [ ] a Heavy line, so the owner's PC check says what his card does
-- [ ] `changes/0819.md`; ONE green `[full run]`; report below; queued for the merge train
+- [x] 0799's table again (100,000 and 1 million plants, 260 m and 2 km), before and after, machine named
+- [x] memory and time of one render at 1, 4 and 25 km² of wooded land, before and after; **aim: 25 km² under 3 GB**
+- [x] a small site looks and costs exactly as before
+- [x] pictures and the fly-over for the owner's OK (24 Dec 2026)
+- [x] a Heavy line, so the owner's PC check says what his card does
+- [x] `changes/0819.md`; ONE green `[full run]`; report below; queued for the merge train
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**State (23 Dec 2026): built and tested; waits for the owner's OK on the pictures and the fly-over.** After it: one
-`[full run]`, the report push, `python3 tools/merge_train.py --queue --task 0819`.
+**State (24 Dec 2026): done.** The owner said OK to the pictures and the fly-over; `main` (0.2.663) merged without a conflict,
+the `[full run]` green (the second: a test of another task depended on its order, see Tests), queued for the merge train. Notes on the new modules: `tasks/layout/0819.md`.
 
 **What it does.** From 60,000 plants on a site of 500 m or wider, by itself: far trees are not drawn one by one any more – a
 few stand for many, each a little wider. In the 3D view the plants stand in squares of ground, each square one mesh, worked
@@ -95,11 +95,16 @@ Enlarged 4 x, the skyline of the farthest wood is a little more ragged than with
 **Nothing is saved:** Blender's "runtime data"; tests compare the file sizes and look for the names in the saved file.
 
 **Found on the way:** a second Ctrl+Z took 17 s to put the woods right (now 3 – 5 s on this machine, without a graphics card).
-A queued render draws no plants for a 3D view nobody sees (0.28 GB less).
+A queued render draws no plants for a 3D view nobody sees (0.28 GB less). The times and memory above are from 23 Dec, before the merge of `main`.
 
 **Tests:** `tests/test_big_woods.py` (84), `tools/ui_test_big_woods.py` (13 checks: walk, turn, brush, Ctrl+Z / Ctrl+Shift+Z,
 save, open again), Heavy line `heavy.big_woods` (a million plants), `heavy.plants` draws its big step the new way. The
-existing plant tests pass unchanged. GitHub: one lane run, green; `[full run]` after the owner's OK.
+existing plant tests pass unchanged. GitHub: two lane runs, green, and
+two `[full run]`s after the merge of `main`. The first (51620925012): 166 jobs green, one red on both tries – real-app
+"Locations and Exports", not this task's code: "liftingmake" leaves its test folder in the settings file as the user's own
+folders, and "locations" fails whenever the planner packs it after that test in one job (my new test shifted the packing).
+Shown again on the web machine (6 of 13), repaired in `tools/ci_real_app.py` (17 of 17), with a test. The second (51629602546): green, all 168
+jobs, ~55 min (GitHub was short of runners).
 
 **Not measured:** any real graphics card – the owner's Heavy PC check says what his does. No independent tester (the brief
 asks for none): the second AI's review after the merge.
