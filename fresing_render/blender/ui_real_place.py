@@ -209,6 +209,8 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         ui.hint(col, context, "Every piece can be changed: Back, then steps 2 to 8.")
     elif not same:
         ui.hint(col, context, "First get the map of this square.")
+    elif st.get("pic") is not None:
+        ui.hint(col, context, st["pic"].making(OP.square(scene).km2))
 
 
 def _and(rows) -> str:

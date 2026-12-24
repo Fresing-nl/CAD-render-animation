@@ -41,9 +41,10 @@ square.
 **Keep it**. The map and the heights are kept in the folder `<project>_place` beside your project; give it along
 when you give the project to a colleague who wants to make the place again.
 
-**How long it takes** on a 4-core machine without a graphics card: a village of 700 x 700 m about 20 seconds; 1 km² of dense town
-two to three minutes, most of it while you go on working. At the very end the window stands still for a moment while Blender
-takes in all the new pieces.
+**How long it takes** stands under **Make this place** once the map is there. On a 4-core machine without a graphics card a
+village of 700 x 700 m took about 20 seconds, 1 km² of dense town two minutes and 4 km² of countryside about one minute; 4 km² of
+dense town takes nearly ten. Most of that is worked out while you go on working. At the very end the window stands still for a
+moment, a few seconds for a town, while Blender takes in all the new pieces.
 
 <a id="real-place-credits"></a>
 #### Whose map it is: the line in your pictures

@@ -57,6 +57,14 @@ class Picture:
         got = [f"{n:,} {w}" for n, w in bits if n]
         return "On the map: " + (" · ".join(got) if got else "nothing but open land or sea")
 
+    def making(self, km2: float) -> str:
+        """How long making the square takes, in words (six invented places from 0.5 to 4 km², measured on 4 cores)."""
+        c = self.counts
+        s = 5 + 12 * km2 + 0.55 * c.get("road", 0) + 0.02 * c.get("building", 0)
+        how = "less than half a minute" if s < 28 else "about half a minute" if s < 45 else "about a minute" if s < 90 \
+            else f"about {round(s / 60)} minutes"
+        return f"Making it takes {how}. You can go on working meanwhile."
+
 
 def _paint(img, rs, cs, m, colour) -> None:
     img[rs, cs][m] = colour

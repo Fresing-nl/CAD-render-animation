@@ -143,3 +143,50 @@ def test_the_square_is_dragged_by_its_sides_and_stays_a_square_that_can_be_made(
     assert f.square(sq) == sq
     east = wide.square(sq)
     assert east.width == 460.0 and east.lon > sq.lon and abs(east.lat - sq.lat) < 1e-5
+
+
+def test_how_long_making_takes_is_said_before():
+    from fresing_render.core.place_picture import Picture
+    import dataclasses
+    p = Picture(**{f.name: None for f in dataclasses.fields(Picture)})
+    p.counts = {"road": 16, "building": 321}
+    assert "less than half a minute" in p.making(0.49)
+    p.counts = {"road": 154, "building": 1190}
+    assert "about 2 minutes" in p.making(1.0)
+    p.counts = {"road": 735, "building": 5188}
+    assert "about 9 minutes" in p.making(4.0)
+
+
+def test_the_flood_fills_what_is_connected_and_nothing_else():
+    from fresing_render.core import water as W
+    r = np.random.default_rng(3)
+    for k in range(60):
+        m = r.random((r.integers(1, 30), r.integers(1, 30))) < (0.4, 0.6, 0.8)[k % 3]
+        s = r.random(m.shape) < 0.05
+        want, todo = np.zeros_like(m), [tuple(p) for p in np.argwhere(m & s)]
+        while todo:
+            j, i = todo.pop()
+            if 0 <= j < m.shape[0] and 0 <= i < m.shape[1] and m[j, i] and not want[j, i]:
+                want[j, i] = True
+                todo += [(j + 1, i), (j - 1, i), (j, i + 1), (j, i - 1)]
+        assert np.array_equal(W.flood(m, s), want)
+
+
+def test_a_crossing_asked_while_the_ground_stands_still_sees_a_change_afterwards():
+    """``Terrain.still``: the answer kept inside it is not kept past it."""
+    from fresing_render.core import road_junctions as J
+    pl = TP.make_place("village")
+    t = pl.terrain
+    PC = __import__("fresing_render.core.place_crossings", fromlist=["x"])
+    PC.build(t, pl.crossings, "NL")
+    j = J.junctions(t)[0]
+    with t.still():
+        ms = J.members(t, j)
+        g = j.geo()
+        assert j.geo() is g and J.members(t, j) == ms
+    was = ms[0][0].points
+    ms[0][0].points = tuple(p for i, p in enumerate(was) if i != ms[0][1])
+    assert len(J.members(t, j)) == len(ms) - 1
+    with t.still():
+        assert len(J.members(t, j)) == len(ms) - 1
+    ms[0][0].points = was
