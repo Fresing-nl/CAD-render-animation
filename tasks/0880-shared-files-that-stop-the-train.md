@@ -97,8 +97,8 @@ your branch once before merging" → the train does it; when a second `[full run
   `notes.py core/underwater.py` missed them; the text of 4 was not read at all (the merge's commit message says "10 of the 17":
   a miscount). `notes.py` reads these forms now (a test in
   `tests/test_notes.py`), and each of the files has its `Area:` line.
-- Tests on the web machine: 68 + 174 + 2 passed. GitHub: a second `[full run]`, 51682595825 (the owner's instruction): still
-  running when this was written
+- Tests on the web machine: 68 + 174 + 2 passed. GitHub: a second `[full run]`, 51682595825 (the owner's instruction), green
+  at the first try, 178 jobs, 39.6 min
 
 ---
 
