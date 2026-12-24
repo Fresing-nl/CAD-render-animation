@@ -288,3 +288,29 @@ the test, the last one after its row 5011.
 **Runs:** two `[full run]`s. 51445517032 was red: two drawing tests and one ground test still held the old rule (mine: they
 were not among the tests I had picked locally), and "Lock it again" in `ui_test_move.py`, which looked after a fixed
 second; `main` without this task fails it the same way on a busy machine (3 of 3), it now waits for the popup. 51455383867: green.
+
+---
+
+## Report 0834h – A photo ground takes over the whole material (24 Dec 2026)
+
+**What changed** (`blender/ground_photo.py`):
+- Every node is copied with what was typed into it, Value and Colour nodes, curves (RGB, Float, Vector), colour ramps,
+  muted nodes and muted links, node groups.
+- A node that cannot be a ground is named in red under the swatch: a second shader mixed in, a shader read as a colour,
+  a repeat / simulation zone, a node group that places its picture by the object (seams at the tiles).
+- A ground made before keeps its look. Picking the photo again copies the material as it is now (also after the material
+  was changed). `maker_terrain.look_info` / `ui_maker_outdoor.draw_look`: the message wraps.
+
+**Tested** (web machine, no graphics card): the finding's script gives the material's own values on all four lines.
+`tests/test_ground_photo_copy_0834h.py`, 9 tests: one material of each kind, rendered 32 px as the material and as the
+ground's group, colour and roughness within 0.02; 8 of the 9 fail on the old code (the muted Bump one passed there).
+Real app `photo_ground` 12 of 12. Not tried by hand, on Windows or on a graphics card; the red line was not looked at
+in the panel.
+
+**Open:** downloaded textures (Poly Haven, ambientCG, a texture folder) use none of the lost settings. A picture inside
+a node group gets no repeat breaker, as before.
+
+**Model · effort:** Sonnet, as in the brief; right. No subagents.
+**Runs:** two `[full run]`s. 51670441757 was red from this change (the two new saved keys were not classified in
+`fields.json`; an older test expected the red message on one line). 51673115195: green.
+
