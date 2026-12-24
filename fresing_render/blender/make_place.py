@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import ctypes
 import json
+import math
+import textwrap
 import threading
 import time
 import traceback
@@ -36,6 +38,7 @@ TICK = 0.02
 WORK, PUT = 0.55, 0.45                # their shares of the bar
 
 _JOB: list = [None]
+HOLD: list = []                       # fn(): the windows keep their clicks while pieces are put down (ops_real_place)
 TIMES: dict = {}                      # the last job's times (s): per step, "longest" = the longest single step
 
 
@@ -46,10 +49,10 @@ class PlaceRefused(RuntimeError):
 class Job:
     """One place being made. ``state``: running, done, failed, stopped."""
 
-    def __init__(self, scene, make, square=None, country=None, region=None, on_done=None):
+    def __init__(self, scene, make, square=None, country=None, region=None, on_done=None, credit=()):
         self.scene_uid = scene.session_uid
         self.make, self.square, self.country, self.region = make, square, country, region
-        self.on_done = on_done
+        self.on_done, self.credit = on_done, credit
         self.state, self.words, self.share, self.error = "running", "Starting", 0.0, ""
         self.ready: PF.Ready | None = None
         self.result: dict = {}
@@ -57,6 +60,7 @@ class Job:
         self._stop = False
         self._end = ""                          # what the thread ended with
         self._steps = None
+        self.switched = False                   # the project has the new place: from here to the undo step in one go
         self._thread = threading.Thread(target=self._work, name="FR real place", daemon=True)
 
     @property
@@ -69,7 +73,7 @@ class Job:
         return self.running and self._steps is not None
 
     def cancel(self, why: str = "") -> bool:
-        if not self.running:
+        if not self.running or self.switched:
             return False
         self._stop, self.error = True, why
         th = self._thread
@@ -140,21 +144,21 @@ def _check(scene) -> None:
         raise PlaceRefused("This is the Client view: nothing in the project can be changed")
 
 
-def start(scene, make, square=None, country=None, region=None, on_done=None) -> Job:
+def start(scene, make, square=None, country=None, region=None, on_done=None, credit=()) -> Job:
     """Make a place in the background; ``make()`` gives the ``Place`` (``place_store.Kept.make``). ``PlaceRefused`` when it
     may not start. ``on_done(job)`` in the main thread when it stands."""
     _check(scene)
     TIMES.clear()
-    j = _JOB[0] = Job(scene, make, square, country, region, on_done)
+    j = _JOB[0] = Job(scene, make, square, country, region, on_done, credit)
     j._thread.start()
     if not bpy.app.background and not bpy.app.timers.is_registered(tick):
         bpy.app.timers.register(tick, first_interval=TICK)
     return j
 
 
-def make_now(scene, make, square=None, country=None, region=None) -> dict:
+def make_now(scene, make, square=None, country=None, region=None, credit=()) -> dict:
     """The same in one go; returns the job's result. ``PlaceRefused`` in words when it could not."""
-    j = start(scene, make, square, country, region)
+    j = start(scene, make, square, country, region, None, credit)
     j._thread.join()
     while j.running:
         step(j)
@@ -182,10 +186,13 @@ def step(j: Job) -> None:
             j._finish("stopped")
             return
         j._steps = _put(scene, j)
+        if not bpy.app.background and HOLD:
+            HOLD[0]()
         TIMES.update(work={k: v for k, v in j.ready.seconds.items()}, longest=0.0, put={})
     t0 = time.perf_counter()
     try:
-        while time.perf_counter() - t0 < STEP_S:
+        # (after the switch nothing may come in between: an undo there would find objects no undo step knows of)
+        while j.switched or time.perf_counter() - t0 < STEP_S:
             t1 = time.perf_counter()
             words, share = next(j._steps)
             dt = time.perf_counter() - t1
@@ -358,6 +365,7 @@ def _put(scene, j: Job):
                 yield W4, clock.up("parts")
     # ---- the switch
     yield "Putting it in the project", 0.96
+    j.switched = True
     _switch(scene, tmp, j)
     yield "Putting it in the project", 0.98
     yield from _after(scene, j)
@@ -479,6 +487,7 @@ def _after(scene, j: Job):
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "size": [round(t.width, 1), round(t.depth, 1)] if hasattr(t, "width") else None,
+        "credit": list(j.credit),
         "words": j.result["words"], "notes": (pl.warnings + j.result["notes"])[:40],
         "stamp": PF.stamp(t, maker_scatter.layers(scene), MW.get(scene))})
     surroundings.refresh_ground(scene, t.tile_ids())
@@ -591,13 +600,97 @@ def own_things(scene) -> list:
     return out
 
 
+# ------------------------------------------------------------------------------------------------ whose data it is
+
+def credit(scene) -> list:
+    """The lines a picture, a film or a 3D page of this scene carries: whose data its place was made from; [] when nothing
+    of a place stands (or shows)."""
+    from . import maker_scatter as MS
+    from . import maker_terrain as MT
+    from . import maker_workshop as MW
+    lines = [str(x) for x in made(scene).get("credit") or () if x]
+    if not lines:
+        return []
+    for coll in (MT.collection(scene), MW.collection(scene, make=False), MS.collection(scene)):
+        if coll is not None and not coll.hide_render and any(not o.hide_render for o in coll.objects):
+            return lines
+    return []
+
+
+def note(lines, width: int, height: int, above: float = 0.0) -> tuple:
+    """(text, letter size in px) of the credit in a picture of that size: small, whole, on as many lines as it takes;
+    ``above`` = this much of the picture's top is taken (a logo in that corner)."""
+    px = max(8, min(64, round(min(width, height) / 95)))
+    room = max(20, int(width * 0.96 / (0.62 * px)))           # (Blender's own letters, all equally wide)
+    out = [w for line in lines for w in textwrap.wrap(line, room)]
+    return "\n" * int(math.ceil(above * height / (1.25 * px))) + "\n".join(out), px
+
+
+_STAMPS = ("date", "time", "render_time", "frame", "frame_range", "memory", "hostname", "camera", "lens", "scene", "marker",
+           "filename", "sequencer_strip")
+SIGNED = "fr_place_signed"             # on the scene while the line in its pictures is the app's: the user's own one
+
+
+def _logo_above(scene) -> float:
+    """How much of the picture's width a logo in the top left corner reaches down (0 = none there)."""
+    from . import animation
+    s, a = scene.fresing, animation.active(scene)
+    sizes = [s.still_logo_size] if s.still_logo == "TL" else []
+    if a is not None and a.fin_logo == "TL":
+        sizes.append(a.fin_logo_size)
+    return max(sizes) + 0.03 if sizes else 0.0
+
+
+@persistent
+def sign(scene, *_args) -> None:
+    """Before every render: the credit goes into the picture itself, as Blender's own line of text – so it is in every
+    still, every frame of a film and every page of a PDF, whoever saves it. Plain settings only: nothing is made here."""
+    from . import render
+    r = scene.render
+    lines = credit(scene)
+    if not lines:
+        if SIGNED in scene:
+            r.use_stamp, r.use_stamp_note, r.stamp_note_text = False, False, str(scene[SIGNED])
+            del scene[SIGNED]
+        return
+    if SIGNED not in scene:
+        scene[SIGNED] = r.stamp_note_text if r.use_stamp and r.use_stamp_note else ""
+        if not r.use_stamp:
+            for k in _STAMPS:
+                render._set(r, "use_stamp_" + k, False)
+            r.use_stamp_labels = False
+            r.stamp_foreground, r.stamp_background = (1.0, 1.0, 1.0, 0.9), (0.0, 0.0, 0.0, 0.3)
+    if scene[SIGNED]:                                         # (the user's own line in the picture stays above it)
+        lines = [str(scene[SIGNED]), *lines]
+    share = r.resolution_percentage / 100.0
+    w, h = int(r.resolution_x * share), int(r.resolution_y * share)
+    text, px = note(lines, w, h, _logo_above(scene) * w / max(h, 1))
+    render._set(r, "stamp_note_text", text)
+    render._set(r, "stamp_font_size", px)
+    render._set(r, "use_stamp_note", True)
+    render._set(r, "use_stamp", True)
+
+
 # ------------------------------------------------------------------------------------------------------ handlers
 
 @persistent
 def _undo_pre(*_args) -> None:
+    """(Ctrl+Z itself waits – ``ops_real_place``'s keys –; this is the Edit menu's.)"""
     j = _JOB[0]
     if j is not None and j.putting:
         j.cancel("Undo was used while the place was put down: press Make again")
+
+
+def _left_over():
+    """A half-made place that an undo step made meanwhile brought back."""
+    if not busy() and _builders() and len(bpy.data.scenes) > len(_builders()):
+        clear_builder()
+
+
+@persistent
+def _undo_post(*_args) -> None:
+    if _builders() and not bpy.app.background:
+        bpy.app.timers.register(_left_over, first_interval=0.05)   # (never inside the undo itself)
 
 
 @persistent
@@ -625,7 +718,7 @@ def _load_post(*_args) -> None:
 
 
 HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
-            ("load_post", _load_post))
+            ("load_post", _load_post), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
 
 def register():

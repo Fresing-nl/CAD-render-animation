@@ -20,7 +20,8 @@ import numpy as np
 from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, CollectionProperty, IntProperty, StringProperty
 
-from ..core import geo, place_picture, place_store, units
+from ..core import geo, place_nl, place_picture, place_store, units
+from . import longjob
 from . import make_place as MP
 from . import maker_window
 from . import place_fetch as F
@@ -140,9 +141,10 @@ def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
     st.update(error="", sure=[])
     try:
         sq = square(scene)
+        want = place_store.wants(sq, F.policy())
         if agree:
-            F.agree()
-        return F.start(scene, sq, again=again, on_done=lambda j: _fetched(j, on_done))
+            F.agree(want)
+        return F.start(scene, sq, want, again=again, on_done=lambda j: _fetched(j, on_done))
     except (F.Refused, place_store.PlaceStoreError) as ex:
         st["error"] = str(ex)
         return None
@@ -314,6 +316,21 @@ def country(scene):
     return None if c == "AUTO" else "" if c == "PLAIN" else c
 
 
+def water(scene):
+    """Where the sea stands on a Dutch shore: "mean", "low", "high" or metres above NAP."""
+    mk = scene.fresing.maker
+    return float(mk.place_level) if mk.place_water == "OWN" else mk.place_water.lower()
+
+
+def tide_words(sq) -> str:
+    """The nearest gauge and its averages, in one line."""
+    t = place_nl.tide_at(sq.lat, sq.lon)
+
+    def m(v):
+        return units.show(v, "distance", decimals=1)
+    return f"{t.name}, {t.away / 1000:.0f} km away: low {m(t.low)}, mean {m(t.mean)}, high {m(t.high)} above NAP. Averages, not today's water."
+
+
 def replaces(scene) -> list:
     """What a new Make would take away that the user made or changed, in words."""
     if MP.stands(scene):
@@ -334,7 +351,9 @@ def make(scene, sure: bool = False, on_done=None):
         st["sure"] = rows
         return None
     try:
-        return MP.start(scene, k.make, k.square, country(scene), None, lambda j: _made(j, on_done))
+        level = water(scene)
+        return MP.start(scene, (lambda: k.make(level)) if k.coast is not None else k.make, k.square, country(scene), None, lambda j: _made(j, on_done),
+                        k.credits())
     except MP.PlaceRefused as ex:
         st["error"] = str(ex)
         return None
@@ -545,6 +564,51 @@ class FRESING_OT_place_make(_Op, bpy.types.Operator):
             maker_window.redraw()
             return {"CANCELLED"}
         return {"FINISHED"}
+
+
+class FRESING_OT_place_hold(_Op, bpy.types.Operator):
+    """While the pieces of a place are put down: the view can be turned and Cancel pressed; everything else waits a moment"""
+    bl_idname = "fresing.place_hold"
+    bl_label = "The place is being put down"
+
+    LOOK = {"MIDDLEMOUSE", "WHEELUPMOUSE", "WHEELDOWNMOUSE", "WHEELINMOUSE", "WHEELOUTMOUSE", "MOUSEMOVE", "INBETWEEN_MOUSEMOVE",
+            "TRACKPADPAN", "TRACKPADZOOM", "MOUSEROTATE", "WINDOW_DEACTIVATE", "NONE"}
+
+    def invoke(self, context, event):
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        j = MP.job()
+        if j is None or not j.running:
+            return {"FINISHED", "PASS_THROUGH"}
+        if event.type == "ESC" and event.value == "PRESS":
+            MP.cancel()
+            return {"RUNNING_MODAL"}
+        if longjob.swallow_undo(self, context, event, "making of the place"):
+            return {"RUNNING_MODAL"}
+        if event.type in self.LOOK or event.type.startswith("TIMER") or self._on_page(context, event):
+            return {"PASS_THROUGH"}
+        return {"RUNNING_MODAL"}
+
+    @staticmethod
+    def _on_page(context, event) -> bool:
+        """The mouse is over the maker's page (its Cancel button; the rest of it is grey meanwhile)."""
+        if maker_window.window() != context.window or event.type not in ("LEFTMOUSE", "RIGHTMOUSE"):
+            return False
+        area = maker_window.area_of(context.window)
+        r = next((r for r in area.regions if r.type == "TOOLS"), None) if area is not None else None
+        return r is not None and event.type == "LEFTMOUSE" and r.x <= event.mouse_x < r.x + r.width \
+            and r.y <= event.mouse_y < r.y + r.height
+
+
+def hold() -> None:
+    """Every window keeps its clicks and Ctrl+Z while the place is put down: an undo step made in between would hold a half
+    place."""
+    for win in bpy.context.window_manager.windows:
+        if win.screen is not None:
+            with bpy.context.temp_override(window=win):
+                bpy.ops.fresing.place_hold("INVOKE_DEFAULT")
 
 
 class FRESING_OT_place_keep(_Op, bpy.types.Operator):
@@ -770,8 +834,8 @@ def draw_words() -> None:
     blf.color(0, *text)
     blf.enable(0, blf.SHADOW)
     blf.shadow(0, 5, 1.0, 1.0, 1.0, 0.9)
-    for word, at_, mid in ((units.show(f.width, "distance"), (f.x, b, 0.0), (0.5, -1.7)),
-                           (units.show(f.depth, "distance"), (c, f.y, 0.0), (-0.15, -0.4)), ("N ↑", (f.x, d, 0.0), (0.5, 0.8))):
+    for word, at_, mid in ((units.show(f.width, "distance", trim=True), (f.x, b, 0.0), (0.5, -1.7)),
+                           (units.show(f.depth, "distance", trim=True), (c, f.y, 0.0), (-0.15, -0.4)), ("N ↑", (f.x, d, 0.0), (0.5, 0.8))):
         p = location_3d_to_region_2d(ctx.region, ctx.region_data, at_)
         if p is not None:
             w, h = blf.dimensions(0, word)
@@ -801,12 +865,13 @@ def _on_undo(*_args) -> None:
 
 CLASSES = (FRESING_OT_place_page, FRESING_OT_place_paste, FRESING_OT_place_choose, FRESING_OT_place_get, FRESING_OT_place_files,
            FRESING_OT_place_metres, FRESING_OT_place_cancel, FRESING_OT_place_picture, FRESING_OT_place_make,
-           FRESING_OT_place_keep, FRESING_OT_place_put, FRMAKER_OT_place_drag)
+           FRESING_OT_place_hold, FRESING_OT_place_keep, FRESING_OT_place_put, FRMAKER_OT_place_drag)
 HANDLERS = (("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo))
 
 
 def register():
     MP.register()
+    MP.HOLD[:] = [hold]
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:

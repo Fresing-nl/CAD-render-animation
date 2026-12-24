@@ -419,4 +419,7 @@ def _finishing(scene, a, first: int, last: int, frames: int, size, labels: dict 
             labels = {f - first + 1: v for f, v in track.items() if first <= f <= last} if piece else track
         fin.label_track = labels
     fin.lift_track = video_lift.track(scene, a, frames, first, last)             # task 0613d
+    from . import make_place
+    if lines := make_place.credit(scene):
+        fin.credit = make_place.note(lines, size[0], size[1])
     return fin, steps

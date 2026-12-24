@@ -9,6 +9,7 @@ import gzip
 import http.server
 import json
 import re
+import sys
 import threading
 import time
 import urllib.parse
@@ -20,6 +21,7 @@ import test_geotiff as TG
 from fresing_render.core import place_store as P
 
 HERE = Path(__file__).parent
+ROOT = HERE.parent
 LAT, LON = 44.0, -30.0                       # where the invented places of tools/make_test_places.py lie
 MAP = (HERE / "data" / "place" / "village.json").read_bytes()
 SPACING = (0.0005, 0.0003)
@@ -33,11 +35,11 @@ def kinds(lat, lon):
     return np.where((np.asarray(lon) - LON) * np.ones_like(lat) > 0, 10, 30)
 
 
-def tile(lat: int, lon: int, size: int, fn, dtype, pad=0) -> bytes:
+def tile(lat: int, lon: int, size: int, fn, dtype, pad=0, at=(LAT, LON)) -> bytes:
     """The part of a ``size`` degree file that lies near the test places (its lower or upper, left or right corner)."""
     w, h = 60, 100                                                       # 0.03 x 0.03 degrees: 2.4 x 3.3 km
-    left = max(lon, min(lon + size - w * SPACING[0], LON - w * SPACING[0] / 2))
-    top = min(lat + size, max(lat + h * SPACING[1], LAT + h * SPACING[1] / 2))
+    left = max(lon, min(lon + size - w * SPACING[0], at[1] - w * SPACING[0] / 2))
+    top = min(lat + size, max(lat + h * SPACING[1], at[0] + h * SPACING[1] / 2))
     la = top - (np.arange(h) + 0.5) * SPACING[1]
     lo = left + (np.arange(w) + 0.5) * SPACING[0]
     a = np.asarray(fn(la[:, None], lo[None, :])).astype(dtype)
@@ -53,7 +55,8 @@ class Server:
             self.files["/heights/" + path] = tile(a, b, 1, height, "f4", pad=70000 if a == 44 else 0)
         for _, path, (a, b) in P.files_of(sq, "cover"):
             self.files["/cover/" + path] = tile(a, b, 3, kinds, "u1")
-        self.play = {"map": [], "heights": [], "cover": [], "status": []}
+        self.coast = False                            # the Dutch shore's two servers too (``shore``)
+        self.play = {"coast_land": [], "coast_bed": [], "map": [], "heights": [], "cover": [], "status": []}
         self.seen = []
         self.status = b"Connected as: 1\nRate limit: 2\nSlot available after: 2026-12-23T10:00:00Z, in 1 seconds.\n"
         self.open = threading.Event()                 # "hang" waits for it
@@ -88,7 +91,25 @@ class Server:
         self.http.server_close()
 
     def servers(self) -> dict:
-        return {"map": self.url + "/api/", "heights": self.url + "/heights/", "cover": self.url + "/cover/"}
+        return {"map": self.url + "/api/", "heights": self.url + "/heights/", "cover": self.url + "/cover/",
+                **({k: f"{self.url}/{k}/" for k in P.COAST} if self.coast else {})}
+
+    def shore(self) -> P.Square:
+        """The invented Dutch shore on this server: its map and its two sheets. Returns a square on it."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import make_test_coast as C
+        from fresing_render.core import place_nl as N
+        folder = ROOT / "tests" / "data" / "place"
+        self.coast, self.map = True, json.dumps(C.street_map()).encode()
+        self.files["/coast_land/v1_0"] = (folder / "coast_nl_land.tif").read_bytes()
+        self.files["/coast_bed/" + N.BED_SOURCE.address.rsplit("/", 1)[1]] = (folder / "coast_nl_bed.tif").read_bytes()
+        lat, lon = N.from_rd(C.X0 + 95, C.Y0 - 70)
+        sq = P.Square.of(float(lat), float(lon), 240.0)
+        flat = lambda la, lo: 3.0 + 0.0 * (la + lo)                                # noqa: E731
+        for key, size, fn, kind in (("heights", 1, flat, "f4"), ("cover", 3, kinds, "u1")):
+            for _, path, (a, b) in P.files_of(sq, key):
+                self.files[f"/{key}/{path}"] = tile(a, b, size, fn, kind, at=(sq.lat, sq.lon))
+        return sq
 
     def policy(self, use="ask") -> P.Policy:
         return P.Policy(use, self.servers(), "Test company")

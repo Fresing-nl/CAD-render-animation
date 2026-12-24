@@ -727,3 +727,56 @@ def test_old_temp_folders_go(srv, tmp_path):
         os.utime(f, (time.time() - 40 * 86400,) * 2)
     fetch(("map",))
     assert not old.exists() and new.exists() and other.exists()
+
+
+# ------------------------------------------------------------------------------------------------ the Dutch shore (0863c)
+
+def test_a_dutch_shore_comes_in_by_itself(srv):
+    sq = srv.shore()
+    want = P.wants(sq, F.policy())
+    assert want == P.ALL_KEYS and [r["key"] for r in F.question(sq, want)["rows"]] == list(want)
+    j = fetch(want, sq)
+    assert j.state == "done" and not j.note, j.error
+    asked = {p.split("?")[0].split("/")[1] for p in srv.paths("coast")}
+    assert asked == set(P.COAST) and "bbox=" in "".join(srv.paths("coast_land"))
+    low, high = j.kept.make("low"), j.kept.make("high")
+    assert low.coast is not None and high.coast.level - low.coast.level > 1.0 and high.coast.sea.sum() > low.coast.sea.sum()
+    assert low.coast.words().startswith("This ground: ") and low.coast.share(1) > 0.2 and low.coast.share(2, 3) > 0.2
+    credits = j.kept.credits()
+    assert any("AHN" in c for c in credits) and any("Rijkswaterstaat" in c for c in credits)
+    assert not any("Copernicus WorldDEM" in c for c in credits)              # (those heights are not in this ground)
+    n = len(srv.seen)
+    again = P.load(j.kept.folder)                                            # from the folder, without a network
+    assert np.array_equal(again.make("low").coast.z, low.coast.z) and len(srv.seen) == n
+
+
+def test_no_shore_in_the_square_asks_the_dutch_servers_nothing(srv):
+    sq = srv.shore()
+    d = json.loads(srv.map)
+    d["elements"] = [e for e in d["elements"] if e.get("tags", {}).get("natural") != "coastline"]
+    srv.map = json.dumps(d).encode()
+    j = fetch(P.ALL_KEYS, sq)
+    assert j.state == "done" and not srv.paths("coast") and j.kept.coast is None and j.kept.heights is not None
+    assert not any("AHN" in c for c in j.kept.credits())
+    n = len(srv.seen)
+    assert fetch(P.ALL_KEYS, sq).state == "done" and len(srv.seen) == n       # that it was looked at is kept
+
+
+def test_a_dutch_server_that_is_down_does_not_stop_the_place(srv):
+    sq = srv.shore()
+    srv.play["coast_bed"] = [("code", 500)]
+    j = fetch(P.ALL_KEYS, sq)
+    assert j.state == "done" and "sea bed" in j.note and "without it" in j.note
+    assert j.kept.coast is not None and j.kept.coast[1] is None and j.kept.make().coast.share(1) > 0.2
+    j = fetch(P.ALL_KEYS, sq)                                                # the next time only that one is asked for
+    assert j.state == "done" and not j.note and j.kept.coast[1] is not None
+
+
+def test_only_near_the_shore_and_never_past_the_organisations_own_servers():
+    near, inland = P.Square.of(52.10, 4.26, 800), P.Square.of(52.09, 5.12, 800)
+    assert P.wants(near) == P.ALL_KEYS and P.wants(inland) == P.KEYS and P.wants(SQ) == P.KEYS
+    own = {k: "https://maps.example/" for k in P.KEYS}
+    assert P.wants(near, P.Policy("on", own)) == P.KEYS
+    assert P.wants(near, P.Policy("on", {**own, **{k: "https://maps.example/" for k in P.COAST}})) == P.ALL_KEYS
+    assert P.allowed(P.coast_plan(near).land_addresses()[0], "coast_land") and P.allowed(
+        P.place_nl.BED_SOURCE.address, "coast_bed")

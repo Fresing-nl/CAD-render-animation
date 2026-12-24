@@ -872,6 +872,27 @@ def page_script(st: dict) -> str:
     return _read(DOORS_FILE) + "\n" + text if st.get("bent") else text
 
 
+def credit_note(note: str, lines) -> str:
+    """The page's line at the bottom with whose data a real place is made from (task 0863c): the map's credit, a link to its
+    licence, stays in sight; the longer ones are a click away. No ``lines``: ``note`` as it is."""
+    lines = [str(x) for x in lines]
+    if not lines:
+        return note
+
+    def linked(line):
+        m = re.fullmatch(r"(.*) \(([a-z0-9.-]+\.[a-z]+(?:/[\w/.-]*)?)\)", line)
+        if m is None:
+            return html.escape(line)
+        return (f'<a href="https://{html.escape(m[2], quote=True)}" target="_blank" rel="noopener" style="color:inherit;'
+                f'pointer-events:auto">{html.escape(m[1])}</a>')
+    out = f"{note} &middot; {linked(lines[0])}"
+    if lines[1:]:
+        out += ('<details style="pointer-events:auto;display:inline-block;margin-left:6px;max-width:60vw">'
+                '<summary style="cursor:pointer">more sources</summary>'
+                + "<br>".join(linked(x) for x in lines[1:]) + "</details>")
+    return out
+
+
 def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, note: str = "",
               animated: bool = False) -> str:
     """The one-file page with surroundings: three.js, our code, the settings, the model and the pictures inline.

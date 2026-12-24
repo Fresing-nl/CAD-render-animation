@@ -78,7 +78,7 @@ def _where(col, context, ui, mk, st, sq, why, still) -> None:
     if sq is None:
         ui.hint(col, context, why if ll else "Then: how large the square round it is.")
         return
-    e = place_store.expect(sq)
+    e = place_store.expect(sq, place_store.wants(sq, F.policy()))
     ui.wrap(col, context, e.words, icon="ERROR" if e.level == "warning" else "NONE")
 
 
@@ -98,9 +98,12 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
     if sq is None:
         ui.hint(col, context, "First pick the place.")
         return
-    q = F.question(sq)
+    want = place_store.wants(sq, F.policy())
+    q = F.question(sq, want)
     if same:
-        ui.hint(col, context, "The map, heights and land cover of this square are kept beside your project." if got.heights is not None
+        ui.hint(col, context, ("The map, the measured shore and the land cover of this square are kept beside your project." if got.coast
+                                is not None else "The map, heights and land cover of this square are kept beside your project.")
+                if got.heights is not None or got.coast is not None
                 else "The map of this square is kept beside your project. Heights were not found: the ground is level.")
         row = col.row(align=True)
         sub = row.row(align=True)
@@ -122,7 +125,9 @@ def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
         for r in q["rows"]:
             b = col.box().column(align=True)
             ui.wrap(b, context, r["title"], icon="URL")
-            ui.hint(b, context, f"Sends {r['sends']} to {r['to']}. {r['why']}")
+            ui.hint(b, context, f"Sends {r['sends']} to {r['to']}. Gets {r['why']}.")
+        if place_store.COAST[0] in want:
+            ui.hint(col, context, "The two for the Dutch shore are asked only when the map shows the sea in this square.")
         ui.hint(col, context, str(q["never"]))
         ui.primary(col, "fresing.place_get", "Yes, fetch it", "IMPORT").agree = True
     else:
@@ -179,6 +184,12 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
         return
     col.enabled = not fetching
     col.prop(mk, "place_country")
+    if same and got.coast is not None:
+        row = col.row(align=True)
+        row.prop(mk, "place_water", expand=True)
+        if mk.place_water == "OWN":
+            UF.prop(col, mk, "place_level")
+        ui.hint(col, context, OP.tide_words(got.square))
     if st["sure"]:
         ui.wrap(col, context, ("You changed " if made else "There is already ") + _and(st["sure"])
                 + (" since it was made. Making it again replaces that." if made else " in this project. The place replaces it."),

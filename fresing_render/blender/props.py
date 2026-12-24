@@ -8238,6 +8238,14 @@ class FRMaker(bpy.types.PropertyGroup):
         description="How the machine stands on ground that is not flat",
         items=[("LEVEL", "Level", "Upright, on its lowest parts", 0),
                ("SLOPE", "With the slope", "Leaning with the ground, resting on at least three places", 1)])
+    place_water: EnumProperty(
+        name="Water", default="MEAN",
+        description="Where the sea stands on a Dutch shore: averages of the nearest tide gauge. Press Make it again after a change",
+        items=[("LOW", "Low", "Average low tide: the most beach", 0), ("MEAN", "Mean", "The average sea level", 1),
+               ("HIGH", "High", "Average high tide", 2), ("OWN", "Own", "A level you type", 3)])
+    place_level: FloatProperty(
+        name="Level above NAP", default=0.0, min=-5.0, max=6.0, subtype="DISTANCE", unit="LENGTH",
+        description="Where the sea stands, above the Dutch zero level (NAP). Below it is minus")
 
 
 def _camera_index_get(self):
@@ -9240,7 +9248,7 @@ _uf.twins(FRSea, "distance", "m", "hs", "swell_hs", "swell2_hs")
 _uf.twin(FRSea, "from_deg", "angle", "°")
 _uf.twins(FRShipLook, "distance", "m", "length")
 _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
-_uf.twins(FRMaker, "distance", None, "place_width", "place_depth")
+_uf.twins(FRMaker, "distance", None, "place_width", "place_depth", "place_level")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b

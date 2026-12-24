@@ -2028,6 +2028,9 @@ def busy_job(scene) -> str:
         from . import drive_view
         if drive_view.STATE["hold"] is not None or drive_view.STATE["tool"] is not None:     # task 0846c
             return "Path in the view"
+        from . import make_place
+        if make_place.job() is not None and make_place.job().putting:            # task 0863c
+            return "Making of the place"
     except Exception:                                # noqa: BLE001
         pass
     for mod, label in (("ops_house", "House bake"), ("web3d", "Web 3D export"), ("clash", "Clash check"),

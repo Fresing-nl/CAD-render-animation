@@ -198,13 +198,14 @@ class Finishing:
     music: object = None                  # core.callouts.MusicSpec or None
     keep_cards: bool = False              # task 0514: a piece that keeps its title / end card (e-mail clip)
     lift_track: dict = field(default_factory=dict)    # task 0613d: {frame: (core.lift_overlay.Group, …)}
+    credit: tuple = ()                    # task 0863c: (text, letters in px) of a real place's sources, for a quick look
     kbps: int = 0                         # task 0514: a fixed bit rate in kbit/s (e-mail clip); 0 = by quality
 
     @property
     def active(self) -> bool:
         return bool(self.logo_corner in CORNERS and self.logo_file) or self.title_on or self.end_on \
             or self.captions_on or bool(self.watermark) or bool(self.wm_logo_file) or bool(self.label_track) or bool(self.cards) \
-            or bool(self.lift_track) or self.music is not None
+            or bool(self.lift_track) or bool(self.credit) or self.music is not None
 
     @property
     def logo_on(self) -> bool:

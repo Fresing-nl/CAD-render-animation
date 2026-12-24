@@ -2570,12 +2570,14 @@ class Job:
                 st["lead"] = self._lead_block
             if self._ropes:                               # task 0613c: the reeved hoist ropes, joined by the page
                 st["ropes"] = self._ropes
-            text = env.page_html(title, data, st, pictures, note="Made with Fresing Render", animated=animated)
+            from . import make_place                       # task 0863c: whose map and heights a real place is made from
+            note = env.credit_note("Made with Fresing Render", make_place.credit(self.scene))
+            text = env.page_html(title, data, st, pictures, note=note, animated=animated)
             if self.surroundings is not None:
                 # what the surroundings add: the same page in its plain form, without pictures
                 bare = env.settings(dict(env.default_choice(), shadows=bool(st.get("shadows"))), *self._bounds,
                                     sky=dict(st["sky"], kind="SKY"), plain=True)
-                extra = len(text.encode("utf-8")) - len(env.page_html(title, data, bare, {}, note="Made with Fresing Render",
+                extra = len(text.encode("utf-8")) - len(env.page_html(title, data, bare, {}, note=note,
                                                                       animated=animated).encode("utf-8"))
                 self.result.update(env_items=env.items_text(st), env_bytes=extra,
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))

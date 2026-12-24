@@ -2,7 +2,7 @@
 ``<project>_place/`` it lies in. **No Blender, no network** – what fetches it is ``blender/place_fetch.py``, the one file
 that may. The hand-over note: ``tasks/0863/FETCH-API.md``.
 
-**One table** (``SOURCES``): the map, the heights, the land cover – what is sent, to whom, why, whose data it is. The
+**One table** (``SOURCES``): the map, the heights, the land cover, the Dutch shore – what is sent, to whom, why, whose data it is. The
 question before the first request, the page for a company's IT (``docs/COMPANY-USE.md``), the credits and the check on every
 address read this table and nothing else.
 
@@ -17,6 +17,7 @@ Everything that cannot be used raises ``PlaceStoreError``: one plain sentence.
 from __future__ import annotations
 
 import datetime as _dt
+import functools
 import gzip
 import hashlib
 import io
@@ -33,7 +34,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import geo, geotiff, mapdata, real_place
+from . import geo, geotiff, mapdata, place_nl, real_place, real_shapes
 
 FORMAT = "fresing-place"
 FORMAT_VERSION = 1
@@ -42,7 +43,7 @@ CREDITS_TXT = "CREDITS.txt"
 FOLDER_END = "_place"
 STAGE = ".new-"                         # the folder new files wait in, inside the place's folder
 MAP_FILE = "map.json.gz"                # (in the folder with the first 8 characters of its checksum in the name)
-OURS = re.compile(r"(map|heights|cover)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip)")
+OURS = re.compile(r"(map|heights|cover|coast_land|coast_bed)-[A-Za-z0-9-]{1,30}\.(json\.gz|zip)")
 FILE_MOST = 400_000_000                 # bytes of one kept file
 POINTS_MOST = 16_000_000                # points read from the height file at once; a bigger square is read coarser
 
@@ -99,8 +100,21 @@ SOURCES = (
            "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/",
            "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover "
            "consortium", "esa-worldcover.org", "Creative Commons Attribution 4.0 (CC BY 4.0)", "", "2021"),
+    # task 0863c: the Dutch shore (``place_nl``). Only asked of a square near it, and only when the map shows a shore in it
+    Source("coast_land", "Dutch shore: heights of the land, 0.5 m",
+           "the corners of the square in metres of the Dutch grid", "dunes, dykes and quays as they are",
+           "the Dutch government's map service (PDOK, service.pdok.nl)",
+           "https://service.pdok.nl/rws/ahn/wcs/", "Land heights: AHN", "ahn.nl", "CC0 1.0", "", "2020 to 2022"),
+    Source("coast_bed", "Dutch shore: the sea bed, 20 m",
+           "which part of its one file for the whole coast", "how deep the water is and how the beach runs into it",
+           "Rijkswaterstaat's public file store (downloads.rijkswaterstaatdata.nl)",
+           "https://downloads.rijkswaterstaatdata.nl/bodemhoogte_20mtr/", "Sea bed: Rijkswaterstaat", "data.overheid.nl",
+           "CC0 1.0", "", "up to 2025"),
 )
-KEYS = tuple(s.key for s in SOURCES)
+COAST = ("coast_land", "coast_bed")
+ALL_KEYS = tuple(s.key for s in SOURCES)
+KEYS = tuple(k for k in ALL_KEYS if k not in COAST)        # what every place needs
+SHORE_KM = 40.0                         # km from the nearest tide gauge: further inland no Dutch shore is asked for
 BY_KEY = {s.key: s for s in SOURCES}
 NEVER_SENT = "Never sent: your project, your model, file or part names, your name, an account."
 OWN_SERVER = "your organisation's own server"
@@ -194,7 +208,7 @@ def allowed(url: str, key: str, pol: Policy | None = None) -> bool:
 
 def in_table(url: str, pol: Policy | None = None) -> str:
     """The key of the (first) row an address belongs to, "" when it is in none."""
-    return next((k for k in KEYS if allowed(url, k, pol)), "")
+    return next((k for k in ALL_KEYS if allowed(url, k, pol)), "")
 
 
 # ----------------------------------------------------------------------------------------------------------- the square
@@ -281,7 +295,10 @@ def expect(sq: Square, want=KEYS) -> Expect:
     side = math.sqrt(sq.km2)
     mb = (0.3 + 0.35 * sq.km2 if "map" in want else 0) + (3.0 + 0.3 * side if "heights" in want else 0) + (
         0.5 + 0.07 * side if "cover" in want else 0)
-    seconds = (10 + 2.0 * sq.km2 if "map" in want else 0) + 5 * sum(k in want for k in ("heights", "cover"))
+    if set(COAST) & set(want):
+        p = coast_plan(sq)
+        mb += p.land_mb + p.bed_mb
+    seconds = (10 + 2.0 * sq.km2 if "map" in want else 0) + 5 * sum(k in want for k in want if k != "map")
     level, size = real_place.size_words(sq.width, sq.depth)
     long = "half a minute" if seconds <= 40 else "a minute" if seconds <= 80 else f"{math.ceil(seconds / 60)} minutes"
     return Expect(level, mb, seconds, f"{size} To fetch: about {max(1, round(mb))} MB, about {long}; longer when the map "
@@ -329,6 +346,43 @@ def degree_files(sq: Square, size: int) -> list:
 
 def _corner(lat: int, lon: int, digits: str = "") -> tuple:
     return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{digits}", f"{'E' if lon >= 0 else 'W'}{abs(lon):03d}{digits}"
+
+
+def wants(sq: Square, pol: Policy | None = None) -> tuple:
+    """The sources of this square: ``KEYS``, near the Dutch shore ``COAST`` too. An organisation with servers of its own is
+    asked for nothing else: without its own ones for the shore the heights every place has are used."""
+    pol = pol or Policy()
+    if pol.servers and not all(pol.own(k) for k in COAST):
+        return KEYS
+    return KEYS + COAST if _near_shore(sq) else KEYS
+
+
+@functools.lru_cache(64)                        # (a page asks at every redraw)
+def _near_shore(sq: Square) -> bool:
+    away = place_nl.tide_at(sq.lat, sq.lon).away - math.hypot(sq.width, sq.depth) / 2
+    if away >= SHORE_KM * 1000.0:
+        return False
+    try:
+        coast_plan(sq)
+    except place_nl.CoastError:
+        return False
+    return True
+
+
+def shore(m: mapdata.MapData, sq: Square) -> bool:
+    """The map shows the sea's own shore inside the square (a lake's is none)."""
+    rect = real_place.rect_of(sq.width, sq.depth)
+    loc = geo.Local(sq.lat, sq.lon)
+    for th in m.of("coast"):
+        for ll in th.arrays():
+            if len(ll) > 1 and real_shapes.clip_line(np.stack(loc.xy(ll[:, 0], ll[:, 1]), axis=1), rect):
+                return True
+    return False
+
+
+@functools.lru_cache(2)
+def coast_plan(sq: Square) -> "place_nl.Plan":
+    return place_nl.plan(sq.lat, sq.lon, sq.width, sq.depth)
 
 
 def files_of(sq: Square, key: str) -> list:
@@ -623,7 +677,7 @@ def write(folder: str, sq: Square, gots, app: str = "", stop=None, commit=None) 
     What the old list named and the new one does not goes last. Files that are not ours stay. ``stop()`` true while the new
     files are written, or ``commit()`` false right before the first change = nothing is changed. PlaceStoreError in words
     when the disk says no: the place of before is still there."""
-    gots = [g for k in KEYS for g in gots if g.key == k]
+    gots = [g for k in ALL_KEYS for g in gots if g.key == k]
     data = {"format": FORMAT, "format_version": FORMAT_VERSION, "square": sq.to_data(), "app": app, "fetched": _now(),
             "sources": [g.about for g in gots]}
     files = {n: b for g in gots for n, b in g.files.items()}
@@ -740,17 +794,23 @@ class Kept:
     notes: list = field(default_factory=list)
     sources: list = field(default_factory=list)
     folder: str = ""
+    coast: tuple | None = None                  # the Dutch shore: (land, bed), either None when it was not to be had
 
-    def make(self, **more) -> "real_place.Place":
-        """The place in the Outdoor tab's own data (``real_place.make``)."""
+    def make(self, water="mean", **more) -> "real_place.Place":
+        """The place in the Outdoor tab's own data (``real_place.make``). ``water``: on a Dutch shore where the sea stands –
+        "mean" / "low" / "high" of the nearest gauge, or metres above NAP."""
         q = self.square
+        if self.coast is not None:
+            pl = place_nl.make(self.map, coast_plan(q), *self.coast, water, cover=self.cover, **more)
+            return pl
         pl = real_place.make(self.map, q.lat, q.lon, q.width, q.depth, ground=self.heights, cover=self.cover,
                              **{"surface_model": self.surface, **more})
         pl.notes[:0] = [n for n in self.notes if n not in pl.notes]
         return pl
 
     def credits(self) -> list:
-        return credit_lines(self.sources)
+        """(On a measured shore the 30 m heights are not used: their line is left out.)"""
+        return credit_lines([s for s in self.sources if self.coast is None or s.get("key") != "heights"])
 
 
 def load(folder: str) -> Kept:
@@ -771,6 +831,16 @@ def assemble(sq: Square, gots, folder: str = "", known_map: mapdata.MapData | No
         raise PlaceStoreError("There is no map in this place: get it again")
     m = known_map or mapdata.read([b for b in by["map"].files.values()])
     k = Kept(sq, m, notes=[], sources=[g.about for g in gots], folder=folder)
+    if any(by[c].files for c in COAST if c in by):
+        plan, both = coast_plan(sq), []
+        for key in COAST:
+            g, sheets = by.get(key), geotiff.Heights(plan.area)
+            for f in g.about["files"] if g is not None else ():
+                whole = int(f.get("whole") or 0) or None
+                ask = plan.land(whole) if key == "coast_land" else plan.bed(whole)
+                sheets.add(Pieces.from_bytes(g.files[f["name"]], whole or 0).answer(ask))
+            both.append(sheets if g is not None and g.files else None)
+        k.coast = tuple(both)
     coarse = None                               # the land cover at the points the heights are read at
     for key in ("cover", "heights"):
         g = by.get(key)
@@ -799,6 +869,8 @@ def credit_lines(sources) -> list:
     """The lines a picture, a film or a page made with this place carries – one per source, in the table's order."""
     out = []
     for s in sources:
+        if s.get("key") in COAST and not s.get("files"):
+            continue                            # (the square has no shore: nothing of it was used)
         line = str(s.get("credit") or "") + (f" ({s['link']})" if s.get("link") else "")
         if line and line not in out:
             out.append(line)

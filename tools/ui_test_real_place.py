@@ -10,7 +10,7 @@ Pictures (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 
 META = {
     "key": "real_place",
-    "checks": 20,
+    "checks": 23,
     "run": "app",
     "about": ("Real app: Real place (task 0863c) on a 1920 x 1080 screen – a link typed, the list of servers and the yes, the "
               "check picture with its square dragged by hand, Cancel in the middle, the place made and undone, the machine "
@@ -280,6 +280,7 @@ def s_start():
     mod("blender.ops_make")._kept()["sizes"].pop("maker", None)
     S["yes"] = tempfile.mkdtemp()
     F()._yes_path = lambda: os.path.join(S["yes"], "yes.json")           # (this user's own yes is not touched)
+    F()._temp_root = lambda: os.path.join(S["yes"], "places")            # nor what an earlier run left
     S["srv"] = srv = Server()
     P = mod("core.place_store")
     from dataclasses import replace
@@ -415,6 +416,15 @@ def s_cancel():
     if ui_wait.more("the pieces are put down", lambda: j.putting and j.share > 0.62 or not j.running, end=60.0):
         return "again"
     shot("rp_4_bar")
+    x, y = view_xy((0.0, 0.0), 0.0)
+    key("Z", (x, y), ctrl=True)
+    return 0.3
+
+
+@step
+def s_cancel2():
+    j = PM().job()
+    check("Ctrl+Z waits while the pieces are put down", PM().busy() and mod("blender.queue").busy_job(bpy.context.scene) != "")
     r = fres("place_cancel")
     check("Cancel in the middle: the project is as it was", r == {"FINISHED"} and standing() == S["before"] and
           (len(bpy.data.objects), len(bpy.data.scenes)) == S["data"], f"{standing()} {j.state}")
@@ -498,7 +508,7 @@ def s_change():
     sc = bpy.context.scene
     check("Esc ends the click tool", OP().FRESING_OT_place_put.RUNNING["op"] is None)
     MS = mod("blender.maker_site")
-    MS.remove(sc, MS.buildings(sc)[0].stamp_id)
+    MS.remove(sc, MS.buildings(sc)[0].id)
     r = fres("place_make")
     check("a changed building is named before it is replaced", not PM().busy() and any("building" in x for x in
           OP().state(sc)["sure"]), f"{r} {OP().state(sc)['sure']}")
