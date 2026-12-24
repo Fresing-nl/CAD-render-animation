@@ -210,7 +210,7 @@ fn(id="scene.maker_buildings", order=1518, title="Buildings outdoors: sheds, sto
    manual_estimate=("use", 3600, "level the ground for each building, model it with its door aprons and place it"))  # task 0630b
 fn(id="scene.plants", order=1515, title="Plants on the ground: trees, conifers, bushes, boulders, stones and grass, painted",
    family="scene", panel="FRESING_PT_maker_window", button="fresing.plants_add", guide="terrain-plants",
-   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.629", short="Plants and rocks",
+   tour=("outdoor_plants",), pccheck=("scene.plants",), since="0.2.569", changed="0.2.667", short="Plants and rocks",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 3600, "place trees, bushes and rocks round the machine by hand"))      # task 0628b
 fn(id="scene.plants_brush", order=1516, title="Plants and rocks step: add layers, the Plants brush, density, size, shuffle, dots on the map",
@@ -245,12 +245,23 @@ fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your 
 fn(id="scene.sea_fine", short="Fine sea", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
    family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
    tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
+fn(id="scene.under_water", short="Under water", order=1545, title="The camera under water: the water from inside, by itself", family="scene",
+   panel="FRESING_PT_scene", prop="sea_under_look", guide="under-water",
+   tour=("under_water", "half_in_water"), pccheck=("scene.under_water",), since="0.2.665",
+   workspaces=("offshore", "education", "product"))                                          # task 0841
+fn(id="scene.under_water_sliders", order=1547, short="Underwater look", title="Adjust the look under water with sliders", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_under", button="fresing.under_look_reset",
+   guide="under-water-sliders", tour=("under_water_looks",), pccheck=("scene.under_water",), since="0.2.665",
+   workspaces=("offshore", "education", "product"))                                          # task 0841
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
 fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="scene", panel="FRESING_PT_scene",
    prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645",
    workspaces=("offshore", "education"))
+fn(id="scene.real_sun", order=1557, title="The real sun for a place and a date", short="Real sun", family="scene",
+   panel="FRESING_PT_scene", prop="real_sun", guide="real-sun", tour=("real_sun",), pccheck=("weather.real_sun",),
+   since="0.2.666", workspaces=("offshore", "education", "product"))
 fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
    guide="weather", tour=("weather",),
    pccheck=("weather.time", "weather.rain", "weather.snow", "weather.fog", "weather.sea"), since="0.2.88",

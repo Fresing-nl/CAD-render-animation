@@ -503,7 +503,7 @@ def hook_wrappers(block) -> list:
     while ob is not None and ob.get(build.PROP_KIND) == "assembly" and not ob.get(build.PROP_ROOT):
         if joints.joint_of_object(scene, ob) is not None:
             break
-        if len(tree.children(ob)) > 3:
+        if len(tree.children(ob)) > 4:            # the rope, its fixed end, the block (and a loader crane's second hook)
             break
         out.append(ob)
         ob = build.logical_parent(ob)

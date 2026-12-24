@@ -114,7 +114,7 @@ def is_made(rig) -> bool:
 
 def _core(text: str) -> dict:
     d = _load(text)
-    for k in ("round", "sig", "left_out", "name", "joints"):
+    for k in ("round", "sig", "left_out", "name", "joints", "ride"):
         d.pop(k, None)
     return d
 
@@ -350,7 +350,8 @@ def find(scene, rig, forward=None) -> None:
     parts, trees, T = read(rig.top)
     found = F.look(parts, trees, forward)
     _keep(rig, found)
-    write(rig, _spec_of(rig, found, T))
+    ride = draft(rig).get("ride")
+    write(rig, dict(_spec_of(rig, found, T), **({"ride": ride} if ride else {})))
 
 
 def _top_place(rig, sp, found) -> np.ndarray:

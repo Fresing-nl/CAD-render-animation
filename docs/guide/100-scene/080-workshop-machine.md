@@ -7,7 +7,10 @@
 wheel) turns it 15°; a click puts it down, Esc puts it back. All the models in the project move together, keeping
 their places to each other – or, when you have selected a part or a sub-assembly of the model in the main window
 (a skid, a frame), only that; the line under the button says which. Only the model as a whole moves – its parts and joints stay as they are – so a Build
-afterwards keeps the place. Ctrl+Z puts it back.
+afterwards keeps the place. Ctrl+Z puts it back. A built animation is taken off; the message says so.
+
+The building you put it in gets its floor at the machine's feet. When another machine stands in it already, the one you
+place is put down on that floor.
 
 The floor's worn truck lanes keep clear of the machine: when you put it down, the floor's wear follows – the aisle
 runs beside the machine where the room has space for it and ends before it where not, and no tyre marks run under it.
