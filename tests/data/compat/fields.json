@@ -10800,6 +10800,12 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRSceneSettings.round_edges": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.rule_set": {
    "default": "",
    "file": "blender/props.py",
@@ -16211,6 +16217,24 @@
    ],
    "kind": "derived"
   },
+  "fr_edge": {
+   "files": [
+    "blender/round_edges.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_edge_src": {
+   "files": [
+    "blender/round_edges.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_edges_in": {
+   "files": [
+    "blender/round_edges.py"
+   ],
+   "kind": "derived"
+  },
   "fr_email": {
    "files": [
     "blender/video.py",
@@ -16725,6 +16749,7 @@
    "files": [
     "blender/anim_bars.py",
     "blender/models_listing.py",
+    "blender/round_edges.py",
     "blender/sea_settings.py",
     "core/compat.py",
     "core/compat_fields.py"
@@ -17994,6 +18019,7 @@
   "fr_look_version": {
    "files": [
     "blender/materials.py",
+    "blender/round_edges.py",
     "blender/weld_looks.py"
    ],
    "kind": "stamp"
@@ -18046,6 +18072,7 @@
     "blender/materials.py",
     "blender/mesh_import.py",
     "blender/ops_export_mesh.py",
+    "blender/round_edges.py",
     "blender/section.py",
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
@@ -20531,7 +20558,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },

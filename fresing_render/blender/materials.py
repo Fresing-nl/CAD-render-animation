@@ -572,6 +572,11 @@ def build_nodes(mat: bpy.types.Material, material_id: str, color_text: str = "",
     if mat.get("fr_fade_wrap"):                 # parts of it fade or are X-ray (task 0073): keep that after a rebuild
         from . import fade
         fade.wrap(mat)
+    from . import round_edges                   # task 0855b: a picture with rounded edges is being made right now
+    if round_edges.MARK in mat:
+        del mat[round_edges.MARK]               # (the nodes went with the old look)
+    if round_edges.ON[0]:
+        round_edges.put(mat)
 
 
 def _math(nt, op: str, a, b=None, x: float = 0.0, y: float = 0.0):

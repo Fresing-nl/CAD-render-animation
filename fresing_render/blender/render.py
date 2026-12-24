@@ -144,6 +144,8 @@ def apply_quality(scene, quality: str, use_gpu: bool = True) -> str:
         _set(scene.view_settings, "look", "AgX - Medium High Contrast")
     except TypeError:
         pass
+    from . import round_edges                    # task 0855b: in for Final and Best, out for every other quality
+    round_edges.for_quality(scene, quality)
     return device
 
 
@@ -634,7 +636,11 @@ def render_still(scene, s, quality: str = "final", filepath: str | None = None,
     t0 = time.time()
     r.filepath = target
     os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
-    bpy.ops.render.render(write_still=True, scene=scene.name)
+    try:
+        bpy.ops.render.render(write_still=True, scene=scene.name)
+    finally:
+        from . import round_edges
+        round_edges.off()                                # task 0855b: only in the picture, never in the project
     final = finish_still(scene, s, target, final, watermark)
     from . import last_picture
     last_picture.ended(scene, "saved", saved_note(final), path=final)

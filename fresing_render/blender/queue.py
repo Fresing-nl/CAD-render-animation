@@ -2972,6 +2972,8 @@ def _scene_settings(s):
             yield key, tuple((w, states._plain(getattr(s.vessel_work, w))) for w in states.VESSEL_WORK_KEYS)
         elif hasattr(s, key):
             yield key, states._plain(getattr(s, key))
+    if s.round_edges:                            # task 0855b (off adds nothing: older jobs keep their stamp)
+        yield "round_edges", True
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815

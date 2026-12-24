@@ -8871,6 +8871,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="How clean the render is. Higher is cleaner and takes longer",
         items=[("draft", "Draft", "A quick check at half size"), ("preview", "Preview", "Full size, a bit grainy"),
                ("final", "Final", "Clean: for most pictures"), ("best", "Best", "Very clean for big prints; slow")])
+    round_edges: BoolProperty(                   # task 0855b (off in a project saved before; a new one: round_edges.py)
+        name="Rounded edges", default=False,
+        description="Final and Best pictures and videos show a thin line of light along the edges of the parts, as on "
+                    "real metal and paint. The parts keep their shape. Takes up to a quarter more render time; you do "
+                    "not see it in Live preview, Draft or Preview")
     use_gpu: BoolProperty(name="Use graphics card", default=True,
                           description="Render on the graphics card (much faster). Off: on the processor")
     last_render: StringProperty(name="Last render", description="The image saved by the last Render image")

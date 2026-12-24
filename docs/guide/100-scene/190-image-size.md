@@ -12,7 +12,8 @@
    **Orientation**. The line under it shows the size in pixels – the size that is saved: at **Draft** it says
    "1920 × 1080 px – Draft saves half: 960 × 540".
 3. **Quality**: **Draft** (quick check, half size), **Preview**, **Final** (clean) or **Best** (very
-   clean, slow).
+   clean, slow). **Rounded edges** under it: a thin line of light along the parts' edges
+   ([Rounded edges](#round-edges)).
 4. **Live preview** (top left, on the [left panel](#left-panel)) shows real materials and light in the view; click
    again to switch it off. Use it to judge light and colours before you render.
 5. **Render image**. A render window shows the picture building up; it is saved by itself. The line under the button
@@ -25,6 +26,18 @@
 saved as if it were done (**Save picture…** saves it as far as it came). The app takes clicks again at once. **Make > Picture** says before you start what you get
 and how long it should take ("Final, 1920 × 1080 – about 6 min (from your last picture)"; the time shows once this PC
 has rendered a picture), with **Draft first look** for a quick half-size picture first.
+
+<a id="round-edges"></a>
+**Rounded edges.** In CAD an edge is razor sharp. On a real part it never is, so a thin line of light runs along it. With
+the tick on, pictures and videos in **Final** and **Best** show that line. It follows the picture: one to two pixels wide on
+a whole machine, 1 mm in a close-up, less on parts smaller than 50 mm. The parts themselves do not change – sizes,
+exports and the web 3D page stay as they are.
+
+- **Where you see it:** not in Live preview, Draft and Preview; those stay as quick as they were.
+- **What it costs:** up to about a quarter more render time.
+- **What stays sharp:** glass, lamps, cables and hoses, and materials you made in Blender yourself.
+- **Your older projects** keep the pictures they had: the tick is off there. Switch it on when you want it. A new
+  project has it on.
 
 <a id="save-picture"></a>
 **Was it saved?** The top row of the picture's window and the line under **Render image** say the same:

@@ -323,7 +323,11 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
         t0 = time.time()
         scene.render.filepath = target
         os.makedirs(os.path.dirname(os.path.abspath(final)), exist_ok=True)
-        bpy.ops.render.render(write_still=True, scene=scene.name)
+        try:
+            bpy.ops.render.render(write_still=True, scene=scene.name)
+        finally:
+            from . import round_edges
+            round_edges.off()                            # task 0855b
         render.finish_still(scene, s, target, final)
         s.last_render = final
         last_picture.ended(scene, "saved", render.saved_note(final), path=final)

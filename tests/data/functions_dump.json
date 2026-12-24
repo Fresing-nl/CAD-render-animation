@@ -209,6 +209,7 @@
 "scene.brochure",
 "scene.camera",
 "scene.light",
+"scene.round_edges",
 "scene.save",
 "scene.still",
 "scene.surroundings",
@@ -319,6 +320,7 @@
 "scene.light",
 "scene.poly_haven",
 "scene.props",
+"scene.round_edges",
 "scene.save",
 "scene.screens",
 "scene.screens_ready",
@@ -575,6 +577,7 @@
 "scene.lightning",
 "scene.night",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
@@ -770,6 +773,7 @@
 "scene.camera",
 "scene.light",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.shapes",
 "scene.still",
@@ -1034,6 +1038,7 @@
 "scene.lightning",
 "scene.night",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.sea_mist",
 "scene.shapes",
@@ -1127,6 +1132,7 @@
 "scene.night",
 "scene.props",
 "scene.render_view",
+"scene.round_edges",
 "scene.save",
 "scene.shapes",
 "scene.still",
@@ -7702,6 +7708,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.round_edges",
+"title": "Rounded edges: a line of light along the parts' edges in Final and Best",
+"family": "scene",
+"panel": "FRESING_PT_output",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "round_edges",
+"guide": "round-edges",
+"tour": [
+"round_edges"
+],
+"pccheck": [
+"looks.round_edges"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Rounded edges"
 },
 {
 "id": "scene.save_picture",

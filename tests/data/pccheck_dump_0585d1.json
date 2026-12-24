@@ -5956,6 +5956,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "looks.round_edges",
+   "title": "Rounded edges: a line of light, and what it costs",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same Final picture of the test crane's blue cover without and with rounded edges: the time of both on this PC (at most a quarter more is the aim), and every look is as it was afterwards",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_round_edges",
+   "code": "6317f15fa0ee9921"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -7475,6 +7491,7 @@
   "looks_own_material",
   "looks_picker",
   "looks_plain_steel",
+  "looks_round_edges",
   "looks_rust",
   "looks_served_cable",
   "looks_weld_cad",
@@ -8060,7 +8077,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "looks.round_edges"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8616,7 +8634,8 @@
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
-    "lifting.truck_cranes"
+    "lifting.truck_cranes",
+    "looks.round_edges"
    ],
    "heavy": [
     "heavy.scene",
@@ -8667,6 +8686,7 @@
     "tour.faces",
     "tour.look_words",
     "tour.decals",
+    "tour.round_edges",
     "tour.welds",
     "tour.welds_cad",
     "tour.workspace_welding",
@@ -9304,7 +9324,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "looks.round_edges"
   ]
  }
 }

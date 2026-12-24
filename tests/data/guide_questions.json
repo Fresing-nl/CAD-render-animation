@@ -9,6 +9,7 @@
  ["allow online access", ["allow-online"]],
  ["turntabel", ["turntable"]],
  ["fixed hook of a loader crane", ["lifting-two-hooks"]],
+ ["edges look too sharp in the picture", ["round-edges"]],
  ["exploded view", ["poses", "exploded-views"]],
  ["hose", ["hoses"]],
  ["drag chain", ["hoses", "draw-chain", "chain-types"]],

@@ -532,6 +532,8 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
                 if opts.get("balloons", True):
                     info.balloons[k] = balloons(scene, pic.cam, pic, steps[k - 1], items)
             yield k + 1, total
+    from . import round_edges
+    round_edges.off()                                # task 0855b: only in the pictures
     progress(96.0, "Writing the PDF")
     pdf_path = os.path.join(out_dir, stem + ".pdf")
     try:

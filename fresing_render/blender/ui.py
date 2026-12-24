@@ -1549,6 +1549,7 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
         size = presets.compute(s.out_format, s.out_resolution, s.out_orientation, int(s.out_dpi),
                                s.out_bleed_mm if s.out_use_bleed else 0.0, s.out_custom_w, s.out_custom_h)
         col.prop(s, "quality", text="Quality")
+        col.prop(s, "round_edges")                     # task 0855b: always there, so nothing below moves
         from . import render                           # task 0444: the line names the size that is saved
         layout.label(text=render.size_line(s, size), icon="IMAGE_DATA")
 

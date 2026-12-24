@@ -184,6 +184,8 @@ def register():
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
+    from .blender import round_edges
+    round_edges.register()                   # task 0855b: a new project starts with rounded edges
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -578,6 +580,8 @@ def unregister():
     page_fit.unregister()                    # task 0821
     areas.unregister()
     anim_bars.unregister()
+    from .blender import round_edges
+    round_edges.unregister()                 # task 0855b
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
     from .blender import search_window

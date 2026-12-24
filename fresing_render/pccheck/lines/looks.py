@@ -963,3 +963,52 @@ def looks_condition(ctx):
     _check(not any(k in o for o in obs for k in CO.PROPS) and not any(m.node_tree.nodes.get(condition.NODE) for m in mats),
            "New left some wear behind")
     return f"{n} parts worn out in {took:.1f} s, and new again"
+
+
+@line("looks.round_edges", "Rounded edges: a line of light, and what it costs", "next",
+      what="The same Final picture of the test crane's blue cover without and with rounded edges: the time of both on "
+           "this PC (at most a quarter more is the aim), and every look is as it was afterwards", order=2640)
+def looks_round_edges(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build, render, round_edges, tour
+    from ..runner import read_pixels
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.lighting = "PRODUCT"
+    mn, mx = build.world_bounds([_ob(scene, "COVER")])
+    mid, long = (Vector(mn) + Vector(mx)) / 2, (Vector(mx) - Vector(mn)).length
+    cam = tour.marine_camera(scene, 0.0, name="Round edges close-up")
+    cam.matrix_world = tour.Matrix_look(mid + Vector((0.45, -0.8, 0.55)).normalized() * long * 1.2, mid)
+    scene.camera = cam
+    s.use_gpu = bool(ctx.has_gpu)
+    _small_output(s, *((1920, 1080) if ctx.has_gpu else (320, 180)))
+    samples = render.QUALITY["final"]
+    if not ctx.has_gpu:
+        render.QUALITY["final"] = (12, 100, 0.0)
+    keys = {m.name: (len(m.node_tree.nodes), len(m.node_tree.links)) for m in bpy.data.materials if m.node_tree}
+    took, px = {}, {}
+    try:
+        for name, on in (("warm", True), ("sharp", False), ("round", True)):        # the first one only warms up
+            s.round_edges = on
+            path = os.path.join(ctx.work, f"round_edges_{name}.png")
+            took[name] = render.render_still(scene, s, "final", filepath=path)["seconds"]
+            px[name] = read_pixels(path)
+    finally:
+        render.QUALITY["final"] = samples
+    after = {m.name: (len(m.node_tree.nodes), len(m.node_tree.links)) for m in bpy.data.materials if m.node_tree}
+    _check(after == keys and not any(round_edges.MARK in m for m in bpy.data.materials), "a look kept the picture's nodes")
+    diff = np.abs(np.asarray(px["round"]) - np.asarray(px["sharp"])).max(axis=2)
+    share = float((diff > 0.02).mean())
+    _check(share > 0.002, f"the edges look the same with and without ({100 * share:.2f} % of the picture changed)")
+    _check(share < 0.25, f"more than the edges changed ({100 * share:.0f} % of the picture)")
+    ratio = took["round"] / max(took["sharp"], 0.1)
+    ctx.metric("without", took["sharp"], "s")
+    ctx.metric("with", took["round"], "s")
+    ctx.metric("times as long", ratio, "")
+    for name, title in (("sharp", "Without rounded edges"), ("round", "With rounded edges")):
+        ctx.picture(os.path.join(ctx.work, f"round_edges_{name}.png"), f"round_edges_{name}", title, model_check=False,
+                    width=960)
+    return f"{100 * share:.1f} % of the picture changed, {ratio:.2f} x the time"

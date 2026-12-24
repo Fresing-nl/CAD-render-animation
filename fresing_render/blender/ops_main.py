@@ -1215,6 +1215,8 @@ def _not_saved(scene, why: str, state: str = "unsaved") -> None:
 
 def _end_job() -> None:
     after = _JOB.get("after")
+    from . import round_edges
+    round_edges.off()                                    # task 0855b: only in the picture, never in the project
     _remove_render_handlers()
     _JOB.clear()
     if after is not None:
