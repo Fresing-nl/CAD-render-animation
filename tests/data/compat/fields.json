@@ -16148,6 +16148,7 @@
   },
   "fr_deep": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -16167,6 +16168,7 @@
   },
   "fr_depth": {
    "files": [
+    "blender/maker_falls_look.py",
     "blender/maker_water.py",
     "core/falls.py",
     "core/water.py"
@@ -17635,6 +17637,13 @@
    ],
    "kind": "choice"
   },
+  "fr_l": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
+   ],
+   "kind": "derived"
+  },
   "fr_labels_": {
    "files": [
     "blender/video.py"
@@ -18352,6 +18361,13 @@
   "fr_multi_wide": {
    "files": [
     "blender/lifting_multi_gear.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_n": {
+   "files": [
+    "blender/maker_falls_look.py",
+    "core/falls.py"
    ],
    "kind": "derived"
   },
@@ -19993,6 +20009,7 @@
   "fr_time": {
    "files": [
     "blender/float_wet.py",
+    "blender/maker_falls_look.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
