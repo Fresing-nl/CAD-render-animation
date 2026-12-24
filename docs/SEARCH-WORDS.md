@@ -24,7 +24,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | arrow, arrows, pointer, callout, callouts, leader line, annotation, text arrows, text arrows pointing at parts, pointing at parts, text on the parts | #labels |
 | label with a line, label with a line to a part, a line from a label to a part | #how-labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
-| colour, color, recolour, change colour, colour of a part, paint, repaint, type the colours, colours in words | #looks, #material-picker, #faces, #looks-words |
+| colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces, #looks-words |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
@@ -58,6 +58,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | hydraulic, ram, piston | #cylinders |
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
 | linkage, scissor, four bar, lever | #mechanisms |
+| closed loop, closed chain, swashplate, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |
@@ -71,7 +72,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
-| polyhaven, ambientcg, ambient cg, free hdri, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
+| polyhaven, ambientcg, ambient cg, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
 | pbr, albedo, normal map, roughness map, texture set, diffuse map | #texture-folder |
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
 | find a function, where is the button, look up, lookup, find a button | #app-search |
@@ -130,6 +131,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |
+| orbit, loop, push in, zoom in, pull out, crane shot, hero shot, slide past, top down, camera preset, ready made camera, endless video, repeats without a jump, camera goes round the machine | #camera-moves |
 | camera flying around the machine, fly, flying, fly around, camera flight, drone shot, camera move, camera moving | #camera-path, #how-camera-move |
 | where is my video, where did my video go, output folder, my renders, finished video, saved video, output | #renders-folder |
 | new version, revision, new revision of the step, changed step file, new version of the step file, new step file | #update-model, #how-new-revision |
@@ -163,6 +165,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
 | car, truck, lorry, trailer, van, tyre, tire, wheels, steering, steer, axle, suspension, wishbone, strut, leaf spring, kingpin, Ackermann, drive a car, rolling wheels | #vehicles-on-wheels |
 | crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
+| springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
@@ -170,4 +173,17 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
+| underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
+| under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |
+| light theme | #look |
+| length on the reel | #lay-window |
+| how do I make a lifting plan | #how-lifting-plan |
+| a joint that stops at its limit while the other goes on | #follow-curve |
+| wire rope drum | #drums |
+| crane in the hall | #overhead-crane |
+| type the colours, colours in words | #looks-words |
+| label arrow | #labels |
+| free hdri | #poly-haven |
+| render the place before the machine is imported | #surroundings-first |
+| make hills | #terrain-brushes |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |

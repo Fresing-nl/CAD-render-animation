@@ -60,3 +60,36 @@ Every session reads `CLAUDE.md` at its start: 331 KB, 2,988 lines on 24 December
 3. The closest ten get search words of their own now.
 4. A guide with twenty invented extra sections still passes: that is the test of the test. A search made worse on purpose still fails.
 5. When it fails it says which question, which section pushed in front, and the line to add to `docs/SEARCH-WORDS.md`.
+
+## Report – 0880c (24 Dec 2026)
+
+**Model:** the session's (Sonnet 5.6) – right for it. No subagents. No version (tests and search words only).
+
+**What changed**
+- `tests/search_judge.py` (new): one judge for both test files. **Hard:** every question in the top 3 in the guide and in the app; over all 309 questions ours beats MiniSearch (sum of 1/place higher, at least as many first places). **Warning only:** one question where MiniSearch is a place higher while ours is in the top 3.
+- A top-3 failure names the question, what stands in front with its points, and the line for `docs/SEARCH-WORDS.md`, tried first: it says when the line is not enough (one-word questions get no extra points for their line).
+- Test of the test: the guide with 20 invented sections passes both rules; a search made worse (title = text, no level or phrase points) fails the top 3 and the yardstick.
+- `core/guide_search.py`: unchanged, no fault found.
+
+**The ten closest before** (places still spare before the question drops out of the top 3; points to the next wrong section; our place, guide / app). The app's places were the same as the guide's.
+
+| Question | Spare | Gap | Place | Done |
+| --- | --- | --- | --- | --- |
+| light theme | 0 | 3 | 3 | own line → #look |
+| length on the reel | 0 | – | 3 | own line → #lay-window |
+| how do I make a lifting plan | 1 | 1 | 2 | own line |
+| a joint that stops at its limit while the other goes on | 1 | 1 | 2 | own line → #follow-curve |
+| video | 1 | 3 | 2 | a line does not help (one word) |
+| wire rope drum | 1 | 3 | 2 | own line → #drums |
+| weater | 1 | 10 | 2 | no line (a typed mistake) |
+| crane in the hall | 1 | 14 | 2 | own line → #overhead-crane |
+| type the colours | 1 | 17 | 2 | moved to #looks-words alone |
+| label arrow | 1 | 76 | 2 | own line → #labels |
+
+Also given a line: free hdri (moved to #poly-haven alone), render the place before the machine is imported, make hills.
+Still close after: video and weater (2nd place each: room for one more section in front, not two).
+
+**Tested:** the three guide-search test files, 66 passed (web machine); the full run on GitHub – one speed test outside this task (`test_gcode_accel.py::test_timing_a_40000_line_program_stays_quick`, 1.03 s against 1.0 s on that runner, passes on the web machine) was red once and re-run. **Runs:** 1 full run + 1 re-run of one job.
+
+**Open:** the G-code speed test is tight on a slow runner (for the lead).
+

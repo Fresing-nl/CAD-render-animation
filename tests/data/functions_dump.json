@@ -236,6 +236,7 @@
 "sales": [
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.email_clip",
 "animation.finish_in_view",
 "animation.finishing",
@@ -458,6 +459,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -536,8 +538,10 @@
 "looks.light_look",
 "machines.ball_ends",
 "machines.cylinder",
+"machines.loops",
 "machines.mechanism",
 "machines.track_sets",
+"machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
@@ -876,9 +880,11 @@
 "machines.chains",
 "machines.cylinder",
 "machines.hoses",
+"machines.loops",
 "machines.mechanism",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
@@ -943,6 +949,7 @@
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
 "animation.email_clip",
@@ -3910,6 +3917,34 @@
 "short": ""
 },
 {
+"id": "machines.loops",
+"title": "Closed rings: the app works out the joints that follow",
+"family": "machines",
+"panel": "FRESING_PT_loops",
+"fold": "",
+"button": "fresing.loop_hold",
+"text": "",
+"prop": "",
+"guide": "closed-rings",
+"tour": [
+"ring_lift"
+],
+"pccheck": [
+"joints.closed_ring"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"bones and inverse kinematics, or every joint keyed by hand, frame by frame"
+],
+"headline": false,
+"short": "Closed rings"
+},
+{
 "id": "machines.waycover",
 "title": "Way covers",
 "family": "machines",
@@ -4293,6 +4328,31 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "machines.vehicle_ride",
+"title": "A vehicle rides over the ground on its springs",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "",
+"text": "Soft – Firm",
+"prop": "ride_firm",
+"guide": "vehicle-ride",
+"tour": [
+"vehicle_ride_car",
+"vehicle_ride_truck"
+],
+"pccheck": [
+"motion.vehicle_ride"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
 },
 {
 "id": "machines.track_sets",
@@ -7215,6 +7275,63 @@
 "short": "Fine sea"
 },
 {
+"id": "scene.under_water",
+"title": "The camera under water: the water from inside, by itself",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_under_look",
+"guide": "under-water",
+"tour": [
+"under_water",
+"half_in_water"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Under water"
+},
+{
+"id": "scene.under_water_sliders",
+"title": "Adjust the look under water with sliders",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_sea_under",
+"button": "fresing.under_look_reset",
+"text": "",
+"prop": "",
+"guide": "under-water-sliders",
+"tour": [
+"under_water_looks"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Underwater look"
+},
+{
 "id": "scene.sea_ground",
 "title": "Sea cut-away shows the ground",
 "family": "scene",
@@ -8029,11 +8146,12 @@
 "pccheck": [
 "lifting.hang",
 "lifting.ground",
-"lifting.in_hook"
+"lifting.in_hook",
+"lifting.gear_real"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.650",
+"changed": "0.2.665",
 "workspaces": [
 "lifting"
 ],
@@ -9448,6 +9566,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Camera path"
+},
+{
+"id": "animation.camera_moves",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.camera_ready_made",
+"text": "",
+"prop": "",
+"guide": "camera-moves",
+"tour": [
+"camera_moves"
+],
+"pccheck": [
+"camera.moves"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera moves"
 },
 {
 "id": "animation.camera_curve",

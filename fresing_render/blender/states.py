@@ -19,6 +19,7 @@ from mathutils import Matrix, Vector
 from . import build, joints, logic
 
 _joints = joints        # (``capture_pose`` / ``save_pose`` take a ``joints`` argument, task 0686)
+from ..core import underwater as _under
 from ..core import units
 
 # ---------------------------------------------------------------------------
@@ -52,7 +53,8 @@ def _unique(collection, base: str) -> str:
 def capture_pose(scene, pose, joints=None, places: bool = True, objs=None) -> None:
     """Store the current joint values and free moves into a pose item.
 
-    Only joints that move by themselves: a joint that follows another one gets its place from it.
+    Only joints that move by themselves: a joint that follows another one gets its place from it. A joint that a closed ring
+    works out is stored too (task 0857f): a ring can often be closed two ways, and the user may take that joint later.
     Task 0686: ``joints`` = the names of the joints to store (one crane's; None: every joint); ``places`` False = no
     free moves read (a model's own pose); ``objs`` = the free moves of these objects only."""
     want = None if joints is None else set(joints)
@@ -110,8 +112,8 @@ def pose_targets(scene, pose) -> tuple[dict, dict]:
 def apply_pose_data(scene, pose, joints_only: bool = False) -> None:
     values, deltas = pose_targets(scene, pose)
     for j in scene.fresing.joints:
-        if j.name in values and not j.follows:       # (a pose saved before it followed another joint)
-            joints.set_value(j, values[j.name])
+        if j.name in values and not j.follows:       # (a pose saved before it followed another; a ring that closes with
+            joints.set_value(j, values[j.name])      # these values stands so, else its own joints are worked out again)
     from . import linkages
     linkages.refresh_all(scene)                     # mechanisms follow their drive joint (also with no 3D view)
     if not joints_only and not pose.joints_only:    # a crane's own pose leaves hand-moved parts (task 0214)
@@ -276,7 +278,9 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "light_strength", "sun_elevation", "exposure", "floor", "floor_offset", "floor_use_own_color",
               "floor_color",
               # surroundings and props (task 0016)
-              "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
+              "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "sea_under_look", "sea_uw_sight", "sea_uw_bright", "sea_uw_contrast",
+              "sea_uw_hue", "sea_uw_strong", "sea_uw_deep", "sea_uw_glow", "sea_uw_beams", "sea_uw_dance", "sea_uw_bits",
+              "photo_ground", "photo_height",
               "props_visible", "operator_visible",
               # weather of the sky (task 0017)
               "sky_weather",
@@ -314,6 +318,7 @@ VESSEL_WORK_KEYS = ("mode", "side", "thrust", "trail")      # what the vessel do
 # what Build puts back from the start scene and says so when it differs (task 0160, bug hunt 0147 row 12): the sea,
 # the water and Weather & time (vessel speed included). Key -> its name in a warning.
 BUILD_KEYS = {"sea_state": "Sea", "water_level": "Water level", "sea_foam": "Foam", "sea_moving": "Moving waves",
+              "sea_under_look": "Look under water", **{k.prop: k.name for k in _under.SLIDERS},      # task 0841
               # task 0452 (B6 row 2): the background and the light look are put back too – and said so
               "background": "Background", "lighting": "Light", "sky_weather": "Sky"}
 LOOK_KEYS = ("lighting", "sky_weather")        # what the Light look buttons set besides the background (task 0452)

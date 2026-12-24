@@ -245,6 +245,14 @@ fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your 
 fn(id="scene.sea_fine", short="Fine sea", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
    family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
    tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", changed="0.2.551", workspaces=("offshore", "education", "product"))
+fn(id="scene.under_water", short="Under water", order=1545, title="The camera under water: the water from inside, by itself", family="scene",
+   panel="FRESING_PT_scene", prop="sea_under_look", guide="under-water",
+   tour=("under_water", "half_in_water"), pccheck=("scene.under_water",), since="0.2.665",
+   workspaces=("offshore", "education", "product"))                                          # task 0841
+fn(id="scene.under_water_sliders", order=1547, short="Underwater look", title="Adjust the look under water with sliders", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_under", button="fresing.under_look_reset",
+   guide="under-water-sliders", tour=("under_water_looks",), pccheck=("scene.under_water",), since="0.2.665",
+   workspaces=("offshore", "education", "product"))                                          # task 0841
 fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))

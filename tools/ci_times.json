@@ -979,6 +979,7 @@
   "tests/test_vehicle_break.py": 128.7,
   "tests/test_workshop_presets_0834d.py": 5.2,
   "tests/test_0848_independent.py": 15.3,
+  "tests/test_gear_rating_0833a_app.py": 172.0,
   "tests/test_paths_at_sea_0845.py": 26.5,
   "tests/test_second_end.py": 11.2,
   "tests/test_vessel_sail_breakers.py": 49.6,
@@ -1023,10 +1024,12 @@
   "tests/test_wake_independent.py": 6.7,
   "tests/test_split_bodies_back.py": 14.4,
   "tests/test_ball_ends.py": 13.0,
+  "tests/test_loop_choice.py": 0.5,
+  "tests/test_loops_app.py": 110.0,
+  "tests/test_loops_independent.py": 60.0,
   "tests/test_ball_ends_independent.py": 47.4,
   "tests/test_nasty_maps.py": 11.7,
-  "tests/test_soil.py": 111.6,
-  "tests/test_gear_rating_0833a_app.py": 172.0
+  "tests/test_soil.py": 111.6
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -6199,6 +6202,9 @@
    15.3,
    10.3
   ],
+  "tests/test_gear_rating_0833a_app.py": [
+   172.0
+  ],
   "tests/test_paths_at_sea_0845.py": [
    26.5,
    18.7,
@@ -6400,6 +6406,15 @@
    14.4,
    9.2
   ],
+  "tests/test_loop_choice.py": [
+   0.5
+  ],
+  "tests/test_loops_app.py": [
+   110.0
+  ],
+  "tests/test_loops_independent.py": [
+   60.0
+  ],
   "tests/test_ball_ends.py": [
    12.3,
    13.0
@@ -6415,9 +6430,6 @@
   "tests/test_soil.py": [
    103.2,
    111.6
-  ],
-  "tests/test_gear_rating_0833a_app.py": [
-   172.0
   ]
  }
 }

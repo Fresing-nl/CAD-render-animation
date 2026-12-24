@@ -110,6 +110,83 @@ def apply_order(n: int, carriers: dict, sizes=None) -> list:
     return out
 
 
+def _pieces(chain: list, ids: dict) -> list:
+    """[[page joint, [the joints of the chain that follow it there]]] from the ground up, neighbours put together."""
+    out: list = []
+    for j in chain:
+        i = ids.get(j)
+        if i is None:
+            continue
+        if out and out[-1][0] == i:
+            out[-1][1].append(j)
+        else:
+            out.append([i, [j]])
+    return out
+
+
+def _loops(edges: dict) -> list:
+    """The (carrier, rider) pairs of ``edges`` that lie on a loop."""
+    to: dict = {}
+    for a, b in edges:
+        to.setdefault(a, set()).add(b)
+
+    def reach(a):
+        seen, todo = set(), [a]
+        while todo:
+            for x in to.get(todo.pop(), ()):
+                if x not in seen:
+                    seen.add(x)
+                    todo.append(x)
+        return seen
+
+    far = {a: reach(a) for a in to}
+    return [(a, b) for a, b in edges if a in far.get(b, ())]
+
+
+def to_free(chains: list, follows: dict, can: set, page: set) -> set:
+    """Task 0866a: the followers that need a clip of their own, so that the page's sum (one move per page joint, each
+    applied once, in one order) can be right. ``chains``: for every joint the joints that carry it, from the ground up to
+    itself; ``follows`` {follower: its top joint}; ``can`` = the followers that may be freed; ``page`` = the joints that
+    have a clip already.
+
+    A follower left in its top's clip moves with it in one go. That is wrong where another page joint sits between the two
+    on one chain (a car's tie rod: it turns with the wheel's travel, behind the steering, which rides on that same travel),
+    and where two chains want the opposite order of the same two. So the follower furthest out is freed – and whatever
+    hangs behind it and follows the same top is then beyond a joint of its own, and is freed in the next round."""
+    freed: set = set()
+    while True:
+        ids = {**{f: t for f, t in follows.items()}, **{j: j for j in page}, **{f: f for f in freed}}
+        put = [_pieces(c, ids) for c in chains]
+        more: set = set()
+        for ps in put:
+            last: dict = {}
+            for n, (i, js) in enumerate(ps):
+                if i in last:                    # ``i`` … another joint … ``i`` again
+                    if js[0] in can and js[0] not in freed:
+                        more.add(js[0])
+                    else:
+                        more |= {x for x in ps[last[i]][1] if x in can and x not in freed}
+                    break
+                last[i] = n
+        if not more:
+            edges: dict = {}
+            for ps in put:
+                for a in range(len(ps)):
+                    for b in range(a + 1, len(ps)):
+                        if ps[a][0] != ps[b][0]:
+                            e = edges.setdefault((ps[a][0], ps[b][0]), [0, set(), set()])
+                            e[0] += 1
+                            e[1] |= {x for x in ps[b][1][:1] if x in can and x not in freed}
+                            e[2] |= {x for x in ps[a][1] if x in can and x not in freed}
+            bad = [edges[e] for e in _loops(edges) if edges[e][1] or edges[e][2]]
+            if bad:
+                e = min(bad, key=lambda e: (e[0], sorted(e[1] or e[2])))
+                more = e[1] or e[2]
+        if not more:
+            return freed
+        freed |= more
+
+
 def _win(r) -> tuple:
     a = min(max(float(r["start"]), 0.0), 100.0)
     b = min(max(float(r["end"]), 0.0), 100.0)
