@@ -73,6 +73,22 @@
 5. Times: frame change, render, against the open sea.
 6. **Pictures and a clip for the owner's OK, early** – one still before the rest is built: the study has no render of surf.
 
+## Report (0842b) – state 24 Dec 2026: built, waits for the owner's OK on the pictures
+
+**Pictures:** `tasks/0842/0842b-beach.jpg`, `-low.jpg`, `-air.jpg` (North Sea), `-atlantic.jpg`, `0842b-clip.mp4` (6 s, 24 fps).
+**Hand-over note:** `tasks/0842/SURF-API.md`; modules in `tasks/layout/0842b.md`.
+
+**Measured** (web machine, 4 cores, no graphics card; 320 m test site, North Sea)
+- Render 640 x 360, 12 samples: 11.4 s with the shore, 6.2 s the open sea. Still 1280 x 720, 32 samples: 97 – 141 s.
+- Frame change: 323 ms with the shore (82,000 points), 25 ms the open sea. Playing in the view is about 3 frames a second.
+- The first maps and putting them on the sea: 6 s, the maps from the cache folder.
+
+**Open**
+- Small angular patches of water at the far edge of the wet sand (the run-up map's grid).
+- A vessel, floating things, the hull's foam and the web page read the open sea without the shore.
+- `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` ("undo_core") fails on the web machine on `main` too.
+- After the OK: `[full run]`, report finished (12 groups of waves enough?), row, queue.
+
 ---
 
 # 0842c – Wet sand, and a coast that changes
