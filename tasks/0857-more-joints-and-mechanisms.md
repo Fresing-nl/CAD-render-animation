@@ -223,7 +223,7 @@ Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
 
 **No independent tester** (the brief asks for none). **Model · effort:** Opus · Medium was right.
 **Open:** nothing measured on the owner's PC yet.
-**GitHub:** two full runs. 51656861705: two red pieces – on Windows the status line said "0 mm past the end" at the exact stop (rounding, a real fault, fixed with a test), and `ui_test_loops.py` (0857f) drags a value at a fixed spot in 4 Motion, which the new panel's title row moved down 37 px (spot corrected: the next new panel above it moves it again). Second: 51663514755, with both fixes; the task is queued only when it is green.
+**GitHub:** two full runs. 51656861705: two red pieces – on Windows the status line said "0 mm past the end" at the exact stop (rounding, a real fault, fixed with a test), and `ui_test_loops.py` (0857f) drags a value at a fixed spot in 4 Motion, which the new panel's title row moved down 37 px (spot corrected: the next new panel above it moves it again). Second: 51663514755, with both fixes, green after one piece was run again (`test_maker_workshop_visible`, a clock check of the workshop maker: 2.11 s against 2.0 s; green in the first run and on the web machine, not this task).
 
 ---
 
