@@ -518,6 +518,7 @@
 "joints.find",
 "joints.follow_curve",
 "joints.hover",
+"joints.limits",
 "joints.move",
 "joints.rotate",
 "joints.sits_on",
@@ -534,6 +535,7 @@
 "machines.ball_ends",
 "machines.cylinder",
 "machines.mechanism",
+"machines.track_sets",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
@@ -849,6 +851,7 @@
 "joints.find",
 "joints.follow_curve",
 "joints.hover",
+"joints.limits",
 "joints.move",
 "joints.rotate",
 "joints.sits_on",
@@ -873,6 +876,7 @@
 "machines.cylinder",
 "machines.hoses",
 "machines.mechanism",
+"machines.track_sets",
 "machines.tracks",
 "machines.vehicles",
 "machines.waycover",
@@ -1171,6 +1175,7 @@
 "help.start_here",
 "help.windows",
 "make.parts_list",
+"scene.ship",
 "scene.shots",
 "panel.client_pin"
 ],
@@ -3379,18 +3384,44 @@
 "prop": "",
 "guide": "find-joints",
 "tour": [
-"find_joints"
+"find_joints",
+"find_joints_left"
 ],
 "pccheck": [
-"joints.find"
+"joints.find",
+"joints.find_left"
 ],
 "lesson": "crane:3",
 "since": "0.2.623",
-"changed": "0.2.648",
+"changed": "0.2.662",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": "Find joints"
+},
+{
+"id": "joints.limits",
+"title": "Find the limits: how far a joint goes until something touches",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.free_way",
+"text": "Find the limits",
+"prop": "",
+"guide": "joint-limits",
+"tour": [
+"joint_limits"
+],
+"pccheck": [
+"joints.limits"
+],
+"lesson": "",
+"since": "0.2.662",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Find the limits"
 },
 {
 "id": "joints.rotate",
@@ -4264,6 +4295,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "machines.track_sets",
+"title": "Set up a tracked machine: track sets that tilt with the ground",
+"family": "machines",
+"panel": "FRESING_PT_track_sets",
+"fold": "",
+"button": "fresing.trackset_setup",
+"text": "",
+"prop": "",
+"guide": "track-sets",
+"tour": [
+"track_sets"
+],
+"pccheck": [
+"motion.track_sets"
+],
+"lesson": "",
+"since": "0.2.662",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Track sets"
 },
 {
 "id": "machines.track_drive",
@@ -5545,6 +5600,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.ship",
+"title": "Ship: her paint and set-up, a company scheme, Random",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.ship_random",
+"text": "",
+"prop": "",
+"guide": "ship-setup",
+"tour": [
+"ship_setup"
+],
+"pccheck": [
+"scene.ship_setup"
+],
+"lesson": "",
+"since": "0.2.661",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ship"
 },
 {
 "id": "scene.hall_floor",

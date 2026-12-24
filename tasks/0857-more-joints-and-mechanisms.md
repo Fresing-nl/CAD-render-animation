@@ -214,3 +214,30 @@ Study 0808 sections 4, 5 and 7; 0857a's calls are at the end of its report.
 
 **An independent tester** (a subagent that did not write it) builds five mechanisms the brief does not name and edits them at random.
 **Done when:** the study's swashplate and a scissor with links run through all of the above on test models · one green `[full run]`, `changes/0857f.md`, report with what 0857g needs, queued.
+
+---
+
+# 0857c – Ready joints in one click (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – 0857a and b are in; **after 0857f and 0856e have landed** (both are finished and change the same boxes of `ui_motion.py`) · **Branch:** the session's
+**Area:** new `blender/joint_sets.py`, `ops_joint_sets.py`; the Add button and one row kind of the list in `ui_motion.py`; `props.py` (`FRJoint.set_id`, `.set_kind`), `fields.json`, tests, a test model from the study's bench, tour, PC check, guide
+
+Study 0808 sections 1, 2 and 9 (J3). Each of these is several ordinary joints that belong together:
+
+| Kind | Clicks | Made of |
+| --- | --- | --- |
+| Ball | the ball or its socket (0857a finds the middle) | three turns |
+| Universal | two shafts and the cross | two turns, the uneven follow by 0857b's curve |
+| Screw | the spindle, the nut, pitch and hand | a turn and a slide that follows it |
+| Cylindrical | the shaft | a turn and a slide |
+| Flat | the face it lies on | two slides and a turn |
+| Pin in a slot | the pin, the slot | a slide and a turn, ends from the slot's length |
+
+1. **Add joint > More kinds:** a picture and one line per kind; the picker of today with its highlight.
+2. **One row in the list** with the sliders of that kind under it; folded open, the joints it is made of. Rename, limits, delete, copy, "moved by", Follows and poses work on the row as on one joint.
+3. A ball turns freely in any direction without locking up at 90°: try it, say what it cannot.
+4. Model update, Use this set-up on…, templates, the 3D page, the clash check and the review know a set; what one cannot do says so.
+5. Find joints (0754) may propose a ball or a screw only when the shape proves it.
+
+**An independent tester** compares each kind with the exact sum at 200 positions and takes a set apart in every way the panel offers.
+**Done when:** all six on the test model with clicks · numbers per kind (largest error) · `[full run]`, report, queued.

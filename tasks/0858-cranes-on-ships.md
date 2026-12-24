@@ -65,3 +65,40 @@ From `tasks/0616/ship_cranes.py` and its tests:
 - **Open:** in the app's Rough sea C16 is amber for ropes of about 10 to 80 m, because the waves' long periods count too (0858e: is that too often?). The
   wave height typed is not compared with the sea the ship moves in (0858e). The A-frame is left for 0858b, two hooks for 0858f; a least
   boom angle per area was not picked. `ride_trip` with the film's camera leaves waves out: 0858d must not use it for the checks.
+
+---
+
+# 0858b – Kinds and set-up (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0858a, 0813 merged; 0833e waits for the owner's OK and changes other files of the lane: whoever queues second merges `main`) · **Branch:** the session's
+**Area:** `core/lifting_setup.py`, `core/lifting_library.py`, `blender/lifting.py` (whose crane it is), `ops_lifting_make.py`, `ui_lifting_make.py`, `props.py` (adds), `fields.json`, tests, tour, PC check, guide. **Not:** the rope and its falls (0833e), the hook riding the ship (0858d), the plan's rows (0858e), sample cranes (0858c)
+
+Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
+
+1. **A new kind: A-frame,** stern or side, tilting on two cylinders, its winch on deck, the sheave at the top. Rated by one load per tilt angle, standing still and while tilting. A tick **Hold the hook's height**: the winch pays out while the frame tilts. Knuckle-boom and boom on a pedestal are there; check that both work without outriggers or tracks.
+2. **A step "Stands on"** in Set up a crane and when placing one: the ground, or a vessel. Click the spot on the deck; the crane then belongs to that vessel, shows in its list and moves with her (0817 and 0839b already carry it). A crane that is part of the ship's own model: "This is a crane of this vessel".
+3. **Slew range and no-go sectors,** typed and drawn on the deck plan and in the 3D view; 0° = to the stern, 90° = starboard. **Propose from the ship** offers them from what stands within the boom's reach. A slider or step that enters one turns red and says so; it is not blocked.
+4. **The winch:** rope speed, acceleration, reaction time, falls, which modes it has. An unknown number stays unknown and the rows say "not checked", never an invented value without a mark.
+5. **Charts with wave heights:** columns per significant wave height, limits for off-lead and side-lead; read from the same table paste as today's charts.
+6. Several cranes on one ship: each its own place, range and sectors; the other's pedestal is proposed as a sector.
+7. Cranes in older projects and files are as they were.
+
+**An independent tester:** a ship that is turned, a crane at her side, the vessel changed or removed, a model update, a copy of the project, undo at each step.
+**Done when:** an A-frame at the stern and a knuckle-boom at the side of the app's own work vessel, set up with clicks, moving with her in the waves · tour set, guide · the note `tasks/0858/SETUP-API.md` for c, d, f · `[full run]`, report, queued.
+
+**Public repository:** the app's own ship with cranes only. No cable-lay equipment on her (CLAUDE.md section 6).
+
+---
+
+# 0858g – The passive unit as gear (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (0858a merged; 0825a waits for the owner's OK and changes other lines of the same shapes) · **Branch:** the session's
+**Area:** `core/lifting_gear.py` (one more kind), its shape in a new `core/gear_swell.py`, the gear window's list and node, tests, one tour line, guide
+
+A passive heave unit hangs between hook and load: a gas spring that softens the ship's motion.
+1. Gear with stroke, load range, own period (worked out from the gas volume or typed), mass, length in and out; three invented sizes marked SAMPLE, own ones by typing.
+2. Shape: cylinder, rod, gas bottles, an eye at each end; it is drawn as far out as the load pulls it.
+3. `lifting_ship.gas_spring`, `gas_period`, `transmissibility` do the sums. A load outside its range or a stroke that ends says so in the gear window.
+4. **On land it is only a heavy link:** no promise about softening without a ship. Its rows in the plan come with 0858e; until then the plan says "not checked".
+
+**Done when:** in the gear window's node maker, on the hook of a placed crane, in the gear list with its weight · hand sums for three loads as tests · `[full run]`, report, queued.

@@ -14,8 +14,10 @@
 
 # 0877a – Shorter pieces
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – after 0867 · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** the five longest test files (0788 names them by 31, 17, 10, 7 and 6 minutes; take today's five from `tools/ci_times.json` and a green run), `tools/ci_layout_times.json`. No app code
+
+**Added 24 Dec:** the real-app tests `startupdate` and `tourui` grow with every tour set and stopped several tasks at their time limit (0837b, 0847c, 0825a). 0868a made `startupdate` start from the newest versions only (34 s): check that both stay under 5 minutes with 40 more tour sets, and cut `tourui` by set if not.
 
 On a machine of 64 cores the longest single file decides how long a run takes. Cut by subject, one shared set-up per process where the set-up is what costs. Every check of today is still made: a list before and after. **Done when:** no file over 5 minutes on GitHub · one green `[full run]`, its times recorded · report, queued (`--no-version`).
 

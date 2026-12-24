@@ -40,6 +40,9 @@ fn(id="scene.outdoor_look", order=1457, title="Outdoors as a real place: ground 
 fn(id="scene.quay_things", order=1458, title="Things around: how much stands on the real quay", short="Things around",
    family="scene", panel="FRESING_PT_scene", fold="fr_scene_more", prop="env_things", guide="quay-things",
    tour=("outdoor_look",), pccheck=("scene.outdoor_look",), since="0.2.641")             # task 0815
+fn(id="scene.ship", order=1454, title="Ship: her paint and set-up, a company scheme, Random", short="Ship",
+   family="scene", panel="FRESING_PT_scene", button="fresing.ship_random", guide="ship-setup", tour=("ship_setup",),
+   pccheck=("scene.ship_setup",), since="0.2.661")             # task 0837b
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",

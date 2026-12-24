@@ -223,7 +223,7 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 # 0838c – Propeller churn, holding place, current
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0838b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** `core/vessel_work.py`, `blender/vessel_work.py`, tests
 
 1. **Churn when sailing ahead:** one stream per propeller, from the thruster list (place, size, load), running together behind the stern. At full load they still read as separate streams close to the transom (the study's ran into one field).
