@@ -227,6 +227,37 @@ Then merge `main`, `[full run]`, report, queue. No new pictures for his OK.
 Six designs, for example: long distance of today with a rounded nose · long distance of ten years ago, squarer · distribution truck, low and narrow with large side windows · building-site truck, high, steel bumper, small lamps behind grids · electric truck with a closed face · an old working truck. Per design the cabs that fit it (day, sleeper, high roof, crew). Chassis 4×2, 6×2 with lifting axle, 6×4, 8×4; side guards, tanks, spare wheel, mudguards. Extras: roof bar with lamps, beacon, sun visor, air deflector, tool boxes.
 **Close by it must hold at 5 m:** door joints, steps, handles, wipers, mirrors with arms, lamps with depth, a cab one can look into by day.
 
+## Round 1 – 0836c1, the choice sheet (24 Dec 2026)
+
+**Six designs, page `tasks/0836_page/c1/index.html`** (numbers, a tick and a remark per design, Copy bar). All from the same three cameras in the same light, in grey and in a colour that fits.
+
+| No. | Design (file `designs/…`) | What makes it another truck |
+| --- | --- | --- |
+| 1 | Long distance, round nose (`truck_long_round`) | of today: longer round nose, low screen in one sweep, slim lamps in the corners, two mouths, closed sides, air deflectors behind the cab |
+| 2 | Long distance, square front (`truck_long_square`) | ten to twenty years old: tall flat face with four louvres, square lamps in a grey bumper, big visor, deflector and horns on the roof, bare tanks, a sleeper window |
+| 3 | Town and region, low cab (`truck_town`) | 12 t, low and 2.28 m narrow, deep side windows with a kerb window, small wheels, lamps in one black band; here with a plain box (0836c2 makes the bodies) |
+| 4 | Building site, 6 x 4 (`truck_site`) | high and angular, steel bumper in three pieces, small lamps behind bars, square wheel arches, coarse tyres, upright exhaust and air intake, beacons |
+| 5 | Electric, closed face (`truck_electric`) | no grille: one line of light, screen and pillars one black visor, cameras for mirrors, smooth battery covers, lids on the wheels |
+| 6 | Old, with a short bonnet (`truck_old_bonnet`) | 1960s and 70s: bonnet between two round wings, round lamps, upright chrome grille, small cab, drum tank, tube mirrors |
+
+**Sizes from real ones** (mm; read from the makers' data sheets, no drawing or picture of them is in this repository):
+
+| No. | Front overhang · axle to back of cab · wheelbase | Width · height | Source |
+| --- | --- | --- | --- |
+| 1 | 1,535 · 855 · 3,800 | 2,500 · 3,720 | 0826's table of today's tractors + the longer nose the EU allows; the nose's length is our choice |
+| 2 | 1,360 · 875 · 3,600 | 2,490 · 3,290 without the deflector | 0826's table |
+| 3 | 1,330 (real 1,320) · 495 (502) · 4,400 | 2,260 (2,282) · 2,675 (2,695) | `https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fl42r512l_gbr_eng.pdf`, day cab `…/FactSheet/FL-DAY2_Eng_03_337547153.pdf` |
+| 4 | 1,505 (1,520) · 575 (583) · 3,400 + 1,370 | 2,480 (2,500) · 3,070 (3,117) | `https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fmx64t3a_gbr_eng.pdf` |
+| 5 | 1,375 (1,365) · 1,000 (1,007) · 3,950 | 2,480 (2,500) · 2,990 (2,990) | `https://stpi.it.volvo.com/STPIFiles/Volvo/ModelRange/fm42te_gbr_eng.pdf` |
+| 6 | 1,250 · 1,715 · 3,600 | 2,370 · 2,655 | only the wheelbase (sellers' lists); **no measured sheet found, the rest is judged by eye** |
+
+**What there is now:** `core/vehicles/truck_kit.py` (a cab from a few curves, windows one looks through, steps, lamps, mirrors, the inside, a chassis with any axles, five wheel styles) and the six designs. Clearer window
+glass (`pane`) and a lighter inside, so one sees seats and steering wheel by day. 59,000 – 60,000 triangles near, within the limits for light and far; lamps at the places R48 asks for; the driver's door opens (all in `tests/test_vehicles_core.py`).
+
+**Still plain, for round 2:** each design has one cab and one chassis; day / sleeper / high / crew cabs, 6x2 with lifting axle, 8x4, spare wheel, roof bar and tool boxes come with the ones he takes. The rear lamps are nearly the same on 1, 2 and 5.
+
+---
+
 # 0836c2 – Truck bodies
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0836c1 · **Area:** new `core/vehicles/truck_bodies.py`

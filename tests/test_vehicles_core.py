@@ -20,7 +20,9 @@ def baked(**kw):
     return sp, BAKED[k]
 
 
-SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"})
+TRUCKS = ("truck_long_round", "truck_long_square", "truck_town", "truck_site", "truck_electric", "truck_old_bonnet")           # task 0836c1
+SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"}, *({"kind": "truck", "design": d} for d in TRUCKS))
+OLD = ("truck_old_bonnet",)                       # from before daytime running lights (new types since 2011)
 
 
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
@@ -307,22 +309,24 @@ def test_a_shape(kw):
     lamps = [L.Lamp(**{n: tuple(v) if isinstance(v, list) else v for n, v in d.items()}) for d in m["lamps"]]
     assert L.check(lamps) == []
     assert L.places([p for p in lamps if p.name != "stop_high"], size.width / 2) == []         # (a third stop lamp has a place of its own)
-    kinds = {p.kind for p in lamps}
+    kinds = {p.kind for p in lamps} | ({"daytime"} if sp["design"] in OLD else set())
     assert {"dipped", "main", "daytime", "front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate"} <= kinds
     for level in ("near", "light"):
         names = {n.rpartition(":")[0] for n in m["names"][level]}
         for p in lamps:
             if p.kind in ("dipped", "main", "indicator", "tail", "stop", "daytime"):
                 assert p.name in names, (level, p.name)                    # a lamp without a face stays dark
-    assert {n.split(":")[1] for n in m["names"]["near"] if n.startswith("dipped.L")} == {"reflector", "lens", "source"}
+    assert {n.split(":")[1] for n in m["names"]["near"] if n.startswith("dipped.L")} in ({"reflector", "lens", "source"}, {"reflector", "source"})        # (the second: no projector)
 
 
-@pytest.mark.parametrize("kind", ["van", "truck"])
-def test_doors_open_outwards_and_the_parts_add_up(kind):
+@pytest.mark.parametrize("kind,design", [("van", None), ("truck", None), *(("truck", d) for d in TRUCKS)])
+def test_doors_open_outwards_and_the_parts_add_up(kind, design):
+    one = {"design": design} if design else {}
     for level in ("light",):
-        m = bake.model(new(kind), level, split=True)
+        m = bake.model(new(kind, **one), level, split=True)
         assert set(m.doors) <= {p.node for p in m.parts} and {w for a in m.axles for w in a.wheels.values()} <= {p.node for p in m.parts}
-        half = V.design_of(new(kind)).size(new(kind)).width / 2
+        assert m.doors
+        half = V.design_of(new(kind, **one)).size(new(kind, **one)).width / 2
         for node, d in m.doors.items():
             shut = np.concatenate([p.V for p in m.parts if p.node == node])
             opened = np.concatenate([p.V for p in kit_opened(m, node)])
