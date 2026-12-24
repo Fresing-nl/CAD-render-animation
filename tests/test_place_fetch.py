@@ -145,7 +145,7 @@ def test_open_sea_has_no_files(srv):
 def test_an_own_server_without_any_of_the_files_is_a_wrong_address(srv, tmp_path):
     srv.files.clear()
     j = fetch()
-    assert j.state == "failed" and "whether the address is right" in j.error and nothing_kept(tmp_path)
+    assert j.state == "failed" and "the address is wrong" in j.error and nothing_kept(tmp_path)
 
 
 def test_the_public_stores_say_that_a_file_is_not_there(srv, monkeypatch):

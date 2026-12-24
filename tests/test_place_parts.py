@@ -155,7 +155,7 @@ def test_how_long_making_takes_is_said_before():
     p.counts = {"road": 154, "building": 1190}
     assert "about 2 minutes" in p.making(1.0)
     p.counts = {"road": 735, "building": 5188}
-    assert "about 9 minutes" in p.making(4.0)
+    assert "about 9 minutes" in p.making(4.0) and "over 10 GB" in p.making(4.0) and "GB" not in p.making(1.0)
 
 
 def test_the_flood_fills_what_is_connected_and_nothing_else():

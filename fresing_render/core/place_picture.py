@@ -64,7 +64,9 @@ class Picture:
         s = 5 + 12 * km2 + 0.55 * c.get("road", 0) + 0.02 * c.get("building", 0)
         how = "less than half a minute" if s < 28 else "about half a minute" if s < 45 else "about a minute" if s < 90 \
             else f"about {round(s / 60)} minutes"
-        return f"Making it takes {how}. You can go on working meanwhile."
+        much = " So many buildings need over 10 GB of free memory: with less, take a smaller square." \
+            if km2 > 1.5 and c.get("building", 0) > 3000 else ""
+        return f"Making it takes {how}. You can go on working meanwhile.{much}"
 
 
 def _paint(img, rs, cs, m, colour) -> None:

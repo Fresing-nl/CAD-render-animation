@@ -178,7 +178,7 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
     _box_title(col, "4", "Make", "being made" if making else "made" if made else "")
     if making:
         j = MP.job()
-        _progress(col, j.words, j.share)
+        _progress(col, f"{j.words} · {j.seconds:.0f} s", j.share)           # (a big square stays long at one step: it lives)
         ui.hint(col, context, "You can go on in the main window meanwhile." if not j.putting else
                 "Nearly there: the pieces are put down. Saving now would stop it.")
         return

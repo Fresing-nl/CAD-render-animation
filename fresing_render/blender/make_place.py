@@ -73,6 +73,11 @@ class Job:
         return self.state == "running"
 
     @property
+    def seconds(self) -> float:
+        """How long it has been at it."""
+        return time.perf_counter() - self.t0
+
+    @property
     def putting(self) -> bool:
         """Blender data is being made (the first part only works in a thread)."""
         return self.running and self._steps is not None
