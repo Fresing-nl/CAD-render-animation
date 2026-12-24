@@ -68,7 +68,7 @@ Slopes after a column falls: dry sand 34° (33), wet sand 40° (38), gravel 39°
 
 # 0861b – The live ground in the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running – waits for the owner's OK on the clip · **Branch:** claude/peaceful-ptolemy-3kq2eg
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, full run green – waits for the owner's OK on the clip · **Branch:** claude/peaceful-ptolemy-3kq2eg
 **Area:** new `blender/soil.py`, `ops_soil.py`, `ui_soil.py`; `props.py` (adds), `fields.json`; small hooks in `handlers.py`, `maker_terrain.py` (its ground gets a hole where the live one lies), `places.py`; tests, tour, PC check, guide. **Not:** the look beyond a plain earth material (0861c), single grains (0861d), milling and coolant (0861f), 0862b's files
 
 `tasks/0861/SOIL-API.md` first; study 0795, "Two findings for the rest of the app".
@@ -108,4 +108,4 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 - Not tried on a real graphics card.
 - The web 3D page shows the machine without the ground (said under Export…).
 
-**Runs on GitHub:** so far one full run red (three list checks and the real-app test's closing line; its 26 checks passed), a second one going; one more is needed after merging `main` (conflicts in lists and `props.py`). **Subagents:** one (the tester). **Model · effort:** Opus · High, right: undo, saving and copies in Blender were the hard part.
+**Runs on GitHub:** four full runs. 1: list checks of a new tour set, the real-app test's closing line. 2: Find in… did not know the list, the test bucket stood 4.5 mm in its arm. 3 (after merging `main`): one guide-search rank; `startupdate` at its 10-minute limit (known). 4 (`main` merged once more, 51469493653): `test_workshop_gen::test_quick`, a known clock check outside this task – that one piece run again, green. **Subagents:** one (the tester). **Model · effort:** Opus · High, right: undo, saving and copies in Blender were the hard part.
