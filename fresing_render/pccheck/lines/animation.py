@@ -1601,6 +1601,7 @@ def anim_add_list(ctx):
         v = joints.get_value(joints.find(scene, "Boom"))
         _check(abs(v - poses[name]) < 1e-4, f"at {t:g} s the boom stands at {v:.4f} rad, not {poses[name]}")
     ok, text = K.add(scene, "POSE", "Gone")
+    a = animation.active(scene)
     _check(not ok and "not in the project" in text and len(a.blocks) == 6, f"a pose that is gone: {text!r}")
     first, last = animation.view_wanted((0, 0), scene.frame_start, scene.frame_end, False, 25)
     _check(last >= scene.frame_end * 1.2, f"the time line shows up to frame {last:.0f} of {scene.frame_end}: no free room")

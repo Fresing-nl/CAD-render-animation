@@ -550,14 +550,15 @@ def _two_cameras(scene) -> list:
 def clicked(scene, a) -> None:
     """Task 0856b: three poses, the CAD place and two cameras put on the time line by the rows of Add to the animation."""
     from .. import animation, ops_key_states
-    cams = _two_cameras(scene)
-    scene.fresing.animations_index = list(scene.fresing.animations).index(a)
+    s, cams = scene.fresing, _two_cameras(scene)
+    was, s.animations_index = s.animations_index, list(s.animations).index(a)
     for kind, name, t in (*CLICKS, ("CAMERA", cams[0], 0.0), ("CAMERA", cams[1], 5.0)):
         ok, text = ops_key_states.add(scene, kind, name, at=t)
         _check(ok, f"'{name or kind}' did not go on the time line: {text}")
     animation.clear_keys(scene)                  # the tour's project opens unbuilt
     ops_key_states.forget()
-    a.blocks_index = 0
+    s.animations[CLICK_ANIM].blocks_index = 0
+    s.animations_index = was
 
 
 def _check_clicked(scene):

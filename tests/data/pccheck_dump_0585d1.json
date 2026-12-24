@@ -4267,7 +4267,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_remove",
-   "code": "27f855699b2487bb"
+   "code": "5d6d1e5bf2c57866"
   },
   {
    "id": "app.start_here",
@@ -4571,7 +4571,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "62c304036b583d5c"
+   "code": "f2e0c6cb575835a0"
   },
   {
    "id": "app.lesson_lay",
@@ -5249,7 +5249,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "anim_add_list",
-   "code": "2ac969de8a1ee0ea"
+   "code": "27f1d6c8a47bd930"
   },
   {
    "id": "assets.picker",
