@@ -5,6 +5,39 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.668 – 24 Dec 2026 – Roof steel, decks and loose walls that fit (0834e) · An orbit made a curve stays round (0854d) · The side panel follows at once on big models (0875a) · Folders are found at once (0876b)
+
+### Roof steel, decks and loose walls that fit (task 0834e)
+
+- **Workshop, roof steel**: trusses, rafters and purlins stay inside an L, T or U shaped room; at an inner corner a beam
+  (and a column, when the room has columns) carries the steel that ends there.
+- **Workshop, what stands in the way**: steel in front of a tall door, a deck through a deck, a wall, an inner room or a
+  door, and a stair through a deck are now named in the workshop window – with both names and the height that stays free.
+  Everything is still built.
+- **Workshop, stairs**: no flight between two landings rises over 3 m, whatever the deck's height.
+- **Move a building**: loose walls at its corners take their doors and windows along.
+
+### An orbit made a curve stays round (task 0854d)
+
+- **6 Animation**, a camera step that goes round in an arc (an **Orbit**, a ride on a swinging boom) > **Make it a
+  curve**: the curve now stays round, within 0.2 % of the camera's distance (it was up to a few percent off, so the
+  machine grew and shrank a little on the way). It has a point every 30°, and both ends leave the way the arc goes.
+- A curve you made before stays exactly as it was.
+- A copied Fly a path step keeps the zoom and the roll of its points.
+
+### The side panel follows at once on big models (task 0875a)
+
+- **6 Animation on a big model**: the panel is drawn at once again, and adding, moving or removing a step no longer
+  waits for a search through every part of the project.
+- **5 Scene & Render > Web 3D model**, **4 Motion > Joints**, **2 Structure > Place**, the work lights and the fields of
+  a vehicle's axles: the same – they no longer look through the whole model each time the panel is drawn.
+- Nothing looks different and no button does anything else.
+- **PC check (stress)** has a new line, "the panels' lists and what they show", that times this on your PC.
+
+### Folders are found at once (task 0876b)
+
+- A folder that was looked for on a slow PC could read as "not known yet" although the answer was already there. Fixed.
+
 ## 0.2.667 – 24 Dec 2026 – Big woods stay quick (0819) · Drive it yourself (0846d) · The ground stays under the wheels, the quay stays where it is (0866b)
 
 ### Big woods stay quick (task 0819)

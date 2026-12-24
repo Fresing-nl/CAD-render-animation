@@ -3451,7 +3451,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_curve",
-   "code": "b3c141b53ce4869a"
+   "code": "38015c826fd0286c"
   },
   {
    "id": "video.finishing",
@@ -7136,6 +7136,24 @@
    "limit": 20,
    "fn": "stress_joint_show",
    "code": "8c466fc875f1af1f"
+  },
+  {
+   "id": "stress.panel_lists",
+   "title": "Stress model: the panels' lists and what they show, ms a redraw",
+   "since": "0.2.662",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "What 6 Animation, 5 Scene & Render > Web 3D model, 4 Motion > Joints and every panel's own row ask of the whole model at each redraw (task 0875a): where the list stands in the project, the film's camera, the parts a joint moves, how many objects there are – each the old way and as the panels do it now, with the same answers",
+   "expected": 3,
+   "shows": "Whether the side panel follows the mouse smoothly on a big model with a built animation: the time per redraw before and after",
+   "not_shown": "Drawing the buttons themselves on your screen",
+   "limit": 10,
+   "fn": "stress_panel_lists",
+   "code": "0055fb3ad6bd1dfe"
   },
   {
    "id": "stress.free_way",

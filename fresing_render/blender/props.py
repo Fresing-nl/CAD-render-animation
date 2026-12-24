@@ -2233,6 +2233,11 @@ class FRAnimBlock(bpy.types.PropertyGroup):
         description="The path runs on from its last point back to the first and closes smoothly, so the camera goes "
                     "round without a jump – an orbit made a curve gets it by itself. Off: the path ends at its last "
                     "point")
+    # task 0854d: set by Make it a curve on an arc (no button): off in every path made before, which so stays as it was
+    path_round: BoolProperty(
+        name="Round ends", default=False,
+        description="The path leaves its first point and reaches its last one along the arc of the points there, so an "
+                    "orbit made a curve stays round up to its ends")
     # task 0528: the path step's speed as two ticks – they read and set ``easing`` (nothing stored)
     path_slow_start: BoolProperty(
         name="Slow start", get=_slow_start_get, set=_slow_start_set,
