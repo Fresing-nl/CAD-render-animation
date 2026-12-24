@@ -47,7 +47,8 @@ Every session reads `CLAUDE.md` at its start: 331 KB, 2,988 lines on 24 December
 - **Section 8** keeps what everybody needs, one line each; all 215 lessons stand in the area files.
 - **A task sent back for `CLAUDE.md`** reads in the train's line what to do (`merge_train.claude_hint`). The precheck writes
   a note, never red, when the file passes 90 KB.
-- `tasks/layout/` held only its README, so there was nothing to fold in.
+- `tasks/layout/` held only its README, so there was nothing to fold in. The lines that 0868b, 0834c and 0866a still add to the
+  old section 3 are already in `tasks/layout/<task>.md`, word for word: those three were ahead of this one in the train's queue.
 
 **Old place → new place**
 
@@ -75,13 +76,15 @@ your branch once before merging" → the train does it; when a second `[full run
   areas) in **one step each**, and three ways of working (Settings row, sent back, claim path) in one each. Its remarks led to
   the rules put right above.
 - `tests/test_notes.py` (new, 9 tests on made-up notes). `test_ci_tools.py`, `test_claim_queue.py` and `test_merge_train.py`
-  read the claim path where it stands now. GitHub: `[full run]` 51622112756, still queued when this was written.
+  read the claim path where it stands now. GitHub: `[full run]` 51622112756 green at the
+  first try, 174 jobs, 62 min (GitHub was short of machines); one run was enough.
 
 **Open points**
 - At 17:00 seven unmerged branches add lines to the old file: 0857f, 0866a, 0863e, 0868b and 0834c (on a train then), and
   `jolly-ride`, `intelligent-turing` (0825a). Any that is not on `main` before this one conflicts once and moves its lines.
-- **If one of them lands first, this branch conflicts:** take this branch's `CLAUDE.md` and put the lines that came in
-  into `tasks/layout/<task>.md`.
+- **0868b, 0834c or 0866a landing first makes this branch conflict in `CLAUDE.md`, so the train will most likely send it back
+  once.** Then: merge `main`, take **this branch's** `CLAUDE.md` (`git checkout --ours CLAUDE.md`; their notes are here already;
+  look with `git diff` for lines of any other task), push (a catch-up run), queue again.
 - `app` is the largest area (27 KB): `notes.py <word>` rather than the whole file.
 - Model and effort: Opus · Medium was right.
 
