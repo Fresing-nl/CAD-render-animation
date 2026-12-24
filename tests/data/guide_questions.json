@@ -113,6 +113,8 @@
  ["screws turn out", ["unscrew-fasteners"]],
  ["floor plan", ["surroundings-maker"]],
  ["landscape round the machine", ["outdoor-terrain"]],
+ ["make a beach with dunes", ["outdoor-beach"]],
+ ["set low tide or high tide", ["outdoor-beach"]],
  ["make hills", ["outdoor-terrain", "terrain-brushes"]],
  ["paint gravel on the ground", ["terrain-paint"]],
  ["poly haven texture on the ground", ["terrain-photo"]],

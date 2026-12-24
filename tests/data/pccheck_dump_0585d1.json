@@ -5910,6 +5910,22 @@
    "code": "94c290b7d834c7c9"
   },
   {
+   "id": "maker.beach",
+   "title": "Surroundings maker: a beach with dunes and the sea, the crane half in the water",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach with grassy dunes, the coast going on at both sides",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_beach",
+   "code": "2a1bc86e0f470d45"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -7656,6 +7672,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_beach",
   "maker_buildings",
   "maker_crane",
   "maker_doors",
@@ -8233,6 +8250,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8801,6 +8819,7 @@
     "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
+    "maker.beach",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -8907,6 +8926,7 @@
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
+    "tour.outdoor_beach",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -9508,6 +9528,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
