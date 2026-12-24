@@ -61,6 +61,16 @@ def _check_drive_dots(scene):
     return f"{len(ln.dots)} dots, {label}, {ln.foot}"
 
 
+def _check_drive_live(scene):
+    from .. import drive, drive_live
+    item = drive.active(scene)
+    got = drive_live.test_check(scene, item)
+    _check(got["metres"] > 3.0 and got["turn"] > 20.0, f"made keys drove the trolley {got['metres']:.1f} m and turned it {got['turn']:.0f}°")
+    _check(got["as_driven"] and got["off"] < 0.02, f"the take plays {got['off']:.3f} m beside the drive")
+    _check(got["back"] < 1e-6, "the trolley did not go back to its place")
+    return f"made keys: {got['metres']:.1f} m in {got['seconds']:.1f} s, {got['head'][0]} at the end, plays as driven"
+
+
 stop("drive", MOTION, "drive", "Drive: a trolley up the hill",
      "Press Build & play. The tool trolley drives off the pad, stands still for 2 s at its stop, goes on faster and leans "
      "with the hillside. The Drive step took its length from the path.",
@@ -70,3 +80,9 @@ stop("drive_dots", MOTION, "drive", "Drive: change it in the view",
      "The path lies on the ground with its dots. Press on a point and drag it, press on the line for a new point, turn the "
      "wheel over the green speed dot, right-click for a stop. Every change is one Ctrl+Z.",
      where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="0.2.652", check=_check_drive_dots, order=988)
+
+stop("drive_live", MOTION, "drive", "Drive it yourself: five things",
+     "Press Drive it yourself… and try: 1. the arrow keys – the view goes with the trolley, its keys light up on the screen; "
+     "2. Shift for slow, Space to stop; 3. C to look from above, the mouse wheel for nearer; 4. Backspace – the last 5 s never "
+     "happened; 5. Enter – the panel lists Drawn path and Take 1: click one, then Build & play. Esc throws a drive away.",
+     where=places.where("FRESING_PT_drive"), shot="Tour: drive", since="next", check=_check_drive_live, order=989)

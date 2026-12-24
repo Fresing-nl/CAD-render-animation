@@ -2060,6 +2060,24 @@
    "code": "dfacf3f76efd2959"
   },
   {
+   "id": "motion.drive_live",
+   "title": "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Made arrow keys drive the tool trolley: Enter keeps it as Take 1 beside the drawn path, Build plays it exactly as driven; a stretch driven again is Take 2; Esc puts everything back; also with the stand-in a big machine gets",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive_live",
+   "code": "bf6e1f763b3656e9"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -7656,6 +7674,7 @@
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
+  "motion_drive_live",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
@@ -7962,6 +7981,7 @@
    "motion.proposals",
    "motion.drive",
    "animation.user_keys",
+   "motion.drive_live",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8257,6 +8277,9 @@
    "motion.drive": [
     "import.crane"
    ],
+   "motion.drive_live": [
+    "import.crane"
+   ],
    "render.gpu": [
     "import.crane"
    ],
@@ -8526,6 +8549,7 @@
     "motion.proposals",
     "motion.drive",
     "animation.user_keys",
+    "motion.drive_live",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -8992,6 +9016,7 @@
     "tour.ground_upright",
     "tour.drive",
     "tour.drive_dots",
+    "tour.drive_live",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9231,6 +9256,7 @@
    "motion.proposals",
    "motion.drive",
    "animation.user_keys",
+   "motion.drive_live",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",

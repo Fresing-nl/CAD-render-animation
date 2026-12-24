@@ -126,3 +126,13 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+# task 0846d: driven with the keys, kept as takes
+fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
+   title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
+   family="motion", panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive it yourself…", guide="drive-live",
+   tour=("drive_live",), pccheck=("motion.drive_live",), since="next",
+   manual_estimate=("use", 420, "draw the way, set every speed and stop, and correct them until it looks driven"))
+fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Drive takes",
+   title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
+   pccheck=("motion.drive_live",), since="next")

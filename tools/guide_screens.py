@@ -1767,6 +1767,9 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 item, _a, _b = dr.set_up_test(sc)
             i = next(i for i, p in enumerate(dr.read(item).pieces) if p.speed_keys is not None)
             dr.pick(item, ("speed", i, 0))
+            mod("blender.drive_live").two_takes(sc, item)        # task 0846d: two takes in the list
+            i = next(i for i, p in enumerate(dr.read(item).pieces) if len(p.points))
+            dr.pick(item, ("point", i, 1))
             sc.fresing.last_message = ""
             select_only()
             return 1.0

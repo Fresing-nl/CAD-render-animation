@@ -181,6 +181,8 @@ def register():
     drive_dots.register()                    # … the drives' own lines and dots
     from .blender import place_sun
     place_sun.register()                     # task 0863e: the north arrow is one of them
+    from .blender import drive_live
+    drive_live.register()                    # task 0846d: a drive with the keys is put back before a save, an undo, a load
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -580,6 +582,8 @@ def unregister():
     from .blender import drive, drive_dots, drive_view
     from .blender import place_sun
     place_sun.unregister()                   # task 0863e
+    from .blender import drive_live
+    drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
     from .blender import vehicle_ride

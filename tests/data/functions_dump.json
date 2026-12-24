@@ -543,7 +543,9 @@
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -888,7 +890,9 @@
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1011,7 +1015,9 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -10113,6 +10119,58 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive step"
+},
+{
+"id": "motion.drive_live",
+"title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+420,
+"draw the way, set every speed and stop, and correct them until it looks driven"
+],
+"headline": true,
+"short": "Drive yourself"
+},
+{
+"id": "motion.drive_takes",
+"title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive again from this dot…",
+"prop": "",
+"guide": "drive-takes",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive takes"
 },
 {
 "id": "view.measure",
