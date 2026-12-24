@@ -1977,7 +1977,7 @@ class FRGroundCut(bpy.types.PropertyGroup):
     slot_wide: FloatProperty(name="Slot width", default=0.4, min=0.02, soft_max=5.0, max=100.0, subtype="DISTANCE", unit="LENGTH",
                              step=5, precision=2, update=_look_in_changed, description="How wide the slot is")
     layers: CollectionProperty(type=FRGroundLayer)                     # empty: core/ground_cut.LAYERS
-    layers_index: IntProperty(name="Layer", default=0, **_row_shows("ground_cut", "layers_index"),
+    layers_index: IntProperty(name="Layer", default=0,
                               description="Click a layer to see its settings below")
     water_on: BoolProperty(name="Groundwater", default=False, update=_look_in_drawn,
                            description="Draws the groundwater's line in the face. Below it the ground is dark and wet")

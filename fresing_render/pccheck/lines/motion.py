@@ -2870,7 +2870,7 @@ def motion_soil(ctx):
       what="The invented cable trencher on a terrain: the ground beside it slides open in the film, no piece of it hangs over the "
            "opening, the chain and the cables stand whole in front of the cut, the slot is as deep as the chain went; the saved "
            "project shows the same when it is opened again; rendered small (processor, draft): judge the layers, the scale "
-           "and the line to the cable", order=932.5)
+           "and the line to the cable", order=934)
 def motion_ground_cut(ctx):
     import bpy
 

@@ -115,4 +115,9 @@ it plays or renders. Nothing but choices is needed again; the drawing objects ar
 - The render queue itself was not run with it; saved, opened again and rendered in the background it is the same.
 - A web 3D page shows the machine without the cut ground, and Export says so.
 
+**Runs so far:** one run on GitHub was red (51639268368, run in full by itself, not the `[full run]`). Four frozen lists did not know
+the new step, stop, line and list yet: mended. Real app `locations` failed because `liftingmake`, now before it in the same job, left its
+own folders behind: `liftingmake` puts them back. Real app `liftdrawing`: 30 ms against 20 on a runner whose screen took 685 ms a step;
+the lifting plan's code is not touched here.
+
 **Still to do after the OK:** `[full run]`, guide picture, queue – only when 0861b is on `main`.

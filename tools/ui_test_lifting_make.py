@@ -21,6 +21,7 @@ META = {
               'background, the crane in the library, Place now, Cancel leaves nothing (ui_test_lifting_make.py)'),
 }
 
+import copy
 import importlib
 import os
 import sys
@@ -41,6 +42,7 @@ GUIDE_SHOT = os.environ.get("UITEST_GUIDE_SHOT", "")      # where to put the gui
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_lifting_make.log"), "w")
 RESULTS = []
+WAS = []
 S = {}
 LIB_ROOT = tempfile.mkdtemp(prefix="fr make lib é ")          # a space and an accent, as on the owner's PC
 
@@ -162,6 +164,7 @@ def s_start():
     log("extension", pkg())
     press("ESC")                                      # the splash screen first (CLAUDE.md 8)
     L().set_understood(True)
+    WAS.append(copy.deepcopy(mod("blender.locations").state()["mine"]))
     mod("blender.locations").set_mine_root(LIB_ROOT)  # task 0272: the own folders (was the library folder)
     return 2.0
 
@@ -380,6 +383,10 @@ def s_cancelled():
 
 @step
 def s_finish():
+    if WAS:                                           # (the next test in this settings folder: its first start's own folders)
+        loc = mod("blender.locations")
+        loc.state()["mine"] = WAS[0]
+        loc.save_state()
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()

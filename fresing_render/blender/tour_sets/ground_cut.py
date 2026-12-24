@@ -47,7 +47,7 @@ def _check_film(scene):
     return f"open from 0 to {got['open']:.1f} m, slot {got['deep']:.2f} m deep, the cables and the chain whole in front"
 
 
-stop("ground_cut", MOTION, "ground_cut", "Look into the ground: the earth cut open",
+stop("ground_cut", MOTION, "ground_cut", "The earth cut open",
      "Press Build & play. The trencher drives and the ground beside it slides open: you see the layers, the chain and the "
      "cables whole in the slot, a scale in metres and the line that says how deep the cable lies. In the panel, slide Open to "
      "0 and back, or pick another layer. It shows how it works; it is no calculation.",

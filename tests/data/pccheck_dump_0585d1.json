@@ -7858,6 +7858,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.soil",
+   "motion.ground_cut",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8097,8 +8098,7 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes",
-   "motion.ground_cut"
+   "lifting.truck_cranes"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8419,6 +8419,7 @@
     "motion.drive",
     "animation.user_keys",
     "motion.soil",
+    "motion.ground_cut",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -8658,8 +8659,7 @@
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
-    "lifting.truck_cranes",
-    "motion.ground_cut"
+    "lifting.truck_cranes"
    ],
    "heavy": [
     "heavy.scene",
@@ -9111,6 +9111,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.soil",
+   "motion.ground_cut",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -9350,8 +9351,7 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes",
-   "motion.ground_cut"
+   "lifting.truck_cranes"
   ]
  }
 }
