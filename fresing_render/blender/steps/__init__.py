@@ -6,7 +6,7 @@ side panel, what the + sets on a new step. ``animation.py``, ``ui_motion.py``, `
 this registry instead of a chain of ``kind ==`` lines.
 
 **A new step kind is one new file** ``steps/<kind>.py`` with a line ``KINDS = (Kind(...),)`` and the next free number
-(the last is ``CAMERA_MOVE`` = 19; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
+(the last is ``CABLE_LIFT`` = 21; 20 is task 0861's; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
 freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py``.
 
 - Found by name, like ``blender/registry.py``: every ``steps/*.py`` not starting with ``_`` whose text has a line

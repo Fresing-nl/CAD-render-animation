@@ -1,0 +1,628 @@
+"""Cables lifted from a rack over the quadrants of a machine, one after another, by a crane (task 0870d): what lies between the
+film of one lifted cable (``cable_lift.Film``), the cables of a machine (``land_lay`` / ``ground_cable``) and a crane
+(``lifting_reach.Rig``). NumPy only, no Blender; metres, world axes, z up, angles of a rig in its own units.
+
+* ``start`` – how a cable lies before it is lifted: from its lane on the ground ahead of the machine in a soft S beside it, up onto
+  the rack, along it and down behind it – as long as the piece that will lie over the quadrant, so both have the same metres.
+* ``plan`` – the crane's joints and its hook at every picture for up to eight cables: to the cable, take it, up, over, lay it in,
+  let go, away to the next; at the end back to where it stood.
+* ``film`` – the cable lifted by that hook. ``legs`` – where the slings or the grip are at every picture.
+* ``splice`` – the lifted pictures put into the numbers the cable is drawn from (``ground_cable.Pack``); from the picture the cable is
+  let go on, its own numbers show: the machine's cable takes over in the same picture.
+
+It looks right; it is no calculation of forces."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import cable_lift as CL
+from . import ground_cable as G
+from . import units_text as ut
+
+MOST = 8                                # cables in one step
+STEP = 0.1                              # m between the points of a start line
+SPREAD = 1.2                            # m: two slings hold this far to both sides of the middle
+LEAD = 10                               # pictures of a cable's film before it is taken
+TAIL = 1.2                              # s of its film after it is let go: then the machine's own cable shows
+TAKE, LET_GO = 0.8, 0.6                 # s the hook stands still to take a cable, and to let it go
+ROOM, WIDER = 1.12, 1.3                 # the start line and the film are bent this much wider than the cable's limit
+TIGHT = 0.95                            # a bend in the air under this share of the limit is said
+EMPTY, LOADED = 2.0, 1.3                # m/s: how fast the hook goes on the way when no time is set, empty and with a cable
+QUICK = 3.0                             # s: a lift shorter than this lays a cable badly
+RISE = 0.8                              # m: over this height the slings swing between hanging and holding
+HANG = math.radians(3.0)                # two empty slings hang this far apart
+SMALL = 0.25                            # m: a hook this far beside its place is said
+
+
+class LiftError(ValueError):
+    """A sentence for the user."""
+
+
+def smooth(x):
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * x * (x * (6.0 * x - 15.0) + 10.0)
+
+
+def at(points, s, m):
+    """The places on a line (n, 3) with the metres ``s`` at the metre(s) ``m``."""
+    return np.stack([np.interp(m, s, points[:, k]) for k in range(3)], axis=-1)
+
+
+def _unit(v):
+    v = np.asarray(v, float)
+    return v / max(float(np.linalg.norm(v)), 1e-12)
+
+
+# ------------------------------------------------------------------------------------------------- the ground, read once
+
+class Grid:
+    """Heights read once on a grid round some points and asked as often as one likes (between its nodes: straight)."""
+
+    def __init__(self, height, points, room: float = 4.0, cell: float = 0.25):
+        p = np.concatenate([np.asarray(q, float).reshape(-1, np.shape(q)[-1])[:, :2] for q in points])
+        lo, hi = p.min(axis=0) - room, p.max(axis=0) + room
+        self.lo, self.cell = lo, max(cell, float((hi - lo).max()) / 600.0)
+        self.n = np.maximum(np.ceil((hi - lo) / self.cell).astype(int), 1) + 1
+        x, y = np.meshgrid(lo[0] + self.cell * np.arange(self.n[0]), lo[1] + self.cell * np.arange(self.n[1]), indexing="ij")
+        self.z = np.asarray(height(x, y), float).reshape(x.shape)
+        good = np.isfinite(self.z)
+        self.z = np.where(good, self.z, float(np.median(self.z[good])) if good.any() else 0.0)
+        self.flat = float(np.ptp(self.z)) < 1e-4
+
+    def __call__(self, x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        if self.flat:
+            return np.full(np.broadcast(x, y).shape, float(self.z[0, 0]))
+        u = np.clip((x - self.lo[0]) / self.cell, 0.0, self.n[0] - 1.000001)
+        v = np.clip((y - self.lo[1]) / self.cell, 0.0, self.n[1] - 1.000001)
+        i, j = u.astype(int), v.astype(int)
+        a, b = u - i, v - j
+        z = self.z
+        return (z[i, j] * (1 - a) + z[i + 1, j] * a) * (1 - b) + (z[i, j + 1] * (1 - a) + z[i + 1, j + 1] * a) * b
+
+    def body(self):
+        return CL.Ground(float(self.z[0, 0])) if self.flat else CL.Ground(self)
+
+
+# ------------------------------------------------------------------------------------------------- how it lies at the start
+
+@dataclass
+class Start:
+    line: np.ndarray                    # (n, 3) how it lies before it is lifted
+    over: np.ndarray                    # (m, 3) where that piece lies at the end
+    first: float                        # the cable's own metre at which the piece begins
+    hold: float                         # the piece's metre that comes to lie on top of the quadrant
+    rack: tuple                         # (from, to): its metres that lie on the rack
+
+
+def _hermite(p0, t0, p1, t1, n: int):
+    t = np.linspace(0.0, 1.0, n)[:, None]
+    return ((2 * t ** 3 - 3 * t ** 2 + 1) * p0 + (t ** 3 - 2 * t ** 2 + t) * t0 + (3 * t ** 2 - 2 * t ** 3) * p1
+            + (t ** 3 - t ** 2) * t1)
+
+
+def top_metre(path, s, centre, radius: float) -> float:
+    """The metre of the path that lies on top of a wheel (its ``radius`` to the cable's middle)."""
+    p = np.asarray(centre, float) + (0.0, 0.0, float(radius))
+    k = int(np.argmin(((np.asarray(path) - p) ** 2).sum(axis=1)))
+    return float(s[k])
+
+
+def start(path, s, end: float, hold: float, rack, radius: float, bend: float, ground, name: str = "The cable",
+          soft: float = 0.0) -> Start:
+    """How the cable lies before it is lifted. ``path`` (n, 3) and its metres ``s``: how it will lie, from its end before the
+    machine to its other end; ``end``: up to this metre it is lifted; ``hold``: the metre on top of the quadrant; ``rack`` (k, 3): its
+    middle line on the rack, either way round. ``soft``: the S on the ground is at least this wide (the widest bend of all the
+    cables, so that they lie beside each other in it). Raises ``LiftError``."""
+    path, s = np.asarray(path, float), np.asarray(s, float)
+    rack = np.asarray(rack, float).reshape(-1, 3)
+    if len(rack) < 2 or float(np.linalg.norm(rack[-1] - rack[0])) < 0.2:
+        raise LiftError(f"{name} needs at least 0.2 m on the rack.")
+    R = ROOM * max(float(bend), float(soft))
+    off = path[:, 2] - ground(path[:, 0], path[:, 1]) - radius
+    up = np.flatnonzero(off > 0.02)
+    leave = float(s[max(int(up[0]) - 1, 0)]) if len(up) else float(end)     # it comes off the ground here
+    ahead = _unit((at(path, s, min(leave, s[-1])) - at(path, s, max(leave - 3.0, s[0]))) * (1.0, 1.0, 0.0))
+    along = _unit((rack[-1] - rack[0]) * (1.0, 1.0, 0.0))
+    if float(along @ ahead) < 0.0:                                          # front first: the end nearest its lane ahead
+        rack, along = rack[::-1], -along
+    if float(along @ ahead) < 0.5:
+        raise LiftError(f"{name} lies across the machine's way on the rack: turn the rack along the machine.")
+    t0, t1 = (_unit((b - a) * (1.0, 1.0, 0.0)) for a, b in ((rack[0], rack[1]), (rack[-2], rack[-1])))
+
+    def ramp(p, way):
+        """Metres it needs from the rack's height down to the ground in the direction ``way``."""
+        n = 0.5
+        for _ in range(4):
+            q = p + n * way
+            h = max(float(p[2] - ground(q[0], q[1]) - radius), 0.0)
+            n = math.sqrt(6.0 * h * R) + 0.3
+        return n
+    n0, n1 = ramp(rack[0], -t0), ramp(rack[-1], t1)
+    q0 = rack[0] - n0 * t0
+    side = float(np.linalg.norm(np.cross(ahead, (at(path, s, leave) - q0) * (1.0, 1.0, 0.0))))
+    room = max(2.6 * math.sqrt(max(side, 0.0) * R), 2.0)
+    for _ in range(24):
+        got = _join(path, s, leave, q0, t0, ahead, room)
+        if got is None:
+            raise LiftError(f"{name} is too short before the machine to come from the rack: give it more metres lying ahead, or put the "
+                            "rack further back.")
+        first, xy = got
+        if float(np.min(CL.bend_radii(np.c_[xy, np.zeros(len(xy))]))) >= R:
+            break
+        room *= 1.15
+    out = np.concatenate([xy, (q0 + np.linspace(0.0, 1.0, max(int(n0 / STEP), 4))[1:, None] * n0 * t0)[:, :2]])
+    k0 = len(out) - 1
+    out = np.concatenate([out, rack[1:, :2]])
+    k1 = len(out) - 1
+    far = max(float(end) - first, 1.0) + n1 + 5.0
+    out = np.concatenate([out, rack[-1, :2] + np.arange(STEP, far, STEP)[:, None] * t1[:2]])
+    flat = CL.metres(np.c_[out, np.zeros(len(out))])
+    z = ground(out[:, 0], out[:, 1]) + radius
+    m0, m1 = flat[k0], flat[k1]
+    over = np.interp(flat, flat[k0:k1 + 1], np.concatenate([rack[:1, 2], rack[1:, 2]]))
+    w = np.where(flat < m0, smooth((flat - (m0 - n0)) / n0), np.where(flat > m1, smooth((m1 + n1 - flat) / n1), 1.0))
+    line = np.c_[out, z * (1.0 - w) + over * w]
+    m = CL.metres(line)
+    long_ = float(end) - first
+    want = np.append(np.arange(0.0, long_ - 0.5 * STEP, STEP), long_)
+    sw = np.append(np.arange(first, end - 0.025, 0.05), end)
+    return Start(at(line, m, want), at(path, s, sw), first, float(hold) - first, (float(m[k0]), float(m[k1])))
+
+
+def _join(path, s, leave: float, q0, t0, ahead, room: float):
+    """(the metre it leaves its lane at, the S from there to q0 (n, 2)) with ``room`` metres for the S; None: no lane there."""
+    back = np.arange(max(leave - 0.5, s[0]), s[0] - 1e-9, -0.1)
+    if not len(back):
+        return None
+    p = at(path, s, back)
+    ok = np.flatnonzero((q0 - p) @ ahead >= room)
+    if not len(ok):
+        return None
+    m = float(back[ok[0]])
+    a = at(path, s, m)
+    way = _unit((at(path, s, m + 0.3) - at(path, s, max(m - 0.3, s[0]))) * (1.0, 1.0, 0.0))
+    size = float(np.linalg.norm((q0 - a)[:2]))
+    return m, _hermite(a[:2], way[:2] * size, q0[:2], t0[:2] * size, max(int(size / STEP), 12))
+
+
+def crossings(starts: list, radii: list, names: list) -> list:
+    """Sentences: cables that lie through each other before they are lifted."""
+    out = []
+    for i in range(len(starts)):
+        for j in range(i + 1, len(starts)):
+            a, b = starts[i].line, starts[j].line
+            d, _n = CL.Rope(b, radii[j]).distance(a)
+            if float(d.min()) < 0.5 * radii[i]:
+                out.append(f"{names[i]} and {names[j]} cross on the ground before the rack: the cable for the farthest quadrant "
+                           "lies nearest to the machine on the rack")
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- the crane
+
+@dataclass
+class Turn:
+    """One cable's turn. ``pick`` / ``lay``: where its middle is held on the rack and on the quadrant; ``off0`` / ``off1`` (h, 3): the
+    places held, from there; ``top``: how high the held middle goes (m, world)."""
+    pick: np.ndarray
+    lay: np.ndarray
+    off0: np.ndarray
+    off1: np.ndarray
+    top: float
+    fetch: float = 0.0                  # s to the cable (0: as long as the way needs)
+    lift: float = 0.0                   # s up, over and down (0: the same)
+    name: str = "The cable"
+
+
+@dataclass
+class Plan:
+    values: dict                        # joint name -> (N,) in the rig's units; only those that move
+    hook: np.ndarray                    # (N, 3) the hook, world
+    mid: np.ndarray                     # (N, 3) where the held middle is, or would be
+    share: np.ndarray                   # (N,) how far over it is within its move (0 … 1)
+    turn: np.ndarray                    # (N,) the cable it goes to or carries; the last one also on the way home
+    take: list = field(default_factory=list)
+    let_go: list = field(default_factory=list)
+    seconds: list = field(default_factory=list)             # per cable (fetch, lift) as they were taken
+    notes: list = field(default_factory=list)
+
+    @property
+    def pictures(self) -> int:
+        return len(self.hook)
+
+
+def turn_of(path_start: Start, two: bool, clear: float, name: str = "The cable", fetch: float = 0.0, lift: float = 0.0,
+            spread: float = SPREAD) -> Turn:
+    """The turn of a cable from how it lies at the start and at the end; ``clear``: metres over the quadrant's top."""
+    st = path_start
+    a, b = CL.metres(st.line), CL.metres(st.over)
+    m = np.array([st.hold - spread, st.hold + spread]) if two else np.array([st.hold])
+    if m[0] < 0.2 or m[-1] > a[-1] - 0.2:
+        raise LiftError(f"{name} is held too near its end: pick one sling, or a quadrant further from the guide.")
+    p, q = at(st.line, a, m), at(st.over, b, m)
+    pick, lay = p.mean(axis=0), q.mean(axis=0)
+    return Turn(pick, lay, p - pick, q - lay, float(st.over[:, 2].max()) + float(clear), fetch, lift, name)
+
+
+def drop(off, leg: float) -> np.ndarray:
+    """How far the held middle hangs under the hook for legs of one length to the places ``off`` (…, h, 3) round it."""
+    off = np.asarray(off, float)
+    rho2, z = (off[..., :2] ** 2).sum(axis=-1), off[..., 2]
+    if float(np.sqrt(rho2.max())) > 0.9 * leg:
+        raise LiftError(f"Slings of {ut.dist(leg)} are too short to hold the cable in two places: make them longer.")
+    h = np.sqrt(leg * leg - rho2.max(axis=-1))
+    for _ in range(30):
+        long_ = np.sqrt(rho2 + (h[..., None] + z) ** 2)
+        h = h - (long_.mean(axis=-1) - leg) / np.maximum(((h[..., None] + z) / long_).mean(axis=-1), 0.2)
+    return h
+
+
+def _go(a, b, top: float, wide: float, n: int):
+    """(share over, height) of a move from the height a to b over ``wide`` metres in n pictures."""
+    w = CL.way((0.0, 0.0, a), (max(wide, 1e-6), 0.0, b), top, n)
+    return w[:, 0] / max(wide, 1e-6), w[:, 2]
+
+
+def plan(rig, place, now: dict, turns: list, fps: float, leg: float, solve, home: bool = True) -> Plan:
+    """The crane's film. ``rig``: ``lifting_reach.Rig``; ``place`` (4, 4): its model (mm) in the world (m), upright; ``now``: its
+    joints' values at the start; ``leg``: the slings' length from the hook to the cable; ``solve(world point, values)`` ->
+    ``lifting_reach.Answer``. Raises ``LiftError`` when it cannot get to a cable or a quadrant."""
+    place = np.asarray(place, float)
+    size = float(np.linalg.norm(place[:3, 2]))
+    up_w = place[:3, :3] @ rig.up / max(float(np.linalg.norm(place[:3, :3] @ rig.up)), 1e-12)
+    if float(up_w[2]) < 0.9999:
+        raise LiftError("The crane stands at an angle: put it upright first.")
+    hoist = rig.role["hoist"]
+    lo, hi = rig.limits(hoist)
+    now = dict(now)
+    hook_at = lambda v: place[:3, :3] @ (rig.hook(v) / 1000.0) + place[:3, 3]            # noqa: E731
+    base = float(place[:3, 3] @ up_w)
+
+    def hoist_for(v, z):
+        """The hoist that hangs the hook at the world height z with the other joints as given (not kept in its limits)."""
+        v0 = dict(v, **{hoist: 0.0})
+        dz = -float(rig.hook_dir(v0) @ rig.up)
+        return (float(rig.hook(v0) @ rig.up) - (z - base) * 1000.0 / size) / max(dz, 0.5)
+
+    def pose(p, high, v, what):
+        """The joints that hang the hook over the world point p, from its height up to ``high``."""
+        a = solve(p, v)
+        if a.ok and hoist_for(dict(v, **a.values), high) >= lo - 1e-6:
+            return dict(v, **a.values)
+        b = solve(np.array([p[0], p[1], high]), v)
+        if not b.ok:
+            raise LiftError(f"The crane does not get to {what}: {a.reason or b.reason}")
+        got = dict(v, **b.values)
+        need = hoist_for(got, float(p[2]))
+        if need > hi + 1e-6:
+            raise LiftError(f"The crane does not get to {what}: its hook does not come down far enough.")
+        got[hoist] = need
+        return got
+
+    rows, hooks, share, whose, notes = {}, [], [], [], []
+    take, let_go, times = [], [], []
+    names = [j for r_, j in rig.role.items() if r_ != "hoist"]
+    now.update({j: rig.value_of(j, now) for j in (*names, hoist)})
+    v, z = dict(now), float(hook_at(now)[2])
+    z_home, short, highest = z, 0.0, 0.0
+
+    def raised(q, high):
+        """The pose with its hook as high as ``high`` over the same place: its own when its hoist does it, else the boom goes up."""
+        if hoist_for(q, high) >= lo - 1e-6:
+            return q
+        p = hook_at(q)
+        a = solve(np.array([p[0], p[1], high]), q)
+        return dict(q, **a.values) if a.ok else q
+
+    def move(target, z1, top, seconds, i, speed, n_min: int = 12):
+        """The hook goes to a pose: up, over at the height ``top``, down. The seconds it takes."""
+        nonlocal v, z
+        a, up_, down_ = v, raised(v, top), raised(target, top)
+        wide = float(np.linalg.norm((hook_at(target) - hook_at(v))[:2]))
+        if seconds <= 0.0:
+            seconds = round(max((2.0 * top - z - z1 + wide) / speed, 4.0), 1)
+        n = max(int(round(seconds * fps)), n_min)
+        x, h = _go(z, z1, top, wide, n + 1)
+        rise = np.clip((h - z) / max(top - z, 1e-6), 0.0, 1.0)           # the boom goes up with the hook, and down with it
+        rise = np.where(np.arange(n + 1) >= int(np.argmax(h)), 1.0, rise)
+        sink = np.where(np.arange(n + 1) <= int(np.argmax(h)), 0.0, np.clip((top - h) / max(top - z1, 1e-6), 0.0, 1.0))
+        for k in range(1, n + 1):
+            q = dict(v)
+            for j in names:
+                q[j] = (a[j] + rise[k] * (up_[j] - a[j]) + x[k] * (down_[j] - up_[j]) + sink[k] * (target[j] - down_[j]))
+            want = hoist_for(q, h[k])
+            q[hoist] = min(max(want, lo), hi)               # (an empty hook a little lower than asked is nothing to say)
+            _put(q, x[k], i)
+        v, z = q, float(hooks[-1][2])
+        return seconds
+
+    def _put(q, x, i):
+        for name, val in q.items():
+            rows.setdefault(name, []).append(val)
+        hooks.append(hook_at(q))
+        share.append(float(x))
+        whose.append(i)
+
+    def stay(seconds, x, i):
+        for _ in range(max(int(round(seconds * fps)), 2)):
+            _put(v, x, i)
+    _put(v, 0.0, 0)
+    for i, t in enumerate(turns):
+        h0, h1 = float(drop(t.off0, leg)), float(drop(t.off1, leg))
+        high = highest = max(t.top + max(h0, h1), highest if i else 0.0)      # (away from the last one at least as high as over it)
+        up = np.array([0.0, 0.0, 1.0])
+        on = pose(t.pick + h0 * up, high, v, f"{t.name} on the rack")
+        over = pose(t.lay + h1 * up, high, on, f"the quadrant of {t.name}")
+        fetch = move(on, float(t.pick[2]) + h0, high, t.fetch, i, EMPTY)
+        stay(TAKE, 1.0, i)
+        take.append(len(hooks) - 1)
+        # the lift: the held middle goes up, over and down; the hook that much higher
+        wide = float(np.linalg.norm((hook_at(over) - hook_at(v))[:2]))
+        lift = t.lift if t.lift > 0.0 else round(max((2.0 * t.top - float(t.pick[2] + t.lay[2]) + wide) / LOADED, 6.0), 1)
+        times.append((fetch, lift))
+        n = max(int(round(lift * fps)), 20)
+        x, mid = _go(float(t.pick[2]), float(t.lay[2]), t.top, wide, n + 1)
+        hang = drop(t.off0 + x[:, None, None] * (t.off1 - t.off0), leg)
+        a = dict(v)
+        for k in range(1, n + 1):
+            q = dict(a, **{j: a[j] + x[k] * (over[j] - a[j]) for j in names})
+            want = hoist_for(q, mid[k] + hang[k])
+            q[hoist] = min(max(want, lo), hi)
+            short = max(short, (q[hoist] - want) * size / 1000.0)
+            _put(q, x[k], i)
+        v, z = q, float(hooks[-1][2])
+        let_go.append(len(hooks) - 1)
+        stay(LET_GO, 1.0, i)
+        off = hooks[let_go[-1]] - (t.lay + h1 * up)
+        if float(np.linalg.norm(off)) > SMALL:
+            notes.append(f"The hook comes {ut.m(float(np.linalg.norm(off)), 2)} beside the quadrant of {t.name}")
+        if lift < QUICK:
+            notes.append(f"{t.name} is lifted over in {lift:.1f} s: that is too quick to lie well, give it {QUICK:.0f} s or more")
+    if turns:
+        last = turns[-1]
+        move(now if home else v, z_home if home else highest, max(highest, z_home), last.fetch, len(turns) - 1, EMPTY,
+             max(12, int(TAIL * fps) + 2))
+    if short > 0.05:
+        notes.append(f"The crane's hook stays {ut.m(short, 2)} lower than asked: it is at its top. Set the height over the quadrant lower")
+    hooks, whose, share = np.array(hooks), np.array(whose), np.array(share)
+    values = {k: np.array(q, float) for k, q in rows.items()}
+    values = {k: q for k, q in values.items() if float(np.ptp(q)) > 1e-7}
+    out = Plan(values, hooks, hooks.copy(), share, whose, take, let_go, times, notes)
+    for i, t in enumerate(turns):
+        a, b = take[i], let_go[i]
+        g = share[a:b + 1].copy()
+        g[0] = 0.0
+        out.mid[a:b + 1, 2] -= drop(t.off0 + g[:, None, None] * (t.off1 - t.off0), leg)
+        out.mid[(whose == i) & (np.arange(len(hooks)) < a), 2] -= float(drop(t.off0, leg))
+        out.mid[(whose == i) & (np.arange(len(hooks)) > b), 2] -= float(drop(t.off1, leg))
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- the cable's film
+
+@dataclass
+class Lifted:
+    """One cable's film within the plan: its pictures ``first`` … ``until`` (from there on its own numbers show)."""
+    film: CL.Film
+    first: int
+    until: int
+    start: Start
+
+    def points(self, k: int) -> np.ndarray:
+        return self.film.points(min(max(int(k) - self.first, 0), self.film.pictures - 1))
+
+    @property
+    def held(self) -> list:
+        return [lf.at for lf in self.film.lifts]
+
+
+def film(p: Plan, i: int, turn: Turn, st: Start, radius: float, bend: float, supports: list, fps: float, stiff=None,
+         spread: float = SPREAD) -> Lifted:
+    """The film of cable ``i`` (nothing worked out yet: ``film.work`` / ``film.run``)."""
+    first = max(p.take[i] - LEAD, 0)
+    until = min(p.let_go[i] + max(int(round(TAIL * fps)), 20), p.pictures - 1)
+    k = np.arange(first, until + 1)
+    g = np.clip(np.where(k <= p.take[i], 0.0, np.where(k >= p.let_go[i], 1.0, p.share[k])), 0.0, 1.0)
+    mid = p.mid[k]
+    lifts = []
+    for j in range(len(turn.off0)):
+        m = st.hold + (0.0 if len(turn.off0) == 1 else (-spread, spread)[j])
+        way = mid + turn.off0[j] + g[:, None] * (turn.off1[j] - turn.off0[j])
+        lifts.append(CL.Lift(way, p.take[i] - first, p.let_go[i] - first, at=m,
+                             name="The grip" if len(turn.off0) == 1 else f"Sling {j + 1}"))
+    f = CL.Film(st.line, radius, supports, lifts, stiff=stiff, min_radius=WIDER * bend, ends=("lying", "lying"), over=st.over,
+                over_at=lifts[0].at, turn=False)
+    return Lifted(f, first, until, st)
+
+
+def said(lifted: Lifted, bend: float, name: str, first_frame: int = 1) -> list:
+    """What the user must know about a cable's film, in the animation's frames. (How it lies at the end is said by the cable itself.)"""
+    f = lifted.film.run()
+    keep, f.min_radius = f.min_radius, 0.0                  # (it was bent with some room: judged here, by the cable's own limit)
+    try:
+        words = f.words()
+    finally:
+        f.min_radius = keep
+    if f._worst[0] < 0.5 * f.radius:                        # (a cable's end that dips a little into the ground for a moment)
+        words = [w for w in words if " is pressed " not in w]
+    last = max(lf.let_go for lf in f.lifts)
+    worst = min(((*f.bend(k), k) for k in range(last)), key=lambda t: t[0], default=(math.inf, 0.0, 0))
+    if worst[0] < TIGHT * float(bend):
+        words.append(f"It bends to R {ut.m(worst[0], 2)} in picture {worst[2]} of its lift; it may take R {ut.m(bend, 2)}"
+                     + (": hold it with two slings, or lift it less high" if len(f.lifts) == 1 else
+                        ": lift it less high, or put the rack nearer"))
+    out = []
+    for w in words:
+        w = _frames(w, first_frame + lifted.first).rstrip(".")
+        out.append(f"{name}: {w[0].lower() + w[1:] if w.startswith(('The ', 'It ')) else w}")
+    return out
+
+
+def _frames(text: str, first: int) -> str:
+    import re
+    return re.sub(r"picture (\d+)", lambda m: f"frame {int(m[1]) + int(first)}", text)
+
+
+# ------------------------------------------------------------------------------------------------- slings and grip
+
+@dataclass
+class Legs:
+    top: np.ndarray                     # (N, h, 4, 4): origin at the hook, -z along the leg to the cable, x along the cable
+    end: np.ndarray                     # (N, h, 4, 4): origin where it holds, x along the cable, z towards the hook
+    holds: np.ndarray                   # (N,) the cable it holds, -1 = none
+
+
+def _frame(x, z):
+    """(…, 3, 3) with z as given and x as near as it can be."""
+    x = x - (x * z).sum(axis=-1, keepdims=True) * z
+    n = np.linalg.norm(x, axis=-1, keepdims=True)
+    side = np.cross(np.array([0.0, 1.0, 0.0]), z)
+    x = np.where(n > 1e-6, x / np.maximum(n, 1e-12), side / np.maximum(np.linalg.norm(side, axis=-1, keepdims=True), 1e-12))
+    return np.stack([x, np.cross(z, x), z], axis=-1)
+
+
+def legs(p: Plan, turns: list, films: list, leg: float) -> Legs:
+    """Where the slings (two), the sling or the grip (one) are at every picture: hanging while empty, and on the cable's own
+    held places – as it is drawn – while they hold."""
+    N, n = p.pictures, len(turns[0].off0)
+    Q, T = np.zeros((N, n, 3)), np.zeros((N, n, 3))
+    holds = np.full(N, -1)
+    k_all = np.arange(N)
+
+    def way(st, m, line):
+        s = CL.metres(line)
+        return _unit((at(line, s, m + 0.15) - at(line, s, m - 0.15)))
+    ends = []
+    for i, (t, L) in enumerate(zip(turns, films)):
+        m = L.held
+        ends.append([np.stack([way(L.start, x, line) for x in m]) for line in (L.start.line, L.start.over)])
+        for k in range(p.take[i], p.let_go[i] + 1):
+            pts = L.points(k)
+            for j, x in enumerate(m):
+                Q[k, j] = at(pts, L.film.s, x)
+                T[k, j] = _unit(at(pts, L.film.s, x + 0.15) - at(pts, L.film.s, x - 0.15))
+            holds[k] = i
+    # empty: from how it let go of the last cable to how it takes the next one
+    for i in range(len(turns) + 1):
+        a = 0 if i == 0 else p.let_go[i - 1] + 1
+        b = N if i == len(turns) else p.take[i]
+        k = k_all[a:b]
+        if not len(k):
+            continue
+        was = (turns[i - 1].off1, ends[i - 1][1]) if i else (turns[0].off0, ends[0][0])
+        nxt = (turns[i].off0, ends[i][0]) if i < len(turns) else was
+        x = p.share[k][:, None]
+        x = np.where(p.turn[k][:, None] == i - 1, 0.0, x) if i else x
+        z = p.hook[k, 2]
+        for j in range(n):
+            o0, o1 = was[0][j], nxt[0][j]
+            a0, a1 = (math.atan2(d[1], d[0]) for d in (was[1][j], nxt[1][j]))
+            turn_ = a0 + (math.remainder(a1 - a0, 2.0 * math.pi)) * smooth(x[:, 0])
+            T[k, j] = np.stack([np.cos(turn_), np.sin(turn_), np.zeros(len(k))], axis=-1)
+            side = 0.0 if n == 1 else (-1.0, 1.0)[j]
+            open0 = _open(z - (p.hook[p.let_go[i - 1], 2] if i else np.inf))
+            open1 = _open(z - (p.hook[p.take[i], 2] if i < len(turns) else np.inf))
+            full0 = math.asin(min(float(np.linalg.norm(o0[:2])) / leg, 0.9))
+            full1 = math.asin(min(float(np.linalg.norm(o1[:2])) / leg, 0.9))
+            near0 = open0 * (1.0 - smooth(x[:, 0]))
+            near1 = open1 * smooth(x[:, 0])
+            tilt = side * np.maximum(HANG, np.maximum(near0 * full0, near1 * full1)) if n > 1 else np.zeros(len(k))
+            d = T[k, j] * np.sin(tilt)[:, None] - np.array([0.0, 0.0, 1.0]) * np.cos(tilt)[:, None]
+            Q[k, j] = p.hook[k] + leg * d
+    H = np.broadcast_to(p.hook[:, None, :], Q.shape)
+    z = H - Q
+    z = z / np.maximum(np.linalg.norm(z, axis=-1, keepdims=True), 1e-12)
+    top, end = np.zeros((N, n, 4, 4)), np.zeros((N, n, 4, 4))
+    top[..., :3, :3], top[..., :3, 3], top[..., 3, 3] = _frame(T, z), H, 1.0
+    y = np.cross(z, T)                                      # (the grip sits square on the cable, not on the leg)
+    y = y / np.maximum(np.linalg.norm(y, axis=-1, keepdims=True), 1e-12)
+    end[..., :3, 0], end[..., :3, 1], end[..., :3, 2] = T, y, np.cross(T, y)
+    end[..., :3, 3], end[..., 3, 3] = Q, 1.0
+    return Legs(top, end, holds)
+
+
+def _open(dz):
+    """1 = as wide as on the cable, 0 = hanging: by how far the hook is over where it held or will hold."""
+    return 1.0 - smooth(np.minimum(dz, 1e6) / RISE)
+
+
+# ------------------------------------------------------------------------------------------------- into the drawn cable
+
+def fit(pack: G.Pack, lifted: Lifted, f: int) -> tuple:
+    """(how much further the pack counts its metres than the lift did – a longer cable before the machine begins earlier –, how far the
+    pack's cable lies at picture ``f`` from where the lift leaves it, m)."""
+    p, s = pack.at(f)
+    over, m = lifted.start.over, CL.metres(lifted.start.over)
+    q = at(over, m, lifted.start.hold)
+    a, d = p[:-1], np.diff(p, axis=0)
+    t = np.clip(((q - a) * d).sum(axis=1) / np.maximum((d * d).sum(axis=1), 1e-18), 0.0, 1.0)
+    k = int(np.argmin(np.linalg.norm(a + t[:, None] * d - q, axis=1)))
+    shift = float(s[k] + t[k] * (s[k + 1] - s[k])) - lifted.start.first - lifted.start.hold
+    return shift, float(np.linalg.norm(at(p, s, lifted.start.first + shift + m) - over, axis=1).max())
+
+
+def splice(pack: G.Pack, lifted: Lifted, first: int, shift: float = 0.0) -> G.Pack:
+    """``pack`` with the cable as it is lifted in the pictures before it is let go. ``first``: the pack's picture (from 0) the plan
+    starts at; ``shift``: of ``fit``. The pictures from ``first + lifted.until`` on stay as they are."""
+    F = len(pack.table)
+    until = min(first + lifted.until, F)
+    if until <= 0:
+        return pack
+    n_film = lifted.until - lifted.first + 1
+    which = np.clip(np.arange(until) - first - lifted.first, 0, n_film - 1)
+    used = np.unique(which)
+    line = np.stack([lifted.film.points(int(k)) for k in used])
+    s = lifted.start.first + shift + lifted.film.s
+    side = G.across(line, np.broadcast_to(s, line.shape[:2]))
+    table = pack.table.copy()
+    co, sm, nn = [pack.co], [pack.s], [pack.n]
+    at_, made = len(pack.co), {}
+    for f in range(until):
+        a0, na = int(round(pack.table[f, 2])), int(round(pack.table[f, 3]))
+        key = (int(which[f]), tuple(np.round(pack.table[f, :8], 6).tolist()))
+        got = made.get(key)
+        if got is None:
+            still = pack.s[a0:a0 + na] + pack.table[f, 6]
+            keep = int((still < s[0] - G.NEAR).sum())
+            k, off = pack.index(f)
+            m = pack.s[k] + off
+            own = np.ones(len(k), bool)
+            own[1:1 + na] = False
+            own[0] = True
+            mine = own & (m < s[0] - G.NEAR)
+            j = int(np.searchsorted(used, which[f]))
+            p = np.concatenate([pack.co[k[mine]], line[j]])
+            if not mine[0]:                                 # (the lifted piece begins at the cable's end: that is its first point)
+                keep = 0
+            co.append(p)
+            sm.append(np.concatenate([m[mine], s]))
+            nn.append(np.concatenate([pack.n[k[mine]], side[j]]))
+            got = made[key] = at_, len(p) + keep, keep
+            at_ += len(p)
+        table[f, 0], table[f, 1], table[f, 3], table[f, 5] = got[0], got[1], got[2], 0.0
+    return G.Pack(table, np.concatenate(co), np.concatenate(sm), np.concatenate(nn))
+
+
+def keep(pack: G.Pack, old: G.Pack, until: int, tol: float = 0.002) -> G.Pack | None:
+    """``pack`` (worked out again) with the first ``until`` pictures of ``old``, as they were drawn; None when the cable lies
+    elsewhere now than where they end."""
+    if len(old.table) != len(pack.table) or not 0 < until < len(pack.table):
+        return None
+    a, sa = pack.at(until)
+    b, sb = old.at(until)
+    lo, hi = max(sa[0], sb[0]), min(sa[-1], sb[-1])
+    m = np.linspace(lo, hi, 400)
+    if hi - lo < 0.5 or float(np.abs(at(a, sa, m) - at(b, sb, m)).max()) > tol:
+        return None
+    table = pack.table.copy()
+    table[:until] = old.table[:until]
+    n = len(pack.co)
+    table[:until, 0] += n
+    table[:until, 2] += n
+    table[:until, 4] += n
+    return G.Pack(table, np.concatenate([pack.co, old.co]), np.concatenate([pack.s, old.s]), np.concatenate([pack.n, old.n]))

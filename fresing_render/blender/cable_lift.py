@@ -1,0 +1,1099 @@
+"""Lift a cable over (task 0870d): the animation step in which a crane takes cables from a rack, one after another, and lays each
+over a quadrant of a machine; from the picture it lets go the machine's own cable shows (``paths_ground.py``, task 0870b).
+
+* **What is stored.** One ``FRCableLift`` per step (``scene.fresing.cable_lifts``, named by the step's ``cable_lift``): the crane, the
+  rack, what holds the cable, and a row per cable – which one, where it lies on the rack, how high and how long.
+* **Which cables.** Only cables that run over the clicked quadrant already (4 Motion > Cables and paths > From / into the ground): that
+  cable is what a lifted one becomes, so it is drawn by one object from the first picture to the last. Before it is let go its points
+  are those of ``core/lift_over.py`` (``drawn``, asked by ``paths_ground._work``), afterwards its own.
+* **Build** (``bake``): the crane's joints get a value per frame, the slings a place per frame; the cables' films are worked out from
+  the crane's real way (``core/cable_lift.py``) and kept in memory. Nothing runs in Python while playing or rendering, and nothing of it
+  is stored but the last frame of each cable's lift (``until``): when only the cables are worked out again, the lifted pictures are taken
+  from what is drawn.
+* The machine must stand still until the last cable lies: else it is said and that cable shows as it is.
+
+It looks right; it is no calculation of forces: the crane's load is checked in Lifting."""
+
+from __future__ import annotations
+
+import math
+
+import bpy
+import numpy as np
+from bpy.props import (CollectionProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty, PointerProperty,
+                       StringProperty)
+from mathutils import Matrix
+
+from ..core import cable_lift as CL
+from ..core import lift_over as LO
+from ..core import units_text as ut
+from ..core.words import plural
+from . import build, joints, units_fields
+
+KIND = "CABLE_LIFT"
+TAG = "fr_cable_lift"                   # on the drawn slings: the name of their set
+COLLECTION = "FR cable lifts"
+SLING_T = 3.0                           # t: the round slings drawn (a size to look at: nothing is worked out from it)
+WIRE = 0.018                            # m: the wire rope over a cable grip
+GRIP_LONG = 0.5                         # m
+STILL = 0.003                           # m: the machine stands still when its cable moves less than this
+NEAR = 0.02                             # m: … and where the cable is laid is where the machine has it
+_READY: dict = {}                       # (scene, cable) -> (LO.Lifted, the plan's first frame), from this Build
+_FILMS: dict = {}                       # a set's name -> (what it was made from, the films): the same Build again costs nothing
+_BUSY = [0]
+STATS = {"films": 0, "seconds": 0.0}
+
+
+class CableLiftError(ValueError):
+    """A sentence for the user."""
+
+
+# ------------------------------------------------------------------------------------------------- what is stored
+
+def _changed(self, context):
+    """A time or a height was changed: the step's length follows."""
+    if not _BUSY[0] and context is not None and context.scene is not None:
+        retime_all(context.scene)
+
+
+class FRCableLiftRow(bpy.types.PropertyGroup):
+    """One cable of the step."""
+    name: StringProperty(default="")                                         # the cable (``FRCable.name``)
+    part: PointerProperty(type=bpy.types.Object)                             # the CAD cable that lies on the rack
+    spot: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))               # no CAD cable: the clicked place, in the rack's numbers
+    clear: FloatProperty(
+        name="Over the quadrant", unit="LENGTH", default=1.5, min=0.2, soft_max=10.0, precision=2, update=_changed,
+        description="How far the cable is lifted over the top of its quadrant before it goes down onto it. Too low, and it brushes "
+                    "along the machine")
+    fetch: FloatProperty(
+        name="To the cable", default=6.0, min=0.5, soft_max=60.0, precision=1, step=50, update=_changed,
+        description="Seconds the empty hook takes to get to this cable on the rack")
+    lift: FloatProperty(
+        name="Lift it over", default=9.0, min=1.0, soft_max=120.0, precision=1, step=50, update=_changed,
+        description="Seconds from the rack to the quadrant: up, over and down. Under 3 s the cable does not come to lie well")
+    until: IntProperty(default=0)                                            # derived: from this frame on it is its own
+    problem: StringProperty(default="")                                      # derived: what the last Build said
+
+
+class FRCableLift(bpy.types.PropertyGroup):
+    """The cables one step lifts, and by what."""
+    name: StringProperty(default="")
+    crane: PointerProperty(type=bpy.types.Object)                            # the crane's model
+    rack: PointerProperty(type=bpy.types.Object)
+    gear: EnumProperty(
+        name="Held by", default="TWO", update=_changed,
+        items=[("TWO", "Two slings", "Two round slings, 1.2 m to both sides of the middle: the cable keeps a wide bend", 0),
+               ("ONE", "One sling", "One round sling in the middle. A thin or stiff cable may bend too tight in it", 1),
+               ("GRIP", "Cable grip", "A grip that sits on the cable, on one wire rope", 2)],
+        description="What hangs between the hook and the cable")
+    leg: FloatProperty(
+        name="Sling length", unit="LENGTH", default=2.5, min=0.5, soft_max=10.0, precision=2, update=_changed,
+        description="From the hook to the cable")
+    down: EnumProperty(
+        name="Lay it", default="TOP", update=_changed,
+        items=[("TOP", "Up to the guide", "The cable is laid over its wheels up to the guide's top; its end runs down inside the guide, "
+                                          "where nobody sees it", 0),
+               ("ALL", "Into the guide too", "For a guide that is open on top: the crane lays the cable's end into it as well", 1)],
+        description="How far the crane lays the cable")
+    rows: CollectionProperty(type=FRCableLiftRow)
+    rows_index: IntProperty(name="Cable", default=0, min=0, description="Which cable of the step is chosen")
+
+
+units_fields.twins(FRCableLiftRow, "distance", None, "clear")
+units_fields.twins(FRCableLift, "distance", None, "leg")
+
+SCENE_PROPS = {"cable_lifts": CollectionProperty(type=FRCableLift)}
+STEP_PROPS = {"cable_lift": StringProperty(default="")}
+
+
+def sets(scene):
+    return scene.fresing.cable_lifts
+
+
+def get(scene, name: str):
+    i = sets(scene).find(name) if name else -1
+    return sets(scene)[i] if i >= 0 else None
+
+
+def step_of(scene, item):
+    """(animation, step) that plays the set, or (None, None)."""
+    for a in scene.fresing.animations:
+        for b in a.blocks:
+            if b.kind == KIND and b.cable_lift == item.name:
+                return a, b
+    return None, None
+
+
+def crane_of(scene, item):
+    from . import lifting
+    return lifting.crane_of_root(scene, item.crane) if item is not None and item.crane is not None else None
+
+
+def _name(ob) -> str:
+    return str(ob.get(build.PROP_NAME) or ob.name) if ob is not None else "?"
+
+
+def _alive(scene, ob) -> bool:
+    return ob is not None and ob.name in scene.objects
+
+
+def cable_label(scene, row) -> str:
+    from . import paths
+    it = paths.find(scene, row.name)
+    return f"Cable '{paths.label(it)}'" if it is not None else f"Cable '{row.name}'"
+
+
+def problem(scene, item, name: str = "") -> str:
+    """Why the step cannot run ('' = it can)."""
+    from . import lifting, paths, paths_ground
+    from . import lifting_hook_choice as HC
+    if item is None:
+        return (f"the cables of '{name}' are gone: click them again" if name else
+                "click a cable on its rack, the rack, the crane's hook and the quadrant")
+    if not len(item.rows):
+        return "no cable is left in it: click the next one"
+    crane = crane_of(scene, item)
+    if crane is None:
+        return "its crane is gone: click a crane's hook again"
+    if HC.in_use(crane):
+        return f"'{crane.name}' has its hook fixed to the boom: pick the hook on the rope in Lifting"
+    if not _alive(scene, item.rack):
+        return "its rack is gone: click the cables again"
+    for r in item.rows:
+        it = paths.find(scene, r.name)
+        if it is None or not paths_ground.is_ground(it):
+            return f"{cable_label(scene, r)} runs over no quadrant any more: take it out of the list"
+        if not it.enabled:
+            return f"{cable_label(scene, r)} is switched off in 4 Motion > Cables and paths"
+        why = paths_ground.broken(scene, it)
+        if why:
+            return f"{cable_label(scene, r)}: {why}"
+    try:
+        lifting.rig_of(crane)
+    except Exception as exc:  # noqa: BLE001 - its own sentence
+        return str(exc)
+    return ""
+
+
+def step_label(b) -> str:
+    item = get(b.id_data, b.cable_lift) if b.cable_lift else None
+    n = len(item.rows) if item is not None else 0
+    return f"Lift {plural(n, 'cable')} over" if n else "Lift a cable over"
+
+
+# ------------------------------------------------------------------------------------------------- clicks -> what they mean
+
+def quadrant_cable(scene, ob, hit):
+    """The cable that runs over the clicked wheel or quadrant, the nearest of them to the click; None: none does."""
+    from . import paths, paths_ground
+    best = None
+    for it in scene.fresing.cables:
+        if not paths_ground.is_ground(it):
+            continue
+        for w in paths._wheels(it):
+            if w.part != ob or not paths._alive(scene, w.carrier):
+                continue
+            m = np.array(paths._world(w.carrier))
+            d = abs(float((np.asarray(hit, float) - (m[:3, :3] @ np.array(w.centre) + m[:3, 3])) @ _unit(m[:3, :3] @ np.array(w.axis))))
+            if best is None or d < best[0]:
+                best = d, it
+    return best[1] if best is not None else None
+
+
+def _unit(v):
+    v = np.asarray(v, float)
+    return v / max(float(np.linalg.norm(v)), 1e-12)
+
+
+_TUBES: dict = {}
+
+
+def line_of(ob):
+    """(points (n, 3) world, radius) of a CAD cable, or None when the part is no long round thing."""
+    from ..core import paths as P
+    from . import flex, logic
+    if ob is None or ob.type != "MESH" or not len(ob.data.polygons):
+        return None
+    key = (build.mesh_id(ob.data), len(ob.data.vertices))
+    if key not in _TUBES:
+        v, t = flex._mesh_arrays(ob.data)
+        size = np.ptp(v, axis=0)
+        got = P.centreline(v, t) if float(size.max()) > 5.0 * float(np.sort(size)[0]) else None
+        ok = got is not None and got.ok and got.length > 10.0 * got.radius
+        if len(_TUBES) > 60:
+            _TUBES.clear()
+        _TUBES[key] = (np.asarray(got.points, float), float(got.radius)) if ok else None
+    got = _TUBES[key]
+    if got is None:
+        return None
+    m = np.array(logic.world(ob))
+    return got[0] @ m[:3, :3].T + m[:3, 3], got[1] * float(np.linalg.norm(m[:3, 0]))
+
+
+def _box(scene, ob, skip=()) -> tuple:
+    """(lowest, highest) corner of everything shown under ``ob`` in ``ob``'s own turned frame (m), and that frame."""
+    from . import ground_drag as GD
+    from . import logic
+    M = np.array(logic.world(ob))
+    R = M[:3, :3] / np.maximum(np.linalg.norm(M[:3, :3], axis=0), 1e-12)
+    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    for o in GD.members(scene, [ob]).values():
+        if o.type != "MESH" or o in skip or not len(o.data.vertices):
+            continue
+        W = np.array(logic.world(o))
+        c = np.array([W[:3, :3] @ np.array(p) + W[:3, 3] for p in o.bound_box]) @ R
+        lo, hi = np.minimum(lo, c.min(axis=0)), np.maximum(hi, c.max(axis=0))
+    return lo, hi, R
+
+
+def rack_line(scene, item, row, radius: float) -> np.ndarray:
+    """The cable's middle line on its rack (world): the CAD cable's, else straight along the rack through the clicked place."""
+    from . import logic
+    if _alive(scene, row.part):
+        got = line_of(row.part)
+        if got is None:
+            raise CableLiftError(f"'{_name(row.part)}' cannot be read as a cable any more: click it again.")
+        p, r = got
+        p = p + (0.0, 0.0, radius - r)
+        chord = _unit(p[-1] - p[0])
+        rel = p - p[0]
+        if float(np.linalg.norm(rel - (rel @ chord)[:, None] * chord, axis=1).max()) < 0.02:
+            return p[[0, -1]]
+        return p
+    m = np.array(logic.world(item.rack))
+    spot = m[:3, :3] @ np.array(row.spot) + m[:3, 3]
+    parts = {r.part for r in item.rows if r.part is not None}
+    lo, hi, R = _box(scene, item.rack, parts)
+    if not np.isfinite(lo).all():
+        raise CableLiftError(f"The rack '{_name(item.rack)}' shows no part.")
+    level = [k for k in range(3) if abs(R[2, k]) < 0.7] or [0, 1]
+    k = max(level, key=lambda i: hi[i] - lo[i])
+    way = _unit(R[:, k] * (1.0, 1.0, 0.0))
+    at = float(spot @ R[:, k])
+    a, b = spot + (lo[k] - at) * way, spot + (hi[k] - at) * way
+    return np.array([a, b]) + (0.0, 0.0, radius)
+
+
+# ------------------------------------------------------------------------------------------------- working it out
+
+class Work:
+    """Everything of one set, worked out for where the machine, the rack and the crane stand now."""
+
+    def __init__(self):
+        self.rows, self.turns, self.starts, self.supports, self.radii, self.bends, self.names = [], [], [], [], [], [], []
+        self.plan, self.notes, self.crane, self.films, self.stiff = None, [], None, [], []
+
+
+def _wheels_of(scene, its) -> list:
+    """[(cable's name, wheel as ``core.paths.Wheel``)] of every wheel the cables run over, world."""
+    from ..core import paths as P
+    from . import paths
+    out = []
+    for it in its:
+        for w in paths._wheels(it):
+            m = np.array(paths._world(w.carrier))
+            out.append((it.name, P.Wheel(m[:3, :3] @ np.array(w.centre) + m[:3, 3], _unit(m[:3, :3] @ np.array(w.axis)),
+                                         paths.radius_of(it, w), int(w.side))))
+    return out
+
+
+def _body(ob):
+    """A part's shape for the film: a plain box as a box (much quicker), else its mesh."""
+    from ..core.flex_avoid import Box
+    from . import flex_avoid
+    got = flex_avoid.body_of(ob)
+    if got is None:
+        return None
+    v = got.mesh.v
+    if 8 <= len(v) <= 48 and float(np.minimum(np.abs(v - got.lo), np.abs(v - got.hi)).max()) < 1e-4:     # (corners only)
+        return Box(got.lo, got.hi)
+    return got
+
+
+def _rack_supports(scene, item, lines, skip) -> list:
+    """The rack's parts near the cables."""
+    from . import flex_avoid, logic
+    from . import ground_drag as GD
+    P = np.concatenate(lines)
+    out = []
+    for o in GD.members(scene, [item.rack]).values():
+        if o.type != "MESH" or o in skip or not flex_avoid._shown(o) or not len(o.data.polygons):
+            continue
+        W = np.array(logic.world(o))
+        c = np.array([W[:3, :3] @ np.array(p) + W[:3, 3] for p in o.bound_box])
+        lo, hi = c.min(axis=0) - 0.6, c.max(axis=0) + 0.6
+        if not ((P >= lo) & (P <= hi)).all(axis=1).any():
+            continue
+        body = _body(o)
+        if body is not None:
+            out.append(CL.Support(body, flex_avoid._rigid(W), f"the rack's '{_name(o)}'"))
+    return out
+
+
+def work_out(scene, item, fps: float, now: dict | None = None, times: bool = False) -> Work:
+    """The crane's plan and the cables' places. ``now``: the crane's joint values it starts from; ``times``: the seconds the app
+    proposes instead of the rows' own. Raises ``CableLiftError``."""
+    from ..core import land_lay as L
+    from ..core import lifting_reach as LR
+    from . import ground_drag as GD
+    from . import lifting, logic, paths, paths_ground, paths_sea
+    why = problem(scene, item, item.name if item is not None else "")
+    if why:
+        raise CableLiftError(why[0].upper() + why[1:] + ".")
+    out = Work()
+    crane = out.crane = crane_of(scene, item)
+    skip = {r.part for r in item.rows if r.part is not None}
+    more = set(GD.members(scene, [item.rack, item.crane, *skip])) | {o.name for o in gear_of(scene)}
+    lays, solved = {}, {}
+    for r in item.rows:
+        it = paths.find(scene, r.name)
+        lays.setdefault(it.ground, paths_ground.lay_of(scene, it))
+    soft = 0.0
+    for name, lay in lays.items():
+        its = paths_ground._usable(scene, lay)
+        mats = paths_ground._mats_now(scene, lay, its)
+        try:
+            laid = paths_ground._solve(scene, lay, its, mats)
+        except L.LayError as exc:
+            raise CableLiftError(str(exc)) from None
+        entry = np.array(logic.world(lay.guide)) @ np.array([*lay.entry, 1.0])
+        solved[name] = its, laid, entry[:3], paths_ground.ground_of(scene, lay, its, entry[None, :3], out=more)
+    rows = []
+    for r in item.rows:
+        it = paths.find(scene, r.name)
+        its, laid, entry, height = solved[it.ground]
+        c = laid.cables[[i.name for i in its].index(it.name)]
+        path, s = c.at(0)
+        rows.append((r, it, path, s, entry, height, its))
+        out.bends.append(float(paths_sea.min_bend(it)))
+        soft = max(soft, out.bends[-1])
+    for (r, it, path, s, entry, height, its), bend in zip(rows, out.bends):
+        radius, name = 0.5 * float(it.diameter), cable_label(scene, r)
+        mine = [w for n, w in _wheels_of(scene, [it])]
+        top = max(mine, key=lambda w: float(w.centre[2]) + float(w.radius))
+        end = float(s[-1]) if item.down == "ALL" else float(s[int(np.argmin(((path - entry) ** 2).sum(axis=1)))])
+        rack = rack_line(scene, item, r, radius)
+        near = path[(path[:, :2] > rack[:, :2].min(axis=0) - 40.0).all(axis=1) & (path[:, :2] < rack[:, :2].max(axis=0) + 40.0).all(axis=1)]
+        grid = LO.Grid(height, [rack, near if len(near) else path[-2:]], room=12.0)
+        try:
+            st = LO.start(path, s, end, LO.top_metre(path, s, top.centre, top.radius), rack, radius, bend, grid, name, soft)
+            t = LO.turn_of(st, item.gear == "TWO", float(r.clear), name, 0.0 if times else float(r.fetch), 0.0 if times else float(r.lift))
+        except LO.LiftError as exc:
+            raise CableLiftError(str(exc)) from None
+        if not st.rack[0] - 0.05 <= st.hold <= st.rack[1] + 0.05:
+            beside = max(st.rack[0] - st.hold, st.hold - st.rack[1])
+            out.notes.append(f"{name} is taken {ut.m(beside, 1)} {'before' if st.hold < st.rack[0] else 'behind'} the rack: the rack stands "
+                             f"best where the cable's middle lies beside the quadrant")
+        out.rows.append(r)
+        out.names.append(name)
+        out.radii.append(radius)
+        out.starts.append(st)
+        out.turns.append(t)
+        out.stiff.append(None)
+        sup = [CL.Support(grid.body(), name="the ground")]
+        for n, w in _wheels_of(scene, its):
+            if n == it.name:
+                sup += CL.groove(w, radius, width=3.0 * radius, rim=1.1 * radius, name="its quadrant")
+            else:
+                other = paths.find(scene, n)
+                rr = 0.5 * float(other.diameter)
+                m = CL.frame(w.centre, w.axis)
+                sup.append(CL.Support(CL.Drum(float(w.radius) - rr, -1.5 * rr, 1.5 * rr), m, f"the quadrant of cable '{paths.label(other)}'"))
+        out.supports.append(sup)
+    rack_parts = _rack_supports(scene, item, [st.line for st in out.starts], skip)
+    for i in range(len(out.rows)):
+        out.supports[i] += rack_parts
+        for j in range(i):                                  # (what lies already)
+            out.supports[i].append(CL.Support(CL.Rope(out.starts[j].over, out.radii[j]), name=out.names[j][0].lower() + out.names[j][1:]))
+    out.notes += LO.crossings(out.starts, out.radii, out.names)
+    rig, charts, setup = lifting.rig_of(crane), lifting.charts_of(crane), lifting.setup(scene, crane)
+    boom = lifting.boom_kept(crane)
+
+    def solve(p, v):
+        try:
+            return LR.hook_to(rig, lifting.to_model(crane, p), v, charts, setup, boom_m=boom)
+        except LR.ReachError as exc:
+            return LR.Answer(False, reason=str(exc))
+    place = np.array(crane.root.matrix_world)
+    place = np.block([[place[:3, :3], place[:3, 3:4]], [np.zeros((1, 3)), np.ones((1, 1))]])
+    try:
+        out.plan = LO.plan(rig, place, now or lifting.values(scene, crane), out.turns, fps, float(item.leg), solve)
+    except LO.LiftError as exc:
+        raise CableLiftError(str(exc)) from None
+    out.notes += out.plan.notes
+    return out
+
+
+def _key(work: Work, fps: float) -> tuple:
+    """What the films depend on, as numbers."""
+    import hashlib
+    h = hashlib.sha1()
+    for a in (work.plan.hook, *(st.line for st in work.starts), *(st.over for st in work.starts)):
+        h.update(np.round(a, 6).tobytes())
+    for sup in work.supports:
+        for s in sup:
+            b = s.body
+            h.update(repr((type(b).__name__, np.round(b.lo, 5).tolist() if getattr(b, "lo", None) is not None else 0,
+                           np.round(b.hi, 5).tolist() if getattr(b, "hi", None) is not None else 0,
+                           getattr(b, "r", 0))).encode())
+            if s.matrix is not None:
+                h.update(np.round(np.asarray(s.matrix, float), 6).tobytes())
+            if isinstance(b, CL.Ground) and b.height is not None:
+                h.update(np.round(b.height.z, 4).tobytes())
+    return h.hexdigest(), tuple(work.radii), tuple(work.bends), float(fps), work.plan.pictures
+
+
+def films_of(scene, item, work: Work, fps: float, tell=None) -> list:
+    """The cables' films, one after another; the same as last time costs nothing. ``tell(done 0 … 1)``."""
+    import time
+    key = _key(work, fps)
+    got = _FILMS.get((scene.name, item.name))
+    if got is not None and got[0] == key:
+        return got[1]
+    t0, out = time.perf_counter(), []
+    n = len(work.turns)
+    for i, (t, st) in enumerate(zip(work.turns, work.starts)):
+        try:
+            one = LO.film(work.plan, i, t, st, work.radii[i], work.bends[i], work.supports[i], fps, work.stiff[i])
+            last = one.film.pictures - 1
+            while not one.film.work(last, 0.5):
+                if tell is not None:
+                    tell((i + len(one.film._done) / (last + 1.0)) / n)
+        except ValueError as exc:
+            raise CableLiftError(f"{work.names[i]}: {exc}.") from None
+        out.append(one)
+        if tell is not None:
+            tell((i + 1) / n)
+    STATS.update(films=n, seconds=time.perf_counter() - t0)
+    _FILMS[(scene.name, item.name)] = key, out
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- the step's length
+
+def seconds(item) -> float:
+    """How long the step lasts: every cable's way to it and over, and the hook's way back."""
+    if item is None or not len(item.rows):
+        return 0.0
+    rows = [(float(r.fetch), float(r.lift)) for r in item.rows]
+    return sum(a + b + LO.TAKE + LO.LET_GO for a, b in rows) + max(rows[-1][0], LO.TAIL + 0.1)
+
+
+def retime(scene, a, b) -> None:
+    item = get(scene, b.cable_lift)
+    t = seconds(item)
+    if t > 0.0 and abs(b.duration - t) > 1e-4:
+        b.duration = t
+
+
+def retime_all(scene) -> None:
+    """Every such step as long as its cables need (also while a set is being made: ``_BUSY`` keeps only the settings' own calls out)."""
+    from . import animation
+    for a in scene.fresing.animations:
+        for b in a.blocks:
+            if b.kind == KIND:
+                was = b.duration
+                retime(scene, a, b)
+                if b.duration != was:
+                    animation.resolve_times(a)
+
+
+def propose(scene, item, only=None) -> Work:
+    """The app's times for the rows (``only``: one row's name, the others keep theirs); what is to be said about the set is written
+    down with the rows."""
+    from . import animation, lifting
+    a, _b = step_of(scene, item)
+    fps = animation.fps_of(a) if a is not None else 25.0
+    with lifting.on_still_sea(scene):
+        w = work_out(scene, item, fps, times=True)
+    _BUSY[0] += 1
+    try:
+        for r, (fetch, lift) in zip(w.rows, w.plan.seconds):
+            if only is None or r.name == only:
+                r.fetch, r.lift = fetch, lift
+    finally:
+        _BUSY[0] -= 1
+    retime_all(scene)
+    return w
+
+
+# ------------------------------------------------------------------------------------------------- set up by clicks
+
+def rack_at(scene, ob):
+    """The rack a clicked part belongs to: its sub-assembly, or the model it is; never the whole machine."""
+    from . import paths_ground
+    machines = {build.model_root_of(lay.guide) for lay in paths_ground.lays(scene) if lay.guide is not None}
+    up = build.above(ob)
+    if up is None:
+        return ob
+    root = build.model_root_of(ob) or ob
+    if root not in machines:
+        return root
+    return up if up != root else ob
+
+
+def crane_at(scene, ob):
+    """The crane a clicked part belongs to; ``CableLiftError`` in words when it is none."""
+    from . import lifting
+    root = build.model_root_of(ob) or ob
+    c = lifting.crane_of_root(scene, root)
+    if c is None:
+        raise CableLiftError(f"'{_name(ob)}' belongs to no crane. Place one from Lifting (Place a crane…) or set yours up there first.")
+    return c
+
+
+def lifting_root(scene, ob) -> bool:
+    """Does the part belong to a crane?"""
+    from . import lifting
+    return lifting.crane_of_root(scene, build.model_root_of(ob) or ob) is not None
+
+
+def _distance(rack, wheel) -> float:
+    """How far a cable's quadrant stands from the rack's middle line (level)."""
+    mid = rack.mean(axis=0)
+    return float(np.linalg.norm((np.asarray(wheel.centre, float) - mid)[:2]))
+
+
+def free_cables(scene, item) -> list:
+    """The cables of the same machines that no row lifts yet, the farthest quadrant from the rack first."""
+    from . import paths, paths_ground
+    have = {r.name for r in item.rows}
+    grounds = {it.ground for it in (paths.find(scene, r.name) for r in item.rows) if it is not None}
+    its = [it for it in scene.fresing.cables if paths_ground.is_ground(it) and it.name not in have
+           and (it.ground in grounds or not grounds) and paths._usable(scene, it)]
+    lo, hi, R = _box(scene, item.rack)
+    mid = np.array([R @ (0.5 * (lo + hi))])
+
+    def far(it):
+        ws = _wheels_of(scene, [it])
+        return _distance(mid, max((w for _n, w in ws), key=lambda w: float(w.centre[2]) + float(w.radius))) if ws else 0.0
+    return sorted(its, key=far, reverse=True)
+
+
+def _to_rack(rack, hit) -> tuple:
+    return tuple(np.array(rack.matrix_world.inverted()) @ np.array([*hit, 1.0]))[:3]
+
+
+def _on_rack(scene, ob, hit, rack):
+    """(CAD cable or None, the clicked place in the rack's numbers) of a click on a cable or on the rack."""
+    return (ob if line_of(ob) is not None else None), _to_rack(rack, hit)
+
+
+def _new_name(scene) -> str:
+    n = 1
+    while get(scene, f"Lift {n}") is not None:
+        n += 1
+    return f"Lift {n}"
+
+
+def _add_row(scene, item, cable, part, spot):
+    r = item.rows.add()
+    _BUSY[0] += 1
+    try:
+        r.name = cable.name
+        r.part = part
+        r.spot = spot
+    finally:
+        _BUSY[0] -= 1
+    item.rows_index = len(item.rows) - 1
+    return r
+
+
+def _check_cable(scene, item, ob, hit):
+    """The cable over a clicked quadrant that this set does not lift yet, or ``CableLiftError``."""
+    from . import paths
+    it = quadrant_cable(scene, ob, hit)
+    if it is None:
+        raise CableLiftError(f"No cable runs over '{_name(ob)}' yet. Lay it first: 4 Motion > Cables and paths > From / into the ground, "
+                             "then click its wheel or quadrant here.")
+    if item is not None and any(r.name == it.name for r in item.rows):
+        raise CableLiftError(f"Cable '{paths.label(it)}' over '{_name(ob)}' is lifted by this step already: click another quadrant.")
+    return it
+
+
+def add(scene, on_rack, rack, crane, quadrant, step=None):
+    """A new set from the clicks. ``on_rack`` / ``quadrant``: (object, place); ``rack``: the rack's object; ``crane``: of Lifting;
+    ``step``: (animation, step) to use, else a new step. Leaves nothing behind when it cannot be. (the set, what is to be said)"""
+    it = _check_cable(scene, None, *quadrant)
+    _BUSY[0] += 1                                           # (no step names the new set yet: it stays)
+    try:
+        return _add(scene, on_rack, rack, crane, it, step)
+    finally:
+        _BUSY[0] -= 1
+
+
+def _add(scene, on_rack, rack, crane, it, step):
+    from . import animation
+    s = scene.fresing
+    item = sets(scene).add()
+    name = item.name = _new_name(scene)
+    made = None
+    try:
+        item.crane, item.rack = crane.root, rack
+        part, spot = _on_rack(scene, *on_rack, rack)
+        _add_row(scene, item, it, part, spot)
+        if step is None:
+            a = animation.active(scene)
+            if a is None:
+                a = s.animations.add()
+                a.name = animation.unique_name(scene)
+                s.animations_index = len(s.animations) - 1
+            end = max((animation.block_end(b) for b in a.blocks), default=0.0)
+            b = a.blocks.add()
+            made = a.name
+            b.kind = KIND
+            b.start, b.start_rule = round(end, 2), "AFTER"
+            a.blocks_index = len(a.blocks) - 1
+        else:
+            b = step[1]
+        b.cable_lift = name
+        item = get(scene, name)
+        _lie_ahead(scene, it)
+        w = propose(scene, item)
+    except (CableLiftError, ValueError, RuntimeError):
+        if made is not None:
+            a = s.animations[made]
+            a.blocks.remove(len(a.blocks) - 1)
+            a.blocks_index = max(0, len(a.blocks) - 1)
+        elif step is not None:
+            step[1].cable_lift = ""
+        sets(scene).remove(sets(scene).find(name))
+        raise
+    return get(scene, name), w.notes
+
+
+def add_next(scene, item, on_rack, quadrant=None):
+    """One more cable: a click on it (or on its place on the rack); its quadrant is the farthest one still free."""
+    if len(item.rows) >= LO.MOST:
+        raise CableLiftError(f"A step lifts at most {LO.MOST} cables: add another step for the rest.")
+    if quadrant is not None:
+        it = _check_cable(scene, item, *quadrant)
+    else:
+        free = free_cables(scene, item)
+        if not free:
+            raise CableLiftError("Every cable over a quadrant is lifted already. Lay the next one first: 4 Motion > Cables and paths > From / "
+                                 "into the ground > Next cable…")
+        it = free[0]
+    part, spot = _on_rack(scene, *on_rack, item.rack)
+    if part is not None and any(r.part == part for r in item.rows):
+        raise CableLiftError(f"'{_name(part)}' is lifted by this step already: click another cable on the rack.")
+    was = item.rows_index
+    name = _add_row(scene, item, it, part, spot).name
+    try:
+        w = propose(scene, item, only=name)
+    except (CableLiftError, ValueError, RuntimeError):
+        item.rows.remove(len(item.rows) - 1)
+        item.rows_index = was
+        raise
+    return item.rows[len(item.rows) - 1], w.notes
+
+
+def _lie_ahead(scene, cable) -> None:
+    """Nothing lies in the ground yet when the cables are still to be lifted over: the machine starts with their ends in its guide."""
+    from . import paths_ground
+    lay = paths_ground.lay_of(scene, cable)
+    if lay is not None and lay.behind > 0.0:
+        lay.behind = 0.0
+        scene.fresing.last_message = (f"'Lies behind' of guide '{lay.name}' is 0 now: before they are lifted over, no cable lies in the ground yet")
+
+
+def remove_row(scene, item, index: int) -> None:
+    item.rows.remove(index)
+    item.rows_index = max(0, min(item.rows_index, len(item.rows) - 1))
+    retime_all(scene)
+
+
+def tidy(scene) -> None:
+    """Sets no step names any more go (a step was removed)."""
+    if _BUSY[0]:
+        return
+    used = {b.cable_lift for a in scene.fresing.animations for b in a.blocks if b.kind == KIND}
+    for i in reversed(range(len(sets(scene)))):
+        if sets(scene)[i].name not in used:
+            _FILMS.pop((scene.name, sets(scene)[i].name), None)
+            sets(scene).remove(i)
+
+
+def copy_set(scene, name: str) -> str:
+    """Duplicate step: a set of its own for the copy."""
+    if get(scene, name) is None:
+        return ""
+    new = _new_name(scene)
+    dst = sets(scene).add()
+    src = get(scene, name)
+    dst.name = new
+    _BUSY[0] += 1
+    try:
+        for f in ("crane", "rack", "gear", "leg", "down"):
+            setattr(dst, f, getattr(src, f))
+        for r in src.rows:
+            d = dst.rows.add()
+            for f in ("name", "part", "spot", "clear", "fetch", "lift"):
+                setattr(d, f, getattr(r, f))
+    finally:
+        _BUSY[0] -= 1
+    return new
+
+
+# ------------------------------------------------------------------------------------------------- the slings, drawn
+
+def gear_of(scene) -> list:
+    col = bpy.data.collections.get(COLLECTION)
+    return [o for o in col.objects if TAG in o] if col is not None and col.name in scene.collection.children else []
+
+
+def _collection(scene):
+    col = bpy.data.collections.get(COLLECTION)
+    if col is None:
+        col = bpy.data.collections.new(COLLECTION)
+        col.hide_select = True
+    if col.name not in scene.collection.children:
+        scene.collection.children.link(col)
+    return col
+
+
+def drop_gear(scene) -> None:
+    col = bpy.data.collections.get(COLLECTION)
+    if col is None:
+        return
+    for ob in list(col.objects):
+        me = ob.data
+        bpy.data.objects.remove(ob)
+        if me is not None and me.users == 0:
+            bpy.data.meshes.remove(me)
+    bpy.data.collections.remove(col)
+
+
+def _leg_mesh(name: str, leg: float, radius: float, wire: bool):
+    """One sling from the hook (the origin) down to a cable of ``radius`` lying along x, its middle ``leg`` below; near and far."""
+    from ..core import lifting_hook as LH
+    from . import lifting_inhook as IH
+    from . import lifting_wrap
+    kind = "wire" if wire else "round"
+    size = IH.size_of(kind, SLING_T * 1000.0, WIRE)
+    x, z = np.array([1.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0])
+    a = LH.Bar(np.zeros(3), z, x, r=0.03, R=0.08)
+    b = LH.Bar(np.array([0.0, 0.0, -leg - radius]), -z, x, r=radius)
+    parts = IH.leg_parts(kind, a, b, size)
+    mats = IH.leg_mats(kind, "yellow")
+    return _mesh(name, parts, mats, lifting_wrap)
+
+
+def _mesh(name, parts, mats, lifting_wrap):
+    from . import gear_looks
+    from .lifting_inhook import SH_SLOT
+    parts = gear_looks.by_slot(parts, SH_SLOT)
+    used = sorted({s for _lv, s, _m in parts})
+    me = lifting_wrap.mesh_of(name, [(lv, used.index(s), m) for lv, s, m in parts])
+    for s in used:
+        me.materials.append(mats[s])
+    return me
+
+
+def _grip_mesh(name: str, radius: float):
+    """A cable grip: a saddle over the cable, open below, with a lug on top. The origin is the cable's middle, x along it."""
+    from ..core import lifting_hook as LH
+    from ..core import lifting_shapes as SH
+    from . import lifting_inhook as IH
+    from . import lifting_wrap
+    t = max(0.012, 0.22 * radius)
+    r0, half = radius + 0.004, 0.5 * GRIP_LONG
+
+    def shape(n: int):
+        a = np.radians(np.linspace(-12.0, 192.0, n))
+        out = np.stack([np.cos(a), np.sin(a)], axis=1)
+        ring = np.concatenate([(r0 + t) * out, r0 * out[::-1]])
+        m = len(ring)
+        v = np.concatenate([np.c_[np.full(m, x), ring[:, 0], ring[:, 1]] for x in (-half, half)])
+        f = []
+        for i in range(m):
+            j = (i + 1) % m
+            f += [(i, j, m + j), (i, m + j, m + i)]
+        for i in range(n - 1):
+            p, q = i, 2 * n - 1 - i
+            f += [(p, q, q - 1), (p, q - 1, p + 1), (m + p, m + q - 1, m + q), (m + p, m + p + 1, m + q - 1)]
+        return SH.join(SH.Mesh(np.array(v), np.array(f, int)),
+                       SH.box((0.0, 0.0, r0 + t + 0.05), (0.16, 0.024, 0.11)),
+                       *(SH.box((x, 0.0, r0 + 0.6 * t), (0.03, 2.3 * (r0 + t), 1.4 * t)) for x in (-0.7 * half, 0.7 * half)))
+    parts = [(LH.NEAR, "steel", shape(25)), (LH.FAR, "steel", shape(9))]
+    return _mesh(name, parts, IH.shackle_mats(), lifting_wrap)
+
+
+class _Gear:
+    """The drawn objects of one set and what each of them follows."""
+
+    def __init__(self, scene, item, work: Work):
+        from . import clash, props_scale
+        col = _collection(scene)
+        n = len(work.turns[0].off0)
+        self.rows = []                                      # (object, kind "leg" | "end", which leg, which cable or -1 = empty)
+
+        def put(name, me, *what):
+            ob = bpy.data.objects.new(name, me)
+            ob[TAG] = item.name
+            ob[clash.NO_CLASH] = True
+            ob.hide_select = True
+            col.objects.link(ob)
+            props_scale.ensure_modifier(ob, scene)
+            self.rows.append((ob, *what))
+        leg = float(item.leg)
+        if item.gear == "GRIP":
+            r = max(work.radii)
+            put("FR grip rope", _leg_mesh("FR grip rope", leg - r - 0.09, 0.02, True), "leg", 0, None)
+            for i, rad in enumerate(work.radii):
+                put(f"FR cable grip {i + 1}", _grip_mesh(f"FR cable grip {i + 1}", rad), "end", 0, i)
+            return
+        for j in range(n):
+            put(f"FR sling {j + 1}", _leg_mesh(f"FR sling {j + 1}", leg, 0.012, False), "leg", j, -1)
+            for i, rad in enumerate(work.radii):
+                put(f"FR sling {j + 1} cable {i + 1}", _leg_mesh(f"FR sling {j + 1} cable {i + 1}", leg, rad, False), "leg", j, i)
+
+
+# ------------------------------------------------------------------------------------------------- Build
+
+def prepare(scene, anim, b, warnings) -> None:
+    """Before the steps are timed: the step's length."""
+    retime(scene, anim, b)
+
+
+def bake(k, b, f0: int, _f1: int) -> None:
+    """The crane's joints, the slings and the cables' pictures; a sentence instead when it cannot be done."""
+    from . import animation, lifting
+    scene, label = k.scene, animation.block_label(b)
+    item = get(scene, b.cable_lift)
+    wm = bpy.context.window_manager
+    shown = not bpy.app.background and wm is not None
+    if shown:
+        wm.progress_begin(0, 100)
+    try:
+        with lifting.on_still_sea(scene):
+            crane = crane_of(scene, item)
+            now = _at_start(scene, crane, k.jstate) if crane is not None else None
+            fps = animation.fps_of(k.anim)
+            work = work_out(scene, item, fps, now)
+            films = films_of(scene, item, work, fps, (lambda x: wm.progress_update(int(100 * x))) if shown else None)
+    except (CableLiftError, ValueError) as exc:
+        k.warnings.append(f"'{label}': {exc}")
+        return
+    finally:
+        if shown:
+            wm.progress_end()
+    p = work.plan
+    _joint_keys(k, scene, crane, label, p, f0)
+    _gear_keys(k, scene, item, work, films, f0)
+    said = list(work.notes)
+    for i, (r, one) in enumerate(zip(work.rows, films)):
+        words = LO.said(one, work.bends[i], work.names[i], f0)
+        said += words
+        r.until, r.problem = f0 + one.until, " ".join(w.split(": ", 1)[-1] + "." for w in words)
+        _READY[scene.name, r.name] = one, f0
+        if _alive(scene, r.part):                           # the CAD cable gives way to the one that is lifted
+            k.vkeys[r.part.name] = [(1, True, "CONSTANT", "AUTO")]
+    k.last_key = max(k.last_key, f0 + p.pictures - 1)
+    k.warnings += [f"'{label}': {t}" for t in said]
+
+
+def _at_start(scene, crane, jstate: dict) -> dict:
+    """The crane's joints where the steps before this one leave them, in its file's units."""
+    from . import lifting
+    out, pre = lifting.values(scene, crane), lifting.prefix(crane)
+    for name in list(out):
+        j = joints.find(scene, pre + name)
+        if j is not None and j.name in jstate:
+            v = float(jstate[j.name])
+            out[name] = math.degrees(v) if j.kind == "ROTATE" else v * 1000.0
+    return out
+
+
+def _joint_keys(k, scene, crane, label, p, f0) -> None:
+    from . import lifting
+    pre = lifting.prefix(crane)
+    last = f0 + p.pictures - 1
+    for name, vals in p.values.items():
+        j = joints.find(scene, pre + name)
+        if j is None or j.follows:
+            continue
+        if k.busy_until.get(j.name, 0) > f0:
+            k.warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
+        k.busy_until[j.name] = last
+        k.jwin.setdefault(j.name, []).append((f0, last))
+        k.jsid.setdefault(j.name, []).append(k.cur_step[0])
+        v = (np.radians(vals) if j.kind == "ROTATE" else vals / 1000.0).tolist()
+        keys = k.jkeys.setdefault(j.name, [(1, k.jstate[j.name], "CONSTANT", "AUTO")])
+        for i, x in enumerate(v):
+            if 0 < i < len(v) - 1 and abs(v[i - 1] - x) < 1e-12 and abs(v[i + 1] - x) < 1e-12:
+                continue
+            k.merge(keys, f0 + i, x, "LINEAR" if i < len(v) - 1 else "CONSTANT")
+        k.jstate[j.name] = v[-1]
+
+
+def _gear_keys(k, scene, item, work, films, f0) -> None:
+    """The slings go with the hook; on the cable where it is held."""
+    p = work.plan
+    L = LO.legs(p, work.turns, films, float(item.leg))
+    frames = np.arange(p.pictures) + f0
+    for ob, kind, j, which in _Gear(scene, item, work).rows:
+        M = (L.top if kind == "leg" else L.end)[:, j]
+        if which is None:
+            on = np.ones(p.pictures, bool)
+        elif kind == "end":                                 # (a grip is chosen for the cable it goes to)
+            on = p.turn == which
+        else:
+            on = L.holds == which
+        rows = [Matrix(m) for m in M.tolist()]
+        keep = np.flatnonzero(on | np.roll(on, 1) | np.roll(on, -1))
+        if not len(keep):
+            continue
+        keys = [(int(frames[i]), rows[i], "LINEAR", "AUTO") for i in keep]
+        keys[-1] = (*keys[-1][:2], "CONSTANT", "AUTO")
+        if keys[0][0] > 1:
+            keys.insert(0, (1, keys[0][1], "CONSTANT", "AUTO"))
+        k.okeys[ob.name] = keys
+        vis = [(1, True, "CONSTANT", "AUTO")]
+        for i in np.flatnonzero(np.diff(np.concatenate([[False], on, [False]]).astype(int))):
+            show = bool(i < len(on) and on[i])
+            f = int(f0 + i)
+            if vis[-1][0] == f:
+                vis[-1] = (f, not show, "CONSTANT", "AUTO")
+            else:
+                vis.append((f, not show, "CONSTANT", "AUTO"))
+        k.vkeys[ob.name] = vis
+
+
+def cleared(scene) -> None:
+    """Stop, or Build's own clear: no slings, and every cable is drawn as it lies."""
+    for key in [q for q in _READY if q[0] == scene.name]:
+        del _READY[key]
+    drop_gear(scene)
+    for item in sets(scene):
+        for r in item.rows:
+            if r.until:
+                r.until = 0
+            if r.problem:
+                r.problem = ""
+
+
+# ------------------------------------------------------------------------------------------------- the cable that is drawn
+
+def rows_of(scene, cable: str) -> list:
+    return [r for item in sets(scene) for r in item.rows if r.name == cable]
+
+
+def lifts(scene, its) -> bool:
+    """Does the film now being built lift one of these cables (then they need a shape per frame though the machine stands still)?"""
+    return any((scene.name, it.name) in _READY for it in its)
+
+
+def drawn(scene, item, pack, first: int, said: list):
+    """``paths_ground._work`` asks: the pictures of a cable (``ground_cable.Pack``, its first frame ``first``) with those in which it is
+    lifted. When it no longer lies where the lift ends, it is drawn as it lies and ``said`` gets the sentence."""
+    from . import paths, paths_ground
+    rows = [r for r in rows_of(scene, item.name) if r.until > 0]
+    if not rows:
+        return pack
+    r = rows[0]
+    until = int(r.until) - int(first)
+    got = _READY.get((scene.name, item.name))
+    if got is None:                                         # (only the cables are worked out again, or the project was opened)
+        old = paths_ground.pack_of(scene, item)
+        out = LO.keep(pack, old, until) if old is not None else None
+        why = "it lies elsewhere since the last Build: press Build & play again"
+    else:
+        lifted, f0 = got
+        out, why = None, "the machine does not stand still until it is laid in: start its drive after this step"
+        end = min(until, len(pack.table) - 1)
+        if end > 0:
+            shift, off = LO.fit(pack, lifted, end)
+            if off > NEAR:
+                why = (f"the machine stands {ut.m(off, 2)} elsewhere in the film than now: put this step before the steps that move it, "
+                       "and let its path start where it stands")
+            elif _still(pack, end, shift, lifted):
+                out = LO.splice(pack, lifted, f0 - int(first), shift)
+    if out is not None:
+        return out
+    if r.problem != why:
+        r.problem = why
+    said.append(f"Cable '{paths.label(item)}' is not lifted over: {why}")
+    return pack
+
+
+def _still(pack, end: int, shift: float, lifted) -> bool:
+    """The cable's own place does not move before the lift ends."""
+    m = lifted.start.first + shift + CL.metres(lifted.start.over)
+    b = LO.at(*pack.at(end), m)
+    return all(float(np.abs(LO.at(*pack.at(int(f)), m) - b).max()) < STILL for f in np.unique(np.linspace(0, end, 8).astype(int)))
+
+
+def lifted_lines(scene, item, first: int, middle):
+    """The lines (F, n, 3) the clash check looks at: ``middle``, with the cable as it is drawn in the pictures it is lifted in."""
+    from . import paths_ground
+    rows = [r for r in rows_of(scene, item.name) if r.until > int(first)]
+    pack = paths_ground.pack_of(scene, item) if rows else None
+    if pack is None or len(pack.table) != len(middle):
+        return middle
+    out = np.array(middle)
+    for f in range(min(int(rows[0].until) - int(first), len(out))):
+        p, s = pack.at(f)
+        out[f] = LO.at(p, s, np.linspace(max(s[0], s[-1] - 40.0), s[-1], out.shape[1]))
+    return out
+
+
+def rack_names(scene, item) -> set:
+    """The parts a lifted cable lies on or was drawn for: no clash with it."""
+    from . import ground_drag as GD
+    out = set()
+    for one in sets(scene):
+        if any(r.name == item.name for r in one.rows) and _alive(scene, one.rack):
+            out |= set(GD.members(scene, [one.rack]))
+            out |= {r.part.name for r in one.rows if r.part is not None}
+    return out
+
+
+# ------------------------------------------------------------------------------------------------- the rest of the app
+
+def cable_renamed(scene, old: str, new: str) -> None:
+    for r in rows_of(scene, old):
+        r.name = new
+
+
+def carry_over(scene, ob_old, ob_new) -> None:
+    """A model update: the rack, the crane or a CAD cable came back as another object."""
+    if ob_old is ob_new:
+        return
+    for item in sets(scene):
+        if item.rack == ob_old:
+            item.rack = ob_new
+        if item.crane == ob_old:
+            item.crane = ob_new
+        for r in item.rows:
+            if r.part == ob_old:
+                r.part = ob_new
+
+
+def web_left_out(scene) -> list:
+    return ["the slings of 'Lift a cable over'"] if any(not o.hide_render for o in gear_of(scene)) else []
+
+
+WEB_LEFT = web_left_out
+
+
+def forget() -> None:
+    _READY.clear()
+    _FILMS.clear()
+    _TUBES.clear()
+
+
+@bpy.app.handlers.persistent
+def _on_load(_dummy=None):
+    forget()
+
+
+def register() -> None:
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load)
+
+
+def unregister() -> None:
+    if _on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_on_load)
+    forget()

@@ -175,6 +175,8 @@ def register():
     ops_ground_drag.register()               # task 0797: press on a selected machine or prop and drag it over the ground
     from .blender import drive, drive_dots, drive_view
     drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
+    from .blender import cable_lift
+    cable_lift.register()                    # task 0870d: a load forgets the films
     from .blender import vehicle_ride
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
@@ -586,6 +588,8 @@ def unregister():
     drive_live.unregister()                  # task 0846d
     drive_dots.unregister()                  # task 0846c
     drive_view.unregister()
+    from .blender import cable_lift
+    cable_lift.unregister()                  # task 0870d
     from .blender import vehicle_ride
     vehicle_ride.unregister()                # task 0847c
     drive.unregister()
