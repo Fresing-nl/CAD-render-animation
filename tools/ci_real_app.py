@@ -79,7 +79,9 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
-LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
+# "startupdate" makes nearly every tour project in the app: 475 s recorded, 7.4 - 10.7 min on 23 Dec 2026 (task 0847c); its
+# job gets the time too (ci_layout.plan) and its own wait is 13 min (ui_test_start.py) - past that it must be split.
+LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40, "startupdate": 14}
 
 # Task 0585a: no list to edit – every real-app script declares itself in a ``META = {...}`` at its top (read with ast,
 # no Blender): "key" (its name for --only), "checks" (the fewest checks it must report: a check that silently disappears
@@ -225,6 +227,17 @@ def install(blender: str, wheels: str, user_res: str, work: str) -> str:
     return zip_path
 
 
+def forget_locations(user_res: str) -> None:
+    """Task 0876b: the user's folders and set-ups a test before left in the job are taken away – a made library folder
+    (ui_test_lifting_make.py) made ui_test_locations.py's "first start" fail when both ran in one piece."""
+    config = os.path.join(user_res, "config")
+    shutil.rmtree(os.path.join(config, "fresing_setups"), ignore_errors=True)
+    try:
+        os.remove(os.path.join(config, "fresing_locations.json"))
+    except OSError:
+        pass
+
+
 def fake_install(blender: str, folder: str) -> str:
     """Task 0563: a made-up Install.bat folder (``installed.txt`` beside Blender's folder) whose Blender is this one –
     its program linked (or copied) in, everything else beside it linked – so ``bpy.app.binary_path`` lies inside."""
@@ -332,6 +345,7 @@ def main(argv=None) -> int:
         # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
         # (the tests before it in the same job would otherwise leave their jobs in its list)
         env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
+        forget_locations(user_res)
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
         if key in ("start", "startupdate"):          # task 0199: the welcome shows although events are simulated
@@ -342,8 +356,28 @@ def main(argv=None) -> int:
                 os.remove(os.path.join(user_res, "config", "fresing_start.json"))
             except OSError:
                 pass
+        if key == "locations":                       # task 0819: begins with the first start's own folders – "liftingmake"
+            try:                                     # before it in the same job left its test folder as the user's
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
         if key == "locations":                       # task 0873a: a first start too – without the folders another test in
             try:                                     # the job left ("liftingmake" stores its own temporary library)
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0871: it checks the FIRST start's own folders – the folders
+            try:                                     # a test before it in the job set (liftingmake) are taken away
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0863e: begins as a new user too – "liftingmake" and "panel"
+            try:                                     # before it in the job point the own folders at a temporary one
+                os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
+            except OSError:
+                pass
+        if key == "locations":                       # task 0846d: its first check is a new user's folders – what a test
+            try:                                     # before it in the job chose (liftingmake: its own folder) goes
                 os.remove(os.path.join(user_res, "config", "fresing_locations.json"))
             except OSError:
                 pass

@@ -1,0 +1,9 @@
+['SPINDLE', 'SPINDLE HOUSING'] 'spindle yellow' -> [('RAL 1023', ['SPINDLE'])] | said: ['not taken along: SPINDLE HOUSING – write its name to paint it too']
+['PEDESTAL', 'MAIN FRAME'] 'pedestal yellow' -> [('RAL 1023', ['PEDESTAL'])] | said: NOTHING
+['SKID', 'MAIN FRAME', 'BOOM'] 'skid yellow' -> [('RAL 1023', ['SKID', 'MAIN FRAME', 'BOOM'])] | said: NOTHING
+['MAIN FRAME', 'SKID'] 'skid yellow, frame grey' -> [('RAL 7037', ['MAIN FRAME', 'SKID'])] | said: ['skid: its parts all take the look of another piece']
+['HATCH', 'SIDE COVER'] 'hatch yellow' -> [('RAL 1023', ['HATCH', 'SIDE COVER'])] | said: NOTHING
+['HOOD', 'SIDE COVER'] 'hood yellow' -> [('RAL 1023', ['HOOD', 'SIDE COVER'])] | said: NOTHING
+['MAIN FRAME'] 'steel frame red' -> [('RAL 3020', ['MAIN FRAME'])] | said: NOTHING
+['MAIN FRAME'] 'steel frame, red' -> [('steel_machined', ['MAIN FRAME'])] | said: ['red: which parts? (write a part word before or after the look)']
+['MAIN FRAME'] 'paint the steel frame' -> [('steel_machined', ['MAIN FRAME'])] | said: NOTHING

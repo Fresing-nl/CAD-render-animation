@@ -1096,6 +1096,8 @@ class Drag:
         except Exception:
             before.put_back()                                      # never half a move
             raise
+        from . import maker_site
+        maker_site.machine_left(self.scene)                        # (the ground under a building it left or came into)
         STATS["release_s"] = time.perf_counter() - t0
         if self.times:
             STATS.update(steps=len(self.times), step_ms=1000 * float(np.median(self.times)),

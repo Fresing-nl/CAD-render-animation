@@ -70,6 +70,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       SHEAVE 1 close up as wire rope and with the power cable look (view_cables_looks.jpg); Cycles on the processor,
       as "render".
 
+  closed_rings  4 Motion > Closed rings with the scissor lift on its lever and rod (task 0857f; as "panels").
   spools_panel   the panel 4 Motion > Drums and carousels (panel_spools; as "panels", on test_spool.step, task 0080).
 
   welds_panel   the panel 3 Looks > Welds (panel_3_welds; as "panels", on test_weldment.step, task 0319): every joint
@@ -97,6 +98,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
   ground_cables_panel / ground_cables   cables from the ground into the ground (task 0870b): the fold with five cables (as
       "panels") and the test machine laying them (as "render").
+  vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
   second_end_panel   4 Motion > Cables and paths, the lay's cable with its second end held on the quadrant
@@ -803,6 +805,7 @@ if MODE == "panels":
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
         ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
+        ("panel_5_real_sun", [("FRESING_PT_scene", False, True)]),         # task 0863e, on the quay
         ("panel_5_weather", [("FRESING_PT_weather", False, True)]),       # task 0109, Grey North Sea on the quay
         ("panel_5_output", [("FRESING_PT_output", False, True)]),
         ("panel_5_turntable", [("FRESING_PT_turntable", False, True)]),
@@ -817,6 +820,7 @@ if MODE == "panels":
         ("panel_6_product_video", [("FRESING_PT_animation", False, True)]),     # Make a product video (task 0101)
         ("panel_6_back_to_cad", [("FRESING_PT_animation", False, True)]),       # a Back to CAD step (task 0129)
         ("panel_6_camera_path", [("FRESING_PT_animation", False, True)]),   # a Fly a path camera step (task 0087)
+        ("panel_6_camera_moves", [("FRESING_PT_animation", False, True)]),  # a Ready-made move step (task 0854b)
         ("panel_6_trails", [("FRESING_PT_trails", False, True)]),       # a trail line on the trolley, built
         ("panel_7_queue", [("FRESING_PT_queue", False, True)]),
         # task 0062: the top of the tab (Workspace row opened with its family ticks, the tabs, the Make list)
@@ -925,6 +929,15 @@ if MODE == "panels":
                     trolley = ob("TROLLEY")
                     b.aim_uid, b.aim_name = trolley["fr_uid"], "TROLLEY"
                 a.blocks_index = len(a.blocks) - 1
+            elif name == "panel_6_camera_moves":        # task 0854b
+                if not sc.fresing.animations:
+                    sc.fresing.animations.add().name = "Animation"
+                a = sc.fresing.animations[0]
+                b = a.blocks.add()
+                b.kind, b.camera_mode, b.start = "CAMERA", "CUT", 0.0
+                mod("blender.camera_moves").choose(sc, a, b, "ORBIT")
+                b.mv_height = "HIGH"
+                a.blocks_index = len(a.blocks) - 1
             elif name == "panel_6_product_video":       # the fold open, the video made (task 0101)
                 mod("blender.ui")._OPEN_FOLDS = True
                 mod("blender.product_video").make(sc)
@@ -1025,9 +1038,18 @@ if MODE == "panels":
                 v.enabled = True
                 mod("blender.vessel_motion").add_marks(sc, [ob("TROLLEY.ASM")], "STILL")
                 sc.frame_set(60)
+            elif name == "panel_5_real_sun":            # Rotterdam's harbour on 21 June 2027, 14:00 until 23:30
+                sc.fresing.vessel.enabled = False
+                sc.fresing.env_detail = "SIMPLE"
+                sc.fresing.background = "QUAY"
+                mod("blender.place_sun").set_up_example(sc)
+                mod("blender.ui").fold_set("fr_real_sun_more", True)
+                mod("blender.states").save_shot(sc, "Overview")      # the start scene has it too: no note
+                # (the guide's picture is cropped by hand to the row and its box)
             elif name == "panel_5_weather":             # on, Grey North Sea, on the Quayside
                 sc.fresing.env_detail = "DETAILED"
                 sc.fresing.background = "QUAY"
+                sc.fresing.weather.real_sun = False
                 sc.fresing.weather.enabled = True
                 mod("blender.weather").use_preset(sc, "GREY_NORTH_SEA")
                 sc.camera = sc.camera or next(iter(mod("blender.cameras").fr_cameras(sc)))
@@ -1500,7 +1522,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "float_panel", "ground_cables_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "ground_cables_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1519,6 +1541,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
+                "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
                 "ground_cables_panel": os.path.join(DATA, "test_ground_cables.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
@@ -1761,11 +1784,23 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 item, _a, _b = dr.set_up_test(sc)
             i = next(i for i, p in enumerate(dr.read(item).pieces) if p.speed_keys is not None)
             dr.pick(item, ("speed", i, 0))
+            mod("blender.drive_live").two_takes(sc, item)        # task 0846d: two takes in the list
+            i = next(i for i, p in enumerate(dr.read(item).pieces) if len(p.points))
+            dr.pick(item, ("point", i, 1))
             sc.fresing.last_message = ""
             select_only()
             return 1.0
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "vehicle_panel":
+
+        def _vehicle_setup():
+            sc = bpy.context.scene
+            mod("blender.ops_vehicle_rig").example(sc, mod("blender.build").model_roots(sc)[0])
+            return 2.0
+        step(_vehicle_setup)
+        _grab("panel_vehicle", [("FRESING_PT_vehicles", False, True)])
 
     elif MODE == "tracks_panel":
         # task 0079: 4 Motion > Tracks and belts on the tracks test model, "Bottom track" chosen
@@ -2191,6 +2226,25 @@ elif MODE in ("rotary", "rotary_view"):
         step(_rot_frame)
         step(_rot_shot)
 
+elif MODE == "closed_rings":
+    # task 0857f: 4 Motion > Closed rings on the lift's test model, the lever a little up
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_ring_lift.step")))
+    step(_wait_import)
+
+    def _ring_setup():
+        sc = bpy.context.scene
+        mod("blender.loops_examples").set_up_test_lift(sc)
+        J = mod("blender.joints")
+        J.set_value(J.find(sc, "Lever"), math.radians(8))
+        bpy.context.view_layer.update()                   # (a value set from a timer: Blender updates at a user's drag only)
+        sc.fresing.loops_index = 0
+        select_only()
+        show_only([("FRESING_PT_loops", False, True)])
+        wiggle()
+        return 2.5
+    step(_ring_setup)
+    step(lambda: (shoot_sidebar("panel_4_closed_rings"), 0.5)[1])
 elif MODE == "tour":
     # task 0059: the Test tour panel (Help > Make test tour project, then open it). Same command as "panels"
     # (xvfb 1500x7000), with GUIDE_SHOTS=tour. The tour is made in the scratch folder; two stops marked, stop 7 picked.

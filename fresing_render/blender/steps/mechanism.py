@@ -30,6 +30,10 @@ def bake(k, b, f0, f1) -> None:
     if j.follows:
         warnings.append(f"'{block_label(b)}': '{j.name}' follows another joint: move that one instead")
         return
+    from .. import loops
+    if loops.is_worked(j):
+        warnings.append(f"'{block_label(b)}': {loops.why_not(k.scene, j)}")
+        return
     if k.busy_until.get(j.name, 0) > f0:
         warnings.append(f"Two steps move '{j.name}' at the same time; the later one takes over")
     span = max(1, f1 - f0)
@@ -111,6 +115,9 @@ def _drive(scene, b):
     j = linkages.input_joint(scene, m)
     if j is not None and j.follows:
         return None, f"'{j.name}' (drives '{m.name}') follows '{j.follows}': move that one"
+    from .. import loops
+    if loops.is_worked(j):
+        return None, loops.why_not(scene, j)
     return (j, "") if j is not None else (None, f"the joint that drives '{m.name}' is gone")
 
 

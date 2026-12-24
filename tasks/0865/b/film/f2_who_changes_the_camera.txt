@@ -1,0 +1,16 @@
+Fresing Render: reading test_mill_cabinet.step (draft)
+Info: Imported test_mill_cabinet.step
+camera 1: Iso front-right.001
+built: active Iso front-right.001; the film: Iso front-right.001 ''; 'Camera: Iso front-right.001'
+Info: Three shots in the camera list: click one to see it
+Propose three shots -> {'FINISHED'}: active Shot 1 – whole machine; the film: Shot 1 – whole machine ''; 'Camera: Shot 1 – whole machine'
+Info: 'There and back' cuts: 0.0 s Shot 1, 2.0 s Shot 2, 4.0 s Shot 3. Build & play shows it
+Shots in the film -> {'FINISHED'}: active Iso front-right.001; the film: Shot 1 – whole machine 'Camera steps'; 'The film starts from Shot 1 – whole machine (Camera steps)'
+['anim_fit_camera', 'brochure', 'camera_activate', 'camera_add', 'camera_dof', 'camera_fit', 'camera_remove', 'cylinder_pick_view', 'house_preview', 'learn_view', 'light_look', 'looks_words_preview', 'operator_spots', 'path_add_view', 'path_from_cameras', 'plants_view', 'preview', 'product_video', 'propose_shots', 'render_view', 'review_card_end', 'review_card_try', 'review_check', 'review_check_stop', 'review_close', 'review_go', 'review_hover', 'review_key', 'review_mark', 'review_move', 'review_next_open', 'review_notes', 'review_press', 'review_try', 'review_try_apply', 'review_try_reset', 'review_type', 'screen_lighter', 'screen_lighter_cancel', 'screen_view', 'setup_in_view', 'shot_apply', 'shot_light', 'shot_remove', 'shot_save', 'shot_taste', 'shot_update', 'shots_to_film', 'turntable', 'view_home', 'view_menu', 'view_pivot', 'view_turn', 'view_whole', 'web3d_view', 'work_light_add', 'work_light_remove']
+Info: Saved copy as "test_mill_cabinet.blend"
+Info: Turntable video in 7 Render queue: 10 s, 250 frames, 1920 × 1080
+turntable -> {'FINISHED'}: active Iso front-right.001; the film: Iso front-right.001 ''; 'Camera: Iso front-right.001'
+Info: 61 s with title and end card, 11 steps.
+product_video -> {'FINISHED'}: active Product video TEST.MILL; the film: Product video TEST.MILL ''; 'Camera: Product video TEST.MILL'
+Info: 'Iso front-right.001' fitted on 16 moments of the animation
+anim_fit_camera -> {'FINISHED'}: active Iso front-right.001; the film: Iso front-right.001 ''; 'Camera: Iso front-right.001'

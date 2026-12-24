@@ -121,9 +121,9 @@ def test_choices_to_data_and_back():
 
 
 def test_choices_out_of_range_are_said_and_fitted():
-    bad = wc.Crane(span=60.0, capacity_t=80.0, girders=3, rail_z=1.0, length=2.0, kind="JIB_PILLAR")
+    bad = wc.Crane(span=60.0, capacity_t=80.0, girders=3, rail_z=1.0, length=2.0, kind="TOWER")
     said = " ".join(wc.problems(bad))
-    for word in ("span", "capacity", "one or two girders", "above the floor", "bridge cranes"):
+    for word in ("span", "capacity", "one or two girders", "above the floor", "no crane of the kind"):
         assert word in said
     f = wc.fitted(bad)
     assert wc.problems(f) == []

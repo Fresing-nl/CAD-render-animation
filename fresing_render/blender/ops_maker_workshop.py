@@ -107,6 +107,18 @@ class _WsTool(_ViewTool):
     def radius(self, f) -> float:
         return SNAP_PX * f[2]
 
+    def began(self):
+        """The point (x, y) the drag or the drawing under way began at, None = nothing is under way."""
+        return None
+
+    def level(self, scene) -> float | None:
+        """Task 0834c: a drag or a drawing stays on the floor it began on; before it, the floor under the mouse."""
+        from . import machine_floor as MF
+        p = self.began()
+        on = None if p is None else MF.level_at(scene, p[0], p[1], MF.NEAR) or 0.0
+        DR.DRAW["level"] = on
+        return on
+
     def on_wall(self, context, event):
         """Task 0700 (0664 row 13): the point a click on a wall's FACE means – the floor point under where the ray
         meets the wall – as ``floor`` gives it, or None when the ray meets no wall first. In a view turned to see the
@@ -175,6 +187,9 @@ class FRESING_OT_ws_draw(_WsTool, bpy.types.Operator):
         self._fresh(context.scene)
         maker_window.say(self.WORDS)
         return self.start_tool(context)
+
+    def began(self):
+        return self._chain.clicks[0].point if self._chain is not None and self._chain.clicks else None
 
     def _fresh(self, scene) -> None:
         """A new chain on a copy of the stored workshop (or on a new one)."""
@@ -295,6 +310,8 @@ class _Drag:
         self.held = False
         if self.live:                                         # task 0623c: the cranes follow at the release
             from . import maker_cranes
+            from . import maker_site
+            maker_site.hold(scene)                            # task 0834c: which buildings hold a machine now
             maker_cranes.HOLD[0] += 1
             self.held = True
         TIMES["drag_steps"] = []
@@ -445,6 +462,9 @@ class FRESING_OT_ws_pick(_WsTool, bpy.types.Operator):
     def poll(cls, context):
         return context.scene is not None and maker_workshop.has_workshop(context.scene)
 
+    def began(self):
+        return self._drag.start if self._drag is not None else None
+
     def invoke(self, context, event):
         self._drag = None
         self._hold = None                    # task 0630b: the whole building, taken hold of by a wall or room
@@ -566,6 +586,9 @@ class FRESING_OT_ws_corner(_WsTool, bpy.types.Operator):
     def poll(cls, context):
         return context.scene is not None and maker_workshop.state(context.scene).pick.startswith("corner ") \
             and maker_workshop.picked(context.scene)[2] is not None
+
+    def began(self):
+        return self._drag.start if self._drag is not None else None
 
     def invoke(self, context, event):
         nid = maker_workshop.state(context.scene).pick.split(" ", 1)[1]

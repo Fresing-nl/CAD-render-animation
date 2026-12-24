@@ -65,6 +65,11 @@ def circle(r: float, c=(0.0, 0.0)) -> list:
     return [(x + r, y), ("arc", (x, y + r), (x - r, y)), ("arc", (x, y - r), (x + r, y))]
 
 
+def ring(r: float, c=(0.0, 0.0), n: int = 24) -> list:
+    """Points round a circle (for ``convex``)."""
+    return [(c[0] + r * math.cos(2 * math.pi * k / n), c[1] + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+
 def round_rect(w: float, h: float, r: float, c=(0.0, 0.0)) -> list:
     """A rectangle w x h round ``c`` with corners of radius r."""
     x, y, a, b = c[0], c[1], w / 2, h / 2
@@ -112,6 +117,21 @@ def rounded(points, r) -> list:
         out.append(tuple(p + u * d))
         out.append(("arc", tuple(c - K.unit(u + v) * q), tuple(p + v * d)))
     return out
+
+
+def convex(points) -> list:
+    """The convex outline round points, corners in order (the other way round the clock)."""
+    pts = sorted({(round(float(x), 6), round(float(y), 6)) for x, y in points})
+
+    def half(ps):
+        out = []
+        for q in ps:
+            while len(out) > 1 and ((out[-1][0] - out[-2][0]) * (q[1] - out[-2][1])
+                                    - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0])) <= 1e-9:
+                out.pop()
+            out.append(q)
+        return out[:-1]
+    return half(pts) + half(pts[::-1])
 
 
 def inset(points, d) -> list:

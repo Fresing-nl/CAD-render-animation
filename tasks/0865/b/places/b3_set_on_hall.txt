@@ -1,0 +1,12 @@
+as made                    slots 715, not cut 0 []
+set logistics              slots 703, not cut 0 []
+set shipyard               slots 892, not cut 0 []
+set farm                   slots 1202, not cut 0 []
+set timber                 slots 1774, not cut 0 []
+Shuffle                    slots 1788, not cut 0 []
+00:16.262  blend            | Read blend: "/tmp/claude-0/s/057026957399/scratchpad/b3.blend"
+opened: text same True  looks same True  joints same True  touched True  ours True
+opened                     slots 1788, not cut 0 []
+add to it: Workshop: 2 rooms · 60.00 m × 15.00 m · eaves 7.00 m · 6 doors
+rooms 2 cranes 2 crane roots 2 stops []
+Sky: hall stays True cranes 2 cut keys left 0

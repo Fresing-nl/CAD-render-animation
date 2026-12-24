@@ -270,6 +270,11 @@ def against_follower(step_words: str, joint: str, leader: str, thing=None) -> di
                  f"does nothing – move '{leader}' instead", [thing] if thing else ())
 
 
+def against_ring(step_words: str, joint: str, why: str, thing=None) -> dict:
+    """A step or row on a joint its closed ring works out (task 0857f); ``why``: ``loops.why_not``."""
+    return check("against", PROBLEM, f"{capital(step_words)} moves '{joint}', but {why}", [thing] if thing else ())
+
+
 # ---------------------------------------------------------------------------------------------- the way round
 
 UP, DOWN, OUT, IN, PLUS_X, PLUS_Y, PLUS_Z = "up", "down", "out", "in", "+x", "+y", "+z"
