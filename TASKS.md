@@ -803,7 +803,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – after 0854b; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | running – `claude/epic-dirac-coyjl6` | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
-| 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | open – **can start** | tasks/0855-looks-with-no-set-up.md |
+| 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | running (24 Dec) – `claude/blissful-faraday-p2qj9g` | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | running (24 Dec 2026) | tasks/0855-looks-with-no-set-up.md |
 | 0855c | **Pictures that look real with no set-up: A check of the grey CAD colours, run by the owner** | worker | Sonnet · Medium | open – after 0855a; brief later (lead) | tasks/0855-looks-with-no-set-up.md |
 | 0856b | **Put things on the time line, pose to pose: The list, Add at the playhead, Add here ▸** | worker | Opus · Medium | **running** (24 Dec) – `claude/brave-newton-wy99zo` | tasks/0856-pose-to-pose-time-line.md |
