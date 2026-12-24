@@ -702,6 +702,13 @@ def _moves(ob) -> bool:
                if len(c.keyframe_points) > 1 and not c.data_path.startswith("hide"))
 
 
+def _other(k, name: str, f0: int) -> str:
+    """The label of the step that still moves a joint at frame ``f0`` (task 0847g), or ""."""
+    from . import animation
+    sid = next((i for i, (_a, z) in zip(reversed(k.jsid.get(name, [])), reversed(k.jwin.get(name, []))) if z > f0), "")
+    return next((animation.block_label(b) for b in k.anim.blocks if sid and animation._step_id(b) == sid), "")
+
+
 def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     """For a kind's hook (wheels, steering): ``joint``'s value at every frame from ``f0``. When another step moves it at that
     time the later one takes over, and Build says which two."""
@@ -710,7 +717,7 @@ def joint_keys(k, joint, label: str, f0: int, values) -> bool:
     name, f1 = joint.name, f0 + len(values) - 1
     held = k.driven.setdefault(("joint", name), [])
     if k.busy_until.get(name, 0) > f0:
-        other = next((o for a, z, o in held if a < f1 and f0 < z), "")
+        other = next((o for a, z, o in held if a < f1 and f0 < z), "") or _other(k, name, f0)
         k.warnings.append(f"'{label}' and " + (f"'{other}'" if other else "another step")
                           + f" both move '{name}' at the same time; '{label}' takes over")
     held.append((f0, f1, label))

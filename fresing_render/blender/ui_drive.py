@@ -9,7 +9,7 @@ from ..core import drive_models, drive_take
 from ..core.words import plural
 from . import drive as DR
 from . import drive_dots as DD
-from . import units_fields
+from . import units_fields, vehicle_drive
 from .ui import _Panel, big, gap, header_status, hint, list_rows, split_props, steps, where, wrap
 
 
@@ -97,7 +97,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
             name.alignment = "RIGHT"
             name.label(text="Drives as")
             known = drive.kind in drive_models.kinds()
-            split.menu("FRESING_MT_drive_kind", text=(drive.preset or drive_models.title(drive.kind)) if known else "Pick one")
+            split.menu("FRESING_MT_drive_kind", text=vehicle_drive.drives_as(item, drive) if known else "Pick one")
         col = split_props(layout)
         col.prop(item, "speed_shown", text=f"Speed ({unit})")
         if drive.kind == "glide":
