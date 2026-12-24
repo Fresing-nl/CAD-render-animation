@@ -10609,6 +10609,18 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.float_bump": {
+   "default": true,
+   "file": "blender/float_hits.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRSceneSettings.float_ship_waves": {
+   "default": true,
+   "file": "blender/float_hits.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.floating": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -15788,6 +15800,7 @@
     "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_scene.py",
+    "blender/panel_cache.py",
     "blender/product_video.py",
     "blender/props.py",
     "blender/queue.py",
@@ -15797,7 +15810,7 @@
     "blender/tour_sets/basics.py",
     "blender/tour_sets/crane.py",
     "blender/web3d.py",
-    "blender/web3d_film.py"
+    "pccheck/stress.py"
    ],
    "kind": "derived"
   },
@@ -16984,6 +16997,7 @@
   "fr_env": {
    "files": [
     "blender/assets_scene.py",
+    "blender/float_hits.py",
     "blender/ground_drag.py",
     "blender/lay_window.py",
     "blender/lifting_zones.py",
@@ -18719,6 +18733,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
@@ -18752,6 +18767,7 @@
   "fr_lod": {
    "files": [
     "blender/assets_scene.py",
+    "blender/float_hits.py",
     "blender/floaters.py",
     "blender/props_scale.py",
     "pccheck/assets_test_pack.py",
@@ -19509,6 +19525,7 @@
   },
   "fr_prop": {
    "files": [
+    "blender/float_hits.py",
     "blender/floaters.py",
     "blender/ground_drag.py",
     "blender/lifting_zones.py",
@@ -19625,7 +19642,7 @@
   },
   "fr_real_sun_more": {
    "files": [
-    "blender/place_sun.py"
+    "blender/ui_place_sun.py"
    ],
    "kind": "name"
   },
@@ -19711,7 +19728,8 @@
   },
   "fr_ride": {
    "files": [
-    "blender/paths_riders.py"
+    "blender/paths_riders.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },

@@ -285,13 +285,76 @@ def _chains(seg):
     return [c for c in closed if len(c) > 2], lines
 
 
-def outline(meshes, z: float, keep=(), mouth: float = MOUTH) -> list:
+def _decks(P, T) -> np.ndarray:
+    """The faces that look up of what is no closed body (a quay's deck drawn as a sheet, a ship without a bottom), as
+    corners (K, 3, 3): what stands on them must not fall through."""
+    up = _area3(P, T)[:, 2] > 0.0
+    if not up.any():
+        return np.zeros((0, 3, 3))
+    used, t = np.unique(T, return_inverse=True)
+    _u, weld = np.unique(np.round(P[used] / 1e-5).astype(np.int64), axis=0, return_inverse=True)
+    t = weld.ravel()[t.reshape(-1, 3)]
+    n = int(t.max()) + 1
+    a, b = t.ravel(), t[:, [1, 2, 0]].ravel()
+    _k, at = np.unique(np.minimum(a, b) * n + np.maximum(a, b), return_inverse=True)
+    way = np.bincount(at.ravel(), np.where(a < b, 1.0, -1.0))         # 0: as many faces one way round as the other
+    if not way.any():
+        return np.zeros((0, 3, 3))
+    # which pieces hang together: every corner takes the lowest number it is joined to
+    own = np.arange(n)
+    for _ in range(n):
+        low = np.minimum.reduce(own[t], axis=1)
+        new = own.copy()
+        for c in range(3):
+            np.minimum.at(new, t[:, c], low)
+        new = new[new]
+        if np.array_equal(new, own):
+            break
+        own = new
+    open_ = np.zeros(n, bool)
+    open_[own[a[way[at.ravel()] != 0.0]]] = True
+    return P[T[up & open_[own[t[:, 0]]]]]
+
+
+def _area3(P, T):
+    return np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+
+
+def _under(decks, z) -> list:
+    """What lies less than ``THICK`` under ``decks`` at height ``z``: level polygons, anticlockwise."""
+    h = decks[:, :, 2] - z
+    lo, hi = h.min(-1), h.max(-1)
+    whole = (lo >= 0.0) & (hi <= THICK)
+    out = list(decks[whole][:, :, :2])
+    for tri in decks[~whole & (hi > 0.0) & (lo < THICK)]:            # cut off at the height itself and THICK above it
+        poly = tri
+        for sign, at in ((1.0, z), (-1.0, z + THICK)):
+            d = (poly[:, 2] - at) * sign
+            q = []
+            for i in range(len(poly)):
+                j = (i + 1) % len(poly)
+                if d[i] >= 0.0:
+                    q.append(poly[i])
+                if (d[i] >= 0.0) != (d[j] >= 0.0):
+                    q.append(poly[i] + (poly[j] - poly[i]) * d[i] / (d[i] - d[j]))
+            poly = np.array(q).reshape(-1, 3)
+            if len(poly) < 3:
+                break
+        if len(poly) >= 3:
+            out.append(poly[:, :2])
+    return out
+
+
+def outline(meshes, z: float, keep=(), mouth: float = MOUTH, region=None) -> list:
     """The outline of everything solid at height ``z``: closed lines (n, 2), the outer ones anticlockwise, holes the other
-    way round. ``keep``: places (x, y) somebody floats at – the hole round one stays a hole (a dock basin)."""
+    way round. ``keep``: places (x, y) somebody floats at – the hole round one stays a hole (a dock basin).
+    ``region``: (x0, y0, x1, y1), nothing outside it."""
     import manifold3d as M
     CS = M.CrossSection
     solid, parts = [], []
-    for P, T in meshes:
+    for P, T, *decks in meshes:
+        if decks:
+            solid += _under(decks[0], z)
         closed, lines = _chains(_cut(P, T, z))
         if len(closed) == 1 or all(_area(c) > 0.0 for c in closed):
             solid += [c if _area(c) > 0.0 else c[::-1] for c in closed]
@@ -324,6 +387,9 @@ def outline(meshes, z: float, keep=(), mouth: float = MOUTH) -> list:
         isles = [np.ascontiguousarray(p) for p, w in zip(outer, within) if w]
         if isles:
             got = got + CS(isles, M.FillRule.Positive)
+    if region is not None:
+        x0, y0, x1, y1 = map(float, region)
+        got = got ^ CS([np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])], M.FillRule.Positive)
     return [np.array(p, float) for p in got.simplify(0.003).to_polygons() if abs(_area(p)) > 1e-4]
 
 
@@ -359,22 +425,6 @@ class Lines:
         out.A, out.B = self.A[i] + d * (j / k[i])[:, None], np.where((j + 1 == k[i])[:, None], self.B[i],
                                                                      self.A[i] + d * ((j + 1) / k[i])[:, None])
         return out
-
-    def within(self, lo, hi) -> "Lines":
-        """What of it lies in the box ``lo`` – ``hi``."""
-        d = self.B - self.A
-        with np.errstate(divide="ignore", invalid="ignore"):
-            t0, t1 = (lo - self.A) / d, (hi - self.A) / d
-        flat, out = d == 0.0, (self.A < lo) | (self.A > hi)
-        a = np.where(flat, np.where(out, np.inf, -np.inf), np.minimum(t0, t1)).max(-1).clip(0.0)
-        b = np.where(flat, np.inf, np.maximum(t0, t1)).min(-1).clip(None, 1.0)
-        i = np.flatnonzero(b > a)
-        new, a, b, d = self.take(i), a[i], b[i], d[i]
-        new.A, new.B = np.where((a > 0.0)[:, None], new.A + d * a[:, None], new.A), \
-            np.where((b < 1.0)[:, None], new.A + d * b[:, None], new.B)
-        new.na, new.nb = np.where((a > 0.0)[:, None], new.n, new.na), np.where((b < 1.0)[:, None], new.n, new.nb)
-        new.bend = np.where((a > 0.0)[:, None], np.column_stack([np.zeros(len(i)), new.n]), new.bend)
-        return new
 
     def __len__(self):
         return len(self.A)
@@ -453,7 +503,7 @@ class Obstacle:
     at the still water; ``band``: the heights a floating thing can reach (m; what lies above and below is not looked
     at); ``path``: its places over the film (None: it stands still, its own coordinates are the sea's); ``keep``: places in
     its own coordinates somebody floats at (a dock basin's hole stays open); ``region``: (x0, y0, x1, y1) in its own
-    coordinates, all that can matter (a quay of 3 km)."""
+    coordinates, all that can matter (a quay of 3 km): cut off there as if it ended."""
 
     def __init__(self, name: str, meshes, band, path=None, keep=(), mouth: float = MOUTH, region=None):
         self.name, self.path = str(name), path
@@ -465,9 +515,14 @@ class Obstacle:
             P, T = np.asarray(P, float).reshape(-1, 3), np.asarray(T, np.int64).reshape(-1, 3)
             if len(T) and np.isfinite(P).all():
                 z = P[:, 2][T]
-                T = T[(z.max(-1) >= lo) & (z.min(-1) <= hi)]
-                if len(T):
-                    got.append((P, T))
+                k = (z.max(-1) >= lo) & (z.min(-1) <= hi)
+                if k.any():
+                    decks = _decks(P, T)
+                    decks = decks[(decks[:, :, 2].max(-1) >= lo) & (decks[:, :, 2].min(-1) <= hi + THICK)]
+                    if region is not None:
+                        decks = decks[(decks[:, :, :2].max(1) > np.asarray(region[:2])).all(-1)
+                                      & (decks[:, :, :2].min(1) < np.asarray(region[2:])).all(-1)]
+                    got.append((P, T[k], decks))
         self.layers = _layers(got, lo, hi, [np.asarray(k, float) for k in keep], mouth, region)
         self.edges = _edges(self.layers, lo, hi)
         A = np.concatenate([np.concatenate([l.low.A, l.top.A]) for l in self.layers] or [np.zeros((0, 2))])
@@ -488,12 +543,17 @@ class Obstacle:
 def _steps(meshes, lo, hi) -> list:
     """Heights of flat faces big enough to be a step."""
     zs, areas = [], []
-    for P, T in meshes:
-        a = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    for P, T, *_decks in meshes:
+        a = _area3(P, T)
         size = np.sqrt((a * a).sum(-1))
         flat = np.abs(a[:, 2]) > 0.9999 * np.maximum(size, 1e-12)
         zs.append(P[T[flat], 2].mean(-1))
         areas.append(size[flat] / 2.0)
+        for d in _decks:                   # (and the underside they get)
+            size = np.sqrt((np.cross(d[:, 1] - d[:, 0], d[:, 2] - d[:, 0]) ** 2).sum(-1))
+            flat = np.ptp(d[:, :, 2], axis=1) < 0.01 * np.sqrt(size)
+            zs.append(d[flat][:, :, 2].mean(-1) - THICK)
+            areas.append(size[flat] / 2.0)
     if not zs or not sum(len(z) for z in zs):
         return []
     z, a = np.concatenate(zs), np.concatenate(areas)
@@ -532,9 +592,7 @@ def _layers(meshes, lo, hi, keep, mouth, region=None) -> list:
 
     def at(z):
         if z not in known:
-            known[z] = Lines(outline(meshes, z, keep, mouth))
-            if region is not None:
-                known[z] = known[z].within(np.asarray(region[:2], float), np.asarray(region[2:], float))
+            known[z] = Lines(outline(meshes, z, keep, mouth, region))
         return known[z]
 
     def between(z0, z1, a, b, out, depth):

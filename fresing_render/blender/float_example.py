@@ -153,7 +153,7 @@ def bumps(scene, things, every: int = 4) -> dict:
     around = float_hits.Around(scene, list(items.values()))
     lead, rest = around.followed()[0], around.rest[next(iter(around.leads.values()))]
     at = np.array(floaters.sea_object().matrix_world.translation, float)
-    hull = around.obstacles({lead.name: np.array([rest])}, 1, 25.0, 0.0, at, [np.array(b[1]) - at[:2] for b in BUMPED],
+    hull = around.obstacles({lead.name: np.array([rest])}, 1000, 25.0, 0.0, at, [np.array(b[1]) - at[:2] for b in BUMPED],
                             -4.0, 4.0, (0.0, 0.0))[0]
     deep, lean, way = 0.0, np.zeros(len(things)), []
     for f in range(scene.frame_start, scene.frame_end + 1, every):

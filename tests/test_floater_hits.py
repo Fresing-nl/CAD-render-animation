@@ -95,6 +95,20 @@ def test_let_go_over_the_quay_it_lies_on_it():
     assert F.euler(q.R[0]) == pytest.approx((0.0, 0.0, 0.0), abs=0.01)
 
 
+def test_a_quay_drawn_as_a_sheet_carries_too():
+    """Only a deck of two triangles and a front wall, no bottom, no back – as the app's own quay is drawn."""
+    P = np.array([(-30, -40, 2), (30, -40, 2), (30, -4, 2), (-30, -4, 2), (-30, -4, -6), (30, -4, -6)], float)
+    T = np.array([(0, 1, 2), (0, 2, 3), (3, 2, 5), (3, 5, 4)])
+    b = F.Bodies([CRATE, CRATE])
+    sim = F.Sim(b, F.Sea())
+    s = sim.start([(0.0, -20.0), (0.0, -3.0)], z=[4.0, 0.0])
+    s.vel[1] = (0.0, -1.5, 0.0)
+    hits = H.Hits(sim, [H.Obstacle("the quay", [(P, T)], (-4.0, 4.0), region=(-25.0, -30.0, 25.0, 10.0))])
+    for q in sim.frames(s, 200, FPS, after=hits):
+        assert (skin(b.size[1], b.cg[1]) @ q.R[1].T + q.pos[1])[:, 1].min() > -4.0 - MOST
+    assert abs(q.pos[0, 2] - (2.0 + 0.55)) < MOST and np.abs(q.vel[0]).max() < 0.05
+
+
 def test_a_dock_basin_stays_open():
     """Four walls round a container: it floats inside (``keep``), and hits them from there."""
     walls = [moved(block_box(20.0, 2.0, 6.0), 0.0, y, -4.0) for y in (-6.0, 6.0)] + \

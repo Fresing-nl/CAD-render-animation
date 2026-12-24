@@ -3086,6 +3086,22 @@
    "code": "25482938ea121067"
   },
   {
+   "id": "scene.float_hits",
+   "title": "Let it float: a boat bumps into containers and rocks one",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails at 9 knots through three floating containers: Build of a 14 s film; her bow pushes the first into the second, nothing lies more than 2 cm in anything, the third only rocks in her waves; without Bumps into things she sails through them. One frame rendered small (processor, draft): judge that the bow touches the first container and neither lies in the other",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_float_hits",
+   "code": "af0b3c96aec76867"
+  },
+  {
    "id": "scene.wake",
    "title": "The wake: live, through a stop, the Trail slider",
    "since": "0.2.659",
@@ -7772,6 +7788,7 @@
   "scene_blur",
   "scene_camera_names",
   "scene_float",
+  "scene_float_hits",
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
@@ -8063,6 +8080,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.float_hits",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
@@ -8631,6 +8649,7 @@
     "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.float",
+    "scene.float_hits",
     "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
@@ -8981,6 +9000,7 @@
     "tour.lay_whole",
     "tour.vessel_work",
     "tour.float_let_go",
+    "tour.float_bumps",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -9338,6 +9358,7 @@
    "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.float",
+   "scene.float_hits",
    "scene.wake",
    "scene.hall",
    "scene.bg_workshop",

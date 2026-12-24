@@ -181,11 +181,13 @@ class Around:
         return out
 
     def obstacles(self, places: dict, frames: int, fps: float, t0: float, at, starts, low: float, high: float,
-                  flow) -> list:
-        """The obstacles, in the sea's coordinates (``at``: its place). ``starts`` (N, 2): where the things begin; ``low``,
-        ``high``: the heights over the water they can reach."""
+                  flow, afloat=None) -> list:
+        """The obstacles, in the sea's coordinates (``at``: its place). ``starts`` (N, 2): where the things begin;
+        ``afloat``: which of them float from the start (None: all); ``low``, ``high``: the heights over the water they can
+        reach."""
         ways = self._ways(places, frames)
         starts = np.asarray(starts, float).reshape(-1, 2)
+        afloat = np.ones(len(starts), bool) if afloat is None else np.asarray(afloat, bool)
         some = [d for d in ways.values() if d is not None]
         fast = max((float(np.abs(np.diff(d[:, :2, 3], axis=0)).max()) * fps for d in some if len(d) > 1), default=0.0)
         reach = (REACH + 1.5 * fast + float(np.hypot(*flow))) * frames / fps + 25.0
@@ -237,7 +239,7 @@ class Around:
                 path = core.Path(P, D[:, :3, :3], fps, t0)
                 band = (low - float(P[:, 2].max()) - 0.5, high - float(P[:, 2].min()) + 0.5)
                 keep = (starts - P[0, :2]) @ D[0, :2, :2]
-            ob = self._made(name, rows, at, band, keep, None if D is not None else reach)
+            ob = self._made(name, rows, at, band, keep, afloat, None if D is not None else reach)
             if ob:
                 made = core.Obstacle.__new__(core.Obstacle)
                 made.__dict__.update(ob.__dict__)
@@ -245,10 +247,10 @@ class Around:
                 out.append(made)
         return out
 
-    def _made(self, name, rows, at, band, keep, reach):
+    def _made(self, name, rows, at, band, keep, afloat, reach):
         # (rounded outwards, so a wave more or less asks for nothing new)
         band = (math.floor(band[0] * 2.0) / 2.0, math.ceil(band[1] * 2.0) / 2.0)
-        key = [name, band, [round(float(v), 3) for v in np.asarray(at).ravel()], np.round(keep, 1).tolist()]
+        key = [name, band, [round(float(v), 3) for v in np.asarray(at).ravel()], np.round(keep, 1).tolist(), afloat.tolist()]
         region = None
         if reach is not None:                                       # (a quay of 3 km: only what is near)
             r = math.ceil(reach / 10.0) * 10.0
@@ -269,7 +271,7 @@ class Around:
                 meshes.append((P @ W[:3, :3].T + W[:3, 3] - at, T))
             if len(_MADE) > 200:
                 _MADE.clear()
-            _MADE[key] = core.Obstacle(name, meshes, band, None, list(keep), region=region)
+            _MADE[key] = core.Obstacle(name, meshes, band, None, list(keep[afloat]), region=region)
         return _MADE[key]
 
 

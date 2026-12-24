@@ -882,7 +882,8 @@ def _work_out(scene, its, bodies, frames: int):
     hits, runs = None, np.abs(ahead).max() > 0.0
     if around is not None:
         low, high = _heights(sea, sim.b, rows, t0)
-        hits = hits_core.Hits(sim, around.obstacles(got, frames, fps, t0, at, xy, low, high, ahead),
+        hits = hits_core.Hits(sim, around.obstacles(got, frames, fps, t0, at, xy, low, high, ahead,
+                                                        [it.start != "RELEASE" for it in its]),
                               [float_hits.shape_of(scene, it, b) for it, b in zip(its, bodies)], flow=ahead,
                               held=hanging if rows else None)
     clock = [t0]

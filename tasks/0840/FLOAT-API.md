@@ -48,7 +48,7 @@ water), `draught`, `freeboard`, `tilt` (it turned over by so much: say so). ~0.1
 (a sunk body then falls for ever). Only the box's 8 corners feel it, so nothing narrower than the body; slopes are felt
 (it slides from 27° on). It is ground, not a wall: a floating container driven end on against a step
 stops there, but what leans on a sharp step rattles – give the floor slopes, no jumps (up to 2.5 : 1 is tried); quay
-walls are 0840c's.
+walls: "Hits" below.
 
 `more`: other waves – a passing ship's (0840c) –, each `fn(x, y, t) -> (height, vx, vy, k)`: at the surface the height
 (m) and the water's level speed (m/s, **without** the current), and `k` (rad/m, 2π / its length): how fast it fades with depth. For one plain
@@ -56,7 +56,8 @@ wave `a·sin(k·s − ω·t)`: speed `a·ω·sin(…)` along s, ω² = 9.81·k. 
 
 **In a current** (task 0866f): `x, y, t` are places in the scene, not in the water. A ship's waves ride on the water, so seen
 from the scene that plain wave is `a·sin(k·s − (ω + k·c)·t)`, c = the current along s; the speed stays `a·ω·sin(…)` with
-the ω in the water. `core/wake`'s passages do this by themselves (`shift_at`). The core follows the change going along
+the ω in the water. Where the water itself runs past the scene (a vessel "Ahead" sails on the spot), `fn.flow` = (x, y)
+m/s says so. `fn.many = True`: the function takes a time per place, which is six times quicker. `core/wake`'s passages do this by themselves (`shift_at`). The core follows the change going along
 with the current, averages the wave over a cell by its `k` and bends it by its `k`, as it does with the sea's own: the
 same wave given either way moves a box the same. So `k` counts for more than the depth: give the wave's own.
 
@@ -70,6 +71,31 @@ same wave given either way moves a box the same. So `k` counts for more than the
 - `sim.step(state, t, dt)` is one step, `sim.clamped` how often the guard (40 m/s, 8 rad/s) held one back: 0 but
   for the smallest and lightest (foam blocks) in a severe storm. `State.take(i)` / `Bodies.take(i)` pick some.
 - `FloatingPointError` names the body whose motion is no longer a number.
+
+## Hits (task 0840c, `core/floater_hits.py`)
+
+    tug = Obstacle("the tug", [(points, triangles)], band=(-3, 5), path=Path(places, turns, fps))
+    hits = Hits(sim, [quay, tug], shapes=[points or None per body], held=fn)
+    for state in sim.frames(start, n, fps, after=hits): …
+    hits.log        # [(t, body, other's name, m/s)]
+    hits.squeezed   # {body: (t, deepest m, names)}: there was no room for it
+    hits.overlapping   # {(name, name)}: they lay in each other at the start and pass through until they are clear
+
+- **Bodies are convex** (the hull of their points, few corners, 4 mm; without points their box). **Obstacles are any mesh**: cut
+  into outlines at the heights the bodies can reach (`band`, m over the still water, in the obstacle's own coordinates), so
+  a flared bow, a cylinder bank or an open dock basin (`keep=` places inside it) are what they are. Gaps narrower than
+  0.5 m are closed. `region` cuts a quay of 3 km down to what is near. A path that tilts is followed; past ~20 degrees the
+  outlines no longer fit.
+- An obstacle moves as its path says, nothing pushes it back. Between bodies momentum is kept to rounding, with the water
+  that moves along (`state.water`).
+- A hit comes back with 0.2 of its speed, friction is 0.4. A body lies at most a few mm in another; where there is no room, the
+  overlap is shared by both sides and nobody gets faster than the fastest there was.
+- `flow`: as `fn.flow` above, for a sea whose vessel sails on the spot.
+
+**A ship's waves** (`core/floater_waves.py`): `Sea(more=ShipWaves(wake.track(…), wake.Hull(length, hb)).parts)` – the waves
+0838 draws, to the last bit. A loaded 20 ft container beside a 32 m tug at 10 knots rolls 4.1 / 3.7 / 1.8 degrees at 15 / 25 / 40 m off
+her line. The study's 7.5 degrees at 25 m came from the wave length that 0838b corrected later: the study's own solver gives
+3.3 with today's.
 
 ## What it cannot do
 
