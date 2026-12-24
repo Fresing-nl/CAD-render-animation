@@ -336,6 +336,9 @@ TRAIN_HEAD = (
 #: liftdrawing and lessoni checks steady and took them out; left: a segfault at teardown (project files) and two
 #: real-app pieces no task has looked at yet
 FLAKY = ("tests/test_project_files.py", "switch", "quiet")
+CLAUDE = "CLAUDE.md"
+CLAUDE_HINT = (" (CLAUDE.md is short since task 0880a: take main's version of it – git checkout --theirs CLAUDE.md – and put "
+               "your own lines into tasks/layout/<task>.md)")
 DOC_PATHS = ("TASKS.md", "tasks/")                # a conflict only here is settled for the task
 VERSION_ONLY = re.compile(r"\d+\.\d+\.\d+\Z")
 
@@ -558,6 +561,11 @@ def _settle_docs(cwd: str, task_side: str = "theirs") -> list[str]:
             fh.write(text)
         git("add", f, cwd=cwd)
     return left
+
+
+def claude_hint(why: str) -> str:
+    """Task 0880a: what a worker sent back for ``CLAUDE.md`` does – its lines have a file of their own now."""
+    return CLAUDE_HINT if CLAUDE in why else ""
 
 
 def _git_path(cwd: str, name: str) -> str:
@@ -1655,7 +1663,7 @@ def _start(env, state, main_sha, now, k, trailer, log, drop=(), note="") -> int:
                 log(f"The train could not be written: {exc}")
             if got:
                 for t_, why in got["back"].items():
-                    back[t_] = f"{why} – merge main into your branch, push, queue again"
+                    back[t_] = f"{why} – merge main into your branch{claude_hint(why)}, push, queue again"
         waits = (got or {}).get("wait") or {}
         lines = _send_back_lines(now, back) + [f"{now} task {t_} waits for the next train: {why}"
                                                for t_, why in waits.items()]
