@@ -134,7 +134,7 @@ mouse shows Blender's wait sign; from the second part on it says what the last o
 - 0859i (own parts) can use `asset_sources` kind "part"; a new kind needs nothing in this task's files.
 
 **Runs on GitHub:** two `[full run]`s: the first (51654773067) was replaced while 142 of its 169 jobs still waited, because two faults were found
-meanwhile (the flat end of a shaft, a cylinder that waited for a third click); the second is 51656197725 (waiting for runners when this was written).
+meanwhile (the flat end of a shaft, a cylinder that waited for a third click); the second, 51656197725, is green at the first try (32 min, runners were scarce).
 **Work:** Opus · Medium, right for it. No subagent (the brief asks for none); the second AI's review follows after the merge.
 
 ---
