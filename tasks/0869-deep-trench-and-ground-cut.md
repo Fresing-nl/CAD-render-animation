@@ -82,3 +82,37 @@ The picture that explains the machine: the earth cut open along the way it goes,
 6. Cycles and EEVEE, the queue and a saved scene give the same picture. **Works on a beach and under the sea** (owner, 23 Dec: the machine drives from the beach into the water): sea and ground cut open together along one plane, water above, layers below, no gap and no flicker where the water line crosses the cut.
 
 **Done when:** three stills and a clip of 5 s for the owner's OK (**"WAITING FOR YOU:"**), then `[full run]` · tour stop, guide.
+
+### Report 0869b (24 Dec 2026) – built; pictures wait for the owner's OK
+
+**What it does** (4 Motion > Look into the ground; the step "Cut the ground" in 6 Animation)
+- Cuts the ground open along the machine's way (also round a bend) or along a line; the opening goes along, stays, or is the whole
+  way. It slides open and shut in a film. As a pit, or with all ground in front taken away.
+- Up to five layers, the slot's mixed soil in another shade, groundwater as a dashed line. A layer's name is its kind of soil.
+- The face stands behind the chain, the guide and every cable, unless a distance is typed.
+- A scale in metres and a depth line that lands on the cable and follows it.
+- Works on a terrain, a beach, the seabed, the bed of Live ground and a workshop floor, with or without live ground.
+
+**How** (tasks/layout/0869b.md): worked out once at Build or at a choice; the objects then follow by geometry nodes. No Python while
+it plays or renders. Nothing but choices is needed again; the drawing objects are saved along and made anew when a choice changes.
+
+**Checked on the 4-core web machine**
+- 16 tests in the app, 12 of the sums. Undo and redo through 7 steps, twice, in the real Blender: each state came back.
+- The opening's whole edge has a wall: 236 pictures, machine straight and turned 30, 45 and 189 degrees, live ground on a terrain.
+- EEVEE and Cycles cut the same shape (one picture of each, 640 px). EEVEE's picture was darker, as its light is elsewhere in the app.
+- One picture of the invented trencher on a terrain with live ground: 96 ms, 19 ms without the cut. On a still terrain 22 ms.
+
+**Faults found on the way, mended**
+- In the first clip two of 126 pictures had a corner of the opening a few cm open: ground of two grid sizes met there. Faces are now
+  split exactly on the edge. Blender's own mesh boolean was tried and lost whole faces of the terrain.
+- A tool whose foot swings back while it is lowered turned the line the wrong way round; the slot read up to 5 cm too shallow.
+- A hall's walls were cut far above the floor.
+
+**Left open**
+- With live ground the view plays at about 10 pictures a second here; not measured on the owner's PC.
+- A plain floor lies at the machine's lowest point, so nothing is dug there: the panel says to make a terrain.
+- 0869a's deep narrow slot (`core/soil.Slot`) has no button in the app yet: a tick in Live ground would do it (0861's lane).
+- The render queue itself was not run with it; saved, opened again and rendered in the background it is the same.
+- A web 3D page shows the machine without the cut ground, and Export says so.
+
+**Still to do after the OK:** `[full run]`, guide picture, queue – only when 0861b is on `main`.
