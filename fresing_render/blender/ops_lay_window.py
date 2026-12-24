@@ -617,7 +617,7 @@ class FRESING_OT_lay_make(_ListButton, bpy.types.Operator):
         if now.says[0]:                             # (its second end: a refusal, or a hold that is gone)
             _say(context, self, f"{text}. {now.says[0]}", "WARNING")
         else:
-            _say(context, self, text)
+            _say(context, self, f"{text}. {now.note}" if now.note else text)
         _redraw()
         if new:
             paths.ask_what_turns(context, item)

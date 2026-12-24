@@ -1997,6 +1997,7 @@ class _Before:
         for j in scene.fresing.joints:
             raw = {k: j[k] for k in ("follows", "couple_table", "couple_ratio", "couple_offset_angle", "couple_offset_dist")
                    if k in j}
+            raw["more"] = joints.more_of(j)              # task 0857b
             table = list(j.motion[joints.TABLE]) if j.motion is not None and joints.TABLE in j.motion else None
             tag = j.motion.get(paths.TAG) if j.motion is not None else None
             self.joints[j.name] = (raw, table, tag, joints.members(j), joints.get_value(j) if j.motion is not None else 0.0)
@@ -2035,11 +2036,14 @@ class _Before:
                     continue
                 if tag is not None:
                     j.motion[paths.TAG] = tag
+                more = raw.pop("more")
                 now = {k: j[k] for k in raw if k in j}
                 have = list(j.motion[joints.TABLE]) if joints.TABLE in j.motion else None
-                if now == raw and have == table and j.get("follows", "") == raw.get("follows", ""):
+                if now == raw and have == table and j.get("follows", "") == raw.get("follows", "") \
+                        and joints.more_of(j) == more:
                     continue
                 joints._drop_table(j)
+                joints.put_more(j, more)
                 joints._set_raw(j, **{"follows": "", "couple_table": "", **raw})
                 if table is not None:
                     from . import idprops

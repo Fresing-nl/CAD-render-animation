@@ -57,7 +57,11 @@ def _check(scene, b) -> str:
     return ""
 
 
-TIME_LINE = OnTimeLine(_role, ("motion",), check=_check)
+def _name(b) -> str:
+    return f"{b.lead} {b.lead_stop or f'{b.lead_to:.0f} %'}" if b.lead and b.lead_use_from else ""
+
+
+TIME_LINE = OnTimeLine(_role, ("motion",), check=_check, name_of=_name)
 
 KINDS = (Kind("LEAD", 15, "Lead motion", "Moves a whole function of the machine – one of its lead motions (Boom up, "
               "Outriggers) – from one slider position to another: every joint in it moves, each in its own part of the "

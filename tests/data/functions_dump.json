@@ -327,6 +327,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -427,6 +428,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.still",
 "scene.surroundings",
 "scene.turntable",
@@ -461,6 +463,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.key_bars",
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
@@ -513,6 +516,7 @@
 "import.step",
 "joints.couplings",
 "joints.find",
+"joints.follow_curve",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -574,6 +578,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -840,6 +845,7 @@
 "joints.cad_position",
 "joints.couplings",
 "joints.find",
+"joints.follow_curve",
 "joints.hover",
 "joints.move",
 "joints.rotate",
@@ -936,6 +942,7 @@
 "animation.finish_in_view",
 "animation.finishing",
 "animation.joint_step",
+"animation.key_bars",
 "animation.labels",
 "animation.lead_motion_step",
 "animation.lift_shares",
@@ -1028,6 +1035,7 @@
 "scene.shapes",
 "scene.shots",
 "scene.shots_film",
+"scene.showroom",
 "scene.start_scene_save",
 "scene.still",
 "scene.surroundings",
@@ -1157,6 +1165,7 @@
 "help.start_here",
 "help.windows",
 "make.parts_list",
+"scene.ship",
 "scene.shots",
 "panel.client_pin"
 ],
@@ -3538,6 +3547,34 @@
 "short": "Couplings"
 },
 {
+"id": "joints.follow_curve",
+"title": "Follow by a curve (cam, Geneva wheel), follow two joints, stop at a limit",
+"family": "motion",
+"panel": "FRESING_PT_joints",
+"fold": "",
+"button": "fresing.joint_by",
+"text": "",
+"prop": "",
+"guide": "follow-curve",
+"tour": [
+"cams"
+],
+"pccheck": [
+"joints.follow_curve"
+],
+"lesson": "",
+"since": "0.2.659",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1200,
+"a driver with a formula per cam, keys for every turn, and none that stops at a limit"
+],
+"headline": false,
+"short": "Follow a curve"
+},
+{
 "id": "joints.move",
 "title": "Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
 "family": "motion",
@@ -4770,9 +4807,62 @@
 ],
 "lesson": "ship_at_sea:4",
 "since": "0.2.127",
+"changed": "0.2.659",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
+"id": "offshore.wake_trail",
+"title": "The trail behind the vessel",
+"family": "offshore",
+"panel": "FRESING_PT_vessel_work",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "trail",
+"guide": "vessel-work-trail",
+"tour": [
+"vessel_work"
+],
+"pccheck": [
+"scene.wake"
+],
+"lesson": "",
+"since": "0.2.659",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
+"headline": false,
+"short": "Trail"
+},
+{
+"id": "offshore.float",
+"title": "Let it float: things ride on the waves",
+"family": "offshore",
+"panel": "FRESING_PT_floaters",
+"fold": "",
+"button": "fresing.float_add",
+"text": "",
+"prop": "",
+"guide": "let-it-float",
+"tour": [
+"float",
+"float_let_go"
+],
+"pccheck": [
+"scene.float"
+],
+"lesson": "",
+"since": "0.2.657",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"key by hand how each thing rises, tilts, turns and drifts on the waves you see, so it neither sinks into them nor hovers over them"
+],
 "headline": false,
 "short": ""
 },
@@ -5452,6 +5542,30 @@
 "short": ""
 },
 {
+"id": "scene.ship",
+"title": "Ship: her paint and set-up, a company scheme, Random",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.ship_random",
+"text": "",
+"prop": "",
+"guide": "ship-setup",
+"tour": [
+"ship_setup"
+],
+"pccheck": [
+"scene.ship_setup"
+],
+"lesson": "",
+"since": "0.2.661",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ship"
+},
+{
 "id": "scene.hall_floor",
 "title": "A hall's floor: Used or Clean",
 "family": "scene",
@@ -5550,6 +5664,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Things around"
+},
+{
+"id": "scene.showroom",
+"title": "Exhibition stand: the machine on a stand in the company's colours, its logo on the wall",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_stand_style",
+"guide": "showroom",
+"tour": [
+"showroom"
+],
+"pccheck": [
+"scene.showroom"
+],
+"lesson": "",
+"since": "0.2.657",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+2400,
+"model an exhibition stand with walls, lights and a logo round a machine"
+],
+"headline": false,
+"short": "Exhibition stand"
 },
 {
 "id": "scene.light",
@@ -9127,6 +9269,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Step bars"
+},
+{
+"id": "animation.key_bars",
+"title": "Poses, cameras and views as keys on the time line",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "bars_view",
+"guide": "keys-on-the-time-line",
+"tour": [
+"key_bars"
+],
+"pccheck": [
+"anim.key_bars"
+],
+"lesson": "",
+"since": "0.2.660",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Time line keys"
 },
 {
 "id": "animation.motor",
