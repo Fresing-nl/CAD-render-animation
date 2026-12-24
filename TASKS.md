@@ -790,7 +790,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | **running** (24 Dec, branch `claude/wonderful-ritchie-o3f36w`) | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | **running** (24 Dec, `claude/relaxed-fermat-q4t2c4`) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
-| 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – after 0866a (built, on its way in: `core/web3d_env.py`) | open – **can start** (0866a is in) |
+| 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – after 0866a (built, on its way in: `core/web3d_env.py`) | running (25 Dec, `claude/epic-feynman-b3s55x`) |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – **can start** once the lead has written its brief (`tasks/0854/STEP-API.md`) | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
