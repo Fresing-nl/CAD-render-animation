@@ -3805,6 +3805,24 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCurvePoint.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCurvePoint.x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCurvePoint.y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCut.color": {
    "default": [
     0.62,
@@ -5464,7 +5482,31 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRJoint.curve": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCurvePoint",
+   "type": "COLLECTION"
+  },
+  "FRJoint.curve_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRJoint.curve_repeat": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRJoint.follows": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRJoint.follows2": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
@@ -5475,6 +5517,12 @@
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRJoint.hold_at_limits": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRJoint.is_motor": {
    "default": false,
@@ -5509,6 +5557,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRJoint.ratio2": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRJoint.role": {
    "default": "NONE",
@@ -9660,6 +9714,16 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.bars_view": {
+   "default": "MOVES",
+   "file": "blender/props.py",
+   "items": {
+    "MOVES": 0,
+    "STATES": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.bounds_max": {
    "default": [
     1.0,
@@ -13391,6 +13455,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRVesselWork.trail": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRVesselWork.trail_from": {
    "default": 0.5,
    "file": "blender/props.py",
@@ -15783,6 +15853,7 @@
     "blender/tagged.py",
     "blender/tour_sets/vessel.py",
     "blender/vessel_work.py",
+    "blender/wake.py",
     "blender/weather_fx.py",
     "blender/weather_look.py",
     "blender/weather_sky.py",
@@ -15938,6 +16009,7 @@
   },
   "fr_finish_set": {
    "files": [
+    "blender/condition.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -16262,6 +16334,7 @@
   },
   "fr_format": {
    "files": [
+    "blender/anim_bars.py",
     "blender/models_listing.py",
     "blender/sea_settings.py",
     "core/compat.py",
@@ -18332,6 +18405,12 @@
    ],
    "kind": "derived"
   },
+  "fr_real_place": {
+   "files": [
+    "blender/place_fetch.py"
+   ],
+   "kind": "choice"
+  },
   "fr_reeved": {
    "files": [
     "blender/lifting_rope.py",
@@ -19984,7 +20063,8 @@
   },
   "fr_wake": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/wake.py"
    ],
    "kind": "derived"
   },
@@ -19994,9 +20074,28 @@
    ],
    "kind": "derived"
   },
+  "fr_wake_map": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wake_node": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wake_tree": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wake_v": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/wake.py"
    ],
    "kind": "derived"
   },
@@ -20298,6 +20397,18 @@
   "fr_with_try": {
    "files": [
     "blender/review_try.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wk_": {
+   "files": [
+    "blender/wake.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wk_film": {
+   "files": [
+    "blender/wake.py"
    ],
    "kind": "derived"
   },

@@ -305,10 +305,11 @@ WEATHER_KEYS = ("enabled", "preset", "hour", "use_date", "day", "latitude", "nor
                 "lightning", "flash_still", "mist", "hail", "heat")
 # task 0299: what a scene saved before these existed means by them (none of it): a start scene puts them back too
 WEATHER_LATER = {"lightning": 0.0, "flash_still": False, "mist": 0.0, "hail": 0.0, "heat": 0.0}
-VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust"}    # (task 0154)
+VESSEL_WORK_NAMES = {"mode": "The vessel", "side": "Push / turn to", "thrust": "Thrust",
+                     "trail": "Trail"}    # (task 0154)
 
 
-VESSEL_WORK_KEYS = ("mode", "side", "thrust")      # what the vessel does (task 0154): saved with the scene
+VESSEL_WORK_KEYS = ("mode", "side", "thrust", "trail")      # what the vessel does (task 0154): saved with the scene
 
 # what Build puts back from the start scene and says so when it differs (task 0160, bug hunt 0147 row 12): the sea,
 # the water and Weather & time (vessel speed included). Key -> its name in a warning.

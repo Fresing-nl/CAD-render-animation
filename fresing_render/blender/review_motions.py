@@ -163,11 +163,12 @@ def carrier(scene, j, motions: dict | None = None):
 
 def _below(scene, j, motions: dict) -> list:
     """The names of the joints ``j`` hangs on: its carriers down to the standing model, and its leaders."""
+    joints = _app()[4]
     out, seen = [], {j.name}
     todo = [j]
     while todo:
         x = todo.pop(0)
-        for y in (carrier(scene, x, motions), scene.fresing.joints.get(x.follows) if x.follows else None):
+        for y in (carrier(scene, x, motions), *(joints.leaders(scene, x))):
             if y is not None and y.name not in seen:
                 seen.add(y.name)
                 out.append(y.name)
@@ -538,7 +539,7 @@ def _state_sig(scene, jname: str) -> tuple:
     return tuple((x.name, round(float(joints.get_value(x)), 6)) for x in scene.fresing.joints
                  if not x.follows and x.name != jname) + \
         tuple((x.name, x.follows, x.frame.parent.name if x.frame is not None and x.frame.parent else "",
-               len(x.members)) for x in scene.fresing.joints) + \
+               len(x.members), *([repr(joints.more_of(x))] if joints.more_of(x) else [])) for x in scene.fresing.joints) + \
         tuple((c.name, round(c.full_stroke, 6), round(c.closed_length, 6)) for c in scene.fresing.cylinders)
 
 
@@ -1169,13 +1170,15 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
     if not j.follows and not motor:
         lim += C.limits_wanted(j.name, j.kind, j.use_limits, lo, hi, [(w, v, _thing(scene, st)) for w, v, st in asks])
     if j.follows:
-        top, f = joints.chain_map(scene, j)
-        if top is None:
+        tops, why = joints.tops(scene, j), joints.cannot(scene, j)
+        if tops and why:                                       # task 0857b
+            out.append(C.check("against", C.PROBLEM, f"'{j.name}' follows {joints.leader_words(j)}: {why}"))
+        elif not tops or not joints.has_more(scene, j) and joints.chain_map(scene, j)[0] is None:
             out.append(C.check("against", C.PROBLEM, f"'{j.name}' follows '{j.follows}', which is no longer in the "
                                                      "project (or the chain of followers loops): it does not move"))
-        elif top.use_limits:
-            a, b = joints.limits(top)
-            lim += C.follower_limits(j.name, j.kind, j.use_limits, lo, hi, (float(f(a)), float(f(b))))
+        elif any(t.use_limits for t in tops) and not joints.holds(j):
+            lim += C.follower_limits(j.name, j.kind, j.use_limits, lo, hi, joints.reach_of(
+                scene, j, {t.name: joints.limits(t) for t in tops if t.use_limits}))
         for w, _v, st in asks:
             if st["kind"] == "step":
                 out.append(C.against_follower(w, j.name, j.follows, _thing(scene, st)))
@@ -1268,10 +1271,10 @@ def _driver(scene, j):
     if not j.follows:
         return j
     try:
-        top, _f = _app()[4].chain_map(scene, j)
+        tops = _app()[4].tops(scene, j)
     except Exception:  # noqa: BLE001 – a broken chain: the joint itself
-        top = None
-    return top if top is not None else j
+        tops = []
+    return tops[0] if tops else j
 
 
 def _mechanism_checks(scene, m, deep, geo) -> list:
@@ -1597,6 +1600,17 @@ def _joint_on(scene, j) -> list:
                                     bool(j.is_motor)]]
 
 
+def _more_print(scene, j) -> list:
+    """A curve, a second leader, a stop (task 0857b), the second leader by its id; nothing for a joint without them, so
+    the prints of older marks stay as they are."""
+    joints = _app()[4]
+    more = joints.more_of(j) if j.follows else {}
+    if more.get("follows2"):
+        two = scene.fresing.joints.get(j.follows2)
+        more["follows2"] = (R.id_of("joint", two) or two.name) if two is not None else j.follows2
+    return [more] if more else []
+
+
 def _uid(ob) -> str:
     return str(ob.get("fr_uid") or "@" + ob.name)
 
@@ -1620,7 +1634,8 @@ def print_inputs(scene, step: dict, kids: dict | None = None) -> dict:
         return {"kind": "joint", "axis": _axis_print(scene, j),
                 "limits": [bool(j.use_limits), j.rot_min, j.rot_max, j.slide_min, j.slide_max, bool(j.is_motor)],
                 "follows": [(R.id_of("joint", lead) or lead.name) if lead is not None else j.follows,
-                            j.couple_ratio, j.couple_offset_angle, j.couple_offset_dist, j.couple_table],
+                            j.couple_ratio, j.couple_offset_angle, j.couple_offset_dist, j.couple_table,
+                            *_more_print(scene, j)],
                 "parts": sorted(_uid(m) for m in joints.members(j)),
                 "places": _places(joints.members(j), kids), "below": below,
                 "on": _joint_on(scene, lead)}
@@ -1701,8 +1716,8 @@ def mark_checked(scene, step: dict, store=None) -> dict:
     give = R.may_write()
     if give and r is not None:
         if step["kind"] in ("joint", "coupling"):
-            if r.follows and joints.leader(scene, r) is not None:
-                R.give_id(scene, "joint", joints.leader(scene, r))
+            for lead in joints.leaders(scene, r):
+                R.give_id(scene, "joint", lead)
             x = carrier(scene, r)
             while x is not None:
                 R.give_id(scene, "joint", x)

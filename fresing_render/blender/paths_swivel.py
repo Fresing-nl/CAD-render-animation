@@ -228,7 +228,8 @@ def _put_aside(scene, j) -> None:
     """The swivel stops following its leader for the Build; what it followed is remembered on its motion empty."""
     if not j.follows or WAS in j.motion:
         return
-    j.motion[WAS] = json.dumps({"follows": j.follows, "ratio": float(j.couple_ratio), "offset": joints.offset(j)})
+    j.motion[WAS] = json.dumps({"follows": j.follows, "ratio": float(j.couple_ratio), "offset": joints.offset(j),
+                                **({"more": joints.more_of(j)} if joints.more_of(j) else {})})
     joints._free(scene, j)                      # (not set_follows: that would take the Build's keys off)
 
 
@@ -391,6 +392,9 @@ def after_clear(scene) -> None:
                 if j is not None and joints.find(scene, d.get("follows", "")) is not None:
                     try:
                         joints.set_follows(scene, j, d["follows"], ratio=d.get("ratio"), offset_value=d.get("offset"))
+                        if d.get("more"):                   # task 0857b
+                            joints.put_more(joints.find(scene, name), d["more"])
+                            joints.write_coupling(scene, joints.find(scene, name))
                     except RuntimeError as exc:
                         print(f"Fresing Render: swivel '{name}' could not follow '{d['follows']}' again:", exc)
         live(scene)
