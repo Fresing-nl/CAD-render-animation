@@ -88,6 +88,11 @@ def with_numbers(kind, start, **kw):
     return P.to_class(kind, v, "X")
 
 
+def ball_class():
+    """A loader crane whose rope runs in one fall (none of the 12 since task 0833e)."""
+    return with_numbers("KB", "KB-20", hook_falls=1)
+
+
 # --- the 12 classes -------------------------------------------------------------------------------------------------
 
 def test_centres_of_gravity_are_the_fixed_numbers():
@@ -115,7 +120,7 @@ def test_a_class_s_hook_block(name):
     names = [p.name for p, _m in rows]
     good(rows, name)
     # the right hook for the load: one fall a ball, a heavy crane a double hook
-    assert s.kind == ("ball" if falls == 1 else "double" if c.rated >= H.DOUBLE_FROM else "single"), name
+    assert s.kind == ("ball" if falls == 1 else "double" if E.hook_blocks(c)[0]["wll"] >= H.DOUBLE_FROM else "single"), name
     assert "HOOK BLOCK HOOK" in names and "HOOK BLOCK" in names        # the names the app and older projects look for
     assert names.count("HOOK LATCH") == (2 if s.kind == "double" else 1)
     assert names.count("BLOCK SHEAVE") == (0 if falls == 1 else RV.sheaves_for(falls)[1])
@@ -232,7 +237,7 @@ def test_the_fixed_end_sits_where_the_rope_ends():
     assert lo[0][0] - 1 <= -s.head_r <= hi[0][0] + 1
     y = (s.heads + 1) / 2 * s.head_pitch
     assert lo[0][1] - 1 <= y <= hi[0][1] + 1
-    assert H.fixed_point(H.spec_of(C.CLASSES["KB-20"])) == []            # one fall: the rope ends at the ball
+    assert H.fixed_point(H.spec_of(ball_class())) == []                  # one fall: the rope ends at the ball
 
 
 # --- the detail kit ---------------------------------------------------------------------------------------------------
@@ -307,6 +312,7 @@ def test_the_kit_s_names_keep_their_look():
     parts = {p.name: (p, "SUPERSTRUCTURE.ASM") for f in KIT.values() for p in f(1.0, False)}
     parts.update({p.name: (p, "HOOK BLOCK.ASM") for s in ("AT-40", "CC-300", "KB-50")
                   for p, _m in H.block(H.spec_of(C.CLASSES[s]))})
+    parts.update({p.name: (p, "HOOK BLOCK.ASM") for p, _m in H.block(H.spec_of(ball_class()))})
     got = {n: look(*x) for n, x in parts.items()}
     for n in ("BLOCK SHEAVE CHEEKS", "WINCH LINE WEIGHT", "HOIST WINCH STAND", "HANDRAIL", "BLOCK WARNING LABEL", "LADDER",
               "CRANE CAB", "MIRROR", "WORK LAMP", "BEACON", "BLOCK NAMEPLATE", "BLOCK NAMEPLATE TEXT"):

@@ -5758,6 +5758,11 @@ def _boom_set(self, value):
             return
 
 
+def _lift_hook_changed(self, context):
+    from . import lifting_hook_choice
+    lifting_hook_choice.choice_changed(self, context)
+
+
 class FRLiftCrane(bpy.types.PropertyGroup):
     """A crane placed from the lifting equipment library."""
     item_path: StringProperty(description="The equipment file the crane was placed from")
@@ -5795,6 +5800,16 @@ class FRLiftCrane(bpy.types.PropertyGroup):
     falls: IntProperty(default=0, description="The falls (parts of line) the rope was reeved in")
     rope_objects: CollectionProperty(type=FRObjectRef, description="What Reeve the rope made: the rope, the sheaves, "
                                                                    "the drum")
+    hook_choice: EnumProperty(
+        name="Hook", items=(("AUTO", "By the load", "The hook on the rope while the winch can lift the load with it, else the "
+                                                    "hook fixed to the boom's end"),
+                            ("ROPE", "On the rope", "The rope's own hook: it goes up and down, and carries what its falls lift"),
+                            ("FIXED", "Fixed", "The hook fixed to the boom's end: it carries the chart's largest loads, and only "
+                                               "the boom moves it")),
+        default="AUTO", update=_lift_hook_changed,
+        description="A loader crane has two hooks. By the load picks one at Above the load, Hook to here and the lift path; the "
+                    "fixed one lies on the truck while the rope's hook is in use")
+    hook_fixed: BoolProperty(default=False, description="The hook fixed to the boom's end is in use (else the rope's hook)")
 
 
 def _lift_rig_changed(self, context):
@@ -6214,7 +6229,7 @@ class FRCraneSetup(bpy.types.PropertyGroup):
     hook_set: BoolProperty(default=False, description="The hook point is set")
     hook_part: StringProperty(name="Hook block", default="",
                               description="The hook block's sub-assembly (or part), by name")
-    falls: IntProperty(name="Falls", default=1, min=1, max=40,
+    falls: IntProperty(name="Falls", default=1, min=1, max=64,
                        description="How many falls of rope the hook block hangs on (stored; drawing them comes "
                                    "later)")
     rope_part: StringProperty(name="Rope", default="",

@@ -48,7 +48,7 @@ MADE = {
 
 # the old maker's centres of gravity of the crane ``random.Random(5000)`` gives, in m
 OLD_COGS = {"truck": [0.904, 0.009, 1.297], "column": [0.182, 0.0, 2.172], "main_boom": [2.158, 0.0, 4.06],
-            "outer_boom": [5.11, 0.0, 4.319], "hook_block": [6.827, 0.0, 2.896]}
+            "outer_boom": [5.11, 0.0, 4.319], "hook_block": [6.830, 0.0, 2.901]}      # (its hook hangs on a drawn sheave: task 0833e)
 
 
 def parts(root) -> list:

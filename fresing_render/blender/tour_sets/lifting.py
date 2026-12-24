@@ -52,7 +52,7 @@ def build_lifting(b: Build):
     _camera(b, LIFT_VIEW, "Tour lifting hook", lens=35.0, points=_lifting_points(sc, LIFT_LOAD))
     _shot(b, "@lifting_hook")
     # task 0232: the rigging – the skid on a 4-leg chain set (its CoG off the middle: it tilts, the legs nearest the
-    # CoG carry most), the empty container on the LF-20 lifting frame; the AT-40's rope reeved in its 4 falls
+    # CoG carry most), the empty container on the LF-20 lifting frame; the AT-40's rope reeved in its 10 falls
     ct = _container_load(b)
     sc.fresing.lifting.load_index = 0
     _rig_up(sc, ld, ct)
@@ -489,9 +489,9 @@ stop("lifting_hook", MOTION, "lifting", "Lifting: Hook to here, crane use",
      "Above the skid: the AT-40 slewed, luffed and telescoped so its hook block hangs plumb 2 m above the skid's "
      "top, over the CoG. Hook & capacity shows the radius, the hook height, the boom, the chart row (next longer "
      "radius), the gross load (6 t + the rigging picked for it + the 0.45 t hook block), the crane use in % with "
-     "'Within entered limits' and the hoist line pull on its 4 falls. Boom length above the buttons says 'Shortest "
+     "'Within entered limits' and the hoist line pull on its 10 falls. Boom length above the buttons says 'Shortest "
      "that reaches'; its list offers the chart's boom lengths to keep for the plan.",
-     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="0.2.369", check=_check_lifting_hook,
+     where="8 Lifting plan > Hook & capacity", since="0.2.156", changed="next", check=_check_lifting_hook,
      setup=_lift_rest, models=ALL, order=780)
 
 stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
@@ -499,10 +499,10 @@ stop("lifting_rig", MOTION, "lifting", "Lifting: skid on a 4-leg sling",
      "padeye – found by their names). Its CoG is off the middle (pump and motor on one side), so it hangs tilted a "
      "few degrees with the CoG straight under the hook; 8 Lifting plan > Rigging lists each leg's angle and force – "
      "the legs nearest the CoG carry most – and the checks: sling legs (two legs carry, C3) and each shackle (C4). "
-     "The hoist rope runs in its 4 falls over 2 head and 2 block sheaves to the winch drum. Go close to the hook: a "
+     "The hoist rope runs in its 10 falls over 5 head and 5 block sheaves to the winch drum. Go close to the hook: a "
      "master link hangs in it, round its steel, with two links that take two chains each; each chain ends in the bow of "
      "its shackle.",
-     where="8 Lifting plan > Rigging", since="0.2.192", changed="0.2.650", check=_check_lifting_rig, setup=_lift_rig,
+     where="8 Lifting plan > Rigging", since="0.2.192", changed="next", check=_check_lifting_rig, setup=_lift_rig,
      models=ALL, order=790)
 
 stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",
