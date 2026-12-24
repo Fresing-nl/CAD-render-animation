@@ -91,10 +91,55 @@ Parts without a section below are briefed by the lead when they can start; the s
 
 # 0854d – Round arcs as curves
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/epic-dirac-coyjl6`
 **Area:** `core/camera_path.py` (`Path` ends, `fit_index`), the make-curve call in `blender/camera_path.py`, `tests/test_camera_path_curve.py`
 
 Today "Make it a curve" on a whole turn is 2.4 % out of round: 5.7 m on the 130 m ship. A point every 30° and end directions along the arc; at most 0.5 % out of round for 90°, 180°, 270° and 360°. A curve already made by the user never changes by itself.
+
+## Report 0854d (24 Dec 2026)
+
+**What changed:** Make it a curve looks whether the camera goes round in an arc – an Orbit, but also a ride on a swinging
+boom. An arc gets a point every 30° or a little less, evenly spread, and both ends leave the way the arc goes. Everything
+else is fitted as before.
+
+**Measured** (the curve itself, 4-core web machine; an Orbit with slow start and stop, 236 m from the middle – my choice for
+a 130 m ship)
+
+| Turn | Before | Now |
+| --- | --- | --- |
+| 90° | 6 points, 0.76 %, 1.8 m | 4 points, 0.17 %, 0.4 m |
+| 180° | 8 points, 1.5 %, 3.5 m | 7 points, 0.17 %, 0.4 m |
+| 270° | 10 points, 2.2 %, 5.1 m | 10 points, 0.17 %, 0.4 m |
+| 360° | 7 points, 3.1 %, 7.4 m | 13 points, 0.17 %, 0.4 m |
+
+Asked: at most 0.5 %. In Blender on the test crane, on the built keys: under 0.2 % for 90, −180, 270, 359 and 360°.
+
+- **A curve made before stays as it was:** the round ends are a mark on the step (`FRAnimBlock.path_round`, a new saved
+  choice, off by default) that only Make it a curve sets. No button. "Make path from saved cameras" and "Clear path"
+  take it off.
+- The ends follow the first three and the last three points, so they stay right when a point is dragged.
+- Two turns get 25 points (before: 16 at most, 6 – 10 % out of round).
+- **Changed on purpose:** an Orbit of 359° became a Closed loop; it now stays open and ends where it ended. Closing it
+  squeezed its last piece (1.4 % out of round).
+- **Fixed along the way:** a copied Fly a path step lost the zoom and the roll of its points.
+
+**Tested:** `tests/test_camera_path_curve.py` (27 new cases), PC-check line `camera.curve` now also checks the roundness,
+real app `cameracurve` 16 / 16 locally. Together with 0854b (merged on trial only): both tasks' tests green, without
+0854b's long ones. Guide, function list and `changes/0854d.md` done. The tour stop "The camera flies a curve" is unchanged:
+it flies three points, not an arc. Independent tester: none; the second AI's review follows the merge.
+
+**Not done – for the lead**
+- **Make it a curve for a ready-made move.** 0854b's report leaves it to 0854d; this brief does not name it, and 0854b was
+  not on `main` yet. Proposal: with 0854e, which owns those files next. The round part is ready (`P.arc_places` works on
+  any places). Still to solve: the move's own lens (a curve with one lens all the way takes the start camera's), the
+  framing of a 1:1 / 4:5 / 9:16 film (only done while the film has a ready-made step), a move that goes along with its part, the last frame of a Loop, and where it looks (Hero and Crane look
+  above or below the middle; Slide straight ahead has no match under Look).
+- **Seen in the code, not fixed:** Esc in Edit in the view puts the points back without their zoom and roll
+  (`camera_path.snapshot` keeps the places only).
+
+**GitHub:** `[full run]` 51650822385 (one code push; result below when it has finished).
+
+**Model and effort:** Opus · Medium – right.
 
 ---
 
