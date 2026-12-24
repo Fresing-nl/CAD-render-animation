@@ -16,7 +16,7 @@ task 0863e · claude/quirky-meitner-ixrqe1 · 83c0abb18a1705ddf2eb13358993603cbd
 
 ## On the train
 
-train 0.2.661 · train/0.2.661 · 0484d1ffdcf208c7d082381c7efa9ca1435037ed · tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c · started 24 Dec 00:49
+train 0.2.661 · train/0.2.661 · 0484d1ffdcf208c7d082381c7efa9ca1435037ed · tasks 0869a, 0837b, 0873b, 0834c, 0868b, 0870c · started 24 Dec 00:49 · re-runs 1
 task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
 task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
 task 0873b · claude/kind-galileo-g1rgsh · ded6c73bccf83b1d67acc604e2722f4a3224ef45 · run 51453699642 · no version · queued 24 Dec 00:23
