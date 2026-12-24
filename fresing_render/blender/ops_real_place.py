@@ -151,8 +151,15 @@ def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
 
 
 def _is_cover(path: str) -> bool:
-    """A land-cover file (whole numbers of 8 bits) or heights (everything finer)."""
+    """A land-cover file (whole numbers of 8 bits) or heights (everything finer; a broken file too: its reader says so)."""
     import struct
+    try:
+        return _bits_are_8(path, struct)
+    except (struct.error, OverflowError):
+        return False
+
+
+def _bits_are_8(path: str, struct) -> bool:
     with open(path, "rb") as f:
         head = f.read(16)
         if len(head) < 8 or head[:2] not in (b"II", b"MM"):
@@ -305,6 +312,8 @@ def drop(scene) -> str:
         st["frame"] = place_picture.Frame(0.0, 0.0, pic.square.width, pic.square.depth)
         return str(ex)
     set_square(scene, sq)
+    if (f.x, f.y) != (0.0, 0.0):                              # (the pasted link is another spot now)
+        scene.fresing.maker["place_text"] = geo.in_words(round(sq.lat, 6), round(sq.lon, 6))
     st["sure"] = []
     return ""
 
@@ -369,7 +378,8 @@ def _made(j, then=None) -> None:
         if maker_window.window() is not None:
             ops_maker_terrain.frame_on_terrain(scene)
         ops_panels.undo_step("Make the real place")
-        maker_window.say("The place is made: " + j.result["words"])
+        maker_window.say("The place is made: " + j.result["words"]
+                         + (" · " + MP.BUILD_OFF if MP.BUILD_OFF in j.result["notes"] else ""))
     if then:
         then(j)
 
@@ -597,6 +607,7 @@ class FRESING_OT_place_cancel(_Op, bpy.types.Operator):
     """Stops at once. What was fetched before stays, and nothing in the project changes"""
     bl_idname = "fresing.place_cancel"
     bl_label = "Cancel"
+    fr_client_view = "only stops what runs: nothing in the project changes"
 
     def execute(self, context):
         if not (F.cancel() if F.busy() else MP.cancel()):
@@ -935,6 +946,8 @@ def _on_undo(*_args) -> None:
         said = F.said(s)
         if st["kept"] is not None and (not said or said["square"] != st["kept"].square):
             st.update(kept=None, looked=False, pic=None, tex=None, view=False)
+        elif st["kept"] is None and said:                     # (a redo brought it back)
+            st["looked"] = False
 
 
 CLASSES = (FRESING_OT_place_page, FRESING_OT_place_paste, FRESING_OT_place_choose, FRESING_OT_place_get, FRESING_OT_place_files,

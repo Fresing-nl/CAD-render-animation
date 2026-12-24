@@ -179,8 +179,8 @@ def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
     if making:
         j = MP.job()
         _progress(col, j.words, j.share)
-        ui.hint(col, context, "You can go on in the main window. Ctrl+Z and saving wait until it is done." if not j.putting else
-                "Nearly there: the pieces are put down.")
+        ui.hint(col, context, "You can go on in the main window meanwhile." if not j.putting else
+                "Nearly there: the pieces are put down. Saving now would stop it.")
         return
     col.enabled = not fetching
     col.prop(mk, "place_country")

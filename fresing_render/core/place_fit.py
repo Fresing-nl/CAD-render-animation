@@ -57,11 +57,7 @@ class Ready:
 def country_at(lat: float, lon: float) -> str:
     """The country whose crossings and signs a place gets by itself: the Netherlands, else plain ("") – a wrong country's
     signs are worse than none, and one click in step Roads picks another."""
-    try:
-        place_nl.plan(lat, lon, 1000.0)
-        return "NL"
-    except (place_nl.CoastError, ValueError):
-        return ""
+    return "NL" if place_nl.inside(lat, lon) else ""
 
 
 def region_of(lat: float, lon: float) -> tuple:
@@ -237,8 +233,8 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
 
 
 def dry_spot(pl, water, x: float, y: float, r: float):
-    """The nearest point to (``x``, ``y``) with dry ground ``r`` m round it, or None: it is dry there, or there is no such
-    ground. ``water`` = ``water.Water`` of the place."""
+    """The nearest point to (``x``, ``y``) with dry ground ``r`` m round it; None: it is dry there; False: there is water
+    there and no such ground. ``water`` = ``water.Water`` of the place."""
     t = pl.terrain
     wet = np.zeros(t.h.shape, bool) if pl.sea is None else t.h < pl.sea + FREE
     for b in water.bodies:
@@ -248,16 +244,32 @@ def dry_spot(pl, water, x: float, y: float, r: float):
     k = max(1, int(math.ceil(r / t.step)))
     c = np.pad(np.cumsum(np.cumsum(wet, 0, dtype=np.int64), 1), ((1, 0), (1, 0)))
     ny, nx = wet.shape
+    i, j = int(round((x - t.origin[0]) / t.step)), int(round((y - t.origin[1]) / t.step))
+    none = False if 0 <= i < nx and 0 <= j < ny and wet[j, i] else None
     if min(ny, nx) <= 2 * k + 1:
-        return None
+        return none
     n = c[2 * k + 1:, 2 * k + 1:] - c[:-2 * k - 1, 2 * k + 1:] - c[2 * k + 1:, :-2 * k - 1] + c[:-2 * k - 1, :-2 * k - 1]
     J, I = np.nonzero(n == 0)                                # (whole squares of dry points, by their lower left corner)
     if not len(J):
-        return None
+        return none
     X, Y = t.origin[0] + (I + k) * t.step, t.origin[1] + (J + k) * t.step
     d = np.hypot(X - x, Y - y)
     i = int(d.argmin())
     return None if d[i] < 1.5 * t.step else (float(X[i]), float(Y[i]))
+
+
+def _some(n: int, what: str) -> str:
+    """"1 street shorter than …", "3 streets shorter than …"."""
+    if n != 1:
+        return f"{n:,} {what}"
+    if what.startswith("the rails"):
+        return what
+    for many, one in (("streets ", "street "), ("buildings ", "building "), ("waters ", "water "), ("single trees ", "single tree "),
+                      ("tunnels", "tunnel"), ("fences and walls", "fence or wall")):
+        if what.startswith(many):
+            what = one + what[len(many):]
+            break
+    return f"1 {what}"
 
 
 def missing(pl) -> list:
@@ -269,7 +281,7 @@ def missing(pl) -> list:
         out.append(f"{plural(len(pl.tunnels), 'tunnel')} left out")
     if pl.left_out:
         rows = sorted(pl.left_out.items(), key=lambda kv: -kv[1][0])
-        out.append("Not made: " + ", ".join(f"{n} {what}" if n else what for what, (n, _m) in rows[:8])
+        out.append("Not made: " + ", ".join(_some(n, what) if n else what for what, (n, _m) in rows[:8])
                    + (" …" if len(rows) > 8 else ""))
     guessed = len({f.piece for f in pl.facts if f.what == "height" and f.source == "guess"})
     if guessed:
@@ -293,7 +305,7 @@ def _plain(v):
     return v
 
 
-def stamp(t: T.Terrain | None, layers, ws) -> dict:
+def stamp(t: T.Terrain | None, layers, ws, region: str = "") -> dict:
     """What stands, in a few numbers: per stamp and building one, the ground's own heights and paint one each."""
     d: dict = {"stamps": {}, "rooms": {}, "ground": 0, "paint": 0, "plants": 0}
     if t is not None:
@@ -302,8 +314,11 @@ def stamp(t: T.Terrain | None, layers, ws) -> dict:
                 continue
             d["stamps"][st.id] = _crc(_plain(st.to_data()))
         d["ground"] = _crc(np.round(np.asarray(t.base, np.float32), 3).tobytes())
-        d["paint"] = _crc(np.round(np.asarray(t.paint, np.float32), 2).tobytes())
-    d["plants"] = _crc(_plain([vars(ly) for ly in layers or ()]))
+        d["paint"] = _crc((np.round(np.asarray(t.paint, np.float32), 2).tobytes(),
+                           _plain([(s.kind, s.look) for s in t.slots])))
+    # (where each kind of plant was painted or erased: a painted part of nothing at all is as good as none)
+    painted = {k: _crc(np.round(np.asarray(a, np.float32), 2).tobytes()) for k, a in t.channels.items() if a.any()} if t else {}
+    d["plants"] = _crc(_plain([[vars(ly) for ly in layers or ()], sorted(painted.items()), region or ""]))
     if ws is not None:
         nodes = {k: tuple(round(float(c), 3) for c in p) for k, p in ws.nodes.items()}
         walls = {}
@@ -314,7 +329,14 @@ def stamp(t: T.Terrain | None, layers, ws) -> dict:
                                      tuple(nodes.get(n) for n in r.nodes)))
         d["openings"] = _crc(_plain([vars(o) for o in ws.openings]))
         d["walls"] = _crc(_plain([vars(w) for w in ws.walls]))
+        for what, _words in ADDED:
+            d[what] = _crc(_plain([v if isinstance(v, dict) else vars(v) for v in getattr(ws, what)]))
+        d["weather"] = ws.weather
     return d
+
+
+ADDED = (("columns", "columns"), ("mezzanines", "mezzanines"), ("cranes", "cranes"), ("markings", "floor markings"),
+         ("yards", "yards"))                              # what a user adds to a workshop: its field, its word
 
 
 def changed(was: dict, now: dict) -> list:
@@ -328,8 +350,11 @@ def changed(was: dict, now: dict) -> list:
     n = sum(1 for k in a.keys() | b.keys() if a.get(k) != b.get(k))
     if n:
         out.append(plural(n, "building"))
-    elif was.get("openings") != now.get("openings") or was.get("walls") != now.get("walls"):
-        out.append("walls, doors or windows")
+    if was.get("openings") != now.get("openings") or was.get("walls") != now.get("walls") and not n:
+        out.append("walls, doors or windows")                 # (a building taken away takes its walls along)
+    out += [words for what, words in ADDED if was.get(what) != now.get(what)]
+    if was.get("weather") != now.get("weather"):
+        out.append("the age of the buildings")
     if was.get("ground") != now.get("ground"):
         out.append("the shape of the ground")
     if was.get("paint") != now.get("paint"):

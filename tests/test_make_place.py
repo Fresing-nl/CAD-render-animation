@@ -12,7 +12,7 @@ import pytest
 import fresing_render
 from fresing_render.blender import make_place as MP, maker_roads as MR, maker_scatter as MS, maker_site, maker_terrain as MT, maker_water
 from fresing_render.blender import maker_workshop as MW, ops_real_place as OP, place_fetch as F, queue, surroundings
-from fresing_render.core import mapdata, place_store as P, real_place, terrain as T
+from fresing_render.core import mapdata, place_fit as PF, place_store as P, real_place, terrain as T
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -51,7 +51,7 @@ def make(name="village", side=200.0, **more):
 
 
 def kinds():
-    return {k: len(getattr(bpy.data, k)) for k in ("objects", "meshes", "collections", "scenes")}
+    return {k: len(getattr(bpy.data, k)) for k in ("objects", "meshes", "collections", "scenes", "materials", "node_groups", "images")}
 
 
 def test_a_place_is_the_outdoor_tabs_own_pieces():
@@ -88,7 +88,7 @@ def test_cancel_at_every_stage_leaves_the_project_as_it_was(when):
     assert MP.cancel() and j.state == "stopped" and not MP.busy() and queue.busy_job(sc) == ""
     j._thread.join(30)
     now = kinds()
-    assert {k: now[k] for k in ("objects", "scenes")} == {k: before[k] for k in ("objects", "scenes")}
+    assert now == before
     assert {o.name for o in bpy.data.objects} == names and MT.collection(sc) is None and not MP.made(sc)
     assert make()["words"]                                    # and it can be made after that
 
@@ -268,3 +268,139 @@ def test_no_place_is_kept_outside_the_project(tmp_path):
     for p in cfg.glob("*.json") if cfg.exists() else ():
         assert "44.0" not in p.read_text(encoding="utf-8", errors="ignore")
     assert not (tmp_path / "yes.json").exists() or "44" not in json.dumps((tmp_path / "yes.json").read_text())
+
+
+# ---- what the independent tester found (task 0863c) ----------------------------------------------------------------------
+
+def crane():
+    bpy.ops.fresing.import_step(filepath=str(ROOT / "tests" / "data" / "test_crane_a.step"), quality="draft")
+    return OP.machines(scene())[0]
+
+
+def test_every_own_change_is_named_before_a_place_is_made_again():
+    sc = scene()
+    make()
+    ws = MW.get(sc)
+    t = MT.current(sc)
+    was = MP.made(sc)["stamp"]
+
+    def said(change, back):
+        change()
+        got = PF.changed(was, MP._stamp(sc))
+        back()
+        assert PF.changed(was, MP._stamp(sc)) == [], got
+        return got
+    ly = next(x for x in MS.layers(sc) if x.channel in t.channels)
+    keep = t.channels[ly.channel].copy()
+    assert said(lambda: t.channels[ly.channel].__iadd__(0.5), lambda: t.channels[ly.channel].__setitem__(..., keep)) == ["the plants"]
+    for what, words in PF.ADDED:
+        assert said(lambda: getattr(ws, what).append({"id": "x1"}), getattr(ws, what).pop) == [words], what
+    slot = t.slots[2]
+    assert said(lambda: t.slots.__setitem__(2, T.Slot("snow" if slot.kind != "snow" else "mud", "", "x")),
+                lambda: t.slots.__setitem__(2, slot)) == ["the painted ground"]
+    old = ws.weather
+    assert said(lambda: setattr(ws, "weather", "old"), lambda: setattr(ws, "weather", old)) == ["the age of the buildings"]
+
+
+def test_a_hidden_machine_is_left_alone_and_the_place_is_whole():
+    from fresing_render.blender import build
+    sc, root = scene(), crane()
+    for p in list(build.iter_parts(sc)):
+        p.hide_set(True)
+        p.hide_viewport = p.hide_render = True
+    before = root.matrix_world.copy()
+    got = make()
+    assert MP.stands(sc) and MP.credit(sc) == CREDIT and root.matrix_world == before
+    assert any("hidden" in n for n in MP.made(sc)["notes"]) and not [w for w in got["warnings"] if "could not" in w]
+
+
+def test_a_file_that_cannot_be_opened_leaves_nothing_half_made(tmp_path):
+    before = kinds()
+    j = MP.start(scene(), lambda: small("village", 200.0), P.Square.of(TP.LAT, TP.LON, 200.0))
+    j._thread.join()
+    while j.running and not (j.putting and j.share > 0.7):
+        MP.step(j)
+    assert MP._builders()
+    with pytest.raises(RuntimeError):
+        bpy.ops.wm.open_mainfile(filepath=str(tmp_path / "nothing.blend"))
+    assert kinds() == before and not MP._builders() and not MP.busy() and "Make again" in MP.job().error
+
+
+def test_the_client_view_stops_a_place_being_made(monkeypatch):
+    before = kinds()
+    j = MP.start(scene(), lambda: small("village", 200.0), P.Square.of(TP.LAT, TP.LON, 200.0))
+    j._thread.join()
+    while j.running and not (j.putting and j.share > 0.6):
+        MP.step(j)
+    monkeypatch.setattr(MW, "locked", lambda _s: True)
+    MP.step(j)
+    assert j.state == "stopped" and "Client view" in j.error and kinds() == before
+
+
+def test_a_redo_brings_the_fetched_map_back(monkeypatch):
+    sc = scene()
+    st = OP.state(sc)
+    st.update(kept=None, looked=True)
+    monkeypatch.setattr(OP.F, "said", lambda _s: {"square": P.Square.of(TP.LAT, TP.LON, 200.0)})
+    OP._on_undo()
+    assert st["looked"] is False
+
+
+def test_the_users_own_stamp_comes_back_whole():
+    sc = scene()
+    r = sc.render
+    r.use_stamp, r.use_stamp_note, r.stamp_note_text, r.stamp_font_size, r.use_stamp_date = True, True, "Concept 12", 21, True
+    make()
+    MP.sign(sc)
+    assert r.stamp_note_text.strip().startswith("Concept 12\n") and "OpenStreetMap" in r.stamp_note_text
+    MT.remove(sc)
+    MS_coll = MS.collection(sc)
+    if MS_coll is not None:
+        MP._drop_collections([MS_coll])
+    MW.remove(sc)
+    MP.sign(sc)
+    assert (r.use_stamp, r.use_stamp_note, r.stamp_note_text, r.stamp_font_size, r.use_stamp_date) == (True, True, "Concept 12", 21, True)
+
+
+def test_an_own_terrain_afterwards_is_no_place():
+    sc = scene()
+    make()
+    MT.remove(sc)
+    MP._drop_collections([MS.collection(sc)])
+    MW.remove(sc)
+    MT.make(sc, 60.0, 60.0, 1.0)
+    assert not MP.stands(sc) and MP.credit(sc) == [] and MP.own_things(sc) == ["the terrain"]
+
+
+def test_the_background_the_user_had_comes_back():
+    sc = scene()
+    s = sc.fresing
+    s.background = "SEA"
+    make()
+    assert s.background == "SKY"
+    MT.remove(sc)
+    assert s.background == "SEA"
+    s.background = "SKY"
+    make("port", 300.0)
+    assert s.background == "SEA"
+    MT.remove(sc)
+    assert s.background == "SKY"
+
+
+def test_a_built_animation_that_goes_is_said(monkeypatch):
+    from fresing_render.blender import place
+    sc = scene()
+    crane()
+    monkeypatch.setattr(place, "_take_build_off", lambda _s: True)
+    make()
+    assert MP.BUILD_OFF in MP.made(sc)["notes"]
+
+
+def test_a_square_out_at_sea_is_sea():
+    side = 300.0
+    t = T.Terrain.new(side, side, 1.0)
+    empty = mapdata.read(b'{"version": 0.6, "elements": []}')
+    got = MP.make_now(scene(), lambda: real_place.make(empty, 54.5, 3.0, side, step=1.0, ground=np.zeros(t.h.shape),
+                                                       cover=np.full(t.h.shape, 80)), P.Square.of(54.5, 3.0, side))
+    assert scene().fresing.background == "SEA" and any("open water" in n for n in got["notes"])
+    assert float(MT.current(scene()).h.max()) < maker_water.sea_level(scene()) - 1.0

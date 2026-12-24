@@ -1272,9 +1272,9 @@ def give_back_the_floor(scene) -> str:
     if "floor" in took and s.floor == "NONE":
         values["floor"] = took["floor"]
         said.append("the background's floor is back")
-    if "background" in took and s.background == "SKY":
+    if "background" in took and (s.background == "SKY" or s.background == "SEA" and took.get("sea")):
         values["background"] = took["background"]
-        said.append("the studio background is back")
+        said.append("the background is as it was" if took.get("place") else "the studio background is back")
     if not values:
         return ""
     look_was = _look_name(s)

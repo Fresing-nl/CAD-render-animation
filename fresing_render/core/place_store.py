@@ -359,6 +359,8 @@ def wants(sq: Square, pol: Policy | None = None) -> tuple:
 
 @functools.lru_cache(64)                        # (a page asks at every redraw)
 def _near_shore(sq: Square) -> bool:
+    if not place_nl.inside(sq.lat, sq.lon):          # (a Belgian or German shore: the Dutch services have nothing of it)
+        return False
     away = place_nl.tide_at(sq.lat, sq.lon).away - math.hypot(sq.width, sq.depth) / 2
     if away >= SHORE_KM * 1000.0:
         return False

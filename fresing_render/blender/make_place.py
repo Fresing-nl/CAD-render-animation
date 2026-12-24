@@ -32,12 +32,16 @@ from ..core.words import plural
 
 BUILDER = "FR place being made"
 BUILDER_TAG = "fr_place_making"
+PART = "fr_real_part"                 # on the ground's, plants' and buildings' collections of a place: whose data they are
 MADE = "fr_real_made"                 # on the scene: {"square", "country", "region", "stamp", "notes", "credit"}
 STEP_S = 0.05                         # a step of the putting down stops after this long
 TICK = 0.02
 WORK, PUT = 0.55, 0.45                # their shares of the bar
 
 _JOB: list = [None]
+LOOSE = ("materials", "node_groups", "images", "meshes")
+_HAD: list = [None]                   # what the file had of these when the putting down began
+_OPENED: list = [None]                # the job that another project's opening stopped
 HOLD: list = []                       # fn(): the windows keep their clicks while pieces are put down (ops_real_place)
 TIMES: dict = {}                      # the last job's times (s): per step, "longest" = the longest single step
 
@@ -112,6 +116,7 @@ class Job:
         self.make = None
         if state == "done":
             self.words, self.share = "Done", 1.0
+            _HAD[0] = None
         TIMES["all"] = time.perf_counter() - self.t0
 
 
@@ -176,6 +181,11 @@ def step(j: Job, budget: float = 0.0) -> None:
     """The main thread's next few hundredths of a second (``budget`` s when that is more)."""
     if not j.running:
         return
+    if not j.switched and (scene := _scene(j)) is not None:
+        from . import maker_workshop
+        if maker_workshop.locked(scene):
+            j.cancel("Stopped: the Client view was switched on. Nothing in the project changed")
+            return
     if j._steps is None:
         if not j._end:
             return
@@ -282,6 +292,16 @@ def clear_builder() -> None:
         _drop_collections(colls)
         bpy.data.scenes.remove(s)
     MS._drop_unused()
+    for c in [c for c in bpy.data.collections if c.get(MS.SHAPES_TAG) is not None and c.library is None and not c.users
+              and not c.objects and not c.children]:
+        bpy.data.collections.remove(c)
+    had, _HAD[0] = _HAD[0], None
+    if had is not None:                                        # looks and pictures made for it that nothing shows
+        for _ in range(6):
+            gone = [x for k in LOOSE for x in getattr(bpy.data, k) if not x.users and x.session_uid not in had[k]]
+            if not gone:
+                break
+            bpy.data.batch_remove(gone)
 
 
 def _put(scene, j: Job):
@@ -296,6 +316,7 @@ def _put(scene, j: Job):
     rd = j.ready
     t, sc, ws = rd.place.terrain, rd.scatter, rd.place.workshop
     clear_builder()
+    _HAD[0] = {k: {x.session_uid for x in getattr(bpy.data, k)} for k in LOOSE}
     tmp = bpy.data.scenes.new(BUILDER)
     tmp[BUILDER_TAG] = True
     clock = _Clock(t, rd)
@@ -463,10 +484,20 @@ def _switch(scene, tmp, j: Job) -> None:
         MW.put(scene, ws)
     if took:
         MT.collection(scene)[MT.TOOK] = json.dumps(took)
+    for c in _parts(scene):
+        c[PART] = 1
     if j.ready.country and scene.get(MR.CHOSEN) != j.ready.country:
         scene[MR.CHOSEN] = j.ready.country
     bpy.data.scenes.remove(tmp)
     MS._drop_unused()
+
+
+def _parts(scene) -> list:
+    """The collections of the ground, the buildings and the plants that are there."""
+    from . import maker_scatter as MS
+    from . import maker_terrain as MT
+    from . import maker_workshop as MW
+    return [c for c in (MT.collection(scene), MW.collection(scene, make=False), MS.collection(scene)) if c is not None]
 
 
 def _after(scene, j: Job):
@@ -474,7 +505,6 @@ def _after(scene, j: Job):
     of them is said and the others go on."""
     from . import maker_scatter, panel_cache
     from . import maker_terrain as MT
-    from . import maker_workshop as MW
     from . import surroundings
     rd = j.ready
     pl, t = rd.place, rd.place.terrain
@@ -496,7 +526,8 @@ def _after(scene, j: Job):
         yield words, 0.99
         from . import maker_water                             # (only what the real waves wet otherwise than thought)
         do("The wet edge of the water", maker_water.refresh, scene)
-    elif scene.fresing.background == "SEA":                 # (the last place's sea would stand on this one)
+    elif scene.fresing.background == "SEA":                 # (the user's own sea, or the last place's, would stand on it)
+        _remember(scene)
         do("The sky", MT._set_world, scene, {"background": "SKY"})
     yield words, 0.992
     do("The cameras", MT._see_all, scene)
@@ -510,22 +541,46 @@ def _after(scene, j: Job):
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "credit": list(j.credit),
         "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
-        "stamp": PF.stamp(t, maker_scatter.layers(scene), MW.get(scene))})
+        "stamp": _stamp(scene)})
     do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
 
 
+def _remember(scene) -> None:
+    """The background the user had comes back when the terrain is taken away."""
+    from . import maker_terrain as MT
+    coll = MT.collection(scene)
+    took = MT._took(coll)
+    if "background" not in took:
+        took.update(background=scene.fresing.background, place=1)
+        coll[MT.TOOK] = json.dumps(took)
+
+
+def _stamp(scene) -> dict:
+    from . import maker_scatter as MS
+    from . import maker_terrain as MT
+    from . import maker_workshop as MW
+    return PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene), MS.region(scene))
+
+
 def _put_down(scene, pl) -> None:
-    """The machine on the ground; over water: on the nearest dry ground."""
+    """The machine on the ground; over water: on the nearest dry ground. One that is hidden stays where it is."""
     from . import ground_drag, maker_water
     from . import maker_terrain as MT
-    roots = [r for r in MT._roots(scene) if not ground_drag.stands_there(r)]
+    all_ = [r for r in MT._roots(scene) if not ground_drag.stands_there(r)]
+    roots = [r for r in all_ if ground_drag._shapes(scene, ground_drag.members(scene, [r]).values())]
+    if len(roots) < len(all_):
+        pl.notes.append("A machine whose parts are all hidden was left where it was")
     if not roots:
         return
     x, y, r = _middle(scene, roots, True)
     w = maker_water.water(scene)
     dry = PF.dry_spot(pl, w, x, y, min(r, 40.0)) if w is not None and pl.terrain.window(x, y, x, y) is not None else None
-    put_machine(scene, roots, dry)
+    if dry is False:
+        pl.notes.append("There is no dry ground here: the machine was left where it was")
+        return
+    if BUILD_OFF in put_machine(scene, roots, dry):
+        pl.notes.append(BUILD_OFF)
     if dry is not None:
         pl.notes.append("The machine stands on the nearest dry ground: the middle of the square is water")
 
@@ -539,7 +594,7 @@ def result_words(pl, rd) -> str:
     if n:
         bits.append(plural(n, "water"))
     if c.get("trees"):
-        bits.append(f"{c['trees']:,} trees")
+        bits.append(f"{c['trees']:,} {'tree' if c['trees'] == 1 else 'trees'}")
     return " · ".join(bits)
 
 
@@ -568,7 +623,9 @@ def set_sea(scene, pl) -> None:
     coll = MT.collection(scene)
     took = MT._took(coll)
     if s.background != "SEA":
-        took.setdefault("background", s.background)
+        if "background" not in took:
+            took.update(background=s.background, place=1)
+        took["sea"] = 1                                    # (the sea is the place's: it goes with it)
         coll[MT.TOOK] = json.dumps(took)
     values = {"sea_depth": sea_depth(pl)}
     if s.background != "SEA":
@@ -584,6 +641,9 @@ def set_sea(scene, pl) -> None:
         MT._set_world(scene, {"water_level": float(s.water_level) + float(pl.sea) - now})
 
 
+BUILD_OFF = "The built animation was taken off: Build again"
+
+
 def put_machine(scene, objs, at, lean: bool = False) -> str:
     """The machine (``objs``) with its middle at ``at`` = (x, y) on the ground, upright or leaning with the slope (task
     0797's drag); ``at`` None: where it stands, put down on the ground. Returns what it stands on, in words."""
@@ -595,8 +655,8 @@ def put_machine(scene, objs, at, lean: bool = False) -> str:
     x, y = at if at is not None else (float(dr.thing.under.middle[0]), float(dr.thing.under.middle[1])) \
         if hasattr(getattr(dr.thing, "under", None), "middle") else _middle(scene, objs)
     dr.put(float(x), float(y), 0.0)
-    dr.release()
-    return dr.words()
+    note = dr.release()
+    return dr.words() + (" · " + note if note else "")
 
 
 def _middle(scene, objs, size: bool = False) -> tuple:
@@ -620,20 +680,16 @@ def made(scene) -> dict:
 
 
 def stands(scene) -> bool:
-    """The project has a place that was made and its ground is still there."""
+    """The project has a place that was made and its ground is still there (not a terrain of the user's own since)."""
     from . import maker_terrain as MT
-    return bool(made(scene)) and MT.collection(scene) is not None
+    coll = MT.collection(scene)
+    return coll is not None and coll.get(PART) is not None and bool(made(scene))
 
 
 def changes(scene) -> list:
     """What the user changed since the place was made, in words (reads the whole ground: for a button, not for a draw)."""
-    from . import maker_scatter as MS
-    from . import maker_terrain as MT
-    from . import maker_workshop as MW
     was = made(scene).get("stamp")
-    if not was:
-        return []
-    return PF.changed(was, PF.stamp(MT.current(scene), MS.layers(scene), MW.get(scene)))
+    return PF.changed(was, _stamp(scene)) if was else []
 
 
 def own_things(scene) -> list:
@@ -658,14 +714,11 @@ def own_things(scene) -> list:
 def credit(scene) -> list:
     """The lines a picture, a film or a 3D page of this scene carries: whose data its place was made from; [] when nothing
     of a place stands (or shows)."""
-    from . import maker_scatter as MS
-    from . import maker_terrain as MT
-    from . import maker_workshop as MW
     lines = [str(x) for x in made(scene).get("credit") or () if x]
     if not lines:
         return []
-    for coll in (MT.collection(scene), MW.collection(scene, make=False), MS.collection(scene)):
-        if coll is not None and not coll.hide_render and any(not o.hide_render for o in coll.objects):
+    for coll in _parts(scene):
+        if coll.get(PART) is not None and not coll.hide_render and any(not o.hide_render for o in coll.objects):
             return lines
     return []
 
@@ -679,9 +732,11 @@ def note(lines, width: int, height: int, above: float = 0.0) -> tuple:
     return "\n" * int(math.ceil(above * height / (1.25 * px))) + "\n".join(out), px
 
 
+_KEEP = ("use_stamp", "use_stamp_note", "stamp_note_text", "stamp_font_size", "use_stamp_labels", "stamp_foreground",
+         "stamp_background")           # the user's own settings of that text, kept while the app writes in it
 _STAMPS = ("date", "time", "render_time", "frame", "frame_range", "memory", "hostname", "camera", "lens", "scene", "marker",
            "filename", "sequencer_strip")
-SIGNED = "fr_place_signed"             # on the scene while the line in its pictures is the app's: the user's own one
+SIGNED = "fr_place_signed"             # on the scene while the line in its pictures is the app's: the user's own settings
 
 
 def _logo_above(scene) -> float:
@@ -694,6 +749,14 @@ def _logo_above(scene) -> float:
     return max(sizes) + 0.03 if sizes else 0.0
 
 
+def _users(scene) -> dict:
+    try:
+        got = json.loads(scene.get(SIGNED, "") or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
 @persistent
 def sign(scene, *_args) -> None:
     """Before every render: the credit goes into the picture itself, as Blender's own line of text – so it is in every
@@ -703,18 +766,21 @@ def sign(scene, *_args) -> None:
     lines = credit(scene)
     if not lines:
         if SIGNED in scene:
-            r.use_stamp, r.use_stamp_note, r.stamp_note_text = False, False, str(scene[SIGNED])
+            for k, v in _users(scene).items():
+                setattr(r, k, v)
             del scene[SIGNED]
         return
     if SIGNED not in scene:
-        scene[SIGNED] = r.stamp_note_text if r.use_stamp and r.use_stamp_note else ""
+        scene[SIGNED] = json.dumps({k: list(v) if hasattr(v, "__len__") and not isinstance(v, str) else v
+                                    for k in (*_KEEP, *("use_stamp_" + x for x in _STAMPS)) for v in [getattr(r, k)]})
         if not r.use_stamp:
             for k in _STAMPS:
                 render._set(r, "use_stamp_" + k, False)
             r.use_stamp_labels = False
             r.stamp_foreground, r.stamp_background = (1.0, 1.0, 1.0, 1.0), (0.0, 0.0, 0.0, 0.5)
-    if scene[SIGNED]:                                         # (the user's own line in the picture stays above it)
-        lines = [str(scene[SIGNED]), *lines]
+    was = _users(scene)
+    if was.get("use_stamp") and was.get("use_stamp_note") and was.get("stamp_note_text"):
+        lines = [str(was["stamp_note_text"]), *lines]         # (the user's own line in the picture stays above it)
     share = r.resolution_percentage / 100.0
     w, h = int(r.resolution_x * share), int(r.resolution_y * share)
     text, px = note(lines, w, h, _logo_above(scene) * w / max(h, 1))
@@ -751,19 +817,33 @@ def _save_pre(*_args) -> None:
     j = _JOB[0]
     if j is not None and j.putting:
         j.cancel("The project was saved while the place was put down: press Make again")
+    if not busy() and _builders() and len(bpy.data.scenes) > len(_builders()):
+        clear_builder()                                   # (never in a file)
 
 
 @persistent
 def _load_pre(*_args) -> None:
     j, _JOB[0] = _JOB[0], None
     if j is not None and j.running:
+        _OPENED[0] = j
         j._stop = True
         j._steps = None
         j.state = "stopped"
 
 
 @persistent
+def _load_failed(*_args) -> None:
+    """The file could not be opened: this project is still here, and so are the pieces that were being made."""
+    j, _OPENED[0] = _OPENED[0], None
+    if j is not None:
+        clear_builder()
+        _JOB[0] = j
+        j.error = "Stopped: another project was to be opened. Nothing in this one changed; press Make again"
+
+
+@persistent
 def _load_post(*_args) -> None:
+    _OPENED[0] = _HAD[0] = None
     for s in _builders():                                 # (never saved by the app; a file written by a crash's rescue)
         if len(bpy.data.scenes) > 1:
             clear_builder()
@@ -771,7 +851,7 @@ def _load_post(*_args) -> None:
 
 
 HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("save_pre", _save_pre), ("load_pre", _load_pre),
-            ("load_post", _load_post), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
+            ("load_post", _load_post), ("load_post_fail", _load_failed), ("undo_post", _undo_post), ("redo_post", _undo_post), ("render_init", sign))
 
 
 def register():

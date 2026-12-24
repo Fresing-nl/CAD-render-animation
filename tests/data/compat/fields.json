@@ -18901,6 +18901,12 @@
    ],
    "kind": "choice"
   },
+  "fr_real_part": {
+   "files": [
+    "blender/make_place.py"
+   ],
+   "kind": "guess:derived"
+  },
   "fr_real_place": {
    "files": [
     "blender/place_fetch.py"

@@ -15,6 +15,7 @@ import numpy as np
 
 from . import geo, place_store, real_place
 from . import real_shapes as SH
+from .words import plural
 
 PIXELS = 1100             # the picture's longer side
 MARGIN = 30.0             # m round the ground that the map is asked for too
@@ -52,10 +53,10 @@ class Picture:
 
     def words(self) -> str:
         c = self.counts
-        bits = [(c.get("road", 0), "streets and paths"), (c.get("building", 0), "buildings"),
-                (c.get("water", 0) + c.get("river", 0), "waters"), (c.get("rail", 0), "railways")]
-        got = [f"{n:,} {w}" for n, w in bits if n]
-        return "On the map: " + (" · ".join(got) if got else "nothing but open land or sea")
+        bits = [(c.get("road", 0), "street or path", "streets and paths"), (c.get("building", 0), "building", None),
+                (c.get("water", 0) + c.get("river", 0), "water", None), (c.get("rail", 0), "railway", None)]
+        got = [plural(n, one, many) for n, one, many in bits if n]
+        return "In and round the square: " + (" · ".join(got) if got else "nothing but open land or sea")
 
     def making(self, km2: float) -> str:
         """How long making the square takes, in words (six invented places from 0.5 to 4 km², measured on 4 cores)."""

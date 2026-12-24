@@ -784,7 +784,7 @@ def _parts(job, key: str, share) -> place_store.Got:
             _reading(job, key, ask.raster)         # it can be read: only then is it kept
             files[name], sizes[name] = pieces.to_bytes(), pieces.size
     if not files and job.policy.own(key):
-        raise Refused(f"{_server(job, key)} has no file for this square: ask your IT whether the address is right, {FILES}")
+        raise Refused(f"{_server(job, key)} has no file for this square: it lies out at sea, or the address is wrong (ask your IT), {FILES}")
     origin = place_store.OWN_SERVER if job.policy.own(key) else place_store.BY_KEY[key].to
     return place_store.got(key, files, origin=origin, sizes=sizes, empty=empty)
 

@@ -3,6 +3,7 @@ is made (core/place_fit.py), the check picture and its square (core/place_pictur
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -218,3 +219,60 @@ def test_a_calm_sea_does_not_wet_a_quay_four_metres_up():
     t.refresh_all()
     sh = W.shore(t, 0.0, S.Spec(hs=0.6, tp=4.0))
     assert sh.sea.any() and sh.setup + sh.r2 < 1.0
+
+
+NL = [(51.31, 3.39), (51.246, 3.447), (51.227, 3.799), (51.394, 4.327), (51.53, 4.46), (51.47, 4.655), (51.447, 4.93), (51.52, 5.07),
+      (51.362, 5.165), (51.32, 5.36), (51.275, 5.575), (51.25, 5.70), (51.16, 5.84), (50.95, 5.765), (50.85, 5.69), (50.776, 5.71),
+      (50.77, 6.02), (50.866, 6.063), (51.0, 5.87), (51.37, 6.17), (51.475, 6.18), (51.60, 6.04), (51.777, 5.935), (51.865, 6.045),
+      (51.863, 6.118), (51.875, 6.245), (51.925, 6.58), (51.97, 6.72), (52.04, 6.62), (52.157, 6.74), (52.22, 6.90), (52.377, 7.007),
+      (52.66, 6.74), (52.66, 6.885), (52.81, 7.05), (52.875, 7.06), (53.007, 7.19), (53.117, 7.165), (53.183, 7.207), (53.33, 6.92),
+      (53.44, 6.83), (53.54, 6.58), (53.48, 6.17), (53.18, 4.85), (52.1, 4.3), (51.95, 4.0), (52.09, 5.12)]
+NOT_NL = [(51.34, 3.29), (51.22, 4.40), (51.05, 3.72), (50.85, 4.35), (50.63, 5.57), (51.208, 3.445), (51.277, 3.627), (51.467, 4.468),
+          (51.40, 4.76), (51.373, 4.998), (51.32, 4.95), (51.23, 5.31), (51.14, 5.60), (51.10, 5.79), (50.965, 5.69), (50.776, 6.084),
+          (50.998, 5.915), (51.065, 5.985), (51.215, 6.15), (51.32, 6.20), (51.627, 6.20), (51.68, 6.16), (51.79, 6.14), (51.83, 6.245),
+          (51.865, 6.17), (51.838, 6.615), (52.04, 6.83), (52.212, 7.04), (52.303, 7.16), (52.435, 7.07), (52.61, 6.85), (52.69, 7.29),
+          (52.79, 7.24), (53.06, 7.27), (53.185, 7.27), (53.367, 7.207), (53.585, 6.67), (51.23, 6.78), (44.0, -30.0)]
+
+
+def test_only_a_dutch_place_gets_dutch_crossings_and_the_dutch_shore():
+    """Villages on both sides of the border; the tester found Antwerp, Aachen and Borkum taken for Dutch."""
+    assert [p for p in NL if PF.country_at(*p) != "NL"] == [] and [p for p in NOT_NL if PF.country_at(*p)] == []
+    from fresing_render.core import place_store
+    assert place_store.wants(place_store.Square.of(51.345, 3.285, 1000.0)) == place_store.KEYS
+
+
+def test_no_dry_ground_is_told_apart_from_dry_ground():
+    t = T.Terrain.new(80.0, 80.0, 1.0)
+    t.base[:] = -5.0
+    t.refresh_all()
+    pl = SimpleNamespace(terrain=t, sea=0.0)
+    none = SimpleNamespace(bodies=())
+    assert PF.dry_spot(pl, none, 0.0, 0.0, 5.0) is False
+    t.base[:] = 5.0
+    t.refresh_all()
+    assert PF.dry_spot(pl, none, 0.0, 0.0, 5.0) is None
+
+
+def test_one_of_a_thing_is_said_as_one():
+    pl = SimpleNamespace(bridges=[], tunnels=[], facts=[], left_out={
+        "streets shorter than the street it joins is wide": [1, 3.0], "buildings cut by the square's edge": [2, 0.0],
+        "the rails themselves (their gravel bed is drawn)": [1, 9.0]})
+    assert PF.missing(pl) == ["Not made: 2 buildings cut by the square's edge, 1 street shorter than the street it joins is wide, "
+                              "the rails themselves (their gravel bed is drawn)"]
+
+
+def test_a_yandex_link_has_east_first():
+    from fresing_render.core import geo
+    for link in ("https://yandex.com/maps/?ll=9.9%2C53.5&z=14", "https://yandex.ru/maps/213/x/?ll=1.0%2C2.0&pt=9.9,53.5"):
+        r = geo.read_place(link)
+        assert (r.status, r.lat, r.lon) == ("ok", 53.5, 9.9), link
+    r = geo.read_place("https://maps.apple.com/?ll=53.5,9.9")
+    assert (r.lat, r.lon) == (53.5, 9.9)
+
+
+def test_a_broken_height_file_is_said_by_its_reader(tmp_path):
+    from fresing_render.blender import ops_real_place as OP
+    for n, data in enumerate((b"II*\0\x08\0\0\0\x01", b"II*\0\xff\xff\xff\xff" + b"\0" * 20, b"MM\0*")):
+        p = tmp_path / f"{n}.tif"
+        p.write_bytes(data)
+        assert OP._is_cover(str(p)) is False
