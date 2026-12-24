@@ -14976,7 +14976,7 @@
    "files": [
     "blender/ui_add_list.py"
    ],
-   "kind": "guess:derived"
+   "kind": "name"
   },
   "fr_adjust": {
    "files": [

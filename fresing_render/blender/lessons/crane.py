@@ -560,11 +560,11 @@ CRANE = lesson(Lesson(
              do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
         Step("animation.add_list", "The camera flies along: one click",
              "Click in the frame numbers of the time line at the end of the film: the playhead stands there. Open Add "
-             "to the animation in the left panel and click the other camera: the film now flies to it.",
+             "to the animation in the left panel and click the camera Iso front-right: the film now flies to it.",
              more="You say what is reached and when; the way there is worked out. Saved poses and exploded views stand "
                   "in the same list. A right click on the time line, Add here, does the same at the mouse.",
              do=_fly, done=_flies, play=True,
-             point={"panel": "FRESING_PT_add_list", "button": "fresing.key_add"}),
+             point={"panel": "FRESING_PT_add_list", "button": "fresing.key_add", "text": "Iso front-right"}),
         Step("poses.exploded_views", "An exploded view",
              "Fresing > Exploded views…: Explode takes the crane apart by assembly level in one click. Click a part "
              "in the 3D view to move it by hand; Close keeps the view in the project.",

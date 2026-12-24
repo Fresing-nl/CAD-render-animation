@@ -551,6 +551,7 @@ def clicked(scene, a) -> None:
     """Task 0856b: three poses, the CAD place and two cameras put on the time line by the rows of Add to the animation."""
     from .. import animation, ops_key_states
     cams = _two_cameras(scene)
+    scene.fresing.animations_index = list(scene.fresing.animations).index(a)
     for kind, name, t in (*CLICKS, ("CAMERA", cams[0], 0.0), ("CAMERA", cams[1], 5.0)):
         ok, text = ops_key_states.add(scene, kind, name, at=t)
         _check(ok, f"'{name or kind}' did not go on the time line: {text}")
