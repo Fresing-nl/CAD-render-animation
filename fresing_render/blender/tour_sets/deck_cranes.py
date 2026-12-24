@@ -48,7 +48,8 @@ def build_deck_cranes(b: Build):
     c = next(x for x in lifting.plan(sc).cranes if x.name == p.name)
     area = next(x for x in c.areas if x.name == a.name)
     mid = math.degrees((area.first + area.last) / 2.0) % 360.0
-    DE.set_to(sc, c, Slew=(mid - 90.0 + 180.0) % 360.0 - 180.0)
+    # (folded in and low: it points at the A-frame and passes under its cross beam without touching it)
+    DE.set_to(sc, c, Main_boom=30.0, Knuckle=-110.0, Extension=0.0, Slew=(mid - 90.0 + 180.0) % 360.0 - 180.0)
     lifting.plan(sc).crane_index = 1
     _view(b, "Tour deck cranes areas", (14.0, 28.0, 24.0), (0.0, 2.0, 1.0))
     _shot(b, "@deck_crane_areas")

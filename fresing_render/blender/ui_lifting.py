@@ -40,7 +40,7 @@ def cog_line(cog) -> str:
 
 def readout_lines(ro, kept: bool = False) -> list:
     """The readout box's two lines: radius + hook height, then the boom (+ jib or knuckle)."""
-    if ro.tilt:                                              # task 0858b: an A-frame
+    if getattr(ro, "tilt", None):                            # task 0858b: an A-frame
         return [f"Hook {ut.m(abs(ro.radius), 2)} {'outside' if ro.radius >= 0 else 'inside'} the hinges · height "
                 f"{ut.m(ro.height, 2)}", f"Frame tilted to {ut.deg(ro.boom_angle, 1)} (0° = upright)"]
     line = f"Boom {ut.m(ro.boom, 2)}{' (kept)' if kept else ''} at {ut.deg(ro.boom_angle, 1)}"
