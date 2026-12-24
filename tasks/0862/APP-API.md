@@ -32,6 +32,10 @@ It changes only what changed; call `soon(scene)` after anything that may matter,
   bed of its own – 0861's – gives its own cloud instead), `Skin` + `Wet` = the wet band: a thing's surface round the water, the
   water's height round it in 48 directions per picture, and per point how far it lies under the wet line. A jump gives what playing
   gives. All bands lie in one object, tag `fr_moving_water` = "wet"; clicks go through it (`hover.through_wet`).
+- **0850a (falls):** no window is laid on a fall, so the two only meet where a window's border lies near one. The window's look is a copy
+  of the river's material, so what 0850a adds to that material comes along; the numbers it reads from the **river's mesh** do not
+  (`_topology` writes only `fr_flow`; they read 0 on the moving sheet = the river away from a fall). Whoever lands second writes
+  them there, as `fr_flow`.
 - **0862d (wet tyres):** the band turns with the wheel already and dries by `DRIES`; tracks on the ground are not there.
 
 ## 4. Wheels and cars (0862d)
