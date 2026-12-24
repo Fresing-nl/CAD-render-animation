@@ -744,7 +744,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0836c2 | **Truck bodies: two or three designs each** | worker | Opus · High | open – after 0836c1 | tasks/0836-vehicles-build.md |
 | 0836d1 | **Semi-trailers: two designs per kind** | worker | Opus · Medium | open – can start | tasks/0836-vehicles-build.md |
 | 0836d2 | **Drawbar trailers, and trailers behind cars and vans** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
-| 0836e1 | **Vans, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – can start (**first**) | tasks/0836-vehicles-build.md |
+| 0836e1 | **Vans, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | **running** (24 Dec) – `claude/happy-planck-gw3q4g` | tasks/0836-vehicles-build.md |
 | 0836e2 | **Pickups and SUVs: four designs each** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
 | 0836e3 | **Cars: eight designs** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
 | 0836f1 | **Forklifts and telehandlers: seven designs** | worker | Opus · Medium | open – can start | tasks/0836-vehicles-build.md |
