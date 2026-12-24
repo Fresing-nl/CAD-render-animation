@@ -767,7 +767,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – **can start** (0866f done) | tasks/0840-things-that-float.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | **running** (24 Dec, branch `claude/cad-render-task-0842b-jcjldj`) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
-| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | open – **can start** (0866e, 0839a, c, 0846a done; `tasks/0839/KINDS-API.md`) | tasks/0843-driving-a-vessel.md |
+| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | running (24 Dec, branch `claude/bold-goodall-sp4vwm`) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0866a and 0852n (the page and Export…) | tasks/0844-sea-on-the-web-page.md |
