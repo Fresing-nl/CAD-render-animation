@@ -142,3 +142,36 @@ of who owns the hall were the hard part).
 - The AI helper's "put the machine somewhere" list (`helper_tools._WHERE`) does not offer this background yet.
 - Picking it beside a very big model stays at ~10 s: new looks, the doors' joints and Blender's own scene updates.
 
+
+## Report – 0639b
+
+**What changed**
+- **Doll's house** (`blender/bg_workshop_view.py`, replaces the round opening): a camera outside the hall does not see the
+  walls on its side, nor what is on them (doors, windows, downpipes, the curtains / racks standing at them); above the
+  eaves the roof goes too. Worked out per pixel in the looks' shader (one node group), so it follows a moving camera and
+  nothing runs per frame. Light, shadows and mirror images stay those of the closed hall. Floor, columns, runway and
+  crane are never cut. A project with the round opening of 0.2.651 gets the new one when the background is made again.
+- **Looks** (`blender/bg_workshop_looks.py`): `weld_curtain`, `steel_plate`, `steel_bar`, `bottle_grey`, `bottle_red`, `asphalt`,
+  and the bottles' shoulder paints, valve and label. Better shapes: curtains in folds on frames with feet, plates on
+  trestles, bottles in a rack with a chain, a welder in each bay.
+- **Extra, the yard's far edge** (open point of 0639a): open ground to the horizon round the hall, not where the Outdoor tab
+  has a terrain.
+- Found on the pictures: two shapes with a face in the same plane rendered black (a curtain's foot, a rack's foot); mended, with a
+  test that finds such faces.
+
+**Measured (4-core web machine, no graphics card, 32 samples or fewer, 1 run each)**
+- Render time against plain paint: weld bay 1.28 x, yard 1.21 x, bottles 1.14 x, steel 1.03 x, plates 1.02 x, whole hall inside
+  1.01 x (limit 1.3).
+- Picking it again on the test mill 0.45 s, away 0.22 s (the first time not measured again).
+
+**Tested:** `tests/test_bg_workshop_view.py` (19: a camera on each side, from the corner and above, inside, a turntable at four
+distances in which each wall goes at most once, an L-shaped and a turned hall, renders), `test_bg_workshop.py` (29),
+`test_bg_workshop_app.py` (15), the real-app test. Pictures (1280 x 720, 32 samples): `tasks/0639_prep/img/0639b/`, beside the prep's.
+**GitHub runs:** two full runs. The first had two red jobs (the picker's colour list lacked the new paints; the real-app
+test still expected the old list of objects). The second: every job green, 32 min.
+**Subagents:** none. **Model:** Opus · Medium was right.
+
+**Open**
+- In an L-shaped hall the two walls of the notch are not cut.
+- A camera outside the open end door sees the hall without its end wall (the door frame too): that is the doll's house rule.
+- 0639c has the panel rows and the guide's pictures; the guide got one line on the cut here.
