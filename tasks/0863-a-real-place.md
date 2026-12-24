@@ -105,7 +105,7 @@ Tick **Real sun for this place**: paste a map link or type coordinates, a date a
   number (23:30 = 23.50).
 - **For 0863c:** `place_sun.set_place(scene, lat, lon)`, then `weather.real_sun = True`; the terrain's +y is true north, so north
   stays 90. **For 0863h:** `core.place_sun.from_settings(w).moment(hour)` = the moment in UTC.
-- **Model:** Opus · Medium was right. No subagents. **Runs:** two full runs. 51449501634: three pieces red, all from this task's paperwork (the tour stop's title over 32
+- **Model:** Opus · Medium was right. No subagents. **Runs:** four full runs. 51449501634: three pieces red, all from this task's paperwork (the tour stop's title over 32
   letters, the guide text in a file of its own instead of the section's, the step dump not written again). 51459752028 with
   `main` 0.2.658 merged in: green after one job was run again.
 - **Sent back once** (24 Dec 03:57, a conflict in `states.py`): `main` had given the vessel's work a trail on the lines beside
@@ -113,7 +113,7 @@ Tick **Real sun for this place**: paste a map link or type coordinates, a date a
   merged code: 51620369957 red in one piece,
   not from the sun: `liftingmake` leaves its temporary folder in the settings file `fresing_locations.json`, so `locations` after it in
   one job fails every time (seen on the web machine too; the same red stopped train 0.2.663 at 17:33 on 24 Dec). Repaired in
-  `tools/ci_real_app.py`: `locations` starts without that file, as `start` does without its own. A fourth full run followed.
+  `tools/ci_real_app.py`: `locations` starts without that file, as `start` does without its own. The fourth full run, 51628821933, is green (54 min).
 - **Seen, not from this task:** the real-app test `startupdate` (What's new after an update) stopped at its 10 minutes in the
   second run; its job took 6 – 11 min on eight runs that evening (0583d recorded 475 s). It needs a split or fewer sets soon.
 
@@ -163,7 +163,7 @@ Study 0636 section 2 has the table of what is sent to whom; 0801, 0802 and 0863a
   a test finds any other new file with a network module.
 - **Not tried:** a proxy with a Windows log-in (said in `docs/COMPANY-USE.md`), a proxy script (PAC: not read), a network share,
   a full 10 x 10 km. Windows: the code was only read, not tried with a real proxy.
-- **Runs:** two full runs. The first (51439563356) had one red test: an older one that wanted "Props" to be the last kind of folder;
+- **Runs:** four full runs. The first (51439563356) had one red test: an older one that wanted "Props" to be the last kind of folder;
   it takes later kinds now. The second (51445754293) is green, Windows too.
 - **Seen in the brief:** `core/locations.py`'s set-up file has the new words `real_place` and `real_place_servers`; an installed set-up file
   that cannot be read counts as "off". New saved field: `fr_real_place` (the square and the folder's name).
