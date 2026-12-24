@@ -156,3 +156,5 @@ under a standing sea and now fits the sea to it, as a user must.
    where the model is now.
 3. The private vessel kit: a stage that adds parts or moves the ship after the sea was picked, and counted on a later
    setting to fit the sea again, needs `ensure(scene, s, replace=True)`. Not looked at (this task may not); one run by hand tells.
+4. `tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (check `undo_core`) fails on the web machine
+   on `main`'s own code (4cbb0de) and on this branch alike. Cause not looked for.
