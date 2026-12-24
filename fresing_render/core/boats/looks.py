@@ -1,0 +1,14 @@
+"""A boat's materials as numbers (task 0837c1). ``PAINT``: the key's colour is the boat's own (``spec.colours``); ``PLAIN``: (colour,
+roughness, metal, coat). ``hull`` is three paints in one by the height over the water: underwater, boot-top, side."""
+
+PAINT = {"hull": "hull", "house": "house", "deck": "deck", "funnel": "funnel", "band": "band", "crane": "crane", "gear": "gear", "mark": "mark", "tube": "hull"}
+PLAIN = {
+    "rubber": ((.016, .016, .017), .78, 0, 0), "black": ((.017, .018, .019), .5, 0, 0), "frit": ((.005, .005, .006), .10, 0, .5),
+    "alu": ((.50, .51, .52), .42, 1, 0), "steel": ((.42, .42, .42), .32, 1, 0), "chrome": ((.80, .81, .82), .12, 1, 0), "bronze": ((.50, .27, .10), .34, 1, 0),
+    "anode": ((.55, .56, .58), .7, .4, 0), "rail": ((.68, .69, .70), .28, 1, 0), "yellow": ((.80, .42, .01), .45, 0, .2), "orange": ((.80, .12, .01), .5, 0, .1),
+    "white": ((.80, .80, .78), .35, 0, .3), "red": ((.45, .02, .015), .4, 0, .2), "interior": ((.16, .165, .17), .8, 0, 0), "seat": ((.035, .038, .045), .8, 0, 0),
+    "screen": ((.01, .03, .05), .15, 0, 0), "rope": ((.55, .50, .38), .9, 0, 0), "dark": ((.008, .008, .009), .8, 0, 0), "grit": ((.05, .052, .055), .92, 0, 0),
+    "box": ((.05, .16, .30), .5, 0, .1), "engine": ((.03, .032, .036), .22, 0, .8), "canvas": ((.03, .05, .09), .9, 0, 0),
+}
+GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}
+KEYS = (*PAINT, *GLASS, *PLAIN)
