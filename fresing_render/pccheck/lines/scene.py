@@ -3984,3 +3984,43 @@ def scene_vehicle_lamps(ctx):
     _small_output(scene.fresing)
     _cpu_still(ctx, scene, "vehicle_lamps", "Vehicle lamps at night", False)
     return f"real lights: Few {n['FEW']}, Normal {n['NORMAL']}, All {n['ALL']}; stop lamps and hazard lamps work"
+
+
+@line("structure.parts", "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size", "0.2.669",
+      what="Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns "
+           "with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened "
+           "again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end", order=2640)
+def structure_parts(ctx):
+    import bpy
+
+    from ...blender import ops_parts as O, parts, parts_example as E, render
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    got = E.set_up_test(scene)
+    _check(not E.faults(scene), "; ".join(E.faults(scene)))
+    beam = got["beam"]
+    O.select(bpy.context, beam)
+    n = len(scene.objects)
+    times = []
+    for text in ("HEB 220 x 900", "IPE 300 x 1500", "HEB 210 x 1200"):
+        t0 = time.perf_counter()
+        bpy.context.window_manager.fr_part_text = text
+        _update()
+        times.append(time.perf_counter() - t0)
+    ctx.metric("parts.size", max(times), "s")
+    _check(parts.settings(beam)["size"] in (200, 220) and "210" in O.said(beam), "an odd size did not say which one it took")
+    bpy.ops.fresing.part_anyway()
+    _check(parts.settings(beam)["size"] == 210 and len(scene.objects) == n, "Make it anyway did not make the beam 210")
+    E.test_camera(scene, "Parts")
+    blend = os.path.join(ctx.work, "parts.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    _check(not E.faults(scene), "after opening the project again: " + "; ".join(E.faults(scene)))
+    _check(parts.settings(next(r for r in parts.roots(scene) if parts.data(r)["kind"] == "beam"))["size"] == 210, "the odd size was lost on saving")
+    png = os.path.join(ctx.work, "parts.png")
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    render.render_still(scene, s, "draft", filepath=png)
+    ctx.picture(png, "parts", "Five parts of the library on the crane (processor, draft)", model_check=False)
+    return f"5 parts; a new size in {max(times):.2f} s"

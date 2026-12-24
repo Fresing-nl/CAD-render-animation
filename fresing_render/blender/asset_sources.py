@@ -85,6 +85,14 @@ def fresing_entries(kind: str) -> list:
             out.append(AP.Item(key=f"fresing:prop:{k}", kind=kind, name=label, source="pack", source_label="Fresing",
                                licence=_pack_licence(reg) if pic else CODE_LICENCE, may_travel="yes",
                                description=desc, picture=pic, icon=PROP_ICONS.get(k, "MESH_CUBE"), code=k))
+    elif kind == "part":                              # task 0859b: the parts library, set by set
+        from ..core import parts
+        for k in parts.kinds().values():
+            out.append(AP.Item(key=f"fresing:part:{k.id}", kind=kind, name=k.label, source="pack", source_label="Fresing",
+                               licence=CODE_LICENCE, may_travel="yes", icon="TOOL_SETTINGS", code=k.id,
+                               description=f"{k.set}. A part you can resize: {k.text(k.settle(k.start).s)}" +
+                                           (f". Type for example {', '.join(k.tries[:3])}" if k.tries else ""),
+                               tags=(k.set, *k.words, *k.tries)))
     elif kind == "hdri":
         from . import world
         for value, label, pic in world.pack_photos():
