@@ -273,7 +273,10 @@ here…": its hooks ask a drive for its scene, which the live copy did not have.
 drives and "Drives as" is not asked. New test: that machine driven, kept, built (it ends where it was driven to within 1 cm / 0.6°,
 its tracks run) and a stretch driven again, as itself and as the stand-in. **While you drive it, its sets and tracks stand still**; in
 the film they move. The module note moved from `CLAUDE.md` to `tasks/layout/0846d.md`. Local: 16 + 424 + 84 tests of driving and
-track sets, the real app 27/27. One more full run (51621714321), still going when this was written.
+track sets, the real app 27/27. The full run after it (51621714321) had one red
+piece, `locations`: the new test had packed it right behind `liftingmake`, which leaves its own folder in the shared settings, while
+`locations` expects a new user (the same here, every time). `tools/ci_real_app.py` now takes that file away before `locations`, as it
+does for `start`. So one more full run.
 
 ---
 
