@@ -986,6 +986,38 @@
    "code": "108c463b64b7b0f0"
   },
   {
+   "id": "joints.find_left",
+   "title": "Find joints: what touches nothing, and how far each one goes",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The mill in its enclosure: the release button goes along with the spindle, both sliding doors are proposed as a guess, five parts that touch nothing are listed, and the spindle goes down until its end mill meets the table",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_find_left",
+   "code": "d286dd040cc0fff4"
+  },
+  {
+   "id": "joints.limits",
+   "title": "Joints: Find the limits",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "How far the mill's Z goes until something touches becomes its Min and Max (−92 … 420 mm), with 5 mm left when that is ticked",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_limits",
+   "code": "a9b51b4116d902bf"
+  },
+  {
    "id": "joints.stack",
    "title": "Joints: slide riding on a rotate (stack)",
    "since": "0.2.10",
@@ -1128,6 +1160,22 @@
    "limit": 0.0,
    "fn": "joints_ball_ends",
    "code": "f183af1d06be79e0"
+  },
+  {
+   "id": "joints.follow_curve",
+   "title": "Follow by a curve, by two joints, and stop at a limit",
+   "since": "0.2.659",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_follow_curve",
+   "code": "8cb87b822113a3c6"
   },
   {
    "id": "joints.mechanism",
@@ -1496,6 +1544,22 @@
    "limit": 0.0,
    "fn": "motion_vehicles",
    "code": "b4279b58360b4f76"
+  },
+  {
+   "id": "motion.track_sets",
+   "title": "A machine on track sets over a ramp and a beach",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_sets",
+   "code": "264cde31e8e377f1"
   },
   {
    "id": "motion.track_drive",
@@ -2892,6 +2956,38 @@
    "code": "0b9e17572b316f79"
   },
   {
+   "id": "scene.float",
+   "title": "Let it float: weights, waves, a crate let go",
+   "since": "0.2.657",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The float test model on the open sea at Beaufort 4: how deep the buoy, the pallet and the crate lie and that the steel block sinks; Build of a 10 s film in which a davit lowers the crate and lets go after 4 s; the same Build again gives the same film; Stop puts everything back. One frame rendered small (processor, draft): judge that the buoy lies in the waves with a thin ring of foam and nothing hovers over the water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_float",
+   "code": "25482938ea121067"
+  },
+  {
+   "id": "scene.wake",
+   "title": "The wake: live, through a stop, the Trail slider",
+   "since": "0.2.659",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail (white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a map that is gone from the cache folder is made again. One small picture just after the stop (processor, draft): judge a white-to-turquoise trail that no longer grows",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_wake",
+   "code": "f9f414d6c1e937c6"
+  },
+  {
    "id": "scene.hall",
    "title": "Surroundings: CNC hall",
    "since": "0.2.12",
@@ -2940,6 +3036,22 @@
    "code": "310b07430a2dff3b"
   },
   {
+   "id": "scene.showroom",
+   "title": "Surroundings: an exhibition stand in the brand kit's colours",
+   "since": "0.2.657",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the exhibition stand (task 0643): the three styles built, the kit's logo on the wall, the counter with a person, rendered small (processor, draft); back on Solid colour nothing of the stand is left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_showroom",
+   "code": "908524b7d81af212"
+  },
+  {
    "id": "scene.outdoor_look",
    "title": "Outdoors: open ground, a real ship, a quay in use",
    "since": "0.2.625",
@@ -2954,6 +3066,22 @@
    "limit": 0.0,
    "fn": "scene_outdoor_look",
    "code": "4fdb0553f47b18eb"
+  },
+  {
+   "id": "scene.ship_setup",
+   "title": "Ship: eight paints, other set-ups, Random, the company's colours",
+   "since": "0.2.661",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the Vessel deck (task 0837b): every ready scheme paints the ship in place; the house aft with a helideck, a crane and 110 m builds another ship; Random twice gives two ships and keeps the locked paint; the company scheme takes the brand kit's colours and logo; one rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ship_setup",
+   "code": "82ed11435090ae3f"
   },
   {
    "id": "scene.props",
@@ -5076,6 +5204,22 @@
    "code": "54b5fa9dce6fc305"
   },
   {
+   "id": "anim.key_bars",
+   "title": "Keys on the time line: poses dragged, copied, taken off",
+   "since": "0.2.660",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856c: the time line drawn as States; a pose's key dragged (nothing written before the release), stopped by its neighbour, put down once more with Ctrl, taken off again; built, the crane stands in each pose at its key; 60 keys laid out in well under 2 ms",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_key_bars",
+   "code": "48b877cc9f62eff1"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -6402,6 +6546,24 @@
    "code": "b6829c69c29a8784"
   },
   {
+   "id": "heavy.float",
+   "title": "Big machine: 100 things float on the sea beside it",
+   "since": "0.2.657",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in the water at once, then a film of 10 s built; no foam and no wet band (more than 20 things)",
+   "expected": 90,
+   "shows": "How long 100 floating things take to work out, how much room their keys take in the project, and a step of the time line with them in it",
+   "not_shown": "Rendering, foam (off for more than 20 things), your own parts as floating things",
+   "limit": 0.0,
+   "fn": "heavy_float",
+   "code": "2ed4bebe3515e4b5"
+  },
+  {
    "id": "heavy.maker_crane",
    "title": "Big machine: an overhead crane in the workshop round it follows the hall",
    "since": "0.2.622",
@@ -6814,6 +6976,24 @@
    "code": "8c466fc875f1af1f"
   },
   {
+   "id": "stress.free_way",
+   "title": "Stress model: how far a joint goes until something touches",
+   "since": "0.2.657",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "Find the limits (task 0852j) for every joint of the model that has one to find: the doors, the crane's slew, its 28 m lattice boom, the hoist, the davit – each against all other parts. Nothing is changed",
+   "expected": 10,
+   "shows": "How long the button takes on a big model: reading the parts (the window waits) and the work (it does not)",
+   "not_shown": "Find joints… itself on this model",
+   "limit": 30,
+   "fn": "stress_free_way",
+   "code": "3583e5845c5be24c"
+  },
+  {
    "id": "stress.part_show",
    "title": "Stress model: a list row shows its parts",
    "since": "0.2.404",
@@ -7019,6 +7199,7 @@
   "BALL_ENDS",
   "BODIES_A",
   "BODIES_B",
+  "CAMS",
   "CHECKS_FILE",
   "CLASH",
   "CNC_ROUND",
@@ -7036,6 +7217,7 @@
   "FLEX_AVOID",
   "FLEX_CHAINS",
   "FLEX_HOSES",
+  "FLOAT",
   "FOUR_AXIS",
   "GANTRY",
   "GCODE_FUSION",
@@ -7124,6 +7306,7 @@
   "_xv_drag_from_window",
   "_yard_ground",
   "anim_bars",
+  "anim_key_bars",
   "anim_presets",
   "anim_xview",
   "animation_back_to_cad",
@@ -7223,6 +7406,9 @@
   "joints_ball_ends",
   "joints_cylinder",
   "joints_find",
+  "joints_find_left",
+  "joints_follow_curve",
+  "joints_limits",
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
@@ -7338,6 +7524,7 @@
   "motion_swivel",
   "motion_toolchange",
   "motion_track_drive",
+  "motion_track_sets",
   "motion_tracks",
   "motion_vehicles",
   "online_allow",
@@ -7395,6 +7582,7 @@
   "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
+  "scene_float",
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
@@ -7412,14 +7600,17 @@
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_ship_setup",
   "scene_shots",
   "scene_shots_film",
+  "scene_showroom",
   "scene_turntable",
   "scene_vehicle_lamps",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
+  "scene_wake",
   "screen_step_line",
   "screens_line",
   "screens_pause_line",
@@ -7549,6 +7740,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -7558,6 +7751,7 @@
    "view.find_in",
    "joints.cylinder",
    "joints.ball_ends",
+   "joints.follow_curve",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -7581,6 +7775,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -7668,10 +7863,14 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.float",
+   "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",
+   "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -7798,6 +7997,7 @@
    "libraries.travel_check",
    "libraries.blendkit",
    "anim.bars",
+   "anim.key_bars",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -7878,6 +8078,7 @@
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
+   "heavy.float",
    "heavy.maker_crane",
    "heavy.bg_workshop",
    "heavy.crane_drag"
@@ -8018,6 +8219,9 @@
    "heavy.move_building": [
     "heavy.import"
    ],
+   "heavy.float": [
+    "heavy.import"
+   ],
    "heavy.maker_crane": [
     "heavy.import"
    ],
@@ -8091,6 +8295,8 @@
     "workspace.round3",
     "joints.rotate",
     "joints.find",
+    "joints.find_left",
+    "joints.limits",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -8100,6 +8306,7 @@
     "view.find_in",
     "joints.cylinder",
     "joints.ball_ends",
+    "joints.follow_curve",
     "joints.mechanism",
     "motion.flex",
     "motion.drawn",
@@ -8123,6 +8330,7 @@
     "motion.swivel",
     "motion.tracks",
     "motion.vehicles",
+    "motion.track_sets",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -8210,10 +8418,14 @@
     "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
+    "scene.float",
+    "scene.wake",
     "scene.hall",
     "scene.bg_workshop",
     "scene.hall_floor",
+    "scene.showroom",
     "scene.outdoor_look",
+    "scene.ship_setup",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -8340,6 +8552,7 @@
     "libraries.travel_check",
     "libraries.blendkit",
     "anim.bars",
+    "anim.key_bars",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -8420,6 +8633,7 @@
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",
+    "heavy.float",
     "heavy.maker_crane",
     "heavy.bg_workshop",
     "heavy.crane_drag"
@@ -8446,9 +8660,11 @@
     "tour.served",
     "tour.vessel",
     "tour.vessel_type",
+    "tour.float",
     "tour.fine_sea",
     "tour.weather",
     "tour.outdoor_look",
+    "tour.ship_setup",
     "tour.weather_step",
     "tour.start_scene",
     "tour.night",
@@ -8480,6 +8696,7 @@
     "tour.maker_mezzanine",
     "tour.bg_workshop",
     "tour.maker_markings",
+    "tour.showroom",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -8498,6 +8715,7 @@
     "tour.camera",
     "tour.ride_whole",
     "tour.step_bars",
+    "tour.key_bars",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
@@ -8508,6 +8726,7 @@
     "tour.exploded_views",
     "tour.cylinder",
     "tour.ball_ends",
+    "tour.cams",
     "tour.mechanism",
     "tour.waycover",
     "tour.waycover2",
@@ -8529,6 +8748,7 @@
     "tour.track_drive",
     "tour.vehicle_car",
     "tour.vehicle_truck",
+    "tour.track_sets",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -8537,6 +8757,7 @@
     "tour.lay_touchdown",
     "tour.lay_whole",
     "tour.vessel_work",
+    "tour.float_let_go",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -8605,6 +8826,8 @@
     "tour.maker_doors",
     "tour.doors_page",
     "tour.find_joints",
+    "tour.find_joints_left",
+    "tour.joint_limits",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -8758,6 +8981,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -8767,6 +8992,7 @@
    "view.find_in",
    "joints.cylinder",
    "joints.ball_ends",
+   "joints.follow_curve",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -8790,6 +9016,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8877,10 +9104,14 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.float",
+   "scene.wake",
    "scene.hall",
    "scene.bg_workshop",
    "scene.hall_floor",
+   "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -9007,6 +9238,7 @@
    "libraries.travel_check",
    "libraries.blendkit",
    "anim.bars",
+   "anim.key_bars",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
