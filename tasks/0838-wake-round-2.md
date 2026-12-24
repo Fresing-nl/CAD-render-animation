@@ -234,6 +234,35 @@ Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 
 
 **Pictures:** stern close at half and full load, holding place in 0.5 m/s, pushing sideways from above.
 
+## Report 0838c (24 Dec 2026; Opus · Medium)
+
+**What changed**
+- **One stream per propeller, whatever she does** (`core/wash.py`): the water is followed in parcels, each from where, whither and how hard it was blown out. Ahead they are separate streams at the transom that run together further back; holding place and turning they go where each thruster points, slow down, spread, break into patches, turn milky and drift off with the current. Place, size and depth of each propeller are read from the model.
+- **No jump:** a thruster that stops leaves its water to fade; one that swings round starts anew beside the old stream. Live from the sliders without a Build; a film's streams are keyed at Build (thinned), nothing runs in Python.
+- **The wake's own white right behind the stern** starts lower (`FOAM_NEAR` 0.45 → 0.30), so the streams show.
+- **The foam belt** takes length and beam along the hull. RIB 0.62 m, barge 2.69 m, ship 4.07 m at every angle; at 0° the arrays are `main`'s bit for bit. (The brief's 0.60 / 2.59 / 4.03 m are the review's; `main` gives 0.62 / 2.69 / 4.07 at 0° today, so the test holds those.)
+- "Trail from" keeps its meaning: it is about the wake of a still vessel; the propellers' water drifts in any current.
+
+**Measured** (web machine, 4 cores, processor; public demo ship, `main` against this branch)
+
+| | `main` | new |
+| --- | --- | --- |
+| Frame change in a film with four manoeuvres, median | 48.8 ms | 49.7 ms (1.02 x) |
+| Render, stern close, 480 x 270, 16 samples, median of 4 | 7.15 s | 7.4 s (1.04 x) |
+| Build of that film (1,851 frames) | 1.0 s | 1.1 s |
+
+A first version rendered 1.17 x: the streams stood in a bump's height, which is worked out three times. Now they are its strength.
+
+**Pictures** (`tasks/0838/img/c_*.jpg`; today above, new below; sent to the owner at 2560 px; by day and overcast): `stern_half` (4.5 kn = half load), `stern_full` (12 kn), `holding_place` (0.5 m/s current from 50° off the bow, half thrust), `sideways` (from above, 80 % thrust, no current). **Waiting for his OK** (24 Dec).
+
+**Both engines:** the real Blender under xvfb draws the same streams in Cycles and EEVEE (software drawing), ahead and sideways. **GitHub:** one lane run (51654311989), green at the first go, 14 min.
+
+**Sources:** the jet slows down as V = V0 x 2.8 D / x (Blaauw & van de Kaa 1978, quoted in the [PIANC World Congress 2018 paper 163](https://coms.events/pianc-panama/data/full_papers/full_paper_163.pdf)); V0 = 1.6 n D √KT ([Froehlich, riprap sizing](https://www.researchgate.net/profile/David-Froehlich-3/publication/268594055_Screwed-up_Riprap_Sizing_Rock_Linings_to_Resist_Ship_Propeller-jets)). How wide it spreads and how fast the white fades are by eye.
+
+**Open points**
+- All thrusters get the same load from Sideways and Turning (one Thrust slider), as before; the streams take a load of their own where one is keyed.
+- A vessel that sails along a line (0839b): her streams follow her bends, but her propellers' loads still come from Vessel at work, not from her speed (for 0843b).
+
 ---
 
 # 0838d – The fast-boat wake
