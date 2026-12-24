@@ -54,3 +54,19 @@ V.SOURCES.append(Courses())                    # at register()
 - `V.edit(context, source, line, lambda w: …)` = one edit from a button. `V.STATE["tool"]` = something with `line`, `words()` that is
   being drawn (`ops_drive.Tool`).
 - `shown` is asked at every mouse move and redraw: a kept line costs nothing, one worked out there makes the whole app slow.
+
+## Driving yourself (0846d) – what a game controller plugs into (0846e)
+
+`blender/drive_live.py` `Live(scene, ob, item, kind, preset, again)` runs without a window; `ops_drive_live.py` gives it the keys.
+
+- **A device:** set `live.device` to the object `core.drive_controls.ControlsMap.tick(held, pressed, device, dt)` reads, every tick or
+  once (0846e can read it in `FRESING_OT_drive_live._tick`, before `self.live.tick`). None = the keys only; a device that is pulled out
+  = set it back to None. The drive starts at the first axis that leaves its rest, as at the first key. `live.keys` is the map
+  (its `binding`).
+- `live.tick(held, pressed, dt)` · `live.back()` = Backspace · `live.keep()` → (item, words) · `live.close()` = Esc. A test drives with
+  `drive_live.drive_with(live, ((2.0, ("UP",)), …))`.
+- **Lead motions:** `live.leads` (names), `live.pick_lead(i)`; R / F in `held` move the picked one. What moved is
+  `Drive.extra["leads"]` = {name: rows of s, %}; Build keys its joints (`drive._bake_leads`).
+- **Takes:** `drive.add_take(scene, item, drive, name)`, `pick_take`, `remove_take`; `item.takes[i].data` is "" for the picked one: that lies in
+  `item.data`, so everything else of 0846c reads the picked take without knowing.
+- The keys on the screen: `ops_drive_live.rows()`; `HUD["note"]` = the line in the middle of the view.

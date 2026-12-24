@@ -5,6 +5,72 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.668 – 24 Dec 2026 – Roof steel, decks and loose walls that fit (0834e) · An orbit made a curve stays round (0854d) · The side panel follows at once on big models (0875a) · Folders are found at once (0876b)
+
+### Roof steel, decks and loose walls that fit (task 0834e)
+
+- **Workshop, roof steel**: trusses, rafters and purlins stay inside an L, T or U shaped room; at an inner corner a beam
+  (and a column, when the room has columns) carries the steel that ends there.
+- **Workshop, what stands in the way**: steel in front of a tall door, a deck through a deck, a wall, an inner room or a
+  door, and a stair through a deck are now named in the workshop window – with both names and the height that stays free.
+  Everything is still built.
+- **Workshop, stairs**: no flight between two landings rises over 3 m, whatever the deck's height.
+- **Move a building**: loose walls at its corners take their doors and windows along.
+
+### An orbit made a curve stays round (task 0854d)
+
+- **6 Animation**, a camera step that goes round in an arc (an **Orbit**, a ride on a swinging boom) > **Make it a
+  curve**: the curve now stays round, within 0.2 % of the camera's distance (it was up to a few percent off, so the
+  machine grew and shrank a little on the way). It has a point every 30°, and both ends leave the way the arc goes.
+- A curve you made before stays exactly as it was.
+- A copied Fly a path step keeps the zoom and the roll of its points.
+
+### The side panel follows at once on big models (task 0875a)
+
+- **6 Animation on a big model**: the panel is drawn at once again, and adding, moving or removing a step no longer
+  waits for a search through every part of the project.
+- **5 Scene & Render > Web 3D model**, **4 Motion > Joints**, **2 Structure > Place**, the work lights and the fields of
+  a vehicle's axles: the same – they no longer look through the whole model each time the panel is drawn.
+- Nothing looks different and no button does anything else.
+- **PC check (stress)** has a new line, "the panels' lists and what they show", that times this on your PC.
+
+### Folders are found at once (task 0876b)
+
+- A folder that was looked for on a slow PC could read as "not known yet" although the answer was already there. Fixed.
+
+## 0.2.667 – 24 Dec 2026 – Big woods stay quick (0819) · Drive it yourself (0846d) · The ground stays under the wheels, the quay stays where it is (0866b)
+
+### Big woods stay quick (task 0819)
+
+- **Surroundings maker, Outdoor**: a big site with very many trees and bushes (wider than 500 m, more than about 60,000
+  plants) turns much faster in the 3D view, and a picture of a very large wood needs much less memory. Far away a few trees stand for
+  many, each a little wider: the wood looks the same up to the horizon. It switches itself on; there is nothing to set.
+- Woods in a picture no longer stop 2 km from the camera: they go on to the edge of the ground.
+- Clicking on a machine in front of a big wood is quicker too.
+- A small site looks and works exactly as before, and nothing of this is stored in your project.
+- The PC check **Heavy** has a new line: a million plants, walked through and rendered.
+
+### Drive it yourself (task 0846d)
+
+- **4 Motion > Drive along a path > Drive it yourself…**: drive a machine, a vehicle or a prop with the arrow keys; the view goes
+  with it, from behind or from above (C). Space stops, Shift is slow, Backspace takes the last 5 seconds back, Enter keeps the
+  drive, Esc throws it away. The keys stand on the screen.
+- A drive you kept plays exactly as you drove it, with the machine leaning on the ground as it did.
+- **Takes**: drive it as often as you like and pick the best one from the list. **Drive again from here…** (right click on the line)
+  drives only a stretch again.
+- **Boom, forks, doors while it drives**: press the number of a lead motion, then hold R or F. The film moves it at the same moments.
+- A very big machine is drawn simpler while you drive, so the view stays quick.
+
+### The ground stays under the wheels, the quay stays where it is (task 0866b)
+
+- **5 Scene & Render > Background & surroundings**: drive a car or truck and then pick a background: the ground now touches
+  the tyres. Before, there was 8 to 22 cm of air under them on the Quayside, the Sky and in the halls. The same for a
+  turned drum or a boom at an angle.
+- A background that stands stays where it is: changing **Things around**, **Detail** or another setting no longer moves the
+  quay along with a vehicle that drove away. **Fit surroundings to the model** (under **More**) moves it, or picking the
+  background again.
+- An older project opens as you left it. If it has a gap under the tyres, click **Fit surroundings to the model** once.
+
 ## 0.2.666 – 24 Dec 2026 – The real sun for a place and a date (0863e) · A model for your 3D printer that moves (0871)
 
 ### The real sun for a place and a date (task 0863e)

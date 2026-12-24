@@ -786,6 +786,8 @@ def _renamer(kind: str):
                         b.lead = new
             from . import lead_motions               # task 0572b: rows that run it follow too
             lead_motions.child_renamed(context.scene, old, new)
+            from . import drive                      # task 0846d: takes that moved it on the way
+            drive.lead_renamed(context.scene, old, new)
         elif kind == "drive":                        # task 0846c: Drive steps find theirs by its name
             for a in s.animations:
                 for b in a.blocks:
@@ -1869,6 +1871,22 @@ _DR_RIDE = _raw_value("ride", 0, after=_drive_changed, kind=int)
 _DOT_WAIT, _DOT_SPEED, _DOT_ANGLE = (_drive_dot(w) for w in ("wait", "speed", "angle"))
 
 
+class FRDriveTake(bpy.types.PropertyGroup):
+    """Task 0846d: one take of a drive. The picked one's data lies in the drive itself (``drive.pick_take``)."""
+    name: StringProperty(name="Name", default="Take", description="The take's name. Double-click to rename")
+    data: StringProperty()                   # as FRDrive.data; "" = this one is picked
+
+
+def _drive_take_get(self):
+    from . import drive
+    return drive.take_index(self)
+
+
+def _drive_take_set(self, value):
+    from . import drive
+    drive.pick_take(bpy.context.scene, self, int(value))
+
+
 class FRDrive(bpy.types.PropertyGroup):
     """Task 0846c: a thing and the path it drives along (``blender/drive.py``)."""
     name: StringProperty(name="Name", default="Drive", update=_renamer("drive"),
@@ -1893,6 +1911,9 @@ class FRDrive(bpy.types.PropertyGroup):
     front: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))       # its front in its own coordinates (0 = not chosen)
     measured: StringProperty()               # its feet and size (JSON, worked out again: drive.measure)
     home: StringProperty()                   # while an animation is built: its own place before it (JSON, 16 numbers)
+    takes: CollectionProperty(type=FRDriveTake)
+    take: IntProperty(name="Take", default=0, get=_drive_take_get, set=_drive_take_set,
+                      description="Which take counts: it is the path you see, and the one the animation plays")
     dot_wait: FloatProperty(name="Stands here", min=0.0, soft_max=60.0, step=50, precision=1, get=_DOT_WAIT[0],
                             set=_DOT_WAIT[1],
                             description="How long it stands still at the picked point, in seconds. 0 at a point on the way: "
@@ -2212,6 +2233,11 @@ class FRAnimBlock(bpy.types.PropertyGroup):
         description="The path runs on from its last point back to the first and closes smoothly, so the camera goes "
                     "round without a jump – an orbit made a curve gets it by itself. Off: the path ends at its last "
                     "point")
+    # task 0854d: set by Make it a curve on an arc (no button): off in every path made before, which so stays as it was
+    path_round: BoolProperty(
+        name="Round ends", default=False,
+        description="The path leaves its first point and reaches its last one along the arc of the points there, so an "
+                    "orbit made a curve stays round up to its ends")
     # task 0528: the path step's speed as two ticks – they read and set ``easing`` (nothing stored)
     path_slow_start: BoolProperty(
         name="Slow start", get=_slow_start_get, set=_slow_start_set,
@@ -9673,7 +9699,7 @@ _uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRCurvePoint, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRCurvePoint, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDriveTake, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRShipLook, FRWeather,

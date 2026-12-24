@@ -581,6 +581,12 @@
    "of": "FRCamPathPoint",
    "type": "COLLECTION"
   },
+  "FRAnimBlock.path_round": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.path_slow_start": {
    "default": false,
    "file": "blender/props.py",
@@ -4667,11 +4673,35 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRDrive.take": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRDrive.takes": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRDriveTake",
+   "type": "COLLECTION"
+  },
   "FRDrive.thing": {
    "file": "blender/props.py",
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRDriveTake.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRDriveTake.name": {
+   "default": "Take",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRExplodedPart.keep": {
    "default": false,
@@ -16087,6 +16117,13 @@
    ],
    "kind": "derived"
   },
+  "fr_begin": {
+   "files": [
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bft": {
    "files": [
     "blender/surroundings.py"
@@ -17603,6 +17640,13 @@
    ],
    "kind": "choice"
   },
+  "fr_gone": {
+   "files": [
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
   "fr_graph_shown": {
    "files": [
     "blender/animation.py"
@@ -17801,6 +17845,12 @@
   "fr_hide": {
    "files": [
     "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_high": {
+   "files": [
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -20361,7 +20411,8 @@
    "files": [
     "blender/asset_use.py",
     "blender/coolant.py",
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -21093,7 +21144,8 @@
   },
   "fr_up": {
    "files": [
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -21237,7 +21289,8 @@
   },
   "fr_var": {
    "files": [
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
@@ -21283,6 +21336,7 @@
     "blender/fade.py",
     "blender/float_wet.py",
     "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py",
     "blender/props_scale.py",
     "blender/showroom_looks.py",
     "blender/vehicles.py"
@@ -21795,6 +21849,24 @@
    ],
    "kind": "name"
   },
+  "fr_woods_points": {
+   "files": [
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_woods_shapes": {
+   "files": [
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_woods_square": {
+   "files": [
+    "blender/maker_scatter_view.py"
+   ],
+   "kind": "derived"
+  },
   "fr_work_light": {
    "files": [
     "blender/weather_sky.py"
@@ -22034,7 +22106,8 @@
   },
   "fr_yaw": {
    "files": [
-    "blender/maker_scatter.py"
+    "blender/maker_scatter.py",
+    "blender/maker_scatter_view.py"
    ],
    "kind": "derived"
   },
