@@ -846,13 +846,6 @@ fresing_render/            the Blender extension (Python package)
   blender/                 bpy code
     build.py               builds objects from the cache (one mesh per unique part)
     logic.py               sorting rules, groups, structure, exclusion
-    loops.py ops_loops.py ui_loops.py  task 0857f: **Closed rings** (4 Motion) – ``scene.fresing.loops`` = the ties (ROD / BALL /
-                           PIN / SLOT, two parts each); which joints the app works out is a mark on the joint (``fr_loop``), nothing
-                           solved is stored. Anything that sets or keys a joint asks ``loops.is_worked(j)`` / ``why_not`` first; after a
-                           value set in a script or timer ``linkages.refresh_all`` (it closes the rings, then the mechanisms);
-                           ``core/loop_choice.py`` = which joints, checks in words, the keys of a film (≤ 0.2 mm between them);
-                           loops_examples.py = the two test models set up (tools/make_test_loops.py); hand-over note
-                           tasks/0857/LOOPS-APP.md
     joints.py states.py    joints (drivers), stacks, couplings and motors; poses, visibility sets, saved scenes
     ops_follow.py ui_follow.py follow_example.py  task 0857b: the rows of 4 Motion > Joints for how a joint follows (ratio or
                            curve, Also follows, Stops at its limits) and their buttons; the work is ``joints.set_curve / set_second /

@@ -246,6 +246,12 @@ Found on the way: the Remove window did not count what a ring loses (it does now
 
 **GitHub:** two full runs, one meant. The first push was to be a lane run, but it changed shared files (`reimport.py`, `animation.py`) and so ran full (51438960820: 4 red pieces – Find in, the colour list, a Review test, the length of the Client view's list; all fixed). Then the one `[full run]`: 51444806506, green at the first try, nothing re-run (165 jobs, ~50 min: GitHub was short of runners, most of it waiting).
 
+**Sent back by the train, merged again (24 Dec 2026):** `main` had 0857b by then. Both sides kept. What the two needed from each other:
+- A ring's joint may now follow two joints or a curve, or stop at its limits: live, out of reach (its leaders go back together), in films and for a circle by the second leader. Tested on the five-bar and the carried machine (3 new tests).
+- A film's check between two keys looked only halfway; a cam's corner lies anywhere, and a cam at 120 rpm opened 0.30 mm without a word. It now looks at three places and stays under 0.2 mm.
+- **Limits from the shapes** (0852j) looks at one joint's own parts, so it is off for a joint that moves a ring and says why.
+Full run RUN2.
+
 **Model · effort:** Opus · High was right: the independent tester's nine faults were all about which way round a ring stands, limits and circles.
 
 **What 0857g needs** (`tasks/0857/LOOPS-APP.md` has the calls):
@@ -253,7 +259,7 @@ Found on the way: the Remove window did not count what a ring loses (it does now
 - Collective and cyclic as two or three sliders are lead motions on the given joints; nothing new is needed for them.
 - Blades that follow the plate through the pitch links are worked out already, at 0.3 – 0.4 ms a frame.
 
-**Open:** the 3D page's sliders cannot move a ring (0857g or a task of its own) · 0857b (stops, two leaders) changes `joints.py`: whichever lands second checks that a ring's worked-out joint is refused as a follower-by-curve too · speed on the owner's PC not measured.
+**Open:** the 3D page's sliders cannot move a ring (0857g or a task of its own) · speed on the owner's PC not measured.
 
 ---
 

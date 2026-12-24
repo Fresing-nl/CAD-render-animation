@@ -1178,11 +1178,10 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
     out = []
     lo, hi = (j.rot_min, j.rot_max) if j.kind == "ROTATE" else (j.slide_min, j.slide_max)
     motor = joints.is_motor(j)
-    worked = loops.is_worked(j)                          # task 0857f: a closed ring sets it
     lim = [] if motor else C.limits_settings(j.name, j.kind, j.use_limits, lo, hi,
                                              float(joints.get_value(j)) if not j.follows else None)
     asks = _asks(scene, j)
-    if worked:
+    if loops.is_worked(j):                                # task 0857f: a closed ring sets it
         out += [C.check("against", C.PROBLEM, f"{C.capital(w)} moves '{j.name}', but {loops.why_not(scene, j)}",
                         [_thing(scene, st)]) for w, _v, st in asks if st["kind"] == "step"]
     elif not j.follows and not motor:
@@ -1209,7 +1208,7 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
     out.append(C.nothing_moves(j.name, len(parts), shown,
                                f"the {C.plural(gone, 'part')} it moved {'is' if gone == 1 else 'are'} no longer in the "
                                "project" if gone and not parts else ""))
-    if not deep or not parts or j.follows or worked:
+    if not deep or not parts or j.follows or loops.is_worked(j):
         return out
     sw = sweep(scene, j.name, geo, asks=asks)
     asked = asked_range(scene, j, asks)

@@ -29,7 +29,6 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
 
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
 
-  closed_rings  4 Motion > Closed rings with the scissor lift on its lever and rod (task 0857f; as "panels").
   ball_ends   4 Motion > Cylinders with ball ends and rods of one part (task 0857a; as "panels").
 
   follow_curve   4 Motion > Joints on the cams' model: a cam's curve, two leaders (task 0857b; as "panels").
@@ -71,6 +70,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       SHEAVE 1 close up as wire rope and with the power cable look (view_cables_looks.jpg); Cycles on the processor,
       as "render".
 
+  closed_rings  4 Motion > Closed rings with the scissor lift on its lever and rod (task 0857f; as "panels").
   spools_panel   the panel 4 Motion > Drums and carousels (panel_spools; as "panels", on test_spool.step, task 0080).
 
   welds_panel   the panel 3 Looks > Welds (panel_3_welds; as "panels", on test_weldment.step, task 0319): every joint
@@ -2175,6 +2175,25 @@ elif MODE in ("rotary", "rotary_view"):
         step(_rot_frame)
         step(_rot_shot)
 
+elif MODE == "closed_rings":
+    # task 0857f: 4 Motion > Closed rings on the lift's test model, the lever a little up
+    step(_start)
+    step(lambda: _import(os.path.join(DATA, "test_ring_lift.step")))
+    step(_wait_import)
+
+    def _ring_setup():
+        sc = bpy.context.scene
+        mod("blender.loops_examples").set_up_test_lift(sc)
+        J = mod("blender.joints")
+        J.set_value(J.find(sc, "Lever"), math.radians(8))
+        bpy.context.view_layer.update()                   # (a value set from a timer: Blender updates at a user's drag only)
+        sc.fresing.loops_index = 0
+        select_only()
+        show_only([("FRESING_PT_loops", False, True)])
+        wiggle()
+        return 2.5
+    step(_ring_setup)
+    step(lambda: (shoot_sidebar("panel_4_closed_rings"), 0.5)[1])
 elif MODE == "tour":
     # task 0059: the Test tour panel (Help > Make test tour project, then open it). Same command as "panels"
     # (xvfb 1500x7000), with GUIDE_SHOTS=tour. The tour is made in the scratch folder; two stops marked, stop 7 picked.
@@ -2285,26 +2304,6 @@ elif MODE == "clash":
         save_png(im[int(h * 0.455):int(h * 0.535), int(w * 0.15):int(w * 0.80)], "view_clash")
         return 0.5
     step(_clash_view_shot)
-
-elif MODE == "closed_rings":
-    # task 0857f: 4 Motion > Closed rings on the lift's test model, the lever a little up
-    step(_start)
-    step(lambda: _import(os.path.join(DATA, "test_ring_lift.step")))
-    step(_wait_import)
-
-    def _ring_setup():
-        sc = bpy.context.scene
-        mod("blender.loops_examples").set_up_test_lift(sc)
-        J = mod("blender.joints")
-        J.set_value(J.find(sc, "Lever"), math.radians(8))
-        bpy.context.view_layer.update()                   # (a value set from a timer: Blender updates at a user's drag only)
-        sc.fresing.loops_index = 0
-        select_only()
-        show_only([("FRESING_PT_loops", False, True)])
-        wiggle()
-        return 2.5
-    step(_ring_setup)
-    step(lambda: (shoot_sidebar("panel_4_closed_rings"), 0.5)[1])
 
 elif MODE == "ball_ends":
     # task 0857a: 4 Motion > Cylinders on the ball ends' test model, the platform tilted, the tie rod's row picked
