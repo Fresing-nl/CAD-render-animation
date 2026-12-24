@@ -93,7 +93,7 @@ did not know the new function yet. Then the `[full run]` 51451711721: green, `st
 both sides had added lines to `joints.rename`: merged by hand (both kept), so one more full run, 51464481789: every piece green but the speed check
 `test_workshop_gen::test_quick` (0860a's), red twice. It scaled its limit instead of the measured time, so a slow runner got a tighter limit (0.065 s
 in place of 0.2 s; measured 0.084 s): that one line is put right here. The run after it, 51469336380, is green in one go. Queued 24 Dec 01:19; after three hours of red trains `main` had moved so far that the guide
-search test failed with this task on board too, so one more full run with the three tests above put right. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
+search test failed with this task on board too, so one more full run with the three tests above put right, 51508920378: green in one go. **Model:** Opus · High, right for it (a new solver; the edges of steps and trenches took most of the time).
 
 # 0868b – Ready-made tracks and digging chains
 
