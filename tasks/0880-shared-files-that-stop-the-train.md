@@ -82,11 +82,23 @@ your branch once before merging" → the train does it; when a second `[full run
 **Open points**
 - At 17:00 seven unmerged branches add lines to the old file: 0857f, 0866a, 0863e, 0868b and 0834c (on a train then), and
   `jolly-ride`, `intelligent-turing` (0825a). Any that is not on `main` before this one conflicts once and moves its lines.
-- **0868b, 0834c or 0866a landing first makes this branch conflict in `CLAUDE.md`, so the train will most likely send it back
-  once.** Then: merge `main`, take **this branch's** `CLAUDE.md` (`git checkout --ours CLAUDE.md`; their notes are here already;
-  look with `git diff` for lines of any other task), push (a catch-up run), queue again.
+- **0877a is ahead in the queue and still adds a line and two changed facts to the old `CLAUDE.md`:** if it lands first, this
+  branch conflicts once more. Then: merge `main`, keep this branch's `CLAUDE.md`, "a long test file is cut into files with
+  `SPLIT_FROM`" into section 2 at "A new test", and `test_tour_go_*.py` / `test_tour_clash*.py` in section 5 and
+  `docs/dev/new-function.md`; push (a catch-up run), queue again.
 - `app` is the largest area (27 KB): `notes.py <word>` rather than the whole file.
 - Model and effort: Opus · Medium was right.
+
+**Sent back once (24 Dec 19:52, `CLAUDE.md`), second round**
+- `main` merged (16 tasks had written their notes in `tasks/layout/`, 0863e and 0880b still in `CLAUDE.md`): this branch's
+  `CLAUDE.md` kept, 0863e's notes to `tasks/layout/0863e.md`, 0880b's rule on new settings into section 6 and
+  `docs/dev/new-function.md`.
+- **Found by it:** 8 of the 16 files that landed are (partly) a list of files, not `- ` notes, and
+  `notes.py core/underwater.py` missed them; the text of 4 was not read at all (the merge's commit message says "10 of the 17":
+  a miscount). `notes.py` reads these forms now (a test in
+  `tests/test_notes.py`), and each of the files has its `Area:` line.
+- Tests on the web machine: 68 + 174 + 2 passed. GitHub: a second `[full run]`, 51682595825 (the owner's instruction): still
+  running when this was written
 
 ---
 
