@@ -13,7 +13,7 @@ import addon_utils  # noqa: E402
 
 import fresing_render  # noqa: E402
 from fresing_render.blender import (animation, build, drive as DR, joints, ops_vehicle_rig, vehicle_drive as VD,  # noqa: E402
-                                    vehicle_ride as RD, vehicle_rig as VR, workspaces)
+                                    vehicle_ride as RD, vehicle_rig as VR, workspaces, states)
 from fresing_render.blender.tour_sets import vehicle_drive as TV  # noqa: E402
 from fresing_render.core import drive as D, vehicle_rig as V  # noqa: E402
 
@@ -229,3 +229,166 @@ def test_saved_and_opened_again(tmp_path):
     assert _keys(rig, "1L.roll") == want
     animation.bake(scene, scene.fresing.animations[0])                    # as the render queue does
     assert np.abs(np.array(_keys(rig, "1L.roll")) - np.array(want)).max() < 1e-4
+
+
+# ------------------------------------------------------------------------ each tried: a copy, a new model, the 3D page, blur …
+
+def test_a_copy_drives_on_a_path_of_its_own():
+    from fresing_render.blender import copy
+    scene, root, rig = fresh()
+    floor()
+    item, a, b = drives(scene, root, [(0, 0), (12, 0), (24, 5)])
+    copy.paste(scene, [rig.top])
+    one, two = VR.rigs(scene)
+    top = build.model_root_of(two.top) or two.top
+    other = DR.add(scene, two.top, [(0, 20), (12, 20), (24, 15)], 0.0)
+    other.speed = 5.0
+    DR.add_step(scene, other)
+    assert top is not None and DR.read(other).kind == "car" and two.name in VD.drives_as(other, DR.read(other))
+    rest = {r.uid: TV.hubs(r) for r in (one, two)}
+    steps = {x.drive: x for x in a.blocks if x.kind == "DRIVE"}
+    assert not [w for w in animation.bake(scene, a)["warnings"] if "slow it down" not in w]
+    for it, r in ((item, one), (other, two)):
+        got = TV.slip(scene, r, range(span(scene, it, a, steps[it.name])[0], scene.frame_end + 1), rest=rest[r.uid])
+        assert all(rim < 1e-3 and way > 24 for rim, way, _s in got.values()), got
+
+
+def test_a_model_update_with_another_wheelbase_drives_on_as_itself(tmp_path):
+    import subprocess
+    import sys
+    from test_vehicle_set_up import REVISION
+
+    from fresing_render.blender import reimport
+    from fresing_render.importer import step_reader
+    out = str(tmp_path / "test_car.step")
+    tools = os.path.join(os.path.dirname(os.path.dirname(__file__)), "tools")
+    subprocess.run([sys.executable, "-c", REVISION.format(tools=tools, out=out)], check=True, timeout=300)
+    step_reader.read_step(out, str(tmp_path / "c"), "draft")
+    scene, root, rig = fresh()
+    floor()
+    item, a, b = drives(scene, root, [(0, 0), (12, 0), (24, 5)])
+    base = DR.model_of(item).chassis.base
+    animation.bake(scene, a)
+    reimport.update_model(bpy.context, root, str(tmp_path / "c"))
+    a, item, rig = scene.fresing.animations[0], DR.items(scene)[0], VR.rigs(scene)[0]
+    animation.clear_keys(scene)
+    rest = TV.hubs(rig)
+    assert DR.model_of(item).chassis.base == pytest.approx(base + 0.1, abs=1e-3)
+    animation.bake(scene, a)
+    got = TV.slip(scene, rig, range(span(scene, item, a, a.blocks[0])[0], scene.frame_end + 1), rest=rest)
+    assert all(rim < 1e-3 and side < 0.01 for rim, _w, side in got.values()), got
+
+
+def test_between_two_pictures_every_wheel_is_half_way():
+    """Motion blur reads the places between two pictures; the wheel must be on its way there, not the short way round."""
+    scene, root, rig = fresh()
+    floor()
+    item, a, b = drives(scene, root, [(0, 0), (150, 0)], speed=40.0)             # a wheel turns a quarter and more in a picture
+    animation.bake(scene, a)
+    roll = VR.joint(scene, rig, "1L.roll")
+    dg, ob, most = bpy.context.evaluated_depsgraph_get(), next(iter(TV.hubs(rig).values()))[0], 0.0
+    f = (span(scene, item, a, b)[0] + scene.frame_end) // 2
+
+    def at(sub):
+        scene.frame_set(f + int(sub), subframe=sub % 1)
+        return joints.get_value(roll), np.array(ob.evaluated_get(dg).matrix_world, float)
+    (v0, M0), (v1, M1), (v2, M2) = at(0), at(0.5), at(1.0)
+    most = abs(v2 - v0)
+    assert most > 1.5 and v1 == pytest.approx((v0 + v2) / 2, abs=0.02 * most)
+    turned = math.acos(max(-1.0, min(1.0, (np.trace(M0[:3, :3].T @ M1[:3, :3]) - 1) / 2)))
+    assert turned == pytest.approx(most / 2, abs=0.05)
+
+
+def test_a_pose_before_the_drive_and_a_lead_motion_beside_it():
+    from fresing_render.blender import lead_motions
+    from fresing_render.core.lead_motions import Row
+    scene, root, rig = fresh()
+    floor()
+    steer = VR.joint(scene, rig, "steer")
+    joints.set_value(steer, 0.3)
+    joints.set_value(VR.joint(scene, rig, "1L.roll"), 1.0)
+    states.save_pose(scene, "Wheels turned")
+    pose = scene.fresing.poses[0].name
+    joints.set_value(steer, 0.0)
+    joints.set_value(VR.joint(scene, rig, "1L.roll"), 0.0)
+    rest = TV.hubs(rig)
+    item, a, b = drives(scene, root, [(0, 0), (12, 0), (24, 5)])
+    x = a.blocks.add()
+    x.kind, x.pose, x.duration, x.start_rule = "POSE", pose, 1.0, "AT"
+    x.start = 0.0
+    b.start_rule, b.start = "AT", 2.0
+    assert animation.bake(scene, a)["warnings"] == []
+    f0, _f1 = span(scene, item, a, b)
+    got = TV.slip(scene, rig, range(f0, scene.frame_end + 1), rest=rest)
+    assert all(rim < 1e-3 for rim, _w, _s in got.values()), got
+    lead = lead_motions.add(scene, "Look round", [Row(steer.name, 0.0, 0.2)])
+    y = a.blocks.add()
+    y.kind, y.lead, y.duration, y.start_rule = "LEAD", lead.name, 1.0, "AT"
+    y.start = 3.0
+    said = animation.bake(scene, a)["warnings"]
+    assert any(animation.block_label(b) in w and animation.block_label(y) in w and steer.name in w for w in said), said
+
+
+def test_the_3d_page_turns_the_wheels_too(tmp_path):
+    from fresing_render.blender import web3d
+    from fresing_render.core import web3d as core
+    scene, root, rig = fresh()
+    item, a, b = drives(scene, root, [(0, 0), (8, 0), (16, 4)], speed=4.0)
+    animation.bake(scene, a)
+    out = web3d.export(scene, str(tmp_path / "a.glb"), size=512, animation=True, page=False, light="LIVE")
+    doc, binary = core.read_glb(open(out["path"], "rb").read())
+    fps, kids = scene.render.fps, {c: i for i, n in enumerate(doc["nodes"]) for c in n.get("children", ())}
+    keys = {(c["target"]["node"], c["target"]["path"]): tuple(core.accessor_array(doc, binary, doc["animations"][0]["samplers"][c["sampler"]][q])
+                                                              for q in ("input", "output")) for c in doc["animations"][0]["channels"]}
+
+    def local(i, t):
+        n, M = doc["nodes"][i], np.eye(4)
+        if "matrix" in n:
+            return np.array(n["matrix"], float).reshape(4, 4).T
+        got = {}
+        for path, std in (("translation", (0, 0, 0)), ("rotation", (0, 0, 0, 1)), ("scale", (1, 1, 1))):
+            v = np.array(n.get(path, std), float)
+            if (i, path) in keys:
+                T, V_ = keys[i, path]
+                T = T[:, 0]
+                j = int(np.clip(np.searchsorted(T, t, side="right") - 1, 0, max(len(T) - 2, 0)))
+                w = 0.0 if len(T) < 2 else float(np.clip((t - T[j]) / (T[j + 1] - T[j]), 0, 1))
+                p, q = np.array(V_[j], float), np.array(V_[min(j + 1, len(T) - 1)], float)
+                q = -q if path == "rotation" and p @ q < 0 else q
+                v = p + (q - p) * w
+            got[path] = v
+        q = got["rotation"] / np.linalg.norm(got["rotation"])
+        M[:3, :3] = core.quat_to_matrix(q) * got["scale"]
+        M[:3, 3] = got["translation"]
+        return M
+
+    def world(i, t):
+        M = local(i, t)
+        while i in kids:
+            i = kids[i]
+            M = local(i, t) @ M
+        return M
+    wheels, turn = TV.hubs(rig), np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])
+    dg, seen = bpy.context.evaluated_depsgraph_get(), {k: [] for k in wheels}
+    frames = range(scene.frame_start, scene.frame_end + 1, 7)
+    for f in frames:
+        scene.frame_set(f)
+        for k, w in wheels.items():
+            seen[k].append(turn @ np.array(w[0].evaluated_get(dg).matrix_world, float))
+    page = [np.array([world(i, (f - scene.frame_start) / fps) for f in frames]) for i in range(len(doc["nodes"]))]
+    for k, W in seen.items():                                               # (the page does not say which part is which)
+        off_ = [float(np.abs(P @ np.linalg.inv(P[0]) @ W[0] - W).max()) for P in page]
+        assert min(off_) < 3e-3, (k, min(off_))
+
+
+def test_a_scaled_and_a_mirrored_vehicle_do_not_slip():
+    for scale in ((2.0, 2.0, 2.0), (1.0, -1.0, 1.0)):
+        scene, root, rig = fresh()
+        floor()
+        root.scale = scale
+        bpy.context.view_layer.update()
+        rest = TV.hubs(rig)
+        item, a, b = drives(scene, root, [(0, 0), (15, 0), (30, 8)])
+        animation.bake(scene, a)
+        got = TV.slip(scene, rig, range(span(scene, item, a, b)[0], scene.frame_end + 1), rest=rest)
+        assert all(rim < 2e-3 and side < 0.02 for rim, _w, side in got.values()), (scale, got)

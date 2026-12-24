@@ -13,17 +13,16 @@ from ..tour import Build, MOTION, _check, _look, _shot, _update, name_models, st
 from .vehicle_ride import ROAD, _drive, side_camera
 
 CAR_ANIM, TRUCK_ANIM = "Car drives an eight", "Truck drives an eight"
-AT = {"car": (0.0, 0.0), "truck": (32.0, 0.0)}      # the middle of each eight …
-RADIUS = {"car": 7.0, "truck": 11.0}                # … the radius of its two circles (m) …
-SPEED = {"car": 5.0, "truck": 5.0}                  # … and how fast it goes (m/s; bends slow it down)
+AT = {"car": (0.0, 0.0), "truck": (0.0, 24.0)}      # the middle of each eight …
+LONG = {"car": 16.0, "truck": 26.0}                 # … from there to its far ends (m): its tightest bend is a third of it …
+SPEED = {"car": 3.8, "truck": 3.7}                  # … and how fast it goes (m/s)
 
 
-def eight(key: str, points: int = 8) -> list:
-    """Two circles that touch: right-hand round, then left-hand round."""
-    (x, y), r = AT[key], RADIUS[key]
-    q = [2 * math.pi * i / points for i in range(points + 1)]
-    return [(x + r * math.sin(a), y - r + r * math.cos(a)) for a in q[:-1]] + \
-        [(x + r * math.sin(a), y + r - r * math.cos(a)) for a in q]
+def eight(key: str, points: int = 24) -> list:
+    """A figure of eight that starts and ends in its middle; its bends come and go evenly, as a driver steers them."""
+    (x, y), a = AT[key], LONG[key]
+    q = [math.pi / 2 - 2 * math.pi * i / points for i in range(points + 1)]
+    return [(x + a * math.cos(t) / (1 + math.sin(t) ** 2), y + a * math.sin(t) * math.cos(t) / (1 + math.sin(t) ** 2)) for t in q]
 
 
 def yard(scene, keys=("car", "truck")) -> None:
@@ -42,16 +41,16 @@ def yard(scene, keys=("car", "truck")) -> None:
             bsdf.inputs["Base Color"].default_value = (*colour, 1.0)
             bsdf.inputs["Roughness"].default_value = 0.85
         me.materials.append(m)
-    mesh("Test yard", [(x, y, ROAD) for x in (-25.0, 60.0) for y in (-38.0, 38.0)], [(0, 2, 3, 1)], (0.10, 0.105, 0.11))
+    mesh("Test yard", [(x, y, ROAD) for x in (-34.0, 34.0) for y in (-16.0, 42.0)], [(0, 2, 3, 1)], (0.10, 0.105, 0.11))
     verts, faces = [], []
     for key in keys:
-        for side in (-1.0, 1.0):
-            n, k = len(verts), 96
-            for i in range(k):
-                a = 2 * math.pi * i / k
-                verts += [(AT[key][0] + r * math.sin(a), side * RADIUS[key] + r * math.cos(a), ROAD + 1e-3)
-                          for r in (RADIUS[key] - 0.06, RADIUS[key] + 0.06)]
-            faces += [(n + 2 * i, n + 2 * ((i + 1) % k), n + 2 * ((i + 1) % k) + 1, n + 2 * i + 1) for i in range(k)]
+        way = eight(key, 192)
+        n = len(verts)
+        for i, (x, y) in enumerate(way):
+            (x0, y0), (x1, y1) = way[max(i - 1, 0)], way[min(i + 1, len(way) - 1)]
+            far = math.hypot(x1 - x0, y1 - y0)
+            verts += [(x + side * (y0 - y1) / far, y + side * (x1 - x0) / far, ROAD + 1e-3) for side in (0.06, -0.06)]
+        faces += [(n + 2 * i + 1, n + 2 * i + 3, n + 2 * i + 2, n + 2 * i) for i in range(len(way) - 1)]
     mesh("Test yard lines", verts, faces, (0.8, 0.8, 0.78))
 
 
@@ -84,8 +83,8 @@ def build_vehicle_drive(b: Build):
     yard(sc)
     _update()
     made = set_up(sc, car, truck)
-    for key, eye in (("car", (-24.0, -13.0, 13.0)), ("truck", (-6.0, -22.0, 20.0))):
-        side_camera(b, f"Test {key} view", eye, (*AT[key], 0.0), 24.0)
+    for key, eye in (("car", (-6.0, -26.0, 13.0)), ("truck", (-10.0, -24.0, 26.0))):
+        side_camera(b, f"Test {key} view", eye, (*AT[key], 0.0), 28.0)
         made[key].start_shot = _shot(b, f"@vehicle_drive_{key}").name
 
 
@@ -178,7 +177,7 @@ def check_drive(scene, name: str) -> str:
         scene.frame_set(keep)
     rim, way = max(v[0] / max(v[1], 1.0) for v in got.values()), min(v[1] for v in got.values())
     side = max(v[2] for v in got.values())
-    _check(way > 60.0, f"a wheel rolled {way:.0f} m only")
+    _check(way > 50.0, f"a wheel rolled {way:.0f} m only")
     _check(rim < 2e-5, f"a wheel slips {rim * 1e5:.1f} mm in 100 m")
     _check(side < 0.03, f"a wheel is dragged sideways by {side * 100:.0f} % of its way")
     _check(max(turned) > 10.0 and min(turned) < -10.0, f"it steers from {min(turned):.0f}° to {max(turned):.0f}° only")
