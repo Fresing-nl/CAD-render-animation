@@ -150,7 +150,7 @@ now also sets the averaging and the bend, so give the wave's own.
 - The review's own output files in `tasks/0865/a/cores/` are left as they were.
 
 **Tested:** `test_floaters.py` (75, 11 of them new), `test_float_body.py` (12), `test_float_blender.py` (15). **Runs:** one full run (51651009882): one red piece, `ui_test_lift_drawing.py` ("a few ms a step", 25.9 ms on a runner that
-takes 624 ms to draw a step; it does not use this code), run again.
+takes 624 ms to draw a step; it does not use this code); that piece run again: green.
 **Model:** Opus · Medium asked – right for this.
 
 ---
