@@ -152,9 +152,9 @@ def _project(model, out, check=True):
 
 # Task 0583c: Thor's clash check took 5–7 min on GitHub (most of the test's 6–7 min). Its project is built once per
 # process without the check (``thor_built``) and the check runs in THOR_PIECES windows of frames, one test each
-# (``tests/clash_piece_child.py``: task 0108's window check, proved equal to the whole check in
+# (``tests/clash_piece_child.py``, in test_site_thor_loop_*.py: task 0108's window check, proved equal to the whole check in
 # tests/test_clash_windows.py).
-THOR_PIECES = 10
+THOR_PIECES = 16
 
 
 @pytest.fixture(scope="module")
@@ -181,8 +181,7 @@ def test_project_builds_with_no_clash(model, tmp_path, request):
     assert os.path.isfile(os.path.join(tmp_path, f"{model}.blend"))
 
 
-@pytest.mark.parametrize("piece", range(THOR_PIECES))
-def test_thor_loop_has_no_clash(thor_built, piece):
+def check_thor_piece(thor_built, piece):
     """One window of frames of Thor's built loop clash-checked: 0 clash rows."""
     _summary, out = thor_built
     res = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "clash_piece_child.py"),
