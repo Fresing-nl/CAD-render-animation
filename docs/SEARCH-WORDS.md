@@ -67,6 +67,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
 | polyhaven, ambientcg, ambient cg, free hdri, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
