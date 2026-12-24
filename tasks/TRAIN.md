@@ -9,12 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
-task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
 task 0856e · claude/gracious-cerf-kczixn · f51b15730660681c733c6b82fd15d4744b72de3a · run 51619877942 · queued 24 Dec 17:26
-task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe3f4b9246 · run 51621028531 · queued 24 Dec 17:41
-task 0854b · claude/elegant-hopper-n9brl7 · 41d257f6714d241d517029f150accffeb9428d59 · run 51619968610 · queued 24 Dec 17:56
-task 0866a · claude/happy-hawking-ge0ool · d7c8657d51dc62b4fa12edf239f0206ffac73854 · run 51620701946 · queued 24 Dec 18:06
 task 0836b · claude/gracious-archimedes-jgjw35 · 3f313ef82fd8d0a145a184e430bae5a521333b5b · run 51621980046 · queued 24 Dec 18:11
 task 0880a · claude/festive-wright-2sq5mi · a69cc47fe387573c338ba49953db12ce61ef69f4 · run 51622112756 · no version · queued 24 Dec 18:16
 task 0825a · claude/intelligent-turing-nnzobo · a14927757387e78abaff862c8f1da9b5f140459f · run 51623875620 · queued 24 Dec 18:24
@@ -24,9 +19,17 @@ task 0860g · claude/exciting-cerf-of74uv · d9a3ac17d9ea5d13834d7aaca106a200864
 task 0841 · claude/fervent-tesla-1gfute · bc91642575eaab51e624cc68e5a6b17a7d10f965 · run 51627645507 · queued 24 Dec 18:38
 task 0857f · claude/practical-curie-azigr6 · 2b94d68561374ef2f1506cbe9813769d07848477 · run 51627850918 · queued 24 Dec 18:39
 
+## On the train
+
+train 0.2.663 · train/0.2.663 · 7dcfbbb2484f208f7947cce62eca759a3a86fb5e · tasks 0834c, 0833e, 0847c, 0854b, 0866a · started 24 Dec 18:39
+task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
+task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
+task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe3f4b9246 · run 51621028531 · queued 24 Dec 17:41
+task 0854b · claude/elegant-hopper-n9brl7 · 41d257f6714d241d517029f150accffeb9428d59 · run 51619968610 · queued 24 Dec 17:56
+task 0866a · claude/happy-hawking-ge0ool · d7c8657d51dc62b4fa12edf239f0206ffac73854 · run 51620701946 · queued 24 Dec 18:06
+
 ## Left the train
 
-- 23 Dec 23:48 task 0866a waits for the next train: a conflict with task(s) 0857b, 0870a in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py, which are not on main yet
 - 23 Dec 23:48 task 0857f waits for the next train: a conflict with task(s) 0857b, 0870a, 0838b in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py, which are not on main yet
 - 24 Dec 00:21 train 0.2.659 landed on main: tasks 0857b, 0870a, 0838b (a5e2427)
 - 24 Dec 00:22 task 0846d sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
@@ -56,3 +59,4 @@ task 0857f · claude/practical-curie-azigr6 · 2b94d68561374ef2f1506cbe9813769d0
 - 24 Dec 06:30 train 0.2.662 landed on main: tasks 0852j, 0868a (4224354)
 - 24 Dec 17:33 train 0.2.663 (tasks 0868b, 0834c) red in run 51619280369 (realapp:locations, tools/ui_test_locations.py), no single task named: the next train takes at most 1
 - 24 Dec 18:34 task 0868b sent back: train 0.2.663 (tasks 0868b) red in run 51627219437 (realapp:locations, tools/ui_test_locations.py) – fix, push, wait for green, queue again
+- 24 Dec 18:39 task 0856e waits for the next train: a conflict with task(s) 0834c, 0833e in fresing_render/blender/lifting_path.py, which are not on main yet
