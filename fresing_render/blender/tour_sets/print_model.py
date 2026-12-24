@@ -46,10 +46,10 @@ def _check_print_model(scene):
     return got
 
 
-stop("print_model", OUT, "print_model", "A model for your 3D printer that moves",
+stop("print_model", OUT, "print_model", "A 3D print that moves",
      "Playing: the four track sets tilt, the digging boom goes up and down with its cable guide, and the crane lifts, "
      "slews and bends – exactly what the printed model can do. Open File > Model for 3D printing…: at 1 : 100 it is about "
      "325 × 84 × 84 mm, ten joints are ticked, and the window lists what gets thicker. Make writes the files for the "
      "slicer and a picture sheet (about a minute).",
      where="File > Model for 3D printing…", animation="Everything that moves in the print", play=True,
-     check=_check_print_model, auto="clip", since="next", order=425)
+     check=_check_print_model, auto="clip", since="next", order=1545)
