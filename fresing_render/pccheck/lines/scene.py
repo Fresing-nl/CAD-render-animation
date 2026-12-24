@@ -1071,7 +1071,8 @@ def scene_wake(ctx):
       what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
            "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
            "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
-           "(processor, draft): judge foam and drops at the wheel and no line round the moving water", order=2645)
+           "(processor, draft): judge foam, drops and brown water at the wheel, the wet band on pile and rock, and no line "
+           "round the moving water", order=2645)
 def scene_moving_water(ctx):
     import bpy
 

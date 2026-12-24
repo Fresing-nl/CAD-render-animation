@@ -68,7 +68,9 @@ changes its shape is a new `Thing` with a new `Film`.
 - **Hulls:** open ones keep the water out until their lowest rim is under water – pitching and rolling counted –; then they
   fill in about a second and stay full until they are out of the water. Every hold fills by itself: a small wet pocket at the
   stern does not sink the ship. A well right through (moonpool) and the bore of an
-  open pipe stay water.
+  open pipe stay water. **An open pipe that stands in the bed** (its foot in the ground, its top over the water, upright: a pile, a
+  sheet-pile box) holds the river up like a solid one (0862c, `Columns.bore`); the water inside is not taken away. One that leans
+  still lets the river through.
 - **Several solids in one mesh** (a pier on its footing, stacked stones) count together, also what is under the ground.
 - **Thin things** (thinner than about two cells) drag the water along and make a ring: a 10 cm cable at 1 m/s 1 – 2 cm at
   10 cm cells (the study's prototype: 35 cm).

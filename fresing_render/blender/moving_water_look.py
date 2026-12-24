@@ -220,15 +220,16 @@ def _made(kind: str, name: str, key: str, *more):
 # The spray: each drop of the water's own is a small lump drawn out along its way, with finer drops round it – most of them very
 # fine, a few larger –, all flying with it. What is by chance is taken from the drop's own size: it stays the same drop in every
 # picture, whatever its number in the list is then.
-FINER = 7                       # finer drops round each one
-SPREAD = (0.035, 0.020)         # m round it, s before and behind it on its way
+FINER = 16                      # finer drops round each one
+LUMP = 0.62                      # the solver's drop drawn as one lump of so much of its size, the rest in the finer ones
+SPREAD = (0.060, 0.030)         # m round it, s before and behind it on its way
 
 
 def drops(ob) -> None:
     """The points of ``ob`` as spray (Geometry Nodes). ``velocity`` on it is what Blender's motion blur goes by: the drops of one
     picture are other ones than those of the next, places alone would draw lines from one to the other."""
     mats = []
-    for name, tone, clear in (("", (0.86, 0.90, 0.92, 1.0), 0.70), (" fine", (0.90, 0.93, 0.95, 1.0), 0.50)):
+    for name, tone, clear in (("", (0.86, 0.90, 0.92, 1.0), 0.55), (" fine", (0.90, 0.93, 0.95, 1.0), 0.50)):
         mat = _made("materials", f"FR moving water drops{name}", "spray")
         mat.use_nodes = True
         b = mat.node_tree.nodes["Principled BSDF"]
@@ -306,6 +307,7 @@ def drops(ob) -> None:
     there = node("FunctionNodeBooleanMath", i0=mine.outputs[0], i1=some.outputs[0]).outputs[0]
     geo = node("GeometryNodeSeparateGeometry", dict(domain="POINT"), Geometry=geo, Selection=there).outputs["Selection"]
     speed, size, shut = named("velocity", "FLOAT_VECTOR"), named("fr_s", "FLOAT"), named("fr_t", "FLOAT")
+    size = math_("MULTIPLY", size, LUMP)
     who = math_("FRACT", math_("MULTIPLY", size, 91357.0))      # by chance, but always the same for the same drop
     who = node("FunctionNodeFloatToInt", i0=math_("MULTIPLY", who, 1.0e6)).outputs[0]
 
@@ -335,7 +337,7 @@ def drops(ob) -> None:
     off = vec("ADD", vec("SCALE", chance("FLOAT_VECTOR", seed, (-1, -1, -1), (1, 1, 1)), scale=SPREAD[0]),
               vec("SCALE", speed, scale=chance("FLOAT", seed2, -SPREAD[1], SPREAD[1])))
     moved = node("GeometryNodeSetPosition", Geometry=many.outputs["Geometry"], Offset=off)
-    small = math_("MULTIPLY", size, math_("MULTIPLY_ADD", math_("POWER", chance("FLOAT", seed3, 0.0, 1.0), 4.0), 0.55, 0.14))
+    small = math_("MULTIPLY", size, math_("MULTIPLY_ADD", math_("POWER", chance("FLOAT", seed3, 0.0, 1.0), 4.0), 0.62, 0.13))
     fine = node("GeometryNodeMeshToPoints", Mesh=moved.outputs[0], Radius=small)
     fine = node("GeometryNodeSetMaterial", Geometry=fine.outputs[0], Material=mats[1])
     both = N.new("GeometryNodeJoinGeometry")

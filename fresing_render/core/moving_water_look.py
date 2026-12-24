@@ -22,7 +22,7 @@ STIRRED = 2.2          # kg/m2 for every metre a thing goes over a cell of sand
 SLOWEST = 0.05          # m/s: slower stirs up nothing
 DEEP, DRIES = 0.5, 0.025      # m, m/s: a wet part dries from the top down, so fast; what was deeper under dries as if DEEP
 ROUND = 48              # directions round a thing in which the water's height is kept
-FINE = 0.12             # m: the skin's triangles are cut until no edge is longer …
+FINE = 0.22             # m: the skin's triangles are cut until no edge is longer …
 MOST = 24000            # … or there are this many
 ABOVE, BELOW = 0.55, 0.45      # m of skin over and under the still water
 
@@ -179,6 +179,7 @@ class Wet:
     def __init__(self, thing, skin):
         self.thing, self.skin = thing, skin
         self.high: dict = {}                                     # frame -> heights in ROUND directions (None: not in it)
+        self.stood = None                                        # (matrix, points, direction, the next, its share)
         self.at, self.top = None, None                           # the frame ``top`` is of (per point, + DRIES since 0)
 
     def forget(self, frame) -> None:
@@ -209,16 +210,23 @@ class Wet:
         v = np.bincount(k, z, ROUND)[got] / n[got]
         self.high[frame] = np.interp(np.arange(ROUND), got, v, period=ROUND).astype(F)
 
-    def _over(self, V, M, frame):
+    def _put(self, M):
+        """(points in the world, the direction they lie in, the next one, its share) with the thing at ``M``; kept while it stands."""
+        if self.stood is None or len(self.stood[1]) != len(self.skin.P) or not np.array_equal(self.stood[0], M):
+            V = self.skin.P @ M[:3, :3].T + M[:3, 3]
+            c = self.thing.middle(M)
+            a = (np.arctan2(V[:, 1] - c[1], V[:, 0] - c[0]) / (2 * math.pi) % 1.0) * ROUND - 0.5
+            k = np.floor(a).astype(np.int64)
+            self.stood = (M.copy(), V.astype(F), k % ROUND, (k + 1) % ROUND, (a - k).astype(F))
+        return self.stood[1:]
+
+    def _over(self, M, frame):
         """How far each point lies under (+) or over (−) the water at ``frame`` (m), None = it was not in it."""
         H = self.high.get(frame)
         if H is None or M is None:
             return None
-        c = self.thing.middle(M)
-        a = (np.arctan2(V[:, 1] - c[1], V[:, 0] - c[0]) / (2 * math.pi) % 1.0) * ROUND - 0.5
-        k = np.floor(a).astype(np.int64)
-        s = a - k
-        return H[k % ROUND] * (1 - s) + H[(k + 1) % ROUND] * s - V[:, 2]
+        V, k, k1, s = self._put(M)
+        return H[k] * (1 - s) + H[k1] * s - V[:, 2]
 
     def now(self, path, frame, fps):
         """(the skin's points in the world, ``line``, how far under the water (m)) at ``frame``; None = not there.
@@ -226,24 +234,19 @@ class Wet:
         M = path(frame)
         if M is None or not len(self.skin.P):
             return None
-        put = lambda A: self.skin.P @ A[:3, :3].T + A[:3, 3]     # noqa: E731
-        V = put(M)
         sinks = DRIES / fps
         if self.at != frame:
             if self.at is not None and self.at == frame - 1:
                 todo = (frame,)
             else:                                                # a jump: from the last pictures that still count
-                self.top = np.full(len(V), -np.inf)
+                self.top = np.full(len(self.skin.P), -np.inf)
                 todo = range(max(frame - int(2 * DEEP / sinks), min(self.high, default=frame)), frame + 1)
-            W, was = None, None
             for f in todo:
                 A = path(f)
-                if self.high.get(f) is None or A is None:
-                    continue
-                if was is None or not np.array_equal(A, was):
-                    W, was = put(A), A
-                self.top = np.maximum(self.top, np.minimum(self._over(W, A, f), DEEP) + sinks * f)
+                over = self._over(A, f)
+                if over is not None:
+                    self.top = np.maximum(self.top, np.minimum(over, DEEP) + sinks * f)
             self.at = frame
-        d = self._over(V, M, frame)
+        d, V = self._over(M, frame), self._put(M)[0]
         return V, np.maximum(self.top - sinks * frame, -DEEP).astype(F), \
-            (np.full(len(V), -9.0, F) if d is None else d.astype(F))
+            (np.full(len(V), -9.0, F) if d is None else d)

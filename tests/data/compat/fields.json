@@ -8555,7 +8555,7 @@
   },
   "FRMovingWater.cells": {
    "default": "AUTO",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "items": {
     "AUTO": 0,
     "CM10": 1,
@@ -8567,7 +8567,7 @@
   },
   "FRMovingWater.down": {
    "default": "AUTO",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "items": {
     "AUTO": 0,
     "M10": 2,
@@ -8579,36 +8579,42 @@
   },
   "FRMovingWater.foam": {
    "default": 1.0,
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "type": "FLOAT"
   },
   "FRMovingWater.laid": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "derived",
    "type": "STRING"
   },
   "FRMovingWater.name": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "type": "STRING"
   },
   "FRMovingWater.parts": {
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "of": "FRMovingWaterPart",
    "type": "COLLECTION"
   },
+  "FRMovingWater.traces": {
+   "default": true,
+   "file": "blender/moving_water_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRMovingWaterPart.name": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "type": "STRING"
   },
   "FRMovingWaterPart.part": {
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
@@ -10991,7 +10997,7 @@
    "type": "INT"
   },
   "FRSceneSettings.moving_water": {
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "of": "FRMovingWater",
    "type": "POINTER"
@@ -15854,6 +15860,7 @@
     "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_scene.py",
+    "blender/panel_cache.py",
     "blender/product_video.py",
     "blender/props.py",
     "blender/queue.py",
@@ -15863,7 +15870,7 @@
     "blender/tour_sets/basics.py",
     "blender/tour_sets/crane.py",
     "blender/web3d.py",
-    "blender/web3d_film.py"
+    "pccheck/stress.py"
    ],
    "kind": "derived"
   },
@@ -15997,6 +16004,13 @@
   "fr_assets_small_": {
    "files": [
     "pccheck/lines/app.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_at": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -18804,6 +18818,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
@@ -19155,6 +19170,7 @@
   },
   "fr_moving_water": {
    "files": [
+    "blender/hover.py",
     "blender/moving_water.py",
     "blender/moving_water_look.py",
     "blender/swing.py"
@@ -19731,7 +19747,7 @@
   },
   "fr_real_sun_more": {
    "files": [
-    "blender/place_sun.py"
+    "blender/ui_place_sun.py"
    ],
    "kind": "name"
   },
@@ -19817,7 +19833,8 @@
   },
   "fr_ride": {
    "files": [
-    "blender/paths_riders.py"
+    "blender/paths_riders.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },
@@ -20057,6 +20074,7 @@
   },
   "fr_s": {
    "files": [
+    "blender/moving_water_look.py",
     "blender/paths.py",
     "blender/paths_riders.py",
     "blender/weather_fx.py"
@@ -20086,6 +20104,13 @@
    ],
    "kind": "stamp",
    "why": "the old name of fr_app_version: read when the new one is missing, taken off at a save"
+  },
+  "fr_sc": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
+   ],
+   "kind": "derived"
   },
   "fr_scale": {
    "files": [
@@ -20762,7 +20787,8 @@
   },
   "fr_t": {
    "files": [
-    "blender/machining.py"
+    "blender/machining.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -21251,7 +21277,9 @@
   "fr_up": {
    "files": [
     "blender/maker_scatter.py",
-    "blender/maker_scatter_view.py"
+    "blender/maker_scatter_view.py",
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -21330,6 +21358,13 @@
     "blender/animation.py"
    ],
    "kind": "choice"
+  },
+  "fr_uv": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
+   ],
+   "kind": "derived"
   },
   "fr_uw": {
    "files": [
@@ -21862,7 +21897,9 @@
     "blender/chips.py",
     "blender/coolant.py",
     "blender/ground_looks.py",
-    "blender/maker_water.py"
+    "blender/maker_water.py",
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },

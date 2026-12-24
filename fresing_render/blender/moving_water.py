@@ -154,6 +154,7 @@ class Runtime:
         self.drawn: dict = {}         # water id -> (its Body, the rects drawn, what the mesh was made from)
         self.spray_n = -1
         self.wet_of = None            # what the wet band's mesh was made from
+        self.loops: dict = {}         # water -> [the mesh's corners -> points, no mud in it?]
         self.ms = 0.0                 # one frame's reading (ms), measured
         self.card = None
 
@@ -923,9 +924,15 @@ def _skins(a, first) -> None:
             w.skin = None
 
 
+def _ways(a, f: int) -> list:
+    """The things' matrices at frame ``f`` (a film in which nothing moves has one row only)."""
+    fm = a.film
+    return fm.path.get(f) or (fm.path[min(max(f, fm.first), fm.last)] if fm.path else [])
+
+
 def _wet_note(a, f: int) -> None:
     seen: dict = {}
-    for t, w, M in zip(a.film.things, a.wets, a.film.path.get(f) or ()):
+    for t, w, M in zip(a.film.things, a.wets, _ways(a, f)):
         k = seen[id(t)] = seen.get(id(t), -1) + 1
         if w is not None and f not in w.high:
             w.look(a.patch, (t, k), None if M is None else t.place(M), f)
@@ -1138,6 +1145,7 @@ def _sheet(scene, bid: str):
     ob = objects(scene).get(bid)
     if ob is None:
         ob = _make(scene, bid, f"{NAME} {bid}")
+        ob.visible_shadow = False       # (the shadow of its cells on itself: a dark spike beside a steep wave)
     _give_look(scene, ob, bid)
     return ob
 
@@ -1225,16 +1233,32 @@ def _write(scene, rt, bid: str) -> bool:
         co[i:i + len(used), :2] = xy
         co[i:i + len(used), 2] = a.pic["z"].reshape(-1)[used]
         i += len(used)
-    if old is None or old[2] != made or len(me.vertices) != n:
+    new = old is None or old[2] != made or len(me.vertices) != n
+    if new:
         _topology(scene, me, here, n, bid)
+    if new or bid not in rt.loops:
+        at = np.cumsum([0] + [len(a.grid()[0]) for a in here])
+        rt.loops[bid] = [np.concatenate([a.grid()[2].reshape(-1).astype(np.intp) + k for a, k in zip(here, at)]), None]
+    loops, clear = rt.loops[bid]
     me.vertices.foreach_set("co", co.reshape(-1))
     for name, one, two in LAYERS:
-        A = np.concatenate([_pair(a, one, two)[a.grid()[2].reshape(-1)] for a in here])
-        me.uv_layers[name].uv.foreach_set("vector", A.reshape(-1))
+        if one == "cloud":                              # (mostly there is none: then the layer stays as it is)
+            was, clear = clear, not any(a.pic["cloud"].any() for a in here)
+            rt.loops[bid][1] = clear
+            if was and clear:
+                continue
+        A = np.concatenate([_pair(a, one, two) for a in here])
+        me.uv_layers[name].uv.foreach_set("vector", _corners(A, loops))
     rt.drawn[bid] = (body, rects, made)
     if old is None or old[0] is not body or old[1] != rects:
         maker_water.cut(scene, bid)
     return True
+
+
+def _corners(A, loops) -> np.ndarray:
+    """Two numbers a point (n, 2) on every corner, flat; both at once as one 8-byte number: a third of the time."""
+    A = np.ascontiguousarray(A, F)
+    return A.view(np.complex64).reshape(-1).take(loops).view(F)
 
 
 def _pair(a, one: str, two: str | None) -> np.ndarray:
@@ -1299,7 +1323,7 @@ def _write_spray(scene, rt) -> None:
         X[room:room + n] = np.concatenate([s[1] for s in sp])
         X[2 * room:2 * room + n, 0] = np.concatenate([s[2] for s in sp])
         # … and for how long it is drawn out along its way: a still shows a short shutter, with motion blur the render does it
-        X[2 * room:2 * room + n, 1] = 0.0 if scene.render.use_motion_blur else 0.006
+        X[2 * room:2 * room + n, 1] = 0.0 if scene.render.use_motion_blur else 0.003
     me.vertices.foreach_set("co", X.reshape(-1))
 
 
@@ -1330,23 +1354,23 @@ def _write_wet(scene, rt) -> None:
                     continue
                 room -= n
 
-                def path(f, film=a.film, k=k, t=t):
-                    ms = film.path.get(f)
-                    return None if ms is None or ms[k] is None else t.place(ms[k])
+                def path(f, a=a, k=k, t=t):
+                    M = _ways(a, f)[k]
+                    return None if M is None else t.place(M)
                 got.append((w.skin, w.now(path, a.at, fps)))
     if not got:
         if len(me.vertices):
             me.clear_geometry()
         rt.wet_of = None
         return
-    V = np.concatenate([np.zeros((len(sk.P), 3)) if now is None else now[0] for sk, now in got])
     K = np.concatenate([np.tile(np.array((-9, -9), F), (len(sk.P), 1)) if now is None else np.stack(now[1:], 1) for sk, now in got])
     made = tuple(id(sk) for sk, _now in got)
-    if rt.wet_of is None or rt.wet_of[0] != made or len(me.vertices) != len(V):
+    places = tuple(None if now is None else id(now[0]) for _sk, now in got)      # (a part that stands keeps its points)
+    if rt.wet_of is None or rt.wet_of[0] != made or len(me.vertices) != len(K):
         at = np.cumsum([0] + [len(sk.P) for sk, _now in got])
         T = np.concatenate([sk.tri + i for (sk, _now), i in zip(got, at)]).astype(np.int32)
         me.clear_geometry()
-        me.vertices.add(len(V))
+        me.vertices.add(len(K))
         me.loops.add(T.size)
         me.attributes[".corner_vert"].data.foreach_set("value", T.reshape(-1))
         me.polygons.add(len(T))
@@ -1358,9 +1382,12 @@ def _write_wet(scene, rt) -> None:
         at = np.concatenate([sk.P for sk, _now in got]).astype(F)[T.reshape(-1)]
         me.uv_layers["fr_at"].uv.foreach_set("vector", at[:, :2].reshape(-1))
         me.uv_layers["fr_up"].uv.foreach_set("vector", np.repeat(at[:, 2], 2))
-        rt.wet_of = (made, T.reshape(-1))
-    me.vertices.foreach_set("co", V.astype(F).reshape(-1))
-    me.uv_layers["fr_wet"].uv.foreach_set("vector", K[rt.wet_of[1]].reshape(-1))
+        rt.wet_of = [made, T.reshape(-1).astype(np.intp), None, None]
+    if rt.wet_of[2] != places:
+        V = [np.zeros((len(sk.P), 3), F) if now is None else now[0] for sk, now in got]
+        me.vertices.foreach_set("co", np.concatenate(V).astype(F).reshape(-1))
+        rt.wet_of[2:] = places, V                       # (kept, so another part's points never get the same number)
+    me.uv_layers["fr_wet"].uv.foreach_set("vector", _corners(K, rt.wet_of[1]))
 
 
 def _draw(scene, rt, which=None) -> None:
@@ -1752,7 +1779,7 @@ def _again(scene) -> None:
     if rt is None and not _on(scene):
         return
     rt = runtime(scene)
-    rt.drawn, rt.mode, rt.look, rt.wet_of = {}, "film", None, None
+    rt.drawn, rt.mode, rt.look, rt.wet_of, rt.loops = {}, "film", None, None, {}
     for bid in _drawn(scene, rt):                       # a mesh of another moment over a river that is whole now
         objects(scene)[bid].data.clear_geometry()
         maker_water.cut(scene, bid)
@@ -1767,7 +1794,7 @@ def _again(scene) -> None:
 def _on_undo_post(*_args):
     for rt in _RT.values():                             # (every object and mesh known here is another one now)
         rt.drawn, rt.parts, rt.now, rt.look, rt.dirty, rt.due = {}, [], None, None, True, 0.0
-        rt.wet_of = None
+        rt.wet_of, rt.loops = None, {}
         rt.mode = "film"
 
 

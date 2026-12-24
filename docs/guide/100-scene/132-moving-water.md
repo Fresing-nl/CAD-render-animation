@@ -26,11 +26,18 @@ film has to be run through once to read the new movement – press the round arr
 - **Downstream**: how far behind the part the river still moves differently.
 - **Foam**: how much white water and how many drops. 0 is none. The foam is dense where the water breaks, tears into froth and
   fades while the current carries it off.
+- **Mud and wet parts**: a part that goes through a bed of soil, sand or mud stirs it up – brown water that clears downstream;
+  over rock or paving the water stays clear. And a part that stood in the water stays dark and shiny up to there, and dries
+  slowly from the top. Untick it for clean water and dry parts.
 
 **Good to know**
 
 - The water moves in a piece round the part's whole way. When that way is very long, the cells get coarser first; if it
   is still too long, only a part of it moves, and a line at the bottom of the panel says how much.
+- Small ripples ride on the water: drawn out where it runs fast, almost gone in the calm behind a part.
+- For a video tick motion blur: the drops then become short streaks, as in a photo.
+- An open pipe or sheet pile that stands in the bed holds the river up like a solid one. One that stands at a slant lets the
+  water through inside.
 - A hidden or faded part moves no water, nor does one in a hidden collection. A renamed part keeps its tick.
 - When you edit a part, its movement or the length of the film, the water is worked out again by itself a moment later.
 - A part that changes its shape in the film (it grows by a modifier) moves the water with its largest shape; the panel says so.

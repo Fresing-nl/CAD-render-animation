@@ -27,7 +27,8 @@ def _check_moving_water(scene):
 
 stop("moving_water", LOOK, "moving_water", "Water moves round your parts",
      "Press Build & play. The river rises before the pile and the rock and flows round them, and the wheel that drives "
-     "through throws drops and leaves foam behind it. No line shows where the moving water meets the river. Select the "
+     "through throws drops and leaves foam and brown stirred-up water behind it. The pile, the rock and the wheel stay dark "
+     "and wet up to where the water was. No line shows where the moving water meets the river. Select the "
      "pile, press on it and drag it in the river: the water follows while you drag. The first time through it works each "
      "picture out, so it plays slowly once; the bar in the panel shows how far it is.",
      where=places.where("FRESING_PT_moving_water"), animation="Wheel through the river", play=True, since="next",
