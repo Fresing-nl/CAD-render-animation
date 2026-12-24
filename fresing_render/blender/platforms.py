@@ -1195,8 +1195,8 @@ def set_up_test(scene):
     a = s.animations.add()
     a.name, a.fps = "Still at sea", "25"
     s.animations_index = len(s.animations) - 1
-    for joint, start, seconds, to in ((names[1]["height"], 0.0, 1.5, 0.12), (names[1]["tilt_x"], 1.5, 1.5, 0.12),
-                                      (names[1]["tilt_y"], 2.5, 1.5, -0.12), (names[1]["tilt_x"], 4.0, 2.0, -0.12),
+    for joint, start, seconds, to in ((names[1]["height"], 0.0, 1.5, 0.12), (names[1]["tilt_x"], 1.5, 1.5, 0.08),
+                                      (names[1]["tilt_y"], 2.5, 1.5, -0.08), (names[1]["tilt_x"], 4.0, 2.0, -0.08),
                                       (names[1]["tilt_y"], 5.5, 2.0, 0.0), (names[1]["tilt_x"], 7.5, 1.5, 0.0),
                                       (names[1]["height"], 8.5, 1.5, 0.0),
                                       (names[0]["turn"], 5.0, 2.5, 0.14), (names[0]["turn"], 7.5, 2.5, 0.0)):
