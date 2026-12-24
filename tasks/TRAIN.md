@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 16:51
 task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
 task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
 task 0856e · claude/gracious-cerf-kczixn · f51b15730660681c733c6b82fd15d4744b72de3a · run 51619877942 · queued 24 Dec 17:26
@@ -17,7 +16,8 @@ task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.663 · train/0.2.663 · d720ec57c84f3fc47b54558c67c1bbe9eaf44956 · tasks 0868b · started 24 Dec 17:40
+task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 16:51
 
 ## Left the train
 
