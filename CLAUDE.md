@@ -2029,7 +2029,7 @@ small render of every item shows no pink and no black. OK / one line per problem
   hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
   It says with `time_line=OnTimeLine(role, track, …)` what it is on the time line (task 0856a: a state, something that
   plays, a mark; without it `blender/key_states.py` refuses it in words).
-  Its fields: `STEP_PROPS` in the feature's own module beside it (task 0880b; a list or a pointer still in `props.py`). No `kind ==` branch in `animation.py`, `ui_motion.py`
+  Its fields: `STEP_PROPS` in the feature's own module right in `blender/`, not in `steps/` (task 0880b; a list or a pointer still in `props.py`). No `kind ==` branch in `animation.py`, `ui_motion.py`
   or `ops_motion.py`; ask the kind (`steps.get(b.kind)`) or a flag (`steps.ids(motion=True)`).
 - **A button that changes the project has an undo step** (task 0722): `bl_options` with `UNDO` (`{"UNDO", "INTERNAL"}`
   for a button without a redo box), or a push of its own (`ops_panels.undo_step`), or Ctrl+Z kept away while a job runs

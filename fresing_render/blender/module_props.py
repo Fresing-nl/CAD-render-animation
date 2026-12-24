@@ -30,6 +30,11 @@ Rules:
   (``joints.to_specs`` carries these settings by itself: ``joint_values``), a step is copied setting by setting: a list,
   a group or a pointer to an object would be lost there. Name a part by its ``fr_uid`` in a text. A text that names
   another *joint* is not renamed in a copy (as ``follows`` is): see ``copy._joint_specs``.
+- A joint's setting has no ``get=`` / ``set=`` (its value would lie under a name nobody carries over). A step's is no
+  set of ticks (``ENUM_FLAG``), bytes or matrix: the copying of steps cannot take them. Duplicate step sets one setting
+  after the other, so an ``update=`` that changes another setting of the step can change the copy.
+- **Where the line stands:** at the start of a line, in a module right in ``blender/`` (not in ``steps/`` or another
+  folder, not in an ``if``): anywhere else it is not found – ``tests/test_module_props.py`` says so.
 - A module here may import ``props`` at its top (props never imports it: only ``gather`` does, at the start).
 - Every setting gets its line in ``tests/data/compat/fields.json`` as before (``tools/compat_fields.py --record``).
 
@@ -45,6 +50,7 @@ import sys
 
 import bpy
 
+from ..core import units
 from . import registry, units_fields
 
 # the line a module writes -> (the class in props.py that gets its settings, how a message names it, groups and lists?)
@@ -57,6 +63,7 @@ PLACES = {
 LINE = re.compile(r"^(" + "|".join(PLACES) + r")\s*[:=]", re.M)
 GROUP_CLASS = re.compile(r"^class\s+(\w+)\s*\([^)]*\bPropertyGroup\b", re.M)
 NOT_PLAIN = ("PointerProperty", "CollectionProperty")
+LONGEST = 63                 # letters in a setting's name (Blender's limit)
 
 FROM: dict = {}              # (class name, setting) -> the module that says it (after gather)
 _OWN: dict = {}              # class name -> the names props.py gives it itself
@@ -97,12 +104,25 @@ def _check(key, prop, line: str, module: str, host, own, seen) -> None:
     _cls, words, groups = PLACES[line]
     if not isinstance(key, str) or not key.isidentifier() or key.startswith("_"):
         _stop(f"{module}.py {line}: {key!r} is no name for a setting")
+    if len(key.encode("utf-8")) > LONGEST:
+        _stop(f"{module}.py {line}: the name {key!r} is longer than {LONGEST} letters (a shown twin adds up to 4)")
     fn = getattr(prop, "function", None)
     if fn is None or not isinstance(getattr(prop, "keywords", None), dict):
         _stop(f"{module}.py {line}: {key!r} is no Blender property (FloatProperty(…), CollectionProperty(…) …)")
     if not groups and fn.__name__ in NOT_PLAIN:
         _stop(f"{module}.py {line}: {key!r} is a group, list or pointer. {words[0].upper() + words[1:]} takes plain "
               "settings only here: a model update or a copy would lose it")
+    kw = prop.keywords
+    if fn.__name__ in NOT_PLAIN:                 # (Blender itself stops dead on a wrong one)
+        t = kw.get("type")
+        kinds = (bpy.types.PropertyGroup,) + ((bpy.types.ID,) if fn.__name__ == "PointerProperty" else ())
+        if not (isinstance(t, type) and issubclass(t, kinds)):
+            _stop(f"{module}.py {line}: the type= of {key!r} is no PropertyGroup class")
+    if line == "JOINT_PROPS" and (kw.get("get") or kw.get("set")):
+        _stop(f"{module}.py {line}: {key!r} has a get= / set= of its own: a model update or a copy would lose its value")
+    if line == "STEP_PROPS" and ("ENUM_FLAG" in (kw.get("options") or ()) or kw.get("subtype") == "BYTE_STRING"
+                                 or isinstance(kw.get("size"), (tuple, list))):
+        _stop(f"{module}.py {line}: {key!r} is a set of ticks, bytes or a matrix, which the copying of steps cannot take")
     owner = seen.get((host.__name__, key))
     if owner is not None:
         _stop(f"{key!r} of {words} is declared twice ({owner}.py and {module}.py) – give one another name")
@@ -144,7 +164,8 @@ def gather(names=None, package: str | None = None, hosts: dict | None = None, se
                 _stop(f"{name}.py {line} is no dict (name: property)")
             todo += [(name, line, key, value) for key, value in got.items()]
         if not any(isinstance(getattr(mod, line, None), dict) for line in PLACES):
-            _stop(f"{name}.py has a line {' / '.join(PLACES)} but none after its import (does it import itself?)")
+            _stop(f"{name}.py has a line that starts with one of {' / '.join(PLACES)}, but no such name after its import "
+                  "(is the line in a text, or does the module import itself?)")
     new, put = dict(seen), []
     for name, line, key, value in todo:                       # everything is checked before anything is put anywhere
         host = hosts[PLACES[line][0]]
@@ -153,6 +174,8 @@ def gather(names=None, package: str | None = None, hosts: dict | None = None, se
         _check(key, prop, line, name, host, owned[PLACES[line][0]], new)
         new[(host.__name__, key)] = name
         if shown:
+            if value.kind not in units.KINDS:
+                _stop(f"{name}.py {line}: {key!r}: {value.kind!r} is no kind of unit ({', '.join(units.KINDS)})")
             for twin in value.names(key):
                 _check(twin, prop, line, name, host, owned[PLACES[line][0]], new)
                 new[(host.__name__, twin)] = name
@@ -205,7 +228,7 @@ def ordered(classes, found: dict | None = None) -> list:
                   + ": a property group cannot hold itself")
         if own.get(cls.__name__, cls) is not cls:
             _stop(f"the property group {cls.__name__} of {cls.__module__.rsplit('.', 1)[-1]}.py has the name of one in "
-                  "props.py – give it another name")
+                  f"{own[cls.__name__].__module__.rsplit('.', 1)[-1]}.py – give it another name")
         own.setdefault(cls.__name__, cls)
         busy.append(cls)
         for t in _types(cls, only):

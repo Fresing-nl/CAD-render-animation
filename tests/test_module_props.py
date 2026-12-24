@@ -5,6 +5,7 @@ model update, undo and projects of an app without it in programs of its own (``t
 
 A lane run of a module that declares settings runs this file (``tools/ci_groups.LANE_MARKS``)."""
 
+import ast
 import os
 import re
 import subprocess
@@ -14,7 +15,8 @@ import types
 import pytest
 
 bpy = pytest.importorskip("bpy")
-from bpy.props import CollectionProperty, FloatProperty, IntProperty, PointerProperty, StringProperty  # noqa: E402
+from bpy.props import (CollectionProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty,  # noqa: E402
+                       PointerProperty, StringProperty)
 
 import fresing_render  # noqa: E402
 from fresing_render.blender import module_props as MP  # noqa: E402
@@ -42,6 +44,43 @@ def test_every_modules_settings_fit():
     for i, cls in enumerate(order):
         for t in MP._types(cls):
             assert t in order[:i], f"{t.__name__} must be registered before {cls.__name__}, which holds it"
+
+
+def _astray(text: str, rel: str) -> list:
+    """The lines of a file that name one of the places but are not found by the start."""
+    out = []
+    tree = ast.parse(text)
+    here = os.path.dirname(rel) == "blender" and not os.path.basename(rel).startswith("_")
+    for n in ast.walk(tree):
+        targets = n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, ast.AnnAssign) else []
+        names = {x.id for t in targets for x in ast.walk(t) if isinstance(x, ast.Name)} & set(MP.PLACES)
+        plain = n in tree.body and len(targets) == 1 and isinstance(targets[0], ast.Name)
+        if names and not (here and plain):
+            out.append(f"{rel}:{n.lineno}: {', '.join(sorted(names))} is not found here – write it by itself at the start "
+                       "of a line, in a module right in blender/")
+    return out
+
+
+def test_every_line_is_where_the_start_finds_it():
+    pkg = os.path.join(ROOT, "fresing_render")
+    out = []
+    for folder, _dirs, files in os.walk(pkg):
+        for f in files:
+            if f.endswith(".py"):
+                with open(os.path.join(folder, f), encoding="utf-8") as fh:
+                    text = fh.read()
+                if any(line in text for line in MP.PLACES):
+                    out += _astray(text, os.path.relpath(os.path.join(folder, f), pkg).replace(os.sep, "/"))
+    assert out == [], "\n".join(out)
+
+
+@pytest.mark.parametrize("rel, text, found", [
+    ("blender/a.py", "SCENE_PROPS = {}", True), ("blender/a.py", "STEP_PROPS: dict = {}", True),
+    ("blender/steps/a.py", "STEP_PROPS = {}", False), ("core/a.py", "SCENE_PROPS = {}", False),
+    ("blender/_a.py", "SCENE_PROPS = {}", False), ("blender/a.py", "if 1:\n    SCENE_PROPS = {}", False),
+    ("blender/a.py", "SCENE_PROPS, JOINT_PROPS = {}, {}", False)])
+def test_a_line_the_start_would_miss(rel, text, found):
+    assert (_astray(text, rel) == []) == found
 
 
 def test_no_property_group_is_written_twice():
@@ -122,12 +161,20 @@ def test_the_settings_go_on_their_classes_in_a_fixed_order(monkeypatch):
     ({"a": {"SCENE_PROPS": {"two words": IntProperty()}}}, "'two words' is no name for a setting"),
     ({"a": {"SCENE_PROPS": {"one": 3}}}, "'one' is no Blender property"),
     ({"a": {"SCENE_PROPS": [("one", IntProperty())]}}, "a.py SCENE_PROPS is no dict"),
-    ({"a": {}}, "but none after its import"),
+    ({"a": {}}, "but no such name after its import"),
     ({"a": {"JOINT_PROPS": {"parts": CollectionProperty(type=FR0880bItem)}}}, "A joint takes plain settings only"),
     ({"a": {"JOINT_PROPS": {"part": PointerProperty(type=bpy.types.Object)}}}, "A joint takes plain settings only"),
     ({"a": {"STEP_PROPS": {"one": PointerProperty(type=FR0880bItem)}}}, "An animation step takes plain settings only"),
     ({"a": {"SCENE_PROPS": {"far": units_fields.shown_in(FloatProperty(), "distance")}},
       "b": {"SCENE_PROPS": {"far_u": IntProperty()}}}, "'far_u' of the project (scene.fresing) is declared twice"),
+    ({"a": {"SCENE_PROPS": {"far": units_fields.shown_in(FloatProperty(), "nokind")}}}, "'nokind' is no kind of unit"),
+    ({"a": {"SCENE_PROPS": {"x" * 64: IntProperty()}}}, "is longer than 63 letters"),
+    ({"a": {"SCENE_PROPS": {"x" * 60: units_fields.shown_in(FloatProperty(), "distance")}}}, "is longer than 63 letters"),
+    ({"a": {"SCENE_PROPS": {"one": CollectionProperty(type=int)}}}, "the type= of 'one' is no PropertyGroup class"),
+    ({"a": {"JOINT_PROPS": {"one": IntProperty(get=lambda s: 1, set=lambda s, v: None)}}}, "has a get= / set= of its own"),
+    ({"a": {"STEP_PROPS": {"one": EnumProperty(items=[("A", "A", "")], options={"ENUM_FLAG"})}}}, "is a set of ticks"),
+    ({"a": {"STEP_PROPS": {"one": StringProperty(subtype="BYTE_STRING")}}}, "is a set of ticks, bytes or a matrix"),
+    ({"a": {"STEP_PROPS": {"one": FloatVectorProperty(size=(4, 4))}}}, "is a set of ticks, bytes or a matrix"),
 ])
 def test_what_stops_the_start(monkeypatch, files, says):
     hosts = _hosts()

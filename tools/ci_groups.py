@@ -162,7 +162,7 @@ IMPORT_HOPS = 2                                    # a file no test names: follo
 LANE_MARKS = ((re.compile(r"^(SETTINGS_SECTIONS|SETTINGS_PAGES|PREFS)\s*[:=]", re.M),
                {"tests/test_settings_sections.py"}, "Settings sections / preferences"),
               # task 0880b: … and a module with settings of its own in the project (blender/module_props.py)
-              (re.compile(r"^(SCENE_PROPS|MAKER_PROPS|JOINT_PROPS|STEP_PROPS)\s*[:=]", re.M),
+              (re.compile(r"\b(SCENE_PROPS|MAKER_PROPS|JOINT_PROPS|STEP_PROPS)\b"),      # (anywhere: the test says where it is not found)
                {"tests/test_module_props.py", "tests/test_compat_fields.py"}, "settings of its own in the project"))
 
 
