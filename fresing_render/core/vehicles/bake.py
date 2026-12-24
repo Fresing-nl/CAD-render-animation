@@ -56,9 +56,9 @@ def _arrays(parts, m, rest):
 
 
 def model(sp: dict, level: str, split: bool = False) -> kit.Model:
-    """The kind's shape at a level, within its limit of triangles."""
+    """The design's shape at a level, within its limit of triangles."""
     with kit.at_level(level):
-        m = spec.get(sp["kind"]).make(sp, level, split)
+        m = spec.design_of(sp).make(sp, level, split)
         m.parts = kit.within(m.parts, NEAR) if level == "near" else kit.within(kit.light_only(m.parts), LIGHT)
     return m
 
@@ -69,7 +69,7 @@ def bake(sp: dict, split: bool = False) -> dict:
     from ..lamps import shape as lamp_shape
     near, light = model(sp, "near", split), model(sp, "light", split)
     lamps = clear_of_nose(near)
-    size = spec.get(sp["kind"]).size(sp)
+    size = spec.design_of(sp).size(sp)
     out = {}
     meta = {"lamps": [asdict(p) for p in lamps], "names": {}, "size": asdict(size), "pivots": {},
             "axles": [asdict(a) for a in near.axles], "doors": {k: asdict(d) for k, d in near.doors.items()},

@@ -353,7 +353,7 @@ def _library(sp, split=False) -> dict:
     if got:
         return got
     data = bake.cached(sp, _folder(), split)
-    meta, title = data["meta"], f"{SP.get(sp['kind']).title}"
+    meta, title = data["meta"], SP.design_of(sp).title
     every = _lamps(meta)
     for level, a in data.items():
         if level == "meta":
@@ -579,14 +579,14 @@ def _add_parts(scene, sp, lib, col, name):
 
 def change(scene, root, **choices) -> dict:
     """Make the vehicle anew with these choices (``core.change``: what no longer fits gives way); it stays where it is. No choices: its
-    kind's newest shape. Returns the whole text of choices."""
+    design's newest shape. Returns the whole text of choices."""
     old = spec(root)
     k = SP.get(old["kind"])
-    if k is None:
+    if k is None or not (SP.design_of(old) or "design" in choices):
         raise ValueError(SP.problems(old)[0])
     sp = SP.change(old, **choices)
-    if any(k.field(n) is not None and k.field(n).shape for n in choices) or not choices:
-        sp["made"] = k.version
+    if "design" in choices or any(k.field(n) is not None and k.field(n).shape for n in choices) or not choices:
+        sp["made"] = SP.design_of(sp).version
     _check(sp)
     same = SP.shape_key(sp) == SP.shape_key(old)
     if not same and root.type == "MESH":
@@ -755,12 +755,12 @@ def rig(root) -> dict:
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
-    k = SP.get(sp["kind"])
     kinds = {"fifth_wheel": "FIFTH_WHEEL", "ball": "TOW_BALL", "drawbar": "EYE"}
-    for how, at in k.couplings(sp).items():
+    for how, at in SP.trait(sp, "couplings").items():
         out["coupling"] = {"kind": kinds[how], "at": list(at), "part": uid["body"]}
-    if k.hitch is not None:
-        out["hitch"] = {"at": list(k.hitch(sp)[1]), "part": uid["body"]}
+    hitch = SP.trait(sp, "hitch")
+    if hitch is not None:
+        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"]}
     return out
 
 

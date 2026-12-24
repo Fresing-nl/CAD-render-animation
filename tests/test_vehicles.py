@@ -13,6 +13,11 @@ from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import bake, spec as S
 
 
+def new(kind, **kw):
+    """The drafts, whatever designs are offered later."""
+    return V.new(kind, **{"design": kind + "_draft", **kw})
+
+
 @pytest.fixture(scope="module")
 def shapes(tmp_path_factory):
     """The app switched on, and off again for the next file; each shape is made once for all tests here."""
@@ -43,9 +48,9 @@ def shown(scene, ob):
 
 
 def test_equal_vehicles_share_and_each_keeps_its_own_colour(scene):
-    a = B.add(scene, V.new("van", paint={"scheme": "one", "c1": "RAL 3020"}, seed=1), (0, 0, 0))
+    a = B.add(scene, new("van", paint={"scheme": "one", "c1": "RAL 3020"}, seed=1), (0, 0, 0))
     n = len(bpy.data.meshes)
-    b = B.add(scene, V.new("van", paint={"scheme": "one", "c1": "RAL 5010"}, dirt=.8, seed=2), (0, 4, 0), math.pi / 2)
+    b = B.add(scene, new("van", paint={"scheme": "one", "c1": "RAL 5010"}, dirt=.8, seed=2), (0, 4, 0), math.pi / 2)
     assert a.data == b.data and len(bpy.data.meshes) == n and len(B.shapes()) == 1
     assert tuple(a["fr_v_a"]) != tuple(b["fr_v_a"]) and b["fr_v_r"][0] == pytest.approx(.8)
     assert tuple(a["fr_v_t1"]) + tuple(a["fr_v_t2"]) != tuple(b["fr_v_t1"]) + tuple(b["fr_v_t2"])
@@ -54,7 +59,7 @@ def test_equal_vehicles_share_and_each_keeps_its_own_colour(scene):
 
 
 def test_the_shape_follows_the_size_in_the_picture(scene):
-    v = B.add(scene, V.new("van"))
+    v = B.add(scene, new("van"))
     for d, level in ((10, "near"), (60, "light"), (300, "far")):
         scene.camera.location = (d, 0, 1.5)
         assert shown(scene, v) == {f"FR Large van {level}"}
@@ -69,7 +74,7 @@ def test_the_shape_follows_the_size_in_the_picture(scene):
 
 
 def test_its_lamps_work_and_light_the_road(scene):
-    v = B.add(scene, V.new("truck", state="TURN_LEFT"))
+    v = B.add(scene, new("truck", state="TURN_LEFT"))
     assert v["fr_lamp_left"] == 1 and v["fr_lamp_right"] == 0
     B.set_state(v, "BRAKING")
     assert v["fr_lamp_stop"] == 1 and B.spec(v)["state"] == "BRAKING"
@@ -87,7 +92,7 @@ def test_its_lamps_work_and_light_the_road(scene):
 
 
 def test_change_keeps_place_and_makes_way(scene):
-    v = B.add(scene, V.new("truck", cab="high"), (5, 1, 0), .4)
+    v = B.add(scene, new("truck", cab="high"), (5, 1, 0), .4)
     m = v.matrix_world.copy()
     sp = B.change(scene, v, body="box")
     assert sp["cab"] != "high" and B.spec(v) == sp and np.allclose(v.matrix_world, m)
@@ -107,17 +112,17 @@ def test_change_keeps_place_and_makes_way(scene):
 def test_an_older_vehicle_keeps_its_shape(scene, tmp_path, monkeypatch):
     """The kind gets better (version 2): what stands in a saved project stays as it was until the user changes it."""
     from dataclasses import replace
-    v = B.add(scene, V.new("van"))
+    v = B.add(scene, new("van"))
     path = str(tmp_path / "old.blend")
     count = len(v.data.polygons)
     bpy.ops.wm.save_as_mainfile(filepath=path)
-    k = V.get("van")
+    k = V.design("van_draft")
 
     def better(sp, level="near", split=False):
         m = k.make(sp, level, split)
         m.parts = [p for p in m.parts if p.name != "MIRROR"]
         return m
-    monkeypatch.setitem(S._KINDS, "van", replace(k, version=2, make=better))
+    monkeypatch.setitem(S._DESIGNS, "van_draft", replace(k, version=2, make=better))
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
     v = B.vehicles(sc)[0]
@@ -126,15 +131,15 @@ def test_an_older_vehicle_keeps_its_shape(scene, tmp_path, monkeypatch):
     assert B.spec(v)["made"] == 1 and len(v.data.polygons) == count
     twin = B.add(sc, B.spec(v), (0, 5, 0))                                  # a copy of the old one looks like the old one
     assert twin.data == v.data
-    new = B.add(sc, V.new("van"), (0, 9, 0))
-    assert new.data != v.data and len(B.shapes()) == 2
+    newest = B.add(sc, new("van"), (0, 9, 0))
+    assert newest.data != v.data and len(B.shapes()) == 2
     B.change(sc, v)                                                        # the user asks for the newest
-    assert B.spec(v)["made"] == 2 and v.data == new.data
+    assert B.spec(v)["made"] == 2 and v.data == newest.data
     assert os.path.getsize(path) < 6e6
 
 
 def test_a_ray_knows_which_vehicle_it_met(scene):
-    a, b = B.add(scene, V.new("van"), (0, 0, 0)), B.add(scene, V.new("van"), (0, 6, 0), 1.0)
+    a, b = B.add(scene, new("van"), (0, 0, 0)), B.add(scene, new("van"), (0, 6, 0), 1.0)
     scene.camera.location = (9, 3, 1)
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -147,7 +152,7 @@ def test_a_ray_knows_which_vehicle_it_met(scene):
 def test_ready_to_drive(scene):
     for kw, coupling in (({"kind": "van"}, None), ({"kind": "truck"}, "FIFTH_WHEEL"), ({"kind": "truck", "body": "box"}, "EYE")):
         kw = dict(kw)
-        v = B.add(scene, V.new(kw.pop("kind"), **kw), (3, 2, 0), .3, parts=True)
+        v = B.add(scene, new(kw.pop("kind"), **kw), (3, 2, 0), .3, parts=True)
         sp = B.rig(v)
         assert sp.get("coupling", {}).get("kind") == coupling
         rig = vehicle_rig.set_up(scene, v, sp, name=v.name)
@@ -160,13 +165,13 @@ def test_ready_to_drive(scene):
         with pytest.raises(ValueError):
             B.change(scene, v, doors="driver") if kw else B.change(scene, v, extra="beacons")
     with pytest.raises(ValueError):
-        B.rig(B.add(scene, V.new("van")))
+        B.rig(B.add(scene, new("van")))
 
 
 def test_parts_meet_where_the_whole_has_them(scene):
-    v = B.add(scene, V.new("van"), (1, 2, 0), .7, parts=True)
+    v = B.add(scene, new("van"), (1, 2, 0), .7, parts=True)
     bpy.context.view_layer.update()
-    whole = bake.cached(V.new("van"), B.FOLDER[0])["light"]["V"]
+    whole = bake.cached(new("van"), B.FOLDER[0])["light"]["V"]
     inv = v.matrix_world.inverted()
     P = []
     for o in B._own_objects(v):
@@ -193,7 +198,7 @@ def test_the_companys_logo_lies_on_its_sides(scene, tmp_path, monkeypatch):
     co = {"scheme": "company", "c1": "#104080", "c2": "#E06010", "kit": "Made-up Haulage"}
     for kw, wide in (({"kind": "van"}, 1.1), ({"kind": "truck", "body": "box"}, 1.35), ({"kind": "truck"}, 1.3)):
         kw = dict(kw)
-        v = B.add(scene, V.new(kw.pop("kind"), paint=co, **kw))
+        v = B.add(scene, new(kw.pop("kind"), paint=co, **kw))
         logos = [o for o in v.children if B.LOGO in o]
         assert len(logos) == 2
         for o in logos:
@@ -208,8 +213,24 @@ def test_the_companys_logo_lies_on_its_sides(scene, tmp_path, monkeypatch):
         assert not [o for o in v.children if B.LOGO in o]
 
 
+def test_another_design_takes_the_vehicles_place(scene, monkeypatch):
+    from dataclasses import replace
+    d = V.design("van_draft")
+    monkeypatch.setitem(S._DESIGNS, "van_two", replace(d, id="van_two", title="Second van", version=4, only={"extra": ("none",)}))
+    v = B.add(scene, new("van", extra="beacons", state="HAZARD", paint={"scheme": "one", "c1": "RAL 3020"}), (4, 1, 0), .5)
+    m = v.matrix_world.copy()
+    sp = B.change(scene, v, design="van_two")
+    assert (sp["design"], sp["made"], sp["extra"], sp["state"], sp["paint"]["c1"]) == ("van_two", 4, "none", "HAZARD", "RAL 3020")
+    assert np.allclose(v.matrix_world, m) and len(B.shapes()) == 1 and B.shapes()[0].startswith("van_two.4 ")
+    # opened in an app that does not have this design: it stays as it is, and can become one that is there
+    monkeypatch.delitem(S._DESIGNS, "van_two")
+    with pytest.raises(ValueError, match="van_two"):
+        B.change(scene, v, dirt=.1)
+    assert len(v.data.polygons) > 1000 and B.change(scene, v, design="van_draft")["made"] == 1
+
+
 def test_a_vehicle_that_does_not_go_together_is_refused(scene):
-    sp = {**V.new("truck", body="box", cab="day"), "cab": "high"}
+    sp = {**new("truck", body="box", cab="day"), "cab": "high"}
     with pytest.raises(ValueError, match="higher"):
         B.add(scene, sp)
     with pytest.raises(ValueError):
@@ -218,5 +239,5 @@ def test_a_vehicle_that_does_not_go_together_is_refused(scene):
 
 
 def test_the_text_on_the_vehicle_is_short(scene):
-    v = B.add(scene, V.random_spec(11))
+    v = B.add(scene, V.random_spec(11, {"design": ("van_draft", "truck_draft")}))
     assert len(v[B.TEXT]) < 300 and json.loads(v[B.TEXT])["kind"] in ("van", "truck")

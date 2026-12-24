@@ -13,7 +13,7 @@ BAKED: dict = {}
 
 def baked(**kw):
     kind = kw.pop("kind")
-    sp = V.new(kind, **kw)
+    sp = new(kind, **kw)
     k = S.shape_key(sp)
     if k not in BAKED:
         BAKED[k] = bake.bake(sp)
@@ -21,6 +21,21 @@ def baked(**kw):
 
 
 SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"})
+
+
+DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
+
+
+def new(kind, **kw):
+    return V.new(kind, **{"design": kind + "_draft" if kind in ("van", "truck") else V.designs_of(kind)[0].id, **kw})
+
+
+def drawn(seed, hold=None):
+    return V.random_spec(seed, {"design": DRAFTS, **(hold or {})})
+
+
+def _design(kind, size, i="", **more):
+    return S.register_design(S.Design(i or kind + "_1", "Test " + (i or kind), kind, size, None, **more))
 
 
 @pytest.fixture
@@ -33,25 +48,36 @@ def more_kinds():
                        F("crane", "Crane", (O("none", "None"), O("behind_cab", "Behind the cab"), O("rear", "At the rear"))),
                        F("extra", "Extras", (O("none", "None"), O("tail_lift", "Tail lift"))),
                        F("long", "Length", (O("s", "Short"), O("xl", "Too long", 0)))),
-                      lambda sp: S.Size(-8.5 if sp["long"] == "s" else -11.2, 1.4, 2.6 if sp["body"] == "reefer" else 2.55, 3.9, sp["body"] == "reefer"), None,
                       couplings=lambda sp: {"fifth_wheel": (-3.2, 0, 1.2)} if sp["body"] == "tractor" else {"drawbar": (-8.0, 0, .9)}))
+    _design("t_truck", lambda sp: S.Size(-8.5 if sp["long"] == "s" else -11.2, 1.4, 2.6 if sp["body"] == "reefer" else 2.55, 3.9, sp["body"] == "reefer"))
     for i, how, at, rear in (("t_semi", "fifth_wheel", 1.6, -10.4), ("t_semi_long", "fifth_wheel", 1.6, -10.6), ("t_draw", "drawbar", 1.5, -7.0), ("t_draw_long", "drawbar", 1.5, -9.0)):
-        S.register(S.Kind(i, "Trailer " + i, "trailer", (F("doors", "Doors", (O("closed", "Closed"),)),),
-                          lambda sp, rear=rear: S.Size(rear, 1.6, 2.55, 4.0), None, hitch=lambda sp, how=how, at=at: (how, (at, 0, 1.2))))
+        S.register(S.Kind(i, "Trailer " + i, "trailer", (F("doors", "Doors", (O("closed", "Closed"),)),), hitch=lambda sp, how=how, at=at: (how, (at, 0, 1.2))))
+        _design(i, lambda sp, rear=rear: S.Size(rear, 1.6, 2.55, 4.0))
     yield
     for i in ("t_truck", "t_semi", "t_semi_long", "t_draw", "t_draw_long"):
         S.unregister(i)
 
 
+@pytest.fixture
+def three_faces(more_kinds):
+    """Three designs of one kind: a common one, a town truck with a day cab only, an old one that is no longer offered."""
+    size = lambda sp: S.Size(-8.0, 1.4, 2.5, 3.5)                                        # noqa: E731
+    _design("t_truck", size, "t_town", weight=.5, only={"cab": ("day",), "body": ("reefer", "flat")}, colour="RAL 6018",
+            rules=(S.Rule({"body": "flat"}, {"crane": "rear"}, "This one is too short for a crane at the rear"),), waist=lambda sp: 1.7)
+    _design("t_truck", size, "t_old", offered=False, version=3)
+
+
 def test_the_kinds_are_found_by_name():
     assert {"van", "truck"} <= {k.id for k in V.kinds()}
-    assert set(V.found()) == {"trucks", "vans"}
+    assert {"trucks", "vans"} <= set(V.found()) and set(DRAFTS) <= set(V.found("DESIGN"))
+    assert {d.id for d in V.designs_of(offered=False)} == set(V.found("DESIGN"))
+    assert all(V.designs_of(k.id, offered=False) for k in V.kinds())                      # no kind without a design
     with pytest.raises(ValueError):
         S.register(V.get("van"))
 
 
 def test_the_text_comes_back_the_same_and_keeps_what_it_does_not_know():
-    sp = V.new("truck", body="box", cab="day", dirt=.7, state="HAZARD", paint={"scheme": "one", "c1": "RAL 5010"})
+    sp = new("truck", body="box", cab="day", dirt=.7, state="HAZARD", paint={"scheme": "one", "c1": "RAL 5010"})
     assert V.read(V.write(sp)) == sp and V.write(V.read(V.write(sp))) == V.write(sp)
     assert len(V.write(sp)) < 300
     d = json.loads(V.write(sp))
@@ -65,25 +91,25 @@ def test_the_text_comes_back_the_same_and_keeps_what_it_does_not_know():
 
 def test_only_what_fits_is_offered(more_kinds):
     ids = lambda sp, f: {o.id for o in V.options(sp, f)}
-    tip = V.new("t_truck", body="tipper")
+    tip = new("t_truck", body="tipper")
     assert ids(tip, "extra") == {"none"} and "tail lift" in V.why_not(tip, "extra", "tail_lift")
     assert ids(tip, "crane") == {"none", "behind_cab"}
-    assert ids(V.new("t_truck", crane="rear"), "body") == {"flat"} and "tail_lift" not in ids(V.new("t_truck", crane="rear"), "extra")
-    assert "behind_cab" not in ids(V.new("t_truck", cab="sleeper"), "crane")
-    assert ids(V.new("truck", body="box"), "cab") == {"sleeper", "day", "distribution"}
+    assert ids(new("t_truck", crane="rear"), "body") == {"flat"} and "tail_lift" not in ids(new("t_truck", crane="rear"), "extra")
+    assert "behind_cab" not in ids(new("t_truck", cab="sleeper"), "crane")
+    assert ids(new("truck", body="box"), "cab") == {"sleeper", "day", "distribution"}
     assert ids(tip, "long") == {"s"} and "12.00" in V.why_not(tip, "long", "xl")
     with pytest.raises(ValueError):
-        V.new("van", wings=2)
+        new("van", wings=2)
     with pytest.raises(ValueError):
         V.change(tip, body="glider")
 
 
 def test_what_was_chosen_last_stays_and_the_rest_gives_way(more_kinds):
-    sp = V.change(V.new("t_truck", extra="tail_lift"), body="tipper")
+    sp = V.change(new("t_truck", extra="tail_lift"), body="tipper")
     assert (sp["body"], sp["extra"]) == ("tipper", "none") and V.problems(sp) == []
     sp = V.change(sp, crane="rear")
     assert sp["crane"] == "rear" and sp["body"] == "flat" and V.problems(sp) == []
-    sp = V.change(V.new("truck", cab="high"), body="box")
+    sp = V.change(new("truck", cab="high"), body="box")
     assert sp["body"] == "box" and sp["cab"] != "high"
 
 
@@ -97,23 +123,93 @@ def test_every_pair_of_choices_ends_in_a_vehicle_that_is_all_right(more_kinds):
                     for y in b.options:
                         if "xl" in (x.id, y.id):
                             continue
-                        sp = V.change(V.new(k.id, **{a.id: x.id}), **{b.id: y.id})
+                        sp = V.change(new(k.id, **{a.id: x.id}), **{b.id: y.id})
                         assert V.problems(sp) == [], (k.id, a.id, x.id, b.id, y.id)
                         assert sp[b.id] == y.id
 
 
 def test_a_trailer_fits_the_coupling_and_the_legal_length(more_kinds):
-    tractor, flat = V.new("t_truck", body="tractor"), V.new("t_truck")
-    assert {k.id for k in V.trailers(tractor)} == {"t_semi", "t_semi_long"}
-    assert {k.id for k in V.trailers(flat)} == {"t_draw", "t_draw_long"}
-    ok = {**tractor, "trailer": V.new("t_semi")}
+    tractor, flat = new("t_truck", body="tractor"), new("t_truck")
+    assert {d.kind for d in V.trailers(tractor)} == {"t_semi", "t_semi_long"}
+    assert {d.kind for d in V.trailers(flat)} == {"t_draw", "t_draw_long"}
+    ok = {**tractor, "trailer": new("t_semi")}
     # front 1.4 … fifth wheel -3.2 - king pin 1.6 - 10.4 = -15.2 : 16.6 m is too long, by the king pin's place 12.0 all right
     assert any("trailer" in t and "16.50" in t for t in V.problems(ok))
-    assert any("King pin" in t for t in V.problems({**tractor, "trailer": V.new("t_semi_long")}))
-    assert V.problems({**flat, "trailer": V.new("t_draw")}) == []
-    assert any("18.75" in t for t in V.problems({**flat, "trailer": V.new("t_draw_long")}))
-    assert any("coupling" in t for t in V.problems({**flat, "trailer": V.new("t_semi")}))
-    assert "trailer" not in V.change({**flat, "trailer": V.new("t_draw")}, body="tractor")
+    assert any("King pin" in t for t in V.problems({**tractor, "trailer": new("t_semi_long")}))
+    assert V.problems({**flat, "trailer": new("t_draw")}) == []
+    assert any("18.75" in t for t in V.problems({**flat, "trailer": new("t_draw_long")}))
+    assert any("coupling" in t for t in V.problems({**flat, "trailer": new("t_semi")}))
+    assert "trailer" not in V.change({**flat, "trailer": new("t_draw")}, body="tractor")
+
+
+def test_a_design_says_what_it_is_made_with(three_faces):
+    ids = lambda sp, f: [o.id for o in V.options(sp, f)]                                 # noqa: E731
+    town = V.new("t_truck", design="t_town")
+    assert (town["body"], town["cab"]) == ("reefer", "day") and V.problems(town) == []    # its own first choice, not the kind's
+    assert ids(town, "cab") == ["day"] and ids(town, "body") == ["flat", "reefer"]
+    assert V.why_not(town, "cab", "sleeper") == "Test t_town is not made with cab 'Sleeper cab'"
+    with pytest.raises(ValueError, match="not made with"):
+        V.change(town, cab="sleeper")
+    assert "too short" in V.why_not({**town, "body": "flat"}, "crane", "rear")
+    assert V.problems({**town, "cab": "sleeper"}) == ["Test t_town is not made with cab 'Sleeper cab'"]
+    # another design: what it is not made with gives way, the rest stays, and it has that design's newest shape
+    sleeper = V.new("t_truck", cab="sleeper", body="tipper", dirt=.6, seed=4)
+    assert sleeper["design"] == "t_truck_1" and "body 'Tipper'" in V.why_not(sleeper, "design", "t_town")
+    assert ids(sleeper, "design") == ["t_truck_1"] and ids(V.change(sleeper, cab="day", body="flat"), "design") == ["t_truck_1", "t_town"]
+    got = V.change(sleeper, design="t_town")
+    assert (got["design"], got["cab"], got["body"], got["dirt"], got["plate"]) == ("t_town", "day", "reefer", .6, sleeper["plate"])
+    assert S.trait(got, "waist") == 1.7 and S.trait(sleeper, "waist") == 1.0             # the kind's, unless the design says otherwise
+    assert S.shape_key(got).startswith("t_town.1 ") and V.title(got) == "Test t_town"
+
+
+def test_a_design_that_is_not_offered_is_only_made_by_its_id(three_faces):
+    assert [d.id for d in V.designs_of("t_truck")] == ["t_truck_1", "t_town"]               # the most common first
+    assert {d.id for d in V.designs_of("t_truck", offered=False)} == {"t_truck_1", "t_town", "t_old"}
+    assert "t_old" not in {o.id for o in V.options(V.new("t_truck"), "design")}
+    old = V.new("t_truck", design="t_old")
+    assert V.problems(old) == [] and old["made"] == 3 and V.read(V.write(old)) == old
+    assert V.change({**old, "made": 2}, dirt=.1)["made"] == 2                            # it stands there with an older shape, and keeps it
+    assert V.change({**old, "made": 2}, design="t_old")["made"] == 2 and V.change(old, design="t_town")["made"] == 1
+    assert {V.random_spec(i)["design"] for i in range(60)} >= {"t_truck_1", "t_town"}
+    assert not {V.random_spec(i)["design"] for i in range(200)} & {"t_old", *DRAFTS}
+    assert V.random_spec(1, {"design": "t_old"})["design"] == "t_old"
+
+
+def test_random_takes_one_design_several_or_how_often_each(three_faces):
+    n = 2000
+    share = lambda hold, i: sum(V.random_spec(q, hold)["design"] == i for q in range(n)) / n    # noqa: E731
+    assert abs(share({"kind": "t_truck"}, "t_town") - 1 / 3) < .04                       # their own weights: 1 and 0.5
+    assert abs(share({"design": {"t_truck_1": 1, "t_old": 3}}, "t_old") - .75) < .04
+    assert share({"design": ("t_town",)}, "t_town") == 1 and share({"design": {"t_town": 1, "t_old": 0}}, "t_town") == 1
+    # a choice only some designs have leaves only those; colour, dirt and plate of a number do not change with the design
+    assert {V.random_spec(q, {"kind": "t_truck", "cab": "sleeper"})["design"] for q in range(40)} == {"t_truck_1"}
+    a, b = V.random_spec(9, {"design": "t_town"}), V.random_spec(9, {"design": "t_truck_1"})
+    assert (a["dirt"], a["plate"], a["paint"]["scheme"]) == (b["dirt"], b["plate"], b["paint"]["scheme"])
+    for hold in ({"design": "t_none"}, {"design": ("t_town", "t_none")}, {"design": "t_town", "cab": "sleeper"}, {"design": "t_town", "kind": "van"}):
+        with pytest.raises(ValueError, match="No vehicle fits"):
+            V.random_spec(1, hold)
+
+
+def test_a_design_this_app_does_not_know_stays_as_it_is():
+    sp = V.read('{"kind":"van","design":"van_of_tomorrow","made":4,"doors":"closed"}')
+    assert sp["design"] == "van_of_tomorrow" and "van_of_tomorrow" in V.problems(sp)[0] and V.read(V.write(sp)) == sp
+    assert V.options(sp, "doors") == [] and S.legal(sp) == []
+    assert V.title(sp) == "Van"
+    with pytest.raises(ValueError, match="van_of_tomorrow"):
+        V.change(sp, dirt=.5)
+    assert V.change(sp, design="van_draft")["made"] == 1
+
+
+def test_a_design_in_the_wrong_place_is_refused():
+    d = V.design("van_draft")
+    from dataclasses import replace
+    for bad in (d, replace(d, id="x", kind="airship"), replace(d, id="x", only={"cab": ("day",)}), replace(d, id="x", only={"doors": ()}),
+                replace(d, id="x", only={"doors": "closed"}), replace(d, id="x", only={"doors": ("open",)})):
+        with pytest.raises(ValueError):
+            S.register_design(bad)
+    assert V.design("x") is None
+    with pytest.raises(ValueError):
+        V.new("truck", design="van_draft")
 
 
 def test_the_legal_sizes_are_the_directives():
@@ -121,12 +217,12 @@ def test_the_legal_sizes_are_the_directives():
     for k in V.kinds():
         for f in k.fields:
             for o in f.options:
-                assert S.legal(V.change(V.new(k.id), **{f.id: o.id})) == []
+                assert S.legal(V.change(new(k.id), **{f.id: o.id})) == []
 
 
 def test_the_same_number_gives_the_same_vehicle():
-    a = [V.write(V.random_spec(i)) for i in range(300)]
-    assert a == [V.write(V.random_spec(i)) for i in range(300)] and len(set(a)) > 290
+    a = [V.write(drawn(i)) for i in range(300)]
+    assert a == [V.write(drawn(i)) for i in range(300)] and len(set(a)) > 290
     assert all(V.problems(V.read(t)) == [] for t in a)
     # these two are written down: a later version must not deal other vehicles for the same number
     assert S.draw(7, "colour") == pytest.approx(0.9975084, abs=1e-6)
@@ -135,23 +231,23 @@ def test_the_same_number_gives_the_same_vehicle():
 
 def test_holding_a_choice_leaves_the_others():
     for i in range(80):
-        free, held = V.random_spec(i, {"kind": "truck"}), V.random_spec(i, {"kind": "truck", "dirt": .1})
+        free, held = drawn(i, {"kind": "truck"}), drawn(i, {"kind": "truck", "dirt": .1})
         assert {k: v for k, v in free.items() if k != "dirt"} == {k: v for k, v in held.items() if k != "dirt"} and held["dirt"] == .1
-        assert V.random_spec(i, {"group": "truck"})["kind"] == "truck"
-        w = V.random_spec(i, {"kind": "van", "scheme": "white"})
+        assert drawn(i, {"group": "truck"})["kind"] == "truck"
+        w = drawn(i, {"kind": "van", "scheme": "white"})
         assert w["kind"] == "van" and w["paint"] == {"scheme": "white"}
         three = {"RAL 5010", "RAL 3020", "RAL 9016"}
-        p = V.random_spec(i, {"colours": sorted(three)})["paint"]
+        p = drawn(i, {"colours": sorted(three)})["paint"]
         assert {v for k, v in p.items() if k.startswith("c")} <= three and p["scheme"] in ("one", "cab", "line", "stripes")
-        assert V.random_spec(i, {"kind": "truck", "cab": ("day", "distribution")})["cab"] in ("day", "distribution")
-        assert V.random_spec(i, {"kind": "van", "doors": "work"})["doors"] == "work"
+        assert drawn(i, {"kind": "truck", "cab": ("day", "distribution")})["cab"] in ("day", "distribution")
+        assert drawn(i, {"kind": "van", "doors": "work"})["doors"] == "work"
     with pytest.raises(ValueError):
-        V.random_spec(1, {"kind": "airship"})
+        drawn(1, {"kind": "airship"})
 
 
 def test_random_follows_the_weights():
     n = 3000
-    got = [V.random_spec(i, {"kind": "van"}) for i in range(n)]
+    got = [drawn(i, {"kind": "van"}) for i in range(n)]
     white = sum(1 for g in got if g["paint"]["scheme"] == "white") / n
     want = paint.SCHEMES["white"][1] / sum(w for s, (_t, w) in paint.SCHEMES.items() if s != "cab")
     assert abs(white - want) < .03
@@ -160,7 +256,7 @@ def test_random_follows_the_weights():
 
 
 def test_paint_numbers():
-    van, box = V.new("van"), V.new("truck", body="box", cab="day")
+    van, box = new("van"), new("truck", body="box", cab="day")
     assert "cab" not in paint.schemes(van) and "cab" in paint.schemes(box)
     n = paint.numbers({**box, "paint": {"scheme": "cab", "c1": "RAL 3020", "c2": "RAL 9010"}, "dirt": .5})
     assert n["a"] == paint.linear("RAL 3020") != n["b"] == paint.linear("RAL 9010") and n["r"][0] == .5
@@ -191,10 +287,10 @@ def test_plates_are_invented():
 def test_a_shape(kw):
     """Triangles per level, sizes, lamps and what belongs to which material – the rules every kind of 0836 has to keep."""
     sp, g = baked(**kw)
-    k, m = V.get(sp["kind"]), g["meta"]
+    m = g["meta"]
     assert len(g["near"]["T"]) <= bake.NEAR and len(g["light"]["T"]) <= bake.LIGHT
     assert len(g["far"]["V"]) // 3 + len(g["far"]["lamp_T"]) <= far.LIMIT
-    size = k.size(sp)
+    size = V.design_of(sp).size(sp)
     for level in ("near", "light"):
         a = g[level]
         assert np.isfinite(a["V"]).all() and a["T"].max() < len(a["V"])
@@ -223,11 +319,10 @@ def test_a_shape(kw):
 
 @pytest.mark.parametrize("kind", ["van", "truck"])
 def test_doors_open_outwards_and_the_parts_add_up(kind):
-    k = V.get(kind)
     for level in ("light",):
-        m = bake.model(V.new(kind), level, split=True)
+        m = bake.model(new(kind), level, split=True)
         assert set(m.doors) <= {p.node for p in m.parts} and {w for a in m.axles for w in a.wheels.values()} <= {p.node for p in m.parts}
-        half = k.size(V.new(kind)).width / 2
+        half = V.design_of(new(kind)).size(new(kind)).width / 2
         for node, d in m.doors.items():
             shut = np.concatenate([p.V for p in m.parts if p.node == node])
             opened = np.concatenate([p.V for p in kit_opened(m, node)])
@@ -254,7 +349,7 @@ def test_a_shape_is_kept_on_disk(tmp_path):
     with open(path, "wb") as f:
         f.write(b"half a file")
     assert bake.load(path) is None and bake.load(str(tmp_path / "none.npz")) is None
-    names = {bake.file_name(V.new("van", doors=d)) for d in ("closed", "driver")} | {bake.file_name({**sp, "made": 2}), bake.file_name(sp, True)}
+    names = {bake.file_name(new("van", doors=d)) for d in ("closed", "driver")} | {bake.file_name({**sp, "made": 2}), bake.file_name(sp, True)}
     assert len(names) == 4 and bake.file_name({**sp, "dirt": .9, "paint": {"scheme": "one"}}) == bake.file_name(sp)
 
 

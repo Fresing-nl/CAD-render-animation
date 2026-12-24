@@ -150,6 +150,20 @@ that stood inside a curved nose, so the road stayed dark.
 series on the page read; Germany, Austria and Switzerland were not described there.
 **Model:** Opus · High, right for it (shapes, shading, sharing). **Subagents:** one, to read a web page; no independent tester (the second AI reviews after the merge).
 
+**Added after the owner's answer (24 Dec).** "The principle is OK": the van and the truck are drafts now and are made again (c1, e1).
+- **`design` is a choice of every kind.** `core/vehicles/designs/<id>.py` = one design per file, found by itself, the file's name is its id. A design makes the shape and says
+  which of its kind's choices it is made with (`only`), its own rules, version, weight, a colour that suits it. No list that two tasks edit.
+- **Choosing:** `V.designs_of(kind)` = what a page shows, `V.options(sp, "design")` = what fits the other choices, `V.change(sp, design=…)` = another design in its place, the rest gives way.
+  Random draws one, or holds one, several, or how often each. A design this app does not know (a newer app's) stays as it is and is named.
+- **Drafts:** `van_draft`, `truck_draft` with `offered=False`: never shown, never at random, made when asked for by id.
+- **Choice sheet:** `tools/vehicle_sheet.py <kind>` – every design, three cameras, one light, grey and one colour, the page with ticks, remarks and a Copy bar (tried in a
+  browser). 11 s a picture on the web machine, six pictures a design: about 7 minutes for six designs.
+- `VEHICLE-API.md` section 6 = how to add a design; module notes in `tasks/layout/0836b.md`.
+- For 0836g: the drafts are all there is until c1 or e1 lands, so Random says "No vehicle fits what is held" unless a draft is held by its id.
+
+**GitHub runs:** one lane run (two red pieces: my test file left the app switched on, mended; the test tour over its 10 minutes on a slow machine, known), a second lane run (only the test tour, over its time again),
+FULLRUN
+
 ---
 
 # How it goes on (owner, 23 Dec 2026, on 0836b's pictures)

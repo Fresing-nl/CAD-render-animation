@@ -54,8 +54,7 @@ def linear(colour: str) -> tuple:
 
 def schemes(sp: dict) -> list:
     """The schemes that fit this vehicle."""
-    k = SP.get(sp["kind"])
-    return [s for s in SCHEMES if s != "cab" or k.zones(sp)]
+    return [s for s in SCHEMES if s != "cab" or SP.trait(sp, "zones")]
 
 
 def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
@@ -91,13 +90,12 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
 def numbers(sp: dict) -> dict:
     """What the paint material reads from the vehicle: colours ``a`` (cab), ``b`` (body), ``c``, ``d``; ``p`` = height of the two-colour
     line, its half width, hatched rear 0 / 1; ``q`` = stripes: height at the front axle, slope, width; ``r`` = dirt, metallic, 0."""
-    k = SP.get(sp["kind"])
     pt = sp.get("paint") or {}
     s = pt.get("scheme", "white")
     c1, c2 = pt.get("c1") or "RAL 9010", pt.get("c2") or pt.get("c1") or "RAL 5010"
     c3 = pt.get("c3") or "RAL 9010"
     a, b, c, d, p, q = c1, c1, c2, c3, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    w = float(k.waist(sp))
+    w = float(SP.trait(sp, "waist"))
     if s == "white":
         a = b = "RAL 9010"
     elif s == "cab":
