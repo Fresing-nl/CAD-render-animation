@@ -9,20 +9,21 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
-task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
-task 0859f · claude/nice-feynman-s3ckyv · 5959389390f6b9a3df8efa606f902010701093d4 · run 51458088182 · no version · queued 24 Dec 00:43
-task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
 task 0856e · claude/gracious-cerf-kczixn · 3a22a4b3e81baa54710f8fadf605a913e156ef17 · run 51467953379 · queued 24 Dec 00:40
-task 0863e · claude/quirky-meitner-ixrqe1 · 83c0abb18a1705ddf2eb13358993603cbdb96e33 · run 51459752028 · queued 24 Dec 00:50
 task 0873a · claude/blissful-galileo-iauq7y · 3a06c3c26409e2b5a3318b2eda184b881a309f74 · run 51467752671 · queued 24 Dec 01:15
 task 0868a · claude/funny-dijkstra-bo2y6a · 5990d43da42509d9c92212ca28683f9545303b55 · run 51469336380 · queued 24 Dec 01:19
 task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48e5ed925a · run 51473849934 · queued 24 Dec 01:47
 
+## On the train
+
+train 0.2.662 · train/0.2.662 · afe3a622c62ea35bf3ee749116b285684dd45142 · tasks 0868b, 0870c, 0859f, 0852j · started 24 Dec 03:57
+task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 00:29
+task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
+task 0859f · claude/nice-feynman-s3ckyv · 5959389390f6b9a3df8efa606f902010701093d4 · run 51458088182 · no version · queued 24 Dec 00:43
+task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
+
 ## Left the train
 
-- 23 Dec 13:48 train no version (tasks 0820a, 0859a) red in run 51331969898 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before), no single task named: the next train takes at most 1
-- 23 Dec 14:21 task 0820a sent back: train no version (tasks 0820a) red in run 51336806651 (tests/test_tour_split.py::test_the_readers_agree_with_the_tour, tests/test_tour_split.py::test_the_split_tour_is_the_same_as_before) – fix, push, wait for green, queue again
 - 23 Dec 14:22 task 0840b waits for the next train: a conflict with task(s) 0859a, 0861a, 0862a in fresing_render/blender/vessel_motion.py, which are not on main yet
 - 23 Dec 14:43 train 0.2.655 landed on main: tasks 0859a, 0861a, 0862a, 0857a, 0863a (54b9bdf)
 - 23 Dec 14:44 task 0840b sent back: a conflict with main in fresing_render/blender/vessel_motion.py – merge main into your branch, push, queue again
@@ -51,3 +52,5 @@ task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48
 - 24 Dec 02:50 train 0.2.662 (tasks 0834c, 0868b, 0870c, 0859f, 0852j) red in run 51482991762 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_chain_make.py::test_eight_tracks_and_a_chain_run_within_five_milliseconds_a_picture, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 2
 - 24 Dec 03:21 train 0.2.662 (tasks 0834c, 0868b) red in run 51486782149 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question), no single task named: the next train takes at most 1
 - 24 Dec 03:56 task 0834c sent back: train 0.2.662 (tasks 0834c) red in run 51491316992 (realapp:startupdate) – fix, push, wait for green, queue again
+- 24 Dec 03:57 task 0863e sent back: a conflict with main in fresing_render/blender/states.py – merge main into your branch, push, queue again
+- 24 Dec 03:57 task 0856e waits for the next train: a conflict with task(s) 0868b, 0870c, 0859f, 0852j in CLAUDE.md, docs/img/panel_4_motion.png, fresing_render/blender/ui_motion.py, which are not on main yet
