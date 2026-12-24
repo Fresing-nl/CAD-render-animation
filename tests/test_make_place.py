@@ -103,6 +103,29 @@ def test_a_fault_is_said_and_changes_nothing():
     assert kinds() == before
 
 
+def test_a_fault_at_the_very_end_is_said_and_the_place_stands(monkeypatch):
+    """The sea fails after the place went into the project: it is still a whole place, that can be made again."""
+    def bad(*_a):
+        raise ValueError("no sea")
+    monkeypatch.setattr(MP, "set_sea", bad)
+    got = make("port", 300.0)
+    assert MP.stands(scene()) and "The sea could not be set up (ValueError)" in got["warnings"]
+    assert "The sea could not be set up (ValueError)" in MP.made(scene())["notes"]
+
+
+def test_a_machine_over_the_water_is_put_on_dry_ground():
+    from fresing_render.importer import runner  # noqa: F401 – (the import needs it)
+    bpy.ops.fresing.import_step(filepath=str(ROOT / "tests" / "data" / "test_crane_a.step"), quality="draft")
+    got = make("port", 400.0)
+    assert not [w for w in got["warnings"] if "could not" in w]
+    root = OP.machines(scene())[0]
+    x, y = MP._middle(scene(), [root])
+    t = MT.current(scene())
+    wet_middle = t.height(0.0, 0.0) < maker_water.sea_level(scene())
+    assert wet_middle and t.height(x, y) > maker_water.sea_level(scene()) + 0.3
+    assert any("nearest dry ground" in n for n in MP.made(scene())["notes"])
+
+
 def test_the_sea_stands_at_its_level():
     sc = scene()
     make("coast", 300.0)

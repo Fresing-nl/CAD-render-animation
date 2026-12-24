@@ -211,7 +211,13 @@ def step(j: Job, budget: float = 0.0) -> None:
                 traceback.print_exc()
     except Exception as ex:  # noqa: BLE001
         j.error = _sentence(ex)
+        if j.switched:                                   # (half in the project: with an undo step of its own it can go)
+            traceback.print_exception(ex)
+            j.error = f"The place is only half made ({type(ex).__name__}). Press Ctrl+Z: the project is then as it was"
+        half = j.switched
         j._finish("failed")
+        if half and not bpy.app.background:
+            bpy.ops.ed.undo_push(message="Half a real place")
 
 
 def tick():
@@ -464,47 +470,64 @@ def _switch(scene, tmp, j: Job) -> None:
 
 
 def _after(scene, j: Job):
-    """The light, the sea, the cameras and the machine – each on its own."""
-    from . import ground_drag, maker_scatter, panel_cache
+    """The light, the sea, the cameras and the machine – each on its own: the place is in the project now, so a fault in one
+    of them is said and the others go on."""
+    from . import maker_scatter, panel_cache
     from . import maker_terrain as MT
     from . import maker_workshop as MW
     from . import surroundings
     rd = j.ready
     pl, t = rd.place, rd.place.terrain
-    words = "Sky, sea and cameras"
+    words, faults = "Sky, sea and cameras", []
+
+    def do(what, fn, *a):
+        try:
+            return fn(*a)
+        except Exception as ex:  # noqa: BLE001
+            traceback.print_exception(ex)
+            faults.append(f"{what} could not be set up ({type(ex).__name__})")
+
     bpy.context.view_layer.update()
     yield words, 0.98
-    MT.take_the_floor(scene)
+    do("The floor", MT.take_the_floor, scene)
     yield words, 0.985
     if pl.sea is not None:
-        set_sea(scene, pl)
+        do("The sea", set_sea, scene, pl)
+        yield words, 0.99
+        from . import maker_water                             # (only what the real waves wet otherwise than thought)
+        do("The wet edge of the water", maker_water.refresh, scene)
     elif scene.fresing.background == "SEA":                 # (the last place's sea would stand on this one)
-        MT._set_world(scene, {"background": "SKY"})
-    yield words, 0.99
-    if pl.sea is not None:                                  # (only what the real waves wet otherwise than thought)
-        from . import maker_water
-        maker_water.refresh(scene)
-        yield words, 0.992
-    MT._see_all(scene)
+        do("The sky", MT._set_world, scene, {"background": "SKY"})
+    yield words, 0.992
+    do("The cameras", MT._see_all, scene)
     panel_cache.drop()
-    maker_scatter.update_picture(scene)
-    roots = [r for r in MT._roots(scene) if not ground_drag.stands_there(r)]
-    if roots:
-        x, y, r = _middle(scene, roots, True)
-        dry = PF.dry_spot(pl, rd.water, x, y, min(r, 40.0)) if t.window(x, y, x, y) is not None else None
-        put_machine(scene, roots, dry)
-        if dry is not None:
-            pl.notes.append("The machine stands on the nearest dry ground: the middle of the square is water")
+    do("The plants in the picture", maker_scatter.update_picture, scene)
+    do("The machine on the ground", _put_down, scene, pl)
     yield words, 0.995
-    j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": list(pl.warnings), "counts": dict(pl.counts),
+    j.result = {"notes": list(rd.notes) + list(pl.notes), "warnings": faults + list(pl.warnings), "counts": dict(pl.counts),
                 "words": result_words(pl, rd)}
     scene[MADE] = json.dumps({
         "square": j.square.to_data() if j.square is not None else None, "country": rd.country, "region": rd.region,
         "credit": list(j.credit),
-        "words": j.result["words"], "notes": (pl.warnings + j.result["notes"])[:40],
+        "words": j.result["words"], "notes": (j.result["warnings"] + j.result["notes"])[:40],
         "stamp": PF.stamp(t, maker_scatter.layers(scene), MW.get(scene))})
-    surroundings.refresh_ground(scene, t.tile_ids())
+    do("The ground round the place", surroundings.refresh_ground, scene, t.tile_ids())
     yield words, 1.0
+
+
+def _put_down(scene, pl) -> None:
+    """The machine on the ground; over water: on the nearest dry ground."""
+    from . import ground_drag, maker_water
+    from . import maker_terrain as MT
+    roots = [r for r in MT._roots(scene) if not ground_drag.stands_there(r)]
+    if not roots:
+        return
+    x, y, r = _middle(scene, roots, True)
+    w = maker_water.water(scene)
+    dry = PF.dry_spot(pl, w, x, y, min(r, 40.0)) if w is not None and pl.terrain.window(x, y, x, y) is not None else None
+    put_machine(scene, roots, dry)
+    if dry is not None:
+        pl.notes.append("The machine stands on the nearest dry ground: the middle of the square is water")
 
 
 def result_words(pl, rd) -> str:
