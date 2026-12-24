@@ -94,3 +94,69 @@ Read first what 0627, 0629a – c, 0630b and 0631 already give (stamps, yards, p
 5. Everything as data with an id: change one piece, only its tiles are made again. A real place (0863) and a generated yard (h) write the same data.
 
 **Done when:** each piece on flat, sloping and stepped ground has a test · a picture sheet from the numbers.
+
+---
+
+# 0860b – Generate… in the Workshop tab (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a, 0639a merged) · **Branch:** the session's
+**Area:** new `blender/ops_maker_generate.py`, `ui_maker_generate.py`; one line on the Workshop tab's Simple page and one in Outdoor's step Buildings, tests, tour, PC check, functions, guide. **Not:** `core/workshop_gen.py`, `workshop_kinds.py` (frozen rules), the things as objects (0860d), saved workshops (0860f)
+
+`tasks/0860/GEN-API.md` has every call.
+
+1. **Generate…**: seven kinds as tiles with a picture each, a size (S, M, L or typed), then the workshop stands there round the machine, its free floor under it.
+2. **Again · Back · Only the looks · Only the things**, and the number, shown and typed ("217"). The same number is the same workshop on every PC.
+3. **Hold what matters:** the wishes of `G.WISHES` in a fold, each with "as it comes" from the start.
+4. **It asks before it replaces the user's changes** and names them ("you moved a door and added a room"). No question when nothing was changed.
+5. What did not fit is said in one line, only what the user had asked for.
+6. Afterwards it is an ordinary workshop: every page works on it. Outdoors several can stand on a site, each with its own number.
+7. Again in at most 2 s beside 11,500 parts; doors, cranes and the machine's place stay whole; one undo step each.
+
+**Done when:** every kind made with clicks in the real app, Again ten times in a row, undo back to the first · tiles, tour stop, guide · pictures of the seven kinds in the report · `[full run]`, queued.
+
+---
+
+# 0860c – Small fittings outside (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a, 0820a merged) · **Branch:** the session's
+**Area:** new `core/workshop_small.py` (one more name in `workshop.ADDONS`), new `blender/maker_looks_small.py`, tests, `tasks/0860/SMALL-API.md`. **Not:** 0820a's `workshop_outside.py` (canopies, docks, steps: use it, repeat nothing), 0820b's `workshop_fittings.py`, the generator's rules (0860e), buttons
+
+Look first at what 0820a already draws; build what is missing.
+1. Ridge and wall vents, extractor hoods with their pipe, a roof hatch with a fixed ladder and cage.
+2. A lamp over every door, flood lamps on the long walls: 0836a's lamps, on from dusk, on their own switch.
+3. Bollards beside big doors, a kerb or guard at corners, a door number plate.
+4. A sign board with an invented name or the brand kit's logo; a small plate beside the entrance.
+5. Cable trays, a meter cabinet, a tap, an outdoor unit, a downpipe's foot, a bin: what makes a wall look used.
+6. They follow doors, bays and wall height, never stand in a door's way or in the slew of a jib; each kind has a tick, a whole building one: None · Some · Many.
+7. Simplified level: none. Detailed: at most 15,000 triangles a hall, copies share their mesh.
+
+**Done when:** 200 generated halls: nothing in a door's way, nothing through anything · day and dusk pictures of a shed, a trade unit and a large hall **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+---
+
+# 0860d – Things inside (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0860a merged) · **Branch:** the session's
+**Area:** new `core/workshop_things.py` (the shapes), new `blender/maker_things.py` (objects from the rows), a hook in `maker_workshop.AFTER`, `workshop_presets.placed` / `merge` and `maker_site.move` (the rows move along), tests, `tasks/0860/THINGS-API.md`. **Not:** the generator's rules (0860e brings version 2), Generate… (0860b)
+
+The generator already writes where things stand (`ws.more["things"]`: kind, place, size), nothing draws them yet.
+1. **A shape for each kind** in `K.THINGS`: racking with pallets and boxes (load 0 … 1), bench with a vice and tools, cabinet, drawer unit, bin, pallet, welding screen, steel rack with bars, gas rack, machine under a cover … Real sizes, near and far version, our own design. Use the detailed props of 0155 and 0639a's contents where they exist.
+2. **Used, not new:** seeded small differences in turn, fill, colour and wear; no two bays alike, no row like a ruler.
+3. **They are ordinary things:** click, move over the floor (0797), turn, copy, delete; what the user moved stays there when the workshop is made again, and is said when it can no longer stand there.
+4. They ride with the building, go into saved workshops, stay out of the clash check until ticked.
+5. A workshop of 60 things: at most 0.5 s more to make, at most 3 ms a picture in the view beside 11,500 parts.
+
+**Done when:** the seven kinds furnished, from the door at eye height and from above, **for the owner's OK ("WAITING FOR YOU:")**, then `[full run]`, report, queued.
+
+---
+
+# 0860e – Cranes, mezzanines and doors in it (brief 24 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – after 0626a, 0860c and 0860d (one new version of the rules for all of it) · **Branch:** the session's
+**Area:** `core/workshop_gen.py`, `workshop_kinds.py`: **version 2 beside version 1, as GEN-API.md says**; tests, golden rows for version 2
+
+1. Jib and gantry cranes (0626a) in small shops, 0820a's new roofs, fronts and docks, 0622's door kinds, 0860c's fittings, 0860d's new things.
+2. Every number of version 1 gives the very same workshop as before. **The golden test is never recorded anew.**
+3. 2,000 numbers of each kind through every check of the maker: 0 problems.
+
+**Done when:** six new examples per kind on one sheet · `[full run]`, report, queued.

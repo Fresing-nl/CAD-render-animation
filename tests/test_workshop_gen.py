@@ -265,7 +265,7 @@ def test_quick():
     biggest = {"length": K.table()["warehouse"]["limits"]["length"][1], "width": K.table()["warehouse"]["limits"]["width"][1]}
     for kind, fixed in (("warehouse", biggest), ("shipyard", {"length": K.table()["shipyard"]["limits"]["length"][1]})):
         t, y = steady.best(lambda: G.make(kind, "L", 5, fixed=fixed), 5)
-        assert t < steady.scaled(0.2, y)
+        assert steady.scaled(t, y) < 0.2                          # (the time is scaled, not the limit: tests/steady.py)
 
 
 # -- what the independent tester found (23 Dec 2026) ----------------------------------------------------------------------

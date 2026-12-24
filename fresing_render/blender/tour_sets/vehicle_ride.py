@@ -179,7 +179,7 @@ stop("vehicle_ride_car", MOTION, "vehicle_ride", "A car over a rough deck",
      "on the wood, the arms swing, the body follows softly. It stops with its nose down and comes up again. Under 4 Motion > "
      "Vehicles on their wheels, change Load, Soft – Firm or Lean, then press Build & play again to see it.",
      where=places.where("FRESING_PT_vehicles"), animation=CAR_ANIM, play=True, since="next", models=("car",),
-     check=lambda scene: check_ride(scene, "Test car"), auto="clip", order=676)
+     check=lambda scene: check_ride(scene, "Test car"), auto="clip", order=675)
 
 stop("vehicle_ride_truck", MOTION, "vehicle_ride", "A truck brakes",
      "The test truck speeds up and brakes: its nose lifts a little, then dips, and it swings back when it stands.",
