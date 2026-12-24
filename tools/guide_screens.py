@@ -580,7 +580,9 @@ def build_state():
     test.status = "DONE"
     test.message = "6.2 s per frame on GPU: about 14 min for 139 frames at 1920x1080"
     q = queue.add_job(sc, "ANIMATION", animation=a.name)
-    for job in (done, test):                  # task 0515: the PC's one queue keeps how a job ended
+    stopped = queue.add_job(sc, "STILL")      # task 0852g: Stop now stopped it; Render again on its row
+    stopped.status, stopped.message = "STOPPED", mod("core.queue_words").stopped_words("STILL")
+    for job in (done, test, stopped):         # task 0515: the PC's one queue keeps how a job ended
         queue.store_set(job.job_id, status=job.status, message=job.message, output=job.output)
     s.queue_index = 2
     s.last_render = png

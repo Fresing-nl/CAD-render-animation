@@ -83,7 +83,7 @@ def test_a_piece_is_its_own_queue_job(scene):
 
 def _fake_frames(monkeypatch, done):
     """Every frame a small picture of the job's size, written at once (no render)."""
-    def frame(scene, setup, f, final):
+    def frame(scene, setup, f, final, say=None):
         scene.frame_set(f)
         w, h = setup["size"].width, setup["size"].height
         img = bpy.data.images.new("fr_fake", w, h)

@@ -1878,7 +1878,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             except (RuntimeError, OSError) as exc:
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
-            others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+            others = sum(1 for j in s.queue if j.job_id not in new and j.status == "WAITING")
             room = queue.room_words(scene, new)         # task 0849: a warning, never a block
             msg = "Rendering this job only, in the background"      # task 0559: never a path in the strip
             if queue.delay_pending():
@@ -1956,8 +1956,9 @@ class FRESING_OT_queue_start(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return ("Starts rendering the jobs of the list in the background – every project's, from the top; it keeps "
-                "going when you close the app. While a delayed start waits, this starts them now and cancels the wait")
+        return ("Starts rendering the waiting jobs of the list in the background – every project's, from the top; it "
+                "keeps going when you close the app. Stopped and failed jobs are left out until you press Render again "
+                "on their row. While a delayed start waits, this starts them now and cancels the wait")
 
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
     memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
@@ -1992,6 +1993,9 @@ class FRESING_OT_queue_start(bpy.types.Operator):
             msg = f"Queue started now; the delayed start is cancelled"
         if took:
             msg += f" – {took}"
+        for more in (queue.ready_words(context.scene), queue.left_out_words(context.scene)):   # task 0852g
+            if more:
+                msg += f". {more}"
         note = queue.describe_others(context.scene)
         if note:
             self.report({"WARNING"}, note)
@@ -2107,16 +2111,19 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.now:
-            return ("Stops the render at once; the frame being rendered is lost. Start queue continues an animation "
-                    "where it stopped")
-        return "Stops when the current frame or picture is done. Start queue continues an animation where it stopped"
+            return ("Stops the job that renders, at once; the frame being rendered is lost. The other jobs stay "
+                    "waiting for Start queue. Render again on the stopped job's row goes on where a film stopped")
+        return ("Stops the job that renders when its frame or picture is done. The other jobs stay waiting for Start "
+                "queue. Render again on the stopped job's row goes on where a film stopped")
 
     def execute(self, context):
         if queue.stop_own(context.scene):              # task 0551a: the Client view stops its own jobs only
             msg = queue.OWN_STOP_WORDS
         elif self.now:
             queue.kill(context.scene)
-            msg = "Queue stopped"
+            n = sum(1 for j in context.scene.fresing.queue if j.status == "WAITING")
+            msg = "Stopped" + (f" – {plural(n, 'other job')} still {'waits' if n == 1 else 'wait'} for Start queue"
+                               if n else "")
         else:
             queue.stop(context.scene)
             msg = "Stopping after this frame…"           # B4 row 18: the panel says so until it has stopped
