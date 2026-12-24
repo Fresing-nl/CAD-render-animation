@@ -670,13 +670,14 @@ def set_up_test(scene) -> dict:
         cx, cy = MT._middle(t)
         t.hills(amp=4.0, scale=45.0, seed=4, keep_flat=18.0, centre=(cx, cy))
         MT.update(scene)
-    from . import world
+    from . import view_colours, world
     from ..core import studio
     s = scene.fresing
     live, s.live_update = s.live_update, False
     try:
         for k, v in studio.look_settings("SUN", s.background).items():      # the app's "Outdoor sun"
             setattr(s, k, v)
+        view_colours.by_the_app(s)
     finally:
         s.live_update = live
     world.apply(scene, s)

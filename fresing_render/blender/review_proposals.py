@@ -473,7 +473,10 @@ def _users_value(scene, rec: dict, ref) -> bool:
     if f in ("background", "sun_elevation"):
         return scene.fresing.is_property_set(f)
     if f == "light_look":
-        return scene.fresing.is_property_set("lighting") or scene.fresing.is_property_set("background")
+        from . import view_colours             # (a new project's start light is the app's, task 0855a)
+        s = scene.fresing
+        return s.is_property_set("background") or (s.is_property_set("lighting")
+                                                   and s.lighting != view_colours.START_LIGHT)
     if f == "material":
         from . import helper
         return any(o.get("fr_group_manual") for o in helper.meshes(scene, helper.objects(scene, p["thing"])))

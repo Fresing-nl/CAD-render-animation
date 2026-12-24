@@ -29,7 +29,7 @@ import time
 
 import numpy as np
 
-from . import web3d
+from . import view_colours, web3d
 from .outputs import PAGE_FORMAT, PAGE_FORMAT_SEA
 
 THREE_VERSION = "0.180.0"
@@ -629,6 +629,11 @@ def agx(rgb: np.ndarray, exposure: float = 1.0) -> np.ndarray:
     return tone(rgb, exposure).astype(np.float32)
 
 
+def shown(rgb: np.ndarray, exposure: float = 1.0, true_colours: bool = False) -> np.ndarray:
+    """``agx``, or the project's new colours (task 0855a: ``view_colours.neutral``, three's own Khronos PBR Neutral)."""
+    return view_colours.neutral(rgb, exposure).astype(np.float32) if true_colours else agx(rgb, exposure)
+
+
 def agx_three(rgb: np.ndarray, exposure: float = 1.0) -> np.ndarray:
     """three.js's own AgX (r180), the page's tone mapping before task 0369 -> linear sRGB 0 … 1 (tests, the fit)."""
     c = np.asarray(rgb, np.float64)[..., :3] * exposure
@@ -727,7 +732,7 @@ def _read(name: str, marked: tuple = ()) -> str:
         text = fh.read()
     if name != PAGE_FILE:
         return text
-    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, TWO_LINE) if m not in marked]
+    out = [m for m in (HALL_LINE, BENT_LINE, SEA_LINE, TWO_LINE, TRUE_LINE) if m not in marked]
     return "".join(line for line in text.splitlines(keepends=True) if not any(m in line for m in out))
 
 
@@ -854,6 +859,7 @@ def units_block(choice) -> dict:
 
 HALL_LINE = "// [hall]"              # task 0736: a line of fr_page.js only a page with a workshop needs
 BENT_LINE = "// [bent]"              # ... only one with parts the page bends (core/web3d_doors.py) needs
+TRUE_LINE = "// [true]"              # task 0855a: ... only a project with the new colours
 TWO_LINE = "// [two]"                # ... only one with a part that follows two joints at once (task 0857b) needs
 SEA_LINE = "// [sea]"                # ... only one with the project's own ocean type (core/web3d_sea.py, 0407) needs
 
@@ -862,11 +868,13 @@ def page_script(st: dict) -> str:
     """``fr_page.js`` for a page with these settings: the lines marked ``HALL_LINE`` stay only with a workshop
     (``st["hall"]``), those marked ``BENT_LINE`` and fr_doors.js only with parts the page bends (``st["bent"]``), those
     marked ``SEA_LINE`` and fr_sea.js only with the project's own ocean type (``st["sea"]["rows"]``), ``TWO_LINE``
-    only with a part that follows two joints – any other page is what it was before tasks 0736, 0407 and 0857b."""
+    only with a part that follows two joints – ``TRUE_LINE``
+    only with the new colours (``st["sky"]["colours"]``) – any other page is what it was before those tasks."""
     ocean = bool((st.get("sea") or {}).get("rows"))
     two = any("sum" in e for e in (st.get("lead") or {}).get("joints") or ())      # task 0857b
     text = _read(PAGE_FILE, ((HALL_LINE,) if st.get("hall") else ()) + ((BENT_LINE,) if st.get("bent") else ())
-                 + ((SEA_LINE,) if ocean else ()) + ((TWO_LINE,) if two else ()))
+                 + ((SEA_LINE,) if ocean else ()) + ((TWO_LINE,) if two else ())
+                 + ((TRUE_LINE,) if (st.get("sky") or {}).get("colours") else ()))
     if ocean:                                                    # task 0407 (the script extends fr_math.js: before it)
         text = _read(SEA_FILE) + "\n" + text
     return _read(DOORS_FILE) + "\n" + text if st.get("bent") else text

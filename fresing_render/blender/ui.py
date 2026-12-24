@@ -1296,6 +1296,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
                     text="Turn sun" if sky else ("Turn photo" if bg == "HDRI" else "Turn light"))
         col.prop(s, "light_strength", text="Brightness")
         col.prop(s, "exposure", text="Exposure")
+        col.prop(s, "true_colours")                         # task 0855a
         if timed:
             wrap(layout, context, f"The sun, the sky and the clouds follow {where('weather')}: "
                  + weather_mod.header(context.scene) + ".", icon="INFO")

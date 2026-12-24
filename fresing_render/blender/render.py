@@ -139,11 +139,8 @@ def apply_quality(scene, quality: str, use_gpu: bool = True) -> str:
     _set(c, "caustics_reflective", True)
     _set(c, "caustics_refractive", True)
     _set(scene.render, "resolution_percentage", pct)
-    _set(scene.view_settings, "view_transform", "AgX")
-    try:
-        _set(scene.view_settings, "look", "AgX - Medium High Contrast")
-    except TypeError:
-        pass
+    from . import view_colours
+    view_colours.apply(scene)                    # task 0855a: the project's own colour view
     return device
 
 

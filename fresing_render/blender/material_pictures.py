@@ -139,6 +139,7 @@ def build_scene():
 def _light(scene) -> None:
     from . import world
     s = scene.fresing
+    s.true_colours = True                    # the new projects' colours (task 0855a)
     s.background = "COLOR"
     s.floor = "NONE"
     try:

@@ -41,7 +41,6 @@ def _setup_new_file(_dummy=None):
     scene.render.engine = "CYCLES"
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.length_unit = "MILLIMETERS"
-    scene.view_settings.view_transform = "AgX"
     _tidy_screens()
 
 

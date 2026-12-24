@@ -16,6 +16,7 @@ from ..core import showroom as _showroom
 from ..core import studio
 from ..core import surroundings as env
 from ..core import vessel_motion as vessel_core
+from ..core import view_colours as view_colours_core
 from ..core import weather as weather_core
 from ..core import place as _place_core
 from ..core import view_render as _vr  # task 0467
@@ -345,6 +346,11 @@ def _world_changed(self, context):
             world.apply(context.scene, self)
         except Exception as exc:  # never break the UI over a preview update
             print("Fresing Render: background update failed:", exc)
+
+
+def _colours_changed(self, context):
+    from . import view_colours
+    view_colours.changed(self, context)
 
 
 def _stand_brand_changed(self, context):
@@ -8581,6 +8587,14 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     sun_elevation: FloatProperty(name="Sun height", default=45.0, min=0.0, max=90.0, update=_world_changed,
                                  description="Height of the sun above the horizon (degrees): low gives long "
                                              "shadows and warm light, 90 is straight overhead")
+    # task 0855a: both unset in an older project (it looks as it did); blender/view_colours.py writes a new one's
+    true_colours: BoolProperty(
+        name="Use the new colours", default=False, update=_colours_changed,
+        description="Paint comes out in its own colour: a yellow of the CAD file is that yellow in the picture. Off: "
+                    "the paler colours of before. New projects have it on; an older one keeps its colours until you "
+                    "tick this, and gets them back when you untick it")
+    exposure_auto: FloatProperty(default=view_colours_core.OLDER, options={"HIDDEN"},
+                                 description="The Exposure the app gave this place; one you set yourself stays")
     exposure: FloatProperty(name="Exposure", default=0.0, soft_min=-3, soft_max=3, update=_world_changed,
                             description="Makes the whole picture brighter (+) or darker (-), like a camera's "
                                         "exposure. +1 is twice as bright")

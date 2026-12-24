@@ -79,11 +79,17 @@ def put_state(scene, st: core.State) -> None:
         del w["_preset_busy"]
 
 
+def derive(scene, st: core.State, where: str) -> dict:
+    """``core.derive`` for this project: a new one has the sun's glare taken off (task 0855a)."""
+    from . import view_colours
+    return view_colours.glare(scene, core.derive(st, where))
+
+
 def channels(scene, st: core.State | None = None) -> dict:
     if st is not None and st.bow_az != bow_az(scene):
         from dataclasses import replace
         st = replace(st, bow_az=bow_az(scene))
-    ch = core.derive(st or state(scene), place(scene))
+    ch = derive(scene, st or state(scene), place(scene))
     if settings(scene).flash_still and ch["lightning"] > 0.0:      # task 0299: a still picture with a flash
         ch.update(flash=STILL_FLASH, bolt=STILL_BOLT)
     return ch
@@ -478,7 +484,7 @@ def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
 
     end = max(last, int(f_end or 0))
     for f in range(1, end + 1):
-        for n, v in core.derive(at(f) if f <= last else at(last), where).items():
+        for n, v in derive(scene, at(f) if f <= last else at(last), where).items():
             rows[n].append((f, v, "LINEAR", "AUTO"))
     if where == "sky" and (max(v for _f, v, _i, _h in rows["lightning"]) > 0.0 or any(flash_times(b) for b in blocks)):
         rate = [v for _f, v, _i, _h in rows["lightning"]]
@@ -486,7 +492,7 @@ def bake(scene, anim, blocks, frame_of, ease, f_end: int = 0) -> list[str]:
         flash, bolt = fx_core.flash_track(rate, animation.fps_of(anim), fixed, seed=_flash_seed(anim))
         rows["flash"] = [(i + 1, float(v), "LINEAR", "AUTO") for i, v in enumerate(flash)]
         rows["bolt"] = [(i + 1, float(v), "CONSTANT", "AUTO") for i, v in enumerate(bolt)]
-    write_channels(scene, core.derive(state(scene), where))
+    write_channels(scene, derive(scene, state(scene), where))
     cb = animation._channelbag(scene, "SCENE")
     for n, keys in rows.items():
         values = [k[1] for k in keys]

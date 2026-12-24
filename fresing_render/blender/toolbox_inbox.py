@@ -508,6 +508,8 @@ def _start_bake(context, ib: tb.Inbox, j: tb.Job) -> str:
     name = tb.one_line(f"House – {title}", 60)
     file_name = bake_name(house_import.safe_name(title))
     scene = bpy.data.scenes.new(name)
+    from . import view_colours
+    view_colours.like(scene, orig)           # task 0855a: the project's own colours
     temp = tempfile.mkdtemp(prefix="fr_toolbox_")
     run = {"job": j.id, "scene": scene.name, "orig": orig.name, "orig_world": orig.world.name if orig.world else "",
            "orig_objects": {ob.name for ob in orig.objects},

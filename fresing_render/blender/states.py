@@ -20,6 +20,7 @@ from . import build, joints, logic
 
 _joints = joints        # (``capture_pose`` / ``save_pose`` take a ``joints`` argument, task 0686)
 from ..core import units
+from ..core.view_colours import OLDER
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -527,6 +528,8 @@ def _shows_ship(data) -> bool:
 def settings_json(s, keys) -> str:
     if "background" in keys and s.is_property_set("env_look"):
         keys = tuple(keys) + ("env_look",)       # task 0638: only once it was chosen (a new project's stays open)
+    if "exposure" in keys and s.exposure_auto != OLDER:
+        keys = tuple(keys) + ("exposure_auto",)  # task 0855a: is the Exposure the app's own (a new project)
     if "background" in keys and s.background == "QUAY" and s.env_look == "REAL":
         keys = tuple(keys) + ("env_things",)     # task 0815
     if "background" in keys and s.background in ("DECK", "QUAY") and s.env_look == "REAL":
@@ -569,6 +572,8 @@ def apply_settings_json(scene, text: str) -> None:
         data["weather"] = {"enabled": False}  # saved before Weather & time (task 0109): no weather
     if data.get("background") in OUTDOOR and "env_look" not in data:
         data["env_look"] = "PLAIN"           # saved before the real grounds, ship and quay (task 0638)
+    if "exposure" in data and "exposure_auto" not in data and s.exposure_auto != OLDER:
+        data["exposure_auto"] = OLDER        # saved in an older project (task 0855a): as it was seen there
     live = s.live_update
     s.live_update = False                    # one world rebuild, not one per setting
     from . import props

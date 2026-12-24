@@ -490,7 +490,7 @@ def _exposure_off(scene) -> None:
     if ad is not None and any(fc.data_path == "view_settings.exposure" for fc in ad.drivers):
         scene.driver_remove("view_settings.exposure")
     if EXPOSURE_BASE in scene:
-        scene.view_settings.exposure = float(scene[EXPOSURE_BASE])
+        scene.view_settings.exposure = float(_settings(scene).exposure)      # (task 0855a: it may have moved with this)
         del scene[EXPOSURE_BASE]
     if ad is not None and not ad.drivers and ad.action is None and not ad.nla_tracks:
         scene.animation_data_clear()
