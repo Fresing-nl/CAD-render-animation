@@ -27,7 +27,7 @@ task 0877a · claude/busy-knuth-liquap · 18525e1015a6760ba378585cb0194e28b175d3
 
 ## On the train
 
-train 0.2.669 · train/0.2.669 · 078df718912915784b7825ce6615606a5cab0cdd · tasks 0859b, 0876a, 0859e · started 24 Dec 23:36
+train 0.2.669 · train/0.2.669 · 078df718912915784b7825ce6615606a5cab0cdd · tasks 0859b, 0876a, 0859e · started 24 Dec 23:36 · re-runs 1
 task 0859b · claude/nice-cori-vdnre9 · 20b10ba07ac7e083f605c7288151e217cbfe2486 · run 51656197725 · queued 24 Dec 21:23
 task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f1bac34a3a2b · run 51655521186 · no version · queued 24 Dec 21:32
 task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
