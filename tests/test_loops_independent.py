@@ -782,3 +782,77 @@ def test_only_joints_that_follow_are_said_to_follow(made):
     joints.set_follows(sc, J(sc, "Slide"), "Crank")
     update()
     assert "'Crank' and 'Slide' follow" not in note(sc), note(sc)
+
+
+# ------------------------------------------------------- 0857b's ways to follow (added by the author when both came together)
+
+def two_leaders(sc):
+    """The five-bar's right crank gets its angle from two joints outside the ring: a wheel and a fine wheel."""
+    for n in ("Wheel", "Fine"):
+        joints.create(sc, "ROTATE", [], (0, 0, 0), Y, name=n, base=N(sc, "BASE"), allow_empty=True)
+    joints.set_follows(sc, J(sc, "Right"), "Wheel", .5)
+    joints.set_second(sc, J(sc, "Right"), "Fine", .1)
+    update()
+    assert note(sc) == "" and not loops.is_worked(J(sc, "Right")) and len(loops.plan(sc).rings) == 1
+
+
+def test_a_ring_follows_two_joints(made):
+    sc = made("fivebar")
+    two_leaders(sc)
+    for wheel, fine in ((30, 0), (30, 90), (-20, -40)):
+        put(sc, "Wheel", D(wheel))
+        put(sc, "Fine", D(fine))
+        assert vals(sc)["Right"] == pytest.approx(D(.5 * wheel + .1 * fine), abs=1e-6)
+        assert note(sc) == "" and worst(sc, "fivebar") < LIVE
+    put(sc, "Fine", 0)
+    put(sc, "Wheel", 0)
+    put(sc, "Left", D(-30))                                            # (with the left crank there the right one cannot go round)
+    assert note(sc) == ""
+    for n, far in (("Wheel", 360), ("Fine", 1800)):                    # out of reach: it goes back, the ring stays closed
+        put(sc, n, D(far))
+        assert "it stops at" in note(sc) and worst(sc, "fivebar") < LIVE, (n, note(sc))
+        assert 5 < abs(math.degrees(vals(sc)[n])) < far - 5, (n, math.degrees(vals(sc)[n]))
+        put(sc, n, 0)
+        assert note(sc) == "" and worst(sc, "fivebar") < LIVE
+
+
+def test_a_film_with_two_leaders_a_curve_and_a_stop(made):
+    sc = made("fivebar")
+    two_leaders(sc)
+    a = film(sc, ("Wheel", 0, 1.0, 40), ("Fine", .2, .6, 100), ("Left", .1, .8, -15), name="Two")
+    info = animation.bake(sc, a)
+    assert not info["warnings"], info["warnings"]
+    assert played(sc, "fivebar", info["frames"] - 1)[0] < FILM
+    animation.clear_keys(sc)
+    joints.set_second(sc, J(sc, "Right"), "")
+    joints.set_curve(sc, J(sc, "Right"), [(0, 0), (90, 0), (180, 20), (270, 20), (360, 0)], True)      # a cam: rest, lift, rest
+    a = film(sc, ("Wheel", 0, 1.2, 120, "MOTOR"), name="Cam")
+    J(sc, "Wheel").use_limits = False
+    info = animation.bake(sc, a)
+    top = played(sc, "fivebar", info["frames"] - 1)[0]
+    assert top < FILM and not any("ring" in w for w in info["warnings"]), (top, info["warnings"])
+    animation.clear_keys(sc)
+    joints.set_curve(sc, J(sc, "Right"), [], False)
+    r = J(sc, "Right")
+    r.rot_min, r.rot_max, r.use_limits = D(-12), D(12), True
+    joints.set_hold(sc, r, True)
+    a = film(sc, ("Wheel", 0, 1.0, 100), name="Stop")
+    info = animation.bake(sc, a)
+    top = played(sc, "fivebar", info["frames"] - 1)[0]
+    assert top < FILM and not any("ring" in w for w in info["warnings"]), (top, info["warnings"])
+    assert math.degrees(vals(sc)["Right"]) == pytest.approx(12, abs=.01)
+
+
+def test_a_circle_by_the_second_leader(made):
+    sc = made("carried")
+    joints.set_second(sc, J(sc, "Crank"), "Slew", .2)
+    update()
+    assert note(sc) == ""
+    put(sc, "Slew", D(35))
+    assert worst(sc, "carried") < LIVE
+    joints.set_second(sc, J(sc, "Crank"), "Crank 2", .5)               # which follows the rocker this ring works out
+    update()
+    assert "'Crank' follows 'Knob' and 'Crank 2', and 'Crank 2' follows 'Rocker'" in note(sc), note(sc)     # (so it goes round)
+    joints.set_second(sc, J(sc, "Crank"), "")
+    update()
+    assert note(sc) == "" and worst(sc, "carried") < LIVE

@@ -246,10 +246,7 @@ def tops_above(scene, c) -> list:
         while m is not None:
             j = next((x for x in scene.fresing.joints if x.motion == m), None)
             if j is not None:
-                top = joints.chain_map(scene, j)[0] if j.follows else j
-                name = (top or j).name
-                if name not in out:
-                    out.append(name)
+                out += [n for n in ([t.name for t in joints.tops(scene, j)] or [j.name]) if n not in out]
             m = _mover_above(m.parent)
     return out
 

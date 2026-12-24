@@ -468,7 +468,11 @@ def _door_moves(scene) -> dict:
         dd = core.Door("SLIDE" if jj.kind == "SLIDE" else "ROTATE", np.array(o, float), np.array(d, float), 0.0, 1.0,
                        np.zeros(3), np.array((0.0, -1.0, 0.0)))
         v_now = joints.get_value(jj)
-        move = dd.move(v_now + ratio * (opened - v_door)) @ core.PL.inv4(dd.move(v_now))
+        dv = ratio * (opened - v_door)
+        if jj.name != j.name and joints.has_more(scene, jj):               # task 0857b
+            a, b = (joints.worked_out(scene, jj, {j.name: v}) for v in (v_door, opened))
+            dv = 0.0 if a is None or b is None else b - a
+        move = dd.move(v_now + dv) @ core.PL.inv4(dd.move(v_now))
         for ob in _members(jj):
             out[ob.name] = move
     return out

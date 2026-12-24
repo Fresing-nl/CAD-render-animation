@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.657"
+__version__ = "0.2.662"
 
 _modules = []
 
@@ -216,6 +216,8 @@ def register():
     sea_detail.register()                    # task 0404: the finer sea follows its bake at load
     from .blender import loops
     loops.register()                         # task 0857f: closed rings, before the mechanisms they may drive
+    from .blender import wake
+    wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
     from .blender import finishes
@@ -297,10 +299,16 @@ def register():
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
+    from .blender import place_fetch
+    place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
+    from .blender import free_way
+    free_way.register()                      # task 0852j: an open project forgets what the last one found
     from .blender import vehicle_rig
     vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
+    from .blender import track_ride
+    track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -445,6 +453,12 @@ def unregister():
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import auto_joints
     auto_joints.unregister()                 # task 0754
+    from .blender import free_way
+    free_way.unregister()                    # task 0852j
+    from .blender import track_ride
+    track_ride.unregister()                  # task 0868a
+    from .blender import place_fetch
+    place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig
     vehicle_rig.unregister()                 # task 0847a
     from .blender import review_things
@@ -514,6 +528,8 @@ def unregister():
     loops.unregister()
     from .blender import sea_detail
     sea_detail.unregister()
+    from .blender import wake
+    wake.unregister()
     from .blender import liquid_lab
     liquid_lab.unregister()
     from .blender import liquid

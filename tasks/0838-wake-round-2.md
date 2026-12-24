@@ -158,7 +158,7 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 # 0838b – The sea draws the new wake
 
-**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** running (23 Dec); lands after 0804 · **Branch:** `claude/practical-wright-wan6gi`
+**Who:** worker · **Model:** Opus · effort High (render time, both engines) · **Status:** done (23 Dec 2026), on the merge train · **Branch:** `claude/practical-wright-wan6gi`
 **Area:** new `blender/wake.py`; one hook in `surroundings.py` (`_wake_shader` / `_water_shader`), `blender/vessel_work.py` (`water_nodes`, `drift_nodes`: the Kelvin and trail part), the slider in `ui_vessel_motion.py` > Vessel at work, `props.py` (adds at the end), `fields.json`, PC check line, functions entry
 
 1. The material reads 0838a's map or its closed form; one new keyed number (the way sailed), beside today's speed channel.
@@ -173,9 +173,57 @@ Behind a ship lies water she has sailed through: white and boiling at the stern,
 
 ---
 
+## Report 0838b
+
+**Chat / date:** worker (Claude Code on the web), 23 Dec 2026. Opus · High: right for this (new geometry in the shader). No subagent.
+
+**What changed**
+- New `blender/wake.py`: one group node in the water's material. It shows nothing (still), the live wake (one speed) or the wake of a film whose speed changes, from 0838a's map made at Build (cache folder, never in the project, made again when missing). `TRACKS` is where 0839b puts a sailing vessel's track.
+- White, turquoise, calm lane (smaller waves, no white caps, a little lighter and smoother), her waves. **Trail** 0–200 % under Speed; it works at once, also on a built film.
+- **The waves of the ship had the wrong sign in their phase since task 0154**: `x + y tan θ`, it is `x − y tan θ`. Many were up to 2.8 x too short: the main cause of the comb of fine lines. Mended in `core/vessel_work.py` and `core/wake.py`; a test holds them to the rule for waves that keep their place behind a ship.
+- Her waves reach the shader as an exact slope, not through a Bump node (that works the height out three times): this brought the render from 1.2 x to under 1.1 x. The hard light stripe along the V's edge (0804's open point) went with it.
+- 0804 is merged in: its `KELVIN_SEEN` / `fr_pixel_angle` fade is in the new nodes, its test runs on them.
+- The foam belt round the hull turns a stern's corner in 15° steps: its points stood 10 m apart there and the waves came through with a ragged edge (also in the app before this).
+- Removed: `_wake_shader`, `_kelvin_nodes`, `drift_nodes`, `_flow_nodes`. No switch for the old look.
+
+**Measured** (web machine, 4 cores, no graphics card; new / before)
+
+| | Small scene | 25,000-part ship |
+| --- | --- | --- |
+| Frame change, live | 48 / 51 ms | 146 / 147 ms |
+| Frame change, film | 49 / 57 ms | 157 / 161 ms |
+| Frame change, still vessel | 48 / 48 ms | 146 / 147 ms |
+| Making the water's material | 6.8 / 8.7 s | 11.9 / 14.4 s |
+| Ocean type change, in place | 2.8 / 3.0 s | 4.5 / 4.2 s |
+| Speed slider, one step | 0.25 / 0.26 s | 9.8 / 9.9 s |
+| Trail slider, one step | 0.05 s | 0.39 s |
+| Build with a stop | 1.2 / 0.15 s | 4.1 / 3.0 s |
+
+Render, ms a sample at 400 x 225, mean of two runs each: film sailing 318 / 316 (1.01 x), film after a stop 312 / 290 (1.08 x: before, there was no trail left to draw), live 303 / 292 (1.04 x). Single runs scatter by up to 15 %. The ship was measured before 0804 was merged in, its render not at all.
+
+**Pictures** (`tasks/0838/img/b_*.jpg`; today above, new below; sent to the owner at 2560 px): `aft_day`, `aft_overcast`, `stern_close`, `stop` (55 s after she lies still).
+
+**Looked at:** Tropical, Baltic, Storm, by night, the cut-away, 12 m of water with 0805's floor; Cycles and EEVEE (real Blender under xvfb, by software) show the same wake.
+
+**Tested:** `tests/test_wake_nodes.py` (the nodes against the core's numbers, live and from the map), `tests/test_wake_app.py`, a PC-check line `scene.wake`, 0838a's two test files unchanged. The recorded Build of 0585g got the five new keys `fr_wk_…`; nothing else in it changed.
+
+**The owner's OK** on the pictures: 23 Dec, late evening. Then `main` merged (0804, 0839b, 0840b and others): both sides kept, the recorded lists written again, Trail is number 1172 in the function list.
+
+**GitHub:** full runs: two before the OK, one after the merge. The first (51295774542) was red: three recorded lists / the guide search had not followed the change, and `tourui` ran out of time. The second (51299195565) was green, 14.7 min. The one after the merge (51445699216) was green at the first go, 42.6 min, much of it waiting for runners.
+
+**Open points**
+- **The calm lane** beyond the turquoise is hardly to be seen from the bridge in these pictures; in the settings it is one number (`blender/wake.py`, `CALM`).
+- **For the lead: the Speed slider takes ~10 s a step on the 25,000-part ship**, before this task just the same (0.3 s in a small scene). Worth a task of its own.
+- **0838a's:** with three or more legs within 150 m of each other the V stops with an edge. Not judged on a picture: no vessel sails such a track before 0839b.
+- **0838c:** the thrusters' jets are drawn as before: at Ahead they show as grey speckle beside the wake on the thrusters test model.
+- The real-app test of the whole test tour (`tourui`) needs 8 of its 10 minutes and ran out of time once on a slow runner. Not from this task (14.5 s against 15.9 s before, for the vessel's set).
+- The owner's PC: nothing of this was seen on a graphics card yet.
+
+---
+
 # 0838c – Propeller churn, holding place, current
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0838b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** `core/vessel_work.py`, `blender/vessel_work.py`, tests
 
 1. **Churn when sailing ahead:** one stream per propeller, from the thruster list (place, size, load), running together behind the stern. At full load they still read as separate streams close to the transom (the study's ran into one field).

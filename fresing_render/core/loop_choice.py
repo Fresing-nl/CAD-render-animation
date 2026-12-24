@@ -140,7 +140,7 @@ def _hold(A) -> float:
 def choose(joints, ties, wanted, must=()) -> list:
     """The names of the joints to be worked out. ``joints``: ``loops.Joint`` (``free`` is not read), one ring's; ``ties``:
     ``Tied``; ``wanted``: names, the joint the user most wants to keep first (names left out come last); ``must``: names that
-    can never be worked out: {name: the joint it follows, "" = it is followed}. ``SetupError`` in words when nothing fits."""
+    can never be worked out: {name: what it follows, in words with quotes, "" = it is followed}. ``SetupError`` in words when nothing fits."""
     names = [j.name for j in joints]
     moved = {n for t in ties for n in t.between}
     for t in ties:
@@ -171,7 +171,7 @@ def choose(joints, ties, wanted, must=()) -> list:
     if must and _hold(A) >= HOLDS[-1]:
         hard = [n for n in names if n in must and n in moved]
         lead = dict(must) if isinstance(must, dict) else {}
-        why = " and ".join(f"'{n}' follows " + (f"'{lead[n]}'" if lead.get(n) else "another joint")
+        why = ", and ".join(f"'{n}' follows " + (lead[n] or "another joint" if lead else "another joint")
                            for n in must if lead.get(n) or not lead)
         raise SetupError(f"The ring cannot work out {_list(hard)}, because {why}, and nothing else can keep it closed: let "
                          "the follower move by itself, or add a joint", "too much", hard)
@@ -251,8 +251,8 @@ class Track:
 
 def track(lp, given: dict, last: int, tick=None, tol: float = OPEN, start: dict | None = None) -> Track:
     """The keys of the worked-out joints for frames 1 … ``last``. ``given``: {name: function of a frame -> its value};
-    ``tick(share)`` is called now and then; ``start``: the ring's values before the film (``_film``). Where a straight line between two keys would open a tie by more than ``tol``,
-    the stretch gets keys between its frames."""
+    ``tick(share)`` is called now and then; ``start``: the ring's values before the film (``_film``). Where a
+    straight line between two keys would open a tie by more than ``tol``, the stretch gets keys between its frames."""
     names = [n for n in lp.given if n in given]
     known: dict = {}
 
@@ -281,10 +281,14 @@ def track(lp, given: dict, last: int, tick=None, tol: float = OPEN, start: dict 
         more = False
         for k in range(len(times) - 1):
             a, b = got[k], got[k + 1]
-            if k in stuck or k + 1 in stuck or all(a[n] == b[n] for n in lp.free):
+            if k in stuck or k + 1 in stuck:
                 continue
-            t = (times[k] + times[k + 1]) / 2.0
-            g = gap(lp, {**{n: (a[n] + b[n]) / 2.0 for n in lp.given + lp.free}, **{n: value(n, t) for n in names}})
+            g = 0.0
+            for q in (0.25, 0.5, 0.75):              # (a cam's or a stop's corner lies anywhere between two keys)
+                now = {n: value(n, times[k] + q * (times[k + 1] - times[k])) for n in names}
+                if a == b and all(now[n] == a[n] for n in names):
+                    continue
+                g = max(g, gap(lp, {**{n: a[n] + q * (b[n] - a[n]) for n in lp.given + lp.free}, **now}))
             out.open = max(out.open, g)
             f = int(times[k])
             if g > tol and cuts[f] < MOST:        # (half the stretch opens a quarter as far)

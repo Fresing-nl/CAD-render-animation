@@ -266,7 +266,7 @@ def _wanted(scene, names, first: str = "", last: str = "") -> list:
             top = cylinders._mover_above(c.pin.parent)
             pushed |= {j.name for j in s.joints if j.motion == top}
     pushed |= {j.name for j in s.joints if linkages.drives(scene, j) is not None} if len(s.mechanisms) else set()
-    leads = {j.follows for j in s.joints if j.follows}
+    leads = {n for j in s.joints if j.follows for n in (j.follows, j.follows2) if n}
 
     def rank(n):
         j = s.joints[n]
@@ -278,18 +278,20 @@ def _wanted(scene, names, first: str = "", last: str = "") -> list:
 
 
 def _must(scene, names) -> dict:
-    """The joints of a ring that cannot be worked out: they follow another joint ({name: that one}), or one of the ring
+    """The joints of a ring that cannot be worked out: they follow another joint ({name: that one, in words}), or one of the ring
     follows them ("")."""
     s, out = scene.fresing, {}
     for n in names:
-        j = s.joints[n]
-        x, seen = j, set()
-        while x is not None and x.follows and x.name not in seen:
+        todo, seen = [s.joints[n]], set()
+        while todo:
+            x = todo.pop(0)
+            if not x.follows or x.name in seen:
+                continue
             seen.add(x.name)
-            out[x.name] = x.follows
-            x = joints.leader(scene, x)
-            if x is not None:
-                out.setdefault(x.name, "")
+            out[x.name] = joints.leader_words(x)
+            for y in joints.leaders(scene, x):              # (two of them: task 0857b)
+                out.setdefault(y.name, "")
+                todo.append(y)
     return out
 
 
@@ -327,9 +329,9 @@ def _no_circles(scene, decided) -> list:
         for j in ring if free is not None else ():
             if j.name in free or not js[j.name].follows:
                 continue
-            top = joints.driver_of(scene, js[j.name])
-            if top is not None and top.name in owner:
-                leads.setdefault(i, []).append((j.name, top.name, owner[top.name]))
+            for top in joints.tops(scene, js[j.name]):
+                if top.name in owner:
+                    leads.setdefault(i, []).append((j.name, top.name, owner[top.name]))
 
     def reaches(i, goal, seen):
         return any(k == goal or (k not in seen and reaches(k, goal, seen | {k})) for _n, _t, k in leads.get(i, ()))
@@ -387,14 +389,14 @@ def _quick(scene, names) -> tuple | None:
     while k < len(names):                                   # (and the joints outside the ring that move it)
         j = js.get(names[k])
         k += 1
-        if j is not None and j.follows and j.follows not in names:
-            names.append(j.follows)
+        if j is not None and j.follows:
+            names += [n for n in dict.fromkeys((j.follows, j.follows2)) if n and n not in names]
     for n in names:
         j = js.get(n)
         if j is None or j.frame is None or j.motion is None:
             return None
         f = j.frame
-        out.append((n, j.kind, j.follows, j.use_limits, j.rot_min, j.rot_max, j.slide_min, j.slide_max,
+        out.append((n, j.kind, j.follows, j.follows2, j.use_limits, j.rot_min, j.rot_max, j.slide_min, j.slide_max,
                     j.motion.get(MARK, 0), f.parent.name if f.parent is not None else "", tuple(f.matrix_basis.translation),
                     tuple(f.matrix_basis.to_quaternion())))
     return tuple(out)
@@ -463,7 +465,7 @@ def _in_order(scene, found) -> list:
     while left:
         free = {n for r in left for n in r.free}
         ready = [r for r in left if not any(
-            js[n].follows and (joints.driver_of(scene, js[n]) or js[n]).name in free for n in r.given)] or left[:1]
+            js[n].follows and any(t.name in free for t in joints.tops(scene, js[n])) for n in r.given)] or left[:1]
         out += ready
         left = [r for r in left if r not in ready]
     return out
@@ -526,33 +528,47 @@ def refresh(scene, r, jump: bool = False) -> str:
     return status
 
 
+def _moved_by(scene, j):
+    """(the names of the joints that move ``j``, its value as a function of theirs {name: value}): a ratio, a curve, two
+    joints or a stop (task 0857b). ([], None) when its chain is broken."""
+    v = joints.value_of(scene, j) if joints.has_more(scene, j) else None
+    if v is not None:
+        return list(v.tops()), lambda at: float(v(at))
+    top, m = joints.chain_map(scene, j)
+    if top is None:
+        return [], None
+    return [top.name], lambda at: float(m(at[top.name]))
+
+
 def _back(scene, r, now, at) -> None:
-    """The user's joints at the last good place; one that follows another is taken there by the joint it follows."""
+    """The user's joints at the last good place; one that follows others is taken there by the joints it follows."""
     js = scene.fresing.joints
-    tops: dict = {}
+    off = []
     for n in r.lp.given:
         j = js[n]
         if not j.follows:
             if now[n] != at[n]:
                 joints.set_value(j, at[n], use_limits=False)
             continue
-        top, m = joints.chain_map(scene, j)
-        if top is not None and not is_worked(top) and abs(now[n] - at[n]) > 1e-12:
-            tops[top.name] = (n, m)
-    for name, (n, m) in tops.items():                     # the leader's value where its follower stood last: halved in between
-        top = js[name]
-        hi = joints.get_value(top)
-        good = next((v for v in (getattr(r, "tops", {}).get(name), 0.0) if v is not None), 0.0)
-        f = lambda x: float(m(x)) - at[n]                 # noqa: E731
-        lo = good
+        names, fn = _moved_by(scene, j)
+        if any(not is_worked(js[t]) for t in names) and abs(now[n] - at[n]) > 1e-12:
+            off.append((n, names, fn))
+    for n, names, fn in off:                              # the leaders' values where their follower stood last: halved in between
+        here = {t: joints.get_value(js[t]) for t in names}
+        good = {t: here[t] if is_worked(js[t]) else getattr(r, "tops", {}).get(t, 0.0) for t in names}
+        way = lambda x: {t: good[t] + x * (here[t] - good[t]) for t in names}     # noqa: E731
+        f = lambda x: fn(way(x)) - at[n]                  # noqa: E731
+        lo, hi = 0.0, 1.0
         if f(lo) * f(hi) < 0:
             for _ in range(60):
                 mid = (lo + hi) / 2.0
                 lo, hi = (mid, hi) if f(lo) * f(mid) > 0 else (lo, mid)
         elif abs(f(hi)) < abs(f(lo)):
             lo = hi
-        joints.set_value(top, lo, use_limits=False)
-    if tops:                                              # stand exactly where the followers now are
+        for t, v in way(lo).items():
+            if not is_worked(js[t]):
+                joints.set_value(js[t], v, use_limits=False)
+    if off:                                              # stand exactly where the followers now are
         try:
             r.lp.solve({n: joints.get_value(js[n]) for n in r.lp.given})
         except (L.Unreachable, L.SetupError):
@@ -619,8 +635,7 @@ def refresh_all(scene, jump: bool = True) -> str:
         r.tops = {}
         for n in r.lp.given:
             if js[n].follows:
-                top = joints.driver_of(scene, js[n])
-                if top is not None:
+                for top in joints.tops(scene, js[n]):
                     r.tops[top.name] = joints.get_value(top)
     text = "; ".join(said)
     _say(scene, text)
@@ -875,7 +890,7 @@ def keep(scene, name: str, mine: bool) -> str:
             raise RuntimeError(f"'{name}' has to be worked out: nothing else could keep {L._list(r.ties)} closed")
         raise RuntimeError(f"'{name}' has to stay yours: with it worked out as well, nothing would say where the ring stands"
                            if not joints.driver_of(scene, s.joints[name]) or not s.joints[name].follows else
-                           f"'{name}' follows '{s.joints[name].follows}': the ring cannot work it out")
+                           f"'{name}' follows {joints.leader_words(s.joints[name])}: the ring cannot work it out")
     _unbuilt(scene)
     old = set(r.free)
     for n in free:
@@ -932,17 +947,15 @@ def bake_keys(scene, jkeys: dict, f_end: int, start: dict | None = None, anim=No
                 animation._channelbag(js[n].motion, "OBJECT").fcurves.remove(fc)
         given, alive = {}, False
         for n in r.lp.given:
-            top, m = joints.chain_map(scene, js[n])
-            if top is None:
-                v = joints.get_value(js[n])
-                given[n] = lambda _f, v=v: v
-                continue
-            fc = curve(top) if top.name in jkeys else None
-            if fc is None:
-                v = float(m(joints.get_value(top)))
+            names, fn = _moved_by(scene, js[n])
+            fcs = {t: curve(js[t]) for t in names if t in jkeys}
+            still = {t: joints.get_value(js[t]) for t in names}
+            if not any(fc is not None for fc in fcs.values()):
+                v = fn(still) if names else joints.get_value(js[n])
                 given[n] = lambda _f, v=v: v
             else:
-                given[n] = lambda f, fc=fc, m=m: float(m(fc.evaluate(f)))
+                given[n] = lambda f, fn=fn, fcs=fcs, still=still: fn(
+                    {**still, **{t: fc.evaluate(f) for t, fc in fcs.items() if fc is not None}})
                 alive = alive or n in r.lp._used
         if not alive:
             continue
