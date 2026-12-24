@@ -219,6 +219,7 @@ Each stop was repeated first in the real app (web machine, 4 cores, simulated cl
 
 - **Tests:** `tests/test_small_stops_0852f.py` (question, "Not yet:", +), `tests/test_hub_progress.py` (the estimate). `fresing.search_do` joins the frozen popup list.
 - **Not tried:** Windows, a graphics card.
+- **GitHub:** one full run (51675944855), green.
 - **Model and effort:** Sonnet, right for this.
 
 ---
