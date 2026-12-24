@@ -873,7 +873,7 @@ def _light(scene, col, ob, r, lamps) -> None:
     lob["fr_lamp_reach"] = float(r.reach)
     _helper(lob, ob)
     X, Y, _Z = (Vector(v) for v in core.frame(r.aim))
-    ahead = 0.04 + 0.25 * lamps[r.lamps[0]].radius
+    ahead = max(0.04 + 0.25 * lamps[r.lamps[0]].radius, *(lamps[i].ahead for i in r.lamps))
     if k.blink == "BEACON":
         # it turns about the lamp's own upright line, clockwise seen from above (R65 5.4); its middle points a little down
         rot = Matrix.Rotation(math.radians(90.0 + bm.tilt), 4, "X")
