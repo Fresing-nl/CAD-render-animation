@@ -89,6 +89,7 @@
  "film_shots": 4.0,
  "drive": 5.0,
  "soil": 12.0,
+ "soil_look": 14.0,
  "bg_workshop": 5.0,
  "lamps": 6.0,
  "stand": 3.0,

@@ -553,10 +553,11 @@ class Pool:
             self.drop(t)
 
 
-def numbers(field, tile, slopes=None, marks=None) -> np.ndarray:
+def numbers(field, tile, slopes=None, marks=None, shapes: dict | None = None) -> np.ndarray:
     """A tile's picture. First N rows: height less ``z0`` (loose soil a little uneven: ``core/soil_look``), normal x and y (over z),
     and what lies there (``core/soil_look.covered``: 1 as it was, up to 2 a thin layer, 2 … 3 dug, how loose). The next N:
-    ``marks(tile, heights)`` = metres along and across a print, 2 x which one + how clear, how much came up from the water."""
+    ``marks(tile, heights)`` = metres along and across a print, 2 x which one + how clear, how much came up from the water. ``shapes``: takes the tile's (heights drawn, loose
+    soil) for the crumbs."""
     n = C.TILE
     i0, j0 = tile[0] * n - 1, tile[1] * n - 1
     S, L = field.read(i0 - 2, j0 - 2, N + 6, N + 6)
@@ -567,6 +568,8 @@ def numbers(field, tile, slopes=None, marks=None) -> np.ndarray:
     if marks is not None:
         marks(tile, S[1:-1, 1:-1], out[N:])
     S = S + CL.uneven(field.soil.name, L, i0, j0, field.cell)
+    if shapes is not None:
+        shapes[tile] = S, L
     D = S - U
     out[:N, :, 0] = S[1:-1, 1:-1]
     k = -0.5 / field.cell

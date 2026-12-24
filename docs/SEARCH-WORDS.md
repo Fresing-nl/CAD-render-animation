@@ -171,4 +171,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | a joint that stops at its limit | #follow-curve |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
+| dust, dust cloud, crumbs, clods, lumps, tread print, track print, ground water, wet ground, turbid water, murky water, cloud of sand, stirred up, visibility under water | #live-ground-look |
 | lesson cable into the sea, learn to lay a cable into the sea | #learn-into-sea |

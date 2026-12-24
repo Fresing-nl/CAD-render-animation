@@ -57,6 +57,7 @@ HISTORY = 100
 
 _RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
 _STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0, "whole": False}
+_OLD = object()                    # (a tile whose prints and wetness are drawn as they were a few pictures ago)
 TIMES: dict = {}                   # the last measurements (s), for the PC check and the tests
 
 
@@ -385,6 +386,7 @@ class Run:
         self.marks = self.damp = None     # the prints of what presses, what came up from below the water (task 0861c)
         self.drawn_marks: dict = {}
         self.drawn_damp: dict = {}
+        self.light, self.turn, self.seconds, self.shown_prints = False, 0, {}, None
         self.bits = self.dust = None      # the crumbs' object, the dust's (``soil_bits``, ``soil_air``)
         self.heard: dict = {}             # picture -> where soil moved in it (dust and cloud start there)
         self.wet_key = self.air_key = None
@@ -507,7 +509,7 @@ class Run:
         self.marks = CL.Marks(f, treads)
         top = max((v for v in (water, sea) if v is not None), default=None)
         self.damp = CL.Damp(top)
-        self.drawn_marks, self.drawn_damp = {}, {}
+        self.drawn_marks, self.drawn_damp, self.seconds = {}, {}, {}
         if path is None:
             self.marks.path = []
             return
@@ -555,7 +557,10 @@ class Run:
 
     def marked(self, tile, S, out) -> None:
         """The second half of a tile's picture (``soil_draw.numbers``)."""
-        got = self.marks.picture(tile, S) if self.marks is not None else None
+        if self.light and tile in self.seconds and not self.turn_of(tile):
+            out[:] = self.seconds[tile]
+            return
+        got = self.marks.picture(tile, S, self.shown_prints) if self.marks is not None else None
         if got is not None:
             out[..., :3] = got
         if self.damp is not None and self.damp.level is not None:
@@ -563,6 +568,13 @@ class Run:
             wet = self.damp.picture(tile, k, C.TILE * self.sim.f.cell)
             if wet is not None:
                 out[..., 3] = wet
+        if self.light:
+            self.seconds[tile] = out.copy()
+
+    def turn_of(self, q) -> bool:
+        """While it plays, a tile's prints, wetness and crumbs are drawn anew in every fourth picture, each tile in a turn of its own (a print
+        comes out from under its track later than that). As soon as the view stands still, and in every render, all of it is exact."""
+        return (q[0] + 2 * q[1] + self.turn) % 4 == 0
 
     def drawing(self, scene, t) -> None:
         """The objects that draw this ground (found again after an undo or a load)."""
@@ -586,7 +598,7 @@ class Run:
             D.wipe(self.pool.pics[i])
             self.pool.nudge(i)
         self.drawn = {}
-        self.drawn_marks, self.drawn_damp = {}, {}
+        self.drawn_marks, self.drawn_damp, self.seconds = {}, {}, {}
         if t is not None:
             self.drop_bed(scene)
             self.holes = D.Holes(scene, t, size)
@@ -861,6 +873,9 @@ class Run:
         f = self.sim.f
         tiles = f.tiles
         drawn = self.drawn
+        self.light, self.turn = _light(), self.turn + 1
+        if not self.light and self.seconds:
+            self.seconds = {}
         todo = set()
         for q, t in tiles.items():
             was = drawn.get(q, 0)
@@ -880,13 +895,17 @@ class Run:
             if q not in drawn or drawn[q] is not None or q in gone:
                 todo.add(q)
         k = self.film.k if self.film is not None else None
-        prints = self.marks.at(k) if k is not None and self.marks is not None else self.marks.tiles if self.marks is not None else {}
-        todo |= {q for q in prints if q in tiles and prints[q] is not self.drawn_marks.get(q)}
+        prints = self.marks.kept(k) if self.light and k is not None and self.marks is not None else None
+        if prints is None:
+            prints = self.marks.at(k) if k is not None and self.marks is not None else self.marks.tiles if self.marks is not None else {}
+        self.shown_prints = prints
+        now = self.turn_of if self.light else lambda q: True
+        todo |= {q for q in prints if q in tiles and prints[q] is not self.drawn_marks.get(q) and now(q)}
         damp, wet = self.damp is not None and self.damp.level is not None, {}
         if damp:
             here = list(tiles)
             wet = dict(zip(here, self.damp.near(here, k if k is not None else 1 << 30, C.TILE * f.cell)))
-            todo |= {q for q in here if wet[q] != self.drawn_damp.get(q, 0)}
+            todo |= {q for q in here if wet[q] != self.drawn_damp.get(q, 0) and now(q)}
         todo &= want
         away = [q for q in drawn if q not in want]
         for q in away:
@@ -900,35 +919,37 @@ class Run:
                 self.short = True
             else:
                 self.grow(scene, len(self.pool.of) + len(new))
-        n = 0
+        n, shapes = 0, {} if self.bits is not None and scene.fresing.soil.crumbs else None
         for q in sorted(todo):
             slopes = look = None
+            seen = now(q) or q not in self.seconds
             if self.look is not None:
                 slopes = self.slope(q)
                 if q not in self.pool.of:
                     look = self.look.picture(q)
-            if self.pool.put(q, D.numbers(f, q, slopes, self.marked), look):
+            if self.pool.put(q, D.numbers(f, q, slopes, self.marked, shapes), look):
                 drawn[q] = tiles.get(q)
-                self.drawn_marks[q] = prints.get(q)
-                self.drawn_damp[q] = wet.get(q, 0)
+                self.drawn_marks[q] = prints.get(q) if seen else _OLD
+                self.drawn_damp[q] = wet.get(q, 0) if seen else _OLD
                 n += 1
         show = self.holes if self.holes is not None else self.bed
         if todo or away:
             show.show(self.pool.of)
-        TIMES["bits"] = self.crumbs(scene, todo, away, k)
+        TIMES["bits"] = self.crumbs(scene, todo, away, k, shapes)
         if n or away:
             _STATE["wrote"] = time.perf_counter()
         TIMES["draw"], TIMES["tiles"] = time.perf_counter() - t0, n
         return n
 
-    def crumbs(self, scene, todo, away, k) -> float:
+    def crumbs(self, scene, todo, away, k, shapes=None) -> float:
         """The crumbs near the camera (``soil_bits``), dust and cloud (``soil_air``)."""
         t0 = time.perf_counter()
         if self.bits is not None:
             whole = _whole()
-            self.bits.draw(scene, self, todo, away, whole)
+            self.bits.draw(scene, self, todo, away, whole, shapes or {}, self.turn_of if self.light else None)
             TIMES["dust"] = -time.perf_counter()
-            self.dust.draw(scene, self, k, whole)
+            if not self.light or self.turn % 3 == 1:
+                self.dust.draw(scene, self, k, whole)
             TIMES["dust"] += time.perf_counter()
         return time.perf_counter() - t0
 
@@ -1210,12 +1231,25 @@ def sync(scene, budget=None) -> bool:
         most = len(run.film.marks[max(run.film.marks)][0])
         g = run.holes.group() if run.holes is not None else 1
         run.grow(scene, most * g * g)
+        if budget is not None and run.marks is not None and run.marks.path:
+            return run.marks.ahead(budget)
     return False
 
 
 def _playing() -> bool:
     from . import view_nav
     return not bpy.app.background and view_nav.playing()
+
+
+def _light() -> bool:
+    return _playing() and not _whole()
+
+
+@persistent
+def _on_played(_scene=None, _dummy=None):
+    """It stands still again: what was drawn in turns is drawn whole."""
+    if any(r.light for r in _RUNS.values()):
+        schedule(0.02)
 
 
 def _off_main_thread() -> bool:
@@ -1669,7 +1703,7 @@ WEB_LEFT = web_left_out
 
 
 HANDLERS = (("frame_change_pre", _on_frame), ("frame_change_post", _after_frame), ("depsgraph_update_post", _on_update), ("load_post", _on_load),
-            ("render_init", _on_render_init), ("render_complete", _on_render_done), ("render_cancel", _on_render_done),
+            ("animation_playback_post", _on_played), ("render_init", _on_render_init), ("render_complete", _on_render_done), ("render_cancel", _on_render_done),
             ("undo_pre", _before_undo), ("redo_pre", _before_undo), ("save_pre", _save_pre), ("save_post", _save_post),
             ("save_post_fail", _save_post))
 

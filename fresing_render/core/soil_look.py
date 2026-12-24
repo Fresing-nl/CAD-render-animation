@@ -7,7 +7,9 @@ crumb stays where it fell for as long as soil lies there. It only looks: the gro
 
 from __future__ import annotations
 
+import functools
 import math
+import time
 
 import numpy as np
 
@@ -46,21 +48,28 @@ def tread_of(name: str, round_: bool, link: bool = False) -> int:
 
 # ------------------------------------------------------------------------------------------------ between the points
 
-def uneven(kind: str, L, i0: int, j0: int, cell: float):
-    """m to add to the heights of a window whose loose soil is ``L`` deep: clods and hollows, so a ridge is no string of beads.
-    Never more than a share of the loose soil there: nothing digs into the firm ground, a thin edge stays thin."""
-    ny, nx = L.shape
-    if not L.any():
-        return np.zeros_like(L)
+@functools.lru_cache(maxsize=1500)
+def _clods(kind: str, i0: int, j0: int, nx: int, ny: int, cell: float):
+    """The clods and hollows of a window, m: the same for the same place for ever, so they are worked out once (7 kB a tile)."""
     i, j = np.meshgrid(np.arange(i0, i0 + nx), np.arange(j0, j0 + ny))
-    out = np.zeros_like(L)
+    out = np.zeros((ny, nx), F)
     for n, (size, high) in enumerate(ROUGH[kind]):
         k = max(size / cell, 1.7)
         # (turned a little for each size: the lattice never lies along the trench)
         a = 0.6 + 0.9 * n
         x, y = i * math.cos(a) - j * math.sin(a), i * math.sin(a) + j * math.cos(a)
         out += F(2.0 * high) * (C.smooth_noise(x, y, k, 71 + n) - F(0.5))
-    return out * np.minimum(L / F(0.08), F(1.0))
+    out.flags.writeable = False
+    return out
+
+
+def uneven(kind: str, L, i0: int, j0: int, cell: float):
+    """m to add to the heights of a window whose loose soil is ``L`` deep: clods and hollows, so a ridge is no string of beads.
+    Never more than a share of the loose soil there: nothing digs into the firm ground, a thin edge stays thin."""
+    ny, nx = L.shape
+    if not L.any():
+        return np.zeros_like(L)
+    return _clods(kind, int(i0), int(j0), nx, ny, float(cell)) * np.minimum(L / F(0.08), F(1.0))
 
 
 def beside(L, cell: float):
@@ -76,9 +85,17 @@ def beside(L, cell: float):
 
 def covered(D, L):
     """The tile picture's fourth number: 1 = as it was, 1 … 2 = a thin layer that runs out, 2 … 3 = dug (how loose)."""
-    dug = (np.abs(D) > 5e-4) | (L > 5e-4)
-    thin = np.where((D >= 0) & (L > 0), np.minimum(np.maximum(D, L) / F(THIN), F(1.0)), F(1.0))   # (a slope of loose soil that comes down past the old ground is no thin layer)
-    return np.where(dug, 1.0 + thin + np.minimum(L / F(LOOSE), F(1.0)) * (thin >= 1.0), F(1.0)).astype(F)
+    if not L.any():
+        return np.where(np.abs(D) > 5e-4, F(2.0), F(1.0))
+    # (a slope of loose soil that comes down past the old ground is no thin layer: the larger of the two counts)
+    thin = np.minimum(np.maximum(D, L) * F(1.0 / THIN), F(1.0))
+    thin[(D < 0) | (L <= 0)] = 1.0
+    out = np.minimum(L * F(1.0 / LOOSE), F(1.0))
+    out[thin < 1.0] = 0.0
+    out += thin
+    out += F(1.0)
+    out[(np.abs(D) <= 5e-4) & (L <= 5e-4)] = 1.0
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ crumbs
@@ -101,18 +118,22 @@ def _places(kind: str, tile, cell: float) -> list:
     return out
 
 
-def crumbs(field, tile, covers=None, kept: dict | None = None, least: float = 0.0) -> list:
+def crumbs(field, tile, covers=None, kept: dict | None = None, least: float = 0.0, shape=None) -> list:
     """What lies loose on a tile, a list per size (largest last) of (n, 4): x, y (m), z less ``z0``, m across. ``covers`` (i0, j0, nx,
     ny) -> the parts' lowest points: nothing lies where a part stands. ``kept``: a dict that remembers the places.
-    ``least``: sizes that never get larger than this are left out."""
+    ``least``: sizes that never get larger than this are left out. ``shape``: (heights with ``uneven`` in them, loose soil) of the
+    tile's window when the drawing has just worked them out (``soil_draw.numbers``)."""
     kind, c, n = field.soil.name, field.cell, C.TILE
     i0, j0 = tile[0] * n, tile[1] * n
-    S, L = field.read(i0 - 3, j0 - 3, n + 7, n + 7)
     out = [np.zeros((0, 4), F) for _ in CRUMBS[kind]]
+    if shape is None:
+        S, L = field.read(i0 - 3, j0 - 3, n + 7, n + 7)
+        S, L = S[2:-2, 2:-2], beside(L, c)
+        S = S + uneven(kind, L, i0 - 1, j0 - 1, c)
+    else:
+        S, L = shape
     if L.max() < 0.004:
         return out
-    S, L = S[2:-2, 2:-2], beside(L, c)
-    S = S + uneven(kind, L, i0 - 1, j0 - 1, c)
     top = S[1:-1, 1:-1]
     big = (S[:-2, 1:-1] + S[2:, 1:-1] + S[1:-1, :-2] + S[1:-1, 2:]) / 4 - top       # + = a hollow, the foot of a slope
     foot = np.clip(big / F(0.25 * c), -0.35, 1.0)
@@ -291,10 +312,10 @@ class Marks:
                     w = new[p - ty * n:q - ty * n, a - tx * n:b - tx * n]
                     z = low[src]
                     better = on[src] & ((z <= w[..., 0] + 1e-3) | (self.k - w[..., 4] > 15))
-                    w[better] = np.stack([z, (s + along[src]).astype(F), across[src].astype(F), np.full(z.shape, tr.kind, F),
-                                          np.full(z.shape, self.k, F)], -1)[better]
-                    late = on[src] & ~better
-                    w[..., 4][late] = self.k
+                    for m, v in enumerate((z, s + along[src], across[src])):
+                        np.copyto(w[..., m], v, where=better, casting="same_kind")
+                    w[..., 3][better] = tr.kind
+                    w[..., 4][on[src]] = self.k
                     self.tiles[(tx, ty)] = new
 
     def film(self, path) -> None:
@@ -333,11 +354,27 @@ class Marks:
                 self.marks[self.k] = self.keep()
         return self.tiles
 
-    def picture(self, tile, S):
+    def ahead(self, budget: float) -> bool:
+        """Works the film's prints out for later, ``budget`` s of it. True = there is more."""
+        t0, end = time.perf_counter(), len(self.path or ()) - 1
+        while (k := (max(self.marks, default=-1) // self.EVERY + 1) * self.EVERY) <= end:
+            if time.perf_counter() - t0 > budget:
+                return True
+            self.at(k)
+        return False
+
+    def kept(self, k: int):
+        """The prints up to ``EVERY`` pictures before ``k``, at no cost (while it plays: the track still stands on the newest ones). None: not
+        worked out yet."""
+        st = self.marks.get(k - k % self.EVERY)
+        return st[0] if st is not None else None
+
+    def picture(self, tile, S, tiles: dict | None = None):
         """(along, across, 2 x which + how clear) at a tile's points, one more than its cells; ``S``: the drawn heights less ``z0``, with
-        nothing added. None: no print there."""
+        nothing added. ``tiles``: other prints than those of now (``kept``). None: no print there."""
         n = C.TILE
-        near = {(a, b): self.tiles.get((tile[0] + a, tile[1] + b)) for a in (0, 1) for b in (0, 1)}
+        tiles = self.tiles if tiles is None else tiles
+        near = {(a, b): tiles.get((tile[0] + a, tile[1] + b)) for a in (0, 1) for b in (0, 1)}
         if all(v is None for v in near.values()):
             return None
         w = np.zeros((n + 1, n + 1, 5), F)
@@ -350,27 +387,26 @@ class Marks:
         if not on.any():
             return None
         tol = 0.30 * self.cell + 0.003
-        clear = np.where(on, np.clip(1.6 - np.abs(np.where(on, w[..., 0], 0.0) - S) / tol, 0.0, 1.0), 0.0) * PRINT[self.soil]
-        out = np.stack([w[..., 1], w[..., 2], 2 * w[..., 3] + np.minimum(clear, 0.999)], -1)
+        clear = np.minimum(np.maximum(1.6 - np.abs(w[..., 0] - S) / tol, 0.0), 1.0) * PRINT[self.soil]      # (no part there: inf, so 0)
+        out = np.empty((n + 1, n + 1, 3), F)
+        out[..., :2] = w[..., 1:3]
+        out[..., 2] = 2 * w[..., 3] + np.minimum(clear, 0.999)
         # beside a print the same numbers go on for a cell, so nothing jumps between two points
         if not on.all():
-            off = ~on
-            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
-                src = _shift(on, di, dj)
-                take = off & src
-                if take.any():
-                    for q in (0, 1):
-                        out[..., q][take] = _shift(out[..., q], di, dj)[take]
-                    out[..., 2][take] = 2 * _shift(w[..., 3], di, dj)[take]
-                    off &= ~take
+            wide = np.zeros((n + 3, n + 3), bool)
+            wide[1:-1, 1:-1] = on
+            j, i = np.nonzero(~on)
+            has = wide.ravel()[(j + 1) * (n + 3) + i + 1 + _ROUND[:, 1:] * (n + 3) + _ROUND[:, :1]]        # (8, cells)
+            take = has.any(0)
+            if take.any():
+                j, i, r = j[take], i[take], has[:, take].argmax(0)
+                a, b = j + _ROUND[r, 1], i + _ROUND[r, 0]
+                out[j, i, :2] = w[a, b, 1:3]
+                out[j, i, 2] = 2 * w[a, b, 3]
         return out.astype(F)
 
 
-def _shift(a, di: int, dj: int):
-    """``a`` with every cell taking the number of the one ``di``, ``dj`` further (edges stay)."""
-    j = np.clip(np.arange(a.shape[0]) + dj, 0, a.shape[0] - 1)
-    i = np.clip(np.arange(a.shape[1]) + di, 0, a.shape[1] - 1)
-    return a[j][:, i]
+_ROUND = np.array(((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)))      # (x, y) of the cells round one
 
 
 # ------------------------------------------------------------------------------------------------ wet soil that came up

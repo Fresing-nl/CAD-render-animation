@@ -219,6 +219,36 @@ def test_crumbs_and_dust_are_drawn(sc):
     assert any(o.type == "VOLUME" and o.name.startswith("FR live ground dust") for o in (i.object for i in dg.object_instances))
 
 
+def test_light_while_it_plays_exact_when_it_stands(sc, monkeypatch):
+    """While it plays prints, wetness, crumbs and dust are drawn in turns; the first picture that stands is exact again."""
+    from fresing_render.blender import soil
+    sc.frame_set(64)
+    want = shown(sc)
+    r = soil.run_of(sc)
+    while r.marks.ahead(1.0):
+        pass
+    n, put = [], type(r.marks).picture
+    monkeypatch.setattr(type(r.marks), "picture", lambda self, *a: n.append(1) or put(self, *a))
+    monkeypatch.setattr(soil, "_light", lambda: True)
+    sc.frame_set(40)
+    n.clear()
+    for f in range(41, 65):
+        sc.frame_set(f)
+    light = len(n)
+    assert r.light and r.seconds
+    monkeypatch.setattr(soil, "_light", lambda: False)
+    r.draw(sc)
+    got = shown(sc)
+    assert got.keys() == want.keys() and all(np.array_equal(got[k], want[k]) for k in want)
+    assert not r.seconds
+    n.clear()
+    sc.frame_set(40)
+    n.clear()
+    for f in range(41, 65):
+        sc.frame_set(f)
+    assert light < 0.5 * len(n)
+
+
 def test_a_look_choice_works_nothing_out_again(sc):
     from fresing_render.blender import soil, soil_example
     sc.frame_set(70)
@@ -240,6 +270,22 @@ def test_a_look_choice_works_nothing_out_again(sc):
     s.water = -0.3
     soil.refresh(sc)
     assert soil_example.look(sc)["wet"] > 20
+
+
+def test_dug_by_hand_looks_the_same_way(sc):
+    from fresing_render.blender import animation, joints, live_made, soil, soil_example
+    animation.clear_keys(sc)
+    sc.frame_set(sc.frame_start)
+    for k in range(1, 26):
+        joints.set_value(sc.fresing.joints["Share"], soil_example.DOWN * min(k, 8) / 8)
+        joints.set_value(sc.fresing.joints["Trencher"], 0.1 * max(k - 8, 0))
+        bpy.context.view_layer.update()
+        with live_made.updating():
+            soil.sync(sc, 0.05)
+    got = soil_example.look(sc)
+    assert soil.run_of(sc).film is None and got["crumbs"] > 100 and got["prints"] > 50 and got["wet"] > 20 and got["puffs"] == 0
+    animation.bake(sc, sc.fresing.animations[0])
+    soil.prepare(sc)
 
 
 def test_each_kind_has_a_look_of_its_own(sc):

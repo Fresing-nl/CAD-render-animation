@@ -2012,6 +2012,22 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.soil_look",
+   "title": "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_soil_look",
+   "code": "2ec120ad082e13bb"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -7556,6 +7572,7 @@
   "motion_sea_cable",
   "motion_sea_cable_current",
   "motion_soil",
+  "motion_soil_look",
   "motion_spool",
   "motion_swivel",
   "motion_toolchange",
@@ -7840,6 +7857,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.soil",
+   "motion.soil_look",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8400,6 +8418,7 @@
     "motion.drive",
     "animation.user_keys",
     "motion.soil",
+    "motion.soil_look",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -8855,6 +8874,7 @@
     "tour.drive_dots",
     "tour.soil",
     "tour.soil_hand",
+    "tour.soil_look",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9090,6 +9110,7 @@
    "motion.drive",
    "animation.user_keys",
    "motion.soil",
+   "motion.soil_look",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",

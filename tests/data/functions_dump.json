@@ -546,6 +546,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -891,6 +892,7 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1012,6 +1014,7 @@
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.soil_look",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -9971,6 +9974,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Kind of soil"
+},
+{
+"id": "motion.soil_look",
+"title": "How the live ground looks: crumbs, track prints, wet below the water, dust in the wind, a cloud under water",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "dust",
+"guide": "live-ground-look",
+"tour": [
+"soil_look"
+],
+"pccheck": [
+"motion.soil_look"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Look of the ground"
 },
 {
 "id": "view.measure",

@@ -131,6 +131,7 @@ class Bits:
         self.places: dict = {}
         self.last = None
         self.under: set = set()
+        self.late: set = set()
         c = D.home(scene)
         self.ob = next((o for o in c.objects if o.get(D.TAG) == ROLE), None)
         if self.ob is None:
@@ -164,7 +165,7 @@ class Bits:
         self.ob.scale.z = 1.0 if self.ob.scale.z != 1.0 else 1.0 + D.NUDGE
 
     # ---- which ---------------------------------------------------------------------------------------------------------
-    def draw(self, scene, run, todo, away, whole: bool) -> None:
+    def draw(self, scene, run, todo, away, whole: bool, shapes=(), turn=None) -> None:
         """The crumbs of the tiles that changed (``todo``), then what the eye sees of all of them."""
         if not scene.fresing.soil.crumbs:
             if self.last is not None:
@@ -184,10 +185,19 @@ class Bits:
             del self.of[q]
         if whole:
             dirty |= {q for q in sim.f.tiles if q not in self.of or self.of[q][1]}
+        dirty |= self.late & set(sim.f.tiles)
+        self.late = set()
+        if turn is not None:                                      # (playing: each tile in its turn, see ``soil.Run.turn_of``)
+            self.late = {q for q in dirty if not turn(q)}
+            dirty -= self.late
         least = 0.0 if whole else VIEW_LEAST
         for q in dirty:
-            self.of[q] = (CL.crumbs(sim.f, q, (lambda *w: sim._covers(*w)[0]) if q in now else None, self.places, least), not whole)
-        self.show(scene, sim.f, whole, bool(dirty or away))
+            self.of[q] = (CL.crumbs(sim.f, q, (lambda *w: sim._covers(*w)[0]) if q in now else None, self.places, least,
+                                    shapes[q] if q in shapes else None), not whole)
+        if turn is None or run.turn % 3 == 0:
+            self.show(scene, sim.f, whole, bool(dirty or away or self.last is None))
+        else:
+            self.last = None
 
     def show(self, scene, field, whole: bool, changed: bool = True) -> None:
         """What the eye sees of them, into the picture."""

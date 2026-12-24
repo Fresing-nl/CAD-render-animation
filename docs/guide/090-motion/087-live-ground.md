@@ -55,6 +55,25 @@ A bucket pushes the soil out of its hole and heaps it up in front. It does not l
 - **Falls in again**: a trench under water that fills up behind the machine. At 0 % it stays open.
 - **Detail**: finer looks better and takes longer.
 
+<a id="live-ground-look"></a>
+**How it looks**
+
+Each soil has its own colour, grain and broken edge, and soil that was just dug looks fresher than the ground beside it. Tracks
+and tyres leave their print. On a terrain or a seabed the dug ground runs on into it without a line. The box **How it looks** has
+the rest:
+
+- **Crumbs and lumps**: loose bits on the heaps and at the foot of the slopes. They lie near the camera only, and stay where they
+  fell. The 3D view shows fewer than a render.
+- **Ground water** and **Its height**: below it the soil is wet, dark and shining, and what comes up from there lies wet on the
+  heap. On a beach or a seabed the sea does this by itself.
+- **Dust**: how much dust dry sand, gravel and clay give when a part digs or drives. It goes with the wind of your scene. 0 % = none.
+- **Sight in the cloud**: under water the digging stirs up a cloud instead of dust. This is how far you can still see in it. It
+  drifts with the current, flows round what stands in its way and thins out. 0 = no cloud.
+
+Dust and cloud show in a built film, and make a render clearly slower. Put them on 0 while you try things out.
+
+<img class="wide" src="img/render_soil_look.jpg" alt="Lumpy brown clay beside a trench, the print of an excavator's tracks, and dust that blows away behind the trencher">
+
 **When you render.** Nothing of the ground is stored, so the project stays small. The render queue works the ground out again
 before the first picture; the panel says about how long that takes. It is the same ground on every PC.
 
