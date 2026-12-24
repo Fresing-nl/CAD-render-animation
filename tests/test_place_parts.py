@@ -207,3 +207,14 @@ def test_the_water_row_names_its_gauge():
     from fresing_render.blender import ops_real_place as OP
     said = OP.tide_words(P.Square.of(52.10, 4.26, 800))
     assert said.startswith("Scheveningen, 0 km away: low") and "above NAP" in said
+
+
+def test_a_calm_sea_does_not_wet_a_quay_four_metres_up():
+    """The run-up is one for beaches: a quay's wall counted as a very steep one, and the quay was wet 6 m from its edge."""
+    from fresing_render.core import sea as S, water as W
+    t = T.Terrain.new(80.0, 80.0, 1.0)
+    X, _Y = t.grid(t.whole())
+    t.base[:] = np.where(X < 0, 4.0, -8.0)
+    t.refresh_all()
+    sh = W.shore(t, 0.0, S.Spec(hs=0.6, tp=4.0))
+    assert sh.sea.any() and sh.setup + sh.r2 < 1.0

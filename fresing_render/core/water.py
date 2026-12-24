@@ -1419,6 +1419,10 @@ def _dominant_tp(spec: S.Spec) -> float:
     return max(sy, key=lambda r: r[0])[1] if sy else spec.tp
 
 
+WALL = 0.5                          # a slope at the water steeper than this (27 degrees) is a wall: the run-up's formula is
+                                    # one for beaches; a quay's wall (2 … 6) gave 7 m of it on a calm day, all of the quay wet
+
+
 def shore(t: T.Terrain, level: float, spec: S.Spec) -> Shore:
     """The sea's shore on the terrain at the sea's still ``level`` (the one ``fr_waterline_z`` – 0631 keeps no sea
     level of its own) for the sea ``spec``. Run-up from the whole sea's Hs and the strongest system's Tp on the median
@@ -1443,7 +1447,8 @@ def shore(t: T.Terrain, level: float, spec: S.Spec) -> Shore:
     line = sea & nb
     gy, gx = np.gradient(t.h.astype(np.float64), t.step)
     slope = np.hypot(gx, gy)[line]
-    beta = float(np.median(slope)) if slope.size else 0.0
+    beach = slope[slope <= WALL]                      # (a quay's wall is no beach: 0863c)
+    beta = float(np.median(beach)) if beach.size else 0.0
     hs, tp = S.hs_total(spec), _dominant_tp(spec)
     r2, setup, swash = runup(hs, tp, beta)
     wet_band = sea & (depth < feel)
