@@ -170,3 +170,26 @@ results (above) · 4 shapes per tree · pictures per region at eye height and fr
 commits, one conflict: `CLAUDE.md`, both sides' lines kept): 51194599420, green at the first attempt, 168 jobs, 35 min (GitHub was busy). It ran full, not as a catch-up.
 **Subagents:** none. **Model and effort:** done at Opus · High in 0818a's session; Medium should do for 0818c, as the ways of
 growing are there now.
+
+## Report – 0818c (built; waits for the owner's OK to the pictures)
+
+Pictures: `tasks/0818/regions_c_eye.jpg` and `regions_c_crane.jpg` (eight regions, each with the test crane, a person, a road and a
+pond; 33 – 42 trees and up to 19 bushes, the steppe few trees and many bushes), `kinds_c.jpg` (the new kinds, two shapes each).
+Facts + links: `LOOK.md`; cost per kind: `PLANT-API.md` section 3; how the pictures and numbers are made: `region_pictures.py`,
+`measure_regions.py`.
+
+- **40 new kinds** (4 shapes each, grasses 6): `core/plant_sets/tropic.py` (22), `dry.py` (18). Every plant of the brief's table is
+  there. Wood, road, yard, shore and wet ground have their own mix where they differ.
+- **New ways to grow:** buttress roots, fan leaves, a green neck, a skirt of dead leaves, several stems from one foot.
+- **A mangrove stands in up to 0.7 m of water** (`wades`); every other plant stays off the water as before.
+- **A map's genus** with several plants (Acacia) gives the one of the region: a wattle in Australia, an umbrella in Africa.
+- 0818b's stand-in mix for the steppe is replaced; the dry grass of 0818a has fewer, wider blades (speed).
+- The loose-leaf test for palms was rewritten: it looked at a stalk's own pieces, now at every leaflet's foot; same 12 cm limit.
+
+**Measured** (4-core web machine, processor time; Dutch set → region, in turns, 3 renders each, two programs side by side; median):
+0628's test area: desert 1.05 x, tropical coast 1.03 x, rain forest 1.03 x, American desert 0.96 x, Australia 1.05 x; monsoon
+1.03 x and steppe 1.01 x (second render of two); **savanna 1.15 x (single renders between 26 and 35 s against 26 – 28 s: over the
+1.1 x of the brief, within a large spread)**. A forest of 909 trees: **rain forest about 1.3 x** (its trees are 30 m tall and fill
+more of the picture), before the last changes monsoon 1.18 x, Australia 1.03 x, savanna 0.90 x, tropical coast 0.84 x. Camera
+move with the forest 0.7 – 1.0 ms against 0.85 ms; in the test area 5.4 – 8.3 ms against 5.9 ms (one run, before the grass was made
+lighter). 0628's Heavy line has no region: its plants are untouched. Memory and the owner's graphics card: not measured.

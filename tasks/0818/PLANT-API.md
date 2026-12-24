@@ -44,6 +44,13 @@ with long shoots) and `shrub` (`Shrub`: stems from one foot, leaves to the groun
 scene), `mat_b` + `part_b` (berries, flowers on a share of the twigs). Most trees are a `Crown`: height, radius,
 where the crown starts, its form (round, flat, column, tiers), stems, roots, twigs, leaves. Leaves always sit on a twig.
 
+**Task 0818c** added numbers to the ways, none of which changes a plant that does not use them. A `Crown`: `fins`, `fin_high`,
+`fin_out` (buttress roots). A `Palm`: `fan` with `blade` (a fan palm's leaf, and which share of the frond it is), `shaft` +
+`shaft_mat` (a royal palm's green neck), `skirt` + `skirt_long` (dead fronds that stay on the stem), `stems` + `spread` (several
+from one foot: a banana), `far`. A thick trunk whose branches look too thin: raise `limb`. A plant's `wades` = how deep in water it
+stands (the mangrove 0.7 m); 0 = water keeps it off, crown and all. When one genus has several plants (Acacia), a map's word gives
+the one that grows in the region (`plant_regions._match`).
+
 ## 3. What a kind may cost
 
 At most **100,000** triangles near, **30,000** light, **1,500** far, **40** in the 3D view. The leaves fill up what the wood
@@ -129,6 +136,52 @@ leaves over (`AIM`), so a `Crown` or `Culms` stays inside by itself. The largest
 | Ginkgo | tree | 88,048 | 27,848 | 1,444 | 26 | 0.07 |
 | Camphor tree | tree | 88,073 | 27,559 | 1,360 | 26 | 0.12 |
 | Azalea | shrub | 57,764 | 12,213 | 1,008 | 20 | 0.05 |
+
+**Task 0818c** (`tropic.py`, `dry.py`):
+
+| Plant | Way | Near | Light | Far | View | s |
+| --- | --- | --- | --- | --- | --- | --- |
+| Royal palm | palm | 7,904 | 2,408 | 1,331 | 28 | 0.03 |
+| Casuarina (beach she-oak) | tree | 86,990 | 27,672 | 1,392 | 26 | 0.06 |
+| Sea grape | stems | 59,954 | 25,047 | 1,368 | 26 | 0.06 |
+| Sea almond | tiers | 88,043 | 27,684 | 1,416 | 30 | 0.08 |
+| Beach naupaka | shrub | 60,270 | 9,544 | 1,044 | 20 | 0.04 |
+| Bougainvillea | shrub | 53,289 | 10,172 | 1,000 | 20 | 0.05 |
+| Hibiscus | shrub | 58,892 | 8,942 | 1,032 | 20 | 0.06 |
+| Cogon grass | blades | 94 | 30 | 30 | 24 | 0.00 |
+| Kapok tree | tree | 88,185 | 27,733 | 1,394 | 26 | 0.14 |
+| Meranti | tree | 88,144 | 27,596 | 1,384 | 26 | 0.09 |
+| Fig tree (banyan) | tree | 88,102 | 27,646 | 1,414 | 26 | 0.10 |
+| Forest fan palm | palm | 6,068 | 1,716 | 1,385 | 28 | 0.01 |
+| Banana | palm | 8,676 | 3,024 | 1,295 | 28 | 0.01 |
+| Tree fern | palm | 7,212 | 2,256 | 1,385 | 28 | 0.00 |
+| Heliconia | rosette | 840 | 360 | 360 | 28 | 0.00 |
+| Rain tree | umbrella | 88,530 | 27,767 | 1,414 | 26 | 0.12 |
+| Teak | tree | 52,367 | 21,169 | 1,400 | 26 | 0.07 |
+| Giant bamboo | culms | 73,456 | 27,024 | 1,390 | 38 | 0.03 |
+| Sugar palm (palmyra) | palm | 9,708 | 2,804 | 1,409 | 28 | 0.02 |
+| Mango | tree | 88,293 | 27,640 | 1,424 | 26 | 0.11 |
+| Flame tree | umbrella | 88,463 | 27,889 | 1,406 | 26 | 0.13 |
+| Elephant grass | blades | 100 | 36 | 30 | 24 | 0.00 |
+| Marula | tree | 88,061 | 27,888 | 1,442 | 26 | 0.11 |
+| Sickle bush | shrub | 54,570 | 7,739 | 1,032 | 20 | 0.04 |
+| Date palm | palm | 16,768 | 5,430 | 1,433 | 28 | 0.01 |
+| Ghaf | tree | 88,373 | 27,677 | 1,488 | 26 | 0.10 |
+| Tamarisk (athel) | stems | 88,470 | 27,768 | 1,462 | 26 | 0.11 |
+| Desert thorn bush | shrub | 60,439 | 10,083 | 968 | 20 | 0.05 |
+| Palo verde | stems | 84,386 | 27,653 | 1,462 | 26 | 0.10 |
+| Desert fan palm | palm | 17,508 | 5,022 | 1,405 | 28 | 0.02 |
+| Creosote bush | shrub | 60,342 | 12,111 | 1,022 | 20 | 0.05 |
+| River red gum | tree | 88,133 | 27,672 | 1,446 | 26 | 0.11 |
+| Ghost gum | tree | 88,091 | 27,732 | 1,384 | 26 | 0.08 |
+| Golden wattle | stems | 86,156 | 27,702 | 1,428 | 26 | 0.10 |
+| Old man saltbush | shrub | 60,361 | 12,126 | 1,020 | 20 | 0.05 |
+| Spinifex hummock | shrub | 54,531 | 12,312 | 1,024 | 20 | 0.05 |
+| Plains cottonwood | tree | 88,179 | 27,656 | 1,374 | 26 | 0.10 |
+| Sagebrush | shrub | 60,266 | 12,268 | 1,030 | 20 | 0.04 |
+| Tall prairie grass | blades | 128 | 36 | 30 | 24 | 0.00 |
+| Feather grass | blades | 162 | 36 | 30 | 24 | 0.00 |
+
 
 0814's spruce and birch are above the new limits near and light (as merged); left as they are.
 

@@ -94,3 +94,53 @@ results, not every page read in full.
 Which kinds stand where in the Netherlands: street trees after the
 [Bomenstichting's list](https://www.bomenstichting.nl/images/1808pdf/Bomenstraten_Aart_de_Veer_2022.pdf) (lime, beech, hawthorn,
 chestnut, oak, maple, willow, birch, elm); pollard willows along wet ground. The shares in `MIXES` are a judgement, not a count.
+
+## Task 0818c – warm, dry and tropical lands
+
+Height = what the app grows, inside the source's height. Crown, bark and leaf numbers: the rows of `core/plant_sets/tropic.py` and
+`dry.py`. Looked up 24 Dec 2026, from search results, not every page read in full. Not found there and judged by eye: the kapok's
+bark colour and leaflet length, the creosote bush's leaf size. A desert bush's tiny leaves are drawn larger than life (one
+drawn leaf stands for a few).
+
+| Plant | Height grown | Source |
+| --- | --- | --- |
+| Royal palm (*Roystonea regia*, palm) | 11 – 20 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/ST574), [nparks.gov.sg](https://www.nparks.gov.sg/FloraFaunaWeb/Flora/2/6/2682) |
+| Casuarina (beach she-oak) (*Casuarina equisetifolia*, tree) | 10 – 22 m | [wiki.bugwood.org](https://wiki.bugwood.org/Casuarina_equisetifolia), [nparks.gov.sg](https://nparks.gov.sg/florafaunaweb/flora/2/7/2793) |
+| Sea grape (*Coccoloba uvifera*, stems) | 3 – 8 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/st175) |
+| Sea almond (*Terminalia catappa*, tiers) | 8 – 18 m | [apps.worldagroforestry.org](https://apps.worldagroforestry.org/treedb2/speciesprofile.php/docs/policydocument.pdf?Spid=1616), [nparks.gov.sg](https://www.nparks.gov.sg/florafaunaweb/flora/3/1/3181) |
+| Beach naupaka (*Scaevola taccada*, shrub) | 0.9 – 2.6 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/FP538) |
+| Bougainvillea (*Bougainvillea glabra*, shrub) | 0.9 – 2.4 m | [en.wikipedia.org](https://en.wikipedia.org/wiki/Bougainvillea_glabra), [rhs.org.uk](https://www.rhs.org.uk/plants/91850/bougainvillea-glabra/details) |
+| Hibiscus (*Hibiscus rosa-sinensis*, shrub) | 1.2 – 3 m | [hort.ifas.ufl.edu](https://hort.ifas.ufl.edu/shrubs/HIBROSA.PDF), [plants.ces.ncsu.edu](https://plants.ces.ncsu.edu/plants/all/hibiscus-rosa-sinensis/) |
+| Cogon grass (*Imperata cylindrica*, blades) | 0.4 – 1 m | [warcapps.usgs.gov](https://warcapps.usgs.gov/PlantID/Species/Details/623), [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/WG202) |
+| Kapok tree (*Ceiba pentandra*, tree) | 22 – 38 m | [en.wikipedia.org](https://en.wikipedia.org/wiki/Ceiba_pentandra), [nparks.gov.sg](https://www.nparks.gov.sg/florafaunaweb/flora/2/7/2797) |
+| Meranti (*Shorea leprosula*, tree) | 20 – 34 m | [mybis.gov.my](https://www.mybis.gov.my/art/374), [uses.plantnet-project.org](https://uses.plantnet-project.org/en/Shorea_leprosula_(PROSEA)), [nparks.gov.sg](https://nparks.gov.sg/florafaunaweb/flora/3/1/3124) |
+| Fig tree (banyan) (*Ficus benghalensis*, tree) | 13 – 25 m | [nparks.gov.sg](https://www.nparks.gov.sg/florafaunaweb/flora/2/8/2899), [plants.ces.ncsu.edu](https://plants.ces.ncsu.edu/plants/ficus-benghalensis/) |
+| Forest fan palm (*Livistona rotundifolia*, palm) | 8 – 18 m | [nparks.gov.sg](https://www.nparks.gov.sg/florafaunaweb/flora/2/6/2653), [hortflora.rbg.vic.gov.au](https://hortflora.rbg.vic.gov.au/taxon/adad5c1c-5340-11e7-b82b-005056b0018f) |
+| Banana (*Musa*, palm) | 2.4 – 4.4 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/ST409), [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/MG040) |
+| Tree fern (*Sphaeropteris cooperi*, palm) | 2.5 – 7 m | [vicflora.rbg.vic.gov.au](https://vicflora.rbg.vic.gov.au/flora/taxon/54339fa7-f51d-4f21-ba58-889c43a3388a), [en.wikipedia.org](https://en.wikipedia.org/wiki/Sphaeropteris_cooperi) |
+| Heliconia (*Heliconia*, rosette) | 1.2 – 2.6 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/fp249) |
+| Rain tree (*Samanea saman*, umbrella) | 12 – 22 m | [nparks.gov.sg](https://www.nparks.gov.sg/florafaunaweb/flora/3/1/3106), [heritagetrees.nparks.gov.sg](https://heritagetrees.nparks.gov.sg/ht-2001-08) |
+| Teak (*Tectona grandis*, tree) | 14 – 28 m | [dendro.cnre.vt.edu](https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=1104), [en.wikipedia.org](https://en.wikipedia.org/wiki/Teak) |
+| Giant bamboo (*Dendrocalamus giganteus*, culms) | 15 – 27 m | [prosea-bamboos.linnaeus.naturalis.nl](https://prosea-bamboos.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=95654), [nparks.gov.sg](https://www.nparks.gov.sg/florafaunaweb/flora/6/3/6393) |
+| Sugar palm (palmyra) (*Borassus flabellifer*, palm) | 9 – 20 m | [ecocrop.apps.fao.org](https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=3765), [cmch-vellore.edu](https://www.cmch-vellore.edu/wp-content/uploads/sites/14/2023/11/Palmyra-Palm.pdf) |
+| Mango (*Mangifera indica*, tree) | 7 – 16 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/st404), [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/MG216) |
+| Flame tree (*Delonix regia*, umbrella) | 6 – 12 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/ST228) |
+| Elephant grass (*Cenchrus purpureus*, blades) | 1.6 – 3.2 m | [weeds.brisbane.qld.gov.au](https://weeds.brisbane.qld.gov.au/weeds/elephant-grass), [feedipedia.review.fao.org](https://feedipedia.review.fao.org/node/395) |
+| Marula (*Sclerocarya birrea*, tree) | 6 – 13 m | [pza.sanbi.org](https://pza.sanbi.org/node/10927), [apps.worldagroforestry.org](https://apps.worldagroforestry.org/treedb2/speciesprofile.php/docs/policydocument.pdf?Spid=1513) |
+| Sickle bush (*Dichrostachys cinerea*, shrub) | 1.2 – 2.5 m | [apps.worldagroforestry.org](https://apps.worldagroforestry.org/treedb2/speciesprofile.php/docs/policydocument.pdf?Spid=675) |
+| Date palm (*Phoenix dactylifera*, palm) | 6 – 15 m | [fao.org](https://www.fao.org/4/y4360e/y4360e05.htm), [en.wikipedia.org](https://en.wikipedia.org/wiki/Date_palm) |
+| Ghaf (*Prosopis cineraria*, tree) | 4 – 9 m | [feedipedia.review.fao.org](https://feedipedia.review.fao.org/node/261), [ecocrop.apps.fao.org](https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=8947) |
+| Tamarisk (athel) (*Tamarix aphylla*, stems) | 3.5 – 10 m | [dendro.cnre.vt.edu](https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=579), [landscapeplants.oregonstate.edu](https://landscapeplants.oregonstate.edu/plants/tamarix-aphylla) |
+| Desert thorn bush (*Lycium shawii*, shrub) | 0.7 – 2 m | [en.wikipedia.org](https://en.wikipedia.org/wiki/Lycium_shawii), [apps.worldagroforestry.org](https://apps.worldagroforestry.org/treedb2/AFTPDFS/Ziziphus_nummularia.pdf) |
+| Palo verde (*Parkinsonia florida*, stems) | 4 – 8 m | [arboretum.arizona.edu](https://arboretum.arizona.edu/totw-parkinsonia-florida), [desertmuseum.org](https://desertmuseum.org/visit/sheets/Parflo.pdf) |
+| Desert fan palm (*Washingtonia filifera*, palm) | 7 – 16 m | [ask.ifas.ufl.edu](https://ask.ifas.ufl.edu/publication/ST669), [research.fs.usda.gov](https://research.fs.usda.gov/feis/species-reviews/wasfil) |
+| Creosote bush (*Larrea tridentata*, shrub) | 0.7 – 1.9 m | [dendro.cnre.vt.edu](https://dendro.cnre.vt.edu/DENDROLOGY/syllabus/factsheet.cfm?ID=522) |
+| River red gum (*Eucalyptus camaldulensis*, tree) | 12 – 26 m | [publish.csiro.au](https://www.publish.csiro.au/samples/euclidsample/html/Eucalyptus_camaldulensis_var._camaldulensis.htm), [en.wikipedia.org](https://en.wikipedia.org/wiki/Eucalyptus_camaldulensis) |
+| Ghost gum (*Corymbia aparrerinja*, tree) | 8 – 17 m | [publish.csiro.au](https://www.publish.csiro.au/samples/euclidsample/html/Corymbia_aparrerinja.htm), [en.wikipedia.org](https://en.wikipedia.org/wiki/Corymbia_aparrerinja) |
+| Golden wattle (*Acacia pycnantha*, stems) | 3 – 7.5 m | [vicflora.rbg.vic.gov.au](https://vicflora.rbg.vic.gov.au/flora/taxon/20f70d14-0560-467d-a05e-e23eefc93ac6), [anbg.gov.au](https://anbg.gov.au/acacia/species/A-pycnantha.html) |
+| Old man saltbush (*Atriplex nummularia*, shrub) | 0.8 – 2.4 m | [vicflora.rbg.vic.gov.au](https://vicflora.rbg.vic.gov.au/flora/taxon/1c3973ea-5147-4b9a-9009-f089bd793e6f) |
+| Spinifex hummock (*Triodia*, shrub) | 0.35 – 0.85 m | [parksaustralia.gov.au](https://parksaustralia.gov.au/uluru/discover/nature/plants/spinifex), [anbg.gov.au](https://anbg.gov.au/gnp/interns-2015/triodia-scariosa.html) |
+| Plains cottonwood (*Populus deltoides*, tree) | 12 – 25 m | [research.fs.usda.gov](https://research.fs.usda.gov/feis/species-reviews/popdel), [nps.gov](https://www.nps.gov/bica/learn/nature/cottonwood-trees.htm) |
+| Sagebrush (*Artemisia tridentata*, shrub) | 0.5 – 1.6 m | [plants.usda.gov](https://plants.usda.gov/DocumentLibrary/plantguide/pdf/pg_artrs2.pdf), [nps.gov](https://www.nps.gov/arch/learn/nature/asteraceae_artemisia_tridentata.htm) |
+| Tall prairie grass (*Andropogon gerardii*, blades) | 0.6 – 1.3 m | [plants.usda.gov](https://plants.usda.gov/DocumentLibrary/plantguide/pdf/pg_ange.pdf), [gobotany.nativeplanttrust.org](https://gobotany.nativeplanttrust.org/species/andropogon/gerardii/) |
+| Feather grass (*Stipa pennata*, blades) | 0.4 – 0.8 m | [mobot.org](https://mobot.org/MOBOT/research/russia/stipa.shtml), [rhs.org.uk](https://www.rhs.org.uk/plants/69499/stipa-capillata/details) |

@@ -90,8 +90,6 @@ def test_every_region_has_plants_for_every_place():
     for region in R.REGIONS:
         for place in ("", *R.PLACES):
             m = R.mix(region, place, "broadleaf")
-            if region == "rainforest":
-                continue
             assert (m is None) == (region == "ice"), (region, place)
             if m:
                 assert abs(sum(m.shares) - 1) < 1e-9 and list(m.shares) == sorted(m.shares, reverse=True)
@@ -116,6 +114,12 @@ def test_every_region_has_plants_for_every_place():
     ({"genus": "Tilia"}, None, "temperate", "broadleaf", "lime", "genus"),
     ({"species": "Fagus sylvatica"}, None, "temperate", "broadleaf", "beech", "species"),
     ({"species": "Cocos nucifera L."}, None, "", "broadleaf", "coconut_palm", "species"),
+    ({"genus": "Acacia"}, None, "australia", "broadleaf", "wattle", "genus"),       # one genus, two plants: the region's
+    ({"genus": "Acacia"}, None, "savanna", "broadleaf", "umbrella_acacia", "genus"),
+    ({"genus": "Acacia"}, None, "", "broadleaf", "umbrella_acacia", "genus"),
+    ({"genus": "Bambusa"}, None, "monsoon", "broadleaf", "giant_bamboo", "genus"),
+    ({"species": "Phoenix dactylifera"}, None, "desert", "broadleaf", "date_palm", "species"),
+    ({"species": "Prosopis cineraria"}, 20, "", "broadleaf", "ghaf", "species"),
     ({"genus": "Betula"}, 10, "savanna", "broadleaf", "silver_birch", "genus"),
     ({"species": "Betula papyrifera"}, None, "taiga", "broadleaf", "silver_birch", "genus"),
     ({"genus": "Picea", "leaf_type": "broadleaved"}, None, "temperate", "conifer", "norway_spruce", "genus"),
@@ -195,7 +199,7 @@ def test_a_row_and_a_thin_wood():
 
 def test_a_region_without_conifers_shows_its_own_trees():
     m = R.mix("tropic_coast", "wood", "conifer")
-    assert {p.id for p in m.plants} <= {"coconut_palm", "moso_bamboo"} and m.kind == "conifer"
+    assert {p.id for p in m.plants} == {p.id for p in R.mix("tropic_coast", "wood", "broadleaf").plants} and m.kind == "conifer"
     _t, sc = _wood("conifer", region="tropic_coast")
     assert sc.count("a") > 100
     with pytest.raises(R.RegionError):
@@ -333,3 +337,51 @@ def test_wind_bent_trees_all_lean_the_same_way():
     assert np.abs((lean - S.WIND_FROM + np.pi) % (2 * np.pi) - np.pi).max() < 0.5
     _t, sc = _wood(region="dunes", layer={"mix": {"silver_birch": 1.0}})
     assert np.ptp(sc.layer_points("a")["yaw"]) > 5.0                 # every other kind stands any way
+
+
+# ------------------------------------------------------------------------------------ task 0818c: warm, dry and tropical
+
+
+WARM = {"tropic_coast": {"coconut_palm", "casuarina", "sea_grape", "red_mangrove"},
+        "rainforest": {"kapok", "meranti", "fan_palm", "banana", "tree_fern"},
+        "monsoon": {"rain_tree", "teak", "giant_bamboo", "sugar_palm"},
+        "savanna": {"umbrella_acacia", "baobab", "dry_grass"},
+        "desert": {"date_palm", "tamarisk", "ghaf", "thorn_bush"},
+        "desert_america": {"saguaro", "agave", "palo_verde"},
+        "australia": {"river_red_gum", "ghost_gum", "wattle", "spinifex"},
+        "steppe": {"cottonwood", "prairie_grass", "sagebrush"}}         # what the brief asks for at least
+
+
+@pytest.mark.parametrize("region", WARM)
+def test_the_warm_regions_have_their_own_plants(region):
+    every = set()
+    for kind in ("broadleaf", "conifer", "bush", "grass"):
+        for place in ("", "wood", "road", "yard", "shore", "wet"):
+            here = {p.id for p in R.mix(region, place, kind).plants}
+            assert not here & {"oak", "birch", "alder", "spruce", "scots_pine", "hawthorn", "dogwood"}, (kind, place)
+            every |= here
+    assert WARM[region] <= every, WARM[region] - every
+
+
+def test_a_mangrove_stands_in_shallow_water_and_a_palm_beside_it():
+    from fresing_render.core import water as W
+    t = T.Terrain.new(160.0, 160.0, 1.0)
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    ring = tuple((cx + 55 * np.cos(a), cy + 55 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 24, endpoint=False))
+    W.add_body(t, W.Pond(outline=ring, level=-0.3, depth=1.6, bank=8.0))
+    W.sync(t)
+    pond = t.stamps[-1]
+    got = {}
+    for pid in ("red_mangrove", "coconut_palm"):
+        sc = S.Scatter()
+        sc.add(t, S.Layer("a", "broadleaf", mix={pid: 1.0}))
+        t.channels[sc.layers[0].channel][...] = 1.0
+        t.touch()
+        t.take_dirty()
+        sc.update(t)
+        p = sc.layer_points("a")
+        got[pid] = pond.level - t.height(p["x"], p["y"])[np.hypot(p["x"] - cx, p["y"] - cy) < 55]      # m of water there
+    wet = got["red_mangrove"]
+    assert (wet > 0.1).sum() >= 3 and wet.max() < 0.7 + 0.15            # in the shallow edge, not in the deep middle
+    assert not (got["coconut_palm"] > 0).any()

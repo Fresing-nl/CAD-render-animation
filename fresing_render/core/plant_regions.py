@@ -345,8 +345,16 @@ def _word(tags, *names) -> str:
     return ""
 
 
-def _match(words: str):
-    """(plant, "species" | "genus") of a Latin name; (None, "") when it is not known."""
+@lru_cache(maxsize=None)
+def _grows_in(region: str) -> frozenset:
+    """The ids of every plant of a region's mixes."""
+    return frozenset(p.id for kind in ("broadleaf", "conifer", "bush", "grass") for place in PLACES
+                     if (m := mix(region, place, kind)) for p in m.plants) if region in REGIONS else frozenset()
+
+
+def _match(words: str, region: str = ""):
+    """(plant, "species" | "genus") of a Latin name; (None, "") when it is not known. A genus several plants stand for
+    (Acacia: an umbrella in Africa, a wattle in Australia) is the one that grows in ``region``, else the first."""
     parts = [p.strip(".,()'\"") for p in words.split() if p != "x"]
     if not parts or not parts[0].isalpha():
         return None, ""
@@ -355,9 +363,10 @@ def _match(words: str):
     for p in known:
         if len(parts) > 1 and two in (p.latin.lower(), *p.species):
             return p, "species"
-    for p in known:
-        if parts[0] in p.genera:
-            return p, "genus"
+    same = [p for p in known if parts[0] in p.genera]
+    if same:
+        here = _grows_in(region)
+        return next((p for p in same if p.id in here), same[0]), "genus"
     pid = plant_sets.like().get(parts[0])
     if pid:
         return plant_sets.plants()[pid], "genus"
@@ -385,7 +394,7 @@ def pick(tags: dict | None = None, cover: int | None = None, region: str = "", p
     the point. A name nobody knows falls back to its leaf type, then the cover, then the region's own mix."""
     tags = tags if hasattr(tags, "get") else {}
     for names in (("species", "species:la", "taxon"), ("genus", "genus:la", "taxon:genus")):
-        p, how = _match(_word(tags, *names))
+        p, how = _match(_word(tags, *names), region)
         if p is not None:
             return Pick(p.kind, p, place, how)
     leaf, cycle = _word(tags, "leaf_type"), _word(tags, "leaf_cycle").replace(" ", "_").removeprefix("semi_")

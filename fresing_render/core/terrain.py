@@ -874,14 +874,16 @@ class Terrain:
         self.base += (amp * fbm(X, Y, scale, 5, int(seed)) * fade).astype(np.float32)
         self._changed(win)
 
-    def keep(self, X, Y, reach: float = 0.0):
+    def keep(self, X, Y, reach: float = 0.0, wades: float = 0.0):
         """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it). ``reach`` (m, task
-        0628a): how far the thing spreads from its point – each stamp keeps it that much further off."""
+        0628a): how far the thing spreads from its point – each stamp keeps it that much further off. ``wades`` (m, task
+        0818c): it stands in water up to this deep – a mangrove on its roots –, so water keeps it off only where deeper."""
         k = np.ones(np.shape(X))
         if not np.size(X):
             return k
         for st in self._keepers(X, Y, reach):
-            a = st.keep(X, Y, reach)
+            deep = getattr(st, "wade", None) if wades > 0 else None
+            a = st.keep(X, Y, reach) if deep is None else deep(X, Y, wades)
             if a is not None:
                 k = k * a
         return k

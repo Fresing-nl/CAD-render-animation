@@ -44,6 +44,7 @@ class Plant:
     species: tuple = ()          # "genus species", small letters: before the genus
     ground: dict = field(default_factory=dict)   # ground kind -> share, on top of the layer kind's (a palm on sand)
     steep: float = 0.0           # the least ground normal's z when less than the layer kind's (a cushion on a slope)
+    wades: float = 0.0           # m of water it stands in at most (a mangrove); 0 = water keeps it off
     autumn: tuple | None = None  # KEPT FREE (0818, season): its leaves' two colours in autumn; None = as in summer
     bare: bool = False           # KEPT FREE (0818, season): stands without leaves out of season
     source: tuple = ()           # links: where its height, crown, bark and leaf were looked up

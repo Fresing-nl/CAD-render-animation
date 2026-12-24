@@ -32,7 +32,7 @@ PLANTS = (
           source=("https://plants.ces.ncsu.edu/plants/olea-europaea/",)),
     Plant("red_mangrove", "Red mangrove", "Rhizophora mangle", "broadleaf", "stilts", (5.0, 12.0),
           {"bark": "bark_mangrove", "mat": "leaf_mangrove"}, genera=("rhizophora", "avicennia", "bruguiera", "sonneratia"),
-          ground={"mud": 1.0, "sand": 0.8}, source=("https://ask.ifas.ufl.edu/publication/FP502",)),
+          ground={"mud": 1.0, "sand": 0.8}, wades=0.7, source=("https://ask.ifas.ufl.edu/publication/FP502",)),
     Plant("saguaro", "Saguaro", "Carnegiea gigantea", "broadleaf", "cactus", (4.0, 11.0), {}, leaf="leafless",
           genera=("carnegiea", "pachycereus", "cereus"), ground={"sand": 1.0, "gravel": 0.8, "rock": 0.4}, reach=1.4,
           source=("https://www.nps.gov/sagu/learn/nature/saguaros.htm",)),
@@ -41,7 +41,7 @@ PLANTS = (
     Plant("dead_tree", "Dead tree", "", "broadleaf", "dead", (5.0, 11.0), {}, leaf="leafless", cycle="",
           ground={"sand": 0.5, "gravel": 0.3}, source=("https://www.fs.usda.gov/media/218293",)),
     Plant("dry_grass", "Tall dry grass", "Hyparrhenia", "grass", "blades", (0.45, 1.1),
-          {"height": 0.75, "blades": 26, "tall": 1.0, "spread": 0.12, "lean": 0.30, "wide": 0.0055, "stalks": 3, "dry": 0.75},
+          {"height": 0.75, "blades": 15, "tall": 1.0, "spread": 0.12, "lean": 0.30, "wide": 0.0074, "stalks": 2, "dry": 0.75},
           shapes=6, reach=0.4, leaf="", ground={"sand": 0.4, "gravel": 0.2},
           source=("https://pza.sanbi.org/node/10418",)),
 )
