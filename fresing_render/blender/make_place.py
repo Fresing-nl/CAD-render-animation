@@ -331,7 +331,8 @@ def _put(scene, j: Job):
             yield W2, clock.up("holes")
     # ---- water
     MA._SYNC[MT._key(tmp, coll)] = rd.water
-    MA.refresh(tmp)
+    for _ in MA.refresh_steps(tmp):
+        yield "The water", clock.now
     yield "The water", clock.now
     # ---- plants
     if sc.layers:

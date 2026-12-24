@@ -1255,6 +1255,7 @@
 "navigate",
 "own-gear-use",
 "panel-gone",
+"real-place-credits",
 "remove",
 "render-problems",
 "renders-folder",
@@ -7133,6 +7134,40 @@
 ],
 "headline": false,
 "short": "Buildings"
+},
+{
+"id": "scene.real_place",
+"title": "Real place: a spot on the map made as ground, streets, water, plants and buildings",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.place_make",
+"text": "",
+"prop": "",
+"guide": "real-place",
+"tour": [
+"real_place"
+],
+"pccheck": [
+"maker.real_place"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+28800,
+"find heights and a map of the site, model the ground, streets and buildings from them"
+],
+"headline": false,
+"short": "Real place"
 },
 {
 "id": "scene.sea_more",

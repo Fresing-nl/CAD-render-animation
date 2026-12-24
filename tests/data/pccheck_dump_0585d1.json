@@ -5796,6 +5796,22 @@
    "code": "94c290b7d834c7c9"
   },
   {
+   "id": "maker.real_place",
+   "title": "Real place: a village made from a map file, the machine on its meadow",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Real place…: the invented village that ships with the app read from its map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line that names OpenStreetMap at the top left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_real_place",
+   "code": "f27ab425159036d1"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -7497,6 +7513,7 @@
   "maker_plants",
   "maker_plants_brush",
   "maker_presets",
+  "maker_real_place",
   "maker_roofs",
   "maker_terrain",
   "maker_terrain_photo",
@@ -8051,6 +8068,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.real_place",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8607,6 +8625,7 @@
     "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
+    "maker.real_place",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -8707,6 +8726,7 @@
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
+    "tour.real_place",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -9295,6 +9315,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.real_place",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

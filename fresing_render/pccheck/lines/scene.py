@@ -2862,7 +2862,7 @@ def _move_store(scene, M, V, bid):
            "map file (nothing is asked on the network), 300 x 300 m made in steps – ground, streets, crossings, plants, "
            "houses –, stopped halfway first (the project must be as it was), made, the test crane put on the meadow; "
            "rendered small (processor, draft): judge the houses along the street, the crane on the grass, the small line "
-           "that names OpenStreetMap at the top left", order=2581.5)
+           "that names OpenStreetMap at the top left", order=2597)
 def maker_real_place(ctx):
     import time as _time
 

@@ -352,9 +352,9 @@ def wetness(t: T.Terrain, w: W.Water, sh=None) -> np.ndarray:
     return out
 
 
-def _write_wet(scene, t: T.Terrain, wet: np.ndarray) -> int:
-    """The tiles' ``fr_wet`` where it changed (a tile with no wet point and no attribute is left without one: dry);
-    returns how many tiles were written."""
+def _write_wet(scene, t: T.Terrain, wet: np.ndarray):
+    """The tiles' ``fr_wet`` where it changed (a tile with no wet point and no attribute is left without one: dry); a
+    generator (``refresh_steps``), its result = how many tiles were written."""
     tc = MT.collection(scene)
     have = MT._tile_map(tc)
     kept = _WETS.setdefault(_key(tc), {})
@@ -381,15 +381,27 @@ def _write_wet(scene, t: T.Terrain, wet: np.ndarray) -> int:
         me.update()
         kept[tid] = a if a.any() else None
         n += 1
+        yield
     return n
 
 
 # ---------------------------------------------------------------------------------------------------- drawing
 
 def refresh(scene, new: bool = True) -> int:
+    """``refresh_steps`` in one go. Returns how many bodies were written."""
+    it = refresh_steps(scene, new)
+    while True:
+        try:
+            next(it)
+        except StopIteration as end:
+            return end.value
+
+
+def refresh_steps(scene, new: bool = True):
     """The water as the terrain is now: every body that changed written, the others kept; the tiles' wetness where it
     changed. ``new`` False (a read after a load or an undo): no new datablock is made – a body that has no object yet
-    waits for the next change. Returns how many bodies were written."""
+    waits for the next change. A generator, a body or a tile a step (task 0863c: a real place puts its water down while
+    the window goes on); its result = how many bodies were written."""
     t0 = time.perf_counter()
     STATS.update(bodies=0, tiles=0, materials=0)
     t = MT.current(scene)
@@ -425,12 +437,14 @@ def refresh(scene, new: bool = True) -> int:
                         _give_material(ob, _material(scene, b, spec, rows, bft, toward))
                 drawn[b.id] = b
                 n += 1
+                yield
             if new and obs:                                  # bodies gone: their objects, meshes and materials too
                 _remove(list(obs.values()))
                 for bid in list(obs):
                     drawn.pop(bid, None)
         wet = wetness(t, w, shore(scene, t))
-        STATS["tiles"] = _write_wet(scene, t, wet)
+        yield
+        STATS["tiles"] = yield from _write_wet(scene, t, wet)
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read
         _WAITING.add(scene.name)                    # while the page draws): a timer writes it
         _later()
