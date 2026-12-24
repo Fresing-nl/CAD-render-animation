@@ -5,7 +5,7 @@ runs), `moving_water_look.py` (materials, drops), `ops_` / `ui_moving_water.py`,
 lie, no Blender), `moving_water_bench.py` (test scene, its check, card against processor).
 
 ## 1. What is saved
-`scene.fresing.moving_water` (`props.FRMovingWater`): `parts` (each an object pointer), `cells`, `down`, `foam`, and `laid`
+`scene.fresing.moving_water` (`moving_water_settings.FRMovingWater`): `parts` (each an object pointer), `cells`, `down`, `foam`, and `laid`
 (derived: where the windows lay and card or processor, so a render takes the same). The drawn meshes are emptied before a save.
 
 ## 2. One pass: `plan(scene, read=None)`

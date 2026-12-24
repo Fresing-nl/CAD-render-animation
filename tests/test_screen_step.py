@@ -113,7 +113,8 @@ def test_screen_is_kind_17_at_the_end_and_the_old_numbers_stay():
     frozen = json.load(open(os.path.join(HERE, "data", "compat", "fields.json")))["fields"]["FRAnimBlock.kind"]["items"]
     now = {k: n for k, _l, _d, _i, n in props.BLOCK_KINDS}
     assert {k: now[k] for k in frozen} == frozen
-    assert now["SCREEN"] == 17 and max(now.values()) == 18 == now["DRIVE"]      # (18: task 0846c)
+    assert now["SCREEN"] == 17 and now["DRIVE"] == 18            # (task 0846c)
+    assert max(now.values()) == 19 == now["CAMERA_MOVE"]           # (task 0854b)
     items = props.FRAnimBlock.bl_rna.properties["scr_do"].enum_items
     assert [(e.identifier, e.value) for e in items] == [("PLAY", 0), ("PAUSE", 1), ("GO_ON", 2), ("PICTURE", 3),
                                                        ("STANDBY", 4), ("OFF", 5)]
