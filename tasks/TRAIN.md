@@ -21,7 +21,7 @@ task 0825a · claude/intelligent-turing-nnzobo · a14927757387e78abaff862c8f1da9
 
 ## On the train
 
-train 0.2.663 · train/0.2.663 · d720ec57c84f3fc47b54558c67c1bbe9eaf44956 · tasks 0868b · started 24 Dec 17:40
+train 0.2.663 · train/0.2.663 · d720ec57c84f3fc47b54558c67c1bbe9eaf44956 · tasks 0868b · started 24 Dec 17:40 · re-runs 1
 task 0868b · claude/beautiful-volta-u51gl6 · 6f697427e2e98126181aac106d909f265007ef63 · run 51451883369 · queued 24 Dec 16:51
 
 ## Left the train
