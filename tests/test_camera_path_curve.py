@@ -483,8 +483,10 @@ def test_a_round_curve_copied_stays_round_and_a_new_path_does_not(scene):
     a, b = _orbit(scene, 90)
     camera_path.make_curve(scene, a, b)
     line = camera_path.line_points(b)
+    b.path_points[1].lens, b.path_points[1].roll = 85.0, 0.25
     assert bpy.ops.fresing.block_duplicate() == {"FINISHED"}
     nb = a.blocks[a.blocks_index]
+    assert (nb.path_points[1].lens, nb.path_points[1].roll) == (85.0, 0.25)       # (was lost in the copy)
     assert nb.path_round and np.allclose(camera_path.line_points(nb), line)
     assert bpy.ops.fresing.path_clear() == {"FINISHED"} and not nb.path_round
     cameras.add_camera(scene, "FRONT", name="Two")

@@ -426,7 +426,8 @@ def copy_path(scene, src, dst) -> None:
     dst.path_obj = None
     dst.path_points.clear()
     for p in src.path_points:
-        dst.path_points.add().co = p.co
+        q = dst.path_points.add()
+        q.co, q.lens, q.roll = p.co, p.lens, p.roll       # (task 0854d: the zoom and the roll of a curve too)
     show_path(scene, dst)
 
 
