@@ -4284,6 +4284,89 @@ class FRSpool(bpy.types.PropertyGroup):
 
 
 # ---------------------------------------------------------------------------
+# the app's own ship (task 0837b): her paint and set-up. See blender/ship.py and core/ship_setup.py.
+# ---------------------------------------------------------------------------
+
+from ..core import ship_setup as _ship_core  # noqa: E402
+from . import ship as _ship  # noqa: E402
+
+
+def _ship_scene(self, context):
+    return self.id_data, self.id_data.fresing
+
+
+def _ship_look_changed(self, context):
+    _ship.changed(*_ship_scene(self, context))
+
+
+def _ship_scheme_changed(self, context):
+    _ship.scheme_changed(*_ship_scene(self, context))
+
+
+def _ship_colour_changed(self, context):
+    _ship.colour_changed(*_ship_scene(self, context))
+
+
+def _ship_logo_changed(self, context):
+    _ship.logo_changed(*_ship_scene(self, context))
+
+
+def _ship_colour(key: str):
+    label, tip = next((lb, t) for k, lb, t in _ship_core.PAINTS if k == key)
+    return FloatVectorProperty(name=label, subtype="COLOR", size=3, min=0.0, max=1.0,
+                               default=_ship_core.TODAY[key], update=_ship_colour_changed,
+                               description=f"{tip}. Wear, rust and salt stay on any colour")
+
+
+def _ship_choice(key: str, name: str, tip: str):
+    items = [(i, label, t, "NONE", n) for i, n, label, t in _ship_core.CHOICES[key]]
+    return EnumProperty(name=name, description=tip, items=items, default=items[0][0], update=_ship_look_changed)
+
+
+class FRShipLook(bpy.types.PropertyGroup):
+    """How the ship of the Vessel deck and the Harbour quay is painted and set up (task 0837b)."""
+    scheme: EnumProperty(name="Paint scheme", default="BLUE", items=_ship.SCHEME_ITEMS, update=_ship_scheme_changed,
+                         description="How the ship is painted: ready schemes as seen offshore, or your brand kit's colours. "
+                                     "Change any colour below; it is then called Own colours")
+    hull: _ship_colour("hull")
+    boot: _ship_colour("boot")
+    under: _ship_colour("under")
+    house: _ship_colour("house")
+    deck: _ship_colour("deck")
+    funnel: _ship_colour("funnel")
+    band: _ship_colour("band")
+    crane: _ship_colour("crane")
+    gear: _ship_colour("gear")
+    logo: BoolProperty(name="Logo on her side", default=False, update=_ship_logo_changed,
+                       description="Puts the brand kit's logo on both sides of the hull and on the funnels. The picture is kept in "
+                                   "the project. Nothing to tick when the brand kit has no logo")
+    ship_name: StringProperty(name="Name", default=_ship_core.NAME, maxlen=40, update=_ship_look_changed,
+                              description="Her name on the bow and the stern, in capitals (18 letters at most). The names that come "
+                                          "with the app are invented. Empty: no name")
+    port: StringProperty(name="Home port", default=_ship_core.PORT, maxlen=40, update=_ship_look_changed,
+                         description="The town under her name on the stern. Empty: none")
+    own_length: BoolProperty(name="Own length", default=False, update=_ship_look_changed,
+                             description="Off: the ship is as long as the machine on her deck or the quay needs. On: as long as you "
+                                         "set it, but never shorter than the machine needs")
+    length: FloatProperty(name="Length", default=80.0, min=_ship_core.LENGTH_MIN, max=_ship_core.LENGTH_MAX, step=100,
+                          precision=0, update=_ship_look_changed,
+                          description="Her length over all, 40 to 160 m. Her width follows from it")
+    house_at: _ship_choice("house_at", "House", "Where the house with the bridge stands")
+    helideck: BoolProperty(name="Helideck", default=False, update=_ship_look_changed,
+                           description="A helicopter deck on legs over the bow or the house. Needs a ship of 60 m or more")
+    crane_n: _ship_choice("crane_n", "Deck cranes", "The ship's own folding cranes at the side of the working deck")
+    edge: _ship_choice("edge", "Deck's edge", "What closes the working deck at the sides")
+    cargo_rail: BoolProperty(name="Cargo rail", default=False, update=_ship_look_changed,
+                             description="A heavy rail of steel tubes inside the deck's edge that keeps the cargo off the side")
+    boats: _ship_choice("boats", "Lifeboats", "The boats the ship carries for her crew")
+    funnels: _ship_choice("funnels", "Funnels", "The shape of the funnels")
+    keep_paint: BoolProperty(name="Random keeps the paint", default=False,
+                             description="On: Random leaves the colours, the logo and the name as they are")
+    keep_setup: BoolProperty(name="Random keeps the set-up", default=False,
+                             description="On: Random leaves the length, the house, the cranes and all else built on her as they are")
+
+
+# ---------------------------------------------------------------------------
 # tracks and belts (task 0079): a chain of CAD links, pads and plates runs round its wheels. See blender/tracks.py.
 # ---------------------------------------------------------------------------
 
@@ -8903,6 +8986,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- weather and time of day (task 0109) ----
     sea: PointerProperty(type=FRSea, description="The sea's ocean type and its controls (5 Scene & Render > "
                                                  "Background & surroundings > Sea, task 0402)")
+    ship: PointerProperty(type=FRShipLook, description="How the ship of the Vessel deck and the Harbour quay is painted and "
+                                                   "set up (5 Scene & Render > Background & surroundings, task 0837b)")
     weather: PointerProperty(type=FRWeather, description="Weather and time of day: sun or night, clouds, fog, rain, "
                                                          "snow and wind (5 Scene & Render > Weather & time)")
     # ---- a house from House Planner (task 0114) ----
@@ -9024,6 +9109,7 @@ _uf.twin(FRSceneSettings, "out_bleed_mm", "size", "mm", description="Width of th
 _uf.twins(FRSceneSettings, "angle", "°", "light_rotation", "sun_elevation")
 _uf.twins(FRSea, "distance", "m", "hs", "swell_hs", "swell2_hs")
 _uf.twin(FRSea, "from_deg", "angle", "°")
+_uf.twins(FRShipLook, "distance", "m", "length")
 _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
@@ -9054,7 +9140,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRObjectRef, FRCurvePoint, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
-           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,
+           FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRShipLook, FRWeather,
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,

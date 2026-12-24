@@ -304,6 +304,8 @@ PLACES = {
         "no", FINE, "Task 0611: Blender's theme colours only."),
     B + "multi_window.py": row("Multi-crane lift window's ghost of the load at the pose handle: see-through blue (0.35, 0.75, "
         "1.0, 0.35)", "on the 3D view", "no", FINE, "Task 0611: a see-through shape in the scene, read on any ground."),
+    B + "ship.py": row("Reads the logo picture's see-through border (pixels, task 0837b); draws nothing", "none", "no", FINE,
+        "The logo is a picture on the ship in the 3D scene, the user's own file."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",

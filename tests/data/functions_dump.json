@@ -1165,6 +1165,7 @@
 "help.start_here",
 "help.windows",
 "make.parts_list",
+"scene.ship",
 "scene.shots",
 "panel.client_pin"
 ],
@@ -5539,6 +5540,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.ship",
+"title": "Ship: her paint and set-up, a company scheme, Random",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "fresing.ship_random",
+"text": "",
+"prop": "",
+"guide": "ship-setup",
+"tour": [
+"ship_setup"
+],
+"pccheck": [
+"scene.ship_setup"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ship"
 },
 {
 "id": "scene.hall_floor",

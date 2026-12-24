@@ -1154,6 +1154,49 @@ def scene_outdoor_look(ctx):
     return "renders: " + ", ".join(said)
 
 
+@line("scene.ship_setup", "Ship: eight paints, other set-ups, Random, the company's colours", "next",
+      what="The crane on the Vessel deck (task 0837b): every ready scheme paints the ship in place; the house aft with a helideck, a "
+           "crane and 110 m builds another ship; Random twice gives two ships and keeps the locked paint; the company "
+           "scheme takes the brand kit's colours and logo; one rendered small (processor, draft)", order=1458)
+def scene_ship_setup(ctx):
+    import bpy
+
+    from ...blender import cameras, ship, surroundings, video
+    from ...core import brand, ship_setup as SS
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _small_output(s)
+    s.background = "DECK"
+    _check(s.env_look == "REAL", "a new project's Look is not on Real")
+    obs = {ob.name: ob.data.as_pointer() for ob in surroundings._objects(scene)}
+    t0 = time.time()
+    for scheme, _n, label, colours, _tip in SS.SCHEMES[1:]:
+        s.ship.scheme = scheme
+        ob = next(o for o in surroundings._objects(scene) if "fr_ship_hull" in o)
+        _check(all(abs(a - b) < 1e-3 for a, b in zip(ob["fr_ship_hull"], colours["hull"])), f"{label}: the hull has another colour")
+    ctx.metric("paint her in a ready scheme", (time.time() - t0) / 7, "s")
+    _check({o.name: o.data.as_pointer() for o in surroundings._objects(scene)} == obs, "a new paint built the ship again")
+    ship.apply(scene, SS.from_data({"house_at": "AFT", "helideck": True, "crane_n": "ONE", "length": 110.0}))
+    _check(abs(ship.length_now(scene) - 110.0) < 0.5, f"asked for 110 m, she is {ship.length_now(scene):.0f} m")
+    names = {m.name[len(surroundings.MAT_PREFIX):] for o in surroundings._objects(scene) for m in o.data.materials if m is not None}
+    _check({"ship_heli", "ship_crane"} <= names, "the helideck or the crane is missing")
+    s.ship.keep_paint = True
+    seen = {ship.text_of(s)}
+    for seed in (5, 6):
+        _check(bpy.ops.fresing.ship_random(seed=seed) == {"FINISHED"}, "Random did not work")
+        seen.add(ship.text_of(s))
+    _check(len(seen) == 3 and s.ship.scheme == "BLUE", "Random gave the same ship again or changed the locked paint")
+    s.brand_color1, s.brand_color2 = (0.004, 0.16, 0.16), (0.80, 0.26, 0.01)
+    s.brand_logo = os.path.join(video.brand_dir(), brand.SHIPPED_LOGO_REVERSED)
+    s.ship.scheme = "COMPANY"
+    _check(s.ship.logo and any(o.name.startswith("FR ship logo") for o in surroundings._objects(scene)), "the logo is not on her side")
+    cam = cameras.add_camera(scene, "ISO", 35.0, "Ship")
+    scene.camera = cam
+    ship.aim(scene, cam, 55.0, 15.0, 1.1)
+    info = _cpu_still(ctx, scene, "ship_company", "The company's ship (processor, draft)", model_check=False)
+    return f"8 schemes, 4 set-ups; render {info['seconds']} s"
+
+
 @line("scene.props", "Props for scale and people in detail", "0.2.124",
       what="Every prop beside the crane and three people in other poses and clothes (task 0155): all on the floor, "
            "detailed near the camera and light far away, rendered small (processor, draft)", order=1460)
