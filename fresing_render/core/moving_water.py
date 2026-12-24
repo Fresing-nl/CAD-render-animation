@@ -750,7 +750,7 @@ class Patch:
         d = self.surface() - self.app
         if self.awake:
             wet = self.h > 0.004
-            d, wet = _under(d, wet, self.Tw)
+            d, wet = _under(d, wet, np.maximum(self.Tw, self.al))        # (also in a standing pipe)
             # a wet cell beside a dry one keeps its own height at their corner (else the water's rim dips on a bank)
             w, g = np.pad(wet.astype(F), 1, mode="edge"), np.pad(np.where(wet, d, 0).astype(F), 1, mode="edge")
             n = w[:-1, :-1] + w[1:, :-1] + w[:-1, 1:] + w[1:, 1:]

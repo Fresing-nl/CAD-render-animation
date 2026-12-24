@@ -1827,6 +1827,16 @@ _MW_DOWN = _raw_value("down", 0, after=_moving_water_changed, kind=int)
 _MW_FOAM = _raw_value("foam", 1.0, 0.0, 2.0, _moving_water_changed)
 
 
+def _moving_water_look(self, context):
+    """Task 0862c: only what is drawn changes, not the water."""
+    from . import moving_water
+    if isinstance(self.id_data, bpy.types.Scene):
+        moving_water.look_again(self.id_data)
+
+
+_MW_TRACES = _raw_value("traces", True, after=_moving_water_look, kind=bool)
+
+
 class FRMovingWaterPart(bpy.types.PropertyGroup):
     """Task 0862b: a part, sub-assembly or prop with the tick "Moves the water"."""
     part: PointerProperty(type=bpy.types.Object)
@@ -1855,6 +1865,10 @@ class FRMovingWater(bpy.types.PropertyGroup):
                         set=_MW_FOAM[1],
                         description="How much white water and how many drops there are where the water breaks: 0 is none, 1 as "
                                     "it comes, 2 is twice as much")
+    traces: BoolProperty(name="Mud and wet parts", default=True, get=_MW_TRACES[0], set=_MW_TRACES[1],
+                         description="A part that goes over a bed of soil, sand or mud stirs it up: brown water that clears "
+                                     "downstream. A part that stood in the water stays dark and shiny up to there, and dries "
+                                     "slowly")
     laid: StringProperty()                   # where the windows lay and what worked them out: a render takes the same
 
 

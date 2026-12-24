@@ -58,6 +58,7 @@ class FRESING_PT_moving_water(_Panel, bpy.types.Panel):
             col.prop(s, "cells")
             col.prop(s, "down")
             col.prop(s, "foam", slider=True)
+            col.prop(s, "traces")
 
         gap(layout)
         text, icon = MW.state_words(scene)
