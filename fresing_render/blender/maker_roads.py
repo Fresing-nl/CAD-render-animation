@@ -45,6 +45,8 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 
+from ..core import road_decks as D
+from ..core import road_interchange as I
 from ..core import road_junctions as J
 from ..core import road_look as RL
 from ..core import roads as R
@@ -120,7 +122,7 @@ def is_ribbon(ob) -> bool:
 
 def drawn(t: T.Terrain) -> list:
     """What has a ribbon: the roads that are not only painted, then the junctions of such roads (task 0629d)."""
-    return [r for r in R.roads(t) if r.surface == "ribbon"] + [j for j in J.junctions(t) if j.ribbon]
+    return [r for r in R.roads(t) if r.surface == "ribbon"] + [j for j in J.junctions(t) if j.ribbon] + I.interchanges(t)
 
 
 def _ribbon_map(coll) -> dict:
@@ -480,6 +482,55 @@ LOOKS = (("FR road cycle path", _speckled(*RED, 60.0, 0.35, 0.88), RED[1]),
          ("FR road signs", _painted, (0.5, 0.5, 0.5)))
 
 
+def _concrete(nt):
+    """A bridge's concrete: pale grey, weathered in patches, darker streaks down its faces."""
+    N, L = nt.nodes, nt.links
+    b = N["Principled BSDF"]
+    place = N.new("ShaderNodeNewGeometry").outputs["Position"]
+    long = N.new("ShaderNodeVectorMath")                 # (streaks: the noise pulled out along z)
+    long.operation = "MULTIPLY"
+    long.inputs[1].default_value = (1.0, 1.0, 0.12)
+    L.new(place, long.inputs[0])
+    last = None
+    for vec, scale, detail, share in ((place, 0.35, 6.0, 0.0), (long.outputs[0], 2.2, 5.0, 0.45), (place, 30.0, 3.0, 0.22)):
+        n = N.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
+        L.new(vec, n.inputs["Vector"])
+        if last is not None:
+            m = N.new("ShaderNodeMix")
+            m.inputs["Factor"].default_value = share
+            L.new(last, m.inputs[2])
+            L.new(n.outputs["Fac"], m.inputs[3])
+            last = m.outputs[0]
+        else:
+            last = n.outputs["Fac"]
+    r = N.new("ShaderNodeValToRGB")
+    for el, f, at in zip(r.color_ramp.elements, (0.66, 1.18), (0.32, 0.68)):
+        el.color, el.position = tuple(c * f for c in D.CONCRETE) + (1,), at
+    L.new(last, r.inputs[0])
+    L.new(r.outputs[0], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.88
+    bp = N.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.15, 0.01
+    L.new(last, bp.inputs["Height"])
+    L.new(bp.outputs[0], b.inputs["Normal"])
+
+
+MAT_CONCRETE = "FR road concrete"
+
+
+def concrete_material(new: bool = True):
+    m = _mat(MAT_CONCRETE, _concrete, new)
+    if m is not None and tuple(m.diffuse_color)[:3] != D.CONCRETE:
+        m.diffuse_color = D.CONCRETE + (1.0,)
+    return m
+
+
+def whole(road) -> bool:
+    """Task 0629e: drawn with guard rails, bridges and lines of its own: it needs every slot (``D.MAT_CONCRETE`` the last)."""
+    return isinstance(road, I.Interchange) or (isinstance(road, R.Road) and (road.kind == R.MOTORWAY or bool(road.decks)))
+
+
 def look_materials(new: bool = True) -> list:
     out = []
     for name, build, colour in LOOKS:
@@ -534,8 +585,9 @@ def _fill(ob, m: dict, lift: float) -> None:
     n = np.cross(a, b)
     smooth = np.ones(len(starts), bool)
     if tris is not None and len(tris):
-        smooth[len(F):] = m["tri_mat"] != RL.MAT_PAINT
+        smooth[len(F):] = (m["tri_mat"] != RL.MAT_PAINT) & (m["tri_mat"] != D.MAT_CONCRETE)
     smooth[:len(F)] = np.abs(n[:, 2]) > 0.5 * np.sqrt((n * n).sum(axis=1))
+    smooth[:len(F)] &= m["mat"] != D.MAT_CONCRETE
     me.polygons.foreach_set("use_smooth", smooth)
 
 
@@ -546,6 +598,8 @@ def _key(t: T.Terrain, road) -> str:
     parts = [road.to_data()]
     if isinstance(road, J.Junction):
         parts.append(road.key())                       # (the roads on it)
+    if isinstance(road, R.Road):                       # task 0629e: the roads its bridges pass over
+        parts += [st.to_data() for st in t.stamps if st.id in road.over]
     for st in t.stamps:
         if st is road or st.order <= road.order:
             continue
@@ -570,28 +624,39 @@ def _tracks(road, uv: np.ndarray) -> np.ndarray:
 
 
 def _write_one(ob, t, road, rds) -> bool:
-    junction = isinstance(road, J.Junction)
-    m = J.mesh(t, road) if junction else R.mesh(road, rds, t)
+    junction, big = isinstance(road, J.Junction), whole(road)
+    m = J.mesh(t, road) if junction else D.drawn(t, road, rds)
     if m is None:
         return False
     loc = _origin(road)
     if tuple(ob.location) != loc:
         ob.location = loc
-    ob[STYLE] = 0.0 if junction else float(STYLES.get(road.markings, 0))
-    ob[HALF] = float(road.radius if junction else road.half)
+    if big and len(ob.data.materials) <= D.MAT_CONCRETE:
+        for mt in ([white_material(False)] + look_materials(False) + [concrete_material(False)])[
+                len(ob.data.materials) - len(MAT_NAMES):]:
+            ob.data.materials.append(mt)
+    own = isinstance(road, I.Interchange) or getattr(road, "kind", "") == R.MOTORWAY      # (its lines are faces)
+    ob[STYLE] = 0.0 if junction or own else float(STYLES.get(road.markings, 0))
+    ob[HALF] = float(2.0 * D.TRACK_AT if own else road.radius if junction else road.half)
     ob[RING] = float(road.radius - 0.5 * road.ring) if junction and road.kind == "roundabout" else 0.0
-    m["wear"] = _tracks(road, m["uv"]) if not junction else np.full(len(m["uv"]), 1.0 if ob[RING] else 0.0)
+    if junction:
+        m["wear"] = np.full(len(m["uv"]), 1.0 if ob[RING] else 0.0)
+    elif not own:                                        # (what a bridge adds lies behind the ribbon's points)
+        wear = m.get("wear", np.ones(len(m["uv"])))
+        n = len(wear) if not big else int(m.get("ribbon", len(wear)))
+        m["wear"] = np.concatenate([_tracks(road, m["uv"][:n]), wear[n:]])
     c = RL.country(road.country)
     ob[LINE] = 1.0 if not junction and c is not None and c.line == "yellow" else 0.0
-    ob[CYCLE] = float(RL.CYCLE_W if not junction and road.cycle else 0.0)
-    _fill(ob, m, 0.0 if junction else TIER_LIFT * road.tier)
+    ob[CYCLE] = float(RL.CYCLE_W if isinstance(road, R.Road) and not own and road.cycle else 0.0)
+    _fill(ob, m, TIER_LIFT * road.tier if isinstance(road, R.Road) else 0.0)
     return True
 
 
 def _new_ribbon(coll, road, mats):
     name = f"FR road {road.id}"
     me = bpy.data.meshes.new(name)
-    for mt in mats + ([white_material()] + look_materials() if isinstance(road, J.Junction) else []):
+    for mt in mats + ([white_material()] + look_materials() if isinstance(road, J.Junction) or whole(road) else []) \
+            + ([concrete_material()] if whole(road) else []):
         me.materials.append(mt)
     ob = bpy.data.objects.new(name, me)
     ob[TAG] = road.id
@@ -621,6 +686,8 @@ def write(scene, ids=None, new: bool = True) -> int:
         if ids is not None and r.id not in ids:
             continue
         ob = have.get(r.id)
+        if new and whole(r) and MAT_CONCRETE not in bpy.data.materials:
+            white_material(), look_materials(), concrete_material()
         if ob is None:
             if not new:
                 continue
@@ -839,8 +906,9 @@ def set_country(scene, cid: str) -> list:
         raise T.TerrainError(f"There is no look for the country '{cid}'")
     t = MT.current(scene)
     short = []
-    if t is not None and R.roads(t) + J.junctions(t):
-        short = _change(scene, lambda t: J.dress(t, cid), {st.id for st in R.roads(t) + J.junctions(t)})
+    mine = R.roads(t) + J.junctions(t) + I.interchanges(t) if t is not None else []
+    if mine:
+        short = _change(scene, lambda t: J.dress(t, cid), {st.id for st in mine})
     if scene.get(CHOSEN) != cid:
         scene[CHOSEN] = cid
     return short
@@ -891,6 +959,37 @@ def remove_junction(scene, jid: str) -> None:
     _change(scene, lambda t: J.remove(t, jid), {jid})
 
 
+def to_bridge(scene, jid: str, top: str | None = None) -> tuple:
+    """Task 0629e: a crossing becomes a bridge (``road_junctions.to_bridge``); returns (the road above, the road below)."""
+    return _change(scene, lambda t: J.to_bridge(t, jid, top), {r.id for r in roads(scene)})
+
+
+def swap_bridge(scene, up: str, down: str) -> None:
+    _change(scene, lambda t: J.swap_bridge(t, up, down), {up, down})
+
+
+def to_crossing(scene, up: str, down: str) -> list:
+    return _change(scene, lambda t: J.to_crossing(t, up, down), {up, down})
+
+
+def add_interchange(scene, form: str, at, iid: str | None = None, **settings):
+    """Task 0629e: a motorway interchange with its middle ``at`` (``road_interchange.add``); returns it."""
+    return _change(scene, lambda t: I.add(t, form, at, id=iid, **settings))
+
+
+def change_interchange(scene, iid: str, **settings):
+    return _change(scene, lambda t: I.move(t, iid, **settings), {iid})
+
+
+def remove_interchange(scene, iid: str) -> None:
+    _change(scene, lambda t: I.remove(t, iid))
+
+
+def interchanges(scene) -> list:
+    t = MT.current(scene)
+    return I.interchanges(t) if t is not None else []
+
+
 def junctions(scene) -> list:
     """The scene's crossings and roundabouts (``road_junctions.Junction``), in the order added."""
     t = MT.current(scene)
@@ -930,7 +1029,7 @@ def fit_stale(scene) -> list:
     """After a brush stroke (0629c's ``STROKE_END`` hook, inside the stroke's undo step): the roads with "Follow the
     ground" the stroke met fitted again; returns their ids."""
     t = MT.current(scene)
-    if t is None or not any(getattr(r, "_stale", False) for r in R.roads(t) + J.junctions(t)):
+    if t is None or not any(getattr(r, "_stale", False) for r in R.roads(t) + J.junctions(t) + I.interchanges(t)):
         return []
     return _change(scene, lambda t: R.fit_stale(t))
 

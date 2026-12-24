@@ -2020,6 +2020,8 @@ def lane_offset(road: Road, lane: int = 1) -> float:
         raise T.TerrainError(f"This road has {per_side} lane{'s' if per_side > 1 else ''} each way")
     lw = road.width / road.lanes
     off = (abs(lane) - 0.5) * lw                                    # from the centre, towards the driven side
+    if road.kind == MOTORWAY:                                       # (lane 1 = beside the hard shoulder, 2 = the fast one)
+        off = D.L1 + D.LANE * (per_side - abs(lane) + 0.5)
     right = -1.0 if road.drive == "right" else 1.0                  # the driven side of the drawn direction
     return off * right * (1.0 if lane > 0 else -1.0)
 

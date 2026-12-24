@@ -246,14 +246,14 @@ def test_points_on_one_spot_count_once():
 
 # ---- task 0629a: kinds, lanes, paint ------------------------------------------------------------------------------
 
-def test_the_six_kinds_of_the_owner():
-    assert list(R.KINDS) == ["yard", "lane", "road", "street", "track", "farm"]
+def test_the_kinds_of_the_owner():
+    assert list(R.KINDS) == ["yard", "lane", "road", "street", "track", "farm", "motorway"]      # (0629e: the last)
     for k in R.KINDS:
         r = R.new(k, [(-30, 0), (30, 0)], id=k)
         r.check()
         assert r.drive == "right"
     with pytest.raises(T.TerrainError):
-        R.new("motorway", [(0, 0), (10, 0)])
+        R.new("autobahn", [(0, 0), (10, 0)])
     with pytest.raises(T.TerrainError):
         R.new("road", [(0, 0), (10, 0)], colour="red")
 

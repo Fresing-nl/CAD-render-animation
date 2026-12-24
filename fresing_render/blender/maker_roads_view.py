@@ -25,6 +25,7 @@ import time
 
 import bpy
 
+from ..core import road_interchange as I
 from ..core import road_junctions as J
 from ..core import terrain as T
 from . import maker_roads as MR
@@ -85,7 +86,7 @@ def ready(scene) -> bool:
         return False
     if STATE["hold"] is not None or _site().STATE["hold"] is not None or _others() or _site()._lock_on():
         return False
-    return bool(MR.roads(scene) or MR.junctions(scene))
+    return bool(MR.roads(scene) or MR.junctions(scene) or MR.interchanges(scene))
 
 
 # ------------------------------------------------------------------------------------------------- what is under it
@@ -153,6 +154,11 @@ def find(scene, event, area):
     if g is None:
         return None, None
     r, on, j = OR.picked(scene), J.over(OR.terrain(scene), g[0], g[1]), OR.picked_junction(scene)
+    iv = OR.picked_interchange(scene)
+    if iv is not None:                                   # task 0629e
+        q = _site()._pixel(area, (*iv.at, iv.z + iv.up + OR.LIFT))
+        if q is not None and math.dist((q.x, q.y), spot[2:]) <= POINT_PX:
+            return ("middle", iv.id), g
     if j is not None:
         q = _site()._pixel(area, (*j.at, j.z + OR.LIFT))
         if q is not None and math.dist((q.x, q.y), spot[2:]) <= POINT_PX:
@@ -171,6 +177,10 @@ def find(scene, event, area):
                 best = (d, i)
         if best is not None:
             return ("point", best[1]), g
+    if on is None:
+        on = I.over(OR.terrain(scene), g[0], g[1])
+        if on is not None and on is iv:
+            return None, g
     if on is not None:                                   # on a crossing or roundabout: it, not a road's line through it
         return ("road", on.id), g
     if r is not None:
@@ -360,6 +370,47 @@ class JunctionHold(Hold):
         return True
 
 
+class InterchangeHold(Hold):
+    """An interchange's middle taken hold of (task 0629e): its outline follows the mouse, the ground is worked out once, at
+    the release."""
+
+    def __init__(self, scene, iid: str, g):
+        iv = OR.interchange(scene, iid)
+        super().__init__(scene, iid, 0, tuple(iv.at), g)
+        self.off = (0.0, 0.0)                            # (its middle lies on the bridge: the ground under the mouse is it)
+        self.form = (iv.form, iv.turn, iv.speed, iv.drive)
+
+    def light(self) -> None:
+        f, turn, speed, drive = self.form
+        OR.LIGHT.update(road=None, dots=[], bad=bool(self.bad), rings=[], lines=OR.outline(f, self.xy, turn, speed, drive))
+
+    def due(self, now: float) -> bool:
+        return False
+
+    def follow(self) -> None:
+        self.changed = True
+        try:
+            OR.change_interchange(self.scene, self.rid, self.snap, at=self.xy)
+            self.bad = ""
+        except T.TerrainError as exc:
+            self.bad = " ".join(str(exc).split())
+        self.shown = self.xy
+
+    def words(self) -> None:
+        _say(DRAG)
+
+    def drop(self) -> bool:
+        self.follow()
+        if self.bad:
+            OR.say(self.bad, bad=True)
+            OW._push("Interchange put back")
+            return False
+        OW._push("Move an interchange")
+        words = OR.problems(self.scene, OR.interchange(self.scene, self.rid))
+        OR.say(words[0] if words else "", bad=bool(words))
+        return True
+
+
 def take(scene, event, area):
     """The press: a Hold, "picked" (another road was picked) or None (not ours)."""
     what, g = find(scene, event, area)
@@ -369,6 +420,10 @@ def take(scene, event, area):
         OR.pick(scene, what[1], 0)
         OR.say("")
         return "picked"
+    if what[0] == "middle" and OR.interchange(scene, what[1]) is not None:
+        h = InterchangeHold(scene, what[1], g)
+        h.pressed = (event.mouse_x, event.mouse_y)
+        return h
     if what[0] in ("middle", "ring"):
         h = JunctionHold(scene, what[1], what[0], g)
         h.pressed = (event.mouse_x, event.mouse_y)
@@ -450,7 +505,8 @@ class FRMAKER_OT_road_grab(bpy.types.Operator):
         h = self._hold
         try:
             gone = maker_window.window() is None or not self._area.spaces or (
-                OR.road(context.scene, h.rid) is None and OR.junction(context.scene, h.rid) is None)
+                OR.road(context.scene, h.rid) is None and OR.junction(context.scene, h.rid) is None
+                and OR.interchange(context.scene, h.rid) is None)
         except ReferenceError:
             gone = True
         if gone or STATE["hold"] is not h:
@@ -487,6 +543,8 @@ def on_point(scene, action: str) -> bool:
     r = OR.picked(scene)
     if ready(scene) and h is not None and h[0] == "middle" and OR.picked_junction(scene) is not None:
         return _on_middle(scene, action)
+    if ready(scene) and h is not None and h[0] == "middle" and OR.picked_interchange(scene) is not None:
+        return _on_interchange(scene, action)
     if not ready(scene) or h is None or h[0] != "point" or r is None or h[1] >= len(r.points):
         return False
     i = h[1]
@@ -524,6 +582,30 @@ def _on_middle(scene, action: str) -> bool:
             STATE["hover"] = None
             _quiet()
         OW._push("Pin a junction's height" if action == "PIN" else "Remove the roundabout")
+        OR.say(words)
+    except T.TerrainError as exc:
+        OR.say(str(exc), bad=True)
+        _say(" ".join(str(exc).split()), bad=True)
+    maker_window.redraw()
+    return True
+
+
+def _on_interchange(scene, action: str) -> bool:
+    """X / a right click on the picked interchange's middle."""
+    iid = OR.picked_interchange(scene).id
+    try:
+        if action == "PIN":
+            iv = OR.interchange(scene, iid)
+            on = not iv.follow
+            OR.change_interchange(scene, iid, **({"follow": True} if on else {"z": round(float(iv.z), 3)}))
+            words = f"{iid} follows the ground again" if on else \
+                f"{iid} is pinned at {OR._show(OR.interchange(scene, iid).z)} – Follow the ground is off"
+        else:
+            OR.remove_interchange(scene, iid)
+            words = f"{iid} was removed"
+            STATE["hover"] = None
+            _quiet()
+        OW._push("Pin an interchange's height" if action == "PIN" else "Remove the interchange")
         OR.say(words)
     except T.TerrainError as exc:
         OR.say(str(exc), bad=True)
@@ -585,6 +667,10 @@ def _draw_light(scene) -> None:
             _site()._lines([(float(p[0]), float(p[1]), float(h)) for p, h in zip(e, z)], c, 2.0, "LINE_STRIP")
     for x, y, k in OR.LIGHT["rings"]:
         _site()._lines(circle(t, x, y, k), (*(BAD if OR.LIGHT["bad"] else LIGHT), 1.0), 2.0, "LINE_STRIP")
+    for P in OR.LIGHT["lines"]:
+        z = t.height(P[:, 0], P[:, 1]) + OR.LIFT
+        _site()._lines([(float(p[0]), float(p[1]), float(h)) for p, h in zip(P, z)],
+                       (*(BAD if OR.LIGHT["bad"] else LIGHT), 1.0), 2.0, "LINE_STRIP")
     _dots(OR.LIGHT["dots"], LIGHT, 7.0)
 
 
@@ -598,7 +684,7 @@ def draw_view() -> None:
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_test_set("NONE")
         h = STATE["hold"]
-        if OR.LIGHT["road"] is not None or OR.LIGHT["dots"] or OR.LIGHT["rings"]:
+        if OR.LIGHT["road"] is not None or OR.LIGHT["dots"] or OR.LIGHT["rings"] or OR.LIGHT["lines"]:
             _draw_light(scene)
         r = OR.picked(scene) if scene.fresing.maker.tab == "OUTDOOR" else None
         if r is not None and (h is not None or not _others()):
@@ -618,6 +704,13 @@ def draw_view() -> None:
                                "LINE_STRIP")
             _dots([(*j.at, j.z + OR.LIFT)], WARM if on == "middle" else (LIGHT if j.follow else PINNED),
                   11.0 if on == "middle" else 9.0)
+        iv = OR.picked_interchange(scene) if scene.fresing.maker.tab == "OUTDOOR" else None
+        if iv is not None and h is None:                 # task 0629e: its middle, and the ends a road goes on from
+            on = STATE["hover"] is not None and STATE["hover"][0] == "middle"
+            _dots([(*iv.at, iv.z + iv.up + OR.LIFT)], WARM if on else (LIGHT if iv.follow else PINNED), 11.0 if on else 9.0)
+        if iv is not None or (OR.drawing() is not None and MR.interchanges(scene)):
+            _dots([(*p.at, q.port_z(p) + OR.LIFT) for q in ([iv] if iv is not None else MR.interchanges(scene))
+                   for p in q.ports()], PINNED, 8.0)
         gpu.state.blend_set("NONE")
     except Exception as exc:  # noqa: BLE001 – drawing must never break the view
         if not _SHAPE.get("said"):

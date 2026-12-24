@@ -14,6 +14,11 @@ roundabout down: a click for its middle (on a crossing, a T-junction or a road i
 They stand in the roads' list and are picked by the same setting (``road_pick``; names are the terrain's own, no two the
 same).
 
+**Motorways, bridges, interchanges** (task 0629e): a road drawn over a motorway passes over it on a bridge; a crossing's kind
+"Bridge" does the same for two other roads. ``fresing.interchange_draw`` puts a shape of ``core/road_interchange.py`` down: a
+click for its middle, a second one for its direction (on a motorway it takes that road's); the ground grows for it. Roads are
+drawn on from its ends (``road_interchange.port_near``).
+
 **Undo** (CLAUDE.md 8, task 0565): the tool changes the project on its own clicks and lets Ctrl+Z through, so a finished
 road pushes ONE step and the tool has no ``UNDO`` flag; while a road is half drawn Ctrl+Z is swallowed (Backspace takes a
 point back). A dropped road pushes a step too: its objects came and went after the last one.
@@ -31,12 +36,14 @@ import bpy
 import numpy as np
 from bpy.props import EnumProperty, StringProperty
 
+from ..core import road_interchange as I
 from ..core import road_junctions as J
 from ..core import road_look as RL
 from ..core import roads as R
 from ..core import terrain as T
 from ..core.words import plural
 from . import maker_roads as MR
+from . import maker_terrain as MT
 from . import maker_window
 from . import ops_maker_water as OW
 
@@ -55,14 +62,23 @@ TIPS = {"yard": "6 m wide, no lines and no kerb: a road on a site or a yard",
         "road": "7 m wide with edge lines, a dashed centre line and gravel shoulders",
         "street": "6.5 m wide with kerbs, pavements and a dashed centre line",
         "track": "5 m wide, gravel painted into the ground",
-        "farm": "3 m wide, two gravel wheel tracks with grass between them"}
+        "farm": "3 m wide, two gravel wheel tracks with grass between them",
+        "motorway": "26 m wide: two lanes and a hard shoulder each way, a green strip with a guard rail between them. Roads "
+                    "drawn over it pass over on a bridge"}
 ICONS = {"yard": "MESH_PLANE", "lane": "IPO_LINEAR", "road": "IPO_EASE_IN_OUT", "street": "SNAP_EDGE",
-         "track": "FORCE_CURVE", "farm": "GP_MULTIFRAME_EDITING"}
+         "track": "FORCE_CURVE", "farm": "GP_MULTIFRAME_EDITING", "motorway": "ALIGN_JUSTIFY"}
+FORM_TIPS = {"diamond": "An ordinary road passes over the motorway, with a roundabout on each side",
+             "trumpet": "A motorway that ends on another one, with one loop",
+             "cloverleaf": "Two motorways that cross, with four loops"}
+FORM_ICONS = {"diamond": "KEYFRAME", "trumpet": "CON_FOLLOWPATH", "cloverleaf": "PMARKER"}
+FORMS = tuple(I.SHAPES)
+FORM_ITEMS = [(k, I.SHAPES[k], FORM_TIPS[k], FORM_ICONS[k], n) for n, k in enumerate(FORMS)]
+SPEEDS = tuple(sorted(I.SPEEDS))         # the page's list (props.FRMaker.interchange_speed)
 KIND_ITEMS = [(k, R.KINDS[k].words, TIPS[k], ICONS[k], n) for n, k in enumerate(R.KIND_ORDER)]
 
 SAID = {"text": "", "bad": False, "t": 0}        # the page's message row, and the terrain it was said about
 # the light form drawn by maker_roads_view: a Road not on the terrain, and circles ((x, y, radius), …)
-LIGHT = {"road": None, "dots": [], "bad": False, "rings": []}
+LIGHT = {"road": None, "dots": [], "bad": False, "rings": [], "lines": []}
 _PROBLEMS: dict = {}
 
 terrain = OW.terrain
@@ -107,6 +123,17 @@ def picked_junction(scene):
     return junction(scene, scene.fresing.maker.road_pick)
 
 
+def interchange(scene, iid: str):
+    t = terrain(scene)
+    iv = t.stamp(iid) if t is not None and iid else None
+    return iv if isinstance(iv, I.Interchange) else None
+
+
+def picked_interchange(scene):
+    """The picked interchange, or None."""
+    return interchange(scene, scene.fresing.maker.road_pick)
+
+
 def pick(scene, rid: str, point: int | None = None) -> None:
     """Pick a road (or a crossing, a roundabout), and its point (0 = the first; None: keep it on the same road, else the first)."""
     mk = scene.fresing.maker
@@ -135,6 +162,8 @@ def height_at(r, i: int) -> float:
 def label(r) -> str:
     """One row of the list: "Lane 1 · 64 m" and what its ends are joined to; "Crossing 1 · Street 1, Lane 1";
     "Roundabout 1 · 28 m · 4 arms"."""
+    if isinstance(r, I.Interchange):
+        return f"{r.id} · {I.SHAPES[r.form]}"
     if isinstance(r, J.Junction):
         ms = J.members(r._t, r) if r._t is not None else []
         if r.kind == "roundabout":
@@ -142,6 +171,10 @@ def label(r) -> str:
             return f"{r.id} · {_show(2 * r.radius)} · {plural(n, 'arm')}"
         return f"{r.id} · {', '.join(rd.id for rd, _i in ms)}"
     joined = [j for j in r.joins if j]
+    if r.over:
+        joined = [*joined, "bridge over " + " and ".join(r.over)]
+        return f"{r.id} · {_show(r.line().length)} · " + " · ".join(([f"joins {' and '.join(joined[:-1])}"] if joined[1:]
+                                                                    else []) + joined[-1:])
     return f"{r.id} · {_show(r.line().length)}" + (f" · joins {' and '.join(joined)}" if joined else "")
 
 
@@ -162,7 +195,8 @@ def problems(scene, r) -> list:
     key = (id(t), t.version, r.id)
     if _PROBLEMS.get("key") != key:
         _PROBLEMS.clear()
-        _PROBLEMS.update(key=key, words=J.problems(t, r) if isinstance(r, J.Junction) else R.problems(t, r))
+        _PROBLEMS.update(key=key, words=(J if isinstance(r, J.Junction) else I if isinstance(r, I.Interchange) else R)
+                         .problems(t, r))
     return _PROBLEMS["words"]
 
 
@@ -257,6 +291,10 @@ def moved(t, was: dict, i: int, xy, new: bool = False) -> dict:
         on = J.over(t, *xy) if k is not None else None
         if on is not None:                               # task 0629d
             pts[i], joins[k], ends[k] = tuple(on.at), "", ()
+            pins.pop(i, None)
+        elif k is not None and I.port_near(t, *xy) is not None:        # task 0629e: on an interchange's end
+            iv, n = I.port_near(t, *xy)
+            pts[i], joins[k], ends[k] = iv.ports()[n].at, iv.id, ()
             pins.pop(i, None)
         elif k is not None:
             main = road_at(t, *xy, skip={was["id"]})
@@ -363,6 +401,118 @@ def remove_junction(scene, jid: str) -> str:
     if scene.fresing.maker.road_pick == jid:
         scene.fresing.maker.road_pick = now.id if now is not None else ""
     return f"{jid} was removed" + (f": the roads cross there ({now.id})" if now is not None else "")
+
+
+# ---- bridges and interchanges (task 0629e)
+
+def make_bridge(scene, jid: str) -> str:
+    """The crossing becomes a bridge; the road above is picked. Returns what to say."""
+    up, down = MR.to_bridge(scene, jid)
+    pick(scene, up, 0)
+    return f"{up} passes over {down} on a bridge now"
+
+
+def bridges_at(scene, r) -> list:
+    """[(the road above, the road below)] of the bridges the road ``r`` has or lies under."""
+    return [(r.id, d) for d in r.over] + [(o.id, r.id) for o in MR.roads(scene) if r.id in o.over]
+
+
+def snap_middle(scene, xy) -> tuple:
+    """Where an interchange put down at ``xy`` goes: (its middle, the motorway's direction there in degrees or None, that
+    motorway's name)."""
+    t = terrain(scene)
+    on = I.under(t, *_xy(xy), far=12.0)
+    if on is None:
+        return _xy(xy), None, ""
+    c, tg, _k = on[0].line().at(np.array([on[1]]))
+    return (float(c[0, 0]), float(c[0, 1])), math.degrees(math.atan2(tg[0, 1], tg[0, 0])), on[0].id
+
+
+def turn_to(scene, form: str, at, xy, along: float | None = None) -> float:
+    """The direction (degrees) the mouse at ``xy`` asks for: along the motorway – for a trumpet towards the road that ends on
+    it. On a motorway (``along``) only its own direction or the other way round."""
+    drive = RL.COUNTRIES[MR.country(scene)].drive if MR.country(scene) else "right"
+    a = math.degrees(math.atan2(xy[1] - at[1], xy[0] - at[0]))
+    if form == "trumpet":
+        a += -90.0 if drive == "right" else 90.0
+    if along is not None:
+        return (along if math.cos(math.radians(along - a)) >= 0 else along + 180.0) % 360.0
+    return float(round(a) % 360)
+
+
+def outline(form: str, at, turn: float, speed: int = 100, drive: str = "right") -> list:
+    """The shape's edges as lines (x, y): worked out once per shape, then moved and turned."""
+    key = (form, speed, drive)
+    if _OUTLINE.get("key") != key:
+        _OUTLINE.update(key=key, lines=I.Interchange(form=form, speed=speed, drive=drive).layout().outline())
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    return [np.column_stack([at[0] + c * P[:, 0] - s * P[:, 1], at[1] + s * P[:, 0] + c * P[:, 1]])
+            for P in _OUTLINE["lines"]]
+
+
+_OUTLINE: dict = {}
+
+
+def place_interchange(scene, form: str, xy, turn: float = 0.0, speed: int = 100) -> tuple:
+    """An interchange with its middle at ``xy`` (on a motorway: in its line). The ground is made larger where it needs it.
+    Picked; returns (its id, what was done to the ground in words)."""
+    t = _need(scene)
+    cid = MR.country(scene)
+    more = {"turn": float(turn) % 360.0, "speed": int(speed), "country": cid,
+            "drive": RL.COUNTRIES[cid].drive if cid else "right"}
+    iv, _on = I.planned(t, form, _xy(xy), **more)        # (refused before the ground is touched)
+    b = iv.layout().box
+    did = MT.make_room(scene, (b[0] - 8.0, b[1] - 8.0, b[2] + 8.0, b[3] + 8.0))
+    if did:
+        MR.write(scene)
+    iv = MR.add_interchange(scene, form, _xy(xy), **more)
+    pick(scene, iv.id)
+    return iv.id, did
+
+
+def change_interchange(scene, iid: str, snap: dict | None = None, **settings) -> None:
+    """An interchange's settings (``core/road_interchange.move``); ``snap`` as in ``shift``."""
+    if snap is not None:
+        _from(scene, snap, lambda t: I.move(t, iid, **settings), {iid})
+        return
+    if set(settings) & {"form", "speed", "turn"}:
+        iv = interchange(scene, iid)
+        b = I.needs(settings.get("form", iv.form), settings.get("speed", iv.speed), settings.get("turn", iv.turn))
+        if MT.make_room(scene, (b[0] + iv.at[0] - 8.0, b[1] + iv.at[1] - 8.0, b[2] + iv.at[0] + 8.0, b[3] + iv.at[1] + 8.0)):
+            MR.write(scene)
+    MR.change_interchange(scene, iid, **settings)
+
+
+def remove_interchange(scene, iid: str) -> None:
+    MR.remove_interchange(scene, iid)
+    if scene.fresing.maker.road_pick == iid:
+        scene.fresing.maker.road_pick = ""
+
+
+def interchange_get(scene, setting: str, default):
+    iv = picked_interchange(scene)
+    if iv is None:
+        return default
+    if setting == "form":
+        return FORMS.index(iv.form)
+    if setting == "speed":
+        return SPEEDS.index(iv.speed)
+    return float(iv.z) if setting == "height" else type(default)(getattr(iv, setting))
+
+
+def interchange_set(scene, setting: str, value) -> None:
+    iv = picked_interchange(scene)
+    if iv is None or interchange_get(scene, setting, value) == value:
+        return
+    name, v = {"form": lambda: ("form", FORMS[int(value)]), "speed": lambda: ("speed", SPEEDS[int(value)]),
+               "height": lambda: ("z", round(float(value), 3)), "follow": lambda: ("follow", bool(value)),
+               "turn": lambda: ("turn", round(float(value), 3) % 360.0)}[setting]()
+    try:
+        change_interchange(scene, iv.id, **{name: v})
+        say("")
+    except T.TerrainError as exc:
+        say(str(exc), bad=True)
+    maker_window.redraw()
 
 
 def delete_point(scene, rid: str, i: int) -> None:
@@ -494,6 +644,10 @@ def junction_set(scene, setting: str, value) -> None:
     if j is None or junction_get(scene, setting, value) == value:
         return
     try:
+        if setting == "kind" and int(value) == len(J.KINDS):
+            say(make_bridge(scene, j.id))
+            maker_window.redraw()
+            return
         if setting == "kind":
             change_junction(scene, j.id, kind=J.KINDS[int(value)])
         elif setting == "stops":
@@ -587,6 +741,50 @@ class FRESING_OT_roundabout_remove(_OnPicked, bpy.types.Operator):
         return remove_junction(scene, picked_junction(scene).id)
 
 
+class FRESING_OT_interchange_remove(_OnPicked, bpy.types.Operator):
+    """Takes the picked interchange away: the ground comes back as it was under it. A motorway that went on through it is one
+    road again; the other roads stay and end where they are. Ctrl+Z brings it back"""
+
+    bl_idname = "fresing.interchange_remove"
+    bl_label = "Remove the interchange"
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and picked_interchange(context.scene) is not None
+
+    def work(self, scene, _r) -> str:
+        iid = picked_interchange(scene).id
+        remove_interchange(scene, iid)
+        return f"{iid} was removed"
+
+
+class FRESING_OT_road_bridge(_OnPicked, bpy.types.Operator):
+    """Changes a bridge between two roads"""
+
+    bl_idname = "fresing.road_bridge"
+    bl_label = "Change the bridge"
+
+    action: EnumProperty(name="What", options={"SKIP_SAVE", "HIDDEN"}, description="What to do with the bridge",
+                         items=(("SWAP", "Swap", "The road below passes over the other one from now on"),
+                                ("CROSSING", "Crossing", "The bridge goes: the two roads cross on the ground")))
+    up: StringProperty(name="Road above", options={"SKIP_SAVE", "HIDDEN"}, description="The road on the bridge")
+    down: StringProperty(name="Road below", options={"SKIP_SAVE", "HIDDEN"}, description="The road under the bridge")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.action == "SWAP":
+            return (f"Turns the bridge round: {properties.down} passes over {properties.up} from now on. The ground follows. "
+                    "Ctrl+Z turns it back")
+        return "Takes the bridge away: the two roads cross on the ground, with a crossing. A motorway always keeps its bridge"
+
+    def work(self, scene, _r) -> str:
+        if self.action == "SWAP":
+            MR.swap_bridge(scene, self.up, self.down)
+            return f"{self.down} passes over {self.up} now"
+        MR.to_crossing(scene, self.up, self.down)
+        return f"{self.up} and {self.down} cross on the ground now"
+
+
 class FRESING_OT_road_pin(_OnPicked, bpy.types.Operator):
     """Pins the road's height at this point where it is now, or lets it go again. A pinned point keeps its height when
     you change the ground; Follow the ground goes off. A right click on a point in the view does the same"""
@@ -631,6 +829,17 @@ class FRESING_MT_road_add(bpy.types.Menu):
             self.layout.operator("fresing.road_draw", text=words, icon=icon).kind = k
 
 
+class FRESING_MT_interchange_add(bpy.types.Menu):
+    """The shapes of a motorway interchange: pick one, then click its place in the window's view"""
+
+    bl_idname = "FRESING_MT_interchange_add"
+    bl_label = "Interchange"
+
+    def draw(self, _context):
+        for k, words, _tip, icon, _n in FORM_ITEMS:
+            self.layout.operator("fresing.interchange_draw", text=words, icon=icon).form = k
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # drawing a road
 
@@ -654,7 +863,7 @@ def light(kind: str, points, bad: bool = False, base: dict | None = None) -> Non
 
 
 def no_light() -> None:
-    LIGHT.update(road=None, dots=[], bad=False, rings=[])
+    LIGHT.update(road=None, dots=[], bad=False, rings=[], lines=[])
 
 
 class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
@@ -717,6 +926,11 @@ class FRESING_OT_road_draw(OW._WaterTool, bpy.types.Operator):
         on = J.over(t, *p)                               # task 0629d: on a crossing or roundabout = on its middle
         main = road_at(t, *p, skip={self._rid}) if on is None else None
         main = main.id if main is not None else ""
+        port = I.port_near(t, *p) if on is None and not main else None
+        if port is not None:                             # task 0629e: on an interchange's end
+            p, main = tuple(port[0].ports()[port[1]].at), port[0].id
+            if self._pts and math.dist(self._pts[-1], p) < NEAR:
+                return
         if on is not None:
             p = tuple(on.at)
             if self._pts and math.dist(self._pts[-1], p) < NEAR:
@@ -942,11 +1156,128 @@ class FRESING_OT_roundabout_draw(OW._WaterTool, bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
 
+class FRESING_OT_interchange_draw(OW._WaterTool, bpy.types.Operator):
+    """Puts a motorway interchange down"""
+
+    bl_idname = "fresing.interchange_draw"
+    bl_label = "Interchange"
+    bl_options = set()                   # no UNDO: the last click pushes its own step (task 0565)
+
+    form: EnumProperty(name="Shape", items=FORM_ITEMS, default="diamond", options={"SKIP_SAVE"},
+                       description="How the roads meet. You can change it after")
+
+    @classmethod
+    def description(cls, context, properties):
+        f = getattr(properties, "form", "diamond")
+        return (f"{FORM_TIPS[f]}. Then click its middle in the window's view – on a motorway it takes its place in that "
+                "road – and once more for its direction. The ground is made larger for it where it is too small")
+
+    def words(self) -> str:
+        return f"{I.SHAPES[self._form]} · click its middle – on a motorway it goes into that road · Esc stops"
+
+    def way(self) -> str:
+        return ("Move to the side the road that ends comes from" if self._form == "trumpet" else
+                "Move for the motorway's direction") + " and click · Esc: another place"
+
+    def invoke(self, context, event):
+        self._form, self._at, self._along, self._made = self.form, None, None, 0
+        OW._TOOL["kind"] = "INTERCHANGE"
+        say("")
+        no_light()
+        return self.begin(context, self.words())
+
+    def _show_light(self, scene, p) -> None:
+        no_light()
+        if p is not None:
+            at, along, name = snap_middle(scene, p) if self._at is None else (self._at, self._along, "")
+            if self._at is None:
+                turn = along if along is not None else 0.0
+                maker_window.say((f"On {name} · " if name else "") + self.words())
+            else:
+                turn = turn_to(scene, self._form, at, p, along)
+                maker_window.say(f"{turn:.0f}° · {self.way()}")
+            cid = MR.country(scene)
+            LIGHT["lines"] = outline(self._form, at, turn, drive=RL.COUNTRIES[cid].drive if cid else "right")
+            LIGHT["dots"] = OW._lifted(terrain(scene), [at])
+        maker_window.redraw()
+
+    def put(self, scene, turn: float) -> bool:
+        """The interchange, one undo step; False: refused in words, the middle is asked for again."""
+        maker_window.say("Making it …")
+        try:
+            iid, did = place_interchange(scene, self._form, self._at, turn)
+        except T.TerrainError as exc:
+            say(str(exc), bad=True)
+            maker_window.say(" ".join(str(exc).split()) + " · click another place · Esc stops", bad=True)
+            maker_window.redraw()
+            return False
+        finally:
+            self._at = self._along = None
+            no_light()
+        self._made += 1
+        OW._push("Place an interchange")
+        words = problems(scene, interchange(scene, iid))
+        say(f"Made: {label(interchange(scene, iid))}" + (f". {did}" if did else "") + (f" – {words[0]}" if words else ""),
+            bad=bool(words))
+        if did:
+            from . import ops_maker_terrain
+            ops_maker_terrain.frame_on_terrain(scene)
+        maker_window.say(f"{iid} was made · Add road draws on from its ends · {self.words()}")
+        maker_window.redraw()
+        return True
+
+    def finish(self, how: str = "CANCELLED") -> set:
+        no_light()
+        return super().finish(how)
+
+    def modal(self, context, event):
+        scene = context.scene
+        done = "FINISHED" if self._made else "CANCELLED"
+        if self.gone() or self._end_asked or terrain(scene) is None:
+            return self.finish(done)
+        if event.type in OW.NAVIGATE or event.type.startswith("NDOF"):
+            return {"PASS_THROUGH"}
+        if OW._undo_key(event):
+            if self._at is None:
+                say("")
+                return {"PASS_THROUGH"}
+            return {"RUNNING_MODAL"}
+        press = event.value == "PRESS"
+        if event.type in {"ESC", "RIGHTMOUSE"} and press:
+            if self._at is None:
+                return self.finish(done)
+            self._at = self._along = None
+            no_light()
+            maker_window.say(self.words())
+            maker_window.redraw()
+            return {"RUNNING_MODAL"}
+        if event.type not in OW.MOVES and event.type != "LEFTMOUSE":
+            return {"RUNNING_MODAL"}
+        g = self.ground(event)
+        if g is None:                                    # the page, another area: the user's own clicks
+            return {"PASS_THROUGH"} if event.type == "LEFTMOUSE" else {"RUNNING_MODAL"}
+        p = (g[0], g[1])
+        if event.type == "LEFTMOUSE":
+            if not press:
+                return {"RUNNING_MODAL"}
+            if self._at is None:
+                self._at, self._along, _name = snap_middle(scene, p)
+                if self._along is not None and self._form != "trumpet":      # (the same both ways round)
+                    self.put(scene, self._along)
+                    return {"RUNNING_MODAL"}
+            elif math.dist(self._at, p) >= 1.0:
+                self.put(scene, turn_to(scene, self._form, self._at, p, self._along))
+                return {"RUNNING_MODAL"}
+        self._show_light(scene, p)
+        return {"RUNNING_MODAL"}
+
+
 # --------------------------------------------------------------------------------------------------------------------
 # the Map view
 
 MAP_COLOURS = {"yard": (0.75, 0.75, 0.78), "lane": (0.95, 0.85, 0.45), "road": (1.0, 0.62, 0.2),
-               "street": (0.96, 0.96, 0.96), "track": (0.80, 0.62, 0.42), "farm": (0.68, 0.80, 0.42)}
+               "street": (0.96, 0.96, 0.96), "track": (0.80, 0.62, 0.42), "farm": (0.68, 0.80, 0.42),
+               "motorway": (0.42, 0.66, 0.95)}
 _MAP: dict = {}
 
 
@@ -990,7 +1321,8 @@ def map_shapes(scene) -> list:
     if _MAP.get("key") != key:
         _MAP.clear()
         _MAP.update(key=key, shapes=[(MAP_COLOURS[r.kind], *edge_lines(r)) for r in R.roads(t)]
-                    + junction_shapes(t))
+                    + junction_shapes(t) + [(MAP_COLOURS["motorway"], *e) for iv in I.interchanges(t)
+                                            for e in iv.layout().shapes()])
     return _MAP["shapes"]
 
 
@@ -1020,4 +1352,5 @@ def draw_map(scene) -> None:
 
 
 CLASSES = (FRESING_OT_road_pick, FRESING_OT_road_remove, FRESING_OT_road_pin, FRESING_OT_road_point_remove,
-           FRESING_OT_road_draw, FRESING_MT_road_add, FRESING_OT_roundabout_draw, FRESING_OT_roundabout_remove)
+           FRESING_OT_road_draw, FRESING_MT_road_add, FRESING_OT_roundabout_draw, FRESING_OT_roundabout_remove,
+           FRESING_OT_interchange_draw, FRESING_OT_interchange_remove, FRESING_MT_interchange_add, FRESING_OT_road_bridge)

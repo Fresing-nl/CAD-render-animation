@@ -374,6 +374,7 @@ class Layout:
         for s in self.mains + self.slips:
             a, b = s.span
             parts = [(a, b)]
+            s.marks["fade"] = [v for p in cut.get(s.name, ()) for v in p]
             for x, y in cut.get(s.name, ()):
                 parts = [p for u, v in parts for p in ((u, min(v, x)), (max(u, y), v)) if p[1] - p[0] > 0.01]
             if s.kind == "slip":
@@ -416,6 +417,14 @@ class Layout:
                 m2 = q < d[m]
                 d[m[m2]], h[m[m2]] = q[m2], self.up
         return d, h
+
+    def shapes(self) -> list:
+        """[(left edge, right edge)] of every stretch of road, as many points on both (the Map)."""
+        out = []
+        for s in self.strips:
+            q = np.linspace(*s.span, max(2, int((s.span[1] - s.span[0]) / 5.0) + 1))
+            out.append((s.place(q, s.of("left", q)), s.place(q, -s.of("right", q))))
+        return out
 
     def outline(self) -> list:
         """The edges of everything as lines (x, y): what is shown while it is put down or moved."""
@@ -681,7 +690,7 @@ class Interchange(T.Stamp):
             got = J.mesh(j._t, j)
             if got is not None:
                 out.append(got)
-        return merged(out), B.arrays()
+        return D.merged(out), B.arrays()
 
     @staticmethod
     def _beside(lay, s, P):
@@ -716,21 +725,6 @@ class Interchange(T.Stamp):
             z = self.plane(P[:, 0], P[:, 1]) + s.of("h", q) - (0.0 if both else R.SHOULDER_FALL * 0.7)
             for i, k in D._runs(on):
                 D.rail(M, np.column_stack([P[i:k + 1], z[i:k + 1]]), both, face * s.hand)
-
-
-def merged(parts: list) -> dict | None:
-    """Several of ``roads.mesh``'s answers as one."""
-    parts = [p for p in parts if p is not None]
-    if not parts:
-        return None
-    at = np.cumsum([0] + [len(p["co"]) for p in parts])
-    out = {"co": np.vstack([p["co"] for p in parts]), "uv": np.vstack([p["uv"] for p in parts]),
-           "mark": np.concatenate([p["mark"] for p in parts]),
-           "colour": np.vstack([p.get("colour", np.zeros((len(p["co"]), 3))) for p in parts])}
-    for f, m, w in (("faces", "mat", 4), ("tris", "tri_mat", 3)):
-        out[f] = np.vstack([p[f] + at[i] if f in p else np.zeros((0, w), np.int64) for i, p in enumerate(parts)])
-        out[m] = np.concatenate([p[m] if m in p else np.zeros(0, np.int64) for p in parts])
-    return out
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -842,8 +836,12 @@ def _room(t: T.Terrain, iv: Interchange) -> None:
 
 def _checks(t: T.Terrain, iv: Interchange) -> None:
     _room(t, iv)
+    _apart(t, iv)
+
+
+def _apart(t: T.Terrain, iv: Interchange, but=None) -> None:
     for r in R.roads(t):
-        why = iv.blocks(r)
+        why = iv.blocks(r) if r is not but else None
         if why:
             raise T.TerrainError(why)
     for o in interchanges(t):
@@ -899,21 +897,13 @@ def add(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> Inter
     too little ground, a road in its way, a bend in the motorway."""
     if id is not None and t.stamp(id) is not None:
         raise T.TerrainError(f"There is already a '{id}' on this terrain")
-    iv = Interchange(form=form, at=R._xy(at), id=id or _name(t))
-    _set(iv, settings)
-    T._checked(iv)
+    iv, on = planned(t, form, at, id, **settings)
+    _room(t, iv)
     with R._change(t):
-        on, parts = under(t, *iv.at), []
+        parts = []
         if on is not None:
-            r, s = on
-            c, tg, _k = r.line().at(np.array([s]))
-            iv.at = (float(c[0, 0]), float(c[0, 1]))
-            a = math.degrees(math.atan2(tg[0, 1], tg[0, 0]))
-            iv.turn = (a if math.cos(math.radians(a - iv.turn)) >= 0 else a + 180.0) % 360.0
-            iv.drive, iv.country = r.drive, r.country or iv.country
-            _room(t, iv)
-            parts = _cut(t, iv, r, s)
-            t.stamps.remove(r)
+            parts = _cut(t, iv, *on)
+            t.stamps.remove(on[0])
         for k, v in fit_plane(t, iv).items():
             setattr(iv, k, v)
         t.stamps.append(iv)
@@ -929,6 +919,28 @@ def add(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> Inter
         _checks(t, iv)
         J.settle(t)
     return iv
+
+
+def planned(t: T.Terrain, form: str, at, id: str | None = None, **settings) -> tuple:
+    """What ``add`` would put down: (the interchange, the (motorway, station) it stands on or None). Refused as ``add``
+    refuses it, but for the ground it needs (``Layout.box``), so that one can make room first."""
+    iv = Interchange(form=form, at=R._xy(at), id=id or _name(t))
+    cid = J.country_of(t)
+    if cid:
+        iv.country, iv.drive = cid, L.COUNTRIES[cid].drive
+    _set(iv, settings)
+    T._checked(iv)
+    on = under(t, *iv.at)
+    if on is not None:
+        r, s = on
+        c, tg, _k = r.line().at(np.array([s]))
+        iv.at = (float(c[0, 0]), float(c[0, 1]))
+        a = math.degrees(math.atan2(tg[0, 1], tg[0, 0]))
+        iv.turn = (a if math.cos(math.radians(a - iv.turn)) >= 0 else a + 180.0) % 360.0
+        iv.drive, iv.country = r.drive, r.country or iv.country
+        _cut(t, iv, r, s)
+    _apart(t, iv, on[0] if on is not None else None)
+    return iv, on
 
 
 def _rename(t: T.Terrain, old: str, new: str) -> None:
@@ -956,9 +968,13 @@ def move(t: T.Terrain, iid: str, **settings) -> Interchange:
     if "at" in settings:
         settings["at"] = R._xy(settings["at"])
     with R._change(t):
-        had = {p.name: i for i, p in enumerate(iv.ports())}
+        ports, side = iv.ports(), iv.drive
         _set(iv, settings)
         T._checked(iv)
+        had = {p.name: i for i, p in enumerate(ports)}
+        if iv.drive != side:                                 # mirrored: a road stays on the end that lies there now
+            had = {min(iv.ports(), key=lambda q, p=p: (q.motorway != p.motorway) * 1e6 + math.dist(q.at, p.at)).name: i
+                   for i, p in enumerate(ports)}
         now = {p.name: (i, p.motorway) for i, p in enumerate(iv.ports())}
         for r in R.roads(t):                                 # another shape: a road stays on the same side, or lets go
             for k in (0, 1):
@@ -1030,6 +1046,28 @@ def over(t: T.Terrain, x: float, y: float) -> Interchange | None:
             if iv.layout().field(np.array([float(x)]), np.array([float(y)]))[0][0] <= 1.0:
                 return iv
     return None
+
+
+def dress(t: T.Terrain, cid: str, ids=None) -> None:
+    """A country's side of the road and its roundabouts (``road_junctions.dress``)."""
+    drive = L.COUNTRIES[cid].drive if cid else "right"
+    for iv in interchanges(t):
+        if (ids is None or iv.id in ids) and (iv.country, iv.drive) != (cid, drive):
+            turn = (iv.turn + 180.0) % 360.0 if drive != iv.drive and iv.form == "trumpet" else iv.turn
+            move(t, iv.id, country=cid, drive=drive, turn=turn)
+
+
+def port_near(t: T.Terrain, x: float, y: float, far: float = 25.0):
+    """(interchange, port number) of the end a click near it means, or None."""
+    got = [(math.hypot(p.at[0] - x, p.at[1] - y), iv, i) for iv in interchanges(t) for i, p in enumerate(iv.ports())]
+    d, iv, i = min(got, key=lambda g: g[0], default=(math.inf, None, 0))
+    return (iv, i) if d <= far else None
+
+
+def needs(form: str, speed: int = 100, turn: float = 0.0) -> tuple:
+    """The ground a shape needs round its middle: (x0, y0, x1, y1)."""
+    b = Interchange(form=form, speed=speed, turn=turn).layout().box
+    return tuple(float(v) for v in b)
 
 
 def problems(t: T.Terrain, iv: Interchange) -> list:

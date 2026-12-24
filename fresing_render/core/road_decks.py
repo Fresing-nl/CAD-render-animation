@@ -31,6 +31,8 @@ HEAD = 5.5                             # m free under a bridge at least
 UP = HEAD + DECK + 0.2                 # 6.9 m from road to road
 BANK = 2.0                             # a bank's slope, also the one under a deck's ends: 1 : 2
 MAT_WHITE = 3
+MAT_CONCRETE = 9                       # a bridge's (the slot after a junction's own nine)
+TRACK_AT = 2.0                         # the uv across a lane: this + m from its middle (the asphalt's look draws the wheels' tracks)
 DASH = (3.0, 9.0)                      # m: a lane line's dash and gap
 BLOCK = (3.0, 3.0)                     # … a slip lane's block line
 BEAM, BEAM_UP, BEAM_DOWN = 0.6, 0.12, 0.45
@@ -39,8 +41,6 @@ CONCRETE = (0.36, 0.355, 0.34)
 from . import roads as R  # noqa: E402
 from . import road_look as L  # noqa: E402
 from . import terrain as T  # noqa: E402
-
-STEEL = L.STEEL
 
 
 def dashes(s0: float, s1: float, on: float, off: float) -> np.ndarray:
@@ -64,15 +64,16 @@ class Mesh:
     """Points and faces put together, as ``roads.mesh`` returns them."""
 
     def __init__(self):
-        self.V, self.Q, self.QM, self.F, self.FM, self.UV, self.C = [], [], [], [], [], [], []
+        self.V, self.Q, self.QM, self.F, self.FM, self.UV, self.C, self.W = [], [], [], [], [], [], [], []
         self.n = 0
 
-    def points(self, P, uv=None, colour=None) -> int:
+    def points(self, P, uv=None, colour=None, wear=0.0) -> int:
         P = np.asarray(P, float).reshape(-1, 3)
         base = self.n
         self.V.append(P)
         self.UV.append(P[:, :2] if uv is None else np.asarray(uv, float).reshape(-1, 2))
         self.C.append(np.zeros((len(P), 3)) if colour is None else np.broadcast_to(np.asarray(colour, float), (len(P), 3)))
+        self.W.append(np.broadcast_to(np.asarray(wear, float), (len(P),)))
         self.n += len(P)
         return base
 
@@ -107,7 +108,7 @@ class Mesh:
             return np.concatenate(rows) if rows else np.zeros((0, w) if w else 0, kind)
         return {"co": np.vstack(self.V), "faces": put(self.Q, 4, np.int64), "mat": put(self.QM, 0, np.int64),
                 "tris": put(self.F, 3, np.int64), "tri_mat": put(self.FM, 0, np.int64), "uv": np.vstack(self.UV),
-                "mark": np.zeros(self.n), "colour": np.vstack(self.C)}
+                "mark": np.zeros(self.n), "colour": np.vstack(self.C), "wear": np.concatenate(self.W)}
 
 
 class Strip:
@@ -257,26 +258,25 @@ class Strip:
         def cap(v, s, side):
             return np.minimum(v, f(side, s))
         if self.kind == "slip":
-            blocks = mk.get("blocks", np.zeros((0, 2)))     # beside the motorway: a broken line, else a solid one
-            par = mk.get("beside", ())
+            par = mk.get("beside", ())                      # beside the motorway: a broken line, else a solid one
             solid = every
             for p in par:
                 solid = np.array([q for u, v in solid for q in ((u, min(v, p[0])), (max(u, p[1]), v)) if q[1] > q[0]]).reshape(-1, 2)
             left = np.vstack([solid, *(dashes(p[2], p[3], *BLOCK) for p in par)]) if len(par) else solid
             left = left[np.argsort(left[:, 0])] if len(left) else left
-            del blocks
 
             def lane(s):                                    # the outer line: one lane from the inner edge, less in a taper
                 w = np.interp(s, *mk["lane"]) if "lane" in mk else np.full(np.shape(s), SLIP_LANE)
                 return f("left", s) - w
             return [(lambda s: -f("right", s), A), (lambda s: np.maximum(lane(s) - 0.15, -f("right", s)), (A, every)),
-                    (lambda s: np.maximum(lane(s), -f("right", s)), A), (lambda s: f("left", s) - 0.3, (A, left)),
+                    (lambda s: np.maximum(lane(s), -f("right", s)), A), (lambda s: f("left", s) - SLIP_LANE / 2, A),
+                    (lambda s: f("left", s) - 0.3, (A, left)),
                     (lambda s: f("left", s), None)]
         if self.kind == "road":
             mid = dashes(lo, hi, *DASH)
             return [(lambda s: -f("right", s), A), (lambda s: -f("right", s) + 0.15, (A, every)),
-                    (lambda s: -f("right", s) + 0.30, A), (lambda s: np.full(np.shape(s), -0.06), (A, mid)),
-                    (lambda s: np.full(np.shape(s), 0.06), A), (lambda s: f("left", s) - 0.30, (A, every)),
+                    (lambda s: -f("right", s) + 0.30, A), (lambda s: -0.5 * f("right", s), A), (lambda s: np.full(np.shape(s), -0.06), (A, mid)),
+                    (lambda s: np.full(np.shape(s), 0.06), A), (lambda s: 0.5 * f("left", s), A), (lambda s: f("left", s) - 0.30, (A, every)),
                     (lambda s: f("left", s) - 0.15, A), (lambda s: f("left", s), None)]
 
         def res(s):
@@ -302,12 +302,26 @@ class Strip:
 
         def half(side, sg):
             return [(lambda s: sg * res(s), A), (lambda s: sg * (res(s) + STRIP - 0.2), (A, every)),
-                    (lambda s: sg * (res(s) + STRIP), A), (lambda s: sg * (lane1(s) - 0.075), (A, ds)),
-                    (lambda s: sg * (lane1(s) + 0.075), A), (lambda s: sg * cap(outer(s), s, side), (A, line[side])),
+                    (lambda s: sg * (res(s) + STRIP), A), (lambda s: sg * (lane1(s) - 0.5 * LANE), A),
+                    (lambda s: sg * (lane1(s) - 0.075), (A, ds)), (lambda s: sg * (lane1(s) + 0.075), A),
+                    (lambda s: sg * 0.5 * (lane1(s) + cap(outer(s), s, side)), A), (lambda s: sg * cap(outer(s), s, side), (A, line[side])),
                     (lambda s: sg * cap(outer(s) + 0.2, s, side), A), (lambda s: sg * f(side, s), None)]
         left, right = half("left", 1.0), half("right", -1.0)
         back = [(right[i][0], right[i - 1][1]) for i in range(len(right) - 1, 0, -1)] + [(right[0][0], G)]
         return back + left
+
+    def _middles(self, s) -> list:
+        """The offsets of its lanes' middles at stations ``s``."""
+        f, mk = self.of, self.marks
+        if self.kind == "slip":
+            return [f("left", s) - SLIP_LANE / 2]
+        if self.kind == "road":
+            return [0.5 * f("left", s), -0.5 * f("right", s)]
+        res = np.interp(s, *mk["reserve"]) if "reserve" in mk else np.full(np.shape(s), RES)
+        two = np.interp(s, *mk["lanes"]) if "lanes" in mk else np.ones(np.shape(s))
+        a = res + STRIP + 0.5 * LANE
+        b = np.where(two > 0.5, res + STRIP + LANE * (1.0 + 0.5 * two), a)
+        return [a, b, -a, -b]
 
     def ribbon(self, M: Mesh, z) -> None:
         """Its faces into ``M``; ``z(s, o, P)`` = the height drawn at stations, offsets and points."""
@@ -321,7 +335,12 @@ class Strip:
         O = np.maximum.accumulate(O, axis=1)
         P = np.stack([self.place(s, O[:, j]) for j in range(m)], 1)
         Z = np.stack([z(s, O[:, j], P[:, j]) for j in range(m)], 1)
-        b = M.points(np.concatenate([P, Z[..., None]], -1), np.stack([O * self.hand, np.broadcast_to(s[:, None], O.shape)], -1))
+        off = np.min([np.abs(O - c[:, None]) for c in self._middles(s)], axis=0)
+        wear = np.ones(n)
+        for v in self.marks.get("fade", ()):                 # (no wheel tracks into a roundabout or a crossing)
+            wear = np.minimum(wear, T.smoothstep(0.0, 9.0, np.abs(s - v)))
+        b = M.points(np.concatenate([P, Z[..., None]], -1),
+                     np.stack([TRACK_AT + off, np.broadcast_to(s[:, None], O.shape)], -1), None, np.repeat(wear, m))
         i = np.arange(n - 1)
         mid = 0.5 * (s[1:] + s[:-1])
         deck = self.on_deck(mid)
@@ -386,20 +405,20 @@ def rail(M: Mesh, P: np.ndarray, both: bool = False, side: float = 1.0) -> None:
     """A steel guard rail along points on the ground; its beam on the ``side`` (+ = left) facing the road, or on both."""
     if len(P) < 2:
         return
-    _posts(M, P, 4.0, 0.10, 0.06, 0.72, 0.3, STEEL)
+    _posts(M, P, 4.0, 0.10, 0.06, 0.72, 0.3, L.STEEL)
     for sg in ((1.0, -1.0) if both else (side,)):
         x = sg * 0.05
         prof = [(x, 0.44), (x + sg * 0.08, 0.50), (x + sg * 0.02, 0.60), (x + sg * 0.08, 0.70), (x, 0.76)]
-        _tube(M, P, prof if sg < 0 else prof[::-1], STEEL)
+        _tube(M, P, prof if sg < 0 else prof[::-1], L.STEEL)
 
 
 def railing(M: Mesh, P: np.ndarray) -> None:
     """A bridge's railing: posts and three bars."""
     if len(P) < 2:
         return
-    _posts(M, P, 2.0, 0.08, 0.08, 1.1, 0.0, STEEL)
+    _posts(M, P, 2.0, 0.08, 0.08, 1.1, 0.0, L.STEEL)
     for z, w in ((0.40, 0.05), (0.72, 0.05), (1.08, 0.10)):
-        _tube(M, P, _box(0.0, z, w, w)[::-1], STEEL)
+        _tube(M, P, _box(0.0, z, w, w)[::-1], L.STEEL)
 
 
 def half_deck(low_half: float, sin: float = 1.0, wide: float = 0.0, up: float = UP) -> float:
@@ -445,7 +464,7 @@ def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends
     along = np.concatenate([[0.0], np.cumsum([math.hypot(pts[j + 1][0][0] - pts[j][0][0], pts[j + 1][1][0] - pts[j][1][0])
                                              for j in range(len(pts) - 1)])])
     uv = np.stack([np.broadcast_to(along[None], (n, len(pts))), np.broadcast_to(s[:, None], (n, len(pts)))], -1)
-    M.sweep(rings if st.hand > 0 else rings[:, ::-1], R.MAT_WALK, CONCRETE, uv=uv if st.hand > 0 else uv[:, ::-1])
+    M.sweep(rings if st.hand > 0 else rings[:, ::-1], MAT_CONCRETE, CONCRETE, uv=uv if st.hand > 0 else uv[:, ::-1])
     for sg in (1.0, -1.0):
         for a, b in _runs(free[sg]):
             o = sg * (E[sg][a:b + 1] + BEAM / 2)
@@ -483,7 +502,7 @@ def deck(M: Mesh, st: Strip, s0: float, s1: float, z, beside=None, lows=(), ends
         for (cx, cy), top in zip(C, zt):
             rr = 0.5
             ring_ = np.array([[[cx + rr * math.cos(-v), cy + rr * math.sin(-v), h] for v in a] for h in (zl - 0.5, top - 0.7)])
-            M.sweep(ring_, R.MAT_WALK, CONCRETE, caps=False,
+            M.sweep(ring_, MAT_CONCRETE, CONCRETE, caps=False,
                     uv=np.array([[[v * rr, h] for v in a] for h in (0.0, top - zl)]))
         e = np.array([dx, dy]) * sg
         A, B = C[0] - e * 0.8, C[-1] + e * 0.8
@@ -504,11 +523,11 @@ def _block(M: Mesh, corners, low: float, tops) -> None:
         w = float(np.hypot(*(c[k] - c[i])))
         b = M.points([(*c[i], low), (*c[k], low), (*c[k], tops[k]), (*c[i], tops[i])],
                      [(0, low), (w, low), (w, tops[k]), (0, tops[i])], CONCRETE)
-        M.quads([(b, b + 1, b + 2, b + 3)], R.MAT_WALK)
+        M.quads([(b, b + 1, b + 2, b + 3)], MAT_CONCRETE)
     b = M.points([(*c[i], tops[i]) for i in range(4)], None, CONCRETE)
-    M.quads([(b, b + 1, b + 2, b + 3)], R.MAT_WALK)
+    M.quads([(b, b + 1, b + 2, b + 3)], MAT_CONCRETE)
     b = M.points([(*c[i], low) for i in range(4)], None, CONCRETE)
-    M.quads([(b + 3, b + 2, b + 1, b)], R.MAT_WALK)
+    M.quads([(b + 3, b + 2, b + 1, b)], MAT_CONCRETE)
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -581,3 +600,31 @@ def bridges_of(road, t) -> dict | None:
             if len(q) > 1:
                 _bank_rails(M, road, t, q)
     return M.arrays()
+
+
+def drawn(t, st, rds=None) -> dict | None:
+    """All that is drawn of a road or an interchange: its ribbon, with its bridges."""
+    if isinstance(st, R.Road):
+        m = R.mesh(st, rds if rds is not None else R.roads(t), t)
+        if st.decks and m is not None:
+            n = len(m["co"])
+            m = merged([m, bridges_of(st, t)])
+            m["ribbon"] = n                                  # (its points stand first)
+        return m
+    return merged(st.meshes())
+
+
+def merged(parts: list) -> dict | None:
+    """Several of ``roads.mesh``'s answers as one."""
+    parts = [p for p in parts if p is not None]
+    if len(parts) < 2:
+        return parts[0] if parts else None
+    at = np.cumsum([0] + [len(p["co"]) for p in parts])
+    out = {"co": np.vstack([p["co"] for p in parts]), "uv": np.vstack([p["uv"] for p in parts]),
+           "mark": np.concatenate([p["mark"] for p in parts]),
+           "wear": np.concatenate([p.get("wear", np.zeros(len(p["co"]))) for p in parts]),
+           "colour": np.vstack([p.get("colour", np.zeros((len(p["co"]), 3))) for p in parts])}
+    for f, m, w in (("faces", "mat", 4), ("tris", "tri_mat", 3)):
+        out[f] = np.vstack([p[f] + at[i] if f in p else np.zeros((0, w), np.int64) for i, p in enumerate(parts)])
+        out[m] = np.concatenate([p[m] if m in p else np.zeros(0, np.int64) for p in parts])
+    return out

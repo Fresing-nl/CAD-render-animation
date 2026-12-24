@@ -1139,6 +1139,22 @@ class Terrain:
         self.shares = self.paint.copy()
         self._work_out(self.tile_ids())
 
+    def coarser(self, step: float) -> "Terrain":
+        """Task 0629e: the same ground with less detail (``step`` = 2 x, 4 x … its own): every point it keeps has the height,
+        paint and channels it had, the stamps are the same. A new terrain; this one stays as it is."""
+        k = round(step / self.step)
+        if step not in STEPS or k < 1 or abs(k * self.step - step) > 1e-9:
+            raise TerrainError(f"A ground of {self.step:g} m detail cannot get {step:g} m")
+        tx0, ty0, tx1, ty1 = self.tiles
+        new = (math.floor(tx0 / k), math.floor(ty0 / k), math.ceil(tx1 / k), math.ceil(ty1 / k))
+        pad = (((ty0 - new[1] * k) * TILE, (new[3] * k - ty1) * TILE), ((tx0 - new[0] * k) * TILE, (new[2] * k - tx1) * TILE))
+        meta, _arrays = self.to_data()
+        arrays = {"base": np.pad(self.base, pad, mode="edge")[::k, ::k],
+                  "paint": np.pad(self.paint, ((0, 0),) + pad, mode="edge")[:, ::k, ::k]}
+        arrays.update({"c_" + n: np.pad(a, pad)[::k, ::k] for n, a in self.channels.items()})
+        meta.update(step=step, tiles=list(new))
+        return Terrain.from_data(meta, {n: np.ascontiguousarray(a) for n, a in arrays.items()})
+
     # ---- saving ------------------------------------------------------------------------------------------------------
     def to_data(self) -> tuple[dict, dict]:
         """(settings, arrays): the settings as one plain JSON-ready dict, the user's work as arrays (base, paint,

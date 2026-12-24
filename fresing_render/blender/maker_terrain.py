@@ -1089,6 +1089,35 @@ def grow(scene, metres: float) -> int:
     return made
 
 
+def make_room(scene, rect, step: float = 1.0) -> str:
+    """Task 0629e: the ground made to cover ``rect`` (x0, y0, x1, y1), with a point every ``step`` m where it is finer now.
+    What was painted, dug and put on it stays. Returns what was done in words ('' = it was there already)."""
+    t = current(scene)
+    if t is None:
+        return ""
+    x0, y0, x1, y1 = t.rect
+    if rect[0] >= x0 and rect[1] >= y0 and rect[2] <= x1 and rect[3] <= y1:
+        return ""
+    coll = collection(scene)
+    less = t.step < step
+    if less:
+        t = t.coarser(step)
+    k = t.step * T.TILE
+    t.grow((math.floor(rect[0] / k), math.floor(rect[1] / k), math.ceil(rect[2] / k), math.ceil(rect[3] / k)))
+    if less:                                         # the same tile numbers lie elsewhere now: every tile written again
+        for (tx, ty), ob in _tile_map(coll).items():
+            if ob.data is not None:
+                ob.data.clear_geometry()
+            ob.location = (tx * k, ty * k, 0.0)
+        _CACHE[_key(scene, coll)] = t
+    _sync_tiles(coll, t)
+    _put_meta(coll, t)
+    _flush(scene)
+    update(scene)
+    _see_all(scene)
+    return f"The ground is {summary(scene)} detail now, to make room"
+
+
 def summary(scene) -> str:
     """"256 × 256 m · 0.5 m" (numbers in the user's units), or "" without a terrain."""
     t = current(scene)

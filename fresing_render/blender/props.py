@@ -7596,6 +7596,18 @@ def _jn(setting, default):
     return {"get": get, "set": put}
 
 
+def _iv(setting, default):
+    """Task 0629e: a field of the picked interchange (Outdoor > Roads)."""
+    def get(self):
+        from . import ops_maker_roads as OR
+        return OR.interchange_get(self.id_data, setting, default)
+
+    def put(self, value):
+        from . import ops_maker_roads as OR
+        OR.interchange_set(self.id_data, setting, value)
+    return {"get": get, "set": put}
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -8065,7 +8077,8 @@ class FRMaker(bpy.types.PropertyGroup):
                ("road", "Country road", "7 m wide with lines and gravel shoulders", 2),
                ("street", "Street with kerbs and pavements", "6.5 m wide with kerbs and pavements", 3),
                ("track", "Gravel track", "5 m wide, painted into the ground", 4),
-               ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5)])
+               ("farm", "Farm track", "Two gravel wheel tracks with grass between them", 5),
+               ("motorway", "Motorway", "Two lanes and a hard shoulder each way, a green strip between them", 6)])
     road_country: EnumProperty(
         name="Country", get=_rd_get("country", 1), set=_rd_set("country"),
         description="Which country the roads look like: the side driven on, lines, zebras, cycle paths, islands and signs. "
@@ -8115,7 +8128,9 @@ class FRMaker(bpy.types.PropertyGroup):
         name="Kind", **_jn("kind", 0),
         description="A crossing, or a roundabout in its place. The roads stay as they are",
         items=[("CROSSING", "Crossing", "The roads cross, with rounded kerbs and stop lines", "ADD", 0),
-               ("ROUNDABOUT", "Roundabout", "A ring round an island; traffic coming in gives way", "MESH_CIRCLE", 1)])
+               ("ROUNDABOUT", "Roundabout", "A ring round an island; traffic coming in gives way", "MESH_CIRCLE", 1),
+               ("BRIDGE", "Bridge", "One road passes over the other on a bridge; swap them on the road's own settings",
+                "MOD_ARRAY", 2)])
     junction_size: FloatProperty(
         name="Diameter", min=16.0, max=120.0, subtype="DISTANCE", unit="LENGTH", precision=1, **_jn("size", 28.0),
         description="How large the roundabout is across, from outer kerb to outer kerb (16–120 m; cycle paths lie "
@@ -8160,6 +8175,29 @@ class FRMaker(bpy.types.PropertyGroup):
     junction_height: FloatProperty(
         name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_jn("height", 0.0),
         description="The height of its middle. Typing one pins it there and the roads on it come along")
+    # ---- task 0629e: the picked motorway interchange (the same list: road_pick holds its name)
+    interchange_form: EnumProperty(
+        name="Shape", **_iv("form", 0),
+        description="How the roads meet. Another shape keeps its middle and direction; the roads on its ends stay on them "
+                    "where the shape has such an end",
+        items=[("DIAMOND", "Diamond", "An ordinary road over the motorway, with a roundabout on each side", 0),
+               ("TRUMPET", "Trumpet", "A motorway that ends on another one, with one loop", 1),
+               ("CLOVERLEAF", "Cloverleaf", "Two motorways that cross, with four loops", 2)])
+    interchange_speed: EnumProperty(
+        name="Made for", **_iv("speed", 1),
+        description="How fast the motorway is driven: faster needs longer exits and entries, and more ground",
+        items=[("S80", "80 km/h", "Short exits and entries", 0), ("S100", "100 km/h", "Longer ones", 1),
+               ("S120", "120 km/h", "The longest", 2)])
+    interchange_turn: FloatProperty(
+        name="Direction", min=0.0, max=360.0, precision=1, **_iv("turn", 0.0),
+        description="The motorway's direction in degrees, anticlockwise from the view's X. The roads on its ends come along")
+    interchange_follow: BoolProperty(
+        name="Follow the ground", **_iv("follow", True),
+        description="Ticked: its height and slope are fitted to the ground again when you change the ground there. It goes "
+                    "off when you type a height")
+    interchange_height: FloatProperty(
+        name="Height", min=-10000.0, max=10000.0, subtype="DISTANCE", unit="LENGTH", precision=2, **_iv("height", 0.0),
+        description="The height of the motorway in its middle; the road over it lies 6.9 m higher. Typing one pins it there")
     # ---- task 0630b: the Outdoor tab's Buildings step (ops_maker_site.py): the picked building or yard, its settings
     site_pick: StringProperty(
         name="Picked building", default="",
@@ -9196,6 +9234,7 @@ _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width"
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b
 _uf.twins(FRMaker, "distance", None, "road_width", "road_kerb_h", "road_walk", "road_height")   # task 0629c
 _uf.twins(FRMaker, "distance", None, "junction_size", "junction_ring", "junction_corner", "junction_height")   # 0629d
+_uf.twins(FRMaker, "distance", None, "interchange_height")   # task 0629e
 _uf.twin(FRPlaceSettings, "by_distance", "distance")
 _uf.twins(FRPattern, "distance", None, "dist", "dist2", "radius", "offset")
 _uf.twin(FRPlaceSettings, "ground_height", "distance")
