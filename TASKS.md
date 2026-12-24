@@ -848,7 +848,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0862e | **Water that moves round things: Hulls in rivers and harbours, lakes and sea** | worker | Opus · High | open – after 0862b (0839b done), 0874; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862f | **Water that moves round things: Hook, pipe, cable; dripping** | worker | Opus · Medium | open – after 0862b, 0850a; brief later (lead) | tasks/0862-water-that-moves.md |
 | 0862g | **Water that moves round things: Real 3D water near the part** | worker | Opus · High | open – after 0861d, the owner's test; brief later (lead) | tasks/0862-water-that-moves.md |
-| 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | open – **can start** (brief 24 Dec) | tasks/0863-a-real-place.md |
+| 0863c | **A real place from map data: "Real place" in the Outdoor tab** | worker | Opus · High | **running** (24 Dec) – `claude/exciting-shannon-ssw60e` | tasks/0863-a-real-place.md |
 | 0863d | **A real place from map data: The far land** | worker | Opus · High | open – after 0863c, 0819; brief later (lead) | tasks/0863-a-real-place.md |
 | 0863e | **A real place from map data: The real sun for a place and a date** | worker | Opus · Medium | **sent back by the train** – built, `claude/quirky-meitner-ixrqe1`: conflict in `states.py`; the session goes on (lead, 24 Dec) | tasks/0863-a-real-place.md |
 | 0863f | **A real place from map data: The Netherlands in detail** | worker | Opus · High | open – after 0863c (0873b, the coast, is done); brief later (lead) | tasks/0863-a-real-place.md |
