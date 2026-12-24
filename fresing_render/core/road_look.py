@@ -484,7 +484,10 @@ def cross_lines(g) -> None:
         ends[(id(f.a), 1)] = ends[(id(f.b), -1)] = mid
 
     def on(a, p):
-        s, o, _a, _n = a.road.locate(np.array([p[0]]), np.array([p[1]]), far=1e9)
+        x, y = np.array([p[0]]), np.array([p[1]])
+        s, o, _a, near = a.road.locate(x, y, far=60.0)      # (it lies beside its arm: not the whole road's length)
+        if not near[0]:
+            s, o, _a, _n = a.road.locate(x, y, far=1e9)
         return a.side * (float(s[0]) - a.sc), a.side * float(o[0])
 
     for a in g.arms:

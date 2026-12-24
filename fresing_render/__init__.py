@@ -299,6 +299,8 @@ def register():
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import place_fetch
     place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
+    from .blender import ops_real_place
+    ops_real_place.register()                # task 0863c: Real place's page: the check picture, its square, the making
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
     from .blender import free_way
@@ -480,6 +482,8 @@ def unregister():
     maker_terrain.unregister()
     from .blender import maker_site, maker_site_view
     maker_site_view.unregister()
+    from .blender import ops_real_place
+    ops_real_place.unregister()              # task 0863c
     from .blender import maker_roads_view
     maker_roads_view.unregister()
     maker_site.unregister()

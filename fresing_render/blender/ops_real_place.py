@@ -1,0 +1,842 @@
+"""The buttons of **Real place…** (task 0863c), a page of its own in the Surroundings maker's Outdoor tab (``ui_real_place``):
+paste a map link, fetch what is there (``place_fetch``, the only file that reaches the network), look at the check picture and
+move its square, make the place (``make_place``) and put the machine on it with a click.
+
+Plain functions do the work (``read_text``, ``fetch``, ``make``, ``put_at`` …): the buttons, the tour, the PC check and the
+tests call the same ones. What is open, the check picture and its square live in memory only (``S``); the project keeps the
+typed text, the size and the choices (``MAKER_FIELDS`` in props.py), nothing is remembered outside it.
+
+**The square on the check picture** is moved with no button first: press inside it and drag, press a corner or a side to make
+it larger or smaller (``frmaker.place_drag`` in the "3D View" keymap; it lets every other press pass).
+"""
+
+from __future__ import annotations
+
+import os
+import threading
+
+import bpy
+import numpy as np
+from bpy.app.handlers import persistent
+from bpy.props import BoolProperty, CollectionProperty, IntProperty, StringProperty
+
+from ..core import geo, place_picture, place_store, units
+from . import make_place as MP
+from . import maker_window
+from . import place_fetch as F
+
+S: dict = {}                       # scene uid -> what the page shows (see ``state``)
+_H: list = []
+_KEYS: list = []
+HANDLE_PX = 9.0
+REACH_PX = 16.0
+
+
+def state(scene) -> dict:
+    """This session's state of the page: ``open``; ``choices`` / ``message`` of the typed place; ``error`` (a sentence);
+    ``pic`` (the check picture), ``kept`` (what was fetched), ``frame`` (its square as dragged), ``view`` (the picture is
+    shown), ``sure`` (what a new Make would replace: asked), ``put`` (the click tool runs)."""
+    return S.setdefault(scene.session_uid, {
+        "open": False, "choices": (), "message": "", "error": "", "pic": None, "tex": None, "kept": None, "frame": None,
+        "view": False, "sure": [], "drawing": False, "saved_view": None, "looked": False})
+
+
+def forget(scene=None) -> None:
+    if scene is None:
+        S.clear()
+    else:
+        S.pop(scene.session_uid, None)
+
+
+# ----------------------------------------------------------------------------------------------- where: the typed place
+
+def at(scene):
+    """The picked spot (lat, lon) or None."""
+    try:
+        lat, lon = (float(v) for v in scene.fresing.maker.place_at.split(","))
+        return lat, lon
+    except ValueError:
+        return None
+
+
+def set_at(scene, lat, lon) -> None:
+    text = f"{float(lat):.6f},{float(lon):.6f}"
+    if scene.fresing.maker.place_at != text:
+        scene.fresing.maker.place_at = text
+
+
+def read_text(scene, text: str | None = None) -> str:
+    """The typed or pasted text read: "ok", "ask" (two ways to read it: ``state["choices"]``) or "no"."""
+    mk, st = scene.fresing.maker, state(scene)
+    if text is not None and mk.place_text != text:
+        mk["place_text"] = text
+    st.update(choices=(), message="", error="", sure=[])
+    if not mk.place_text.strip():
+        mk.place_at = ""
+        return "no"
+    r = geo.read_place(mk.place_text)
+    if r.status == "ok":
+        set_at(scene, r.lat, r.lon)
+        st["message"] = ""
+    else:
+        mk.place_at = ""
+        st["message"] = r.message
+        st["choices"] = tuple(getattr(r, "choices", ()) or ()) if r.status == "ask" else ()
+    return r.status
+
+
+def text_changed(self, context) -> None:
+    scene = self.id_data
+    try:
+        read_text(scene)
+    except Exception as ex:  # noqa: BLE001 – a typed text never breaks the page
+        print("Fresing Render: the place was not read:", ex)
+    maker_window.redraw()
+
+
+def square(scene) -> place_store.Square:
+    """The square typed on the page (``PlaceStoreError`` = one sentence)."""
+    ll = at(scene)
+    if ll is None:
+        raise place_store.PlaceStoreError("Paste a map link or type the coordinates of the place first")
+    mk = scene.fresing.maker
+    return place_store.Square.of(ll[0], ll[1], mk.place_width, mk.place_depth)
+
+
+def set_square(scene, sq) -> None:
+    mk = scene.fresing.maker
+    set_at(scene, sq.lat, sq.lon)
+    for key, v in (("place_width", sq.width), ("place_depth", sq.depth)):
+        if abs(getattr(mk, key) - v) > 0.01:
+            setattr(mk, key, v)
+
+
+# ------------------------------------------------------------------------------------------------------ get: the fetch
+
+def kept(scene):
+    """What was fetched for this scene, None = nothing (read from its folder once a session)."""
+    st = state(scene)
+    if st["kept"] is None and not st["looked"]:
+        st["looked"] = True
+        try:
+            st["kept"] = F.kept(scene)
+        except F.Refused as ex:
+            st["error"] = str(ex)
+    return st["kept"]
+
+
+def fits(scene) -> bool:
+    """What was fetched is the square on the page."""
+    k = state(scene)["kept"]
+    try:
+        return k is not None and k.square == square(scene)
+    except place_store.PlaceStoreError:
+        return False
+
+
+def fetch(scene, agree: bool = False, again: bool = False, on_done=None):
+    """Get what is missing of the square. ``agree`` = the user pressed "Yes, fetch it" under the table."""
+    st = state(scene)
+    st.update(error="", sure=[])
+    try:
+        sq = square(scene)
+        if agree:
+            F.agree()
+        return F.start(scene, sq, again=again, on_done=lambda j: _fetched(j, on_done))
+    except (F.Refused, place_store.PlaceStoreError) as ex:
+        st["error"] = str(ex)
+        return None
+
+
+def _is_cover(path: str) -> bool:
+    """A land-cover file (whole numbers of 8 bits) or heights (everything finer)."""
+    import struct
+    with open(path, "rb") as f:
+        head = f.read(16)
+        if len(head) < 8 or head[:2] not in (b"II", b"MM"):
+            return False
+        e = "<" if head[:2] == b"II" else ">"
+        big = struct.unpack(e + "H", head[2:4])[0] == 43
+        f.seek(struct.unpack(e + ("Q" if big else "I"), head[8:16] if big else head[4:8])[0])
+        n = struct.unpack(e + ("Q" if big else "H"), f.read(8 if big else 2))[0]
+        for _ in range(min(n, 200)):
+            row = f.read(20 if big else 12)
+            if len(row) < 12:
+                return False
+            if struct.unpack(e + "H", row[:2])[0] == 258:
+                return struct.unpack(e + "H", row[12:14] if big else row[8:10])[0] == 8
+    return False
+
+
+def from_files(scene, paths, metres: bool = False, on_done=None):
+    """"From files…": a map (.osm, a saved answer) and GeoTIFFs of heights and land cover, told apart by what is in them."""
+    st = state(scene)
+    st.update(error="", sure=[])
+    maps = [p for p in paths if not p.lower().endswith((".tif", ".tiff"))]
+    tifs = [p for p in paths if p.lower().endswith((".tif", ".tiff"))]
+    try:
+        if len(maps) != 1:
+            raise F.Refused("Pick one map file (.osm or .json), and with it the height and land cover files (.tif) if you have them"
+                            if not maps else "Pick one map file only: two maps cannot be put together")
+        cover = [p for p in tifs if _is_cover(p)]
+        st["files"] = list(paths)
+        return F.from_files(scene, square(scene), maps[0], [p for p in tifs if p not in cover], cover, metres=metres,
+                            on_done=lambda j: _fetched(j, on_done))
+    except (F.Refused, place_store.PlaceStoreError, OSError) as ex:
+        st["error"] = str(ex)
+        return None
+
+
+def _fetched(j, then=None) -> None:
+    scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
+    if scene is None:
+        return
+    st = state(scene)
+    st.update(kept=j.kept, looked=True)
+    show_picture(scene)
+    if not bpy.app.background:
+        from . import ops_panels
+        ops_panels.undo_step("Real place fetched")
+    if then:
+        then(j)
+
+
+# ------------------------------------------------------------------------------------------------- the check picture
+
+def show_picture(scene, wait: bool | None = None) -> None:
+    """Draw the check picture of what was fetched and show it in the maker's view (from above)."""
+    st, k = state(scene), kept(scene)
+    if k is None:
+        return
+    st["frame"] = place_picture.Frame(0.0, 0.0, k.square.width, k.square.depth)
+    if st["pic"] is not None and st["pic"].square == k.square:
+        _look(scene)
+        return
+    st.update(drawing=True, pic=None, tex=None)
+    out: list = []
+
+    def work():
+        try:
+            out.append(place_picture.draw(k.map, k.square))
+        except Exception as ex:  # noqa: BLE001 – said on the page
+            out.append(ex)
+
+    uid = scene.session_uid
+
+    def done():
+        s = next((x for x in bpy.data.scenes if x.session_uid == uid), None)
+        if s is None or state(s)["kept"] is not k:
+            return None
+        if not out:
+            return 0.05
+        st["drawing"] = False
+        if isinstance(out[0], Exception):
+            st["error"] = f"The check picture could not be drawn ({out[0]})"
+        else:
+            st["pic"] = out[0]
+            _look(s)
+        maker_window.redraw()
+        return None
+
+    if bpy.app.background if wait is None else wait:
+        work()
+        done()
+        return
+    threading.Thread(target=work, name="FR check picture", daemon=True).start()
+    bpy.app.timers.register(done, first_interval=0.05)
+
+
+def _region_3d():
+    area = maker_window.area_of(maker_window.window())
+    return (None, None) if area is None else (area, area.spaces.active.region_3d)
+
+
+def _look(scene) -> None:
+    from mathutils import Quaternion, Vector
+    st = state(scene)
+    st["view"] = True
+    area, rv = _region_3d()
+    if rv is None or st["pic"] is None:
+        return
+    if st["saved_view"] is None:
+        st["saved_view"] = dict(p=rv.view_perspective, d=rv.view_distance, l=rv.view_location.copy(), r=rv.view_rotation.copy())
+    x0, y0, x1, y1 = st["pic"].rect
+    reg = maker_window.view_region(area)
+    rw, rh = max(1.0, reg.width), max(1.0, reg.height)
+    need = max((x1 - x0) * max(1.0, rh / rw), (y1 - y0) * max(1.0, rw / rh))
+    rv.view_perspective = "ORTHO"
+    rv.view_rotation = Quaternion((1.0, 0.0, 0.0, 0.0))
+    rv.view_location = Vector(((x0 + x1) / 2, (y0 + y1) / 2, 0.0))
+    rv.view_distance = max(2.0, need * 1.15 / 1.44)
+    maker_window.redraw()
+
+
+def hide_picture(scene) -> None:
+    st = state(scene)
+    st["view"] = False
+    was, st["saved_view"] = st["saved_view"], None
+    _area, rv = _region_3d()
+    if was is not None and rv is not None:
+        rv.view_perspective, rv.view_distance, rv.view_location, rv.view_rotation = was["p"], was["d"], was["l"], was["r"]
+    maker_window.redraw()
+
+
+def shown(scene) -> bool:
+    st = S.get(scene.session_uid)
+    return bool(st and st["view"] and st["pic"] is not None and st["open"])
+
+
+def drag(scene, what: str, start, dx: float, dy: float) -> None:
+    """One mouse step of a drag of the square (``start`` = its frame when the drag began)."""
+    st = state(scene)
+    st["frame"] = place_picture.moved(start, what, dx, dy)
+
+
+def drop(scene) -> str:
+    """The dragged square becomes the page's; returns why not ("" = done)."""
+    st = state(scene)
+    f, pic = st["frame"], st["pic"]
+    try:
+        sq = f.square(pic.square) if (f.x, f.y) != (0.0, 0.0) else place_store.Square.of(
+            pic.square.lat, pic.square.lon, f.width, f.depth)
+    except place_store.PlaceStoreError as ex:
+        st["frame"] = place_picture.Frame(0.0, 0.0, pic.square.width, pic.square.depth)
+        return str(ex)
+    set_square(scene, sq)
+    st["sure"] = []
+    return ""
+
+
+# ------------------------------------------------------------------------------------------------------------- make
+
+def country(scene):
+    c = scene.fresing.maker.place_country
+    return None if c == "AUTO" else "" if c == "PLAIN" else c
+
+
+def replaces(scene) -> list:
+    """What a new Make would take away that the user made or changed, in words."""
+    if MP.stands(scene):
+        return MP.changes(scene)
+    return MP.own_things(scene)
+
+
+def make(scene, sure: bool = False, on_done=None):
+    """Make the fetched place. When the user has work that would go, nothing starts and ``state["sure"]`` names it: the page
+    asks; ``sure=True`` = replace it."""
+    st = state(scene)
+    st.update(error="", sure=[])
+    k = kept(scene)
+    if k is None:
+        st["error"] = "Get the map first"
+        return None
+    if not sure and (rows := replaces(scene)):
+        st["sure"] = rows
+        return None
+    try:
+        return MP.start(scene, k.make, k.square, country(scene), None, lambda j: _made(j, on_done))
+    except MP.PlaceRefused as ex:
+        st["error"] = str(ex)
+        return None
+
+
+def _made(j, then=None) -> None:
+    scene = next((s for s in bpy.data.scenes if s.session_uid == j.scene_uid), None)
+    if scene is None:
+        return
+    if not bpy.app.background:
+        from . import ops_maker_terrain, ops_panels
+        hide_picture(scene)
+        if maker_window.window() is not None:
+            ops_maker_terrain.frame_on_terrain(scene)
+        ops_panels.undo_step("Make the real place")
+        maker_window.say("The place is made: " + j.result["words"])
+    if then:
+        then(j)
+
+
+# --------------------------------------------------------------------------------------------- put the machine there
+
+def machines(scene) -> list:
+    from . import maker_terrain
+    return maker_terrain._roots(scene)
+
+
+def put_at(scene, x: float, y: float) -> str:
+    """The machine's middle at (x, y) on the ground, level or with the slope as picked on the page; what it stands on."""
+    return MP.put_machine(scene, machines(scene), (x, y), scene.fresing.maker.place_stand == "SLOPE")
+
+
+def credit_lines(scene) -> list:
+    try:
+        return F.credits(scene)
+    except Exception:  # noqa: BLE001 – a folder that is gone is said on its own line
+        return []
+
+
+# -------------------------------------------------------------------------------------------------------- the operators
+
+class _Op:
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None
+
+
+class FRESING_OT_place_page(_Op, bpy.types.Operator):
+    """A real place in the world as the ground round the machine: paste a link from a map, and its ground, streets, water, trees and buildings are made. Opens its own page here; Back brings you to the Outdoor steps"""
+    bl_idname = "fresing.place_page"
+    bl_label = "Real place…"
+    on: BoolProperty(default=True, options={"HIDDEN", "SKIP_SAVE"}, description="Open the page, or go back")
+
+    @classmethod
+    def description(cls, context, properties):
+        return " ".join(cls.__doc__.split()) if properties.on else "Back to the Outdoor tab's steps: everything a place made can be changed there"
+
+    def execute(self, context):
+        st = state(context.scene)
+        st["open"] = self.on
+        if not self.on:
+            hide_picture(context.scene)
+        elif kept(context.scene) is not None and not MP.stands(context.scene):
+            show_picture(context.scene)
+        maker_window.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_paste(_Op, bpy.types.Operator):
+    """Takes the link or the coordinates you copied. In your browser: open a map, click the spot, copy the address of the page, then press this"""
+    bl_idname = "fresing.place_paste"
+    bl_label = "Paste"
+    bl_options = {"UNDO", "INTERNAL"}
+
+    def execute(self, context):
+        text = " ".join((context.window_manager.clipboard or "").split())[:600]
+        if not text:
+            self.report({"WARNING"}, "Nothing was copied: copy a map link first")
+            return {"CANCELLED"}
+        if read_text(context.scene, text) == "no":
+            self.report({"WARNING"}, state(context.scene)["message"])
+        maker_window.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_choose(_Op, bpy.types.Operator):
+    """The two numbers can be read both ways round: this is the place you mean"""
+    bl_idname = "fresing.place_choose"
+    bl_label = "This place"
+    bl_options = {"UNDO", "INTERNAL"}
+    index: IntProperty(options={"HIDDEN"}, description="Which of the two")
+
+    def execute(self, context):
+        st = state(context.scene)
+        if not 0 <= self.index < len(st["choices"]):
+            return {"CANCELLED"}
+        set_at(context.scene, *st["choices"][self.index][:2])
+        st.update(choices=(), message="")
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_get(_Op, bpy.types.Operator):
+    """Gets the map, the heights and the land cover of this square from the servers in the list. Only what is missing is asked for; the files are kept beside your project"""
+    bl_idname = "fresing.place_get"
+    bl_label = "Get the map"
+    agree: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, description="The list was agreed to")
+    again: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, description="Ask the servers again although it is there")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.agree:
+            return ("Sends the square's corners to the servers in the list above and nothing else. The app remembers this yes "
+                    "on this PC; it asks again when a server is added")
+        return " ".join(cls.__doc__.split())
+
+    def execute(self, context):
+        if fetch(context.scene, self.agree, self.again) is None:
+            self.report({"WARNING"}, state(context.scene)["error"])
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_files(_Op, bpy.types.Operator):
+    """Makes the place from files you have: one map (.osm, or an answer you saved) and, when you have them, GeoTIFFs with heights and land cover. Works without a network. Select them all at once"""
+    bl_idname = "fresing.place_files"
+    bl_label = "From files…"
+    filepath: StringProperty(subtype="FILE_PATH", options={"HIDDEN", "SKIP_SAVE"}, description="The map file")
+    directory: StringProperty(subtype="DIR_PATH", options={"HIDDEN", "SKIP_SAVE"}, description="Its folder")
+    files: CollectionProperty(type=bpy.types.OperatorFileListElement, options={"HIDDEN", "SKIP_SAVE"},
+                              description="The files picked")
+    filter_glob: StringProperty(default="*.osm;*.json;*.gz;*.xml;*.tif;*.tiff", options={"HIDDEN"}, description="What is shown")
+    metres: BoolProperty(name="The heights are metres", options={"SKIP_SAVE"},
+                         description="Tick it when the app asked whether the height file is in metres and it is")
+
+    def invoke(self, context, event):
+        try:
+            square(context.scene)
+        except place_store.PlaceStoreError as ex:
+            self.report({"WARNING"}, str(ex))
+            return {"CANCELLED"}
+        context.window_manager.fileselect_add(self)
+        return {"RUNNING_MODAL"}
+
+    def execute(self, context):
+        paths = [os.path.join(self.directory, f.name) for f in self.files if f.name] or ([self.filepath] if self.filepath else [])
+        if from_files(context.scene, paths, self.metres) is None:
+            self.report({"WARNING"}, state(context.scene)["error"])
+            return {"CANCELLED"}
+        maker_window.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_metres(_Op, bpy.types.Operator):
+    """The height file does not say its unit: yes, its numbers are metres. Reads the same files again"""
+    bl_idname = "fresing.place_metres"
+    bl_label = "Yes, metres"
+
+    def execute(self, context):
+        if from_files(context.scene, state(context.scene).get("files") or [], True) is None:
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_cancel(_Op, bpy.types.Operator):
+    """Stops at once. What was fetched before stays, and nothing in the project changes"""
+    bl_idname = "fresing.place_cancel"
+    bl_label = "Cancel"
+
+    def execute(self, context):
+        if not (F.cancel() if F.busy() else MP.cancel()):
+            return {"CANCELLED"}
+        maker_window.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_picture(_Op, bpy.types.Operator):
+    """Shows the map that was fetched, from above, with your square – or puts the 3D view back. Drag the square to move it, a corner or a side to make it larger or smaller"""
+    bl_idname = "fresing.place_picture"
+    bl_label = "Check picture"
+
+    def execute(self, context):
+        if shown(context.scene):
+            hide_picture(context.scene)
+        else:
+            show_picture(context.scene)
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_make(_Op, bpy.types.Operator):
+    """Makes the place: ground, paint, plants, water, streets with their crossings, buildings and the sea. A bar shows how far it is; Cancel leaves everything as it was. Ctrl+Z takes the whole place away again"""
+    bl_idname = "fresing.place_make"
+    bl_label = "Make this place"
+    sure: BoolProperty(options={"HIDDEN", "SKIP_SAVE"}, description="Replace what was changed")
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.sure:
+            return "Makes the place anew: what you changed by hand in it goes (Ctrl+Z brings it back)"
+        return " ".join(cls.__doc__.split())
+
+    def execute(self, context):
+        st = state(context.scene)
+        if make(context.scene, self.sure) is None:
+            if st["error"]:
+                self.report({"WARNING"}, st["error"])
+            maker_window.redraw()
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_keep(_Op, bpy.types.Operator):
+    """Leaves everything as it is: nothing is made"""
+    bl_idname = "fresing.place_keep"
+    bl_label = "Keep it"
+
+    def execute(self, context):
+        state(context.scene)["sure"] = []
+        return {"FINISHED"}
+
+
+class FRESING_OT_place_put(_Op, bpy.types.Operator):
+    """Puts the machine on the ground where you click in the view: its middle comes there and its lowest parts stand on the ground. Click again to move it; Esc ends"""
+    bl_idname = "fresing.place_put"
+    bl_label = "Click where the machine goes"
+    RUNNING = {"op": None}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None
+
+    def invoke(self, context, event):
+        scene = context.scene
+        area = maker_window.area_of(maker_window.window())
+        if not machines(scene):
+            self.report({"WARNING"}, "There is no machine in this project yet: import one first")
+            return {"CANCELLED"}
+        if area is None or not MP.stands(scene):
+            self.report({"WARNING"}, "Make the place first")
+            return {"CANCELLED"}
+        if self.RUNNING["op"] is not None:
+            return {"CANCELLED"}
+        self._area, self._scene = area, scene
+        self.RUNNING["op"] = True
+        hide_picture(scene)
+        maker_window.say("Click on the ground where the machine goes · Esc ends")
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def _over(self) -> set:
+        self.RUNNING["op"] = None
+        maker_window.done()
+        return {"FINISHED"}
+
+    def cancel(self, context):
+        self.RUNNING["op"] = None
+
+    def modal(self, context, event):
+        from . import ops_maker_terrain, ops_panels
+        try:
+            if maker_window.window() is None or not self._area.spaces or context.scene != self._scene:
+                return self._over()
+        except ReferenceError:
+            return self._over()
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            return self._over()
+        if event.type != "LEFTMOUSE" or event.value != "PRESS":
+            return {"PASS_THROUGH"}
+        ray = ray_at(self._area, event)
+        if ray is None:
+            return {"PASS_THROUGH"}
+        t = ops_maker_terrain.terrain(self._scene)
+        hit = t.ray(*ray) if t is not None else None
+        if hit is None:
+            maker_window.say("Click on the ground of the place · Esc ends", bad=True)
+            return {"RUNNING_MODAL"}
+        try:
+            words = put_at(self._scene, hit[0], hit[1])
+        except Exception as ex:  # noqa: BLE001 – said, the tool goes on
+            maker_window.say(str(ex), bad=True)
+            return {"RUNNING_MODAL"}
+        ops_panels.undo_step("Put the machine there")
+        maker_window.say(f"{words} · click again to move it · Esc ends")
+        return {"RUNNING_MODAL"}
+
+
+def ray_at(area, event):
+    """(start, direction) of the view's ray under the mouse; None over the page and outside the view."""
+    from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
+    region = maker_window.view_region(area)
+    if region is None:
+        return None
+    x, y = event.mouse_x - region.x, event.mouse_y - region.y
+    if not (0 <= x < region.width and 0 <= y < region.height):
+        return None
+    tools = next((r for r in area.regions if r.type == "TOOLS"), None)
+    if tools is not None and tools.width > 1 and tools.x <= event.mouse_x < tools.x + tools.width \
+            and tools.y <= event.mouse_y < tools.y + tools.height:
+        return None
+    rv = area.spaces.active.region_3d
+    return (tuple(region_2d_to_origin_3d(region, rv, (x, y))), tuple(region_2d_to_vector_3d(region, rv, (x, y))))
+
+
+def _floor(area, event):
+    """(x, y, metres per pixel) on the picture under the mouse."""
+    ray = ray_at(area, event)
+    if ray is None or abs(ray[1][2]) < 1e-6:
+        return None
+    (ox, oy, oz), (dx, dy, dz) = ray
+    k = -oz / dz
+    region, rv = maker_window.view_region(area), area.spaces.active.region_3d
+    from bpy_extras.view3d_utils import region_2d_to_origin_3d
+    a, b = (region_2d_to_origin_3d(region, rv, (p, 10)) for p in (10, 110))
+    return ox + k * dx, oy + k * dy, max((b - a).length / 100.0, 1e-6)
+
+
+class FRMAKER_OT_place_drag(bpy.types.Operator):
+    """The check picture: drag the square to move it, a corner or a side to make it larger or smaller"""
+    bl_idname = "frmaker.place_drag"
+    bl_label = "Check picture: move the square"
+    bl_options = set()
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and maker_window.is_view(context) and shown(context.scene) \
+            and not F.busy() and not MP.busy()
+
+    def invoke(self, context, event):
+        st = state(context.scene)
+        f = _floor(context.area, event)
+        what = place_picture.grab(st["frame"], f[0], f[1], REACH_PX * f[2]) if f is not None else ""
+        if not what:
+            return {"PASS_THROUGH"}
+        self._area, self._scene, self._what, self._from, self._start = context.area, context.scene, what, f[:2], st["frame"]
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        st = S.get(self._scene.session_uid) if context.scene == self._scene else None
+        if st is None or st["pic"] is None or st["frame"] is None:
+            return {"CANCELLED"}
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            st["frame"] = self._start
+            maker_window.redraw()
+            return {"CANCELLED"}
+        if event.type in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}:
+            f = _floor(self._area, event)
+            if f is not None:
+                drag(self._scene, self._what, self._start, f[0] - self._from[0], f[1] - self._from[1])
+                maker_window.redraw()
+        elif event.type == "LEFTMOUSE" and event.value == "RELEASE":
+            if st["frame"] != self._start:
+                why = drop(self._scene)
+                if why:
+                    maker_window.say(why, bad=True)
+                else:
+                    from . import ops_panels
+                    ops_panels.undo_step("Move the square")
+            maker_window.redraw()
+            return {"FINISHED"}
+        return {"RUNNING_MODAL"}
+
+
+# -------------------------------------------------------------------------------------------------------- the drawing
+
+def _texture(pic):
+    import gpu
+    data = np.ascontiguousarray(pic.pixels, np.float32).ravel() / 255.0
+    return gpu.types.GPUTexture((pic.pixels.shape[1], pic.pixels.shape[0]), format="RGBA8",
+                                data=gpu.types.Buffer("FLOAT", data.size, data))
+
+
+def draw_view() -> None:
+    ctx = bpy.context
+    scene = ctx.scene
+    if scene is None or not shown(scene) or not maker_window.is_view(ctx):
+        return
+    import gpu
+    from gpu_extras.batch import batch_for_shader
+
+    from . import ui_colours
+    st = state(scene)
+    pic, f = st["pic"], st["frame"]
+    if st["tex"] is None:
+        st["tex"] = _texture(pic)
+    x0, y0, x1, y1 = pic.rect
+    gpu.state.depth_test_set("NONE")
+    gpu.state.blend_set("ALPHA")
+    flat = gpu.shader.from_builtin("UNIFORM_COLOR")
+
+    def area(a, b, c, d, colour):
+        flat.uniform_float("color", colour)
+        batch_for_shader(flat, "TRI_FAN", {"pos": [(a, b, 0.0), (c, b, 0.0), (c, d, 0.0), (a, d, 0.0)]}).draw(flat)
+
+    far = 60.0 * max(x1 - x0, y1 - y0)
+    paper = tuple(v / 255.0 for v in place_picture.PAPER)
+    area(-far, -far, far, far, (*paper, 1.0))
+    sh = gpu.shader.from_builtin("IMAGE")
+    sh.uniform_sampler("image", st["tex"])
+    batch_for_shader(sh, "TRI_FAN", {"pos": [(x0, y0, 0.0), (x1, y0, 0.0), (x1, y1, 0.0), (x0, y1, 0.0)],
+                                     "texCoord": [(0, 0), (1, 0), (1, 1), (0, 1)]}).draw(sh)
+    a, b, c, d = f.rect
+    dim = (0.10, 0.10, 0.12, 0.34)                       # what lies outside the square, darker (the map is light in any theme)
+    area(-far, -far, far, b, dim)
+    area(-far, d, far, far, dim)
+    area(-far, b, a, d, dim)
+    area(c, b, far, d, dim)
+    accent = (*tuple(ui_colours.palette().app.floats("fill"))[:3], 1.0)
+    rv = ctx.region_data
+    px = rv.view_distance * 1.44 / max(ctx.region.width, ctx.region.height, 1)
+    w = 1.5 * px
+    for r in ((a - w, b - w, c + w, b + w), (a - w, d - w, c + w, d + w), (a - w, b - w, a + w, d + w), (c - w, b - w, c + w, d + w)):
+        area(*r, accent)
+    k = HANDLE_PX * 0.5 * px * 1.6
+    for hx, hy in f.handles().values():
+        area(hx - k, hy - k, hx + k, hy + k, accent)
+        area(hx - 0.55 * k, hy - 0.55 * k, hx + 0.55 * k, hy + 0.55 * k, (1.0, 1.0, 1.0, 1.0))
+    gpu.state.blend_set("NONE")
+
+
+def draw_words() -> None:
+    ctx = bpy.context
+    scene = ctx.scene
+    if scene is None or not shown(scene) or not maker_window.is_view(ctx):
+        return
+    import blf
+    from bpy_extras.view3d_utils import location_3d_to_region_2d
+    f = state(scene)["frame"]
+    a, b, c, d = f.rect
+    text = (0.08, 0.08, 0.10, 1.0)                       # dark words on the light map, in any theme
+    blf.size(0, 13)
+    blf.color(0, *text)
+    blf.enable(0, blf.SHADOW)
+    blf.shadow(0, 5, 1.0, 1.0, 1.0, 0.9)
+    for word, at_, mid in ((units.show(f.width, "distance"), (f.x, b, 0.0), (0.5, -1.7)),
+                           (units.show(f.depth, "distance"), (c, f.y, 0.0), (-0.15, -0.4)), ("N ↑", (f.x, d, 0.0), (0.5, 0.8))):
+        p = location_3d_to_region_2d(ctx.region, ctx.region_data, at_)
+        if p is not None:
+            w, h = blf.dimensions(0, word)
+            blf.position(0, p.x - mid[0] * w + (12 if mid[0] < 0 else 0), p.y + mid[1] * h + (8 if mid[1] > 0 else -4), 0)
+            blf.draw(0, word)
+    blf.disable(0, blf.SHADOW)
+
+
+@persistent
+def _on_load(*_args) -> None:
+    forget()
+    FRESING_OT_place_put.RUNNING["op"] = None
+
+
+@persistent
+def _on_undo(*_args) -> None:
+    """After an undo the fetched place may be another: read again when the page asks."""
+    for uid, st in list(S.items()):
+        s = next((x for x in bpy.data.scenes if x.session_uid == uid), None)
+        if s is None:
+            S.pop(uid, None)
+            continue
+        said = F.said(s)
+        if st["kept"] is not None and (not said or said["square"] != st["kept"].square):
+            st.update(kept=None, looked=False, pic=None, tex=None, view=False)
+
+
+CLASSES = (FRESING_OT_place_page, FRESING_OT_place_paste, FRESING_OT_place_choose, FRESING_OT_place_get, FRESING_OT_place_files,
+           FRESING_OT_place_metres, FRESING_OT_place_cancel, FRESING_OT_place_picture, FRESING_OT_place_make,
+           FRESING_OT_place_keep, FRESING_OT_place_put, FRMAKER_OT_place_drag)
+HANDLERS = (("load_post", _on_load), ("undo_post", _on_undo), ("redo_post", _on_undo))
+
+
+def register():
+    MP.register()
+    for name, fn in HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        if fn not in lst:
+            lst.append(fn)
+    if bpy.app.background:
+        return
+    space = bpy.types.SpaceView3D
+    _H.append(space.draw_handler_add(draw_view, (), "WINDOW", "POST_VIEW"))
+    _H.append(space.draw_handler_add(draw_words, (), "WINDOW", "POST_PIXEL"))
+    kc = bpy.context.window_manager.keyconfigs.addon
+    if kc is not None:
+        km = kc.keymaps.new(name="3D View", space_type="VIEW_3D")
+        _KEYS.append((km, km.keymap_items.new(FRMAKER_OT_place_drag.bl_idname, "LEFTMOUSE", "PRESS", head=True)))
+
+
+def unregister():
+    MP.unregister()
+    while _KEYS:
+        km, kmi = _KEYS.pop()
+        try:
+            km.keymap_items.remove(kmi)
+        except (ReferenceError, RuntimeError):
+            pass
+    while _H:
+        try:
+            bpy.types.SpaceView3D.draw_handler_remove(_H.pop(), "WINDOW")
+        except (ValueError, RuntimeError):
+            pass
+    for name, fn in HANDLERS:
+        lst = getattr(bpy.app.handlers, name)
+        while fn in lst:
+            lst.remove(fn)
+    forget()

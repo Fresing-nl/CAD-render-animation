@@ -1807,7 +1807,13 @@ def _refined(co: list, tris: np.ndarray, longest: float) -> tuple:
             return mid[key]
 
         new, again = [], False
-        for a, b, c in tris:
+        Q, tris = np.array(P), np.asarray(tris, np.int64).reshape(-1, 3)      # (a triangle whose sides are all short stays)
+        side = Q[tris] - Q[np.roll(tris, -1, 1)]
+        todo = (np.hypot(side[..., 0], side[..., 1]) > longest * (1.0 - 1e-9)).any(1).tolist()
+        for (a, b, c), look in zip(tris.tolist(), todo):
+            if not look:
+                new.append((a, b, c))
+                continue
             m = [cut(a, b), cut(b, c), cut(c, a)]
             n = sum(x is not None for x in m)
             if n == 0:

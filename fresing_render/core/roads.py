@@ -1772,16 +1772,17 @@ def mesh(road: Road, others=(), t: T.Terrain | None = None) -> dict | None:
             inn = (S[:, j] > g0) & (S[:, j] < g1)
             S[:, j] = np.where(inn, np.where(S[:, j] < mid, g0, g1), S[:, j])
     for j, (o, _mat) in enumerate(cols):
-        sj = S[:, j]
-        oo = np.full(n, o)
-        z = road.section(sj, oo)
-        if road.kerb_h > 0 and abs(abs(o) - h) < 1e-9:      # the kerb face's foot: the gutter
-            z = road.section(sj, np.full(n, np.sign(o) * h))
-        P = road.place(sj, oo)
+        P = road.place(S[:, j], np.full(n, o))
         V[:, j, 0] = P[:, 0]
         V[:, j, 1] = P[:, 1]
-        if t is not None:
-            z = t.height_fine(V[:, j, 0], V[:, j, 1])
+    ground = t.height_fine(V[:, :, 0], V[:, :, 1]) if t is not None else None     # (all columns at once: a town has
+    for j, (o, _mat) in enumerate(cols):                                          # hundreds of stamps to ask)
+        sj = S[:, j]
+        if t is None:                                       # (the kerb face's foot: the gutter)
+            foot = road.kerb_h > 0 and abs(abs(o) - h) < 1e-9
+            z = road.section(sj, np.full(n, np.sign(o) * h if foot else o))
+        else:
+            z = ground[:, j]
             if mg[j] and abs(o) <= h + 2 * KERB_LIP:      # the kerb face's top in a mouth: on the side road's surface
                 inn = np.zeros(n, bool)                   # (read 2 cm out: the main road's edge is its own)
                 for g0, g1 in mg[j]:

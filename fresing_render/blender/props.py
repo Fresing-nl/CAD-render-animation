@@ -7611,6 +7611,11 @@ def _jn(setting, default):
     return {"get": get, "set": put}
 
 
+def _place_text_changed(self, context):
+    from . import ops_real_place
+    ops_real_place.text_changed(self, context)
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
@@ -8204,6 +8209,35 @@ class FRMaker(bpy.types.PropertyGroup):
         items=[("CONCRETE", "Concrete", "Concrete slabs with joints every 4 m", 0),
                ("ASPHALT", "Asphalt", "Dark asphalt", 1),
                ("GRAVEL", "Gravel", "Gravel on the ground: painted, no slab", 2)])
+    # ---- task 0863c: Real place… (blender/ops_real_place.py) ----
+    place_text: StringProperty(
+        name="Place", default="", update=_place_text_changed,
+        description="Where the place is: a link copied from OpenStreetMap, Google Maps, Bing or Apple Maps, or coordinates "
+                    "such as 53.5373 N 9.918 E. It is read here; nothing is sent")
+    place_at: StringProperty(
+        name="Picked spot", default="", options={"HIDDEN"}, description="The spot that was read: latitude, longitude")
+    place_width: FloatProperty(
+        name="Width", default=500.0, min=50.0, max=12000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How far the place reaches from west to east. From 2 km on the ground is coarser and it takes minutes to "
+                    "make. Easier: drag the sides on the check picture")
+    place_depth: FloatProperty(
+        name="Depth", default=500.0, min=50.0, max=12000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How far the place reaches from south to north. Easier: drag the sides on the check picture")
+    place_country: EnumProperty(
+        name="Crossings", default="AUTO",
+        description="How crossings and roundabouts look where streets meet. Each can be changed afterwards in step Roads",
+        items=[("AUTO", "By the place", "Dutch crossings in the Netherlands, plain ones elsewhere", 0),
+               ("PLAIN", "Plain", "Corners and stop lines, no country's own markings", 1),
+               ("NL", "Netherlands", "Red cycle paths and shark's teeth", 2),
+               ("DE", "Germany", "Block give-way lines", 3),
+               ("GB", "United Kingdom", "Traffic on the left", 4),
+               ("FR", "France", "Block give-way lines, red lorry strip", 5),
+               ("US", "United States", "Stop lines all round, wide corners", 6)])
+    place_stand: EnumProperty(
+        name="The machine stands", default="LEVEL",
+        description="How the machine stands on ground that is not flat",
+        items=[("LEVEL", "Level", "Upright, on its lowest parts", 0),
+               ("SLOPE", "With the slope", "Leaning with the ground, resting on at least three places", 1)])
 
 
 def _camera_index_get(self):
@@ -9206,6 +9240,7 @@ _uf.twins(FRSea, "distance", "m", "hs", "swell_hs", "swell2_hs")
 _uf.twin(FRSea, "from_deg", "angle", "°")
 _uf.twins(FRShipLook, "distance", "m", "length")
 _uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
+_uf.twins(FRMaker, "distance", None, "place_width", "place_depth")
 _uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
 _uf.twins(FRMaker, "distance", None, "water_level", "water_depth", "water_width", "water_berm")   # task 0631c
 _uf.twins(FRMaker, "distance", None, "site_level", "site_x", "site_y")   # task 0630b

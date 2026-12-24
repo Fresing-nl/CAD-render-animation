@@ -1,0 +1,238 @@
+"""**Real place…** on the Outdoor tab (task 0863c): a page of its own in the Surroundings maker, opened from step 1.
+
+Top to bottom: **1 Where** (link or coordinates, Paste, the size and one line with what it takes), **2 Get the map** (what goes
+where, until the user said yes; then one button, or the reason why not; From files…), **3 Check** (the check picture; the square
+is dragged in the view), **4 Make** (the crossings' country, Make, the bar with Cancel, what a new Make would replace),
+**5 The machine** (level or with the slope, then a click), and the folds "What is not there" and "Credits".
+
+The page stays still: every state sits on a row that is always drawn. Long texts wrap.
+"""
+
+from __future__ import annotations
+
+from ..core import place_picture, place_store
+from . import make_place as MP
+from . import ops_real_place as OP
+from . import place_fetch as F
+from . import units_fields as UF
+
+
+def _box_title(col, number, title, state=""):
+    from .ui_maker import _box_title as bt
+    bt(col, number, title, state)
+
+
+def is_open(scene) -> bool:
+    st = OP.S.get(scene.session_uid)
+    return bool(st and st["open"])
+
+
+def draw_line(col, context) -> None:
+    """The one line in step 1 Ground area."""
+    made = MP.stands(context.scene)
+    col.operator("fresing.place_page", text="Real place…" + (" (made)" if made else ""), icon="WORLD_DATA")
+
+
+def draw(layout, context) -> None:
+    from . import ui
+    scene = context.scene
+    mk, st = scene.fresing.maker, OP.state(scene)
+    row = layout.row()
+    row.operator("fresing.place_page", text="Back to the Outdoor steps", icon="BACK").on = False
+    fetching, making = F.busy(), MP.busy()
+    still = not fetching and not making
+    sq = why = None
+    try:
+        sq = OP.square(scene)
+    except place_store.PlaceStoreError as ex:
+        why = str(ex)
+    _where(layout.box().column(), context, ui, mk, st, sq, why, still)
+    got = OP.kept(scene) if sq is not None else None
+    same = got is not None and got.square == sq
+    _get(layout.box().column(), context, ui, st, sq, got, same, fetching, making)
+    _check(layout.box().column(), context, ui, st, got, same, still)
+    _make(layout.box().column(), context, ui, mk, st, got, same, making, fetching)
+    _machine(layout.box().column(), context, ui, mk, still)
+    _notes(layout, context, ui, st, got)
+
+
+def _where(col, context, ui, mk, st, sq, why, still) -> None:
+    from ..core import geo
+    ll = OP.at(context.scene)
+    _box_title(col, "1", "Where", geo.in_words(*ll) if ll else "no place yet")
+    col.enabled = still
+    row = col.row(align=True)
+    row.prop(mk, "place_text", text="", placeholder="Map link or 53.5373 N 9.918 E")
+    row.operator("fresing.place_paste", text="", icon="PASTEDOWN")
+    if st["choices"]:
+        ui.wrap(col, context, st["message"], icon="QUESTION")
+        for i, c in enumerate(st["choices"]):
+            col.operator("fresing.place_choose", text=geo.in_words(*c[:2])).index = i
+    elif st["message"] and not ll:
+        ui.wrap(col, context, st["message"], icon="ERROR")
+    else:
+        ui.hint(col, context, "In your browser: open a map, click the spot, copy the page's address and press the paste button.")
+    row = col.row(align=True)
+    UF.prop(row, mk, "place_width")
+    UF.prop(row, mk, "place_depth")
+    if sq is None:
+        ui.hint(col, context, why if ll else "Then: how large the square round it is.")
+        return
+    e = place_store.expect(sq)
+    ui.wrap(col, context, e.words, icon="ERROR" if e.level == "warning" else "NONE")
+
+
+def _progress(col, words: str, share: float) -> None:
+    col.progress(factor=min(max(float(share), 0.0), 1.0), type="BAR", text=words)
+    col.operator("fresing.place_cancel", icon="CANCEL")
+
+
+def _get(col, context, ui, st, sq, got, same, fetching, making) -> None:
+    state = "fetching" if fetching else "there" if same else "another square" if got is not None else "not yet"
+    _box_title(col, "2", "Get the map", state)
+    j = F.job()
+    if fetching:
+        _progress(col, j.words, j.share)
+        return
+    col.enabled = not making
+    if sq is None:
+        ui.hint(col, context, "First pick the place.")
+        return
+    q = F.question(sq)
+    if same:
+        ui.hint(col, context, "The map, heights and land cover of this square are kept beside your project." if got.heights is not None
+                else "The map of this square is kept beside your project. Heights were not found: the ground is level.")
+        row = col.row(align=True)
+        sub = row.row(align=True)
+        sub.enabled = not q["off"] and not q["ask"]
+        sub.operator("fresing.place_get", text="Get it again", icon="FILE_REFRESH").again = True
+        row.operator("fresing.place_files", icon="FILE_FOLDER")
+        _error(col, context, ui, st, j)
+        return
+    if q["off"]:
+        ui.wrap(col, context, q["off"], icon="INFO")
+        if not F._online():
+            from . import online
+            online.draw(col, context)
+        col.operator("fresing.place_files", icon="FILE_FOLDER")
+        _error(col, context, ui, st, j)
+        return
+    if q["ask"]:
+        ui.wrap(col, context, "Nothing was sent yet. To make this place the app asks these servers:")
+        for r in q["rows"]:
+            b = col.box().column(align=True)
+            ui.wrap(b, context, r["title"], icon="URL")
+            ui.hint(b, context, f"Sends {r['sends']} to {r['to']}. {r['why']}")
+        ui.hint(col, context, str(q["never"]))
+        ui.primary(col, "fresing.place_get", "Yes, fetch it", "IMPORT").agree = True
+    else:
+        ui.primary(col, "fresing.place_get", "Get what is missing" if got is not None else "Get the map", "IMPORT")
+    col.operator("fresing.place_files", icon="FILE_FOLDER")
+    _error(col, context, ui, st, j)
+
+
+def _error(col, context, ui, st, j) -> None:
+    """The last fetch's fault, or a refusal."""
+    text = st["error"] or (j.error if j is not None and j.state in ("failed", "cancelled") and j.scene_uid
+                           == context.scene.session_uid else "")
+    if text:
+        ui.wrap(col, context, text, icon="ERROR", alert=True)
+        if j is not None and j.state == "failed" and getattr(j, "ask_metres", False):
+            col.operator("fresing.place_metres", icon="CHECKMARK")
+    elif j is not None and j.state == "done" and j.note:
+        ui.hint(col, context, j.note)
+
+
+def _check(col, context, ui, st, got, same, still) -> None:
+    _box_title(col, "3", "Is this the spot?", "")
+    if got is None:
+        ui.hint(col, context, "The map shows here before anything is made.")
+        return
+    on = OP.shown(context.scene)
+    row = col.row()
+    row.enabled = still
+    row.operator("fresing.place_picture", text="Drawing the map…" if st["drawing"] else "Back to 3D" if on else "Show the map",
+                 icon="WORLD", depress=on)
+    pic = st["pic"]
+    if pic is None:
+        return
+    ui.wrap(col, context, pic.words())
+    if on:
+        row = col.row(align=True)
+        for name, colour in place_picture.LEGEND:
+            from .ui_maker_outdoor import swatch
+            row.label(text="", **swatch(colour))
+            row.label(text=name)
+        ui.hint(col, context, "Drag the square to move it, a corner or a side to size it." if same else
+                "The square was moved: press Get what is missing above.")
+
+
+def _make(col, context, ui, mk, st, got, same, making, fetching) -> None:
+    scene = context.scene
+    made = MP.made(scene) if MP.stands(scene) else {}
+    _box_title(col, "4", "Make", "being made" if making else "made" if made else "")
+    if making:
+        j = MP.job()
+        _progress(col, j.words, j.share)
+        ui.hint(col, context, "You can go on in the main window. Ctrl+Z and saving wait until it is done." if not j.putting else
+                "Nearly there: the pieces are put down.")
+        return
+    col.enabled = not fetching
+    col.prop(mk, "place_country")
+    if st["sure"]:
+        ui.wrap(col, context, ("You changed " if made else "There is already ") + _and(st["sure"])
+                + (" since it was made. Making it again replaces that." if made else " in this project. The place replaces it."),
+                icon="ERROR", alert=True)
+        row = col.row(align=True)
+        row.operator("fresing.place_make", text="Replace", icon="CHECKMARK").sure = True
+        row.operator("fresing.place_keep", icon="CANCEL")
+        return
+    row = col.row()
+    row.enabled = same
+    ui.primary(row, "fresing.place_make", "Make it again" if made else "Make this place", "WORLD")
+    j = MP.job()
+    if j is not None and j.scene_uid == scene.session_uid and j.state in ("failed", "stopped") and j.error:
+        ui.wrap(col, context, j.error, icon="ERROR", alert=True)
+    elif made:
+        ui.wrap(col, context, made.get("words", ""), icon="CHECKMARK")
+        ui.hint(col, context, "Every piece can be changed: Back, then steps 2 to 8.")
+    elif not same:
+        ui.hint(col, context, "First get the map of this square.")
+
+
+def _and(rows) -> str:
+    return rows[0] if len(rows) == 1 else ", ".join(rows[:-1]) + " and " + rows[-1]
+
+
+def _machine(col, context, ui, mk, still) -> None:
+    scene = context.scene
+    _box_title(col, "5", "The machine", "")
+    if not MP.stands(scene):
+        ui.hint(col, context, "When the place is made: click where the machine goes.")
+        return
+    col.enabled = still
+    col.row(align=True).prop(mk, "place_stand", expand=True)
+    running = OP.FRESING_OT_place_put.RUNNING["op"] is not None
+    row = col.row()
+    row.enabled = bool(OP.machines(scene))
+    row.operator("fresing.place_put", text="Click on the ground · Esc ends" if running else "Click where the machine goes",
+                 icon="RESTRICT_SELECT_OFF", depress=running)
+    if not row.enabled:
+        ui.hint(col, context, "There is no machine in this project yet.")
+
+
+def _notes(layout, context, ui, st, got) -> None:
+    scene = context.scene
+    if MP.stands(scene):
+        notes = MP.made(scene).get("notes") or []
+        body = ui.fold(layout, "fr_place_notes", "What is not there, and what is a guess", icon="INFO", state=str(len(notes)))
+        if body is not None:
+            for n in notes or ["Nothing: everything the map has was made."]:
+                ui.hint(body, context, n[0].upper() + n[1:] + ("" if n.endswith((".", "!", "?")) else "."))
+    if got is not None:
+        body = ui.fold(layout, "fr_place_credits", "Credits", icon="TEXT")
+        if body is not None:
+            ui.hint(body, context, "Whoever shows this place must name its makers. The app writes this in pictures, films and the "
+                                   "3D page by itself:")
+            for line in OP.credit_lines(scene):
+                ui.wrap(body, context, line)
