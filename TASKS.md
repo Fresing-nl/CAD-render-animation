@@ -743,19 +743,18 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629e (same file `core/roads.py`) | tasks/0834-places-keep-together.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – after 0857f (same file `review_motions.py`) | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835f (d and i are done) | tasks/0835-app-and-motion-fixes.md |
-| 0836b | **The vehicle kit: one vehicle from its choices** – set-ups that fit, paint schemes, random from a number | worker | Opus · High | running (23 Dec, branch `claude/gracious-archimedes-jgjw35`); **owner 23 Dec: the principle is OK**, its van and truck are drafts; small addition (designs), then merge `main`, `[full run]`, queue | tasks/0836-vehicles-build.md |
-| 0836c1 | **Truck cabs and tractors, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – after 0836b (**first**) | tasks/0836-vehicles-build.md |
+| 0836c1 | **Truck cabs and tractors, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – can start (**first**) | tasks/0836-vehicles-build.md |
 | 0836c2 | **Truck bodies: two or three designs each** | worker | Opus · High | open – after 0836c1 | tasks/0836-vehicles-build.md |
-| 0836d1 | **Semi-trailers: two designs per kind** | worker | Opus · Medium | open – after 0836b | tasks/0836-vehicles-build.md |
+| 0836d1 | **Semi-trailers: two designs per kind** | worker | Opus · Medium | open – can start | tasks/0836-vehicles-build.md |
 | 0836d2 | **Drawbar trailers, and trailers behind cars and vans** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
-| 0836e1 | **Vans, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – after 0836b (**first**) | tasks/0836-vehicles-build.md |
+| 0836e1 | **Vans, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | open – can start (**first**) | tasks/0836-vehicles-build.md |
 | 0836e2 | **Pickups and SUVs: four designs each** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
 | 0836e3 | **Cars: eight designs** | worker | Opus · High | open – after 0836e1 | tasks/0836-vehicles-build.md |
-| 0836f1 | **Forklifts and telehandlers: seven designs** | worker | Opus · Medium | open – after 0836b | tasks/0836-vehicles-build.md |
+| 0836f1 | **Forklifts and telehandlers: seven designs** | worker | Opus · Medium | open – can start | tasks/0836-vehicles-build.md |
 | 0836f2 | **Port machines: reach stacker, terminal tractor, empty-container handler** | worker | Opus · Medium | open – after 0836f1 | tasks/0836-vehicles-build.md |
 | 0836f3 | **Building site: wheel loader, excavators, dumper, aerial platform** | worker | Opus · High | open – after 0836f1 | tasks/0836-vehicles-build.md |
 | 0836f4 | **Heavy transport: self-propelled modular trailers** | worker | Opus · Medium | open – after 0836d1 | tasks/0836-vehicles-build.md |
-| 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | open – after 0836b; lands after 0836c1 or 0836e1; every design as a picture | tasks/0836-vehicles-build.md |
+| 0836g | **Vehicles in the app: choose, random, change afterwards, many at once** | worker | Opus · Medium | open – can start; lands after 0836c1 or 0836e1; every design as a picture | tasks/0836-vehicles-build.md |
 | 0836h | **Vehicles: line-up, guide, lesson** | worker | Sonnet · Medium | open – after 0836g and the types so far | tasks/0836-vehicles-build.md |
 | 0837a | **Lights on the app's own ships** (owner 22 Dec) – navigation lights by the rules, deck floodlights, lit windows | worker | Opus · Medium | open – after 0842b, 0841 (`blender/surroundings.py`) | tasks/0837-ships-lights-and-paint.md |
 | 0837c | **More ships and boats, drawn from real ones** (owner 22 Dec) | worker | – | split into **0837c1 – 0837c4** (24 Dec): two rounds each, several designs per type to choose from | tasks/0837-ships-lights-and-paint.md |
@@ -888,6 +887,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0836b | **The vehicle kit: one vehicle from its choices** – type, design, cab, body, doors, paint, dirt, lamps as one short text; only what fits is possible, the legal sizes hold; paint as on the road, your company's colours, invented plates; random from a number; three levels of detail, 200 vehicles share 14 shapes (+30 MB); **every type can have several designs** (one file each) and a tool makes the page to choose from; today's van and truck are drafts, not shown; no button yet (0836g); tasks/0836/VEHICLE-API.md, tasks/0836-vehicles-build.md | train |
 | 0847c | **A vehicle rides over the ground on its springs** – every wheel follows a floor, a ramp, a deck, imported ground or the terrain; the nose dips when it brakes, the body leans out of bends and comes to rest; Load, Soft – Firm, Lean; standing still it does not tremble; wheels within 11 mm of the ground, 45 mm at worst; 1 km in 6 – 8 s; the wheels' turning is 0847g; tasks/0847-vehicles-on-their-wheels.md | train |
 | 0873b | **The real Dutch coast, no Blender** – land every 0.5 m and sea bed every 20 m as one ground without a step, from open data; harbour walls upright, gaps filled and said, average tides of 33 gauges; 1 km² = ~2 MB to fetch, 1.9 s; tried on three real squares; nothing in the app yet (0863b, c); tasks/0873/COAST-NL.md, tasks/0873-dutch-coast.md | no version |
 | 0867 | **Two tests that turn other tasks' runs red** – `tourui` makes three small sets (476 → 62 s), the hover speed test is steady, the sling test file takes a third less time; a slow hang solver in the app is reported; tasks/0867-two-tests-that-stop-others.md | 0.2.660 |
