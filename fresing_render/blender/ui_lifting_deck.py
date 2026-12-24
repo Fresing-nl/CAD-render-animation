@@ -22,7 +22,7 @@ def draw(layout, context, scene, c) -> None:
     row = layout.row()
     why = LDK.state(scene, c)
     row.alert = bool(why)
-    row.label(text=LDK.words(scene, c) + (f" – {why}" if why else ""), icon="ERROR" if why else "DRIVER_ROTATIONAL_DIFFERENCE")
+    row.label(text=f"{ut.deg(D.turn(LDK.angle(scene, c)))}: {why}" if why else LDK.words(scene, c), icon="ERROR" if why else "DRIVER_ROTATIONAL_DIFFERENCE")
     frame = getattr(rig, "frame", False)
     if frame:
         layout.prop(c, "hold")
@@ -37,7 +37,7 @@ def _waves(layout, c) -> None:
     hs = LR.wave_heights(lifting.charts_of(c))
     if not hs:
         return
-    split_props(layout).prop(c, "hs", text="Wave height (Hs)")
+    split_props(layout).prop(c, "hs", text="Waves, Hs")
     row = layout.row(align=True)
     op = row.operator("fresing.lifting_setup_value", text="None", depress=c.hs <= 0.0)
     op.key, op.value = "hs", 0.0
@@ -48,8 +48,8 @@ def _waves(layout, c) -> None:
 
 def _areas(layout, context, scene, c) -> None:
     moved = LDK.moved_ship(scene, c)
-    body = fold(layout, "fr_lifting_areas", "Slew range and no-go areas", icon="CON_ROTLIMIT", closed=True,
-                state="check" if moved else D.range_words(LDK.slewing(c)))
+    body = fold(layout, "fr_lifting_areas", "Slew and no-go areas", icon="CON_ROTLIMIT", closed=True,
+                state="check" if moved else D.short_state(LDK.slewing(c)))
     if body is None:
         return
     if moved:
@@ -91,14 +91,14 @@ def winch_fields(layout, context, w, falls: int) -> None:
     """The winch's numbers, as the panel and the set-up's Winch step show them."""
     col = split_props(layout)
     col.prop(w, "speed", text="Rope speed")
-    col.prop(w, "accel", text="Rope acceleration")
+    col.prop(w, "accel", text="Acceleration")
     row = layout.row(align=True)
     row.prop(w, "delay_known", text="Reaction time")
     sub = row.row(align=True)
     sub.active = w.delay_known
     sub.prop(w, "delay", text="")
     layout.label(text=f"Falls: {falls}. Modes besides Off:")
-    layout.row(align=True).prop(w, "modes", expand=True)
+    layout.column(align=True).prop(w, "modes", expand=True)
     col = split_props(layout)
     col.prop(w, "off_lead", text="Off-lead limit")
     col.prop(w, "side_lead", text="Side-lead limit")

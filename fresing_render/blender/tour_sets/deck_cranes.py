@@ -93,10 +93,10 @@ stop("deck_cranes", MOTION, "deck_cranes", "Cranes on a ship's deck",
 
 stop("deck_crane_areas", MOTION, "deck_cranes", "A crane's no-go areas",
      "The same two cranes from above. Pick the pedestal crane in 8 Lifting plan > Equipment: Stands on: the vessel, and its boom's "
-     "line is red – it points into the no-go area of the A-frame. Open Slew range and no-go areas: the A-frame's area came "
+     "line is red – it points into the no-go area of the A-frame. Open Slew and no-go areas: the A-frame's area came "
      "from Propose from the ship, the life raft's was typed. Tick Clearance & zones > On the ground: the free part of the "
      "slew is drawn round the crane's foot, the no-go areas red, 0° to the stern. Turn the slew: the red goes away.",
-     where="8 Lifting plan > Equipment > Slew range and no-go areas", since="next", check=_summary, setup=None, models=ALL,
+     where="8 Lifting plan > Equipment > Slew and no-go areas", since="next", check=_summary, setup=None, models=ALL,
      order=816)
 
 

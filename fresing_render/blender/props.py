@@ -6206,7 +6206,7 @@ class FRLifting(bpy.types.PropertyGroup):
                     "Off: nothing of it is worked out. What it shows: the four ticks in 8 Lifting plan > Clearance & "
                     "zones")
     show_sectors: BoolProperty(
-        name="Slew range and no-go areas", default=True, update=_lift_zones_changed,
+        name="Slew and no-go areas", default=True, update=_lift_zones_changed,
         description="Draws at the foot of the crane's boom where it should not point: its no-go areas and what lies outside its "
                     "slew range (red), and where it points now. In the 3D view only; it is on the plan sheet too")
     # ---- the printed plan and the 2D drawings (task 0412) ----

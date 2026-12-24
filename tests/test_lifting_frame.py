@@ -138,3 +138,15 @@ def test_an_unknown_winch_number_stays_unknown():
     assert n["speed"] == 1.0 and n["accel"] is None and n["delay"] is None and not n["modes"]
     words = D.unknown_words(1.0, None, None, 2, None, 3.0)
     assert "acceleration" in words and "reaction" in words and "speed" not in words and "side" not in words.lower()
+
+
+def test_two_pieces_of_one_thing_close_together_are_one_area():
+    def post(deg):
+        a = math.radians(deg)
+        x, y = 8 * math.cos(a), 8 * math.sin(a)
+        return np.array([[(x - 0.05, y, 0), (x + 0.05, y, 0), (x, y, 9)]], float)
+    foot = np.array([0.0, 0.0, 3.0])
+    w = 2 * math.degrees(math.asin(1 / 8))                                                # each with its margin of 1 m
+    near = D.propose(foot, 0.0, 15.0, [("Frame", np.concatenate([post(40), post(40 + w + 10)]))])[0]
+    far = D.propose(foot, 0.0, 15.0, [("Frame", np.concatenate([post(40), post(40 + w + 25)]))])[0]
+    assert [a.name for a in near] == ["Frame"] and [a.name for a in far] == ["Frame 1", "Frame 2"]

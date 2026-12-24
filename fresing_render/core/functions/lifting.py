@@ -57,7 +57,7 @@ fn(id="lifting.deck_crane", order=1813, short="Crane on a deck", title="A crane 
    panel="FRESING_PT_lifting_equipment", button="fresing.crane_adopt", guide="deck-cranes",
    tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="next",
    workspaces=_LIFT)
-fn(id="lifting.no_go", order=1814, short="No-go areas", title="Slew range and no-go areas of a crane, proposed from what "
+fn(id="lifting.no_go", order=1814, short="No-go areas", title="Slew and no-go areas of a crane, proposed from what "
    "stands on the ship", family="lifting", panel="FRESING_PT_lifting_equipment", fold="fr_lifting_areas",
    button="fresing.lifting_areas_propose", guide="deck-crane-areas", tour=("deck_crane_areas",),
    pccheck=("lifting.deck_cranes",), since="next", workspaces=_LIFT)

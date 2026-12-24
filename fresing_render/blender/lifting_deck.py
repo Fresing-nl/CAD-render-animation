@@ -331,6 +331,29 @@ def _other_crane(scene, c) -> tuple[list, set]:
     return stay, names
 
 
+def _tilts(scene, c, objs) -> list | None:
+    """An A-frame's tilting parts where they stand at both ends of its tilt and half way (triangles, world); None: it is no
+    A-frame."""
+    from . import lifting_zones as LZ
+    rig = lifting.rig_of(c)
+    if not getattr(rig, "frame", False):
+        return None
+    tilt, vals = rig.role["tilt"], lifting.values(scene, c)
+    lim = rig.by[tilt].get("limits")
+    if not lim:
+        return []
+    name = lifting.prefix(c) + tilt
+    R = np.array(logic.world(c.root))
+    mm = np.diag([1000.0, 1000.0, 1000.0, 1.0])
+    back = np.linalg.inv(rig.motion(tilt, vals))
+    moving = [_triangles(x) for x in objs if getattr(LZ.carrier_joint(scene, x), "name", "") == name]
+    out = []
+    for v in (lim[0], 0.5 * (lim[0] + lim[1]), lim[1]):
+        A = R @ np.linalg.inv(mm) @ rig.motion(tilt, {**vals, tilt: float(v)}) @ back @ mm @ np.linalg.inv(R)
+        out += [t @ A[:3, :3].T + A[:3, 3] for t in moving]
+    return out
+
+
 def propose(scene, crane) -> dict:
     """No-go areas from what stands within the boom's reach and higher than its foot, on the same vessel (on the ground:
     everything shown). They take the place of the areas there. {"areas": n, "among": [names], "reach": m}; ValueError in words."""
@@ -359,7 +382,7 @@ def propose(scene, crane) -> dict:
             stay, names = _other_crane(scene, c)
             skip |= names
             if on(scene, c).key == o.key and stay:
-                others.append((f"{c.name}", stay))
+                others.append((c.name, stay, _tilts(scene, c, stay)))
         groups = _name_groups(scene, build.model_roots(scene))
         lo, hi = foot[:2] - reach, foot[:2] + reach
         for ob in scene.objects:
@@ -375,10 +398,13 @@ def propose(scene, crane) -> dict:
             things.setdefault((k, name), []).append(_triangles(ob))
         areas, among = D.propose(foot, o.stern_yaw, reach, [(n, np.concatenate(t)) for (_k, n), t in things.items()],
                             zero_yaw=_zero_yaw(crane, rig), inner=_own_place(rig))
-        low = foot.copy()
-        for name, objs in others:                          # (a crane beside this one: its foot counts at any height)
+        for name, objs, tilts in others:
             tri = np.concatenate([_triangles(x) for x in objs])
-            low[2] = float(tri[:, :, 2].min()) - 1.0
+            low = foot.copy()
+            if tilts is None:                              # (a crane beside this one: its foot counts at any height)
+                low[2] = float(tri[:, :, 2].min()) - 1.0
+            else:                                          # (an A-frame: all the way it tilts; its winch is low)
+                tri = np.concatenate([tri] + tilts)
             got, a1 = D.propose(low, o.stern_yaw, reach, [(name, tri)], zero_yaw=_zero_yaw(crane, rig))
             areas, among = areas + got, among + a1
     areas.sort(key=lambda a: a.first)

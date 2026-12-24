@@ -8090,6 +8090,112 @@
 "short": "Two hooks"
 },
 {
+"id": "lifting.deck_crane",
+"title": "A crane on a ship's deck: it stands on the vessel you click, moves with her and counts its angles from her stern; also a crane of the vessel's own model",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.crane_adopt",
+"text": "",
+"prop": "",
+"guide": "deck-cranes",
+"tour": [
+"deck_cranes",
+"ship_own_cranes"
+],
+"pccheck": [
+"lifting.deck_cranes",
+"lifting.ship_own_cranes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Crane on a deck"
+},
+{
+"id": "lifting.no_go",
+"title": "Slew and no-go areas of a crane, proposed from what stands on the ship",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "fr_lifting_areas",
+"button": "fresing.lifting_areas_propose",
+"text": "",
+"prop": "",
+"guide": "deck-crane-areas",
+"tour": [
+"deck_crane_areas"
+],
+"pccheck": [
+"lifting.deck_cranes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "No-go areas"
+},
+{
+"id": "lifting.winch",
+"title": "A crane's winch: rope speed, acceleration, reaction time, its modes, off-lead and side-lead limits; charts per wave height",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hs",
+"guide": "deck-crane-winch",
+"tour": [],
+"pccheck": [
+"lifting.deck_cranes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Winch numbers"
+},
+{
+"id": "lifting.a_frame",
+"title": "An A-frame: load per tilt angle, Hold the hook's height",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hold",
+"guide": "a-frame",
+"tour": [
+"deck_cranes",
+"ship_own_cranes"
+],
+"pccheck": [
+"lifting.deck_cranes",
+"lifting.ship_own_cranes"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "A-frame"
+},
+{
 "id": "lifting.gear",
 "title": "The Lifting gear window: cards, the set as nodes, the lifting points clicked on the load, Put on the load",
 "family": "lifting",

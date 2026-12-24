@@ -27,6 +27,7 @@ STERN, STARBOARD, BOW, PORT = 0.0, 90.0, 180.0, 270.0
 MODE_KEYS = (K.PASSIVE, K.ACTIVE, K.TENSION)             # Off needs no entry: every winch can stand still
 MARGIN = 1.0               # m the boom keeps clear of what it passes, in a proposal
 GAP = 6.0                  # degrees: two areas of one thing this close are one
+JOIN = 15.0                # degrees: two pieces of one thing nearer than this are one area (no boom works in between)
 LEAST = 2.0                # degrees: a proposed area is at least this wide
 SPACING = 0.5              # m between the places looked at on a big face
 MOST = 400_000             # places looked at of one thing
@@ -234,16 +235,16 @@ def propose(foot, stern_yaw: float | None, reach: float, things, zero_yaw: float
 
 
 def _join(lo: np.ndarray, hi: np.ndarray):
-    """The arcs [lo, hi] (degrees) joined where they touch or lie within ``GAP``: [(first, last)], or None: all round."""
+    """The arcs [lo, hi] (degrees) joined where they touch or lie within ``JOIN``: [(first, last)], or None: all round."""
     k = np.floor(lo / 360.0)
     lo, hi = lo - 360.0 * k, hi - 360.0 * k
     o = np.argsort(lo)
     lo, hi = lo[o], np.maximum.accumulate(hi[o])
-    cut = np.flatnonzero(lo[1:] > hi[:-1] + GAP)
+    cut = np.flatnonzero(lo[1:] > hi[:-1] + JOIN)
     first = np.r_[lo[0], lo[cut + 1]]
     last = np.r_[hi[cut], hi[-1]]
     arcs = [[float(a), float(b)] for a, b in zip(first, last)]
-    while len(arcs) > 1 and arcs[0][0] + 360.0 <= arcs[-1][1] + GAP:         # across 360
+    while len(arcs) > 1 and arcs[0][0] + 360.0 <= arcs[-1][1] + JOIN:         # across 360
         a = arcs.pop(0)
         arcs[-1][1] = max(arcs[-1][1], a[1] + 360.0)
     if arcs[-1][1] - arcs[-1][0] >= 360.0 - GAP:
@@ -301,8 +302,8 @@ def outside(slewing: K.Slewing) -> tuple | None:
     return turn(slewing.first + w), turn(slewing.first + w) + (360.0 - w)
 
 
-def range_words(slewing: K.Slewing) -> str:
+def short_state(slewing: K.Slewing) -> str:
+    """The grey words on the fold's title row: what is set, short."""
     n = len(slewing.areas)
-    head = "all round" if outside(slewing) is None else \
-        f"{ut.angle(round(turn(slewing.first), 1))} to {ut.angle(round(turn(slewing.last), 1))}"
-    return head + (f", {n} no-go area{'s' if n != 1 else ''}" if n else "")
+    got = (["range"] if outside(slewing) is not None else []) + ([f"{n} area{'s' if n != 1 else ''}"] if n else [])
+    return ", ".join(got)

@@ -653,7 +653,9 @@ says so.
 <a id="deck-crane-areas"></a>
 #### Slew range and no-go areas
 
-8 Lifting plan > Equipment > **Slew range and no-go areas**.
+8 Lifting plan > Equipment > **Slew and no-go areas**.
+
+<img class="panel" src="img/panel_8_deck_cranes.png" alt="A deck crane in Equipment: it stands on the Vessel deck, its line red in the A-frame's no-go area, the wave height, the areas and the winch">
 
 - **Slew range:** tick it and type from where to where the crane may slew.
 - **No-go areas:** where the boom must not come – over the house, a mast, another crane. Type a name and two angles, or press
@@ -683,6 +685,8 @@ the app gives no capacity.
 <a id="a-frame"></a>
 #### An A-frame
 
+<img class="panel" src="img/panel_8_a_frame.png" alt="An A-frame in Equipment: Hold the hook's height, Tilts with the load, the wave height, Winch and leads">
+
 It tilts on two cylinders and carries a sheave at its top; the winch stands on deck. The maker rates it by **one load per tilt
 angle**, standing still and while tilting.
 
@@ -690,7 +694,7 @@ angle**, standing still and while tilting.
   `Hs 1.5 m` starts the table for that wave height. Between two rows the lower load counts.
 - **Hold the hook's height:** ticked, the winch pays out while the frame tilts and the hook goes out level. Not ticked, the winch
   stands still: the tilt lifts or lowers the hook. When the hook would come up into the sheave, the crane's line says so.
-- **Tilting with the load:** ticked, the load for tilting counts, else the one for standing still.
+- **Tilts with the load:** ticked, the load for tilting counts, else the one for standing still.
 
 <a id="lifting-path"></a>
 ### Lift path & checks: the whole lift, its worst moment

@@ -184,7 +184,8 @@ class _Placer:
         self._heading = lifting.heading_of(crane)
         self._ground = float(crane.root.matrix_world.translation.z)
         self._on = None                                  # the name of what the crane stands on now (task 0858b)
-        self._words = (f"{crane.name}: click where its slew axis stands (ground, deck or any surface) · mouse wheel: "
+        foot = "the middle of its hinges stands" if lifting.item_at(lifting.path_of(crane)).kind == "a_frame" else "its slew axis stands"
+        self._words = (f"{crane.name}: click where {foot} (ground, deck or any surface) · mouse wheel: "
                        "turn · Esc: cancel")
         _status(context, self._words)
 
