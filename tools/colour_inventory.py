@@ -287,6 +287,12 @@ PLACES = {
     B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
         "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
         ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
+    B + "ops_parts.py": row("A library part on the mouse (task 0859b): its shape see-through in the app's line colour, shaded by its own light, "
+        "with its edges", "on the 3D view", "no", FINE, "Takes its colour from drive_view._c (ui_colours) at every draw."),
+    B + "parts_arrows.py": row("The green arrows of a library part (task 0859b): the app's line colour with a black under-line, the highlight's "
+        "colour under the mouse, the new size's edges in it", "on the 3D view", "no", FINE, "Takes its colours from drive_view._c (ui_colours) at every draw."),
+    B + "ui_parts.py": row("The box of a library part (task 0859b): one alert line for a part of a newer app", "side panel", "no", FINE,
+        "The theme's own red."),
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),

@@ -93,11 +93,11 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   house_panel   5 Scene & Render > House from House Planner (panel_5_house; as "panels", the made-up sample house
       imported and one moment baked, task 0114).
   float_panel         5 Scene & Render > Let it float (panel_5_let_it_float; as "panels", on test_float.step, task 0840b)
+   ground_cables_panel / ground_cables   cables from the ground into the ground (task 0870b): the fold with five cables (as
+      "panels") and the test machine laying them (as "render").
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
-  ground_cables_panel / ground_cables   cables from the ground into the ground (task 0870b): the fold with five cables (as
-      "panels") and the test machine laying them (as "render").
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
@@ -1520,9 +1520,10 @@ elif MODE == "update":
     step(w_help_menu)
     step(w_shot_help)
 
-elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
+elif MODE in ("waycover", "ground_cables_panel",
+              "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "ground_cables_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1535,15 +1536,15 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "flex_panels": os.path.join(DATA, "test_flex_hoses_a.step"),
                 "flex_chains_panel": os.path.join(DATA, "test_flex_chains_a.step"),
                 "cables_panel": os.path.join(DATA, "test_paths_a.step"),
+                "ground_cables_panel": os.path.join(DATA, "test_ground_cables.step"),
                 "spools_panel": os.path.join(DATA, "test_spool.step"),
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE,
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
-                "ground_cables_panel": os.path.join(DATA, "test_ground_cables.step"),
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
@@ -1774,6 +1775,49 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_weld_cad_setup)
         _grab("panel_3_welds_cad", [("FRESING_PT_welds", False, True)])
+
+    elif MODE == "parts_panel":
+        # task 0859b: 2 Structure > Parts library with the beam selected, its sizes open; the beam's arrow being pulled in the view
+        def _parts_setup():
+            from mathutils import Vector
+            sc = bpy.context.scene
+            with override():
+                beam = mod("blender.parts_example").set_up_test(sc)["beam"]
+                mod("blender.ops_parts").select(bpy.context, beam)
+            mod("blender.ui").FOLDS["fr_part_sizes"] = True
+            sc.fresing.last_message = ""
+            r3 = areas()[2].data
+            r3.view_perspective = "PERSP"
+            r3.view_location = (1.7, -0.1, 0.9)
+            r3.view_rotation = Vector((-0.25, 0.9, -0.35)).to_track_quat("-Z", "Y")
+            r3.view_distance = 5.0
+            return 1.0
+
+        def _parts_view():
+            win, area, region, _sb = areas()
+            A = mod("blender.parts_arrows")
+            root = mod("blender.ops_parts").selected(bpy.context)
+            if A.STATE["hold"] is None:
+                x = next(a for a in A.seen(root, region, region.data) if a.arrow.key == "length")
+                h = A.Hold(area, root, x, x.b)
+                at = x.b + h.dir * 55
+                h.to(at)
+                A.STATE.update(hold=h, mouse=(float(at[0]), float(at[1])))
+                area.tag_redraw()
+                return 1.0
+            return 0.2
+
+        def _parts_shot():
+            win, area, region, _sb = areas()
+            im = crop_region(grab_screen(), region, win.height)
+            h, w = im.shape[:2]
+            save_png(im[int(h * 0.12):int(h * 0.80), int(w * 0.08):int(w * 0.98)], "view_parts")
+            mod("blender.parts_arrows").STATE.update(hold=None)
+            return 0.5
+        step(_parts_setup)
+        _grab("panel_parts", [("FRESING_PT_parts", False, True)])
+        step(_parts_view)
+        step(_parts_shot)
 
     elif MODE == "drive_panel":
         # task 0846c: 4 Motion > Drive along a path, the trolley's path with its speed dot picked

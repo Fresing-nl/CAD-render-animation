@@ -9747,11 +9747,11 @@ REGISTERS_ITSELF = True                     # task 0585e: its register() registe
 from . import units_fields as _uf  # noqa: E402
 
 _uf.twin(FRCable, "sea_layback", "distance", as_="sea_layback_m", name="Layback")
+_uf.twins(FRGroundLay, "distance", None, "depth", "ahead", "behind", "pickup")                    # task 0870b
 _uf.twin(FRCable, "sea_depth", "distance", as_="sea_depth_m", name="Water depth")
 _uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed")
 _uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
 _uf.twins(FRCable, "distance", None, "a_free", "b_free")
-_uf.twins(FRGroundLay, "distance", None, "depth", "ahead", "behind", "pickup")                    # task 0870b
 _uf.twins(FRDrive, "distance", "m", "radius")
 _uf.twin(FRCable, "back_tension", "force", "kN")
 _uf.twin(FRCableRider, "at", "distance")

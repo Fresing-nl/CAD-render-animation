@@ -99,7 +99,9 @@ class FRMatPickState(bpy.types.PropertyGroup):
         "Materials for the group picked in 3 Looks: built-in, the Fresing assets pack's, yours and your company's",
         "Places the machine stands in: built-in halls, sea and quay, and environments of your libraries",
         "360° photos as background and light: the Fresing assets pack's, your libraries' and your own",
-        "Things everyone knows the size of, put beside the machine at their real size")))],
+        "Things everyone knows the size of, put beside the machine at their real size",
+        "Beams, bolts, pipes, wheels, gears, drives: parts you put on the machine and resize by typing or pulling an "
+        "arrow")))],
         default="MATERIALS", update=_redraw, description="What the window lists")
     asset_search: StringProperty(name="Search", options={"TEXTEDIT_UPDATE"}, update=_redraw,
                                  description="Words in the name, description, tags or source, for example \"hall\" "
@@ -455,12 +457,21 @@ def draw_window(layout, context) -> None:
     head = layout.row(align=True)
     head.scale_y = 1.2
     tabs = head.row(align=True)                # task 0508: Materials · Environments · 360° photos · Props
-    tabs.prop(st, "tab", expand=True)
+    from . import lock
+    if lock.scene_locked(context):              # task 0859b: a part changes the model: no Parts tab in the Client view
+        for t in AP.TABS:
+            if t[1] != "part":
+                tabs.prop_enum(st, "tab", t[0])
+    else:
+        tabs.prop(st, "tab", expand=True)
     right = head.row(align=True)
     right.alignment = "RIGHT"
     right.operator("fresing.materials_close", text="", icon="X", emboss=False)
     region = getattr(context, "region", None)
     width = getattr(region, "width", 900) or 900
+    if st.tab == "PARTS" and lock.scene_locked(context):
+        layout.label(text="Client view: parts cannot be added here", icon="LOCKED")
+        return
     if st.tab != "MATERIALS":
         from . import ui_asset_picker
         ui_asset_picker.draw_tab(layout, context, st, width)
