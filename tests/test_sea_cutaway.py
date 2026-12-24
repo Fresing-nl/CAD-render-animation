@@ -206,7 +206,7 @@ def test_plain_sea_is_as_before(scene):
     assert surroundings.MAT_VERSION == 5                  # 5: task 0154 (vessel at work)
     sea_ob = _env("sea")[0]
     plain = sea_ob.data.materials[0]
-    assert plain.name.startswith("FR_env water rough foam moving weather wake work ")   # (0154: the wave pattern)
+    assert plain.name.startswith("FR_env water rough foam moving weather wake2 work ")   # (0838b: the new wake)
     assert "fr_seacut" not in plain
     foam = _env("hull_foam")[0].data.materials[0]
     assert foam.name == "FR_env hull foam" and "fr_seacut" not in foam

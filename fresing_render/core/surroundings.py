@@ -14,7 +14,7 @@ import math
 import random
 from dataclasses import dataclass, field, replace
 
-from . import floor_wear, open_ground, quay_place, ship_hull
+from . import floor_wear, open_ground, quay_place, ship_hull, ship_setup
 
 # ---------------------------------------------------------------------------
 # the choices (also the items of the Background setting; numbers are stored in project files)
@@ -59,19 +59,24 @@ KINDS: tuple[Kind, ...] = (
     Kind("WORKSHOP_CRANE", 11, "Workshop with overhead crane", "workshop", "HOME",
          "A workshop made round the machine: an overhead crane that lifts and moves, welding bays, racks with steel and "
          "an open door to the yard. You can change it in the Surroundings maker"),
+    Kind("SHOWROOM", 12, "Exhibition stand", "showroom", "HOME",
+         "The machine on an exhibition stand in your company's colours: a raised floor, two walls with the logo, a light "
+         "frame above and a soft light. Pick the style and the brand kit below"),
 )
 KIND = {k.id: k for k in KINDS}
 # short names for the panel header (at most 12 characters: the panel title must stay readable)
 SHORT = {"COLOR": "Solid colour", "TRANSPARENT": "Transparent", "SKY": "Sky", "HDRI": "360° photo",
          "SEA": "Open sea", "DECK": "Vessel deck", "QUAY": "Quayside", "FACTORY": "Factory",
-         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "WORKSHOP_CRANE": "Crane hall"}
-GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "workshop": "Workshop"}
+         "CNC": "CNC hall", "ASSEMBLY": "Assembly", "WAREHOUSE": "Warehouse", "WORKSHOP_CRANE": "Crane hall",
+         "SHOWROOM": "Stand"}
+GROUP_LABELS = {"studio": "Studio", "photo": "Photo", "offshore": "Offshore", "workshop": "Workshop",
+                "showroom": "Showroom"}
 
-BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop"))   # made in 3D by the app
+BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop", "showroom"))   # made in 3D by the app
 SEA_KINDS = ("SEA", "DECK", "QUAY")
 HALL_KINDS = ("FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE")
 CRANE_HALL = "WORKSHOP_CRANE"      # task 0639a: a workshop of the Surroundings maker (core/bg_workshop.py)
-INDOOR_KINDS = HALL_KINDS + (CRANE_HALL,)
+INDOOR_KINDS = HALL_KINDS + (CRANE_HALL, "SHOWROOM")      # lit by the studio lights, no sky and no weather
 
 SEA_RADIUS = 20000.0      # metres: the sea reaches (almost) the horizon
 SEA_RIM = 400.0           # the outer edge of the sea rises this much: no gap under the horizon
@@ -426,8 +431,11 @@ class Layout:
     view_radius: float = 0.0                     # the default camera's side stays open this far
     roof_z: float = 0.0                          # halls: lowest point of the light lines (0 = no hall)
     floor: str = "CLEAN"                         # halls (task 0637): "USED" or "CLEAN"
+    ship_words: list = field(default_factory=list)   # task 0837b: what the ship could not carry, in plain words
+    standing: list = field(default_factory=list)     # task 0837b: boxes of the ship's deck cranes, nothing goes through them
     ship: object = None                          # task 0638: the vessel deck's ``core/ship_hull.Hull`` (look REAL)
     moored: object = None                        # task 0638: the vessel lying at the quay
+    stand: object = None                         # task 0643: ``core/showroom.Stand``
     quay: object = None                          # task 0815: ``core/quay_place.Place`` (its road, ditch, drain)
     pad: tuple | None = None                     # task 0638: the gravel pad on the open ground (x, y, half x, half y)
     modules: list = field(default_factory=list)  # task 0362: Module rows (what a pack may replace)
@@ -460,7 +468,7 @@ class Layout:
     def put(self, role: str, shapes) -> bool:
         """Add a group of shapes (one rack bay, one machine...) only if it keeps the machine's space and
         the camera's view free. Returns whether it was added."""
-        if any(overlaps_keepout(sh, self.keepout) or blocks_view(sh, self) for sh in shapes):
+        if any(overlaps_keepout(sh, self.keepout) or blocks_view(sh, self) for sh in shapes) or runs_into(shapes, self.standing):
             return False
         self.add(role, shapes)
         return True
@@ -473,6 +481,28 @@ class Layout:
 def keepout_for(w: float, d: float, h: float) -> tuple[float, float, float]:
     clear = max(2.0, 0.25 * max(w, d))
     return w / 2 + clear, d / 2 + clear, h + max(1.5, 0.15 * h)
+
+
+def tight_box(sh) -> tuple | None:
+    """(x0, x1, y0, y1, z0, z1) round one shape, close to it (``footprint`` leaves room round it); None = not a simple one."""
+    if isinstance(sh, Box):
+        return sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.y - sh.sy / 2, sh.y + sh.sy / 2, sh.z, sh.z + sh.sz
+    pts = (sh.p0, sh.p1) if hasattr(sh, "p0") else getattr(sh, "pts", None)
+    if pts is None or not len(pts) or len(pts[0]) != 3:
+        return None
+    lo, hi = ([f(p[c] for p in pts) for c in range(3)] for f in (min, max))
+    r = getattr(sh, "r", None) or max(getattr(sh, "w", 0.0), getattr(sh, "h", 0.0)) / 2
+    n = max(1e-9, math.dist(lo, hi))
+    pad = [r * math.sqrt(max(0.0, 1.0 - ((hi[c] - lo[c]) / n) ** 2)) for c in range(3)]      # (none along the bar itself)
+    return lo[0] - pad[0], hi[0] + pad[0], lo[1] - pad[1], hi[1] + pad[1], lo[2] - pad[2], hi[2] + pad[2]
+
+
+def runs_into(shapes, boxes, deep: float = 0.03) -> bool:
+    """True if one of the shapes goes more than ``deep`` metres into one of the boxes."""
+    if not boxes:
+        return False
+    return any(all(min(a[i + 1], b[i + 1]) - max(a[i], b[i]) > deep for i in (0, 2, 4))
+               for a in map(tight_box, shapes) if a for b in boxes)
 
 
 def overlaps_keepout(shape, keepout, tol: float = 1e-6) -> bool:
@@ -526,13 +556,17 @@ def _rect_lines(mat, hx, hy, width=0.1) -> list:
 
 def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", water_level: float = 0.0,
           floor: str = "CLEAN", look: str = "PLAIN", hole: tuple | None = None, rim=None, sinks=(),
-          things: float = 0.6) -> Layout:
+          things: float = 0.6, style: str = "WHITE", around: bool = False, aspect: float = 3.0,
+          boxes=None, ship=None) -> Layout:
     """Layout of a built-in surrounding for a machine of ``size`` = (x, y, z) metres. ``floor`` (halls, task 0637):
     "USED" = the floor and its lines as in a workshop that is worked in, "CLEAN" = as new (the ids of before).
     ``look`` (task 0638, DECK and QUAY): "REAL" = a ship's hull under the deck, a quay with land behind it and a vessel
     alongside; "PLAIN" = the plain shapes of before. ``kind`` "GROUND" is the open ground under the sky. ``hole``: the
     rectangle of the Outdoor tab's terrain (x0, y0, x1, y1), left free; ``rim``: its height at (x, y); ``sinks``: floors
-    of their own that lie on the ground (a workshop). ``things`` (task 0815, 0 … 1): how much stands on the real quay."""
+    of their own that lie on the ground (a workshop). ``things`` (task 0815, 0 … 1): how much stands on the real quay.
+    ``ship`` (task 0837b): the real ship's ``core/ship_setup.Setup``; None = today's.
+    ``style``, ``around``, ``aspect`` (task 0643, SHOWROOM): the stand's style, its counter and person, the logo's width
+    to height, the machine's parts as boxes (what may hide the logo)."""
     w, d, h = (max(0.2, float(v)) for v in size)
     detailed = detail == "DETAILED"
     rng = random.Random(1234)
@@ -545,9 +579,12 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
     elif kind == "GROUND":
         _ground(lay, w, d, h, detailed, hole, rim, sinks)
     elif kind == "DECK":
-        (_ship_deck if look == "REAL" else _deck)(lay, w, d, h, detailed, rng)
+        if look == "REAL":
+            _ship_deck(lay, w, d, h, detailed, rng, ship or ship_setup.SHIP_TODAY)
+        else:
+            _deck(lay, w, d, h, detailed, rng)
     elif kind == "QUAY" and look == "REAL":
-        _harbour(lay, w, d, h, detailed, rng, hole, rim, min(1.0, max(0.0, things)))
+        _harbour(lay, w, d, h, detailed, rng, hole, rim, min(1.0, max(0.0, things)), ship or ship_setup.SHIP_TODAY)
     elif kind == "QUAY":
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
@@ -555,6 +592,9 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
     elif kind == CRANE_HALL:
         from . import bg_workshop
         bg_workshop.layout(lay, (w, d, h), detailed)
+    elif kind == "SHOWROOM":
+        from . import showroom
+        showroom.build(lay, w, d, h, detailed, style, around, aspect, boxes)
     else:
         raise KeyError(kind)
     return lay
@@ -696,45 +736,102 @@ def _ground(lay: Layout, w, d, h, detailed, hole, rim, sinks) -> None:
                          for r in open_ground.tree_rows(holes, clear, 46 if detailed else 30)])
 
 
-def _ship_deck(lay: Layout, w, d, h, detailed, rng) -> None:
-    """The vessel deck on a real hull: the machine on the open working deck, the bow and the house at -x."""
-    kx, ky, kh = lay.keepout
-    aft = max(10.0, kx + 6.0)
-    hy = max(9.0, ky + 4.0)
-    beam = 2 * hy + 0.3
-    fore = 1.45 * beam                                     # the forecastle with the house, and the bow
-    fwd = max(28.0, kx + 20.0, 4.2 * beam - fore - aft)
+CRANES = {"NONE": 0, "ONE": 1, "TWO": 2}
+
+
+def deck_ship(keepout: tuple, setup=ship_setup.SHIP_TODAY) -> tuple:
+    """The ship under the machine: (hull, metres of deck behind the machine's middle, ahead of it, half its width, what
+    was left out in words). Her own length (task 0837b) is met unless the machine needs more deck than that gives."""
+    kx, ky, _kh = keepout
+    if not setup.length:
+        aft = max(10.0, kx + 6.0)
+        hy = max(9.0, ky + 4.0)
+        beam = 2 * hy + 0.3
+        fore = 1.45 * beam                                 # the forecastle with the house, and the bow
+        fwd = max(28.0, kx + 20.0, 4.2 * beam - fore - aft)
+    else:
+        beam = max(setup.length / ship_lines(setup.length)[0], 2 * (ky + 2.6) + 0.3)
+        hy = (beam - 0.3) / 2
+        fore = 1.45 * beam
+        aft = max(min(10.0, 0.16 * setup.length), kx + 3.0)
+        fwd = max(setup.length - fore - aft, kx + 5.0)
+    if setup.house_at == "AFT":                            # the house behind the machine, a short forecastle ahead
+        now, fore = aft + fwd + fore, 0.62 * beam
+        behind = ship_hull.poop_for(beam, setup)
+        aft = max(aft, kx + 5.0) + behind
+        fwd = max(28.0 if not setup.length else kx + (14.0 if setup.helideck else 5.0), now - aft - fore)   # (the helideck over
+        #                                                                        the bow reaches back over the working deck)
     length = aft + fwd + fore
+    setup, words = ship_setup.fitted(setup, length)
+    if setup.length and length > setup.length + 0.5:
+        words.append(f"The machine needs a ship of {length:.0f} m")
+    poop = ship_hull.poop_for(beam, setup) if setup.house_at == "AFT" else 0.0
+    ship = ship_hull.Hull(length=length, beam=beam, depth=max(7.5, 0.42 * beam), freeboard=FREEBOARD, stern_x=aft,
+                          fore_from=(aft + fwd) / length, poop=poop, setup=setup,
+                          **({"coaming": 1.2} if setup.edge == "BULWARK" else {}))
+    return ship, aft, fwd, hy, words
+
+
+def ship_lines(length: float) -> tuple[float, float, float]:
+    """Ordinary proportions for a length: (length / beam, depth, freeboard of the working deck)."""
+    at = ((40.0, 4.2, 4.4, 2.0), (78.0, 4.59, 7.2, 3.7), (160.0, 5.5, 13.5, 5.6))
+    v = min(at[-1][0], max(at[0][0], length))
+    lo, hi = (at[0], at[1]) if v <= at[1][0] else (at[1], at[2])
+    t = (v - lo[0]) / (hi[0] - lo[0])
+    return tuple(lo[i] + (hi[i] - lo[i]) * t for i in (1, 2, 3))
+
+
+def _ship_deck(lay: Layout, w, d, h, detailed, rng, setup=ship_setup.SHIP_TODAY) -> None:
+    """The vessel deck on a real hull: the machine on the open working deck, the bow at -x, the house there or aft."""
+    kx, ky, kh = lay.keepout
     lay.water_level = -FREEBOARD
     lay.extent = SEA_RADIUS
-    ship = lay.ship = ship_hull.Hull(length=length, beam=beam, depth=max(7.5, 0.42 * beam), freeboard=FREEBOARD,
-                                     stern_x=aft, fore_from=(aft + fwd) / length)
+    ship, aft, fwd, hy, lay.ship_words = deck_ship(lay.keepout, setup)
+    lay.ship, beam, setup = ship, ship.beam, ship.setup
     # (the hull's own paints; the deck's plates are the floor)
-    decks = ship.decks(ship_hull.MATS)                     # (the forecastle's deck is higher: no floor for the machine)
+    decks = ship.decks(ship_hull.MATS)                     # (the raised decks are higher: no floor for the machine)
     low = [q for q in decks if q.mat == ship_hull.MATS["deck"] and max(p[2] for p in q.pts) < 0.01]
     lay.add("floor", low)
     lay.add("structure", [q for q in decks if q not in low])
     lay.add("structure", ship.shapes(deck=False))
-    lay.add("structure", ship.house(detailed))
+    lay.add("structure", ship.house(detailed, ship.levels))
     lay.add("structure", ship.foredeck_gear())
+    part, rail = ship.side_gear()
+    lay.add("structure", [sh for sh in part if not overlaps_keepout(sh, lay.keepout)])
+    stand = 0
+    for group in ship.cranes(reach=ship.fore_s - ship.s_of(-kx) - 1.0):
+        if not any(overlaps_keepout(sh, lay.keepout) for sh in group):
+            lay.add("structure", group)
+            lay.standing += [b for b in map(tight_box, group) if b]
+            stand += 1
+    for group in rail:                                      # (the cargo rail stops at a crane's foot)
+        if not any(overlaps_keepout(sh, lay.keepout) for sh in group) and not runs_into(group, lay.standing):
+            lay.add("contents", group)
+    if stand < CRANES[ship.setup.crane_n]:
+        lay.ship_words.append("No room for " + ("a second deck crane" if stand else "a deck crane") + " beside the machine")
     # rails on the side's low edge along the working deck and round the stern
     xf = aft - (ship.fore_s - 0.42 * beam)
+    xa = aft - 1.2 if not ship.aft_house else aft - ship.poop - 0.42 * beam      # where the open deck's edge ends
     rails = []
     side = hy - 0.02
-    for y in (-side, side):
-        rails += _railing("rail_yellow", xf, y, aft - 1.2, y)
-    rails += _railing("rail_yellow", aft - 0.1, -side + 1.0, aft - 0.1, -2.5)
-    rails += _railing("rail_yellow", aft - 0.1, 2.5, aft - 0.1, side - 1.0)
+    if setup.edge == "RAIL":
+        for y in (-side, side):
+            rails += _railing("rail_yellow", xf, y, xa, y)
+        if not ship.aft_house:
+            rails += _railing("rail_yellow", aft - 0.1, -side + 1.0, aft - 0.1, -2.5)
+            rails += _railing("rail_yellow", aft - 0.1, 2.5, aft - 0.1, side - 1.0)
     lay.add("structure", rails)
-    lay.add("floor", [_line("line_worn", -fwd + 1, y, aft - 1, y, 0.12) for y in (-hy + 1.4, hy - 1.4)])
+    after = aft - ship.poop                                # the working deck's after end
+    lay.add("floor", [_line("line_worn", -fwd + 1, y, after - 1, y, 0.12) for y in (-hy + 1.4, hy - 1.4)])
     L, W, H = CONTAINER_SIZE
     x0 = -kx - 2.5 - L / 2
-    if detailed:
-        _container_stack(lay, rng, x0 - L - 0.4, -W - 0.05, 2, 2, 2)
-        _container_stack(lay, rng, x0 - L - 0.4, hy - 3.0 - W, 2, 1, 1)
-    else:
-        _container_stack(lay, rng, x0, -W / 2 - 0.05, 1, 2, 1)
-    for x in _steps(-fwd + 6, aft - 4, 9.0 if detailed else 14.0):
+    if x0 - 1.5 * L - 0.4 > -fwd + 2.0 and hy > 8.0:       # (a small ship's deck has no room for them)
+        if detailed:
+            _container_stack(lay, rng, x0 - L - 0.4, -W - 0.05, 2, 2, 2)
+            _container_stack(lay, rng, x0 - L - 0.4, hy - 3.0 - W, 2, 1, 1)
+        else:
+            _container_stack(lay, rng, x0, -W / 2 - 0.05, 1, 2, 1)
+    for x in _steps(-fwd + 6, after - 4, 9.0 if detailed else 14.0):
         for y in (-hy + 0.75, hy - 0.75):
             lay.put("contents", [Tube("bollard", (x - 0.35, y, 0.0), (x - 0.35, y, 0.6), 0.16, 12),
                                  Tube("bollard", (x + 0.35, y, 0.0), (x + 0.35, y, 0.6), 0.16, 12),
@@ -766,10 +863,29 @@ def _shed(x, y, sx, sy, height) -> list:
     return s
 
 
+def quay_ship(kx: float, edge: float, setup=ship_setup.SHIP_TODAY) -> tuple:
+    """The vessel alongside: (hull, what was left out in words). The house stays clear of the machine's back: forward
+    with the bow at -x, aft with the stern at -x (she lies the other way round)."""
+    length = setup.length or 78.0
+    ratio, depth, freeboard = ship_lines(length)
+    beam = 17.0 if not setup.length else length / ratio
+    setup, words = ship_setup.fitted(setup, length)
+    fore = -(kx + 13.0)                                    # where the house's deck steps down to the working deck
+    more = {"coaming": 1.2} if setup.edge == "BULWARK" else {}
+    y, z = edge + 1.05 + beam / 2 + 0.2, freeboard - QUAY_HEIGHT
+    if setup.house_at == "AFT":
+        poop = ship_hull.poop_for(beam, setup)
+        return ship_hull.Hull(length=length, beam=beam, depth=depth, freeboard=freeboard, stern_x=fore - poop, y=y, z=z, bow=1,
+                              fore_from=max(0.80, (poop + 6.0) / length), poop=poop, setup=setup, **more), words
+    return ship_hull.Hull(length=length, beam=beam, depth=depth, freeboard=freeboard, stern_x=fore + 0.56 * length, y=y, z=z,
+                          fore_from=0.56, setup=setup, **more), words
+
+
 MOORED_MAX = 38.0          # m: with a model whose half length is more, the berth stays free (a ship lies there itself)
 
 
-def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: float = 0.6) -> None:
+def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: float = 0.6,
+             setup=ship_setup.SHIP_TODAY) -> None:
     """The quay: used concrete that breaks off into gravel and weeds, a vessel alongside on its lines, sheds to the
     side, a fence with a gate, a road into the land behind (task 0815: ``things`` = how much stands there)."""
     import numpy as np
@@ -777,6 +893,11 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
     edge = ky + 5.0
     qx = max(62.0, kx + 48.0)
     land = max(40.0, ky + 32.0)
+    berth = kx <= MOORED_MAX
+    if berth:                                               # task 0837b: a longer ship gets a longer quay
+        ship, lay.ship_words = quay_ship(kx, edge, setup)
+        ends = (ship.stern_x, ship.world(ship.length, 0.0, 0.0)[0])
+        qx = max(qx, *(abs(v) + 0.5 for v in ends)) if setup.length or setup.house_at == "AFT" else qx
     lay.water_level = -QUAY_HEIGHT
     lay.extent = SEA_RADIUS
     coast = edge - 12.0
@@ -862,37 +983,47 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
         for xa, xb in ((-qx + 1, -kx - 0.5), (kx + 0.5, qx - 1)) if abs(y) < ky + 0.3 else ((-qx + 1, qx - 1),):
             lay.add("floor", [Box("rail_steel", (xa + xb) / 2, y, 0.0, xb - xa, 0.12, 0.005)])
     # the vessel alongside (not where a terrain lies over the water)
-    if kx <= MOORED_MAX and not (hole is not None and hole[3] > edge + 0.5 and hole[0] < qx and hole[2] > -qx):
-        beam = 17.0
-        length = 78.0
-        fore = -(kx + 13.0)
-        ship = lay.moored = ship_hull.Hull(length=length, beam=beam, depth=7.2, freeboard=QUAY_HEIGHT + 0.7,
-                                           stern_x=fore + 0.56 * length, y=edge + 1.05 + beam / 2 + 0.2, z=0.7,
-                                           fore_from=0.56)
-        lay.add("structure", ship.shapes() + ship.house(detailed) + ship.foredeck_gear())
+    if berth and not (hole is not None and hole[3] > edge + 0.5 and hole[0] < qx and hole[2] > -qx):
+        lay.moored, beam, length, setup = ship, ship.beam, ship.length, ship.setup
+
+        def x_of(s_):
+            return ship.world(s_, 0.0, 0.0)[0]
+        lay.add("structure", ship.shapes() + ship.house(detailed, ship.levels) + ship.foredeck_gear())
+        part, crates = ship.side_gear()
+        cranes = ship.cranes()
+        lay.standing += [b for g in cranes for b in map(tight_box, g) if b]
+        lay.add("structure", part + [sh for g in crates if not runs_into(g, lay.standing) for sh in g] + [sh for g in cranes for sh in g])
         near = -(beam / 2 - 0.75)
-        xs_, xb_ = ship.stern_x, ship.stern_x - length
-        sy = ship.y
-        rail = []
-        for y in (sy - beam / 2 + 0.05, sy + beam / 2 - 0.05):
-            rail += [r for r in place(_railing("rail_yellow", fore + 0.42 * beam, y, xs_ - 1.2, y), 0, 0, ship.z)]
-        lay.add("structure", rail)
+        sy, up = ship.y, ship.z - 0.7                       # (the heights below are for a deck 0.7 m over the quay)
+        begin = 1.2 if not ship.aft_house else ship.poop + 0.42 * beam
+        if setup.edge == "RAIL":
+            rail = []
+            for y in (sy - beam / 2 + 0.05, sy + beam / 2 - 0.05):
+                rail += [r for r in place(_railing("rail_yellow", x_of(ship.fore_s - 0.42 * beam), y, x_of(begin), y), 0, 0, ship.z)]
+            lay.add("structure", rail)
 
         def bollard(x):
             return min(posts, key=lambda v: abs(v - x))
-        lines = [((xs_ - 2.0, sy + near, 1.3), xs_ + 13.0), ((xs_ - 3.0, sy + near, 1.3), xs_ - 24.0),
-                 ((fore - 0.5, sy + near, 4.1), fore + 22.0),
-                 ((xb_ + 12.0, sy - ship.half_at(length - 12.0, ship.foredeck) + 0.4, 4.4), xb_ - 6.0)]
+        high = ship.foredeck + 0.1 if ship.aft_house else 0.6           # the after lines' height above her deck
+        lines = [((x_of(2.0), sy + near, ship.z + high), x_of(-13.0)), ((x_of(3.0), sy + near, ship.z + high), x_of(24.0)),
+                 ((x_of(ship.fore_s + 0.5), sy + near, 4.1 + up), x_of(ship.fore_s - 22.0)),
+                 ((x_of(length - 12.0), sy - ship.half_at(length - 12.0, ship.foredeck) + 0.4, 4.4 + up), x_of(length + 6.0))]
         for a, to in lines:
             b = (bollard(max(-qx + 5, min(qx - 5, to))), edge - 0.9, 0.42)
             if abs(b[0] - a[0]) > 2.0:
                 lay.add("contents", _sagging("rope", a, b, 0.35 + 0.012 * abs(b[0] - a[0])))
         # cargo on its open deck, and the gangway
+        room = ship.fore_s - ship.poop
+        first = 9.0 if not ship.aft_house else ship.poop + 8.0
         for i in range(3 if detailed else 2):
-            lay.add("contents", recolor(place(container(), xs_ - 9.0 - 6.6 * i, sy + 2.0 * (i % 2) - 1.0, ship.z),
-                                        {"container_blue": ("container_white", "container_red", "container_blue")[i]}))
-        gx = fore + 6.5
-        a, b = (gx, sy - beam / 2 + 0.4, ship.z + 0.42), (gx, edge - 3.0, 0.06)
+            if first + 6.6 * i + 4.0 > ship.fore_s - (9.0 if setup.length else 0.0) or beam < 11.0:
+                continue
+            box = recolor(place(container(), x_of(first + 6.6 * i), sy + 2.0 * (i % 2) - 1.0, ship.z),
+                          {"container_blue": ("container_white", "container_red", "container_blue")[i]})
+            if not runs_into(box, lay.standing):
+                lay.add("contents", box)
+        gx = x_of(ship.fore_s - min(6.5, 0.45 * room)) if not ship.aft_house else x_of(ship.poop + 0.42 * beam + 2.0)
+        a, b = (gx, sy - beam / 2 + 0.4, ship.z + ship.coaming + 0.07), (gx, edge - 3.0, 0.06)
         lay.put("contents", [Beam("galvanized", a, b, 0.9, 0.08)]
                 + [Beam("galvanized", (gx + dx, a[1], a[2] + 1.0), (gx + dx, b[1], b[2] + 1.0), 0.05, 0.05)
                    for dx in (-0.45, 0.45)]

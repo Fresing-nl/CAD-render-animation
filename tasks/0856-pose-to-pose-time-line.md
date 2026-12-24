@@ -75,3 +75,117 @@ of their own; where only the parts could tell (two views on one part, a pose wit
 
 **GitHub:** one `[full run]`, green at the first try (run 51314773150: 18.1 min, 181 jobs).
 **Model:** Opus · effort High – right: the rules are short, the cases between two frames and between tracks are not.
+
+---
+
+# 0856b – The list, Add at the playhead, Add here ▸ (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/ui_add_list.py`, new `blender/ops_key_states.py`; `quiet.py` (the time line's right-click menu and header), `core/places.py`, functions, tour, PC check, a crane lesson step, guide. **Not:** `anim_bars.py` and its two neighbours (0856c), `key_states.py` (0856g)
+
+Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the owner "pose to pose" with plain buttons.
+1. **"Add to the animation"** in the left panel: poses, cameras, exploded views, lead motions with their stops, weather, the selected part's joints. Each row: click = add at the playhead. Lists that are empty say in grey how to get one. Long lists stay short, with a search field past ten rows.
+2. **Add here ▸** in the time line's right-click menu, at the place of the mouse; **Add ▾** in its header. The same list, one code.
+3. What was refused or `said` is shown beside the row that was clicked, not in a window. One undo step per click.
+4. **Room past the end:** after a Build the time line shows about a quarter more than the film, so there is a place "after the last step". Zoom chosen by the user stays.
+5. Under 20,000 objects the app builds by itself after a click, as the bars do; above it the film is marked "Out of date".
+6. At 200 % text size and at 1080p: nothing cut off.
+7. The Client view: not there.
+
+**Done when:** a crane film of four poses and two cameras is made with at most ten clicks and no typed number (a real-app test does it) · one green `[full run]`, `changes/0856b.md`, report, queued.
+
+---
+
+# 0856c – Keys on the bars (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (23 Dec) · **Branch:** `claude/peaceful-ramanujan-lnyyce`
+**Area:** `core/anim_bars.py`, `blender/anim_bars.py`, `ops_anim_bars.py`, tests (0480d's too), tour, PC check, guide. **Not:** the list (0856b), dragging out of it (0856d), `key_states.py`
+
+1. **A state is drawn as a key** at its end with its name ("Lifted … Reached … Home"), the move into it as the bar before it, a hold as a thin line. What plays stays a bar, a mark a tick. Colour per track; the app's own colours through `ui_colours`.
+2. **Drag a key:** the neighbour's move follows, it stops at its neighbours; ghost, time in words beside the mouse, snap to half seconds, bar ends and playhead, Shift = free. `preview_move` while dragging, `move` once at the release.
+3. **Drop on a key** replaces it; **Ctrl + drag** = the same state again later; **X** or Delete removes and closes the chain; right-click keeps today's entries.
+4. **A switch "Moves / States"** in the header. Today's drawing stays as "Moves" and is what an older project opens with.
+5. A bar whose length follows a rule, a bar with role "", steps "after" and "with" another one: as KEYS-API says; what cannot be dragged says why in the hover.
+6. The five rules of FINDINGS section 4 for every drag; edge scrolling near the right end.
+7. 60 steps beside 25,000 parts: at most 2 ms a redraw.
+
+**An independent tester** (a subagent that did not write it) drags at random in the real app, also with a lost release, Esc, a second window and undo in between.
+**Done when:** ten random films edited by drags, each built and compared with the states · one green `[full run]`, `changes/0856c.md`, report with the ghost bar's calls for 0856d, queued.
+
+---
+
+### Report 0856c (23 Dec 2026)
+
+**What there is now.** The time line has a switch **Moves | States** in its header (and "Drawn as" in 6 Animation). As States
+each pose, camera or exploded view is a key with its name at the moment it is reached; the move to it is the bar before
+it, a hold a thin line; an orbit, a program, a motor stays a bar; Show / Hide is a tick; one colour per track, the names
+always drawn. An older project opens with Moves, a new one with States.
+- **Drag a key:** the moves round it follow, it stops at its neighbours; the time in words beside the mouse; lands on half
+  seconds, bar ends and the playhead (Shift = any frame). **Ctrl + drag:** the same state again; on a key it takes that key's
+  place. **The left end of a move:** wait first, then go. **The right end of what plays:** longer or shorter. **X / Delete:** off, the
+  chain closes. Nothing is written before the release; one Ctrl+Z; a built film is built again at once.
+- What cannot be dragged says why in the hover; a rule ("After above", "With above", "To the end") that will give way is
+  said. Near the side the time line scrolls. Study 0601's five rules hold for every drag, those of Moves too.
+- **For 0856d: the ghost bar's calls are in `tasks/0856/BARS-API.md`** (`rows_now`, `ghost_new`, `show_ghost`, `hide_ghost`,
+  `core.snap_key`), with an example and what 0856d has to decide.
+- `blender/name_sheet.py` (new): all names in one draw call; Moves got faster by it too.
+
+**Tested.** Ten random films edited by 25 drags, copies and removals each, built, 158 states compared with the poses and
+cameras: all right, and what the ghost showed is what was written. Real app: `ui_test_key_bars.py` 29 checks (new),
+`ui_test_anim_bars.py` 24 (as before). Tour stop "Drag a pose on the time line", PC-check line `anim.key_bars`, a guide
+section with a picture, both themes looked at.
+
+**Measured** (4-core web machine, no graphics card, 2560 px wide, 60 steps beside 25,000 objects): 1.7 ms a redraw, 2.0 ms while
+dragging; about every 2 s one redraw takes ~5.5 ms, when the kept bars are read again. Moves with 30 steps: 2.03 → 0.87 ms.
+
+**The independent tester** (a subagent that did not write it; ~15,000 random drags without a window, ~2,400 in the real app with
+lost releases, Esc, undo and a second window): no crash. Put right, each with a test or its script run again: the second
+row of a **built** film could not be dragged in a low time line and X there asked to delete Blender's markers (in Moves
+since 0480d); an error or a removed scene left the drag stuck; a press in a second window mixed up two drags; Moves could
+write into another step when the list changed meanwhile; a key put back made an empty undo step; the last step taken
+off left the film built; 3 px instead of ~8 for a move's start; a selected part's own keys took the press on a state's key;
+Shift held before the press; bars switched off during a drag. After the fixes its random dragger ran again (States 69 drags,
+0 faults; Moves 62, only alarms traced to its script or the same undo notes it gave before; in Moves
+films the poses not reached all had another pose step at the same moment: Moves lets steps overlap, as before, and Build
+says so; States does not let a drag make that).
+
+**Decided here:** a plain drag never replaces a key, only Ctrl + drag does (and 0856d's drop); a flown camera path is not
+copied with Ctrl (it says: use Duplicate); half seconds land on the nearest frame (3.5 s = 3.52 s at 25 fps).
+
+**Open.**
+- At 1920 × 1080 the app's default time line has no room for a row of bars (Moves too, since 0480d); it says "Drag the time
+  line's top edge up". "More rows" (0856f) should solve it.
+- Blender's markers under the bars stand where a step starts, the keys where it ends.
+- Not tried: Windows, a real graphics card, playing during a drag, G-code steps dragged with the mouse. 500 steps: ~40 ms a mouse
+  move (200: 6.6). In 2 of 1,600 random films the ghost was 0.01–0.03 s off; once a fade behind another step ended with
+  length 0 (`key_states.py`, for 0856g).
+
+**Model:** Opus · High, right for this one. **Dumps written again on this branch:** tour, PC check, functions, steps. **Runs:** one lane run (red: two
+recorded dumps were older than the tour stop and PC-check line they record; written again) and one `[full run]`.
+
+# 0856e – Real speed, "Machine", "From the state before" (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/gracious-cerf-kczixn`
+**Area:** `props.py` (adds: a speed on `FRJoint`; one item at the END of `EASE_ITEMS`, `start_rule` and `length_rule`), `core/step_times.py`, `animation.py`, the step's box and the joint's row in `ui_motion.py`, `fields.json`, tests, tour, PC check, guide. **Not:** the coupling box (0857b), the bars' drawing (0856c)
+
+1. **A speed per joint** (°/s or m/min, in the user's units), empty = unknown. Ready values to pick from, marked as usual values: boom, slew, hoist, axis, door. Cylinders and lead motions work theirs out from their joints.
+2. **Length "At real speed":** a move takes as long as its slowest joint needs; the others arrive with it. Changed poses or speeds change the length at the next Build; later steps that follow it move along.
+3. **"Faster than real"** on the step when a typed length is shorter than the machine needs, with the seconds it needs. Amber, never refused; nothing when no speed is known.
+4. **Motion "Machine":** ramp up, steady speed, ramp down; the ramp in seconds, 15 % of the way as the start value. Exact at both ends; it joins the ways the other motions work (motors, camera path, lead-motion rows where it makes sense).
+5. **Starts "From the state before":** the move begins where the state before it on the same track ended, also after a length was typed. The rules of 0856a stay the only judge.
+6. Older projects: nothing changes, to the bit.
+7. The lift plan's speeds and the Checks (0778) read the same field where they already ask for a speed; no second place.
+
+**Done when:** crane numbers by hand (boom 0.5 rad at 20 °/s = 1.43 s plus its ramps) · an older project's keys unchanged · one green `[full run]`, `changes/0856e.md`, report, queued.
+
+---
+
+# 0856g – More kinds on the time line (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0856b (its list) · **Branch:** the session's
+**Area:** `blender/key_states.py` (adds), `ui_add_list.py` (rows), `video.py` and `callouts.py` where a label, card or music needs a time, tests, guide
+
+1. **A saved scene** = its pose, camera, exploded view, weather and sea arrive together: preview all, then drop all, one undo step. What it holds that cannot be keyed (paint scheme, light look) is named. At the film's start it becomes the start scene.
+2. **A visibility set** = Show / Hide or Fade for what differs from the state before.
+3. **A label "only during this step"**, picture cards, title and end card, music: rows with a start and an end that can be dragged when 0856c is there.
+4. Nothing new saved where a setting exists.

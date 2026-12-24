@@ -653,8 +653,8 @@ def test_on_the_page_it_moves_with_its_machine(crane, tmp_path):
 # ---------------------------------------------------------------------------------------------------- STEP out and in
 
 def cylinders(ob) -> set:
-    """The radii (mm, 0.01) of the round faces of a part."""
-    return {round(r * 1000, 2) for r in ob.data["fr_axis_radii"]}
+    """The radii (mm, 0.01) of the round faces of a part; a key or a name plate has none."""
+    return {round(r * 1000, 2) for r in ob.data.get("fr_axis_radii", ())}
 
 
 @pytest.mark.parametrize("kind", sorted(core.kinds()))

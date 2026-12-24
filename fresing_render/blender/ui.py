@@ -1196,6 +1196,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         bg = s.background
         offshore = bg in env.SEA_KINDS
         hall = bg in env.HALL_KINDS
+        stand = bg == "SHOWROOM"                            # task 0643
 
         # -- a ready-made look first: it sets the background, the light and the floor below
         layout.label(text="Light look", icon="LIGHT")
@@ -1248,15 +1249,31 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if bg in ("SKY", "HDRI", "DECK", "QUAY") and not (bg == "HDRI" and s.hdri_path):
             row = col.row(align=True)                     # task 0638: a real place outdoors, or the plain shapes
             row.prop(s, "env_look", text="Look", expand=True)
+        from . import ship as _ship
+        if _ship.shown(s):                                # task 0837b: her paint and set-up
+            _ship.draw(layout, col, context, s)
+            col = split_props(layout)
         if hall:                                          # task 0637: a floor that is worked on, or as new
             row = col.row(align=True)
             row.prop(s, "env_floor", text="Floor", expand=True)
+        if stand:                                         # task 0643: how it looks, whose colours, what stands on it
+            from . import showroom_looks
+            col.prop(s, "env_stand_style", text="Style")
+            row = col.split(factor=0.4, align=True)
+            left = row.row()
+            left.alignment = "RIGHT"
+            left.label(text="Brand kit")
+            row.operator_menu_enum("fresing.stand_kit", "pick", text=showroom_looks.label(context.scene), icon="COLOR")
+            col.prop(s, "env_stand_things", text="Things around")
+            words = showroom_looks.note(context.scene)
+            if words:
+                hint(layout, context, words)
 
         # -- light
         gap(layout)
         layout.label(text="Light", icon="LIGHT_SUN")
         col = split_props(layout)
-        if bg in ("COLOR", "TRANSPARENT") or hall:
+        if bg in ("COLOR", "TRANSPARENT") or hall or stand:
             col.prop(s, "lighting", text="Light")
             if s.lighting == "HDRI":
                 row = col.row(align=True)

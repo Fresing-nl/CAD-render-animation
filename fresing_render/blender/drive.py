@@ -47,7 +47,11 @@ SPEED = 1.5                         # m/s: a new drive
 MODELS: dict = {}                   # kind -> fn(item, drive): a model with the item's own numbers (default: the core's)
 SURFACES: dict = {}                 # kind -> fn(scene, item): what it moves over (default: ``Underfoot``)
 BAKE_HOOKS: dict = {}               # kind -> [fn(k, b, item, ob, track, f0)]: called after the thing's own keys
+                                    # (kind "*": of every kind)
 SPEEDS: dict = {}                   # kind -> m/s of a new drive
+PLACES: list = []                   # [fn(item, track, surface, z) -> (places, notes) or None]: a thing that stands on the
+                                    # ground in its own way (task 0868a: a machine on track sets)
+MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
 
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
@@ -254,7 +258,10 @@ def measure(scene, item, front=None, ground=None) -> None:
 
     def frame(f):
         return np.stack([f, np.cross(up, f), up]) @ R.T
+    own_feet = next((q for q in (fn(scene, item, ob) for fn in MEASURES) if q is not None), None)    # task 0868a
     chosen = front if front is not None else item.front
+    if own_feet is not None:
+        chosen = own_feet["front"]
     if np.linalg.norm(chosen) > 0.5:
         f, up = _level(chosen, up)
     else:
@@ -271,6 +278,10 @@ def measure(scene, item, front=None, ground=None) -> None:
     ref_w = F.T @ c
     ref = np.linalg.inv(W) @ np.array([*ref_w, 1.0])
     foot = np.maximum(np.ptp(q[:, :2], axis=0) / 2, 0.02)
+    if own_feet is not None:
+        ref = np.array([*own_feet["ref"], 1.0], float)
+        ref_w, foot = (W @ ref)[:3], np.maximum(np.array(own_feet["foot"], float), 0.02)
+        c = F @ ref_w
     ground = ground or _ground(scene, item)
     z, _who = ground.under(ref_w[None, :2], ref_w[2] + _climb(b[2] - a[2]))
     gap = float(ref_w[2] - z[0])
@@ -387,7 +398,9 @@ class Underfoot(D.Surface):
         size = 64
         while i < n:
             j = min(n, i + max(size, least))
-            got, _who = self.ground.under(P[i:j].reshape(-1, 2), z + self.climb)
+            got, who = self.ground.under(P[i:j].reshape(-1, 2), z + self.climb)
+            if self.ground.floor > z + 0.6:                       # beside ground that lies lower: the floor is no step up
+                got = np.where(who == -2, z, got)
             got = got.reshape(-1, k)
             far = np.abs(got.mean(1) - z) > 0.5 * self.climb      # the look starts anew before the level can change
             stop = int(np.argmax(far)) if far.any() else j - i
@@ -484,6 +497,10 @@ def keep_track(item, fps, track) -> None:
 
 def places(item, track, surface, z: float | None = None) -> tuple:
     """Where it stands at every row of ``track``: ((n, 4, 4) of its standing frame, what is said about the ground)."""
+    for fn in PLACES:
+        got = fn(item, track, surface, z)
+        if got is not None:
+            return got
     m = measured(item)
     n = len(track)
     xy = np.stack([track.x, track.y], -1)
@@ -618,7 +635,7 @@ def bake(k, b, f0, _f1) -> None:
         k.ostate[ob.name] = rows[-1]                     # a later step that moves this part starts from here
     mine.append((f0, last, label, G[-1, :3, 3], G[-1, :2, 0]))
     k.last_key = max(k.last_key, last)
-    for fn in BAKE_HOOKS.get(read(item).kind, ()):
+    for fn in (*BAKE_HOOKS.get("*", ()), *BAKE_HOOKS.get(read(item).kind, ())):
         fn(k, b, item, ob, track, f0)
     STATS.update(keys=len(keys), frames=len(track))
 
@@ -732,6 +749,8 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     why = check_thing(scene, ob)
     if why:
         raise RuntimeError(why)
+    if kind == "glide" and not preset:                       # task 0868a: a thing that says how it drives
+        kind = next((q["kind"] for q in (fn(scene, None, ob) for fn in MEASURES) if q and q.get("kind")), kind)
     drive = D.drawn(kind, points, preset, closed=closed)
     if z is not None:
         drive.extra["z"] = round(float(z), 4)
