@@ -591,8 +591,8 @@ class _Drawn:
         self.T = T
         self.t, self.b, self.n = t, b, n
         turn = np.linalg.norm(np.diff(T[0], axis=0), axis=1) / np.maximum(size, 1e-9)
-        tight = float(np.quantile(turn[: max(len(turn) // 3, 1)], 0.9))     # (its own bend near the foot, for the topmost cable)
-        spare = 0.7 * max(1.0 / bend - tight / max(1.0 - tight * top, 0.2), 0.15 / bend)
+        tight = float(np.quantile(turn[: max(len(turn) // 3, 1)], 0.9))     # (its own bend near the foot; 8 % is left for steering)
+        spare = 0.7 * max(0.92 / bend - tight / max(1.0 - tight * top, 0.2), 0.15 / bend)
         T0, N0 = T[:, 0], self.N[:, 0]
         falls = -P._dot(t, N0)                              # the slot goes down against the guide's foot (> 0)
         lifts = np.maximum(np.maximum(falls, 0.0) / spare, 0.6)
@@ -1042,7 +1042,7 @@ def lay(poses, cables, guide: Guide, ground=None, depth=None, *, forward=(1.0, 0
         Q = down.Q
         pull = pull + down.lift[:, None] * nQ
         size = np.linalg.norm(pull, axis=1)
-        settle = np.where(size > 1e-4, np.maximum(settle, _reach(size, bend)), settle)
+        settle = np.where(size > 1e-4, np.maximum(settle, _reach(size, 1.6 * bend)), settle)     # (the slot bends there itself)
         f = int(np.argmax(np.abs(down.lift)))
         if abs(down.lift[f]) > 0.3:
             word = "above" if down.lift[f] > 0.0 else "below"

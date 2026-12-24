@@ -16,7 +16,7 @@ class FRESING_UL_ground_order(bpy.types.UIList):
         row.label(text=item.cable, icon="CURVE_PATH")
         if cb is not None:
             sub = row.row(align=True)
-            sub.ui_units_x = 5.4
+            sub.ui_units_x = 6.2
             sub.prop(cb, "diameter", text="")
 
 
@@ -57,7 +57,7 @@ def ground_fold(layout, context, cb) -> None:
     UF.prop(sub, lay, "depth", text="Typed")
     UF.prop(col, lay, "ahead", text="Lies ahead")
     UF.prop(col, lay, "behind", text="Lies behind")
-    UF.prop(col, lay, "pickup", text="Comes up at")
+    UF.prop(col, lay, "pickup", text="Up before")
     col.prop(lay, "draw_from", text="Gives way")
 
     gap(body, size=0.5)

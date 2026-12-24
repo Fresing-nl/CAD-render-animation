@@ -44,6 +44,7 @@ SLOW = 0.04                             # s: a live update that takes longer wai
 REST = 0.2                              # s: … this long
 DRAWN_IN = re.compile(r"(Cable .*): up to ([\d.]+) m (?:drawn in|given back)")
 OLD_GROUND = "lies on the ground as it was at the last Build: press Build & play again"
+SOIL = "fr_soil"                        # the tag of what the live ground draws
 GROUND_WAS = "fr_places_ground"         # on a lay: x, y, height of the terrain along the way at the last Build (derived)
 GROUND_KEPT = 3.0                       # s: the ground read while something is dragged is used again this long
 _STATE = {"last": {}, "packs": {}, "took": 0.0, "due": 0.0, "ground": {}, "solves": 0, "lines": {}}
@@ -232,6 +233,22 @@ def _at(m, p) -> np.ndarray:
 
 # ------------------------------------------------------------------------------------------------- the ground
 
+def _soil_level(scene) -> float | None:
+    """How high the live ground's bed lies (None: there is none, or it lies on a terrain, which keeps its own heights): the floor
+    under a bed has a hole, so the bed says where the ground was before anything dug in it (task 0861b)."""
+    try:
+        from . import soil
+    except ImportError:                                     # (an app without live ground)
+        return None
+    if not soil.wanted(scene):
+        return None
+    kind = soil.ground_kind(scene)
+    if kind == "SEABED":
+        from . import surroundings
+        return float(surroundings.seabed_z(scene))
+    return None if kind == "TERRAIN" else float(soil.settings(scene).level)
+
+
 def ground_of(scene, lay, its, entry, keep: bool = False):
     """The heights of the ground as a function of world x, y (arrays), looked at from the top of the guide (``entry`` (F, 3)): what
     lies higher is no ground. Nothing that rides on the machine counts, no other drive's thing, no drawn cable."""
@@ -245,6 +262,8 @@ def ground_of(scene, lay, its, entry, keep: bool = False):
     skip = set(GD.members(scene, [o for o in (m, lay.guide) if o is not None]))
     skip |= drive.moving(scene) | {it.part.name for it in scene.fresing.cables if it.part is not None}
     skip |= {c.part.name for it in its for c in it.contacts if c.part is not None}
+    skip |= {o.name for o in scene.objects if SOIL in o}      # the dug soil: the cables lie on the ground as it was
+    level = _soil_level(scene)
     ground = GD.Ground(scene, skip)
     e = np.asarray(entry, float)
     e = e[np.unique(np.linspace(0, len(e) - 1, 400).astype(int))]
@@ -260,7 +279,8 @@ def ground_of(scene, lay, its, entry, keep: bool = False):
     def read(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float)
         xy = np.stack([x.ravel(), y.ravel()], axis=1)
-        return raster(xy[:, None, :], np.zeros(len(xy)))[:, 0].reshape(x.shape)
+        z = raster(xy[:, None, :], np.zeros(len(xy)))[:, 0].reshape(x.shape)
+        return z if level is None else np.fmax(z, level)
     _STATE["ground"][lay.name] = (time.monotonic(), scene.name, read)
     return read
 

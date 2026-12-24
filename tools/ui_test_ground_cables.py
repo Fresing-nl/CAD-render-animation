@@ -328,12 +328,12 @@ def s_film():
     J, DR, sc = mod("blender.joints"), mod("blender.drive"), scene()
     with override():
         J.create(sc, "SLIDE", [EX().named(sc, "GUIDE.ASM")], Vector((-2.6, 0.0, 1.0)), Vector((0.0, 0.0, -1.0)), name=EX().GUIDE)
-        item = DR.add(sc, mod("blender.build").model_roots(sc)[0], [(0.0, 0.0), (8.0, 0.0), (18.0, 3.0)])
+        item = DR.add(sc, mod("blender.build").model_roots(sc)[0], [(0.0, 0.0), (8.0, 0.0), (20.0, 1.6)])
         item.speed = 2.0
         a, _b = DR.add_step(sc, item)
         b = a.blocks.add()
         b.kind, b.joint, b.start_rule, b.start, b.duration = "JOINT", EX().GUIDE, "AT", 1.0, 4.0
-        b.use_from, b.to_dist = True, 1.2
+        b.use_from, b.to_dist = True, 0.4
         res = mod("blender.animation").bake(sc, a)
         bpy.ops.ed.undo_push(message="Built")
     sc.frame_set(int(sc.frame_end * 0.8))

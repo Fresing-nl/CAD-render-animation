@@ -463,6 +463,11 @@ def mbr_default_text(cb) -> str:
         return f"(D/d {K.ROPE_SHEAVE_RATIO:.0f}, drum {K.ROPE_DRUM_RATIO:.0f})"
     return "(default)"
 
+def _tightest_at(label: str) -> str:
+    """"at SHEAVE 1", but "in the guide" and "at the top of the guide" as they are (task 0870b)."""
+    return label if label.startswith(("at ", "in ", "on ")) else f"at {label}"
+
+
 def along_view(scene, cb) -> dict:
     """What the fold "Along the cable" shows (task 0532d), as plain data so a test can read it: {"first": (text, low),
     "rows": [(label, bend text, pull text, low)], "pulls": whether the pull column is there, "state": header text}.
@@ -474,7 +479,7 @@ def along_view(scene, cb) -> dict:
     low_now = bool(t) and t.get("r") is not None and bool(_L.under(float(t["r"]),
                                                                    float(t.get("limit") or info.get("mbr") or 0.0)))
     if t and t.get("r") is not None:
-        first = (f"Tightest bend: R {U.show('bend', t['r'])} at {t['label']}"
+        first = (f"Tightest bend: R {U.show('bend', t['r'])} {_tightest_at(t['label'])}"
                  + (f", frame {t['frame']}" if t.get("frame") is not None else ""), low_now)
     else:
         first = ("Tightest bend: – (Build & play to find it)", False)

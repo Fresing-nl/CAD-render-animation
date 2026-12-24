@@ -395,7 +395,7 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
 | **Moved by** | The drive or joint that moves the machine. Empty: the app finds it. |
 | **Depth** | **From the machine**: as deep as the guide's foot goes – put the guide on a slide joint and the cables follow it. **Typed**: always the depth you type. |
 | **Lies ahead**, **Lies behind** | How far the cables lie before and behind the machine at the start. Ahead 0 = as far as it drives: you never see an end. |
-| **Comes up at** | How far before the wheel a cable leaves the ground. 0 = worked out. |
+| **Up before** | How far before the wheel a cable leaves the ground. 0 = worked out. |
 | **Gives way** | When the guide goes deeper more cable is needed: it is drawn from **before** or from **behind** the machine. |
 | **In the guide** | The cables from left to right. The arrows change the order; **This order is mine** is then on. Off: as they come from their wheels, so none crosses another. |
 | **They lie**, **Gap**, **Guide inside** | Beside or on top of each other, the room between them, how wide the guide is. What does not fit in the width goes on top. |
@@ -403,7 +403,8 @@ quadrants, run through a guide and lie still again in the slot behind it. The ap
 **Good to know**
 
 - The ground is the terrain of the Outdoor tab or the floor. On a beach the cables go on under the water line without a break.
-- A cable bent tighter than it may be is named with the radius and the place. So is a cable that runs through a part of the machine:
+- A cable bent tighter than it may be is named with the radius and the place. Lower the guide over a longer way, or drive a wider
+  bend. So is a cable that runs through a part of the machine:
   the [clash check](#clash) lists it.
 - The cables in the slot lie under the ground, so you see them only where the ground is open.
 - Not possible with these cables, and the app says so: into the sea at one end, let go, parts that ride on the cable.

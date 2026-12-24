@@ -586,3 +586,28 @@ def test_wheels_clicked_from_the_back_to_the_front():
     item, _n = PG.add(scene, [(w, (x, 1.04, z + r)), (front, (x + 5.5, 1.04, z + r - 0.6))], guide, EX.TOP, EX.FOOT, 0.1)
     assert [c.part for c in paths._wheels(item)] == [front, w] and [c.side for c in paths._wheels(item)] == [-1, -1]
     assert item.length < 80.0
+
+
+# ---- with the live ground (task 0861b)
+
+def test_dug_soil_is_no_ground_to_lie_on(monkeypatch):
+    """What the live ground draws is left out, and a bed of soil says how high the ground was before anything dug in it."""
+    import types
+    scene, _root = fresh()
+    EX.add_cables(scene)
+    lay = PG.lays(scene)[0]
+    at = np.array([[-20.0, 0.0, 6.0]])
+
+    def z():
+        PG._STATE["ground"].clear()
+        return float(PG.ground_of(scene, lay, PG._usable(scene, lay), at)(np.array([-20.0]), np.array([0.0]))[0])
+    was = z()
+    bpy.ops.mesh.primitive_cube_add(size=4.0, location=(-20.0, 0.0, 0.0))
+    assert abs(z() - 2.0) < 1e-3                            # any other thing on the ground counts …
+    bpy.context.object[PG.SOIL] = "tile"
+    assert abs(z() - was) < 1e-6                            # … a heap of dug soil does not
+    soil = types.SimpleNamespace(wanted=lambda s: True, ground_kind=lambda s: "BED", settings=lambda s: types.SimpleNamespace(level=0.4))
+    monkeypatch.setattr(sys.modules["fresing_render.blender"], "soil", soil, raising=False)
+    assert abs(z() - 0.4) < 1e-6
+    soil.ground_kind = lambda s: "TERRAIN"
+    assert abs(z() - was) < 1e-6
