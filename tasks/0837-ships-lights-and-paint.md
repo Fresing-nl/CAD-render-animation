@@ -95,3 +95,27 @@ Queued with `--as-merged`: the check names 26 rows, all this task's own changes 
 
 **An independent tester:** weight against draught, every set-up of every design, clicked in the real app beside another ship, saved, copied, undone.
 **Done when:** the owner's picks finished, his OK on the pictures (day, dusk, in waves), one green `[full run]`, report, queued. c2 – c4 get their sections from the lead when this has landed.
+
+### Report 0837c1 – round 1, the choice sheet (24 Dec 2026)
+
+**State: waits for the owner's picks.** Page `tasks/0837_page/c1/index.html` (7 designs, 42 pictures); nothing is in the app yet.
+Round 2 starts from the branch `claude/busy-thompson-jz88r7`.
+
+- **Made:** `core/boats/` (the frame, the shared parts, one file per design), `blender/boats.py`, `tools/boat_sheet.py`,
+  `tasks/0837/BOAT-API.md` (on `main`: 0837c2 – c4 can read it).
+- **Checked against published drawings** (none kept here; scaled from the length, the other sizes read off): a 26.8 m
+  twin-axe-bow boat, a 27.6 m and a 26.0 m catamaran.
+
+  | | drawings | ours |
+  | --- | --- | --- |
+  | aft deck above the water | 2.0 – 2.5 m | 2.2 (25 m), 2.5 (axe bows) |
+  | foredeck above the water | 2.8 – 3.5 m | 2.6 (25 m), 3.1 (axe bows) |
+  | wheelhouse roof above the water | 7.2 – 8.0 m | 7.2 (25 m), 7.0 (axe bows) |
+
+  The 30 m, 19 m, RIB, landing craft and work boat: against published main sizes only (length, beam, draught), no side view.
+- **Weights from the hulls' own volume** against what the design says: 89.8 / 96, 23.6 / 24, 75.6 / 78, 147.5 / 150, 2.8 / 2.9,
+  13.6 / 14, 44.2 / 44 t.
+- **Near level** 25,000 – 68,000 triangles (limit 80,000). **Open:** the light level is over its 8,000 for the four crew
+  boats (11,400 – 21,200) and the work boat (12,500): cut in round 2.
+- **GitHub run 51652969736 (full):** red for one reason, three new saved keys missing in `fields.json`; marked now (its test file
+  passes here, 18 tests). Everything else in it was green. No tests of the boats' own yet: round 2, with the independent tester.
