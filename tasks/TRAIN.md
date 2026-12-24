@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0859b · claude/nice-cori-vdnre9 · 20b10ba07ac7e083f605c7288151e217cbfe2486 · run 51656197725 · queued 24 Dec 21:23
 task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f1bac34a3a2b · run 51655521186 · no version · queued 24 Dec 21:32
 task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
 task 0859d · claude/gallant-lamport-jnn63w · 7bcda20abe885f204ae6ffc61918506524c2572c · run 51655360053 · no version · queued 24 Dec 21:38
@@ -28,11 +27,15 @@ task 0852f · claude/laughing-bell-mi4wpa · c8bbcd6942870e8fdb9355b455ffdd16a8f
 task 0866g · claude/great-carson-41ly7h · 3d1b5bfabaca129a4c8058c9895f9dd481d3aa47 · run 51673762933 · queued 24 Dec 23:29
 task 0877a · claude/busy-knuth-liquap · 18525e1015a6760ba378585cb0194e28b175d328 · run 51676843222 · no version · queued 24 Dec 23:41
 task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
-task 0859c · claude/wonderful-goldberg-30fi66 · 3342a2ffefbc895620eb5373a7dfa3d8e5f53200 · run 51681424021 · no version · queued 25 Dec 00:07
+task 0859c · claude/wonderful-goldberg-30fi66 · 632ecb0e4f3931658cd032e2c77dfbce3300dd4b · run 51684268545 · no version · queued 25 Dec 00:07
+task 0859g · claude/keen-lovelace-h6t945 · a8fb6111e656c8207e01f947c928de347bc9a35b · run 51681557266 · no version · queued 25 Dec 00:14
+task 0873a · claude/blissful-galileo-iauq7y · 7a9f04a0314492ca6dbfbe8dc85355c1c5105c16 · run 51682404611 · queued 25 Dec 00:30
+task 0880a · claude/festive-wright-2sq5mi · 38aa2d603b562e452370a9d4ae0b89afdf6505a1 · run 51682595825 · no version · queued 25 Dec 00:41
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.669 · train/0.2.669 · cb0e851cf64a1d688598ab0d92182371e4db7632 · tasks 0859b · started 25 Dec 00:14
+task 0859b · claude/nice-cori-vdnre9 · 20b10ba07ac7e083f605c7288151e217cbfe2486 · run 51656197725 · queued 24 Dec 21:23
 
 ## Left the train
 
