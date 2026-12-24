@@ -1,0 +1,11 @@
+sorted group | in A, Night: ('Welded frames & structures #F9A800', '#111111')
+   in A, Standard: ('Welded frames & structures #F9A800', '#F9A800')
+   here: ('Welded frames & structures #F9A800', '#F9A800') | notes: [] | schemes: [('Standard', ['Colour #333333', 'Welded frames & structures #F9A800', 'Fasteners black', 'Shafts, pins & spacers', 'Casters & wheels #9EA3A8', 'Covers & panels #13447C', 'Hydraulic cylinders #1A1A1A', 'Chrome rods & linear shafts', 'Fasteners galvanized']), ('Night', ['Colour #333333', 'Welded frames & structures #F9A800', 'Fasteners black', 'Shafts, pins & spacers', 'Casters & wheels #9EA3A8', 'Covers & panels #13447C', 'Hydraulic cylinders #1A1A1A', 'Chrome rods & linear shafts', 'Fasteners galvanized'])]
+   here, Night   : ('Welded frames & structures #F9A800', '#111111') <- black as in A
+assign {'FINISHED'}
+own group | in A, Night: ('My trim', '#111111')
+   in A, Standard: ('My trim', '#F9A800')
+   look keys: My trim ('paint_satin', '#F9A800', '', 0.0, 0.0, 0.001, 0.5236, 0.8, 'NONE', 'NONE', 0.0, 0.0, 0.0, 1.0, 0.0) | sorted group ('paint_satin', '#F9A800', '', 0.0, 0.0, 0.001, 0.5236, 0.8, 'NONE', 'NONE', 0.0, 0.0, 0.0, 1.0, 0.0)
+   here: ('My trim', '#F9A800') | notes: [] | schemes: [('Standard', ['Colour #333333', 'Welded frames & structures #F9A800', 'Fasteners black', 'Shafts, pins & spacers', 'Casters & wheels #9EA3A8', 'Covers & panels #13447C', 'Hydraulic cylinders #1A1A1A', 'Chrome rods & linear shafts', 'Fasteners galvanized', 'My trim']), ('Night', ['Colour #333333', 'Welded frames & structures #F9A800', 'Fasteners black', 'Shafts, pins & spacers', 'Casters & wheels #9EA3A8', 'Covers & panels #13447C', 'Hydraulic cylinders #1A1A1A', 'Chrome rods & linear shafts', 'Fasteners galvanized', 'My trim'])]
+   here, Night   : ('My trim', '#111111') <- black as in A
+film without steps (1 s) | music starts at 60 s | said in the queue log: NOTHING

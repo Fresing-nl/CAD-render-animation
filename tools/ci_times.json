@@ -649,6 +649,10 @@
   "tests/test_screen_step_window.py": 12.7,
   "tests/test_units_fields.py": 2.9,
   "tests/test_workshop_crane.py": 10.3,
+  "tests/test_workshop_crane_kinds.py": 150.0,
+  "tests/test_workshop_crane_kinds_through.py": 150.0,
+  "tests/test_workshop_crane_kinds_blender.py": 31.0,
+  "tests/test_workshop_crane_kinds_independent.py": 66.0,
   "tests/test_ambientcg.py": 6.0,
   "tests/test_gear_window_wrap.py": 21.5,
   "tests/test_lifting_multi.py": 33.5,
@@ -1023,6 +1027,9 @@
   "tests/test_wake_independent.py": 6.7,
   "tests/test_split_bodies_back.py": 14.4,
   "tests/test_ball_ends.py": 13.0,
+  "tests/test_loop_choice.py": 0.5,
+  "tests/test_loops_app.py": 110.0,
+  "tests/test_loops_independent.py": 60.0,
   "tests/test_ball_ends_independent.py": 47.4,
   "tests/test_nasty_maps.py": 11.7,
   "tests/test_soil.py": 111.6,
@@ -4546,6 +4553,18 @@
    1.3,
    2.9
   ],
+  "tests/test_workshop_crane_kinds.py": [
+   150.0
+  ],
+  "tests/test_workshop_crane_kinds_through.py": [
+   150.0
+  ],
+  "tests/test_workshop_crane_kinds_blender.py": [
+   31.0
+  ],
+  "tests/test_workshop_crane_kinds_independent.py": [
+   66.0
+  ],
   "tests/test_workshop_crane.py": [
    10.3,
    10.0,
@@ -6410,6 +6429,15 @@
   "tests/test_split_bodies_back.py": [
    14.4,
    9.2
+  ],
+  "tests/test_loop_choice.py": [
+   0.5
+  ],
+  "tests/test_loops_app.py": [
+   110.0
+  ],
+  "tests/test_loops_independent.py": [
+   60.0
   ],
   "tests/test_ball_ends.py": [
    12.3,

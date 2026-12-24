@@ -70,7 +70,7 @@ From `tasks/0616/ship_cranes.py` and its tests:
 
 # 0858b – Kinds and set-up (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – **can start** (0858a, 0813 merged; 0833e waits for the owner's OK and changes other files of the lane: whoever queues second merges `main`) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (24 Dec) · **Branch:** `claude/funny-mccarthy-1nwp28`
 **Area:** `core/lifting_setup.py`, `core/lifting_library.py`, `blender/lifting.py` (whose crane it is), `ops_lifting_make.py`, `ui_lifting_make.py`, `props.py` (adds), `fields.json`, tests, tour, PC check, guide. **Not:** the rope and its falls (0833e), the hook riding the ship (0858d), the plan's rows (0858e), sample cranes (0858c)
 
 Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.

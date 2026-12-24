@@ -20,7 +20,8 @@ ROOT = os.path.dirname(HERE)
 CRANE = os.path.join(HERE, "data", "test_crane_a.step")
 
 # the tour's sets that hold the lists (task 0476b: one row of every list in the table on the tour's models)
-SETS = ("float", "welds", "cutaway", "cylinder", "mill", "hoses", "cables", "spool", "tracks", "atc", "coolant", "people",
+SETS = ("float", "welds", "cutaway", "cylinder", "mill", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
+        "people",
         "vessel_work", "lifting", "sequence", "vehicles", "tracksets")
 # lists none of those sets holds a row of: the test makes one (found, visibility) or the list is checked by the table
 NOT_ON_THE_TOUR = {"found", "visibility", "riders", "still", "trails",
@@ -97,12 +98,14 @@ def test_the_index_lines_call_the_table_and_have_no_update():
     """Every list's index is a get / set (``props._row_shows``) naming its own key and property – never ``update=``
     (task 0498: a whole-scene update per set)."""
     named = {}
-    for fname in ("props.py", "welds.py"):
+    from fresing_render.blender import module_props        # task 0880b: … and the modules with settings of their own
+    for fname in ("props.py", "welds.py", *(f"{m}.py" for m in module_props.modules())):
         path = os.path.join(ROOT, "fresing_render", "blender", fname)
         with open(path, encoding="utf-8") as fh:
             tree_ = ast.parse(fh.read())
         for node in ast.walk(tree_):
-            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_row_shows" and len(node.args) == 2:
+            if isinstance(node, ast.Call) and len(node.args) == 2 \
+                    and getattr(node.func, "id", getattr(node.func, "attr", "")) == "_row_shows":
                 named[node.args[0].value] = (fname, node.args[1].value)
     assert named == {r.key: (r.file, r.index) for r in part_rows.ROWS}
 

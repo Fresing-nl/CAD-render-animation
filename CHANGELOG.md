@@ -5,6 +5,107 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.666 – 24 Dec 2026 – The real sun for a place and a date (0863e) · A model for your 3D printer that moves (0871)
+
+### The real sun for a place and a date (task 0863e)
+
+- **5 Scene & Render > Background & surroundings** (Sky, Open sea, Vessel deck, Quayside): tick **Real sun for this place**,
+  paste a map link or type the coordinates, set a date and a time – the sun gets its real height, side, colour and
+  strength. The panel says where it stands, when it rises and sets, and when it is dusk or night.
+- Summer time goes by itself; the time zone follows from the place and can be changed under **Clock and north**.
+- A **north arrow** lies on the ground beside the machine: press on its N and drag, and the sun turns along.
+- **Time runs in the film**: from 14:00 until 18:00, or into the night.
+- Unticked, everything is as before. Nothing goes over the network: a pasted link is only read, not opened.
+
+### A model for your 3D printer that moves (task 0871)
+
+- **File > Model for 3D printing…** makes a scale model of the machine that is shown: closed pieces that fit your printer, as
+  3MF (with names and colours) and STL, and a PDF picture sheet with every piece, what to buy and how it goes together.
+- **The printed model moves**: every joint works with its limits as stops – track sets tilt, booms go up and down, a crane
+  slews, lifts and bends, a hook hangs on a thread. Pins: M2 screws, a piece of filament, 2 mm rod, or printed in place.
+- Pick a scale or a length: the window says what gets thicker, what falls away and which joint is too small before anything
+  is made.
+- **Gap test** comes with it: a small print that tells which gap your printer needs. Print it first.
+- Optional base plate with name, scale and logo, also as uneven ground with a trench.
+- New in the user guide: "Print your machine". New in the test tour: a tracked machine with ten joints.
+
+## 0.2.665 – 24 Dec 2026 – Shackles, hooks, links and eye bolts look like the real thing (0825a) · The camera under water (0841) · Closed rings: you move one joint, the app works out the others (0857f)
+
+### Shackles, hooks, links and eye bolts look like the real thing (task 0825a)
+
+- **8 Lifting plan > Rigging**: shackles have a smooth forged bow, a bolt with nut and split pin (or a screw pin with its eye);
+  sling hooks are forged, thinner to the tip, with a real latch; links, swivels, eye bolts (sizes of DIN 580), lift points
+  and padeyes with their welds are drawn as they are built. The gear pictures are made again by themselves.
+- A **box load** gets a lug welded under each shackle: the shackle no longer stands half in the box. The box hangs a few
+  centimetres lower for it; the leg lengths, angles and forces stay the same. A load that hangs from before is marked out
+  of date: press **Hang on the hook** once more.
+- The hooks on the ready-made chain sets have the size that belongs to their chain (they were too small).
+
+### The camera under water (task 0841)
+
+- **Put a camera under the surface and you see the sea from inside** – nothing to switch on: the water in the ocean
+  type's colour, the surface from below with the bright window overhead, the hull mirrored in it, less light the deeper
+  you go, small bits floating. A camera above the water sees the sea exactly as before, and costs no extra time.
+- **Look under water:** six styles for different films – As the ocean type, Clear, Deep blue, Bright turquoise, Murky green
+  and Plain (for explaining how something works).
+- **Ten sliders to make it yours** (Adjust the look under water): See further, Brightness, Contrast, Green – blue, Colour
+  strength, Dark at depth, Glow of the sun, Sunbeams, Dancing light, Floating bits. One button puts them back.
+- A saved scene keeps its look and its sliders, so one film can use several.
+- **Sunbeams** stop where a hull keeps the sun off, and hardly add to the render time.
+- **Through the surface in one shot:** a film's camera may sink into the water or come up; half in, half out shows both.
+- **Water clarity** says in words how far you can still make out a hull.
+- The foam round the hull lets light through, seen from below.
+- A picture under water takes about twice as long as the same view did before (measured: 1.6 to 2.1 times).
+
+### Closed rings: you move one joint, the app works out the others (task 0857f)
+
+- **4 Motion > Closed rings** (new): parts that hold each other in a ring – a lever, a rod, the arm it pushes, the slot the arm's foot
+  runs in – now move together. Give each part its joint as always, then press **These two stay together here** and click a pin and
+  its hole, a ball and its socket, or a roller and its slot; a rod with ball ends closes a ring with one button. It works in any
+  direction, also with more than one joint of your own (a platform on rods, a steering, a swashplate).
+- The panel says for every joint **who moves it: you or the app**. Press **the app** to take a joint yourself; another one is then
+  worked out instead.
+- **What does not fit is said:** too much, too loose, or out of reach – with the rod's name and how many millimetres it would have to
+  be longer or shorter. The ring then stays where it could still reach.
+- **Build animation** works the ring out for the whole film, also between the frames when it goes fast. Poses, saved scenes, lead
+  motions, Review and the clash check move it too. On the 3D page the film is exact; before the export the app says when a slider
+  is only nearly right.
+- Copies, **Use this set-up on…** and a **new revision of the model** take the ring along; a ball or pin that moved in the new
+  revision is named, with the millimetres.
+
+## 0.2.664 – 24 Dec 2026 – Vehicles made in code: the kit (0836b) · Vehicles ride on their springs (0847c) · Ready-made camera moves (0854b) · Wires, cables and hoses in their place on the 3D page of a moving ship (0866a)
+
+### Vehicles made in code: the kit (task 0836b)
+
+- The basis for vans, trucks, trailers and cars around your machine: a vehicle is a short list of choices – type, design, cab, body, doors, paint, dirt, lamps – and the app makes it from that. Only what fits together is possible, and the legal sizes hold.
+- Paint as on the road: plain white, one colour, two colours with a line, cab and body apart, stripes, contractor yellow or orange with a hatched rear, or your company's colours and logo. RAL colours, dirt from clean to filthy, invented number plates.
+- Nothing to click yet: the next tasks bring several designs of every type, and the page to choose and place them.
+
+### Vehicles ride on their springs (task 0847c)
+
+- **4 Motion > Vehicles on their wheels**: a vehicle that is set up and drives along a path now rides over the ground. Each wheel follows what is under it – a floor, a ramp, a deck, an imported ground, the terrain – and the body swings on its springs: its nose dips when it brakes, it leans out of bends and comes to rest after it stops.
+- Three new settings under **On a drive**: **Load**, **Soft – Firm** and **Lean**. Press Build & play to see a change.
+- Taken too fast over a crest, a vehicle leaves the ground; Build says where, and that slower keeps it down.
+
+### Ready-made camera moves (task 0854b)
+
+- **6 Animation** has a new step, **Ready-made move**: Orbit, Loop, Push in, Pull out, Crane up, Crane down, Hero, Slide,
+  Top-down and Side to top, picked by name. Each fits itself to the machine and to the shape of the video, and the
+  camera stays above the floor, the quay, the water or the hills.
+- Each move has only the options it needs (how high, how close, which way, how far round). Change one on a built
+  animation and the camera follows at once, without a new Build.
+- Orbit, Loop, Push in and Pull out can go round or in on a **part** and goes along when that part moves. The last row of the box says how the move
+  comes out.
+- The length follows the machine's size and the pace you pick; a length you type stays.
+- A Camera step **Move to** can go **In an arc** round the machine. It is off, also in your older animations.
+
+### Wires, cables and hoses in their place on the 3D page of a moving ship (task 0866a)
+
+- **3D page, vessel motion on:** a wire, cable, hose or drag chain now lies on its wheels, in its fittings and on the seabed as in the app. Before, the page moved one drawn in the app with the ship twice: a hoist wire was up to 0.6 m off, a lay cable up to 7 m at the seabed.
+- It also holds between a ship and a quay (hoses and drag chains too), between two ships, to a thing that floats, with the lead-motion sliders and in the Film.
+- **Vessel motion can be switched off** again on a page with a cable into the sea: the cable stays on its wheels and on the seabed.
+- **Steer together with a wheel's travel:** the sliders of a car or truck used together now put every part where the app has it (a tie rod was up to 9.5 mm off). The same for parts on a mechanism.
+
 ## 0.2.663 – 24 Dec 2026 – Ropes that carry what the hook's plate says (0833e) · Machine, building and ground keep one height (0834c)
 
 ### Ropes that carry what the hook's plate says (task 0833e)

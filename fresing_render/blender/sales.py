@@ -53,6 +53,8 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
                 setattr(s, k, v)
             if not s.weather.enabled:
                 s.weather.enabled = True         # (switched: starts from the project's own sky)
+            from . import place_sun
+            place_sun.end(s.weather)             # task 0863e: a brochure's light has an hour of its own
             st = core.brochure_weather(bid, weather.state(scene), size=model_size(scene))
             weather.put_state(scene, st)
             w = s.weather

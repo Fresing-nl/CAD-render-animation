@@ -293,7 +293,63 @@ each kind grows as deep as the light allows: short green turf to about 10 m (33 
 
 The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D
 view shows the ground and the boulders; the small things come in the Rendered view and in renders. The web 3D model keeps
-its own plain sand. Without the cut-away you see no seabed, so the switch changes nothing then.
+its own plain sand. Without the cut-away the switch changes nothing: a camera under water sees the ground in the floor's look, but no stones or plants.
+
+<a id="under-water"></a>
+**A camera under water.** Put a camera under the surface – with the mouse, by typing its height, or along a path in a
+film – and it sees the sea from inside, by itself:
+
+<img class="wide" src="img/under_water.jpg" alt="Under the hull: the surface overhead, the hull mirrored in it, dancing light">
+
+- the water has the ocean type's colour and hides what is far away; it gets darker the deeper you go, and at night it
+  is black except where your work lights shine;
+- the surface from below is bright straight above (the sky) and a mirror round that: you see the hull twice;
+- small bits float in the water, and the foam round the hull lets light through;
+- with the lens in the surface you see both: the sky and the ship above, the hull and the thrusters below.
+
+**Look under water** (under Water clarity) gives the picture a style, on top of the ocean type. Pick the one that fits
+your film:
+
+<img class="wide" src="img/under_water_looks.jpg" alt="The same view in the six looks">
+
+| Look | What you see | Good for |
+| --- | --- | --- |
+| **As the ocean type** | what a diver sees in this sea: its own colour and clarity | films that must be true to the place |
+| **Clear** | the sea's colour, three times as far to see, hardly anything floating | product films and stills |
+| **Deep blue** | dark blue below, bright above, sunbeams, strong dancing light, many floating bits | a trailer, an opening shot, a slow ride |
+| **Bright turquoise** | sunny shallow water, whatever the ocean type | cheerful company and website films |
+| **Murky green** | green-brown harbour water full of floating bits; only what is near shows | inspection and diving scenes |
+| **Plain** | calm, light grey-blue; true part colours, no bits, no dancing light, not darker with depth | explaining how something works |
+
+The grey line under **Water clarity** says how far you can still make out a hull, for example "A hull shows up to
+8 m away". It counts the look too. Is your picture too murky? Pick **Clear**, raise the clarity, or go closer with a wide lens (15–20 mm).
+
+A picture under water takes about twice as long as one of the same view above it. The fast renderer (EEVEE) draws the
+colour, the fading and the surface from below, but not the bend of the light, the mirrored hull or the dancing light. The view from inside follows the **scene's camera**: turning the 3D view under the surface without a
+camera shows the sea's sheet from below as before. Inside the box of **Cut-away behind the stern** it stays dry.
+
+<a id="under-water-sliders"></a>
+**Adjust the look under water** (a fold further down) has a slider for everything a look does. Picking a look puts
+them where it wants them; then move them. A live 3D view through the camera follows while you drag.
+
+| Slider | What it does |
+| --- | --- |
+| **See further** | 100 % is Water clarity as it stands, 200 % twice as far |
+| **Brightness** | how light the water itself is |
+| **Contrast** | how much brighter the water is above than below; 0 is even light |
+| **Green – blue** | left greener, right bluer; 0 is the look's own colour |
+| **Colour strength** | 0 is grey water |
+| **Dark at depth** | 0 is as light deep down as at the surface |
+| **Glow of the sun** | the bright place in the water towards the sun |
+| **Sunbeams** | beams from the surface, best seen looking towards the sun; a hull stops them. 0 is none |
+| **Dancing light** | the net of bright lines on the ground and the hull, strongest in the first 10 m. 0 is none |
+| **Floating bits** | small bits near the camera. 0 is none |
+
+The fold says "changed" when a slider stands elsewhere than the look has it; **Back to the look as made** puts them all back.
+Under an overcast sky there is no glow, no beam and no dancing light.
+
+A **saved scene keeps its look and its sliders**, so one film can use several: an opening in Deep blue, the explanation in
+Plain. Pictures from above the water stay the same in every look, and take no longer.
 
 <a id="fine-sea"></a>
 **The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.
