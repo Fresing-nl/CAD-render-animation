@@ -42,7 +42,7 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0825a – Shackles, hooks, links, eye bolts, padeyes
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** done, waits for the owner's OK on the pictures · **Branch:** `claude/intelligent-turing-nnzobo`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done, pictures approved by the owner 24 Dec · **Branch:** `claude/intelligent-turing-nnzobo`
 **Area:** new `core/gear_hardware.py` (the shapes; `lifting_shapes.py` hands over to it), the shared pieces b and c need, looks (forged, galvanised, painted steel), tests, `tasks/0825/SIZES.md`
 **Not:** the crane's own hooks (`lifting_model/hooks.py`) – use their way of making a forged hook, do not change them · slings, ropes, chains (b) · beams and hoists (c)
 
