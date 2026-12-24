@@ -150,6 +150,9 @@ class CableTray(Route):
     def bend(self, s):
         return s["corner"] + s["width"] / 2
 
+    def wide(self, s):
+        return -s["width"] / 2, s["width"] / 2, self.bend(s)
+
     def slots(self, s) -> list:
         """The middles of the slots in its bottom: on the straight stretches only."""
         p, R, out = self.path(s), self.bend(s), []
@@ -244,7 +247,8 @@ class Fence(Route):
     POST, LOW = 50.0, 100.0
 
     def fix(self, s):
-        o = super().fix(s).s
+        t = super().fix(s)
+        o = t.s
         room, note = o["length"] - self.POST - 300, ""                    # beside a door there is always a panel
         if o["door"] != "none" and o["wide"] > room:
             o, note = {**o, "wide": room}, "A narrower door: the fence is short"
@@ -296,7 +300,7 @@ class Fence(Route):
             return []
         near = s["door"] == "left"
         x = door[0] + 25 if near else door[1] - 25
-        return [Joint("door", "Door", (x, 25.0, 0.0), (0, 0, 1.0 if near else -1.0), low=0.0, high=110.0)]
+        return [Joint("door", "Door", (x, 34.0, 0.0), (0, 0, 1.0 if near else -1.0), low=0.0, high=110.0)]
 
     def panel(self, w, h, light) -> tuple:
         """(frame, mesh) of a panel from x = 0 to ``w``, z = 0 to ``h``, its middle on y = 0."""
@@ -360,8 +364,8 @@ class Fence(Route):
             r, q = self.panel(w, high, light)
             near = s["door"] == "left"
             x, y = (-8, w) if near else (w + 8, 0)                       # the hinges' side, the handle's side
-            hinge = [Turn(poly((0, z - 40), (8, z - 40), (8, z + 40), (0, z + 40)), sides=12, m=T(x, 25)) for z in (250, high - 250)]
-            hinge += [box(*sorted((x, x + (30 if near else -30))), 9, 24, z - 30, z + 30) for z in (250, high - 250)]
+            hinge = [Turn(poly((0, z - 40), (8, z - 40), (8, z + 40), (0, z + 40)), sides=12, m=T(x, 34)) for z in (250, high - 250)]
+            hinge += [box(*sorted((x, x + (30 if near else -30))), 9, 34, z - 30, z + 30) for z in (250, high - 250)]
             k = -1 if near else 1
             z = 1000 - self.LOW
             lock = [box(*sorted((y + k * 2, y + k * 62)), -24, 24, z - 90, z + 90)]

@@ -26,10 +26,10 @@ import math
 
 import numpy as np
 
-from . import Arrow, Field, Kind, Look, Typed, num, numbers, say, unused
+from . import Arrow, Field, Kind, Look, Typed, between, num, numbers, say, unused
 from .fasteners import hexes, nut_on
-from .shapes import Copies, Geo, Plate, T, Turn, along, bar, circle, join, line, poly
-from .steel import UP_X, box, upn
+from .shapes import Copies, Geo, Plate, T, Turn, along, bar, crossed, join, line, outline_points, poly
+from .steel import UP_X, UPN, box, upn
 
 TOE_UP, TOE, TOE_T = 10.0, 100.0, 5.0                                    # the toe board: above the floor, high, thick
 GAP = 500.0
@@ -80,8 +80,15 @@ class Route(Kind):
         return np.array(p, float)
 
     def fix(self, s):
-        more = clean_steps(s["more"], (1, 0), level=self.level)
-        return Typed({**s, "more": more} if more != s["more"] else s)
+        more, note = clean_steps(s["more"], (1, 0), level=self.level), ""
+        s = {**s, "more": more} if more != s["more"] else s
+        while s["more"] and self.wide(s) and np.ptp(self.path(s)[:, 2]) < 1e-6 and crossed(outline_points(ribbon(self.path(s), *self.wide(s)))):
+            s, note = {**s, "more": s["more"][:-1]}, "The line runs through itself or turns too tightly for it: the runs from there on are left out"
+        return Typed(s, note)
+
+    def wide(self, s) -> tuple:
+        """(from, to, corner radius) of the widest strip it draws beside its line in one piece; () = none."""
+        return ()
 
     def drawn(self, s, points):
         """A line of any number of points: it stands upright on it, whatever way it runs."""
@@ -263,11 +270,14 @@ class Handrail(Route):
     level = False
 
     def fix(self, s):
-        o = super().fix(s).s
-        if abs(o["rise"]) > o["length"]:
-            o = {**o, "rise": math.copysign(o["length"], o["rise"])}
-            return Typed(o, "Rises: no steeper than 45°")
-        return Typed(o)
+        note = ""
+        if abs(s["rise"]) > s["length"]:
+            s, note = {**s, "rise": math.copysign(s["length"], s["rise"])}, "Rises: no steeper than 45°"
+        t = super().fix(s)
+        return Typed(t.s, say(note, t.note))
+
+    def wide(self, s):
+        return (s["tube"] / 2 - 0.5, s["tube"] / 2 - 0.5 + TOE_T, s["corner"]) if s["toe"] else ()
 
     def read(self, text, s):
         ns = numbers(text)
@@ -360,7 +370,7 @@ def grating(lx, ly, h, t=3.0, pitch=33.3, cross=33.3, light=False, m=None) -> tu
     return "galvanised", Lattice(lx, ly, h, t, nx, ny, m=m)
 
 
-BARS = {25: 0, 30: 0, 35: 0, 40: 0}
+BARS = (25, 30, 35, 40)
 
 
 class Grating(Kind):
@@ -370,7 +380,7 @@ class Grating(Kind):
     looks = SEE_THROUGH
     start = {"l": 1000, "w": 600, "h": 30, "t": 3, "cross": 33.3, "drawn": "full"}
     fields = (Field("l", "Bearing bars", 100, 6000, step=10, tip="Its length along the bearing bars: from one support to the other"),
-              Field("w", "Width", 100, 6000, step=10), Field("h", "Bar height", 15, 100, table=tuple(BARS)),
+              Field("w", "Width", 100, 6000, step=10), Field("h", "Bar height", 15, 100, table=BARS),
               Field("t", "Bar thickness", 2, 6, step=1, table=(2, 3)),
               Field("cross", "Cross bars every", 11, 200, table=(33.3, 66.6, 99.9)), FULL_LIGHT)
     tries = ("1200 x 800", "1000 x 1000 x 40 x 3", "900 x 600 x 30 x 2")
@@ -607,7 +617,7 @@ def _turn(a):
 
 # ---- walkway ----------------------------------------------------------------------------------------------------------
 
-BEAMS = {100: 0, 120: 0, 140: 0, 160: 0, 180: 0, 200: 0, 220: 0, 240: 0, 260: 0, 280: 0, 300: 0}
+BEAMS = tuple(range(100, 301, 20))
 
 
 class Walkway(Kind):
@@ -618,7 +628,7 @@ class Walkway(Kind):
     looks = SEE_THROUGH
     start = {"length": 3000, "width": 800, "beam": 160, "bar": 30, "rails": "both", "drawn": "full"}
     fields = (Field("length", "Length", 500, 30000, step=10), Field("width", "Width", 400, 3000, step=50, tip="Of its floor, between the channels"),
-              Field("beam", "Channels", 100, 300, "", whole=True, table=tuple(BEAMS), tip="UPN 160 = 160 mm high"),
+              Field("beam", "Channels", 100, 300, "", whole=True, table=BEAMS, tip="UPN 160 = 160 mm high"),
               Field("bar", "Grating", 20, 50, table=(25, 30, 35, 40), tip="The height of its bars"),
               Field("rails", "Rails", unit="", choices=(("both", "On both sides"), ("left", "On the left"), ("right", "On the right"), ("none", "None"))),
               FULL_LIGHT)
@@ -662,8 +672,6 @@ class Walkway(Kind):
 
     def parts(self, s):
         L, w, h, b = s["length"], s["width"], s["beam"], s["bar"]
-        from . import between
-        from .steel import UPN
         wide, web = between(UPN, h)[:2]
         lie = np.array(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)), float)            # x → y, y → z, along +x
         back = np.array(((0, 0, -1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)), float)

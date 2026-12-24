@@ -236,7 +236,12 @@ class Bar(Kind):
         ns = numbers(text)
         if not ns and not typed:
             return Typed(s, self.hint())
-        mm, note = self.sort([n.mm for n in ns])
+        mm = [n.mm for n in ns]
+        if 1 < len(mm) <= len(self.size) + 1 and mm[-1] > min(max(self.field(k).hi for k in self.size),
+                                                              self.field((*self.size, "length")[len(mm) - 1]).hi):
+            typed["length"] = mm.pop()                                   # "50 x 50 x 1500": no wall is that thick, it is how long it is
+            ns = ns[:-1]
+        mm, note = self.sort(mm)
         typed = {**dict(zip((*self.size, "length"), mm)), **typed}
         t = self.with_(s, **typed)
         return Typed(t.s, say(note, t.note, unused(ns, len(self.size) + 1 + len(ns) - len(mm))), t.anyway)
