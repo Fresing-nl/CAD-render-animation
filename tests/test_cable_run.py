@@ -253,7 +253,8 @@ def test_what_does_not_fit_is_refused_in_words_and_left_as_it_was():
     done = C.mend(route, m, beside=1.0)
     assert done.left and "beside yours" in done.left[0] and "Lift" in done.left[0]
     assert np.array_equal(done.route.points, route.points) and done.run.faults
-    assert "between the points" in C.mend(route, m, keep_points=True, beside=60.0).left[0]
+    left = C.mend(route, m, keep_points=True, beside=60.0).left
+    assert any("between the points" in w for w in left) and all("between the points" in w or "stays as it is" in w for w in left)
     done = C.mend(C.Route([(0, 0), (150, 0), (150, 150)], [C.Section(depth=4.0)]), machine(upright(3.0, 5.0, thick=1.0)))
     assert "straight on" in done.left[0]
 
@@ -377,3 +378,16 @@ def test_two_kilometres_within_two_seconds():
 
 def test_it_says_that_it_is_no_calculation():
     assert "no calculation" in C.work_out(C.Route([(0, 0), (9, 0)]), machine()).notes[0]
+
+
+def test_a_bend_beside_another_is_tried_again_when_that_one_is_wider():
+    """From the last bend to the first: the second only fits once the first is rounded, and it reaches to where the tool goes deeper."""
+    route = C.Route([(0, 0), (70, 4), (130, 0), (160, 22), (180, 60), (215, 75), (300, 80)],
+                    [C.Section(0, "In the water", 2.0, gives=0.05), C.Section(90, "Beach", 4.0, gives=0.05), C.Section(180, "Dune gap", 5.0, gives=0.05),
+                     C.Section(250, "Inland", 3.0)])
+    tool = C.Tool([C.Blade("chain", [(-5.0, 1), (-5.8, 1), (-6.8, -6), (-6.0, -6)], 0.7, cuts=1.0),
+                   C.Blade("cable guide", [(-6.0, 1), (-7.6, 1), (-8.4, -6), (-7.0, -6)], 0.7)], mouth=(-8.4, 0.0))
+    m = C.Machine(TrackedSpec("Invented", 7.0, 11.0, 9.0, 1.2, top=0.4, acc=0.1, spin=0.07), tool, cables=[C.Cable(3.0)])
+    assert len([f for f in C.work_out(route, m).faults if f.tight]) >= 2
+    done = C.mend(route, m)
+    assert not done.left and not done.run.faults and len([w for w in done.done if "wide now" in w]) == 2

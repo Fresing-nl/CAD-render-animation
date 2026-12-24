@@ -9,7 +9,8 @@ Hand-over note: ``tasks/0879/RUN-API.md``. **It looks at shapes. It is no calcul
 **The rule behind it.** Machine coordinates: x ahead, y left, z up, 0 = the ground under the tracks, the origin = the point the machine
 turns about; that point follows the line. A cutting edge ``a`` metres behind it leaves the slot's two walls; whatever comes after it
 in the same slot, up to ``b`` metres behind, swings out by (b² - a²) / 2R in a bend of radius R. It fits while that is less than the
-room beside it. Sliced at several depths, because a slanted tool stands elsewhere at every depth. ``work_out`` does not use the rule:
+room beside it. Sliced at several depths, because a slanted tool stands elsewhere at every depth; while the depth changes in a bend, ``a``
+is read from the tool as it stood when it dug there (``to=``). ``work_out`` does not use the rule:
 it drives the tool along the whole line and compares it with the walls that were cut before, so a short bend, an S and a bend at the
 start come out as they are. The ground is taken as flat in this: metres of depth count from under the tracks."""
 
@@ -32,6 +33,7 @@ SLOPE = 0.10                    # the tool changes its depth by this much per me
 MOST = 16000                    # places a line is worked out at (at least 5 cm, at most 25 cm apart)
 UNDUG = 0.25                    # m: a part this much deeper than the slot was dug is said
 OPEN_PLAY = 0.25                # m: a cable on open ground rounds a kink of its line by this much
+SAME_PLACE = 2.0                # m: a place this near to one that was too tight before is the same
 BESIDE = 25.0                   # m: no bend is rounded further away from the line than this
 _ENDS = (0.02, 0.98)            # shares of the depth that are always looked at
 
@@ -59,6 +61,16 @@ def _pts(p, what: str, least: int) -> np.ndarray:
     if len(q) < least or q.shape[1] != 2 or not np.isfinite(q).all():
         raise RunError(f"{what} needs at least {least} points (two numbers each).")
     return q
+
+
+def _place(p, words: str, sizes) -> tuple:
+    try:
+        q = tuple(p)
+    except TypeError:
+        raise RunError(words) from None
+    if len(q) not in sizes:
+        raise RunError(words)
+    return tuple(_num(v, words) for v in q)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -119,17 +131,13 @@ class Tool:
     most: float | None = None
 
     def __post_init__(self):
-        self.blades = list(self.blades)
+        self.blades = list(self.blades or ())
         if not self.blades:
             raise RunError("The tool has no part that goes into the ground.")
         if self.mouth is not None:
-            self.mouth = tuple(_num(v, "Where the cables come out is not a place.") for v in self.mouth)
-            if len(self.mouth) not in (2, 3):
-                raise RunError("Where the cables come out is not a place.")
+            self.mouth = _place(self.mouth, "Where the cables come out is not a place (x, y).", (2, 3))
         if self.pin is not None:
-            self.pin = tuple(_num(v, "The pin of the tool is not a place (x, z).") for v in self.pin)
-            if len(self.pin) != 2:
-                raise RunError("The pin of the tool is not a place (x, z).")
+            self.pin = _place(self.pin, "The pin of the tool is not a place (x, z).", (2,))
         if self.most is not None:
             self.most = _num(self.most, "How deep the tool goes is a number above 0.", above=0.0)
 
@@ -222,15 +230,19 @@ class Machine:
     lifts: float = 2.0 / 60.0               # m/s: how fast the tool goes up and down
 
     def __post_init__(self):
-        if isinstance(self.tracks, TrackedSpec):
-            self.tracks = Tracked(self.tracks)
-        if not isinstance(self.tracks, Tracked):
+        spec = self.tracks if isinstance(self.tracks, TrackedSpec) else getattr(self.tracks, "spec", None)
+        if not isinstance(spec, TrackedSpec):
             raise RunError("The machine needs its tracks: how far apart they are and how fast they run.")
-        _num(self.tracks.gauge, "The tracks need a distance above 0.", above=0.0)
-        _num(self.tracks.spec.top, "The tracks need a top speed above 0.", above=0.0)
+        _num(spec.gauge, "The tracks need a distance above 0 between them.", above=0.0)
+        _num(spec.top, "The tracks need a top speed above 0.", above=0.0)
+        _num(spec.acc, "How fast the tracks speed up is a number above 0.", above=0.0)
+        if not isinstance(self.tracks, Tracked):
+            self.tracks = Tracked(spec)
+        if not callable(getattr(self.tool, "at", None)):
+            raise RunError("The machine needs the tool that goes into the ground.")
         self.smallest = _num(self.smallest, "The machine's smallest turn is a number, 0 or more.", 0.0)
         self.lifts = _num(self.lifts, "How fast the tool goes up and down is a number above 0.", above=0.0)
-        self.cables, self.outlines = list(self.cables), list(self.outlines)
+        self.cables, self.outlines = list(self.cables or ()), list(self.outlines or ())
 
     @property
     def turn_up(self) -> float:
@@ -255,17 +267,16 @@ class _Slice:
 
 
 def _cross(poly, z):
-    """Where a side view starts and ends at the height z: (front, rear) or nan."""
-    a, b = poly, np.roll(poly, -1, axis=0)
+    """Where a side view starts and ends at the heights z (K,): (front, rear), nan where it is not."""
+    a, b, z = poly, np.roll(poly, -1, axis=0), np.asarray(z, float)[:, None]
     hit = (a[:, 1] - z) * (b[:, 1] - z) <= 0.0
-    if not hit.any():
-        return math.nan, math.nan
-    a, b = a[hit], b[hit]
     dz = b[:, 1] - a[:, 1]
     flat = np.abs(dz) < 1e-12
-    w = np.where(flat, 0.0, (z - a[:, 1]) / np.where(flat, 1.0, dz))
-    x = np.concatenate([a[:, 0] + w * (b[:, 0] - a[:, 0]), b[flat, 0]])
-    return float(x.max()), float(x.min())
+    x = a[:, 0] + (z - a[:, 1]) / np.where(flat, 1.0, dz) * np.where(flat, 0.0, b[:, 0] - a[:, 0])
+    other = np.where(flat, b[:, 0], x)
+    front, rear = np.where(hit, np.maximum(x, other), -np.inf).max(axis=1), np.where(hit, np.minimum(x, other), np.inf).min(axis=1)
+    there = hit.any(axis=1)
+    return np.where(there, front, math.nan), np.where(there, rear, math.nan)
 
 
 def _slice(machine: Machine, depth: float, levels, backwards: bool) -> _Slice:
@@ -276,9 +287,8 @@ def _slice(machine: Machine, depth: float, levels, backwards: bool) -> _Slice:
     front, rear = np.full((n, len(levels)), math.nan), np.full((n, len(levels)), math.nan)
     left, right, cuts = np.zeros(n), np.zeros(n), np.full((n, 2), math.nan)
     for j, b in enumerate(blades):
-        for k, z in enumerate(levels):
-            f, r = _cross(b.outline, -min(z, _ENDS[1] * depth))
-            front[j, k], rear[j, k] = (f, r) if sign > 0 else (-r, -f)
+        f, r = _cross(b.outline, -np.minimum(levels, _ENDS[1] * depth))
+        front[j], rear[j] = (f, r) if sign > 0 else (-r, -f)
         y = sign * b.y
         left[j], right[j] = y + 0.5 * b.thickness, y - 0.5 * b.thickness
         if b.cuts is not None and b.edge in ("both", "back" if backwards else "front"):
@@ -289,77 +299,110 @@ def _slice(machine: Machine, depth: float, levels, backwards: bool) -> _Slice:
 @dataclass(frozen=True)
 class Turn:
     """The tightest bend: to the ``left`` and to the ``right`` (m; inf = straight on only), ``radius`` = the larger of the two, which part
-    decides it (``part``) and how deep (``level``, m). ``room`` = m beside it in the slot; ``words`` = a sentence."""
+    decides it (``part``) and how deep (``level``, m). ``room`` = m beside it in the slot; ``words`` = a sentence; ``each`` = (left, right) of
+    every part of the tool, in the tool's order."""
     left: float
     right: float
     part: str = ""
     level: float = 0.0
     room: float = 0.0
     words: str = ""
+    each: tuple = ()
 
     @property
     def radius(self) -> float:
         return max(self.left, self.right)
 
 
-def _swing(a: float, b: float) -> float:
+def _swing(a, b):
     """How far a point ``b`` ahead of the turning point can come beside the way of one ``a`` ahead, times the bend's radius: whatever
     bends no tighter than that follow each other."""
-    return 0.5 * abs(a * a - b * b) if a * b >= 0.0 else 0.5 * (a * a + b * b)
+    return np.where(a * b >= 0.0, 0.5 * np.abs(a * a - b * b), 0.5 * (a * a + b * b))
 
 
-def smallest_turn(machine: Machine, depth: float, gives: float = 0.0, backwards: bool = False) -> Turn:
+def _rule(edge: _Slice, rest: _Slice, gives: float):
+    """The radius every part needs, and the room it has: (2, B, K) each – a bend to the left, to the right. ``edge`` = the tool as it stood when the
+    slot was dug there, ``rest`` = as it stands when it follows (the same at one depth)."""
+    nb, nk = rest.front.shape
+    best, room = np.full((2, nb, nk), np.inf), np.zeros((2, nb, nk))
+    found = np.zeros((nb, nk), bool)
+    for j in range(nb):
+        for c in range(nb):
+            if math.isnan(edge.cuts[c, 0]):
+                continue
+            a, b = edge.front[c], rest.rear[j]
+            ok = ~np.isnan(a) & ~np.isnan(b) & (np.nan_to_num(a) > np.nan_to_num(b) - 1e-9)
+            if not ok.any():
+                continue
+            found[j] |= ok
+            a, b = np.where(ok, a, 0.0), np.where(ok, b, 0.0)
+            K = _swing(a, b)
+            out = np.where(np.abs(b) >= np.abs(a), 1, -1)     # it swings to the outside of the bend, or to the inside
+            for w, way in enumerate((1, -1)):                 # a bend to the left, to the right (mirrored)
+                need, have = np.zeros(nk), np.zeros(nk)
+                for side in (1, -1):
+                    # outside of a left bend = the right side; mirrored for the other bend
+                    i = 1 if side * way > 0 else 0
+                    wall, own = edge.cuts[c, i], (rest.left, rest.right)[i][j]
+                    p = abs(wall - own) + gives if (wall - own) * (1 if i == 0 else -1) >= -1e-9 else 0.0
+                    take = ((a * b < 0.0) | (out == side)) & (K > 1e-9)
+                    r = K / p + 0.5 * (wall + own) * way if p > 1e-9 else np.full(nk, np.inf)
+                    need = np.where(take, np.maximum(need, r), need)
+                    have = np.where(take, p, have)
+                better = ok & (need < best[w, j])
+                best[w, j], room[w, j] = np.where(better, need, best[w, j]), np.where(better, have, room[w, j])
+    return np.where(found, best, 0.0), room
+
+
+def smallest_turn(machine: Machine, depth: float, gives: float = 0.0, backwards: bool = False, to: float | None = None) -> Turn:
     """The tightest bend with the tool ``depth`` metres in the ground, however the bends follow each other. ``gives`` = metres each
-    wall lets itself be pushed aside. 0 = the tool is up."""
+    wall lets itself be pushed aside. 0 = the tool is up. ``to`` = while it drives the depth changes from ``depth`` to this one: the
+    tool then stands otherwise than when it dug the slot behind it, and may need a wider bend than at any one depth."""
     depth = _num(depth, "The depth is a number, 0 or more.", 0.0)
     gives = _num(gives, "How far the slot's walls give way is a number, 0 or more.", 0.0)
     if depth <= 0.0:
         r = machine.turn_up
         return Turn(r, r, words="With the tool up it turns on the spot." if r <= 0.0 else f"With the tool up it turns in {ut.m(r)}.")
-    levels = np.linspace(*_ENDS, 41) * depth
-    s = _slice(machine, depth, levels, backwards)
-    names = [b.name for b in machine.tool.at(depth)[0]]
-    worst = {1: (machine.smallest, "", 0.0, 0.0), -1: (machine.smallest, "", 0.0, 0.0)}
-    for k, z in enumerate(levels):
-        for j in range(len(names)):
-            if math.isnan(s.front[j, k]):
-                continue
-            digs = [c for c in range(len(names)) if not math.isnan(s.cuts[c, 0]) and not math.isnan(s.front[c, k])
-                    and s.front[c, k] > s.rear[j, k] - 1e-9]
-            for way in (1, -1):                              # a bend to the left, to the right (mirrored)
-                r = math.inf if digs else 0.0
-                room = 0.0
-                for c in digs:
-                    a, b = s.front[c, k], s.rear[j, k]
-                    K = _swing(a, b)
-                    need = 0.0
-                    out = 1 if abs(b) >= abs(a) else -1     # it swings to the outside of the bend, or to the inside
-                    for side in ((out,) if a * b >= 0.0 else (1, -1)):
-                        # outside of a left bend = the right side; mirrored for the other bend
-                        i = 1 if side * way > 0 else 0
-                        wall, own = s.cuts[c, i], (s.left, s.right)[i][j]
-                        p = abs(wall - own) + gives if (wall - own) * (1 if i == 0 else -1) >= -1e-9 else 0.0
-                        mid = 0.5 * (wall + own) * way
-                        if K > 1e-9:
-                            need = max(need, K / p + mid if p > 1e-9 else math.inf)
-                            room = p
-                    if need < r:
-                        r = need
-                if r > worst[way][0]:
-                    worst[way] = (r, names[j], float(z), room)
-    way = 1 if worst[1][0] >= worst[-1][0] else -1
-    r, part, z, room = worst[way]
+    to = depth if to is None else _num(to, "The depth is a number above 0.", above=0.0)
+    deep = np.linspace(depth, to, int(math.ceil(abs(to - depth) / 0.25)) + 1) if abs(to - depth) > 1e-6 else np.array([depth])
+    levels = np.unique(np.r_[np.linspace(*_ENDS, 41) * deep.max(), np.outer(deep, _ENDS).ravel()])
+    slices = [_slice(machine, float(d), levels, backwards) for d in deep]
+    names = [b.name for b in machine.tool.at(float(deep.max()))[0]]
+    nb = len(names)
+    need = [[machine.smallest] * nb, [machine.smallest] * nb]
+    worst = [(machine.smallest, "", 0.0, 0.0)] * 2
+    step = abs(to - depth) / max(len(deep) - 1, 1)
+    for n, rest in enumerate(slices):
+        for m in range(n, -1, -1):                            # it stood at that depth when it dug here
+            far = float(np.nanmax(slices[m].front) - np.nanmin(rest.rear)) if not (np.isnan(slices[m].front).all() or np.isnan(rest.rear).all()) else 0.0
+            if (n - m - 1) * step > SLOPE * far:
+                break
+            r, room = _rule(slices[m], rest, gives)
+            for w in (0, 1):
+                k = r[w].argmax(axis=1)
+                for j in range(nb):
+                    v = float(r[w, j, k[j]])
+                    need[w][j] = max(need[w][j], v)
+                    if v > worst[w][0]:
+                        worst[w] = (v, names[j], float(min(levels[k[j]], _ENDS[1] * deep[n])), float(room[w, j, k[j]]))
+    r, part, z, room = worst[0 if worst[0][0] >= worst[1][0] else 1]
+    at = f"{ut.m(depth)} deep" if len(deep) == 1 else _changing(depth, to)
     if not part:
-        words = f"{ut.m(depth)} deep it turns as with the tool up."
+        words = f"{at} it turns as with the tool up."
     elif math.isinf(r):
-        words = f"{ut.m(depth)} deep it can only go straight on: the {part} has no room in the slot."
+        words = f"{at} it can only go straight on: the {part} has no room in the slot."
     else:
-        words = f"{ut.m(depth)} deep it needs bends of {ut.m(r)} or more: the {part} has {ut.mm(room)} of room on each side in the slot."
-    return Turn(float(worst[1][0]), float(worst[-1][0]), part, z, room, words)
+        words = f"{at} it needs bends of {ut.m(r)} or more: the {part} has {ut.mm(room)} of room on each side in the slot."
+    return Turn(float(worst[0][0]), float(worst[1][0]), part, z, room, words[0].upper() + words[1:], tuple(zip(*need)))
+
+
+def _changing(a: float, b: float) -> str:
+    return f"while the tool {'comes up' if b < a else 'goes down'} from {ut.m(a)} to {ut.m(b)}"
 
 
 def problems(machine: Machine, depth: float, backwards: bool = False) -> list:
     """What cannot work at this depth on any line, in words."""
+    depth = _num(depth, "The depth is a number, 0 or more.", 0.0)
     if depth <= 0.0:
         return []
     levels = np.linspace(*_ENDS, 25) * depth
@@ -383,6 +426,18 @@ def problems(machine: Machine, depth: float, backwards: bool = False) -> list:
             out.append(f"The {name} goes {ut.m(levels[there].max() - deep)} deeper than the slot is dug.")
         else:
             out.append(f"The {name} goes {ut.m(float(ahead[np.isfinite(ahead)].max(initial=0.0)))} ahead of the part that digs.")
+    blades, mouth = machine.tool.at(depth)
+    dig = [b for b in blades if b.cuts is not None]
+    high = max(float(b.outline[:, 1].max()) for b in dig or blades)
+    if high < -1e-6:
+        out.append(f"{ut.m(depth)} deep the {'part that digs' if dig else 'tool'} ends {ut.m(-high)} under the ground: it is drawn too short for this depth.")
+    if dig:
+        lead = max(dig, key=lambda b: b.outline[:, 0].max() * (-1.0 if backwards else 1.0))
+        for c in machine.cables:
+            y = c.side + (0.0 if mouth is None else mouth[1]) - lead.y
+            if abs(y) + 0.5 * c.thickness > 0.5 * lead.cuts + 1e-6:
+                out.append(f"The {c.name} does not fit in the slot: the slot is {ut.m(lead.cuts, 2)} wide, the cable {ut.m(c.thickness, 2)} "
+                           f"thick and {ut.m(abs(y), 2)} beside its middle.")
     return list(dict.fromkeys(out))
 
 
@@ -436,12 +491,12 @@ class Route:
         self.own = np.bincount(where, weights=own, minlength=len(p)) > 0
         self.points = p
         marks = set()
-        for i in self.marks:
+        for i in self.marks or ():
             if isinstance(i, bool) or not isinstance(i, (int, np.integer)) or not 0 <= i < n:
                 raise RunError("The line has no such point to turn at.")
             marks.add(int(where[i]))
         self.marks = tuple(sorted(marks - {0, len(p) - 1}))
-        s = sorted(self.sections, key=lambda q: q.start) or [Section(name="Beach")]
+        s = sorted(self.sections or (), key=lambda q: q.start) or [Section(name="Beach")]
         self.sections = [replace(s[0], start=0.0), *s[1:]]
         self.backwards = bool(self.backwards)
 
@@ -468,9 +523,9 @@ class Thing:
         self.points = _pts(self.points, f"The {self.name}", 3 if self.closed else 1)
         self.width = _num(self.width, f"The {self.name} needs a width of 0 or more.", 0.0)
         self.keep = _num(self.keep, f"How far to stay away from the {self.name} is a number, 0 or more.", 0.0)
-        for v in (self.height, self.buried):
-            if v is not None:
-                _num(v, f"The {self.name} needs a height or depth of 0 or more.", 0.0)
+        words = f"The {self.name} needs a height or depth of 0 or more."
+        self.height = None if self.height is None else _num(self.height, words, 0.0)
+        self.buried = None if self.buried is None else _num(self.buried, words, 0.0)
 
     def segments(self):
         p = self.points
@@ -622,7 +677,10 @@ def _laid(route: Route, machine: Machine) -> Run:
     cv, start = [], [0.0]
     point_s = np.zeros(len(route.points))
     for a, b in route.legs():
-        c = D.Curve(route.points[a:b + 1])
+        try:
+            c = D.Curve(route.points[a:b + 1])
+        except ValueError as e:
+            raise RunError(f"{str(e).rstrip('.')}. The tool can come up and the machine turn on the spot there: set a mark at that point.") from None
         cv.append(c)
         point_s[a:b + 1] = start[-1] + c.knot_s
         start.append(start[-1] + c.length)
@@ -723,11 +781,28 @@ def _span_rows(run: Run) -> list:
     return out
 
 
-def _levels(machine, depth, gives, backwards, cache):
-    key = round(depth, 4), round(gives, 4)
+def _levels(machine, depth, gives, backwards, cache, to=None):
+    key = round(depth, 4), round(gives, 4), None if to is None else round(to, 4)
     if key not in cache:
-        cache[key] = smallest_turn(machine, depth, gives, backwards)
+        cache[key] = smallest_turn(machine, key[0], key[1], backwards, key[2])
     return cache[key]
+
+
+def _takes(run, a: int, b: int, cache):
+    """(what the tool needs on the rows a … b, how deep in words); None where it is up."""
+    d, g = run.depth[a:b], run.gives[a:b]
+    down = d > 0.0
+    if not down.any():
+        return None, ""
+    lo, hi, g, back = float(d[down].min()), float(d[down].max()), float(g[down].min()), run.route.backwards
+    way = np.diff(d[down])
+    turns = [(_levels(run.machine, p, g, back, cache, q), _changing(p, q)) for p, q, some in
+             ((lo, hi, (way > 1e-9).any()), (hi, lo, (way < -1e-9).any())) if some and hi - lo > 1e-3]
+    if not turns:
+        return _levels(run.machine, hi, g, back, cache), f"{ut.m(hi)} deep"
+    t, words = max(turns, key=lambda q: q[0].radius)
+    each = tuple(tuple(max(v) for v in zip(*q)) for q in zip(*(u.each for u, _w in turns)))
+    return replace(t, left=max(u.left for u, _w in turns), right=max(u.right for u, _w in turns), each=each), words
 
 
 def _in_slot(run: Run, a: int, b: int, cache: dict, only_tight=False):
@@ -810,7 +885,7 @@ def _in_slot(run: Run, a: int, b: int, cache: dict, only_tight=False):
     rows = look - k + a
     for j, name in enumerate(names):
         for p, q in _runs(worst[j] > TOUCH, rows, run.s, 3.0):
-            found.append(_tool_words(run, name, rows, worst[j], p, q, reachm, a, cache))
+            found.append(_tool_words(run, j, name, rows, worst[j], p, q, reachm, a, cache))
         for p, q in _runs(undug[j] > UNDUG, rows, run.s, 3.0):
             i = p + int(np.argmax(undug[j][p:q]))
             by = float(undug[j][i])
@@ -855,21 +930,21 @@ def _runs(bad, rows, s, join: float) -> list:
     return out
 
 
-def _tool_words(run, name, rows, worst, p, q, reachm, first, cache) -> Finding:
+def _tool_words(run, part: int, name, rows, worst, p, q, reachm, first, cache) -> Finding:
     i = p + int(np.argmax(worst[p:q]))
     by = float(worst[i])
     r0, r1 = max(rows[p] - reachm, first), rows[q - 1] + 1
-    k = np.abs(run.bend[r0:r1])
-    j = r0 + int(np.argmax(k))
-    radius = float(1.0 / max(k.max(), 1e-9))
-    depth = float(run.depth[r0:r1].max())
-    t = _levels(run.machine, depth, float(run.gives[r0:r1].min()), run.route.backwards, cache)
-    needs = t.left if run.bend[j] > 0 else t.right
-    tight = np.flatnonzero(k > 1.0 / needs) if math.isfinite(needs) and needs > 0 else np.arange(len(k))
+    t, deep = _takes(run, r0, r1, cache)
+    bend = run.bend[r0:r1]
+    takes = np.where(bend > 0.0, *t.each[part])
+    share = np.where(np.abs(bend) < 1e-9, 0.0, np.abs(bend) * takes)
+    k = int(np.argmax(np.abs(bend) if np.isinf(share).any() else share))
+    j, radius, needs = r0 + k, float(1.0 / max(abs(bend[k]), 1e-9)), float(takes[k])
+    tight = np.flatnonzero(share > 1.0)
     a, b = (r0 + tight[0], r0 + tight[-1]) if len(tight) else (rows[p], rows[q - 1])
-    more = (f"{ut.m(needs)} or more" if math.isfinite(needs) else "a straight line")
+    more = f"{ut.m(needs)} or more" if math.isfinite(needs) else "a straight line"
     return Finding("tool", name, float(run.s[a]), float(run.s[b]), float(run.s[j]),
-                   f"At {ut.m(run.s[j], 0)} the bend is {ut.m(radius)}; {ut.m(depth)} deep the {name} needs {more}. "
+                   f"At {ut.m(run.s[j], 0)} the bend is {ut.m(radius)}; {deep} the {name} needs {more}. "
                    f"It would stand {ut.mm(by)} in the slot's wall.", tuple(map(float, run.xy[j])), radius, needs, by)
 
 
@@ -954,17 +1029,47 @@ def _to_seg(p, a, b):
     return np.linalg.norm(p - a - w[..., None] * d, axis=-1)
 
 
-def _apart(a, b, poly):
-    """Metres between the pieces a – b (n, 2) and an outline; 0 where they cross or lie in it."""
+def _touches(a, b, poly):
+    """Which of the pieces a – b (n, 2) cross an outline or lie in it."""
     e0, e1 = poly, np.roll(poly, -1, axis=0)
     A, B = a[:, None], b[:, None]
-    d = np.minimum(np.minimum(_to_seg(A, e0, e1), _to_seg(B, e0, e1)), np.minimum(_to_seg(e0, A, B), _to_seg(e1, A, B)))
 
     def side(p, q, r):
         return (q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0])
-    hit = (side(A, B, e0) * side(A, B, e1) < 0) & (side(e0, e1, A) * side(e0, e1, B) < 0)
-    d = np.where(hit, 0.0, d).min(axis=1)
-    return np.where(_in_poly(a, poly) | _in_poly(b, poly), 0.0, d)
+    hit = ((side(A, B, e0) * side(A, B, e1) < 0) & (side(e0, e1, A) * side(e0, e1, B) < 0)).any(axis=1)
+    return hit | _in_poly(a, poly) | _in_poly(b, poly)
+
+
+def _apart(a, b, poly):
+    """Metres between pieces a – b (n, 2) and an outline they do not touch."""
+    e0, e1 = poly, np.roll(poly, -1, axis=0)
+    A, B = a[:, None], b[:, None]
+    return np.minimum(np.minimum(_to_seg(A, e0, e1), _to_seg(B, e0, e1)), np.minimum(_to_seg(e0, A, B), _to_seg(e1, A, B))).min(axis=1)
+
+
+def _in_side(p, poly):
+    """How deep places lie in an outline (0: outside)."""
+    return np.where(_in_poly(p, poly), _to_seg(p[:, None], poly, np.roll(poly, -1, axis=0)).min(axis=1), 0.0)
+
+
+def _near(P, a, b, r: float):
+    """(i, j, metres) of all places P less than r from the pieces a – b. The places follow each other along a line."""
+    cut = np.arange(0, len(P), 32)
+    many = np.diff(np.r_[cut, len(P)])
+    c = np.add.reduceat(P, cut, axis=0) / many[:, None]
+    wide = np.maximum.reduceat(np.hypot(*(P - np.repeat(c, many, axis=0)).T), cut)
+    ci, j = np.nonzero(_to_seg(c[:, None], a, b) <= r + wide[:, None])
+    n = many[ci]
+    i = np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n) + np.repeat(cut[ci], n)
+    j = np.repeat(j, n)
+    d = _to_seg(P[i], a[j], b[j])
+    keep = d <= r
+    return i[keep], j[keep], d[keep]
+
+
+def _parts(f, n: int, *arrays, many: int = 20000):
+    """``f`` over long arrays, a piece at a time."""
+    return np.concatenate([f(*(v[k:k + many] for v in arrays)) for k in range(0, n, many)]) if n else np.zeros(0)
 
 
 def _corner(outline, p) -> str:
@@ -976,110 +1081,131 @@ def _corner(outline, p) -> str:
     return " ".join(v for v in (x, y) if v)
 
 
+def _stands(run: Run, far: float):
+    """Where the machine stands, closely enough for something ``far`` metres from its middle: (s, xy, heading), turns on the spot too."""
+    out = []
+    for leg in range(int(run.leg[-1]) + 1):
+        rows = np.flatnonzero(run.leg == leg)
+        s, h = run.s[rows], run.heading[rows]
+        m = np.r_[0.0, np.cumsum(np.diff(s) + far * np.abs(np.diff(h)))]
+        q = np.linspace(0.0, m[-1], max(int(math.ceil(m[-1] / 0.2)), 1) + 1)
+        out.append((np.interp(q, m, s), np.stack([np.interp(q, m, run.xy[rows, k]) for k in (0, 1)], axis=1), np.interp(q, m, h)))
+        if rows[-1] + 1 < len(run.s):
+            a, b = _turn_at(run, int(rows[-1]))
+            n = max(int(math.ceil(abs(b - a) * far / 0.1)), 1)
+            out.append((np.full(n + 1, s[-1]), np.repeat(run.xy[rows[-1:]], n + 1, 0), np.linspace(a, b, n + 1)))
+    return tuple(np.concatenate(v) for v in zip(*out))
+
+
+def _deepest(la, lb, poly, far: float):
+    """(how deep the pieces lie in the outline, where), looked for along them."""
+    v = lb - la
+    ell = np.maximum((v * v).sum(axis=1), 1e-12)
+    mid, wide = -(la * v).sum(axis=1) / ell, far / np.sqrt(ell)
+    lo, hi = np.clip(mid - wide, 0.0, 1.0), np.clip(mid + wide, 0.0, 1.0)
+    z = (la + v * (lo + (hi - lo) * np.linspace(0.0, 1.0, 81)[:, None])[..., None]).reshape(-1, 2)
+    d = _in_side(z, poly)
+    i = int(np.argmax(d))
+    return float(d[i]), z[i]
+
+
 def _swings(run: Run, things) -> list:
     m, out = run.machine, []
-    ds = float(np.median(np.diff(run.s)))
-    every = max(int(0.2 / max(ds, 1e-6)), 1)
-    last = np.flatnonzero(np.r_[np.diff(run.s) <= 1e-9, True])
-    pick = np.unique(np.r_[np.arange(0, len(run.s), every), last, last[:-1] + 1])
-    s, xy, h = run.s[pick], run.xy[pick], run.heading[pick]
-    add = [], [], []
-    for i in run.route.marks:                               # the turns on the spot, a place every 2 degrees
-        j = int(np.flatnonzero(np.abs(run.s - run.point_s[i]) < 1e-9)[0])
-        a, b = _turn_at(run, j)
-        n = max(int(abs(b - a) / math.radians(2.0)), 1)
-        for lst, v in zip(add, (np.full(n + 1, run.s[j]), np.repeat(run.xy[j:j + 1], n + 1, 0), np.linspace(a, b, n + 1))):
-            lst.append(v)
-    if add[0]:
-        s, xy, h = np.concatenate([s, *add[0]]), np.concatenate([xy, *add[1]]), np.concatenate([h, *add[2]])
-        o = np.argsort(s, kind="stable")
-        s, xy, h = s[o], xy[o], h[o]
+    things = [th for th in things if th.buried is None]
+    if not things or not m.outlines:
+        return out
+    s, xy, h = _stands(run, max(float(np.hypot(*ol.points.T).max()) for ol in m.outlines))
+    cs, sn, rows = np.cos(h), np.sin(h), np.arange(len(s))
+    low, high = xy.min(axis=0), xy.max(axis=0)
     for th in things:
-        if th.buried is not None:
-            continue
         a, b = th.segments()
         near = 0.5 * th.width + th.keep
         for ol in m.outlines:
             far = float(np.hypot(*ol.points.T).max()) + near
-            hit, deep, where = np.zeros(len(s), bool), np.zeros(len(s)), np.zeros((len(s), 2))
-            for k in range(0, len(s), 32):
-                P = xy[k:k + 32]
-                c = P.mean(axis=0)
-                rad = float(np.hypot(*(P - c).T).max()) + far
-                cand = _to_seg(c, a, b) <= rad
-                inside = th.closed and bool(_in_poly(c[None], th.points)[0])
-                if not cand.any() and not inside:
-                    continue
-                A, B = a[cand], b[cand]
-                for q in range(len(P)):
-                    cs, sn = math.cos(h[k + q]), math.sin(h[k + q])
-                    R = np.array([[cs, -sn], [sn, cs]])
-                    if len(A):
-                        la, lb = (A - P[q]) @ R, (B - P[q]) @ R
-                        d = _apart(la, lb, ol.points)
-                        i = int(np.argmin(d))
-                        if d[i] < near or d[i] <= 0.0:
-                            hit[k + q] = True
-                            touch = d <= 0.0
-                            if touch.any():                 # how far in: along the pieces, a place every so often
-                                u, v = la[touch], lb[touch] - la[touch]
-                                ell = np.maximum((v * v).sum(axis=1), 1e-12)
-                                mid, wide = -(u * v).sum(axis=1) / ell, far / np.sqrt(ell)
-                                lo, hi = np.clip(mid - wide, 0.0, 1.0), np.clip(mid + wide, 0.0, 1.0)
-                                w = lo + (hi - lo) * np.linspace(0.0, 1.0, 81)[:, None]
-                                z = (u + v * w[..., None]).reshape(-1, 2)
-                                z = z[_in_poly(z, ol.points)]
-                                if len(z):
-                                    e = _to_seg(z[:, None], ol.points, np.roll(ol.points, -1, axis=0)).min(axis=1)
-                                    i = int(np.argmax(e))
-                                    deep[k + q], where[k + q] = float(e[i]) + near, z[i]
-                                    continue
-                            deep[k + q], where[k + q] = near - float(d[i]), 0.5 * (la[i] + lb[i])
-                    if th.closed and not hit[k + q]:
-                        hit[k + q] = bool(_in_poly(ol.points[:1] @ R.T + P[q], th.points)[0])
-            rows = np.arange(len(s))
+            if (th.points.max(axis=0) < low - far).any() or (th.points.min(axis=0) > high + far).any():
+                continue
+            i, j, _d = _near(xy, a, b, far)
+            o = np.argsort(i, kind="stable")
+            i, j = i[o], j[o]
+
+            def local(p):
+                d = p - xy[i]
+                return np.stack([d[:, 0] * cs[i] + d[:, 1] * sn[i], d[:, 1] * cs[i] - d[:, 0] * sn[i]], axis=1)
+            la, lb = local(a[j]), local(b[j])
+            hit, deep = np.zeros(len(s), bool), np.zeros(len(s))
+            on = _parts(lambda p, q: _touches(p, q, ol.points), len(i), la, lb).astype(bool)
+            hit[i[on]] = True
+            if on.any():                                    # how far in, roughly: the place of the piece nearest to the outline's middle
+                p, v, c = la[on], lb[on] - la[on], 0.5 * (ol.points.min(axis=0) + ol.points.max(axis=0))
+                w = np.clip(((c - p) * v).sum(axis=1) / np.maximum((v * v).sum(axis=1), 1e-12), 0.0, 1.0)
+                np.maximum.at(deep, i[on], near + _parts(lambda z: _in_side(z, ol.points), len(p), p + v * w[:, None]))
+            if near > 0.0:
+                off = np.flatnonzero(~on & ~hit[i])
+                d = _parts(lambda p, q: _apart(p, q, ol.points), len(off), la[off], lb[off])
+                off, d = off[d < near], d[d < near]
+                np.maximum.at(deep, i[off], near - d)
+                hit[i[off]] = True
+            if th.closed:                                   # it stands wholly inside
+                z = ol.points[0]
+                q = np.stack([xy[:, 0] + cs * z[0] - sn * z[1], xy[:, 1] + sn * z[0] + cs * z[1]], axis=1)
+                inside = ~hit & _parts(lambda v: _in_poly(v, th.points), len(q), q, many=4096).astype(bool)
+                hit |= inside
+                deep[inside] = near + 0.5 * float(np.ptp(ol.points, axis=0).min())
             for p, q in _runs(hit, rows, s, 1.0):
-                i = p + int(np.argmax(deep[p:q]))
+                best, where = -1.0, np.zeros(2)
+                ask = np.unique(np.r_[p + np.argsort(-deep[p:q], kind="stable")[:24], np.linspace(p, q - 1, 12).astype(int)])
+                for k in ask:                               # and exactly where it is deepest
+                    of = np.arange(np.searchsorted(i, k), np.searchsorted(i, k, side="right"))
+                    by, z = float(deep[k]), None
+                    if on[of].any():
+                        got, z = _deepest(la[of][on[of]], lb[of][on[of]], ol.points, far)
+                        by = max(by, got + near)
+                    elif len(of):
+                        n = int(np.argmin(_apart(la[of], lb[of], ol.points)))
+                        z = 0.5 * (la[of][n] + lb[of][n])
+                    if by > best:
+                        best, where, at = by, z, int(k)
                 room = None if th.height is None else ol.under - th.height
                 fine = room is not None and room > 0.0
-                corner = _corner(ol, where[i])
+                corner = "" if where is None else _corner(ol, where)
                 words = (f"From {ut.m(s[p], 0)} to {ut.m(s[q - 1], 0)} the {ol.name}{f' ({corner})' if corner else ''} "
-                         f"{'swings over' if deep[i] > th.keep or not th.keep else 'comes too near'} the {th.name}"
+                         f"{'swings over' if best > th.keep or not th.keep else 'comes too near'} the {th.name}"
                          + (f", {ut.m(room)} above it." if fine else "."))
-                out.append(Finding("over", th.name, float(s[p]), float(s[q - 1]), float(s[i]), words, tuple(map(float, xy[i])),
-                                   by=float(deep[i]), fault=not fine))
+                out.append(Finding("over", th.name, float(s[p]), float(s[q - 1]), float(s[at]), words, tuple(map(float, xy[at])),
+                                   by=best, fault=not fine))
     return out
 
 
 def _digs(run: Run, spans, things) -> list:
     """The tool through a thing in or on the ground."""
-    out = []
+    out, dug = [], []
+    for _r, sp in spans:
+        wide = 0.5 * float(np.hypot(*(sp.walls[0, 0] - sp.walls[0, 1])))
+        pit = sp.pit[0] + np.linspace(0.0, 1.0, 20)[:, None] * (sp.pit[1] - sp.pit[0])
+        every = max(int(0.1 / max(float(sp.s[1] - sp.s[0]), 1e-6)), 1)
+        for line, s, d in ((pit, np.full(20, sp.s[0]), np.full(20, sp.depth[0])), (sp.slot[::every], sp.s[::every], sp.depth[::every]),
+                           (sp.slot_top[::every], sp.s[::every], sp.depth[::every])):
+            dug.append((wide, line, s, d, line.min(axis=0), line.max(axis=0)))
     for th in things:
         a, b = th.segments()
-        for (r0, _r1), sp in spans:
-            wide = 0.5 * float(np.hypot(*(sp.walls[0, 0] - sp.walls[0, 1])))
-            pit = sp.pit[0] + np.linspace(0.0, 1.0, 20)[:, None] * (sp.pit[1] - sp.pit[0])
-            every = max(int(0.1 / max(float(sp.s[1] - sp.s[0]), 1e-6)), 1)
-            for line, s, d in ((pit, np.full(20, sp.s[0]), np.full(20, sp.depth[0])), (sp.slot[::every], sp.s[::every], sp.depth[::every]),
-                               (sp.slot_top[::every], sp.s[::every], sp.depth[::every])):
-                far = np.full(len(line), np.inf)
-                for k in range(0, len(line), 256):
-                    P = line[k:k + 256]
-                    c = P.mean(axis=0)
-                    cand = _to_seg(c, a, b) <= float(np.hypot(*(P - c).T).max()) + wide + th.width + th.keep + 0.1
-                    if cand.any():
-                        far[k:k + 256] = _to_seg(P[:, None], a[cand], b[cand]).min(axis=1)
-                hit = far < wide + 0.5 * th.width + th.keep
-                if th.closed:
-                    hit |= _in_poly(line, th.points)
-                hit &= d > (th.buried or 0.0)
-                rows = np.arange(len(s))
-                for p, q in _runs(hit, rows, s, 1.0):
-                    i = p + int(np.argmin(far[p:q]))
-                    if any(f.name == th.name and f.s0 - 5.0 < s[i] < f.s1 + 5.0 for f in out):
-                        continue
-                    out.append(Finding("digs", th.name, float(s[p]), float(s[q - 1]), float(s[i]),
-                                       f"At {ut.m(s[i], 0)} the tool digs through the {th.name}.", tuple(map(float, line[i]))))
+        mine = []
+        for wide, line, s, d, low, high in dug:
+            r = wide + 0.5 * th.width + th.keep
+            if (th.points.max(axis=0) < low - r).any() or (th.points.min(axis=0) > high + r).any():
+                continue
+            far = np.full(len(line), np.inf)
+            i, _j, e = _near(line, a, b, r)
+            np.minimum.at(far, i, e)
+            hit = far < r
+            if th.closed:
+                hit |= _parts(lambda v: _in_poly(v, th.points), len(line), line, many=4096).astype(bool)
+            hit &= d > (th.buried or 0.0)
+            for p, q in _runs(hit, np.arange(len(s)), s, 1.0):
+                i = p + int(np.argmin(far[p:q]))
+                if not any(f.s0 - 5.0 < s[i] < f.s1 + 5.0 for f in mine):
+                    mine.append(Finding("digs", th.name, float(s[p]), float(s[q - 1]), float(s[i]),
+                                        f"At {ut.m(s[i], 0)} the tool digs through the {th.name}.", tuple(map(float, line[i]))))
+        out += mine
     return out
 
 
@@ -1112,10 +1238,11 @@ def _crosses(run: Run, spans) -> list:
     if not spans:
         return []
     wide = 0.5 * float(np.hypot(*(spans[0][1].walls[0, 0] - spans[0][1].walls[0, 1])))
-    thick = 0.5 * max((c.thickness for c in run.machine.cables), default=0.0)
-    side = max((abs(c.side) for c in run.machine.cables), default=0.0)
-    dig, ds, dn, lay, ls, ln, dd, ld = [], [], [], [], [], [], [], []
-    for n, (_r, sp) in enumerate(spans):
+    back = -1.0 if run.route.backwards else 1.0
+    cables = [(back * c.side, 0.5 * c.thickness) for c in run.machine.cables] or [(0.0, 0.0)]
+    thick, side = max(t for _y, t in cables), max(abs(y) for y, _t in cables)
+    dig, ds, dn, lay, ls, ln, dd, ld, lw = [], [], [], [], [], [], [], [], []
+    for n, ((r0, r1), sp) in enumerate(spans):
         every = max(int(0.2 / max(float(sp.s[1] - sp.s[0]), 1e-6)), 1)
         k = max(int(np.hypot(*(sp.pit[1] - sp.pit[0])) / 0.2), 1) + 1
         dig += [sp.pit[0] + np.linspace(0.0, 1.0, k)[:, None] * (sp.pit[1] - sp.pit[0]), sp.slot[::every]]
@@ -1126,26 +1253,35 @@ def _crosses(run: Run, spans) -> list:
         ls.append(sp.s[::every])
         ln.append(np.full(len(lay[-1]), n))
         ld.append(sp.depth[::every])
-    dig, ds, dn, lay, ls, ln, dd, ld = (np.concatenate(v) for v in (dig, ds, dn, lay, ls, ln, dd, ld))
+        lw.append(run.way[r0:r1][::every])
+    pit = np.concatenate([np.r_[np.ones(len(v), bool)] if n % 2 == 0 else np.zeros(len(v), bool) for n, v in enumerate(dig)])
+    dig, ds, dn, lay, ls, ln, dd, ld, lw = (np.concatenate(v) for v in (dig, ds, dn, lay, ls, ln, dd, ld, lw))
     r = max(wide + thick + side, 0.2)
     i, j = _pairs(dig, lay, r)
     behind = np.hypot(*(spans[0][1].slot[0] - spans[0][1].cables[0]))
     apart = max(4.0 * r, 2.0 * r + behind)
     ok = ((ln[j] < dn[i]) | ((ln[j] == dn[i]) & (ds[i] - ls[j] > apart)))
     i, j = i[ok], j[ok]
+    # every cable where it lies, not only their middle
+    off = np.full(len(i), np.inf)
+    for y, t in cables:
+        off = np.minimum(off, np.hypot(dig[i, 0] - lay[j, 0] + y * np.sin(lw[j]), dig[i, 1] - lay[j, 1] - y * np.cos(lw[j])) - t)
+    ok = off < wide
+    i, j, off = i[ok], j[ok], off[ok]
     if not len(i):
         return []
     out, o = [], np.argsort(ds[i], kind="stable")
-    i, j = i[o], j[o]
+    i, j, off = i[o], j[o], off[o]
     # a new place where the digging or the laid cable jumps on
     cut = np.r_[0, np.flatnonzero((np.diff(ds[i]) > 3.0) | (np.abs(np.diff(ls[j])) > 10.0 * r)) + 1, len(i)]
     for a, b in zip(cut[:-1], cut[1:]):
-        k = a + int(np.argmin(np.hypot(*(dig[i[a:b]] - lay[j[a:b]]).T)))
+        down = np.flatnonzero(pit[i[a:b]])                  # where the tool goes into the ground
+        k = a + (int(down[np.argmin(off[a + down])]) if len(down) else int(np.argmin(off[a:b])))
         s, older = float(ds[i[k]]), float(ls[j[k]])
         if any(abs(f.s - s) < 5.0 and abs(f.by - older) < 10.0 * r for f in out):
             continue
-        where = "comes down on" if dn[i[k]] != ln[j[k]] and s - older < 3.0 * apart else "digs through"
-        fine = bool(dd[i[k]] < 0.7 * ld[j[k]])              # dug clearly less deep than the cables lie
+        where = "comes down on" if len(down) else "digs through"
+        fine = bool((dd[i[a:b]] < ld[j[a:b]] - 2.0 * thick - 0.1).all())     # the slot ends above the cables
         out.append(Finding("crosses", "own cables", float(ds[i[a]]), float(ds[i[b - 1]]), s,
                            f"At {ut.m(s, 0)} the tool {'digs over' if fine else where} the cables it laid at {ut.m(older, 0)}"
                            + (f", {ut.m(ld[j[k]] - dd[i[k]])} above them." if fine else "."),
@@ -1296,15 +1432,21 @@ def _gaps(run: Run, spans, cache) -> list:
     return out
 
 
-def work_out(route: Route, machine: Machine, things=(), _tight_only=False) -> Run:
-    """The whole line, checked. ``RunError`` = refused, in words."""
-    run = _laid(route, machine)
-    cache: dict = {}
+def _check(run: Run, cache):
+    """(its stretches with the tool down, what is too tight for the tool, the cables and the machine)."""
     spans, found = [], []
     for a, b in _span_rows(run):
         sp, f = _in_slot(run, a, b, cache)
         spans.append(((a, b), sp))
         found += f
+    return spans, found + _cables_and_machine(run, spans, cache)
+
+
+def work_out(route: Route, machine: Machine, things=(), _tight_only=False) -> Run:
+    """The whole line, checked. ``RunError`` = refused, in words."""
+    run = _laid(route, machine)
+    cache: dict = {}
+    spans, found = _check(run, cache)
     seen = set()
     for q in route.sections:                                # what is wrong with the tool at this depth on any line
         if q.depth > 0.0 and q.start < run.length and round(q.depth, 6) not in seen:
@@ -1312,11 +1454,10 @@ def work_out(route: Route, machine: Machine, things=(), _tight_only=False) -> Ru
             for text in problems(machine, q.depth, route.backwards):
                 xy, _h = run.place(q.start)
                 found.append(Finding("undug", "tool", q.start, run.length, q.start, text, xy))
-    found += _cables_and_machine(run, spans, cache)
     run.spans = [sp for _r, sp in spans]
     run.gaps = _gaps(run, spans, cache)
     if not _tight_only:
-        things = list(things)
+        things = list(things or ())
         found += _swings(run, things) + _digs(run, spans, things) + _crosses(run, spans)
     run.findings = sorted(found, key=lambda f: (f.s0, not f.fault))
     return run
@@ -1353,8 +1494,37 @@ def _carried(old: Run, new: Route, machine: Machine) -> Route:
     return replace(new, sections=out)
 
 
-def _rounded(run: Run, f: Finding, r: float, keep: bool, most: float, fine: float = 0.15):
-    """The route with the bend at ``f`` no tighter than r, or a sentence why not; and how far beside the old line it lies. ``fine`` = how
+# how much wider than needed a bend is drawn, and how far apart its points lie (as a share of its radius): where an arc begins the curve through
+# the points bends a little tighter than the arc, over a length that gets shorter with the points
+_TRIES = ((1.04, 0.05), (1.07, 0.04), (1.1, 0.04), (1.14, 0.04), (1.19, 0.04), (1.25, 0.04))
+_OLD = 0.15                     # the same share for the bends of the line that stay
+
+
+def _rounded(run: Run, f: Finding, need: float, keep: bool, most: float, n: int, room, cache):
+    """As ``_bent``, drawn finer and a little wider until the Drive's own curve bends no tighter than ``need`` there; ``n`` = how often it was tried
+    before. What cannot be is refused before anything is changed. Its last value, when it fits: the new line laid out."""
+    for wider, fine in _TRIES[n - 1:]:
+        new, _beside, since, till = out = _bent(run, f, need * wider, keep, most, fine, room)
+        if isinstance(new, str):
+            return out
+        lie = _laid(_carried(run, new, run.machine), run.machine)
+        till += lie.length - run.length
+        rows = np.flatnonzero((lie.s >= since - 30.0) & (lie.s <= till + 30.0))
+        cut = slice(int(rows[0]), int(rows[-1]) + 1)
+        near = replace(lie, **{q: getattr(lie, q)[cut] for q in ("s", "xy", "way", "bend", "depth", "gives", "leg", "section")})
+        # in the new bend, and beside it where the old line did not bend that much
+        still = [q for q in _check(near, cache)[1] if q.tight and q.kind != "machine" and since - 15.0 < q.s < till + 15.0]
+        beside = [q.s for q in still]
+        was = [v if v < since else v - lie.length + run.length for v in beside if not since < v < till]
+        if len(was) == len(beside) and all(np.abs(run.bend[np.abs(run.s - v) < 2.0]).max(initial=0.0) * need > 1.0 for v in was):
+            return *out, lie
+        # the wider bend may reach to where the tool goes deeper and needs more
+        need = max([need, *(q.needs for q in still if q.kind == "tool" and since < q.s < till and math.isfinite(q.needs))])
+    return "it stays too tight there", None, 0.0, 0.0
+
+
+def _bent(run: Run, f: Finding, r: float, keep: bool, most: float, fine: float, room):
+    """The route with the bend at ``f`` no tighter than r, or a sentence why not; how far beside the old line it lies; from where to where it is another line. ``room`` = from where to where (m) it may be changed. ``fine`` = how
     far apart its new points lie, as a share of r."""
     route = run.route
     leg = int(run.leg[int(np.argmin(np.hypot(*(run.xy - f.at).T) + np.abs(run.s - f.s)))])
@@ -1365,10 +1535,9 @@ def _rounded(run: Run, f: Finding, r: float, keep: bool, most: float, fine: floa
     a, b = _stretch(run, rows, f, r)
     ps = run.point_s.copy()
     ps[i0] = lo                                             # (a mark belongs to two legs)
-    near_miss = None
     grow = 0.02 * r
     while True:
-        sa, sb = max(a - grow, lo), min(b + grow, hi)
+        sa, sb = max(a - grow, lo, min(room[0], a)), min(b + grow, hi, max(room[1], b))
         ends = sa <= lo + 1e-9, sb >= hi - 1e-9
         mid = [i for i in range(i0 + 1, i1) if keep and route.own[i] and sa + 1e-3 < ps[i] < sb - 1e-3]
         pa, pb = (np.array([np.interp(v, s, run.xy[rows, 0]), np.interp(v, s, run.xy[rows, 1])]) for v in (sa, sb))
@@ -1380,17 +1549,20 @@ def _rounded(run: Run, f: Finding, r: float, keep: bool, most: float, fine: floa
             else (turned <= was + 0.05 and length <= (sb - sa) + 0.02 * r)
         if good and one < 1.1 * math.pi:
             break
+        if (ends[0] or sa <= room[0]) and (ends[1] or sb >= room[1]) and not all(ends):
+            return "the bend beside it, which stays as it is, is too near", None, sa, sb
         if all(ends):
-            return "there is not enough room for it between the points" if mid or keep else "the line is too short for it there", near_miss
+            return "there is not enough room for it between the points" if mid or keep else "the line is too short for it there", None, sa, sb
         grow = grow * 1.12 + 0.01 * r
     new = np.array([p[:2] for p in pts])
     old = run.xy[rows][w]
     dense = np.concatenate([[pa], new])
     # (the bends between the new points: the arcs lie at most 0.5 % of r outside the chords)
-    beside = float(max(_to_seg(q, dense[:-1], dense[1:]).min() for q in old[::max(len(old) // 400, 1)])) if len(old) else 0.0
+    beside = float(_to_seg(old[::max(len(old) // 400, 1), None], dense[:-1], dense[1:]).min(axis=1).max()) if len(old) else 0.0
     if beside > most:
-        return f"the line would lie {ut.m(beside, 0)} beside yours", beside
-    # the leg as it is to be: the old line, the new bend, the old line
+        return f"the line would lie {ut.m(beside, 0)} beside yours", beside, sa, sb
+    # the leg as it is to be: the old line, the new bend, the old line; and how much the old line bends
+    kappa = np.concatenate([bend[s < sa - 1e-6], np.zeros(len(dense)), bend[s > sb + 1e-6]])
     line = np.concatenate([run.xy[rows][s < sa - 1e-6], dense, run.xy[rows][s > sb + 1e-6]])
     n0 = int((s < sa - 1e-6).sum())
     m = np.r_[0.0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]
@@ -1404,19 +1576,24 @@ def _rounded(run: Run, f: Finding, r: float, keep: bool, most: float, fine: floa
         if ps[i] > sb + 1e-3:
             fixed[float(ps[i] + tail)] = i
     fixed[float(m[-1])] = i1
-    P, own, num = _even(line, m, fixed, (float(m[min(n0, len(m) - 1)]), float(m[min(n0 + len(dense) - 1, len(m) - 1)])), fine * r, route)
+    P, own, num = _even(line, m, fixed, (float(m[min(n0, len(m) - 1)]), float(m[min(n0 + len(dense) - 1, len(m) - 1)])), fine, r, kappa, route)
     first, last = [tuple(p) for p in route.points[:i0]], [tuple(p) for p in route.points[i1 + 1:]]
     where = {**{i: i for i in range(i0)}, **{i: k + i0 for i, k in num.items()},
              **{i: i - i1 + i0 + len(P) - 1 for i in range(i1 + 1, len(route.points))}}
     return Route(first + P + last, route.sections, tuple(where[i] for i in route.marks), route.backwards,
-                 [*route.own[:i0], *own, *route.own[i1 + 1:]]), beside
+                 [*route.own[:i0], *own, *route.own[i1 + 1:]]), beside, sa, sb
 
 
-def _even(line, m, fixed: dict, bend, h: float, route):
-    """Points for the line (n, 2; m = metres along it) from which the Drive's curve draws the same line: ``h`` apart in the new bend,
-    further apart away from it, never one span much longer than the next (the curve would draw that one straight)."""
+def _even(line, m, fixed: dict, bend, fine: float, r: float, kappa, route):
+    """Points for the line (n, 2; m = metres along it, ``kappa`` = how much it bends where it is the old one) from which the Drive's curve
+    draws the same line: ``fine`` x the bend's radius apart in the new bend, ``_OLD`` x in every old one, further apart away from them,
+    never one span much longer than the next (the curve would draw that one straight)."""
+    h, grow = fine * r, 0.6
     at = sorted(fixed)
-    gaps = [(a, b) for a, b in zip(at[:-1], at[1:]) if b - a < h]
+    old = _OLD / np.maximum(kappa, 1e-6)
+    k = np.searchsorted(at, m)                               # … and no wider than 1.5 x the points that are there already
+    old = np.minimum(old, 1.5 * np.diff(np.r_[-1e9, at, 1e9])[k]) if len(at) > 2 else old
+    old = np.minimum(np.minimum.accumulate(old - grow * m) + grow * m, np.minimum.accumulate((old + grow * m)[::-1])[::-1] - grow * m)
     P, own, num = [], [], {}
     for k, a in enumerate(at):
         i = fixed[a]
@@ -1427,9 +1604,7 @@ def _even(line, m, fixed: dict, bend, h: float, route):
             break
         b = at[k + 1]
         q = np.linspace(a, b, max(int((b - a) / h * 20), 50))
-        wide = h + 0.6 * np.maximum(np.maximum(bend[0] - q, q - bend[1]), 0.0)
-        for u, v in gaps:
-            wide = np.minimum(wide, 1.5 * max(v - u, 0.02 * h) + 0.6 * np.maximum(np.maximum(u - q, q - v), 0.0))
+        wide = np.minimum(h + grow * np.maximum(np.maximum(bend[0] - q, q - bend[1]), 0.0), np.maximum(np.interp(q, m, old), 0.002 * r))
         many = np.r_[0.0, np.cumsum(0.5 * (1.0 / wide[1:] + 1.0 / wide[:-1]) * np.diff(q))]
         n = int(round(many[-1]))
         for v in np.interp(np.arange(1, n) * many[-1] / max(n, 1), many, q):
@@ -1451,7 +1626,7 @@ def _stretch(run: Run, rows, f: Finding, r: float):
 
 
 def _lifted(run: Run, f: Finding, r: float, keep: bool):
-    """The route with a mark at ``f``, or a sentence why not."""
+    """The route with a mark at ``f``."""
     route = run.route
     leg = int(run.leg[int(np.argmin(np.hypot(*(run.xy - f.at).T) + np.abs(run.s - f.s)))])
     i0, i1 = route.legs()[leg]
@@ -1508,14 +1683,12 @@ def _lifted(run: Run, f: Finding, r: float, keep: bool):
 def _needed(run: Run, f: Finding, cache) -> float:
     """The radius everything takes at a place."""
     m = run.machine
-    r = max([m.turn_up, f.needs if math.isfinite(f.needs) else 0.0, *(c.bend + abs(c.side) for c in m.cables if c.lies_ahead)])
-    w = (run.s >= f.s0 - 1.0) & (run.s <= f.s1 + 1.0)
-    for d, g in {(round(float(d), 4), round(float(g), 4)) for d, g in zip(run.depth[w], run.gives[w]) if d > 0.0} if w.sum() < 4000 else ():
-        if d in (round(float(run.depth[w].max()), 4),):
-            r = max(r, _levels(m, d, g, run.route.backwards, cache).radius)
     if f.kind == "tool" and math.isinf(f.needs):
         return math.inf
-    return r
+    r = max([m.turn_up, f.needs if math.isfinite(f.needs) else 0.0, *(c.bend + abs(c.side) for c in m.cables if c.lies_ahead)])
+    w = np.flatnonzero((run.s >= f.s0 - 1.0) & (run.s <= f.s1 + 1.0))
+    t, _words = _takes(run, int(w[0]), int(w[-1]) + 1, cache) if len(w) else (None, "")
+    return r if t is None or math.isinf(t.radius) else max(r, t.radius)
 
 
 def mend(route: Route, machine: Machine, things=(), how: str = "round", keep_points: bool = False, at: float | None = None,
@@ -1528,16 +1701,21 @@ def mend(route: Route, machine: Machine, things=(), how: str = "round", keep_poi
         raise RunError("A bend is rounded, or the tool is lifted there.")
     if how == "lift" and not machine.against:
         raise RunError("This machine cannot turn on the spot: round the bend instead.")
+    if at is not None:
+        at = _num(at, "The place to mend is a number of metres along the line.")
+    beside = _num(beside, "How far a bend may lie beside the line is a number, 0 or more.", 0.0)
     cache: dict = {}
     first = run = work_out(route, machine, _tight_only=True)
-    done, left = [], []
+    done, left, tightest = set(), [], []
     # the places that are too tight, as they are at the start: what is still too tight later belongs to the nearest of them
     groups = []
     for f in sorted((f for f in run.findings if f.tight), key=lambda f: f.s0):
         if groups and f.s0 <= groups[-1][1] + 1.0:
             groups[-1][1] = max(groups[-1][1], f.s1)
+            tightest[-1] = min(tightest[-1], f, key=lambda q: q.radius)
         else:
             groups.append([f.s0, f.s1])
+            tightest.append(f)
     if not groups:
         return Mended(route, work_out(route, machine, things), [], ["Nothing is too tight on this line."] if at is not None else [])
     lie = [run.xy[(run.s >= a - 0.3) & (run.s <= b + 0.3)][::5] for a, b in groups]
@@ -1547,41 +1725,72 @@ def mend(route: Route, machine: Machine, things=(), how: str = "round", keep_poi
         closed = set(range(len(groups))) - {one}
     tried = [0] * len(groups)
 
+    def off(f):
+        return [float(np.hypot(*(p - f.at).T).min()) for p in lie]
+
     def belongs(f):
-        return min(range(len(groups)), key=lambda i: float(np.hypot(*(lie[i] - f.at).T).min()))
-    for _ in range(400):
-        todo = [(g, f) for f in run.findings if f.tight for g in [belongs(f)] if g not in closed]
-        if not todo:
+        d = off(f)
+        g = int(np.argmin(d))
+        mine = [i for i in range(len(groups)) if i not in closed and tried[i]]
+        # not where it was too tight before: a bend that was mended has to do with it
+        return min(mine, key=lambda i: d[i]) if g in closed and d[g] > SAME_PLACE and mine else g
+    for _ in range(60):
+        jobs = []
+        for f in run.findings:
+            if not f.tight or (g := belongs(f)) in closed:
+                continue
+            if jobs and f.s0 <= jobs[-1][1].s1 + 1.0:       # what lies in one bend belongs together
+                q = jobs[-1][1]
+                jobs[-1][1] = replace(q, s0=min(f.s0, q.s0), s1=max(f.s1, q.s1), needs=max(f.needs, q.needs),
+                                      kind="tool" if "tool" in (f.kind, q.kind) else f.kind)
+            else:
+                jobs.append([g, f])
+        if not jobs:
             break
-        g, f = todo[0]
-        for _g, q in todo[1:]:                              # what lies in one bend belongs together
-            if q.s0 <= f.s1 + 1.0:
-                f = replace(f, s0=min(f.s0, q.s0), s1=max(f.s1, q.s1), needs=max(f.needs, q.needs),
-                            kind="tool" if "tool" in (f.kind, q.kind) else f.kind)
-        r = _needed(run, f, cache)
-        n = tried[g] = tried[g] + 1
-        if how == "lift":
-            new = _lifted(run, f, r, keep_points) if n < 30 else "it stays too tight there"
-        elif math.isinf(r):
-            new = "the tool can only go straight on at this depth"
-        elif n > 9:
-            new = "it stays too tight there"
-        else:
-            new = _rounded(run, f, r * 1.02 * 1.025 ** (n - 1), keep_points, beside, 0.15 / (1.0 + 0.4 * (n - 1)))
-            new = new[0]
-        if isinstance(new, str):
-            closed.add(g)
-            other = "" if how == "lift" else " Lift the tool and turn on the spot there, dig less deep, or move the points."
-            left.append(f"At {ut.m(f.s, 0)} it could not be {'mended' if how == 'lift' else f'rounded to {ut.m(r)}' if math.isfinite(r) else 'rounded'}: {new}.{other}")
+        # from the end of the line to its start: what lies before a changed place stays where it was; what it reaches waits for the next round
+        now, upto, refused, once = run, math.inf, [], set()
+        stay = [f for f in run.findings if f.tight and belongs(f) in closed]
+        for g, f in reversed(jobs):
+            if f.s1 + 1.0 > upto:
+                continue
+            tried[g] += g not in once
+            once.add(g)
+            r, n, new, since, laid = _needed(run, f, cache), tried[g], "it stays too tight there", 0.0, ()
+            if how == "lift":
+                if n < 30:
+                    new, since = _lifted(now, f, r, keep_points), f.s0 - 1.0
+            elif math.isinf(r):
+                new = "the tool can only go straight on at this depth"
+            elif n <= len(_TRIES):
+                room = (max((q.s1 for q in stay if q.s1 < f.s0), default=-math.inf),
+                        min((q.s0 + (now.length - run.length if q.s0 > upto else 0.0) for q in stay if q.s0 > f.s1), default=math.inf))
+                new, _far, since, _till, *laid = _rounded(now, f, r, keep_points, beside, n, room, cache)
+            if isinstance(new, str):
+                other = "" if how == "lift" else " Lift the tool and turn on the spot there, dig less deep, or move the points."
+                what = "mended" if how == "lift" else f"rounded to {ut.m(r)}" if math.isfinite(r) else "rounded"
+                refused.append((g, f, f"At {ut.m(f.s, 0)} it could not be {what}: {new}.{other}"))
+                continue
+            done.add(g)
+            now, upto = laid[0] if laid else _laid(_carried(now, new, machine), machine), since
+        if now is not run:                                   # what was refused may fit now that the bends beside it are wider
+            for g, _f, _w in refused:
+                tried[g] = 0 if g not in done else tried[g]
+            run = work_out(now.route, machine, _tight_only=True)
             continue
-        if how == "round" and n == 1:
-            done.append([f, r])
-        run = work_out(_carried(run, new, machine), machine, _tight_only=True)
+        closed |= {g for g, _f, _w in refused}
+        left += [(f, w) for _g, f, w in refused]
     final = work_out(run.route, machine, things)
+    for f in final.faults:                                  # nothing is too tight that was not before without a word
+        if f.tight and min(off(f)) > SAME_PLACE and not any(math.dist(f.at, q.at) < 5.0 or q.s0 - 2.0 < f.s < q.s1 + 2.0 for q, _w in left):
+            left.append((f, f"At {ut.m(f.s, 0)} it is too tight now, and was not before: {f.words}"))
+    left = [w for _f, w in sorted(left, key=lambda q: q[0].s)]
     words = []
-    for f, r in done:
-        near = run.xy[np.hypot(*(run.xy - f.at).T).argmin()]
-        words.append(f"At {ut.m(f.s, 0)} the bend is {ut.m(r, 0)} wide now instead of {ut.m(f.radius)}; the line lies {ut.m(math.dist(near, f.at))} beside it there.")
+    for f in (tightest[g] for g in sorted(done - closed) if how == "round"):
+        k = int(np.hypot(*(final.xy - f.at).T).argmin())
+        there = np.abs(final.s - final.s[k]) <= max(0.5 * (f.s1 - f.s0), 2.0)
+        now = 1.0 / max(float(np.abs(final.bend[there]).max()), 1e-9)
+        if now > f.radius:
+            words.append(f"At {ut.m(f.s, 0)} the bend is {ut.m(now, 0)} wide now instead of {ut.m(f.radius)}; the line lies {ut.m(math.dist(final.xy[k], f.at))} beside it there.")
     if how == "lift":
         words = [g.words for g in final.gaps if abs(g.turn) > 1e-4 and not any(abs(g.s0 - q.s0) < 1e-6 for q in first.gaps)]
     if done or how == "lift":
@@ -1672,11 +1881,9 @@ def _drive(run: Run, kind: str, preset: str) -> D.Drive:
             ps = run.point_s[i0:i1 + 1].copy()
             ps[0] = run.s[np.flatnonzero(run.leg == run.leg[a])[0]]
             ps[-1] = run.s[np.flatnonzero(run.leg == run.leg[a])[-1]]
-            inner = (ps > s0 + 0.05) & (ps < s1 - 0.05)
-            pts = np.vstack([run.xy[a], route.points[i0:i1 + 1][inner], run.xy[b - 1]])
-            at = np.r_[s0, ps[inner], s1]
             whole = abs(ps[0] - s0) < 1e-6, abs(ps[-1] - s1) < 1e-6
             ends = [None if w else (math.cos(run.way[r]), math.sin(run.way[r])) for w, r in zip(whole, (a, b - 1))]
+            pts, at = (route.points[i0:i1 + 1], ps) if all(whole) else _same_line(run, a, b, ends)
             v, _t = _speed_rows(run, a, b)
             # the speed's own corners: as few keys as keep v² within 1 %
             keys = _few(run.s[a:b], v * v, 0.01 * max(float((v * v).max()), 1e-9))
@@ -1698,6 +1905,22 @@ def _drive(run: Run, kind: str, preset: str) -> D.Drive:
     d = D.Drive(kind, preset, pieces, heading=float(run.heading[0]))
     D.check(d)
     return d
+
+
+def _same_line(run: Run, a: int, b: int, ends):
+    """(points, their metres) from which the Drive's curve draws a part of a leg as the whole leg was drawn: its few points alone give another line."""
+    s, xy = run.s[a:b], run.xy[a:b]
+    length = float(s[-1] - s[0])
+    for apart in (16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.0):
+        n = max(int(math.ceil(length / apart)), 1) + 1 if apart else len(s)
+        k = np.unique(np.linspace(0, len(s) - 1, min(n, len(s))).round().astype(int))
+        try:
+            c = D.Curve(xy[k], *ends)
+        except ValueError:
+            continue
+        if np.hypot(*(c.point((s - s[0]) * c.length / max(length, 1e-9)) - xy).T).max() < 0.005:
+            break
+    return xy[k], s[k]
 
 
 def _few(x, y, tol: float) -> np.ndarray:
