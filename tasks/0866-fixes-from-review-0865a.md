@@ -103,7 +103,7 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 # 0866f – Floating things: a ship's waves in a current
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0840b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** `core/floaters.py` (`Sea._other`), `tasks/0840/FLOAT-API.md`, tests
 
 A thing that drifts in a current feels a passing ship's waves as if it stood still: at 1 m/s the water's upward speed is 0.10 m/s off, of at most 0.45; a container's pitch range drops from 15.5° to 9.9°. The change with time must be taken **going along with the water**, as the sea's own waves already are.

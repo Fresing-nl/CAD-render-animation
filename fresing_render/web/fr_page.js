@@ -2467,6 +2467,16 @@
     var out = {};
     leadMotions.filter(function (m) { return m.used; }).sort(function (a, b) { return a.used - b.used; })
       .forEach(function (m) { motionValues(m, m.pos, out); });
+    LEAD.joints.forEach(function (jd, j) {   // [two] task 0857b: from several joints at once (core web3d_lead.sum_value)
+      if (!jd.sum || !jd.sum.some(function (p) { return p.t.some(function (q) { return out[q[0]] !== undefined; }); })) return;  // [two]
+      out[j] = jd.sum.reduce(function (all, p) {  // [two]
+        var v = p.t.reduce(function (s, q) { return s + q[1] * (out[q[0]] === undefined ? q[2] : out[q[0]]); }, p.c);  // [two]
+        if (!p.xs) return all + v;  // [two]
+        var xs = p.xs, ys = p.ys, n = xs.length, i = 1;  // [two]
+        if (v >= xs[n - 1]) i = n - 1; else while (xs[i] < v) i++;  // [two]
+        return all + ys[i - 1] + (v - xs[i - 1]) * (ys[i] - ys[i - 1]) / Math.max(1e-12, xs[i] - xs[i - 1]);  // [two]
+      }, 0);  // [two]
+    });  // [two]
     LEAD.joints.forEach(function (jd, j) {   // task 0613a: followers from their top joint (core web3d_lead.with_followers)
       if (jd.of === undefined || out[jd.of] === undefined) return;
       var v = out[jd.of];

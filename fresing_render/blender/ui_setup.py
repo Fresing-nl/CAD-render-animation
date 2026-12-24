@@ -391,6 +391,12 @@ from . import ui_vehicle_rig as _vehicle  # noqa: E402
 SETUPS.update(_vehicle.SETUPS)
 CHECKS.update(_vehicle.CHECKS)
 KIND_ICONS.update(_vehicle.KIND_ICONS)
+# task 0868a: Set up a tracked machine – its frame, track sets and pivots (ui_track_ride.py)
+from . import ui_track_ride as _tracked  # noqa: E402
+
+SETUPS.update(_tracked.SETUPS)
+CHECKS.update(_tracked.CHECKS)
+KIND_ICONS.update(_tracked.KIND_ICONS)
 
 
 def current(scene) -> tuple:

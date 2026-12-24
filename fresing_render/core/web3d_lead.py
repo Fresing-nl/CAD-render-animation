@@ -288,10 +288,24 @@ def follower_value(entry: dict, v: float) -> float:
     return float(np.interp(v, xs, ys))
 
 
+def sum_value(entry: dict, vals: dict) -> float:
+    """task 0857b: a joint that follows several at once (``entry["sum"]`` = parts that are added up: ``t`` = [[joint id,
+    number, its value in the file], …], ``c``, and a curve ``xs`` / ``ys`` of that sum); one not in ``vals`` stands as in
+    the file. fr_page.js ``jointValues`` does the same."""
+    out = 0.0
+    for p in entry["sum"]:
+        v = p["c"] + sum(k * vals.get(i, at) for i, k, at in p["t"])
+        out += follower_value(p, v) if "xs" in p else v
+    return float(out)
+
+
 def with_followers(vals: dict, joints: list) -> dict:
     """task 0613a: ``vals`` {joint id: value} plus every follower (an entry with ``of``) whose top joint is set –
     fr_page.js ``jointValues`` does the same after the sliders' values."""
     out = dict(vals)
+    for j, e in enumerate(joints or ()):
+        if "sum" in e and any(i in vals for p in e["sum"] for i, _k, _at in p["t"]):
+            out[j] = sum_value(e, vals)
     for j, e in enumerate(joints or ()):
         if "of" in e and e["of"] in vals:
             out[j] = follower_value(e, vals[e["of"]])

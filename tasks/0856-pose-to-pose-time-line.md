@@ -114,6 +114,55 @@ Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the ow
 
 ---
 
+### Report 0856c (23 Dec 2026)
+
+**What there is now.** The time line has a switch **Moves | States** in its header (and "Drawn as" in 6 Animation). As States
+each pose, camera or exploded view is a key with its name at the moment it is reached; the move to it is the bar before
+it, a hold a thin line; an orbit, a program, a motor stays a bar; Show / Hide is a tick; one colour per track, the names
+always drawn. An older project opens with Moves, a new one with States.
+- **Drag a key:** the moves round it follow, it stops at its neighbours; the time in words beside the mouse; lands on half
+  seconds, bar ends and the playhead (Shift = any frame). **Ctrl + drag:** the same state again; on a key it takes that key's
+  place. **The left end of a move:** wait first, then go. **The right end of what plays:** longer or shorter. **X / Delete:** off, the
+  chain closes. Nothing is written before the release; one Ctrl+Z; a built film is built again at once.
+- What cannot be dragged says why in the hover; a rule ("After above", "With above", "To the end") that will give way is
+  said. Near the side the time line scrolls. Study 0601's five rules hold for every drag, those of Moves too.
+- **For 0856d: the ghost bar's calls are in `tasks/0856/BARS-API.md`** (`rows_now`, `ghost_new`, `show_ghost`, `hide_ghost`,
+  `core.snap_key`), with an example and what 0856d has to decide.
+- `blender/name_sheet.py` (new): all names in one draw call; Moves got faster by it too.
+
+**Tested.** Ten random films edited by 25 drags, copies and removals each, built, 158 states compared with the poses and
+cameras: all right, and what the ghost showed is what was written. Real app: `ui_test_key_bars.py` 29 checks (new),
+`ui_test_anim_bars.py` 24 (as before). Tour stop "Drag a pose on the time line", PC-check line `anim.key_bars`, a guide
+section with a picture, both themes looked at.
+
+**Measured** (4-core web machine, no graphics card, 2560 px wide, 60 steps beside 25,000 objects): 1.7 ms a redraw, 2.0 ms while
+dragging; about every 2 s one redraw takes ~5.5 ms, when the kept bars are read again. Moves with 30 steps: 2.03 → 0.87 ms.
+
+**The independent tester** (a subagent that did not write it; ~15,000 random drags without a window, ~2,400 in the real app with
+lost releases, Esc, undo and a second window): no crash. Put right, each with a test or its script run again: the second
+row of a **built** film could not be dragged in a low time line and X there asked to delete Blender's markers (in Moves
+since 0480d); an error or a removed scene left the drag stuck; a press in a second window mixed up two drags; Moves could
+write into another step when the list changed meanwhile; a key put back made an empty undo step; the last step taken
+off left the film built; 3 px instead of ~8 for a move's start; a selected part's own keys took the press on a state's key;
+Shift held before the press; bars switched off during a drag. After the fixes its random dragger ran again (States 69 drags,
+0 faults; Moves 62, only alarms traced to its script or the same undo notes it gave before; in Moves
+films the poses not reached all had another pose step at the same moment: Moves lets steps overlap, as before, and Build
+says so; States does not let a drag make that).
+
+**Decided here:** a plain drag never replaces a key, only Ctrl + drag does (and 0856d's drop); a flown camera path is not
+copied with Ctrl (it says: use Duplicate); half seconds land on the nearest frame (3.5 s = 3.52 s at 25 fps).
+
+**Open.**
+- At 1920 × 1080 the app's default time line has no room for a row of bars (Moves too, since 0480d); it says "Drag the time
+  line's top edge up". "More rows" (0856f) should solve it.
+- Blender's markers under the bars stand where a step starts, the keys where it ends.
+- Not tried: Windows, a real graphics card, playing during a drag, G-code steps dragged with the mouse. 500 steps: ~40 ms a mouse
+  move (200: 6.6). In 2 of 1,600 random films the ghost was 0.01–0.03 s off; once a fade behind another step ended with
+  length 0 (`key_states.py`, for 0856g).
+
+**Model:** Opus · High, right for this one. **Dumps written again on this branch:** tour, PC check, functions, steps. **Runs:** one lane run (red: two
+recorded dumps were older than the tour stop and PC-check line they record; written again) and one `[full run]`.
+
 # 0856e – Real speed, "Machine", "From the state before" (brief 23 Dec, lead)
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** running · **Branch:** `claude/gracious-cerf-kczixn`

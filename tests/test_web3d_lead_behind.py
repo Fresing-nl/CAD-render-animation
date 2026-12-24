@@ -118,6 +118,34 @@ def test_a_follower_behind_a_joint_on_a_mechanism(tmp_path):
         assert off[0] <= MM, (go, off)
 
 
+def test_one_that_follows_two_joints_behind_such_a_follower(tmp_path):
+    """Task 0857b's second leader: a part on the tilting plate that turns with the drive joint AND with the pin's own joint."""
+    sc = load("test_linkage_a.step")
+    m = LK.scissor(sc)
+    drive = linkages.input_joint(sc, m).name
+    pin, plate = LK.ob(sc, "LIFT.PLATFORM.PIN"), LK.ob(sc, "LIFT.PLATFORM")
+    flap = next(o for o in build.iter_parts(sc) if not str(o.get(build.PROP_NAME)).startswith("LIFT."))
+    x, z = LK.axis_xz(pin)
+    at = Vector((x, pin.matrix_world.translation.y, z))
+    y = Vector((0, 1, 0))
+    joints.create(sc, "ROTATE", [pin], at, y, name="Turn", base=LK.ob(sc, "LIFT.PLATFORM.ASM"))
+    LK.update()
+    joints.create(sc, "ROTATE", [plate], at + Vector((0.3, 0, 0)), y, name="Tilt", base=pin)
+    LK.update()
+    joints.create(sc, "ROTATE", [flap], at + Vector((0.5, 0, 0.1)), y, name="Flap", base=plate)
+    joints.set_follows(sc, joints.find(sc, "Tilt"), drive, ratio=0.5)
+    joints.set_follows(sc, joints.find(sc, "Flap"), drive, ratio=-0.8)
+    joints.set_second(sc, joints.find(sc, "Flap"), "Turn", ratio=0.6)
+    LK.update()
+    LM.add(sc, "Lift", [lm.Row(drive, 0.0, math.radians(40.0), easing="LINEAR")])
+    LM.add(sc, "Turn", [lm.Row("Turn", 0.0, math.radians(35.0), easing="LINEAR")])
+    page = P.export(sc, str(tmp_path), animation=False)
+    obs = [flap, plate, pin]
+    for go in ([("Lift", 100)], [("Turn", 100)], [("Lift", 50), ("Turn", 50)], [("Turn", 100), ("Lift", 100)]):
+        off = worst(sc, page, obs, [drive, "Turn"], go)
+        assert off[0] <= MM, (go, off)
+
+
 def test_what_has_to_be_freed():
     free = lead.to_free
     # a follower right on its top, and one beside it: they stay in the top's clip

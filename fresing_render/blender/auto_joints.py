@@ -11,11 +11,16 @@ is made and nothing is saved until Make**: the proposals live in this module (``
 * **The job** (``start``): the reading in steps on a timer, then ``core/auto_joints.find`` in a thread of its own (it
   knows nothing of Blender), so the window stays alive on a big model; Stop ends the thread. ``look`` = the same at
   once (tests, a script, the lesson, the PC check).
+* **How far each one goes** (task 0852j, ``core/joint_ways``): in the same thread, once the joints are found – the free
+  way of every slide and turn until a part meets another one, with their names; Stop then keeps the list. Make sets them
+  as the joints' limits (``OPTIONS``: "limits", and "leave" = 5 mm left).
 * **Make** (``make``, the caller's one undo step): the ticked rows as ordinary joints, cylinders and mechanisms by the
   app's own create functions, in walk order, then one review record each (task 0776's store, a run "by the app") –
   "not checked yet" until somebody looks. A model moved or turned since the look carries its proposals along
   (``_carried_on``: made where the arrows show); a part drawn elsewhere, a changed shape or other parts = look again. A
   joint whose support was not made stands on the base, and the answer says so.
+* **What touches nothing** (``loose``): the parts the finder could only put with their nearest neighbour, for the window's
+  list; a click shows them.
 * **Already there**: a proposal with the same axis and mostly the same parts as a joint of the project gets no row; one
   such a joint already moves part of says so and starts not ticked.
 
@@ -40,6 +45,7 @@ from mathutils import Matrix, Vector
 from ..core import auto_contacts as AC
 from ..core import auto_joints as AJ
 from ..core import find_joints as F
+from ..core import joint_ways as W
 from ..core.words import plural
 from . import build, joints, logic, own_chain
 
@@ -49,7 +55,8 @@ STATES = ("", "reading", "looking", "done", "stopped", "failed")
 
 _S: dict = {"state": "", "scene": "", "job": None, "finding": None, "rows": [], "names": [], "there": {}, "text": "",
             "chosen": 0, "size": 1.0, "anchors": {}, "dirs": {}, "handles": [], "lines": {}, "picked": "", "t0": 0.0,
-            "seconds": 0.0, "made": None, "then": None, "partly": {}}
+            "seconds": 0.0, "made": None, "then": None, "partly": {}, "ways": {}, "loose": []}
+OPTIONS = {"limits": True, "leave": False}      # the window's two ticks (kept while the app runs)
 
 
 class Stopped(Exception):
@@ -270,6 +277,11 @@ def running() -> bool:
     return _S["state"] in ("reading", "looking")
 
 
+def measuring() -> bool:
+    """The joints are found; how far they go is being worked out (Stop keeps the list)."""
+    return _S["state"] == "looking" and _S["job"] is not None and _S["job"]["ways"] is not None
+
+
 def rows() -> list:
     return _S["rows"]
 
@@ -283,6 +295,8 @@ def text() -> str:
     if _S["state"] == "reading":
         r = _S["job"]["reading"]
         return f"Reading the parts: {r.total - len(r.todo)} of {r.total} shapes"
+    if measuring():
+        return "Working out how far each one goes: {} of {}".format(*_S["job"]["ways"])
     if _S["state"] == "looking":
         return f"Looking for what can move: {time.perf_counter() - _S['t0']:.0f} s"
     return _S["text"]
@@ -312,7 +326,7 @@ def forget() -> None:
     stop(quiet=True)
     hide()
     _S.update(state="", scene="", finding=None, rows=[], names=[], there={}, text="", chosen=0, anchors={}, dirs={},
-              lines={}, picked="", then=None, partly={})
+              lines={}, picked="", then=None, partly={}, ways={}, loose=[])
 
 
 def _begin(scene, chosen) -> Reading:
@@ -330,19 +344,35 @@ def look(scene, chosen=()):
     r = _begin(scene, chosen)
     while not r.step(1.0):
         pass
-    return _take(scene, r, AJ.find(r.parts(), chosen=r.chosen or None))
+    return _take(scene, r, *_find(r, r.parts(), r.chosen or None))
+
+
+def _find(r: Reading, parts, chosen, job=None) -> tuple:
+    """(the finder's answer, how far its joints go). In the job's thread: nothing here asks Blender."""
+    f = AJ.find(parts, chosen=chosen)
+    F.selection_moves(f)
+    there_ = F.already(AJ.placed(f, r.frame), *r.there)
+
+    def stop():
+        if job is not None and job["enough"]:
+            raise W.Enough
+
+    def tell(k, n):
+        if job is not None:
+            job["ways"] = (k + 1, n)
+    return f, W.of_finding(f, there_, stop, tell)
 
 
 def start(scene, chosen=()) -> None:
     """The same as a job: the meshes on a timer, the finder in a thread. RuntimeError when there is nothing to read."""
     r = _begin(scene, chosen)
-    _S["job"] = {"reading": r, "thread": None, "result": None, "error": "", "stop": False}
+    _S["job"] = {"reading": r, "thread": None, "result": None, "error": "", "ways": None, "enough": False}
     bpy.app.timers.register(_step, first_interval=0.01)
 
 
 def _work(job, parts, chosen) -> None:
     try:
-        job["result"] = AJ.find(parts, chosen=chosen)
+        job["result"] = _find(job["reading"], parts, chosen, job)
     except Stopped:
         pass
     except Exception as exc:  # noqa: BLE001 - said in the window
@@ -374,7 +404,7 @@ def _step():
         if job["error"] or job["result"] is None:
             raise RuntimeError(job["error"] or "it gave no answer")
         _S["job"] = None
-        _take(scene, r, job["result"])
+        _take(scene, r, *job["result"])
         show()
     except Exception as exc:  # noqa: BLE001 - never leave the window "looking"
         _S["job"] = None
@@ -384,7 +414,11 @@ def _step():
 
 
 def stop(quiet: bool = False) -> None:
-    """Stop a running job: nothing is shown, nothing was changed."""
+    """Stop a running job: nothing is shown, nothing was changed. While it works out how far the joints go: that ends, the
+    list comes with what is known by then."""
+    if measuring() and not quiet:
+        _S["job"]["enough"] = True
+        return
     job, _S["job"] = _S["job"], None
     if job is not None:
         t = job["thread"]
@@ -432,12 +466,11 @@ def _box(r: Reading, idx) -> tuple:
     return lo, hi
 
 
-def _take(scene, r: Reading, f):
+def _take(scene, r: Reading, f, ways):
     """The finder's answer (in the model's own coordinates) into the rows, without what is there already. Returns it where the
     model stands."""
     names = r.names
     _S["names"] = names
-    F.selection_moves(f)
     f = AJ.placed(f, r.frame)
     there_ = F.already(f, *r.there)
     partly_ = F.partly(f, r.there[0], there_)
@@ -465,6 +498,9 @@ def _take(scene, r: Reading, f):
         carrier = p.against or (p.mechanism.base if p.mechanism is not None else ()) or p.moving
         k = max(carrier, key=lambda i: (f.bodies and _volume(r, i), -i))
         _S["anchors"][p.id] = (names[k], np.linalg.inv(r.world[k]))
+    _S["ways"] = {k: w if float(np.dot(_S["dirs"][k], f.get(k).direction)) > 0 else w.flipped()
+                  for k, w in ways.items() if k in _S["dirs"]}
+    _S["loose"] = _loose_rows(f)
     _S["rows"] = F.rows_of(f, name_of, there_, partly_)
     _S["lines"] = {row.id: F.arrows(f, row.id, size[row.id], _S["dirs"][row.id]) for row in _S["rows"]}
     f.parts[:] = [AC.Part(p.key, p.name, None, p.matrix) for p in f.parts]    # the meshes read are not kept
@@ -474,6 +510,29 @@ def _take(scene, r: Reading, f):
                                            else "Nothing found that can move")
     _S.update(finding=f, state="done", chosen=len(r.chosen), seconds=secs, text=say, seen=scene.name)
     return f
+
+
+def _loose_rows(f) -> list:
+    """The parts that touch nothing, for the window: those that go along with something that moves first, then the nearest."""
+    moving = {i for p in f.proposals for i in p.moving}
+    out = [F.LooseRow(f"L{k}", tuple(x.parts), f.parts[x.near].name, x.gap, x.parts[0] in moving,
+                      f.parts[x.parts[0]].name)
+           for k, x in enumerate(f.loose, 1)]
+    return sorted(out, key=lambda r: (not r.moves, not r.gap == r.gap, r.gap if r.gap == r.gap else 0.0, r.id))
+
+
+def loose() -> list:
+    return _S["loose"]
+
+
+def way(rid: str):
+    """How far a row's joint goes (``joint_ways.Ways``), None when it is not known."""
+    return _S["ways"].get(rid)
+
+
+def gap() -> float:
+    """What the limits leave before two parts meet (m)."""
+    return W.GAP if OPTIONS["leave"] else 0.0
 
 
 def _volume(r: Reading, i: int) -> float:
@@ -618,6 +677,22 @@ def pick(scene, rid: str) -> None:
         redraw()
         return
     part_show.show(scene, _objects(p.moving), kind="joints", label=f"{rid} · {row_of(rid).name}",
+                   source=("find_joints", rid), still=lambda _context: _S["picked"] == rid,
+                   on_clear=lambda: _unpick(rid))
+    _S["picked"] = rid
+    redraw()
+
+
+def pick_loose(scene, rid: str) -> None:
+    """A click on a part that touches nothing: shown in the view, again = off."""
+    from . import part_show
+    it = next((x for x in _S["loose"] if x.id == rid), None)
+    if it is None or _S["picked"] == rid:
+        _S["picked"] = ""
+        part_show.clear()
+        redraw()
+        return
+    part_show.show(scene, _objects(it.parts), kind="joints", label=f"{it.title()} – {it.about()}",
                    source=("find_joints", rid), still=lambda _context: _S["picked"] == rid,
                    on_clear=lambda: _unpick(rid))
     _S["picked"] = rid
@@ -870,6 +945,7 @@ def make(scene, record: bool = True) -> dict:
                 k += 1
                 _one(scene, f, p, did, res, lambda p=p: _other(scene, f, p, counts, res))
         _give_back(scene, f, order, did, res)
+        res["limits"] = _set_limits(scene, did)
     bpy.context.view_layer.update()
     if record:
         _records(scene, f, order, dirs, did, res)
@@ -903,6 +979,25 @@ def _one(scene, f, p, did, res, fn) -> None:
         return
     did[p.id] = (kind, name)
     res["made"].append((p.id, kind, name))
+
+
+def _set_limits(scene, did: dict) -> int:
+    """The free ways as the limits of the joints just made, within the strokes of the cylinders. How many got some."""
+    from . import free_way
+    n = 0
+    for rid, (kind, name) in did.items():
+        w = _S["ways"].get(rid)
+        if not OPTIONS["limits"] or kind != "joint" or w is None:
+            continue
+        j = scene.fresing.joints.get(name)
+        if j is None:
+            continue
+        lim = free_way.in_stroke(scene, j, w).limits(gap())
+        if lim is None:
+            continue
+        joints.set_limits(j, *lim)
+        n += 1
+    return n
 
 
 def _joint(scene, f, p, direction, counts, apart, did, res) -> tuple:
@@ -1046,8 +1141,16 @@ def says(res: dict) -> str:
     if res["notes"]:
         s += f". {res['notes'][0]}" + (f" (+ {len(res['notes']) - 1} more)" if len(res["notes"]) > 1 else "")
     if res["made"]:
-        s += ". Now type each joint's Min and Max"
+        s += _limits_said(res)
     return s
+
+
+def _limits_said(res: dict) -> str:
+    n, of = res.get("limits", 0), sum(1 for m in res["made"] if m[1] == "joint")
+    if n:
+        return ". Their limits are how far each one goes" if n == of else \
+            f". {n} of {plural(of, 'joint')} got limits: how far each one goes"
+    return ". Type each joint's Min and Max where it needs them" if of else ""
 
 
 # ------------------------------------------------------------------------------------------------ register
