@@ -898,6 +898,8 @@ def _joint_renamed(self, context):
 
 def _joint_limits_changed(self, context):
     from . import joints
+    if self.follows and self.hold_at_limits:            # task 0857b: they are part of how it follows
+        joints.typed(context.scene, self)
     joints.apply_limits(self, joints._model_size(context.scene))
 
 
@@ -945,7 +947,66 @@ def _joint_follows_changed(self, context):
 
 def _joint_coupling_changed(self, context):
     from . import joints
-    joints.write_coupling(context.scene, self)
+    joints.typed(context.scene, self)
+
+
+def _joint_second_changed(self, context):
+    """The second leader picked in the joint details (task 0857b): as ``_joint_follows_changed``."""
+    from . import joints
+    key = ("follows2", self.as_pointer())
+    if key in _BUSY:
+        return
+    _BUSY.add(key)
+    try:
+        new = self.follows2
+        self["follows2"] = self.get("_old_follows2", "")
+        try:
+            joints.set_second(context.scene, self, new)
+            self["_follow_error"] = ""
+        except RuntimeError as exc:
+            self["_follow_error"] = str(exc)
+    finally:
+        _BUSY.discard(key)
+
+
+def _joint_more_changed(name: str):
+    """Update of a tick of the coupling (task 0857b): refused in words when the chain cannot take it."""
+    def changed(self, context):
+        from . import joints
+        key = (name, self.as_pointer())
+        if key in _BUSY:
+            return
+        _BUSY.add(key)
+        try:
+            on = bool(getattr(self, name))
+            self[name] = not on
+            try:
+                if name == "curve_repeat":
+                    joints.set_curve(context.scene, self, joints.curve_points(self), on)
+                else:
+                    joints.set_hold(context.scene, self, on)
+                self["_follow_error"] = ""
+            except RuntimeError as exc:
+                self["_follow_error"] = str(exc)
+        finally:
+            _BUSY.discard(key)
+    return changed
+
+
+def _curve_point_changed(self, context):
+    from . import joints
+    j = context.scene.fresing.joints
+    if (own := next((x for x in j if any(p == self for p in x.curve)), None)) is not None:
+        joints.typed(context.scene, own)
+
+
+class FRCurvePoint(bpy.types.PropertyGroup):
+    """A point of the curve a joint follows another by (task 0857b), as the user reads it: degrees or mm."""
+    x: FloatProperty(name="Leader at", precision=2, step=100, min=-1e7, max=1e7, update=_curve_point_changed,
+                     description="Where the joint it follows stands at this point: degrees for one that turns, mm for "
+                                 "one that slides")
+    y: FloatProperty(name="This joint at", precision=2, step=100, min=-1e7, max=1e7, update=_curve_point_changed,
+                     description="Where this joint is then: degrees when it turns, mm when it slides")
 
 
 def _joint_motor_changed(self, context):
@@ -1048,6 +1109,27 @@ class FRJoint(bpy.types.PropertyGroup):
     swing_top: FloatProperty(name="Rope hangs from", unit="LENGTH", default=0.0,
                              description="How far above the joint's start the rope comes off its sheave: the point "
                                          "the load swings about")
+    # task 0857b: a follower by a curve, with a second leader, stopping at its limits (all off = as before)
+    curve: CollectionProperty(type=FRCurvePoint)
+    curve_index: IntProperty(name="Curve point", default=0, description="Which point of the curve is picked in the list")
+    curve_repeat: BoolProperty(
+        name="Repeats each turn", default=False, update=_joint_more_changed("curve_repeat"),
+        description="The curve starts again at every turn of the joint it follows, forwards and backwards: a cam, a "
+                    "Geneva wheel. Behind a joint that slides it starts again each time that one has passed all points. "
+                    "Off: beyond the first and last point this joint stays where it is")
+    follows2: StringProperty(
+        name="Also follows", update=_joint_second_changed,
+        description="A second joint that moves this one too: what both give is added up, as in a differential or a "
+                    "planetary gear. Pick it from the list; empty = only the joint above")
+    ratio2: FloatProperty(
+        name="Second ratio", default=1.0, soft_min=-1000.0, soft_max=1000.0, precision=4, step=10,
+        update=_joint_coupling_changed,
+        description="How far this joint moves for each turn or mm of the second joint (the unit is its label). It is "
+                    "added to what the first joint gives. Negative: the other way round")
+    hold_at_limits: BoolProperty(
+        name="Stops at its limits", default=False, update=_joint_more_changed("hold_at_limits"),
+        description="This joint stops at its lowest and highest value while the joint it follows goes on: a telescope "
+                    "section at its end, a latch, a stop. Off: it goes past them and the panel warns")
     # task 0871: this joint in the model for 3D printing (blender/print_model.py); 0 = the app picks, 1 = yes, 2 = no
     print_tick: IntProperty(default=0, min=0, max=2)
     print_moves: BoolProperty(name="Moves in the print", get=_print_moves_get, set=_print_moves_set,
@@ -4527,6 +4609,17 @@ def _vessel_trail_changed(self, context):
         print("Fresing Render: wake update failed:", exc)
 
 
+def _wake_trail_changed(self, context):
+    """Vessel at work > Trail (task 0838b): a number the water reads – nothing is built again, a built animation stays."""
+    if context is None or context.scene is None:
+        return
+    from . import wake
+    try:
+        wake.sync(context.scene)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: wake update failed:", exc)
+
+
 def _vessel_work_layout_changed(self, context):
     """A thruster's kind or joints changed: the sea's jets are worked out again."""
     if context is None or context.scene is None:
@@ -4594,6 +4687,12 @@ class FRVesselWork(bpy.types.PropertyGroup):
         description="On an ocean type with a current: from this current on, a vessel lying still shows a faint trail "
                     "of foam drifting downstream from its stern. Raise it to keep a still vessel's water clean; "
                     "lower it to show the trail in a weaker current")
+    trail: FloatProperty(
+        name="Trail", default=100.0, min=0.0, max=200.0, subtype="PERCENTAGE", precision=0,
+        update=_wake_trail_changed,
+        description="How long the water shows where the vessel sailed. 100% is as at sea: white water for about half a "
+                    "minute, milky turquoise for a few minutes, a calm lane for about ten. Lower it for a short trail, "
+                    "0% for none; it also works after Build animation")
 
 
 class FRVesselStill(bpy.types.PropertyGroup):
@@ -8789,6 +8888,13 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="Shows the animation's steps as bars on the time line under the 3D view. Drag a bar to move its "
                     "step, drag its right end to change how long it lasts, drag the small handle at its left end to "
                     "play only that step")
+    bars_view: EnumProperty(                    # task 0856c; Moves is what a project from before it opens with
+        name="Drawn as", default="MOVES", items=[
+            ("MOVES", "Moves", "The time line shows every step as a bar from its start to its end", 0),
+            ("STATES", "States", "The time line shows what is reached: a key with its name at the moment a pose, a "
+                                 "camera or a view is there, the move to it before it. Drag a key and the moves round "
+                                 "it follow; Ctrl + drag puts the same state there again; X takes it away", 1)],
+        description="How the time line draws the animation's steps. The steps themselves stay the same")
     anim_restore_saved: BoolProperty(default=False)
     anim_restore_pose: PointerProperty(type=FRPose)
     anim_restore_visibility: PointerProperty(type=FRVisSet)
@@ -9051,7 +9157,7 @@ _uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRCurvePoint, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRDrive, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRShipPoint, FRShip, FRShipThing, FRVessel, FRFloater, FRFloating, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,

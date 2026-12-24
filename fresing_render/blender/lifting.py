@@ -738,7 +738,8 @@ def remove(scene, crane) -> dict:
              or (j.motion is not None and j.motion.name in inside) or (j.frame is not None and j.frame.name in inside)]
     # task 0687: the outside joints that followed one of the crane's – the only couplings to write again
     gone_names = set(names)
-    followers = [j.name for j in s.joints if j.follows in gone_names and j.name not in gone_names]
+    followers = [j.name for j in s.joints if j.name not in gone_names
+                 and (j.follows in gone_names or j.follows and j.follows2 in gone_names)]
     empties = []
     for n in sorted(names, key=lambda n: -joints.depth(scene, joints.find(scene, n))):
         j = joints.find(scene, n)
