@@ -307,5 +307,8 @@
  ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],
  ["make a cam lift a valve", ["follow-curve"]],
  ["planetary gear", ["follow-curve"]],
- ["a joint that stops at its limit while the other goes on", ["follow-curve"]]
+ ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
+ ["let an excavator dig in the sand", ["live-ground"]],
+ ["make a trench behind the plough", ["live-ground"]],
+ ["how do I choose wet sand or clay", ["live-ground-soil"]]
 ]

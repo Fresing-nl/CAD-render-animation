@@ -279,6 +279,12 @@ PLACES = {
     B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
         "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
         ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
+    B + "soil.py": row("Task 0861b: the live ground's numbers written into its tiles' pictures (heights, slopes)", "n/a", "no", OUT_,
+                       "numbers, no colour of the app's own"),
+    B + "soil_draw.py": row("Task 0861b: the live ground's pictures hold numbers (heights, slopes); its materials are the soil's own "
+                            "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
+    B + "ui_soil.py": row("Why no ground could be made, in 4 Motion > Live ground (task 0861b)", "panel", "no", FINE,
+                          "Blender's own alert red."),
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),
@@ -480,6 +486,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/side_look_shots.py": "Pictures and timings of the side-panel look: theme neutral.",
     "tools/ui_test_anim_bars.py": "REAL APP: mean pixel < 65 = 'the time line's own grey' (l.462): assumes Dark.",
     "tools/ui_test_joint_arrows.py": "REAL APP: the label's own dark box counts as dark (l.303, 382): fine.",
+    "tools/ui_test_soil.py": "REAL APP (task 0861b): reads the live ground's own pictures back (heights, no colours): theme neutral.",
     "tools/ui_test_part_show.py": "REAL APP: the Rest-faded sheet found from median pixels: relative, fine.",
     "tools/ui_test_side_look.py": "REAL APP: wcol_box.outline vs side_look.current().frame: theme driven.",
     "tools/ui_test_xviews.py": "REAL APP: pixels moved towards the highlight, flat shading: relative.",

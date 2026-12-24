@@ -2175,3 +2175,72 @@ def _still_crane(scene, ground: bool, redraws: int = 6, gap: float = 0.25) -> di
         LZ.drawing(scene)
         spent += time.perf_counter() - t0
     return {"ms": round(1000.0 * spent / redraws, 2), "walks": LZ.COUNT["walk"] - w0, "redraws": redraws}
+
+
+@line("heavy.soil", "Big machine: live ground dug beside it, by hand and in a film", "next", (H,),
+      requires=("heavy.import",), expected=60,
+      what="Task 0861b: the invented trencher and excavator imported beside the 3,000-part machine; the share dragged 40 steps "
+           "through a bed of sand; then their film worked out and played, with the ground and without it",
+      shows="Whether the live ground stays quick with a big model in the project: a drag step and a played picture with the "
+            "ground, against the same picture without it, and how long the film takes to be worked out (measured on the "
+            "4-core test machine beside 11,500 objects: 9 ms more a picture, a drag step 41 ms, 100 pictures in 4 s)",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_soil(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import animation, build, joints, live_made, remove, soil, soil_example
+    scene = ctx.scene_of("heavy.import")
+    res = bpy.ops.fresing.import_step(filepath=os.path.join(DATA, soil_example.MODEL), quality="draft")
+    _check(res == {"FINISHED"}, f"the import returned {res}: {scene.fresing.last_message}")
+    _update()
+    root = build.model_root_of(soil_example.named(scene, "SHARE"))
+    n0 = len(scene.fresing.animations)
+    try:
+        soil_example.add_joints(scene)
+        soil_example.add_parts(scene)
+        soil.refresh(scene)
+        steps = []
+        for k in range(1, 41):
+            joints.set_value(scene.fresing.joints["Share"], soil_example.DOWN * min(k, 10) / 10)
+            joints.set_value(scene.fresing.joints["Trencher"], 0.1 * max(k - 10, 0))
+            _update()
+            t0 = time.perf_counter()
+            with live_made.updating():
+                soil.sync(scene, soil.BUDGET)
+            steps.append(1000.0 * (time.perf_counter() - t0))
+        a = soil_example.add_animation(scene, 4.0)
+        animation.bake(scene, a)
+        t0 = time.perf_counter()
+        soil.prepare(scene)
+        made = time.perf_counter() - t0
+
+        def play():
+            out = []
+            for f in range(scene.frame_start, scene.frame_start + 60):
+                t0 = time.perf_counter()
+                scene.frame_set(f)
+                out.append(1000.0 * (time.perf_counter() - t0))
+            return float(np.median(out))
+        play()
+        on = play()
+        got = soil_example.result(scene)
+        scene.fresing.soil.show = False
+        soil.refresh(scene)
+        off = play()
+    finally:
+        animation.clear_keys(scene)
+        while len(scene.fresing.animations) > n0:
+            scene.fresing.animations.remove(len(scene.fresing.animations) - 1)
+        remove.remove(scene, [root])                # the lines after this one see the machine as it was
+        soil.refresh(scene)
+        _update()
+    ctx.metric("drag step, the ground's work", float(np.median(steps)), "ms")
+    ctx.metric("ground worked out", made, "s")
+    ctx.metric("picture with the ground", on, "ms")
+    ctx.metric("picture without it", off, "ms")
+    _check(got["lost"] < 1e-4, f"{got['lost']:.4f} m3 of soil was lost")
+    _check(on < off + 60.0, f"a picture takes {on:.0f} ms with the ground, {off:.0f} ms without: too slow")
+    _memory(ctx)
+    return (f"a drag step costs the ground {np.median(steps):.0f} ms; {got['pictures']} pictures worked out in {made:.1f} s; "
+            f"a picture {on:.0f} ms with it, {off:.0f} ms without")
