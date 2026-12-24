@@ -2863,3 +2863,62 @@ def motion_soil(ctx):
     _check(same(ground(), want), "opened again, the project shows another ground")
     return (f"trench {got['deep']:.2f} m deep, {got['out']:.1f} m3 dug, none lost; a drag step {np.median(steps):.0f} ms; "
             f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")
+
+
+@line("motion.soil_look", "Live ground: how it looks – crumbs, track prints, wet clay, dust in the wind", "next", (F,),
+      what="The same machines in clay with ground water 35 cm down, the excavator driving: crumbs on the heaps, a print for every shoe "
+           "of the tracks, wet soil that came up from below the water, dust that goes with the wind; jumping about gives the "
+           "same picture to the bit; rendered small with and without dust (processor, draft): judge clay, prints and dust", order=933)
+def motion_soil_look(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, render, soil, soil_example
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(SOIL, quality="draft")
+    soil_example.set_up_test(scene, 4.0, drives=3.0)
+    s = scene.fresing.soil
+    s.kind, s.water_on, s.water, s.dust = "CLAY", True, -0.35, 60.0
+    said = animation.bake(scene, scene.fresing.animations[0])["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    soil.prepare(scene)
+    run, first = soil.run_of(scene), scene.frame_start
+
+    def shown():
+        out = []
+        for im in (*(run.pool.pics[i] for _q, i in sorted(run.pool.of.items())), run.bits.im, run.dust.im):
+            p = np.empty(len(im.pixels), np.float32)
+            im.pixels.foreach_get(p)
+            out.append(p)
+        return out
+    scene.frame_set(first + 90)
+    want = shown()
+    got = soil_example.look(scene)
+    _check(got["prints"] > 300, f"only {got['prints']} spots carry a print")
+    _check(got["crumbs"] > 200, f"only {got['crumbs']} crumbs lie on the ground")
+    _check(got["wet"] > 20, "no wet soil lies on the heaps")
+    _check(got["puffs"] > 50 and got["thick"] > 0.05, "there is no dust")
+    for f in (first + 10, first + 98, first + 90):
+        scene.frame_set(f)
+    now = shown()
+    _check(len(now) == len(want) and all(np.array_equal(a, b) for a, b in zip(now, want)), "after jumping about the picture is another one")
+    look, eye = Vector((1.4, 2.4, 0.0)), Vector((-4.6, -4.4, 3.4))
+    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check look of the ground")
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    f = scene.fresing
+    _small_output(f)
+    f.use_gpu = False
+    took = []
+    for name, dust, words in (("soil_look", 60.0, "Clay with ground water, track prints and dust"), ("soil_no_dust", 0.0, "The same, Dust on 0 %")):
+        s.dust = dust
+        soil.refresh(scene)
+        pic = os.path.join(ctx.work, name + ".png")
+        t0 = time.perf_counter()
+        render.render_still(scene, f, "draft", filepath=pic)
+        took.append(time.perf_counter() - t0)
+        ctx.picture(pic, name, words + " (processor, draft)", model_check=False)
+    _check(soil_example.look(scene)["puffs"] == 0 or run.dust.air is None or not run.dust.air.on(), "Dust on 0 % still makes dust")
+    ctx.metric("soil.look_dust", took[0] - took[1], "s")
+    bpy.context.view_layer.update()
+    return (f"{got['prints']} spots with a print, {got['crumbs']} crumbs, {got['puffs']} puffs; a small render {took[1]:.1f} s, "
+            f"with dust {took[0]:.1f} s")

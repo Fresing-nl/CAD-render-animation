@@ -5,7 +5,7 @@ from __future__ import annotations
 import bpy
 
 from ..core.words import plural
-from . import soil, units_fields
+from . import soil, soil_look, units_fields
 from .ops_soil import FRESING_OT_soil_group, picked
 from .ui import _Panel, gap, header_status, hint, list_rows, split_props, steps, wrap
 
@@ -80,6 +80,7 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         sub.enabled = s.falls > 0.0
         sub.prop(s, "falls_time")
         col.prop(s, "detail")
+        self._look(context, layout, scene, s)
 
         gap(layout)
         row = layout.row(align=True)
@@ -105,6 +106,23 @@ class FRESING_PT_soil(_Panel, bpy.types.Panel):
         row = col.row(align=True)
         row.enabled = up is not None and soil.row_of(scene, up) is None
         row.operator("fresing.soil_group", text=f"All of {soil.shown_name(up)}" if up is not None else "Its whole sub-assembly")
+
+    def _look(self, context, layout, scene, s) -> None:
+        """How it looks (task 0861c): crumbs, wet below the water, dust and the cloud under water."""
+        gap(layout)
+        box = layout.box()
+        box.label(text="How it looks", icon="SHADING_TEXTURE")
+        col = split_props(box)
+        col.prop(s, "crumbs")
+        col.prop(s, "water_on")
+        sub = col.row(align=True)
+        sub.enabled = s.water_on
+        units_fields.prop(sub, s, "water", "Its height")
+        col.prop(s, "dust", slider=True)
+        units_fields.prop(col, s, "sight", "Sight in the cloud")
+        ground, sea = soil_look.water_of(scene)
+        hint(box, context, "Dust and cloud show in the film" + (": a cloud under water, dust above it" if sea is not None else
+                                                              ". The cloud needs a sea") + ". They make a render slower")
 
     def _state(self, context, layout, s, run) -> None:
         """What it is doing – at the bottom, so nothing above it moves."""

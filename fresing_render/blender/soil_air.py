@@ -162,7 +162,7 @@ class Dust:
         from . import soil_draw as D
         air, s = self.air, scene.fresing.soil
         if air is None or k is None or not air.on():
-            if self.last is not None:
+            if not self.ob.hide_render:
                 self.clear()
             return
         if (k, whole) == self.last:

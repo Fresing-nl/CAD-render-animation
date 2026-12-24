@@ -35,6 +35,43 @@ def build_soil(b: Build):
     _update()
 
 
+@tour_set("soil_look", "Live ground: how it looks", "test_soil.step", added="next", order=618.5)
+def build_soil_look(b: Build):
+    """Task 0861c: clay with ground water 0.35 m down; the trencher digs, the excavator drives and leaves its prints; dust."""
+    from mathutils import Matrix, Vector
+
+    from .. import soil_example
+    sc = b.scene
+    soil_example.set_up_test(sc, 6.0, drives=4.0)
+    s = sc.fresing.soil
+    s.kind, s.water_on, s.water, s.dust = "CLAY", True, -0.35, 60.0
+    _update()
+    cam = _camera(b, "ISO", "Tour view")
+    look, eye = Vector((1.8, 2.4, 0.0)), Vector((-4.6, -4.4, 3.4))
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    cam.data.lens = 32.0
+    shot = _shot(b, "Tour: look of the ground")
+    a = sc.fresing.animations[soil_example.ANIMATION]
+    a.start_shot = shot.name
+    a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+
+
+def _check_look(scene):
+    from .. import soil, soil_example
+    keep = scene.frame_current
+    try:
+        soil.prepare(scene)
+        scene.frame_set(scene.frame_end)
+        got = soil_example.look(scene)
+    finally:
+        scene.frame_set(keep)
+    _check(got["prints"] > 500, f"only {got['prints']} spots carry a print")
+    _check(got["wet"] > 50, "no soil that came up from the water lies on the heaps")
+    _check(got["crumbs"] > 300, f"only {got['crumbs']} crumbs lie on the ground")
+    _check(got["puffs"] > 50 and got["thick"] > 0.05, "there is no dust")
+    return f"{got['prints']} spots with a print, {got['crumbs']} crumbs, dust up to {got['thick']:.2f} 1/m"
+
+
 def _check_film(scene):
     from .. import soil, soil_example
     keep = scene.frame_current
@@ -71,3 +108,10 @@ stop("soil_hand", MOTION, "soil", "Live ground: dig by hand",
      "Nothing is built here. Open 4 Motion > Joints, pick Trencher and drag its slider: the share digs on while you drag. "
      "Ctrl+Z puts the machine and the ground back. Smooth again takes away all you dug by hand.",
      where=places.where("FRESING_PT_soil"), since="next", check=_check_hand, order=989.5)
+
+stop("soil_look", MOTION, "soil_look", "Live ground: how it looks",
+     "Press Build & play and set the view to Rendered (Z). Clay breaks into lumps that lie on the heaps and at their foot. Under the "
+     "excavator each shoe of its tracks leaves its print. Ground water stands 35 cm down: there the trench is dark and shining, and "
+     "what comes up from it lies wet on the heap. Dust goes with the wind while the machines work. In the box How it looks, put "
+     "Dust on 0 % and pick another Soil: dry sand, gravel and mud each look different.",
+     where=places.where("FRESING_PT_soil"), animation="Dig and trench", play=True, since="next", check=_check_look, order=989.7)

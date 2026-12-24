@@ -56,7 +56,7 @@ MEMORY_MB = 500
 HISTORY = 100
 
 _RUNS: dict = {}                   # scene.session_uid -> Run (a name can be changed)
-_STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0}
+_STATE = {"rendering": False, "guard": 0, "wrote": 0.0, "blank": [], "undone": 0.0, "said": 0.0, "whole": False}
 TIMES: dict = {}                   # the last measurements (s), for the PC check and the tests
 
 
@@ -384,6 +384,7 @@ class Run:
         self.film_rect = None
         self.marks = self.damp = None     # the prints of what presses, what came up from below the water (task 0861c)
         self.drawn_marks: dict = {}
+        self.drawn_damp: dict = {}
         self.bits = self.dust = None      # the crumbs' object, the dust's (``soil_bits``, ``soil_air``)
         self.heard: dict = {}             # picture -> where soil moved in it (dust and cloud start there)
         self.wet_key = self.air_key = None
@@ -506,7 +507,7 @@ class Run:
         self.marks = CL.Marks(f, treads)
         top = max((v for v in (water, sea) if v is not None), default=None)
         self.damp = CL.Damp(top)
-        self.drawn_marks = {}
+        self.drawn_marks, self.drawn_damp = {}, {}
         if path is None:
             self.marks.path = []
             return
@@ -585,7 +586,7 @@ class Run:
             D.wipe(self.pool.pics[i])
             self.pool.nudge(i)
         self.drawn = {}
-        self.drawn_marks = {}
+        self.drawn_marks, self.drawn_damp = {}, {}
         if t is not None:
             self.drop_bed(scene)
             self.holes = D.Holes(scene, t, size)
@@ -881,6 +882,11 @@ class Run:
         k = self.film.k if self.film is not None else None
         prints = self.marks.at(k) if k is not None and self.marks is not None else self.marks.tiles if self.marks is not None else {}
         todo |= {q for q in prints if q in tiles and prints[q] is not self.drawn_marks.get(q)}
+        damp, wet = self.damp is not None and self.damp.level is not None, {}
+        if damp:
+            here = list(tiles)
+            wet = dict(zip(here, self.damp.near(here, k if k is not None else 1 << 30, C.TILE * f.cell)))
+            todo |= {q for q in here if wet[q] != self.drawn_damp.get(q, 0)}
         todo &= want
         away = [q for q in drawn if q not in want]
         for q in away:
@@ -904,6 +910,7 @@ class Run:
             if self.pool.put(q, D.numbers(f, q, slopes, self.marked), look):
                 drawn[q] = tiles.get(q)
                 self.drawn_marks[q] = prints.get(q)
+                self.drawn_damp[q] = wet.get(q, 0)
                 n += 1
         show = self.holes if self.holes is not None else self.bed
         if todo or away:
@@ -918,7 +925,7 @@ class Run:
         """The crumbs near the camera (``soil_bits``), dust and cloud (``soil_air``)."""
         t0 = time.perf_counter()
         if self.bits is not None:
-            whole = bpy.app.background or _STATE["rendering"]
+            whole = _whole()
             self.bits.draw(scene, self, todo, away, whole)
             TIMES["dust"] = -time.perf_counter()
             self.dust.draw(scene, self, k, whole)
@@ -1223,6 +1230,11 @@ def schedule(delay: float = 0.0) -> None:
         bpy.app.timers.register(_tick, first_interval=delay)
 
 
+def _whole() -> bool:
+    """For a render: every crumb, the dust in its full fineness."""
+    return bool(bpy.app.background or _STATE["rendering"] or _STATE["whole"])
+
+
 def _waits() -> bool:
     """No live update now: a render, an undo that is not yet drawn again (``_after_undo``), a pass through the frames."""
     if _STATE["undone"] and time.perf_counter() - _STATE["undone"] > 2.0:
@@ -1447,7 +1459,7 @@ def _on_render_init(_scene=None, _dummy=None):
 @persistent
 def _on_render_done(_scene=None, _dummy=None):
     _STATE["rendering"] = False
-    if any(r.film is not None for r in _RUNS.values()):
+    if any(r.sim is not None for r in _RUNS.values()):         # (the view has fewer crumbs, a coarser dust)
         schedule(0.2)
 
 
@@ -1488,6 +1500,10 @@ def _again(run: Run, scene) -> None:
             D.numbers(f, q, run.slope(q) if run.look is not None else None, run.marked).ravel())
     show = run.holes if run.holes is not None else run.bed
     show.show(run.pool.of, again=True)
+    for part in (run.bits, run.dust):
+        if part is not None and part.alive():
+            part.last = None
+    run.crumbs(scene, (), (), run.film.k if run.film is not None else None)
     _STATE["wrote"] = time.perf_counter()
 
 
@@ -1597,12 +1613,16 @@ def sync_for_render(scene) -> None:
         prepare(scene)
         return
     run.stale = True                                         # (a floor or a hall may have been made for this render)
-    with live_made.updating():
-        for _i in range(2000):
-            if not sync(scene, None):
-                break
-            if run.film is not None and run.film.k == run.picture_of(scene) and run.drawn:
-                break
+    _STATE["whole"] = True
+    try:
+        with live_made.updating():
+            for _i in range(2000):
+                if not sync(scene, None):
+                    break
+                if run.film is not None and run.film.k == run.picture_of(scene) and run.drawn:
+                    break
+    finally:
+        _STATE["whole"] = False
 
 
 def after_world(scene) -> None:

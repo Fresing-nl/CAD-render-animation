@@ -1892,7 +1892,7 @@ class FRSoilSettings(bpy.types.PropertyGroup):
                         update=_soil_changed,
                         description="Dust where a part digs or drives in dry sand, dry clay or gravel. The wind of Weather & "
                                     "time takes it along. 0 %: none. It makes a render slower")
-    sight: FloatProperty(name="Sight in the cloud", default=1.5, min=0.0, soft_max=10.0, max=100.0, subtype="DISTANCE",
+    sight: FloatProperty(name="Sight in the cloud", default=3.0, min=0.0, soft_max=10.0, max=100.0, subtype="DISTANCE",
                          unit="LENGTH", step=10, precision=2, update=_soil_changed,
                          description="How far you can see in the cloud of stirred-up soil under water: less is thicker. "
                                      "0: no cloud. It drifts with the sea's current")

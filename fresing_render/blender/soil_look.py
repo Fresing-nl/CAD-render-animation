@@ -384,6 +384,33 @@ def material(kind: str, dug: bool = False, over=None, bed=None):
     return m
 
 
+def crumb_material(kind: str):
+    """A crumb's: the soil's colour and wetness on a rough, plain surface (its shape is its own; a third of the soil's cost)."""
+    ng = _group(kind)
+    want = f"crumbs {VERSION} {ng[TAG]}"
+    m = next((m for m in bpy.data.materials if m.get(TAG) == want and m.library is None), None)
+    if m is not None:
+        return m
+    m = live_made.made("materials", bpy.data.materials.new(f"FR live ground – {kind.lower()} (crumbs)"))
+    m[TAG] = want
+    m.diffuse_color = (*swatch(kind), 1.0)
+    m.use_nodes = True
+    m.node_tree.nodes.clear()
+    b = GL.Nodes(m.node_tree)
+    gn = b.new("ShaderNodeGroup")
+    gn.node_tree = ng
+    d = b.new("ShaderNodeBsdfDiffuse")
+    grain = _noise(b, b.new("ShaderNodeNewGeometry").outputs["Position"], 26.0, 3.0)
+    b.links.new(b.vec("SCALE", gn.outputs["Far Color"], scale=b.math("MULTIPLY_ADD", grain, 1.5, 0.12)), d.inputs["Color"])
+    bump = b.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 1.0
+    b.links.new(b.math("MULTIPLY", grain, 0.03), bump.inputs["Height"])
+    bump.inputs["Distance"].default_value = 1.0
+    b.links.new(bump.outputs[0], d.inputs["Normal"])
+    b.links.new(d.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+    return m
+
+
 def _covers(b, much, order):
     """1 where soil lies, 0 where what is under it shows: its thin end goes grain by grain (``order``: the hollows first)."""
     at = b.new("ShaderNodeNewGeometry").outputs["Position"]

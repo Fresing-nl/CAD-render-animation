@@ -86,12 +86,12 @@ def looks_right(sc) -> None:
     for q, t in r.sim.f.tiles.items():
         i = r.pool.of[q]
         assert r.drawn[q] is t
-        want = soil_draw.numbers(r.sim.f, q, r.slope(q) if r.look is not None else None)
+        want = soil_draw.numbers(r.sim.f, q, r.slope(q) if r.look is not None else None, r.marked)
         assert np.array_equal(pixels(r.pool.pics[i]), want.ravel())
         me = r.pool.obs[i].evaluated_get(dg).data
         z = np.empty(len(me.vertices) * 3, np.float32)
         me.vertices.foreach_get("co", z)
-        assert abs(z.reshape(-1, 3)[:41 * 41, 2].max() - want[..., 0].max()) < 1e-6
+        assert abs(z.reshape(-1, 3)[:41 * 41, 2].max() - want[:soil_draw.N, :, 0].max()) < 1e-6
     empty = [ob for i, ob in enumerate(r.pool.obs) if i not in r.pool.of.values()]
     assert all(len(ob.evaluated_get(dg).data.polygons) == 0 for ob in empty)
     if r.bed is not None:
@@ -394,7 +394,7 @@ def test_on_the_terrain(sc):
     assert cut and all(a <= b for a, b in zip(drawn, whole)) and sum(whole) - sum(drawn) >= len(r.sim.f.tiles)
     # an undug point stands exactly on the terrain
     q = next(q for q, v in r.sim.f.tiles.items())
-    pic = pixels(r.pool.pics[r.pool.of[q]]).reshape(41, 41, 4)
+    pic = pixels(r.pool.pics[r.pool.of[q]]).reshape(soil_draw.ROWS, 41, 4)[:41]
     j, i = np.nonzero(pic[..., 3] == 1.0)
     c = r.sim.f.cell
     x, y = (q[0] * 40 + i) * c, (q[1] * 40 + j) * c
@@ -444,13 +444,17 @@ def test_on_the_seabed(sc, detailed):
     # the seabed has made room: nothing of it lies over the trench
     bed = next(ob for ob in surroundings.seabed_objects() if ob.name.startswith("FR Sea: seabed"))
     assert bed.modifiers.get(soil_draw.CUT) is not None
-    me = bed.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-    co = np.empty(len(me.polygons) * 3, np.float32)
-    me.polygons.foreach_get("center", co)
-    M = np.array(bed.matrix_world)
-    co = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    dg = bpy.context.evaluated_depsgraph_get()
     x0, y0, x1, y1 = soil_draw.bed_rect(sc)
-    assert len(co) and not ((co[:, 0] > x0 + 1) & (co[:, 0] < x1 - 1) & (co[:, 1] > y0 + 1) & (co[:, 1] < y1 - 1)).any()
+    M = bed.matrix_world.inverted()
+
+    def under(x, y):
+        return bed.evaluated_get(dg).ray_cast(M @ Vector((x, y, 5.0)), M.to_3x3() @ Vector((0, 0, -1)))[0]
+    assert not any(under(x, y) for x in np.linspace(x0 + 1, x1 - 1, 9) for y in np.linspace(y0 + 1, y1 - 1, 9))
+    assert under(x0 - 3, y0 - 3) and under(x1 + 3, y1 + 3)                      # (and nowhere else)
+    # not dug, it looks as the seabed does (task 0861c)
+    m = r.pool.mesh.materials[0]
+    assert "in the seabed" in m.name and any(n.bl_idname == "ShaderNodeTexCoord" and n.object == bed for n in m.node_tree.nodes)
 
 
 def test_a_floor_makes_room(sc):

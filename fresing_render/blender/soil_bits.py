@@ -22,7 +22,7 @@ NAME = "FR live ground crumbs"
 WIDE = 128                         # points in a row of the picture
 MOST, VIEW_MOST = 40000, 1500
 FINE = 1.6                         # picture points across: smaller ones are left out
-VIEW_FAR, VIEW_LEAST = 14.0, 0.05  # m: in the 3D view, how far from the eye, and which sizes
+VIEW_FAR, VIEW_LEAST = 40.0, 0.05  # m: in the 3D view, how far from the eye, and which sizes
 SHAPES = 5
 
 
@@ -84,24 +84,36 @@ def group():
     return D._group(NAME, (("Picture", "Image"), *((f"Lump {i + 1}", "Object") for i in range(SHAPES))), _tree)
 
 
+def _shape(i: int) -> tuple:
+    """Two round ones, three broken ones; none is even: each has bays and corners of its own."""
+    v, f = GP.lump(40 + i, True)[:2] if i < 2 else GP.lump(40 + i, False)[:2]
+    v = np.asarray(v, float)
+    d = v / np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]
+    rng = np.random.default_rng(900 + i)
+    for size, much in ((2.3, 0.16), (5.1, 0.08)):
+        way, at = rng.normal(size=(3, 3)) * size, rng.uniform(0, 6.28, 3)
+        v = v * (1 + much * np.sin(d @ way.T + at).sum(1) / 1.7)[:, None]
+    return v, f
+
+
 def _lump(i: int, kind: str):
     """A lump 1 m across; it lies in the ground up to a third."""
-    from .soil_look import material
+    from .soil_look import crumb_material
     name = f"FR soil lump {i + 1}"
     ob = next((o for o in bpy.data.objects if o.get("fr_soil_lump") == i and o.library is None), None)
     if ob is None:
-        v, f = GP.lump(40 + i, i % 2 == 0)[:2]
-        v = np.asarray(v, float)
+        v, f = _shape(i)
         lo, hi = v.min(0), v.max(0)
         v = (v - (lo + hi) / 2) / (hi - lo).max()
         me = live_made.made("meshes", bpy.data.meshes.new(name))
         me.from_pydata([tuple(p) for p in v], [], [tuple(int(k) for k in q) for q in f])
         a = me.attributes.new("fr_soil", "FLOAT", "POINT")
         a.data.foreach_set("value", np.full(len(v), 0.86, np.float32))
-        me.shade_smooth()
+        if i < 2:                                                # (the others broke: flat faces, sharp edges)
+            me.shade_smooth()
         ob = live_made.made("objects", bpy.data.objects.new(name, me))
         ob["fr_soil_lump"] = i
-    m = material(kind)
+    m = crumb_material(kind)
     if not len(ob.data.materials):
         ob.data.materials.append(m)
     elif ob.data.materials[0] != m:
@@ -188,7 +200,8 @@ class Bits:
         most, rows = (MOST, []) if whole else (VIEW_MOST, [])
         n = len(CL.CRUMBS[self.kind])
         far = [min(CL.CRUMBS[self.kind][k][2] / (FINE * angle), 1e9 if whole else VIEW_FAR) for k in range(n)]
-        for q, (lists, _part) in self.of.items():
+        for q in sorted(self.of):                                 # (the same order whichever picture came before)
+            lists = self.of[q][0]
             if eye is not None:
                 d = np.hypot(max(abs((q[0] + 0.5) * size - eye[0]) - size / 2, 0.0), max(abs((q[1] + 0.5) * size - eye[1]) - size / 2, 0.0))
             for k in range(n):
@@ -208,9 +221,7 @@ class Bits:
             a = a[np.argpartition(a[:, 4], most)[:most]]
         from . import soil_draw as D
         need = max(-(-len(a) // WIDE), 1)
-        have = self.im.size[1]
-        if need > have or need < have // 4:
-            D.fit(self.im, WIDE, need + need // 3)
+        D.fit(self.im, WIDE, -(-need // 16) * 16)                 # (from their number alone: a jump gives the same picture)
         out = np.zeros((self.im.size[1] * WIDE, 4), np.float32)
         out[:len(a)] = a[:, :4]
         self.im.pixels.foreach_set(out.ravel())

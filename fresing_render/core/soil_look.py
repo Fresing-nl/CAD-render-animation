@@ -377,7 +377,7 @@ def _shift(a, di: int, dj: int):
 
 class Damp:
     """How much of the soil beside a digging part came up from below the water: from the way it went alone."""
-    EVERY, REACH = 0.25, 1.3                            # m between two places kept; m a heap lies from the part that made it
+    EVERY, REACH, FAR = 0.25, 0.9, 2.2                            # m between two places kept; m a heap lies from the part that made it; so many of those
 
     def __init__(self, level: float | None):
         self.level = level                               # the water, a world height; None = none
@@ -405,19 +405,30 @@ class Damp:
             self.rows = [np.concatenate(self.rows)]
         return self.rows[0]
 
+    def near(self, tiles, k: int, size: float) -> list:
+        """How many places say something about each tile in picture ``k``: its wetness changes when this number does."""
+        t = self.table()
+        t = t[t[:, 0] <= k]
+        if not len(t) or not tiles:
+            return [0] * len(tiles)
+        q = np.array(tiles, float) * size
+        far = self.FAR * self.REACH
+        on = (np.abs(t[:, 1] - q[:, :1] - size / 2) < far + size / 2) & (np.abs(t[:, 2] - q[:, 1:] - size / 2) < far + size / 2)
+        return on.sum(1).tolist()
+
     def picture(self, tile, k: int, size: float):
         """0 … 1 at a tile's 41 x 41 points in picture ``k``; None: all dry."""
         t = self.table()
         t = t[t[:, 0] <= k]
         x0, y0 = tile[0] * size, tile[1] * size
-        far = 3.0 * self.REACH
+        far = self.FAR * self.REACH
         t = t[(t[:, 1] > x0 - far) & (t[:, 1] < x0 + size + far) & (t[:, 2] > y0 - far) & (t[:, 2] < y0 + size + far)]
         if not len(t) or t[:, 3].max() < 0.02:
             return None
         g = np.linspace(0.0, size, 5)
         X, Y = np.meshgrid(x0 + g, y0 + g)
         w = np.exp(-((X[..., None] - t[:, 1]) ** 2 + (Y[..., None] - t[:, 2]) ** 2) / self.REACH ** 2)
-        a = (w * t[:, 3]).sum(-1) / (w.sum(-1) + 0.05)
+        a = (w * t[:, 3]).sum(-1) / (w.sum(-1) + 0.3)
         u = np.linspace(0.0, 4.0, C.TILE + 1)
         i = np.minimum(u.astype(int), 3)
         f = u - i
