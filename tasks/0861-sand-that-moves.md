@@ -145,7 +145,7 @@ Also tried: a render through the queue's own Blender (24 of 26 pictures, then st
 | beside the 11,228-part stress model | 58 – 61 ms | 65.7 | 67.2 | 74.2 | 70.2 |
 
 So the look costs about 6 ms a picture beside the big model with crumbs (the brief: 3), up to about 9 with everything on; the numbers of that row swing by several ms from run to run. While it plays, prints, wetness and crumbs are drawn every 4th picture and dust every 3rd; standing still and in renders every picture is exact.
-Render (Cycles, processor): no difference at film distance; + 20 – 30 % when dug soil fills the picture from about 2 m (the brief: 15); dust or the cloud: 2 to 3 times the time.
+Render (Cycles, processor): no difference at film distance; + 20 – 30 % when dug soil fills the picture from about 2 m (the brief: 15); dust or the cloud: 2 to 3 times the time. A step while dragging a slider (0861's trencher alone): 44 ms, 0861b had 28 – 32.
 
 **The same everywhere:** crumbs, prints, wetness and dust follow from the picture's number alone; the tests compare playing, jumping, and saving + opening again to the bit. EEVEE tried (one picture, software drawing): it shows all of it.
 
@@ -155,4 +155,6 @@ Render (Cycles, processor): no difference at film distance; + 20 – 30 % when d
 - Waves do not stir the cloud: it goes by the sea's mean level.
 - Not tried on a real graphics card; the queue was tried by 0861b, not again with dust.
 
-**Runs on GitHub:** lane runs only so far; the one `[full run]` follows after the owner's OK. **Subagents:** none. **Model · effort:** Opus · Medium.
+**Pictures for the OK:** five soils at 3 m and 20 m before / after, a still on the beach and one under water, a 6 s clip (sent in the chat, 24 Dec). The beach half was rendered just before the cloud's last smoothing; one picture made again differs by 0.7 %.
+
+**Runs on GitHub:** the last one before the OK was green but for `locations` – `liftingmake` in the same job left its folders behind; the fix is on 0869b's branch and two more, not made here; the one `[full run]` follows after the owner's OK. **Subagents:** none. **Model · effort:** Opus · Medium.
