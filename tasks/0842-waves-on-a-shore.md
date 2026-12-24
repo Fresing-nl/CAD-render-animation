@@ -63,7 +63,7 @@
 
 # 0842b – The sea draws the surf
 
-**Who:** worker · **Model:** Opus · effort High (shape and render time; big) · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (shape and render time; big) · **Status:** done · **Branch:** `claude/cad-render-task-0842b-jcjldj`
 **Area:** new `blender/shore.py`, one hook in `surroundings.py`
 
 1. In the shore band the sea's own mesh and material read the maps. One sea, no seam at the band's edge.
@@ -73,21 +73,40 @@
 5. Times: frame change, render, against the open sea.
 6. **Pictures and a clip for the owner's OK, early** – one still before the rest is built: the study has no render of surf.
 
-## Report (0842b) – state 24 Dec 2026: built, waits for the owner's OK on the pictures
+## Report (0842b)
 
+**Chat / date:** Claude Code on the web, 24 Dec 2026, Opus · effort High – right for this one. Owner's OK on the pictures: 24 Dec.
 **Pictures:** `tasks/0842/0842b-beach.jpg`, `-low.jpg`, `-air.jpg` (North Sea), `-atlantic.jpg`, `0842b-clip.mp4` (6 s, 24 fps).
-**Hand-over note:** `tasks/0842/SURF-API.md`; modules in `tasks/layout/0842b.md`.
+
+**What changed:** new `core/surf.py` (the drawn surf's formulas), `blender/shore.py` (net, nodes, the water's look),
+`blender/shore_maps.py` (background job, cache, words in the view); hooks in `surroundings.py`, `render.py`, `queue.py`,
+`instructions.py`, `ui_sea.py`, `__init__.py`. Modules: `tasks/layout/0842b.md`; hand-over: `tasks/0842/SURF-API.md`.
+- The sea has a net of its own over the terrain's coast: 4 m cells, down to 12 cm near the camera, as far as 240 m (a longer
+  lens: 400 m). At its rim it is the open sea's own water.
+- `surroundings._Replay` puts a part of a node tree in or takes it out without making the rest anew (7.5 → 3.3 s).
 
 **Measured** (web machine, 4 cores, no graphics card; 320 m test site, North Sea)
 - Render 640 x 360, 12 samples: 11.4 s with the shore, 6.2 s the open sea. Still 1280 x 720, 32 samples: 97 – 141 s.
-- Frame change: 323 ms with the shore (82,000 points), 25 ms the open sea. Playing in the view is about 3 frames a second.
-- The first maps and putting them on the sea: 6 s, the maps from the cache folder.
+- Frame change: 323 ms with the shore (82,000 points), 25 ms the open sea: the view plays at about 3 frames a second.
+- Putting the shore on the sea: about 6 s with the maps from the cache folder; making them took 5 s more.
+- On the owner's PC: not measured.
 
-**Open**
-- Small angular patches of water at the far edge of the wet sand (the run-up map's grid).
-- A vessel, floating things, the hull's foam and the web page read the open sea without the shore.
-- `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` ("undo_core") fails on the web machine on `main` too.
-- After the OK: `[full run]`, report finished (12 groups of waves enough?), row, queue.
+**Are 12 groups of waves enough?** Yes for these pictures: nothing in the stills or the clip shows the grouping. Only judged by
+eye on one site with two seas.
+
+**Tested:** `tests/test_surf.py` (10), `tests/test_shore_scene.py` (15: nodes = formulas, no crack between finenesses, rim = open
+sea, no new datablock after the last undo step, beside 0841's look from under water), real app `ui_test_shore.py` (22: background
+job, Ctrl+Z / Ctrl+Shift+Z x5). No subagent; the independent check is the second AI's review after the merge.
+
+**A fault found late:** thin white lines on the wet sand (the foam's grain where no wave rolls). The first repair was wrong and was
+taken back: it had been looked at in other frames than the faulty ones (the scene runs at 24, not 25 frames a second).
+
+**Open points**
+- Small angular patches of water at the far edge of the wet sand (the run-up map's grid): for 0842c.
+- A vessel, floating things, the hull's foam, the web page and "is the camera under water" read the open sea without the shore.
+- The frame change could be quicker; playing a beach in the view is slow.
+- `test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` ("undo_core") fails on the web machine, on `main` too.
+- Tour stop, guide section, function entry and PC-check line come with 0842c, as its brief says.
 
 ---
 
