@@ -36,6 +36,11 @@
    "changed": "0.2.475",
    "fp": "24577d2ad56bfc90"
   },
+  "cams": {
+   "added": "0.2.659",
+   "changed": "",
+   "fp": "8797aea089f864d9"
+  },
   "chains": {
    "added": "0.2.78",
    "changed": "0.2.215",
@@ -63,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.649",
-   "fp": "ea7260a2c750cd8c"
+   "changed": "0.2.660",
+   "fp": "7014518915f2d6a9"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -118,8 +123,8 @@
   },
   "findjoints": {
    "added": "0.2.623",
-   "changed": "",
-   "fp": "64ce6e6e618fe255"
+   "changed": "0.2.662",
+   "fp": "a8adc04599fc22bd"
   },
   "fine_sea": {
    "added": "0.2.397",
@@ -140,6 +145,16 @@
    "added": "0.2.180",
    "changed": "0.2.649",
    "fp": "3fba95b56eba0423"
+  },
+  "float": {
+   "added": "0.2.657",
+   "changed": "",
+   "fp": "0eddea024b8710ff"
+  },
+  "free_way": {
+   "added": "0.2.662",
+   "changed": "",
+   "fp": "f1fa2b0893a2cf8d"
   },
   "from_project": {
    "added": "0.2.382",
@@ -421,6 +436,11 @@
    "changed": "0.2.652",
    "fp": "e666282e6f03578a"
   },
+  "stand": {
+   "added": "0.2.657",
+   "changed": "",
+   "fp": "a4c2e766366d5229"
+  },
   "swivel": {
    "added": "0.2.138",
    "changed": "0.2.199",
@@ -445,6 +465,11 @@
    "added": "0.2.87",
    "changed": "0.2.374",
    "fp": "2139685d735ac91e"
+  },
+  "tracksets": {
+   "added": "0.2.662",
+   "changed": "",
+   "fp": "b0698848376a5974"
   },
   "update": {
    "added": "0.2.47",
@@ -483,8 +508,8 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.641",
-   "fp": "f3d35ec021e4a3c0"
+   "changed": "0.2.661",
+   "fp": "a1d4bb04f0280f78"
   },
   "welds": {
    "added": "0.2.231",

@@ -1,6 +1,7 @@
 # SOIL-API – the live ground, no Blender
 
-Task 0861a, 23 Dec 2026. For **0861b** (in the app), **0861c** (look), **0861f** (quick drawing) and 0862 (water).
+Task 0861a, 23 Dec 2026; **slots: task 0869a**, 23 Dec 2026. For **0861b** (in the app), **0861c** (look), **0861f** (quick drawing),
+0862 (water) and **0869b** (the look into the ground).
 `fresing_render/core/soil.py`: NumPy only, no Blender, no graphics card, no helper program, nothing stored.
 **It looks right; it is no calculation of trench depth, forces or stability** – say so in the guide and the panel.
 
@@ -53,11 +54,73 @@ Without a film: `sim.step([M, …], dt)` moves every tool to its place and retur
 - Hollow parts (a channel, a bucket): soil runs into them and lies inside, but a height map has one height per place – it
   is not lifted along. That is 0861e.
 
+## A deep, narrow slot (task 0869a)
+
+```python
+slot = soil.Slot(width=None, shuts=None, within=6.0, hold=0.0, up=0.10, heaps="both", across=soil.across(places))
+cell = soil.cell_for([(verts, False, slot), (track_verts, True)])   # 6 cells over the slot's width, whatever else there is
+tool = soil.Tool(verts, tris, cell=cell, slot=slot)                 # goes into the same Sim as the other tools
+```
+
+A part with a `Slot` digs with its **side view** (its rim seen along `across`) over the slot's whole width, and the walls it
+leaves **stand upright**, however deep, in every soil. Made for 0.3 – 3 m wide and up to 10 m deep; nothing refuses more.
+
+| Setting | Here | Words |
+| --- | --- | --- |
+| Holds the walls (digs a slot) | `Tool(slot=Slot(…))` | the digging part only: chain and boom, or a box. `press` and `takes` do not count for it |
+| Slot width | `width` m | None = the part's own width |
+| Falls shut within | `within` m | metres the part goes on, **not seconds**: a machine that stands, or lifts the boom on the spot, leaves the slot as it is. Going back counts too |
+| Stays open behind it for | `hold` m | a cable guide or box behind the boom; its length goes here |
+| How much falls shut | `shuts` 0 … 1 | 1 = shut, a shallow dip and loose soil; 0 = stays open; None = as the soil does (clay 0, the others 1) |
+| Soil that comes up | `up` 0 … 1 | default 10 %, like a chain trencher in sand. What a slot that stays open has no room for comes up as well: share up = 1 − shuts · (1 − up) |
+| Where it goes | `heaps` | `"both"`, `"left"`, `"right"` (as the part goes, when `across` is from `soil.across`), `"away"` (counts in `sim.taken`) |
+| – | `across` | the sideways direction in the part's own axes. `soil.across(places of one film)` finds it: call it at every Build |
+
+- **The dip** is what came up, less the extra room of the loose soil: 0.4 m on 8 m of dry sand at 10 %. At 40 % it is 2 – 3 m deep
+  and slides to the soil's slope: a wide hollow. That is right, the soil is gone.
+- **Part out of the ground** (pulled up, hidden, jumped away): what it left falls shut at 0.5 m/s of its metres, also while
+  the part digs somewhere else. (`within` + `hold` of a million metres never end: refuse such numbers in the panel.)
+- **Nearly shut** (what would stay open is less than the slot's width and a fifth of its depth) counts as shut: it falls in.
+- A part with **legs apart** (a boom and a heel) digs only where its legs are; thinner than a cell counts as one cell.
+- **A blade that pushes soil into an open slot fills it**: what came in from outside runs level in it. A heap higher than 0.1 m
+  right at the edge runs in by itself, so where two open slots cross, each one's heaps spill into the other.
+- `Slot(…)` refuses what is not a number, and a negative `within` or `hold`, in words (`ValueError`).
+- **Depth** is the part's own: lower the boom's joint and the slot gets deeper. Nothing to set.
+- **A cable guide in the slot is no tool**: ticked as an ordinary tool it would shovel the soil out. Give its length to `hold`,
+  or give it a `Slot` of its own.
+- A leaning machine makes the slot wider (walls are upright, the boom is not).
+- Crossing its own slot, two machines behind each other, a bend, a hill: work. Heaps leave 0.3 m beside the slot and never lie in a
+  slot that stands open or in another part; with no room at all the soil stays in the slot.
+- "Falls in again" (`Field.falls`) does not touch walls that stand.
+
+**Drawing the walls.** Between the last cell inside and the first one outside the ground drops by the whole depth in one
+cell, and in a bend it would follow the cells' corners. `field.walls(i0, j0, nx, ny)` = `(dx, dy)` in metres (or None): move the
+drawn point of each cell by that, and every wall is straight and upright. 0861b: two more numbers per cell, 0 nearly everywhere.
+`tasks/0861/make_sheet.py` does it.
+
+**What a height map cannot tell** – `field.profile(x, y)` at any world places (arrays; nearest cell), for 0869b:
+
+| `Profile` | |
+| --- | --- |
+| `top`, `loose`, `undug` | the soil now, how much of it is loose, the ground at the start |
+| `bottom` | how deep a slot ever went there, also when it is shut; NaN = none |
+| `firm` | undisturbed soil from here down; between `firm` and `top` it is disturbed |
+| `slot`, `open` | a slot was dug here; its walls still stand |
+| `wall` | m to the slot's wall within 1.5 cells of it, + inside, − outside: the wall to the centimetre between two cells |
+
+Cost, one picture (4-core web machine, scaled): 8 m deep and 1 m wide in dry sand 4 – 6 ms, with two crawlers 7 – 10, clay 6 – 9; 0.3 m wide and 10 m
+deep 7 – 10, in clay 15 – 20 (the dearest). **200 m of slot**: 7 – 13 ms from the first metre to the last; the ground 5 MB, kept states up to 150 MB.
+
+**What 0861b needs to offer it:** a tick "Holds the walls (digs a slot)" under "Moves the ground" · the seven settings above
+(simple: how much falls shut, within, soil that comes up, where to; more: width, stays open behind it) · `soil.across` from
+the film's places · the slot in `cell_for` · `walls` in its drawing. All are choices of the part; the slots themselves are
+worked out again like the rest of the ground.
+
 ## The film
 
 - **Same input, same film, to the last bit**: no clock, no random numbers. `work(k)` gives picture k whether it was
   played, jumped to or gone back to. States are kept every 5 pictures (`every`), tiles shared between them; past
-  `limit_mb` (600) every second one goes. A jump back costs at most a few steps, a jump ahead the pictures between.
+  `limit_mb` (150 since 0869a, 600 before) every second one goes. A jump back costs at most a few steps, a jump ahead the pictures between.
 - `work(k, budget)` does at least one picture a call and stops when the budget is spent. Do it in a timer, with the
   picture number in the panel ("The sand is worked out: picture 120 of 400").
 - `change(path)` after a Build: keeps everything before the first changed picture, returns its number. An empty path =
@@ -117,5 +180,5 @@ slope and creeps for 12 – 15 s; a thin layer of loose soil (0.15 of a cell) st
 ## Left out on purpose
 
 One soil per field · no layers of different soil over each other (only hard ground below) · soil carried in a bucket or on
-a blade is 0861e · a height map has no overhangs: under a tunnel the ground rises, it is not hollow · the ground does not
+a blade is 0861e · a height map has no overhangs: under a tunnel the ground rises, it is not hollow · a slot's walls are upright, never leaning · the ground does not
 hold a tool up.

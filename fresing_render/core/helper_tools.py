@@ -114,7 +114,7 @@ _N = {"type": "number"}
 _NAMES = {"type": "array", "items": {"type": "string"}}
 _JOINT = {"type": "string", "description": "A joint's name as model_summary lists it"}
 _LOOKS = ("PRODUCT", "WHITE", "DARK", "SUN", "OVERCAST")
-_WHERE = ("COLOR", "SKY", "SEA", "DECK", "QUAY", "FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE")
+_WHERE = ("COLOR", "SKY", "SEA", "DECK", "QUAY", "FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE", "SHOWROOM")
 _VIEWS = ("FRONT", "SIDE", "TOP", "ISOMETRIC", "LOW", "HIGH", "ISO", "ISO_LEFT", "ISO_BACK", "BACK")
 _CHANGE_STATES = ("all", "waiting", "applied", "changed", "taken_back", "skipped")
 _NOTE_STATES = ("all", "open", "to_fix", "later", "ignored", "being_fixed", "fixed", "closed")
@@ -218,7 +218,8 @@ TOOLS = (
        "sea stays) and SUN the sun height: call it BEFORE surroundings.",
        {"look": {"type": "string", "enum": list(_LOOKS)}}, ["look"]),
     _t("surroundings", CHANGE,
-       "Puts the machine somewhere: COLOR (studio colour), SKY, SEA, DECK, QUAY, FACTORY, CNC, ASSEMBLY, WAREHOUSE. "
+       "Puts the machine somewhere: COLOR (studio colour), SKY, SEA, DECK, QUAY, FACTORY, CNC, ASSEMBLY, WAREHOUSE, "
+       "SHOWROOM (an exhibition stand in the company's colours). "
        "sun_height in degrees (5–15 = sunrise / sunset light, 45 = midday); only where there is a sky.",
        {"where": {"type": "string", "enum": list(_WHERE)}, "sun_height": _N}, ["where"]),
     _t("add_camera", CHANGE, "Adds a camera view and makes it the active one.",
@@ -933,7 +934,7 @@ class Session:
         if sun_height is not None:
             if not -10 <= sun_height <= 90:
                 raise Refused("sun_height is degrees above the horizon: -10 … 90.")
-            if where in ("COLOR", "FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE"):
+            if where in ("COLOR", "FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE", "SHOWROOM"):
                 raise Refused(f"{where.title()} has no sky: leave sun_height out.")
             props.append(proposal(f"Sun {_fmt(sun_height)}° high", "scene", "sun_elevation", float(sun_height),
                                   "asked: " + self.run.ask[:120]))

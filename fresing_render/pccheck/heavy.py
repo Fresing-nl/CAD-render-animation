@@ -2008,6 +2008,73 @@ def heavy_move_building(ctx):
             f"{max(downs):.2f} s (slowest of 5)")
 
 
+@line("heavy.float", "Big machine: 100 things float on the sea beside it", "0.2.657", (H,),
+      requires=("heavy.import",), expected=90,
+      what="The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in "
+           "the water at once, then a film of 10 s built; no foam and no wet band (more than 20 things)",
+      shows="How long 100 floating things take to work out, how much room their "
+            "keys take in the project, and a step of the time line with them in it",
+      not_shown="Rendering, foam (off for more than 20 things), your own parts as floating things")
+def heavy_float(ctx):
+    import bpy
+
+    from ..blender import animation, cameras, float_example, floaters, surroundings
+    scene = ctx.scene_of("heavy.import")
+    s = scene.fresing
+    was = (s.background, s.env_detail, s.sea.type, s.water_level, s.sea_moving, s.sea_foam)
+    seconds = 1.0 if small() else 10.0
+    float_example.sea(scene, 5.0)
+    kinds = ("CONTAINER", "PALLET", "PALLET", "IBC")
+    obs = [surroundings.add_prop(scene, kinds[i % 4]) for i in range(100)]
+    for i, ob in enumerate(obs):
+        ob.location = (40.0 + 9.0 * (i % 10), 7.0 * (i // 10) - 30.0, 0.0)
+    bpy.context.view_layer.update()
+    t0 = time.perf_counter()
+    floaters.add(scene, obs)
+    bpy.context.view_layer.update()
+    ctx.metric("100 things put in the water", time.perf_counter() - t0, "s")
+    steps = []
+    for f in range(2, 12):
+        t0 = time.perf_counter()
+        scene.frame_set(f)
+        steps.append(time.perf_counter() - t0)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = "PC check afloat", seconds, "25"
+    name = a.name
+    cam = cameras.add_camera(scene, "ISO", 35.0, "PC check afloat")
+    b = a.blocks.add()
+    b.kind, b.start, b.duration, b.camera = "CAMERA", 0.0, 0.04, cam
+    t0 = time.perf_counter()
+    r = animation.bake(scene, a)
+    build = time.perf_counter() - t0
+    cost = floaters.cost(scene)
+    played = []
+    for f in range(2, min(r["frames"], 12)):
+        t0 = time.perf_counter()
+        scene.frame_set(f)
+        played.append(time.perf_counter() - t0)
+    z = [ob.matrix_world.translation.z for ob in obs]
+    foam = any(o.get("fr_float") == "ring" for o in scene.objects)
+    animation.clear_keys(scene)                  # the lines after this one see the machine as it was
+    floaters.remove(scene, obs)
+    for ob in obs + [cam]:
+        bpy.data.objects.remove(ob)
+    s.animations.remove(s.animations.find(name))
+    s.background, s.env_detail, s.sea.type, s.water_level, s.sea_moving, s.sea_foam = was
+    if r["warnings"]:
+        raise RuntimeError("; ".join(r["warnings"]))
+    if max(abs(v) for v in z) > 6.0 or foam:
+        raise RuntimeError("a thing left the water" if not foam else "100 things have foam: it must be off")
+    ctx.metric("a step of the time line before Build (slowest of 10)", max(steps) * 1000.0, "ms")
+    ctx.metric("build, all 100", build, "s")
+    ctx.metric("their share of the build", cost["seconds"], "s")
+    ctx.metric("a step of the built film (slowest of 10)", max(played) * 1000.0 if played else 0.0, "ms")
+    ctx.metric("size in the project", cost["bytes"] / 1e6, "MB")
+    _memory(ctx)
+    return (f"100 things for {seconds:.0f} s worked out in {cost['seconds']:.1f} s, {cost['keys']:,} keyed moments, "
+            f"{cost['bytes'] / 1e6:.2f} MB in the project")
+
+
 @line("heavy.maker_crane", "Big machine: an overhead crane in the workshop round it follows the hall", "0.2.622", (H,),
       requires=("heavy.import",), expected=40,
       what="The made-up hall of the Surroundings maker built round the 3,000-part machine, a crane added by the hall's "

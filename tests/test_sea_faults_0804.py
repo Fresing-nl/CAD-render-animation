@@ -66,6 +66,24 @@ def test_each_hull_in_one_sea_gets_its_own_belt():
     assert np.ptp(boat[:, 1]) < 1.83 + 2 * 1.8 * 2.0
 
 
+def test_the_belt_goes_round_a_sterns_corner_in_small_steps():
+    """Task 0838b: at a transom's corners the strip's points stood 10 m apart; the waves came through it."""
+    width = sea.hull_foam_width(2.0, 10.0)
+    apart = {}
+    for name, hull in (("ship", SHIP), ("boat", RIB)):
+        verts, faces, d, _u = su._hull_foam_arrays(hull, width)
+        rows = verts.reshape(-1, int(np.count_nonzero(d == d[0])), 3)
+        assert len(verts) == d.size and faces.max() == len(verts) - 1
+        belt = rows[np.unique(d).searchsorted(0.95)]                    # (the foam's edge: beyond it is clear)
+        apart[name] = np.linalg.norm(np.roll(belt, -1, axis=0) - belt, axis=1).max()
+        assert len(verts) == len(su._hull_foam_arrays(hull, 2 * width)[0])      # any speed: the same points
+    assert apart["ship"] < 3.0 and apart["boat"] < 1.0, apart
+    t = np.linspace(0, 2 * math.pi, 64, endpoint=False)                 # a turbine's round foot: nothing added
+    foot = np.column_stack([5.0 * np.cos(t), 5.0 * np.sin(t)])
+    n = len(su._resample(foot, 0.25))
+    assert np.count_nonzero(su._hull_foam_arrays(foot, width)[2] == 0.0) == n
+
+
 def test_the_bow_of_a_boat_with_outboards():
     lo, hi = su._end_width(RIB, False), su._end_width(RIB, True)
     assert max(lo, hi) < 1.15 * min(lo, hi)                              # its ends alone say nothing

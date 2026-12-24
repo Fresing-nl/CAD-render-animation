@@ -1839,6 +1839,37 @@ def stress_joint_show(ctx):
     return f"{parts} parts: overlay ready in {click:.0f} ms, {redraw:.1f} ms per redraw (merged picture {merge:.0f} ms, once)"
 
 
+@stress_line("stress.free_way", "Stress model: how far a joint goes until something touches", 10, 30,
+             requires=("stress.build",), since="0.2.657",
+             what="Find the limits (task 0852j) for every joint of the model that has one to find: the doors, the crane's slew, "
+                  "its 28 m lattice boom, the hoist, the davit – each against all other parts. Nothing is changed",
+             shows="How long the button takes on a big model: reading the parts (the window waits) and the work (it does not)",
+             not_shown="Find joints… itself on this model")
+def stress_free_way(ctx):
+    from ..blender import free_way
+    scene = ctx.scene_of("stress.import_normal")
+    read, work, slow, found = 0.0, 0.0, "", 0
+    for j in scene.fresing.joints:
+        if free_way.check(scene, j):
+            continue
+        t0 = time.perf_counter()
+        try:
+            r = free_way.Reading(scene, j)
+        except RuntimeError:                               # (it moves only what bends)
+            continue
+        t1 = time.perf_counter()
+        r.work()
+        t2 = time.perf_counter()
+        read, found = max(read, t1 - t0), found + 1
+        if t2 - t1 > work:
+            work, slow = t2 - t1, j.name
+    if found < 3:
+        raise RuntimeError(f"only {found} joints of the model could be looked at")
+    ctx.metric("reading, slowest", read * 1000.0, "ms")
+    ctx.metric("work, slowest", work * 1000.0, "ms")
+    return f"{found} joints: reading at most {read:.2f} s, the work at most {work:.2f} s ({slow.split(':')[-1].strip()})"
+
+
 @stress_line("stress.part_show", "Stress model: a list row shows its parts", 10, 30,
              requires=("stress.import_normal",), since="0.2.404",
              what="The biggest group (bolts, nuts and washers) shown as a list row in each look of Settings > Colours > "

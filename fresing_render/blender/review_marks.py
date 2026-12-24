@@ -553,7 +553,8 @@ def load_card(scene) -> None:
     if step["kind"] in ("joint", "coupling"):
         words.append(_axis_words(r))
         if r.follows:
-            words.append(f"follows '{r.follows}'")
+            from . import joints
+            words.append(f"follows {joints.leader_words(r)}")
     if row["on"]:
         words.append(f"on '{row['on']}'")
     from ..core.words import plural
