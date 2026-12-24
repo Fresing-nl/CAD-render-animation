@@ -158,3 +158,6 @@ under a standing sea and now fits the sea to it, as a user must.
    setting to fit the sea again, needs `ensure(scene, s, replace=True)`. Not looked at (this task may not); one run by hand tells.
 4. `tests/test_maker_water.py::test_real_undo_redo_and_open_in_a_real_blender` (check `undo_core`) fails on the web machine
    on `main`'s own code (4cbb0de) and on this branch alike. Cause not looked for.
+
+**Runs:** two full runs. The first (51625722629) was red in the PC check's `scene.sea_ground`: it puts a pile under a standing
+sea and counted on the next setting to move the sea down; it now fits the sea first. (Also one Windows piece: a download lost.)

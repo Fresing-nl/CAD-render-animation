@@ -570,6 +570,7 @@ def scene_sea_ground(ctx):
     pile[build.PROP_KIND] = "part"
     pile[build.PROP_UID] = "test pile"
     bpy.context.view_layer.update()
+    surroundings.ensure(scene, s, replace=True)        # (task 0866b: 'Fit surroundings to the model' – the pile is new)
     mn, mx = surroundings._model_box(scene)
     s.sea_depth = 30.0
     s.water_level = float(low - float(mn[2]) + 30.0)   # the water 30 m over the pile's foot: the seabed at the crane's foot
