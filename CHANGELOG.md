@@ -5,6 +5,41 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.663 – 24 Dec 2026 – Ropes that carry what the hook's plate says (0833e) · Machine, building and ground keep one height (0834c)
+
+### Ropes that carry what the hook's plate says (task 0833e)
+
+- **The cranes of the library have the rope their plate needs.** Until now the winch of a built-in crane could lift 9 to 59 % of
+  what stood on its hook block (counted with 2 % friction per sheave, as now). Now each has as many falls, a winch and a rope as a real crane of its size: AT-40 10 falls,
+  AT-100 14, AT-250 26, CC-100 10, CC-300 22.
+- **Two ropes on the largest.** The hook blocks of AT-500, CC-750 and CC-1600 hang on two ropes from two winches side by side,
+  2 x 26 falls, as on real cranes of that size.
+- **Loader cranes have two hooks** (KB-20 to KB-200): a smaller one on the rope with its own plate (2.3 to 19 t), and one fixed to
+  the end of the boom for the largest loads (8 to 52 t). The app hangs on the one your load needs; pick it yourself in
+  8 Lifting plan > Equipment. With the fixed hook the lift path raises and lowers the load with the boom.
+- **No rope through steel**: the rope runs over guide rollers along the boom, and the boom heads have room for the falls at every
+  angle and length.
+- **Make a crane**: under Hoist & hook a line says what the falls you typed can carry.
+- A crane already in a project keeps its rope. Remove it and place it again to get the new one.
+
+### Machine, building and ground keep one height (task 0834c)
+
+- **Surroundings maker:** the floor of the building a machine stands in is now always at the machine's feet, also up a hill
+  or when the file has its feet below 0. Before, moving the building, **Fit the pad to the machine**, a ready-made hall or
+  a saved hall could leave the machine hanging metres over the floor or standing deep in it.
+- A hall saved in a hilly project comes down to your machine when you use it in another project, its yards with it.
+- **Moving a hall with the machine** takes the hoses, cables and drums along (they stayed behind by metres when an
+  animation was built). The animation is taken off and the page says "Build & play again" – also when adding or removing
+  a building takes it off, and with **Place the machine**.
+- **Put on the floor** (2 Structure > Place) uses the floor of the hall the thing is in, or the terrain's ground.
+- A project from before with a machine off its floor opens as it was; the page says how far, and **Fit to the ground** on
+  that building puts the floor under the machine.
+- Two machines in one building: the page names the one that hangs over the floor or stands in it. **Fit the pad** puts the
+  pad under the machine in the open, not at the height of another one's hall.
+- An old pad no longer comes through the floor of a building put over it.
+- A building moved inside another one says so, instead of "That building is no longer there". Clicks in a hall with a
+  raised floor land on that floor.
+
 ## 0.2.662 – 24 Dec 2026 – Find joints says what it left out, and how far each joint goes (0852j) · Machines on track sets (0868a)
 
 ### Find joints says what it left out, and how far each joint goes (task 0852j)

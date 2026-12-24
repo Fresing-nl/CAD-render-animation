@@ -8082,13 +8082,39 @@
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "",
+"changed": "0.2.663",
 "workspaces": [
 "lifting"
 ],
 "manual_estimate": [],
 "headline": false,
 "short": "Reeve the rope"
+},
+{
+"id": "lifting.hook_choice",
+"title": "A loader crane's two hooks: the rope's own and the one fixed to the boom's end, picked by the load",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "hook_choice",
+"guide": "lifting-two-hooks",
+"tour": [
+"lifting_two_hooks"
+],
+"pccheck": [
+"lifting.two_hooks"
+],
+"lesson": "",
+"since": "0.2.663",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Two hooks"
 },
 {
 "id": "lifting.gear",

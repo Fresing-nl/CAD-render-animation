@@ -8,6 +8,7 @@
  ["update window", ["update-window"]],
  ["allow online access", ["allow-online"]],
  ["turntabel", ["turntable"]],
+ ["fixed hook of a loader crane", ["lifting-two-hooks"]],
  ["exploded view", ["poses", "exploded-views"]],
  ["hose", ["hoses"]],
  ["drag chain", ["hoses", "draw-chain", "chain-types"]],
