@@ -300,6 +300,10 @@ PLACES = {
         "from lead_strip.ink()", "on the Text editor's ground", "no", ASKS,
         "Task 0611: the texts, ruler and outline ask ui_colours through lead_strip.ink() (as 0572c's strip); the crane, "
         "event and Now colours are content (which crane), the same on both grounds."),
+    B + "steps/joint.py": row("The Move joint step's line when it passes through a crane's no-go area: `alert` (theme red)", "on the page",
+                              "no", FINE, "Task 0858b: Blender's theme colours only."),
+    B + "ui_lifting_deck.py": row("A deck crane's line in a no-go area, the note after a change of vessel: `alert` (theme red)", "on the page",
+                                  "no", FINE, "Task 0858b: Blender's theme colours only."),
     B + "ops_multi_window.py": row("Multi-crane lift window's page: a problem line `alert` (theme red)", "on the page",
         "no", FINE, "Task 0611: Blender's theme colours only."),
     B + "multi_window.py": row("Multi-crane lift window's ghost of the load at the pose handle: see-through blue (0.35, 0.75, "

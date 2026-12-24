@@ -41,7 +41,7 @@ def test_every_stop_is_complete():
     assert groups == sorted(groups, key=tour.GROUPS.index)
     assert set(groups) == set(tour.GROUPS)
     for ts in tour.SETS.values():
-        assert ts.models or ts.id in ("liquid_lab", "multi_lift"), ts.id   # (0347: rigs of its own; 0613a: the lifting library)
+        assert ts.models or ts.id in ("liquid_lab", "multi_lift", "deck_cranes"), ts.id   # (0347: own rigs; 0613a, 0858b: cranes placed)
         assert all(packed.isfile(m) for m in ts.models), ts.id
         # the title names its project file: nothing Windows (or GitHub's artifacts) refuses in a file name
         assert not set(ts.title) & set(':\\/*?"<>|'), ts.title

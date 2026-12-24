@@ -580,7 +580,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_deck_cranes",
-   "code": "d62cbf5fa78960ae"
+   "code": "cce04f68d5e294cb"
   },
   {
    "id": "lifting.ship_own_cranes",
@@ -7410,7 +7410,6 @@
   "assets_use_new",
   "backups_after_a_crash",
   "backups_makes_one",
-  "bpy_object",
   "build_parts",
   "cables_along",
   "cables_big_part",

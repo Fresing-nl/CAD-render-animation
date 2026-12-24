@@ -89,7 +89,7 @@ stop("deck_cranes", MOTION, "deck_cranes", "Cranes on a ship's deck",
      "meanwhile, so the hook goes out level and does not swing up (8 Lifting plan > Equipment > Hold the hook's height). Then "
      "the hook goes down. The other crane slews along the ship's side.",
      where="8 Lifting plan > Equipment", animation=ANIM, play=True, since="next", check=_check_deck_cranes, auto="clip",
-     setup=None, order=815)
+     setup=None, models=ALL, order=815)
 
 stop("deck_crane_areas", MOTION, "deck_cranes", "A crane's no-go areas",
      "The same two cranes from above. Pick the pedestal crane in 8 Lifting plan > Equipment: Stands on: the vessel, and its boom's "

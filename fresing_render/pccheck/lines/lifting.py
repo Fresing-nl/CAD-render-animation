@@ -707,8 +707,11 @@ def lifting_two_hooks(ctx):
 def lifting_deck_cranes(ctx):
     import numpy as np
 
-    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, vessel_motion as VM
-    scene = ctx.fresh()
+    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, vessel_motion as VM, workspaces
+    import bpy
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
     t0 = time.time()
     a, p = DE.on_own_vessel(scene)
     ctx.metric("two cranes placed on the vessel", round(time.time() - t0, 1), "s")
@@ -720,7 +723,7 @@ def lifting_deck_cranes(ctx):
     _check(now is not None and now < was, f"the capacity went from {was:g} to {now} kg for waves of 1.2 m")
     VM.settings(scene).enabled = True
     VM.changed(scene)
-    deck, got = bpy_object(DE.FLOOR), []
+    deck, got = bpy.data.objects[DE.FLOOR], []
     for f in (1, 40, 80):
         scene.frame_set(f)
         D = np.array(deck.matrix_world)
@@ -729,11 +732,6 @@ def lifting_deck_cranes(ctx):
     off = max(float(np.abs(g[k] - got[0][k]).max()) for g in got for k in (1, 2))
     _check(off < 5e-4, f"a crane slid {off * 1000:.1f} mm over the moving deck")
     return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
-
-
-def bpy_object(name: str):
-    import bpy
-    return bpy.data.objects[name]
 
 
 @line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "next",
