@@ -162,7 +162,9 @@ def s_start():
     log("extension", pkg())
     press("ESC")                                      # the splash screen first (CLAUDE.md 8)
     L().set_understood(True)
-    mod("blender.locations").set_mine_root(LIB_ROOT)  # task 0272: the own folders (was the library folder)
+    loc = mod("blender.locations")
+    S["places"] = open(loc.path(), "rb").read() if os.path.isfile(loc.path()) else None      # put back at the end (task 0629e)
+    loc.set_mine_root(LIB_ROOT)  # task 0272: the own folders (was the library folder)
     return 2.0
 
 
@@ -383,6 +385,9 @@ def s_finish():
     failed = [r for r in RESULTS if not r[1]]
     log(f"RESULT {len(RESULTS) - len(failed)}/{len(RESULTS)} passed")
     LOG.close()
+    if S.get("places") is not None:                   # the next test in this settings folder finds the user's own folders again
+        with open(mod("blender.locations").path(), "wb") as fh:
+            fh.write(S["places"])
     bpy.ops.wm.quit_blender()
     return None
 
