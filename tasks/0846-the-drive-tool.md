@@ -276,7 +276,9 @@ the film they move. The module note moved from `CLAUDE.md` to `tasks/layout/0846
 track sets, the real app 27/27. The full run after it (51621714321) had one red
 piece, `locations`: the new test had packed it right behind `liftingmake`, which leaves its own folder in the shared settings, while
 `locations` expects a new user (the same here, every time). `tools/ci_real_app.py` now takes that file away before `locations`, as it
-does for `start`. So one more full run.
+does for `start`. The next full run (51633035944) is green. **For the lead:** the train
+sent 0868b back on 24 Dec for the same `locations` failure (runs 51619280369, 51627219437); the same two tests in the same piece (r23), not its
+own fault – this change cures it once it is on `main`.
 
 ---
 
