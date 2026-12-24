@@ -1,5 +1,5 @@
 """Task 0779 (cut from test_review_motions.py by task 0877a: pieces of at most 5 minutes): no false alarm on
-half of the tour sets. The check, the known remarks and the set-up: test_review_motions.py."""
+a third of the tour sets. The check, the known remarks and the set-up: test_review_motions.py."""
 
 import math
 import os
@@ -17,6 +17,6 @@ from test_review_motions import (_clean, addon, check_no_false_alarm)  # noqa: E
 SPLIT_FROM = "test_review_motions"  # task 0877a: a lane run that picks that file picks this one too
 
 
-@pytest.mark.parametrize("set_id", sorted(tour.SETS)[1::2])
+@pytest.mark.parametrize("set_id", sorted(tour.SETS)[1::3])
 def test_no_false_alarm_on_the_tour_sets(set_id, tmp_path):
     check_no_false_alarm(set_id, tmp_path)

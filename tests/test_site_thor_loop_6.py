@@ -19,6 +19,6 @@ from test_site_projects import (THOR_PIECES, check_thor_piece, thor_built)  # no
 SPLIT_FROM = "test_site_projects"  # task 0877a: a lane run that picks that file picks this one too
 
 
-@pytest.mark.parametrize("piece", range(5, THOR_PIECES, 8))
+@pytest.mark.parametrize("piece", range(5, THOR_PIECES, 10))
 def test_thor_loop_has_no_clash(thor_built, piece):
     check_thor_piece(thor_built, piece)

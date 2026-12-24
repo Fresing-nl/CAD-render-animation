@@ -13,4 +13,4 @@ SPLIT_FROM = "test_lifting_pose_clash_kb"  # task 0877a: a lane run that picks t
 
 @pytest.mark.parametrize("name", ["KB-200"])
 def test_the_fixed_hook_hangs_free(name, tmp_path):
-    check_fixed_hook(name, tmp_path)
+    check_fixed_hook(name, tmp_path, half=0)

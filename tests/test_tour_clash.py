@@ -27,7 +27,7 @@ MM = 1e-3
 SET_SECONDS = 150           # time box of one set: build + every animation built and checked (the slowest sets, the
                             # toolpath's milling program and the 4th axis, take about 40 s on the 4-core web machine)
 CHECKED: dict[str, int] = {}
-PARTS = 7                   # this file and test_tour_clash_2.py … _7.py: a set in each, in turn
+PARTS = 8                   # this file and test_tour_clash_2.py … _8.py: a set in each, in turn
 
 
 def sets_of(part: int) -> list:

@@ -28,10 +28,26 @@ def check_own_poses(name, tmp_path):
     assert LR.clash_rows(r, LR.pose_tour(r, seconds=0.6)) == []
 
 
-def check_fixed_hook(name, tmp_path):
+def half_of(spec: dict, half: int) -> dict:
+    """Task 0877a: the first or second half of a pose tour's moves, from the pose the half starts in (each move is in
+    one of the two, so together they check every one)."""
+    first, *moves = spec["steps"]
+    mid = len(moves) // 2
+    if half:
+        first, moves = dict(first, pose=moves[mid - 1]["pose"]), moves[mid:]
+    else:
+        moves = moves[:mid]
+    t0 = moves[0]["start"]
+    return dict(spec, steps=[first] + [dict(m, start=m["start"] - t0) for m in moves])
+
+
+def check_fixed_hook(name, tmp_path, half=None):
     """Task 0833e: the same with the hook fixed to the boom's end in place of the one on the rope."""
     r = LR.Rigged(name, out=str(tmp_path / "cache"))
-    assert LR.clash_rows(r, LR.pose_tour(r, seconds=0.6), fixed=True) == []
+    spec = LR.pose_tour(r, seconds=0.6)
+    if half is not None:
+        spec = half_of(spec, half)
+    assert LR.clash_rows(r, spec, fixed=True) == []
 
 
 @pytest.mark.parametrize("name", ["KB-200"])

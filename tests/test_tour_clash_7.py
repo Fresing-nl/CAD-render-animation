@@ -1,5 +1,5 @@
 """Task 0067 (cut from test_tour_clash.py by task 0877a: pieces of at most 5 minutes): the animations of one
-seventh of the tour sets clash-checked. The check and its set-up: test_tour_clash.py."""
+eighth of the tour sets clash-checked. The check and its set-up: test_tour_clash.py."""
 
 import glob
 import os

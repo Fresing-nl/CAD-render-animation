@@ -154,7 +154,7 @@ def _project(model, out, check=True):
 # process without the check (``thor_built``) and the check runs in THOR_PIECES windows of frames, one test each
 # (``tests/clash_piece_child.py``, in test_site_thor_loop_*.py: task 0108's window check, proved equal to the whole check in
 # tests/test_clash_windows.py).
-THOR_PIECES = 16
+THOR_PIECES = 20
 
 
 @pytest.fixture(scope="module")

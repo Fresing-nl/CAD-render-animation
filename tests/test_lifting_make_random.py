@@ -19,7 +19,7 @@ from test_lifting_make import (_ocp)  # noqa: E402,F401
 SPLIT_FROM = "test_lifting_make"  # task 0877a: a lane run that picks that file picks this one too
 
 
-@pytest.mark.parametrize("kind", P.KINDS)
+@pytest.mark.parametrize("kind", [k for k in P.KINDS if k != "KB"])
 def test_random_sets_are_made(kind, tmp_path):
     """The OpenCascade makers on random valid numbers: every set made, one solid per part, a readable item."""
     M = _ocp()
