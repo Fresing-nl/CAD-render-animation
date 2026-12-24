@@ -5761,11 +5761,35 @@
 "pccheck": [],
 "lesson": "ws_quick:2",
 "since": "0.2.12",
-"changed": "",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.true_colours",
+"title": "Use the new colours: paint comes out in its own CAD colour",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "true_colours",
+"guide": "true-colours",
+"tour": [
+"true_colours"
+],
+"pccheck": [
+"looks.true_colours"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "True colours"
 },
 {
 "id": "scene.props",

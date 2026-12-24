@@ -5956,6 +5956,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "looks.true_colours",
+   "title": "True colours: a CAD yellow is that yellow in the picture",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane as a new project shows it, rendered small: the middle colour of the boom's pixels lies within 5 of its CAD colour #F9A800 (CIEDE2000, the eye's own measure); the colours of before are more than 8 off",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_true_colours",
+   "code": "f24550a157a43cec"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -7301,6 +7317,7 @@
   "_ob_v",
   "_own_time_test",
   "_per_frame",
+  "_pixels_of",
   "_plain_looks",
   "_player_check",
   "_queue_job",
@@ -7477,6 +7494,7 @@
   "looks_plain_steel",
   "looks_rust",
   "looks_served_cable",
+  "looks_true_colours",
   "looks_weld_cad",
   "looks_weld_gap",
   "looks_weld_symbols",
@@ -8060,7 +8078,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "looks.true_colours"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8616,7 +8635,8 @@
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
-    "lifting.truck_cranes"
+    "lifting.truck_cranes",
+    "looks.true_colours"
    ],
    "heavy": [
     "heavy.scene",
@@ -8664,6 +8684,7 @@
     "tour.material_picker",
     "tour.look_adjust",
     "tour.group_parts",
+    "tour.true_colours",
     "tour.faces",
     "tour.look_words",
     "tour.decals",
@@ -9304,7 +9325,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "looks.true_colours"
   ]
  }
 }

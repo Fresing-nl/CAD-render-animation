@@ -44,7 +44,10 @@ fn(id="scene.ship", order=1454, title="Ship: her paint and set-up, a company sch
    family="scene", panel="FRESING_PT_scene", button="fresing.ship_random", guide="ship-setup", tour=("ship_setup",),
    pccheck=("scene.ship_setup",), since="0.2.661")             # task 0837b
 fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
-   lesson="ws_quick:2", since="0.2.12")
+   lesson="ws_quick:2", since="0.2.12", changed="next")
+fn(id="scene.true_colours", order=1461, title="Use the new colours: paint comes out in its own CAD colour", short="True colours",
+   family="scene", panel="FRESING_PT_scene", prop="true_colours", guide="true-colours", tour=("true_colours",),
+   pccheck=("looks.true_colours",), since="next")             # task 0855a
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
    guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

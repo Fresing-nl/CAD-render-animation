@@ -963,3 +963,54 @@ def looks_condition(ctx):
     _check(not any(k in o for o in obs for k in CO.PROPS) and not any(m.node_tree.nodes.get(condition.NODE) for m in mats),
            "New left some wear behind")
     return f"{n} parts worn out in {took:.1f} s, and new again"
+
+
+def _pixels_of(scene, px, name: str):
+    """The picture's pixels (rows from below, RGB 0 … 1) whose ray from the camera meets the parts under ``name`` first."""
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import build
+    dg = bpy.context.evaluated_depsgraph_get()
+    cam = scene.camera
+    m = cam.matrix_world
+    c = [Vector(p) for p in cam.data.view_frame(scene=scene)]          # top right, bottom right, bottom left, top left
+    h, w = px.shape[:2]
+    out = []
+    for y in range(4, h, 9):
+        for x in range(4, w, 9):
+            p = c[2] + (c[1] - c[2]) * ((x + 0.5) / w) + (c[3] - c[2]) * ((y + 0.5) / h)
+            ortho = cam.data.type == "ORTHO"
+            at = m @ Vector((p.x, p.y, 0.0)) if ortho else m.translation
+            to = m.to_3x3() @ (Vector((0.0, 0.0, -1.0)) if ortho else p)
+            hit, _p, _n, _i, ob, _m = scene.ray_cast(dg, at, to.normalized())
+            if hit and ob.get(build.PROP_NAME, "").upper().startswith(name):
+                out.append(px[y, x, :3])
+    return np.array(out)
+
+
+@line("looks.true_colours", "True colours: a CAD yellow is that yellow in the picture", "next",
+      what="The test crane as a new project shows it, rendered small: the middle colour of the boom's pixels lies within "
+           "5 of its CAD colour #F9A800 (CIEDE2000, the eye's own measure); the colours of before are more than 8 off",
+      order=2640)
+def looks_true_colours(ctx):
+    import numpy as np
+
+    from ...core import view_colours as V
+    from ..runner import read_pixels
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _check(s.true_colours and s.lighting == "PRODUCT", "a new project did not start with the new colours and Product studio")
+    _small_output(s, 480, 270)
+    want = np.array([0xF9, 0xA8, 0x00]) / 255.0
+    off = {}
+    for key, new, title in (("true_colours", True, "The new colours"), ("true_colours_off", False, "The colours of before")):
+        s.true_colours = new
+        _cpu_still(ctx, scene, key, f"{title} (processor, draft)")
+        px = _pixels_of(scene, read_pixels(os.path.join(ctx.work, f"{key}.png"))[::-1], "BOOM")
+        _check(len(px) > 40, f"only {len(px)} pixels of the boom found")
+        off[new] = V.delta_e(np.median(px, axis=0), want)
+    _check(off[True] <= 5.0, f"the boom is {off[True]:.1f} away from its CAD colour (at most 5)")
+    _check(off[False] > 8.0, f"without the new colours the boom is {off[False]:.1f} away: the tick changes nothing")
+    return f"the boom is {off[True]:.1f} away from its CAD colour (before: {off[False]:.1f})"

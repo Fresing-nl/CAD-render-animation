@@ -82,3 +82,34 @@ def sun_glare(sun: float, sun_el: float) -> float:
     of it in daylight, nothing at sunset, where the light is weak by itself."""
     t = min(max((float(sun_el) - 2.0) / 18.0, 0.0), 1.0)
     return GLARE * min(max(float(sun), 0.0), 1.0) * t * t * (3.0 - 2.0 * t)
+
+
+def lab(srgb) -> np.ndarray:
+    """sRGB (0 … 1) -> CIE L*a*b* (D65)."""
+    m = np.array([[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]])
+    t = decode(srgb) @ m.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(t > 216 / 24389, np.cbrt(t), t * 841 / 108 + 4 / 29)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], axis=-1)
+
+
+def delta_e(a, b) -> float:
+    """How far two sRGB colours (0 … 1) are apart to the eye: CIEDE2000. 1 = just seen side by side, 5 = still the same
+    paint, 10 and more = another colour."""
+    l1, a1, b1 = lab(a)
+    l2, a2, b2 = lab(b)
+    c7 = ((np.hypot(a1, b1) + np.hypot(a2, b2)) / 2) ** 7
+    g = 1.5 - 0.5 * np.sqrt(c7 / (c7 + 25.0 ** 7))
+    a1, a2 = a1 * g, a2 * g
+    c1, c2 = np.hypot(a1, b1), np.hypot(a2, b2)
+    h1, h2 = np.degrees(np.arctan2(b1, a1)) % 360, np.degrees(np.arctan2(b2, a2)) % 360
+    grey = c1 * c2 == 0
+    dh = 0.0 if grey else (h2 - h1 + 180) % 360 - 180
+    hm = h1 + h2 if grey else (h1 + dh / 2) % 360
+    dl, dc, dhue = l2 - l1, c2 - c1, 2 * np.sqrt(c1 * c2) * np.sin(np.radians(dh / 2))
+    lm, cm = (l1 + l2) / 2, (c1 + c2) / 2
+    t = (1 - 0.17 * np.cos(np.radians(hm - 30)) + 0.24 * np.cos(np.radians(2 * hm))
+         + 0.32 * np.cos(np.radians(3 * hm + 6)) - 0.20 * np.cos(np.radians(4 * hm - 63)))
+    sl = 1 + 0.015 * (lm - 50) ** 2 / np.sqrt(20 + (lm - 50) ** 2)
+    sc, sh = 1 + 0.045 * cm, 1 + 0.015 * cm * t
+    rt = -2 * np.sqrt(cm ** 7 / (cm ** 7 + 25.0 ** 7)) * np.sin(np.radians(60 * np.exp(-((hm - 275) / 25) ** 2)))
+    return float(np.sqrt((dl / sl) ** 2 + (dc / sc) ** 2 + (dhue / sh) ** 2 + rt * dc / sc * dhue / sh))

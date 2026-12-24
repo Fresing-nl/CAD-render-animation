@@ -11,6 +11,9 @@
   (low = long shadows and warm light).
 - **Turn light** (or **Turn sun**, **Turn photo**) turns the light around the machine. **Brightness**
   and **Exposure** make the picture lighter or darker.
+- A new project starts with the **Product studio**: its main light comes from the camera's side. Under a sunny
+  **Sky**, on the sea, the deck and the quay its **Exposure** starts at −1, so the sun does not wash the paint out. An
+  Exposure you set yourself stays.
 - The line under them says it in words, for example "Main light from the front left, high · normal
   brightness". Front is where the **Front** camera looks from.
 - **Floor** (studio backgrounds only): **None** (the model floats), **Shadow only** (an invisible
@@ -20,6 +23,19 @@
   keeps the floor of its first frame, so a part that swings below it is cut by the floor in every frame. A picture
   of one frame of a built animation (**Current view** in the render queue) uses the video's floor too, so it looks
   exactly like that frame of the video.
+
+<a id="true-colours"></a>
+#### Use the new colours
+
+The tick **Use the new colours**, under Exposure, makes paint come out in its own colour: the yellow of your CAD file is
+that yellow in the picture. A new project has it on. Without it strong colours come out paler, as in earlier versions.
+
+A project you made before keeps its colours, its light and its Exposure: it looks exactly as it did. Tick **Use the new
+colours** to change it; untick it and the old ones are back. For the new light too, pick **Product studio** at Light.
+
+It holds for everything the project shows: Render image, the Live preview, the render queue, videos, Quick look in
+Material preview and the 3D page. The small pictures of the ready-made materials always show the new colours. Lamps
+much brighter than the rest of the picture still go towards white, as on a photo.
 
 Render time, measured on a slow 2-core test machine without a graphics card: the 360° photo and
 the offshore surroundings take about as long as the studio; the halls 1.4 to 2.8 times as long.

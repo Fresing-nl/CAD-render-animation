@@ -308,5 +308,7 @@
  ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],
  ["make a cam lift a valve", ["follow-curve"]],
  ["planetary gear", ["follow-curve"]],
- ["a joint that stops at its limit while the other goes on", ["follow-curve"]]
+ ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
+ ["the paint looks pale in the picture", ["true-colours"]],
+ ["get the old colours back", ["true-colours"]]
 ]
