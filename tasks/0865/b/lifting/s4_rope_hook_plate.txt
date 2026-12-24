@@ -1,0 +1,10 @@
+{'main': 3.8, 'fixed': 16.0}
+wanted fixed False
+3.4 t hangs on: Hook on the rope, up to 3.8 t
+{'C1': ('ok', 0.58, 'Crane at 58 % of its chart at 7.4 m – green, your limit is 75 %.'), 'C10': ('amber', 0.91, "Line pull 1.81 t on 2 falls, 91 % of the winch's 2.00 t – amber, your limit is 75 %."), 'C3': ('ok', 0.72, 'Sling leg WLL: 72 % of its WLL – green, your limit is 90 %.')}
+made 5 t while it hangs: Hook on the rope, up to 3.8 t
+{'C1': ('amber', 0.85, 'Crane at 85 % of its chart at 7.4 m – amber, your limit is 75 %.'), 'C10': ('red', 1.32, "Line pull 2.64 t on 2 falls, 132 % of the winch's 2.00 t – red, your limit is 75 %."), 'C3': ('ok', 0.72, 'Sling leg WLL: 72 % of its WLL – green, your limit is 90 %. The load or its gear changed since it was hung: Hang on the hook again.')}
+hung again: Hook on the rope, up to 3.8 t
+{'C1': ('amber', 0.85, 'Crane at 85 % of its chart at 7.4 m – amber, your limit is 75 %.'), 'C10': ('red', 1.32, "Line pull 2.64 t on 2 falls, 132 % of the winch's 2.00 t – red, your limit is 75 %."), 'C3': ('red', 1.05, 'Sling leg WLL: 105 % of its WLL – red, your limit is 90 %.')}
+Sling: Chain 4-leg, 3.15 t per leg; Shackle 3.25 t; 4 legs (4 taut)
+set down, Above the load: True  Fixed hook at the boom's end, up to 16 t True
