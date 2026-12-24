@@ -35,15 +35,8 @@ task 0858g · claude/pensive-meitner-ymkqn6 · 1af6c1d8648b58cc08a62f283915098b9
 task 0870b · claude/relaxed-planck-5qsglf · 63f9c004e24d6dfe80bda28d1518229ceae11943 · run 51640842484 · queued 24 Dec 19:21
 task 0875a · claude/sleepy-sagan-rgbssv · 8b7d7526e0ab6cc5b0d0f60cd9b51efe0af7f68b · run 51638763639 · queued 24 Dec 19:21
 
-## On the train
-
-train 0.2.663 · train/0.2.663 · 4c7a0588c5b7e1f7977d81e034e0abbc2aaf0749 · tasks 0834c, 0833e · started 24 Dec 19:26 · re-runs 1
-task 0834c · claude/magical-ritchie-rkn0od · 75152935357f74eac27bb0bf9e8f3a1ae68028d6 · run 51455383867 · queued 24 Dec 16:51
-task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a95785e3a · run 51463759197 · queued 24 Dec 16:57
-
 ## Left the train
 
-- 24 Dec 00:21 train 0.2.659 landed on main: tasks 0857b, 0870a, 0838b (a5e2427)
 - 24 Dec 00:22 task 0846d sent back: a conflict with main in fresing_render/blender/props.py – merge main into your branch, push, queue again
 - 24 Dec 00:22 task 0866a sent back: a conflict with main in fresing_render/core/web3d_env.py, tests/test_web3d_workshop.py – merge main into your branch, push, queue again
 - 24 Dec 00:22 task 0857f sent back: a conflict with main in fresing_render/blender/animation.py, fresing_render/blender/props.py, fresing_render/blender/review_motions.py – merge main into your branch, push, queue again
@@ -73,3 +66,4 @@ task 0833e · claude/fervent-euler-91j62s · a2b66975fe1c215d021304fb0056893a957
 - 24 Dec 18:34 task 0868b sent back: train 0.2.663 (tasks 0868b) red in run 51627219437 (realapp:locations, tools/ui_test_locations.py) – fix, push, wait for green, queue again
 - 24 Dec 18:39 task 0856e waits for the next train: a conflict with task(s) 0834c, 0833e in fresing_render/blender/lifting_path.py, which are not on main yet
 - 24 Dec 19:22 train 0.2.663 (tasks 0834c, 0833e, 0847c, 0854b, 0866a) red in run 51636775886 (realapp:liftdrawing), no single task named: the next train takes at most 2
+- 24 Dec 19:51 train 0.2.663 landed on main: tasks 0834c, 0833e (47367d4)
