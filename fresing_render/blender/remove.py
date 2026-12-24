@@ -117,6 +117,11 @@ def plan(scene, objs) -> dict:
     out["_rigs"] = [r.uid for r in going]
     for r in going:
         out["loses"].append(f"Vehicle '{r.name}' goes with its wheels, steering and suspension")
+    from . import track_ride                 # task 0868a
+    going = track_ride.going(scene, names)
+    out["_machines"] = [r.uid for r in going]
+    for r in going:
+        out["loses"].append(f"Machine '{r.name}' goes with its track sets")
 
     from . import pattern                    # task 0798: light copies show the original: they go with it
     for pt in pattern.patterns(scene):
@@ -160,7 +165,7 @@ def plan(scene, objs) -> dict:
            or carrier_gone(c.pin) or carrier_gone(c.frame)]
     for c in s.cylinders:
         if c.name not in cyl and (any_gone(_refs(c.barrel)) or any_gone(_refs(c.rod))):
-            loses.append(f"Cylinder '{c.name}' loses some of its parts")
+            loses.append(f"{'Rod' if c.one_part else 'Cylinder'} '{c.name}' loses some of its parts")
     out["cylinders"], out["_cylinders"] = len(cyl), cyl
     mech = [m.name for m in s.mechanisms if any(any_gone(_refs(lk.objs)) for lk in m.links)]
     out["mechanisms"], out["_mechanisms"] = len(mech), mech
@@ -177,6 +182,9 @@ def plan(scene, objs) -> dict:
         refs += [getattr(p_, "obj", None) for p_ in getattr(w, "parts", ())]
         if any(o is not None and o.name in names for o in refs):
             loses.append(f"Way cover '{w.name}' loses some of its parts")
+    for it in getattr(s, "drives", ()):          # task 0846c
+        if it.thing is not None and it.thing.name in names:
+            loses.append(f"Drive '{it.name}' has nothing to move any more (its path stays: pick another thing for it)")
     cuts = []
     for i, cut in enumerate(getattr(s, "cuts", ())):
         tu = [t.uid for t in cut.targets if t.uid]
@@ -282,6 +290,13 @@ def _take_off_items(scene, p: dict) -> None:
                 vehicle_rig.take_off(scene, vehicle_rig.by_uid(scene, uid))
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: Remove: a vehicle's set-up not taken off:", exc)
+    if p.get("_machines"):                        # task 0868a: a machine's joints and its row
+        from . import track_ride
+        for uid in p["_machines"]:
+            try:
+                track_ride.take_off(scene, track_ride.by_uid(scene, uid))
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: Remove: a machine's track sets not taken off:", exc)
     for name in p.get("_cylinders", ()):          # cylinders, mechanisms (with their own drive joint), slices
         c = s.cylinders.get(name) if hasattr(s.cylinders, "get") else None
         c = c or next((x for x in s.cylinders if x.name == name), None)
@@ -420,6 +435,8 @@ def remove(scene, objs) -> dict:
     if welds.lost_parts(scene):
         notes.append("Welds to a removed part are listed in 3 Looks > Welds: pick their faces again or remove them")
     _tidy(scene)
+    from . import condition                   # task 0848: no wear left in looks that only a removed machine's parts used
+    condition.tidy()
     p["notes"] = notes
     LAST.clear()
     LAST.update(p)

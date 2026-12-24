@@ -74,8 +74,8 @@ class Plan:
 @dataclass
 class Check:
     fault: L.Fault | None = None
-    length: float = 0.0                     # m from the start to where the cable leaves the last station (or its end)
-    wrap: float = 0.0                       # m of it still lying on the coil or drum
+    length: float = 0.0                     # m from where the cable comes off its reel (else its start) to where it leaves
+    #                                         the last station (or its end): before and after Make alike (task 0835d)
     sea: float = 0.0                        # m hanging and lying in the water
     bends: dict = field(default_factory=dict)      # row -> the tightest radius it bends the cable to (m)
     low: list = field(default_factory=list)        # [(row, name)] under the smallest bend
@@ -84,7 +84,7 @@ class Check:
     @property
     def total(self) -> float:
         """m from where the cable comes off its reel to its end, as the panel says it of the made cable."""
-        return self.length - self.wrap + self.sea
+        return self.length + self.sea
 
 
 class LayFault(Exception):
@@ -642,17 +642,19 @@ def _check(scene, p: Plan) -> Check:
         out.bends[0] = shape["r_in"] + r if not p.rows[0].drum else float(rows[0]["radius"])
     from ..core import lay_line
     out.low = [(k, p.rows[k].name) for k in sorted(out.bends) if bool(lay_line.under(out.bends[k], limit))]
-    out.length = float(path.s[-1])
-    if on_drum:
+    wrap = 0.0                                      # m of the drawn line that still lie on the coil or drum: they are
+    if on_drum:                                     # the reel's, as they are once the cable is made
         k = int(path.first[0]) + max(1, int(path.counts[0])) - 1
-        out.wrap = float(path.s[min(k, len(path.s) - 1)])
+        wrap = float(path.s[min(k, len(path.s) - 1)])
+    out.length = float(path.s[-1]) - wrap
     clicked = paths.route_clicked(rows, ex["start"]["part"], (ex["end"] or {}).get("part"), on_drum)
     cut = paths.cuts_into(scene, path, rows, clicked, r, paths.route_mounts(rows, path), free_end=ex["end"] is None)
     if cut is not None:
         out.fault = _cut_fault(p, cut, starts, owners, rows)
         return out
     if p.rows[-1].kind == L.SEA:
-        out.length, out.sea = _into_sea(scene, p, path, rows)
+        deck, out.sea = _into_sea(scene, p, path, rows)
+        out.length = deck - wrap
     return out
 
 
@@ -1342,7 +1344,9 @@ def make(scene, p: Plan) -> tuple:
     if got.fault is not None:
         raise LayFault(got.fault)
     ex = _laid(scene, p, expand(scene, p))[3]
+    listed, had = {row.part for row in p.rows}, set()
     if p.cable:
+        had = {row.part for row in fill(scene, paths.find(scene, p.cable)).rows}
         name, notes = _update(scene, p, ex)
     else:
         try:
@@ -1359,17 +1363,27 @@ def make(scene, p: Plan) -> tuple:
         p.made, p.check = name, None                # (undone: the list is still there)
     _STATE["plans"].pop(name, None)
     _STATE["cable"] = name
-    now, listed = _carried(p, plan(scene)), {row.part for row in p.rows}
+    now = _carried(p, plan(scene))
     now.picked = min(p.picked, len(now.rows) - 1)
     for text in (HOLD_GONE, OFF_GONE):
         if text in notes:
             said(scene, now, text)
     _refused_second(scene, p, now, refused)
     also = [(i, row) for i, row in enumerate(now.rows) if row.part and row.part not in listed]
-    if also:                                        # (it lies on them whether they are listed or not)
-        now.note = "The cable also runs over " + " and ".join(f"'{row.name}' (row {i + 1})" for i, row in also[:3]) + \
-            ": now in the list."
+    back, new = [x for x in also if x[1].part in had], [x for x in also if x[1].part not in had]
+    said_of = []                                    # (it lies on them whether they are listed or not)
+    if back:                                        # taken out of the list, and there again (task 0835d)
+        one = len(back) == 1
+        said_of.append(f"You took out {_row_names(back)}, but the cable still lies on {'it' if one else 'them'}: "
+                       f"{'it is' if one else 'they are'} back in the list.")
+    if new:
+        said_of.append(f"The cable also runs over {_row_names(new)}: now in the list.")
+    now.note = " ".join(said_of) or now.note
     return name, notes
+
+
+def _row_names(rows: list) -> str:
+    return " and ".join(f"'{row.name}' (row {i + 1})" for i, row in rows[:3])
 
 
 def _try_second(scene, p: Plan, name: str) -> str:
@@ -1534,8 +1548,7 @@ def _wind(scene, name: str, row: dict) -> list:
     try:
         sp = spool.add(scene, kind, part, name, coil=coil)
     except Exception as exc:                        # noqa: BLE001 - the cable stays; the drum turns with it as a wheel
-        return [f"'{name_of(row['part'])}' turns with the cable; its layers could not be set up ({exc}): add it in 4 Motion "
-                "> Drums and carousels"]
+        return [spool.no_layers(scene, row["part"], exc)]
     notes = list(paths._spool_followers(scene, sp, name))
     paths._rebuild(scene, paths.find(scene, name))
     return notes

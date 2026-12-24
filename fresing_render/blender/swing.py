@@ -157,19 +157,7 @@ def _curves(ob) -> list:
 def _values(scene, j, frames: int) -> np.ndarray | None:
     """The joint's value at frames 1 … ``frames`` from the keys Build wrote; None when they do not tell."""
     from . import joints
-    top, to = joints.chain_map(scene, j) if j.follows else (j, None)
-    if top is None or top.motion is None:
-        return None
-    m = top.motion
-    path = f'["{joints.VALUE}"]'
-    if m.animation_data is not None and any(d.data_path == path for d in m.animation_data.drivers):
-        return None
-    fc = next((c for c in _curves(m) if c.data_path == path), None)
-    v = np.array([fc.evaluate(f) for f in range(1, frames + 1)]) if fc is not None else \
-        np.full(frames, float(m.get(joints.VALUE, 0.0)))
-    lim = m.id_properties_ui(joints.VALUE).as_dict()              # (Blender holds a keyed value between these)
-    v = np.clip(v, lim.get("min", -np.inf), lim.get("max", np.inf))
-    return v if to is None else np.asarray(to(v), dtype=float)
+    return joints.played(scene, j, np.arange(1, frames + 1))
 
 
 def _local(scene, ob, js: dict, frames: int) -> np.ndarray | None:
@@ -183,7 +171,8 @@ def _local(scene, ob, js: dict, frames: int) -> np.ndarray | None:
     ad = ob.animation_data
     value = f'["{joints.VALUE}"]'
     if ad is not None:
-        own = (joints._channel(j.kind), (value, 0)) if j is not None else ()
+        path, index = joints._channel(j.kind) if j is not None else ("", 0)
+        own = ((path, index), ("delta_" + path, index), (value, 0)) if j is not None else ()   # (delta: task 0857b)
         if any((d.data_path, d.array_index) not in own for d in ad.drivers):
             return None
         if any(c.data_path != value for c in _curves(ob)) or len(ad.nla_tracks):
@@ -191,7 +180,8 @@ def _local(scene, ob, js: dict, frames: int) -> np.ndarray | None:
     keep = np.array(ob.matrix_parent_inverse, dtype=float)
     if j is None:
         return (keep @ np.array(ob.matrix_basis, dtype=float))[None]
-    if any(ob.delta_location) or any(ob.delta_rotation_euler) or ob.rotation_mode != "XYZ":
+    two = ad is not None and any(d.data_path.startswith("delta_") for d in ad.drivers)      # (in ``_values`` already)
+    if not two and (any(ob.delta_location) or any(ob.delta_rotation_euler)) or ob.rotation_mode != "XYZ":
         return None
     v = _values(scene, j, frames)
     if v is None:
@@ -419,6 +409,26 @@ def after_clear(scene) -> None:
             del f[WAS]
     if MOTION_KEY in scene:
         del scene[MOTION_KEY]
+
+
+def again(scene, frames: int) -> None:
+    """The swing worked out once more in the same Build: a vessel moves otherwise now (task 0839b)."""
+    from . import machining
+    frs = [j.frame for j in scene.fresing.joints if j.frame is not None and WAS in j.frame]
+    if not frs:
+        return
+    for fr in frs:                      # (the pass through the frames must not see the first swing)
+        cb = _bag(fr)
+        for fc in machining._fcurves(fr):
+            if cb is not None and fc.data_path in PATHS:
+                cb.fcurves.remove(fc)
+    after_clear(scene)
+    bake(scene, frames)
+
+
+def _bag(ob):
+    from . import animation
+    return animation._channelbag(ob, "OBJECT") if ob.animation_data is not None and ob.animation_data.action else None
 
 
 def motion_changed(scene) -> None:

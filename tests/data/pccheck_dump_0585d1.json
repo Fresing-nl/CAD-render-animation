@@ -986,6 +986,38 @@
    "code": "108c463b64b7b0f0"
   },
   {
+   "id": "joints.find_left",
+   "title": "Find joints: what touches nothing, and how far each one goes",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The mill in its enclosure: the release button goes along with the spindle, both sliding doors are proposed as a guess, five parts that touch nothing are listed, and the spindle goes down until its end mill meets the table",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_find_left",
+   "code": "d286dd040cc0fff4"
+  },
+  {
+   "id": "joints.limits",
+   "title": "Joints: Find the limits",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "How far the mill's Z goes until something touches becomes its Min and Max (−92 … 420 mm), with 5 mm left when that is ticked",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_limits",
+   "code": "a9b51b4116d902bf"
+  },
+  {
    "id": "joints.stack",
    "title": "Joints: slide riding on a rotate (stack)",
    "since": "0.2.10",
@@ -1112,6 +1144,38 @@
    "limit": 0.0,
    "fn": "joints_cylinder",
    "code": "a2bd7386ab62f75b"
+  },
+  {
+   "id": "joints.ball_ends",
+   "title": "Ball ends: cylinders and rods that point any way",
+   "since": "0.2.655",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A platform tilts two ways on three cylinders with ball ends (one telescopic), a steering works a drag link and a tie rod of one part: every ball stays in its socket, and a rod that does not fit is said in mm",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_ball_ends",
+   "code": "f183af1d06be79e0"
+  },
+  {
+   "id": "joints.follow_curve",
+   "title": "Follow by a curve, by two joints, and stop at a limit",
+   "since": "0.2.659",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "joints_follow_curve",
+   "code": "8cb87b822113a3c6"
   },
   {
    "id": "joints.mechanism",
@@ -1322,6 +1386,22 @@
    "code": "90b181ac7f00491d"
   },
   {
+   "id": "cables.whole_winch",
+   "title": "A wire drawn from a winch turns the whole drum, and Add drum keeps one angle",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A small hoist whose wound wire is a part of its own: the wire is drawn from it over a sheave to the load, and drum, flanges, shaft, bolts and wire turn the same angle when the load goes up, frame and motor stand still; Add drum afterwards keeps one joint and one angle, off the top and off the underside; a failure on purpose leaves the winch as it was (task 0845b)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_whole_winch",
+   "code": "76cdea99bb9b1092"
+  },
+  {
    "id": "motion.lay_window",
    "title": "Lay line window: the stations found, a forgotten tensioner marked, the cable made",
    "since": "0.2.624",
@@ -1464,6 +1544,22 @@
    "limit": 0.0,
    "fn": "motion_vehicles",
    "code": "b4279b58360b4f76"
+  },
+  {
+   "id": "motion.track_sets",
+   "title": "A machine on track sets over a ramp and a beach",
+   "since": "0.2.662",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine on four sets of two tracks: sets, tracks and pins found from a click on its deck, set up as the Set-up window does; Forward runs the tracks and Back to start puts it back; then it drives up a ramp and over a rough beach, no track more than 3 cm in or off the ground, and Stop puts it back",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_track_sets",
+   "code": "264cde31e8e377f1"
   },
   {
    "id": "motion.track_drive",
@@ -1866,6 +1962,24 @@
    "code": "fb00bef1cabdbc46"
   },
   {
+   "id": "motion.drive",
+   "title": "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "The tool trolley drives off the crane's pad and up a made-up hillside: 2 s at its stop, faster from a speed dot on, leaning with the slope, at the end of its path at the last frame; Stop puts it back where it stood; a point moved in the view's own way; rendered small (processor, draft): judge the trolley on the slope",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_drive",
+   "code": "3a40ba12b3f9f7ce"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -2184,6 +2298,22 @@
    "limit": 0.0,
    "fn": "scene_sea",
    "code": "7ca736a410cc6d7c"
+  },
+  {
+   "id": "scene.sea_floats",
+   "title": "Surroundings: a ship floats",
+   "since": "0.2.654",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The open sea picked for a test workboat: Water level suggested as a third of the hull's height; the crane stays at 0",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_sea_floats",
+   "code": "ce818d8b990eeef7"
   },
   {
    "id": "scene.sea_spec",
@@ -2826,6 +2956,38 @@
    "code": "0b9e17572b316f79"
   },
   {
+   "id": "scene.float",
+   "title": "Let it float: weights, waves, a crate let go",
+   "since": "0.2.657",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The float test model on the open sea at Beaufort 4: how deep the buoy, the pallet and the crate lie and that the steel block sinks; Build of a 10 s film in which a davit lowers the crate and lets go after 4 s; the same Build again gives the same film; Stop puts everything back. One frame rendered small (processor, draft): judge that the buoy lies in the waves with a thin ring of foam and nothing hovers over the water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_float",
+   "code": "25482938ea121067"
+  },
+  {
+   "id": "scene.wake",
+   "title": "The wake: live, through a stop, the Trail slider",
+   "since": "0.2.659",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail (white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a map that is gone from the cache folder is made again. One small picture just after the stop (processor, draft): judge a white-to-turquoise trail that no longer grows",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_wake",
+   "code": "f9f414d6c1e937c6"
+  },
+  {
    "id": "scene.hall",
    "title": "Surroundings: CNC hall",
    "since": "0.2.12",
@@ -2840,6 +3002,22 @@
    "limit": 0.0,
    "fn": "scene_hall",
    "code": "937c0f883a6e3c44"
+  },
+  {
+   "id": "scene.bg_workshop",
+   "title": "Surroundings: workshop with overhead crane",
+   "since": "0.2.651",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0639a: the test mill, Background on Workshop with overhead crane: a hall of the Surroundings maker made round it (its floor at the mill's lowest point), a crane whose hook comes 2 m over the mill, the end door open, Lift and move from the door to over the mill; rendered small (processor, draft); then another background: the hall, its crane and doors are gone and the mill never moved",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_bg_workshop",
+   "code": "805a7080a4557bea"
   },
   {
    "id": "scene.hall_floor",
@@ -2858,6 +3036,22 @@
    "code": "310b07430a2dff3b"
   },
   {
+   "id": "scene.showroom",
+   "title": "Surroundings: an exhibition stand in the brand kit's colours",
+   "since": "0.2.657",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the exhibition stand (task 0643): the three styles built, the kit's logo on the wall, the counter with a person, rendered small (processor, draft); back on Solid colour nothing of the stand is left",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_showroom",
+   "code": "908524b7d81af212"
+  },
+  {
    "id": "scene.outdoor_look",
    "title": "Outdoors: open ground, a real ship, a quay in use",
    "since": "0.2.625",
@@ -2872,6 +3066,22 @@
    "limit": 0.0,
    "fn": "scene_outdoor_look",
    "code": "4fdb0553f47b18eb"
+  },
+  {
+   "id": "scene.ship_setup",
+   "title": "Ship: eight paints, other set-ups, Random, the company's colours",
+   "since": "0.2.661",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the Vessel deck (task 0837b): every ready scheme paints the ship in place; the house aft with a helideck, a crane and 110 m builds another ship; Random twice gives two ships and keeps the locked paint; the company scheme takes the brand kit's colours and logo; one rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ship_setup",
+   "code": "82ed11435090ae3f"
   },
   {
    "id": "scene.props",
@@ -3425,6 +3635,22 @@
    "limit": 0.0,
    "fn": "queue_video",
    "code": "6bcde8173b274267"
+  },
+  {
+   "id": "queue.video_whole",
+   "title": "A video is only called made when it can be played",
+   "since": "0.2.652",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Six small pictures become an MP4 that is read back whole. Made again while the first one is held open, as a player does: both are whole. A picture cut off in the middle and a video cut off in the middle are found",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_video_whole",
+   "code": "0f211091d24a4677"
   },
   {
    "id": "video.labels",
@@ -4978,6 +5204,22 @@
    "code": "54b5fa9dce6fc305"
   },
   {
+   "id": "anim.key_bars",
+   "title": "Keys on the time line: poses dragged, copied, taken off",
+   "since": "0.2.660",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856c: the time line drawn as States; a pose's key dragged (nothing written before the release), stopped by its neighbour, put down once more with Ctrl, taken off again; built, the crane stands in each pose at its key; 60 keys laid out in well under 2 ms",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_key_bars",
+   "code": "48b877cc9f62eff1"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -5330,6 +5572,22 @@
    "code": "b8b16449a4f7d6b6"
   },
   {
+   "id": "maker.ground_edges",
+   "title": "Surroundings maker: painted grounds run into each other",
+   "since": "0.2.654",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor, 3 Ground: on a small (40 m) terrain round the test crane sand, mud, rock and asphalt are painted side by side. Every point keeps a ground (none black), the border is ragged beyond the paint, the paint itself is as painted, and the tufts, stones and lumps near the camera are there in the render and not in a saved project. Rendered small (processor, draft) from a person's height: judge sand between lumps of mud, mud in the rock's cracks, grass ending in tufts – no straight lines, no stair steps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_ground_edges",
+   "code": "4413d3a31a53144a"
+  },
+  {
    "id": "scene.plants",
    "title": "Surroundings maker: trees, bushes, rocks and grass painted on the ground",
    "since": "0.2.569",
@@ -5385,13 +5643,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), a road that would cross the street refused in words with nothing changed, a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
+   "what": "The Roads step of the Surroundings maker's Outdoor tab (task 0629c) through its own functions, on the test crane's terrain: a street drawn, a lane whose end lands on it (joined), the lane's end pulled off (it lets go) and dropped back on (joined again), an end just over the street refused in words with nothing changed (no room for a crossing), a point pinned (Follow the ground goes off), a brush stroke beside the street (its heights follow at the stroke's end), the kinds kept after saving and opening; the time of a drag",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "roads_edit_line",
-   "code": "6b9e171bbd133d47"
+   "code": "c560b1d1d3b4dfdc"
   },
   {
    "id": "app.switch",
@@ -5472,6 +5730,22 @@
    "limit": 0.0,
    "fn": "screens_shape_line",
    "code": "7588432e7fd075f4"
+  },
+  {
+   "id": "scene.road_junctions",
+   "title": "Outdoor > Roads: two roads that cross, and a roundabout",
+   "since": "0.2.653",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Roads step (task 0629d) through its own functions, on the test crane's terrain, as in the Netherlands: a street drawn over a street makes a crossing (four arms, red cycle paths, green corner islands, zebras), a third one over it is made a roundabout (flower bed, lorry strip, cycle path round it, signs). Every other country's look and back. No step over 1 mm at a seam, no hole and no ground showing through; the roundabout's middle dragged (the time), saved and opened again; rendered small (processor, draft): judge the crossing on the left and the roundabout on the right: red cycle paths, white zebras, light kerbs round every corner and island, no green showing through the road",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "road_junctions_line",
+   "code": "d7ccf5d7addb0e04"
   },
   {
    "id": "scene.screens_ready",
@@ -5586,9 +5860,57 @@
    "code": "e01dc9e267655322"
   },
   {
+   "id": "lifting.mobile_look",
+   "title": "Lifting plan: the mobile cranes up close",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), different as real ones are (the AT-500 with eight axles, stacked counterweight plates and guy masts on its boom), the hook under the boom head; a picture of the AT-500's boom head and cabs",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_mobile_look",
+   "code": "73cc209af19324d1"
+  },
+  {
+   "id": "lifting.crawlers",
+   "title": "Lifting plan: a crawler crane up close",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807c: the CC-750 with its luffing jib placed from the library: boom and jib in pinned sections, the tracks' shoes, rollers and sprockets, the cab with its glass, both winches; steepest and flattest boom: every pendant bar still between its ropes; it drives 1 m with its shoes standing still on the ground; a picture of its upper works from close by",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_crawlers",
+   "code": "b0c536dbe5e4c7c5"
+  },
+  {
+   "id": "looks.condition",
+   "title": "New, Slightly worn, Worn out: a whole machine",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, a chrome rod not at all; a small picture is rendered; New gives back every look exactly",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "looks_condition",
+   "code": "24a8d03773af325d"
+  },
+  {
    "id": "scene.vehicle_lamps",
    "title": "Vehicle lamps",
-   "since": "next",
+   "since": "0.2.653",
    "modes": [
     "full"
    ],
@@ -5600,6 +5922,22 @@
    "limit": 0.0,
    "fn": "scene_vehicle_lamps",
    "code": "6aae4dcd9dd6f804"
+  },
+  {
+   "id": "lifting.truck_cranes",
+   "title": "Lifting plan: the knuckle-boom cranes on a truck up close",
+   "since": "0.2.656",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0807d: the KB-20 and the KB-200 placed from the library, set up: a truck with cab, glass, mirrors, tanks, mudguards, a bed with sides and tyres, a crane with hoses, extension cylinders and control levers; every pad on the ground, both cylinders' rods still in their barrels with the boom up, a picture from the side",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_truck_cranes",
+   "code": "64723ed13d0a3054"
   },
   {
    "id": "heavy.scene",
@@ -6208,6 +6546,24 @@
    "code": "b6829c69c29a8784"
   },
   {
+   "id": "heavy.float",
+   "title": "Big machine: 100 things float on the sea beside it",
+   "since": "0.2.657",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in the water at once, then a film of 10 s built; no foam and no wet band (more than 20 things)",
+   "expected": 90,
+   "shows": "How long 100 floating things take to work out, how much room their keys take in the project, and a step of the time line with them in it",
+   "not_shown": "Rendering, foam (off for more than 20 things), your own parts as floating things",
+   "limit": 0.0,
+   "fn": "heavy_float",
+   "code": "2ed4bebe3515e4b5"
+  },
+  {
    "id": "heavy.maker_crane",
    "title": "Big machine: an overhead crane in the workshop round it follows the hall",
    "since": "0.2.622",
@@ -6224,6 +6580,24 @@
    "limit": 0.0,
    "fn": "heavy_maker_crane",
    "code": "b9fa862cd0b5cc64"
+  },
+  {
+   "id": "heavy.bg_workshop",
+   "title": "Big machine: Background: Workshop with overhead crane picked and taken away",
+   "since": "0.2.651",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "Task 0639a: beside the 3,000-part machine the background Workshop with overhead crane is picked, fitted again with nothing changed, and another background picked",
+   "expected": 60,
+   "shows": "How long one click takes in a big project: the hall, crane, doors and contents made, and taken away again",
+   "not_shown": "The 3D view's own drawing on your screen (the check runs without a window)",
+   "limit": 0.0,
+   "fn": "heavy_bg_workshop",
+   "code": "09fe7dc5b3b3ff81"
   },
   {
    "id": "heavy.crane_drag",
@@ -6602,6 +6976,24 @@
    "code": "8c466fc875f1af1f"
   },
   {
+   "id": "stress.free_way",
+   "title": "Stress model: how far a joint goes until something touches",
+   "since": "0.2.657",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "Find the limits (task 0852j) for every joint of the model that has one to find: the doors, the crane's slew, its 28 m lattice boom, the hoist, the davit – each against all other parts. Nothing is changed",
+   "expected": 10,
+   "shows": "How long the button takes on a big model: reading the parts (the window waits) and the work (it does not)",
+   "not_shown": "Find joints… itself on this model",
+   "limit": 30,
+   "fn": "stress_free_way",
+   "code": "3583e5845c5be24c"
+  },
+  {
    "id": "stress.part_show",
    "title": "Stress model: a list row shows its parts",
    "since": "0.2.404",
@@ -6804,8 +7196,10 @@
   "ACCEL_INI",
   "AIR_POCKET",
   "ATC",
+  "BALL_ENDS",
   "BODIES_A",
   "BODIES_B",
+  "CAMS",
   "CHECKS_FILE",
   "CLASH",
   "CNC_ROUND",
@@ -6823,6 +7217,7 @@
   "FLEX_AVOID",
   "FLEX_CHAINS",
   "FLEX_HOSES",
+  "FLOAT",
   "FOUR_AXIS",
   "GANTRY",
   "GCODE_FUSION",
@@ -6863,6 +7258,7 @@
   "WELDMENT",
   "WELDMENT_CAD",
   "WELDMENT_GAP",
+  "WINCH",
   "_Drop",
   "_TOUR_MAKE_WHAT",
   "_Wheel",
@@ -6910,6 +7306,7 @@
   "_xv_drag_from_window",
   "_yard_ground",
   "anim_bars",
+  "anim_key_bars",
   "anim_presets",
   "anim_xview",
   "animation_back_to_cad",
@@ -6972,6 +7369,7 @@
   "cables_lay_route",
   "cables_second_end",
   "cables_wheels_at_sea",
+  "cables_whole_winch",
   "camera_curve",
   "camera_path",
   "couplings_motor",
@@ -7005,8 +7403,12 @@
   "import_split_bodies",
   "import_up_axis",
   "joint_arrows",
+  "joints_ball_ends",
   "joints_cylinder",
   "joints_find",
+  "joints_find_left",
+  "joints_follow_curve",
+  "joints_limits",
   "joints_mechanism",
   "joints_rotate",
   "joints_show",
@@ -7018,6 +7420,7 @@
   "libraries_keep",
   "libraries_start",
   "libraries_travel_check",
+  "lifting_crawlers",
   "lifting_gear_fold",
   "lifting_gear_window",
   "lifting_ground",
@@ -7026,6 +7429,7 @@
   "lifting_hooks",
   "lifting_in_hook",
   "lifting_make",
+  "lifting_mobile_look",
   "lifting_multi_sheet",
   "lifting_multi_slider",
   "lifting_multi_window",
@@ -7037,6 +7441,7 @@
   "lifting_reeve",
   "lifting_setup",
   "lifting_sling_table",
+  "lifting_truck_cranes",
   "lifting_user_tests",
   "lifting_wrap",
   "lifting_wrap_across",
@@ -7045,6 +7450,7 @@
   "line",
   "look_modes",
   "looks_adjust",
+  "looks_condition",
   "looks_cutaway",
   "looks_finishes",
   "looks_marine",
@@ -7066,6 +7472,7 @@
   "maker_buildings",
   "maker_crane",
   "maker_doors",
+  "maker_ground_edges",
   "maker_kept",
   "maker_looks",
   "maker_mezzanine",
@@ -7097,6 +7504,7 @@
   "model_update_safe",
   "motion_doublearm",
   "motion_drawn",
+  "motion_drive",
   "motion_exploded_views",
   "motion_fade",
   "motion_flex",
@@ -7116,6 +7524,7 @@
   "motion_swivel",
   "motion_toolchange",
   "motion_track_drive",
+  "motion_track_sets",
   "motion_tracks",
   "motion_vehicles",
   "online_allow",
@@ -7157,6 +7566,7 @@
   "queue_schemes",
   "queue_time_test",
   "queue_video",
+  "queue_video_whole",
   "queue_words",
   "render_cpu",
   "render_eevee",
@@ -7165,11 +7575,14 @@
   "render_saved",
   "render_stop",
   "review",
+  "road_junctions_line",
   "roads_edit_line",
   "roads_line",
   "rules_switch",
+  "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
+  "scene_float",
   "scene_format_fit",
   "scene_hall",
   "scene_hall_floor",
@@ -7183,17 +7596,21 @@
   "scene_sales",
   "scene_sea",
   "scene_sea_detail",
+  "scene_sea_floats",
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_ship_setup",
   "scene_shots",
   "scene_shots_film",
+  "scene_showroom",
   "scene_turntable",
   "scene_vehicle_lamps",
   "scene_vessel_motion",
   "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
+  "scene_wake",
   "screen_step_line",
   "screens_line",
   "screens_pause_line",
@@ -7323,6 +7740,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -7331,6 +7750,8 @@
    "view.part_rows",
    "view.find_in",
    "joints.cylinder",
+   "joints.ball_ends",
+   "joints.follow_curve",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -7344,6 +7765,7 @@
    "cables.lay_line",
    "cables.wheels_at_sea",
    "cables.lay_route",
+   "cables.whole_winch",
    "motion.lay_window",
    "cables.grip",
    "cables.big_part",
@@ -7353,6 +7775,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -7378,6 +7801,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -7398,6 +7822,7 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.sea_detail",
@@ -7438,9 +7863,14 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.float",
+   "scene.wake",
    "scene.hall",
+   "scene.bg_workshop",
    "scene.hall_floor",
+   "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -7475,6 +7905,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",
@@ -7566,6 +7997,7 @@
    "libraries.travel_check",
    "libraries.blendkit",
    "anim.bars",
+   "anim.key_bars",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -7588,6 +8020,7 @@
    "maker.roofs",
    "maker.mezzanine",
    "maker.terrain_photo",
+   "maker.ground_edges",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
@@ -7597,6 +8030,7 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
@@ -7604,7 +8038,11 @@
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
-   "scene.vehicle_lamps"
+   "lifting.mobile_look",
+   "lifting.crawlers",
+   "looks.condition",
+   "scene.vehicle_lamps",
+   "lifting.truck_cranes"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -7640,7 +8078,9 @@
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
+   "heavy.float",
    "heavy.maker_crane",
+   "heavy.bg_workshop",
    "heavy.crane_drag"
   ],
   "ci_layout.requires": {
@@ -7648,6 +8088,9 @@
     "import.mesh"
    ],
    "joints.rotate": [
+    "import.crane"
+   ],
+   "motion.drive": [
     "import.crane"
    ],
    "render.gpu": [
@@ -7776,7 +8219,13 @@
    "heavy.move_building": [
     "heavy.import"
    ],
+   "heavy.float": [
+    "heavy.import"
+   ],
    "heavy.maker_crane": [
+    "heavy.import"
+   ],
+   "heavy.bg_workshop": [
     "heavy.import"
    ],
    "heavy.crane_drag": [
@@ -7846,6 +8295,8 @@
     "workspace.round3",
     "joints.rotate",
     "joints.find",
+    "joints.find_left",
+    "joints.limits",
     "joints.stack",
     "joints.sits_on",
     "joints.show",
@@ -7854,6 +8305,8 @@
     "view.part_rows",
     "view.find_in",
     "joints.cylinder",
+    "joints.ball_ends",
+    "joints.follow_curve",
     "joints.mechanism",
     "motion.flex",
     "motion.drawn",
@@ -7867,6 +8320,7 @@
     "cables.lay_line",
     "cables.wheels_at_sea",
     "cables.lay_route",
+    "cables.whole_winch",
     "motion.lay_window",
     "cables.grip",
     "cables.big_part",
@@ -7876,6 +8330,7 @@
     "motion.swivel",
     "motion.tracks",
     "motion.vehicles",
+    "motion.track_sets",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -7901,6 +8356,7 @@
     "motion.lead_bars",
     "motion.review",
     "motion.proposals",
+    "motion.drive",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -7921,6 +8377,7 @@
     "motion.fade",
     "motion.hover",
     "scene.sea",
+    "scene.sea_floats",
     "scene.sea_spec",
     "scene.ocean_types",
     "scene.sea_detail",
@@ -7961,9 +8418,14 @@
     "web3d.sea",
     "scene.vessel_on_type",
     "scene.vessel_work",
+    "scene.float",
+    "scene.wake",
     "scene.hall",
+    "scene.bg_workshop",
     "scene.hall_floor",
+    "scene.showroom",
     "scene.outdoor_look",
+    "scene.ship_setup",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -7998,6 +8460,7 @@
     "render.saved",
     "render.eevee",
     "queue.video",
+    "queue.video_whole",
     "video.labels",
     "video.multi_lift",
     "queue.frame_shown",
@@ -8089,6 +8552,7 @@
     "libraries.travel_check",
     "libraries.blendkit",
     "anim.bars",
+    "anim.key_bars",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -8111,6 +8575,7 @@
     "maker.roofs",
     "maker.mezzanine",
     "maker.terrain_photo",
+    "maker.ground_edges",
     "scene.plants",
     "scene.roads",
     "scene.plants_brush",
@@ -8120,6 +8585,7 @@
     "scene.screen_step",
     "scene.screens_pause",
     "scene.screens_shape",
+    "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
     "app.client_pin",
@@ -8127,7 +8593,11 @@
     "looks.words",
     "lifting.hooks",
     "lifting.in_hook",
-    "scene.vehicle_lamps"
+    "lifting.mobile_look",
+    "lifting.crawlers",
+    "looks.condition",
+    "scene.vehicle_lamps",
+    "lifting.truck_cranes"
    ],
    "heavy": [
     "heavy.scene",
@@ -8163,7 +8633,9 @@
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",
+    "heavy.float",
     "heavy.maker_crane",
+    "heavy.bg_workshop",
     "heavy.crane_drag"
    ],
    "tour": [
@@ -8188,9 +8660,11 @@
     "tour.served",
     "tour.vessel",
     "tour.vessel_type",
+    "tour.float",
     "tour.fine_sea",
     "tour.weather",
     "tour.outdoor_look",
+    "tour.ship_setup",
     "tour.weather_step",
     "tour.start_scene",
     "tour.night",
@@ -8205,10 +8679,12 @@
     "tour.maker_plan",
     "tour.maker_workshop",
     "tour.outdoor_terrain",
+    "tour.outdoor_edges",
     "tour.outdoor_photo",
     "tour.outdoor_plants",
     "tour.outdoor_plants_tab",
     "tour.roads",
+    "tour.road_junctions",
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
@@ -8218,7 +8694,9 @@
     "tour.maker_steel",
     "tour.maker_hall",
     "tour.maker_mezzanine",
+    "tour.bg_workshop",
     "tour.maker_markings",
+    "tour.showroom",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -8237,6 +8715,7 @@
     "tour.camera",
     "tour.ride_whole",
     "tour.step_bars",
+    "tour.key_bars",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
@@ -8246,6 +8725,8 @@
     "tour.explode",
     "tour.exploded_views",
     "tour.cylinder",
+    "tour.ball_ends",
+    "tour.cams",
     "tour.mechanism",
     "tour.waycover",
     "tour.waycover2",
@@ -8262,10 +8743,12 @@
     "tour.flex_kinds",
     "tour.chain_types",
     "tour.spool",
+    "tour.drum_turns",
     "tour.tracks",
     "tour.track_drive",
     "tour.vehicle_car",
     "tour.vehicle_truck",
+    "tour.track_sets",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -8274,6 +8757,7 @@
     "tour.lay_touchdown",
     "tour.lay_whole",
     "tour.vessel_work",
+    "tour.float_let_go",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -8307,6 +8791,7 @@
     "tour.lifting_plan",
     "tour.crane_setup",
     "tour.lifting_make",
+    "tour.condition",
     "tour.clash",
     "tour.sequence",
     "tour.exploded_stack",
@@ -8323,6 +8808,8 @@
     "tour.place",
     "tour.ground_lean",
     "tour.ground_upright",
+    "tour.drive",
+    "tour.drive_dots",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -8339,6 +8826,8 @@
     "tour.maker_doors",
     "tour.doors_page",
     "tour.find_joints",
+    "tour.find_joints_left",
+    "tour.joint_limits",
     "tour.operator",
     "tour.screen",
     "tour.screen_pause",
@@ -8492,6 +8981,8 @@
    "workspace.round3",
    "joints.rotate",
    "joints.find",
+   "joints.find_left",
+   "joints.limits",
    "joints.stack",
    "joints.sits_on",
    "joints.show",
@@ -8500,6 +8991,8 @@
    "view.part_rows",
    "view.find_in",
    "joints.cylinder",
+   "joints.ball_ends",
+   "joints.follow_curve",
    "joints.mechanism",
    "motion.flex",
    "motion.drawn",
@@ -8513,6 +9006,7 @@
    "cables.lay_line",
    "cables.wheels_at_sea",
    "cables.lay_route",
+   "cables.whole_winch",
    "motion.lay_window",
    "cables.grip",
    "cables.big_part",
@@ -8522,6 +9016,7 @@
    "motion.swivel",
    "motion.tracks",
    "motion.vehicles",
+   "motion.track_sets",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8547,6 +9042,7 @@
    "motion.lead_bars",
    "motion.review",
    "motion.proposals",
+   "motion.drive",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -8567,6 +9063,7 @@
    "motion.fade",
    "motion.hover",
    "scene.sea",
+   "scene.sea_floats",
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.sea_detail",
@@ -8607,9 +9104,14 @@
    "web3d.sea",
    "scene.vessel_on_type",
    "scene.vessel_work",
+   "scene.float",
+   "scene.wake",
    "scene.hall",
+   "scene.bg_workshop",
    "scene.hall_floor",
+   "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -8644,6 +9146,7 @@
    "render.saved",
    "render.eevee",
    "queue.video",
+   "queue.video_whole",
    "video.labels",
    "video.multi_lift",
    "queue.frame_shown",
@@ -8735,6 +9238,7 @@
    "libraries.travel_check",
    "libraries.blendkit",
    "anim.bars",
+   "anim.key_bars",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8757,6 +9261,7 @@
    "maker.roofs",
    "maker.mezzanine",
    "maker.terrain_photo",
+   "maker.ground_edges",
    "scene.plants",
    "scene.roads",
    "scene.plants_brush",
@@ -8766,6 +9271,7 @@
    "scene.screen_step",
    "scene.screens_pause",
    "scene.screens_shape",
+   "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
    "app.client_pin",
@@ -8773,7 +9279,11 @@
    "looks.words",
    "lifting.hooks",
    "lifting.in_hook",
-   "scene.vehicle_lamps"
+   "lifting.mobile_look",
+   "lifting.crawlers",
+   "looks.condition",
+   "scene.vehicle_lamps",
+   "lifting.truck_cranes"
   ]
  }
 }

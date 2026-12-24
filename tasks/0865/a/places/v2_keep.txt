@@ -1,0 +1,4 @@
+driven (4.0, True, [3.611, 2.054, 0.0], 10.695, 0.3)
+back (0.0, False, [0.0, 0.0, 0.0], 0.0, 0.3)
+pose Away used (0.0, False, [0.0, 0.0, 0.0], 10.695, 0.3) off 4.05437
+wheels straight/at rest after pose: (0.0, False, [0.0, 0.0, 0.0], 0.0, 0.0) roll values {'1L.roll': 0.0, '1R.roll': 0.0, '2L.roll': 0.0, '2R.roll': 0.0}

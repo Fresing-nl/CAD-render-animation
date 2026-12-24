@@ -238,7 +238,7 @@ class FRESING_OT_place_mouse(bpy.types.Operator):
 
     def _prepare(self, context) -> None:
         scene = context.scene
-        self._objs = place.movers(context)
+        self._objs = place.not_carried(place.movers(context))
         self._space = scene.fresing.place.space
         ob = place.target(context)
         self._axes = place.axes(scene, ob) if ob is not None else Matrix.Identity(3)
@@ -639,9 +639,10 @@ class FRESING_OT_remove_key(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        from . import lock
+        from . import drive_view, lock
         from .maker_roads_view import point_under
-        return (lock.keys_quiet() and context.mode == "OBJECT" and not point_under(context)   # task 0629c
+        at = drive_view.under(context)                                                      # task 0846c: a path's dot
+        return (lock.keys_quiet() and context.mode == "OBJECT" and not point_under(context) and not (at and at[2])  # 0629c
                 and getattr(context.scene, "fresing", None) is not None)
 
     def invoke(self, context, event):

@@ -27,6 +27,7 @@ from mathutils import Matrix, Vector
 
 from ..core import instructions as I
 from ..core import instructions_sheet as S
+from ..core import picture_file
 from . import build, logic, xviews
 
 CAMERA = "FR instructions camera"
@@ -404,6 +405,8 @@ def _setup(scene, quality: str, size: tuple) -> None:
     r.pixel_aspect_x = r.pixel_aspect_y = 1.0
     world.apply(scene, s)
     section.sync_for_render(scene)
+    from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
+    ground_pieces.sync_for_render(scene)
     im = r.image_settings
     try:
         im.media_type = "IMAGE"
@@ -425,13 +428,21 @@ def _render(scene, path: str) -> tuple:
     tmp = path + ".tmp.png"
     scene.render.filepath = tmp
     bpy.ops.render.render(write_still=True, scene=scene.name)
-    img = bpy.data.images.load(tmp, check_existing=False)
     try:
-        w, h = img.size
-        px = np.empty(w * h * 4, np.float32)
-        img.pixels.foreach_get(px)
+        picture_file.when_free(picture_file.check, tmp)       # task 0849: Blender says nothing when the disk is full
+        img = bpy.data.images.load(tmp, check_existing=False)
+        try:
+            w, h = img.size
+            px = np.empty(w * h * 4, np.float32)
+            img.pixels.foreach_get(px)
+        finally:
+            bpy.data.images.remove(img)
+    except picture_file.Broken as exc:
+        from . import queue
+        full = queue.full_or(exc, os.path.dirname(path))
+        raise full from exc
     finally:
-        bpy.data.images.remove(img)
+        picture_file._remove(tmp)
     px = px.reshape(h, w, 4)
     if scene.render.film_transparent:
         bg = (tuple(render.linear_to_srgb(c) for c in s.background_color[:3]) if s.background == "COLOR"
@@ -439,9 +450,7 @@ def _render(scene, path: str) -> tuple:
         a = px[..., 3:4]
         px[..., :3] = px[..., :3] * a + np.asarray(bg, np.float32) * (1.0 - a)
     px[..., 3] = 1.0
-    with open(path, "wb") as fh:
-        fh.write(LP.png_bytes(px))
-    os.remove(tmp)
+    picture_file.write_whole(path, LP.png_bytes(px))
     rgb = (np.clip(px[::-1, :, :3], 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
     return rgb.tobytes(), w, h
 
@@ -525,7 +534,13 @@ def run(scene, opts: dict, out_dir: str, progress=None, should_stop=None):
             yield k + 1, total
     progress(96.0, "Writing the PDF")
     pdf_path = os.path.join(out_dir, stem + ".pdf")
-    S.write(pdf_path, steps, bill, info, opts.get("paper") or "A4", per_page)
+    try:
+        S.write(pdf_path, steps, bill, info, opts.get("paper") or "A4", per_page)
+    except picture_file.Held:                         # task 0849: open in a reader – the pictures took long: both are kept
+        from . import queue
+        queue.NAME_NOTE.append(f"{os.path.basename(pdf_path)} is open in another program")
+        pdf_path = picture_file.free_name(pdf_path)
+        S.write(pdf_path, steps, bill, info, opts.get("paper") or "A4", per_page)
     LAST.clear()
     LAST.update({"path": pdf_path, "folder": folder, "steps": len(steps), "pictures": len(files), "files": files,
                  "seconds": time.perf_counter() - t0, "read_s": rd.seconds, "pieces": len(rd.by),

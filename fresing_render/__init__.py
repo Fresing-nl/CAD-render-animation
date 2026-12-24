@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.650"
+__version__ = "0.2.662"
 
 _modules = []
 
@@ -173,6 +173,10 @@ def register():
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import ops_ground_drag
     ops_ground_drag.register()               # task 0797: press on a selected machine or prop and drag it over the ground
+    from .blender import drive, drive_dots, drive_view
+    drive.register()                         # task 0846c: the kinds of vehicles, a load forgets what was worked out
+    drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
+    drive_dots.register()                    # … the drives' own lines and dots
     from .blender import xview_trails
     xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
@@ -210,6 +214,8 @@ def register():
     liquid_lab.register()                    # task 0347: the liquid's six checks (test tour)
     from .blender import sea_detail
     sea_detail.register()                    # task 0404: the finer sea follows its bake at load
+    from .blender import wake
+    wake.register()                          # task 0838b: a film's wake map, made again where the cache lacks it
     linkages.register()
     clash.register()
     from .blender import finishes
@@ -231,6 +237,8 @@ def register():
     pattern.register()                       # task 0798: light copies follow their original when it is moved
     ui_pattern.register()                    # task 0798: the outlines while Pattern… is open
     vessel_motion.register()
+    from .blender import floaters                # task 0840b
+    floaters.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
     from .blender import paths
@@ -289,10 +297,16 @@ def register():
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
+    from .blender import place_fetch
+    place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
     from .blender import auto_joints
     auto_joints.register()                   # task 0754: another project or an undo ends the proposals shown
+    from .blender import free_way
+    free_way.register()                      # task 0852j: an open project forgets what the last one found
     from .blender import vehicle_rig
     vehicle_rig.register()                   # task 0847a: what was read of a vehicle is dropped on load / undo
+    from .blender import track_ride
+    track_ride.register()                    # task 0868a: machines on track sets hook into drives along a path
     from .blender import review_things
     review_things.register()                 # task 0776: lasting ids given at save, put back after an undo
     from .blender import review_try
@@ -437,6 +451,12 @@ def unregister():
     from .blender import maker_terrain, maker_map, maker_scatter
     from .blender import auto_joints
     auto_joints.unregister()                 # task 0754
+    from .blender import free_way
+    free_way.unregister()                    # task 0852j
+    from .blender import track_ride
+    track_ride.unregister()                  # task 0868a
+    from .blender import place_fetch
+    place_fetch.unregister()                 # task 0863b: a fetch under way ends
     from .blender import vehicle_rig
     vehicle_rig.unregister()                 # task 0847a
     from .blender import review_things
@@ -491,6 +511,8 @@ def unregister():
     flex.unregister()
     from .blender import vessel_motion
     vessel_motion.unregister()
+    from .blender import floaters
+    floaters.unregister()
     clash.unregister()
     from .blender import web3d
     web3d.unregister()
@@ -502,6 +524,8 @@ def unregister():
     linkages.unregister()
     from .blender import sea_detail
     sea_detail.unregister()
+    from .blender import wake
+    wake.unregister()
     from .blender import liquid_lab
     liquid_lab.unregister()
     from .blender import liquid
@@ -537,6 +561,10 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import drive, drive_dots, drive_view
+    drive_dots.unregister()                  # task 0846c
+    drive_view.unregister()
+    drive.unregister()
     from .blender import xviews
     xviews.unregister()                      # task 0480c
     from .blender import xview_trails

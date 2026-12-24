@@ -199,6 +199,8 @@ gain more. Not worth a build now.
 
 ### Choices for the owner
 
+**Picked 23 Dec 2026: 1 ★, 2 list B, 4 ★.** 3 (the card) after the measurement on the work PC (0876a). 5: later ★ until he says otherwise. Build: 0878.
+
 1. **Route:** our own ★ · Flamenco.
 2. **Start with:** A ~€3,460 · **B ~€5,620 ★** · C ~€7,940 – after 0788 says how many cores the tests really use.
 3. **Card for the private renders:** used 3080, 10 GB (as in list B) · new 5070 Ti, 16 GB ★ (B becomes ~€6,590) · used 3090, 24 GB (B becomes ~€6,690) – after the measurement on

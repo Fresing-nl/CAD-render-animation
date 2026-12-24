@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import Kind
+from . import STATE, Kind, OnTimeLine
 
 
 def label(b) -> str:
@@ -41,6 +41,9 @@ def add(context, a, b) -> None:
     vessel_work.step_init(context.scene, a, b)
 
 
+TIME_LINE = OnTimeLine(STATE, ("vessel",))
+
 KINDS = (Kind("VESSEL", 14, "Vessel at work", "Changes what the vessel does over the step: sail ahead, push sideways on "
               "its thrusters, turn, or lie still. The propellers, the wake and the thrusters' jets follow (5 Scene & "
-              "Render > Vessel at work)", "MOD_OCEAN", label_of=label, bake=bake, draw=draw, add=add),)
+              "Render > Vessel at work)", "MOD_OCEAN", label_of=label, bake=bake, draw=draw, add=add,
+              time_line=TIME_LINE),)

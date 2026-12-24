@@ -469,13 +469,12 @@ def copy_finishing(src, dst) -> list:
 
 def length_text(a) -> str:
     """'31 s with title and end card' - the length of the whole video, cards included (task 0451)."""
-    body = animation.length_seconds(a)
-    cards = [(n, sec) for n, on, sec in (("title", a.fin_title_on, a.fin_title_seconds),
-                                         ("end", a.fin_end_on, a.fin_end_seconds)) if on]
-    total = body + sum(sec for _, sec in cards)
+    from . import video
+    cards = [n for n, on in (("title", a.fin_title_on), ("end", a.fin_end_on)) if on and a.video == "MP4"]
+    total = video.film_length(a)[0]
     if not cards:
         return f"{total:.0f} s"
-    names = " and ".join(n for n, _ in cards)
+    names = " and ".join(cards)
     return f"{total:.0f} s with {names} card"
 
 
@@ -589,8 +588,8 @@ def make(scene) -> dict:
     a[SIG] = _sig(a)
     s.animations_index = list(s.animations).index(a)
     info["animation"] = a
-    info["seconds"] = animation.length_seconds(a) + (CARD_S if a.fin_title_on else 0.0) + \
-        (CARD_S if a.fin_end_on else 0.0)
+    from . import video
+    info["seconds"] = video.film_length(a)[0]
     return info
 
 

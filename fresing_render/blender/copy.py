@@ -212,12 +212,17 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
                 changed = True
     from . import vehicle_rig               # task 0847a: a vehicle whose parts are all in the copy, with its Steer
     out["_rigs"] = vehicle_rig.for_copy(scene, names, j_in, left, onto)
+    from . import track_ride                # task 0868a: a machine on track sets whose parts are all in the copy
+    out["_machines"] = track_ride.for_copy(scene, names, j_in, left, onto)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
         # (a cable read again couples it; "onto" keeps the coupling to the same leader)
         if j.follows and j.follows not in j_in and j.follows not in remade_j and not onto:
             left.append(f"Joint '{name}' follows '{j.follows}', which is not in the copy: its copy moves by itself")
+        elif j.follows and j.follows2 and j.follows2 not in j_in and not onto:              # task 0857b
+            left.append(f"Joint '{name}' also follows '{j.follows2}', which is not in the copy: its copy follows only "
+                        f"'{j.follows}'")
     # cylinders: barrel, rod, stages and both pins' parts in the copy
     cyl = []
     for c in s.cylinders:
@@ -228,7 +233,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
         if parts and all(o.name in names for o in parts) and all(_inside(o, names) for o in carriers):
             cyl.append(c.name)
         elif any(o.name in names for o in parts) or any(_inside(o, names) for o in carriers):
-            left.append(f"Cylinder '{c.name}' has a part or pin outside the copy: not copied")
+            left.append(f"{'Rod' if c.one_part else 'Cylinder'} '{c.name}' has a part or "
+                        f"{'ball end' if c.ends == 'BALLS' else 'pin'} outside the copy: not copied")
     out["_cylinders"] = cyl
     mech = []
     for m in s.mechanisms:
@@ -250,6 +256,9 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
         elif any(n in j_in for n in secs):
             left.append(f"Way cover '{w.name}': its axis or some sections are outside the copy: not copied")
     out["_covers"] = covers
+    for it in getattr(s, "drives", ()):          # task 0846c
+        if it.thing is not None and it.thing.name in names:
+            left.append(f"Drive '{it.name}' is not copied: the copy stands still – draw it a path of its own")
     flex = []
     for i, it in enumerate(s.flex):
         parts = [it.part] if (it.kind == "HOSE" or it.made_links) else _refs(it.links)
@@ -313,7 +322,7 @@ def plan(scene, objs) -> dict:
     """What a paste of ``objs`` makes: per copy its name, parts and set-up, and the lines of what is left out."""
     tree = logic.cached_tree(scene)                # task 0488a: the kept part tree (no walk of the whole scene)
     out = {"copies": [], "left": [], "parts": 0, "joints": 0, "cylinders": 0, "mechanisms": 0, "way_covers": 0,
-           "hoses": 0, "labels": 0, "welds": 0, "cables": 0, "drums": 0, "vehicles": 0}
+           "hoses": 0, "labels": 0, "welds": 0, "cables": 0, "drums": 0, "vehicles": 0, "machines": 0}
     for g in groups(scene, objs):
         objs_in = _objects(scene, g, tree)
         names = {o.name for o in objs_in}
@@ -338,7 +347,8 @@ def plan(scene, objs) -> dict:
         out["parts"] += one["parts"]
         for k, key in (("joints", "_joints"), ("cylinders", "_cylinders"), ("mechanisms", "_mechanisms"),
                        ("way_covers", "_covers"), ("hoses", "_flex"), ("labels", "_labels"), ("welds", "_welds"),
-                       ("cables", "_cables"), ("drums", "_spools"), ("vehicles", "_rigs")):
+                       ("cables", "_cables"), ("drums", "_spools"), ("vehicles", "_rigs"),
+                       ("machines", "_machines")):
             out[k] += len(one[key])
     return out
 
@@ -349,7 +359,8 @@ def summary(p: dict, short: bool = False) -> list:
     bits = [plural(p.get("parts", 0), "part")]
     for key, word in (("joints", "joint"), ("cylinders", "cylinder"), ("mechanisms", "mechanism"),
                       ("way_covers", "way cover"), ("hoses", "hose"), ("labels", "label"), ("welds", "weld"),
-                      ("cables", "cable"), ("drums", "drum"), ("vehicles", "vehicle on its wheels")):
+                      ("cables", "cable"), ("drums", "drum"), ("vehicles", "vehicle on its wheels"),
+                      ("machines", "machine on track sets")):
         n = int(p.get(key, 0) or 0)
         if n:
             bits.append(plural(n, word))
@@ -553,6 +564,12 @@ def _joint_specs(scene, one, uids, taken=None) -> tuple:
             else:
                 sp["follows"] = ""
                 sp["table_owner"], sp["table"] = "", None
+        if sp.get("more"):                       # task 0857b: a curve, a second leader, a stop
+            sp["more"] = more = dict(sp["more"])
+            if not sp.get("follows"):
+                sp["more"] = {"hold": True} if more.get("hold") else {}
+            elif more.get("follows2"):
+                more["follows2"] = names_j.get(more["follows2"], "")
         if sp.get("follows") and sp.get("table_owner") and sp.get("table"):
             sp["table_owner"] = next_name(sp["table_owner"], ())     # its own owner: the original's never rewrites it
         tags = dict(sp.get("tags") or {})
@@ -587,7 +604,7 @@ def paste(scene, objs, at=None, places=None) -> dict:
         raise RuntimeError(f"the paste failed ({exc or type(exc).__name__}); nothing was added") from exc
 
 
-_REFS = ("_obs", "_root_ob", "_top_obs", "_copies", "_top", "_by_uid", "_csrc", "_worlds", "_jspecs", "_cspecs",
+_REFS = ("_held", "_obs", "_root_ob", "_top_obs", "_copies", "_top", "_by_uid", "_csrc", "_worlds", "_jspecs", "_cspecs",
          "_mspecs", "_uids", "_place")
 
 
@@ -628,6 +645,7 @@ def _snapshot(scene, p) -> dict:
             "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
+            "machines": len(s.track_rides),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
@@ -652,7 +670,8 @@ def _roll_back(scene, before: dict, local=None) -> None:
     for i in reversed(range(before["flex"], len(s.flex))):
         flex.remove(scene, i)
     for coll, n in ((s.callouts, before["callouts"]), (s.waycovers, before["waycovers"]),
-                    (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs)))):
+                    (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
+                    (s.track_rides, before.get("machines", len(s.track_rides)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -700,7 +719,7 @@ def _replicate(p: dict) -> bool:
         return False
     p["copies"] = [dict(one, _place=D) for D in places for one in p["copies"]]
     for k in ("parts", "joints", "cylinders", "mechanisms", "way_covers", "hoses", "labels", "welds", "cables",
-              "drums", "vehicles"):
+              "drums", "vehicles", "machines"):
         p[k] *= len(places)
     return True
 
@@ -760,7 +779,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
 
     Task 0551c, the big-model rule: everything after step 1 works on the copied objects only – one map from the
     originals to their copies, the sorting into groups and the looks on the copies' parts alone."""
-    from . import animation, cylinders, flex, linkages, sequence, vessel_motion, welds
+    from . import animation, cylinders, flex, linkages, parts, sequence, vessel_motion, welds
     src = scene if src is None else src
     s = scene.fresing
     sequence.end_preview(scene)
@@ -826,6 +845,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             one["copy_root"] = top.name
             one["name"] = name
             one["_map"] = {n: c.name for n, c in copies.items()}
+            one["_held"] = parts.hold_of(root) if one["whole"] else None      # task 0859a: fixed to a part of a machine
             one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
             p["roots"].append(top.name)
             p["names"].append(name)
@@ -858,6 +878,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if one.get("_rigs"):        # task 0847a
                     from . import vehicle_rig
                     vehicle_rig.copy_to(scene, one["_rigs"], one["_uids"], one["_by_uid"], one["names_j"])
+                if one.get("_machines"):    # task 0868a
+                    from . import track_ride
+                    track_ride.copy_to(scene, one["_machines"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:
@@ -886,6 +909,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 lo, hi = boxes[top.name]
                 boxes[top.name] = (lo + D.translation, hi + D.translation)
         build.set_mat(top, build.PROP_REST_BASIS, top.matrix_basis)
+    parts.held_copies(scene, p["copies"])   # task 0859a: copied with the machine it is fixed to: on that one's copy
     if batch:
         place._after(scene)
     # 5. cables and drums (task 0374): read again on the copied parts once the copy stands beside the original (the

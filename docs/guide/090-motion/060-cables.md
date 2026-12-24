@@ -26,7 +26,8 @@ you see it move. (A hose that hangs and bends is the other panel: **Hoses and dr
 
 1. In 4 Motion > **Cables and paths**, press **Draw cable route**.
 2. Click where the cable **starts**: a winch drum or a carousel (the cable starts wrapped on it, from where you click),
-   or a point on a part.
+   or a point on a part. Is the wire on the drum a part of its own, click that wire: [the whole drum turns with
+   it](#drum-turns), flanges and shaft too.
 3. Click each **sheave, roller or chute** it runs over, in order, on the side the cable passes (click the groove or
    the barrel; the flat end of a roller or sheave counts as that roller, on the side you click). Click the same part
    again and the cable passes on its other side. A **tensioner** (a part named like one, its tracks not added yet):
@@ -70,8 +71,10 @@ part the cable is fixed on (a carriage, a handler that carries the cable's end),
 
 **A cable carried by a moving part.** A cable clamped on a carriage, a handler or a quadrant that moves lies still on
 it, but it is dragged over the rollers and sheaves it passes on the deck: they turn at the speed the cable slides over
-them (Build & play writes their turn frame by frame). A roller that rides along with the carriage, under a cable that
-does not slide on it, stands still. **Stop** (Clear keys) puts the rollers back on the cable's speed.
+them (Build & play writes their turn frame by frame). Pay out while it is dragged, or later in the same animation, and
+they turn by what really runs over them at each moment: 3 m of drag turns a roller by 3 m of cable, whatever comes
+after. A roller that rides along with the carriage, under a cable that does not slide on it, stands still; so does the
+sheave on a trolley that travels with its load. **Stop** (Clear keys) puts the rollers back on the cable's speed.
 
 The app reads the middle line of the cable and its diameter, finds where the cable bends, the sheaves it goes
 round, the rollers it rests on (a pair of V rollers too) and the chutes it slides over. A stretch that is neither
@@ -144,7 +147,8 @@ stations in a list, from the carousel to the seabed.
 5. Press **Make the cable**. You get one cable, as if you had clicked it with Draw cable route; **Ctrl+Z** takes it back.
 
 Under the list, with a row picked: **▲ ▼** move it, **Remove** takes it out, **Other side** lets the cable pass on the
-part's other side, **Show in the view** zooms to it.
+part's other side, **Show in the view** zooms to it. A roller you take out that the cable still lies on comes back when
+you press **Make the cable** or **Update the cable**; a line under the list says so.
 
 **The check** is always in view, in one sentence:
 
@@ -156,7 +160,8 @@ part's other side, **Show in the view** zooms to it.
 
 <img class="panel" src="img/lay_window_fault.png" alt="A tensioner is missing: the two rows the fault lies between are red, a button adds it">
 
-**Route** is the cable's length along the line, **on the reel** what the coil in the carousel holds; a warning sign
+**Route** is the cable's length along the line, from where it comes off its reel (the same before and after
+**Make the cable**), **on the reel** what the coil in the carousel holds; a warning sign
 there means the coil is too short. The **Pull** at the stations shows once the cable is made.
 
 To change a cable later, pick it at the top under **Cable** – also one you drew by clicking –, change the list and press
@@ -316,7 +321,7 @@ beside it.
   for a guide that stands still.
 - **Start on** / **End on**: the part each end of the cable is fixed to. Pick another part with the **pipette**
   button; the small **×** next to it makes the end a **free end** again, which stays with the last thing the
-  cable touches. How far the cable runs straight on before the first or after the last thing is in the fold
+  cable touches – a sheave, a chute or a plain roller: move the machine and the end comes along. Its line says which. How far the cable runs straight on before the first or after the last thing is in the fold
   **More** (**Free at start**, **Free at end**).
 - In **More**: **Diameter** (the cable lies higher or lower on its rollers when you change it), **Min. bend
   (MBR)** and **Runs the other way**.

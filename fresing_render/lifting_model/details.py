@@ -382,7 +382,7 @@ def cab(length: float, width: float, height: float, color=None, door: float = 1.
     sx, z0 = 0.34 * L, t
     sw, sd, sh = min(0.42 * W, 520.0), min(0.32 * L, 520.0), min(0.27 * H, 460.0)
     k = 0.12 * sd
-    seat = g.fuse(g.cyl(0.16 * sd, sh - 0.55 * k, (sx, 0, z0)), g.cyl(0.36 * sd, 0.22 * k, (sx, 0, z0)),
+    seat = g.fuse(g.cyl(0.16 * sd, sh - 0.55 * k, (sx, 0, z0)), g.cyl(min(0.36 * sd, 0.48 * sw), 0.22 * k, (sx, 0, z0)),
                   across(rounded([(sx - 0.5 * sd, z0 + sh - k), (sx + 0.5 * sd, z0 + sh - 0.8 * k), (sx + 0.5 * sd, z0 + sh + 0.4 * k),
                                   (sx - 0.5 * sd, z0 + sh + 0.2 * k)], 0.4 * k), -sw / 2, sw / 2),
                   across(rounded([(sx - 0.55 * sd, z0 + sh - 0.6 * k), (sx - 0.30 * sd, z0 + sh - 0.6 * k),

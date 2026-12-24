@@ -231,11 +231,13 @@ def broken(scene, item) -> str:
     """'' when the cable can be drawn, else what is missing (plain words, for a list row)."""
     if not _alive(scene, item.part):
         return "its part is gone" if item.part_uid else "no path yet: use 'From CAD cable'"
+    again = "draw the cable again or take it out of the list" if item.drawn else "use 'From CAD cable' again"
     for c in _wheels(item):
         if not _alive(scene, c.carrier):
-            return f"what '{c.name}' sat on is gone: use 'From CAD cable' again"
+            return f"what '{c.name}' sat on is gone: {again}"
     if not _alive(scene, item.a_part) or (item.b_kind != "SEA" and not _alive(scene, item.b_part)):
-        return "the part an end sat on is gone: use 'From CAD cable' again"
+        return "the part an end sat on is gone: " + ("pick another part for that end or draw the cable again" if
+                                                     item.drawn else again)
     return ""
 
 
@@ -689,6 +691,80 @@ def _make_joints(scene, item, rows: list, memo: dict) -> None:
                 d["carrier"] = j.frame
 
 
+def _starts_on_drum(item, geo: dict) -> None:
+    """Task 0845b: a drawn cable that leaves its drum after a few degrees was read as a touch on the drum and a bend in
+    the air right on it (its layers then left at 90°, its speed was the wire's skin's). The bend whose arc lies on the
+    first part is that part's: one sheave the cable starts on."""
+    rows = geo["rows"]
+    if not item.drawn or not rows:
+        return
+    first = rows[0]
+    if not geo["on0"] and first["kind"] == "SHEAVE" and first["full"]:
+        # (its start read as a point fixed beside the drum: the cable starts on it – where it lies says so)
+        rel = geo["start"] - first["centre"]
+        rho = float(np.linalg.norm(rel - first["axis"] * float(rel @ first["axis"])))
+        geo["on0"] = abs(rho - first["radius"]) < 0.25 * geo["diameter"]
+    if not geo["on0"] or len(rows) < 2:
+        return
+    k = next((i for i, d in enumerate(rows) if d["kind"] == "BEND"), -1)
+    on = rows[:k]
+    if k < 1 or any(d["kind"] != "ROLLER" or d["part"] != on[0]["part"] or not d["full"] for d in on):
+        return
+    drum, bend, start = on[0], rows[k], geo["start"]
+    rel = start - drum["centre"]
+    rho = float(np.linalg.norm(rel - drum["axis"] * float(rel @ drum["axis"])))
+    if abs(float(drum["axis"] @ bend["axis"])) < 0.98 or bend["wrap"] > math.radians(30.0) or \
+            abs(rho - drum["radius"]) > 0.25 * geo["diameter"] or bend["s"] > drum["radius"]:
+        return
+    same = 1 if float(drum["axis"] @ bend["axis"]) > 0.0 else -1
+    drum.update(kind="SHEAVE", side=int(bend["side"]) * same, wrap=float(bend["wrap"]), s=float(bend["s"]))
+    del rows[1:k + 1]
+    bends = 0
+    for d in rows:
+        if d["kind"] == "BEND":
+            bends += 1
+            d["name"] = f"Bend {bends}"
+
+
+def _whole_winch(scene, item, geo: dict) -> list:
+    """Task 0845b: a cable drawn from a drum turns the whole drum, not the clicked part alone (often the wire wound on
+    it, a part of its own): ``winch.look`` finds barrel, flanges and shaft on the same axis, ``winch.take`` gives them
+    one joint – the drum's own when it has one. Fills the first row; returns notes. Left to ``_make_joints`` when only
+    the clicked part turns, on a carousel, and when the row has its joint already (read again)."""
+    from . import winch
+    d = geo["rows"][0] if geo["rows"] else None
+    if d is None or not item.drawn or not geo["on0"] or d["kind"] not in TURNING or d.get("part") is None or \
+            d.get("joint") or abs(float(d["axis"][2])) > CAROUSEL_UP:
+        return []
+    memo, part, names = geo["memo"], d["part"], _joint_names(scene)
+    found = winch.look(scene, part, d["centre"], d["axis"], lambda ob: _cad(ob, memo))
+
+    def turning(ob) -> str:
+        return _own_joint(scene, ob, d["centre"], d["axis"], d["radius"], memo, names)
+    name, members, gone, geo["undo"], notes = winch.take(scene, part, found, turning, item.name)
+    geo["gone"] = gone
+    if name:
+        memo.clear()
+        j = joints.find(scene, name)
+        mine = j.motion.get(TAG) == item.name
+        d["joint"], d["made"] = name, mine
+        d["coupled"] = mine
+        return notes
+    if members == [part]:
+        return notes
+    base = winch.name_of(found.barrel or part)
+    try:
+        j = joints.create(scene, "ROTATE", members, Vector(d["centre"]), Vector(d["axis"]),
+                          name=joints.unique_name(scene, f"{base} turn"))
+    except RuntimeError as exc:                 # (a part of it another joint, a cylinder or a mechanism moves)
+        return notes + [f"Only '{winch.name_of(part)}' turns, not the whole drum: {exc}"]
+    j.motion[TAG] = item.name
+    memo.clear()
+    d["joint"], d["made"], d["coupled"] = j.name, True, True
+    parts = winch.turns_with(scene, j)
+    return notes + ([f"{winch.names_text(parts)} turn as one with joint '{j.name}'"] if len(parts) > 1 else [])
+
+
 def _joint_axis(c, j, memo: dict) -> tuple:
     """(the contact's axis, the joint's axis), both in the CAD pose (world)."""
     a = _unit(_cad(c.carrier, memo)[:3, :3] @ np.array(c.axis, dtype=float))
@@ -1118,9 +1194,25 @@ def _start_was(item):
     return (_cad(slots[a].carrier, {}) @ np.r_[np.array(item.a_point, dtype=float), 1.0])[:3]
 
 
+def last_touched(contacts, first: bool = False):
+    """What a free end stays with (task 0835d): the last wheel or chute the cable bends round, else – it only lies on
+    rollers – the last of those (``first``: the first, for the cable's start); None: it touches nothing."""
+    for kinds in (SHAPING, ("ROLLER", "GRIP")):
+        some = [c for c in contacts if c.kind in kinds and c.carrier is not None]
+        if some:
+            return some[0 if first else -1]
+    return None
+
+
+def _free_with(item, first: bool):
+    """The object a free end of ``item`` goes with: ``last_touched``'s carrier, else the part's place in the tree."""
+    c = last_touched(item.contacts, first)
+    return c.carrier if c is not None else flex._stay_part(item.part)
+
+
 def _ends(scene, item, part, geo: dict, keep_user: bool) -> None:
     """The two ends: on its first / last wheel (a drum), on the part it touches, or a free end that stays with
-    the nearest bend's carrier."""
+    the last thing the cable touches (its nearest bend, else its nearest roller: ``last_touched``)."""
     radius = 0.5 * geo["diameter"]
     near, memo = geo["near"], geo["memo"]
     wheels = [d for d in geo["rows"] if d["kind"] in SHAPING]
@@ -1142,7 +1234,8 @@ def _ends(scene, item, part, geo: dict, keep_user: bool) -> None:
                 ob, _dist = near.touching(point[None], radius + 0.002, but=but)
             kind, free = "FIXED", ob is None
             if ob is None:
-                ob = wheels[k]["carrier"] if wheels else flex._stay_part(part)
+                rollers = [d for d in geo["rows"] if d["kind"] in ("ROLLER", "GRIP")]       # (task 0835d)
+                ob = (wheels or rollers)[k]["carrier"] if wheels or rollers else flex._stay_part(part)
         with _quiet(item):
             setattr(item, key + "_kind", kind)
             setattr(item, key + "_part", ob)
@@ -1394,6 +1487,7 @@ def read_cad(scene, item, part, update: bool = False, starts=None) -> list[str]:
         from . import paths_sea as _sea
         if _spool.wants_flip(scene, item, geo["line"]) or _sea.wants_flip(scene, item, geo["line"]):
             _flip_rows(geo)                     # it starts on its spool (0080) / it ends in the sea (0081)
+        _starts_on_drum(item, geo)
         snap = _snapshot(item)
         old_part = item.part if _alive(scene, item.part) else None
         same = old_part == part
@@ -1402,6 +1496,8 @@ def read_cad(scene, item, part, update: bool = False, starts=None) -> list[str]:
         before = {j.name for j in scene.fresing.joints}
         try:
             memo = geo["memo"]
+            whole = _whole_winch(scene, item, geo)      # task 0845b: drum, flanges and wire turn as one
+            item = _cable(scene, name)
             _make_joints(scene, item, geo["rows"], memo)
             item = _cable(scene, name)
             for d in geo["rows"]:
@@ -1438,10 +1534,13 @@ def read_cad(scene, item, part, update: bool = False, starts=None) -> list[str]:
         except Exception:
             item = _cable(scene, name)
             _remove_joints(scene, [j.name for j in scene.fresing.joints if j.name not in before])
+            if geo.get("undo") is not None:
+                geo["undo"].back(scene)
             _restore(_cable(scene, name), snap)
             raise
         if old_part is not None and not same:
             _strip(scene, item, old_part)
+        left += [geo["gone"]] if geo.get("gone") else []
         _remove_joints(scene, [n for n in dict.fromkeys(left) if n not in {c.joint for c in item.contacts}])
         _couple(scene, _cable(scene, name))
         item = _cable(scene, name)
@@ -1450,7 +1549,7 @@ def read_cad(scene, item, part, update: bool = False, starts=None) -> list[str]:
         _pay_driver(scene, item)
         with _quiet(item):
             item.moving = _can_move(item)
-        notes = _summary(scene, item, geo)
+        notes = _summary(scene, item, geo) + whole
     finally:
         _STATE["busy"] -= 1
     forget()
@@ -1515,6 +1614,8 @@ def _turned(p, centre, axis, angle: float) -> np.ndarray:
     return centre + v * c + np.cross(k, v) * s + k * float(k @ v) * (1.0 - c)
 
 
+START_WRAP = math.radians(15.0)         # task 0845b: a drawn cable lies on its drum at least this far: a wire clicked near
+#                                         where it leaves (4° of wrap) was read back as a bend in the air beside the drum
 BACK = (0.0, math.radians(10.0), math.radians(25.0))   # task 0532b: a start on a drum turned back this far (F3)
 
 
@@ -1570,6 +1671,12 @@ def _route(start, wheels: list, end, on_drum: bool, grips=None) -> tuple:
         if wheels[0]["flip"]:
             good = good[::-1]
     r, t, a = good[0]
+    if on_drum and float(r.wrap[0]) < START_WRAP:       # (it must be seen to lie on the drum: see START_WRAP)
+        w0 = wheels[0]
+        a2 = _turned(a, w0["centre"], w0["axis"], -t[0] * (START_WRAP - float(r.wrap[0])))
+        r2 = solve(t, a2)
+        if r2.ok and float(r2.wrap[0]) < math.pi:
+            return r2, t, a2
     return r, t, a
 
 
@@ -2326,8 +2433,7 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
             try:
                 sp = _spool.add(scene, kind, spool_part, iname, coil=coil)
             except Exception as exc:            # noqa: BLE001 - the cable stays; the drum turns with it as a wheel
-                notes.append(f"'{_part_name(rows[0]['part'])}' turns with the cable; its layers could not be set "
-                             f"up ({exc}): add it in 4 Motion > Drums and carousels")
+                notes.append(_spool.no_layers(scene, rows[0]["part"], exc))
             else:
                 notes += _spool_followers(scene, sp, iname)
         # task 0532d: drawn again on its spool – the joint at the cable's start, and the bend notes with the
@@ -2340,6 +2446,19 @@ def draw_cable(scene, start: dict, wheels: list, end: dict | None = None, name: 
         except Exception as exc:                # noqa: BLE001 - the cable stands; its joint stays where it was made
             print("Fresing Render: the cable's joint not placed:", exc)
     return find(scene, iname), notes
+
+
+def ask_what_turns(context, item) -> bool:
+    """Task 0845b: a cable was just drawn from a drum whose joint the app made: asks what the app is not sure of."""
+    from . import ops_winch, spool as _spool
+    scene = context.scene
+    sp = _spool.of_cable(scene, item)
+    if sp is not None:
+        name = sp.joint if sp.made_joint and sp.kind == "DRUM" else ""
+    else:
+        first = item.contacts[0] if len(item.contacts) and item.a_kind == "WHEEL" else None
+        name = first.joint if first is not None and first.made_joint else ""
+    return bool(name) and ops_winch.ask_later(context, name)
 
 
 def _carousel_joint(scene, row: dict) -> str:
@@ -4740,15 +4859,16 @@ def _fit_wheel(scene, item, row: dict, hit_dir, memo: dict):
 
 
 def _reseat_ends(scene, item, memo: dict) -> None:
-    """An end that starts on its first wheel, or a free end, stays with the wheel that is first (last) now."""
+    """An end that starts on its first wheel, or a free end, stays with the wheel (else the roller) that is first (last)
+    now."""
     wheels = _wheels(item)
-    for key, k in (("a", 0), ("b", -1)):
+    for key in ("a", "b"):
         kind, free = getattr(item, key + "_kind"), getattr(item, key + "_free_end")
         ob = getattr(item, key + "_part")
         if kind == "WHEEL" and not wheels:
-            want, kind = flex._stay_part(item.part), "FIXED"
+            want, kind = _free_with(item, key == "a"), "FIXED"
         elif kind == "WHEEL" or free:
-            want = wheels[k].carrier if wheels else flex._stay_part(item.part)
+            want = _free_with(item, key == "a")
         else:
             continue
         if want == ob and kind == getattr(item, key + "_kind"):
@@ -4936,14 +5056,13 @@ def set_reaches_later(scene, item, index: int, on: bool) -> str:
 
 def set_end(scene, item, end: str, ob=None) -> None:
     """End "A" (the start) or "B" stays with the part ``ob`` from now on, where it is now; None: a free end again
-    (it stays with the nearest bend). Raises PathError."""
+    (it stays with the last thing the cable touches: ``last_touched``). Raises PathError."""
     key = end.lower()
     if key not in ("a", "b"):
         raise PathError("Pick end A or end B.")
     if not _usable(scene, item):
         raise PathError("This cable is switched off: tick it in the list first." if (item.part is not None
                         and not item.enabled) else "This cable has no path yet: use 'From CAD cable' first.")
-    wheels = _wheels(item)
     if ob is not None and (ob.get(build.PROP_KIND) not in build.MODEL_KINDS or ob == item.part):
         raise PathError(f"'{_part_name(ob)}' is not a part of the model the end can sit on.")
     iname = index_of(scene, item)
@@ -4957,7 +5076,7 @@ def set_end(scene, item, end: str, ob=None) -> None:
         it = _cable(scene, iname)
         target = ob
         if target is None:
-            target = wheels[0 if key == "a" else -1].carrier if wheels else flex._stay_part(it.part)
+            target = _free_with(it, key == "a")
         with _quiet(it):
             setattr(it, key + "_kind", "FIXED")
             setattr(it, key + "_part", target)
@@ -5154,13 +5273,7 @@ def _rel_from(item, slots, mats: dict) -> np.ndarray:
 def follows_one_of(scene, item, leaders: set) -> bool:
     """Does the cable's speed joint follow (directly or down a chain of followers) one of the joints ``leaders``?"""
     j = joints.find(scene, item.joint) if item.joint else None
-    seen = set()
-    while j is not None and j.follows and j.name not in seen:
-        seen.add(j.name)
-        if j.follows in leaders:
-            return True
-        j = joints.find(scene, j.follows)
-    return False
+    return j is not None and joints.follows_any(scene, j, leaders)
 
 
 def _moved_by_one_of(scene, item, leaders: set) -> bool:
@@ -5178,14 +5291,8 @@ def _moved_by_one_of(scene, item, leaders: set) -> bool:
         j = joints.find(scene, name)
         if j is None:
             continue
-        if j.name in leaders:
+        if j.name in leaders or joints.follows_any(scene, j, leaders):
             return True
-        seen = set()
-        while j is not None and j.follows and j.name not in seen:
-            seen.add(j.name)
-            if j.follows in leaders:
-                return True
-            j = joints.find(scene, j.follows)
     return False
 
 
@@ -5235,19 +5342,9 @@ def _affected(scene, item, leaders: set) -> list:
         j = joints.find(scene, name)
         if j is None:
             continue
-        if j.name in leaders or follows_one_of_joint(scene, j, leaders):
+        if j.name in leaders or joints.follows_any(scene, j, leaders):
             keep.append(name)
     return sorted(keep, key=lambda n: depth[n])
-
-
-def follows_one_of_joint(scene, j, leaders: set) -> bool:
-    seen = set()
-    while j is not None and j.follows and j.name not in seen:
-        seen.add(j.name)
-        if j.follows in leaders:
-            return True
-        j = joints.find(scene, j.follows)
-    return False
 
 
 def _local(kind: str, value: np.ndarray) -> np.ndarray:
@@ -5302,13 +5399,25 @@ def _after_tight(scene, its, tight, can, written: dict, first: int, frames: int,
         j = need[name]
         if j is None or j.motion is None:
             continue
-        top, fmap = (j, None) if j.name in leaders else joints.chain_map(scene, j)
-        if top is None or top.name not in written:
-            continue
-        values, saw = written[top.name]
-        k = min(len(values), len(saw), frames)
-        v_new = np.asarray(values[:k] if fmap is None else [float(fmap(x)) for x in values[:k]], dtype=float)
-        v_old = np.asarray(saw[:k] if fmap is None else [float(fmap(x)) for x in saw[:k]], dtype=float)
+        if j.name not in leaders and len(joints.tops(scene, j)) > 1:        # task 0857b: a second joint moves it too
+            tops = [t.name for t in joints.tops(scene, j)]
+            k = min([frames] + [min(len(v) for v in written[n]) for n in tops if n in written])
+            rest = {n: joints.played(scene, joints.find(scene, n), np.arange(first, first + k)) for n in tops
+                    if n not in written}
+            if any(v is None for v in rest.values()):
+                continue
+            v_new, v_old = (joints.worked_out(scene, j, {**rest, **{
+                n: np.asarray(written[n][i][:k], dtype=float) for n in tops if n in written}}) for i in (0, 1))
+            if v_new is None:
+                continue
+        else:
+            top, fmap = (j, None) if j.name in leaders else joints.chain_map(scene, j)
+            if top is None or top.name not in written:
+                continue
+            values, saw = written[top.name]
+            k = min(len(values), len(saw), frames)
+            v_new = np.asarray(values[:k] if fmap is None else [float(fmap(x)) for x in values[:k]], dtype=float)
+            v_old = np.asarray(saw[:k] if fmap is None else [float(fmap(x)) for x in saw[:k]], dtype=float)
         if float(np.abs(v_new - v_old).max(initial=0.0)) <= 0.0:
             continue
         C = np.linalg.inv(_local(j.kind, v_old)) @ _local(j.kind, v_new)
@@ -6049,6 +6158,8 @@ def _check_opened():
             bpy.context.view_layer.update()     # (a file just read: the surroundings measure the model's places)
             from . import paths_rollers
             paths_rollers.say_old_build(scene)      # (task 0845a: its wheels were built wrong – said once)
+            from . import winch
+            winch.say_old(scene)                    # (task 0845b: only a part of its drum turned)
             vessel_motion.follow(scene, force=False)
     except Exception as exc:                    # never stop a project from opening
         print("Fresing Render: cables and hoses not checked on opening:", exc)

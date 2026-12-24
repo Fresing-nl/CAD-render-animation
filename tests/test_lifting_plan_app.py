@@ -189,6 +189,7 @@ def test_the_outputs_in_the_projects_units_0536k(lift):
     import re
     BL, LP, PL, LZ = _mods()
     from fresing_render.blender import units_choice as UC
+    from fresing_render.core import lifting_drawing as LD
     from fresing_render.core import units as U
     sc, c, ld, wall, d = lift
     metric = PL.write_dxf(sc, os.path.join(d, "dxf metric"))
@@ -212,8 +213,14 @@ def test_the_outputs_in_the_projects_units_0536k(lift):
             a = [e for e in dxf.read(tm) if e["type"] == "CIRCLE"]
             b = [e for e in dxf.read(ti) if e["type"] == "CIRCLE"]
             assert len(a) == len(b)
+            # the marks (the hook 1 mm on paper, the path's points 0.8 mm) go with the sheet's own scale, and longer
+            # texts in ft + in may need the next one (1:200 -> 1:250, task 0807b); every other circle is a real size
+            ka, kb = (next(e[40] * f for e in es if e["layer"].endswith("LOAD")) for es, f in ((a, 1.0), (b, 25.4)))
+            assert any(ka == pytest.approx(n, rel=1e-4) for n in LD.SCALES) and kb in (
+                pytest.approx(ka, rel=1e-4), pytest.approx(next((n for n in LD.SCALES if n > ka * 1.001), 0), rel=1e-4))
             for ea, eb in zip(a, b):
-                assert eb[40] == pytest.approx(ea[40] / 25.4, rel=1e-5, abs=1e-4)
+                mark = ea[40] <= ka * 1.001
+                assert eb[40] * 25.4 == pytest.approx(ea[40] * (kb / ka if mark else 1.0), rel=1e-5, abs=3e-3)
         page = open(LZ.plan_sheet(sc, os.path.join(d, "sheet ft.html")), encoding="utf-8").read()
         assert "Lengths in ft" in page and "radius (ft)" in page and " kPa" not in page
     finally:

@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 
 from fresing_render.core import lifting_library as LL
+from fresing_render.importer import packed
 from fresing_render.lifting_model import classes as C
 from fresing_render.lifting_model import equipment as E
 from fresing_render.lifting_model import params as P
@@ -248,7 +249,7 @@ def test_made_from_class_numbers_matches_the_shipped_class(name, tmp_path):
         assert made["cog"][g] == pytest.approx(xyz, abs=0.002), g
     assert made["sample"] is True and made["derived_from"] == LL.chart_hash(made)
     assert made["made_from"]["class"] == name
-    assert _step_parts(str(tmp_path / f"{name}.step")) == _step_parts(os.path.join(BUILTIN, name, f"{name}.step"))
+    assert _step_parts(str(tmp_path / f"{name}.step")) == _step_parts(packed.copy(os.path.join(BUILTIN, name, f"{name}.step"), str(tmp_path / "shipped.step")))
 
 
 @pytest.mark.parametrize("kind", P.KINDS)

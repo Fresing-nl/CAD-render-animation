@@ -924,3 +924,42 @@ def looks_words(ctx):
            f"the rod is {looks.get('HYDRAULIC CYLINDER.ROD')}")
     _check(any("gratings" in p for p in res["problems"]), "the missing gratings are not listed")
     return f"{res['parts']} parts got their look"
+
+
+@line("looks.condition", "New, Slightly worn, Worn out: a whole machine", "0.2.656",
+      what="The test crane is made worn out with one click: every part of it carries it, the exhaust-like parts rust first, "
+           "a chrome rod not at all; a small picture is rendered; New gives back every look exactly", order=2630)
+def looks_condition(ctx):
+    import bpy
+
+    from ...blender import build, condition, render
+    from ...core import condition as CO
+    scene = ctx.fresh(CRANE_A)
+    root = build.model_roots(scene)[0]
+    n = len(list(build.iter_parts(scene)))
+    t0 = time.time()
+    _check(bpy.ops.fresing.condition(level="WORN", machine=root.name) == {"FINISHED"}, "Worn out did nothing")
+    took = time.time() - t0
+    obs = condition.parts_of(scene, root)
+    _check(all(condition.is_worn(o) for o in obs), "parts still look new")
+    _check(all(o[CO.RUST][0] == 0.0 for o in obs if "ROD" in o.get(build.PROP_NAME, "").upper().split(".")), "a chrome rod rusts")
+    mats = {sl.material for o in obs for sl in o.material_slots if sl.material is not None}
+    _check(all(m.node_tree.nodes.get(condition.NODE) for m in mats), "a material has no wear in it")
+    from ...blender import tour
+    from mathutils import Vector
+    boom = _ob(scene, "BOOM")
+    mn, mx = build.world_bounds([boom])
+    c = (Vector(mn) + Vector(mx)) / 2
+    cam = tour.marine_camera(scene, 0.0, name="Condition close-up")
+    cam.matrix_world = tour.Matrix_look(c + Vector((0.5, -1.0, 0.6)).normalized() * (Vector(mx) - Vector(mn)).length * 1.1, c)
+    scene.camera = cam
+    s = scene.fresing
+    _small_output(s, 640, 360)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "condition.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "condition", "The test crane worn out (processor, draft)", model_check=False)
+    bpy.ops.fresing.condition(level="NEW", machine=root.name)
+    _check(not any(k in o for o in obs for k in CO.PROPS) and not any(m.node_tree.nodes.get(condition.NODE) for m in mats),
+           "New left some wear behind")
+    return f"{n} parts worn out in {took:.1f} s, and new again"

@@ -1,0 +1,9 @@
+cable part Lay cable drawn in the app True rides on the ship: [] () | a CAD part rides: ['FR vessel motion']
+page with vessel motion, t 1.71 s: on the seabed (73 points) off by up to 4.37 m, height +2.05 … +4.19 m from the seabed (the app: +0.02 … +0.28)
+page with vessel motion, t 0.00 s: on the seabed (73 points) off by up to 3.60 m, height +0.06 … +0.31 m from the seabed (the app: +0.02 … +0.28)
+page with vessel motion, t 5.00 s: on the seabed (73 points) off by up to 5.39 m, height -5.23 … -1.98 m from the seabed (the app: +0.02 … +0.28)
+page with vessel motion, t 9.00 s: on the seabed (73 points) off by up to 7.04 m, height -6.86 … -2.44 m from the seabed (the app: +0.02 … +0.28)
+page without vessel motion: on the seabed off by up to 3.70 m, height +1.85 … +3.32 m from the seabed
+seen from the ship: the cable on board (228 points) lies up to 0.45 m off its wheels on the page (no vessel motion)
+control, vessel motion off in the project: worst 0.000 m
+the cable's node: fr_vm None | a page script line: ['var vm = o.userData && o.userData.fr_vm;']

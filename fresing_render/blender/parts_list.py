@@ -19,6 +19,7 @@ import bpy
 
 from ..core import lifting_load as LD
 from ..core import parts_list as core
+from ..core import picture_file
 from . import build, logic
 
 WHOLE, SELECTED = "WHOLE", "SELECTED"
@@ -257,8 +258,8 @@ class FRESING_OT_parts_list(bpy.types.Operator):
         path = bpy.path.abspath(self.filepath or default_path(context.scene))
         try:
             r = export(context.scene, path, self.scope, self.hidden, nodes)
-        except OSError as exc:
-            self.report({"ERROR"}, f"The parts list could not be saved: {exc.strerror or exc}")
+        except (OSError, picture_file.Broken) as exc:
+            self.report({"ERROR"}, picture_file.refused(exc, "The parts list"))
             return {"CANCELLED"}
         LAST.clear()
         LAST.update(r)

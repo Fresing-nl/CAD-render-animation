@@ -113,6 +113,22 @@ def _music_of(anim):
                        fade_in=anim.music_fade_in, fade_out=anim.music_fade_out)
 
 
+def film_length(anim) -> tuple[float, int, int]:
+    """(seconds, frames, card frames) of the film as it is saved: the animation and its title and end card (MP4
+    only). Task 0851b: every line that says how long the film is asks this; a render's time counts the frames
+    without the cards, which take none."""
+    from . import animation
+    fps = animation.fps_of(anim)
+    secs = animation.length_seconds(anim)
+    body = animation.frame_of(anim, secs)
+    cards = 0
+    if anim.video == "MP4":
+        cards = sum(brand.seconds_to_frames(sec, fps)
+                    for on, sec in ((anim.fin_title_on, anim.fin_title_seconds), (anim.fin_end_on, anim.fin_end_seconds))
+                    if on)
+    return secs + cards / fps, body + cards, cards
+
+
 def finishing_for_animation(scene, anim, watermark: bool = False) -> Finishing:
     s = scene.fresing
     logo = _logo_path(s)
@@ -798,9 +814,14 @@ def kit_from_settings(s) -> brand.BrandKit:
 
 
 def load_into_settings(s, folder: str, kit: brand.BrandKit) -> None:
-    s.brand_name = kit.name
-    s.brand_logo = brand.logo_path(brand_dir() if brand.is_shipped(kit.name) else folder, kit)
-    s.brand_color1 = brand.rgb_linear(kit.color1)
-    s.brand_color2 = brand.rgb_linear(kit.color2, brand.DEFAULT_COLOR_2)
-    s.brand_font = kit.font
+    live = s.live_update                     # task 0643: an exhibition stand is made again once, with the last one
+    s.live_update = False
+    try:
+        s.brand_name = kit.name
+        s.brand_logo = brand.logo_path(brand_dir() if brand.is_shipped(kit.name) else folder, kit)
+        s.brand_color1 = brand.rgb_linear(kit.color1)
+        s.brand_color2 = brand.rgb_linear(kit.color2, brand.DEFAULT_COLOR_2)
+        s.brand_font = kit.font
+    finally:
+        s.live_update = live
     s.brand_contact = kit.contact

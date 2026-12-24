@@ -165,6 +165,7 @@ def test_the_turntable_button_makes_it_then_queues_a_test(tmp_path, monkeypatch)
 
 def test_the_product_video_button_keeps_steps_the_user_changed(tmp_path, monkeypatch):
     sc, started = _crane(tmp_path, monkeypatch)
+    assert bpy.ops.fresing.product_video() == {"FINISHED"}
     assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
     a = product_video.find_animation(sc)
     assert a is not None and [j.animation for j in sc.fresing.queue if j.kind == "TEST"] == [a.name]
@@ -207,6 +208,7 @@ def test_every_change_to_a_step_is_kept_by_the_time_test(tmp_path, monkeypatch):
     """0667 #10 / #11: the "changed" check knew only some fields – a step's Motion (easing), an Assembly sequence's
     direction or a camera's look were not seen and the Time test made the video again over them."""
     sc, started = _crane(tmp_path, monkeypatch)
+    assert bpy.ops.fresing.product_video() == {"FINISHED"}
     assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
     a = product_video.find_animation(sc)
     assert not product_video.changed(sc)
@@ -239,3 +241,57 @@ def test_a_build_is_no_change_of_the_product_video(tmp_path, monkeypatch):
     assert not product_video.changed(sc)
     animation.clear_keys(sc)
     assert not product_video.changed(sc)
+
+
+# ---- task 0851b (0830c rows 6 and 18) --------------------------------------------------------------------------
+
+def _labels(items):
+    return [i[2] for i in items if i[0] == "label"]
+
+
+def test_the_time_test_never_makes_a_product_video(tmp_path, monkeypatch):
+    """Row 6: the upper "Time test (2 frames)" made a new 55 s product video, made it the active one and timed that."""
+    sc, started = _crane(tmp_path, monkeypatch)
+    items = []
+    ui_video.draw_output_time_test(Rec(items), bpy.context, None, "PRODUCT", None)
+    assert "fresing.output_time_test" not in _ops(items)
+    n_anim, n_obj = len(sc.fresing.animations), len(bpy.data.objects)
+    assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"CANCELLED"}
+    assert (len(sc.fresing.animations), len(bpy.data.objects)) == (n_anim, n_obj) and not started
+
+
+def test_the_turntable_time_test_keeps_the_active_film(tmp_path, monkeypatch):
+    sc, started = _crane(tmp_path, monkeypatch)
+    s = sc.fresing
+    s.turntable_quality, s.turntable_seconds = "draft", 3.0
+    mine = s.animations.add()
+    mine.name = "Hoist film"
+    s.animations_index = len(s.animations) - 1
+    assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="TURNTABLE") == {"FINISHED"}
+    assert s.animations[s.animations_index].name == "Hoist film"
+
+
+def test_the_length_counts_the_title_and_end_card_everywhere():
+    """Row 18: Finishing said 23.0 s, Video 20.0 s, the estimate 501 of 576 frames."""
+    from fresing_render.blender import ui_motion, video
+    sc, a = _output(product_video.TAG, "Hoist film")
+    a.video, a.fps = "MP4", "25"
+    body = video.film_length(a)
+    assert body[2] == 0
+    a.fin_title_on, a.fin_title_seconds, a.fin_end_on, a.fin_end_seconds = True, 2.0, True, 1.0
+    secs, frames, cards = video.film_length(a)
+    assert cards == 75 and frames == body[1] + 75 and secs == pytest.approx(body[0] + 3.0)
+    assert product_video.length_text(a).startswith(f"{secs:.0f} s with title and end card")
+    a.video = "PNG"                                    # frames on disk: no cards are made
+    assert video.film_length(a) == body
+    msg = f"2.0 s per frame on X: about 5 min for {body[1]} frames at 960x540"
+    assert E.test_line(msg, body[1], cards=75) == (f"2.0 s per frame on X: about 5 min for {body[1] + 75} frames "
+                                                   f"({body[1]} to render) at 960x540")
+    assert E.test_line(msg, body[1]) == msg
+
+
+def test_the_time_test_button_names_its_film():
+    sc, a = _output(product_video.TAG, "Hoist film")
+    items = []
+    ui_video.draw_output_time_test(Rec(items), bpy.context, a, "PRODUCT", None)
+    assert [i for i in items if i[0] == "op"][0][2] == "Time test: Hoist film"

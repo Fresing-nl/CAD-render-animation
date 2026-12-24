@@ -12,13 +12,13 @@ from __future__ import annotations
 
 import math
 import os
-import shutil
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
 from ..core import lifting_library as LL
+from ..importer import packed
 from . import build as bld, cylinders, joints, own_chain, setup_crane as SC
 
 
@@ -79,6 +79,9 @@ def joints_out(scene, root, problems: list) -> list:
         if j.follows:
             d_out["follows"] = j.follows
             d_out["ratio"] = round(float(j.couple_ratio), 6)
+            if joints.more_of(j):                        # task 0857b: the lift's checks work with plain ratios
+                problems.append((f"'{j.name}' follows by a curve, two joints or with a stop: a crane's file keeps only "
+                                 "its ratio", "joints"))
         out.append(d_out)
     return out
 
@@ -102,6 +105,10 @@ def cylinders_out(scene, root, problems: list) -> list:
         out.append({"name": c.name,
                     "barrel": [_unique_name(scene, o, problems) for o in cylinders.barrel_objs(c)],
                     "rod": [_unique_name(scene, o, problems) for o in cylinders.rod_objs(c)], **pins})
+        if c.ends == "BALLS":                               # task 0857a (read by ``sheet.make_cylinders``)
+            out[-1]["ends"] = "BALLS"
+        if c.one_part:
+            out[-1]["one_part"] = True
     return out
 
 
@@ -406,13 +413,13 @@ def save(scene, library: str) -> str:
     for b in (LL.BUILTIN_DIR,):
         if os.path.normcase(os.path.abspath(folder)).startswith(os.path.normcase(os.path.abspath(b))):
             raise RigError("The built-in equipment cannot be changed: save it as your own (Fresing Settings > Locations has your folders).", "save")
-    if not os.path.isfile(src):
+    if not packed.isfile(src):
         raise RigError(f"The crane's STEP is gone ({src}): it is copied next to the file.", "model")
     data["rig"]["step"] = name + os.path.splitext(src)[1].lower()
     written = LL.write_item(data, library)
     dst = os.path.join(os.path.dirname(written.path), data["rig"]["step"])
     if os.path.abspath(src) != os.path.abspath(dst):
-        shutil.copyfile(src, dst)
+        packed.copy(src, dst)
     picture(scene, os.path.join(os.path.dirname(written.path), name + ".png"))
     lifting.forget()
     return written.path

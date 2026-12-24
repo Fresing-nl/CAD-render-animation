@@ -135,6 +135,7 @@ try { playwright = require('playwright'); } catch (e) { playwright = require('/o
     clean: !!frPage.clean, errors: frPage.errors, info: frPage.info, load: window.frLoad || null }));
   await browser.close();
   const all = errors.concat(state.errors);
-  console.log(JSON.stringify({ ok: all.length === 0, errors: all, load_ms: loadMs, out, state }));
-  process.exit(0);
+  // a pipe takes 64 KB at a time: leave only once the whole answer is written (task 0807b: many crane parts)
+  process.stdout.write(JSON.stringify({ ok: all.length === 0, errors: all, load_ms: loadMs, out, state }) + "\n",
+    () => process.exit(0));
 })().catch(e => { console.log(JSON.stringify({ ok: false, error: String(e && e.stack || e) })); process.exit(1); });

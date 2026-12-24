@@ -14,7 +14,11 @@ from . import _WORK, fn
 # ----- 4 Motion: joints, poses -----
 fn(id="joints.find", short="Find joints", order=735, task_ws=('animator', 'builder'), title="Find joints: the app looks for what "
    "can move", family="motion", panel="FRESING_PT_joints", button="fresing.find_joints", text="Find joints…",
-   guide="find-joints", tour=("find_joints",), pccheck=("joints.find",), lesson="crane:3", since="0.2.623", changed="0.2.648")     # task 0754
+   guide="find-joints", tour=("find_joints", "find_joints_left"), pccheck=("joints.find", "joints.find_left"),
+   lesson="crane:3", since="0.2.623", changed="0.2.662")     # task 0754; 0852j: what touches nothing, how far each one goes
+fn(id="joints.limits", short="Find the limits", order=737, task_ws=('animator', 'builder'), title="Find the limits: how far a "
+   "joint goes until something touches", family="motion", panel="FRESING_PT_joints", button="fresing.free_way",
+   text="Find the limits", guide="joint-limits", tour=("joint_limits",), pccheck=("joints.limits",), since="0.2.662")   # task 0852j
 fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
    button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
    pccheck=("joints.rotate",), lesson="crane:4", since="0.2.0", changed="0.2.543")     # task 0694: "+ = up" by the value
@@ -38,6 +42,11 @@ fn(id="joints.couplings", order=790, task_ws=('animator', 'builder'), short="Cou
 fn(id="joints.move", short="Move a joint", order=800, task_ws=('essentials', 'sales', 'animator', 'builder', 'video'), title="Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
    family="motion", panel="FRESING_PT_joints", button="fresing.joint_value", text="CAD (0)", guide="move-joints",
    pccheck=("workspace.round3",), since="0.2.242")
+fn(id="joints.follow_curve", order=795, task_ws=('animator', 'builder'), short="Follow a curve",
+   title="Follow by a curve (cam, Geneva wheel), follow two joints, stop at a limit", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_by", guide="follow-curve", tour=("cams",),
+   pccheck=("joints.follow_curve",), since="0.2.659",
+   manual_estimate=("use", 1200, "a driver with a formula per cam, keys for every turn, and none that stops at a limit"))
 fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
    panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
    pccheck=("animation.hand_keys",), since="0.2.385", changed="0.2.543")     # task 0527 (user tests M1); 0694: keys on
@@ -107,3 +116,13 @@ fn(id="motion.proposals", order=2327, task_ws=('animator', 'reviewer', 'builder'
    family="motion", panel="FRESING_PT_review", button="fresing.proposal_accept", guide="review-proposed",
    tour=("proposals",), pccheck=("motion.proposals",), since="0.2.636", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "read what was proposed, find the setting, type the value and check it"))
+# task 0846c: anything drives along a path over the ground
+fn(id="motion.drive", order=2328, task_ws=('animator', 'builder', 'video'), short="Drive a path", headline=True,
+   title="Drive along a path: draw it on the ground, then change it in the view – points, stops, speeds",
+   family="motion", panel="FRESING_PT_drive", button="fresing.drive_draw", guide="drive-path",
+   tour=("drive", "drive_dots"), pccheck=("motion.drive",), since="0.2.652",
+   manual_estimate=("use", 300, "key the machine's place and heading by hand along the way, and its height on every slope"))
+fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'), short="Drive step",
+   title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
+   panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
+   pccheck=("motion.drive",), since="0.2.652")

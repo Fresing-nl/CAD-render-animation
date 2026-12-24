@@ -24,7 +24,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-SHOTS = ("hook", "whole", "head", "cab")
+SHOTS = ("hook", "whole", "head", "cab")               # (and foot, bed, gear, side: the places a worn crane shows, 0807d)
 DATA = os.path.join(ROOT, "fresing_render", "data")
 
 
@@ -65,7 +65,12 @@ def set_up(sc, name: str, folder: str, step: str = "test_loads.step", part: str 
     kind = C.CLASSES[name].kind if name in C.CLASSES else "AT"
     p0 = np.array(ob.matrix_world.translation)
     reach = {"AT": 9.0, "CC": 10.0, "KB": 5.0}[kind]
-    c = BL.place(bpy.context, os.path.join(folder, name), (float(p0[0]) + 1.0, float(p0[1]) + reach, 0.0), math.pi)
+    if kind == "CC" and C.CLASSES[name].jib_cad > 0:
+        reach = 24.0                                       # a luffing jib does not come closer
+    at = (float(p0[0]) + 1.0, float(p0[1]) + reach, 0.0)
+    if kind == "CC":                                       # along the quay: its tracks do not stand on the ship's side
+        at = (float(p0[0]) + reach + 2.0, float(p0[1]) - 2.0, 0.0)
+    c = BL.place(bpy.context, os.path.join(folder, name), at, math.pi)
     t_place = time.perf_counter() - t0
     BL.apply_pose(sc, c, "Set up")
     ld = BL.new_load(sc, [ob], "Pump skid")
@@ -124,22 +129,57 @@ def frame(sc, c, shot: str, turn: float = 0.0):
         lo, hi = _bounds(obs[:1])
         t = (lo + hi) / 2.0
         a = math.radians(-50.0 + turn)
-        r = max(3.0, 7.0 * float(hi[2] - lo[2]))
+        r = max(3.0, 7.0 * float(hi[2] - lo[2])) if c_layout(c).kind != "CC" else 8.0 * bh      # (a lattice boom's head, all of it)
         return camera(sc, t + np.array([math.cos(a), math.sin(a), -0.25]) * r, t, 50.0)
     if shot == "cab":
-        obs = named("CAB")
+        obs = [o for o in parts if o.get(build.PROP_NAME) == "TRUCK CAB"] or named("CAB")      # (a truck's cab, not its windows)
         lo, hi = _bounds(obs[-1:])
         t = (lo + hi) / 2.0
-        a = math.radians(-40.0 + turn)
+        a = math.radians(-40.0 + turn) if c_layout(c).kind != "CC" else head + math.radians(40.0 + turn)
         r = 3.0 * float(np.linalg.norm(hi - lo))
         pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
         return camera(sc, [pos[0], pos[1], 1.7], t, 50.0)
+    if shot == "rack":                                    # the storage platform and its gear, from a man's height on it
+        lo, hi = _bounds(named("SLING RACK"))
+        t = (lo + hi) / 2.0
+        a = head - math.radians(48.0 - turn)
+        return camera(sc, t + np.array([math.cos(a) * 3.2, math.sin(a) * 3.2, 0.9]), t - [0.0, 0.0, 0.1], 24.0)
+    if shot in ("works", "rear", "store"):                # tracks and upper works: from the front, from behind, the storage side
+        lo, hi = _bounds(named("TRACK FRAME") + named("COUNTERWEIGHT") + named("MACHINERY HOUSE") + named("CAB"))
+        t = (lo + hi) / 2.0
+        a = head + math.radians({"works": 42.0, "rear": 140.0, "store": -48.0}[shot] + turn)
+        r = 1.25 * float(np.linalg.norm(hi - lo))
+        pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * r
+        return camera(sc, [pos[0], pos[1], 2.4], [t[0], t[1], 0.55 * float(hi[2])], 32.0)
+    if shot == "gear":                                     # the slings on the headboard, from the bed
+        lo, hi = _bounds(named("HANGING PLATE")[:1])
+        t = (lo + hi) / 2.0
+        s = 1.0 if _bounds(named("STORAGE CHEST")[:1])[0][0] > t[0] else -1.0
+        return camera(sc, t + [s * 1.9, s * 0.75, 0.55], t + [0.0, s * 0.12, -0.02], 32.0)
+    if shot in ("foot", "bed", "side"):
+        obs = {"foot": named("LEG PAD RR") or named("JACK PAD RR"), "bed": named("LOAD BED") or named("CARRIER DECK"),
+               "side": named("CHASSIS")}[shot]
+        lo, hi = _bounds(obs[:1])
+        t = (lo + hi) / 2.0
+        size = float(np.linalg.norm(hi - lo))
+        a = math.radians({"foot": -35.0, "bed": -120.0, "side": -90.0}[shot] + turn)
+        d = np.array([math.cos(a), math.sin(a), 0.0])
+        if shot == "foot":
+            return camera(sc, t + d * 3.6 + [0.0, 0.0, 1.2], t + [0.0, 0.0, 0.35], 40.0)
+        if shot == "bed":                                  # the front end of the bed from above its rear side
+            q = named("STORAGE CHEST")
+            f = _bounds(q[:1])[0] if q else hi
+            s = 1.0 if f[0] > t[0] else -1.0
+            x0 = float(hi[0] if s > 0 else lo[0])
+            return camera(sc, [x0 - s * 3.3, t[1] - 1.6, t[2] + 2.0], [x0 - s * 0.45, t[1], t[2] - 0.05], 32.0)
+        pos = t + d * 0.62 * size
+        return camera(sc, [pos[0], pos[1], 1.5], [t[0], t[1], 1.1], 28.0)
     lo, hi = _bounds(parts)
     lo[2] = 0.0
     t = (lo + hi) / 2.0
     size = float(np.linalg.norm(hi - lo))
     a = math.radians(-60.0 + turn)
-    pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * 1.35 * size
+    pos = t + np.array([math.cos(a), math.sin(a), 0.0]) * (0.85 if c_layout(c).kind == "CC" else 1.35) * size
     return camera(sc, [pos[0], pos[1], 1.7], [t[0], t[1], 0.46 * float(hi[2])], 32.0)
 
 
@@ -151,14 +191,15 @@ def c_layout(c):
     return C.CLASSES[os.path.basename(BL.path_of(c))]
 
 
-def still(sc, path: str, px: int, samples: int) -> float:
+def still(sc, path: str, px: int, samples: int, tall: bool = False) -> float:
     import bpy
     from fresing_render.blender import render
     s = sc.fresing
-    sc.render.resolution_x, sc.render.resolution_y = px, round(px * 9 / 16)
+    size = (round(px * 9 / 16), px) if tall else (px, round(px * 9 / 16))
+    sc.render.resolution_x, sc.render.resolution_y = size
     render.prepare_still(sc, s, "final")
     sc.cycles.samples = samples
-    sc.render.resolution_x, sc.render.resolution_y = px, round(px * 9 / 16)
+    sc.render.resolution_x, sc.render.resolution_y = size
     sc.render.resolution_percentage = 100
     target = path + ".tmp.png" if render.needs_composite(s) else path
     sc.render.filepath = target
@@ -198,9 +239,10 @@ def measure(names, folder: str) -> dict:
     import bpy
     from fresing_render.blender import lifting as BL, logic
     from fresing_render.blender import ops_import
+    from fresing_render.importer import packed
     out = {}
     for name in names:
-        row = {"step_kb": round(os.path.getsize(os.path.join(folder, name, f"{name}.step")) / 1000)}
+        row = {"step_kb": round(os.path.getsize(packed.on_disk(os.path.join(folder, name, f"{name}.step"))) / 1000)}
         ops_import._ROOT_OVERRIDE[:] = [tempfile.mkdtemp()]          # an empty import cache: a first import
         for k in ("place_first_s", "place_again_s"):
             sc = start()
@@ -298,6 +340,7 @@ def main(argv=None) -> int:
     ap.add_argument("--turn", type=float, default=0.0, help="degrees the camera goes round")
     ap.add_argument("--data", default=os.path.join(DATA, "lifting"))
     ap.add_argument("--background", default="QUAY")
+    ap.add_argument("--condition", default="", help="NEW, SLIGHT, WORN (comma-separated): one picture each, named after it")
     ap.add_argument("--measure", action="store_true")
     ap.add_argument("--kit", action="store_true", help="the detail kit's sheets")
     a = ap.parse_args(argv)
@@ -312,16 +355,23 @@ def main(argv=None) -> int:
             json.dump(rows, fh, indent=1)
         return 0
     import bpy
+    from fresing_render.blender import condition
     for name in names:
         sc = start()
         c, _ld, _t = set_up(sc, name, a.data)
         bpy.ops.fresing.light_look(look="PRODUCT")
         sc.fresing.background = a.background
         bpy.context.view_layer.update()
-        for shot in a.shots.split(","):
-            frame(sc, c, shot, a.turn)
-            path = os.path.join(a.out, f"{name}_{shot}_{a.tag}.png")
-            print(path, round(still(sc, path, a.px, a.samples), 1), "s", flush=True)
+        for cond in [q for q in a.condition.split(",") if q] or [""]:
+            if cond:
+                t0 = time.perf_counter()
+                condition.set_machine(sc, c.root, cond)
+                print(cond, round(time.perf_counter() - t0, 2), "s to change", flush=True)
+            for shot in a.shots.split(","):
+                frame(sc, c, shot, a.turn)
+                path = os.path.join(a.out, f"{name}_{shot}_{cond.lower() or a.tag}.png")
+                tall = shot == "whole" and c_layout(c).kind == "CC"
+                print(path, round(still(sc, path, a.px, a.samples, tall=tall), 1), "s", flush=True)
     return 0
 
 
