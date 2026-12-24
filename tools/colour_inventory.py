@@ -283,8 +283,8 @@ PLACES = {
                        "numbers, no colour of the app's own"),
     B + "soil_draw.py": row("Task 0861b: the live ground's pictures hold numbers (heights, slopes); its materials are the soil's own "
                             "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
-    B + "soil_look.py": row("Task 0861c: the colours of dry sand, wet sand, clay, gravel and mud", "in the scene", "no", OUT_,
-                            "scene materials, nothing of the window"),
+    B + "soil_example.py": row("Task 0861c: reads the live ground's own number pictures back for tour and PC check", "n/a", "no", OUT_,
+                               "numbers, no colour of the app's own"),
     B + "soil_bits.py": row("Task 0861c: the places and sizes of the live ground's crumbs written into a picture", "n/a", "no", OUT_,
                             "numbers, no colour of the app's own"),
     B + "soil_air.py": row("Task 0861c: the colour of dust and cloud per kind of soil; their thickness as numbers in a picture", "in the scene",
