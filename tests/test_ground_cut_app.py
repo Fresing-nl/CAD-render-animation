@@ -88,6 +88,25 @@ def flat_faces_inside(sc, ob, spare=0.03) -> int:
     return int((inside(sc, mid, spare) & (tall < 0.3)).sum())
 
 
+def doubled(sc, ob, most=0.02) -> float:
+    """Metres of the back edge where more than one wall of this surface stands (they show darker in water)."""
+    me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    p, back, runs = C._PLANS[sc.session_uid], numbers(sc)["back"], []
+    d = drawn(ob)
+    for f in me.polygons:
+        if f.material_index != len(me.materials) - 1 or "face" not in d:
+            continue
+        su = p.line.to_su(d["p"][list(f.vertices)][:, :2])
+        if np.abs(su[:, 1] - back).max() < most:
+            runs.append((su[:, 0].min(), su[:, 0].max()))
+    runs.sort()
+    end, twice = -1e9, 0.0
+    for a, b in runs:
+        twice += max(0.0, min(b, end) - a)
+        end = max(end, b)
+    return float(twice)
+
+
 def test_on_a_terrain_with_the_film(sc):
     maker_terrain.set_up_test(sc)
     X.add_joints(sc)
@@ -517,10 +536,12 @@ def test_up_the_beach_no_piece_of_the_sea_stands_in_the_pit(sc):
     X.set_up(sc)
     film(sc)
     seen = 0
-    for f in (30, 36, 42, 48):
+    for f in range(20, 52, 2):
         sc.frame_set(f)
         for ob, how in C.surfaces(sc):
             if how == "WATER" and ob.modifiers.get(D.MOD) and not ob.hide_render:
                 seen += 1
                 assert flat_faces_inside(sc, ob, 0.02) == 0, (f, ob.name)
+            if how in ("WATER", "FINE") and ob.modifiers.get(D.MOD) and not ob.hide_render:
+                assert doubled(sc, ob) < 0.01, (f, ob.name)
     assert seen >= 4

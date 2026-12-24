@@ -97,16 +97,18 @@ The picture that explains the machine: the earth cut open along the way it goes,
 it plays or renders. Nothing but choices is needed again; the drawing objects are saved along and made anew when a choice changes.
 
 **Checked on the 4-core web machine**
-- 16 tests in the app, 12 of the sums. Undo and redo through 7 steps, twice, in the real Blender: each state came back.
+- 17 tests in the app, 12 of the sums. Undo and redo through 7 steps, twice, in the real Blender: each state came back.
 - The opening's whole edge has a wall: 236 pictures, machine straight and turned 30, 45 and 189 degrees, live ground on a terrain.
 - EEVEE and Cycles cut the same shape (one picture of each, 640 px). EEVEE's picture was darker, as its light is elsewhere in the app.
-- One picture of the invented trencher on a terrain with live ground: 96 ms, 19 ms without the cut. On a still terrain 22 ms.
+- One picture of the invented trencher on a terrain with live ground: about 100 ms, 19 ms without the cut. On a still terrain 22 ms.
 
 **Faults found on the way, mended**
 - In the first clip two of 126 pictures had a corner of the opening a few cm open: ground of two grid sizes met there. Faces are now
   split exactly on the edge. Blender's own mesh boolean was tried and lost whole faces of the terrain.
 - A tool whose foot swings back while it is lowered turned the line the wrong way round; the slot read up to 5 cm too shallow.
 - A hall's walls were cut far above the floor.
+- Up the beach a shard of the sea, which goes on under the sand, stood in the pit's corner: the sea is split exactly too (new test).
+- A hair-thin triangle on the edge drew three walls on top of each other; in water that showed as a darker rectangle (new test).
 
 **Left open**
 - With live ground the view plays at about 10 pictures a second here; not measured on the owner's PC.

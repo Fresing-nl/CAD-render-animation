@@ -455,7 +455,10 @@ def _open(b: B, gi):
     bare.domain = "FACE"
     b.links.new(cut, bare.inputs["Geometry"])
     s, u, _n = r.su(world())
-    b.put(bare.inputs["Selection"], b.more(b.on(_least(b, _inside(b, r, s, u, 0.0)), "FACE"), 0.0))      # (its middle)
+    side = _least(b, _inside(b, r, s, u, 0.0))
+    # (its middle; and a sliver that lies on the edge itself – each of its three sides would draw a wall of its own)
+    sliver = b.math("MAXIMUM", b.less(b.on(b.math("ABSOLUTE", side), "FACE"), 2e-5), b.less(b.new("GeometryNodeInputMeshFaceArea").outputs[0], 1e-6))
+    b.put(bare.inputs["Selection"], b.math("MAXIMUM", b.more(b.on(side, "FACE"), 0.0), sliver))
     # (water stands a hair before the ground's face; where it is under the ground – up the beach – a hair behind it)
     s, u, hold = r.su(world())
     _x, _y, high = b.parts(world())
