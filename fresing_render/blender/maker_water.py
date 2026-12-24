@@ -297,9 +297,26 @@ def sea_level(scene) -> float | None:
         return None
     try:
         from . import surroundings as SU
-        return SU.waterline(scene)
+        return _level(SU)
     except Exception:  # noqa: BLE001
         return None
+
+
+def _level(SU) -> float | None:
+    """The sea's z from its own numbers and its parents': right after a load, while the tiles are filled, Blender has not
+    worked out where anything stands (every ``matrix_world`` is still at 0), and the ground beside a sea 6 m lower was
+    written wet all over (task 0863c)."""
+    for ob in bpy.data.objects:
+        if ob.get(SU.TAG) == "sea":
+            m, up = ob.matrix_basis.copy(), ob
+            while up is not None:
+                if len(up.constraints):
+                    return float(ob.matrix_world.translation.z)
+                if up.parent is not None:
+                    m = up.parent.matrix_basis @ up.matrix_parent_inverse @ m
+                up = up.parent
+            return float(m.translation.z)
+    return None
 
 
 def _sea_spec(scene):
@@ -397,11 +414,12 @@ def refresh(scene, new: bool = True) -> int:
             return end.value
 
 
-def refresh_steps(scene, new: bool = True):
+def refresh_steps(scene, new: bool = True, sea=()):
     """The water as the terrain is now: every body that changed written, the others kept; the tiles' wetness where it
     changed. ``new`` False (a read after a load or an undo): no new datablock is made – a body that has no object yet
     waits for the next change. A generator, a body or a tile a step (task 0863c: a real place puts its water down while
-    the window goes on); its result = how many bodies were written."""
+    the window goes on; ``sea`` = (level, ``core.sea.Spec``) that place will have, or None = no sea, where the scene does
+    not say it yet); its result = how many bodies were written."""
     t0 = time.perf_counter()
     STATS.update(bodies=0, tiles=0, materials=0)
     t = MT.current(scene)
@@ -442,7 +460,12 @@ def refresh_steps(scene, new: bool = True):
                 _remove(list(obs.values()))
                 for bid in list(obs):
                     drawn.pop(bid, None)
-        wet = wetness(t, w, shore(scene, t))
+        if sea == ():
+            sh = shore(scene, t)
+        else:
+            sh = W.shore(t, float(sea[0]), sea[1]) if sea is not None else None
+        yield
+        wet = wetness(t, w, sh)
         yield
         STATS["tiles"] = yield from _write_wet(scene, t, wet)
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read

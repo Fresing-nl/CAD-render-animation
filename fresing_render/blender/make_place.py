@@ -331,7 +331,8 @@ def _put(scene, j: Job):
             yield W2, clock.up("holes")
     # ---- water
     MA._SYNC[MT._key(tmp, coll)] = rd.water
-    for _ in MA.refresh_steps(tmp):
+    for _ in MA.refresh_steps(tmp, sea=(rd.place.sea, sea_spec(_scene(j), rd.place))
+                              if rd.place.sea is not None else None):
         yield "The water", clock.now
     yield "The water", clock.now
     # ---- plants
@@ -476,6 +477,10 @@ def _after(scene, j: Job):
     elif scene.fresing.background == "SEA":                 # (the last place's sea would stand on this one)
         MT._set_world(scene, {"background": "SKY"})
     yield words, 0.99
+    if pl.sea is not None:                                  # (only what the real waves wet otherwise than thought)
+        from . import maker_water
+        maker_water.refresh(scene)
+        yield words, 0.992
     MT._see_all(scene)
     panel_cache.drop()
     maker_scatter.update_picture(scene)
@@ -509,6 +514,21 @@ def result_words(pl, rd) -> str:
 
 # ------------------------------------------------------------------------------------------------ the sea, the machine
 
+def sea_depth(pl) -> float:
+    return float(max(2.0, min(200.0, pl.sea - float(pl.terrain.h.min()) + 0.5)))
+
+
+def sea_spec(scene, pl):
+    """The waves ``set_sea`` will give the place, before it is in the project (how far the shore is wet)."""
+    from ..core import sea as S
+    from . import maker_water
+    if scene is not None and scene.fresing.background == "SEA":
+        return maker_water._sea_spec(scene)
+    state = scene.fresing.sea_state if scene is not None and scene.fresing.is_property_set("sea_state") else "CALM"
+    hs, tp, gamma = S.wind_sea(float(S.STATES.get(state, 3.0)))
+    return S.Spec(hs=hs, tp=tp, gamma=gamma, wind_bft=float(S.STATES.get(state, 3.0)))
+
+
 def set_sea(scene, pl) -> None:
     """The background is the open sea at the place's own level (a calm one, unless a sea was picked before)."""
     from . import maker_terrain as MT
@@ -519,7 +539,7 @@ def set_sea(scene, pl) -> None:
     if s.background != "SEA":
         took.setdefault("background", s.background)
         coll[MT.TOOK] = json.dumps(took)
-    values = {"sea_depth": float(max(2.0, min(200.0, pl.sea - float(pl.terrain.h.min()) + 0.5)))}
+    values = {"sea_depth": sea_depth(pl)}
     if s.background != "SEA":
         values["background"] = "SEA"
         if not s.is_property_set("sea_state"):

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 import fresing_render
-from fresing_render.blender import make_place as MP, maker_roads as MR, maker_scatter as MS, maker_site, maker_terrain as MT
+from fresing_render.blender import make_place as MP, maker_roads as MR, maker_scatter as MS, maker_site, maker_terrain as MT, maker_water
 from fresing_render.blender import maker_workshop as MW, ops_real_place as OP, place_fetch as F, queue, surroundings
 from fresing_render.core import mapdata, place_store as P, real_place, terrain as T
 
@@ -116,6 +116,34 @@ def test_the_sea_stands_at_its_level():
 
 
 # ------------------------------------------------------------------------------------------------------------ whose data
+
+def _wrong_wet(scene):
+    """How many tiles are drawn wet otherwise than the water wets them."""
+    t = MT.current(scene)
+    want = maker_water.wetness(t, maker_water.water(scene), maker_water.shore(scene, t))
+    n = 0
+    for tid, ob in MT._tile_map(MT.collection(scene)).items():
+        w = want[t.tile_window(*tid)]
+        v = np.zeros(w.size, np.float32)
+        a = ob.data.attributes.get("fr_wet")
+        if a is not None:
+            a.data.foreach_get("value", v)
+        n += int(np.abs(v - w.ravel()).max() > 0.01)
+    return n
+
+
+def test_a_quay_is_dry_also_when_the_project_is_opened_again(tmp_path):
+    """The sea lies 6 m under the quay: the ground is wet at the water only (it was wet all over: the wetness was worked out
+    before the sea stood at its level – at Make, and at every opening of a project)."""
+    make("port", 400.0)
+    assert maker_water.sea_level(scene()) < -3 and _wrong_wet(scene()) == 0
+    path = str(tmp_path / "port.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    assert _wrong_wet(scene()) == 0
+    bpy.ops.wm.open_mainfile(filepath=path)
+    bpy.context.view_layer.update()
+    assert maker_water.sea_level(scene()) < -3 and _wrong_wet(scene()) == 0
+
 
 def test_the_credit_goes_into_every_picture_and_goes_with_the_place(tmp_path):
     sc = scene()
