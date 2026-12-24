@@ -251,6 +251,24 @@ def test_reach_never_blocks_and_takes_a_late_answer(tmp_path, monkeypatch):
     assert r.state(str(slow)) is True                  # the late answer counts
 
 
+def test_an_answer_that_is_in_counts_before_the_helper_has_written_it_down(tmp_path, monkeypatch):
+    # task 0876b: a future wakes its waiters BEFORE it runs its callbacks – state() said None with the answer there
+    main, written = threading.current_thread(), L.Reach._done
+
+    def late(self, path, fut):
+        if threading.current_thread() is not main:
+            time.sleep(0.5)
+        written(self, path, fut)
+    monkeypatch.setattr(L.Reach, "_done", late)
+    monkeypatch.setenv(L.SLOW_ENV, f"{tmp_path}=0.05")           # the answer comes after the callback is hung on it
+    changes = []
+    r = L.Reach(wait=5.0)
+    r.on_change = lambda p, ok: changes.append(ok)
+    assert r.state(str(tmp_path)) is True
+    time.sleep(0.7)                                              # the helper thread comes late: told once only
+    assert changes == [True] and r.state(str(tmp_path)) is True
+
+
 def test_many_calls_from_threads_at_once(tmp_path):
     r = L.Reach(wait=0.0)
     dirs = [str(tmp_path / f"d{i}") for i in range(20)]

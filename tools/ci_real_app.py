@@ -225,6 +225,17 @@ def install(blender: str, wheels: str, user_res: str, work: str) -> str:
     return zip_path
 
 
+def forget_locations(user_res: str) -> None:
+    """Task 0876b: the user's folders and set-ups a test before left in the job are taken away – a made library folder
+    (ui_test_lifting_make.py) made ui_test_locations.py's "first start" fail when both ran in one piece."""
+    config = os.path.join(user_res, "config")
+    shutil.rmtree(os.path.join(config, "fresing_setups"), ignore_errors=True)
+    try:
+        os.remove(os.path.join(config, "fresing_locations.json"))
+    except OSError:
+        pass
+
+
 def fake_install(blender: str, folder: str) -> str:
     """Task 0563: a made-up Install.bat folder (``installed.txt`` beside Blender's folder) whose Blender is this one –
     its program linked (or copied) in, everything else beside it linked – so ``bpy.app.binary_path`` lies inside."""
@@ -332,6 +343,7 @@ def main(argv=None) -> int:
         # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
         # (the tests before it in the same job would otherwise leave their jobs in its list)
         env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
+        forget_locations(user_res)
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
         if key in ("start", "startupdate"):          # task 0199: the welcome shows although events are simulated
