@@ -3953,7 +3953,7 @@ def scene_vehicle_lamps(ctx):
     return f"real lights: Few {n['FEW']}, Normal {n['NORMAL']}, All {n['ALL']}; stop lamps and hazard lamps work"
 
 
-@line("structure.parts", "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size", "next",
+@line("structure.parts", "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size", "0.2.669",
       what="Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns "
            "with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened "
            "again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end", order=2640)

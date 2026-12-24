@@ -8,7 +8,7 @@ from ...core import places
 from ..tour import ALL, Build, MOTION, _check, _shot, stop, tour_set
 
 
-@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="next", order=616)
+@tour_set("parts", "Parts you can resize", "test_crane_a.step", added="0.2.669", order=616)
 def build_parts(b: Build):
     """Task 0859b: a beam, a bolt in a hole, a wheel on the turning pin, a pipe with a bend and gears."""
     from .. import parts_example
@@ -28,4 +28,4 @@ stop("parts_library", MOTION, "parts", "Parts you can resize",
      "Five parts of the library on and beside the crane: a beam on its base, a bolt in the corner hole of the yellow foot, a wheel on the "
      "boom's pin, a pipe with a bend and a pair of gears on the floor. Try it: click the beam and type HEB 220 x 900 in its box, or pull "
      "its green arrow; Add a part… puts another one on your mouse.",
-     where=places.where("FRESING_PT_parts") + " > Add a part…", since="next", models=ALL, check=_check_parts, order=988)
+     where=places.where("FRESING_PT_parts") + " > Add a part…", since="0.2.669", models=ALL, check=_check_parts, order=988)
