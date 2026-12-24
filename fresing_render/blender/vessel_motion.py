@@ -170,7 +170,7 @@ def hull(scene) -> dict | None:
     water = float(at.z)
     if root["fr_kind"] == "DECK":
         size = tuple(max(float(v), 0.05) for v in (mx - mn))
-        lay = S.build("DECK", size, s.env_detail, s.water_level, look=s.env_look)
+        lay = S.build("DECK", size, s.env_detail, s.water_level, look=s.env_look, ship=sur._ship().current(s))
         if lay.ship is not None:                        # task 0638: the real hull
             mid = lay.ship.middle
             middle = (root.location.x + mid[0], root.location.y + mid[1])

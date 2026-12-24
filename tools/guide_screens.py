@@ -266,7 +266,8 @@ def grab_screen():
 
 
 # task 0730: pictures cut from another one (name -> [(new name, top in px, height)]); look at the result after a layout change
-DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 725, 310)]}
+DERIVED = {"panel_5_scene": [("brochure_picture", 190, 265), ("light_panel", 725, 310)],
+           "panel_5_ship": [("panel_5_ship", 1034, 1042)]}           # (task 0837b: the ship's row and fold only)
 
 
 def save_png(im, name: str) -> str:
@@ -793,6 +794,7 @@ if MODE == "panels":
         ("panel_4_coupling", [("FRESING_PT_joints", False, True)]),     # a wheel follows the trolley
         ("panel_5_scene", [("FRESING_PT_scene", False, True)]),
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
+        ("panel_5_ship", [("FRESING_PT_scene", False, True)]),
         ("panel_5_showroom", [("FRESING_PT_scene", False, True)]),                  # task 0643: the exhibition stand
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
@@ -965,6 +967,11 @@ if MODE == "panels":
                     sc.frame_set(1)
             elif name == "panel_5_surroundings":        # a built-in surrounding: its settings below the choice
                 sc.fresing.background = "DECK"
+            elif name == "panel_5_ship":                # task 0837b: the ship's row and its fold open
+                sc.fresing.background = "DECK"
+                sc.fresing.env_look = "REAL"
+                sc.fresing.ship.scheme = "GREEN"
+                mod("blender.ui").fold_set("fr_ship", True)
             elif name == "panel_5_showroom":            # task 0643: the exhibition stand, dark, the shipped kit
                 sc.fresing.env_stand_style = "DARK"
                 sc.fresing.env_stand_things = True

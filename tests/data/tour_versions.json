@@ -498,8 +498,8 @@
   },
   "weather": {
    "added": "0.2.88",
-   "changed": "0.2.641",
-   "fp": "f3d35ec021e4a3c0"
+   "changed": "0.2.661",
+   "fp": "a1d4bb04f0280f78"
   },
   "welds": {
    "added": "0.2.231",

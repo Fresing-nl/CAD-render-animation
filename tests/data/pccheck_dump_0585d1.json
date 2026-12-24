@@ -3036,6 +3036,22 @@
    "code": "4fdb0553f47b18eb"
   },
   {
+   "id": "scene.ship_setup",
+   "title": "Ship: eight paints, other set-ups, Random, the company's colours",
+   "since": "0.2.661",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the Vessel deck (task 0837b): every ready scheme paints the ship in place; the house aft with a helideck, a crane and 110 m builds another ship; Random twice gives two ships and keeps the locked paint; the company scheme takes the brand kit's colours and logo; one rendered small (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_ship_setup",
+   "code": "82ed11435090ae3f"
+  },
+  {
    "id": "scene.props",
    "title": "Props for scale and people in detail",
    "since": "0.2.124",
@@ -7532,6 +7548,7 @@
   "scene_sea_ground",
   "scene_sea_horizon",
   "scene_sea_spec",
+  "scene_ship_setup",
   "scene_shots",
   "scene_shots_film",
   "scene_showroom",
@@ -7799,6 +7816,7 @@
    "scene.hall_floor",
    "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -8351,6 +8369,7 @@
     "scene.hall_floor",
     "scene.showroom",
     "scene.outdoor_look",
+    "scene.ship_setup",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -8589,6 +8608,7 @@
     "tour.fine_sea",
     "tour.weather",
     "tour.outdoor_look",
+    "tour.ship_setup",
     "tour.weather_step",
     "tour.start_scene",
     "tour.night",
@@ -9031,6 +9051,7 @@
    "scene.hall_floor",
    "scene.showroom",
    "scene.outdoor_look",
+   "scene.ship_setup",
    "scene.props",
    "toolchange.person",
    "people.walk",
