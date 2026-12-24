@@ -737,7 +737,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0833d | **Lifting at sea: say what is left out; the path check follows the ship** (0829a row E) | worker | Opus · Medium | open – after 0833e and 0825a (both built; the same files `lifting_rig.py`, `core/lifting.py`, `lifting_path.py`) | tasks/0833-lifting-says-the-same-everywhere.md |
 | 0834b | **Lift and move follows the hall** (0829a row G) – before 0831a, 0803c | worker | Opus · Medium | open – after 0626a (built, on its way in) | tasks/0834-places-keep-together.md |
 | 0834e | **Roof steel inside the hall, decks against walls and doors, loose walls** (0829b F3 + F4) | worker | Opus · High | running (24 Dec, branch `claude/busy-darwin-x7j9eo`) | tasks/0834-places-keep-together.md |
-| 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | open – can start | tasks/0834-places-keep-together.md |
+| 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | running (24 Dec, branch `claude/eager-clarke-fotntl`) | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629e (same file `core/roads.py`) | tasks/0834-places-keep-together.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | open – can start | tasks/0835-app-and-motion-fixes.md |
 | 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835f (d and i are done) | tasks/0835-app-and-motion-fixes.md |
