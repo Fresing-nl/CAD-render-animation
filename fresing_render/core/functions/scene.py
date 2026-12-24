@@ -249,7 +249,7 @@ fn(id="scene.under_water", short="Under water", order=1545, title="The camera un
    panel="FRESING_PT_scene", prop="sea_under_look", guide="under-water",
    tour=("under_water", "half_in_water"), pccheck=("scene.under_water",), since="next",
    workspaces=("offshore", "education", "product"))                                          # task 0841
-fn(id="scene.under_water_sliders", order=1547, title="Adjust the look under water with sliders", family="scene",
+fn(id="scene.under_water_sliders", order=1547, short="Underwater look", title="Adjust the look under water with sliders", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_under", button="fresing.under_look_reset",
    guide="under-water-sliders", tour=("under_water_looks",), pccheck=("scene.under_water",), since="next",
    workspaces=("offshore", "education", "product"))                                          # task 0841
