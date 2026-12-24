@@ -5236,6 +5236,22 @@
    "code": "48b877cc9f62eff1"
   },
   {
+   "id": "anim.add_list",
+   "title": "Add to the animation: a film from plain clicks",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856b: four poses and two cameras put on the time line by the rows of the list in the left panel, no animation made before; built by itself, the crane stands in each pose at its moment; a refusal in words; the time line shows free room after the film",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_add_list",
+   "code": "2ac969de8a1ee0ea"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -7321,6 +7337,7 @@
   "_wx",
   "_xv_drag_from_window",
   "_yard_ground",
+  "anim_add_list",
   "anim_bars",
   "anim_key_bars",
   "anim_presets",
@@ -8016,6 +8033,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.add_list",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8572,6 +8590,7 @@
     "libraries.blendkit",
     "anim.bars",
     "anim.key_bars",
+    "anim.add_list",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -8735,6 +8754,7 @@
     "tour.ride_whole",
     "tour.step_bars",
     "tour.key_bars",
+    "tour.add_list",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
@@ -9260,6 +9280,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.add_list",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",

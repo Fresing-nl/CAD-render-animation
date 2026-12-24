@@ -14972,6 +14972,12 @@
    ],
    "kind": "derived"
   },
+  "fr_add_": {
+   "files": [
+    "blender/ui_add_list.py"
+   ],
+   "kind": "guess:derived"
+  },
   "fr_adjust": {
    "files": [
     "blender/look_adjust.py",
@@ -20531,7 +20537,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
