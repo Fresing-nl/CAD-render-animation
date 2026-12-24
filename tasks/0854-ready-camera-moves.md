@@ -169,4 +169,20 @@ a time measured on a slow runner, nothing of this task; green the second time an
 before it were stopped within a minute: my row in `tools/colour_inventory.py` stood twice where a task on `main` had put
 one too. Checking `git merge-tree HEAD origin/main` before the full run shows that in a second.
 
+**Sent back by the train and merged with main (24 Dec 2026).** Nothing was lost: task 0856c and this one each put a film in the crane
+set, so the films behind them moved up by two in the merged app and by one on each side. The step dump keeps a film's *number*
+in its rows (`fresing.animations[9]`), so the train's check found neither side's row. Merged `main`, all four lists written
+again from the merged code. Checked row by row with film numbers read as one: 421 (this branch) and 420 (`main`) steps and Builds,
+416 of them shared, 425 in the merged dump; none gone, no row of a list or a box gone. New in it: 0856c's row "Drawn as" in
+this task's film, and this task's settings on 0856c's film. `--settle` and `--queue` still name these rows, so it is queued with
+`--as-merged` (nothing was taken out).
+**For the lead:** any two tasks that each add a film to one tour set meet this again. `tools/shared_lists.py` `step_records` could read
+the film number in a list row as "a film", as it does with the count of calls. Not changed here (merge tooling).
+This task's notes on its modules moved from CLAUDE.md to `tasks/layout/0854b.md`.
+Third `[full run]`: 51619968610. One job red the first time, real app r34: again only `ui_test_lift_drawing.py`'s time per step
+(30 ms), the clock test that fails on `main` too and that 0860g mends; run again: green.
+Found on the way, not this task's: `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` is red on `main` too (the 3D
+page's camera is 1.0° off Blender's at frame 13, the same number with and without this branch, seen on commits of 23 Dec; older
+ones not looked at). GitHub skips it: no browser on its Linux runners. It wants a small task.
+
 **Model and effort:** Opus · High – right (several shared modules, the film's shape in four outputs).
