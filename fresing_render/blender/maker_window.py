@@ -427,6 +427,17 @@ def _under():
         return None
 
 
+def _floor_z(scene, p) -> float:
+    """The floor under a click tool's point (task 0834c): the building's it is in, else 0."""
+    try:
+        from . import machine_floor as MF
+        from . import maker_workshop_draw as DR
+        on = DR.DRAW["level"]
+        return on if on is not None else MF.level_at(scene, float(p[0]), float(p[1]), MF.NEAR) or 0.0
+    except Exception:  # noqa: BLE001 – a workshop that cannot be read never stops the drawing
+        return 0.0
+
+
 def draw_pixel() -> None:
     ctx = bpy.context
     if not HELP["text"] or not is_view(ctx):
@@ -448,7 +459,7 @@ def draw_pixel() -> None:
         if p is None:
             pts.append(None)
             continue
-        q = location_3d_to_region_2d(region, rv, Vector((p[0], p[1], 0.0)))
+        q = location_3d_to_region_2d(region, rv, Vector((p[0], p[1], _floor_z(ctx.scene, p))))
         pts.append(q)
     a, b = pts
     under = _under()

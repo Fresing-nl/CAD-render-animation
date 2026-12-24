@@ -362,6 +362,8 @@ def _surroundings_and_after(scene, s) -> None:
             surroundings.ensure(scene, s)
     except Exception as exc:            # a broken surrounding must never stop a render
         print("Fresing Render: surroundings not built:", exc)
+    from . import underwater
+    underwater.settings_changed(scene)      # task 0841: a camera in the water sees the sea from inside
     update_floor(scene, s)
     try:                                    # task 0109: lamps, looks, rain and snow follow (or go when it is off)
         weather.after_world(scene)

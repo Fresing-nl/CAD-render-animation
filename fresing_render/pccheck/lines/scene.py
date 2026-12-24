@@ -409,6 +409,39 @@ def scene_ocean_types(ctx):
             f"(the first of a kind {max(times):.1f} s); Custom = the old Calm sea")
 
 
+@line("scene.under_water", "Sea: a camera under water sees the water from inside; one above does not", "0.2.665",
+      what="Task 0841: the test vessel on a Tropical sea; the camera under the hull (picture, processor, draft), then the "
+           "lens in the surface, then above the water, where the sea draws as always and nothing of the underwater look is "
+           "left on; the six looks under water each set their own colour and sight", order=1145)
+def scene_under_water(ctx):
+    from ...blender import underwater
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    cams = underwater.set_up_test(scene)
+    words = underwater.check_text(scene)
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "under_water", "Under the hull (processor, draft)", model_check=False)
+    seen = set()
+    for item in scene.fresing.bl_rna.properties["sea_under_look"].enum_items:      # every look, its own numbers
+        scene.fresing.sea_under_look = item.identifier
+        node = underwater.sea_object().data.materials[0].node_tree.nodes[underwater.NODE]
+        seen.add((tuple(round(v, 4) for v in node.inputs["Colour"].default_value), round(node.inputs["Absorb"].default_value, 4)))
+    _check(len(seen) == 6, f"only {len(seen)} of the 6 looks under water differ")
+    for k in underwater.U.SLIDERS:                                              # every slider reaches the water
+        setattr(scene.fresing, k.prop, k.hi)
+    _check(underwater.U.changed("PLAIN", underwater.values(scene.fresing)), "the sliders did not move")
+    scene.fresing.sea_under_look = "REAL"
+    _check(not underwater.U.changed("REAL", underwater.values(scene.fresing)), "a look does not put its sliders back")
+    scene.camera = cams["half"]
+    _update()
+    underwater.check_text(scene)
+    cams["half"].location.z += 15.0
+    _update()
+    sea = underwater.sea_object()
+    _check(not underwater.under(scene) and not sea.get(underwater.KEY), "a camera above the water still sees it from inside")
+    _check(all(o.hide_render for o in underwater.helpers()), "the underwater look's wall or specks are still rendered")
+    return f"{words}; 6 looks; rendered in {info['seconds']} s"
+
+
 @line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.397",
       what="Task 0404: the crane on a North Sea at Quality Medium; Make the fine sea as its button does (30 s of short "
            "waves at 24 fps, into the PC check's own folder), timed, its size on disk; the sea built again with it "
@@ -1608,6 +1641,37 @@ def camera_path(ctx):
     ctx.picture_pixels(core.contact_sheet(pics, cols=3), "camera_path", "Ride on the boom, then fly round the crane",
                        width=760, settings=f"frames {', '.join(str(f) for f in frames)} (processor, draft)")
     return note
+
+
+@line("camera.moves", "Ready-made camera moves", "0.2.664",
+      what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
+           "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
+           "film: the camera follows at once, without a Build", order=1565)
+def camera_moves_line(ctx):
+    from ...blender import animation, camera_moves, tour
+    from ...core import camera_moves as cm
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.MOVES_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    tour.camera_moves_film(scene, a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_camera_moves(scene)
+    b = next(x for x in a.blocks if x.kind == camera_moves.KIND and x.mv_kind == "ORBIT")
+    b.duration_typed = 4.0                         # (a length of its own: the film stays as long as it is)
+    animation.resolve_times(a)
+    animation.bake(scene, a)
+    slowest = 0.0
+    for move in cm.KINDS:
+        t0 = time.time()
+        camera_moves.choose(scene, a, b, move)
+        slowest = max(slowest, time.time() - t0)
+        _check(b.mv_kind == move and not animation.is_stale(scene), f"{cm.KINDS[move].label}: the film asks for a Build")
+    ctx.metric("follow", slowest * 1000, "ms")
+    return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
 
 
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",

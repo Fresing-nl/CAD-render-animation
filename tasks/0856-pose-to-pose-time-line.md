@@ -80,7 +80,7 @@ of their own; where only the parts could tell (two views on one part, a pose wit
 
 # 0856b – The list, Add at the playhead, Add here ▸ (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (24 Dec) · **Branch:** `claude/brave-newton-wy99zo`
 **Area:** new `blender/ui_add_list.py`, new `blender/ops_key_states.py`; `quiet.py` (the time line's right-click menu and header), `core/places.py`, functions, tour, PC check, a crane lesson step, guide. **Not:** `anim_bars.py` and its two neighbours (0856c), `key_states.py` (0856g)
 
 Read `tasks/0856/KEYS-API.md` and FINDINGS section 4 (e). This part gives the owner "pose to pose" with plain buttons.

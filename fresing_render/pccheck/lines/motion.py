@@ -284,6 +284,49 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
+@line("joints.closed_ring", "Closed rings: the app works out what follows", "0.2.665",
+      what="A scissor lift pushed by a lever and a rod: the lever moves arms and platform, and out of reach is said in mm. "
+           "A helicopter's swashplate: the rotor turns while the plate tilts, built and read between the frames too",
+      order=588)
+def joints_closed_ring(ctx):
+    import math
+
+    from ...blender import animation, joints, loops
+    from ...blender import loops_examples as X
+    from ..checks import RING_LIFT, SWASHPLATE
+    scene = ctx.fresh(RING_LIFT)
+    X.set_up_test_lift(scene)
+    worst = 0.0
+    for deg in (-20, 20, 7):
+        joints.set_value(joints.find(scene, "Lever"), math.radians(deg))
+        _update()
+        worst = max(worst, X.test_lift_errors(scene)["worst"])
+    _check(worst < 0.01, f"the lift's ring is {worst:.3f} mm open")
+    joints.set_value(joints.find(scene, "Lever"), math.radians(80), use_limits=False)
+    _update()
+    said = scene.fresing.loops_note
+    _check("mm too" in said, f"out of reach is not said ({said!r})")
+    scene = ctx.fresh(SWASHPLATE)
+    X.set_up_test_swashplate(scene)
+    n = sum(loops.is_worked(j) for j in scene.fresing.joints)
+    _check(n == 8, f"{n} joints worked out, not 8")
+    a = scene.fresing.animations.add()
+    for kind, joint, field, to in (("MOTOR", "Rotor", "speed_rpm", 60.0), ("JOINT", "Tilt X", "to_angle", 0.12),
+                                   ("JOINT", "Height", "to_dist", 0.03)):
+        b = a.blocks.add()
+        b.kind, b.joint, b.duration = kind, joint, 1.0
+        setattr(b, field, to)
+    animation.bake(scene, a)
+    film = 0.0
+    for k in range(20):
+        t = 1 + k * 1.25
+        scene.frame_set(int(t), subframe=t - int(t))
+        _update()
+        film = max(film, X.test_swash_errors(scene)["worst"])
+    _check(film < 0.2, f"the swashplate's ring opens {film:.2f} mm in the film")
+    return f"closed to {worst:.4f} mm by hand, {film:.3f} mm in a film also between its frames; {said.split(' to get')[0]}"
+
+
 @line("joints.follow_curve", "Follow by a curve, by two joints, and stop at a limit", "0.2.659",
       what="One shaft lifts a tappet by a cam and turns a Geneva wheel, a carrier turns with a sun and a ring together, a "
            "bolt stops while its pusher goes on: every part stands where its real machine would hold it, over ten turns",
@@ -2735,6 +2778,67 @@ def proposals(ctx):
         _check("part of cylinder" in out.get("refused", ""), f"the cylinder moves its barrel, but the answer is {out}")
         bpy.ops.wm.read_homefile(use_empty=True)           # nothing of the folder stays open
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
+
+
+@line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
+      what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
+           "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
+           "Stop puts everything back; a 1 km drive over made-up bumps is timed; rendered small (processor, draft): judge the "
+           "car on the planks", order=718)
+def motion_vehicle_ride(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, build, render, vehicle_ride
+    from ...blender.tour_sets import vehicle_ride as T
+    from ...core import vehicle_ride as core
+    notes = []
+    for key in ("car", "truck"):
+        scene = ctx.fresh(os.path.join(DATA, f"test_{key}.step"))
+        s = scene.fresing
+        root = build.model_roots(scene)[0]
+        if key == "truck":
+            root.location = (-6.0, T.BESIDE, 0.0)
+        T.ground(scene)
+        bpy.context.view_layer.update()
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+        a = T.set_up(scene, *((root, None) if key == "car" else (None, root)))[key]
+        home = {o.name: np.array(o.matrix_world) for o in scene.objects}
+        t0 = time.time()
+        said = animation.bake(scene, a)["warnings"]
+        ctx.metric(f"ride of the test {key}: Build", time.time() - t0, "s")
+        _check(not said, "Build says: " + "; ".join(said[:2]))
+        notes.append(f"Test {key}: " + T.check_ride(scene, f"Test {key}"))
+        if key == "car":
+            scene.frame_set(100)
+            T.side_camera(_Scene(scene), "PC check ride", (15.0, -11.0, 2.4), (14.0, 0.0, 0.8), 30.0)
+            _small_output(s)
+            s.use_gpu = False
+            path = os.path.join(ctx.work, "vehicle_ride.png")
+            render.render_still(scene, s, "draft", filepath=path)
+            ctx.picture(path, "vehicle_ride", "The test car on the planks (processor, draft)")
+            spec = vehicle_ride.VR.spec(vehicle_ride.VR.rigs(scene)[0])
+        animation.clear_keys(scene)
+        bpy.context.view_layer.update()
+        off = max(float(np.abs(np.array(scene.objects[n].matrix_world) - m).max()) for n, m in home.items())
+        _check(off < 1e-5, f"Stop leaves something {off * 1000:.2f} mm off")
+    t0 = time.time()
+    n = 2501                                                           # 1 km at 10 m/s, 25 pictures a second
+    x = np.arange(n) * 0.4
+    way = core.Way(x, 0 * x, 0 * x, 0 * x, 0 * x, 0 * x, 0.0, 25.0)
+    bumps = vehicle_ride.VG.Fine([(np.stack([x + q, 0 * x], -1), 0 * x) for q in (0.0, -2.8)], 1.6, 0.5)
+    bumps.function(lambda u, v: 0.02 * np.sin(1.7 * u + 0.8 * v) + 0.01 * np.sin(4.1 * u - v))
+    ride = core.solve(spec, way, bumps)
+    ctx.metric("ride of 1 km", time.time() - t0, "s")
+    _check(np.abs(core.planted(spec, ride, bumps, way)).max() < 0.07, "a wheel left the made-up bumps")
+    return "; ".join(notes)
+
+
+class _Scene:
+    """What ``tour._camera`` asks of a tour build."""
+
+    def __init__(self, scene):
+        self.scene = scene
 
 
 @line("motion.drive", "Drive along a path: a trolley over the terrain, its stop, its lean, the Drive step", "0.2.652", (F,),

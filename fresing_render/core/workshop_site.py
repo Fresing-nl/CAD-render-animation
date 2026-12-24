@@ -5,7 +5,7 @@ workshop's shell (``core/workshop.py``) standing on the terrain (``core/terrain.
   standing in another, are one building. Several buildings live in the ONE workshop dict (a hall, an office block, a
   store across the yard); each is drawn, edited, saved and rebuilt by the Workshop tab as today. Its **level** (its
   floor's top, metres) is the ``Room.level`` of its biggest room; ``core/workshop.py`` builds every part of it at that
-  level (``_Topo._levels``). The machine's building stays at 0 (the Blender side keeps it there).
+  level (``_Topo._levels``). The machine's building has its floor at the machine's feet (``blender/machine_floor.py``).
 - **On the ground** a building is a ``"building"`` stamp (``BuildingStamp``, order 80): the ground flat ``STEP_DOWN``
   under the floor round the walls, blending into the terrain, a gravel strip along the walls, no plants; under each
   door to the outside the ground follows its **apron** (a concrete slab, part ``apron <opening id>``).
@@ -237,6 +237,25 @@ def set_level(ws: W.Workshop, b: Building, level: float) -> None:
             continue                                  # a face with no room of its own yet (sync_rooms makes it)
 
 
+def main_building(ws: W.Workshop) -> Building | None:
+    """The biggest building under a roof (task 0834c: the one a machine goes in), else the biggest one, or None."""
+    try:
+        bs = buildings(ws)
+        roofed = {r.id for r in ws.rooms if r.roof != "open"}
+    except (W.WorkshopError, ValueError, KeyError, ZeroDivisionError):
+        return None
+    return max([b for b in bs if any(r in roofed for r in b.rooms)] or bs, key=lambda b: b.area, default=None)
+
+
+def lift(ws: W.Workshop, dz: float) -> None:
+    """The whole site ``dz`` metres up (down below 0): every room's floor and every yard's plane (task 0834c)."""
+    for r in ws.rooms:
+        r.level = _level_number(round(float(r.level) + dz, 6)) if _finite(r.level) else r.level
+    for y in yards(ws):
+        c, gx, gy = y.get("plane", (0.0, 0.0, 0.0))
+        y["plane"] = [round(float(c) + dz, 6), gx, gy]
+
+
 # ------------------------------------------------------------------------------------------------------ the aprons
 
 @dataclass
@@ -363,6 +382,8 @@ class BuildingStamp(T.Stamp):
     yards: tuple = ()                  # task 0630b: ((outline, plane), …) of the paved yards near it: their slabs lie on
     #                                    top, this building's flat ground never comes through them
 
+    stands: tuple = ()                 # task 0834c: the rects of machines beside it on the pad: the pad's ground stays
+
     keep_near = True
 
     @property
@@ -396,6 +417,9 @@ class BuildingStamp(T.Stamp):
             w = T._fall(1.0, 0.5, poly_dist(X, Y, [poly])) * T.smoothstep(self.strip - GRAVEL, self.strip - GRAVEL + 0.3,
                                                                          d)       # never inside its own walls
             out = out - np.maximum(over, 0.0) * w
+        for r in self.stands:                                      # (never inside its own walls)
+            w = T._fall(1.3, 0.3, T._rect_dist(X, Y, r)) * T.smoothstep(self.strip - GRAVEL, self.strip - GRAVEL + 0.3, d)
+            out = out * (1.0 - w) + H * w
         return out
 
     def paint(self, X, Y, W_):
@@ -429,6 +453,9 @@ class BuildingStamp(T.Stamp):
                 raise T.TerrainError(f"A building's {what} cannot be below 0")
         self.slot = int(T._number(self.slot, "A building's paint"))
         self.over_pad = bool(self.over_pad)
+        self.stands = tuple(tuple(T._number(v, "A machine's place") for v in r) for r in self.stands)
+        if any(len(r) != 4 for r in self.stands):
+            raise T.TerrainError("A machine beside a building needs a rectangle: x0, y0, x1, y1")
         ys = []
         for y in self.yards:
             if len(y) != 2 or len(y[0]) < 3 or len(y[1]) != 3:
@@ -802,9 +829,11 @@ def yard_stamp(y: dict) -> YardStamp:
                      slot=SURFACES.get(s, 4), slab=s in SLAB_SURFACES, id=f"yard {y['id']}")
 
 
-def site_stamps(ws: W.Workshop, step: float = 0.5, machine=()) -> dict:
+def site_stamps(ws: W.Workshop, step: float = 0.5, machine=(), pad=None, stands=()) -> dict:
     """{stamp id: stamp} – one ``BuildingStamp`` per building (``bld <id>``), one ``YardStamp`` per yard
-    (``yard <id>``). ``machine``: the ids of the buildings the machine stands in (``over_pad``)."""
+    (``yard <id>``). ``machine``: the ids of the buildings the machine stands in (``over_pad``). Task 0834c: a building
+    the ``pad`` (the terrain's stamp) reaches lies over it too – the ground is its own under its floor –, but for the
+    places of the machines that stand on that pad (``stands``: rects)."""
     out = {}
     paved = [(tuple(tuple(map(float, p)) for p in y["points"]), tuple(map(float, y.get("plane", (0.0, 0.0, 0.0)))))
              for y in yards(ws) if y.get("surface", "concrete") in SLAB_SURFACES]
@@ -812,6 +841,12 @@ def site_stamps(ws: W.Workshop, step: float = 0.5, machine=()) -> dict:
         if b.polys:
             st = building_stamp(b, step, b.id in machine)
             x0, y0, x1, y1 = st.bounds()
+            if pad is not None and not st.over_pad:
+                a0, b0, a1, b1 = pad.bounds()
+                st.over_pad = a0 < x1 and a1 > x0 and b0 < y1 and b1 > y0
+            if st.over_pad:
+                st.stands = tuple(tuple(round(v, 4) for v in q) for q in stands
+                                  if q[0] < x1 and q[2] > x0 and q[1] < y1 and q[3] > y0)
             st.yards = tuple((p, z) for p, z in paved if min(q[0] for q in p) < x1 and max(q[0] for q in p) > x0
                              and min(q[1] for q in p) < y1 and max(q[1] for q in p) > y0)
             out[st.id] = st
@@ -823,10 +858,10 @@ def site_stamps(ws: W.Workshop, step: float = 0.5, machine=()) -> dict:
     return out
 
 
-def sync(t: T.Terrain, ws: W.Workshop, machine=()) -> dict:
+def sync(t: T.Terrain, ws: W.Workshop, machine=(), stands=()) -> dict:
     """Put the workshop's stamps on the terrain: add the new ones, move the changed ones, remove the gone ones –
     nothing else (an unchanged building's ground is not worked out again). Returns {"added", "moved", "removed"}."""
-    want = site_stamps(ws, t.step, machine)
+    want = site_stamps(ws, t.step, machine, next((s for s in t.stamps if s.KIND == "pad"), None), stands)
     have = {s.id: s for s in t.stamps if s.KIND in ("building", "yard")}
     done = {"added": [], "moved": [], "removed": []}
     for sid in sorted(set(have) - set(want)):

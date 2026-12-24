@@ -1031,11 +1031,17 @@ fresing_render/            the Blender extension (Python package)
                            page's Country row, ``J.dress``): cycle paths, zebras, islands, lorry strip, signs, lamps, flowers
     maker_site.py          task 0630b: buildings and yards on the terrain (core/workshop_site.py's numbers; all in the ONE
     ops_maker_site.py      workshop): `after` (in `maker_workshop.AFTER`) = the "building" / "yard" stamps synced + the dirty
-    ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building stays at 0
-                           and takes the machine along; `set_up_test` = tour set outdoor_buildings, PC checks maker.buildings +
+    ui_maker_site.py       tiles; `add / move / place / fit / set_level / remove / draw_yard`; the machine's building has its floor
+                           at the machine's feet (``machine_floor``) and takes the machine along; `set_up_test` = tour set outdoor_buildings, PC checks maker.buildings +
                            heavy.move_building; the page = Outdoor's step 8 Buildings; aprons' and yards' looks in
                            maker_looks_yards.py (`maker_workshop.PART_LOOKS`: a part's own look BEFORE its object stands – a
                            slot added later costs a second whole update, ~1.6 s at 25k objects)
+    machine_floor.py       task 0834c: the ONE place that knows the height a machine stands on – ``heights`` (its lowest shown
+                           point), ``level_at`` / ``on_ray`` (the floor of a building at a place, under a click), ``settle`` (a
+                           building that newly holds a machine gets its floor there; an older project is left alone, ``off_floor``
+                           says it), ``carry`` = a building's move takes the machines along through ``place.move`` (joints, hoses,
+                           cables, vessel motion; a built animation goes off) and ``with film(scene) as f:`` = the words for that. Never
+                           take 0 for a machine's or a building's floor: ask it
     maker_site_view.py     task 0630b: a building moved by hand with no button first (tasks/0756/MOVE.md): hover outline
                            (`frmaker.hover`, Window keymap), press-drag (`frmaker.grab`, 3D View) → `Hold` = the light form only
                            (core/site_move.py: catching, typed numbers, red on overlap), R turns, the release = `maker_site.move`,
@@ -1507,6 +1513,11 @@ fresing_render/            the Blender extension (Python package)
                            itself (`_FR_DOOR` per point; formula in core/web3d_doors.py, its twin web/fr_doors.js – change both);
                            fr_page.js lines marked `// [hall]` / `// [bent]` go only into a page that needs them
                            (`web3d_env.page_script`), so any other page stays byte for byte; `page` / `worst` = the check of tour + PC check
+                           web3d_ride.py (task 0866a): **what the page moves with the ship** – the one rule at its top: a thing, and every
+                           point of a wire, cable, hose or chain, goes with what carries it in the app (``carried``, ``added``; never asked
+                           from its kind); one between two that move apart takes its shares along (``rw``); core/web3d_ride.py = the
+                           sums without Blender, its twin web/fr_ride.js (change both); fr_page.js lines marked `// [ride]` go only into a
+                           page with ``st["ride"]``; tests/ride_page.py = where the page has a line, against the app
                            web3d_rope.py (task 0613c): the **hoist rope** – "FR rope <crane>"'s line split by its vertex groups
                            (drum / head / block), each point in the coordinates of a page node that rides on the same joint (`_best`;
                            none shown = left out, the result says so) -> `ST.ropes`; core/web3d_rope.py = the entry + `points`, the
