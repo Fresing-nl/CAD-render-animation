@@ -63,7 +63,7 @@ With the last code about 200 random lines were mended (a script, not kept): none
 - For the lead: the Drive's planner lets one track run up to 14 % over its top speed for 3 – 4 pictures beside a turn on the spot (seen by
   the tester, not in this module, not looked into).
 
-**Runs:** one full run on GitHub (going when this was written). **Model:** Opus · High: right (new geometry; the tester earned its cost).
+**Runs:** one full run on GitHub, green at the first go (174 jobs, 47 min). **Model:** Opus · High: right (new geometry; the tester earned its cost).
 
 ---
 
