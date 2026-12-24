@@ -853,11 +853,15 @@ class Junction(T.Stamp):
 
     def geo(self) -> Geo:
         """The shape (raises ``TerrainError`` when it cannot be made)."""
+        still = getattr(self._t, "_still", None)
+        if still is not None and self._geo is not None and getattr(self, "_geo_still", None) is still:
+            return self._geo
         k = self.key()
         if self._geo is None or self._geo_key != k:
             self._geo = None
             self._geo = Geo(self, members(self._t, self) if self._t is not None else [])
             self._geo_key = k
+        self._geo_still = still
         return self._geo
 
     def _try(self) -> Geo | None:
@@ -1007,17 +1011,21 @@ def _on_points(t: T.Terrain) -> dict:
     """{a road's point: [(road, its number)]}, kept while the stamps and the roads' points are the same objects (task 0863c:
     a town's 72 junctions asked this 49,000 times for one change of the ground, 18 s)."""
     kept = getattr(t, "_road_points", None)
+    still = getattr(t, "_still", None)
     if kept is not None:
-        stamps, rds, was, on = kept
+        stamps, rds, was, on, asked = kept
+        if still is not None and asked[0] is still:
+            return on
         if len(stamps) == len(t.stamps) and all(map(operator.is_, stamps, t.stamps)) \
                 and all(r.points is p for r, p in zip(rds, was)):
+            asked[0] = still
             return on
     rds = R.roads(t)
     on: dict = {}
     for r in rds:
         for i, p in enumerate(r.points):
             on.setdefault(tuple(p), []).append((r, i))
-    t._road_points = (list(t.stamps), rds, [r.points for r in rds], on)
+    t._road_points = (list(t.stamps), rds, [r.points for r in rds], on, [still])
     return on
 
 

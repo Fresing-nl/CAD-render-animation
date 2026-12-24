@@ -1246,7 +1246,7 @@ class _Seg:
 class _Shape:
     """A room as built: its settings, its outline and what lies round it."""
     __slots__ = ("room", "r", "keys", "hedges", "spurs", "poly", "area", "holes", "inside", "under", "made", "_frame",
-                 "topo")
+                 "topo", "box")
     # room = the settings as the workshop holds them; r = the same, or a copy building can work with (``_clean``);
     # spurs = the half-edges of walls that end inside the room; inside = the room it stands in; under = it stands
     # under another room's roof
@@ -1465,20 +1465,24 @@ class _Topo:
             sh.keys = [k for k, _h in loop]
             sh.hedges = [h for _k, h in loop]
             sh.poly = [P[k] for k in sh.keys]
+            sh.box = (min(p[0] for p in sh.poly), min(p[1] for p in sh.poly),
+                      max(p[0] for p in sh.poly), max(p[1] for p in sh.poly))
             sh.area, sh.holes, sh.inside, sh.made, sh._frame, sh.topo, sh.room = area, [], None, False, None, self, None
             shapes.append(sh)
         # each face takes the settings of the room it shares the most corners with
         real = [frozenset(k for k in sh.keys if not isinstance(k, tuple)) for sh in shapes]
-        pairs = []
+        pairs, nodes_of, rooms_at = [], {}, {}       # (only rooms that share a corner: a town has thousands, 0863c)
+        for ri, r in enumerate(ws.rooms):
+            try:
+                nodes_of[ri] = set(r.nodes)
+            except TypeError:
+                continue
+            for k in nodes_of[ri]:
+                rooms_at.setdefault(k, []).append(ri)
         for fi, rs in enumerate(real):
-            for ri, r in enumerate(ws.rooms):
-                try:
-                    rn = set(r.nodes)
-                except TypeError:
-                    continue
-                both = len(rs & rn)
-                if both:
-                    pairs.append((-both / len(rs | rn), ri, fi))
+            for ri in {ri for k in rs for ri in rooms_at.get(k, ())}:
+                rn = nodes_of[ri]
+                pairs.append((-len(rs & rn) / len(rs | rn), ri, fi))
         pairs.sort()
         taken = set()
         for _score, ri, fi in pairs:
@@ -1497,7 +1501,10 @@ class _Topo:
                 sh.room, sh.made = r, True
         for sh in shapes:
             sh.r = _clean(sh.room)
-        shapes.sort(key=lambda sh: ws.rooms.index(sh.room) if not sh.made else len(ws.rooms))
+        place = {}
+        for ri, r in enumerate(ws.rooms):
+            place.setdefault(id(r), ri)
+        shapes.sort(key=lambda sh: place[id(sh.room)] if not sh.made else len(ws.rooms))
         self.shapes = shapes
         self.shape_of = {sh.r.id: sh for sh in shapes}
         self.side = side = {}             # (piece, forward) -> the room on the left of that direction
@@ -1516,7 +1523,8 @@ class _Topo:
             y = (s.ay + s.by) / 2 + s.dx * sg * 1e-3
             encl = None
             for sh in shapes:
-                if _point_in(sh.poly, x, y) and (encl is None or sh.area < encl.area):
+                x0, y0, x1, y1 = sh.box
+                if x0 <= x <= x1 and y0 <= y <= y1 and _point_in(sh.poly, x, y) and (encl is None or sh.area < encl.area):
                     encl = sh
             if encl is None:
                 continue

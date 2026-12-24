@@ -212,15 +212,17 @@ def work_out(make, country: str | None = None, region: str | None = None, say=No
         if ly.channel not in t.channels:
             t.channel(ly.channel)
     out.scatter.region = region if region in PR.REGIONS else ""
-    out.scatter.update(t)
+    with t.still():
+        out.scatter.update(t)
     at("streets", 0.75)
     rds = R.roads(t)
-    for r in drawn(t):
-        if stop is not None and stop():
-            raise Stopped
-        m = ribbon(t, r, rds)
-        if m is not None:
-            out.ribbons[r.id] = m
+    with t.still():
+        for r in drawn(t):
+            if stop is not None and stop():
+                raise Stopped
+            m = ribbon(t, r, rds)
+            if m is not None:
+                out.ribbons[r.id] = m
     at("water", 0.88)
     W.sync(t, out.water)
     at("houses", 0.90)
