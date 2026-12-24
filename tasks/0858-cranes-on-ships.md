@@ -108,7 +108,10 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
   into the sheave and said ok; a click on the ship's own deck went through it; a ship turned by 90° kept the old angles. One of its
   tests was changed: Condition is gone from that box, so it checks that. **The fixes were not given to it again.** It did not try
   the PDF plan, a multi-crane lift with a ship's own crane or the 3D page: worth a look by the second AI.
-- **Rare undo crash:** being looked into (filled in when the runs end).
+- **Rare undo crash, not explained:** a real Blender stopped inside Undo or Redo in 3 of about 75 runs of the undo test for the tester
+  (before the fixes), and in 1 of about 700 runs on the fixed code: on the way back through all steps, the machine busy, inside Blender's own
+  Undo. A look for references to removed things after each step found none. `main` with three KB-20 cranes: 0 in 80 runs – too few to say
+  whether it is new with this task or was there before. To repeat: `tests/deck_cranes_undo_child.py`, many at once.
 - **Real app:** `tools/ui_test_deck_cranes.py` (11 checks: every A-frame step drawn, a crane clicked onto the deck, Ctrl+Z).
 - **Runs:** full run 51667437278 going (filled in when it ends).
 - **Open:**
