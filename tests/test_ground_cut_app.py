@@ -488,3 +488,39 @@ def test_the_panels_part_buttons_and_two_scenes(sc):
     assert C.home(other, new=False) is None and not C.wanted(other) and C.home(sc, new=False) is not None
     C.refresh(other)
     assert C.home(sc, new=False) is not None
+
+
+def test_up_the_beach_no_piece_of_the_sea_stands_in_the_pit(sc):
+    """The clip's beach (24 Dec 2026): the sea goes on under the sand, and at the pit's corner a shard of it stood before the
+    face – its cells were pulled onto the edge there, not split on it."""
+    from mathutils import Matrix
+
+    from fresing_render.blender import build
+    slope = 1 / 16.0
+    t = maker_terrain.make(sc, 120, 90, 0.5)
+    maker_terrain.take_the_floor(sc)
+    t.stamps[:] = []
+    x = (np.arange(t.shape[1]) + t.tiles[0] * 64) * t.step
+    t.base[...] = (x * slope)[None, :]
+    t._refresh(t._all())
+    maker_terrain.update(sc)
+    build.model_roots(sc)[0].matrix_world = Matrix.Rotation(-math.atan(slope), 4, "Y")
+    bpy.context.view_layer.update()
+    X.add_joints(sc)
+    fs = sc.fresing
+    fs.background, fs.sea_depth = "SEA", 9.0
+    for _ in range(2):
+        world.apply(sc, fs)
+        bpy.context.view_layer.update()
+        fs.water_level += 0.25 - surroundings.waterline(sc)
+    world.apply(sc, fs)
+    X.set_up(sc)
+    film(sc)
+    seen = 0
+    for f in (30, 36, 42, 48):
+        sc.frame_set(f)
+        for ob, how in C.surfaces(sc):
+            if how == "WATER" and ob.modifiers.get(D.MOD) and not ob.hide_render:
+                seen += 1
+                assert flat_faces_inside(sc, ob, 0.02) == 0, (f, ob.name)
+    assert seen >= 4

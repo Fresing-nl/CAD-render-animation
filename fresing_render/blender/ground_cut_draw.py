@@ -420,73 +420,8 @@ def _open(b: B, gi):
     coarse = b.store(big.outputs[0], "gc_gone", at_edge)
     coarse = b.store(coarse, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
 
-    # the sea's cells grow with the distance: those the edge runs through are split, or one wider than the opening stays whole
-    s, u, _n = r.su(world())
-    ends = b.new("GeometryNodeInputMeshEdgeVertices")
-    wide = b.on(b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"])), "EDGE")
-    split = b.new("GeometryNodeSeparateGeometry")
-    split.domain = "FACE"
-    b.links.new(geo, split.inputs["Geometry"])
-    b.put(split.inputs["Selection"], b.less(b.math("ABSOLUTE", b.on(_least(b, _inside(b, r, s, u, 0.0)), "FACE")), b.math("MULTIPLY", b.on(wide, "FACE"), 1.5)))
-    finer = b.new("GeometryNodeSubdivideMesh")
-    finer.inputs["Level"].default_value = 3
-    b.links.new(split.outputs["Selection"], finer.inputs["Mesh"])
-    geo_ = b.pick(gi["Water"], geo, b.join(finer.outputs[0], split.outputs["Inverted"]), "GEOMETRY")
-
-    # fine ones: the faces inside go, the corners of those on the edge are put onto it
-    s, u, hold = r.su(world())
-    sides = _inside(b, r, s, u, gi["Lip"])
-    c = b.new("GeometryNodeCaptureAttribute")
-    for label, kind in (("s", "FLOAT"), ("u", "FLOAT"), ("a", "VECTOR"), ("d", "VECTOR"), ("l", "VECTOR"), ("sa", "FLOAT"), ("gone", "FLOAT")):
-        c.capture_items.new(kind, label)
-    b.links.new(geo_, c.inputs["Geometry"])
-    for label, value in (("s", s), ("u", u), ("a", hold[0]), ("d", hold[1]), ("l", hold[2]), ("sa", hold[3]),
-                         ("gone", b.more(_least(b, sides), 1e-6))):
-        b.put(c.inputs[label], value)
-    o = c.outputs
-    s, u, gone, hold = o["s"], o["u"], o["gone"], (o["a"], o["d"], o["l"], o["sa"])
-    sides = _inside(b, r, s, u, gi["Lip"])
-    _x, _y, high = b.parts(world())
-    # (water stands a hair before the ground's face; where it is under the ground – up the beach – a hair behind it)
-    lip = b.math("MULTIPLY", gi["Lip"], b.pick(b.less(high, b.math("SUBTRACT", r.ground(s, u), 0.01)), 1.0, -2.0))
-    much = b.on(gone, "FACE")
-    kept = b.new("GeometryNodeDeleteGeometry")
-    kept.domain = "FACE"
-    b.links.new(o["Geometry"], kept.inputs["Geometry"])
-    skirt = b.less(b.math("ABSOLUTE", b.parts(b.on(b.new("GeometryNodeInputNormal").outputs["True Normal"], "FACE", "FLOAT_VECTOR"))[2]), 1e-4)
-    b.put(kept.inputs["Selection"], b.math("MAXIMUM", b.more(much, 0.999), b.math("MULTIPLY", skirt, b.more(much, 0.001))))
-    edge = b.new("GeometryNodeSeparateGeometry")                       # what lies on the edge: the heights come from here
-    edge.domain = "FACE"
-    b.links.new(kept.outputs[0], edge.inputs["Geometry"])
-    b.put(edge.inputs["Selection"], b.more(much, 0.001))
-    ends = b.new("GeometryNodeInputMeshEdgeVertices")
-    cell = b.on(b.on(b.vec("LENGTH", b.vec("SUBTRACT", ends.outputs["Position 1"], ends.outputs["Position 2"])), "EDGE"), "POINT")
-    cell = b.math("MULTIPLY", cell, 1.3)
-    m = b.math("ADD", b.math("MULTIPLY", _least(b, sides), 1.00001), 1e-5)            # (32-bit numbers: a hair more)
-    # onto a side when it is the nearest one or both sides of a corner are near
-    # (of two sides that face each other only the nearer one)
-    to = [b.math("MULTIPLY", b.math("MAXIMUM", b.less(d, m), b.less(d, cell)), b.math("SUBTRACT", 1.0, b.less(other, d)))
-          for d, other in zip(sides, (sides[1], sides[0], sides[3], sides[2]))]
-    nu = b.pick(to[0], b.pick(to[1], u, b.math("SUBTRACT", r.num("front"), lip)), b.math("ADD", r.num("back"), lip))
-    ns = b.pick(to[2], b.pick(to[3], s, b.math("SUBTRACT", r.num("s1"), lip)), b.math("ADD", r.num("s0"), lip))
-    ns = b.pick(gone, s, ns)
-    nu = b.pick(gone, u, nu)
-    goal = b.moved(r.at(hold, ns, nu), back)
-    gx, gy, _z = b.parts(goal)
-    _x, _y, own = b.parts(b.new("GeometryNodeInputPosition").outputs[0])
-    ray = b.new("GeometryNodeRaycast")
-    b.links.new(edge.outputs["Selection"], ray.inputs["Target Geometry"])
-    b.put(ray.inputs["Source Position"], b.xyz(gx, gy, 5e3))
-    b.put(ray.inputs["Ray Direction"], (0.0, 0.0, -1.0))
-    b.put(ray.inputs["Ray Length"], 1e4)
-    _x, _y, hit = b.parts(ray.outputs["Hit Position"])
-    gz = b.pick(ray.outputs["Is Hit"], own, hit)
-    keep2 = b.store(kept.outputs[0], "gc_gone", gone)
-    keep2 = b.store(keep2, "gc_su", b.xyz(ns, nu, 0.0), "FLOAT_VECTOR")
-    wet = b.place(keep2, b.xyz(gx, gy, gz), b.more(gone, 0.5))
-
-    # fine ground: the faces inside go, those the edge runs through are split on it. (Points pulled onto the edge – as
-    # the water's are – left a corner open where two pieces of ground with other cells meet.)
+    # fine ground and water: the faces inside go, those the edge runs through are split on it. (Points pulled onto the
+    # edge left a corner open where two pieces of ground with other cells meet, and a shard of the sea before the face.)
     s, u, _n = r.su(world())
     least = b.new("GeometryNodeCaptureAttribute")
     for label in ("in", "wide", "gone"):
@@ -521,17 +456,30 @@ def _open(b: B, gi):
     b.links.new(cut, bare.inputs["Geometry"])
     s, u, _n = r.su(world())
     b.put(bare.inputs["Selection"], b.more(b.on(_least(b, _inside(b, r, s, u, 0.0)), "FACE"), 0.0))      # (its middle)
+    # (water stands a hair before the ground's face; where it is under the ground – up the beach – a hair behind it)
+    s, u, hold = r.su(world())
+    _x, _y, high = b.parts(world())
+    lip = b.math("MULTIPLY", gi["Lip"], b.pick(b.less(high, b.math("SUBTRACT", r.ground(s, u), 0.01)), 1.0, -2.0))
+    on = [b.math("MULTIPLY", lip, b.less(b.math("ABSOLUTE", d), 6e-3)) for d in _inside(b, r, s, u, 0.0)]
+    ns, nu = b.math("ADD", s, b.math("SUBTRACT", on[2], on[3])), b.math("ADD", u, b.math("SUBTRACT", on[0], on[1]))
+    hair = b.new("GeometryNodeCaptureAttribute")
+    hair.capture_items.new("FLOAT", "edge")
+    b.links.new(bare.outputs[0], hair.inputs["Geometry"])
+    b.put(hair.inputs["edge"], b.less(b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0))), 6e-3))          # (a bend's edge: 3 mm)
+    at_edge = hair.outputs["edge"]
+    gx, gy, _z = b.parts(b.moved(r.at(hold, ns, nu), back))
+    _x, _y, own = b.parts(b.new("GeometryNodeInputPosition").outputs[0])
+    fine = b.pick(gi["Water"], hair.outputs["Geometry"], b.place(hair.outputs["Geometry"], b.xyz(gx, gy, own), at_edge), "GEOMETRY")
     s, u, _n = r.su(world())
-    at_edge = b.less(b.math("ABSOLUTE", _least(b, _inside(b, r, s, u, 0.0))), 6e-3)          # (a bend's edge: 3 mm)
-    fine = b.store(bare.outputs[0], "gc_gone", at_edge)
+    fine = b.store(fine, "gc_gone", at_edge)
     fine = b.store(fine, "gc_su", b.xyz(s, u, 0.0), "FLOAT_VECTOR")
     sewn = b.new("GeometryNodeMergeByDistance")                        # (one surface again: no line in its shading)
     b.links.new(b.join(crossed.outputs["Inverted"], fine), sewn.inputs[0])
     b.put(sewn.inputs["Distance"], 1e-5)
     b.put(sewn.inputs["Selection"], b.math("MULTIPLY", b.more(seam.outputs["share"], 1e-3), b.less(seam.outputs["share"], 0.999)))
     fine = b.pick(some, None, fine, "GEOMETRY")
-    has_edge = b.pick(gi["Coarse"], b.pick(gi["Water"], fine, wet, "GEOMETRY"), coarse, "GEOMETRY")      # (little: quick)
-    fine = b.pick(gi["Water"], b.pick(some, left.outputs[0], sewn.outputs[0], "GEOMETRY"), wet, "GEOMETRY")
+    has_edge = b.pick(gi["Coarse"], fine, coarse, "GEOMETRY")      # (little: quick)
+    fine = b.pick(some, left.outputs[0], sewn.outputs[0], "GEOMETRY")
 
     out = b.pick(gi["Coarse"], fine, coarse, "GEOMETRY")
     su = b.named("gc_su", "FLOAT_VECTOR")
