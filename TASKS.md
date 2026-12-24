@@ -794,7 +794,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | open – after 0866a (built, on its way in: `core/web3d_env.py`) | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – **can start** once the lead has written its brief (`tasks/0854/STEP-API.md`) | tasks/0854-ready-camera-moves.md |
-| 0854d | **Ready-made camera moves: Round arcs as curves** | worker | Opus · Medium | running – `claude/epic-dirac-coyjl6` | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | running (24 Dec) – `claude/blissful-faraday-p2qj9g` | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | running (24 Dec 2026) | tasks/0855-looks-with-no-set-up.md |
@@ -872,6 +871,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0854d | **Ready-made camera moves: Round arcs as curves** – an Orbit (or a ride on a swinging boom) made a curve stays round: 0.17 % for 90 – 360° (was 0.8 – 3.1 %), a point every 30°, ends along the arc; curves made before stay as they were; a copied path keeps its zoom and roll; a ready-made move as a curve is left for 0854e; tasks/0854-ready-camera-moves.md | train |
 | 0866f | **Floating things: a ship's waves in a current** – a passing ship's waves move a floating box as the sea's own waves do, at 0 – 1.5 m/s along, against and across; a sea without a ship gives the same film bit for bit, no extra cost; nothing changes in the app yet (0840c is the first to use these waves); tasks/0866-fixes-from-review-0865a.md | train (no version) |
 | 0876b | **Tests that fail by chance, by clock or by date** – two causes that turned trains red today mended (`locations`, `liftdrawing`), `leadmotions` waits for the thing itself, a folder answer that read "not known yet" fixed; tasks/0876-test-and-render-machine-next.md | train |
 | 0866b | **The ground stays under the wheels, the quay stays where it is** – a background picked after driving touches the tyres (was 8 – 22 cm of air), also with a turned drum or a boom at an angle; no setting moves a background that stands, only Fit surroundings to the model or picking it again; 4 – 8 ms more on 11,228 parts (web machine). Open: the plain Shadow / Colour floor has the same fault (`logic.update_bounds`); tasks/0866-fixes-from-review-0865a.md | 0.2.667 |
