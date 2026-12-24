@@ -152,7 +152,7 @@ def c_now(scene, c) -> dict:
 
 
 def _azimuth(c, values: dict) -> float:
-    d = c.to_world(c.rig.point(c.rig.role["hoist"], values)) - c.to_world(c.rig.point(c.rig.role["slew"], values))
+    d = c.to_world(c.rig.point(c.rig.role["hoist"], values)) - c.to_world(c.rig.slew_centre(values))
     return math.atan2(d[1], d[0])
 
 

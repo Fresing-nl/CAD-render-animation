@@ -59,7 +59,8 @@ MAJOR = 1
 # other file stays 1.0 (so an older app reads it without a note). This app reads up to READS.
 READS = "1.1"
 KINDS_1_1 = ("rigging_set", "lever_hoist", "beam_clamp", "eye_bolt", "swivel_point", "hook", "master_link",
-             "quad_set")
+             "quad_set",
+             "a_frame")          # task 0858b: an A-frame on a ship's deck (core/lifting_frame.py)
 
 MODEL_EXTS = (".step", ".stp", ".glb", ".obj", ".fbx")
 PICTURE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
@@ -79,6 +80,9 @@ FIELDS = (
     "rigging",                   # task 0232: a sling set's, shackle's or spreader's own numbers (core/lifting_gear)
     "slings", "id", "version",   # task 0657a: a sling table (core/sling_standard)
     "saved_by", "saved_on",      # task 0833c: who saved a sling table, and when
+    "winch",                     # task 0858b: the hoist winch's numbers and modes (core/lifting_deck.winch_problems)
+    "tilt_charts",               # task 0858b: an A-frame's load per tilt angle (core/lifting_frame.Table)
+    "stands_on",                 # task 0858b: "vessel" = it is made to stand on a ship's deck
 )
 SAMPLE_STILL = ("These are still the sample's charts: the SAMPLE mark stays. Enter the chart of your real equipment "
                 "first.")
@@ -370,6 +374,9 @@ def validate(data, builtin: bool = False) -> Item:
         p += SS.problems(data)
     if data.get("kind") in OWN_KINDS:                       # task 0605: own gear's additions
         _check_own(data, p)
+    if "winch" in data or "tilt_charts" in data or "stands_on" in data:      # task 0858b
+        from . import lifting_deck, lifting_frame
+        p += lifting_deck.file_problems(data) + lifting_frame.table_problems(data)
     charts = _read_charts(data, mass, length, p)
     if charts:
         e, ww = lifting.validate_charts(charts)
@@ -580,7 +587,12 @@ def chart_hash(item_or_data) -> str:
         wll = {k: round(v * fm, 3) if _num(v) else v for k, v in sorted(wll.items())}
     elif _num(wll):
         wll = round(wll * fm, 3)
-    text = json.dumps({"charts": charts, "wll": wll}, sort_keys=True, separators=(",", ":"))
+    rated = {"charts": charts, "wll": wll}
+    if data.get("tilt_charts"):                              # task 0858b: an A-frame's loads per tilt angle (kg)
+        rated["tilt"] = [{k: ([None if v is None else round(v * fm, 3) if _num(v) else v for v in t[k]]
+                              if k in ("still", "moving") and isinstance(t[k], list) else t[k]) for k in sorted(t)}
+                         if isinstance(t, dict) else t for t in data["tilt_charts"]]
+    text = json.dumps(rated, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
@@ -793,8 +805,10 @@ _CONFIG_WORDS = {
     "boom": "boom", "boom length": "boom", "main boom": "boom", "jib": "jib", "fly jib": "jib", "luffing jib": "jib",
     "counterweight": "counterweight", "counter weight": "counterweight", "cw": "counterweight", "ballast": "counterweight",
     "outriggers": "outriggers", "outrigger": "outriggers", "outrigger spread": "outriggers", "spread": "outriggers",
-    "hs": "hs", "wave height": "hs", "sea state": "hs",
+    "hs": "hs", "wave height": "hs", "significant wave height": "hs",
 }
+_SEA_STATE = ("a sea state is a number of a scale, not a wave height: write the wave height it stands for, like "
+              "'Hs 1.5 m'")
 _LENGTH_KEYS = ("boom", "jib", "outriggers")
 _GAP = {"", "-", "–", "—", "n/a", "na", "x"}
 
@@ -872,6 +886,9 @@ def _config_si(config: dict, mass_unit: str, length_unit: str, where: str, error
     out = {}
     for k, v in config.items():
         key = _config_key(str(k))
+        if key == "sea_state":                              # task 0858b: 3 on the scale was read as waves of 3 m
+            errors.append(f"{where}: {_SEA_STATE}.")
+            continue
         unit = None
         if isinstance(v, str):
             try:
@@ -1026,6 +1043,35 @@ def _parse_config_line(cells: list[str], where: str, errors: list) -> dict:
     return out
 
 
+def _wave_columns(cells, where: str, errors: list):
+    """Task 0858b: ([wave height in m or None for still water, per capacity column], mass unit or None) of a column
+    header with wave heights; None when it is no such header."""
+    if len(cells) < 2 or not re.match(r"\s*#?\s*(radius|outreach|reach)", cells[0], re.I):
+        return None
+    if not any(re.search(r"\bhs\b|wave|sea state", c, re.I) for c in cells[1:]):
+        return None
+    out, unit = [], None
+    for c in cells[1:]:
+        m = re.search(r"(?:\bhs\b|wave height)\s*[=:]?\s*([\d.,]+)\s*(m|ft)?\b", c, re.I)
+        if m:
+            hs = _parse_number(m.group(1), True)[0] * (lifting.LENGTH_UNITS["ft"] if (m.group(2) or "").lower() == "ft"
+                                                       else 1.0)
+        elif re.search(r"still|calm|no waves", c, re.I):
+            hs = None
+        else:
+            errors.append(f"{where}: " + (_SEA_STATE if re.search("sea state", c, re.I) else
+                                          f"cannot read the column '{c}' (write it like 'Hs 1.5 m' or 'still water')") + ".")
+            out.append(float(-1 - len(out)))                 # (the columns still count: no second message per row)
+            continue
+        if hs in out:
+            errors.append(f"{where}: two columns for " + ("still water." if hs is None else f"Hs {hs:g} m."))
+        out.append(hs)
+        u = re.search(r"[\[(]\s*(t|kg|lbs?)\s*[\])]", c, re.I)
+        if u:
+            unit = "lb" if u.group(1).lower().startswith("lb") else u.group(1).lower()
+    return out, unit
+
+
 def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
     """Charts from CSV text (pasted, or a file's content): ``radius;capacity`` or ``radius,capacity`` per line.
 
@@ -1033,6 +1079,8 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
     - A line that does not start with a number is a header: a column header (``radius (m);capacity (t)`` – sets the
       units: t / kg / lb, m / ft) or a configuration (``boom 30.4 m; counterweight 40 t``) that starts a new chart.
     - An empty capacity (or ``-``) is a gap. Lines starting with ``//`` are comments; empty lines are skipped.
+    - Task 0858b: a chart for work at sea has a column per wave height: ``radius (m);Hs 0.5 m;Hs 1 m;Hs 1.5 m`` (a column
+      ``still water`` is the chart without waves); each column becomes a chart with its ``hs``.
     Messages name the CSV line."""
     entry = Entry()
     if text.startswith("﻿"):
@@ -1050,6 +1098,7 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
     else:
         delim, dec_comma = ",", False
     rows, nums, config = [], [], {}
+    waves = None                                            # the wave height of each capacity column, None = one column
     m_unit, l_unit = mass_unit, length_unit
     for n, raw in enumerate(lines, start=1):
         s = raw.strip()
@@ -1057,11 +1106,19 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
             continue
         cells = next(csv.reader(io.StringIO(raw.strip(" \r\n") if delim == "\t" else s), delimiter=delim))
         cells = [c.strip() for c in cells]
-        while len(cells) > 2 and cells[-1] == "":
+        while len(cells) > (2 if waves is None else 1 + len(waves)) and cells[-1] == "":
             cells.pop()
         first = cells[0] if cells else ""
         if s.startswith("#") or not re.match(r"[-+]?[\d.,]", first):
             low = s.lower()
+            got = _wave_columns(cells, f"Line {n}", entry.errors)
+            if got is not None:
+                waves, unit = got
+                m_unit = unit or m_unit
+                u = _column_unit(cells[0])
+                if u in lifting.LENGTH_UNITS:
+                    l_unit = u
+                continue
             if any(w in low for w in ("radius", "capacity", "outreach", "reach", "load")):
                 if len(cells) >= 1:
                     u = _column_unit(cells[0])
@@ -1075,8 +1132,24 @@ def chart_csv(text: str, mass_unit: str = "t", length_unit: str = "m") -> Entry:
                         m_unit = u
                     elif u is not None:
                         entry.errors.append(f"Line {n}: unknown mass unit '{u}' for the capacity (use t, kg or lb).")
+                waves = None
                 continue
             config = _parse_config_line(cells, f"Line {n}", entry.errors)
+            continue
+        if waves is not None:                               # task 0858b: a capacity per wave height
+            cells += [""] * (1 + len(waves) - len(cells))
+            if len(cells) != 1 + len(waves):
+                entry.errors.append(f"Line {n}: the radius and {len(waves)} capacities expected, found {len(cells)} "
+                                    "columns.")
+                continue
+            try:
+                got = [_parse_number(c, dec_comma) for c in cells]
+            except ValueError:
+                entry.errors.append(f"Line {n}: the radius and capacities must be numbers ({', '.join(cells)}).")
+                continue
+            for hs, c in zip(waves, got[1:]):
+                rows.append((dict(config, **({} if hs is None else {"hs": hs})), got[0], c))
+                nums.append(n)
             continue
         if len(cells) != 2:
             entry.errors.append(f"Line {n}: two columns expected (radius and capacity), found {len(cells)}.")
@@ -1134,6 +1207,7 @@ FORMAT_LINES = (
     "A header row names the units: 'radius (m); capacity (t)'.",
     "A row 'boom 30.4 m; counterweight 40 t; outriggers 7.2 m' starts the next chart (one per set-up).",
     "Example row: '8; 45' = at 8 m the crane lifts 45 t.",
+    "At sea: one capacity column per wave height, 'radius (m); Hs 0.5 m; Hs 1 m; Hs 1.5 m'.",
     "An empty capacity is a gap; rows starting with // are notes.",
     "Separator ; (then 8,5 is allowed), a tab, or , (then 8.5).",
 )

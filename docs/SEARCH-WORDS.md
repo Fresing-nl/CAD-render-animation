@@ -27,6 +27,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | colour, color, recolour, change colour, colour of a part, paint, repaint, type the colours, colours in words | #looks, #material-picker, #faces, #looks-words |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
+| offshore crane, deck crane, pedestal crane, crane on a ship, crane on a vessel, crane moves with the ship, the ship's own crane | #deck-cranes |
+| no-go area, no-go sector, slew limit, slewing range, boom over the house, forbidden sector | #deck-crane-areas |
+| winch speed, rope speed, off-lead, side-lead, sidelead, wave height chart, Hs chart, sea state chart, significant wave height | #deck-crane-winch |
+| A-frame, stern frame, gantry over the stern, tilting frame, launch frame, load per tilt | #a-frame |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |

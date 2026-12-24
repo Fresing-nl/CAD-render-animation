@@ -50,7 +50,28 @@ def draw(context, box, col, scene, a, b) -> None:
             beyond = _beyond_limits(j, b)
             if beyond:
                 text += f" – {beyond}"
-            wrap(box, context, text, icon="ERROR" if beyond else "NONE", alert=bool(beyond), inset=12)
+            no_go = "" if beyond else _no_go(scene, a, b, j)
+            if no_go:
+                text += f" – {no_go}"
+            wrap(box, context, text, icon="ERROR" if beyond or no_go else "NONE", alert=bool(beyond or no_go), inset=12)
+        else:
+            no_go = _no_go(scene, a, b, j)
+            if no_go:
+                wrap(box, context, f"The boom {no_go}", icon="ERROR", alert=True, inset=12)
+
+
+def _no_go(scene, a, b, j) -> str:
+    """Task 0858b: what a crane's boom passes in this step ('' = nothing, or no crane's slew joint). It starts where the step
+    says, else where the joint's step before it ends."""
+    if j.role != "slew" or not len(scene.fresing.lifting.cranes):
+        return ""
+    from .. import lifting_deck
+    start = b.from_angle if b.use_from else None
+    if start is None:
+        before = [x for x in a.blocks if x.kind == "JOINT" and x.joint == b.joint and x != b and x.start <= b.start]
+        if before:
+            start = max(before, key=lambda x: x.start).to_angle
+    return lifting_deck.joint_way(scene, b.joint, start, b.to_angle)
 
 
 def add(context, a, b) -> None:

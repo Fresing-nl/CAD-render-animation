@@ -37,10 +37,11 @@ from . import lifting
 from . import units_text as ut
 
 ROLE_KEYS = ("slew", "luff", "telescope", "jib", "knuckle", "extension", "hoist", "swing", "outrigger", "jack",
-             "track", "travel")
+             "track", "travel", "tilt", "payout")
 ROLE_WORDS = {"slew": "slew", "luff": "luff (main boom)", "telescope": "telescope", "jib": "jib",
               "knuckle": "knuckle", "extension": "extension", "hoist": "hoist", "swing": "hook swing",
-              "outrigger": "outrigger", "jack": "jack", "track": "track", "travel": "travel"}
+              "outrigger": "outrigger", "jack": "jack", "track": "track", "travel": "travel", "tilt": "tilt (A-frame)",
+              "payout": "winch payout"}
 # a joint without a "role" gets it from its name (the built-in cranes' names)
 _ROLE_NAMES = (
     ("swing", r"hook\s*swing\b"),
@@ -55,6 +56,8 @@ _ROLE_NAMES = (
     ("jack", r"(jacks?|legs?)\b"),
     ("track", r"tracks?\b"),
     ("travel", r"travel\b"),
+    ("tilt", r"tilt\b"),                                 # task 0858b: an A-frame
+    ("payout", r"winch\s*payout\b"),
 )
 _ROLE_RE = tuple((r, re.compile(p, re.I)) for r, p in _ROLE_NAMES)
 
@@ -721,6 +724,35 @@ def _close(a, b) -> bool:
     return abs(a - b) <= 1e-6 * max(1.0, abs(a), abs(b))
 
 
+def wave_heights(charts) -> list:
+    """The wave heights (Hs, m) the charts are for, rising ([]: still water only)."""
+    return sorted({float(c.config["hs"]) for c in charts or () if _number(c.config.get("hs"))})
+
+
+def _for_waves(charts, hs):
+    """(the charts to look in, the wave height to pick by or None, a note) – task 0858b. A wave height given: the charts
+    for waves (the next higher column is taken). None given: the charts for still water; when all are for waves, the
+    calmest of each set-up."""
+    named = [c for c in charts if _number(c.config.get("hs"))]
+    if not named:
+        return charts, None, ""
+    if hs is not None:
+        top = max(c.config["hs"] for c in named)
+        if hs > top + 1e-9:
+            return [], None, f"No chart for waves of Hs {ut.dist(hs)}: the charts end at Hs {ut.dist(top)}."
+        return named, float(hs), ""
+    still = [c for c in charts if not _number(c.config.get("hs"))]
+    if still:
+        return still, None, ""
+    low: dict = {}
+    for c in named:
+        k = tuple(sorted((a, str(b)) for a, b in c.config.items() if a != "hs"))
+        if k not in low or c.config["hs"] < low[k].config["hs"]:
+            low[k] = c
+    got = list(low.values())
+    return got, None, "no wave height is given: the calmest column" if len(got) < len(named) else ""
+
+
 def chart_for(charts, boom: float | None, setup: dict | None = None, jib: float | None = None):
     """(chart or None, sentence) for a boom length (m), the user's set-up ({"counterweight": kg, "outriggers": m};
     a key left out or None = the smallest the charts have) and a crawler's jib (m, None = main boom charts).
@@ -731,8 +763,14 @@ def chart_for(charts, boom: float | None, setup: dict | None = None, jib: float 
     if not charts:
         return None, "The crane's file has no load chart."
     setup = dict(setup or {})
+    charts, hs, hs_note = _for_waves(charts, setup.get("hs"))
+    if not charts:
+        return None, hs_note
     vals = setup_values(charts)
-    notes = []
+    notes = [hs_note] if hs_note else []
+    if boom is not None and not any(_number(c.config.get("boom")) for c in charts):
+        boom = None                                         # task 0858b: a ship crane's one chart often names no boom
+        notes.append("the chart names no boom length: it counts for every one")
     config = {}
     for k in SETUP_KEYS:
         if k not in vals:
@@ -777,7 +815,7 @@ def chart_for(charts, boom: float | None, setup: dict | None = None, jib: float 
                 t[k] = x
                 tries.append(t)
     for i, cfg in enumerate(tries):
-        chart, why = lifting.pick_chart(charts, boom=boom, **cfg, **jib_cfg)
+        chart, why = lifting.pick_chart(charts, boom=boom, hs=hs, **cfg, **jib_cfg)
         if chart is not None:
             if i:
                 changed = [f"{SETUP_WORDS[k]} {_shown(k, cfg[k])}" for k in cfg if not _close(cfg[k], config[k])]
@@ -789,7 +827,7 @@ def chart_for(charts, boom: float | None, setup: dict | None = None, jib: float 
             if notes:
                 text += ". " + "; ".join(notes)[0].upper() + "; ".join(notes)[1:] + "."
             return chart, text
-    _c, why = lifting.pick_chart(charts, boom=boom, **config, **jib_cfg)
+    _c, why = lifting.pick_chart(charts, boom=boom, hs=hs, **config, **jib_cfg)
     return None, why
 
 
@@ -1194,6 +1232,11 @@ def hook_to(rig: Rig, target, current: dict | None = None, charts=(), setup: dic
     includes it), then the shortest boom. ``boom_m`` (task 0533): keep the boom at that length (m) – only the luff,
     the slew and the hoist move. Out of reach: ``ok`` False and the reason (by how much)."""
     current = dict(current or {})
+    if getattr(rig, "frame", False):                        # task 0858b: an A-frame
+        from . import lifting_frame
+        st = setup or {}
+        return lifting_frame.hook_to(rig, target, current, load_kg, charts, bool(st.get("moving", True)), st.get("hs"),
+                                     hook_block_kg)
     T = np.asarray(target, float)
     role = rig.role
     slew = rig.by[role["slew"]]
@@ -1353,12 +1396,26 @@ class Readout:
     reason: str = ""
     sample: bool = False
     result: object = None
+    tilt: bool = False           # task 0858b: an A-frame – ``row`` is a tilt (degrees), ``boom_angle`` the tilt now
+
+
+def rig_for(data: dict, hold: bool | None = None):
+    """The rig of any crane in the library (task 0858b): an A-frame's (``lifting_frame.FrameRig``; ``hold`` = its tick Hold
+    the hook's height) or ``Rig``. Whoever reads a crane's file asks this, never ``Rig`` itself."""
+    from . import lifting_frame
+    return lifting_frame.FrameRig(data, hold) if lifting_frame.is_frame(data) else Rig(data)
 
 
 def readout(rig: Rig, values: dict, charts=(), setup: dict | None = None, load_kg: float = 0.0,
             contingency: float = 1.0, hook_block_kg: float = 0.0, rigging_kg: float = 0.0,
             limits: lifting.Limits = lifting.DEFAULT_LIMITS) -> Readout:
-    """What the panel shows for the crane's pose: geometry, chart, capacity, gross load and crane use."""
+    """What the panel shows for the crane's pose: geometry, chart, capacity, gross load and crane use. ``setup`` may name
+    the wave height (``hs``, m); for an A-frame (``charts`` = its tables per tilt) also ``moving``."""
+    if getattr(rig, "frame", False):                        # task 0858b
+        from . import lifting_frame
+        st = setup or {}
+        return lifting_frame.readout(rig, values, charts, load_kg, contingency, hook_block_kg, rigging_kg,
+                                     bool(st.get("moving", True)), st.get("hs"), limits)
     r, z = rig.radius_height(values)
     out = Readout(radius=r, height=z, boom=rig.boom_length(values), boom_angle=rig.boom_angle(values),
                   second_angle=rig.second_angle(values), jib=rig.jib_length())

@@ -1215,6 +1215,9 @@ def ignored(scene, load) -> set:
         names.add(load.box.name)
     for c in lifting.plan(scene).cranes:
         if c.root is not None:
+            if c.in_ship:                             # task 0858b: the ship's deck round it is a surface like any
+                names.update(o.name for o in lifting.crane_objects(scene, c))
+                continue
             names.add(c.root.name)
             names.update(o.name for o in tree.descendants(c.root))
     names.update(o.name for o in scene.objects if o.get(TAG) or o.get("fr_cog") or o.name.startswith(HANG))

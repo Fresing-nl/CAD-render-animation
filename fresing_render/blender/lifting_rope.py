@@ -175,13 +175,18 @@ def _frames(scene, crane, rig, sp, vals):
     roller's (a roller on a joint the crane does not have is left out: ``reeve`` then takes the way without rollers)."""
     hoist = rig.role["hoist"]
     head_joint = rig.by[hoist].get("rides_on") or hoist
-    drum_joint = (sp.get("drum") or {}).get("joint") or rig.role["slew"]
+    drum_joint = (sp.get("drum") or {}).get("joint") or rig.role.get("slew")
     if drum_joint not in rig.by:
-        drum_joint = rig.role["slew"]
+        drum_joint = rig.role.get("slew")
+    # task 0858b: an A-frame stands in its own plane (x = outboard, y = its hinges' line), its winch on deck
+    frame = getattr(rig, "frame", False)
+    turn = np.column_stack([rig.out, rig.n, rig.up]) if frame else np.eye(3)
+    if frame and head_joint == rig.payout_joint:
+        head_joint = rig.by[head_joint].get("rides_on") or head_joint
     root = np.array(crane.root.matrix_world)
     head_c = np.asarray(rig._p[hoist], float)
     hook = np.asarray(rig.rig_data["hook"]["point"], float)
-    block_c = hook + np.array([0.0, 0.0, float(sp.get("block_above_hook", 800.0))])
+    block_c = hook + (rig.up if frame else np.array([0.0, 0.0, 1.0])) * float(sp.get("block_above_hook", 800.0))
     drum_c = np.asarray(sp["drum"]["centre"], float)
     out = {}
     rows = [("head", head_joint, head_c), ("block", hoist, block_c), ("drum", drum_joint, drum_c)]
@@ -190,7 +195,7 @@ def _frames(scene, crane, rig, sp, vals):
     for key, jn, c in rows:
         M = rig.motion(jn, vals)                         # mm, model frame, relative to the CAD pose
         F = np.eye(4)
-        F[:3, :3] = M[:3, :3]
+        F[:3, :3] = M[:3, :3] @ turn
         F[:3, 3] = (M[:3, :3] @ c + M[:3, 3]) / 1000.0
         out[key] = (root @ F, jn)
     return out
@@ -225,7 +230,7 @@ def _reeve(scene, crane) -> dict:
     if len(fr) < 3 + len(rv.guides):
         rv.guides = ()
         fr = {k: v for k, v in fr.items() if k in ("head", "block", "drum")}
-    targets = {k: _motion(scene, crane, jn).motion for k, (_M, jn) in fr.items()}
+    targets = {k: _motion(scene, crane, jn).motion if jn else crane.root for k, (_M, jn) in fr.items()}
     H, B, D = (fr[k][0] for k in ("head", "block", "drum"))
     s = float(np.linalg.norm(H[:3, 0]))                  # the root's scale (1 for the built-ins)
 
@@ -344,8 +349,10 @@ def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
             for side in (-1, 1):
                 p = cy + w * side * (rv.drum_w / 2 + 0.045) * s + d * rv.drum_r * 0.6 * s
                 _disc(vs, fs, p, u, v, w, 0.03 * s + 0.08 * rv.drum_r * s, 0.008 * s, n=8)
-    drum = _mesh_object(DRUM + crane.name, vs, fs, coll, _material("drum"))
-    _keep_on(drum, turn)
+    drum = []                                                # (task 0858b: the crane's own drum is a part of its model)
+    if not rv.own_drum:
+        drum = [_mesh_object(DRUM + crane.name, vs, fs, coll, _material("drum"))]
+        _keep_on(drum[0], turn)
     # the rope on the drum: a unit cylinder about local z, scaled out to the rope's outside radius by a table driver
     vs, fs = [], []
     for ym in mids:
@@ -361,7 +368,7 @@ def _drum(scene, crane, rig, rv, D, s, carrier, coll) -> list:
     for i in (0, 1):
         fc = coil.driver_add("scale", i)
         joints._table_driver(fc, src, joints.Map(xs=table.hoist, ys=table.outside * s), 0.0)
-    return [drum, coil]
+    return drum + [coil]
 
 
 def _hide_cad_rope(scene, crane, data) -> None:

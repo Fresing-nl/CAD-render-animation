@@ -3358,6 +3358,24 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRCraneArea.first": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneArea.last": {
+   "default": 0.523599,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneArea.name": {
+   "default": "No-go area",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRCraneAxis.direction": {
    "default": [
     0.0,
@@ -3409,6 +3427,12 @@
    "type": "FLOAT"
   },
   "FRCraneChart.counterweight": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneChart.hs": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "choice",
@@ -3661,6 +3685,12 @@
    "of": "FRCraneGroup",
    "type": "COLLECTION"
   },
+  "FRCraneSetup.hold": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRCraneSetup.hook_block_t": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -3793,6 +3823,16 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCraneSetup.stands_on": {
+   "default": "GROUND",
+   "file": "blender/props.py",
+   "items": {
+    "GROUND": 0,
+    "VESSEL": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRCraneSetup.start_pose": {
    "default": "",
    "file": "blender/props.py",
@@ -3800,6 +3840,151 @@
    "type": "STRING"
   },
   "FRCraneSetup.stroke": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneSetup.tilt_angle": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneSetup.tilt_tables": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneTiltTable",
+   "type": "COLLECTION"
+  },
+  "FRCraneSetup.winch": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneWinch",
+   "type": "POINTER"
+  },
+  "FRCraneSetup.winch_lead": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneSetup.winch_lead_set": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCraneSetup.winch_part": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneSetup.winch_size": {
+   "default": [
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneTiltRow.moving": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltRow.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltRow.still": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltRow.tilt": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltTable.hs": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneTiltTable.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneTiltTable.rows": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneTiltRow",
+   "type": "COLLECTION"
+  },
+  "FRCraneWinch.accel": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.delay": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.delay_known": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRCraneWinch.modes": {
+   "default": [],
+   "file": "blender/props.py",
+   "flag": true,
+   "items": {
+    "active": 2,
+    "passive": 1,
+    "tension": 4
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRCraneWinch.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRCraneWinch.off_lead": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.side_lead": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRCraneWinch.speed": {
    "default": 0.0,
    "file": "blender/props.py",
    "kind": "choice",
@@ -5576,9 +5761,11 @@
     "knuckle": 5,
     "luff": 2,
     "outrigger": 9,
+    "payout": 14,
     "slew": 1,
     "swing": 8,
     "telescope": 3,
+    "tilt": 13,
     "track": 11,
     "travel": 12
    },
@@ -5804,6 +5991,18 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLiftCrane.areas": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneArea",
+   "type": "COLLECTION"
+  },
+  "FRLiftCrane.areas_on": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRLiftCrane.boom_m": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -5835,11 +6034,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLiftCrane.deck": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
   "FRLiftCrane.falls": {
    "default": 0,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "INT"
+  },
+  "FRLiftCrane.hold": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRLiftCrane.hook_choice": {
    "default": "AUTO",
@@ -5853,6 +6064,18 @@
    "type": "ENUM"
   },
   "FRLiftCrane.hook_fixed": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLiftCrane.hs": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.in_ship": {
    "default": false,
    "file": "blender/props.py",
    "kind": "choice",
@@ -5888,6 +6111,18 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLiftCrane.range_first": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftCrane.range_last": {
+   "default": 3.14159,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLiftCrane.reeved": {
    "default": false,
    "file": "blender/props.py",
@@ -5914,6 +6149,30 @@
   },
   "FRLiftCrane.spread_from_pose": {
    "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLiftCrane.tilting": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLiftCrane.use_range": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLiftCrane.winch": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRCraneWinch",
+   "type": "POINTER"
+  },
+  "FRLiftCrane.winch_set": {
+   "default": false,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
@@ -6451,6 +6710,12 @@
    "type": "BOOLEAN"
   },
   "FRLifting.show_reach": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRLifting.show_sectors": {
    "default": true,
    "file": "blender/props.py",
    "kind": "choice",
@@ -10974,6 +11239,7 @@
    "file": "blender/props.py",
    "items": {
     "CNC": 0,
+    "CRANE_AFRAME": 8,
     "CRANE_CRAWLER": 3,
     "CRANE_KNUCKLE": 4,
     "CRANE_MOBILE": 2,
@@ -15311,6 +15577,7 @@
     "blender/measure.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/setup_crane.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -17830,7 +18097,8 @@
   },
   "fr_lift_cad": {
    "files": [
-    "blender/lifting.py"
+    "blender/lifting.py",
+    "blender/lifting_deck.py"
    ],
    "kind": "derived"
   },
@@ -17852,6 +18120,7 @@
    "files": [
     "blender/copy.py",
     "blender/lifting.py",
+    "blender/lifting_deck.py",
     "blender/models_listing.py",
     "blender/ops_import.py",
     "blender/reimport.py",
@@ -17860,6 +18129,13 @@
     "blender/xviews.py"
    ],
    "kind": "derived"
+  },
+  "fr_lifting_areas": {
+   "files": [
+    "blender/ui_lifting_deck.py",
+    "core/functions/lifting.py"
+   ],
+   "kind": "name"
   },
   "fr_lifting_library": {
    "files": [
@@ -17882,6 +18158,12 @@
   "fr_lifting_volume": {
    "files": [
     "blender/ui_lifting.py"
+   ],
+   "kind": "name"
+  },
+  "fr_lifting_winch": {
+   "files": [
+    "blender/ui_lifting_deck.py"
    ],
    "kind": "name"
   },
@@ -20531,7 +20813,8 @@
   },
   "fr_wake_map": {
    "files": [
-    "blender/wake.py"
+    "blender/wake.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },

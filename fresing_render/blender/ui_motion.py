@@ -85,6 +85,15 @@ def limits_note(row, beyond: bool, text: str = "Beyond limits",
         sub.label(text="")
 
 
+def _no_go(scene, j) -> str:
+    """'' or why a crane's slew joint should not stand there: "KB-50: in no-go area House" (task 0858b)."""
+    if j.role != "slew" or not len(scene.fresing.lifting.cranes):
+        return ""
+    from . import lifting, lifting_deck
+    why = lifting_deck.joint_state(scene, j.name)
+    return f"{j.name.split(lifting.SEP)[0]} points {why}" if why else ""
+
+
 # ---------------------------------------------------------------------------
 # task 0694 (user tests 0664 row 15): which way + is, beside the value ("+ = up") – a rotate joint picked on a pin
 # face turned the boom DOWN at +30°, and nothing said which way it would go
@@ -421,6 +430,9 @@ def _draw_joints(context, layout, s):
             if said:
                 limits_note(row, True, "Clamped", said + ". Build holds the joint at its limit: change the step, or "
                                                   "the limits (Limits, below)", keep=False)
+            elif _no_go(scene, j):                      # task 0858b: a crane's boom over a no-go area
+                limits_note(row, True, "No-go area", _no_go(scene, j) + ". Nothing is blocked: turn the crane on, or change "
+                                                      "the area in 8 Lifting plan > Equipment", keep=False)
             elif not joints.is_motor(j):
                 _plus_note(row, scene, j)           # task 0694: which way + is ("+ = up"), on the value row
         if joints.is_motor(j):

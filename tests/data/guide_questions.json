@@ -308,5 +308,9 @@
  ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],
  ["make a cam lift a valve", ["follow-curve"]],
  ["planetary gear", ["follow-curve"]],
- ["a joint that stops at its limit while the other goes on", ["follow-curve"]]
+ ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
+ ["crane on a ship's deck", ["deck-cranes"]],
+ ["no-go area for the boom", ["deck-crane-areas"]],
+ ["crane chart with wave heights", ["deck-crane-winch"]],
+ ["a-frame over the stern", ["a-frame"]]
 ]

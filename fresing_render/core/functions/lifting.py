@@ -51,6 +51,23 @@ fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope
 fn(id="lifting.hook_choice", order=1812, short="Two hooks", title="A loader crane's two hooks: the rope's own and the one fixed "
    "to the boom's end, picked by the load", family="lifting", panel="FRESING_PT_lifting_equipment", prop="hook_choice",
    guide="lifting-two-hooks", tour=("lifting_two_hooks",), pccheck=("lifting.two_hooks",), since="0.2.663", workspaces=_LIFT)
+# task 0858b: cranes on a ship's deck
+fn(id="lifting.deck_crane", order=1813, short="Crane on a deck", title="A crane on a ship's deck: it stands on the vessel you "
+   "click, moves with her and counts its angles from her stern; also a crane of the vessel's own model", family="lifting",
+   panel="FRESING_PT_lifting_equipment", button="fresing.crane_adopt", guide="deck-cranes",
+   tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="next",
+   workspaces=_LIFT)
+fn(id="lifting.no_go", order=1814, short="No-go areas", title="Slew range and no-go areas of a crane, proposed from what "
+   "stands on the ship", family="lifting", panel="FRESING_PT_lifting_equipment", fold="fr_lifting_areas",
+   button="fresing.lifting_areas_propose", guide="deck-crane-areas", tour=("deck_crane_areas",),
+   pccheck=("lifting.deck_cranes",), since="next", workspaces=_LIFT)
+fn(id="lifting.winch", order=1815, short="Winch numbers", title="A crane's winch: rope speed, acceleration, reaction time, its "
+   "modes, off-lead and side-lead limits; charts per wave height", family="lifting", panel="FRESING_PT_lifting_equipment",
+   prop="hs", guide="deck-crane-winch", pccheck=("lifting.deck_cranes",), since="next", workspaces=_LIFT)
+fn(id="lifting.a_frame", order=1816, short="A-frame", title="An A-frame: load per tilt angle, Hold the hook's height",
+   family="lifting", panel="FRESING_PT_lifting_equipment", prop="hold", guide="a-frame",
+   tour=("deck_cranes", "ship_own_cranes"), pccheck=("lifting.deck_cranes", "lifting.ship_own_cranes"), since="next",
+   workspaces=_LIFT)
 fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),

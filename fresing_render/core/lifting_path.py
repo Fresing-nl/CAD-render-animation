@@ -325,6 +325,9 @@ class Plan:
     line_pull: object = None             # gross kg -> lifting.Result (C10), or None
     clearance: object = None             # joint values -> Row (task 0349, lifting_zones.Clearance.row), or None
     limits: lifting.Limits = field(default_factory=lambda: lifting.DEFAULT_LIMITS)
+    hs: float | None = None              # task 0858b: the wave height the chart is picked for (m), None = not given
+    hold: bool | None = None             # an A-frame's Hold the hook's height (None: as its file says)
+    tilting: bool = True                 # an A-frame: judged by its loads while tilting
 
 
 class Checks:
@@ -334,7 +337,7 @@ class Checks:
         self.data = data
         self.charts = list(charts or ())
         self.plan = plan
-        self.rig = LR.Rig(data)
+        self.rig = LR.rig_for(data, plan.hold)
         self.sup = Supports(self.rig, data)
         # the counterweight the crane carries: the plan's, else the file's own (charts and masses agree)
         self.cw = plan.counterweight_kg
@@ -349,6 +352,10 @@ class Checks:
         sp = self.plan.spread if self.plan.spread is not None else LR.outrigger_spread(self.data, values)
         if sp is not None:
             out["outriggers"] = float(sp)
+        if self.plan.hs is not None:
+            out["hs"] = float(self.plan.hs)
+        if getattr(self.rig, "frame", False):
+            out["moving"] = bool(self.plan.tilting)
         return out
 
     def hanging_kg(self) -> float:
@@ -378,7 +385,19 @@ class Checks:
         lim = self.plan.limits
         row = Row("C1", TITLES["C1"], ro.status, ro.use, amber_at=lim.crane, measure=ro.radius)
         row.value = _t(ro.gross)
-        if ro.capacity is not None:
+        if ro.tilt:                                         # task 0858b: an A-frame, rated by its tilt
+            at = ut.deg(ro.boom_angle, 1)
+            if ro.capacity is not None:
+                row.limit = f"{_t(ro.capacity)} at {ut.angle(ro.row)} tilt"
+                row.words = f"A-frame at {_pct(ro.use)} of its load at {at} tilt – {_limit_words(ro.status, lim.crane)}."
+            else:
+                row.words = f"A-frame at {at} tilt."
+                row.limit = "" if ro.status == lifting.NOT_CHECKED else "no load"
+            if ro.status == lifting.NOT_CHECKED:
+                row.words = f"A-frame's use not checked – {ro.reason}".rstrip(".") + "."
+            elif ro.reason:
+                row.words += " " + ro.reason
+        elif ro.capacity is not None:
             row.limit = f"{_t(ro.capacity)} at {ut.dist(ro.row)}"
             row.words = (f"Crane at {_pct(ro.use)} of its chart at {ut.m(ro.radius, 1)} – "
                          f"{_limit_words(ro.status, lim.crane)}.")
@@ -720,7 +739,7 @@ def worst_so_far(moments, t: float) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 # proposed steps
 
-SPEEDS = {"hoist": 300.0, "slew": 4.0, "luff": 2.0, "second": 2.0, "tele": 250.0, "travel": 300.0}   # mm/s, °/s
+SPEEDS = {"hoist": 300.0, "slew": 4.0, "luff": 2.0, "tilt": 2.0, "second": 2.0, "tele": 250.0, "travel": 300.0}   # mm/s, °/s
 MIN_S, MAX_S = 2.0, 20.0
 
 
@@ -881,6 +900,9 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     up ``clearance_mm`` above the higher of the two first (the boom helps when the hoist is at its top) and keeps that
     height while the crane slews, luffs and telescopes (in ``SUB`` pieces) and travels, then lowers. A target straight
     below or above the hook: the hoist only."""
+    if getattr(rig, "frame", False):                        # task 0858b: an A-frame: up, tilt, down
+        from . import lifting_frame
+        return lifting_frame.propose(rig, values, target, clearance_mm)
     cur = {k: float(v) for k, v in values.items()}
     T = np.asarray(target, float)
     up = rig.up

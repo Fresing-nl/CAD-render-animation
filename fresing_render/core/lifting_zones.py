@@ -951,6 +951,29 @@ def nice(x: float) -> float:
     return max(m * k for m in (1, 2, 5) if m * k <= x * (1 + 1e-9))
 
 
+def _sectors_svg(to, v) -> list:
+    """Task 0858b: the slew range and no-go areas (``blender/lifting_deck.view``), their names and angles."""
+    if not v:
+        return []
+    out = []
+    if v.get("range"):
+        out.append(_poly(to, v["range"]["outline"], fill="#9e9e9e", fill_opacity="0.20", stroke="#616161", stroke_width="1"))
+    for a in v.get("areas") or ():
+        out.append(_poly(to, a["outline"], fill="#e53935", fill_opacity="0.18", stroke="#c62828", stroke_width="1.2"))
+    for a in v.get("areas") or ():
+        pts = a["outline"][:-1]
+        m, c = pts[len(pts) // 2], v["centre"]
+        x, y = to((c[0] + 0.72 * (m[0] - c[0]), c[1] + 0.72 * (m[1] - c[1])))
+        words = f"{a['name']} {a['first']:.0f}°–{a['last']:.0f}°"
+        out.append(f'<text x="{x:.1f}" y="{y:.1f}" fill="#b71c1c" text-anchor="middle">{html.escape(words)}</text>')
+    out.append(_line(to, v["boom"], fill="none", stroke="#c62828" if v.get("blocked") else "#2e7d32", stroke_width="2.5"))
+    if v.get("ship"):                                       # 0° = the stern: said where it is
+        c, r, z = v["centre"], v["radius"], v["zero"]
+        x, y = to((c[0] + r * math.cos(z), c[1] + r * math.sin(z)))
+        out.append(f'<text x="{x:.1f}" y="{y:.1f}" fill="#333" text-anchor="middle">0° stern</text>')
+    return out
+
+
 def plan_svg(view: dict, w: float = 720.0, h: float = 520.0, units=None) -> str:
     """The plan view (top, to scale): the exclusion zone, the reach rings, the crane's footprint coloured by the
     ground check, the hook's path, the pick and the set-down, a scale bar and north-up axes. ``view``: world x-y (m)
@@ -982,6 +1005,7 @@ def plan_svg(view: dict, w: float = 720.0, h: float = 520.0, units=None) -> str:
         out.append(f'<text x="{x + 3:.1f}" y="{y - 3:.1f}" fill="{RGB.get(st, "#555")}">{html.escape(words)}</text>')
     for pt in view.get("patches") or []:
         out.append(_poly(to, pt["corners"], fill=RGB.get(pt["status"], "#999"), stroke="#333", stroke_width="0.6"))
+    out += _sectors_svg(to, view.get("sectors"))
     path = [tuple(p) for p in view.get("path") or []]
     if len(path) >= 2:
         out.append(_line(to, path, fill="none", stroke="#1565c0", stroke_width="2"))

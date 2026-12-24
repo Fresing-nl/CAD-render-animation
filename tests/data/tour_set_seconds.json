@@ -92,5 +92,7 @@
  "lamps": 6.0,
  "lifting_two_hooks": 5.0,
  "stand": 3.0,
- "float": 9.0
+ "float": 9.0,
+ "deck_cranes": 9.0,
+ "ship_own_cranes": 12.0
 }

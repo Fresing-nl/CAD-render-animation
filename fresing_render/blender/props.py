@@ -1087,7 +1087,9 @@ class FRJoint(bpy.types.PropertyGroup):
                ("outrigger", "Outrigger", "Slides an outrigger or stabiliser beam out (+ = out)"),
                ("jack", "Jack", "Lowers an outrigger jack or stabiliser leg (+ = down)"),
                ("track", "Track", "A crawler track's wheel"),
-               ("travel", "Travel", "Drives the whole crane along the ground")])
+               ("travel", "Travel", "Drives the whole crane along the ground"),
+               ("tilt", "Tilt (A-frame)", "Tilts an A-frame on its hinges (+ = outboard)"),        # task 0858b
+               ("payout", "Winch payout", "What an A-frame's tilt does to its hook: worked out by the app")])
     # task 0803a: the load on this hoist swings, worked out at Build (blender/swing.py); None = as before
     swing: EnumProperty(name="Load swings", default="NONE",
                         description="How much the load on this hook swings when the crane starts, stops or turns. "
@@ -5763,6 +5765,81 @@ def _lift_hook_changed(self, context):
     lifting_hook_choice.choice_changed(self, context)
 
 
+# ---- a crane on a ship's deck (task 0858b, blender/lifting_deck.py) ----
+
+def _crane_winch_changed(self, context):
+    if context is None or context.scene is None:
+        return
+    from . import setup_crane
+    setup_crane.changed(context.scene)
+
+
+class FRCraneWinch(bpy.types.PropertyGroup):
+    """A hoist winch's own numbers and the leads its crane may take (0 / off = not known: never filled in)."""
+    speed: FloatProperty(
+        name="Rope speed", default=0.0, min=0.0, soft_max=10.0, precision=2, unit="VELOCITY", update=_crane_winch_changed,
+        description="How fast the winch pulls the rope in or lets it out, at the drum, from the maker's data. 0 = not known: "
+                    "what needs it stays 'not checked'")
+    accel: FloatProperty(
+        name="Rope acceleration", default=0.0, min=0.0, soft_max=10.0, precision=2, unit="ACCELERATION",
+        update=_crane_winch_changed,
+        description="How quickly the winch gets up to speed, at the drum, from the maker's data. 0 = not known: what needs it "
+                    "stays 'not checked'")
+    delay_known: BoolProperty(
+        name="Reaction time known", default=False, update=_crane_winch_changed,
+        description="Tick when the maker gives the winch's reaction time, then type it. Off: not known")
+    delay: FloatProperty(
+        name="Reaction time", default=0.0, min=0.0, soft_max=2.0, precision=2, unit="TIME_ABSOLUTE", update=_crane_winch_changed,
+        description="Seconds between the ship's move and the winch's answer: sensor, controller and drive together")
+    modes: EnumProperty(
+        name="Modes", options={"ENUM_FLAG"}, default=set(), update=_crane_winch_changed,
+        description="What the winch can do besides standing still. Click with Shift for more than one",
+        items=[("passive", "Passive", "A gas spring gives and takes rope as the load pulls", 1),
+               ("active", "Active", "The winch pays out and in against the ship's motion", 2),
+               ("tension", "Constant tension", "The winch keeps the pull in the rope the same", 4)])
+    off_lead: FloatProperty(
+        name="Off-lead limit", default=0.0, min=0.0, max=math.radians(45.0), subtype="ANGLE", precision=1,
+        update=_crane_winch_changed,
+        description="How far the rope may lean out or in, away from the crane or towards it, from the maker's data. "
+                    "0 = not known")
+    side_lead: FloatProperty(
+        name="Side-lead limit", default=0.0, min=0.0, max=math.radians(45.0), subtype="ANGLE", precision=1,
+        update=_crane_winch_changed,
+        description="How far the rope may lean sideways, across the boom, from the maker's data. 0 = not known")
+
+
+def _lift_area_changed(self, context):
+    if context is None or context.scene is None:
+        return
+    from . import lifting_deck
+    lifting_deck.area_typed(context.scene, self)
+
+
+class FRCraneArea(bpy.types.PropertyGroup):
+    """A no-go area of a crane: where its boom should not point."""
+    name: StringProperty(name="Name", default="No-go area", description="What stands there: the house, a mast, another crane")
+    first: FloatProperty(
+        name="From", default=0.0, soft_min=-math.pi, soft_max=2 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the no-go area begins. On a vessel 0° is to the stern, 90° to starboard, 180° to the bow")
+    last: FloatProperty(
+        name="To", default=math.radians(30.0), soft_min=-math.pi, soft_max=3 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the no-go area ends, counted on from its beginning. 350° to 20° runs across the stern")
+
+
+def _lift_hold_changed(self, context):
+    if context is None or context.scene is None:
+        return
+    from . import lifting_deck
+    lifting_deck.hold_changed(context.scene, self)
+
+
+def _lift_use_changed(self, context):
+    from . import lifting
+    lifting._READ.pop(self.name, None)
+
+
 class FRLiftCrane(bpy.types.PropertyGroup):
     """A crane placed from the lifting equipment library."""
     item_path: StringProperty(description="The equipment file the crane was placed from")
@@ -5810,6 +5887,35 @@ class FRLiftCrane(bpy.types.PropertyGroup):
         description="A loader crane has two hooks. By the load picks one at Above the load, Hook to here and the lift path; the "
                     "fixed one lies on the truck while the rope's hook is in use")
     hook_fixed: BoolProperty(default=False, description="The hook fixed to the boom's end is in use (else the rope's hook)")
+    # task 0858b: on a ship's deck
+    in_ship: BoolProperty(default=False, description="The crane is drawn in the vessel's own model: Remove leaves its parts")
+    winch: PointerProperty(type=FRCraneWinch)
+    winch_set: BoolProperty(default=False, description="The winch's numbers were read from the crane's file")
+    hs: FloatProperty(
+        name="Wave height", default=0.0, min=0.0, soft_max=6.0, precision=2, unit="LENGTH", update=_lift_use_changed,
+        description="The significant wave height (Hs) the lift is planned for. The chart's next higher column is used. 0 = none "
+                    "given: the chart for still water, else its calmest column")
+    hold: BoolProperty(
+        name="Hold the hook's height", default=False, update=_lift_hold_changed,
+        description="On: the winch pays out while the A-frame tilts, so the hook keeps its height. Off: the winch stands still, "
+                    "and the tilt lifts or lowers the hook")
+    tilting: BoolProperty(
+        name="Tilts with the load", default=True, update=_lift_use_changed,
+        description="On: the A-frame is judged by what it may hold while it tilts. Off: by what it may hold standing still")
+    use_range: BoolProperty(
+        name="Slew range", default=False, update=_lift_area_changed,
+        description="On: the boom may only point from the first angle to the second. Off: all round")
+    range_first: FloatProperty(
+        name="From", default=0.0, soft_min=-math.pi, soft_max=2 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the slew range begins. On a vessel 0° is to the stern, 90° to starboard, 180° to the bow")
+    range_last: FloatProperty(
+        name="To", default=math.pi, soft_min=-math.pi, soft_max=3 * math.pi, subtype="ANGLE", precision=0,
+        update=_lift_area_changed,
+        description="Where the slew range ends, counted on from its beginning. 270° to 90° runs across the stern")
+    areas: CollectionProperty(type=FRCraneArea)
+    areas_on: StringProperty(description="The vessel the range and the no-go areas were set on")
+    deck: PointerProperty(type=bpy.types.Object, description="The model whose deck was clicked: the vessel while no sea is on")
 
 
 def _lift_rig_changed(self, context):
@@ -6099,6 +6205,10 @@ class FRLifting(bpy.types.PropertyGroup):
         description="Shows the lifting plan's drawing on the ground: exclusion zone, outlines, reach rings, footprint. "
                     "Off: nothing of it is worked out. What it shows: the four ticks in 8 Lifting plan > Clearance & "
                     "zones")
+    show_sectors: BoolProperty(
+        name="Slew range and no-go areas", default=True, update=_lift_zones_changed,
+        description="Draws at the foot of the crane's boom where it should not point: its no-go areas and what lies outside its "
+                    "slew range (red), and where it points now. In the 3D view only; it is on the plan sheet too")
     # ---- the printed plan and the 2D drawings (task 0412) ----
     show_outlines: BoolProperty(
         name="Outlines from above", default=True, update=_lift_zones_changed,
@@ -6138,6 +6248,12 @@ class FRLifting(bpy.types.PropertyGroup):
 def _crane_setup_changed(self, context):
     from . import setup_crane
     setup_crane.changed(context.scene if context else None)
+
+
+def _crane_hold_changed(self, context):
+    from . import setup_crane
+    setup_crane.changed(context.scene if context else None)
+    setup_crane.refresh_payout(context.scene if context else None)
 
 
 class FRCraneAxis(bpy.types.PropertyGroup):
@@ -6193,6 +6309,24 @@ class FRCraneChart(bpy.types.PropertyGroup):
                               description="Outrigger spread of this chart, m, pad centre to pad centre (0 = none "
                                           "named)")
     rows: CollectionProperty(type=FRCraneRow)
+    hs: FloatProperty(name="Wave height", default=0.0, min=0.0, soft_max=6.0, precision=2,       # task 0858b
+                      description="Significant wave height (Hs) this chart is for, m (0 = still water)")
+
+
+class FRCraneTiltRow(bpy.types.PropertyGroup):
+    """A row of an A-frame's load table (task 0858b): a tilt and what the frame may hold there."""
+    tilt: StringProperty(name="Tilt", description="The frame's tilt in degrees: 0 = upright, + = outboard, - = over the deck")
+    still: StringProperty(name="Standing still", description="What the frame may hold there standing still, t. Empty or '-': "
+                                                             "nothing is allowed there")
+    moving: StringProperty(name="While tilting", description="What the frame may hold there while it tilts, t. Empty or '-': "
+                                                             "not allowed, or not given")
+
+
+class FRCraneTiltTable(bpy.types.PropertyGroup):
+    """An A-frame's load per tilt angle, for one wave height (task 0858b)."""
+    hs: FloatProperty(name="Wave height", default=0.0, min=0.0, soft_max=6.0, precision=2,
+                      description="Significant wave height (Hs) this table is for, m (0 = still water)")
+    rows: CollectionProperty(type=FRCraneTiltRow)
 
 
 class FRCraneProblem(bpy.types.PropertyGroup):
@@ -6287,6 +6421,28 @@ class FRCraneSetup(bpy.types.PropertyGroup):
             ("jib", "Jib", "Turns a jib at the boom head"), ("knuckle", "Knuckle", "Turns an outer boom"),
             ("extension", "Extension", "Slides an extension out"), ("outrigger", "Outrigger", "Slides a beam out"),
             ("jack", "Jack", "Lowers a jack or leg"), ("travel", "Travel", "Drives the crane along the ground"))])
+    # task 0858b: a crane on a ship's deck
+    stands_on: EnumProperty(
+        name="Stands on", default="GROUND", update=_crane_setup_changed,
+        description="What this crane is made to stand on",
+        items=[("GROUND", "The ground", "On its outriggers, tracks or a base on the ground"),
+               ("VESSEL", "A vessel", "Fixed to a ship's deck: no outriggers or tracks. It moves with the vessel it is put on")])
+    winch: PointerProperty(type=FRCraneWinch)
+    winch_lead: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0),
+                                    description="Where the rope leaves the winch drum, in the crane's model, m")
+    winch_lead_set: BoolProperty(default=False, description="The winch drum is picked")
+    winch_part: StringProperty(default="", description="The part picked as the winch drum")
+    winch_size: FloatVectorProperty(size=2, default=(0.0, 0.0), description="The drum's barrel radius and width, m, read from the part")
+    hold: BoolProperty(
+        name="Hold the hook's height", default=True, update=_crane_hold_changed,
+        description="On: the winch pays out while the A-frame tilts, so the hook keeps its height. Off: the winch stands still, "
+                    "and the tilt lifts or lowers the hook. You can change it on every crane you place")
+    tilt_angle: FloatProperty(name="Tilt in the model", default=0.0, soft_min=-math.pi / 2, soft_max=math.pi / 2,
+                              precision=2, subtype="ANGLE", update=_crane_setup_changed,
+                              description="The A-frame's angle from upright as the CAD model draws it, + = outboard: the app "
+                                          "measures it from the hinges to the sheave. Type 0 when the maker's table counts "
+                                          "from upright legs and the legs are drawn upright")
+    tilt_tables: CollectionProperty(type=FRCraneTiltTable)
     problems: CollectionProperty(type=FRCraneProblem)
     checked: BoolProperty(default=False, description="Check ran since the last change")
     saved_path: StringProperty(default="", description="Where Save put the crane's file")
@@ -9142,7 +9298,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                ("VEHICLE", "Set up a vehicle", "A car, a truck or a trailer on its wheels: its wheels, which axles "
                                                "steer, its suspension"),
                ("TRACKED", "Set up a tracked machine", "A heavy machine whose frame rests on two or more sets of tracks: "
-                                                       "the sets, their pivots, how far they tilt")])
+                                                       "the sets, their pivots, how far they tilt"),
+               ("CRANE_AFRAME", "Set up an A-frame", "An A-frame on a ship's deck: its tilt, the sheave, the winch, its load "
+                                                     "per tilt angle")])
     setup_step: IntProperty(
         name="Step", default=0, min=0,
         description="The step of the set-up the Set-up window shows. Saved with the project: the window opens where "
@@ -9240,9 +9398,11 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
            FRLiftWrap,                      # task 0604a (before FRLiftLoad, which holds them)
+           FRCraneWinch, FRCraneArea,       # task 0858b (before FRLiftCrane and FRCraneSetup, which hold them)
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
-           FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
+           FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneTiltRow, FRCraneTiltTable, FRCraneProblem,
+           FRCraneSetup,
            FRViewRender,
             FRExplodedPart, FRExplodedView, FRInstructions,
             FRVehicleAxle, FRVehicleRig, FRTrackSet, FRTrackRide,                     # task 0847a

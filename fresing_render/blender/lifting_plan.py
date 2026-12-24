@@ -175,7 +175,7 @@ class Parts:
             for nm in g.get("parts") or ():
                 groups[str(nm)] = key
         self.items = []                         # (name, kind, joint, points at zero)
-        for ob in crane.root.children_recursive:
+        for ob in lifting.crane_objects(scene, crane):
             if ob.type != "MESH" or not LZ._visible(ob) or ob.get(build.PROP_KIND) not in ("part", None):
                 continue
             if "ROPE" in str(ob.get(build.PROP_NAME, ob.name)).upper():

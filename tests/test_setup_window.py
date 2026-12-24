@@ -182,7 +182,7 @@ def draw_every_step(sc) -> dict:
 
 def test_the_table_of_set_ups():
     assert list(ui_setup.SETUPS) == ["CNC", "MECH", "CRANE_MOBILE", "CRANE_CRAWLER", "CRANE_KNUCKLE", "CRANE_OTHER",
-                                       "VEHICLE", "TRACKED"]
+                                       "VEHICLE", "TRACKED", "CRANE_AFRAME"]
     # (task 0203: Set up a crane, four kinds; task 0847a: a vehicle; task 0868a: a tracked machine)
     kinds = bpy.types.Scene.bl_rna.properties["fresing"].fixed_type.properties["setup_kind"].enum_items
     assert [e.identifier for e in kinds] == list(ui_setup.SETUPS), "props.py and SETUPS list the same set-ups"

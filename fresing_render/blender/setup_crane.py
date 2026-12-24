@@ -33,19 +33,20 @@ from . import build, joints, logic, own_chain, ui
 
 SEP = " | "                  # between names in a parts field
 KIND_OF = {"CRANE_MOBILE": "mobile_crane", "CRANE_CRAWLER": "crawler_crane", "CRANE_KNUCKLE": "knuckle_boom_crane",
-           "CRANE_OTHER": "other_crane"}
-ROTATE_ROLES = ("slew", "luff", "jib", "knuckle", "swing", "track")
-SLIDE_ROLES = ("telescope", "extension", "hoist", "outrigger", "jack", "travel")
+           "CRANE_OTHER": "other_crane", "CRANE_AFRAME": "a_frame"}
+ROTATE_ROLES = ("slew", "luff", "jib", "knuckle", "swing", "track", "tilt")
+SLIDE_ROLES = ("telescope", "extension", "hoist", "outrigger", "jack", "travel", "payout")
 ROLE_WORDS = {
     "slew": "Slew", "luff": "Luff", "telescope": "Telescope", "jib": "Jib", "knuckle": "Knuckle",
     "extension": "Extension", "hoist": "Hoist", "swing": "Hook swing", "outrigger": "Outrigger", "jack": "Jack",
-    "track": "Track", "travel": "Travel",
+    "track": "Track", "travel": "Travel", "tilt": "Tilt", "payout": "Winch payout",
 }
 SENSE = {
     "slew": "+ turns it anticlockwise seen from above", "luff": "+ raises the boom", "jib": "+ raises the jib",
     "knuckle": "+ raises the outer boom", "telescope": "+ slides the sections out", "extension": "+ slides out",
     "hoist": "+ lets the hook down", "outrigger": "+ slides the beams out", "jack": "+ lowers the jacks",
     "travel": "+ drives forward", "swing": "follows the boom: the hook hangs plumb", "track": "",
+    "tilt": "+ tilts the frame outboard", "payout": "worked out from the tilt",
 }
 # the mass groups per kind: (key, title) – the keys the built-in files use
 GROUPS = {
@@ -57,11 +58,12 @@ GROUPS = {
                            ("outer_boom", "Outer boom"), ("hook_block", "Hook block")],
     "other_crane": [("base", "Base"), ("upper", "Upper part"), ("counterweight", "Counterweight"), ("boom", "Boom"),
                     ("jib", "Jib"), ("hook_block", "Hook block")],
+    "a_frame": [("base", "Winch and foundation"), ("frame", "Frame"), ("hook_block", "Hook block")],
 }
 # which joint's role moves a group (its "moves_with")
 GROUP_ROLE = {"carrier": None, "truck": None, "base": None, "lower": "travel", "superstructure": "slew",
               "upper": "slew", "column": "slew", "counterweight": "slew", "boom": "luff", "main_boom": "luff",
-              "jib": "jib", "outer_boom": "knuckle", "hook_block": "hoist"}
+              "jib": "jib", "outer_boom": "knuckle", "hook_block": "hoist", "frame": "tilt"}
 
 
 def settings(scene):
@@ -226,8 +228,13 @@ def app_made(j) -> bool:
 
 
 def crane_joints(scene) -> list:
+    """The joints of the crane being set up: those of its model, but for the cranes of the same ship that are in the
+    lifting plan already (task 0858b)."""
+    from . import lifting
     root = model_root(scene)
-    return [j for j in scene.fresing.joints if not app_made(j) and in_model(scene, j, root)]
+    done = tuple(lifting.prefix(c) for c in scene.fresing.lifting.cranes if c.in_ship)
+    return [j for j in scene.fresing.joints if not (done and j.name.startswith(done)) and not app_made(j)
+            and in_model(scene, j, root)]
 
 
 def with_role(scene, role: str, driven_only: bool = False) -> list:
@@ -279,7 +286,9 @@ def sense_ok(scene, role: str, j) -> bool:
         return d.z > 0.0
     if role in ("luff", "jib", "knuckle"):
         return d.cross(c - o).z > 0.0
-    if role in ("hoist", "jack"):
+    if role == "tilt":                                      # what stands above the hinges goes outboard
+        return d.cross(UP).dot(outboard(scene, o, c)) > 0.0
+    if role in ("hoist", "jack", "payout"):
         return d.z < 0.0
     if role in ("telescope", "extension"):
         piv = first(scene, "knuckle" if role == "extension" else "luff")
@@ -292,9 +301,25 @@ def sense_ok(scene, role: str, j) -> bool:
     return True
 
 
+def outboard(scene, hinge, top) -> Vector:
+    """Where outboard is for an A-frame: away from its winch, else away from the middle of its model (a ship's middle, or the
+    winch's side of an A-frame drawn alone), else where the frame leans."""
+    cs = settings(scene)
+    root = model_root(scene)
+    hinge = Vector(hinge)
+    if cs.winch_lead_set and root is not None:
+        v = hinge - to_world(root, Vector(cs.winch_lead) * 1000.0)
+    else:
+        v = hinge - centre([root]) if root is not None else Vector()
+    v = Vector((v.x, v.y, 0.0))
+    if v.length < 0.05:
+        v = Vector((top.x - hinge.x, top.y - hinge.y, 0.0))
+    return v
+
+
 def orient(scene, role: str, j) -> bool:
     """Turn the joint round when it moves the wrong way for its role; True when it was turned."""
-    if role in ("swing", "track", "travel") or sense_ok(scene, role, j):
+    if role in ("swing", "track", "travel", "payout") or sense_ok(scene, role, j):
         return False
     joints.flip(scene, j)
     return True
@@ -363,7 +388,7 @@ def _same_line(a, b, tol: float = 2e-4) -> bool:
 def _orientation_ok(role: str, d: Vector) -> bool:
     if role == "slew":
         return abs(d.dot(UP)) > 0.999
-    if role in ("luff", "jib", "knuckle", "swing"):
+    if role in ("luff", "jib", "knuckle", "swing", "tilt"):
         return abs(d.dot(UP)) < 0.02
     return True
 
@@ -516,8 +541,9 @@ def make_hook(scene, block, sheave_point) -> dict:
     swing. Swings go on the sub-assemblies round the block when the model has them, else they move nothing and only
     carry the hoist."""
     # names, not items: the joint list grows below (items held across that go stale)
-    turning = [j.name for j in (first(scene, "luff"), first(scene, "jib") or first(scene, "knuckle"))
-               if j is not None]
+    frame = kind_of(scene) == "a_frame"
+    turning = [j.name for j in ((first(scene, "tilt"),) if frame else
+                                (first(scene, "luff"), first(scene, "jib") or first(scene, "knuckle"))) if j is not None]
     axes = {n: Vector(joints.axis_world(joints.find(scene, n))[1]) for n in turning}
     wraps = hook_wrappers(block)
     p = Vector(sheave_point)
@@ -538,6 +564,12 @@ def make_hook(scene, block, sheave_point) -> dict:
     hoist_base = None
     if made and len(wraps) < len(made):
         hoist_base = joints.find(scene, made[-1]).motion
+    if frame and made:                          # task 0858b: what the tilt does to the hook, between swing and hoist
+        y = joints.create(scene, "SLIDE", [], p, -UP, name=joints.unique_name(scene, ROLE_WORDS["payout"]),
+                          base=joints.find(scene, made[-1]).motion, allow_empty=True)
+        yname = y.name
+        joints.find(scene, yname).role = "payout"
+        hoist_base = joints.find(scene, yname).motion
     h = joints.create(scene, "SLIDE", [block], p, -UP, name=joints.unique_name(scene, "Hoist"), base=hoist_base)
     h = joints.find(scene, h.name)
     h.role = "hoist"
@@ -548,6 +580,91 @@ def make_hook(scene, block, sheave_point) -> dict:
         h.use_limits = True
     changed(scene)
     return {"swings": made, "hoist": h.name}
+
+
+def measure_tilt(scene) -> None:
+    """"Tilt in the model": the line from the hinges to the sheave, from upright (+ = outboard)."""
+    cs = settings(scene)
+    j = first(scene, "tilt")
+    if j is None or not cs.sheave_set:
+        return
+    o, d = joints.axis_world(j)
+    v = Vector(cs.sheave) - Vector(o)
+    cs.tilt_angle = math.atan2(v.dot(Vector(d).cross(UP)), v.z)
+
+
+def refresh_payout(scene) -> str:
+    """The set-up's payout joint follows the tilt as the winch's place and "Hold the hook's height" say. '' or why not."""
+    if scene is None or kind_of(scene) != "a_frame":
+        return ""
+    y, t = first(scene, "payout"), first(scene, "tilt")
+    if y is None or t is None:
+        return ""
+    from ..core import lifting_frame as F, lifting_reach as LR
+    from . import lifting_deck, lifting_rig_out
+    names = y.name, t.name
+    try:
+        lifting_deck.write_payout(scene, *names, F.FrameRig(lifting_rig_out.build(scene)))
+    except (LR.ReachError, RuntimeError) as exc:
+        return str(exc)
+    return ""
+
+
+def set_winch(scene, objs) -> Vector:
+    """The winch drum is ``objs``: the rope runs from its axle's middle to the sheave. RuntimeError when it has no round face."""
+    cs = settings(scene)
+    p = sheave_centre(scene, objs[0])
+    if p is None:
+        raise RuntimeError(f"{name_of(objs[0])} has no level round face: pick the drum itself")
+    cs.winch_lead = tuple((to_model(model_root(scene), p) / 1000.0).tolist())
+    cs.winch_lead_set = True
+    cs.winch_part = objs[0].name
+    cs.winch_size = drum_size(objs[0])
+    t = first(scene, "tilt")
+    if t is not None and orient(scene, "tilt", t):          # (now it is known where the deck is)
+        measure_tilt(scene)
+    changed(scene)
+    refresh_payout(scene)
+    return p
+
+
+def drum_size(ob) -> tuple:
+    """(barrel radius, its width), m, of a winch drum: the round face with the most surface about its axis – the flanges' rims
+    and the shaft are smaller. (0, 0) when the part has no such face."""
+    from ..core import axis_radii
+    best = (0.0, 0.0, 0.0)
+    for p in parts_of([ob]):
+        me = p.data
+        if "fr_axis_faces" not in me or "fr_axes" not in me:
+            continue
+        ax = np.asarray(me["fr_axes"], float).reshape(-1, 7)
+        af = np.asarray(me["fr_axis_faces"], int).reshape(-1, 3)
+        radii = axis_radii.per_face(me["fr_axes"], me["fr_axis_faces"], axis_radii.of_mesh(me))
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        s = p.matrix_world.median_scale
+        for (first, count, k), r in zip(af, radii):
+            if not 0 <= k < len(ax) or first + count > len(me.polygons):
+                continue
+            vs = {v for q in range(first, first + count) for v in me.polygons[q].vertices}
+            along = (co[list(vs)] @ ax[k, 3:6]) / max(float(np.linalg.norm(ax[k, 3:6])), 1e-12)
+            w = float(np.ptp(along))
+            if r * w > best[0]:
+                best = (r * w, float(r) * s, w * s)
+    return best[1], best[2]
+
+
+def winch_drum(scene) -> dict | None:
+    """The picked drum as a crane file's ``reeving`` ``drum`` (mm, the CAD pose): its middle, size and the joint it rides on;
+    None = none picked, or its part is gone."""
+    cs = settings(scene)
+    if not cs.winch_lead_set or cs.winch_size[0] <= 0.0:
+        return None
+    ob = bpy.data.objects.get(cs.winch_part)
+    j = _carrier_of(scene, ob) if ob is not None else None
+    return {"centre": [round(float(v) * 1000.0, 1) for v in cs.winch_lead], "r": round(cs.winch_size[0] * 1000.0, 1),
+            "w": round(cs.winch_size[1] * 1000.0, 1), "joint": j.name if j is not None else None, "own": True}
 
 
 def _carrier_of(scene, ob):
@@ -706,10 +823,10 @@ def chart_entry(scene):
     rows, lines, n = [], [], 0
     # a key one configuration names is named by all (a 0 t counterweight is a configuration of its own); the fields
     # are 32-bit: round to 0.1 mm / 0.1 kg so a 10.8 m boom stays 10.8 m
-    named = any(c.counterweight > 0 for c in cs.charts)
+    named = any(c.counterweight > 0 for c in cs.charts)      # (a chart without a wave height is for still water)
     for c in cs.charts:
         cfg = {}
-        for k in ("boom", "jib", "outriggers"):                 # 0 = not named (no boom / jib / spread of 0 m)
+        for k in ("boom", "jib", "outriggers", "hs"):           # 0 = not named (no boom / jib / spread of 0 m)
             if getattr(c, k) > 0:
                 cfg[k] = round(float(getattr(c, k)), 4)
         if c.counterweight > 0 or named:                        # but a 0 t counterweight is a configuration
@@ -749,6 +866,7 @@ def fill_charts(scene, entry) -> int:
         c.jib = float(cfg.get("jib") or 0.0)
         c.counterweight = float(cfg.get("counterweight") or 0.0) / 1000.0
         c.outriggers = float(cfg.get("outriggers") or 0.0)
+        c.hs = float(cfg.get("hs") or 0.0)
         for r, cap in zip(ch.radius, ch.capacity):
             row = c.rows.add()
             row.radius = f"{r:g}"
@@ -756,6 +874,56 @@ def fill_charts(scene, entry) -> int:
     cs.chart_index = 0
     changed(scene)
     return len(entry.charts)
+
+
+def _typed(text: str) -> float | None:
+    """A number typed in a table's cell (a decimal comma too); None = empty or '-'. ValueError in words."""
+    s = (text or "").strip().replace("°", "").replace("−", "-").replace("–", "-")
+    if s in ("", "-"):
+        return None
+    try:
+        return float(s.replace(",", "."))
+    except ValueError:
+        raise ValueError(f"'{text}' is not a number") from None
+
+
+def tilt_dicts(scene) -> tuple[list, list]:
+    """(the file's ``tilt_charts`` in t, what is wrong with them) from the typed tables (task 0858b)."""
+    from ..core import lifting_frame as F
+    out, bad = [], []
+    for k, t in enumerate(settings(scene).tilt_tables):
+        d = {"tilt": [], "still": [], "moving": []}
+        for n, r in enumerate(t.rows, 1):
+            try:
+                a, s, m = _typed(r.tilt), _typed(r.still), _typed(r.moving)
+            except ValueError as exc:
+                bad.append(f"Table {k + 1}, row {n}: {exc}.")
+                continue
+            if a is None:
+                if s is not None or m is not None:
+                    bad.append(f"Table {k + 1}, row {n}: type its tilt.")
+                continue
+            for key, v in zip(("tilt", "still", "moving"), (a, s, m)):
+                d[key].append(v)
+        if t.hs > 0:
+            d["hs"] = round(float(t.hs), 4)
+        if d["tilt"]:
+            out.append(d)
+    return out, bad or (F.table_problems({"tilt_charts": out}) if out else [])
+
+
+def fill_tilt(scene, tables) -> int:
+    """Put tables (``lifting_frame.csv_tables``, t) into the step's fields."""
+    cs = settings(scene)
+    cs.tilt_tables.clear()
+    for t in tables:
+        it = cs.tilt_tables.add()
+        it.hs = float(t.get("hs") or 0.0)
+        for a, s, m in zip(t["tilt"], t["still"], t.get("moving") or [None] * len(t["tilt"])):
+            r = it.rows.add()
+            r.tilt, r.still, r.moving = f"{a:g}", "" if s is None else f"{s:g}", "" if m is None else f"{m:g}"
+    changed(scene)
+    return len(tables)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -934,6 +1102,94 @@ def _with_cylinder(step, role):
     return draw, done
 
 
+def _stands_done(context) -> str:
+    scene = context.scene
+    return "Stands on a vessel" if settings(scene).stands_on == "VESSEL" else "Stands on the ground"
+
+
+def _stands(layout, context):
+    cs = settings(context.scene)
+    ui.wrap(layout, context, "What does it stand on? On a vessel it is fixed to the deck: it needs no outriggers or tracks, its "
+                             "angles count from the stern, and it moves with her.", icon="INFO")
+    row = layout.row(align=True)
+    row.scale_y = 1.2
+    row.prop(cs, "stands_on", expand=True)
+    ui.hint(layout, context, "Drawn on its own: save it at the end, then click its spot on a deck in 8 Lifting plan > Equipment. "
+                             "Drawn in the ship's own model: press This is a crane of this vessel in the last step.")
+
+
+def _winch_done(context) -> str:
+    cs = settings(context.scene)
+    known = [w for v, w in ((cs.winch.speed > 0, "speed"), (cs.winch.accel > 0, "acceleration"),
+                            (cs.winch.delay_known, "reaction time"), (cs.winch.off_lead > 0 or cs.winch.side_lead > 0, "leads")) if v]
+    if kind_of(context.scene) == "a_frame" and not cs.winch_lead_set:
+        return ""
+    return "Winch: " + (", ".join(known) + " entered" if known else "drum picked, its numbers not known") \
+        if known or cs.winch_lead_set else ""
+
+
+def _winch_step(layout, context):
+    from . import ui_lifting_deck
+    scene = context.scene
+    cs = settings(scene)
+    frame = kind_of(scene) == "a_frame"
+    ui.wrap(layout, context, "Pick the winch drum on deck: as the frame tilts, the rope between the drum and the sheave "
+                             "gets longer or shorter, and the hook moves with it." if frame else
+            "Pick the hoist's winch drum: the rope is drawn from there. Not in the model? Leave it out: the app draws a small "
+            "one.", icon="INFO")
+    _pick_box(layout, context, "hoist", "Winch drum")
+    if cs.winch_lead_set:
+        _done(layout, context, "Winch drum picked")
+    ui.big(layout, "fresing.crane_winch", "Use as winch drum", "MOD_SCREW")
+    if frame:
+        layout.prop(cs, "hold")
+    ui.gap(layout, size=0.5)
+    ui.wrap(layout, context, "The hoist winch, from the maker's data sheet. Leave what you do not know at 0: the plan then says "
+                             "'not checked' for what needs it.", icon="INFO")
+    ui_lifting_deck.winch_fields(layout, context, cs.winch, cs.falls)
+
+
+def _tilt_table_done(context) -> str:
+    got, bad = tilt_dicts(context.scene)
+    return f"{plural(len(got), 'table')}, no refusals" if got and not bad else ""
+
+
+def _tilt_table(layout, context):
+    from ..core import lifting_frame as F
+    scene = context.scene
+    cs = settings(scene)
+    ui.wrap(layout, context, "What the frame may hold at each tilt, from the maker: standing still and while it tilts. One "
+                             "table per wave height when the maker gives them.", icon="INFO")
+    row = layout.row(align=True)
+    row.operator("fresing.crane_tilt_csv", text="Paste table", icon="PASTEDOWN").paste = True
+    row.operator("fresing.crane_tilt_csv", text="Read CSV…", icon="FILE_FOLDER").paste = False
+    layout.operator("fresing.crane_tilt_add", text="Add table", icon="ADD")
+    for k, t in enumerate(cs.tilt_tables):
+        box = layout.box()
+        head = box.row(align=True)
+        head.prop(t, "hs", text="Wave height (Hs)")
+        head.operator("fresing.crane_tilt_add", text="", icon="X").remove = k
+        grid = box.column(align=True)
+        row = grid.row(align=True)
+        for w in ("Tilt, °", "Still, t", "Tilting, t"):
+            row.label(text=w)
+        for r in t.rows:
+            row = grid.row(align=True)
+            for f in ("tilt", "still", "moving"):
+                row.prop(r, f, text="")
+        box.operator("fresing.crane_tilt_add", text="Add row", icon="ADD").row_of = k
+    got, bad = tilt_dicts(scene)
+    for m in bad[:8]:
+        ui.wrap(layout, context, m, icon="ERROR", alert=True)
+    if not got:
+        ui.hint(layout, context, "No table: the frame can be placed and tilted, but its use says 'Not checked'.")
+    text = _tilt_table_done(context)
+    if text:
+        _done(layout, context, text)
+    ui.hint(layout, context, " ".join(F.FORMAT_LINES))
+    ui.split_props(layout).prop(cs, "chart_source", text="Source")
+
+
 def _hoist_done(context) -> str:
     cs = settings(context.scene)
     return f"Head sheave picked, {plural(cs.falls, 'fall')}" if cs.sheave_set else ""
@@ -942,7 +1198,9 @@ def _hoist_done(context) -> str:
 def _hoist(layout, context):
     scene = context.scene
     cs = settings(scene)
-    ui.wrap(layout, context, "Pick the head sheave at the boom's (or jib's) tip: the rope hangs from its middle. "
+    frame = kind_of(scene) == "a_frame"
+    ui.wrap(layout, context, ("Pick the sheave at the top of the frame: " if frame else
+                              "Pick the head sheave at the boom's (or jib's) tip: ") + "the rope hangs from its middle. "
                              "The hook block and its joints come in the next step.", icon="INFO")
     _pick_box(layout, context, "hoist", "Head sheave")
     text = _hoist_done(context)
@@ -950,6 +1208,8 @@ def _hoist(layout, context):
         _done(layout, context, text)
     ui.big(layout, "fresing.crane_sheave", "Use as head sheave", "FORCE_VORTEX")
     col = ui.split_props(layout)
+    if frame and cs.sheave_set:
+        col.prop(cs, "tilt_angle", text="Tilt as drawn")
     col.prop(cs, "falls", text="Falls")
     col.prop(cs, "rope_part", text="Rope part")
     ui.hint(layout, context, "Falls: how many rope lines hold the hook block (drawn later). Rope part: the hoist "
@@ -1000,6 +1260,10 @@ def _outriggers(layout, context):
     cs = settings(scene)
     kind = kind_of(scene)
     word = "stabiliser" if kind == "knuckle_boom_crane" else "outrigger"
+    if cs.stands_on == "VESSEL":                             # task 0858b
+        ui.wrap(layout, context, f"It stands on a vessel (step Stands on): it needs no {word}s. Go on with the next step.",
+                icon="CHECKMARK")
+        return
     ui.wrap(layout, context, f"One corner at a time: pick its {word} beam stages from the inside out, then its "
                              f"{'leg' if word == 'stabiliser' else 'jack'} last, and press Add corner. The first "
                              "corner's joints drive; the other corners follow them.", icon="INFO")
@@ -1135,6 +1399,7 @@ def _chart(layout, context):
         col.prop(c, "jib")
         col.prop(c, "counterweight")
         col.prop(c, "outriggers")
+        col.prop(c, "hs")
         grid = box.column(align=True)
         row = grid.row(align=True)
         row.label(text="Radius, m")
@@ -1230,6 +1495,10 @@ def _save(layout, context):
     col.prop(cs, "name", text="Name")
     col.prop(cs, "cls", text="Class")
     ui.big(layout, "fresing.crane_save", "Save to library", "FILE_TICK")
+    if cs.stands_on == "VESSEL":                             # task 0858b
+        layout.operator("fresing.crane_adopt", icon="LINKED")
+        ui.hint(layout, context, "That button is for a crane drawn in the ship's own model: it becomes a crane of this vessel "
+                                 "right here, and nothing of the ship is copied.")
     text = _save_done(context)
     if text:
         _done(layout, context, text)
@@ -1266,6 +1535,10 @@ def _joints_free(layout, context):
 
 
 # step keys -> (title, draw, done); the lists per kind
+_tilt = _with_cylinder(_joint_step("tilt", "Pick the frame (both legs and what they carry) and its hinges: the pins at its "
+                                           "feet, level, along the ship's edge."), "tilt")
+STANDS = ("stands", "Stands on", _stands, _stands_done)
+WINCH = ("winch", "Winch numbers", _winch_step, _winch_done)
 _slew = _joint_step("slew", "Pick what turns on the slewing ring (the superstructure with its boom), then its axis: "
                             "the slewing ring's round face, upright.")
 _luff = _with_cylinder(_joint_step("luff", "Pick the boom (its base section) and its pivot: the pin at its foot, "
@@ -1301,29 +1574,36 @@ STEP_LISTS = {
         ("poses", "Poses", _poses, _poses_done), ("check", "Check", _check, _check_done),
         ("save", "Save", _save, _save_done)],
     "CRANE_KNUCKLE": [
-        ("model", "Model", _model, _model_done), ("slew", "Slew", *_slew), ("luff", "Main boom", *_main),
+        ("model", "Model", _model, _model_done), STANDS, ("slew", "Slew", *_slew), ("luff", "Main boom", *_main),
         ("knuckle", "Knuckle", *_knuck), ("extension", "Extensions", *_ext),
-        ("hoist", "Winch", _hoist, _hoist_done), ("hook_block", "Hook", _hook, _hook_done),
+        ("hoist", "Winch", _hoist, _hoist_done), ("hook_block", "Hook", _hook, _hook_done), WINCH,
         ("outrigger", "Stabilisers", _outriggers, _outrigger_done),
         ("masses", "Masses & CoG", _groups, _groups_done), ("chart", "Load chart", _chart, _chart_done),
         ("poses", "Poses", _poses, _poses_done), ("check", "Check", _check, _check_done),
         ("save", "Save", _save, _save_done)],
     "CRANE_OTHER": [
-        ("model", "Model", _model, _model_done), ("joints", "Joints", _joints_free, _joints_free_done),
-        ("hoist", "Hoist", _hoist, _hoist_done), ("hook_block", "Hook block", _hook, _hook_done),
+        ("model", "Model", _model, _model_done), STANDS, ("joints", "Joints", _joints_free, _joints_free_done),
+        ("hoist", "Hoist", _hoist, _hoist_done), ("hook_block", "Hook block", _hook, _hook_done), WINCH,
         ("masses", "Masses & CoG", _groups, _groups_done), ("chart", "Load chart", _chart, _chart_done),
         ("poses", "Poses", _poses, _poses_done), ("check", "Check", _check, _check_done),
         ("save", "Save", _save, _save_done)],
+    "CRANE_AFRAME": [
+        ("model", "Model", _model, _model_done), STANDS, ("tilt", "Tilt", *_tilt),
+        ("hoist", "Sheave", _hoist, _hoist_done), ("hook_block", "Hook block", _hook, _hook_done),
+        ("winch", "Winch", _winch_step, _winch_done), ("masses", "Masses & CoG", _groups, _groups_done),
+        ("tilt_chart", "Load per tilt", _tilt_table, _tilt_table_done), ("poses", "Poses", _poses, _poses_done),
+        ("check", "Check", _check, _check_done), ("save", "Save", _save, _save_done)],
 }
 TITLES = {"CRANE_MOBILE": "Set up a mobile crane", "CRANE_CRAWLER": "Set up a crawler crane",
-          "CRANE_KNUCKLE": "Set up a knuckle-boom crane", "CRANE_OTHER": "Set up another crane"}
+          "CRANE_KNUCKLE": "Set up a knuckle-boom crane", "CRANE_OTHER": "Set up another crane",
+          "CRANE_AFRAME": "Set up an A-frame"}
 SETUPS = {k: (TITLES[k], [(t, d) for _key, t, d, _c in v]) for k, v in STEP_LISTS.items()}
 CHECKS = {k: [c for _key, _t, _d, c in v] for k, v in STEP_LISTS.items()}
 KIND_ICONS = {k: "OUTLINER_OB_ARMATURE" for k in STEP_LISTS}
 # a problem's step key -> the step a kind has for it
 ALIASES = {"tele": "telescope", "telescope": "telescope", "extension": "extension", "second": "jib",
            "swing": "hook_block", "hoist": "hook_block", "jack": "outrigger", "track": "travel",
-           "groups": "masses", "mass": "masses", "cog": "masses", "footprint": "masses"}
+           "groups": "masses", "mass": "masses", "cog": "masses", "footprint": "masses", "luff": "tilt", "payout": "winch", "chart": "tilt_chart"}
 
 
 def step_index(setup_kind: str, key: str) -> int:

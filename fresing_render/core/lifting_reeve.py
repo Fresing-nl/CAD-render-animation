@@ -97,6 +97,7 @@ class Reeving:
     drum_y: float = 0.0            # two ropes: their drums' middles at -/+ this
     leave: float | None = None     # rad: where the rope leaves the drum (None: worked out from the pose)
     guides: tuple = ()             # ``Guide``s in the order the lead passes them
+    own_drum: bool = False         # the drum is a part of the crane's model: only the rope on it is drawn (task 0858b)
     onto: float | None = None      # rad: where the plumb piece of the lead sheave's arc begins (with ``guides``)
 
     @property
@@ -134,7 +135,7 @@ def from_data(d: dict, falls: int) -> Reeving:
                    block_pitch=float(d.get("block_pitch", max(2.5 * rope * 1000, 40.0))) * mm,
                    rope_d=rope, drum_r=float(drum.get("r") or 300.0) * mm, drum_w=float(drum.get("w") or 800.0) * mm,
                    k=float(d.get("k", lifting.K_ROLLER)), ropes=ropes, dead=float(d.get("dead_end", 0.0)) * mm,
-                   drum_y=float(drum.get("y") or 0.0) * mm, guides=guides,
+                   drum_y=float(drum.get("y") or 0.0) * mm, guides=guides, own_drum=drum.get("own") is True,
                    leave=None if leave is None else math.radians(float(leave)),
                    onto=None if onto is None else math.radians(float(onto)))
 
@@ -148,12 +149,20 @@ def ropes_in(d: dict | None, falls: int) -> int:
     return n if n == 2 and int(falls) % 4 == 0 and int(falls) >= 4 else 1
 
 
-def guess(rig) -> dict:
+def guess(rig, drum: dict | None = None) -> dict:
     """A reeving table (mm, a crane file's ``reeving``) for a crane whose file has none (an own crane set up from its
     STEP): sheaves and drum of a usual size, the drum a little behind and below the boom's foot, turning with the
-    slew. ``rig``: ``lifting_reach.Rig``. Marked ``"guessed": true``."""
+    slew. ``rig``: ``lifting_reach.Rig``. Marked ``"guessed": true``. ``drum`` (task 0858b): the crane's own winch drum, as
+    Set up a crane read it from the picked part."""
+    if drum is not None:
+        return {**guess(rig), "drum": dict(drum)}
     luff = np.asarray(rig._p[rig.role["luff"]], float)
     d = 16.0
+    if getattr(rig, "frame", False):                        # task 0858b: an A-frame's winch stands on deck
+        c = rig.lead if rig.lead is not None else luff - 0.8 * rig.leg * rig.out
+        return {"units": "mm", "rope_d": d, "head_r": 250.0, "block_r": 200.0, "head_pitch": 3 * d, "block_pitch": 3 * d,
+                "block_above_hook": 800.0, "drum": {"centre": [round(float(v), 1) for v in c], "r": 250.0, "w": 600.0,
+                                                    "joint": None}, "k": lifting.K_ROLLER, "guessed": True}
     return {"units": "mm", "rope_d": d, "head_r": 250.0, "block_r": 200.0, "head_pitch": 3 * d, "block_pitch": 3 * d,
             "block_above_hook": 800.0,
             "drum": {"centre": [round(float(luff[0] - 1200.0), 1), 0.0, round(float(max(luff[2] - 900.0, 600.0)), 1)],

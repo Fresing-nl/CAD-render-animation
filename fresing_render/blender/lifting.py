@@ -118,7 +118,7 @@ def library(force: bool = False) -> list:
 def by_kind(items) -> list:
     """(heading, [items]) in the panel's order: built-ins by kind and class, then the user's own."""
     kinds = {"mobile_crane": "Mobile cranes", "crawler_crane": "Crawler cranes", "knuckle_boom_crane": "Knuckle-boom "
-             "cranes"}
+             "cranes", "a_frame": "A-frames"}
     out = []
     for k, title in kinds.items():
         got = [i for i in items if i.builtin and i.kind == k]
@@ -159,7 +159,7 @@ def item_at(path: str):
         return got[1]
     it = LL.read_item(path)
     _ITEM[key] = (_mtime(it.path or path), it)
-    for k in (key, (key, True)):
+    for k in (key, (key, True), (key, "hold", True), (key, "hold", False)):
         _RIG.pop(k, None)
     _CHARTS.pop(key, None)
     return it
@@ -261,10 +261,14 @@ def rig_of(crane) -> LR.Rig:
     fixed = HC.in_use(crane)                   # task 0833e: the hook without rope: the hoist stands still
     if fixed:
         key = (key, True)
+    hold = None
+    if it.kind == "a_frame":                   # task 0858b: with and without Hold the hook's height are two rigs
+        hold = bool(crane.hold)
+        key = (key, "hold", hold)
     got = _RIG.get(key)
     if got is None:
         try:
-            got = LR.Rig(HC.rig_data(crane, it.data) if fixed else it.data)
+            got = LR.rig_for(HC.rig_data(crane, it.data) if fixed else it.data, hold)
         except LR.ReachError as exc:
             got = str(exc)
         _RIG[key] = got
@@ -279,8 +283,13 @@ def charts_of(crane) -> list:
     got = _CHARTS.get(key)
     if got is None:
         try:
-            got = LL.charts_of(item_at(path))
-        except LL.LibraryError:
+            it = item_at(path)
+            if it.kind == "a_frame":                       # task 0858b: its loads per tilt angle
+                from ..core import lifting_frame
+                got = lifting_frame.tables_of(it.data)
+            else:
+                got = LL.charts_of(it)
+        except (LL.LibraryError, LR.ReachError):
             got = []
         _CHARTS[key] = got
     return got
@@ -402,6 +411,33 @@ def unique_name(scene, base: str) -> str:
     return f"{base} {n}"
 
 
+def crane_objects(scene, crane) -> list:
+    """The crane's own objects, its root's with it. A crane drawn in the ship's own model (task 0858b): only what its joints
+    move and the rope drawn for it – the ship's other parts are not the crane's."""
+    if crane.root is None:
+        return []
+    if not crane.in_ship:
+        return logic.subtree(crane.root)
+    mine = [ob for j in own_joints(scene, crane) for ob in (j.frame, j.motion) if ob is not None]
+    names = {o.name for o in mine}
+    out = {}
+    for ob in mine:
+        up = ob.parent
+        while up is not None and up.name not in names:
+            up = up.parent
+        if up is None:                         # (the others are below one of these)
+            out.update((o.name, o) for o in logic.subtree(ob))
+    for r in crane.rope_objects:
+        if r.obj is not None:
+            out.setdefault(r.obj.name, r.obj)
+    for c in scene.fresing.cylinders:
+        if c.name.startswith(prefix(crane)):
+            from . import cylinders
+            for part in cylinders.barrel_objs(c) + cylinders.rod_objs(c):
+                out.update((o.name, o) for o in logic.subtree(part))
+    return list(out.values())
+
+
 def own_objects(root) -> list:
     """Task 0687: a crane model's own objects – its root and everything below it in Blender's parent tree (parts,
     sub-assemblies, joint and cylinder empties, its rope) – from one walk of the file."""
@@ -435,7 +471,9 @@ def finish_cache(context, cache_dir: str, first: bool, up: str = "Z", bounds: bo
     before = {g.name for g in scene.fresing.groups}
     up = up if up in ("Y", "Z") else "Z"      # task 0203: an own crane drawn with Y up
     if first:
-        root = finish_import(context, cache_dir, up)
+        from . import surroundings
+        with surroundings.a_crane_comes():           # task 0858b: put down on the app's vessel, it does not move her
+            root = finish_import(context, cache_dir, up)
     else:
         root = build.build(cache_dir)
         logic.set_up_axis(root, up)
@@ -472,6 +510,12 @@ def _rig(scene, root, item, name: str, rope: bool):
         R = np.array(root.matrix_world)
         hb[0]["fr_lift_cad"] = (np.linalg.inv(R) @ np.array(hb[0].matrix_world)).ravel().tolist()
     sheet.make_joints(scene, m)
+    if item.kind == "a_frame":                 # task 0858b: its payout joint follows the tilt by a table
+        from . import lifting_deck
+        from ..core import lifting_frame
+        fr = lifting_frame.FrameRig(data)
+        if fr.payout_joint:
+            lifting_deck.write_payout(scene, name + SEP + fr.payout_joint, name + SEP + fr.role["tilt"], fr)
     sheet.make_cylinders(scene, m)
     _tracks(scene, m, data)
     sheet.set_values(scene, {}, m, update=False)   # (all at 0 as made; the update below)
@@ -486,21 +530,32 @@ def _rig(scene, root, item, name: str, rope: bool):
     c.item_path = item.path or item.folder
     c.item_name = item.name
     c.builtin = bool(item.builtin)
-    try:
-        c.chart_hash = LL.chart_hash(item)
-    except LL.LibraryError:
-        c.chart_hash = ""
-    c.rig_hash = rig_hash(item)
     c.root = root
-    vals = LR.setup_values(charts_of(c))
-    if vals.get("counterweight"):
-        c.counterweight = lifting.tonnes(vals["counterweight"][-1])     # the models carry their largest
+    keep_file_marks(c, item)
     c.pose = data["rig"].get("start_pose", "")
     L.crane_index = len(L.cranes) - 1
     from . import lifting_hook_choice as HC            # task 0833e: a loader crane's fixed hook lies on its truck
     HC.show(scene, c)
     _update()
     return c
+
+
+def keep_file_marks(c, item) -> None:
+    """What a crane keeps of its file when it comes into the plan: the hashes that notice a changed file, the largest
+    counterweight, the winch's numbers and an A-frame's Hold the hook's height (task 0858b)."""
+    from . import lifting_deck
+    try:
+        c.chart_hash = LL.chart_hash(item)
+    except LL.LibraryError:
+        c.chart_hash = ""
+    c.rig_hash = rig_hash(item)
+    c.builtin = bool(item.builtin)
+    c["hold"] = bool((item.data.get("winch") or {}).get("hold", False))
+    lifting_deck.fill_winch(c.winch, item.data)
+    c.winch_set = True
+    vals = LR.setup_values(charts_of(c))
+    if vals.get("counterweight"):
+        c.counterweight = lifting.tonnes(vals["counterweight"][-1])     # the models carry their largest
 
 
 # ---------------------------------------------------------------------------
@@ -618,10 +673,13 @@ def _rest_matrix(root):
     return root.matrix_basis if root.parent is None else root.matrix_world
 
 
-def rest_point(scene, world):
+def rest_point(scene, world, ob=None):
     """A point clicked on what is shown (world, m) where it is on a still sea (0209 row 11: with vessel motion on the
-    deck moves, and the crane rides on it by its own constraint)."""
+    deck moves, and the crane rides on it by its own constraint). ``ob`` (task 0858b): what was clicked – with several vessels
+    each has a motion of its own."""
     from . import vessel_motion
+    if ob is not None and len(vessel_motion.settings(scene).ships):
+        return np.array(vessel_motion.moved(ob).inverted_safe() @ Vector(tuple(world)))
     if vessel_motion.effective(scene) and vessel_motion.rig("pivot") is not None:
         return np.array(vessel_motion.to_rest(scene, Vector(tuple(world))))
     return np.asarray(world, float)
@@ -660,15 +718,17 @@ def location_of(crane) -> Vector:
     return Vector(_rest_matrix(crane.root).translation)
 
 
-def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = ""):
-    """Import, rig and place a library item (no window needed): the crane item."""
+def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "", on=None):
+    """Import, rig and place a library item (no window needed): the crane item. ``on`` (task 0858b): the object it is put down
+    on – the crane then belongs to that object's vessel."""
+    on = on.name if on is not None else ""       # (the import may make the surroundings again)
     item = item_at(path)
     if not item.ok:
         raise RuntimeError(item.problems[0])
     if not item.model or not item.model.lower().endswith((".step", ".stp")):
         raise RuntimeError(f"{item.name}: no STEP model next to its file.")
     try:
-        LR.Rig(item.data)
+        LR.rig_for(item.data)
     except LR.ReachError as exc:
         raise RuntimeError(f"{item.name}: {exc}") from exc
     # Task 0687: the crane touches only itself – its objects are sorted, locked, rigged, posed, moved and measured in
@@ -692,6 +752,9 @@ def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, na
             c = crane_named(scene, name_)
             _rope_or_note(scene, sheet.Model(scene, sheet_of(item.data), root=c.root, prefix=prefix(c)), item.data)
     c = crane_named(scene, name_)
+    if on:
+        from . import lifting_deck
+        lifting_deck.stand_on(scene, c, bpy.data.objects.get(on))
     logic.update_bounds(scene, roots=[c.root])     # the project's one update of this action
     return c
 
@@ -733,6 +796,9 @@ def own_joints(scene, crane) -> list:
 def remove(scene, crane) -> dict:
     """Take a placed crane out of the project: its cables, tracks, cylinders, poses, joints, model and plan data."""
     from . import animation, cylinders, paths, sheet, tracks
+    if crane.in_ship:                                 # task 0858b: the ship keeps her crane's parts and joints
+        from . import lifting_deck
+        return lifting_deck.let_go(scene, crane)
     s = scene.fresing
     name, p = crane.name, prefix(crane)
     root = crane.root
@@ -1003,6 +1069,10 @@ def setup(scene, crane) -> dict:
             out["outriggers"] = sp
     else:
         out["outriggers"] = float(crane.outriggers)
+    if crane.hs > 0.0:                         # task 0858b
+        out["hs"] = round(float(crane.hs), 4)
+    if item_at(path_of(crane)).kind == "a_frame":
+        out["moving"] = bool(crane.tilting)
     return out
 
 
@@ -1074,6 +1144,9 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
         where = "above" if a.height >= 0 else "below"
         msg = (f"Hook to here: radius {ut.m(a.radius, 2)}, hook {ut.m(abs(a.height), 2)} {where} the crane's base, boom "
                f"{ut.m(a.boom, 2)}" + (" (kept)" if boom_kept(crane) else ""))
+        if getattr(rig, "frame", False):       # task 0858b
+            msg = (f"Hook to here: {ut.m(abs(a.radius), 2)} {'outside' if a.radius >= 0 else 'inside'} the hinges, tilted to "
+                   f"{ut.deg(rig.boom_angle(a.values), 1)}, hook {ut.m(abs(a.height), 2)} {where} its base")
         if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
             ro = readout(scene, crane, load)
             use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use
@@ -1097,6 +1170,7 @@ _READ: dict = {}
 
 
 def _key(scene, crane, load):
+    from . import lifting_deck as LDK
     vals = tuple(sorted((k, round(v, 4)) for k, v in values(scene, crane).items()))
     R = tuple(round(x, 6) for row in crane.root.matrix_world for x in row)
     st = (round(crane.counterweight, 6), crane.spread_from_pose, round(crane.outriggers, 6), crane.item_path)
@@ -1105,7 +1179,8 @@ def _key(scene, crane, load):
         ld = (load.name, load.mass_mode, round(load.mass_t, 6), round(load.contingency, 6),
               round(load.volume_mass, 3), load.source, load.sling, load.shackle, load.spreader,
               round(load.leg_length, 4), round(load.top_length, 4), len(load.points))
-    return (crane.name, vals, R, st, ld, crane.hook_fixed, _mtime(item_at(path_of(crane)).path or path_of(crane)))
+    return (crane.name, vals, R, st, ld, crane.hook_fixed, _mtime(item_at(path_of(crane)).path or path_of(crane)),
+            LDK.key(crane))
 
 
 NO_PARTS = "Load '{name}' has no parts left: its model was removed. Remove this load or use other parts."
@@ -1145,6 +1220,8 @@ def forget() -> None:
         lifting_zones.forget()
         from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
         lifting_wrap.forget()
+        from . import lifting_deck              # task 0858b: which vessel each crane stands on
+        lifting_deck.forget()
         from . import lifting_inhook            # task 0813: the hooks measured
         lifting_inhook.forget()
         from . import lifting_plan              # task 0661: the support points kept per mesh and per obstacle
@@ -1471,12 +1548,42 @@ def remove_load(scene, load) -> None:
     _READ.clear()
 
 
+def _ship_cranes_after_update(scene, by_uid) -> list[str]:
+    """Task 0858b: a crane drawn in the ship's own model goes on in the new revision: its root and its hook block are looked up
+    again, by the joints the update carried over."""
+    notes = []
+    for c in plan(scene).cranes:
+        if not c.in_ship:
+            continue
+        roots = {build.model_root_of(m) for j in own_joints(scene, c) for m in joints.members(j)} - {None}
+        if len(roots) == 1:
+            c.root = next(iter(roots))
+        gone = missing_joints(scene, c)
+        if gone:
+            notes.append(f"Crane {c.name}: its joint '{gone[0]}' is not in the new revision: set the crane up again")
+            continue
+        block = (item_at(path_of(c)).data["rig"].get("hook") or {}).get("assembly", "") if item_at(path_of(c)).ok else ""
+        for ob in logic.subtree(c.root) if block and c.root is not None else ():
+            if str(ob.get(build.PROP_NAME, ob.name)) == block:
+                with joints.cad_pose(scene):
+                    _update()
+                    R = np.array(c.root.matrix_world)
+                    ob["fr_lift_cad"] = (np.linalg.inv(R) @ np.array(logic.world(ob))).ravel().tolist()
+                break
+        from . import lifting_deck
+        try:
+            lifting_deck.rig_payout(scene, c)
+        except (LR.ReachError, RuntimeError) as exc:
+            notes.append(f"Crane {c.name}: {exc}")
+    return notes
+
+
 def after_model_update(scene, by_uid, mapping) -> list[str]:
     """Task 0214 (0209 row 1): a model update made new objects for the load's parts. Each part reference goes to its
     part in the new revision (``by_uid``: old part ID -> new object; a roll-back hands the old objects back the same
     way), the CoG marker rides on the new first part, a CoG set by hand stays at its place. Parts that are gone in the
     new revision are named in the update's report."""
-    notes = []
+    notes = _ship_cranes_after_update(scene, by_uid)
     from . import lifting_multi                  # task 0610: a multi-crane lift's load is measured at rest too
     lifting_multi.before_model_update(scene)
     kept = {o.as_pointer() for o in by_uid.values() if o is not None}   # task 0345: objects the update kept (their

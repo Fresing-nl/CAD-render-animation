@@ -200,7 +200,7 @@ def moving_objects(scene, crane, load):
     slew = rig.role.get("slew")
     out = []
     hung = {o.name for o in lifting.load_parts(load)} if load is not None else set()
-    for ob in crane.root.children_recursive:
+    for ob in lifting.crane_objects(scene, crane):
         if ob.type != "MESH" or not _visible(ob) or ob.get(build.PROP_KIND) not in ("part", None):
             continue
         if ob.get(RIGGING_TAG) is not None or ob.name in hung:
@@ -260,7 +260,7 @@ def obstacle_objects(scene, crane, load, moving) -> list:
     rigging, the load and the ground / quay): not this crane, not what it stands on (its mats under its standing
     parts), not the load or its rigging, not the ground, the floor, the sea or the quay of the surroundings, not an
     app helper that is not a part (cable shapes)."""
-    tree = crane.root.children_recursive
+    tree = lifting.crane_objects(scene, crane)
     own = {o.name for o in tree} | {crane.root.name}
     moved = {o.name for o, _k, _j in moving}
     own |= moved
@@ -456,8 +456,7 @@ def machine_names(scene, crane) -> set:
     for c in lifting.plan(scene).cranes:
         if c.name == crane.name or c.root is None:
             continue
-        out.add(c.root.name)
-        out |= {o.name for o in c.root.children_recursive}
+        out |= {o.name for o in lifting.crane_objects(scene, c)}
     return out
 
 
@@ -597,7 +596,7 @@ def tail_radius(scene, crane) -> float:
     a = a / np.linalg.norm(a)
     pre = lifting.prefix(crane)
     best = 0.0
-    for ob in crane.root.children_recursive:
+    for ob in lifting.crane_objects(scene, crane) if slew else ():
         if ob.type != "MESH" or not _visible(ob):
             continue
         j = carrier_joint(scene, ob)
@@ -628,6 +627,7 @@ def view_data(scene, crane=None, load=None, values=None, path=None) -> dict | No
     """What the plan view shows at ``values`` (default: now): world x-y (and the ground's z) of the slew centre, the
     reach rings, the footprint patches, the exclusion zone round ``path`` (hook points, world) – None without a
     crane."""
+    from . import lifting_deck as LDK
     from . import lifting_path as LP
     crane = crane if crane is not None else lifting.active_crane(scene)
     load = load if load is not None else lifting.active_load(scene)
@@ -657,7 +657,7 @@ def view_data(scene, crane=None, load=None, values=None, path=None) -> dict | No
     return {"slew": tuple(sc[:2]), "z": float(ground), "rings": rings, "patches": patches, "zone": zone,
             "path": pts, "reach": {"full": re.full, "amber": re.amber, "longest": re.longest, "words": re.words,
                                    "gross": re.gross},
-            "hook": (ro.radius, ro.height)}
+            "hook": (ro.radius, ro.height), "sectors": LDK.view(scene, crane, vals)}
 
 
 _VIEW: dict = {"key": None, "data": None, "at": 0.0}
@@ -730,7 +730,7 @@ def ground_on(scene) -> bool:
     """Task 0660: the header's ground-drawing button is on and one of the four ticks with it."""
     L = lifting.plan(scene)
     return bool(getattr(L, "show_ground", False)) and bool(L.show_reach or L.show_zone or L.show_footprint
-                                                          or L.show_outlines)
+                                                          or L.show_outlines or L.show_sectors)
 
 
 _BATCH: dict = {"key": None, "items": None}
@@ -779,7 +779,26 @@ def _items(L, d, o) -> list:
         out.append(("line", _segments(o.get("obstacles") or (), z), (0.35, 0.40, 0.45, 0.9), 1.5))
         out.append(("line", _segments(o.get("crane") or (), z), (0.13, 0.30, 0.60, 0.95), 2.0))
         out.append(("line", _segments(o.get("load") or (), z), (0.90, 0.45, 0.05, 0.95), 2.0))
+    if L.show_sectors and d.get("sectors"):                                  # task 0858b
+        out += _sector_items(d["sectors"])
     return [it for it in out if it[1]]
+
+
+def _sector_items(v) -> list:
+    """The slew range and no-go areas at the height of the boom's foot: red fans, the range's edge, where the boom points."""
+    z, (cx, cy), out = v["z"], v["centre"], []
+    fans = [a["outline"] for a in v["areas"]]
+    rest = v["range"]["outline"] if v["range"] else None
+    for k, pts in enumerate(fans + ([rest] if rest else [])):
+        arc, tris = pts[:-1], []                          # (the last point is the centre)
+        for a, b in zip(arc, arc[1:]):
+            tris += [(cx, cy, z), (a[0], a[1], z), (b[0], b[1], z)]
+        no_go = k < len(fans)
+        out.append(("fill", tris, (0.90, 0.22, 0.21, 0.26) if no_go else (0.55, 0.55, 0.58, 0.22), 0.0))
+        out.append(("line", _segments([pts], z), (0.85, 0.12, 0.12, 0.95) if no_go else (0.45, 0.45, 0.48, 0.9), 2.0))
+    col = (0.90, 0.10, 0.10, 1.0) if v["blocked"] else (0.12, 0.55, 0.20, 1.0)
+    out.append(("line", _segments([v["boom"]], z, closed=False), col, 4.0))
+    return out
 
 
 def drawing(scene):
@@ -816,7 +835,7 @@ def _draw():
     from gpu_extras.batch import batch_for_shader
     flat = gpu.shader.from_builtin("UNIFORM_COLOR")
     line = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
-    key = (id(d), id(o), L.show_zone, L.show_reach, L.show_footprint, L.show_outlines)
+    key = (id(d), id(o), L.show_zone, L.show_reach, L.show_footprint, L.show_outlines, L.show_sectors)
     if _BATCH["key"] != key or _BATCH["items"] is None:
         made = []
         for kind, pts, col, width in _items(L, d, o):

@@ -1,0 +1,105 @@
+"""8 Lifting plan > Equipment: a crane on a ship's deck (task 0858b) – what it stands on, where its boom points, the wave height
+its chart is read for, the slew range and no-go areas, its winch, an A-frame's ticks. The rows stay where they are: the slew's
+line turns red, it is never added."""
+
+from __future__ import annotations
+
+from ..core import lifting_deck as D
+from ..core import lifting_reach as LR
+from ..core import units_text as ut
+from . import lifting, lifting_deck as LDK
+from .ui import fold, gap, hint, split_props, wrap
+
+
+def draw(layout, context, scene, c) -> None:
+    try:
+        rig = lifting.rig_of(c)
+        o = LDK.on(scene, c)
+    except (LR.ReachError, RuntimeError):
+        return                                  # (its file is gone: said above)
+    gap(layout)
+    layout.label(text=f"Stands on: {o.name}" + (" (part of its model)" if c.in_ship else ""), icon="SNAP_FACE")
+    row = layout.row()
+    why = LDK.state(scene, c)
+    row.alert = bool(why)
+    row.label(text=LDK.words(scene, c) + (f" – {why}" if why else ""), icon="ERROR" if why else "DRIVER_ROTATIONAL_DIFFERENCE")
+    frame = getattr(rig, "frame", False)
+    if frame:
+        layout.prop(c, "hold")
+        layout.prop(c, "tilting")
+    _waves(layout, c)
+    if not frame:
+        _areas(layout, context, scene, c)
+    _winch(layout, context, c)
+
+
+def _waves(layout, c) -> None:
+    hs = LR.wave_heights(lifting.charts_of(c))
+    if not hs:
+        return
+    split_props(layout).prop(c, "hs", text="Wave height (Hs)")
+    row = layout.row(align=True)
+    op = row.operator("fresing.lifting_setup_value", text="None", depress=c.hs <= 0.0)
+    op.key, op.value = "hs", 0.0
+    for v in hs[:6]:
+        op = row.operator("fresing.lifting_setup_value", text=ut.dist(v), depress=abs(v - c.hs) < 1e-6)
+        op.key, op.value = "hs", v
+
+
+def _areas(layout, context, scene, c) -> None:
+    moved = LDK.moved_ship(scene, c)
+    body = fold(layout, "fr_lifting_areas", "Slew range and no-go areas", icon="CON_ROTLIMIT", closed=True,
+                state="check" if moved else D.range_words(LDK.slewing(c)))
+    if body is None:
+        return
+    if moved:
+        wrap(body, context, moved + ".", icon="ERROR", alert=True)
+        body.operator("fresing.lifting_areas_keep", icon="CHECKMARK")
+    on_ship = LDK.on(scene, c).stern_yaw is not None
+    hint(body, context, "0° = to the stern, 90° = to starboard, 180° = to the bow, 270° = to port." if on_ship else
+         "0° = where the boom points with the slew at 0. On a vessel 0° is to the stern.")
+    body.operator("fresing.lifting_areas_propose", icon="VIEWZOOM")
+    body.prop(c, "use_range", text="Slew range")
+    row = body.row(align=True)
+    row.active = c.use_range
+    row.prop(c, "range_first", text="From")
+    row.prop(c, "range_last", text="To")
+    for i, a in enumerate(c.areas):
+        col = body.column(align=True)
+        row = col.row(align=True)
+        row.prop(a, "name", text="", icon="CANCEL")
+        row.operator("fresing.lifting_area_remove", text="", icon="X").index = i
+        row = col.row(align=True)
+        row.prop(a, "first", text="From")
+        row.prop(a, "last", text="To")
+    body.operator("fresing.lifting_area_add", icon="ADD")
+    hint(body, context, "Nothing is blocked: the boom's line, its slider and a Move joint step turn red. Drawn at the boom's foot "
+                        "with Clearance & zones > On the ground.")
+
+
+def _winch(layout, context, c) -> None:
+    from . import lifting_rope
+    falls = lifting_rope.falls_of(lifting.item_at(lifting.path_of(c)).data)
+    miss = LDK.unknown(c.winch, falls)
+    body = fold(layout, "fr_lifting_winch", "Winch and leads", icon="MOD_SCREW", closed=True,
+                state="not all known" if miss else "")
+    if body is not None:
+        winch_fields(body, context, c.winch, falls)
+
+
+def winch_fields(layout, context, w, falls: int) -> None:
+    """The winch's numbers, as the panel and the set-up's Winch step show them."""
+    col = split_props(layout)
+    col.prop(w, "speed", text="Rope speed")
+    col.prop(w, "accel", text="Rope acceleration")
+    row = layout.row(align=True)
+    row.prop(w, "delay_known", text="Reaction time")
+    sub = row.row(align=True)
+    sub.active = w.delay_known
+    sub.prop(w, "delay", text="")
+    layout.label(text=f"Falls: {falls}. Modes besides Off:")
+    layout.row(align=True).prop(w, "modes", expand=True)
+    col = split_props(layout)
+    col.prop(w, "off_lead", text="Off-lead limit")
+    col.prop(w, "side_lead", text="Side-lead limit")
+    hint(layout, context, (LDK.unknown(w, falls) or "All numbers are entered") + ".")

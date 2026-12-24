@@ -605,6 +605,9 @@ def _only_added(root, key: str, models: str, replace: bool, scene) -> bool:
 def _note_misfit(scene, root, models: str) -> None:
     """Remember the new models and whether they stick out of the area the surroundings were laid for."""
     root["fr_models"] = models
+    if _deck_of_cranes(scene, root.get("fr_kind", "")) is not None:       # task 0858b: they stand on the deck as it is
+        root["fr_misfit"] = False
+        return
     with _vessel().at_rest(scene):
         mn, mx = _model_box(scene)
     p0, p1 = np.array(root.get("fr_min", mn), float), np.array(root.get("fr_max", mx), float)
@@ -716,16 +719,43 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
     return build.world_bounds(parts)
 
 
+_CRANE_COMES = [False]
+
+
+@contextlib.contextmanager
+def a_crane_comes():
+    """While a crane of the lifting plan is imported (its root is not marked as one yet): the vessel deck stays as it is."""
+    was, _CRANE_COMES[0] = _CRANE_COMES[0], True
+    try:
+        yield
+    finally:
+        _CRANE_COMES[0] = was
+
+
+def _deck_of_cranes(scene, kind: str):
+    """Task 0858b: the box the vessel deck there was made round, when nothing but cranes of the lifting plan stands in the
+    project – a crane put down on her stern does not make a new deck round itself. None in every other case."""
+    from . import build
+    root = root_object()
+    if kind != "DECK" or root is None or root.get("fr_kind") != "DECK" or "fr_min" not in root:
+        return None
+    models = build.model_roots(scene)
+    if not _CRANE_COMES[0] and not (any(r.get("fr_lifting") for r in models) and all(_is_crane(r) for r in models)):
+        return None
+    return np.array(root["fr_min"], float), np.array(root["fr_max"], float)
+
+
 def _is_crane(root) -> bool:
     """A lifting plan's crane – or (task 0639a) the workshop's own crane or doors: none is the machine."""
     return root is not None and (bool(root.get("fr_lifting")) or _of_the_workshop(root))
 
 
 def _build(scene, s, kind: str, key: str, models: str) -> None:
+    stays = _deck_of_cranes(scene, kind)
     clear(scene, kind)
     outline = None
     with _vessel().at_rest(scene):                  # task 0085: measured where it stands on a still sea
-        mn, mx = _model_box(scene)
+        mn, mx = stays if stays is not None else _model_box(scene)
         size = np.maximum(mx - mn, 0.05)
         root = _root(scene)
         root["fr_min"] = [float(v) for v in mn]

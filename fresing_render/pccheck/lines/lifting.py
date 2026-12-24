@@ -699,6 +699,80 @@ def lifting_two_hooks(ctx):
     return f"{msg}; {two}"
 
 
+@line("lifting.deck_cranes", "Lifting plan: two cranes on a ship's deck", "next",
+      what="An A-frame over the stern and a knuckle-boom crane at the side of the app's own vessel: both belong to her, the "
+           "A-frame's hook keeps its height while the frame tilts 60° (the winch pays out), Propose from the ship finds the "
+           "A-frame as a no-go area and the slew inside it is said, a higher wave height gives a lower capacity; with vessel "
+           "motion on both cranes move with her", order=266)
+def lifting_deck_cranes(ctx):
+    import numpy as np
+
+    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, vessel_motion as VM
+    scene = ctx.fresh()
+    t0 = time.time()
+    a, p = DE.on_own_vessel(scene)
+    ctx.metric("two cranes placed on the vessel", round(time.time() - t0, 1), "s")
+    LDK.propose(scene, p)
+    msg = DE.summary(scene)
+    was = lifting.readout(scene, p, None).capacity
+    p.hs = 1.2
+    now = lifting.readout(scene, p, None).capacity
+    _check(now is not None and now < was, f"the capacity went from {was:g} to {now} kg for waves of 1.2 m")
+    VM.settings(scene).enabled = True
+    VM.changed(scene)
+    deck, got = bpy_object(DE.FLOOR), []
+    for f in (1, 40, 80):
+        scene.frame_set(f)
+        D = np.array(deck.matrix_world)
+        got.append((D, np.linalg.inv(D) @ np.array(p.root.matrix_world), np.linalg.inv(D) @ np.array(a.root.matrix_world)))
+    _check(max(np.abs(g[0] - got[0][0]).max() for g in got) > 0.005, "the vessel does not move")
+    off = max(float(np.abs(g[k] - got[0][k]).max()) for g in got for k in (1, 2))
+    _check(off < 5e-4, f"a crane slid {off * 1000:.1f} mm over the moving deck")
+    return f"{msg}; {was / 1000:g} t in still water, {now / 1000:g} t at Hs 1.2 m; both move with her"
+
+
+def bpy_object(name: str):
+    import bpy
+    return bpy.data.objects[name]
+
+
+@line("lifting.ship_own_cranes", "Lifting plan: a vessel's own cranes set up", "next",
+      what="The small test workboat's model with an A-frame and a knuckle-boom crane drawn on it: both set up with Set up a "
+           "crane's own buttons (Stands on: A vessel; the winch drum; load per tilt; a chart with wave heights), Check, then "
+           "This is a crane of this vessel; both read a capacity, and removing one leaves every part of the ship", order=267)
+def lifting_ship_own_cranes(ctx):
+    from ...blender import deck_example as DE, lifting, lifting_deck as LDK, setup_crane as SC
+    scene = ctx.fresh(DE.WORKBOAT)
+    lib = os.path.join(ctx.work, "lifting_deck_library")       # the check's own folder, never the user's library
+    shutil.rmtree(lib, ignore_errors=True)
+    os.makedirs(lib, exist_ok=True)
+    t0 = time.time()
+    for fn, at in ((DE.set_up_aframe, "A"), (DE.set_up_pedestal, "P")):
+        fn(scene, DE.IN_SHIP[at])
+        red = [q.text for q in SC.settings(scene).problems if q.severity == "red"]
+        _check(not red, "Check: " + "; ".join(red[:2]))
+        DE.adopt(scene, lib)
+    ctx.metric("both cranes set up", round(time.time() - t0, 1), "s")
+    cranes = lifting.plan(scene).cranes
+    _check(len(cranes) == 2 and all(c.in_ship for c in cranes), "the plan does not have the vessel's two cranes")
+    words = []
+    for c in cranes:
+        ro = lifting.readout(scene, c, None)
+        _check(not isinstance(ro, str) and bool(ro.capacity), f"{c.name}: no capacity at its pose")
+        words.append(f"{c.name} {ro.capacity / 1000:g} t")
+    out = LDK.propose(scene, cranes[1])
+    _check(out["areas"] >= 2, "Propose from the ship did not find the house and the A-frame")
+    n = len(list(build_parts(scene)))
+    lifting.remove(scene, cranes[0])
+    _check(len(list(build_parts(scene))) == n and len(cranes) == 1, "Remove took a part of the ship")
+    return "; ".join(words) + f"; {out['areas']} no-go areas; the ship keeps her {n} parts"
+
+
+def build_parts(scene):
+    from ...blender import build
+    return build.iter_parts(scene)
+
+
 @line("lifting.path", "Lifting plan: lift path and the checks along it", "0.2.269",
       what="The pump skid hung on the AT-40 (as lifting.hang), a set-down point 5 m away clicked: the proposed steps "
            "(hoist clear, slew, luff / telescope, lower) land the skid on it; Check along the path finds every "
