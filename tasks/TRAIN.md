@@ -22,7 +22,7 @@ task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48
 
 ## On the train
 
-train 0.2.661 · train/0.2.661 · 7c1d7c5ef05993fbf18d87ab7c338c9192fbc1dd · tasks 0869a, 0837b, 0873b · started 24 Dec 01:54
+train 0.2.661 · train/0.2.661 · 7c1d7c5ef05993fbf18d87ab7c338c9192fbc1dd · tasks 0869a, 0837b, 0873b · started 24 Dec 01:54 · re-runs 1
 task 0869a · claude/festive-keller-mchve7 · 1d7db24dbc6ba5884c80b8b03b1da4e954b4b3f9 · run 51449155803 · no version · queued 24 Dec 00:10
 task 0837b · claude/happy-knuth-4pvngw · dfae493608636f55f46b4162b41de3f5826fa162 · run 51453495116 · queued 24 Dec 00:22
 task 0873b · claude/kind-galileo-g1rgsh · ded6c73bccf83b1d67acc604e2722f4a3224ef45 · run 51453699642 · no version · queued 24 Dec 00:23
