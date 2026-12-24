@@ -66,6 +66,7 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         gap(layout)
         big(layout, "fresing.drive_draw", "Draw a path…", "GREASEPENCIL")
         big(layout, "fresing.drive_live", "Drive it yourself…", "EVENT_UP_ARROW")
+        layout.operator("fresing.drive_road", text="Along a road…", icon="CURVE_PATH")
         if not len(s.drives):
             hint(layout, context, "Anything goes along a path: a machine, a vehicle, a pallet. It follows the ground.")
             return
@@ -157,6 +158,9 @@ def _state(layout, context, scene, item) -> None:
         said = ""
     if said:
         hint(layout, context, said)
+    from . import drive_road
+    if drive_road.words(item):                                     # task 0847d
+        hint(layout, context, drive_road.words(item))
     if DR.SAID[0]:
         wrap(layout, context, DR.SAID[0], icon="ERROR", alert=True)
     for t in notes[:4]:

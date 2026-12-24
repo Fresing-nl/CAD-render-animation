@@ -374,11 +374,24 @@ class Patch:
     cell: float
 
 
+def _halved(t, tx: int, ty: int, corridor) -> bool:
+    """Is this tile laid out in squares of half a ``CELL``: it has marks, and not too many squares."""
+    if (tx, ty) not in t.tile_ids():
+        return False
+    want = cells_of(t, tx, ty)
+    if not want.any():
+        return False
+    if corridor:
+        want = want | corridor.cells(t, tx, ty)
+    n = max(int(round(t.step / CELL)), 1)
+    return bool(want.sum() * 4 * n * n <= MOST)
+
+
 def patch(t, tx: int, ty: int, corridor: Corridor | None = None, hidden=None) -> Patch | None:
     """The fine ground of a tile, or None: its squares with a mark in them or under the ``corridor``, but not the ``hidden``
     ones (under a ribbon)."""
     want = cells_of(t, tx, ty)
-    some = bool(want.any())
+    some = _halved(t, tx, ty, corridor)
     under = corridor.cells(t, tx, ty) if corridor else np.zeros_like(want)
     want |= under
     if hidden is not None:
@@ -386,10 +399,8 @@ def patch(t, tx: int, ty: int, corridor: Corridor | None = None, hidden=None) ->
     if not want.any():
         return None
     n = max(int(round(t.step / CELL)), 1)
-    if some and want.sum() * 4 * n * n <= MOST:
+    if some:
         n *= 2
-    else:
-        some = False
     x0, y0 = tx * T.TILE * t.step, ty * T.TILE * t.step
     q = t.step / n
 
@@ -414,9 +425,12 @@ def patch(t, tx: int, ty: int, corridor: Corridor | None = None, hidden=None) ->
             r[on] = s[on] * rough(t, X[on], Y[on])
         return m, m + r
     m, d = deep(X, Y)
-    if some:                                                     # the tile beside it may be cut half as fine: no gap there
-        for A, B, dx, dy in ((I, J, 0.0, q), (J, I, q, 0.0)):
-            on = np.nonzero(((A == 0) | (A == T.TILE * n)) & (B % 2 == 1))[0]
+    if some:                                                     # a tile beside it that is cut half as fine: no gap there
+        for A, B, dx, dy, end, beside in ((I, J, 0.0, q, 0, (-1, 0)), (I, J, 0.0, q, T.TILE * n, (1, 0)),
+                                          (J, I, q, 0.0, 0, (0, -1)), (J, I, q, 0.0, T.TILE * n, (0, 1))):
+            on = np.nonzero((A == end) & (B % 2 == 1))[0]
+            if len(on) and _halved(t, tx + beside[0], ty + beside[1], corridor):
+                continue
             if len(on):
                 d[on] = 0.5 * (deep(X[on] - dx, Y[on] - dy)[1] + deep(X[on] + dx, Y[on] + dy)[1])
     keep = (np.abs(d)[F].max(1) > FLAT).reshape(len(cy), -1).any(1)          # squares where nothing is

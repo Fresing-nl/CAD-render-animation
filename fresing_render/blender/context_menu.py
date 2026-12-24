@@ -33,7 +33,7 @@ from .areas import set_regions
 from . import build, logic
 
 MENU = "VIEW3D_MT_object_context_menu"
-HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
+HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False, "road": None,
        "face": -1,            # task 0658: the polygon under the click (a merged object's member for Find in)
        "copy": "",            # task 0798: a light copy of a pattern under the click
        "prop": "",            # task 0840b: a prop for scale under the click
@@ -142,7 +142,7 @@ def pick(context, hit) -> None:
     scene = context.scene
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
-    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="", prop="")
+    HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1, ray=None, copy="", prop="", road=None)
     REFS[:] = [None, None]
     if hit and not is_client and hit[0].get("fr_pattern"):       # task 0798: a pattern's light copy
         from . import ops_pattern
@@ -168,6 +168,9 @@ def pick(context, hit) -> None:
             if prop.visible_get() and not prop.hide_select:
                 prop.select_set(True)
                 context.view_layer.objects.active = prop
+        else:
+            from . import ops_drive_road                         # task 0847d: a road, with what drives still selected
+            HIT["road"] = ops_drive_road.road_under(scene, hit)
     HIT["hidden"] = anything_hidden(scene)
 
 
@@ -236,6 +239,13 @@ def _draw(self, context):
                 layout.operator_context = "INVOKE_DEFAULT"
                 layout.operator("fresing.ground_drag", text=drag_text(context), icon="VIEW_PAN")
                 layout.operator_context = "EXEC_DEFAULT"
+            layout.separator()
+        if HIT["road"] is not None and _shows(context.scene, "drive.road"):      # task 0847d
+            layout.operator_context = "INVOKE_DEFAULT"
+            op = layout.operator("fresing.drive_road", text="Drive along this road…", icon="AUTO")
+            op.here, op.at = True, HIT["road"]
+            layout.operator_context = "EXEC_DEFAULT"
+            layout.operator("fresing.road_bump", text="Speed bump here", icon="SPHERECURVE").at = HIT["road"]
             layout.separator()
         layout.operator("fresing.ctx_zoom", text="Zoom to all", icon="VIEWZOOM").part = ""
         layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")

@@ -835,6 +835,47 @@ def tool_trolley_light() -> list:
 
 
 # ---------------------------------------------------------------------------
+# on the road (task 0847d): long along x = across the road, driven over along y. Wheels feel the shape itself, so both levels
+# have the same outline
+# ---------------------------------------------------------------------------
+
+BUMP = (3.0, 0.5, 0.06)             # m: long, wide, high
+KERB = (3.0, 0.3, 0.12)
+
+
+def _bar(mat, x0, x1, outline) -> Loft:
+    return _loft(mat, [[(x, y, z) for y, z in outline] for x in (x0, x1)], smooth=False)
+
+
+def speed_bump(detailed: bool) -> list:
+    """Six rubber pieces, black and yellow in turn, bolted down."""
+    L, W, H = BUMP
+    n = 16 if detailed else 6
+    arch = [(W / 2 * math.cos(math.pi * k / n), H * math.sin(math.pi * k / n) ** 0.8) for k in range(n + 1)]
+    out = []
+    for i in range(6):
+        x = -L / 2 + i * L / 6
+        out.append(_bar("warning_yellow" if i % 2 else "rubber", x, x + L / 6 - (0.004 if detailed and i < 5 else 0.0), arch))
+        for y in (-0.14, 0.14) if detailed else ():
+            z = H * math.sin(math.acos(2 * abs(y) / W)) ** 0.8
+            out.append(Tube("galvanized", (x + L / 12, y, z - 0.01), (x + L / 12, y, z + 0.002), 0.016, 10))
+    return out
+
+
+def kerb_stones(detailed: bool) -> list:
+    """Three stones with a sloping front (towards -y) and rounded edges."""
+    L, W, H = KERB
+    front, r = 0.03, 0.015
+    if detailed:
+        def corner(cy, cz, a0, a1, n=5):
+            return [(cy + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), cz + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)))
+                    for k in range(n + 1)]
+        outline = [(-W / 2, 0.0), (W / 2, 0.0), *corner(W / 2 - r, H - r, 0, 90), *corner(-W / 2 + front + r, H - r, 90, 166)]
+        return [_bar("concrete", -L / 2 + i, -L / 2 + i + (0.994 if i < 2 else 1.0), outline) for i in range(3)]
+    return [_bar("concrete", -L / 2, L / 2, [(-W / 2, 0.0), (W / 2, 0.0), (W / 2, H), (-W / 2 + front, H)])]
+
+
+# ---------------------------------------------------------------------------
 # one entry point
 # ---------------------------------------------------------------------------
 
@@ -861,4 +902,8 @@ def model(kind: str, lod: str = DETAILED, **person_settings) -> list:
         return gas_rack_detailed() if detailed else gas_rack_light()
     if kind == "TOOL_TROLLEY":
         return tool_trolley_detailed() if detailed else tool_trolley_light()
+    if kind == "SPEED_BUMP":
+        return speed_bump(detailed)
+    if kind == "KERB":
+        return kerb_stones(detailed)
     raise KeyError(kind)

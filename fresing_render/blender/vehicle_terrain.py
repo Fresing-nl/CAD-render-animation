@@ -352,6 +352,14 @@ def _inside(t, points) -> np.ndarray:
     P = P[(P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1)]
     if not len(P):
         raise T.TerrainError("That is beside the terrain")
+    from ..core import workshop_site as S
+    hard = np.zeros(len(P), bool)
+    for st in t.stamps:
+        if st.KIND == "building" or (st.KIND == "yard" and st.slab):
+            for poly in st.polys if st.KIND == "building" else [st.poly]:
+                hard |= S._inside(P[:, 0], P[:, 1], poly)
+    if hard.mean() > 0.5:
+        raise T.TerrainError("There is a paved yard or a floor there: potholes and ruts go in the ground, a road or a gravel yard")
     return P
 
 
