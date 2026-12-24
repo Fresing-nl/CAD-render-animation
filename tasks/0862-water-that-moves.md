@@ -140,6 +140,8 @@ merged in before the third (a conflict in `props.py`). The first was red for fou
 card (starting the graphics without a window does that; the render queue on such a PC would have crashed too: now guarded, with a
 test), the tour stop's title and place, and a list changed while it was read.
 
+**A sixth full run** for the foam (new code after the owner's answer), on top of `main` of 24 Dec (0.2.662).
+
 **The foam (owner, 24 Dec, on the first clip: "Improve the foam first").** Item 1 of 0862c's brief is done here: no plain white any
 more but threads round holes, made of small bubbles, dense where the water breaks and torn where there is less, with lighter water
 under it. Two patterns in turn are carried by the water's own drift (`c1`, `c2`, `mix`: three UV layers more), so the foam never
@@ -153,6 +155,8 @@ from after every edit. All 14 are put right and stay as a real-app test of 19 ca
 
 **Not tried:** a real graphics card and Windows; a part on a mechanism or a crane hook; the job through the render queue's own program
 (tried: another Blender that opens the saved file, the same water bit for bit).
+
+**Model:** Opus · High, right for this one (undo, live updates, speed beside big models).
 
 **Left open**
 - After a change at the film's start the water first flows in for 3 s of film: some 3 – 6 s "Working: 0 of …" on the processor, the old

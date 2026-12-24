@@ -6,7 +6,7 @@
 A pile in a river, a rock, a wheel that drives through: with **Moves the water** ticked the water rises before the part,
 flows round it and foams behind it, also while the part moves.
 
-<img src="img/moving_water_view.jpg" alt="A river with a white pile, a wheel that throws drops and a rock, the water moving round all three">
+<img src="img/moving_water_view.jpg" alt="A river with a pile, a wheel that leaves foam behind it and a rock, the water moving round all three">
 
 You need water first: a river, a pond or a lake of the [Outdoor tab](#water-pond).
 
