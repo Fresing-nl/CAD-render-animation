@@ -17691,6 +17691,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_left_out": {
+   "files": [
+    "blender/ground_photo.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_look": {
    "files": [
     "blender/ground_looks.py",
@@ -17709,6 +17715,12 @@
     "blender/ground_photo.py"
    ],
    "kind": "derived"
+  },
+  "fr_ground_picked": {
+   "files": [
+    "blender/ground_photo.py"
+   ],
+   "kind": "stamp"
   },
   "fr_ground_pieces": {
    "files": [
