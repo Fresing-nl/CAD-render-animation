@@ -6102,6 +6102,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "structure.parts",
+   "title": "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size",
+   "since": "0.2.669",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "structure_parts",
+   "code": "40b0e9bedac12b22"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -7831,6 +7847,7 @@
   "states_all",
   "steps_together",
   "structure_move",
+  "structure_parts",
   "structure_unlock_popup",
   "there_and_back",
   "toolchange_person",
@@ -8261,7 +8278,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "structure.parts"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8830,7 +8848,8 @@
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
-    "lifting.truck_cranes"
+    "lifting.truck_cranes",
+    "structure.parts"
    ],
    "heavy": [
     "heavy.scene",
@@ -9055,6 +9074,7 @@
     "tour.ground_upright",
     "tour.drive",
     "tour.drive_dots",
+    "tour.parts_library",
     "tour.drive_live",
     "tour.remove",
     "tour.copy",
@@ -9540,7 +9560,8 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "structure.parts"
   ]
  }
 }
