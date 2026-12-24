@@ -6015,6 +6015,40 @@
 "short": "Save workshop"
 },
 {
+"id": "scene.maker_generate",
+"title": "Workshop: Generate… makes a whole workshop of a kind; Again makes another one",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_generate",
+"text": "",
+"prop": "",
+"guide": "workshop-generate",
+"tour": [
+"maker_generate"
+],
+"pccheck": [
+"maker.generate"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a hall with its doors, windows, crane, lamps and looks round the machine"
+],
+"headline": false,
+"short": "Generate hall"
+},
+{
 "id": "scene.screens",
 "title": "Screens: a video playing on a flat face of the model",
 "family": "scene",

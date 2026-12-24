@@ -1933,6 +1933,44 @@ def heavy_move_building(ctx):
             f"{max(downs):.2f} s (slowest of 5)")
 
 
+@line("heavy.generate", "Big machine: a generated workshop round it, Again ten times", "next", (H,),
+      requires=("heavy.import",), expected=60,
+      what="A machine shop generated round the 3,000-part machine, then Again ten times, Only the looks and Only the things",
+      shows="Whether trying one workshop after the other stays quick with a big model in the project (the aim: at most 2 s "
+            "each), and whether the machine stays where it stands",
+      not_shown="The window's own redraw (what the graphics card draws), the shaders it makes for a new look")
+def heavy_generate(ctx):
+    import bpy
+
+    from ..blender import maker_workshop, ops_maker_generate as O
+    scene = ctx.scene_of("heavy.import")
+    tab, mode = scene.fresing.maker.tab, scene.fresing.maker.mode
+    root = maker_workshop.machine_roots(scene)[0]
+    stood = root.matrix_world.translation.copy()
+
+    def timed(fn, *a):
+        t0 = time.perf_counter()
+        fn(*a)
+        bpy.context.view_layer.update()
+        return time.perf_counter() - t0
+    first = timed(O.set_up_test, scene)
+    times = [timed(O.again, scene) for _ in range(3 if small() else 10)]
+    looks, things = timed(O.again, scene, "looks"), timed(O.again, scene, "things")
+    if (root.matrix_world.translation - stood).length > 1e-6:
+        raise RuntimeError("the machine moved")
+    n = len(scene.objects)
+    maker_workshop.remove(scene)                 # the lines after this one see the machine as it was
+    O.forget()
+    scene.fresing.maker.tab, scene.fresing.maker.mode = tab, mode
+    ctx.metric("objects in the project", n, "")
+    ctx.metric("the first workshop", first, "s")
+    ctx.metric("Again (slowest)", max(times), "s")
+    ctx.metric("Again (middle one)", sorted(times)[len(times) // 2], "s")
+    _memory(ctx)
+    return (f"{n} objects: the first workshop in {first:.2f} s, Again in {min(times):.2f} to {max(times):.2f} s, only the "
+            f"looks {looks:.2f} s, only the things {things:.2f} s")
+
+
 @line("heavy.float", "Big machine: 100 things float on the sea beside it", "0.2.657", (H,),
       requires=("heavy.import",), expected=90,
       what="The open sea at Beaufort 5 round the 3,000-part machine with 100 props in it (containers, pallets, tanks): put in "

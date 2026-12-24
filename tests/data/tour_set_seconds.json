@@ -84,6 +84,7 @@
  "findjoints": 1.5,
  "free_way": 3.0,
  "maker_presets": 4.0,
+ "maker_generate": 6.0,
  "outdoor_buildings": 4.0,
  "road_junctions": 3.0,
  "film_shots": 4.0,
