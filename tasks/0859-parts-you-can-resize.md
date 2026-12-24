@@ -105,7 +105,7 @@ welcome test ("About opens in a window of its own").
 
 # 0859c – Bolts, nuts, holes (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Branch:** `claude/wonderful-goldberg-30fi66`
 **Area:** `core/parts/fasteners.py` (yours alone; today's bolt kind stays as it is), tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. Hexagon bolts and screws (ISO 4014, 4017), socket head (ISO 4762), countersunk (ISO 10642), nuts (ISO 4032, lock nut), washers, studs, eye bolt for machines (not lifting gear: 0825a), levelling foot (table of a maker).
@@ -114,6 +114,41 @@ welcome test ("About opens in a window of its own").
 4. What the tester of 0859a doubted in the bolt's sizes (`SOURCES.md`).
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/c/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report 0859c (25 Dec 2026)
+
+**What there is now.** Nine new kinds in the set "Fasteners", nothing of it visible in the app yet (0859b's button is not on `main`): hexagon
+screw (ISO 4017 / 4014), socket head cap screw, countersunk screw, nut and lock nut, washer (plain, large), stud (two nuts, screwed in, threaded rod), eye
+bolt, levelling foot, and **bolts for a hole pattern**. 0859a's bolt stays.
+
+- **Every hole of a pattern:** one clicked hole finds the others (`same_holes`), `for_holes` makes the bolts: a flange with 12 holes of 22 mm that clamps
+  48 mm gets 12 x ISO 4014 M20 x 80 with washers and nuts, 8 mm past the nut. The length is always one that is sold; if none is long enough it says so. Holes
+  that lie on no circle work too. For 0859b: `tasks/0859/FASTENERS-API.md`.
+- **Sizes:** all read at the source; what differs between sources and what we drew ourselves is in `tasks/0859/c/SOURCES.md`.
+- **The tester's doubt (M14) was right:** 21 mm across flats, not 22. The first bolt has it now (its version is 2). Pipes and wheels are unchanged.
+- **Names:** every part is sorted into the group it starts in (tested per part).
+- **Pictures:** a sheet per kind in `tasks/0859/c/`, looked at.
+
+**Differs from the brief**
+- The eye bolt is DIN 444 (the flat eye a pin goes through), because DIN 580 is lifting gear (0825a). Typing "DIN 580" says so.
+- 0859a's bolt was to stay as it is; only its M14 size changed.
+
+**Measured** (4-core web machine, 25,000 simple objects, no window): 12 bolts with nuts and washers (48 parts): another thickness or thread 0.27 – 0.29 s;
+making them 1.9 s, another number of holes 1.6 s, a single screw 1.5 s (Blender's own pass over the scene, as in 0859a). Triangles: 12 x M20 11,280 with
+nuts and washers; 24 x M30 studs 29,568.
+
+**Tested:** `core.parts.check --step` clean for all ten kinds; 99 new tests, 3 of the set-up in Blender (bolts put into a leaning flange from its own round
+faces; every screw of a set turns out about its own middle). One `[full run]`, green the first time (51681424021, 14.1 min).
+
+**Left open**
+- How thick the clamped parts are is the button's to find (0859b); the function takes the number.
+- The levelling feet are one maker's range (Elesa LMP, plate 40 – 80, M8 – M24), without the rubber versions. Which eye-bolt lengths exist per thread was
+  in no source: the usual series is offered.
+- The panel should skip a field without limits or choices (the hole places of a set).
+- No independent tester (the second AI's review follows after the merge).
+- With the owner's OK in the chat, `www.elesa.com` and `www.westfieldfasteners.co.uk` were added to the environment's allowed hosts (still there).
+
+**Model · effort:** Opus · Medium, right for this. No subagent wrote code; one was used to read web pages and got nothing (sites blocked then).
 
 ---
 
