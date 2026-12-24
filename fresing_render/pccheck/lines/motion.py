@@ -2788,6 +2788,7 @@ def motion_drive(ctx):
 
 
 SOIL = os.path.join(DATA, "test_soil.step")
+GROUND_CUT = os.path.join(DATA, "test_ground_cut.step")
 
 
 @line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "next", (F,),
@@ -2863,3 +2864,52 @@ def motion_soil(ctx):
     _check(same(ground(), want), "opened again, the project shows another ground")
     return (f"trench {got['deep']:.2f} m deep, {got['out']:.1f} m3 dug, none lost; a drag step {np.median(steps):.0f} ms; "
             f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")
+
+
+@line("motion.ground_cut", "Look into the ground: the earth cut open along a trencher, layers, depth line, in a film", "next", (F,),
+      what="The invented cable trencher on a terrain: the ground beside it slides open in the film, no piece of it hangs over the "
+           "opening, the chain and the cables stand whole in front of the cut, the slot is as deep as the chain went; the saved "
+           "project shows the same when it is opened again; rendered small (processor, draft): judge the layers, the scale "
+           "and the line to the cable", order=932.5)
+def motion_ground_cut(ctx):
+    import bpy
+
+    from ...blender import animation, cameras, ground_cut_example as X, render
+    from mathutils import Matrix
+    scene = ctx.fresh(GROUND_CUT, quality="draft")
+    a = X.set_up_test(scene, 3.0)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    first, last = scene.frame_start, scene.frame_end
+    scene.frame_set(first)
+    _check(X.result(scene)["open"] < 0.05, "the ground is open at the film's start")
+    t0 = time.perf_counter()
+    for f in range(last - 24, last + 1):
+        scene.frame_set(f)
+    ctx.metric("ground_cut.picture", 1000.0 * (time.perf_counter() - t0) / 25, "ms")
+    got = X.result(scene)
+    _check(abs(got["open"] - 11.0) < 0.5, f"the ground is {got['open']:.1f} m open, not 11 m")
+    _check(got["over"] == 0 and got["cut"] > 20, f"{got['over']} pieces of the ground hang over the opening")
+    _check(got["behind"] > 0.05, "the cut goes through a cable or the chain")
+    _check(abs(got["deep"] + X.FOOT) < 0.06, f"the slot is {got['deep']:.2f} m deep, not {-X.FOOT:.2f} m")
+    cam = cameras.add_camera(scene, "FRONT", 32.0, "PC check look into the ground")
+    eye, look = X.camera_place()
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "ground cut.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "ground_cut", "The ground cut open beside the trencher (processor, draft)", model_check=False)
+    path = os.path.join(ctx.work, "look into the ground.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    from ...blender import ground_cut
+    scene.frame_set(last)
+    ground_cut.refresh(scene)
+    again = X.result(scene)
+    _check(abs(again["open"] - got["open"]) < 0.01 and again["over"] == 0 and abs(again["deep"] - got["deep"]) < 0.01,
+           "opened again, the project shows another cut")
+    return f"open {got['open']:.1f} m, slot {got['deep']:.2f} m deep, everything in it whole, the same after opening again"
+

@@ -540,6 +540,8 @@
 "make.parts_list",
 "motion.drive",
 "motion.drive_step",
+"motion.ground_cut",
+"motion.ground_layers",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -885,6 +887,8 @@
 "make.parts_list",
 "motion.drive",
 "motion.drive_step",
+"motion.ground_cut",
+"motion.ground_layers",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1009,6 +1013,8 @@
 "make.parts_list",
 "motion.drive",
 "motion.drive_step",
+"motion.ground_cut",
+"motion.ground_layers",
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
@@ -9971,6 +9977,58 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Kind of soil"
+},
+{
+"id": "motion.ground_cut",
+"title": "Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
+"family": "motion",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "on",
+"guide": "look-into-the-ground",
+"tour": [
+"ground_cut"
+],
+"pccheck": [
+"motion.ground_cut"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"model the cut earth with its layers, cut the ground along the machine's way, draw the depth line"
+],
+"headline": true,
+"short": "Ground cut"
+},
+{
+"id": "motion.ground_layers",
+"title": "Layers in the cut ground: up to five, each with its soil, thickness and colour; the ground water",
+"family": "motion",
+"panel": "FRESING_PT_ground_cut",
+"fold": "",
+"button": "fresing.ground_cut_layer",
+"text": "",
+"prop": "",
+"guide": "look-into-the-ground-layers",
+"tour": [
+"ground_cut"
+],
+"pccheck": [
+"motion.ground_cut"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground layers"
 },
 {
 "id": "view.measure",

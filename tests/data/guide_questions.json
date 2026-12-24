@@ -310,5 +310,8 @@
  ["a joint that stops at its limit while the other goes on", ["follow-curve"]],
  ["let an excavator dig in the sand", ["live-ground"]],
  ["make a trench behind the plough", ["live-ground"]],
- ["how do I choose wet sand or clay", ["live-ground-soil"]]
+ ["how do I choose wet sand or clay", ["live-ground-soil"]],
+ ["show how deep the cable lies in the ground", ["look-into-the-ground"]],
+ ["cut the earth open beside the machine", ["look-into-the-ground"]],
+ ["show the layers of the ground", ["look-into-the-ground-layers"]]
 ]

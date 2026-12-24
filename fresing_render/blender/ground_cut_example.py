@@ -50,7 +50,51 @@ def add_animation(scene, seconds: float = 6.0):
     return a
 
 
+def camera_place() -> tuple:
+    """(eye, looks at): from the side of the cable, a little from above."""
+    from mathutils import Vector
+    return Vector((WAY - 4.0, -10.6, 5.0)), Vector((WAY - 0.4, 0.0, -0.35))
+
+
 def set_up_test(scene, seconds: float = 6.0):
+    """On a still terrain: the slot is drawn as deep as the chain goes, no live ground."""
+    from . import maker_terrain
+    maker_terrain.make(scene, 80.0, 60.0, 0.5)
+    maker_terrain.take_the_floor(scene)
     add_joints(scene)
     set_up(scene)
     return add_animation(scene, seconds)
+
+
+def result(scene) -> dict:
+    """Numbers of the look into the ground now, read from what is drawn: ``open`` (m), ``deep`` = the slot (m), ``line`` =
+    the length of the depth line and scale (m), ``over`` = faces of the ground left in the opening, ``behind`` = how far the
+    cut face stands behind the nearest thing in the ground (m), ``words``."""
+    import numpy as np
+
+    from . import ground_cut as C, ground_cut_draw as D
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = C.part(scene, C.LINE).evaluated_get(dg).data
+    n = dict(zip(D.NUMS, (a.value for a in me.attributes["gc_num"].data)))
+    p = C._PLANS[scene.session_uid]
+    over = cut = 0
+    for ob, how in C.surfaces(scene):
+        if how != "FINE" or ob.modifiers.get(D.MOD) is None:
+            continue
+        me = ob.evaluated_get(dg).data
+        k = len(me.polygons)
+        mid, up = np.empty(k * 3, np.float32), np.empty(k * 3, np.float32)
+        me.polygons.foreach_get("center", mid)
+        me.polygons.foreach_get("normal", up)
+        M = np.array(ob.matrix_world)
+        q = p.line.to_su((mid.reshape(-1, 3).astype(float) @ M[:3, :3].T + M[:3, 3])[:, :2])
+        flat = up.reshape(-1, 3)[:, 2] > 0.5
+        over += int((flat & (q[:, 0] > n["s0"] + 0.03) & (q[:, 0] < n["s1"] - 0.03) & (q[:, 1] > n["back"] + 0.03)
+                     & (q[:, 1] < n["front"] - 0.03)).sum())
+        cut += int((~flat).sum())
+    me = C.part(scene, C.MARKS).evaluated_get(dg).data
+    z = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", z)
+    z = z[2::3]
+    return {"open": n["s1"] - n["s0"], "deep": p.deep, "line": float(np.ptp(z)) if len(z) else 0.0, "over": over, "cut": cut,
+            "behind": min((q[0] for q in p.found), default=0.0) - n["back"], "words": p.words}

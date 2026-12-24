@@ -135,3 +135,12 @@ fn(id="motion.soil_kind", order=2329.6, task_ws=('animator', 'builder', 'video')
    title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
    family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
    pccheck=("motion.soil",), since="next")
+fn(id="motion.ground_cut", order=2329.7, task_ws=('animator', 'builder', 'video'), short="Ground cut", headline=True,
+   title="Look into the ground: the earth cut open beside a machine, with its layers, a scale and the depth of the cable",
+   family="motion", panel="FRESING_PT_ground_cut", prop="on", guide="look-into-the-ground", tour=("ground_cut",),
+   pccheck=("motion.ground_cut",), since="next",
+   manual_estimate=("use", 5400, "model the cut earth with its layers, cut the ground along the machine's way, draw the depth line"))
+fn(id="motion.ground_layers", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Ground layers",
+   title="Layers in the cut ground: up to five, each with its soil, thickness and colour; the ground water", family="motion",
+   panel="FRESING_PT_ground_cut", button="fresing.ground_cut_layer", guide="look-into-the-ground-layers", tour=("ground_cut",),
+   pccheck=("motion.ground_cut",), since="next")
