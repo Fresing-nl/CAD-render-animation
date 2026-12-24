@@ -32,7 +32,7 @@ task 0876b · claude/trusting-babbage-jk9uee · 3a8f908cb7bf171fac2e43b6fa4e7743
 
 ## On the train
 
-train 0.2.664 · train/0.2.664 · 658dd7a2ac9beceae6fa5719fc17f43f597c8636 · tasks 0847c, 0854b, 0866a, 0836b · started 24 Dec 19:52
+train 0.2.664 · train/0.2.664 · 658dd7a2ac9beceae6fa5719fc17f43f597c8636 · tasks 0847c, 0854b, 0866a, 0836b · started 24 Dec 19:52 · re-runs 1
 task 0847c · claude/funny-archimedes-n19ynl · fb83479af213ecd316419c649eb67afe3f4b9246 · run 51621028531 · queued 24 Dec 17:41
 task 0854b · claude/elegant-hopper-n9brl7 · 41d257f6714d241d517029f150accffeb9428d59 · run 51619968610 · queued 24 Dec 17:56
 task 0866a · claude/happy-hawking-ge0ool · d7c8657d51dc62b4fa12edf239f0206ffac73854 · run 51620701946 · queued 24 Dec 18:06
