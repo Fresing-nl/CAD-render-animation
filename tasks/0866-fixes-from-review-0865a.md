@@ -189,6 +189,15 @@ only into a page that needs them. The guide's Vessel motion bullet (4 lines).
 - Drawn cables and hoses do not follow the lead-motion sliders on the page (as before).
 - A cable on a second vessel stands still with that vessel (0844b).
 - `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` and `test_web3d_sea.py::test_the_short_waves…` fail now and then on a
-  busy 4-core machine (fixed waits in the browser); not from this task: they passed alone.
+  busy 4-core machine (fixed waits in the browser). Run again: the first green in 1 of 2, the second in 2 of 2. The Film page's
+  file is byte for byte that of `main`, so not from this task; whoever is next there: the first one is worth a look.
 
-**Model and effort:** Opus · High fitted (many cases, two twins). **GitHub runs:** one, the `[full run]` (green, 42.7 min: runners were scarce).
+**Model and effort:** Opus · High fitted (many cases, two twins). **GitHub runs:** two `[full run]`s: 51444254069 (green) and, after the train sent
+the task back, 51620701946 (below).
+
+**Sent back by the train, 24 Dec:** `main` had task 0857b's mark (`// [two]`) on the same lines of `core/web3d_env.py` and
+`tests/test_web3d_workshop.py`; both sides kept. The two tasks also met in `followers_of`: a part that follows two joints and
+sits behind a follower only this task gives a clip of its own was up to 183 mm off with the sliders; now 0.19 mm at most, with a
+test (`test_web3d_lead_behind.py`). All tests above and the byte-for-byte check (8 models) were run again on the merged code. In
+run 51620701946 one job was red and run again: real-app `liftdrawing`, "a few ms a step" 24 ms against 20 on a slow software
+screen (610 ms a draw), as task 0643 saw it; nothing of this task is in it.
