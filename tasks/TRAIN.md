@@ -14,7 +14,7 @@ task 0871 · claude/laughing-hamilton-440ab2 · 56a37509bb088898bb5bc8f1bfceca48
 
 ## On the train
 
-train 0.2.662 · train/0.2.662 · d5495c4d1938db87af12a2bcac4fff3d895b4bcb · tasks 0870c, 0859f, 0852j, 0868a · started 24 Dec 05:17
+train 0.2.662 · train/0.2.662 · d5495c4d1938db87af12a2bcac4fff3d895b4bcb · tasks 0870c, 0859f, 0852j, 0868a · started 24 Dec 05:17 · re-runs 1
 task 0870c · claude/friendly-volta-gzj5hz · ddb723d696d008d3d5a5f0658d3a2822b00d9aae · run 51462716423 · no version · queued 24 Dec 00:39
 task 0859f · claude/nice-feynman-s3ckyv · 5959389390f6b9a3df8efa606f902010701093d4 · run 51458088182 · no version · queued 24 Dec 00:43
 task 0852j · claude/intelligent-mendel-alexgr · ddee387939ec23a9f83d0eb8d9b4af633f8f432b · run 51458885875 · queued 24 Dec 00:45
