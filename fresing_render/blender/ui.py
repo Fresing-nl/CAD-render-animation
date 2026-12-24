@@ -861,6 +861,9 @@ class FRESING_PT_looks(_Panel, bpy.types.Panel):
         from . import ops_looks_words                         # task 0785
         ops_looks_words.draw(layout, context)
         gap(layout)
+        from . import ops_condition                           # task 0807b
+        ops_condition.draw_looks(layout, context)
+        gap(layout)
         wrap(layout, context, "Material groups: pick one, then set its material", icon="MATERIAL")
         row = layout.row()
         row.template_list("FRESING_UL_groups", "", s, "groups", s, "groups_index",
@@ -1193,6 +1196,7 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         bg = s.background
         offshore = bg in env.SEA_KINDS
         hall = bg in env.HALL_KINDS
+        stand = bg == "SHOWROOM"                            # task 0643
 
         # -- a ready-made look first: it sets the background, the light and the floor below
         layout.label(text="Light look", icon="LIGHT")
@@ -1245,15 +1249,31 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if bg in ("SKY", "HDRI", "DECK", "QUAY") and not (bg == "HDRI" and s.hdri_path):
             row = col.row(align=True)                     # task 0638: a real place outdoors, or the plain shapes
             row.prop(s, "env_look", text="Look", expand=True)
+        from . import ship as _ship
+        if _ship.shown(s):                                # task 0837b: her paint and set-up
+            _ship.draw(layout, col, context, s)
+            col = split_props(layout)
         if hall:                                          # task 0637: a floor that is worked on, or as new
             row = col.row(align=True)
             row.prop(s, "env_floor", text="Floor", expand=True)
+        if stand:                                         # task 0643: how it looks, whose colours, what stands on it
+            from . import showroom_looks
+            col.prop(s, "env_stand_style", text="Style")
+            row = col.split(factor=0.4, align=True)
+            left = row.row()
+            left.alignment = "RIGHT"
+            left.label(text="Brand kit")
+            row.operator_menu_enum("fresing.stand_kit", "pick", text=showroom_looks.label(context.scene), icon="COLOR")
+            col.prop(s, "env_stand_things", text="Things around")
+            words = showroom_looks.note(context.scene)
+            if words:
+                hint(layout, context, words)
 
         # -- light
         gap(layout)
         layout.label(text="Light", icon="LIGHT_SUN")
         col = split_props(layout)
-        if bg in ("COLOR", "TRANSPARENT") or hall:
+        if bg in ("COLOR", "TRANSPARENT") or hall or stand:
             col.prop(s, "lighting", text="Light")
             if s.lighting == "HDRI":
                 row = col.row(align=True)
@@ -1343,6 +1363,9 @@ VIEW_ICONS = {"ISOMETRIC": "VIEW_ORTHO", "FRONT": "AXIS_FRONT", "SIDE": "AXIS_SI
               "LOW": "CON_CAMERASOLVER", "HIGH": "VIEW_CAMERA"}
 
 
+CAMERA_ROWS = 5          # task 0851a: the camera list's height; more cameras scroll
+
+
 class FRESING_UL_cameras(bpy.types.UIList):
     """Task 0767: the cameras of 5 Scene & Render > Camera – click one to look through it, double-click its name to
     rename it, X removes it."""
@@ -1378,10 +1401,14 @@ class FRESING_PT_camera(_Panel, bpy.types.Panel):
         cams = cameras.fr_cameras(scene)
         coll = bpy.data.collections.get(cameras.COLLECTION)
         if cams and coll is not None:                # task 0767: a list – click uses it, double-click renames it
+            # task 0851a: one height, so a new camera never moves the buttons away from the mouse
             layout.template_list("FRESING_UL_cameras", "", coll, "objects", s, "cameras_index",
-                                 rows=min(max(len(cams), 2), 8))
+                                 rows=CAMERA_ROWS, maxrows=CAMERA_ROWS)
         else:
-            hint(layout, context, "No camera yet: add one below")
+            box = layout.box().column(align=True)
+            hint(box, context, "No camera yet: add one below")
+            for _row in range(CAMERA_ROWS - 1):
+                box.label(text="")
         from . import shot_proposals                 # task 0784: three cameras by the app's shot rules
         shot_proposals.draw(layout, context)
 

@@ -377,7 +377,8 @@ class FRESING_OT_lead_row_pick(bpy.types.Operator):
 
 class FRESING_OT_lead_way_back(bpy.types.Operator):
     """Makes the way back: a new lead motion whose 0 % is this one at 100 % – at first the same way reversed, so you
-    can then reorder its bars (outriggers in last, for example)"""
+    can then reorder its bars (outriggers in last, for example). It is a second slider, not a step of the film: for the
+    film's way back use And back again, in the Lead motions menu and in a Lead motion step"""
 
     bl_idname = "fresing.lead_way_back"
     bl_label = "Make the way back"

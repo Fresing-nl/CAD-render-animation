@@ -56,7 +56,7 @@ More: [Logos & stickers](#decals).
 2. In **5 Scene & Render > Turntable video**: set **Length (s)** (10 s is a good start), **Camera height** and
    **Quality** – try **Fast preview (EEVEE)** first.
 3. Click **Make turntable video**. It goes into **7 Render queue** and starts; keep working.
-4. Click **Time test (2 frames)** first if you want to know how long the whole video will take.
+4. Click **Time test: Turntable** first if you want to know how long the whole video will take.
 5. The finished MP4 is in the "… – for the customer" folder next to the project ([Where outputs go](#for-the-customer)).
 
 The video loops, so it can play on repeat on a screen or a website. More: [Turntable video](#turntable).
@@ -274,7 +274,7 @@ Next: the lesson **Animate a camera** in [Learn](#learn). More: [6 Animation](#a
 2. Pick the **Length** (20, 30, 60 or 90 seconds), what to **Take apart** and how many **Motions to show**.
 3. Fill the **Brand kit & logo** if you want your title card, end card and logo.
 4. Click **Make a product video**. The new animation **Product video** is an ordinary animation: change any step.
-5. Click **Time test (2 frames)** to know the render time, then **Build & play** or add it to the queue.
+5. Click **Time test: Product video** to know the render time, then **Build & play** or add it to the queue.
 
 More: [Make a product video](#product-video), [Brand kit & logo](#brand-kit).
 
@@ -346,7 +346,7 @@ More: [Weather & time](#weather).
 <a id="how-render-overnight"></a>
 #### How do I render videos overnight in the background?
 
-1. In **6 Animation** click **Time test (2 frames)** to see how long the video takes.
+1. In **6 Animation** click **Time test:** and your film's name (in the Video box) to see how long the video takes.
 2. In **7 Render queue**, click **Animation '…'** (or **Current view**, **All scenes**) for each job.
 3. Click **Start queue**, or **Start later** and pick **In …** or **At …** (the PC must stay on).
 4. Keep working or close the app: the queue goes on. **Open** plays a finished job; **Show in folder** shows the file.
@@ -357,9 +357,10 @@ More: [7 Render queue](#queue), [The time first](#time-first).
 #### How do I check the motion quickly, before the real render?
 
 1. Make the animation as usual.
-2. In **Make > Animation**, click **Quick look (MP4 in seconds)**. It records the 3D view's own drawing through the
+2. In **Make > Animation**, click **Quick look (MP4, …)**. It records the 3D view's own drawing through the
    animation's camera.
-3. **Open** beside the button plays it. It is not a real render: use it to check the motion, the camera and the timing.
+3. The row says how far it is and how long it still takes; **Cancel** or **Esc** stops it.
+4. **Open** beside the button plays it. It is not a real render: use it to check the motion, the camera and the timing.
 
 More: [Quick look](#quick-look).
 

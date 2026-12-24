@@ -43,6 +43,34 @@ def fit(window_matrix, perspective: bool, width: int, height: int) -> dict:
     return {"type": "ORTHO", "ortho_scale": 2.0 * hx, "half": (hx, hy)}
 
 
+def visible(window_matrix, perspective: bool, rect=(-1.0, -1.0, 1.0, 1.0)) -> tuple:
+    """(middle x, middle y, half x, half y) of the part ``rect`` (x0, y0, x1, y1 in the view's -1 … 1 coordinates) of
+    a view with this projection, also an off-centre one (a panned camera view): tangents for a perspective view, metres
+    for an orthographic one."""
+    p00, p11 = float(window_matrix[0][0]), float(window_matrix[1][1])
+    if p00 <= 0 or p11 <= 0:
+        raise ValueError("the view's projection has no size")
+    if perspective:
+        off_x, off_y = float(window_matrix[0][2]), float(window_matrix[1][2])
+    else:
+        off_x, off_y = -float(window_matrix[0][3]), -float(window_matrix[1][3])
+    x0, y0, x1, y1 = rect
+    return (((x0 + x1) / 2 + off_x) / p00, ((y0 + y1) / 2 + off_y) / p11, (x1 - x0) / 2 / p00, (y1 - y0) / 2 / p11)
+
+
+def keep(window_matrix, perspective: bool, width: int, height: int, rect=(-1.0, -1.0, 1.0, 1.0)) -> dict:
+    """A camera that stays (task 0851a) for the part ``rect`` of the view: the picture's shape fitted round it, as
+    Blender's cameras are by default (the 36 mm sensor and the shift measured on the picture's longer side).
+    ``lens`` or ``ortho_scale``, ``shift`` (x, y), and ``tan`` / ``half`` (the picture's half-sizes)."""
+    cx, cy, hx, hy = visible(window_matrix, perspective, rect)
+    hx, hy = fit_halves(hx, hy, width / height)
+    long = max(hx, hy)
+    out = {"shift": (cx / (2 * long), cy / (2 * long))}
+    if perspective:
+        return dict(out, type="PERSP", lens=SENSOR / 2.0 / long, tan=(hx, hy))
+    return dict(out, type="ORTHO", ortho_scale=2.0 * long, half=(hx, hy))
+
+
 def ortho_back(clip_end: float) -> float:
     """How far behind the view's eye an orthographic camera stands: Blender's orthographic view sees from half its
     clip distance in front of the eye to half behind it; the camera then sees from 0 to the whole clip distance."""

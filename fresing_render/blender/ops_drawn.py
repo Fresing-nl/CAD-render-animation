@@ -686,6 +686,7 @@ class FRESING_OT_cable_draw(_Picker, bpy.types.Operator):
         _say(context, self, f"Cable '{item.name}' drawn over "
              f"{plural(len(item.contacts), 'sheave, roller or chute', 'sheaves, rollers or chutes')}"
              f" ({ut.m(item.length, 2)}): give it a speed with a Run motor step")
+        paths.ask_what_turns(context, item)
         return {"FINISHED"}
 
 

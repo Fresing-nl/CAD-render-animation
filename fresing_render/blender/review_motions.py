@@ -163,11 +163,12 @@ def carrier(scene, j, motions: dict | None = None):
 
 def _below(scene, j, motions: dict) -> list:
     """The names of the joints ``j`` hangs on: its carriers down to the standing model, and its leaders."""
+    joints = _app()[4]
     out, seen = [], {j.name}
     todo = [j]
     while todo:
         x = todo.pop(0)
-        for y in (carrier(scene, x, motions), scene.fresing.joints.get(x.follows) if x.follows else None):
+        for y in (carrier(scene, x, motions), *(joints.leaders(scene, x))):
             if y is not None and y.name not in seen:
                 seen.add(y.name)
                 out.append(y.name)
@@ -326,14 +327,14 @@ class Geo:
         self.read_shown()
         self._mesh: dict = {}
         self._buf = np.empty(self.n_all * 16, dtype=np.float64)
-        self.key = (scene.name, self.n_all, len(self.parts), _LOADS[0])
+        self.key = (scene.name, self.n_all, len(self.parts), _LOADS[0], scene.get("fr_shapes", ""))
 
     def read_shown(self) -> None:
         """Which parts are shown now (a part hidden after a check is no longer looked at)."""
         self.shown = np.array([not o.hide_render for o in self.parts], dtype=bool)
 
     def still_good(self, scene) -> bool:
-        return self.key == (scene.name, len(scene.objects), self.key[2], _LOADS[0]) and \
+        return self.key == (scene.name, len(scene.objects), self.key[2], _LOADS[0], scene.get("fr_shapes", "")) and \
             len(_app()[2].objects(scene)) == len(self.parts)
 
     def mats(self) -> np.ndarray:
@@ -538,7 +539,7 @@ def _state_sig(scene, jname: str) -> tuple:
     return tuple((x.name, round(float(joints.get_value(x)), 6)) for x in scene.fresing.joints
                  if not x.follows and x.name != jname) + \
         tuple((x.name, x.follows, x.frame.parent.name if x.frame is not None and x.frame.parent else "",
-               len(x.members)) for x in scene.fresing.joints) + \
+               len(x.members), *([repr(joints.more_of(x))] if joints.more_of(x) else [])) for x in scene.fresing.joints) + \
         tuple((c.name, round(c.full_stroke, 6), round(c.closed_length, 6)) for c in scene.fresing.cylinders)
 
 
@@ -561,7 +562,8 @@ def sweep(scene, jname: str, geo: Geo | None = None, fresh: bool = False, asks: 
     # is shown (a part moved or hidden by hand after a check is seen by the next one)
     places = hash(np.round(m_ref, 6).tobytes()) ^ hash(geo.shown.tobytes())
     sig = (print_now(scene, {"kind": "joint", "name": jname})["print"], tuple(round(v, 7) for v in vals),
-           round(ref_v, 7), len(scene.objects), _state_sig(scene, jname), bpy.data.filepath, _LOADS[0], places)
+           round(ref_v, 7), len(scene.objects), _state_sig(scene, jname), bpy.data.filepath, _LOADS[0], places,
+           scene.get("fr_shapes", ""))
     hit = _SWEEPS.get((scene.name, jname))
     if hit is not None and hit["sig"] == sig and not fresh:
         return hit
@@ -769,6 +771,17 @@ def sits_on_nothing(scene, j, sw: dict) -> list:
     return out
 
 
+def _own_model(scene, j, geo: Geo, moved: np.ndarray) -> np.ndarray:
+    """The ``moved`` parts that belong to the joint's own model(s) (task 0807b): a load of another model hanging on the
+    hook was never drawn beside the crane – with only the slew back at 0 it swings through the driver's cab."""
+    def top(ob):
+        while ob.parent is not None:
+            ob = ob.parent
+        return ob.name
+    roots = {top(o) for o in _app()[4].moved_objects(scene, j)}
+    return np.array([i for i in moved if top(geo.parts[int(i)]) in roots], dtype=np.int64)
+
+
 def check_left_behind(scene, j, sw: dict, asks: list | None = None) -> dict:
     """0593's rule on the test move: a part that stands (no motion moves it, the app does not draw it) within 150 mm
     of the moved parts in the pose the film starts from (the reference) that is more than 3 x + 100 mm away at the far
@@ -790,18 +803,20 @@ def check_left_behind(scene, j, sw: dict, asks: list | None = None) -> dict:
     # (value 0) where a part TOUCHES the moved parts (a slider left at its far end must not hide a wheel left behind;
     # in CAD many parts are packed close – a tyre beside a folded outrigger – so there only touching counts)
     cad = next((k for k, v in enumerate(vals) if abs(v) < 1e-9), None)
-    bases = [(sw["m_ref"], C.NEAR)]
+    bases = [(sw["m_ref"], C.NEAR, moved)]
     if cad is not None and abs(vals[cad] - sw["ref"]) > 1e-9:
-        bases.append((sw["mats"][cad], TOUCH))
-    for base, near_d in bases:
+        bases.append((sw["mats"][cad], TOUCH, _own_model(scene, j, geo, moved)))
+    for base, near_d, by in bases:                  # by: the moved parts that count as neighbours in that pose
+        if not len(by):
+            continue
         # the far moment = where the moved parts are furthest from that pose (a full turn ends where it started)
         shift = [float(np.abs(sw["mats"][k][moved, :3, 3] - base[moved, :3, 3]).max()) for k in range(len(vals))]
         far = max(ins or [0], key=lambda k: shift[k])
         far_all = int(np.argmax(shift))
-        mlo, mhi = geo.boxes(base, moved)
+        mlo, mhi = geo.boxes(base, by)
         slo, shi = geo.boxes(base, still) if len(still) else (np.zeros((0, 3)), np.zeros((0, 3)))
         near = still[_near_any(slo, shi, mlo, mhi, near_d)] if len(still) else still
-        g0 = _gaps(geo, base, moved, near)
+        g0 = _gaps(geo, base, by, near)
         close = np.array([c for c in near if g0.get(int(c), math.inf) < near_d], dtype=np.int64)
         for k in ([far] if ins else []) + ([far_all] if far_all != far or not ins else []):
             if not len(close):
@@ -967,14 +982,18 @@ def check_rod(scene, c, sw: dict | None, jname: str = "", asks: list | None = No
             now = float(cylinders.stroke_now(scene, c))
         except Exception:  # noqa: BLE001 – a broken cylinder: nothing to measure
             return C.fine("rod_stroke", f"'{c.name}': no motion to check")
-        return C.rod_stroke(c.name, c.full_stroke, [(0.0, now)])
+        return C.ball_rod(c.name, [(0.0, now)]) if c.one_part else C.rod_stroke(c.name, c.full_stroke, [(0.0, now)])
     pts = [(v, st[c.name]) for v, st in zip(sw["values"], sw["strokes"]) if c.name in st]
     j = scene.fresing.joints.get(jname)
     rng = asked_range(scene, j, asks) if j is not None else (-math.inf, math.inf)
     span = max(sw["values"]) - min(sw["values"]) if sw["values"] else 0.0
-    out = C.rod_stroke(c.name, c.full_stroke, [p for p in pts if C.inside(p[0], rng, span)], jname, sw["kind"])
+
+    def judge(p):
+        return (C.ball_rod(c.name, p, jname, sw["kind"]) if c.one_part            # task 0857a: no stroke, one length
+                else C.rod_stroke(c.name, c.full_stroke, p, jname, sw["kind"]))
+    out = judge([p for p in pts if C.inside(p[0], rng, span)])
     if out["level"] == C.FINE:
-        full = C.rod_stroke(c.name, c.full_stroke, pts, jname, sw["kind"])
+        full = judge(pts)
         if full["level"] != C.FINE:
             out = C.beyond(full, sw["kind"], rng)
     return out
@@ -1151,13 +1170,15 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
     if not j.follows and not motor:
         lim += C.limits_wanted(j.name, j.kind, j.use_limits, lo, hi, [(w, v, _thing(scene, st)) for w, v, st in asks])
     if j.follows:
-        top, f = joints.chain_map(scene, j)
-        if top is None:
+        tops, why = joints.tops(scene, j), joints.cannot(scene, j)
+        if tops and why:                                       # task 0857b
+            out.append(C.check("against", C.PROBLEM, f"'{j.name}' follows {joints.leader_words(j)}: {why}"))
+        elif not tops or not joints.has_more(scene, j) and joints.chain_map(scene, j)[0] is None:
             out.append(C.check("against", C.PROBLEM, f"'{j.name}' follows '{j.follows}', which is no longer in the "
                                                      "project (or the chain of followers loops): it does not move"))
-        elif top.use_limits:
-            a, b = joints.limits(top)
-            lim += C.follower_limits(j.name, j.kind, j.use_limits, lo, hi, (float(f(a)), float(f(b))))
+        elif any(t.use_limits for t in tops) and not joints.holds(j):
+            lim += C.follower_limits(j.name, j.kind, j.use_limits, lo, hi, joints.reach_of(
+                scene, j, {t.name: joints.limits(t) for t in tops if t.use_limits}))
         for w, _v, st in asks:
             if st["kind"] == "step":
                 out.append(C.against_follower(w, j.name, j.follows, _thing(scene, st)))
@@ -1212,6 +1233,8 @@ def _cylinder_checks(scene, c, deep, geo) -> list:
         aj, why = cylinders.arm_joint(scene, c)
     except Exception as exc:  # noqa: BLE001
         aj, why = None, str(exc)
+    if aj is None and c.ends == "BALLS":
+        return _ball_checks(scene, c, deep, geo)
     if aj is None:
         kept = next((sw for (sn, _jn), sw in _SWEEPS.items() if sn == scene.name and _moves_rod(sw, c.name)), None)
         if kept is not None:                     # its arm follows another joint: that joint's test move works it
@@ -1225,6 +1248,19 @@ def _cylinder_checks(scene, c, deep, geo) -> list:
     return out
 
 
+def _ball_checks(scene, c, deep, geo) -> list:
+    """Task 0857a: a rod or cylinder with ball ends that no single joint drives (a platform tilts two ways, both ends of
+    a tie rod move): the test move of every joint above its two ends."""
+    cylinders = _app()[3]
+    tops = cylinders.tops_above(scene, c)
+    if not tops:
+        return [check_rod(scene, c, None), C.check("nothing_moves", C.LOOK, f"Nothing moves the ends of '{c.name}'")]
+    if not deep:
+        return [check_rod(scene, c, None)]
+    got = [check_rod(scene, c, sweep(scene, n, geo), n) for n in tops]
+    return [max(got, key=lambda x: C.LEVELS.index(x["level"]))]
+
+
 def _moves_rod(sw: dict, cname: str) -> bool:
     got = [st[cname] for st in sw.get("strokes") or () if cname in st]
     return len(got) > 1 and max(got) - min(got) > 1e-5
@@ -1235,10 +1271,10 @@ def _driver(scene, j):
     if not j.follows:
         return j
     try:
-        top, _f = _app()[4].chain_map(scene, j)
+        tops = _app()[4].tops(scene, j)
     except Exception:  # noqa: BLE001 – a broken chain: the joint itself
-        top = None
-    return top if top is not None else j
+        tops = []
+    return tops[0] if tops else j
 
 
 def _mechanism_checks(scene, m, deep, geo) -> list:
@@ -1533,7 +1569,8 @@ def _places(members, kids: dict) -> list:
         seen.add(ob.name)
         basis = build.get_mat(ob, build.PROP_CAD_BASIS)
         out.append((str(ob.get(build.PROP_UID) or "@" + ob.name), _flat(basis if basis is not None else ob.matrix_basis),
-                    len(ob.data.vertices) if ob.type == "MESH" and ob.data is not None else 0))
+                    0 if ob.type != "MESH" or ob.data is None else len(ob.data.vertices) if "fr_part_key" not in ob
+                    else ob.data.name.split(".")[0]))        # task 0859a: a library part's mesh name tells its shape
         todo += kids.get(ob.name, [])
     return sorted(out, key=lambda r: r[0])
 
@@ -1563,6 +1600,17 @@ def _joint_on(scene, j) -> list:
                                     bool(j.is_motor)]]
 
 
+def _more_print(scene, j) -> list:
+    """A curve, a second leader, a stop (task 0857b), the second leader by its id; nothing for a joint without them, so
+    the prints of older marks stay as they are."""
+    joints = _app()[4]
+    more = joints.more_of(j) if j.follows else {}
+    if more.get("follows2"):
+        two = scene.fresing.joints.get(j.follows2)
+        more["follows2"] = (R.id_of("joint", two) or two.name) if two is not None else j.follows2
+    return [more] if more else []
+
+
 def _uid(ob) -> str:
     return str(ob.get("fr_uid") or "@" + ob.name)
 
@@ -1586,7 +1634,8 @@ def print_inputs(scene, step: dict, kids: dict | None = None) -> dict:
         return {"kind": "joint", "axis": _axis_print(scene, j),
                 "limits": [bool(j.use_limits), j.rot_min, j.rot_max, j.slide_min, j.slide_max, bool(j.is_motor)],
                 "follows": [(R.id_of("joint", lead) or lead.name) if lead is not None else j.follows,
-                            j.couple_ratio, j.couple_offset_angle, j.couple_offset_dist, j.couple_table],
+                            j.couple_ratio, j.couple_offset_angle, j.couple_offset_dist, j.couple_table,
+                            *_more_print(scene, j)],
                 "parts": sorted(_uid(m) for m in joints.members(j)),
                 "places": _places(joints.members(j), kids), "below": below,
                 "on": _joint_on(scene, lead)}
@@ -1667,8 +1716,8 @@ def mark_checked(scene, step: dict, store=None) -> dict:
     give = R.may_write()
     if give and r is not None:
         if step["kind"] in ("joint", "coupling"):
-            if r.follows and joints.leader(scene, r) is not None:
-                R.give_id(scene, "joint", joints.leader(scene, r))
+            for lead in joints.leaders(scene, r):
+                R.give_id(scene, "joint", lead)
             x = carrier(scene, r)
             while x is not None:
                 R.give_id(scene, "joint", x)
@@ -1702,7 +1751,10 @@ def marks_now(scene, store=None, all_steps: list | None = None) -> list:
     out = []
     for ln in latest.values():
         lk = ln.get("thing") or {}
-        st = step_of_link(scene, lk, all_steps) if T.is_link(lk) else None
+        try:
+            st = step_of_link(scene, lk, all_steps) if T.is_link(lk) else None
+        except Exception:  # noqa: BLE001 – a damaged line: this one mark, never the whole list (task 0835h)
+            continue
         who = str(ln.get("by", ""))
         row = {"thing": lk, "by": who, "when": ln.get("t", ""), "step": st, "scene": str(ln.get("scene", ""))}
         if st is None:
@@ -1713,7 +1765,11 @@ def marks_now(scene, store=None, all_steps: list | None = None) -> list:
             if p["print"] == ln.get("print"):
                 row.update(state="stands", says=f"checked by {who}")
             else:
-                why = C.why_fell(ln.get("parts") or {}, p["parts"])
+                was = ln.get("parts")
+                try:
+                    why = C.why_fell(was if isinstance(was, dict) else {}, p["parts"])
+                except Exception:  # noqa: BLE001 – the line's own parts are damaged
+                    why = ["its line in the review notes cannot be read whole"]
                 row.update(state="fell", says=f"The {st['words']} is no longer checked: " + " and ".join(why))
         out.append(row)
     TIMES["marks_ms"] = (time.perf_counter() - t0) * 1000.0

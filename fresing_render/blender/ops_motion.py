@@ -1105,6 +1105,9 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         kind = steps.get(nb.kind)
         if kind is not None and kind.duplicate is not None:     # task 0585g: what the copy must not share
             kind.duplicate(context, a, a.blocks[src], nb)
+        # task 0851a: last – another setting's update may work the length out again (an Assembly sequence's part
+        # time gave every kind of step 0 s)
+        nb.duration = a.blocks[src].duration
         a.blocks_index = len(a.blocks) - 1
         animation.resolve_times(a)
         return {"FINISHED"}
@@ -1163,7 +1166,9 @@ class FRESING_OT_anim_build(bpy.types.Operator):
             self.report({"WARNING"}, w)
         kept = context.scene.get(animation.KEPT)
         gone = [w for w in info["warnings"] if w.startswith(animation.LOST_LINE)]   # hunt 10 row 25: said here too
-        context.scene.fresing.last_message = (f"'{a.name}': {info['seconds']:.1f} s, {info['frames']} frames"
+        from . import video                        # task 0851b: the film's one length, cards included
+        secs, frames, _cards = video.film_length(a)
+        context.scene.fresing.last_message = (f"'{a.name}': {secs:.1f} s, {frames} frames"
                                               + (f" · your own keys of {kept} kept" if kept else "")
                                               + "".join(f" · {w}" for w in gone))
         if self.play and context.screen is not None and not context.screen.is_animation_playing:
@@ -1172,7 +1177,8 @@ class FRESING_OT_anim_build(bpy.types.Operator):
 
 
 class FRESING_OT_anim_fit_camera(bpy.types.Operator):
-    """Zoom the start camera out so the model stays in view during the whole animation"""
+    """Zooms the film's camera out so the model stays in view during the whole animation: the camera you look through,
+    or the one its start scene or Camera steps start from (named under Video)"""
 
     bl_idname = "fresing.anim_fit_camera"
     bl_label = "Fit camera to the whole motion"
@@ -1187,7 +1193,7 @@ class FRESING_OT_anim_fit_camera(bpy.types.Operator):
         scene = context.scene
         a = _active_anim(context)
         info = animation.bake(scene, a)
-        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)
+        cam = bpy.data.objects.get(scene.fresing.anim_restore_camera)     # (task 0852b: the one picked last)
         if a.start_shot and a.start_shot in scene.fresing.shots and scene.fresing.shots[a.start_shot].camera:
             cam = scene.fresing.shots[a.start_shot].camera
         if cam is None or cam.type != "CAMERA":
@@ -1873,6 +1879,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
             others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+            room = queue.room_words(scene, new)         # task 0849: a warning, never a block
             msg = "Rendering this job only, in the background"      # task 0559: never a path in the strip
             if queue.delay_pending():
                 msg = (f"Queue started with this job only. The other jobs still start at "
@@ -1881,8 +1888,10 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
             if took:
                 msg += f" – {took}"
+            if room:
+                msg += f". {room}"
             s.last_message = msg
-            self.report({"INFO"}, msg)
+            self.report({"WARNING"} if room else {"INFO"}, msg)
         return {"FINISHED"}
 
     def _already(self, context, job):
@@ -1986,6 +1995,10 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         note = queue.describe_others(context.scene)
         if note:
             self.report({"WARNING"}, note)
+        room = queue.room_words(context.scene)       # task 0849: a warning, never a block
+        if room:
+            msg += f". {room}"
+            self.report({"WARNING"}, room)
         context.scene.fresing.last_message = msg
         return {"FINISHED"}
 
@@ -2074,8 +2087,11 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
         msg = f"Queue started now"
         if clock:                                    # B4 row 18: say that the plan goes
             msg = f"Queue started now – the start at {clock} is dropped"
+        room = queue.room_words(context.scene)       # task 0849
+        if room:
+            msg += f". {room}"
         context.scene.fresing.last_message = msg
-        self.report({"INFO"}, msg)
+        self.report({"WARNING"} if room else {"INFO"}, msg)
         return {"FINISHED"}
 
 

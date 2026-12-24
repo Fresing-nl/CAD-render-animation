@@ -102,6 +102,10 @@ KINDS = (
     ("handrail", "handrails, knee rails, toe boards", (0.85, 0.70, 0.10)),
     ("tread", "stair treads and landings", (0.55, 0.56, 0.57)),
     ("marking", "floor marking: lines, walkways, hatched zones", (0.92, 0.78, 0.10)),
+    # task 0820a (core/workshop_steel.py: timber arches, concrete beams)
+    ("timber", "glued laminated timber: roof beams and purlins", (0.72, 0.52, 0.30)),
+    ("concrete", "concrete beams, decks and walls of a loading dock", (0.62, 0.61, 0.58)),
+    ("rubber", "rubber: a dock's bumpers and shelter", (0.06, 0.06, 0.065)),
 )
 KIND_IDS = tuple(k[0] for k in KINDS)
 KIND_INDEX = {k: i for i, k in enumerate(KIND_IDS)}
@@ -109,14 +113,20 @@ KIND_WORDS = {k[0]: k[1] for k in KINDS}
 KIND_COLOUR = {k[0]: k[2] for k in KINDS}
 
 DETAILS = ("simple", "full")
-ROOFS = ("flat", "pitched", "mono", "open", "sawtooth")       # task 0624: sawtooth
+# task 0624: sawtooth; task 0820a: barrel … uneven (core/workshop_roofs.py)
+ROOFS = ("flat", "pitched", "mono", "open", "sawtooth", "barrel", "hipped", "monitor", "butterfly", "uneven")
 ROOF_WORDS = {"flat": "Flat", "pitched": "Pitched", "mono": "Mono-pitch", "open": "No roof (a yard)",
-              "sawtooth": "Saw-tooth"}
-PITCH_RANGE = {"pitched": (2.0, 45.0), "mono": (1.0, 30.0), "sawtooth": (10.0, 35.0)}
+              "sawtooth": "Saw-tooth", "barrel": "Round", "hipped": "Hipped", "monitor": "Raised ridge",
+              "butterfly": "Butterfly", "uneven": "Two different slopes"}
+PITCH_RANGE = {"pitched": (2.0, 45.0), "mono": (1.0, 30.0), "sawtooth": (10.0, 35.0), "barrel": (10.0, 50.0),
+               "hipped": (5.0, 45.0), "monitor": (2.0, 35.0), "butterfly": (2.0, 25.0), "uneven": (5.0, 45.0)}
+RIDGES_AT = ("third", "quarter")       # task 0820a: where the ridge of an "uneven" roof runs across the room
+GUTTERS = ("standard", "none", "round", "hoppers")     # task 0820a: a room's gutters and downpipes
 GLAZING_RANGE = (60.0, 85.0)  # task 0624: a saw-tooth's glazed face, degrees from level
 TOOTH = 8.0                  # task 0624: a saw-tooth's width when its count is left to the span
 TOOTH_MIN = 2.0              # … the narrowest tooth (more teeth than the span / this are said)
-STEELS = ("none", "rafters", "trusses")   # task 0624: the roof steel of a room (core/workshop_steel.py)
+# the roof steel of a room (task 0624; from truss_n on task 0820a: core/workshop_steel.py)
+STEELS = ("none", "rafters", "trusses", "truss_n", "truss_w", "truss_curved", "cellular", "timber", "concrete")
 EAVES_RANGE = (1.8, 60.0)
 THICKNESS_RANGE = (0.05, 1.0)
 COLUMN_LAYOUTS = ("none", "walls", "grid")
@@ -240,6 +250,9 @@ class Room:
     glazing: float = 70.0           # … its glazed faces' angle from level
     saw_flip: bool = False          # … the glazed faces look the other way
     steel: str = "none"             # roof steel: none, rafters (portal frames + purlins), trusses (lattice + purlins)
+    spans: int = 1                  # task 0820a: roofs side by side with valley gutters (1 = one roof)
+    ridge_at: str = "third"         # … an uneven roof's ridge (RIDGES_AT; ``saw_flip``: from the other side)
+    gutters: str = "standard"       # … GUTTERS
     level: float = 0.0              # task 0630a: the floor's top, metres (a building outdoors on its terrain; every room
                                     # of one building the same – ``check`` code "levels"; the biggest room's counts)
     more: dict = field(default_factory=dict)
@@ -481,14 +494,15 @@ _SETTINGS = {
              "light_width": "opt", "parapet": "opt", "overhang": "opt", "roof_material": "text", "floor": "text",
              "columns": COLUMN_LAYOUTS, "column_bay": "opt", "column_across": "opt", "column_section": "text",
              "lamps": LAMP_KINDS, "lamp_spacing": "opt", "lamp_drop": "opt",
-             "teeth": "int", "glazing": "num", "saw_flip": "bool", "steel": STEELS, "level": "num"},
+             "teeth": "int", "glazing": "num", "saw_flip": "bool", "steel": STEELS,
+             "spans": "int", "ridge_at": RIDGES_AT, "gutters": GUTTERS, "level": "num"},
     "Opening": {"wall": "text", "at": "num", "width": "num", "height": "num", "sill": "num", "kind": tuple(OPENINGS),
                 "open": "num", "flip": "bool", "material": "text"},
     "Column": {"x": "num", "y": "num", "section": "text", "height": "opt", "turn": "num"},
 }
 _SAFE = {"eaves": 6.0, "pitch": 6.0, "thickness": 0.3, "bulge": 0.0, "roof": "flat", "ridge": "long", "columns": "none",
          "lamps": "none", "kind": "door", "flip": False, "teeth": 0, "glazing": 70.0, "saw_flip": False,
-         "steel": "none", "level": 0.0}        # what building takes for a setting that does not fit
+         "steel": "none", "spans": 1, "ridge_at": "third", "gutters": "standard", "level": 0.0}        # what building takes for a setting that does not fit
 _SETTING_WORDS = {"eaves": "the eaves height", "pitch": "the roof angle", "thickness": "its thickness",
                   "bulge": "its curve", "height": "its height", "plinth": "the plinth's height",
                   "at": "its place along the wall", "width": "its width", "sill": "its sill height",
@@ -499,7 +513,8 @@ _SETTING_WORDS = {"eaves": "the eaves height", "pitch": "the roof angle", "thick
                   "lamp_spacing": "the distance between lamps", "lamp_drop": "how far the lamps hang down",
                   "roof": "the kind of roof", "ridge": "the ridge's direction",
                   "teeth": "the number of teeth", "glazing": "the glazing's angle", "saw_flip": "the glazing's side",
-                  "steel": "the roof steel", "columns": "the columns' layout", "level": "the floor level",
+                  "steel": "the roof steel", "spans": "the number of spans", "ridge_at": "the ridge's place",
+                  "gutters": "the gutters", "columns": "the columns' layout", "level": "the floor level",
                   "lamps": "the kind of lamp", "kind": "its kind", "flip": "its side"}
 _KIND_WORDS = {"num": "a number", "opt": "a number", "int": "a whole number", "text": "text", "bool": "yes or no",
                "ridge": "\"long\", \"short\" or an angle"}
@@ -1301,6 +1316,12 @@ class _Frame:
                 if i:
                     self.breaks.append(a)
             self.breaks.sort()
+        self.prof = None                                 # task 0820a: a roof of core/workshop_roofs.py
+        if room.roof != "open":
+            from . import workshop_roofs as _roofs
+            if _roofs.takes(room):
+                self.prof = _roofs.Profile(self, room)
+                self.breaks = self.prof.breaks
 
     def tooth(self, v: float) -> tuple:
         """A saw-tooth roof: (the tooth's start, how far into it v lies, measured from its low end)."""
@@ -1309,7 +1330,9 @@ class _Frame:
         return a, (v - a) if not self.flip else (a + self.tw - v)
 
     def under(self, v: float) -> float:
-        """The height of the roof's underside at v across the room."""
+        """The height of the roof's underside at v across the room (a hipped roof: away from its two ends)."""
+        if self.prof is not None:
+            return self.base + self.prof.height(v)
         if self.kind == "sawtooth":
             _a, s = self.tooth(v)
             rise = self.tw - self.gw
@@ -1321,8 +1344,14 @@ class _Frame:
             return self.base + self.tp * (v - self.vmin)
         return self.base
 
+    def under_uv(self, u: float, v: float) -> float:
+        """The roof's underside at (u, v) in the room's own frame – a hipped roof falls towards its ends too."""
+        if self.prof is not None:
+            return self.base + self.prof.at(u, v)
+        return self.under(v)
+
     def under_at(self, x: float, y: float) -> float:
-        return self.under(x * self.vx + y * self.vy)
+        return self.under_uv(x * self.ux + y * self.uy, x * self.vx + y * self.vy)
 
 
 class _Topo:
@@ -1802,6 +1831,10 @@ def _roof_fn(sh, s: _Seg, off: float):
     fr = sh.frame
     v0 = (s.ax - s.dy * off) * fr.vx + (s.ay + s.dx * off) * fr.vy
     dv = s.dx * fr.vx + s.dy * fr.vy
+    if fr.prof is not None:                          # task 0820a
+        u0 = (s.ax - s.dy * off) * fr.ux + (s.ay + s.dx * off) * fr.uy
+        du = s.dx * fr.ux + s.dy * fr.uy
+        return (lambda k: fr.under_uv(u0 + du * k, v0 + dv * k)), fr.prof.knots(u0, du, v0, dv)
     knots = [(b - v0) / dv for b in fr.breaks] if abs(dv) > 1e-9 else []      # task 0624: every break, not one ridge
     return (lambda k: fr.under(v0 + dv * k)), knots
 
@@ -2332,8 +2365,15 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
         return roof, trim
     ux, uy, vx, vy = fr.ux, fr.uy, fr.vx, fr.vy
     pieces = _convex_pieces(Q)
+    if fr.prof is not None:                          # task 0820a
+        from . import workshop_roofs as _roofs
+        return _roofs.build(T, sh, full, roof, trim, Q, pieces, reach, spans)
     if room.roof == "sawtooth":                      # task 0624
-        return _build_saw(T, sh, full, roof, trim, Q, pieces)
+        roof, trim = _build_saw(T, sh, full, roof, trim, Q, pieces)
+        if full and room.gutters == "hoppers":       # task 0820a: a downpipe at both ends of every valley
+            from . import workshop_roofs as _roofs
+            _roofs.gutters(T, sh, trim, Q, reach, spans)
+        return roof, trim
     if room.roof == "flat":
         z = room.eaves
         for piece in pieces:
@@ -2346,6 +2386,9 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
             if L > EPS:
                 roof.wallrect(p, q, z, z + fr.th, u, u + L, "roof_edge", m)
             u += L
+        if full and room.gutters != "standard":      # task 0820a
+            from . import workshop_roofs as _roofs
+            _roofs.gutters(T, sh, trim, Q, reach, spans)
         return roof, trim
     th, cos = fr.th, fr.cos
     slopes = [(-math.inf, fr.vm, fr.vmin, 1.0), (fr.vm, math.inf, fr.vmax, -1.0)] if room.roof == "pitched" \
@@ -2431,6 +2474,10 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
                     v = fr.vm + dv
                     pts.append((u * ux + v * vx, u * uy + v * vy, zr - abs(dv) * fr.tp))
                 trim.auto(pts if sgn > 0 else pts[::-1], "trim")
+    if room.gutters != "standard":                   # task 0820a
+        from . import workshop_roofs as _roofs
+        _roofs.gutters(T, sh, trim, Q, reach, spans)
+        return roof, trim
     # gutters along the low edges that look outdoors, a downpipe near each end
     gw, gh = GUTTER
     for i, (j, fwd) in enumerate(sh.hedges):
@@ -2453,8 +2500,14 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
         trim.beam(a, b, gw, gh, "gutter")
         n = 1 if L < 3.0 else max(2, int(math.ceil(L / 15.0)) + 1)
         back = max(0.0, reach[i] - s.h) + gw / 2 - (DOWNPIPE + 0.025)    # from the gutter's middle to the pipe
+        beside = any(o.wall == s.wall.id and o.more for o in T.openings)     # task 0820a: canopies, docks, steps
         for k in range(n):
-            d = L / 2 if n == 1 else 0.4 + (L - 0.8) * k / (n - 1)
+            d, z0 = L / 2 if n == 1 else 0.4 + (L - 0.8) * k / (n - 1), 0.0
+            if beside and len(T.of_wall.get(s.wall.id, ())) == 1:
+                from . import workshop_outside as _outside, workshop_roofs as _roofs
+                if any(_outside.pipe_at(T, s.wall.id)):
+                    d = min(max(d + _roofs._aside(T, sh, i, (a[0] + dx * d, a[1] + dy * d)), 0.1), L - 0.1)
+                    z0 = _roofs.foot(T, s.wall.id, (a[0] + dx * d - s.ax) * s.dx + (a[1] + dy * d - s.ay) * s.dy)
             gx, gy = a[0] + dx * d, a[1] + dy * d
             wx, wy = gx - nx * back, gy - ny * back
             z1 = zg - gh / 2
@@ -2464,7 +2517,7 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
             else:
                 drop = 0.0
             if z1 - drop > 0.1:
-                trim.tube((wx, wy, 0.0), (wx, wy, z1 - drop), DOWNPIPE, "gutter", 6, caps=False)
+                trim.tube((wx, wy, z0), (wx, wy, z1 - drop), DOWNPIPE, "gutter", 6, caps=False)
     return roof, trim
 
 
@@ -2477,6 +2530,7 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
     ux, uy, vx, vy = fr.ux, fr.uy, fr.vx, fr.vy
     rise = fr.tw - fr.gw
     cuts = [-math.inf, fr.vmin] + list(fr.breaks) + [fr.vmax, math.inf]    # the overhangs beyond are level
+    bends = list(fr.breaks) + [fr.vmin, fr.vmax]     # the edge bends where the level overhang starts too (task 0820a)
     for c0, c1 in zip(cuts[:-1], cuts[1:]):
         level = not (math.isfinite(c0) and math.isfinite(c1))
         mid = (max(c0, fr.vmin) + min(c1, fr.vmax)) / 2
@@ -2505,7 +2559,7 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
         if L < EPS:
             continue
         va, vb = p[0] * vx + p[1] * vy, q[0] * vx + q[1] * vy
-        ks = [0.0, 1.0] + [(b - va) / (vb - va) for b in fr.breaks if (va - b) * (vb - b) < -1e-12]
+        ks = [0.0, 1.0] + [(b - va) / (vb - va) for b in bends if (va - b) * (vb - b) < -1e-12]
         ks.sort()
         for k0, k1 in zip(ks[:-1], ks[1:]):
             a = (p[0] + (q[0] - p[0]) * k0, p[1] + (q[1] - p[1]) * k0)
@@ -2513,7 +2567,7 @@ def _build_saw(T: _Topo, sh: _Shape, full: bool, roof: Part, trim: Part, Q: list
             za, zb = fr.under(a[0] * vx + a[1] * vy), fr.under(b[0] * vx + b[1] * vy)
             roof.poly([(a[0], a[1], za), (b[0], b[1], zb), (b[0], b[1], zb + th), (a[0], a[1], za + th)],
                       [(L * k0, za), (L * k1, zb), (L * k1, zb + th), (L * k0, za + th)], "roof_edge", m)
-    if not full:
+    if not full or room.gutters == "none":
         return roof, trim
     us = [x * ux + y * uy for x, y in Q]
     u0, u1 = min(us), max(us)
@@ -2587,6 +2641,8 @@ def _column_points(T: _Topo, sh: _Shape) -> list:
     if room.columns == "walls":
         us = _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sz.bay, MOST // 2)
         vs = [fr.vmin + iv, fr.vmax - iv]
+        if fr.prof is not None and len(fr.prof.bays) > 1:                     # task 0820a: a row under every valley
+            vs[1:1] = [v for v in fr.prof.valleys if vs[0] + 1.0 < v < vs[-1] - 1.0]
     else:
         us = _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sz.bay, 64)
         vs = _spread(fr.vmin + iv, fr.vmax - iv, room.column_across or room.column_bay or sz.bay, 64)
@@ -2600,7 +2656,11 @@ def _column_points(T: _Topo, sh: _Shape) -> list:
                 continue
             if any(_seg_dist(x, y, *sh.poly[i], *sh.poly[(i + 1) % n]) < lim for i in range(n)):
                 continue
-            out.append((x, y, fr.under(v) if room.roof != "open" else room.eaves))
+            top = fr.under_uv(u, v) if room.roof != "open" else room.eaves
+            if fr.prof is not None and fr.prof.glazed:   # task 0820a: half under a raised strip: up to the main roof
+                sides = [fr.under_uv(u, v + k * h / 2) for k in (-1.05, 1.05)]
+                top = min(sides) if max(sides) - min(sides) > 0.3 else top
+            out.append((x, y, top))
     return out
 
 
@@ -2621,7 +2681,16 @@ def _build_columns(T: _Topo, sh: _Shape, pts: list) -> Part:
     part = Part(f"columns {sh.r.id}", "frame")
     sec = _section(sh.r.column_section, sh.r.eaves)
     fr = sh.frame
+    low = None
+    if sh.r.steel in ("timber", "concrete") and sh.r.roof != "open":      # task 0820a: these beams lie on the columns
+        from . import workshop_steel as _steel
+        low = _steel.seat(T, sh, sec[0])
     for x, y, top in pts:
+        if low is not None:
+            top = min(top, max(low(x, y), 0.5))
+            if sh.r.steel == "concrete":
+                part.box((x, y), (fr.ux, fr.uy), max(sec[1], 0.40), sec[0], 0.0, top, "concrete", bottom=None)
+                continue
         _h_column(part, x, y, top, sec, (fr.ux, fr.uy), True)
     return part
 
@@ -2664,8 +2733,8 @@ def _lamp_points(T: _Topo, sh: _Shape) -> list:
                 continue
             if any(_seg_dist(x, y, *sh.poly[e], *sh.poly[(e + 1) % n]) < gap + 0.2 for e in range(n)):
                 continue
-            top = fr.under(v)
-            low = _ceiling(T, sh, v)                 # task 0624: under the roof steel
+            top = fr.under_uv(u, v)
+            low = _ceiling(T, sh, v, u)              # task 0624: under the roof steel
             out.append((x, y, min(z, top - 0.05, low - 0.3 if low is not None else math.inf), top))
     return out
 
@@ -2742,8 +2811,10 @@ def _build_opening(T: _Topo, o: Opening):
 
     along, inward = (dx, dy, 0.0), (ix, iy, 0.0)
     if o.kind == "window":
+        from . import workshop_outside as _outside
+        style = _outside.style_of(o)                 # task 0820a: a band of windows, a glass front
         f = 0.06
-        dep = min(0.08, t)
+        dep = min(0.16 if style == "front" else 0.08, t)
         for s in (-wd / 2 + f / 2, wd / 2 - f / 2):
             frame.beam(at(s, 0, sill), at(s, 0, sill + ht), f, dep, "frame", inward)
         for z in (sill + f / 2, sill + ht - f / 2):
@@ -2752,6 +2823,14 @@ def _build_opening(T: _Topo, o: Opening):
         for k in range(n):
             s = -wd / 2 + wd * (k + 1) / (n + 1)
             frame.beam(at(s, 0, sill + f), at(s, 0, sill + ht - f), 0.05, dep * 0.8, "frame", inward, ends=False)
+        rows = []
+        if style == "front":                         # rails every 2.4 m or less
+            k = int(math.ceil(ht / 2.4))
+            rows = [sill + ht * i / k for i in range(1, k)]
+        elif style == "band" and ht > 1.0:           # a row of vents along the top
+            rows = [sill + ht - 0.4]
+        for z in rows:
+            frame.beam(at(-wd / 2 + f, 0, z), at(wd / 2 - f, 0, z), dep * 0.8, 0.05, "frame", ends=False)
         a, b = fl(wd / 2 - f, 0.0), fl(-wd / 2 + f, 0.0)
         if (b[0] - a[0]) * iy - (b[1] - a[1]) * ix < 0:          # one pane, seen from outside (away from ``inner``)
             a, b = b, a
@@ -2784,6 +2863,9 @@ def _build_opening(T: _Topo, o: Opening):
                 q = (px + nx * sd * (lt / 2 + 0.03), py + ny * sd * (lt / 2 + 0.03))
                 leaf.beam((q[0] - lx * 0.06, q[1] - ly * 0.06, 1.05), (q[0] + lx * 0.06, q[1] + ly * 0.06, 1.05),
                           0.02, 0.02, "hardware")
+        if sill > EPS and (o.more or {}).get("steps"):          # task 0820a: a door over outside steps stands on its
+            frame.lift(sill)                         # sill (without steps it stays where it was drawn before)
+            leaf.lift(sill)
         return frame, leaf
     off = t / 2 + 0.06
     if o.kind == "roller":
@@ -2840,16 +2922,20 @@ def _build_opening(T: _Topo, o: Opening):
 # task 0624: what stands in a workshop besides walls, rooms, openings and columns comes from modules of its own; each
 # gives ``plan(T, detail) -> {name: fn}``, ``changes(T, rooms, **items) -> {name}``, ``check(ws, T) -> [Problem]`` and
 # may give ``ceiling_at(T, shape, v)`` (the lowest thing under a room's roof – the lamps hang under it)
-ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site")   # 0630a: aprons, yards, levels
+# 0630a: workshop_site = aprons, yards, levels; 0820a: workshop_outside = canopies, docks, outside steps
+ADDONS = ("workshop_steel", "workshop_mezz", "workshop_marks", "workshop_site", "workshop_outside")
 
 
 def _addons() -> list:
     import importlib
-    return [importlib.import_module(f"{__package__}.{name}") for name in ADDONS]
+    return [importlib.import_module(f"{__package__}.{name}") for name in ADDONS + LOOK_ADDONS]
 
 
-def _ceiling(T: _Topo, sh: _Shape, v: float):
-    lows = [c for c in (getattr(m, "ceiling_at", lambda *_a: None)(T, sh, v) for m in _addons()) if c is not None]
+LOOK_ADDONS = ("workshop_fittings",)                 # task 0820b: what two looks need as real shapes: rails, solar panels
+
+
+def _ceiling(T: _Topo, sh: _Shape, v: float, u: float | None = None):
+    lows = [c for c in (getattr(m, "ceiling_at", lambda *_a: None)(T, sh, v, u) for m in _addons()) if c is not None]
     return min(lows) if lows else None
 
 
@@ -2877,7 +2963,7 @@ def _plan(T: _Topo, detail: str) -> dict:
                     cache["r"] = _build_roof(T, sh, full)
                 return cache["r"]
             plan[f"roof {rid}"] = lambda both=both: both()[0]
-            if full and sh.r.roof in PITCH_RANGE and _has_trim(T, sh):
+            if full and (sh.r.roof in PITCH_RANGE or sh.r.gutters != "standard") and _has_trim(T, sh):
                 plan[f"trim {rid}"] = lambda both=both: both()[1]
         if full:
             cols = _column_points(T, sh)
@@ -2962,6 +3048,9 @@ def _wall_holes_of(T: _Topo, w: Wall, o: Opening) -> list:
 
 
 def _has_trim(T: _Topo, sh: _Shape) -> bool:
+    if sh.frame.prof is not None or sh.r.gutters != "standard":               # task 0820a
+        from . import workshop_roofs as _roofs
+        return _roofs.has_trim(T, sh)
     if sh.r.roof in ("pitched", "sawtooth"):
         return True
     fr = sh.frame
@@ -3027,7 +3116,7 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     """The names of the parts a change touches – after the change was made to ``ws``. One of: a moved corner
     (``node``), a changed wall (its thickness, height, curve, material …), a changed room setting, a changed or
     moved opening. Never too few: a corner takes the walls at it, the rooms beside those and every wall round
-    those rooms (their mitres and gables); an opening only its wall and itself. Parts that are new or gone show
+    those rooms (their mitres and gables); an opening only its wall and itself (and the gutters whose downpipes stand clear of it, task 0820a). Parts that are new or gone show
     when ``part_names`` is compared before and after. ``was``: the ``topology`` from before the change – when the
     rooms are no longer the same rooms, every part is named. ``level`` (task 0630a): a room id whose BUILDING's floor
     level changed – every part of that building, its aprons and what stands in it. ``yard=`` names a yard's part. An
@@ -3090,13 +3179,18 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     if opening is not None:
         o = next((o for o in T.ws.openings if o.id == opening), None)
         if o is not None:
-            out.update((f"wall {o.wall}", f"flashings {o.wall}"))
+            out.update((f"wall {o.wall}", f"flashings {o.wall}", f"rails {o.wall}"))
             ops.add(o.id)
+            out.update(f"trim {sh.r.id}" for sh in T.rooms_at(o.wall)         # task 0820a: its downpipes stand clear
+                       if sh.frame.prof is not None or sh.r.gutters != "standard")                  # of the doors
     for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:
             out.update((f"opening {o.id} frame", f"opening {o.id} leaf", f"apron {o.id}"))
         elif o.wall in walls:                        # task 0630a: a wall moved – its doors' aprons with it
             out.add(f"apron {o.id}")
+        if (o.more and o.wall in walls) or o.id in ops:                                      # task 0820a
+            from . import workshop_outside as _outside
+            out |= _outside.names(T, o)
     for sh in shapes:
         rid = sh.r.id
         out.update((f"floor {rid}", f"roof {rid}", f"trim {rid}", f"columns {rid}", f"lamps {rid}"))
@@ -3200,8 +3294,11 @@ class RoomFrame:
         return (self.vmin + self.vmax) / 2.0
 
     def under(self, v: float) -> float:
-        """The roof's underside at v across the room (an open room: its eaves)."""
-        return self._frame.under(v) if self.roof != "open" else self.eaves
+        """The roof's underside at v across the room (an open room: its eaves; a hipped roof: at the room's ends, where
+        it is lowest – a crane goes there)."""
+        if self.roof == "open":
+            return self.eaves
+        return self._frame.under_uv(min(self.umin + self.wall_gap, (self.umin + self.umax) / 2), v)
 
     def uv(self, x: float, y: float) -> tuple:
         return (x * self.ux + y * self.uy, x * self.vx + y * self.vy)
@@ -3509,6 +3606,11 @@ def _check(ws: Workshop) -> list:
             fr = sh.frame
             own = r.eaves if r.roof not in PITCH_RANGE else max(fr.under(v) for v in [fr.vmin, fr.vmax] + fr.breaks)
             low = min(hall.frame.under_at(x, y) for x, y in sh.poly)
+            if hall.frame.prof is not None:          # task 0820a: a valley between its corners
+                hv = [x * hall.frame.vx + y * hall.frame.vy for x, y in sh.poly]
+                hu = [x * hall.frame.ux + y * hall.frame.uy for x, y in sh.poly]
+                low = min([low] + [hall.frame.under_uv(u, b) for b in hall.frame.breaks if min(hv) < b < max(hv)
+                                   for u in (min(hu), max(hu))])
             if own > low + 0.01:
                 around = f"\"{_q(hall.r.name)}\"" if hall.r.name else "another room"
                 out.append(Problem("inside_height", f"{name} stands inside {around} but is higher than the roof "
@@ -3537,6 +3639,8 @@ def _check(ws: Workshop) -> list:
                 out.append(Problem("roof_angle", f"{name}: a saw-tooth roof {{span}} wide takes 1 to {most} teeth "
                                                  f"(0 = one every {TOOTH:g} m) – it has {r.teeth}.", ("room", r.id),
                                    {"span": (span, "distance")}))
+        from . import workshop_roofs as _roofs        # task 0820a
+        out += _roofs.check(sh, name)
         if isinstance(raw.steel, str) and raw.steel not in STEELS:
             out.append(Problem("steel", f"{name}: \"{_q(raw.steel)}\" is not a kind of roof steel – use "
                                         f"{', '.join(STEELS)}.", ("room", r.id)))
@@ -3552,6 +3656,7 @@ def _check(ws: Workshop) -> list:
                     and getattr(r, what) != "none":
                 out.append(Problem(code, f"{name}: the {what} are set {{apart}} apart – use {{least}} or more.",
                                    ("room", r.id), {"apart": (v, "distance"), "least": (CLOSEST, "distance")}))
+    from . import workshop_roofs as _roofs
     for sh in T.shapes:                              # task 0726: two changes made without a word before
         r = sh.r
         name = f"\"{_q(r.name)}\"" if isinstance(r.name, str) and r.name else f"Room \"{_q(r.id)}\""
@@ -3560,9 +3665,13 @@ def _check(ws: Workshop) -> list:
             out.append(Problem("section", f"{name}: the column section \"{_q(sec)}\" is not known – the columns "
                                           f"are drawn as {_q(sizes(r.eaves).column)}.", ("room", r.id), stops=False))
         lw = r.light_width
-        if r.roof in ("pitched", "mono") and int(r.roof_lights or 0) > 0 and isinstance(lw, (int, float)) and lw:
+        if (r.roof in ("pitched", "mono") or sh.frame.prof is not None) and int(r.roof_lights or 0) > 0 \
+                and isinstance(lw, (int, float)) and lw:
             fr = sh.frame
-            span = abs(fr.vmax - fr.vm) if r.roof == "pitched" else abs(fr.vmax - fr.vmin)
+            if fr.prof is not None:
+                span = _roofs.light_room(fr.prof)
+            else:
+                span = abs(fr.vmax - fr.vm) if r.roof == "pitched" else abs(fr.vmax - fr.vmin)
             use = min(lw, 0.7 * span / max(1, min(int(r.roof_lights), 6)))
             if use < lw - EPS and use >= 0.2:
                 out.append(Problem("light_width", f"{name}: the roof lights are set {{typed}} wide, more than the "

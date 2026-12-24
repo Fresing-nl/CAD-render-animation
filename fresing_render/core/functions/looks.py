@@ -31,6 +31,11 @@ fn(id="looks.carbon", order=560, title="Carbon fibre that follows curved parts a
 fn(id="looks.rust", order=570, task_ws=('welding',), title="Rust: a slider per group, only where steel rusts", family="looks",
    panel="FRESING_PT_looks", prop="rust", guide="rust", tour=("finishes",), pccheck=("looks.rust",),
    since="0.2.237")
+# task 0807b: a whole machine new, slightly worn or worn out
+fn(id="looks.condition", order=575, task_ws=('sales', 'quick'), short="Condition",
+   title="New, Slightly worn, Worn out: a whole machine with faded paint, dust and rust where it starts", family="looks",
+   panel="FRESING_PT_looks", button="fresing.condition", guide="condition", tour=("condition",),
+   pccheck=("looks.condition",), since="0.2.656")
 # task 0273: the material picker (a window of pictures), this project's materials, own / department / company materials
 fn(id="looks.picker", order=580, task_ws=('essentials', 'sales', 'quick', 'welding', 'builder'), short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
@@ -51,7 +56,7 @@ fn(id="looks.rule_sets", order=610, task_ws=('welding', 'builder'), title="Rule 
 fn(id="looks.words", order=615, task_ws=('sales', 'quick', 'welding'), short="Looks from words",
    title="Describe the looks: type which part gets which colour or material, in English, Dutch or German",
    family="looks", panel="FRESING_PT_looks", button="fresing.looks_words_apply", guide="looks-words",
-   tour=("look_words",), pccheck=("looks.words",), since="0.2.614")
+   tour=("look_words",), pccheck=("looks.words",), since="0.2.614", changed="0.2.643")
 fn(id="looks.faces", order=620, task_ws=('welding',), title="Paint faces", family="looks", panel="FRESING_PT_faces", button="fresing.paint_faces",
    guide="faces", tour=("faces",), pccheck=("faces.painted", "faces.undo"), since="0.2.9")
 fn(id="looks.decals", order=630, task_ws=('sales',), title="Logos & stickers", family="looks", panel="FRESING_PT_decals",

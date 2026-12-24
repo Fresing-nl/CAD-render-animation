@@ -12,11 +12,14 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 
 import numpy as np
 import pytest
 
 bpy = pytest.importorskip("bpy")
+
+import steady  # noqa: E402
 
 import fresing_render  # noqa: E402
 from fresing_render.core import gear_points as GP  # noqa: E402
@@ -138,7 +141,10 @@ def test_the_hover_shows_the_closed_section_square_to_the_pipe(tmp_path, model):
     TIMES["preview first ms"] = ms[0]
     TIMES["preview ms"] = float(np.median(ms[1:]))
     print("\n0604c window preview on the test pipe (ms):", [round(x, 2) for x in ms])
-    assert np.median(ms[1:]) < GW.SLOW_MS
+    # Task 0867: not the app's own clock (27 ms twice on a busy GitHub runner, 2.4 - 5 ms here) – this thread's
+    # processor time of a whole look (ray and section), best of 5, on the yardstick of tests/steady.py
+    took, y = steady.best(lambda: GW.look(bpy.context, o, d, ld), tries=5, clock=time.thread_time)
+    assert steady.scaled(took, y) * 1000.0 < GW.SLOW_MS, (took, y)
 
 
 def test_the_hover_refuses_in_words(tmp_path, model, monkeypatch):
@@ -251,8 +257,11 @@ def test_a_set_under_sb10_is_picked_put_on_drawn_and_taken_off(tmp_path, model, 
     names = sorted(o.name.removeprefix(f"FR gear {ld.name} ") for o in put.spreader)
     assert names == ["Link", "Spreader", "Top leg 1", "Top leg 2"] and LWB.drawn_spreader(ld) == put.spreader
     assert 0.0 <= put.tilt < 1.0 and put.rating.rating > 0
-    assert GW.state_of(ld) == "ok", GW.put_words(ld)
-    assert not [w for w, _s in GW.put_words(ld) if "spreader" in w.lower()]       # 0.85 t of 10 t: nothing to say
+    # 0.85 t of 10 t: nothing to say of its WLL – but the slings it hangs by are no items of the set: the plan's top-leg row
+    # says "not checked", and so does the window (task 0833a)
+    said = [x for x in GW.put_words(ld) if "spreader" in x[0].lower()]
+    assert said == [("Not checked: the spreader's own top slings have no WLL", "warn")], GW.put_words(ld)
+    assert GW.state_of(ld) == "warn" and GN.STATE["summary_state"] == ""             # no tick
     # the spreader's node shows its use (load + slings of its 10 t), the ends their sling's checks
     sp = next(n["id"] for n in g.nodes if n["kind"] == "spreader")
     st, use = GN.STATE["res"][sp]

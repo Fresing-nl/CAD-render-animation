@@ -162,11 +162,18 @@ def release(scene) -> None:
         after(scene, MW.get(scene), set())
 
 
+def _follows_the_machine(ws) -> bool:
+    """Task 0639a: the crane hall's background laid this workshop's floor at the machine's lowest point (the test mill
+    stands 0.90 m under 0): it is not taken to 0."""
+    from ..core import bg_workshop
+    return bg_workshop.record(ws) is not None
+
+
 def machine_placed(scene) -> str:
     """The machine was put down somewhere else (Place the machine, an import): a building it stands in now goes to
     level 0, its ground stays under its floor. Returns the words ("" = nothing to say)."""
     said = ""
-    for b in buildings(scene):
+    for b in [] if _follows_the_machine(MW.get(scene)) else buildings(scene):
         if machines_in(scene, b) and abs(b.level) > 1e-6:
             MW._change(scene, lambda ws, b=b: (None, _set_level(ws, b.id, 0.0)))
             said = f"The {b.name}'s floor went to {_show(0.0)}: the machine stands in it."
@@ -368,7 +375,9 @@ def move(scene, bid: str, dx: float, dy: float, turn: float = 0.0, fit_it: bool 
         x = _find(ws, bid)
         S.move_building(ws, x, dx, dy, turn)
         x = _find(ws, bid)
-        if inside:
+        if inside and _follows_the_machine(ws):
+            pass                                      # (task 0639a: the floor stays under the machine)
+        elif inside:
             S.set_level(ws, x, 0.0)
         elif fit_it and t is not None:
             f = S.fit_level(t, x, own=x.stamp_id)

@@ -27,6 +27,9 @@ zero = G.put_on(terrain, ground)              # terrain.base; z = 0 is the groun
   `heights.add(G.web_raster(tile, data, ll))`.
 - **Land cover:** `G.Request(..., cover=True)`, `cover = G.Cover(area)`, `.add(...)`, `kinds, unknown = cover.finish()`.
   Numbers: `G.WORLDCOVER`; 0 = not known (never filled in).
+- **A unit that cannot be told** raises `G.HeightUnitUnknown` (a `HeightFileError`; its text is the question). Show it;
+  when the user says the file is in metres, make a new `Request(..., metres=True)`. A file that says feet is refused
+  and never asked about.
 - **Another grid** (Dutch grid 28992 …): pass your own `to_file(x, y) -> (X, Y)` in the file's metres and `crs=28992`.
   The file must say the same number, else it is refused – a height never comes from a wrong place.
 
@@ -50,6 +53,8 @@ zero = G.put_on(terrain, ground)              # terrain.base; z = 0 is the groun
   finer than the area, the mean of the point's own square. Land cover: the nearest point.
 - **Holes**: the file's no-data value, tiles left out, nan, −9999 said or not, anything outside −12,000 … 9,000 m, points
   outside every file. Filled from the ground round them, counted. Nothing at all here → refused.
+- A file that does **not** say which number means "nothing here" is read from its full picture only: its smaller copies
+  hold that number averaged into the ground. So a very large area of such a file is refused ("take a smaller area").
 
 ## Read, and refused
 
@@ -59,7 +64,7 @@ zero = G.put_on(terrain, ground)              # terrain.base; z = 0 is the groun
 | Packing | none, deflate, LZW, PackBits, predictors 1–3 | JPEG, Zstandard, LERC, WebP … (named) |
 | Numbers | whole 8 / 16 / 32 bits, floats 32 / 64, SCALE / OFFSET | several layers (colour photos), 16-bit floats, separate masks |
 | Place | pixel size + tie point, or matrix; corner or middle | none said, another EPSG number, not metres / degrees |
-| Heights | metres | feet or any other unit the file says |
+| Heights | metres (said by unit, vertical system or unittype; or a file that says nothing) | feet by any of the three (16 EPSG vertical systems), depths; a system the app does not know is asked about |
 | Size | tiles ≤ 256 MB, ≤ 36 million file points, areas ≤ 25 million points | more |
 
 Every refusal is `G.HeightFileError`; its text can be shown as it is.

@@ -273,14 +273,14 @@ class _Index:
 def _mesh_box(me):
     """The box of a mesh's own points (part coordinates), read once per mesh."""
     nv = len(me.vertices)
-    got = _MBOX.get(me.session_uid)
+    got = _MBOX.get(build.mesh_id(me))
     if got is not None and got[0] == nv:
         return got[1], got[2]
     co = np.empty(nv * 3, dtype=np.float32)
     me.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3).astype(np.float64)
     a, b = (co.min(axis=0), co.max(axis=0)) if nv else (np.zeros(3), np.zeros(3))
-    _MBOX[me.session_uid] = (nv, a, b)
+    _MBOX[build.mesh_id(me)] = (nv, a, b)
     return a, b
 
 
@@ -314,7 +314,21 @@ def box_index(scene, depsgraph, build_now: bool = False):
 
 
 def ray(scene, depsgraph, origin, direction):
-    """``scene.ray_cast`` with the same answer, through the boxes when they are up to date."""
+    """``scene.ray_cast`` with the same answer, through the boxes when they are up to date. The foam and the wet band of a
+    thing that floats are looked through (task 0840b)."""
+    return through_wet(lambda o: _ray(scene, depsgraph, o, direction), origin, direction)
+
+
+def through_wet(cast_from, origin, direction):
+    res = cast_from(origin)
+    for _k in range(6):
+        if not res[0] or res[4] is None or not res[4].get("fr_float"):
+            break
+        res = cast_from(Vector(res[1]) + Vector(direction).normalized() * 1e-4)
+    return res
+
+
+def _ray(scene, depsgraph, origin, direction):
     idx = box_index(scene, depsgraph)
     if idx is not None:
         res = idx.ray(depsgraph, origin, direction)
@@ -530,9 +544,9 @@ def member_at(ob, index: int) -> tuple:
         return -1, None
     s = int(attr.data[index].value) - 1
     text = me.get(faces.PROP_SETS) or ""
-    got = _SETS.get(me.session_uid)
+    got = _SETS.get(build.mesh_id(me))
     if got is None or got[0] != text:
-        got = _SETS[me.session_uid] = (text, faces.get_sets(me))   # parsed once per mesh, not per mouse move
+        got = _SETS[build.mesh_id(me)] = (text, faces.get_sets(me))   # parsed once per mesh, not per mouse move
     sets = got[1]
     if not 0 <= s < len(sets):
         return -1, None
@@ -575,7 +589,7 @@ def _mesh(me):
     """(polygons, CAD face starts, triangles (n, 3), points (m, 3)) of a mesh, read once. Never writes the mesh."""
     from . import faces
     n = len(me.polygons)
-    hit = _MESH.get(me.session_uid)
+    hit = _MESH.get(build.mesh_id(me))
     if hit is not None and hit[0] == n and len(hit[3]) == len(me.vertices):
         return hit
     starts = None
@@ -588,14 +602,14 @@ def _mesh(me):
     co = np.empty(len(me.vertices) * 3, dtype=np.float32)
     me.vertices.foreach_get("co", co)
     hit = (n, starts, faces._triangles(me), co.reshape(-1, 3))
-    _MESH[me.session_uid] = hit
+    _MESH[build.mesh_id(me)] = hit
     return hit
 
 
 def face_shape(me, face: int):
     """Fill (triangle corners) and outline (edge ends) of one CAD face, part coordinates, float32; cached."""
     n, starts, tris, co = _mesh(me)
-    key = (me.session_uid, n, face)
+    key = (build.mesh_id(me), n, face)
     hit = _FACE.get(key)
     if hit is not None:
         return hit

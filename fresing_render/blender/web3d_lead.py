@@ -118,18 +118,113 @@ def followers_of(scene, names, obs=None) -> tuple[dict, dict]:
         top, m = joints.chain_map(scene, j)
         if top is not None and top.name in names and moves_a_part(top):
             cand[j.name] = (top, m, rides(j))
-    freed: dict = {}
-    page = set(names)
+    two = {n: tops for n, tops in _two_leaders(scene, names).items()   # task 0857b: worked out on the page from both
+           if len(tops) > 1 and all(moves_a_part(joints.find(scene, t)) for t in tops)}
+    freed: dict = {n: (None, joints.value_of(scene, joints.find(scene, n))) for n in two
+                   if not _adds_up(scene, joints.find(scene, n), names)}
+    page = set(names) | set(freed)
     while True:                                      # a freed follower is a page joint for the ones riding on it
         more = {n for n, (top, _m, on) in cand.items() if n not in freed
                 and any(x in page and x not in {top.name, *rides(top)} for x in on)}
-        if not more:
+        also = {n for n in two if n not in freed and any(x in freed for x in rides(joints.find(scene, n)))}
+        if not more and not also:
             break
         for n in more:
             freed[n] = (cand[n][0].name, cand[n][1])
+        for n in also:
+            freed[n] = (None, joints.value_of(scene, joints.find(scene, n)))
+        more |= also
         page |= more
     baked = {n: (top.name, m) for n, (top, m, _on) in cand.items() if n not in freed}
     return freed, baked
+
+
+def _two_leaders(scene, names) -> dict:
+    """task 0857b: {follower: its joints among ``names``} for the followers more than one of them moves. Each one's
+    share is in that joint's own clip, so the page adds them up."""
+    from . import joints
+    out = {}
+    for j in scene.fresing.joints:
+        if j.follows and joints.has_more(scene, j):
+            tops = [t.name for t in joints.tops(scene, j)]
+            if len(tops) > 1 and (mine := [n for n in tops if n in names]):
+                out[j.name] = mine
+    return out
+
+
+def _adds_up(scene, j, ids) -> bool:
+    """Do the clips of the joints that move ``j`` show it right together? Not when it stops or runs through a curve of
+    their sum, nor when more than one of the page's joints – or one that is not its own – also carries it (as
+    ``followers_of``: it cannot be freed)."""
+    from . import joints
+    v = joints.value_of(scene, j)
+    if v is None or any(len(inner) > 1 for inner, _f in v.curves):
+        return v is None
+    x, seen, carry = joints.rides_on(scene, j), set(), set()
+    while x is not None and x.name not in seen:
+        seen.add(x.name)
+        carry |= {t.name for t in joints.tops(scene, x) if t.name in ids}
+        x = joints.rides_on(scene, x)
+    return not carry or len(carry) == 1 and carry <= {t.name for t in joints.tops(scene, j)}
+
+
+def _span(m, lo: float, hi: float) -> tuple:
+    """(lowest, highest) value of a follower over its top's range."""
+    if m.is_table:                                   # (a cam's top lies between two of a few even steps)
+        from ..core.follow_curve import Fn
+        return Fn(m.xs, m.ys, m.repeat).range_over(lo, hi)
+    ys = (float(m(lo)), float(m(hi)))
+    return min(ys), max(ys)
+
+
+def _keys_over(m, lo: float, hi: float) -> tuple:
+    """A follower's table for the page; one that repeats (task 0857b): written out over its top's range."""
+    if not m.repeat:
+        return m.xs, m.ys
+    from ..core import follow_curve as FC
+    f = FC.Fn(m.xs, m.ys, True)
+    a = int(np.floor((lo - f.xs[0]) / f.span))
+    n = int(np.floor((hi - f.xs[0]) / f.span)) - a + 1
+    if n * len(f.xs) > 4000:                         # (hundreds of turns on one slider: even steps do)
+        xs = np.linspace(lo, hi, 4001)
+        return xs, f(xs)
+    xs, ys = f.rounds(a, n)
+    keep = (xs > lo) & (xs < hi)
+    return np.concatenate([[lo], xs[keep], [hi]]), np.concatenate([[f(lo)], ys[keep], [f(hi)]])
+
+
+CHORD = {"ROTATE": np.radians(0.03), "SLIDE": 5e-5}     # a curve and the straight line between two reads differ by this at most
+
+
+def _reads(kind: str, m, lo: float, hi: float) -> int:
+    """How many reads from ``lo`` to ``hi`` draw a follower's curve within ``CHORD``: 72 a round (5° of a cam) or more."""
+    n = max(int(np.ceil(72.0 * (hi - lo) / max(float(m.xs[-1] - m.xs[0]), 1e-9))), core.STEPS)
+    while n < 7200:
+        y = np.asarray(m(np.linspace(lo, hi, 4 * n + 1)), float)
+        ends, w = y[::4], np.arange(1, 4) / 4.0
+        if max(float(np.abs(y[k::4] - (ends[:-1] * (1.0 - w[k - 1]) + ends[1:] * w[k - 1])).max()) for k in (1, 2, 3)) \
+                <= CHORD[kind]:
+            break
+        n = int(1.5 * n)
+    return min(n, 7200)
+
+
+def _sum_of(scene, value, ids: dict, ranges: dict, current: dict) -> list:
+    """``core.sum_value``'s parts of a joint that follows several (``joints.value_of``); a joint that is not on the page
+    stands where it is."""
+    from . import joints
+    out = []
+    for p in value.channels():
+        at = {n: current.get(n, joints.get_value(joints.find(scene, n))) for n in p.ks}
+        e = {"t": [[ids[n], float(k), float(at[n])] for n, k in p.ks.items() if n in ids],
+             "c": float(p.c + sum(k * at[n] for n, k in p.ks.items() if n not in ids))}
+        if p.fn is not None:
+            ends = [[k * v for v in ranges.get(n, (at[n],) * 2)] for n, k in p.ks.items() if n in ids]
+            lo, hi = e["c"] + sum(min(x) for x in ends), e["c"] + sum(max(x) for x in ends)
+            xs, ys = _keys_over(joints.Map(xs=p.fn.xs, ys=p.fn.ys, repeat=p.fn.repeat), lo, hi)
+            e["xs"], e["ys"] = [float(x) for x in xs], [float(y) for y in ys]
+        out.append(e)
+    return out
 
 
 def _steps(scene, name: str, lo: float, hi: float, baked: dict) -> int:
@@ -143,6 +238,12 @@ def _steps(scene, name: str, lo: float, hi: float, baked: dict) -> int:
         if j is not None and j.kind == "ROTATE":
             ys = np.atleast_1d(f(np.linspace(lo, hi, 201))) if n != name else np.array([lo, hi])
             steps = max(steps, int(np.ceil(float(np.ptp(ys)) / np.radians(5.0))))
+    curves = [(n, m) for n, m in turns[1:]] + [(n, joints.map_from(scene, joints.find(scene, n), name))
+                                               for n in _two_leaders(scene, {name})]
+    for n, m in curves:                              # task 0857b: a curve's bends (the page draws straight between reads)
+        j = joints.find(scene, n)
+        if j is not None and joints.has_more(scene, j) and isinstance(m, joints.Map) and m.is_table:
+            steps = max(steps, _reads(j.kind, m, lo, hi))
     return steps
 
 
@@ -226,9 +327,11 @@ def read(job) -> dict | None:
     ranges = core.joint_ranges(cores)
     fol, baked = followers_of(scene, set(ranges), obs) if FOLLOWERS else ({}, {})
     for n, (top, m) in fol.items():                     # task 0613a: a follower's range = its map over its top's
+        if top is None:                                 # task 0857b: of two joints
+            continue
         lo, hi = ranges[top]
-        ys = np.atleast_1d(m(np.linspace(lo, hi, 201)))
-        ranges[n] = (float(ys.min()), float(ys.max()))
+        ranges[n] = _span(m, lo, hi)
+    ranges.update({n: jmod.reach_of(scene, jmod.find(scene, n), ranges) for n, (top, _m) in fol.items() if top is None})
     names = sorted(ranges, key=lambda n: order.index(n) if n in order else len(order))
     reads = []
     with _held(scene) as current, _freed(scene, fol, current):
@@ -293,12 +396,16 @@ def read(job) -> dict | None:
         if "top" not in e:
             continue
         top, m = e.pop("top")
+        if top is None:                           # task 0857b
+            e["sum"] = _sum_of(scene, m, ids, ranges, current)
+            continue
         if top not in ids:
             e["of"] = -1                              # its top moves no part: never set (stays as in the file)
             continue
         e["of"] = ids[top]
         if m.is_table:
-            e["xs"], e["ys"] = [float(x) for x in m.xs], [float(y) for y in m.ys]
+            xs, ys = _keys_over(m, *ranges[top])
+            e["xs"], e["ys"] = [float(x) for x in xs], [float(y) for y in ys]
         else:
             e["k"], e["c"] = float(m.k), float(m.c)
     # task 0572e: every lead motion that moves a joint the page has goes in – also one that is not in the menu (it
@@ -318,6 +425,17 @@ def read(job) -> dict | None:
     job.result["lead_motions"] = len(motions)
     job.result["lead_joints"] = len(joints_out)
     job.result["lead_keys"] = kept
+    # task 0857a: each clip holds one joint's own motion; two that both move an end of a ball cylinder are put on top of
+    # each other by the page, and its aim is then only near (test model: 1 mm at 3° + 3°, 5 at 6° + 6°, 21 at 12° + 12°)
+    from . import cylinders
+    near = [c.name for c in scene.fresing.cylinders if c.ends == "BALLS" and cylinders.is_valid(c)
+            and len([n for n in cylinders.tops_above(scene, c) if n in ids]) > 1]
+    if near:
+        job.result["lead_near"] = near
+    two = [n for n, tops in _two_leaders(scene, ids).items()            # task 0857b
+           if len(tops) > 1 and n not in fol and not _adds_up(scene, jmod.find(scene, n), ids)]
+    if two:
+        job.result["lead_two"] = two
     block = {"joints": joints_out, "motions": motions}
     lifts = lift_blocks(scene, put)                  # task 0613a: each multi-crane lift's share bars
     if lifts:

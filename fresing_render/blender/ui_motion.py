@@ -10,10 +10,10 @@ import math
 
 import bpy
 
-from . import animation, build, cylinders, joint_show, joints, linkages, queue, ui, workspaces
+from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, ui, workspaces
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
-from ..core import units
+from ..core import ball_ends, units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
@@ -343,7 +343,8 @@ def _draw_move_only(context, layout, s):
     box = layout.box()
     box.label(text=j.name, icon=joint_icon(j))
     if j.follows:
-        wrap(box, context, f"Follows '{j.follows}': move that joint", icon="LINKED", inset=12)
+        wrap(box, context, f"Follows {joints.leader_words(j)}: move that joint" if not j.follows2 else
+             f"Follows {joints.leader_words(j)}: move one of those", icon="LINKED", inset=12)
         return
     row = box.row(align=True)
     row.scale_y = BIG
@@ -442,6 +443,8 @@ def _draw_joints(context, layout, s):
                 else:
                     row.prop(j, "slide_min", text="")
                     row.prop(j, "slide_max", text="")
+            if not j.follows:
+                ops_free_way.draw(box, context, j)           # task 0852j: from the shapes
         if j.kind == "ROTATE":
             box.prop(j, "is_motor")
         _draw_coupling(context, box, s, j, lead)
@@ -499,15 +502,8 @@ def _draw_coupling(context, box, s, j, lead) -> None:
             wrap(box, context, f"Follows '{lead.name}' by a table: its drum or carousel '{owner}' works it out "
                                f"({where('spools')})", icon="INFO", inset=12)
         elif lead is not None:
-            # the unit is the label: "mm per turn" (of the joint picked right above)
-            col.prop(j, "couple_ratio", text=joints.ratio_unit(lead.kind, j.kind))
-            if j.kind == "ROTATE":
-                col.prop(j, "couple_offset_angle", text="Offset")
-            else:
-                col.prop(j, "couple_offset_dist", text="Offset")
-            note = _ratio_hint(lead, j)
-            if note:
-                wrap(box, context, note, icon="INFO", inset=12)
+            from . import ui_follow                    # task 0857b: ratio or curve, a second joint, the stop
+            ui_follow.draw(context, box, s, j, lead, _ratio_hint(lead, j))
         else:
             wrap(box, context, f"'{j.follows}' is not there any more: pick another joint, or Moves by itself",
                  icon="ERROR", alert=True, inset=12)
@@ -609,13 +605,16 @@ class FRESING_UL_cylinders(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
         row.prop(item, "name", text="", emboss=False,
-                 icon="CON_STRETCHTO" if item.mode == "DRIVE" else "CON_LOCKTRACK")
+                 icon="CON_STRETCHTO" if item.mode == "DRIVE" else "SPHERE" if item.ends == "BALLS" else "CON_LOCKTRACK")
         sub = row.row()
         sub.alignment = "RIGHT"
         if cylinders.is_valid(item):
             stroke = cylinders.stroke_now(context.scene, item)
             sub.alert = cylinders.outside_stroke(item, stroke)
-            sub.label(text=_mm(stroke))
+            if item.one_part:                                # task 0857a: no stroke – does it reach both its balls?
+                sub.label(text=ball_ends.short_words(cylinders.reach_over(item, stroke)) or "fits")
+            else:
+                sub.label(text=_mm(stroke))
         else:
             sub.label(text="(broken)", icon="ERROR")
 
@@ -639,12 +638,14 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
         steps(layout, context, [f"Click the barrel (in the view or {where('structure')}; Shift+click for several), "
                                 "press Add selected under Barrel",
                                 "Click the rod (one part or several), press Add selected under Rod",
-                                "Add cylinder, then click the barrel's pin and the rod's pin"],
+                                "Add cylinder, then click the barrel's pin and the rod's pin – or the balls, when "
+                                "it has ball ends",
+                                "A rod of one part between two balls (a tie rod, a stabiliser): Add rod, then click it"],
               key="fr_how_cylinders", used=bool(s.cylinders))
         gap(layout)
         draw_cyl_picks(layout, context)
         gap(layout)
-        big(layout, "fresing.cylinder_add", "Add cylinder (then click the 2 pins)", "CON_STRETCHTO")
+        big(layout, "fresing.cylinder_add", "Add cylinder (then click its 2 ends)", "CON_STRETCHTO")
         # task 0495: the reason sits next to the button, in a row that is always there (the panel stays still)
         from .ops_cylinders import add_reason
         why = add_reason(context)
@@ -652,8 +653,9 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
             both = bool(s.cyl_pick_barrel and s.cyl_pick_rod)      # missing a pick is a hint, a conflict a problem
             wrap(layout, context, why, icon="ERROR" if both else "INFO", inset=12, alert=both)
         else:
-            hint(layout, context, "Ready: press Add cylinder, then click the barrel's pin and the rod's pin",
+            hint(layout, context, "Ready: press Add cylinder, then click the barrel's pin or ball and the rod's",
                  inset=12)
+        layout.operator("fresing.cylinder_rod_add", text="Add rod (one part, 2 balls: click it)", icon="SPHERE")
 
         if not s.cylinders:
             return
@@ -679,6 +681,10 @@ class FRESING_PT_cylinders(_Panel, bpy.types.Panel):
 def _draw_cylinder(context, layout, scene, cyl) -> None:
     box = layout.box()
     box.label(text=cyl.name, icon="CON_STRETCHTO")
+    if cyl.one_part:
+        _draw_rod(context, box, scene, cyl)
+        _draw_cylinder_setup(context, layout, cyl)
+        return
     row = box.row(align=True)
     row.operator("fresing.cylinder_mode", text="Follows the arm", depress=cyl.mode == "FOLLOW").mode = "FOLLOW"
     row.operator("fresing.cylinder_mode", text="Drives the arm", depress=cyl.mode == "DRIVE").mode = "DRIVE"
@@ -688,11 +694,15 @@ def _draw_cylinder(context, layout, scene, cyl) -> None:
     # the panel stays still (task 0290): "beyond its stroke" sits on the stroke row, never on a line of its own
     beyond = cylinders.outside_stroke(cyl, stroke)
     why = "The rod is out further than its stroke allows (or in further): check the arm's limits, or the lengths below"
+    note = "Beyond stroke"
+    if beyond and cyl.ends == "BALLS":                       # task 0857a: by how much, and which way
+        note = ball_ends.short_words(cylinders.reach_over(cyl, stroke)).capitalize()
+        why = f"{cylinders.reach_problem(cyl, stroke)}. Check the joints' limits, or the lengths below"
     if cyl.mode == "DRIVE" and j is not None:
         row = box.row(align=True)
         row.scale_y = BIG
         row.prop(cyl, "stroke", text="Stroke")
-        limits_note(row, beyond, "Beyond stroke", why)
+        limits_note(row, beyond, note, why)
         row = box.row(align=True)
         for t, text in (("IN", "Fully in"), ("CAD", "CAD"), ("OUT", "Fully out")):
             row.operator("fresing.cylinder_stroke", text=text).target = t
@@ -701,7 +711,7 @@ def _draw_cylinder(context, layout, scene, cyl) -> None:
     else:
         row = box.row(align=True)
         row.label(text=f"Stroke {_mm(stroke)} of {_mm(cyl.full_stroke)}", icon="CON_LOCKTRACK")
-        limits_note(row, beyond, "Beyond stroke", why, keep=False)
+        limits_note(row, beyond, note, why, keep=False)
         if cyl.mode == "DRIVE" or j is None:
             wrap(box, context, reason, icon="ERROR" if cyl.mode == "DRIVE" else "INFO", alert=cyl.mode == "DRIVE",
                  inset=12)
@@ -714,28 +724,54 @@ def _draw_cylinder(context, layout, scene, cyl) -> None:
     sub = row.row()
     sub.alignment = "RIGHT"
     sub.label(text="measured" if cyl.measured else "rough guess", icon="CHECKMARK" if cyl.measured else "QUESTION")
-    wrap(box, context, f"Pin to pin now: {_mm(cylinders.length_now(cyl))}", inset=12)
+    wrap(box, context, f"{'Ball to ball' if cyl.ends == 'BALLS' else 'Pin to pin'} now: "
+                       f"{_mm(cylinders.length_now(cyl))}", inset=12)
+    _draw_cylinder_setup(context, layout, cyl)
 
+
+def _draw_rod(context, box, scene, cyl) -> None:
+    """A rod of one part (task 0857a): whether it reaches both its balls, on a row that is always there."""
+    over = cylinders.reach_over(cyl, cylinders.stroke_now(scene, cyl))
+    row = box.row(align=True)
+    row.label(text=f"Rod of {_mm(cylinders.length_cad(cyl))}" + ("" if over else ": it fits"), icon="SPHERE")
+    limits_note(row, bool(over), ball_ends.short_words(over).capitalize(),
+                f"{cylinders.reach_problem(cyl, cylinders.stroke_now(scene, cyl))}. Something that moves its ends does "
+                "not move them together: check the joints, or let one follow the other", keep=False)
+    hint(box, context, "It follows the two parts its ends sit in", inset=12)
+
+
+def _draw_cylinder_setup(context, layout, cyl) -> None:
+    balls = cyl.ends == "BALLS"
     body = fold(layout, "fr_cylinder_setup", "Set-up: parts and pins", icon="PREFERENCES")
     if body:
-        for role, text, objs in (("BARREL", "Barrel", cylinders.barrel_objs(cyl)),
-                                 ("ROD", "Rod", cylinders.rod_objs(cyl)),
-                                 ("STAGES", "Stages", cylinders.stage_objs(cyl))):
+        roles = (("BARREL", "Barrel", cylinders.barrel_objs(cyl)), ("ROD", "Rod", cylinders.rod_objs(cyl)),
+                 ("STAGES", "Stages", cylinders.stage_objs(cyl)))
+        if cyl.one_part:
+            roles = (("BARREL", "Rod", cylinders.barrel_objs(cyl)),)
+        for role, text, objs in roles:
             pick_item(body, context, text, objs, ("fresing.cylinder_parts", {"action": role}),
                       ("fresing.cylinder_parts", {"action": "DROP", "role": role}),
                       ("fresing.cylinder_parts", {"action": "NO_STAGES"}) if role == "STAGES" else None,
                       keep_one=role != "STAGES", empty="none")
         gap(body, size=0.5)
-        for action, text, ob in (("BARREL_PIN", "Barrel pin", cyl.frame.parent), ("ROD_PIN", "Rod pin", cyl.pin.parent)):
+        what = ("First ball", "Other ball") if cyl.one_part else ("Barrel ball", "Rod ball") if balls else ("Barrel pin",
+                                                                                                         "Rod pin")
+        for action, text, ob in (("BARREL_PIN", what[0], cyl.frame.parent), ("ROD_PIN", what[1], cyl.pin.parent)):
             row = body.row()
             sub = row.row(align=True)
             sub.ui_units_x = 5.4
             sub.operator("fresing.cylinder_parts", text=text, icon="RESTRICT_SELECT_OFF").action = action
             wrap(row, context, ob.get(build.PROP_NAME, ob.name) if ob is not None else "-", inset=135)
         hint(body, context, "These buttons use the selected parts")
+        if balls:
+            hint(body, context, f"It turns the shortest way from how it was drawn on '{cylinders.label(cyl.frame.parent)}': "
+                                "it does not spin about its own line")
+            turned = ball_ends.turn_words(cyl.name, ball_pick.turned_now(cyl))
+            if turned:
+                wrap(body, context, turned, icon="ERROR", alert=True, inset=12)
         gap(body, size=0.5)
         row = body.row(align=True)
-        row.operator("fresing.cylinder_pins", text="Pins again", icon="EYEDROPPER")
+        row.operator("fresing.cylinder_pins", text="Ends again" if balls else "Pins again", icon="EYEDROPPER")
         row.operator("fresing.cylinder_parts", text="Select parts", icon="RESTRICT_SELECT_OFF").action = "SELECT"
 
 
@@ -1036,7 +1072,7 @@ def _follower_note(context, box, scene, j) -> bool:
     if j is None or not j.follows:
         return False
     top = joints.driver_of(scene, j)
-    who = f"'{top.name}'" if top is not None else "the joint it follows"
+    who = " or ".join(f"'{t.name}'" for t in joints.tops(scene, j)) if top is not None else "the joint it follows"
     wrap(box, context, f"'{j.name}' follows another joint and moves with it: pick {who} here instead",
          icon="ERROR", alert=True, inset=12)
     return True
@@ -1048,7 +1084,8 @@ class FRESING_UL_anims(bpy.types.UIList):
         row.prop(item, "name", text="", emboss=False, icon="RENDER_ANIMATION")
         sub = row.row()
         sub.alignment = "RIGHT"
-        sub.label(text=f"{animation.length_seconds(item):.1f} s")
+        from . import video                        # task 0851b: the film's one length, cards included
+        sub.label(text=f"{video.film_length(item)[0]:.1f} s")
 
 
 def _secs(t: float) -> str:
@@ -1133,7 +1170,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
 
     def draw_header_preset(self, context):
         a = animation.active(context.scene)
-        header_status(self.layout, f"{animation.length_seconds(a):.1f} s" if a is not None else "none")
+        from . import video
+        header_status(self.layout, f"{video.film_length(a)[0]:.1f} s" if a is not None else "none")
 
     def draw(self, context):
         layout = self.layout
@@ -1175,6 +1213,10 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.operator("fresing.block_move", text="", icon="TRIA_DOWN").direction = "DOWN"
         col.operator("fresing.block_duplicate", text="", icon="DUPLICATE")
         layout.prop(s, "anim_bars", text="Steps on the time line", icon="SEQ_STRIP_META")   # task 0480d
+        row = layout.row(align=True)                          # task 0856c (the same switch is in the time line's header)
+        row.active = s.anim_bars
+        row.label(text="Drawn as")
+        row.prop(s, "bars_view", expand=True)
 
         if 0 <= a.blocks_index < len(a.blocks):
             b = a.blocks[a.blocks_index]
@@ -1246,14 +1288,16 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.prop(a, "out_resolution", text="Size")
         col.prop(a, "out_format", text="Shape")
         col.prop(a, "video", text="File")
-        col.prop(a, "quality", text="Quality")
-        secs = animation.length_seconds(a)
-        frames = animation.frame_of(a, secs)
+        from . import quick_look                                 # task 0852c: where Fast preview is the slow one
+        quick_look.draw_quality(col, a)
+        from . import video
+        secs, frames, _cards = video.film_length(a)
         box.label(text=f"{secs:.1f} s · {frames} frames", icon="TIME")
+        box.label(text=animation.camera_words(scene, a, ui._chars_per_line(context, 40)), icon="VIEW_CAMERA")  # 0852b
         from . import ui_video                                          # task 0559: progress, Stop, the offer
         ui_video.draw_time_test(box, context, a)
         gap(box, size=0.5)
-        op = box.operator("fresing.queue_add", text="Time test (2 frames)", icon="SORTTIME")
+        op = box.operator("fresing.queue_add", text=f"Time test: {a.name}", icon="SORTTIME")
         op.kind, op.name, op.start = "TEST", a.name, True
         op = big(box, "fresing.queue_add", "Render animation", "RENDER_ANIMATION")
         op.kind, op.name, op.start = "ANIMATION", a.name, True
@@ -1421,7 +1465,15 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             if job.status == "WAITING":
                 wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
             if job.message and not (job.status == "WAITING" and job.message == "Waiting"):
-                wrap(box, context, job.message, inset=12)
+                text = job.message
+                film = s.animations.get(job.animation) if job.kind == "TEST" else None
+                if film is not None and queue.is_own(context.scene, job) and not job.piece_first:
+                    from ..core import estimate as E
+                    from . import video
+                    facts = E.test_facts(text)
+                    if facts is not None:
+                        text = E.test_line(text, facts[0], cards=video.film_length(film)[2])
+                wrap(box, context, text, inset=12)
             if job.output:
                 row = box.row(align=True)
                 row.scale_y = MEDIUM

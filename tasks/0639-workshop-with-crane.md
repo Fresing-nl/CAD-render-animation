@@ -21,7 +21,7 @@
 
 # 0639a – Plan and build
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0805, 0815 (same file `blender/surroundings.py`), 0820b (`maker_looks.py`) and 0834a (fix row F of review 0829a) (the runway stands across the roller doors) merged · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (23 Dec) · **Branch:** `claude/trusting-hamilton-s79rl7`
 **Area:** new `core/bg_workshop.py`, new `blender/bg_workshop.py`; additive in `core/surroundings.py`, `blender/surroundings.py`, `blender/maker_looks.py`, `blender/maker_simple.py`
 **Not:** `workshop_runway.py`, `maker_cranes.py`, `core/workshop.py` beyond calling them · looks of the contents and the doll's house (b) · panel rows and guide (c)
 
@@ -46,7 +46,7 @@ Take from the prototype what DESIGN §10 says "yes" to, with its 8 tests. The ba
 
 # 0639b – Looks of the contents and the doll's house
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0639a merged; beside 0639c · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** new `blender/bg_workshop_looks.py`, new `blender/bg_workshop_view.py`; `blender/bg_workshop.py` (calls only)
 
 **Goal:** welding screens, steel, plates, gas bottles and yard look real, and a camera outside the hall sees a cut model: the walls on its side are left out, instead of a round hole.
@@ -59,7 +59,7 @@ Take from the prototype what DESIGN §10 says "yes" to, with its 8 tests. The ba
 
 # 0639c – Panel rows and guide
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – waits: 0639a merged; beside 0639b · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
 **Area:** `blender/ui.py` (Background & surroundings, additive), `blender/world.py` (one line), guide, search words, `tests/data/guide_questions.json`
 
 **Done when:**
@@ -90,4 +90,55 @@ Take from the prototype what DESIGN §10 says "yes" to, with its 8 tests. The ba
 
 ## Report – 0639a (b, c and d add their own sections below)
 
-_Not started._
+**Done 23 Dec 2026.** Background → *Workshop with overhead crane* (number 11) makes a workshop of the Surroundings maker
+round the machine, with its crane; there is one hall, not two.
+
+**What is there**
+- `core/bg_workshop.py` (no Blender): `plan(lo, hi, choices)` → an ordinary workshop with a runway crane; `RULES` holds one
+  rule set per `size` ("HALL"; **0639d adds "SMALL" there**); `contents` and `yard` fit any room, also turned; the record in
+  `ws.more["background"]` holds the settings *as made* (no hash, so a setting a later version adds is no "change").
+- `blender/bg_workshop.py`: `build`, `leave`, `after` (a maker change: contents follow in place), `dressed` (the cut-away),
+  `line(scene)` = the sentence for the panel (**for 0639c**), `set_up_test` / `check_test`.
+- The cut-away is one node group, "FR hall cut-away" (**0639b swaps its inside**): a round opening for now; only objects
+  with `fr_hall_c` / `fr_hall_r` are cut, so another workshop with the same looks stays whole.
+- The end door is open, the crane parked at 0 %, the floor at the machine's lowest point (test mill −0.90 m: floor, walls,
+  doors, lamps, crane checked). `maker_site` leaves that level alone.
+- F3 mended: no hall measures a workshop's crane and doors as the machine. F5: floors and yard carry no cut keys.
+
+**Numbers (four machines + one too wide):** 30×15×7 m 5 t · 30×15×7 m 10 t · 36×15×8.5 m 20 t · 42×20×13.5 m 32 t ·
+42×36.5×10.5 m 32 t. No fault in `workshop.check` on any, at 0 and −0.90 m, nor on 120 random machines.
+
+**Different from DESIGN:** a 30 m hall has one front roller door, not two (today's runway and column rules leave room for
+one); longer halls have two. A hall whose crane or *Lift and move* an animation step uses stays when another background is
+picked (else the film would break). A *Lift and move* the user changed is kept and no second one is made.
+
+**Measured (4-core web machine, no graphics card)**
+| | pick | Fit | away |
+| --- | --- | --- | --- |
+| test mill | 2.2 – 3.6 s first time, 0.9 s again | 0.13 s | 0.3 – 0.4 s |
+| Stress model (11,228 parts) | 10 – 14 s | 4 s | 4.5 s |
+
+For comparison there: the Factory hall 5.0 s to pick, 1.6 s away. Switching away took 15 – 18 s at first: a crane's joints
+and a hall's objects were removed one by one. Now in one batch (`workshop_crane.remove`, `maker_workshop.remove_objects`);
+a new crane's paint groups reach the parts in one walk. The maker's own *Remove the workshop* gains the same.
+The plan alone: 5 – 9 ms. The cut-away: 1.07 – 1.08 x render time (limit 1.3).
+
+**Tested:** `tests/test_bg_workshop.py` (28), `tests/test_bg_workshop_app.py` (15: §5 rows 1 – 6, save + reopen + model update,
+animation uses the crane, show in the view), real app `tools/ui_test_bg_workshop.py` (13: Ctrl+Z / Ctrl+Shift+Z twice, all
+object pointers checked), PC check `scene.bg_workshop` and `heavy.bg_workshop`, tour stop `bg_workshop`. Pictures looked at:
+inside, outside, through the open door, the 3D view.
+**GitHub runs:** two full runs. The first had one red test of 178 jobs: Review's motion check on the new tour set (the crane was
+parked over the mill, so its hoist lowered into the spindle – a true warning; the tour's crane now stops short of it).
+The second: all 178 jobs green, 12.7 min. Locally the last quarter of the crane test files did not finish in time (no failure
+up to there); the full run covers them.
+**Subagents:** none; the second AI's review after the merge is the independent check. **Model:** Opus · High was right (the rules
+of who owns the hall were the hard part).
+
+**Open**
+- 0639c: panel rows. The Floor row (Used / Clean) works for this hall (it sets its weather) but is not shown yet. The guide has
+  a first section (`#bg-workshop-crane`) without pictures.
+- 0639b: looks of the contents (plain paint now), the doll's house, the yard's far edge.
+- A wide, short machine would fit a smaller hall with the runway turned across: a wish for later.
+- The AI helper's "put the machine somewhere" list (`helper_tools._WHERE`) does not offer this background yet.
+- Picking it beside a very big model stays at ~10 s: new looks, the doors' joints and Blender's own scene updates.
+

@@ -668,10 +668,10 @@ class FRESING_OT_gear_leg_set(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.wll:
-            return (f"Gives this sling the {properties.wll} t row of your sling table: its colour, width and thickness "
+            return (f"Gives this sling the {_num_or_none(properties.wll):g} t row of your sling table: its colour, width and thickness "
                     "come with it. Ctrl+Z takes it back")
         if properties.length:
-            return f"Makes this sling {properties.length} m long. Ctrl+Z takes it back"
+            return f"Makes this sling {_num_or_none(properties.length):g} m long. Ctrl+Z takes it back"
         return "Gives this sling a size or a length from your sling table"
 
     @classmethod
@@ -774,10 +774,11 @@ class FRESING_MT_gear_sling_size(bpy.types.Menu):
         rows = SS.size_choices(n["kind"], std)
         if not rows:
             self.layout.label(text=f"{std.name} has no {SS.TITLES[n['kind']].lower()}s")
+        have = std.row(n["kind"], float(n.get("wll", 0) or 0))
         for wll, text in rows:
             op = self.layout.operator("fresing.gear_leg_set", text=text,
-                                      icon="CHECKMARK" if abs(float(n.get("wll", 0) or 0) - wll) < 1e-6 else "BLANK1")
-            op.node, op.wll = nid, f"{wll:g}"
+                                      icon="CHECKMARK" if have is not None and have.wll == wll else "BLANK1")
+            op.node, op.wll = nid, repr(wll)       # every figure: "9.61616" is not the table's 9.616158
         self.layout.separator()                    # task 0657d: the company's own table is made from here too
         self.layout.operator("fresing.sling_tables", text="Sling colours and sizes…", icon="PREFERENCES")
 
@@ -800,7 +801,7 @@ class FRESING_MT_gear_sling_length(bpy.types.Menu):
         for x in ST.in_use().lengths.get(n["kind"]) or ():
             op = self.layout.operator("fresing.gear_leg_set", text=f"{x:g} m",
                                       icon="CHECKMARK" if abs(have - x) < 1e-6 else "BLANK1")
-            op.node, op.length = nid, f"{x:g}"
+            op.node, op.length = nid, repr(x)
         self.layout.separator()
         self.layout.operator("fresing.gear_leg_length", text="Type a length…").node = nid
 

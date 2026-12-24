@@ -1,4 +1,4 @@
-"""Write the built-in crane classes (task 0191): ``<out>/<class>/<class>.step`` + ``<class>.json``.
+"""Write the built-in crane classes (task 0191): ``<out>/<class>/<class>.step.gz`` + ``<class>.json``.
 
     python -m fresing_render.lifting_model.make <out folder> [--only AT-40,CC-100]
     python make.py <out folder> --params <crane.json> [--progress <progress.json>]     (task 0204: a made crane)
@@ -53,6 +53,12 @@ def cogs_of(c, root) -> dict:
     for k, own in C.CLASSES.items():
         if type(own) is type(c) and replace(c, name=own.name) == own:
             return cogs.of(k)
+    if c.kind == "CC":                                 # its house, heads and sheaves are drawn solid (task 0807c)
+        from . import crawler
+        return common.group_cogs(root, E.groups(c), crawler.weight)
+    if c.kind == "KB":                                 # weighed from its plain solids, not from the detailed drawing (0807d)
+        from . import knuckle_mass
+        return knuckle_mass.cogs(c, root)
     return common.group_cogs(root, E.groups(c))
 
 
@@ -68,8 +74,11 @@ def write_class(name: str, out: str, step: bool = True) -> dict:
     with open(js, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(json_text(data))
     st = os.path.join(folder, f"{name}.step")
-    if step:
+    if step:                             # task 0848: shipped packed (``importer/packed``), a quarter of the size
+        from ..importer import packed
         common.write_step(root, st)
+        packed.pack(st)
+    st += ".gz"
     return {"class": name, "parts": common.count_parts(root), "seconds": round(time.time() - t0, 1),
             "json_kb": round(os.path.getsize(js) / 1024, 1),
             "step_kb": round(os.path.getsize(st) / 1024, 1) if os.path.isfile(st) else None}

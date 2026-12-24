@@ -226,15 +226,18 @@ def duration_words(seconds: float) -> str:
     return f"{seconds / 3600:.1f} h"
 
 
-def test_line(message: str, frames: int) -> str:
+def test_line(message: str, frames: int, cards: int = 0) -> str:
     """Task 0698 (0663 #7): a finished Time test's line for ``frames`` frames (a From – to piece of the film it
     tested): "130.0 s per frame on X: about 17 min for 8 frames at 960x540". The line as it is when it names no
-    frames or the same number."""
+    frames or the same number. ``cards``: title and end card frames of the film (they take no render time)."""
     facts, per = test_facts(message), per_frame_of_test(message)
-    if facts is None or per is None or facts[0] == frames:
-        return message or ""
-    return _FACTS_TAIL.sub(f"about {duration_words(per * max(1, frames))} for {frames} frames at "
-                           f"{facts[1]}x{facts[2]}", message)
+    text = message or ""
+    if facts is not None and per is not None and facts[0] != frames:
+        text = _FACTS_TAIL.sub(f"about {duration_words(per * max(1, frames))} for {frames} frames at "
+                               f"{facts[1]}x{facts[2]}", text)
+    if cards and facts is not None:       # task 0851b: the film's frames, as the Video box says them
+        text = text.replace(f"for {frames} frames at", f"for {frames + cards} frames ({frames} to render) at")
+    return text
 
 
 def test_progress(progress: float, left: float | None) -> str:

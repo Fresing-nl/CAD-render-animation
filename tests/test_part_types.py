@@ -238,7 +238,7 @@ NAMES = [
     ("HSK63A", TOOL), ("SK40", TOOL), ("BT40", TOOL), ("END MILL D10", TOOL), ("FREES", TOOL), ("Fraeser", TOOL),
     ("DRILL 8.5", TOOL), ("Spiralbohrer", TOOL), ("PULL STUD", TOOL), ("CHUCK", TOOL), ("SAW BLADE", TOOL),
     # offshore / lifting
-    ("WIRE ROPE", LIFT), ("STAALKABEL", LIFT), ("Drahtseil", LIFT), ("ROPE", LIFT), ("SLING", LIFT), ("HIJSBAND", LIFT),
+    ("WIRE ROPE", LIFT), ("STAALKABEL", LIFT), ("Drahtseil", LIFT), ("ROPE", LIFT), ("SLING", LIFT), ("ROUND SLING 2 T", "Round slings"), ("WEB SLING 1 T", "Web slings"), ("WIRE ROPE SLING", LIFT), ("HIJSBAND", LIFT),
     ("SHACKLE", LIFT), ("G-2130", LIFT), ("SLUITING HIJS", LIFT), ("HOOK", LIFT), ("HIJSHAAK", LIFT), ("Lasthaken", LIFT),
     ("SWIVEL", LIFT), ("LIFTING EYE", LIFT), ("HIJSOOG", LIFT), ("PAD EYE", LIFT), ("PADEYE", LIFT),
     ("TURNBUCKLE", LIFT), ("Spannschloss", LIFT), ("THIMBLE", LIFT), ("SPREADER BEAM", LIFT), ("HOIST", LIFT),

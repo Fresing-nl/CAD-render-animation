@@ -367,6 +367,9 @@ def assign(ob, mats: dict) -> None:
                 finishes.ensure_faces(ob.data)
         if mat is not None and ob.material_slots[k].material is not mat:
             ob.material_slots[k].material = mat
+        if mat is not None and "fr_used" in ob:          # task 0807b
+            from . import condition
+            condition.ensure(mat)
 
 
 # ---------------------------------------------------------------------------

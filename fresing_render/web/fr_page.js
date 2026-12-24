@@ -46,6 +46,7 @@
   // or missing number is read as it is, a newer one shows what it can and says so once, in the same words as
   // ``outputs.newer()``. The model's own number (asset.extras.fresing_format) is judged when it is parsed.
   var READS = 1;
+  READS = 2;                             // [sea]
   var NEWER = 'Made by a newer Fresing Render \u2013 update to open it fully.';
   function fmtNumber(v) { return v == null ? 1 : (typeof v === 'number' && isFinite(v) && v >= 1 && Math.floor(v) === v) ? v : null; }
   function fmtJudge(v) { var n = fmtNumber(v); return n === null ? 'bad' : n < READS ? 'older' : n === READS ? 'same' : 'newer'; }
@@ -570,6 +571,7 @@
 
   // ---------------------------------------------------------------- the sea
   var sea = null, seaUniforms = null, rippleTex = null;
+  var ocean = null;                      // [sea] task 0407: the project's own ocean type (fr_sea.js)
   function rippleTexture(n) {
     // tileable ripples: sums of sines with whole wave numbers (so the picture wraps); xy = slope, a = foam noise
     var rnd = mulberry(7), waves = [], foamW = [];
@@ -716,6 +718,7 @@
           'float kR = uBump / (1.0 + length(vViewPosition) * 0.004);',
           'normal = normalize(normal + (viewMatrix * vec4(-dr.x * kR, 0.0, -dr.y * kR, 0.0)).xyz);'].join('\n'));
     };
+    ocean = window.FRSea.setup({ T: T, sea: S, material: seaMat, uniforms: seaUniforms });   // [sea]
     var seaBelow = null;
     if (UW) {                              // task 0143: open inside the cut-away box; seen from below too
       seaUniforms.uCutOn = { value: 0 };
@@ -742,6 +745,7 @@
       belowMat.defines = { FR_BELOW: '' };
       belowMat.onBeforeCompile = underCompile;
       belowMat.customProgramCacheKey = function () { return 'fr-sea-below'; };
+      ocean.materials.push(belowMat);                                                          // [sea]
       seaBelow = new T.Mesh(new T.BufferGeometry(), belowMat);
       seaBelow.frustumCulled = false;
     }
@@ -891,6 +895,7 @@
         '}'].join('\n')
     }));
     cutWalls.frustumCulled = false;
+    ocean.walls(cutWalls.material, so);                                                        // [sea]
     scene.add(cutWalls);
   }
   if (uwGround) {
@@ -2435,6 +2440,16 @@
     var out = {};
     leadMotions.filter(function (m) { return m.used; }).sort(function (a, b) { return a.used - b.used; })
       .forEach(function (m) { motionValues(m, m.pos, out); });
+    LEAD.joints.forEach(function (jd, j) {   // [two] task 0857b: from several joints at once (core web3d_lead.sum_value)
+      if (!jd.sum || !jd.sum.some(function (p) { return p.t.some(function (q) { return out[q[0]] !== undefined; }); })) return;  // [two]
+      out[j] = jd.sum.reduce(function (all, p) {  // [two]
+        var v = p.t.reduce(function (s, q) { return s + q[1] * (out[q[0]] === undefined ? q[2] : out[q[0]]); }, p.c);  // [two]
+        if (!p.xs) return all + v;  // [two]
+        var xs = p.xs, ys = p.ys, n = xs.length, i = 1;  // [two]
+        if (v >= xs[n - 1]) i = n - 1; else while (xs[i] < v) i++;  // [two]
+        return all + ys[i - 1] + (v - xs[i - 1]) * (ys[i] - ys[i - 1]) / Math.max(1e-12, xs[i] - xs[i - 1]);  // [two]
+      }, 0);  // [two]
+    });  // [two]
     LEAD.joints.forEach(function (jd, j) {   // task 0613a: followers from their top joint (core web3d_lead.with_followers)
       if (jd.of === undefined || out[jd.of] === undefined) return;
       var v = out[jd.of];
@@ -2826,6 +2841,8 @@
       if (rippleTex) rippleTex.dispose();
       rippleTex = rippleTexture(l.ripple);
       seaUniforms.uRipple.value = rippleTex;
+      ocean.setLevel(name);                                                                    // [sea]
+      loadSea();                                                                               // [sea]
       page.info.seaPoints = sea.geometry.attributes.position.count;
     }
     if (ST.shadows) {
@@ -2844,14 +2861,34 @@
     wake();
     changed('quality');
   }
+  // task 0407: the short waves' loop, once the page is in use and only where there is a screen for it      // [sea]
+  function loadSea() {                                                                             // [sea]
+    var w = window.innerWidth, h = window.innerHeight, q = Q.get('seadetail');                     // [sea]
+    var want = q === '1' || (q !== '0' && ocean.wants(w, h, level, !!page.warned));                // [sea]
+    if (ocean.detail !== 'none') { ocean.useDetail(want); return; }                                // [sea]
+    if (!want || !page.ready || seaTimer) return;                                                  // [sea]
+    seaTimer = setTimeout(function () {                                                            // [sea]
+      var el = document.getElementById('fr-pic-sea');                                              // [sea]
+      if (el) ocean.load(textBytes(el.textContent.trim()), el.getAttribute('data-type'))           // [sea]
+        .then(function () { loadSea(); warm(1500); wake(); mark(); },                              // [sea]
+              function (e) { page.errors.push('sea: ' + (e && e.message || e)); });                // [sea]
+    }, q === '1' ? 0 : 1200);                                                                      // [sea]
+  }                                                                                                // [sea]
+  var seaTimer = null;                                                                             // [sea]
+  page.seaState = function () {                                                                    // [sea]
+    return { waves: ocean.waves, perPixel: ocean.perPixel, detail: ocean.detail, level: ST.sea.level,          // [sea]
+             points: sea.geometry.attributes.position.count };                                     // [sea]
+  };                                                                                               // [sea]
   page.setQuality = function (q) {
     if (q === 'AUTO') {
       auto = true;
       topLevel = ST.quality;
+      ocean.all();                                                                             // [sea]
       setLevel(page.warned ? 'PHONE' : ST.quality);
     } else if (LEVELS.indexOf(q) >= 0) {
       auto = false;
       topLevel = q;
+      ocean.all();                                                                             // [sea]
       setLevel(q);
     }
     page.auto = auto;
@@ -3041,6 +3078,7 @@
     }
     var tSea = hasSea && ST.sea.moving ? tScene : 0;
     if (sea) seaUniforms.uTime.value = tSea;
+    ocean.time(tSea);                                                                          // [sea]
     if (UW) {                              // task 0143: the seabed's drift; the water round a camera under it
       var tb2 = ST.animated ? t : 0;
       if (page.duration > 0) tb2 = tb2 % page.duration;
@@ -3154,6 +3192,7 @@
       mark();
     }
     if (!auto) return;
+    if (page.fps < 0.9 * AUTO_FPS && k === 0 && on.sea !== false && ocean.fewer()) { warm(500); return; }   // [sea] fewer waves
     // task 0143: at Phone and still slow, Auto switches Under the sea off (once; not when the visitor chose it)
     if (page.fps < 0.9 * AUTO_FPS && k === 0 && UW && on.under !== false && !underKept) {
       underKept = true;

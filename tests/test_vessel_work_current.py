@@ -3,7 +3,7 @@
 Without Blender: ``core/vessel_work`` – ``water_frame`` (the flow past the hull W = U − V, the speed through the water
 and the drift), ``turned_stern``, the trail and the Kelvin waves along W, the jets' boil carried downstream, a still
 vessel's faint trail from "Trail from current" on; current 0 gives exactly the numbers of before. The shader nodes of
-``blender/vessel_work`` are worked out with a small numeric stand-in for the node writer (``Num`` below: the same Math /
+``blender/vessel_work`` are worked out with a small numeric stand-in for the node writer (``num_nodes.Num``: the same Math /
 Vector Math / Map Range nodes, on NumPy arrays) and compared with the ``core`` functions. Inside Blender (as a Python
 module): ``current_uv`` from an ocean type's current, the layout and the sea's key carry it, the sea's material too.
 """
@@ -13,6 +13,7 @@ import os
 
 import numpy as np
 import pytest
+from num_nodes import Num
 
 from fresing_render.core import vessel_work as W
 
@@ -152,112 +153,10 @@ def test_a_still_vessel_shows_a_faint_trail_from_trail_from():
 # the nodes, worked out with numbers (a stand-in for surroundings._NB)
 # ---------------------------------------------------------------------------
 
-class _Node:
-    def __init__(self, outputs):
-        self.outputs = outputs
-        self.inputs = {}
-
-
-class Num:
-    """``surroundings._NB``'s calls (math, vec, comb, sep, ramp, new for the channels) on NumPy arrays."""
-
-    def __init__(self, channels: dict):
-        self.ch = channels
-
-    def new(self, kind, **props):
-        assert kind == "ShaderNodeAttribute", kind
-        name = props["attribute_name"]
-        assert name.startswith(W.PREFIX)
-        return _Node({"Fac": np.asarray(self.ch[name[len(W.PREFIX):]], float)})
-
-    def math(self, op, a, b=None, c=None):
-        a = np.asarray(a, float)
-        b = None if b is None else np.asarray(b, float)
-        c = None if c is None else np.asarray(c, float)
-        with np.errstate(all="ignore"):
-            if op == "ADD":
-                return a + b
-            if op == "SUBTRACT":
-                return a - b
-            if op == "MULTIPLY":
-                return a * b
-            if op == "DIVIDE":
-                return np.where(b != 0.0, a / np.where(b != 0.0, b, 1.0), 0.0)
-            if op == "MULTIPLY_ADD":
-                return a * b + c
-            if op == "MAXIMUM":
-                return np.maximum(a, b)
-            if op == "MINIMUM":
-                return np.minimum(a, b)
-            if op == "ABSOLUTE":
-                return np.abs(a)
-            if op == "SQRT":
-                return np.where(a > 0.0, np.sqrt(np.maximum(a, 0.0)), 0.0)
-            if op == "COSINE":
-                return np.cos(a)
-            if op == "SINE":
-                return np.sin(a)
-            if op == "EXPONENT":
-                return np.exp(a)
-            if op == "GREATER_THAN":
-                return (a > b).astype(float)
-            if op == "SIGN":
-                return np.sign(a)
-        raise AssertionError(op)
-
-    def comb(self, x, y, z):
-        return tuple(np.asarray(v, float) for v in (x, y, z))
-
-    def sep(self, v):
-        return {"X": v[0], "Y": v[1], "Z": v[2]}
-
-    def vec(self, op, a, b=None, c=None, scale=None):
-        x, y, z = np.broadcast_arrays(*a)
-        n = np.sqrt(x * x + y * y + z * z)
-        if op == "LENGTH":
-            return n
-        if op == "NORMALIZE":
-            safe = np.where(n > 0.0, n, 1.0)
-            return tuple(np.where(n > 0.0, v / safe, 0.0) for v in (x, y, z))
-        raise AssertionError(op)
-
-    def ramp(self, x, a, b, lo=0.0, hi=1.0, smooth=False):
-        x, a, b = (np.asarray(v, float) for v in (x, a, b))
-        with np.errstate(all="ignore"):
-            f = np.where(b != a, (x - a) / np.where(b != a, b - a, 1.0), 0.0)
-        f = np.clip(f, 0.0, 1.0)
-        if smooth:
-            f = f * f * (3.0 - 2.0 * f)
-        return np.asarray(lo, float) + f * (np.asarray(hi, float) - np.asarray(lo, float))
-
-
 def _vw():
     pytest.importorskip("bpy")
     from fresing_render.blender import vessel_work
     return vessel_work
-
-
-@pytest.mark.parametrize("kn,cur", [(8.0, None), (8.0, (-1.0, 0.0)), (6.0, (0.3, 1.5)), (0.3, (0.0, 0.6)),
-                                    (3.0, (0.0, -0.9))])
-def test_kelvin_nodes_are_core_kelvin_at(kn, cur):
-    vw = _vw()
-    b = Num({"ahead": kn})
-    hl = 20.0
-    u, v = np.meshgrid(np.linspace(-120.0, 19.0, 70), np.linspace(-60.0, 60.0, 61))
-    V = b.new("ShaderNodeAttribute", attribute_name=W.prop("ahead")).outputs["Fac"]
-    if cur is None:
-        h = vw._kelvin_nodes(b, u, v, V, hl, 0.0)
-        want = W.kelvin(hl - u, v, kn)
-    else:
-        Vw, turn = vw._flow_nodes(b, V, cur)
-        assert float(Vw) == pytest.approx(W.water_frame(kn, *cur)[0])
-        h = vw._kelvin_nodes(b, u, v, Vw, hl, 0.0, turn)
-        want = W.kelvin_at(hl - u, v, kn, *cur)
-    kw = W.water_frame(kn, *(cur or (0.0, 0.0)))[0]
-    on = np.interp(kw, [0.1, 0.6], [0.0, 1.0])        # (the nodes fade in between 0.1 and 0.6 kn)
-    xb = hl - u if cur is None else W.turned_stern(hl - u, v, W.water_frame(kn, *cur)[1])[0]
-    keep = xb > 1e-3
-    assert np.allclose(h[keep], (want * on)[keep], atol=1e-9)
 
 
 @pytest.mark.parametrize("cur", [None, (0.0, 0.0), (-1.0, 0.0), (0.4, -1.2)])
@@ -267,57 +166,11 @@ def test_jet_nodes_are_core_jet_at(cur):
     load, ang, kn, hl, hb = 0.8, 2.4, 2.0, 20.0, 6.0
     b = Num({"ahead": kn, "t0": load, "a0": ang})
     u, v = np.meshgrid(np.linspace(-45.0, 5.0, 81), np.linspace(-10.0, 30.0, 61))
-    V = b.new("ShaderNodeAttribute", attribute_name=W.prop("ahead")).outputs["Fac"]
+    V = b.new("ShaderNodeAttribute", attribute_type="VIEW_LAYER",
+              attribute_name=W.prop("ahead")).outputs["Fac"]
     got = vw._jet_nodes(b, u, v, V, 0, t.u, t.v, hl, hb, cur)
     want = W.jet_at(u, v, t, load, ang, hl, hb, kn, current=cur or (0.0, 0.0))
     assert np.allclose(got, want, atol=1e-9)
-
-
-def _todays_trail_inputs(b, x, y, t, stern, mid, flip, V):
-    """``surroundings._wake_shader``'s lines before task 0403 (xb, |y - mid|, speed, flow)."""
-    x = b.math("MULTIPLY", x, b.math("MULTIPLY_ADD", flip, -2.0, 1.0))
-    xb = b.math("SUBTRACT", x, stern)
-    ay = b.math("ABSOLUTE", b.math("SUBTRACT", y, mid))
-    flow = b.comb(b.math("MULTIPLY_ADD", b.math("MULTIPLY", V, KN), b.math("MULTIPLY", t, -1.0), x), y, 0.0)
-    return xb, ay, V, flow
-
-
-@pytest.mark.parametrize("flip", [0.0, 1.0])
-def test_drift_nodes_without_a_current_are_todays(flip):
-    vw = _vw()
-    b = Num({"ahead": 5.0})
-    x, y = np.meshgrid(np.linspace(-80, 80, 33), np.linspace(-30, 30, 21))
-    V = b.new("ShaderNodeAttribute", attribute_name=W.prop("ahead")).outputs["Fac"]
-    for lay in (None, {}, {"sign": 1.0}):
-        xb, lat, Vt, flow = vw.drift_nodes(b, x, y, 3.5, 17.0, 1.2, flip, V, lay)
-        xb0, ay0, V0, flow0 = _todays_trail_inputs(b, x, y, 3.5, 17.0, 1.2, flip, V)
-        # task 0702: the same nodes as with a current, giving today's numbers (the flow to rounding)
-        assert np.array_equal(xb, xb0) and np.array_equal(np.abs(lat), ay0) and np.array_equal(Vt, V)
-        assert all(np.allclose(f, g, atol=1e-9) for f, g in zip(flow, flow0))
-
-
-@pytest.mark.parametrize("flip,kn,cur,trail", [(0.0, 4.0, (0.0, 1.0), 1), (1.0, 4.0, (0.0, 1.0), 1),
-                                               (1.0, 0.3, (0.2, -0.6), 1), (0.0, 0.0, (0.0, 0.6), 1),
-                                               (0.0, 2.0, (-0.4, 0.3), None), (1.0, 0.0, (0.0, 0.6), None)])
-def test_drift_nodes_are_core_turned_stern(flip, kn, cur, trail):
-    """The trail's coordinates in the sea object's frame: the stern line at ``stern`` (flipped x), the middle at
-    ``mid``; to port is -y with the bow at -x (flip 0) and +y with the bow at +x (flip 1)."""
-    vw = _vw()
-    b = Num({"ahead": kn})
-    stern, mid = 17.0, 1.2
-    x, y = np.meshgrid(np.linspace(-80, 80, 33), np.linspace(-30, 30, 21))
-    V = b.new("ShaderNodeAttribute", attribute_name=W.prop("ahead")).outputs["Fac"]
-    lay = {"cur": list(cur)}
-    if trail:
-        lay["trail"] = 1
-    xb, lat, Vt, _flow = vw.drift_nodes(b, x, y, 3.5, stern, mid, flip, V, lay)
-    aft = x * (1.0 - 2.0 * flip) - stern
-    port = (y - mid) * (2.0 * flip - 1.0)
-    _kw, d = W.water_frame(kn, *cur)
-    xt, yt = W.turned_stern(aft, port, d)
-    assert np.allclose(xb, xt, atol=1e-9) and np.allclose(lat, yt, atol=1e-9)
-    tf = 0.5 if trail else 10.0                       # (the layout's flag stands for the current >= Trail from current)
-    assert float(Vt) == pytest.approx(W.trail_knots(kn, *cur, trail_from=tf), abs=1e-9)
 
 
 # ---------------------------------------------------------------------------

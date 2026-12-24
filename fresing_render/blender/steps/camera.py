@@ -3,7 +3,7 @@ steps (``animation._bake``: the camera track of all camera steps at once)."""
 
 from __future__ import annotations
 
-from . import Kind
+from . import PLAY, STATE, Kind, OnTimeLine
 
 NEW_MODES = ("RIDE", "PATH", "AIM")       # a ride, a path or an aim follows its part (task 0087)
 
@@ -95,18 +95,17 @@ def draw_motion(col, b) -> None:
 
 
 def add(context, a, b) -> None:
-    """Task 0767 (0757 point 8): the first camera step of an animation cuts to the camera you look through (a film
-    opens on a view); a later one flies on to the next camera – the one you look through when the step above did not
-    use it yet, else the next one in the camera list."""
+    """Task 0767 (0757 point 8), 0851a: every new camera step cuts. The first one to the camera you look through (a
+    film opens on a view); a later one to the next camera – the one you look through when the step above did not use
+    it yet, else the next one in the camera list. **Move to** is a click away."""
     scene = context.scene
     above = [x for x in a.blocks if x != b and x.kind == "CAMERA"]
     cams = _cameras(scene)
     now = scene.camera if scene.camera is not None and scene.camera in cams else None
+    b.camera_mode = "CUT"
     if not above:
-        b.camera_mode = "CUT"
         b.camera = now
         return
-    b.camera_mode = "MOVE"
     last = next((x.camera for x in reversed(above) if x.camera_mode in ("CUT", "MOVE") and x.camera is not None),
                 None)
     if now is not None and now != last:
@@ -129,6 +128,28 @@ def duplicate(context, a, src, nb) -> None:
         camera_path.copy_path(context.scene, src, nb)
 
 
+def _role(scene, b) -> str:
+    return STATE if b.camera_mode in ("CUT", "MOVE") else PLAY
+
+
+def _check(scene, b) -> str:
+    mode = b.camera_mode
+    if mode in ("CUT", "MOVE") and b.camera is None:
+        return "pick a camera first"
+    if mode == "RIDE" and not b.target_uid:
+        return "pick the part the camera rides on first"
+    if mode == "PATH" and not len(b.path_points):
+        return "give the path its points first"
+    return "pick the part to keep in the middle first" if mode == "AIM" and not b.aim_uid else ""
+
+
+def _name(b) -> str:
+    return b.camera.name if b.camera_mode in ("CUT", "MOVE") and b.camera is not None else ""
+
+
+TIME_LINE = OnTimeLine(_role, ("camera",), check=_check, name_of=_name)
+
 KINDS = (Kind("CAMERA", 2, "Camera", "Cuts to a camera, flies to it, or turns around the model", "VIEW_CAMERA",
               label_of=label, instant=instant, bake=bake, draw=draw, draw_motion=draw_motion, add=add,
+              time_line=TIME_LINE,
               duplicate=duplicate),)

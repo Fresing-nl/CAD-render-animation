@@ -414,7 +414,9 @@ def web3d_multi_lift(ctx):
     _check(len(lifts) == 1 and lifts[0]["m"] == k, "the page holds no share bars for the lift")
     ropes = st.get("ropes") or []
     lines = web3d_rope.ropes(scene)
-    _check(len(ropes) == len(lines) == 2, f"{len(ropes)} hoist ropes on the page, {len(lines)} in the app (want 2)")
+    n = job.result["ropes"], job.result["slings"]        # task 0813: each crane's sling to the beam is a line too
+    _check(n == (2, 2) and len(ropes) == 4 and len(lines) == 2,
+           f"{n[0]} hoist ropes and {n[1]} slings on the page (want 2 and 2)")
     ids = [n for _ob, n in nodes]
     worst, worst_drum, worst_rope = 0.0, 0.0, 0.0
     for p in (25.0, 50.0, 100.0):
@@ -487,8 +489,8 @@ def web3d_lifting(ctx):
     got = TS.page(scene, os.path.join(ctx.work, "web3d"), 512)
     ctx.metric("export + compare", round(time.perf_counter() - t0, 2), "s")
     ctx.metric("page", round(os.path.getsize(got["out"]["html"]) / 1e6, 2), "MB")
-    _check(len(got["pieces"]) == 6, f"{len(got['pieces'])} pieces of lifting gear on the page (want 6: two slings, the "
-           "spreader, its two legs, the link)")
+    _check(len(got["pieces"]) == 8, f"{len(got['pieces'])} pieces of lifting gear on the page (want 8: two slings, the "
+           "spreader, its two legs with a shackle each, the link)")
     text = f"{len(got['pieces'])} pieces, worst {got['worst'] * 1000:.2f} mm off the app"
     browser = env.find_browser()
     if not browser:
@@ -549,6 +551,65 @@ def web3d_workshop(ctx):
         lm.position = 0.0
         bpy.context.view_layer.update()
     return f"{text}; {seen} door parts in {os.path.basename(browser)} the same at 50 %"
+
+
+@line("web3d.look_size", "Web 3D model: a picture material repeats at its real size", "0.2.647",
+      what="Task 0737: a 1 m chequer of 4 x 4 squares put on the test crane as a picture material, saved as a web 3D "
+           "model: the page's picture holds all 16 squares and repeats every metre, not every 20 cm", order=1372)
+def web3d_look_size(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import build, texture_material, web3d
+    from ...core import web3d as core
+    scene = ctx.fresh(CRANE_A)
+    folder = os.path.join(ctx.work, "web3d")
+    os.makedirs(folder, exist_ok=True)
+    j, i = np.mgrid[0:128, 0:128] // 32
+    light = ((i + j) % 2).astype(np.float32)
+    path = os.path.join(folder, "chequer.png")
+    with open(path, "wb") as fh:
+        fh.write(core.png(core.to_bytes(np.stack([0.1 + 0.8 * light] * 3, -1))))
+    mat = texture_material.build("PC check chequer", {"colour": path}, 1.0)
+    part = max(build.iter_parts(scene), key=lambda o: max(o.dimensions))
+    part.data = part.data.copy()
+    for k, slot in enumerate(part.material_slots):
+        slot.link = "DATA"
+        part.data.materials[k] = mat
+    out = web3d.Job(scene, os.path.join(folder, "Chequer web 3D.glb"), size=512, page=False, light="LIVE").run()
+    with open(out["path"], "rb") as fh:
+        data = fh.read()
+    bad = core.problems(data)
+    _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
+    size = (out.get("looks_sized") or {}).get(mat.name)
+    _check(size is not None, "the chequer was baked as a 20 cm square")
+    _check(abs(size[0] - 1.0) < 1e-3, f"the chequer repeats every {size[0]} m on the page, not every 1 m")
+    doc, binary = core.read_glb(data)
+    n = 0
+    for m in doc["materials"]:
+        info = m["pbrMetallicRoughness"].get("baseColorTexture")
+        t = ((info or {}).get("extensions") or {}).get("KHR_texture_transform")
+        if t is None or abs(t["scale"][0] * core.UV_Q - core.TILE_M) > 1e-6:
+            continue
+        raw = core.view_bytes(doc, binary, doc["images"][core.texture_image(doc, info["index"])]["bufferView"])
+        img = bpy.data.images.new("fr pccheck chequer", 8, 8)
+        try:
+            img.pack(data=raw, data_len=len(raw))
+            img.source = "FILE"
+            w, h = img.size
+            a = np.empty(w * h * 4, np.float32)
+            img.pixels.foreach_get(a)
+        finally:
+            bpy.data.images.remove(img)
+        a = a.reshape(h, w, 4)[..., 0]
+        cells = np.array([[a[(2 * y + 1) * h // 8, (2 * x + 1) * w // 8] for x in range(4)] for y in range(4)]) > 0.5
+        good = all(cells[y, x] != cells[y, (x + 1) % 4] and cells[y, x] != cells[(y + 1) % 4, x]
+                   for y in range(4) for x in range(4))
+        _check(good, "the page's picture is not the chequer: its 16 squares are not dark and light in turn")
+        n += 1
+    _check(n == 1, f"{n} pictures of 1 m in the file, not 1")
+    ctx.metric("export", out["seconds"], "s")
+    return f"{out['text']}; the chequer repeats every {size[0]:g} m, {size[2]} px"
 
 
 @line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.420",
@@ -953,6 +1014,75 @@ def web3d_surroundings(ctx):
         ctx.metric("browser", time.perf_counter() - t0, "s")
         note = f"opened without a window in {os.path.basename(browser)}: {state}" + env.tries_note(got)
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
+
+
+@line("web3d.sea", "Web 3D model: the project's own ocean type on the page", "0.2.646",
+      what="Task 0407: the crane on the open sea of type Storm with vessel motion, saved as a web 3D page: the page "
+           "holds the type's 64 waves with its colours and white caps, its water is as high as the app's own sea "
+           "within 1 cm at 1,000 points over five moments, the ship's motion is the app's, the short waves' picture is "
+           "there and under 2 MB; the page is opened in Edge or Chrome without a window and reports no error. A "
+           "Custom sea (Calm) gives the page of before", order=1430)
+def web3d_sea_type(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import vessel_motion, web3d, web3d_env, world
+    from ...core import web3d_env as env
+    from ...core import web3d_sea
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail = "SEA", "DETAILED"    # (Simple is a flat sheet with painted waves: no height to compare)
+    s.sea.type = "STORM"
+    s.vessel.enabled = True
+    world.apply(scene, s)
+    s.web3d.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    ch = web3d_env.choice(scene)
+    _check(ch["sea_state"] == "TYPE", f"the page would draw a {ch['sea_state']} sea, not the project's own")
+    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Storm web 3D.glb"), size=512, surroundings=ch, light="LIVE")
+    with open(out["html"], encoding="utf-8") as fh:
+        page = fh.read()
+    st = env.page_settings(page)
+    sea = st["sea"]
+    _check(len(sea.get("rows") or []) == 64 and sea["caps"], "the page has not the type's 64 waves or no white caps")
+    picture = page.count('id="fr-pic-sea"') and page.split('id="fr-pic-sea"')[1].split("</script>")[0]
+    _check(picture and len(picture) < 2_000_000, "the short waves' picture is missing or over 2 MB")
+    ob, fps = vessel_motion._sea_object(), scene.render.fps / scene.render.fps_base
+    camera, scene.camera = scene.camera, None         # (the app draws its sea round the camera, the page round the model)
+    worst, turned = 0.0, 0.0
+    try:
+        rest = np.empty(len(ob.data.vertices) * 3)
+        ob.data.vertices.foreach_get("co", rest)
+        r = np.hypot(*rest.reshape(-1, 3)[:, :2].T)
+        pick = np.nonzero((r > 0.3) & (r < 1.5 * sea["near"]))[0]
+        pick = pick[:: max(1, len(pick) // 200)][:200]
+        for frame in (1, 60, 200, 900, 2400):
+            scene.frame_set(frame)
+            ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            me = ev.to_mesh()
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            ev.to_mesh_clear()
+            p = co.reshape(-1, 3)[pick] + np.array(ob.matrix_world.translation) - np.array([*sea["origin"], sea["level"]])
+            worst = max(worst, float(np.abs(web3d_sea.height(sea, p[:, 0], p[:, 1], frame / fps) - p[:, 2]).max()))
+            rig = np.array(vessel_motion.rig("pivot").matrix_world)
+            turned = max(turned, float(np.abs(rig - env.vessel_matrix(st["vessel"], frame / fps)).max()))
+    finally:
+        scene.camera = camera
+        scene.frame_set(1)
+    _check(worst < 0.01, f"the page's water is {worst * 100:.1f} cm from the app's (at most 1 cm)")
+    _check(turned < 1e-3, f"the ship on the page moves otherwise than in the app (off by {turned:.3f})")
+    ctx.metric("page", os.path.getsize(out["html"]) / 1e6, "MB")
+    s.sea.type = "CUSTOM"
+    old = web3d_env.choice(scene)
+    _check(old["sea_state"] in ("CALM", "ROUGH"), "a Custom sea does not give the page's Calm or Rough")
+    note = "no Edge or Chrome on this PC: the page itself was not opened"
+    browser = env.find_browser()
+    if browser:
+        got = _web_page(out["html"], browser, "auto=0&frames=5&seadetail=1", seconds=60)
+        note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
+    return (f"{out['text']}; on the page: {out.get('env_items', '')}; its water within {worst * 1000:.1f} mm of the "
+            f"app's; {note}")
 
 
 @line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.441",

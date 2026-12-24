@@ -17,11 +17,16 @@ For the Fresing Viewer (task V1) and anyone else who reads these files. The rule
 
 | Output | Where the number is | Now | Reader |
 | --- | --- | --- | --- |
-| **3D page** (one HTML file) | the settings block `<script type="application/json" id="fr-env">`: `"v"` (there since the first page) | 1 | `fr_page.js` (`READS`), `outputs.page_state()` |
+| **3D page** (one HTML file) | the settings block `<script type="application/json" id="fr-env">`: `"v"` (there since the first page) | 1; **2** with the project's own ocean type (below) | `fr_page.js` (`READS`), `outputs.page_state()` |
 | **Its data file** (the glTF model inside the page, also a `.glb` next to a site page) | `asset.extras.fresing_format` | 1 | the page takes the higher of the two numbers; `outputs.page_format()` |
 | **House scene** `.hpscene` (from House Planner) | `scene.json` `"version"` = the House format's own `"M.n"` (github.com/Fresing-nl/house-scene-format `FORMAT.md` section 2; pinned tag in `tests/data/house/`) | 1.0 | `core/house_scene.check_version`: another major version refused, a newer minor read with a note |
 | **House bake** `.hpbake` (our answer) | `bake.json` `"version"` = the same format's number, plus `"generator": {"app", "version"}` = the app that made it | 1.0 | House Planner's reader; our own `structure_problems` |
 | **Toolbox inbox** | not a file of ours: a refusal of a house is handed on in the job's `status.json` text exactly as the reader words it | – | `blender/toolbox_inbox.py` |
+
+**3D page format 2** (task 0407): the page draws the project's own ocean type. `sea.rows` holds its 64 waves
+(`[a, dx, dy, k, phase, omega, e, f0, f1]`, `core/web3d_sea.py` says what each is), `sea.waves` is empty, and `sea.detail`
+(optional) describes the picture `fr-pic-sea` with the short waves. A reader of 1 would draw flat water. Every other
+page still says 1 and is what it was; the model inside a page always says 1.
 
 The House format's version **is** the number there (agreed with the House format; this app adds no field to it).
 When the Fresing Viewer reads a page it should treat `"v"` and `fresing_format` as above: older / same = open,

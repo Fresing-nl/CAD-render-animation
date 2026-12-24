@@ -77,7 +77,9 @@ FROZEN_ALLOWED = [
 ]
 FROZEN_WINDOWS = [
     "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
-    "fresing.demo_make", "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
+    "fresing.curve_shape",                        # task 0857b
+    "fresing.demo_make", "fresing.drum_turns",    # task 0845b
+    "fresing.find_in_all", "fresing.find_joints", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
     "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lay_window",    # task 0532e
     "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
@@ -96,12 +98,14 @@ FROZEN_WINDOWS = [
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.ws_environment_save", "fresing.ws_preset_save", "fresing.xv_window",
 ]
 FROZEN_POPUPS = [
-    "fresing.backup_offer", "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
+    "fresing.backup_offer", "fresing.cable_end_off",    # task 0532g: the metres, one number
+    "fresing.client_pin_set", "fresing.client_unlock", "fresing.close_ask", "fresing.colleague_workspace", "fresing.family_toggle",
     "fresing.gear_leg_length", "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind",
     "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
     "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
+    "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]

@@ -10,7 +10,7 @@ import subprocess
 import threading
 import time
 
-from . import step_meta
+from . import packed, step_meta
 
 SMALL = 16 * 1024 * 1024        # bytes: scanned in the app's own process (about 0.2 s)
 
@@ -27,7 +27,7 @@ class ScanJob:
         self.proc: subprocess.Popen | None = None
         self._thread: threading.Thread | None = None
         try:
-            size = os.path.getsize(path)
+            size = os.path.getsize(packed.on_disk(path))
         except OSError as exc:
             self.error = str(exc)
             return

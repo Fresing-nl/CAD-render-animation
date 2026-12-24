@@ -622,8 +622,11 @@ def remove_objects(scene) -> None:
             pass
     if coll is None:
         return
-    for ob in list(coll.objects):
-        _drop(ob)
+    obs = list(coll.objects)                          # task 0639a: together (one by one 0.12 s each beside 11,000 parts)
+    MADE_OR_DROPPED[0] += len(obs)
+    datas = {ob.data for ob in obs if ob.data is not None}
+    bpy.data.batch_remove(obs)
+    bpy.data.batch_remove([d for d in datas if d.users == 0])
     bpy.data.collections.remove(coll)
     state(scene).collection = None
 
@@ -932,11 +935,18 @@ def _mezz_ok(d: dict) -> None:
                 raise WorkshopError(f"A stair has no setting \"{k}\".")
         if st.get("run", "out") not in MZ.RUNS:
             raise WorkshopError(f"A stair runs {', '.join(MZ.RUNS)}, not \"{st.get('run')}\".")
+        for k, choices in (("kind", MZ.STAIR_KINDS), ("side", MZ.SIDES)):                     # task 0820a
+            if st.get(k, choices[0]) not in choices:
+                raise WorkshopError(f"A stair's {k} is {', '.join(choices)}, not \"{st.get(k)}\".")
         for k in ("at", "width"):
             if k in st and not W._is_num(st[k]):
                 raise WorkshopError(f"A stair's {k} is a number in metres.")
     if d.get("rails", "free") not in MZ.RAILS:
         raise WorkshopError(f"A mezzanine's rails are {', '.join(MZ.RAILS)}, not \"{d.get('rails')}\".")
+    for k, choices, what in (("deck_kind", MZ.DECK_KINDS, "deck"), ("rail_kind", MZ.RAIL_KINDS, "railing"),
+                             ("support", MZ.SUPPORTS, "support")):                            # task 0820a
+        if d.get(k, choices[0]) not in choices:
+            raise WorkshopError(f"A mezzanine's {what} is {', '.join(choices)}, not \"{d.get(k)}\".")
 
 
 def add_mezzanine(scene, rid: str | None = None, side: str = "back", **settings) -> str:
@@ -1508,6 +1518,7 @@ def travel_item(scene):
 # ------------------------------------------------------------------------------------------- the tour and the PC check
 
 TEST_EAVES = 7.0                    # m: the tour's / PC check's hall (task 0620e, DESIGN §8)
+TEST_DOOR = 3.2                     # m: its roller door's height, so its roll stays under the crane's runway (0834a)
 
 
 def _inside(pt, poly) -> bool:
@@ -1544,6 +1555,8 @@ def set_up_test(scene, folder: str) -> dict:
     t_walls = time.perf_counter() - t0
     t0 = time.perf_counter()
     doors = doors_from_layer(scene, "A-DOOR")
+    for o in get(scene).openings:
+        set_opening(scene, o.id, height=TEST_DOOR)
     t_doors = time.perf_counter() - t0
     t0 = time.perf_counter()
     set_room(scene, get(scene).rooms[0].id, lamps="highbay")

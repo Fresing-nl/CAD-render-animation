@@ -206,6 +206,12 @@ PLACES = {
         "(primary() = Blender's accent = the app colour)."),
     B + "ui_left.py": row("Left panel (TOOLS region) layout; `col.alert` for an ERROR line (l.438)", "on the side panel", "no", FINE,
         "Theme-driven. Its width / region tricks are not colour."),
+    B + "ui_floaters.py": row("Let it float (task 0840b): `alert` on the line that says a thing sinks or cannot float", "on the side panel",
+        "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ui_follow.py": row("How a joint follows (task 0857b): `wrap(alert=True)` for what is wrong with its curve, its second joint",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
+    B + "ops_follow.py": row("The Ready shape window (task 0857b): `wrap(alert=True)` when a Geneva step is picked for a sliding joint",
+        "on the side panel", "no", FINE, "Theme-driven alert red, as every problem line; no colour of its own."),
     B + "client_pin.py": row("The PIN dialogs (task 0733): `row.alert` for the one-line note 'That is not the PIN.' / 'The two PINs are not the same'",
         "on the side panel", "no", FINE,
         "Theme-driven alert red, as every problem line; no colour of its own."),
@@ -214,6 +220,9 @@ PLACES = {
     B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
                               "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
+    B + "showroom_looks.py": row("Task 0643: the exhibition stand's logo picture and looks", "n/a", "no", OUT_, "Render content."),
+    "fresing_render/core/ocean_floor.py": row("Task 0805: the ocean floors' ground colours and the light at a depth", "n/a", "no",
+        OUT_, "Render content."),
     B + "flex.py": row("Hose/cable looks (one hex string)", "n/a", "no", OUT_, "Render content (model colour)."),
     B + "demo.py": row("Demo project maker (a hex string / colour constant)", "n/a", "no", OUT_, "Model/render content."),
     B + "material_sheet.py": row("Material sheet picture generator (a hex string)", "n/a", "no", OUT_, "Pictures of looks; own colours."),
@@ -232,6 +241,7 @@ PLACES = {
         "Render pictures for a document, not a UI colour."),
     K + "web3d_env.py": row("Web page reader (headless browser) colour constant", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d.py": row("Web 3D export: bakes, glTF colours", "n/a", "no", OUT_, "Web 3D page."),
+    B + "web3d_size.py": row("Web 3D export: looks baked at their own size", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_env.py": row("Web page environment", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_film.py": row("Web 3D film", "n/a", "no", OUT_, "Web 3D page."),
     B + "video.py": row("Video strips: labels, cards, text strips and image pixels for the render", "n/a", "no", OUT_, "Videos: brand look."),
@@ -246,6 +256,11 @@ PLACES = {
     "fresing_render/pccheck/runner.py": row("PC check runner (pixels of pictures)", "n/a", "no", OUT_, "Test content."),
     "fresing_render/pccheck/orbit_child.py": row("Stress orbit: reads ONE framebuffer pixel (fb.read_color, l.87) only to make the card finish drawing; plain bpy/gpu",
         "n/a", "no", FINE, "The pixel's value is never judged: not theme dependent."),
+    "fresing_render/blender/moving_water_gpu.py": row("Task 0862a: numbers worked out by compute shaders (water); nothing is drawn",
+                                                       "n/a", "no", OUT_,
+                                                       "numbers, no colour of the app's own"),
+    "fresing_render/blender/quick_look.py": row("Quick look's pictures, read back from the 3D view", "n/a", "no", OUT_,
+                                                "The film's own picture: no colour of the app's own."),
     "fresing_render/pccheck/stress_scene.py": row("Stress scene part colours (STEEL, GREY ... RED)", "n/a", "no", OUT_, "Model colours."),
     "fresing_render/pccheck/stress_ship.py": row("Stress ship part colours (HULL, WHITE, WOOD, RUBBER)", "n/a", "no", OUT_, "Model colours."),
     "fresing_render/pccheck/heavy_welds.py": row("Heavy welds scene colours", "n/a", "no", OUT_, "Model colours."),
@@ -264,11 +279,17 @@ PLACES = {
     B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
         "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
         ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
+    B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
+        "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
+        "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),
+    B + "name_sheet.py": row("The names on the time line's bars, drawn from one white sheet (task 0856c)", "on the time line", "no",
+        FINE, "Takes its colour from the caller (anim_bars.ink)."),
     B + "anim_bars.py": row("Step bars on the time line: GREY (0.52,0.52,0.52,0.50) l.33, selected = app base 0.70 (l.217-220), "
         "hover outline white 0.9 (l.265), handles white 0.55 / 0.30 (l.262), names white 0.95 (l.292), hint 0.85 grey (l.307)",
         "on the time line", "yes", ASKS,
         "Task 0549a P3: asks ui_colours (Dark unchanged). Was: Half see-through grey bars come out light on a light time line and the white names on them fail; the hint has no "
-        "backing. Text / handles / outline from the ground (dark on light), bars on the time line's own grey."),
+        "backing. Text / handles / outline from the ground (dark on light), bars on the time line's own grey. Task 0856c: "
+        "States' track colours asked with pick(ground, TRACK_DARK, TRACK_LIGHT)."),
     B + "lead_strip.py": row("Lead motion bars in Edit lead motions… (0572c): bars grey 0.40 / 0.50, picked = app base, "
         "red when two fight; on the ground: hint / scale text 0.80 / 0.75, outline white 0.35, pauses white 0.05",
         "on the Text editor's ground", "no", ASKS,
@@ -283,6 +304,8 @@ PLACES = {
         "no", FINE, "Task 0611: Blender's theme colours only."),
     B + "multi_window.py": row("Multi-crane lift window's ghost of the load at the pose handle: see-through blue (0.35, 0.75, "
         "1.0, 0.35)", "on the 3D view", "no", FINE, "Task 0611: a see-through shape in the scene, read on any ground."),
+    B + "ship.py": row("Reads the logo picture's see-through border (pixels, task 0837b); draws nothing", "none", "no", FINE,
+        "The logo is a picture on the ship in the 3D scene, the user's own file."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",
@@ -383,6 +406,10 @@ PLACES = {
     B + "maker_roads_view.py": row("A road's points in the 3D view: middle line and light form blue (red where it cannot be), "
         "points blue / yellow (pinned) / orange (under the mouse), each over a dark one", "on the 3D view", "no", FINE,
         "Every line and point carries its own dark under-line: readable on a light 3D view too."),
+    B + "maker_roads.py": row("The lines, cycle paths, setts, verges of roads and junctions (materials' colours)", "n/a", "no", OUT_,
+        "Task 0629d: render content."),
+    K + "road_look.py": row("Road signs, bollards, lamps and flower beds of a junction (their colours in the render)", "n/a", "no",
+        OUT_, "Task 0629d: render content."),
     B + "ops_maker_roads.py": row("The roads on the Map picture: a colour per kind of road, dark edges", "on the 3D view",
         "no", FINE, "A map's legend colours over the map's own picture (content)."),
     B + "ui_maker_site.py": row("The problem row in the theme's alert red", "panel", "yes", FINE, "The theme's own colour."),
@@ -392,8 +419,8 @@ PLACES = {
 ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
-    "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
+    "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_track_ride ui_vehicle_rig ui_video "
+    "ui_drive ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_maker_mezz ui_own_gear ui_screens ui_maker_water ui_maker_roads "
     "steps/cylinder steps/mechanism ops_screen_steps "
     "ops_lay_window ui_lay_window").split()]   # task 0585g: their step boxes moved out of ui_motion
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
@@ -412,7 +439,9 @@ OUT_OF_SCOPE = [
     ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
      "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
+    ("fresing_render/core/lamps.py", "the colours of vehicles' and ships' lamps (linear): render colours"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
+    ("fresing_render/core/workshop_sets.py", "the workshop maker's sets of looks (hex): render colours"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),
     ("fresing_render/core/colour_words.py", "colour words -> hex for sorting rules"),

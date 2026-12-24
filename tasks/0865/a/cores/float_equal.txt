@@ -1,0 +1,10 @@
+wave 60.0 m: row against more: place off [0.203 0.132 0.013] m of [1.38 0.93 1.2 ], angles off [0.08 0.06 0.09] deg of [ 9.1  8.3 13.5]
+wave 15.0 m: row against more: place off [0.204 0.095 0.011] m of [0.7  0.55 0.27], angles off [0.19 0.28 2.2 ] deg of [ 7.7  9.4 18.5]
+current [-0.771  0.919] body goes [-0.767  0.909]
+fps 24.0: against 60 fps after 10/20/30 s: [np.float64(0.007), np.float64(0.018), np.float64(0.025)] same twice True
+fps 25.0: against 60 fps after 10/20/30 s: [np.float64(0.008), np.float64(0.021), np.float64(0.03)] same twice True
+fps 30.0: against 60 fps after 10/20/30 s: [np.float64(0.0), np.float64(0.0), np.float64(0.0)] same twice True
+fps 50.0: against 60 fps after 10/20/30 s: [np.float64(0.016), np.float64(0.042), np.float64(0.061)] same twice True
+fps 12.0: against 60 fps after 10/20/30 s: [np.float64(0.0), np.float64(0.0), np.float64(0.0)] same twice True
+release index place at 3.0 s [4.5 0.  2.5] 0.2 s later [ 4.8   -0.     2.204] free fall gives [4.8   0.    2.204] end [11.19 -0.   -0.17]
+release mask place at 3.0 s [4.5 0.  2.5] 0.2 s later [ 4.8   -0.     2.204] free fall gives [4.8   0.    2.204] end [11.19 -0.   -0.17]

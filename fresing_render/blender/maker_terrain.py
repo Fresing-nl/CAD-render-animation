@@ -4,7 +4,9 @@ live in ``core/terrain.py`` (``tasks/0627/TERRAIN-API.md``); this file makes the
 **Tiles.** One object per tile ("FR terrain 3,-2", tag ``TAG`` = (tx, ty)), standing at its tile's corner (its mesh's
 points are relative to it: 32-bit numbers stay good far from the origin). The mesh holds the heights as drawn, the
 ``custom_normal`` from the dense array (a border's normals are its neighbour's, bit for bit: no seams), the shares as
-drawn ``fr_tw0`` / ``fr_tw1`` (FLOAT_COLOR, slots 0–3 / 4–7: the material reads them) and the user's work for undo:
+drawn ``fr_tw0`` / ``fr_tw1`` (FLOAT_COLOR, slots 0–3 / 4–7: the plants read them), the **levels** ``fr_tz0`` /
+``fr_tz1`` the material mixes the grounds by (task 0800, ``core/ground_looks.levels``: the shares spread a little past
+the painted line; a neighbour tile's follow when the paint near their border changed) and the user's work for undo:
 ``fr_tb`` (base), ``fr_tp0`` / ``fr_tp1`` (the painted shares), ``fr_tc_<name>`` (channels). All tiles are made in a
 new collection (tag ``COLL_TAG``) that is linked into the scene ONCE at the end (0551c: one relations change). A brush
 rewrites only its dirty tiles **in place** (``foreach_set``, same point count): no new objects, no relations change
@@ -33,6 +35,7 @@ from __future__ import annotations
 import json
 import math
 import time
+import zlib
 
 import bpy
 import numpy as np
@@ -42,6 +45,7 @@ from ..core import ground_looks as G
 from ..core import terrain as T
 from ..core import water as _water  # noqa: F401 – task 0631b: its stamp kinds known before a store is read
 from ..core import workshop_site as _site  # noqa: F401 – task 0630b: the buildings' and yards' stamps too
+from . import ground_view
 
 COLL = "FR terrain"
 TAG = "fr_terrain_tile"          # on each tile: (tx, ty)
@@ -50,6 +54,10 @@ META = "fr_terrain_meta"         # on the collection: the settings (``to_data``'
 STORE = "fr_terrain_store"       # on the collection, only in a saved file: ``T.store_text``
 BOXES = "fr_terrain_boxes"       # on the collection: {model root's name: [local min, local max]} of the last measure
 MAT = "FR terrain"
+LEVELS = ("fr_tz0", "fr_tz1")    # task 0800: ``ground_looks.LEVELS``
+TINT = "fr_tt"                   # … and ``ground_looks.TINT``: what the colours are multiplied by at a point
+VARY = "fr_tv"                   # … and ``ground_looks.VARY``: worn, damp, stony, bare places (a tile's never change)
+MATS = 2 * T.SLOTS               # a tile's materials: per slot the mixing one in its colour, then per slot its ground alone
 PREFIX = "FR terrain "
 PAD = "pad"
 TILE_POINTS = (T.TILE + 1) ** 2
@@ -134,14 +142,103 @@ def _attr(me, name: str, kind: str):
     return a
 
 
+def _arrays(t: T.Terrain, tx: int, ty: int) -> dict:
+    """``Terrain.tile_arrays`` and the levels ``z0`` / ``z1`` the picture mixes the grounds by (task 0800)."""
+    arr = t.tile_arrays(tx, ty)
+    arr.update(_level_arrays(t, tx, ty))
+    return arr
+
+
+def _points_xy(t: T.Terrain, tx: int, ty: int) -> tuple:
+    """The world x and y of a tile's points (rows, columns)."""
+    rows, cols = t.tile_window(tx, ty)
+    ys, xs = np.mgrid[rows, cols]
+    return t.origin[0] + xs * t.step, t.origin[1] + ys * t.step
+
+
+def _places(t: T.Terrain, tx: int, ty: int) -> tuple:
+    """A tile's ``vary`` and ``border`` noise, kept on the terrain: they come from its place in the world alone, and a
+    stroke has no time for them."""
+    kept = t.__dict__.setdefault("_fr_places", {})
+    x, y = _points_xy(t, tx, ty)
+    key = (float(x[0, 0]), float(y[0, 0]), x.shape, t.step)
+    if key not in kept:
+        kept[key] = (G.vary(x, y), G.border(x, y))
+    return kept[key]
+
+
+def _level_arrays(t: T.Terrain, tx: int, ty: int) -> dict:
+    """What the picture mixes the grounds by at a tile's points: ``z0`` / ``z1`` = the slots' bases, ``tt`` = the tints, and
+    ``one`` = the points that hold one ground alone."""
+    kinds = [s.kind for s in t.slots]
+    places, noise = _places(t, tx, ty)
+    L = G.levels(t.shares, t.tile_window(tx, ty), kinds, t.step, noise=noise)
+    Z = G.bases(L, kinds).reshape(T.SLOTS, -1).T
+    return {"z0": np.ascontiguousarray(Z[:, :4]), "z1": np.ascontiguousarray(Z[:, 4:]),
+            "tt": G.tints(L, kinds, places).reshape(-1, 4), "one": G.alone(L).reshape(-1)}
+
+
+_DRAWN = (("z0", LEVELS[0]), ("z1", LEVELS[1]), ("tt", TINT))
+
+
+def _write_levels(me, t: T.Terrain, tx: int, ty: int) -> bool:
+    """A tile's levels (and its faces' materials) written again when they are not the ones it has; True when written."""
+    arr = _level_arrays(t, tx, ty)
+    same = True
+    for key, name in _DRAWN:
+        a = me.attributes.get(name)
+        if a is None or len(a.data) != len(arr[key]):
+            same = False
+            break
+        have = np.empty(arr[key].size, np.float32)
+        a.data.foreach_get("color", have)
+        same = same and np.array_equal(have, arr[key].reshape(-1))
+    if same:
+        return False
+    for key, name in _DRAWN:
+        _attr(me, name, "FLOAT_COLOR").data.foreach_set("color", arr[key].reshape(-1))
+    win = t.tile_window(tx, ty)
+    S = t.shares[:, win[0], win[1]].reshape(T.SLOTS, -1).T
+    _face_slots(me, {"w0": S[:, :4], "w1": S[:, 4:], **arr})
+    me.update()
+    return True
+
+
+def _sides(t: T.Terrain, tx: int, ty: int) -> tuple:
+    """A fingerprint of the drawn shares along each side of a tile (west, east, south, north), as wide as a
+    neighbour's levels look over the border."""
+    n = G.reach_points(t.step) + 1
+    w = t.shares[(slice(None), *t.tile_window(tx, ty))]
+    return tuple(zlib.crc32(a.tobytes()) for a in (w[:, :, :n], w[:, :, -n:], w[:, :n], w[:, -n:]))
+
+
+def _neighbours(t: T.Terrain, ids) -> set:
+    """The tiles beside ``ids`` whose levels may have changed with them (their paint near the border did)."""
+    kept = t.__dict__.setdefault("_fr_sides", {})
+    out = set()
+    for tid in ids:
+        now, was = _sides(t, *tid), kept.get(tid)
+        kept[tid] = now
+        w, e, s, n = (was is None or a != b for a, b in zip(now, was or now))
+        for dx, dy, yes in ((-1, 0, w), (1, 0, e), (0, -1, s), (0, 1, n), (-1, -1, w or s), (1, -1, e or s),
+                            (-1, 1, w or n), (1, 1, e or n)):
+            if yes:
+                out.add((tid[0] + dx, tid[1] + dy))
+    return out - set(ids)
+
+
 def _write_attrs(me, arr: dict) -> None:
     _attr(me, "custom_normal", "FLOAT_VECTOR").data.foreach_set("vector", arr["normal"].reshape(-1))
     _attr(me, "fr_tb", "FLOAT").data.foreach_set("value", np.ascontiguousarray(arr["base"], np.float32))
-    for key, name in (("w0", "fr_tw0"), ("w1", "fr_tw1"), ("p0", "fr_tp0"), ("p1", "fr_tp1")):
+    for key, name in (("w0", "fr_tw0"), ("w1", "fr_tw1"), ("p0", "fr_tp0"), ("p1", "fr_tp1"), *_DRAWN):
         _attr(me, name, "FLOAT_COLOR").data.foreach_set("color", np.ascontiguousarray(arr[key], np.float32).reshape(-1))
     for key, a in arr.items():
         if key.startswith("c_"):
             _attr(me, "fr_tc_" + key[2:], "FLOAT").data.foreach_set("value", np.ascontiguousarray(a, np.float32))
+
+
+def _write_vary(me, v) -> None:
+    _attr(me, VARY, "FLOAT_COLOR").data.foreach_set("color", np.ascontiguousarray(v, np.float32).reshape(-1))
 
 
 def _fill(me, arr: dict) -> None:
@@ -154,6 +251,8 @@ def _fill(me, arr: dict) -> None:
     me.polygons.add(len(f) // 4)
     me.polygons.foreach_set("loop_start", _FACES["s"])
     me.update(calc_edges=True)
+    co = np.asarray(arr["co"], float).reshape(-1, 3)
+    _write_vary(me, G.vary(co[:, 0] + arr["corner"][0], co[:, 1] + arr["corner"][1]))
     _write_attrs(me, arr)
     _face_slots(me, arr)
 
@@ -193,8 +292,8 @@ class _Blank:
             self.me = None
 
 
-def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mats, blank: _Blank | None = None):
-    arr = t.tile_arrays(tx, ty)
+def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mats, blank: _Blank | None = None, view=None):
+    arr = _arrays(t, tx, ty)
     name = tile_name(tx, ty)
     own = blank is None
     blank = blank or _Blank(mats)
@@ -206,6 +305,8 @@ def _new_tile(coll, t: T.Terrain, tx: int, ty: int, mats, blank: _Blank | None =
     ob.location = (arr["corner"][0], arr["corner"][1], 0.0)
     ob[TAG] = (tx, ty)
     ob.hide_select = True
+    if view is not None:
+        ground_view.give(ob, view)
     coll.objects.link(ob)
     return ob
 
@@ -231,7 +332,7 @@ def _read_tile(ob, channels) -> tuple:
 
 def _material(coll, t: T.Terrain, new: bool = True):
     """The terrain's materials (the ones on its tiles; new ones when none), brought up to the slots' looks: a list of
-    ``T.SLOTS`` – the first is THE terrain material, the others its copies for the solid view (``_show_mats``)."""
+    ``MATS`` – the first is THE terrain material, the others are in ``_show_mats``."""
     from . import ground_looks
     have = None
     for ob in coll.objects:
@@ -245,36 +346,44 @@ def _material(coll, t: T.Terrain, new: bool = True):
 SHOW = "fr_terrain_show"         # task 0701: on the terrain material's copies: the slot whose colour it shows
 
 
+def _pieces(coll, t: T.Terrain) -> None:
+    """Task 0800: the terrain has its (empty) object for the small things near the camera. Only with a change the user
+    makes – never in a read (CLAUDE.md 8, task 0682)."""
+    from . import ground_pieces
+    scene = next((sc for sc in bpy.data.scenes if collection(sc) == coll), None)
+    if scene is not None:
+        ground_pieces.give(scene, t, coll)
+
+
 def _show_mats(t: T.Terrain, mat, have: list, new: bool = True) -> list:
     """Task 0701 (0665 row 19: painted ground showed only in the Map view): the solid view draws each face in its
     material's own colour, so each slot has a material whose solid-view colour is its swatch – slot 0 the terrain's
     material, slots 1 … 7 copies of it that render exactly the same (the same nodes, made again with it) – and each
-    face is given the slot that has most of it (``_face_slots``). ``new`` False (a read after a load or an undo):
-    no new material is made – that comes only with a change the user makes (CLAUDE.md 8, task 0682: a datablock made
-    after the last undo step)."""
+    face is given the slot that has most of it (``_face_slots``). Task 0800: then one per slot with its ground alone,
+    for the faces no other ground comes near: they cost one look instead of eight. ``new`` False (a read after a load
+    or an undo): no new material is made – that comes only with a change the user makes (CLAUDE.md 8, task 0682: a
+    datablock made after the last undo step)."""
     from . import ground_looks
-    from .ground_looks import app_look
     out = [mat]
     try:
-        for k in range(1, T.SLOTS):
+        for k in range(1, MATS):
             c = have[k] if k < len(have) and have[k] is not None and have[k].get(SHOW) == k else None
+            alone = k - T.SLOTS if k >= T.SLOTS else None
             if c is None and not new:
-                return [mat]
+                break
             if c is None:
-                c = mat.copy()
-                c.name = f"{MAT} · {k + 1}"
+                c = mat.copy() if alone is None else bpy.data.materials.new(MAT)
+                c.name = f"{MAT} · {k + 1}" if alone is None else f"{MAT} · {alone + 1} alone"
                 c[SHOW] = k
-            else:
-                ground_looks.material(t, c)              # (made again in place only when the looks changed)
+            ground_looks.material(t, c, alone=alone, like=mat)     # (made again in place only when the looks changed)
             out.append(c)
         for k, m in enumerate(out):
-            sl = t.slots[k]
-            want = (*G.swatch(app_look(sl.look, sl.kind)), 1.0)
+            want = (*_colour(t.slots[k % T.SLOTS]), 1.0)
             if any(abs(a - b) > 1e-6 for a, b in zip(m.diffuse_color, want)):
                 m.diffuse_color = want
     except (AttributeError, RuntimeError):           # "Writing to ID classes in this context is not allowed" (read
-        return list(have) if len(have) == T.SLOTS else [mat]     # while the page draws): the next change makes them
-    return out
+        return list(have) if len(have) in (T.SLOTS, MATS) else [mat]     # while the page draws): the next change
+    return out                                                           # makes them
 
 
 def _give_mats(me, mats: list) -> None:
@@ -297,12 +406,19 @@ def _give_mats_now(me, mats: list) -> None:
 
 
 def _face_slots(me, arr: dict) -> None:
-    """Each quad's material = the slot with the largest share at its four corners (as drawn: ``w0`` / ``w1``)."""
+    """Each quad's material = the slot with the largest share at its four corners (as drawn: ``w0`` / ``w1``) – its
+    ground alone where all four hold no other (``one``), else the one that mixes."""
     if len(me.materials) < 2:
         return
     f = _faces()
     S = np.concatenate([np.asarray(arr["w0"], np.float32), np.asarray(arr["w1"], np.float32)], 1)
     idx = S[f].reshape(-1, 4, S.shape[1]).sum(1).argmax(1).astype(np.int32)
+    if len(me.materials) >= MATS:
+        # its ground alone where all four corners hold that one and no other (not by the paint: next to a border it can be
+        # the other ground that is left there)
+        who = np.concatenate([arr["z0"], arr["z1"]], 1).argmax(1).astype(np.int32)[f].reshape(-1, 4)
+        one = arr["one"][f].reshape(-1, 4).all(1) & (who == who[:, :1]).all(1)
+        idx[one] = who[one, 0] + T.SLOTS
     np.minimum(idx, len(me.materials) - 1, out=idx)
     me.polygons.foreach_set("material_index", idx)
 
@@ -323,12 +439,13 @@ def _sync_tiles(coll, t: T.Terrain, new: bool = True) -> int:
     does not have removed. Returns how many objects were made."""
     mats = _material(coll, t, new)
     have = _tile_map(coll)
+    view = ground_view.group_of(have.values())
     made = 0
     blank = _Blank(mats)
     for tx, ty in t.tile_ids():
         ob = have.pop((tx, ty), None)
         if ob is None:
-            _new_tile(coll, t, tx, ty, mats, blank)
+            _new_tile(coll, t, tx, ty, mats, blank, view)
             made += 1
             _FILLED.append((tx, ty))
         else:
@@ -336,14 +453,25 @@ def _sync_tiles(coll, t: T.Terrain, new: bool = True) -> int:
             _give_mats(ob.data, mats)
             if not _full(ob):
                 ob.data.clear_geometry()
-                _fill(ob.data, t.tile_arrays(tx, ty))
+                _fill(ob.data, _arrays(t, tx, ty))
                 _FILLED.append((tx, ty))
-            elif fewer:                                  # (a terrain made before 0701: its faces get their slots)
-                _face_slots(ob.data, t.tile_arrays(tx, ty))
+            elif fewer or ob.data.attributes.get(VARY) is None:     # (a terrain made before 0701 / 0800: its
+                _write_old(ob.data, t, tx, ty)                           # faces get their slots, its points their levels)
     blank.done()
     if have:
         _remove_objects(list(have.values()))
+    if new:
+        _pieces(coll, t)
     return made
+
+
+def _write_old(me, t: T.Terrain, tx: int, ty: int) -> None:
+    try:
+        _write_vary(me, G.vary(*_points_xy(t, tx, ty)))
+        if not _write_levels(me, t, tx, ty):
+            _face_slots(me, _arrays(t, tx, ty))
+    except (AttributeError, RuntimeError):           # (a read while the page draws: the next change writes them)
+        pass
 
 
 def _remove_objects(obs) -> None:
@@ -473,6 +601,17 @@ def _flush(scene) -> None:
         _after(scene, ids)
 
 
+def _new_grounds(coll, t: T.Terrain, ids) -> None:
+    """Task 0800: a ground painted for the first time joins the ones the material mixes."""
+    from . import ground_looks
+    before = len(ground_looks.used(t))
+    for tid in ids:
+        if len(ground_looks.used(t, t.tile_window(*tid))) == T.SLOTS:
+            break
+    if len(ground_looks.used(t)) > before:
+        _material(coll, t)
+
+
 def update(scene) -> int:
     """Write the terrain's dirty tiles in place, call the ``AFTER_UPDATE`` hooks with them; returns how many."""
     t = current(scene)
@@ -481,18 +620,24 @@ def update(scene) -> int:
     ids = t.take_dirty()
     if not ids:
         return 0
-    have = _tile_map(collection(scene))
+    coll = collection(scene)
+    have = _tile_map(coll)
     done = []
+    _new_grounds(coll, t, ids)
     for tid in ids:
         ob = have.get(tid)
         if ob is None:
             continue
         if _full(ob):
-            _write(ob.data, t.tile_arrays(*tid))
+            _write(ob.data, _arrays(t, *tid))
         else:
             ob.data.clear_geometry()
-            _fill(ob.data, t.tile_arrays(*tid))
+            _fill(ob.data, _arrays(t, *tid))
         done.append(tid)
+    for tid in _neighbours(t, done):                 # task 0800: their borders look over into the changed paint
+        ob = have.get(tid)
+        if _full(ob):
+            _write_levels(ob.data, t, *tid)
     _after(scene, done)
     return len(done)
 
@@ -637,12 +782,14 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     _put_meta(coll, t)
     from . import ground_looks
     mats = _show_mats(t, ground_looks.material(t), [])
+    view = ground_view.group(t)
     blank = _Blank(mats)
     for tx, ty in t.tile_ids():
-        _new_tile(coll, t, tx, ty, mats, blank)
+        _new_tile(coll, t, tx, ty, mats, blank, view)
     blank.done()
     t.take_dirty()
     scene.collection.children.link(coll)
+    _pieces(coll, t)
     _CACHE[_key(scene, coll)] = t
     _REFUSED.pop(_key(scene, coll), None)
     TIMES["make_core"] = t1 - t0
@@ -674,14 +821,21 @@ def remove(scene, put_back: bool = True) -> bool:
         SAID["remove"] = give_back_the_floor(scene)
     obs = [ob for ob in coll.objects if ob.get(TAG) is not None]
     mats = {m for ob in obs if ob.data is not None for m in ob.data.materials if m is not None}
+    from . import ground_looks, ground_pieces
+    ground_pieces.remove(scene)
+    view = ground_view.group_of(obs)
     _CACHE.pop(_key(scene, coll), None)
     _REFUSED.pop(_key(scene, coll), None)
     if obs:
         _remove_objects(obs)
     bpy.data.collections.remove(coll)
     gone = [m for m in mats if m.users == 0]
+    trees = {ground_looks.mixer(m) for m in gone} | {view}       # task 0800: the mixing group, the solid view's
     if gone:
         bpy.data.batch_remove(gone)
+    for ng in trees - {None}:
+        if ng.users == 0:
+            bpy.data.node_groups.remove(ng)
     _after(scene, [])
     return True
 
@@ -800,11 +954,21 @@ def set_look(scene, i: int, look: str) -> bool:
 def _slots_changed(scene, t: T.Terrain) -> None:
     coll = collection(scene)
     mats = _material(coll, t)
-    for ob in coll.objects:                              # (a terrain made before 0701 gets its solid-view slots)
-        if ob.get(TAG) is not None and ob.data is not None and len(ob.data.materials) < len(mats):
+    obs = tiles(scene)
+    view = ground_view.group(t, ground_view.group_of(obs))
+    for ob in obs:                                       # (a terrain made before 0800 gets its solid view)
+        ground_view.give(ob, view)
+    for ob in coll.objects:
+        if ob.get(TAG) is None or ob.data is None:
+            continue
+        fewer = len(ob.data.materials) < len(mats)       # (a terrain made before 0701 / 0800 gets its materials)
+        if fewer:
             _give_mats(ob.data, mats)
-            if _full(ob):
-                _face_slots(ob.data, t.tile_arrays(*tuple(ob[TAG])))
+        if _full(ob):                                    # task 0800: a kind's levels are its own (made ground …)
+            tid = tuple(ob[TAG])
+            if not _write_levels(ob.data, t, *tid) and fewer:
+                _face_slots(ob.data, _arrays(t, *tid))
+    _pieces(coll, t)
     _put_meta(coll, t)
     _after(scene, t.tile_ids())
 
@@ -873,11 +1037,14 @@ def photo_keys(scene) -> set:
 def slot_colour(scene, i: int) -> tuple:
     """Slot ``i``'s swatch colour (linear RGB) – its look's."""
     t = current(scene)
-    s = (t.slots if t is not None else T.default_slots())[int(i)]
+    return _colour((t.slots if t is not None else T.default_slots())[int(i)], scene)
+
+
+def _colour(s, scene=None) -> tuple:
     from ..core import ground_photo as GP
     if GP.is_photo(s.look):
         from . import ground_photo
-        sw = ground_photo.swatch(scene, s.look)
+        sw = ground_photo.swatch(scene or bpy.context.scene, s.look)
         if sw is not None:
             return sw
     from .ground_looks import app_look
@@ -1162,10 +1329,12 @@ def refill_empty():
 @persistent
 def load_post(*_args) -> None:
     """Every scene's terrain read from its store (the tiles are empty in the file) and its tiles made."""
+    from . import ground_looks
     t0 = time.perf_counter()
     forget()
     _REFUSED.clear()
     _EMPTIED.clear()
+    ground_looks.fresh_paths()                   # task 0800: the app's ground pictures are not packed in a project
     for sc, coll in _terrains():
         t = current(sc)
         if t is not None and STORE in coll:
@@ -1186,6 +1355,8 @@ _HANDLERS = (("save_pre", save_pre), ("save_post", save_post), ("load_post", loa
 
 
 def register():
+    from . import ground_pieces
+    ground_pieces.register()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
@@ -1193,6 +1364,8 @@ def register():
 
 
 def unregister():
+    from . import ground_pieces
+    ground_pieces.unregister()
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name)
         while fn in lst:

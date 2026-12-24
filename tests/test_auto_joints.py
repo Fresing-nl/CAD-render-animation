@@ -286,6 +286,54 @@ def made():
     return out
 
 
+@pytest.fixture(scope="module")
+def drawn(tmp_path_factory):
+    """The test mill and the slider-crank as the import reads them (review 0829c, finding 24)."""
+    pytest.importorskip("OCP")
+    from test_auto_joints_score import _quiet_import
+    data = os.path.join(os.path.dirname(__file__), "data")
+    out = {}
+    for model in ("mill", "linkage_a", "5axis"):
+        folder = str(tmp_path_factory.mktemp(model))
+        _quiet_import(os.path.join(data, f"test_{model}.step"), folder, "draft")
+        out[model] = AC.from_cache(folder)
+    return out
+
+
+@pytest.mark.parametrize("model, metres, degrees", [
+    ("mill", (0, 2, 5, 10, 30, 50), (0,)), ("5axis", (5, 30), (0,)), ("linkage_a", (0, 5), (0, 10, 33, 45, 60, 90))])
+def test_the_same_joints_wherever_the_places_are_rounded(drawn, model, metres, degrees):
+    """The finder itself, on places as Blender keeps them (32-bit numbers): before, the mill's fixed way covers joined the
+    Y slide at 5 m, and the slider-crank lost 2 of its joints at 10°."""
+    parts = drawn[model]
+
+    def says(f):
+        return [(p.id, p.kind, p.moving, p.against, p.doubts) for p in f.proposals]
+    base = says(AJ.find(parts))
+    for x in metres:
+        for a in degrees:
+            M = turn((0, 0, 1), a)
+            M[:3, 3] = (x, 0.66 * x, 0.0)
+            f = AJ.find([AC.Part(p.key, p.name, p.shape, (M @ p.matrix).astype(np.float32).astype(float)) for p in parts])
+            assert says(f) == base, (x, a)
+
+
+def test_placed_carries_an_answer_along(made):
+    """An answer found in the model's own coordinates, put where the model stands = one found there."""
+    M = turn((1, 1, 2), 33)
+    M[:3, 3] = (2.5, -40.0, 7.0)
+    f = made["cylinder_a"]
+    g = AJ.placed(f, M)
+    for p, q in zip(f.proposals, g.proposals):
+        assert np.allclose(M[:3, :3] @ p.origin + M[:3, 3], q.origin) and np.allclose(M[:3, :3] @ p.direction, q.direction)
+        assert (p.id, p.moving, p.against, p.why) == (q.id, q.moving, q.against, q.why)
+        if p.cylinder is not None:
+            for a, b in ((p.cylinder.barrel_pin, q.cylinder.barrel_pin), (p.cylinder.rod_pin, q.cylinder.rod_pin)):
+                assert np.allclose(M[:3, :3] @ a[0] + M[:3, 3], b[0]) and np.allclose(M[:3, :3] @ a[1], b[1])
+    assert np.allclose(M @ f.parts[3].matrix, g.parts[3].matrix)
+    assert np.allclose(M[:3, :3] @ f.contacts[0].point + M[:3, 3], g.contacts[0].point)
+
+
 def _check_order(f: AJ.Finding):
     ids = [p.id for p in f.proposals]
     assert len(set(ids)) == len(ids)

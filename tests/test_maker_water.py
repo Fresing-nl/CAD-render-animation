@@ -221,41 +221,31 @@ def test_the_tiles_wet_band():
     assert 0 < int(((wet > 0) & (wet < 1)).sum())                        # fading out between
 
 
-def _closures(nt, seen=None) -> int:
-    """Shader (closure) nodes in a tree and the groups it uses."""
-    n = 0
-    for nd in nt.nodes:
-        if nd.bl_idname == "ShaderNodeGroup" and nd.node_tree is not None:
-            n += _closures(nd.node_tree)
-        elif nd.bl_idname.startswith("ShaderNodeBsdf") or nd.bl_idname in ("ShaderNodeMixShader",
-                                                                             "ShaderNodeAddShader",
-                                                                             "ShaderNodeEmission"):
-            n += 1
-    return n
-
-
-def test_the_wet_band_lives_inside_the_look_groups_and_adds_no_closure():
+def test_the_wet_band_is_in_every_ground_of_the_terrains_material():
+    """Task 0800: a shader per painted ground (only the one that shows is worked out), the band in each of them; the plain
+    shader of ground far away never shows where it is wet."""
     from fresing_render.blender import ground_looks as GL
     sc = _scene()
     MT().set_up_test(sc)
-    mat = MT().tiles(sc)[0].data.materials[0]
-    groups = [n.node_tree for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"]
-    assert len(groups) == T.SLOTS and all(g.nodes.get(GL.WET_NODE) is not None for g in groups)
-    before = _closures(mat.node_tree)
-    for g in groups:                                    # a terrain made before 0631b: no band in its groups
-        wet = g.nodes[GL.WET_NODE]
-        for name in [lk.to_node.name for lk in wet.outputs["Fac"].links] + [wet.name]:
-            g.nodes.remove(g.nodes[name])
-    assert all(g.nodes.get(GL.WET_NODE) is None for g in groups)
-    MW().set_up_test(sc)                                # the first water gives them the band
-    assert all(g.nodes.get(GL.WET_NODE) is not None for g in groups)
-    assert _closures(mat.node_tree) == before
-    for g in groups:
-        bsdf = next(n for n in g.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
-        for name in ("Base Color", "Roughness"):
-            src = bsdf.inputs[name].links[0].from_node
-            assert src.bl_idname == "ShaderNodeMix" and src.inputs["Factor"].links[0].from_node.name == GL.WET_NODE
-    assert GL.wet_band(groups[0]) is False                 # once per group
+    MW().set_up_test(sc)
+    mats = list(MT().tiles(sc)[0].data.materials)
+    trees = {n.node_tree for m in mats for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeGroup"}
+    mix = GL.mixer(mats[0])
+    inside = [n.node_tree for n in mix.nodes if n.bl_idname == "ShaderNodeGroup" and GL.NEAR_KEY in n.node_tree]
+    assert mix in trees and len(inside) >= 2 and len(set(inside)) == 1        # one shader, used by every ground
+    trees |= set(inside)
+    # no Principled BSDF: Cycles counts all its parts for every ground (eight grounds: 106 of 64)
+    shaders = [n for n in inside[0].nodes if n.bl_idname.startswith("ShaderNodeBsdf")]
+    assert not [n for tree in trees for n in tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled"]
+    assert len(shaders) == 3 and 8 * len(shaders) + 2 < 64
+    wet = [n.inputs[i].links[0].from_node for n in shaders for i in ("Color", "Roughness")
+           if n.inputs[i].is_linked and n.inputs[i].links[0].from_node.bl_idname == "ShaderNodeMix"]
+    assert len(wet) == 2                                                      # the dark soil and the smooth film
+    for src in wet:
+        fac = next(i for i in src.inputs if i.name == "Factor" and i.is_linked).links[0].from_node
+        assert fac.name == GL.WET_NODE
+    dist = next(t for t in trees if t.get(GL.DIST_KEY))
+    assert any(n.name == GL.WET_NODE for n in dist.nodes)
 
 
 def test_the_seas_shore_wets_up_to_its_run_up():

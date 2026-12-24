@@ -117,7 +117,8 @@ def set_slider(sc, name, pct: float) -> None:
 def gear(sc) -> list:
     """Every drawn piece of lifting gear and every load box of the scene."""
     keys = ("fr_rigging", "fr_multi_spreader", "fr_load_box")
-    return [o for o in sc.objects if o.type == "MESH" and len(o.data.polygons) and any(k in o for k in keys)]
+    return [o for o in sc.objects if o.type == "MESH" and len(o.data.polygons)
+            and (any(k in o for k in keys) or o.get("fr_multi_gear") == "link")]     # (its legs: lines on the page)
 
 
 def shown_points(ob) -> np.ndarray:

@@ -9,6 +9,8 @@ one orange-peel normal map). All sources go as quads of **one** bake object into
 object over the whole image, so one object is much faster than one per look), each quad a 0.2 m square of the look
 with the source wired into an Emission shader (the normal as n * 0.5 + 0.5). A tile whose values hardly vary becomes
 a factor again; the rest are made seamless and saved as JPG (PNG where the colour has holes).
+A look that repeats at a size of its own (a picture material, the workshop's looks) is baked over that size instead
+(task 0737, ``web3d_size.py``); its pictures carry the size as a texture transform.
 Parts get box-projected UVs in their own axes (``core.web3d.box_uv``), so the texture has the renders' scale and moves
 with the part. Decals are baked one by one on their own UVs.
 
@@ -33,6 +35,7 @@ import mathutils
 import numpy as np
 
 from ..core import web3d as core
+from ..core.picture_file import write_whole
 from ..core import web3d_keys as keys_core
 from ..core import web3d_tubes as tubes_core
 from . import build, decals
@@ -376,7 +379,7 @@ def _value(v):
         return str(v)
 
 
-def _node_text(node) -> str:
+def _node_text(node, memo: dict | None = None) -> str:
     parts = [node.bl_idname]
     for p in node.bl_rna.properties:
         ident = p.identifier
@@ -392,15 +395,23 @@ def _node_text(node) -> str:
                 continue
         parts.append(f"{ident}={_value(v)}")
     if node.type == "GROUP" and node.node_tree is not None:
-        parts.append(f"tree={signature_tree(node.node_tree)}")
+        parts.append(f"tree={signature_tree(node.node_tree, memo)}")
     return "|".join(parts)
 
 
-def signature_tree(nt) -> str:
-    text = ";".join(sorted(_node_text(n) + ">" + ",".join(f"{l.from_node.name}.{l.from_socket.identifier}"
-                                                          for i in n.inputs for l in i.links)
-                           for n in nt.nodes))
-    return hashlib.sha1(text.encode()).hexdigest()[:16]
+def signature_tree(nt, memo: dict | None = None) -> str:
+    """A hash of a node group. ``memo`` (the caller's, as in ``signature``) keeps it: each output of a group node asks
+    again. The links are read once: ``socket.links`` goes over all links of the tree at every call (task 0807d)."""
+    memo = {} if memo is None else memo
+    key = ("tree", nt.name_full)
+    if key in memo:
+        return memo[key]
+    fed: dict = {}
+    for l in nt.links:
+        fed.setdefault(l.to_node.name, []).append(f"{l.to_socket.identifier}<{l.from_node.name}.{l.from_socket.identifier}")
+    text = ";".join(sorted(_node_text(n, memo) + ">" + ",".join(sorted(fed.get(n.name, ()))) for n in nt.nodes))
+    memo[key] = hashlib.sha1(text.encode()).hexdigest()[:16]
+    return memo[key]
 
 
 def signature(sock, memo: dict | None = None) -> str:
@@ -410,7 +421,7 @@ def signature(sock, memo: dict | None = None) -> str:
     if key in memo:
         return memo[key]
     node = sock.node
-    parts = [_node_text(node), "out=" + sock.identifier]
+    parts = [_node_text(node, memo), "out=" + sock.identifier]
     for inp in node.inputs:
         if not inp.enabled and not inp.is_linked:
             continue
@@ -439,10 +450,24 @@ def is_pack_material(mat) -> bool:
         return False
 
 
+def _lamp_level(ob, mat) -> float | None:
+    """Task 0836a: how far a vehicle's lamps with this material are on (None: no lamp)."""
+    if not mat.get("fr_lamp"):
+        return None
+    from . import lamps
+    return lamps.web_level(ob, mat)
+
+
+def look_key(ob, mat) -> str:
+    """The name a material goes by here: a lamp's look also depends on the vehicle's own state."""
+    v = _lamp_level(ob, mat)
+    return mat.name if v is None else f"{mat.name} {v:g}"
+
+
 class Look:
     """One Blender material read for the web: each channel a number or a source to bake."""
 
-    def __init__(self, mat, decal: bool = False):
+    def __init__(self, mat, decal: bool = False, lamp: float | None = None):
         self.mat = mat
         self.decal = decal
         self.own = False                       # task 0161: baked on the part's own UVs (not tiled, not a decal)
@@ -453,23 +478,30 @@ class Look:
         self.src: dict = {}                    # channel -> tile key
         self.extra: dict = {}
         self.file_image = None                 # task 0117: a mesh model's own picture, exported as it is
+        self.tile = None                       # task 0737: a size of its own (core/web3d_size.Tile), not 20 cm
         self.finish = ""                       # task 0274: a finish too fine for a 0.2 m tile goes as its average
         b = self.bsdf
+        if lamp is not None:                   # task 0836a: a lamp glows as far as it is on, and lights nothing
+            from . import lamps
+            n = lamps.web_numbers(mat, lamp)
+            self.extra = {k: n[k] for k in ("emission", "emission_strength") if k in n}
+            self.const = {k: v for k, v in n.items() if k not in self.extra}
+            return
         if b is None:
             c = tuple(mat.diffuse_color) if mat is not None else (0.8, 0.8, 0.8, 1.0)
             self.const = {"color": c[:3], "alpha": c[3], "rough": float(getattr(mat, "roughness", 0.5)),
                           "metal": float(getattr(mat, "metallic", 0.0))}
             return
         memo: dict = {}
+        from . import condition
         for ch, name in SOCKETS.items():
             sock = b.inputs.get(name)
             if sock is None:
                 continue
-            if sock.is_linked:
-                link = sock.links[0]
-                if not link.is_muted:
-                    self.src[ch] = ("decal:" + mat.name if decal else "") + KIND[ch] + ":" + \
-                        signature(link.from_socket, memo)
+            if sock.is_linked and not sock.links[0].is_muted:
+                fed, sock = condition.before(sock)      # task 0848: a worn machine's look without the wear (its own tone
+                if fed is not None:                     # comes from ``web_tone``: a flat tile knows no part)
+                    self.src[ch] = ("decal:" + mat.name if decal else "") + KIND[ch] + ":" + signature(fed, memo)
                     continue
             if ch in ("normal", "coat_normal"):
                 continue
@@ -478,7 +510,10 @@ class Look:
 
         def num(name, default=0.0):
             s = b.inputs.get(name)
-            return float(s.default_value) if s is not None and not s.is_linked else default
+            if s is not None and s.is_linked:
+                fed, s = condition.before(s)
+                return default if fed is not None else float(s.default_value)
+            return float(s.default_value) if s is not None else default
 
         if mat is not None and mat.get("fr_file_material") and "color" in self.src:
             found = _file_picture(b)
@@ -700,6 +735,9 @@ def _bake_material(src_mat, socket_name: str, kind: str, image, flatten: bool = 
     (node name, output identifier) to show instead of a Principled input (task 0369: a heat zone's cover)."""
     m = src_mat.copy()
     m.name = BAKE_NAME
+    if m.get("fr_condition_on"):
+        from . import condition
+        condition.unwire(m)
     nt = m.node_tree
     if source is not None:
         nd = nt.nodes[source[0]]
@@ -906,17 +944,19 @@ class Baker:
         self.ids.append(ob)
         return ob
 
-    def tiles(self, jobs: list, size: int, full: int | None = None) -> dict:
+    def tiles(self, jobs: list, size: int, full: int | None = None, skip=()) -> dict:
         """``jobs``: (key, material, socket name, kind). Bakes them as quads of one object into one atlas.
         Returns key -> (size, size, 4) floats, row 0 at the bottom (Blender's order).
         ``full``: a quick look at ``size`` px for a bake of ``full`` px: colours and numbers over the whole tile,
-        normals over a patch at the full bake's pixel size (a bump's strength depends on the pixel size)."""
+        normals over a patch at the full bake's pixel size (a bump's strength depends on the pixel size).
+        ``skip``: keys baked elsewhere (task 0737): their place stays empty, so the others come out as ever."""
         n = len(jobs)
         cols = math.ceil(math.sqrt(n))
         rows = math.ceil(n / cols)
         img = self._image(cols * size, rows * size)
         verts, faces = [], []
-        for k in range(n):
+        drawn = [k for k in range(n) if jobs[k][0] not in skip]
+        for k in drawn:
             x = (k % 8) * 0.5
             y = (k // 8) * 0.5
             o = len(verts)
@@ -928,22 +968,24 @@ class Baker:
         me.from_pydata(verts, [], faces)
         uv = me.uv_layers.new(name="atlas")
         corners = [(0, 0), (1, 0), (1, 1), (0, 1)]
-        for k, poly in enumerate(me.polygons):
+        for k, poly in zip(drawn, me.polygons):
             i, j = k % cols, k // cols
             for li, (a, b) in zip(poly.loop_indices, corners):
                 uv.data[li].uv = ((i + a) / cols, (j + b) / rows)
-        for k, (key, mat, sock, kind) in enumerate(jobs):
+        for at, k in enumerate(drawn):
+            _key, mat, sock, kind = jobs[k]
             bm = _bake_material(mat, sock, kind, img)
             self.ids.append(bm)
             me.materials.append(bm)
-            me.polygons[k].material_index = k
+            me.polygons[at].material_index = at
         ob = self._object(me)
         self._run(ob)
         px = np.empty(cols * size * rows * size * 4, np.float32)
         img.pixels.foreach_get(px)
         px = px.reshape(rows * size, cols * size, 4)
         out = {}
-        for k, (key, *_rest) in enumerate(jobs):
+        for k in drawn:
+            key = jobs[k][0]
             i, j = k % cols, k // cols
             out[key] = px[j * size:(j + 1) * size, i * size:(i + 1) * size].copy()
         return out
@@ -1623,13 +1665,18 @@ class Job:
             for i, slot in enumerate(ob.material_slots):
                 if used is not None and i not in used:
                     continue
-                if slot.material is not None and slot.material.name not in looks:
-                    looks[slot.material.name] = Look(slot.material)
+                if slot.material is not None and look_key(ob, slot.material) not in looks:
+                    looks[look_key(ob, slot.material)] = Look(slot.material, lamp=_lamp_level(ob, slot.material))
         decal_looks = {}
         for ob in marks:
             mat = ob.material_slots[0].material if ob.material_slots else None
             if mat is not None:
                 decal_looks[ob.name] = Look(mat, decal=True)
+        from ..core import assets_caps          # task 0364
+        from . import web3d_size               # task 0737: looks with a size of their own
+        self._sized = web3d_size.find(looks, [ob for ob in parts if ob.name not in own_set and ob.name not in weld_set],
+                                      self._drawn.mesh,
+                                      lambda m: assets_caps.pack_cap(is_pack_material(m), self.size, "look"))
         jobs, seen = [], set()
         for lk in looks.values():
             for key, (ch, sock) in lk.sockets().items():
@@ -1656,24 +1703,29 @@ class Job:
                 else:
                     keep.append(job)
             jobs = keep
-        from ..core import assets_caps          # task 0364
         # a pack look is baked at most LOOK_PX px per 0.2 m whatever the export asks (its own atlases)
         pack_jobs = [j for j in jobs if assets_caps.lowered(is_pack_material(j[1]), self.size, "look")]
         taken = {id(j) for j in pack_jobs}
         groups = [(self.size, [j for j in jobs if id(j) not in taken]),
                   (assets_caps.pack_cap(True, self.size, "look"), pack_jobs)]
         self.lowered_looks = bool(pack_jobs)
+        # task 0737: baked below at their own size; their places in the 20 cm atlases stay empty
+        plain = {key for name, lk in looks.items() if name not in self._sized for key in lk.src.values()}
+        elsewhere = seen - plain
         sized = [(sz, js[i:i + max(1, (core.ATLAS_MAX // sz) ** 2)]) for sz, js in groups if js
                  for i in range(0, len(js), max(1, (core.ATLAS_MAX // sz) ** 2))]
+        sized = [(sz, batch) for sz, batch in sized if any(j[0] not in elsewhere for j in batch)]
+        n_plain = sum(1 for _sz, batch in sized for j in batch if j[0] not in elsewhere)
         own_first = own_groups([own_share_key(ob, self._drawn.mesh(ob), self._drawn.place(ob)) for ob in own_objs])
         n_own = len(set(own_first))           # task 0189: one bake per group of copies
-        n_bakes = len(sized) + len(decal_looks) + n_own + len(weld_groups)
+        n_bakes = len(sized) + len(self._sized) + len(decal_looks) + n_own + len(weld_groups)
         done = 0
         first = 0
         for sz, batch in sized:
-            self.text = f"Baking looks {first + 1}–{first + len(batch)} of {len(jobs)}"
+            batch_all, batch = batch, [j for j in batch if j[0] not in elsewhere]
+            self.text = f"Baking looks {first + 1}–{first + len(batch)} of {n_plain}"
             yield 0.05 + 0.45 * done / max(n_bakes, 1)
-            baked = self._baker.tiles(batch, sz)
+            baked = self._baker.tiles(batch_all, sz, skip=elsewhere)
             first += len(batch)
             for key, mat, sock, kind in batch:
                 tile = baked.pop(key)
@@ -1684,6 +1736,27 @@ class Job:
                     tiles[key] = pack_tile(t, kind)
             del baked
             done += 1
+        for k, (name, own_size) in enumerate(self._sized.items()):       # task 0737
+            self.text = f"Baking the looks with a size of their own {k + 1} of {len(self._sized)}"
+            yield 0.05 + 0.45 * done / max(n_bakes, 1)
+            lk = looks[name]
+            keys = {ch: own_size.tile.key() + key for ch, key in lk.src.items()}
+            todo = {keys[ch]: (keys[ch], SOCKETS[ch], KIND[ch]) for ch in keys
+                    if keys[ch] not in tiles and keys[ch] not in flat}
+            if todo:
+                for key, arr in web3d_size.bake(self._baker, lk, own_size, list(todo.values())).items():
+                    kind = todo[key][2]
+                    t = web3d_size.finish(arr, kind)
+                    if t is None:
+                        flat[key] = flat_value(arr, kind)
+                    else:
+                        tiles[key] = pack_tile(t, kind)
+            lk.src = keys
+            lk.tile = own_size.tile
+            done += 1
+        if self._sized:
+            self.result["looks_sized"] = {n: [round(s.tile.pu, 3), round(s.tile.pv, 3), s.tile.w, s.tile.h]
+                                          for n, s in self._sized.items()}
         decal_tiles: dict = {}
         for k, ob in enumerate(marks):
             lk = decal_looks.get(ob.name)
@@ -1804,6 +1877,7 @@ class Job:
                 mat["name"] = f"Look {len(self.gltf.doc['materials']) + 1}"
             mat_index[name] = cache[same] = self.gltf.material(mat)
         own_uv = {mat_index[name] for name, lk in looks.items() if lk.file_image is not None and name in mat_index}
+        self._coords = {mat_index[n]: s.coords for n, s in self._sized.items() if n in mat_index}      # task 0737
         self._mat_index = mat_index            # task 0575: the milled block's cut look (web3d_stock)
         light = self._light_textures() if self._lit is not None else None
         self._light_info = light
@@ -1827,6 +1901,8 @@ class Job:
         self._nodes = []                       # (object, node index)
         triangles = 0
         everything = [(ob, False) for ob in parts] + [(ob, True) for ob in marks]
+        from . import condition
+        worn: dict = {}
         from . import animation as _an
         labels = part_labels(scene, animated=bool(self.animation and _an.has_keys(scene)))
         for k, (ob, is_decal) in enumerate(everything):
@@ -1848,8 +1924,11 @@ class Job:
             elif own is not None:              # task 0161: its own looks, on its own UVs
                 mats = tuple(mat_index.get(n, -1) if n is not None else -1 for n in own[1])
             else:
-                mats = tuple(mat_index.get(s.material.name, -1) if s.material is not None else -1
+                mats = tuple(mat_index.get(look_key(ob, s.material), -1) if s.material is not None else -1
                              for s in ob.material_slots) or (-1,)
+                tone = condition.web_tone(ob)          # task 0848: a worn machine: its looks in its parts' tones
+                if tone is not None:
+                    mats = tuple(self._toned(i, tone, worn) if i >= 0 else i for i in mats)
             if not weld:
                 key = (me.name_full, mats, is_decal, own[2] if own is not None else "")   # 0189: shared bakes
             if own is not None and key not in mesh_of:
@@ -1917,9 +1996,13 @@ class Job:
             from . import web3d_lead
             self.text = "Reading the lead motions"
             yield 0.985
-            self._lead_block = web3d_lead.read(self)
-            from . import web3d_xview                  # task 0480g: the exploded views as sliders beside them
-            self._lead_block = web3d_xview.read(self, self._lead_block)
+            from . import swing, web3d_xview           # task 0480g: the exploded views as sliders beside them
+            with swing.straight(scene) as swings:      # task 0803a: the sliders show loads that hang straight
+                self._lead_block = web3d_xview.read(self, web3d_lead.read(self))
+                if swings and self._lead_block is not None:
+                    self._stand_straight()
+            if swings:
+                scene.frame_set(scene.frame_current)
         if not self._tubes_done:               # task 0142: the drawn tubes at the frame shown (their looks' stripes)
             self._drawn.read(bpy.context.evaluated_depsgraph_get(), {})
             self._tubes(np.zeros(1))
@@ -1927,6 +2010,17 @@ class Job:
                            drawn=self._drawn.counts())
         self._write_faces()
         yield 1.0
+
+    def _toned(self, index: int, tone: tuple, made: dict) -> int:
+        """Task 0848: a look in a worn part's tone (made once per look and tone)."""
+        if (index, tone) not in made:
+            from . import condition
+            mat = condition.web_material(self.gltf.doc["materials"][index], tone)
+            mat["name"] = f"Look {len(self.gltf.doc['materials']) + 1}" if self.hide_names else f"{mat['name']} (worn)"
+            made[index, tone] = self.gltf.material(mat)
+            if index in self._coords:
+                self._coords[made[index, tone]] = self._coords[index]
+        return made[index, tone]
 
     def _material(self, lk: Look, label: str, tiles: dict, flat: dict, cache: dict) -> dict:
         def get(ch, default):
@@ -1945,12 +2039,13 @@ class Job:
         coat_n = get("coat_normal", None)
         pbr: dict = {}
         mat: dict = {"name": label, "pbrMetallicRoughness": pbr, "doubleSided": True}
-        wrap = (core.REPEAT, core.CLAMP) if lk.weld else core.CLAMP if (lk.decal or lk.own) else core.REPEAT
+        wrap = (core.REPEAT, core.CLAMP) if lk.weld or (lk.tile is not None and lk.tile.clamp_v) else core.CLAMP if (lk.decal or lk.own) else core.REPEAT
 
         def tex_info(index):                    # tiled looks: the parts' UVs are 16-bit, in 1/UV_Q tile
             info = {"index": index}
             if not (lk.decal or lk.own):
-                info["extensions"] = json.loads(json.dumps(core.UV_TRANSFORM))
+                info["extensions"] = (json.loads(json.dumps(core.UV_TRANSFORM)) if lk.tile is None
+                                      else lk.tile.transform())
             return info
 
         c_tex = isinstance(color, np.ndarray)
@@ -2117,6 +2212,11 @@ class Job:
             uv, own_uv = np.asarray(bake_uv, np.float32), True
         if bend is not None and uv is not None:          # task 0736: a curtain's look lies on it as when it is shut
             uv = core.box_uv(rest_co(bend.ob.data), vert.reshape(-1, 3)).reshape(-1, 2)
+        keep_uv = False
+        if uv is not None and not (is_decal or own_uv) and any(m in self._coords for m in mats):         # task 0737
+            from . import web3d_size
+            uv, keep_uv = web3d_size.corner_uv(me, co, vert, mi, uv, [self._coords.get(m, "") for m in mats],
+                                               rest_co(bend.ob.data) if bend is not None else None)
         vidx, qn, uvw, inverse, first = core.weld(vert, nrm, uv, light_uv, corners=True)
         tri = inverse.reshape(-1, 3)
         groups = []
@@ -2125,7 +2225,8 @@ class Job:
             groups.append((m, tri[mi == slot]))
         name = f"Mesh {number}" if self.hide_names else me.name
         step = core.POS_STEP if (is_decal or me.name_full in self._decal_meshes) else core.POS_STEP_BIG
-        k = self.gltf.mesh(name, co[vidx], qn, uvw, groups, max_step=step, tiled_uv=not (is_decal or own_uv))
+        k = self.gltf.mesh(name, co[vidx], qn, uvw, groups, max_step=step, tiled_uv=not (is_decal or own_uv),
+                           keep_uv=keep_uv)
         self._welded[k] = (first, inverse)
         if bend is not None:                             # task 0736: where each point stands when the door is shut
             from ..core import web3d_doors as wd
@@ -2349,6 +2450,17 @@ class Job:
         self.gltf.animation(scene.fresing.anim_baked or "Animation", times, tracks)
         return True
 
+    def _stand_straight(self) -> None:
+        """Task 0803a: the file's own place of every part on a swinging hook = where it hangs straight (now): the sliders
+        start from it. The film's clip brings its own places."""
+        for ob, node in self._nodes:
+            nd = self.gltf.doc["nodes"][node]
+            if "matrix" in nd or "translation" not in nd or self._drawn.kind(ob):
+                continue
+            t, q, _s = core.decompose(np.array(ob.matrix_world)[None])
+            nd["translation"] = [float(v) for v in t[0]]
+            nd["rotation"] = [float(v) for v in q[0]]
+
     def _film_bounds(self):
         """The model's box (Blender world) for the film's tolerances: the page's box, else the parts' own."""
         if getattr(self, "_bounds", None):
@@ -2421,10 +2533,7 @@ class Job:
         """Writes ``<name>.glb`` (and ``<name>.html``) next to each other; returns the numbers."""
         data = self.gltf.glb()
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        tmp = self.path + ".part"
-        with open(tmp, "wb") as fh:
-            fh.write(data)
-        os.replace(tmp, self.path)
+        write_whole(self.path, data)                   # task 0849: whole or not at all
         page = self.page_path or os.path.splitext(self.path)[0] + ".html"
         extra = 0
         if self.page:
@@ -2472,9 +2581,7 @@ class Job:
                                    env_pictures=sum(len(b) for _m, b in pictures.values()))
             self.result["views"] = len(st["views"])
             os.makedirs(os.path.dirname(page), exist_ok=True)
-            with open(page + ".part", "w", encoding="utf-8") as fh:
-                fh.write(text)
-            os.replace(page + ".part", page)
+            write_whole(page, text.replace("\n", os.linesep).encode("utf-8"))
             from ..core import customer as outputs   # task 0516 (S2): one file; a big page also as a .zip
             page_bytes = os.path.getsize(page)
             zipped = os.path.splitext(page)[0] + ".zip"
@@ -2508,6 +2615,14 @@ class Job:
             from ..core.words import plural
             self.result["text"] += (f" · {plural(len(self.result['ropes_left']), 'hoist rope')} not on the page: the "
                                     "crane's superstructure or sheaves are hidden")
+        if self.result.get("lead_near"):                # task 0857a
+            names = ", ".join(f"'{n}'" for n in self.result["lead_near"])
+            self.result["text"] += (f" · the ball ends of {names} fit while one joint moves; with several joints moved "
+                                    "by the sliders they can be some mm to cm off (the animation and the film are exact)")
+        if self.result.get("lead_two"):                 # task 0857b
+            names = ", ".join(f"'{n}'" for n in self.result["lead_two"])
+            self.result["text"] += (f" · {names} right while one of the joints it follows moves; with both moved by the "
+                                    "sliders it can stand beside its place (the animation and the film are exact)")
         if self.result.get("left_out"):                 # task 0735: by name, what the page cannot show
             self.result["text"] += f" · not on the page: {'; '.join(self.result['left_out'])}"
         if self.result.get("film_bytes"):               # task 0252
@@ -2556,10 +2671,12 @@ class SeaRest:
 
     def __call__(self, ob, co: np.ndarray, dg) -> np.ndarray:
         bed = self.beds.get(ob.name, self.bed)
-        if self.rig is None or bed is None or self.water is None or not len(co):
+        from . import vessel_motion
+        rig = vessel_motion.rig_of(ob) or self.rig           # (task 0839b: each vessel has its own)
+        if rig is None or bed is None or self.water is None or not len(co):
             return co
         W = np.array(ob.evaluated_get(dg).matrix_world, np.float64)
-        V = np.array(self.rig.evaluated_get(dg).matrix_world, np.float64)
+        V = np.array(rig.evaluated_get(dg).matrix_world, np.float64)
         rest = co @ W[:3, :3].T + W[:3, 3]
         world = rest @ V[:3, :3].T + V[:3, 3]
         w = np.clip((world[:, 2] - bed) / max(self.water - bed, 1e-6), 0.0, 1.0)[:, None]

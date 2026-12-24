@@ -29,12 +29,24 @@ has rendered a picture), with **Draft first look** for a quick half-size picture
 <a id="save-picture"></a>
 **Was it saved?** The top row of the picture's window and the line under **Render image** say the same:
 
-- **Saving the picture…** – it is being written; a big picture takes a few seconds.
-- **Saved: …** – with **Open** and **Show in folder**. When its own folder did not take the picture (no rights, a drive
-  that is gone) it goes to `Pictures\Fresing Render`, and the line says so.
+- **Saving the picture…** – it is being written and read back; a big picture takes a few seconds.
+- **Saved: …** – with **Open** and **Show in folder**. It says so only when the whole file is there. When its own folder
+  did not take the picture (the disk is full, no permission, a drive or share that is gone) it goes to
+  `Pictures\Fresing Render`, and the line says so with the reason.
 - **Not saved: …** – with the reason, and **Save picture…**: pick a folder and a name. The picture gets the logo,
-  labels and background a normal save gives it. It is there until the next render or until you close the project.
+  labels and background a normal save gives it. When a picture of that name is there already the app asks: **Keep
+  both** (the new one gets the next number, `Front_002.png`) or **Replace it**. A picture that is open in another program
+  cannot be replaced: both are kept, and the line says so. The rendered picture is there until the next render or
+  until you close the project.
 - After Blender's own render (Render > Blender) nothing is saved by itself; **Save picture…** is there too.
+
+**Videos, lists and sheets too.** A video from the queue is made beside its place, opened again and checked – its length,
+the number of pictures, the sound – and only then put in place. An older one of that name stays until then; one that is
+open in a player stays, and the new one gets the next number (`film_002.mp4`). See [the render queue](#queue) for a
+disk that gets full. PDF sheets, parts lists and other lists are written beside their place first as well: when the disk
+is full or the file is open in another program (Excel), the message says so and the older file is as it was. **Also save a
+copy to** (Fresing Settings > Exports): when a copy did not get there, the picture's line, the video's job and the Web 3D
+model's line say "the copy to … failed" with the reason; the file itself is saved.
 
 **Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small
 files); **Folder** (empty: "Renders" next to the saved project, or Pictures\Fresing Render while the

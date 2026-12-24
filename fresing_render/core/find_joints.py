@@ -24,7 +24,11 @@ ASK = "Find joints…"
 FUNCTION = "joints.find"                # the function list's id
 SHAPES_TOO = "the shapes say so too"      # core/auto_joints.py's words where names and shapes give the same joint
 TICKED, DOUBT, OFF = "ticked", "doubt", "off"       # a row's state: the arrow's and the row's colour
-LIMITS_NOTE = "Limits are not found: type each joint's Min and Max after Make"
+LIMITS_NOTE = ("Make sets how far each one goes as its Min and Max, from the shapes and a cylinder's stroke. A stop that is "
+               "not drawn is not known")
+LOOSE_NOTE = ("They go with the part nearest to them. Wrong? After Make select the part and press Add or Remove in the "
+              "joint's Set-up")
+LOOSE_SHOWN = 8                         # so many of the parts that touch nothing are listed
 WORDS = {AJ.SLIDE: "Slide", AJ.TURN: "Turn", AJ.CYLINDER: "Cylinder", AJ.MECHANISM: "Mechanism"}
 MECH_WORDS = {AJ.SCISSOR: "scissor lift", AJ.FOURBAR: "four-bar linkage", AJ.SLIDER: "slider-crank",
               AJ.OTHER: "linkage"}
@@ -46,6 +50,7 @@ class Row:
     source: str = "shape"
     alternatives: tuple = ()
     ticked: bool = True
+    partly: bool = False                # a joint of the project already moves part of it (task 0835i)
 
     @property
     def state(self) -> str:
@@ -61,25 +66,54 @@ class Row:
         return s
 
 
+@dataclass
+class LooseRow:
+    """Parts that touch nothing, as a line of the window. ``near``: the part they were put with, ``gap`` m from them (nan:
+    not measured); ``moves``: that part moves with one of the proposals."""
+    id: str
+    parts: tuple
+    near: str
+    gap: float
+    moves: bool
+    name: str
+
+    def title(self) -> str:
+        return self.name + (f" (+ {len(self.parts) - 1} more)" if len(self.parts) > 1 else "")
+
+    def about(self) -> str:
+        off = "" if self.gap != self.gap else f", {max(self.gap * 1000, 0.1):.1f} mm away" if self.gap < 1 else \
+            f", {self.gap:.1f} m away"
+        return f"{'moves along with' if self.moves else 'stands still, next to'} {self.near}{off}"
+
+
+def loose_title(rows: list) -> str:
+    """"6 parts touch nothing"."""
+    n = sum(len(r.parts) for r in rows)
+    return f"{plural(n, 'part')} {'touches' if n == 1 else 'touch'} nothing"
+
+
 def shown(finding, skip=()) -> list:
     """The proposals that get a row: not the ones a cylinder / mechanism makes itself, not those in ``skip``."""
     return [p for p in finding.proposals if not p.part_of and p.id not in skip]
 
 
-def rows_of(finding, name_of, skip=()) -> list:
+def rows_of(finding, name_of, skip=(), partly_=None) -> list:
     """The tick list, in the order to make them. ``name_of(proposal)`` = the moving side's name. A joint seen in the
     shapes (also by its name) starts ticked; one that comes from a name only does not (the user ticks it, study 0590 pick 2); of
-    alternatives for one place only the first ticked one stays."""
+    alternatives for one place only the first ticked one stays. ``partly_`` (``partly``'s answer): what a joint of the
+    project already moves part of says so and starts not ticked."""
     out: list = []
+    partly_ = partly_ or {}
     for p in shown(finding, skip):
         rides = p.rides_on
         owner = finding.get(rides) if rides else None
         if owner is not None and owner.part_of:             # the joint below belongs to a cylinder / mechanism
             rides = owner.part_of
         why = p.why or MECH_WORDS.get(p.mechanism.kind if p.mechanism is not None else "", "")
-        row = Row(p.id, p.kind, name_of(p), len(p.moving), why, p.doubts, rides, p.source, tuple(p.alternatives),
-                  ticked=p.source == "shape" or SHAPES_TOO in why)
-        if row.ticked and any(r.ticked for r in out if linked(r, row)):
+        doubts = "; ".join(t for t in (partly_.get(p.id, ("", ""))[1], p.doubts) if t)
+        row = Row(p.id, p.kind, name_of(p), len(p.moving), why, doubts, rides, p.source, tuple(p.alternatives),
+                  ticked=p.id not in partly_ and (p.source == "shape" or SHAPES_TOO in why), partly=p.id in partly_)
+        if row.ticked and any(r.ticked or r.partly for r in out if linked(r, row)):
             row.ticked = False
         out.append(row)
     return out
@@ -104,12 +138,12 @@ def tick(rows: list, rid: str, on: bool | None = None) -> bool:
 
 
 def tick_all(rows: list, on: bool) -> None:
-    """All rows (of alternatives: the first), or none."""
+    """All rows (of alternatives: the first; not what a joint of the project already moves part of), or none."""
     for r in rows:
         r.ticked = False
     if on:
         for r in rows:
-            if not any(o.ticked and linked(o, r) for o in rows):
+            if not r.partly and not any((o.ticked or o.partly) and linked(o, r) for o in rows):
                 r.ticked = True
 
 
@@ -158,7 +192,8 @@ def same_axis(kind: str, o1, d1, o2, d2) -> bool:
     if kind != AJ.TURN:
         return True
     w = np.asarray(o2, float) - np.asarray(o1, float)
-    return float(np.linalg.norm(w - d1 * float(w @ d1))) <= SAME_LINE
+    far = 4e-7 * float(np.abs(o1).max())            # a joint's place is a 32-bit number: ~0.5 mm at 5 km
+    return float(np.linalg.norm(w - d1 * float(w @ d1))) <= SAME_LINE + far
 
 
 def _alike(a: set, b: set) -> bool:
@@ -193,6 +228,33 @@ def already(finding, joints: list, cylinders: list = (), mechanisms: list = ()) 
     for p in finding.proposals:                              # a cylinder's / mechanism's own joints go with it
         if p.part_of in out:
             out[p.id] = out[p.part_of]
+    return out
+
+
+def partly(finding, joints: list, there: dict) -> dict:
+    """{proposal id: (joint's name, words)}: what a joint of the project already moves part of – the same movement (kind and
+    axis), some of the moving body's parts, none of the body it moves against (a joint that moves both only carries
+    them). ``there``: ``already``'s answer. A cylinder / mechanism counts when one of its own joints does."""
+    out: dict = {}
+
+    def say(p, j):
+        n = len(set(p.moving) & j.parts)
+        out.setdefault(p.id, (j.name, f"'{j.name}' already moves part of it ({n} of {plural(len(p.moving), 'part')}): "
+                                      "made too, the two add up"))
+    for p in finding.proposals:
+        if p.kind not in (AJ.SLIDE, AJ.TURN):
+            continue
+        own = set(finding.bodies[p.bodies[0]].parts) if 0 <= p.bodies[0] < len(finding.bodies) else set(p.moving)
+        for j in joints:
+            if j.kind != p.kind or not same_axis(p.kind, p.origin, p.direction, j.origin, j.direction):
+                continue
+            if there.get(p.id) != j.name and (not own & j.parts or set(p.against) & j.parts):
+                continue
+            if p.id not in there:
+                say(p, j)
+            owner = finding.get(p.part_of) if p.part_of else None
+            if owner is not None and owner.id not in there and set(owner.moving) & j.parts:
+                say(owner, j)
     return out
 
 

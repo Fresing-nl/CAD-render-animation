@@ -92,6 +92,18 @@ plan's tables wrap their words; no font is embedded – every PDF reader has the
 checked against the copy in ReportLab 5.1.2 (BSD licence; `reportlab/pdfbase/_fontdata_widths_helvetica*.py`) on
 29 Nov 2026; Adobe's own AFM files were not reachable from the work machine (see "Needs the owner").
 
+**Average tides of the Dutch coast** (task 0873b): the table in `fresing_render/core/place_nl.py` (33 gauges: mean, low and
+high water of 2011, and where they stand) holds numbers from D. Dillingh, *Kenmerkende waarden Kustwateren en Grote Rivieren*,
+Deltares for Rijkswaterstaat, 2013, published at https://open.rijkswaterstaat.nl (read there on 23 Dec 2026). No text or
+picture of it is used. Heights of land and sea bed are not shipped.
+
+**Which plants grow where** (task 0818a): `fresing_render/data/plant_regions.npz` is made from **Ecoregions2017 © Resolve**,
+licensed under **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/) – Dinerstein et al. 2017, "An Ecoregion-Based
+Approach to Protecting Half the Terrestrial Realm", BioScience 67(6), 534–545, https://doi.org/10.1093/biosci/bix014.
+Source: https://storage.googleapis.com/teow2016/Ecoregions2017.zip; the licence was read in the dataset itself (its field
+LICENSE says "CC-BY 4.0" in all 847 records) on 22 Dec 2026. Changed by us: the outlines are turned into fields of
+0.05°, lakes get the land round them (`tools/make_plant_regions.py`). The plants themselves are grown by our own code.
+
 No pictures, HDRIs, sounds or music of others ship with the app. (360° photos and music are the user's own, chosen in
 the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 

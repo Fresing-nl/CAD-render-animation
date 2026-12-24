@@ -385,6 +385,19 @@ SETUPS.update(_crane.SETUPS)
 CHECKS.update(_crane.CHECKS)
 KIND_ICONS.update(_crane.KIND_ICONS)
 
+# task 0847a: Set up a vehicle – its wheels, steering and suspension (ui_vehicle_rig.py)
+from . import ui_vehicle_rig as _vehicle  # noqa: E402
+
+SETUPS.update(_vehicle.SETUPS)
+CHECKS.update(_vehicle.CHECKS)
+KIND_ICONS.update(_vehicle.KIND_ICONS)
+# task 0868a: Set up a tracked machine – its frame, track sets and pivots (ui_track_ride.py)
+from . import ui_track_ride as _tracked  # noqa: E402
+
+SETUPS.update(_tracked.SETUPS)
+CHECKS.update(_tracked.CHECKS)
+KIND_ICONS.update(_tracked.KIND_ICONS)
+
 
 def current(scene) -> tuple:
     """(kind, step, steps) the Set-up window shows: the step is clamped to the kind's steps, and counts only for

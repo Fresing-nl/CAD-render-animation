@@ -270,7 +270,7 @@ def _face_span(me, starts, tris, co, face: int) -> float:
     """The diagonal of a CAD face's box in the part's own coordinates, kept per mesh and face (task 0761: a supplier's
     plate is one face of 300,000 triangles). In the world the face's box is at least this / √3 x the matrix's least
     scale (both boxes hold the face, whose widest span lies between a box's diagonal / √3 and its diagonal)."""
-    key = (me.session_uid, len(starts), face)
+    key = (build.mesh_id(me), len(starts), face)
     got = _SPANS.get(key)
     if got is None:
         if len(_SPANS) > 4096:

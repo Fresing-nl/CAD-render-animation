@@ -112,6 +112,24 @@ two drops 1 – 2 m apart still show a water edge up to 23 cm high (was 75). Not
 
 ---
 
+## 0850a – third round: river and fall are one water (owner, 23 Dec 2026)
+
+**"Improve the water moving between the river and the waterfall, to make it look more fitting to each other. This should happen automatically when a waterfall is created in the final app."** The fall itself, the rocks and the foot are good; the two places where river and fall meet are not. What the pictures show (lead):
+
+1. **Above the edge** the river lies calm and mirrors the sky up to a straight line, and there the fall begins. In a real river the water feels the edge before it gets there: over a length of about three to six times its depth at the edge it runs faster, sinks, gets thinner, its ripples stretch into long lines towards the gaps between the stones; the stones draw a V in it; then it bends over the edge as a smooth dark tongue and **tears into white only on the way down, at a different height everywhere**.
+2. **Below the foot** white and waves end where the fall's own piece ends. They should die out: boil, then foam in lanes that drift off with the river, get thinner and close, waves that run out, then the river's own quiet ripples, over a length that grows with height and amount of water.
+3. **One water:** colour, clearness, mirror and small ripples are the same above, on the fall and below. In the weir picture the water above is light blue, below it dark green, and the strip in the wall's shadow looks like another material.
+4. **One movement:** what drifts on the river speeds up towards the edge, falls, and slows down after the foot. Nothing slides at another speed on either side of a line, nothing appears or disappears at one.
+5. **At the banks** the water meets ground and rock without a cut edge, with a wet band, in the river and beside the fall alike.
+
+**By itself, no button and no setting:** it is part of `MF.add`, for waterfall, weir and rapid; it follows the river's width, bend, depth and speed and the amount of water; it is worked out again when the river, its level or the ground changes; falls that stand already get it. Two falls close together share the water between them. No river before or after (a lake above, a pool below): it still fits.
+
+**Show it from where it is seen:** from upstream over the edge · from the side along the water · from above · from downstream · each before and after, fall 2 m and 6 m and the weir. **A clip of 6 s in which the camera goes along with the river, over the edge and on.** Measured at both seams in a test: height, slope, colour and speed have no jump. The time goals of point 7 stay; say what this round costs.
+
+**The owner's OK on these pictures, then** `[full run]`, report, queue.
+
+---
+
 # 0850b – In the Water step
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0850a · **Area:** `ui_maker_water.py`, `ops_maker_water.py`, functions, places, tour, PC check, guide

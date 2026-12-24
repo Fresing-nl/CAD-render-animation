@@ -2022,12 +2022,12 @@ def _lesson_built(ctx, lid: str, steps: tuple, check: str) -> str:
                 k += 1
                 _check(lesson.state()["step"] == k or lesson.step() is None,
                        f"{lid}: the lesson did not go on after step {k}")
+            took = time.time() - t0
+            stop = next(s for s in tour.STOPS if s.id == check)
+            said = stop.check(scene)             # before Stop: it takes the lesson's renders out of the queue (0851b)
         finally:
             lesson.stop(forget=True)
-        took = time.time() - t0
         ctx.metric(f"{lid} lesson, every step", took, "s")
-        stop = next(s for s in tour.STOPS if s.id == check)
-        said = stop.check(scene)
         _check(practice.ticked(practice.read(folder), lid), f"the practice path did not tick '{lid}'")
     finally:
         os.environ.pop("FRESING_PRACTICE_DIR", None)
@@ -2071,11 +2071,11 @@ def app_lesson_ship_at_sea(ctx):
 
 
 @line("app.lesson_second_end", "Lesson The second end over the quadrant in Build it yourself", "0.2.621",
-      what="The lesson of task 0772 step by step with Do it for me: the cable end into the sea, the lift wire kept tight, "
-           "the end let go and settling on the seabed, a pulley reached only when the frame has tilted, built; the "
-           "practice path ticks it", order=2223)
+      what="The lesson step by step with Do it for me: the cable's second end comes off the carousel, the quadrant is added "
+           "as a wheel it reaches later, holds the end, goes down, lets go; it settles, built; the practice path ticks "
+           "it (task 0772; on one cable since task 0532g)", order=2223)
 def app_lesson_second_end(ctx):
-    return _lesson_built(ctx, "second_end", (8, 12), "second_end")
+    return _lesson_built(ctx, "second_end", (7, 9), "second_end")
 
 
 @line("app.lesson_lay_film", "Lesson A lay as a client film in Build it yourself", "0.2.621",

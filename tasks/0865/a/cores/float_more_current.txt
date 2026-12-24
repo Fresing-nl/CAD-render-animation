@@ -1,0 +1,10 @@
+current  0.0 row : water 1 m down at t = 2 s: up  0.124 m/s, acceleration [ 0.281  0.    -0.54 ]; the container over 60 s: heave 0.37 m, roll 8.6, pitch 15.5 deg, went 7.7 m
+current  0.0 more: water 1 m down at t = 2 s: up  0.124 m/s, acceleration [ 0.281  0.    -0.54 ]; the container over 60 s: heave 0.38 m, roll 8.1, pitch 14.7 deg, went 7.7 m
+current  0.5 row : water 1 m down at t = 2 s: up -0.012 m/s, acceleration [-0.027  0.    -0.608]; the container over 60 s: heave 0.37 m, roll 8.6, pitch 15.5 deg, went 37.6 m
+current  0.5 more: water 1 m down at t = 2 s: up -0.013 m/s, acceleration [-0.03   0.    -0.756]; the container over 60 s: heave 0.36 m, roll 5.4, pitch 10.5 deg, went 34.9 m
+current  1.0 row : water 1 m down at t = 2 s: up -0.144 m/s, acceleration [-0.327  0.    -0.513]; the container over 60 s: heave 0.37 m, roll 8.6, pitch 15.5 deg, went 67.5 m
+current  1.0 more: water 1 m down at t = 2 s: up -0.178 m/s, acceleration [-0.403  0.    -0.777]; the container over 60 s: heave 0.36 m, roll 2.9, pitch 9.9 deg, went 61.2 m
+current  1.5 row : water 1 m down at t = 2 s: up -0.238 m/s, acceleration [-0.54   0.    -0.281]; the container over 60 s: heave 0.37 m, roll 8.6, pitch 15.6 deg, went 97.2 m
+current  1.5 more: water 1 m down at t = 2 s: up -0.321 m/s, acceleration [-0.727  0.    -0.509]; the container over 60 s: heave 0.39 m, roll 2.6, pitch 4.2 deg, went 84.6 m
+current -1.0 row : water 1 m down at t = 2 s: up  0.268 m/s, acceleration [ 0.608  0.    -0.027]; the container over 60 s: heave 0.37 m, roll 8.7, pitch 15.5 deg, went -52.1 m
+current -1.0 more: water 1 m down at t = 2 s: up  0.206 m/s, acceleration [ 0.467  0.    -0.016]; the container over 60 s: heave 0.45 m, roll 12.6, pitch 18.2 deg, went -54.5 m

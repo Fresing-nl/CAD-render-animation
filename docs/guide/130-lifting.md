@@ -43,6 +43,41 @@ plate at each axle and a plate with the crane's own rated load – they hold up 
 numbers (**Make a crane…**) gets the same, to its own size. A crane placed before stays as it was: **Remove** it and
 place it again for the new hook.
 
+The **mobile cranes** hold up in a close shot too: driver's cab and crane cab with seats behind the glass, wheels with tread,
+steps, boxes and a tank along the side, striped outrigger legs, a boom with a rounded lower side and slide blocks, and a boom
+head with a sheave for every loop of rope. The size classes differ as real ones do: up to 70 t a narrow cab beside the
+engine; up to 350 t a folding jib along the boom; above that a cab with two rows of seats, the counterweight in stacks of
+plates and two guy masts on the boom. **Make a crane…** picks these by the rated load you type.
+
+They carry what a real crane has with it: racks with slings and shackles, timber and outrigger mats, storage chests, cones,
+jerrycans, wheel chocks, air tanks and batteries, a fire extinguisher, and a wind meter with a red light on the
+boom head. The gear is as heavy as the crane: light yellow, grey and red slings and small shackles on 40 t, thick orange slings, 85 t shackles
+and thick mats on 500 t. A small crane carries less. This gear is only for the picture: the sample masses and the load chart leave it out.
+
+**Condition** under the crane makes it **New**, **Slightly worn** or **Worn out** – see
+[New, Slightly worn, Worn out](#condition).
+
+You can film the **crawler cranes** (CC) from a few metres: boom and jib in sections pinned at the
+corners, pendant bars that slide between their ropes as the boom goes up and down, an A-frame, a cab you can look into, a
+machinery house, walkways with handrails, winches, and tracks with rollers, a sprocket and an idler whose shoes run when
+the crane drives. A crawler crane from your own numbers (**Make a crane…**) is built the same way.
+They carry what real ones carry: tool lockers and a fuel tank under the walkways, a fire extinguisher, a load-status lamp and
+work lamps at the cab, cameras on the machinery house, a wind meter and an aircraft light on the boom's head, jacks and ballast
+on the carbody, steps on the track frames. The bigger the crane, the more: from 200 t a platform with a rack for slings and
+shackles and a walkway on the boom; from 500 t storage lockers and rails round the roof; from 1,000 t two engines, more lockers
+and a portable power pack.
+
+The **knuckle-boom cranes** (KB-20 – KB-200) stand on a whole truck: cab with glass, seats, mirrors and beacons, frame, axles
+and drive shaft, fuel and oil tanks, mudguards, a bed with drop sides, stabiliser legs with warning stripes. The crane has
+folded-plate booms, cylinders with eyes and pins, hoses at every hinge, a cylinder on each extension and control levers on both
+sides. **Make a crane…** gives the same truck, to your own width, wheel size and number of axles.
+
+The truck carries what such trucks carry, and more of it on a bigger crane: a toolbox and a rack with plates for under the
+stabilisers below the bed, a fire extinguisher and wheel chocks, a storage chest with its latches, a board behind the headboard with
+chain slings, round slings and web slings in the colour of their load and shackles, timber, traffic cones, the radio control, lashing winches and rings, folding steps, reflective tape and mud flaps. From
+35 t·m also an oil cooler with its fan, work lamps, flashing lamps on the stabilisers and a ladder; the oil tank grows with the crane; from 80 t·m a lifting beam. A truck with room gets a
+second toolbox. It is drawn only: the masses and charts do not count it.
+
 Every joint, cylinder, pose and cable of a placed crane carries its name – "AT-40 · Slew", "AT-40 · Working" – so
 two cranes in one project (even two of one class: "AT-40" and "AT-40 2") never mix. The list of placed cranes is
 at the top of Equipment: click one to work with it. **Move…** places it again (the same mouse, wheel and click; Esc
@@ -165,8 +200,8 @@ reach rings, the exclusion zone, the ground footprint and a plan sheet to print:
 2. **Gear.** **Sling**: chain (grade 8), wire rope or round slings (colour by WLL), 1, 2 or 4 legs, with their WLL
    per leg. **Shackles**: a bow shackle at each lift point (2–150 t). **Spreader**: none, a spreader beam (SB-10,
    SB-25, SB-50) or the lifting frame LF-20 for a 20 ft container – then two **Top legs** run from the hook to it and a
-   leg from each of its bottom padeyes down to a lift point. **Leg length**: hook (or the spreader's padeye) to the
-   shackle's pin; longer legs stand steeper and carry less each. With 3 or 4 legs, **3 / 4 legs** says how they are
+   leg from each of its bottom padeyes down to a lift point. **Leg length**: from where the legs come together – the
+   hook, the link that hangs in it, or the spreader's padeye – to the shackle's pin; longer legs stand steeper and carry less each. With 3 or 4 legs, **3 / 4 legs** says how they are
    planned to share the load (C3): *Two legs carry* (a rigid load, the usual rule), *Equal share* (only with
    equalisers) or *Share x 1.25* (offshore, DNV). Gear not picked when you hang: the smallest built-in chain sling and
    shackle that carry the legs' forces are picked and shown. The built-in gear is invented SAMPLE gear in usual size
@@ -190,6 +225,20 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
 - **C3** three or four legs: the largest leg force by the rule you picked, and the sling set's rating (2.1 x the leg
   WLL for legs up to 45° from vertical, 1.5 x up to 60°, not rated above 60°).
 - **C4** each shackle (and with a spreader its WLL and each bottom leg).
+
+**What hangs in the hook.** The slings hang as they do on site, and the box says how ("In the hook: a link",
+"Legs start 0.28 m under the hook"):
+
+- **One leg, or two soft slings**: their own eyes lie in the hook, side by side, pressed flat where they bear.
+- **Chain, or three and four legs**: a master link hangs in the hook and the legs in the link (four legs: two on each
+  of two links in it). The legs' length starts under the link, so the load hangs lower by the length of the link. The
+  angles and forces are those of the legs alone.
+- **A double hook**: the legs are shared over both horns, and the hook stays the way it stands. One leg hangs from a
+  shackle through the hole in its middle.
+- **At the load**: every leg ends round the bow of its shackle; the shackle's pin goes through the lift point.
+
+A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
+a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
 
 **The ground.** Before it hangs a load, the app looks straight down under it (the ground, a deck, a truck bed – the
 crane, the load and its rigging are looked through): a load that would hang **into the ground** is refused, with how
@@ -230,6 +279,17 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
    between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
    red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
    is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
+   **The rating counts what the plan counts:** the load's mass x its contingency ("load 7.8 t (6 t × 1.3)"), each sling's
+   own angle and pull on the load, its hitch round a part, a shackle pulled sideways, and the own mass of a spreader or
+   hoist for every piece above it ("350 kg of it for the set's own mass"). The plan's gear list shows the same numbers.
+   They can be stricter than the plan's rows (a sling table counts in steps, the rows with the real force), never milder.
+   When the mass, the contingency, the set or the load's place changes, the set is worked out again; until then, and for
+   anything that cannot be worked out, the line says **Not checked** and there is no tick: points not picked yet (the
+   legs are then taken at 30°), a piece without a WLL, a spreader without a mass, a set on two hooks, slings above rings
+   with legs of their own, leg lengths typed in 8 Lifting plan > Rigging that are not the set's.
+   The line also says when the **hook's own WLL** is used for 80 % or more, and when the CoG lies **beside the middle of 3
+   or 4 legs**: one leg can then have to carry more than the 3 / 4 legs rule takes – the window turns amber or red, the
+   plan's C3 row does not know it.
    **3 or 4 legs at one hook** are rated as the plan's C3 row rates them, by the load's **3 / 4 legs** rule
    (8 Lifting plan > Rigging): with *Two legs carry* (a rigid load, the usual rule) the set lifts at most 2 × cos β × one
    leg's WLL (β = the steepest leg's angle to the vertical), never more than the marked 2.1 × (1.5 × above 45°); with
@@ -259,7 +319,8 @@ beside the first is drawn as a tandem lift; set it up with **Multi-crane lift…
 4. **Put on the load** draws the gear on the load: each end on its hole, the shackles turned to their legs, the load
    level or tilted as it would hang. The words under the canvas say what it found – the rating, the tilt, each
    shackle's jaw against its plate (amber when a plate fills little of a jaw). **Take off** takes the drawn gear off
-   again; the set and its points stay. 8 Lifting plan > Rigging now reads this set: **Hang on the hook** hangs the load on it.
+   again; the set and its points stay. After a change of the load or the set the words ask you to press **Put on the
+   load** again. 8 Lifting plan > Rigging now reads this set: **Hang on the hook** hangs the load on it.
 5. **Use once** keeps the set in this project only and closes the window; **Save to my library…** saves it for every
    project.
 
@@ -378,11 +439,24 @@ the last line of a sling's **Size** list).
 5. **Save to** Company (if you may write there), Department or Mine, then **Save**. A company hands the folder to its
    people with a set-up file, as the other lifting gear.
 
+**Nothing is lost without a question.** **Save** looks in the folder first. When another table or other lifting gear
+has that name there, or somebody saved your table after you opened it, the window says what is there, from when, and –
+if the file says it – by whom. Then choose **Replace**, **Save under another name** ("My slings 2") or **Cancel**. **Open…** and **Start from
+EN 1492** ask too when you have changes that are not saved; closing the window keeps them until you quit the app. The
+file holds the name of the Windows user who saved it last, so that a colleague can see it.
+
+**A separate table:** change the **name** and save. The old table stays as it is, and slings made from it are never
+offered the new one as a newer version.
+
+**A table made outside the app** (the .json file) must say its units: `"units": {"mass": "t", "length": "m"}`, with t, kg or lb
+and m, mm or ft. The app shows and saves tonnes and metres. A table without units is refused, and so is a load that
+cannot be right for the sling's size (500 t on a strap of 40 × 6 mm: that was kg).
+
 A warning under the list (a WLL in another colour than EN's) is there to check that everyone on site knows your code; a
 row that is wrong is marked in red and nothing is saved until it is right.
 
 **Which table is used.** The same Settings row: **Automatic** takes your company's table, then your department's, then
-your own, else EN 1492; or choose one table.
+your own, else EN 1492 – the first one in that list when a folder holds more than one; or choose one table.
 
 **Pick a sling.** In the Lifting gear window, click a round or web sling: its **Size** and **Length** rows list the
 table's sizes and lengths, and the grey line under them says where its colour comes from ("From: Example Lifting Ltd
@@ -488,8 +562,11 @@ size, and fits a 1080p screen.
    – **entered by you**, each with your name. *Enter the offered limits* writes 75 % and 2° with the name you type;
    change them to what your lift plan says. The app never decides a limit.
 5. **Propose** works out each crane's lead motions (in its own group in the Lead motions menu) and the lift's one
-   slider. **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
-   and the stretches where a few centimetres of hook move tonnes.
+   slider. It also hangs the slings between each hook and the load, with their links and shackles: they turn with the
+   lift, and go along on the web 3D page as plain lines. In a lift made with an older version: press Propose again.
+   **Check** runs along the whole slider and finds the **events** – lift-off, hand-overs, a rope going slack –
+   and the stretches where a few centimetres of hook move tonnes. The slings and shackles of such a lift are **not
+   checked** – Check and the sheets say so: check each one by hand against its WLL and leg angle.
 6. **Events** (folded): each event's place; **Go** puts the slider there, the pencil renames it.
 
 **The strip** at the bottom of the window shows the whole lift at once:

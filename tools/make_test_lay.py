@@ -52,7 +52,8 @@ TEST.LAY                                                                        
     QUADRANT        a quarter disc r 2300 (40 thick) from straight up to straight aft, with a gutter round its arc
                     (cable middle on r 2400, walls at |y| 110..150 from the quadrant's middle)
     QUADRANT PIN    Ø 160 along Y through the pivot, y 1800..2200
-  QUADRANT PEDESTAL a block from the deck up to the pin (x 950..1450, y 1780..1820 and 2180..2220 cheeks, a foot plate)
+  QUADRANT PEDESTAL a block from the deck up to the pin (x 950..1450, y 1780..1820 and 2180..2220 cheeks, open at
+                    the top: the pin lies in two saddles, task 0532g; a foot plate)
 
 The same numbers are in ``NUMBERS`` for tests and the app's set-up.
 
@@ -260,7 +261,9 @@ def quadrant_pedestal():
     for y0 in (QUAD_C[1] - 220.0, QUAD_C[1] + 180.0):
         parts.append(G.box(x0, y0, DECK + 60.0, x1 - x0, 40.0, QUAD_C[2] + 250.0 - DECK - 60.0))
     pin = G.rod((QUAD_C[0], QUAD_C[1] - 300.0, QUAD_C[2]), (QUAD_C[0], QUAD_C[1] + 300.0, QUAD_C[2]), 81.0)
-    return G.cut(G.fuse(*parts), pin)
+    # task 0532g: open at the top (a saddle) – the quadrant is lifted out of it; closed holes held its pin for good
+    out = G.box(QUAD_C[0] - 81.0, QUAD_C[1] - 300.0, QUAD_C[2], 162.0, 600.0, 400.0)
+    return G.cut(G.cut(G.fuse(*parts), pin), out)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

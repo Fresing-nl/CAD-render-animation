@@ -4,7 +4,8 @@ No Blender here: the glTF 2.0 writer and reader, the box-projected UVs, welding 
 the size words and the one-file viewer page. ``blender/web3d.py`` reads the project and bakes the looks.
 
 Units: metres, Blender's Z-up axes inside the meshes and nodes; one root node turns the whole model to glTF's Y-up.
-UVs: in tiles of ``TILE_M`` (a 0.2 m square of the look), so a texture lands at the scale of the renders.
+UVs: in tiles of ``TILE_M`` (a 0.2 m square of the look), so a texture lands at the scale of the renders. A look with a
+size of its own (task 0737, ``web3d_size.py``) has it in its pictures' texture transform.
 """
 
 from __future__ import annotations
@@ -604,14 +605,15 @@ class Gltf:
 
     def mesh(self, name: str, pos: np.ndarray, nrm_i8: np.ndarray, uv: np.ndarray | None,
              groups: list[tuple[int, np.ndarray]], quantize: bool = True, max_step: float = POS_STEP,
-             tiled_uv: bool = False) -> int:
+             tiled_uv: bool = False, keep_uv: bool = False) -> int:
         """One mesh: shared points, normals (int8), UVs (Blender's V) and one primitive per (material, triangle corner
         indices).
 
         ``quantize``: points as 16-bit whole numbers in steps of at most ``max_step`` (half the bytes); the node that
         shows the mesh then needs ``dequantize(mesh)`` as its own place (``place_mesh`` does it). A part too big for
         that step keeps 32-bit points. ``tiled_uv``: UVs in tiles of a repeating look, stored as 16-bit numbers of
-        1/``UV_Q`` tile; its materials scale them back (``UV_TRANSFORM`` on their pictures).
+        1/``UV_Q`` tile; its materials scale them back (``UV_TRANSFORM`` on their pictures). ``keep_uv``: tiled UVs are
+        written where they are, not moved by whole 20 cm tiles (task 0737: a look with a size of its own).
 
         Task 0175: a mesh exactly like one written before (points, normals, UVs, triangles, materials – e.g. two
         Blender meshes "SHACKLE" and "SHACKLE.001") is not written again: its index is returned."""
@@ -624,7 +626,7 @@ class Gltf:
         for mat, idx in groups:
             h.update(f"|{mat}|".encode())
             h.update(np.ascontiguousarray(np.asarray(idx, np.int64)).tobytes())
-        h.update(f"{quantize}{max_step}{tiled_uv}".encode())
+        h.update(f"{quantize}{max_step}{tiled_uv}{keep_uv}".encode())
         sig = h.digest()
         if sig in self._seen_mesh:
             self.duplicates += 1
@@ -652,7 +654,7 @@ class Gltf:
             gl_uv[:, 1] = 1.0 - gl_uv[:, 1]                              # glTF's V runs down the picture
             if tiled_uv:
                 self.use("KHR_texture_transform", required=True)
-                if len(gl_uv):
+                if len(gl_uv) and not keep_uv:
                     gl_uv -= np.floor(gl_uv.mean(0))                     # whole tiles: the look repeats
                 q = np.round(gl_uv * UV_Q)
                 if len(q) == 0 or np.abs(q).max() <= 32767:

@@ -39,7 +39,10 @@ current). A straight piece between two points is sailed evenly: give one point a
 asks (`p.lead_s`: 15 min at 100 %), straight on her first course. Slower = it grows out of the stern.
 
 **The trail point** is the middle of the transom, ahead and astern. Going sideways it moves to her middle (from 10° to 45° off
-the bow or stern line), and the trail starts as wide as the hull is seen from her direction through the water.
+the bow or stern line), and the trail starts as wide as the hull is seen from her direction through the water. Her direction is the mean of 10 s, so
+a vessel that holds her place does not swing about with every shake; below 0.5 kn she keeps the one she had and swings
+over to the next while she lies still, in no less than 10 s. `way_at` is the way of the **trail point**: turning on the
+spot adds way, though her middle stays put.
 
 ## `Passages`
 
@@ -81,7 +84,18 @@ behind the stern along the course, `d` = metres off it, `age = xs / U`: nothing 
   (that layer's part of `wide` too). Without this a hairline of foam shows where two passages meet: d jumps from −150 to +300
   and the smooth reading runs through 0. `PassageMap.read` does the same.
 - "She never passed here": `d = 2 x reach`.
-- At most two passages over one place (the first and the last).
+- One layer = the **nearest** passage (inside a bend that is not always the last). Two layers, when she comes back within
+  reach of her own way: of all the passages of a place (one ends when the distance has risen by 1 m + 2 %) those that went
+  **over** it (within half the trail's width at its start) – the first and the last of them –, else the two nearest; `last` is
+  the younger, `first` the older. So the white behind her is always there on survey legs and in a figure of eight; only
+  where she sails over the SAME water three times is the middle one gone.
+  Her **waves** take the same two: with three or more legs within 150 m of each other her V ends about 1½ leg spacings to
+  the side.
+- How exact: on a straight way as the closed form; in and beside bends, within 2.5 half
+  beams of the trail, d within 0.15 m, time within 0.2 s, way within 0.8 m (measured; 95 % of places within 0.03 m, 0.01 s,
+  0.04 m). A trail narrower than about two points (a RIB) that passes close beside itself gets edges as coarse as
+  the points (2 m).
+- The map ends with the film: afterwards `shift_at` and `way_at` stand still (STRAIGHT goes on).
 
 **In the cache folder** (`folder=`): `wake_<20 letters>_last.exr` (`_first`, `_wide`) and `wake_<20 letters>.json`, written last.
 `p.map.files` = their paths, ready for `bpy.data.images.load`; empty when the folder cannot be written. Read again when the track, the
@@ -103,9 +117,25 @@ Each a formula on (d, age, U, xs) – "before the texture", so lace, patches and
 | `trough`, `rooster` | hollow (−) and rooster tail (+), m; the tail's white | planing boats only |
 
 `Hull.trail` scales every lifetime of white, turquoise and calm lane, never the strength at the stern. Churn, trough and
-rooster tail only where she went ahead (`goes_ahead(lead)`).
+rooster tail only where she went ahead (`goes_ahead(lead)`), and churn only where she made way (`speed_on(U)`,
+0.5 – 2 kn; the wash of a vessel that lies still is 0838c's).
 **Two layers:** foam, bubbles, calm lane and arms = the larger of the two; waves, churn, trough = `last` where
 `xs + lead > 0` and `|d| < reach`, else `first`. `fields()` does all of this and is the reference for shader and page.
 `wob` (metres, the shader's noise, up to 0.3 x beam) lets the bands' edges wander.
 
 Not here: thruster wash when holding place, and "Trail from" (`vessel_work.trail_knots`): 0838c.
+
+## What 0838b added (the sea draws it: `blender/wake.py`)
+
+- `Track.seen_at`, `shown_speed`, `shown`: "Trail from current" (0403) – a vessel that lies still in a weaker current shows no trail.
+- `front`, `thin`: a trail wider than the hull (she goes sideways, or lies still in a current) grows in along the way and its
+  white and bubbles are fainter; ahead nothing changes.
+- `kelvin`: the phase is `x − y tan θ` (it was `+` since task 0154: waves up to 2.8 x too short, a comb beside the stern);
+  in the shader they fade by the picture's pixels (`KELVIN_SEEN`, task 0804).
+- In the shader: one group node `wake.call(b, x, y, time, dist, lay, fade)` → `White, Turquoise, Calm, Slope X, Slope Y`
+  (her waves as an exact slope, worked out once; no Bump node). Change a formula in `core/wake.py` and in
+  `blender/wake.py` together: `tests/test_wake_nodes.py` compares them.
+- **0839b (a vessel that sails):** put `fn(scene, frames, seconds) -> Track` (in the sea object's coordinates) into
+  `blender/wake.TRACKS`; Build then makes the map from it. Per hull more than one wake (0839d): one group node each.
+- **0838c (churn, thruster wash) / 0838d (hollow, rooster tail):** `fields` has them; add an output to `OUTPUTS`, raise `VERSION`
+  in `blender/wake.py`. **0844 (3D page):** `core/wake` gives the map; nothing of the wake goes on the page yet.

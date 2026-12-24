@@ -57,6 +57,7 @@ VERSION = 2                         # of the node trees
 BIAS = 2.0                          # Travel = metres of chain (0 … length) + BIAS: never a small number (CLAUDE.md 8)
 RATIO_TOL = 0.005                   # a wheel's own coupling this far off is reported
 NEAR_CABLE = 0.6                    # m: a cable this close to a run is the track's default speed
+NEAR_OFFER = 2.0                    # m: a cable this close to a track with a speed of its own is named (task 0851d)
 _STATE = {"inputs": {}, "busy": 0}
 
 
@@ -294,13 +295,10 @@ def _under(ob, home) -> bool:
     return False
 
 
-def _read(scene, wheels: list, chain, riders) -> dict:
-    """Everything the loop needs, in the CAD pose (world): wheels, the chain, every part's place."""
-    memo: dict = {}
-    if chain is None or chain.type != "MESH":
-        raise TrackError("Click one link of the chain (a part with its two hinge pins or holes).")
+def _wheel_list(wheels: list, chain, memo: dict) -> list:
+    """The clicked wheels in the CAD pose (world): part, centre, axis, radius. TrackError in plain words."""
     wl = []
-    for ob, _hit in wheels:
+    for ob in wheels:
         if ob == chain:
             raise TrackError(f"'{_name(ob)}' is the chain link: click it as the link, not as a wheel.")
         ax = wheel_axis(ob)
@@ -310,6 +308,67 @@ def _read(scene, wheels: list, chain, riders) -> dict:
         p, d, r = ax
         scale = float(np.cbrt(abs(np.linalg.det(M[:3, :3])))) or 1.0
         wl.append({"part": ob, "centre": _at(M, p), "axis": T._unit(M[:3, :3] @ d), "radius": r * scale})
+    return wl
+
+
+def _no_link(chain, why: str) -> "TrackError":
+    """The refusal of a click that is not a link (task 0851d: it names what was clicked and what was wanted)."""
+    e = TrackError(f"'{_name(chain)}' is no link: {why}. Click one link of the chain.")
+    e.short = why
+    return e
+
+
+def _links(scene, wl: list, chain, memo: dict):
+    """(every part like the clicked link, their hinges, those that hinge together with it, the wheels' middle,
+    the reach searched). TrackError (with ``short``) when the click was on no link."""
+    n = wl[0]["axis"]
+    centre = np.mean([w["centre"] for w in wl], axis=0)
+    span = max(float(np.linalg.norm(w["centre"] - centre)) for w in wl)
+    MC = flex._cad_world(chain, memo)
+    h = link_hinges(chain, np.linalg.inv(MC[:3, :3]) @ n)
+    if h is None:
+        raise _no_link(chain, "it has no two hinge pins or holes parallel to the wheels' axes")
+    pitch = float(np.linalg.norm(MC[:3, :3] @ (h[1] - h[0])))
+    reach = span + 4.0 * max(w["radius"] for w in wl) + 4.0 * pitch
+    hinges, kept = [], []
+    for o in copies(scene, chain, (centre, reach)):
+        M = flex._cad_world(o, memo)
+        hh = link_hinges(o, np.linalg.inv(M[:3, :3]) @ n)
+        if hh is None:
+            continue
+        hinges.append([_at(M, hh[0]), _at(M, hh[1])])
+        kept.append(o)
+    if chain not in kept:
+        raise _no_link(chain, "no parts like it are links")
+    if len(kept) < 3:
+        raise _no_link(chain, "only one part like it" if len(kept) == 1 else f"only {len(kept)} parts like it")
+    sel = T.loop_of(hinges, next(i for i, o in enumerate(kept) if o == chain))
+    if len(sel) < 3:
+        raise _no_link(chain, f"the {len(kept)} parts like it do not hinge together")
+    return kept, hinges, sel, centre, reach
+
+
+def links_of_click(scene, wheels: list, chain) -> list:
+    """The links a click on ``chain`` would take, between these wheels (the picker's hover text): their names.
+    TrackError, with ``short`` for the hover, when it is no link."""
+    memo: dict = {}
+    wl = _wheel_list(wheels, chain, memo)
+    kept, hinges, sel, _c, _r = _links(scene, wl, chain, memo)
+    try:
+        T.chain_of([hinges[i] for i in sel])
+    except T.TrackError as exc:
+        e = TrackError(str(exc))
+        e.short = str(exc)
+        raise e from exc
+    return [kept[i].name for i in sel]
+
+
+def _read(scene, wheels: list, chain, riders) -> dict:
+    """Everything the loop needs, in the CAD pose (world): wheels, the chain, every part's place."""
+    memo: dict = {}
+    if chain is None or chain.type != "MESH":
+        raise TrackError("Click one link of the chain (a part with its two hinge pins or holes).")
+    wl = _wheel_list([ob for ob, _hit in wheels], chain, memo)
     if len(wl) < 2:
         raise TrackError("A track runs round at least 2 wheels: click them round the loop.")
     if len({w["part"].name for w in wl}) < len(wl):
@@ -321,30 +380,9 @@ def _read(scene, wheels: list, chain, riders) -> dict:
             raise TrackError(f"'{_name(ob)}' runs in track '{label(other) if other else '?'}' already: remove that "
                              "track first, or click the parts of another chain.")
     n = wl[0]["axis"]
-    centre = np.mean([w["centre"] for w in wl], axis=0)
-    span = max(float(np.linalg.norm(w["centre"] - centre)) for w in wl)
-    MC = flex._cad_world(chain, memo)
-    loc_n = np.linalg.inv(MC[:3, :3]) @ n
-    h = link_hinges(chain, loc_n)
-    if h is None:
-        raise TrackError(f"'{_name(chain)}' has no two hinge pins or holes parallel to the wheels' axes: click a "
-                         "link of the chain (a part with a pin or hole at each end).")
-    pitch = float(np.linalg.norm(MC[:3, :3] @ (h[1] - h[0])))
-    reach = span + 4.0 * max(w["radius"] for w in wl) + 4.0 * pitch
-    links = copies(scene, chain, (centre, reach))
-    hinges, kept = [], []
-    for o in links:
-        M = flex._cad_world(o, memo)
-        hh = link_hinges(o, np.linalg.inv(M[:3, :3]) @ n)
-        if hh is None:
-            continue
-        hinges.append([_at(M, hh[0]), _at(M, hh[1])])
-        kept.append(o)
-    if not kept:
-        raise TrackError(f"No links like '{_name(chain)}' were found.")
+    kept, hinges, sel, centre, reach = _links(scene, wl, chain, memo)
+    kept = [kept[i] for i in sel]
     try:
-        sel = T.loop_of(hinges, next(i for i, o in enumerate(kept) if o == chain))
-        kept = [kept[i] for i in sel]
         ch = T.chain_of([hinges[i] for i in sel])
         loop = T.fit(ch, [w["centre"] for w in wl], [w["axis"] for w in wl], [_name(w["part"]) for w in wl])
     except T.TrackError as exc:
@@ -709,6 +747,10 @@ def add(scene, wheels, chain, riders=(), joint: str = "", name: str = "", key: s
         key = key_of(item)
         notes += grips.track_added(scene, item)
         item = next(t for t in s.tracks if key_of(t) == key)
+    near = own_speed_beside(scene, item)             # (after the grip: a gripped track runs with the cable)
+    if near is not None:
+        notes.insert(0, f"Grips no cable: nearest one, '{_cable_label(near[0])}', is {ut.mm(near[1], 0)} away. "
+                     "'Follow this cable' in the panel makes it run with it")
     with flex._quiet(item):
         item.notes = "\n".join(notes)
     return item
@@ -920,9 +962,50 @@ def _dense(pts: np.ndarray, step: float) -> np.ndarray:
     return np.concatenate(out)
 
 
+def nearest_cable(scene, item):
+    """(the cable that runs nearest the track, the gap in metres between its surface and the pads) or None
+    (task 0851d): only a cable with a joint, within ``NEAR_OFFER``."""
+    from . import paths
+    if loop_object(scene, item) is None or not _alive(scene, item.carrier):
+        return None
+    A, _X, _Z = table_of(scene, item)
+    C = _np(flex._world(item.carrier))
+    loop = (A @ C[:3, :3].T + C[:3, 3])[::10]                  # (the table has a point every 2 mm)
+    pads = pad_height(scene, item)
+    best = None
+    for it in paths.items(scene):
+        if not it.enabled or not it.joint or joints.find(scene, it.joint) is None:
+            continue
+        try:
+            pts = np.asarray(paths.shape_now(scene, it), dtype=float)
+        except Exception:                                      # noqa: BLE001 - a cable that cannot be read is none
+            continue
+        if len(pts) < 2:
+            continue
+        pts = _dense(pts, 0.02)
+        d = min(float(np.linalg.norm(pts - p, axis=1).min()) for p in loop)
+        gap = max(0.0, d - pads - 0.5 * float(it.diameter))
+        if best is None or gap < best[1]:
+            best = (it, gap)
+    return best if best is not None and best[1] <= NEAR_OFFER else None
+
+
+def own_speed_beside(scene, item):
+    """``nearest_cable`` for a track that runs on a speed joint of its own, else None."""
+    from . import paths
+    if not item.made_joint or item.drive or any(c.joint == item.joint for c in paths.items(scene)):
+        return None
+    return nearest_cable(scene, item)
+
+
 def lead_name(item) -> str:
     """The joint the track runs on now: the one it follows (task 0529), else its own speed joint."""
     return item.drive or item.joint
+
+
+def _cable_label(cable) -> str:
+    from . import paths
+    return paths.label(cable)
 
 
 def drive_wheel(item, j):
@@ -960,7 +1043,7 @@ def speed_map(scene, item):
         return None, 1.0, 0.0, f"its speed joint '{item.joint}' is gone" if item.joint else "it has no speed joint"
     top, k, c = joints.chain_affine(scene, j)
     if top is None or top.motion is None:
-        return None, 1.0, 0.0, f"'{j.name}' follows another joint by a table: pick a joint with a plain speed"
+        return None, 1.0, 0.0, f"'{j.name}' follows by a table, a curve, two joints or a stop: pick a joint with a plain speed"
     g, why = _metres_per(scene, item, j)
     if why:
         return None, 1.0, 0.0, why

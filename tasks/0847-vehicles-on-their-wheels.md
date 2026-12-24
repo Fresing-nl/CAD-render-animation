@@ -27,7 +27,7 @@
 
 # 0847a – Set up a vehicle (V1)
 
-**Who:** worker · **Model:** Opus · effort High (mechanisms) · **Status:** running (22 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (mechanisms) · **Status:** done (23 Dec) · **Branch:** `claude/eager-goodall-x4mxwz`
 **Area:** new `core/vehicle_rig.py`, `blender/vehicle_rig.py`, `ops_vehicle_rig.py`, `ui_vehicle_rig.py`; one more flow in `blender/ui_setup.py`; additive: `props.py`, functions, places, tour, PC check, guide
 **Not:** paths and driving (0846) · uneven ground (c) · how vehicles look (0836) · `core/linkages.py` stays as it is
 
@@ -41,7 +41,65 @@
 8. Test vehicles: the study's invented Test car and Test truck (`proto/make_vehicles.py`), brought into the app's test models. They are plain on purpose.
 9. A subagent tries to break it: three wheels, a wheel made of twenty parts, a wheel turned by a joint of the user's own, wheels not on the ground, a mirrored model.
 
+**Design (worker, 22 Dec).** One text per vehicle (`RIG-API.md`) → `core/vehicle_rig.plan` → ordinary joints; what follows (tie rods,
+arms, steering wheel, rack) follows **by table**, so nothing runs while playing. The arms go
+through the app's own mechanism solver (`core/linkages.py`, unchanged) as in `proto/kin.py`. `core/vehicle_find.py` reads the shapes; part
+names only help (the steering wheel needs its name or a click). Driving by hand moves the vehicle's top and its roll joints.
+
 **Done when:** car and truck set up in the real app with clicks, under 2 minutes each · suspension tables equal the study's (14 / 288 / 6 ms, same angles) · tests, tour stop, green run.
+
+## Report 0847a (23 Dec 2026)
+
+**What is there.** 4 Motion > **Vehicles on their wheels** and **Set up a vehicle** in the Set-up window (5 steps: the vehicle, wheels,
+steering, suspension, check and try). The app proposes wheels (any number of axles, twin tyres, treads in pieces), the front, the steered axles and
+the suspension from the shapes; names only help. Suspension: None, Up and down, double wishbone, strut, trailing arm, rigid axle, with tie
+rods, rack, track rod, dampers and the steering wheel. All of it is ordinary joints that follow by table: nothing runs while playing.
+**Try it:** Forward, Steer, a slider per wheel, "moved by", Back to start. Copy, Remove and model update keep the set-up; what is gone is
+named. `tasks/0847/RIG-API.md` for 0836b, 0846c, 0847b / c.
+
+**Measured (web machine, 4 cores)**
+
+| What | Result |
+| --- | --- |
+| Set up in the real app, clicks and buttons | car 11 s (8 clicks), truck 11 s (11, one wheel unticked and clicked back) – by a test that clicks fast; a person needs longer, the limit was 2 minutes |
+| Suspension tables, app against the study's code on the same machine | double wishbone 12.3 / 14.0 ms, strut 173 / 272 ms, trailing arm 3.6 / 4.5 ms (study's report: 14 / 288 / 6); same angles to 1e-8 rad |
+| Making the joints: car (33 joints) / truck (18) | 0.6 / 0.4 s |
+| Beside 25,000 other parts (copies of one small part, no window) | set up 3.3 s; Forward ~105 ms a step (a bare move of the car there: ~235 ms); only the vehicle's own chain is posed |
+| Slide of the worst wheel at full lock (measured on the parts as they move) | car 0.13 %, truck 0.17 %; before the fix up to 1.3 % (the tester's number) |
+| Clash check of both tour animations | 0 rows (72 s for both on the web machine, limit 150) |
+
+**Tests:** `test_vehicle_rig.py` (27, no Blender), `test_vehicle_set_up.py`, `test_vehicle_break.py`, real app `ui_test_vehicle.py` (19 checks), PC check
+`motion.vehicles`, tour set "vehicles" (2 stops), 2 guide questions.
+
+**Subagent:** one independent tester that had not written the code. It found 20 faults that my own tests had missed. Fixed, each with a test:
+a set-up that stopped half-way left joints behind · Back to start after a pose drove the vehicle away · the copy's wheel joint went under the original · a refused set-up
+moved a driven vehicle · two vehicles could share wheels · lost axles, arms or wheels after an update · a user's wheel joint stopped after 10 turns · steered
+wheels slid a little · the slider drifted 1.6 mm over 3,000 steps · a model tilted a few degrees lost wheels · a deleted joint was not noticed ·
+broken texts and a deleted sub-assembly gave tracebacks. Its worktree branch was never pushed.
+
+**Known, not changed**
+
+- Springs ride along and do not get shorter; the clash check leaves them out.
+- The tie rod's inner end stands up to ~9 mm off the rack at full lock on the test car (12 mm with travel): left and right need different rack ways.
+- A pose saved while the vehicle stood away and used after Back to start puts it there, with Forward at 0.
+- Two vehicles clicked as one, a car lying on its side, and a model scaled to 0.1: the proposal is poor; the user has to click.
+- The clash check is slow on a car (~50 s for 2 s of animation): ball joints inside each other are tested point by point. For 0847b / the Clash lane.
+- The owner has not tried it on his PC; nothing here was run on Windows or a graphics card by me (GitHub runs the install and the PC check there).
+
+**Runs:** 3 full runs. The first was red: the guide file was not named after its section, a saved list position without a name (it was not
+used: dropped), and the Set-up window's two list tests did not know the new set-up – all three mine, missed because I ran the tests of my own area only.
+Also red there: `millundo` ("4th axis: the cut and the chips show as before") – nothing of this task; the same code passed 28 / 28 on the web machine and in
+the second run: a timing flake.
+
+**Sent back once by the train (23 Dec):** a conflict with `main` in the help text of `tools/guide_screens.py` (another task added a picture mode at the same
+place; both kept). `main` merged, no change to the vehicles' code; a third full run (51278030279), green after one job was
+run again: "test suite 15" was stopped at GitHub's 15 minutes in `test_gear_rating_0833a_app.py::test_window_list_and_plan_on_random_loads` (in
+`core/spool.py`'s drum table, nothing of this task). The second try took 10 minutes (planned 5.3). **For the lead:** that test is slow on `main` too (its first
+seeds ran past 100 s on the web machine, branch and `main` alike) and has no time in `tools/ci_times.json`: it will stop other tasks' runs.
+
+**Model and effort:** Opus · High – right for the finder, the geometry and the independent test.
+
+**Next:** 0847b can start. 0847c still waits for 0846c. 0836b reads `tasks/0847/RIG-API.md`.
 
 ---
 
@@ -59,6 +117,7 @@
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847a, 0846c · **Area:** new `core/vehicle_ground.py`, `core/vehicle_ride.py`, `blender/vehicle_ride.py`
 
+0. **Not yours:** the wheels' turning and steering along a path is **0847g** (running beside this one). Write the body's ride through `drive.BAKE_HOOKS`; whoever lands second joins the two.
 1. **What the wheels feel:** fine tiles under the way (6.4 m at 5 cm), filled once at Build from any mesh: a deck, a ramp, an imported ground.
 2. **The ride:** the body rides on a plane through its wheels' ground, springs and dampers take the rest (`proto/ride_terrain.py`). Nose down when braking, leaning in bends.
 3. Three settings: Load, Soft – Firm, Lean. The truck leaned too much in the study: put right with a stabiliser number in its preset.
@@ -96,7 +155,27 @@
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847b, 0847c, 0846b · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`
 
 1. **Trailer:** coupled with a click, comes along by itself, its hoses follow. Reversing that folds too far says so.
-2. **Tracked:** the app's tracks run by the way each side travels; it turns on the spot.
+2. **Tracked:** moved to **0868a** (23 Dec).
 3. **The crane drives in:** drive, stop, legs out, boom up, as one ready animation made of ordinary steps that can be changed.
-4. The forklift when 0836f has one.
+4. The forklift when 0836f1 has one.
 5. A clip of the crane for the owner's OK.
+
+---
+
+# 0847g – The wheels turn when it drives (brief 23 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Area:** new `blender/vehicle_drive.py`; additive in `drive.py` (through `MODELS`, `BAKE_HOOKS`, `joint_keys` only), one row in `ui_drive.py`, tests, tour, PC check, guide. **Not:** the ground under the wheels and the body's ride (0847c), keys by hand (0846d)
+
+0846c drives a thing along a path and 0847a gives a vehicle its wheels, but nothing joins them: today a car glides with still wheels.
+
+1. A vehicle set up with 0847a that is put on a path **drives as itself**: its own wheelbase, axles and largest steering angle (`drive_car.from_rig`), chosen by itself, shown in "Drives as".
+2. Build keys its top object, Steer and every wheel's rolling (`tasks/0847/RIG-API.md` section 3). Crab and all-wheel steering, tracks and a trailer behind as far as 0846b's models give them; what is not joined yet says so.
+3. Backwards, a stop, a start from standing, two drives one after another: the wheels go on from where they stood. A wheel never slips: rim travel against way within 1 mm in 100 m, straight and in bends; what a tandem is dragged sideways is allowed and known.
+4. "Try it" and a saved pose before a drive: Build starts from the drawn place (`back_to_start`), Stop puts everything back.
+5. A lead motion or a step that also moves Steer: Build says which two.
+6. Copy, model update, Save As, the 3D page, the queue, motion blur of a turning wheel: each tried.
+7. Time of Build for 1 km with the test truck, alone and beside the stress model.
+
+**For 0847c:** leave it a hook for the body's height and lean per picture; one line in RIG-API section 4.
+**Done when:** the test car and the test truck drive a figure of eight with 0 clashes and no slip · a tour stop · one green `[full run]`, `changes/0847g.md`, report, queued.

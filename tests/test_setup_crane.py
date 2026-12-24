@@ -231,16 +231,33 @@ def test_check_finds_each_planted_fault():
     assert _problems(sc) == []
 
 
-def test_check_finds_a_clash_and_its_step():
+def test_check_finds_a_clash_and_its_step(monkeypatch):
     """A pose with the boom let down into the truck: a red clash in a pose (Go to step: Poses); the same boom's range
     reaching down there: an amber line at the boom's step."""
     joints, _BL, _RO, SC = _mods()
     sc = _rigged("KB-20")
     luff = SC.first(sc, "luff")
-    luff.rot_min = math.radians(-60.0)
+    luff.rot_min = math.radians(-25.0)
     for pj in sc.fresing.poses["Working"].joints:
         if pj.joint == luff.name:
-            pj.value = math.radians(-60.0)
+            pj.value = math.radians(-25.0)
+    # task 0848: only that pose and that joint – with the boom deep in a truck of 370 parts every other pose and joint of
+    # the crane took 12 minutes on GitHub (a healthy crane's whole motion: test_lifting_pose_clash_*.py)
+    for name in [x.name for x in sc.fresing.poses if x.name not in ("Travel", "Working")]:
+        sc.fresing.poses.remove(sc.fresing.poses.find(name))
+    plain = SC.clash_steps
+
+    def only_the_luff(scene, *a, **kw):
+        others = [j.name for j in SC.crane_joints(scene) if j.name != luff.name and j.use_limits]
+        for n in others:
+            scene.fresing.joints[n].use_limits = False
+        try:
+            return (yield from plain(scene, *a, **kw))
+        finally:
+            for n in others:
+                scene.fresing.joints[n].use_limits = True
+
+    monkeypatch.setattr(SC, "clash_steps", only_the_luff)
     assert bpy.ops.fresing.crane_check("EXEC_DEFAULT", True, clash=True) == {"FINISHED"}
     rows = [(p.step, p.text, p.severity) for p in SC.settings(sc).problems]
     assert any(k == "poses" and "clash" in t and sev == "red" for k, t, sev in rows), rows

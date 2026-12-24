@@ -3,7 +3,7 @@
 
 The 3D view sees as far as the scene reaches (the sea, the wind park), so nothing far away is cut off.
 
-**Background** says where the machine stands. The list has four groups:
+**Background** says where the machine stands. The list has five groups:
 
 - **Studio**: **Solid colour**, **None (transparent)** (a PNG for slides) or **Sky** (daylight with
   sun).
@@ -20,7 +20,9 @@ The 3D view sees as far as the scene reaches (the sea, the wind park), so nothin
   The **+** beside it is [+ Add my own…](#add-my-own): one of your own photos into your library in one click.
 - **Offshore**: **Open sea**, **Vessel deck**, **Quayside** – sea to the horizon under a sky with a
   sun.
-- **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**.
+- **Workshop**: **Clean factory hall**, **CNC machining hall**, **Assembly hall**, **Warehouse**, and
+  **Workshop with overhead crane** ([below](#bg-workshop-crane)).
+- **Showroom**: **Exhibition stand** – a stand in your company's colours, see [Exhibition stand](#showroom).
 
 The offshore and workshop surroundings are made by the app itself and grow with the machine. The
 machine's lowest point stands on the floor, deck or quay, centred; the machine itself is not moved.
@@ -37,7 +39,11 @@ Their settings appear under the choice:
   as many as measured at sea (hardly any at Beaufort 3, a few per cent at 6, much more in a gale; foam streaks
   along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel – round each floating model (a second boat gets its own); things that stand on the seabed (monopiles, jacket legs, a park marked as scenery or Still in Vessel motion) get none.
   **Waves**: **Foam** (white caps and hull foam), **Moving** waves in videos (off: the sea stands still).
-  **Water level** (open sea only) raises or lowers the water. **Water depth**: down to the seabed (it shows through
+  **Water level** (open sea only) raises or lowers the water, counted from the model's lowest point. **A ship
+  floats:** the first time you pick the open sea for a model shaped like a hull, the app puts in a third of the
+  hull's height (keel to main deck; house, masts and cranes do not count; anything hanging under the keel comes on
+  top) and says so under the row: type the real draught over it. A machine, a crane or a frame stays at 0, a level
+  you typed is never changed, and **Ctrl+Z** takes the sea and the level back together. **Water depth**: down to the seabed (it shows through
   the cut-away; a cable into the sea lies on it). **Cut-away behind the stern** and **Water clarity**: see
   [Into the sea](#into-the-sea).
 - **Detail**: **Simple** (fewer things around the machine, renders fastest) or **Detailed** (more
@@ -77,11 +83,45 @@ are real places. Under **Background & surroundings**, below the background:
 **With a terrain** of the Outdoor tab the ground under the sky and the land behind the quay leave its place free: the
 terrain is never covered, and the ground joins its edge. Under a workshop the ground lies just below its floor.
 
+**Real comes from a background you pick yourself** (or from a light look that changes a studio background into the
+sky). A brochure picture, a proposed shot's light, a house's moment or leaving the Client view never changes the Look:
+where the sky is put there for you and you have not picked a background yet, press **Real** if you want the places.
+
 **A project made before this** keeps its plain look. Pick a background again, or press **Real**, to change it. Its saved
 scenes keep the look they were saved with.
 
 A real place renders about as fast as the plain one: at most 1.25 times as long for the test crane and the AT-100 mobile
 crane, in most views the same (measured on a 4-core test machine without a graphics card, 640 px, Preview).
+
+<a id="ship-setup"></a>
+#### The ship: her paint and set-up
+
+On the **Vessel deck** and the **Quayside** with Look on **Real**, the row **Ship** paints and builds the app's own work
+vessel the way you want her:
+
+- **Ship**: eight ready paint schemes as seen offshore – a dark blue, red, orange, green, black, white or light blue
+  hull with a white or cream house (the list names the hull, then the house). The ship is painted at once, nothing is built again. **Company colours** takes your
+  brand kit (6 Animation > Brand kit & logo): its card colour on the hull and the funnels, its text colour as the
+  funnels' band, its logo on her side. Pick it again after you changed the brand kit.
+- The button beside it, **Random**, gives another ship at every press. Ctrl+Z brings the last one back.
+
+<img class="panel" src="img/panel_5_ship.png" alt="The row Ship and the fold Ship: paint and set-up">
+
+Open **Ship: paint and set-up** below it for everything else:
+
+- **Colours**: hull, boot-top (the band at the waterline), underwater, house, deck, funnel and its band, cranes, gear.
+  Change one and the scheme is called **Own colours**. Rust, salt, wear and the draught marks stay on any colour; her
+  name is written light on a dark hull and dark on a light one.
+- **Logo on her side**, **Name** and **Home port**. The names that come with the app are invented.
+- **House** forward or aft; **Own length** from 40 to 160 m (off: as long as the place needs); **Deck cranes** none, one
+  or two; the **Deck's edge** a rail or a closed bulwark; **Lifeboats** in davits, a small rescue boat, or a free-fall
+  boat over the stern; four shapes of **Funnels**; a **Helideck**; a **Cargo rail** along the deck.
+- **Lock**: press **Paint** or **Set-up** and **Random** leaves that half as it is.
+
+What the ship cannot carry is left out, and the last line of the fold says so: a helideck needs 60 m, a free-fall boat
+the house aft, and on the deck she is never shorter than your machine needs.
+
+The ship is kept in your saved scenes and templates. A project made before this keeps the ship it had.
 
 <a id="quay-things"></a>
 #### Things around: how much stands on the quay
@@ -114,6 +154,58 @@ choices.
 The **warehouse**'s racks are made of a few different bays – boxes, wrapped loads, crates, bins, drums, stacks of
 empty pallets, fuller and emptier – put together so that no two bays next to each other are the same. The same
 project always gets the same warehouse.
+
+<a id="bg-workshop-crane"></a>
+#### Workshop with overhead crane
+
+Pick it under **Background** and a complete workshop stands round the machine: at least 30 × 15 m, higher and longer for
+a bigger machine, its floor at the machine's lowest point. In it an overhead crane (5, 10, 20 or 32 t, by the
+machine's size; its hook comes at least 2 m over the machine), welding bays behind red curtains, a rack with steel,
+plates, gas bottles and workbenches. The big door at the end stands open to a yard. The machine is not moved.
+
+- **Move the crane:** top bar, **Lead motions ▾** → **Lift and move**: the hook goes from inside the open door to over the
+  machine. It starts at 0 %. Its three joints are in **4 Motion → Joints**.
+- **Look in from outside:** a camera outside the hall sees the machine through a round opening in the wall.
+- **Change it:** it is a workshop of the [Surroundings maker](#surroundings-maker) – open **Fresing → Surroundings maker…** and
+  change walls, doors, looks or the crane. From then on it is yours: it stays when you pick another background, and
+  **Fit surroundings to the model** leaves it as it is.
+- **Not changed?** Then it goes when you pick another background, and **Fit surroundings to the model** makes it to
+  size again. A hall whose crane is used in an animation stays too.
+- **You already have a workshop of your own:** it stays. The background puts the welding bays, racks and benches in it
+  where there is room, and a crane when the machine's room has none.
+
+<a id="showroom"></a>
+#### Exhibition stand
+
+One click puts the machine on a stand at a trade fair, ready for a sales picture: choose **Background: Exhibition
+stand**. The stand is made round your machine: a raised floor with a coloured edge, a back wall and a wall on the left, a
+light frame above and room to walk round. It fits machines from about 1 m to 40 m; a bigger one stands on the hall's
+floor without walls.
+
+<img src="img/scene_showroom.jpg" alt="A machine on a dark exhibition stand with the logo on the wall">
+
+<img class="panel" src="img/panel_5_showroom.png" alt="The exhibition stand's settings: Style, Brand kit, Things around">
+
+- **Style**: **Clean white**, **Dark with light lines** or **Wood and plants**.
+- **Brand kit**: whose colours and logo the stand has. It starts with this project's own kit (**6 Animation > Brand kit &
+  logo**); the list also has your saved kits. The first colour is the band on the walls, the second the edge of the
+  floor. The logo stands on a light box, with the contact line small under it; without a logo the kit's name is written
+  there. A project without a kit shows Fresing's, and a line says so.
+- **Things around** (off at the start): a counter with a person behind it, two stools and a leaflet stand.
+
+The logo goes where it shows best past the machine, seen from the app's own camera views (**Low** first). A logo that
+would not stand out from the first colour gets a white or dark plate behind it. The light behind the logo does not
+change with **Brightness** and **Exposure**, so its colours stay your brand's; only very strong red, orange and yellow come out
+a little softer than on paper.
+
+**Make it your own.** Put a TV on a wall: **5 Scene & Render > Screens > Add ready-made screen > Monitor > Wall TV**
+(or a **Video wall…**), click the wall, then pick its video ([Screens](#screens-ready)). [Props](#props) such as people stand
+on it too, and you move them freely. The stand's own walls, counter and plants are made round the machine and cannot be
+moved one by one. After another **Style**, or **Fit surroundings to the model**, check that your screens still sit on
+the wall: they stay where you put them.
+
+A wall never hides the machine: seen from behind, it is not drawn. The logo is kept in the project, so the stand looks
+the same on a PC without the kit.
 
 <a id="ocean-types"></a>
 #### Ocean types
@@ -170,6 +262,38 @@ An ocean type's white caps follow its own wind and sea, also while Weather & tim
 Switching the type builds only the sea again (the deck, the quay and the props stay). The first time a project shows a
 new kind of sea takes a few seconds; switching back and forth after that about a second. The vessel's own motion
 ([Vessel motion](#vessel-motion)) still follows Calm / Rough / From the wind in this version.
+
+<a id="ocean-floor"></a>
+**Detailed ocean floor** (open sea, under Water depth) puts stones on the seabed, with ripples, shells and
+seaweed: what you see in the cut-away looks like a real one. New projects have it on; a project you made before keeps its plain sand until you tick it.
+
+- **Ocean floor**: **Sand** (ripples, long waves, shells, a stone here and there), **Gravel and stones**, **Stones and
+  boulders** (half sunk in, each in its small hollow), **Mud** (smooth and dark, with burrows) or **Rock** (ledges and
+  cracks, sand in the low places);
+- **How much lies on it**: more or fewer stones, shells and plants. Halfway is usual for that floor, 0 is bare ground;
+- **Shuffle**: another number lays the same floor out in another way – other patches, stones and plants in other places.
+  The same number always gives the same floor;
+- **Things people left behind** (off): old anchors, rope, chain, a cut-off cable, a fishing net, an oil drum, a crate, a
+  bent steel plate, a tyre, a lobster pot here and there, some rustier and more overgrown than others.
+
+<img src="img/view_ocean_floor.jpg" alt="Stones and boulders on the seabed under a cable" width="700">
+
+You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
+the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
+lays cable, new ground keeps coming in ahead; it never repeats, and the same film looks the same every time you render it.
+
+The ground changes every few metres: tongues of smooth sand, ripples that fade out, gravel, shell banks, dark patches and
+now and then some clay. Pebbles and shells gather in drifts and behind the boulders; other places are nearly bare.
+
+Most stones are small and only a few are big, and they lie in fields with emptier ground between them. They come rounded,
+sharp-edged, as flat slabs and broken, in grey, brown, reddish and light. Weed grows only where it can hold on: on stones, and
+on the bare rock of the floor **Rock**. One boulder carries a thick stand, the next is bare. The current bends the weed, and
+each kind grows as deep as the light allows: short green turf to about 10 m (33 ft), kelp to
+18 m (59 ft), bushy brown weed to 20 m (66 ft), fine red weed to 30 m (98 ft). Deeper there is none.
+
+The deeper the water, the dimmer and bluer the seabed – also with the switch off, where the sand used to glow. The 3D
+view shows the ground and the boulders; the small things come in the Rendered view and in renders. The web 3D model keeps
+its own plain sand. Without the cut-away you see no seabed, so the switch changes nothing then.
 
 <a id="fine-sea"></a>
 **The fine sea (Quality).** **Low** draws the waves and the shader's small ripples – nothing to make, the fastest.

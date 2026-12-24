@@ -100,6 +100,51 @@ out (more on a taller crane). Equal turns of one piece still share one shape. Th
 | `warning_sign` | 100 | 100 | 38 | 38 |
 
 The winch is the heaviest (every turn of rope is drawn, three layers): use the light one where a cover or the counterweight hides it.
-The 12 cranes with the new hooks are 25 MB together: about 15 MB is left for 0807b – d (the owner's pick: about 40).
+All 12 cranes made again are 66 MB as plain files, 13 MB as they are shipped (packed, below); a test keeps them under 20 MB.
 
 Pictures and numbers: `~/venv/bin/python tools/crane_pictures.py <folder> --kit`. Tests: `tests/test_lifting_hooks.py`.
+
+**Gear a crane carries (0807b, `lifting_model/stowed.py`):** `duty(rated)` = what a crane of that rated load carries (slings, shackles,
+wire); `sling_frame`, `shackle_rack` (heavy gear), `wooden_mats`, `outrigger_mats`, `wire_sling`, chest, cones, chocks, extinguisher, tanks, horns, aerials,
+`head_mast`. Always size it with `duty`: no light slings on a big crane. `_bar` draws a round bar with ten flats: a true torus costs
+nine times the triangles. A new kind of gear adds its name to `common.STOWED` (its weight is not counted).
+## Added by 0807c
+
+- **The rope's fixed end** hangs in a sub-assembly of its own, `WEDGE SOCKET.ASM`, inside the hook swing: "Set up a crane" takes a
+  sub-assembly for a hook swing only while it holds three things at most (rope, fixed end, block) – keep it so.
+- **Is a shape sound in a STEP file?** Look at it where it is drawn (its location taken off): placed 100 m up, OpenCascade's check can
+  call a face of the hook wrong because of its own rounding.
+- **`lattice.py`**: a lattice boom's pieces, x along the boom: `section(L, e0, e1, rc, rl)` (one welded solid between its pins; `e0` / `e1` =
+  half across, up, down), `coupling(rc)` (the pin joint between two chords), `split(length, W)` (base, inserts, head), `slim(shape)`
+  (simpler curves where round tubes meet: a quarter of the file size, within 0.3 mm) and `sound(shape)` (repairs a faulty edge).
+- **The rope's fixed end** hangs on a link on the side away from the sheaves (`hooks.fixed_point`): between a head's cheek
+  plates it needs `(heads + 1) / 2 x pitch + 3.6 x rope` from the middle.
+- **`extras.py`**: accessories, each a list of `Part`s standing on its own origin: `locker`, `sling_rack`, `shackle`, `fuel_tank`, `extinguisher`,
+  `status_lamp`, `camera`, `wind_meter`, `tools_on_rail`, `cooler`, `jack`, `power_pack`, `catwalk`; `tier(rated)` = the size class 1 – 4. Their names are in `NAMES`
+  (they weigh nothing in the weight centre).
+- **Part names choose the look twice:** `core/part_types.py` sorts by whole words (the textile slings of the crawlers are `SOFT LOOP`) and
+  `core/condition.py` says how it wears (below).
+- **`tools/crane_pictures.py --condition NEW,SLIGHT,WORN`**, shots `store` and `rack` (the storage platform).
+
+## Added by 0807d
+
+- **`truck.py`**: the truck under the KB cranes (frame, axles, wheels, cab, tanks, mudguards, bed, lamps), all from one `T(…)` of
+  numbers. `tyre(r, w)` and `rim(…)` there are the cheap wheels: a truck has 6 – 14 of them.
+- **Hollow cabs, tanks and frames move a made crane's centre of gravity** (the KB truck's by up to 0.7 m), and with it its charts.
+  For the KB cranes `knuckle_mass.py` keeps the old plain solids just for weighing (`make.cogs_of`). Do the same for AT and CC.
+- **`truck_gear.py`**: storage and accessories by size (`level(moment)` 0 … 3): `toolbox`, `mats`, `extinguisher`, `chocks`, `oil_cooler`,
+  `winches`, `lamps`. **`stored_gear.py`** (round 3): `chain_sling`, `round_sling`, `web_sling`, `shackle`, `peg`, `lifting_beam`, `chest`, `radio`. Free to use
+  for AT and CC. Never fuse two crossing round bars: their meeting curve costs ~100 KB; a chain is ONE link placed many times.
+- **Names also decide a part's group and colour:** SLING, SPREADER BEAM, TOOL, REMOTE CONTROL and RAIL took parts out of their colour.
+
+## One of each (0848)
+
+- **One STEP writer:** `common.write_step` → `step_small.shrink`: every point, direction, line, plane and curve is written once, points
+  with 9 decimals of a mm, the rest with 13 digits (7 made some shapes faulty when read back): the same shapes, much smaller. Placements of the tree are never shared.
+- **The classes are shipped packed:** `make.write_class` writes `<class>.step.gz` (`importer/packed.py`); a made crane stays a plain
+  `.step`. Every other piece of code says `<class>.step`; who opens the file or looks whether it is there asks `packed` (`isfile`,
+  `on_disk`, `read_bytes`, `copy`, `plain`).
+- **Condition (New · Slightly worn · Worn out)** goes by part names: `core/condition.py` `role_of(name)` → a role of `ROLES` (SLIDE, FRAME,
+  FOOT, TREAD, …), first match wins. A new part: plain names (… PIN, … BRACKET, … CYLINDER ROD), look at `role_of` and at one worn
+  picture (`tools/crane_pictures.py --condition WORN`); a name no rule knows goes by its material.
+- **The drum** the app draws has the size in the crane's file (`reeving.drum` `r`, `w`): leave that room between the winch's stands.
