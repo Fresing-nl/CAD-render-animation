@@ -63,7 +63,7 @@ def frames():
 
 
 def film() -> None:
-    """One after the other under their words, twice as fast as in the app."""
+    """One after the other under their words, 2.5 times as fast as in the app when every fifth picture was made."""
     import subprocess
     word = lambda t: (f"drawtext=text='{t}':fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:fontsize=22:fontcolor=white:"      # noqa: E731
                       "box=1:boxcolor=0x20262dcc:boxborderw=10:x=24:y=24")
