@@ -9,10 +9,10 @@ import math
 import numpy as np
 
 from ..parts import fr_badge
-from ..spmt_frame import PACKS, Pack
+from ..spmt_frame import PACKS, Pack, pack_high
 from ._kit import BED, CAPS, FRAME, FRONT, SIDE, TOP, TYPES, Bench, circle, hang, rbox, rect, revolve, rounded, slab, tube
 
-W, H = 1.17, 1.10                                               # half its width, its height
+W = 1.17                                                        # half its width
 COVER = "panel_grey"
 
 
@@ -57,6 +57,7 @@ def make(v):
     hang_ = v.stands != "bed"
     slope = min(1.5, L * .34) if hang_ else 0.0
     rise = .30 if hang_ else 0.0                                # the free end's underside goes up: ramps and ship's edges
+    H = pack_high(v.type, v.stands)
     zb = -H
     p = .055                                                    # half a frame tube
     free = -L + p

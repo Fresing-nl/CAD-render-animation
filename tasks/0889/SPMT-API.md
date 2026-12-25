@@ -118,7 +118,7 @@ assert p.key == pair("heavy", 1.5, 9.0, .72, 1, "pair_1_7L").key                
 - **A pair's own zero:** the turntable's middle **on the bed's top**, wheels straight ahead; the ground lies `height` below. It hangs under a flat plate at z = −`TYPES[…].edge` (its ring: Ø 0.68 m). `side` −1 = the right one: the same mesh mirrored.
 - **Room for it:** keep clear a round post of `spmt.reach(kind, below)` metres round the turntable's middle, `below` metres under the bed's top. A girder between two pairs: half `web_half(kind, below)` wide.
 - Another size of wheel or stroke: add a row to `TYPES` from your own file (`spmt.TYPES["agv"] = spmt.Type(…)`). It does not come into the list of modules the user sees: that list is written out in `spmt_frame.USUAL`.
-- Other machines are kinds and designs of their own in `heavy_kinds/<name>.py` with a frame of their own (`modular.Frame`; `SpmtFrame` is the shortest example). Their limits need `"pair"` in `BUDGET` and `FAR`.
+- Other machines are kinds and designs of their own in `heavy_kinds/<name>.py` with a frame of their own (`modular.Frame`; `SpmtFrame` is the shortest example). Their limits need the kinds they use (`"pair"`; `"pair4"` for the four-tyre one) in `BUDGET` and `FAR`.
 - **A bed's own zero:** the middle of its front end, on its top; it reaches back to −lines x spacing. **A power pack's:** the middle of the end that is coupled, on its top; `turn=(-1, -1)` at the front.
 - Modules are coupled by a pin at `TYPES[…].eye` below the top, over the bed's end; three plates at the front end, two at the rear.
 
@@ -128,10 +128,11 @@ A line = its share of the bed + two pairs.
 
 | | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
-| a pair | 9,000 | 1,450 | 140 | 12 |
-| a module of n lines | 7,000 + 5,900 n | 700 + 1,100 n | 60 + 40 n | 24 |
+| a pair | 8,900 | 1,350 | 138 | 12 |
+| a pair with four tyres (`wide`), kind `"pair4"` | 11,500 | 1,850 | 138 | 12 |
+| a module of n lines | 1,900 + 6,700 n | 500 + 1,100 n | 130 | 24 |
 | a power pack | 30,000 | 7,000 | 700 | 12 |
-| **a line** (module of six) | **25,000** | **4,000** | **330** | 28 |
+| **a line** (module of six, two tyres a pair) | **25,000** | **3,900** | **300** | 28 |
 
 ## What a random one obeys (0889f)
 

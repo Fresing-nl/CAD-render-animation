@@ -136,9 +136,7 @@ def flank(b, t, L):
     for k in range(1, n):                                       # brackets between the wheels: they carry the valves and a lamp
         x = -k * s
         if not v.near:
-            q = rbox("BRACKET", FRAME, (.16, .05, .34), (x, y, -e - .16), 0, 0)
-            b.pair([q])
-            continue
+            break                                               # (from far away nobody sees them)
         o = rounded([(x - .135, -e), (x + .135, -e), (x + .075, -e - .11), (x + .075, -e - .27), (x + .10, -e - .34), (x - .10, -e - .34), (x - .075, -e - .27), (x - .075, -e - .11)],
                     (0, 0, .03, .03, .01, .01, .03, .03) if v.close else 0, 2)
         hs = (rounded([(x - .045, -e - .10), (x + .045, -e - .10), (x + .03, -e - .19), (x - .03, -e - .19)], .015, 2),) if v.close else ()

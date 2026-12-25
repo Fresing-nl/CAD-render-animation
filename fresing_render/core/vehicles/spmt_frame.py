@@ -15,8 +15,8 @@ from .spec import Design, Field, Number, Option, Several, Size, entry
 from .spmt import MODULES, SAID, TYPES
 
 # triangles: close, near, light. A line = its share of the bed + two wheel pairs: 25,000 / 4,000 / 300
-BUDGET = {**{f"bed{n}": (1900 + 6700 * n, 700 + 1100 * n, 60 + 40 * n) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 40 + 20 * n) for n in MODULES},
-          "pair": (8900, 1450, 140), "pair4": (11500, 1850, 140), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
+BUDGET = {**{f"bed{n}": (1900 + 6700 * n, 500 + 1100 * n, 130) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 40 + 20 * n) for n in MODULES},
+          "pair": (8900, 1350, 138), "pair4": (11500, 1850, 138), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
 FAR = {**{f"bed{n}": 24 for n in MODULES}, **{f"half{n}": 12 for n in MODULES}, "pair": 12, "pair4": 12, "spacer": 24, "pack": 12, "mark": 0, "most": 20000}
 PACKS = {"big": ("Large, for 25 lines", 4.73, 25, 7.9), "small": ("Small, for 12 lines", 3.23, 12, 4.6)}      # label, length, lines it drives, tonnes
 GROUPS = ("Lines", "Side by side", "Power", "How it stands", "Look")
@@ -117,6 +117,11 @@ class Line:
     @property
     def node(self) -> str:
         return f"pair_{self.train + 1}_{self.number}{'h' if self.half else ''}{'L' if self.side > 0 else 'R'}"
+
+
+def pack_high(kind: str, stands: str = "end") -> float:
+    """How high a power pack is: one that hangs at a bed's end stays off the ground when that bed is down."""
+    return PACK_HIGH if stands == "bed" else min(PACK_HIGH, round(TYPES[kind].low - .12, 2))
 
 
 class Layout:
@@ -262,7 +267,11 @@ class Layout:
         long = [self.pack_long if any(w == e for w, _x, _k in self.packs) else 0.0 for e in ("rear", "front")]
         long = [a or PLATES for a in long]                                       # (the coupling plates stand out)
         high = self.height + (ON_BED + PACK_HIGH + .35 if self.on_bed else .35 if self.packs else .96 if {"flags", "boards", "beacons"} & set(self.marks) else 0)
-        return Size(self.x0 - long[0], self.x1 + long[1], self.wide + 2 * .13, high, special=True)
+        back, half = spmt.swing(self.t, self.height)[1], self.wide / 2 + .13
+        for q in self.lines:                                                    # wheels turned across stand out beside the bed
+            c, s = math.cos(math.radians(q.turn)), math.sin(math.radians(q.turn))
+            half = max(half, abs(q.y + back * s) + self.t.r * abs(s) + self.t.over / 2 * abs(c), abs(q.y + self.t.ahead * s) + .14 * abs(s))
+        return Size(self.x0 - long[0], self.x1 + long[1], round(2 * half, 3), high, special=True)
 
     def waist(self) -> float:
         return -9.0
