@@ -220,6 +220,39 @@ def join(parts, name=None, mat=None, node=None):
     return Part(name or p.name, mat or p.mat, np.concatenate(V), np.concatenate(T), np.concatenate(N), node or p.node, p.lamp, p.zone)
 
 
+FLATS = [False]            # True: a big flat face keeps its own way out and the bevel beside it bends all the way (task 0891b; machines)
+
+
+@contextlib.contextmanager
+def flats_keep():
+    was, FLATS[0] = FLATS[0], True
+    try:
+        yield
+    finally:
+        FLATS[0] = was
+
+
+def _flat_areas(V, T, un, ar):
+    """For each triangle the area of the flat face it is a part of, and which face that is."""
+    e = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+    e = e[:, 0] * (len(V) + 1) + e[:, 1]
+    o = np.argsort(e, kind="stable")
+    same = e[o][1:] == e[o][:-1]
+    a, b = o[1:][same] % len(T), o[:-1][same] % len(T)
+    k = np.einsum("ij,ij->i", un[a], un[b]) > 1 - 1.4e-5                          # 0.3 degrees
+    a, b = a[k], b[k]
+    label = np.arange(len(T))
+    while True:
+        m = np.minimum(label[a], label[b])
+        new = label.copy()
+        np.minimum.at(new, label[a], m), np.minimum.at(new, label[b], m)
+        new = new[new]
+        if np.array_equal(new, label):
+            break
+        label = new[new]
+    return np.bincount(label, ar, len(T))[label], label
+
+
 def auto_smooth(V, T, angle=35.0):
     """Corner normals: neighbours within ``angle`` are averaged (area weighted), other edges stay sharp -> split points."""
     V, T = np.asarray(V, float), np.asarray(T, int)
@@ -239,9 +272,26 @@ def auto_smooth(V, T, angle=35.0):
     off = np.arange(cnt.sum()) - np.repeat(np.cumsum(cnt) - cnt, cnt)
     b = order[start[cv[a]] + off]
     near = np.einsum("ij,ij->i", un[a // 3], un[b // 3]) > math.cos(math.radians(angle))
+    if FLATS[0]:
+        area, face = _flat_areas(V, T, un, ar)
+        flat = area[b // 3]
+        most = np.zeros(3 * nt)
+        np.maximum.at(most, a[near], flat[near])
+        near &= flat > most[a] / 6
     N = np.zeros((3 * nt, 3))
     np.add.at(N, a[near], fn[b[near] // 3])
     N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-14)
+    if FLATS[0]:                                                                  # a slope between two flats that both keep theirs: it has edges, or it would vanish
+        m = N.reshape(nt, 3, 3).sum(1)
+        P = V[T]
+        wide = ar / np.maximum(np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1), 1e-12)
+        lost = (np.einsum("ij,ij->i", m, un) < np.linalg.norm(m, axis=1) * math.cos(math.radians(11))) & (wide > .0025)
+        lost = np.isin(face, np.unique(face[lost]))
+        own = lost[a // 3] & near & (face[a // 3] == face[b // 3])
+        n = np.zeros((3 * nt, 3))
+        np.add.at(n, a[own], fn[b[own] // 3])
+        i = np.repeat(lost, 3)
+        N[i] = n[i] / np.maximum(np.linalg.norm(n[i], axis=1, keepdims=True), 1e-14)
     key = np.concatenate([cv[:, None], np.round(N * 1000).astype(int)], 1)
     _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     return V[cv[first]], inv.reshape(-1, 3), N[first]
@@ -785,7 +835,7 @@ def thinned(p: Part, ratio, angle=35):
     w = 1 / (np.linalg.norm(p.V[t] - q.V[:, None], axis=2) + 1e-6)
     n = (p.N[t] * w[:, :, None]).sum(1)
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
-    same = np.einsum("ij,ij->i", n, q.N) > .7
+    same = np.einsum("ij,ij->i", n, q.N) > (.985 if FLATS[0] else .7)
     q.N[same] = n[same]
     return q
 

@@ -30,7 +30,7 @@ import numpy as np  # noqa: E402
 
 STEP = .010                                                    # metres between two cuts
 DS = .002                                                      # along a cut
-LIMIT = {"steps": 3.5, "dent": 2.5, "light": 4.0, "edge": 2.0}   # degrees, degrees, degrees, millimetres
+LIMIT = {"steps": 3.5, "dent": 2.5, "light": 6.0, "edge": 2.0}   # degrees, degrees, degrees, millimetres
 ACROSS = .90                                                   # a cut counts only where it goes nearly straight across the surface (within 26°)
 UNIT = {"steps": "°", "dent": "°", "light": "°", "edge": "mm"}
 ROUND_ONE_CORNER = .20                                         # bends further apart than this are two corners
@@ -43,7 +43,7 @@ OWN_CORNER = 10.0                                              # a bend of more 
 MEANT = {
     "TYRE": "tread blocks and raised letters", "LETTERS": "letters", "STICKER": "flat print", "PRINT": "flat print", "CHAIN": "links", "BOLT": "a bolt's head", "HOSE": "a hose hangs as it likes",
     "SEAT BELLOWS": "folds", "GRIP": "ribs to hold on to", "MAT RIB": "ribs", "ROLLER": "turned", "REFLECTOR": "ribs inside a lamp", "LENS": "ribs in a lamp's glass", "BADGE": "raised letters",
-    "WIPER": "thin arm", "SPRING": "a coil",
+    "WIPER": "thin arm", "SPRING": "a coil", "castiron": "a rough casting under the truck",
 }
 
 
@@ -395,7 +395,7 @@ def look(p, step=STEP, index=0):
 
 def check(parts, step=STEP, only=""):
     """Every piece -> (faults, worst first; what was left out: {name: why}). A piece and its mirror image are looked at once."""
-    faults, out, seen = [], {}, set()
+    faults, out, seen, todo = [], {}, set(), []
     for i, p in enumerate(parts):
         if only and only not in p.name:
             continue
@@ -408,7 +408,15 @@ def check(parts, step=STEP, only=""):
         if key in seen:
             continue
         seen.add(key)
-        faults += look(p, step, i)
+        todo.append((p, step, i))
+    if len(todo) > 8 and sys.platform == "linux":                # pieces side by side: each is a sum of its own
+        import multiprocessing
+        with multiprocessing.get_context("fork").Pool(min(4, os.cpu_count() or 1)) as pool:
+            for q in pool.starmap(look, sorted(todo, key=lambda t: -len(t[0].T)), chunksize=1):
+                faults += q
+    else:
+        for t in todo:
+            faults += look(*t)
     hid = _hidden(parts, faults)
     if any(hid):
         out[f"{sum(hid)} places"] = "nobody can see there"

@@ -91,7 +91,7 @@ def weight(m, pose):
     F = F if F[2, 2] > 0 else F * [-1, 1, -1]
     lid = ext(soft([(-.470, .02), (.470, .02), (.470, L * .40), (.310, L), (-.310, L), (-.470, L * .40)], [.05, .05, .15, .08, .08, .15]), FLAT, -.05, .024, .012)
     lid = less(lid, many(join, *(lambda q: (q[0], q[1:]))([ball_box((-.27, v - .008, .008), (.27, v + .008, .1), .006) for v in np.arange(.15, .31, .036)]), 0), .003)
-    m.parts.append(cast("TOP COVER", "plastic", lid.at(at, F), .009) if not light() else slab("TOP COVER", "plastic", rect(-2.25, -.45, -1.98, .45, .1, 2), TOP, 1.15, 1.25, 0))
+    m.parts.append(cast("TOP COVER", "plastic", lid.at(at, F), .009, even=1) if not light() else slab("TOP COVER", "plastic", rect(-2.25, -.45, -1.98, .45, .1, 2), TOP, 1.15, 1.25, 0))
     m.parts.append(slab("RADIATOR", "dark", rect(-.375, .92, .375, 1.11, 0, 1), FRONT, -2.345, -2.328, 0))
     line = _upper()[len(_upper()) // 2:]
     line = (-line[line[:, 0] < -2][:, 1], line[line[:, 0] < -2][:, 0])
@@ -134,7 +134,7 @@ def covers(m, pose):
     hood = soft([(-.785, .800), (-.850, .985), (-1.000, 1.135), (-1.200, 1.215), (-1.640, 1.288), (-1.72, 1.288), (-1.72, .80)], [0, .10, .20, .4, .1, 0, 0])
     H = meet(ext(hood, SIDE, -.70, .70, .03), Sd(lambda P: h.f(P) + .006, h.lo, h.hi), .024)
     H = less(H, ext(soft([(-1.68, -.44), (-1.10, -.44), (-.95, -.40), (-.95, .40), (-1.10, .44), (-1.68, .44)], .05), TOP, 1.262, 1.5, (.02, 0)), .012)
-    m.parts.append(cast("HOOD", "blackpaint", H, .010, tol=2))
+    m.parts.append(cast("HOOD", "blackpaint", H, .010, tol=2, even=1))
     # ---- floor, step, riser
     m.parts.append(slab("FLOOR", "blackpaint", rounded([(-.02, -.60), (-.80, -.60), (-.80, .60), (-.02, .60)], .02, 3), TOP, .800, .838, .008))
     m.parts.append(rbox("FLOOR MAT", "rubber", (.60, .84, .010), (-.44, .06, .843), .004, 1))
@@ -154,7 +154,7 @@ def covers(m, pose):
     box = meet(Sd(lambda P: h.f(P) + .004, h.lo, h.hi), ext(soft([(-.835, .500), (-.455, .500), (-.455, .600), (-.375, .830), (-.875, .830)], [.02, .02, .06, .02, .02]), SIDE, -.9, -.50, .012), .012)
     c = (-.655, .690)
     box = less(box, ext(circle(*c, .068, 32), SIDE, -.9, -.655, .006), .005)
-    m.parts += [cast("TANK COVER", "blackpaint", box, .010), turned("FILLER CAP", "plastic", [(0, .012), (.044, .012), (.050, .006), (.050, -.012), (.0, -.012)], 32).mirrored().moved(t=(c[0], -.666, c[1]))]
+    m.parts += [cast("TANK COVER", "blackpaint", box, .010, even=1), turned("FILLER CAP", "plastic", [(0, .012), (.044, .012), (.050, .006), (.050, -.012), (.0, -.012)], 32).mirrored().moved(t=(c[0], -.666, c[1]))]
     m.parts += few([rbox("FILLER GRIP", "plastic", (.076, .012, .016), (c[0], -.683, c[1]), .005, 1)])
     # ---- fenders
     way = faired([(.300, .765), (.215, .815), (.090, .868), (-.060, .880), (-.215, .832), (-.350, .722), (-.440, .560), (-.476, .400), (-.480, .245)], .004, .03, bow=True)
@@ -243,7 +243,7 @@ def frame(m, pose):
     m.parts += both(foot)
     # the front wall under the windscreen
     wall = ext(soft([(-.040, .79), (-.080, 1.040), (-.125, 1.050), (-.125, .79)], .012), SIDE, -.60, .60, .01)
-    m.parts.append(cast("FRONT WALL", "blackpaint", less(wall, ext(soft([(-.40, .87), (.40, .87), (.42, .99), (-.42, .99)], .03), FRONT, -.073, .2, .006), .006), .010))
+    m.parts.append(cast("FRONT WALL", "blackpaint", less(wall, ext(soft([(-.40, .87), (.40, .87), (.42, .99), (-.42, .99)], .03), FRONT, -.073, .2, .006), .006), .010, even=1.5))
 
 
 def cab(m, pose):
@@ -458,7 +458,7 @@ def disc_wheel(nuts, circle_, hub, front):
     b = W / 2
     face = b * (.56 if front else .36)
     ps = [turned("RIM", "wheelpaint", [(.150, face - .012), (.176, face + .004), (.186, face + .012), (.190, b * .77), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .77), (.196, b * .72), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)], 44),
-          turned("DISC", "wheelpaint", [(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)], 44)]
+          turned("DISC", "wheelpaint", [(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)], 44, 15)]
     if light():
         return ps[1:]
     if front:
@@ -502,7 +502,7 @@ def seat_(m):
     dish = lambda P: .022 * ease((np.abs(P[:, 1] - y) - .115) / .06) - .014                                                                     # noqa: E731
     cush = Sd(lambda P: cu.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dish(P)], 1)), cu.lo - .02, cu.hi + .02)
     seam = Sd(lambda P: np.abs(np.abs(P[:, 1] - y) - .135) - .0025, cu.lo - .02, cu.hi + .02)
-    m.parts.append(cast("SEAT CUSHION", "cloth" if False else "vinyl", less(cush, meet(cu.grown(.03), meet(seam, Sd(lambda P: -(cush(P) + .006), cu.lo, cu.hi), 0), 0), .004), .011))
+    m.parts.append(cast("SEAT CUSHION", "cloth" if False else "vinyl", less(cush, meet(cu.grown(.03), meet(seam, Sd(lambda P: -(cush(P) + .006), cu.lo, cu.hi), 0), 0), .004), .011, even=1.5))
     bk = ext(soft([(-1.095, 1.255), (-1.115, 1.42), (-1.165, 1.660), (-1.205, 1.725), (-1.255, 1.715), (-1.262, 1.60), (-1.215, 1.38), (-1.195, 1.255)], [.03, .3, .10, .035, .035, .2, .3, .03]), SIDE, y - .235, y + .235, .035)
     wide_ = ext(soft([(y - .235, 1.25), (y + .235, 1.25), (y + .225, 1.56), (y + .150, 1.73), (y - .150, 1.73), (y - .225, 1.56)], [.03, .03, .2, .07, .07, .2]), FRONT, -2, 0, 0)
     b = meet(bk, wide_, .035)

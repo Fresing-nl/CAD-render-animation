@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import machine_looks as _looks
-from .kit import (FRONT, LEVEL, SIDE, TOP, Axle, Part, at_level, bar, circle, cross, join as joined, m3, part, prism, rbox, rect, revolve, rounded, smoothstep, solid,
+from .kit import (FRONT, LEVEL, SIDE, TOP, Axle, Part, at_level, bar, circle, cross, flats_keep, join as joined, m3, part, prism, rbox, rect, revolve, rounded, smoothstep, solid,
                   thinned, triangles, tris, tube, weld)
 from .machines import Hull, bent, block, on_axle, unit
 from .parts import tagged
@@ -446,7 +446,10 @@ def _edges(T):
     return np.stack([code // n, code % n], 1), of.reshape(3, -1).T
 
 
-def _split(f, V, T, off):
+EVEN = {"cut": .0005, "cut_long": .006, "half_long": .008, "lie_long": .012}               # metres: what is shorter is not divided any more
+
+
+def _split(f, V, T, off, k=1.0):
     """Points added where the light would run in streaks: on edges whose normals say something else half way than the body does, or than the edge itself."""
     N = _way(f, V)[0]
     E, of = _edges(T)
@@ -456,10 +459,10 @@ def _split(f, V, T, off):
     n = N[E[:, 0]] + N[E[:, 1]]
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     lie = np.abs(np.einsum("ij,ij->i", n, b - a)) / np.maximum(L, 1e-9)
-    cut_ = (np.abs(v) > .0003) & (L > .004)                                                   # it cuts a rounding off: an edge like a saw
+    cut_ = (np.abs(v) > k * EVEN["cut"]) & (L > k * EVEN["cut_long"])                                                   # it cuts a rounding off: an edge like a saw
     half = np.einsum("ij,ij->i", n, g)
-    bad = cut_ | (L > .006) & (half < math.cos(math.radians(3.0))) | (L > .008) & ((half < math.cos(math.radians(off))) & (L > .014) | (lie > math.sin(math.radians(1.5 * off))))
-    bad &= np.abs(v) < .003
+    bad = cut_ | (L > k * EVEN["half_long"]) & (half < math.cos(math.radians(1.5 * off))) | (L > k * EVEN["lie_long"]) & ((half < math.cos(math.radians(off))) & (L > k * .014) | (lie > math.sin(math.radians(1.5 * off))))
+    bad &= np.abs(v) < .003 * k
     bad &= np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]) > -.2
     if not bad.any():
         return V, T, 0
@@ -574,10 +577,10 @@ def _relax(f, V, T, N, rounds=2):
     return V
 
 
-def evened(f: Sd, V, T, off=1.6, rounds=4):
+def evened(f: Sd, V, T, off=2.0, rounds=4, k=1.0):
     """The same body in triangles that carry the light: small where it bends, well shaped where it is calm. Only then do long lights run evenly over it."""
     for i in range(rounds):
-        V, T, n = _split(f, V, T, off)
+        V, T, n = _split(f, V, T, off, k)
         N = _way(f, V)[0]
         T = _flip(f, V, T, N)
         V = _relax(f, V, T, N)
@@ -609,17 +612,19 @@ def loft(name, mat, rings, node="body", angle=38):
     return part(name, mat, V, T, angle, node)
 
 
-def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0):
-    """The body as a piece. ``h`` = the grid: about the smallest radius in it."""
+def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0, even=None):
+    """The body as a piece. ``h`` = the grid: about the smallest radius in it. ``even`` = 1 where its triangles must carry long lights (painted
+    pieces), 2 … for black and grey ones, 0 not at all."""
+    even = 0 if not close() else (1 if mat == "body" else 0 if mat == "castiron" else 2) if even is None else even
     k, t = FINE[DETAIL[0]]
     h = max(h * k, .02) if light() else h * k
     V, T = nets(f, h)
     M = m3.Manifold(m3.Mesh64(V, T.astype(np.uint64)))
     if M.status() == m3.Error.NoError:
-        me = M.simplify(t * tol * (1 if mat == "body" else 1.7)).to_mesh64()
+        me = M.simplify(t * tol * (2 if even == 1 else 1 if mat == "body" else 1.7)).to_mesh64()
         V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
-    if close() and mat == "body":
-        V, T = evened(f, V, T)
+    if even:
+        V, T = evened(f, V, T, 2.0 if even == 1 else 1.5 + 1.25 * even, 4 if even == 1 else 3, float(even))
     p = part(name, mat, V, T, 40, node)
     if not light():
         g, _v = _grad(f, p.V)
@@ -1320,7 +1325,7 @@ def machine(id_: str, level: str = "close", **pose) -> MachineModel:
     look = looks()[id_]
     was, DETAIL[0] = DETAIL[0], level
     try:
-        with at_level("light" if level == "light" else "near"):
+        with at_level("light" if level == "light" else "near"), flats_keep():
             m = MachineModel([])
             look.make(m, {**dict(look.poses), **pose})
             m.parts = [p for p in m.parts if p is not None and len(p.T)]
