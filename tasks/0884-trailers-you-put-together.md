@@ -178,18 +178,18 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 Pictures: `tasks/0884/img/0884g-1-low.jpg` … `0884g-7-grey.jpg`, made by `tasks/0884/heavy_pictures.py`. Sizes: `tasks/0884/REF-trailers.md`, part g (makers' sheets).
 
-**The independent tester** (a subagent that did not write the code) wrote 101 tests and found eighteen kinds of faults; all mended, its tests stay (`tests/test_trailer_heavy_tester.py`). The worst: girders without front lines crashed; a long tube reached into the truck's cab; the jeep dolly did not fit before the trailers it is made for; loads stood in the air between the cross bars (the bars now lie under the load's feet); a narrow drum hung beside its arms; first wheels under the neck of a short low loader. What cannot be is now refused in a sentence.
+**The independent tester** (a subagent that did not write the code) wrote 101 tests and found eighteen kinds of faults, all mended but one small one of 0884a's (a well in the frame can change the number of axles without saying so); its tests stay (`tests/test_trailer_heavy_tester.py`). The worst: girders without front lines crashed; a long tube reached into the truck's cab; the jeep dolly did not fit before the trailers it is made for; loads stood in the air between the cross bars (the bars now lie under the load's feet); a narrow drum hung beside its arms; first wheels under the neck of a short low loader. What cannot be is now refused in a sentence.
 
 **Changed in 0884a's files:** `trailer_frame.py`, `trailer_space.py` (lines side by side, a load that is the frame, a load on a shaft), `axles.py` (plainer wheels where there are many), and the lines 0884n changed too, copied as they are there (`fronts.py`, `kit.py`, `parts.py`, `assembly.py`, `bake.py`, `truck_space.py`, `blender/vehicles.py`, its 8 x 4 tractor). Where 0884n went on after that, whoever lands second settles a few lines in `axles.py`, `trailer_frame.py` and `trailer_space.py`: both sides' lines stay.
 
 **Left open**
 - Modules one and a half rows wide are not made (rare).
-- Up to 12 lines at each end of a girder frame; the largest real ones have 20.
+- Up to 14 lines at each end of a girder frame; the largest real ones have 20.
 - Wheels and frames are drawn, not calculated: tonnes per axle are, bending and tipping over are not.
 - No page and no driving yet (0884b, c, j).
 - Tested on the 4-core web machine; not looked at on the owner's PC.
 
-**Model:** Opus · High was right (new shapes, rules that pull at each other). One subagent: the independent tester. **Runs:** RUNS
+**Model:** Opus · High was right (new shapes, rules that pull at each other). One subagent: the independent tester. **Runs on GitHub:** so far only runs while building; the one `[full run]` comes after the owner's OK.
 
 **For all of e – i (owner, 25 Dec, evening):** doors and other things are placed by 0893a's way (`tasks/0893/PLACES-API.md`, when it is there) · every page shows all options · **e** also makes the **race team's semi-trailer** (two decks, workshop, awning, office, side that slides out; the rigid truck: 0893b) and the **tarpaulin roof and cover that slide together** (0893b's pieces) · **f** takes its timber pile from 0893c · **h** builds its car transporters from 0894c's deck kit (`core/vehicles/car_decks.py`) with its places by `tasks/0895/SLOTS-API.md`; h starts with boats until 0894c is there.
 

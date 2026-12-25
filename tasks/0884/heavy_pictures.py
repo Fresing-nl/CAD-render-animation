@@ -129,11 +129,11 @@ def main():
             aim = Vector(((x0 + x1) / 2, 0, high * .46))
             eye = Vector((aim.x, -away, aim.z * 1.02 + .4))
         elif "corner" in s:
-            long = max(long, 2.6 * high)                              # (a tall one stays inside the picture)
+            long = max(long, 3.7 * high)                              # (a tall one stays inside the picture)
             far = -1 if s.get("rear") else 1
             end = x0 if far < 0 else x1
             eye = Vector((end + far * (long * .16 + 3.2), -long * .33 - 3.5, 2.4 + long * .08))
-            aim = Vector((mid + far * long * .12, 0, high * .28))
+            aim = Vector((mid + far * long * (.12 if long < 45 else .20), 0, high * (.28 if long > 3.8 * high else .42)))
         else:
             eye, aim = Vector(s["eye"]) + Vector((x1, 0, 0)), Vector(s["aim"]) + Vector((x1, 0, 0))   # (x from its foremost point)
         r.resolution_x, r.resolution_y = a.width, round(a.width * shape)
