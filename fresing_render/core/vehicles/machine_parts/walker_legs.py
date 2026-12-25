@@ -91,7 +91,9 @@ def walk_block(v):
     """On the upright pin, 0 = the pin: the boss between the frame's two ears, the cheeks of the level pin, down to the lift cylinder's foot, the swing lever."""
     b, k = Bench(v), v.scale
     n = v.pick(5, 3, 1)
-    b.add(tube("LEG PIN", "castiron", [(0, 0, -.16 * k), (0, 0, .16 * k)], .040 * k, v.pick(20, 12, 5)), tube("LEG BLOCK", "chassis", [(0, 0, -.11 * k), (0, 0, .11 * k)], .062 * k, v.pick(24, 14, 6)), rbox("LEG BLOCK", "chassis", (.030 * k, .29 * k, .20 * k), (.052 * k, 0, 0), .004, 1))
+    if v.near:                                                        # (far away it is inside its block)
+        b.add(tube("LEG PIN", "castiron", [(0, 0, -.16 * k), (0, 0, .16 * k)], .040 * k, v.pick(20, 12, 5)))
+    b.add(tube("LEG BLOCK", "chassis", [(0, 0, -.11 * k), (0, 0, .11 * k)], .062 * k, v.pick(24, 14, 6)), rbox("LEG BLOCK", "chassis", (.030 * k, .29 * k, .20 * k), (.052 * k, 0, 0), .004, 1))
     lobe = rounded([(.045 * k, .10 * k), (.17 * k, .055 * k), (.20 * k, -.02 * k), (.16 * k, -.26 * k), (-.12 * k, -.405 * k), (-.205 * k, -.36 * k), (-.15 * k, -.285 * k), (.115 * k, -.20 * k), (.045 * k, -.10 * k)], .02 * k, n)
     b.add(*(plate("LEG CHEEK", "chassis", lobe, SIDE, *sorted((q * .056 * k, q * .074 * k)), .002 if v.near else 0) for q in BOTH))
     up = rounded([(.04 * k, -.09 * k), (.18 * k, -.06 * k), (.185 * k, .19 * k), (.11 * k, .21 * k), (.04 * k, .10 * k)], .02 * k, n)

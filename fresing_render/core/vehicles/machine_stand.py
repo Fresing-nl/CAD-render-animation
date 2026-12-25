@@ -239,6 +239,9 @@ def stand(sp: dict, ground, at=(0.0, 0.0), heading: float = 0.0, before: Optiona
     m = Legged(sp)
     if not m.legs:
         return _stiff(m, ground, at, heading)
+    P = np.array([g.wheel(5.0, m.side(g), m.turn(g)) - m.mid for g in m.legs]) @ turned(heading, 0, 0).T + (*at, 0)
+    if heights(ground, P[:, 0], P[:, 1]).max() < HOLE / 2:
+        return _nowhere(m, ground, np.asarray(at, float), float(heading))
     return _best(m, ground, np.asarray(at, float), float(heading), before)
 
 
