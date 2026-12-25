@@ -34,6 +34,14 @@ def top_of(scene, ob):
     return build.model_root_of(ob) or ob
 
 
+def _own(ob) -> bool:
+    """One of the app's own vehicles (a click takes it, though it is no part of a machine)."""
+    from . import vehicles
+    while ob is not None and not vehicles.is_vehicle(ob):
+        ob = ob.parent
+    return ob is not None
+
+
 def _pulls(scene, ob) -> bool:
     """Has it something to pull with (and is no trailer by itself)?"""
     from . import vehicles
@@ -109,11 +117,12 @@ class _Click(_Op):
             return {"CANCELLED"}
         if context.area != area or context.region != region:       # pressed in a panel: it runs in the view
             with context.temp_override(window=win, area=area, region=region):
-                name = self.bl_idname.partition(".")[2]
+                name = self.bl_idname.replace("FRESING_OT_", "fresing.").partition(".")[2]      # (Blender gives its own spelling here)
                 r = getattr(bpy.ops.fresing, name)("INVOKE_DEFAULT", True, **self.again())
             return {"FINISHED"} if "FINISHED" in r else {"CANCELLED"}
         context.window.cursor_modal_set("EYEDROPPER")
-        hover.start(context, self, self._TEXT + "  Esc / right-click: cancel", point=True, note=lambda ob, name, *_a: self.note(context, ob, name))
+        hover.start(context, self, self._TEXT + "  Esc / right-click: cancel", point=True, note=lambda ob, name, *_a: self.note(context, ob, name),
+                    also=_own)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
@@ -136,7 +145,7 @@ class _Click(_Op):
             return {"CANCELLED"}
         if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
             return {"PASS_THROUGH"}
-        res = hover.pick(context, event)
+        res = hover.pick(context, event, _own)
         if res is None or res[0] is None or res[2] is None:
             hover.prompt(context, "Missed it: " + self._TEXT[0].lower() + self._TEXT[1:] + "  Esc: cancel")
             return {"RUNNING_MODAL"}

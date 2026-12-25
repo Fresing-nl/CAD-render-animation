@@ -48,7 +48,7 @@ def frames():
         r.resolution_x, r.resolution_y = 1280, 720
     else:
         x, y = (0.0, 0.0) if which == "stiff" else T.BESIDE
-        eye, at, lens = (x + 47.0, y - 21.0, 23.0), (x + 36.5, y + 10.5, 0.0), 27.0
+        eye, at, lens = (x + 50.0, y - 15.0, 21.0), (x + 34.0, y + 12.5, 0.0), 29.0
         r.resolution_x, r.resolution_y = 638, 720
     cam = camera(scene, eye, at, lens)
     sun = bpy.data.objects.new("Clip sun", bpy.data.lights.new("Clip sun", "SUN"))
@@ -74,5 +74,19 @@ def frames():
         bpy.ops.render.render(write_still=True)
 
 
-if which != "film":
-    frames()
+def film() -> None:
+    """The two corners side by side under their words, then the dock; twice as fast as it drives."""
+    import subprocess
+    clip = sys.argv[3]
+    word = lambda t, x: (f"drawtext=text='{t}':fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:fontsize=22:fontcolor=white:"      # noqa: E731
+                         f"box=1:boxcolor=0x20262dcc:boxborderw=10:x={x}:y=24")
+    rate, still = ["-framerate", "12.5"], "tpad=stop_mode=clone:stop_duration=1.2"
+    graph = (f"[0]{word('Axles held straight', 24)}[a];[1]{word('Axles that steer', 24)}[b];[a]pad=iw+2:ih:0:0:white[a2];[a2][b]hstack,crop=956:540,"
+             f"pad=960:540:2:0,{still}[top];[2]{word('Backed to a dock: the app works out the steering', 24)},scale=960:540,{still}[bot];"
+             "[top][bot]concat=n=2:v=1,format=yuv420p[v]")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *rate, "-i", os.path.join(out, "stiff", "%04d.png"), *rate, "-i", os.path.join(out, "steered", "%04d.png"),
+                    *rate, "-i", os.path.join(out, "dock", "%04d.png"), "-filter_complex", graph, "-map", "[v]", "-r", "25", "-c:v", "libx264", "-crf", "23",
+                    "-movflags", "+faststart", clip], check=True)
+
+
+film() if which == "film" else frames()

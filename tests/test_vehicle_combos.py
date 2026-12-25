@@ -402,3 +402,25 @@ def test_nothing_is_made_while_it_plays(scene):
         scene.frame_set(f)
     assert n == [len(getattr(bpy.data, k)) for k in ("objects", "meshes", "materials", "actions", "node_groups")]
     assert json.loads(json.dumps(C.read(VC.living(scene)[0].data))) == C.read(VC.living(scene)[0].data)
+
+
+def test_texts_along_a_path_never_lie_over_each_other():
+    from fresing_render.blender import drive_view as V
+    assert V.with_room([(0, 0, 50, 13), (30, 5, 50, 13), (60, 0, 50, 13), (0, 13, 50, 13)]) == [0, 2, 3]
+    assert V.with_room([]) == []
+
+
+def test_a_click_meets_the_app_s_own_vehicle_not_its_library_shape(scene):
+    """Blender's ray answers with the shape the vehicle is drawn from, wherever that is: the click must find the vehicle that stands there."""
+    from mathutils import Vector
+
+    from fresing_render.blender import hover, ops_vehicle_combos as O
+    scene = bpy.context.scene
+    one = T._vehicle(scene, "semi_heavy", (30.0, -8.0), design="semi_heavy_flat")
+    two = T._vehicle(scene, "semi_heavy", (30.0, 8.0), design="semi_heavy_flat")
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    for y, top in ((-8.0, one), (8.0, two)):
+        ob, index, _loc, _n = hover.cast(scene, dg, Vector((26.0, y, 20.0)), Vector((0.0, 0.0, -1.0)), O._own)
+        assert index >= 0 and O.top_of(scene, ob) == top
+        assert hover.cast(scene, dg, Vector((26.0, y, 20.0)), Vector((0.0, 0.0, -1.0)))[1] < 0          # an axis picker still takes parts only

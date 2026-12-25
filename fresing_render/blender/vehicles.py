@@ -561,14 +561,14 @@ def _own_objects(root) -> list:
     return [o for o in lamps._family(root) if PART in o and o.type == "MESH"]
 
 
-def solid(ob) -> list | None:
+def solid(ob, levels=("light", "near")) -> list | None:
     """[(library object, 4 x 4 in ``ob``'s own coordinates)] of the shapes this vehicle or part of one shows, its light level: what stands, drives and is
-    in the way (an instance has no mesh of its own to ask). None = ``ob`` is no such object."""
+    in the way (an instance has no mesh of its own to ask). None = ``ob`` is no such object. ``levels``: the first there is of these."""
     if ob.type != "MESH" or ob.data is None or not ob.data.get(SHAPE) or ob.modifiers.get(GROUP) is None:
         return None
     sp = spec(of(ob))
     lib, part = _library(sp, PART in ob), ob.get(PART, "")
-    c = next((lib[k] for k in ((f"light:{part}", f"near:{part}") if part else ("light", "near")) if k in lib), None)
+    c = next((lib[k] for k in (f"{n}:{part}" if part else n for n in levels) if k in lib), None)
     if c is None:
         return []
     if pieces.ROWS not in c:
@@ -581,6 +581,26 @@ def solid(ob) -> list | None:
         if key in have:
             out.append((have[key], P))
     return out
+
+
+def met(scene, ob, matrix):
+    """The vehicle, or part of one, that a ray met when Blender answers with the library shape ``ob`` drawn at ``matrix`` (task 0884c); None = ``ob`` is
+    no such shape."""
+    if ob is None or not (PART + "_level" in ob or ob.get(pieces.PIECE)):
+        return None
+    M, best = np.array(matrix), None
+    for top in vehicles(scene):
+        for o in [top, *top.children_recursive]:
+            if o.type != "MESH" or o.data is None or not o.data.get(SHAPE):
+                continue
+            W = np.array(o.matrix_world)
+            for level in ("near", "light"):
+                for shape, P in solid(o, (level,)) or []:
+                    if shape == ob:
+                        off = float(np.abs(W @ P - M).max())
+                        if best is None or off < best[0]:
+                            best = (off, o)
+    return best[1] if best is not None and best[0] < 1e-3 else None
 
 
 def _collection(scene):

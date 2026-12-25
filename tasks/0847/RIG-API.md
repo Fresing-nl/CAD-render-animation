@@ -137,6 +137,8 @@ SITE = all, with crab. `vehicle_presets.set_mode` makes the joints again: a join
 **Presets (0847b).** `core/vehicle_presets.py`: `.frvehicle` files; `blender/vehicle_presets.py`: `presets()`, `look`, `use`, `save`, `ready` (a crane). A file in
 `fresing_render/data/vehicles/` is in the list by itself; 0836's vehicles carry their own text and need none.
 
+**Trailers (0884c).** Three more fields, all optional: `"turns_about"`, `"dolly"`, `"legs"`, and `"hitch"` has a `"kind"` too: `tasks/0884/COMBO-API.md`.
+
 ## 6. What keeps it
 
 A model update finds the parts again by ID, works the points out again when they moved, and names a wheel that is gone.
