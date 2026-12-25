@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.669"
+__version__ = "0.2.672"
 
 _modules = []
 
@@ -296,6 +296,8 @@ def register():
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
     from .blender import surroundings
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
+    from .blender import shore_maps
+    shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
@@ -315,6 +317,8 @@ def register():
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
+    from .blender import ops_maker_generate
+    ops_maker_generate.register_props()      # task 0860b: the Generate… page's form (window manager)
     from .blender import place_fetch
     place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
     from .blender import auto_joints
@@ -464,6 +468,8 @@ def unregister():
     maker_workshop.unregister()
     from .blender import maker_water
     maker_water.unregister()
+    from .blender import shore_maps
+    shore_maps.unregister()
     from .blender import surroundings
     surroundings.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter
@@ -509,6 +515,8 @@ def unregister():
     maker_looks.unregister()
     from .blender import maker_simple
     maker_simple.unregister_props()
+    from .blender import ops_maker_generate
+    ops_maker_generate.unregister_props()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane

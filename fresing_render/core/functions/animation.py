@@ -42,7 +42,7 @@ fn(id="animation.key_bars", order=2195, task_ws=('animator', 'video'), short="Ti
 fn(id="animation.add_list", order=2197, task_ws=('essentials', 'animator', 'builder', 'video'), short="Add to film",
    title="Poses, cameras and views on the time line with one click", family="animation", panel="FRESING_PT_add_list",
    button="fresing.key_add", guide="add-to-the-animation", tour=("add_list",), pccheck=("anim.add_list",),
-   lesson="crane:12", since="next")     # task 0856b
+   lesson="crane:12", since="0.2.671")     # task 0856b
 fn(id="animation.add_scenes", order=2198, task_ws=('animator', 'builder', 'video'), short="Scenes to film",
    title="Saved scenes, visibility sets, labels, cards and music on the time line", family="animation",
    panel="FRESING_PT_add_list", button="fresing.key_add", guide="scenes-and-music-on-the-time-line", tour=("film_things",),
@@ -95,7 +95,7 @@ fn(id="animation.there_and_back", order=2362, task_ws=('sales', 'animator', 'vid
    family="animation", panel="FRESING_PT_animation", button="fresing.lead_and_back", guide="there-and-back",
    tour=("there_and_back",), pccheck=("motion.there_and_back",), since="0.2.649", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "add every step again the other way round and type its percentages"))   # task 0852e
-fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder'), title="Clash check", family="animation", panel="FRESING_PT_clash",
+fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder', "animator", "video"), title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
    lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))

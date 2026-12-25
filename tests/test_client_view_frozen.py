@@ -55,7 +55,7 @@ FROZEN_ALLOWED = [
     "fresing.pick_from_list",                                       # task 0553c: a row tells Measure the part
     "fresing.pick_hdri", "fresing.pick_step",
     "fresing.polyhaven_resolution",                                 # task 0704: size, as Use 360° photo
-    "fresing.preview", "fresing.queue_add", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
+    "fresing.preview", "fresing.queue_add", "fresing.queue_again", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
     "fresing.queue_move", "fresing.queue_open", "fresing.queue_pace", "fresing.queue_remove", "fresing.queue_schemes",
     "fresing.queue_schemes_tick", "fresing.queue_start", "fresing.queue_start_cancel", "fresing.queue_start_later",
     "fresing.queue_start_now", "fresing.queue_stop", "fresing.rebake", "fresing.rebake_cancel",
@@ -108,6 +108,7 @@ FROZEN_POPUPS = [
     "fresing.model_rename", "fresing.multi_event_name", "fresing.multi_offer",    # task 0611: a name each
     "fresing.open_app_layout", "fresing.pattern_remove", "fresing.rule_set_switch", "fresing.save_as",
     "fresing.save_picture",        # task 0835b: that name is there already – Keep both / Replace it
+    "fresing.search_do",           # task 0852f: the question in the search window, narrow enough for it
     "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]

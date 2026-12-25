@@ -683,9 +683,11 @@ def scene_sea_ground(ctx):
 
 @line("scene.ocean_floor", "The detailed ocean floor under a cable", "0.2.645",
       what="The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies "
-           "on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
+           "on the cable's way; a pallet put on the seabed clears its place and gives it back; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
            "picture, no glowing sand, and how much longer it takes (task 0805)", order=1175)
 def scene_ocean_floor(ctx):
+    import bpy
+
     from ...blender import ocean_floor, paths, paths_sea
     from ...blender import tour
     from ...core.ocean_floor import FLOORS
@@ -711,6 +713,18 @@ def scene_ocean_floor(ctx):
         _check(bed.data.materials[0].name.startswith(ocean_floor.ground_material(kind).name), f"{kind}: not its ground")
     check.setup(scene)
     said = check.check(scene)
+    from ...blender import surroundings              # task 0866c: something put down there clears its place
+    ways = bpy.data.objects[ocean_floor.WAYS]
+    was = ways["fr_floor_parts"]
+    prop = surroundings.add_prop(scene, "PALLET")
+    x, y, z = ways["fr_floor_centre"]
+    prop.location = (x, y, z)
+    bpy.context.view_layer.update()
+    _check(ocean_floor.refresh_ways(scene) and ways["fr_floor_parts"] != was, "the floor made no room for a pallet on it")
+    bpy.data.objects.remove(prop)
+    bpy.context.view_layer.update()
+    ocean_floor.refresh_ways(scene)
+    _check(ways["fr_floor_parts"] == was, "the pallet's place was not given back")
     info = _cpu_still(ctx, scene, "ocean_floor", "Stones and boulders on the detailed ocean floor (processor, draft)",
                       model_check=False)
     a, b = (read_pixels(os.path.join(ctx.work, f"{k}.png"))[..., :3] for k in ("ocean_floor_off", "ocean_floor"))
@@ -2569,6 +2583,64 @@ def maker_presets(ctx):
                 model_check=False)
     return (f"{P.line(first, M._show)}; made in {made:.2f} s, saved in {saved_s:.2f} s, used in {used:.2f} s, as an "
             f"environment in {env_s:.2f} s; render {info['seconds']} s")
+
+
+@line("maker.generate", "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
+      "0.2.671",
+      what="Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a "
+           "machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the "
+           "same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with "
+           "the mill on its free floor", order=2597)
+def maker_generate(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M, ops_maker_generate as O, render
+    from ...core import workshop as W, workshop_gen as G, workshop_kinds as K
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_generate"), "the Workshop tab's Generate is missing")
+    root = M.machine_roots(scene)[0]
+    stood = root.matrix_world.copy()
+    made = []
+    for kind in K.ORDER:
+        O.forget()
+        O.pick_kind(kind)
+        O.FORM["size"] = "S"
+        t0 = time.perf_counter()
+        O.generate(scene, "1")
+        bpy.context.view_layer.update()
+        made.append(time.perf_counter() - t0)
+        h = O.hall(scene)
+        _check(h is not None and h.rec["kind"] == kind, f"Generate did not make a {K.table()[kind]['words']}")
+    O.set_up_test(scene)
+    first = W.to_data(M.get(scene))
+    again = []
+    for _ in range(5):
+        t0 = time.perf_counter()
+        O.again(scene)
+        bpy.context.view_layer.update()
+        again.append(time.perf_counter() - t0)
+    _check(G.number_text(O.hall(scene).rec) == "222", "Again did not count on from 217 to 222")
+    O.again(scene, "looks")
+    O.again(scene, "things")
+    O.back(scene)
+    O.back(scene)
+    _check(G.number_text(O.hall(scene).rec) == "222", "Back did not bring the workshop from before")
+    O.generate(scene, "217")
+    _check(W.to_data(M.get(scene))["walls"] == first["walls"], "number 217 did not make the same walls again")
+    words = O.check_test(scene)
+    _check((root.matrix_world.translation - stood.translation).length < 1e-6, "the mill moved")
+    _outside, inside = M.test_cameras(scene)
+    scene.camera = inside
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "maker_generate.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_generate", "A generated machine shop, number 217, round the test mill (processor, draft)",
+                model_check=False)
+    ctx.metric("a workshop generated (slowest of 7 kinds)", max(made), "s")
+    return (f"{words}; each kind made in at most {max(made):.2f} s, Again in at most {max(again):.2f} s; render "
+            f"{info['seconds']} s")
 
 
 def _yard_ground():

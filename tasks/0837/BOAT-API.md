@@ -1,5 +1,7 @@
 # Boats and ships made in code – how to write and use them (task 0837c1)
 
+**Since 0890a: start with `tasks/0890/SHIP-API.md`.** Boats and big ships are put together from modules there; sections 5 – 8 below (what a shape gives, tools, rules, the scene) hold for both. A design drawn whole (section 4) still works. The seven boats' field `load` is now `none boxes gear`, a crane is an entry of `cranes`.
+
 For 0837c2 … (tugs, supply, cargo, barges, jack-ups), the page, tour and 3D page. The same words as `tasks/0836/VEHICLE-API.md`.
 Files: `core/boats/` (no Blender), `blender/boats.py`, `tools/boat_sheet.py`. **State 24 Dec 2026: on the branch `claude/busy-thompson-jz88r7`**, not on
 `main` yet; seven designs wait for the owner's picks. Parts marked *(round 2)* are agreed here and still to be built.

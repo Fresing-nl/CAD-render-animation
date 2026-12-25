@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.665", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.671", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1463,7 +1463,7 @@ stop("add_list", MOTION, HUB_SET, "A film from plain clicks",
      "click in the frame numbers of the time line at 9 seconds (frame 226), then click the pose Lifted in the list – it "
      "stands on the time line at 9 s and the film is built again at once; Ctrl+Z takes it off. A right click on the time "
      "line, Add here, puts it at the mouse. Behind the end of the film there is free room for what comes next.",
-     where="the left panel > Add to the animation; Add in the time line's header", since="next", animation=CLICK_ANIM,
+     where="the left panel > Add to the animation; Add in the time line's header", since="0.2.671", animation=CLICK_ANIM,
      play=True, setup=_as_states, check=_check_clicked, auto="clip", order=437)
 
 stop("film_things", MOTION, HUB_SET, "A film from saved scenes",
@@ -1570,8 +1570,9 @@ stop("labels", OUT, HUB_SET, "Labels with lines",
 stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
      "while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you "
-     "added in other projects wait in the same list, each row named after its project.", where="7 Render queue",
-     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.378", order=1360)
+     "added in other projects wait in the same list, each row named after its project. Stop now stops only the job that "
+     "renders: its row gets a round arrow, Render again, and Start queue leaves it out until you press it.",
+     where="7 Render queue", check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.670", order=1360)
 
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
