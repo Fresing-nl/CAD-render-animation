@@ -732,6 +732,62 @@ class Container:
         """What to draw: (points in its own axes – ``place`` puts them in the world –, faces of 4 corners, how high it lies on the
         floor per point), or None when it is empty. It ends at the walls, not in them. ``closed``: with its underside, as one
         body (water, a render through glass)."""
+        got = self.grid(thin)
+        if got is None:
+            return None
+        XX, YY, Z, low, W, set_ = got
+        V, (ny, nx) = self.view, W.shape
+        q = set_[:-1, :-1] & set_[:-1, 1:] & set_[1:, 1:] & set_[1:, :-1]
+        q &= W[:-1, :-1] | W[:-1, 1:] | W[1:, 1:] | W[1:, :-1]
+        k = np.arange(nx * ny).reshape(ny, nx)
+        f = np.stack([k[:-1, :-1][q], k[:-1, 1:][q], k[1:, 1:][q], k[1:, :-1][q]], 1)
+        if self.flipped:
+            f = f[:, ::-1]
+        used, f = np.unique(f, return_inverse=True)
+        f = f.reshape(-1, 4)
+        z, lo = np.maximum(Z, low).reshape(-1)[used], low.reshape(-1)[used]
+        p = np.empty((len(used), 3))
+        p[:, V.a0], p[:, V.a1], p[:, V.ax] = XX.reshape(-1)[used], YY.reshape(-1)[used], V.sign * z
+        high = z - lo
+        if closed:
+            n = len(used)
+            e = np.concatenate([f[:, (0, 1)], f[:, (1, 2)], f[:, (2, 3)], f[:, (3, 0)]])
+            key, back = e[:, 0] * n + e[:, 1], e[:, 1] * n + e[:, 0]
+            e = e[~np.isin(key, back)]
+            under = p.copy()
+            under[:, V.ax] = V.sign * np.minimum(lo + SKIN, z)
+            f = np.concatenate([f, f[:, ::-1] + n, np.stack([e[:, 1], e[:, 0], e[:, 0] + n, e[:, 1] + n], 1)])
+            p, high = np.concatenate([p, under]), np.concatenate([high, np.zeros(n)])
+        return p @ self.shape.B, f, high
+
+    @property
+    def flipped(self):
+        """Do the grid's faces look into the material as it is seen now?"""
+        V = self.view
+        return (V.sign < 0) ^ (V.ax == 1)
+
+    def picture(self, rows, cols, thin=0.004):
+        """The same as one block of numbers of a size that never changes, for a grid that is drawn from a picture (0898b): (rows,
+        cols, 4) = place in its own axes, and 0 = nothing there, 100 + its height over the floor = the edge, 200 + … = material.
+        A face of the grid counts when its four corners are there and one of them is material. None when it is empty."""
+        got = self.grid(thin)
+        if got is None:
+            return None
+        XX, YY, Z, low, W, set_ = got
+        V = self.view
+        z = np.maximum(Z, low)
+        p = np.empty((*W.shape, 3))
+        p[..., V.a0], p[..., V.a1], p[..., V.ax] = XX, YY, V.sign * z
+        out = np.zeros((rows, cols, 4), np.float32)
+        ny, nx = min(rows, W.shape[0]), min(cols, W.shape[1])
+        what = np.where(set_, 100.0 + 100.0 * W + np.clip(z - low, 0, 99), 0)
+        whole = np.concatenate([np.where(set_[..., None], p @ self.shape.B, 0), what[..., None]], -1)
+        out[:ny, :nx] = (whole[:, ::-1] if self.flipped else whole)[:ny, :nx]
+        return out
+
+    def grid(self, thin=0.004):
+        """Per column with one more all round: its place across, its top, its floor, where material is, where a point is (the
+        points without material are its edge, at the wall). None when it is empty."""
         V = self.view
         h = (self.M + self._coat()) * self.loose / V.area
         wet = (h > thin) & ~V.void
@@ -781,29 +837,7 @@ class Container:
                 Z[o] = np.where(m, (Z[a] + Z[b]) / 2, Z[o])
                 low[o] = np.where(m, (low[a] + low[b]) / 2, low[o])
                 set_[o] |= m
-        q = set_[:-1, :-1] & set_[:-1, 1:] & set_[1:, 1:] & set_[1:, :-1]
-        q &= W[:-1, :-1] | W[:-1, 1:] | W[1:, 1:] | W[1:, :-1]
-        k = np.arange(nx * ny).reshape(ny, nx)
-        f = np.stack([k[:-1, :-1][q], k[:-1, 1:][q], k[1:, 1:][q], k[1:, :-1][q]], 1)
-        flip = (V.sign < 0) ^ (V.ax == 1)                               # which way round the corners go
-        if flip:
-            f = f[:, ::-1]
-        used, f = np.unique(f, return_inverse=True)
-        f = f.reshape(-1, 4)
-        z, lo = np.maximum(Z, low).reshape(-1)[used], low.reshape(-1)[used]
-        p = np.empty((len(used), 3))
-        p[:, V.a0], p[:, V.a1], p[:, V.ax] = XX.reshape(-1)[used], YY.reshape(-1)[used], V.sign * z
-        high = z - lo
-        if closed:
-            n = len(used)
-            e = np.concatenate([f[:, (0, 1)], f[:, (1, 2)], f[:, (2, 3)], f[:, (3, 0)]])
-            key, back = e[:, 0] * n + e[:, 1], e[:, 1] * n + e[:, 0]
-            e = e[~np.isin(key, back)]
-            under = p.copy()
-            under[:, V.ax] = V.sign * np.minimum(lo + SKIN, z)
-            f = np.concatenate([f, f[:, ::-1] + n, np.stack([e[:, 1], e[:, 0], e[:, 0] + n, e[:, 1] + n], 1)])
-            p, high = np.concatenate([p, under]), np.concatenate([high, np.zeros(n)])
-        return p @ self.shape.B, f, high
+        return XX, YY, Z, low, W, set_
 
 
 class _Flow:
