@@ -215,7 +215,7 @@ def high(v):
     L = v.length
     D = float(np.interp(L, [s[0] for s in SIZES.values()], [s[1] for s in SIZES.values()]))
     zm = SUB + .16 + D / 2 * .86 + (L - 1.67) * math.sin(math.radians(lean(L)))
-    return max(zm + .68 + .15, SUB + .16 + D / 2 * 1.86 + .45)
+    return max(zm + .68 + .15, SUB + .16 + D / 2 * 1.86 + .45 * math.sin(math.radians(lean(L))) / math.sin(math.radians(11.0)))
 
 
 MODULE = Body("mixer", "Concrete mixer", make, weight=3, length=(5.2, 6.95, .05, 5.9), high=high, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("mixer",), least=lambda v: 12.0,

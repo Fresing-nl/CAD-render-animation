@@ -74,6 +74,9 @@ def test_every_state_is_drawn_whole_and_within_its_triangles(i):
                 assert p.T.min() >= 0 and p.T.max() < len(p.V), (i, own, p.name)
             nodes = {p.node for p in mo.parts} - {"body"}
             assert nodes <= set(mo.doors), (i, own, nodes - set(mo.doors))
+            dark = {p.lamp.split(":")[0] for p in mo.parts if p.lamp} - {q.name for q in mo.lamps}
+            assert not dark and all(":" in p.lamp for p in mo.parts if p.lamp), (i, own, dark)      # every lens knows its lamp
+            assert not {q.name for q in mo.lamps} - {p.lamp.split(":")[0] for p in mo.parts if p.lamp}, (i, own, level)
             most = MOST[level] if i in BODIES else {"close": 20000, "near": 1500, "light": 160}[level]
             n = kit.triangles(kit.within(kit.light_only(mo.parts) if level == "light" else mo.parts, most))
             # a load on it, or what opens, may cost a little more than the body itself
@@ -94,8 +97,7 @@ def test_on_a_truck_that_suits_it_nothing_stands_in_a_wheel(i):
         except ValueError:                                                         # not every length goes with this axle set
             continue
         la = F.FRAME.layout(sp)
-        if la.body.id != i:
-            continue
+        assert la.body.id == i, f"{i} of {L} m does not fit its truck"                 # never swapped for a flat bed
         assert not la.clashes, [c.text for c in la.clashes]
         assert la.size().height <= 4.0 + 1e-6 and la.size().width <= 2.55 + 1e-6
         v = la.body_values()
@@ -109,7 +111,7 @@ def test_on_a_truck_that_suits_it_nothing_stands_in_a_wheel(i):
                 hit = (np.hypot(P[:, 0] - x, P[:, 2] - la.axle_z) < r + .01) & (np.abs(P[:, 1]) > 1.25 - la.kind[0])
                 assert not hit.any(), f"{i} of {v.length} m: {p.name} in the wheel at {x}"
         seen += 1
-    assert seen >= 2 or i in ("mixer",)
+    assert seen >= 2
 
 
 @pytest.mark.parametrize("i,file", [(k, f) for f in (cable_drums, car_transporter, recovery, road_works, winch, workshop) for k in f.FLOORS])

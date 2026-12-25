@@ -28,6 +28,8 @@ SUIT = {  # body: the truck it stands on, the paint
     "heavy_recovery": ("cab=day axles=8x4", (.70, .45, .01)), "car_transporter": ("design=truck_town cab=day axles=4x2", (.05, .16, .36)), "cherry_picker": ("cab=day axles=4x2", (.68, .69, .68)),
     "workshop": ("cab=day axles=4x2", (.60, .06, .03)), "cable_drums": ("cab=day axles=6x4", (.02, .16, .09)), "winch": ("cab=day axles=4x4", (.62, .36, .02))}
 
+THING = {"fuel_cabinet": "doors", "side_locker": "doors"}                  # which of its choices a word after ":" is
+
 
 def spec(text):
     from fresing_render.core import vehicles as V
@@ -41,6 +43,8 @@ def spec(text):
             level = x
         elif k in ("cab", "axles", "height", "design", "permit", "crane", "front"):
             truck[k] = x
+        elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down
+            truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
         else:
             own["body_" + k] = float(x) if re.fullmatch(r"-?[\d.]+", x) else x
     ids = [d.id for d in V.designs_of("truck", offered=False)]
@@ -69,7 +73,8 @@ def picture(text, out, width=960, samples=24, elevation=None):
     from fresing_render.core.vehicles import truck_frame as F
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    sp, level = spec(text)
+    row = text.startswith("lineup")                                       # every body on its truck, side by side
+    sp, level = spec("tank_fuel" if row else text)
     view = next((w[1:] for w in text.split() if w[0] == "@"), "front")
     look = next((w[1:] for w in text.split() if w[0] == "!"), "grey")
     body = text.split()[0]
@@ -77,11 +82,21 @@ def picture(text, out, width=960, samples=24, elevation=None):
     lay = F.FRAME.layout(sp)
     paint = SUIT.get(body, ("", (.5, .1, .02)))[1]
     by = {}
-    for p in m.parts:
-        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else ""), []).append(p)
+    for p in m.parts if not row else ():
+        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint), []).append(p)
+    if row:
+        everyone = []
+        for k, i in enumerate(SUIT):
+            q, half = F.make(spec(i)[0], "near"), 6
+            shift = (13.5 * (k // half), -5.2 * (k % half), 0)
+            for p in q.parts:
+                p = p.moved(t=shift)
+                everyone.append(p)
+                by.setdefault((p.mat, "", SUIT[i][1]), []).append(p)
+        m.parts = everyone
     on = {q.name: q for q in m.lamps}
-    lit = LA.STATES.get("WORKING", next(iter(LA.STATES.values())))
-    for (mat, lamp), ps in by.items():
+    lit = LA.STATES.get("WORKING", next(iter(LA.STATES.values())))[2]
+    for (mat, lamp, colour), ps in by.items():
         n, V0, T0, N0 = 0, [], [], []
         for p in ps:
             V0.append(p.V), T0.append(np.asarray(p.T) + n), N0.append(p.N)
@@ -96,21 +111,21 @@ def picture(text, out, width=960, samples=24, elevation=None):
         me.normals_split_custom_set_from_vertices(N.astype(np.float32))
         ob = bpy.data.objects.new(mat, me)
         scene.collection.objects.link(ob)
-        q = on.get(lamp)
-        lv = lit.get(q.function or LA.KINDS[q.kind].function, 0) if q else 0
+        q = on.get(lamp.split(":")[0])
+        lv = abs(lit.get(LA.KINDS[q.kind].function, 0)) if q and not lamp.endswith(":reflector") else 0
         if lv:
             k = LA.KINDS[q.kind]
             g = bpy.data.materials.new("lit")
             g.use_nodes = True
             bs = g.node_tree.nodes["Principled BSDF"]
             bs.inputs["Base Color"].default_value = (*k.colour, 1)
-            bs.inputs["Emission Color"].default_value, bs.inputs["Emission Strength"].default_value = (*k.colour, 1), 9.0
+            bs.inputs["Emission Color"].default_value, bs.inputs["Emission Strength"].default_value = (*k.colour, 1), .6 if q.kind.startswith(("tape", "reflector")) else 9.0
             me.materials.append(g)
         elif look == "grey" and mat not in ("glass", "clear", "smoke", "pane", "rubber") or mat in ("body", "tarp"):
             g = bpy.data.materials.new("paint")
             g.use_nodes = True
             bs = g.node_tree.nodes["Principled BSDF"]
-            bs.inputs["Base Color"].default_value = (*(GREY if look == "grey" else paint), 1)
+            bs.inputs["Base Color"].default_value = (*(GREY if look == "grey" else colour), 1)
             bs.inputs["Roughness"].default_value = .5 if look == "grey" else .32
             me.materials.append(g)
         else:
@@ -121,7 +136,7 @@ def picture(text, out, width=960, samples=24, elevation=None):
     sky, bg = nt.nodes.new("ShaderNodeTexSky"), nt.nodes["Background"]
     sky.sun_elevation, sky.sun_disc = math.radians(3 if look == "dusk" else 30), False
     nt.links.new(sky.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = {"grey": .07, "dusk": .012}.get(look, .11)
+    bg.inputs[1].default_value = {"grey": .07, "dusk": .05}.get(look, .11)
     fl = bpy.data.meshes.new("floor")
     fl.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
     fm = bpy.data.materials.new("floor")
@@ -149,9 +164,12 @@ def picture(text, out, width=960, samples=24, elevation=None):
         a = math.radians(turn_)
         long, wide, high = hi - lo
         across, deep = long * abs(math.sin(a)) + wide * abs(math.cos(a)), (long * abs(math.cos(a)) + wide * abs(math.sin(a))) / 2
-        away = max(across / 2, high / 2 / shape) * 1.06 / .36 + deep * .7
+        away = max(across / 2, high / 2 / shape * (1.16 if high > 4.2 else 1)) * 1.06 / .36 + deep * .7
         aim = Vector((mid[0], mid[1], (lo[2] + hi[2]) * .48))
         at = Vector((mid[0] + away * math.cos(a), mid[1] + away * math.sin(a), 6.5 if view == "top" else 1.75))
+    if row:
+        aim = Vector((mid[0] - 3.0, mid[1], 0))
+        at = aim + Vector((-.70, .52, .40)).normalized() * 62
     cam.matrix_world = Matrix.Translation(at) @ (at - aim).to_track_quat("Z", "Y").to_matrix().to_4x4()
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     side = (at - aim)

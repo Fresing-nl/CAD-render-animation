@@ -173,7 +173,7 @@ SHINE = lambda bright: Field("finish", "Outside", (Option("paint", "Painted", 4)
 FLAT, OVAL, ROUND = Option("flat", "Low and wide", 6), Option("oval", "Oval", 4), Option("round", "Round", 5)
 _ = (circle, math)
 MODULES = (
-    Body("tank_fuel", "Tank for fuel", make("fuel"), weight=3, length=(4.6, 8.8, .05, 6.6), high=high("fuel"), gives=("closed", "tank", "fuel"), usual={**REAR, "left": ("fuel_cabinet", "side_guard")},
+    Body("tank_fuel", "Tank for fuel", make("fuel"), weight=3, length=(4.6, 8.8, .05, 6.6), high=high("fuel"), gives=("closed", "tank", "fuel"), usual={**REAR, "left": ("fuel_cabinet",)},
          fields=(Field("style", "Shape", (FLAT, OVAL)), SHINE("Bare aluminium"), LIDS, RAIL), mass=lambda v: .75 + .27 * v.bed, asks=("bed",), least=lambda v: 6.0),
     Body("tank_milk", "Tank for milk", make("milk"), weight=2, length=(4.6, 8.8, .05, 7.0), high=high("milk"), gives=("closed", "tank"), usual=REAR,
          fields=(Field("style", "Shape", (OVAL, ROUND)), SHINE("Stainless steel"), LIDS, RAIL), mass=lambda v: 1.0 + .31 * v.bed, asks=("bed",), least=lambda v: 6.0),

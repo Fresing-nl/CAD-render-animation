@@ -227,7 +227,7 @@ class Shop(Bench):
         lamps = [replace(s, name=s.name + (".L" if both else ""), at=tuple(float(c) for c in R @ np.asarray(s.at) + (-d, y, z)), aim=tuple(float(c) for c in R @ np.asarray(s.aim))) for s in lamps]
         if both:
             for s in parts:
-                s.lamp = s.lamp + ".L" if s.lamp else s.lamp
+                s.lamp = s.lamp.replace(":", ".L:", 1) if s.lamp else s.lamp
             self.pair(parts, lamps)
         else:
             self.add(*parts)
