@@ -178,10 +178,11 @@ class Part:
 @dataclass
 class Door:
     """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"slide"``) and how far
-    (degrees, or metres along x, y, z)."""
+    (degrees, or metres along x, y, z). ``on`` = the part it sits on and goes along with (a tailgate on the body that tips)."""
     pivot: tuple
     how: str
     far: object
+    on: str = ""
 
 
 @dataclass

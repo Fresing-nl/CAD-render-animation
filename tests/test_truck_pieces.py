@@ -150,6 +150,10 @@ def test_the_logo_lies_on_the_body_and_on_a_tractor_s_cab(scene, tmp_path, monke
             assert x0 < p[:, 0].min() and p[:, 0].max() < x1 and .8 < np.abs(p[:, 1]).min() and np.abs(p[:, 1]).max() < 1.35
             assert all(q.normal.y * p[0, 1] > 0 for q in o.data.polygons)
         B.remove(scene, v)
+    v = B.add(scene, {**truck("long_round", doors="driver"), "paint": {"scheme": "company", "c1": "#104080", "c2": "#E06010", "kit": "Made-up Haulage"}})
+    bpy.context.view_layer.update()                                    # its door stands open on the left: the logo is on the right only
+    assert [(o.matrix_world @ o.data.vertices[0].co).y < -.8 for o in v.children if B.LOGO in o] == [True]
+    B.remove(scene, v)
 
 
 def test_a_truck_from_before_a_better_shape_keeps_its_own(scene):

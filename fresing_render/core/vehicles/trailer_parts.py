@@ -98,6 +98,11 @@ def _alu(w):
     return out
 
 
+def rest(sp: dict, split: bool) -> dict:
+    """The choices the shape is made with: in parts (``split``) everything stands at rest, ``Kind.pose`` says how far each part goes."""
+    return {**sp, **{n: v for n, v in (("legs", "down"), ("tip", "down"), ("ramps", "up")) if n in sp}} if split else sp
+
+
 class Semi:
     def __init__(self, first: float, near: bool, frame: str = "chassis"):
         self.first, self.near, self.frame = first, near, frame
@@ -113,7 +118,7 @@ class Semi:
                 q.zone = self.zone if zone is None else zone
                 self.m.parts.append(q)
                 if both:
-                    self.m.parts.append(q.mirrored())
+                    self.m.parts.append(q.mirrored(node=q.node[:-1] + "r") if q.node == "door_rl" else q.mirrored())
 
     def box(self, name, mat, d, y, z, r=.006, seg=1, both=False, node="body", zone=None):
         """A box from ``d[0]`` to ``d[1]``, ``y[0]`` … and ``z[0]`` …"""

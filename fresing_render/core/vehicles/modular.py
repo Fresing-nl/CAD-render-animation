@@ -288,7 +288,26 @@ class Clash:
 
 
 def small(text: str) -> str:
-    return text if text[:2].isalpha() and text[:2].isupper() or text[:1].isdigit() else text[:1].lower() + text[1:]
+    """As it stands within a sentence: "AdBlue tank" and "LED lamps" keep their capitals."""
+    word = text.partition(" ")[0]
+    return text if word[1:] != word[1:].lower() or text[:1].isdigit() else text[:1].lower() + text[1:]
+
+
+def strange(f, v) -> str:
+    """What of a value its field does not know, as the user reads it."""
+    if f.sort == "several" and isinstance(v, (list, tuple)):
+        v = ", ".join(e[0] if (e := entry(x)) else str(x) for x in v if not f.takes([x])) or f"{len(v)} things"
+    return str(v)[:60]
+
+
+def shown(f, v) -> str:
+    """A value in words: "2.9 m", "steel box", "fuel tank and tool box"."""
+    if f.sort == "number":
+        return f"{v:g} {f.unit}".strip()
+    names = {o.id: small(o.label) for o in f.options}
+    if f.sort == "several":
+        return " and ".join(names.get((entry(e) or ("",))[0], "?") for e in v) or "nothing"
+    return names.get(v, str(v))
 
 
 class Frame:
@@ -366,7 +385,7 @@ class Frame:
         if f is None:
             return "This vehicle does not have that choice"
         if f.sort == "several" and entry(option) is not None:
-            option = [*(self.value(sp, name) or ()), option]
+            option = [*self.layout(sp).listed(name), option]
         if not f.takes(option):
             return f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
                 else "This vehicle does not have that choice"
@@ -408,24 +427,40 @@ class Frame:
         else:
             t = {**sp, **choices}
         t = self.settle(t, sp)
+        lost = self._lost(sp, t, choices, other) if SP._framed(sp) is self else []
         for n, v in choices.items():
             f = self.field(t, n)
             if f is None and n not in SP._FREE:
                 raise ValueError(f"{k.title} has no choice '{n}'")
             if f is not None and not f.takes(v):
-                raise ValueError(f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else f"{k.title}: {f.label} has no '{v}'")
+                raise ValueError(f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else f"{k.title}: {f.label}: '{strange(f, v)}' is not known")
             if f is not None and v is not None:
                 t[n] = v
         if not set(choices) - {"paint", "dirt", "state", "seed", "plate", "made"}:
-            return t, []
+            return t, lost
         fresh = {}
         for n in choices:                                             # in a list: what is new in it stays, the rest may go
             f = self.field(t, n)
             if f is not None and f.sort == "several" and choices[n] is not None:
-                was = [json.dumps(entry(w)) for w in ((self.value(sp, n) if SP._framed(sp) is self else None) or ())]
+                was = [json.dumps(entry(w)) for w in (self.layout(sp).listed(n) if SP._framed(sp) is self and self.field(sp, n) else ())]
                 now = [json.dumps(entry(e)) for e in choices[n]]
                 fresh[n] = [e for e in now if e not in was] or now
-        return self.give_way(t, set(choices), fresh)
+        got, said = self.give_way(t, set(choices), fresh)
+        return got, [*lost, *said]
+
+    def _lost(self, sp, t, choices, other) -> list:
+        """What was chosen by hand and is not there any more with this body, crane or design: a sentence each."""
+        out = []
+        for f in self.fields(sp):
+            v = sp.get(f.id)
+            if f.id in choices or v is None or v == first(f) or not f.takes(v) or t.get(f.id) == v:
+                continue
+            part = f.id.partition("_")[0]
+            old = self.field(sp, part) if part in self.prefixes and f.id != part else None
+            went = f"went with the {shown(old, sp[part])}" if old is not None and self.field(t, f.id) is None else \
+                f"does not go with the {shown(old, t[part])}" if old is not None and t.get(part) != sp.get(part) else "does not go with this one" if other else "is not kept"
+            out.append(f"{f.label}: {shown(f, v)} {went}")
+        return out
 
     def _order(self, sp) -> list:
         own = [f.id for f in self.fields(sp) if f.id not in self.order]
@@ -439,6 +474,8 @@ class Frame:
         if f is None:
             return []
         v, out = sp.get(name), []
+        if v is not None and not f.takes(v):                          # (a word of a newer app, or a broken text)
+            return [([e for e in v if f.takes([e])][:f.most] if f.sort == "several" and isinstance(v, (list, tuple)) else first(f), why)]
         if f.sort == "several":
             now = [entry(e) for e in v or ()]
             free = [k for k in range(len(now) - 1, -1, -1) if json.dumps(now[k]) not in fresh.get(name, () if name not in keep else [json.dumps(e) for e in now])]
