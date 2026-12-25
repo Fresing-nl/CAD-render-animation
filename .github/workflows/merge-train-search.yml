@@ -1,0 +1,76 @@
+# Task 0902: a red merge train looks for the task that did it. tools/merge_train.py starts this workflow (with the
+# train's App key) when the failing tests are few and quick: one job for main alone and one per rider alone on main, only
+# those tests, side by side, 10 minutes at most. Its end wakes "Merge train" (workflow_run), which reads each job's
+# answer from its log and sends back the one task that fails alone (tools/train_search.py says how nobody is blamed for a
+# test that fails now and then). It writes nothing and has no key. When it cannot run, the train goes its old way.
+# "jobs": [{"who": "main", "sha": …}, {"who": "<task>", "sha": "<its green commit>"}, …] (train_search.inputs).
+name: Merge train search
+run-name: "Merge train search: run ${{ inputs.train_run }}"      # = train_search.TITLE: the train finds it by this
+
+on:
+  workflow_dispatch:
+    inputs:
+      train_run:
+        description: "The red train's run (id/attempt)"
+        type: string
+        required: true
+      main:
+        description: "The commit of main it rode on"
+        type: string
+        required: true
+      tests:
+        description: "The failing tests, a space between"
+        type: string
+        required: true
+      jobs:
+        description: "Who to try alone (JSON)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  alone:
+    name: Search - ${{ matrix.job.who }}
+    runs-on: ubuntu-24.04                # as tests.yml: its stored venv is used here
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(inputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                 # every branch with its history and contents: the riders are merged here
+
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+
+      - name: Python packages from the cache (the same venv as tests.yml)
+        id: cache-venv
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+
+      - name: Install packages (only when not cached)
+        if: ${{ steps.cache-venv.outputs.cache-hit != 'true' }}
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
+
+      - name: The failing tests, with this one alone
+        env:
+          WHO: ${{ matrix.job.who }}
+          SHA: ${{ matrix.job.sha }}
+          MAIN_SHA: ${{ inputs.main }}
+          TESTS: ${{ inputs.tests }}
+        run: |
+          echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/venv/bin:$PATH"
+          git config user.name "merge train search"
+          git config user.email "search@localhost"
+          python tools/train_search.py --who "$WHO" --sha "$SHA" --main "$MAIN_SHA" --tests "$TESTS"
