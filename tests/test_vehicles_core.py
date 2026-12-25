@@ -73,7 +73,7 @@ def three_faces(more_kinds):
 def test_the_kinds_are_found_by_name():
     assert {"van", "truck"} <= {k.id for k in V.kinds()}
     assert {"trucks", "vans"} <= set(V.found()) and set(DRAFTS) <= set(V.found("DESIGN"))
-    assert {d.id for d in V.designs_of(offered=False) if d.frame is None} == set(V.found("DESIGN"))         # the others are cabs: tests/test_truck_frame.py
+    assert {d.id for d in V.designs_of(offered=False) if d.frame is None or V.get(d.kind).group == "trailer"} == set(V.found("DESIGN"))         # the others are cabs: tests/test_truck_frame.py
     assert all(V.designs_of(k.id, offered=False) for k in V.kinds())                      # no kind without a design
     with pytest.raises(ValueError):
         S.register(V.get("van"))
