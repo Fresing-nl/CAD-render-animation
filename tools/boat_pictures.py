@@ -1,0 +1,343 @@
+"""Pictures of one boat for its page (task 0892b): afloat with foam at the hull by day and at dusk, out of the water, in grey – and through a
+camera fitted to a photo, for the comparison ``tasks/0892/BOAT-WAY.md`` describes.
+
+    ~/venv/bin/python tools/boat_pictures.py --design ctv_long_foredeck_2 --out <folder> --shots bow,side,stern,above --width 1400
+    … --shots all | --level near | --set '{"at_work": true}' | --load crane | --scheme SKY_BLUE | --samples 48
+    … --shots fit --cam '{"at": [40, 20, 3], "aim": [0, 0, 2], "lens": 60, "roll": 0}' --name fit_bow
+
+A shot = (place, aim, lens in mm, look): ``SHOTS`` by the boat's own sizes. Water, foam and sky are this tool's own, not the app's sea.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
+
+SENSOR = 36.0
+LOOKS = ("day", "dusk", "dry", "grey")
+
+
+def shots(s):
+    """{name: (at, aim, lens, look, {set-up})} for a boat of size ``s``."""
+    L, b, a = s.length, s.bow, s.stern
+    m = (a + b) / 2
+    out = {
+        "bow": ((b + L * .62, L * .80, 3.4), (m + 1.2, 0, 2.6), 46, "day", {}),
+        "side": ((m, L * 1.95, 4.2), (m, 0, 3.1), 62, "day", {}),
+        "stern": ((a - L * .58, L * .72, 4.6), (m - 1.0, 0, 2.7), 46, "day", {}),
+        "above": ((b + L * .34, -L * .62, L * .78), (m + .4, 0, 1.4), 46, "day", {}),
+        "dusk": ((b + L * .55, -L * .78, 3.0), (m + .8, 0, 2.9), 44, "dusk", {}),
+        "dusk_stern": ((a - L * .50, -L * .62, 4.0), (m - 1.0, 0, 3.0), 44, "dusk", {}),
+        "wheelhouse": ((b - 4.2, 7.0, 6.3), (b - 18.2, 0, 5.5), 42, "day", {}),
+        "bowfender": ((b + 6.2, 5.6, 4.6), (b - .9, 1.0, 3.0), 38, "day", {}),
+        "crane": ((b - 13.6, -4.4, 4.3), (b - 7.9, 2.9, 3.9), 34, "day", {}),
+        "crane_work": ((b - 1.0, -13.5, 6.2), (b - 7.4, 2.5, 4.3), 36, "day", {"at_work": True}),
+        "deck": ((b - 1.4, -2.9, 6.1), (b - 14.5, .7, 3.2), 26, "day", {}),
+        "aft": ((a - 7.5, 3.0, 4.9), (a + 5.0, -.3, 3.3), 34, "day", {}),
+        "dry_bow": ((b + L * .55, L * .72, .9), (m + 1.4, 0, 1.5), 44, "dry", {}),
+        "dry_stern": ((a - L * .42, L * .46, .4), (a + 7.0, 0, 1.2), 40, "dry", {}),
+        "grey": ((b + L * .62, L * .80, 3.4), (m + 1.2, 0, 1.9), 44, "grey", {}),
+        "grey_house": ((b - 4.2, 7.0, 6.3), (b - 18.2, 0, 5.2), 42, "grey", {}),
+        "grey_deck": ((b - 1.4, -2.9, 6.1), (b - 14.5, .7, 3.2), 26, "grey", {}),
+    }
+    return out
+
+
+# --------------------------------------------------------------------------------------------- the sea
+def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
+    """Water about her: waves of a few decimetres (Blender's ocean), foam and wet streaks where they lap at the hull."""
+    import bpy
+    import numpy as np
+    me = bpy.data.meshes.new("sea")
+    ob = bpy.data.objects.new("sea", me)
+    scene.collection.objects.link(ob)
+    o = ob.modifiers.new("o", "OCEAN")
+    size, N = 60, 17
+    o.geometry_mode, o.repeat_x, o.repeat_y, o.spatial_size, o.resolution, o.viewport_resolution = "GENERATE", 1, 1, size, N, N
+    o.wave_scale, o.wind_velocity, o.wave_scale_min, o.choppiness, o.random_seed, o.time, o.wave_alignment = .30, wind, .02, 1.0, 7, 3.0, .35
+    o.use_normals = False
+    got = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    ob.modifiers.clear()
+    P = np.empty(3 * len(got.vertices), "f4")
+    got.vertices.foreach_get("co", P)
+    P = P.reshape(-1, 3)
+    m = int(round(math.sqrt(len(P))))
+    G = P.reshape(m, m, 3)                                                             # one tile, points in rows, that repeats
+    G = G - [G[..., 0].mean(), G[..., 1].mean(), np.median(G[..., 2])]
+    V_, F_, n = [], [], 0
+    for a_ in range(-7, 8):
+        for b_ in range(-7, 8):
+            step = (1, 1, 2, 4)[min(max(abs(a_), abs(b_)), 3)] if max(abs(a_), abs(b_)) < 5 else 8
+            k = np.unique(np.r_[np.arange(0, m, step), m - 1])
+            g = G[np.ix_(k, k)] + [0, 0, -.006 * (step - 1)]
+            sx, sy = (G[0, -1] - G[0, 0])[:2], (G[-1, 0] - G[0, 0])[:2]
+            g = g + np.r_[a_ * sx + b_ * sy, 0] if abs(sx[0]) > abs(sx[1]) else g + np.r_[a_ * sy + b_ * sx, 0]
+            c = len(k)
+            i, j = np.meshgrid(np.arange(c - 1), np.arange(c - 1), indexing="ij")
+            q = n + i * c + j
+            V_.append(g.reshape(-1, 3))
+            F_.append(np.stack([q, q + 1, q + c + 1, q + c], -1).reshape(-1, 4))
+            n += c * c
+    far = 9000.0
+    V_.append(np.array([(-far, -far, -.16), (far, -far, -.16), (far, far, -.16), (-far, far, -.16)]))
+    F_.append(np.array([(n, n + 1, n + 2, n + 3)]))
+    P, F_ = np.concatenate(V_).astype("f4"), np.concatenate(F_)
+    n = len(P)
+    near = np.exp(-(np.maximum(np.hypot(P[:, 0] / 2.1, P[:, 1]) - 6, 0) / 16) ** 2)
+    P[:, 2] *= 1 - .35 * near
+    me = bpy.data.meshes.new("sea")
+    me.vertices.add(n)
+    me.loops.add(4 * len(F_))
+    me.polygons.add(len(F_))
+    me.loops.foreach_set("vertex_index", F_.ravel().astype("i4"))
+    me.polygons.foreach_set("loop_start", np.arange(0, 4 * len(F_), 4, "i4"))
+    me.vertices.foreach_set("co", P.ravel())
+    me.update(calc_edges=True)
+    if me.polygons[0].normal.z < 0:
+        me.flip_normals()
+    ob.data = me
+    # how far each point near her lies from the hull's own waterline
+    from mathutils.bvhtree import BVHTree
+    V, T = hull
+    tree = BVHTree.FromPolygons(V.tolist(), T.tolist())
+    d = np.full(n, 99.0, "f4")
+    lo, hi = V.min(0) - 3, V.max(0) + 3
+    k = np.nonzero((P[:, 0] > lo[0] - 9) & (P[:, 0] < hi[0]) & (P[:, 1] > lo[1]) & (P[:, 1] < hi[1]))[0]
+    for i in k:
+        got = tree.find_nearest(P[i])
+        if got[0] is not None:
+            d[i] = got[3]
+    me.vertices.foreach_set("co", P.ravel())
+    me.attributes.new("off", "FLOAT", "POINT").data.foreach_set("value", d)
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+    me.update()
+    from fresing_render.blender.lamps import _N
+    m = bpy.data.materials.new("sea")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    b = _N(nt)
+
+    def noise(scale, detail=4.0, rough=.6, vec=None, out=0):
+        nd = b.new("ShaderNodeTexNoise")
+        b.put(nd.inputs["Vector"], vec if vec is not None else pos)
+        nd.inputs["Scale"].default_value, nd.inputs["Detail"].default_value, nd.inputs["Roughness"].default_value = scale, detail, rough
+        return nd.outputs[out]
+    pos = b.new("ShaderNodeNewGeometry").outputs["Position"]
+    x, y, z = b.split(pos)
+    off = b.attr("GEOMETRY", "off", "Fac")
+    swirl = b.v("ADD", pos, b.v("SCALE", b.v("SUBTRACT", noise(.7, 3, .6, out=1), (.5, .5, .5)), scale=1.6))
+    ridge = lambda v: b.m("SUBTRACT", 1.0, b.m("ABSOLUTE", b.m("SUBTRACT", b.m("MULTIPLY", v, 2.0), 1.0)))             # noqa: E731
+    lace = b.m("MULTIPLY", b.step(ridge(noise(1.5, 3, .55, swirl)), .80, .98), b.step(noise(7.0, 4, .7), .36, .60))
+    fade = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(.35, 3, .6), 2.2)), .9, 3.2))
+    close = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(1.1, 5, .7), 1.1)), .45, .95))
+    f = b.m("MULTIPLY", b.m("MAXIMUM", b.m("MULTIPLY", close, b.step(noise(8, 5, .75), .36, .56)), b.m("MULTIPLY", b.m("MULTIPLY", lace, fade), .60)), foam, clamp=True)
+    small = b.m("ADD", b.m("MULTIPLY", noise(5.0, 5, .62), .030), b.m("MULTIPLY", noise(22.0, 3, .6), .005))
+    bp = b.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 1.0, 1.0
+    b.put(bp.inputs["Height"], b.m("ADD", small, b.m("MULTIPLY", f, .012)))
+    p = b.new("ShaderNodeBsdfPrincipled")
+    col = b.new("ShaderNodeMix", data_type="RGBA")
+    b.put(col.inputs[0], f)
+    b.put(col.inputs[6], (.016, .050, .050))
+    b.put(col.inputs[7], (.70, .74, .74))
+    b.put(p.inputs["Base Color"], col.outputs[2])
+    b.put(p.inputs["Roughness"], b.m("ADD", .05, b.m("MULTIPLY", f, .75)))
+    p.inputs["IOR"].default_value = 1.333
+    b.put(p.inputs["Normal"], bp.outputs[0])
+    out = b.new("ShaderNodeOutputMaterial")
+    nt.links.new(p.outputs[0], out.inputs[0])
+    me.materials.clear()
+    me.materials.append(m)
+    me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), "i4"))
+    return ob
+
+
+def sky(scene, look, sun_turn):
+    """The world by look; the sun stands over the camera's shoulder (``sun_turn`` = radians from +x)."""
+    import bpy
+    w = scene.world or bpy.data.worlds.new("sky")
+    scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    s, bg, o = nt.nodes.new("ShaderNodeTexSky"), nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeOutputWorld")
+    s.sky_type = "MULTIPLE_SCATTERING"
+    s.sun_elevation = math.radians({"day": 33, "dusk": .6}.get(look, 42))
+    s.sun_rotation = math.pi / 2 - sun_turn                                       # (0 = +y, clockwise)
+    s.sun_size, s.air_density, s.aerosol_density = math.radians(2.2 if look != "dusk" else 1.0), 1.0, 1.6 if look != "dusk" else 2.0
+    s.sun_intensity = .55 if look == "day" else .55 if look == "grey" else 1.0
+    bg.inputs[1].default_value = {"day": .155, "dusk": .30, "dry": .15, "grey": .17}[look]
+    last = s.outputs[0]
+    if look in ("day", "dry"):                                                 # thin high cloud: a softer, paler sky
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        tc, sc, no, ra = (nt.nodes.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange"))
+        sc.inputs["Scale"].default_value = (1.6, 1.6, 6.5)
+        no.inputs["Scale"].default_value, no.inputs["Detail"].default_value, no.inputs["Roughness"].default_value = 1.5, 8, .58
+        ra.inputs["From Min"].default_value, ra.inputs["From Max"].default_value, ra.inputs["To Max"].default_value = .44, .78, .70
+        nt.links.new(tc.outputs["Generated"], sc.inputs[0])
+        nt.links.new(sc.outputs[0], no.inputs["Vector"])
+        nt.links.new(no.outputs[0], ra.inputs[0])
+        nt.links.new(ra.outputs[0], mix.inputs[0])
+        nt.links.new(last, mix.inputs[6])
+        mix.inputs[7].default_value = (5.6, 5.8, 6.1, 1)
+        last = mix.outputs[2]
+    if look == "grey":
+        hs = nt.nodes.new("ShaderNodeHueSaturation")
+        hs.inputs["Saturation"].default_value = .22
+        nt.links.new(last, hs.inputs["Color"])
+        last = hs.outputs[0]
+    nt.links.new(last, bg.inputs[0])
+    nt.links.new(bg.outputs[0], o.inputs[0])
+
+
+def greyed(root, on):
+    """Everything one matt grey (its glass stays glass): shapes and depth, no paint to hide behind."""
+    import bpy
+    g = bpy.data.materials.get("grey") or bpy.data.materials.new("grey")
+    if not g.use_nodes or "done" not in g:
+        g.use_nodes = True
+        p = next(n for n in g.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
+        p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = (.36, .37, .38, 1), .55
+        g["done"] = 1
+    for o in root.children_recursive:
+        if "glow" in o.name or "beam" in o.name:
+            o.hide_render = on
+        elif o.type == "MESH":
+            for s in o.material_slots:
+                if s.material and "glass" not in s.material.name:
+                    s.link = "OBJECT"
+                    s.material = g if on else None
+                    if not on:
+                        s.link = "DATA"
+
+
+def look_at(cam, at, aim, lens, roll=0.0):
+    from mathutils import Matrix, Vector
+    at, aim = Vector(at), Vector(aim)
+    cam.matrix_world = Matrix.Translation(at) @ (at - aim).to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(math.radians(roll), 4, "Z")
+    cam.data.lens = lens
+
+
+def render(a):
+    import bpy
+    import numpy as np
+    from fresing_render.blender import boats as B
+    from fresing_render.core import boats as C
+    from fresing_render.core.boats import bake
+    scene = bpy.context.scene
+    os.makedirs(a.out, exist_ok=True)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.sensor_width, cam.data.clip_end = SENSOR, 3000
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    r, c = scene.render, scene.cycles
+    r.engine, c.samples, c.use_denoising, c.transparent_max_bounces, c.max_bounces = "CYCLES", a.samples, True, 24, 8
+    c.sample_clamp_indirect = 6
+    r.resolution_x, r.resolution_y, r.resolution_percentage = a.width, round(a.width * a.shape), 100
+    r.image_settings.file_format, r.image_settings.quality = "JPEG", a.quality
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    d = C.design(a.design)
+    base = C.change(C.new(d.kind, design=a.design, load=a.load), paint={"scheme": a.scheme or d.scheme}, dirt=a.dirt, **({"name": a.boat} if a.boat else {}))
+    base.update(json.loads(a.set))
+    s = d.size(base)
+    todo = shots(s)
+    if a.cam:
+        q = json.loads(a.cam)
+        todo["fit"] = (q["at"], q["aim"], q["lens"], a.look, {}, q.get("roll", 0))
+    names = [n for n in todo if n != "fit"] if a.shots == "all" else a.shots.split(",")
+    names.sort(key=lambda n: (json.dumps(todo[n][4]), todo[n][3]))
+    water = floor = root = None
+    was = None
+    for n in names:
+        t = time.time()
+        at, aim, lens, look, more, *roll = todo[n]
+        if a.look and n != "fit":
+            look = a.look
+        scene["fr_wx_sun_el"] = -4.0 if look == "dusk" else 40.0                      # (what the lamps go by)
+        sp = {**base, **more, "state": "UNDER_WAY" if look == "dusk" else base["state"]}
+        if json.dumps([sp, look == "dusk"], sort_keys=True) != was:
+            if root:
+                B.remove(scene, root)
+            root = B.add(scene, sp, (0, 0, 0), level=a.level, lights=look == "dusk")
+            was = json.dumps([sp, look == "dusk"], sort_keys=True)
+            m = bake.model(sp, "near")
+            hull = (np.asarray(m.hull[0]), np.asarray(m.hull[1]))
+            if look == "dusk":
+                for (x, y, z, w) in getattr(sys.modules[d.make.__module__], "INDOORS", lambda sp: [])(sp):
+                    q = bpy.data.objects.new("indoor", bpy.data.lights.new("indoor", "POINT"))
+                    q.data.energy, q.data.color, q.data.shadow_soft_size = w, (1, .78, .52), .25
+                    q.location = (x, y, z)
+                    scene.collection.objects.link(q)
+        greyed(root, look == "grey")
+        if look in ("day", "dusk") and water is None:
+            water = sea(scene, hull)
+        if look in ("dry", "grey") and floor is None:
+            me = bpy.data.meshes.new("floor")
+            me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
+            mt = bpy.data.materials.new("floor")
+            mt.use_nodes = True
+            next(q for q in mt.node_tree.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled").inputs["Base Color"].default_value = (.40, .40, .39, 1)
+            me.materials.append(mt)
+            floor = bpy.data.objects.new("floor", me)
+            floor.location.z = -s.deep - .02
+            scene.collection.objects.link(floor)
+        for o, on in ((water, look in ("day", "dusk")), (floor, look in ("dry", "grey"))):
+            if o is not None:
+                o.hide_render = not on
+        turn = math.atan2(at[1] - aim[1], at[0] - aim[0])
+        sky(scene, look, turn + (math.radians(a.sun) if look != "dusk" else math.radians(150)))
+        scene.view_settings.exposure = {"day": -.38, "dusk": 1.0, "dry": -.35, "grey": -1.25}.get(look, 0.0) + a.exposure
+        look_at(cam, at, aim, lens, *roll)
+        r.filepath = os.path.join(a.out, f"{a.name or n}.jpg" if len(names) == 1 and a.name else f"{n}{a.suffix}.jpg")
+        bpy.ops.render.render(write_still=True)
+        print(f"{n}: {time.time() - t:.0f} s", flush=True)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--design", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--shots", default="bow,side,stern,above")
+    p.add_argument("--level", default="close")
+    p.add_argument("--load", default="crane")
+    p.add_argument("--scheme", default="")
+    p.add_argument("--boat", default="")
+    p.add_argument("--dirt", type=float, default=.35)
+    p.add_argument("--set", default="{}")
+    p.add_argument("--cam", default="")
+    p.add_argument("--look", default="")
+    p.add_argument("--name", default="")
+    p.add_argument("--suffix", default="")
+    p.add_argument("--width", type=int, default=1400)
+    p.add_argument("--shape", type=float, default=.625)
+    p.add_argument("--samples", type=int, default=32)
+    p.add_argument("--quality", type=int, default=88)
+    p.add_argument("--sun", type=float, default=-42, help="degrees the sun stands beside the camera")
+    p.add_argument("--exposure", type=float, default=0.0)
+    a = p.parse_args(argv)
+    if a.cam and not a.look:
+        a.look = "day"
+    import bpy
+    import addon_utils
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    import fresing_render
+    fresing_render.register()
+    try:
+        render(a)
+    finally:
+        fresing_render.unregister()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -21,7 +21,7 @@ PART = "fr_boat_part"               # on an object of a boat: which part
 COLLECTION = "FR Boats"
 PAINT, WEAR = "fr_ship_", "fr_ship_wear"
 UNDER_TO, BOOT_TO = .06, .24        # m over the water: the underwater paint ends, the boot-top ends
-VERSION = 1                         # of the materials: raise it when they change
+VERSION = 2                         # of the materials: raise it when they change
 
 
 def _mix(b, f, x, y):
@@ -59,6 +59,60 @@ def _surface(b, col, rough, metal=0.0, coat=0.0, normal=None):
     return p.outputs[0]
 
 
+def _seam(b, x, every, half, first=0.0):
+    """1 on a line across the plate every ``every`` metres, 0 beside it."""
+    d = b.m("ABSOLUTE", b.m("SUBTRACT", b.m("PINGPONG", b.m("SUBTRACT", x, first - every / 2), every / 2), every / 2))
+    return b.m("SUBTRACT", 1.0, b.step(d, half * .4, half))
+
+
+def _plate(b, key, rest, col, wear, streak, mid, big):
+    """Task 0892b: painted steel plate -> (colour, roughness, normal). Weld seams, plate that sags a few millimetres between its frames, rust that
+    starts at an edge and runs, salt and slime by the water; a deck with its patches, puddles and walked paths."""
+    x, y, z = b.split(rest)
+    fine = _noise(b, rest, 14.0, 4.0, .65)
+    if key == "floor":
+        lines = b.m("MAXIMUM", _seam(b, y, 1.52, .010), _seam(b, x, 3.05, .010))
+        grit = _noise(b, rest, 330.0, 2.0)
+        path = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", b.m("ABSOLUTE", y), b.m("MULTIPLY", big, 1.3)), .7, 2.3))
+        worn = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", mid, .62), b.m("ADD", b.m("MULTIPLY", fine, .30), b.m("MULTIPLY", path, .13))), .46, .64), b.m("MULTIPLY", wear, 1.5, clamp=True))
+        bare = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", mid, .8), b.m("MULTIPLY", fine, .25)), .70, .725), b.m("MULTIPLY", wear, 1.6, clamp=True))
+        wet = b.m("MULTIPLY", b.step(_noise(b, rest, .75, 2.0), .56, .66), .85)
+        c = _mix(b, b.m("MULTIPLY", worn, .55), col, b.v("ADD", b.v("SCALE", col, scale=.45), (.10, .11, .105)))
+        c = _mix(b, b.m("MULTIPLY", bare, .75), c, (.33, .33, .32))
+        for turn, long in (((1.0, 9.0, 1.0), .705), ((7.0, 1.3, 1.0), .72)):                      # scratches of what was dragged over it
+            cut = b.step(_noise(b, b.v("MULTIPLY", rest, turn), 1.5, 6.0, .62), long, long + .012)
+            c = _mix(b, b.m("MULTIPLY", cut, b.m("MULTIPLY", wear, 1.7, clamp=True)), c, (.40, .41, .39))
+        c = _mix(b, b.m("MULTIPLY", lines, .30), c, b.v("SCALE", c, scale=.45))
+        c = _mix(b, wet, c, b.v("SCALE", c, scale=.55))
+        rough = b.m("SUBTRACT", b.m("SUBTRACT", .86, b.m("MULTIPLY", bare, .3)), b.m("MULTIPLY", wet, .60))
+        h = b.m("ADD", b.m("MULTIPLY", grit, b.m("SUBTRACT", .0011, b.m("MULTIPLY", wet, .0008))), b.m("MULTIPLY", lines, .0025))
+        return c, rough, _bump(b, h, 1.0, 1.0)
+    along = x if key == "plating" else b.m("ADD", x, y)
+    rib, row = (.50, .42) if key == "plating" else (.50, .60)
+    sag = b.m("MULTIPLY", b.m("ABSOLUTE", b.m("SINE", b.m("MULTIPLY", along, 3.14159 / rib))), b.m("ABSOLUTE", b.m("SINE", b.m("MULTIPLY", z, 3.14159 / row))))
+    deep = b.m("MULTIPLY", b.step(_noise(b, rest, .8, 2.0), .25, .75), .0105 if key == "plating" else .0050)
+    seams = b.m("MAXIMUM", _seam(b, along, 6.1 if key == "plating" else 3.05, .013, 1.3), _seam(b, z, 1.45, .011, .78) if key == "plating" else 0.0)
+    h = b.m("ADD", b.m("MULTIPLY", b.m("MULTIPLY", sag, deep), -1.0), b.m("ADD", b.m("MULTIPLY", seams, .0022), b.m("MULTIPLY", _noise(b, rest, 1.3, 1.0), .004)))
+    normal = _bump(b, h, 1.0, 1.0)
+    rough = .30 if key == "plating" else .34
+    if key == "plating":
+        under, boot = b.m("LESS_THAN", z, UNDER_TO), b.m("LESS_THAN", z, BOOT_TO)
+        col = _mix(b, boot, _mix(b, b.m("MULTIPLY", b.step(big, .35, .7), .22), col, b.v("SCALE", col, scale=.72)), _paint(b, "boot"))
+        col = _mix(b, under, col, _paint(b, "under"))
+        rub = b.m("MULTIPLY", b.step(b.m("ADD", _noise(b, b.v("MULTIPLY", rest, (1.1, 1.1, 9.0)), 1.6, 5.0, .7), b.m("MULTIPLY", fine, .12)), .66, .74), wear)     # rubbed along a quay
+        col = _mix(b, b.m("MULTIPLY", rub, .55), col, b.v("ADD", b.v("SCALE", col, scale=.5), (.10, .10, .10)))
+        salt = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, b.step(b.m("SUBTRACT", z, b.m("MULTIPLY", streak, 1.2)), -.45, .55)), wear)
+        col = _mix(b, b.m("MULTIPLY", salt, .50), col, (.23, .245, .23))
+        slime = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, b.step(b.m("SUBTRACT", z, b.m("MULTIPLY", streak, .30)), -.12, .10)), b.m("MULTIPLY", wear, 1.8, clamp=True))
+        col = _mix(b, b.m("MULTIPLY", slime, .60), col, (.045, .055, .025))
+        rough = b.m("ADD", .27, b.m("ADD", b.m("MULTIPLY", under, .35), b.m("MULTIPLY", b.m("MAXIMUM", rub, salt), .30)))
+    rust = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", streak, .74), b.m("MULTIPLY", mid, .26)), .625, .71), wear)
+    col = _mix(b, b.m("MULTIPLY", wear, b.m("MULTIPLY", b.step(streak, .42, .75), .38)), col, b.v("ADD", b.v("SCALE", col, scale=.62), (.03, .027, .02)))      # water runs
+    col = _mix(b, b.m("MULTIPLY", rust, .78), col, _mix(b, b.step(fine, .4, .6), (.12, .04, .014), (.30, .13, .045)))
+    col = _mix(b, b.m("MULTIPLY", seams, .16), col, b.v("SCALE", col, scale=.5))
+    return col, b.m("ADD", rough, b.m("MULTIPLY", rust, .4)), normal
+
+
 def material(key: str):
     """The boat material ``key`` (``core/boats/looks.KEYS``)."""
     name = "FR boat " + key
@@ -88,20 +142,30 @@ def material(key: str):
         nt.links.new(mx.outputs[0], out)
         m.diffuse_color = (.05, .06, .07, 1)
         return m
-    if key not in looks.PAINT:
+    if key not in looks.PAINT and key not in looks.PLATED:
         c, rough, metal, coat = looks.PLAIN[key]
         m.diffuse_color = (*c, 1)
         rest = b.attr("GEOMETRY", "rest", "Vector")
-        normal = _bump(b, _noise(b, rest, 60.0, 3.0), .12, .002) if key in ("rubber", "grit", "canvas", "rope") else None
+        normal = _bump(b, _noise(b, rest, 60.0, 3.0), .12, .002) if key in ("rubber", "grit", "canvas", "rope", "rope_new") else None
+        if key in ("coverall", "cloth"):                                                  # creases, sweat and grease
+            fold = b.m("ADD", _noise(b, b.v("MULTIPLY", rest, (1.0, 1.0, 1.7)), 9.0, 2.0, .45), b.m("MULTIPLY", _noise(b, rest, 26.0, 2.0), .3))
+            normal = _bump(b, fold, .9, .035)
+            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 5.0, 4.0, .7), .48, .70), .45), c, tuple(v * .45 + .012 for v in c))
+        if key == "rubber":                                                               # sun and salt make it grey, scuffs rub it dull
+            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 2.4, 5.0, .7), .42, .68), .75), c, (.060, .060, .061))
         nt.links.new(_surface(b, c, rough, metal, coat, normal), out)
         return m
     # paint, with its wear: a dull film, rust that runs down, scuffs; all by the boat's own amount
     rest = b.attr("GEOMETRY", "rest", "Vector")
     x, y, z = b.split(rest)
     wear = b.attr("INSTANCER", WEAR)
-    col = _paint(b, looks.PAINT[key])
+    col = _paint(b, looks.PLATED.get(key) or looks.PAINT[key])
     big, mid = _noise(b, rest, .55), _noise(b, rest, 3.1, 4.0, .65)
     streak = _noise(b, b.v("MULTIPLY", rest, (5.5, 5.5, .32)), 1.0, 4.0, .65)
+    if key in looks.PLATED:
+        col, rough, normal = _plate(b, key, rest, col, wear, streak, mid, big)
+        nt.links.new(_surface(b, col, rough, 0.0, 0.0 if key == "floor" else .30, normal), out)
+        return m
     rough = .34
     if key == "hull":
         under, boot = b.m("LESS_THAN", z, UNDER_TO), b.m("LESS_THAN", z, BOOT_TO)
