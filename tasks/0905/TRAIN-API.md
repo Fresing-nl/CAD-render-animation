@@ -87,8 +87,8 @@ MODULE = Body("shed", "Shed", make, kinds=("rail_wagon",), length=(9.0, 24.0, .0
 - `length` = least, most, step, usual **over the couplings**. `over` = from the coupling's face to the pivot. `clear` = its lowest part over the bogies: too low is a sentence.
 - What it asks for (`asks`) comes from `FACTS` in `train_frame.py`: `length`, `wide`, `floor`, `high`, `front_x`, `rear_x` (the pivots, from the body's middle), `low` (free length between the bogies), `gear_high`, `fill` (0 … 1), `loaded`, …
 - **It holds something:** `holds(v)` = tonnes; the choice `load` appears, `v.fill` says how full.
-- **Something stands on it:** `gives=("bays",)` and `bays(v)` → `Bay(x0, x1, z, width, takes)`; `takes` = `container`, `flat`, `coil`, `vehicle`, `semi`, `model`; `pin` = x of the stand for a trailer's king pin. The choices `loads` and `carries` appear.
-- `roof(v)` = stretches where things can stand; `belly(v)` = height free under the floor; `low(v)` = metres in its middle that hang low; `doors(v)` = `(x, width, floor there)`; `waist(v)` = height of a two-colour line.
+- **Something stands on it:** `gives=("bays",)` and `bays(v)` → `Bay(x0, x1, z, width, takes)`; `takes` = `container`, `flat`, `coil`, `vehicle`, `semi`, `model`; `pin` = x where a trailer's king pin usually stands; `high` = height free under a deck above; `strict` = nothing wider than `width`. The choices `loads` and `carries` appear.
+- `room(v)` = metres it needs at least from floor to top (a door). `roof(v)` = stretches where things can stand; `belly(v)` = height free under the floor; `low(v)` = metres in its middle that hang low; `doors(v)` = `(x, width, floor there)`; `waist(v)` = height of a two-colour line.
 
 ## A head, a coupling
 
@@ -166,7 +166,7 @@ MODULES = (Thing("horn", "Horn", horn, where="roof", kinds=("rail_loco",), field
 
 - Lists: `roof`, `below`, `front_on`, `rear_on` for things, `loads` for loads. `room(v)` = metres it takes; `grow` = its number made to fit when it is automatic, up to `likes`; `most` = how many. `power` = volts from a wire (a pantograph).
 - A load's weight is the choice `tonnes` of its entry, else `full`: `["c40", {"tonnes": 28}]`.
-- **Other vehicles and models on a wagon:** `carries` = `[{"vehicle": <its text>}, {"model": "Pump", "size": [6, 2.5, 2.4], "tonnes": 18}]`, each with `at` (metres from the wagon's middle; without it the first free place) and `turned`. A trailer goes into a bay that takes `semi`, its king pin on the stand. `lay.stands` says where each one's zero goes: whoever puts the wagon into the scene puts them there.
+- **Other vehicles and models on a wagon:** `carries` = `[{"vehicle": <its text>}, {"model": "Pump", "size": [6, 2.5, 2.4], "tonnes": 18}]`, each with `at` (metres from the wagon's middle; without it the first free place) and `turned`. A trailer goes into a bay that takes `semi`; the stand is put under its king pin. `lay.stands` says where each one's zero goes: whoever puts the wagon into the scene puts them there.
 
 ## A start, a unit
 
@@ -200,8 +200,8 @@ text = C.write(t)                                                    # what a pr
 ```
 
 - A design's id is `rail_` + the start's. `V.fields`, `V.change_said`, `V.why_not` as for a truck.
-- `C.add(t, item, at, turned)`, `remove`, `turn`, `reverse`, `split(t, at)`, `join(a, b)`, `apart` (a unit into single cars), `replaced(t, k, text)`. All give a new train, or a `ValueError` with a sentence. A unit goes, turns and stays whole.
-- `faults()` = the train by itself: couplings, heights, gauge, an end that rests on nothing, axle loads with the neighbour's weight. `fits()` = the train on a track. Both only say it, they forbid nothing.
+- `C.add(t, item, at, turned)`, `remove`, `turn`, `reverse`, `split(t, at)`, `join(a, b)`, `apart` (a unit into single cars), `replaced(t, k, text)`. All give a new train, or a `ValueError` with a sentence. A unit goes, turns and stays whole. Put lists of cars together with `join` or `add`, never with `+`: they number the units.
+- `faults()` = the train by itself: couplings, heights, gauge, an end that rests on nothing, axle loads with the neighbour's weight. `fits()` = the train on a track. Both only say it, they forbid nothing. A vehicle this app does not know keeps its place in the text and is named; it has no length and couples with nothing.
 
 ## For whoever drives it (0905e)
 
@@ -214,15 +214,16 @@ text = C.write(t)                                                    # what a pr
 | `row.lamps(forward)` | per car {lamp function: 1.0}: white at the end that goes first, red at the last |
 | `row.pull`, `row.power`, `row.driven`, `row.mass`, `row.needed(grade)` | kN, kW, tonnes on driven axles, tonnes, kN to get going on a climb |
 | `lay.swing(R)`, `row.room(R)`, `lay.off(end, R)` | room in a bend; where a coupling's middle stands beside the track's middle |
-| `row.locks(i)` | the radius under which the buffers between car i and the next can lock |
+| `row.locks(i)` | the radius under which the buffers at coupling i (`row.joints()[i]`) can lock |
 | `row.doors()` | (metres behind the front, width, floor, car) on each side |
 
 **Nodes that never change with the length:** `bogie_1`, `bogie_2` … and `beam_1` … from the front, `set_1`, `set_2` … the wheelsets from the front. A bogie turns about its pivot, a wheelset about its axle, a body lies between its two pivots. A body that rests on neighbours (a tram's hanging one) lies between the neighbours' ends.
+Put in the scene with `parts=True` (`blender/vehicles.add`), each of these is an object of its own under the vehicle's root, none under another: a wheelset does not follow its bogie by itself.
 
 ## Not in it
 
 - **It is no design tool.** Weights are the real ones' where a source gave them, the rest are estimates; pull without a number is a quarter of the driven weight; 5 kg a tonne to get going is an estimate.
-- Double-stack well wagons and the trailer's king-pin stand are only plain shapes: 0905b, c.
+- Double-stack well wagons and the stand for a trailer's king pin are only plain shapes: 0905b, c. The outline counts a pantograph as folded.
 - Doors, couplings that open, a pantograph on its wire, loading: 0905f. Today a pantograph is up or down as a choice (`up`, `reach_up`).
 - The app does not offer rail vehicles yet: `weight` 0 for the kinds and `offered=False` for the starts.
 
