@@ -132,7 +132,7 @@ class Towed:
             else:
                 most = max(a.steer for a in self.qs[i].axles)
                 self.steer = max(-most, min(most, self.steer + float(c.side or 0.0) * RATE * dt * (0.4 if "SHIFT" in held else 1.0)))
-            hand = [self.steer if k == i else None for k in range(len(self.qs))]
+            hand = [C.rear(self.qs[i], self.steer) if k == i else None for k in range(len(self.qs))]
             rows = self.rows.setdefault(self.names[i], [])
             if self.steer or rows:
                 if not rows:

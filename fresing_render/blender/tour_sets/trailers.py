@@ -53,7 +53,7 @@ def boxes(scene, name, rows, colour):
 
 
 def yard(scene) -> None:
-    mesh(scene, "Test yard", [(x, y, 0.0) for x in (-80.0, 130.0) for y in (-125.0, 125.0)], [(0, 2, 3, 1)], (0.17, 0.175, 0.18))
+    mesh(scene, "Test yard", [(x, y, 0.0) for x in (-80.0, 130.0) for y in (-125.0, 125.0)], [(0, 2, 3, 1)], (0.085, 0.09, 0.095))
 
 
 def _vehicle(scene, kind, at, heading=0.0, **choices):
@@ -69,13 +69,13 @@ def _animation(scene, name):
     return a
 
 
-def corner(scene):
-    """The same truck and trailer twice, on the same bend: held straight, and steering by itself. -> the animation."""
+def corner(scene, only=(0, 1)):
+    """The same truck and trailer twice, on the same bend: held straight, and steering by itself (``only`` = one of them). -> the animation."""
     from .. import combo_room, drive, vehicle_combos as VC
     from ...core import vehicle_combos as C
     a = _animation(scene, CORNER)
     kerb, posts = [], []
-    for at, how in (((0.0, 0.0), C.STIFF), (BESIDE, C.OWN)):
+    for at, how in [(((0.0, 0.0), C.STIFF), (BESIDE, C.OWN))[k] for k in only]:
         truck = _vehicle(scene, "truck", at, body="tractor")
         trailer = _vehicle(scene, "semi_long", (at[0] - 14.0, at[1]), design="semi_long_pole", length=16.0)
         pair = VC.couple(scene, truck, trailer)

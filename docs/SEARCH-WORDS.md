@@ -204,3 +204,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
+| lorry, articulated truck, hitch, tow, fifth wheel, king pin, drawbar | #trailers |
+| pick up a trailer, drop a trailer | #trailer-fetch |
+| rear steering, steer the back axles, crab | #trailer-steer |
+| reverse a truck, dock, loading bay, parking a trailer | #trailer-back-in |
+| swept path, turning space, does it fit round the corner, transport check | #trailer-room |
+| how far can a joint go before it hits something | #joint-limits |

@@ -71,8 +71,22 @@ def points(rows) -> list:
     return sorted(out)
 
 
-def hand(rows) -> T.Hand | None:
-    """The points of the steering by hand ([seconds of the drive, degrees, crab degrees]) as the train wants them."""
+def rear(q: T.Trailer, angle: float, crab: float = 0.0) -> tuple:
+    """(steer, crab), rad, for ``core/drive_trailer`` when its last axle is steered by ``angle`` by hand. Where every line steers they turn
+    about the king pin, as a driver steers such a trailer's rear: all the same way, the further back the more. (Turned about their own
+    middle they would only rub.)"""
+    st = q.steering
+    if not angle or st is None or st.kind != "lines" or not st.crab:
+        return angle, crab
+    line = line_of(q)
+    far = max(line - min(a.x for a in q.axles), 0.0)
+    pull = max(-line, 0.1)
+    t = math.tan(angle) / (pull + far)
+    return math.atan(t * far), max(-st.crab, min(st.crab, crab + math.atan(t * pull)))
+
+
+def hand(rows, q: T.Trailer | None = None) -> T.Hand | None:
+    """The points of the steering by hand ([seconds of the drive, degrees, crab degrees]) of the trailer ``q`` as the train wants them."""
     rows = points(rows)
     if not rows or not any(q[1] or (len(q) > 2 and q[2]) for q in rows):
         return None
@@ -89,6 +103,8 @@ def hand(rows) -> T.Hand | None:
     at.append(last[0])
     steer.append(math.radians(last[1]))
     crab.append(math.radians(last[2]) if len(last) > 2 else 0.0)
+    if q is not None:
+        steer, crab = (list(v) for v in zip(*(rear(q, a, b) for a, b in zip(steer, crab))))
     return T.Hand(tuple(at), tuple(steer), tuple(crab) if any(crab) else (), by="time")
 
 

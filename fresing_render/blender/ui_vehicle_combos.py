@@ -60,8 +60,9 @@ def _pair(body, context, scene, c, item) -> None:
     if q.steering is None or not q.steering.handed or item is None:
         return
     _item, rows, i = VC.picked(c)
+    body.operator("fresing.combo_point", text="Steer it by hand here", icon="ADD").pair = c.name
     row = body.row(align=True)
-    row.operator("fresing.combo_point", text="Steer it by hand here", icon="ADD").pair = c.name
+    row.label(text=f"Point {i + 1} of {len(rows)}" if rows else "No point yet", icon="DOT")
     sub = row.row(align=True)
     sub.enabled = len(rows) > 0
     for do, icon in (("LAST", "TRIA_LEFT"), ("NEXT", "TRIA_RIGHT"), ("REMOVE", "X")):
@@ -69,21 +70,18 @@ def _pair(body, context, scene, c, item) -> None:
         op.pair, op.do = c.name, do
     col = split_props(body)
     col.enabled = i >= 0
-    col.prop(c, "hand_time", text=f"Point {i + 1} of {len(rows)} at (s)" if rows else "No point yet, at (s)")
+    col.prop(c, "hand_time", text="At (s)")
     col.prop(c, "hand_angle", text="Rear axle (°)")
     if q.steering.crab:
-        col.prop(c, "hand_crab", text="All to one side (°)")
+        col.prop(c, "hand_crab", text="Sideways (°)")
 
 
 def _path(body, context, scene, item) -> None:
     """What the picked path does with a trailer, backing in, and the room it needs."""
     end = next(((what, name) for t, what, name in VC.events(item) if t == "END"), ("", ""))
-    split = body.split(factor=0.4)
-    name = split.row()
-    name.alignment = "RIGHT"
-    name.label(text="At its end")
-    row = split.row(align=True)
-    for what, text in (("NONE", "Nothing"), ("PUT", "Put down"), ("PICK", "Couple")):
+    body.label(text="Where this path ends, the trailer:")
+    row = body.row(align=True)
+    for what, text in (("NONE", "Stays on"), ("PUT", "Put down"), ("PICK", "Couple one")):
         row.operator("fresing.combo_at_end", text=text, depress=(end[0] or "NONE") == what).what = what
     body.operator_context = "INVOKE_DEFAULT"
     body.operator("fresing.combo_back_in", text="Back it in…", icon="IMPORT")

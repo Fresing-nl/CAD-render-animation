@@ -681,7 +681,7 @@ def set_hand(scene, item, c, rows) -> None:
 
 
 def _hands(item, cs, qs) -> list | None:
-    out = [C.hand(hand_rows(item, c)) if q.steering is not None and q.steering.handed else None for c, q in zip(cs, qs)]
+    out = [C.hand(hand_rows(item, c), q) if q.steering is not None and q.steering.handed else None for c, q in zip(cs, qs)]
     out = [h if h is None or not h.crab or q.steering.crab else replace(h, crab=()) for h, q in zip(out, qs)]
     return out if any(h is not None for h in out) else None
 

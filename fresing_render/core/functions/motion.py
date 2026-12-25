@@ -132,6 +132,26 @@ fn(id="motion.drive_wheels", order=2329.2, task_ws=('animator', 'builder', 'vide
    panel="FRESING_PT_drive", text="Drives as", button="fresing.drive_kind", guide="vehicle-drive",
    tour=("vehicle_drive_car", "vehicle_drive_truck"), pccheck=("motion.vehicle_drive",), since="next",
    manual_estimate=("use", 900, "work out how far every wheel turns along the way and key each one and the steering"))
+# task 0884c: trailers behind what drives
+fn(id="motion.trailer", order=2329.91, task_ws=('animator', 'builder', 'video'), short="Couple a trailer", headline=True,
+   title="Couple a trailer with a click: it comes behind the truck, legs up, hoses on, and goes along on every path; Uncouple puts it on its legs",
+   family="motion", panel="FRESING_PT_drive", fold="combo", button="fresing.combo_couple", guide="trailers", tour=("trailers_corner",),
+   pccheck=("motion.trailers",), since="next",
+   manual_estimate=("use", 1200, "work out where the trailer goes behind the truck at every moment, and key it, its wheels, legs and hoses"))
+fn(id="motion.trailer_fetch", order=2329.92, task_ws=('animator', 'builder', 'video'), short="Fetch a trailer",
+   title="Fetch a trailer: the truck backs under one that stands and couples it, or puts it down where a path ends", family="motion",
+   panel="FRESING_PT_drive", fold="combo", button="fresing.combo_fetch", guide="trailer-fetch", tour=("trailers_fetch",), pccheck=("motion.trailers",), since="next")
+fn(id="motion.trailer_steer", order=2329.93, task_ws=('animator', 'builder', 'video'), short="Trailer steering",
+   title="A trailer's axles steer by themselves, stand straight or are steered by hand, with points or with Q and E while driving", family="motion",
+   panel="FRESING_PT_drive", fold="combo", button="fresing.combo_point", guide="trailer-steer", tour=("trailers_corner",), pccheck=("motion.trailers",), since="next")
+fn(id="motion.trailer_back_in", order=2329.94, task_ws=('animator', 'builder', 'video'), short="Back it in", headline=True,
+   title="Back a trailer to a dock: click its wall, and the app works out how the truck steers", family="motion", panel="FRESING_PT_drive", fold="combo",
+   button="fresing.combo_back_in", guide="trailer-back-in", tour=("trailers_dock",), pccheck=("motion.trailers",), since="next",
+   manual_estimate=("use", 1800, "find the truck's way backwards that brings the trailer square to the dock, by trying"))
+fn(id="motion.trailer_room", order=2329.95, task_ws=('animator', 'builder', 'video'), short="Room it needs", headline=True,
+   title="Show the room a transport needs: a coloured strip on the ground, wheels and overhang apart, red where something stands in the way",
+   family="motion", panel="FRESING_PT_drive", fold="combo", button="fresing.combo_room", guide="trailer-room", tour=("trailers_corner",),
+   pccheck=("motion.trailers",), since="next", manual_estimate=("use", 1500, "draw the truck and trailer at many places of the way and trace round them"))
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",

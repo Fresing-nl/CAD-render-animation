@@ -96,6 +96,7 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
+  trailer_panel   its fold Trailer with a coupled trailer, steered by hand (panel_trailer; as "panels", task 0884c).
   vehicle_presets_panel  the same panel with an all-terrain crane on site (panel_vehicle_presets, task 0847b).
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
@@ -1523,7 +1524,7 @@ elif MODE == "update":
 
 elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "vehicle_presets_panel", "float_panel", "parts_panel"):
+              "second_end_panel", "drive_panel", "trailer_panel", "vehicle_panel", "vehicle_presets_panel", "float_panel", "parts_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1541,7 +1542,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
-                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,
+                "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "trailer_panel": CRANE, "parts_panel": CRANE,
                 "vehicle_panel": os.path.join(DATA, "test_truck.step"),
                 "vehicle_presets_panel": os.path.join(DATA, "test_truck.step"),
                 "float_panel": os.path.join(DATA, "test_float.step"),
@@ -1822,6 +1823,30 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 1.0
         step(_drive_setup)
         _grab("panel_drive", [("FRESING_PT_drive", False, True)])
+
+    elif MODE == "trailer_panel":
+        # task 0884c: a truck with a heavy trailer on its path, its rear steered by hand, the room it needs
+        def _trailer_setup():
+            sc, VC, T = bpy.context.scene, mod("blender.vehicle_combos"), mod("blender.tour_sets.trailers")
+            with override():
+                for r in list(mod("blender.build").model_roots(sc)):
+                    r.location = (0.0, 60.0, 0.0)
+                truck = T._vehicle(sc, "truck", (0.0, 0.0), body="tractor")
+                trailer = T._vehicle(sc, "semi_heavy", (-20.0, 0.0), design="semi_heavy_flat")
+                c = VC.couple(sc, truck, trailer)
+                dr = mod("blender.drive")
+                item = dr.add(sc, truck, T.way(), 0.0)
+                dr.add_step(sc, item)
+                VC.set_hand(sc, item, c, [[2.0, 0.0, 0.0], [6.0, 12.0, 0.0], [9.0, 0.0, 0.0]])
+                VC.POINT[c.name] = 1
+                truck.name, trailer.name, item.name = "Truck", "Heavy trailer", "To the site"
+                mod("blender.combo_room").make(sc, item)
+                mod("blender.ui").fold_set("combo", True)
+                sc.fresing.last_message = ""
+                select_only()
+            return 1.0
+        step(_trailer_setup)
+        _grab("panel_trailer", [("FRESING_PT_drive", False, True)])
 
     elif MODE == "vehicle_presets_panel":
         # task 0847b: the AT-40 ready for the road, on site

@@ -117,8 +117,8 @@ class FRESING_PT_drive(_Panel, bpy.types.Panel):
         gap(layout)
         layout.operator("fresing.drive_draw", text="Add to the end of the path…", icon="ADD").more = True
         big(layout, "fresing.drive_add_step", "Add to animation", "RENDER_ANIMATION")
-        ui_vehicle_combos.draw(layout, context)
         _state(layout, context, scene, item)
+        ui_vehicle_combos.draw(layout, context)
 
 
 def _dot(layout, item, drive, unit) -> None:

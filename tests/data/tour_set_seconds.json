@@ -101,5 +101,6 @@
  "print_model": 5.0,
  "under_water": 6.0,
  "parts": 3.0,
- "vehicle_drive": 9.0
+ "vehicle_drive": 9.0,
+ "trailers": 14.0
 }
