@@ -20,7 +20,7 @@ def d_middle(v):
         b.add(*(rbox("FRAME BEAM", "body", (.32, W, .018), (c, 0, z + h), .004, 1) for h in (-.16, .16)), *(rbox("FRAME BEAM", "body", (.018, W, .32), (c + f * .15, 0, z), .004, 1) for f in BOTH))
         b.add(*(rbox("BEAM COLLAR", "body", (.36, .05, .37), (c, q * (W / 2 - .03), z), .006, 1) for q in BOTH) if v.close else ())
     if v.near:
-        b.add(rbox("FRAME BOX", "grey", (.35, .50, .30), (x, 0, z + .34), .015, 2), *(tube("RAILING", "yellow_hose", [(x - .30, q * .9, z + .18), (x - .30, q * .9, z + .50), (x + .30, q * .9, z + .50), (x + .30, q * .9, z + .18)], .017, 8) for q in BOTH))
+        b.add(rbox("FRAME BOX", "grey", (.35, .50, .33), (x, 0, z + .33), .015, 2), *(tube("RAILING", "yellow_hose", [(x - .30, q * .9, z + .18), (x - .30, q * .9, z + .50), (x + .30, q * .9, z + .50), (x + .30, q * .9, z + .18)], .017, 8) for q in BOTH))
     valve(b, s, .07 * s, .52 * s, 3)
     b.boxes += [((.68, W, .34), (x, 0, z)), ((x, 1.3, .3), (x / 2, 0, z + .1))]
     return b.done()

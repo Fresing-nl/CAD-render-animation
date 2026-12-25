@@ -184,7 +184,7 @@ def r_winch(v, base, at):
         e = np.linspace(math.atan2(n[1], n[0]), 0, 7)[:-1]
         P = [plus(at, A[0], 0, A[1]), *[plus(p, R * math.cos(t), 0, R * math.sin(t)) for t in e]]
         return [*P, tuple(at_("rope_top", lp, base))]
-    lines = [Line("winch_rope", "Winch rope", base, up, "rope", {"r": r}, False), Line("winch_rope_2", "Winch rope to the hook", "rope_top", lambda at_, q: [lp, tuple(at_("tool_hook", plus(lp, 0, 0, -.30 * s), "rope_top"))], "rope", {"r": r}, False)]
+    lines = [Line("winch_rope", "Winch rope", base, up, "rope", {"r": r}, False), Line("winch_hook_rope", "Winch rope to the hook", "rope_top", lambda at_, q: [lp, tuple(at_("tool_hook", plus(lp, 0, 0, -.30 * s), "rope_top"))], "rope", {"r": r}, False)]
     Q = [put("jibs", "winch", (s, x, z), base, at), put("jibs", "ball", (s,), "tool_hook", plus(lp, 0, 0, -.30 * s)), *hanging(v, "tool_hook", plus(lp, 0, 0, -.46 * s))]
     most = 25.0 if v.lifts >= 3 else 12.0
     return Rig([Move("down", "Rope let out", 0.0, most, "m", .05)], N, Q, [], lines)

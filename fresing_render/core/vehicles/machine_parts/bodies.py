@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from ..kit import Model
-from ._kit import back_of, FRONT, SIDE, TOP, Bench, Body, Shape, Weight, arch, block, cast, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
+from .masts import beside_front
+from ._kit import back_of, FRONT, SIDE, TOP, bent, Bench, Body, Shape, Weight, arch, block, cast, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
 
-SIZES = ("wheelbase", "width", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w")
+SIZES = ("wheelbase", "width", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w", "clear")
 
 
 def split(v) -> float:
@@ -18,8 +19,7 @@ def forklift(v):
     x0, x1 = split(v), -.31 * v.wheelbase
     half = W * .44
     b.add(cast(v, "HOOD", "body", [(rounded([(x0 - .02, u + .06), (x1, u + .06), (x1, v.deck - .06), (x1 - .07, v.deck), (x0 - .02, v.deck)], [0, .03, .03, .06, 0], v.pick(6, 4, 1)), SIDE, -half, half)], .022))
-    wide = min(v.arm_wide, 1.6)
-    inner = wide / 2 - .115 * max(1.0, (v.lifts / 3.5) ** .48)        # the mast's tilting cylinders go beside it
+    inner = beside_front(v)[1]                                        # the mast's tilting cylinders go beside it
     at = lambda z: v.nose - .17 * (z - r)                             # noqa: E731    the dash leans back as far as the mast can
     b.add(cast(v, "FRONT", "black", [(rounded([(x1 - .02, u), (v.nose, u + .02), (v.nose, r), (at(v.floor), v.floor), (at(v.deck) - .02, v.deck - .02), (at(v.deck) - .10, v.deck - .02), (at(v.floor) - .10, v.floor), (x1 - .02, v.floor)], [0, .03, .015, .015, .02, .02, .03, 0], v.pick(5, 3, 1)), SIDE, -inner, inner)], .018))
     b.add(rbox("FLOOR MAT", "rubber", (at(v.floor) - .10 - x1, 2 * inner - .05, .012), ((at(v.floor) - .10 + x1) / 2, 0, v.floor + .004), .004, 1))
@@ -31,6 +31,8 @@ def forklift(v):
         o = [(R * math.cos(t), r + R * math.sin(t)) for t in a]
         o += [((R + .022) * math.cos(t), r + (R + .022) * math.sin(t)) for t in a[::-1]]
         b.add(plate("FENDER", "body", np.array(o), SIDE, *sorted((s * y0, s * (W / 2 - .004))), .003 if v.near else 0))
+        if v.near:                                                    # it hangs on the front plate
+            b.add(tube("FENDER ARM", "black", bent([(-.80 * R, s * (inner - .03), r + .10 * R), (-.80 * R, s * (inner - .03), r + .60 * R + .04), (-.80 * R, s * (y0 + .06), r + .60 * R + .04)], .03), .012, 8))
         xs = -r - .10
         if xs - x1 > .10:
             b.add(rbox("STEP", "black", (xs - x1 - .02, W / 2 - inner - .02, .03), ((xs + x1) / 2, s * (inner + W / 2) / 2, (u + v.floor) / 2 + .05), .008, 1), rbox("STEP HANGER", "black", (.02, W / 2 - inner - .05, (v.floor - u) / 2), (x1 + .02, s * (inner + W / 2) / 2, (3 * v.floor + u) / 4 - .02), .003, 1))
@@ -38,25 +40,28 @@ def forklift(v):
     return b.done(1)
 
 
+PLATES = .13                            # how far the bolted-on plates stand out behind the casting
+
+
 def weight(v, sort="cast"):
     """A forklift's counterweight from its hood to ``v.rear``, with the room for the steered wheels."""
-    x0, x1, u, top = v.rear, split(v), v.under, v.deck
+    x0, x1, u, top = v.rear + (PLATES if sort == "plates" else 0.0), split(v), v.under, v.deck
     W, wb, r = v.width * .955, v.wheelbase, v.rear_r
     long = x1 - x0
     if sort == "round":
         side = rounded([(x1, u), (x1, top), (x0 + .55 * long, top), (x0 + .02, top * .72), (x0, top * .45), (x0 + .06, u)], [0, .02, .25, .20, .15, .05], v.pick(9, 5, 1))
         plan = rounded([(x1, -W / 2), (x0 + .45 * long, -W / 2), (x0, -W * .30), (x0, W * .30), (x0 + .45 * long, W / 2), (x1, W / 2)], [0, .3 * W, .22 * W, .22 * W, .3 * W, 0], v.pick(10, 6, 2))
     else:
-        side = rounded([(x1, u), (x1, top), (x0 + .16, top - .03), (x0, top - .20), (x0, .42 * top), (x0 + .10, u)], [0, .02, .10, .07, .06, .05], v.pick(7, 4, 1))
+        side = rounded([(x1, u), (x1, top), (x0 + .16, top - .008), (x0, top - .20), (x0, .42 * top), (x0 + .10, u)], [0, .02, .10, .07, .06, .05], v.pick(7, 4, 1))
         plan = rounded([(x1, -W / 2), (x0 + .30, -W / 2), (x0, -W * .32), (x0, W * .32), (x0 + .30, W / 2), (x1, W / 2)], [0, .16, .12, .12, .16, 0], v.pick(8, 5, 2))
     b = Bench(v)
     pair = v.run == "three"
-    room = [block(-wb - r - .16, -wb + r + .16, 2 * r + .30, -1, u + .30)] if pair else arch(-wb, r, r + .07, W / 2 - v.rear_w - .10 - .16 * r, 1.0, v.pick(48, 28, 12))
+    room = [block(-wb - r - .16, -wb + r + .16, 2 * r + .30, -1, u + .30)] if pair else arch(-wb, r, r + .07, max(min(v.clear - .025, W / 2 - v.rear_w - .10), .04), 1.0, v.pick(48, 28, 12))
     holes = [*room, block(x0 - .1, x0 + .10, .24, .44 * top, .58 * top)] if v.near else room[:1] if pair else []
     b.add(cast(v, "COUNTERWEIGHT", "body", [(side, SIDE, -W / 2, W / 2), (plan, TOP, 0, 3)], .030 if sort != "round" else .045, holes))
     if v.near:
         b.add(tube("TOW PIN", "steel", [(x0 + .04, 0, .42 * top), (x0 + .04, 0, .62 * top)], .016, 10))
-    if sort == "plates":                                              # extra plates bolted on
+    if sort == "plates":                                              # extra plates bolted on, up to ``v.rear``
         b.add(*(rbox("WEIGHT PLATE", "chassis", (.07, W * .62, top * .34), (x0 + .02 - .035 - .075 * k, 0, top * .60), .012, 1) for k in range(2)))
     b.boxes = [((long, W * .9, top - u - .1), ((x0 + x1) / 2, 0, (top + u) / 2))]
     return b.done(1)
@@ -78,7 +83,7 @@ def boom_carrier(v):
     """A telehandler's frame: the spine, the tower the boom hangs in, the engine's box on the right, fenders."""
     b, W, (hx, hy, hz) = Bench(v), v.width, v.arm
     u, s = v.under, v.tyre_r / .6
-    y = min(.42 * W / 2.38 + .02, W / 2 - v.tyre_w - .20 * s)
+    y = min(.42 * W / 2.38 + .02, v.clear - .025)
     b.add(cast(v, "FRAME", "chassis", [(rounded([(v.rear + .12, u + .12), (v.rear + .35, u), (v.nose - .30, u), (v.nose, u + .10), (v.nose, u + .46 * s), (v.nose - .28, u + .54 * s), (v.rear + .12, u + .54 * s)], .04, v.pick(5, 3, 1)), SIDE, -y, y)], .02))
     slot = v.arm_wide / 2 + .035                                      # two cheeks, the boom between them
     for q in (1, -1):
@@ -96,7 +101,7 @@ def boom_carrier(v):
     return b.done(1)
 
 
-def fenders(b, v, axles=None):
+def fenders(b, v, axles=None, low=None):
     W = v.width
     for x in axles or (0.0, -v.wheelbase):
         r = v.tyre_r if x == 0 else v.rear_r
@@ -105,6 +110,9 @@ def fenders(b, v, axles=None):
         o = [(x + R * math.cos(t), r + R * math.sin(t)) for t in a] + [(x + (R + .014) * math.cos(t), r + (R + .014) * math.sin(t)) for t in a[::-1]]
         for s in (1, -1):
             b.add(plate("FENDER", "black", np.array(o), SIDE, *sorted((s * (W / 2 - v.tyre_w), s * (W / 2 - .01))), 0))
+            if v.near:                                                # what holds it: up from the frame beside the tyre, however that is turned, and out
+                y = min(v.clear, W / 2 - v.tyre_w) - .035
+                b.add(tube("FENDER ARM", "chassis", bent([(x, s * (y - .16), low if low is not None else v.under + .40 * v.tyre_r), (x, s * y, low if low is not None else v.under + .40 * v.tyre_r), (x, s * y, r + R + .03), (x, s * (W / 2 - v.tyre_w * .5), r + R + .03)], .05), .020, 8))
 
 
 def low_frame(v):
@@ -118,7 +126,7 @@ def low_frame(v):
         y = gap / 2 + v.tyre_w * .30
         b.add(cast(v, "FRAME", "chassis", [(rounded([(x - R * 1.15, -y), (x - R * 1.15, y), (x + R * 1.15, y), (x + R * 1.15, -y)], .08, 3), TOP, max(u, v.tyre_r * .85), top)], .02))
     else:
-        y = min(.42, W / 2 - v.tyre_w - .22)
+        y = min(.42, v.clear - .025)
         back = v.legs[1][1] - .06 if len(v.legs) > 1 else -v.wheelbase - .75 * v.tyre_r - .14
         b.add(cast(v, "FRAME", "chassis", [(rounded([(back, u + .06), (-v.wheelbase - .5, u), (.45, u), (v.nose, u + .06), (v.nose, top - .08), (v.nose - .12, top), (back + .14, top), (back, top - .1)], .04, v.pick(5, 3, 1)), SIDE, -y, y)], .02))
         fenders(b, v)
@@ -140,7 +148,7 @@ def house(v):
             b.add(rbox("UPPER FRAME", "chassis", (front - xb + .02, y1 - y0, .12), ((front + xb) / 2, (y0 + y1) / 2, z + .06), .02, 1))
     xh = v.seat[0] - v.room[0] / 2 - .06
     if hx - .6 * w > x0 + .6:                                         # (a digger's arm stands before the hood, a boom that slides out over it)
-        xh = min(xh, hx - .6 * w)
+        xh = min(xh, hx - .78 * w)
     zt = v.deck
     if xh - x0 > .15:
         b.add(cast(v, "HOOD", "body", [(rounded([(x0, z + .12), (xh, z + .12), (xh, zt), (x0, zt)], [.02, .02, .08, .08], v.pick(6, 4, 1)), SIDE, -W / 2, W / 2)], .03))
@@ -199,12 +207,18 @@ def scissor_base(v):
     """A scissor lift's chassis: a flat box between the wheels, a ladder at the back."""
     b, W, u = Bench(v), v.width, v.under
     y = W / 2 - max(v.tyre_w, v.rear_w) - .02
-    b.add(cast(v, "CHASSIS", "body", [(rounded([(v.rear, u), (v.nose, u), (v.nose, v.deck - .06), (v.rear, v.deck - .06)], .03, v.pick(5, 3, 1)), SIDE, -y, y)], .015))
+    room = arch(0.0, v.tyre_r, v.tyre_r + .03, max(v.clear - .02, .05), 1.0, v.pick(40, 24, 12)) if v.near and v.clear < y else []      # the front wheels turn into it
+    b.add(cast(v, "CHASSIS", "body", [(rounded([(v.rear, u), (v.nose, u), (v.nose, v.deck - .06), (v.rear, v.deck - .06)], .03, v.pick(5, 3, 1)), SIDE, -y, y)], .015, room))
     for x in (v.rear + .03, v.nose - .03):
-        b.add(rbox("BUMPER", "body", (.06, W - .02, .14), (x, 0, v.deck - .13), .012, 1))
+        b.add(rbox("BUMPER", "body", (.06, W - .02, .10), (x, 0, v.deck - .11), .012, 1))
     if v.near:
         b.add(*(rbox("COVER", "black", (.50 * v.wheelbase, .010, .22), (-v.wheelbase / 2, q * (y + .002), (u + v.deck) / 2), .008, 1) for q in (1, -1)))
         b.add(*(tube("LADDER", "body", [(v.rear - .02, -.18, z), (v.rear - .02, .18, z)], .012, 8) for z in (u + .10, v.deck - .10)))
+    (x0, _y0, z0), w = v.arm, v.arm_wide / 2 - .0225                  # what the scissor stands on: a foot at its fixed end, rails for its rollers
+    if v.near:
+        for s in (1, -1):
+            b.add(rbox("SCISSOR FOOT", "body", (.14, .045, z0 - .045 - v.deck + .08), (x0, s * w, (z0 - .045 + v.deck - .08) / 2), .004, 1),
+                  rbox("SCISSOR RAIL", "body", (.72 * (v.face - x0), .045, z0 - .052 - v.deck + .08), (x0 + .68 * (v.face - x0), s * (w - .06), (z0 - .052 + v.deck - .08) / 2), .004, 1))
     b.boxes = [((v.nose - v.rear, 2 * y, v.deck - u), ((v.nose + v.rear) / 2, 0, (v.deck + u) / 2))]
     return b.done(1)
 
@@ -212,7 +226,7 @@ def scissor_base(v):
 LIFT = (*SIZES, "run")
 MODULES = (
     Body("forklift", "Forklift's body", forklift, asks=(*SIZES, "lifts", "face")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
-    Body("loader", "Loader's two halves", loader_rear, asks=(*SIZES, "waist"), base="loader_front"), Body("scissor", "Flat chassis", scissor_base, asks=SIZES),
+    Body("loader", "Loader's two halves", loader_rear, asks=(*SIZES, "waist"), base="loader_front"), Body("scissor", "Flat chassis", scissor_base, asks=(*SIZES, "face")),
     Shape("low_frame", "Frame under the ring", low_frame, asks=(*SIZES, "ring", "run", "legs")), Shape("loader_front", "Loader's front half", loader_front, asks=(*SIZES, "waist")),
     Weight("cast", "Cast, square", weight, weight=5, asks=LIFT), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", weight, weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),
-    Weight("plates", "With extra plates", lambda v: weight(v, "plates"), weight=1, asks=LIFT, holds=1.15), Weight("block", "Rounded block", block_weight, weight=5, asks=SIZES))
+    Weight("plates", "With extra plates", lambda v: weight(v, "plates"), weight=1, asks=LIFT, holds=1.15, back=lambda v: PLATES), Weight("block", "Rounded block", block_weight, weight=5, asks=SIZES))

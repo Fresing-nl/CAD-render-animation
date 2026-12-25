@@ -176,7 +176,7 @@ def r_roll(r0, turns, two):
             N.append(Node(i, f"Clamp arm, {name}", node, A, "z", lambda p, _a, q=q: q * p["open"]))
             Q.append(put("clamps", "arm", (s, y, cx - px, r, h), i, A, q))
             foot = plus(at, x0 + .085 * s, q * (y - .26 * s if y > .3 * s else .04 * s), z)
-            rams.append(Ram(f"clamp_{name}", f"Clamp's cylinder, {name}", (node, foot), (i, plus(A, -.080 * s, q * .16 * s, 0)), round((.030 if r > .4 else .020) * s, 4), (0.0, 0.0, 1.0)))
+            rams.append(Ram(f"clamp_{name}", f"Clamp's cylinder, {name}", (node, foot), (i, plus(A, -.080 * s, q * .16 * s, 0)), round(max((.030 if r > .4 else .020) * s, .0175), 4), (0.0, 0.0, 1.0)))
         zl = z - (goods.GOODS[v.load].size[2] / 2 if v.load != "none" else 0)
         return Rig(M, N, Q + load_put(v, node, plus(at, cx - r, 0, zl)), rams)
 

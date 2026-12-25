@@ -1,7 +1,7 @@
 """Quick couplers (task 0891h), closed: the tool's hooks over the upper bar, the two lock pins through its lower ears. For a digger a head that grips both pins."""
 from __future__ import annotations
 
-from ._kit import BOTH, Bench, Coupler, FRONT, SIDE, back_of, bits, dig_scale, math, np, nut, pinned, plate, rbox, revolve, rounded, tool_scale, tube      # noqa: F401
+from ._kit import BOTH, Bench, Coupler, FRONT, SIDE, back_of, bits, dig_scale, hook, math, np, nut, pinned, plate, rbox, revolve, rounded, tool_scale, tube      # noqa: F401
 
 
 def quick(v):
@@ -14,12 +14,15 @@ def quick(v):
     for q in BOTH:
         b.add(plate("COUPLER SIDE", "black", rounded([(.004, zl - .06 * s), (a - .008, zl - .06 * s), (a - .008, zt + .05), (.030, zt + .05), (.004, zt - .06 * s)], .015, v.pick(4, 2, 1)), SIDE, *sorted((q * w * .30, q * (w * .30 + .030))), .003 if v.near else 0),
               plate("COUPLER SIDE", "black", rounded([(.012, zl - .05 * s), (a - .008, zl - .05 * s), (a - .008, zt + .03), (.040, zt + .03), (.012, zt - .08 * s)], .015, v.pick(4, 2, 1)), SIDE, *sorted((q * (w / 2 - .024), q * w / 2)), .003 if v.near else 0))
-        b.add(tube("LOCK PIN", "chrome", [(a - .030, q * w * .20, zl), (a - .030, q * (w / 2 + .035), zl)], .017 * s, v.pick(16, 10, 5)))
+        b.add(tube("LOCK PIN", "chrome", [(a - .030, q * w * .12, zl), (a - .030, q * (w / 2 + .035), zl)], .017 * s, v.pick(16, 10, 5)))
         if v.near:
             b.add(rbox("LOCK SHOW", "red_hose", (.02, .03, .012), (a - .02, q * (w / 2 + .030), zl + .030 * s), .003, 1))
-    b.add(tube("LOCK CYLINDER", "black", [(a - .030, -w * .20, zl + .0), (a - .030, w * .20, zl + .0)], .030 * s, v.pick(18, 10, 5)))
+    b.add(tube("LOCK CYLINDER", "black", [(a - .030, -w * .13, zl), (a - .030, w * .13, zl)], .030 * s, v.pick(18, 10, 5)))
     if v.near:
         b.add(*(revolve("QUICK PLUG", c, [(0, 0), (.014 * s, 0), (.014 * s, .05), (.009 * s, .055), (0, .055)], 14, "x").moved(t=(a - .055, w * .38 + e * .042 * s, zt - .10 * s)) for e, c in ((-.5, "red_hose"), (.5, "steel"))))
+    for q in BOTH:                                                    # what it hangs by itself
+        hook(b, s, q * .28 * s)
+        b.add(plate("COUPLER SIDE", "black", [(0, zl - .05 * s), (a - .02, zl - .05 * s), (a - .02, zt + .02), (0, zt + .02)], SIDE, *sorted((q * .27 * s, q * .29 * s)), 0))
     b.boxes.append(((.06, w, .5 * s), (a - .03, 0, .28 * s)))
     return b.done()
 

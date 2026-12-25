@@ -49,7 +49,7 @@ def turning(g) -> Plan:
     mounts = {"back": Mount((rear - .002, 0.0, floor + .30), (-1, 0, 0), W * .22), "hood": Mount((rear + .45, 0.0, deck - .04), (0, 0, 1), W * .30)}
     xh = seat[0] - room[0] / 2 - .06
     x0 = rear + .8
-    return Plan(rear, r + .20, under, floor, deck, seat, room, (g.hx + dx, y, g.hz), bw + .02, g.face, ring=ring, legs=((r + .14, r + .52), (-wb - r - .45, -wb - r - .07)), leg_z=under + .16, mounts=mounts,
+    return Plan(rear, r + .20, under, floor, deck, seat, room, (g.hx + dx, y, g.hz), bw + .02, g.face, ring=ring, legs=((r + .14, r + .52), (-wb - r - .39, -wb - r - .05)), leg_z=under + .16, mounts=mounts,
                 flap=(x0, max(xh - .05, x0 + .3), W * .48, floor + .05, deck - .05), exhaust=(x0 + .15, -.32 * W, deck),
                 solids=((-wb - r, r, W / 2, 0.0, ring[2] - .1, False), (rear, seat[0] + room[0] / 2, W / 2, floor, deck - .1, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, W / 2, floor, g.top, True)))
 

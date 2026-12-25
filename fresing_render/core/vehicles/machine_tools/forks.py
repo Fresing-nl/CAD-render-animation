@@ -43,7 +43,8 @@ def d_fork(v):
     b.add(fork(L, w, t, h, (0, 0, 0), "body"))
     if v.near:                                                        # the hooks it hangs by, the pin that keeps it in its notch
         s = h / .46
-        b.add(rbox("FORK HOOK", "castiron", (.026, w * .9, .06 * s), (-t - .013, 0, h - .02), .004, 1), rbox("FORK HOOK", "castiron", (.016, w * .9, .05 * s), (-t - .008, 0, .055 * s), .004, 1))
+        d = .03 + .045 * s                                            # (back to where what holds it ends: ``back_of``)
+        b.add(*(rbox("FORK HOOK", "castiron", (d - t * .6, w * .8, .055 * s), (-(d + t * .6) / 2, 0, z * s), .004, 1) for z in (.12, .42)))
         b.add(rbox("FORK PIN", "chrome", (.03, .05 * s, .012), (-t * .6, 0, h + .006), .003, 1))
     if v.close:                                                       # the size stamped on its side, worn bright on top
         b.add(rbox("FORK STAMP", "steel", (.07, .001, .03), (-t / 2, w / 2 + .0005, h * .55), 0, 0))
@@ -65,9 +66,11 @@ def d_sleeve(v):
 
 
 def d_guard(v):
-    b, (wide, h, high) = Bench(v), v.sizes
+    b, (wide, h, high, *low) = Bench(v), v.sizes
     x, W = -.022, wide * .96
     b.add(post("LOAD GUARD", "black", [(x, -W / 2, h - .05), (x, -W / 2, high), (x, W / 2, high), (x, W / 2, h - .05)], .022, .05, (1, 0, 0), .004, .05))
+    for low in low:                                                   # down to the frame it stands on
+        b.add(*(rbox("LOAD GUARD", "black", (.022, .05, h - .04 - low), (x, q * W / 2, (h - .04 + low) / 2), .003, 1) for q in BOTH), rbox("LOAD GUARD", "black", (.018, W, .04), (x, 0, h - .03), .003, 1))
     n = v.pick(7, 7, 3)
     b.add(*(rbox("LOAD GUARD BAR", "black", (.014, .03, high - h + .05), (x, q, (high + h - .05) / 2), .003, 1 if v.near else 0) for q in np.linspace(-W / 2, W / 2, n + 2)[1:-1]))
     if v.close:
@@ -187,7 +190,7 @@ def r_position(v, base, at):
             Q.append(put("forks", "sleeve", (sleeves(v), w, t), i, P))
         rams.append(Ram(f"spread_{name}", f"Cylinder of the {name} fork", (base, plus(at, x, -q * (W / 2 - .035), (.245 + q * .046) * s)), (i, plus(at, x, q * (rest / 2 - w * .5), (.245 + q * .046) * s)), .020 * s, (0.0, 0.0, 1.0)))
     if v.guard == "yes":
-        Q.append(put("forks", "guard", (W, h + .12 * s, high), base, plus(at, .05 * s)))
+        Q.append(put("forks", "guard", (W, h + .12 * s, high, .42 * s), base, plus(at, .05 * s)))
     return Rig([Move("spread", "Between the forks", lo, hi, "m", .01, rest)], list(N.values()), Q + load_put(v, base, plus(at, a, 0, 0) if v.load == "none" else plus(at, a + seat(v)[0], 0, seat(v)[2])), rams)
 
 

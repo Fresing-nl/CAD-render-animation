@@ -30,7 +30,7 @@ def d_turnhead(v):
     ears(b, s, HEAD * s)
     ring(b, (HEAD + .02) * s, MID * s, r, x - (HEAD + .02) * s)
     if v.near:
-        b.add(tube("TURN MOTOR", "castiron", [((HEAD + .04) * s, r * .75, MID * s + r * .85), (-.02 * s, r * .75, MID * s + r * .85)], .05 * s, v.pick(16, 10, 5)))
+        b.add(tube("TURN MOTOR", "castiron", [((HEAD + .04) * s, r * .75, MID * s + r * .85), (.03 * s, r * .75, MID * s + r * .85)], .05 * s, v.pick(16, 10, 5)))
     b.boxes.append(((.35 * s, .5 * s, .6 * s), (.1 * s, 0, MID * s)))
     return b.done()
 
@@ -119,7 +119,7 @@ def d_compactor(v):
     for q in BOTH:
         for z in (-L * .24, L * .24):
             b.add(tube("RUBBER BLOCK", "rubber", [((x1 + x2) / 2 + .01 * s, q * W * .38, z), ((x1 + x2) / 2 + .01 * s, q * W * .25, z)], .065 * s, v.pick(24, 14, 6)))
-    b.add(rbox("VIBRATOR", "body", (.20 * s, W * .50, .24 * s), (x2 - .06 * s, 0, 0), .03 * s, 3), tube("VIBRATOR MOTOR", "castiron", [(x2 - .06 * s, W * .24, 0), (x2 - .06 * s, W * .36, 0)], .07 * s, v.pick(24, 14, 6)))
+    b.add(rbox("VIBRATOR", "body", (.20 * s, W * .50, .24 * s), (x2 - .06 * s, 0, 0), .03 * s, 3), *(rbox("VIBRATOR WING", "body", (.16 * s, .03 * s, L * .62), (x2 - .06 * s, q * W * .245, 0), .006, 1) for q in BOTH), tube("VIBRATOR MOTOR", "castiron", [(x2 - .06 * s, W * .24, 0), (x2 - .06 * s, W * .36, 0)], .07 * s, v.pick(24, 14, 6)))
     t = .030 * s
     o = [(x2 + .02 * s, -L * .36), (x2 + .02 * s + t, -L * .36), (x2 + .02 * s + t, L * .36), (x2 + .02 * s, L * .36)]
     b.add(plate("COMPACTOR SOLE", "castiron", o, SIDE, -W / 2, W / 2, .004 if v.near else 0))
@@ -313,7 +313,7 @@ def spiral(b, s, r, c, z0, z1, n):
     from ..kit import part
     b.add(part("AUGER FLIGHT", "steel", V, T, 40))
     if v.near:                                                        # the teeth on its lower edge
-        b.add(*(rbox("AUGER TOOTH", "castiron", (.05 * s, .03 * s, .09 * s), (q * x, 0, low - .02 * s), .004, 1) for q in BOTH for x in np.linspace(c * 1.6, r * .92, max(1, int(r / (.08 * s))))))
+        b.add(*(rbox("AUGER TOOTH", "castiron", (.05 * s, .03 * s, .09 * s), (q * x, 0, low - .02 * s), .004, 1) for q in BOTH for x in np.linspace(c * 1.6, r * .92, max(1, int(r / (.08 * s))))), rbox("AUGER BAR", "steel", (r * .95 - c * .5, .05 * s, .03 * s), (-(r * .95 + c * .5) / 2, 0, low + .02 * s), .004, 1))
     b.boxes.append(((1.6 * r, 1.6 * r, L_ := z0 - z1), (0, 0, z1 + L_ / 2)))
     return b.done()
 
@@ -435,7 +435,8 @@ def d_peel(v):
     b.add(part("PEEL LEAF", "body", V, T, 40))
     C2, N2 = C[k:], N[k:]
     o = np.concatenate([C2 + N2 * .075 * s, (C2 + N2 * .012 * s)[::-1]])
-    b.add(plate("PEEL RIB", "body", o, SIDE, -.020 * s, .020 * s, 0), tube("PEEL BOSS", "body", [(0, -.036 * s, 0), (0, .036 * s, 0)], .05 * s, v.pick(14, 8, 4)))
+    C3 = np.array([C2[0] * .95 + C2[1] * .05, C2[0] * .05 + C2[1] * .95])
+    b.add(plate("PEEL RIB", "body", o, SIDE, -.020 * s, .020 * s, 0), plate("PEEL RIB", "body", np.concatenate([C3 + N2[:2] * .070 * s, (C3 + N2[:2] * .014 * s)[::-1]]), SIDE, -.037 * s, .037 * s, 0), tube("PEEL BOSS", "body", [(0, -.036 * s, 0), (0, .036 * s, 0)], .05 * s, v.pick(14, 8, 4)))
     b.add(rbox("PEEL TIP", bright(wear), (.10 * s, .05 * s, .07 * s), (C[-1][0] + .04 * s, 0, C[-1][1] + .012 * s), .008, 1), *(plate("PEEL EAR", "body", rounded([(-.04 * s, -.045 * s), (-.04 * s, .05 * s), (.15 * s, .15 * s), (.25 * s, .14 * s), (.36 * s, .02 * s), (.30 * s, -.03 * s)], .03 * s, v.pick(4, 2, 1)), SIDE, *sorted((q * .036 * s, q * .056 * s)), 0) for q in BOTH))
     b.boxes.append(((.5 * s, .3 * s, .7 * s), (.3 * s, 0, -.45 * s)))
     return b.done()

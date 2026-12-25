@@ -132,8 +132,8 @@ def d_bucket(v):
         if kind == "light":                                           # the guard over its back
             b.add(*(rbox("SPILL GUARD", "body", (.02, .03, .20 * s), (.10 * H, y, H + .10 * s), .003, 1) for y in np.linspace(-W / 2 + .05, W / 2 - .05, v.pick(15, 11, 0))), tube("SPILL GUARD", "body", [(.10 * H, -W / 2 + .03, H + .20 * s), (.10 * H, W / 2 - .03, H + .20 * s)], .018 * s, 8))
     for q in BOTH:                                                    # what it hangs by
-        hook(b, s, q * min(W * .30, .34 * s), "body")
-    b.add(*(rbox("BUCKET BRACE", "body", (.05 * s, .07 * s, .44 * s), (.020 * s, q * min(W * .30, .34 * s), .25 * s), .006, 1) for q in BOTH))
+        hook(b, s, q * .28 * s, "body")
+    b.add(*(rbox("BUCKET BRACE", "body", (.05 * s, .07 * s, .44 * s), (.020 * s, q * .28 * s, .25 * s), .006, 1) for q in BOTH))
     b.boxes += [((D, W, .12 * H), (D / 2, 0, .07 * H)), ((.10 * D, W, H), (.05 * D, 0, H / 2))]
     return b.done()
 
@@ -188,6 +188,20 @@ def dig_size(v) -> tuple:
     """(width, scale)"""
     s = dig_scale(v)
     return v.wide if v.wide is not None else round({"digging": 1.15, "ditch": 1.95, "sorting": 1.25}[v._module.id] * s, 2), s
+
+
+def too_wide(v, wide, most, least) -> list:
+    """Why a bucket of this width does not suit this machine (``Tool.fits``)."""
+    if wide < least - 1e-6:
+        return [(f"A bucket of {wide:g} m is too narrow for this arm: at least {least:g} m", ("wide",))]
+    return [(f"A bucket of {wide:g} m is too wide for this machine: at most {most:g} m", ("wide",))] if wide > most + 1e-6 else []
+
+
+def dug(most, least=.52):
+    def fits(v):
+        W, s = dig_size(v)
+        return too_wide(v, W, round(max(most * s, W if v.wide is None else 0), 1) + .05, math.ceil(least * s * 20) / 20)
+    return fits
 
 
 def dig_view(s, n, deep=1.0):
@@ -254,9 +268,9 @@ def d_tilthead(v):
     """The fixed half of a ditch bucket: the ears, a beam with the tilt pin (along z of the tool), the cylinders' eyes."""
     b, (s, W, x) = Bench(v), v.sizes
     ears(b, s, .13 * s, "body")
-    b.add(rbox("TILT BEAM", "body", (.13 * s, W * .19, .10 * s), (.20 * s, 0, .30 * s), .012, 2), rbox("TILT BEAM", "body", (.12 * s, .20 * s, .56 * s), (.20 * s, 0, .17 * s), .010, 1))
+    b.add(rbox("TILT BEAM", "body", (.13 * s, W * .19, .17 * s), (.20 * s, 0, .30 * s), .012, 2), rbox("TILT BEAM", "body", (.12 * s, .20 * s, .56 * s), (.20 * s, 0, .17 * s), .010, 1))
     b.add(tube("TILT PIN", "castiron", [(x, 0, -.10 * s), (x, 0, .46 * s)], .040 * s, v.pick(18, 10, 5)), *(rbox("TILT BOSS", "body", (.16 * s, .13 * s, .06 * s), (x - .05 * s, 0, z), .012, 2) for z in (-.06 * s, .42 * s)))
-    b.add(*(rbox("RAM FOOT", "body", (.12 * s, .07 * s, .022 * s), (.305 * s, q * W * .10, z), .004, 1) for q in BOTH for z in (.225 * s, .375 * s)))
+    b.add(*(rbox("RAM FOOT", "body", (.12 * s, .07 * s, .022 * s), (.305 * s, q * W * .10, z), .004, 1) for q in BOTH for z in (.255 * s, .345 * s)))
     return b.done()
 
 
@@ -269,8 +283,8 @@ def d_ditch(v):
     shell(b, "BUCKET", "body", P, W, t, 1)
     x, z = P[-1]
     b.add(plate("BUCKET EDGE", bright(v, wear), [(x - .01 * s, z + .15 * s), (x + .022 * s, z + .15 * s), (x + .022 * s, z - .02 * s), (x, z - .05 * s)], SIDE, -W / 2 - .01 * s, W / 2 + .01 * s, 0))
-    b.add(*(rbox("TILT LUG", "body", (.20 * s, .13 * s, .07 * s), (.06 * s, 0, zz), .010, 2) for zz in (.02 * s, .33 * s)), *(rbox("BUCKET BEAM", "body", (.09 * s, W * .22, .08 * s), (.115 * s, q * W * .39, .30 * s), .008, 1) for q in BOTH), rbox("BUCKET BEAM", "body", (.06 * s, W, .05 * s), (.15 * s, 0, -.03 * s), .008, 1))
-    b.add(*(rbox("RAM EAR", "body", (.10 * s, .06 * s, .022 * s), (.015 * s, q * W * .36, zz), .003, 1) for q in BOTH for zz in (.225 * s, .375 * s)))
+    b.add(*(rbox("TILT LUG", "body", (.20 * s, .13 * s, .07 * s), (.06 * s, 0, zz), .010, 2) for zz in (.02 * s, .33 * s)), *(rbox("BUCKET BEAM", "body", (.09 * s, W * .22, .17 * s), (.115 * s, q * W * .39, .30 * s), .008, 1) for q in BOTH), rbox("BUCKET BEAM", "body", (.06 * s, W, .05 * s), (.15 * s, 0, -.03 * s), .008, 1))
+    b.add(*(rbox("RAM EAR", "body", (.13 * s, .06 * s, .022 * s), (.030 * s, q * W * .36, zz), .003, 1) for q in BOTH for zz in (.255 * s, .345 * s)))
     if v.near:
         Q = np.array(P[2:-1])
         for y in np.linspace(-W * .42, W * .42, 5):
@@ -339,8 +353,8 @@ FILL = Field("fill", "Filled with", (Option("none", "Nothing", 3), Option("earth
 KIND = Field("kind", "Made for", (Option("earth", "Earth", 4), Option("light", "Light goods", 1), Option("rock", "Rock", 1), Option("open", "It opens in front", 1)))
 MODULES = (
     pieces("buckets", "Buckets", {"bucket": d_bucket, "fill": d_fill, "jaw": d_jaw, "digging": d_digging, "digfill": d_digfill, "tilthead": d_tilthead, "ditch": d_ditch, "sorting": d_sorting}),
-    Tool("bucket", "Loading bucket", None, weight=3, version=2, asks=BIG, heads=("coupler",), box=bucket_box, rig=r_bucket, takes=(1.0, 30.0), mass=bucket_mass, least=lambda v: .45 * v.lifts, moves=(Move("jaw", "Bucket opened", 0.0, 75.0),),
+    Tool("bucket", "Loading bucket", None, weight=3, version=2, asks=BIG, heads=("coupler",), box=bucket_box, rig=r_bucket, takes=(1.0, 30.0), fits=lambda v: too_wide(v, bucket_size(v)[0], round(1.35 * v.width + .2, 1), 0.0), mass=bucket_mass, least=lambda v: .45 * v.lifts, moves=(Move("jaw", "Bucket opened", 0.0, 75.0),),
          fields=(Number("wide", "Width of the bucket", 1.0, 4.2, .05), KIND, Field("teeth", "Teeth", (Option("no", "No", 2), Option("yes", "Yes", 1))), WEAR, FILL)),
-    Tool("digging", "Digging bucket", None, weight=5, version=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .2, 2.0, .05), WEAR, FILL)),
-    Tool("ditch", "Ditch bucket, tilting", None, weight=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, rig=r_ditch, digs=True, moves=(Move("tilt_side", "Bucket tilted to the side", -40.0, 40.0),), fields=(Number("wide", "Width of the bucket", 1.0, 2.8, .05), WEAR)),
-    Tool("sorting", "Sorting bucket", None, weight=1, asks=("n", "lifts"), heads=("pins",), box=dig_box, rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .3, 2.0, .05), WEAR)))
+    Tool("digging", "Digging bucket", None, weight=5, version=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.1), rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .2, 2.0, .05), WEAR, FILL)),
+    Tool("ditch", "Ditch bucket, tilting", None, weight=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.8, .8), rig=r_ditch, digs=True, moves=(Move("tilt_side", "Bucket tilted to the side", -40.0, 40.0),), fields=(Number("wide", "Width of the bucket", 1.0, 2.8, .05), WEAR)),
+    Tool("sorting", "Sorting bucket", None, weight=1, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.1), rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .3, 2.0, .05), WEAR)))

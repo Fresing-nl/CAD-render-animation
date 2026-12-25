@@ -6,7 +6,7 @@ import pytest
 
 from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import goods, looks, machine_frame as F, modular as M
-from machine_hits import hits
+from machine_hits import hits, loose
 
 ON = {"forklift": "forklift", "telehandler": "telehandler", "wheel_loader": "wheel_loader", "digger": "digger"}
 
@@ -174,3 +174,18 @@ def test_no_two_sheets_lie_in_one_plane(machine, tool):
                 SEEN[k] = twins(M.model_of(pc, "near", False, F.BUDGET))
             bad.update({(pc.module.id, *q): round(x, 2) for q, x in SEEN[k].items()})
     assert not bad
+
+
+FINE = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}      # (as in test_machine_frame.py: not of a tool)
+
+
+@pytest.mark.parametrize("machine,tool", PAIRS)
+def test_nothing_of_a_tool_hangs_in_the_air(machine, tool):
+    assert {n: d for n, d in loose(F.FRAME.layout(with_tool(machine, tool))) if n not in FINE} == {}
+
+
+@pytest.mark.parametrize("machine,tool", [p for p in PAIRS if p[1] in ("broom", "plough")])
+def test_a_broom_and_a_plough_stand_on_the_ground(machine, tool):
+    q = F.FRAME.layout(with_tool(machine, tool))
+    low = min(p.V[:, 2].min() for pc in q.pieces() if pc.kind == "tool" for p in M.placed(M.model_of(pc, "near", False, F.BUDGET), pc).parts)
+    assert abs(low) < .02

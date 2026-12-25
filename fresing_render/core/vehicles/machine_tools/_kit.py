@@ -9,7 +9,7 @@ import numpy as np
 
 from .. import goods
 from ..kit import FRONT, SIDE, TOP, Model, cross, m3, prism, solid                                                                    # noqa: F401
-from ..machine_parts._kit import Bench, Coupler, Field, Line, Move, Node, Number, Option, Put, Ram, Rig, Shape, Tool, back_of, bar, hose, pinned, plate, rbox, revolve, rounded, tool_scale, tube      # noqa: F401
+from ..machine_parts._kit import Bench, Coupler, Field, Line, Move, Node, Number, Option, Put, Ram, Rig, Shape, Tool, back_of, hooks_at, bar, hose, pinned, plate, rbox, revolve, rounded, tool_scale, tube      # noqa: F401
 from ..machine_parts.digger_arms import bits                                                                                         # noqa: F401
 
 BOTH = (1, -1)
@@ -79,7 +79,7 @@ def hang(b: Bench, s: float, wide: float, mat: str = "black", high: float = .46,
         b.add(rbox("TOOL FRAME", mat, (d, w, h), (d / 2, 0, z), .006, 1))
     for q in BOTH:
         b.add(rbox("TOOL UPRIGHT", mat, (d * .8, .07 * s, high * s - .10 * s), (d * .4, q * w * .38, high * s / 2), .005, 1))
-        hook(b, s, q * min(w * .30, .34 * s), mat)
+        hook(b, s, q * .28 * s, mat)
     if v.close:
         for q in BOTH:
             for z in (.075 * s, (high - .05) * s):
@@ -88,12 +88,13 @@ def hang(b: Bench, s: float, wide: float, mat: str = "black", high: float = .46,
     b.boxes.append(((d, w, high * s), (d / 2, 0, high * s / 2)))
 
 
-def hook(b: Bench, s: float, y: float, mat="black") -> None:
-    """One hook over the upper bar and its claw under the lower one."""
-    back, t = .028 + .045 * s, .022 * s                               # (as ``back_of``: behind that is what holds it)
-    z = .46 * s
-    o = [(.002, z - .10 * s), (.002, z + .110), (-back, z + .110), (-back, z + .062), (-back + .012, z + .062), (-back + .012, z + .074), (-t, z + .074), (-t, z - .10 * s)]
-    b.add(plate("TOOL HOOK", mat, o, SIDE, y - .028 * s, y + .028 * s, .003 if b.v.near else 0), rbox("TOOL CLAW", mat, (t + .004, .05 * s, .05 * s), (-t / 2 + .002, y, .030 * s), .004, 1))
+def hook(b: Bench, s: float, y: float, mat="black", wide: float = .028) -> None:
+    """One hook over the upper bar and its claw at the lower one, back to where what holds the tool ends (``back_of``; heights: ``hooks_at``)."""
+    d = .03 + .045 * s
+    lo, hi = .12 * s, .42 * s
+    r = .003 if b.v.near else 0
+    b.add(plate("TOOL HOOK", mat, [(.002, hi - .06 * s), (.002, hi + .07 * s), (-d, hi + .07 * s), (-d, hi - .02 * s), (-.55 * d, hi - .02 * s), (-.45 * d, hi - .06 * s)], SIDE, y - wide * s, y + wide * s, r),
+          plate("TOOL CLAW", mat, [(.002, lo - .05 * s), (.002, lo + .04 * s), (-d, lo + .04 * s), (-d, lo - .02 * s), (-.5 * d, lo - .05 * s)], SIDE, y - wide * s, y + wide * s, r))
 
 
 def nut(at, r, axis="x", mat="castiron"):
@@ -131,7 +132,7 @@ def ring(b: Bench, x: float, z: float, r: float, long: float, mat: str = "castir
 def valve(b: Bench, s: float, x: float, z: float, n: int = 2) -> None:
     """A valve block with the hoses that feed the tool, from over the frame."""
     v = b.v
-    b.add(rbox("VALVE BLOCK", "castiron", (.05 * s, .14 * s, .07 * s), (x, 0, z), .004, 1))
+    b.add(rbox("VALVE BLOCK", "castiron", (.05 * s, .14 * s, .07 * s), (x, 0, z), .004, 1), rbox("VALVE FOOT", "black", (x - .02 * s, .10 * s, .12 * s), ((x + .02 * s) / 2, 0, z - .08 * s), .003, 1))
     if v.near:
         for k in range(n):
             y = (k - (n - 1) / 2) * .055 * s

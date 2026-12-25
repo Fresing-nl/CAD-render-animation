@@ -39,7 +39,7 @@ def d_basket(v):
     b.add(*(rbox("KICK PLATE", m, (D - .02, .004, .15), (D / 2, q * (W / 2 - .012), .15), 0, 0) for q in BOTH), rbox("KICK PLATE", m, (.004, W - .02, .15), (D - .012, 0, .15), 0, 0))
     if v.near:
         y = -W / 2 + .30
-        b.add(rbox("CONTROL BOX", "grey", (.17, .34, .15), (D - .15, y, H - .06), .015, 2), rbox("CONTROL FACE", "black", (.13, .30, .004), (D - .15, y, H + .017), .001, 1), revolve("STOP BUTTON", "red_hose", [(0, 0), (.02, 0), (.022, .012), (.014, .022), (0, .024)], 16, "z").moved(t=(D - .12, y + .11, H + .019)))
+        b.add(rbox("CONTROL BOX", "grey", (.17, .34, .15), (D - .15, y, H - .06), .015, 2), *(rbox("BOX ARM", "black", (.10, .03, .02), (D - .05, y + e, H - .02), .002, 1) for e in (-.10, .10)), rbox("CONTROL FACE", "black", (.13, .30, .004), (D - .15, y, H + .017), .001, 1), revolve("STOP BUTTON", "red_hose", [(0, 0), (.02, 0), (.022, .012), (.014, .022), (0, .024)], 16, "z").moved(t=(D - .12, y + .11, H + .019)))
         b.add(*(tube("LEVER", "black", [(D - .16, y + e, H + .018), (D - .16, y + e, H + .075)], .006, 6) for e in (-.09, -.03, .03)), *(revolve("LEVER KNOB", "black", [(0, 0), (.011, .004), (.011, .016), (0, .022)], 12, "z").moved(t=(D - .16, y + e, H + .068)) for e in (-.09, -.03, .03)))
         b.add(tube("CONTROL GUARD", m, bent([(D - .06, y - .22, H), (D - .06, y - .22, H + .13), (D - .06, y + .22, H + .13), (D - .06, y + .22, H)], .05), .010, 8), rbox("GATE HINGE", "steel", (.03, .02, .07), (a[0], W / 2 - .10, .85), .003, 1))
         b.add(*(revolve("HARNESS EYE", "steel", [(.013, -.005), (.024, -.005), (.024, .005), (.013, .005)], 16, "y", closed=True).moved(t=(a[0] + .04, yy, .70)) for yy in c))

@@ -65,7 +65,7 @@ def tracks(v):
         q = r - 1.6 * t - .004
         teeth = [(q * (1 if i % 2 else .90) * math.cos(a), r + q * (1 if i % 2 else .90) * math.sin(a)) for i, a in enumerate(np.linspace(0, 2 * math.pi, v.pick(36, 24, 8), endpoint=False))]
         b.add(plate("SPROCKET", "castiron", np.array(teeth) - [L, 0], SIDE, y - .03, y + .03, 0), revolve("IDLER", "castiron", [(0, -.05), (q, -.05), (q, .05), (0, .05)], 28).moved(t=(0, y, r)),
-              rbox("TRACK FRAME", "chassis", (L * .94, w * .42, r * .72), (-L / 2, y, r), .03, 2), revolve("TRACK MOTOR", "chassis", [(0, w * .30), (r * .45, w * .30), (r * .45, w * .46), (0, w * .46)], 24).moved(t=(-L, y, r)))
+              rbox("TRACK FRAME", "chassis", (L * .94, w * .42, r * .72), (-L / 2, y, r), .03, 2), revolve("TRACK MOTOR", "chassis", [(0, w * .15), (r * .45, w * .15), (r * .45, w * .46), (0, w * .46)], 24).moved(t=(-L, y, r)))
         k = max(3, round(L / .62))
         rr = min(r * .30, .13)
         b.add(*(revolve("TRACK ROLLER", "castiron", [(0, -w * .30), (rr, -w * .30), (rr, w * .30), (0, w * .30)], 14).moved(t=(x, y, 1.6 * t + rr + .004)) for x in np.linspace(-L * .86, -L * .14, k)))
