@@ -448,16 +448,33 @@ def slices(v) -> np.ndarray:
 def hits_high(sl, poses, things, margin: float, up: float = 0.03) -> list:
     """What slices of a vehicle touch at poses (x, y, z, heading, pitch): names, the first touched first. ``up`` = kept above and below."""
     e, lo, hi, who = things.arrays()
+    out = {}
     if not len(e) or not len(poses):
         return []
     r = float(np.abs(sl[:, :2]).max()) + float(sl[:, 2].max()) + margin
-    on = ((np.maximum(e[:, 0], e[:, 2]) > poses[:, 0].min() - r) & (np.minimum(e[:, 0], e[:, 2]) < poses[:, 0].max() + r)
-          & (np.maximum(e[:, 1], e[:, 3]) > poses[:, 1].min() - r) & (np.minimum(e[:, 1], e[:, 3]) < poses[:, 1].max() + r))
-    e, lo, hi, who = e[on], lo[on], hi[on], who[on]
-    if not len(e):
-        return []
-    flat = np.column_stack([poses[:, 0], poses[:, 1], poses[:, 3]])
-    out = {}
+    ex0, ex1 = np.minimum(e[:, 0], e[:, 2]), np.maximum(e[:, 0], e[:, 2])
+    ey0, ey1 = np.minimum(e[:, 1], e[:, 3]), np.maximum(e[:, 1], e[:, 3])
+    x0, x1, w = float(sl[:, 0].min()), float(sl[:, 1].max()), float(sl[:, 2].max())
+    down, top = float(sl[:, 3].min()), float(sl[:, 4].max())
+    for at in range(0, len(poses), 24):                           # in stretches: only what is near, and only where the whole box touches
+        p = poses[at:at + 24]
+        on = np.nonzero((ex1 > p[:, 0].min() - r) & (ex0 < p[:, 0].max() + r) & (ey1 > p[:, 1].min() - r) & (ey0 < p[:, 1].max() + r))[0]
+        if not len(on):
+            continue
+        flat = np.column_stack([p[:, 0], p[:, 1], p[:, 3]])
+        lean = r * float(np.abs(np.sin(p[:, 4])).max()) + r * float(np.abs(np.hypot(lo[on, 1], lo[on, 2])).max())
+        lean += r * float(np.abs(np.hypot(hi[on, 1], hi[on, 2])).max())
+        l = lo[on, 0] + np.outer(p[:, 0], lo[on, 1]) + np.outer(p[:, 1], lo[on, 2])
+        h = hi[on, 0] + np.outer(p[:, 0], hi[on, 1]) + np.outer(p[:, 1], hi[on, 2])
+        near = (l < (p[:, 2] + top + up + lean)[:, None]) & (h > (p[:, 2] + down - up - lean)[:, None])
+        keep = (near & overlap(flat, e[on], x0, x1, w, margin)).any(0)
+        on = on[keep]
+        if len(on):
+            _hits_high(sl, p, flat, e[on], lo[on], hi[on], who[on], margin, up, at, out)
+    return [q for q, _k in sorted(out.items(), key=lambda q: (q[1], str(q[0])))]
+
+
+def _hits_high(sl, poses, flat, e, lo, hi, who, margin, up, at, out) -> None:
     for x0, x1, w, z0, z1 in sl:
         cp = np.cos(poses[:, 4])
         m = 0.5 * (x0 + x1)
@@ -470,10 +487,9 @@ def hits_high(sl, poses, things, margin: float, up: float = 0.03) -> list:
             continue
         hit = high & overlap(flat, e, x0, x1, w, margin)
         for j in np.nonzero(hit.any(0))[0]:
-            k = int(hit[:, j].argmax())
+            k = at + int(hit[:, j].argmax())
             if who[j] not in out or k < out[who[j]]:
                 out[who[j]] = k
-    return [q for q, _k in sorted(out.items(), key=lambda q: (q[1], str(q[0])))]
 
 
 # =====================================================================================================================
@@ -563,9 +579,10 @@ def _shots(starts, extra, node, world, r, margin, bound, most: int, per=IN):
     return None
 
 
-def find(world: World, starts, goal, radius: float, margin: float, extra=None, budget: int = 2500, wide: float = 1.5, per=IN) -> Found:
+def find(world: World, starts, goal, radius: float, margin: float, extra=None, budget: int = 2500, wide: float = 1.5, per=IN,
+         most: float = math.inf) -> Found:
     """The way from one of ``starts`` (n x 3; ``extra`` = what each is worth already) to ``goal``. ``radius`` = the tightest bend that may be
-    drawn, ``wide`` = the easier bend tried first, in radii."""
+    drawn, ``wide`` = the easier bend tried first, in radii; a way worth ``most`` or more is of no use."""
     starts = np.atleast_2d(np.asarray(starts, float))
     extra = np.zeros(len(starts)) if extra is None else np.asarray(extra, float)
     goal = np.array(goal[:3], float)
@@ -576,21 +593,23 @@ def find(world: World, starts, goal, radius: float, margin: float, extra=None, b
     starts, extra = starts[ok], extra[ok]
     best = None
     for f in (wide, 1.0):                                         # straight there?
-        q = _shots(starts, extra, goal, world, f * radius, margin, math.inf if best is None else best[0] - 2.0, 24, per)
+        q = _shots(starts, extra, goal, world, f * radius, margin, most if best is None else best[0] - 2.0, 24, per)
         if q is not None and (best is None or q[0] < best[0] - 2.0):
             best = q
     if best is not None and changes(best[2]) == 0:
         return Found(int(index[best[1]]), best[2], best[0])
+    if best is None and most <= CHANGE:                           # not straight there: at least one change more
+        return Found(why="worse")
     grid = _Grid(world, starts, goal, margin)
     if not np.isfinite(grid.far(goal[:1], goal[1:2])[0]):
         return Found(why="shut") if best is None else Found(int(index[best[1]]), best[2], best[0])
-    q = _search(world, starts, extra, goal, radius, margin, grid, budget, best, per)
+    q = _search(world, starts, extra, goal, radius, margin, grid, budget, best, per, most)
     if q[0] is None:
         return Found(why="tight", steps=q[1])
     return Found(int(index[q[0][1]]), q[0][2], q[0][0], steps=q[1])
 
 
-def _search(world, starts, extra, goal, r, margin, grid, budget, best, per):
+def _search(world, starts, extra, goal, r, margin, grid, budget, best, per, most=math.inf):
     k = 1.0 / r
     bends = np.array([0.0, k, -k, 0.5 * k, -0.5 * k])
     K, G = np.tile(bends, 2), np.repeat([1.0, -1.0], 5)
@@ -602,7 +621,7 @@ def _search(world, starts, extra, goal, r, margin, grid, budget, best, per):
     while heap and count < budget:
         f, _o, i = heapq.heappop(heap)
         x, y, h, gear, g, _p, kb, _d = nodes[i]
-        if best is not None and (f >= best[0] - 0.5 or since > 250):
+        if f >= most or best is not None and (f >= best[0] - 0.5 or since > 150):
             break
         key = (int(math.floor(x / cell)), int(math.floor(y / cell)), int(math.floor((h % TAU) / turn)), gear)
         if key in seen and seen[key] <= g + 1e-9:
@@ -611,7 +630,7 @@ def _search(world, starts, extra, goal, r, margin, grid, budget, best, per):
         count += 1
         since += best is not None
         if i and (count < 60 or count % 3 == 0 or f - g < 4.0 * r):
-            q = _shots(starts, extra, np.array([x, y, h]), world, r, margin, math.inf if best is None else best[0] - g, 5, per)
+            q = _shots(starts, extra, np.array([x, y, h]), world, r, margin, (most if best is None else best[0]) - g, 5, per)
             if q is not None:
                 tail = _back(nodes, i)
                 segs = _merged(q[2] + tail)

@@ -14,7 +14,7 @@ def transporter() -> P.Site:
     """A truck with a trailer in the truck's own frame: x ahead, front axle at 0. Upper decks at 2.50 m and 2.45 m; the trailer's upper deck
     comes down at its rear to be driven on. Two ramps at the trailer's rear."""
     low, up, tlow, tup = 0.75, 2.50, 0.60, 2.45
-    back, t0, t1 = -9.3, -10.1, -19.3
+    back, t0, t1 = -9.3, -10.1, -19.6
     down = math.asin((tup - tlow - 0.05) / (t0 - t1))
     decks = (P.Deck("trailer's upper deck", {"road": P.At(), "down": P.At(tilt=down)}, (t0, 0, tup), 0.0, seconds=15, weight=5000),
              P.Deck("ramps", {"road": P.At(ahead=3.6), "out": P.At()}, (t1, 0, tlow), 0.0, "road", seconds=6))
@@ -35,12 +35,12 @@ def transporter() -> P.Site:
         slot("3 above", -12.45, tup, 4.5, "trailer above", 1.55, on="trailer's upper deck"),
         slot("4 above", -17.0, tup, 4.5, "trailer above", 1.55, on="trailer's upper deck"),
         slot("5 below", -2.85, low, 4.25, "truck below", 1.62), slot("6 below", -7.15, low, 4.25, "truck below", 1.62),
-        slot("7 below", -12.55, tlow, 4.85, "trailer below", 1.70), slot("8 below", -17.0, tlow, 4.5, "trailer below", 1.70),
+        slot("7 below", -12.55, tlow, 4.85, "trailer below", 1.70), slot("8 below", -17.25, tlow, 4.5, "trailer below", 1.70),
     )
 
     def plate(i, a, b, z, on=""):
         return P.Block(i, ((a, -1.15), (b, -1.15), (b, 1.15), (a, 1.15)), z - 0.08, z, on)
-    posts = [P.post(f"post {k + 1}{s}", x, y, 0.12, 2.6, 0.5) for k, x in enumerate((-0.5, -9.2, -10.2, -19.0)) for s, y in (("L", 1.24), ("R", -1.24))]
+    posts = [P.post(f"post {k + 1}{s}", x, y, 0.12, 2.6, 0.5) for k, x in enumerate((-0.5, -9.2, -10.2, -19.3)) for s, y in (("L", 1.24), ("R", -1.24))]
     blocks = (P.Block("cab", ((-0.6, -1.25), (1.4, -1.25), (1.4, 1.25), (-0.6, 1.25)), 0.3, 2.38), plate("truck's lower deck", back, -0.7, low),
               plate("truck's upper deck", back, 1.4, up), plate("trailer's lower deck", t1, t0, tlow),
               plate("trailer's upper deck plate", t1, t0, tup, "trailer's upper deck"), *posts)
@@ -65,7 +65,7 @@ def car_park() -> P.Site:
     pi, k = math.pi, {"lane": "lane"}
     slots = (*P.bays("A", (3, 3), 0, 10, rad(90), side="left", **k), *P.bays("B", (3, -3), 0, 10, rad(90), side="right", **k),
              *P.bays("C", (29, 16.6), pi, 7, rad(60), side="left", **k), *P.bays("D", (29, 21.4), pi, 7, rad(60), side="right", **k),
-             *P.bays("K", (6, 35.4), 0, 6, 0, 6.2, 2.1, side="right", **k))
+             *P.bays("K", (1.8, 35.4), 0, 6, 0, 6.2, 2.1, side="right", **k))
     ground = P.Floor("ground", ((-260, -4), (-1, -4), (-1, -9), (42, -9), (42, 48), (-9, 48), (-9, 4), (-260, 4)))
     posts = [P.post(f"lamp {n + 1}", x, y, 0.25, 6.0) for n, (x, y) in enumerate(((1.6, 8.0), (31.0, 8.0), (1.0, 26.0), (31.6, 27.5)))]
     return P.Site("car park", slots, (lane,), (), (*posts, *P.kerb("island", [(39.5, 2), (39.5, 36)])), (ground, ))
