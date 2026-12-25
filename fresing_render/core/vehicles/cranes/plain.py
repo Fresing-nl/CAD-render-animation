@@ -22,8 +22,8 @@ def make(v):
     b.block("CRANE COLUMN", "body", (.36 * min(k, 1.5), .40, high * .75), (x, .55, .3 + high * .37), .04)
     for q, s in ((-.18, .30), (.10, .26)):
         b.block("CRANE ARM", "body", (s * min(k, 1.4), 1.9, .30), (x + q * k, -.02, high - .30 + q * .5), .03, 2, far=q < 0)
-    b.pair([rbox("CRANE LEG BEAM", "chassis", (.22, .75, .20), (x, .85, .05), .015, 1), rbox("CRANE LEG", "steel", (.15, .15, .95), (x, 1.14, .15), .02, 1),
-            rbox("CRANE LEG FOOT", "chassis", (.26, .22, .05), (x, 1.14, -.33), .01, 1)])
+    b.pair([rbox("CRANE LEG BEAM", "chassis", (.22, .75, .16), (x, .85, .16), .015, 1), rbox("CRANE LEG", "steel", (.15, .15, .95), (x, 1.14, .54), .02, 1),
+            rbox("CRANE LEG FOOT", "chassis", (.26, .22, .05), (x, 1.14, .06), .01, 1)])
     b.boxes.append(((room * .6, 1.0, high * .8), (x, .3, high * .4)))
     return b.done()
 

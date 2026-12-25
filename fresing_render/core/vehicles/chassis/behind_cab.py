@@ -35,7 +35,7 @@ def intake(v):
 
 def rack(v):
     b, h = Bench(v), 1.35
-    b.pair([tube("RACK POST", "alu", [(-.20, 1.05, .02), (-.20, 1.05, h)], .03, 8 if v.near else 4)])
+    b.pair([tube("RACK POST", "alu", [(-.20, 1.05, .08), (-.20, 1.05, h)], .03, 8 if v.near else 4)])
     for z in (.25, .8, h):
         b.rail("RACK BAR", "alu", [(-.20, -1.05, z), (-.20, 1.05, z)], .025, 8)
     for y in np.linspace(-.8, .8, 5):
@@ -57,7 +57,7 @@ def spare(v):
 MODULES = (
     Thing("deflectors", "Air deflectors", deflectors, weight=5, where="behind", asks=("gap", "cab_roof", "cab_width", "frame_z"), high=lambda v: v.cab_roof - v.frame_z - .35),
     Thing("stack", "Upright exhaust", stack, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .32, high=lambda v: v.cab_roof - v.frame_z, mass=.12),
-    Thing("intake", "Raised air intake", intake, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: 0.0),
+    Thing("intake", "Raised air intake", intake, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .28),
     Thing("rack", "Rack for chains and straps", rack, weight=1, where="behind", room=lambda v: .40, high=lambda v: 1.4, mass=.12),
     Thing("spare_up", "Spare wheel, upright", spare, weight=1, where="behind", asks=("tyre_r", "tyre_w", "rim_r"), room=lambda v: v.tyre_w + .08, high=lambda v: 2 * v.tyre_r + .05, mass=.10),
 )

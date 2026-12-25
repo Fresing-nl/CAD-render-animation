@@ -136,7 +136,7 @@ def make(v):
     at = np.array([-.10, 1.26, 1.93])
     t.mirrors(at, [(.30, .17, .05, 0)], "chrome", arms=((.19, -.2), (-.22, -.2)), r=.009, root=-.22)
     t.marker(-1.45, .95)
-    t.roof_marker(-.56, .80)
+    t.roof_marker(-.56, .815)
     t.inside(.98, 1.58, -.44, seats=(-1.14, .48), wheel=-.70, bow=.10, low=1.9)
     # the steps: a board under the door on two irons
     for s in (1, -1):

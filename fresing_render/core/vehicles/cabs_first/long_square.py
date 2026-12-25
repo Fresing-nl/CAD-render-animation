@@ -44,7 +44,7 @@ def make(v):
     t.opening("INTAKE", low, .10)
     lamp = rounded([(.68, .60), (1.15, .60), (1.15, .86), (.68, .86)], .035, 5)
     fog = rounded([(.70, .43), (.98, .43), (.98, .54), (.70, .54)], .02, 4)
-    bowls = [("dipped.L", "dipped", .785, .735, .078, False, .055), ("main.L", "main", .945, .735, .062, False, .055), ("turn_front.L", "indicator", 1.075, .735, .045, False, .05)]
+    bowls = [("dipped.L", "dipped", .799, .735, .078, False, .055), ("main.L", "main", .945, .735, .062, False, .055), ("turn_front.L", "indicator", 1.075, .735, .045, False, .05)]
     t.headlamps(lamp, bowls, [("drl.L", "daytime", [(.71, .628), (.85, .628), (1.0, .628)], .009, .014), ("position.L", "front_position", [(1.03, .628), (1.075, .628), (1.12, .628)], .007, .014)],
                 .10, bezel="reflector", deep=.6)
     t.headlamps(fog, [("fog.L", "front_fog", .84, .485, .042, False, .03)], (), .06, cover=None, deep=.5, name="FOG LAMP")
