@@ -126,6 +126,15 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
+   title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
+   panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),
+   pccheck=("motion.soil",), since="next",
+   manual_estimate=("use", 3600, "model a trench and its heaps by hand for every stage of the digging"))
+fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'), short="Kind of soil",
+   title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
+   family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
+   pccheck=("motion.soil",), since="next")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
@@ -136,22 +145,12 @@ fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video
    title="Takes of a drive: keep several, pick one, drive a stretch again from any place on the line", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_live", text="Drive again from this dot…", guide="drive-takes", tour=("drive_live",),
    pccheck=("motion.drive_live",), since="0.2.667")
-fn(id="motion.soil", order=2329.3, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
-   title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
-   panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),
-   pccheck=("motion.soil",), since="next",
-   manual_estimate=("use", 3600, "model a trench and its heaps by hand for every stage of the digging"))
-fn(id="motion.soil_kind", order=2329.6, task_ws=('animator', 'builder', 'video'), short="Kind of soil",
-   title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
-   family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
-   pccheck=("motion.soil",), since="next")
-# task 0874: a machine that drives into the sea
-fn(id="motion.wading", order=2329.7, task_ws=('animator', 'builder', 'video'), short="Into the sea", headline=True,
+fn(id="motion.wading", order=2329.92, task_ws=('animator', 'builder', 'video'), short="Into the sea", headline=True,
    title="Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks", family="motion",
    panel="FRESING_PT_drive", button="fresing.wading_deck", guide="into-the-sea", tour=("into_the_sea",),
    pccheck=("motion.wading",), since="next",
    manual_estimate=("use", 3600, "key wet marks, foam and waves round every leg by hand, and measure the water along the way"))
-fn(id="motion.wading_cut", order=2329.8, task_ws=('animator', 'builder', 'video'), short="Cut the sea open",
+fn(id="motion.wading_cut", order=2329.94, task_ws=('animator', 'builder', 'video'), short="Cut the sea open",
    title="Cut the sea open round a machine: its tracks, its tool and the slot show under water", family="motion",
    panel="FRESING_PT_drive", button="fresing.wading_cut", guide="into-the-sea-cut", tour=("into_the_sea",),
    pccheck=("motion.wading",), since="next")
