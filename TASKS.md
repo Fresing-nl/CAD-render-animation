@@ -845,7 +845,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0894e | **Special trucks: tanks and cleaning** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0894b, and 0894p | tasks/0894-special-trucks-made-again.md |
 | 0894f | **Special trucks: booms, recovery, road works** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0894b, and 0894p | tasks/0894-special-trucks-made-again.md |
 | 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0894b, and 0894p | tasks/0894-special-trucks-made-again.md |
-| 0895a | **Drive on and park, the planner: slots, way in, order** (no Blender) (owner 25 Dec) | worker | Opus · High | open – **can start** | tasks/0895-drive-on-and-park.md |
+| 0895a | **Drive on and park, the planner: slots, way in, order** (no Blender) (owner 25 Dec) | worker | Opus · High | running (25 Dec) – `claude/friendly-turing-btk9kg` | tasks/0895-drive-on-and-park.md |
 | 0895b | **Load vehicles… in three clicks, way and order by themselves and adjustable** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after 0895a's note `tasks/0895/SLOTS-API.md`; 0847g, 0894c on `main` | tasks/0895-drive-on-and-park.md |
 | 0895c | **Car parks, multi-storeys, slots on the user's own model** (owner 25 Dec) | worker | Opus · Medium | open – after 0895a's note | tasks/0895-drive-on-and-park.md |
 | 0895d | **Cars onto ships: car carrier and ferry, deck by deck** (owner 25 Dec) | worker | Opus · High | later – after 0895b, c and his OK on 0890b | tasks/0895-drive-on-and-park.md |
