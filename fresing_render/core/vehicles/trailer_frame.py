@@ -24,8 +24,9 @@ GROUPS = ("Coupling and front", "Frame", "Axles", "On the frame", "Body", "Load"
 # triangles: close, near, light. The whole trailer: 200,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md). "wheels" = a wheel of a
 # trailer with more than four lines
 BUDGET = {"wheel": (9000, 2600, 130), "wheels": (4000, 1100, 70), "axle": (6000, 1300, 60), "axles": (3000, 700, 50), "frame": (40000, 12000, 1300), "front": (16000, 4200, 400),
-          "coupling": (8000, 1400, 160), "legs": (12000, 2600, 170), "body": (90000, 24000, 2300), "load": (50000, 13000, 1500), "thing": (12000, 2600, 190), "edge": (900, 330, 50),
+          "coupling": (8000, 1400, 180), "legs": (12000, 2600, 200), "body": (90000, 24000, 2300), "load": (50000, 13000, 1500), "thing": (12000, 2600, 190), "edge": (900, 330, 50),
           "lamps": (14000, 4200, 520), "shape": (4000, 1100, 180)}
+REAR_DOORS = {"door_rl": "Rear door, left", "door_rr": "Rear door, right"}         # ``moving`` of a body with two rear doors
 FAR = {"wheel": 22, "wheels": 12, "axle": 0, "axles": 0, "frame": 60, "front": 30, "coupling": 0, "legs": 12, "body": 90, "load": 60, "thing": 12, "edge": 0, "lamps": 12, "shape": 0}
 
 
@@ -122,6 +123,7 @@ class Stand(Module):
     at: tuple = (1.1, 4.0, 2.50)        # behind the king pin: least, most, usual
     half: float = .10                   # what it takes along the trailer, to each side
     y: float = .72                      # the middle of a leg
+    loose: bool = False                 # taken away for the road, not pulled up
     couples: tuple = ("king_pin",)
     high: Callable = lambda q: 0.0      # its top above the road, when it can be the highest of an empty trailer
     role = "stand"
@@ -372,8 +374,23 @@ def fields(sp: dict) -> tuple:
     return (*out, *(replace(f, group=g8) for f in states_of(sp) if f.id not in seen))
 
 
+def pose(sp: dict) -> dict:
+    """Legs up, body tipped, ramps down = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
+    return {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
+
+
+_AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
+
+
+def rest(sp: dict) -> dict:
+    """The choices the shape is made with in parts: everything stands at rest, ``pose`` says how far each part goes."""
+    return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}}
+
+
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
     """The whole trailer as one model."""
+    if split:                                                         # (loose props are there or not: they have no hinge)
+        sp = {**rest(sp), **({"legs": sp["legs"]} if "legs" in sp and picked(sp, "stand").loose else {})}
     lay = FRAME.layout(sp)
     m = joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
     m.boxes += lay.boxes()

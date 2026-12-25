@@ -11,7 +11,7 @@ def _legs(style):
         s = Bench(v)
         s.legs(0.0, v.top, v.leg_y, v.legs == "up", style)
         if not v.near:
-            s.m.parts = [q for q in s.m.parts if q.name != "LEG BRACE"]
+            s.m.parts = [q for q in s.m.parts if q.name not in ("LEG BRACE", "LEG CRANK", "LEG SHAFT")]
         return s.ready()
     return make
 
@@ -37,7 +37,6 @@ def prop(v):
         for y in (v.leg_y, -v.leg_y):
             parts += [rbox("LEG INNER", "steel", (.10, .10, v.top - .02), (0, y, (v.top + .02) / 2), .008, 1, "legs"), rbox("LEG FOOT", "chassis", (.34, .34, .02), (0, y, .01), .004, 0, "legs")]
     s.add(parts)
-    s.m.doors["legs"] = Door((0.0, 0.0, .3), "slide", (0.0, 0.0, .30))
     return s.ready()
 
 
@@ -71,7 +70,7 @@ MODULES = (
     Stand("square", "Landing legs with foot plates", _legs("square"), weight=9, asks=("top", "leg_y", "legs", "paint"), at=(1.55, 3.6, 2.50), y=.74, moving=_MOVES, close=False),
     Stand("wheel", "Landing legs on small rollers", _legs("wheel"), weight=1, asks=("top", "leg_y", "legs", "paint"), at=(1.55, 3.6, 2.35), y=.76, half=.15, moving=_MOVES, close=False),
     Stand("ram", "Two rams under the neck", ram, weight=.3, asks=("leg_y", "legs"), at=(1.10, 2.7, 1.68), y=.62, half=.13, moving=_MOVES, close=False),
-    Stand("prop", "Two props under the neck", prop, weight=.2, asks=("top", "leg_y", "legs"), at=(2.3, 3.9, 3.0), y=.35, half=.17, moving=_MOVES, close=False),
+    Stand("prop", "Two props under the neck", prop, weight=.2, asks=("top", "leg_y", "legs"), at=(2.3, 3.9, 3.0), y=.35, half=.17, loose=True, close=False),
     Stand("support", "A leg on the drawbar", support, weight=1, asks=("pin", "legs", "paint"), at=(.8, .8, .80), y=0.0, high=lambda q: q.pin + .34, couples=("bar",), moving={"legs": "The leg on the drawbar"}, close=False),
     Stand("jockey", "A jockey wheel", jockey, weight=1, asks=("pin", "legs"), at=(.3, .9, .45), y=.11, high=lambda q: q.pin + .40, couples=("ball",), moving={"legs": "Jockey wheel"}, close=False),
     Stand("none", "Nothing: its front axle carries it", None, weight=2, couples=("drawbar",)),

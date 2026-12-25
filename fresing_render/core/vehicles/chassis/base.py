@@ -49,7 +49,8 @@ def axle(v):
         b.add(bar("SPRING BEAM", "chassis", [(d, s * .50, z + .02 + (.10 * (abs(d) / .5) ** 2 if steel else -.05 * abs(d) / .5)) for d in np.linspace(-.55, .55, 7 if v.near else 2)],
                   [(-.025, -.05), (.025, -.05), (.025, .05), (-.025, .05)], [0, 0, 1.0]))
     if v.to_axle or not v.steered or v.twin:
-        guard(b, v, .925 if v.twin else v.track, .325 if v.twin else max(.20, v.tyre_w / 2 + .04))
+        w = .325 if v.twin else max(.20, v.tyre_w / 2 + .04)
+        guard(b, v, min(.925 if v.twin else v.track, 1.265 - w), w)
     return b.done()
 
 

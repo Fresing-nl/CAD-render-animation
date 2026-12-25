@@ -26,8 +26,9 @@ def drawbar(v):
     for y in (.34, -.34):
         s.tube("DRAWBAR", s.frame, [(.30, y * .12, z), (t - .55, y * 1.5, h), (t + .2, y * 1.5, h)], .055, 8, node="dolly")
     s.add(rbox("TURNTABLE FRAME", s.frame, (1.10, 1.24, .10), (-t, 0, top - .07), .01, 1, "dolly"))
-    s.add(revolve("TURNTABLE", "steel", [(.40, 0), (.55, 0), (.55, .05), (.40, .05)], 32, "z", closed=True, node="dolly").moved(t=(-t, 0, top - .02)))
-    s.add(revolve("TURNTABLE RING", s.frame, [(.38, 0), (.57, 0), (.57, .05), (.38, .05)], 32, "z", closed=True).moved(t=(-t, 0, top + .032)))
+    s.add(revolve("TURNTABLE", "steel", [(.40, 0), (.55, 0), (.55, .05), (.40, .05)], v.pick(32, 32, 10), "z", closed=True, node="dolly").moved(t=(-t, 0, top - .02)))
+    if v.near:
+        s.add(revolve("TURNTABLE RING", s.frame, [(.38, 0), (.57, 0), (.57, .05), (.38, .05)], 32, "z", closed=True).moved(t=(-t, 0, top + .032)))
     s.m.doors["dolly"] = Door((-t, 0.0, 0.0), "z", 90.0)
     return s.ready()
 

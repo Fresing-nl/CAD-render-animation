@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from . import spec as SP, trailer_frame as F
 from .kit import Axle
-from .modular import Clash, Piece, first, pack, small, values, Values
+from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
 
 PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-trailer (Krone sheets, REF-trailers.md e); a heavy one with a dolly under it
@@ -67,7 +67,7 @@ class Layout:
         for f in fs:
             v = sp.get(f.id)
             if v is not None and not f.takes(v):
-                self.clash(f"{f.label}: '{v}' is not known" if f.sort != "number" else f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {v}".replace("  ", " "), f.id)
+                self.clash(f"{f.label}: '{strange(f, v)}' is not known" if f.sort != "number" else f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {v}".replace("  ", " "), f.id)
         self.start = F.STARTS.get(sp.get("design", ""), {})
         self.C, self.N, self.F, self.B, self.L, self.A, self.S, self.R = (F.picked(sp, r) for r in ("coupling", "front", "frame", "body", "load", "axle", "stand", "lamps"))
         self.states = {f.id: self.one(f.id) for f in fs if f.group == "Condition" and f.sort == "one"}
@@ -344,6 +344,14 @@ class Layout:
         v = self.sp.get(i)
         chosen = v is not None and self.f[i].takes(v)
         return F.things_of(self.sp, i), chosen
+
+    def listed(self, name: str) -> list:
+        """The things of a list as they were chosen, the usual ones that found a place when nobody chose: to choose one more, or one less."""
+        got, chosen = self.many(name)
+        if chosen:
+            return list(self.sp[name])
+        there = {p.number for p in self.puts if p.field == name}
+        return [[i, own] if own else i for k, (i, own) in enumerate(got) if k in there]
 
     def sides(self) -> None:
         """``under`` first (it takes both sides), then left and right; each thing in the first stretch where it fits."""

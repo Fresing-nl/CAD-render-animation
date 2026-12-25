@@ -6,10 +6,11 @@
 from __future__ import annotations
 
 from .spec import Kind
+from .trailer_frame import pose
 
 
 def _kind(i, title, weight, zones=False):
-    return Kind(i, title, "trailer", (), weight=weight, zones=lambda sp: zones, waist=lambda sp: 1.6)
+    return Kind(i, title, "trailer", (), weight=weight, zones=lambda sp: zones, waist=lambda sp: 1.6, pose=pose)
 
 
 KINDS = (

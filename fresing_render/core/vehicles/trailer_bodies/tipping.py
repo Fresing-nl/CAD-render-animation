@@ -9,7 +9,7 @@ from .. import trailer_walls as TW
 from ..kit import FRONT, prism, solid
 from ..spec import Field, Option
 from ..trailer_chassis._kit import Bench, Door, cross, opened, plate, rbox
-from ..trailer_frame import Body
+from ..trailer_frame import REAR_DOORS, Body
 
 TILT, BACK, LOW = 45.0, .42, -.15        # degrees; the hinge: ahead of the frame's rear edge, below its top
 
@@ -60,12 +60,13 @@ def half_round(v):
     s.side_plate("SPILL SHIELD", "body", [(D0 - .25, Z1), (D0 - .20, Z1), (D0 - .52, Z1 + .18), (D0 - .56, Z1 + .16)], (-W / 2, W / 2), both=False, node="tip")
     s.side_plate("RAM BRACKET", "body", [(D0 - .02, Z1 - .75), (D0 - .20, Z1 - .15), (D0 - .34, Z1 - .15), (D0 - .34, Z1 - .32)], (.13, .17), node="tip")
     g = [(y * .99, z if z < Z1 else Z1 + .10) for y, z in out]        # the tailgate hangs from pins above
-    s.add(plate("TAILGATE", "body", g, FRONT, s.x(q + .055), s.x(q + .008), .004, "tip"))
+    s.add(plate("TAILGATE", "body", g, FRONT, s.x(q + .055), s.x(q + .008), .004, "tailgate"))
     for z in (Z0 + .62, Z1 - .30) if Z1 - Z0 > 1.05 else ((Z0 + Z1) / 2,):
-        s.box("TAILGATE RIB", "body", (q + .045, q + .115), (-W / 2 + .10, W / 2 - .10), (z - .05, z + .05), .012, node="tip")
+        s.box("TAILGATE RIB", "body", (q + .045, q + .115), (-W / 2 + .10, W / 2 - .10), (z - .05, z + .05), .012, node="tailgate")
     for y in (.80, 0, -.80):
-        s.box("TAILGATE RIB", "body", (q + .045, q + .10), (y - .045, y + .045), (Z0 + (.12 if y == 0 else .36), Z1 + .06), .010, node="tip")
+        s.box("TAILGATE RIB", "body", (q + .045, q + .10), (y - .045, y + .045), (Z0 + (.12 if y == 0 else .36), Z1 + .06), .010, node="tailgate")
     s.box("TAILGATE PIN", "steel", (q - .16, q + .09), (W / 2 - .01, W / 2 + .045), (Z1 + .05, Z1 + .15), .015, 2, both=True, node="tip")
+    s.m.doors["tailgate"] = Door((s.x(q + .03), 0.0, Z1 + .10), "y", -TILT, "tip")          # opened it hangs upright while the body is tipped
     TW.tarp_roof(s, -(D0 - .20), q, Z1 + .03, W + .04, .10, node="tip", mat="black")
     far = [plate("w", "body", [(-W / 2, Z1 + .05), (-W / 2, Z0 + .75), (-W / 4, Z0 + .08), (W / 4, Z0 + .08), (W / 2, Z0 + .75), (W / 2, Z1 + .05)], FRONT, s.x(q), s.x(D0 - .1), node="tip")]
     return _done(s, v, (D0 - .29, Z1 - .26), (D0 - .20, .09), 5, far)
@@ -89,7 +90,7 @@ def planked(v):
         a, b = Z0 + .10 + (H - .22) * k / n, Z0 + .10 + (H - .22) * (k + 1) / n
         s.box("BODY PLANK", "body", (D0 + .05, q - .05), (h - .045, h - .012), (a + .0025, b - .0025), .008, both=True, node="tip")
         s.box("BODY PLANK", "body", (D0, D0 + .035), (-h + .06, h - .06), (a + .0025, b - .0025), .008, node="tip")
-        s.box("DOOR PLANK", "body", (q - .035, q), (.02, h - .06), (a + .0025, b - .0025), .008, both=True, node="tip")
+        s.box("DOOR PLANK", "body", (q - .035, q), (.02, h - .06), (a + .0025, b - .0025), .008, both=True, node="door_rl")
     for d in np.linspace(D0 + .055, q - .06, max(3, round((q - D0) / 3.4) + 1)):
         s.box("BODY POST", "alu", (d - .06, d + .06), (h - .05, h), (Z0 - .04, Z1), .012, both=True, node="tip")
     s.box("BODY SILL", "alu", (D0, q), (h - .05, h - .002), (Z0 - .06, Z0 + .10), .010, both=True, node="tip")
@@ -98,10 +99,11 @@ def planked(v):
     s.box("BODY RIM", "alu", (q - .06, q + .02), (-h, h), (Z1 - .12, Z1), .020, 2, node="tip")
     s.box("DOOR SILL", "alu", (q - .05, q + .01), (-h + .05, h - .05), (Z0 - .06, Z0 + .10), .010, node="tip")
     for y in (.15, .62):
-        s.tube("LOCK BAR", "galv", [(q + .03, y, Z0), (q + .03, y, Z1 - .06)], .016, 8, both=True, node="tip")
-        s.box("LOCK HANDLE", "galv", (q + .035, q + .05), (y, y + .30), (Z0 + .55, Z0 + .59), .005, both=True, node="tip")
-    s.box("CHUTE", "steel", (q, q + .05), (-.30, .30), (Z0 + .14, Z0 + .58), .008, node="tip")                 # the small slide for grain
-    s.box("CHUTE GATE", "steel", (q + .045, q + .065), (-.24, .24), (Z0 + .18, Z0 + .66), .008, node="tip")
+        s.tube("LOCK BAR", "galv", [(q + .03, y, Z0), (q + .03, y, Z1 - .06)], .016, 8, both=True, node="door_rl")
+        s.box("LOCK HANDLE", "galv", (q + .035, q + .05), (y, y + .30), (Z0 + .55, Z0 + .59), .005, both=True, node="door_rl")
+    s.box("CHUTE", "steel", (q, q + .05), (-.30, .30), (Z0 + .14, Z0 + .58), .008, node="door_rl")                 # the small slide for grain
+    s.box("CHUTE GATE", "steel", (q + .045, q + .065), (-.24, .24), (Z0 + .18, Z0 + .66), .008, node="door_rl")
+    TW.leaves(s, q + .030, h - .010, on="tip")
     for z in np.arange(Z0 + .3, Z1 - .1, .30):                                                                  # rungs and a stand at the front
         s.box("BODY STEP", "alu", (D0 - .075, D0 - .045), (.62, 1.02), (z - .012, z + .012), .004, node="tip")
     for y in (.62, 1.02):
@@ -126,7 +128,7 @@ def _behind(v, d, z):
 
 _TIP = Field("tip", "Tipping body", (Option("down", "Down", 1), Option("up", "Tipped", 0)))
 _USUAL = {"left": ("side_guard",), "right": ("side_guard",), "under": (("air_tanks", {"number": "1"}),)}
-_COMMON = {"needs": (("tips", "A tipping body needs the frame made for it"),), "states": (_TIP,), "special": lambda v: v.tip == "up", "moving": {"tip": "The tipping body"}, "usual": _USUAL, "close": False}
+_COMMON = {"needs": (("tips", "A tipping body needs the frame made for it"),), "states": (_TIP,), "special": lambda v: v.tip == "up", "moving": {"tip": "The tipping body", "tailgate": "Tailgate", **REAR_DOORS}, "usual": _USUAL, "close": False}
 MODULES = (
     Body("tipper_round", "Tipper, half round, steel", half_round, weight=2, asks=("long", "height", "tip"), high=lambda v: _high(v, ROUND - .56, .035 + v.height + .18) + (.02 if v.tip != "up" else 0),
          back=lambda v: _behind(v, v.long - .06, .035 + v.height + .15), out=lambda v: .56 - ROUND if v.tip != "up" else 0.0, height=(.90, 2.10, .01, 1.495), width=2.53, dense=4.0, mass=2.6, **_COMMON),

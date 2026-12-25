@@ -224,9 +224,10 @@ def _flat(v):
 def tail_lift(v):
     """Folded up against the doors: a ribbed plate, its arms and rams below."""
     s, z0, w = Bench(v), -.26, v.wide / 2 - .09
-    s.box("TAIL LIFT", "alu", (.03, .085), (-w, w), (z0, z0 + 1.72), .012)
+    s.box("TAIL LIFT", "alu", (.03, .085), (-w, w), (z0, z0 + 1.72), .012, node="tail_lift")
+    s.m.doors["tail_lift"] = Door((s.x(.05), 0.0, z0), "y", 90.0)                       # down it lies flat; before the doors open
     for q in range(14 if v.near else 0):
-        s.box("TAIL LIFT RIB", "alu", (.083, .092), (-w + .06, w - .06), (z0 + .12 + q * .11, z0 + .145 + q * .11), .003)
+        s.box("TAIL LIFT RIB", "alu", (.083, .092), (-w + .06, w - .06), (z0 + .12 + q * .11, z0 + .145 + q * .11), .003, node="tail_lift")
     h = .66 - v.hang
     for y in (.52, -.52):
         s.tube("TAIL LIFT ARM", "chassis", [(-.75, y, h), (-.20, y, h - .06), (.05, y, z0 - .02)], .045, 8)
@@ -294,7 +295,7 @@ MODULES = (
     Thing("winch", "Winch", winch, weight=1, where="neck", room=lambda v: .47, high=lambda v: .33, close=False),
     Thing("ramps", "Ramps", ramps, weight=1, where="rear", asks=("wide", "hang", "ramps"), states=(Field("ramps", "Ramps", (Option("up", "Up", 1), Option("down", "Down", 0))),), room=lambda v: _flat(v) if v.ramps == "down" else .12,
           high=lambda v: .30 if v.ramps == "down" else _long(v), slots=("floor",), special=lambda v: v.ramps == "down", needs=_LOW, moving={"ramps": "Ramps"}, close=False),
-    Thing("tail_lift", "Tail lift, folded up", tail_lift, weight=1, where="rear", asks=("wide", "hang"), room=lambda v: .10, high=lambda v: 1.46, slots=("floor", "low"), needs=(("level", "A tail lift needs a level bed"),), close=False),
+    Thing("tail_lift", "Tail lift, folded up", tail_lift, weight=1, where="rear", asks=("wide", "hang"), room=lambda v: .10, high=lambda v: 1.46, slots=("floor", "low"), moving={"tail_lift": "Tail lift"}, needs=(("level", "A tail lift needs a level bed"),), close=False),
     Thing("hook", "Coupling for a second trailer", hook, weight=0, where="rear", asks=("hang", "girder", "paint"), room=lambda v: .06, slots=("low", "hook"), couplings=lambda v: {"drawbar": (-.03, HOOK)}, gives=("second",),
           needs=(("floor", "The coupling is fixed under a bed"),), close=False),
     Thing("stakes", "Stakes", stake, weight=2, where="edge", asks=("wide",), fields=(Number("high", "Height", .4, 2.4, .05, "m"),), step=2.15, high=lambda v: _STAKE(v) + .02, close=False),

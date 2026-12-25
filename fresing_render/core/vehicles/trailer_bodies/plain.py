@@ -5,8 +5,8 @@ import numpy as np
 
 from .. import trailer_walls as TW
 from ..spec import Field, Number, Option                              # noqa: F401
-from ..trailer_chassis._kit import Bench
-from ..trailer_frame import Body
+from ..trailer_chassis._kit import Bench, Door
+from ..trailer_frame import REAR_DOORS, Body
 
 
 def _lamps(s, v, y=1.12, front=.07, rear=.065):
@@ -105,9 +105,10 @@ def _side_door(s, d0, H, y):
     """On the kerb's side, with a handle; its steps fold under the floor."""
     d1, z0, z1 = d0 + .90, .03, H - .42
     s.box("SIDE DOOR FRAME", "alu", (d0 - .07, d1 + .07), (-y + .02, -y - .010), (z0 - .06, z1 + .07), .010)
-    s.box("SIDE DOOR", "body", (d0, d1), (-y + .03, -y - .014), (z0, z1), .012)
-    s.tube("LOCK BAR", "galv", [(d1 - .12, -y - .023, z0 + .02), (d1 - .12, -y - .023, z1 - .02)], .014, 8)
-    s.box("LOCK HANDLE", "galv", (d1 - .42, d1 - .10), (-y - .023, -y - .034), (z0 + .78, z0 + .82), .005)
+    s.box("SIDE DOOR", "body", (d0, d1), (-y + .03, -y - .014), (z0, z1), .012, node="door_side")
+    s.tube("LOCK BAR", "galv", [(d1 - .12, -y - .023, z0 + .02), (d1 - .12, -y - .023, z1 - .02)], .014, 8, node="door_side")
+    s.box("LOCK HANDLE", "galv", (d1 - .42, d1 - .10), (-y - .023, -y - .034), (z0 + .78, z0 + .82), .005, node="door_side")
+    s.m.doors["door_side"] = Door((s.x(d0 - .06), -y - .028, 0.0), "z", 100.0)
     for z in (z0 + .2, (z0 + z1) / 2, z1 - .2):
         s.box("BOX HINGE", "steel", (d0 - .06, d0 + .08), (-y, -y - .024), (z - .04, z + .04), .007)
 
@@ -122,10 +123,10 @@ MODULES = (
     Body("bare", "Nothing on it", None, weight=.2, closed=False, dense=2.6, needs=(("-floor", "This frame has a bed: choose the body with a bed"), ("-saddles", "This frame is made for a tank or a silo"),
          ("-tips", "This frame is made for a tipping body"), ("-beam", "This frame is made for two turning beams")), usual=_GUARDED, close=False),
     Body("curtain", "Curtain sides", curtain, weight=6, asks=("long", "height"), fields=(_YES("boards", "Drop boards"),), high=lambda v: v.height, height=(2.0, 3.10, .01, 2.73), width=2.55, dense=1.9, edge="alu", needs=_LEVEL,
-         usual={**_GUARDED, "under": ("air_tanks",)}, mass=1.9, close=False),
+         usual={**_GUARDED, "under": ("air_tanks",)}, mass=1.9, moving=REAR_DOORS, close=False),
     Body("box", "Box", box, weight=3, asks=("long", "height", "wide"), fields=(Field("walls", "Walls", (Option("smooth", "Smooth", 3), Option("panels", "Upright joints", 1), Option("ribbed", "Pressed steel", 1))),),
-         high=lambda v: v.height, height=(2.0, 3.10, .01, 2.73), dense=1.9, edge="box", needs=_LEVEL, usual={**_GUARDED, "under": ("air_tanks",)}, mass=2.4, close=False),
+         high=lambda v: v.height, height=(2.0, 3.10, .01, 2.73), dense=1.9, edge="box", needs=_LEVEL, usual={**_GUARDED, "under": ("air_tanks",)}, mass=2.4, moving=REAR_DOORS, close=False),
     Body("reefer", "Refrigerated box", cooled, weight=3, asks=("long", "height", "wide"), fields=(Field("cooler", "Cooling machine", (Option("tall", "Tall", 2), Option("slim", "Flat and wide", 1))),
          Field("side", "Door in the side", (Option("none", "None", 2), Option("door", "One, on the right", 1)))), high=lambda v: v.height, out=lambda v: _cooler(v)[0] + .02, height=(2.0, 2.90, .01, 2.72), conditioned=True,
-         dense=1.8, edge="box", needs=_LEVEL, gives=("cooler",), usual={"left": ("fuel_tank", "side_guard"), "right": ("side_guard",), "under": ("air_tanks",), "width": 2.60}, mass=3.4, close=False),
+         dense=1.8, edge="box", needs=_LEVEL, gives=("cooler",), usual={"left": ("fuel_tank", "side_guard"), "right": ("side_guard",), "under": ("air_tanks",), "width": 2.60}, mass=3.4, moving={**REAR_DOORS, "door_side": "Side door"}, close=False),
 )
