@@ -68,7 +68,7 @@ def flat_make(v):
 def tip_make(v):
     b, L, h, w = Bench(v), v.length, v.height or 1.0, 2.50
     z = SUB + .16
-    b.block("TIPPER FLOOR", "body", (L, w - .3, .06), (-L / 2, 0, z), .01, 1)
+    b.block("TIPPER FLOOR", "body", (L, w - .1, .06), (-L / 2, 0, z), .01, 1)
     b.pair([rbox("TIPPER SIDE", "body", (L, .06, h), (-L / 2, w / 2 - .03, z + h / 2), .015, 1)] + [rbox("TIPPER RIB", "body", (.09, .05, h), (float(x), w / 2, z + h / 2), .01, 1) for x in np.linspace(-.3, -L + .3, max(3, round(L)))])
     b.block("TIPPER FRONT", "body", (.06, w, h + .2), (-.03, 0, z + h / 2 + .1), .015, 1)
     b.block("TIPPER TAILGATE", "body", (.06, w, h), (-L + .03, 0, z + h / 2), .015, 1)

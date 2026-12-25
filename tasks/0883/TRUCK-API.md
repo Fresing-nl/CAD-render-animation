@@ -244,7 +244,7 @@ Order of a truck, front to back: cab, things behind it, crane, body. What gives 
 ## Automatic sizes, and where they come from
 
 `truck_space.py` says each rule beside its source. Wheelbase + frame behind = the body's length; the frame behind the last axle is 0.42 × the wheelbase when it is free to choose, never outside the axle set's range.
-Weights: Directive 96/53/EC, Annex I (18 t on two axles, 26 on three – 25 without twin tyres and air springs –, 32 on four, and 5 t for each metre between the first and the last). Five axles: the directive says nothing; the Dutch rule follows before 0883a lands.
+Weights: Directive 96/53/EC, Annex I (18 t on two axles, 26 on three – 25 without twin tyres and air springs –, 32 on four, and 5 t for each metre between the first and the last). Five axles: the directive says nothing; RDW's overview (version 2025-01): 50 t for one truck, 10 t on an axle, 27 t on three close ones with twin tyres (24 without), and never more than the maker's own 43.
 Over the legal size only with `permit="yes"`; that brings beacons and marker boards by itself.
 
 ## In Blender (k, m, 0884a, 0885)
