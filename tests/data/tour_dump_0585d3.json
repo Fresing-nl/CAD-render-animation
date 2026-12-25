@@ -3773,7 +3773,7 @@
    "id": "float_bumps",
    "group": "Motion",
    "set": "float_hits",
-   "title": "Let it float: bumped and rocked by a boat",
+   "title": "Let it float: bumped and rocked",
    "see": "A workboat sails through three floating containers. Her bow pushes the first aside, that one hits the second, and both stay clear of her hull and of each other; the third, off her side, is rocked by her waves only.",
    "where": "5 Scene & Render > Let it float: Bumps into things, Rocked by passing ships; 6 Animation",
    "since": "next",
@@ -8495,7 +8495,7 @@
    }
   },
   "float_hits": {
-   "fp": "9539ef01ef461cdd",
+   "fp": "84dcd6099a946865",
    "added": "next",
    "changed": "",
    "models": [
@@ -8506,7 +8506,7 @@
    ],
    "stops": {
     "float_bumps": {
-     "fp": "a4c285548b382aac",
+     "fp": "294d0c8b017155ae",
      "since": "next",
      "changed": ""
     }

@@ -96,7 +96,7 @@ def check_bumps(scene) -> str:
             f"third rocks {r['lean'][2]:.1f}° in her waves")
 
 
-stop("float_bumps", MOTION, "float_hits", "Let it float: bumped and rocked by a boat",
+stop("float_bumps", MOTION, "float_hits", "Let it float: bumped and rocked",
      "A workboat sails through three floating containers. Her bow pushes the first aside, that one hits the second, and both "
      "stay clear of her hull and of each other; the third, off her side, is rocked by her waves only.",
      where=places.where("FRESING_PT_floaters") + ": Bumps into things, Rocked by passing ships; 6 Animation", since="next",
