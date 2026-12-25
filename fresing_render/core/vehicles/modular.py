@@ -389,7 +389,7 @@ class Frame:
             option = [*self.layout(sp).listed(name), option]
         if not f.takes(option):
             return f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" if f.sort == "number" else f"{f.label}: at most {f.most}" if f.sort == "several" and isinstance(option, list) and len(option) > f.most \
-                else f"This {self.noun} does not have that choice"
+                else "This vehicle does not have that choice"
         old = {c.text for c in self.faults(sp)}
         return next((c.text for c in self.faults(self.settle({**sp, name: option}, sp)) if c.text not in old), "")
 

@@ -442,6 +442,9 @@ class ShipFrame(Frame):
         from .ship_space import Layout
         return Layout(sp)
 
+    def why_not(self, sp, name, option) -> str:
+        return super().why_not(sp, name, option).replace("This vehicle", f"This {self.noun}")
+
     def title(self, sp) -> str:
         return f"{type_of(sp).label}, {self.layout(sp).length:.0f} m"
 
