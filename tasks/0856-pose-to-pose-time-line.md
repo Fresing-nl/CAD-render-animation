@@ -214,10 +214,40 @@ recorded dumps were older than the tour stop and PC-check line they record; writ
 
 # 0856g – More kinds on the time line (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/zealous-archimedes-jpfliz`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Branch:** `claude/zealous-archimedes-jpfliz`
 **Area:** `blender/key_states.py` (adds), `ui_add_list.py` (rows), `video.py` and `callouts.py` where a label, card or music needs a time, tests, guide
 
 1. **A saved scene** = its pose, camera, exploded view, weather and sea arrive together: preview all, then drop all, one undo step. What it holds that cannot be keyed (paint scheme, light look) is named. At the film's start it becomes the start scene.
 2. **A visibility set** = Show / Hide or Fade for what differs from the state before.
 3. **A label "only during this step"**, picture cards, title and end card, music: rows with a start and an end that can be dragged when 0856c is there.
 4. Nothing new saved where a setting exists.
+
+## Report 0856g (25 Dec 2026)
+
+**Built.** Four more groups in Add to the animation, all three places of the list:
+- **Saved scenes:** pose, camera, exploded view, what is shown, the weather with its wind, how the vessel
+  works – all previewed first, then all put in, or nothing. A pose of its own becomes an ordinary saved pose, once. At 0 s:
+  the film's start scene. Named as left out, a film has only one: paint scheme, light and background, **the sea state**
+  (the brief wanted the sea to come along: no step can change it), ship, date and place, props.
+- **Visibility sets** and Everything shown: the fewest Hide / Show steps; Fade beside it. Parts that went by fading come back
+  by fading (a Show would leave them see-through).
+- **Labels** (only during the step at the playhead / Always), **Cards and music** (pictures, title, end card, music).
+- On the time line (States) labels, cards and music are bars under the keys: drag, drag an end, X. They only get rows when
+  no key loses its name for it. Nothing new is saved: their own settings are written.
+
+**Also put right** (left open by 0856c): a step that lasts to the end of the film got length 0 when all else ended exactly where
+it starts (32-bit rounding). ~55,000 random films after the fix: 0 (before: one in a few hundred to a few thousand).
+
+**Tested.** `tests/test_film_things.py` (17: the built film against random sets; the fewest steps against every way there is on
+60 small trees; drags, refusals, undo of an edit meanwhile), the real app `ui_test_add_list.py` 16 → 21 checks (scene, card,
+title, music, label by mouse, a drag, X, Ctrl+Z), tour stop "A film from saved scenes" (0 clashes), PC-check line
+`anim.film_things`, guide section with two pictures.
+
+**Open.**
+- The time line needs more height for the extra rows (0856f "More rows"); it says so when something does not fit.
+- The title card stands left of 0 s: scroll to see all of it.
+- A visibility set that would need more than 30 steps is refused in words.
+- A step without a Label gets one when a label is tied to it (labels find their step by it).
+- Not tried: Windows, a real graphics card. No independent tester was used (the brief did not ask; the second AI's review follows).
+
+**Model:** Opus · Medium, right for this one. No subagents. **Runs:** one `[full run]` (going when this was written).
