@@ -510,6 +510,9 @@ class Layout:
             for q in found:
                 n = max(1, round((q.length - .5) / t.step))
                 ds = tuple(round(q.d0 + .25 + (q.length - .5) * (j + .5 if n == 1 else j) / max(1, n - (n > 1)), 4) for j in range(n))
+                if t.joined:
+                    n = int((q.length - .10) / t.step)
+                    ds = tuple(round((q.d0 + q.d1) / 2 + (j - (n - 1) / 2) * t.step, 4) for j in range(n))
                 self.puts.append(Put(t, "edge", k, own, (0.0, q.z), many=ds))
 
     def closed(self) -> bool:
@@ -938,7 +941,7 @@ class Layout:
         hang = self.F.legs(self)
         for k, d in enumerate(self.at.axles):
             up = LIFT if k in self.lifted else 0.0
-            f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, hang=round(self.hang(d), 4), many=many, beside=self.A.id == "beside")
+            f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, way=self.one("steering"), lifted=k in self.lifted, hang=round(self.hang(d) - up, 4), many=many, beside=self.A.id == "beside")
             if "second" in self.F.gives:                              # (its rear beams stand closer together)
                 f["girder"] = .44
             if self.C.turns and not self.semi and k < self.nf:        # (it hangs from the turntable's frame, not from the bed)
@@ -957,7 +960,7 @@ class Layout:
                 if self.one("guards") == "wide" and self.guarded(a):
                     v = self.vals(shape("guard_wide"), {}, track=y, inner=inner, group=round(b - a, 4), top=self.guard_top(a))
                     add(shape("guard_wide"), v, (X(a), 0, 0), node=on)
-                add(shape("flap"), self.vals(shape("flap"), {}, track=y, inner=inner), (X(b + t.r + .09), 0, 0), node=on)
+                add(shape("flap"), self.vals(shape("flap"), {}, track=y, inner=inner, hang=round(self.hang(b + t.r + .09) + .01, 4)), (X(b + t.r + .09), 0, 0), node=on)
         if self.S.make:
             add(self.S, self.vals(self.S, {}, top=round(hang, 4), leg_y=round(self.F.girder + .17, 3) if self.F.girder > .65 else self.S.y), (X(self.legs_d if self.semi else self.S.at[2]), 0, 0), kind="legs")
         nose = self.nose()
@@ -979,10 +982,10 @@ class Layout:
         if self.boards():
             zb = self.boards()
             half = round((self.width + self.widen) / 2, 3)
-            add(shape("board"), self.vals(shape("board"), {}, look=-1, wide=2 * half), (X(self.rear + self.F.out * .3 + .012), 0, zb))
+            add(shape("board"), self.vals(shape("board"), {}, look=-1, wide=2 * half, hang=.22), (X(self.rear + self.F.out * .3 + .012), 0, zb))
             if self.width + self.widen > 2.60:
                 d = self.neck - .30 if self.N.length and not self.N.deck else self.front_d - .10
-                add(shape("board"), self.vals(shape("board"), {}, look=1, wide=2 * half), (X(d), 0, self.boards_front()))
+                add(shape("board"), self.vals(shape("board"), {}, look=1, wide=2 * half, hang=.22 if not self.N.length or self.N.deck else .17 if self.floor > .7 else .37), (X(d), 0, self.boards_front()))
         # the things
         for p in self.puts:
             v = self.vals(p.thing, p.own, side=p.side or 1, long=round(p.length, 3), wide=round(self.width, 3), hang=p.at[1])
@@ -1010,7 +1013,8 @@ class Layout:
         """Where the arms of the lamp bar end: under the last bed."""
         q = self.at.decks[-1] if self.at.decks else None
         z = q.z if q else self.floor
-        return round(min(1.05, z - .20) if z > .9 else z - .08, 3)
+        old = min(1.05, z - .20) if z > .9 else z - .08
+        return round(min(z - .05, max(old, self.hang(self.rear - .25) + .010)) if self.F.low else old, 3)
 
     def boards(self) -> float:
         """The middle of the red and white boards at the rear; 0 = it has none."""
@@ -1027,6 +1031,9 @@ class Layout:
         return round((self.neck_z or self.floor) + .20, 3)
 
     def hang(self, d) -> float:
+        """What an axle at ``d`` hangs under: the lower edge of the beams there."""
+        if self.F.low:
+            return self.F.low(self.vals(self.F, self.own("frame", self.F)), d)
         q = self.deck_at(d)
         return min(1.02, (q.z if q else self.floor) - .12)
 
@@ -1061,6 +1068,11 @@ class Layout:
         if self.F.marks:                                              # (an arm over a wheel without a mudguard: between two wheels, or before or behind them)
             free = [e for a, b in self.wheels for e in (a - .06, b + .06) if all(not x - .05 < e < y + .05 for x, y in self.wheels)]
             ds = [min(free, key=lambda e: abs(e - d)) if free and self.F.marks(self, d)[1] and not self.guarded(d) and any(a - .05 < d < b + .05 for a, b in self.wheels) else d for d in ds]
+            if self.one("guards") == "each":                          # (a round mudguard ends .45 m before and behind its wheel's middle)
+                for k, d in enumerate(ds):
+                    e = min(self.at.axles, key=lambda q: abs(q - d))
+                    if self.guarded(d) and .40 < abs(d - e) < self.tyre.r + .06:
+                        ds[k] = e + math.copysign(.40, d - e)
         return [(round(d, 3), *self.mark(d)) for d in ds]
 
     def mark(self, d) -> tuple:
@@ -1072,8 +1084,11 @@ class Layout:
         z, arm = self.F.marks(self, d)
         if arm and any(a - .04 < d < b + .04 for a, b in self.wheels) and self.guarded(d):       # on the mudguard, over the wheel
             y, inner = self.track()
-            w = self.tyre.w
-            return round(min(2 * self.tyre.r + .048, self.guard_top(d)) - .010, 3), 0.0, round(2 * (y + w / 2 + .014), 3)
+            w, t = self.tyre.w, self.tyre
+            top, off = min(2 * t.r + .048, self.guard_top(d)), min(abs(d - e) for e in self.at.axles)
+            if self.one("guards") == "each":                          # (a round one falls away before and behind the wheel's middle)
+                top = min(top, t.r - .012 + math.sqrt(max(.04, (t.r + .060) ** 2 - off * off)))
+            return round(top - .010, 3), 0.0, round(2 * (y + w / 2 + .012), 3)
         return round(z, 3), round(arm, 3), round(wide - (.11 if arm else 0), 3)
 
 

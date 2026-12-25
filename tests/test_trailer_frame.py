@@ -105,7 +105,7 @@ def inside(sp, level="light", deep=.03):
         if p.kind not in ("wheel", "wheels", "thing", "legs", "load"):
             continue
         for j in np.nonzero((np.maximum(lo[i], lo) < np.minimum(hi[i], hi)).all(1))[0]:
-            if (a.name, parts[j][1].name) == ("LEG INNER", "NECK ARM"):         # (a ram goes up into the arm)
+            if a.name in ("LEG", "LEG INNER") and parts[j][1].name == "NECK ARM":         # (a ram goes up into the arm)
                 continue
             if parts[j][0] is not p and tree(i).overlap(tree(j)):
                 out.add(f"{p.kind}/{p.module.id}:{a.name} in {parts[j][0].kind}/{parts[j][0].module.id}:{parts[j][1].name}")

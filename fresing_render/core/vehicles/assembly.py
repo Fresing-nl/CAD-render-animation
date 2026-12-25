@@ -69,10 +69,10 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         seen |= set(new.values())
         here = [replace(q, name=new[q.name]) for q in here]
         logo += [[*q, s.key, list(p.at)] for q in placed_logo(m["logo"], p)]
-        doors.update({k: {**d, "pivot": list(on(p, d["pivot"]))} for k, d in m["doors"].items()})
+        doors.update({p.prefix + k: {**d, "pivot": list(on(p, d["pivot"]))} for k, d in m["doors"].items()})
         steer = steer or ([list(on(p, m["steer"][0])), list(on(p, m["steer"][1], False))] if m["steer"] else ())
         for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
-            node = p.node if part in ("", "body") else part
+            node = p.node if part in ("", "body") else p.prefix + part
             node = node if split else "body"
             if part in ("", "body") and node != "body":                # a wheel: it turns about its middle
                 pivots[node], at = list(p.at), (0.0, 0.0, 0.0)
