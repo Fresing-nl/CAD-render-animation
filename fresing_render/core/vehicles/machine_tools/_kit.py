@@ -173,10 +173,15 @@ def tilt_of(on: str):
     return value
 
 
-def level(i: str, name: str, on: str, at) -> Node:
-    """A node that hangs straight down, however the machine holds it."""
+def level(i: str, name: str, on: str, at, stop: float | None = None) -> Node:
+    """A node that hangs straight down, however the machine holds it. ``stop`` = its hinge's end: curled in further than so many degrees (x below level) it lies
+    against what holds it and comes along."""
     t = tilt_of(on)
-    return Node(i, name, on, tuple(at), "y", lambda p, a: -t(p, a))
+
+    def down(p, a):
+        q = t(p, a)
+        return -q if stop is None else -max(q - 360 if q > 50 else q, -stop)
+    return Node(i, name, on, tuple(at), "y", down)
 
 
 def load_put(v, on: str, at) -> list:

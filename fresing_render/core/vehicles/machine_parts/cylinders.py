@@ -38,7 +38,7 @@ def ram_tube(v):
     g = L - 1.15 * r                                                  # where the gland's flange begins
     out = [X.revolve("CYLINDER", m, [(0, s), (r * .80, s), (r, s + .28 * r), (r, g), (r * 1.13, g + .003), (r * 1.16, g + .012 * r / .08), (r * 1.16, g + .52 * r), (r * 1.13, g + .56 * r), (r * 1.03, g + .57 * r), (r * 1.03, L - .08 * r), (r * .97, L),
                                      (b + .003, L), (b, L - r), (0, L - r)] if X.K.close() else [(0, s), (r, s + .2 * r), (r, g), (r * 1.16, g), (r * 1.16, g + .55 * r), (r * 1.03, g + .57 * r), (r * 1.03, L), (0, L)], n, "x", 32)]
-    out += eye("CYLINDER EYE", 1.06 * r, .9 * r, 1.12 * r, .80 * r, m)
+    out += eye("CYLINDER EYE", 1.06 * r, r, 1.12 * r, .80 * r, m)
     if X.K.close():
         out.append(X.revolve("WIPER", "rubber", [(b + .0075, L - .002), (b + .005, L + .005), (b - .001, L + .007)], 14, "x", 40))
         for a in np.arange(6) * math.pi / 3 + .52:                    # the gland's screws, looking forward
@@ -65,7 +65,7 @@ def ram_rod(v):
     if not X.near():
         return Model([tube("CYLINDER ROD", "chrome", [(-v.long, 0, 0), (0, 0, 0)], r, 5)])
     out = [tube("CYLINDER ROD", "chrome", [(-v.long, 0, 0), (-e * 1.45, 0, 0)], r, pick(28, 14, 5))]
-    out.append(X.revolve("ROD EYE", "blackpaint", [(r * .98, -1.62 * e), (r * 1.10, -1.50 * e), (max(r * 1.20, .74 * e), -1.0 * e), (max(r * 1.1, .70 * e), -.55 * e), (0, -.55 * e)][::1] if e > 1.2 * r else [(r, -1.6 * e), (1.1 * r, -.6 * e), (0, -.6 * e)], pick(28, 14, 5), "x", 35))
+    out.append(X.revolve("ROD EYE", "blackpaint", [(0, -1.62 * e), (r * .98, -1.62 * e), (r * 1.10, -1.50 * e), (max(r * 1.20, .74 * e), -1.0 * e), (max(r * 1.1, .70 * e), -.55 * e), (0, -.55 * e)] if e > 1.2 * r else [(0, -1.6 * e), (r, -1.6 * e), (1.1 * r, -.6 * e), (0, -.6 * e)], pick(28, 14, 5), "x", 35))
     return Model(out + eye("ROD EYE", 1.06 * e, .9 * e, -.98 * e, .72 * e, "blackpaint"))
 
 

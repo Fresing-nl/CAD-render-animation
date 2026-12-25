@@ -265,8 +265,13 @@ def hanger(v, base, at, drop):
     s = dig_scale(v)
     x = round(HANG * s, 3)
     H = plus(at, x, 0, mid(s))
-    N = [level("tool_hang", "Tool, hanging", base, H), Node("tool_ring", "Tool, turning", "tool_hang", plus(H, 0, 0, -drop), "z", lambda p, _a: p["turn"])]
+    N = [level("tool_hang", "Tool, hanging", base, H, 185), Node("tool_ring", "Tool, turning", "tool_hang", plus(H, 0, 0, -drop), "z", lambda p, _a: p["turn"])]
     return s, H, N, [put("digger_tools", "hanghead", (s, x), base, at), put("digger_tools", "link", (s, .20 * s), "tool_hang", H)]
+
+
+def round_it(H, s, r, low, high=.45) -> list:
+    """Points round what hangs from ``H``: none of them may get into the machine's tracks or frame."""
+    return [("tool_hang", plus(H, c * r * s, w * r * s, -q * s)) for q in np.linspace(high, low, 5) for c, w in ((1, 0), (-1, 0), (0, 1), (0, -1), (.7, .7), (.7, -.7), (-.7, .7), (-.7, -.7))]
 
 
 def d_rotator(v):
@@ -324,7 +329,7 @@ def r_auger(v, base, at):
     L = round(1.5 * s, 2)
     P = plus(at, 0, 0, -.26 * s)
     N[1] = Node("tool_ring", "Auger, turning", "tool_hang", P, "z", lambda p, _a: p["turn"])
-    return Rig([Move("turn", "Tool turned", -180.0, 180.0)], N, [*Q, put("digger_tools", "auger_drive", (s, r, L), "tool_hang", P), put("digger_tools", "auger", (s, r, L), "tool_ring", P)])
+    return Rig([Move("turn", "Tool turned", -180.0, 180.0)], N, [*Q, put("digger_tools", "auger_drive", (s, r, L), "tool_hang", P), put("digger_tools", "auger", (s, r, L), "tool_ring", P)], feels=round_it(at, s, r / s, 1.75))
 
 
 def d_magnet(v):
@@ -361,7 +366,7 @@ def r_magnet(v, base, at):
     d = dig_scale(v)
     s, at, N, Q = hanger(v, base, at, .28 * d)
     P = plus(at, 0, 0, -.28 * s)
-    return Rig([Move("turn", "Tool turned", -180.0, 180.0)], N, [*Q, put("digger_tools", "magnet", (s, .58 * s, .62 * s), "tool_ring", P)])
+    return Rig([Move("turn", "Tool turned", -180.0, 180.0)], N, [*Q, put("digger_tools", "magnet", (s, .58 * s, .62 * s), "tool_ring", P)], feels=round_it(at, s, .58, 1.06, .85))
 
 
 # ---- grabs that hang: a clamshell with two shells, an orange peel with five
@@ -461,7 +466,7 @@ def hung_grab(kind, n):
             Q.append(put("digger_tools", kind, (s, y, round(1.0 * s, 3) if kind == "clamshell" else n, v.wear), i, A))
             # seen from its own place, every one is the first
             rams.append(Ram(f"leaf_{k + 1}", f"Cylinder of shell {k + 1}", (spin, plus(A, .155 * s - y, 0, h - .09 * s)), (i, plus(A, .20 * s, 0, .10 * s)), .034 * s))
-        return Rig([Move("turn", "Tool turned", -180.0, 180.0), Move("open", "Tool opened", 0.0, 50.0, "°", 1.0, 0.0)], N, Q, rams)
+        return Rig([Move("turn", "Tool turned", -180.0, 180.0), Move("open", "Tool opened", 0.0, 50.0, "°", 1.0, 0.0)], N, Q, rams, feels=round_it(at, s, .55, 1.75))
     return rig
 
 

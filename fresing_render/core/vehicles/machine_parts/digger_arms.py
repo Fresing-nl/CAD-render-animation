@@ -67,12 +67,12 @@ def rig(v, base) -> Rig:
     h = .62 * s
     nodes = [Node("boom", "Boom", base, (x, y, z), "y", lambda p, at: p["raise"])]
     puts, last, x1 = [], "boom", x
-    w = round(n.get("boom_wide", .44 * s), 3)
+    w = round(n.get("boom_wide", .39 * s), 3)
     crook = .39 * B                                                   # the boom's highest point is this far on
     up = .16 * B if two else 1.347 * s - .5 * h
     at1 = lambda q: (x + q[0] * B / 5.7, z + q[1] * s)               # noqa: E731    a place of the one-piece boom
     r1, r2, r3 = .0775 * s, .0825 * s, .070 * s                       # half the barrels: the boom's, the stick's, the bucket's
-    yb = n.get("ram_side", w / 2 + .06 * s + r1 * 1.2)                # beside the boom, outside the plates that hold it
+    yb = n.get("ram_side", .28 * s + r1 * 1.2)                # beside the boom, outside the plates that hold it
     if two:
         f = .46 * B
         puts.append(Put("digger_boom", {"long": round(f, 3), "high": round(h, 3), "wide": w, "part": 0, "bend": round(up, 3)}, "boom", (x, y, z), "arm"))
@@ -131,10 +131,12 @@ def rig(v, base) -> Rig:
     tail = (x1 + STICK_EAR[0] * s, y, z + STICK_EAR[1] * s)
     rams.append(Ram("stick", "Stick cylinder", stick_foot, ("stick", tail), r2))
     rams.append(Ram("curl", "Bucket cylinder", ("stick", (x1 + CURL_RAM[0] * s, y, z + CURL_RAM[1] * s)), ("rocker", P(k["arm"])), r3))
-    lines = []
+    lines, deep = [], "boom_wide" in n
     for j, (q, a) in enumerate(((1, .15), (-1, .15), (1, .10), (-1, .10))[:4 if s > .8 and not two and not off else 2]):
         foot = ("boom", (x + .16 * B, y + q * w * .42, z + .066 * B + h * .42 + .06)) if two else ("boom", (*(c := at1((.47, .562))), )[0:1] + (y + q * a * s, c[1] + .022 * s))
-        lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", base, (base, (x - (.32 - .05 * (j > 1)) * s, y + q * a * s, z - .16 * s)), (-.12, 0, 1), foot, (-1, 0, -.75) if not two else (-1, 0, .1), .020 * max(s, .5), 1.05))
+        # (behind the boom's foot from the block between the plates; on a machine without them from the deck beside the foot)
+        start = (base, (x - (.32 - .05 * (j > 1)) * s, y + q * a * s, z - .16 * s)) if deep else (base, (x - .14 * s - min(.08, .4 * max(s - 1, 0)), y + q * (a - .05) * s, z + .24 * s + .11))
+        lines.append(hose(f"boom_hose_{j + 1}", "Hose to the boom", base, start, (-.12, 0, 1) if deep else (.4, 0, 1), foot, (-1, 0, .1) if two else (-1, 0, -.75) if deep else (-1, 0, .15), .020 * max(s, .5), 1.05))
         ya = (w / 2 + (.035 if j < 2 else .078) * s) if not off else ws / 2 + .10 * s
         lines.append(hose(f"stick_hose_{j + 1}", "Hose to the stick", last, (last, (x1 - (.62 if j < 2 else .54) * s, y + q * ya, z + (.155 if j < 2 else .10) * s)), (1, 0, .35), ("stick", (x1 + (.44 if j < 2 else .54) * s, y + q * (ws / 2 + (.045 if j < 2 else .085) * s), z + (.26 if j < 2 else .20) * s)), (-.25, 0, 1), (.0175 if j < 2 else .015) * max(s, .5), 1.10))
     moves = [MOVES[0], *([MOVES[1]] if two else []), *([MOVES[2]] if off else []), MOVES[3], MOVES[4]]
@@ -151,7 +153,7 @@ def rig(v, base) -> Rig:
 
 
 MOVES = (Move("raise", "Boom at", -45.0, 55.0, "°", 1.0, 38.0), Move("knee", "Front piece bent", -40.0, 0.0, "°", 1.0, -35.0), Move("offset", "Arm to the left", -30.0, 50.0, "°", 1.0),
-         Move("stick", "Stick bent", -157.0, -34.0, "°", 1.0, -136.0), Move("curl", "Bucket turned", -122.0, 45.0, "°", 1.0, -95.0))
+         Move("stick", "Stick bent", -157.0, -34.0, "°", 1.0, -136.0), Move("curl", "Bucket turned", -117.0, 45.0, "°", 1.0, -95.0))
 
 
 # --------------------------------------------------------------------------------------------- its shapes

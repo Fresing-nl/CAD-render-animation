@@ -89,8 +89,8 @@ def digging(v):
     if X.near():
         for a, c in zip(ys[:-1], ys[1:]):                             # between the teeth the edge is shrouded
             if c - a > .19 * s:
-                g = np.array([(-.085, -.018), (.030, .006), (.044, .022), (.030, .046), (-.085, .056), (-.085, .036), (.006, .036), (.006, .0), (-.085, .0)]) * s
-                out.append(X.slab("EDGE SHROUD", "castiron", g, SIDE, a + .062 * s, c - .062 * s, .004).moved(R, at))
+                g = np.array([(-.085, -.018), (.030, .006), (.044, .022), (.030, .046), (-.085, .056), (-.085, .036), (.006, .036), (.006, -.002), (-.085, -.002)]) * s
+                out.append(X.slab("EDGE SHROUD", "castiron", g, SIDE, a + .062 * s, c - .062 * s, .004 if X.K.close() else 0).moved(R, at))
         for q in BOTH:                                                # the side cutters, two bolts each
             c = rounded(np.array([(1.375, -.170), (1.215, -.275), (1.075, -.185), (1.120, -.030), (1.215, .080), (1.290, .040)]) * s, np.array([.02, .03, .03, .06, .03, .03]) * s, pick(5, 2, 1))
             out.append(X.slab("SIDE CUTTER", edge(wear), c, SIDE, *sorted((q * (h + .005 * s), q * (h + .035 * s))), .007 * s))
@@ -151,18 +151,22 @@ def hitch(v, s, k, a):
     o = rounded([(-.085 * s, -.050 * s), (-.030 * s, -.090 * s), (.06 * s, -.095 * s), (a - .11 * s, -.115 * s), (a + .02 * s, -.125 * s), (a + .050 * s, -.080 * s), (a - .050 * s, -.066 * s), (a - .066 * s, 0), (a - .050 * s, .066 * s), (a + .06 * s, .08 * s),
                  (a + .06 * s, .20 * s), (a - .02 * s, .30 * s), (a - .050 * s, k[1] - .055 * s), (a - .050 * s, k[1] + .055 * s), (a + .05 * s, k[1] + .066 * s), (a + .03 * s, k[1] + .115 * s), (k[0] + .02 * s, k[1] + .090 * s), (k[0] - .075 * s, k[1] + .045 * s), (k[0] - .080 * s, k[1] - .040 * s), (-.075 * s, .10 * s)],
                 np.array([.05, .05, .05, .05, .02, .02, .03, .05, .03, .02, .03, .05, .03, .03, .02, .03, .06, .05, .06, .10]) * s, pick(6, 3, 1))
-    out = [X.slab("HITCH SIDE", "blackpaint", o, SIDE, *sorted((q * (y - t), q * y)), .005 * s) for q in BOTH]
+    O, big = X.cross(o), 2 * s
+    eyes = max((O ^ X.cross([(-big, -big), (a - .105 * s, -big), (a - .105 * s, big), (-big, big)])).to_polygons(), key=len)      # beside the stick's and the link's bosses
+    jaws = max((O ^ X.cross([(.108 * s, -big), (big, -big), (big, big), (.108 * s, big)])).to_polygons(), key=len)              # between the tool's ears
+    out = [X.slab("HITCH SIDE", "blackpaint", p, SIDE, *sorted((q * b, q * (b + e))), .004 * s) for q in BOTH for p, b, e in ((eyes, y - .001, .030 * s), (jaws, y - t - .002 * s, t))]
     if not X.near():
         return Model(out + [rbox("HITCH BODY", "blackpaint", (.12 * s, 2 * y - .02 * s, .13 * s), (a - .145 * s, 0, .22 * s), 0, 0)])
     for q in BOTH:
         for c, r in (((0, 0), .082), (k, .072)):
-            prof = [(0, y - .001), (r * s, y - .001), (r * s, y + .008 * s), ((r - .006) * s, y + .013 * s), (0, y + .013 * s)]
+            w = y + .030 * s
+            prof = [(0, w - .002), (r * s, w - .002), (r * s, w + .008 * s), ((r - .006) * s, w + .013 * s), (0, w + .013 * s)]
             out.append(X.turned("HITCH BOSS", "blackpaint", prof if q > 0 else [(i, -j) for i, j in prof[::-1]], pick(40, 18, 6)).moved(t=(c[0], 0, c[1])))
-    out += X.pin("TOOL PIN", (0, 0, 0), y + .040 * s, .045 * s, 1, 150) + X.pin("TOOL PIN", (k[0], 0, k[1]), y + .040 * s, .040 * s, 1, 150)
+    out += X.pin("TOOL PIN", (0, 0, 0), y + .062 * s, .045 * s, 1, 150) + X.pin("TOOL PIN", (k[0], 0, k[1]), y + .062 * s, .040 * s, 1, 150)
     # the cast block between the sides, the cylinder that pushes the wedge under the tool's second pin
     b = rounded(np.array([(a - .215 * s, .130 * s), (a - .085 * s, .120 * s), (a - .070 * s, .250 * s), (a - .200 * s, .300 * s)]), .025 * s, pick(6, 3, 1))
     out.append(X.slab("HITCH BODY", "blackpaint", b, SIDE, -y + t - .003, y - t + .003, .006))
-    out.append(X.slab("HITCH FLOOR", "blackpaint", rounded(np.array([(-.02 * s, -.088 * s), (a - .10 * s, -.110 * s), (a - .10 * s, -.085 * s), (-.02 * s, -.063 * s)]), .004, 2), SIDE, -y + t - .002, y - t + .002, .003))
+    out.append(X.slab("HITCH FLOOR", "blackpaint", rounded(np.array([(.135 * s, -.098 * s), (a - .10 * s, -.110 * s), (a - .10 * s, -.085 * s), (.135 * s, -.073 * s)]), .004, 2), SIDE, -y + t - .002, y - t + .002, .003))
     z0, zt = .285 * s, k[1] - .100 * s
     out.append(X.turned("LOCK CYLINDER", "blackpaint", [(0, 0), (.048 * s, 0), (.048 * s, .035 * s), (.040 * s, .040 * s), (.040 * s, zt - z0), (0, zt - z0)], pick(24, 12, 5)).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (a - .135 * s, 0, z0)))
     w = rounded(np.array([(a - .165 * s, zt), (a + .030 * s, zt + .008 * s), (a + .020 * s, zt + .040 * s), (a - .165 * s, zt + .060 * s)]), .008 * s, 3)

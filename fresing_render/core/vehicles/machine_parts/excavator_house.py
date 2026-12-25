@@ -225,7 +225,7 @@ def right_front(f) -> list:
     out += grip(rounded([(x(-1.33), yo + .06), (x(-1.95), yo + .06), (x(-1.95), yi - .06), (x(-1.33), yi - .06)], .03, 4), z(2.103))
     out.append(X.turned("FILLER CAP", "blackpaint", [(0, 0), (.062, 0), (.062, .030), (.055, .040), (0, .040)], pick(28, 12, 5)).moved(K._turn((0, 0, 1)) @ np.array([[1, 0, 0], [0, 0, -1.0], [0, 1, 0]]), (x(-1.46), yo + .13, z(2.105))))
     for a, r in ((-2.18, .085), (-2.42, .060)):
-        out.append(X.revolve("OIL TANK LID", "body", [(0, .018), (r * .8, .018), (r * .86, .012), (r, .012), (r, 0), (0, 0)], pick(36, 14, 5), "z").moved(t=(x(a), c, z(2.163))))
+        out.append(X.revolve("OIL TANK LID", "body", [(0, 0), (r, 0), (r, .012), (r * .86, .012), (r * .8, .018), (0, .018)], pick(36, 14, 5), "z").moved(t=(x(a), c, z(2.163))))
         for t in range(6):
             out += few(X.screw((x(a) + r * .92 * math.cos(t * math.pi / 3), c + r * .92 * math.sin(t * math.pi / 3), z(2.175)), (0, 0, 1), .009, "zinc", washer=False))
     # the oil's level glass, its drain door
@@ -317,7 +317,7 @@ def diesel(v):
     if not X.near():
         return Model([X.slab("HOOD", "blackpaint", f.P([(-3.08, 2.2), (-4.08, 2.2), (-3.98, 2.55), (-3.24, 2.55)]), SIDE, y1, y0, 0), tube("EXHAUST", "blackpaint", [(x(-3.45), (y0 + y1) / 2, z(2.5)), (x(-3.5), (y0 + y1) / 2, z(2.88))], .055, 5)])
     c, h = (y0 + y1) / 2, (y0 - y1) / 2
-    top_, r = z(2.568), .075 * f.k
+    top_, r = z(2.585), .075 * f.k
 
     def at(q, d):
         """The hood's outline at the height ``q``, ``d`` inside it: steep for a hand's breadth, then leaning in."""
