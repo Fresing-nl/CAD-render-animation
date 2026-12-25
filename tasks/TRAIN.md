@@ -43,7 +43,7 @@ task 0807e · claude/optimistic-pasteur-sgz4aj · d908afb7df75ef471a49c5fa8c9dad
 
 ## On the train
 
-train 0.2.670 · train/0.2.670 · 6e0b130cea5a4e5a2bcd6ba539c1ae58b45511f3 · tasks 0859d, 0852g, 0866c, 0856b, 0860b, 0857e · started 25 Dec 04:34
+train 0.2.670 · train/0.2.670 · 6e0b130cea5a4e5a2bcd6ba539c1ae58b45511f3 · tasks 0859d, 0852g, 0866c, 0856b, 0860b, 0857e · started 25 Dec 04:34 · re-runs 1
 task 0859d · claude/gallant-lamport-jnn63w · 7bcda20abe885f204ae6ffc61918506524c2572c · run 51655360053 · no version · queued 24 Dec 21:38
 task 0852g · claude/intelligent-johnson-esfys5 · 35b3f1df5233eb6c270d4ab8d72088f4af4e4c96 · run 51659009566 · queued 24 Dec 21:46
 task 0866c · claude/stoic-dijkstra-6ia1tl · 5dbf8a0874e4e2521bae9e1ef908672335fe18e5 · run 51658619111 · queued 24 Dec 21:48
