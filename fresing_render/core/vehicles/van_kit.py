@@ -966,7 +966,7 @@ class Van:
             self.out.append(Part("JOINT BACK", "dark", V - N * .026, T, N))
         M = M - m3.Manifold.cube([40, 10, 10], True).translate([0, 0, floor - 5.0])
         big = m3.Manifold.cube([40, 10, 20], True).translate([0, 0, split + 10])
-        for q, mat in ((M - big, "trim"), (M ^ big, "headliner")):
+        for q, mat in ((M - big, "van_trim"), (M ^ big, "headliner")):
             V, T = C.surface(q)
             if len(T):
                 N = S.normals(V)
@@ -987,7 +987,7 @@ class Van:
         ys = np.linspace(-(h - .03), h - .03, 21)
         path = np.stack([dash - .10 * (ys / h) ** 2, ys, np.full(21, sill)], 1)
         sec = [(-.62, .02), (-.30, -.030), (-.05, -.045), (.05, -.035), (.075, .01), (.06, .10), (.02, .13), (.02, .33), (-.06, .46), (-.60, .46)]
-        out.append(self.kept(S, bar("DASHBOARD", "trim", path, sec, [-1.0, 0, 0], angle=34), .05))
+        out.append(self.kept(S, bar("DASHBOARD", "van_trim", path, sec, [-1.0, 0, 0], angle=34), .05))
         out += [soft_box("INSTRUMENTS", "dark", (.20, .42, .10), (dash + .03, sy, sill + .055), r=.045), rbox("INSTRUMENTS", "gloss", (.012, .30, .075), (dash - .072, sy, sill + .05), .008, 1),
                 rbox("INSTRUMENTS", "gloss", (.018, .26, .15), (dash - .075, 0, sill - .045), .008, 1), rbox("DASHBOARD LINE", "alu", (.006, .52, .010), (dash - .080, -.58, sill - .07), .002, 1)]
         for y in np.linspace(-(h - .10), h - .10, 5)[[0, 1, 3, 4]]:
@@ -1000,7 +1000,7 @@ class Van:
         zs = np.linspace(floor, B.top - .10, 16)
         yy = np.array([float(B.side(np.array([wall]), np.array([z]))[0]) for z in zs]) - .050
         o = np.concatenate([np.stack([yy, zs], 1), np.stack([-yy[::-1], zs[::-1]], 1)])
-        out.append(plate("BULKHEAD", "trim", o, FRONT, wall - .012, wall + .012, .003))
+        out.append(plate("BULKHEAD", "van_trim", o, FRONT, wall - .012, wall + .012, .003))
         for p in [p for p in out if p.name == "SEAT"]:                                          # the middle of cushion and back in a darker cloth, a little proud of the sides
             p.mat = "cloth"
             m, w = p.V.mean(0), np.ptp(p.V[:, 1])
@@ -1011,7 +1011,7 @@ class Van:
                     q = piece(p, p.T[on], p.node)
                     q.V, q.mat = q.V + q.N * .004, "seat"
                     out.append(q)
-        out += [rbox("BULKHEAD RIB", "trim", (.012, .05, 1.25), (wall + .016, y, floor + .75), .005, 1) for y in (-.6, -.2, .2, .6)]
+        out += [rbox("BULKHEAD RIB", "van_trim", (.012, .05, 1.25), (wall + .016, y, floor + .75), .005, 1) for y in (-.6, -.2, .2, .6)]
 
     # ------------------------------------------------------------------ below
     def under(self, s: Sheet, wb, z, track, arch, width, floor=.42, tail=None):

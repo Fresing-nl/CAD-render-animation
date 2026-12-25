@@ -193,7 +193,7 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     rear_lamps(s, v, lamp, lamp_side, t)
     door = np.asarray(REAR_DOOR[q.high], float)
     if glazed:
-        s.pane("REAR GLASS", "backs", REAR_GLASS + [0, 0], band=.045, back=.006, gap=.007, mat="glass", dots=((.006, .0032), (.015, .0022)))
+        s.pane("REAR GLASS", "backs", REAR_GLASS + [0, 0], band=.045, back=.006, gap=.007, mat="pane", dots=((.006, .0032), (.015, .0022)))
     s.sunk("PLATE BOWL", s.by("back", rounded([(.085, .525), (.665, .525), (.665, .760), (.085, .760)], .03, 4)), .030, "body", "body", (1, 0, 0), .97, gap=.002, r=.006, hole=False)
     s.panel("REAR DOOR", "backs", rounded(door, [.004, .03, .02, 0, 0, 0, 0, 0, 0, .02, .03, .03, 0, .004], 4), gap=.0065, r=.0045, depth=.030)
     s.cut("REAR BUMPER", Cut(cutter(np.array([(-1.3, .1), (1.3, .1), (1.3, .744), (.826, .744), (.826, .488), (-.826, .488), (-.826, .744), (-1.3, .744)]), FRONT, f.rear - .4, t + .335)),

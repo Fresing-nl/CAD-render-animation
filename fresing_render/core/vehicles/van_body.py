@@ -306,7 +306,7 @@ def arches(S, b: Body, trim=0.0, mat="black", lift=.009, xs=None):
             S.cut("ARCH TRIM", both(arch_line(x, b.az, b.arch + trim), *SIDES), mat, gap=.002, r=.004, depth=.02, lift=lift)
 
 
-def pane(S, name, outline, frame, w0, w1, edge=.035, two=True, lift=-.003, mat="glass"):
+def pane(S, name, outline, frame, w0, w1, edge=.035, two=True, lift=-.003, mat="pane"):
     """Glass with a black printed rim ``edge`` wide. ``two``: the same on the other side."""
     mk = (both2(outline, w0, w1) if frame is FRONT else both(outline, frame, w0, w1)) if two else cutter(outline, frame, w0, w1)
     inner = inset_loop(outline, edge)
@@ -519,7 +519,7 @@ def inside(S, b: Body, cab_back, floor, dash, seats, wheel, roof, liner=1.62):
         M = M - w
     out = []
     cut = cutter(rect(-9, liner, 9, 9, 0), SIDE, -2, 2)(0)
-    for piece_, mat in ((M ^ cut, "headliner"), (M - cut, "trim")):
+    for piece_, mat in ((M ^ cut, "headliner"), (M - cut, "van_trim")):
         V, T = C.surface(piece_)
         if len(T):
             N = S.normals(V)
@@ -552,8 +552,8 @@ def dashboard(b, dash, wheel):
         V = V.copy()
         V[:, 0] += .10 * (1 - (V[:, 1] / y) ** 2) * (V[:, 0] > 0)
         return V
-    out.append(rbox("DASHBOARD", "trim", (d, 2 * y, .16), (x + d / 2 - .07, 0, z - .08), .05, 3, taper=bend))
-    out.append(rbox("DASHBOARD", "trim", (d * .55, 2 * y * .98, .26), (x + d / 2 - .07, 0, z - .27), .05, 3))
+    out.append(rbox("DASHBOARD", "van_trim", (d, 2 * y, .16), (x + d / 2 - .07, 0, z - .08), .05, 3, taper=bend))
+    out.append(rbox("DASHBOARD", "van_trim", (d * .55, 2 * y * .98, .26), (x + d / 2 - .07, 0, z - .27), .05, 3))
     out.append(rbox("INSTRUMENTS", "dark", (.20, .40, .11), (x + .10, wheel[1], z + .035), .04, 2))
     out.append(rbox("INSTRUMENTS", "gloss", (.03, .27, .16), (x + .02, 0, z + .01), .012, 2))
     out.append(rbox("CONSOLE", "dark", (.16, .30, .30), (x + .06, 0, z - .26), .04, 2))
