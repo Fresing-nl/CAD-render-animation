@@ -12,7 +12,7 @@ goes in or nothing does; one **Ctrl+Z** takes it all back.
 
 - At **0 seconds** it becomes the scene the film **starts from**.
 - A scene in a pose you never saved: the app saves that pose, named after the scene.
-- **A film has only one paint scheme, one light and background, one date and place.** When the scene has others, the
+- **A film has only one paint scheme, one light and background, one sea state, one date and place.** When the scene has others, the
   list names what stayed out. Want it anyway? Start the film from that scene.
 
 **Visibility sets** – from that moment the film shows what the set shows, with as few **Hide** and **Show** steps as
