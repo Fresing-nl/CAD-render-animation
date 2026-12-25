@@ -55,7 +55,8 @@ the sheets, so that nothing folded is wider than the truck.
 
 **To know**
 - **0883j's five sizes look a little different:** linkage and booms were made slimmer and longer along the truck, so that the large ones fold within 2.55 m.
-- 150 tm needs five axles and goes at the rear; behind a building-site cab the front axles would carry too much, and the app says so. A timber crane with its high seat cannot lie over the bed of a high truck (4.14 m); with remote control it can.
+- 150 tm needs five axles and goes at the rear; behind a building-site cab the front axles would carry too much, and the app says so. The 12 tm timber crane can lie over the bed on most trucks, not on
+  the high building-site one, the 17 tm one hardly anywhere: over 4.00 m high, and the app says so.
 - **Pickups are not there yet** (0836e2). **The crane inside a van cannot be shown at work yet:** today's plain vans have no doors that open (0887b – d); for the page the doors were left out of the picture.
 - Only the loader crane has a working crane of the app behind it; the others answer "this kind of crane is only for the picture, there is no working one yet".
 - Not looked at: a crane against a tail lift, a drawbar or a bull bar beside it.

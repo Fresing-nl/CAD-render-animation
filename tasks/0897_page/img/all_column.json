@@ -1,0 +1,196 @@
+{
+ "label": "Column crane with a winch",
+ "rows": [
+  {
+   "choice": "Where it stands",
+   "options": [
+    {
+     "name": "Rear corner, right",
+     "at": 0,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Rear corner, left",
+     "at": 1,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Front corner, right",
+     "at": 2,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Front corner, left",
+     "at": 3,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Lifts",
+   "options": [
+    {
+     "name": "500 kg",
+     "at": 4,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "150 kg",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "250 kg",
+     "at": 6,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "1,000 kg",
+     "at": 7,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Winch",
+   "options": [
+    {
+     "name": "Worked by hand",
+     "at": 4,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Electric",
+     "at": 8,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Stands",
+   "options": [
+    {
+     "name": "Folded, the arm along the post",
+     "at": 4,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "The arm over the bed",
+     "at": 9,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "At work",
+     "at": 10,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: turned from the rear, + to the right (behind the cab up to 105\u00b0)",
+   "options": [
+    {
+     "name": "-180",
+     "at": 11,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "0",
+     "at": 12,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "180",
+     "at": 11,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: reach",
+   "options": [
+    {
+     "name": "0.6",
+     "at": 13,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "1.2",
+     "at": 14,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "1.8",
+     "at": 15,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: the arm's slope",
+   "options": [
+    {
+     "name": "0",
+     "at": 16,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "30",
+     "at": 17,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "60",
+     "at": 18,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: hook above the road",
+   "options": [
+    {
+     "name": "0",
+     "at": 19,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "1.5",
+     "at": 20,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "3",
+     "at": 21,
+     "why": "",
+     "usual": false
+    }
+   ]
+  }
+ ],
+ "count": 22
+}

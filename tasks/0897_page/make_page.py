@@ -71,9 +71,9 @@ def all_of(kind):
     """Every option of every choice of one kind: small pictures out of one sheet."""
     d = json.load(open(os.path.join(HERE, "img", f"all_{kind}.json"), encoding="utf-8"))
     rows_high = -(-d["count"] // 5)
-    out, shown = [], {}
+    out = []
     for r in d["rows"]:
-        cells = []
+        cells, shown = [], {}
         for o in r["options"]:
             at = o["at"]
             if at is None:

@@ -47,7 +47,7 @@ shot("van_door_in", inside(), RED, "close", (172, 1.8, 5.6, .3, -.1, 1.5))
 shot("van_door_work", inside(crane_pose="work"), RED, "close", (206, 1.8, 8.0, 0, -.4, 1.5))
 # --- one truck, five sizes
 for i, s in enumerate(("xs", "t14", "t25", "t45", "xl")):
-    shot("size_" + s, flat(crane="loader", crane_size=s), (RED, BLUE, WHITE, GREEN, YELLOW)[i], "close", (134, 4.4, 11.5, -1.5, 0, 1.95))
+    shot("size_" + s, flat(crane="loader", crane_size=s), (RED, BLUE, WHITE, GREEN, YELLOW)[i], "close", (140, 5.6, 9.5, -.9, 0, 2.0))
 shot("size_t150", flat("10x4", crane="loader", crane_size="t150", crane_at="rear"), ORANGE, "close", (150, 2.0, 17, 2.6, 0, 1.9))
 shot("size_t150_work", flat("10x4", crane="loader", crane_size="t150", crane_at="rear", crane_pose="work", crane_jib="jib"), ORANGE, "close", (112, 2.0, 38, -6, 3, 7.5))
 # --- the other kinds
@@ -56,7 +56,7 @@ shot("timber_work", flat("6x4", crane="timber", crane_pose="work"), GREEN, "clos
 shot("stiff", flat("6x4", crane="stiff"), YELLOW, "close", (130, 1.9, 13.5, -2.2, 0, 1.9))
 shot("stiff_work", flat("6x4", crane="stiff", crane_pose="work"), YELLOW, "close", (112, 2.0, 24, -4, 2, 4.6))
 shot("brick", flat("8x4", crane="brick", crane_along=2.0), RED, "close", (128, 2.2, 14, -1.4, 0, 1.9))
-shot("brick_work", flat("8x4", crane="brick", crane_along=4.0, crane_pose="work", crane_pair="front"), RED, "close", (66, 2.2, 23, 0, 1, 2.6))
+shot("brick_work", flat("8x4", crane="brick", crane_along=4.0, crane_pose="work", crane_pair="front"), RED, "close", (108, 2.2, 23, .4, 1, 2.8))
 shot("demount", flat("4x2", "town", crane="demount"), BLUE, "close", (150, 1.8, 12.5, 1.6, 0, 1.5))
 shot("demount_work", flat("4x2", "town", crane="demount", crane_pose="work", crane_tool="fork"), BLUE, "close", (104, 1.8, 21, .8, 1, 2.6))
 shot("demount_off", flat("4x2", "town", crane="demount", crane_mount="off"), BLUE, "close", (160, 1.5, 7.5, .9, 0, .95))
@@ -239,7 +239,7 @@ def base_of(kind):
         return inside()
     if kind in ("folding", "column"):
         return van(crane=kind)
-    return flat("10x4" if kind == "loader" else "8x4", crane=kind, **({"crane_along": 2.0} if kind == "brick" else {}))
+    return flat("10x4" if kind == "loader" else "6x2" if kind == "timber" else "8x4", "long_round" if kind == "timber" else "site", crane=kind, **({"crane_along": 2.0} if kind == "brick" else {}))
 
 
 def asked(M, f):

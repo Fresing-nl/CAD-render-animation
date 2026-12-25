@@ -1,0 +1,149 @@
+{
+ "label": "Small crane beside a door",
+ "rows": [
+  {
+   "choice": "Where it stands",
+   "options": [
+    {
+     "name": "Beside the rear doors",
+     "at": 0,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Beside the sliding door",
+     "at": 0,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Lifts",
+   "options": [
+    {
+     "name": "250 kg",
+     "at": 0,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "150 kg",
+     "at": 1,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "500 kg",
+     "at": 2,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Winch",
+   "options": [
+    {
+     "name": "Worked by hand",
+     "at": 0,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Electric",
+     "at": 3,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Stands",
+   "options": [
+    {
+     "name": "Folded, the arm along the post",
+     "at": 0,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "At work, out of the door",
+     "at": 4,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: turned from the rear, + to the right",
+   "options": [
+    {
+     "name": "-120",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "0",
+     "at": 4,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "120",
+     "at": 6,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: reach",
+   "options": [
+    {
+     "name": "0.6",
+     "at": 7,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "1.1",
+     "at": 8,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "1.6",
+     "at": 9,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: hook above the road",
+   "options": [
+    {
+     "name": "0",
+     "at": 10,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "1",
+     "at": 11,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "2",
+     "at": 12,
+     "why": "",
+     "usual": false
+    }
+   ]
+  }
+ ],
+ "count": 13
+}

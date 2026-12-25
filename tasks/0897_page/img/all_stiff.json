@@ -1,0 +1,247 @@
+{
+ "label": "Telescopic crane, stiff boom",
+ "rows": [
+  {
+   "choice": "Where it stands",
+   "options": [
+    {
+     "name": "Behind the cab",
+     "at": 0,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "At the rear",
+     "at": 1,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Size",
+   "options": [
+    {
+     "name": "10 tm",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "13 tm",
+     "at": 3,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "25 tm",
+     "at": 4,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Sections pushed out",
+   "options": [
+    {
+     "name": "2",
+     "at": 2,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "4",
+     "at": 5,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "5",
+     "at": 6,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Worked from",
+   "options": [
+    {
+     "name": "Levers beside it",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Remote control",
+     "at": 7,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "High seat",
+     "at": 8,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Legs for the road",
+   "options": [
+    {
+     "name": "Swing up",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Do not swing up",
+     "at": 9,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Second pair of legs",
+   "options": [
+    {
+     "name": "None",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "Under the rear end",
+     "at": 10,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Before the bumper",
+     "at": 11,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Stands",
+   "options": [
+    {
+     "name": "Lying over the bed for the road",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "At work",
+     "at": 12,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "Support legs",
+   "options": [
+    {
+     "name": "As it stands",
+     "at": 2,
+     "why": "",
+     "usual": true
+    },
+    {
+     "name": "In, swung up",
+     "at": 2,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Out, above the road",
+     "at": 13,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "Down on plates",
+     "at": 14,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: turned from the rear, + to the right (behind the cab up to 105\u00b0)",
+   "options": [
+    {
+     "name": "-180",
+     "at": 15,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "0",
+     "at": 16,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "180",
+     "at": 17,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: reach",
+   "options": [
+    {
+     "name": "3",
+     "at": 18,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "10.5",
+     "at": 19,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "18",
+     "at": 20,
+     "why": "",
+     "usual": false
+    }
+   ]
+  },
+  {
+   "choice": "At work: hook above the road",
+   "options": [
+    {
+     "name": "0",
+     "at": 21,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "7",
+     "at": 22,
+     "why": "",
+     "usual": false
+    },
+    {
+     "name": "14",
+     "at": 23,
+     "why": "",
+     "usual": false
+    }
+   ]
+  }
+ ],
+ "count": 24
+}
