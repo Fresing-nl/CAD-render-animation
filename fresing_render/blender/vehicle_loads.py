@@ -277,7 +277,7 @@ def put_on(scene, root, offer=None, trailer=None, truck: bool | None = None, tur
     A[:3, 3] = -got.lo[0], -(got.lo[1] + got.hi[1]) / 2, -got.lo[2]
     if turned:
         x0 = _place(lay, _Mirror(got))
-        A = np.diag((-1.0, -1.0, 1.0, 1.0)) @ A
+        A = np.diag([-1, -1, 1, 1]) @ A
         A[0, 3] += got.size[0]
     A[0, 3] += x0
     A[2, 3] += z
@@ -340,7 +340,7 @@ def _add_truck(scene, trailer, truck, sp, T, head) -> None:
     rows = V.spec.train({**truck, "trailer": sp})
     x = rows[1][1] if len(rows) > 1 else 0.0                          # (the trailer's own 0 in the truck's coordinates)
     alone = {k: v for k, v in truck.items() if k != "trailer"}
-    at = (T @ np.array((-x, 0, 0, 1.0)))[:3]
+    at = (T @ np.array([-x, 0, 0, 1]))[:3]
     trailer[TRUCK] = vehicles.add(scene, alone, at=tuple(float(c) for c in at), heading=head)
 
 
