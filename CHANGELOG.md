@@ -5,6 +5,147 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.669 – 25 Dec 2026 – Parts you can resize (task 0859b)
+
+- **2 Structure > Parts library**: put beams, bolts, pipes, wheels, gears, bearings, motors, belts and more on your machine. **Add a part…** opens the Assets window on its new tab **Parts**; double-click a picture and the part hangs on your mouse.
+- Click a face, a shaft or a hole: a bolt takes the hole's size and length, a wheel the shaft's size, and it turns with the shaft. **L** draws a beam or a pipe from point to point, with a bend at the third point. Type a size at any moment: "HEB 200", "M16 x 60", "DN 100".
+- Change it later: type its size in its box, pull a **green arrow** in the 3D view, or change one number under **All sizes**. A size that does not exist becomes the nearest one, and the app says so; **Make it … anyway** makes what you typed.
+- **Make it turn** gives a wheel, gears, a belt or a chain its joints in one click. **Let go** frees a part from what it stands on.
+
+## 0.2.668 – 24 Dec 2026 – Roof steel, decks and loose walls that fit (0834e) · An orbit made a curve stays round (0854d) · The side panel follows at once on big models (0875a) · Folders are found at once (0876b)
+
+### Roof steel, decks and loose walls that fit (task 0834e)
+
+- **Workshop, roof steel**: trusses, rafters and purlins stay inside an L, T or U shaped room; at an inner corner a beam
+  (and a column, when the room has columns) carries the steel that ends there.
+- **Workshop, what stands in the way**: steel in front of a tall door, a deck through a deck, a wall, an inner room or a
+  door, and a stair through a deck are now named in the workshop window – with both names and the height that stays free.
+  Everything is still built.
+- **Workshop, stairs**: no flight between two landings rises over 3 m, whatever the deck's height.
+- **Move a building**: loose walls at its corners take their doors and windows along.
+
+### An orbit made a curve stays round (task 0854d)
+
+- **6 Animation**, a camera step that goes round in an arc (an **Orbit**, a ride on a swinging boom) > **Make it a
+  curve**: the curve now stays round, within 0.2 % of the camera's distance (it was up to a few percent off, so the
+  machine grew and shrank a little on the way). It has a point every 30°, and both ends leave the way the arc goes.
+- A curve you made before stays exactly as it was.
+- A copied Fly a path step keeps the zoom and the roll of its points.
+
+### The side panel follows at once on big models (task 0875a)
+
+- **6 Animation on a big model**: the panel is drawn at once again, and adding, moving or removing a step no longer
+  waits for a search through every part of the project.
+- **5 Scene & Render > Web 3D model**, **4 Motion > Joints**, **2 Structure > Place**, the work lights and the fields of
+  a vehicle's axles: the same – they no longer look through the whole model each time the panel is drawn.
+- Nothing looks different and no button does anything else.
+- **PC check (stress)** has a new line, "the panels' lists and what they show", that times this on your PC.
+
+### Folders are found at once (task 0876b)
+
+- A folder that was looked for on a slow PC could read as "not known yet" although the answer was already there. Fixed.
+
+## 0.2.667 – 24 Dec 2026 – Big woods stay quick (0819) · Drive it yourself (0846d) · The ground stays under the wheels, the quay stays where it is (0866b)
+
+### Big woods stay quick (task 0819)
+
+- **Surroundings maker, Outdoor**: a big site with very many trees and bushes (wider than 500 m, more than about 60,000
+  plants) turns much faster in the 3D view, and a picture of a very large wood needs much less memory. Far away a few trees stand for
+  many, each a little wider: the wood looks the same up to the horizon. It switches itself on; there is nothing to set.
+- Woods in a picture no longer stop 2 km from the camera: they go on to the edge of the ground.
+- Clicking on a machine in front of a big wood is quicker too.
+- A small site looks and works exactly as before, and nothing of this is stored in your project.
+- The PC check **Heavy** has a new line: a million plants, walked through and rendered.
+
+### Drive it yourself (task 0846d)
+
+- **4 Motion > Drive along a path > Drive it yourself…**: drive a machine, a vehicle or a prop with the arrow keys; the view goes
+  with it, from behind or from above (C). Space stops, Shift is slow, Backspace takes the last 5 seconds back, Enter keeps the
+  drive, Esc throws it away. The keys stand on the screen.
+- A drive you kept plays exactly as you drove it, with the machine leaning on the ground as it did.
+- **Takes**: drive it as often as you like and pick the best one from the list. **Drive again from here…** (right click on the line)
+  drives only a stretch again.
+- **Boom, forks, doors while it drives**: press the number of a lead motion, then hold R or F. The film moves it at the same moments.
+- A very big machine is drawn simpler while you drive, so the view stays quick.
+
+### The ground stays under the wheels, the quay stays where it is (task 0866b)
+
+- **5 Scene & Render > Background & surroundings**: drive a car or truck and then pick a background: the ground now touches
+  the tyres. Before, there was 8 to 22 cm of air under them on the Quayside, the Sky and in the halls. The same for a
+  turned drum or a boom at an angle.
+- A background that stands stays where it is: changing **Things around**, **Detail** or another setting no longer moves the
+  quay along with a vehicle that drove away. **Fit surroundings to the model** (under **More**) moves it, or picking the
+  background again.
+- An older project opens as you left it. If it has a gap under the tyres, click **Fit surroundings to the model** once.
+
+## 0.2.666 – 24 Dec 2026 – The real sun for a place and a date (0863e) · A model for your 3D printer that moves (0871)
+
+### The real sun for a place and a date (task 0863e)
+
+- **5 Scene & Render > Background & surroundings** (Sky, Open sea, Vessel deck, Quayside): tick **Real sun for this place**,
+  paste a map link or type the coordinates, set a date and a time – the sun gets its real height, side, colour and
+  strength. The panel says where it stands, when it rises and sets, and when it is dusk or night.
+- Summer time goes by itself; the time zone follows from the place and can be changed under **Clock and north**.
+- A **north arrow** lies on the ground beside the machine: press on its N and drag, and the sun turns along.
+- **Time runs in the film**: from 14:00 until 18:00, or into the night.
+- Unticked, everything is as before. Nothing goes over the network: a pasted link is only read, not opened.
+
+### A model for your 3D printer that moves (task 0871)
+
+- **File > Model for 3D printing…** makes a scale model of the machine that is shown: closed pieces that fit your printer, as
+  3MF (with names and colours) and STL, and a PDF picture sheet with every piece, what to buy and how it goes together.
+- **The printed model moves**: every joint works with its limits as stops – track sets tilt, booms go up and down, a crane
+  slews, lifts and bends, a hook hangs on a thread. Pins: M2 screws, a piece of filament, 2 mm rod, or printed in place.
+- Pick a scale or a length: the window says what gets thicker, what falls away and which joint is too small before anything
+  is made.
+- **Gap test** comes with it: a small print that tells which gap your printer needs. Print it first.
+- Optional base plate with name, scale and logo, also as uneven ground with a trench.
+- New in the user guide: "Print your machine". New in the test tour: a tracked machine with ten joints.
+
+## 0.2.665 – 24 Dec 2026 – Shackles, hooks, links and eye bolts look like the real thing (0825a) · The camera under water (0841) · Closed rings: you move one joint, the app works out the others (0857f)
+
+### Shackles, hooks, links and eye bolts look like the real thing (task 0825a)
+
+- **8 Lifting plan > Rigging**: shackles have a smooth forged bow, a bolt with nut and split pin (or a screw pin with its eye);
+  sling hooks are forged, thinner to the tip, with a real latch; links, swivels, eye bolts (sizes of DIN 580), lift points
+  and padeyes with their welds are drawn as they are built. The gear pictures are made again by themselves.
+- A **box load** gets a lug welded under each shackle: the shackle no longer stands half in the box. The box hangs a few
+  centimetres lower for it; the leg lengths, angles and forces stay the same. A load that hangs from before is marked out
+  of date: press **Hang on the hook** once more.
+- The hooks on the ready-made chain sets have the size that belongs to their chain (they were too small).
+
+### The camera under water (task 0841)
+
+- **Put a camera under the surface and you see the sea from inside** – nothing to switch on: the water in the ocean
+  type's colour, the surface from below with the bright window overhead, the hull mirrored in it, less light the deeper
+  you go, small bits floating. A camera above the water sees the sea exactly as before, and costs no extra time.
+- **Look under water:** six styles for different films – As the ocean type, Clear, Deep blue, Bright turquoise, Murky green
+  and Plain (for explaining how something works).
+- **Ten sliders to make it yours** (Adjust the look under water): See further, Brightness, Contrast, Green – blue, Colour
+  strength, Dark at depth, Glow of the sun, Sunbeams, Dancing light, Floating bits. One button puts them back.
+- A saved scene keeps its look and its sliders, so one film can use several.
+- **Sunbeams** stop where a hull keeps the sun off, and hardly add to the render time.
+- **Through the surface in one shot:** a film's camera may sink into the water or come up; half in, half out shows both.
+- **Water clarity** says in words how far you can still make out a hull.
+- The foam round the hull lets light through, seen from below.
+- A picture under water takes about twice as long as the same view did before (measured: 1.6 to 2.1 times).
+
+### Closed rings: you move one joint, the app works out the others (task 0857f)
+
+- **4 Motion > Closed rings** (new): parts that hold each other in a ring – a lever, a rod, the arm it pushes, the slot the arm's foot
+  runs in – now move together. Give each part its joint as always, then press **These two stay together here** and click a pin and
+  its hole, a ball and its socket, or a roller and its slot; a rod with ball ends closes a ring with one button. It works in any
+  direction, also with more than one joint of your own (a platform on rods, a steering, a swashplate).
+- The panel says for every joint **who moves it: you or the app**. Press **the app** to take a joint yourself; another one is then
+  worked out instead.
+- **What does not fit is said:** too much, too loose, or out of reach – with the rod's name and how many millimetres it would have to
+  be longer or shorter. The ring then stays where it could still reach.
+- **Build animation** works the ring out for the whole film, also between the frames when it goes fast. Poses, saved scenes, lead
+  motions, Review and the clash check move it too. On the 3D page the film is exact; before the export the app says when a slider
+  is only nearly right.
+- Copies, **Use this set-up on…** and a **new revision of the model** take the ring along; a ball or pin that moved in the new
+  revision is named, with the millimetres.
+
 ## 0.2.664 – 24 Dec 2026 – Vehicles made in code: the kit (0836b) · Vehicles ride on their springs (0847c) · Ready-made camera moves (0854b) · Wires, cables and hoses in their place on the 3D page of a moving ship (0866a)
 
 ### Vehicles made in code: the kit (task 0836b)

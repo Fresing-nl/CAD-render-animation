@@ -616,6 +616,7 @@ def _with_pile(scene, into=30.0):
     foot = (WATER - 30.0) - into
     _pile(scene, foot, WATER + 8.0)
     s.water_level = WATER - foot                                      # the water 4 m up, the pile's foot the lowest
+    surroundings.ensure(scene, s, replace=True)                       # (task 0866b: 'Fit surroundings to the model')
     return WATER, WATER - 30.0, foot
 
 

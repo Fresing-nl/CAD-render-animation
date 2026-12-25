@@ -102,7 +102,7 @@ yet); that job run again: green on the third go · **Model · effort:** Opus · 
 
 # 0862c – The look: foam, ripples, spray (brief 24 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **starts from 0862b's finished branch**: if `main` does not have 0862b yet, merge `claude/jolly-ride-zmcm7u` into yours first; queue only when 0862b is on `main` · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **starts from 0862b's finished branch**: if `main` does not have 0862b yet, merge `claude/jolly-ride-zmcm7u` into yours first; queue only when 0862b is on `main` (the owner said OK to its clip, 24 Dec). Its session merges `main` into it right now: `git fetch` it again before you merge it, and once more before your `[full run]`. · **Branch:** the session's
 **Area:** `blender/moving_water_look.py`, `moving_water.LAYERS` (more rows), tests, one row in `ui_moving_water.py`, tour, PC check, guide. **Not:** `core/moving_water.py` beyond a fault found, the river's own material (0850a), the sea (0874)
 
 `tasks/0862/APP-API.md` section 3 names the layers and the call that makes Blender slow. Today foam is a plain white and the water between is the river's.

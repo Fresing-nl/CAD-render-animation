@@ -368,7 +368,7 @@ def parts(scene, it, load) -> Parts:
     by_node = {p.node: p for p in load.points if p.node and p.obj is not None}
     point = {}
     for nid, p in by_node.items():
-        w = RG.point_world(p)
+        w = RG.pin_world(load, p)
         point[nid] = ((inv @ np.r_[w, 1.0])[:3], p.name)
     cog = ML._rest_cog(load)
     all_ends = {e["id"] for e in g.ends() if e.get("kind") == "lift_point"}
@@ -542,28 +542,14 @@ def draw_spreaders(scene, it) -> list:
     from mathutils import Matrix
 
     from ..core import lifting_shapes as S
-    from . import lifting_rig as RG
+    from . import gear_looks
     tag = _tag()
     for b, (M, d) in enumerate(zip(p.rest, p.nodes), 1):
         wll = d.get("wll")
         m = S.spreader(d["bottom"], float(wll) if isinstance(wll, (int, float)) and wll > 0 else 5.0, d.get("top"))
         name = SPREADER + it.name + (f" {b}" if b > 1 else "")
-        me = bpy.data.meshes.new(name)
-        v = np.asarray(m.verts, np.float32)
-        t = np.asarray(m.tris, np.int32)
-        me.vertices.add(len(v))
-        me.vertices.foreach_set("co", v.ravel())
-        me.loops.add(len(t) * 3)
-        me.loops.foreach_set("vertex_index", t.ravel())
-        me.polygons.add(len(t))
-        me.polygons.foreach_set("loop_start", np.arange(0, len(t) * 3, 3, dtype=np.int32))
-        me.update()
-        me.validate()
-        ob = bpy.data.objects.new(name, me)
+        ob = bpy.data.objects.new(name, gear_looks.mesh(name, m, np.eye(4), "spreader"))
         scene.collection.objects.link(ob)
-        mat = RG._mat("spreader")
-        if mat is not None:
-            ob.data.materials.append(mat)
         ob.matrix_world = Matrix([list(r) for r in M])
         ob[tag] = it.uid
         ob[BODY] = b
@@ -578,7 +564,7 @@ def web_objects(scene) -> list:
     """The spreaders drawn for the multi-crane lifts (each rides on the hang empty of its body), and what hangs in the
     hooks (task 0813; the legs go along as lines, ``web3d_rope``)."""
     from . import lifting_multi_gear as MG
-    return [ob for ob in scene.objects if ob.type == "MESH" and (ob.get(BODY) or ob.get(MG.KEY) == "link")]
+    return [ob for ob in scene.objects if ob.type == "MESH" and (ob.get(BODY) or ob.get(MG.KEY) in ("link", "lug"))]
 
 
 def web_left_out(scene) -> list:

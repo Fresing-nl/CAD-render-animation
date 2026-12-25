@@ -1159,6 +1159,75 @@ def lifting_in_hook(ctx):
     return "; ".join(said)
 
 
+@line("lifting.gear_real", "Lifting plan: shackles, hooks, links and eye bolts as they are built", "0.2.665",
+      what="Task 0825a: the smallest and the largest shackle, hook, master link, swivel, eye bolt, lift point and padeye made "
+           "close and far (closed shapes, few triangles far away); a box load on two chains: a lug welded on the box under "
+           "each shackle, the shackle's pin in its hole; a picture of one shackle from close by", order=2626)
+def lifting_gear_real(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import cameras, gear_lug, lifting, render
+    from ...blender import lifting_rig as RG
+    from ...core import gear_hardware as HW
+    from ...core import lifting_gear as GR
+
+    def shackle(wll, lv):
+        n = GR.shackle_numbers(wll)
+        return HW.shackle(*(n[k] / 1000.0 for k in ("pin", "inside_width", "inside_length", "bow")), lv=lv)
+    kinds = {"shackle": (shackle, 2.0, 150.0), "hook": (lambda s, lv: HW.hook(s, lv=lv), 0.022, 0.12),
+             "master link": (lambda d, lv: HW.master_link(d, 10 * d, 5.6 * d, lv), 0.010, 0.080),
+             "swivel": (HW.swivel, 1.0, 50.0), "eye bolt": (HW.eye_bolt, 0.008, 0.064),
+             "lift point": (HW.swivel_point, 0.008, 0.064), "padeye": (lambda w, lv: HW.padeye(w, True, lv), 1.0, 100.0)}
+    most = 0
+    for name, (make, *sizes) in kinds.items():
+        for s in sizes:
+            near, far = make(s, HW.NEAR), make(s, HW.FAR)
+            for m in (near, far):
+                t = m.tris
+                e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+                key = e[:, 0] * len(m.verts) + e[:, 1]
+                _check(np.isfinite(m.verts).all() and len(np.unique(key)) == len(key)
+                       and np.isin(e[:, 1] * len(m.verts) + e[:, 0], key).all(), f"{name} {s:g}: not a closed shape")
+            _check(far.triangles < 0.4 * near.triangles, f"{name} {s:g}: {far.triangles} triangles far, {near.triangles} near")
+            most = max(most, near.triangles)
+
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-40"), (0.0, 40.0, 0.0), 0.0)
+    lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (3.0, 2.0, 1.2), 6.0, location=(6.0, 40.0, 0.0), name="Box with lugs")
+    lifting._update()
+    for a in (-1.3, 1.3):
+        RG.add_point(scene, ld, ld.box, (6.0 + a, 40.0, 1.2))
+    ld.leg_length = 3.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, a.reason)
+    RG.hang(scene, c, ld)
+    bpy.context.view_layer.update()
+    said = RG.check_hang(scene, c, ld)
+    up = [float(np.linalg.norm(gear_lug.rise(ld, p))) for p in ld.points]
+    _check(min(up) > 0.01, "a lift point on the box has no lug under its shackle")
+    for r in ld.rig_objects:
+        if r.obj is not None and r.obj.name.startswith(RG.SHACKLE):
+            _check(RG._mat("spreader") in list(r.obj.data.materials),
+                   f"{r.obj.name}: drawn without its lug")
+    at = Vector(RG.pin_world(ld, ld.points[1]))
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check shackle")
+    pos, target = at + Vector((0.42, -0.62, 0.34)), at + Vector((0.0, 0.0, 0.05))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_gear_real.png")
+    _small_output(scene.fresing, 560, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_gear_real", "An orange forged shackle with a bright bolt, nut and split pin, its bolt through "
+                "a lug welded on the box, the chain's last link in its bow")
+    return f"{len(kinds)} kinds, at most {most:,} triangles close by; lugs {up[0] * 1000:.0f} mm high; {said}"
+
+
 @line("lifting.mobile_look", "Lifting plan: the mobile cranes up close", "0.2.656",
       what="Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with "
            "their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), "
