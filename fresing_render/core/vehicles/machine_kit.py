@@ -337,6 +337,47 @@ def stuck(ps, f, where, h=0.0):
 FINE = {"close": (1.0, .00045), "near": (1.3, .0011), "light": (3.0, .008)}              # the grid's size times, how far a point may be left out
 
 
+def evened(f: Sd, V, T, off=4.0, rounds=2):
+    """Points added where the light would run in streaks: on a long edge from a rounding into a flat, whose normals say something else half way than the body does."""
+    for _ in range(rounds):
+        N = _grad(f, V)[0]
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+        E, of = np.unique(E, axis=0, return_inverse=True)
+        of = of.reshape(3, -1).T
+        a, b = V[E[:, 0]], V[E[:, 1]]
+        L = np.linalg.norm(b - a, axis=1)
+        g, v = _grad(f, (a + b) / 2)
+        g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+        n = N[E[:, 0]] + N[E[:, 1]]
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        bad = (L > .030) & (np.einsum("ij,ij->i", n, g) < math.cos(math.radians(off))) & (np.abs(v) < .002)
+        if not bad.any():
+            break
+        da, db = 1 - np.einsum("ij,ij->i", N[E[:, 0]], g), 1 - np.einsum("ij,ij->i", N[E[:, 1]], g)
+        s = np.clip(.012 / np.maximum(L, 1e-9), .04, .5)
+        s = np.where(da > 3 * db, s, np.where(db > 3 * da, 1 - s, .5))[bad]
+        P = a[bad] + (b[bad] - a[bad]) * s[:, None]
+        g, v = _grad(f, P)
+        P = P - g * np.clip(v, -.002, .002)[:, None]
+        new = np.full(len(E), -1)
+        new[bad] = len(V) + np.arange(bad.sum())
+        V = np.concatenate([V, P])
+        m = new[of]                                                                       # per triangle the new point on its edges 01, 12, 20
+        k = (m >= 0).sum(1)
+        out = [T[k == 0]]
+        for turn in range(3):                                                             # one edge, two edges: turned until the edge is the first
+            t, q = np.roll(T, -turn, 1), np.roll(m, -turn, 1)
+            i = (k == 1) & (q[:, 0] >= 0)
+            out += [np.stack([t[i, 0], q[i, 0], t[i, 2]], 1), np.stack([q[i, 0], t[i, 1], t[i, 2]], 1)]
+            i = (k == 2) & (q[:, 2] < 0)
+            out += [np.stack([q[i, 0], t[i, 1], q[i, 1]], 1), np.stack([t[i, 0], q[i, 0], q[i, 1]], 1), np.stack([t[i, 0], q[i, 1], t[i, 2]], 1)]
+        i = k == 3
+        out += [np.stack([T[i, 0], m[i, 0], m[i, 2]], 1), np.stack([m[i, 0], T[i, 1], m[i, 1]], 1), np.stack([m[i, 2], m[i, 1], T[i, 2]], 1), m[i]]
+        T = np.concatenate(out)
+    return V, T
+
+
 def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0):
     """The body as a piece. ``h`` = the grid: about the smallest radius in it."""
     k, t = FINE[DETAIL[0]]
@@ -344,8 +385,10 @@ def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0):
     V, T = nets(f, h)
     M = m3.Manifold(m3.Mesh64(V, T.astype(np.uint64)))
     if M.status() == m3.Error.NoError:
-        me = M.simplify(t * tol).to_mesh64()
+        me = M.simplify(t * tol * (1 if mat == "body" else 1.7)).to_mesh64()
         V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
+    if close() and mat == "body":
+        V, T = evened(f, V, T)
     p = part(name, mat, V, T, 40, node)
     if not light():
         g, _v = _grad(f, p.V)
@@ -749,7 +792,7 @@ def _wrapped(p, R, crown):
 def tyre(R, w, rim, blocks, count, deep=.014, sidewall=1.0, crown=.05, text="", n=None, mat="rubber", bulge=.0):
     """A tyre: a carcass with round side walls and bead, ``count`` times the outlines ``blocks`` [(points (0 … 1 round the tread, −1 … 1 across), base widening)] on it."""
     H, b = R - rim, w / 2
-    n = n or {"close": 72, "near": 40, "light": 12}[DETAIL[0]]
+    n = n or {"close": 60, "near": 40, "light": 12}[DETAIL[0]]
     fall = lambda v: crown * b * (np.abs(v) / b) ** 2.6                                                             # noqa: E731
     r0 = R - deep
     side = [(rim - .006, b * .70), (rim + .004, b * .80), (rim + .016, b * .85), (rim + .030, b * .865), (rim + .038, b * .90), (rim + .28 * H, b * (.965 + bulge)), (rim + .46 * H, b * (1.0 + bulge)),
@@ -950,7 +993,7 @@ def fewer(parts, limit):
     """Thin what has the most triangles until the whole is within the limit."""
     n = triangles(parts)
     floor = 160 if limit > 9000 else 40
-    for skin, least in ((True, .55), (True, .55), (False, .30), (False, .30), (False, .30)):
+    for skin, least in ((True, .60), (True, .60), (True, .60), (False, .30), (False, .30), (False, .30)):
         if n <= limit:
             break
         can = [p for p in parts if len(p.T) >= floor and not any(w in p.name for w in KEEP) and not (skin and any(w in p.name for w in SKIN))]
