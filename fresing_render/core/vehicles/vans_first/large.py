@@ -12,6 +12,7 @@ from ..spec import Rule
 from ..van_body import *  # noqa: F401,F403
 from ..van_body import LEVEL, Body, Relief, both2, cutter
 from ..van_frame import Roof, Step, Van
+from ..van_people._windows import FIELDS
 from ._first import First, seam_of, shape
 
 WB = 3.64
@@ -137,11 +138,12 @@ def face(S, m, near):
 
 
 FIRST = First(make, 3.64, -5.0, 2.51, wheel=(-2.90, -3.12), tail=(-4.14, -4.60), above=(2.10, 2.40), back=-1.56, door=(-1.457, -2.82), sill=(.37, 2.17), pane=(1.38, 2.00), glass=(.12, .70, 1.36, 1.99))
-SEAM = seam_of(FIRST, 1.02, 2.05, .57, .70, .91, .80, -1.45, .72, (.69, .55), cab=(-1.20, .04))
+SEAM = seam_of(FIRST, 1.02, 2.05, .57, .70, .91, .80, -1.45, .72, (.69, .55), cab=(-1.20, .04),
+               sit=(-1.08, (.46, -.24, -.62,), .60, (-.55, .46, 1.34, .75)))
 ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew", "platform")
 # sizes: tasks/0887/REF-vans.md, type 3; roof loads: carwiki.de; empty weights are estimates
-MODULE = Van("large", "Large van", lambda v: shape(FIRST, v, SEAM), seam=SEAM, waist=lambda v: 1.02,
-             steps=(Step("l3", 3.640, 5.986, ("low", "high"), (*ALL, *BARE), 5.996), Step("l4", 4.490, 6.836, ("high", "extra_high"), (*ALL, *BARE), 6.846), Step("l5", 4.490, 7.391, ("high", "extra_high"), ("closed",))),
+MODULE = Van("large", "Large van", lambda v: shape(FIRST, v, SEAM), seam=SEAM, fields=FIELDS, waist=lambda v: 1.02,
+             steps=(Step("l3", 3.640, 5.986, ("low", "high"), (*ALL, *BARE), 5.996), Step("l4", 4.490, 6.836, ("high", "extra_high"), (*ALL, *BARE), 6.846), Step("l5", 4.490, 7.391, ("high", "extra_high"), ("closed", "glazed"))),
              roofs={"low": Roof(2.355, .30), "high": Roof(2.590, .15), "extra_high": Roof(2.798, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1.5, "chassis": 3, "chassis_crew": 1, "platform": .5},
              drives=("front", "rear", "twin", "four"), powers=("engine", "battery"), tyre=(.356, .235, .2032), twin=(.357, .205, .2032), track=(.872, .872), rims=("steel", "cover"), gross={"front": 3.5, "rear": 3.5, "twin": 5.0, "four": 3.5, "battery": 4.25}, floors={"rear": .10, "twin": .12, "four": .05}, kerb=2.05, battery=.45,
              rules=(Rule({"power": "battery"}, {"drive": ("rear", "twin", "four")}, "With a battery it has front-wheel drive"), Rule({"form": "platform"}, {"drive": ("rear", "twin", "four")}, "A platform cab has front-wheel drive: its floor is low")),

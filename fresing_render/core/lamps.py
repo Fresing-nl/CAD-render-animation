@@ -38,6 +38,7 @@ FUNCTIONS = {
     "mast": "Masthead lights", "side": "Side lights", "stern": "Stern light", "tow": "Towing lights",
     "anchor": "Anchor lights", "ram": "Unable to give way (red, white, red)", "nuc": "Not under command (red, red)",
     "deck": "Deck floodlights", "search": "Search light", "window": "Lit windows",
+    "blue": "Blue lights", "inside": "Lights for passengers",
 }
 PREFIX = "fr_lamp_"
 SEED = PREFIX + "seed"          # 0 … 1: when a vehicle's indicators and beacons flash (all its objects the same)
@@ -52,7 +53,7 @@ def prop(function: str) -> str:
 
 
 _LIT = {"low": DUSK, "pos": DUSK}
-_DRIVE = {**_LIT, "drl": DAY}
+_DRIVE = {**_LIT, "drl": DAY, "inside": DUSK}
 # id: (label, tooltip, levels). What is not named is off
 STATES = {
     "OFF": ("Off", "Every lamp is off", {}),
@@ -250,6 +251,8 @@ _K = (
          lens=(0.95, 0.36, 0.03), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
     Kind("cab", "Cab light", "cab", WARM, "app", "work", rank=2, glow=0.0, bright=1.5, facing=0.5,
          beam=Beam(25, 80.0, 80.0, 0.0, 0.9, 0.08)),
+    Kind("beacon_blue", "Blue light", "blue", (0.02, 0.10, 1.0), "R65 5.4, annexes 3 and 5", "work", blink="BEACON", rank=1, glow=0.9,
+         bright=3.0, lens=(0.012, 0.06, 0.60), arc=(-180.0, 180.0), beam=Beam(900, 16.0, 12.0, -4.0, 0.9, 0.04)),
     # -- sea: COLREG
     Kind("masthead", "Masthead light", "mast", WHITE, "COLREG 21(a), 23(a)", "sea", (-112.5, 112.5), glow=1.4,
          bright=3.5),

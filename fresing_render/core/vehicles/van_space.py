@@ -132,7 +132,10 @@ class Layout(TS.Layout):
         if hasattr(self, "axle_z"):
             s = self.seam
             got.update(axle_z=self.axle_z, front=s.front, van_width=s.width, cab_width=s.width, cab_back=s.back, bulkhead=s.back, floor_z=self.floor, frame_z=self.floor,
-                       roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1])
+                       roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1],
+                       sill=round(max(0.0, s.back - WALL - s.side[0]), 4), second=tuple(s.second[1]) if s.second else (), beside=tuple(round(y - s.driver[1], 4) for y in s.beside) if s.driver else ())
+            if s.driver and s.wheel:
+                got.update(wheel_ahead=round(s.wheel[0] - s.driver[0], 3), wheel_above=round(s.wheel[2] - s.driver[2], 3), wheel_lean=s.wheel[3], wheel_radius=s.wheel[4])
         if hasattr(self, "end"):
             got["rear"] = self.end
         for n in ("bed", "wide", "gap"):
@@ -230,18 +233,28 @@ class Layout(TS.Layout):
         facts, count, x = self.facts(length=0.0), {}, a
         c, d, box = self.box()
 
-        def strip(x0, x1, h):
+        def least(k):                                                  # what the things from number k on need at least
+            return sum(BESIDE + F.module("thing", i).room(values(F.module("thing", i), o, facts)) for i, o in got[k:])
+
+        def strip(x0, x1, h, above=False):
             """What is free across between what stands there: (from y, to y)."""
             y = min(self.room_at(0), self.room_at(h))
             side = {}
             for name in ("left", "right"):
                 near = [deep for _t, p, q, deep, _h in self.walls[name] if q < x0 - 1e-6 and x1 < p - 1e-6]
                 side[name] = min([y] + [self.seam.half - n - BESIDE for n in near])
-            if x1 < c - 1e-6 and d < x0 - 1e-6:
+            if x1 < c - 1e-6 and d < x0 - 1e-6 and not above:
                 side = {n: min(s, box - .01) for n, s in side.items()}
             return -side["right"], side["left"]
         for k, (i, own) in enumerate(got):
             t = F.module("thing", i)
+            g = next((f for f in t.fields if f.id == t.grow), None)
+            if g is not None and own.get(g.id) is None:                # as many as there is room for
+                for q in range(int(round((min(t.likes or g.hi, g.hi) - g.lo) / g.step)), -1, -1):
+                    more = {**own, g.id: round(g.lo + q * g.step, 4)}
+                    if x - t.room(values(t, more, facts)) - least(k + 1) >= b - 1e-6 or q == 0:
+                        own = more
+                        break
             v = values(t, own, facts)
             count[i] = count.get(i, 0) + 1
             room, wide = t.room(v), t.wide(v)
@@ -253,7 +266,7 @@ class Layout(TS.Layout):
                 continue
             hit, best, at = None, 0.0, x
             while at - room >= b - 1e-6:                               # the first place that is wide enough, from the seats back
-                y0, y1 = strip(at, at - room, t.high(v))
+                y0, y1 = strip(at, at - room, t.high(v), t.above)
                 best = max(best, y1 - y0)
                 if y1 - y0 >= wide - 1e-6:
                     hit = at, min(max(0.0, y0 + wide / 2), y1 - wide / 2)
@@ -346,20 +359,27 @@ class Layout(TS.Layout):
 
     # ------------------------------------------------------------------ at the rear, the front, along the sides
     def ends(self) -> None:
-        for name in ("at_rear", "at_front", "outside"):
+        for name in ("in_front", "at_rear", "at_front", "outside"):
             got, chosen = self.many(name)
             taken: dict = {}
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
                 bad = list({taken[q].id: taken[q] for q in t.slots if q in taken}.values())
-                M = self.seam.mounts.get(t.mount) if name == "at_front" else None
-                if bad or name == "at_front" and M is None:
+                M = self.seam.mounts.get(t.mount) if name == "at_front" else self.seat(t.mount) if name == "in_front" else None
+                if bad or name in ("at_front", "in_front") and M is None:
                     for why in ([already(t, o) for o in bad] or [f"This van has no place for this: {small(t.label)}"]) if chosen else ():
                         self.clash(why, name, entry=(name, k))
                     continue
                 taken.update({q: t for q in t.slots})
                 at = {"at_rear": (self.end, 0.0, 0.0), "outside": (0.0, 0.0, 0.0)}.get(name) or (M.at[0], M.at[1], round(M.at[2] + self.up, 4))
                 self.puts.append(Put(t, name, k, dict(own), at))
+
+    def seat(self, mount):
+        """Where someone sits: the driver, or the second row of a crew cab."""
+        s = self.seam
+        if mount == "second":
+            return F.Mount((s.second[0], 0.0, s.second[2])) if s.second else None
+        return F.Mount(tuple(s.driver)) if s.driver and s.wheel else None
 
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
@@ -374,6 +394,8 @@ class Layout(TS.Layout):
             self.tags |= {"windows"} if self.form in ("crew", "half", "glazed") else set()
             self.tags |= {"wall"} if self.one("wall") != "none" else set()
             self.tags |= {"tailgate"} if rear == "gate" else {"two_doors"}
+            self.tags |= {"open_rear"} if self.one("doors") in ("rear", "work") else set()
+            self.tags |= {"open_side"} if self.one("doors") in ("slide", "work") else set()
         for m, own, e in [(self.van, ("form",), None), (self.body, ("body",), None), *((p.thing, (p.field,), (p.field, p.number)) for p in list(self.puts))]:
             for tag, why in m.needs:
                 if (tag[1:] in self.tags) if tag.startswith("-") else tag not in self.tags:
@@ -506,7 +528,7 @@ class Layout(TS.Layout):
         if self.body is not NONE:
             out.append(P(self.body, self.body_values(), (self.body_front, 0.0, self.floor), kind="body"))
         for p in self.puts:
-            out.append(P(p.thing, values(p.thing, p.own, self.facts(length=round(p.length, 3), side=p.side)), p.at, (1, p.side), kind="thing"))
+            out.append(P(p.thing, values(p.thing, p.own, self.facts(length=round(p.length, 3), side=p.side)), p.at, (1, p.side), kind=p.thing.kind))
         return out
 
 

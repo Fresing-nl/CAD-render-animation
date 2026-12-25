@@ -536,7 +536,7 @@ def inside(S, b: Body, cab_back, floor, dash, seats, wheel, roof, liner=1.62):
     for k, yy in enumerate(seats[1]):
         out += [replace_mat(p, "cloth") if p.mat == "seat" else p for p in (q.moved(t=(seats[0], yy, floor + .02)) for q in seat(w=.50 if k == 0 else .42))]
     x, yy, z, lean = wheel
-    c, s = math.cos(-lean), math.sin(-lean)
+    c, s = math.cos(lean), math.sin(lean)                            # (its top leans away from the driver: 0887g)
     out += [p.moved([[c, 0, s], [0, 1, 0], [-s, 0, c]], (x, yy, z)) for p in steering(.19)]
     out.append(tube("STEERING COLUMN", "dark", [(x + .03, yy, z - .03), (x + .28, yy, z - .24)], .035, 8))
     return out
