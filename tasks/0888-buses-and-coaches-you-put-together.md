@@ -65,7 +65,7 @@ For each number say: opened at the source (link), from a search only, or an esti
 
 # 0888a – The frame: a bus from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** built, `[full run]` going (25 Dec, run 51847023931); queues when 0883a is on `main` · **Branch:** `claude/admiring-feynman-jct30p` (holds 0883a's finished branch)
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, `[full run]` green (25 Dec); queues when 0883a is on `main` · **Branch:** `claude/admiring-feynman-jct30p` (holds 0883a's finished branch)
 **Area:** new `core/vehicles/buses.py`, `bus_frame.py`, folders `buses/` and `bus_parts/`; `modular.py` only by additions at the end (0884a and 0887a add there too: merge their pushes); tests; `tasks/0888/BUS-API.md` (early on `main`, in the style of `tasks/0883/TRUCK-API.md`)
 
 1. **Modules:** type and age · length (steps as sold) · front · window bays (glazed, closed, with a door, with an emergency window) · doors: number, place, kind · rear · axles (two, three, third one steered, articulated) · floor (low, low at the front, high) · deck (one, two) · drive (diesel, gas, hybrid, battery, hydrogen) with what it puts on the roof or in the rear · on the roof (batteries, cooling, charging rails, bottles, hatches) · inside (e) · things (bicycle rack, ski box, tow bar, cameras or mirrors, advertising frames) · traffic on the left: doors on the other side.
@@ -107,7 +107,11 @@ Triangles: at most 118,000 Close-up, 38,000 Normal, 4,300 Traffic, 158 Far (56 r
 - a coach that got a battery lost all its seats (now: a third axle, or fewer rows), and one click could put every other choice back without naming it;
 - a saved number written as 3.0 stopped the drawing; the bicycle rack was missing from far away; four sentences held code words or said nothing.
 
-**Tests:** 141 for the buses (three of my files and the tester's), all vehicle and truck tests run again. **Runs:** one `[full run]` (51847023931), still going when this was written.
+**Tests:** 141 for the buses (three of my files and the tester's), all vehicle and truck tests run again. **Runs:** one `[full run]` (51847023931, 180 jobs): green. One piece was stopped at 15 minutes in the parts
+library's own tests (`core/parts`, not touched here) on a slow machine; that piece alone was run again (10.8 min, planned 6.8 – the lead may want its times recorded). An earlier push without `[full run]` also ran full; one of its pieces was stopped too, while git fetched the code.
+
+**To queue:** when 0883a is on `main`, start this task again ("continue task 0888a from its branch"): `git merge-tree --write-tree HEAD origin/main` first (today the version files, CHANGELOG, `TASKS.md`, the train's files and the tour's dump differ, because this branch holds 0883a's),
+merge `main` if any is left, then `--queue`.
 
 **Open:**
 
