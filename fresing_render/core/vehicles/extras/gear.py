@@ -55,17 +55,17 @@ def deck(v):
 def cab_ladder(v):
     """A ladder beside the door up to the roof, on four feet; the top rung bent over the roof's edge as a grip."""
     b, c = Bench(v), v.close
-    h, y = v.deep * .92, .062
-    for x in (-.13, .13):
+    h, y, w = v.deep * .92, .062, min(.13, v.half - .016)
+    for x in (-w, w):
         K.pipe(b, "LADDER RAIL", "stainless", [(x, y - .062, h + .02), (x, y, h - .03), (x, y, -h)], .013, .04, ends=False)
     n = max(4, round(2 * h / .29))
     for z in np.linspace(-h + .06, h - .10, n):
         z = float(z)
-        b.rail("LADDER RUNG", "stainless", [(-.13, y, z), (.13, y, z)], .011, 10)
+        b.rail("LADDER RUNG", "stainless", [(-w, y, z), (w, y, z)], .011, 10)
         if c:
-            b.add(*[tube("LADDER RUNG GRIP", "rubber", [(q, y, z), (q + .012, y, z)], .0132, 8) for q in np.linspace(-.085, .073, 5)])
+            b.add(*[tube("LADDER RUNG GRIP", "rubber", [(q, y, z), (q + .012, y, z)], .0132, 8) for q in np.linspace(-w * .66, w * .56, 5)])
     if v.near:
-        for x in (-.13, .13):
+        for x in (-w, w):
             for z in (-h * .72, h * .30):
                 b.add(tube("LADDER FOOT", "stainless", [(x, -.01, z), (x, y, z)], .010, v.pick(12, 5, 3)), S.turned("LADDER FOOT", "rubber", [(0, -.012), (.024, -.012), (.024, .004), (.012, .008), (0, .008)], (x, 0, z), (x, 1, z), v.pick(16, 6, 4)))
     return b.done()
@@ -203,7 +203,7 @@ def water_can(v):
 
 MODULES = (
     Thing("deck", "Chequer-plate deck with a ladder", deck, weight=2, where="behind", asks=("frame_z",), fields=(Number("width", "Width", .40, 1.0, .1),), room=lambda v: (v.width or .60) + .04, high=lambda v: 1.03, mass=.04, types=(*LONG, *OLD), uses=("container", "curtain", "cold", "steel")),
-    Thing("ladder", "Ladder beside the door", cab_ladder, version=2, weight=1, where="door", mount="door", asks=("deep",), area=lambda v: ((-.15, .15, -v.deep, v.deep),), show="", types=(*WORK, *LONG, *OLD), uses=(*BUILD, "heavy", "wood")),
+    Thing("ladder", "Ladder beside the door", cab_ladder, version=2, weight=1, where="door", mount="door", asks=("half", "deep"), area=lambda v: ((-min(.15, v.half), min(.15, v.half), -v.deep, v.deep),), show="", types=(*WORK, *LONG, *OLD), uses=(*BUILD, "heavy", "wood")),
     Thing("broom_shovel", "Broom, shovel and crowbar", broom_shovel, weight=2, room=lambda v: 1.48, mass=.02, types=(*WORK, *OLD, "town", "long_square"), uses=(*BUILD, *DUTY, "animals", "powder", "wood")),
     Thing("extinguisher", "Fire extinguisher", extinguisher, weight=2, room=lambda v: .36, most=2, fields=(Field("box", "Holder", (Option("box", "In a red box", 4), Option("open", "In the open", 2))),), mass=.02, types=(), uses=("fuel", "container", *BUILD, "heavy")),
     Thing("cones", "Traffic cones", cones, weight=1.5, room=lambda v: .44, fields=(Number("number", "How many", 2, 5, 1, ""),), mass=.02, types=(*WORK, *TOWN), uses=(*DUTY, "heavy", "builder", "parcels")),

@@ -66,13 +66,13 @@ def sign(b, W, H, rows, mat, ink, x=0.0, z=0.0, name="SIGN", border=0.0, lit="",
         if v.near:                                                     # the frame that holds the face
             out.append(plate(name + " FRAME", "alu", o, FRONT, x - .006, x + .002, .0015 if v.close else 0, holes=[i]))
     else:
-        out.append(plate(name, mat, o, FRONT, x - depth, x, .002 if v.close else 0))
+        out.append(plate(name, mat, o, FRONT, x - depth, x, min(.002, depth * .2) if v.close else 0))
         if border and v.near:
             i = rounded([(-W / 2 + border, z - H / 2 + border), (W / 2 - border, z - H / 2 + border), (W / 2 - border, z + H / 2 - border), (-W / 2 + border, z + H / 2 - border)], .006, v.pick(3, 1, 1))
             out.append(plate(name + " BORDER", ink, o, FRONT, x - .001, x + .0012, holes=[i]))
     if v.near and rows:
         n = len(rows)
-        h = min(fit(t, W - .10, (H - .05) / n * .72) for t in rows)
+        h = min(fit(t, W - .10, (H - .05) / n * (.84 if n == 1 else .70)) for t in rows)
         for k, t in enumerate(rows):
             out += K.letters(name + " LETTERS", ink, t, h, (x + .0002, 0, z + ((n - 1) / 2 - k) * h * 1.32), near=v.close)
     return out
@@ -90,7 +90,7 @@ def name_board(v):
         h = fit(t, W, .17)
         b.rail("NAME RAIL", "stainless", [(0, -W / 2 - .03, .045), (0, W / 2 + .03, .045)], .011, 10)
         if v.near:
-            b.add(*[p.moved(t=(0, 0, 0)) for p in K.letters("NAME LETTERS", "chrome", t, h, (-.012, 0, .056 + h / 2), .024, near=v.close)])
+            b.add(*[p for p in K.letters("NAME LETTERS", "stainless", t, h, (-.012, 0, .056 + h / 2), .024, .23, near=v.close)])
     else:
         b.add(*sign(b, W, H, (NAMES[v.text],), "lens_white" if lit else "body", "dark" if lit else "plate_white", .03, z, "NAME BOARD", lit="name_board" if lit else "", depth=.085 if lit else .010))
         if not lit and v.near:                                         # folded back at the top and the foot, so it stands stiff
@@ -119,7 +119,7 @@ def wide_board(where):
             H += .07
         z = .06 + H / 2 if where == "roof" else (0.0 if where == "front" else -.02)
         x = {"roof": .02, "front": .055, "rear": .05}[where]
-        P = sign(b, W, H, rows, "tape", "dark", x, z, "WIDE LOAD BOARD", depth=.012)
+        P = sign(b, W, H, rows, "yellow_hose", "dark", x, z, "WIDE LOAD BOARD", depth=.012)
         if v.near:
             o = [(-W / 2, z - H / 2), (W / 2, z - H / 2), (W / 2, z + H / 2), (-W / 2, z + H / 2)]
             i = [(-W / 2 + .022, z - H / 2 + .022), (W / 2 - .022, z - H / 2 + .022), (W / 2 - .022, z + H / 2 - .022), (-W / 2 + .022, z + H / 2 - .022)]
@@ -141,7 +141,7 @@ def marker_boards(v):
     """Red and white boards at both sides of the front, each folding away on a hinged arm."""
     b = Bench(v)
     a = .423
-    y0 = min(v.half, .98) - .02
+    y0 = min(v.half, 1.10) - .22
     P = [plate("MARKER BOARD", "plate_white", rounded([(-a / 2, -a / 2), (a / 2, -a / 2), (a / 2, a / 2), (-a / 2, a / 2)], .012, v.pick(3, 1, 1)), FRONT, -.012, 0, .002 if v.close else 0)]
     if v.near:
         P += stripes("MARKER STRIPE", "lens_red", a - .004, a - .004, -.0002)
@@ -176,11 +176,11 @@ def orange(where):
             x, y = .068 + back(v.bend, .30), -.38
             b.add(*[p.moved(t=(x, y, 0)) for p in P])
         else:
-            y, z = -.62, min(-.02, .02)
+            y, z = -.36, .04
             Q = [p.moved(t=(.07, 0, 0)) for p in P]
             b.add(*[p.moved(t=(0, y, z)) for p in turned(Q)])
             if v.near:
-                b.add(rbox("PLATE ARM", "chassis", (.05, .40, .05), (-.01, y + .20, z), .004, v.pick(1, 0, 0)))
+                b.add(rbox("PLATE ARM", "chassis", (.05, .30, .05), (-.01, y + .20, z - .10), .004, v.pick(1, 0, 0)))
         return b.done()
     return make
 
@@ -188,13 +188,15 @@ def orange(where):
 def corner_flags(v):
     """Two red flags at the bumper's corners, for a wide load."""
     b = Bench(v)
-    y = min(v.half - .04, 1.12)
-    x = back(v.bend, y) + .06
+    y = v.half - .05
+    x = back(v.bend, y - .15) + .09
     st = {"red": ("lens_red",), "orange": ("orange_plate",)}[v.colour]
     for s in (1, -1):
         if v.near:
             b.add(rbox("FLAG HOLDER", "steel", (.09, .040, .006), (x - .035, s * y, -.10), .001, v.pick(1, 0, 0)), S.turned("FLAG SOCKET", "steel", [(0, -.06), (.015, -.06), (.015, .05), (.009, .05), (0, .049)], (x, s * y, -.09), (x, s * y, 1), v.pick(14, 6, 4)))
-        flag(b, x, s * y, -.06, st, .32, .32, .5 * s, .62)
+        k = len(b.out)
+        flag(b, 0.0, 0.0, 0.0, st, .30, .30, .5 * s, .60)
+        b.out[k:] = [p.moved(K.rz(90 * s), (x, s * y, -.06)) for p in b.out[k:]]      # spread before the corner, to be seen from the front
     return b.done()
 
 
@@ -219,10 +221,9 @@ def mud_flaps(v):
     if v.close:
         P.append(S.bolts("MUD FLAP BOLT", "steel", [(x - .009, y, z1 - .026) for y in np.linspace(-w / 2 + .05, w / 2 - .05, 5)], (-1, 0, 0), .013, .007))
         P += [rbox("MUD FLAP RIB", "rubber", (.004, .010, H * .42), (x - .0055, y, z1 - .06 - H * .21), .001, 0) for y in np.arange(-w / 2 + .05, w / 2 - .02, .05)]
-    P = [p.moved(t=(0, yc, 0)) for p in P]
+    b.add(*[p.moved(t=(0, s * yc, 0)) for s in (1, -1) for p in P])      # not mirrored: the print reads the same on both
     if v.near:                                                         # its arm from the frame
-        P += [tube("MUD FLAP ARM", "chassis", [(x + .025, .40, z1 - .012), (x + .025, 1.17, z1 - .012)], .017, v.pick(14, 5, 4)), rbox("MUD FLAP ARM PLATE", "chassis", (.10, .010, .10), (x + .025, .405, z1 - .012), .003, v.pick(1, 0, 0))]
-    b.pair(P)
+        b.pair([tube("MUD FLAP ARM", "chassis", [(x + .025, .40, z1 - .012), (x + .025, 1.17, z1 - .012)], .017, v.pick(14, 5, 4)), rbox("MUD FLAP ARM PLATE", "chassis", (.10, .010, .10), (x + .025, .405, z1 - .012), .003, v.pick(1, 0, 0))])
     return b.done()
 
 
@@ -230,7 +231,7 @@ def warning_plates(v):
     """The long red and yellow plates of a heavy truck at the rear (UN R70), one a side."""
     b = Bench(v)
     W, H = .565, .132
-    P = [rbox("HEAVY PLATE", "tape", (.0025, W, H), (0, 0, 0), .0008, v.pick(1, 0, 0))]
+    P = [rbox("HEAVY PLATE", "yellow_hose", (.0025, W, H), (0, 0, 0), .0008, v.pick(1, 0, 0))]
     if v.near:
         P += stripes("HEAVY PLATE STRIPE", "lens_red", W - .006, H - .006, .0012, .0008, .070)
         P += [rbox("HEAVY PLATE RAIL", "steel", (.018, W * .9, .030), (-.011, 0, 0), .002, v.pick(1, 0, 0)), rbox("HEAVY PLATE ARM", "chassis", (.09, .04, .03), (-.05, -.20, 0), .002, v.pick(1, 0, 0))]
@@ -249,11 +250,11 @@ MODULES = (
           area=lambda v: ((-.80, .80, -.10, .09),), show=lambda v: BOARD if v.light == "lit" else "", types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "steel")),
     Thing("wide_roof", "“Wide load” board on the roof", wide_board("roof"), weight=.6, where="roof", mount="roof_front", asks=("bend",), fields=(WORDS,), gives=("marks",), high=lambda v: .48 if v.text == "convoi" else .40, area=lambda v: ((-.72, .72, -.12, .08),), show=CARRIED, types=(*LONG, "site"), uses=("heavy", "blades", "house")),
     Thing("wide_front", "“Wide load” board at the front", wide_board("front"), weight=.6, where="front", mount="grille", fields=(WORDS,), gives=("marks",), room=lambda v: .07, area=lambda v: ((-.67, .67, -.21, .21),), show=CARRIED, types=(*LONG, "site"), uses=("heavy", "blades", "house")),
-    Thing("boards_front", "Marker boards", marker_boards, version=2, weight=.6, where="front", mount="grille", gives=("marks",), asks=("half", "bend"), area=lambda v: ((-min(v.half, .98) - .20, -min(v.half, .98) + .24, -.22, .22), (min(v.half, .98) - .24, min(v.half, .98) + .20, -.22, .22)), room=lambda v: .11, show=CARRIED, types=(*LONG, "site"), uses=SLOW),
+    Thing("boards_front", "Marker boards", marker_boards, version=2, weight=.6, where="front", mount="grille", gives=("marks",), asks=("half", "bend"), area=lambda v: ((-v.half, -v.half + .44, -.22, .22), (v.half - .44, v.half, -.22, .22)), room=lambda v: .11, show=CARRIED, types=(*LONG, "site"), uses=SLOW),
     Thing("orange_front", "Orange plate at the front", orange("front"), weight=.6, where="front", mount="bumper", asks=("bend",), fields=(ORANGE,), room=lambda v: .08, area=lambda v: ((-.59, -.17, -.17, .17),), types=(*LONG, *TOWN, "site"), uses=FUEL),
-    Thing("corner_flags", "Flags on the bumper's corners", corner_flags, weight=.4, where="front", mount="bumper", asks=("half", "bend"), fields=(Field("colour", "Colour", (Option("red", "Red", 2), Option("orange", "Orange", 1))),), layer=1, area=lambda v: ((-v.half, -v.half + .14, -.16, .60), (v.half - .14, v.half, -.16, .60)), show=CARRIED, types=(*LONG, "site"), uses=SLOW),
+    Thing("corner_flags", "Flags on the bumper's corners", corner_flags, weight=.4, where="front", mount="front", asks=("half", "bend"), fields=(Field("colour", "Colour", (Option("red", "Red", 2), Option("orange", "Orange", 1))),), layer=1, area=lambda v: ((-v.half, -v.half + .40, -.16, .56), (v.half - .40, v.half, -.16, .56)), show=CARRIED, types=(*LONG, "site"), uses=SLOW),
     Thing("mud_flaps", "Wide mud flaps", mud_flaps, weight=1.5, where="along", asks=("axles_x", "tyre_r", "frame_z"), fields=(Field("print", "Print", (Option("plain", "Plain", 4), Option("weight", "Bright weight", 2), Option("stripe", "Red and white stripes", 1), Option("name", "Name", 2))),), slots=("flaps",), types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "steel")),
-    Thing("orange_rear", "Orange plate at the rear", orange("rear"), weight=.6, where="rear", fields=(ORANGE,), slots=("orange",), room=lambda v: .08, types=(*LONG, *TOWN, "site"), uses=FUEL),
+    Thing("orange_rear", "Orange plate at the rear", orange("rear"), weight=.6, where="rear", fields=(ORANGE,), slots=("orange", "boards"), room=lambda v: .08, types=(*LONG, *TOWN, "site"), uses=FUEL),
     Thing("heavy_plates", "Red and yellow plates", warning_plates, weight=1.5, where="rear", slots=("plates",), room=lambda v: .06, types=(), uses=(*BUILD, *DUTY)),
     Thing("wide_rear", "“Wide load” board at the rear", wide_board("rear"), weight=.6, where="rear", fields=(WORDS,), slots=("boards",), gives=("marks",), room=lambda v: .06, show=CARRIED, types=(*LONG, "site"), uses=("heavy", "blades", "house")),
 )

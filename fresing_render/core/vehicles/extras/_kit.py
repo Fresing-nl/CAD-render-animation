@@ -287,7 +287,7 @@ def letters(name, mat, text, h, at=(0, 0, 0), thick=.0025, stroke=.17, gap=.24, 
                 n = np.array([0, -d[2], d[1]]) * s
                 a, b_ = P[k] - d * min(e, s * .8), P[k + 1] + d * min(e, s * .8)
                 o = [(a + n)[1:], (a - n)[1:], (b_ - n)[1:], (b_ + n)[1:]]
-                out.append(plate(name, mat, o, FRONT, 0.0, thick + .00004 * (k % 2)))
+                out.append(plate(name, mat, o, FRONT, 0.0, thick * (1 + .012 * (k % 5))))
         y += (w + gap) * h
     return [join(out).moved(t=at)] if out else []
 

@@ -41,7 +41,7 @@ def spoiler(v):
         y = (u * 2 - 1)
         s = np.clip((np.abs(y) - .74) / .26, 0, 1)                     # the sides fold back
         x = d * .96 - 2 * d * .98 * q ** 1.15 * (1 - .10 * s) - .13 * d * s * (1 - q)
-        z = z0 + h * (1 - (1 - q) ** 1.9) * (1 - .30 * s ** 2.2) + drop(y * w)
+        z = z0 + h * (1 - (1 - q) ** 1.9) * (1 - .30 * s ** 2.2) + drop(y * w) * (1 - q) ** 2
         return x, y * w * (1 - .06 * q), z
     b.add(shell("ROOF DEFLECTOR", "body", fn, v.pick(33, 13, 5), v.pick(15, 7, 3), .012))
     if not n:
