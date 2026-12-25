@@ -110,3 +110,51 @@ Rows 1, 2, 4, 9 and 10 of the table in report 0875a, in that order. Measure firs
 
 **An independent tester** (a subagent that did not write it): thousands of random hides, shows, moves, undos and clicks in every order, compared with fresh answers; a click and a save in the moment between eyes and switching off.
 **Done when:** a table before and after for both models · tests that count, no clocks · one green `[full run]`, `changes/0875b.md`, report, queued.
+
+## Report (0875b)
+
+**Chat / date:** worker session, 25 December 2026, Opus · High. **Machine for every number:** the web machine (Intel Xeon 2.10 GHz, 4 cores, **no graphics card**), real Blender 5.2.3 with its window on a virtual screen. Nothing was measured on the owner's PC.
+
+**In short.** Hide on the 25,000-part ship changes the picture in 0.28 s instead of 1.9 s. The rest of the work is not gone: it waits until the mouse has rested for a second and then holds the app once, about 2 s on the ship and 0.9 s on the stress model. Show and Show only are about a third quicker, the first click after opening takes half the time. Undo, redo and opening itself stayed what they were: that is Blender's own work.
+
+| What (ms, before → after) | stress, 11,500 | ship, 25,000 |
+| --- | --- | --- |
+| Hide selected, until the picture is right | 906 → 167 | 1912 → 282 |
+| … later, once, when the mouse has rested | in the number above → ~870 | in the number above → ~2100 |
+| Show all, right after the Hide | 979 → 280 | 2051 → 498 |
+| Show all, after the mouse had rested | 952 → 762 | 2266 → 1483 |
+| Show only selected / back to everything | 882 / 1018 → 631 / 667 | 2091 / 2645 → 1327 / 1367 |
+| the first click, 3 s after a project was opened | 113 → 64 | 270 → 148 |
+| Undo / Redo | 786 / 814 → 768 / 770 | 1764 / 1754 → 1647 / 1683 |
+| a project opened until an immediate click selects | 2899 → 2882 | 5697 → 5800 |
+
+All rows, also with a terrain: `tasks/0875/TABLE-b.md`. The drawing of the 3D view comes on top (0.8 s here, little with a graphics card).
+
+**What was done, by row of the brief:**
+1. **Hide, Show** (`hide_later.py`, `logic.py`). The eyes **and** the switches are written at once, so save, Build, a render, the queue and another project have nothing to finish; only Blender's new order of work waits. It waits as long as the mouse moves, a click picker or a job runs; a film that starts to play makes it at once. A Show needs no new order when nothing at all happened since the Hide; at any doubt it goes the old, complete way. Parts that a second scene or view layer has too always go the old way.
+2. **The first click** (`hover.py`, `logic.Tree.grow`). Boxes and part tree are made while the mouse rests; the longest piece was 48 ms on the ship. A click before that works everything out at once, as before.
+3. **Undo and redo** (`review_things.py`): only the ids that changed are written. Too little to see in the table: the rest is Blender's.
+4. `web3d` asks the one cheap question first.
+5. **The hover's boxes**: only those of parts that moved; where plants or chips are about, the whole way as before.
+6. **Left, because it is Blender's own:** undo and redo (~1.6 s on the ship), the new order of work itself (now at a quiet moment), Show after it.
+
+**The independent tester** (one subagent that did not write the code) found five faults, none of them on `main`, all mended, each with its test:
+1. **Serious:** a part moved in the moment after its Hide came back at its **old place** and stayed there.
+2. A second scene that shares the parts still showed a hidden part until the mouse rested.
+3. A part shown again stayed missing in the second scene.
+4. A Hide was never finished when a second view layer got its first update.
+5. A part hidden by a driver of the user's own could still be clicked.
+
+Running its random driver on with new seeds found a sixth: a cylinder's rod shown again and a joint moved before the next drawing stood at the old place. Mended, with its test. After the mends: about 5,000 test cases with random actions (100 a run) compared with fresh answers. Twelve differed: the rod above, and eleven that are not this task's. Eight of those I ran again with this task's changes switched off and they end the same; the last three all end at a rename, which the tester saw on `main` too.
+
+**Tests:** `test_hide_later_0875b.py`, `test_hide_later_breaker_0875b.py` (the tester's), `test_hover_boxes_0875b.py`, `test_review_undo_0875b.py` – they count or compare, no clocks –, real app: `ui_test_hide_later.py` (22 checks: a click, Ctrl+Z, redo, a save, Show all, a click picker, the film in the moment between). Stress line `stress.hide`. **Not tried:** a real queue hand-in in that moment (only the save it stands on).
+
+**On the owner's PC:** a PC check (stress) after the update; the new line "Hide and Show a big level" says before, after and how long the part that waits takes. The one thing to feel by hand: hide something on a big model, let the mouse rest, and see whether the moment the app holds is in the way. If so, the rest time (now 1 s) is one number.
+
+**Runs:** RUNS
+
+**Model and effort:** Opus · High was right: the quick part was easy, the moment in between was not (six faults that all of my own tests had missed).
+
+**For the lead:**
+- `underwater._on_update` is now the dearest handler at a Hide (~14 ms on the ship): a row for the sea lane.
+- The merge train stood still when this was written ("NO NEW TRAIN" since 25 Dec 05:46): `tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field` failed whatever tasks rode. That test passed in this task's own runs.

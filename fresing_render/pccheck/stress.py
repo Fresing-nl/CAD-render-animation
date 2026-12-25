@@ -1804,7 +1804,7 @@ def stress_drag_hidden(ctx):
 
 
 @stress_line("stress.hide", "Stress model: Hide and Show a big level, ms", 10, 30,
-             requires=("stress.build",), since="0.2.670",
+             requires=("stress.build",), since="0.2.669",
              what="A sub-assembly of a few hundred parts and then half of the model hidden and shown again, as Hide "
                   "selected and Show do it: first everything in one go as before task 0875b, then the picture first and "
                   "Blender's new order of work (it takes hidden parts out of every update) apart, as the app does it now "

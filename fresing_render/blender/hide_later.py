@@ -247,8 +247,8 @@ def _on_frame(scene=None, depsgraph=None):
     _S["still_in"] = set()
 
 
-_on_frame.fr_always = True
-_watch.fr_always = True                             # handlers.pause_live leaves it on
+_on_frame.runs_always = True
+_watch.runs_always = True                             # handlers.pause_live leaves it on
 
 
 @persistent

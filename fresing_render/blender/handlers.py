@@ -36,7 +36,7 @@ class pause_live:
     """``with pause_live():`` the app's own live handlers (cables, hoses, vessel motion, drums, tracks, mechanisms, section,
     milling ...) do not run: a scene that is only a working copy (the web 3D bake scene) carries the project's data, and
     a handler acting on it crashed Blender (task 0136). The handlers are put back, in place, on the way out. One that only
-    notes what Blender did (``fr_always``: ``hide_later._watch``, task 0875b) stays on."""
+    notes what Blender did (``runs_always``: ``hide_later._watch``, task 0875b) stays on."""
 
     def __enter__(self):
         pkg = __name__.rsplit(".", 2)[0]               # "fresing_render"
@@ -44,7 +44,7 @@ class pause_live:
         for name in _PAUSED_LISTS:
             lst = getattr(bpy.app.handlers, name)
             mine = [(i, fn) for i, fn in enumerate(lst) if getattr(fn, "__module__", "").startswith(pkg)
-                    and not getattr(fn, "fr_always", False)]
+                    and not getattr(fn, "runs_always", False)]
             for _i, fn in reversed(mine):
                 lst.remove(fn)
             self._saved.append((lst, mine))

@@ -37,7 +37,7 @@ def order_made() -> list:
     def look(_scene, dg):
         if dg.id_type_updated("COLLECTION"):
             seen.append(1)
-    look.fr_always = True
+    look.runs_always = True
     bpy.app.handlers.depsgraph_update_post.append(look)
     return seen
 

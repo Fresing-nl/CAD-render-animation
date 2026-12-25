@@ -7138,7 +7138,7 @@
   {
    "id": "stress.hide",
    "title": "Stress model: Hide and Show a big level, ms",
-   "since": "0.2.670",
+   "since": "0.2.669",
    "modes": [
     "stress"
    ],
