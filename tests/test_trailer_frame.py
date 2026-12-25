@@ -88,8 +88,7 @@ def test_random_ones_keep_the_rules(part):
 
 
 # parts that are fixed to a beam or go through it on purpose
-FIXED = ("AXLE HANGER", "HOLDER", "GUARD ARM", "LEG BRACE", "POST", "RAMP RAM", "LAMP ARM", "LAMP BAR", "UNDERRUN ARM", "TAIL LIFT ARM", "STAKE POCKET", "MARKER ARM", "HOOK",
-         "FRONT RAIL")                              # (a 40 ft container's floor has a tunnel for the neck; ours is flat until 0884f draws it)
+FIXED = ("AXLE HANGER", "HOLDER", "GUARD ARM", "LEG BRACE", "POST", "RAMP RAM", "LAMP ARM", "LAMP BAR", "UNDERRUN ARM", "TAIL LIFT ARM", "STAKE POCKET", "MARKER ARM", "HOOK")
 
 
 def inside(sp, level="light", deep=.03):

@@ -1,18 +1,9 @@
 """What it carries, plain (task 0884a; many more: 0884k). x = 0 the load's front, z = 0 what it stands on."""
 from __future__ import annotations
 
-from .. import trailer_walls as TW
 from ..spec import Number
 from ..trailer_chassis._kit import Bench
 from ..trailer_frame import Load
-
-
-def _container(long, high):
-    def make(v):
-        s = Bench(v)
-        TW.container(s, 0, long, 0, high)
-        return s.ready([(0, long, 1.219, 0, high)])
-    return make
 
 
 def _size(v):
@@ -39,12 +30,8 @@ def pole(v):
     return s.ready([(0, n, r, 0, 2 * r)])
 
 
-_LOCKS = (("locks", "A container needs a frame with locks for it"),)
 MODULES = (
     Load("none", "None", None, weight=5),
-    Load("c20", "20 ft container", _container(6.058, 2.591), weight=2, size=lambda v: (6.058, 2.438, 2.591), on="locks", needs=_LOCKS, mass=14.0, close=False),
-    Load("c40", "40 ft container", _container(12.192, 2.591), weight=4, size=lambda v: (12.192, 2.438, 2.591), on="locks", needs=_LOCKS, mass=20.0, close=False),
-    Load("c45", "45 ft container, high", _container(13.716, 2.896), weight=2, size=lambda v: (13.716, 2.438, 2.896), on="locks", needs=_LOCKS, mass=20.0, close=False),
     Load("block", "Crate", block, weight=1, fields=(Number("length", "Length of the load", .5, 30.0, .1), Number("width", "Width of the load", .3, 6.0, .05), Number("height", "Height of the load", .3, 5.0, .05)), size=_size,
          needs=(("open", "It needs an open bed"), ("-beam", "It needs a bed: this frame has two beams that turn")), mass=lambda v: .35 * _size(v)[0] * _size(v)[1] * _size(v)[2], close=False),
     Load("pole", "Long tube", pole, weight=1, on="ends", fields=(Number("length", "Length of the load", 8.0, 80.0, .5), Number("thick", "Thickness", .3, 2.0, .05)), size=lambda v: (v.length or 16.0, v.thick or 1.0, v.thick or 1.0),
