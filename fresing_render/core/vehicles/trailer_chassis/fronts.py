@@ -95,14 +95,14 @@ def platform(v):
 
 MODULES = (
     Front("straight", "Straight, over the truck", None, weight=9, clear=lambda q: 3.4),
-    Front("level", "Straight, behind a drawbar", None, weight=2, couples=("drawbar", "bar", "ball")),
+    Front("level", "Straight, behind a drawbar", None, weight=2, couples=("drawbar", "bar", "ball"), stands=()),
     Front("step", "A neck with a deck of its own", step, weight=2, asks=("ahead", "neck", "neck_z", "floor", "pin", "wide", "paint", "slope"), length=(2.30, 4.50, .01, 2.62), deck=(1.25, 1.60, 1.36),
-          clear=lambda q: q.neck - .10, close=False),
-    Front("goose", "Goose neck", goose, weight=1, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, high=lambda q: q.pin + .59, gives=("goose",), close=False),
-    Front("goose_off", "Goose neck that comes off", goose_off, weight=.6, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, high=lambda q: q.pin + .59,
+          clear=lambda q: q.neck - .10, legs_to=.33, close=False),
+    Front("goose", "Goose neck", goose, weight=1, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=1.0, high=lambda q: q.pin + .59, gives=("goose",), close=False),
+    Front("goose_off", "Goose neck that comes off", goose_off, weight=.6, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=1.0, high=lambda q: q.pin + .59,
           gives=("goose", "neck_off"), close=False),
-    Front("heavy", "Neck with power pack, for heavy modules", heavy, weight=.3, asks=("ahead", "neck", "bogie_z", "paint"), length=(3.35, 4.20, .01, 3.35), clear=lambda q: 1.75, high=lambda q: 2.13,
+    Front("heavy", "Neck with power pack, for heavy modules", heavy, weight=.3, asks=("ahead", "neck", "bogie_z", "paint"), length=(3.35, 4.20, .01, 3.35), clear=lambda q: 1.75, stands=("prop",), legs_to=.30, high=lambda q: 2.13,
           gives=("goose",), close=False),
     Front("platform", "Short deck with a beam under it", platform, weight=.3, asks=("ahead", "neck", "neck_z", "pin", "wide", "paint"), length=(2.30, 3.40, .01, 2.60), deck=(1.30, 1.55, 1.36),
-          clear=lambda q: q.neck - .75, close=False),
+          clear=lambda q: q.neck - .75, legs_to=.33, close=False),
 )

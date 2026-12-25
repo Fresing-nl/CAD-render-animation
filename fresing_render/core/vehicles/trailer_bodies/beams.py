@@ -23,4 +23,4 @@ def bolsters(v):
     return s.ready([(d + v.ahead - .16, d + v.ahead + .16, 1.2, 0, .28) for d in v.seat])
 
 
-MODULE = Body("bolsters", "Two turning beams", bolsters, weight=1, asks=("seat", "ahead", "neck_z", "bogie_z"), high=lambda v: .98, width=2.55, closed=False, dense=1.6, needs=(("beam", "Two turning beams need the frame made for them"),), mass=1.0, close=False)
+MODULE = Body("bolsters", "Two turning beams", bolsters, weight=1, asks=("seat", "ahead", "neck_z", "bogie_z"), high=lambda v: .98, width=2.55, closed=False, rest=PAD, dense=1.6, needs=(("beam", "Two turning beams need the frame made for them"),), mass=1.0, close=False)

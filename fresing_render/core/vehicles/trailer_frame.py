@@ -23,9 +23,9 @@ GROUPS = ("Coupling and front", "Frame", "Axles", "On the frame", "Body", "Load"
 
 # triangles: close, near, light. The whole trailer: 200,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md). "wheels" = a wheel of a
 # trailer with more than four lines
-BUDGET = {"wheel": (9000, 2600, 130), "wheels": (4000, 1000, 60), "axle": (6000, 1300, 40), "axles": (3000, 700, 24), "frame": (40000, 12000, 1300), "front": (16000, 4200, 400),
-          "coupling": (8000, 1400, 90), "legs": (12000, 2600, 160), "body": (90000, 24000, 2300), "load": (50000, 13000, 1500), "thing": (12000, 2600, 170), "edge": (900, 330, 24),
-          "lamps": (14000, 4200, 520), "shape": (4000, 1100, 110)}
+BUDGET = {"wheel": (9000, 2600, 130), "wheels": (4000, 1100, 70), "axle": (6000, 1300, 60), "axles": (3000, 700, 50), "frame": (40000, 12000, 1300), "front": (16000, 4200, 400),
+          "coupling": (8000, 1400, 160), "legs": (12000, 2600, 170), "body": (90000, 24000, 2300), "load": (50000, 13000, 1500), "thing": (12000, 2600, 190), "edge": (900, 330, 50),
+          "lamps": (14000, 4200, 520), "shape": (4000, 1100, 180)}
 FAR = {"wheel": 22, "wheels": 12, "axle": 0, "axles": 0, "frame": 60, "front": 30, "coupling": 0, "legs": 12, "body": 90, "load": 60, "thing": 12, "edge": 0, "lamps": 12, "shape": 0}
 
 
@@ -75,6 +75,8 @@ class Front(Module):
     high: Callable = lambda q: 0.0      # its highest point above the road
     out: float = 0.0                    # how far it stands out before its front edge
     couples: tuple = ("king_pin",)      # the couplings it goes with
+    stands: tuple = ("square", "wheel")         # the legs that have room under it; () = any
+    legs_to: float = 0.0                # the legs stand at least this far before its end (0: it does not matter)
     role = "front"
 
 
@@ -159,6 +161,7 @@ class Body(Module):
     closed: bool = True                 # nothing can stand on the bed any more
     dense: float = 2.0                  # tonnes on a metre of bed when nothing is said
     edge: str = "steel"                 # the edge of the floor under it: alu | steel | painted | box
+    rest: float = 0.0                   # how high above the bed a load lies on it (turning beams)
     height: Optional[tuple] = None      # (least, most, step, usual) of its height above the bed: the choice "body_height"; None = it has one height
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), "width": 2.60 …}: on every trailer with this body
     special: Callable = lambda v: False             # it stands at work, not on the road (tipped)
@@ -397,8 +400,16 @@ class TrailerFrame(Frame):
         return ("coupling",) if keep & {"body", "load"} else ("coupling", "frame", "body")
 
     def work_out(self, sp):
+        """The trailer worked out; when the load is too much for the lines of axles it would have by itself, with as many more as carry it."""
         from .trailer_space import Layout
-        return Layout(sp)
+        lay = Layout(sp)
+        if not lay.short or sp.get("axles") is not None:
+            return lay
+        for n in range(lay.n + 1, lay.F.lines[1] + 1):
+            more = Layout(sp, n)
+            if not more.short:
+                return more if len(more.clashes) < len(lay.clashes) else lay
+        return lay
 
     def layout(self, sp):
         return super().layout(self._words(sp, sp.get("design", "")))

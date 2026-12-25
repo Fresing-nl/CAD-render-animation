@@ -99,7 +99,7 @@ def container(v):
     for d in [a + .15, a + 1.4, 1.0, 2.2, *np.linspace(3.6, r - .6, max(3, round((r - 4.2) / 1.4)))]:
         z = top - .015 if d < 2.6 else bed - .04
         s.box("CROSS MEMBER BEAM", "body", (d - .05, d + .05), (-.45, .45), (p + .02 if d < 2.6 else z - .22, z), .008)
-    s.box("BOLSTER", "body", (a, a + .16), (-1.21, 1.21), (bed - .02, bed + .145), .012)
+    s.box("BOLSTER", "body", (a, a + .16), (-1.21, 1.21), (bed - .16, bed - .003), .012)
     front20 = r - .238 - 6.058 + .09
     for d in (front20, front20 + 2.56, r - .10):                       # (flat over a wheel)
         low = min(.20, bed - 2 * v.tyre_r - .02) if any(abs(d - q) < v.tyre_r + .16 for q in v.axles) else .20
@@ -448,8 +448,8 @@ MODULES = (
             numbers={"length": (8.0, 16.0, .01, 13.5), "floor": (.60, 1.20, .01, .92)}, fronts=("step",), tyres=(*_SMALL, "445/45R19.5"), lines=(1, 6), over=.09, widens=.60, legs=lambda q: q.neck_z - .24, girder=.55, out=.02,
             nose=lambda q: {"head_z": q.neck_z - .06, "lamp_z": q.neck_z + .02, "lamp_y": 1.12}, gives=("floor", "low"), usual={"body": "open", "guards": "none", "lamps": "small", "frame_paint": "body"}, close=False),
     Chassis("container", "For containers, 20 to 45 ft, low neck", container, weight=3, asks=("ahead", "rear", "floor", "pin", "axles", "tyre_r"), lay=lay_container, numbers={"length": (12.5, 13.7, .01, 13.7), "floor": (1.05, 1.50, .01, 1.09)},
-            tyres=_BIG, lines=(2, 4), over=.09, over_pin=0.0, legs=lambda q: q.floor - .07, girder=.45, top=lambda q: q.floor + .14, nose=lambda q: {"head_z": q.floor + .085, "lamp_z": q.floor + .08, "lamp_y": 1.10, "out": .02},
-            marks=lambda q, d: (q.floor + .06, .50) if d < 2.4 else (q.floor - .19, .45), gives=("locks", "narrow_nose"), usual={"body": "bare", "load": "c40", "stand": "square", "ahead": 1.70, "coupling_z": 1.08, "tyre": "385/55R22.5", "frame_paint": "body"},
+            tyres=_BIG, lines=(2, 4), over=.09, over_pin=0.0, legs=lambda q: q.floor - .07, girder=.45, top=lambda q: q.floor + .14, nose=lambda q: {"head_z": q.floor + .085, "lamp_z": q.floor - .08, "lamp_y": 1.10, "out": .02},
+            marks=lambda q, d: (q.floor - .03, .50) if d < 2.4 else (q.floor - .19, .45), gives=("locks", "narrow_nose"), usual={"body": "bare", "load": "c40", "stand": "square", "ahead": 1.70, "coupling_z": 1.08, "tyre": "385/55R22.5", "frame_paint": "body"},
             close=False),
     Chassis("container_straight", "For containers, straight and high", container_straight, weight=1, asks=("ahead", "rear", "floor", "pin"), lay=lay_straight,
             numbers={"length": (6.3, 13.7, .01, 7.61), "floor": (1.20, 1.60, .01, 1.35)}, fronts=("straight", "level"), tyres=_BIG, lines=(1, 4), over=.09, legs=lambda q: q.floor - .17, girder=.45, top=lambda q: q.floor + .04, out=.01,

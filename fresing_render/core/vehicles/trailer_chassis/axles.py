@@ -37,10 +37,11 @@ def swing(v):
     """Heavy modules: on each side a turntable under the deck, a bent arm, its ram, a short axle through two wheels."""
     s = Bench(v, "body")
     y, z, r = v.inner - v.tyre_w / 2 - .085, v.bogie_z, v.tyre_r - .012
-    s.tube("SWIVEL", "body", [(0, y, z - .05), (0, y, z - .24)], .20, v.pick(28, 20, 8), both=True)
-    s.side_plate("SWING ARM", "body", [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)], (y - .065, y + .065), bevel=.006)
-    s.tube("AXLE", "castiron", [(0, v.inner - v.tyre_w / 2, r), (0, v.track - .1, r)], .055, 10 if v.near else 5, both=True)
     if v.near:
+        s.tube("SWIVEL", "body", [(0, y, z - .05), (0, y, z - .24)], .20, v.pick(28, 20, 8), both=True)
+    s.side_plate("SWING ARM", "body", [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)], (y - .065, y + .065), bevel=.006)
+    if v.near:
+        s.tube("AXLE", "castiron", [(0, v.inner - v.tyre_w / 2, r), (0, v.track - .1, r)], .055, 10, both=True)
         s.tube("SWING RAM", "chrome", [(-.10, y, z - .26), (.04, y, .52)], .042, 10, both=True)
         s.tube("STEER ROD", "steel", [(-.02, .42, z - .29), (-.02, y - .19, z - .25)], .022, 6, both=True)
     return s.ready()
@@ -54,7 +55,8 @@ def torsion(v):
     e = v.track - v.tyre_w / 2 - .05
     s.box("AXLE", "galv", (.10, .18), (-e + .04, e - .04), (up - .04, up + .04), .006)
     s.side_plate("SWING ARM", "galv", [(.18, up + .04), (.06, up + .04), (-.05, z + .04), (-.05, z - .04), (.03, z - .04), (.18, up - .04)], (e - .03, e))
-    s.tube("AXLE STUB", "steel", [(0, e, z), (0, v.track - .03, z)], .022, 8, both=True)
+    if v.near:
+        s.tube("AXLE STUB", "steel", [(0, e, z), (0, v.track - .03, z)], .022, 8, both=True)
     return s.ready()
 
 

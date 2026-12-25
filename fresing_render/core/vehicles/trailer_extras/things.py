@@ -115,7 +115,9 @@ def spare_wheel(v):
     """Lying in its basket between the beams."""
     s, z, r = Bench(v), .74 - v.hang, v.tyre_r
     if v.tyre_w < .24:
-        z = v.hang * 0 + .60 - v.hang
+        z = .60 - v.hang
+    if v.girder < r + .03:                                            # narrow beams: it hangs below them
+        z = min(z, v.under - v.tyre_w / 2 - .03 - v.hang)
     R = np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])
     got = TP._wheel(TP.Tyre(r, v.tyre_w, v.rim_r, 0, 0), v.near, "steel", 32)
     s.add([replace(p.moved(R, (s.x(r + .02), 0, z)), node="body", name="SPARE " + p.name) for p in got])
@@ -251,9 +253,11 @@ HOOK = .82                               # as the trucks' drawbar couplings (088
 def stake(v):
     """A stake in its pocket."""
     s, y, h = Bench(v, "body"), v.wide / 2, _STAKE(v)
-    s.box("STAKE POCKET", "body", (-.07, .07), (y - .06, y + .004), (-.17, .006), .006, both=True)
+    if v.near:
+        s.box("STAKE POCKET", "body", (-.07, .07), (y - .06, y + .004), (-.17, .006), .006, both=True)
     s.box("STAKE", "steel", (-.04, .04), (y - .105, y - .030), (-.02, h), .010, both=True)
-    s.box("STAKE HEAD", "black", (-.044, .044), (y - .109, y - .026), (h, h + .02), .008, both=True)
+    if v.near:
+        s.box("STAKE HEAD", "black", (-.044, .044), (y - .109, y - .026), (h, h + .02), .008, both=True)
     return s.ready()
 
 
@@ -281,7 +285,7 @@ MODULES = (
           needs=(("liquid", "Tubes for hoses are for a tank"),), close=False),
     Thing("pallet_box", "Pallet box", pallet_box, weight=2, where="under", asks=("wide", "hang", "under", "paint"), fields=(Number("length", "Length", .85, 2.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.30,
           lanes=("side", "middle"), tall=.66, behind=True, needs=(("floor", "A pallet box hangs under a bed"), *_NO_BEAM), close=False),
-    Thing("spare_wheel", "Spare wheel", spare_wheel, weight=2, where="under", asks=("tyre_r", "tyre_w", "rim_r", "rim", "hang", "girder", "paint"), room=lambda v: 2 * v.tyre_r + .04, lanes=("middle",), tall=.56, needs=_NO_BEAM, close=False),
+    Thing("spare_wheel", "Spare wheel", spare_wheel, weight=2, where="under", asks=("tyre_r", "tyre_w", "rim_r", "rim", "hang", "girder", "under", "paint"), room=lambda v: 2 * v.tyre_r + .04, lanes=("middle",), tall=.56, needs=_NO_BEAM, close=False),
     Thing("air_tanks", "Air tanks", air_tanks, weight=5, where="under", asks=("hang", "girder", "paint"), fields=(Field("number", "Number", (Option("2", "Two", 2), Option("1", "One", 1))),),
           room=lambda v: .26 + .34 * (int(v.number) - 1), lanes=("middle",), tall=.32, needs=(*_NO_BEAM, ("-funnels", "The funnels of a silo leave no room for that")), close=False),
     Thing("headboard", "Headboard", headboard, weight=2, where="front", asks=("wide", "paint"), fields=(Number("high", "Height", .3, 2.0, .01, "m"),), room=lambda v: .06, high=lambda v: _BOARD(v) + .02,

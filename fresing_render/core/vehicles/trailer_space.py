@@ -20,7 +20,7 @@ from .spec import Size, entry
 
 PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-trailer (Krone sheets, REF-trailers.md e); a heavy one with a dolly under it
 BESIDE = .06                            # metres between two things beside the frame
-LIFT = .055                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
+LIFT = .030                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
 LEGS_FREE = .30                         # what the legs' braces and crank need behind them
 SWEPT = lambda w: math.sqrt((12.50 - 2.04) ** 2 - (5.30 + w / 2) ** 2)                            # noqa: E731
 FRONT_TURN = 2.04                       # king pin to a front corner, at most (4.4)
@@ -59,8 +59,9 @@ class Put:
 
 class Layout:
     """One trailer worked out."""
-    def __init__(self, sp: dict):
-        self.sp, self.clashes, self.puts, self.said = sp, [], [], {}
+    def __init__(self, sp: dict, lines: int = 0):
+        """``lines``: this many axles where the number of axles is automatic (``TrailerFrame.work_out`` tries more for a heavy load)."""
+        self.sp, self.clashes, self.puts, self.said, self.lines, self.short = sp, [], [], {}, lines, 0.0
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
         for f in fs:
@@ -149,7 +150,7 @@ class Layout:
         self.whole = self.auto("length", lambda: K.numbers["length"][3]) if "length" in K.numbers else 0.0
         self.bed = self.auto("bed", lambda: K.numbers["bed"][3]) if "bed" in K.numbers else 0.0
         self.permit = self.one("permit") == "yes"
-        self.n = int(round(self.num("axles") or 0)) or self.how_many()
+        self.n = int(round(self.num("axles") or 0)) or self.lines or self.how_many()
         if self.num("axles") is None:
             self.said["axles"] = self.n
         self.front_d = -self.ahead
@@ -250,6 +251,11 @@ class Layout:
             self.clash(f"The first axle stands {m2(rear_ones[0])} behind the king pin; its wheels need {m2(max(begin, .9) + .05 + r)}", "axles", "overhang", "length", "neck", "spacing", "tyre", "frame")
         if not self.semi and self.at.axles[0] - r < -self.ahead - .30 and self.A.id != "beside":
             self.clash("The first axle stands ahead of the bed", "axles", "overhang", "length", "spacing", "axles_front")
+        if t.twin and self.A.id == "beam":
+            y, inner = self.track()
+            miss = K.girder - .02 - (inner - t.w / 2)                 # the inner tyre beside the beams
+            if miss > 1e-6:
+                self.clash(f"Twin tyres need a trailer {m2(math.ceil((self.width + 2 * miss) * 100 - 1e-6) / 100)} wide: beside the beams there is too little room", "width", "tyre")
         self.turning_group(r)
 
     def turning_group(self, r) -> None:
@@ -275,6 +281,13 @@ class Layout:
             self.clash(f"{K.label}: it has another kind of axle", "axle", "frame")
         if K.tyres and self.one("tyre") not in K.tyres:
             self.clash(f"{K.label}: these tyres do not fit under it", "tyre", "frame")
+        if self.S.make and self.semi and (N.stands and self.S.id not in N.stands or N.legs_to and self.legs_d > self.neck - N.legs_to + 1e-6):
+            if self.S.id not in N.stands:
+                self.clash(f"{self.S.label}: there is no room for them under this front: {small(N.label)}", "stand", "front")
+            else:
+                self.clash(f"The legs stand {m2(self.legs_d)} behind the king pin; under this neck at most {m2(self.neck - N.legs_to)}", "legs_at", "neck", "front")
+        if self.S.make and self.semi and not self.S.at[0] - .06 <= self.legs_d <= self.S.at[1] + 1e-6 and (self.S.id not in ("square", "wheel") or self.legs_d < self.S.at[0]):
+            self.clash(f"{self.S.label}: from {m2(self.S.at[0])} to {m2(self.S.at[1])} behind the king pin, not {m2(self.legs_d)}", "legs_at", "stand")
         if self.S.make and C.id not in self.S.couples:
             self.clash(f"{self.S.label}: not with this coupling: {small(C.label)}", "stand", "coupling")
         if self.semi and not self.N.length and self.floor < self.pin + K.over_pin - 1e-6:
@@ -335,7 +348,7 @@ class Layout:
     def sides(self) -> None:
         """``under`` first (it takes both sides), then left and right; each thing in the first stretch where it fits."""
         free = self.free = self.stretches()
-        taken = {"middle": [], 1: [], -1: []}                         # lane -> [(d0, d1)]
+        taken = {"middle": [] if self.semi else [(-9.0, self.front_d + .42)], 1: [], -1: []}            # lane -> [(d0, d1)]; a drawbar reaches under the bed
         split = [s for s in self.at.split]
         last = max(self.at.axles) if self.at.axles else 0
         items = []
@@ -525,7 +538,7 @@ class Layout:
             if not self.at.seat:
                 return
             a, b = self.at.seat
-            self.load_at = (round((a + b) / 2 - n / 2, 4), self.floor)
+            self.load_at = (round((a + b) / 2 - n / 2, 4), round(self.floor + self.B.rest, 4))
             if n < b - a + .6:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long; it must reach over both ends, {m2(b - a + .6)}", "load", "load_length", "pull", "length")
         elif q is not None:
@@ -629,13 +642,18 @@ class Layout:
         if v is None:
             v = carried if self.L.make else self.most
             self.said["weight"] = v = round(math.floor(v * 2 + 1e-6) / 2, 1)
-            if carried > self.most + .05:
-                self.clash(f"{self.L.label} weighs {carried:.1f} t; {self.lines_said()} can carry {self.most:.1f} t here", "load", "load_length", "axles", "permit", "tyre", "spacing", "length")
+            self.short = max(0.0, carried - self.most - .05)
+            if self.short:
+                self.clash(f"{self.L.label} weighs {carried:.1f} t; {self.lines_said()} can carry {self.most:.1f} t here{self.with_permit()}", "load", "load_length", "axles", "tyre", "spacing", "length")
         elif v > self.most + .05:
-            self.clash(f"The load of {v:g} t is too much: {self.lines_said()} can carry {self.most:.1f} t here", "weight", "axles", "permit", "tyre", "spacing", "length", "load")
+            self.short = v - self.most
+            self.clash(f"The load of {v:g} t is too much: {self.lines_said()} can carry {self.most:.1f} t here{self.with_permit()}", "weight", "axles", "tyre", "spacing", "length", "load")
         self.weight = v
         self.on_axles = round(self.empty * own + v * share, 1)
         self.on_pin = round(self.empty + v - self.on_axles, 1) if self.semi else 0.0
+
+    def with_permit(self) -> str:
+        return "" if self.permit else "; more only as a wide or long load, with a permit"
 
     def lines_said(self) -> str:
         n = self.n + self.nf

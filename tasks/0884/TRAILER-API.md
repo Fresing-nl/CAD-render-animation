@@ -45,14 +45,14 @@ Every module is drawn in its own coordinates; its zero:
 | Triangles | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
 | wheel | 9,000 | 2,600 | 130 | 22 |
-| axle | 6,000 | 1,300 | 40 | 0 |
+| axle | 6,000 | 1,300 | 60 | 0 |
 | frame | 40,000 | 12,000 | 1,300 | 60 |
 | front | 16,000 | 4,200 | 400 | 30 |
-| legs | 12,000 | 2,600 | 160 | 12 |
+| legs | 12,000 | 2,600 | 170 | 12 |
 | body | 90,000 | 24,000 | 2,300 | 90 |
 | load | 50,000 | 13,000 | 1,500 | 60 |
-| thing | 12,000 | 2,600 | 170 | 12 |
-| edge | 900 | 330 | 24 | 0 |
+| thing | 12,000 | 2,600 | 190 | 12 |
+| edge | 900 | 330 | 50 | 0 |
 | lamps | 14,000 | 4,200 | 520 | 12 |
 
 The whole trailer 200,000 · 60,000 · 6,000 · 300. With more than four lines the wheels and axles take a plainer limit of their own (`wheels`, `axles`; `v.many`). `BUDGET` and `FAR` in `trailer_frame.py`. **Repeat, do not enlarge:** one wheel, one axle, one stake stand many times; a trailer twice as long costs hardly more. Today every module is `close=False`: whoever draws it in detail adds the Close-up.
