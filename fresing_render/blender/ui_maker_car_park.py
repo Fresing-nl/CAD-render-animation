@@ -83,7 +83,8 @@ def draw(col, context, number, more: bool) -> None:
     lst = col.column(align=True)
     for s in parks:
         try:
-            text = f"{M.name_of(s)} · {M.words(scene, s)}"
+            p = M.plan(s)
+            text = f"{M.name_of(s)} · {plural(len(p.bays), 'bay')}, {len(C.standing(p))} taken"
         except C.ParkError:
             text = M.name_of(s)
         lst.operator("fresing.car_park_pick", text=text, icon="HOME" if s["kind"] == "storeys" else "AUTO", depress=at is not None and s["id"] == at["id"]).pid = s["id"]

@@ -696,6 +696,8 @@ def _get(key, default, items=None, scale=None):
     def get(self):
         s = picked(self.id_data)
         v = s[key] if s is not None else default
+        if s is not None and s["outline"] and key in ("length", "width"):       # drawn: how large it is
+            v = float(np.ptp([q[key == "width"] for q in s["outline"]]))
         return [i[0] for i in items].index(str(v).upper()) if items else v * scale if scale and s is not None else v
     return get
 
@@ -711,7 +713,7 @@ def _set(key, items=None, scale=None):
             v = int(v) if v.isdigit() else v
         if scale:
             v = round(v / scale, 6)
-        if s[key] == v:
+        if s[key] == v and not (s["outline"] and key in ("length", "width")):
             return
         try:
             change(scene, s["id"], **{key: v})
@@ -797,6 +799,16 @@ def example(scene) -> dict:
     ids["yard"] = add(scene, fill=0.5, x=-12.0, y=y + 34.0)
     ids["storeys"] = add(scene, {"kind": "storeys"}, fill=0.6, x=-4.0, y=y + 82.0)
     return ids
+
+
+def example_camera(scene, name: str = "Car parks"):
+    from mathutils import Vector
+    from . import cameras
+    cam = cameras.add_camera(scene, "HIGH", 28.0, name)
+    at, to = Vector((-74.0, -34.0, 40.0)), Vector((-2.0, 42.0, 0.0))
+    cam.matrix_world = (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = at
+    return cam
 
 
 def deck_face(scene, deck) -> int:

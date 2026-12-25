@@ -88,6 +88,7 @@
  "free_way": 3.0,
  "maker_presets": 4.0,
  "maker_generate": 6.0,
+ "car_parks": 6.0,
  "outdoor_buildings": 4.0,
  "outdoor_beach": 9.0,
  "road_junctions": 3.0,

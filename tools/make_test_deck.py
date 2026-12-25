@@ -30,7 +30,7 @@ def model() -> G.Asm:
     root.add(G.Part("PONTOON", G.fuse(G.box(-L / 2, -W / 2, 0.0, L, W, H), *walls), BLUE))
     root.add(G.Part("HATCH", G.box(3000.0, 3200.0, H, 9000.0, 5000.0, 900.0), GREY))
     root.add(G.Part("DECK HOUSE", G.box(L / 2 - 6500.0, -4500.0, H, 6000.0, 9000.0, 5200.0), WHITE))
-    root.add(G.Part("RAMP", G.prism([(-L / 2, H), (-L / 2, H - 500.0), (-L / 2 - 14000.0, 900.0), (-L / 2 - 14000.0, 1000.0)], 5000.0, G.T(0.0, -2500.0, 0.0)), DARK))
+    root.add(G.Part("RAMP", G.prism([(-L / 2, H), (-L / 2, H - 500.0), (-L / 2 - 14000.0, 900.0), (-L / 2 - 14000.0, 1000.0)], 5000.0, G.T(0.0, 2500.0, 0.0) @ G.Rot((1, 0, 0), 90.0)), DARK))
     return root
 
 
