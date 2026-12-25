@@ -41,7 +41,7 @@ def make(v):
     has = v.side == "yes"
     o = C.outline(v, L, H, .14)
     hole = [(a - .02, z0 - .02), (b + .02, z0 - .02), (b + .02, z1 + .02), (a - .02, z1 + .02)]
-    da, dz = b + .25 if b + 1.2 < L - .3 else a + .4, min(2.05, deck - .15)
+    da, dz = e + .22, min(2.05, deck - .15)
     C.shell(s, v, L, H, w, "smooth", outline=o, front_low=up - .14, holes=([C.door_hole(da, .85, .04, dz)], [hole] if has else ()), round_=.10, trim="body")
     s.box("SIDE STRIPE", "gloss", (.09, L - .11), (y - .004, y + .0015), (deck - .10, deck + .02), .001, 0, both=True)
     C.side_door(s, v, da, .85, .04, dz, y, 1, "door_side_l", steps=2, window=True)
@@ -144,5 +144,5 @@ MODULE = Body(
     poses=POSES, only={"slide": ("side", ("yes",)), "awning": ("shade", ("yes",))}, high=lambda v: v.height + .17, back=lambda v: .09 if v.platform == "up" else min(REACH, v.height - .20) + .08,
     height=(2.6, 3.30, .01, 2.90), dense=.7, edge="box", mass=6.5, special=lambda v: v.platform != "up" or v.side_door == "open" or v.side == "yes" and v.slide == "out" or v.shade == "yes" and v.awning == "out",
     side=lambda v: max(WIDE + .07 if v.shade == "yes" and v.awning == "out" else 0, OUT if v.side == "yes" and v.slide == "out" else 0, .90 if v.side_door == "open" else 0),
-    usual={"lamps": "small", "guards": "none", "stand": "square", "left": ("lockers",), "right": ("lockers",), "under": ()},
+    usual={"lamps": "small", "guards": "none", "stand": "square", "left": (("lockers", {"length": 2.4}),), "right": ("lockers",), "under": ()},
     moving={"slide_out": "Side that slides out", "platform": "Lifting platform, folds", "platform_up": "Lifting platform, up and down", "door_side_l": "Side door"})

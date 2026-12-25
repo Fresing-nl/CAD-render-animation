@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..trailer_chassis._kit import Bench, Door, bar
+from ..trailer_chassis._kit import FRONT, Bench, Door, bar, plate
 from ..trailer_frame import Body
 from . import _closed as C
 
@@ -51,6 +51,9 @@ def make(v):
         t = np.linspace(-1, 1, 9 if s.near else 3)
         s.add(bar("COVER BOW", "galv", [(s.x(d), q * (y - .05), H - .038 - .085 * q * q) for q in t], [(-.016, -.012), (.016, -.012), (.016, .012), (-.016, .012)], (0, 0, 1.0)))
     _cover(s, v, L, H, w, v.cover == "open")
+    t = np.linspace(1, -1, 13 if s.near else 5)                        # the cover ends on a board at the front and on the doors' head
+    for d0, d1 in ((.022, .046), (L - .072, L - .046)):
+        s.add(plate("COVER BOARD", skin, [(-y + .03, top), (y - .03, top), *((q * (y - .03), H - .022 - .085 * q * q) for q in t)], FRONT, s.x(d1), s.x(d0)))
     # the floor: planks in three groups on their beams
     q = y - .045
     n = 21 if s.near else 9

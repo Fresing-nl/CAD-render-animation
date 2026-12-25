@@ -165,6 +165,13 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 **For all of e – i (owner, 25 Dec, evening):** doors and other things are placed by 0893a's way (`tasks/0893/PLACES-API.md`, when it is there) · every page shows all options · **e** also makes the **race team's semi-trailer** (two decks, workshop, awning, office, side that slides out; the rigid truck: 0893b) and the **tarpaulin roof and cover that slide together** (0893b's pieces) · **f** takes its timber pile from 0893c · **h** builds its car transporters from 0894c's deck kit (`core/vehicles/car_decks.py`) with its places by `tasks/0895/SLOTS-API.md`; h starts with boats until 0894c is there.
 
+### Report 0884e (25 Dec, state: built, waits for the owner's OK on the pictures; then the `[full run]`)
+
+- **Built:** nine bodies (`curtain`, `box`, `box_step`, `box_low`, `reefer`, `livestock`, `walking`, `cover`, `race`), three frames (`ladder_low` high volume, `coil` with a well, `sunk` = lower deck between the wheels), the thing `lockers`, 13 new starts and three new kinds (`semi_livestock`, `semi_walking`, `semi_race`). The new starts are `offered=False` until his OK; then take that word out of the 13 files in `designs/`.
+- **Pictures:** `tasks/0884/img/0884e-1_curtain.jpg` … `-7_race.jpg`: on a truck, on its legs, open, inside, three lengths, close under the bed.
+- **Tested (4-core web machine):** `test_trailer_closed.py` (92, new: every state of every start keeps its size, in parts = the whole, every moving part has a name and moves, coils only in an open well, the platform flat at both decks, the ramp on the ground), `test_trailers.py`, `test_trailer_frame.py`, `test_trailer_note.py`: green.
+- **Open:** doors stand at fixed places. 0893a's note (`tasks/0893/PLACES-API.md`) came to `main` on 25 Dec while this was being built and its code is not on `main` yet: setting doors freely in trailer walls is a follow-up. · Curtains open as another shape, not about a hinge (0884j cannot move them bit by bit yet). · What lies inside does not count as weight by itself. · High-volume trailers need a fifth wheel at 0.95 m: only `truck_draft` fits. · No animals.
+
 # 0884n – Wind turbines on the road
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/vehicles/trailer_bodies/wind_<name>.py`, new `core/vehicles/wind_loads.py`; sizes: `tasks/0884/REF-trailers.md`, "Pole, blade and tower"

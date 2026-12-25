@@ -10,7 +10,7 @@ def _rear(style):
         s = Bench(v)
         z, h = min(.62 if v.wide > 2.6 else .60, v.top - .10), .12 if style == "old" else .14 if style != "small" else .15
         w = v.wide - (.09 if v.wide > 2.60 else .13)
-        s.rear(0.0, round(z, 3), style, round(w, 3), h, max(.30, min(.55, v.girder - .06)), arm_top=v.top)
+        s.rear(0.0, round(z, 3), style, round(w, 3), h, max(.30, min(.55, v.girder - .06)) if v.top > .30 else 0, arm_top=v.top)
         return s.ready([(-.10, 0, w / 2, z - .07, z + .07)])
     return make
 

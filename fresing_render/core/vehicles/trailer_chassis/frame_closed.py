@@ -97,7 +97,7 @@ def sunk(v):
         s.box("FLOOR", "wood", (d0, d1), (-y + .03, y - .03), (z - .012, z), 0, 0)
         for q in np.arange(d0 + .25, d1 - .1, .5) if s.near else ():
             s.box("FLOOR RIB", s.frame, (q - .03, q + .03), (-y + .05, y - .05), (lo - .022, lo + .004), .003)
-    s.box("LAMP CARRIER", s.frame, (r - .10, r + .010), (.38, .52), (lo + .02, .62), .006, both=True)
+    s.box("LAMP CARRIER", s.frame, (r - .10, r + .010), (.38, .52), (lo - .04, z - .02), .006, both=True)
     return s.ready([(a, r, w, lo, z)])
 
 
