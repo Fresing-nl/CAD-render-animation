@@ -3088,3 +3088,65 @@ def motion_soil(ctx):
     _check(same(ground(), want), "opened again, the project shows another ground")
     return (f"trench {got['deep']:.2f} m deep, {got['out']:.1f} m3 dug, none lost; a drag step {np.median(steps):.0f} ms; "
             f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")
+
+
+CARRIED = os.path.join(DATA, "test_earthworks.step")
+
+
+@line("motion.carried", "Carries material: a bucket digs and loads a dumper that tips, a mixer pours", "next", (F,),
+      what="The invented excavator, dumper and mixer: the insides of bed, bucket, drum, chute and formwork are found; the bed is "
+           "tipped by hand (with the time a drag step takes); the film is worked out ahead and jumps to any picture; no material is "
+           "lost; the saved project stays small; rendered small (processor, draft): judge the sand in the bed and the concrete",
+      order=932.5)
+def motion_carried(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, carried, carried_example, joints, live_made, render, soil
+    scene = ctx.fresh(CARRIED, quality="draft")
+    carried_example.add_joints(scene)
+    carried_example.roll(scene)
+    carried_example.add_parts(scene)
+    soil.refresh(scene)
+    full = carried.state(scene)["in"]["BED"]
+    joints.set_value(scene.fresing.joints["Tailgate"], np.radians(-55.0))
+    spent = []
+    for k in range(1, 41):
+        joints.set_value(scene.fresing.joints["Tip"], np.radians(1.2 * k))
+        _update()
+        t0 = time.perf_counter()
+        with live_made.updating():
+            soil.sync(scene, soil.BUDGET)
+        spent.append(1000.0 * (time.perf_counter() - t0))
+    soil.refresh(scene)
+    left = carried.state(scene)["in"]["BED"]
+    _check(left < 0.4 * full, f"tipped by hand, {left:.2f} of {full:.2f} m³ stayed in the bed")
+    ctx.metric("carried.drag_step", float(np.median(spent)), "ms")
+    for name in ("Tip", "Tailgate"):
+        joints.set_value(scene.fresing.joints[name], 0.0)
+    a = carried_example.add_animation(scene)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    t0 = time.perf_counter()
+    soil.prepare(scene)
+    n = soil.run_of(scene).pictures()
+    ctx.metric("carried.picture", 1000.0 * (time.perf_counter() - t0) / max(n, 1), "ms")
+    got = carried_example.result(scene)
+    said = carried_example.wrong(got)
+    _check(not said, said)
+    again = carried_example.result(scene)
+    _check(all(got[k] == again[k] for k in ("start", "dug", "loaded", "end")), "after jumping about, a picture shows something else")
+    scene.frame_set(scene.frame_start + 185)
+    cam = cameras.add_camera(scene, "FRONT", 35.0, "PC check carries material")
+    carried_example.camera_at(cam)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "carried.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "carried", "The bucket lets go over the dumper's bed; the mixer pours (processor, draft)", model_check=False)
+    path = os.path.join(ctx.work, "carries material.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    size = os.path.getsize(path) / 1e6
+    ctx.metric("carried.file", size, "MB")
+    return f"{carried_example.words(got)}; a drag step {np.median(spent):.0f} ms; project {size:.1f} MB"

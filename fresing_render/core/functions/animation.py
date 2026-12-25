@@ -57,6 +57,10 @@ fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit th
    pccheck=("camera.curve",), since="0.2.388", changed="0.2.668")
 fn(id="animation.fade", order=2230, task_ws=('animator', 'video'), short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
+fn(id="animation.carried", order=2235, task_ws=('animator', 'video'), short="Fill and Empty",
+   title="The steps Fill and Empty: material comes into a bed, a bucket or a tank, or goes out of it", family="animation",
+   panel="FRESING_PT_animation", button="fresing.block_add", guide="carries-material-steps", tour=("carried",),
+   pccheck=("motion.carried",), since="next")
 fn(id="animation.trails", order=2240, task_ws=('animator', 'video'), title="Trail lines", family="animation", panel="FRESING_PT_trails",
    button="fresing.trail_add", guide="trails", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.sequence", order=2250, task_ws=('animator', 'video'), short="Assembly order", title="Assembly sequence", family="animation", panel="FRESING_PT_animation",

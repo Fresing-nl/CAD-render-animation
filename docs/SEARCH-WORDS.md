@@ -209,4 +209,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | make hills | #terrain-brushes |
 | dig, digging, trench, trencher, excavate, excavator, bucket, sand, soil, earth, mud, clay, gravel, plough, plow, dredge, dredging, furrow, tracks in the sand, ruts | #live-ground |
 | wet sand, kind of soil, hard ground, rock below, trench fills up again, backfill, soil falls back | #live-ground-soil |
+| dumper, dump truck, tipper, tip, tipping, load, loading, unload, bed, skip, bucket full, bulk, cargo, haul, mixer, concrete mixer, pour, pouring, spill, carry sand | #carries-material |
+| fill a truck, rubble, rubble or snow, grain, wood chips, snow, rubbish, asphalt, fresh concrete, water in a tank, how full, bucket digs | #carries-material-kinds |
+| fill step, empty step, fill a tank, empty a hopper, silo | #carries-material-steps |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |

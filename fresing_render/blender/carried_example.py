@@ -120,3 +120,48 @@ def set_up_test(scene, ground: bool = True) -> dict:
     rows = add_parts(scene, ground)
     a = add_animation(scene)
     return {"joints": names, "rows": rows, "animation": a.name}
+
+
+def result(scene) -> dict:
+    """The film's numbers for the tour, the PC check and the tests: m3 (loose) in the parts at the moments that count."""
+    from . import carried, soil
+    soil.prepare(scene)
+    keep, out = scene.frame_current, {}
+    try:
+        for name, seconds in (("start", 0.0), ("dug", 4.0), ("loaded", 8.4), ("end", 1e9)):
+            scene.frame_set(min(scene.frame_start + int(round(seconds * 25)), scene.frame_end))
+            s = carried.state(scene)
+            out[name] = s["in"]
+            out["lost"] = max(out.get("lost", 0.0), s["lost"])
+        out.update(pictures=s["pictures"], done=s["done"], worked=s["worked"])
+    finally:
+        scene.frame_set(keep)
+    return out
+
+
+def wrong(got: dict) -> str:
+    """Why the film is not what it should be ("" = it is)."""
+    if not got["done"] == got["pictures"] > 100:
+        return f"only {got['done']} of {got['pictures']} pictures are worked out"
+    if got["dug"]["BUCKET"] < 0.12:
+        return f"the bucket took only {got['dug']['BUCKET']:.2f} m3 out of the ground"
+    if got["loaded"]["BED"] < got["start"]["BED"] + 0.1:
+        return "the dumper's bed did not get what the bucket let go"
+    if got["end"]["BED"] > 0.3 * got["loaded"]["BED"]:
+        return f"{got['end']['BED']:.2f} m3 stayed in the bed that was tipped"
+    if got["end"]["FORMWORK"] < 0.3:
+        return f"only {got['end']['FORMWORK']:.2f} m3 of concrete reached the formwork"
+    if got["lost"] > 1e-4:
+        return f"{got['lost']:.4f} m3 of material was lost"
+    return ""
+
+
+def words(got: dict) -> str:
+    return (f"{got['dug']['BUCKET']:.2f} m³ dug, {got['loaded']['BED']:.2f} m³ in the bed, {got['end']['BED']:.2f} m³ left in it after it "
+            f"tipped, {got['end']['FORMWORK']:.2f} m³ of concrete poured, nothing lost, {got['pictures']} pictures")
+
+
+def camera_at(cam, look=(2.3, 3.4, 0.7), eye=(10.5, -6.0, 6.2)) -> None:
+    from mathutils import Matrix, Vector
+    look, eye = Vector(look), Vector(eye)
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)

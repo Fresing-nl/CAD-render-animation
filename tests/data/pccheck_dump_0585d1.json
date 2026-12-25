@@ -2142,6 +2142,22 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.carried",
+   "title": "Carries material: a bucket digs and loads a dumper that tips, a mixer pours",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented excavator, dumper and mixer: the insides of bed, bucket, drum, chute and formwork are found; the bed is tipped by hand (with the time a drag step takes); the film is worked out ahead and jumps to any picture; no material is lost; the saved project stays small; rendered small (processor, draft): judge the sand in the bed and the concrete",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_carried",
+   "code": "dc4770c02997ce9d"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -7642,6 +7658,7 @@
   "BODIES_A",
   "BODIES_B",
   "CAMS",
+  "CARRIED",
   "CHAINS",
   "CHECKS_FILE",
   "CLASH",
@@ -7958,6 +7975,7 @@
   "model_update",
   "model_update_keeps",
   "model_update_safe",
+  "motion_carried",
   "motion_doublearm",
   "motion_drawn",
   "motion_drive",
@@ -8536,7 +8554,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.carried"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -9129,7 +9148,8 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water"
+    "scene.moving_water",
+    "motion.carried"
    ],
    "heavy": [
     "heavy.scene",
@@ -9367,6 +9387,8 @@
     "tour.drive_live",
     "tour.soil",
     "tour.soil_hand",
+    "tour.carried",
+    "tour.carried_hand",
     "tour.remove",
     "tour.copy",
     "tour.pattern",
@@ -9865,7 +9887,8 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water"
+   "scene.moving_water",
+   "motion.carried"
   ]
  }
 }

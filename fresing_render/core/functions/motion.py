@@ -135,6 +135,14 @@ fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'
    title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
    family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
    pccheck=("motion.soil",), since="0.2.676")
+fn(id="motion.carried", order=2329.9, task_ws=('animator', 'builder', 'video'), short="Carries material", headline=True,
+   title="Carries material: sand, gravel, concrete or water in a bed, a bucket or a drum; it runs out when the part tips or opens",
+   family="motion", panel="FRESING_PT_carried", button="fresing.carry_part", guide="carries-material", tour=("carried", "carried_hand"),
+   pccheck=("motion.carried",), since="next",
+   manual_estimate=("use", 5400, "model the load for every stage and animate how it slides out, falls and heaps up"))
+fn(id="motion.carried_kind", order=2329.92, task_ws=('animator', 'builder', 'video'), short="Material carried",
+   title="What a part carries and how full it is; a bucket that digs its load out of the live ground", family="motion",
+   panel="FRESING_PT_carried", prop="kind", guide="carries-material-kinds", tour=("carried",), pccheck=("motion.carried",), since="next")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",

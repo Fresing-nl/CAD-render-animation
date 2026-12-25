@@ -463,6 +463,7 @@
 "animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.carried",
 "animation.clash",
 "animation.email_clip",
 "animation.fade",
@@ -550,6 +551,8 @@
 "machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
+"motion.carried",
+"motion.carried_kind",
 "motion.drive",
 "motion.drive_live",
 "motion.drive_step",
@@ -908,6 +911,8 @@
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
+"motion.carried",
+"motion.carried_kind",
 "motion.drive",
 "motion.drive_live",
 "motion.drive_step",
@@ -977,6 +982,7 @@
 "animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.carried",
 "animation.clash",
 "animation.email_clip",
 "animation.fade",
@@ -1040,6 +1046,8 @@
 "learn.window",
 "looks.light_look",
 "make.parts_list",
+"motion.carried",
+"motion.carried_kind",
 "motion.drive",
 "motion.drive_live",
 "motion.drive_step",
@@ -10075,6 +10083,30 @@
 "short": "Fade"
 },
 {
+"id": "animation.carried",
+"title": "The steps Fill and Empty: material comes into a bed, a bucket or a tank, or goes out of it",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.block_add",
+"text": "",
+"prop": "",
+"guide": "carries-material-steps",
+"tour": [
+"carried"
+],
+"pccheck": [
+"motion.carried"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Fill and Empty"
+},
+{
 "id": "animation.trails",
 "title": "Trail lines",
 "family": "animation",
@@ -10648,6 +10680,59 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Kind of soil"
+},
+{
+"id": "motion.carried",
+"title": "Carries material: sand, gravel, concrete or water in a bed, a bucket or a drum; it runs out when the part tips or opens",
+"family": "motion",
+"panel": "FRESING_PT_carried",
+"fold": "",
+"button": "fresing.carry_part",
+"text": "",
+"prop": "",
+"guide": "carries-material",
+"tour": [
+"carried",
+"carried_hand"
+],
+"pccheck": [
+"motion.carried"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"model the load for every stage and animate how it slides out, falls and heaps up"
+],
+"headline": true,
+"short": "Carries material"
+},
+{
+"id": "motion.carried_kind",
+"title": "What a part carries and how full it is; a bucket that digs its load out of the live ground",
+"family": "motion",
+"panel": "FRESING_PT_carried",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "kind",
+"guide": "carries-material-kinds",
+"tour": [
+"carried"
+],
+"pccheck": [
+"motion.carried"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Material carried"
 },
 {
 "id": "view.measure",

@@ -43,7 +43,8 @@ A floor or a hall makes room for the bed. Set **Where** to **A bed of its own** 
 - **Takes soil away**: for a dredge head. The soil in its way is gone; **How much** says how much of it.
 - With neither, the part cuts and pushes.
 
-A bucket pushes the soil out of its hole and heaps it up in front. It does not lift the soil along yet.
+A bucket pushes the soil out of its hole and heaps it up in front. To lift it along, also tick **Digs** in
+[Carries material](#carries-material).
 
 <a id="live-ground-soil"></a>
 **The soil**

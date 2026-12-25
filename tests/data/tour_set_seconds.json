@@ -104,5 +104,6 @@
  "under_water": 6.0,
  "moving_water": 6.0,
  "parts": 3.0,
- "made_chains": 6.0
+ "made_chains": 6.0,
+ "carried": 6.0
 }
