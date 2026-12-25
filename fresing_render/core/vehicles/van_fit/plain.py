@@ -9,9 +9,8 @@ from dataclasses import replace
 import numpy as np
 
 from ..chassis._kit import Bench
-from ..chassis.at_rear import lights
 from ..kit import rbox, revolve
-from ..parts import tagged
+from ..parts import lamp_box, number_plate, tagged
 from ..van_frame import Number, Thing
 from ...lamps import Lamp
 
@@ -100,6 +99,27 @@ def lift(v):
     return b.done()
 
 
+FOUR = ((.62, "stop.L", "stop", "lens_red", ""), (.725, "reverse.L", "reversing", "lens_white", ""), (.83, "tail.L", "tail", "lens_red", ""), (.95, "turn_rear.L", "indicator", "lens_amber", "left"))
+
+
+def lights(v):
+    """A beam with the lamps and the number plate, .70 m up. (The truck's, in ``chassis/at_rear.py``, hang on arms from a truck's frame.)"""
+    b, z, L, lamps = Bench(v), .70 - v.frame_z, [], []
+    b.block("REAR BEAM", "chassis", (.06, 2.1, .14), (0, 0, z), .015, 1)
+    L.append(rbox("REAR LAMP", "black", (.09, .43, .15), (-.04, .80, z), .025, 1))
+    for y, nm, kind, mat, fn in FOUR:
+        p, q = lamp_box("REAR LAMP", nm, kind, (.03, .095, .115), (-.078, y, z), (-1, 0, 0), .010, mat, function=fn)
+        L.append(p), lamps.append(q)
+    p, q = lamp_box("REAR REFLECTOR", "reflex.L", "reflector_red", (.012, .10, .05), (-.036, .90, z - .115), (-1, 0, 0), .004)
+    b.pair([*L, p], [*lamps, q])
+    b.lamp("REAR FOG LAMP", "rear_fog", "rear_fog", (.03, .11, .08), (-.045, .46, z), (-1, 0, 0))
+    b.add(*number_plate(np.array([-.035, 0.0, z]), np.array([-1.0, 0, 0])), rbox("PLATE LAMP", "black", (.05, .20, .03), (-.055, 0, z + .075), .008, 1))
+    if v.near:
+        b.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .006), (-.06, 0, z + .058), (0, 0, -1), .002, "white_lamp")
+    b.boxes = [((.10, 2.1, .16), (-.03, 0, z))]
+    return b.done()
+
+
 class Low:
     """What the truck's lamp bar is drawn from, on a van's chassis: 0.60 m above the road, narrower."""
     frame_z = 0.0
@@ -109,7 +129,7 @@ class Low:
 
 
 def rear_lamps(v):
-    m, k, up = lights("long")(Low(v)), .90, -.10
+    m, k, up = lights(Low(v)), .90, -.10
     m.parts = [replace(p, V=p.V * [1, k, 1] + [0, 0, up]) for p in m.parts]
     m.lamps = [replace(q, at=(q.at[0], q.at[1] * k, q.at[2] + up)) for q in m.lamps]
     m.boxes = [((s[0], s[1] * k, s[2]), (a[0], a[1], a[2] + up)) for s, a in m.boxes]
