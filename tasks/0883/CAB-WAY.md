@@ -30,3 +30,5 @@ Read `cabs/long_round.py`, then `cabs/site.py`: the second took a tenth of the t
 **Numbers**: a cab takes 4 – 7 s to make at Close-up, 12 – 18 s at Normal (thinning), 5 s at Traffic. Baked once by 0883a.
 
 **The tools**: `cab_sheet.py shots` (any place, `--grey --bare --pose tilt=1,hatch=1 --level --dusk`), `cab_measure.py` (tables, cuts), `cab_sheet.py page --out …` (all pictures and the page; only what is missing).
+- An edge rounded to less than ~20 mm must lie on the true shape (`onto`, `_true` in `cab_kit.py`); smoothing alone leaves it wavy. A pressing never runs over such an edge: it folds (`shield(ends=, to=)`).
+- Let `test_nothing_of_the_cab_goes_through_the_frames_parts` run after every change of bumper, hatch or pivot: tilting and springing find what no picture shows.

@@ -16,7 +16,7 @@ Links only: no picture or drawing of a maker is in this repository. All opened o
 about ± 10 mm. Steps in depth are read from the side view where it shows them, else estimated from photographs (± 10 – 15 mm); a few no source shows, there the rule of 0885 counts.
 Each row of the table says which. `tools/cab_measure.py` holds all numbers beside ours and prints the tables.
 
-**Not found:** how far such a cab moves on its springs (searched 25 Dec 2026: makers' sheets, patents, papers). The travel in the code (type 1: 45 mm down, 55 mm up; type 4: 35 and
-40 mm; nodding and leaning 1 – 2 degrees) is our assumption. The Volvo sheets give the tilt mechanism but no angle; 60 – 62 degrees is an assumption too.
+**Not found:** how far such a cab moves on its springs (searched 25 Dec 2026: makers' sheets, patents, papers). The travel in the code (type 1: 20 mm down, 50 mm up; type 4: 22 and
+40 mm; nodding and leaning about 1 degree) is our assumption. The Volvo sheets give the tilt mechanism but no angle; 60 and 55 degrees are assumptions too.
 
 **The short day cab** has no Volvo drawing: Scania's short cab (1.73 m) gave its length, the rest is the day cab's.

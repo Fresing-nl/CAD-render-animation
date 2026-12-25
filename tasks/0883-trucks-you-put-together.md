@@ -142,6 +142,30 @@
 **Then stop: "WAITING FOR YOU:"** page `tasks/0883_page/b/index.html`: both types, before and after, front corner, front, side, rear corner, close at the door and at the lamp, every cab size, by day and at dusk; links to the real ones beside them; a tick, a remark, a Copy bar. For the page the cab stands on 0836c1's chassis.
 **Hand-over for c and d:** `tasks/0883/CAB-WAY.md`, one page: how to go from drawing to cab, what fooled the eye, the tools.
 
+## Report 0883b (25 Dec 2026, up to the picture page; not yet merged)
+
+**Made:** two cabs, type 1 (sleeper, high, extra high) and type 4 (short day, day, sleeper low), and the kit they are made with (`cab_kit.py`). Below the screen each front is separate blocks that stand before and behind each other. Each cab stands on four springs with dampers, hinge, roll bar, tilt cylinder, locks and hoses. It is one part with its pivot and travel written down, for 0886. `CAB-WAY.md` is the hand-over for c and d. The page: `tasks/0883_page/b/index.html`.
+
+**Measured** (`tools/cab_measure.py`, against the makers' drawings; web machine):
+- Sizes: all 35 within 30 mm (largest: wheel arch of type 4, −30). Triangles: `close` under 120,000, `near` at most 25,000, `light` at most 2,500.
+- Steps between the pieces: 14 of 22 in the range read from the pictures, 8 outside it by 2 – 15 mm: hatch over bumper 38 (drawing 25), lower grille of type 1 behind its frame 115 (40 – 100), lip 44 (20 – 40), panes 19 and 20 (8 – 14), guard bars 72 (50 – 70), site wheel arch 37 (40 – 50), site hatch before the band 47 (25 – 40). The table on the page has them all.
+- Tests: `tests/test_vehicle_cabs.py`, 21 green on the web machine. New: at rest, at every end of the travel and at three tilting angles the large pieces of the cab go through nothing of bumper, lamps and steps.
+
+**Compared:** three rounds. The last by a subagent that had not built it (the one subagent of this task). Its list, all mended afterwards:
+- *Type 1:* the hatch like a pillow, 37 mm slot to the door · corner vane only a line on paint · hatch corner lumpy, creases from nowhere · hatch over the bumper the wrong way round · daylight between cab and side fairing · the bottom of the side muddled · bare back wall · mirrors on plumbing · lamp a black hole with two balls · wheel arch stops in mid-air · door handle longer than its bowl · roof fairing one thin sheet, open at the sides · roof lamps like loose tiles.
+- *Type 4:* too soft · lamp a small square in a plain panel · bumper a receding chin · black door trim does not fit · black peg on the bumper corner · short day: headrests through the back wall · bare back wall · steps two loose bars · fog lamps like ping-pong balls · skid plate and tow eye like toys · sun visor and band one black cap. *Both:* no steering wheel to be seen through the screen.
+- *By numbers:* door, front wall and roll bar went through bumper parts when tilted or fully down.
+
+After that round I looked at the mended cabs myself; no second outsider did.
+
+**Open:**
+- How far the cab moves is an assumption (type 1: 20 mm down, 50 up; type 4: 22 and 40; about 1° nodding and leaning; tilt 60° and 55°): no source was found.
+- The chassis under it is still 0836c1's; the brackets for springs and tilt cylinder are e's.
+- Wheels steered to full lock were not checked against bumper and steps.
+- After his OK: `changes/0883b.md`, `[full run]`, the merge train.
+
+**Model · effort:** Opus · High, right for this: the shape work needed it.
+
 # 0883c – Cabs: square long distance, town and region · 0883d – Cabs: electric, old with a bonnet
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
