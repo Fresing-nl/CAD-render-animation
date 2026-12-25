@@ -65,6 +65,7 @@
  ["music", ["pictures-music"]],
  ["camera path", ["camera-path"]],
  ["render queue", ["queue"]],
+ ["render a stopped job again", ["queue-stop", "queue"]],
  ["sling", ["lifting-rigging"]],
  ["lift plan pdf", ["lifting-plan"]],
  ["turn off the exclusion zone", ["lifting-ground-button", "lifting-zones"]],

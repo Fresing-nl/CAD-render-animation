@@ -2501,13 +2501,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another picture, no glowing sand, and how much longer it takes (task 0805)",
+   "what": "The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies on the cable's way; a pallet put on the seabed clears its place and gives it back; Stones and boulders rendered small (processor, draft) next to the plain sand: another picture, no glowing sand, and how much longer it takes (task 0805)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_ocean_floor",
-   "code": "3b6ce22c0dc4b8bb"
+   "code": "b40c09f5a285be5f"
   },
   {
    "id": "weather.time",
@@ -3887,7 +3887,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "queue_time_test",
-   "code": "e192a64618a16a4c"
+   "code": "81e7e581558d19cc"
   },
   {
    "id": "video.quick_look",
@@ -3960,6 +3960,24 @@
    "limit": 0.0,
    "fn": "queue_words",
    "code": "bfc454567504d71a"
+  },
+  {
+   "id": "queue.stop_one",
+   "title": "Stop now stops only the running job; its first picture says how far it is",
+   "since": "0.2.670",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Task 0852g: a film and a picture wait; Start queue, and while the film's first picture renders its row says 'picture 1'; Stop now stops the film, the picture stays waiting; Start queue renders the picture and leaves the film out; Render again makes the film wait once more",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_stop_one",
+   "code": "cac30fc15253ebae"
   },
   {
    "id": "render.pace",
@@ -7769,6 +7787,7 @@
   "queue_one_queue",
   "queue_safe_end",
   "queue_schemes",
+  "queue_stop_one",
   "queue_time_test",
   "queue_video",
   "queue_video_whole",
@@ -8133,6 +8152,7 @@
    "video.email_clip",
    "scene.sales",
    "queue.words",
+   "queue.stop_one",
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
@@ -8353,6 +8373,9 @@
     "import.crane"
    ],
    "queue.words": [
+    "import.crane"
+   ],
+   "queue.stop_one": [
     "import.crane"
    ],
    "queue.one_queue": [
@@ -8702,6 +8725,7 @@
     "video.email_clip",
     "scene.sales",
     "queue.words",
+    "queue.stop_one",
     "render.pace",
     "queue.safe_end",
     "queue.one_queue",
@@ -9411,6 +9435,7 @@
    "video.email_clip",
    "scene.sales",
    "queue.words",
+   "queue.stop_one",
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",

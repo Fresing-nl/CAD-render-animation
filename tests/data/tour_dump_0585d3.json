@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.665"
+   "changed": "0.2.670"
   },
   {
    "id": "looks",
@@ -6107,10 +6107,10 @@
    "group": "Output",
    "set": "crane",
    "title": "Render queue: picture + video",
-   "see": "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you added in other projects wait in the same list, each row named after its project.",
+   "see": "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you added in other projects wait in the same list, each row named after its project. Stop now stops only the job that renders: its row gets a round arrow, Render again, and Start queue leaves it out until you press it.",
    "where": "7 Render queue",
    "since": "0.2.47",
-   "changed": "0.2.378",
+   "changed": "0.2.670",
    "shot": "",
    "animation": "",
    "at": 0.0,
@@ -7217,9 +7217,9 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "ce6bc4136827e02b",
+   "fp": "78e94786df6eb7dd",
    "added": "0.2.47",
-   "changed": "0.2.665",
+   "changed": "0.2.670",
    "models": [
     "test_crane_a.step"
    ],
@@ -7453,9 +7453,9 @@
      "changed": "0.2.152"
     },
     "queue": {
-     "fp": "4d5ef5661eaa369d",
+     "fp": "1fd86adda3f0e517",
      "since": "0.2.47",
-     "changed": "0.2.378"
+     "changed": "0.2.670"
     },
     "startlater": {
      "fp": "eefc6e5f6fac7cc7",
