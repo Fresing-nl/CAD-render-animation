@@ -42,6 +42,10 @@
 **4. The chassis:** nearly empty between the axles, the same wheels, mudguards, tank and rear lamps on almost all of them. The box is a plain block.
 **5. 60,000 triangles for the whole truck** is used up already (59,000 – 60,000). More detail needs another way of counting, see a.
 
+## His taste (owner, 25 Dec 2026)
+
+**"I normally like Volvo and Scania."** So these two come first as the real ones to look at, for every type; other makes only for a size or a detail that no Volvo or Scania sheet gives. Rule 2 below stays: their proportions, screens, door lines and build, never their badge, name, grille pattern or lamp signature.
+
 ## Rules for every part
 
 1. The house rules of `tasks/0836-vehicles-build.md` hold: sizes from real ones, three levels, lamps by 0836a, moving parts with their hinge, pictures for his OK, one `[full run]`.
@@ -119,7 +123,7 @@
 
 **Goal:** two cabs, type **1 (long distance, round nose)** and type **4 (building site)**, that he takes for real ones from 5 metres. He was not happy with the look twice (0836b, 0836c1). So the look is settled on two, one round and one angular, before the other four are made.
 
-1. **Look first, build second.** Per type two or three real trucks of today, with the makers' front and side drawings and photos from the same corners as our cameras (`tasks/0826/FROM-PICTURES.md`: scale from the wheelbase, a camera fitted to each photo). Candidates: for 1 the DAF XG+, Volvo FH Aero, Scania S; for 4 the Volvo FMX, Mercedes-Benz Arocs, Scania XT. `REF-cabs.md` holds sizes and links.
+1. **Look first, build second.** Per type two or three real trucks of today, with the makers' front and side drawings and photos from the same corners as our cameras (`tasks/0826/FROM-PICTURES.md`: scale from the wheelbase, a camera fitted to each photo). **Volvo and Scania first (his taste):** for 1 the Volvo FH Aero and Scania S; for 4 the Volvo FMX and Scania's XT building-site cabs (G, R). `REF-cabs.md` holds sizes and links.
 2. **The windscreen is measured, not judged:** lower edge, height in the middle and near the pillar, width at the top and bottom, corner radius, how far it bends round the corner, slope, width of the pillar seen from the front. Table real / ours / difference; within 30 mm. The same for the side window, door outline, wheel arch, bumper, lamp places and the outline from front and side.
 3. **What makes it real close by:** screen in a black printed border with a rubber edge, wipers that lie on it, a bent pane with the right reflection; door with frame, seal, handle in its recess, lower part down to the steps; panel joints of even width with a dark depth; grille with a second layer behind it; lamps as large as real ones with housing, lens and reflector; steps with grip plate and light; mirrors with housing, glass and hinge; wind deflectors at the corners; roof with gutter, hatch, marker lamps; back wall with ribs, window or engine tunnel, dampers and lock of the tilting cab; inside: dashboard, seats, wheel, curtains, bunk.
 4. **Cab sizes from one body:** type 1 sleeper, high, extra high; type 4 short day, day, sleeper low. Made by the shape's own rows of numbers, not by scaling: doors, screen and lamps stay as they are.
@@ -139,10 +143,10 @@ The same way, points 1 – 7 of b, with `CAB-WAY.md`.
 
 | Type | Look at, for example | Sizes |
 | --- | --- | --- |
-| 2 square long distance, 10 – 20 years old | DAF XF 105, Scania 4 / R, Volvo FH (first shapes) | day, sleeper, high |
-| 3 town and region | DAF LF, Volvo FL, MAN TGL | day, long day, sleeper, crew with four doors |
-| 5 electric | Mercedes-Benz eActros 600, Volvo FM Electric, a low-entry town cab | low entry, day, sleeper, high |
-| 6 old with a bonnet | Mercedes-Benz short bonnet, Scania-Vabis, Volvo N | day, sleeper; bonnet short, long |
+| 2 square long distance, 10 – 20 years old | Volvo FH (first shapes), Scania 4 series / R | day, sleeper, high |
+| 3 town and region | Volvo FL, Scania P | day, long day, sleeper, crew with four doors |
+| 5 electric | Volvo FM Electric, Scania's battery-electric R / S, Scania L (low entry) | low entry, day, sleeper, high |
+| 6 old with a bonnet | Volvo N, Scania-Vabis and Scania with a bonnet | day, sleeper; bonnet short, long |
 
 Type 6: flat screens, often in two halves with a middle bar, and its body is much narrower than its wings.
 
