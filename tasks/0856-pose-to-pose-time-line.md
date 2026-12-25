@@ -279,7 +279,8 @@ and once more the same evening (seven code files). New with what `main` brought:
 real speed of its own – its field is greyed out and no step waits for it –, and "Move to" in an arc (0854b) takes the step's own
 ramp with Motion "Machine", as the straight way does (two new tests, 38 now).
 Sent back a fourth time on 25 Dec (0856b landed): the crane lesson has 0856b's step 12 (one click) **and** this task's step, now the
-17th; the crane set has both films. The real-app tests "lesson" (55/55) and "lessoni" (40/40) passed on the merged code.
+17th; the crane set has both films. The real-app tests "lesson" (55/55) and "lessoni" (40/40) passed on the merged code;
+full run 51825697524 green at the first try (27 min). `--as-merged` also covers the lesson's count and this step's number (16 → 17).
 
 ---
 
