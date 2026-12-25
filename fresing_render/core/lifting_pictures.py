@@ -59,6 +59,7 @@ SLING_RGB = {n: _SS.screen(h) for n, h in _SS.NAMES.items()}   # task 0657a: the
 # the view per kind: (turn about z, look down) in degrees – long flat pieces are seen a little more from above
 VIEW = {"spreader": (30.0, 26.0), "fixed_point": (32.0, 18.0), "round_sling": (22.0, 10.0), "group": (24.0, 12.0),
         "web_sling": (62.0, 12.0), "round_part": (58.0, 16.0)}
+INK = (0.17, 0.18, 0.20)     # letters, stripes and grips (task 0825c)
 PART_GREY = (0.55, 0.57, 0.60)  # the part a "Round a part" picture's sling goes round (task 0604b)
 DEFAULT_VIEW = (28.0, 14.0)
 LIGHT_1 = (-0.45, 0.65, 0.62)
@@ -166,6 +167,12 @@ def file_name(key: str, size: int) -> str:
     return f"{safe}_{int(size)}.png"
 
 
+def _inked(m, rgb) -> list:
+    """A shape's stripes, letters and grips dark, the rest in ``rgb`` (task 0825c)."""
+    from . import gear_hardware as HW
+    return [(p, INK if k == HW.INK else rgb) for k, p in HW.by_look(m)]
+
+
 def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
     """[(mesh, rgb)] of one piece at a usual size, in its own frame (m, z up)."""
     lk = look(kind, node, lookup)
@@ -184,7 +191,7 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
         links = [S.chain_link(d).moved(M) for M in S.chain_along(top + [0, 0, 0.10], top, d)]
         return [(hk, LIGHT_STEEL), (S.join(*links), DARK_STEEL)]
     if kind == "crane_hook":
-        return [(S.crane_hook_block(20.0), LIGHT_STEEL)]
+        return _inked(S.crane_hook_block(20.0, rated=False), LIGHT_STEEL)
     if kind == "fixed_point":
         return [(S.fixed_point(5.0, length=0.30), STEEL)]
     if kind == "swivel":
@@ -213,18 +220,18 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
             bottom = [[x, -0.32] for x in row(kf)] + [[x, 0.32] for x in row(n - kf)[::-1]]
         else:
             bottom = [[x, 0.0] for x in np.linspace(-0.5, 0.5, max(n, 1))] if n > 1 else [[0.0, 0.0]]
-        return [(S.spreader(bottom, 8.0, padeye_t=25.0), STEEL)]
+        return _inked(S.spreader(bottom, 8.0, padeye_t=25.0, rated=False), STEEL)
     if kind == "hoist":
         lever = lk["type"] == "lever"
-        body = S.hoist(0.38 if lever else 0.60, 3.0, "lever_hoist" if lever else "chain_hoist")
+        body = S.hoist(0.38 if lever else 0.60, 3.0, "lever_hoist" if lever else "chain_hoist", rated=False)
         out = body.points["out"]
         d = 0.012
         load = [S.chain_link(d).moved(M) for M in S.chain_along(out, out + np.array([0, 0, -0.22]), d)]
         hk = S.hook(0.024, True, "eye_latch").moved(_T(*(out + np.array([0, 0, -0.22 - 3.25 * 0.024]))))
-        parts = [(body, STEEL), (S.join(*load), DARK_STEEL), (hk, LIGHT_STEEL)]
+        parts = [*_inked(body, STEEL), (S.join(*load), DARK_STEEL), (hk, LIGHT_STEEL)]
         if not lever:
-            h = body.points["hand"]
-            hand = S.hand_chain(0.30, 0.010, 0.11).moved(_T(h[0], h[1] - 0.02, h[2] - 0.08))
+            g = body.points["grip"]                    # (task 0825c: from both sides of its wheel, through the hood's mouth)
+            hand = S.hand_chain(0.36, 0.008, 2 * float(g[0])).moved(_T(0.0, g[1], g[2] - 0.02))
             parts.append((hand, DARK_STEEL))
         turn = _rz(math.radians(65))
         return [(m.moved(turn), c) for m, c in parts]

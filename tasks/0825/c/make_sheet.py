@@ -81,7 +81,23 @@ def hoist(cls):
     return SH.join(b, *[SH.chain_link(d).moved(M) for M in SH.chain_along(o, np.asarray(o) + [0, 0, -0.25], d)])
 
 
-ITEMS = {
+def hung():
+    """A chain hoist in a beam clamp under a steel beam (now only: [(shape, material kind or colour)])."""
+    from fresing_render.core import gear_beams as GB
+    from fresing_render.core import gear_hardware as HW
+    s = GB.heb(200)
+    clamp = SH.beam_clamp(s.b, s.tf, 1.0)
+    turn = T(*clamp.points["eye"]) @ SH.rot((0, 0, 1), math.pi / 2)
+    h = SH.hoist(0.32, 1.0)
+    o, g = h.points["out"], h.points["grip"]
+    chain = [SH.chain_link(0.0062).moved(M) for M in SH.chain_along(o, o + [0, 0, -0.22], 0.0062)]
+    hook = HW.hook(GB.hook_size(1.0), True, "eye_latch").moved(T(0, 0, o[2] - 0.22 - 3.5 * GB.hook_size(1.0)))
+    hand = [SH.chain_link(0.005).moved(M) for x in (-1, 1) for M in SH.chain_along((x * g[0], g[1], g[2] - 0.02), (x * g[0], g[1], g[2] - 0.42), 0.005)]
+    return [(GB.h_beam(s, 0.7).moved(T(0, 0, s.h / 2)), "steel"), (clamp, "spreader"), (SH.join(h, hook).moved(turn), "spreader"),
+            (SH.join(*chain, *hand).moved(turn), "chain")]
+
+
+ITEMS = {"hung": hung,
     "CH-1": lambda: hoist("CH-1"), "CH-3": lambda: hoist("CH-3"), "CH-20": lambda: hoist("CH-20"), "CH-0.5": lambda: hoist("CH-0.5"),
     "LH-0.75": lambda: hoist("LH-0.75"), "LH-3": lambda: hoist("LH-3"), "LH-6": lambda: hoist("LH-6"),
     "clamp-1": lambda: SH.beam_clamp(0.10, 0.010), "clamp-10": lambda: SH.beam_clamp(0.30, 0.019),
@@ -103,10 +119,15 @@ def main():
     for item in names or ITEMS:
         sc = scene_new()
         m = ITEMS[item]()
-        lo, hi = m.verts.min(0), m.verts.max(0)
+        rows = m if isinstance(m, list) else [(m, "spreader")]
+        lo, hi = np.min([q.verts.min(0) for q, _k in rows], 0), np.max([q.verts.max(0) for q, _k in rows], 0)
         z = 0.6 - lo[2]
-        ob = bpy.data.objects.new(item, gear_looks.mesh(item, m, T(0, 0, z), "spreader"))
-        sc.collection.objects.link(ob)
+        for q, kind in rows:
+            if kind == "steel":
+                kind = bpy.data.materials.new("beam")
+                kind.use_nodes = True
+                kind.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.16, 0.20, 0.25, 1)
+            sc.collection.objects.link(bpy.data.objects.new(item, gear_looks.mesh(item, q, T(0, 0, z), kind)))
         c = Vector(((lo + hi) / 2).tolist()) + Vector((0, 0, z))
         r = float(np.linalg.norm(hi - lo)) / 2
         long = item.startswith(("beam", "frame"))
@@ -120,7 +141,7 @@ def main():
         else:
             d = Vector((-0.75, 0.65, 0.25)).normalized()
             shoot(sc, c + d * r * 3.6, c, 50, f"{out}/{item}_back.png", size)
-        print(item, "triangles", m.triangles, flush=True)
+        print(item, "triangles", sum(q.triangles for q, _k in rows), flush=True)
 
 
 main()

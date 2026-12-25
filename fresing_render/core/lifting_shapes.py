@@ -281,13 +281,14 @@ def beam_clamp(flange_b: float, flange_t: float, wll_t: float = 0.0, lv: int = 1
     return GB.beam_clamp(flange_b, flange_t, wll_t, lv)
 
 
-def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = 1) -> Mesh:
+def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = 1, rated: bool = True) -> Mesh:
     """A manual chain hoist's or lever hoist's body with its top hook (m): the top hook's seat at 0, the body below.
     ``points``: "out" = where the load chain leaves the body, "hand" = the hand wheel's middle and "grip" = where a fall of
     the hand chain leaves it (chain hoist), "lever" = the lever's end (lever hoist). The chains themselves are drawn by
-    ``chain_along`` / ``chain_tube`` from ``lifting_hoist.Hoist.chains``; the bottom hook by ``hook``."""
+    ``chain_along`` / ``chain_tube`` from ``lifting_hoist.Hoist.chains``; the bottom hook by ``hook``. ``rated`` False: no rated-load plate (a picture that
+    stands for every size)."""
     from . import gear_beams as GB                     # task 0825c
-    return GB.hoist(headroom, wll_t, kind, lv)
+    return GB.hoist(headroom, wll_t, kind, lv, rated)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -333,12 +334,12 @@ def padeye(wll_t: float, base: bool = True) -> Mesh:
     return HW.padeye(wll_t, base)
 
 
-def crane_hook_block(wll_t: float, sheaves: int = 2, lv: int = 1) -> Mesh:
+def crane_hook_block(wll_t: float, sheaves: int = 2, lv: int = 1, rated: bool = True) -> Mesh:
     """A crane's hook block (m): side plates round ``sheaves`` sheaves, a trunnion below and a big single hook that
     turns in it. The hook's seat at 0, the block up along z; the hook is about as tall as the block (study 0503: the
     block looked too small beside its hook – here the hook is sized from the block). ``points`` "seat", "top"."""
     from . import gear_beams as GB                     # task 0825c
-    return GB.crane_hook_block(wll_t, sheaves, lv)
+    return GB.crane_hook_block(wll_t, sheaves, lv, rated)
 
 
 def fixed_point(wll_t: float, length: float | None = None) -> Mesh:

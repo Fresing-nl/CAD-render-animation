@@ -675,7 +675,7 @@ def _links(points, d: float, look: int = FITTING, start: int = 0) -> list:
 
 
 @HW._made_once
-def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = NEAR) -> SH.Mesh:
+def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = NEAR, rated: bool = True) -> SH.Mesh:
     """A hand chain hoist's or lever hoist's body with its top hook (m) in the frame of ``lifting_shapes.hoist``: the top
     hook's seat at 0, the body below, the wheels' axle along y. ``points``: "out" (where the load chain leaves), "hand" (the
     hand wheel's middle; ``"grip"`` = its size: how far the hand chain's two falls hang from it) or "lever" (the lever's end)."""
@@ -762,7 +762,7 @@ def hoist(headroom: float, wll_t: float, kind: str = "chain_hoist", lv: int = NE
         pts["hand"] = (0, ym, zc)
         pts["grip"] = (0.43 * D * 0.92, ym, zc)
         plate_at, plate_w = (0.0, yf, zc), 0.40 * D
-    if near:                                                         # its rated-load plate, on the side one looks at
+    if near and rated:                                               # its rated-load plate, on the side one looks at
         m = HW.load_plate(f"{wll_t:g} t", plate_w, lv)
         parts.append(m.moved(SH._at(*plate_at) if plate_at[1] < 0 else SH.rot((0, 0, 1), math.pi, plate_at)))
     zo = zc - 0.46 * D                                               # below: the load chain's way out, the slack end beside it
@@ -847,7 +847,7 @@ def beam_clamp(flange_b: float, flange_t: float, wll_t: float = 0.0, lv: int = N
 
 
 @HW._made_once
-def crane_hook_block(wll_t: float, sheaves: int = 2, lv: int = NEAR) -> SH.Mesh:
+def crane_hook_block(wll_t: float, sheaves: int = 2, lv: int = NEAR, rated: bool = True) -> SH.Mesh:
     """A crane's hook block (m) in the frame of ``lifting_shapes.crane_hook_block``: grooved sheaves on one axle between
     guard plates, a trunnion under them, the hook on its nut and bearing in it."""
     near = lv == NEAR
@@ -896,6 +896,6 @@ def crane_hook_block(wll_t: float, sheaves: int = 2, lv: int = NEAR) -> SH.Mesh:
     parts.append(HW.turned([(0, top - 0.01 * r), (0.46 * r, top - 0.01 * r), (0.46 * r, top + 0.10 * r), (0, top + 0.10 * r)], 24 if near else 8, FITTING))
     parts.append(HW.hexagon(0.80 * r, 0.30 * r, lv).moved(SH._at(0, 0, top + 0.09 * r)))
     parts.append(HW.hook(r, True, "eye_latch", lv))
-    if near:
+    if near and rated:
         parts.append(HW.load_plate(f"{wll_t:g} t", 0.62 * R, lv).moved(SH._at(0, -e, zc + 0.86 * R)))
     return HW._ready(parts, {"seat": (0, 0, 0), "top": (0, 0, zc + 1.24 * R)})

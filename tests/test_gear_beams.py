@@ -79,6 +79,13 @@ def test_an_unknown_rating_is_not_written_on_it():
     assert np.array_equal(inked.verts.min(0), plain.verts.min(0))
 
 
+def test_a_gear_picture_that_stands_for_every_size_says_no_rating():
+    from fresing_render.core import lifting_pictures as LP
+    for kind, node in (("hoist", {"ref": "builtin:CH-5"}), ("hoist", {"ref": "builtin:LH-3"}), ("crane_hook", {}),
+                       ("spreader", {"bottom": [[-1, 0, 0], [1, 0, 0]]})):
+        assert not any(m.look is not None and (m.look == HW.PLATE).any() for m, _c in LP.parts_of(kind, node))
+
+
 def test_a_spreader_brings_its_light_form_along():
     m = SH.spreader([[-1, 0, 0], [1, 0, 0]], 5.0, [[0, 0, 0.3]])
     up = SH._at(0, 0, 2.0)
