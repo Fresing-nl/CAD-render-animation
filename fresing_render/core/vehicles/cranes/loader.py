@@ -47,7 +47,7 @@ FIELDS = (
     Number("reach", "At work: reach", 2, 24, .5),
     Number("lift", "At work: hook above the road", 0, 18, .5),
 )
-MODULE = Crane("loader", "Loader crane", make, version=2, weight=1, fields=FIELDS, asks=("frame_z", "crane_at"), room=room, mass=mass, high=high,
+MODULE = Crane("loader", "Loader crane", make, version=3, weight=1, fields=FIELDS, asks=("frame_z", "crane_at"), room=room, mass=mass, high=high,
                width=lambda v: 2.5, axles=lambda v: N.of(v).axles, needs=(("-closed", "A loader crane needs an open bed"),))
 
 

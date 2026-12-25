@@ -1,5 +1,5 @@
 """What hangs on a loader crane (task 0883j): hook, rope block, grab, clamshell, pallet fork. The pin at the boom's end is the origin, z = up; every
-tool hangs straight down. Sizes from a maker's list of crane tools (``tasks/0883/REF-cranes.md``)."""
+tool is drawn hanging straight down, the hook and the rotator in two links so they can be laid along the boom for the road (``Work.stowed``). Sizes from a maker's list of crane tools (``tasks/0883/REF-cranes.md``)."""
 from __future__ import annotations
 
 import math
@@ -40,68 +40,78 @@ def hook_shape(w, h, mat="orange_plate", latch=True):
     return out
 
 
-def shackle(w, r, t=None, mat="steel"):
-    """The bow that hangs on the pin: ``r`` = half its inner width."""
+def bow(w, big=False) -> tuple:
+    """A shackle's half width and how thick it is; ``big`` = the one of a rotator. It goes round the fork at the boom's end."""
+    r = .052 * N.tool_scale(w.S) + .010 + .03 * max(0.0, w.k - 1) if big else .050 * w.k + .022
+    return r, r * .40
+
+
+def pin_out(w) -> float:
+    """How far the pin at the boom's end sticks out to each side: through the shackle's eyes."""
+    r, t = bow(w, w.v.tool in ("grab", "fork", "clamshell"))
+    return r + t + .012
+
+
+def shackle(w, big=False, mat="steel"):
+    """The bow that hangs on the pin -> (its pieces, how deep its inside is)."""
     v = w.v
+    r, t = bow(w, big)
     if not v.near:
-        return [], -2.5 * r - (t or r * .42)
-    t = t or r * .42
+        return [], -2.5 * r - t
     a = np.radians(np.linspace(180, 360, v.pick(14, 7, 4)))
     P = [(0, -r, .0)] + [(0, r * math.cos(q), -r * 1.5 + r * math.sin(q)) for q in a] + [(0, r, .0)]
     out = [tube("SHACKLE", mat, P, t, v.pick(12, 6, 4))]
-    if v.near:
-        out += [revolve("SHACKLE EYE", mat, [(0, s * r - t), (t * 1.8, s * r - t), (t * 1.8, s * r + t), (0, s * r + t)], v.pick(18, 8, 6), "y", 30) for s in (1, -1)]
+    out += [revolve("SHACKLE EYE", mat, [(0, s * r - t), (t * 1.8, s * r - t), (t * 1.8, s * r + t), (0, s * r + t)], v.pick(18, 8, 6), "y", 30) for s in (1, -1)]
     return out, -2.5 * r - t
 
 
+# what hangs, in two links: (the shackle, where the second one hangs in it, the second one with that point as its origin)
 def hook(w):
     k = w.k
-    bow, z = shackle(w, .038 * k + .012)
-    return bow + [p.moved(t=(0, 0, z + .035 * k)) for p in hook_shape(w, .28 * k + .06)]
+    out, z = shackle(w)
+    return out, z, [p.moved(t=(0, 0, .035 * k)) for p in hook_shape(w, .28 * k + .06)]
 
 
 def winch(w):
-    """The rope's own hook, with its ball weight, pulled up near the boom."""
+    """The rope's own hook under its ball weight; the origin is where the rope ends."""
     k, v = w.k, w.v
-    d = .34 * k + .10
-    out = [tube("WINCH ROPE", "steel", [(.055 * k, 0, .03), (.055 * k, 0, -d)], .006, v.pick(8, 4, 3))]
-    prof = [(0, -d - .20 * k), (.045 * k, -d - .20 * k), (.075 * k, -d - .15 * k), (.080 * k, -d - .10 * k), (.055 * k, -d - .03 * k), (.02, -d + .02), (0, -d + .02)]
-    out.append(revolve("ROPE WEIGHT", "yellow_hose", prof, v.pick(32, 14, 6), "z", 40).moved(t=(.055 * k, 0, 0)))
-    return out + [p.moved(t=(.055 * k, 0, -d - .17 * k)) for p in hook_shape(w, .24 * k + .05)]
+    prof = [(0, -.20 * k), (.045 * k, -.20 * k), (.075 * k, -.15 * k), (.080 * k, -.10 * k), (.055 * k, -.03 * k), (.02, .02), (0, .02)]
+    return [], 0.0, [revolve("ROPE WEIGHT", "yellow_hose", prof, v.pick(32, 14, 6), "z", 40), *(p.moved(t=(0, 0, -.17 * k)) for p in hook_shape(w, .24 * k + .05))]
 
 
 def rotator(w):
-    """The cross joint and the motor that turns a tool, its two hoses."""
-    v, f = w.v, N.tool_scale(w.S)
-    k = f
+    """The cross joint and the motor that turns a tool."""
+    v, k = w.v, N.tool_scale(w.S)
     r, t = .085 * k, v.pick(28, 12, 6)
+    out, z = shackle(w, True, "chassis")
     if not v.near:
-        z = -(2.5 * .045 + .040) * k
-        return [rbox("ROTATOR", "chassis", (.17 * k, .17 * k, .26 * k - z), (0, 0, (z - .26 * k) / 2), 0, 0)]
-    out, z = shackle(w, .045 * k, .020 * k, "chassis")
-    z -= .02 * k
-    out += [rbox("ROTATOR CROSS", "chassis", (.17 * k, .055 * k, .075 * k), (0, 0, z + .035 * k), .01, v.pick(2, 1, 0)),
-            revolve("ROTATOR", "chassis", [(0, z - .26 * k), (r * .8, z - .26 * k), (r * 1.25, z - .24 * k), (r * 1.25, z - .20 * k), (r, z - .19 * k), (r, z - .04 * k), (r * .7, z), (0, z)], t, "z", 30)]
-    if v.near:
-        for s in (1, -1):
-            out.append(tube("HOSE", "dark", [(s * r * .9, 0, z - .10 * k), (s * (r + .06), .03, z - .08 * k), (s * (r + .05), .05, z + .10 * k), (s * .03, .05, z + .20 * k)], .010, v.pick(8, 5, 3), spline=v.pick(6, 3, 0)))
+        return out, z, [rbox("ROTATOR", "chassis", (.17 * k, .17 * k, .28 * k), (0, 0, -.14 * k), 0, 0)]
+    q = -.02 * k
+    body = [rbox("ROTATOR CROSS", "chassis", (.17 * k, .055 * k, .075 * k), (0, 0, q + .035 * k), .01, v.pick(2, 1, 0)),
+            revolve("ROTATOR", "chassis", [(0, q - .26 * k), (r * .8, q - .26 * k), (r * 1.25, q - .24 * k), (r * 1.25, q - .20 * k), (r, q - .19 * k), (r, q - .04 * k), (r * .7, q), (0, q)], t, "z", 30)]
     if v.close:
-        for q in range(8):
-            a = math.radians(45 * q + 20)
-            out.append(revolve("ROTATOR BOLT", "steel", [(0, 0), (.011, 0), (.011, .010), (0, .010)], 6, "z", 30).moved(t=(r * 1.12 * math.cos(a), r * 1.12 * math.sin(a), z - .20 * k)))
-    return out
+        for i in range(8):
+            a = math.radians(45 * i + 20)
+            body.append(revolve("ROTATOR BOLT", "steel", [(0, 0), (.011, 0), (.011, .010), (0, .010)], 6, "z", 30).moved(t=(r * 1.12 * math.cos(a), r * 1.12 * math.sin(a), q - .20 * k)))
+    return out, z, body
+
+
+def whole(got) -> list:
+    """Both links hanging straight down."""
+    out, z, body = got
+    return out + [p.moved(t=(0, 0, z)) for p in body]
 
 
 def under(w):
     """Where a tool begins under its rotator."""
-    f = N.tool_scale(w.S)
-    return -(2.5 * .045 + .020 + .02 + .26) * f
+    r, t = bow(w, True)
+    return -2.5 * r - t - .28 * N.tool_scale(w.S)
 
 
 def clamshell(w):
     """Two shells about two shafts under a box, a cylinder to each (open width 1.4 – 1.8 m, 0.9 m high)."""
     v, f = w.v, N.tool_scale(w.S)
-    out, z0 = rotator(w), under(w)
+    out, z0 = whole(rotator(w)), under(w)
     B, R, t = .62 * f, .62 * f, .014
     n = v.pick(26, 12, 5)
     out.append(rbox("GRAB HEAD", "chassis", (.42 * f, B * .62, .24 * f), (0, 0, z0 - .10 * f), .02, v.pick(3, 1, 0)))
@@ -146,7 +156,7 @@ def ram3(w, a, b, r):
 def grab(w):
     """Five claws round a hub, each with its own cylinder: for scrap, stones and branches."""
     v, f = w.v, N.tool_scale(w.S)
-    out, z0 = rotator(w), under(w)
+    out, z0 = whole(rotator(w)), under(w)
     n = v.pick(32, 14, 6)
     if not v.near:
         out.append(rbox("GRAB HUB", "chassis", (.26 * f, .26 * f, .42 * f), (0, 0, z0 - .21 * f), 0, 0))
@@ -192,7 +202,7 @@ def grab(w):
 def fork(w):
     """A pallet fork: two tines, an upright, an arm over the load whose eye a spring brings above the middle of what it carries."""
     v, f = w.v, N.tool_scale(w.S)
-    out, z0 = rotator(w), under(w)
+    out, z0 = whole(rotator(w)), under(w)
     H, L, half = 1.62 * f, 1.05, .33
     top, back = z0 - .10 * f, -.46
     low = top - H
@@ -218,4 +228,5 @@ def fork(w):
     return out
 
 
-TOOLS = {"hook": hook, "winch": winch, "rotator": rotator, "clamshell": clamshell, "grab": grab, "fork": fork}
+LINKS = {"hook": hook, "winch": winch, "rotator": rotator}
+TOOLS = {"clamshell": clamshell, "grab": grab, "fork": fork}

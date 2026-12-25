@@ -42,6 +42,10 @@ FOLD, OPEN = -171.0, 12.0               # how far the outer boom turns against t
 TOOLS = {"hook": .42, "grab": 1.45, "fork": 2.05, "clamshell": 1.35, "winch": .75}        # how deep each hangs under the boom's end, on a 32 tm crane
 
 
+UPWARD = {"hook": 45.0, "winch": 42.0}   # degrees the last boom points up at most, so that what hangs on it stays clear of its lower side
+UPWARD_TOOL = 30.0
+
+
 def of(v) -> Size:
     return SIZES[v.size]
 
@@ -142,7 +146,7 @@ def folded(S: Size) -> tuple:
     return p1, p2, a, max(b, lo) - 2 * math.pi
 
 
-def reached(S: Size, n: int, to: tuple) -> tuple | None:
+def reached(S: Size, n: int, to: tuple, upward: float = 90.0) -> tuple | None:
     """The angles and the length that bring the outer boom's end to ``to``: the main boom steep, the outer one flat, as they do it."""
     p1, best = pins(S), None
     far, steep = longest(S, n), steepest(S)
@@ -153,7 +157,7 @@ def reached(S: Size, n: int, to: tuple) -> tuple | None:
         p2 = along(p1, a, S.main)
         d = math.hypot(to[0] - p2[0], to[1] - p2[1])
         b = math.atan2(to[1] - p2[1], to[0] - p2[0])
-        if not S.outer <= d <= far or not math.radians(FOLD) <= b - a <= math.radians(OPEN):
+        if not S.outer <= d <= far or not math.radians(FOLD) <= b - a <= math.radians(OPEN) or b > math.radians(upward):
             continue
         cost = ((math.degrees(a) - 60) / 26) ** 2 + ((math.degrees(b) - 18) / 26) ** 2 + .3 * (d - S.outer) / S.step
         if best is None or cost < best[0]:
@@ -203,19 +207,23 @@ def at_work(v, S, n, jib, back, legs) -> Plan:
     jout = js * .75 * jn if jib else 0.0
     reach = v.reach or round((pins(S)[0] + S.main + S.outer + .45 * (longest(S, n) - S.outer) + (jl + jout) * .8 * jib) * 2) / 2
     up = (v.lift if v.lift is not None else 8.0 if jib else 4.5 if v.tool in ("hook", "winch") else 1.5) - v.frame_z + hang(v)
-    pitch, got = math.radians(18), None
-    while got is None and reach > .5:                                  # it goes as far as it can
-        for more in (0.0, 1.0, 2.0, 3.0, 4.5, 6.0):
-            for p in ((18, 0, -25, -50) if jib else (0,)):
-                pitch = math.radians(p)
-                to = (reach - (jl + jout) * math.cos(pitch) * jib, up + more - (jl + jout) * math.sin(pitch) * jib)
-                got = reached(S, n, to)
-                if got and not (jib and not math.radians(FOLD) < pitch - got[3] < math.radians(OPEN)):
+    upward = 90.0 if jib else UPWARD.get(v.tool, UPWARD_TOOL)
+    pitch, got, want = math.radians(18), None, reach
+    while got is None and up > -3.0:                                   # it goes as far as it can, then as high
+        reach = want
+        while got is None and reach > .5:
+            for more in (0.0, 1.0, 2.0, 3.0, 4.5, 6.0):
+                for p in ((18, 0, -25, -50) if jib else (0,)):
+                    pitch = math.radians(p)
+                    to = (reach - (jl + jout) * math.cos(pitch) * jib, up + more - (jl + jout) * math.sin(pitch) * jib)
+                    got = reached(S, n, to, upward)
+                    if got and not (jib and not math.radians(FOLD) < pitch - got[3] < math.radians(OPEN)):
+                        break
+                    got = None
+                if got:
                     break
-                got = None
-            if got:
-                break
-        reach -= .25
+            reach -= .25
+        up -= 1.0
     if got is None:                                                    # (not reached by any size: the pose over the bed always goes)
         got = (0, along(pins(S), math.radians(60), S.main), math.radians(60), 0.0, S.outer)
     _c, p2, a, b, d = got

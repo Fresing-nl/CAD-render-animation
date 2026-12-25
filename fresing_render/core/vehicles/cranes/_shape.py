@@ -6,23 +6,41 @@ in the plane of the booms and is turned about the slewing axis at the end.
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import manifold3d as m3
 import numpy as np
 
 from . import _numbers as N
 from ..chassis._kit import Bench
-from ._tools import TOOLS, rbox
+from ._tools import LINKS, TOOLS, bow, pin_out, rbox, whole
 from ..kit import LEVEL, FRONT, SIDE, bar, circle, cross, join, plate, prism, revolve, rounded, solid, tube
 from ..parts import FR_LETTERS, FR_SWOOSH, _path, fr_badge, lamp_box, seat
 
-SEAT = .52                                                             # the high seat's width with its rails
+SEAT = .52
+FREE = .024                             # a stowed hook lies at least this far from the boom (2 cm, and what round shapes differ between the levels)
+SPIN = np.array([[0, -1.0, 0], [1.0, 0, 0], [0, 0, 1.0]])               # a quarter turn about its own swivel: the hook lies flat                                                             # the high seat's width with its rails
 
 
 def rot(a: float) -> np.ndarray:
     c, s = math.cos(a), math.sin(a)
     return np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
+
+
+@dataclass(frozen=True)
+class End:
+    """The end of a boom with extensions, in the boom's own axes: ``x`` along it, its cylinders on the upper side."""
+    lay: object
+    w: float                            # to the side
+    pin: tuple                          # what the hook hangs on (x, z)
+    k: float
+    heads: list                         # (x from, x to, z of its lower side), the thickest first
+    box: float                          # z of the box's own lower side
+    half: float                         # half the width of its last head
+
+    def low(self, x0, x1) -> float:
+        """The lowest thing between two places along it."""
+        return min([z for a, b, z in self.heads if b >= x0 and a <= x1] + [self.box if x0 < self.heads[0][0] else 0.0])
 
 
 class Lay:
@@ -100,6 +118,8 @@ class Work:
         self.seat_w = self.cheek + .022 + .012 * k + .02 + SEAT / 2     # the seat stands beside the column, clear of it
         if v.control == "seat":
             self.ahead = max(self.ahead, self.seat_w + SEAT / 2 + .01)
+        self.sheave = .055 * k + .02                                   # the rope runs over this at the boom's end
+        self.hung, self.jib_at = [], (0, 0)
         self.zs = .02 + self.th + .24 * k                              # where the column begins to turn
 
     # -------------------------------------------------------------- simple pieces
@@ -559,11 +579,12 @@ class Work:
         self.arm = ps
 
     # -------------------------------------------------------------------------------------------------- the outer boom and its extensions
-    def telescope(self, o: Lay, w0, bw, bh, base, out, long, k, cb, pushed, mat="body", rams=True):
+    def telescope(self, o: Lay, w0, bw, bh, base, out, long, k, cb, pushed, mat="body", rams=True, last=True):
         """A boom's box with the extensions in it, their heads and the cylinders on top -> the pin at its end."""
         v, n = self.v, len(out)
         d = .055 * k + .012                                                # the heads stand this far apart when it is pushed in
-        L0 = long - n * d - .15 * k
+        nose = self.nose(k)
+        L0 = long - n * d - nose
         seg = v.pick(3, 1, 1)
         put = lambda *ps: self.add([p.moved(t=(0, w0, 0)) for p in o.on(*ps)])      # noqa: E731
         wall = .010 + .003 * k
@@ -629,10 +650,19 @@ class Work:
         if v.near:                                                         # the fork at the end with the pin the hook hangs on
             w, h = size[-1]
             r = .045 * k + .010
-            P = hull((end - .02, up(n), h * .42), (end + .15 * k, up(n) - h * .1, r))
-            t = .014 + .006 * k
-            put(*self.two("BOOM TIP", "chassis", P, max(w * .32, .03 * k + .012), t), *self.pin(end + .15 * k, up(n) - h * .1, .022 * k + .006, max(w * .32, .03 * k + .012) + t / 2 + .012))
-        return heads, up(n) - size[-1][1] * .1, floor + max(layers, 1) * pitch
+            P = hull((end - .02, up(n), h * .42), (end + nose, up(n) - h * .3, r))
+            t = .010 + .004 * self.k
+            wide = pin_out(self) if last else .03 * k + .03
+            put(*self.two("BOOM TIP", "chassis", P, .008 + .014 * self.k, t), *self.pin(end + nose, up(n) - h * .3, .022 * k + .006, wide))
+        tz = up(n) - size[-1][1] * .3
+        th = .042 * k + .008
+        self.last = End(o, w0, (end + nose, tz), k, [(heads[q] - th, heads[q], up(q) - size[q][1] / 2 - .012 - .004 * k) for q in range(n + 1)], cb - bh / 2, size[-1][0] / 2 + .012 + .004 * k)
+        return heads, tz, floor + max(layers, 1) * pitch
+
+    def nose(self, k) -> float:
+        """From the last head to the pin: room for the shackle's eye beside the head."""
+        _r, t = bow(self, self.v.tool in ("grab", "fork", "clamshell"))
+        return max(.19 * k + .03, 1.8 * t + .032)
 
     def outer_boom(self):
         v, k, S, p = self.v, self.k, self.S, self.p
@@ -640,7 +670,8 @@ class Work:
         cb = .055 * k
         base = -.20 * k
         pushed = min(p.n, S.pushed)
-        heads, tz, top = self.telescope(o, -self.off, self.bw, self.bh, base, p.out, S.outer, k, cb, pushed)
+        heads, tz, top = self.telescope(o, -self.off, self.bw, self.bh, base, p.out, S.outer, k, cb, pushed, last=not p.jib)
+        self.first = self.last                                         # the outer boom's end, also with a jib on it
         if v.near:                                                         # the hub that joins the box to the fork beside it
             self.add(o.on(self.disc("KNUCKLE HUB", "body", 0, 0, .105 * k, -self.off + self.bw / 2 - .02, -self.cheek, .004, v.pick(36, 10, 8)),
                           self.disc("KNUCKLE HUB", "body", 0, 0, .125 * k, -self.off - self.bw / 2 - .012, -self.off - self.bw / 2 + .004, .004, v.pick(36, 10, 8)),
@@ -653,9 +684,9 @@ class Work:
                 m1 = a.p3(S.main + .06 * k, w * .8, .27 * k)
                 m2 = o.p3(-.06 * k, -self.off * .6, .32 * k)
                 self.hose([s, m1, m2, e], .012, spline=6)
-            if v.tool in ("grab", "fork", "clamshell"):
+            if v.tool in ("grab", "fork", "clamshell") and not p.jib:  # (with a jib they run inside the booms)
                 self.reel(o, heads, tz)
-        end = (heads[-1] + .15 * k, tz)
+        end = self.last.pin
         if v.tool == "winch":
             self.winch(o, heads, tz)
         if p.jib:
@@ -680,29 +711,41 @@ class Work:
                 out.append(revolve("REEL HUB", "chassis", [(0, w1 - .058), (r * .16, w1 - .058), (r * .22, w1 - .046), (r * .22, w1 - .036), (0, w1 - .036)], 24, "y", 30).moved(t=(x, 0, .055 * k)))
             z = .055 * k + r * .88
             end = heads[-1]
-            out.append(tube("HOSE", "dark", [(x, w1 - .017, z), (x + .12, w1 - .015, z - .004), (heads[0], w - .025 - q * .018, .10 * k), (end, w + (self.bw - self.bw * .895 ** self.p.n) / 2 - .02 - q * .016, tz + .02)], .010, v.pick(8, 4, 3)))
+            out.append(tube("HOSE", "dark", [(x, w1 - .017, z), (x + .12, w1 - .015, z - .004), (heads[0], w - .028 - .004 * k - q * .022, .10 * k), (end, self.last.w - self.last.half - .014 - q * .022, tz + .02)], .010, v.pick(8, 4, 3)))
         self.add(o.on(*out))
 
     def winch(self, o, heads, tz):
-        """A rope winch on the outer boom's side, the rope over a sheave at the boom's end."""
+        """A rope winch on the outer boom's side, with a jib (it folds there) on the free side; at work the rope runs over a sheave at the boom's end."""
         v, k = self.v, self.k
-        w = -self.off - self.bw / 2
-        r, x, z = .11 * k + .02, .62 * k + .10, .055 * k
+        r = .11 * k + .02
+        f = r * 1.35
+        x = max(.36 * k + .08, min(.62 * k + .10, self.first.heads[0][0] - (.17 + .24 + .30) * k - .07))         # its parked hook lies on the box before the heads
+        w, z = -self.off - self.bw / 2, .055 * k
+        if self.p.jib:
+            w, z = -self.off + .115 * k, self.first.box - f - .020
+        self.drum = (x, w - .11 * k, z)
         if not v.near:
             self.add(o.on(rbox("WINCH", "chassis", (2 * r, .20 * k, 2 * r), (x, w - .10 * k, z), 0, 0)))
             return
-        f = r * 1.35
-        self.add(o.on(rbox("WINCH PLATE", "chassis", (f * 2.3, .016, f * 2.1), (x, w - .010, z), .006, 1)))
+        if self.p.jib:
+            self.add(o.on(rbox("WINCH PLATE", "chassis", (f * 2.3, .23 * k, .016), (x, -self.off, self.first.box - .008), .006, 1),
+                          *(rbox("WINCH PLATE", "chassis", (f * 1.2, .010, f + .02), (x, w - q * k, z + f / 2 + .005), .003, 1) for q in (.026, .204))))
+        else:
+            self.add(o.on(rbox("WINCH PLATE", "chassis", (f * 2.3, .016, f * 2.1), (x, w - .010, z), .006, 1)))
         prof = [(.02, -.20 * k), (f, -.20 * k), (f, -.19 * k), (r, -.185 * k), (r, -.045 * k), (f, -.040 * k), (f, -.03 * k), (.02, -.03 * k)]
         self.add(o.on(revolve("WINCH DRUM", "body", prof, v.pick(40, 12, 8), "y", 30, closed=True).moved(t=(x, w, z)),
                       revolve("WINCH GEAR", "chassis", [(0, -.24 * k), (r * .55, -.24 * k), (r * .7, -.225 * k), (r * .7, -.19 * k), (0, -.19 * k)], v.pick(32, 10, 8), "y", 30).moved(t=(x, w, z))))
         turns = 7 if v.close else 3
         dw = .13 * k / turns
         self.add(o.on(*(revolve("WINCH ROPE", "steel", [(r, -.05 * k - dw * q - dw), (r + dw * .45, -.05 * k - dw * (q + .75)), (r + dw * .45, -.05 * k - dw * (q + .25)), (r, -.05 * k - dw * q)], v.pick(40, 14, 8), "y", 60).moved(t=(x, w, z)) for q in range(turns))))
-        e = heads[-1] + .15 * k
-        rs = .055 * k + .02
-        self.add(o.on(self.disc("ROPE SHEAVE", "steel", e, tz + rs, rs, -self.off - .014, -self.off + .014, .005, v.pick(32, 10, 8)),
-                      tube("WINCH ROPE", "steel", [(x, w - .11 * k, z + r + .004), (heads[0], w - .03, tz + .20 * k), (e, -self.off, tz + 2 * rs)], .006, v.pick(8, 4, 3))))
+        if self.p.jib:
+            return
+        e = self.last.pin[0]
+        rs = self.sheave
+        self.add(o.on(self.disc("ROPE SHEAVE", "steel", e, tz + rs, rs, -self.off - .014, -self.off + .014, .005, v.pick(32, 10, 8))))
+        if v.pose != "folded":
+            y = -self.off - self.bw / 2 - .035
+            self.add(o.on(tube("WINCH ROPE", "steel", [(x, w - .11 * k, z + r + .004), (heads[0], y, tz + .20 * k), (heads[-1], y + .01, tz + 2 * rs), (e, -self.off, tz + 2 * rs + .006)], .006, v.pick(8, 4, 3))))
 
     def jib(self, o, heads, tz):
         """The jib: a second, smaller knuckle at the boom's end, its own cylinder beside the boom, its own extensions."""
@@ -724,22 +767,152 @@ class Work:
         self.knuckle(a, L, j, ang - o.a, k, wj, half, 0)
         bw, bh = .25 * k + .012, .36 * k + .02
         side = wj - half - .016 - 2 * .030 * k - .02 - bw / 2
+        i = len(self.arm)
         hs, jz, _t = self.telescope(j, side, bw, bh, -.2 * k, out, n[0], k, .055 * k, n[2], "chassis")
         if v.near:
             self.add(j.on(self.disc("KNUCKLE HUB", "chassis", 0, 0, .10 * k, side + bw / 2 - .01, wj - half - .016, .003, v.pick(28, 12, 6))))
+        self.jib_at = (len(ps) + i, len(ps) + len(self.arm))           # which pieces of the arm its box and extensions are
         self.arm = ps + self.arm
         self.jib_side = side - bw / 2
-        return j.p3(hs[-1] + .15 * k, side, jz)
+        return j.p3(self.last.pin[0], side, jz)
 
     # -------------------------------------------------------------------------------------------------- what hangs on it
     def hang(self, tip):
+        """On the road the hook lies back along the boom's free side (the cylinders are on the other), over a peg with a clip: folded that side looks up.
+        Over the bed without a jib and at work it hangs straight down."""
         v = self.v
-        tool = v.tool
-        if v.pose == "folded" and tool in ("grab", "fork", "clamshell"):
+        tool, jib = v.tool, bool(self.p.jib)
+        road = v.pose == "folded" or v.pose == "bed" and jib
+        if road and tool in ("grab", "fork", "clamshell"):
             tool = "rotator"                                               # the tool itself rides on the bed
-        if tool not in TOOLS:
+        if tool == "winch":
+            if not jib and v.pose != "folded":
+                return self.rope()
+            self.parked()
+            if not jib:
+                return
+            tool = "hook"                                                  # the jib has a hook of its own
+        i = len(self.arm)
+        if road:
+            p2, tilt = self.stowed(LINKS[tool](self), tool)
+        else:
+            self.add([p.moved(t=tip) for p in (whole(LINKS[tool](self)) if tool in LINKS else TOOLS[tool](self))])
+            self.hung.append((i, len(self.arm)))
+        if v.tool in ("grab", "fork", "clamshell") and v.near:
+            f = N.tool_scale(self.S)
+            a, d = (self.last.lay.a, tilt) if road else (0.0, math.pi / 2)
+            top = self.last.lay.at(*p2) if road else (tip[0], tip[2] + LINKS["rotator"](self)[1])
+            down = (-math.cos(d), -math.sin(d))                        # the rotator's own down
+            c, s = math.cos(a), math.sin(a)
+            at = (top[0] + .11 * f * (down[0] * c - down[1] * s), top[1] + .11 * f * (down[0] * s + down[1] * c))
+            self.tool_hoses(at, .085 * f)
+
+    def tool_hoses(self, at, r):
+        """Two hoses from the last head, where the reels' hoses end, round the pin to the rotator at ``at`` (u, z)."""
+        v, E = self.v, self.last
+        out = pin_out(self) + .035                                     # beside the pin's end
+        for q in range(2):
+            y = E.w - max(out, E.half + .03) - q * .030
+            end = (at[0], E.w - r, at[1] - .035 * q)
+            P = [E.lay.p3(E.heads[-1][1], E.w - E.half - .014 - q * .022, E.pin[1] + .02), E.lay.p3(E.pin[0], y, E.pin[1]), (end[0], y, end[2]), end]
+            self.add(tube("TOOL HOSE", "dark", P, .010, v.pick(8, 5, 3), spline=v.pick(6, 3, 0)))
+
+    def put(self, ps, at, a, spin=False):
+        """Pieces that hang down from their origin, laid with that point ``at`` a place on the boom's end and down turned to ``a`` (0 = back along the
+        boom, 90 degrees = away from it)."""
+        E = self.last
+        if spin:
+            ps = [p.moved(SPIN) for p in ps]
+        ps = [p.moved(rot(a - math.pi / 2), (at[0], 0, at[1])) for p in ps]
+        return ps, [p.moved(t=(0, E.w, 0)) for p in E.lay.on(*ps)]
+
+    def free(self, ps, gap=FREE) -> bool:
+        """Do pieces (in the axes of the boom's end) lie clear of its heads and its box?"""
+        E = self.last
+        P = np.concatenate([p.V for p in ps])
+        for a, b, z in [*E.heads, *((p[1], q[0], q[2]) for p, q in zip(E.heads, E.heads[1:])), (-9.0, E.heads[0][1], E.box)]:
+            dx = np.maximum(np.maximum(a - P[:, 0], P[:, 0] - b), 0)
+            if (np.hypot(dx, np.maximum(z - P[:, 2], 0)) < gap).any():
+                return False
+        return True
+
+    def stowed(self, links, tool):
+        """Both links laid along the boom: the shackle up from the pin, the hook back over the heads, as flat as they let it."""
+        out, z, body = links
+        E, spin = self.last, tool != "rotator"
+        at, depth = E.pin, -z
+        for up in range(50, 96, 5):
+            a = math.radians(up)
+            p2 = (at[0] - depth * math.cos(a), at[1] - depth * math.sin(a))
+            if self.free(self.put(body, p2, 0.0, spin)[0]):
+                tilt = 0.0
+                break
+        else:
+            tilt = next((q for q in (math.radians(d) for d in range(1, 80)) if self.free(self.put(body, p2, q, spin)[0])), math.radians(80))
+        first = self.put(out, at, a)[1] if out else []
+        flat, laid = self.put(body, p2, tilt, spin)
+        i = len(self.arm)
+        self.add(first, laid)
+        self.hung.append((i, len(self.arm)))                           # which pieces of the arm hang (the test for the free hook asks)
+        self.held(p2, tilt, tool)
+        return p2, tilt
+
+    def held(self, p2, tilt, tool):
+        """What holds it: a peg through the hook's bend with a spring clip, or two arms and a strap round the rotator."""
+        v, E, k = self.v, self.last, self.k
+        if not v.near:
             return
-        self.add([p.moved(t=tip) for p in TOOLS[tool](self)])
+        c, s = math.cos(tilt), math.sin(tilt)
+        on = lambda ps: self.add([p.moved(t=(0, E.w, 0)) for p in E.lay.on(*ps)])                # noqa: E731
+        foot = lambda x: min(E.heads, key=lambda h: abs((h[0] + h[1]) / 2 - x)) if x > E.heads[0][0] else (x - .03, x + .03, E.box)      # noqa: E731
+        if tool == "rotator":
+            f = N.tool_scale(self.S)
+            r, along = .085 * f, .12 * f
+            x, z = p2[0] - along * c, p2[1] - along * s
+            h = foot(x)
+            R = r + .016
+            legs = [rbox("TOOL HOLDER", "chassis", (.045, .012, h[2] - z + .01), ((h[0] + h[1]) / 2, q * (R + .004), (h[2] + z) / 2), .003, 1) for q in (1, -1)]
+            t = np.radians(np.linspace(0, -180, v.pick(16, 8, 5)))
+            on(legs + [bar("HOLDER STRAP", "orange_plate", [((h[0] + h[1]) / 2, (R + .004) * math.cos(q), z + (R + .004) * math.sin(q)) for q in t], [(-.02, -.002), (.02, -.002), (.02, .002), (-.02, .002)], (1.0, 0, 0)),
+                       rbox("TOOL HOLDER", "chassis", (.045, 2 * R + .02, .012), ((h[0] + h[1]) / 2, 0, h[2] - .004), .002, 1)])
+            return
+        size = (.24 * k + .05, .17 * k) if tool == "winch" else (.28 * k + .06, -.035 * k)
+        along = size[1] + size[0] * .59                                # the middle of the hook's bend
+        side = -.12 * .34 * size[0]
+        x, z = p2[0] - along * c, p2[1] - along * s
+        h = foot(x)
+        x = min(max(x, h[0] + .012), h[1] - .012)
+        r, top = .009 + .006 * k, z - .045 * size[0] - .035
+        on([revolve("HOOK PEG", "chassis", [(0, top), (r * .8, top), (r, top + .004), (r, h[2] + .004), (0, h[2] + .004)], v.pick(18, 8, 6), "z", 30).moved(t=(x, side, 0)),
+            tube("PEG CLIP", "galv", [(x - r * 2.4, side, top + .012), (x + r * 2.4, side, top + .012)], .0035, v.pick(8, 4, 3))])
+
+    def rope(self):
+        """The winch's rope from the sheave straight down to its hook."""
+        v, E, k, rs = self.v, self.last, self.k, self.sheave
+        R = rs + .006
+        x, z = E.lay.at(E.pin[0], E.pin[1] + rs)
+        top = [(x + R * math.cos(q), z + R * math.sin(q)) for q in np.linspace(max(E.lay.a + math.pi / 2, .2), 0, 5)]
+        end = (x + R, z - rs - .34 * k - .10)
+        i = len(self.arm)
+        self.add(tube("WINCH ROPE", "steel", [(u, E.w, q) for u, q in [*top, end]], .006, v.pick(8, 4, 3)), [p.moved(t=(end[0], E.w, end[1])) for p in LINKS["winch"](self)[2]])
+        self.hung.append((i, len(self.arm)))
+
+    def parked(self):
+        """The winch's hook on its peg on the free side of the outer boom, beside the drum it comes from."""
+        E, k = self.first, self.k
+        self.last, keep = E, self.last
+        x = self.drum[0] + .30 * k + .02
+        body = LINKS["winch"](self)[2]
+        d = next(q for q in np.arange(.02, .6, .005) if self.free(self.put(body, (x, E.box - q), math.pi, True)[0]))
+        i = len(self.arm)
+        self.add(self.put(body, (x, E.box - d), math.pi, True)[1])
+        self.hung.append((i, len(self.arm)))
+        X, y, z = self.drum[0], self.drum[1], self.drum[2]
+        r = .11 * k + .02
+        edge = [] if self.p.jib else [E.lay.p3(x - .14 * k, y + .02, E.box - .012)]
+        self.add(tube("PARKED ROPE", "steel", [E.lay.p3(X, y, z - r - .006), *edge, E.lay.p3(x, E.w, E.box - d)], .006, self.v.pick(8, 4, 3)))
+        self.held((x, E.box - d), math.pi, "winch")
+        self.last = keep
 
 
 def seat_top(S) -> float:
@@ -751,13 +924,18 @@ def seat_top(S) -> float:
 def deep(v) -> float:
     """Metres of the truck it takes, front to back."""
     w = Work(v)
-    back = w.off + w.bw / 2 + .012
-    if v.tool == "winch":
-        back += .24 * w.k
-    if v.tool in ("grab", "fork", "clamshell"):
-        back += .10
+    tool = v.tool in ("grab", "fork", "clamshell")
+    laid = pin_out(w) + .080 if tool else .47 * (.28 * w.k + .06) + .01    # half of what lies along the boom: the rotator's hoses, the flat hook
+    at, half = w.off, w.bw / 2 + .012                                      # the middle of the last boom
+    back = at + half
     if v.jib == "jib":
         k = w.k * .46
-        back = max(back, w.off + w.bw / 2 + 2 * (.10 * k + .008) + 2 * (.016 + .06 * k + .02) + .25 * k + .012 + .02)
+        at += w.bw / 2 + 2 * (.10 * k + .008) + 2 * (.016 + .06 * k + .02) + (.25 * k + .012) / 2
+        half = (.25 * k + .012) / 2 + .020
+    elif v.tool == "winch":
+        back += .24 * w.k
+    elif tool:
+        back += .10
+    back = max(back, at + half, at + laid)
     beside = {"remote": .10 + .09 * (3 if w.k < .9 else 4), "levers": .08 + .09 * (3 if w.k < .9 else 4), "seat": 0.0}[v.control]
     return w.ahead + max(back, w.tw / 2 + beside, w.tw / 2 + .03 + min(.34, .16 + .15 * w.k)) + .01

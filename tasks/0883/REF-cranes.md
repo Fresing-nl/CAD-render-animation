@@ -12,7 +12,12 @@ Sizes only; the shapes, the badge, the colours of the signs and every small part
 | Very large, 70 tm | PK 720 TEC: 1.64 m, 6,440 kg (page); the class in the [pocket book](https://assets.palfinger.com/importdata/product-data/pna/knuckle-boom-cranes/brochures/crane-pocket-book-nam-2017.pdf) and the [large range](https://assets.palfinger.com/importdata/product-data/loader-cranes/brochures/L-kranreihe/kp-hpklrangem3-en.pdf) | 1.64 m · 6,440 kg · 2.65 · 17.0 m · 7.4 · 4 |
 
 **Our room is 0 – 19 cm more than the sheets'.** They give the folded crane alone; ours also keeps free what the column needs when it leans towards the
-cab with the boom over the bed. A jib, a winch, hose reels or a high seat take their own room on top (`loader.room`).
+cab with the boom over the bed. A jib (1.50 m for the large one), a winch, hose reels or a high seat take their own room on top (`loader.room`).
+**How the hook is stowed:** on a folded PK 32080 the winch's rope end lies on the outer boom's upper side, over a peg with a spring clip, beside its drum, **seen**
+(photo in its brochure, the drawing's PDF above). Ours: the hook lies back from the boom's pin along that same free side (the extension cylinders are on the other), flat,
+over such a peg; a rope winch's hook beside its drum; a tool's rotator in two arms with a strap, because its tool rides on the bed. Everything that hangs lies at least 20 mm
+from every boom, hose and rod, measured on the drawn shapes in every size, extension, tool, place and pose (`tests/crane_free.py`). With a jib the winch sits on the boom's free
+side, its rope stays parked, and the hoses run inside the booms. How steep the last boom goes with something on it: hook 45°, winch 42°, tools 30° (ours, so that nothing touches).
 **What hangs on it:** clamshells 1,392 – 1,830 open, 757 – 920 high, 185 – 595 kg; grab 1,080 high; pallet forks 265 – 415 kg; rotator 39 – 40 kg, **seen**
 ([crane tools](https://assets.palfinger.com/importdata/product-data/equipment/brochures/crane-tools/KP-CRANETOOLSM4%2BEN_web.pdf)).
 **On the frame:** subframe, long studs, support legs on plates, **seen** ([mounting](https://assets.palfinger.com/importdata/product-data/equipment/brochures/mounting-accessories/KP-MOUNTINGASM7%2BEN_web.pdf)).
@@ -42,6 +47,9 @@ Two pairs of links between the main boom, the outer boom and the cylinder under 
 | each extension | inside the one before, a side | 12 – 16 | 14 |
 | heads on the extensions | out over the box | 12 – 20 | 16 |
 | folded heads | gap from one to the next | 15 – 25 | 17 |
+| stowed hook | over the heads of the extensions | (not in a sheet) | 24 and up |
+| hook's peg | through the hook's bend, clip above it | | 30 |
+| shackle | round the fork at the boom's end, a side | | 14 |
 | extension cylinders | above the box | 60 – 100 | 58 and up |
 | cylinder's gland | out over the barrel | 5 – 10 | 6 |
 | leg beam | inside its tube | 20 – 25 | 22 |
