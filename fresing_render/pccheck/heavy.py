@@ -331,6 +331,7 @@ def heavy_import_into_project(ctx):
     from ..blender import build, lifting, lifting_plan as LP, lifting_zones as LZ, logic, workspaces
     step = _step(ctx)
     bpy.ops.wm.read_homefile(use_empty=True)
+    ctx.loaded = ("", "")                                   # the lines after this one import the machine anew
     scene = bpy.context.scene
     workspaces.use_all(scene)
     scene.fresing.out_folder = os.path.join(ctx.work, "renders")
