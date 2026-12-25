@@ -3,13 +3,14 @@ from __future__ import annotations
 
 from ..spec import Design
 from ..trailer_bodies import buffers, rear_doors, walls
-from ..trailer_parts import TWIN, Semi, hitch, size as _size
+from ..trailer_parts import TWIN, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, REAR, FLOOR, TOP = 6.60, 1.30, 9.90, 1.30, 3.80
 AX = (6.60, 7.91)
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near")
     s.chassis(FRONT - .02, REAR, FLOOR, w=2.48, rail="chassis", deep=.38)
     s.axles(AX, TWIN, "deep")

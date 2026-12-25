@@ -172,6 +172,7 @@ class Kind:
     couplings: Callable = lambda sp: {}     # what it can pull: {"fifth_wheel" | "drawbar" | "ball": (x, y, z)}
     hitch: Optional[Callable] = None    # a trailer: hitch(sp) -> (type, (x, y, z) of its king pin or eye)
     plates: bool = True
+    pose: Callable = lambda sp: {}      # where its choices put the parts that move: {part: share 0 … 1 of its ``kit.Door``}; not named = at rest
 
     def field(self, name: str) -> Optional[Field]:
         return next((f for f in self.fields if f.id == name), None)
