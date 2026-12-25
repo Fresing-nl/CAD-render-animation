@@ -57,7 +57,7 @@ def make(v):
                     b.rod("WINDOW BAR", "stainless", [(p + .09, h - .03, lo + (hi - lo) * s), (q - .09, h - .03, lo + (hi - lo) * s)], .010, 6 if b.v.close else 4, both=True)
         if k:
             b.box("DECK", "alu", (.06, e), (-h + .05, h - .05), (z - .05, z), .004)
-            b.box("DECK EDGE", "alu", (a, e), (h - .012, h + .001), (z - .055, z + .012), .005, both=True)
+            b.box("DECK EDGE", "alu", (a, e), (h - .012, h + .004), (z - .055, z + .012), .005, both=True)
     if v.look == "planks" and b.near:
         for d in posts[1:-1]:
             b.box("SIDE POST", "alu", (d - .032, d + .032), (h - .012, h + .001), (.212, z1), .005, both=True)

@@ -26,6 +26,8 @@ def platform(b, node, z, deep, wide, x):
     for q in np.arange(x - .10, x - deep + .06, -(.055 if b.v.close else .30)):
         t = (x - q) / deep
         b.add(rbox("LIFT GRIP", "alu", (.012, wide - .14, .006), (float(q), 0, z - .010 * t + .002), .002, 1 if b.v.close else 0, node))
+    for q in np.linspace(x - .12, x - deep * .70, 6):       # the planks' joints underneath: what one sees when it stands against the doors
+        b.add(rbox("LIFT JOINT", "dark", (.010, wide - .10, .006), (float(q), 0, z - THICK - .001), 0, 0, node))
     for y in (-.55, .55):                                 # the flaps lie flush
         b.add(rbox("LIFT FLAP", "galv", (.10, .82, .010), (x - deep + .30, y, z - .002), .003, 1 if b.v.close else 0, node))
     b.pair([rbox("LIFT FLAG", "lens_red", (.004, .20, .16), (x - deep - .006, wide / 2 - .12, max(z - .085, -b.v.frame_z + .09)), 0, 0, node)])
