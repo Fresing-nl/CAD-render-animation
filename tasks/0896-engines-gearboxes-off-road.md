@@ -76,7 +76,7 @@ Of its smaller ones mended: clutch lining, rivets and springs; motor's connectio
 - Not found on a sheet, drawn by eye: gearbox lengths, transfer box, fuel cell, electric motors, coolers.
 - No button, tour stop, PC-check line or guide text: nothing of the trucks is on offer yet (0883m's page brings them), as with 0883a and e.
 
-**Tests.** `tests/test_truck_drive.py` (69 new: every engine, gearbox and electric drive, the limits at each level, nothing cuts into frame, axles, tanks or body, what turns, the exhaust, the page); all vehicle tests green on the 4-core web machine. GitHub: one `[full run]`, https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51848834976. No time or graphics-card number was measured: only the count of triangles.
+**Tests.** `tests/test_truck_drive.py` (69 new: every engine, gearbox and electric drive, the limits at each level, nothing cuts into frame, axles, tanks or body, what turns, the exhaust, the page); all vehicle tests green on the 4-core web machine. GitHub: one `[full run]`, green (181 jobs, 60 min), https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51848834976. No time or graphics-card number was measured: only the count of triangles.
 **Subagents:** one, for round 3. **Second opinion** of another company's AI: after the merge (`AGENTS.md`).
 **Model:** Opus · High, right for this: some 2,400 lines of new shapes that must fit each other. The session was long.
 
