@@ -6538,10 +6538,10 @@
    "group": "Output",
    "set": "crane",
    "title": "Demo: Vessel in a wind park",
-   "see": "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' in the background (a minute or two on your PC; the status bar shows how far). Then Help > Open demo project: an invented ship on the open sea in a wind park of nine turbines; 4 Motion lists 33 joints (the ship's thrusters, propellers, radars and deck crane, the park's turbines), 5 Scene & Render has the saved scene 'At the quay' and the saved cameras 'Stern thrusters' (under water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and the black boot top), 'Deck crane' and 'At the seabed' (the power cable on the seabed, through the cut-away), and 6 Animation > 'What it can do today' plays a video of about a minute (Build & play): the ship sails in and holds her place, her crane slews and lowers its hook, the rotors turn, night falls. This stop only checks that the demo is there.",
+   "see": "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' in the background (a minute or two on your PC; the status bar shows how far). Then Help > Open demo project: an invented ship on the open sea in a wind park of nine turbines; 4 Motion lists 33 joints (the ship's thrusters, propellers, radars and deck crane, the park's turbines), 5 Scene & Render has the saved scene 'At the quay' and the saved cameras 'Stern thrusters' (under water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and the black boot top), 'Deck crane' and 'At the seabed' (the power cable on the seabed, through the cut-away), and 6 Animation > 'What it can do today' plays a video of about a minute (Build & play): the ship sails in and holds her place, her crane slews and lowers its hook, the rotors turn, night falls. Her crane has a ladder, a cab, a ball hook and two luffing cylinders: move 'DECK CRANE: Luff' in 4 Motion > Joints and they follow the boom. This stop only checks that the demo is there.",
    "where": "Help menu (Make demo project…, Open demo project)",
    "since": "0.2.68",
-   "changed": "0.2.217",
+   "changed": "next",
    "shot": "Tour view",
    "animation": "",
    "at": 0.0,
@@ -7186,7 +7186,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "ce6bc4136827e02b",
+   "fp": "f24e15122b2bc167",
    "added": "0.2.47",
    "changed": "0.2.665",
    "models": [
@@ -7507,9 +7507,9 @@
      "changed": ""
     },
     "demo": {
-     "fp": "c48b0bff494a7c8b",
+     "fp": "44a18ad13536509c",
      "since": "0.2.68",
-     "changed": "0.2.217"
+     "changed": "next"
     },
     "panel_back": {
      "fp": "9c9333b72c35ea34",
@@ -7659,7 +7659,7 @@
    }
   },
   "looks": {
-   "fp": "36774e1524345a90",
+   "fp": "0d9ff87d726cca0d",
    "added": "0.2.47",
    "changed": "0.2.614",
    "models": [
@@ -7780,7 +7780,7 @@
    }
   },
   "marine": {
-   "fp": "e82e941c4dc358eb",
+   "fp": "2cd378024c16b1f3",
    "added": "0.2.94",
    "changed": "0.2.203",
    "models": [
@@ -7819,7 +7819,7 @@
    }
   },
   "cutaway": {
-   "fp": "bcb4d308f0388e28",
+   "fp": "542b998b90d9db31",
    "added": "0.2.64",
    "changed": "0.2.203",
    "models": [
@@ -7838,7 +7838,7 @@
    }
   },
   "measure": {
-   "fp": "d0ce5eee4b1f789b",
+   "fp": "d219c5671dcf6a5c",
    "added": "0.2.244",
    "changed": "0.2.291",
    "models": [
@@ -8623,7 +8623,7 @@
    }
   },
   "copies": {
-   "fp": "4fb4a2d6dfe53bde",
+   "fp": "b45782aee8d7422a",
    "added": "0.2.47",
    "changed": "0.2.604",
    "models": [
@@ -8641,7 +8641,7 @@
    }
   },
   "update": {
-   "fp": "491378704f47758d",
+   "fp": "17375389daca8061",
    "added": "0.2.47",
    "changed": "0.2.203",
    "models": [
@@ -9094,7 +9094,7 @@
    }
   },
   "vessel": {
-   "fp": "b8b034fc63e9174f",
+   "fp": "94fd1160a9726bb4",
    "added": "0.2.65",
    "changed": "0.2.646",
    "models": [
@@ -9132,7 +9132,7 @@
    }
   },
   "fine_sea": {
-   "fp": "d2c572455c070203",
+   "fp": "204b5c515a30f6d1",
    "added": "0.2.397",
    "changed": "0.2.397",
    "models": [
@@ -9179,7 +9179,7 @@
    }
   },
   "props": {
-   "fp": "a09ce2cb18646d98",
+   "fp": "0943445bde9041af",
    "added": "0.2.124",
    "changed": "0.2.370",
    "models": [
@@ -9327,7 +9327,7 @@
    }
   },
   "outdoor": {
-   "fp": "295a07473e38e677",
+   "fp": "425fff591197c134",
    "added": "0.2.474",
    "changed": "0.2.654",
    "models": [
@@ -9375,7 +9375,7 @@
    }
   },
   "road_junctions": {
-   "fp": "dcd1c147968bcdba",
+   "fp": "d0ea1142ee010b12",
    "added": "0.2.653",
    "changed": "",
    "models": [
@@ -9391,7 +9391,7 @@
    }
   },
   "water": {
-   "fp": "ed463190b5df5114",
+   "fp": "7264d834f2ef0745",
    "added": "0.2.619",
    "changed": "",
    "models": [
@@ -9414,7 +9414,7 @@
    }
   },
   "outdoor_buildings": {
-   "fp": "158b7dafb92ce958",
+   "fp": "93a8f2b780d0838f",
    "added": "0.2.626",
    "changed": "",
    "models": [
@@ -9432,7 +9432,7 @@
    }
   },
   "stand": {
-   "fp": "a4c2e766366d5229",
+   "fp": "7b469efc167ea54c",
    "added": "0.2.657",
    "changed": "",
    "models": [
@@ -9504,7 +9504,7 @@
    }
   },
   "people": {
-   "fp": "920a8336f62183c4",
+   "fp": "404108b0d122f010",
    "added": "0.2.128",
    "changed": "0.2.203",
    "models": [
@@ -9522,7 +9522,7 @@
    }
   },
   "weather": {
-   "fp": "983e5c63722656a2",
+   "fp": "ca7f589c7ae3b1e9",
    "added": "0.2.88",
    "changed": "0.2.666",
    "models": [
@@ -9658,7 +9658,7 @@
    }
   },
   "import": {
-   "fp": "400240981e9dc91c",
+   "fp": "729f89a8ce011e50",
    "added": "0.2.218",
    "changed": "0.2.604",
    "models": [
@@ -9701,7 +9701,7 @@
    }
   },
   "leave_out": {
-   "fp": "a5020832b995f024",
+   "fp": "5cecae4a89815392",
    "added": "0.2.316",
    "changed": "0.2.316",
    "models": [
@@ -10003,7 +10003,7 @@
    }
   },
   "place": {
-   "fp": "c40f2e5481d95746",
+   "fp": "9779c7cb40386fa1",
    "added": "0.2.219",
    "changed": "0.2.349",
    "models": [
@@ -10027,7 +10027,7 @@
    }
   },
   "ground_drag": {
-   "fp": "ba69886df880883e",
+   "fp": "e194b0b4d0cedb9a",
    "added": "0.2.629",
    "changed": "",
    "models": [
@@ -10052,7 +10052,7 @@
    }
   },
   "drive": {
-   "fp": "5ab70674fa5bfadf",
+   "fp": "14b5d593cfa4aa73",
    "added": "0.2.652",
    "changed": "0.2.667",
    "models": [
@@ -10082,7 +10082,7 @@
    }
   },
   "lamps": {
-   "fp": "dbee1754a612d5c9",
+   "fp": "d1a65350a5aa77cd",
    "added": "0.2.653",
    "changed": "",
    "models": [
@@ -10100,7 +10100,7 @@
    }
   },
   "copy": {
-   "fp": "99c346c30251cd10",
+   "fp": "6a5ebe0804dd91bc",
    "added": "0.2.227",
    "changed": "0.2.604",
    "models": [
@@ -10119,7 +10119,7 @@
    }
   },
   "pattern": {
-   "fp": "89a220fb7ad570a1",
+   "fp": "eaa5346878b6b4eb",
    "added": "0.2.639",
    "changed": "",
    "models": [
@@ -10193,7 +10193,7 @@
    }
   },
   "basics": {
-   "fp": "b576886cebf9a215",
+   "fp": "fc91eedfbe4869fa",
    "added": "0.2.349",
    "changed": "0.2.349",
    "models": [
@@ -10217,7 +10217,7 @@
    }
   },
   "film": {
-   "fp": "75b7d2f26795ec8f",
+   "fp": "f25e21e04dee538d",
    "added": "0.2.599",
    "changed": "",
    "models": [
@@ -10253,7 +10253,7 @@
    }
   },
   "sits_on": {
-   "fp": "94914f5efe75990a",
+   "fp": "85c97a9749554d17",
    "added": "0.2.543",
    "changed": "",
    "models": [
@@ -10296,7 +10296,7 @@
    }
   },
   "findjoints": {
-   "fp": "a8adc04599fc22bd",
+   "fp": "28af35e52aa0873f",
    "added": "0.2.623",
    "changed": "0.2.662",
    "models": [
@@ -10343,7 +10343,7 @@
    }
   },
   "libraries": {
-   "fp": "0c161ae0d7f3e8d5",
+   "fp": "5ac84182b263435d",
    "added": "0.2.587",
    "changed": "",
    "models": [

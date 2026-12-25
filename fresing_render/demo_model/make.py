@@ -4,8 +4,8 @@
     python make.py <out folder> [--cable-d 200] [--only assembly,park,quay] [--progress <file.json>]
 
 Runs as its own program (Blender's Python with the bundled OpenCascade, like ``pccheck/heavy_scene.py``), so its
-memory does not count for the app and Cancel can stop it at any moment. It loads this folder as a package by its
-path: no relative-import surprises when it runs as a script, nothing of ``tools/`` needed. ``--progress`` writes
+memory does not count for the app and Cancel can stop it at any moment. It imports this folder as a package of the
+extension's folder (``package``): the relative imports work when it runs as a script, nothing of ``tools/`` needed. ``--progress`` writes
 {"stage": "write", "done": i, "total": n} before each file. The file list and what each holds: ``layout.FILES``.
 """
 
@@ -13,27 +13,23 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import importlib.util
 import json
 import os
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PACKAGE = "fresing_demo_model"
 
 
 def package():
-    """This folder as a package (whatever name it was imported under)."""
+    """This folder as a package of the extension (its folder's own name when this runs as a script): the deck crane
+    takes the cranes' kit from ``lifting_model`` beside it (task 0807e; as ``lifting_model/run.py``)."""
     if __package__:
         return importlib.import_module(__package__)
-    if PACKAGE not in sys.modules:
-        spec = importlib.util.spec_from_file_location(PACKAGE, os.path.join(HERE, "__init__.py"),
-                                                      submodule_search_locations=[HERE])
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[PACKAGE] = mod
-        spec.loader.exec_module(mod)
-    return sys.modules[PACKAGE]
+    top = os.path.dirname(HERE)
+    if os.path.dirname(top) not in sys.path:
+        sys.path.insert(0, os.path.dirname(top))
+    return importlib.import_module(os.path.basename(top) + "." + os.path.basename(HERE))
 
 
 def write_progress(path: str, **data) -> None:

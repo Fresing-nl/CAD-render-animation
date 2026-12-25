@@ -1350,6 +1350,8 @@ def heavy_demo(ctx):
     _check(len(s.joints) >= demo.MIN_JOINTS, f"the demo has {len(s.joints)} joints, not {demo.MIN_JOINTS}")
     hook = s.joints.get(demo.HOOK)                          # task 0247: the deck crane's hook on its hoist wire
     _check(hook is not None and hook.follows == demo.CRANE_TRAVEL, "the deck crane's hook does not follow its wire")
+    gap = demo.luff_gap(scene, -20.0)                       # task 0807e: her two luffing cylinders hold the boom
+    _check(len(s.cylinders) == 2 and 0.0 <= gap < 0.001, "the deck crane's luffing cylinders do not follow her boom")
     for n, _rpm in demo.turning_joints(demo.Demo(scene, folder, "pccheck", small=small())):   # task 0153
         j = s.joints.get(n)
         _check(j is not None and j.is_motor, f"the vessel's '{n}' is not there or does not turn without end")

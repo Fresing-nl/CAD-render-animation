@@ -429,9 +429,10 @@ def make_model(d: Demo):
 
 LOOKS = [
     # group, material, colour, part names (CAD names), only inside these machines ('' = anywhere)
-    ("Demo: orange", "paint_marine", "RAL 2004", ("HOOK BLOCK", "WINCH DRUM", "DRUM FLANGE"), ()),
+    ("Demo: orange", "paint_marine", "RAL 2004", ("WINCH LINE WEIGHT", "WINCH DRUM", "DRUM FLANGE"), ()),
     ("Demo: yellow structure", "paint_marine", "RAL 1003",
-     ("CRANE PEDESTAL", "CRANE HOUSE", "CRANE BOOM", "HOIST BEARING", "BOOM HEAD SHEAVE", "HEAD SHEAVE BRACKET"), ()),
+     ("CRANE PEDESTAL", "CRANE HOUSE", "CRANE BOOM", "HOIST BEARING", "HOIST BEARING CAP", "BOOM HEAD SHEAVE",
+      "HEAD SHEAVE BRACKET", "HOUSE HATCH", "LUFFING CYLINDER BARREL"), ()),
     ("Demo: non-slip deck", "powder_coat", "RAL 7037", ("MAIN DECK", "HATCH COVER"), ()),
     # the vessel (task 0153): hull paint above the boot top with run-down streaks, the black boot top and the red
     # antifouling with marine growth below the waterline, white superstructure, glass, galvanised outfitting
@@ -442,10 +443,12 @@ LOOKS = [
       "THRUSTER TUNNEL", "TUNNEL GEARBOX"), ()),
     ("Demo: propellers", "bronze", "", ("PROPELLER",), ()),
     ("Demo: superstructure", "paint_marine_streaks", "RAL 9010",
-     ("ACCOMMODATION", "BRIDGE", "MAST", "FUNNEL", "RADAR PEDESTAL", "RADAR SCANNER", "CRANE CAB"), ()),
+     ("ACCOMMODATION", "BRIDGE", "MAST", "FUNNEL", "RADAR PEDESTAL", "RADAR SCANNER", "CRANE CAB",
+      "PEDESTAL DOOR", "HOUSE DOOR", "COOLER HOUSING", "CAB AIR CONDITIONER"), ()),
     ("Demo: funnel tops", "paint_marine", "RAL 9005", ("FUNNEL TOP",), ()),
-    ("Demo: glass", "glass_tinted", "#3A4650", ("WINDOW", "BRIDGE WINDOW", "CAB WINDOW"), ()),
-    ("Demo: galvanised", "galvanized", "", ("RAILING", "DAVIT", "ANTENNA"), ()),
+    ("Demo: glass", "glass_tinted", "#3A4650", ("WINDOW", "BRIDGE WINDOW", "CAB GLASS"), ()),
+    ("Demo: galvanised", "galvanized", "", ("RAILING", "DAVIT", "ANTENNA", "HANDRAIL", "LADDER", "CRANE PLATFORM", "CAB LANDING",
+                                         "HOUSE LOUVRE", "HYDRAULIC PIPE", "PIPE BRACKET", "HEAD POST"), ()),
     ("Demo: lifeboats", "plastic_gloss", "RAL 2004", ("LIFEBOAT",), ()),
     ("Demo: deck fittings", "paint_marine", "RAL 9005",
      ("BOLLARD", "FAIRLEAD", "WINDLASS", "HAWSE PIPE", "ANCHOR", "RUBBING STRAKE"), ()),
@@ -653,6 +656,7 @@ def make_all_joints(d: Demo):
 # ---------------------------------------------------------------------------
 
 SLEW = "VESSEL: DECK CRANE: Slew"
+LUFF = "VESSEL: DECK CRANE: Luff"
 HOOK = "VESSEL: DECK CRANE: Hook lower"
 CRANE_SPOOL = "Crane hoist"
 CRANE_WIRE = "Crane hoist wire"
@@ -694,6 +698,44 @@ def _end_on(d: Demo, name: str, part) -> None:
     paths.set_end(sc, it, end, part)
 
 
+def luff_gap(scene, degrees: float) -> float:
+    """The boom luffed by ``degrees`` for a moment: how far (m) the rods' eyes stand from their pins on the boom at most,
+    or -1 when a cylinder did not get longer or shorter (the PC check and the tests)."""
+    import bpy
+
+    from . import cylinders, joints
+    s = scene.fresing
+    j = s.joints.get(LUFF)
+    was, before = joints.get_value(j), [cylinders.length_now(c) for c in s.cylinders]
+    joints.set_value(j, math.radians(degrees))
+    try:
+        for _ in range(2):
+            bpy.context.view_layer.update()
+        if not before or any(abs(cylinders.length_now(c) - b) < 0.05 for c, b in zip(s.cylinders, before)):
+            return -1.0
+        return max((c.rod_empty.matrix_world.translation - c.pin.matrix_world.translation).length for c in s.cylinders)
+    finally:
+        joints.set_value(j, was)
+        bpy.context.view_layer.update()
+
+
+def _luffing_cylinders(d: Demo) -> None:
+    """The two luffing cylinders under the boom (task 0807e) as the app's own cylinders: they follow the luff joint."""
+    from mathutils import Vector
+
+    from . import build, cylinders
+    root = d.root()
+    M = root.matrix_world
+    across = (M.to_3x3() @ Vector((0.0, 1.0, 0.0))).normalized()
+    house, boom = d.part("CRANE HOUSE", root=root), d.part("CRANE BOOM", root=root)
+    for c in d.sheet("route")["vessel"]["crane"]["cylinders"]:
+        pins = [M @ (Vector(c[k]) / 1000.0) for k in ("barrel_pin", "rod_pin")]
+        barrel, rod = (min((o for o in build.iter_parts(d.scene) if o.get(build.PROP_NAME) == f"LUFFING CYLINDER {k}"),
+                           key=lambda o: (Vector(d.middle(o)) - sum(pins, Vector()) / 2.0).length) for k in ("BARREL", "ROD"))
+        cylinders.create(d.scene, [barrel], [rod], (pins[0], across, barrel), (pins[1], across, rod), name=c["name"],
+                         barrel_carrier=house, rod_carrier=boom)
+
+
 @stage("crane", "The deck crane's hoist: its wire on the drum, the hook on the wire", after="joints")
 def crane_hoist(d: Demo):
     """The crane's hoist wire (in the CAD from the drum over the head sheave down to the hook block) becomes a cable on a
@@ -727,6 +769,7 @@ def crane_hoist(d: Demo):
     if sp.problem:
         raise RuntimeError(f"deck crane: {sp.problem}")
     joints.set_follows(sc, joints.find(sc, HOOK), CRANE_TRAVEL, ratio=1.0)
+    _luffing_cylinders(d)
     joints.refresh_couplings(sc)
     d.notes.append("spool: " + spool.summary(sc, sp))
     d.timings["crane"] = time.time() - t0

@@ -1822,9 +1822,10 @@ stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "water: two azimuth thrusters, their propellers in nozzles), 'Hull side' (the bow with its name, draft marks and "
      "the black boot top), 'Deck crane' and 'At the seabed' (the power cable on the seabed, through the cut-away), and "
      "6 Animation > 'What it can do today' plays a video of about a minute (Build & play): the ship sails in and holds "
-     "her place, her crane slews and lowers its hook, the rotors turn, night falls. This stop only checks that the "
-     "demo is there.",
-     where="Help menu (Make demo project…, Open demo project)", since="0.2.68", changed="0.2.217", shot="Tour view", check=_check_demo,
+     "her place, her crane slews and lowers its hook, the rotors turn, night falls. Her crane has a ladder, a cab, a "
+     "ball hook and two luffing cylinders: move 'DECK CRANE: Luff' in 4 Motion > Joints and they follow the boom. This "
+     "stop only checks that the demo is there.",
+     where="Help menu (Make demo project…, Open demo project)", since="0.2.68", changed="next", shot="Tour view", check=_check_demo,
      auto=lambda ctx, scene, st: "", order=1560)
 
 

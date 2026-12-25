@@ -2,12 +2,13 @@
 ## Demo project – Vessel in a wind park
 
 The **demo project** shows what the app can do on a big model, ready to show to others: an invented ship (about
-120 m, with her own deck crane and a plain working deck; about 110 parts) holding her place in an invented
+120 m, with her own deck crane and a plain working deck; about 200 parts) holding her place in an invented
 **offshore wind park** (nine turbines and a substation, about 760 parts more), with the park's power cable lying on
 the seabed right under her. It is **not** a real ship, park or anyone's design: the app draws it itself, from
 general sizes.
 
-<img class="panel" src="img/demo_overview.jpg" alt="The demo ship on the open sea in the wind park, seen from the stern quarter">
+<img class="panel" src="img/demo_overview.jpg" alt="The demo ship on the open sea in the wind park, seen from the bow">
+<img class="panel" src="img/demo_crane.jpg" alt="The demo ship's deck crane: pedestal with ladder and platform, the cab, two luffing cylinders under the boom, the ball hook">
 
 **Make it (once per version)**
 1. **Help > Make demo project…**, pick **Vessel in a wind park**, then **Make it**. It is made in the background in a
@@ -31,18 +32,20 @@ folder "model" with the STEP files the app drew. Making it again replaces the de
   water: two **azimuth thrusters** at the stern (a propeller in a nozzle, each turns about its upright axis) and two
   **bow tunnel thrusters** (openings through the bow, a propeller inside each).
 - **Her deck crane:** on the port side amidships, its boom parked up and forward, a **hoist** on the boom – a drum at
-  its foot, the wire along under the boom over a sheave at its head and down to the hook block.
+  its foot, the wire along under the boom over a sheave at its head and down to a ball hook. She stands on a round
+  pedestal with a door, a ladder and a platform with railings; on it turn the machinery house and the driver's cab, and
+  two **luffing cylinders** (4 Motion > Cylinders) hold the boom: move the slider of **Luff** and they follow.
 - **Looks:** the hull dark blue with light run-down streaks, a black boot-top band round the waterline, red
   antifouling below with **marine growth** under the waterline, the name "DEMO LAYER" on both bows and draft marks
   fore and aft (text decals), a non-slip deck, a white superstructure with tinted glass, a yellow crane with an orange
-  hook block, galvanised railings and davits, orange lifeboats, bronze propellers; the rubbing strake and the deck
+  ball hook, galvanised railings and davits, orange lifeboats, bronze propellers; the rubbing strake and the deck
   fittings are worn down to bare steel at their edges.
 - **4 Motion:** 13 joints on the ship and 19 in the wind park, plus the crane's wire speed. The ship's own: each
   azimuth thruster's **Steer** and **Propeller turn** (riding on the steer), each bow thruster's **Propeller turn**,
   the two radars' turn, and the deck crane's **Slew**, **Luff** (0 = parked; negative lowers the boom), **Hoist drum
   turn**, **Head sheave turn** and **Hook lower**. The crane's hoist wire is a cable of 4 Motion > Cables and paths on
   its own speed joint, **DECK CRANE: Hoist wire travel** (metres of wire paid out): it is wound on the drum in
-  layers (4 Motion > Drums and carousels; the drum turns as the wire comes off) and its end rides on the hook block,
+  layers (4 Motion > Drums and carousels; the drum turns as the wire comes off) and its end rides on the ball hook,
   whose **Hook lower** follows the wire one to one – pay out 20 m and the hook goes down 20 m.
 - **The wind park:** nine turbines on monopiles in three rows – 1.2 km apart along a row, 1.5 km between the rows –
   and an offshore substation between the rows (a jacket on piles, three decks under cladding, a helideck, a crane,

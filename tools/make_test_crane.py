@@ -16,7 +16,8 @@ TEST.CRANE                      mm; the boom turns about Y at PIVOT (2.4 m up: t
     BOOM.LUFF.PIN               Ø70 through the fork under the boom: the luffing cylinder's rod pin
   TROLLEY.ASM                   rides on the boom (a sibling of BOOM.ASM in the CAD tree)
     TROLLEY                     body 750 x 750 x 300 with chamfers and a hoist motor on top
-    WHEEL                       x2, flanged wheels Ø300
+    WHEEL                       x2, flanged wheels Ø300 on a rail beside the boom (task 0807e; two idle ones on the
+                                other side belong to the TROLLEY's own shape)
   HYDRAULIC CYLINDER.ASM        luffing cylinder (task 0122): barrel pin in a fork on the pedestal's front, rod pin in a
                                 fork under the boom; the piston can go 30 mm in and 700 mm out (boom up to ~37°)
     HYDRAULIC CYLINDER.BARREL   eye, end cap, tube (bore Ø200), gland, two ports
@@ -97,7 +98,24 @@ def base_shape():
     plate = g.polygon_prism(chamfered_rect(0, 0, 5000, 3000, 100), BASE_H)
     plate = chamfer(plate, 40.0, lambda p: abs(p[2] - BASE_H) < 1e-6)
     holes = [g.cyl(16.5, BASE_H + 2.0, (x, y, -1.0)) for x, y in BOLT_HOLES]
-    return g.cut(plate, *holes)
+    # pockets for a forklift's tines in both long sides (task 0807e)
+    pockets = [g.box(x, y, 130.0, 350.0, 300.0, 150.0) for x in (1300.0, 3350.0) for y in (-50.0, 2750.0)]
+    return g.cut(plate, *holes, *pockets)
+
+
+def _hatch(at, w: float, h: float) -> list:
+    """A bolted cover plate on a face that looks along -y: ``at`` = its lower left corner on the face; 4 M12 heads."""
+    x0, y0, z0 = at
+    out = [g.xform(g.polygon_prism(chamfered_rect(0, 0, w, h, 25.0), 13.0), g.Frame((x0, y0 + 1.0, z0), (1, 0, 0), (0, -1, 0)))]
+    for x in (30.0, w - 30.0):
+        for z in (30.0, h - 30.0):
+            out.append(g.xform(hex_prism(19.0, 9.0), g.Frame((x0 + x, y0 - 11.5, z0 + z), (1, 0, 0), (0, -1, 0))))
+    return out
+
+
+def _pipe(points, r: float):
+    """Round bars through the points with a ball at every bend."""
+    return g.fuse(*[g.rod(a, b, r) for a, b in zip(points, points[1:])], *[g.sphere(r, p) for p in points[1:-1]])
 
 
 def pedestal_shape(lug: bool = False):
@@ -130,12 +148,33 @@ def pedestal_shape(lug: bool = False):
                (550.0, _z(130.0))]
         parts += [g.xform(g.polygon_prism(lug, 40.0), g.Frame((0, y0 + 40.0, 0), (1, 0, 0), (0, -1, 0)))
                   for y0 in (300.0, 460.0)]
+    if lug:                                                      # a bolted hatch, a cable pipe up the back (0807e)
+        parts += _hatch((175.0, 0.0, 450.0), 250.0, 330.0)
+        parts.append(_pipe([(-55.0, 640.0, 40.0), (-55.0, 640.0, 1330.0), (20.0, 640.0, 1400.0)], 16.0))
+        parts += [g.box(-75.0, 610.0, z, 80.0, 60.0, 30.0) for z in (400.0, 800.0, 1200.0)]
     shape = g.fuse(*parts)
     cuts = [g.cyl(BORE_R, 1000.0, (PIVOT_LOCAL[0], -100, PIVOT_LOCAL[1]), (0, 1, 0))]
     cuts += [g.cyl(13.0, FOOT_T + 2.0, (x, y, -1.0)) for x in FOOT for y in FOOT_Y]
     if lug:
         cuts.append(g.cyl(LUFF_PIN_R, 200.0, LUFF_BASE_LOCAL, (0, 1, 0)))
     return g.cut(shape, *cuts)
+
+
+RAIL_X = (900.0, 6900.0)            # the rails' ends from the pivot
+RAIL_TOP = 172.0                    # 3 mm under the wheels' treads: no part touches or cuts another (the clash check)
+
+
+def _rail(sy: float) -> list:
+    """A rail beside the boom under the trolley's wheels, gussets below it between the boom's ribs."""
+    def y(a, b):
+        return min(sy * a, sy * b), abs(b - a)
+    x0, dx = RAIL_X[0], RAIL_X[1] - RAIL_X[0]
+    y0, dy = y(248.0, 445.0)
+    out = [g.box(x0, y0, 112.0, dx, dy, RAIL_TOP - 112.0)]
+    tri = [(248.0, 25.0), (290.0, 25.0), (432.0, 95.0), (432.0, 113.0), (248.0, 113.0)]    # the side below stays free for text
+    for x in (920.0, 1875.0, 3125.0, 4375.0, 5625.0, 6880.0):
+        out.append(g.xform(g.polygon_prism(tri, 16.0), g.Frame((x - sy * 8.0, 0, 0), (0, sy, 0), (sy, 0, 0))))
+    return out
 
 
 def boom_shape(lug: bool = False):
@@ -148,6 +187,9 @@ def boom_shape(lug: bool = False):
             parts.append(g.box(x - 10, y0, -200, 20, 30, 400))
     parts.append(g.polygon_prism(chamfered_rect(6800, -200, 120, 400, 20), 140.0, g.T(0, 0, 250)))  # end stop
     if lug:
+        for sy in (-1.0, 1.0):                                   # the trolley's rails (task 0807e)
+            parts += _rail(sy)
+        parts += _hatch((5475.0, -250.0, -175.0), 300.0, 230.0)  # an inspection cover between two ribs
         x = LUFF_ROD_LOCAL[0]                                    # a fork round the rod eye, chamfered ends
         lug = [(x - 110, -200.0), (x + 110, -200.0), (x + 110, -420.0), (x + 50, -485.0), (x - 50, -485.0),
                (x - 110, -420.0)]
@@ -164,33 +206,58 @@ def boom_shape(lug: bool = False):
 
 
 def trolley_shape():
-    """Body 750 x 750 x 300; a hoist on its top at x > 275, y > 425: motor, rope drum with flanges, two stands. The
-    rest of the top stays a clear flat face (the real-app test clicks it 150 mm in from the corner, from the +y side)."""
+    """Body 750 x 750 x 300; a hoist on its top at x > 275, y > 425: fan, ribbed motor, gearbox, grooved rope drum
+    between its stands. The rest of the top stays a clear flat face (the real-app test clicks it 150 mm in from the
+    corner, from the +y side). On the +y side two idle wheels on the other rail (task 0807e), part of the body – the
+    two driven ones, on the -y side, are the parts WHEEL."""
     body = g.polygon_prism(chamfered_rect(0, 0, 750, 750, 40), 300.0)
     body = chamfer(body, 25.0, lambda p: abs(p[2] - 300.0) < 1e-6)
     y, z = 560.0, 420.0
-    fan = g.cyl(80.0, 25.0, (280, y, z), (1, 0, 0))
-    motor = g.cyl(100.0, 160.0, (305, y, z), (1, 0, 0))
-    feet = g.box(310, y - 80, 300, 140, 160, 40)
-    drum = g.cyl(75.0, 180.0, (500, y, z), (1, 0, 0))
-    flanges = [g.cyl(110.0, 20.0, (x, y, z), (1, 0, 0)) for x in (480.0, 680.0)]
-    stands = [g.box(x, y - 45, 300, 25, 90, 120) for x in (460.0, 700.0)]
-    return g.fuse(body, fan, motor, feet, drum, *flanges, *stands)
+    parts = [body, g.cyl(80.0, 26.0, (280, y, z), (1, 0, 0)), g.cyl(86.0, 121.0, (305, y, z), (1, 0, 0)),
+             g.cyl(100.0, 12.0, (300, y, z), (1, 0, 0)), g.box(330, y - 70, 299, 80, 140, 60)]
+    for k in range(8):                                            # the motor's cooling ribs, none where the foot is
+        a = 45.0 * k
+        if k != 6:
+            parts.append(g.xform(g.box(311, -3.0, 80.0, 109, 6.0, 20.0), g.T(0, y, z) @ g.Rot((1, 0, 0), a - 90.0)))
+    parts.append(g.box(340, y - 45, z + 80, 60, 90, 45))           # its terminal box
+    gear = g.box(425, y - 110, 299, 45, 220, 230)                  # the gearbox, also the drum's first bearing
+    parts.append(chamfer(gear, 15.0, lambda p: p[2] > 528.0))
+    groove = [(0.0, 465.0), (110.0, 465.0), (110.0, 485.0), (75.0, 485.0)]
+    x, n = 490.0, 5
+    for _k in range(n):                                          # grooves for the rope
+        groove += [(75.0, x), (64.0, x + 16.0), (75.0, x + 32.0)]
+        x += 36.0
+    groove += [(75.0, 680.0), (110.0, 680.0), (110.0, 700.0), (0.0, 700.0)]
+    parts.append(g.revolve(groove, (0, y, z), (1, 0, 0)))
+    stand = g.xform(g.polygon_prism([(-80.0, 299.0), (80.0, 299.0), (55.0, 470.0), (-55.0, 470.0)], 27.0),
+                    g.Frame((698, y, 0), (0, 1, 0), (1, 0, 0)))
+    parts += [stand, g.cyl(38.0, 12.0, (724, y, z), (1, 0, 0))]
+    for wx in (150.0, 600.0):                                    # the idle wheels, a mirrored driven one each
+        parts.append(g.revolve([(r, h) for r, h in WHEEL], (wx, 849.0, 50.0), (0, -1, 0)))
+        parts.append(g.box(wx - 60.0, 700.0, 0.0, 120.0, 60.0, 110.0))
+    for wx in (150.0, 600.0):                                    # the driven wheels' bearing blocks, inside the body's face
+        parts.append(g.box(wx - 60.0, 0.0, -10.0, 120.0, 60.0, 60.0))
+    return g.fuse(*parts)
+
+
+# a wheel's section (radius, along its axle from the outside in): hub, web, flange, tread. The flange is on the outside, so
+# the wheel comes off its rail sideways (Take apart, the exploded views); few corners: the clash check meets it often
+WHEEL = [(0.0, -30.0), (45.0, -30.0), (45.0, 25.0), (100.0, 25.0), (100.0, 0.0), (150.0, 0.0), (150.0, 20.0), (125.0, 25.0),
+         (125.0, 100.0), (0.0, 100.0)]
 
 
 def wheel_shape():
-    """A flanged wheel Ø300 along +y (0 .. 100), flange on the boom's side, hub outside."""
-    prof = [(0.0, -30.0), (60.0, -30.0), (60.0, 0.0), (125.0, 0.0), (125.0, 75.0), (150.0, 82.5), (150.0, 100.0),
-            (0.0, 100.0)]
-    return g.revolve(prof, (0, 0, 0), (0, 1, 0))
+    """A flanged wheel Ø300 along +y (0 .. 100), flange and hub outside."""
+    return g.revolve(WHEEL, (0, 0, 0), (0, 1, 0))
 
 
 def cover_shape():
     """Plate 1500 x 1000 x 12 with chamfered corners, four M12 screw heads and a handle."""
     plate = g.polygon_prism(chamfered_rect(0, 0, 1500, 1000, 75), COVER_T)
     heads = [hex_prism(18.0, 8.0, COVER_T).Moved(_loc(x, y)) for x in (100.0, 1400.0) for y in (100.0, 900.0)]
-    handle = [g.box(640, 480, COVER_T, 25, 40, 90), g.box(835, 480, COVER_T, 25, 40, 90),
-              g.box(640, 480, COVER_T + 90, 220, 40, 25)]
+    zt = COVER_T + 102.5                                          # a round bar Ø25 on two foot plates (task 0807e)
+    handle = [_pipe([(652.5, 500.0, COVER_T - 2.0), (652.5, 500.0, zt), (847.5, 500.0, zt), (847.5, 500.0, COVER_T - 2.0)], 12.5)]
+    handle += [g.cyl(24.0, 9.0, (x, 500.0, COVER_T - 1.0)) for x in (652.5, 847.5)]
     return g.fuse(plate, *heads, *handle)
 
 
@@ -242,7 +309,12 @@ def luff_parts():
     # cylinder lies inside the forks (the first crane's did)
     barrel = g.fuse(g.cyl(55.0, 260.0, (0, 0, 0)), g.cyl(140.0, 60.0, (0, 0, 240.0)),     # neck, end cap
                     g.cyl(125.0, 860.0, (0, 0, 240.0)), g.cyl(140.0, 60.0, (0, 0, 1100.0)),  # tube, gland
-                    g.cyl(35.0, 90.0, (100, 0, 330.0), (1, 0, 0)), g.cyl(35.0, 90.0, (100, 0, 1030.0), (1, 0, 0)))
+                    g.cyl(35.0, 90.0, (100, 0, 330.0), (1, 0, 0)), g.cyl(35.0, 90.0, (100, 0, 1030.0), (1, 0, 0)),
+                    # its details (task 0807e): the gland's bolts, a band, the ports' nuts, a pipe between them
+                    *[g.cyl(9.0, 13.0, (122.0 * math.cos(a), 122.0 * math.sin(a), 1159.0))
+                      for a in (math.radians(30.0 + 60.0 * k) for k in range(6))],
+                    g.cyl(131.0, 40.0, (0, 0, 690.0)),
+                    *[g.xform(hex_prism(62.0, 26.0), g.Frame((188.0, 0, z), (0, 0, 1), (1, 0, 0))) for z in (330.0, 1030.0)])
     barrel = g.fuse(g.cut(barrel, bore, gland_bore, g.cyl(LUFF_PIN_R, 200.0, (0, -100, 0), (0, 1, 0))), _eye(0.0))
     rod = g.fuse(g.cyl(LUFF_BORE_R - 1.0, LUFF_PISTON[1] - LUFF_PISTON[0], (0, 0, LUFF_PISTON[0])),
                  g.cyl(LUFF_ROD_R, L - LUFF_PIN_R - LUFF_PISTON[1], (0, 0, LUFF_PISTON[1])), _eye(L))
@@ -382,12 +454,21 @@ def build(path: str, revision: str = "A", inventor_names: bool = False, plain: b
         place(root, bolt, x, y, BASE_H)
     st.UpdateAssemblies()
 
+    from OCP.Interface import Interface_Static
     writer = STEPCAFControl_Writer()
+    pcurves = Interface_Static.IVal_s("write.surfacecurve.mode")
+    if not plain:                             # as ``lifting_model.common.write_step``: half the file, the same model
+        Interface_Static.SetIVal_s("write.surfacecurve.mode", 0)
     writer.SetColorMode(True)
     writer.SetNameMode(True)
     writer.Transfer(doc, STEPControl_StepModelType.STEPControl_AsIs)
-    if writer.Write(path) != IFSelect_RetDone:
+    done = writer.Write(path)
+    Interface_Static.SetIVal_s("write.surfacecurve.mode", pcurves)
+    if done != IFSelect_RetDone:
         raise RuntimeError("STEP write failed")
+    if not plain:
+        from fresing_render.lifting_model import step_small
+        step_small.shrink(path)              # the same model, a third of the size (task 0807e)
 
 
 if __name__ == "__main__":

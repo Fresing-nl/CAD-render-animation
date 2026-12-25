@@ -216,16 +216,16 @@ def add_decals():
     the pedestal, a CE mark on the trolley. Returns the type plate."""
     dec = mod("blender.decals")
     f, c, n = face_facing(ob("BOOM"), (0, -1, 0))
-    text = dec.add(ob("BOOM"), f, c, n, "TEXT", text="FRESING")
+    text = dec.add(ob("BOOM"), f, (3.125, c[1], -0.09), n, "TEXT", text="FRESING")    # between two ribs, below the rail
     text.ink_color = (1.0, 1.0, 1.0)
-    dec.fit(text)
+    text.width = 0.85
     f, c, n = face_facing(ob("BASE"), (0, -1, 0))
     plate = dec.add(ob("BASE"), f, (3.1, c[1], c[2]), n, "STICKER", sticker="TYPE_PLATE")
     plate.plate_company, plate.plate_type, plate.plate_serial = "FRESING", "Test crane TC-1", "SN 0001"
     plate.plate_weight = "8500 kg"
     plate.width = 0.3
     f, c, n = face_facing(ob("PEDESTAL"), (0, -1, 0))
-    warn = dec.add(ob("PEDESTAL"), f, (c[0], c[1], c[2] + 0.2), n, "STICKER", sticker="WARN_LOAD")
+    warn = dec.add(ob("PEDESTAL"), f, (0.3, c[1], 1.0), n, "STICKER", sticker="WARN_LOAD")   # above the hatch
     warn.width = 0.3
     f, c, n = face_facing(ob("TROLLEY"), (0, -1, 0))
     ce = dec.add(ob("TROLLEY"), f, c, n, "STICKER", sticker="CE")

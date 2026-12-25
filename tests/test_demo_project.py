@@ -45,11 +45,20 @@ def test_the_project_is_made_and_saved(made):
     assert sc.get(demo.TAG) == VERSION and demo.is_demo(sc)
     info = demo.read_summary(folder, VERSION)
     assert info["joints"] == len(sc.fresing.joints) >= demo.MIN_JOINTS and info["animation"] == demo.ANIM
-    assert info["cylinders"] == 0
+    assert info["cylinders"] == 2                                       # the deck crane's luffing cylinders (0807e)
     # the status line went through the stages with counts
     texts = [t for _s, t in made["seen"]]
     assert any(t.startswith("Writing the model") for t in texts)
     assert "Importing" in texts and any(t.startswith("Joints ") for t in texts) and "Animation" in texts
+
+
+def test_the_luffing_cylinders_follow_the_boom(made):
+    """Task 0807e: the deck crane's two cylinders are the app's own; luffed down and up their rods stay on their pins."""
+    sc = _scene()
+    assert sorted(c.name for c in sc.fresing.cylinders) == ["LUFFING CYLINDER PS", "LUFFING CYLINDER SB"]
+    for deg in (-55.0, -20.0, 10.0):
+        gap = demo.luff_gap(sc, deg)
+        assert 0.0 <= gap < 0.001, (deg, gap)
 
 
 def test_no_equipment_in_the_public_demo(made):
