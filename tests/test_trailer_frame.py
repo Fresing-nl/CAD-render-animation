@@ -89,11 +89,12 @@ def test_random_ones_keep_the_rules(part):
 
 # parts that are fixed to a beam or go through it on purpose
 FIXED = ("AXLE HANGER", "HOLDER", "GUARD ARM", "LEG BRACE", "POST", "RAMP RAM", "LAMP ARM", "LAMP BAR", "UNDERRUN ARM", "TAIL LIFT ARM", "STAKE POCKET", "MARKER ARM", "HOOK")
+SOFT = ("PAD", "KEEL PAD", "BUNK CARPET", "BUNK ROLLER", "BOAT STRAP")     # rubber and belts that a boat (0884h) lies in
 
 
 def inside(sp, level="light", deep=.03):
     """Pairs of parts of two modules that cut each other, where one is a wheel, a thing, legs or a load."""
-    parts = [(p, q) for p, q in parts_of(sp, level) if not any(w in q.name for w in FIXED)]
+    parts = [(p, q) for p, q in parts_of(sp, level) if not any(w in q.name for w in FIXED) and q.name not in SOFT]
     lo, hi = np.array([q.V.min(0) for _p, q in parts]) + deep, np.array([q.V.max(0) for _p, q in parts]) - deep
     trees, out = {}, set()
 
@@ -127,11 +128,12 @@ def test_nothing_of_a_random_one_stands_inside_another_part(part):
 def test_each_module_is_seen_and_keeps_its_limits(role):
     """Every module of the shelf stands on some trailer, at every level within its limit, and has a far shape when it should."""
     left = {m.id: m for m in F.modules(role) if m.make}
-    ways = {"load": [("semi_container_long", {}), ("semi_flat_long", {}), ("semi_long_pole", {})], "frame": [(d.id, {}) for d in STARTS], "front": [(d.id, {}) for d in STARTS]}
+    slow = sorted(STARTS, key=lambda d: "_cars_" in d.id)                     # (standing cars on decks takes a second: those last)
+    ways = {"load": [("semi_container_long", {}), ("semi_flat_long", {}), ("semi_long_pole", {}), ("semi_boat_motor", {}), ("trailer_machine_four", {}), ("semi_trucks_open", {})], "frame": [(d.id, {}) for d in STARTS], "front": [(d.id, {}) for d in STARTS]}
     places = {"side": "left", "under": "under", "front": "front_things", "neck": "neck_things", "rear": "rear", "edge": "edge"}
     for i in list(left):
         m = left[i]
-        for start, more in [*ways.get(role, []), *((d.id, {}) for d in STARTS)]:
+        for start, more in [*ways.get(role, []), *((d.id, {}) for d in slow)]:
             sp = trailer(start, **more)
             if role in ("shape",):
                 sp = trailer(start, permit="yes", widen=.3) if i == "bracket" and "widen" in {f.id for f in V.fields(sp)} else sp

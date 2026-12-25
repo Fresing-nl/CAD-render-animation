@@ -280,7 +280,7 @@ def sail(v):
     # the mast laid on deck on two trestles, its boom beside it
     zt = zd + (.98 if v.cover != "on" else .72)
     if v.mast == "deck":
-        m0, m1 = -.40, L + .55
+        m0, m1 = -.02, L + .90
         sec = np.linspace(0, 2 * np.pi, v.pick(20, 12, 6), endpoint=False)
         s.add(loft("MAST", "alu", [np.column_stack([np.full(len(sec), s.x(d)), .055 * np.cos(sec), zt + .085 * np.sin(sec)]) for d in (m0, m1)]))
         for d, b in ((.12 * L, e(.12)[1]), (.93 * L, zd)) + (((.50 * L, zd + .30),) if s.near else ()):
@@ -307,7 +307,7 @@ def sail(v):
 def rib(v):
     s = Bench(v)
     L, B = _long(v, 8.0), _wide(v, "rib")
-    R, w = _hull(s, "rib", L, B - .62, v.colour, water=.040, stripe=False, wells=((.20, .97, (B - .62) / 2 * .80, .30),))
+    R, w = _hull(s, "rib", L, B - .82, v.colour, water=.040, stripe=False, wells=((.20, .97, (B - .82) / 2 * .80, .30),))
     look = {"orange": "orange_plate", "black": "rubber", "grey": "grey"}[v.tube]
     n = v.pick(22, 14, 6)
     r = .27
@@ -321,7 +321,7 @@ def rib(v):
             s.tube("TUBE BAND", "black", [(q * L - .015, y + .14, z + .08), (q * L + .015, y + .14, z + .08)], r + .006, n, both=True)
         s.tube("GRAB LINE", "black", [(d, y + .14 + r * .93, z + .16 - (.05 if k % 2 else 0)) for k, (d, y, z) in enumerate(_edge(R, .15, .97))], .010, 5, both=True)
     zd = min(_at(R, .20 * L)[1], _at(R, .97 * L)[1]) - .30
-    s.box("DECK", "grey", (.201 * L, .969 * L), (-(B - .62) * .398, (B - .62) * .398), (zd, zd + .008), 0, 0) if s.near else None
+    s.box("DECK", "grey", (.201 * L, .969 * L), (-(B - .82) * .398, (B - .82) * .398), (zd, zd + .008), 0, 0) if s.near else None
     s.add(_house(s, "CONSOLE", "plate_white", [(.40 * L, .28, .22, zd, zd + .70), (.44 * L, .38, .34, zd, zd + 1.02), (.52 * L, .38, .34, zd, zd + 1.06)], .08))
     s.add(_house(s, "CONSOLE SCREEN", "smoke", [(.425 * L, .30, .27, zd + .95, zd + 1.0), (.46 * L, .33, .30, zd + .95, zd + 1.42), (.463 * L, .33, .30, zd + .95, zd + 1.42)], .06))
     for d in ((.58 * L, .69 * L) if L > 7 else (.60 * L,)):
@@ -403,21 +403,21 @@ def _got(v, name):
 USUAL = {"motor": 11.0, "sail": 11.0, "rib": 8.0, "work": 9.0}
 _DECK = {"motor": lambda v, L: (.12 * L + 1.42 + (.72 if v.look == "fly" and v.cover == "off" else 0)), "sail": lambda v, L: S.draught(L) + .151 * L + (1.10 if v.mast == "deck" else .75),
          "rib": lambda v, L: .075 * L + 2.38, "work": lambda v, L: .12 * L + .55 + (2.42 if v.look == "wheelhouse" else 2.6)}
-_BEHIND = {"motor": .64, "sail": .55, "rib": .74, "work": .16}
+_SIDES = {"work": .56}                    # its tyres, both sides
+_BEHIND = {"motor": .64, "sail": .90, "rib": .74, "work": .16}
 _MASS = {"motor": lambda L, B: .0170 * L * L * B, "sail": lambda L, B: .0135 * L * L * B, "rib": lambda L, B: .0095 * L * L * B, "work": lambda L, B: .022 * L * L * B}
 _COLOUR = Field("colour", "Hull", (Option("white", "White", 3), Option("dark", "Dark", 1), Option("grey", "Grey", 1), Option("trailer", "As the trailer", 1)))
 _COVER = Field("cover", "Cover", (Option("off", "None", 2), Option("on", "Wrapped for the road", 1)))
-_NEEDS = (("keel", "A boat stands on its keel: it needs a frame that carries it, with arms or bunks"),)
+_NEEDS = (("keel", "A boat stands on its keel: it needs a frame that carries it, with arms or bunks"), ("holds", "A boat does not stand by itself: it needs arms with pads or bunks"))
 
 
 def _boat(kind, label, make, lengths, widths, looks, weight, gives=()):
     return Load(f"boat_{kind}", label, make, weight=weight, on="keel", fields=(Number("length", "Length of the boat", *lengths, .1), Number("width", "Width of the boat", *widths, .05), *looks, _COLOUR),
-                hull=lambda own: (kind, float(own.get("length") or USUAL[kind]), _hull_beam(kind, _wide(own, kind))), size=lambda v: (_long(v, 0) or 0, _wide(v, kind), _DECK[kind](v, _long(v, USUAL[kind]))) if _got(v, "length") else
-                (USUAL[kind], _wide(v, kind), _DECK[kind](v, USUAL[kind])), mass=lambda v: round(_MASS[kind](_long(v, USUAL[kind]), _wide(v, kind)) * 2) / 2, needs=_NEEDS, gives=gives)
+                hull=lambda own: (kind, float(own.get("length") or USUAL[kind]), _hull_beam(kind, _wide(own, kind))), size=lambda v: (round(_long(v, USUAL[kind]) + _BEHIND[kind], 4), _wide(v, kind) + _SIDES.get(kind, 0.0), _DECK[kind](v, _long(v, USUAL[kind]))), mass=lambda v: round(_MASS[kind](_long(v, USUAL[kind]), _wide(v, kind)) * 2) / 2, needs=_NEEDS, gives=gives)
 
 
 def _hull_beam(kind, B):
-    return round(B - .62, 3) if kind == "rib" else round(B, 3)
+    return round(B - .82, 3) if kind == "rib" else round(B, 3)
 
 
 def given(i: str, label: str, points, triangles, tonnes: float, make=None) -> Load:

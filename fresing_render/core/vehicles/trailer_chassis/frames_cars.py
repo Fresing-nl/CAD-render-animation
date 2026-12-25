@@ -45,7 +45,7 @@ def cars(v):
     return s.ready([], far)
 
 
-_COMMON = dict(axle=("arm",), over=.0, girder=.49, flat=LOW, beams=0.0, out=.02, close=True, under=lambda q: .42, marks=lambda q, d: (q.pin + .10, .56) if q.semi and d < q.neck else (LOW - .08, 0.0))
+_COMMON = dict(axle=("arm",), over=.0, girder=.49, flat=LOW, beams=LOW, out=.02, close=True, under=lambda q: .42, marks=lambda q, d: (q.pin + .10, .56) if q.semi and d < q.neck else (LOW - .08, 0.0))
 _START = {"body": "car_decks", "axle": "arm", "tyre": "445/45R19.5", "guards": "none", "frame_paint": "body", "axles": 2}
 
 

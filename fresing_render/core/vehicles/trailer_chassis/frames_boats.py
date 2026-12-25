@@ -148,11 +148,11 @@ def neck(v):
 
 # --------------------------------------------------------------------------------------------- the yard trailer's wheels and drawbar
 def lifted(v):
-    """The hub of a wheel whose arm belongs to the frame (it lifts the frame): only the brake is its own."""
+    """The hub of a wheel whose arm belongs to the frame (it lifts the frame): only the seal is its own."""
     s = Bench(v, "body")
     y0, z = v.track - v.tyre_w / 2, v.tyre_r - .012
     if s.near:
-        s.tube("BRAKE", "castiron", [(0, y0 + .02, z), (0, y0 + .16, z)], .19, 20, both=True)
+        s.tube("HUB SEAL", "castiron", [(0, y0 - .03, z), (0, y0 - .004, z)], .10, 20, both=True)
     return s.ready()
 
 
@@ -161,8 +161,8 @@ def yard_bar(v):
     s = Bench(v, "body")
     z, L = v.pin, v.bar_long
     _eye(s, z, r=.055)
-    s.tube("DRAWBAR", "body", [(.30, .0, z), (L * .45, .02, z), (L - .06, .52, z - .10)], .070, 10)
-    s.tube("DRAWBAR", "body", [(L * .45, -.02, z), (L - .06, -.52, z - .10)], .070, 10)
+    s.tube("DRAWBAR", "body", [(.26, .03, z), (L - .06, .52, z - .10)], .070, 10)
+    s.tube("DRAWBAR", "body", [(.26, -.03, z), (L - .06, -.52, z - .10)], .070, 10)
     s.box("LIFT POST", "body", (L - .16, L - .02), (.42, .62), (.30, v.beams + .22), .012, 2, both=True)
     s.box("LIFT POST BEAM", "body", (L - .14, L - .04), (-.42, .42), (z - .18, z - .04), .010)
     return s.ready([(L * .3, L, .3, z - .12, z)])

@@ -11,6 +11,7 @@ from ..bodies import car_transporter as T
 from ..car_deck_parts import Works
 from ..spec import Field, Option
 from ..trailer_chassis._kit import Bench, Door, opened
+from ..trailer_chassis.frames_cars import LOW
 from ..trailer_frame import Body
 
 _ASK = ("ahead", "neck", "rear", "axles", "tyre_r", "floor", "pin", "wide")
@@ -48,7 +49,10 @@ def carrier(t: Deck) -> C.Carrier:
 
 
 def load_of(t: Deck) -> C.Load:
-    return C.arrange(carrier(t), T.cars(t))
+    c = carrier(t)
+    if t.frame_z != LOW or t.length < 3.5:
+        return C.Load(c, (), (), c.floor())                            # (tried on a frame that is not for cars: that is said by ``needs``, no need to work it out)
+    return C.arrange(c, T.cars(t))
 
 
 def works(b, t) -> Works:
@@ -171,7 +175,7 @@ def _refuses(v):
     out = ()
     if t.top == "cover" and v.loading == "yes" and v.car_doors == "shut":
         out = (("Cars drive in over the rear gate: it is shut", "body_loading", "car_doors"),)
-    return (*out, *((w, "body_places", "body_load", "body_cars", "body_decks", "length", "body") for w in (() if not v.cars and v.places == "auto" and load_of(t).stands else load_of(t).words)))
+    return (*out, *((w, "body_places", "body_load", "body_cars", "body_decks", "length", "body") for w in (() if not v.cars and v.places == "auto" else load_of(t).words)))
 
 
 def tonnes_on(v) -> float:

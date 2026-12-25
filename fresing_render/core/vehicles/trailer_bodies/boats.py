@@ -13,12 +13,16 @@ from ..trailer_chassis._kit import Bench, Door, opened, rbox
 from ..trailer_frame import Body
 
 BACK = .28                               # how far a pad draws back
-_ASK = ("boat", "beams", "wide", "seat", "ahead", "axles", "tyre_r", "floor", "pulled")
+_ASK = ("boat", "beams", "wide", "seat", "ahead", "axles", "tyre_r", "floor", "pulled", "load_box")
 
 
 def _boat(v):
     """(key, its bow's place from the frame's front) or (None, 0)."""
     return (v.boat[0], v.boat[1] + v.ahead) if v.boat else (None, 0.0)
+
+
+def hasattr_(v, n):
+    return n in v._got
 
 
 def _wheels(v):
@@ -41,9 +45,24 @@ def _places(v, n):
     return out
 
 
+def _bulge(v, d, y, z, n, big):
+    """How far the hull stands out over the plane of a pad at (y, z): the pad draws back so much, less what its rubber gives."""
+    key, at = _boat(v)
+    if key is None:
+        return 0.0
+    ny, nz = n
+    A, B = np.meshgrid(np.linspace(-.5, .5, 5) * big[0], np.linspace(-.5, .5, 5) * big[1])
+    ys, zs = y - nz * B.ravel(), z + ny * B.ravel()
+    u = BF.hull(key).under(d - at + A.ravel(), ys)
+    return float(max(0.0, ((zs - u) * -nz)[u < 90].max(initial=0.0) - .010))
+
+
 def _pad(s, node, d, y, z, n, big, hydraulic):
     """A pad lying on the hull at (y, z), its back a ball joint: (where the arm ends)."""
     ny, nz = n
+    if abs(nz) > .05:
+        k = _bulge(s.v, d, y, z, n, big)
+        y, z = y + ny * k, z + nz * k
     a = math.atan2(ny, -nz)                                           # how far it leans out
     c, q = math.cos(a), math.sin(a)
     R = np.array([[1, 0, 0], [0, c, -q], [0, q, c]])
@@ -90,6 +109,14 @@ def _mirror(s, k0, node):
     s.m.doors[node[:-1] + "r"] = Door((p.pivot[0], -p.pivot[1], p.pivot[2]), "slide", (p.far[0], -p.far[1], p.far[2]))
 
 
+def _keel(key, d):
+    """How high a block under the keel at ``d`` (behind the bow) is: the lowest of the boat over it."""
+    if key is None:
+        return 0.0
+    A, B = np.meshgrid(np.linspace(-.12, .12, 5), np.linspace(-.20, .20, 5))
+    return max(0.0, float(BF.hull(key).under(d + A.ravel(), B.ravel()).min()))
+
+
 def _blocks(s, v, every=1.15):
     """Blocks under the keel, as high as the keel wants them."""
     key, at = _boat(v)
@@ -102,7 +129,7 @@ def _blocks(s, v, every=1.15):
     for d in ds:
         if v.pulled and v.pulled[0] - .1 < d < v.pulled[1] + .1:
             continue
-        up = BF.keel_at(key, round(float(d - at), 3)) if key is not None else 0.0
+        up = _keel(key, d - at)
         s.box("KEEL BLOCK", "wood", (d - .09, d + .09), (-.17, .17), (-.05, up - .022), .008)
         s.box("KEEL PAD", "rubber", (d - .085, d + .085), (-.16, .16), (up - .022, up), .004)
 
@@ -119,21 +146,26 @@ def _straps(s, v):
         if not v.seat[0] + v.ahead - 1.0 < D < v.seat[1] + v.ahead + 1.2:
             continue
         half = h.beam_at(d)
+        side = max(half, half + v.load_box[2] / 2 - h.half) if v.load_box else half
         ys = np.linspace(half - .02, 0, 7)
         zs = h.over(np.full(7, d), ys)
         if half < .3 or zs.min() < 0:
             continue
         low = min(max(D, v.seat[0] + v.ahead + .1), v.seat[1] + v.ahead - .1)
-        pts = [(low, yb, v.beams - v.floor - .03), (D, half + .03, zs[0] - .02), *((D, y, z + .012) for y, z in zip(ys, zs)), *((D, -y, z + .012) for y, z in list(zip(ys, zs))[-2::-1]),
-               (D, -half - .03, zs[0] - .02), (low, -yb, v.beams - v.floor - .03)]
+        pts = [(low, yb, v.beams - v.floor - .03), (D, side + .03, zs[0] - .02), *((D, y, z + .012) for y, z in zip(ys, zs)), *((D, -y, z + .012) for y, z in list(zip(ys, zs))[-2::-1]),
+               (D, -side - .03, zs[0] - .02), (low, -yb, v.beams - v.floor - .03)]
         s.tube("BOAT STRAP", "yellow_hose" if f < .5 else "red_hose", pts, .014, 5)
+
+
+def _guide(v) -> float:
+    """The middle of a guide post: beside the boat."""
+    return max(v.wide / 2 - .15, (v.load_box[2] / 2 + .08) if v.load_box and v.boat else 0.0)
 
 
 def _guides(s, v, high):
     """Two posts at the rear that show where the trailer is when it lies under water; a roller on each."""
     key, at = _boat(v)
-    y = max(v.wide / 2 - .15, (BF.hull(key).half + .10) if key is not None else 0.0)
-    y = min(y, v.wide / 2 + .30)
+    y = _guide(v)
     d, z = v.seat[1] + v.ahead - .10, v.beams - v.floor
     s.tube("GUIDE POST", "galv", [(d, v.wide / 2 - .60, z - .06), (d, y, z - .02), (d, y, z + high)], .030, 10, both=True)
     s.tube("GUIDE ROLLER", "plate_white", [(d, y, z + .30), (d, y, z + high - .06)], .052, v.pick(18, 12, 6), both=True)
@@ -187,7 +219,7 @@ def _keel_beams(s, v):
     for k, d in enumerate(np.linspace(a, b, n)):
         d = next((e for e in (d, d - .35, d + .35, d - .7) if all(abs(e - q - v.ahead) > .24 for q in v.axles)), d)
         node = f"keel_beam_{k + 1}"
-        up = BF.keel_at(key, round(float(d - at), 3)) if key is not None else 0.0
+        up = _keel(key, d - at)
         s.box("KEEL CROSS BEAM", "body", (d - .08, d + .08), (-y1 - .06, y1 + .06), (-.21, -.05), .012, 1, node=node)
         s.box("KEEL BLOCK", "wood", (d - .12, d + .12), (-.20, .20), (-.05, up - .022), .008, node=node)
         s.box("KEEL PAD", "rubber", (d - .115, d + .115), (-.19, .19), (up - .022, up), .004, node=node)
@@ -257,13 +289,14 @@ _POSTS = lambda first: Field("guides", "Guide posts at the rear", tuple(Option(i
 _PAIRS = Number("pairs", "Pairs of arms", 2, 6, 1, "")
 _ALL = {f"arm_{k}{h}": 1.0 for k in range(1, 7) for h in "lr"}
 _NAMES = {f"arm_{k}{h}": f"Arm {k}, {'left' if h == 'l' else 'right'}" for k in range(1, 7) for h in "lr"}
-_HIGH = lambda v: max(0.0, v.beams - v.floor) + .55                    # noqa: E731
+_OUT = lambda v: max(0.0, _guide(v) + .055 - v.wide / 2) if v.guides == "yes" else 0.0             # noqa: E731
+_HIGH = lambda v: max(0.0, v.beams - v.floor) + (1.36 if hasattr_(v, "guides") and v.guides == "yes" else .56)                    # noqa: E731
 MODULES = (
     Body("boat_arms", "Arms with pads", arms("road"), weight=1, asks=_ASK, fields=(Field("look", "Arms", (Option("ram", "Hydraulic", 2), Option("screw", "With a screw, by hand", 1))), _PAIRS, _POSTS(False)), states=(_SIDE,),
-         away={("arms", "away"): _ALL}, moving=_NAMES, high=_HIGH, closed=False, dense=1.6, mass=.7, needs=(("keel", "Arms with pads are for a frame that carries a boat by its keel"), ("-yard", "This frame has arms of its own"))),
+         away={("arms", "away"): _ALL}, moving=_NAMES, high=_HIGH, closed=False, dense=1.6, mass=.7, aside=_OUT, gives=("holds",), needs=(("keel", "Arms with pads are for a frame that carries a boat by its keel"), ("-yard", "This frame has arms of its own"))),
     Body("boat_yard", "Arms with pads, beams under the keel", arms("yard"), weight=.4, asks=_ASK, fields=(_PAIRS,), states=(_SIDE, _IN),
-         away={("arms", "away"): _ALL, ("keel_beams", "out"): {f"keel_beam_{k}": 1.0 for k in (1, 2, 3)}}, moving={**_NAMES, **{f"keel_beam_{k}": f"Beam {k} under the keel" for k in (1, 2, 3)}}, high=_HIGH, closed=False, dense=2.0, mass=.8,
+         away={("arms", "away"): _ALL, ("keel_beams", "out"): {f"keel_beam_{k}": 1.0 for k in (1, 2, 3)}}, moving={**_NAMES, **{f"keel_beam_{k}": f"Beam {k} under the keel" for k in (1, 2, 3)}}, high=_HIGH, closed=False, dense=2.0, mass=.8, gives=("holds",),
          special=lambda v: v.keel_beams == "out", aside=lambda v: v.wide - .8 if v.keel_beams == "out" else 0.0, needs=(("yard", "These arms belong to a yard trailer"),)),
-    Body("boat_bunks", "Long bunks", bunks, weight=.8, asks=_ASK, fields=(Field("look", "Bunks", (Option("pads", "Padded", 2), Option("rollers", "With rollers", 1))), _POSTS(True)), high=_HIGH, closed=False, dense=1.2, mass=.4,
+    Body("boat_bunks", "Long bunks", bunks, weight=.8, asks=_ASK, fields=(Field("look", "Bunks", (Option("pads", "Padded", 2), Option("rollers", "With rollers", 1))), _POSTS(True)), high=_HIGH, closed=False, dense=1.2, mass=.4, aside=_OUT, gives=("holds",),
          needs=(("keel", "Bunks are for a frame that carries a boat by its keel"), ("-yard", "This frame has arms of its own"), ("-fin", "A boat with a fin stands between arms, not on bunks"))),
 )
