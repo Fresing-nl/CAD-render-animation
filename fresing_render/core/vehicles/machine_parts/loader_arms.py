@@ -43,7 +43,7 @@ def rig(v, base) -> Rig:
     nodes.append(Node("bucket", "Tool", "arms", tip, "y", lambda p, at: p["tip"] - p["raise"]))
     # the rocker on the cross tube halfway, its lower end tied to the bucket above its pin
     m = (x + .56 * L, 0.0, z + .20 * s)
-    low, high = (m[0] + .02 * s, 0.0, m[2] - .46 * s), (m[0] - .02 * s, 0.0, m[2] + .52 * s)
+    low, high = (m[0] + .02 * s, 0.0, m[2] - .42 * s), (m[0] - .02 * s, 0.0, m[2] + .48 * s)
     ear = (tip[0] - .16 * s, 0.0, tip[2] + .38 * s)
     bar = math.hypot(ear[0] - low[0] - .10 * s, ear[2] - low[2])
     nodes.append(Node("rocker", "Rocker", "arms", m, "y", lambda p, at: linked(m, low, at("bucket", ear, "arms"), bar, -1)))
@@ -59,7 +59,7 @@ def rig(v, base) -> Rig:
     return Rig(moves, nodes, puts, rams, lines, ("bucket", (tip[0] + out, 0.0, tip[2] - .15)), [("arms", (x + L, 0.0, z)), ("rocker", high)])
 
 
-MOVES = (Move("raise", "Arms at", -60.0, 60.0, "°", .5, -40.0), Move("tip", "Bucket tipped back", -45.0, 38.0, "°", 1.0, 35.0))
+MOVES = (Move("raise", "Arms at", -60.0, 60.0, "°", .5, -40.0), Move("tip", "Bucket tipped back", -45.0, 36.0, "°", 1.0, 34.0))
 
 
 def arms(v):

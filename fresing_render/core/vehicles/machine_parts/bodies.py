@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..kit import Model
-from ._kit import FRONT, SIDE, TOP, Bench, Body, Shape, Weight, arch, block, cast, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
+from ._kit import back_of, FRONT, SIDE, TOP, Bench, Body, Shape, Weight, arch, block, cast, math, np, plate, rbox, revolve, rounded, tube  # noqa: F401
 
 SIZES = ("wheelbase", "width", "rear", "nose", "under", "floor", "deck", "seat", "room", "arm", "arm_wide", "tyre_r", "tyre_w", "rear_r", "rear_w")
 
@@ -26,7 +26,8 @@ def forklift(v):
     y0 = v.arm_wide / 2 + .012
     for s in (1, -1):                                                 # fenders over the front wheels, a step behind them
         R = r + .05
-        a = np.radians(np.linspace(12, 150, v.pick(20, 12, 5)))
+        front = math.degrees(math.acos(min(.98, max(.2, (v.face - back_of(v) - .10) / R))))          # clear of the mast's bars, leaning back too
+        a = np.radians(np.linspace(max(12.0, front), 150, v.pick(20, 12, 5)))
         o = [(R * math.cos(t), r + R * math.sin(t)) for t in a]
         o += [((R + .022) * math.cos(t), r + (R + .022) * math.sin(t)) for t in a[::-1]]
         b.add(plate("FENDER", "body", np.array(o), SIDE, *sorted((s * y0, s * (W / 2 - .004))), .003 if v.near else 0))
@@ -210,7 +211,7 @@ def scissor_base(v):
 
 LIFT = (*SIZES, "run")
 MODULES = (
-    Body("forklift", "Forklift's body", forklift, asks=(*SIZES, "lifts")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
+    Body("forklift", "Forklift's body", forklift, asks=(*SIZES, "lifts", "face")), Body("boom_carrier", "Frame with a boom", boom_carrier, asks=(*SIZES, "flap")), Body("house", "Turning upper part", house, asks=(*SIZES, "ring"), base="low_frame"),
     Body("loader", "Loader's two halves", loader_rear, asks=(*SIZES, "waist"), base="loader_front"), Body("scissor", "Flat chassis", scissor_base, asks=SIZES),
     Shape("low_frame", "Frame under the ring", low_frame, asks=(*SIZES, "ring", "run", "legs")), Shape("loader_front", "Loader's front half", loader_front, asks=(*SIZES, "waist")),
     Weight("cast", "Cast, square", weight, weight=5, asks=LIFT), Weight("round", "Cast, round", lambda v: weight(v, "round"), weight=3, asks=LIFT), Weight("short", "Short", weight, weight=1, asks=LIFT, back=lambda v: -.10, holds=.88),

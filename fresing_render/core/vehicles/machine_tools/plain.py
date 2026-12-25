@@ -1,4 +1,4 @@
-"""The plain tools (task 0891a): forks, a loading and a digging bucket, a hook, a basket, and the quick coupler. 0891h makes them and the rest in detail."""
+"""The plain tools (task 0891a): forks, a loading and a digging bucket, a hook, and the quick coupler. 0891h makes them and the rest in detail."""
 from __future__ import annotations
 
 from ..kit import Model

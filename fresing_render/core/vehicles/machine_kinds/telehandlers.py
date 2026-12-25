@@ -25,13 +25,13 @@ def fixed(g) -> Plan:
     floor = under + .16
     deck = under + .54 * s
     face = g.face
-    nose = min(r + .42, face - .20)
+    nose = min(r + .42, max(face - .30 - .20, r + .05))                    # the boom's head comes down in front of it
     bw = .32 * max(.75, min(1.7, (g.lifts / 4.0) ** .4))
     y = min(y, seat[1] - room[1] / 2 - bw / 2 - .10)
     y1 = -W / 2 + .03
     mounts = {"back": Mount((rear + .10, 0.0, under + .56 * s), (-1, 0, 0), W * .26), "hood": Mount((rear + .35, 0.0, under + .77 * s), (0, 0, 1), W * .24)}
     flap = (-wb + r + .12, -r - .14, y1, under + .04, min(g.hz - .35, under + 1.0 * s))
-    return Plan(rear, nose, under, floor, deck, seat, room, (g.hx + dx, y, g.hz), bw + .02, face, legs=((r + .10, r + .55 + (.0 if g.lifts > 3 else -.12)),), leg_z=under + .30 * s, mounts=mounts, flap=flap,
+    return Plan(rear, nose, under, floor, deck, seat, room, (g.hx + dx, y, g.hz), bw + .02, face, legs=((r + .10, min(r + .55, nose + .13)),), leg_z=under + .30 * s, mounts=mounts, flap=flap,
                 exhaust=(flap[0] + .16, (y1 + y) / 2 - .12, flap[4]), solids=((rear, nose, .42 * W / 2.38, under, deck, False), (-wb - r, r, W / 2, 0.0, 2 * r, False), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, W / 2, floor, g.top, False)))
 
 

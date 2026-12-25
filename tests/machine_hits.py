@@ -65,7 +65,7 @@ def anyone(rng, designs=None, sizes=.25, pose=.7):
     d = rng.choice(designs or F.designs())
     sp = F.FRAME.random(V.new(d.kind, design=d.id), rng.randrange(1 << 30), lambda name: None)
     for f in F.fields(sp):
-        if f.sort == "number" and not f.id.startswith("to_") and rng.random() < sizes:
+        if f.sort == "number" and not f.id.startswith("to_") and F.FRAME.field(sp, f.id) is not None and rng.random() < sizes:
             try:
                 sp = V.change(sp, **{f.id: round(round(rng.uniform(f.lo, f.hi) / f.step) * f.step, 4)})
             except ValueError as e:
