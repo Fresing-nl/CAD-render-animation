@@ -438,3 +438,51 @@ time in `tools/ci_times.json`, so the planner puts it with 40 others: record a g
 
 **Open:** a fly jib and a front stabiliser (they change the rig and the charts: a task of their own if the owner wants them); a worn crane on a web page
 shows an even faded look, without rust in its exact places.
+
+## Report – 0807e (the ship's deck crane, the test crane, pictures)
+
+**Chat / date:** Claude Code on the web, 24 – 25 Dec 2026, Opus · Medium (right for this).
+
+**What changed:**
+- **The ship's deck crane** (new `demo_model/deck_crane.py`, from the cranes' kit): round pedestal with door, ladder, platform and
+  railings; machinery house; cab with a view down; box boom with hoses and work lamps; ball hook; plate "SWL 10 t". **Two luffing
+  cylinders** hold the boom and follow **DECK CRANE: Luff**. Its five joints, hoist wire, drum and hook point are as before.
+- **The test crane** (`tools/make_test_crane.py`): rails, wheels on both sides, a hoist with ribbed motor and grooved drum, hatch, fork
+  pockets, bolted cylinder gland. Its parts, names, joints, sizes and the faces the lessons click are as before.
+- **Crane list:** the pictures of the 12 cranes made again, larger in the frame (`tools/make_lifting_cranes.py`).
+- **Guide:** new demo_crane, demo_overview, condition, render_crane, cutaway, decals, looks, app_after_import, view_joints, view_hover,
+  view_right_click, lifting_marks_camera; the demo's text.
+- The ship's file is written with the cranes' small STEP writer. PC check `heavy.demo` and the tour's demo stop check the cylinders.
+
+**Pictures** (`tasks/0807/e/`, before beside now): `deck_crane_whole`, `_base`, `_head`; `test_crane_whole`, `_trolley`, `_foot`, `_other`;
+`crane_list` (upper three rows before, lower three now).
+
+**Measured** (4-core web machine, no graphics card, Normal; one import each, that machine's speed moved by up to half within the evening):
+
+| | STEP kB | Parts placed | Triangles placed | Import s |
+| --- | --- | --- | --- | --- |
+| Demo ship | 12,441 -> 6,970 | 107 -> 200 | 490,389 -> 705,707 | 5.0 -> 7.0 |
+| Test crane | 1,284 -> 680 | 21 -> 21 | 11,332 -> 20,524 | about 1 – 2, before and now |
+
+Making the demo project: 59 -> 68 s. Moving the whole ship: 0.2 -> 0.4 ms an update. **Drawing time was not measured.** The 12 crane
+STEP files are not changed by this part.
+
+**Tested:**
+- New `tests/test_deck_crane.py` (11): one sound solid per part, nothing inside anything else at four luff and four slew angles, cylinder
+  stroke. `test_demo_project.py`: the cylinders stay on their pins while the boom moves. Test crane: no part inside another.
+- About 3,200 local tests on the test crane, then the areas again after each change of its shape.
+- No separate tester (subagent): the second AI's review follows after the merge.
+- GitHub: two `[full run]`s. The first (51695127970) was red in three jobs: Measure's click snapped to a corner of a fork pocket (pockets
+  moved), the size limit of `outdoor.blend`, the recorded step list. The second (51706945390, commit d908afb7): success, 12.4 min.
+
+**Limits in tests that I changed, and why:**
+- `test_tour_clash.py`: the crane set may take 190 instead of 150 s. Counted, not timed, its check looks up 1.27 x as many points.
+- `test_compat_projects.py`: `outdoor.blend` may be 1.7 instead of 1.5 MB (it is 1.6: the crane has twice the triangles).
+- `test_showroom.py`, wall test: the median of five pictures instead of one, limit 0.04 instead of 0.03. Render noise alone reached 0.03
+  on the crane's small bright parts; calmed it is 0.030, and 0.027 with the old crane.
+
+**Open points:**
+- `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` fails on this web machine (camera 1 degree off at one moment), **also
+  without this task's changes**. GitHub's Linux runners skip it (no browser), so nobody sees it there. Worth a look by the Web lane.
+- Guide pictures in which the test crane is small still show the old one (`xviews_*`, `view_find_joints`, `view_part_show_looks` …).
+- An existing demo project keeps its old deck crane; make the demo again to get the new one.
