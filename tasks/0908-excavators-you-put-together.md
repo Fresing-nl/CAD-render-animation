@@ -43,7 +43,7 @@ Random by use, the page and ready machines: 0891j takes the excavators in as row
 
 # 0908p – Which real ones there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0908/REF-excavators.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done 26 Dec 2026 · **Area:** `tasks/0908/REF-excavators.md` only (findings, `[skip ci]` pushes to `main`)
 
 Each number opened at the maker's (link) / from a search / estimate, in the style of `tasks/0891/REF-machines.md`; what stands there is not looked up again. **Push part by part: c waits for 1, d for 2, e for 3; a uses 2 and 4 as they come.**
 

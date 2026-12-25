@@ -293,6 +293,110 @@ Widest about the legs' length forward, 2.5 – 3.5 m [E].
 
 15 – 18 t on wheels, short tail, two pieces · walking 12 – 14 t with four big wheels, then 17.5 t, then 5.5 t · material handler 36 – 41 t · amphibious 22 t · robot 2 t. Telescopic boom last: hardly seen in Europe.
 
+## 3 – Attachments
+
+**Column "h":** ✔ = 0891h has it (`digging`, `ditch`, `sorting`, `hammer`, `auger`, `magnet`, `compactor`, `shears`, `grab_sort`, `grab_timber`, `grab_clam`, `grab_peel`, `hitch`), ~ = close to one it has, – = new.
+**Hoses:** pairs of oil hoses the tool needs; 0 = none. **TR** = under a tiltrotator: yes, no, or up to which machine [E unless a maker's list for tiltrotators holds it]. A leading number in t is the machine.
+
+### Earth and trench
+
+| Tool | h | Size and weight by machine | What moves | Hoses | TR | Src |
+| --- | --- | --- | --- | --- | --- | --- |
+| Digging bucket | ✔ | 1.5 t 400 wide 30 kg · 5 t 600 – 900, 100 – 160 · 8 t 600 – 900, 135 – 210 · 14 t 900, 520 · 18 t 1,000, 600 – 715 · 23 t 1,200, 1,150 · 32 t 1,700, 1,720 | – | 0 | yes | [O](https://steelwrist.com/wp-content/uploads/graafbak-nl-33.pdf) [O](https://engcon.com/download/18.2d55b94418231499ef8dec/1663762901969/Product-sheets-INT.pdf) |
+| **Cable bucket**, deep and narrow | ~ | 1.5 t 240 wide 25 kg · 3 t 290, 55 · 5 t 300 – 340, 70 · 8 t 400, 95 · 11 t 400 – 460, 160 – 210 · 15 t 500 – 560, 290 – 330 · 20 t 660, 320 – 360 · 25 t 600, 590 | – (one kind has a 200 – 300 wide foot under a wider top) | 0 | yes | [O](https://steelwrist.com/wp-content/uploads/smalle-of-banaanbakken-nl-26.pdf) [O](https://engcon.com/download/18.35181031174afa8d9497c41/1758538274632/engcon-Cable-bucket-NL.pdf) |
+| **Ditch and levelling bucket**, stiff | ~ | 1 t 700 – 1,000, 40 – 65 · 5 t 1,200, 170 · 8 t 1,300, 195 – 260 · 12 t 1,500, 415 · 15 t 1,600, 660 · 20 t 1,700 – 1,900, 980 – 1,060 · 29 t 2,000, 1,490 | – | 0 | yes, the usual pair | [O](https://steelwrist.com/wp-content/uploads/brede-of-slotenbakken-nl-be-1.pdf) |
+| – that tilts by itself | ✔ | 1,800 474 kg to 20 t · 2,200 880 kg above | ±45°, two cylinders | 1 | no: does the same | S |
+| **Trapezoid bucket** (ditch in its final shape) | – | bottom 300 – 600, top 1,200 – 2,000, sides 45° or 1 : 1.5 [E]; 400 small one 232 kg | – | 0 | yes | S / E |
+| **Skeleton bucket** | ~ `sorting` | 1.5 t 500, 50 · 4 t 600, 85 – 108 · 6 t 800, 166 · 9 t 1,000, 300 · 16 t 1,300, 500 – 530 · 23 t 1,500, 1,072 · 29 t 1,500, 1,231; gaps 41 (to 5 t), 63 (above) | – | 0 | yes | [O](https://steelwrist.com/int/products/buckets/skeleton-bucket/) |
+| **Rock bucket**, heavy | ~ | 1.2 – 1.4 × the digging bucket's weight, thicker edge, side teeth, wear strips [E] | – | 0 | no | E |
+| **Levelling beam** with rollers | – | 5 t 1,250 – 1,500 wide, 135 – 195 kg · 6 – 14 t 2,000, 285 – 480 · 14 – 33 t 2,500 – 3,000, 400 – 645; about 1,000 deep, 275 – 390 high, roller Ø 178 – 245 | rollers turn freely; side wings fold | 0 | **yes, only so** | O |
+| Asphalt edge cutter (disc) | – | Ø 370 cuts 100, 30 – 40 kg to 6 t · Ø 470 cuts 150, 55 – 110 above | disc turns freely | 0 | yes | O |
+| **Packer wheel** | – | 5 t 305 – 559 wide · 7 – 8 t 610, 575 kg; 914, 882 · 6 – 16 t one ring Ø 920, 280 – 400 wide, 500 – 550 · 12 – 50 t two rings 570 – 770, 850 – 1,040 · 20 t 915, 1,267 | rolls freely; 27 – 45 feet; some shake | 0 | small ones | S ([cat.com](https://www.cat.com/en_US/products/new/attachments/compactors/compaction-wheels/102724.html), [Stehr](https://www.stehr.com/prospekt%20verdichtungsrad.pdf)) |
+| Plate compactor | ✔ | 3 t 190 kg, 470 × 809 · 9 t 390, 630 × 1,003 · 16 t 520, 762 × 1,030 · 23 t 590, 762 × 1,107; 600 – 760 high; to 1,130 kg at 40 t | shakes 40 – 44 a second on rubber | 1 | **yes** | [O](https://steelwrist.com/wp-content/uploads/hcx-en-us-11.pdf) |
+| **Trench cutter**, chain | – | to 10 t: 600 – 1,500 deep, to 350 wide · 18 – 25 t: 1,700 kg · 25 – 35 t: 1,000 – 2,000 deep | chain runs round a bar; slides on a foot | 1 + drain | no | S |
+
+### Rock
+
+| Tool | h | Size and weight by machine | What moves | Hoses | TR | Src |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Ripper tooth** | – | 1.5 t 485 – 600 long, 32 – 50 kg · 4 t 623, 65 – 76 · 9 t 700 – 906, 110 – 194 · 15 t 900 – 1,009, 170 – 278 · 20 t 1,200, 370 – 410 · 26 – 33 t 1,261 – 1,400, 550 – 720 | – | 0 | yes | [O](https://steelwrist.com/wp-content/uploads/rp-de-21.pdf) [O](https://engcon.com/download/18.74cacab915c314061938bc7/1712833482152/engcon-Ripper-DE.pdf) |
+| Vibrating ripper | – | 20 – 25 t 2,620 – 3,000 kg · 30 – 40 t 3,450 | tooth shakes | 1 + drain | no | S |
+| Breaker | ✔ | – | chisel strikes | 1 | to 14 t | 0891h |
+| **Drum cutter**, two drums across | – | 8 – 15 t 520 kg · 10 – 18 t 900 · 20 – 40 t 1,700 – 2,000 · 30 – 50 t 2,450 | drums with picks turn, about 80 a minute [E] | 1 + drain, water | no; small ones turn on their own head | S |
+| – one drum along | – | 3 – 8 t 250 · 8 – 15 t 410 | same | 1 + drain | to 6 t | S |
+| **Crusher bucket** | – | 10 – 18 t 1.65 t, 1,000 wide, 0.55 m³ · 21 – 32 t 3.5 t, 0.9 m³ | one jaw plate moves inside, stones fall out behind; flywheel boxes on both sides | 1 + drain | no | S ([mbcrusher.com](https://www.mbcrusher.com)) |
+| **Screening bucket**, drum | – | 9 – 20 t 1.1 t, 1,730 × 1,400 × 1,430, drum Ø 1,200 × 890 | drum of mesh turns | 1 + drain | no | S |
+| – with shafts | – | 1.2 – 2.5 t at 14 – 25 t [E] | 2 – 4 shafts with discs turn | 1 | no | E |
+| **Rock drill on a slide** | – | 10 – 21 t 920 kg, holes 30 – 41 · 21 – 35 t 2,500 kg, 45 – 76 · slide 4,300 for 3 – 4″ holes, to 18 m deep | drill head slides, rod turns, slide tilts both ways | 3 – 4 | no | S ([junttan.com](https://junttan.com/excadrill/)) |
+
+### Demolition and sorting
+
+| Tool | h | Size and weight by machine | What moves | Hoses | TR | Src |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Pulveriser**, turns | ~ `shears` | 19 – 25 t 1,235 kg, 1,865 × 705 × 1,390 · 24 – 35 t 2,841, opens 965 | one jaw, or both; turns without end | 2 | no | S |
+| – fixed | – | 0.8 × that weight [E] | one jaw, one big cylinder | 1 | no | E |
+| Combi and steel shears | ✔ | 10 – 19 t 1,413 kg · 20 – 25 t 2,200 – 2,436, opens 458 – 500 · larger 3,201, opens 560 | jaw; turns without end | 2 | no | S |
+| Sorting grab | ✔ | 1.5 – 3 t 108 kg, opens 750 · 3 – 6 t 180, 1,110 · 6 – 12 t 425, 1,660 · 12 – 19 t 646, 1,790 · 18 – 26 t 755, 1,990 · 24 – 33 t –, 2,575; widths 400 – 1,170, heights 550 – 1,360 (without a turner of its own) | two shells; turns by the tiltrotator or its own ring | 1 or 2 | **yes** | O |
+| Orange peel, magnet | ✔ | handlers | – | 1 – 2, cable | no | 0891h |
+
+### Forest and green
+
+| Tool | h | Size and weight by machine | What moves | Hoses | TR | Src |
+| --- | --- | --- | --- | --- | --- | --- |
+| Timber grab | ✔ | 4 – 9 t 195 kg, opens 1,450 · 9 – 14 t 360, 1,540 · 12 – 19 t 595, 1,900 · 19 – 33 t 1,070, 2,510 | two arms that pass each other | 1 | **yes** | O |
+| **Finger grabs** (three-and-two fingers) | ~ | 1.5 t 53 kg, opens 1,066 · 3 t 80, 1,304 · 6 t 201 – 280, 1,437 · 10 t 307 – 400, 1,632 · 16 t 488 – 655, 1,830 · 22 t 605 – 835, 2,026 | same | 1 | **yes** | [O](https://steelwrist.com/int/products/powered-work-tools/mgx/) |
+| **Tree shear** | – | 4 – 7 t [185 kg, 510 × 670 × 870, cuts Ø 180](https://steelwrist.com/wp-content/uploads/tree-shear-int-12.pdf) [O] · 18 – 24 t cuts 380 – 400 · 20 – 28 t 2,350 kg, cuts 450 hard, 500 soft | knife closes against the grab; arms hold the tree; some lay it down 90° | 1 – 2 | small ones yes, 22 t has its own head | O / S |
+| **Harvester head** | – | 770 kg cuts 520 · 1,020 kg, 600 · 1,225, 650 · 1,407, 750 · 1,600 kg: 1,950 wide, 2,080 high | hangs on a turner; two or three rollers feed 5 m/s, curved knives, a chain saw swings out below | 1 big + drain, cable | no | S ([komatsu.com](https://www.komatsu.com/en/products/forestry/harvester-heads/c124)) |
+| **Mulcher**, drum | – | 8 – 14 t 1,000 – 1,240 wide · 11 – 16 t 1,342 wide, 1,040 kg, rotor Ø 440, wood to Ø 150 | rotor with teeth; a flap opens in front | 1 + drain | no | S ([fae-group.com](https://www.fae-group.com)) |
+| **Flail mower** | – | 1.5 – 2 t 600 – 800 wide, 100 – 110 kg · 4 – 8 t about 1,000 – 1,200, 250 – 350 [E] · 8 – 15 t 1,300 – 1,600, 450 – 700 [E] | rotor with loose hammers; roller behind | 1 + drain | to 10 t | S / E |
+| **Mowing bucket** for ditches (Dutch, "maaikorf") | – | 1,440 – 5,000 wide, to 8,600 in two halves; 3,000 on 15 – 20 t about 700 – 900 kg [E]; bars, open at the back | a cutter bar goes to and fro along the front edge; wide ones fold | 1 | turning head of its own | S ([wur.nl](https://edepot.wur.nl/370672)) |
+| **Hedge cutter bar** | – | 1.5 – 8 t 1,500 long · 1,700 – 2,400 long, 120 – 145 kg · 4 – 14 t for branches to 100: 1,580 – 2,180, 255 kg | knives go to and fro | 1 | yes | S |
+| Saw blades on a beam | – | 3 – 5 discs Ø 500 – 700 on 2,000 – 3,000 [E] | discs turn | 1 | no | E |
+| **Stump cutter** | – | 3 – 7 t wheel Ø 470, 330 kg · 6 – 12 t Ø 700, 292 kg · 20 t up Ø 915, 1,130 kg | wheel turns, 500 below ground | 1 + drain | no | S |
+| **Stump shear** | – | 11 – 36 t 1,000 kg, opens 1,600 · 18 – 45 t 850 kg, 1,500 | one hook closes against the machine's side | 1 | no | S |
+| Cone splitter | – | 3 – 8 t 135 kg · 5 – 14 t 155, cone Ø 245 · 5 – 15 t 320 | cone with a thread turns | 1 | yes | S |
+
+### Road, pipe and cable
+
+| Tool | h | Size and weight by machine | What moves | Hoses | TR | Src |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Broom** | ~ `broom` | 5 – 33 t 1,000 – 2,000 wide, 1,060 high, 205 – 320 kg | brush turns; water bar | 1 | **yes** | [O](https://steelwrist.com/wp-content/uploads/sw-int-18.pdf) |
+| **Kerb and slab clamp**, by gravity | – | carries 600 – 750 kg, itself 16 – 60 kg [S/E]; grips 0 – 600 wide | scissors close under the load; hangs on a chain | 0 | on its hook | S / E |
+| **Vacuum lifter**, slabs | – | carries 150 – 1,000 kg [E]; box 600 × 400 × 500 with a hose to a plate | – | 0 or 1 | yes | E |
+| – **pipes and plates** | – | 12 t: 970 kg, 3,870 × 630 × 1,350 · 20 t: 1,087 kg; pads for pipe Ø 140 – 2,235 | turns 360°; motor on the beam | 1 or own engine | no | S ([data sheet](https://www.environmental-expert.com/downloads/data-sheet-vacuum-pipe-lifter-elite-schoenbeck-gmbh-co-kg-271825)) |
+| **Manhole ring and pipe clamps** | – | rings Ø 900 – 1,500: 1.7 – 2.5 t, itself 55 – 102 kg; pipes 4.5 t | three claws on chains, or a big C that holds a pipe from above | 0 | on its hook | S |
+| **Pipe and pole grab** | ~ `pipe_grab` | 5 – 8 t Ø 100 – 300, opens 600, 450 kg · 10 – 14 t Ø 150 – 400, opens 800, 650 kg · 14 – 34 t Ø 180 – 810, about 1,095 kg | two pairs of arms 1,000 – 1,500 apart; turns; pole kind also tips 90 – 110° | 2 | small ones | S |
+| **Cable plough** | – | 12 – 14 t 300 kg · 14 – 18 t 330 kg; about 800 – 1,000 deep [E] | none: pulled by the machine; cable runs down a tube behind the blade; a drum stands on the ground or on the machine | 0 | no | S |
+| **Sleeper grab, tamping head, sleeper changer** | – | 0907 REF section 1.3 | – | 1 – 2 | some | 0907 |
+
+### Foundations and water
+
+| Tool | h | Size and weight by machine | What moves | Hoses | TR | Src |
+| --- | --- | --- | --- | --- | --- | --- |
+| Auger drive | ✔ | 1 – 2.5 t Ø 100 – 400 · 17 – 30 t Ø 300 – 1,500, 27 – 50 kNm | turns; hangs plumb on two pins | 1 | to 6 t | S |
+| **Side-grip vibrating pile driver** | – | 17 – 21 t 1,814 kg · 20 t 2,490 – 2,790 · 28 t 2,650 – 2,950 · 33 t 2,615 high × 1,270; heights to 2,860 | jaws at the side pick a sheet pile up lying, turn it upright (90°), a second jaw below holds its top; tilts ±30° [E], turns without end; block shakes on rubber | 3 – 4 | no: has it built in | S ([movax.com](https://www.movax.com/en-GB/products)) |
+| – hanging, small | – | 5 – 20 t 300 – 900 kg [E] | one jaw below, shakes | 2 | no | E |
+| **Drill mast** on the stick | – | 21 – 36 t mast 9,000 long, 4,500 kg | drive slides along the mast; mast leans both ways | 3 | no | S |
+| **Dredge pump** | – | 20 – 45 t 1.5 t · 60 – 94 t 4.3 t | wheel turns; two cutter heads at the mouth; a Ø 150 – 250 hose floats away [E] | 1 + drain | no | S ([eddypump.com](https://eddypump.com)) |
+| Clamshell grab | ✔ | – | – | 1 – 2 | no | 0891h |
+
+### Handling
+
+| Tool | h | Size and weight by machine | What moves | Hoses | TR | Src |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Pallet forks** | `forks` on other carriers | 2 – 6 t carry 2 t, 140 – 170 kg, 1,000 – 1,260 wide, tines 80 × 40 × 1,000 · 5 – 14 t 2.5 t, 200 kg, 100 × 40 × 1,200 · 12 – 33 t 5 t, 340 kg, 125 × 50 × 1,200; frame 595 – 695 high | tines slide by hand; oil kind 210 – 500 kg slides them | 0 / 1 | **yes** | [O](https://steelwrist.com/int/products/mechanical-work-tools/pf/) |
+| **Lifting hook** | `hook` | on the coupler or the tiltrotator: 1 · 3 · 5 · 8 t by size (part 4) | swivels | 0 | yes | O |
+| **Thumb** | – | 10 – 18 t 218 kg · 20 – 27 t 363 kg, 356 wide; pin kind 779 kg, 671 wide | swings on the stick or the bucket's pin, own cylinder, 120° [E]; folds against the stick | 1 | no | S |
+| **Quick coupler** | ✔ | part 4 | – | 1 thin | – | O |
+
+### Take these first (for 0908e)
+
+1. With no hoses and simple: ditch bucket stiff, cable, trapezoid, skeleton, ripper, forks, hook, levelling beam, packer wheel, thumb.
+2. **Under a tiltrotator, most seen:** finger grab, sorting grab, plate compactor, broom, tree shear, hedge cutter.
+3. **Dutch and special:** mowing bucket, flail, vibrating pile driver, vacuum lifter, pipe and pole grab, kerb clamp.
+4. Heavy: drum cutter, pulveriser, crusher and screening bucket, mulcher, harvester head, stump cutter, rock drill, drill mast.
+5. Last: vibrating ripper, cone splitter, cable plough, dredge pump, trench cutter, saw blades.
+
 ## 4 – The joints between arm and tool
 
 ### Tiltrotator, every size [O]
@@ -359,3 +463,39 @@ Widest about the legs' length forward, 2.5 – 3.5 m [E].
 3. Into the tiltrotator's upper frame; tilt cylinders are fed there; then through the swivel in its middle.
 4. Below: **two** plugs for a tool (one pair when a gripper is on [O]); big sizes have a separate high-pressure pair, 350 bar [O].
 5. Tools on a tiltrotator therefore have **no hose to the stick**: `fed` must start at the lower coupler. Tools with great oil hunger (mulcher, big drum cutter, breaker above 14 t) go without the tiltrotator, hoses from the stick.
+
+## 5 – Where one sees which
+
+Our judgement from the kinds above [E]; no source lists it. Dirt as in 0891 j: 0 new, 1 used, 2 dirty, 3 caked. Colours in words only.
+
+| Place | Seen most | Now and then | Tools | Dirt |
+| --- | --- | --- | --- | --- |
+| **Dutch building site** | 2.5 – 8 t short tail, 14 – 25 t tracks with a wide shoe, 15 – 18 t on wheels | 30 – 38 t in deep pits; 1 t in gardens | digging, cable and ditch bucket, tiltrotator, forks, hook, sorting grab, plate | 2 – 3: sand and clay on the tracks, clean cab |
+| **Road works** | 15 – 20 t on wheels, two pieces, blade; 2.5 – 8 t | 8 t with a sideways boom | tiltrotator, cable bucket, levelling beam, plate, broom, kerb clamp, vacuum lifter, edge cutter, breaker | 2, grey dust, tar spots; lamps and striped plates |
+| **Dyke and ditch work** | 20 – 25 t with wide shoes or **long arm**; 14 t | amphibious; pontoon with an excavator on it; wheels with mowing bucket | 2 m ditch bucket, trapezoid, mowing bucket, flail, vibrating pile driver for the banks | 3 on tracks and bucket, arm wet and dark |
+| **Port** | material handler 36 – 80 t, cab up | 30 – 50 t tracks | orange peel, clamshell, magnet, timber grab | 1 – 2, dust of the cargo, rust runs |
+| **Scrap yard** | handler 22 – 50 t | 25 – 35 t with steel shears | magnet, orange peel, shears | 2, brown dust |
+| **Forest** | 14 – 25 t with cab guards; walking 12 – 17 t on slopes | 8 t | timber grab, tree shear, harvester head, mulcher, stump tools | 2, bark, scratches, resin |
+| **Mountain, stream, landslide** | **walking 7 – 14 t**, chains on the wheels | 8 – 22 t tracks | stiff ditch bucket, tiltrotator, rock drill, breaker, stone grab; winch | 2 – 3, light grey mud, scratched legs |
+| **Quarry** | 38 – 100 t tracks | front shovel, 200 t in big ones | rock bucket, breaker, ripper, vibrating ripper | 2, thick pale dust, worn bucket bare |
+| **Demolition** | 22 – 38 t with guards, side skirts; straight boom | high arm 50 – 70 t in a town; robot inside | sorting grab, pulveriser, shears, breaker, magnet | 2 – 3, white dust, dents, water hoses |
+| **Beach and coast** | 25 – 50 t tracks, long arm | amphibious; 14 t | 1.5 – 3 m³ bucket, sorting grab for stones | 2, salt, rust runs, sand not mud |
+| **Wind farm site** | 20 – 38 t tracks; 14 – 20 t with tiltrotator | 50 t for the foundation; 8 t for cables | digging and ditch bucket, cable bucket, hook, plate, breaker | 3, mud to the axles |
+| **Railway** | road-rail on wheels | 14 t tracks | 0907 | 2, brake dust brown |
+
+**Colours in general words:** most are one strong colour on the body (yellow, orange-yellow, orange, grey-white, blue, green or red) with a **dark grey** boom, or boom in the same colour, and a dark grey or black undercarriage; the counterweight has the second colour. Walking ones often red, green, yellow or white. Tools: black, dark grey, or yellow; a tiltrotator black with one bright part; drum cutters and breakers black. Bucket edges, teeth, pins' ends and the inside of buckets bare steel; rods bright. Dutch contractors often paint the whole machine in their own two colours: take invented ones.
+
+**What gets dirty:** tracks and belly first, then bucket and the last metre of the stick, then steps and the lower door edge; the cab's glass has two clean wiper fans; the counterweight has scrapes at its corners. Rods are never dirty over the part that slides in.
+
+**Too rare to make first:** three-piece boom · front shovel and all above 100 t · telescopic boom · tunnel excavator · cable-electric giant · walking ones of 2 t · amphibious with a long arm · high arm for 60 m · cable plough and dredge pump · tiltrotator without cylinders · S90 couplers.
+
+## Report (0908p, 26 Dec 2026)
+
+- **Done:** all five parts. About 30 sheets opened (some of them copies at a hire company); steps, booms, sticks and cylinders for 22 – 74 t, five walking excavators of 5.5 – 17.5 t with leg travel, two makers' tiltrotators, couplers and most bucket, grab and compactor sizes are **[O]**. Two drawings measured (22 t arm pins, S12's legs).
+- **Weak spots:** the boom's foot and the boom cylinders' lower pin are hidden behind the cab on every sheet: **[E]**. Arms below 9 t [E]. Minis: weights and outside sizes only. Leg cylinders and rods are read from drawings, not from a parts list. The walking and ditch steps are ours: no maker writes them down, the films were found by title and not watched. Heavy tools (rock, demolition, forest, foundations) are [S]: weights right within about 20 %, few outside sizes.
+- **Not found:** trapezoid bucket's sizes, weights of mowing buckets, sheet-pile grab of its own (the vibrating driver does that work), slab vacuum lifters, three-piece booms.
+- **Not opened:** epiroc.com refuses (left alone); the R 9400 sheet is broken; rototilt, brokk, sennebogen, movax, mbcrusher, fae-group and wpi are not in this environment's allowed list: search extracts only.
+- **Changed outside the repository:** the owner allowed www.euromach.com, steelwrist.com, www.epiroc.com, engcon.com and menzimuck.com for the environment "CAD-render-animation". www.epiroc.com is of no use and can go.
+- **Tests:** none, documents only. **Not done:** no designs, code or pictures, as the brief says.
+- **For the next:** 0908a: tools under a tiltrotator are fed below its swivel, not from the stick; legs alone level about 25 – 30° along and 24° across. 0908b: the walking one from S12 and R1255. 0908e: three tools are only seen under a tiltrotator or mostly so (levelling beam, broom, finger grab).
+- Opus · Medium was right.
