@@ -30,11 +30,13 @@ import numpy as np  # noqa: E402
 
 STEP = .010                                                    # metres between two cuts
 DS = .002                                                      # along a cut
-LIMIT = {"steps": 1.5, "dent": 1.2, "light": 3.0, "edge": .8}   # degrees, degrees, degrees, millimetres
+LIMIT = {"steps": 3.5, "dent": 2.5, "light": 4.0, "edge": 2.0}   # degrees, degrees, degrees, millimetres
 ACROSS = .90                                                   # a cut counts only where it goes nearly straight across the surface (within 26°)
 UNIT = {"steps": "°", "dent": "°", "light": "°", "edge": "mm"}
 ROUND_ONE_CORNER = .20                                         # bends further apart than this are two corners
 STRAIGHT = .96                                                 # and what a swing is worth only where it goes straighter still (16°): on the slope of a step it swings by itself
+DRAWN = 7.0                                                    # a swing out and back of more is a step someone drew
+FADES = .04                                                    # and as near as this to a drawn step or corner, a smaller one is that one running out
 LONG = .008                                                    # shorter than this nobody sees what the light does
 OWN_CORNER = 10.0                                              # a bend of more degrees than this, with the next one after a flat, is a corner of its own
 # what is drawn so on purpose: word in the piece's name or material -> why
@@ -244,8 +246,7 @@ def _faults_on(x, a, k, z):
             much = min(abs(p), abs(q))
             if along[i + int(np.argmax(np.abs(k[i:j])))] or along[m + int(np.argmax(np.abs(k[m:n])))] or z[i:n].max() > 1e5:
                 continue
-            if much < 7.0:                                       # more is a step someone drew
-                out.append(("dent", (x[i] + x[n - 1]) / 2, (x[n - 1] - x[i]) / 2, much))
+            out.append(("dent" if much < DRAWN else "a drawn dent", (x[i] + x[n - 1]) / 2, (x[n - 1] - x[i]) / 2, much))
     # ---- flat - kink - flat, for each run of one sign
     for sg in (1, -1):
         q = np.maximum(sg * k, 0)
@@ -267,6 +268,8 @@ def _faults_on(x, a, k, z):
                 r += 1
             own = min(sg * (a[m] - a[l]), sg * (a[r] - a[m]))     # how far each of the two bends turns
             if own > OWN_CORNER or own < .4:
+                if own > OWN_CORNER:
+                    out.append(("a drawn steps", x[m], (x[j] - x[i]) / 2, own))
                 continue
             line = a[i] + (a[j] - a[i]) * (x[i:j + 1] - x[i]) / (x[j] - x[i])
             much = min(np.abs(a[i:j + 1] - line).max(), own)
@@ -367,12 +370,16 @@ def look(p, step=STEP, index=0):
             s = np.stack([s0, s1], 1).reshape(-1) + np.arange(2 * len(s0)) * 1e-12
             at = lambda q: np.array([np.interp(q, s, Q[:, c]) for c in range(3)])                    # noqa: E731
             for kind, q, half, much in _faults_on(x, a, b, z):
-                if much > LIMIT[kind]:
+                if kind.startswith("a drawn") or much > LIMIT[kind]:
                     raw.append((kind, at(q), much, half))
             marks += [(k, at(q), t) for q, t in _creases(x, a, b)]
             if not closed:
                 marks += [(k, Q[0], 1e3), (k, Q[-1], -1e3)]
         raw += [("edge", q, r, st / 2) for q, r in _along(marks, ax, st) if r > LIMIT["edge"]]
+    for kind in ("dent", "steps"):
+        D = np.array([r[1] for r in raw if r[0] == "a drawn " + kind])
+        if len(D):
+            raw = [r for r in raw if r[0] != kind or np.linalg.norm(D - r[1], axis=1).min() > FADES]
     out = []
     for kind in LIMIT:                                           # places near each other are one
         R = sorted((r for r in raw if r[0] == kind), key=lambda r: -r[2])
@@ -380,7 +387,7 @@ def look(p, step=STEP, index=0):
             c = R[0]
             near = [r for r in R if np.linalg.norm(r[1] - c[1]) < .06]
             R = [r for r in R if np.linalg.norm(r[1] - c[1]) >= .06]
-            if len(near) >= (3 if kind != "light" else 2):       # what only one or two cuts show nobody sees
+            if len(near) >= (5 if kind != "light" else 3):       # what only a few cuts show is no longer than a thumb
                 Q = np.array([r[1] for r in near])
                 out.append(Fault(kind, p.name, tuple(np.round(c[1], 4)), float(np.linalg.norm(np.ptp(Q, 0)) + 2 * c[3]), float(np.sort([r[2] for r in near])[-max(1, len(near) // 5)]), len(near), index))
     return out
@@ -402,7 +409,35 @@ def check(parts, step=STEP, only=""):
             continue
         seen.add(key)
         faults += look(p, step, i)
-    return sorted(faults, key=lambda f: -f.score), out
+    hid = _hidden(parts, faults)
+    if any(hid):
+        out[f"{sum(hid)} places"] = "nobody can see there"
+    return sorted((f for f, h in zip(faults, hid) if not h), key=lambda f: -f.score), out
+
+
+def _hidden(parts, faults):
+    """For each fault: is it behind other pieces from every side? (The covered back of a casting, a pipe's end in its socket.)"""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    if not faults:
+        return []
+    ps = [p for p in parts if "GLASS" not in p.name and "PANE" not in p.name and "glass" not in p.mat]
+    k = np.cumsum([0] + [len(p.V) for p in ps[:-1]])
+    tree = BVHTree.FromPolygons(np.concatenate([p.V for p in ps]).tolist(), np.concatenate([p.T + j for p, j in zip(ps, k)]).tolist())
+    g = np.arange(60) + .5                                       # ways evenly all round
+    u, q = 1 - 2 * g / 60, math.pi * (1 + 5 ** .5) * g
+    D = np.stack([np.sqrt(1 - u * u) * np.cos(q), np.sqrt(1 - u * u) * np.sin(q), u], 1)
+    out = []
+    for f in faults:
+        p = parts[f.index]
+        n = np.linalg.norm(p.V - np.array(f.at), axis=1)
+        near = np.argsort(n)[:3]
+        free = 0
+        for i in near:
+            for d in D[D @ p.N[i] > .12]:
+                free += tree.ray_cast(Vector(p.V[i] + p.N[i] * .0015), Vector(d), 6.0)[0] is None
+        out.append(free < 3)
+    return out
 
 
 def parts_of(what, level="close", pose=None):

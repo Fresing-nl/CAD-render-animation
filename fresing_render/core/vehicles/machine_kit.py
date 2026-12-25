@@ -167,17 +167,24 @@ class _Outline:
         else:
             i = k[:, 0]
         n = len(self.a)
-        for turn in range(9):
+
+        def on(P, i):
             x0, y0 = P[:, 0] - self.a[i, 0], P[:, 1] - self.a[i, 1]
             e, o, L, g0, g1 = self.e[i], self.out[i], self.L[i], self.g0[i], self.g1[i]
             x, w = x0 * e[:, 0] + y0 * e[:, 1], x0 * o[:, 0] + y0 * o[:, 1]
-            t = (x - w * g0) / np.maximum(L + w * (g1 - g0), .2 * L)
-            if turn == 8:
+            return x, w, (x - w * g0) / np.maximum(L + w * (g1 - g0), .2 * L)
+        go, was = np.arange(len(P)), np.zeros(len(P), int)
+        for _turn in range(60):                                                                        # a small corner has many short edges: as far as it takes
+            t = on(P[go], i[go])[2]
+            m = ((t < 0) & self.run[i[go]]) * -1 + ((t > 1) & self.run[(i[go] + 1) % n]) * 1
+            w = (m != 0) & (m != -was[go])                                                             # never there and back
+            go, m = go[w], m[w]
+            if not len(go):
                 break
-            m = ((t < 0) & self.run[i]) * -1 + ((t > 1) & self.run[(i + 1) % n]) * 1
-            if not m.any():
-                break
-            i = (i + m) % n
+            was[go] = m
+            i[go] = (i[go] + m) % n
+        x, w, t = on(P, i)
+        e, o, L, g0, g1 = self.e[i], self.out[i], self.L[i], self.g0[i], self.g1[i]
         t = np.clip(t, 0, 1)
         h = -L * (g0 * t * (1 - t) ** 2 - g1 * t * t * (1 - t))
         u, v = x - t * L, w - h
@@ -320,9 +327,9 @@ def _ask(f, P, piece=24000):
 
 
 def _grad(f, P, e=4e-4):
-    k = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], float)
-    v = _ask(f, (P[None] + k[:, None] * e).reshape(-1, 3)).reshape(4, -1)
-    return (v[:, :, None] * k[:, None]).sum(0) / (4 * e), v.mean(0)
+    k = np.concatenate([np.eye(3), -np.eye(3)])                                          # both ways along each axis: no cross talk where it bends
+    v = _ask(f, (P[None] + k[:, None] * e).reshape(-1, 3)).reshape(6, -1)
+    return ((v[:3] - v[3:]) / (2 * e)).T, v.mean(0)
 
 
 def _way(f, P):
@@ -450,7 +457,8 @@ def _split(f, V, T, off):
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     lie = np.abs(np.einsum("ij,ij->i", n, b - a)) / np.maximum(L, 1e-9)
     cut_ = (np.abs(v) > .0003) & (L > .004)                                                   # it cuts a rounding off: an edge like a saw
-    bad = cut_ | (L > .008) & ((np.einsum("ij,ij->i", n, g) < math.cos(math.radians(off))) & (L > .014) | (lie > math.sin(math.radians(1.5 * off))))
+    half = np.einsum("ij,ij->i", n, g)
+    bad = cut_ | (L > .006) & (half < math.cos(math.radians(3.0))) | (L > .008) & ((half < math.cos(math.radians(off))) & (L > .014) | (lie > math.sin(math.radians(1.5 * off))))
     bad &= np.abs(v) < .003
     bad &= np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]) > -.2
     if not bad.any():
@@ -500,9 +508,17 @@ def _flip(f, V, T, N, rounds=4):
         gain = angle(C, A, B) + angle(D, A, B) - math.pi
         m = N[a] + N[b] + N[c] + N[d]
         m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
-        ok = (gain > .05) & (c != d)
+        calm = gain > .05
         for q_ in (a, b, c, d):
-            ok &= np.einsum("ij,ij->i", N[q_], m) > .94
+            calm &= np.einsum("ij,ij->i", N[q_], m) > .94
+        cuts = np.zeros(len(a), bool)                                                                  # an edge that cuts through a ridge or a rounding: a tooth
+        w = np.flatnonzero((np.einsum("ij,ij->i", N[a], N[b]) < .95) & (np.linalg.norm(B - A, axis=1) > .003))
+        if len(w):
+            v0, v1 = np.abs(_way(f, (A[w] + B[w]) / 2)[1]), np.abs(_way(f, (C[w] + D[w]) / 2)[1])
+            i = (v0 > .00025) & (v1 < .5 * v0)
+            cuts[w[i]] = True
+            gain[w[i]] = 10 + 1000 * v0[i]
+        ok = (calm | cuts) & (c != d)
         n1, n2 = np.cross(D - C, B - C), np.cross(A - C, D - C)                           # the two new ones: c d b, c a d
         ok &= (np.einsum("ij,ij->i", n1, m) > 1e-9) & (np.einsum("ij,ij->i", n2, m) > 1e-9)
         w = np.flatnonzero(ok)
@@ -513,7 +529,7 @@ def _flip(f, V, T, N, rounds=4):
         was = np.abs(_way(f, (A[w] + B[w]) / 2)[1])
         top = int(T.max()) + 1
         code = np.minimum(c, d)[w] * top + np.maximum(c, d)[w]
-        w = w[(far < np.maximum(was * 1.2, 1.5e-4)) & (lie(c[w], d[w]) < np.maximum(lie(a[w], b[w]), .012)) & ~np.isin(code, E[:, 0] * top + E[:, 1])]
+        w = w[(far < np.maximum(was * 1.2, 1.5e-4)) & (lie(c[w], d[w]) < np.maximum(lie(a[w], b[w]), np.where(cuts[w], .06, .012))) & ~np.isin(code, E[:, 0] * top + E[:, 1])]
         if not len(w):
             break
         best = np.full(n, -1.0)                                                           # a triangle takes part in one turn at a time
