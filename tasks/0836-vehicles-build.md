@@ -359,7 +359,7 @@ Everything that moves is a part with its hinge where it really is: mast, forks, 
 The project with 500: 57 MB. On the owner's PC: not measured. The panel draws in 4 ms (8 ms beside 25,000).
 
 **Tested:** `test_vehicles_many.py`, `test_vehicle_sets.py` (28 together, two on a real road and the real quay), real app `vehiclespage` (19 checks, with mouse and keys), tour stop
-"road_vehicles", PC-check line `scene.vehicles`, guide section with two pictures. Two full runs: the first (51812267141) had two real failures (the tour stop's title too long, the guide text in a file of its own) and one job where git hung before its tests; both mended, `main` 0.2.671 merged; **the second is running when this was written**.
+"road_vehicles", PC-check line `scene.vehicles`, guide section with two pictures. Two full runs: the first (51812267141) had two real failures (the tour stop's title too long, the guide text in a file of its own) and one job where git hung before its tests; both mended, `main` 0.2.671 merged; **the second (51816489509, commit 1b5f8dc74) is green**, 16.4 min.
 
 **Changed outside its own files:** a vehicle lamp's light is drawn tiny in the view (no cones over 500 vehicles; the light in a render is the same: at most 5e-6 apart in Cycles, 1.6e-3 in EEVEE);
 the ground drag and X know vehicles.
