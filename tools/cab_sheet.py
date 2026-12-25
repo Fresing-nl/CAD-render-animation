@@ -27,7 +27,8 @@ SHOTS = {
     "corner": ((6.9, -4.7, 1.65), (.15, 0, 1.78), 50, .80), "front": ((13.0, 0, 1.75), (0, 0, 1.80), 85, 1.0), "side": ((.1, -13.5, 1.75), (.1, 0, 1.80), 85, 1.0),
     "rear": ((-6.6, -5.2, 2.5), (-.35, 0, 1.85), 50, .80), "door": ((1.9, -4.3, 1.75), (.62, -1.1, 1.62), 50, .80), "lamp": ((3.7, -2.0, 1.35), (1.42, -.72, .98), 50, .66),
     "under": ((-2.7, -2.1, .62), (-.70, -.20, 1.0), 50, .66), "hang": ((-1.9, -1.9, .80), (-.72, -.35, .98), 50, .70), "face": ((4.6, -3.0, 1.5), (1.25, -.25, 1.25), 50, .80),
-    "photo": ((11.6, 6.5, 1.45), (-.75, 0, 1.92), 62, .62), "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
+    "photo": ((11.6, 6.5, 1.45), (-.75, 0, 1.92), 62, .62), "tilted": ((4.6, 6.4, 2.6), (.55, 0, 1.75), 42, .80), "low": ((-3.6, 2.3, .50), (-.35, .30, 1.05), 45, .66), "beside": ((-.95, 3.6, 1.02), (-.68, .5, 1.02), 70, .70),
+         "backwall": ((-4.6, 2.6, 1.6), (-.7, .1, 1.75), 45, .90), "below": ((3.4, -2.6, .28), (.9, -.3, .55), 40, .60), "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
 
 
 def assembled(kind: str, size: str = "", level: str = "close", old: bool = False, pose=None, bare=False, **more):
@@ -42,6 +43,8 @@ def assembled(kind: str, size: str = "", level: str = "close", old: bool = False
     rest = [p for p in m.parts if p.name in CHASSIS or p.name == "MUD FLAP" and p.V[:, 0].max() < -1.5]
     if bare:                                                                         # to see what is between cab and frame
         rest = [p for p in rest if not p.name.startswith(("SKIRT", "CATWALK", "AIR HOSE", "HOSE", "FUEL TANK", "TANK"))]
+    if pose:                                                                         # its hose panel hangs on the old cab's back wall
+        rest = [p for p in rest if p.name not in ("AIR HOSE", "HOSE PANEL")]
     m.cab, theirs = c, {p.lamp.rpartition(":")[0] for p in rest if p.lamp}
     return rest + (c.posed(**pose) if pose else c.parts), [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
 
@@ -52,6 +55,8 @@ def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", 
     from fresing_render.blender import vehicles as B, lamps as L
     from fresing_render.core.vehicles import bake, cab_kit, looks, paint
     parts, lamps, m, sp = assembled(kind, size, level, old, pose, bare, **more)
+    if state is None:                                                                # the grey picture: a clear cover would hide what is behind it
+        parts = [p for p in parts if p.mat not in ("clear", "lens_glass")]
     a, names = bake._arrays(parts, m, {})
     me = B._mesh(f"{kind} {size}", a, names, lamps)
     ob = bpy.data.objects.new(me.name, me)

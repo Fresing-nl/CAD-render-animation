@@ -339,7 +339,7 @@ class Shell:
         if self.near:                                                                                                            # the rubber lies in the joint
             self.seam(name + " RUBBER", outline, look, side=side, out=.0025, w=.0085, mat="rubber", deep=.004 - 2 * lift)
 
-    def ring(self, outline, look="side", n=76, side=0):
+    def ring(self, outline, look="side", n=64, side=0):
         """An outline as points on the skin and their normals (the left side when there are two)."""
         o = resample(outline, n if self.near else 28)
         if look in ("front", "pair"):
@@ -416,7 +416,7 @@ class Shell:
         """A pressed grille: rows of slots, each row half a cell on, their ends slanted, bent with the front."""
         c = cross(outline)
         if not self.near:
-            M = c.simplify(.01)
+            M, back = c.simplify(.01), .3 * back
         else:
             (w, h), o = cell, np.asarray(outline, float)
             if not self.cab.close:                                                  # from further off: fewer, larger holes, the same share of dark
@@ -546,7 +546,7 @@ class Shell:
             a, b = got[0] + .006, got[1] - .006
             P, _N = side_line(self.S, [((a + b) / 2, max(z + .02, o[:, 1].min() + .03))])
             y1 = float(P[0][1]) - .004
-            holes = [rect(p - .018, q - .008, p + .018, q + .008, 0, 1) for p in np.arange(a + .06, b - .05, .085) for q in np.arange(y1 - deep + .08, y1 - .05, .062)] if self.cab.close else ()
+            holes = [rect(p - .018, q - .008, p + .018, q + .008, 0, 1) for p in np.arange(a + .06, b - .05, .095) for q in np.arange(y1 - deep + .10, y1 - .05, .075)] if self.cab.close else ()
             side += [plate("STEP", mat, rect(a, y1 - deep + .01, b, y1, .012, 3), TOP, z - .028, z, .003 if self.near else 0, holes=holes),
                      rbox("STEP GRIP", "alu", (b - a - .02, .016, .012), ((a + b) / 2, y1 - .006, z - .004), .003, 1)]
         if lamp and self.near:
@@ -581,7 +581,7 @@ def sheet(name, mat, fn, nu=12, nv=10, thick=.018, near=True, angle=40):
     nu, nv = (nu, nv) if near else (max(3, nu // 3), max(3, nv // 3))
     U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij")
     P = np.asarray(fn(U, W), float)
-    P = P if P.shape[-1] == 3 else np.moveaxis(P, 0, -1)
+    P = np.moveaxis(P, 0, -1) if P.shape == (3, *U.shape) else P
     V = P.reshape(-1, 3)
     F = np.array([(i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1) for i in range(nu - 1) for j in range(nv - 1)])
     N = vertex_normals(V, tris(F))
@@ -774,7 +774,7 @@ CLOSE, NEAR, LIGHT = 120000, 25000, 2500                                        
 def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
     """One cab at one level: ``close`` (1 – 5 m), ``near`` (5 – 25 m, the same drawing thinned), ``light`` (25 – 120 m); ``size`` = one of its
     ``sizes``, else its first."""
-    from .kit import at_level
+    from .kit import at_level, thinned
     if level not in ("close", "near", "light"):
         raise ValueError(f"no level '{level}': close, near or light")
     c = cabs()[kind]
@@ -783,7 +783,9 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
         raise ValueError(f"{c.title} has no size '{size}': one of {', '.join(s.id for s in c.sizes)}")
     with at_level("light" if level == "light" else "near"):                          # the kit's simple shapes know these two
         m = c.make(size, level, **choices)
-    if level != "close":
+    if level == "close":                                                              # what one only sees dark, through a gap or a pane, needs no fine skin
+        m.cab, m.fixed = ([thinned(p, .35) if p.name in BEHIND and len(p.T) > 200 else p for p in q] for q in (m.cab, m.fixed))
+    else:
         n, k = len(m.cab), len(m.cab) + len(m.fixed)
         tag = {id(p): 0 if i < n else 1 if i < k else 2 for i, p in enumerate(m.parts)}
         got = fewer(m.parts, NEAR if level == "near" else LIGHT, level, tag)
@@ -791,9 +793,12 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
     return m
 
 
+BEHIND = ("FRONT WALL", "JOINT BACK", "INNER SHELL", "INTAKE", "FOG LAMP POCKET", "WHEEL HOUSE", "CURTAIN", "BUNK", "STEP WELL")
 # what nobody sees from 5 metres, by the start of its name
 SMALL = ("DOOR SEAL", "MIRROR RIM", "CAB SPRING", "CAB LOCK HOOK", "TUNNEL RIB", "COOLER TUBE", "STEP GRIP", "HEAD LAMP FIN", "HEAD LAMP RING", "INSTRUMENTS", "PILLOW", "STEERING COLUMN",
          "VISOR FOOT", "FAIRING STAY", "FAIRING SEAL", "INTAKE RIB", "INTAKE TRIM", "ANTENNA", "STEP LIGHT", "CURTAIN", "BUNK BASE", "ROOF SHELF", "CAB DAMPER ROD", "WIPER FOOT")
+FAR = ("LOUVRE BLADE", "GRILLE SLAT", "GRILLE FRAME", "INTAKE FRAME", "INTAKE MESH", "CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "LOOM", "DAMPER", "LAMP GUARD",
+       "TOW", "LOW STEP STRAP", "MARKER LAMP", "MIRROR FOOT", "INNER SHELL", "DOOR HANDLE", "COOLER", "GUTTER", "ROOF GUTTER", "BADGE", "FOG LAMP GLASS", "WIPER")     # … and nobody from 25
 SHEET = ("CAB", "PANEL", "BUMPER", "ROOF", "DOOR", "PANE", "WINDOW", "GLASS", "WINDSCREEN", "HEADER", "COWL", "FAIRING", "VISOR", "FLAP", "HOUSING")     # paint and glass: thinned last
 
 
@@ -801,7 +806,7 @@ def fewer(parts, limit, level, tag):
     """The same cab with at most ``limit`` triangles: the small things left out, the rest thinned, paint and glass least. Outline, lamps and
     places stay. Rubber round a pane is wide enough to be seen as the black edge it lies on, so it goes too."""
     from .kit import thinned, triangles
-    parts = [p for p in parts if not p.name.startswith(SMALL) and not p.name.endswith(" RUBBER") or p.lamp]
+    parts = [p for p in parts if not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith(" RUBBER") or p.lamp]
     tags = [tag[id(p)] for p in parts]
     sheet = [any(w in p.name for w in SHEET) for p in parts]
     n = triangles(parts)
@@ -819,7 +824,7 @@ def fewer(parts, limit, level, tag):
         if n <= limit:
             break
         fo, fs = fo * .85 * limit / n, fs * min(1.0, limit / n)
-    return list(zip(out, tags))
+    return [(p, t) for p, t in zip(out, tags) if len(p.T)]
 
 
 class Cab:
@@ -1008,11 +1013,11 @@ class Cab:
         u, near, F, K = under or s.under, self.near, self.fixed, self.links
         P, y = self.out, rail + .175
         zb = zf - .185                                                                           # the cross member's upper edge
-        F += [rbox("CAB SPRING BEAM", "castiron", (.15, 2 * y + .20, .05), (x0, 0, zb - .025), .012, 1)]
+        F += [rbox("CAB SPRING BEAM", "alu", (.15, 2 * y + .20, .05), (x0, 0, zb - .025), .012, 1)]
         for k in (1, -1):
             F += [rbox("CAB SPRING BRACKET", "chassis", (.17, .014, .24), (x0, k * (rail + .008), zf - .15), .004, 0),
                   prismed("CAB SPRING BRACKET", "castiron", [(rail + .015, zb), (y + .06, zb), (rail + .015, zb + .13)], x0 - .008, x0 + .008, k)]
-            P += [rbox("CAB SPRING ARM", "castiron", (.13, .20, .035), (x0, k * y, u + .012), .010, 1), rbox("CAB SPRING ARM", "chassis", (.10, .07, .10), (x0, k * (y - .13), u + .05), .012, 1)]
+            P += [rbox("CAB SPRING ARM", "alu", (.13, .20, .035), (x0, k * y, u + .012), .010, 1), rbox("CAB SPRING ARM", "chassis", (.10, .07, .10), (x0, k * (y - .13), u + .05), .012, 1)]
             K.append(Link("CAB REAR SPRING", kind, (x0, k * y, zb), (x0, k * y, u - .005), .082 if kind == "bellows" else .062))
             K.append(Link("CAB REAR DAMPER", "damper", (x0 - .10, k * (y + .055), zb - .11), (x0 - .10, k * (y + .055), u + .09), .029))
             K.append(Link("CAB LOCK", "lock", (x0 - .085, k * (rail - .11), zf - .02), (x0 - .085, k * (rail - .11), u - .01), .013))

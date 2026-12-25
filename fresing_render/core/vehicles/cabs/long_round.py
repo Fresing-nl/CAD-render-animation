@@ -49,11 +49,11 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     B = body(size)
     rib, more = ribs((-.92, -.60, -.28, .28, .60, .92), 1.34, B.top - .30, .13, .026, B.rear)
     height, scores = pressing(lines=FOLDS, bumps=(rib,))
-    s = c.shell(B, height=height, scores=scores + more, keep=1.0, tol=.0009)
+    s = c.shell(B, height=height, scores=scores + more, keep=.70, tol=.0011)
     s.under, top = UNDER, ROOFS[size][2]
     over = [(ARCH - .02, .20), (ARCH - .02, .50)] + arc(-.02, .50, ARCH, 4, 116, 30) + [(-.36, UNDER), (-1.5, UNDER)]
     s.arch(over, trim=0)
-    s.cut("UNDERSIDE", s.s2(rect(1.03, .1, 1.8, .772, 0)), keep=False, gap=0, lip=False)
+    s.cut("UNDERSIDE", cutter(rect(.55, .1, 1.8, .772, 0), SIDE, -1.7, 1.7), keep=False, gap=0, lip=False)
     front(c, B)
     # ---- the screen, set in its black surround
     screen = sym(rounded([(0, 2.232), (.72, 2.238), (1.06, 2.262), (1.148, 2.275), (1.112, 2.985), (0, 2.985)], [0, .4, .3, .035, .05, 0], 6))
@@ -127,7 +127,8 @@ def front(c, B):
     P = B.piece(1.13, 2.045, 1.118, HATCH, wide=.004, rt=.030, rl=.020)
     dish, edge = shield(.97, .62, 1.05, 2.12, .010, P.nose)
     h = c.shell(P, height=dish, scores=edge)
-    h.over("CORNER VANE", h.f2(rounded([(1.010, 1.24), (1.5, 1.20), (1.5, 1.960), (1.050, 1.935)], [.03, 0, 0, .05], 5), P.nose - 1.150), "body", lift=.024, r=.005, depth=.010)
+    h.over("CORNER VANE", h.f2(rounded([(1.010, 1.24), (1.5, 1.20), (1.5, 1.960), (1.050, 1.935)], [.03, 0, 0, .05], 5), P.nose - 1.150), "body", lift=.022, r=.005, depth=.012)
+    h.cut("VANE CHANNEL", h.f2(rounded([(1.075, 1.275), (1.5, 1.275), (1.5, 1.925), (1.100, 1.925)], [.04, 0, 0, .04], 5), P.nose - 1.05), gap=0, r=.006, depth=.02, keep=False)
     h.sunk("GRILLE", SLOT, "front", .046, "body", "body", shrink=.955, r=.008, hole=False)
     h.panel("HATCH", sym(rounded([(0, 1.0), (1.5, 1.0), (1.5, 2.2), (1.02, 2.2), (.99, 2.020), (.56, 1.900), (0, 1.895)], [0, 0, 0, 0, .05, .20, 0], 6)), deep=P.nose - 1.1185, gap=0, r=.004, depth=.05)
     h.mesh("GRILLE MESH", "gloss", PLATE, .020, (.046, .038), .009, .45, thick=.010)
@@ -147,7 +148,7 @@ def front(c, B):
                      ([(.895, .905), (1.0, .925), (1.13, .950)], .08, .009), ([(.895, .785), (1.0, .778), (1.12, .80)], .07, .007)])
     b.sunk("INTAKE", MOUTH, "front", .22, "black", "dark")
     b.sunk("FOG LAMP POCKET", FOG, "pair", .085, "gloss", "gloss", way=(-1, -.2, 0), lift=.016)
-    b.panel("LOWER LIP", [(-1.5, .1), (1.5, .1), (1.5, .355), (-1.5, .355)], mat="black", deep=Q.nose - .70, r=.010, depth=.05, lift=-.020)
+    b.panel("LOWER LIP", [(-1.5, .1), (1.5, .1), (1.5, .355), (-1.5, .355)], mat="black", deep=Q.nose - .70, gap=.012, r=.010, depth=.05, lift=-.028)
     corner = rounded([(.838, .20), (1.5, .20), (1.5, 1.3), (.838, 1.3), (.838, .700), (.775, .600), (.755, .365)], [0, 0, 0, 0, .06, .06, .02], 5)
     b.panel("BUMPER CORNER", corner, "pair", deep=Q.nose - 1.113, gap=.010, r=.008, depth=.045, lift=.018)
     b.sunk("PLATE RECESS", rounded(rect(-.30, .378, .30, .530, 0), .02, 4), "front", .016, "body", "body", hole=False, r=.006)
