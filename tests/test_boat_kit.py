@@ -13,11 +13,13 @@ from fresing_render.core.hull_read import Hull
 
 NAME = "ctv_long_foredeck_2"
 MOST = {"close": 200_000, "near": 80_000, "light": 8_000, "far": 400}
-HEAVY = {"load": "both", "cranes": "both", "length": 28.0}
+CRANES = {n: [["work_crane", {"stand": q, **({"rest": "work"} if n == "work" else {})}] for q in at] for n, at in (("none", ()), ("work", ("port",)), ("both", ("port", "starboard")))}
+HEAVY = {"load": "work_container", "cranes": CRANES["both"], "length": 28.0}
 
 
 def spec(**more):
-    return {**C.new("ctv", design=NAME, load="crane"), **more}
+    sp = C.new("ctv", design=NAME)
+    return C.change(sp, **more) if more else sp
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +70,8 @@ def test_the_hull_is_one_closed_body(made):
     assert m.status() == m3.Error.NoError and m.volume() > 0
 
 
-@pytest.mark.parametrize("more", [{"drive": "jets"}, {"fender": "tubes"}, {"seats": 0}, {"mast": "short"}, {"rafts": "two"}, {"at_work": True}, {"cranes": "none"}])
+@pytest.mark.parametrize("more", [{"drive": "jets"}, {"hull_fender": "tubes"}, {"house_seats": "0"}, {"house_mast": "short"}, {"hull_rafts": "two"}, {"cranes": CRANES["work"]}, {"cranes": CRANES["none"]},
+                                  {"stands": []}, {"load": "work_container"}, {"depth": 4.4}, {"draught": 1.65}])
 def test_every_set_up_can_be_made(more, made):
     m = bake.model(spec(**more), "near")
     a, b = (np.concatenate([p.V for p in q.parts]) for q in (m, made["near"]))
@@ -77,7 +80,7 @@ def test_every_set_up_can_be_made(more, made):
 
 
 def test_without_people_nobody_is_there(made):
-    names = {p.name for p in bake.model(spec(people=False), "near").parts}
+    names = {p.name for p in bake.model(spec(hull_people="none", house_helm="no"), "near").parts}
     assert "PERSON" in {p.name for p in made["near"].parts} and "PERSON" not in names
 
 

@@ -8,7 +8,7 @@ from mathutils import Vector as Vec
 from mathutils.bvhtree import BVHTree
 from fresing_render.core import boats as C
 from fresing_render.core.boats import bake
-sp=C.new("ctv",design="ctv_long_foredeck_2",load="crane"); m=bake.model(sp,"close")
+sp=C.new("ctv",design="ctv_long_foredeck_2"); m=bake.model(sp,"close")
 F0=-12.6
 def tree(*names,no=()):
     V,T,n=[],[],0

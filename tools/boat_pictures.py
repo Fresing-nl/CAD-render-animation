@@ -2,7 +2,7 @@
 camera fitted to a photo, for the comparison ``tasks/0892/BOAT-WAY.md`` describes.
 
     ~/venv/bin/python tools/boat_pictures.py --design ctv_long_foredeck_2 --out <folder> --shots bow,side,stern,above --width 1400
-    … --shots all | --level near | --set '{"at_work": true}' | --load crane | --scheme SKY_BLUE | --samples 48
+    … --shots all | --level near | --set '{"length": 28}' | --load work_container | --scheme SKY_BLUE | --samples 48
     … --shots fit --cam '{"at": [40, 20, 3], "aim": [0, 0, 2], "lens": 60, "roll": 0}' --name fit_bow
 
 A shot = (place, aim, lens in mm, look): ``SHOTS`` by the boat's own sizes. Water, foam and sky are this tool's own, not the app's sea.
@@ -37,7 +37,7 @@ def shots(s):
         "wheelhouse": ((b - 4.2, 7.0, 6.3), (b - 18.2, 0, 5.5), 42, "day", {}),
         "bowfender": ((b + 6.2, 5.6, 4.6), (b - .9, 1.0, 3.0), 38, "day", {}),
         "crane": ((b - 13.6, -4.4, 4.3), (b - 7.9, 2.9, 3.9), 34, "day", {}),
-        "crane_work": ((b - 1.0, -13.5, 6.2), (b - 7.4, 2.5, 4.3), 36, "day", {"at_work": True}),
+        "crane_work": ((b - 1.0, -13.5, 6.2), (b - 7.4, 2.5, 4.3), 36, "day", {"lift": True}),
         "deck": ((b - 1.4, -2.9, 6.1), (b - 14.5, .7, 3.2), 26, "day", {}),
         "aft": ((a - 7.5, 3.0, 4.9), (a + 5.0, -.3, 3.3), 34, "day", {}),
         "dry_bow": ((b + L * .55, L * .72, .9), (m + 1.4, 0, 1.5), 44, "dry", {}),
@@ -47,6 +47,28 @@ def shots(s):
         "grey_deck": ((b - 1.4, -2.9, 6.1), (b - 14.5, .7, 3.2), 26, "grey", {}),
     }
     return out
+
+
+def at_work(d, sp):
+    """Her cranes at work and the people on deck clear of the hook, as far as she has such choices."""
+    from fresing_render.core import boats as C
+    if d.frame is None:
+        return {**sp, "at_work": True}
+    choice = lambda n: next((f for f in C.fields(sp) if f.id == n), None)                              # noqa: E731
+    has = lambda e: any(f.id == "rest" and "work" in [o.id for o in f.options] for f in choice("cranes").option(e[0]).fields)         # noqa: E731
+    got = [[*e, {}][:2] if isinstance(e, (list, tuple)) else [e, {}] for e in C.listed(sp, "cranes")]
+    sp = C.change(sp, cranes=[[e[0], {**e[1], "rest": "work"}] if has(e) else e for e in got])
+    f = choice("hull_people")
+    return C.change(sp, hull_people="lift") if f is not None and "lift" in [o.id for o in f.options] else sp
+
+
+def indoors(d, sp):
+    """[(x, y, z, watt)]: lamps under her ceilings, from ``INDOORS`` of her house's file."""
+    if d.frame is None:
+        return getattr(sys.modules[d.make.__module__], "INDOORS", lambda sp: [])(sp)
+    h = d.frame.layout(sp).home
+    of = getattr(sys.modules[h.module.make.__module__], "INDOORS", None) if h is not None else None
+    return [(x + h.at[0], y + h.at[1], z + h.at[2], w) for x, y, z, w in of(h.v)] if of else []
 
 
 # --------------------------------------------------------------------------------------------- the sea
@@ -268,7 +290,7 @@ def render(a):
         if a.look and n != "fit":
             look = a.look
         scene["fr_wx_sun_el"] = -4.0 if look == "dusk" else 40.0                      # (what the lamps go by)
-        sp = {**base, **more, "state": "UNDER_WAY" if look == "dusk" else base["state"]}
+        sp = {**(at_work(d, base) if more.get("lift") else base), "state": "UNDER_WAY" if look == "dusk" else base["state"]}
         if json.dumps([sp, look == "dusk"], sort_keys=True) != was:
             if root:
                 B.remove(scene, root)
@@ -277,7 +299,7 @@ def render(a):
             m = bake.model(sp, "near")
             hull = (np.asarray(m.hull[0]), np.asarray(m.hull[1]))
             if look == "dusk":
-                for (x, y, z, w) in getattr(sys.modules[d.make.__module__], "INDOORS", lambda sp: [])(sp):
+                for (x, y, z, w) in indoors(d, sp):
                     q = bpy.data.objects.new("indoor", bpy.data.lights.new("indoor", "POINT"))
                     q.data.energy, q.data.color, q.data.shadow_soft_size = w, (1, .78, .52), .25
                     q.location = (x, y, z)

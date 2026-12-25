@@ -6,8 +6,9 @@ from fresing_render.core import boats as C
 from fresing_render.core.boats import bake
 f = os.path.join(HERE, "b", "numbers.json")
 n = json.load(open(f)) if os.path.exists(f) else {"review": ""}
-sp = C.new("ctv", design="ctv_long_foredeck_2", load="crane")
-n["triangles"] = {t: [bake.triangles(bake.model(sp, lv)), bake.triangles(bake.model({**sp, "load": "both", "cranes": "both", "length": 28.0}, lv)), most]
+sp = C.new("ctv", design="ctv_long_foredeck_2")
+full = C.change(sp, length=28.0, load="work_container", cranes=[["work_crane", {"stand": q}] for q in ("port", "starboard")])
+n["triangles"] = {t: [bake.triangles(bake.model(sp, lv)), bake.triangles(bake.model(full, lv)), most]
                   for t, lv, most in (("Close-up", "close", 200000), ("Normal", "near", 80000), ("Light", "light", 8000), ("Far", "far", 400))}
 json.dump(n, open(f, "w"), indent=0)
 print(n["triangles"])

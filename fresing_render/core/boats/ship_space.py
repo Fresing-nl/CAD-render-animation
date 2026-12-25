@@ -543,7 +543,7 @@ class Layout:
                 same = [j for j, q in enumerate(mine_now) if q[3] == stand and q[2].get("x") is None]
                 m, v = self.thing(i, mine, gap=round((x1 - x0) / max(1, len(same)), 2), side=side, tall=round(self.areas["main"].z, 3))
                 l, w, _h = m.size(v)
-                want = x if x is not None else x0 + (x1 - x0) * (same.index(n) + .5) / len(same)
+                want = x if x is not None else x0 + (x1 - x0) * (m.likes if len(same) == 1 else (same.index(n) + .5) / len(same))
                 trial = []
                 for q in [0] if x is not None else [s * j * self.length / 60 for j in range(60) for s in ((1, -1) if j else (1,))]:
                     at = want + q

@@ -1281,3 +1281,17 @@ def dressed(parts):
         if p.name.startswith(("HULL", "HOUSE", "BULWARK", "PLATFORM", "ROOF")):
             p.mat = DRESS.get(p.mat, p.mat)
     return parts
+
+
+#: left out of the light level, by the beginning of a part's name
+FINE = ("LADDER", "BITTS BAR", "VENT", "SHAFT BEARING", "SHAFT CLAMP", "AERIAL FOOT", "BULWARK EDGE", "LAMP BRACKET", "LAMP SHELF", "CRANE PIN", "CRANE RACK", "CRANE EYE", "MANHOLE", "STAIRS", "RUDDER STOCK", "MAST YARD", "DOOR LEAF", "STAY", "STRUT",
+        "LAMP ROUND", "CRANE HOOK", "FENDER BOLT", "GRATING", "CRANE LEVER", "CRANE RING", "CRANE SHEAVE", "CRANE CRADLE", "CRANE RAM", "BITTS FOOT", "PROPELLER HUB", "RADAR BOX", "SEARCH FORK", "CRANE PEDESTAL", "RADAR SCANNER", "DOOR PANE", "CRANE ROD", "CRANE VALVES", "CRANE COLLAR", "RADAR AXLE")
+
+#: too small to be seen from 5 m on: left out at Normal too
+SMALL = ("DOOR HINGE", "RAFT STRAP", "WALL CABLE", "CRANE BOLT", "LIFEBUOY LINE", "DOOR STEP", "HATCH GRIP", "CRANE RACK CAP", "CRANE CLAMP", "WHEEL")
+
+
+def seen(parts):
+    """What one can see of them at this level: from a few hundred metres nobody sees a ladder, from 5 m on nobody a hinge."""
+    out = FINE if light() else () if close() else SMALL
+    return [p for p in parts if not p.name.startswith(out)] if out else list(parts)
