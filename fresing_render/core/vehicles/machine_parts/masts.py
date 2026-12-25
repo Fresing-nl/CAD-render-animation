@@ -129,8 +129,8 @@ def rig(v, base) -> Rig:
                 reeve(f"chain_{k + 1}{'l' if q > 0 else 'r'}", names[k], names[k + 1], names[k + 2], q * (d - k * .045 * s), FOOT + .12, .03 * s, "chain", link)
         zt = FOOT + L * .40                                           # the free lift's cylinder in the middle, its wheel goes half as far as the carriage
         nodes.append(Node("free", "Free lift", last, (xw, 0.0, zt), "slide", lambda p, at: up(p)[1] / 2))
-        rams.append(Ram("free_lift", "Free lift cylinder", (last, (xw, 0.0, FOOT + .04)), ("free", (xw, 0.0, FOOT + f / 2 + .22 * s)), .034 * s))
-        zw = FOOT + f / 2 + .22 * s + rc + .01
+        rams.append(Ram("free_lift", "Free lift cylinder", (last, (xw, 0.0, FOOT + .04)), ("free", (xw, 0.0, FOOT + f / 2 + .42 * s)), .034 * s))
+        zw = FOOT + f / 2 + .42 * s + rc + .01
         puts.append(Put("chain_wheel", {"r": round(rc, 4), "wide": round(.22 * s, 4)}, "free", (xw, 0.0, zw), "arm"))
         for y_, kind, more, nm in ((.055 * s, "chain", link, "free_chain_l"), (-.055 * s, "chain", link, "free_chain_r"), (.088 * s, "hose", {"r": .008}, "free_hose")):
             lines.append(Line(nm, "Chain" if kind == "chain" else "Hose", last, lambda at, p, y_=y_: over((xw - rc, y_, FOOT + .10), [(tuple(at("free", (xw, y_, zw), last)[[0, 2]]), rc, 1)], tuple(at("carriage", (xw + rc, y_, .05 + .36 * s), last))), kind, more))
@@ -156,6 +156,7 @@ def rails(v):
     if v.near:
         for s in (1, -1):                                             # a roller at the top, the wear strips
             b.add(revolve("MAST ROLLER", "steel", [(0, 0), (d * .32, 0), (d * .32, web * 1.2), (0, web * 1.2)], v.pick(24, 12, 6)).moved(t=(d * .5, s * (w / 2 - web * 1.6) - (web * 1.2 if s < 0 else 0) + (0 if s < 0 else -web * .4), h - .12)))
+    b.boxes = [((d, t, h), (d / 2, s * (w - t) / 2, h / 2)) for s in (1, -1)]
     return b.done()
 
 
@@ -166,6 +167,7 @@ def carriage(v):
     b.add(rbox("CARRIAGE", "black", (.03, w, z * .9), (-.045, 0, z * .55), .006, 1))
     for s in (1, -1):
         b.add(rbox("CARRIAGE ARM", "black", (max(v.long - .09, .03), .024, z * .8), (-.05 - max(v.long - .09, .03) / 2, s * (v.bend / 2 - .014), z * .55), .005, 1))
+    b.boxes = [((.03, w, z * .9), (-.045, 0, z * .55))]
     return b.done()
 
 

@@ -124,6 +124,7 @@ def boom(v):
         ends = ((0, 0), (L, -up))
     p = plate("BOOM", "body", rounded(o, [min(.12 * h, .06)] * len(o), v.pick(8, 5, 1)), SIDE, -w / 2, w / 2, .012 * min(1, h) if v.near else 0)
     b.add(p, *(pinned(v, "BOOM PIN", (q[0], 0, q[1]), w / 2 + .05, .10 * h) for q in ends))
+    b.far = [plate("BOOM", "body", o, SIDE, -w / 2, w / 2, 0)]
     return b.done()
 
 
@@ -135,6 +136,7 @@ def stick(v):
     e = rounded([(.10 * L - .10 * s, .36 * s), (.10 * L - .06 * s, .68 * s), (.10 * L + .06 * s, .68 * s), (.10 * L + .16 * s, .36 * s)], .03 * s, 3)
     for q in (1, -1):
         b.add(plate("CYLINDER EAR", "body", e, SIDE, q * .085 * s - .012 * s, q * .085 * s + .012 * s, 0))
+    b.far = [plate("STICK", "body", o[1::2], SIDE, -w / 2, w / 2, 0)]
     return b.done()
 
 

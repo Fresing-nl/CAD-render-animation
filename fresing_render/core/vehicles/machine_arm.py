@@ -77,6 +77,10 @@ class Ram:
     axis: tuple = (0.0, 1.0, 0.0)
     span: Optional[tuple] = None        # (shortest, longest), when it is known
 
+    def part(self, k: int) -> str:
+        """The part's name of its tube ``k``, -1 = the rod (never a joint's: a digger's stick has a cylinder "stick")."""
+        return f"ram_{self.id}" + ("_rod" if k < 0 else f"_{k + 1}" if k else "")
+
 
 @dataclass
 class Line:
@@ -332,11 +336,11 @@ class Rig:
             for k, (long, rad, x0, x1) in enumerate(tubes[:-1]):
                 inner = tubes[k + 1][1]
                 front = x0 + (x1 - x0) * out_
-                put("ram_tube", {"long": round(long, 3), "r": round(rad, 4), "bore": round(inner + .0015, 4), "foot": k == 0}, "ram", r.id if k == 0 else f"{r.id}_{k + 1}", A + d / L * (front - (long if k else 0) if k else 0.0), R, tuple(A), r.a[0])
+                put("ram_tube", {"long": round(long, 3), "r": round(rad, 4), "bore": round(inner + .0015, 4), "foot": k == 0}, "ram", r.part(k), A + d / L * (front - (long if k else 0) if k else 0.0), R, tuple(A), r.a[0])
             long, rad = tubes[-1][:2]
             # the rod hangs on the other node: seen from there
             Ab, Bb = state.at(*r.a, base=r.b[0]), np.asarray(r.b[1], float)
-            put("ram_rod", {"long": round(long, 3), "r": round(rad, 4), "eye": round(r.r, 4)}, "ram", r.id + "_rod", Bb, along(Bb - Ab, tuple(np.linalg.inv(state.M[r.b[0]][:3, :3]) @ state.M[r.a[0]][:3, :3] @ np.asarray(r.axis, float))), tuple(Bb), r.b[0])
+            put("ram_rod", {"long": round(long, 3), "r": round(rad, 4), "eye": round(r.r, 4)}, "ram", r.part(-1), Bb, along(Bb - Ab, tuple(np.linalg.inv(state.M[r.b[0]][:3, :3]) @ state.M[r.a[0]][:3, :3] @ np.asarray(r.axis, float))), tuple(Bb), r.b[0])
         self.sizes()
         for q in self.lines:
             P = np.asarray(q.path(state.at, state.p), float)
@@ -347,8 +351,8 @@ class Rig:
         """{part of a cylinder or hose: the node it hangs on}."""
         out = {}
         for r in self.rams:
-            out.update({r.id if k == 0 else f"{r.id}_{k + 1}": r.a[0] for k in range(len(self.tubes(r)) - 1)})
-            out[r.id + "_rod"] = r.b[0]
+            out.update({r.part(k): r.a[0] for k in range(len(self.tubes(r)) - 1)})
+            out[r.part(-1)] = r.b[0]
         return {**out, **{q.id: q.on for q in self.lines}}
 
     def reach(self, state: State) -> tuple:

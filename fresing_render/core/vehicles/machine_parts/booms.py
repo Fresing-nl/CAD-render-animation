@@ -8,6 +8,7 @@ from __future__ import annotations
 from ._kit import SIDE, Arm, Bench, Field, Model, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, box_tube, hose, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
 
 LOW, HIGH = -4.0, 75.0
+UNDER = .30                             # the forks' underside below the head's pin
 NOSE, PIN = .16, .31                    # the head's pin beyond the last section's end
 WORDS = {2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven"}
 
@@ -42,7 +43,7 @@ def sizes(v, n) -> dict:
 def way(v, n) -> float:
     """The most one section can slide out of the one before it."""
     q = sizes(v, n)
-    return min(q["end"][k - 1] - q["tail"][k] - max(.12 * q["first"], .45) for k in range(1, n))
+    return min(q["end"][k - 1] - q["tail"][k] - max(.12 * q["first"], .36) for k in range(1, n))
 
 
 def tip(v, n, out, angle) -> tuple:
@@ -52,14 +53,14 @@ def tip(v, n, out, angle) -> tuple:
 
 
 def highest(v, n) -> float:
-    return tip(v, n, way(v, n) * (n - 1), HIGH)[1] + .30
+    return tip(v, n, way(v, n) * (n - 1), HIGH)[1] - UNDER
 
 
 def work(v):
     bad, want, n = [], v.height, None if v.sections == "auto" else int(v.sections)
-    usual = 1.55 * (v.face - v.arm[0]) + 1.0
+    usual = dict(v.n).get("lift") or 1.55 * (v.face - v.arm[0]) + 1.0
     if want is None:
-        want = np.floor(min(highest(v, n) if n else usual, highest(v, n or 4)) * 10 + 1e-6) / 10
+        want = np.floor(min(highest(v, n) if n else usual, highest(v, n or 7)) * 10 + 1e-6) / 10
     fits = [k for k in range(2, 8) if highest(v, k) >= want - .005]
     if n is None:
         n = fits[0] if fits else 7
@@ -67,7 +68,7 @@ def work(v):
         more = f"take {WORDS[fits[0]].lower()}" if fits and fits[0] > n else f"at most {highest(v, 7):.1f} m with this length of machine" if not fits else "take more"
         bad.append((f"{WORDS[n]} sections do not reach {want:g} m: {more}", ("height", "sections")))
         want = np.floor(highest(v, n) * 10) / 10
-    out = max(.05 * (n - 1), min(way(v, n) * (n - 1), (want - .30 - tip(v, n, 0.0, HIGH)[1]) / math.sin(math.radians(HIGH))))
+    out = max(.05 * (n - 1), min(way(v, n) * (n - 1), (want + UNDER - tip(v, n, 0.0, HIGH)[1]) / math.sin(math.radians(HIGH))))
     return {"height": round(float(want), 3), "sections": str(n), "out": round(float(out), 3)}, bad
 
 
@@ -94,13 +95,13 @@ def rig(v, base) -> Rig:
     last, end, ww = f"boom_{n}", q["end"][-1], w - (n - 1) * d * .9
     pin = (x + end + PIN, y, z - q["drop"])
     nodes.append(Node("head", "Head", last, pin, "y", lambda p, at: p["tip"] - p["raise"]))
-    fx, fz = .30, -.30                                                # from the pin to the forks' face and underside, level
+    fx, fz = .30, -UNDER                                                # from the pin to the forks' face and underside, level
     puts.append(Put("fork_head", {"wide": round(ww, 4), "high": .52, "long": fx}, "head", pin, "arm"))
     rams = [Ram("raise", "Lifting cylinder", (base, (x + .33 * q["first"], y, z - h / 2 - .52 * s)), ("boom", (x + .55 * q["first"], y, z - h / 2 - .06 * s)), .075 * s),
             Ram("tip", "Tipping cylinder", (last, (x + end - .02, y, z - (h - (n - 1) * d) * .12 - .16 * q["drop"])), ("head", (pin[0] + .10, y, pin[2] + .17)), .045 * s)]
     puts += [Put("ram_ears", {"r": round(.075 * s, 4), "high": round(.06 * s, 4), "wide": round(w, 4)}, "boom", (x + .55 * q["first"], y, z - h / 2 - .06 * s), "arm")]
     lines = [hose(f"boom_hose_{k + 1}", "Hose to the boom", base, (base, (x + .16, y - (w * .5 + .13 + .03 * k), z - h * .5 - .30 * s)), (-.6, 0, 1), ("boom", (x + .55, y - (w * .5 + .13 + .03 * k), z - h * .15)), (-1, 0, 0), .012, 1.10) for k in range(2)]
-    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (x + end + .02, y + (ww / 2 + .03) * (1 - 2 * k), z - .02)), (1, 0, 0), ("head", (pin[0] + .13, y + (ww * .5 + .02) * (1 - 2 * k), pin[2] + .20)), (.7, 0, 1), .010, 1.12) for k in range(2)]
+    lines += [hose(f"head_hose_{k + 1}", "Hose to the head", last, (last, (pin[0] - .05, y + max(ww / 2 + .035, ww * .4 + .085) * (1 - 2 * k), pin[2] + .34)), (.5, 0, -1), ("head", (pin[0] + .12, y + max(ww / 2 + .035, ww * .4 + .085) * (1 - 2 * k), pin[2] + .10)), (1, 0, .6), .010, 1.06) for k in range(2)]
     moves = [MOVES[0], Move("extend", "Boom out", 0.0, round(out, 2), "m", .05), MOVES[2]]
     return Rig(moves, nodes, puts, rams, lines, ("head", (pin[0] + fx, y, pin[2] + fz)), marks)
 
@@ -132,6 +133,7 @@ def section(v):
         D = v.drop
         o = rounded([(L - .10, h / 2 - .004), (L + .10, h / 2 - .004), (L + .34, h * .1), (L + .39, -D + .07), (L + .34, -D - .08), (L + .22, -D - .05), (L + .08, -h * .5 - .10), (L - .10, -h / 2 + .004)], [.01, .10, .16, .08, .06, .06, .14, .01], v.pick(8, 5, 1))
         b.add(plate("BOOM NOSE", mat, o, SIDE, -w * .40, w * .40, .010 if v.near else 0), pinned(v, "HEAD PIN", (L + PIN, 0, -D), w * .40 + .062, .036))
+    b.boxes = [((L, w, h), (L / 2, 0, 0))] + ([((.40, w * .8, v.drop + h * .5), (L + .14, 0, -v.drop / 2))] if v.drop else [])
     return b.done()
 
 
@@ -157,7 +159,7 @@ def ears(v):
 
 
 MODULES = (
-    Arm("boom", "Boom that slides out", None, asks=("lifts", "arm", "face"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("lifts_forks",),
+    Arm("boom", "Boom that slides out", None, asks=("n", "lifts", "arm", "face"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("lifts_forks",),
         stands={"half": {"raise": .45, "extend": .3}, "up": {"raise": .95, "extend": 1.0}, "out": {"raise": .35, "extend": .85}},
         fields=(Field("sections", "Sections", (Option("auto", "As many as it needs", 9), *(Option(str(k), WORDS[k], 1) for k in range(2, 8)))), Number("height", "Lifts to", 4.0, 35.0, .1))),
     Shape("boom_section", "Boom section", section, asks=("long", "high", "wide", "thick", "part", "drop", "bore")), Shape("fork_head", "Boom head", head, asks=("wide", "high", "long")),

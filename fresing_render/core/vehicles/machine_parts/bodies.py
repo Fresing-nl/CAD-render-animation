@@ -164,6 +164,8 @@ def loader_rear(v):
     y = min(W / 2 - v.rear_w - .10, .62 * s)
     b.add(rbox("REAR FRAME", "chassis", (x1 - .30 - v.rear, 2 * min(y, .42 * s), .50 * s), ((x1 - .30 + v.rear) / 2, 0, u + .25 * s), .03, 2))
     xh = v.seat[0] - v.room[0] / 2 - .04
+    b.add(rbox("HINGE POST", "chassis", (.09, .56 * s, v.floor - .08 - u), (v.waist - .30, 0, (u + v.floor - .08) / 2), .012, 1), rbox("ENGINE", "chassis", (.80 * (xh - v.rear), 1.1 * min(y, .42 * s), v.floor - u), ((v.rear + xh) / 2, 0, (u + v.floor) / 2), .03, 1),
+          rbox("FLOOR BEAM", "chassis", (v.waist - .30 - xh + .1, .56 * s, .10), ((v.waist - .30 + xh - .1) / 2, 0, v.floor - .13), .012, 1))
     b.add(cast(v, "HOOD", "body", [(rounded([(v.rear, v.floor - .1), (xh, v.floor - .1), (xh, v.deck), (v.rear + .20, v.deck - .10), (v.rear, v.deck - .45)], [.06, .02, .03, .15, .12], v.pick(7, 4, 1)), SIDE, -y - .02, y + .02)], .035))
     if v.near:
         b.add(*(rbox("HOOD SLOT", "black", (.40 * (xh - v.rear), .012, .035), ((v.rear + xh) / 2 - .1, q * (y + .021), z), .004, 1) for q in (1, -1) for z in np.linspace(v.floor + .15, v.deck - .40, 5)))

@@ -258,7 +258,7 @@ class Layout:
                 nodes.append(Node("bogie", "Steered pair", on, (x, 0.0, z), "z", turned(x, 0.0) if steer else (lambda q, at: 0.0)))
                 puts.append(Put("bogie", {"tyre_r": r, "track": y, "high": round(self.plan.under + .28, 3)}, "bogie", (x, 0.0, z), "axle"))
             else:
-                puts.append(Put("axle", {"track": round(y - w / 2 - (w + .03 if twin else 0) - .16 * w, 3), "r": round(min(r * .24, .14), 3), "driven": driven, "steered": steer}, on, (x, 0.0, z), "axle"))
+                puts.append(Put("axle", {"track": round(y - w / 2 - (w + .03 if twin else 0) - .16 * w - (max(0.0, .60 * r * math.sin(math.radians(min(90, run.angle.get(self.steer, 35.0)))) - .66 * w) if steer else 0), 3), "r": round(min(r * .24, .14), 3), "driven": driven, "steered": steer}, on, (x, 0.0, z), "axle"))
             for s in (1, -1):
                 name = f"wheel_{mark}{'l' if s > 0 else 'r'}"
                 at = (x, s * y, z)

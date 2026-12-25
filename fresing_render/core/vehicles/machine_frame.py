@@ -27,7 +27,7 @@ STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0),
 # triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
 BUDGET = {"body": (40000, 9000, 850), "weight": (20000, 4500, 350), "drive": (12000, 2200, 150), "cab": (40000, 10000, 900), "wheel": (8000, 1500, 110), "tyre": (8000, 1500, 90),
           "axle": (6000, 700, 50), "arm": (10000, 1500, 130), "ram": (1200, 330, 36), "line": (2600, 420, 32), "tool": (26000, 4500, 420), "leg": (7000, 900, 80), "thing": (6000, 700, 60)}
-FAR = {"body": 50, "cab": 50, "wheel": 22, "weight": 14, "drive": 0, "tyre": 0, "axle": 0, "arm": 12, "ram": 0, "line": 0, "tool": 14, "leg": 12, "thing": 0}
+FAR = {"body": 50, "cab": 50, "wheel": 22, "weight": 14, "drive": 0, "tyre": 0, "axle": 0, "arm": 48, "ram": 0, "line": 0, "tool": 14, "leg": 24, "thing": 0}
 
 
 # --------------------------------------------------------------------------------------------- where things go

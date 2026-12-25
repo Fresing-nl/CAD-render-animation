@@ -42,7 +42,7 @@ def rig(v, base) -> Rig:
     top = max(v.height - .10 - z0, low + .05)
 
     def angle(p):
-        return math.degrees(math.asin(min(.95, (low + p["lift"] * (top - low) / most) / (n * L))))
+        return math.degrees(math.asin(min(.95, (low + p["lift"]) / (n * L))))
     most = round(top - low, 2)
     nodes, puts, rams = [], [], []
     d = {"long": L, "high": .10, "thick": .045}
@@ -73,6 +73,7 @@ def arm(v):
     b.add(*(pinned(v, "SCISSOR PIN", (x, 0, 0), w + (.01 if x else .01), .020) for x in ((0, L / 2, L) if v.part == 0 else (0, L))))
     if v.part:                                                        # tubes keep the inner pair apart
         b.add(*(tube("SCISSOR CROSS", "body", [(x, -w + t, 0), (x, w - t, 0)], .028, v.pick(16, 10, 5)) for x in (.34 * L, .92 * L)))
+    b.boxes = [((L, 2 * w, 2 * h), (L / 2, 0, 0))]
     return b.done()
 
 
@@ -95,6 +96,7 @@ def platform(v):
         b.rail("RAILING", "body", [(x, -w + .02, z), (x, w - .02, z)], r, n)
     if v.part == 0 and v.near:
         b.add(rbox("CONTROL BOX", "black", (.16, .22, .16), (L * .72, -w + .14, h - .06), .015, 1), tube("LEVER", "black", [(L * .72, -w + .14, h), (L * .72, -w + .14, h + .08)], .012, 8))
+    b.boxes = [((L, 2 * w, .10), (L / 2, 0, .05))] + ([((L, .03, .05), (L / 2, s * (w - .02), h)) for s in (1, -1)] if v.part == 0 else [])
     return b.done()
 
 

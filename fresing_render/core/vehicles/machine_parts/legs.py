@@ -72,6 +72,7 @@ def fold_leg(v):
     for x in (-w, w):
         b.add(plate("STABILISER", "body", o, FRONT, x - .012, x + .012, .003 if v.near else 0))
     b.add(tube("STABILISER PIN", "castiron", [(-w - .05, 0, 0), (w + .05, 0, 0)], .036, v.pick(20, 12, 5)), tube("STABILISER PIN", "castiron", [(-w - .03, L, 0), (w + .03, L, 0)], .026, v.pick(20, 12, 5)), tube("STABILISER PIN", "castiron", [(-w - .02, .56 * L, .03), (w + .02, .56 * L, .03)], .02, 8))
+    b.boxes = [((2 * w, L, .16), (0, L / 2, 0))]
     return b.done()
 
 
@@ -112,7 +113,7 @@ def leg_beam(v):
 def push_leg(v):
     """The leg's rod and its foot, the sleeve's middle at 0; the foot's sole ``high`` - ``drop`` above … on the ground when it is out."""
     b, z = Bench(v), -v.drop
-    b.add(tube("OUTRIGGER ROD", "chrome", [(0, .03, z + .06), (0, .03, .20)], .052, v.pick(24, 14, 5)), revolve("FOOT PLATE", "chassis", [(0, 0), (.19, 0), (.19, .025), (.09, .05), (.07, .10), (0, .10)], v.pick(36, 20, 8), "z").moved(t=(0, .03, z)))
+    b.add(tube("OUTRIGGER ROD", "chrome", [(0, .03, z + .06), (0, .03, .20)], .052, v.pick(24, 14, 5)), revolve("FOOT PLATE", "chassis", [(0, 0), (.17, 0), (.17, .025), (.09, .05), (.07, .10), (0, .10)], v.pick(36, 20, 8), "z").moved(t=(0, .03, z)))
     return b.done()
 
 

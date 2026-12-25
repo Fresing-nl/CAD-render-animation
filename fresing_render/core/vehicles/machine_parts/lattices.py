@@ -53,6 +53,7 @@ def lattice(v):
     else:
         b.add(rbox("LACING", "body", (L - 2 * f, .02, 1.4 * h), (L / 2, 0, 0), 0, 0))
     b.add(pinned(v, "BOOM PIN", (0, 0, 0), h * .5, r * 1.3), rbox("BOOM HEAD", "body", (.36 * h, h * .8, h * .8), (L + .05 * h, 0, 0), .02, 1))
+    b.boxes = [((L * .92, 2 * r, 2 * r), (L / 2, a * h * .9, c * h * .9)) for a in (1, -1) for c in (1, -1)]
     return b.done()
 
 
@@ -67,6 +68,7 @@ def hook_block(v):
     b.add(revolve("HOOK BLOCK", "reflex_amber", [(0, -.3 * r), (.9 * r, -.3 * r), (r, -.2 * r), (r, .2 * r), (.9 * r, .3 * r), (0, .3 * r)], v.pick(32, 18, 8)), tube("HOOK SHANK", "castiron", [(0, 0, -.9 * r), (0, 0, -1.25 * r)], .16 * r, 10), tube("ROPE SOCKET", "steel", [(0, 0, .85 * r), (0, 0, 1.0 * r)], .12 * r, 8))
     a = np.radians(np.linspace(90, -150, v.pick(20, 12, 6)))
     b.add(tube("HOOK", "castiron", [(.34 * r * math.cos(t), 0, -1.55 * r + .34 * r * math.sin(t)) for t in a], .11 * r, v.pick(12, 8, 4)))
+    b.boxes = [((1.8 * r, .6 * r, 2.4 * r), (0, 0, -.5 * r))]
     return b.done()
 
 
@@ -76,6 +78,7 @@ def gantry(v):
     for s in (1, -1):
         b.add(tube("GANTRY", "body", [(x * .25, s * w, -.05), (x, s * w, z)], v.r, v.pick(12, 8, 4)), tube("GANTRY", "body", [(x * 1.75, s * w, -.05), (x, s * w, z)], v.r * .8, v.pick(12, 8, 4)))
     b.add(tube("GANTRY", "body", [(x, -w, z), (x, w, z)], v.r * 1.3, v.pick(14, 8, 4)))
+    b.boxes = [((.12, 2 * w, z), (x, 0, z / 2))]
     return b.done()
 
 

@@ -70,6 +70,7 @@ def arms(v):
         b.add(plate("LIFT ARM", "body", rounded(o, .05 * h + .02, v.pick(8, 5, 1)), SIDE, s * w - t, s * w + t, .008 if v.near else 0), *(pinned(v, "ARM PIN", (x, s * w, 0), t + .04, .15 * h) for x in (0, L)))
         b.add(tube("ARM PIN", "castiron", [(.52 * L, s * (w - t), -.05 * h / .34), (.52 * L, s * (w - .27 * h / .34), -.05 * h / .34)], .10 * h, v.pick(18, 12, 5)))
     b.add(tube("CROSS TUBE", "body", [(.56 * L, -w, .20 * h / .34), (.56 * L, w, .20 * h / .34)], .22 * h, v.pick(24, 14, 6)))
+    b.far = [plate("LIFT ARM", "body", [o[0], o[2], o[5], o[7], o[9]], SIDE, s * w - t, s * w + t, 0) for s in (1, -1)]
     return b.done()
 
 
