@@ -268,7 +268,18 @@ def test_vehicles_stand_in_blender():
         for i in ("electric", "container_60", "regional_mid", "tram_mid", "well_twelve"):
             root = BV.add(bpy.context.scene, new(i))
             assert BV.is_vehicle(root) and V.write(BV.spec(root)) == V.write(new(i))
-        BV.change(bpy.context.scene, root, body_bed=1.2) if "body_bed" in {f.id for f in V.fields(new("well_twelve"))} else None
+        meshes = len(bpy.data.meshes)
+        BV.add(bpy.context.scene, new("container_60"))
+        assert len(bpy.data.meshes) == meshes, "a second wagon makes no shape again"
+        root = BV.add(bpy.context.scene, new("well_twelve"), parts=True)
+        bpy.context.view_layer.update()
+        at = {o.get(BV.PART): o.matrix_world.translation.copy() for o in BV._own_objects(root)}
+        q = lay(new("well_twelve"))
+        assert set(at) == {"body", *(s.name for s in q.supports), *(n for s in q.supports for n in s.sets)}
+        for s in q.supports:
+            assert at[s.name].x == pytest.approx(s.x, abs=1e-3)
+            for x, n in zip(s.axles, s.sets):
+                assert at[n].x == pytest.approx(s.x + x, abs=1e-3) and at[n].z == pytest.approx(q.wheel_r, abs=1e-3)
     finally:
         fresing_render.unregister()
 

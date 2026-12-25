@@ -218,6 +218,7 @@ text = C.write(t)                                                    # what a pr
 | `row.doors()` | (metres behind the front, width, floor, car) on each side |
 
 **Nodes that never change with the length:** `bogie_1`, `bogie_2` … and `beam_1` … from the front, `set_1`, `set_2` … the wheelsets from the front. A bogie turns about its pivot, a wheelset about its axle, a body lies between its two pivots. A body that rests on neighbours (a tram's hanging one) lies between the neighbours' ends.
+Put in the scene with `parts=True` (`blender/vehicles.add`), each of these is an object of its own under the vehicle's root, none under another: a wheelset does not follow its bogie by itself.
 
 ## Not in it
 
