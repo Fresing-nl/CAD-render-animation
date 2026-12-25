@@ -102,10 +102,9 @@ def forklift(folder):
         ("weight", "The counterweight, close", "One heavy casting: shoulder, fins before the radiator, the pocket with its tow pin, the weight cast in.", pic([("weight", "Counterweight and lamps"), ("roof", "From above: guard bars, roof pane, beacon")])),
         ("up", "Mast low, half way and up", "Everything follows: inner rails, chains, hoses, cylinders. It is a picture, not a load chart: what a machine may lift stands on its own plate.", pic([("up_low", "Low"), ("up_half", "Half way, 1.55 m"), ("up_full", "Up, 3.10 m, leaning 5° forward")], "three")),
         ("grey", "The grey picture", "One grey, a low sun: only the shape speaks. The last one at Normal, with 60,000 triangles.", pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner"), ("grey_mast", "Mast"), ("grey_near", "Front corner at Normal")])),
-        ("dusk", "At dusk, lamps on", "", pic([("dusk_corner", "Front"), ("dusk_rear", "Rear")])),
-        ("levels", "Near and far", "The same truck at three levels: Close-up has at most 200,000 triangles, Normal 60,000, Traffic 6,000.", pic([("levels", "From the front: Close-up, Normal, Traffic")], "one")),
-        ("sizes", "The sizes, against the data sheet", "The raised mast ends 52 mm lower than on the sheet; everything else is within 10 mm.", glass(m["sizes"])),
-        ("table", "Glass, guard and counterweight, measured", "The real numbers were read from the maker's own side and top view, ours from the finished truck. Asked: outlines within 20 mm, glass within 30 mm, slopes within 2°.",
+        ("levels", "Near and far", "The same truck at three levels: Close-up has at most 200,000 triangles, Normal 60,000, Traffic 6,000.", pic([("levels", "From the right: Close-up, Normal, Traffic")], "one")),
+        ("sizes", "The sizes, against the data sheet", "The raised mast ends 52 mm lower than on the sheet; everything else is within 5 mm.", glass(m["sizes"])),
+        ("table", "Glass, guard and counterweight, measured", "The real numbers were read from the maker's own side and top view, ours from the finished truck. Asked: outlines within 20 mm, glass within 30 mm, slopes within 2°. One spot of the counterweight's back is 1 mm over; the windscreen is 24 to 30 mm narrower.",
          key + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m["glass"])),
         ("steps", "Steps in depth, measured", "How far one piece stands before or behind its neighbour.", steps(m))]
     intro = ("<p>Drawn after a real 3.5 t diesel truck of today (Linde H35): its proportions, posts, glass, mast and build. Colour, badge, name, fins and lamps are ours.</p>"
