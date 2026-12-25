@@ -404,6 +404,8 @@ def _setup(scene, quality: str, size: tuple) -> None:
     r.resolution_percentage = 100
     r.pixel_aspect_x = r.pixel_aspect_y = 1.0
     world.apply(scene, s)
+    from . import soil                               # task 0861b: the live ground at the frame shown
+    soil.sync_for_render(scene)
     section.sync_for_render(scene)
     from . import moving_water                       # task 0862b: the water at this frame worked out to the end
     moving_water.sync(scene)

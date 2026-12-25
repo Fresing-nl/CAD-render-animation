@@ -2961,6 +2961,23 @@ def motion_drive(ctx):
     return f"{drive.summary(scene, item)}; leans {got['lean']:.1f}°, stands {got['stands']:.1f} s"
 
 
+@line("motion.drive_device", "Drive with a controller: a made-up one drives and is pulled out; is a real one there?", "next", (F,),
+      requires=("import.crane",),
+      what="A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go "
+           "on. Then says which real controllers this PC has – none is no fault",
+      order=931)
+def motion_drive_device(ctx):
+    from ...blender import devices, drive
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    item, _a, _b = drive.set_up_test(scene)
+    _update()
+    got = devices.test_check(scene, item)
+    _check(got["waited"], "the drive began before the controller was touched")
+    _check(got["metres"] > 2.0 and got["turned"] > 20.0, f"it drove {got['metres']:.1f} m and turned {got['turned']:.0f}°")
+    _check(got["gone"] and got["keys"] > 0.5, "with the controller pulled out the arrow keys did not go on")
+    return f"{devices.found()}; a made-up one drove {got['metres']:.1f} m and was pulled out, the arrow keys went on"
+
+
 @line("motion.drive_live", "Drive it yourself: made keys drive a trolley, the take plays as driven, a stretch driven again", "0.2.667", (F,),
       requires=("import.crane",),
       what="Made arrow keys drive the tool trolley: Enter keeps it as Take 1 beside the drawn path, Build plays it exactly as "
@@ -3012,18 +3029,79 @@ def motion_drive_live(ctx):
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
 
 
-@line("motion.drive_device", "Drive with a controller: a made-up one drives and is pulled out; is a real one there?", "next", (F,),
-      requires=("import.crane",),
-      what="A made-up game controller drives the tool trolley and is pulled out on the way: its axes go to 0 and the arrow keys go "
-           "on. Then says which real controllers this PC has – none is no fault",
-      order=931)
-def motion_drive_device(ctx):
-    from ...blender import devices, drive
-    scene = ctx.fresh(CRANE_A, quality="draft")
-    item, _a, _b = drive.set_up_test(scene)
-    _update()
-    got = devices.test_check(scene, item)
-    _check(got["waited"], "the drive began before the controller was touched")
-    _check(got["metres"] > 2.0 and got["turned"] > 20.0, f"it drove {got['metres']:.1f} m and turned {got['turned']:.0f}°")
-    _check(got["gone"] and got["keys"] > 0.5, "with the controller pulled out the arrow keys did not go on")
-    return f"{devices.found()}; a made-up one drove {got['metres']:.1f} m and was pulled out, the arrow keys went on"
+SOIL = os.path.join(DATA, "test_soil.step")
+
+
+@line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "0.2.676", (F,),
+      what="The invented trencher and excavator: a bed of wet sand made itself under them; the share dragged down and along "
+           "digs (with the time a drag step takes); the film is worked out ahead, jumps to any picture and shows there what "
+           "playing shows; no soil is lost; the saved project stays small and gives the same ground when it is opened "
+           "again; rendered small (processor, draft): judge the trench and its heaps", order=932)
+def motion_soil(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, joints, live_made, render, soil, soil_example
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(SOIL, quality="draft")
+    soil_example.add_joints(scene)
+    soil_example.add_parts(scene)
+    scene.fresing.soil.kind = "WET"
+    soil.refresh(scene)
+    steps = []
+    for k in range(1, 31):
+        joints.set_value(scene.fresing.joints["Share"], soil_example.DOWN * min(k, 10) / 10)
+        joints.set_value(scene.fresing.joints["Trencher"], 0.1 * max(k - 10, 0))
+        _update()
+        t0 = time.perf_counter()
+        with live_made.updating():
+            soil.sync(scene, soil.BUDGET)
+        steps.append(1000.0 * (time.perf_counter() - t0))
+    ctx.metric("soil.drag_step", float(np.median(steps)), "ms")
+    got = soil_example.result(scene)
+    _check(0.5 < got["deep"] < 1.0, f"dug by hand the trench is {got['deep']:.2f} m deep, not about 0.8 m")
+    joints.set_value(scene.fresing.joints["Share"], 0.0)
+    joints.set_value(scene.fresing.joints["Trencher"], 0.0)
+    a = soil_example.add_animation(scene, 4.0)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    t0 = time.perf_counter()
+    soil.prepare(scene)
+    n = soil.run_of(scene).pictures()
+    ctx.metric("soil.picture", 1000.0 * (time.perf_counter() - t0) / max(n, 1), "ms")
+
+    def ground():
+        return {q: np.stack(t[:2]).copy() for q, t in soil.run_of(scene).sim.f.tiles.items()}
+
+    def same(p, q):
+        return p.keys() == q.keys() and all(np.array_equal(p[k], q[k]) for k in p)
+    first = scene.frame_start
+    scene.frame_set(first + 70)
+    want = ground()
+    for f in (first + 5, first + 95, *range(first + 60, first + 71)):
+        scene.frame_set(f)
+    _check(same(ground(), want), "after jumping about, a picture shows another ground than before")
+    scene.frame_set(scene.frame_end)
+    got = soil_example.result(scene)
+    _check(got["lost"] < 1e-4, f"{got['lost']:.4f} m3 of soil was lost")
+    _check(got["deep"] > 0.5 and got["high"] > 0.1, f"the trench is {got['deep']:.2f} m deep, its heaps {got['high']:.2f} m high")
+    look, eye = Vector((3.4, 1.2, -0.1)), Vector((9.5, -6.0, 5.0))
+    cam = cameras.add_camera(scene, "FRONT", 35.0, "PC check live ground")
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "soil.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "soil", "The trencher at the end of its trench (processor, draft)", model_check=False)
+    path = os.path.join(ctx.work, "live ground.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    size = os.path.getsize(path) / 1e6
+    ctx.metric("soil.file", size, "MB")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    soil.prepare(scene)
+    scene.frame_set(first + 70)
+    _check(same(ground(), want), "opened again, the project shows another ground")
+    return (f"trench {got['deep']:.2f} m deep, {got['out']:.1f} m3 dug, none lost; a drag step {np.median(steps):.0f} ms; "
+            f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")

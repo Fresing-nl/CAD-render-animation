@@ -126,6 +126,15 @@ fn(id="motion.drive_step", order=2329, task_ws=('animator', 'builder', 'video'),
    title="The Drive step: a thing goes along its path in the animation, as long as its speeds and stops take", family="motion",
    panel="FRESING_PT_drive", button="fresing.drive_add_step", guide="drive-step", tour=("drive",),
    pccheck=("motion.drive",), since="0.2.652")
+fn(id="motion.soil", order=2329.82, task_ws=('animator', 'builder', 'video'), short="Live ground", headline=True,
+   title="Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film", family="motion",
+   panel="FRESING_PT_soil", button="fresing.soil_tick", guide="live-ground", tour=("soil", "soil_hand"),
+   pccheck=("motion.soil",), since="0.2.676",
+   manual_estimate=("use", 3600, "model a trench and its heaps by hand for every stage of the digging"))
+fn(id="motion.soil_kind", order=2329.86, task_ws=('animator', 'builder', 'video'), short="Kind of soil",
+   title="The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
+   family="motion", panel="FRESING_PT_soil", prop="kind", guide="live-ground-soil", tour=("soil",),
+   pccheck=("motion.soil",), since="0.2.676")
 # task 0846d: driven with the keys, kept as takes
 fn(id="motion.drive_live", order=2329.4, task_ws=('animator', 'builder', 'video'), short="Drive yourself", headline=True,
    title="Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",

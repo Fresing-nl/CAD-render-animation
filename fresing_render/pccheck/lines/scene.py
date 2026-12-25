@@ -1033,6 +1033,31 @@ def scene_float(ctx):
     return f"{said}; {moved}"
 
 
+@line("scene.float_hits", "Let it float: a boat bumps into containers and rocks one", "0.2.676",
+      what="A workboat (test model) sails at 9 knots through three floating containers: Build of a 14 s film; her bow pushes "
+           "the first into the second, nothing lies more than 2 cm in anything, the third only rocks in her waves. "
+           "One frame rendered small (processor, draft): judge that the bow "
+           "touches the first container and neither lies in the other", order=1443)
+def scene_float_hits(ctx):
+    from ...blender import animation, build, float_example as X, floaters
+    from ...blender.tour_sets import float as tour_float
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    o = X.set_up_bumps(scene, build.model_roots(scene)[0])
+    _small_output(scene.fresing)                         # (first: another shape of picture moves the cameras)
+    X.camera(scene, "PC check bumped", eye=(84.0, -33.0, 13.0), at=(56.0, -1.0, 0.0), lens=30.0)
+    _update()
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not [w for w in r["warnings"] if "Container" in w], "; ".join(r["warnings"]))
+    said = tour_float.check_bumps(scene)
+    ctx.metric("size in the project", floaters.cost(scene)["bytes"] / 1000.0, "kB")
+    scene.frame_set(120)
+    _cpu_still(ctx, scene, "float_hits", "Let it float: a boat pushes containers aside (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    return said
+
+
 @line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
       what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
            "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "
@@ -1653,6 +1678,33 @@ def scene_format_fit(ctx):
     words = states.shot_picture_words(shot)
     _check(words.startswith("Presentation 16:9"), f"the saved scene's box says '{words}'")
     return f"9:16 holds the crane ({reach:.0%} of the picture); Use says: {words}"
+
+
+@line("scene.saved_sea", "A saved scene keeps the sea", "0.2.676",
+      what="A shallow Tropical sea and a deep North Sea saved as two scenes: Use brings each back whole, with its ocean "
+           "floor and cut-away", order=1535)
+def scene_saved_sea(ctx):
+    from ...blender import states, world
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    seas = {"Shallow": ("TROPICAL", 12.0, True, "ROCK", 7), "Deep": ("NORTH_SEA", 40.0, False, "MUD", 1)}
+    kept = {}
+    for name, (kind, depth, cut, floor, shuffle) in seas.items():
+        s.live_update = False
+        s.background, s.sea.type = "SEA", kind
+        s.sea_depth, s.sea_cutaway, s.sea_floor = depth, cut, True
+        s.sea_floor_kind, s.sea_floor_shuffle = floor, shuffle
+        s.live_update = True
+        world.apply(scene, s)
+        states.save_shot(scene, name)
+        kept[name] = states.sea_data(s)
+    for name in seas:
+        told = states.apply_shot(scene, name)
+        now = states.sea_data(s)
+        off = [k for k in kept[name] if now[k] != kept[name][k]]
+        _check(not off, f"'{name}' did not bring back: {', '.join(off)}")
+        _check(not any("sea" in w for w in told), f"'{name}' says: {told}")
+    return "ocean type, depth, cut-away and ocean floor came back in both scenes"
 
 
 @line("scene.blur", "Background blur + sharp spot", "0.2.17", what="Blur on, a sharp spot on the trolley", order=1540)
