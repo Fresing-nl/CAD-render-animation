@@ -1,7 +1,7 @@
 # 0887 – Vans you put together (0887a – h, p)
 
 **Started by:** owner, 25 Dec 2026, his answer to 0836e1's six vans · **Sister of:** `tasks/0883-trucks-you-put-together.md` and `tasks/0884-trailers-you-put-together.md` (same frame, same page, same rules) · **Replaces:** round 2 of 0836e1
-**Order:** **b** and **p** now, side by side · **a** when `tasks/0883/TRUCK-API.md` is on `main` · **c, d** after his OK on b · **e, f, g** when a's note `tasks/0887/VAN-API.md` is on `main` · **h** last
+**Order:** **a, b** and **p** now, side by side (0883a's note `tasks/0883/TRUCK-API.md` came on `main` on 25 Dec) · **c, d** after his OK on b · **e, f, g** when a's note `tasks/0887/VAN-API.md` is on `main` · **h** last
 **Not:** pickups, SUVs, cars (0836e2, e3) · full-size buses and coaches · driving (0846, 0847)
 
 ## What the owner said
@@ -54,7 +54,7 @@
 | --- | --- | --- | --- | --- |
 | **p** | Which real vans there are: sizes, glass, uses | Opus · Medium | **now** | – |
 | **b** | The look, proven on two vans: large and small city | Opus · High | **now** | **pictures** |
-| **a** | The frame: a van from modules, and what fits | Opus · High | 0883a's note on `main` | – |
+| **a** | The frame: a van from modules, and what fits | Opus · High | **now** | – |
 | **c** | The look: medium, electric | Opus · High | his OK on b | pictures |
 | **d** | The look: large ten years older, old working van | Opus · High | his OK on b | pictures |
 | **e** | Chassis vans and what is built on them | Opus · Medium | a's note, his OK on b; p's table | pictures |
@@ -106,8 +106,8 @@
 
 # 0887a – The frame: a van from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for `tasks/0883/TRUCK-API.md` on `main` · **Starts from:** 0883a's and 0836e1's branches
-**Area:** `core/vehicles/vans.py`, new `van_frame.py`, by additions `truck_frame.py` / `truck_space.py`, tests, `tasks/0887/VAN-API.md` (early on `main`)
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`, then merge `claude/gracious-mccarthy-qlbccp` (0883a) and `claude/happy-planck-gw3q4g` (0836e1); queues when 0883a is on `main`
+**Area:** `core/vehicles/vans.py`, new `van_frame.py`, by additions `modular.py` (0884a adds to it at the same time: only at the end, merge its pushes), `truck_*.py` not at all, tests, `tasks/0887/VAN-API.md` (early on `main`)
 
 1. **Modules:** type and age · body (closed, half glazed, glazed all round, crew cab, chassis cab single / crew, platform) · wheelbase and overhang · roof (low, medium, high, extra high) · side doors (none, right, both) · rear (two doors, two with windows, 270°, tailgate) · front- or rear-wheel drive, twin rear wheels, four-wheel drive with a higher body · engine or battery · inside · on the roof · at the rear (step, tow bar, lift) · things. A van's length and height are steps as sold (p), not a free slider; a built-on body's are.
 2. **What fits:** which length goes with which height and wheelbase, per type; where the twin wheels are; what a raised roof does to racks and garages; what a tow bar or lift takes at the rear. A choice that does not fit is not offered, with its sentence.
