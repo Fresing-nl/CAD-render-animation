@@ -133,7 +133,8 @@ def face(S, m, near):
 
 
 FIRST = First(make, 2.755, -3.62, 1.84, wheel=(-2.06, -2.30), tail=(-3.20, -3.42), above=(1.68, 1.80), back=-1.68, door=(-1.625, -2.36), sill=(.33, 1.70), pane=(1.13, 1.60), glass=(.08, .62, 1.12, 1.56))
+SEAM = seam_of(FIRST, .90, 1.86, .58, .60, .77, .68, -1.50, .56, (.61, .50), .42, .07)
 # sizes: tasks/0887/REF-vans.md, type 1; empty weights are estimates
-MODULE = Van("city", "Small city van", lambda v: shape(FIRST, v), seam=seam_of(FIRST, .90, 1.86, .58, .60, .77, .68, -1.45, .56, (.61, .50), .42, .07), waist=lambda v: .95,
+MODULE = Van("city", "Small city van", lambda v: shape(FIRST, v, SEAM), seam=SEAM, waist=lambda v: .95,
              steps=(Step("l1", 2.755, 4.500), Step("l2", 2.970, 4.853)), roofs={"low": Roof(1.82, .10)}, forms={"closed": 7, "crew": 1.5, "glazed": 3}, rears=("doors", "glass", "gate", "wide"), drives=("front", "four"),
              tyre=(.326, .205, .2032), track=(.79, .79), rims=("cover", "steel"), gross={"front": 2.25, "four": 2.30}, kerb=1.46, seats=2, usual={"length": "l1"}, often=3, about="A small van for town, two lengths", close=False)

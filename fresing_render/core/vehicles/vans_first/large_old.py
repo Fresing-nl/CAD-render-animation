@@ -124,9 +124,10 @@ def face(S, m, near):
 
 
 FIRST = First(make, 3.45, -4.49, 2.53, wheel=(-1.36, -2.94), tail=(-3.94, -4.28), above=(2.13, 2.42), back=-1.40, door=(-1.292, -2.60), sill=(.38, 2.20), pane=(1.44, 2.05), glass=(.10, .72, 1.45, 2.06))
+SEAM = seam_of(FIRST, .97, 2.06, .62, .72, .89, .82, -1.45, .74, (.67, .50), cab=(-1.08, .09))
 ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew")
 # sizes: tasks/0887/REF-vans.md, type 4; empty weights are estimates
-MODULE = Van("large_old", "Large van, ten years older", lambda v: shape(FIRST, v), seam=seam_of(FIRST, .97, 2.06, .62, .72, .89, .82, -1.20, .74, (.67, .50)), waist=lambda v: 1.10,
+MODULE = Van("large_old", "Large van, ten years older", lambda v: shape(FIRST, v, SEAM), seam=SEAM, waist=lambda v: 1.10,
              steps=(Step("l1", 3.250, 5.245, ("low", "high"), (*ALL, *BARE), 5.30), Step("l2", 3.665, 5.910, ("low", "high", "extra_high"), (*ALL, *BARE), 5.90), Step("l3", 4.325, 6.940, ("high", "extra_high"), (*ALL, *BARE), 6.93), Step("l4", 4.325, 7.345, ("high", "extra_high"), ("closed",))),
              roofs={"low": Roof(2.435, .30), "high": Roof(2.715, .15), "extra_high": Roof(3.050, 0.0)}, forms={"closed": 8, "crew": 2, "half": 1, "glazed": 1, "chassis": 3, "chassis_crew": 1.5}, drives=("rear", "twin", "four"),
              tyre=(.345, .225, .2032), twin=(.350, .195, .2032), track=(.90, .90), rims=("steel", "cover"), gross={"rear": 3.5, "twin": 5.0, "four": 3.5}, kerb=2.00, usual={"length": "l2", "roof": "high", "rear_doors": "glass"}, often=2,

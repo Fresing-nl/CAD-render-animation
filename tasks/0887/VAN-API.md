@@ -45,6 +45,7 @@ Own zero: the front axle's middle at x = 0, the road at z = 0. It draws everythi
 | `rear_doors` | `doors` · `glass` · `wide` (270°) · `gate` |
 | `wall` | behind the seats: `solid` · `window` · `none` |
 | `doors` | which stand open: `closed` · `driver` · `slide` · `rear` · `work` |
+| `twin` | twin tyres at the rear: the wheel boxes reach further in (`boxes[1]`) |
 | `power` | `engine` · `battery` · `engine_rear` (no exhaust is drawn then: draw flap, slots and exhaust yourself) |
 
 **A chassis cab gets `wheelbase` = `rear` = 0 and no doors:** it ends at `seam.back`, one mesh for every length.

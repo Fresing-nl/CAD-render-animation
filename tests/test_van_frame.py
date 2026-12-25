@@ -66,7 +66,7 @@ def test_every_length_roof_and_build_fits_or_says_why(i):
     fits = 0
     for s, r, form in itertools.product(t.steps, t.roofs, t.forms):
         chassis = form in F.OPEN
-        sp = V.read(V.write({**van(i), "form": form, "length": s.id, **({} if chassis else {"roof": r}), "drive": "front" if form == "platform" else t.drives[0]}))
+        sp = V.read(V.write({**van(i), "form": form, "length": s.id, **({} if chassis else {"roof": r}), "drive": "front" if form == "platform" else t.drives[0], **({"body": "low"} if form == "platform" else {})}))
         if chassis:
             sp.pop("roof", None)
         got = V.problems(sp)
@@ -158,8 +158,8 @@ def test_a_rack_and_the_garage():
     assert refused(sp) == ""
     assert "must fit under 2.10 m" in V.why_not(sp, "on_roof", "rack")
     assert "must fit under" in V.why_not(sp, "roof", "medium")
-    sp, said = V.change_said(sp, on_roof=["rack"])
-    assert sp["under"] is None and "Must fit under" in said[0]
+    with pytest.raises(ValueError, match="must fit under 2.10 m"):           # a garage does not get higher
+        V.change_said(sp, on_roof=["rack"])
 
 
 def test_a_rack_leaves_the_beacon_its_place():
@@ -207,10 +207,11 @@ def test_a_chassis_has_a_body_and_no_inside():
 def test_a_body_s_length_is_free_within_the_wheelbase(body):
     b = F.module("body", body)
     for s in ("l3", "l4"):
-        sp = van("large", form="chassis", length=s, body=body)
+        form = "platform" if body == "low" else "chassis"
+        sp = van("large", form=form, length=s, body=body)
         l = lay(sp)
         assert b.length[0] <= l.bed <= b.length[1] and .69 <= -l.wb - l.end <= .55 * l.wb + .01
-        assert "rear axle" in refused(van("large", form="chassis", length="l4", body=body), body_length=b.length[0])
+        assert "rear axle" in refused(van("large", form=form, length="l4", body=body), body_length=b.length[0])
 
 
 def test_the_cab_is_one_mesh_for_every_length():
@@ -232,7 +233,7 @@ CASES = [(m.role, m.id) for r in ("thing", "body", "shape") for m in F.modules(r
 def where(role, i):
     m = F.module(role, i)
     if role == "body":
-        return van("large", form="chassis", body=i)
+        return van("large", form="platform" if i == "low" else "chassis", body=i)
     if role == "shape":
         return van("large", form="chassis", drive="twin") if i == "rails" else van("large", power="battery" if i == "battery" else "engine")
     base = van("large", form="chassis") if any(g == "-van" for g, _w in m.needs) else van("large", form="glazed", length="l4", wall="none") if m.where == "floor" else van("large")
@@ -275,7 +276,7 @@ EXTREMES = ({"design": "van_large", "length": "l5", "on_roof": ["rack", "ladder"
             {"design": "van_large_old", "length": "l3", "form": "glazed", "wall": "none", "floor": ["seats", "seats", "seats"], "drive": "twin"},
             {"design": "van_large", "form": "chassis_crew", "body": "tipper", "drive": "twin", "at_rear": ["lamps", "towbar"], "on_roof": ["beacon"]},
             {"design": "van_old", "length": "l2", "form": "crew", "roof": "high"}, {"design": "van_medium", "length": "l2", "roof": "high", "side_door": "both", "drive": "four"},
-            {"design": "van_electric", "length": "l2", "form": "glazed"}, {"design": "van_city", "length": "l2", "rear_doors": "glass"}, {"design": "van_medium", "length": "l2", "form": "platform", "body": "flat"})
+            {"design": "van_electric", "length": "l2", "form": "glazed"}, {"design": "van_city", "length": "l2", "rear_doors": "glass"}, {"design": "van_medium", "length": "l2", "form": "platform", "body": "low"})
 
 
 @pytest.mark.parametrize("kw", EXTREMES, ids=lambda kw: " ".join(str(v) for v in kw.values() if isinstance(v, str)))

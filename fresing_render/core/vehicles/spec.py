@@ -257,7 +257,8 @@ def designs_of(kind: str = "", offered: bool = True) -> list:
 
 def design_of(sp: dict) -> Optional[Design]:
     """The vehicle's design; None when this app does not know it."""
-    d = _DESIGNS.get(sp.get("design", ""))
+    i = sp.get("design", "")
+    d = _DESIGNS.get(i) if isinstance(i, str) else None
     return d if d is not None and d.kind == sp.get("kind") else None
 
 
@@ -501,7 +502,7 @@ def read(text: str) -> Optional[dict]:
     if not isinstance(d, dict) or not isinstance(d.get("kind"), str):
         return None
     out = {**DEFAULTS, "fmt": FORMAT, **d}
-    out["dirt"] = min(1.0, max(0.0, float(out["dirt"]))) if isinstance(out["dirt"], (int, float)) else DEFAULTS["dirt"]
+    out["dirt"] = float(min(1.0, max(0.0, out["dirt"]))) if isinstance(out["dirt"], (int, float)) else DEFAULTS["dirt"]
     k = get(out["kind"])
     if k is not None:
         out.setdefault("design", _usual(k.id))

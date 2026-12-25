@@ -8,13 +8,15 @@ Two things differ. A van's **length and height are steps as sold**, never a free
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
+from itertools import combinations, product
 from typing import Callable, Optional
 
-from . import kit, truck_frame as TF
-from .modular import Frame, Module, Shelf, joined, small
-from .spec import Design, Field, Number, Option, Several
+from . import kit, spec as SP, truck_frame as TF
+from .modular import Frame, Module, Shelf, first, joined, small
+from .spec import Design, Field, Number, Option, Several, entry
 from .truck_frame import Body, Mount, Shape                                        # noqa: F401 - the modules take them from here
 
 FORMS = (("closed", "Closed van"), ("crew", "Crew van"), ("half", "Half glazed"), ("glazed", "Glazed all round"),
@@ -69,6 +71,7 @@ class VanSeam:
     boxes: tuple = (.62, .50)           # from the middle to a wheel box: single tyres, twin tyres
     arch: float = .48                   # half a wheel box's length
     top: tuple = (0.0, 0.0, .70)        # the roof where things may stand: from x, to x, half its width
+    dip: float = 0.0                    # how much lower the roof lies there than its highest point (a short cab's roof still rises)
     mounts: dict = field(default_factory=dict)      # "bumper" -> Mount
 
 
@@ -130,7 +133,7 @@ FACTS = {
     "rear_doors": "doors, glass, wide, gate", "drive": "front, rear, twin, four", "power": "engine, battery, engine_rear", "door_from": "x where the side door's opening begins", "door_to": "… and ends",
     "bulkhead": "x of the wall behind the seats"}
 # what a van type always gets, without asking
-SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power")
+SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power", "twin")
 
 SHELF = Shelf(("van_base", "van_bodies", "van_fit", "van_people", "vans_new", "vans_first"), FACTS, once=("vans_first",))     # a van in ``vans_new`` replaces the first one
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
@@ -206,13 +209,13 @@ def _of_body(i: str) -> tuple:
 def form_of(sp: dict) -> str:
     t = van_of(sp)
     v = sp.get("form")
-    return v if v in t.forms else _fixed(t.id, False)[0][0].options[0].id
+    return v if isinstance(v, str) and v in t.forms else _fixed(t.id, False)[0][0].options[0].id
 
 
 def body_of(sp: dict) -> Optional[Body]:
     """The body on a chassis; None = none, or a van."""
     v = sp.get("body")
-    return None if form_of(sp) not in OPEN or v == "none" else module("body", v) or next(iter(modules("body")), None)
+    return None if form_of(sp) not in OPEN or isinstance(v, str) and v == "none" else module("body", v) or next(iter(modules("body")), None)
 
 
 def fields(sp: dict) -> tuple:
@@ -220,6 +223,21 @@ def fields(sp: dict) -> tuple:
     head, last = _fixed(sp["design"][len("van_"):], chassis)
     b = body_of(sp)
     return (*head, *(_of_body(b.id if b else "none") if chassis else ()), *last)
+
+
+@lru_cache(None)
+def _every() -> frozenset:
+    """Every choice any van has."""
+    return frozenset(f.id for t in modules("van") for chassis in (False, True) for q in _fixed(t.id, chassis) for f in q) | {"body"}
+
+
+def chosen_words(f, v) -> list:
+    """What was chosen here by hand, in words; nothing when it is as on a new one."""
+    if v is None or v == first(f) or not f.takes(v):
+        return []
+    if f.sort == "several":
+        return [f.option(entry(e)[0]).label for e in v]
+    return [f"{f.label}: {small(next(o.label for o in f.options if o.id == v))}" if f.sort == "one" else f"{f.label} {v:g} {f.unit}"]
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
@@ -259,22 +277,118 @@ class VanFrame(Frame):
             return 9.0 if x is None or y is None else len(set(x.gives) ^ set(y.gives))
         return 0.0
 
-    def _step(self, sp, bad, keep, fresh):
-        """As for every vehicle; a size as sold is a length and a roof, so both may change at once."""
-        got = super()._step(sp, bad, set(keep) - set(fresh), fresh)      # (in a list only what is new in it stays)
-        if got is not None or form_of(sp) in OPEN or {"length", "roof"} & set(keep):
-            return got
-        t = van_of(sp)
+    # ---- what gives way
+    def change(self, sp, choices) -> tuple:
+        """As for every vehicle; and what went because the other build does not have it is said."""
+        base = self.whole(sp) if SP._framed(sp) is self else sp                         # (a damaged text can be put right by any click)
+        try:
+            out, said = super().change(base, choices)
+        except ValueError as e:
+            if "has no choice '" in str(e):
+                raise ValueError("This van does not have that choice") from None
+            raise
+        if base is not sp:
+            from .van_space import unknown
+            said = [*(unknown(f, sp[f.id]) + "; it went" for f in self.fields(base) if f.id in sp and sp[f.id] is not None and not f.takes(sp[f.id]) and f.id not in choices), *said]
+        if SP._framed(out) is not self:
+            return out, said
+        now = {f.id for f in self.fields(out)}
+        out = {k: v for k, v in out.items() if k in now or k not in _every() and not k.startswith("body_")}
+        if SP._framed(sp) is self and (form_of(base) in OPEN) != (form_of(out) in OPEN):
+            lost = [w for f in self.fields(base) if f.id not in now for w in chosen_words(f, base.get(f.id))]
+            if lost:
+                build = small(dict(FORMS)[form_of(out)]) + (" van" if form_of(out) in ("half", "glazed") else "")
+                said = [*said, f"{lost[0]}{', ' if lost[1:] else ''}{', '.join(small(w) for w in lost[1:])}: gone, a {build} has no place for {'them' if len(lost) > 1 else 'it'}"]
+        return out, said
+
+    def whole(self, sp) -> dict:
+        """The van without what no van can have: a list that is a number, a thing the app does not have any more."""
+        out = dict(sp)
+        for f in self.fields(sp):
+            v = out.get(f.id)
+            if v is None or f.takes(v):
+                continue
+            ok = [e for e in v if f.takes([e])] if f.sort == "several" and isinstance(v, list) else []
+            out[f.id] = ok if ok and f.takes(ok) else first(f)
+        return out
+
+    def give_way(self, sp, keep, fresh=None) -> tuple:
+        """The fewest changes that make room. A van never becomes a chassis by itself, nor a chassis a van; a garage's height never gives way."""
+        bad = self.faults(sp)
+        if not bad:
+            return sp, []
+        keep, fresh = set(keep) | ({"under"} if sp.get("under") is not None else set()), fresh or {}
+        few = self._few(sp, bad, keep, fresh)
+        best = None
+        for more in (set(), {"form"}):
+            try:
+                t, said = super().give_way(sp, keep | more, fresh)
+            except ValueError:
+                continue
+            if (form_of(t) in OPEN) == (form_of(sp) in OPEN) and self._stays(t, fresh):
+                usual = any(q.startswith("The other choices are") for q in said)
+                best = (len(said) + 20 * usual, t, said)
+                break
+        if few is not None and (best is None or len(few[1]) < best[0]):
+            return few
+        if best is None:
+            raise ValueError(bad[0].text)
+        return best[1:]
+
+    def _stays(self, t, fresh) -> bool:
+        """Is what was just put into a list still there?"""
+        for n, new in fresh.items():
+            f = self.field(t, n)
+            have = [json.dumps(entry(e)) for e in t.get(n) or ()]
+            if f is None or any(e not in have for e in new):
+                return False
+        return True
+
+    def _few(self, sp, bad, keep, fresh):
+        """One, two or three of the van's own choices changed at once, the least important first; None = that does not do it."""
+        t, chassis = van_of(sp), form_of(sp) in OPEN
         now = next((s for s in t.steps if s.id == sp.get("length")), t.steps[0])
-        sizes = sorted(((s, r) for s in t.steps for r in s.roofs), key=lambda q: (abs(q[0].length - now.length), t.roofs[q[1]].high))
-        for c in bad[:3]:
-            if {"length", "roof"} <= set(c.fields):
-                for s, r in sizes:
-                    u = {**sp, "length": s.id, "roof": r}
-                    left = self.faults(u)
-                    if len(left) < len(bad) and all(x.text != c.text for x in left):
-                        return u, f"{step_label(s)[:6]} long with {small(dict(ROOFS)[r])} instead of {now.length:.2f} m with {small(dict(ROOFS).get(sp.get('roof'), 'its roof'))}: {small(c.text)}"
+        lever = {}
+        for n in ("drive", "power", "wall", "side_door", "rear_doors"):
+            f = self.field(sp, n)
+            if f is not None and n not in keep and len(f.options) > 1:
+                lever[n] = [{n: o.id} for o in f.options if o.id != sp.get(n)]
+        sizes = [{"length": s.id, **({} if chassis else {"roof": r})} for s in sorted(t.steps, key=lambda s: abs(s.length - now.length)) for r in (("",) if chassis else sorted(s.roofs, key=lambda r: t.roofs[r].high))]
+        sizes = [q for q in sizes if all(q[n] == sp.get(n) for n in q if n in keep) and any(q[n] != sp.get(n) for n in q)]
+        if sizes:
+            lever["size"] = sorted(sizes, key=lambda q: sum(q[n] != sp.get(n) for n in q))
+        if "form" not in keep:
+            lever["form"] = [{"form": n} for n in t.forms if n != sp.get("form") and (n in OPEN) == chassis]
+        for n in (1, 2, 3):
+            for names in combinations(lever, n):
+                for ways in product(*(lever[k] for k in names)):
+                    new = {k: v for w in ways for k, v in w.items()}
+                    u = {**sp, **new}
+                    if self.faults(u) or not self._stays(u, fresh):
+                        continue
+                    return u, [self._said(sp, u, w, bad) for w in ways]
         return None
+
+    def _said(self, sp, u, way, bad) -> str:
+        """The sentence for one choice that changed, with the reason that is about it."""
+        n = "form" if "form" in way else next((k for k in way if way[k] != sp.get(k)), next(iter(way)))
+        left = {c.text for c in self.faults({**sp, **way})}
+        why = next((c.text for c in bad if c.text not in left), None) or next((c.text for c in bad if n in c.fields), bad[0].text)
+        if sum(way[k] != sp.get(k) for k in way) > 1:                 # a length and a roof
+            q = [next(s for s in van_of(u).steps if s.id == v["length"]) if any(s.id == v.get("length") for s in van_of(u).steps) else None for v in (u, sp)]
+            return f"Length and roof: {q[0].length:.2f} m with a{'n' if u['roof'][0] in 'aeiou' else ''} {small(dict(ROOFS)[u['roof']])}" + (f" instead of {q[1].length:.2f} m" if q[1] else "") + f": {small(why)}"
+        f = self.field(sp, n)
+        label = {o.id: o.label for o in f.options}
+        return f"{f.label}: {small(label[way[n]])} instead of {small(label.get(sp.get(n), 'the one before'))}: {small(why)}"
+
+    def _ways(self, sp, name, why, keep, fresh) -> list:
+        ways = super()._ways(sp, name, why, keep, fresh)
+        if name == "form":
+            ways = [w for w in ways if (w[0] in OPEN) == (form_of(sp) in OPEN)]
+        return [w for w in ways if self._stays(self._with(sp, name, w[0]), {k: v for k, v in fresh.items()})]
+
+    def _step(self, sp, bad, keep, fresh):
+        return super()._step(sp, bad, set(keep) - set(fresh), fresh)      # (in a list only what is new in it stays: ``_ways``)
 
     def with_design(self, sp, design_id, chosen) -> dict:
         """Another type has other steps: the nearest length and the roof of the same name stay when they were chosen by hand."""
@@ -283,7 +397,8 @@ class VanFrame(Frame):
         if f is not None and "length" not in chosen and sp.get("length") not in (None, f.options[0].id):
             had = next((s.length for s in van_of(sp).steps if s.id == sp["length"]), None)
             if had is not None:
-                out["length"] = min(van_of(out).steps, key=lambda s: abs(s.length - had)).id
+                form = form_of(out)
+                out["length"] = min(van_of(out).steps, key=lambda s: (form not in s.forms, abs(s.length - had))).id
         return out
 
     def title(self, sp) -> str:
@@ -300,7 +415,7 @@ FRAME = VanFrame()
 
 
 def _clear():
-    for f in (_things, _fixed, _of_body):
+    for f in (_things, _fixed, _of_body, _every):
         f.cache_clear()
     FRAME.forget()
 

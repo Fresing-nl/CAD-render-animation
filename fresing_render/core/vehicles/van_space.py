@@ -24,6 +24,41 @@ def kg(t: float) -> str:
     return f"{round(t * 1000 / 5) * 5} kg"
 
 
+def full(x: float, unit: str = "m") -> str:
+    """What something needs, rounded up: a sentence never says 0.80 m do not fit into 0.80 m."""
+    return f"{math.ceil(x * 100 - 1e-4) / 100:.2f} {unit}"
+
+
+def spare(x: float, unit: str = "m") -> str:
+    """What there is, rounded down."""
+    return f"{max(0.0, math.floor(x * 100 + 1e-4) / 100):.2f} {unit}"
+
+
+def many_of(label: str) -> bool:
+    """Is this one thing or several, for the verb: "Shelves need", "Row of seats needs"."""
+    head = label.split(" of ")[0].split(" with ")[0].split(" on ")[0]
+    return head.endswith("s") and not head.endswith("ss")
+
+
+def does(label: str, one: str, several: str) -> str:
+    return f"{label} {several if many_of(label) else one}"
+
+
+def a(text: str) -> str:
+    return f"{'an' if text[:1].lower() in 'aeiou' else 'a'} {small(text)}"
+
+
+def unknown(f, v) -> str:
+    """Why this value of a saved text cannot be used, without showing it: it is code."""
+    if f.sort == "number":
+        return f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}" + (f", not {v:g}" if isinstance(v, (int, float)) and abs(v) < 1e6 else "")
+    if f.sort == "several" and isinstance(v, list) and any(isinstance(e, str) and f.option(e) is None or isinstance(e, list) and e and isinstance(e[0], str) and f.option(e[0]) is None for e in v):
+        return f"{f.label}: something is chosen here that this version of the app does not have"
+    if f.sort == "several" and isinstance(v, list) and len(v) > f.most:
+        return f"{f.label}: at most {f.most}"
+    return f"{f.label}: what is chosen here is not made" if f.sort == "one" else f"{f.label}: a size chosen here is not made"
+
+
 class Layout(TS.Layout):
     """One van worked out. (From the truck's: how a choice, a list and a size are read, the smallest room of a thing.)"""
     def __init__(self, sp: dict):
@@ -33,7 +68,7 @@ class Layout(TS.Layout):
         for f in fs:
             v = sp.get(f.id)
             if v is not None and not f.takes(v):
-                self.clash(f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {v}" if f.sort == "number" else f"{f.label}: this van does not have '{v}'", f.id)
+                self.clash(unknown(f, v), f.id)
         self.cab = self.van = F.van_of(sp)                            # (``cab``: whose ``usual`` things the lists start with)
         self.body = F.body_of(sp) or NONE
         self.form = F.form_of(sp)
@@ -60,11 +95,11 @@ class Layout(TS.Layout):
         s = self.step = next((q for q in t.steps if q.id == self.one("length")), t.steps[0])
         named = small(dict(F.FORMS)[self.form])
         if self.form not in s.forms:
-            self.clash(f"The {m2(s.length)} long one is not made as a {named}" if self.form != "half" and self.form != "glazed" else f"The {m2(s.length)} long one is not made {named}", "length", "form")
+            self.clash(f"The {m2(s.length)} long one is not made as {a(named)}" if self.form != "half" and self.form != "glazed" else f"The {m2(s.length)} long one is not made {named}", "length", "form")
         self.roof_id = self.one("roof") if not self.chassis else next(r for r, _l in F.ROOFS if r in t.roofs)
         self.roof = t.roofs[self.roof_id]
         if not self.chassis and self.roof_id not in s.roofs:
-            self.clash(f"The {m2(s.length)} long van with a wheelbase of {m2(s.wheelbase)} is not made with {small(dict(F.ROOFS)[self.roof_id])}", "roof", "length")
+            self.clash(f"The {m2(s.length)} long van with a wheelbase of {m2(s.wheelbase)} is not made with {a(dict(F.ROOFS)[self.roof_id])}", "roof", "length")
         self.wb = s.wheelbase
         self.up = t.raised.get(self.one("drive"), 0.0)                 # the body stands higher, the axles do not
         self.floor_up = 0.0 if self.chassis else t.floors.get(self.one("drive"), 0.0)
@@ -77,7 +112,7 @@ class Layout(TS.Layout):
         """What the type draws from. A chassis cab does not know its wheelbase: one mesh for every length."""
         t = self.van
         got = {"form": self.form, "wheelbase": 0.0, "rear": 0.0, "roof": self.roof_id, "high": self.roof.high, "floor_up": self.floor_up, "side_door": "none", "rear_doors": "none", "wall": "solid",
-               "doors": self.one("doors") or "closed", "power": self.one("power")}
+               "doors": self.one("doors") or "closed", "power": self.one("power"), "twin": self.twin and not self.chassis}
         if not self.chassis:
             got.update(wheelbase=self.wb, side_door=self.one("side_door"), rear_doors=self.one("rear_doors"), wall=self.one("wall"), rear=self.rear if rear is None else rear)
         return Values(t, {**{n: plain_number(x) for n, x in self.own("van", t).items()}, **got})
@@ -162,7 +197,7 @@ class Layout(TS.Layout):
 
     def too_high(self, t, v, high, name, k, chosen) -> None:
         if chosen:
-            self.clash(f"{t.label} is {m2(t.high(v))} high; under this roof {m2(high)} are free inside", name, "roof", "length", entry=(name, k))
+            self.clash(f"{does(t.label, 'is', 'are')} {full(t.high(v))} high; under this roof {spare(high)} are free inside", name, "roof", "length", entry=(name, k))
 
     def packed(self, name, items, free, chosen, where, more=()) -> list:
         """A place for each; what is usual and finds none is left out, what was chosen says so."""
@@ -172,7 +207,7 @@ class Layout(TS.Layout):
                 return at or []
             k, t, own, r = items.pop(bad)
             if chosen:
-                self.clash(f"{t.label} needs {m2(r)}; {where} {m2(room)} are free{'' if name == 'floor' else ' on the ' + name}", name, *more, "length", entry=(name, k))
+                self.clash(f"{does(t.label, 'needs', 'need')} {full(r)}; {where} {spare(room)} are free{'' if name == 'floor' else ' on the ' + name}", name, *more, "length", entry=(name, k))
 
     def grow(self, items, free, facts) -> None:
         """What may be larger grows into the room left."""
@@ -227,9 +262,9 @@ class Layout(TS.Layout):
             if hit is None:
                 if chosen:
                     if best <= 0:
-                        self.clash(f"{t.label} needs {m2(room)}; on the floor {m2(max(0.0, x - b))} are left", "floor", "length", entry=("floor", k))
+                        self.clash(f"{does(t.label, 'needs', 'need')} {full(room)}; on the floor {spare(x - b)} are left", "floor", "length", entry=("floor", k))
                     else:
-                        self.clash(f"{t.label} is {m2(wide)} wide; on the floor {m2(best)} are free across", "floor", "right", "left", "drive", "length", entry=("floor", k))
+                        self.clash(f"{does(t.label, 'is', 'are')} {full(wide)} wide; on the floor {spare(best)} are free across", "floor", "right", "left", "drive", "length", "roof", "form", entry=("floor", k))
                 continue
             self.puts.append(Put(t, "floor", k, dict(own), (round(hit[0], 4), round(hit[1], 4), self.floor), 1, room))
             x = hit[0] - room - BESIDE
@@ -247,14 +282,14 @@ class Layout(TS.Layout):
             return 2 if t.on else int(t.fills)
         for k in sorted(range(len(got)), key=turn):
             t, own = F.module("thing", got[k][0]), dict(got[k][1])
-            z, x0, x1 = self.roof.high + self.up, r0, r1
+            z, x0, x1 = self.roof.high + self.up - self.seam.dip, r0, r1
             if t.fills:
                 x0, x1 = self.left_free([r for _t, _on, qs in taken for r in qs], r0, r1)
             elif t.on:
                 carrier = next((p for p in self.puts if p.field == "on_roof" and t.on in p.thing.gives), None)
                 if carrier is None:
                     if chosen:
-                        self.clash(next((w for g, w in t.needs if g == t.on), f"{t.label} needs a roof rack"), "on_roof", entry=("on_roof", k))
+                        self.clash(next((w for g, w in t.needs if g == t.on), f"{does(t.label, 'needs', 'need')} a roof rack"), "on_roof", entry=("on_roof", k))
                     continue
                 z += carrier.thing.high(values(carrier.thing, carrier.own, self.facts(length=carrier.length)))
                 x0, x1 = carrier.at[0] + carrier.length / 2, carrier.at[0] - carrier.length / 2
@@ -266,7 +301,7 @@ class Layout(TS.Layout):
             hits = [o for o, on, qs in taken if bool(on) == bool(t.on) and any(r[0] < e[1] - 1e-3 and e[0] < r[1] - 1e-3 and r[2] < e[3] - 1e-6 and e[2] < r[3] - 1e-6 for e in qs for r in rects)]
             if out or hits:
                 if chosen and out:
-                    self.clash(f"{t.label}: on {'the rack' if t.on else 'this roof'} {m2(long)} by {m2(2 * half)} are free, that is not enough", "on_roof", "length", entry=("on_roof", k))
+                    self.clash(f"{t.label}: on {'the rack' if t.on else 'this roof'} {spare(long)} by {spare(2 * half)} are free, that is not enough", "on_roof", "length", entry=("on_roof", k))
                 for o in hits if chosen and not out else ():
                     self.clash(already(t, o), "on_roof", entry=("on_roof", k))
                 continue
@@ -276,8 +311,7 @@ class Layout(TS.Layout):
             self.puts.append(Put(t, "on_roof", k, own, (round(at, 4), 0.0, round(z, 4)), 1, long if t.fills else 0.0))
             self.top = max(self.top, z + t.high(v))
         if self.on_top > self.roof.load + 1e-6:
-            name = small(dict(F.ROOFS)[self.roof_id])
-            self.clash(f"On {'an' if name[0] in 'aeiou' else 'a'} {name} this van may carry {kg(self.roof.load) if self.roof.load else 'nothing'}, this weighs {kg(self.on_top)}", "on_roof", "roof")
+            self.clash(f"On {a(dict(F.ROOFS)[self.roof_id])} this van may carry {kg(self.roof.load) if self.roof.load else 'nothing'}, this weighs {kg(self.on_top)}", "on_roof", "roof")
 
     @staticmethod
     def left_free(rects, r0, r1) -> tuple:
@@ -306,7 +340,7 @@ class Layout(TS.Layout):
             L = max(l0, min(max(usual, low), top))
         self.bed, self.end = round(L, 4), round(x0 - L, 4)
         if not hi - 1e-6 <= self.end <= lo + 1e-6:
-            self.clash(f"A {small(b.label)} of {m2(L)} ends {m2(abs(-self.wb - self.end))} {'behind' if self.end < -self.wb else 'before'} the rear axle; at a wheelbase of {m2(self.wb)} it is "
+            self.clash(f"{a(b.label).capitalize()} of {m2(L)} ends {m2(abs(-self.wb - self.end))} {'behind' if self.end < -self.wb else 'before'} the rear axle; at a wheelbase of {m2(self.wb)} it is "
                        f"from {m2(t.behind[0])} to {m2(t.behind[1] * self.wb)} behind it", "body_length", "length", "body")
         self.said["body_length"] = self.bed
 
@@ -375,11 +409,11 @@ class Layout(TS.Layout):
         if load is None:
             load = max(0.0, math.floor(room / .05 + 1e-6) * .05)
             if room < least - 1e-6:
-                self.clash(f"Empty it weighs {own:.2f} t and may weigh {self.most:.1f} t: {max(0, room):.2f} t are left, a {small(self.body.label)} needs {least:.2f} t", *way)
+                self.clash(f"Empty it weighs {own:.2f} t and may weigh {self.most:g} t: {spare(room, "t")} are left, {a(self.body.label)} needs {full(least, "t")}", *way)
             elif room < 0:
-                self.clash(f"Empty it weighs {own:.2f} t already and may weigh {self.most:.1f} t", *way)
+                self.clash(f"Empty it weighs {own:.2f} t already and may weigh {self.most:g} t", *way)
         elif load > room + .01:
-            self.clash(f"With {load:g} t in it the van weighs {own + load:.2f} t; it may weigh {self.most:.1f} t", *way)
+            self.clash(f"With {load:g} t in it the van weighs {full(own + load, "t")}; it may weigh {self.most:g} t", *way)
         self.load = self.said["load"] = round(load, 2)
 
     def height(self) -> None:
@@ -387,7 +421,7 @@ class Layout(TS.Layout):
             self.top = max(self.top, self.floor + self.body.high(self.body_values()))
         most = self.num("under")
         if most is not None and self.top > most + 1e-6:
-            self.clash(f"It is {m2(self.top)} high and must fit under {m2(most)}", "under", "on_roof", "roof", "body_height", "body", "drive", "length")
+            self.clash(f"It is {full(self.top)} high and must fit under {m2(most)}", "on_roof", "roof", "body_height", "body", "drive", "length")
 
     # ------------------------------------------------------------------ answers
     @property
@@ -466,9 +500,9 @@ class Layout(TS.Layout):
         below = {"battery": "battery", "engine": "exhaust"}.get(self.one("power"))             # (an engine at the rear is the type's own)
         if below:
             out.append(P(shape[below], values(shape[below], {}, self.facts()), (0.0, 0.0, self.up), kind="under"))
-        if self.chassis:
+        if self.chassis and not (self.form == "platform" and self.body is not NONE):       # (a low body carries itself)
             r = shape["rails"]
-            out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4))), (self.seam.back, 0.0, self.floor), kind="under"))
+            out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4), tyre_r=self.tyre[0])), (self.seam.back, 0.0, self.floor), kind="under"))
         if self.body is not NONE:
             out.append(P(self.body, self.body_values(), (self.body_front, 0.0, self.floor), kind="body"))
         for p in self.puts:

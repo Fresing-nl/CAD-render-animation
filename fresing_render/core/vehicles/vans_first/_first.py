@@ -12,11 +12,13 @@ from functools import lru_cache
 
 import numpy as np
 
-from ..kit import FRONT, Model, Part, plate, vertex_normals
-from ..parts import back_line, seat, side_line
+from ..kit import FRONT, Model, Part, plate, rbox, vertex_normals
+from ..parts import back_line, side_line
 from ..van_frame import OPEN, Mount, VanSeam
+from ..van_people._seat import seats
 
 BELOW = ("REAR AXLE", "FRONT AXLE", "EXHAUST", "SILENCER")       # the frame's own (``van_base/below.py``)
+WHEEL_BOX = .24                                                  # how high the wheel boxes stand above the lowest load floor
 ROW, ROW_CAB = .90, .80                                          # metres a second row takes: in a van, on a chassis
 
 
@@ -109,7 +111,7 @@ def drawn(draw, level, split) -> Model:
     return draw({}, level, split)
 
 
-def shape(f: First, v) -> Model:
+def shape(f: First, v, seam) -> Model:
     m = drawn(f.draw, "near" if v.near else "light", v.split)
     m = replace(m, lamps=list(m.lamps), boxes=list(m.boxes), doors=dict(m.doors), skin=copy(m.skin))
     S = m.skin
@@ -121,16 +123,38 @@ def shape(f: First, v) -> Model:
         windows(f, v, m, S)
     if v.wall == "none":
         m.parts = [p for p in m.parts if p.name != "BULKHEAD"]
-    if v.form in ("crew", "chassis_crew"):
-        move_back(f, m, ROW if v.form == "crew" else ROW_CAB)
-        if v.near:
-            m.parts += [p.moved(t=(f.back + .02 - .32, y, f.sill[0] + .22)) for y in (-.5, 0, .5) for p in seat(w=.42, near=False)]
-    if chassis:
-        cab_only(f, v, m, S)
+    room = seam(v)
     if v.floor_up:
         m.parts = [p.moved(t=(0, 0, v.floor_up)) if p.name == "FLOOR" else p for p in m.parts]
+    if v.form == "chassis_crew":
+        second_row(f, v, m, ROW_CAB, f.sill[0] + .22)
+    if chassis:
+        cab_only(f, v, m, S)
     longer(f, v, m, S, chassis)
+    if v.form == "crew":                                                  # (after it is made longer: the wall stands where ``VanSeam.back`` says)
+        second_row(f, v, m, ROW, room.floor + v.floor_up)
+    if not chassis and v.near:
+        load_floor(f, v, m, room)
     return m
+
+
+def second_row(f, v, m, row, floor):
+    move_back(f, m, row)
+    if v.near:
+        m.parts += seats([f.back + .02 - .32], (-.5, 0, .5), floor, v.high - .14 - floor)
+
+
+def load_floor(f, v, m, room):
+    """The floor things stand on, and the wheel boxes."""
+    z, high, w, y = room.floor + v.floor_up, WHEEL_BOX - v.floor_up, room.half, room.boxes[1 if v.twin else 0]
+    c, d = -v.wheelbase + room.arch - .01, -v.wheelbase - room.arch + .01
+    for x0, x1, half in ((f.back, c, w), (c, d, y), (d, room.tail, w)):
+        m.parts.append(rbox("LOAD FLOOR", "grey", (x0 - x1, 2 * half, .02), ((x0 + x1) / 2, 0, z - .011), 0, 0))
+    y += .012
+    for s in (1, -1):
+        m.parts.append(rbox("WHEEL BOX", "grey", (c - d, .01, high), (-v.wheelbase, s * y, z + high / 2 - .02), 0, 0))
+        m.parts.append(rbox("WHEEL BOX", "grey", (c - d, w - y, .01), (-v.wheelbase, s * (w + y) / 2, z + high - .02), 0, 0))
+        m.parts += [rbox("WHEEL BOX", "grey", (.01, w - y, high), (x, s * (w + y) / 2, z + high / 2 - .02), 0, 0) for x in (c, d)]
 
 
 def move_back(f, m, row):
@@ -224,13 +248,15 @@ def longer(f, v, m, S, chassis):
 
 
 
-def seam_of(f: First, front, width, floor, frame, half, half_top, roof, roof_half, boxes, arch=.46, ceiling=.08):
-    """``seam(v)`` of a type drawn like this. ``frame`` = a chassis' upper edge; ``roof`` = x from where back the roof is flat."""
+def seam_of(f: First, front, width, floor, frame, half, half_top, roof, roof_half, boxes, arch=.46, ceiling=.08, cab=(0.0, 0.0)):
+    """``seam(v)`` of a type drawn like this. ``frame`` = a chassis' upper edge; ``roof`` = x from where back the roof is flat, ``cab`` = the same on
+    a chassis with a short cab, and how much lower the roof lies there."""
     def seam(v):
         chassis = v.form in OPEN
         back = f.back - .03 - {"crew": ROW, "chassis_crew": ROW_CAB}.get(v.form, 0)
         end = v.rear if not chassis else back - .20
         return VanSeam(front=front, width=width, back=round(back, 4), floor=frame - (.12 if v.form == "platform" else 0) if chassis else floor, half=half, half_top=half_top, tail=round(end + .13, 4),
-                       ceiling=ceiling, side=f.door, boxes=boxes, arch=arch, top=(roof, round(end + .30, 4) if not chassis else round(back + .05, 4), roof_half),
+                       ceiling=ceiling, side=f.door, boxes=boxes, arch=arch, top=(roof, round(end + .30, 4), roof_half) if not chassis else (cab[0] if v.form != "chassis_crew" else roof, round(back + .05, 4), roof_half),
+                       dip=cab[1] if v.form in ("chassis", "platform") else 0.0,
                        mounts={"bumper": Mount((front, 0.0, .55), (1.0, 0.0, 0.0), width / 2 - .1, .25)})
     return seam

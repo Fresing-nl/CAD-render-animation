@@ -35,11 +35,12 @@ def axle(v):
 
 
 def exhaust(v):
-    b, r, e = Bench(v), -v.wheelbase, v.rear
+    b, r = Bench(v), -v.wheelbase
     z = .33
-    b.rail("EXHAUST", "steel", [(-.6, -.35, z), (r * .6, -.38, z), (r * .85, -.44, z)] + ([(r - .55, -.55, z - .02), (max(e + .08, r - 1.1), -.60, z - .02)] if v.near else []), .028, 8)
+    end = r + .66                                                      # out at the right side, before the rear wheel: nothing of it is at the rear
+    b.rail("EXHAUST", "steel", [(-.6, -.35, z), (r * .6, -.38, z), (end + .25, -.42, z), (end, -.62, z - .02), (end, -.80, z - .03)], .028, 8)
     if v.near:
-        b.block("SILENCER", "steel", (.55, .26, .14), (r * .55, -.38, z), .06, 3)
+        b.block("SILENCER", "steel", (.55, .26, .14), (r * .5, -.38, z), .06, 3)
     return b.done()
 
 
@@ -52,10 +53,17 @@ def battery(v):
     return b.done()
 
 
-def light_rails(b, L):
+def tank(v):
+    """(length, middle) of the fuel tank between the cab and the rear wheel, on the left; None = no room for one."""
+    room = v.wheelbase + v.cab_back - max(v.tyre_r + .10, .64)             # (the spring reaches further than the tyre)
+    return (min(.75, room), -.06 - min(.75, room) / 2) if room > .30 else None
+
+
+def light_rails(b, v, L):
     for y in (.38, -.38):
         b.block("FRAME RAIL", "chassis", (L, .06, .15), (-L / 2, y, -.075), 0, 0)
-    b.block("FUEL TANK", "dark", (.75, .42, .26), (-.75, .60, -.24), 0, 0)
+    if tank(v):
+        b.block("FUEL TANK", "dark", (tank(v)[0], .42, .26), (tank(v)[1], .60, -.24), 0, 0)
     b.boxes = [((L, .90, .16), (-L / 2, 0, -.075))]
     return b.done()
 
@@ -64,13 +72,14 @@ def rails(v):
     b, L, h, y = Bench(v), v.length, .075, .38
     C = [(0, -h), (.06, -h), (.06, -h + .006), (.006, -h + .006), (.006, h - .006), (.06, h - .006), (.06, h), (0, h)]
     if not v.near:
-        return light_rails(b, L)
+        return light_rails(b, v, L)
     for s in (1, -1):
         b.add(bar("FRAME RAIL", "chassis", [(.35, s * y, -h), (-L + .03, s * y, -h)], [(-p, q) for p, q in C], [0, float(s), 0]))
     for x in np.linspace(-.3, -L + .25, max(2, round(L / .8))):
         b.add(tube("CROSS MEMBER", "chassis", [(float(x), -y, -h), (float(x), y, -h)], .03, 8 if v.near else 4))
     b.block("END BEAM", "chassis", (.05, 1.5, .12), (-L + .03, 0, -h), .01, 1)
-    b.block("FUEL TANK", "dark", (.75, .42, .26), (-.75, .60, -.24), .05, 2)
+    if tank(v):
+        b.block("FUEL TANK", "dark", (tank(v)[0], .42, .26), (tank(v)[1], .60, -.24), .05, 2)
     b.boxes = [((L, .90, .16), (-L / 2, 0, -h))]
     return b.done()
 
@@ -78,7 +87,7 @@ def rails(v):
 MODULES = (
     Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "twin"), close=False),
     Shape("axle", "Axle", axle, asks=("axle_z", "track", "driven", "steered", "twin"), close=False),
-    Shape("exhaust", "Exhaust", exhaust, asks=("wheelbase", "rear"), close=False),
+    Shape("exhaust", "Exhaust", exhaust, asks=("wheelbase",), close=False),
     Shape("battery", "Battery", battery, asks=("wheelbase",), close=False),
-    Shape("rails", "Frame", rails, asks=("length",), close=False),
+    Shape("rails", "Frame", rails, asks=("length", "wheelbase", "cab_back", "tyre_r"), close=False),
 )

@@ -16,18 +16,21 @@ from ..van_frame import Number, Thing
 from ...lamps import Lamp
 
 
+FOOT = .28                                   # shelves hang on the wall, clear of a wheel box
+
+
 def shelves(v):
     b, L, h, d = Bench(v), v.length, v.height or 1.10, v.depth or .35
     for x in (-.015, -L + .015):
-        b.block("RACK END", "alu", (.02, d, h), (x, -d / 2, h / 2), .004, 1, far=False)
+        b.block("RACK END", "alu", (.02, d, h - FOOT), (x, -d / 2, (h + FOOT) / 2), .004, 1)
     n = 4 if v.near else 2
     for k in range(n):
-        z = .05 + k * (h - .10) / max(1, n - 1)
+        z = FOOT + .02 + k * (h - FOOT - .05) / max(1, n - 1)
         b.block("RACK SHELF", "steel", (L - .05, d - .01, .02), (-L / 2, -d / 2, z), .003, 1)
         if v.near and k < n - 1:
             m = max(1, round(L / .30))
             for q in range(m):
-                b.block("DRAWER", "grey" if q % 3 else "alu", (L / m - .03, .012, .16), (-(q + .5) * (L - .05) / m - .025, -d + .008, z + .10), .004, 1)
+                b.block("DRAWER", "grey" if q % 3 else "alu", (L / m - .03, .012, .14), (-(q + .5) * (L - .05) / m - .025, -d + .008, z + .09), .004, 1)
     return b.done()
 
 
@@ -49,6 +52,7 @@ def rack(v):
         b.block("ROOF BAR", "alu", (.04, 2 * w - .04, .03), (float(x), 0, .115), .006, 1)
         if v.near:
             b.pair([rbox("RACK FOOT", "steel", (.05, .04, .20), (float(x), w - .05, .01), .006, 1)])
+    b.boxes = [((L - .1, 2 * w - .04, .03), (0, 0, .115))]
     return b.done()
 
 
@@ -58,12 +62,13 @@ def ladder(v):
         b.rail("LADDER", "alu", [(L / 2, y, .05), (-L / 2, y, .05)], .026, 6)
     for x in np.linspace(L / 2 - .15, -L / 2 + .15, max(3, round(L / .28)) if v.near else 3):
         b.rail("LADDER RUNG", "alu", [(float(x), .09, .05), (float(x), .49, .05)], .014, 5)
+    b.boxes = [((L, .45, .05), (0, .29, .05))]
     return b.done()
 
 
 def beacon(v):
     b, n = Bench(v), 20 if v.near else 8
-    b.add(revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)][::-1], n, "z").moved(t=(-.10, 0, 0)),
+    b.add(revolve("BEACON", "black", [(0, -.07), (.055, -.07), (.055, 0), (.075, 0), (.075, .035), (0, .035)][::-1], n, "z").moved(t=(-.10, 0, 0)),
           tagged(revolve("BEACON", "lens_amber", [(0, .15), (.05, .145), (.066, .12), (.07, .035)], n, "z").moved(t=(-.10, 0, 0)), "beacon", "lens" if v.near else "face"))
     if v.near:
         b.add(tagged(revolve("BEACON", "white_lamp", [(0, .11), (.022, .11), (.022, .04)], 10, "z").moved(t=(-.10, 0, 0)), "beacon", "source"))
@@ -72,9 +77,9 @@ def beacon(v):
 
 
 def step(v):
+    """In two halves: a tow ball has its place between them."""
     b = Bench(v)
-    b.block("REAR STEP", "black", (.20, 1.30, .05), (-.09, 0, .42), .015, 2)
-    b.pair([rbox("STEP ARM", "chassis", (.35, .05, .06), (.12, .45, .40), .008, 1)])
+    b.pair([rbox("REAR STEP", "black", (.18, .48, .05), (-.09, .41, .42), .015, 2), rbox("STEP ARM", "chassis", (.35, .05, .06), (.12, .62, .40), .008, 1)])
     return b.done()
 
 
@@ -89,9 +94,9 @@ def towbar(v):
 def lift(v):
     """A lift that folds under the floor."""
     b = Bench(v)
-    b.block("LIFT BOX", "chassis", (.55, 1.55, .13), (.30, 0, .33), .015, 2)
+    b.block("LIFT BOX", "chassis", (.42, .96, .13), (.27, 0, .33), .015, 2)
     b.block("LIFT PLATE", "alu", (.06, 1.50, .11), (-.02, 0, .34), .012, 1)
-    b.pair([rbox("LIFT ARM", "chassis", (.40, .06, .07), (.25, .68, .26), .01, 1)])
+    b.pair([rbox("LIFT ARM", "chassis", (.36, .06, .07), (.22, .42, .235), .01, 1)])
     return b.done()
 
 
@@ -114,7 +119,7 @@ def rear_lamps(v):
 VAN = ("van", "A chassis cab has lamps and a step of its body")
 MODULES = (
     Thing("shelves", "Shelves", shelves, weight=5, where="wall", room=lambda v: v.length or 1.0, grow="length", likes=2.4, deep=lambda v: v.depth or .35, high=lambda v: v.height or 1.10, most=3,
-          fields=(Number("length", "Length", .50, 4.0, .05), Number("height", "Height", .60, 2.00, .05), Number("depth", "Depth", .25, .50, .05)), mass=lambda v: .045 * (v.length or 1.0) * (v.height or 1.10), close=False),
+          fields=(Number("length", "Length", .50, 4.0, .05), Number("height", "Height", .80, 2.00, .05), Number("depth", "Depth", .25, .50, .05)), mass=lambda v: .045 * (v.length or 1.0) * (v.height or 1.10), close=False),
     Thing("pallet", "Pallet with cartons", pallet, weight=3, where="floor", room=lambda v: 1.20, wide=lambda v: .80, high=lambda v: .95, most=4, close=False),
     Thing("rack", "Roof rack", rack, weight=4, where="roof", mount="middle", fills=True, area=lambda v: ((-v.roof_half, v.roof_half, -v.length / 2, v.length / 2),), high=lambda v: .15, gives=("rack",), asks=("length", "roof_half"),
           mass=lambda v: .012 * v.length, close=False),
