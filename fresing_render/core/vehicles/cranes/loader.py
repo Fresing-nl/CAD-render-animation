@@ -7,11 +7,17 @@ import functools
 
 from . import _numbers as N
 from . import _shape
-from ..truck_frame import Crane, Field, Number, Option
+from .. import kit
+from ..truck_frame import BUDGET, Crane, Field, Number, Option
 
 
 def make(v):
-    return _shape.Work(v).make()
+    m = _shape.Work(v).make()
+    for lean in (1, 2) if v.close else ():
+        if kit.triangles(m.parts) <= BUDGET["crane"][0]:
+            break
+        m = _shape.Work(v, lean).make()
+    return m
 
 
 def room(v) -> float:

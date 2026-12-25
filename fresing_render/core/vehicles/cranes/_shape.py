@@ -92,7 +92,7 @@ def section(w, h, seg=2, near=True):
 
 class Work:
     """One crane while it is drawn."""
-    def __init__(self, v):
+    def __init__(self, v, lean=0):
         self.v, self.p, self.b = v, N.plan(v), Bench(v)
         self.S = self.p.S
         k = self.k = self.S.s
@@ -120,6 +120,9 @@ class Work:
             self.ahead = max(self.ahead, self.seat_w + SEAT / 2 + .01)
         self.sheave = .055 * k + .02                                   # the rope runs over this at the boom's end
         self.hung, self.jib_at = [], (0, 0)
+        # with much on it a crane leaves out its smallest things (1), then its broken edges (2), so that it need not be thinned
+        self.lean = lean
+        self.fine = v.close and lean < 2                               # not while the small jib is drawn: its edges and holes are too small to see
         self.zs = .02 + self.th + .24 * k                              # where the column begins to turn
 
     # -------------------------------------------------------------- simple pieces
@@ -130,7 +133,7 @@ class Work:
         self.b.out += [q for p in parts for q in (p if isinstance(p, list) else [p])]
 
     def bev(self, near=.005):
-        return near if self.v.close else 0.0
+        return near if self.fine else 0.0
 
     def flat(self, name, mat, P, w, t, holes=(), bevel=None):
         """A plate in the plane of a boom, its middle ``w`` to the side."""
@@ -150,8 +153,8 @@ class Work:
         v = self.v
         if not v.near:
             return []
-        out = [self.disc("PIN", "steel", x, z, r, -w, w, .006, v.pick(28, 8, 6))]
-        if v.close:
+        out = [self.disc("PIN", "steel", x, z, r, -w, w, .006, v.pick(28 if self.fine and not self.lean else 16, 8, 6))]
+        if v.close and not self.lean:
             for s in (1, -1):
                 out.append(rbox("PIN KEEPER", "galv", (r * 2.0, .008, r * .55), (x + r * .9, s * (w - .012), z), 0, 0))
                 out.append(self.disc("PIN BOLT", "steel", x + r * 1.65, z, r * .20, *sorted((s * (w - .012), s * (w + .004))), 0, 6))
@@ -193,7 +196,7 @@ class Work:
 
     def hose(self, pts, r=.012, mat="dark", spline=4, name="HOSE"):
         if self.v.near:
-            self.add(tube(name, mat, pts, r, self.v.pick(8, 4, 4), spline=self.v.pick(spline + 1, 1, 0)))
+            self.add(tube(name, mat, pts, r, self.v.pick(6 - self.lean, 4, 4), spline=self.v.pick(spline - self.lean, 1, 0)))
 
     def slack(self, a, b, more=1.25, side=(0, 0, -1.0)):
         """A hose's way from a to b that is ``more`` times as long as it need be: it hangs out to ``side``."""
@@ -252,7 +255,7 @@ class Work:
                 b(rbox("LEG TUBE", "body", (tw, L, th), (x, 0, zc), 0, 0))
             if v.near:                                                     # collars at both ends, where the beam comes out
                 for s in (1, -1):
-                    b(plate("LEG TUBE COLLAR", "body", ring(tw / 2 + .012, th / 2 + .012), SIDE, s * L / 2 - .05, s * L / 2, self.bev(.003), holes=(ring(tw / 2 - t, th / 2 - t),)).moved(t=(x, 0, zc)))
+                    b(plate("LEG TUBE COLLAR", "body", ring(tw / 2 + .012, th / 2 + .012), SIDE, s * L / 2 - .05, s * L / 2, 0.0 if self.lean else self.bev(.003), holes=(ring(tw / 2 - t, th / 2 - t),)).moved(t=(x, 0, zc)))
             far = 1 if x else -1                                           # the end no beam comes out of is shut, with a hole for the hand
             if v.near:
                 b(plate("LEG TUBE COVER", "body", ring(tw / 2 - t, th / 2 - t), SIDE, -.006, .006, holes=(circle(0, 0, .035 * k + .01, 24),) if v.close else ()).moved(t=(x, far * (L / 2 - .035), zc)))
@@ -526,7 +529,7 @@ class Work:
         ys = [(q - (1.5 if v.close else .5)) * .035 for q in range(4 if v.close else 2)]
         top = [(.22 * k, .315 * k), (L * .27, .330 * k), (L * .70, .270 * k), (L - .24 * k, .200 * k)]
         for w in ys:
-            self.add(on.on(tube("HOSE", "dark", [(x, w, z) for x, z in top], .012, v.pick(10, 5, 4))))
+            self.add(on.on(tube("HOSE", "dark", [(x, w, z) for x, z in top], .012, v.pick(8, 5, 4))))
         for x, z in ((L * .28, .33), (L * .50, .30), (L * .70, .27)) if v.close else ((L * .3, .327), (L * .68, .272)):
             self.add(on.on(rbox("HOSE CLAMP", "galv", (.045, ys[-1] - ys[0] + .07, .012), (x, 0, z * k + .016), .003, 1)))
         # our badge and the size on the web, on both sides
@@ -562,7 +565,7 @@ class Work:
             for p1, p2, s, nm in ((at(K), at(J), 1, "KNUCKLE LINK"), (at(Q), at(J), -1, "KNUCKLE LEVER")):       # one lies outside the other on their shared pin
                 D = math.dist(p1, p2)
                 ang = math.atan2(p2[1] - p1[1], p2[0] - p1[0])
-                P = outline((cs_of(hull((0, 0, r), (D, 0, r * .92))) - cs_of(circle(D / 2, D * .85, D * .85 - r * .55, 40)) - cs_of(circle(D / 2, -D * .85, D * .85 - r * .55, 40)))) if v.close else hull((0, 0, r), (D, 0, r * .92))
+                P = outline((cs_of(hull((0, 0, r), (D, 0, r * .92))) - cs_of(circle(D / 2, D * .85, D * .85 - r * .55, 40)) - cs_of(circle(D / 2, -D * .85, D * .85 - r * .55, 40)))) if self.fine else hull((0, 0, r), (D, 0, r * .92))
                 q = Lay(p1, ang)
                 thick = t * .5 - .001
                 move(a.on(*q.on(*self.two(nm, "chassis", P, link + s * (thick / 2 + .0005), thick))))
@@ -585,7 +588,7 @@ class Work:
         d = .055 * k + .012                                                # the heads stand this far apart when it is pushed in
         nose = self.nose(k)
         L0 = long - n * d - nose
-        seg = v.pick(3, 1, 1)
+        seg = (2 if self.lean else 3) if self.fine else 1
         put = lambda *ps: self.add([p.moved(t=(0, w0, 0)) for p in o.on(*ps)])      # noqa: E731
         wall = .010 + .003 * k
         size = [(bw * .895 ** q, bh * .900 ** q) for q in range(n + 1)]
@@ -625,7 +628,7 @@ class Work:
                     lo_w = max(abs(spot(i)[0]) for i in mine) + rc * 1.05
                     P = P + cs_of([(-w * .38, up(q)), (w * .38, up(q)), (lo_w, floor), (lo_w, hi), (-lo_w, hi), (-lo_w, floor)])
                 P = outline(P.offset(-.006, m3.JoinType.Round, 2, 8).offset(.006, m3.JoinType.Round, 2, 8).simplify(.001) if v.close else P)
-                holes = (move(section(size[q + 1][0] + .006, size[q + 1][1] + .006, 1), up(q + 1)),) if v.close and q < n else ()
+                holes = (move(section(size[q + 1][0] + .006, size[q + 1][1] + .006, 1), up(q + 1)),) if self.fine and not self.lean and q < n else ()
                 put(plate("BOOM HEAD", mat if q == 0 and not rams else "chassis", P, FRONT, heads[q] - th, heads[q], self.bev(.004), holes=holes))
                 if v.close:
                     put(*(rbox("HEAD PAD BOLT", "steel", (.016, .008, .016), (heads[q] - th / 2, s * (w / 2 + c + .002), up(q) + z), 0, 0) for s in (1, -1) for z in (.03 * k, -.03 * k)))
@@ -702,12 +705,12 @@ class Work:
         for q in range(2):
             w1 = w - .022 - q * .042
             rim = [(.03, w1 - .034), (r, w1 - .034), (r, w1 - .030), (r * .62, w1 - .028), (r * .62, w1 - .006), (r, w1 - .004), (r, w1), (.03, w1)] if v.close else [(.03, w1 - .034), (r, w1 - .034), (r, w1), (.03, w1)]
-            out.append(revolve("HOSE REEL", "chassis", rim, v.pick(40, 12, 8), "y", 30, closed=True).moved(t=(x, 0, .055 * k)))
+            out.append(revolve("HOSE REEL", "chassis", rim, v.pick(30, 12, 8), "y", 30, closed=True).moved(t=(x, 0, .055 * k)))
             if v.close:
                 out.append(revolve("HOSE", "dark", [(r * .6, w1 - .027), (r * .88, w1 - .027), (r * .88, w1 - .007), (r * .6, w1 - .007)], v.pick(40, 14, 8), "y", 30, closed=True).moved(t=(x, 0, .055 * k)))
             if v.close and q == 1:
-                P = circle(0, 0, r * .90, 40)
-                out.append(plate("HOSE REEL", "chassis", P, SIDE, w1 - .040, w1 - .034, .002, holes=[circle(r * .56 * math.cos(a), r * .56 * math.sin(a), r * .20, 20) for a in np.arange(6) * math.pi / 3]).moved(t=(x, 0, .055 * k)))
+                P = circle(0, 0, r * .90, 30)
+                out.append(plate("HOSE REEL", "chassis", P, SIDE, w1 - .040, w1 - .034, .002, holes=[circle(r * .56 * math.cos(a), r * .56 * math.sin(a), r * .20, 10) for a in np.arange(6) * math.pi / 3]).moved(t=(x, 0, .055 * k)))
                 out.append(revolve("REEL HUB", "chassis", [(0, w1 - .058), (r * .16, w1 - .058), (r * .22, w1 - .046), (r * .22, w1 - .036), (0, w1 - .036)], 24, "y", 30).moved(t=(x, 0, .055 * k)))
             z = .055 * k + r * .88
             end = heads[-1]
@@ -749,6 +752,7 @@ class Work:
 
     def jib(self, o, heads, tz):
         """The jib: a second, smaller knuckle at the boom's end, its own cylinder beside the boom, its own extensions."""
+        self.fine = False
         v, p, k = self.v, self.p, self.k * .46
         pin, ang, out = p.jib
         n = N.jib_long(self.S)
@@ -772,6 +776,7 @@ class Work:
         if v.near:
             self.add(j.on(self.disc("KNUCKLE HUB", "chassis", 0, 0, .10 * k, side + bw / 2 - .01, wj - half - .016, .003, v.pick(28, 12, 6))))
         self.jib_at = (len(ps) + i, len(ps) + len(self.arm))           # which pieces of the arm its box and extensions are
+        self.fine = v.close and self.lean < 2
         self.arm = ps + self.arm
         self.jib_side = side - bw / 2
         return j.p3(self.last.pin[0], side, jz)
@@ -815,7 +820,7 @@ class Work:
             y = E.w - max(out, E.half + .03) - q * .030
             end = (at[0], E.w - r, at[1] - .035 * q)
             P = [E.lay.p3(E.heads[-1][1], E.w - E.half - .014 - q * .022, E.pin[1] + .02), E.lay.p3(E.pin[0], y, E.pin[1]), (end[0], y, end[2]), end]
-            self.add(tube("TOOL HOSE", "dark", P, .010, v.pick(8, 5, 3), spline=v.pick(6, 3, 0)))
+            self.add(tube("TOOL HOSE", "dark", P, .010, v.pick(6, 5, 3), spline=v.pick(5, 3, 0)))
 
     def put(self, ps, at, a, spin=False):
         """Pieces that hang down from their origin, laid with that point ``at`` a place on the boom's end and down turned to ``a`` (0 = back along the

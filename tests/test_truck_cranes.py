@@ -127,6 +127,14 @@ def test_every_level_has_the_same_size_and_few_triangles():
             assert abs(lo - got[0][0]).max() < .16 and abs(hi - got[0][1]).max() < .16, own
 
 
+@pytest.mark.parametrize("size", ("l", "xl"))
+def test_with_everything_on_it_nothing_is_thinned(size):
+    """Close-up keeps to its triangles by drawing fewer small things: thinned afterwards its round plates looked like domes."""
+    for own in itertools.product(("none", "jib"), ("winch", "grab"), ("folded", "work")):
+        v = values(size=size, extensions=8, control="seat", **dict(zip(("jib", "tool", "pose"), own)))
+        assert kit.triangles(drawn(v, "close").parts) <= F.BUDGET["crane"][0], own
+
+
 def test_tools_ride_on_the_bed():
     """Folded for the road only the rotator hangs on the boom; the grab, fork or clamshell is there over the bed and at work."""
     for tool, name in (("grab", "GRAB CLAW"), ("fork", "FORK TINE"), ("clamshell", "GRAB SHELL")):
