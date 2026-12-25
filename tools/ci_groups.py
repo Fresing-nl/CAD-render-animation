@@ -36,6 +36,7 @@ branch touched a shared file):
 
 from __future__ import annotations
 
+import functools
 import glob
 import json
 import os
@@ -227,9 +228,25 @@ def _keys(path: str) -> set[str]:
     return {k for k in keys if len(k) >= 3}
 
 
+WORD = re.compile(r"[A-Za-z0-9_]+")
+
+
+@functools.lru_cache(maxsize=None)
+def _words(text: str) -> frozenset:
+    """Every word (letters, digits, _) of a text, worked out once per text."""
+    return frozenset(WORD.findall(text))
+
+
+def _may_name(text: str, key: str) -> bool:
+    """Task 0909: False when no rule of ``_names`` / ``_strict`` can find ``key`` in the text – each of them wants the
+    key standing by itself, so every word of it is a word of the text. Asked before the searches: a catch-up plan of a
+    few hundred files searched ~1,400 texts for each of them, minutes of the precheck; this answer costs nothing."""
+    return _words(key) <= _words(text)
+
+
 def _names(text: str, keys: set[str]) -> bool:
     """The text mentions one of the keys as a name of its own (task 0400: ``matrix_world`` no longer names world.py)."""
-    return any(re.search(rf"(?<![A-Za-z0-9_]){re.escape(k)}(?![A-Za-z0-9_])", text) for k in keys)
+    return any(_may_name(text, k) and re.search(rf"(?<![A-Za-z0-9_]){re.escape(k)}(?![A-Za-z0-9_])", text) for k in keys)
 
 
 def _strict(text: str, keys: set[str]) -> bool:
@@ -237,6 +254,8 @@ def _strict(text: str, keys: set[str]) -> bool:
     its file name (``measure.py``) or a quoted module name (``"measure"``, ``"blender.measure"`` – the real-app scripts'
     ``mod(...)``, ``importlib``)."""
     for k in keys:
+        if not _may_name(text, k):
+            continue
         e = re.escape(k)
         if "." in k:                                   # a file name key ("measure.py")
             if re.search(rf"(?<![A-Za-z0-9_]){e}(?![A-Za-z0-9_])", text):

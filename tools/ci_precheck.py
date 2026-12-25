@@ -68,17 +68,29 @@ Warnings (task 0400; in the run summary and as annotations, never a failure):
     branch's second or later "[full run]" (CLAUDE.md: one at the end, a second only after a red one);
   - a catch-up of a branch that does not hold the version claim;
   - the task holding the claim has had a green run for more than 20 min and main does not have it (any run, main too).
+
+Time (task 0909: on 25 Dec 2026 a train's precheck was cut off at its 10 minutes – working out a catch-up's tests and
+asking GitHub job page by job page): the log gets a line per part as soon as it is done, and at the end the number of
+questions to GitHub and the slowest. Every question has a time limit (CALL_LIMIT); the parts have budgets: DECIDE_LIMIT for
+the mode, COUNT_LIMIT for counting the slots – which only sizes a run, so what is not read by then is left out and said –,
+AFTER_LIMIT for the warnings. The checks run side by side, the pages of a run's jobs and the open runs too, and nothing
+is asked twice. A run on the merge path takes every job, so it does not count at all. Only the wait for a docs run that
+is still going (WAIT_LIMIT) can take longer: it saves a full run.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import concurrent.futures as futures
+import contextlib
 import glob
 import json
+import multiprocessing
 import os
 import re
 import subprocess
+import threading
 import time
 import sys
 
@@ -116,37 +128,142 @@ def git(*args, check: bool = False) -> str:
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def gh_api(path: str):
-    r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+CALL_LIMIT = 45                   # s: one question to GitHub (it gives up on its own side after ~10 s)
+DECIDE_LIMIT = 150                # s: all questions that decide the mode (without the wait for a docs run)
+COUNT_LIMIT = 45                  # s: counting the slots, all of it
+AFTER_LIMIT = 20                  # s: the questions behind the warnings
+AT_ONCE = 12                      # questions to GitHub at the same time
+
+
+def gh_api(path: str, limit: float | None = None):
+    limit = CALL_LIMIT if limit is None else limit
+    try:
+        r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=limit)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"gh api {path}: no answer in {limit:.0f} s") from None
     if r.returncode != 0:
         raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
     return json.loads(r.stdout)
 
 
+class Asker:
+    """Task 0909: the questions of one precheck to GitHub (called like ``gh_api``, from any thread): at most AT_ONCE at
+    the same time, none longer than CALL_LIMIT, none after the part's budget is used up (a RuntimeError, like an answer
+    that failed), none asked twice – an answer is kept until ``again``. ``part(seconds)``: the same questions and
+    answers with a budget of its own for the next part."""
+
+    def __init__(self, seconds: float, ask=None, _of: "Asker | None" = None):
+        self.until = time.monotonic() + seconds
+        self.ask = ask or (lambda path, limit: gh_api(path, limit))
+        self.calls: list = _of.calls if _of else []             # (seconds, path, answered)
+        self.kept: dict = _of.kept if _of else {}
+        self.gate = _of.gate if _of else threading.BoundedSemaphore(AT_ONCE)
+
+    def part(self, seconds: float) -> "Asker":
+        return Asker(seconds, self.ask, self)
+
+    def left(self) -> float:
+        return self.until - time.monotonic()
+
+    def again(self, waited: float = 0.0) -> None:
+        """Ask anew from here on (a run waited for); the wait itself is not taken off the budget."""
+        self.kept.clear()
+        self.until += waited
+
+    def __call__(self, path: str):
+        key = path.replace("&filter=latest", "")                # GitHub's default: the same answer
+        if key in self.kept:
+            return self.kept[key]
+        with self.gate:
+            left = self.left()
+            if left <= 0:
+                raise RuntimeError(f"gh api {path}: not asked, the time for it is used up")
+            t0, ok = time.monotonic(), False
+            try:
+                got = self.ask(path, min(CALL_LIMIT, left))
+                ok = True
+            finally:
+                self.calls.append((time.monotonic() - t0, path, ok))
+        self.kept[key] = got
+        return got
+
+
+def _left(api) -> float:
+    """Seconds an ``Asker`` still has; a plain function (the tests, other tools) has no limit."""
+    return api.left() if isinstance(api, Asker) else float("inf")
+
+
+class Clock:
+    """Task 0909: how long each part of the precheck took – a line in the log as soon as a part is done, so a precheck
+    that is cut off still says how far it came."""
+
+    def __init__(self):
+        self.t0 = time.monotonic()
+        self.rows: list = []                                    # (part, seconds)
+
+    def add(self, name: str, seconds: float) -> None:
+        self.rows.append((name, seconds))
+        print(f"time {time.monotonic() - self.t0:6.1f} s | {seconds:6.1f} s  {name}", flush=True)
+
+    @contextlib.contextmanager
+    def part(self, name: str):
+        t0 = time.monotonic()
+        try:
+            yield
+        finally:
+            self.add(name, time.monotonic() - t0)
+
+    def summary(self, calls: list) -> str:
+        big = [f"{n} {s:.0f}" for n, s in self.rows if s >= 1]
+        out = f"{time.monotonic() - self.t0:.0f} s ({', '.join(big) or 'every part under 1'})"
+        if calls:
+            bad = sum(not ok for _s, _p, ok in calls)
+            s, path, _ok = max(calls, key=lambda c: c[0])
+            out += (f"; {len(calls)} questions to GitHub, {sum(c[0] for c in calls):.0f} s of answers"
+                    + (f", {bad} without an answer" if bad else "")
+                    + f", the slowest {s:.1f} s ({path.replace(f'repos/{REPO}/', '').split('?')[0]})")
+        return out
+
+
 JOBS_PAGE = 50                    # jobs per page of the GitHub API (task 0583d: 100 gave HTTP 502)
+PAGES_AT_ONCE = 6                 # pages of one run asked side by side (task 0909)
 
 
 def run_jobs(api, run_id, latest: bool = False, repo: str | None = None) -> list:
     """Every job of a run, page by page (task 0583d: a full run has more than 100 jobs – the first page alone missed
     the verdict and the build). 50 a page: GitHub answered 100 a page of a ~125-job run with "502 Server Error"
-    every time (10 Dec 2026); a page that fails is asked twice more."""
-    out, page = [], 1
-    while True:
+    every time (10 Dec 2026); a page that fails is asked twice more. Task 0909: the first page says how many there are;
+    the others are asked side by side and read in their order, by the same rules as one after the other."""
+    def ask(page: int) -> dict:
         q = f"per_page={JOBS_PAGE}&page={page}" + ("&filter=latest" if latest else "")
         for tries in range(3):
             try:
-                data = api(f"repos/{repo or REPO}/actions/runs/{run_id}/jobs?{q}")
-                break
+                return api(f"repos/{repo or REPO}/actions/runs/{run_id}/jobs?{q}")
             except RuntimeError:
-                if tries == 2:
+                pause = 3 * (tries + 1)
+                if tries == 2 or _left(api) <= pause:
                     raise
-                time.sleep(3 * (tries + 1))
-        got = data.get("jobs") or []
-        out += got
-        total = data.get("total_count")
-        if len(got) < JOBS_PAGE or (total is not None and len(out) >= total) or page >= 40:
-            return out
-        page += 1
+                time.sleep(pause)
+
+    out, page, early, pool = [], 1, {}, None
+    try:
+        while True:
+            data = early.pop(page).result() if page in early else ask(page)
+            got = data.get("jobs") or []
+            out += got
+            total = data.get("total_count")
+            if len(got) < JOBS_PAGE or (total is not None and len(out) >= total) or page >= 40:
+                return out
+            if pool is None and isinstance(total, int):
+                last = min(40, -(-total // JOBS_PAGE))
+                if last > 2:                                    # one more page needs no threads
+                    pool = futures.ThreadPoolExecutor(PAGES_AT_ONCE)
+                    early = {p: pool.submit(ask, p) for p in range(2, last + 1)}
+            page += 1
+    finally:
+        if pool:
+            pool.shutdown(wait=False, cancel_futures=True)
 
 
 def vtuple(v: str) -> tuple:
@@ -542,6 +659,8 @@ def docs_basis(sha: str, cands: list[str], api=gh_api, sleep=time.sleep, wait: f
     while pending and waited < wait:
         sleep(WAIT_STEP)
         waited += WAIT_STEP
+        if isinstance(api, Asker):
+            api.again(WAIT_STEP)                       # task 0909: a new answer, and the wait is not the questions' time
         still = []
         for c, files in pending:
             state, why = proven_state(c, api)
@@ -642,12 +761,15 @@ def merge_tree(a: str, b: str) -> tuple[str, list[str]]:
     return out[0].strip(), ([ln for ln in out[1:] if ln.strip()] if r.returncode == 1 else [])
 
 
-def beyond_merge(tree: str, sha: str, version: str, keep_docs: bool = False) -> list[str]:
+def beyond_merge(tree: str, sha: str, version: str, keep_docs: bool = False, enough=None) -> list[str]:
     """The files in which commit sha differs from tree by more than documents, the version lines, version stamps set to
     ``version`` and the files the precheck checks itself ([] = only those). ``keep_docs``: documents are listed too
-    (the lane plan picks their checks)."""
+    (the lane plan picks their checks). ``enough(bad)`` (task 0909): stop looking when it is true – the caller knows its
+    answer."""
     bad = []
     for f in changed_files(tree, sha):
+        if enough and bad and enough(bad):
+            break
         if (is_doc_path(f) and not keep_docs) or f in PRECHECKED:
             continue
         if f in VERSION_FILES and only_version_line(git("diff", "-U0", tree, sha, "--", f)):
@@ -690,7 +812,12 @@ def catchup_decision(event: str, ref: str, sha: str, message: str | None = None,
                                          "with main (settled by hand)" if code else "git merge-tree failed"))
             continue
         # task 0792: the lists every task writes again may differ from git's merge – when they hold what both sides have
-        beyond = beyond_merge(tree, sha, version)
+        beyond = beyond_merge(tree, sha, version, enough=lambda b: sum(f not in shared_lists.BY_PATH for f in b) > 3)
+        code = [f for f in beyond if f not in shared_lists.BY_PATH]
+        if code:                        # task 0909: said before the lists are read (~2 s each time) – no list can mend it
+            notes.append(f"{c[:7]}: this push changes {', '.join(code[:3])}{' …' if len(code) > 3 else ''} beyond "
+                         "the merge of main")
+            continue
         lists = shared_lists.check_commits(ROOT, shared_lists.bases(ROOT, c, main), c, main, sha)
         lost = [x for v in lists.values() for x in v]
         if lost:
@@ -899,26 +1026,42 @@ def open_runs(api=gh_api, repos: list[str] | None = None) -> tuple[list[dict], s
     seen_note = ""
     if repos is None:
         repos, seen_note = _org_repos(api)
-    out = []
-    for repo in repos:
-        seen = set()
-        for status in ("in_progress", "queued"):
-            try:
-                runs = api(f"repos/{repo}/actions/runs?status={status}&per_page=100")["workflow_runs"]
-            except Exception:
-                continue
-            for r in runs or []:
+
+    def runs_with(repo: str, status: str) -> list:
+        return api(f"repos/{repo}/actions/runs?status={status}&per_page=100")["workflow_runs"] or []
+
+    pool = futures.ThreadPoolExecutor(AT_ONCE)               # task 0909: side by side, until the count's budget is used up
+    try:
+        lists = [(repo, pool.submit(runs_with, repo, status)) for repo in repos for status in ("in_progress", "queued")]
+        found, seen = [], set()
+        for repo, f in lists:
+            for r in _in_time(f, api) or []:
                 rid = str(r.get("id"))
-                if rid in seen:
-                    continue
-                seen.add(rid)
-                try:
-                    jobs = run_jobs(api, rid, latest=True, repo=repo)
-                except Exception:
-                    continue
-                out.append({"repo": repo, "id": rid, "branch": r.get("head_branch") or "", "event": r.get("event") or "",
-                            "jobs": jobs})
+                if (repo, rid) not in seen:
+                    seen.add((repo, rid))
+                    found.append((repo, rid, r, pool.submit(run_jobs, api, rid, True, repo)))
+        out = []
+        for repo, rid, r, f in found:
+            jobs = _in_time(f, api)
+            if jobs is None:
+                continue
+            out.append({"repo": repo, "id": rid, "branch": r.get("head_branch") or "", "event": r.get("event") or "",
+                        "jobs": jobs})
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    if _left(api) <= 0:
+        seen_note += (f"{'; ' if seen_note else ''}counting stopped after its {COUNT_LIMIT} s: {len(out)} of {len(found)} "
+                      "open runs read, sized with those")
     return out, seen_note
+
+
+def _in_time(f, api):
+    """A question's answer, or None when it failed or the budget ran out before it came."""
+    left = _left(api)
+    try:
+        return f.result(timeout=None if left == float("inf") else max(0.0, left))
+    except Exception:                                 # futures.TimeoutError too
+        return None
 
 
 def never_held(run: dict, claim: dict | None = None) -> bool:
@@ -1147,6 +1290,46 @@ def real_pack_wanted(mode: str, plan: dict | None, root: str = ROOT) -> bool:
     return mode == "full" or (mode in ("lane", "catchup") and bool(plan and plan.get("realpack")))
 
 
+def full_plan() -> dict:
+    import ci_layout
+    return ci_layout.plan()
+
+
+def _timed_part(name: str, args: tuple) -> tuple:
+    t0 = time.monotonic()
+    got = globals()[name](*args)
+    return got, time.monotonic() - t0
+
+
+class SideBySide:
+    """Task 0909: the checks that only read the checkout, each in a process of its own (they are pure calculation:
+    ~40 s one after the other, ~15 s side by side on four cores). ``result(name)`` gives what the function gives, or
+    raises what it raised. Without ``fork`` (Windows) or with one core they run one after the other, when asked."""
+
+    def __init__(self, parts: dict, clock: Clock, wide: bool):
+        self.parts, self.clock, self.jobs, self.pool = parts, clock, {}, None
+        if wide and "fork" in multiprocessing.get_all_start_methods() and (os.cpu_count() or 1) > 1:
+            self.pool = futures.ProcessPoolExecutor(min(len(parts), os.cpu_count() or 1),
+                                                    mp_context=multiprocessing.get_context("fork"))
+            sys.stdout.flush()
+            self.jobs = {n: self.pool.submit(_timed_part, n, a) for n, a in parts.items()}
+
+    def result(self, name: str):
+        if name in self.jobs:
+            try:
+                got, secs = self.jobs[name].result()
+            except futures.process.BrokenProcessPool:           # a process that died: do it here
+                got, secs = _timed_part(name, self.parts[name])
+        else:
+            got, secs = _timed_part(name, self.parts[name])
+        self.clock.add(name, secs)
+        return got
+
+    def close(self) -> None:
+        if self.pool:
+            self.pool.shutdown(wait=False, cancel_futures=True)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--github", action="store_true", help="in the workflow: decide the mode, write $GITHUB_OUTPUT")
@@ -1160,47 +1343,63 @@ def main(argv=None) -> int:
     ref = args.ref or ("refs/heads/" + git("rev-parse", "--abbrev-ref", "HEAD"))
     on_main = ref == "refs/heads/main"
 
+    clock = Clock()
     problems, notes = [], []
-    try:
-        rels = list_releases()
-        released = released_versions(rels=rels)
-        problems += check_release_kinds(rels)
-        problems += check_pin(rels)
-    except RuntimeError as exc:
-        released = set()
-        notes.append(f"could not list the releases ({exc}); version compared with main only")
-        problems += check_pin(None)
+    version = init_version(read(INIT))
     main_v = version_at("origin/main")
     base = git("merge-base", sha, "origin/main") if not on_main else sha
-    p, n = check_versions(init_version(read(INIT)), manifest_version(read(MANIFEST)),
-                          changelog_versions(read("CHANGELOG.md")), on_main=on_main, main_v=main_v,
-                          base_v=version_at(base) if base else main_v, released=released)
-    problems += p
-    notes += n
-    problems += check_counts(f"{sha}^" if on_main else base)
-    problems += check_groups()
-    problems += check_functions()
-    problems += check_compat()
-    version = init_version(read(INIT))
-    p, n = check_tour_versions(version, raised=on_main or version != (version_at(base) if base else main_v))
-    problems += p
-    notes += n
-    problems += check_tasks(read("TASKS.md"))
-    p, n = check_next(on_main or version != (version_at(base) if base else main_v))
-    problems += p
-    notes += n
+    base_v = version_at(base) if base else main_v
+    raised = on_main or version != base_v
+    # The order of the list is the order on the runner's four cores: the longest first. Forked before any thread starts.
+    parts = SideBySide({"check_functions": (), "check_next": (raised,), "check_groups": (), "full_plan": (),
+                        "check_counts": (f"{sha}^" if on_main else base,)}, clock, wide=args.github)
+    try:
+        gh = Asker(CALL_LIMIT)
+        rels, released = None, set()
+        with clock.part("releases"):
+            try:
+                rels = list_releases(gh)
+                released = released_versions(rels=rels)
+                problems += check_release_kinds(rels)
+                problems += check_pin(rels, api=gh)
+            except (RuntimeError, ValueError) as exc:
+                released = set()
+                notes.append(f"could not list the releases ({exc}); version compared with main only")
+                problems += check_pin(None)
+        p, n = check_versions(version, manifest_version(read(MANIFEST)),
+                              changelog_versions(read("CHANGELOG.md")), on_main=on_main, main_v=main_v,
+                              base_v=base_v, released=released)
+        problems += p
+        notes += n
+        problems += parts.result("check_counts")
+        problems += parts.result("check_groups")
+        problems += parts.result("check_functions")
+        with clock.part("compat, tour versions, task list"):
+            problems += check_compat()
+            p, n = check_tour_versions(version, raised=raised)
+            problems += p
+            notes += n
+            problems += check_tasks(read("TASKS.md"))
+        p, n = parts.result("check_next")
+        problems += p
+        notes += n
 
-    import ci_groups
-    import ci_layout
-    full_plan = ci_layout.plan() if not problems else {"pytest": [], "realapp": [], "demo": [], "windows": [], "jobs": []}
-    pytest_m, real_m, demo_m = full_plan["pytest"], full_plan["realapp"], full_plan["demo"]
-    win_m, build, jobs_m = full_plan["windows"], True, full_plan["jobs"]
+        import ci_groups
+        import ci_layout
+        full_p = parts.result("full_plan") if not problems else {"pytest": [], "realapp": [], "demo": [], "windows": [],
+                                                                 "jobs": []}
+    finally:
+        parts.close()
+    pytest_m, real_m, demo_m = full_p["pytest"], full_p["realapp"], full_p["demo"]
+    win_m, build, jobs_m = full_p["windows"], True, full_p["jobs"]
     mode, art_run, why, plan = ("failed" if problems else "full"), args.run, "checks only", None
     if args.github and not problems:
-        try:
-            mode, art_run, why, plan = decide_plan(args.event, ref, sha, args.before, args.run)
-        except Exception as exc:                      # task 0466 review: GitHub's answers failing never fail a run
-            mode, art_run, why, plan = "full", args.run, f"could not ask GitHub ({str(exc)[:160]}): everything", None
+        with clock.part("mode"):
+            try:
+                mode, art_run, why, plan = decide_plan(args.event, ref, sha, args.before, args.run,
+                                                       api=gh.part(DECIDE_LIMIT))
+            except Exception as exc:                  # task 0466 review: GitHub's answers failing never fail a run
+                mode, art_run, why, plan = "full", args.run, f"could not ask GitHub ({str(exc)[:160]}): everything", None
     if plan:
         pytest_m, real_m, demo_m, win_m, build = plan["pytest"], plan["realapp"], plan["demo"], plan["windows"], plan["build"]
         jobs_m = plan.get("jobs", [])
@@ -1222,11 +1421,14 @@ def main(argv=None) -> int:
         except Exception as exc:                      # never fail a run over the claim file
             notes.append(f"could not read the version claim ({exc})")
         merge, merge_why = on_merge_path(args.event, ref, mode, claim)
-        try:                                          # task 0653: measured at every run, never stored
-            census = job_census(args.run, claim=claim)
-        except Exception as exc:
-            census = {"running": 0, "waiting": 0, "waiting_long": 0, "held": 0, "busy": 0, "ceiling": None, "seen": ""}
-            notes.append(f"could not count GitHub's jobs ({str(exc)[:120]})")
+        census = {"running": 0, "waiting": 0, "waiting_long": 0, "held": 0, "busy": 0, "ceiling": None, "seen": ""}
+        count = not merge and mode in ("full", "lane", "catchup")     # task 0909: only a run whose width depends on it
+        if count:
+            with clock.part("jobs at once"):
+                try:                                  # task 0653: measured at every such run, never stored
+                    census = job_census(args.run, gh.part(COUNT_LIMIT), claim=claim)
+                except Exception as exc:
+                    notes.append(f"could not count GitHub's jobs ({str(exc)[:120]})")
         busy, slots = census["busy"], slots_seen(census["ceiling"])
         width = share(merge, claim, busy, n_jobs, slots)
         if mode in ("full", "lane", "catchup"):
@@ -1234,7 +1436,10 @@ def main(argv=None) -> int:
                                       "windows": len(win_m)})
             merge_why += (f": {width} jobs at once ({busy} slots busy in other runs, {slots} in all)" if width else
                           f": all {n_jobs} jobs at once" + ("" if merge else f" ({busy} slots busy in other runs)"))
-        jobs_line = width_line(census, width if mode in ("full", "lane", "catchup") else 0, n_jobs)
+        if count:
+            jobs_line = width_line(census, width, n_jobs)
+        elif mode in ("full", "lane", "catchup"):
+            jobs_line = f"not counted – the merge path takes every job. This run: {n_jobs} jobs at once."
         if census["seen"]:
             jobs_line += f" Counted: {census['seen']}."
         if census["ceiling"]:
@@ -1242,18 +1447,20 @@ def main(argv=None) -> int:
         if mode == "catchup" and not merge:
             warns.append("a catch-up of a branch that does not hold the version claim: take it first "
                          "(`python3 tools/ci_status.py --claim`), then merge main – this run waits like work in progress")
-        try:
-            warns += full_run_warnings(args.event, ref, sha)
-        except Exception as exc:
-            notes.append(f"could not check for a second [full run] ({exc})")
-        try:
-            import ci_status
-            from datetime import datetime, timezone
-            q = ci_status.claim_quiet(claim, datetime.now(timezone.utc), gh_api)
-            if q:
-                warns.append(q)
-        except Exception as exc:
-            notes.append(f"could not check the claim's branch ({exc})")
+        after = gh.part(AFTER_LIMIT)
+        with clock.part("warnings"):
+            try:
+                warns += full_run_warnings(args.event, ref, sha, api=after)
+            except Exception as exc:
+                notes.append(f"could not check for a second [full run] ({exc})")
+            try:
+                import ci_status
+                from datetime import datetime, timezone
+                q = ci_status.claim_quiet(claim, datetime.now(timezone.utc), after)
+                if q:
+                    warns.append(q)
+            except Exception as exc:
+                notes.append(f"could not check the claim's branch ({exc})")
     par = par or {"pytest": max(1, len(pytest_m)), "demo": max(1, len(demo_m)), "realapp": max(1, len(real_m)),
                   "windows": max(1, len(win_m))}
 
@@ -1265,9 +1472,10 @@ def main(argv=None) -> int:
             out += [f"- **Width:** {merge_why} (task 0400: the merge path first)"]
         if jobs_line:
             out += [f"- **Jobs at once:** {jobs_line}"]
+        out += [f"- **Time:** {clock.summary(gh.calls)}"]
         out += [""]
         if mode == "full":
-            s_ = ci_layout.summary(full_plan)
+            s_ = ci_layout.summary(full_p)
             out += [f"- {s_['jobs']} jobs, planned ~{s_['wall']} min (longest: {s_['longest']}); tools/ci_layout.py"]
             out += [f"- job {j['name']}: ~{j['minutes']:.1f} min" for j in sorted(jobs_m, key=lambda j: -j["minutes"])]
         if mode in ("full", "lane", "catchup"):
