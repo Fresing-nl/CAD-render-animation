@@ -73,11 +73,12 @@ def boards(v):
 
 
 low = ("frame_z",)
+OWN = (("-own_tail", "This body carries its own lamps, bumper and coupling at the rear"),)
 MODULES = (
-    Thing("lamps", "Lamps, flat", lights("long"), weight=6, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .13),
-    Thing("lamps_round", "Lamps, round", lights("round"), weight=1, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .08),
-    Thing("underrun", "Underrun bar", underrun, weight=5, where="rear", asks=low, slots=("low",), mass=.05, needs=(("rigid", "A tractor's rear stays free for the trailer"),)),
-    Thing("drawbar", "Drawbar coupling", drawbar, weight=2, where="rear", asks=low, slots=("middle",), gives=("drawbar",), room=lambda v: .26, mass=.15, needs=(("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"),)),
+    Thing("lamps", "Lamps, flat", lights("long"), weight=6, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .13, needs=OWN),
+    Thing("lamps_round", "Lamps, round", lights("round"), weight=1, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .08, needs=OWN),
+    Thing("underrun", "Underrun bar", underrun, weight=5, where="rear", asks=low, slots=("low",), mass=.05, needs=(*OWN, ("rigid", "A tractor's rear stays free for the trailer"),)),
+    Thing("drawbar", "Drawbar coupling", drawbar, weight=2, where="rear", asks=low, slots=("middle",), gives=("drawbar",), room=lambda v: .26, mass=.15, needs=(*OWN, ("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"),)),
     Thing("tail_lift", "Tail lift", lift, weight=2, where="rear", asks=low, slots=("floor", "low"), room=lambda v: .20, mass=1.0, needs=(("floor", "A tail lift needs a loading floor at the rear"),)),
     Thing("boards_rear", "Marker boards", boards, weight=0, where="rear", slots=("boards",), gives=("marks",), room=lambda v: .15),
 )

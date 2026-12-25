@@ -213,7 +213,7 @@ def outline(car: Car, way: str, pitch: float) -> tuple:
     a, b, e = car.under
     f0, f1 = car.axle, car.axle + car.base
     up = [(u * L - mid, z) for u, z in car.line]
-    lo = [(-mid, car.line[0][1]), (-mid + .02, a + .03), (max(.05, f0 - .42) - mid, a), (f0 + .40 - mid, b), (f1 - .40 - mid, b), (min(L - .05, f1 + .42) - mid, e), (L - .02 - mid, e + .05), (L - mid, car.line[-1][1])]
+    lo = [(-mid, car.line[0][1]), (-mid + .02, a), (f0 - mid, b), (f1 - mid, b), (L - .02 - mid, e), (L - mid, car.line[-1][1])]        # (as the planner has it)
     if way != "forwards":
         up, lo = [(-u, z) for u, z in up[::-1]], [(-u, z) for u, z in lo[::-1]]
     U, W = np.array(up, float), np.array(lo, float)
