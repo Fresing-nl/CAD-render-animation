@@ -238,6 +238,11 @@ def material(key: str):
         b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
         got = _surface(b, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
         m.diffuse_color = (.8, .8, .8, 1)
+    elif key == "tarp":                                          # a curtain: the paint's colours on coated cloth
+        g = _grouped(b, _paint_group())
+        b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
+        got = _surface(b, g.outputs["Color"], .46, 0.0, .12, 1.0, normal=_grain(b, 9.0, .05, .004, 3.0))
+        m.diffuse_color = (.8, .8, .8, 1)
     elif key == "plate":
         got = _surface(b, _plate(b), .32, 0.0, .3, .35)
         m.diffuse_color = (.8, .8, .78, 1)

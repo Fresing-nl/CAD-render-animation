@@ -16,3 +16,8 @@ PLAIN = {
 GLASS = {"glass": (.52, .58, .55), "clear": (.96, .97, .98), "smoke": (.10, .11, .12), "pane": (.88, .92, .90)}
 SPECIAL = ("body", "plate", "rubber", "mirror", *GLASS)
 KEYS = (*SPECIAL, *PLAIN)
+# added at the end (0836d1): a kept shape names its materials by their number in KEYS
+LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
+         "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
+PLAIN.update(LATER)
+KEYS = (*KEYS, *LATER, "tarp")

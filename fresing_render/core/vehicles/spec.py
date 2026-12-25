@@ -79,6 +79,7 @@ class Size:
     width: float
     height: float
     conditioned: bool = False           # a refrigerated body may be 2.60 m wide
+    special: bool = False               # for loads that cannot be divided: on the road with a permit, wider or longer than Directive 96/53/EC allows
 
     @property
     def length(self) -> float:
@@ -119,6 +120,7 @@ class Design:
     only: dict = field(default_factory=dict)    # {"cab": ("day", "sleeper")}: the choices it is made with, the first = what a new one has
     rules: tuple = ()                   # what does not go together in this design
     colour: str = "RAL 9010"            # one that suits it: its picture, the choice sheet
+    about: str = ""                     # one line on what it is, for who chooses
     zones: Optional[Callable] = None    # these four: None = as its kind says
     waist: Optional[Callable] = None
     couplings: Optional[Callable] = None
@@ -256,6 +258,8 @@ def legal(sp: dict) -> list:
     if k is None or d is None or k.group == "machine":
         return []
     out, s, hitch = [], d.size(sp), trait(sp, "hitch")
+    if s.special:
+        return []
 
     def over(what, have, most):
         if have > most + 1e-4:
@@ -274,6 +278,8 @@ def legal(sp: dict) -> list:
             out.append(f"The {get(td.kind).title.lower()} does not fit this vehicle's coupling")
         else:
             rear = eye[0] - at[0] + td.size(t).rear
+            if td.size(t).special:
+                return out
             over("Too long with its trailer", s.front - min(rear, s.rear), LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
             out += legal(t)
     return out

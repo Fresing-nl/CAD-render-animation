@@ -177,8 +177,8 @@ class Part:
 
 @dataclass
 class Door:
-    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"slide"``) and how far (degrees, or metres
-    along x, y, z)."""
+    """What opens: the hinge's place, how (``"z"`` = turns about an upright hinge, ``"y"`` = tips about one across, ``"slide"``) and how far
+    (degrees, or metres along x, y, z)."""
     pivot: tuple
     how: str
     far: object
@@ -201,11 +201,12 @@ class Axle:
 class Model:
     """One vehicle's shape at one level: what a kind's ``make`` gives."""
     parts: list
-    skin: object = None                                     # the smooth surface (stickers and the far shape are laid on it)
+    skin: object = None                                     # the smooth surface (stickers and the far shape are laid on it); None = flat bodies: ``boxes``
     lamps: list = field(default_factory=list)               # core.lamps.Lamp
     axles: list = field(default_factory=list)
     doors: dict = field(default_factory=dict)               # node -> Door
     boxes: list = field(default_factory=list)               # (size, middle) of the far shape's boxes
+    far: list = field(default_factory=list)                 # parts of few triangles the far shape has too (a tank)
     logo: list = field(default_factory=list)                # (side +1 / -1, x, z, width, height, y or None = on the skin)
     steer: tuple = ()                                       # the steering wheel: middle, axis
     warp: object = None                                     # points of the skin -> where they are after a stretch
