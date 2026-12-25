@@ -245,6 +245,36 @@ After that round I looked at the mended cabs myself; no second outsider did.
 5. **Into the frame:** merge 0883e's branch (`claude/nice-davinci-nob6wi`, holds 0883a); both cabs as `MODULE = Cab(…)` by `TRUCK-API.md`, on e's chassis; steered wheels checked against bumper and steps. `CAB-WAY.md` gets what was learned on edges and on Traffic: c and d work by it.
 6. `[full run]` green → report, the page brought up to date in `tasks/0883_page/b/`, queue when 0883a and 0883e are on `main`. **No second OK needed;** what he still finds goes into 0903b.
 
+## Report 0883b, part 2 (25 Dec 2026)
+
+**Page:** `tasks/0883_page/b/index.html`: edges before and now, Traffic before and now at the size of a film, every cab size and door choice named as in the app, six whole trucks on e's chassis. It asks for no OK.
+
+**1. Edges.** Both cabs looked at all round from 1.5 m, grey and under a striped sky, at Close-up and Normal. Mended: the dent at the end of the hatch fold, the corner vane (closed, meets the hatch), light through the slot over the bumper, waves in the doors, the hatch edge beside the badge, the uneven slot of the site cab. Most rough places at Normal came from the thinning, not the drawing: it is now thinned by how far a shape is really off, not by a share of its triangles.
+
+**2 – 3. From far away** (`tools/cab_outline.py`, ten sides, against Normal):
+
+| | Triangles | Outline off by | Asked |
+| --- | --- | --- | --- |
+| Normal | 24,680 – 24,973 | – | 25,000 |
+| Traffic | 6,261 – 6,489 | mostly 12 – 20 mm, at worst 31 | 6,500 · 10 mm |
+| Traffic, further away | 774 – 890 | mostly 45 – 75 mm, at worst 105 | 900 · 27 mm |
+
+**The two distances asked are not reached.** What is off most is small, dark or left out: mirror arms, step box, lamp bars, handle pocket, a strip at the foot of the wheel arch. Beside Normal at 70 m the doors, windows, front and paint look the same to me; the pictures are on the page. Reaching 27 mm needs about 1,400 – 1,500 triangles (estimate from the ladder of versions).
+
+**5. In the frame.** `MODULE = Cab(…)` for both; six trucks (tractor, box, tipper, flat bed with crane, 8x4) come out of the frame without a problem. Steered wheels, 50° each way, two tyre sizes each: bumper, steps and linings stay free. Only with the wheel 5 cm up as well does it touch the wheel house (up to 31 mm), and on the short day cab with 385/65 tyres the rear spring's seat (7 mm).
+
+**Changed in others' files** (small, named in `TRUCK-API.md`): `kit.py` `Model.made` · `modular.py` leaves such a model alone · `truck_frame.py` Traffic budget of a cab 6,500, `Seam.behind`, `free`, `longer` · `truck_space.py`, `spec.py` a longer nose by article 9a · `chassis/behind_cab.py` no second deflectors or intake · `tests/test_truck_frame.py`.
+
+**For the next ones**
+- **0885a** changed `modular.py` and `truck_frame.py` too: whoever lands second settles those two and `tests/test_truck_frame.py`. The cabs bring `distant` themselves; the frame has to ask for it.
+- **0903b:** the sleeper of the round nose has no `roof_rear` mount (its own deflector stands there): beacons, horns, spoiler are refused.
+- **0883e:** the wheels of Traffic have twelve corners and a flat hub; from 25 m that shows more than the cab.
+- A cab takes 9 – 12 s the first time at each level (Traffic was 2.4 s), then it comes from the disk.
+
+**Tests:** 54 in three files (limits, outline, panes, steered wheels, springs, tilt); the truck and vehicle files green on the web machine. **Runs:** two full runs. 51856056568 (9bd50c3e) green, 34 min. Its shape for further away was not good enough at 70 m (bent window corners), so that was made anew and needed a second: 51862253615 (0bc7f660), green after one re-run of four jobs that had nothing to do with the cabs (two hung in GitHub's fetch, `lessoni`, `test_library_keep::test_mine_has_the_two_folders`: seen red for the first time, 31 of 31 here). No subagent; nobody but me has looked at part 2.
+
+**Model · effort:** Opus · High, right for this.
+
 # 0883c – Cabs: square long distance, town and region · 0883d – Cabs: electric, old with a bonnet
 
 **Who:** worker each · **Model:** Opus · effort High · **Status:** his OK on b is there (25 Dec); start after 0883b part 2's green run (from its branch) and 0903a's note `tasks/0903/PARTS-API.md`
