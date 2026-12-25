@@ -431,7 +431,8 @@ class Layout:
     def allowed(self) -> float:
         """Tonnes on the road, or with a permit what it is built for."""
         A, n = self.axles, self.axles.count
-        if self.one("permit") == "yes":
+        t = self.sp.get("trailer")
+        if self.one("permit") == "yes" or self.tractor and isinstance(t, dict) and t.get("permit") == "yes":     # (a permit is for the whole combination)
             return A.rated
         most = ALLOWED[n] if n in ALLOWED else min(FIVE, ONE * len(A.front) + THREE[self.one("twins") == "twin"])
         if n == 3 and not (self.one("twins") == "twin" and (self.one("springs") == "air" or sum(a[1] for a in A.rear) > 1 and not A.front_driven)):

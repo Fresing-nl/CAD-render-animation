@@ -44,7 +44,8 @@ def swing(v):
     y, z, r = v.inner - v.tyre_w / 2 - .085, v.bogie_z, v.tyre_r - .012
     if v.near:
         s.tube("SWIVEL", "body", [(0, y, z - .05), (0, y, z - .24)], .20, v.pick(28, 20, 8), both=True)
-    s.side_plate("SWING ARM", "body", [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)], (y - .065, y + .065), bevel=.006)
+    arm = [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)]
+    s.side_plate("SWING ARM", "body", arm if v.level != "light" else [arm[0], arm[1], (.24, .50), (-.03, .30)], (y - .065, y + .065), bevel=.006)
     if v.near:
         s.tube("AXLE", "castiron", [(0, v.inner - v.tyre_w / 2, r), (0, v.track - .1, r)], .055, 10, both=True)
         s.tube("SWING RAM", "chrome", [(-.10, y, z - .26), (.04, y, .52)], .042, 10, both=True)
@@ -71,11 +72,27 @@ def wheel(v):
     s, t, n = Bench(v), tyre_of(v), v.pick(48, 28, 12) if v.many else v.pick(56, 40, 12)
     if v.tyre_w < .2:
         return _small(s, v, n)
+    if v.many == 2 and v.level in ("near", "light"):                           # one of many: a tyre, a rim with its dish, a hub
+        return _crowd(s, v, t)
     s.add(TP._wheel(t, v.near, "alu" if v.rim == "alu" else "deep" if v.twin else "steel", n))
     if v.twin:
         w, r = t.w, t.r
         k = 24 if v.near else 8
         s.add(revolve("TYRE", "rubber", [(t.rim, -w * .45), (r * .97, -w * .45), (r, -w * .3), (r, w * .3), (r * .97, w * .45), (t.rim, w * .45)], k, angle=40).moved(t=(0, -v.twin_gap, 0)))
+    return s.ready()
+
+
+def _crowd(s, v, t):
+    r, q, b = t.r, t.rim, t.w / 2
+    if not v.near:                                                    # (a twin from afar: one wide tyre)
+        s.add(revolve("TYRE", "rubber", [(r * .6, -b - v.twin_gap), (r, -b * .85 - v.twin_gap), (r, b * .85), (q, b * .9)] if v.twin else [(r * .6, -b), (r, -b * .85), (r, b * .85), (q, b * .9)], 9, angle=50), revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q, b * .8), (0, b * .3)], 6, angle=50))
+        return s.ready()
+    s.add(revolve("TYRE", "rubber", [(q, b * .80), (q + .02, b * .95), ((q + r) / 2, b), (r - .012, b * .86), (r, b * .70), (r, -b * .85), (q, -b * .85)], 18, angle=40))
+    deep = -b * .30 if v.twin else b * .55
+    s.add(revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q + .004, b * .82), (q - .012, b * .80), (q - .030, deep), (q * .50, deep + .05), (q * .42, deep + .03)], 14, angle=40))
+    s.add(revolve("HUB", "castiron", [(q * .45, deep), (q * .40, deep + .10), (q * .28, deep + .14), (0, deep + .14)], 12, angle=40))
+    if v.twin:
+        s.add(revolve("TYRE", "rubber", [(q, -b * .9), (r, -b * .8), (r, b * .8), (q, b * .9)], 14, angle=40).moved(t=(0, -v.twin_gap, 0)))
     return s.ready()
 
 

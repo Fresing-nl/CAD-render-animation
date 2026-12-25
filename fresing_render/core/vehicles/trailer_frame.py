@@ -54,6 +54,7 @@ class Lay:
     split: tuple = ()                   # where it is pulled apart: what lies behind moves with the rear part
     spots: tuple = ()                   # where a 20 ft container may stand (its front), the rearmost first; () = at the rear only
     seat: tuple = ()                    # (d0, d1): what a load that is locked or held at its ends rests on (container locks, bolsters)
+    laid: tuple = ()                    # numbers of the frame's own that its ``lay`` worked out and its drawing asks for (``v.laid``); a load on a shaft: how high that is, first
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,10 @@ class Chassis(Module):
     flat: float = 0.0                   # its top, when it is not a number to choose
     out: float = 0.0                    # the lamp bar stands this far behind its rear edge
     top: Callable = lambda q: 0.0       # its highest point above the road where that is not a deck
+    follows: Optional[Callable] = None  # follows(q) -> {number: value}: what is automatic by the load it holds ("pull" by a blade's length); ``q.held`` = the load
+    tare: Optional[Callable] = None     # tare(q, lines) -> tonnes empty, without the body, where the usual rule by length does not hold (nothing between two dollies)
+    slow: float = 1.0                   # driven only slowly (10 to 25 km/h): its tyres carry that many times what they do on a motorway
+    rows: Callable = lambda q: (0.0,)   # modules side by side: the middle of each, the right one first (at most two)
     role = "frame"
 
 
@@ -176,7 +181,8 @@ class Body(Module):
 class Load(Module):
     """What it carries. x = 0 the load's front, y = 0 its middle, z = 0 what it stands on."""
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
-    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck
+    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | shaft (a drum between two arms: ``Lay.seat`` its place, ``Lay.laid`` its height)
+    round: bool = False                 # a tube: what holds it is a saddle, not a flat beam
     places: tuple = ()                  # (nothing said: in the middle)
     role = "load"
 
@@ -207,7 +213,8 @@ FACTS = {
     "head_z": "the front: height of the hose heads", "lamp_z": "… of the lamps", "lamp_y": "… their middle", "bar": "… is there a beam for them", "arm": "where a marker's arm begins (0: none)",
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
-    "special": "a wide or long load"}
+    "special": "a wide or long load", "laid": "numbers the frame's own ``lay`` worked out for its drawing", "widen": "metres it is made wider, both sides together", "rows": "modules side by side",
+    "carried": "what lies on it: (length, width, height, 1 when it is round); () = nothing"}
 
 
 class TrailerShelf(Shelf):
@@ -483,7 +490,7 @@ class TrailerFrame(Frame):
             C = module("coupling", out.get("coupling"))
             stand = module("stand", out.get("stand"))
             if same("stand") and C is not None and (stand is None or C.id not in stand.couples or moved and "stand" in F.usual):
-                out["stand"] = F.usual["stand"] if moved and "stand" in F.usual else next(m.id for m in modules("stand") if C.id in m.couples)
+                out["stand"] = F.usual["stand"] if moved and "stand" in F.usual else next((m.id for m in modules("stand") if C.id in m.couples), "none")
         if moved and was.get("frame") is not None:
             for n in ("steering", "permit", "guards", "frame_paint", "lamps", "rim"):
                 if n in F.usual and same(n):

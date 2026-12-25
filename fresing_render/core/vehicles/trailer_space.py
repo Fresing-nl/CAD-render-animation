@@ -62,7 +62,7 @@ class Layout:
     """One trailer worked out."""
     def __init__(self, sp: dict, lines: int = 0):
         """``lines``: this many axles where the number of axles is automatic (``TrailerFrame.work_out`` tries more for a heavy load)."""
-        self.sp, self.clashes, self.puts, self.said, self.lines, self.short = sp, [], [], {}, lines, 0.0
+        self.sp, self.clashes, self.puts, self.said, self.lines, self.short, self.by_load = sp, [], [], {}, lines, 0.0, {}
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
         for f in fs:
@@ -108,14 +108,14 @@ class Layout:
         for m in (self.B, self.F, self.A):
             u = getattr(m, "usual", {}).get(i)
             if u is not None and not isinstance(u, (tuple, list, str)):
-                return u
+                return u(self) if callable(u) else u
         return rule() if callable(rule) else rule
 
     def auto(self, i: str, rule) -> float:
         """What a number comes to: chosen, else automatic (kept within its range)."""
         v = self.num(i)
         if v is None:
-            v = self.usual(i, rule)
+            v = self.by_load[i] if i in self.by_load else self.usual(i, rule)
             f = self.f.get(i)
             if f is not None:
                 v = min(f.hi, max(f.lo, v))
@@ -123,7 +123,11 @@ class Layout:
         return float(v)
 
     def own(self, prefix: str, m) -> dict:
-        return {f.id: self.num(f"{prefix}_{f.id}") if f.sort == "number" else self.one(f"{prefix}_{f.id}") for f in m.fields}
+        out = {f.id: self.num(f"{prefix}_{f.id}") if f.sort == "number" else self.one(f"{prefix}_{f.id}") for f in m.fields}
+        if self.start.get(prefix) == m.id:                            # (a number of its own nobody chose: the start's)
+            for i in [i for i, x in out.items() if x is None and f"{prefix}_{i}" in self.start]:
+                self.said[f"{prefix}_{i}"] = out[i] = float(self.start[f"{prefix}_{i}"])
+        return out
 
     def vals(self, m, own: dict | None = None, **facts) -> Values:
         """A module's values: its own choices, the facts and the states it asks for."""
@@ -144,6 +148,7 @@ class Layout:
         self.neck_z = self.auto("neck_z", N.deck[2]) if N.deck else 0.0
         fl = K.numbers.get("floor")
         self.floor = self.auto("floor", lambda: max(fl[3], math.ceil((2 * t.r - .012 + K.over) * 100 - 1e-6) / 100)) if fl else self.neck_z or K.flat
+        self.by_load = K.follows(self) if K.follows else {}
         self.pull = self.auto("pull", 0.0) if K.pull else 0.0
         self.widen = self.auto("widen", 0.0) if K.widens else 0.0
         self.pitch = self.auto("spacing", lambda: 1.31 if t.r > .45 else 1.50 if self.A.id == "swing" else 1.36 if t.r > .35 else 2 * t.r + .10)
@@ -177,7 +182,7 @@ class Layout:
 
     def can_carry(self, n: int) -> float:
         """Tonnes ``n`` lines (and the pin) can carry together."""
-        one = self.tyre.carries
+        one = self.tyre.carries * len(self.F.rows(self)) * self.F.slow
         ax = one * n if self.permit else min(group_road(n, self.pitch), one * n)
         f = one * self.nf if self.permit else min(group_road(self.nf, self.pitch), one * self.nf)
         return ax + f + ((PIN_BUILT if self.permit else PIN_ROAD) * (1 if self.semi else 0))
@@ -187,6 +192,8 @@ class Layout:
         L = max(self.whole, self.neck + self.bed + n * self.pitch, 2.0)
         if self.C.how == "ball":
             return .10 * L + .06 * n + .02
+        if self.F.tare:
+            return self.F.tare(self, n) + self.B.tonnes(self.body_rough())
         heavy = self.tyre.carries / 10
         return .28 * L * (1.6 if self.A.id == "swing" else 1) + (.75 * heavy + (.9 if self.A.id == "swing" else 0)) * (n + self.nf) + self.B.tonnes(self.body_rough())
 
@@ -321,7 +328,7 @@ class Layout:
     # ------------------------------------------------------------------ beside and under the bed
     def track(self) -> tuple:
         """(middle of the outer wheel, of the inner one or 0)."""
-        return self.A.track(self.tyre, self.width)
+        return self.A.track(self.tyre, self.width / len(self.F.rows(self)))
 
     def deck_at(self, d: float):
         return next((q for q in self.at.decks if q.d0 - 1e-6 <= d <= q.d1 + 1e-6), None)
@@ -524,6 +531,15 @@ class Layout:
                     self.clash(why, *fields, *(("floor",) if tag == "low" else ()), entry=e)
 
     # ------------------------------------------------------------------ the body and the load
+    def carried(self) -> tuple:
+        """(length, width, height, round) of what lies on it, for what holds it: () = nothing. ``round`` = 1 for a tube."""
+        if self.L.make is None:
+            return ()
+        if not hasattr(self, "_carried"):
+            self._carried = ()                                        # (a load does not ask what holds it)
+            self._carried = tuple(round(float(x), 3) for x in self.L.size(values(self.L, self.own("load", self.L), {}))) + (float(self.L.round),)
+        return self._carried
+
     def body_v(self) -> Values:
         return self.vals(self.B, self.own("body", self.B), long=round(self.bed_long, 4), height=self.body_h)
 
@@ -558,6 +574,10 @@ class Layout:
             if a < self.front_d - .03:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the frame takes {m2(self.rear - self.front_d + .02)}", "load", "length", "ahead")
             self.load_at = (round(a, 4), self.floor)
+        elif L.on == "shaft":                                         # a drum hangs on its shaft, between two arms
+            if self.at.seat and "drum" in self.F.gives:
+                d, z = self.at.seat[0], self.at.laid[0]
+                self.load_at = (round(d - n / 2, 4), round(z - h / 2, 4))
         elif L.on == "ends":
             if not self.at.seat:
                 return
@@ -607,7 +627,7 @@ class Layout:
         if kind in ("bogie", "lines") and want not in (0, n):
             self.clash(f"{'In a turning bogie' if kind == 'bogie' else 'Here'} every axle steers", "steered", "steering")
         want = min(want, n)
-        if kind == "lines" and self.A.id != "swing":
+        if kind == "lines" and self.A.id != "swing" and "turns" not in self.A.gives:
             self.clash("Every line steers: that needs axles that swing under the bed", "steering", "axle")
         if kind == "bogie" and "bogie" not in self.F.gives:
             self.clash("A turning bogie needs a frame whose load lies on it", "steering", "frame")
@@ -617,6 +637,8 @@ class Layout:
         self.turned = {k: most for k in range(total - want, total)}
         if kind == "lines":
             self.turned = {k: most for k in range(total)}
+        if "front_steers" in self.F.gives and want:                   # (the bogie before the bed too)
+            self.turned.update({k: most for k in range(self.nf)})
         if self.C.turns and not self.semi:
             self.turned.update({k: 0 for k in range(self.nf)})        # (they turn with the drawbar)
         lift = self.one("lift")
@@ -641,7 +663,7 @@ class Layout:
 
     # ------------------------------------------------------------------ what it weighs
     def weigh(self) -> None:
-        n, one = self.n, self.tyre.carries
+        n, one = self.n, self.tyre.carries * len(self.F.rows(self)) * self.F.slow
         self.empty = round(self.kerb(n), 2)
         ax = sum(self.at.axles[self.nf:]) / n
         back = one * n if self.permit else min(group_road(n, self.pitch), one * n)
@@ -831,16 +853,14 @@ class Layout:
 
     def axle_list(self) -> list:
         """As ``kit.Axle``: what the rig, the dirt and the far shape need. ``wheel_1l`` is the first line's left wheel, in every length."""
-        y, _in = self.track()
-        t = self.tyre
+        y, t = self.track()[0] + self.F.rows(self)[-1], self.tyre
         return [Axle(self.x(d), y, t.r - .012, t.w, {"L": f"wheel_{k + 1}l", "R": f"wheel_{k + 1}r"}, steered=self.turned.get(k, 0) > 0, twin=bool(t.twin)) for k, d in enumerate(self.at.axles)]
 
     # ------------------------------------------------------------------ for driving and for moves
     def drive(self) -> dict:
         """What ``core/drive_trailer.Trailer`` asks for, as plain numbers (tasks/0846/CORE-API.md): x is counted from the coupling (the front axle of a turning
         drawbar), behind it negative; angles in degrees. ``steering`` = {"kind", "turn", "lines"} or None."""
-        y, _in = self.track()
-        t = self.tyre
+        y, t = self.track()[0] + self.F.rows(self)[-1], self.tyre
         base = sum(self.at.axles[:self.nf]) / self.nf if self.C.turns and self.nf and not self.semi else 0.0
         rows = [{"x": round(base - d, 4), "track": round(2 * y, 4), "steer": self.turned.get(k, 0), "r": round(t.r - .012, 4), "twin": bool(t.twin)} for k, d in enumerate(self.at.axles)
                 if not (self.C.turns and not self.semi and k < self.nf)]
@@ -862,7 +882,7 @@ class Layout:
                 if node not in [q["node"] for q in out]:
                     x, y, z = door.pivot
                     out.append({"node": node, "name": p.module.moving.get(node, p.module.label), "pivot": (round(x + p.at[0], 4), round(y * p.turn[1] + p.at[1], 4), round(z + p.at[2], 4)), "how": door.how,
-                                "far": door.far, "carries": ()})
+                                "far": door.far, "carries": (), "on": door.on})
         total = len(self.at.axles)
         wheels = [w for k in range(total) for w in (f"wheel_{k + 1}l", f"wheel_{k + 1}r")]
         if self.C.turns and not self.semi and self.nf:
@@ -885,6 +905,7 @@ class Layout:
             got.update(bogie_z=self.floor, seat=(0.0, 0.0), rear=0.0, axles=(), lines=0, many=False, joint=(), under=.8, turns=0.0)
         if hasattr(self, "weight"):
             got["weight"] = self.weight
+        got.update(laid=self.at.laid if hasattr(self, "at") else (), widen=getattr(self, "widen", 0.0), carried=self.carried(), rows=len(self.F.rows(self)))
         return got
 
     def boxes(self) -> list:
@@ -904,20 +925,24 @@ class Layout:
         add(self.C, self.vals(self.C, {}), (X(0), 0, 0), kind="coupling")
         # axles and wheels
         t, (y, inner), many = self.tyre, self.track(), len(self.at.axles) > 4
-        side = "wheels" if many else "wheel"
-        hang = self.F.legs(self)
+        side, crowd = "wheels" if many else "wheel", 2 if many and len(self.at.axles) * len(self.F.rows(self)) > 16 else many          # (2: more than sixty wheels)
+        hang, rows = self.F.legs(self), self.F.rows(self)
         for k, d in enumerate(self.at.axles):
             up = LIFT if k in self.lifted else 0.0
-            f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, hang=round(self.hang(d), 4), many=many, beside=self.A.id == "beside")
+            f = dict(track=y, inner=inner, steered=self.turned.get(k, 0) > 0, hang=round(self.hang(d), 4), many=crowd, beside=self.A.id == "beside")
             if "second" in self.F.gives:                              # (its rear beams stand closer together)
                 f["girder"] = .44
             if self.C.turns and not self.semi and k < self.nf:        # (it hangs from the turntable's frame, not from the bed)
                 f["hang"] = round(min(f["hang"], self.floor - .43), 4)
             on = "dolly" if self.C.turns and not self.semi and k < self.nf else "body"      # (everything on this line turns with the drawbar)
-            add(self.A, self.vals(self.A, {}, **f), (X(d), 0, up), node=on, kind="axles" if many else "axle")
+            for y0 in rows:
+                add(self.A, self.vals(self.A, {}, **f), (X(d), y0, up), node=on, kind="axles" if many else "axle")
             v = self.vals(shape("wheel"), {}, **f)
             for s, turn, n in ((1, (1, 1), "l"), (-1, (1, -1), "r")):
-                add(shape("wheel"), v, (X(d), s * y, t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
+                add(shape("wheel"), v, (X(d), s * (y + rows[-1]), t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
+            for y0 in rows[1:]:                                       # modules side by side: the wheels between them
+                for s, turn, n in ((1, (1, -1), "l"), (-1, (1, 1), "r")):
+                    add(shape("wheel"), v, (X(d), s * (y0 - y), t.r - .012 + up), turn, f"wheel_{k + 1}{n}2", side)
             if self.one("guards") == "each" and self.guarded(d):
                 add(shape("guard"), self.vals(shape("guard"), {}, track=y, inner=inner, top=self.guard_top(d), beside=self.A.id == "beside"), (X(d), 0, 0), node=on)
         if self.A.guards and self.one("guards") != "none":
@@ -961,7 +986,7 @@ class Layout:
                     add(p.thing, v, (X(d), 0, p.at[1]), kind="edge")
             else:
                 add(p.thing, v, (X(p.at[0]), 0, p.at[1]), (1, p.side or 1), kind="thing")
-        if self.widen:
+        if self.widen and "own_wide" not in self.F.gives:
             for q in self.at.decks:
                 if q.name in ("floor", "bed"):
                     n = max(1, int(round(q.length, 3) / 1.30))        # (a plank reaches half way to the next bracket)
@@ -1024,14 +1049,14 @@ class Layout:
         a, b = (self.front_d + .45 if self.semi else self.front_d + .35), self.rear - .30
         if b - a < .8:
             return [(round((a + b) / 2, 3), *self.mark((a + b) / 2))]
-        n = max(1, math.ceil((b - a) / MARK_EVERY - 1e-6))
+        n = max(1, math.ceil((b - a) / (MARK_EVERY if b - a < 50 else 3.9) - 1e-6))        # (a very long one: 4 m, the most the rule allows; the app draws 72 lamps on a vehicle)
         ds = [a + (b - a) * k / n for k in range(n + 1)]
         if self.semi and self.S.make:                                 # (an arm would run into the legs)
             ds = [d + math.copysign(.22 - abs(d - self.legs_d), d - self.legs_d + 1e-9) if abs(d - self.legs_d) < .22 else d for d in ds]
         if self.F.marks:                                              # (an arm over a wheel without a mudguard: between two wheels, or before or behind them)
             free = [e for a, b in self.wheels for e in (a - .06, b + .06) if all(not x - .05 < e < y + .05 for x, y in self.wheels)]
-            ds = [min(free, key=lambda e: abs(e - d)) if free and self.F.marks(self, d)[1] and not self.guarded(d) and any(a - .05 < d < b + .05 for a, b in self.wheels) else d for d in ds]
-        return [(round(d, 3), *self.mark(d)) for d in ds]
+            ds = [min(free, key=lambda e: abs(e - d)) if free and (self.F.marks(self, d) or (0, 0))[1] and not self.guarded(d) and any(a - .05 < d < b + .05 for a, b in self.wheels) else d for d in ds]
+        return [(round(d, 3), *m) for d, m in ((d, self.mark(d)) for d in ds) if m]
 
     def mark(self, d) -> tuple:
         """(height, where its arm begins or 0, how wide over both)."""
@@ -1039,6 +1064,8 @@ class Layout:
         if self.F.marks is None:
             q = self.deck_at(d)
             return round((q.z if q else self.floor) - .10, 3), 0.0, round(wide, 3)
+        if self.F.marks(self, d) is None:                             # (nothing there to put one on: between two dollies)
+            return ()
         z, arm = self.F.marks(self, d)
         if arm and any(a - .04 < d < b + .04 for a, b in self.wheels) and self.guarded(d):       # on the mudguard, over the wheel
             y, inner = self.track()

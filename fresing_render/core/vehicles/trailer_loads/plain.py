@@ -47,6 +47,6 @@ MODULES = (
     Load("c45", "45 ft container, high", _container(13.716, 2.896), weight=2, size=lambda v: (13.716, 2.438, 2.896), on="locks", needs=_LOCKS, mass=20.0, close=False),
     Load("block", "Crate", block, weight=1, fields=(Number("length", "Length of the load", .5, 30.0, .1), Number("width", "Width of the load", .3, 6.0, .05), Number("height", "Height of the load", .3, 5.0, .05)), size=_size,
          needs=(("open", "It needs an open bed"), ("-beam", "It needs a bed: this frame has two beams that turn")), mass=lambda v: .35 * _size(v)[0] * _size(v)[1] * _size(v)[2], close=False),
-    Load("pole", "Long tube", pole, weight=1, on="ends", fields=(Number("length", "Length of the load", 8.0, 80.0, .5), Number("thick", "Thickness", .3, 2.0, .05)), size=lambda v: (v.length or 16.0, v.thick or 1.0, v.thick or 1.0),
+    Load("pole", "Long tube", pole, weight=1, on="ends", round=True, fields=(Number("length", "Length of the load", 8.0, 80.0, .5), Number("thick", "Thickness", .3, 2.0, .05)), size=lambda v: (v.length or 16.0, v.thick or 1.0, v.thick or 1.0),
          needs=(("beam", "A long tube lies on two turning beams"),), mass=lambda v: .25 * (v.length or 16.0) * (v.thick or 1.0), close=False),
 )
