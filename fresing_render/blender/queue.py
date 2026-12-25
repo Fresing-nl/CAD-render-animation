@@ -2561,12 +2561,12 @@ def run_job(scene, job: dict, progress, should_stop):
             if cam is not None:
                 scene.camera = cam
         _apply_job_scheme(scene, job, progress)  # after the saved scene: its own colours give way (task 0074)
+        from . import soil                       # task 0861b: the live ground at this frame
+        soil.prepare(scene, progress)
         if should_stop():
             raise Stopped()
         from . import machining                  # milling (task 0027): the cut at this frame
         machining.prepare(scene, progress)
-        from . import soil                       # task 0861b: the live ground at this frame
-        soil.prepare(scene, progress)
         pacer = pacer_for(job, progress, should_stop)        # task 0567: one frame – the temperature guard only
         if pacer is not None:
             _note(pacer, 5, "Before the picture")
@@ -2612,13 +2612,13 @@ def _setup_animation(scene, job: dict, progress) -> dict:
         progress(0, w)
     # Build puts the start scene's own looks back: the job's paint scheme goes over them again (bug hunt 0118 row 1)
     _apply_job_scheme(scene, job, progress)
+    from . import soil                               # task 0861b: the live ground at the frame shown
+    soil.prepare(scene, progress)
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
-    from . import soil                               # task 0861b: the live ground at the frame shown
-    soil.prepare(scene, progress)
     quality = job.get("quality") or anim.quality
     size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
     if job.get("scale"):                         # the automatic test tour (task 0059): small frames

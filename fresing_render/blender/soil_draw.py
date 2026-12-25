@@ -978,6 +978,15 @@ def bed_rect(scene):
     return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
 
 
+def floor_ways(scene, Way) -> list:
+    """The bed on the ocean floor (``ocean_floor._cable_ways``): flat there, nothing stands on it."""
+    got = bed_rect(scene)
+    if got is None:
+        return []
+    x0, y0, x1, y1 = got
+    return [Way(((x0 - 0.5, y0 - 0.5), (x1 + 0.5, y0 - 0.5), (x1 + 0.5, y1 + 0.5), (x0 - 0.5, y1 + 0.5)))]
+
+
 # ---------------------------------------------------------------------------------------------------- the solid view
 
 OUTLINES = "fr_soil_outlines"      # on a screen: this module switched its object outlines off

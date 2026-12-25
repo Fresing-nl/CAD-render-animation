@@ -2852,11 +2852,11 @@ def _bake(scene, anim) -> dict:
         bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
     #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
-    from . import soil
-    warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
     if scene.camera is not None:
         scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
+    from . import soil
+    warnings += soil.after_build(scene)       # task 0861b: the live ground follows this movement (worked out after Build)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}
 
 

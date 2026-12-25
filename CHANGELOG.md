@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.669 – 25 Dec 2026 – Parts you can resize (task 0859b)
+
+- **2 Structure > Parts library**: put beams, bolts, pipes, wheels, gears, bearings, motors, belts and more on your machine. **Add a part…** opens the Assets window on its new tab **Parts**; double-click a picture and the part hangs on your mouse.
+- Click a face, a shaft or a hole: a bolt takes the hole's size and length, a wheel the shaft's size, and it turns with the shaft. **L** draws a beam or a pipe from point to point, with a bend at the third point. Type a size at any moment: "HEB 200", "M16 x 60", "DN 100".
+- Change it later: type its size in its box, pull a **green arrow** in the 3D view, or change one number under **All sizes**. A size that does not exist becomes the nearest one, and the app says so; **Make it … anyway** makes what you typed.
+- **Make it turn** gives a wheel, gears, a belt or a chain its joints in one click. **Let go** frees a part from what it stands on.
+
 ## 0.2.668 – 24 Dec 2026 – Roof steel, decks and loose walls that fit (0834e) · An orbit made a curve stays round (0854d) · The side panel follows at once on big models (0875a) · Folders are found at once (0876b)
 
 ### Roof steel, decks and loose walls that fit (task 0834e)

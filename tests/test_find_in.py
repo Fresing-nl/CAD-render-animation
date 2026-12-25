@@ -384,9 +384,9 @@ def test_not_in_any_list():
 # the tour's models: every row of every list is found again from one of its parts, and its jump picks it
 # ---------------------------------------------------------------------------
 
-SETS = ("float", "welds", "cutaway", "cylinder", "mill", "linkage", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
+SETS = ("float", "soil", "welds", "cutaway", "cylinder", "mill", "linkage", "ring_lift", "hoses", "cables", "spool", "tracks", "atc", "coolant",
         "people",
-        "vessel_work", "lifting", "sequence", "faces", "vehicles", "soil", "tracksets")
+        "vessel_work", "lifting", "sequence", "faces", "vehicles", "tracksets")
 _COVERED: dict = {}
 # lists none of those sets holds a row of (as tests/test_part_rows.py) – and a lead motion's rows: found as the motion
 NOT_ON_THE_TOUR = {"found", "visibility", "riders", "still", "trails", "nozzles", "actions", "lead_rows",

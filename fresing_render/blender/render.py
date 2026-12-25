@@ -401,12 +401,12 @@ def prepare_still(scene, s, quality: str) -> tuple[str, str, str]:
     apply_output(scene, s)
     device = apply_quality(scene, quality, s.use_gpu)
     world.apply(scene, s)
+    from . import soil                               # task 0861b: the live ground at the frame shown
+    soil.sync_for_render(scene)
     from . import section                        # cut-away in step here, on the main thread (bug hunt 0118 row 15)
     section.sync_for_render(scene)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
-    from . import soil                               # task 0861b: the live ground at the frame shown
-    soil.sync_for_render(scene)
     from . import cameras
     cameras.update_blur(scene.camera, scene)   # the camera may have been moved by hand since
     from ..core import customer as outputs

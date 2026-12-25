@@ -156,6 +156,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
 | seabed, sea floor, sea bottom, stones, boulders, gravel, mud, rock, seaweed, shells, scour | #ocean-floor |
+| beam, HEB, IPE, bolt, screw, nut, flange, bearing, sprocket, pulley, standard part, content center, toolbox, profile, H-beam, coupling, electric motor, gearbox | #parts-library |
+| make it longer, other size, resize a part, wrong size | #parts-size |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |

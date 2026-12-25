@@ -351,6 +351,11 @@
    "changed": "0.2.305",
    "fp": "6cbb20d35eeb93b0"
   },
+  "parts": {
+   "added": "0.2.669",
+   "changed": "",
+   "fp": "147d632e1a7e5cc9"
+  },
   "paste_across": {
    "added": "0.2.391",
    "changed": "0.2.604",

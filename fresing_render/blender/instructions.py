@@ -404,11 +404,11 @@ def _setup(scene, quality: str, size: tuple) -> None:
     r.resolution_percentage = 100
     r.pixel_aspect_x = r.pixel_aspect_y = 1.0
     world.apply(scene, s)
+    from . import soil                               # task 0861b: the live ground at the frame shown
+    soil.sync_for_render(scene)
     section.sync_for_render(scene)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
-    from . import soil                               # task 0861b: the live ground at the frame shown
-    soil.sync_for_render(scene)
     im = r.image_settings
     try:
         im.media_type = "IMAGE"
