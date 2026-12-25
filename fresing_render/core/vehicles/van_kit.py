@@ -397,14 +397,14 @@ class Pressed:
         def f(P):
             u, v = P[:, i] if i == 0 else np.abs(P[:, 1]), np.abs(P[:, j])
             d = np.maximum((np.interp(u, a[:, 0], a[:, 1]) - v) * side, 0) / w
-            on = {"front": P[:, 0] > -.5, "roof": (P[:, 2] > .95) & (P[:, 0] > -.2), "side": np.abs(P[:, 1]) > .7}[look]
+            on = {"front": P[:, 0] > -.5, "roof": smoothstep((P[:, 2] - .96) / .10) * (P[:, 0] > -.2), "side": np.abs(P[:, 1]) > .7}[look]
             e = smoothstep((u - a[0, 0]) / ends + (1 if look == "front" else 0)) * smoothstep((a[-1, 0] - u) / ends)
-            return on * -drop * e * d * np.exp(1 - d)
+            return on * -drop * e * d * np.exp((1 - d * d) / 2)                                            # gone after three widths: a bonnet's fold must not reach the wing
         self.of.append(f)
-        for q in (0, .15, .5, 1, 2):
+        for q in (-.10, 0, .10, .5, 1.1) + ((2.6,) if look != "side" else ()):                                                              # close rows at the fold itself: it shines as a sharp edge
             b = a - [0, side * w * q]
-            o = np.concatenate([b, b[::-1] - [0, side * .5]])
-            c = cutter(o, TOP, .95, 1.5)(0) if look == "roof" else cutter(o, FRONT, 0, 2.0)(0) if look == "front" else cutter(o, SIDE, .7, 1.6)(0)
+            o = np.concatenate([b, b[::-1] - [0, .35 if look == "roof" else side * .5]])                    # a prism's lower end must not come out through the wing
+            c = cutter(o, TOP, 1.02, 1.5)(0) if look == "roof" else cutter(o, FRONT, 0, 2.0)(0) if look == "front" else cutter(o, SIDE, .7, 1.6)(0)
             self.scores += [c, c.mirror([0, 1, 0])]
         return self
 
@@ -419,6 +419,31 @@ class Pressed:
             o = np.concatenate([[(x + r + q * soft, -.2)], np.stack([x + (r + q * soft) * np.cos(a), z + (r + q * soft) * np.sin(a)], 1), [(x - r - q * soft, -.2)]])
             c = cutter(o, SIDE, y, 1.6)(0)
             self.scores += [c, c.mirror([0, 1, 0])]
+        return self
+
+    def kick(self, outline, out, wheels, rear, soft=.024, fade=(.045, .15), y=.70):
+        """Everything of the sides inside ``outline`` (x, z) stands ``out`` further out, with a sharp foot along the outline: the flares over the wheels and the
+        fold between them are one line; it runs out before the rear corner at x = ``rear``. Between ``wheels`` = [(x, z, r)] it runs back into the side: from ``fade``[0] to ``fade``[1] metres inside the line."""
+        o = np.asarray(outline, float)
+
+        def f(P):
+            on = np.abs(P[:, 1]) > y
+            h = np.zeros(len(P))
+            if on.any():
+                q = P[on][:, [0, 2]]
+                d = -poly_sd(q, o)
+                near = np.max([1 - smoothstep((np.hypot(q[:, 0] - x, np.maximum(q[:, 1] - z, 0)) - r) / .16) for x, z, r in wheels], axis=0)
+                a = np.clip(d / soft, 0, 1)
+                h[on] = out * smoothstep((q[:, 0] - rear) / .10) * (1 - (1 - a) ** 2) * (1 - smoothstep((d - fade[0]) / (fade[1] - fade[0])) * (1 - near))         # rises at once, then rounds over
+            return h
+        self.of.append(f)
+        for q in (-.12, 0, .12, .5, 1, 2.2):
+            c = cutter(o, SIDE, y, 1.6)(-q * soft)
+            self.scores += [c, c.mirror([0, 1, 0])]
+        for x, z, r in wheels:                                                                             # points where it changes along the side, so that no long facet bridges a bend
+            for q in (.04, .08, .12, .16, .22):
+                c = cutter(rect(x - r - q, .30, x + r + q, z + r + .16, 0, 1), SIDE, y, 1.6)(0)
+                self.scores += [c, c.mirror([0, 1, 0])]
         return self
 
     def ribs(self, ys, x0, x1, w, out, z, soft=.02, r=.03):
@@ -527,6 +552,24 @@ class Sheet:
         P.append(part(name, wall, np.concatenate(A), np.concatenate(X), 40))
         if hole:
             self.holes.append(c(.008))
+        P += [p.mirrored() for p in P] if c.two else []
+        self.out += P
+        return P
+
+    def inset(self, name, mat, c, back=.02, wall=.03, wall_mat=None):
+        """A trim plate behind the skin: it follows the surface ``back`` behind it, its edges (those of its openings too) run ``wall`` further back."""
+        S = self.S
+        V, T = S.surface(S.solid ^ c.one(0))
+        N = S.normals(V)
+        Q = V - N * back
+        P, A, X, n = [Part(name, mat, Q, T, N)], [], [], 0
+        for ring in loops(T):
+            k = len(ring)
+            i, j = np.arange(k), (np.arange(k) + 1) % k
+            A += [Q[ring], Q[ring] - N[ring] * wall]
+            X += [np.stack([i, k + i, j], 1) + n, np.stack([j, k + i, k + j], 1) + n]
+            n += 2 * k
+        P.append(part(name, wall_mat or mat, np.concatenate(A), np.concatenate(X), 40))
         P += [p.mirrored() for p in P] if c.two else []
         self.out += P
         return P
@@ -643,31 +686,30 @@ class Sheet:
             self.out += [rbox("COOLER TUBE", "castiron", (.012, 2 * y1 - .02, .006), (x, 0, z), 0, 0) for z in np.arange(z0 + .015, z1 - .01, .021)]
 
     # -- things on the sheet
-    def handle(self, x, z, w=.25, h=.115, look="side", mat="black", node=None):
-        """A pull handle over its bowl: a hand goes behind it."""
-        o = rounded([(x - w * .30, z - h / 2), (x + w * .30, z - h / 2), (x + w * .34, z), (x + w * .30, z + h / 2), (x - w * .30, z + h / 2), (x - w * .34, z)], [.045, .045, .03, .045, .045, .03], 5)
-        c = self.by(look, o)
+    def handle_bowl(self, x, z, look="side", mat="black", size=(.170, .122)):
+        """The bowl behind a handle; to be cut before the door it is in."""
         way = (0, 1, 0) if look == "right" else (1, 0, 0) if look == "back" else (0, -1, 0)
-        self.sunk("HANDLE BOWL", c, .032, "body", "body", way, shrink=.62, gap=.002, r=.004, hole=False)
-        u = np.linspace(-.5, .5, 11)
+        self.sunk("HANDLE BOWL", self.by(look, rect(x - size[0] / 2, z - size[1] / 2, x + size[0] / 2, z + size[1] / 2, .040, 6)), .036, mat, mat, way, shrink=.74, gap=.0015, r=.004, hole=False)
+
+    def handle(self, x, z, w=.265, look="side", mat="black"):
+        """A bar over its bowl, which shows above and under it: a hand goes behind it."""
+        u = np.linspace(-.5, .5, 15)
         P, N = self.line([(x + w * q, z) for q in u], look)
-        out = np.interp(np.abs(u), [0, .33, .42, .5], [.030, .029, .020, .006])
-        P = P + N * out[:, None]
-        t = np.interp(np.abs(u), [0, .4, .5], [1, .95, .55])
-        ring = np.array([(-.009, -.013), (.003, -.017), (.009, -.008), (.009, .008), (.003, .017), (-.009, .013)])
+        P = P + N * np.interp(np.abs(u), [0, .36, .44, .5], [.026, .024, .019, .012])[:, None]
+        t = np.interp(np.abs(u), [0, .40, .47, .5], [1, .96, .80, .50])
+        ring = np.array([(-.012, -.017), (.003, -.0215), (.010, -.017), (.012, 0), (.010, .017), (.003, .0215), (-.012, .017)])
         p = bar("DOOR HANDLE", mat, P, ring, N)
-        n = len(ring)
-        for i in range(len(u)):                                                                   # thinner towards its ends
-            p_ = P[i]
-            near = np.linalg.norm(p.V - p_, axis=1) < .03
-            p.V[near] = p_ + (p.V[near] - p_) * (1 if t[i] > .9 else t[i])
-        del n
-        L = [p]
-        for s in (-1, 1):
-            Q, M = self.line([(x + s * w * .44, z)], look)
-            L.append(dress(self.S, "DOOR HANDLE FOOT", mat, Q[0] + M[0] * .004, M[0], (w * .11, .036, .014), .005))
-        self.out += L + ([q.mirrored() for q in L] if look == "side" else [])
-        return L
+        k = len(ring)
+        for q in range(len(P)):
+            m = p.V[q * k:q * k + k]
+            m[:] = P[q] + (m - P[q]) * t[q]
+        got = [p]
+        if self.near:                                                                                      # its two feet on the sheet
+            for q in (-.40, .40):
+                g, n = self.line([(x + w * q, z)], look)
+                got.append(dress(self.S, "DOOR HANDLE FOOT", mat, g[0] + n[0] * .006, n[0], (.045, .036, .024), .008))
+        self.out += got + ([g.mirrored() for g in got] if look in ("side", "pair", "backs") else [])
+        return p
 
     def rest(self, name="BODY", mat="body"):
         self.S.rest(name, mat, r=.003, depth=.024)
@@ -742,6 +784,7 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 SHEET = ("BODY", "PANEL", "BUMPER", "ROOF", "DOOR", "WINDSCREEN", "GLASS", "PILLAR", "COWL", "BONNET", "WING", "FLAP", "GUARD", "ARCH", "MIRROR")   # paint and glass: thinned last
 
 
+PRESSED = ("WING", "BONNET", "REAR DOOR", "FRONT DOOR", "SLIDING DOOR")                          # their folds shine: at Close-up they keep every point
 FAR = ("VENT SLAT", "HANDLE BOWL", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "WHEEL ARCH LINER", "DOOR HANDLE FOOT", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PLATE LAMP", "PARK SENSOR", "ROOF DITCH", "STOP LAMP HOUSING", "PLATE PANEL", "HEAD LAMP MASK", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
 
@@ -754,12 +797,14 @@ def fewer(parts, limit, level="near"):
     if n <= limit:
         return parts
     sheet = [any(w in p.name for w in SHEET) for p in parts]
+    if level == "close":                                                                                     # only the painted sheet shines so much that a long facet shows; black frames and prints give theirs
+        sheet = [k and p.mat == "body" for p, k in zip(parts, sheet)]
     small = {"close": 420, "near": 120}.get(level, 24)                                                        # a bar thinned gets ripples in its shine, and saves next to nothing
-    still = [level != "light" and p.name.endswith((" MESH", "WINDSCREEN", " GLASS")) or p.name in ("NUMBER PLATE", "TYRE", "RIM") or len(p.T) <= small and not p.name.startswith("BADGE") for p in parts]
+    still = [level != "light" and p.name.endswith((" MESH", "WINDSCREEN", " GLASS")) or p.name in ("NUMBER PLATE", "TYRE", "RIM") or level == "close" and p.name in PRESSED or len(p.T) <= small and not p.name.startswith("BADGE") for p in parts]
     n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
     limit = limit - n0
     a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
-    fs = min(1.0, max(.45 if level == "close" else .12, (.60 if level != "light" else .72) * limit / max(a, 1)))
+    fs = min(1.0, max(.45 if level == "close" else .12, {"light": .72, "near": .60}.get(level, .68) * limit / max(a, 1)))
     fo = max(.06, (limit - fs * a) / max(b, 1))
     best = None
     for _ in range(5):                                                                             # close under the limit: what is left over goes to the sheet, where a coarse triangle shows
@@ -775,12 +820,12 @@ def fewer(parts, limit, level="near"):
 
 
 def wheels_on(van, r, tyre, track, x, kind="steel", mat="alu_paint"):
-    """Four wheels: ``r`` outside radius, ``tyre`` = (width, the rim's radius), at x = 0 and ``x``. Rounder than round 1's: the tyre has 84 sides."""
+    """Four wheels: ``r`` outside radius, ``tyre`` = (width, the rim's radius), at x = 0 and ``x``. Rounder than round 1's: the tyre has 88 sides."""
     w, rim = tyre
     near = van.near
     b = w / 2
     if near:
-        got = [wheels.tyre(r, w, rim + .012, 84 if van.close else 40, near, block=.0035)] + rim_of(kind, rim, w, near)
+        got = [wheels.tyre(r, w, rim + .012, 88 if van.close else 44, near, block=0.0)] + rim_of(kind, rim, w, near)
         if not van.close:
             got = [thinned(p, .62 if p.name == "TYRE" else .42) for p in got]
     else:
@@ -829,7 +874,7 @@ class Van:
         A, B_ = ring(r + .012, y1), ring(r + .012, y0)
         i = np.arange(n - 1)
         shell = np.concatenate([np.stack([i, i + 1, n + i], 1), np.stack([i + 1, n + i + 1, n + i], 1)])
-        L = [part("WHEEL ARCH LINER", "black", np.concatenate([A, B_]), np.concatenate([shell, shell[:, ::-1]]) if False else shell, 40)]
+        L = [part("WHEEL ARCH LINER", "black", np.concatenate([A, B_]), shell, 40)]
         c_ = np.array([[x, y0, z]])
         V = np.concatenate([c_, B_])
         L.append(part("WHEEL ARCH LINER", "dark", V, np.stack([np.zeros(n - 1, int), 1 + i, 2 + i], 1), 40))
