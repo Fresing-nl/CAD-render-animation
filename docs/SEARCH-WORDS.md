@@ -177,6 +177,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | vehicle preset, frvehicle, same truck again, reuse a set-up, use on another model, top speed of a vehicle | #vehicle-presets |
 | crab, crab steering, all-wheel steering, drive the crane, mobile crane on the road, travel position, all-terrain crane drives, road mode | #crane-road |
 | crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
+| make the wheels turn when the car drives, wheels turn, wheels roll, rolling wheels, spinning wheels, front wheels steer, wheels slip, wheels slide, steer along a path | #vehicle-drive |
 | springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |

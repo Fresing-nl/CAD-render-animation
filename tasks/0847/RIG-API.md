@@ -102,7 +102,7 @@ than asked). `V.centre(side)`, `V.radius(side)` = wheel centre and tyre radius i
 **The ride** (`blender/vehicle_ride.py`, sums `core/vehicle_ride.py`, ground `core/vehicle_ground.py`). `ride` is a hook of
 `drive.BAKE_HOOKS`: at Build it reads the drive's keys (where it goes), replaces height and lean of the thing, keys every
 `<n><side>.travel`, and lets it come to rest after the drive. It runs for "Leans with it" when one made vehicle hangs under the
-thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` after its keys. It writes neither Steer nor the rolls: that is 0847g's.
+thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` after its keys. It writes neither Steer nor the rolls: `vehicle_drive` (0847g) does, after it.
 
 - `vehicle_ride.AFTER.append(fn)`, `fn(k, scene, rig, ride, f0)` = called with the finished ride. `vehicle_ride.LAST[rig.uid]` = `(f0, ride)`.
 - `ride.place` (n, 4, 4) the vehicle frame in the world; `travel[key]` m; `load[key]` = how much of the wheel's weight at rest it
@@ -110,6 +110,11 @@ thing; a kind of its own calls `vehicle_ride.ride(k, b, item, ob, track, f0)` af
   `pitch`, `roll` rad; `tail` = rows after the drive's end; `notes` = sentences for Build.
 - The text of a vehicle gets `"ride": {"class", "load", "firm", "lean", "stabiliser"}`, each only when changed; a preset may write
   `class` (CAR, TRUCK, CRANE, FORKLIFT) and `stabiliser` (0 … 1).
+- **The wheels' turning (0847g):** `vehicle_drive.turn_wheels` is the last hook of every kind (`BAKE_HOOKS`). It reads the thing's keys as they are by then, and
+  the `.travel` joints' – so whatever a hook before it does to height, lean or place is in the rolls; a new hook goes before it
+  (`insert(0, …)`), never after. `core/vehicle_roll.rolled(place, plan, key, values, r)` = one wheel's angle per picture from the vehicle frame's places.
+  `vehicle_drive.vehicle_of(scene, thing)` = the vehicle a thing *is*; `drive.MEASURES` / `MODELS` make it drive with its own axles.
+  `vehicle_rig.AFTER_SET_UP.append(fn)`, `fn(scene, rig, had)` = called when a vehicle was set up.
 - Ground: every mesh `ground_drag.Ground` sees, and the terrain's `terrain.height` as drawn. A finer terrain (0847d's
   `height_fine`) goes in at `vehicle_ride.fine`.
 

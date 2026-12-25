@@ -553,6 +553,7 @@
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -908,6 +909,7 @@
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -1038,6 +1040,7 @@
 "motion.drive_live",
 "motion.drive_step",
 "motion.drive_takes",
+"motion.drive_wheels",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -10390,6 +10393,35 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive step"
+},
+{
+"id": "motion.drive_wheels",
+"title": "A vehicle on its wheels drives as itself: its wheels steer and roll along the path",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_kind",
+"text": "Drives as",
+"prop": "",
+"guide": "vehicle-drive",
+"tour": [
+"vehicle_drive_car",
+"vehicle_drive_truck"
+],
+"pccheck": [
+"motion.vehicle_drive"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"work out how far every wheel turns along the way and key each one and the steering"
+],
+"headline": true,
+"short": "Wheels turn"
 },
 {
 "id": "motion.drive_live",
