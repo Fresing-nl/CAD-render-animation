@@ -1070,6 +1070,8 @@ if MODE == "panels":
                 w.env_mode = "PROJECT"
                 mod("blender.web3d_env").fill_from_project(sc)
                 w.env_sea, w.env_haze, w.env_rain, w.env_clouds = True, True, True, "SOME"
+                mod("blender.surroundings").add_prop(sc, "PERSON")      # task 0852n: the tick People and props
+                w.env_people = True
                 mod("blender.web3d").export(sc, os.path.join(tempfile.mkdtemp(), "Crane web 3D.glb"),
                                             surroundings=mod("blender.web3d_env").choice(sc),
                                             light="LIVE")       # task 0730: no 6 min bake, no "no one to ask" note

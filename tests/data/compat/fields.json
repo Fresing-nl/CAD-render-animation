@@ -15510,6 +15510,18 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRWeb3D.env_ground": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRWeb3D.env_hall": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.env_haze": {
    "default": false,
    "file": "blender/props.py",
@@ -15531,6 +15543,12 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRWeb3D.env_people": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
   },
   "FRWeb3D.env_quality": {
    "default": "BALANCED",
@@ -16380,6 +16398,14 @@
    ],
    "kind": "stamp",
    "why": "the app version that saved the project (task 0416a; was fr_saved_by)"
+  },
+  "fr_ar": {
+   "files": [
+    "blender/tour_sets/vessel.py",
+    "blender/web3d.py",
+    "pccheck/lines/web3d.py"
+   ],
+   "kind": "derived"
   },
   "fr_area_blank": {
    "files": [
@@ -17327,7 +17353,8 @@
   "fr_cut_r": {
    "files": [
     "blender/bg_workshop.py",
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/web3d_around.py"
    ],
    "kind": "derived"
   },
@@ -17543,6 +17570,8 @@
     "blender/weather_fx.py",
     "blender/weather_look.py",
     "blender/weather_sky.py",
+    "blender/web3d.py",
+    "blender/web3d_around.py",
     "pccheck/assets_test_pack.py"
    ],
    "kind": "derived"
@@ -17675,7 +17704,8 @@
    "files": [
     "blender/build.py",
     "blender/mesh_import.py",
-    "blender/web3d.py"
+    "blender/web3d.py",
+    "blender/web3d_around.py"
    ],
    "kind": "derived"
   },
@@ -18920,6 +18950,12 @@
    ],
    "kind": "derived"
   },
+  "fr_keep": {
+   "files": [
+    "blender/web3d.py"
+   ],
+   "kind": "derived"
+  },
   "fr_key": {
    "files": [
     "blender/assets_scene.py",
@@ -18961,6 +18997,7 @@
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py",
+    "blender/web3d_around.py",
     "blender/web3d_env.py",
     "core/libraries.py",
     "pccheck/lines/animation.py",
@@ -20543,7 +20580,8 @@
   },
   "fr_roof": {
    "files": [
-    "blender/surroundings.py"
+    "blender/surroundings.py",
+    "blender/web3d_around.py"
    ],
    "kind": "derived"
   },

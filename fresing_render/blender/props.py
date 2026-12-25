@@ -5783,6 +5783,18 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Auto", default=True,
         description="The page lowers its quality by itself when it cannot draw about 30 pictures a second, and says "
                     "so in a small note in its corner: one page works on a phone and on a PC")
+    env_ground: BoolProperty(
+        name="Ground", default=False,
+        description="The ground round the machine goes on the page: the open ground or your terrain, its roads, its "
+                    "water and the plants near by in their light form. The line beside it says what it adds. Off at "
+                    "the start, so a page stays small")
+    env_hall: BoolProperty(
+        name="Hall", default=False,
+        description="The hall or the exhibition stand of your background goes on the page: floor, walls, columns and "
+                    "what stands in it. What stands between you and the machine is left out while you look around")
+    env_people: BoolProperty(
+        name="People and props", default=False,
+        description="The people, vehicles and other things for scale go on the page as they stand at the frame shown")
     last_path: StringProperty(default="")
     last_html: StringProperty(default="")
     last_text: StringProperty(default="")
