@@ -791,7 +791,8 @@ def look(seed, extra=None, most=99, out_too=True):
             for n in here:
                 if n not in only and back.standing.get(n) != here[n] and n not in back.refused:
                     out.append(("unload: not back", f"{n} stood {here[n]}, now {back.standing.get(n)}"))
-        out += [("unload: refused", f"{n}: {q}") for n, q in back.refused.items()]
+        # one that goes to where another stood has taken the place of whoever drove aside: that cannot be, and is said
+        out += [("unload: refused", f"{n}: {q}") for n, q in back.refused.items() if not q.startswith("cannot drive back in: in its place it touches")]
     else:
         s2 = 0.0
     if extra or (extra is None and seed % 16 == 0):

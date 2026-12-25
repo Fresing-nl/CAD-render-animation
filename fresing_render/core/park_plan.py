@@ -32,6 +32,7 @@ WIDER = 1.15                      # x that, when the line drawn through left and
 QUICK = 700                       # steps looked for a way while others could go first
 STEPS = {True: 1200, False: 3000}  # steps one vehicle's looking may take in all: while others could go first, and else
 FAR = 1000.0                      # m: further away than this nobody is fetched from
+KNOT = 0.5                        # m between the points of a drive in a bend
 GAP = 2.0                         # s between two vehicles
 SOON = -1e6                       # as a gap: each sets off as soon as it stays clear of those that still drive
 NEAR = 25.0                       # m: from so near a place may be reached across the ground, past its painted lane
@@ -62,7 +63,7 @@ class Way:
     enter: str
     via: tuple = ()
     worth: float = 0.0
-    knot: float = 0.5                                             # m between the points of the drive in a bend
+    knot: tuple = ()                                              # m between the points of the drive in a bend, per stretch in one gear
     turned: bool = False                                          # those points are counted from its end: the same line as the other way round
 
     @property
@@ -78,7 +79,7 @@ class Way:
         r = self.rows[::-1].copy()
         r[:, 5] = -r[:, 5]
         r[:, 4] = self.rows[-1, 4] - r[:, 4]
-        return replace(self, rows=r, turned=not self.turned)
+        return replace(self, rows=r, turned=not self.turned, knot=self.knot[::-1])
 
 
 @dataclass
@@ -933,14 +934,17 @@ class Finder:
         q = np.vstack(out)
         q[:, 2] = np.unwrap(q[:, 2])
         q[:, 4] = np.r_[0.0, np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]
-        r, knot, best = self.v.model.limits(0.0).r_min / 1.02, 0.5, 0.0      # the points through which the line bends least
-        for k in (0.5, 0.4, 0.65, 0.3, 0.45, 0.8):
-            t = driven(q, self.v.model, r, k)[1]
-            if t > best:
-                knot, best = k, t
-            if t == math.inf:
-                break
-        return Way(q, "", "", worth=worth, knot=knot)
+        r, knots = self.v.model.limits(0.0).r_min / 1.02, []      # the points through which the line bends least
+        for a, b in _stretches(q):
+            knot, best = KNOT, 0.0
+            for k in (KNOT, 0.4, 0.65, 0.3, 0.45, 0.8):
+                t = driven(q[a:b], self.v.model, r, k)[1]
+                if t > best:
+                    knot, best = k, t
+                if t == math.inf:
+                    break
+            knots.append(knot)
+        return Way(q, "", "", worth=worth, knot=tuple(knots))
 
 
 def _some(rows) -> np.ndarray:
@@ -982,20 +986,21 @@ def _knots(r, knot: float) -> np.ndarray:
     return np.array([*out, len(s) - 1])
 
 
-def pieces(rows, model, speed: float | None = None, knot: float = 0.5, turned: bool = False) -> list:
-    """The rows as pieces of a drive: one per gear, with speeds and the time to turn the wheels over while it stands."""
+def pieces(rows, model, speed: float | None = None, knot=KNOT, turned: bool = False) -> list:
+    """The rows as pieces of a drive: one per gear, with speeds and the time to turn the wheels over while it stands. ``knot`` = m between its points
+    in a bend, one number or one per stretch."""
     out, before = [], None
     rate = getattr(model, "rate", 0.0)
     lim = model.limits(0.0)
-    for a, b in _stretches(rows):
-        r = rows[a:b]
+    for i, (a, b) in enumerate(_stretches(rows)):
+        r, apart = rows[a:b], knot[i] if isinstance(knot, tuple) else knot
         if len(r) < 2:
             continue
-        gear, idx = r[0, 5], _knots(r, knot)
+        gear, idx = r[0, 5], _knots(r, apart)
         if turned:
             q = r[::-1].copy()
             q[:, 4] = r[-1, 4] - q[:, 4]
-            idx = len(r) - 1 - _knots(q, knot)[::-1]
+            idx = len(r) - 1 - _knots(q, apart)[::-1]
         flip = 0.0 if gear > 0 else math.pi
         d0, d1 = r[0, 2] + flip, r[-1, 2] + flip
         want = np.where(r[:, 8] > 0.5, DECK, OPEN if gear > 0 else REVERSE)
@@ -1015,7 +1020,7 @@ def pieces(rows, model, speed: float | None = None, knot: float = 0.5, turned: b
     return out
 
 
-def driven(rows, model, r_min: float, knot: float = 0.5) -> tuple:
+def driven(rows, model, r_min: float, knot: float = KNOT) -> tuple:
     """The poses along the line that will really be driven – the smooth curve through the points –, and the tightest radius where it bends tighter than
     ``r_min`` (inf: nowhere)."""
     out, tight = [], math.inf
