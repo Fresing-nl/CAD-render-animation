@@ -116,6 +116,25 @@ def test_rods_stay_in_their_barrels(kind):
                 assert r1 > b1 - .02, (sp, n, h, "its eye is inside", r1, b1)
 
 
+@pytest.mark.parametrize("kind", KINDS)
+def test_nothing_is_drawn_twice_and_both_sides_are_there(kind):
+    """The right post's carriage was once drawn on the left one: twice there (black), none on the right."""
+    for sp in of(kind):
+        b = L.build(sp, "near")
+        parts = b.posed(b.lift.high)
+        C = np.concatenate([np.concatenate([p.V[p.T].mean(1), np.ptp(p.V[p.T], axis=1)], 1) for p in parts]).round(4) + 0.0
+        big = C[C[:, 3:].max(1) > .01]
+        assert len(big) - len(np.unique(big, axis=0)) <= 8, (sp, len(big) - len(np.unique(big, axis=0)))
+        side = {}
+        for p in parts:
+            side.setdefault(p.node, []).append(p.V[:, 1])
+        mid = {n: (min(v.min() for v in q) + max(v.max() for v in q)) / 2 for n, q in side.items() if n != "body"}
+        for n, y in mid.items():
+            m = re.sub(r"_l$", "_r", n)
+            if m != n and abs(y) > .1:
+                assert m in mid and mid[m] * y < 0, (sp, n, y, mid.get(m))
+
+
 def _top(b, h, names):
     return max(float(p.V[:, 2].max()) for p in b.posed(h) if p.name in names)
 

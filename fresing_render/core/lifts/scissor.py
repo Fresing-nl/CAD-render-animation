@@ -91,8 +91,16 @@ class Scissor(Lift):
                     b.box("BASE LIP", "paint", fx0, fx1, y + k * (w - .004), y + k * (w - .012), z, z + self.zp * .9, .001)
             for x in (fx0, fx1 - .10):
                 b.box("BASE PLATE", "paint", x, x + .10, y - w + .07, y + w - .07, z, z + .008, .002)
+            if n["stages"] == 1 and b.near:                                               # what the cylinder's foot stands on
+                xf = self.xl + lg * .22
+                b.box("CYLINDER FOOT", "paint", xf - .05, xf + .05, y - w + .07, y + w - .07, z, z + .008, .002)
+                for k in (-1, 1):
+                    b.box("CYLINDER LUG", "paint", xf - .03, xf + .03, y + k * .038 - .005, y + k * .038 + .005, z, z + .035, .002)
             b.bolts([(x, y + k * (w - .10), z + .008) for x in (fx0 + .05, fx1 - .05) for k in (-1, 1)], "z", .009, .010)
             b.scissor(s, lg, w - .045, self.leg, self.t, n["stages"], "paint")
+            for leg, x in ((("1a", .05), ("2a", .72)) if n["stages"] == 2 else (("1a", .72),)) if b.near else ():        # the shafts the cylinder pushes on
+                with b.on(s + leg):
+                    b.rod("CYLINDER SHAFT", "zinc", (n["leg"] * x, -n["wide"] / 2 + .09, 0), (n["leg"] * x, n["wide"] / 2 - .09, 0), .013, 12 if b.close else 6)
             r = .032 if form != "tracks" else .05
             b.cylinder("cyl_" + s, self.shortest("cyl_" + s), min(r, self.leg * .56), paint="dark")
             if b.near:

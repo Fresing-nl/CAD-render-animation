@@ -57,8 +57,8 @@ class Balancer(Lift):
             o += [(cx + (R - .008) * math.cos(t), cz + (R - .008) * math.sin(t)) for t in reversed(a)]
             b.plate("HOOD", "plastic", o, K.SIDE, cy - w, cy + w, .001)
             for s in (1, -1):
-                q = [(cx + R * math.cos(t), cz + R * math.sin(t)) for t in a] + [(cx + (R - .07) * math.cos(t), cz + (R - .07) * math.sin(t)) for t in reversed(a)]
-                b.plate("HOOD RIM", "plastic", q, K.SIDE, cy + s * w, cy + s * (w - .006), .001)
+                q = [(cx + (R - .001) * math.cos(t), cz + (R - .001) * math.sin(t)) for t in a] + [(cx + (R - .07) * math.cos(t), cz + (R - .07) * math.sin(t)) for t in reversed(a)]
+                b.plate("HOOD RIM", "plastic", q, K.SIDE, cy + s * (w + .001), cy + s * (w - .006), .001)
             b.tube("HOOD BAR", "steel_worn", K.rounded_line([(0, 0, 0), (-.34, 0, .02), (-.40, cy + w, .05)], .08), .016)
             b.rod("HOOD HINGE", "dark", (-.06, 0, 0), (.06, 0, 0), .03)
 

@@ -35,7 +35,7 @@ class BrakeTester(Lift):
             for a0, a1, c0, c1 in ((x0 - .04, x1 + .04, y0 - .04, y0), (x0 - .04, x1 + .04, y1, y1 + .04), (x0 - .04, x0, y0, y1), (x1, x1 + .04, y0, y1)):
                 b.box("FRAME", "galv", a0, a1, c0, c1, -d if b.light else -.06, .003, .001)
                 if b.near:
-                    b.box("PAN WALL", "galv", a0 + .02, a1 - .02, c0 + .02, c1 - .02, -d, -.06, 0)
+                    b.box("PAN WALL", "galv", a0 + .02, a1 - .02, (c0 + .02 if a1 - a0 < .1 else c0 + .021), (c1 - .02 if a1 - a0 < .1 else c1 - .021), -d, -.06, 0)
             b.box("PAN", "galv", x0 - .01, x1 + .01, y0 - .01, y1 + .01, -d - .008, -d, 0)
             i0 = s * (n["gap"] / 2 + .02)
             i1 = s * (n["gap"] / 2 + .02 + n["roll"])

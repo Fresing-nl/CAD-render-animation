@@ -174,6 +174,7 @@ class TwoPost(Lift):
     def _post(self, b, left):
         """The left post; the right one is the same turned half round."""
         a, y0, y1, top, t, lip = self.a, self.y0, self.y1, self.top, .009, self.a * .42
+        half = np.diag([-1., -1, 1, 1])                                                       # what a node of the right side turns by itself
         o = [(-a, y0), (-a, y1), (a, y1), (a, y0), (a - lip, y0), (a - lip, y0 + t), (a - t, y0 + t), (a - t, y1 - t), (-a + t, y1 - t), (-a + t, y0 + t),
              (-a + lip, y0 + t), (-a + lip, y0)]
         if b.light:
@@ -215,13 +216,10 @@ class TwoPost(Lift):
             if b.near:
                 b.rod("GLAND", "zinc", (0, self.ym, Lb - .03), (0, self.ym, Lb + .008), .037)
             with b.on("ram_" + ("l" if left else "r")):
-                b.rod("RAM", "chrome", (0, self.ym, .16), (0, self.ym, self.rod_head - .055), .019)
-                b.box("CHAIN HEAD", "dark", -.052, .052, self.ym - .022, self.ym - .016, self.rod_head - .06, self.rod_head + .052, .003)
-                b.box("CHAIN HEAD", "dark", -.052, .052, self.ym + .016, self.ym + .022, self.rod_head - .06, self.rod_head + .052, .003)
-                b.rod("CHAIN WHEEL", "steel_worn", (-.004, self.ym - .015, self.rod_head), (-.004, self.ym + .015, self.rod_head), .036)
+                b.turned(half if not left else np.eye(4), lambda: self._ram(b))
             with b.on("catch_" + ("l" if left else "r")):
                 if b.near:
-                    b.box("SAFETY CATCH", "red", -.018, .018, -.030, .012, -.09, .05, .004)
+                    b.turned(half if not left else np.eye(4), lambda: b.box("SAFETY CATCH", "red", -.018, .018, -.030, .012, -.09, .05, .004))
             if b.near:
                 b.box("CATCH HOUSING", "dark", a * .55 - .045, a * .55 + .045, y1 - .001, y1 + .055, .80, 1.02, .008)
             if b.close:
@@ -234,7 +232,7 @@ class TwoPost(Lift):
                     b.rod("ROPE WHEEL", "zinc", (x - .009, self.ym + .02, z), (x + .009, self.ym + .02, z), .038, None if b.close else 10)
         with b.on("carriage_" + ("l" if left else "r")):
             if not left:                                                                     # its node turns it half round: draw it as the left one
-                b.turned(np.diag([-1., -1, 1, 1]), lambda: b.turned(np.diag([-1., -1, 1, 1]), lambda: self._carriage(b)))
+                b.turned(half, lambda: self._carriage(b))
             else:
                 self._carriage(b)
         if left:
@@ -251,13 +249,19 @@ class TwoPost(Lift):
                     b.rod("PAD RAISER", m, (x, y, .875), (x, y, .875 + hh), .030)
                     b.rod("PAD RAISER", "rubber", (x, y, .875 + hh), (x, y, .887 + hh), .034)
 
+    def _ram(self, b):
+        b.rod("RAM", "chrome", (0, self.ym, .16), (0, self.ym, self.rod_head - .055), .019)
+        b.box("CHAIN HEAD", "dark", -.052, .052, self.ym - .022, self.ym - .016, self.rod_head - .06, self.rod_head + .052, .003)
+        b.box("CHAIN HEAD", "dark", -.052, .052, self.ym + .016, self.ym + .022, self.rod_head - .06, self.rod_head + .052, .003)
+        b.rod("CHAIN WHEEL", "steel_worn", (-.004, self.ym - .015, self.rod_head), (-.004, self.ym + .015, self.rod_head), .036)
+
     def _carriage(self, b):
         """What runs in the left post, drawn at its lowest."""
         a, y0, y1, lip, ah = self.a, self.y0, self.y1, self.a * .42, self.ah
         w = a - lip - .012
         zt = .78
-        b.box("CARRIAGE", "dark", -a + .022, a - .022, y0 + .018, y0 + .055, .05, zt, .004)
-        b.box("CARRIAGE NECK", "dark", -w, w, y0 - .045, y0 + .02, .03, zt - .10, .006)
+        b.box("CARRIAGE", "grey_dark", -a + .022, a - .022, y0 + .018, y0 + .055, .05, zt, .004)
+        b.box("CARRIAGE NECK", "grey_dark", -w, w, y0 - .045, y0 + .02, .03, zt - .10, .006)
         if b.near:
             for s in (-1, 1):
                 for z in (.09, zt - .05):
@@ -266,10 +270,10 @@ class TwoPost(Lift):
         o = K.rounded([(-self.px - .075, y0 - .155), (self.px + .075, y0 - .155), (self.px + .075, y0 - .06), (w + .02, y0 - .012), (-w - .02, y0 - .012), (-self.px - .075, y0 - .06)],
                       [.05, .05, .02, 0, 0, .02], 4 if b.near else 1)
         z0, z1 = .010, .030
-        b.plate("ARM FORK", "dark", o, K.TOP, z0, z1 - .004, .002)
-        b.plate("ARM FORK", "dark", o, K.TOP, .036 + ah, .056 + ah, .002)
+        b.plate("ARM FORK", "grey_dark", o, K.TOP, z0, z1 - .004, .002)
+        b.plate("ARM FORK", "grey_dark", o, K.TOP, .036 + ah, .056 + ah, .002)
         if b.near:
-            b.plate("FORK RIB", "dark", [(y0 - .13, .056 + ah), (y0 - .04, .056 + ah), (y0 - .04, .056 + ah + .22)], np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]]), -.008, .008, .002)
+            b.plate("FORK RIB", "grey_dark", [(y0 - .13, .056 + ah), (y0 - .04, .056 + ah), (y0 - .04, .056 + ah + .22)], np.array([[0., 0, 1], [1, 0, 0], [0, 1, 0]]), -.008, .008, .002)
             for x in (-self.px, self.px):
                 b.rod("ARM PIN", "zinc", (x, y0 - .085, .004), (x, y0 - .085, .075 + ah), .021)
             b.box("ROPE EYE", "zinc", a * .52 - .02, a * .52 + .02, self.ym - .035, self.ym - .005, .28, .32, .003)
