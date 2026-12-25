@@ -240,3 +240,48 @@ def test_random_nets_never_fail_and_are_driven_there_and_back(part):
             c, left, _w = w.move(b, -far, stand)
             if not _w:
                 assert c.track == a.track and abs(c.m - a.m) < 1e-5 and left == 0
+
+
+@pytest.mark.parametrize("seed", range(24))
+def test_no_jumps_wherever_a_net_bends_leans_and_climbs(seed):
+    """Rings and lines with heights, leans and transitions by hand, a parallel of a stretch either way round, branches, a
+    loop over a ring's beginning: height, slope and lean go on without a jump, also from track to track, and a train goes
+    round a ring as far as it should."""
+    r = np.random.default_rng(1000 + seed)
+    use, ring = ("main", "side", "yard", "metro", "tram", "side")[seed % 6], seed % 2 == 0
+    k = RT.USES[use].r_usual / 300.0
+    pts = [(600 * k * math.cos(a) * r.uniform(.8, 1.3), 600 * k * math.sin(a) * r.uniform(.8, 1.3))
+           for a in np.linspace(0, 2 * math.pi, 7)[:-1]] if ring else [(400 * k * i, float(r.uniform(-120, 120) * k)) for i in range(6)]
+    heights = tuple(sorted((float(m), float(r.uniform(0, 6 * k))) for m in r.uniform(0, 3000 * k, int(r.integers(0, 6)))))
+    cants = tuple(float(v) for v in r.choice([0, 40, 100, -60], 6)) if seed % 3 else ()
+    ramps = tuple(float(v) for v in r.choice([0, 20, 60], 6)) if seed % 4 == 1 else ()
+    n = Net("NL", (Track("a", tuple(pts[:: 1 if seed % 5 else -1]), (), ramps, cants, closed=ring, use=use, heights=heights),))
+    long = N.work(n).tracks["a"].length
+    n = n.put(Track("b", beside=("a", 5.0 if seed % 4 < 2 else -5.0, *map(float, r.uniform(0, long, 2))), use=use))
+    for way in (1, -1):
+        m, ln = float(r.uniform(0, long)), N.work(n).tracks["a"].line
+        q = ln.side(m + way * r.uniform(60, 150) * max(k, .4), float(r.choice([-1, 1]) * r.uniform(5, 30) * max(k, .3)))
+        n = M.branch(n, "a", m, (tuple(map(float, q)),), way=way)[0]
+    if ring:
+        try:
+            n = M.passing(n, "a", long - 40 * k, long + 460 * k, "left")[0]
+        except L.RailError as e:
+            assert "no room" in str(e)
+    if seed % 2:
+        n = M.fit_heights(n, lambda x, y: 3 * np.sin(np.asarray(x) / 150) + np.cos(np.asarray(y) / 90))
+    w = N.work(n)
+    for i, t in w.tracks.items():
+        s = np.append(np.arange(0.0, t.length, 0.05), t.length + (0.02 if t.closed else 0.0))
+        (z, g), c = t.height(s), t.cant(s)
+        assert abs(np.diff(z) - 0.5 * (g[1:] + g[:-1]) * np.diff(s)).max() < 1e-4, i
+        assert abs(np.diff(c)).max() < 0.3 or any(p.track == i and p.kind == "cant" for p in w.problems), i
+    for (tid, d), rows in w.exits.items():
+        for e in rows:
+            if e.to and not e.turn:
+                a, b = w.tracks[tid].at(e.m), w.tracks[e.to[0]].at(e.to[1])
+                assert np.linalg.norm(a.mid - b.mid) < 5e-3 and float(a.ahead @ b.ahead) * d * e.to[2] > 1 - 1e-5
+                assert abs(float(a.cant) - float(b.cant) * d * e.to[2]) < 1.0
+    if ring:
+        m = float(r.uniform(0, long))
+        to, left, _wrong = w.move(Place("a", m, 1), 1.3 * long, {q: 0 for q in w.stands()})
+        assert not left and to.m == pytest.approx((m + 1.3 * long) % long, abs=1e-6)

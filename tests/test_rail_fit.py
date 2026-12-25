@@ -59,3 +59,14 @@ def test_short_and_odd_maps():
     for bad in ([], [(0, 0)], [(0, 0), (0, 0)], [(0, 0), (float("nan"), 1)]):
         with pytest.raises(L.RailError):
             F.fit(bad)
+
+
+def test_it_can_be_stopped():
+    asked = []
+
+    def stop():
+        asked.append(1)
+        return len(asked) > 5
+    with pytest.raises(F.Stopped):
+        F.fit(mapped(1, 0.5, 20.0)[1], stop=stop)
+    assert len(asked) == 6

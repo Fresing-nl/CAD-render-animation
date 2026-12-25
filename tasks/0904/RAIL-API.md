@@ -34,7 +34,11 @@ in words; something that only does not fit is a `Problem`.
 
 `Track`: `points` corners (x, y) · `radii`, `transitions` ((before, after) or one number), `cants` per corner, 0 / None = the
 app chooses · `use` (a row of `USES`) · `type` ("" = the country's usual one: a guess) · `speed` (0 = the use's) · `start` / `end`
-· `closed` · `beside` = (track, metres to its left[, from, to]) · `heights` ((metre, z), …) of the lower rail's top · `name`.
+· `closed` · `beside` = (track, metres to its left[, from, to]; from > to = it runs the other way) · `heights` ((metre, z), …) of the lower
+rail's top, one per metre · `name`.
+
+**A ring** (`closed`, or `beside` a whole ring) has no ends: any metre is right, below 0 or past its length it goes on round;
+`w.tracks[id].closed`. A turnout may lie over the place where it begins.
 
 `start` / `end`: "" free · `"w1"` a turnout (`"w1:left"` / `"w1:right"` at a wye or three-way) · `"d1"` a turntable · `"t2.end"`,
 `"t2.start"` goes on from another track. **With a joined end the first point is not that end**: a track from a turnout begins
@@ -58,6 +62,7 @@ buffer), `RT.usual_points(use, country)`; `RT.LATER` = what has no row yet. A bu
   .up`. A leaning track turns about its lower rail.
 - **Ids with "/" are the app's own short tracks**: `"x1/1"`, `"x1/2"` a slip's inner bends, `"d1/0"` … a turntable's bridge as it
   stands for each track. A train drives over them; 0904b draws no sleepers for them, `gear` has a slip's rails.
+- A turntable's tracks must end at one height; else it is said ("height").
 - `w.problems` → `Problem(kind, track, m, x, y, value, limit, words)`; kinds: bend, room, slope, rounding, turnout, overlap,
   close, under, cross, height, cant, s_bend, end.
 - `w.nodes[id]` → `Node`: `.shape .row .track .m .m2` (where it begins and ends on its track) `.way .time` (s its drives take).
@@ -78,7 +83,7 @@ drive 0 = the blades where `on` begins, 1 = where it ends; both 0 = straight acr
   backwards, still looking the same way. A turnout entered from its rear standing wrong is driven through and named.
   `stand` = {(turnout, drive): position}, `w.stands()` = as saved.
 - `w.route(a, b, turn_back=None, avoid=())` → `Route` or None. `turn_back` = metres to run past a turnout before the train may
-  change direction (its length); None = it never does. `b.way` 0 = either.
+  change direction (its length); None = it never does. `b.way` 0 = either. A place past a track's end: None.
 - `Route`: `.length .legs .sets .stops` ((metre, turntable, from, to): stand still there) `.turns` (metres where it changes
   direction) `.stand()` · `.at(s)` for any metres, also below 0 and past the end (where the train's rear stands before it
   starts) · `.places(s)`. **A wagon = two or more `at` on one route**; a film is a list of `s` per frame: a jump needs nothing.
@@ -89,11 +94,14 @@ drive 0 = the blades where `on` begins, 1 = where it ends; both 0 = straight acr
 `rail_make`: `branch(net, on, m, points, row="", way=0, use="")` · `crossover(net, a, b, m, way)` · `scissors(net, a, b, m)` ·
 `passing(net, on, m0, m1, side)` = a loop · `yard(net, on, m, tracks, length, side, both=)` · `edit(net, id, points=…)` keeps the turnouts
 on it where they lay in the world · `fit_heights(net, ground, only)`: `ground(x, y)` → heights; the heights become choices.
+A branch begins with the height and slope of the track it leaves, tracks within 6 m of each other get the same heights; each
+change of slope has room for its rounding. What stays too steep then (a yard off a main track that climbs) is said.
 Each gives (new net, the ids it made). Pass a `Worked` instead of a `Net` where you have one: it saves the work.
 
 `rail_fit.fit(points, within=1.5, use="side", speed=0, closed=None)` → `Fit`: `.points .radii .transitions .closed` for a `Track`
 (for 0906), `.off .mean` (m, how far the map's points lie from it), `.ok` (none farther than `within`), `.line`. The fewest bends
-it finds; the same points give the same line. **1 – 1.5 s per km: run it in a thread or a helper program**, one call per track.
+it finds; the same points give the same line. **1 – 1.5 s per km: run it in a thread or a helper program**, one call per track; `stop=` a function that says True ends it
+(`rail_fit.Stopped`).
 A map drawn far more wildly than `within` gives its best line with `ok` False.
 
 ## In the ground

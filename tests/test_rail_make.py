@@ -6,6 +6,7 @@ import pytest
 from fresing_render.core import rail_line as L
 from fresing_render.core import rail_make as M
 from fresing_render.core import rail_net as N
+from fresing_render.core import rail_types as RT
 from fresing_render.core.rail_net import Net, Place, Track
 
 
@@ -98,3 +99,22 @@ def test_what_cannot_be_made_is_said_in_words():
         M.crossover(two(), "a", "a", 10.0)
     with pytest.raises(L.RailError):
         M.yard(two(), "a", 50.0, 0, 200.0)
+
+
+@pytest.mark.parametrize("use", sorted(RT.USES))
+def test_everything_made_with_the_usual_numbers_is_right(use):
+    """At the distance and with the turnout a use usually has: nothing to say, also laid over hills with the bent ways."""
+    def ground(x, y):
+        return 2.0 * np.sin(np.asarray(x) / 100.0) + np.cos(np.asarray(y) / 60.0 + np.asarray(x) / 200.0)
+
+    one = Net("NL", (Track("a", ((0, 0), (5000, 0), (9000, 500)), use=use),))
+    apart = RT.USES[use].apart
+    both = one.put(Track("b", ((0, apart), (1500, apart)), use=use))
+    for net in (M.passing(one, "a", 100.0, 1000.0)[0], M.crossover(both, "a", "b", 400.0)[0],
+                M.branch(one, "a", 100.0, ((900, 60), (1400, 150)))[0]):
+        before = {p.words for p in N.work(net).problems if p.kind != "cant"}
+        w = N.work(M.fit_heights(net, ground))
+        assert not before
+        assert not [p.words for p in w.problems if p.kind in ("slope", "rounding", "height")]
+    a, b = (N.work(M.fit_heights(both, ground)).tracks[i].height(np.arange(0.0, 1200.0, 20.0))[0] for i in "ab")
+    assert np.abs(a - b).max() < 0.1                                # side by side: as high as each other

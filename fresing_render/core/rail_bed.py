@@ -26,6 +26,7 @@ AREA_LEN = 24.0             # m of track per box
 REACH_MAX = 40.0            # m a bank goes past the formation at most; its last metres run into the ground
 REACH_STEP = 1.0            # m between the places looked at across the track
 FADE = 3.0                  # m
+EDGE = 6.0                  # m of ground a bank must have met before it ends (more than its last metres)
 PATH = 0.6                  # m of level strip beyond the ballast's foot
 BALLAST_LOW = 0.03          # m the ballast lies under the sleepers' tops
 BALLAST_SLOPE = 1.5         # metres across per metre down
@@ -97,6 +98,10 @@ class _Bed:
         """How far inside a stretch without ground the metres lie (0 = on ground)."""
         out = np.zeros(np.shape(m))
         for a, b in self.gaps:
+            if self.track.closed:                          # (it may lie over the ring's beginning)
+                u = np.mod(m - a, self.track.length)
+                out = np.maximum(out, np.minimum(u, b - a - u) if b - a < self.track.length else math.inf)
+                continue
             a = -math.inf if a <= 0.0 else a
             b = math.inf if b >= self.track.length else b
             out = np.maximum(out, np.minimum(m - a, b - m))
@@ -134,6 +139,7 @@ class Rails(T.Stamp):
         if self._text == key:
             return
         w = worked if worked is not None else N.work(N.from_text(self.net) if self.net else N.Net(""))
+        self._tidy()
         gaps = {}
         for tid, a, b in self.open:
             gaps.setdefault(tid, []).append((float(min(a, b)), float(max(a, b))))
@@ -147,8 +153,8 @@ class Rails(T.Stamp):
                 self._measure(t, b)
 
     def _measure(self, t, bed, only=None) -> bool:
-        """How far the banks go to meet the ground, per box. -> whether any grew."""
-        tr, sec = bed.track, bed.sec
+        """How far the banks go to meet the ground, per box. -> whether any changed."""
+        tr, sec, t0 = bed.track, bed.sec, t
         k = np.arange(len(bed.reach)) if only is None else np.asarray(only)
         m = (bed.cuts[k][:, None] + (bed.cuts[k + 1] - bed.cuts[k])[:, None] * np.linspace(0.0, 1.0, 5)).ravel()
         p, d, _k = tr.line.at(m)
@@ -159,13 +165,35 @@ class Rails(T.Stamp):
             q = side * (sec.half + o)
             x, y = p[:, 0, None] - q * d[:, 1, None], p[:, 1, None] + q * d[:, 0, None]
             h = t._bilinear(t.base, x, y)
-            meets = (h <= z[:, None] + o / self.cut) & (h >= z[:, None] - o / self.fill)
-            far = np.maximum(far, np.where(meets.any(1), o[meets.argmax(1)], REACH_MAX))
+            far = np.maximum(far, self._meets(h, z[:, None], o))
+        far = far.reshape(len(k), 5).max(1)
+        for i, m, d in ((0, 0.0, -1.0), (len(bed.reach) - 1, tr.length, 1.0)):
+            q = np.nonzero(k == i)[0]
+            if not len(q) or tr.closed or (bed.gaps and bed.off_gap(np.array(m)) > 0.0):
+                continue
+            p, t, _k = tr.line.at(m)                       # a track's end: ahead of it too, from its middle and both corners
+            t, z = d * t, float(bed.level(m)[0]) - sec.down
+            for side in (-1.0, 0.0, 1.0):
+                for turn in (0.0,) if not side else (0.0, 0.4, 0.8, 1.2):
+                    sn, cs = L.sc(side * turn)
+                    x = p[0] - side * sec.half * t[1] + o * (cs * t[0] - sn * t[1])
+                    y = p[1] + side * sec.half * t[0] + o * (cs * t[1] + sn * t[0])
+                    h = t0._bilinear(t0.base, x, y)
+                    far[q] = max(far[q][0], self._meets(h[None], z, o)[0])
         self._last = None
-        r = np.minimum(far.reshape(len(k), 5).max(1) + FADE + 1.0, REACH_MAX)
-        grew = bool((r > bed.reach[k] + 1e-9).any())
+        r = np.minimum(far + FADE + 1.0, REACH_MAX)
+        other = bool((r != bed.reach[k]).any())
         bed.reach[k] = r
-        return grew
+        return other
+
+    def _meets(self, h, z, o):
+        """Per row of ground heights ``h`` at ``o`` metres from the formation (at ``z``): where a bank meets the ground
+        and has it for ``EDGE`` metres more (a ground that drops or rises just behind is still the bank's)."""
+        off = (h > z + o / self.cut) | (h < z - o / self.fill)
+        bad = off.copy()
+        for w in range(1, int(EDGE / REACH_STEP) + 1):
+            bad[:, :-w] |= off[:, w:]
+        return np.where(bad.all(1), REACH_MAX, o[(~bad).argmax(1)])
 
     def on_ground(self, t) -> None:
         self._ground = weakref.ref(t)
@@ -173,7 +201,14 @@ class Rails(T.Stamp):
         for b in self._beds:
             self._measure(t, b)
 
+    def _tidy(self):
+        if not isinstance(self.open, (tuple, list)) or not all(
+                isinstance(v, (tuple, list)) and len(v) == 3 and isinstance(v[0], str) for v in self.open):
+            raise T.TerrainError("An open stretch needs a track, and the metres from and to")
+        self.open = tuple((a, T._number(b, "An open stretch"), T._number(c, "An open stretch")) for a, b, c in self.open)
+
     def check(self):
+        self._tidy()
         for name in ("sink", "fill", "cut"):
             setattr(self, name, T._number(getattr(self, name), "The track bed's settings"))
         if not 0.0 <= self.sink <= 0.5 or not 0.2 <= self.fill <= 10.0 or not 0.2 <= self.cut <= 10.0:
@@ -183,8 +218,6 @@ class Rails(T.Stamp):
                 raise T.TerrainError(f"A track bed's ground slots are 0 to {T.SLOTS - 1}, or -1 for no paint")
         if not isinstance(self.net, str):
             raise T.TerrainError("The tracks of a terrain are one text")
-        self.open = tuple((str(a), T._number(b, "An open stretch"), T._number(c, "An open stretch"))
-                          for a, b, c in self.open)
         try:
             self._ready()
         except L.RailError as e:
@@ -246,7 +279,7 @@ class Rails(T.Stamp):
             hi = np.where(on, np.minimum(hi, np.where(up > H, up, H + (up - H) * fade)), hi)
             inside = out <= 0.0
             if inside.any():
-                a = np.abs(o)
+                a = np.minimum(np.abs(o), 1e6)               # (far off it is infinite)
                 c = z + np.clip(o, -s.crown, s.crown) * fall - s.top - self.sink * (s.down > s.top)
                 side = c - (a - s.crown) * ((s.down - s.top) / max(s.foot - s.crown, 1e-9))
                 top = np.where(a <= s.crown, c, np.maximum(side, f))
@@ -289,12 +322,13 @@ class Rails(T.Stamp):
         t = self._ground() if self._ground else None
         if t is None:
             return None
-        grown = []
+        grown = []                                         # (also where the banks reach less far now: what lay beyond)
         for b in self._beds:
             r = b.plain + (b.sec.half + REACH_MAX) * np.array([-1.0, -1.0, 1.0, 1.0])
             k = np.nonzero((r[:, 0] <= rect[2]) & (r[:, 2] >= rect[0]) & (r[:, 1] <= rect[3]) & (r[:, 3] >= rect[1]))[0]
+            was = b.boxes()[k]
             if len(k) and self._measure(t, b, k):
-                grown.append(b.boxes()[k])
+                grown += [was, b.boxes()[k]]
         if not grown:
             return None
         g = np.concatenate(grown)

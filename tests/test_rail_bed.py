@@ -71,3 +71,24 @@ def test_quick_enough_to_draw_with(laid):
     u = T.Terrain.from_data(*t.to_data())
     moved = net.put(N.replace(net.track("a"), name="again"))
     assert steady.scaled(*steady.best(lambda: B.put(u, moved), 2)) < 2.0
+
+
+def test_a_ring_lies_in_the_ground_all_round():
+    """Also where it begins; an open stretch over that place has no dam; saved, opened and taken out the same."""
+    t = T.Terrain.new(256, 256)
+    t.hills(3.0, 60.0, 1, 0.0)
+    was = t.h.copy()
+    n = N.Net("NL", (N.Track("r", ((-90, -70), (90, -70), (90, 70), (-90, 70)), (50,) * 4, (0,) * 4, closed=True, use="tram"),))
+    n = M.fit_heights(n, t.height)
+    r = N.work(n).tracks["r"]
+    B.put(t, n)
+    q = r.at(np.arange(-20.0, 20.0, 0.5)).mid
+    under = q[:, 2] - t.height(q[:, 0], q[:, 1])
+    assert abs(np.diff(q[:, 2])).max() < 0.05 and np.ptp(under) < 0.1
+    assert same(t, T.Terrain.from_data(*t.to_data()))
+    B.put(t, n, open=(("r", r.length - 12.0, r.length + 12.0),))
+    x = r.at([-4.0, 0.0, 4.0]).mid
+    assert same(t, T.Terrain.from_data(*t.to_data()))
+    low = t.height(x[:, 0], x[:, 1])
+    B.take_out(t)
+    assert (t.h == was).all() and np.all(low <= np.maximum(t.height(x[:, 0], x[:, 1]), x[:, 2]) + 1e-6)

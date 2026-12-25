@@ -50,6 +50,10 @@ class Fit:
 # one straight, one arc
 # --------------------------------------------------------------------------------------------------------------------
 
+class Stopped(Exception):
+    """``fit`` was told to stop."""
+
+
 def _solve(A, b):
     """A x = b by elimination, the same on every computer (symmetric, positive)."""
     A, b = A.copy(), b.copy()
@@ -72,6 +76,8 @@ def _solve(A, b):
 
 class _Data:
     """The points with the places watched between them."""
+
+    stop = None
 
     def __init__(self, P, within: float):
         d = np.diff(P, axis=0)
@@ -314,6 +320,8 @@ class _Shape:
 
 
 def _off(line, D: _Data):
+    if D.stop is not None and D.stop():
+        raise Stopped()
     m, o, past = line.locate(D.P[:, 0], D.P[:, 1])
     return m, np.where(past > 0.0, np.where(o < 0.0, -1.0, 1.0) * np.sqrt(o * o + past * past), o)
 
@@ -552,15 +560,20 @@ def _kink(a, b, c, within: float) -> float:
 
 
 def fit(points, within: float = 1.5, use: str = "side", speed: float = 0.0, closed: bool | None = None,
-        hold=(True, True)) -> Fit:
+        hold=(True, True), stop=None) -> Fit:
     """The simplest track line within ``within`` metres of a map's ``points`` (metres, in the order one drives). Its
     transitions are those of ``use`` at ``speed`` (0 = the use's) where there is room. ``hold``: whether it begins / ends
     exactly at the first / last point; ``closed`` None = when they are the same. Points that lie further apart from any
-    such line than ``within`` give the nearest one found (``ok`` False)."""
+    such line than ``within`` give the nearest one found (``ok`` False). ``stop``: asked many times a second; when it says True,
+    ``Stopped`` is raised."""
     U = RT.need(RT.USES, use, "use")
     within = N._num(within, "The distance", 0.01)
     rule = N.rule_for(U, float(speed or U.speed))
-    P = np.array([[N._num(p[0], "A point"), N._num(p[1], "A point")] for p in points], float).reshape(-1, 2)
+    try:
+        P = [(p[0], p[1]) for p in points]
+    except (TypeError, IndexError, KeyError):
+        raise L.RailError("A track needs points with x and y") from None
+    P = np.array([[N._num(x, "A point"), N._num(y, "A point")] for x, y in P], float).reshape(-1, 2)
     keep = [0] if len(P) else []
     for i in range(1, len(P)):
         d = P[i] - P[keep[-1]]
@@ -576,9 +589,13 @@ def fit(points, within: float = 1.5, use: str = "side", speed: float = 0.0, clos
     if ring:                                               # begin in the middle of its longest straight piece
         if d[0] * d[0] + d[1] * d[1] < 1.0:
             P = P[:-1]
+        got = _round(P, within)
+        if got is not None:
+            return got
         P = _opened(P, within)
         hold = (False, False)
     D = _Data(P, within)
+    D.stop = stop
     tight = 1.0 / max(R_LEAST, 0.5 * U.r_min)
     best = None
     for start, k in ((lambda: _corners(D, _pieces(D, within)), tight), (lambda: _simple(D, 0.7 * within), tight),
@@ -614,6 +631,35 @@ def fit(points, within: float = 1.5, use: str = "side", speed: float = 0.0, clos
     o = np.abs(o[D.real])
     return Fit(out, tuple(radii), tuple(trans) if any(t is not None for t in trans) else (), ring, float(o.max()),
                float(o.sum() / len(o)), bool(o.max() <= within + 0.01), line2)
+
+
+def _round(P, within: float):
+    """The points of a ring that all lie on one circle: that circle, as four corners."""
+    c = P.mean(0)
+    q = P - c
+    x, y, z = q[:, 0], q[:, 1], (q * q).sum(1)
+    A = np.array([[float((x * x).sum()), float((x * y).sum())], [float((x * y).sum()), float((y * y).sum())]])
+    det = A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0]
+    if det <= 1e-9 * (A[0, 0] + A[1, 1]) ** 2:
+        return None
+    u, v = 0.5 * float((x * z).sum()), 0.5 * float((y * z).sum())
+    m = np.array([(u * A[1, 1] - v * A[0, 1]) / det, (v * A[0, 0] - u * A[1, 0]) / det])
+    d = q - m
+    e = np.sqrt((d * d).sum(1))
+    r = float(0.5 * (e.max() + e.min()))
+    d2 = np.roll(d, -1, 0)
+    turn = L.atan2(d[:, 0] * d2[:, 1] - d[:, 1] * d2[:, 0], (d * d2).sum(1))
+    if r < R_LEAST or np.abs(e - r).max() > within or not (np.all(turn > 0) or np.all(turn < 0)) or np.abs(turn).max() > 1.6 \
+            or abs(abs(float(turn.sum())) - 2.0 * math.pi) > 0.1:
+        return None
+    r, c = round(r, 1), c + m
+    way = 1.0 if turn.sum() > 0 else -1.0
+    out = tuple((round(float(c[0] + r * i), 3), round(float(c[1] + way * r * j), 3))
+                for i, j in ((1, -1), (1, 1), (-1, 1), (-1, -1)))
+    line = L.from_corners(out, (r,) * 4, (0.0,) * 4, None, True)
+    _m, o, _p = line.locate(P[:, 0], P[:, 1])
+    o = np.abs(o)
+    return Fit(out, (r,) * 4, (0.0,) * 4, True, float(o.max()), float(o.sum() / len(o)), bool(o.max() <= within + 0.01), line)
 
 
 def _found(D: _Data, C, K, rule, tight: float, hold) -> tuple:

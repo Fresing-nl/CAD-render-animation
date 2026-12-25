@@ -36,6 +36,7 @@ JOINED = 1e-5               # m: two places nearer than this are one
 APART_LEAST = 3.50          # m between two tracks' middles: nearer, two trains touch (without a bend's extra)
 APART_HIGH = 5.5            # m of height between them that lets one pass under the other
 APART_STEP = 4.0            # m between the places compared
+TWIST = 4.0                 # mm of lean per metre of track: more is said (1 : 250)
 OFF_HEIGHT = 0.005          # m: a crossing's two tracks may differ by this
 ZONE_FAR = 30.0             # m past a turnout's end: the longest its shared sleepers are followed
 LEVEL_STEP = 2.0            # m between the heights taken over from another track
@@ -169,13 +170,16 @@ def to_text(net: Net) -> str:
 
 
 def from_text(text: str) -> Net:
+    damaged = "These tracks cannot be read: their text is damaged"
     try:
         d = json.loads(text)
         number = d["format"]
         lists = d["tracks"], d["points"]
-    except (ValueError, KeyError, TypeError):
-        raise RailError("These tracks cannot be read: their text is damaged") from None
-    if not isinstance(number, int) or number > FORMAT:
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise RailError(damaged) from None
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1 or not all(isinstance(v, list) for v in lists):
+        raise RailError(damaged)
+    if number > FORMAT:
         raise RailError("These tracks were made with a newer version of the app")
     out = []
     for cls, rows in zip((Track, Points), lists):
@@ -189,11 +193,13 @@ def from_text(text: str) -> Net:
 
 
 def _num(v, what: str, least=None) -> float:
+    if isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, float, np.integer, np.floating)):
+        raise RailError(f"{what} must be a number")
     try:
         f = float(v)
-    except (TypeError, ValueError):
-        raise RailError(f"{what} must be a number") from None
-    if isinstance(v, bool) or not math.isfinite(f) or abs(f) > 1e8:
+    except OverflowError:
+        f = math.inf
+    if not math.isfinite(f) or abs(f) > 1e8:
         raise RailError(f"{what} must be a number")
     if least is not None and f < least:
         raise RailError(f"{what} cannot be below {least:g}")
@@ -204,6 +210,12 @@ def check(net: Net) -> None:
     """Refuses settings that mean nothing (a wrong kind of value, a name that is not there), in words."""
     RT.need(RT.COUNTRIES, net.country, "country")
     ids = [t.id for t in net.tracks] + [p.id for p in net.points]
+    for t in (*net.tracks, *net.points):
+        for f in fields(t):                                # every setting is of its kind: text, a list, yes or no
+            v = getattr(t, f.name)
+            kind = {"str": str, "tuple": tuple, "bool": bool}.get(f.type)
+            if kind and f.name != "id" and not isinstance(v, kind):
+                raise RailError(f"'{t.id}' has a setting '{f.name}' that means nothing")
     for i in ids:
         if not isinstance(i, str) or not i or any(c in i for c in ":./"):
             raise RailError("A track or turnout needs a name without : . or /")
@@ -239,9 +251,6 @@ def check(net: Net) -> None:
         if t.type:
             RT.need(RT.TYPES, t.type, "kind of track")
         _num(t.speed, f"The speed of '{t.id}'", 0.0)
-        for name in ("points", "radii", "transitions", "cants", "heights", "beside"):
-            if not isinstance(getattr(t, name), tuple):
-                raise RailError(f"'{t.id}' has {name} that are no list")
         for q in t.points:
             if not isinstance(q, tuple) or len(q) != 2:
                 raise RailError(f"A point of '{t.id}' needs x and y")
@@ -250,19 +259,25 @@ def check(net: Net) -> None:
             if not isinstance(q, tuple) or len(q) != 2:
                 raise RailError(f"A height of '{t.id}' needs a metre and a height")
             [_num(v, f"A height of '{t.id}'") for v in q]
+        at = sorted(q[0] for q in t.heights)
+        for a, b in zip(at, at[1:]):
+            if b - a < 1e-3:
+                raise RailError(f"'{t.id}' has two heights at {a:g} m")
         for r in t.radii:
-            _num(r or 0.0, f"A radius of '{t.id}'", 0.0)
+            _num(0.0 if r is None else r, f"A radius of '{t.id}'", 0.0)
         for a in t.transitions:
             for v in (a if isinstance(a, tuple) else (a,)):
-                _num(v or 0.0, f"A transition of '{t.id}'", 0.0)
+                _num(0.0 if v is None else v, f"A transition of '{t.id}'", 0.0)
             if isinstance(a, tuple) and len(a) != 2:
                 raise RailError(f"A transition of '{t.id}' is a length, or one before and one after the bend")
         for v in t.cants:
-            _num(v or 0.0, f"The cant of '{t.id}'")
+            _num(0.0 if v is None else v, f"The cant of '{t.id}'")
         if t.beside:
-            if len(t.beside) not in (2, 4) or t.beside[0] not in tracks or t.beside[0] == t.id:
+            if len(t.beside) not in (2, 4) or not isinstance(t.beside[0], str) or t.beside[0] not in tracks or t.beside[0] == t.id:
                 raise RailError(f"'{t.id}' lies beside a track that is not there")
             [_num(v, f"The distance of '{t.id}'") for v in t.beside[1:]]
+            if len(t.beside) == 4 and abs(t.beside[3] - t.beside[2]) < 1e-3:
+                raise RailError(f"'{t.id}' lies beside no length of another track")
             if t.start or t.end or t.closed:
                 raise RailError(f"'{t.id}' lies beside another track: it cannot begin or end at a turnout")
             continue
@@ -338,7 +353,7 @@ class Laid:
         self.bends = list(line.bends)
         self.cant_at = (np.zeros(1), np.zeros(1))         # metres, mm (+ = left rail higher), straight between
         self.rise = (np.array([0.0, self.length]), np.zeros(2), np.zeros(2))   # metres, heights, slopes
-        self.closed = track.closed
+        self.closed = line.closed
 
     @property
     def apart(self) -> float:
@@ -346,12 +361,22 @@ class Laid:
         return self.gauge + self.rail.head
 
     def cant(self, m):
-        return np.interp(np.asarray(m, float), *self.cant_at)
+        m = np.asarray(m, float)
+        if self.closed:                                    # (a ring's rows begin somewhere on it and go once round)
+            m = self.cant_at[0][0] + np.mod(m - self.cant_at[0][0], self.length)
+        return np.interp(m, *self.cant_at)
+
+    def within(self, m, a: float, b: float):
+        """Whether the metres ``m`` lie from ``a`` to ``b`` (on a ring: also over its beginning)."""
+        m = np.asarray(m, float)
+        return np.mod(m - a, self.length) <= b - a if self.closed else (m >= a) & (m <= b)
 
     def height(self, m):
         """(height of the lower rail's top, slope) at the metres ``m``; past the ends straight on."""
         m = np.asarray(m, float)
         s, z, g = self.rise
+        if self.closed:
+            m = s[0] + np.mod(m - s[0], self.length)
         c = np.clip(m, s[0], s[-1])
         i = np.clip(np.searchsorted(s, c, "right") - 1, 0, len(s) - 2)
         S, u = s[i + 1] - s[i], c - s[i]
@@ -441,10 +466,15 @@ def rule_for(use: RT.Use, speed: float):
             kept[r] = RT.ramp_for(speed, RT.cant_for(r, speed) if use.cant else 0.0, r if use.cant else 0.0)
         return kept[r]
 
-    def rule(turn, room, r):
-        if r:
-            a = ramp(r)
-            return r, a, a
+    def calm(turn, r, a):                                  # nobody is pushed aside harder than is usual at this speed
+        if not use.cant:
+            return True
+        a = min(L.tangents(turn, r, a, a)[2:])
+        d = min(RT.cant_for(r, speed), 1000.0 * a / RT.RAMP_LEAST, 1000.0 * a / (RT.RAMP * speed))
+        d = RT.CANT_STEP * math.floor(d / RT.CANT_STEP + 1e-6)
+        return RT.CANT_BASE * speed ** 2 / r - d <= RT.CANT_SHORT
+
+    def chosen(turn, room):
         want = max(use.r_usual, min(20.0 / max(abs(turn), 1e-6), 10000.0))     # (a kink of a degree: a wide bend)
         for share in (1.0, 0.75, 0.5):                     # (shorter transitions before none at all)
             for c in NICE:
@@ -459,6 +489,20 @@ def rule_for(use: RT.Use, speed: float):
             return math.floor(room / t * 0.999), 0.0, 0.0
         a = ramp(use.r_min)
         return use.r_min, a, a
+
+    def rule(turn, room, r):
+        if r:
+            return r, ramp(r), ramp(r)
+        got = chosen(turn, room)
+        if abs(turn) < 1e-9 or calm(turn, got[0], got[1]):
+            return got
+        for c in reversed(NICE):                           # a wider one, where there is room for it
+            if c > got[0]:
+                for share in (1.0, 0.5, 0.0):
+                    a = float(math.ceil(share * ramp(c)))
+                    if L.tangents(turn, c, a, a)[0] <= room and calm(turn, c, a):
+                        return c, a, a
+        return got
     return rule
 
 
@@ -468,9 +512,10 @@ class _Known(dict):
     def __init__(self, what):
         super().__init__()
         self.what = what
+        self.lost = {}                                     # id -> why it is not there
 
     def __missing__(self, key):
-        raise RailError(f"There is no {self.what} '{key}'")
+        raise RailError(self.lost.get(key) or f"There is no {self.what} '{key}'")
 
 
 class Worked:
@@ -497,8 +542,9 @@ class Worked:
     # ---- the lines ---------------------------------------------------------------------------------------------------
     def _say(self, kind, track, m, value, limit, words):
         w = self.tracks[track]
-        p, _t, _k = w.line.at(min(max(float(m), 0.0), w.length))
-        self._said.append(Problem(kind, track, float(m), float(p[0]), float(p[1]), float(value), float(limit), words))
+        m = float(w.line.on(float(m)))
+        p, _t, _k = w.line.at(m)
+        self._said.append(Problem(kind, track, m, float(p[0]), float(p[1]), float(value), float(limit), words))
 
     @property
     def problems(self) -> list:
@@ -547,8 +593,8 @@ class Worked:
     def _toe(self, p: Points):
         """(track it lies on, metre where it begins, way) – the ends of a track for a wye."""
         w = self.tracks[p.on]
-        m = p.m if p.m is not None else (w.length if p.way > 0 else 0.0)
-        return w, float(m), p.way
+        m = float(p.m) if p.m is not None else (w.length if p.way > 0 else 0.0)
+        return w, (m % w.length if w.closed else m), p.way
 
     def _branch(self, p: Points, side: str) -> L.Line:
         """The way through turnout ``p`` that a branch takes, from where the turnout begins."""
@@ -599,6 +645,8 @@ class Worked:
     def _line(self, t: Track, use: RT.Use, speed: float):
         if t.beside:
             base = self.tracks[t.beside[0]].line
+            if len(t.beside) == 2 and base.closed:         # the whole of a ring: a ring too
+                return base.beside(float(t.beside[1])), [0.0, 0.0]
             a, b = (t.beside[2], t.beside[3]) if len(t.beside) == 4 else (0.0, base.length)
             return base.part(float(a), float(b)).beside(float(t.beside[1])), [0.0, 0.0]
         rule = rule_for(use, speed)
@@ -634,6 +682,13 @@ class Worked:
             mid = None
         elif not P:
             v = (b[0] - a[0], b[1] - a[1])
+            u = L.unit(a[2])
+            over = -(v[0] * u[0] + v[1] * u[1])            # two turnouts' straight ends may lie over each other
+            if la and lb and JOINED < over and abs(v[0] * u[1] - v[1] * u[0]) < 1e-3 and \
+                    abs(L.wrap(end[2] - a[2])) < 1e-5 and \
+                    0.5 * over < min(q.L[-1] if q.k0[-1] == q.k1[-1] == 0.0 else 0.0 for q in (la, lb)):
+                la, lb = (q.part(0.0, q.length - 0.5 * over) for q in (la, lb))
+                a, b, v = la.end, lb.end, (0.0, 0.0)
             mid = None if v[0] * v[0] + v[1] * v[1] < JOINED ** 2 else L.connect(a, end, rule)
         else:
             mid = L.lead(a, P, radii, trans, rule, end)
@@ -670,10 +725,14 @@ class Worked:
         taken = [n.mid for n in self.nodes.values() if n.mid and {n.track, n.other} == {p.on, p.other}]
         free = [c for c in all_ if not any(abs(c[0] - q[0]) < 0.5 or abs(c[0] - q[1]) < 0.5 for q in taken)]
         if not free:
+            self.nodes.lost[p.id] = f"'{self.name(p.id)}' has no place: its two tracks do not cross there"
             self._say("cross", p.on, p.m or 0.0, 0.0, 0.0, f"'{self.name(p.on)}' and '{self.name(p.other)}' do not cross "
                       f"where '{self.name(p.id)}' should lie")
             return
-        ma, mb, turn = min(free, key=lambda c: abs(c[0] - (p.m if p.m is not None else c[0])))
+        def off(c):
+            d = abs(c[0] - p.m) if p.m is not None else 0.0
+            return min(d % a.length, -d % a.length) if a.closed else d
+        ma, mb, turn = min(free, key=off)
         same = 1 if abs(turn) <= 0.5 * math.pi else -1       # b runs the same way as a
         sharp = L.wrap(turn if same > 0 else turn - math.pi)
         s, c = L.sc(0.5 * abs(sharp))
@@ -690,9 +749,11 @@ class Worked:
             for side in sides:
                 (u, mu, du), (v, mv, dv) = ((a, ma, 1), (b, mb, same)) if side == "1" else ((b, mb, same), (a, ma, 1))
                 ends = (mu - du * t, mv + dv * t)
-                if not (0 <= ends[0] <= u.length and 0 <= ends[1] <= v.length) or abs(sharp) < 1e-3:
+                if not ((u.closed or 0 <= ends[0] <= u.length) and (v.closed or 0 <= ends[1] <= v.length)) or \
+                        abs(sharp) < 1e-3:
                     self._say("turnout", p.on, ma, 0.0, 0.0, f"'{self.name(p.id)}' has no room for its slip")
                     continue
+                ends = tuple(e % x.length if x.closed else e for e, x in zip(ends, (u, v)))
                 q, h = u.line.at(ends[0])[0], float(u.line.heading(ends[0])) + (0.0 if du > 0 else math.pi)
                 e, g = v.line.at(ends[1])[0], float(v.line.heading(ends[1])) + (0.0 if dv > 0 else math.pi)
                 try:
@@ -723,6 +784,13 @@ class Worked:
                 d.lead = [0.0, 0.0]
             self.nodes[p.id] = Node(p.id, row, row.shape, "", 0.0, 0.0, 1, time=row.time, at=tuple(map(float, p.at)),
                                     ports=tuple(ports))
+
+    def heights_by(self, fit) -> dict:
+        """The heights ``fit`` gives its tracks one after the other, each when those it lies on have theirs (``_lie``):
+        id -> heights. The net worked out here is used up by it."""
+        was = {i: w.track for i, w in self.tracks.items()}
+        self._heights(fit)
+        return {i: w.track.heights for i, w in self.tracks.items() if w.track is not was[i]}
 
     # ---- heights and cant --------------------------------------------------------------------------------------------
     def _together(self, w: Laid, m0: float, way: int, base: Laid, far: float, least: float) -> float:
@@ -758,7 +826,7 @@ class Worked:
             if not n.mid:
                 continue
             b, ma, mb = self.tracks[n.other], n.mid[0], n.mid[1]
-            u = [self._together(b, mb, d, self.tracks[n.track], min(ZONE_FAR, b.length if b.closed else
+            u = [self._together(b, mb, d, self.tracks[n.track], min(ZONE_FAR, 0.4 * b.length if b.closed else
                  (b.length - mb if d > 0 else mb)), 2.6) for d in (1, -1)]
             Z[n.other].append((mb - max(u[1], 0.0), mb + max(u[0], 0.0), n.track, 2))
         for i, w in self.tracks.items():
@@ -769,16 +837,22 @@ class Worked:
                 tid, k = node.ports[int(i.split("/")[1])]
                 Z[i].append((0.0, w.length, tid, 3 if k == "end" else 4))
         for i, z in Z.items():                               # two that overlap: each has its half, with a gap to change
+            long = self.tracks[i].length if self.tracks[i].closed else 0.0     # (a ring's: from the first one once round)
+            if long:
+                z[:] = [(a % long, a % long + b - a, *r) for a, b, *r in z]
             z.sort()
-            for j in range(len(z) - 1):
-                (a0, b0, *r0), (a1, b1, *r1) = z[j], z[j + 1]
+            for j in range(len(z) - (not long or len(z) < 2)):
+                q = (j + 1) % len(z)
+                add = long if q <= j else 0.0
+                (a0, b0, *r0), (a1, b1, *r1) = z[j], z[q]
+                a1, b1 = a1 + add, b1 + add
                 if a1 < b0 + 1.0:
                     m = 0.5 * (max(a1, a0) + min(b0, max(b1, a1)))
                     z[j] = (a0, max(m - 0.5, a0), *r0)
-                    z[j + 1] = (min(m + 0.5, b1), b1, *r1)
+                    z[q] = (min(m + 0.5, b1) - add, b1 - add, *r1)
             self._refs[i] = [v for v in z if v[1] - v[0] > 1e-6]
 
-    def _heights(self):
+    def _heights(self, fit=None):
         todo, done = dict(self.tracks), set()
         needs = {}
         for i, w in todo.items():
@@ -794,7 +868,7 @@ class Worked:
                 ready = [next(iter(todo))]
             for i in ready:
                 w = todo.pop(i)
-                self._lie(w, done)
+                self._lie(w, done, fit)
                 done.add(i)
 
     def _plane(self, base: Laid, w: Laid, s, kind: int):
@@ -818,15 +892,15 @@ class Worked:
         return mid - 0.5 * np.abs(own), slope, own * 1000.0
 
     def _own_cant(self, w: Laid) -> tuple:
-        """The cant of the track's own bends: (metres, mm), straight between them."""
-        t, use, m, v = w.track, w.use, [0.0], [0.0]
+        """The cant of the track's own bends: (metres, mm), straight between them; a ring's from one round before it to one
+        after."""
+        t, use, B = w.track, w.use, []                     # per bend: where its ramps begin and end, its cant
         for b in w.bends:
             hand = t.cants[b.corner] if 0 <= b.corner < len(t.cants) else None
             if hand is not None:
                 d = float(hand)
-                a, c = b.into, b.out
                 need = max(RT.ramp_for(0.0, abs(d)), 1.0)
-                ramp = (max(a, need), max(c, need))
+                ramp = (max(b.into, need), max(b.out, need))
             elif use.cant:
                 d = RT.cant_for(b.r, w.speed)
                 for u in (b.into, b.out):
@@ -837,44 +911,80 @@ class Worked:
                 continue
             if abs(d) < 1e-9:
                 continue
-            d *= -1.0 if b.turn > 0 else 1.0
-            for s, u in ((b.a + b.into - ramp[0], 0.0), (b.a + b.into, d), (b.b - b.out, d), (b.b - b.out + ramp[1], 0.0)):
-                m.append(s)
-                v.append(u)
-        order = np.argsort(np.array(m), kind="stable")
-        return np.array(m)[order], np.array(v)[order]
+            a, c = b.a + b.into, max(b.b - b.out, b.a + b.into)
+            B.append((a - ramp[0], a, c, c + ramp[1], -d if b.turn > 0 else d))
+        if w.closed:
+            B = [(*(m + q * w.length for m in p[:4]), p[4]) for q in (-1, 0, 1) for p in B]
+        if not B:
+            return np.array([-w.length, 2.0 * w.length]), np.zeros(2)
+        B = np.array(B)
+        m = B[:, :4].ravel()
+        if (np.diff(m) >= 0.0).all():
+            return m, (B[:, 4:5] * np.array([[0.0, 1.0, 1.0, 0.0]])).ravel()
+        # ramps that run into the next bend's: of bends to one side the higher one counts, the two sides are added
+        up = np.array([0.0, 1.0, 1.0, 0.0])
+        more = []
+        for i in range(len(B)):
+            for k in range(i + 1, len(B)):
+                if B[k, 0] >= B[i, 3]:
+                    break
+                if B[i, 4] * B[k, 4] > 0:
+                    x = np.unique(np.concatenate([B[i, :4], B[k, :4]]))
+                    e = np.interp(x, B[i, :4], up * B[i, 4]) - np.interp(x, B[k, :4], up * B[k, 4])
+                    for q in np.nonzero(e[:-1] * e[1:] < 0)[0]:
+                        more.append(x[q] + (x[q + 1] - x[q]) * e[q] / (e[q] - e[q + 1]))
+        m = np.unique(np.concatenate([m, more]))
+        hi, lo = np.zeros(len(m)), np.zeros(len(m))
+        for p in B:
+            v = np.interp(m, p[:4], up * p[4])
+            hi, lo = np.maximum(hi, v), np.minimum(lo, v)
+        return m, hi + lo
 
-    def _lie(self, w: Laid, done: set):
+    def _lie_beside(self, w: Laid):
+        """As high and as much on its side as the track it follows, also when it runs the other way."""
         t = w.track
-        if t.beside:                                       # as high and as much on its side as the track it follows
-            base = self.tracks[t.beside[0]]
-            s = np.unique(np.concatenate([np.linspace(0.0, w.length, max(2, math.ceil(w.length / 10.0) + 1)), w.line.s]))
-            p, _t, _k = w.line.at(s)
-            m, _o, _past = base.line.locate(p[:, 0], p[:, 1])
-            keep = np.concatenate([[True], np.diff(s) > 1e-6])
-            s, m = s[keep], m[keep]
-            z, g = base.height(m)
-            _p, _t, k = base.line.at(m)
-            w.rise = (s, z, g * (1.0 / (1.0 - k * float(t.beside[1]))))
-            w.cant_at = (s, base.cant(m))
+        base, o = self.tracks[t.beside[0]], float(t.beside[1])
+        a, b = (t.beside[2], t.beside[3]) if len(t.beside) == 4 else (0.0, base.length)
+        d = 1.0 if b >= a else -1.0
+        own, there = w.line.base or (np.array([0.0, w.length]), np.array([0.0, w.length]))
+        knots = np.concatenate([base.rise[0], base.cant_at[0]])
+        if base.closed:
+            knots = np.concatenate([knots + q * base.length for q in (-1, 0, 1)])
+        knots = d * (knots - a)
+        knots = np.interp(knots[(knots > 0.0) & (knots < there[-1])], there, own)
+        s = np.unique(np.concatenate([np.linspace(0.0, w.length, max(2, math.ceil(w.length / 10.0) + 1)),
+                                      np.clip(w.line.s, 0.0, w.length), knots]))
+        s = s[np.concatenate([[True], np.diff(s) > 1e-6])]
+        s[-1] = w.length
+        m = a + d * np.interp(s, own, there)
+        z, g = base.height(m)
+        k = base.line.k(m)
+        w.rise = (s, z, d * g / np.maximum(1.0 - d * k * o, 0.05))
+        w.cant_at = (s, d * base.cant(m))
+
+    def _lie(self, w: Laid, done: set, fit=None):
+        """The track's heights and its lean along it. ``fit(w, stretches)`` may give it other heights first: the stretches
+        are those that lie on no other track's sleepers, (from, to, (height, slope) it must begin with, … end with)."""
+        t, long = w.track, w.length
+        if t.beside:
+            self._lie_beside(w)
             if t.heights:
-                w.rise = self._rise(w, 0.0, w.length, None, None)
+                w.rise = self._round(w) if w.closed else self._rise(w, 0.0, long, None, None)
             return
         own = self._own_cant(w)
         zones = [v for v in self._refs.get(w.id, ()) if v[2] in done]
-        free = []                                          # the stretches between them
-        a, fixed = 0.0, None
+        pins = {}                                          # an end that goes on from another track's: height, slope, cant
         for k, e in enumerate((t.start, t.end)):
-            if "." not in e:
-                continue
-            tid, _dot, which = e.partition(".")
-            if tid in done:                                # goes on from another track's end
+            tid, dot, which = e.partition(".")
+            if dot and tid in done:
                 b = self.tracks[tid]
-                z, g = b.height(b.length if which == "end" else 0.0)
-                g = float(g) * (1 if (which == "end") == (k == 0) else -1)
-                fixed = {**(fixed or {}), k: (float(z), g)}
-        S, H, G, CM, CV = [], [], [], [], []
-        at = (fixed or {}).get(0)
+                m = b.length if which == "end" else 0.0
+                z, g = b.height(m)
+                d = 1.0 if (which == "end") == (k == 0) else -1.0
+                pins[k] = (float(z), d * float(g), d * float(b.cant(m)))
+        begin = zones[0][0] if w.closed and zones else 0.0
+        S, free, CM = [], [], []
+        a, at = begin, pins[0][:2] if 0 in pins else None
         for z0, z1, ref, kind in zones:
             n = max(2, math.ceil((z1 - z0) / LEVEL_STEP) + 1)
             s = np.linspace(z0, z1, n)
@@ -885,43 +995,81 @@ class Worked:
             S.append((s, h, g))
             CM.append((s, c))
             a, at = z1, (float(h[-1]), float(g[-1]))
-        if w.length - a > 1e-6:
-            free.append((a, w.length, at, (fixed or {}).get(1)))
+        if begin + long - a > 1e-6:
+            last = (float(S[0][1][0]), float(S[0][2][0])) if w.closed and S else pins[1][:2] if 1 in pins else None
+            free.append((a, begin + long, at, last))
             S.append(None)
-        i, parts = 0, []
-        for v in S:
-            if v is None:
-                parts.append(self._rise(w, *free[i]))
-                i += 1
-            else:
-                parts.append(v)
-        s = np.concatenate([p[0] for p in parts])
-        keep = np.concatenate([[True], np.diff(s) > 1e-9])
-        w.rise = tuple(np.concatenate([p[j] for p in parts])[keep] for j in range(3))
+        if fit is not None:
+            new = fit(w, free)
+            if new is not None:
+                new = sorted((m % long if w.closed else m, z) for m, z in new)
+                w.track = replace(t, heights=tuple(new), follow=True)
+        if w.closed and not zones:
+            w.rise = self._round(w)
+        else:
+            todo = iter(free)
+            parts = [self._rise(w, *next(todo)) if v is None else v for v in S]
+            s = np.concatenate([p[0] for p in parts])
+            keep = np.concatenate([[True], np.diff(s) > 1e-9])
+            w.rise = tuple(np.concatenate([p[j] for p in parts])[keep] for j in range(3))
         # cant: the zones' own, and from them back to the track's within a ramp
-        if not CM:
-            w.cant_at = own
-            return
-        rows, inside, reach = [], [(c[0][0], c[0][-1]) for c in CM], []
+        for k, m in ((0, 0.0), (1, long)):
+            if k in pins:
+                CM.append((np.array([m]), np.array([pins[k][2]])))
+        CM.sort(key=lambda c: c[0][0])
+        if w.closed:
+            CM = [(m + q * long, c) for q in (-1, 0, 1) for m, c in CM]
+        if CM:
+            own = self._leant(w, own, CM)
+        if w.closed:                                       # once round, from where its heights begin
+            q = w.rise[0][0]
+            k = (own[0] > q) & (own[0] < q + long)
+            z = float(np.interp(q, *own))
+            own = np.concatenate([[q], own[0][k], [q + long]]), np.concatenate([[z], own[1][k], [z]])
+        w.cant_at = own
+
+    def _leant(self, w: Laid, own: tuple, CM: list) -> tuple:
+        """The track's own cant with the stretches ``CM`` (metres, mm) taken over from others put in."""
+        lo, hi = (-w.length, 2.0 * w.length) if w.closed else (0.0, w.length)
+        inside = [(c[0][0], c[0][-1]) for c in CM]
+        rows, reach, far = [], [], []
         for m, c in CM:
             rows += zip(m.tolist(), c.tolist())
             ends = []
             for edge, val, d in ((m[0], c[0], -1), (m[-1], c[-1], 1)):
-                far = edge + d * max(RT.ramp_for(w.speed, abs(val - float(np.interp(edge, *own)))), 0.5)
-                ends.append(far)
-                if 0.0 <= far <= w.length and not any(u - 1e-9 <= far <= v + 1e-9 for u, v in inside):
-                    rows.append((float(far), float(np.interp(far, *own))))
+                x = float(edge + d * max(RT.ramp_for(w.speed, abs(val - float(np.interp(edge, *own)))), 0.5))
+                ends.append(x)
+                if lo <= x <= hi:
+                    far.append((x, len(reach)))
             reach.append(ends)
-        rows += [(m, v) for m, v in zip(own[0].tolist(), own[1].tolist()) if not any(u - 1e-9 <= m <= x + 1e-9 for u, x in reach)]
+        for x, i in far:                                   # (where two ramps meet it goes straight from one to the other)
+            if not any(j != i and u - 1e-9 <= x <= v + 1e-9 for j, (u, v) in enumerate(reach)):
+                rows.append((x, float(np.interp(x, *own))))
+        rows += [(m, v) for m, v in zip(own[0].tolist(), own[1].tolist())
+                 if not any(u - 1e-9 <= m <= x + 1e-9 for u, x in reach)]
         rows.sort()
-        w.cant_at = (np.array([r[0] for r in rows]), np.array([r[1] for r in rows]))
+        return np.array([q[0] for q in rows]), np.array([q[1] for q in rows])
+
+    def _round(self, w: Laid) -> tuple:
+        """The heights of a ring that lies on no other track's sleepers: from the middle of a slope once round."""
+        long = w.length
+        V = sorted((float(m) % long, float(z)) for m, z in w.track.heights)
+        if len(V) < 2:
+            z = V[0][1] if V else 0.0
+            return np.array([0.0, long]), np.array([z, z]), np.zeros(2)
+        (m0, z0), (m1, z1) = (V[-1][0] - long, V[-1][1]), V[0]
+        pin = (0.5 * (z0 + z1), (z1 - z0) / max(m1 - m0, 1e-6))
+        a = 0.5 * (m0 + m1)
+        return self._rise(w, a, a + long, pin, pin)
 
     def _rise(self, w: Laid, a: float, b: float, first, last) -> tuple:
         """The heights from metre ``a`` to ``b``: straight slopes between the track's own heights, every change rounded;
         ``first`` / ``last``: (height, slope) it must have there."""
-        V = sorted((float(m), float(z)) for m, z in w.track.heights if a < m < b or
-                   (first is None and m <= a) or (last is None and m >= b))
-        ends = [first, last]
+        rows = w.track.heights
+        if w.closed:
+            rows = [(m % w.length + q * w.length, z) for m, z in rows for q in (-1, 0, 1)]
+        V = sorted((float(m), float(z)) for m, z in rows if a + 1e-3 < m < b - 1e-3 or
+                   (first is None and m <= a + 1e-3) or (last is None and m >= b - 1e-3))
         if not V:
             if first is None and last is None:
                 return np.array([a, b]), np.zeros(2), np.zeros(2)
@@ -937,32 +1085,38 @@ class Worked:
                 s, h, k = np.array(s), np.array(h), np.array(k)
                 return (a + s, h, k) if first else ((b - s)[::-1], h[::-1], -k[::-1])
             return np.array([a, b]), np.array([first[0], last[0]]), np.array([first[1], last[1]])
+
         def at_end(m):                                     # the height of a free end: on the user's slopes, level past them
             return float(np.interp(m, [v[0] for v in V], [v[1] for v in V]))
-        if first is None:
-            V = [(a, at_end(a))] + [v for v in V if v[0] > a + 1e-6]
-        if last is None:
-            z = at_end(b)
-            V = [v for v in V if v[0] < b - 1e-6] + [(b, z)]
-        if first is not None:
-            V = [(a, first[0])] + [v for v in V if v[0] > a + 1e-6]
-        if last is not None:
-            V = [v for v in V if v[0] < b - 1e-6] + [(b, last[0])]
+        A, B = (a, first[0] if first else at_end(a)), (b, last[0] if last else at_end(b))
+        V = [A, *(v for v in V if a + 1e-3 < v[0] < b - 1e-3), B]
+
+        def lead(p, slope, q, share):
+            """Where the given slope at ``p`` turns into the one to ``q``, so that the change can be rounded."""
+            span, T = abs(q[0] - p[0]), 0.0
+            d = 1.0 if q[0] > p[0] else -1.0
+            for _ in range(6):
+                g = d * (q[1] - p[1] - d * slope * T) / (span - T)
+                T = min(0.5 * abs(g - slope) * w.use.r_height, share * span)
+            return [(p[0] + d * T, p[1] + d * slope * T)] if T > 1e-3 else []
+        if first:
+            V[1:1] = lead(V[0], first[1], V[1], 0.5 if len(V) > 2 or not last else 0.3)
+        if last:
+            V[-1:-1] = lead(V[-1], last[1], V[-2], 0.5 if len(V) > 3 or not first else 0.4)
         m = np.array([v[0] for v in V])
         z = np.array([v[1] for v in V])
-        if len(m) < 2:
-            return np.array([a, b]), np.array([z[0], z[0]]), np.zeros(2)
         g = np.diff(z) / np.diff(m)
-        S, H, G = [a], [z[0]], [ends[0][1] if ends[0] else g[0]]
+        S, H, G = [a], [z[0]], [first[1] if first else g[0]]
         for i in range(1, len(m) - 1):
             d = g[i] - g[i - 1]
             T = 0.5 * abs(d) * w.use.r_height
-            room = 0.5 * min(m[i] - m[i - 1], m[i + 1] - m[i])
-            if T > room:
+            room = min((m[i] - m[i - 1]) * (1.0 if i == 1 else 0.5),
+                       (m[i + 1] - m[i]) * (1.0 if i == len(m) - 2 else 0.5))
+            if T > room * (1.0 + 1e-6):
                 if abs(d) > 1e-4:
                     r = 2.0 * room / abs(d)
-                    self._say("rounding", w.id, m[i], r, w.use.r_height, f"'{self.name(w.id)}' at {m[i]:.0f} m: the change of "
-                              f"slope is rounded with a radius of {r:.0f} m ({w.use.r_height:.0f} m is usual)")
+                    self._say("rounding", w.id, m[i], r, w.use.r_height, f"'{self.name(w.id)}' at {w.line.on(m[i]):.0f} m: the "
+                              f"change of slope is rounded with a radius of {r:.0f} m ({w.use.r_height:.0f} m is usual)")
                 T = room
             if T > 1e-3:
                 for s, k in ((-T, g[i - 1]), (T, g[i])):
@@ -974,9 +1128,12 @@ class Worked:
                 S.append(m[i])
                 H.append(z[i])
                 G.append(0.5 * (g[i] + g[i - 1]))
-        S.append(b)
-        H.append(z[-1])
-        G.append(ends[1][1] if ends[1] else g[-1])
+        if b > S[-1] + 1e-6:
+            S.append(b)
+            H.append(z[-1])
+            G.append(last[1] if last else g[-1])
+        else:                                              # (rounded right up to the end)
+            S[-1], H[-1], G[-1] = b, z[-1], last[1] if last else g[-1]
         return np.array(S), np.array(H), np.array(G)
 
     # ---- the ways through --------------------------------------------------------------------------------------------
@@ -1000,8 +1157,8 @@ class Worked:
                 elif e:
                     pid, _dot, side = e.partition(":")
                     branch.setdefault(pid, []).append((side, t.id, here, -out))
-            if t.closed:
-                w = self.tracks[t.id]
+            w = self.tracks[t.id]
+            if w.closed:
                 add(t.id, 1, w.length, "", (), (t.id, 0.0, 1), None)
                 add(t.id, -1, 0.0, "", (), (t.id, w.length, -1), None)
         for n in self.nodes.values():
@@ -1010,6 +1167,7 @@ class Worked:
                 for side, tid, here, into in branch.get(i, ()) or [("", "", 0, 0)]:
                     late = side == "right" and n.shape == "three_way"
                     drive, m = (1, n.m + n.way * n.row.shift) if late else (0, n.m)
+                    m = m % self.tracks[n.track].length if self.tracks[n.track].closed else m
                     stay = ((i, drive, 0),)
                     if not tid:
                         for d in (1, -1):
@@ -1090,7 +1248,7 @@ class Worked:
         w = self.tracks.get(tid)
         if w is None or d not in (1, -1):
             raise RailError(f"There is no track '{tid}'")
-        m = min(max(m, 0.0), w.length)
+        m = float(w.line.on(m))
         legs, wrong, left, came = [], [], float(metres), None
         for _ in range(100000):
             stop, go = None, None
@@ -1134,7 +1292,16 @@ class Worked:
         for p in (a, b):
             if p.track not in self.tracks:
                 raise RailError(f"There is no track '{p.track}'")
-        heap = [(0.0, 0, a.track, min(max(float(a.m), 0.0), self.tracks[a.track].length), a.way, None, ())]
+            if not math.isfinite(p.m):
+                raise RailError(f"A place on '{p.track}' needs a metre")
+        end = self.tracks[b.track]
+        if end.closed:
+            b = replace(b, m=float(end.line.on(b.m)))
+        elif not -1e-6 <= b.m <= end.length + 1e-6:        # past the track's end
+            return None
+        else:
+            b = replace(b, m=float(end.line.on(b.m)))
+        heap = [(0.0, 0, a.track, float(self.tracks[a.track].line.on(a.m)), a.way, None, ())]
         n, seen = 1, set()
         best = None
         while heap:
@@ -1320,6 +1487,14 @@ class Worked:
             self._check_track(w, nodes.get(w.id, []))
         self._check_close()
         for n in self.nodes.values():
+            if len(n.ports) > 1:                           # a turntable's tracks must all lie as high
+                z = [float(self.tracks[t].height(self.tracks[t].length if k == "end" else 0.0)[0]) for t, k in n.ports]
+                hi, lo = int(np.argmax(z)), int(np.argmin(z))
+                if z[hi] - z[lo] > OFF_HEIGHT:
+                    t, k = n.ports[hi]
+                    self._say("height", t, self.tracks[t].length if k == "end" else 0.0, 1000 * (z[hi] - z[lo]),
+                              1000 * OFF_HEIGHT, f"'{self.name(n.id)}': '{self.name(t)}' lies {1000 * (z[hi] - z[lo]):.0f} mm "
+                              f"higher than '{self.name(n.ports[lo][0])}'")
             if n.mid:
                 z = [float(self.tracks[t].at(m).mid[2]) for t, m in ((n.track, n.mid[0]), (n.other, n.mid[1]))]
                 if abs(z[0] - z[1]) > OFF_HEIGHT:
@@ -1341,10 +1516,20 @@ class Worked:
         k = np.maximum(np.abs(ln.k0), np.abs(ln.k1))
         mids = 0.5 * (ln.s[:-1] + ln.s[1:])
         own = (mids > w.lead[0]) & (mids < w.length - w.lead[1])
+        after = set()                                      # the bend right after a turnout may be as tight as that is
+        for q, e in enumerate((t.start, t.end)):
+            if w.lead[q] and w.bends and w.bends[-q].r >= self.nodes[e.partition(":")[0]].row.r * (1 - 1e-6):
+                after.add(w.bends[-q])
+        arc = ln.k0 == ln.k1
+        side = np.sign(ln.k0 + ln.k1)                      # (a parallel has no bends of its own: what turns one way)
+        run = np.cumsum(np.concatenate([[0], side[1:] != side[:-1]]))
         for i in np.nonzero(own & (k > 1.0 / use.r_min * (1 + 1e-6)))[0]:
-            key = int(np.searchsorted([b.b for b in w.bends], mids[i])) if w.bends else int(i)
-            if key not in least or k[i] > least[key][0]:
-                least[key] = (k[i], mids[i])
+            key = min(int(np.searchsorted([b.b for b in w.bends], mids[i])), len(w.bends) - 1) if w.bends else int(run[i])
+            if w.bends and w.bends[key] in after:
+                continue
+            here_ = (k[i] * (1 + 1e-9 * arc[i]), mids[i] if arc[i] else float(ln.s[i + (abs(ln.k1[i]) > abs(ln.k0[i]))]))
+            if key not in least or here_[0] > least[key][0]:         # (of the arc and its transitions: the arc)
+                least[key] = here_
         for kk, m in least.values():
             self._say("bend", w.id, m, 1.0 / kk, use.r_min, f"'{name}' at {m:.0f} m: a bend of {1.0 / kk:.0f} m radius is too "
                       f"tight for this use ({use.words.lower()}: {use.r_min:.0f} m or more)")
@@ -1353,8 +1538,8 @@ class Worked:
                 self._say("room", w.id, 0.5 * (b.a + b.b), b.r, b.want, f"'{name}' at {0.5 * (b.a + b.b):.0f} m: there is room "
                           f"for a radius of {b.r:.0f} m, not for {b.want:.0f} m")
         if use.straight > 0:                               # an S without a straight between, when both are tight
-            for p, q in zip(w.bends, w.bends[1:]):
-                gap = q.a - p.b
+            for p, q in zip(w.bends, w.bends[1:] + (w.bends[:1] if w.closed else [])):
+                gap = (q.a - p.b) % w.length if w.closed else q.a - p.b
                 if p.turn * q.turn < 0 and gap < use.straight - 1e-6 and p.out + q.into < 1.0 and \
                         1.0 / p.r + 1.0 / q.r > 1.0 / 110.0:
                     self._say("s_bend", w.id, p.b, gap, use.straight, f"'{name}' at {p.b:.0f} m: two tight bends the other way "
@@ -1376,6 +1561,8 @@ class Worked:
                 while j + 1 < len(at) and bad[j + 1]:
                     j += 1
                 m = i + int(val[i:j + 1].argmax())
+                if w.closed:
+                    at[m] = w.line.on(at[m])
                 if val[m] > 0.15:
                     d = float(np.ptp(w.height(np.linspace(at[m] - 1.0, at[m] + 1.0, 9))[0]))
                     self._say("height", w.id, at[m], 1000 * d, 1000 * OFF_HEIGHT, f"'{name}' at {at[m]:.0f} m: what it joins lies "
@@ -1387,17 +1574,34 @@ class Worked:
                 i = j
             i += 1
         # cant: too much, or a bend that pushes too hard at the line's speed
+        cm, cv = w.cant_at
+        rate = np.abs(np.diff(cv)) / np.maximum(np.diff(cm), 1e-3)
+        i = 0
+        while i < len(rate):                               # a lean that changes too quickly
+            if rate[i] <= TWIST:
+                i += 1
+                continue
+            j = i
+            while j + 1 < len(rate) and rate[j + 1] > TWIST:
+                j += 1
+            m, by, long = float(w.line.on(0.5 * (cm[i] + cm[j + 1]))), float(np.ptp(cv[i:j + 2])), float(cm[j + 1] - cm[i])
+            if by > 2.0:
+                self._say("cant", w.id, m, by, TWIST * long, f"'{name}' at {m:.0f} m: its lean changes by {by:.0f} mm within "
+                          f"{long:.1f} m, it would be twisted")
+            i = j + 1
         for b in w.bends:
             m = 0.5 * (b.a + b.b)
             c = abs(float(w.cant(m)))
             if c > RT.CANT_MAX + 1e-6:
                 self._say("cant", w.id, m, c, RT.CANT_MAX, f"'{name}' at {m:.0f} m: a cant of {c:.0f} mm ({RT.CANT_MAX} at most)")
             lack = RT.CANT_BASE * w.speed ** 2 / b.r - c
-            if use.cant and lack > RT.CANT_SHORT + 1.0:
+            if use.cant and lack > RT.CANT_SHORT + 1.0 and b not in after:
                 v = 5.0 * math.floor(math.sqrt((RT.CANT_SHORT + c) * b.r / RT.CANT_BASE) / 5.0)
                 self._say("cant", w.id, m, w.speed, v, f"'{name}' at {m:.0f} m: a bend of {b.r:.0f} m is made for {v:.0f} km/h, "
                           f"the track for {w.speed:.0f}")
         # turnouts on it: room, and a lean that changes under them
+        if w.closed:
+            here = [(a % w.length, a % w.length + b - a, n) for a, b, n in here]
         here = sorted(here, key=lambda v: (v[0], v[1]))
         for a, b, n in here:
             if w.closed:
@@ -1406,7 +1610,8 @@ class Worked:
                 over = max(-a, b - w.length)
                 self._say("turnout", w.id, min(max(a, 0), w.length), over, 0.0, f"'{self.name(n.id)}' reaches {over:.1f} m past "
                           f"the end of '{name}'")
-        for (a, b, n), (a2, b2, n2) in zip(here, here[1:]):
+        again = [(a + w.length, b + w.length, n) for a, b, n in here[:1]] if w.closed and len(here) > 1 else []
+        for (a, b, n), (a2, b2, n2) in zip(here, here[1:] + again):
             if a2 < b - 1e-6 and b - a > 0 and b2 - a2 > 0:
                 self._say("overlap", w.id, a2, b - a2, 0.0, f"'{self.name(n.id)}' and '{self.name(n2.id)}' overlap by "
                           f"{b - a2:.1f} m on '{name}'")
@@ -1467,24 +1672,45 @@ class Worked:
             self._check_pair(self.tracks[ids[i]], self.tracks[ids[j]])
 
     def _joint(self, a: Laid, b: Laid) -> list:
-        """The metres on ``a`` where it and ``b`` belong together: a turnout's beginning, a crossing, a common end."""
+        """Where it and ``b`` belong together: [(metre on ``a``, metres of a turnout or crossing there)]."""
         out = []
         for n in self.nodes.values():
             if n.mid and {n.track, n.other} == {a.id, b.id}:
-                out.append(n.mid[0] if n.track == a.id else n.mid[1])
+                out.append((n.mid[0] if n.track == a.id else n.mid[1], 0.5 * abs(n.m2 - n.m)))
         for u, v in ((a, b), (b, a)):
             for k, e in enumerate((u.track.start, u.track.end)):
                 m = 0.0 if k == 0 else u.length
                 pid = e.partition(":")[0]
                 if "." in e:
                     if e.partition(".")[0] == v.id:
-                        out.append(m if u is a else (v.length if e.endswith(".end") else 0.0))
+                        out.append((m if u is a else (v.length if e.endswith(".end") else 0.0), 0.0))
                 elif e and pid in self.nodes:
                     n = self.nodes[pid]
                     if n.track == v.id:
-                        out.append(m if u is a else n.m)
+                        out.append((m if u is a else n.m, u.lead[k]))
                     elif u is a:                           # both begin at the same wye, three-way turnout or turntable
-                        out += [m for x in (b.track.start, b.track.end) if x.partition(":")[0] == pid]
+                        out += [(m, u.lead[k]) for x in (b.track.start, b.track.end) if x.partition(":")[0] == pid]
+        return out
+
+    def _parting(self, a: Laid, s, d, joints, least: float):
+        """Which of the metres ``s`` of ``a`` lie where the two tracks (``d`` apart) come together or part at a joint: from
+        it on as far as they draw apart."""
+        out, n, step = np.zeros(len(s), bool), len(s), s[1] - s[0]
+        for m, lead in joints:
+            for way in (1, -1):
+                i = int(math.floor(m / step)) if way > 0 else int(math.ceil(m / step))
+                far = 0.0
+                for _ in range(n):
+                    if a.closed:
+                        i %= n
+                    elif not 0 <= i < n:
+                        break
+                    if far > lead + 2.0 * step and d[i] < far_d + 1e-3:
+                        break
+                    out[i] = True
+                    if d[i] >= least:
+                        break
+                    far_d, far, i = d[i], far + step, i + way
         return out
 
     def _check_pair(self, a: Laid, b: Laid):
@@ -1494,19 +1720,19 @@ class Worked:
         k = (p[:, 0] >= x0) & (p[:, 0] <= x1) & (p[:, 1] >= y0) & (p[:, 1] <= y1)
         if not k.any():
             return
-        m = np.full(len(s), np.nan)
+        m = np.zeros(len(s))
         o, past = np.full(len(s), 1e9), np.zeros(len(s))
-        m[k], o[k], past[k] = b.line.locate(p[k, 0], p[k, 1])
+        m[k], o[k], past[k] = b.line.locate_near(p[k, 0], p[k, 1], APART_LEAST + 1.0)
         d = np.sqrt(o * o + past * past)
         dz = np.zeros(len(s))
         dz[k] = np.abs(a.height(s[k])[0] - b.height(m[k])[0])
         least = min(APART_LEAST, 0.95 * max(a.use.apart, b.use.apart))
-        bad = (d < least - 1e-3) & (dz < APART_HIGH)
-        joint = np.array(self._joint(a, b))
+        joint = self._joint(a, b)
+        bad = (d < least - 1e-3) & (dz < APART_HIGH) & ~self._parting(a, s, d, joint, least)
         shared = np.zeros(len(s), bool)                    # there it lies on a third track's sleepers: that one is asked
-        for at, w in ((s, a), (np.where(k, m, -1e9), b)):
+        for at, w in ((s, a), (m, b)):
             for z0, z1, _r, _k in self._refs.get(w.id, ()):
-                shared |= (at >= z0 - 1.0) & (at <= z1 + 1.0)
+                shared |= k & w.within(at, z0 - 1.0, z1 + 1.0)
         i = 0
         while i < len(s):
             if not bad[i]:
@@ -1516,13 +1742,14 @@ class Worked:
             while j + 1 < len(s) and bad[j + 1]:
                 j += 1
             own = i + np.nonzero(~shared[i:j + 1])[0]
-            if len(own) and not (len(joint) and ((joint > s[i] - 4.0) & (joint < s[j] + 4.0)).any()):
+            if len(own):
                 q = int(own[d[own].argmin()])
-                hits = [c for c in L.cross(a.line.part(max(s[i] - 3, 0), min(s[j] + 3, a.length)), b.line)]
+                x = max(s[i] - 3, 0)
+                hits = [x + c[0] for c in L.cross(a.line.part(x, min(s[j] + 3, a.length)), b.line)]
+                hits = [c for c in hits if not any(abs(c - g) < 4.0 for g, _l in joint)]
                 u, v = self.name(a.id), self.name(b.id)
                 if hits and dz[q] < 0.5:
-                    at = max(s[i] - 3, 0) + hits[0][0]
-                    self._say("cross", a.id, at, 0.0, 0.0, f"'{u}' and '{v}' cross at {at:.0f} m without a crossing")
+                    self._say("cross", a.id, hits[0], 0.0, 0.0, f"'{u}' and '{v}' cross at {hits[0]:.0f} m without a crossing")
                 elif dz[q] >= 0.5:
                     self._say("under", a.id, s[q], dz[q], APART_HIGH, f"'{u}' and '{v}' pass at {s[q]:.0f} m with {dz[q]:.1f} m of "
                               f"height between them: a train needs {APART_HIGH:g} m")

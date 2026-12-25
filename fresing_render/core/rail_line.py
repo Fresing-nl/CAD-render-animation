@@ -159,9 +159,10 @@ def _run(h, k, dk, u):
 
 
 class Line:
-    """A chain of pieces (length, bend at its start, bend at its end). Made once, never changed."""
+    """A chain of pieces (length, bend at its start, bend at its end). Made once, never changed. ``closed``: it ends where
+    it begins and has no ends: a metre below 0 or past its length goes on round it."""
 
-    def __init__(self, x: float, y: float, h: float, pieces, bends=()):
+    def __init__(self, x: float, y: float, h: float, pieces, bends=(), closed: bool = False):
         out = []
         for L, k0, k1 in pieces:
             L, k0, k1 = float(L), float(k0), float(k1)
@@ -188,6 +189,8 @@ class Line:
         self.y = float(y) + np.concatenate([[0.0], np.cumsum(dy)])
         self.length = float(self.s[-1])
         self.bends = tuple(bends)
+        self.closed = bool(closed)
+        self.base = None                                   # ``beside``: (own metres, the other line's), straight between
         self._poly = None
         self.corners = ()                                  # the corners it was made from (``from_corners``)
         self.put_in = 0                                    # corners ``lead`` put in before the first point
@@ -196,21 +199,28 @@ class Line:
     def _piece(self, s):
         return np.clip(np.searchsorted(self.s, s, "right") - 1, 0, len(self.L) - 1)
 
+    def on(self, s):
+        """The metres ``s`` on the line: round and round a closed one, no further than the ends of any other."""
+        s = np.asarray(s, float)
+        if not self.closed:
+            return np.clip(s, 0.0, self.length)
+        return np.where((s < 0.0) | (s > self.length), np.mod(s, self.length), s)
+
     def heading(self, s):
-        s = np.clip(np.asarray(s, float), 0.0, self.length)
+        s = self.on(s)
         i = self._piece(s)
         u = s - self.s[i]
         return self.h[i] + u * (self.k0[i] + 0.5 * self.dk[i] * u)
 
     def k(self, s):
         """The bend (1/m); at a joint of two pieces the one ahead; 0 past the ends."""
-        s = np.asarray(s, float)
+        s = self.on(s) if self.closed else np.asarray(s, float)
         i = self._piece(s)
         return np.where((s < 0.0) | (s > self.length), 0.0, self.k0[i] + self.dk[i] * (s - self.s[i]))
 
     def at(self, s):
         """(places (…, 2), directions as unit vectors (…, 2), bends (…))."""
-        s = np.asarray(s, float)
+        s = self.on(s) if self.closed else np.asarray(s, float)
         c = np.clip(s, 0.0, self.length)
         i = self._piece(c)
         u = c - self.s[i]
@@ -278,28 +288,49 @@ class Line:
                     a[on] = v
         return tuple(a.reshape(X.shape) for a in out)
 
+    def locate_near(self, x, y, far: float, block: int = 200):
+        """``locate`` with ``far`` for many points that follow each other, as those along another line do: a block of them
+        lies in a small box, so a long line costs hardly more than a short one."""
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        rows = [self.locate(x[i:i + block], y[i:i + block], far) for i in range(0, len(x), block)]
+        return tuple(np.concatenate(v) for v in zip(*rows)) if rows else (np.zeros(0),) * 3
+
     def _refine(self, s, x, y) -> tuple:
         for _ in range(3):                                 # (always as often: the same numbers in any window)
             p, t, k = self.at(s)
             dx, dy = x - p[:, 0], y - p[:, 1]
             f = dx * t[:, 0] + dy * t[:, 1]
             o = dy * t[:, 0] - dx * t[:, 1]
-            s = np.clip(s + f / np.maximum(1.0 - k * o, 0.2), 0.0, self.length)
+            s = self.on(s + f / np.maximum(1.0 - k * o, 0.2))
         p, t, _k = self.at(s)
         dx, dy = x - p[:, 0], y - p[:, 1]
         along = dx * t[:, 0] + dy * t[:, 1]
         o = dy * t[:, 0] - dx * t[:, 1]
+        if self.closed:
+            return s, o, np.zeros(len(s))
         past = np.where(s <= 0.0, np.maximum(-along, 0.0), np.where(s >= self.length, np.maximum(along, 0.0), 0.0))
         return s, o, past
 
     # ---- other lines from this one ------------------------------------------------------------------------------------
     def part(self, a: float, b: float) -> "Line":
-        """The stretch from metre ``a`` to ``b`` (``b`` < ``a``: driven backwards; past an end: straight on)."""
+        """The stretch from metre ``a`` to ``b`` (``b`` < ``a``: driven backwards; past an end: straight on; a closed
+        line: on round it)."""
         if b < a:
             return self.part(b, a).turned()
         if b - a <= TINY:
             raise RailError("A stretch of track needs a length")
         out = []
+        if self.closed:
+            r = math.floor(a / self.length) * self.length
+            a, b = a - r, b - r
+            if b > self.length:
+                n = math.floor(b / self.length)
+                ps = [*Line.part(self.opened(), a, self.length).pieces(), *self.pieces() * (n - 1)] if self.length - a > TINY \
+                    else self.pieces() * (n - 1)
+                if b - n * self.length > TINY:
+                    ps += Line.part(self.opened(), 0.0, b - n * self.length).pieces()
+                p, _t, _k = self.at(a)
+                return Line(p[0], p[1], self.heading(a), ps)
         if a < 0.0:
             out.append((min(b, 0.0) - a, 0.0, 0.0))
         for i in range(len(self.L)):
@@ -313,10 +344,14 @@ class Line:
         p, _t, _k = self.at(a)
         return Line(p[0], p[1], self.heading(a), out)
 
+    def opened(self) -> "Line":
+        """The same line with two ends."""
+        return self if not self.closed else Line(*self.start, self.pieces(), self.bends)
+
     def turned(self) -> "Line":
         """The same line from its other end."""
         x, y, h = self.end
-        return Line(x, y, h + math.pi, [(L, -k1, -k0) for L, k0, k1 in reversed(self.pieces())])
+        return Line(x, y, h + math.pi, [(L, -k1, -k0) for L, k0, k1 in reversed(self.pieces())], (), self.closed)
 
     def bent(self, pieces) -> "Line":
         """The bends of ``pieces`` added to this line's own, from its start: how a turnout is laid along a bent track
@@ -349,10 +384,11 @@ class Line:
         kk = np.concatenate([self.k0, self.k1])
         if (1.0 - kk * o).min() < 0.05:
             raise RailError(f"There is no track {abs(o):.1f} m beside this one: the bend is tighter than that")
-        out = []
+        out, along = [], []
         for L, k0, k1 in self.pieces():
             if k0 == k1:
                 out.append((L * (1.0 - o * k0), k0 / (1.0 - o * k0), k0 / (1.0 - o * k0)))
+                along.append(L)
                 continue
             n = 12
             for i in range(n):
@@ -362,8 +398,11 @@ class Line:
                 long = L / n - o * turn
                 fix = turn / long - 0.5 * (qa + qb)                      # the turn of the piece stays exact
                 out.append((long, qa + fix, qb + fix))
+                along.append(L / n)
         p = self.side(0.0, o)
-        return Line(p[0], p[1], self.h[0], out)
+        ln = Line(p[0], p[1], self.h[0], out, (), self.closed)
+        ln.base = tuple(np.concatenate([[0.0], np.cumsum(v)]) for v in ([q[0] for q in out], along))
+        return ln
 
 
 def nearest(P, S, x, y, block: int = 2_000_000, only=None):
@@ -392,6 +431,11 @@ def chain(lines) -> Line:
     """Lines that follow each other as one (the first one's place counts)."""
     x, y, h = lines[0].start
     return Line(x, y, h, [p for ln in lines for p in ln.pieces()])
+
+
+def _same_metre(ln: Line, s: float, m: float) -> bool:
+    d = abs(s - m)
+    return min(d, abs(ln.length - d)) < 1e-3 if ln.closed else d < 1e-3
 
 
 def cross(a: Line, b: Line) -> list:
@@ -426,8 +470,10 @@ def cross(a: Line, b: Line) -> list:
                 if abs(ds) + abs(dv) < 1e-10:
                     ok = True
                     break
-            if ok and -1e-6 <= s <= a.length + 1e-6 and -1e-6 <= v <= b.length + 1e-6 \
-                    and not any(abs(s - c[0]) < 1e-3 and abs(v - c[1]) < 1e-3 for c in out):
+            if not ok or not (a.closed or -1e-6 <= s <= a.length + 1e-6) or not (b.closed or -1e-6 <= v <= b.length + 1e-6):
+                continue
+            s, v = (float(q.on(m)) if q.closed else m for q, m in ((a, s), (b, v)))
+            if not any(_same_metre(a, s, c[0]) and _same_metre(b, v, c[1]) for c in out):
                 out.append((float(s), float(v), float(wrap(b.heading(v) - a.heading(s)))))
     return sorted(out)
 
@@ -589,7 +635,7 @@ def from_corners(points, radii=(), transitions=None, rule=None, closed: bool = F
     if closed:
         p, t = P[first], legs[first] / size[first]
         p = p + t * (at[first][6] * share[first])
-        ln = Line(p[0], p[1], head[first], out, bends)
+        ln = Line(p[0], p[1], head[first], out, bends, True)
     else:
         ln = Line(P[0][0], P[0][1], head[0], out, bends)
     ln.corners = tuple((float(p[0]), float(p[1])) for p in P)
