@@ -256,6 +256,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 class TruckFrame(Frame):
     shelf = SHELF
+    limits = (BUDGET, FAR)
     order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
     size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")

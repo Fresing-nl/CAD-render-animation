@@ -1,7 +1,7 @@
-# 0887 – Vans you put together (0887a – h, p)
+# 0887 – Vans you put together (0887a – i, p)
 
 **Started by:** owner, 25 Dec 2026, his answer to 0836e1's six vans · **Sister of:** `tasks/0883-trucks-you-put-together.md` and `tasks/0884-trailers-you-put-together.md` (same frame, same page, same rules) · **Replaces:** round 2 of 0836e1
-**Order:** **a, b** and **p** now, side by side (0883a's note `tasks/0883/TRUCK-API.md` came on `main` on 25 Dec) · **c, d** after his OK on b · **e, f, g** when a's note `tasks/0887/VAN-API.md` is on `main` · **h** last
+**Order:** **a, b** and **p** now, side by side (0883a's note `tasks/0883/TRUCK-API.md` came on `main` on 25 Dec) · **c, d, i** after his OK on b · **e, f, g** when a's note `tasks/0887/VAN-API.md` is on `main` · **h** last
 **Not:** pickups, SUVs, cars (0836e2, e3) · full-size buses and coaches, from about 23 seats (0888) · driving (0846, 0847)
 
 ## What the owner said
@@ -33,7 +33,8 @@
 | 3 large | **Crafter** of today | Crafter: stays |
 | 4 large, ten years older | **Crafter of the first shape** (about 2006 – 2016) | Fiat Ducato: comes later as a second face |
 | 5 electric | **ID. Buzz Cargo**, normal and long | Kia PV5, estimated: replaced |
-| 6 old | **LT**; p also says what an old Transporter ("Bulli") would need as a seventh type: the owner is asked | LT 28: stays |
+| 6 old | **LT** | LT 28: stays |
+| **7 classic small bus (new)** | **the old Transporter, the "Bulli"** (owner, 25 Dec: yes, as a seventh van) → part **i** | – |
 
 **The other types, by p at the source:** Caddy, Caravelle, Multivan, California, Grand California and Crafter minibus (people, for g) · Transporter with flat bed, single and double cab · Crafter chassis, single and double cab, twin rear wheels (for e) · with four-wheel drive.
 
@@ -72,6 +73,7 @@
 | **a** | The frame: a van from modules, and what fits | Opus · High | **now** | – |
 | **c** | The look: medium, electric | Opus · High | his OK on b | pictures |
 | **d** | The look: large ten years older, old working van | Opus · High | his OK on b | pictures |
+| **i** | The look: the classic "Bulli", a seventh type | Opus · High | his OK on b | pictures |
 | **e** | Chassis vans and what is built on them | Opus · Medium | a's note, his OK on b; p's table | pictures |
 | **f** | Work and delivery: on the roof, inside, behind the doors | Opus · Medium | a's note, his OK on b; p's table | pictures |
 | **g** | People: minibus, shuttle, crew, wheelchair, ambulance, camper | Opus · Medium | a's note, his OK on b; p's table | pictures |
@@ -138,6 +140,21 @@
 **Area:** one file per van; `van_kit.py` only by additions at the end
 
 The way of b, points 1 – 6, with `VAN-WAY.md`, and the real ones of "His taste". Medium (Transporter 6.1): two lengths, low and raised roof. Electric (ID. Buzz Cargo): closed face, short nose, wheels far out, two lengths, one roof height; also in two colours. Ten years older (Crafter of the first shape): squarer, upright, tired paint. Old (LT): flat screen in its rubber, drip rail round the roof, chrome or painted bumpers, seat over the front wheels; also as pick-up and with windows.
+
+# 0887i – The look: the classic "Bulli", a seventh type
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b
+**Area:** `core/vehicles/vans_new/classic.py` (or the place a's note gives) and its own modules; `van_kit.py` only by additions at the end
+
+The owner wants the old Volkswagen Transporter in. The way of b, points 1 – 6, with `VAN-WAY.md`; sizes and glass first, measured from the maker's sheets and photos of the real one (p's point 5 gives the start; what it does not have is measured here).
+
+1. **Two faces, one type:** the first one with the **screen in two halves** (built until 1967) and the one after it with **one curved screen** (1967 to 1979). The years are from general knowledge: check them. The later, square one only if p finds it is seen more often.
+2. **What it is built like, unlike the other six:** engine at the rear with its flap and air slots in the rear corners, no bonnet, the driver over the front wheels, a flat front, narrow wheels far in, drip rail round the roof, screen and windows in thick rubber, round lamps, chrome or painted bumpers, small rear window. If a's frame cannot say "engine at the rear, no bonnet", add it there as one more choice, agreed with a's session or after a is on `main`.
+3. **Bodies:** closed van · windows all round, also with the small roof windows · crew with a bed, single and double cab · **camper** with a raised or lifting roof, awning, curtains.
+4. **Paint:** two colours with a dividing line, one colour, faded and rusty, restored and shining. **Our own** badge, lamp rings and dividing line, as rule 1 says: no maker's sign on the front.
+5. Random gives it seldom (old private one, camper, food van, a show van at an event), never as a parcel or building van of today.
+
+Pictures for his OK: both faces from the front corner, front, side and rear corner, the camper with its roof up, the grey picture, the glass table.
 
 # 0887e – Chassis vans and what is built on them
 
