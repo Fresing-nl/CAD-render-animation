@@ -25,7 +25,7 @@ A road, quay, yard or building site fills with European vehicles that look real 
 1. **From real ones.** The way of `tasks/0826/REFERENCES.md`: links, measured sizes, outline within 2 % / 30 mm. Sizes and layout come from real vehicles; badge, name, grille pattern and lamp signature do not. No reference picture in a repository.
 2. **Where it runs:** where 0826 found that pictures can be seen. The lead writes the place in the start sentence.
 3. **Legal sizes** hold for road vehicles (Directive 96/53/EC, Annex I; read again at the source): single vehicle 12.00 m · with semi-trailer 16.50 m · truck and trailer 18.75 m · width 2.55 m, refrigerated 2.60 m · height 4.00 m · king pin to the trailer's rear 12.00 m. A wide or long load gets its marks and beacons.
-4. **Three levels** in one model, limits of 0826 (≤ 60,000 / 6,000 / 300 triangles).
+4. **Four levels since 25 Dec** (owner: "simple and detailed versions"): Close-up, Normal (≤ 60,000), Traffic (≤ 6,000), Far (≤ 300): the table in `tasks/0885-simple-and-detailed-vehicles.md`. Vans, cars and machines get Close-up in their round 2.
 5. Wheels, axles, steering, doors, tail lift, crane, tipping body and landing legs are parts of their own with their hinge where it really is, so they can be posed now and driven later.
 6. **Pictures for the owner's OK before queueing:** each set-up by day at 5 m, one line-up, one at dusk with the lamps on.
 7. One green `[full run]`, `changes/<part>.md`, report, queued.
@@ -239,11 +239,16 @@ Box with tail lift · curtain side · refrigerated · flat bed and drop side · 
 
 # 0836d1 – Semi-trailers
 
+> **His picks, 25 Dec 2026: all twenty.** He also wants more kinds, free sizes, steering, moves, a randomizer and own set-ups: that is `tasks/0884-trailers-you-put-together.md`, not this task.
+> **Round 2 is therefore short:** the twenty go in as they are (`offered=True`), moving parts named with their hinge, tests, `changes/0836d1.md`, `[full run]`, report, queue. **Soon: 0883a and 0884a build on it.** Not here any more: hoses, "Put a machine on it", moves in the app, close-up pictures, tour stop, guide (0884c, d, j, k, m). No new pictures for his OK.
+
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** new `core/vehicles/trailers.py`
 
 Curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads. Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
 
 # 0836d2 – Drawbar trailers, and trailers behind cars and vans
+
+> **Replaced by 0884i**, 25 Dec 2026.
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0836d1 · **Area:** `core/vehicles/trailers_small.py`
 
