@@ -104,6 +104,27 @@ DESIGN = Design("truck_long_round", "Long distance, rounded nose", "truck",
 - **Better shape later = raise the design's `version`.** Vehicles that stand somewhere keep their shape until the user changes them.
 - `size(sp)` → `Size(rear, front, width, height, conditioned)` without mirrors, a beacon counted. `tests/test_vehicles_core.py` `test_a_shape` compares it with
   the shape, with the triangles, lamps and doors: add your set-ups to its list (`SETUPS`, with `"design"`).
+- `Design.about` = one line on what it is, shown to who chooses. `Size(special=True)` = with a permit: no legal limit is asked.
+- A vehicle of flat walls needs no `skin`: its far shape is made of `boxes` and `far` (parts of few triangles, a tank); too many wheels for it become one block.
+- A part that tips about a line across: `Door(pivot, "y", degrees)`.
+- A part on another moving part: `Door(..., on="tip")`: a tailgate goes along with its body (`parts.opened`, and as a child object in the scene).
+- **In parts (`split=True`) everything stands at rest** (doors shut, legs down, body down, ramps up). `Kind.pose(sp)` = `{part: share 0 … 1}` says where the
+  choices put each part; `blender/vehicles.add(parts=True)` places them so.
+
+**Parts of the semi-trailers (0836d1),** the same names in every design that has them:
+
+| Part | Hinge (`Door`) | Rest → 1.0 |
+| --- | --- | --- |
+| `wheel_1l` … `wheel_8r` | its axle (`Model.axles`; `steered` = this axle steers on the real one, nothing turns it yet: 0884b) | |
+| `legs` | slides up; the heavy ones have loose props without a hinge | down → up |
+| `door_rl`, `door_rr` | the rear corners; on the box tipper they sit on `tip` | shut → 250°, along the sides |
+| `door_side`, `tail_lift` (`semi_reefer_town`) | front edge; bottom edge. The tail lift goes down before the doors open | shut → open; upright → flat |
+| `tip`, `tailgate` (round tipper, on `tip`) | behind the last axle; above | down → 45°; shut → hangs upright |
+| `ramps` (`semi_low_ramps`) | the rear edge | upright → on the ground |
+| `bolster_f`, `bolster_r` (`semi_long_pole`) | upright, in the turntable | straight → 90°, either way |
+
+**Not parts of their own:** the rams of tipper and ramps (drawn for the state they are in), curtains, container doors, pulling out (`length` makes another
+shape: the beams of these two are too short to slide; 0884a's frame has real pulls).
 - `Model`: `parts`, `skin`, `lamps`, `axles` (`Axle`; `wheels={"L": "wheel_fl", "R": "wheel_fr"}`), `doors` (`Door(pivot, "z", degrees)`; a front-hinged left
   door opens with a **negative** angle), `boxes` (the far shape's blocks behind the cab), `logo`, `steer`.
 - **`Part`:** `mat` = a key of `looks.py` ("body" = the paint), `node` = the part that moves, `lamp` = `"<lamp>:<role>"` (0836a), `zone` 0 cab, 1 body, 2 rear that gets hatched.
@@ -123,6 +144,8 @@ DESIGN = Design("truck_long_round", "Long distance, rounded nose", "truck",
 Every design on offer from three cameras (front corner at eye height, side, rear corner), the same light, in mid-grey and in its own `colour`, with a page:
 numbers, a tick and a line for remarks per design, a Copy bar. `--designs a,b` = only these (drafts too), `--width 480 --samples 8` = a quick look, `--page-only` = the
 texts again. The cameras stand as far off as the largest design needs, so a small one looks small.
+Several kinds on one page: `semi_box,semi_tipper` (each kind has cameras of its own). `--also semi_tipper_box:tip=up@rear` = one more picture in another
+state; `--shape .46` = lower pictures for long, low vehicles (0836d1).
 
 ### A kind: a file in `core/vehicles/` with a line `KINDS =`
 
