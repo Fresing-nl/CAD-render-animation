@@ -4,7 +4,7 @@
 **Order:** **p** now · **a** when p's size table is on `main` · **b** after his OK on 0887b's first van (the way for glass and pieces is settled there, not a third time here) · **c, d** after his OK on b · **e, f** when a's note `tasks/0888/BUS-API.md` is on `main` · **g** last
 **Not:** minibuses made from a van, up to 22 seats (0887g) · trams, trolleybuses, trains · driving (0846, 0847) · timetables
 
-**What he wants of every vehicle** (his answers of 25 Dec on trucks, trailers and vans): like the real ones, more detail and depth, windscreens and windows that are right, freely put together, sizes, a logical random, own set-ups saved, simple and detailed versions. He has not named makes for buses. Until he does: **VDL first** (Dutch, and by far the most seen among the electric buses here), **Volvo and Scania** (his taste in trucks; both make buses and coaches), Mercedes-Benz for what these do not give.
+**What he wants of every vehicle** (his answers of 25 Dec on trucks, trailers and vans): like the real ones, more detail and depth, windscreens and windows that are right, freely put together, sizes, a logical random, own set-ups saved, simple and detailed versions. **Makes: he leaves it to us** (25 Dec: "I don't know much about buses"). **VDL first** (Dutch, and by far the most seen among the electric buses here), then **Volvo and Scania** (his taste in trucks; both make buses and coaches), Mercedes-Benz for what these do not give. Because he does not know buses, a page for his OK says in one plain line per picture what it is and where one sees it; he judges whether it looks real, not whether it is the right type.
 
 ## The six types
 
