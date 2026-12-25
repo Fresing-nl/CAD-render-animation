@@ -14,7 +14,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import lamps as L, vehicles as V                                  # noqa: E402
-from fresing_render.core.vehicles import assembly, bake, far, looks, modular, spec as S, truck_frame as F, truck_space   # noqa: E402
+from fresing_render.core.vehicles import assembly, bake, far, looks, modular, slots, spec as S, truck_frame as F, truck_space   # noqa: E402
 
 CABS = ["truck_" + c.id for c in F.modules("cab")]
 
@@ -101,7 +101,7 @@ OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modu
 
 def test_there_are_modules_of_every_sort():
     assert {r for r, _i in OTHERS} == {"body", "crane", "thing", "shape"} and len(F.modules("axles")) >= 11 and len(CABS) >= 6
-    assert set(FACT) == set(F.FACTS)
+    assert set(FACT) == set(F.FACTS) - set(slots.FACTS)
 
 
 @pytest.mark.parametrize("role,i", OTHERS, ids=lambda x: x)

@@ -372,7 +372,7 @@ class Frame:
 
     def version(self, sp):
         """1, or which modules are newer than their first shape: "body/box.2 cab/long_round.3"."""
-        got = sorted({f"{p.module.role}/{p.module.id}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
+        got = sorted({f"{p.module.role}/{p.module.id.partition('-')[0]}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
         return " ".join(got) or 1
 
     def why_not(self, sp, name, option) -> str:
@@ -565,7 +565,7 @@ class Frame:
                 continue
             h = held(i)
             if f.sort == "one":
-                ok = [(o.id, o.weight or (1e-6 if h else 0)) for o in f.options if (h is None or o.id in h) and (h is not None or not self.why_not(t, i, o.id))]
+                ok = [(o.id, o.weight or (1e-6 if h else 0)) for o in f.options if (h is None or o.id in h) and (h is not None or o.weight > 0 and not self.why_not(t, i, o.id))]
                 if not ok and h is not None:
                     raise ValueError("No vehicle fits what is held")
                 t = self._with(t, i, SP.pick(seed, i, ok) or t[i])

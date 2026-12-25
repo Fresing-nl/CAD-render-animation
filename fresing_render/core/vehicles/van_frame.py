@@ -14,7 +14,7 @@ from functools import lru_cache
 from itertools import combinations, product
 from typing import Callable, Optional
 
-from . import kit, spec as SP, truck_frame as TF
+from . import kit, slots as SL, spec as SP, truck_frame as TF
 from .modular import Frame, Module, Shelf, first, joined, small
 from .spec import Design, Field, Number, Option, Several, entry
 from .truck_frame import Body, Mount, Shape                                        # noqa: F401 - the modules take them from here
@@ -31,11 +31,12 @@ POWERS = (("engine", "Engine"), ("battery", "Battery"), ("engine_rear", "Engine 
 WALLS = (("solid", "Closed"), ("window", "With a window"), ("none", "None"))
 RIMS = (("cover", "Wheel covers"), ("steel", "Steel"), ("slots", "Steel, silver"), ("steel_old", "Steel, old, chromed cap"), ("aero", "Smooth covers"))
 DOORS = (("closed", "Closed"), ("driver", "Driver's door open"), ("slide", "Sliding door open"), ("rear", "Rear doors open"), ("work", "Sliding and rear doors open"))
-GROUPS = ("Van", "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Wheels", "Condition")
+GROUPS = ("Van", *SL.GROUPS, "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Wheels", "Condition")
 
 # triangles: close, near, light ("cab" = the van itself). The whole van: 200,000, 60,000, 6,000 (tasks/0887-vans-you-put-together.md)
 BUDGET = {"cab": (120000, 38000, 4200), "wheel": (9000, 2200, 150), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "thing": (12000, 1200, 190)}
 FAR = {"cab": 120, "wheel": 28, "axle": 0, "under": 0, "body": 48, "thing": 12}
+BUDGET["part"], FAR["part"] = SL.LIMIT, 0                              # a part in a slot of the van (``slots.py``)
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -105,6 +106,9 @@ class Van(Module):
     about: str = ""
     often: float = 1.0
     waist: Callable = lambda v: 1.0
+    slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
+    hinges: dict = field(default_factory=dict)      # {"door_fl": kit.Door(…), "door_side": …}: what parts can hang on; a right door follows from the left one
+    stands: Callable = None             # stands(v) -> {"door_fl": 1.0}: what is open; None = as ``v.doors`` says
     role = "van"
 
     def __post_init__(self):
@@ -131,11 +135,11 @@ FACTS = {
     "wheelbase": "metres", "rear": "x of its rear end", "front": "x of its nose", "floor_z": "the load floor above the road", "roof_z": "the roof above the road", "van_width": "its width",
     "inside_high": "from the load floor to the roof", "roof_half": "half the width of the roof where things may stand", "form": "closed … platform", "roof": "low … extra_high", "side_door": "right, both, none",
     "rear_doors": "doors, glass, wide, gate", "drive": "front, rear, twin, four", "power": "engine, battery, engine_rear", "door_from": "x where the side door's opening begins", "door_to": "… and ends",
-    "bulkhead": "x of the wall behind the seats"}
+    "bulkhead": "x of the wall behind the seats", "doors": "which stand open", **SL.FACTS}
 # what a van type always gets, without asking
 SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power", "twin")
 
-SHELF = Shelf(("van_base", "van_bodies", "van_fit", "van_people", "vans_new", "vans_first"), FACTS, once=("vans_first",))     # a van in ``vans_new`` replaces the first one
+SHELF = Shelf(("van_base", "van_bodies", "van_fit", "van_people", "van_parts", "vans_new", "vans_first"), FACTS, once=("vans_first",))     # a van in ``vans_new`` replaces the first one
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 
 
@@ -222,13 +226,13 @@ def fields(sp: dict) -> tuple:
     chassis = form_of(sp) in OPEN
     head, last = _fixed(sp["design"][len("van_"):], chassis)
     b = body_of(sp)
-    return (*head, *(_of_body(b.id if b else "none") if chassis else ()), *last)
+    return (*head, *SL.fields(SHELF, van_of(sp), {**sp, "form": form_of(sp)}), *(_of_body(b.id if b else "none") if chassis else ()), *last)
 
 
 @lru_cache(None)
 def _every() -> frozenset:
     """Every choice any van has."""
-    return frozenset(f.id for t in modules("van") for chassis in (False, True) for q in _fixed(t.id, chassis) for f in q) | {"body"}
+    return frozenset(f.id for t in modules("van") for chassis in (False, True) for q in _fixed(t.id, chassis) for f in q) | {"body", *SL.SLOTS}
 
 
 def chosen_words(f, v) -> list:
@@ -254,9 +258,9 @@ class VanFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
     order = ("at_front", "outside", "at_rear", "on_roof", "floor", "right", "left", "load", "under", "rim", "wall", "doors", "rear_doors", "side_door", "body_length", "power", "drive", "roof", "length", "body", "form")
-    size_fields = ("body_length", "body_height", "body_width", "on_roof", "at_rear", "length", "roof", "body")
+    size_fields = ("body_length", "body_height", "body_width", "on_roof", "at_rear", "length", "roof", "body", "bumper", "rearbumper")
     lead = ("form", "body", "length", "roof", "drive")
-    prefixes = ("body",)
+    prefixes = ("body", *SL.SLOTS)
 
     def fields(self, sp) -> tuple:
         return fields(sp)
@@ -266,6 +270,8 @@ class VanFrame(Frame):
         return Layout(sp)
 
     def unlike(self, sp, name, a, b) -> float:
+        if name in SL.SLOTS:
+            return SL.unlike(name, b)
         t = van_of(sp)
         if name == "length":                                          # the nearest length first
             s = {q.id: q.length for q in t.steps}
@@ -293,7 +299,7 @@ class VanFrame(Frame):
         if SP._framed(out) is not self:
             return out, said
         now = {f.id for f in self.fields(out)}
-        out = {k: v for k, v in out.items() if k in now or k not in _every() and not k.startswith("body_")}
+        out = {k: v for k, v in out.items() if k in now or k not in _every() and k.partition("_")[0] not in self.prefixes}
         return out, said
 
     def _lost(self, sp, t, choices, other) -> list:
@@ -423,6 +429,7 @@ FRAME = VanFrame()
 def _clear():
     for f in (_things, _fixed, _of_body, _every):
         f.cache_clear()
+    SL.clear()
     FRAME.forget()
 
 

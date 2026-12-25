@@ -212,6 +212,7 @@ class Model:
     logo: list = field(default_factory=list)                # (side +1 / -1, x, z, width, height, y or None = on the skin)
     steer: tuple = ()                                       # the steering wheel: middle, axis
     warp: object = None                                     # points of the skin -> where they are after a stretch
+    seen: list = None                                       # parts the far shape takes its colours from instead of ``parts``: the whole cab's, when some of them are drawn elsewhere
 
 
 def join(parts, name=None, mat=None, node=None):

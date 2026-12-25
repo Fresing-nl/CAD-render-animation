@@ -10,18 +10,19 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable, Optional
 
-from . import kit
+from . import kit, slots as SL
 from .modular import Frame, Module, Shelf, joined
 from .spec import Design, Field, Number, Option, Several
 
 SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
          ("extra_high", "Extra-high sleeper cab"), ("crew", "Crew cab"))
-GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
+GROUPS = ("Cab", *SL.GROUPS, "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
 
 # triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"cab": (120000, 25000, 2500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
           "axle": (25000, 3300, 80), "rails": (30000, 2700, 70)}
 FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
+BUDGET["part"], FAR["part"] = SL.LIMIT, 0                              # a part in a slot of the cab (``slots.py``)
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -62,6 +63,9 @@ class Cab(Module):
     about: str = ""
     often: float = 1.0                  # how often this type is seen
     waist: Callable = lambda v: 1.2     # the height of a two-colour line
+    slots: tuple = ()                   # ``slots.Slot``: what of it can be changed for another part (tasks/0903/PARTS-API.md)
+    hinges: dict = field(default_factory=dict)      # {"door_fl": kit.Door(…), "cab": …}: what parts can hang on; a right door follows from the left one
+    stands: Callable = None             # stands(v) -> {"door_fl": 1.0}: what is open; None = as ``v.doors`` says
     role = "cab"
 
 
@@ -144,10 +148,10 @@ FACTS = {
     "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
     "partner": "axle: metres to the middle between it and the axle it shares its springs with (0 = none)", "lifts": "axle: can it be lifted", "pusher": "axle: it stands before the driven one, the propeller shaft goes over it",
     "guards": "the mudguards' make", "hubs": "wheel: plain, caps, pointers", "motor": "rails: diesel or electric", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
-    "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
+    "side": "1 on the left, -1 on the right (only when the two differ in more than their side)", **SL.FACTS}
 
 
-SHELF = Shelf(("chassis", "extras", "bodies", "cranes", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one
+SHELF = Shelf(("chassis", "extras", "bodies", "cranes", "cab_parts", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
 
 
@@ -248,7 +252,7 @@ def fields(sp: dict) -> tuple:
     c = crane_of(sp)
     A = module("axles", sp.get("axles") or next(f for f in frame if f.id == "axles").options[0].id)
     frame = (*frame, LIFTED) if A is not None and any(a[4] for a in A.rear) else frame
-    return (*head, *frame, *on, *body, *_of_body(body_of(sp).id), *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
+    return (*head, *SL.fields(SHELF, cab_of(sp), sp), *frame, *on, *body, *_of_body(body_of(sp).id), *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
@@ -262,9 +266,9 @@ class TruckFrame(Frame):
     limits = (BUDGET, FAR)
     order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
-    size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")
+    size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front", "bumper", "deflectors")
     lead = ("body", "crane", "cab", "axles")
-    prefixes = ("body", "crane")
+    prefixes = ("body", "crane", *SL.SLOTS)
 
     def fields(self, sp) -> tuple:
         return fields(sp)
@@ -274,6 +278,8 @@ class TruckFrame(Frame):
         return Layout(sp)
 
     def unlike(self, sp, name, a, b) -> float:
+        if name in SL.SLOTS:
+            return SL.unlike(name, b)
         x, y = module(name, a), module(name, b)
         if x is None or y is None:
             return 9.0 if name == "crane" else 0.0                    # no crane at all comes last
@@ -292,6 +298,7 @@ FRAME = TruckFrame()
 def _clear():
     for f in (_options, _things, _fixed, _of_body, _of_crane):
         f.cache_clear()
+    SL.clear()
     FRAME.forget()
 
 

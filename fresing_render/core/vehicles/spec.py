@@ -494,10 +494,18 @@ def change_said(sp: dict, **choices) -> tuple:
     return _fit({**sp, **choices}, tuple(choices)), []
 
 
+AS_USUAL: set = set()                                                 # choices whose "standard" says nothing: it is not written (``slots.py``)
+
+
+def quiet(k: str, v) -> bool:
+    """Does this choice of a vehicle put together from modules say no more than that nobody chose?"""
+    return v is None or k in AS_USUAL and v == "standard"
+
+
 def write(sp: dict) -> str:
     """The text a project stores: short, always the same for the same vehicle."""
     auto = _framed(sp) is not None                                    # (None = automatic: not written)
-    return json.dumps({k: v for k, v in sp.items() if (k not in DEFAULTS or v != DEFAULTS[k]) and not (auto and v is None)}, sort_keys=True,
+    return json.dumps({k: v for k, v in sp.items() if (k not in DEFAULTS or v != DEFAULTS[k]) and not (auto and quiet(k, v))}, sort_keys=True,
                       separators=(",", ":"), ensure_ascii=False)
 
 
@@ -527,7 +535,7 @@ def read(text: str) -> Optional[dict]:
 def shape_key(sp: dict) -> str:
     """What the mesh depends on: equal keys share one shape. The version it was made with is part of it."""
     if _framed(sp) is not None:
-        return f"{sp['design']}.{sp.get('made', 1)} " + json.dumps({f.id: sp.get(f.id) for f in fields(sp) if f.shape and sp.get(f.id) is not None}, separators=(",", ":"), sort_keys=True)
+        return f"{sp['design']}.{sp.get('made', 1)} " + json.dumps({f.id: sp.get(f.id) for f in fields(sp) if f.shape and not quiet(f.id, sp.get(f.id))}, separators=(",", ":"), sort_keys=True)
     return f"{sp['design']}.{sp.get('made', 1)} " + " ".join(f"{f.id}={sp[f.id]}" for f in fields(sp) if f.shape)
 
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from . import truck_space as TS, van_frame as F
+from . import slots as SL, truck_space as TS, van_frame as F
 from .kit import Axle
 from .modular import Piece, Values, pack, plain_number, small, values
 from .spec import Size
@@ -77,10 +77,12 @@ class Layout(TS.Layout):
         self.seam = self.van.seam(self.shell_values())
         self.floor = round(self.seam.floor + self.floor_up + self.up, 4)      # above the road: the load floor, or a chassis' frame
         self.wheels()
+        self.parts = SL.Fits(self, self.van, self.shell_values(), F.SHELF)     # what stands in the van's slots
+        self.seam = self.parts.seam(self.seam)
         if self.chassis:
             self.behind_cab()
         else:
-            self.end = self.rear
+            self.end = round(self.rear - self.parts.behind(), 4)
             self.inside()
         self.roof_things()
         self.ends()
@@ -271,7 +273,7 @@ class Layout(TS.Layout):
 
     # ------------------------------------------------------------------ on the roof
     def roof_things(self) -> None:
-        self.top = self.roof.high + self.up
+        self.top = max(self.roof.high, self.parts.top()) + self.up
         self.on_top = 0.0
         got, chosen = self.many("on_roof")
         r0, r1, half = self.seam.top
@@ -348,14 +350,14 @@ class Layout(TS.Layout):
     def ends(self) -> None:
         for name in ("at_rear", "at_front", "outside"):
             got, chosen = self.many(name)
-            taken: dict = {}
+            taken: dict = dict(self.parts.held)
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
                 bad = list({taken[q].id: taken[q] for q in t.slots if q in taken}.values())
                 M = self.seam.mounts.get(t.mount) if name == "at_front" else None
                 if bad or name == "at_front" and M is None:
                     for why in ([already(t, o) for o in bad] or [f"This van has no place for this: {small(t.label)}"]) if chosen else ():
-                        self.clash(why, name, entry=(name, k))
+                        self.clash(why, name, *(f.slot.id for f in self.parts), entry=(name, k))
                     continue
                 taken.update({q: t for q in t.slots})
                 at = {"at_rear": (self.end, 0.0, 0.0), "outside": (0.0, 0.0, 0.0)}.get(name) or (M.at[0], M.at[1], round(M.at[2] + self.up, 4))
@@ -364,7 +366,7 @@ class Layout(TS.Layout):
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
         side, rear = self.one("side_door"), self.one("rear_doors")
-        self.tags = {self.form, "chassis_form" if self.chassis else "van", self.one("drive"), self.one("power"), "roof_" + self.roof_id, *self.van.gives, *self.body.gives,
+        self.tags = {self.form, "chassis_form" if self.chassis else "van", self.one("drive"), self.one("power"), "roof_" + self.roof_id, *self.van.gives, *self.parts.gives(), *self.body.gives,
                      *(g for p in self.puts for g in p.thing.gives)}
         if self.chassis and self.body is NONE:
             self.tags.add("bare")
@@ -374,7 +376,7 @@ class Layout(TS.Layout):
             self.tags |= {"windows"} if self.form in ("crew", "half", "glazed") else set()
             self.tags |= {"wall"} if self.one("wall") != "none" else set()
             self.tags |= {"tailgate"} if rear == "gate" else {"two_doors"}
-        for m, own, e in [(self.van, ("form",), None), (self.body, ("body",), None), *((p.thing, (p.field,), (p.field, p.number)) for p in list(self.puts))]:
+        for m, own, e in [(self.van, ("form",), None), *self.parts.needs(), (self.body, ("body",), None), *((p.thing, (p.field,), (p.field, p.number)) for p in list(self.puts))]:
             for tag, why in m.needs:
                 if (tag[1:] in self.tags) if tag.startswith("-") else tag not in self.tags:
                     if e is not None and not self.many(e[0])[1]:
@@ -401,7 +403,7 @@ class Layout(TS.Layout):
         own = t.kerb + .15 * ((self.step.bare or self.step.length) - t.steps[0].length) + (.15 if self.twin else .12 if drive == "four" else 0) + (t.battery if self.one("power") == "battery" else 0)
         own += -.35 if self.chassis else .10 * (self.roof.high - min(r.high for r in t.roofs.values())) / .25
         own += self.body.tonnes(self.body_values()) if self.body is not NONE else 0
-        own += sum(p.thing.tonnes(values(p.thing, p.own, self.facts(side=p.side, length=p.length))) for p in self.puts)
+        own += sum(p.thing.tonnes(values(p.thing, p.own, self.facts(side=p.side, length=p.length))) for p in self.puts) + sum(w for w, _x in self.parts.tonnes())
         self.empty = round(own, 3)
         room, load = self.most - own, self.num("load")
         least = self.body.least(self.body_values()) if self.body is not NONE else 0.0
@@ -440,7 +442,8 @@ class Layout(TS.Layout):
 
     def coupling(self) -> dict:
         p = next((p for p in self.puts if "ball" in p.thing.gives), None)
-        return {} if p is None else {"ball": (round(self.end - p.thing.room(values(p.thing, p.own, self.facts())) + .03, 4), 0.0, HITCH)}
+        own = {n: (x, y, round(z + self.up, 4)) for n, (x, y, z) in self.parts.couplings().items()}
+        return own if p is None else {**own, "ball": (round(self.end - p.thing.room(values(p.thing, p.own, self.facts())) + .03, 4), 0.0, HITCH)}
 
     def body_values(self):
         got = values(self.body, self.own("body", self.body), self.facts(wide=self.seam.width))._got
@@ -488,7 +491,7 @@ class Layout(TS.Layout):
     def pieces(self) -> list:
         """The shapes and their places: the van first, its body and what stands on it last."""
         P, t = Piece, self.van
-        out = [P(t, self.shell_values(), (0.0, 0.0, self.up), kind="cab")]
+        out = self.parts.pieces(P(t, self.shell_values(), (0.0, 0.0, self.up), kind="cab"))
         shape = {m.id: m for m in F.modules("shape")}
         for k, a in enumerate(self.axle_list()):
             w, y, two = self.wheel_at(k)
