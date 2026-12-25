@@ -81,6 +81,7 @@ class Layout:
         self.wheels()
         self.seam = self.cab.seam(self.cab_values())
         self.drop = self.frame_z - self.seam.frame                   # the cab stands with the frame
+        self.nose = self.seam.front                                    # the frame does not get longer with another bumper
         self.parts = SL.Fits(self, self.cab, self.cab_values(), F.SHELF)       # what stands in the cab's slots
         self.seam = self.parts.seam(self.seam)
         self.lengthwise()
@@ -594,7 +595,7 @@ class Layout:
         out += self.parts.pieces(P(self.cab, self.cab_values(), (0.0, 0.0, round(self.drop, 4)), kind="cab"))
         z = self.frame_z
         shape = {i: F.module("shape", i) for i in ("rails", "axle", "wheel")}
-        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.seam.front - .45), 2), length=round(-self.end, 4), motor="electric" if "traction" in self.tags else "diesel", axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
+        out.append(P(shape["rails"], values(shape["rails"], {}, self.facts(front=round(min(1.0, self.nose - .45), 2), length=round(-self.end, 4), motor="electric" if "traction" in self.tags else "diesel", axles_x=tuple(a[0] for a in self.xs[len(self.axles.front):]))),
                      (0.0, 0.0, z), kind="rails"))
         for p in self.puts:
             if p.field == "rear":

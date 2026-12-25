@@ -158,11 +158,12 @@ class Piece:
     node: str = "body"
     kind: str = ""
     prefix: str = ""                    # before the names of its own moving parts, when a vehicle has several of it: "axle2." + "beam"
+    shelf: str = ""                     # "truck" or "van", for what both shelves may have under one id
     mirrored: bool = False              # a shape of its own for the other side: it has an indicator, left and right differ in more than place
 
     @property
     def key(self) -> str:
-        return f"{self.kind}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''} {self.v.key()}"
+        return f"{self.kind}{'@' if self.shelf else ''}{self.shelf}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''} {self.v.key()}"
 
     @property
     def matrix(self) -> np.ndarray:
@@ -296,6 +297,16 @@ def strange(f, v) -> str:
     if f.sort == "several" and isinstance(v, (list, tuple)):
         v = ", ".join(e[0] if (e := entry(x)) else str(x) for x in v if not f.takes([x])) or f"{len(v)} things"
     return str(v)[:60]
+
+
+def many_of(label: str) -> bool:
+    """Is this one thing or several, for the verb: "Shelves need", "Row of seats needs"."""
+    head = label.split(" of ")[0].split(" with ")[0].split(" on ")[0]
+    return head.endswith("s") and not head.endswith("ss")
+
+
+def does(label: str, one: str, several: str) -> str:
+    return f"{label} {several if many_of(label) else one}"
 
 
 def shown(f, v) -> str:
@@ -455,8 +466,9 @@ class Frame:
                 continue
             part = f.id.partition("_")[0]
             old = self.field(sp, part) if part in self.prefixes and f.id != part else None
+            no = "do not go" if f.sort == "one" and many_of(shown(f, v)) else "does not go"
             went = f"went with the {shown(old, sp[part])}" if old is not None and self.field(t, f.id) is None else \
-                f"does not go with the {shown(old, t[part])}" if old is not None and t.get(part) != sp.get(part) else "does not go with this one" if other else "is not kept"
+                f"{no} with the {shown(old, t[part])}" if old is not None and t.get(part) != sp.get(part) else f"{no} with this one" if other else "is not kept"
             out.append(f"{f.label}: {shown(f, v)} {went}")
         return out
 

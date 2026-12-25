@@ -98,7 +98,7 @@ SLOTS = (
     Slot("steps", (.914, 1.242, .652), about((.914, 1.242, .652), ((.70, .40), (1.20, .40), (1.20, .905), (.63, .905)), "side"), look="side", drawn=("STEP",), pair=True, on="frame", room=(.40, .05), tags=_T),
     Slot("arches", (0, 1.25, .50), arch(.605, .665, -.20, 107, -.86), look="side", drawn=("ARCH TRIM",), pair=True, room=(.08, .06), tags=_T),
     Slot("deflectors", (1.37, 1.125, 1.64), corners(-.055, -.28, .055, .28), pair=True, open=False, room=(.03, .10), tags=_T, bow=((-.055, 0), (0, -.033), (.027, -.072), (.055, -.142)), lean=((-.36, 0), (.36, -.045))),
-    Slot("markers", (-.62, 1.25, 1.17), corners(-.08, -.03, .08, .03), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T),
+    Slot("markers", (-.62, 1.25, 1.13), corners(-.057, -.019, .057, .019), look="side", drawn=("SIDE MARKER",), pair=True, inside="arches", room=(.03, .05), tags=_T),
 )
 MODULE = Cab("long_round", "Long distance, round nose", make, asks=("doors",), seam=lambda v: SEAM, sizes=("sleeper",), tyre=(.46, .54),
              usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts"), "behind": ("deflectors",)},

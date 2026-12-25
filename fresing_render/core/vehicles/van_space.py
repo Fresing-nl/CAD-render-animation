@@ -10,7 +10,7 @@ import math
 
 from . import slots as SL, truck_space as TS, van_frame as F
 from .kit import Axle
-from .modular import Piece, Values, pack, plain_number, small, values
+from .modular import Piece, Values, does, pack, plain_number, small, values
 from .spec import Size
 from .truck_space import Put, already, m2
 
@@ -32,16 +32,6 @@ def full(x: float, unit: str = "m") -> str:
 def spare(x: float, unit: str = "m") -> str:
     """What there is, rounded down."""
     return f"{max(0.0, math.floor(x * 100 + 1e-4) / 100):.2f} {unit}"
-
-
-def many_of(label: str) -> bool:
-    """Is this one thing or several, for the verb: "Shelves need", "Row of seats needs"."""
-    head = label.split(" of ")[0].split(" with ")[0].split(" on ")[0]
-    return head.endswith("s") and not head.endswith("ss")
-
-
-def does(label: str, one: str, several: str) -> str:
-    return f"{label} {several if many_of(label) else one}"
 
 
 def a(text: str) -> str:
@@ -77,6 +67,7 @@ class Layout(TS.Layout):
         self.seam = self.van.seam(self.shell_values())
         self.floor = round(self.seam.floor + self.floor_up + self.up, 4)      # above the road: the load floor, or a chassis' frame
         self.wheels()
+        self.nose = self.seam.front                                    # (the lengths as sold count from there)
         self.parts = SL.Fits(self, self.van, self.shell_values(), F.SHELF)     # what stands in the van's slots
         self.seam = self.parts.seam(self.seam)
         if self.chassis:
@@ -332,7 +323,7 @@ class Layout(TS.Layout):
         self.gap, self.space, self.walls = TS.GAP, (0.0, 0.0), {"left": [], "right": []}
         lo, hi = -self.wb - t.behind[0], -self.wb - t.behind[1] * self.wb     # where a body may end
         if b is NONE:
-            self.bed, self.end = 0.0, round(s.front - (self.step.bare or self.step.length), 4)
+            self.bed, self.end = 0.0, round(self.nose - (self.step.bare or self.step.length), 4)
             return
         l0, l1, step, usual = b.length
         L = self.num("body_length")

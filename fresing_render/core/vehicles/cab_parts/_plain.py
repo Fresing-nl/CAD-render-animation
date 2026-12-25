@@ -78,15 +78,16 @@ CABS = (
     Part("plain_visor", "Plain sun visor", simple("visor", "front", "SUN VISOR", "steel", out=.16, thick=.02), slot="visor", asks=FRONT, weight=0),
     Part("plain_camera", "Plain cameras", camera, slot="mirrors", weight=0, ages=("now", "new")),
     Part("plain_steps", "Plain steps", simple("steps", "side", "STEP", "steel", thick=.04), slot="steps", asks=FRONT, weight=0),
-    Part("plain_arches", "Plain wide wheel arch edges", simple("arches", "side", "ARCH TRIM", "black", out=.02, thick=.05), slot="arches", asks=FRONT, beside=lambda v: .01, weight=0),
+    Part("plain_arches", "Plain wide wheel arch edges", simple("arches", "side", "ARCH TRIM", "black", out=.02, thick=.05), slot="arches", asks=(*FRONT, "holes"), beside=lambda v: .01, weight=0),
     Part("plain_corner", "Plain corner deflectors", simple("deflectors", "front", "DEFLECTOR", "body", out=.05, thick=.02), slot="deflectors", asks=FRONT, weight=0),
-    Part("plain_marker", "Plain side marker lamps", lambda v: marker(v), slot="markers", weight=0),
+    Part("plain_marker", "Plain side marker lamps", lambda v: marker(v), slot="markers", asks=FRONT, weight=0),
 )
 
 
 def marker(v):
     b = Bench(v)
-    b.lamp("SIDE MARKER", "side_1.L", "side_marker", (.11, .012, .035), (0, .008, 0), (0, 1, 0), .003, AMBER)
+    b.add(panel(v, "side", "SIDE MARKER BASE", "black", thick=.01))
+    b.lamp("SIDE MARKER", "side_1.L", "side_marker", (.114, .012, .038), (0, .008, 0), (0, 1, 0), .003, AMBER)
     return b.done()
 
 
@@ -118,7 +119,7 @@ VANS = (
     Part("plain_strips", "Plain side strips", simple("strips", "side", "RUB STRIP", "steel", out=.02, thick=.02), slot="strips", asks=FRONT, weight=0),
     Part("plain_rail", "Plain rail cover", simple("railcover", "side", "DOOR RAIL", "body", out=.02, thick=.02), slot="railcover", asks=FRONT, weight=0),
     Part("plain_handles", "Plain door handles", lambda v: _handle(v), slot="handles", weight=0),
-    Part("plain_rear_step", "Plain rear bumper with a step", rear_step, slot="rearbumper", asks=FRONT, takes=("step", "low"), ahead=lambda v: .20, weight=0, mass=.03),
+    Part("plain_rear_step", "Plain rear bumper with a step", rear_step, slot="rearbumper", asks=FRONT, takes=("step", "low", "tow"), ahead=lambda v: .20, weight=0, mass=.03),
     Part("plain_tail", "Plain rear lamps", simple("taillamps", "rear", "TAIL LAMP PLATE", "black", extra=lamps(TAIL, "rear", .03, "TAIL LAMP")), slot="taillamps", asks=FRONT, weight=0),
     Part("plain_holder", "Plain number plate holder", holder, slot="plateholder", weight=0),
 )

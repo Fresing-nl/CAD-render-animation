@@ -32,7 +32,7 @@ SLOTS = {
     "deflectors": ("Air deflectors", 1), "markers": ("Side marker lamps", 1), "strips": ("Side strips", 1), "railcover": ("Sliding door rail", 1), "handles": ("Door handles", 1),
     "rearbumper": ("Rear bumper", 1), "taillamps": ("Rear lamps", 1), "plateholder": ("Number plate holder", 1)}
 AS_USUAL.update(SLOTS)                                  # (their "standard" is not written: a text from before there were slots stays as it is)
-LIMIT = (12000, 1800, 240)                              # triangles of a part: close, near, light
+LIMIT = (12000, 1800, 240, 60)                          # triangles of a part: close, near, light, distant (the last for 0885a's fourth level)
 # the lamps the law asks for: a part in this slot brings one of each kind, an opening for them is never closed (UN R48)
 MUST = {"headlamps": ("dipped", "main", "indicator", "front_position"), "taillamps": ("tail", "stop", "indicator", "reversing"), "rearbumper": ("reflector_red", "rear_fog")}
 # what stands open with ``v.doors``: door -> values of that choice
@@ -68,7 +68,7 @@ class Slot:
     bow: tuple = ()                     # the surface across, ((across, out), …), straight between; () = flat
     lean: tuple = ()                    # … and upwards
     form: str = ""                      # the name of its opening: lamps made for one say it (``Part.forms``)
-    inside: str = ""                    # the slot this opening is cut into: "bumper" or "hatch"
+    inside: str = ""                    # the slot this opening is cut into: "bumper", "hatch"; a marker lamp in the arch's edge: "arches"
     tags: tuple = ()                    # what a part can ask for: "truck", "old", "round_nose"
     standard: str = ""                  # "" = the type draws it itself; else the part that stands there
     also: tuple = ()                    # ``Also``: where the same part stands once more
@@ -286,6 +286,8 @@ def fields(shelf, t, sp) -> tuple:
                 out.append(Field(s.id, s.label or label, tuple(opts), True, GROUPS[group]))
                 m = next((p for p in ok if p.id == sp.get(s.id)), None)
                 out += [replace(f, id=f"{s.id}_{f.id}", group=GROUPS[group]) for f in m.fields] if m else []
+        if len(_KEPT_FIELDS) > 500:
+            _KEPT_FIELDS.clear()
         got = _KEPT_FIELDS[key] = tuple(out)
     return got
 
@@ -314,10 +316,11 @@ class Fit:
 class Fits:
     """Every slot of one vehicle worked out. ``lay`` = its layout; what does not go together goes into ``lay.clashes``."""
     def __init__(self, lay, t, tv, shelf):
-        self.t, self.tv, self.fits, self.held, self.shelf = t, tv, {}, {}, shelf
+        self.t, self.tv, self.fits, self.held, self.shelf, self.of = t, tv, {}, {}, shelf, lay.sp["kind"]
         for s in present(t, lay.sp) if t.slots else ():
             self.fits[s.id] = self._one(lay, replace(s, **s.sized(tv)) if s.sized else s)
         self._taken(lay)
+        self._lit(lay)
         for f in self.fits.values():                                  # the holes are known only when everything has its place
             if f.part and "holes" in f.part.asks:
                 f.v = self._values(lay, f, self._holes(f.slot))
@@ -383,6 +386,15 @@ class Fits:
                     lay.clash(f"{there.part.label}: that place is taken ({small(f.part.label)})", n, f.slot.id)
                 elif not there.chosen:
                     self.fits[n] = Fit(there.slot, own=False)
+
+    def _lit(self, lay) -> None:
+        """No vehicle without the lamps the law asks for: who took them away and brings none (``gives``) is refused."""
+        for i, f in self.fits.items():
+            if i in MUST and not f.own and f.part is None:
+                who = [g for g in self if i in g.part.takes or i in g.part.opening(g.v)]
+                if not any(i in g.part.gives for g in who):
+                    n = small(f.slot.label or SLOTS[i][0])
+                    lay.clash(f"{who[0].part.label}: it has no {n}, and the law asks for them" if who else f"The law asks for {n}", *([g.slot.id for g in who] or [i]))
 
     # ---- what the rest of the vehicle hears from it
     def mounts(self) -> dict:
@@ -451,13 +463,13 @@ class Fits:
             at = (x, y, round(z + whole.at[2], 4))
             node, chain = hinges(self.t, self.tv, place.on or s.on, side)
             if node == "body":
-                out.append(Piece(f.part, f.v, at, (1, side), kind="part", prefix=f"{s.id}{k or ''}."))
+                out.append(Piece(f.part, f.v, at, (1, side), kind="part", prefix=f"{s.id}{k or ''}.", shelf=self.of))
                 continue
             share = stands(self.t, self.tv)
             doors = tuple((n, tuple(round(a - b, 5) for a, b in zip(d.pivot, (x, y, z))), d.how, plain_number(d.far), d.on, float(share.get(n, 0.0))) for n, d in chain)
             m = replace(f.part, id=f"{f.part.id}-{node}", make=_hung)
-            out.append(Piece(m, Values(m, {**f.v._got, "_part": f.part.id, "_doors": doors, "_right": side < 0}), at, kind="part"))
-            _HUNG[f"{f.part.id}.{f.part.version}"] = f.part
+            out.append(Piece(m, Values(m, {**f.v._got, "_part": f"{self.of}.{f.part.id}", "_doors": doors, "_right": side < 0}), at, kind="part", shelf=self.of))
+            _HUNG[f"{self.of}.{f.part.id}.{f.part.version}"] = f.part
         return out
 
 
@@ -685,8 +697,8 @@ def check_part(p: Part, s: Slot, v: Values, limit: dict, seam=None, rear=None) -
             out.append(f"{n} triangles at {level}, at most {most}")
         out += [f"no material '{q.mat}'" for q in m.parts if q.mat not in looks.KEYS]
     out += L.check(near.lamps)
-    if s.id in MUST:
-        out += [f"brings no {k} lamp" for k in MUST[s.id] if not any(q.kind == k for q in near.lamps)]
+    for i in {s.id, *(set(p.takes) & set(p.gives))} & set(MUST):
+        out += [f"brings no {k} lamp" for k in MUST[i] if not any(q.kind == k for q in near.lamps)]
     if not near.parts:
         return [*out, "draws nothing"]
     P = np.concatenate([q.V for q in near.parts]) + s.at

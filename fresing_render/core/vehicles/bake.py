@@ -98,9 +98,13 @@ def bake(sp: dict, split: bool = False) -> dict:
 
 def clear_of_nose(m) -> list:
     """The lamps with how far the vehicle stands out before each: the light a pair shares must not shine inside the bodywork."""
-    V = np.concatenate([p.V for p in m.parts if p.node == "body"] or [p.V for p in m.parts])
+    return clear_of(m.lamps, np.concatenate([p.V for p in m.parts if p.node == "body"] or [p.V for p in m.parts]))
+
+
+def clear_of(lamps, V) -> list:
+    """The same for lamps and the points of what stands around them."""
     out = []
-    for p in m.lamps:
+    for p in lamps:
         a = p.aim[0]
         if abs(a) > .9:
             here = V[(np.abs(V[:, 2] - p.at[2]) < .22) & (np.abs(V[:, 1]) < .6)]
