@@ -168,12 +168,21 @@ def main(argv=None):
     p.add_argument("--grey", action="store_true")
     p.add_argument("--colour", default="")
     p.add_argument("--tag", default="")
+    p.add_argument("--row", default="", help="sizes side by side, each with its level: long:near,medium:light")
+    p.add_argument("--apart", type=float, default=2.9)
     a = p.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     t = time.time()
     scene = ready(a.samples)
     cam, sun = stage(scene, a.dusk, a.grey)
-    put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey)
+    if a.row:                                                                                        # several sizes or levels side by side: "long:close@-3.2,medium:near"
+        y = 0.0
+        for q in a.row.split(","):
+            size, _, level = q.partition(":")
+            put(scene, a.kind, size, level or a.level, a.colour, "OFF", (0, -y, 0), grey=a.grey)
+            y += a.apart
+    else:
+        put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey)
     print("ready", round(time.time() - t, 1), "s", flush=True)
     stem = "_".join(q for q in (a.old or a.kind, a.size, "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", a.tag) if q)
     for n, at, to, lens, shape in [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:
