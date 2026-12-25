@@ -1,0 +1,31 @@
+# From photos to a big ship (for 0890c, d and e)
+
+Read `SHIP-API.md` first, then `ship_parts/heavy_hull.py` and `heavy_house.py`. The frame does sizes, places and thinning; this note is about looks.
+
+**The order that works**
+1. A maker's sheet with side and top view gives the numbers; one good photo gives the look. Scale from one known size, check on a second.
+2. Fit a camera to the photo: ten corners that are on both (stem, house corners, wing ends, deck edge aft) → place, aim, lens, roll. Seen from the other side? Mirror the photo, not the ship. `tools/ship_pictures.py --cam '{…}'` renders through it; lay the two under each other. The photo never goes into the repository.
+3. Silhouette first (hull line, house blocks, wings, masts), then what stands in front of what, then the paint, then small things. Ten largest differences, change, again. Three rounds; the last list by someone who did not build her.
+4. Look at grey before colour (`--shots grey,grey_house,grey_deck`), Close-up and `--level near`.
+5. After every change of a part: nothing out of its room, no clash, at five lengths (a script of 15 s). Then `tests/test_ship_frame.py`.
+
+**What made her large** (most effect first)
+- **Plates.** `looks.SHIP` has the steel: `shell` (side with boot-top), `topside`, `belly`, `brow` (white bow), `upper` (house), `casing`, `laydeck`. Weld seams in rows of 2.3 – 2.9 m, upright seams 12 m apart and shifted, each plate a shade of its own, a slight sag between frames. Matt (roughness .5): a satin side looks like a toy.
+- **Small signs at their real size.** Draught figures .28 m, thruster marks .8 m across, name 1.9 m high. Double size makes her half as long. Windows .52 x .74 m, rims 3 cm.
+- **Rails, ladders, doors, bollards of people's size, very many of them.** They are units: drawn once, they cost nothing. Whatever repeats (a drum with its rope) becomes a `Unit`.
+- **Wear by use**, not by noise: hard-edged squares where loads stood, more at one end; rust that runs from seams; clean plates between.
+- **No bare wall behind a wing or beside a boat:** galleries, brackets, stairs, pipes, a cable tray, lamps.
+- **Dark behind every opening**: rooms behind windows (`steel_house.Walls` cuts them and puts the room there), pipes with a dark inside, louvres with depth.
+
+**The pieces to use again**: `steel_house.py` – `Walls` (windows, doors, louvres in one outline; `row(shut=…)` keeps windows clear of doors and boxes), `deck_plate`, `parapet`, `awning`, `stairs`, `pipes`, `cabinet`, `rooms_lit` (one lamp that lights the cabins from dusk). `heavy_hull.py` – `lettering` / `_name` (block letters that follow the side), `metres`, `decal`, `_anchors` with bolster, `_bulwark`, `_notches`. `heavy_gear.py` – `drum_winch`, `chain`, unit `rope_drum`.
+
+**Traps**
+- A hull part that the frame's rail or drive relies on is measured by `form(v)`: cut into the solid, never move the form.
+- Two paints on one side: split the solid at the paint line, or triangles across it show both.
+- The way round the bow for seams is `x - |y|`, not `x + y`; right at the stem leave upright seams out, they turn into arcs.
+- A new material key only at the end of `KEYS` once that is on `main`: shapes are kept with the number of the key.
+- A thing that stands on the free deck belongs to `stands`, never to the deck: a load would stand in it.
+- Text that finds no plate under one corner is left out whole: give `_name` a second and third place.
+- Picture tool: its sea, foam and quay are for the page only.
+
+**Numbers**: whole ship 12 s at Close-up, 13 s at Normal, 2 s at Light; one picture 20 – 60 s on 4 cores. Budgets per part: `ship_frame.BUDGET`.

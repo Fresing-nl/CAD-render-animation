@@ -85,17 +85,24 @@ def fill(b, key: str, out) -> None:
         link(_deck(b, rest, x, y, col, wear, big, mid, fine), out)
         return
     belly, waterline, key = key == "belly", key == "shell", "shell" if key in ("belly", "topside") else key                  # (the same plates, in the paint for under water: the shape says where it ends)
-    along = b.m("SUBTRACT", x, b.m("ABSOLUTE", y)) if key == "shell" else b.m("ADD", x, y)     # (round the bow the way goes on across)
-    long, wide = (12.0, 2.3) if key == "shell" else (9.0, 2.9) if key == "upper" else (6.0, 2.4)
+    hull = key in ("shell", "brow")
+    key = "upper" if key == "brow" else key                             # (the white plates of the bow: laid like the side, worn like the house)
+    along = b.m("SUBTRACT", x, b.m("ABSOLUTE", y))                                              # (round the bow and round a corner the way goes on across)
+    long, wide = (12.0, 2.3) if hull else (9.0, 2.9) if key == "upper" else (6.0, 2.4)
     level = b.m("ADD", z, 200 * wide)
-    rib, row = .80, .86
+    rib, row = (2.4, 2.3) if hull else (.80, .86)                              # plates of a side sag between its deep frames, thin walls between every stiffener
     sag = b.m("MULTIPLY", b.m("ABSOLUTE", b.m("SINE", b.m("MULTIPLY", along, 3.14159 / rib))), b.m("ABSOLUTE", b.m("SINE", b.m("MULTIPLY", z, 3.14159 / row))))
-    deep = b.m("MULTIPLY", b.step(_noise(b, rest, .30, 2.0), .28, .78), {"shell": .019, "casing": .015}.get(key, .0085))
-    seams = b.m("MAXIMUM", _seam(b, level, wide, .055), _butts(b, along, level, long, wide, .045))
+    deep = b.m("MULTIPLY", b.step(_noise(b, rest, .30, 2.0), .28, .78), {"shell": .026, "casing": .013}.get(key, .0085))
+    butts = _butts(b, along, level, long, wide, .045)
+    if hull:                                                            # none right at the stem, where the way round turns back on itself
+        t = b.new("ShaderNodeVectorTransform", vector_type="NORMAL", convert_from="WORLD", convert_to="OBJECT")
+        b.put(t.inputs[0], b.new("ShaderNodeNewGeometry").outputs["True Normal"])
+        butts = b.m("MULTIPLY", butts, b.m("SUBTRACT", 1.0, b.step(b.split(t.outputs[0])[0], .50, .58)))
+    seams = b.m("MAXIMUM", _seam(b, level, wide, .055), butts)
     each = _cell(b, along, level, long, wide)
     h = b.m("ADD", b.m("MULTIPLY", b.m("MULTIPLY", sag, deep), -1.0), b.m("ADD", b.m("MULTIPLY", seams, .007), b.m("MULTIPLY", _noise(b, rest, .42, 2.0), .040)))
     normal = _bump(b, h, 1.0, 1.0)
-    rough = {"shell": .36, "casing": .42}.get(key, .40)
+    rough = {"shell": .52, "casing": .50}.get(key, .40)
     col = _mix(b, .5, col, b.v("SCALE", col, scale=b.m("ADD", .80, b.m("MULTIPLY", each, .40))))                      # no two plates dried alike
     streak = _noise(b, b.v("MULTIPLY", rest, (1.9, 1.9, .085)), 1.0, 5.0, .66)
     if key == "shell":
@@ -113,7 +120,7 @@ def fill(b, key: str, out) -> None:
         col = _mix(b, b.m("MULTIPLY", slime, .55), col, (.052, .060, .034))
         salt = b.m("MULTIPLY", b.m("MULTIPLY", b.step(streak, .46, .74), b.m("SUBTRACT", 1.0, b.step(z, .4, 9.0))), wear)
         col = _mix(b, b.m("MULTIPLY", salt, .28), col, (.30, .305, .29))
-        rough = b.m("ADD", .34, b.m("ADD", b.m("MULTIPLY", under, .28), b.m("MULTIPLY", rub, .25)))
+        rough = b.m("ADD", .50, b.m("ADD", b.m("MULTIPLY", under, .18), b.m("MULTIPLY", rub, .20)))
     else:
         run = b.m("MULTIPLY", b.step(streak, .45, .74), wear)
         col = _mix(b, b.m("MULTIPLY", run, .60 if key == "upper" else .45), col, b.v("ADD", b.v("SCALE", col, scale=.60), (.028, .024, .016)))
@@ -133,12 +140,13 @@ def _deck(b, rest, x, y, col, wear, big, mid, fine):
     seams = b.m("MAXIMUM", _seam(b, y, 3.0, .040, 1.5), _butts(b, x, b.m("ADD", y, 301.5), 12.0, 3.0, .040))
     each = _cell(b, x, b.m("ADD", y, 301.5), 12.0, 3.0)
     paint = _mix(b, .6, col, b.v("SCALE", col, scale=b.m("ADD", .90, b.m("MULTIPLY", each, .20))))
-    bent = b.v("ADD", rest, b.v("SCALE", b.v("SUBTRACT", _noise_colour(b, rest, .8), (.5, .5, .5)), scale=1.1))
+    bent = b.v("ADD", rest, b.v("SCALE", b.v("SUBTRACT", _noise_colour(b, rest, .8), (.5, .5, .5)), scale=.22))
     bx, by, _z = b.split(bent)
-    lay = _cell(b, bx, by, 7.3, 4.6, .37)                               # squares where cribbing stood
-    lay2 = _cell(b, by, bx, 9.7, 3.4, .41)
-    old = b.m("MULTIPLY", b.m("MAXIMUM", b.m("GREATER_THAN", lay, .90), b.m("GREATER_THAN", lay2, .93)), b.step(b.m("ADD", b.m("MULTIPLY", mid, .7), b.m("MULTIPLY", fine, .4)), .36, .56))
-    worn = b.step(b.m("ADD", b.m("MULTIPLY", big, .66), b.m("ADD", b.m("MULTIPLY", mid, .24), b.m("MULTIPLY", fine, .14))), .525, .570)
+    lay = _cell(b, bx, by, 13.0, 6.5, .37)                              # squares where cribbing stood and heat went through the paint
+    lay2 = _cell(b, by, bx, 8.7, 3.4, .41)
+    much = b.step(_noise(b, b.v("ADD", rest, (31.0, 7.0, 0.0)), .021, 2.0), .40, .62)          # one end of the deck has been worked on more than the other
+    old = b.m("MULTIPLY", b.m("MAXIMUM", b.m("GREATER_THAN", b.m("ADD", lay, b.m("MULTIPLY", much, .20)), .93), b.m("GREATER_THAN", b.m("ADD", lay2, b.m("MULTIPLY", much, .10)), .95)), b.step(b.m("ADD", b.m("MULTIPLY", mid, .7), b.m("MULTIPLY", fine, .4)), .36, .46))
+    worn = b.step(b.m("ADD", b.m("MULTIPLY", big, .66), b.m("ADD", b.m("MULTIPLY", mid, .24), b.m("MULTIPLY", fine, .14))), .575, .612)
     rust = b.m("MULTIPLY", b.m("MAXIMUM", old, worn), b.m("MULTIPLY", wear, 2.2, clamp=True))
     speck = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", fine, .6), b.m("MULTIPLY", mid, .4)), .575, .64), b.m("MULTIPLY", wear, 1.4, clamp=True))
     brown = _mix(b, b.step(b.m("ADD", b.m("MULTIPLY", fine, .4), b.m("ADD", b.m("MULTIPLY", mid, .5), b.m("MULTIPLY", each, .10))), .36, .66), (.115, .052, .026), (.30, .165, .085))

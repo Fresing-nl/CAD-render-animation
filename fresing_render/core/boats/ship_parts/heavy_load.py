@@ -105,11 +105,21 @@ def _jacket(v):
                 parts.append(part("SADDLE", "gear", V, T, 30))
             for d, e in ((1, .0), (-1, .0)):
                 foot = E([x + d * 3.4, s * (h + e), .10])
-                parts += [tube("SEA FASTENING", "band", [foot, c + [d * 1.1, 0, -.5 * r]], .21, 14), K.slab("DOUBLER", "gear", foot[0] - .6, foot[0] + .6, foot[1] - .45, foot[1] + .45, .055, .10, 0)]
+                parts += [tube("SEA FASTENING", "band", [foot, c + [d * 1.1, 0, -.5 * r]], .29, 16), K.slab("DOUBLER", "gear", foot[0] - .75, foot[0] + .75, foot[1] - .60, foot[1] + .60, .055, .10, 0)]
             foot = E([x + .95, s * (h + 3.4), .10])
             if abs(foot[1]) < v.wide / 2 - .2:
-                parts += [tube("SEA FASTENING", "band", [foot, c + [.95, s * .7 * r, .3 * r]], .21, 14), K.slab("DOUBLER", "gear", foot[0] - .45, foot[0] + .45, foot[1] - .6, foot[1] + .6, .055, .10, 0)]
+                parts += [tube("SEA FASTENING", "band", [foot, c + [.95, s * .7 * r, .3 * r]], .29, 16), K.slab("DOUBLER", "gear", foot[0] - .60, foot[0] + .60, foot[1] - .75, foot[1] + .75, .055, .10, 0)]
     if not K.light():
+        for x, y in zip(lo, lo[1:]):                                     # wires crossed between the beams, a turnbuckle in each, down to eyes on the deck
+            m = (x + y) / 2
+            for s in (-1, 1):
+                for g in (-1, 1):
+                    top_ = leg(m + g * 1.2, s, -1) + [0, s * .8 * r, .6 * r]
+                    foot = E([m - g * 2.6, s * min(half(m) + r + 2.2, v.wide / 2 - .3), .12])
+                    q = foot + (top_ - foot) * .22
+                    parts += [tube("LASHING", "steel", [foot, top_], .032, 6), tube("TURNBUCKLE", "gear", [q, q + (top_ - foot) * .12], .075, 8), K.slab("LASHING EYE", "gear", foot[0] - .22, foot[0] + .22, foot[1] - .03, foot[1] + .03, .05, .34, .01)]
+                round_ = np.linspace(.2 - math.pi / 2, math.pi * 1.45, 12)
+                parts += [tube("LASHING", "steel", [leg(m + g * 1.2, s, -1) + [0, s * (r + .03) * math.cos(t), (r + .03) * math.sin(t)] for t in round_], .035, 5) for g in (-1, 1)]
         for s in (-1, 1):                                                # guide posts beside its foot
             for x in (X[0] - .5, X[1] + 2.0):
                 y = s * min(half(x) + r + 1.6 + .8, v.wide / 2 - 1.2)

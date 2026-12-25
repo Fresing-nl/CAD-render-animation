@@ -57,12 +57,16 @@ def _windows(W, v, k0):
         for q in range(int(v.floors) - 1):
             z = q * FLOOR + S.SILL + S.HIGH / 2
             if aft and q == 0:
+                W.door(i, L * .36, .04)
                 continue
-            W.row(i, z, k0 + 31 * i + 7 * q, hung if q == 0 else (), step=3.1 if not aft else 3.8)
-        if nn[0] < .5 and L > 3 and q >= 0:
-            for q in range(min(3, int(v.floors) - 1)):
-                if aft or q < 2:
-                    W.door(i, L * (.5 if not aft else .36), q * FLOOR + .04)
+            shut = list(hung if q == 0 else ())
+            if abs(nn[1]) > .9 and L > 3 and _galleries(v):
+                shut.append((_step - 1.4, math.copysign(b, nn[1])))     # the pipes
+            at = L * (.5 if not aft else .36)
+            if nn[0] < .5 and L > 3 and (q < 3 or not aft):
+                shut.append(tuple((o + u * at)[:2]))
+                W.door(i, at, q * FLOOR + .04)
+            W.row(i, z, k0 + 31 * i + 7 * q, shut, step=3.1 if not aft else 3.8)
 
 
 def _block(v, parts, many):
@@ -120,6 +124,41 @@ def _boat_decks(v, parts, many, moves, lamps):
     if y + .20 * BOAT < r + .8:
         for s in (-1, 1):
             _lifeboat(v, s, (min(-l + (12.6 if s > 0 else 6.4), step + 1.7 - .5 * BOAT), s * y, 0), parts, moves, many)
+
+
+def _galleries(v) -> list:
+    """The floors with an open gallery along the block's side."""
+    b, _w, step, r = main(v)
+    return [q for q in range(2, int(v.floors) - 1)] if r - b > 3 and step + v.long / 2 > 7 else []
+
+
+def _side_work(v, parts, many):
+    """Galleries up the side with their stairs, brackets, pipes, trunks and lamps: behind a wing no wall is bare."""
+    b, _w, step, _r = main(v)
+    l, d = v.long / 2, 1.45
+    x0, x1 = -l + 3.4, step - 2.2
+    for s in (-1, 1):
+        for q in _galleries(v):
+            z = q * FLOOR
+            parts += S.deck_plate([(x0, s * b), (x1, s * b), (x1, s * (b + d)), (x0, s * (b + d))], z, .10)
+            many += K.guard([(x0 + .05, s * (b + .1), z), (x0 + .05, s * (b + d - .06), z), (x1 - .05, s * (b + d - .06), z), (x1 - .05, s * (b + .1), z)])
+            if K.light():
+                continue
+            for x in np.linspace(x0 + .3, x1 - .3, 5):
+                V, T = K.arrays(m3.CrossSection([ccw([(s * b, z - .10), (s * (b + d - .1), z - .10), (s * (b + d - .1), z - .22), (s * b, z - .95)])]).extrude(.05).rotate([90, 0, 90]).translate([x - .025, 0, 0]))
+                parts.append(part("GALLERY BRACKET", "upper", V, T, 20))
+            parts += [F.cyl("GALLERY LAMP", "white", (x, s * (b + .02), z + 2.25), (x, s * (b + .16), z + 2.25), .11, 12) for x in (x0 + 1.2, x1 - 1.2)]
+            parts += S.cabinet((x0 + 2.0 + 2.2 * (q % 2), s * b, z + .9), (.55, .22, .75), 90 * s, "red" if q % 2 else "white")
+        if K.light():
+            continue
+        for q in _galleries(v):                                        # a steep ladder up from the floor below
+            z = q * FLOOR
+            xa, xb = x0 - 1.5, x0 + .1
+            parts += [tube("LADDER CHEEK", "upper", [(xa, s * (b + .55 + g), z - FLOOR + .05), (xb, s * (b + .55 + g), z)], .05, 5) for g in (0, .7)] + [K.slab("LADDER STEP", "gear", xa + (xb - xa) * t - .11, xa + (xb - xa) * t + .11, *sorted((s * (b + .56), s * (b + 1.24))), z - FLOOR + .05 + (FLOOR - .05) * t - .015, z - FLOOR + .05 + (FLOOR - .05) * t + .015, 0) for t in np.arange(1, 12) / 12]
+            parts += [tube("LADDER RAIL", "rail", [(xa, s * (b + .55 + g), z - FLOOR + .9), (xb, s * (b + .55 + g), z + .9)], .022, 5) for g in (0, .7)]
+        t = top(v)
+        parts += [K.slab("TRUNK", "upper", step - 1.95, step - 1.35 - .4, *sorted((s * (b - .02), s * (b + .42))), 4.0 + .0, t - .4, .03)] + S.pipes([(-l + 1.1, s * (b + .10), .1), (-l + 1.1, s * (b + .10), t - .4)], .055, 4, .17, "upper", (-1, 0, 0))
+        parts += [K.slab("CABLE TRAY", "gear", x0 + .2, x1, *sorted((s * (b + .02), s * (b + .30))), 2.42, 2.50, 0), tube("CABLE", "black", [(x0 + .2, s * (b + .14), 2.53), (x1, s * (b + .14), 2.53)], .05, 5), tube("FIRE MAIN", "red", [(x0 + .2, s * (b + .12), 2.20), (x1, s * (b + .12), 2.20)], .06, 8)]
 
 
 def _lifeboat(v, s, at, parts, moves, many):
@@ -300,7 +339,7 @@ def _crane(v, parts, moves):
     slew, boom, jib = [], [], []
     z0 = h + .22
     pin, L1, L2 = E([.15, 0, 3.3]), .62 * v.long + 1.0, 2.6
-    slew += [F._box_beam("CRANE COLUMN", c, (0, 0, .0), (0, 0, 3.4), 1.25, 1.5, .95, 1.15), K.slab("CRANE CAB", "white", -.55, .95, .78, 2.05, .25, 2.35, .08), K.slab("CRANE CAB GLASS", "glass", .55, 1.0, .74, 2.09, .95, 2.15, .04), K.slab("CRANE POWER PACK", c, -2.1, -.75, -1.0, 1.0, .3, 1.7, .08)]
+    slew += [F._box_beam("CRANE COLUMN", c, (0, 0, .0), (0, 0, 3.4), 1.25, 1.5, .95, 1.15), K.slab("CRANE CAB", c, -.45, .75, .60, 1.62, .20, .95, .06), K.slab("CRANE CAB GLASS", "glass", -.42, .72, .63, 1.59, .93, 1.92, .03), K.slab("CRANE CAB ROOF", c, -.50, .86, .56, 1.66, 1.90, 2.04, .05), *[K.slab("CRANE CAB POST", c, x - .04, x + .04, y - .04, y + .04, .9, 1.95, .01) for x in (-.42, .72) for y in (.64, 1.58)], K.slab("CRANE CAB ARM", c, -.4, .4, .4, .7, .3, .7, .02), K.slab("CRANE POWER PACK", c, -2.1, -.75, -1.0, 1.0, .3, 1.7, .08)]
     d1 = E([math.cos(.02), 0, math.sin(.02)])
     tip = pin + d1 * L1
     boom += [F._box_beam("CRANE BOOM", c, pin - d1 * .8, tip, .75, 1.15, .52, .62), F.cyl("CRANE PIN", "steel", pin + [0, -.75, 0], pin + [0, .75, 0], .16, 14)]
@@ -333,6 +372,8 @@ def _make(v):
     lamps.append(S.rooms_lit(parts, (0, 0, 4)))
     _block(v, parts, many)
     _boat_decks(v, parts, many, moves, lamps)
+    if _galleries(v):
+        _side_work(v, parts, many)
     _wings(v, parts, many, lamps)
     _bridge(v, parts, many, lamps, moves)
     _funnel(v, parts, many)

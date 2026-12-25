@@ -17,7 +17,7 @@ from .cabin import ccw
 from .hull import arrays
 
 E = np.array
-SILL, WIDE, HIGH = 1.12, .62, .84                                       # a cabin's window: over the floor, its breadth, its height
+SILL, WIDE, HIGH = 1.16, .52, .74                                       # a cabin's window: over the floor, its breadth, its height
 
 
 def pick(*k) -> float:
@@ -95,8 +95,8 @@ class Walls:
         A, seg = self.frame(i, s, z), F.LEVEL[0] == "close" and 4 or 2
         out = rounded([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], r, seg)
         self._cut(A, out, self.thick + .1)
-        big = rounded([(-w / 2 - .05, -h / 2 - .05), (w / 2 + .05, -h / 2 - .05), (w / 2 + .05, h / 2 + .05), (-w / 2 - .05, h / 2 + .05)], r + .05, seg)
-        self._flat("WINDOW RIM", self.mat, A, big, -.01, .035, (out,))
+        big = rounded([(-w / 2 - .03, -h / 2 - .03), (w / 2 + .03, -h / 2 - .03), (w / 2 + .03, h / 2 + .03), (-w / 2 - .03, h / 2 + .03)], r + .03, seg)
+        self._flat("WINDOW RIM", self.mat, A, big, -.01, .022, (out,))
         c = ccw(out)
         V = A[:, 3] - A[:, 2] * .10 + c[:, :1] * A[:, 0] + c[:, 1:] * A[:, 1]
         self.bits.append(Part("PANE", "glass", V, np.asarray(m3.triangulate([c]), int), np.repeat(A[:, 2][None], len(V), 0)))

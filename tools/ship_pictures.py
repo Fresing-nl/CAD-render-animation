@@ -33,11 +33,12 @@ def shots(s, lay):
     hf = max(q[1] for q in h.boxes) if h else b
     near = b - 14 * (L / 217) ** .5
     return {
-        "bow": ((b + .52 * L, .60 * L, QUAY + 1.7), (m + .17 * L, 0, .24 * top), 38, "day"),
+        "bow": ((b + .52 * L, .60 * L, QUAY + 1.7), (m + .17 * L, 0, .24 * top), 45, "day"),
         "side": ((m + .02 * L, 1.75 * L, 9.0), (m + .01 * L, 0, .30 * top), 58, "day"),
         "stern": ((a - .40 * L, .52 * L, QUAY + 4), (m - .12 * L, 0, .18 * top), 38, "day"),
         "above": ((b + .30 * L, -.62 * L, .62 * L), (m + .03 * L, 0, .0), 40, "day"),
         "bridge": ((hf + 24, hy + 26, hz + 5), (hf - 6, hy, hz - 5.5), 35, "day"),
+        "house_side": ((hx - 16, hy + (w + 26), hz - 4), (hx - 1, hy + .3 * w, hz - 10), 30, "day"),
         "anchor": ((near + 20, w + 17, fore - 6), (near, .62 * w, fore - 6.2), 45, "day"),
         "deck": ((hx - 14, -.55 * w, deck + 9), (a + .30 * L, .10 * w, deck), 26, "day"),
         "deck_low": ((m - .06 * L, -.2 * w, deck + 1.7), (b - .1 * L, .1 * w, deck + 8), 24, "day"),
@@ -75,7 +76,7 @@ def sea(scene, hull, foam=1.0):
     o = ob.modifiers.new("o", "OCEAN")
     size, N = 170, 16
     o.geometry_mode, o.repeat_x, o.repeat_y, o.spatial_size, o.resolution, o.viewport_resolution = "GENERATE", 1, 1, size, N, N
-    o.wave_scale, o.wind_velocity, o.wave_scale_min, o.choppiness, o.random_seed, o.time, o.wave_alignment = 1.0, 6.5, .05, 1.0, 4, 3.0, .45
+    o.wave_scale, o.wind_velocity, o.wave_scale_min, o.choppiness, o.random_seed, o.time, o.wave_alignment = .72, 5.6, .03, 1.0, 4, 3.0, .45
     got = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     ob.modifiers.clear()
     P = np.empty(3 * len(got.vertices), "f4")
@@ -144,12 +145,13 @@ def sea(scene, hull, foam=1.0):
         nd.inputs["Scale"].default_value, nd.inputs["Detail"].default_value, nd.inputs["Roughness"].default_value = scale, detail, rough
         return nd.outputs[out]
     off = b.attr("GEOMETRY", "off", "Fac")
+    head, tail = float(hull[0][:, 0].max()), float(hull[0][:, 0].min())
     swirl = b.v("ADD", pos, b.v("SCALE", b.v("SUBTRACT", noise(.16, 3, .6, out=1), (.5, .5, .5)), scale=6.0))
     ridge = lambda v: b.m("SUBTRACT", 1.0, b.m("ABSOLUTE", b.m("SUBTRACT", b.m("MULTIPLY", v, 2.0), 1.0)))             # noqa: E731
     lace = b.m("MULTIPLY", b.step(ridge(noise(.34, 5, .64, swirl)), .80, .97), b.step(noise(1.6, 5, .7), .36, .60))
     fade = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(.09, 3, .6), 7.0)), 3.5, 13.0))
     close = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(.33, 5, .7), 3.4)), 1.3, 2.9))
-    f = b.m("MULTIPLY", b.m("MAXIMUM", b.m("MULTIPLY", close, b.step(noise(2.2, 6, .75), .34, .54)), b.m("MULTIPLY", b.m("MULTIPLY", lace, fade), .62)), foam, clamp=True)
+    f = b.m("MULTIPLY", b.m("MAXIMUM", b.m("MULTIPLY", close, b.step(noise(2.2, 6, .75), .40, .58)), b.m("MULTIPLY", b.m("MULTIPLY", lace, fade), .50)), b.m("MULTIPLY", foam, b.m("ADD", .16, b.m("MULTIPLY", b.m("ADD", b.step(b.split(pos)[0], head - 26, head - 4), b.m("SUBTRACT", 1.0, b.step(b.split(pos)[0], tail - 6, tail + 10))), .84))), clamp=True)       # she makes hardly any way: foam at bow and stern, a thin line between
     crest = ridge(noise(1.0, 5, .62, b.v("ADD", b.v("MULTIPLY", pos, (.62, .36, 1.0)), b.v("SCALE", noise(.25, 2, .5, out=1), scale=1.1))))
     rip = ridge(noise(1.0, 4, .62, b.v("MULTIPLY", pos, (2.6, 1.5, 1.0))))
     small = b.m("ADD", b.m("MULTIPLY", b.m("POWER", crest, 2.2), .24), b.m("ADD", b.m("MULTIPLY", b.m("POWER", rip, 1.8), .055), b.m("MULTIPLY", noise(8.0, 3, .6), .012)))
@@ -163,8 +165,14 @@ def sea(scene, hull, foam=1.0):
     b.put(p.inputs["Base Color"], col.outputs[2])
     b.put(p.inputs["Roughness"], b.m("ADD", .06, b.m("MULTIPLY", f, .75)))
     p.inputs["IOR"].default_value = 1.333
+    b.put(p.inputs["Specular IOR Level"], b.m("SUBTRACT", .5, b.m("MULTIPLY", b.step(b.new("ShaderNodeCameraData").outputs["View Distance"], 250.0, 2500.0), .28)))        # (far away one looks at the waves' near sides)
     b.put(p.inputs["Normal"], bp.outputs[0])
-    b.nt.links.new(p.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+    dull, mix = b.new("ShaderNodeBsdfDiffuse"), b.new("ShaderNodeMixShader")
+    dull.inputs[0].default_value = (.030, .070, .098, 1)
+    b.put(mix.inputs[0], b.m("MULTIPLY", b.step(b.new("ShaderNodeCameraData").outputs["View Distance"], 350.0, 2200.0), .80))
+    b.nt.links.new(p.outputs[0], mix.inputs[1])
+    b.nt.links.new(dull.outputs[0], mix.inputs[2])
+    b.nt.links.new(mix.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
     me.materials.append(m)
     return ob
 
@@ -181,9 +189,9 @@ def sky(scene, look, sun_turn):
     s.sky_type = "MULTIPLE_SCATTERING"
     s.sun_elevation = math.radians({"dusk": .6, "grey": 42}.get(look, 34))
     s.sun_rotation = math.pi / 2 - sun_turn
-    s.sun_size, s.air_density, s.aerosol_density = math.radians(1.6 if look != "dusk" else 1.0), 1.0, .8 if look != "dusk" else 2.0
-    s.sun_intensity = .55 if look == "grey" else .8 if look != "dusk" else 1.0
-    bg.inputs[1].default_value = {"dusk": .30, "grey": .17}.get(look, .155)
+    s.sun_size, s.air_density, s.aerosol_density = math.radians(1.6 if look != "dusk" else 1.0), 1.0, .35 if look != "dusk" else 2.0
+    s.sun_intensity = .55 if look == "grey" else 1.0 if look != "dusk" else 1.0
+    bg.inputs[1].default_value = {"dusk": .30, "grey": .17}.get(look, .145)
     last = s.outputs[0]
     if look not in ("dusk", "grey"):                                             # high cloud: a softer, paler sky
         mix = nt.nodes.new("ShaderNodeMix")
@@ -191,7 +199,7 @@ def sky(scene, look, sun_turn):
         tc, sc, no, ra = (nt.nodes.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange"))
         sc.inputs["Scale"].default_value = (1.0, 1.0, 3.6)
         no.inputs["Scale"].default_value, no.inputs["Detail"].default_value, no.inputs["Roughness"].default_value = 2.1, 12, .60
-        ra.inputs["From Min"].default_value, ra.inputs["From Max"].default_value, ra.inputs["To Max"].default_value = .47, .66, .86
+        ra.inputs["From Min"].default_value, ra.inputs["From Max"].default_value, ra.inputs["To Max"].default_value = .47, .70, .72
         nt.links.new(tc.outputs["Generated"], sc.inputs[0])
         nt.links.new(sc.outputs[0], no.inputs["Vector"])
         nt.links.new(no.outputs[0], ra.inputs[0])
@@ -259,8 +267,8 @@ def slab(scene, name, box, colour, rough=.85):
     return ob
 
 
-def quay(scene, s):
-    """A quay at her port side with a lorry and a person on it."""
+def quay(scene, s, lay_edge, high):
+    """A quay at her port side with a lorry and a person on it, her lines made fast to it."""
     import bpy
     from fresing_render.blender import props_scale, vehicles
     y = s.width / 2 + 3.0
@@ -269,6 +277,30 @@ def quay(scene, s):
     slab(scene, "kerb", (s.stern - 200, s.bow + 300, y, y + .4, QUAY, QUAY + .3), (.62, .42, .05))
     for x in range(int(s.stern), int(s.bow + 60), 15):
         slab(scene, "fender", (x, x + .8, y - 2.2, y, -2.5, QUAY - .2), (.012, .012, .013))
+    for k, x in enumerate(range(int(s.stern - 30), int(s.bow + 90), 12)):        # joints between the slabs, bollards
+        slab(scene, "joint", (x, x + .05, y + .4, y + 200, QUAY, QUAY + .004), (.05, .05, .05))
+        if k % 2:
+            slab(scene, "bollard", (x + 6 - .25, x + 6 + .25, y + .9, y + 1.4, QUAY, QUAY + .55), (.02, .02, .02))
+            slab(scene, "bollard", (x + 6 - .38, x + 6 + .38, y + .8, y + 1.5, QUAY + .55, QUAY + .8), (.02, .02, .02))
+    for q in (6.4, 12.8, 30.0):
+        slab(scene, "joint", (s.stern - 200, s.bow + 300, y + q, y + q + .05, QUAY, QUAY + .004), (.05, .05, .05))
+    near = lambda x: int(s.stern - 30) + 24 * round((x - 18 - int(s.stern - 30)) / 24) + 18          # noqa: E731  (the bollard nearest to x)
+    for k, (x0, x1) in enumerate(((s.bow - 9, s.bow + 27), (s.bow - 9.4, s.bow + 27.2), (s.bow - 14, s.bow + 3), (s.bow - 14.4, s.bow + 3.2))):
+        cu = bpy.data.curves.new("line", "CURVE")
+        cu.dimensions, cu.bevel_depth, cu.bevel_resolution = "3D", .05, 2
+        sp = cu.splines.new("POLY")
+        sp.points.add(24)
+        w0, z0 = lay_edge(x0), high + .5
+        for i, p in enumerate(sp.points):
+            t, to = i / 24, near(x1)
+            p.co = (x0 + (to - x0) * t, w0 + (y + 1.15 - w0) * t, z0 + (QUAY + .5 - z0) * t - 4 * (1.6 if k < 2 else .9) * t * (1 - t), 1)
+        ln = bpy.data.objects.new("line", cu)
+        m, b = _material("line")
+        pr = b.new("ShaderNodeBsdfPrincipled")
+        pr.inputs["Base Color"].default_value, pr.inputs["Roughness"].default_value = (.42, .40, .33, 1), .9
+        b.nt.links.new(pr.outputs[0], b.new("ShaderNodeOutputMaterial").inputs[0])
+        cu.materials.append(m)
+        scene.collection.objects.link(ln)
     from fresing_render.core import props_detail, vehicles as VC
     vehicles.add(scene, VC.new("truck"), (s.bow - 26, y + 7, QUAY), 0.0)
     me = props_scale.make_mesh("PERSON", "person", dict(props_detail.PERSON_DEFAULTS), scene=scene)
@@ -336,13 +368,14 @@ def render(a):
         if look in ("dry", "grey") and floor is None:
             floor = slab(scene, "floor", (-3000, 3000, -3000, 3000, -s.deep - 1, -s.deep - .02), (.36, .36, .35))
         if look == "quay" and kade is None:
-            kade = quay(scene, s)
+            A = {q.id: q for q in lay.areas.values()}
+            kade = quay(scene, s, lambda x: f.edge(x), A.get("fore", A["main"]).z)
         for o, on in ((water, look in ("day", "dusk", "quay")), (floor, look in ("dry", "grey")), *((o, look == "quay") for o in kade or ())):
             if o is not None:
                 o.hide_render = not on
         turn = math.atan2(at[1] - aim[1], at[0] - aim[0])
         sky(scene, look, turn + (math.radians(a.sun) if look != "dusk" else math.radians(150)))
-        scene.view_settings.exposure = {"dusk": 1.0, "grey": -1.25}.get(look, -.36) + a.exposure
+        scene.view_settings.exposure = {"dusk": 1.0, "grey": -1.25}.get(look, -.55) + a.exposure
         look_at(cam, at, aim, lens, *roll)
         r.filepath = os.path.join(a.out, f"{a.name or n}.jpg" if len(names) == 1 and a.name else f"{n}{a.suffix}.jpg")
         bpy.ops.render.render(write_still=True)

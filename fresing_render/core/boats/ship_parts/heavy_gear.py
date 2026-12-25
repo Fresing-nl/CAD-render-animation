@@ -9,7 +9,7 @@ from .. import fit as F, ship_kit as K, steel_house as S
 from ...vehicles.kit import join, part, rbox, tube
 from ..cabin import ccw
 from ..model import Model
-from ..ship_frame import Number, Thing
+from ..ship_frame import Number, Thing, Unit
 from .deck_things import X
 
 E = np.array
@@ -93,7 +93,7 @@ FORE = _casing_kind("casing_fore", "Side towers forward", .74, 1.0)
 
 
 # --------------------------------------------------------------------------------------------- the foredeck
-def drum_winch(at, k=1.0, drums=2, wild=0, turn=0.0) -> list:
+def drum_winch(at, k=1.0, drums=2, wild=0, turn=0.0, reels=None) -> list:
     """A mooring winch: a frame, drums with their rope, gear case, motor; ``wild`` = a wheel for the anchor chain at its end. Along y."""
     out, y = [], 0.0
     n = 10 if K.light() else 28
@@ -101,7 +101,10 @@ def drum_winch(at, k=1.0, drums=2, wild=0, turn=0.0) -> list:
     for d in range(drums):
         L = 1.5 * k
         a, b = y, y + L
-        out += [F.cyl("WINCH ROPE", "rope", (0, a, 1.0 * k), (0, b, 1.0 * k), (.52 - .08 * (d % 2)) * k, n), *[F.cyl("WINCH FLANGE", "winch", (0, q - .04 * k, 1.0 * k), (0, q + .04 * k, 1.0 * k), .80 * k, n) for q in (a, b, a + .3 * L)]]
+        if reels is not None:                                          # (a drum with its rope is a shape of its own, the same everywhere)
+            reels.append((at[0], at[1] + (a + b) / 2, at[2] + 1.0 * k))
+        else:
+            out += [F.cyl("WINCH ROPE", "rope", (0, a, 1.0 * k), (0, b, 1.0 * k), (.52 - .08 * (d % 2)) * k, n), *[F.cyl("WINCH FLANGE", "winch", (0, q - .04 * k, 1.0 * k), (0, q + .04 * k, 1.0 * k), .80 * k, n) for q in (a, b, a + .3 * L)]]
         gone.append(b + .15 * k)
         y = b + .35 * k
     out.append(rbox("WINCH GEAR", "winch", (1.25 * k, .5 * k, 1.35 * k), (.05 * k, y + .25 * k, .85 * k), .12 * k, 2))
@@ -145,10 +148,12 @@ def _foredeck(v):
     x1 = _fore_long(v) / 2
     parts, many = [], []
     for s in (1, -1):
-        g = drum_winch((-.4 * k, 1.5 * k, 0), k, 2, 1)
+        reels = [] if not K.light() else None
+        g = drum_winch((-.4 * k, 1.5 * k, 0), k, 2, 1, reels=reels)
+        many += [("rope_drum", {"size": round(k * 20) / 20}, [(x, s * y, z, .0) for x, y, z in reels or ()])] if reels else []
         parts += g if s > 0 else [p.mirrored() for p in g]
         yc = s * .75 * k
-        parts += chain((.55 * k, yc, 1.30 * k), (3.1 * k, yc, .55 * k), k) + [F.cyl("CHAIN PIPE", "band", (2.98 * k, yc, .16 * k), (3.5 * k, yc, .75 * k), .42 * k, 8 if K.light() else 24), K.slab("CHAIN STOPPER", "crane", 1.75 * k, 2.35 * k, yc - .38 * k, yc + .38 * k, 0, .62 * k, .04), F.cyl("CHAIN LOCKER PIPE", "band", (-.7 * k, yc, 0), (-.7 * k, yc, .45 * k), .30 * k, 8 if K.light() else 20)]
+        parts += chain((.55 * k, yc, 1.30 * k), (3.1 * k, yc, .55 * k), k) + [F.cyl("CHAIN PIPE", "band", (3.0 * k, yc, .60 * k), (3.72 * k, yc, .32 * k), .40 * k, 8 if K.light() else 24), F.cyl("CHAIN PIPE INSIDE", "dark", (2.985 * k, yc, .61 * k), (3.05 * k, yc, .57 * k), .33 * k, 8 if K.light() else 20), K.slab("CHAIN STOPPER", "crane", 1.75 * k, 2.35 * k, yc - .38 * k, yc + .38 * k, 0, .62 * k, .04), F.cyl("CHAIN LOCKER PIPE", "band", (-.7 * k, yc, 0), (-.7 * k, yc, .45 * k), .30 * k, 8 if K.light() else 20)]
     if not K.light():
         many += [("bitts", {"high": 1.1}, [(x * k, s * y * k, 0, 0.0) for x, y in ((3.4, 3.4), (1.9, 6.0), (-2.6, 5.6)) for s in (-1, 1)])]
         parts += [F.cyl("ROLLER POST", "band", (x * k, s * y * k, 0), (x * k, s * y * k, .7 * k), .16 * k, 16) for x, y in ((4.6, 2.0), (3.0, 5.0)) for s in (-1, 1)] + [F.cyl("ROLLER", "steel", (x * k, s * y * k, .7 * k), (x * k, s * y * k, 1.15 * k), .24 * k, 18) for x, y in ((4.6, 2.0), (3.0, 5.0)) for s in (-1, 1)]
@@ -160,6 +165,10 @@ def _foredeck(v):
         # the spare anchor on its feet, a small davit, a stowed fender, stores in crates
         from .heavy_hull import anchor
         parts += [q.moved(t=(-3.1 * k, 7.6 * k, 1.72 * k), node="body") for q in _black(anchor(.95 * k))] + [rbox("ANCHOR CRADLE", "winch", (.3, 3.2 * k, .5 * k), (-2.6 * k + g, 8.0 * k, .25 * k), .03, 1) for g in (-.7, .4)]
+        for g in (-.35, .35):                                          # two posts and a clamp hold its shank up
+            parts.append(tube("ANCHOR STAND", "crane", [((-3.1 + 1.7 * g) * k, 6.1 * k, 0), ((-3.1 + .5 * g) * k, 6.1 * k, 1.95 * k)], .07 * k, 8))
+        parts += [rbox("ANCHOR CLAMP", "crane", (.62 * k, .30 * k, .12 * k), (-3.1 * k, 6.1 * k, z * k), .02, 1) for z in (1.55, 2.02)]
+        parts += _odds(k, many)
         parts += [tube("DAVIT", "winch", [(.2 * k, -5.9 * k, 0), (.2 * k, -5.9 * k, 2.3), (1.6, -5.4 * k, 3.6)], .10, 10), F.cyl("DAVIT RAM", "chrome", (.3 * k, -5.8 * k, 1.2), (1.0, -5.65 * k, 2.8), .05, 8)]
         parts += [rbox("CRATE", "timber", (1.1, .9, .7), (-3.4 * k, 4.9 * k, .35), .02, 1), rbox("CRATE", "yellow", (.8, 1.1, .8), (-1.0 * k, -7.4 * k, .4), .04, 1)]
         coil = [(math.cos(a) * r - 3.0 * k, math.sin(a) * r + -4.6 * k, .07 + .10 * i) for i in range(4) for r in (.55 * k,) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]
@@ -175,6 +184,45 @@ def _foredeck(v):
     if not K.light():
         lamps += [F.flood(parts, f"flood.fore.{s}", (m + .1, s * 1.5, .90 * h - .2), (.6, s * .3, -.8), .4, .3) for s in (-1, 1)]
     return Model(S._joined(parts), lamps=lamps, many=K.gather(many))
+
+
+def _odds(k, many) -> list:
+    """What makes a foredeck a place of work: rope laid out to the openings, reels, hoses, bottles, a walkway, pipes along the deck."""
+    out = []
+    for s in (-1, 1):                                                  # lines from the drums round the rollers
+        for y0, x1, y1 in ((2.3, 4.6, 2.24), (4.1, 3.0, 5.24)):
+            q = np.linspace(0, 1, 9)
+            P = [((.1 + (x1 - .1) * t) * k, s * (y0 + (y1 - y0) * t) * k, (.92 - .30 * math.sin(math.pi * t) - .02 * t) * k) for t in q]
+            out.append(tube("MOORING LINE", "rope", P, .045, 6))
+        x, y = -1.7 * k, s * 7.2 * k                                   # a hose on its reel
+        out += [F.cyl("HOSE REEL", "red", (x, y - .30, .62), (x, y - .27, .62), .52, 20), F.cyl("HOSE REEL", "red", (x, y + .27, .62), (x, y + .30, .62), .52, 20), F.cyl("HOSE", "rubber", (x, y - .26, .62), (x, y + .26, .62), .40, 20), tube("HOSE REEL FOOT", "red", [(x - .4, y - .33, 0), (x, y - .33, .62), (x + .4, y - .33, 0)], .03, 6), tube("HOSE REEL FOOT", "red", [(x - .4, y + .33, 0), (x, y + .33, .62), (x + .4, y + .33, 0)], .03, 6)]
+        a = np.linspace(0, 6.28 * 2.6, 24)                             # line in bights on the planks
+        out.append(tube("ROPE BIGHT", "rope", [(1.0 * k + (.35 + .045 * t) * math.cos(t) * 1.5, s * (4.5 * k) + (.35 + .045 * t) * math.sin(t), .05 + .004 * t) for t in a], .045, 4))
+        out += [K.slab("TREAD", "gear", (-.9 + g) * k, (-.66 + g) * k, *sorted((s * .20 * k, s * .34 * k)), .06, .10, 0) for g in np.arange(0, 3.4, .30)]
+        for j in range(2):                                             # pipes for deck water and hydraulics, on blocks
+            out.append(tube("DECK PIPE", ("red", "winch")[j], [(-3.7 * k, s * (.95 + .14 * j) * k, .16), (-1.55 * k, s * (.95 + .14 * j) * k, .16), (-1.55 * k, s * (5.4 + .14 * j) * k, .16), (-.7 * k, s * (5.4 + .14 * j) * k, .16)], .045, 6))
+        out += [rbox("PIPE BLOCK", "gear", (.12, .42, .12), (-1.55 * k, s * y_ * k, .06), 0, 0) for y_ in (1.6, 2.9, 4.2)]
+        out += [F.cyl("BOTTLE", c, (-2.0 * k + .28 * i, s * 3.9 * k, .02), (-2.0 * k + .28 * i, s * 3.9 * k, 1.35), .11, 10, bevel=.04) for i, c in enumerate(("red", "winch", "red"))]
+        out += [rbox("VALVE STAND", "winch", (.55, .9, .95), (.95 * k, s * 5.7 * k, .48), .04, 1)] + [tube("VALVE LEVER", "red", [(.95 * k + .1, s * 5.7 * k + g, .95), (.95 * k + .22, s * 5.7 * k + g, 1.28)], .018, 5) for g in (-.28, -.09, .09, .28)]
+    many += [("rope_drum", {"size": .55}, [(-3.6 * k, s * 2.6 * k, .60, .0) for s in (-1, 1)])]
+    out += [K.slab("REEL STAND", "winch", -3.6 * k - .45, -3.6 * k + .45, s * 2.6 * k + g - .03, s * 2.6 * k + g + .03, 0, .62, .01) for s in (-1, 1) for g in (-.52, .52)]
+    return out
+
+
+def _rope_drum(v):
+    """A drum full of mooring line, turn beside turn, between its flanges."""
+    k = v.size
+    n, turns = (28, 14) if v.close else (14, 6)
+    half = .75 * k
+    y = np.linspace(-half + .02 * k, half - .02 * k, 2 * turns + 1)
+    prof = [(0, -half), *[((.50 + (.045 if i % 2 else 0) - (.10 if .30 < (i / (2 * turns)) % 1 < .34 else 0)) * k, float(q)) for i, q in enumerate(y)], (0, half)]
+    out = [F.outward(F.revolve("ROPE", "rope", prof, n, "y", 50))]
+    for q in (-half, half, -.20 * half):
+        out += [F.cyl("DRUM FLANGE", "winch", (0, q - .035 * k, 0), (0, q + .035 * k, 0), .80 * k, n)]
+        if v.close and abs(q) == half:
+            y_ = q + math.copysign(.05 * k, q)
+            out += [tube("DRUM RIB", "winch", [(.15 * k * math.cos(a), y_, .15 * k * math.sin(a)), (.76 * k * math.cos(a), y_, .76 * k * math.sin(a))], .03 * k, 4) for a in np.arange(6) * math.pi / 3]
+    return Model(S._joined(out))
 
 
 def _black(parts):
@@ -246,4 +294,5 @@ def _reach(v):
 
 MAST = Thing("heavy_mast", "Lattice mast with radars and domes", _mast, where="top", likes=.55, ships=(100, 320), weight=0, asks=("roof",), size=lambda v: (6.0, 1.96 * _reach(v), v.high + 2.4), mass=lambda v: 6, high=lambda v: .45 * v.high, over=True, gives=("mast",),
              rooms=lambda v: ((-1.7 if _reach(v) > 5 else -3.1, 3.1, -_reach(v), _reach(v), .03, v.high + 2.6),), fields=(Number("high", "Height", 5, 18, .1, "m", True, "On the house"),), auto={"high": lambda f: float(np.clip(.057 * f["length"], 7, 14))})
-MODULES = (TOWER, FORE, FOREDECK, MAST)
+DRUM = Unit("rope_drum", "Drum with mooring line", _rope_drum, fields=(Number("size", "Size", .3, 2, .05),), size=lambda v: (1.6 * v.size, 1.6 * v.size, 1.6 * v.size))
+MODULES = (TOWER, FORE, FOREDECK, MAST, DRUM)

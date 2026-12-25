@@ -8,7 +8,7 @@ import math
 import manifold3d as m3
 import numpy as np
 
-from .. import fit as F, ship_kit as K
+from .. import fit as F, ship_kit as K, steel_house as S
 from ...vehicles.kit import Part, rbox, rounded, tube
 from ..cabin import ccw
 from ..hull import arrays, side_prism
@@ -121,7 +121,7 @@ def _bulwark(f, a, k):
                 nrm = E([-d[1], sd * d[0], 0])
                 A = np.stack([D, [0, 0, 1.0], np.cross(D, [0, 0, 1.0]), O - np.cross(D, [0, 0, 1.0]) * .6], 1)
                 M = M - m3.CrossSection([ccw(out)]).extrude(1.2).transform(A)
-                parts.append(tube("CHOCK", "upper", O + out[:, :1] * D + out[:, 1:] * E([0, 0, 1.0]) + nrm * .02, .10, 8, closed=True))
+                parts.append(tube("CHOCK", "brow", O + out[:, :1] * D + out[:, 1:] * E([0, 0, 1.0]) + nrm * .02, .065, 8, closed=True))
                 if wide > 2:                                           # rollers in the long ones
                     parts += [F.cyl("CHOCK ROLLER", "steel", O + D * g - nrm * .28 - E([0, 0, .32]), O + D * g - nrm * .28 + E([0, 0, .34]), .13, 10) for g in (-.62, 0, .62)]
         st = np.arange(1.2, s[-1] - .4, 1.25)                          # its stays
@@ -131,7 +131,7 @@ def _bulwark(f, a, k):
             turn = math.atan2(x2 - x, -(y2 - y))
             many += [("rib", {"high": 1.2, "tone": "band"}, [(x - math.cos(g) * -.1, sd * y - .1 * sd, z, g) for sd, g in ((1, turn - math.pi), (-1, -(turn - math.pi)))])]
     V, T = arrays(M)
-    return [K.part("BULWARK", "upper", V, T, 30), *parts], many, x0
+    return [K.part("BULWARK", "brow", V, T, 30), *parts], many, x0
 
 
 def _anchors(f, v, M, k):
@@ -143,7 +143,7 @@ def _anchors(f, v, M, k):
         k = min(k, .40 * (f.depth - f.draught) / 2.15)
     x = f.bow - 14.0 * k
     y = f.side(x, z)
-    r = 2.15 * k
+    r = (1.60 if f.n.fore else 2.15) * k
     if y < 1.3 * r or z < 1.1 * r:
         return M, []
     n = E([-(f.side(x + .5, z) - f.side(x - .5, z)), 1.0, -(f.side(x, z + .5) - f.side(x, z - .5))])
@@ -152,6 +152,7 @@ def _anchors(f, v, M, k):
     up /= np.linalg.norm(up)
     R = np.stack([np.cross(up, n), n, up], 1)                          # its own x aft, y out, z up along the plate
     O = E([x, y, z])
+    off = 0.0
     s = 16 if K.light() else 48
     cup = m3.Manifold.revolve(m3.CrossSection([[(0, -1.5 * k), (.62 * r, -1.5 * k), (.90 * r, -.7 * k), (r, .1), (r, 3.0), (0, 3.0)]]), s)
     turn = np.stack([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]], 1)       # revolve's z -> y
@@ -159,18 +160,22 @@ def _anchors(f, v, M, k):
     if np.linalg.det(A[:, :3]) < 0:
         A[:, 0] *= -1
     cups = cup.transform(A)
+    if f.n.fore:                                                       # the bolster: a swelling of plate that holds the anchor clear of the side
+        swell = m3.Manifold.revolve(m3.CrossSection([[(0, -1.6 * k), (1.72 * r, -1.6 * k), (1.58 * r, -.2 * k), (1.38 * r, .30 * k), (1.14 * r, .62 * k), (1.0 * r, .70 * k), (0, .70 * k)]]), s).transform(A)
+        M = M + swell + swell.mirror([0, 1, 0])
+        off = .70 * k
     M = M - cups - cups.mirror([0, 1, 0])
     a = np.linspace(0, 2 * math.pi, s, endpoint=False)
-    rim = [F.outward(tube("ANCHOR LIP", "shell", [(r * math.cos(t), .02, r * math.sin(t)) for t in a], .16 * k, 5 if K.light() else 10, closed=True)),
+    rim = [F.outward(tube("ANCHOR LIP", "shell", [(1.02 * r * math.cos(t), off, 1.02 * r * math.sin(t)) for t in a], .10 * k, 5 if K.light() else 10, closed=True)),
            F.cyl("ANCHOR PIPE", "dark", (0, -1.47 * k, .1 * k), (0, -1.44 * k, .1 * k), .50 * k, 10 if K.light() else 24)]
     if not K.light():
         rim.append(tube("ANCHOR PIPE LIP", "rusty", [(.52 * k * math.cos(t), -1.43 * k, .1 * k + .52 * k * math.sin(t)) for t in a[::2]], .09 * k, 6, closed=True))
-    got = [q.moved(R, O) for q in rim] + [q.moved(R, O) for q in anchor(k)]
+    got = [q.moved(R, O) for q in rim] + [q.moved(R, O) for q in anchor(1.02 * k if off else k, off)]
     return M, F.both(got)
 
 
-def anchor(k):
-    """A stockless anchor, 3.6 m over its flukes at k = 1, its shank going into the plate (-y), its flukes up beside it."""
+def anchor(k, out_by=0.0):
+    """A stockless anchor, 3.6 m over its flukes at k = 1, its shank going into the plate (-y), its flukes up beside it; ``out_by`` = further out."""
     d = E([0, -.94, .34])
     out = [tube("ANCHOR SHANK", "rusty", [E([0, .55 * k, -.60 * k]), E([0, .55 * k, -.60 * k]) + d * 2.3 * k], .17 * k, 6 if K.light() else 12)]
     crown = m3.Manifold.hull(m3.Manifold.batch_boolean([m3.Manifold.cylinder(2.7 * k, .27 * k, .27 * k, 8 if K.light() else 18).rotate([0, 90, 0]).translate([-1.35 * k, .55 * k, -1.02 * k]),
@@ -183,6 +188,9 @@ def anchor(k):
         rib = E([[s * .80 * k, .52 * k + .34 * k, -.80 * k], [s * .72 * k, .74 * k + .10 * k, .75 * k]])
         V, T = arrays(m3.Manifold.hull_points([tuple(p) for p in np.concatenate([W, rib])]))
         out.append(K.part("ANCHOR FLUKE", "rusty", V, T, 25))
+    if out_by:
+        for p in out:
+            p.V = p.V + E([0, .78 * out_by, 0])
     return out
 
 
@@ -204,7 +212,7 @@ def _skegs(f, v, M):
 def _notches(f, v, M, k):
     """Mooring places let into the edge of the cargo deck: whatever slides over it meets nothing. More of them on a longer ship."""
     a = f.areas()[0]
-    n = max(2, round(a.length / 42))
+    n = max(2, round(a.length / 30))
     l, d, h = 5.6 * k, 1.15 * k, 1.05 * k
     parts = []
     for i in range(n):
@@ -222,6 +230,31 @@ def _notches(f, v, M, k):
                 parts += [F.cyl("SIDE BOLLARD", "band", (x + g * k, y, a.z - h), (x + g * k, y, a.z - .30 * k), .20 * k, 14), F.cyl("SIDE BOLLARD", "band", (x + g * k, y, a.z - .30 * k), (x + g * k, y, a.z - .20 * k), .27 * k, 14, bevel=.02)]
             parts += [F.cyl("SIDE ROLLER", "steel", (x + g * k, s * (e - .22 * k), a.z - h), (x + g * k, s * (e - .22 * k), a.z - .45 * k), .13 * k, 10) for g in (-.2, .2)]
     return M, parts
+
+
+def _side_work(f, v, k) -> list:
+    """What hangs on her low side between the mooring places: a platform folded up against the plates, a strong point for tugs, pipe ends."""
+    a, parts = f.areas()[0], []
+    if K.light() or a.z < 2:
+        return parts
+    n = max(2, round(a.length / 30))
+    for i in range(n - 1):
+        x = a.x0 + (i + 1.05) / n * a.length
+        for s in (1, -1):
+            e = f.side(x, a.z - .7)
+            if e < .8 * f.edge((a.x0 + a.x1) / 2):
+                continue
+            y = lambda d, s=s, e=e: sorted((s * (e - .05), s * (e + d)))           # noqa: E731
+            if i % 2:
+                parts += [K.slab("STRONG POINT", "yellow", x - 1.1, x + 1.1, *y(.16), a.z - 1.7, a.z - .1, .03), *[K.slab("STRONG POINT", "yellow", x + g - .06, x + g + .06, *y(.80), a.z - 1.35, a.z - .35, .02) for g in (-.62, .62)], F.cyl("STRONG POINT ROLLER", "steel", (x - .56, s * (e + .48), a.z - .85), (x + .56, s * (e + .48), a.z - .85), .24, 18)]
+            else:
+                parts += [K.slab("SIDE PLATFORM", "gear", x - 2.2, x + 2.2, *y(.12), a.z - 1.45, a.z - 1.35, .01), K.slab("SIDE PLATFORM", "gear", x - 2.2, x + 2.2, *y(.12), a.z - .32, a.z - .22, .01)]
+                parts += [K.slab("SIDE PLATFORM BAR", "gear", x + g - .02, x + g + .02, *y(.10), a.z - 1.4, a.z - .3, 0) for g in np.linspace(-2.15, 2.15, 15)] + [F.cyl("SIDE PLATFORM HINGE", "steel", (x + g - .2, s * (e + .14), a.z - 1.42), (x + g + .2, s * (e + .14), a.z - 1.42), .06, 8) for g in (-1.5, 0, 1.5)]
+            for g in (3.4, 4.1, 7.2):                                  # ends of the deck's drains, a lip under each
+                z = a.z - (1.9 if g < 7 else 1.1)
+                w = f.side(x + g, z)
+                parts += [F.cyl("SCUPPER", "topside" if z > 1 else "belly", (x + g, s * (w - .1), z), (x + g, s * (w + .10), z - .03), .11, 12), F.cyl("SCUPPER INSIDE", "dark", (x + g, s * (w + .09), z - .028), (x + g, s * (w + .104), z - .03), .085, 12)]
+    return parts
 
 
 def _rails(f, v, x_shut):
@@ -300,7 +333,7 @@ def _make(v):
     M, got = _anchors(f, v, M, k)
     parts += got
     M, got = _notches(f, v, M, k)
-    parts += got
+    parts += got + _side_work(f, v, k)
     if fore:
         M, got, more = _wall(f, fore, M, k)
         parts += got
@@ -323,7 +356,7 @@ def _make(v):
     if cut is not None and hasattr(M, "split_by_plane"):
         hi, lo = M.split_by_plane([0, 0, 1], cut)
         lo, wet = lo.split_by_plane([0, 0, 1], line)
-        for m, tone in ((wet, "belly"), (lo, "topside"), (hi, "upper")):
+        for m, tone in ((wet, "belly"), (lo, "topside"), (hi, "brow")):
             for p in painted(f, m, 28.0, keys):
                 if p.mat != "cut":
                     p.mat = tone if p.mat == "hull" else p.mat
@@ -350,17 +383,57 @@ def _make(v):
     return Model(parts, whole, lamps, {}, logo, (), K.gather(many))
 
 
+def lettering(text, h, bold=.165):
+    """A word in block letters with mitred corners: a ``CrossSection`` about its own middle, and its width."""
+    lines, w = F.strokes(text, h)
+    t, out = h * bold / 2, []
+    for P in lines:
+        P = E(P) - [w / 2, 0]
+        ring = np.allclose(P[0], P[-1])
+        d = np.diff(P, axis=0)
+        u = d / np.linalg.norm(d, axis=1)[:, None]
+        n = np.stack([-u[:, 1], u[:, 0]], -1)
+        for k in range(len(d)):
+            # an end at the foot or the top runs on to the letter's edge (a slanting one further: cut level below); one against another stroke stops there
+            more = [t * (1.0 if min(abs(u[k])) < .05 else 1.6) * (at and not ring and min(z, h - z) < .01 * h) for at, z in ((k == 0, P[k][1]), (k == len(d) - 1, P[k + 1][1]))]
+            a, e = P[k] - u[k] * more[0], P[k + 1] + u[k] * more[1]
+            out.append(m3.CrossSection([[tuple(q) for q in (a - n[k] * t, e - n[k] * t, e + n[k] * t, a + n[k] * t)]]))
+            i = (k + 1) % len(d)                                        # the corner to the next stroke: out to where their edges meet
+            if (i or ring) and abs(turn := float(u[k][0] * u[i][1] - u[k][1] * u[i][0])) > 1e-3:
+                s = -np.sign(turn)
+                m = n[k] + n[i]
+                m = m / max(1e-6, float(m @ m)) * 2
+                m *= min(1.0, 4.0 / np.linalg.norm(m))
+                c = [P[k + 1], P[k + 1] + s * n[k] * t, P[k + 1] + s * m * t, P[k + 1] + s * n[i] * t]
+                out.append(m3.CrossSection([[tuple(q) for q in (c if s < 0 else c[::-1])]]))
+    return m3.CrossSection.batch_boolean(out, m3.OpType.Add) ^ _box2(-w, -t, w, h + t), w + 2 * t
+
+
 def _name(text, ways):
-    """Her name in broad letters, the first way that has plating under all of it."""
-    got = next((got for h, at in ways if (got := F.letters(text, h, at, name="NAME", bold=.21))), [])
-    for p in got:
-        p.V = p.V + p.N * .014
-    return got
+    """Her name in block letters, the first way that has plating under all of it; cut into cells, so it follows the curved side."""
+    for h, at in ways:
+        shape, w = lettering(text, h)
+        out, step = [], .45
+        for i in range(int(math.ceil(w / step))):
+            for j in range(-1, int(math.ceil(h / step)) + 1):
+                q = shape ^ _box2(-w / 2 + i * step, j * step, -w / 2 + (i + 1) * step, (j + 1) * step)
+                if q.area() < 1e-5:
+                    continue
+                got = decal(at, q, name="NAME", up=.014)
+                if not got:
+                    break
+                out += got
+            else:
+                continue
+            break
+        else:
+            return S._joined(out)
+    return []
 
 
 def _signs(f, v, whole, k, main, fore, cut):
     out, tree, T = [], F.tree_of(*whole), f.draught
-    h = 2.3 * k
+    h = 1.9 * k
     for s in (1, -1):
         if fore and cut:
             z = cut - 1.6 * k
@@ -369,17 +442,17 @@ def _signs(f, v, whole, k, main, fore, cut):
             out += _name(v.name, [(.55 * main.z * g, F.on_side(tree, .36 * f.length, .60 * main.z, s)) for g in (1, .75, .5)])
         x_f = lambda z: float(f.front(z + T)) - (.030 * f.length + .10 * max(0.0, z))                 # noqa: E731
         top = min((cut or main.z) - 1.2, 14.0) if fore else main.z - .4
-        out += metres(tree, x_f, -T + 1, top, s, .42 * k, T)
+        out += metres(tree, x_f, -T + 1, top, s, .28 * k, T)
         for x in (-.02 * f.length, -.462 * f.length):
-            out += metres(tree, lambda z, x=x: x, -T + (1 if x > -.4 * f.length else T - 1.2), main.z - .35, s, .30 * k, T)
+            out += metres(tree, lambda z, x=x: x, -T + (1 if x > -.4 * f.length else T - 1.2), main.z - .35, s, .24 * k, T)
         # the load line at half her length: ring, bar, ladder
         out += decal(F.on_side(tree, .5, .15, s), (m3.CrossSection.circle(.36, 36) - m3.CrossSection.circle(.30, 36)) + _box2(-.62, -.03, .62, .03), name="LOAD LINE")
         out += decal(F.on_side(tree, 2.2, .15, s), m3.CrossSection.batch_boolean([_box2(-.03, -.55, .03, .45), *[_box2(0, z - .03, .32, z + .03) for z in (-.3, -.1, .1)], _box2(-.32, .3, 0, .36)], m3.OpType.Add), name="LOAD LINE")
         z = 2.4 if fore else .55 * main.z
         for q in (.080, .098)[:int(v.tunnels)]:
-            out += decal(F.on_side(tree, float(f.front(T)) - q * f.length, z, s), thruster_sign(.62 * k), name="SIGN")
+            out += decal(F.on_side(tree, float(f.front(T)) - q * f.length, z, s), thruster_sign(.42 * k), name="SIGN")
         if v.bow == "bulb":
-            sign = bulb_sign(1.15 * k)
+            sign = bulb_sign(.8 * k)
             out += decal(F.on_side(tree, float(f.front(T)) - .040 * f.length, z, s), sign.mirror((1, 0)) if s > 0 else sign, name="SIGN")
         if v.close:                                                    # frame numbers and tank bounds, small, along the deck's edge and over the boot-top
             for x in np.arange(math.ceil((f.stern + 6) / 9.6) * 9.6, f.bow - 16, 9.6):

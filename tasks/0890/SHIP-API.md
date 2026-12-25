@@ -43,7 +43,7 @@ Write `make(v)` once. `v.close` = Close-up · `v.near` = Close-up and Normal · 
 ## Repeated things: units
 
 A rail, window, door, container, car, bollard is a **unit**: one mesh, and places. It does not count in the limits, and a 300 m ship with 4,000 windows stays small.
-`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop deck_cover deck_plug`, best through `ship_kit.py`:
+`Model.many = [(unit id, its choices, [(x, y, z, turn), …]), …]`. The ready ones: `rail window door container car bitts fan lash rib hoop deck_cover deck_plug rope_drum`, best through `ship_kit.py`:
 `guard(path, h)` = a rail along a path · `windows(a, b, z, w, h, step, side, kind)` along a wall (seen from outside a is on the left) · `door(at, turn)` · `gather(many)` = equal ones together.
 **A longer ship gets more of them, never longer ones.** Doors, rails and ladders keep their size.
 
