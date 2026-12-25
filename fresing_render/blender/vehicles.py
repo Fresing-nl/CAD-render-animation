@@ -249,7 +249,7 @@ def material(key: str):
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat", "plastic", "vinyl") else None)
+        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat", "plastic", "vinyl", "solid_rubber") else None)
         m.diffuse_color = (*c, 1)
     nt.links.new(got, out)
     return m

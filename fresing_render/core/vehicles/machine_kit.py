@@ -378,6 +378,28 @@ def evened(f: Sd, V, T, off=4.0, rounds=2):
     return V, T
 
 
+def loft(name, mat, rings, node="body", angle=38):
+    """A skin over closed outlines of the same number of points, one after the other, with both ends closed: ``rings`` (k, n, 3)."""
+    Q = np.asarray(rings, float)
+    k, n = Q.shape[:2]
+    V = Q.reshape(-1, 3)
+    i = np.arange(n)
+    j = (i + 1) % n
+    T = [q for a in range(k - 1) for q in (np.stack([a * n + i, a * n + j, a * n + n + j], 1), np.stack([a * n + i, a * n + n + j, a * n + n + i], 1))]
+    for a, turn in ((0, True), (k - 1, False)):                                           # the ends, as drawn in their own plane
+        R = Q[a] - Q[a].mean(0)
+        _u, _s, W = np.linalg.svd(R, full_matrices=False)
+        P = R @ W[:2].T
+        ccw = np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]) > 0
+        t = np.asarray(m3.triangulate([P if ccw else P[::-1]]), int).reshape(-1, 3)
+        t = t if ccw else (n - 1 - t)[:, ::-1]
+        T.append((t[:, ::-1] if turn else t) + a * n)
+    T = np.concatenate(T)
+    if np.einsum("ij,ij->i", V[T[:, 0]] - V.mean(0), np.cross(V[T[:, 1]] - V.mean(0), V[T[:, 2]] - V.mean(0))).sum() < 0:
+        T = T[:, ::-1]
+    return part(name, mat, V, T, angle, node)
+
+
 def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0):
     """The body as a piece. ``h`` = the grid: about the smallest radius in it."""
     k, t = FINE[DETAIL[0]]
@@ -642,6 +664,29 @@ _STROKES = {"0": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 
             "W": [[(0, 1), (.2, 0), (.4, .6), (.6, 0), (.8, 1)]], "Y": [[(0, 1), (.31, .5), (.62, 1)], [(.31, .5), (.31, 0)]], "9": [[(.1, 0), (.48, .4), (.6, .7), (.5, .94), (.3, 1), (.1, .94), (0, .7), (.1, .48), (.3, .42), (.5, .5)]]}
 
 
+def _smooth(line, turn=72, n=4):
+    """A drawn letter's line with its small turns made into curves; the sharp ones (F, 1) stay. -> (points, which of them are inside a curve)."""
+    P = [np.array(q, float) for q in line]
+    loop = np.allclose(P[0], P[-1]) and len(P) > 3
+    k = len(P) - 1 if loop else len(P)
+    out, soft = [], []
+    for i in range(k):
+        if not loop and i in (0, k - 1):
+            out.append(P[i]), soft.append(False)
+            continue
+        a, b, c = P[(i - 1) % k], P[i], P[(i + 1) % k]
+        u, v = unit(*(b - a)), unit(*(c - b))
+        if math.degrees(math.acos(np.clip(u @ v, -1, 1))) > turn:
+            out.append(b), soft.append(False)
+            continue
+        for t in np.linspace(0, 1, n):
+            out.append((1 - t) ** 2 * (a + b) / 2 + 2 * t * (1 - t) * b + t ** 2 * (b + c) / 2), soft.append(True)
+    if loop:
+        out.append(out[0]), soft.append(soft[0])
+    keep = [0] + [i for i in range(1, len(out)) if np.linalg.norm(out[i] - out[i - 1]) > 1e-6]
+    return [out[i] for i in keep], [soft[i] for i in keep]
+
+
 def letters(text, high, mat="white", weight=.16, out=.0012, slant=0.0, name="LETTERS"):
     """Letters and digits as thin pieces in the plane (u right, v up), standing ``out`` proud, the first one's corner at 0."""
     x, ps = 0.0, []
@@ -650,13 +695,17 @@ def letters(text, high, mat="white", weight=.16, out=.0012, slant=0.0, name="LET
     for ch in text.upper():
         cs = None
         for line in _STROKES.get(ch, []):
-            for a, b in zip(line[:-1], line[1:]):
-                a, b = np.array(a, float), np.array(b, float)
+            P, soft = _smooth(line, n=2 if mat == "rubber" or not close() else 4)
+            for i in range(len(P) - 1):
+                a, b = P[i], P[i + 1]
                 d = unit(*(b - a)) * weight / 2
-                q = m3.CrossSection([np.array([a - d + [d[1], -d[0]], b + d + [d[1], -d[0]], b + d - [d[1], -d[0]], a - d - [d[1], -d[0]]])])
+                e, f = d * (0 if soft[i] else 1), d * (0 if soft[i + 1] else 1)
+                q = m3.CrossSection([np.array([a - e + [d[1], -d[0]], b + f + [d[1], -d[0]], b + f - [d[1], -d[0]], a - e - [d[1], -d[0]]])])
+                if soft[i]:
+                    q = q + m3.CrossSection([a + circle(0, 0, weight / 2, 12)])
                 cs = q if cs is None else cs + q
         if cs is not None and not cs.is_empty():
-            M = cs.scale((high, high)).extrude(out)
+            M = cs.simplify(.012).scale((high, high)).extrude(out)
             me = M.to_mesh64()
             V = np.asarray(me.vert_properties)[:, :3].copy()
             V[:, 0] += V[:, 1] * slant + x
@@ -789,7 +838,7 @@ def _wrapped(p, R, crown):
     return Part(p.name, p.mat, V, p.T[:, ::-1], N / np.linalg.norm(N, axis=1, keepdims=True), p.node)                      # (u, v, w) -> (round, across, out) turns the other way
 
 
-def tyre(R, w, rim, blocks, count, deep=.014, sidewall=1.0, crown=.05, text="", n=None, mat="rubber", bulge=.0):
+def tyre(R, w, rim, blocks, count, deep=.014, sidewall=1.0, crown=.05, text="", n=None, mat="solid_rubber", bulge=.0):
     """A tyre: a carcass with round side walls and bead, ``count`` times the outlines ``blocks`` [(points (0 … 1 round the tread, −1 … 1 across), base widening)] on it."""
     H, b = R - rim, w / 2
     n = n or {"close": 60, "near": 40, "light": 12}[DETAIL[0]]
@@ -876,11 +925,11 @@ def leaf_chain(name, path, pitch=.0191, wide_=.034, high=.018, node="body", up=(
     U = np.stack([np.interp(s, L, U[:, i]) for i in range(3)], 1)
     ps, h = [], high / 2
     link = np.concatenate([arc(0, 0, h, 90, 270, 3), arc(pitch, 0, h, -90, 90, 3)])
-    mid = [(pitch / 2, h * .72), (pitch / 2, -h * .72)]
+    mid = [(pitch / 2, h * .86), (pitch / 2, -h * .86)]
     link = np.concatenate([link[:len(link) // 2], mid[1:], link[len(link) // 2:], mid[:1]])
-    lay = [(-.5, -.30), (.30, .5)] if close() else [(-.5, .5)]
-    lay2 = [(-.28, .28)] if close() else [(-.4, .4)]
-    A = [joined([slab(name, mat, link, FLAT, a * wide_, b * wide_, 0) for a, b in q]) for q in (lay, lay2)]
+    lay = [(-.5, .5)]                                                                      # plates packed side by side: one band, its edges stepped where they change over
+    lay2 = [(-.36, .36)]
+    A = [joined([slab(name, mat, link * [1, high_], FLAT, a * wide_, b * wide_, 0) for a, b in q]) for q, high_ in ((lay, 1), (lay2, .93))]
     for i in range(k):
         t = Q[i + 1] - Q[i]
         t /= np.linalg.norm(t)
@@ -889,7 +938,7 @@ def leaf_chain(name, path, pitch=.0191, wide_=.034, high=.018, node="body", up=(
         ps.append(A[i % 2].moved(np.stack([t, u, np.cross(t, u)], 1), Q[i]))
         if close():
             w = np.cross(t, u)
-            ps.append(tube(name, "worn", [Q[i] - w * wide_ * .56, Q[i] + w * wide_ * .56], h * .42, 5))
+            ps.append(tube(name, "worn", [Q[i] - w * wide_ * .55, Q[i] + w * wide_ * .55], h * .40, 5))
     for p in ps:
         p.mat = mat
     return [joined(ps, name, mat, node)]
