@@ -5,6 +5,49 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.676 – 25 Dec 2026 – Floating things bump into ships, quays and each other (0840c) · The quay, the ground and the hall on the 3D page (0852n) · Live ground: parts that dig (0861b) · Saved scenes keep the sea and its floor (0866d)
+
+### Floating things bump into ships, quays and each other (task 0840c)
+
+- **5 Scene & Render > Let it float**: when you Build, what floats now bumps into a ship that sails past, a quay, a pile and
+  the other floating things. It is pushed aside, turns and bobs; nothing sinks into a hull.
+- **Rocked by passing ships**: the waves of a vessel that sails past lift and rock what lies beside her way.
+- Two ticks at the foot of the panel switch these off: **Bumps into things** and **Rocked by passing ships**.
+- After the Build a line says when something lay inside a ship at the start, or was squeezed because there was no room.
+
+### The quay, the ground and the hall on the 3D page (task 0852n)
+
+- **5 Scene & Render > Web 3D model**: a crane on the **Quayside** no longer stands on open sea on the page: the quay, the ship and the land go along.
+- Three new ticks in **Surroundings on the page**, off at the start: **Ground** (the open ground, or your terrain with roads, water and trees), **Hall**, and **People and props**. Each says how many MB and how much time it adds.
+- **Export takes …** stands under Export… before you click: worked out from the last export on this PC, or a range until there is one.
+- **Not on the page: …** also stands there before you click, no longer only afterwards.
+- Pages without these ticks and without a quay stay exactly as they were.
+
+### Live ground: parts that dig (task 0861b)
+
+- **4 Motion > Live ground**, new: click a share, a bucket or a wheel and press **Moves the ground**. The part cuts, pushes and
+  heaps up the soil wherever it goes – while you drag it, and in the film. The sand is made by itself: on your terrain, on the
+  seabed, or as a bed under the machine.
+- Dry sand, wet sand, clay, gravel or mud; hard ground below; a dredge head that takes the soil away; a trench under water that
+  falls in again; wheels and tracks that press.
+- After **Build & play** a bar counts the pictures that are worked out. Then the film plays and jumps freely. Change a
+  movement, and only the pictures from there on are worked out again.
+- A bucket digs a hole and heaps the soil up in front of it. It does not lift the soil along yet.
+- Nothing of the ground is stored: the project stays small, and the render queue or another PC makes exactly the same ground.
+- It looks right, but it is no calculation of depth, forces or stability.
+
+### Saved scenes keep the sea and its floor (task 0866d)
+
+- **5 Scene & Render > Saved scenes**: **Use** now brings the whole sea back: the ocean type and all its numbers, water
+  depth, clarity, the cut-away, and the ocean floor with its kind, How much, Shuffle and Things people left behind.
+- A scene saved before this version did not keep them: it leaves your sea as it is and says so once. Click ↻ to keep the
+  sea in it too.
+- An animation's **start scene** puts the sea back at Build as well. The Sea rows say so before you build, with **Save into
+  start scene** beside it.
+- A hall's floor (Used / Clean), the way the bow points and the current from which a ship leaves a trail are kept too.
+- **Templates** keep the sea in the same way.
+- A pose or a saved scene now says so when a vehicle that is a whole model stays where it stands: its place is not part of it.
+
 ## 0.2.675 – 25 Dec 2026 – The motion check follows the film (0835f) · A passive heave unit as lifting gear (0858g) · Make a track or a digging chain (0868b)
 
 ### The motion check follows the film (task 0835f)

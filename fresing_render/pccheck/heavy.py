@@ -2297,7 +2297,7 @@ def _still_crane(scene, ground: bool, redraws: int = 6, gap: float = 0.25) -> di
     return {"ms": round(1000.0 * spent / redraws, 2), "walks": LZ.COUNT["walk"] - w0, "redraws": redraws}
 
 
-@line("heavy.soil", "Big machine: live ground dug beside it, by hand and in a film", "next", (H,),
+@line("heavy.soil", "Big machine: live ground dug beside it, by hand and in a film", "0.2.676", (H,),
       requires=("heavy.import",), expected=60,
       what="Task 0861b: the invented trencher and excavator imported beside the 3,000-part machine; the share dragged 40 steps "
            "through a bed of sand; then their film worked out and played, with the ground and without it",

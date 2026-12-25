@@ -3015,7 +3015,7 @@ def motion_drive_live(ctx):
 SOIL = os.path.join(DATA, "test_soil.step")
 
 
-@line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "next", (F,),
+@line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "0.2.676", (F,),
       what="The invented trencher and excavator: a bed of wet sand made itself under them; the share dragged down and along "
            "digs (with the time a drag step takes); the film is worked out ahead, jumps to any picture and shows there what "
            "playing shows; no soil is lost; the saved project stays small and gives the same ground when it is opened "

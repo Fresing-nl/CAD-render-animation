@@ -337,7 +337,7 @@ fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'weldin
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", order=1710, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'welding', 'video', 'houses'), title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
    guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses", "scene.saved_sea"), lesson="crane:8", since="0.2.12",
-   changed="next")                                     # task 0866d: the sea and its floor come back too
+   changed="0.2.676")                                     # task 0866d: the sea and its floor come back too
 # task 0322: measuring in the 3D view – on the top bar in every workspace and in the Client view, keys M / Alt+M
 fn(id="view.measure", order=2330, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Measure", title="Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
    family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure", guide="measure", tour=("measure",),

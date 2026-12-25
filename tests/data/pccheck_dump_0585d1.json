@@ -2128,7 +2128,7 @@
   {
    "id": "motion.soil",
    "title": "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved",
-   "since": "next",
+   "since": "0.2.676",
    "modes": [
     "full"
    ],
@@ -3072,7 +3072,7 @@
   {
    "id": "web3d.around",
    "title": "Web 3D model: the quay and its ship, people and props on the page",
-   "since": "next",
+   "since": "0.2.676",
    "modes": [
     "full"
    ],
@@ -3168,7 +3168,7 @@
   {
    "id": "scene.float_hits",
    "title": "Let it float: a boat bumps into containers and rocks one",
-   "since": "next",
+   "since": "0.2.676",
    "modes": [
     "full"
    ],
@@ -3472,7 +3472,7 @@
   {
    "id": "scene.saved_sea",
    "title": "A saved scene keeps the sea",
-   "since": "next",
+   "since": "0.2.676",
    "modes": [
     "full"
    ],
@@ -7026,7 +7026,7 @@
   {
    "id": "heavy.soil",
    "title": "Big machine: live ground dug beside it, by hand and in a film",
-   "since": "next",
+   "since": "0.2.676",
    "modes": [
     "heavy"
    ],

@@ -69,7 +69,7 @@ stop("float_let_go", MOTION, "float", "Let it float: a crate let go",
      check=_check_let_go, auto="clip", order=694)
 
 
-@tour_set("float_hits", "Bumped and rocked by a boat", "test_thrusters.step", added="next", order=236)
+@tour_set("float_hits", "Bumped and rocked by a boat", "test_thrusters.step", added="0.2.676", order=236)
 def build_float_hits(b: Build):
     from .. import build, float_example as X
     sc = b.scene
@@ -99,5 +99,5 @@ def check_bumps(scene) -> str:
 stop("float_bumps", MOTION, "float_hits", "Let it float: bumped and rocked",
      "A workboat sails through three floating containers. Her bow pushes the first aside, that one hits the second, and both "
      "stay clear of her hull and of each other; the third, off her side, is rocked by her waves only.",
-     where=places.where("FRESING_PT_floaters") + ": Bumps into things, Rocked by passing ships; 6 Animation", since="next",
+     where=places.where("FRESING_PT_floaters") + ": Bumps into things, Rocked by passing ships; 6 Animation", since="0.2.676",
      animation="Out of the way", play=True, check=check_bumps, auto="clip", order=695)

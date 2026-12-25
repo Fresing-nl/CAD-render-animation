@@ -5227,7 +5227,7 @@
 "scene.float_hits"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.676",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -8298,7 +8298,7 @@
 ],
 "lesson": "crane:8",
 "since": "0.2.12",
-"changed": "next",
+"changed": "0.2.676",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9332,7 +9332,7 @@
 "web3d.around"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.676",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10614,7 +10614,7 @@
 "motion.soil"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.676",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -10642,7 +10642,7 @@
 "motion.soil"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.676",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

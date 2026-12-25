@@ -1033,7 +1033,7 @@ def scene_float(ctx):
     return f"{said}; {moved}"
 
 
-@line("scene.float_hits", "Let it float: a boat bumps into containers and rocks one", "next",
+@line("scene.float_hits", "Let it float: a boat bumps into containers and rocks one", "0.2.676",
       what="A workboat (test model) sails at 9 knots through three floating containers: Build of a 14 s film; her bow pushes "
            "the first into the second, nothing lies more than 2 cm in anything, the third only rocks in her waves. "
            "One frame rendered small (processor, draft): judge that the bow "
@@ -1680,7 +1680,7 @@ def scene_format_fit(ctx):
     return f"9:16 holds the crane ({reach:.0%} of the picture); Use says: {words}"
 
 
-@line("scene.saved_sea", "A saved scene keeps the sea", "next",
+@line("scene.saved_sea", "A saved scene keeps the sea", "0.2.676",
       what="A shallow Tropical sea and a deep North Sea saved as two scenes: Use brings each back whole, with its ocean "
            "floor and cut-away", order=1535)
 def scene_saved_sea(ctx):
