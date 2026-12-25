@@ -6,7 +6,7 @@ import numpy as np
 from ..trailer_parts import revolve
 from ..truck_frame import Body, Field, Option
 from . import _loads as G
-from ._open import BARE, HALF, SUB, Bed, cargo, grounded, mark, outriggers, ram, subframe
+from ._open import BARE, HALF, OVER_THE_REAR, SUB, Bed, cargo, grounded, mark, outriggers, ram, subframe
 
 DECK = SUB + .05
 SKIP = (3.50, 1.90, 1.50, .875)             # top length, bottom length, height, half width: 7 m3
@@ -125,7 +125,7 @@ def high(v):
     return DECK + .12 + (2.65 * math.cos(math.radians(34)) + .20 if v.pose == "rest" else 1.67)
 
 
-MODULE = Body("skip_loader", "Skip loader", make, weight=2, length=(4.0, 5.4, .05, 4.4), asks=("bed", "frame_z"), usual=BARE, gives=("skip_loader",),
+MODULE = Body("skip_loader", "Skip loader", make, weight=2, length=(4.0, 5.4, .05, 4.4), asks=("bed", "frame_z"), usual=BARE, needs=OVER_THE_REAR, gives=("skip_loader",),
               fields=(Field("kind", "Skip", (Option("open", "Open, 7 m³", 4), Option("lid", "With lids", 1), Option("stack", "Two, one in the other", 1), Option("none", "None", 1))),
                       Field("pose", "Position", (Option("rest", "On the truck", 1), Option("setting", "Setting it down", 0))),
                       cargo(("rubble", "Rubble"), ("soil", "Soil"), ("sand", "Sand"))),

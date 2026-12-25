@@ -4,13 +4,14 @@ from __future__ import annotations
 from ..kit import SIDE, plate
 from ..spec import Design
 from ..trailer_bodies import lashing
-from ..trailer_parts import SMALL, Semi, hitch, size as _size
+from ..trailer_parts import SMALL, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, BED0, BED1, REAR, FLOOR, BOGIE, W = 11.05, 1.15, 2.60, 10.15, 14.35, .375, 1.0, 2.74
 AX = (11.05, 12.41, 13.77)
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     from dataclasses import replace
     s = Semi(FIRST, level == "near", "body")
     ty = replace(SMALL, y=1.20, twin=.93)

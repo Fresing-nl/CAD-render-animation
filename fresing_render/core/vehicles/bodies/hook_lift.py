@@ -6,7 +6,7 @@ import numpy as np
 from ..trailer_parts import revolve
 from ..truck_frame import Body, Field, Number, Option
 from . import _loads as G
-from ._open import BARE, HALF, Bed, cargo, grounded, leaves, mark, ram, rim_tube, subframe, tipped
+from ._open import BARE, HALF, OVER_THE_REAR, Bed, cargo, grounded, leaves, mark, ram, rim_tube, subframe, tipped
 
 SUB = .14
 RUN = .53                                   # the runners' middle: 1.06 m apart
@@ -167,7 +167,7 @@ def high(v):
     return ROLL + max(HOOK + .14, .20 + h + .09, .20 + h * .72 + .42 if v.cargo != "empty" and v.kind == "open" else 0)
 
 
-MODULE = Body("hook_lift", "Hook lift", make, weight=2, length=(4.8, 7.0, .05, 6.2), asks=("bed", "frame_z"), usual=BARE, gives=("hook_lift",),
+MODULE = Body("hook_lift", "Hook lift", make, weight=2, length=(4.8, 7.0, .05, 6.2), asks=("bed", "frame_z"), usual=BARE, needs=OVER_THE_REAR, gives=("hook_lift",),
               fields=(Field("kind", "Container", (Option("open", "Open", 4), Option("closed", "With lids", 1), Option("none", "None", 1))), Number("height", "Container's side height", .60, 2.20, .10),
                       Field("pose", "Position", (Option("rest", "On the truck", 1), Option("setting", "Setting it down", 0))),
                       Number("angle", "Angle while setting down", 24.0, 42.0, 2.0, "°"),

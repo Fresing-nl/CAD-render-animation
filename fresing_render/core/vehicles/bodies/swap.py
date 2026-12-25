@@ -3,7 +3,7 @@ import numpy as np
 
 from ..trailer_bodies import curtain, rear_doors, ribbed, twist_locks
 from ..truck_frame import Body, Field, Floor, Option
-from ._open import GUARDED, SUB, Bed, grounded, leaves, strong
+from ._open import GUARDED, ONE_PIECE, SUB, Bed, grounded, leaves, strong
 from .container import cradle
 
 Z = SUB + .08
@@ -77,7 +77,7 @@ def make(v):
     return s.finish([(0, L, 1.25, .02, Z - .02)] + ([(0, L, 1.275, Z, Z + HOUSE)] if v.kind != "none" else []), share)
 
 
-MODULE = Body("swap", "Swap body", make, weight=2, length=(7.15, 7.80, .05, 7.45), asks=("bed", "frame_z"), usual=GUARDED, gives=("container",),
+MODULE = Body("swap", "Swap body", make, weight=2, length=(7.15, 7.80, .05, 7.45), asks=("bed", "frame_z"), usual=GUARDED, needs=ONE_PIECE, gives=("container",),
               fields=(Field("kind", "Swap body", (Option("box", "Box", 3), Option("curtain", "Curtain sides", 2), Option("none", "None", 1))),
                       Field("legs", "Legs", (Option("folded", "Folded", 1), Option("down", "On the ground", 0))), Field("doors", "Rear doors", (Option("closed", "Closed", 1), Option("open", "Open", 0)))),
               high=lambda v: Z + (HOUSE + .005 if v.kind != "none" else .04), mass=lambda v: .9 + (0 if v.kind == "none" else 2.7), least=lambda v: 4.0, reach=lambda v: .08,

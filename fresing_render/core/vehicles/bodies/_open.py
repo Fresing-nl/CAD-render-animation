@@ -268,8 +268,8 @@ def ladder(s: Bed, d, y, z0, z1, w=.34, node="body", mat="galv"):
         s.tube("LADDER RUNG", mat, [(d + k * .08, y - w / 2, float(z)), (d + k * .08, y + w / 2, float(z))], .012, 8 if s.close else 4, node=node)
 
 
-def outriggers(s: Bed, d, down, ground, y=.62):
-    """Two rear props with rollers, on the frame's end: up, or on the road (``ground`` = its z)."""
+def outriggers(s: Bed, d, down, ground, y=.47):
+    """Two rear props with rollers, on the frame's end: up, or on the road (``ground`` = its z). Narrow: what hangs on the frame's sides begins at y .56."""
     z1 = ground if down else ground + .42
     s.box("PROP BEAM", "chassis", (d - .10, d + .02), (-y - .08, y + .08), (-.10, .10), .010)
     s.box("PROP", "chassis", (d - .10, d + .02), (y - .07, y + .07), (-.52, .12), .012, both=True)
@@ -324,6 +324,8 @@ def flat_floor(z, each=1.5, half=1.275):
     return lambda v: Floor(z, 0.0, -v.length, 2 * half - .1, strong(v.length), each, lugs(v.length, half, z - .09))
 
 
+ONE_PIECE = (("-crane_middle", "This body is one piece: a crane goes behind the cab or to the rear"),)
+OVER_THE_REAR = (("-crane_middle", "This body is one piece: a crane goes behind the cab"), ("-crane_rear", "This body works over the rear: a crane goes behind the cab"))
 GUARDED = {"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}
 BARE = {"rear": ("lamps", "underrun")}
 EMPTY = Option("empty", "Empty", 2)

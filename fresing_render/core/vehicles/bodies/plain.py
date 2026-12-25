@@ -26,7 +26,7 @@ def box_make(v):
         p.zone = 2 if p.name == "BOX DOOR" else 1
     b.add(rbox("UNDERRUN", "chassis", (.05, w - .3, .09), (-L + .2, 0, z0 - .05), .004, 1))
     for x in np.arange(-L + .4, -.3, .62) if v.near else ():
-        b.add(rbox("CROSS BEARER", "chassis", (.05, w - .15, .09), (float(x), 0, z0 - .05), .004, 1))
+        b.add(rbox("CROSS BEARER", "chassis", (.05, 1.06, .09), (float(x), 0, z0 - .05), .004, 1))
     corners(b, L, w, top)
     markers(b, np.linspace(-.5, -L + .6, max(2, int(np.ceil(L / 3)))), w / 2 + .002, z0 + .035, 4)
     tapes(b, L, w, z0)

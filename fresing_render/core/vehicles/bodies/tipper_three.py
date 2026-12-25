@@ -4,7 +4,7 @@ import numpy as np
 from ..kit import FRONT, Door, plate
 from ..truck_frame import Body, Field, Number, Option
 from . import _loads as G
-from ._open import BARE, HALF, SUB, Bed, arms, cargo, headboard, ram, revolve, side_panel, subframe, tipped
+from ._open import BARE, HALF, OVER_THE_REAR, SUB, Bed, arms, cargo, headboard, ram, revolve, side_panel, subframe, tipped
 from .tipper import gate
 
 TILT, SIDE_TILT = 48.0, 40.0
@@ -92,7 +92,7 @@ def high(v):
     return max(top, FLOOR + h * .75 + .30)
 
 
-MODULE = Body("tipper_three", "Three-way tipper", make, weight=3, length=(3.4, 6.4, .05, 5.0), asks=("bed",), usual=BARE, gives=("open", "tips"),
+MODULE = Body("tipper_three", "Three-way tipper", make, weight=3, length=(3.4, 6.4, .05, 5.0), asks=("bed",), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
               fields=(Field("look", "Look", (Option("steel", "Steel", 3), Option("alu", "Aluminium sides", 2))), Number("height", "Side height", .60, 1.20, .10),
                       Field("pose", "Position", (Option("rest", "Down", 1), Option("rear", "Tipped to the rear", 0), Option("left", "Tipped to the left", 0), Option("right", "Tipped to the right", 0))),
                       cargo(("sand", "Sand"), ("gravel", "Gravel"), ("soil", "Soil"))),

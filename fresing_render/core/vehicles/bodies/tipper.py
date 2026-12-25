@@ -5,7 +5,7 @@ from ..kit import FRONT, Door, cross, plate, prism, solid
 from ..trailer_bodies import half_pipe, tarp_roof
 from ..truck_frame import Body, Field, Number, Option
 from . import _loads as G
-from ._open import BARE, HALF, SUB, Bed, arms, cargo, hinge, ladder, ram, subframe, tipped
+from ._open import BARE, HALF, OVER_THE_REAR, SUB, Bed, arms, cargo, hinge, ladder, ram, subframe, tipped
 
 D0, TILT = .34, 50.0                        # the ram stands before the front wall
 Z0 = SUB + .05                              # the body's lowest line, on rubber blocks
@@ -155,7 +155,7 @@ def _top(v):
     return z1 + (.35 if v.cargo != "empty" else .20)
 
 
-MODULE = Body("tipper", "Tipper", make, weight=3, length=(3.6, 7.2, .05, 5.0), asks=("bed", "frame_z", "cab_roof"), usual=BARE, gives=("open", "tips"),
+MODULE = Body("tipper", "Tipper", make, weight=3, length=(3.6, 7.2, .05, 5.0), asks=("bed", "frame_z", "cab_roof"), usual=BARE, needs=OVER_THE_REAR, gives=("open", "tips"),
               fields=(Field("shape", "Shape", (Option("square", "Square", 3), Option("half_round", "Half round", 3), Option("insulated", "Insulated, for asphalt", 1))),
                       Number("height", "Side height", .60, 1.80, .10),
                       Field("look", "Square sides", (Option("ribs", "Posts", 2), Option("smooth", "Folded, few posts", 1))),

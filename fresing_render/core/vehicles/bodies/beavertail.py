@@ -6,7 +6,7 @@ import numpy as np
 from ..kit import Door
 from ..trailer_parts import revolve
 from ..truck_frame import Body, Field, Floor, Number, Option
-from ._open import GUARDED, HALF, SUB, Bed, bearers, grounded, headboard, lugs, mark, outriggers, strong, subframe
+from ._open import GUARDED, HALF, OVER_THE_REAR, SUB, Bed, bearers, grounded, headboard, lugs, mark, outriggers, strong, subframe
 
 TOP = .27
 TAIL, LOW = 1.70, .085                       # the slope's length, its rear edge above the frame
@@ -88,7 +88,7 @@ def make(v):
             s.side_plate("RAMP EAR", "body", [(L - .04, LOW - .12), (L + .02, LOW - .12), (d0 + .05, z0 - .02), (d0 + .03, z0 + .05), (L - .04, LOW - .025)], (y + u - .010, y + u + .010), both=False)
         s.m.doors[n] = Door((s.x(d0), y, z0), "y", 90.0 + fall)
         # its cylinder: from under the slope to an ear on the ramp
-        foot = (L - .75, -.10)
+        foot = (L - .75, .0)
         arm = _turned((d0 + .09, z0 + .42), (d0, z0), 90.0 + fall) if down else (d0 + .09, z0 + .42)
         ram(s, foot, arm, y)
     s.zone = zone
@@ -96,7 +96,7 @@ def make(v):
         for q in (1, -1):
             for z in (.55, 1.35):                                                            # hatched boards on the ramps' backs
                 s.box("RAMP BOARD", "reflex_amber", (hinge[0] + .071, hinge[0] + .076), (q * (h - .06 - wide / 2) - .14, q * (h - .06 - wide / 2) + .14), (hinge[1] + z, hinge[1] + z + .14), .001, node=f"ramp_{'l' if q > 0 else 'r'}")
-    outriggers(s, L - .95, down, g, .55)
+    outriggers(s, L - .95, down, g)
     if w > 2.56:
         s.marker_boards(L + .02, h - .17, TOP - .45)
     share = {"ramp_l": 1.0, "ramp_r": 1.0} if down else None
@@ -115,7 +115,7 @@ def ram(s, foot, head, y):
     one(s, foot, head, .038, 1, min(.62, .62 / long), y=y)
 
 
-MODULE = Body("beavertail", "Beaver tail with ramps", make, weight=1.5, length=(5.6, 9.4, .05, 7.6), asks=("bed", "frame_z"), usual=GUARDED, gives=("floor", "open", "ramps"),
+MODULE = Body("beavertail", "Beaver tail with ramps", make, weight=1.5, length=(5.6, 9.4, .05, 7.6), asks=("bed", "frame_z"), usual=GUARDED, needs=OVER_THE_REAR, gives=("floor", "open", "ramps"),
               fields=(Field("look", "Floor", (Option("wood", "Wood and steel", 3), Option("steel", "Painted steel", 1))), Number("width", "Width", 2.50, 3.00, .05),
                       Field("ramps", "Ramps", (Option("up", "Up", 1), Option("down", "Down", 0)))),
               high=lambda v: LOW + RAMP + .03 if v.ramps == "up" else TOP + .60, width=lambda v: v.width or 2.55, mass=lambda v: 1.1 + .24 * v.bed, least=lambda v: 5.0,

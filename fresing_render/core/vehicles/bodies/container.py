@@ -3,7 +3,7 @@ import numpy as np
 
 from ..trailer_bodies import container, twist_locks
 from ..truck_frame import Body, Field, Floor, Option
-from ._open import GUARDED, SUB, Bed, leaves, mark, strong, subframe
+from ._open import GUARDED, ONE_PIECE, SUB, Bed, leaves, mark, strong, subframe
 
 LONG = 6.058
 Z = SUB + .08
@@ -19,10 +19,10 @@ def cradle(s, L, places, z, style="tube", w=2.50):
         if s.near:
             s.box("LOCK BEAM FOOT", "chassis", (d - .11, d + .11), (.33, .46), (SUB - .02, SUB + .012), .004, both=True)
             s.bolts([(d + q, .395, SUB + .012) for q in (-.09, .09)], "z")
-    s.box("OUTER RAIL", "chassis", (.02, L - .02), (h - .06, h), (z - .17, z - .03), .012, both=True)
-    s.box("END BEAM", "chassis", (L - .06, L), (-h + .061, h - .061), (z - .17, z - .03), .010)
-    s.box("END BEAM", "chassis", (0, .06), (-h + .061, h - .061), (z - .17, z - .03), .010)
-    mark(s, L, h + .002, z - .118)
+    s.box("OUTER RAIL", "chassis", (.02, L - .02), (h - .06, h), (z - .13, z - .03), .012, both=True)
+    s.box("END BEAM", "chassis", (L - .06, L), (-h + .061, h - .061), (z - .13, z - .03), .010)
+    s.box("END BEAM", "chassis", (0, .06), (-h + .061, h - .061), (z - .13, z - .03), .010)
+    mark(s, L, h + .002, z - .092)
     s.tape(.1, L - .1, z - .045, h + .001)
 
 
@@ -44,7 +44,7 @@ def make(v):
     return s.finish([(0, L, 1.25, .02, Z - .02)] + ([(.03, .03 + LONG, 1.219, Z, Z + (2.896 if v.kind == "high" else 2.591))] if v.kind != "none" else []), share)
 
 
-MODULE = Body("container", "Container carrier, 20 ft", make, weight=2, length=(6.15, 7.5, .05, 6.15), asks=("bed",), usual=GUARDED, gives=("container",),
+MODULE = Body("container", "Container carrier, 20 ft", make, weight=2, length=(6.15, 7.5, .05, 6.15), asks=("bed",), usual=GUARDED, needs=ONE_PIECE, gives=("container",),
               fields=(Field("kind", "Container", (Option("c20", "20 ft", 4), Option("high", "20 ft, high", 1), Option("none", "None", 1))),
                       Field("doors", "Container doors", (Option("closed", "Closed", 1), Option("open", "Open", 0)))),
               high=lambda v: Z + {"c20": 2.60, "high": 2.905, "none": .22}[v.kind], mass=lambda v: .9 + (2.2 if v.kind != "none" else 0), least=lambda v: 4.0,

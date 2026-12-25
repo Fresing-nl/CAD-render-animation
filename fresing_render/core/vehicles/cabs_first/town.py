@@ -35,7 +35,7 @@ def make(v):
     t.door(door, 1.06, 1.08)
     # ---- the front: one black band from lamp to lamp, the mark on it; a low mouth in the bumper
     lamp = rounded([(.66, .965), (1.30, .945), (1.30, 1.215), (.70, 1.195)], [.05, 0, 0, .05], 6)
-    t.headlamps(lamp, [("dipped.L", "dipped", .805, 1.076, .060, True, .06), ("main.L", "main", .932, 1.080, .050, True, .07), ("turn_front.L", "indicator", 1.02, 1.085, .026, False, .05)],
+    t.headlamps(lamp, [("dipped.L", "dipped", .818, 1.076, .060, True, .06), ("main.L", "main", .932, 1.080, .050, True, .07), ("turn_front.L", "indicator", 1.02, 1.085, .026, False, .05)],
                 [("drl.L", "daytime", [(.70, .992), (.85, .985), (.99, .985), (1.06, .995)], .009, .015), ("position.L", "front_position", [(.72, 1.172), (.86, 1.180), (.98, 1.186)], .006, .015)], .12, deep=.45)
     band = sym(rounded([(0, .965), (1.4, .945), (1.4, 1.225), (0, 1.235)], 0))
     t.panel("BAND", t.f(band, .45), "gloss", r=.002)
