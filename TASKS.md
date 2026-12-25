@@ -846,7 +846,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
 | 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | **running** (25 Dec, `claude/practical-mendel-cc45yt`; on 0870b's finished branch) | tasks/0851-from-file-to-film-fixes.md |
-| 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | **running** (24 Dec, `claude/laughing-bell-mi4wpa`) | tasks/0852-a-film-to-send.md |
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – **can start** once 0852g is on `main` (answer 1: ★) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | running (25 Dec, `claude/epic-feynman-b3s55x`) | tasks/0852-a-film-to-send.md |
@@ -926,6 +925,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0852f | **A film to send: small stops at the start** – the Learning hub's time left counts down from what is made (first guess 12 min, measured 743 s); the workspace question fits the search window; a lesson says "Not yet:" once and its mark leaves a + a +; "Import your first STEP…" not repeated; tasks/0852-a-film-to-send.md | train |
 | 0834h | **A photo ground keeps the whole material** – typed values and colours, curves, ramps, switched-off nodes and node groups come along; what cannot is named under the swatch; a ground picked earlier changes only when picked again; tasks/0834-places-keep-together.md | train |
 | 0852l | **A film to send: the clearance check sees the ship** – quay, ship, deck cargo, halls, fences and trees count; what is not looked at is named; the sheet draws the quay's edge, the ship and her deck; "worst: grey" says what is missing; tasks/0852-a-film-to-send.md | 0.2.671 |
 | 0860b | **A generator for workshops and yards: Generate… in the Workshop tab** – seven kinds with a picture, a size and a number make a whole workshop round the machine; Again, Back, Only the looks, Only the things, Hold what matters; it asks before it replaces changes made by hand and names them; outdoors several on one site; Again beside 11,500 parts 2.3 – 4.4 s on the 4-core web machine (was 3.0 – 6.8 s; the 2 s asked for are not reached there: open point 1); tasks/0860-workshop-generator.md | 0.2.671 |

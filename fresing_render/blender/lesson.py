@@ -755,6 +755,15 @@ WHY_POINTS = (
 )
 
 
+def why_of(st, scene) -> str:
+    """Why the step is not done yet, without "Not yet:" – the card and the panel say that themselves (task 0852f: it
+    stood there twice)."""
+    try:
+        return (st.why(scene) or "").removeprefix("Not yet: ")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def why_target(why: str) -> dict | None:
     """The button a step's hint names (``WHY_POINTS``), or None."""
     for words, target in WHY_POINTS:
@@ -813,10 +822,7 @@ def tick(scene=None, now: float | None = None) -> None:
             _S["note"] = f"nudge: {e}"
         ok = is_done(scene, st)
         if not ok and st.why is not None:
-            try:
-                why = st.why(scene) or ""
-            except Exception:  # noqa: BLE001
-                why = ""
+            why = why_of(st, scene)
             if why != _S["why"]:
                 _S["why"] = why
                 _repoint(scene, st, why)
