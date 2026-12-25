@@ -57,7 +57,7 @@ def tyre(v, driven=False, coarse=False):
     site, winter = v.tread == "site", v.tread == "winter"
     d = .020 if site else .015
     lugs = (driven or site or winter) and (v.close or not coarse)       # (at Normal the inner tyre of a pair has ribs: it is hardly seen)
-    n = v.pick(40 if not coarse else 32, 18 if not coarse else 12, 10)
+    n = v.pick(40 if not coarse else 32, 16 if not coarse else 10, 10)
     side = [(bead - .004, b * .74), (bead + .012, b * .86), (bead + .16 * h, b * .93), (bead + .24 * h, b * .965), (bead + .45 * h, b), (bead + .66 * h, b * .985), (bead + .80 * h, b * .945), (R - .085 * h - .003, b * .895)]
     if v.close and not coarse:                                        # the rim guard above the bead and the raised band the letters stand on
         side = [(bead - .004, b * .74), (bead + .010, b * .84), (bead + .020, b * .895), (bead + .030, b * .90), (bead + .038, b * .885), (bead + .20 * h, b * .945), (bead + .30 * h, b * .968), (bead + .305 * h, b * .982), (bead + .55 * h, b * 1.0), (bead + .555 * h, b * .988),
@@ -99,8 +99,7 @@ def barrel(rim, b, mat, n, old=False) -> Part:
     else:
         out = [(rim + .017, b - .004), (rim + .013, b + .004), (rim + .004, b + .003), (rim - .008, b - .012), (rim - .024, b - .040), (rim - .036, b - .075), (rim - .036, -b + .040)]
     if S.plain():
-        out = [out[0], out[2], out[-2], out[-1]]
-        return revolve("RIM", mat, [*out, (rim + .016, -b + .004), (rim - .022, -b + .046), (rim - .022, b - .06)], n, closed=True, angle=42)
+        return revolve("RIM", mat, [*out[::2], out[-1], (rim + .016, -b + .004)], n, angle=42)         # (its hidden side is left out)
     back = [(rim - .012, -b + .010), (rim + .010, -b), (rim + .016, -b + .006), (rim - .002, -b + .020), (rim - .026, -b + .046), (rim - .027, b - .08), (rim - .002, b - .020), (rim + .010, b - .006)]
     return revolve("RIM", mat, [*out, *back], n, closed=True, angle=42)
 
@@ -180,11 +179,12 @@ def hub(style, k, y, dish, mat, n, close, caps) -> list:
     if dish:
         L = .150 if style != "site" else .175
         prof = [(0, y + L), (r * .56, y + L), (r * .60, y + L - .005), (r * .60, y + L - .018), (r * .52, y + L - .022), (r * .52, y + .055), (r * .80, y + .040), (r * .96, y + .012), (r * .985, y - .03)]
-        out = [revolve("HUB", "castiron", prof, n, angle=35)]
+        out = [revolve("HUB", "castiron", prof if close else S.fewer(prof, .010), n, angle=35)]
         if close:                                                     # the half shaft's flange, bolted on
             out.append(turns(S.bolts("HUB BOLTS", "steel", [(r * .43, y + L, 0)], (0, 1, 0), .017, .012), 10))
         return out
-    out = [revolve("HUB", "castiron", [(0, y + .058), (r * .30, y + .058), (r * .52, y + .054), (r * .60, y + .044), (r * .62, y + .020), (r * .84, y + .012), (r * .96, y + .004), (r * .985, y - .03)], n, angle=35)]
+    prof = [(0, y + .058), (r * .30, y + .058), (r * .52, y + .054), (r * .60, y + .044), (r * .62, y + .020), (r * .84, y + .012), (r * .96, y + .004), (r * .985, y - .03)]
+    out = [revolve("HUB", "castiron", prof if close else S.fewer(prof, .010), n, angle=35)]
     if close:
         out += [turns(S.bolts("HUB BOLTS", "steel", [(r * .73, y + .014, 0)], (0, 1, 0), .015, .010), 8, .2)]
     return out
@@ -208,7 +208,7 @@ def cover(rim, b, near, close, k) -> list:
 def wheel(v):
     near, close = v.near, v.close
     rim, w, style, dish, k = v.rim_r, v.tyre_w, v.rim, v.twin, v.rim_r / .2858
-    b, mat, n = w / 2 * .82, PAINT.get(style, "rim"), v.pick(40, 20, 8)
+    b, mat, n = w / 2 * .82, PAINT.get(style, "rim"), v.pick(40, 16, 8)
     lid = style == "cover" and not dish                               # (over the dish of a twin wheel no smooth lid fits)
     out = tyre(v, v.driven)
     if not near:
@@ -216,13 +216,13 @@ def wheel(v):
         out.append(revolve("RIM", LID if lid else mat, [(0, y + .02), (rim * .55, y + .02), (rim + .016, b - .02)], 10, angle=45))
         return Model(out)
     out.append(barrel(rim, b, mat, n, style == "old"))
-    parts, y = disc(style, rim, k, b, dish, mat, v.pick(40, 20, 8), near, close and not lid)
+    parts, y = disc(style, rim, k, b, dish, mat, v.pick(40, 16, 8), near, close and not lid)
     out += parts
     caps = v.hubs == "caps" and not lid
     if lid:
         out += cover(rim, b, near, close, k)
     else:
-        out += hub(style, k, y, dish, mat, 28 if close else 12, close, caps) + nut_ring(k, y, "steel", close, caps)
+        out += hub(style, k, y, dish, mat, 28 if close else 10, close, caps) + nut_ring(k, y, "steel", close, caps)
         if v.hubs == "pointers" and close or v.hubs == "pointers" and near:
             out += pointers(k, y + .004)
         if close:                                                     # the valve through one of the holes
@@ -233,11 +233,11 @@ def wheel(v):
     d = -.135 if not dish else -.055
     if dish:
         d = y - .10
-    out.append(revolve("BRAKE DISC", "disc", [(.120 * k, d), (ri, d), (ri, d - .016), (ri * .97, d - .017), (ri * .97, d - .028), (ri, d - .029), (ri, d - .045), (.120 * k, d - .045)], 32 if close else 14, closed=True, angle=35))
-    out.append(revolve("BRAKE HUB", "castiron", [(r2 := .118 * k, y - .012), (r2, d - .045), (r2 * .8, d - .06)], 20 if close else 10, angle=35))
+    out.append(revolve("BRAKE DISC", "disc", [(.120 * k, d), (ri, d), (ri, d - .016), (ri * .97, d - .017), (ri * .97, d - .028), (ri, d - .029), (ri, d - .045), (.120 * k, d - .045)] if close else [(.120 * k, d), (ri, d), (ri, d - .045)], 32 if close else 12, closed=close, angle=35))
+    out.append(revolve("BRAKE HUB", "castiron", [(r2 := .118 * k, y - .012), (r2, d - .045), (r2 * .8, d - .06)][:None if close else 2], 20 if close else 8, angle=35))
     if dish:                                                          # the inner wheel, turned round, its disc against the outer one's
         turn, at = np.diag([-1., -1., 1.]), (0, -w - .03, 0)
-        out += [p.moved(turn, at) for p in tyre(v, v.driven, True)] + [barrel(rim, b, mat, 24 if close else 14, style == "old").moved(turn, at)]
+        out += [p.moved(turn, at) for p in tyre(v, v.driven, True)] + [barrel(rim, b, mat, 24 if close else 10, style == "old").moved(turn, at)]
     return Model(out)
 
 

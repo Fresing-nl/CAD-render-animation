@@ -32,22 +32,22 @@ def lights(style):
             for y, nm, kind, mat, fn in FOUR:                         # each lamp a cup of its own behind a domed glass, in a rubber ring
                 n = v.pick(28, 12, 6)
                 p = tagged(facing(revolve("REAR LAMP", mat, ([(0, .024), (.024, .021), (.040, .011), (.045, -.004), (.045, -.012)] if v.near else [(0, .020), (.046, -.012)])[::-1], n, "x", 50), -1), nm, "face")
-                L.append(p.moved(np.diag([-1., -1., 1.]), (-.058, y, z)))
-                L.append(S.turned("REAR LAMP RING", "rubber", [(.046, 0), (.047, -.006), (.054, -.004), (.058, .004), (.058, .016), (.052, .020), (.050, .046), (0, .050)], (-.062, y, z), (9, y, z), n) if v.near else rbox("REAR LAMP CUP", "black", (.03, .10, .10), (-.04, y, z), 0, 0))
+                L.append(p.moved(np.diag([-1., -1., 1.]), (-.066, y, z)))
+                L.append(S.turned("REAR LAMP RING", "rubber", [(.046, 0), (.047, -.006), (.054, -.004), (.058, .004), (.058, .016), (.052, .020), (.050, .046), (0, .050)], (-.070, y, z), (9, y, z), n) if v.near else rbox("REAR LAMP CUP", "black", (.03, .10, .10), (-.04, y, z), 0, 0))
                 if c:
-                    L += [S.turned("REAR LAMP LENS RING", mat, [(r, 0), (r + .002, -.0016), (r + .004, 0)], (-.058 - h, y, z), (9, y, z), n) for r, h in ((.012, .0235), (.026, .0205))]
-                lamps.append(round_lamp(nm, kind, (-.058, y, z), .045, -1, function=fn))
+                    L += [S.turned("REAR LAMP LENS RING", mat, [(r, 0), (r + .002, -.0016), (r + .004, 0)], (-.066 - h, y, z), (9, y, z), n) for r, h in ((.012, .0235), (.026, .0205))]
+                lamps.append(round_lamp(nm, kind, (-.066, y, z), .045, -1, function=fn))
         else:
-            o = rounded([(.585, z - .075), (1.015, z - .068), (1.015, z + .068), (.585, z + .075)], .022, 4 if c else 2 if v.near else 1)
-            L.append(plate("REAR LAMP HOUSING", "black", o, FRONT, -.072, -.012, .006 if v.near else 0))
+            o = rounded([(.585, z - .075), (1.015, z - .068), (1.015, z + .068), (.585, z + .075)], .022, 4 if c else 1)
+            L.append(plate("REAR LAMP HOUSING", "black", o, FRONT, -.080, -.012, .006 if c else 0))
             if v.near:
-                L.append(plate("REAR LAMP RIM", "black", o, FRONT, -.086, -.071, .004 if c else 0, holes=[rounded([(y - .049, z - .054), (y + .049, z - .054), (y + .049, z + .054), (y - .049, z + .054)], .010, 3 if c else 1) for y, *_ in FOUR]))
+                L.append(plate("REAR LAMP RIM", "black", o, FRONT, -.094, -.079, .004 if c else 0, holes=[rounded([(y - .049, z - .054), (y + .049, z - .054), (y + .049, z + .054), (y - .049, z + .054)], .010 if c else 0, 3 if c else 0) for y, *_ in FOUR]))
             for y, nm, kind, mat, fn in FOUR:
-                p, q = lamp_box("REAR LAMP", nm, kind, (.010, .094, .104), (-.0745, y, z), (-1, 0, 0), .003, mat, function=fn)
+                p, q = lamp_box("REAR LAMP", nm, kind, (.010, .094, .104), (-.0825, y, z), (-1, 0, 0), .003 if c else 0, mat, function=fn)
                 L.append(p), lamps.append(q)
                 if c:                                                 # behind the glass: rows of light, standing out
-                    L += [tagged(rbox("REAR LAMP LINE", mat, (.004, .080, .006), (-.0805, y, z + d), .0015, 1), nm, "face") for d in np.linspace(-.036, .036, 5)]
-        p, q = lamp_box("REAR REFLECTOR", "reflex.L", "reflector_red", (.010, .10, .05), (-.022, .90, z - .105), (-1, 0, 0), .004)
+                    L += [tagged(rbox("REAR LAMP LINE", mat, (.004, .080, .006), (-.0885, y, z + d), .0015, 1), nm, "face") for d in np.linspace(-.036, .036, 5)]
+        p, q = lamp_box("REAR REFLECTOR", "reflex.L", "reflector_red", (.010, .10, .05), (-.022, .90, z - .105), (-1, 0, 0), .004 if c else 0)
         if v.near:
             L.append(rbox("REFLECTOR HOLDER", "chassis", (.005, .115, .10), (-.014, .90, z - .090), 0, 0))
         b.pair([*L, p], [*lamps, q])

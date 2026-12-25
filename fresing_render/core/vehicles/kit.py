@@ -195,6 +195,7 @@ class Axle:
     steered: bool = False
     driven: bool = False
     twin: bool = False
+    up: float = 0.0                                        # its middle above the road when that is more than ``r``: an axle that is lifted
 
 
 @dataclass

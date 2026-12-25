@@ -1,6 +1,6 @@
 """A tractor's "body": the fifth wheel, the catwalk before it and the trailer's hoses (task 0883e). x = 0 its middle, z = 0 the frame.
 
-The plate is a casting with its rim turned down, open to the rear, the jaw deep in its throat; it rocks on two pins (``node`` "fifth"). Fixed, or on
+The plate is a casting with its rim turned down, open to the rear, the jaw deep in its throat; it stands on two pins. Fixed, or on
 a slide with toothed bars. Sizes: ``tasks/0883/REF-chassis.md``.
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ import numpy as np
 
 from ..chassis import _steel as S
 from ..chassis._kit import Bench
-from ..kit import TOP, Door, bar, plate, rbox, rect, rounded, tube
+from ..kit import TOP, bar, plate, rbox, rect, rounded, tube
 from ..truck_frame import Body, Field, Option
 
 TILT = .085                                                           # the pins it rocks on, above the frame
@@ -20,7 +20,7 @@ HOR = [(-.42, -.46), (-.20, -.46), (.18, -.40), (.44, -.24), (.44, .24), (.18, .
 
 def coupling(b, v):
     """The plate with its jaw, lever and stands."""
-    c, node = v.close, "fifth"
+    c, node = v.close, "body"
     o = rounded(HOR, .035, 5 if c else 3 if b.near else 1)
     if not b.near:
         b.add(plate("FIFTH WHEEL", "grease", o, TOP, .11, .175, 0, node))
@@ -46,7 +46,6 @@ def coupling(b, v):
 def make(v):
     b, c = Bench(v), v.close
     b.boxes = [((1.0, .95, .18), (-.05, 0, .09))]
-    b.doors["fifth"] = Door((0.0, 0.0, TILT), "y", 12)
     coupling(b, v)
     slide = v.slide == "slide"
     if not v.near:

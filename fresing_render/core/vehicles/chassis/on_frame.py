@@ -35,7 +35,7 @@ def filler(b, x, y, z, mat="black", r=.052):
 def tank(v):
     b, L, c = Bench(v), tank_room(v), v.close
     z, y, style = -.38, .86, v.style
-    n = v.pick(36, 20, 8)
+    n = v.pick(36, 16, 8)
     if style == "drum":
         r = .3225
         hy, hz, p, mat = r, r, 2.0, "alu"
@@ -61,7 +61,9 @@ def tank(v):
     at = [-(L * (q + .5) / k + (.0 if k > 2 else (q - .5) * -.10 * L)) for q in range(k)]
     S.arms(b, at, z - hz - .012, y + hy * (.55 if style != "drum" else .2))
     for x in at:
-        b.add(S.strap("TANK STRAP RUBBER", "rubber", sec(.0005), x, .058, .003), S.strap("TANK STRAP", "stainless", sec(.0035), x, .046, .003))
+        if c:
+            b.add(S.strap("TANK STRAP RUBBER", "rubber", sec(.0005), x, .058, .003))
+        b.add(S.strap("TANK STRAP", "stainless", sec(.0035), x, .046, .003))
         if c:                                                         # the strap's tensioner under its outer edge
             ty = y + hy * (.75 if style != "drum" else 0)
             b.add(tube("TANK STRAP SCREW", "steel", [(x, ty, z - hz - .055), (x, ty, z - hz + .01)], .007, 8), rbox("TANK STRAP LUG", "stainless", (.046, .040, .010), (x, ty, z - hz - .010), .002, 1),
@@ -235,7 +237,7 @@ def spare(v):
     """A carrier under the frame's edge: two arms, a plate on a winch chain, the wheel lying flat on it."""
     b, r, c = Bench(v), v.tyre_r, v.close
     flat = [[1, 0, 0], [0, 0, -1], [0, 1, 0]]
-    y, z = .69, -.30
+    y, z = 1.262 - r, -.300 - v.tyre_w / 2                             # flat under the rail's lower edge
     b.boxes.append(((2 * r, 1.0, .3), (-r, y, z)))
     for p in loose_wheel(v, v.near, c):
         b.add(p.moved(flat, (-r, y, z)))

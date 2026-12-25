@@ -537,7 +537,7 @@ class Layout:
         for k, (x, steered, driven, twin, _lift) in enumerate(self.xs):
             names = {0: ("wheel_fl", "wheel_fr"), 1: ("wheel_rl", "wheel_rr")}.get(k, (f"wheel_l{k + 1}", f"wheel_r{k + 1}"))
             w, y, two = self.wheel_at(k)
-            out.append(Axle(x, y - (w / 2 + .015 if two else 0), r, 2 * w + .03 if two else w, {"L": names[0], "R": names[1]}, steered=steered, driven=driven, twin=two))
+            out.append(Axle(x, y - (w / 2 + .015 if two else 0), r, 2 * w + .03 if two else w, {"L": names[0], "R": names[1]}, steered=steered, driven=driven, twin=two, up=self.wheel_z(k)))
         return out
 
     def wheel_z(self, k: int) -> float:
@@ -575,7 +575,7 @@ class Layout:
                            partner=round((self.xs[pair][0] - x) / 2, 4) if pair is not None else 0.0, lifts=lifts, pusher=not lead and not driven and k < drives[0])
             if driven and not lead:
                 shafts = round(x - .315, 3)
-            out.append(P(shape["axle"], values(shape["axle"], {}, f), (x, 0.0, 0.0), kind="axle"))
+            out.append(P(shape["axle"], values(shape["axle"], {}, f), (x, 0.0, 0.0), kind="axle", prefix=f"axle{k + 1}."))
             a = self.axle_list()[k]
             fw = {**f, "steered": lead, "driven": driven and not lead, "tyre_r": r}
             v = values(shape["wheel"], {}, fw)

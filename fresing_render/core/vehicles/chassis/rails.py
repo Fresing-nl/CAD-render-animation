@@ -172,12 +172,12 @@ def tanks(b):
     L, r = .72, .108
     for s in (1, -1):
         p = [(0, 0), (r * .55, .006), (r * .88, .030), (r, .062), (r, L - .062), (r * .88, L - .030), (r * .55, L - .006), (0, L)]
-        b.add(S.turned("AIR TANK", "chassis", p, (a, s * .235, -.385), (a - 1, s * .235, -.385), 20 if b.v.close else 10))
+        b.add(S.turned("AIR TANK", "chassis", p, (a, s * .178, -.385), (a - 1, s * .178, -.385), 20 if b.v.close else 10))
         if b.v.close:
             for q in (.17, L - .17):
-                b.add(S.turned("AIR TANK STRAP", "steel", [(r, 0), (r + .004, 0), (r + .004, .028), (r, .028)], (a - q, s * .235, -.385), (a - q - 1, s * .235, -.385), 20),
-                      rbox("AIR TANK HANGER", "chassis", (.05, .045, .20), (a - q - .014, s * .36, -.33), .005, 1))
-            b.add(S.turned("DRAIN VALVE", "steel", [(0, 0), (.010, 0), (.010, .02), (.018, .022), (.018, .028), (0, .028)], (a - L / 2, s * .235, -.49), (a - L / 2, s * .235, -1), 8))
+                b.add(S.turned("AIR TANK STRAP", "steel", [(r, 0), (r + .004, 0), (r + .004, .028), (r, .028)], (a - q, s * .178, -.385), (a - q - 1, s * .178, -.385), 20),
+                      rbox("AIR TANK HANGER", "chassis", (.05, .105, .020), (a - q - .014, s * .335, -.285), .005, 1))
+            b.add(S.turned("DRAIN VALVE", "steel", [(0, 0), (.010, 0), (.010, .02), (.018, .022), (.018, .028), (0, .028)], (a - L / 2, s * .178, -.49), (a - L / 2, s * .178, -1), 8))
 
 
 def cab_feet(b):

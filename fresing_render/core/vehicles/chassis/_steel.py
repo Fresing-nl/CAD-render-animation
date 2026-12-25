@@ -266,7 +266,7 @@ def shaft(p0, p1, r=.055, n=16, close=True, node="body") -> list:
     L, out = drawn(p1 - p0), []
     out.append(turned("PROPSHAFT", "chassis", [(0, .10), (r * .62, .10), (r * .75, .13), (r, .17), (r, L - .30), (r * .82, L - .27), (r * .70, L - .25), (r * .70, L - .15), (r * .62, L - .10), (0, L - .10)], p0, p1, n, 30, node))
     if not close:
-        return out + [turned("PROPSHAFT JOINT", "castiron", [(0, 0), (.075, 0), (.075, .02), (.045, .05), (.045, .11), (0, .11)], a, b, 12, 30, node) for a, b in ((p0, p1), (p1, p0))]
+        return out + [turned("PROPSHAFT JOINT", "castiron", [(0, 0), (.075, 0), (.075, .02), (.045, .05), (.045, .11)], a, b, 8, 30, node) for a, b in ((p0, p1), (p1, p0))]
     for a, b in ((p0, p1), (p1, p0)):
         d = (b - a) / L
         R = turn_to(d)

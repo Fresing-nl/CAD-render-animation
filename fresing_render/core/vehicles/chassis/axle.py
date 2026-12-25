@@ -69,7 +69,7 @@ def front_beam(b, v, z, y):
 def housing(b, v, z, y, off=0.0):
     """A driven axle's housing: a cast body round the crown wheel, arms that get slimmer, the nose the propeller shaft goes into, the cover behind."""
     c = b.v.close
-    n = 24 if c else 12 if b.near else 6
+    n = 24 if c else 8
     end = y if v.steered else (.60 if v.twin else v.track - .22)
     st = [(-end, .070, .070, 2.4), (-end + .06, .072, .075, 2.8), (-.46, .078, .085, 3.4), (-.30, .086, .105, 3.4), (-.20, .115, .165, 2.8), (-.12, .140, .215, 2.4), (-.05, .150, .235, 2.2), (.05, .150, .235, 2.2)]
     st = [*st, *[(-q[0], *q[1:]) for q in st[:-2][::-1]]]
@@ -159,7 +159,7 @@ def air(b, v, z, front):
             b.add(S.bracket("SPRING BEAM", "castiron", rounded(o, .025, 2 if c else 1), *sorted((s * (y - .040), s * (y + .040))), node="beam", bevel=.004 if c else 0))
             for d in (BAG, -BAG):
                 if b.near:
-                    b.add(revolve("AIR SPRING SEAT", "castiron", [(0, .006), (.085, .006), (.095, 0), (.095, -.030), (0, -.034)], 16 if c else 8, "z", 32, "beam").moved(t=(d, s * y, seat)))
+                    b.add(revolve("AIR SPRING SEAT", "castiron", [(0, .006), (.085, .006), (.095, 0), (.095, -.030), (0, -.034)] if c else [(.09, .006), (.09, -.034)], 16 if c else 8, "z", 32, "beam").moved(t=(d, s * y, seat)))
                 b.add(*S.bellows(seat + .006, under - .012, (d, s * y), .135, 22 if c else 10 if b.near else 6, c, "beam"))
                 if c:                                                 # the plate under the rail the bellow is bolted to
                     b.add(rbox("AIR SPRING BRACKET", "chassis", (.20, .19, .012), (d, s * (y - .01), under - .006), .003, 1), S.bracket("AIR SPRING BRACKET", "chassis", [(d - .09, under), (d + .09, under), (d + .06, under + .12), (d - .06, under + .12)], *sorted((s * WIDE, s * (WIDE + .010)))),

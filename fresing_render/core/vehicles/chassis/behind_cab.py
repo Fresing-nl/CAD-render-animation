@@ -82,7 +82,7 @@ def intake(v):
         b.add(*[rbox("AIR INTAKE SLAT", "black", (.165, .022, .006), (0, 0, 0), .002, 1).moved([[1, 0, 0], [0, .8, .6], [0, -.6, .8]], (-.135, y + .209, z)) for z in np.linspace(h * .96, h * 1.13, 9)],
               *[rbox("INTAKE RIB", "black", (.194, .284, .010), (-.135, y, z), .012, 1) for z in np.linspace(.16, h * .40, 4)], S.turned("DUST VALVE", "rubber", [(.022, 0), (.016, .05), (0, .052)], (-.135, y, .05), (-.135, y, -9), 10),
               *[rbox("INTAKE HOLDER", "chassis", (.05, .20, .03), (-.035, y - .16, z), .004, 1) for z in (h * .20, h * .70)])
-    b.add(S.hose("INTAKE HOSE", "rubber", [(-.135, y - .06, .10), (-.12, .62, .06), (-.06, .46, .04), (.10, .36, .02)], .075, 16 if c else 8, 3 if c else 1))
+    b.add(S.hose("INTAKE HOSE", "rubber", [(-.135, y - .06, .10), (-.12, .62, .06), (-.10, .44, .03), (-.05, .30, .00)], .075, 16 if c else 8, 3 if c else 1))
     return b.done()
 
 
