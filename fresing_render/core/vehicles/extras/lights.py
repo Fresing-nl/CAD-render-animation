@@ -413,11 +413,11 @@ FLAT = Field("shape", "Lamps' shape", (Option("led", "LED, flat", 5), Option("sq
 HALF = lambda v: ((-min(v.half * .94, .97), min(v.half * .94, .97), -.10, .06),)                    # noqa: E731
 MODULES = (
     Thing("light_bar", "Light bar", light_bar, version=2, weight=2, where="roof", mount="roof_front", asks=("half", "bend"), fields=BAR, high=lambda v: RISE[v.rise] + .25, area=HALF, mass=.015,
-          show=lambda v: MAIN if (v.lamps or 4) > 2 else "", types=(*LONG, *OLD, *WORK), uses=("curtain", "cold", "container", "animals", "steel", "wood")),
+          show=lambda v: MAIN if (v.lamps or 4) > 2 else "", types=(*LONG, *OLD, *WORK), uses=("curtain", "cold", "container", "animals", "steel", "timber")),
     Thing("led_bar", "LED bar over the screen", led_bar, weight=2, where="roof", mount="roof_front", asks=("half", "bend"), fields=(Field("width", "Width", (Option("middle", "Middle", 4), Option("short", "Short", 2), Option("wide", "Wide", 2))),), high=lambda v: .13,
           area=lambda v: ((-.80, .80, -.09, .11),), types=(*LONG, "electric", "site"), uses=("curtain", "cold", "steel", "sand")),
     Thing("roof_markers", "Marker lamps along the roof", roof_markers, weight=2, where="roof", mount="roof_front", asks=("half", "bend"), fields=(Number("lamps", "Lamps", 2, 9, 1, ""), COLOUR, Field("shape", "Lamps' shape", (Option("low", "Flat", 3), Option("bullet", "Chrome torpedo", 1)))),
-          high=lambda v: .08, area=lambda v: ((-v.half * .96, v.half * .96, .07, .13),), show=lambda v: AMBER if v.colour == "amber" else MANY if (v.lamps or 5) > 4 else "", types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "heavy")),
+          high=lambda v: .08, area=lambda v: ((-v.half * .96, v.half * .96, .06, .12),), show=lambda v: AMBER if v.colour == "amber" else MANY if (v.lamps or 5) > 4 else "", types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "heavy")),
     Thing("beacons", "Beacons", beacon, version=2, weight=2, where="roof", mount="roof_rear", asks=("half", "bend"), fields=(Field("shape", "Shape", (Option("low", "LED, low", 5), Option("tall", "Turning, tall", 4), Option("stem", "On a stem", 1))), Field("number", "How many", (Option("two", "Two", 5), Option("one", "One, on the left", 1)))),
           gives=("beacon",), high=lambda v: .33 if v.shape == "stem" else .17, area=lambda v: ((-min(.94, v.half), -min(.74, v.half - .2), -.10, .10), (min(.74, v.half - .2), min(.94, v.half), -.10, .10)), types=(*WORK, *TOWN, "long_square"), uses=(*BUILD, *DUTY, *SLOW)),
     Thing("amber_bar", "Long amber bar", amber_bar, weight=1, where="roof", mount="roof_rear", asks=("half", "bend"), fields=(Field("width", "Width", (Option("middle", "1.20 m", 3), Option("wide", "1.80 m", 2))),), gives=("beacon",), high=lambda v: .17,

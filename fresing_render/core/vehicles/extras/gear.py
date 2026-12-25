@@ -166,17 +166,17 @@ def cones(v):
     b.boxes.append(((.36, .36, .5 + .045 * k), (x, y, z + .25)))
     for i in range(k):
         q = z + .045 * i
-        b.add(plate("CONE FOOT", "orange_plate", [(x + a, y + e) for a, e in rounded([(-.18, -.18), (.18, -.18), (.18, .18), (-.18, .18)], .045, v.pick(4, 1, 1))], K.TOP, q, q + .022, .005 if c else 0))
+        b.add(plate("CONE FOOT", "orange_plate", [(x + a, y + e) for a, e in rounded([(-.158, -.158), (.158, -.158), (.158, .158), (-.158, .158)], .045, v.pick(4, 1, 1))], K.TOP, q, q + .022, .005 if c else 0))
         top = i == k - 1
         for m, z0, z1 in ((("orange_plate", .02, .50),) if not top else (("orange_plate", .02, .17), ("plate_white", .17, .26), ("orange_plate", .26, .34), ("plate_white", .34, .42), ("orange_plate", .42, .50))):
             r = lambda h: .130 - .100 * h / .50                        # noqa: E731
             if top or c:
                 b.add(S.turned("CONE", m, [(r(z0), z0), (r(z1 if top else .10), z1 if top else .10), *([(r(.50) - .012, .502), (r(.5) - .012, .47)] if z1 == .50 and top else [])], (x, y, q), (x, y, q + 9), n))
-    b.add(rbox("CONE HOLDER", "chassis", (.40, .40, .008), (x, y, z - .006), .003, v.pick(1, 0, 0)), *[rbox("BOX ARM", "chassis", (.045, .50, .045), (x + q, y - .36, z - .03), .004, v.pick(1, 0, 0)) for q in (-.12, .12)], rbox("CONE HOLDER", "chassis", (.40, .008, .07), (x, y + .199, z + .025), .002, v.pick(1, 0, 0)),
+    b.add(rbox("CONE HOLDER", "chassis", (.35, .35, .008), (x, y, z - .006), .003, v.pick(1, 0, 0)), *[rbox("BOX ARM", "chassis", (.045, .50, .045), (x + q, y - .36, z - .03), .004, v.pick(1, 0, 0)) for q in (-.12, .12)], rbox("CONE HOLDER", "chassis", (.35, .008, .07), (x, y + .174, z + .025), .002, v.pick(1, 0, 0)),
           rbox("BOX ARM", "chassis", (.045, .010, .50), (x, .455, z + .22), .003, v.pick(1, 0, 0)))
     if c:
         h = z + .045 * (k - 1) + .42
-        b.add(tube("CONE STRAP", "rubber", [(x, y - .195, z), (x, y - .10, h - .05), (x, y, h + .095), (x, y + .10, h - .05), (x, y + .195, z)], .006, 6))
+        b.add(tube("CONE STRAP", "rubber", [(x, y - .170, z), (x, y - .10, h - .05), (x, y, h + .095), (x, y + .10, h - .05), (x, y + .170, z)], .006, 6))
     return b.done()
 
 
@@ -203,9 +203,9 @@ def water_can(v):
 
 MODULES = (
     Thing("deck", "Chequer-plate deck with a ladder", deck, weight=2, where="behind", asks=("frame_z",), fields=(Number("width", "Width", .40, 1.0, .1),), room=lambda v: (v.width or .60) + .04, high=lambda v: 1.03, mass=.04, types=(*LONG, *OLD), uses=("container", "curtain", "cold", "steel")),
-    Thing("ladder", "Ladder beside the door", cab_ladder, version=2, weight=1, where="door", mount="door", asks=("half", "deep"), area=lambda v: ((-min(.15, v.half), min(.15, v.half), -v.deep, v.deep),), show="", types=(*WORK, *LONG, *OLD), uses=(*BUILD, "heavy", "wood")),
-    Thing("broom_shovel", "Broom, shovel and crowbar", broom_shovel, weight=2, room=lambda v: 1.48, mass=.02, types=(*WORK, *OLD, "town", "long_square"), uses=(*BUILD, *DUTY, "animals", "powder", "wood")),
+    Thing("ladder", "Ladder beside the door", cab_ladder, version=2, weight=1, where="door", mount="door", asks=("half", "deep"), area=lambda v: ((-min(.15, v.half), min(.15, v.half), -v.deep, v.deep),), show="", types=(*WORK, *LONG, *OLD), uses=(*BUILD, "heavy", "timber")),
+    Thing("broom_shovel", "Broom, shovel and crowbar", broom_shovel, weight=2, room=lambda v: 1.48, mass=.02, types=(*WORK, *OLD, "town", "long_square"), uses=(*BUILD, *DUTY, "animals", "powder", "timber")),
     Thing("extinguisher", "Fire extinguisher", extinguisher, weight=2, room=lambda v: .36, most=2, fields=(Field("box", "Holder", (Option("box", "In a red box", 4), Option("open", "In the open", 2))),), mass=.02, types=(), uses=("fuel", "container", *BUILD, "heavy")),
     Thing("cones", "Traffic cones", cones, weight=1.5, room=lambda v: .44, fields=(Number("number", "How many", 2, 5, 1, ""),), mass=.02, types=(*WORK, *TOWN), uses=(*DUTY, "heavy", "builder", "parcels")),
-    Thing("water_can", "Water can with a tap", water_can, weight=1.5, room=lambda v: .56, mass=.04, types=(), uses=("animals", "wood", *BUILD, "curtain", "cold")),
+    Thing("water_can", "Water can with a tap", water_can, weight=1.5, room=lambda v: .56, mass=.04, types=(), uses=("animals", "timber", *BUILD, "curtain", "cold")),
 )

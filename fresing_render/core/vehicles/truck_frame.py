@@ -53,7 +53,7 @@ class Seam:
     mounts: dict = field(default_factory=dict)      # MOUNTS -> Mount
 
     def mount(self, name: str) -> Optional[Mount]:
-        """The place ``name`` on this cab: what it says itself, or what follows from its others (``front``, ``screen``, ``step``)."""
+        """The place ``name`` on this cab: what it says itself, or what follows from its others (``front``, ``screen``, ``back``, ``step``)."""
         got = self.mounts.get(name)
         if got is None and name == "front" and "bumper" in self.mounts and "grille" in self.mounts:
             a, b = self.mounts["bumper"], self.mounts["grille"]
@@ -62,6 +62,8 @@ class Seam:
         if got is None and name == "screen" and "roof_front" in self.mounts:
             a = self.mounts["roof_front"]
             got = Mount((a.at[0] + a.deep + .06, 0.0, a.at[2] - .16), (1.0, 0.0, 0.0), a.half, .08)
+        if got is None and name == "back":
+            got = Mount((self.back, 0.0, self.roof - .40), (-1.0, 0.0, 0.0), self.width / 2 - .25, .30)
         if got is None and name == "step":
             got = Mount((.62, self.width / 2 - .01, self.frame - .12), (0.0, 1.0, 0.0), .30, .12)
         return got

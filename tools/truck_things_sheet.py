@@ -164,12 +164,15 @@ class Set:
     def __init__(self, samples=16, dusk=False, grey=False, exposure=None):
         import cab_sheet as C
         self.C, self.dusk, self.is_grey, self.kept, self.there = C, dusk, grey, {}, []
+        if hasattr(bpy.types.Scene, "fresing"):                       # a second scene in this program
+            import fresing_render
+            fresing_render.unregister()
         self.scene = C.ready(samples)
         self.cam, self.sun = C.stage(self.scene, dusk, .42 if grey else 1.0)
         C.grey(self.scene, grey)
         adapt()
 
-    def truck(self, design="long_round", level="close", state=None, colour="", at=(0, 0, 0), keep=False, **choices):
+    def truck(self, design="long_round", level="close", state=None, colour="", at=(0, 0, 0), keep=False, on=(), **choices):
         from fresing_render.core import vehicles as V
         from fresing_render.core.vehicles import modular, truck_frame as F, bake
         from fresing_render.blender import vehicles as B, lamps as L
@@ -187,7 +190,7 @@ class Set:
         for text in V.problems(sp):
             said.append(text)
         for p in lay.pieces():
-            k = (p.key, level, tuple(p.turn), state)
+            k = (p.key, level, tuple(p.turn), state, tuple(on))
             n = seen[k] = seen.get(k, -1) + 1
             have = self.kept.setdefault(k, [])
             if n >= len(have):
@@ -202,6 +205,8 @@ class Set:
                 ob["fr_far"] = 0
                 if not self.is_grey and m.lamps:
                     L.add(self.scene, ob, state, lights=self.dusk)
+                    for q in on:
+                        L.set_function(ob, q, 1.0)
                 have.append(ob)
             ob = have[n]
             for w in [ob, *ob.children_recursive]:

@@ -233,7 +233,7 @@ def warning_plates(v):
     W, H = .565, .132
     P = [rbox("HEAVY PLATE", "yellow_hose", (.0025, W, H), (0, 0, 0), .0008, v.pick(1, 0, 0))]
     if v.near:
-        P += stripes("HEAVY PLATE STRIPE", "lens_red", W - .006, H - .006, .0012, .0008, .070)
+        P += stripes("HEAVY PLATE STRIPE", "lens_red", W - .006, H - .006, .0012, .0008, .100)
         P += [rbox("HEAVY PLATE RAIL", "steel", (.018, W * .9, .030), (-.011, 0, 0), .002, v.pick(1, 0, 0)), rbox("HEAVY PLATE ARM", "chassis", (.09, .04, .03), (-.05, -.20, 0), .002, v.pick(1, 0, 0))]
     if v.close:
         P.append(S.bolts("HEAVY PLATE RIVET", "alu", [(.0012, y, z) for y in (-.265, 0, .265) for z in (-.045, .045)], (1, 0, 0), .006, .002))
@@ -248,13 +248,13 @@ FUEL = ("fuel",)
 MODULES = (
     Thing("name_board", "Name board", name_board, weight=1.5, where="roof", mount="roof_front", asks=("half", "bend"), fields=(NAME, Field("light", "Board", (Option("lit", "Lit", 4), Option("plain", "Plain", 2), Option("letters", "Bright letters", 2)))), high=lambda v: .31,
           area=lambda v: ((-.80, .80, -.10, .09),), show=lambda v: BOARD if v.light == "lit" else "", types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "steel")),
-    Thing("wide_roof", "“Wide load” board on the roof", wide_board("roof"), weight=.6, where="roof", mount="roof_front", asks=("bend",), fields=(WORDS,), gives=("marks",), high=lambda v: .48 if v.text == "convoi" else .40, area=lambda v: ((-.72, .72, -.12, .08),), show=CARRIED, types=(*LONG, "site"), uses=("heavy", "blades", "house")),
-    Thing("wide_front", "“Wide load” board at the front", wide_board("front"), weight=.6, where="front", mount="grille", fields=(WORDS,), gives=("marks",), room=lambda v: .07, area=lambda v: ((-.67, .67, -.21, .21),), show=CARRIED, types=(*LONG, "site"), uses=("heavy", "blades", "house")),
+    Thing("wide_roof", "“Wide load” board on the roof", wide_board("roof"), weight=.6, where="roof", mount="roof_front", asks=("bend",), fields=(WORDS,), gives=("marks",), high=lambda v: .48 if v.text == "convoi" else .40, area=lambda v: ((-.72, .72, -.12, .08),), show=CARRIED, types=(*LONG, "site"), uses=("heavy", "wind_parts", "cable")),
+    Thing("wide_front", "“Wide load” board at the front", wide_board("front"), weight=.6, where="front", mount="grille", fields=(WORDS,), gives=("marks",), room=lambda v: .07, area=lambda v: ((-.67, .67, -.21, .21),), show=CARRIED, types=(*LONG, "site"), uses=("heavy", "wind_parts", "cable")),
     Thing("boards_front", "Marker boards", marker_boards, version=2, weight=.6, where="front", mount="grille", gives=("marks",), asks=("half", "bend"), area=lambda v: ((-v.half, -v.half + .44, -.22, .22), (v.half - .44, v.half, -.22, .22)), room=lambda v: .11, show=CARRIED, types=(*LONG, "site"), uses=SLOW),
     Thing("orange_front", "Orange plate at the front", orange("front"), weight=.6, where="front", mount="bumper", asks=("bend",), fields=(ORANGE,), room=lambda v: .08, area=lambda v: ((-.59, -.17, -.17, .17),), types=(*LONG, *TOWN, "site"), uses=FUEL),
     Thing("corner_flags", "Flags on the bumper's corners", corner_flags, weight=.4, where="front", mount="front", asks=("half", "bend"), fields=(Field("colour", "Colour", (Option("red", "Red", 2), Option("orange", "Orange", 1))),), layer=1, area=lambda v: ((-v.half, -v.half + .40, -.16, .56), (v.half - .40, v.half, -.16, .56)), show=CARRIED, types=(*LONG, "site"), uses=SLOW),
     Thing("mud_flaps", "Wide mud flaps", mud_flaps, weight=1.5, where="along", asks=("axles_x", "tyre_r", "frame_z"), fields=(Field("print", "Print", (Option("plain", "Plain", 4), Option("weight", "Bright weight", 2), Option("stripe", "Red and white stripes", 1), Option("name", "Name", 2))),), slots=("flaps",), types=(*LONG, *OLD), uses=("curtain", "cold", "animals", "steel")),
     Thing("orange_rear", "Orange plate at the rear", orange("rear"), weight=.6, where="rear", fields=(ORANGE,), slots=("orange", "boards"), room=lambda v: .08, types=(*LONG, *TOWN, "site"), uses=FUEL),
     Thing("heavy_plates", "Red and yellow plates", warning_plates, weight=1.5, where="rear", slots=("plates",), room=lambda v: .06, types=(), uses=(*BUILD, *DUTY)),
-    Thing("wide_rear", "“Wide load” board at the rear", wide_board("rear"), weight=.6, where="rear", fields=(WORDS,), slots=("boards",), gives=("marks",), room=lambda v: .06, show=CARRIED, types=(*LONG, "site"), uses=("heavy", "blades", "house")),
+    Thing("wide_rear", "“Wide load” board at the rear", wide_board("rear"), weight=.6, where="rear", fields=(WORDS,), slots=("boards",), gives=("marks",), room=lambda v: .06, show=CARRIED, types=(*LONG, "site"), uses=("heavy", "wind_parts", "cable")),
 )

@@ -32,7 +32,7 @@ LONG, TOWN, WORK, OLD = ("long_round", "long_square"), ("town", "electric"), ("s
 FAR = ("curtain", "cold", "container", "steel", "powder", "animals", "fuel", "cars")
 BUILD = ("builder", "sand", "skips", "concrete", "steel", "roadworks")
 DUTY = ("roadworks", "recovery", "council", "refuse", "gritting")
-SLOW = ("heavy", "blades", "house", "machines")
+SLOW = ("heavy", "wind_parts", "cable", "machines")
 
 
 # ---- turning
