@@ -20,7 +20,7 @@ import numpy as np
 
 from . import cabs as _cabs
 from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Part, Skin, auto_smooth, bar, both, box_cage, circle, cross, cutter, loops, m3, part, plate, prism, rbox, rect, rect_sd,
-                  revolve, rounded, smoothstep, solid, tris, tube, vertex_normals, weld)
+                  revolve, rounded, smooth, smoothstep, solid, tris, tube, vertex_normals, weld)
 from .parts import (Lamp, both_sides, bowl, dress, fr_badge, front_line, inset_loop, lamp_box, lamp_over, light_bar, linings, number_plate, on_line, opened, resample, round_lamp,
                     seat, side_line, split_doors, steering, tagged)
 
@@ -107,6 +107,7 @@ class Body:
     crown: float = .05                      # how far the roof falls towards 1 m from the middle
     rows: tuple = ()                        # heights at which the surface needs points of its own (a step, a shelf)
     core: float = .42                       # how far inside the front the rounding starts
+    block: bool = False                     # a piece of its own before the cab (``piece``)
 
     def __post_init__(self):
         self._f, self._r, self._h, self._t, self._b, self._c, self._k = (curve(t) for t in (self.front, self.roof, self.half, self.tuck, self.bow, self.corner, self.back))
@@ -148,7 +149,9 @@ class Body:
     def cage(self, step=.085, fan=5):
         """A fine cage: points laid on the surface from inside, denser round the edges -> (points, quads)."""
         m = min(.30, .3 * (self.top - self.low))                                   # how far the core stays inside: less in a low piece
-        lo, mid = self.low + min(.10, m), min(2.62, self.top - 2 * m)
+        if self.block:                                                             # as far from every face, so that the dense rows meet the edges
+            m = min(.15, m)
+        lo, mid = self.low + (m if self.block else min(.10, m)), min(2.62, self.top - 2 * m)
         rows = [q for q in self.rows if lo < q < mid]
         fixed = np.unique(np.round(np.concatenate([np.arange(lo, mid - .3 * step, step), [mid], rows]), 4))
         for r in rows:                                                     # nothing of the even rows close to one asked for
@@ -159,6 +162,8 @@ class Body:
         depth = self.nose - self.rear
         xs = np.linspace(0, 1, max(9, int(depth / step / 1.1)))
         t = np.tan(np.linspace(0, math.pi / 4, fan + 1))[1:]
+        if self.block:                                                             # closer together at a tight edge
+            t = 1 - (1 - t) ** 1.7
 
         def axis(n):                                                              # place inside the core, and how far outside it
             return np.concatenate([np.zeros(fan), np.arange(n), np.full(fan, n - 1)]).astype(int), np.concatenate([-t[::-1], np.zeros(n), t])
@@ -168,11 +173,11 @@ class Body:
         i, j, k = G.T
         wz = np.concatenate([np.zeros(len(fixed)), up])[iz[k]]
         z = np.concatenate([fixed, np.full(len(up), mid)])[iz[k]]
-        hw = self.wide * min(b for _a, b in self.tuck) - .30
+        hw = self.wide * min(b for _a, b in self.tuck) - (m if self.block else .30)
         y = ys[iy[j]] * hw
         x = np.zeros(len(G))
         for _ in range(3):
-            x1 = np.maximum(np.minimum(self._f(z), self._f(min(2.25, mid))) - min(self.core, .45 * depth), self.rear + min(.30, .25 * depth) + .04)
+            x1 = np.maximum(np.minimum(self._f(z), self._f(min(2.25, mid))) - (m + self._b(z) * y * y if self.block else min(self.core, .45 * depth)), self.rear + min(.30, .25 * depth) + .04)
             x = (self.rear + min(.30, .25 * depth)) + (x1 - self.rear - min(.30, .25 * depth)) * xs[ix[i]]
             z = np.where(wz > 0, mid + (np.minimum(self._r(x), self._r(x1)) - m - mid) * wz, z)
         C = np.stack([x, y, z], 1)
@@ -193,10 +198,33 @@ class Body:
         """A piece that stands before this body: its own block from ``low`` to ``top`` and back to ``back``, ``out`` further forward and ``wide`` wider on each
         side (its ``front`` may be another curve), its edges rounded by ``rt`` above and ``rl`` below."""
         return Body([(z, x + out) for z, x in (front or self.front)], [(back - .1, top), (self.nose + .2, top)], [(x, w + wide) for x, w in self.half], self.tuck, self.bow,
-                    [(z, c + corner) for z, c in self.corner], [(low, back), (top, back)], low, rt, .02, rl, 0.0, tuple(rows), core)
+                    [(z, c + corner) for z, c in self.corner], [(low, back), (top, back)], low, rt, .02, rl, 0.0, tuple(rows), core, True)
 
 
 # --------------------------------------------------------------------------------------------- a skin and its words
+def onto(body, V, e=1e-4):
+    """Points moved the shortest way onto the body's true surface."""
+    for _ in range(4):
+        g = np.stack([(body.field(V + d) - body.field(V - d)) / (2 * e) for d in np.eye(3) * e], 1)
+        V = V - g * np.clip(body.field(V) / np.maximum((g * g).sum(1), .2), -.03, .03)[:, None]
+    return V
+
+
+def _true(body, height):
+    def h(P):
+        off = -np.clip(body.field(P), -.03, .03)
+        return off if height is None else off + height(P)
+    return h
+
+
+def _outside(V, T, least=-.30):
+    """Without the triangles that look back at the cab."""
+    if not len(T):
+        return V, T
+    n, y = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), np.sign(V[T].mean(1)[:, 1])
+    return weld(V, T[n[:, 0] + .5 * y * n[:, 1] > least * np.linalg.norm(n, axis=1)])
+
+
 def pressing(fields=(), lines=(), bumps=()):
     """What is pressed into the sheet -> (height function, scores). ``fields`` = (x0, z0, x1, z1, corner, depth, soft) on the sides, −: inwards;
     ``lines`` = ([(x, z), …], drop, soft, side) a fold: below the line the sheet lies ``drop`` further in, fading over ``fade`` metres down;
@@ -230,9 +258,16 @@ class Shell:
     """One body as a skin. ``near`` skins are cut from the fine surface, the light one from the cage itself."""
     def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005, light=.5):
         near = cab.near
-        V, F = body.cage(step if near else .16, 5 if near else 2)
-        self.S = Skin(V, F, solid=1 if near else 0, master=2 if near else 1, tol=tol if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
+        V, F = body.cage(step if near else .16, 2 if not near else 7 if body.block else 5)
+        fine = near and body.block
+        if fine:                                                                      # smoothing takes a tight edge away unevenly: once smoothed, then back onto the true shape
+            V, F = smooth(V, F, 1)
+            V = onto(body, V)
+            height = _true(body, height)
+        self.S = Skin(V, F, solid=int(near and not fine), master=2 if near and not fine else 1, tol=(.0003 if fine else tol) if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
                       keep=keep if cab.close else .62 * keep if near else light, lips=near)
+        if body.block:                                                                # a piece before the cab: its back is never seen, and is where the next piece is
+            whole, self.S.surface = self.S.surface, lambda M: _outside(*whole(M))
         self.fixed = fixed                                                            # stays on the frame when the cab moves
         self.S.parts = cab.fixed if fixed else cab.out
         self.cab, self.B, self.out, self.near = cab, body, self.S.parts, near
@@ -272,10 +307,13 @@ class Shell:
         if not self.near:
             return
         C = self.S.coarse(.008)
+        C.__dict__.pop("surface", None)                                              # its own, not the whole skin's
         M = C.solid
         for w in self.holes:
             M = M - w
         V, T = C.surface(M ^ keep(0) if keep else M)
+        if self.B.block:
+            V, T = _outside(V, T)
         N = self.S.normals(V)
         self.out.append(Part("JOINT BACK", mat, V - N * off, T, N))
 
@@ -406,7 +444,7 @@ class Shell:
             n, ys = 2, list(ys)[::3]
         o, B = np.asarray(outline, float)[:, ::-1], self.B
         for y in ys:
-            zs = span(o, y)
+            zs = span(o, y + 1e-4)                                          # (never through a corner of the outline)
             if zs is None:
                 continue
             z = np.linspace(*zs, n)
@@ -438,23 +476,23 @@ class Shell:
         p.V[:, 0] += self.B.front_at(p.V[:, 1], p.V[:, 2]) - back
         self.out += [p, p.mirrored()] if pair else [p]
 
-    def radiator(self, outline, back=.11):
+    def radiator(self, outline, back=.11, top=9.0):
         """What stands behind a grille: a cooler with its fins, dark."""
         o = np.asarray(outline, float)
-        y1, z0, z1 = np.abs(o[:, 0]).max() - .03, o[:, 1].min() + .01, o[:, 1].max() - .01
+        y1, z0, z1 = np.abs(o[:, 0]).max() - .03, o[:, 1].min() + .01, min(o[:, 1].max() - .01, top)
         x = float(self.B.nose_at(y1, (z0 + z1) / 2)) - back
         self.out.append(rbox("COOLER", "dark", (.03, 2 * y1, z1 - z0), (x - .02, 0, (z0 + z1) / 2), .004, 0))
         if self.near:
             self.out += [rbox("COOLER TUBE", "chassis", (.012, 2 * y1 - .02, .007), (x, 0, z), 0, 0) for z in np.arange(z0 + .02, z1 - .01, .026)]
 
     # -- lamps
-    def headlamp(self, name, outline, way=(-1, -.25, 0), depth=.15, modules=(), lines=(), fins=(), deep=.85, bezel="bezel", shrink=.90, tilt=0.0, cover="clear", lift=0.0):
+    def headlamp(self, name, outline, way=(-1, -.25, 0), depth=.15, modules=(), lines=(), fins=(), deep=.85, bezel="bezel", shrink=.90, tilt=0.0, cover="clear", lift=0.0, floor=None):
         """A lamp unit on both sides: a bent clear cover, its housing, and what stands in it.
         ``modules`` = (lamp, kind, y, z, radius, lens?, how far behind the cover); ``lines`` = (lamp, kind, [(y, z) …], radius, behind): rods of
         light; ``fins`` = (z or [(y, z) …], how deep, how thick): blades of the housing between them."""
         cab = self.cab
         self.cut(name + " COVER", self.f2(outline, deep), cover, gap=.006, r=.004, depth=.022, lift=lift)
-        self.sunk(name, outline, "pair", depth, bezel, bezel, way, deep, shrink, tilt, cut=False, lift=lift)
+        self.sunk(name, outline, "pair", depth, bezel, floor or bezel, way, deep, shrink, tilt, cut=False, lift=lift)
         L, lamps = [], []
         for nm, kind, y, z, r, lens, behind in modules:
             P, _n = front_line(self.S, [(y, z)])
@@ -501,9 +539,9 @@ class Shell:
         """A door handle: a bowl pressed into the door with a hand's room in it, a grip across it that stands free of its floor, a lock beside it."""
         o = rounded([(x - w / 2, z - h / 2), (x + w / 2, z - h / 2 + rise), (x + w / 2, z + h / 2 + rise), (x - w / 2, z + h / 2)], .045, 5)
         self.sunk("HANDLE POCKET", o, "side", .056, "body", "body", shrink=.66, gap=.002, r=.006, hole=False)
-        xs = np.linspace(-.56, .56, 9)
+        xs = np.linspace(-.45, .45, 9)
         P, N = side_line(self.S, [(x + w * q, z + .012 + rise * q) for q in xs])
-        lift = .018 - .020 * np.abs(xs / .56) ** 4
+        lift = .002 - .020 * np.abs(xs / .45) ** 4
         L = [bar("DOOR HANDLE", mat, P + N * lift[:, None], [(-.012, -.017), (-.002, -.021), (.008, -.014), (.010, .008), (.002, .021), (-.012, .017)], N)]
         if self.cab.close:
             P, N = side_line(self.S, [(x + w * .40, z - h * .16)])
@@ -526,6 +564,13 @@ class Shell:
         p = bar("ARCH FLARE", mat, P, [(q, sign * v) for q, v in sec], N, angle=28)
         self.out += [p, p.mirrored()]
 
+    def rear_arch(self, x, z, r, a0, a1, y=1.215, wide=.10, thick=.045, mat="black"):
+        """The arch behind the wheel, on the frame: it takes over where the cab's flare ends and runs down to the skirt."""
+        a = np.radians(np.linspace(a0, a1, 14 if self.near else 4))
+        ring = [(x + (r + thick) * math.cos(q), z + (r + thick) * math.sin(q)) for q in a] + [(x + r * math.cos(q), z + r * math.sin(q)) for q in a[::-1]]
+        p = plate("ARCH REAR", mat, np.array(ring[::-1]), SIDE, y - wide, y, .008 if self.near else 0)
+        self.cab.fixed += [p, p.mirrored()]
+
     def wipers(self, z, feet, blade=.66, rise=.09, foot=-.055):
         """Wipers at rest along the lower edge of the screen: a stout bent arm from the shelf, the blade lying on the glass."""
         L = []
@@ -542,7 +587,7 @@ class Shell:
     def steps(self, outline, treads, deep=.26, mat="black", lamp=True):
         """The way in: a deep well in the side, treads of punched plate with a bright nose, a small light over them."""
         o = np.asarray(outline, float)
-        self.sunk("STEP WELL", o, "side", deep, "black", "dark", gap=0, r=.006)
+        self.sunk("STEP WELL", o, "side", deep, "chassis", "black", gap=0, r=.006)
         side = []
         for z in treads:
             got = span(o, z + .012) or (o[:, 0].min(), o[:, 0].max())
@@ -941,11 +986,22 @@ class Cab:
         def fn(u, v):
             y = (1 - 2 * u) * half
             e = np.abs(y / half)
-            foot = B.roof_at(x1 - .42 * e ** 5, y) + .030
+            foot = B.roof_at(x1 - .20 * e ** 5, y) + .030
             q = 1 - (1 - v) ** 1.35
-            return np.stack([x1 - (x1 - x0) * v ** 1.15 * (1 - .10 * e ** 4) - .42 * e ** 5, y * (1 - .06 * v), foot + (top - .10 * e ** 5 - foot) * q], 0)
+            return np.stack([x1 - (x1 - x0) * v ** 1.15 * (1 - .10 * e ** 4) - .20 * e ** 5, y * (1 - .06 * v), foot + (top - .10 * e ** 5 - foot) * q], 0)
         self.out.append(sheet("ROOF DEFLECTOR", mat, fn, 31, 12, .020, self.near))
+
+        def cheek(k):                                                                 # from the shield's end straight back, on the roof below
+            def at(u, v):
+                e = fn(np.full(np.shape(v), 0.0 if k > 0 else 1.0), v)
+                t = u if k < 0 else 1 - u
+                x = e[0] + (x0 - .15 - e[0]) * t
+                foot = B.roof_at(x, half) + .030
+                z1_ = top - .10 - .05 * t
+                return np.stack([x, e[1] - k * .05 * t * v, foot + (z1_ - foot) * (e[2] - e[2].min()) / max(np.ptp(e[2]), 1e-6)], 0)
+            return at
         for k in (1, -1):
+            self.out.append(sheet("ROOF DEFLECTOR", mat, cheek(k), 8, 12, .020, self.near))
             self.out.append(sheet("ROOF DEFLECTOR EDGE", "rubber", lambda u, v, k=k: fn(np.where(k > 0, 0.0, 1.0) + 0 * u, v) + np.stack([-(.03 + .05 * u), 0 * u, 0 * u], 0) if k < 0 else fn(0 * u, v) + np.stack([-(.08 - .05 * u), 0 * u, 0 * u], 0), 3, 12, .012, self.near))
             y = k * half * .62
             self.out += [tube("DEFLECTOR STAY", "chassis", [(x0 + .10, y, float(B.roof_at(x0 + .10, y)) - .01), (x0 + .05, y * .98, top - .06)], .014, 7), tube("DEFLECTOR STAY", "chassis", [(x0 + .10, y, float(B.roof_at(x0 + .10, y)) + .02), (x1 - .30, y, top - .30)], .012, 7)]
@@ -976,7 +1032,7 @@ class Cab:
         self.pair(parts, [Lamp("beacon.L", "beacon", tuple((at + [0, 0, .09]).tolist()), (1.0, 0.0, 0.0), .14, .12)])
 
     # ------------------------------------------------------------------ behind
-    def deflectors(self, s: Shell, z0, z1, long=.46, mat="body", edge=.10, slant=.12, curl=.05, gap=.010, drop=.10):
+    def deflectors(self, s: Shell, z0, z1, long=.46, mat="body", edge=.10, slant=.12, curl=.05, gap=.006, drop=.10):
         """Upright air deflectors behind the cab's corners: a bent panel that goes on where the side ends, with a rubber edge."""
         B = s.B
 
@@ -992,11 +1048,11 @@ class Cab:
         share = 1 - edge / long
         rev = lambda g: (lambda u, v: g(1 - u, v))                                                                      # noqa: E731
         self.pair([sheet("SIDE FAIRING", mat, rev(fn(0, share)), 9, 20, .022, self.near), sheet("FAIRING EDGE", "rubber", rev(fn(share + .012, 1, -.003)), 4, 20, .016, self.near),
-                   sheet("FAIRING SEAL", "rubber", rev(fn(-.16, .04, -.030)), 4, 14, .008, self.near)])                     # the soft strip that shuts the gap to the cab
+                   sheet("FAIRING SEAL", "rubber", rev(fn(-.13, .05, -.011)), 4, 20, .008, self.near)])                     # the soft strip that shuts the gap to the cab
         if self.near:
             for z in np.linspace(z0 + .25, z1 - .25, 3):
                 x0 = float(B.back_at(z))
-                self.pair([tube("FAIRING STAY", "chassis", [(x0 + .01, .80, z), (x0 - long * .55, float(B.side_at(x0, z)) - .05, z)], .012, 6)])
+                self.pair([tube("FAIRING STAY", "chassis", [(x0 + .01, .80, z), (x0 - long * .55, float(B.side_at(x0, z)) - .030, z)], .012, 6)])
 
     def back_fields(self, s: Shell, z0, z1, half=1.02, n=4, gap=.085, lift=.012):
         """Fields stamped outwards into the back wall, as the real sheet has them to keep it stiff. Before the rest of the skin is cut."""
@@ -1029,7 +1085,7 @@ class Cab:
         u, near, F, K = under or s.under, self.near, self.fixed, self.links
         P, y = self.out, rail + .175
         zb = zf - .185                                                                           # the cross member's upper edge
-        F += [rbox("CAB SPRING BEAM", "alu", (.15, 2 * y + .20, .05), (x0, 0, zb - .025), .012, 1)]
+        F += [rbox("CAB SPRING BEAM", "alu", (.15, y + .09 - rail, .05), (x0, k * (y + .11 + rail) / 2, zb - .025), .012, 1) for k in (1, -1)]
         for k in (1, -1):
             F += [rbox("CAB SPRING BRACKET", "chassis", (.17, .014, .24), (x0, k * (rail + .008), zf - .15), .004, 0),
                   prismed("CAB SPRING BRACKET", "castiron", [(rail + .015, zb), (y + .06, zb), (rail + .015, zb + .13)], x0 - .008, x0 + .008, k)]
@@ -1045,14 +1101,15 @@ class Cab:
         # the front: brackets on the rails' ends, the hinge, springs, the bar that keeps it level
         px, _py, pz = self.pivot
         for k in (1, -1):
-            F += [prismed("CAB FRONT BRACKET", "castiron", [(front - .10, zf - .25), (front + .16, zf - .27), (px + .035, pz - .06), (px + .035, pz + .045), (px - .05, pz + .045), (front + .10, zf - .02), (front - .10, zf - .01)], k * rail - .022,
+            F += [prismed("CAB FRONT BRACKET", "castiron", [(front - .10, zf - .25), (front + .16, zf - .27), (px + .035, pz - .06), (px + .035, pz + .045), (px - .035, pz + .040), (px - .060, pz - .035), (front + .10, zf - .03), (front - .10, zf - .01)], k * rail - .022,
                           k * rail + .022, 0, SIDE)]
-            P += [tube("CAB HINGE ARM", "chassis", [(px, k * (rail + .05), pz), (px - .20, k * (rail + .05), pz + .05), (front - .12, k * (rail + .05), u + .16)], .030, 8, spline=3), revolve("CAB HINGE", "steel", [(0, .06), (.034, .06), (.034, -.06), (0, -.06)], 16, "y").moved(t=(px, k * (rail + .03), pz))]
+            P += [tube("CAB HINGE ARM", "chassis", [(px, k * (rail + .065), pz), (px - .20, k * (rail + .065), pz + .05), (front - .12, k * (rail + .065), u + .16)], .030, 8, spline=3), revolve("CAB HINGE", "steel", [(0, .06), (.034, .06), (.034, -.06), (0, -.06)], 16, "y").moved(t=(px, k * (rail + .03), pz))]
             K.append(Link("CAB FRONT SPRING", kind, (front + .02, k * (rail + .11), zf - .16), (front + .02, k * (rail + .11), u + .06), .070 if kind == "bellows" else .058))
-            K.append(Link("CAB FRONT DAMPER", "damper", (front - .10, k * (rail + .10), zf - .17), (front - .13, k * (rail + .10), u + .14), .026))
-            F += [rbox("CAB FRONT SPRING SEAT", "chassis", (.24, .20, .03), (front - .02, k * (rail + .10), zf - .178), .008, 1)]
+            K.append(Link("CAB FRONT DAMPER", "damper", (front - .17, k * (rail + .10), zf - .17), (front - .19, k * (rail + .10), u + .14), .026))
+            F += [rbox("CAB FRONT SPRING SEAT", "chassis", (.32, .20, .03), (front - .06, k * (rail + .10), zf - .178), .008, 1)]
             P += [rbox("CAB FRONT SPRING HEAD", "chassis", (.20, .17, .05), (front - .01, k * (rail + .10), u + .085), .010, 1)]
-        P += [tube("CAB ROLL BAR", "steel", [(front - .10, rail + .10, pz + .02), (px - .015, rail + .08, pz - .075), (px - .01, 0, pz - .08), (px - .015, -rail - .08, pz - .075), (front - .10, -rail - .10, pz + .02)], .019, 8, spline=5)]
+        F += [rbox("ENGINE SHIELD", "dark", (.012, w, .34), (px - .13, y, u - .20), .003, 0) for y, w in ((-.80, .52), (0, .72), (.80, .52))]        # no daylight over the bumper
+        P += [tube("CAB ROLL BAR", "steel", [(px - .10, rail + .065, pz + .020), (px - .10, rail + .040, pz + .058), (px - .10, 0, pz + .068), (px - .10, -rail - .040, pz + .058), (px - .10, -rail - .065, pz + .020)], .017, 8, spline=5)]
         K.append(Link("CAB TILT CYLINDER", "cylinder", (front - .42, -(rail + .07), zf - .20), (front + .02, -(rail + .07), u + .13), .034, "chassis"))
         # hoses and cables: from the frame up to the floor, each with a loop long enough for the tilted cab
         for q, (m, w, dy) in enumerate((("black", .017, .0), ("black", .013, .045), ("dark", .010, .08), ("red_hose", .009, .11), ("yellow_hose", .009, .135))):
@@ -1063,7 +1120,7 @@ class Cab:
             P += [rbox("LOOM CLIP", "chassis", (.03, .20, .03), (x0 - .02, .185, u + .05), .006, 1)]
 
     # ------------------------------------------------------------------ inside
-    def inside(self, s: Shell, floor, sill, dash=.92, seats=(.22, .62), wheel=.66, bunk=False, curtain=False, low=None, split_z=None, seat_z=None, upper=False, shelf=None):
+    def inside(self, s: Shell, floor, sill, dash=.92, seats=(.22, .62), wheel=.66, bunk=False, curtain=False, low=None, split_z=None, seat_z=None, upper=False, shelf=None, up=.0):
         """What one sees through the windows by day: light above the belt line, a dark two-level dashboard, seats, wheel, bunk, curtains, a shelf."""
         S, out, B, near = s.S, self.out, s.B, self.near
         C = S.coarse(.010 if near else .02)
@@ -1088,10 +1145,11 @@ class Cab:
                 N = S.normals(V)
                 out.append(Part("INNER SHELL", mat if near else "dark", V - N * (.040 if near else .075), T[:, ::-1], -N))
         if not near:                                                                # traffic: a dark room behind the panes, nothing in it
-            self.steer = ((wheel, seats[1], sill + .05), (-.58, 0, .81))
+            self.steer = ((wheel, seats[1], sill + up + .05), (-.58, 0, .81))
             return
+        sill += up
         h, rear = B.wide - .10, float(B.back_at(1.6)) + .06
-        sy, seat_z = seats[1], seat_z or sill - .60
+        sy, seat_z = seats[1], seat_z or sill - up - .60
         out += [rbox("FLOOR", "interior", (dash - rear + .05, 2 * h - .14, .04), ((dash + rear) / 2 + .03, 0, floor), .005, 1),
                 rbox("ENGINE TUNNEL", "interior", (dash - rear, .74, .22), ((dash + rear) / 2, 0, floor + .10), .04, 1)]
         ys = np.linspace(-(h - .10), h - .10, 15 if near else 5)
@@ -1167,14 +1225,17 @@ class Cab:
         return CabModel(out, self.fixed, self.links, self.lamps, self.doors, self.steer, s.S, B.rear, under, B.top, float(V[:, 2].max()), float(V[:, 0].max()), float(2 * np.abs(V[:, 1]).max()), self.mounts, list(logo), close=self.near, ties=ties, **more)
 
 
-def shield(low, high, z0, z1, depth, nose, soft=.030):
-    """The middle of the front pressed in between two leaning edges (|y| at z0 and at z1) -> (bump, scores)."""
+def shield(low, high, z0, z1, depth, nose, soft=.030, ends=None, to=9.0):
+    """The middle of the front pressed in between two leaning edges (|y| at z0 and at z1) -> (bump, scores). ``ends`` = where it runs
+    out, below and above: a pressing over a tight edge would fold it;
+    ``to`` = the |y| where it stops."""
+    e0, e1 = ends or (z0, z1)
     def bump(P):
         q = np.clip((P[:, 2] - z0) / (z1 - z0), 0, 1)
         d = low + (high - low) * q - np.abs(P[:, 1])
-        return -depth * smoothstep(d / soft + .5) * np.clip((P[:, 0] - nose + .55) / .05, 0, 1) * smoothstep((P[:, 2] - z0) / .05) * smoothstep((z1 - P[:, 2]) / .05)
+        return -depth * smoothstep(d / soft + .5) * np.clip((P[:, 0] - nose + .55) / .05, 0, 1) * smoothstep((P[:, 2] - e0) / .11) * smoothstep((e1 - P[:, 2]) / .05) * smoothstep((to - np.abs(P[:, 1])) / .022)
     scores = []
-    for k in (-.5, 0, .5):
+    for k in (-.5, -.2, .2, .5):
         a, b = low + k * soft, high + k * soft
         scores.append(cutter([(-a, z0), (a, z0), (b, z1), (-b, z1)], FRONT, nose - .5, nose + .3)(0))
     return bump, scores

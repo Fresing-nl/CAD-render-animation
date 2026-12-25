@@ -122,3 +122,19 @@ def test_the_wheel_has_its_room(kind):
     for p in m.cab + m.fixed:
         q = p.V[(np.abs(p.V[:, 1]) > .87) & (np.abs(p.V[:, 1]) < 1.215)]
         assert not len(q) or np.hypot(q[:, 0], q[:, 2] - c.axle).min() > c.tyre + .03, p.name
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_nothing_of_the_cab_goes_through_the_frames_parts(kind):
+    """On its springs at every end of its travel, and tilted: the large pieces of the cab stay clear of bumper, lamps and steps."""
+    from mathutils.bvhtree import BVHTree
+    m = cab(kind)
+    big, still = ("CAB DOOR", "CAB", "FRONT WALL", "HATCH", "DOOR TRIM", "ARCH FLARE", "CORNER VANE"), ("BUMPER", "HEAD LAMP COVER", "INTAKE FRAME", "STEP", "LOWER LIP", "WHEEL HOUSE", "ARCH REAR")
+    tree = lambda p: BVHTree.FromPolygons(p.V.tolist(), p.T.tolist())
+    there = [(p.name, tree(p)) for p in m.fixed if p.name.startswith(still)]
+    down, up = m.travel["up"]
+    for pose in ({}, {"up": down}, {"up": up}, {"nod": m.travel["nod"]}, {"lean": m.travel["lean"]}, {"tilt": .15, "hatch": 1.0}, {"tilt": .5, "hatch": 1.0}, {"tilt": 1.0, "hatch": 1.0}):
+        for p in m.posed(**pose)[:len(m.cab)]:
+            if p.name in big:
+                t = tree(p)
+                assert not [n for n, b in there if t.overlap(b)], (pose, p.name)

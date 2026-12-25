@@ -95,7 +95,7 @@ SIZES = {
 }
 STEPS = {                                                                          # (the piece, its neighbour, what is known of the real one in mm, how)
     "long_round": [
-        ("Hatch over the bumper", "25 (drawing)", lambda m, r: r.front(0, 1.16) - r.front(0, 1.098, "BUMPER")),
+        ("Hatch over the bumper", "25 (drawing)", lambda m, r: r.front(0, 1.16) - r.front(0, 1.080, "BUMPER")),
         ("Hatch before the band under the screen", "15 – 40 (photograph)", lambda m, r: r.front(0, 1.86, "HATCH") - r.front(0, 1.93, "COWL")),
         ("Upper grille behind the hatch", "40 – 60 (photograph)", lambda m, r: r.front(0, 1.66, "HATCH") - r.front(0, 1.50, "GRILLE")),
         ("Bumper corner before its middle", "15 – 25 (photograph)", lambda m, r: r.front(.80, .62, "BUMPER CORNER") - r.front(.80, .62, "BUMPER") if r.front(.80, .62, "BUMPER") else r.front(.815, .52, "BUMPER CORNER") - r.front(.745, .52, "BUMPER") + .010),

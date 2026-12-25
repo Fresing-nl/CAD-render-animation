@@ -46,7 +46,7 @@ def jobs(kind):
     out = {f"{kind}_{n}": (a.format(**c).split(), s.format(**c), w) for n, a, s, w in SHOTS}
     for s, t in c["sizes"]:
         out[f"{kind}_size_{s}"] = (["--size", s], "corner", t)
-    for lv, cam, lens, t in (("close", "4.4,-2.6,1.6", 35, "Close-up, seen from 4 m"), ("near", "13,-8.5,1.7", 60, "Normal, seen from 15 m"), ("light", "52,-34,1.8", 200, "Traffic, seen from 60 m")):
+    for lv, cam, lens, t in (("close", "4.4,-2.6,1.6", 27, "Close-up, seen from 4 m"), ("near", "13,-8.5,1.7", 60, "Normal, seen from 15 m"), ("light", "52,-34,1.8", 200, "Traffic, seen from 60 m")):
         out[f"{kind}_level_{lv}"] = (["--size", c["main"], "--level", lv, "--cam", f"{cam} .1,0,1.75 {lens} .8"], "", t)
     return out
 
