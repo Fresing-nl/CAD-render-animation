@@ -16,6 +16,7 @@ OMEGA = 0.8
 def atlas(setup=0.2, half=0.4, phase=0.7, n=9):
     """An atlas with nothing but the swash: one group without waves."""
     tiles = np.zeros((4, n, n, 4), np.float32)
+    tiles[1, ..., 0] = 1.0                                  # (fade: well inside the maps)
     tiles[3] = setup, half, math.cos(phase), math.sin(phase)
     return U.Atlas(0.0, 0.0, 10.0, tiles, [(0, [])], [], OMEGA)
 
