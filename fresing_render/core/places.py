@@ -24,6 +24,7 @@ SECTIONS = {
 PLACES = {
     # 2 Structure
     "FRESING_PT_place": ("FRESING_PT_structure", "Place"),
+    "FRESING_PT_parts": ("FRESING_PT_structure", "Parts library"),        # task 0859b
     "FRESING_PT_patterns": ("FRESING_PT_structure", "Patterns"),          # task 0798
     "FRESING_PT_cleanup": ("FRESING_PT_structure", "Clean-up"),
     "FRESING_PT_visibility": ("FRESING_PT_structure", "Visibility sets"),

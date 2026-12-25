@@ -2094,6 +2094,22 @@
    "code": "fda2e2aee7e0feff"
   },
   {
+   "id": "motion.wading",
+   "title": "Into the sea: a machine drives from the beach into the water and digs there",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The invented machine on its tracks drives from the app's beach into the sea: the tracks stay on the ground under water, the sea moves round them, the tool leaves a trench on the sea bed, what came under water is wet, and the line says how deep it gets and how much room is left under the deck; a jump shows what playing shows; the cut-away is put round the machine; rendered small (processor, draft): judge that the water shows no edge round the machine",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_wading",
+   "code": "0e333be1b5d13d81"
+  },
+  {
    "id": "animation.hand_keys",
    "title": "Your own key with I, kept by Build; Show its keys",
    "since": "0.2.385",
@@ -6118,6 +6134,22 @@
    "code": "64723ed13d0a3054"
   },
   {
+   "id": "structure.parts",
+   "title": "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size",
+   "since": "0.2.669",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "structure_parts",
+   "code": "40b0e9bedac12b22"
+  },
+  {
    "id": "scene.moving_water",
    "title": "Water that moves round parts",
    "since": "next",
@@ -7785,6 +7817,7 @@
   "motion_tracks",
   "motion_vehicle_ride",
   "motion_vehicles",
+  "motion_wading",
   "online_allow",
   "outputs_customer",
   "overhead_crane",
@@ -7884,6 +7917,7 @@
   "states_all",
   "steps_together",
   "structure_move",
+  "structure_parts",
   "structure_unlock_popup",
   "there_and_back",
   "toolchange_person",
@@ -8071,6 +8105,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.soil",
+   "motion.wading",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8316,6 +8351,7 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "structure.parts",
    "scene.moving_water"
   ],
   "ci_layout.lines.H": [
@@ -8646,6 +8682,7 @@
     "animation.user_keys",
     "motion.drive_live",
     "motion.soil",
+    "motion.wading",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -8891,6 +8928,7 @@
     "looks.condition",
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
+    "structure.parts",
     "scene.moving_water"
    ],
    "heavy": [
@@ -9055,6 +9093,7 @@
     "tour.vehicle_ride_car",
     "tour.track_sets",
     "tour.vehicle_ride_truck",
+    "tour.into_the_sea",
     "tour.sea_cable",
     "tour.along",
     "tour.lay_line",
@@ -9117,6 +9156,7 @@
     "tour.ground_upright",
     "tour.drive",
     "tour.drive_dots",
+    "tour.parts_library",
     "tour.drive_live",
     "tour.soil",
     "tour.soil_hand",
@@ -9361,6 +9401,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.soil",
+   "motion.wading",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -9606,6 +9647,7 @@
    "looks.condition",
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
+   "structure.parts",
    "scene.moving_water"
   ]
  }

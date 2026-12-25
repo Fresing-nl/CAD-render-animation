@@ -18338,6 +18338,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_parts": {
+   "files": [
+    "blender/ui_parts.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_patterns": {
    "files": [
     "blender/ui_pattern.py"
@@ -19624,6 +19630,13 @@
    ],
    "kind": "choice"
   },
+  "fr_part_": {
+   "files": [
+    "blender/ops_parts.py",
+    "blender/ui_parts.py"
+   ],
+   "kind": "derived"
+  },
   "fr_part_key": {
    "files": [
     "blender/lifting_zones.py",
@@ -19637,6 +19650,19 @@
     "blender/parts.py"
    ],
    "kind": "stamp"
+  },
+  "fr_part_sizes": {
+   "files": [
+    "blender/ui_parts.py"
+   ],
+   "kind": "name"
+  },
+  "fr_part_text": {
+   "files": [
+    "blender/ops_parts.py",
+    "blender/ui_parts.py"
+   ],
+   "kind": "derived"
   },
   "fr_pass_on": {
    "files": [

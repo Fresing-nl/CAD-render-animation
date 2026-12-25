@@ -552,6 +552,8 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -901,6 +903,8 @@
 "motion.review_try",
 "motion.soil",
 "motion.soil_kind",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -932,6 +936,9 @@
 "structure.copy",
 "structure.ground_drag",
 "structure.move",
+"structure.parts",
+"structure.parts_size",
+"structure.parts_turn",
 "structure.paste_across",
 "structure.pattern",
 "structure.place",
@@ -1025,6 +1032,8 @@
 "motion.lead_motions",
 "motion.soil",
 "motion.soil_kind",
+"motion.wading",
+"motion.wading_cut",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -2706,6 +2715,36 @@
 "short": "Pattern"
 },
 {
+"id": "structure.parts",
+"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_use",
+"text": "",
+"prop": "",
+"guide": "parts-library",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Parts library"
+},
+{
 "id": "structure.split_bodies",
 "title": "Split a part of several bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); One part again puts it back",
 "family": "import",
@@ -2734,6 +2773,66 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Split bodies"
+},
+{
+"id": "structure.parts_size",
+"title": "Give a part of the library another size: type it, pull its green arrow or change one number; Make it … anyway for a size that does not exist",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_anyway",
+"text": "",
+"prop": "",
+"guide": "parts-size",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Resize a part"
+},
+{
+"id": "structure.parts_turn",
+"title": "Make it turn – a wheel, gears, a belt or a chain of the parts library gets its joints in one click",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_turn",
+"text": "",
+"prop": "",
+"guide": "parts-turn",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Make it turn"
 },
 {
 "id": "structure.paste_across",
@@ -10195,35 +10294,6 @@
 "short": "Drive step"
 },
 {
-"id": "motion.soil",
-"title": "Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film",
-"family": "motion",
-"panel": "FRESING_PT_soil",
-"fold": "",
-"button": "fresing.soil_tick",
-"text": "",
-"prop": "",
-"guide": "live-ground",
-"tour": [
-"soil",
-"soil_hand"
-],
-"pccheck": [
-"motion.soil"
-],
-"lesson": "",
-"since": "next",
-"changed": "",
-"workspaces": [],
-"manual_estimate": [
-"use",
-3600,
-"model a trench and its heaps by hand for every stage of the digging"
-],
-"headline": true,
-"short": "Live ground"
-},
-{
 "id": "motion.drive_live",
 "title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
 "family": "motion",
@@ -10276,6 +10346,35 @@
 "short": "Drive takes"
 },
 {
+"id": "motion.soil",
+"title": "Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "fresing.soil_tick",
+"text": "",
+"prop": "",
+"guide": "live-ground",
+"tour": [
+"soil",
+"soil_hand"
+],
+"pccheck": [
+"motion.soil"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"model a trench and its heaps by hand for every stage of the digging"
+],
+"headline": true,
+"short": "Live ground"
+},
+{
 "id": "motion.soil_kind",
 "title": "The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
 "family": "motion",
@@ -10298,6 +10397,58 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Kind of soil"
+},
+{
+"id": "motion.wading",
+"title": "Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_deck",
+"text": "",
+"prop": "",
+"guide": "into-the-sea",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"key wet marks, foam and waves round every leg by hand, and measure the water along the way"
+],
+"headline": true,
+"short": "Into the sea"
+},
+{
+"id": "motion.wading_cut",
+"title": "Cut the sea open round a machine: its tracks, its tool and the slot show under water",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.wading_cut",
+"text": "",
+"prop": "",
+"guide": "into-the-sea-cut",
+"tour": [
+"into_the_sea"
+],
+"pccheck": [
+"motion.wading"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Cut the sea open"
 },
 {
 "id": "view.measure",
