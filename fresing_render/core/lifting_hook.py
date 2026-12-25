@@ -22,6 +22,7 @@ to the shackle's pin. ``drop`` is what hangs between the hook point and there.
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
@@ -765,13 +766,14 @@ def _probe(plan: Plan, bar: Bar, end) -> list:
     deep = float(-bar.section[:, 1].min()) if bar.section is not None else 2 * bar.r
     y = np.cross(bar.ax, bar.out)
     n = _unit(y - u * float(y @ u))
-    Ri = _thimble(bar, d) if plan.material == "wire" else None
-    if Ri:                                             # its thimble, the ferrule under it, the rope (task 0825b)
-        top, q = _thimble_top(bar, u, d), GS.eye_line(d, Ri)
+    seat = _thimble_seat(bar, u, d) if plan.material == "wire" else None
+    if seat:                                           # its thimble, the ferrule under it, the rope (task 0825b)
+        (Ri, top), q = seat, GS.eye_line(d, seat[0])
         loop = top + q[:, :1] * n + q[:, 1:] * u
         ax, base = np.cross(n, u), top - u * GS.eye_depth(d, Ri)
         e = GS.WIDE * d - 0.42 * d
-        return [(_dense(loop + ax * e * f), 0.5 * d) for f in (-1.0, 0.0, 1.0)] + \
+        loop = _dense(loop, 0.3 * d)
+        return [(np.vstack([loop - ax * e, loop, loop + ax * e]), 0.5 * d)] + \
             [_line(base, base - u * GS.FERRULE * d, GS.FERRULE_R * d), _line(base, base - u * far, d / 2)]
     if plan.material == "wire":
         base = bar.top - u * max(14.0 * d, deep + 4.0 * half + 2 * d)
@@ -830,7 +832,9 @@ def _dense(P, step: float = 0.004) -> np.ndarray:
 
 
 def _line(a, b, r: float) -> tuple:
-    return _dense(np.array([a, b]), 0.006), r
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    k = max(2, int(math.ceil(float(np.linalg.norm(b - a)) / max(0.006, 0.3 * r))) + 1)
+    return a + (b - a) * np.linspace(0.0, 1.0, k)[:, None], r
 
 
 def _stadium_line(r: Ring) -> np.ndarray:
@@ -1019,17 +1023,34 @@ def _thimble(bar: Bar, d: float) -> float | None:
     return None if bar.section is not None else GS.eye_radius(bar.r, d, CLEAR)
 
 
-def _thimble_top(bar: Bar, pull, d: float) -> np.ndarray:
-    """Where the inside top of a thimble on a rope ``d`` comes on a bar it pulls away from towards ``pull``. Across, its
-    inside is round (radius ``q``): on a bar that runs askew, or that is bent to a bow, it rests beside its middle."""
-    q = (GS.GROOVE + GS.WALL) * d
-    lean = min(0.9, abs(float(bar.ax @ pull)))
-    c, R = math.sqrt(1.0 - lean * lean), max(bar.R, 1.02 * q)
-    if R > 1e3:
-        off = q * (1.0 / c - 1.0)
+_BOW = np.linspace(-1.3, 1.3, 53)[:, None]
+
+
+def _thimble_seat(bar: Bar, pull, d: float) -> tuple | None:
+    """(inside radius, where its inside top comes) of the thimble of a rope ``d`` on a bar it pulls away from towards
+    ``pull``; None: a soft eye. Its inside is a ring of round section (radius ``q``), the bar runs askew through it or is
+    bent to a bow: it lies so far out that no point of the bar's middle line comes nearer to the ring's than the two are
+    thick. (A bigger thimble where it is tight – two legs side by side, straight down in a small link – was tried: it then
+    stands further in the other leg.)"""
+    R0 = _thimble(bar, d)
+    if not R0:
+        return None
+    at, q, r = bar.facing(pull), (GS.GROOVE + GS.WALL) * d, bar.r
+    if bar.R > 1e3:
+        L = bar.top - bar.out * r + bar.ax * np.linspace(-6 * d, 6 * d, 25)[:, None]
     else:
-        off = R * c - q - math.sqrt(max((0.2 * (R - q)) ** 2, (R - q) ** 2 - (R * lean) ** 2))
-    return bar.facing(pull) + pull * (max(off, 0.0) + 0.0005)
+        L = bar.top + bar.out * bar.R + (bar.R + r) * (np.sin(_BOW) * bar.ax - np.cos(_BOW) * bar.out)
+    y = np.cross(bar.ax, bar.out)
+    n = _unit(y - pull * float(y @ pull))
+    Q = L - at
+    x, h, z = Q @ n, Q @ np.cross(n, pull), Q @ pull
+    m = (np.abs(h) < q + r) & (z > -4.0 * d)
+    if not m.any():
+        return R0, at + pull * 0.0005
+    x, z, slim = x[m], z[m], np.sqrt((q + r) ** 2 - h[m] ** 2)
+    g = GS.eye_ring(d, R0) - slim                      # how far from the ring's middle each point may be
+    off = max(0.0, float((z + R0 - np.sqrt(np.maximum(g * g - x * x, 0.0))).max()))
+    return R0, at + pull * (min(off, R0) + 0.0005)
 
 
 def _wire_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
@@ -1037,14 +1058,14 @@ def _wire_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     d = size["d"]
     u = _unit(a.top - b.top)
     room = float(np.linalg.norm(a.top - b.top))
-    need = [GS.eye_depth(d, r) if r else 0.0 for r in (_thimble(a, d), _thimble(b, d))]
+    seats = [_thimble_seat(bar, pull, d) for bar, pull in ((a, u), (b, -u))]
+    need = [GS.eye_depth(d, q[0]) if q else 0.0 for q in seats]
     ends = []
-    for bar, pull in ((a, u), (b, -u)):
+    for bar, pull, seat in ((a, u, seats[0]), (b, -u, seats[1])):
         y = np.cross(bar.ax, bar.out)
         n = _unit(y - pull * float(y @ pull))
-        Ri = _thimble(bar, d)
-        if Ri and room - sum(need) > 2 * (GS.FERRULE_MIN + 1.0) * d:
-            ends.append(dict(at=_thimble_top(bar, pull, d), pull=pull, n=n, Ri=Ri))
+        if seat and room - sum(need) > 2 * (GS.FERRULE_MIN + 1.0) * d:
+            ends.append(dict(at=seat[1], pull=pull, n=n, Ri=seat[0]))
             continue
         half = max(bar.r, float(np.abs(bar.section[:, 0]).max()) if bar.section is not None else 0.0)
         deep = float(-bar.section[:, 1].min()) if bar.section is not None else 2 * bar.r
@@ -1068,8 +1089,9 @@ def coupling_size(bar: Bar, d: float) -> tuple:
     return b, max(ln, 6.0 * d, 2.0 * bar.r + 3.2 * d), wd
 
 
-def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
-    d = size["d"]
+def _chain_ends(a: Bar, b: Bar, d: float) -> tuple:
+    """A chain leg's two coupling links and what lies between: (upper ``Ring``, lower one, the whole links between them,
+    how much longer each coupling link got, the leg's length where it lies)."""
     u = _unit(a.top - b.top)
     p = 3.0 * d
     for how in (coupling_size, connector):             # (a short leg: the shortest links there are)
@@ -1080,20 +1102,36 @@ def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
         n = int(math.floor(left / p + 1e-6))
         if n >= 1:
             break
+    more = max(0.0, (left - n * p) / 2)
+    ra.length += more
+    rb.length += more
+    return ra, rb, n, more, D
+
+
+CLAW_ROOM = GS.CLAW + 12.0         # x d of chain: a shorter leg has no shortening claw
+
+
+def _claw_frame(ra: Ring, rb: Ring, out) -> np.ndarray:
+    """A shortening claw's place on the upper coupling link, its prongs to the side that looks more to ``out``."""
+    z = _unit(ra.bottom - rb.bottom)
+    x = np.cross(ra.side, z)
+    x = _unit(x if float(x @ np.asarray(out, float)) >= 0 else -x)
+    return _mat(x, np.cross(z, x), z, ra.bottom)
+
+
+def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
+    d = size["d"]
+    u = _unit(a.top - b.top)
+    p = 3.0 * d
+    ra, rb, n, more, D = _chain_ends(a, b, d)
     if n < 1:                                          # no room for a chain: one link between the two bars
         ra.length = max(D, ra.width)
         return [("steel", ra.mesh(lv))]
-    more = (left - n * p) / 2
-    ra.length += more
-    rb.length += more
     E = [ra.coupling(lv, 2 * a.r, d, more), rb.coupling(lv, 2 * b.r, d, more)]
     A, B = ra.bottom, rb.bottom
     out, k = size.get("out"), int(round(GS.CLAW))
-    if out is not None and n * p >= (k + 12.0) * d:    # a set's shortening claw takes the place of the first three links
-        z = _unit(A - B)
-        x = np.cross(ra.side, z)
-        x = _unit(x if float(x @ np.asarray(out, float)) >= 0 else -x)
-        E.append(GS.claw(d, lv).moved(_mat(x, np.cross(z, x), z, A)))
+    if out is not None and n * p >= CLAW_ROOM * d:     # a set's shortening claw takes the place of the first three links
+        E.append(GS.claw(d, lv).moved(_claw_frame(ra, rb, out)))
         if lv == NEAR:
             A = A + (B - A) * (k * d / (n * p))
             n -= k // 3
@@ -1138,14 +1176,64 @@ def bands_aside(size: dict, bars, pins) -> list:
     return out
 
 
-def in_a_set(size: dict, pins, i: int) -> dict:
-    """``size`` for the leg ``i`` of a chain set of two legs and more: which way is out (its shortening claw's prongs
-    look there, away from the other legs)."""
-    if len(pins) < 2 or "kind" in size:
-        return size
-    P = np.asarray(pins, float)
-    v = (P[i] - P.mean(0)) * [1.0, 1.0, 0.0]
-    return {**size, "out": v if np.linalg.norm(v) > 1e-6 else np.array([1.0, 0.0, 0.0])}
+# a claw as lines with a thickness, in chain diameters (``gear_slings.claw``'s frame): (points, radius)
+_CLAW = [([(0, 0, -1.4), (0, 0, -9.0)], 0.85), ([(0, -0.35, -4.0), (0, -0.35, -9.0)], 0.85), ([(0, 0.35, -4.0), (0, 0.35, -9.0)], 0.85),
+         ([(0, -1.0, -8.4), (0, -1.0, -10.6)], 0.62), ([(0, 1.0, -8.4), (0, 1.0, -10.6)], 0.62), ([(0, -1.42, -9.55), (0, 1.42, -9.55)], 0.55)] + \
+    [([(-0.1, y, -3.6), (0.85, y, -4.55), (1.6, y, -4.95), (2.35, y, -4.95), (2.9, y, -4.45), (3.1, y, -3.75)], 0.55) for y in (-1.2, 1.2)] + \
+    [([(-0.1, y, -3.6), (1.25, y, -4.8)], 0.6) for y in (-0.5, 0.5)]
+
+
+def _claw_probe(M: np.ndarray, d: float) -> list:
+    return [(_dense(np.asarray(P, float) * d, 0.35 * d) @ M[:3, :3].T + M[:3, 3], r * d) for P, r in _CLAW]
+
+
+def claws(size: dict, bars, lows) -> list:
+    """``size`` per leg of a chain set of two legs and more (``bars``: what each hangs on, ``lows``: its lower end):
+    ``out`` = where its shortening claw's prongs stand – away from the other legs, or to the other side where they would
+    stand in a neighbour's claw or chain. No side is free (legs close side by side): the set has no claws."""
+    d, n = size["d"], len(bars)
+    if n < 2 or n > 8:
+        return [size] * n
+    ends = [_chain_ends(a, b, d) for a, b in zip(bars, lows)]
+    have = [e[2] * 3.0 >= CLAW_ROOM for e in ends]
+    P = np.array([b.top for b in lows], float)
+    away = (P - P.mean(0)) * [1.0, 1.0, 0.0]
+    away[np.linalg.norm(away, axis=1) < 1e-6] = [1.0, 0.0, 0.0]
+    frames = [[_claw_frame(e[0], e[1], v), _claw_frame(e[0], e[1], -v)] for e, v in zip(ends, away)]
+    rest = [[(_stadium_line(e[0]), 0.6 * d), *e[0].lug(2 * a.r, d),
+             (_dense(np.array([e[0].bottom, e[0].bottom + (e[1].bottom - e[0].bottom) * min(1.0, 20.0 / (3.0 * max(e[2], 1)))]),
+                     0.5 * d), 1.68 * d)] for a, e in zip(bars, ends)]
+    lines = {}
+
+    def probe(i, k):
+        if (i, k) not in lines:
+            lines[i, k] = _claw_probe(frames[i][k], d)
+        return lines[i, k]
+    known = {}
+
+    def deep(i, ki, j, kj) -> float:
+        key = (i, ki, j, kj)
+        if key not in known:
+            a = probe(i, ki) if have[i] else rest[i]
+            b = probe(j, kj) if have[j] else rest[j]
+            known[key] = max(_apart(a, b), _apart(a, rest[j]) if have[i] else -1.0, _apart(b, rest[i]) if have[j] else -1.0)
+        return known[key]
+    if any(have):
+        for ks in sorted(itertools.product((0, 1), repeat=n), key=sum):       # (outwards first)
+            if all(deep(i, ks[i], j, ks[j]) < 0.0005 for i in range(n) for j in range(i)):
+                return [{**size, "out": away[i] * (-1.0 if ks[i] else 1.0)} if have[i] else size for i in range(n)]
+    return [size] * n
+
+
+def own_sizes(mats, sizes, bars, lows) -> list:
+    """Each leg's own size in its set: a chain's claws (``claws``), two wide web bands beside each other (``bands_aside``)."""
+    out = list(sizes)
+    for mat, how in (("chain", claws), ("web", lambda q, a, b: bands_aside(q, a, [x.top for x in b]))):
+        idx = [i for i, m in enumerate(mats) if m == mat]
+        if len(idx) > 1:
+            for i, q in zip(idx, how(sizes[idx[0]], [bars[i] for i in idx], [lows[i] for i in idx])):
+                out[i] = {**sizes[i], **{k: q[k] for k in ("out", "aside") if k in q}}
+    return out
 
 
 def tag_on(plan: Plan, text: str, pins) -> list:
@@ -1363,12 +1451,8 @@ def hang_on(hook: Hook, plan: Plan, pins, size: dict, shackles, axes=None, sides
     ``thick``, ``kind``, ``wll``, ``stripes``; ``tag``: what the set's tag says)."""
     links, bars = upper(hook, plan, pins, sides, tops, feet)
     links = links + tag_on(plan, size.get("tag", ""), pins)
-    legs, shs = [], []
-    own = bands_aside(size, bars, pins) if plan.material == "web" else [
-        in_a_set(size, pins, i) if plan.material == "chain" else size for i in range(len(pins))]
-    for i, p in enumerate(pins):
-        sh = shackle_at(p, bars[i].top, shackles[i], axes[i] if axes else None)
-        shs.append(sh)
-        c = sh.crown()
-        legs.append(_both(lambda lv, a=bars[i], c=c, s=own[i]: leg(plan.material, a, c, s, lv)))
+    shs = [shackle_at(p, bars[i].top, shackles[i], axes[i] if axes else None) for i, p in enumerate(pins)]
+    lows = [sh.crown() for sh in shs]
+    own = own_sizes([plan.material] * len(lows), [size] * len(lows), bars, lows)
+    legs = [_both(lambda lv, a=a, c=c, s=s: leg(plan.material, a, c, s, lv)) for a, c, s in zip(bars, lows, own)]
     return links, legs, shs

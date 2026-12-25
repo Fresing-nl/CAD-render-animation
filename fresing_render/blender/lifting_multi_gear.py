@@ -284,11 +284,13 @@ def draw(scene, it, lift, got: dict | None, start: dict) -> list:
         if links:
             _object(scene, it, name + c.key, "link", links, sm if h.plan.how == "hole" else HK.link_mats(),
                     q["motion"], q["F"])
+        shs = [LH.shackle_at(p, b.top, z, x) for p, b, z, x in zip(pins, bars, sizes, axes)]
+        own = LH.own_sizes([got["holds"][i][0] for i in mine], [got["holds"][i][1] for i in mine], bars, [x.crown() for x in shs])
         for k, i in enumerate(mine):
             hold = lift.holds[i]
             mat, size, colour, _sh = got["holds"][i]
-            sh = LH.shackle_at(pins[k], bars[k].top, sizes[k], axes[k])
-            parts = HK.leg_parts(mat, bars[k], sh.crown(), LH.in_a_set(size, pins, k) if mat == "chain" else size)
+            sh = shs[k]
+            parts = HK.leg_parts(mat, bars[k], sh.crown(), own[k])
             body = T.hang_empty(scene, it, hold.body)
             word = f"{name}{c.key} {hold.name or k + 1}"
             pin = _object(scene, it, word + " pin", "pin", None, None, body, _at(hold.point))

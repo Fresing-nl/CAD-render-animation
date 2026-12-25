@@ -118,7 +118,7 @@ def test_new_shapes_are_valid_closed_meshes(name):
 def test_new_shapes_triangle_counts_are_stable():
     counts = {k: m.triangles for k, m in SH.items_0544().items()}
     assert counts == {"crane hook block 20 t": 3712, "fixed point 5 t": 2188, "in-line swivel 5 t": 2544,
-                      "wire rope leg 16 mm, 1 m": 2632, "round sling 2 t, 1 m": 2924,
+                      "wire rope leg 16 mm, 1 m": 3256, "round sling 2 t, 1 m": 2924,
                       "spreader beam, 2 bottom padeyes": 8644, "spreader frame, 4 bottom padeyes": 17276,
                       "welded padeye 5 t": 2280, "group: 4 legs 10 mm": 19416}
 

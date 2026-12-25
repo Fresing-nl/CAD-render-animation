@@ -54,6 +54,8 @@ def rope(P, d: float, lv: int = NEAR) -> SH.Mesh:
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     D = np.diff(P, axis=0) / np.diff(s)[:, None]
     T = np.vstack([D[:1], D[:-1] + D[1:], D[-1:]])
+    back = np.linalg.norm(T, axis=1) < 1e-6              # (a leg far too short: it doubles back on itself)
+    T[back] = np.vstack([D, D[-1:]])[back]
     T /= np.linalg.norm(T, axis=1)[:, None]
     N = np.empty((m, 3))
     v = np.cross(T[0], np.eye(3)[int(np.argmin(np.abs(T[0])))])
@@ -99,20 +101,21 @@ def eye_radius(r: float, d: float, clear: float = 0.0015) -> float | None:
     return R if R <= 2.6 * d else None
 
 
-def _ring_out(d: float, Ri: float) -> float:
+def eye_ring(d: float, Ri: float) -> float:
+    """The radius of the rope's middle line round a thimble."""
     return Ri + (WALL + GROOVE) * d                      # the thimble's middle → the rope's middle line
 
 
 def eye_depth(d: float, Ri: float) -> float:
     """How far under the eye's inside top the ferrule begins."""
-    R = _ring_out(d, Ri)
+    R = eye_ring(d, Ri)
     return Ri + R * math.sin(POINT) + (R * math.cos(POINT) - PAIR * d) / math.tan(POINT)
 
 
-def eye_line(d: float, Ri: float, k: int = 14) -> np.ndarray:
+def eye_line(d: float, Ri: float, k: int = 20) -> np.ndarray:
     """The rope's middle line round a thimble (x, z), z 0 = its inside top: from one side of the ferrule's mouth round to
     the other, x from - to +."""
-    R = _ring_out(d, Ri)
+    R = eye_ring(d, Ri)
     a = np.linspace(-(math.pi / 2 + POINT), math.pi / 2 + POINT, k + 1)
     z = -eye_depth(d, Ri)
     return np.vstack([[-PAIR * d, z], np.stack([R * np.sin(a), R * np.cos(a) - Ri], 1), [PAIR * d, z]])
@@ -121,8 +124,8 @@ def eye_line(d: float, Ri: float, k: int = 14) -> np.ndarray:
 @HW._made_once
 def thimble(d: float, Ri: float, lv: int = NEAR) -> SH.Mesh:
     """The thimble round which ``eye_line`` runs: a grooved shell in the x-z plane, z 0 = its inside top."""
-    k = 14 if lv == NEAR else 6
-    R = _ring_out(d, Ri)
+    k = 20 if lv == NEAR else 6
+    R = eye_ring(d, Ri)
     a = np.linspace(-(math.pi / 2 + POINT), math.pi / 2 + POINT, k + 1)
     P = np.stack([R * np.sin(a), R * np.cos(a) - Ri], 1)
     inw = -np.stack([np.sin(a), np.cos(a)], 1)
@@ -173,7 +176,7 @@ def wire(ends, d: float, lv: int = NEAR) -> list:
         F[:3, 0], F[:3, 1], F[:3, 2] = n, np.cross(u, n), u
         if e["Ri"]:
             F[:3, 3] = e["at"]
-            q = eye_line(d, e["Ri"], 14 if lv == NEAR else 6)
+            q = eye_line(d, e["Ri"], 20 if lv == NEAR else 6)
             loop = F[:3, 3] + q[:, :1] * n + q[:, 1:] * u
             if lv == NEAR:
                 out.append(("fittings", thimble(d, e["Ri"], lv).moved(F)))
@@ -277,7 +280,7 @@ def claw(d: float, lv: int = NEAR) -> SH.Mesh:
         return HW.bar(np.array([(0, -3.4), (1.3, -4.9), (2.9, -4.6)]) * d, 0.5 * d, 1.6 * d, 3.0, 4)
     k = np.linspace(0, 2 * math.pi, 22, endpoint=False)
     ro = 1.42 * d
-    eye = HW.plate(np.stack([ro * np.cos(k), ro * np.sin(k)], 1), 1.10 * d, 0.76 * d, 0.22 * d).moved(SH._at(0, 0, -0.76 * d))
+    eye = HW.plate(np.stack([ro * np.cos(k), ro * np.sin(k)], 1), 0.68 * d, 0.76 * d, 0.24 * d).moved(SH._at(0, 0, -0.76 * d))
     neck = HW.bar(np.array([(-.05, -1.95), (-.15, -2.7), (-.2, -3.6), (-.2, -5.0), (-.1, -6.4), (0, -7.5)]) * d,
                   np.array([.62, .62, .72, .80, .74, .66]) * d, np.array([.55, .72, 1.0, 1.05, 1.10, 1.22]) * d, 3.2, 14,
                   ends=(0.1 * d, 0.0))

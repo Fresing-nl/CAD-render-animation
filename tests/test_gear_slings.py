@@ -144,12 +144,85 @@ def test_a_rope_leg_too_short_still_holds_together():
     assert m.points["bottom"][2] == pytest.approx(-L) and closed(m)
 
 
-def test_the_claws_of_a_set_stand_outwards():
+def _hang(mat, w, n, box, turn, H, off=(0.0, 0.0)):
+    """A set of ``n`` legs on a round hook: the box's corners ``box`` (half sizes), turned (degrees), ``H`` under the legs."""
+    from test_lifting_hook_0813 import ring_hook
+    s = dict(sizes(mat))[w]
+    a1 = max(0.05, 0.045 * math.sqrt(2 * w))
+    m = ring_hook(a1, 0.8 * a1)
+    hook = LH.measure(m.verts, m.tris)
+    p = LH.arrange(hook, n, mat, s["d"], s.get("strand", 0.0), s["wll"], thick=s.get("thick", 0.0))
+    c, q = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    at = {2: [(-1, 0), (1, 0)], 3: [(-1, -1), (1, -1), (0, 1)], 4: [(-1, -1), (1, -1), (1, 1), (-1, 1)]}[n]
+    pins = [np.array([c * x - q * y, q * x + c * y, -p.drop - H]) for x, y in
+            ((x * box[0] + off[0], y * box[1] + off[1]) for x, y in at)]
+    pin = 0.0098 * math.sqrt(w) + 0.004
+    return LH.hang_on(hook, p, pins, s, [(pin, 1.6 * pin, 3.9 * pin, 0.85 * pin)] * n)
+
+
+def _legs_apart(legs) -> float:
+    near = [SH.join(*[SH.Mesh(m.verts, m.tris) for lv, _s, m in x if lv == LH.NEAR]) for x in legs]
+    return max(MD.depth(a, b) for i, a in enumerate(near) for j, b in enumerate(near) if i != j)
+
+
+@pytest.mark.parametrize("w", [3.15, 8.0, 31.5])
+@pytest.mark.parametrize("turn", [0, 15, 30, 60, 120, 165])
+def test_no_claw_stands_in_its_neighbour(w, turn):
+    """Found by the independent tester: a 4 x 1 m box turned under the hook, claws up to 19.5 mm in each other."""
+    _links, legs, _sh = _hang("chain", w, 4, (2.0, 0.5), turn, 4.0)
+    assert _legs_apart(legs) <= 1.0
+
+
+def test_the_claws_of_a_set_stand_outwards_where_there_is_room():
     s = dict(d=0.010, wll=3150.0)
-    pins = [np.array([x, y, -3.0]) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    for i, p in enumerate(pins):
-        assert float(LH.in_a_set(s, pins, i)["out"] @ p) > 0
-    assert "out" not in LH.in_a_set(s, pins[:1], 0) or LH.in_a_set(s, pins[:1], 0)["out"] is None
+    ax = np.array([0, 1.0, 0])
+    bars = [LH.Bar(np.array([x, 0, 0]), Z, ax, 0.008) for x in (-0.15, 0.15)]
+    lows = [LH.Bar(np.array([x, 0, -3.0]), -Z, ax, 0.01) for x in (-1.0, 1.0)]
+    got = LH.claws(s, bars, lows)
+    assert got[0]["out"][0] < 0 < got[1]["out"][0]
+    assert LH.claws(s, bars[:1], lows[:1]) == [s]                    # one leg: none
+    # too close side by side: the set goes without
+    tight = [LH.Bar(b.top * [0.02, 0, 0], Z, ax, 0.008) for b in bars]
+    low = [LH.Bar(b.top * [0.003, 0, 1], -Z, ax, 0.01) for b in lows]
+    assert all("out" not in q for q in LH.claws(s, tight, low))
+
+
+@pytest.mark.parametrize("d", [0.010, 0.032])
+def test_a_claw_hangs_on_its_coupling_link(d):
+    """Its eye round the link's bent end, the chain's first link on its pin."""
+    size = dict(d=d, wll=1000.0, out=np.array([1.0, 0, 0]))
+    ax = np.array([0, 1.0, 0])
+    parts = [m for _s, m in LH.leg("chain", LH.Bar(0 * Z, Z, ax, 0.7 * d), LH.Bar(-3 * Z, -Z, ax, 0.7 * d), size, LH.NEAR)]
+    upper, _lower, claw, links = (SH.Mesh(m.verts, m.tris) for m in parts)
+    assert MD.depth(claw, upper) <= 1.0 and MD.depth(upper, claw) <= 1.0
+    assert MD.depth(claw, links) <= 1.0 and MD.depth(links, claw) <= 1.0
+
+
+@pytest.mark.parametrize("d", [0.026, 0.040, 0.052])
+def test_a_thimble_on_a_steep_or_uneven_leg(d):
+    """In a small link's bow, pulled far aside and out of its plane: it rests beside the bow's middle, not in it."""
+    s = dict(d=d, wll=8000.0)
+    ring = LH.Ring(0 * Z, -Z, np.array([1.0, 0, 0]), 1.6 * d, 9 * d, 5 * d)
+    steel = SH.Mesh(ring.mesh(LH.NEAR).verts, ring.mesh(LH.NEAR).tris)
+    for th in (0.0, 0.5, 0.9):
+        for a, b in ((0.1, 0.0), (0.6, 0.5), (1.0, 0.3)):
+            seat = ring.seat(th)
+            low = seat.top + 3.0 * np.array([math.sin(a), math.sin(b), -math.cos(a)])
+            u = (seat.top - low) / np.linalg.norm(seat.top - low)
+            if abs(a - th) > 0.55:                                   # (a loop slides most of the way to where it is pulled)
+                continue
+            for _s, m in LH.leg("wire", seat, LH.Bar(low, -u, np.cross(u, [0, 1.0, 0]), 0.6 * d), s, LH.NEAR)[:3]:
+                assert MD.depth(SH.Mesh(m.verts, m.tris), steel) <= 1.0, (th, a, b)
+
+
+def test_legs_far_too_short_have_no_broken_points():
+    ax = np.array([0, 1.0, 0])
+    for mat in ("wire", "chain", "round", "web"):
+        for _w, s in (sizes(mat)[0], sizes(mat)[-1]):
+            for L in (0.1, 0.3, 0.5):
+                for lv in (LH.NEAR, LH.FAR):
+                    for _slot, m in LH.leg(mat, LH.Bar(0 * Z, Z, ax, 0.05), LH.Bar(-L * Z, -Z, ax, 0.05), s, lv):
+                        assert np.isfinite(m.verts).all(), (mat, L)
 
 
 def test_wide_bands_lie_beside_each_other_not_in_each_other():

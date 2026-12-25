@@ -419,7 +419,7 @@ def wire_leg(diameter_mm: float, length: float) -> Mesh:
     eye. ``length`` = the inner top of the top eye to the inner bottom of the bottom eye (the leg's bearing length; at
     least the two eyes and their ferrules). ``points`` "top" (0, the top eye's inner top), "bottom"."""
     from . import gear_slings as GS                    # task 0825b
-    parts, length = GS.wire_leg(diameter_mm / 1000.0, float(length))
+    parts, length = GS.wire_leg(max(diameter_mm, 0.1) / 1000.0, float(length))
     m = GS.whole(parts)
     m.points = {"top": np.zeros(3), "bottom": np.array([0.0, 0.0, -length])}
     return m
@@ -512,7 +512,7 @@ def chain_leg(diameter_mm: float, length: float, end: str = "hook") -> Mesh:
     "hook" / "none")."""
     from . import gear_hardware as HW
     from . import gear_slings as GS
-    d = diameter_mm / 1000.0
+    d = max(diameter_mm, 0.1) / 1000.0
     Lc = 6.8 * d
     parts = [GS.coupling(Lc, 1.5 * d, 1.2 * d, 1.6 * d, d).moved(_at(0, 0, -Lc / 2))]
     a = np.array([0.0, 0.0, -Lc])                      # (the first link stands square to the coupling link)
@@ -2152,7 +2152,7 @@ CHAIN_NEAR_BUDGET = 24000     # triangles of one chain sling's links at the near
 def _link(d: float, count: int) -> Mesh:
     """G1's link, a little lighter (there are many round a part), and lighter still on a long chain, so one sling's
     links stay within ``CHAIN_NEAR_BUDGET``."""
-    for n_arc, n in ((7, 6), (6, 6), (6, 5), (5, 5), (4, 5), (4, 4), (3, 4)):
+    for n_arc, n in ((10, 8), (9, 7), (8, 6), (7, 6), (6, 6), (6, 5), (5, 5), (4, 5), (4, 4), (3, 4)):
         link = stadium(3.0 * d, 1.35 * d, d, n_arc=n_arc, n=n)
         if count * len(link.tris) <= CHAIN_NEAR_BUDGET:
             break
