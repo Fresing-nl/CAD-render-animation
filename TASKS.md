@@ -786,7 +786,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | **running** (24 Dec, `claude/festive-gauss-is4pya`) | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | **running** (24 Dec, `claude/laughing-bell-mi4wpa`) | tasks/0852-a-film-to-send.md |
 | 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | **running** (24 Dec, branch `claude/intelligent-johnson-esfys5`) | tasks/0852-a-film-to-send.md |
-| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – **can start**: **starts from 0852g's finished branch** | tasks/0852-a-film-to-send.md |
+| 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | **running** (25 Dec, branch `claude/adoring-brahmagupta-47tcel`, from 0852g's branch) | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | **running** (24 Dec, branch `claude/wonderful-ritchie-o3f36w`) | tasks/0852-a-film-to-send.md |
 | 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | **running** (24 Dec, `claude/relaxed-fermat-q4t2c4`) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
