@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
 task 0859d · claude/gallant-lamport-jnn63w · 7bcda20abe885f204ae6ffc61918506524c2572c · run 51655360053 · no version · queued 24 Dec 21:38
 task 0852g · claude/intelligent-johnson-esfys5 · 35b3f1df5233eb6c270d4ab8d72088f4af4e4c96 · run 51659009566 · queued 24 Dec 21:46
 task 0866c · claude/stoic-dijkstra-6ia1tl · 5dbf8a0874e4e2521bae9e1ef908672335fe18e5 · run 51658619111 · queued 24 Dec 21:48
@@ -46,17 +45,15 @@ task 0840c · claude/beautiful-ramanujan-ypzk3m · 676c2b1c28b8d4a7a2541167579c5
 task 0847g · claude/zen-maxwell-q59zfg · 9e8e803e1bcbaa4e5370df2278e5bf66685ea58a · run 51699233925 · queued 25 Dec 02:26
 task 0870b · claude/relaxed-planck-5qsglf · 6d6c73dad0cbea6c6b6de9390dbee9c91517081d · run 51700392550 · queued 25 Dec 02:40
 task 0852n · claude/epic-feynman-b3s55x · ecf4881d2451e7e3663be465068645a8d3af08f3 · run 51697075173 · queued 25 Dec 02:41
+task 0807e · claude/optimistic-pasteur-sgz4aj · d908afb7df75ef471a49c5fa8c9dadc3035e3467 · run 51706945390 · queued 25 Dec 03:21
 
 ## On the train
 
-train no version · train/no-version-25-Dec-0224 · 8101268e953a4a91a318038c4b7eb3460850ec63 · tasks 0876a · started 25 Dec 02:24
-task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f1bac34a3a2b · run 51655521186 · no version · queued 24 Dec 21:32
+train no version · train/no-version-25-Dec-0404 · ed49fdc7eefdbafa226b858a86fc9087fa97296c · tasks 0859e · started 25 Dec 04:04
+task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
 
 ## Left the train
 
-- 24 Dec 05:15 task 0868b sent back: train 0.2.662 (tasks 0868b) red in run 51504004998 (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question) – fix, push, wait for green, queue again
-- 24 Dec 05:17 task 0873a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
-- 24 Dec 05:17 task 0856e waits for the next train: a conflict with task(s) 0870c, 0859f, 0852j in CLAUDE.md, docs/img/panel_4_motion.png, fresing_render/blender/ui_motion.py, which are not on main yet
 - 24 Dec 05:46 train 0.2.662 (tasks 0870c, 0859f, 0852j, 0868a) red in run 51508394332 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question): looks like main or the test, not the tasks (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question failed with task(s) 0834c, 0837b, 0868b, 0869a, 0873b on board too) – tasks 0870c, 0859f, 0852j, 0868a wait again in front, at most 2 on the next train
 - 24 Dec 06:05 train no version landed on main: tasks 0870c, 0859f (c4e7b83)
 - 24 Dec 06:06 task 0856e sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
@@ -84,3 +81,6 @@ task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f
 - 25 Dec 00:44 train 0.2.669 landed on main: tasks 0859b (23f6d03)
 - 25 Dec 01:36 train 0.2.670 (tasks 0876a, 0859e, 0859d, 0852g, 0866c, 0856b) red in run 51689340305 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
 - 25 Dec 02:22 train no version (tasks 0876a, 0859e, 0859d) red in run 51696055044 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
+- 25 Dec 02:47 train no version landed on main: tasks 0876a (e89b9a1)
+- 25 Dec 03:26 train 0.2.670 (tasks 0859e, 0859d, 0852g, 0866c, 0856b, 0860b) red in run 51705055957 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
+- 25 Dec 04:01 train 0.2.670 (tasks 0859e, 0859d, 0852g) red in run 51710076033 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
