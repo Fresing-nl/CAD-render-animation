@@ -1969,7 +1969,7 @@
    "id": "road_vehicles",
    "group": "Look",
    "set": "road_vehicles",
-   "title": "Vehicles: choose, random, many at once",
+   "title": "Vehicles: pick, change, many",
    "see": "A queue of vehicles and one that stands alone with its hazard lamps on. Try it: click the one that stands alone and press Change…: a page with a picture of every design opens; pick another one, or press Random, then Change. It keeps its place and its lamps. Shuffle makes other vehicles of the whole queue.",
    "where": "5 Scene & Render > Vehicles > Add vehicle…",
    "since": "next",
@@ -9257,7 +9257,7 @@
    }
   },
   "road_vehicles": {
-   "fp": "5870027035172624",
+   "fp": "9f80fbdae4adb142",
    "added": "next",
    "changed": "",
    "models": [],
@@ -9266,7 +9266,7 @@
    ],
    "stops": {
     "road_vehicles": {
-     "fp": "2bd322280b8f4d40",
+     "fp": "5808b44f92b439fa",
      "since": "next",
      "changed": ""
     }
