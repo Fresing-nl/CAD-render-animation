@@ -33,7 +33,7 @@ def pole(v):
 MODULES = (
     Load("none", "None", None, weight=5),
     Load("block", "Crate", block, weight=1, fields=(Number("length", "Length of the load", .5, 30.0, .1), Number("width", "Width of the load", .3, 6.0, .05), Number("height", "Height of the load", .3, 5.0, .05)), size=_size,
-         needs=(("open", "It needs an open bed"), ("-keel", "It needs a bed: this frame carries a boat by its keel"), ("-beam", "It needs a bed: this frame has two beams that turn")), mass=lambda v: .35 * _size(v)[0] * _size(v)[1] * _size(v)[2], close=False),
+         needs=(("open", "It needs an open bed"), ("-beam", "It needs a bed: this frame has two beams that turn")), mass=lambda v: .35 * _size(v)[0] * _size(v)[1] * _size(v)[2], close=False),
     Load("pole", "Long tube", pole, weight=1, on="ends", fields=(Number("length", "Length of the load", 8.0, 80.0, .5), Number("thick", "Thickness", .3, 2.0, .05)), size=lambda v: (v.length or 16.0, v.thick or 1.0, v.thick or 1.0),
          needs=(("beam", "A long tube lies on two turning beams"),), mass=lambda v: .25 * (v.length or 16.0) * (v.thick or 1.0), close=False),
 )

@@ -185,6 +185,8 @@ class Body(Module):
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), "width": 2.60 …}: on every trailer with this body
     special: Callable = lambda v: False             # it stands at work, not on the road (tipped)
     states: tuple = ()                  # choices it brings under their own name ("tip")
+    refuses: Callable = lambda v: ()    # what of its own choices does not go together: ((why, choices that can give way …), …)
+    carries: Optional[Callable] = None  # carries(v) -> tonnes that belong to it and are its load (the cars on its decks)
     role = "body"
 
 
@@ -192,6 +194,7 @@ class Body(Module):
 class Load(Module):
     """What it carries. x = 0 the load's front, y = 0 its middle, z = 0 what it stands on."""
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
+    reach: Callable = lambda v: 0.0     # metres of its front that touch nothing and may hang over a neck or a step before the bed (the arm of a digger)
     hull: Optional[Callable] = None     # a boat: hull(own choices) -> its key (id, length, beam) in ``boat_fit.SHAPES``; the pads and blocks fit themselves to it
     on: str = "bed"                     # keel (a boat, on a frame that carries keels) | bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | seat (between ``Lay.seat``: a well, bunks)
     places: tuple = ()                  # (nothing said: in the middle)

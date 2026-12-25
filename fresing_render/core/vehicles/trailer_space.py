@@ -592,9 +592,12 @@ class Layout:
             self.load_at = (round((a + b) / 2 - n / 2, 4), round(self.floor + self.B.rest, 4))
             if n < b - a + .6:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long; it must reach over both ends, {m2(b - a + .6)}", "load", "load_length", "pull", "length")
+        elif q is not None and set(self.F.gives) & {"keel", "cars"}:
+            self.clash(f"{L.label}: it needs a bed; this frame has {'only beams beside a keel' if 'keel' in self.F.gives else 'decks for cars'}", "load", "frame")
         elif q is not None:
-            if n > q.length + 1e-6:
-                self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the bed {m2(q.length)}", "load", "load_length", "length", "bed", "pull")
+            out = max(0.0, min(L.reach(self.load_v()), q.d0 - d0))   # (an arm that hangs over what is before the bed)
+            if n > q.length + out + 1e-6:
+                self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the bed {m2(q.length + out)}", "load", "load_length", "length", "bed", "pull")
             if w > self.width + self.widen + 1e-6 and not self.permit:
                 self.clash(f"{L.label} is {m2(w)} wide, the bed {m2(self.width)}: that needs a permit", "load", "load_width", "permit", "widen")
             if B.within and (w > self.width - B.within + 1e-6 or n > q.length - B.within):
@@ -602,6 +605,7 @@ class Layout:
             a = q.d0 + max(.10, (q.length - n) / 2 - .05 * q.length) if q.length - n > .3 else q.d0 + (q.length - n) / 2
             head = next((p.thing.room(self.vals(p.thing, p.own, long=0.0)) for p in self.puts if p.field == "front_things"), 0.0) if q is self.at.decks[0] else 0.0
             a = max(a, q.d0 + head + .02) if n < q.length - head - .04 else a
+            a = max(q.d0 - out, min(a, q.d1 - n - .10)) if out else a
             self.load_at = (round(a, 4), round(q.z, 4))
             if head and a < q.d0 + head - 1e-6:
                 self.clash(f"{L.label} and what stands at the front of the bed need {m2(n + head)}, the bed has {m2(q.length)}", "load", "load_length", "front_things", "length")
@@ -672,6 +676,8 @@ class Layout:
     def weigh(self) -> None:
         n, one = self.n, self.tyre.carries
         self.empty = round(self.kerb(n), 2)
+        for why, *names in self.B.refuses(self.body_v()):
+            self.clash(why, *names)
         ax = sum(self.at.axles[self.nf:]) / n
         back = one * n if self.permit else min(group_road(n, self.pitch), one * n)
         front_cap = one * self.nf if self.permit else min(group_road(self.nf, self.pitch), one * self.nf)
@@ -700,13 +706,14 @@ class Layout:
         self.most = round(math.floor(most * 2 + 1e-6) / 2, 1)
         self.can = back                                               # what the lines at the rear may carry, with the trailer itself
         v = self.num("weight")
-        carried = self.L.tonnes(self.load_v()) if self.L.make else 0.0
+        its = self.B.carries(self.body_v()) if self.B.carries else 0.0
+        carried = its + (self.L.tonnes(self.load_v()) if self.L.make else 0.0)
         if v is None:
-            v = carried if self.L.make else self.most
+            v = carried if self.L.make or self.B.carries else self.most
             self.said["weight"] = v = round(math.floor(v * 2 + 1e-6) / 2, 1)
             self.short = max(0.0, carried - self.most - .05)
             if self.short:
-                self.clash(f"{self.L.label} weighs {carried:.1f} t; {self.lines_said()} can carry {self.most:.1f} t here{self.with_permit()}", "load", "load_length", "axles", "tyre", "spacing", "length")
+                self.clash(f"{self.L.label if self.L.make else self.B.label} weighs {carried:.1f} t; {self.lines_said()} can carry {self.most:.1f} t here{self.with_permit()}", "load", "load_length", "axles", "tyre", "spacing", "length")
         elif v > self.most + .05:
             self.short = v - self.most
             self.clash(f"The load of {v:g} t is too much: {self.lines_said()} can carry {self.most:.1f} t here{self.with_permit()}", "weight", "axles", "tyre", "spacing", "length", "load")

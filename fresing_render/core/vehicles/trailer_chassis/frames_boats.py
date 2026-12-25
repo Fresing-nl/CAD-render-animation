@@ -5,6 +5,8 @@ that is open at the rear: it sinks, drives under a boat, lifts it. The boat's ke
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from .. import boat_fit
@@ -15,6 +17,8 @@ from .couplings import _eye
 
 SMALL = ("445/45R19.5", "385/55R22.5")
 DOWN = .34                               # how far the yard trailer sinks
+ARM = .62                                # its wheel arms, pivot to hub …
+TURN = math.asin(DOWN / 2 / ARM)         # … as far below level as above it
 _PAINT = Field("skin", "Finish of the frame", (Option("painted", "Painted", 2), Option("galv", "Hot-dip galvanised", 1)))
 _TUBE = Field("tubes", "How often it pulls out", (Option("1", "Once", 1),))
 
@@ -85,13 +89,22 @@ def frame(kind):
                     s.tube("LEVER KNOB", "lens_red" if k == 0 else "black", [(a + .10, .43 + .04 * k, t + .465), (a + .097, .43 + .04 * k, t + .49)], .013, 8, node=node)
                 for k in range(3):
                     s.tube("HYDRAULIC LINE", "steel", [(a + .24, y0 - .03 - .02 * k, t - .06), (r - .4, y0 - .03 - .02 * k, t - .06)], .008, 6, both=True, node=node)
-            for d in v.axles:                                         # the sleeves the columns stand in
-                s.box("COLUMN SLEEVE", look, (d - .13, d + .13), (y0 - .03, y1 + .025), (t - h - .16, t + .22), .014, 2, both=True, node=node)
+            for k, d in enumerate(v.axles):                           # every pair of wheels on arms under the beams: they turn, the frame goes up and down
+                n, z0, y = f"wheel_arm_{k + 1}", v.tyre_r - .012, w - .595
+                p = (d - ARM * math.cos(TURN), z0 + ARM * math.sin(TURN))
+                s.side_plate("ARM HANGER", look, [(p[0] - .20, t - h + .01), (p[0] + .20, t - h + .01), (p[0] + .08, p[1] - .08), (p[0] - .08, p[1] - .08)], (y - .085, y - .065), node=node)
+                s.side_plate("ARM HANGER", look, [(p[0] - .20, t - h + .01), (p[0] + .20, t - h + .01), (p[0] + .08, p[1] - .08), (p[0] - .08, p[1] - .08)], (y + .035, y + .055), node=node)
+                s.side_plate("LIFT ARM", look, [(p[0] - .08, p[1] + .07), (p[0] + .10, p[1] + .10), (d + .08, z0 + .07), (d + .08, z0 - .07), (p[0] + .06, p[1] - .07), (p[0] - .08, p[1] - .06)], (y - .06, y + .03), node=n, bevel=.006 if s.near else 0)
+                s.tube("AXLE STUB", "castiron", [(d, y - .06, z0), (d, w - .30, z0)], .055, v.pick(16, 10, 5), both=True, node=n)
+                if s.near:
+                    s.tube("ARM PIN", "steel", [(p[0], y - .10, p[1]), (p[0], y + .07, p[1])], .045, 14, both=True, node=node)
+                    s.tube("LIFT RAM", "black", [(p[0] + .42, y - .015, t - h - .02), (p[0] + .30, y - .015, p[1] + .10)], .04, 12, both=True, node=node)
+                s.m.doors[n] = Door((s.x(p[0]), 0.0, p[1]), "y", -round(math.degrees(2 * TURN), 3), "deck_down")
             s.box("BEAM END", "black", (r, r + .012), (y0 + .004, y1 - .004), (t - h + .004, t - .004), .004, both=True, node=node)
             up = v.set_down == "low"
             s.m.doors["deck_down"] = Door((s.x(a), 0, t), "slide", (0.0, 0.0, -DOWN))
             if up:
-                s.m.parts = opened(s.m.parts, s.m.doors, {"deck_down": 1.0})
+                s.m.parts = opened(s.m.parts, s.m.doors, {n: 1.0 for n in s.m.doors})
             k = DOWN if up else 0
             return s.ready([(a, a + .26, y1, t - h - k, t + .1 - k), *((d0, d1, w, t - h - k, t - k) for d0, d1 in ())], [
                 plate("w", look, [(-a, t - h - k), (-r, t - h - k), (-r, t - k), (-a, t - k)], SIDE, y0, y1), plate("w", look, [(-a, t - h - k), (-r, t - h - k), (-r, t - k), (-a, t - k)], SIDE, -y1, -y0)])
@@ -134,15 +147,12 @@ def neck(v):
 
 
 # --------------------------------------------------------------------------------------------- the yard trailer's wheels and drawbar
-def column(v):
-    """A wheel on a round column that slides in the beam: the frame goes up and down on it."""
+def lifted(v):
+    """The hub of a wheel whose arm belongs to the frame (it lifts the frame): only the brake is its own."""
     s = Bench(v, "body")
-    z, y0 = v.tyre_r - .012, v.track - v.tyre_w / 2
-    y = v.wide / 2 - .595
-    s.tube("LIFT COLUMN", "chrome", [(0, y, z - .02), (0, y, v.hang + .52)], .062, v.pick(28, 18, 8), both=True)
-    s.box("COLUMN FOOT", "body", (-.10, .10), (y - .075, y0 - .012), (z - .10, z + .11), .014, 2, both=True)
+    y0, z = v.track - v.tyre_w / 2, v.tyre_r - .012
     if s.near:
-        s.tube("AXLE STUB", "castiron", [(0, y, z), (0, v.track - .08, z)], .062, 14, both=True)
+        s.tube("BRAKE", "castiron", [(0, y0 + .02, z), (0, y0 + .16, z)], .19, 20, both=True)
     return s.ready()
 
 
@@ -165,7 +175,7 @@ _WANT = dict(axle=("arm",), tyres=SMALL, over=.0, girder=.49, close=True)
 _NOSE = lambda q: {"head_z": q.pin + .10, "lamp_z": q.pin + .10, "lamp_y": 1.06, "bar": False}           # noqa: E731
 _MARK = lambda q, d: (q.pin + .10, .56) if q.semi and d < q.neck else (q.F.beams - .10, q.width / 2 - .535)          # noqa: E731
 _ROAD = {"body": "boat_arms", "axle": "arm", "front": "boat_neck", "lamps": "apart", "tyre": "445/45R19.5", "spacing": 1.31, "frame_paint": "body", "guards": "none", "ahead": 1.05, "coupling_z": 1.15, "neck": 3.0, "legs_at": 2.45, "steering": "self",
-         "overhang": 2.2, "axles": 3}
+         "overhang": 1.85, "axles": 3}
 MODULES = (
     Chassis("boat_low", "Two beams beside a keel, for motor boats", frame("low"), weight=.5, asks=_ASK, fields=(_PAINT, _TUBE), lay=lay_semi, numbers={"length": (8.0, 15.5, .01, 13.2), "floor": (.42, 1.30, .01, .60)}, fronts=("boat_neck",),
             lines=(1, 4), pull=(6.0, 0.0, .5), over_pin=-9.0, legs=lambda q: q.pin + .03, under=lambda q: .35, nose=_NOSE, marks=_MARK, gives=("keel", "well", "spine", "narrow_nose", "pulls"), top=lambda q: q.pin + .27,
@@ -177,14 +187,14 @@ MODULES = (
             lines=(1, 3), over_pin=-9.0, legs=lambda q: .7, under=lambda q: .35, nose=lambda q: {"lamp_z": .74, "lamp_y": .9, "bar": False}, marks=_MARK, gives=("keel", "well", "spine", "wet"),
             usual={"body": "boat_bunks", "load": "boat_rib", "axle": "arm", "tyre": "445/45R19.5", "front": "level", "coupling": "bar", "lamps": "apart", "stand": "support", "frame_paint": "body", "guards": "none", "coupling_z": .62, "ahead": 2.6, "axles": 2, "spacing": 1.31}, beams=.86, behind=1.6,
             rests=boat_fit.rests, **_WANT),
-    Chassis("boat_yard", "Yard frame, open at the rear, goes up and down", frame("yard"), weight=.4, asks=(*_ASK, "set_down"), fields=(_PAINT,), lay=lay_bar, numbers={"length": (7.0, 18.0, .01, 12.0), "floor": (.42, 1.40, .01, .48)}, fronts=("level",),
-            lines=(1, 3), over_pin=-9.0, legs=lambda q: .7, under=lambda q: .35, nose=lambda q: {"lamp_z": .74, "lamp_y": .9, "bar": False}, marks=_MARK, gives=("keel", "well", "spine", "yard"), top=lambda q: q.F.beams + .53,
-            usual={"body": "boat_yard", "load": "boat_motor", "lamps": "apart", "coupling": "yard_bar", "stand": "support", "axle": "column", "frame_paint": "body", "guards": "none", "coupling_z": .62, "ahead": 2.2, "axles": 2, "spacing": 1.31,
+    Chassis("boat_yard", "Yard frame, open at the rear, goes up and down", frame("yard"), weight=.4, asks=(*_ASK, "set_down", "tyre_r"), fields=(_PAINT,), lay=lay_bar, numbers={"length": (7.0, 18.0, .01, 12.0), "floor": (.42, 1.40, .01, .48)}, fronts=("level",),
+            lines=(1, 3), over_pin=-9.0, legs=lambda q: .7, under=lambda q: .35, nose=lambda q: {"lamp_z": .74, "lamp_y": .9, "bar": False}, marks=_MARK, gives=("keel", "well", "spine", "yard"), top=lambda q: q.F.beams + .52,
+            usual={"body": "boat_yard", "load": "boat_motor", "lamps": "apart", "coupling": "yard_bar", "stand": "support", "axle": "lifted", "frame_paint": "body", "guards": "none", "coupling_z": .62, "ahead": 2.2, "axles": 2, "spacing": 1.31,
                    "width": 3.4, "permit": "yes", "tyre": "445/45R19.5", "front": "level"}, beams=.98, behind=2.2, rests=boat_fit.rests, states=(Field("set_down", "The frame", (Option("up", "Up, on the road", 1), Option("low", "Low, to drive under a boat", 0))),),
-            away={("set_down", "low"): {"deck_down": 1.0}}, rides="deck_down", sinks=lambda q: DOWN if q.states.get("set_down") == "low" else 0.0, moving={"deck_down": "The frame, down and up"}, **{**_WANT, "axle": ("column",)}),
+            away={("set_down", "low"): {"deck_down": 1.0, **{f"wheel_arm_{k}": 1.0 for k in (1, 2, 3)}}}, rides="deck_down", sinks=lambda q: DOWN if q.states.get("set_down") == "low" else 0.0, moving={"deck_down": "The frame, down and up", **{f"wheel_arm_{k}": f"Wheel arms {k}" for k in (1, 2, 3)}}, **{**_WANT, "axle": ("lifted",)}),
     Front("boat_neck", "Neck that a bow stands out over", neck, weight=.5, asks=("ahead", "neck", "pin", "wide", "beams"), length=(2.80, 4.20, .01, 3.0), clear=lambda q: q.neck - .35, legs_to=.35, high=lambda q: q.pin + .35, close=False),
-    Axle("column", "Wheels on columns that lift the frame", column, weight=.2, asks=("tyre_r", "tyre_w", "twin", "track", "hang", "wide"), track=lambda t, w: (round(w / 2 - t.w / 2 - .045, 4), 0.0), apart=True, close=True,
-         needs=(("yard", "Wheels on lifting columns are for a yard trailer"),)),
+    Axle("lifted", "Wheels on arms that lift the frame", lifted, weight=.2, asks=("tyre_r", "tyre_w", "track"), track=lambda t, w: (round(w / 2 - t.w / 2 - .045, 4), 0.0), apart=True, close=True,
+         needs=(("yard", "Wheels on lifting arms are for a yard trailer"),)),
     Coupling("yard_bar", "Drawbar of a yard trailer", yard_bar, weight=.2, asks=("pin", "bar_long", "beams"), how="drawbar", height=(.40, 1.05, .62), ahead=(1.40, 5.00, 2.2), fold=80.0, wide=(2.40, 5.20), needs=(("yard", "That drawbar is for a yard trailer"),),
              close=False),
 )

@@ -25,10 +25,13 @@ def states(d):
     return out + [V.new(d.kind, design=d.id, **{name: v}) for v in values]
 
 
+WAITING = ("semi_timber", "semi_upright", "semi_boat", "trailer_boat", "semi_cars", "trailer_cars", "semi_trucks", "trailer_machine")
+
+
 def test_every_kind_has_two_designs_to_choose_from():
-    """(0884f's two new kinds, timber and upright loads, wait for the owner's OK: they offer nothing yet.)"""
-    offers = [k for k in KINDS if k.id not in ("semi_timber", "semi_upright")]
-    assert len(offers) == 10 and all(len(V.designs_of(k.id)) == 2 for k in offers) and not V.designs_of("semi_timber") and not V.designs_of("semi_upright")
+    """(The new kinds of 0884f and 0884h wait for the owner's OK: they offer nothing yet.)"""
+    offers = [k for k in KINDS if k.id not in WAITING]
+    assert len(offers) == 10 and all(len(V.designs_of(k.id)) == 2 for k in offers) and not any(V.designs_of(i) for i in WAITING)
     assert all(d.about and d.about.endswith(".") for k in KINDS for d in V.designs_of(k.id))
 
 

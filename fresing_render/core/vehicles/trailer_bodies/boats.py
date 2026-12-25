@@ -34,7 +34,7 @@ def _places(v, n):
         ds = BF.pairs(b, a, b, _wheels(v), n)
         return [(d, None, None) for d in ds]
     out = []
-    for d in BF.pairs(key[1], a - at, b - at, [(p - at, q - at) for p, q in _wheels(v)], n):
+    for d in BF.pairs(BF.hull(key).long, a - at, b - at, [(p - at, q - at) for p, q in _wheels(v)], n):
         got = BF.held(key, d, v.wide / 2 + .75)
         if got is not None:
             out.append((d + at, *got))
