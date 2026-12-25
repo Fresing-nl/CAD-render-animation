@@ -10407,7 +10407,7 @@
 "button": "fresing.wading_deck",
 "text": "",
 "prop": "",
-"guide": "into-the-sea",
+"guide": "drive-into-sea",
 "tour": [
 "into_the_sea"
 ],
@@ -10435,7 +10435,7 @@
 "button": "fresing.wading_cut",
 "text": "",
 "prop": "",
-"guide": "into-the-sea-cut",
+"guide": "drive-into-sea-cut",
 "tour": [
 "into_the_sea"
 ],

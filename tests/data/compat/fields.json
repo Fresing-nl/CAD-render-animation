@@ -14741,7 +14741,7 @@
    "type": "STRING"
   },
   "FRWading.dries": {
-   "default": 1.0,
+   "default": 8.0,
    "file": "blender/wading_machine.py",
    "kind": "choice",
    "type": "FLOAT"

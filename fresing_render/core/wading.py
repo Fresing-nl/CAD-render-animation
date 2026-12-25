@@ -6,7 +6,7 @@
   another height and another speed at every picture. So a leg stands in real waves, they run up against it, and a wake goes to
   and fro. What is drawn is the **difference** to the sea without the machine (``picture()["z"]``): 0 at the border, so the
   scene adds it to the waves it draws already and there is no seam.
-* ``wet_path`` – how high the water came on a part and how that dries (three numbers and a direction per picture).
+* ``wet_paths`` – how high the water came on a part and how that dries (three numbers and a direction per picture).
 * ``how_deep`` – the deepest water on a way, the room left under a deck, where a wave first touches it.
 
 Looks right; it is no calculation of waves on a structure, of forces, stability or strength."""
@@ -22,6 +22,7 @@ import numpy as np
 from . import moving_water as MW
 from . import surf as U
 from . import water as W
+from .words import plural
 
 F = np.float32
 G = 9.81
@@ -436,5 +437,5 @@ def deep_words(d: Deep, sea: str = "") -> str:
     if d.touch is not None and d.room > 0:
         text += f" · a wave reaches the deck after {d.touch:.0f} m"
     elif d.touch is None:
-        text += f" · no wave reaches it in {d.minutes:.0f} minutes"
+        text += f" · no wave reaches it in {plural(max(round(d.minutes), 1), 'minute')}"
     return text

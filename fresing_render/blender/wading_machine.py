@@ -41,9 +41,9 @@ class FRWading(bpy.types.PropertyGroup):
         description="Parts of a driven machine are dark and shining up to where the water and its waves came, and dry slowly "
                     "once they are out. Worked out with Build animation")
     dries: FloatProperty(
-        name="Dries", default=1.0, min=0.1, max=20.0, soft_max=5.0, precision=1, update=_again,
-        description="How slowly wet parts dry: 1 = about two minutes, 2 = twice as slow, 0.5 = twice as fast. Takes effect at once "
-                    "on a built animation")
+        name="Dry again after (min)", default=8.0, min=0.1, max=120.0, soft_max=30.0, step=10, precision=1, update=_again,
+        description="How many minutes a part takes to dry once it is out of the water. Type less to see it dry within a short "
+                    "film. Takes effect at once on a built animation")
     sand: FloatProperty(
         name="Sand on the tracks", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_again,
         description="Sand that sticks to the tracks and to what stands on the ground: 0 = clean, 1 = thick. Wet sand is darker. "
@@ -339,7 +339,7 @@ def wet_numbers(scene, parts, first: int, n: int) -> tuple:
         bed = np.asarray(t.height(x, y), float)
         h = waves.at(x, y, wading.seconds(scene, first + int(k)), bed)[0]
         water[j, near] = np.where(level + h > bed, level + h, np.nan)
-    high, film = A.wet_paths(P, lo, hi, water, every / fps, settings(scene).dries)
+    high, film = A.wet_paths(P, lo, hi, water, every / fps, settings(scene).dries * 20.0 / A.FILM)          # (dry = 5 % left = three times its pace)
     return first + ks, high, film
 
 

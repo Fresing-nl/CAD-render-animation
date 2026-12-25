@@ -107,9 +107,9 @@ def draw(layout, context, scene, item) -> None:
     wrap(body, context, text, icon="INFO")
     hint(body, context, "From the shapes only: no stability or strength calculation")
     deck, picked = WM.deck_of(scene, top)
-    row = body.row(align=True)
     name = str(deck.get(build.PROP_NAME) or deck.name) if deck is not None else "none found"
-    row.label(text=f"Deck: {name}", icon="MESH_PLANE")
+    body.label(text=f"Deck: {name}", icon="MESH_PLANE")
+    row = body.row(align=True)
     row.operator("fresing.wading_deck", text="Use selected", icon="EYEDROPPER")
     sub = row.row(align=True)
     sub.enabled = picked
