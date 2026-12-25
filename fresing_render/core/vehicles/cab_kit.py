@@ -390,7 +390,14 @@ class TrueSkin(Skin):
     def finish(self, name, M, mat, r=0.0022, depth=0.012, node="body", lift=0.0, lip=True):
         keep, lips, self.lips = self.keep, self.lips, False
         up = np.array([1, 1, 0.0 if self.body.block else 1]) * lift                   # a block's top and foot stay at their height, so that the slots beside them stay even
+        few = 0 < keep < 1 and self.even > .01 and mat in ("pane", "frit")             # glass and its frame at Normal: thinned by how far the outline may be off, so that no corner of a pane goes
+        if few:
+            self.keep = 1.0
         out = super().finish(name, M, mat, r, depth, node, 0.0, lip)
+        if few and len(out.T) > 12:
+            from .coarse import coarser
+            used, T, _l = coarser(out.V, _one(out.V)[out.T], .0035, line=.0022)
+            out.V, out.N, out.T = out.V[used], out.N[used], T
         self.keep, self.lips = keep, lips
         if self.keep < 1 and len(out.T) > 40 or self.even and len(out.T) > 1:
             def true(P):
@@ -1053,7 +1060,7 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
         n, k = len(m.cab), len(m.cab) + len(m.fixed)
         tag = {id(p): 0 if i < n else 1 if i < k else 2 for i, p in enumerate(m.parts)}
         if level == "near":
-            got = fewer(m.parts, NEAR, level, tag)
+            got = fewer(m.parts, NEAR, tag)
         else:
             got, m.off = far_off(m.parts, level, tag)
         m.cab, m.fixed, m.ties = ([p for p, t in got if t == q] for q in (0, 1, 2))
@@ -1071,11 +1078,9 @@ BEHIND = ("FRONT WALL", "JOINT BACK", "INNER SHELL", "INTAKE", "FOG LAMP POCKET"
 # what nobody sees from 5 metres, by the start of its name
 SMALL = ("DOOR SEAL", "MIRROR RIM", "CAB SPRING", "CAB LOCK HOOK", "TUNNEL RIB", "COOLER TUBE", "STEP GRIP", "HEAD LAMP FIN", "HEAD LAMP RING", "INSTRUMENTS", "PILLOW", "STEERING COLUMN",
          "VISOR FOOT", "FAIRING STAY", "INTAKE RIB", "INTAKE TRIM", "ANTENNA", "STEP LIGHT", "CURTAIN", "BUNK BASE", "ROOF SHELF", "CAB DAMPER ROD", "WIPER FOOT")
-FAR = ("LOUVRE BLADE", "GRILLE SLAT", "GRILLE FRAME", "INTAKE FRAME", "INTAKE MESH", "CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "LOOM", "DAMPER", "LAMP GUARD",
-       "TOW", "LOW STEP STRAP", "MARKER LAMP", "MIRROR FOOT", "INNER SHELL", "DOOR HANDLE", "COOLER", "GUTTER", "ROOF GUTTER", "BADGE", "FOG LAMP GLASS", "WIPER")     # … and nobody from 25
-SEEN = ("BADGE", "HEAD LAMP", "LETTERS", "MIRROR", "GRILLE", "VANE", "WHEEL HOUSE")                                                   # what the eye goes to first: never too rough at Normal
 UNDER = ("CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "INNER SHELL", "SEAT", "STEERING WHEEL")      # in the shade, under or in the cab: thinned most
-SHEET = ("CAB", "PANEL", "BUMPER", "ROOF", "DOOR", "PANE", "WINDOW", "GLASS", "WINDSCREEN", "HEADER", "COWL", "FAIRING", "VISOR", "FLAP", "HOUSING")     # paint and glass: thinned last
+HIDDEN = ("BUNK", "DASHBOARD", "SEAT", "CAB SPRING", "ENGINE", "FLOOR", "WHEEL HOUSE", "JOINT BACK", "SKID BOLT")                                    # Normal: in the shade or behind the panes
+ROUND = ("ARCH", "BADGE", "MIRROR", "HEAD LAMP", "SUN VISOR", "BEACON", "ROOF HATCH")                                             # … and what is seen first against the light
 
 
 # traffic: how far (metres) a shape may be off, and the most triangles of all; what is left out, by the start of its name
@@ -1161,38 +1166,38 @@ def far_off(parts, level, tag):
     return out, off
 
 
-def fewer(parts, limit, level, tag):
-    """The same cab with at most ``limit`` triangles: the small things left out, the rest thinned, paint and glass least. Outline, lamps and
-    places stay. Rubber round a pane is wide enough to be seen as the black edge it lies on, so it goes too."""
-    from .kit import thinned, triangles
-    parts = [p for p in parts if not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith(" RUBBER") or p.lamp]
-    tags = [tag[id(p)] for p in parts]
-    for i, p in enumerate(parts):                                                    # the big soft things behind the panes: by how far they may be off (a share of so few triangles leaves a splinter)
-        if level == "near" and p.name in ("SEAT", "SEAT BASE", "DASHBOARD", "BUNK"):
-            from .coarse import coarser
-            used, T, _l = coarser(p.V, _one(p.V)[p.T], .012)
-            q = part(p.name, p.mat, p.V[used], T, 60, p.node)
-            q.lamp, q.zone, q.even = p.lamp, p.zone, True
-            parts[i] = q
-    sheet = [any(w in p.name for w in SHEET) and not p.name.startswith(UNDER) for p in parts]
-    n = triangles(parts)
-    if n <= limit:
-        return list(zip(parts, tags))
-    still = [p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW", "WHEEL HOUSE")) or getattr(p, "even", False) for p in parts]                  # these stay as they were drawn
-    n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
-    limit = limit - n0
-    a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
-    under = sum(len(p.T) for p, z in zip(parts, still) if not z and p.name.startswith(UNDER))
-    fs = min(1.0, max(.45 if level == "near" else .3, .60 * limit / max(a, 1)))
-    fo = max(.10, (limit - fs * a) / max(b - .6 * under, 1))
-    for _ in range(6):
-        part_of = [1.0 if z else fs if q else .4 * fo if p.name.startswith(UNDER) else max(fo, .20) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
-        out = [thinned(p, k) if len(p.T) > 14 and k < .98 else p for p, k in zip(parts, part_of)]
-        n = triangles(out) - n0
-        if n <= limit:
-            break
-        fo, fs = fo * .85 * limit / n, fs * min(1.0, limit / n)
-    return [(p, t) for p, t in zip(out, tags) if len(p.T)]
+def fewer(parts, limit, tag):
+    """The same cab at Normal with at most ``limit`` triangles: the small things left out, the skin as it was drawn, every other shape as coarse as it may be by how far it
+    is then really off – the same distance for all, more in the shade and behind the panes. (A share of its triangles leaves a big shape rough and a small one a splinter.)"""
+    from .coarse import ladder, pick
+    from .kit import triangles
+    parts = [p for p in parts if not p.name.startswith(SMALL) and not p.name.endswith(" RUBBER") or p.lamp]
+    if triangles(parts) <= limit:
+        return [(p, tag[id(p)]) for p in parts]
+    todo, seen = [], {}
+    for p in parts:
+        if len(p.T) <= 12 or p.uv is not None or getattr(p, "even", False) or p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")):
+            todo.append((p, 1.0, None))
+            continue
+        o = p.V.min(0)
+        key = (len(p.V), len(p.T), np.round((p.V - o) * 5000).astype(int).tobytes(), p.T.tobytes())            # bolts, bars, blades: one shape, many of them
+        if key not in seen:
+            seen[key] = ladder(p.V - o, _one(p.V)[p.T], np.zeros(len(p.T), int), .0008, .02, grow=1.45)
+        todo.append((p, 3.0 if p.name.startswith((*UNDER, *HIDDEN)) else .6 if p.name.startswith(ROUND) else 1.0, seen[key]))
+    off = .0008
+    while sum(len(p.T) if k is None else len(pick(k, off * w, whole=True)[2]) for p, w, k in todo) > limit and off < .03:
+        off *= 1.06
+    out = []
+    for p, w, k in todo:
+        if k is not None:
+            e, P, F, _lab, _used = pick(k, off * w, whole=True)
+            if e > 0:
+                q = part(p.name, p.mat, P + p.V.min(0), F, 40, p.node)
+                q.lamp, q.zone = p.lamp, p.zone
+                tag[id(q)] = tag[id(p)]
+                p = q
+        out.append((p, tag[id(p)]))
+    return out
 
 
 class Cab:

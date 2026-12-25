@@ -192,7 +192,7 @@ def really_off(V, W, P, F):
     return max(a, max(near(p)[3] for p in np.concatenate([q.mean(1), (q + np.roll(q, 1, 1)).reshape(-1, 3) / 2]).tolist()))
 
 
-def ladder(V, W, label, fine, top, sheet=False, box=False):
+def ladder(V, W, label, fine, top, sheet=False, box=False, grow=1.22):
     """Ever coarser versions of one shape -> [(how far it is really off, points, triangles, labels, which of ``V`` each point is)], each made from the one before.
     ``fine`` … ``top`` = the first and the last step (metres). ``box`` = a plain box round it is one of them."""
     V = np.asarray(V, float)
@@ -208,7 +208,7 @@ def ladder(V, W, label, fine, top, sheet=False, box=False):
         if len(F) < .97 * len(out[-1][2]):
             P = settled(whole, np.searchsorted(np.unique(W), used), F, most=.4 * t) if sheet else V[used]
             out.append((really_off(whole, W0, P, F), P, F, lab, used))
-        t *= 1.22
+        t *= grow
     if box:
         lo, hi = whole.min(0), whole.max(0)
         P = np.array([[(lo, hi)[i >> k & 1][k] for k in range(3)] for i in range(8)])
@@ -261,7 +261,7 @@ def shaded(V, N, W, P, F, first, hold=.02):
     return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
 
 
-def pick(steps, far):
-    """The version with the fewest triangles that is no more than ``far`` off; when there is none, the best of the coarse ones."""
-    coarse = steps[1:] or steps
+def pick(steps, far, whole=False):
+    """The version with the fewest triangles that is no more than ``far`` off; when there is none, the best of the coarse ones (``whole``: the full shape)."""
+    coarse = steps if whole else steps[1:] or steps
     return min((s for s in coarse if s[0] <= far), key=lambda s: (len(s[2]), s[0]), default=None) or min(coarse, key=lambda s: s[0])
