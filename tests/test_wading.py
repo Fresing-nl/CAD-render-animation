@@ -102,6 +102,29 @@ def test_a_jump_gives_what_playing_gives(coast):
     assert np.array_equal(a.at(12)["z"], one)
 
 
+def test_a_jump_to_a_picture_in_which_the_ground_was_dug(coast):
+    """The bed changes at every picture, as a digging tool makes it: a kept picture shows what was played, and going on from
+    it gives the same water."""
+    t, shore, waves = coast
+
+    def film():
+        p = A.lay(t, shore, waves, (-26, -6, -12, 6), 0.25, fps=25)
+
+        def dug(f):
+            b = p.b_ref.copy()
+            n = min(int(f), p.ny - 8)
+            b[4:4 + n, p.nx // 2 - 2:p.nx // 2 + 2] -= 0.6
+            return b
+        return MW.Film(p, [], {f: [] for f in range(1, 25)}, settle=0.2, ground=dug)
+    one = film()
+    want = {f: np.array(one.at(f)["z"]) for f in (9, 16, 24)}
+    for f in (16, 9, 24):
+        assert np.array_equal(np.array(one.at(f)["z"]), want[f])
+    two = film()
+    assert np.array_equal(np.array(two.at(24)["z"]), want[24])
+    assert np.array_equal(np.array(two.at(9)["z"]), want[9])
+
+
 def test_a_trench_below_the_sea_fills(coast):
     t, shore, waves = coast
     p = A.lay(t, shore, waves, (-14, -6, 6, 6), 0.25, fps=25)

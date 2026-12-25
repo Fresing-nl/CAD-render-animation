@@ -1,0 +1,215 @@
+"""Task 0874: a machine that drives from the beach into the sea, in the app: the way under water, the sea round it, the trench under
+water, wet and dry, how deep, the cut-away, the same film every time."""
+
+from __future__ import annotations
+
+import os
+
+import numpy as np
+import pytest
+
+pytest.importorskip("bpy")
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+@pytest.fixture(scope="module")
+def film(tmp_path_factory):
+    """A film of 5 s that begins in 0.5 m of water. (scene, what ``set_up`` gives, folder)"""
+    import addon_utils
+    import bpy
+
+    import fresing_render
+    fresing_render.register()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    from fresing_render.blender import wading_example as X
+    assert "FINISHED" in bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", X.MODEL), quality="draft")
+    scene = bpy.context.scene
+    got = X.set_up(scene, seconds=5.0, before=-1.2)
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    folder = tmp_path_factory.mktemp("wading")
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder / "film.blend"))
+    yield scene, got, folder
+    from fresing_render.blender import moving_water as MW
+    from fresing_render.blender import soil
+    MW.forget()
+    soil._RUNS.clear()
+    fresing_render.unregister()
+
+
+def part(scene, name):
+    from fresing_render.blender import wading_example as X
+    return X.named(scene, name)
+
+
+def ready(scene, frame):
+    from fresing_render.blender import moving_water as MW
+    from fresing_render.blender import soil
+    scene.frame_set(frame)
+    soil.sync_for_render(scene)
+    MW.prepare(scene)
+    scene.frame_set(frame)
+    return MW.runtime(scene)
+
+
+def test_the_tracks_stay_on_the_ground_under_water(film):
+    from fresing_render.blender import ops_track_ride, surroundings
+    from fresing_render.blender import maker_terrain as MT
+    scene, got, _f = film
+    r = ops_track_ride.test_check(scene, got["rig"], np.linspace(1, scene.frame_end, 4).astype(int))
+    assert r["went"] > 5.0
+    assert r["sinks"] < 0.06 and r["hangs"] < 0.06, r
+    at = got["machine"].matrix_world.translation
+    assert MT.current(scene).height(at.x, at.y) < surroundings.waterline(scene) - 0.5
+
+
+def test_picking_an_ocean_keeps_the_beach_s_own_bed(film):
+    from fresing_render.blender import maker_coast
+    scene, _got, _f = film
+    c = maker_coast.current(scene)
+    assert abs(scene.fresing.sea_depth - max(1.0, c.edge_depth + c.sea_level)) < 1e-3
+
+
+def test_the_sea_moves_round_it_and_ends_in_nothing(film):
+    from fresing_render.blender import wading
+    scene, _got, _f = film
+    rt = ready(scene, scene.frame_end)
+    a = next(a for a in rt.areas if a.win.body == wading.SEA)
+    z = np.asarray(a.pic["z"], float)
+    assert 0.005 < np.abs(z).max() < 1.0
+    rim = np.concatenate([z[0], z[-1], z[:, 0], z[:, -1]])
+    assert np.abs(rim).max() < 1e-3                                              # (no step where the window ends)
+    sea = wading.sea_object(scene)
+    assert sea.modifiers[-1].name == wading.MOD
+    names = [p.ob.name for p in rt.parts]
+    assert sum("TRACK LINK" in n for n in names) <= 8                             # (a track is one body)
+
+
+def test_it_digs_under_water_and_the_water_stands_in_the_trench(film):
+    from fresing_render.blender import soil, surroundings, wading
+    scene, _got, _f = film
+    rt = ready(scene, scene.frame_end)
+    share = part(scene, "SHARE").matrix_world.translation
+    y = np.arange(share.y - 5.0, share.y, 0.1)
+    d = soil.dug(scene, np.full(len(y), share.x), y, scene.frame_end)
+    assert d.min() < -0.3
+    a = next(a for a in rt.areas if a.win.body == wading.SEA)
+    p = a.patch
+    j, i = int((y[d.argmin()] - p.y0) / p.dx), int((share.x - p.x0) / p.dx)
+    assert (p.b0 - p.b_ref)[j - 2:j + 3, i - 2:i + 3].min() < -0.1
+    assert p.b_ref[j, i] < surroundings.waterline(scene)
+
+
+def test_wet_up_to_the_water_and_dry_above(film):
+    from fresing_render.blender import wading_machine as WM
+    scene, got, _f = film
+    scene.frame_set(scene.frame_end)
+    leg, deck = part(scene, "MAIN FRAME"), part(scene, "HIGH DECK")
+    share = part(scene, "SHARE")
+    assert share[WM.FILM] > 0.9
+    assert WM.FILM not in deck
+    link = part(scene, "TRACK LINK")
+    assert abs(link[WM.SAND] - 0.5) < 1e-6
+    assert leg is not None and got["machine"] is not None
+
+
+def test_a_jump_gives_what_playing_gives(film):
+    from fresing_render.blender import moving_water as MW
+    from fresing_render.blender import wading
+    scene, _got, _f = film
+    last = scene.frame_end
+
+    def picture():
+        rt = ready(scene, last)
+        return np.array(next(a for a in rt.areas if a.win.body == wading.SEA).pic["z"], float)
+    one = picture()
+    scene.frame_set(3)
+    ready(scene, 3)
+    MW.forget()
+    assert np.array_equal(one, picture())
+
+
+@pytest.mark.parametrize("deep", [2.0, 6.0, 10.0])
+def test_how_deep_it_can_go(film, deep):
+    """On the machine's own way moved out to where the sea is 2, 6 and 10 m deep: the numbers are the shapes' own."""
+    from fresing_render.blender import wading as W
+    from fresing_render.blender import wading_machine as WM
+    from fresing_render.core import wading as A
+    scene, got, _f = film
+    waves = W.waves(scene)
+    top = got["machine"]
+    under = WM._underside(top, part(scene, "HIGH DECK"))
+    n = 6
+    places = np.repeat(np.eye(4)[None], n, 0)
+    x, y = top.matrix_world.translation.x, top.matrix_world.translation.y
+    way = np.linspace(0.0, 10.0, n)
+    fall = np.linspace(0.5, deep, n)
+    places[:, 0, 3], places[:, 1, 3], places[:, 2, 3] = x, y + way, waves.level - fall
+
+    def bed(px, py):
+        return waves.level - np.interp(np.asarray(py) - y, way, fall)
+    d = A.how_deep(places, under, bed, waves)
+    room = float(under[:, 2].min())
+    assert abs(d.water - deep) < 0.15
+    assert abs(d.room - (room - deep)) < 0.05
+    assert (d.touch is None) == (deep == 2.0), A.deep_words(d)
+    assert A.deep_words(d).startswith("Deepest water")
+
+
+def test_the_line_of_the_drive(film):
+    from fresing_render.blender import wading_machine as WM
+    scene, got, _f = film
+    text = WM.words(scene, got["drive"])
+    assert text.startswith("Deepest water") and "from the water to the deck" in text
+    deck, picked = WM.deck_of(scene, got["machine"])
+    assert deck == part(scene, "HIGH DECK") and not picked
+
+
+def test_the_cut_away_stands_round_the_machine(film):
+    from fresing_render.blender import surroundings
+    from fresing_render.blender import wading_machine as WM
+    scene, got, _f = film
+    WM.cut_open(scene, got["machine"])
+    try:
+        box = surroundings.sea_cut_box(scene)
+        at = got["machine"].matrix_world.translation
+        aft = box["origin"][0] - at.x
+        assert 0 < aft < box["length"] and abs(box["origin"][1] - at.y) < 0.5 * box["width"] - 3.0
+    finally:
+        scene.fresing.sea_cutaway = False
+
+
+def test_stop_puts_the_looks_back(film):
+    import bpy
+
+    from fresing_render.blender import animation
+    from fresing_render.blender import wading_machine as WM
+    scene, _got, folder = film
+    assert any(WM.FILM in o for o in scene.objects)
+    animation.clear_keys(scene)
+    assert not any(WM.FILM in o or WM.SAND in o or WM.HIGH in o for o in scene.objects)
+    assert not any(m.get("fr_wet_on") for m in bpy.data.materials)
+
+
+def test_a_saved_film_is_the_same_film(film):
+    """Opened again (another PC, the render queue): the same water, the same trench, the same wet parts."""
+    import bpy
+
+    from fresing_render.blender import moving_water as MW
+    from fresing_render.blender import soil, wading
+    from fresing_render.blender import wading_machine as WM
+    _scene, _got, folder = film
+
+    def numbers():
+        MW.forget()
+        soil._RUNS.clear()
+        bpy.ops.wm.open_mainfile(filepath=str(folder / "film.blend"))
+        scene = bpy.context.scene
+        rt = ready(scene, scene.frame_end)
+        z = np.array(next(a for a in rt.areas if a.win.body == wading.SEA).pic["z"], float)
+        s = part(scene, "SHARE")
+        y = np.arange(-4.0, 0.0, 0.1) + s.matrix_world.translation.y
+        return z, soil.dug(scene, np.full(len(y), s.matrix_world.translation.x), y, scene.frame_end), (s[WM.FILM], s[WM.HIGH])
+    a, b = numbers(), numbers()
+    assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]) and a[2] == b[2]

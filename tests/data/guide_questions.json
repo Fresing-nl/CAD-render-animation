@@ -323,6 +323,8 @@
  ["let an excavator dig in the sand", ["live-ground"]],
  ["make a trench behind the plough", ["live-ground"]],
  ["how do I choose wet sand or clay", ["live-ground-soil"]],
+ ["my machine drives from the beach into the sea", ["into-the-sea"]],
+ ["show the tracks under water in a cut-away", ["into-the-sea-cut"]],
  ["where does the sun stand at a real place", ["real-sun"]],
  ["paste a google maps link", ["real-sun"]],
  ["turn the north arrow", ["real-sun"]],

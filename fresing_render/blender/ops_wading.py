@@ -64,6 +64,31 @@ class FRESING_OT_wading_deck(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_wading_cut(bpy.types.Operator):
+    """Takes the water away round this machine where it is now, so its tracks, its tool and the slot show. Go to the moment you
+    want to see first. Untick Cut-away behind the stern in Background & surroundings to close the sea again"""
+
+    bl_idname = "fresing.wading_cut"
+    bl_label = "Cut the sea open here"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return FRESING_OT_wading_deck.poll.__func__(cls, context)
+
+    def execute(self, context):
+        top, _ob = _own_part(context)
+        if top is None:
+            self.report({"WARNING"}, "This path moves nothing: select a thing and press Use selected")
+            return {"CANCELLED"}
+        try:
+            WM.cut_open(context.scene, top)
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
 def draw(layout, context, scene, item) -> None:
     """The line "How deep" and the fold under it – at the bottom of the drive's panel, always there while the ground has a sea."""
     from . import build
@@ -96,6 +121,7 @@ def draw(layout, context, scene, item) -> None:
     sub.enabled = s.wet
     sub.prop(s, "dries")
     col.prop(s, "sand")
+    body.operator("fresing.wading_cut", icon="MOD_BOOLEAN")
 
 
-CLASSES = (FRESING_OT_wading_deck,)
+CLASSES = (FRESING_OT_wading_deck, FRESING_OT_wading_cut)

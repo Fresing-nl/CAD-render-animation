@@ -250,6 +250,38 @@ def words(scene, item) -> str:
     return A.deep_words(d)
 
 
+AROUND = 4.0                                  # m of open water round the machine in the cut-away
+
+
+def cut_open(scene, top) -> None:
+    """The sea's cut-away (task 0081) put round this machine where it is now: its tracks and its tool show under water."""
+    from . import surroundings as SU
+    from . import world
+    s = scene.fresing
+    root = SU.root_object()
+    if root is None or s.background != "SEA":
+        raise ValueError("There is no sea to cut open")
+    obs = parts_of(top)
+    if not obs:
+        raise ValueError("This machine shows no part")
+    P = np.concatenate([_corners(a, b) @ M[:3, :3].T + M[:3, 3] for a, b, M in
+                        zip(*_boxes(obs), (np.array(o.matrix_world, float) for o in obs))])
+    lo, hi = P.min(0), P.max(0)
+    mn, mx = root.get("fr_min"), root.get("fr_max")
+    if mn is None or mx is None:
+        mn, mx = SU._model_box(scene)
+    live, s.live_update = s.live_update, False
+    try:
+        s.sea_cut_auto = False
+        s.sea_cut_length, s.sea_cut_width = float(hi[0] - lo[0]) + 2 * AROUND, float(hi[1] - lo[1]) + 2 * AROUND
+        s.sea_cut_start = float(mn[0]) - float(hi[0]) - AROUND
+        s.sea_cut_side = 0.5 * float(lo[1] + hi[1]) - 0.5 * float(mn[1] + mx[1])
+        s.sea_cutaway = True
+    finally:
+        s.live_update = live
+    world.apply(scene, s)
+
+
 # ---------------------------------------------------------------------------------------------------- wet and dry
 
 def machines(scene) -> list:

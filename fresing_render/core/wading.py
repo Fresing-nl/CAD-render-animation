@@ -186,6 +186,7 @@ class SeaPatch(MW.Patch):
 
     def _tide(self, k: int, move: bool) -> None:
         """The sea of picture ``k`` becomes the water this patch is held to. ``move``: the water in it goes along with it."""
+        self._pt = self._pb                                      # (the ground this picture's sea was asked over: ``put``)
         z, u, v = (a.astype(F) for a in self.sea.at(self._px, self._py, self.time(k), self._pb))
         if self.still is not None:
             u, v = np.zeros_like(u), np.zeros_like(v)            # (the picture stands still: the water only rises and falls back)
@@ -253,14 +254,26 @@ class SeaPatch(MW.Patch):
         """The ground changed: here the sea is right there, so the trench fills as fast as the water runs in."""
         if not super().ground(bed):
             return False
-        i = np.clip(((self._px - self.x0) / self.dx).astype(int), 0, self.nx - 1)
-        j = np.clip(((self._py - self.y0) / self.dx).astype(int), 0, self.ny - 1)
-        self._pb = self.b0[j, i].astype(float)
+        self._pb = self._under()
         return True
 
+    def _under(self):
+        if np.array_equal(self.b0, self.b_ref):
+            return self._pb0
+        i = np.clip(((self._px - self.x0) / self.dx).astype(int), 0, self.nx - 1)
+        j = np.clip(((self._py - self.y0) / self.dx).astype(int), 0, self.ny - 1)
+        return self.b0[j, i].astype(float)
+
+    def state(self) -> dict:
+        return {**super().state(), "under": self._pt}
+
     def put(self, d):
+        """The state kept after a picture. Its sea was asked over the ground of the picture BEFORE (a tool that digs changes the
+        ground within the picture): asked over the same again, else a jump shows another water than playing."""
         super().put(d)
+        self._pb = d["under"]
         self._tide(self.k, False)
+        self._pb = self._under()
         for n in ("h", "u", "v"):
             setattr(self, n, d[n])
         self._middles()
