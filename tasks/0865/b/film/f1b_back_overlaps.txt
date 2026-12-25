@@ -1,0 +1,18 @@
+Info: Imported test_mill_cabinet.step (from cache: file unchanged since last import)
+Info: Added 1 step to 'There and back': the way back. Build & play shows it
+doors open, table forward, doors shut: {'FINISHED'}
+    0.0 -  2.0 s  Doors open: 0 % → 100 %
+    2.0 -  4.0 s  Table forward: 0 % → 100 %
+    4.0 -  6.0 s  Doors open: 100 % → 0 %
+    4.0 -  6.0 s  Table forward: where it is → 0 %
+   Build says: []
+Info: Added 2 steps to 'There and back': the way back. Build & play shows it
+doors 40 %, table, doors 100 %, doors 40 %: {'FINISHED'}
+    0.0 -  2.0 s  Doors open: 0 % → 40 %
+    2.0 -  4.0 s  Table forward: 0 % → 100 %
+    4.0 -  6.0 s  Doors open: 40 % → 100 %
+    6.0 -  8.0 s  Doors open: 100 % → 40 %
+    4.0 -  6.0 s  Table forward: where it is → 0 %
+    6.0 -  8.0 s  Doors open: where it is → 0 %
+   Build says: ["Two steps move 'Door left' at the same time; the later one takes over", "Two steps move 'Door right' at the same time; the later one takes over"]
+   Door left at the first and last frame: 0 and 0 mm

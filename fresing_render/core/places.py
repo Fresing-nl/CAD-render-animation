@@ -24,6 +24,7 @@ SECTIONS = {
 PLACES = {
     # 2 Structure
     "FRESING_PT_place": ("FRESING_PT_structure", "Place"),
+    "FRESING_PT_parts": ("FRESING_PT_structure", "Parts library"),        # task 0859b
     "FRESING_PT_patterns": ("FRESING_PT_structure", "Patterns"),          # task 0798
     "FRESING_PT_cleanup": ("FRESING_PT_structure", "Clean-up"),
     "FRESING_PT_visibility": ("FRESING_PT_structure", "Visibility sets"),
@@ -40,6 +41,7 @@ PLACES = {
     "FRESING_PT_joints": ("FRESING_PT_motion", "Joints"),       # task 0290: a fold of its own, first
     "FRESING_PT_cylinders": ("FRESING_PT_motion", "Cylinders"),
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
+    "FRESING_PT_loops": ("FRESING_PT_motion", "Closed rings"),       # task 0857f
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
     "FRESING_PT_milling": ("FRESING_PT_motion", "Milling"),
     "FRESING_PT_milling_chips": ("FRESING_PT_milling", "Chips"),

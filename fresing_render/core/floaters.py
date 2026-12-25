@@ -364,8 +364,8 @@ class Sea:
     """The water, wind and floor the bodies feel. ``drawn``: a ``core/sea.Drawn`` (None: still water). ``wind`` (x, y)
     m/s. ``floor``: the height of the ground (z, m) as a number or ``fn(x, y) -> z``; default the sea's own depth, or
     none in deep water; not a number = no ground there. ``more``: other waves (a passing ship's), each ``fn(x, y, t) ->
-    (height, vx, vy, k)``: at the surface the height (m) and the water's level speed (m/s), and how fast it fades with
-    depth (exp(-k z), rad/m), all arrays or numbers."""
+    (height, vx, vy, k)``: at the surface the height (m) and the water's level speed (m/s, without the current), and how
+    fast it fades with depth (exp(-k z), rad/m), all arrays or numbers; x, y, t of the scene, also in a current."""
 
     def __init__(self, drawn=None, wind=(0.0, 0.0), floor=None, more=(), rho: float = RHO):
         drawn = sea_core.as_drawn(()) if drawn is None else drawn
@@ -422,8 +422,9 @@ class Sea:
             y0 = y0 - (a * ry - b * rx) / det
         return x0, y0
 
-    def surface(self, x, y, t, soft=None, start=None, steps: int = 4):
-        """Height (m) and slope (dh/dx, dh/dy) of the drawn surface at world points (P,), and what ``below`` needs."""
+    def surface(self, x, y, t, soft=None, start=None, steps: int = 4, wide=None):
+        """Height (m) and slope (dh/dx, dh/dy) of the drawn surface at world points (P,), and what ``below`` needs.
+        ``soft`` = ``soften(wide)``; ``wide`` (P, 2) m does the same for the waves of ``more``."""
         p = self._phase(*self.rest(x, y, t, steps, start), t)
         sn = np.sin(p)
         cs = np.cos(p, out=p)
@@ -440,23 +441,28 @@ class Sea:
             hx, hy = (d * hx - b * hy) / det, (a * hy - b * hx) / det
         extra = []
         for fn in self.more:
-            m = self._other(fn, x, y, t)
+            m = self._other(fn, x, y, t, wide)
             h, hx, hy = h + m[0], hx + m[1], hy + m[2]
             extra.append(m)
         return h, hx, hy, (sn, cs, extra)
 
-    @staticmethod
-    def _other(fn, x, y, t, e=0.05, dt=0.02):
+    def _other(self, fn, x, y, t, wide=None, e=0.05, dt=0.02):
         """Another wave at points (P,): height, slope x and y, k, speed (P, 3) and acceleration (P, 3) at the surface,
-        and how the level speed changes along x and along y, (P, 2) each – by differences."""
+        and how the level speed changes along x and along y, (P, 2) each – by differences. The change with time is
+        taken going along with the current, as the sea's own waves have it (``omega_w``): a drop of water in a current
+        passes through the wave (task 0866f). ``wide``: averaged over so many metres, as ``soften`` does by the wave's k."""
         def at(x, y, t):
             return np.array([np.broadcast_to(np.asarray(v, float), x.shape) for v in fn(x, y, t)])
-        o, a, b = at(x, y, t), at(x, y, t - dt), at(x, y, t + dt)
+        cx, cy = self.current * dt
+        o, a, b = at(x, y, t), at(x - cx, y - cy, t - dt), at(x + cx, y + cy, t + dt)
         by_x = (at(x + e, y, t) - at(x - e, y, t)) / (2.0 * e)
         by_y = (at(x, y + e, t) - at(x, y - e, t)) / (2.0 * e)
         by_t = (b - a) / (2.0 * dt)
-        return (o[0], by_x[0], by_y[0], np.maximum(o[3], 0.0), np.stack([o[1], o[2], by_t[0]], -1),
-                np.stack([by_t[1], by_t[2], (a[0] + b[0] - 2.0 * o[0]) / (dt * dt)], -1), by_x[1:3].T, by_y[1:3].T)
+        k = np.maximum(o[3], 0.0)
+        f = 1.0 if wide is None else np.exp(-(wide * wide).sum(-1) * k * k / 48.0)
+        return (o[0] * f, by_x[0] * f, by_y[0] * f, k, (np.stack([o[1], o[2], by_t[0]]) * f).T,
+                (np.stack([by_t[1], by_t[2], (a[0] + b[0] - 2.0 * o[0]) / (dt * dt)]) * f).T,
+                (by_x[1:3] * f).T, (by_y[1:3] * f).T)
 
     def below(self, under, kept):
         """The water's speed (P, 3) with the current and its acceleration (P, 3) at ``under`` m below the surface."""
@@ -499,7 +505,7 @@ class Sea:
             f = f * soft * soft
         return np.stack([np.einsum("pr,r->p", f, self.stx), np.einsum("pr,r->p", f, self.sty)], -1)
 
-    def along(self, x, y, under, t, soft, start):
+    def along(self, x, y, under, t, soft, start, wide=None):
         """For bodies as a whole, ``under`` m below the surface: what the water carried along adds to its acceleration
         (N, 3), and how its speed changes from place to place, [n, j, i] = d u_j / d x_i – of the water as it is read
         here (from the rest points, at a depth below the wavy surface), seen from the current. And how the water's
@@ -507,8 +513,15 @@ class Sea:
         out = self._along(x, y, under, t, soft, start)
         for fn in self.more:
             # (its own waves only; that a ship's waves are carried along by the sea's evens out)
-            _, hx, hy, k, v, _, by_x, by_y = self._other(fn, x, y, t)
+            h, hx, hy, k, v, _, by_x, by_y = self._other(fn, x, y, t, wide)
             f = np.exp(-k * np.maximum(under, 0.0))[:, None]
+            # how it bends: -k^2 of itself, along the way it runs (its slope and its level speed both point there, and
+            # one is largest where the other is nothing)
+            way = np.stack([hx * hx + k / G * v[:, 0] ** 2, hx * hy + k / G * v[:, 0] * v[:, 1],
+                            hy * hy + k / G * v[:, 1] ** 2], -1)
+            way *= (-k * k / np.maximum(way[:, 0] + way[:, 2], 1e-30))[:, None] * f
+            out[2][:] += way * h[:, None]
+            out[3][:] += way * v[:, 2:]
             k = k[:, None]
             by_z = k * v * f                                  # no eddies: d w / dx = d u / dz
             gx = np.column_stack([by_x, k * v[:, :1]]) * f - hx[:, None] * by_z
@@ -518,11 +531,11 @@ class Sea:
             out[1][:] += np.stack([gx, gy, by_z], -1)
         return out
 
-    def other_drift(self, x, y, under, t):
+    def other_drift(self, x, y, under, t, wide=None):
         """What ``drift`` is for the waves of ``more``."""
         d = np.zeros((len(x), 2))
         for fn in self.more:
-            _, hx, hy, k, v, *_ = self._other(fn, x, y, t)
+            _, hx, hy, k, v, *_ = self._other(fn, x, y, t, wide)
             d -= np.stack([hx, hy], -1) * (v[:, 2] * np.exp(-2.0 * k * np.maximum(under, 0.0)))[:, None]
         return d
 
@@ -618,9 +631,10 @@ class Sim:
         b, rho, n = bodies, sea.rho, len(bodies)
         self.clamped = 0                                       # how often the guard held a speed back
         wide = np.sort(b.cell_wide, axis=-1)[:, 1:]            # a cell's two longer sides
+        self.wide, self.wide_cells, self.wide_whole = wide, wide[b.own], np.sort(b.size, axis=-1)[:, 1:]
         self.soft = sea.soften(wide)
         self.soft_cells = self.soft[b.own]
-        self.soft_whole = sea.soften(np.sort(b.size, axis=-1)[:, 1:])
+        self.soft_whole = sea.soften(self.wide_whole)
         self.v_still = np.minimum(b.mass / rho, b.volume)      # the water it pushes away, floating
         self.up_mass = np.zeros((n, 3))                        # added mass moving up, with body axis i upright
         self.up_brake, self.up_k = np.zeros((n, 3)), np.zeros((n, 3))      # N s/m, and those waves' number
@@ -684,10 +698,10 @@ class Sim:
             return self._wet(State(np.column_stack([xy, np.broadcast_to(np.asarray(z, float), (n,))]), R, vel, still), t)
         lie = lying(self.b, R, self.sea.rho)
         if n:
-            h, _, _, kept = self.sea.surface(xy[:, 0], xy[:, 1], t, self.soft)
+            h, _, _, kept = self.sea.surface(xy[:, 0], xy[:, 1], t, self.soft, wide=self.wide)
             deep = np.maximum(lie.draught, 0.0) / 2.0
             vel = self.sea.below(deep, kept)[0]
-            vel[:, :2] += self.sea.drift(deep, self.soft) + self.sea.other_drift(xy[:, 0], xy[:, 1], deep, t)
+            vel[:, :2] += self.sea.drift(deep, self.soft) + self.sea.other_drift(xy[:, 0], xy[:, 1], deep, t, self.wide)
         else:
             h = np.zeros(0)
         s = State(np.column_stack([xy, lie.z + h]), lie.R, vel, still)
@@ -723,7 +737,7 @@ class Sim:
         x0, y0 = sea.rest(s.pos[:, 0], s.pos[:, 1], t, 3)
         sx, sy = x0 - s.pos[:, 0], y0 - s.pos[:, 1]
         start = (at[:, 0] + sx[own], at[:, 1] + sy[own])
-        h, hx, hy, kept = sea.surface(at[:, 0], at[:, 1], t, self.soft_cells, start, 3)
+        h, hx, hy, kept = sea.surface(at[:, 0], at[:, 1], t, self.soft_cells, start, 3, self.wide_cells)
         q = (Rc[:, 2, :] - hx[:, None] * Rc[:, 0, :] - hy[:, None] * Rc[:, 1, :]) * b.half
         share, mom = cut(q, h - at[:, 2])
         vol = b.cell_volume * share
@@ -741,7 +755,7 @@ class Sim:
         off = _sum(vol[:, None] * arm_w, b.starts) / V1
         deep = _sum(vol * under, b.starts) / V1[:, 0]
         px, py = s.pos[:, 0] + off[:, 0], s.pos[:, 1] + off[:, 1]
-        carried, grad, bend, bend_w = sea.along(px, py, deep, t, self.soft_whole, (px + sx, py + sy))
+        carried, grad, bend, bend_w = sea.along(px, py, deep, t, self.soft_whole, (px + sx, py + sy), self.wide_whole)
         carry = rho * V[:, None] * carried
         F += carry
         M += _cross(off, carry)
@@ -751,7 +765,7 @@ class Sim:
         wetted = np.clip(2.0 * V / np.maximum(self.v_still, 1e-12), 0.0, 1.0)
         # (only a body in the water drifts with it)
         drift = np.zeros((n, 3))
-        drift[:, :2] = sea.drift(deep, self.soft) + sea.other_drift(px, py, deep, t)
+        drift[:, :2] = sea.drift(deep, self.soft) + sea.other_drift(px, py, deep, t, self.wide)
         wt = _in(R, np.stack([grad[:, 2, 1], -grad[:, 2, 0], np.zeros(n)], -1))      # how the water's surface turns
         # drag of the water and the wind on the skin, each piece that moves into it
         c, ax, fo = b.f_cell, b.f_axis, b.f_own

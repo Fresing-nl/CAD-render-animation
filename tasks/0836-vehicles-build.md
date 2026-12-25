@@ -118,6 +118,58 @@ of the lamp's mesh as the road. A camera cut by a timeline marker reaches the la
 5. Invented number plates in a plain European form, never a real one.
 6. **The van and the tractor of 0826** are the first two in it.
 
+## Report – 0836b (23 Dec 2026)
+
+**What is there.** `core/vehicles/` (the text of choices, what fits, legal sizes, random, paint, plates, the shape tools, a large van and a truck) and
+`blender/vehicles.py` (put down, change, remove, lamps, levels, logo, ready to drive). How to use it and add kinds: `tasks/0836/VEHICLE-API.md`.
+The van: doors closed / driver's door / open at the back, pallets, light bar. The truck: tractor or box, day / distribution / sleeper / high-roof cab, light bar,
+driver's door. Pictures: `tasks/img/0836b_day.jpg`, `0836b_lineup.jpg` (kinds held, the rest drawn by number), `0836b_dusk.jpg`, `0836b_company.jpg` (a made-up company).
+
+**0826's "not yet" points.** Against the measured outline: the van's nose and bumper within 40 mm (two slots, under the grille and in the lip, are 72 and
+96 mm deep), its roof within 32 mm; the tractor's front, roof and back wall within 24 mm, on the two steep roof corners 60 mm in height (under 30 mm square to the roof).
+The study's front doors swung into the cab: turned round, with a test.
+
+**Measured (web machine, 4 cores, no graphics card).**
+
+| | Van | Tractor | Box truck |
+| --- | --- | --- | --- |
+| Triangles near / light / far | 59,331 / 5,871 / 268 | 59,201 / 5,783 / 290 | 58,940 / 5,808 / 290 |
+| Made the first time | 5.5 s | 4.4 s | 4.8 s |
+
+| Vehicles drawn by number | Shapes | Put down (shapes made or read) | A frame | Project file | More memory |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1.5 s | < 0.1 ms | 2.8 MB | 404 MB (Blender's render included) |
+| 50 | 9 | 16 s | 0.2 ms | 19 MB | 634 MB |
+| 200 | 14 | 25 s | 0.8 ms | 30 MB | 745 MB |
+
+**Changed in 0836a's files:** `Lamp.ahead` (new last field) and its use in `blender/lamps.py` `_light`: a pair of headlamps shines as one light between them, and
+that stood inside a curved nose, so the road stayed dark.
+
+**Not here:** a button, tour stop, PC-check line and guide (0836g), the 3D page (0836h; "2 vehicles" stands under what is left out).
+**Open:** how often a colour is seen: only the white and silver vans have a count behind them (Britain, 2012), the rest is an estimate. The plate form is unlike every ordinary
+series on the page read; Germany, Austria and Switzerland were not described there.
+**Model:** Opus · High, right for it (shapes, shading, sharing). **Subagents:** one, to read a web page; no independent tester (the second AI reviews after the merge).
+
+**Added after the owner's answer (24 Dec).** "The principle is OK": the van and the truck are drafts now and are made again (c1, e1).
+- **`design` is a choice of every kind.** `core/vehicles/designs/<id>.py` = one design per file, found by itself, the file's name is its id. A design makes the shape and says
+  which of its kind's choices it is made with (`only`), its own rules, version, weight, a colour that suits it. No list that two tasks edit.
+- **Choosing:** `V.designs_of(kind)` = what a page shows, `V.options(sp, "design")` = what fits the other choices, `V.change(sp, design=…)` = another design in its place, the rest gives way.
+  Random draws one, or holds one, several, or how often each. A design this app does not know (a newer app's) stays as it is and is named.
+- **Drafts:** `van_draft`, `truck_draft` with `offered=False`: never shown, never at random, made when asked for by id.
+- **Choice sheet:** `tools/vehicle_sheet.py <kind>` – every design, three cameras, one light, grey and one colour, the page with ticks, remarks and a Copy bar (tried in a
+  browser). 11 s a picture on the web machine, six pictures a design: about 7 minutes for six designs.
+- `VEHICLE-API.md` section 6 = how to add a design; module notes in `tasks/layout/0836b.md`.
+- For 0836g: the drafts are all there is until c1 or e1 lands, so Random says "No vehicle fits what is held" unless a draft is held by its id.
+
+**GitHub runs:** one lane run (two red pieces: my test file left the app switched on, mended; the test tour over its 10 minutes on a slow machine, known), a second lane run (only the test tour, over its time again),
+and one full run (51621980046: green at the first try, 58 minutes, most of it waiting for free machines).
+**Queued with `--as-merged`,** because the check named two files of my merge of `main`; nothing is lost. `tests/data/steps_0585g/dump.json.gz` is `main`'s own, byte for byte: this
+branch never changed it, its older copy came from `main` 0.2.651 through 0836a's branch; written again from the merged code it comes out the same (420 records, 0 different).
+`tests/data/compat/fields.json`: `fr_wake_map` names one file more than on `main` (`pccheck/lines/scene.py`, which does use it), found by `compat_fields.py --record`.
+ Model: Opus · High; one subagent read web pages, nothing else.
+
+---
+
 # How it goes on (owner, 23 Dec 2026, on 0836b's pictures)
 
 **"The principle is OK, but I want different tasks to create the different vehicles, and from that I get multiple of each type of vehicle to choose from which one to add to the project. And get the looks I want. So also a task to redo these ones, and multiple tasks to make more options to choose from."**
@@ -183,7 +235,7 @@ Box with tail lift · curtain side · refrigerated · flat bed and drop side · 
 
 # 0836d1 – Semi-trailers
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0836b · **Area:** new `core/vehicles/trailers.py`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** new `core/vehicles/trailers.py`
 
 Curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads. Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
 
@@ -195,7 +247,7 @@ Two- and three-axle, curtain side, tipper, flat. Small open box, twin-axle flat 
 
 # 0836e1 – Vans, made again
 
-**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** open – after 0836b · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
+**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** running (24 Dec) · **Branch:** `claude/happy-planck-gw3q4g` · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
 
 Six designs over three sizes: small city van · medium van, low · large van with a high roof, today's · the same class ten years older and squarer · electric van with a closed face · an old working van. Two lengths and two heights where they exist; closed, with windows, crew, chassis with box / tipper / flat bed. Workshop fit-out behind open doors, roof rack, ladder. Seats and wheel seen through the glass.
 
