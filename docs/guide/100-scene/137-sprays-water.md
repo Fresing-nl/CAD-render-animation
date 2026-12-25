@@ -1,0 +1,37 @@
+<a id="sprays-water"></a>
+### Sprays water
+
+<img class="panel" src="img/panel_5_sprays_water.png" alt="Sprays water">
+
+Water comes out of any part: a fire monitor on a truck, a hose, the spray bar of a water truck, mist against dust, a
+high-pressure lance, a burst pipe, foam. It flies whole at first, then tears into ropes, drops and mist. Wind carries it off,
+parts and vehicles stop it, and where it lands the ground gets dark and wet.
+
+1. Right-click the part where the water comes out > **Sprays water…**. Or select the part and press **Sprays water** in this
+   panel.
+2. Pick the kind of jet. The water runs at once.
+3. A line in the view shows its way, with a dot where it lands. **Drag the dot**: the nozzle turns so the water lands under the
+   mouse. The mouse wheel over the dot tips the nozzle up or down.
+
+Click a nozzle in the list to see its settings below it:
+
+- **Water**, **Pressure**, **Angle**: litres a minute, bar and how wide it opens. Each kind comes with numbers that fit it; more
+  pressure throws farther.
+- **Left / right**, **Up / down**: where it points. About 35° up throws a full jet the farthest.
+- The small ▶ in the list: it sprays from the first picture on. Switch it off when a step turns it on.
+- **Pattern**: another number puts the drops in other places, so two jets side by side differ.
+
+**Wet ground and pools** (for all nozzles): the ground gets wet, water runs down walls and stands in low places; foam stays
+lying where it lands.
+
+**In a film:** 6 Animation > Add step > **Spray water**. Pick the nozzle, then **Turn on**, **Turn off** or **Swing to**. The water
+runs up, and after it is shut the last of it still comes down. A nozzle on a part that moves – by a joint, on a truck that
+drives – goes along by itself: water in the air flies on where it was sent, so the arc bends while the monitor turns.
+Press **Build & play**; when you change a nozzle afterwards, the panel says so and you build again. The same settings always give
+the same film.
+
+A vehicle that comes with its own nozzles offers **Its own nozzles** in the list of kinds: they are put in the list, shut.
+
+Good to know: it looks right, it is no calculation. The full jets were set by the published reach of real monitors (3,000 l/min
+throws about 70 m), but do not plan a fire hose with it. Jets do not push things, do not fill a tank and do not put a fire out.
+Water that lands on the sea leaves no rings yet.

@@ -1033,6 +1033,67 @@ def scene_float(ctx):
     return f"{said}; {moved}"
 
 
+@line("scene.jets", "Sprays water: a monitor, a spray bar, a cone, a burst pipe", "next",
+      what="A water truck (test model) drives, its spray bar wets the road, the monitor on its tank swings over a container and "
+           "shuts; the same picture comes from playing and from a jump. One small picture in the swing (processor, draft): judge "
+           "a white, ragged arc of water that breaks up into drops and mist, and a dark, wet lane behind the truck", order=1442)
+def scene_jets(ctx):
+    import numpy as np
+
+    from ..checks import JETS
+    from ...blender import animation, jets, jets_example as X
+    from ...blender.tour_sets import jets as tour_jets
+    scene = ctx.fresh(JETS)
+    t0 = time.time()
+    o = X.set_up(scene)
+    _update()
+    ctx.metric("set up", time.time() - t0, "s")
+    said = tour_jets._check_jets(scene)
+    key = o["nozzles"]["monitor"]
+    # one large jet alone, a picture in the view
+    others = [it.key for it in jets.items(scene) if it.key != key]
+    for k in others:
+        jets.get(scene, k).on = False
+    jets.get(scene, key).on = True
+    jets.sync(scene)
+    took = []
+    for f in range(2, 14):
+        scene.frame_set(f)
+        took.append(jets.STATS["draw_ms"])
+    ctx.metric("one large jet, a picture", min(took), "ms")
+    jets.get(scene, key).on = False
+    for k in others:
+        jets.get(scene, k).on = True
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"]))
+    film = tour_jets._check_film(scene)
+
+    def places():
+        out = {}
+        for ob in jets._drawn(scene):
+            v = np.empty(3 * len(ob.data.vertices), np.float32)
+            if len(v):
+                ob.data.attributes["position"].data.foreach_get("vector", v)
+            out[ob.name] = v
+        return out
+    for f in range(136, 141):
+        scene.frame_set(f)
+    played = places()
+    scene.frame_set(20)
+    scene.frame_set(140)
+    jumped = places()
+    _check(played.keys() == jumped.keys() and all(np.array_equal(played[k], jumped[k]) for k in played),
+           "a jump gave another picture than playing")
+    X.camera(scene, "PC check water")
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "jets", "Sprays water: a monitor over a container (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    _check(not jets.built(scene), "Stop did not take the film of the water off")
+    return f"{said}; {film}"
+
+
 @line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
       what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
            "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "

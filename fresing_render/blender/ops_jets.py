@@ -76,6 +76,14 @@ class FRESING_OT_jet_add(bpy.types.Operator):
     def poll(cls, context):
         return context.scene is not None and context.mode == "OBJECT"
 
+    @classmethod
+    def description(cls, context, properties):
+        if properties.is_property_set("kind"):
+            if properties.kind == "OWN":
+                return "Puts the nozzles this vehicle came with in the list, shut: turn them on there or with a step Spray water"
+            return J.KINDS[properties.kind].text + ". A click makes it"
+        return " ".join(cls.__doc__.split())
+
     def _part(self, context):
         return context.scene.objects.get(self.part) if self.part else part_for(context)
 

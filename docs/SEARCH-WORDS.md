@@ -98,6 +98,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
+| water jet, spray, sprayer, sprinkler, fire hose, fire monitor, water cannon, deluge gun, nozzle water, mist cannon, dust suppression, water truck, wet road, high pressure cleaner, pressure washer, burst pipe, leak, foam jet, waterstraal, spuiten, brandslang, waterkanon, Wasserstrahl, Wasserwerfer, spritzen | #sprays-water |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |
 | current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
 | small boat, workboat, big ship, harbour, ocean type motion, waves from | #vessel-on-type |

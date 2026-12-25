@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import bpy
 
-VERSION = 2                          # raise it when a tree or a material here changes
+VERSION = 4                          # raise it when a tree or a material here changes
 DROPS, PUFFS = "FR jet drops", "FR jet puffs"
 MATS = {"drops": "FR jet water", "puffs": "FR jet mist", "tube": "FR jet core", "wet": "FR jet wet"}
 VER_KEY = "fr_jets_ver"
@@ -138,7 +138,7 @@ def drops_tree():
     # far away: fewer, thicker drops, about the same white
     share = n.m("MINIMUM", n.m("POWER", n.m("DIVIDE", 9.0, n.m("MAXIMUM", dist, 1.0)), 0.40), 1.0)
     many = n.m("MULTIPLY", n.m("MULTIPLY", there, FINER), share)
-    many = n.switch(view, many, n.m("MULTIPLY", there, 5.0))
+    many = n.switch(view, many, n.m("MULTIPLY", there, 7.0))
     pts = n("GeometryNodeMeshToPoints", gi.outputs[0], None, n("GeometryNodeInputPosition"), 0.01)
     dup = n.node("GeometryNodeDuplicateElements", domain="POINT", ins={"Geometry": pts, "Amount": n.m("MULTIPLY", n.m("MAXIMUM", n.m("ADD", many, 0.5), 1.0), n.m("GREATER_THAN", there, 0.0))})
     geo, idx = dup.outputs[0], dup.outputs[1]
@@ -151,8 +151,8 @@ def drops_tree():
     size = n.chance(3, own)
     r = n.m("MULTIPLY", rad, n.m("ADD", 0.35, n.m("MULTIPLY", n.m("POWER", size, 3.0), 1.9)))
     r = n.m("MULTIPLY", r, n.m("POWER", share, -0.55))
-    r = n.m("MAXIMUM", r, n.m("MULTIPLY", dist, n.switch(view, 0.00016, FINEST)))                # (never thinner than a third of a pixel …
-    r = n.m("MINIMUM", r, n.m("MULTIPLY", dist, n.switch(view, 0.0011, 0.004)))                  # … nor a white ball before the lens)
+    r = n.m("MAXIMUM", r, n.m("MULTIPLY", dist, n.switch(view, FINEST, 0.0008)))                # (never thinner than a third of a pixel …
+    r = n.m("MINIMUM", r, n.m("MULTIPLY", dist, n.switch(view, 0.004, 0.002)))                  # … nor a white ball before the lens)
     geo = n("GeometryNodeSetPosition", geo, ins={"Offset": off})
     # each drop flies a little its own way
     geo = n.store(geo, "velocity", n.v("ADD", vel, n.scale(b, n.m("MULTIPLY", n.v("LENGTH", vel), 0.05))), "FLOAT_VECTOR")
@@ -182,7 +182,7 @@ def puffs_tree():
     geo = n.store(gi.outputs[0], "fr_fade", thick)
     geo = n.store(geo, "fr_rnd", rnd)
     pts = n("GeometryNodeMeshToPoints", geo, None, n("GeometryNodeInputPosition"), 0.01)
-    quad = n("GeometryNodeMeshGrid", 2.0, 2.0, 2, 2)
+    quad = n("GeometryNodeMeshCircle", ins={"Vertices": 10, "Radius": 1.05}, fill_type="NGON")      # (no corners: Solid view shows the card)
     quad = n.store(quad, "fr_card", n("GeometryNodeInputPosition"), "FLOAT_VECTOR")
     cam = n.node("GeometryNodeObjectInfo", n("GeometryNodeInputActiveCamera"), transform_space="ORIGINAL")
     ins = n("GeometryNodeInstanceOnPoints", pts, ins={"Selection": n.less(0.0, thick), "Instance": quad, "Rotation": cam.outputs["Rotation"], "Scale": size})
@@ -244,7 +244,7 @@ def puffs():
     a = n.m("MULTIPLY", n.m("MULTIPLY", a, fade), 0.38)
     s = _spray(n, 1.8)
     n.put(out.inputs[0], n("ShaderNodeMixShader", a, n("ShaderNodeBsdfTransparent"), s))
-    m.diffuse_color = (0.93, 0.945, 0.955, 0.06)
+    m.diffuse_color = (0.93, 0.945, 0.955, 0.045)
     return m
 
 

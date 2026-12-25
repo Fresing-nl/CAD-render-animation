@@ -484,6 +484,7 @@ ROWS = (
     Row("visibility", "FRSceneSettings", "visibility_sets", "visibility_index", "visibility", _visibility),
     Row("still", "FRVessel", "still", "still_index", "visibility", _still),
     Row("floating", "FRFloating", "items", "index", "visibility", lambda scene, it, i: [it.obj] if it.obj else []),
+    Row("jets", "FRJets", "items", "index", "visibility", lambda scene, it, i: [it.part] if it.part else []),
     Row("thrusters", "FRVesselWork", "thrusters", "thrusters_index", "visibility", _thruster),
     Row("callouts", "FRSceneSettings", "callouts", "callouts_index", "single", _part),
     Row("trails", "FRSceneSettings", "trails", "trails_index", "single", _part),
@@ -963,6 +964,9 @@ def _list_rows(scene, P: _Part):
     for i, fl in each(s.floating.items):
         if P.holds(fl.obj):
             hit([("floating", i)], fl, i)
+    for i, jt in each(s.jets.items):
+        if P.holds(jt.part):
+            hit([("jets", i)], jt, i)
     for i, th in each(s.vessel_work.thrusters):
         if th.joint in P.joints:
             hit([("thrusters", i)], th, i)

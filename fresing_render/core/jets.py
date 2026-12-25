@@ -319,8 +319,13 @@ class Way:
 
 # ------------------------------------------------------------------------------------------------ through the air
 
-def ages(spec: Spec, way: Way | None = None) -> np.ndarray:
-    """The moments of a way: close together where it is fast, until the water has fallen well below the nozzle."""
+def ages(last: float) -> np.ndarray:
+    """The moments of a way: close together where it is fast."""
+    return np.linspace(0, 1, STEPS) ** 1.45 * last
+
+
+def _span(spec: Spec) -> float:
+    """s in which this kind of water breaks up: what its look goes by."""
     s = spec.fit()
     up = s.speed * 0.75
     last = {JET: min(2.4 * up / G * 0.62 + 1.5, 9.0), FAN: 3.0, CONE: 4.0, BAR: 1.8, BURST: 4.5}[s.k.shape]
@@ -328,7 +333,25 @@ def ages(spec: Spec, way: Way | None = None) -> np.ndarray:
         last = 1.2
     if s.k.drop and s.k.drop < 0.5 and s.k.id != "LANCE":
         last = 6.0
-    return (np.linspace(0, 1, STEPS) ** 1.45 * last)
+    return last
+
+
+LONGEST = 18.0                    # s water is followed at most
+
+
+def _falls(spec: Spec, way: "Way", r: "Rays") -> float:
+    """s until the last of it is down, at the steepest the nozzle ever points: well below the nozzle, or below the height 0."""
+    k = spec.k
+    if k.id == "LANCE" or (k.drop and k.drop < 0.5):             # (it is mist long before)
+        return 0.0
+    e = int(way.R[:, 2, 2].argmax())
+    t = np.linspace(0, LONGEST, 91)
+    d = np.einsum("ij,rj->ri", way.R[e], r.d)[None]
+    v = d * (spec.speed * r.fast[None] * 1.1)[..., None] + way.v[e]
+    P = fly(np.zeros_like(d), v, r, k, t, way.wind, np.broadcast_to(way.R[e][:, 2], d.shape))[0]
+    deep = min(max(float(way.p[:, 2].max()) + 1.0, 8.0), 60.0)
+    up = (P[0, ..., 2] > -deep).any(0)
+    return float(t[min(int(np.flatnonzero(up)[-1]) + 1, len(t) - 1)])
 
 
 def fly(o, v, r: Rays, k: Kind, t, wind, sent=None, sub=None):
@@ -383,7 +406,8 @@ class Paths:
         self.spec, self.way = spec.fit(), way
         self.k = self.spec.k
         self.r = rays(self.spec)
-        self.t = ages(self.spec)
+        self.span = _span(self.spec)
+        self.t = ages(max(self.span, _falls(self.spec, way, self.r)))
         self.R = len(self.r.d)
         self.P = np.zeros((way.E, self.R, STEPS, 3), F)
         self.V = np.zeros_like(self.P)
@@ -582,7 +606,7 @@ def lumps(paths: Paths) -> dict:
     """How many pieces a second each part of the picture gets."""
     k, s = paths.k, paths.spec
     big = min(max((s.flow / 400.0) ** 0.33, 0.45), 2.0)
-    T = max(min(paths.last, 5.0), 0.8)
+    T = max(min(paths.span, 5.0), 0.8)
     if k.shape == JET:
         return {"body": 3000 * big / T, "fine": 2100 * big * (0.4 + k.mist) / T, "puff": 36 * k.mist * big, "splash": 650 * big}
     fine = k.drop < 0.5
@@ -652,7 +676,7 @@ def _body(paths, hits, ground, t, rate):
     # some of it is lost on the way (it is among the fine water): most of the rest thins out, never at one place
     gone = _gone(paths, ray, age)
     wide, broke = _wide(paths, ray, age, gone)
-    ok = (age < met) & (U[:, 3] > 0.62 * broke * _smooth(age, 0.5 * paths.last, paths.last))
+    ok = (age < met) & (U[:, 3] > 0.62 * broke * _smooth(age, 0.5 * paths.span, paths.span))
     i, q, U, tau, age, ray, wide, broke, gone = (a[ok] for a in (i, q, U, tau, age, ray, wide, broke, gone))
     at = paths.index(tau, age)
     P, V = paths.look(paths.P, ray, at), paths.look(paths.V, ray, at)
@@ -667,7 +691,7 @@ def _body(paths, hits, ground, t, rate):
         thick = _slow(rope + 41, x * 1.6)
         keep = thick > -0.9 + 0.9 * broke - 1.6 * (1 - broke)
         own = 0.20 + 0.10 * broke
-        lump = wide * (0.16 + 0.10 * U[:, 5] + 0.24 * broke * _smooth(age, 0.8, 0.6 * paths.last))
+        lump = wide * (0.16 + 0.10 * U[:, 5] + 0.24 * broke * _smooth(age, 0.8, 0.6 * paths.span))
         P = P + a * ((ox * 0.62 + _GAUSS[q, 0] * own) * wide)[:, None] + b * ((oy * 0.62 + _GAUSS[q, 1] * own) * wide)[:, None]
         P[:, 2] -= (broke * wide * 0.35 * np.abs(_GAUSS[q, 2]))          # what lags behind hangs lower
         long = np.maximum((0.25 + 0.5 * U[:, 6]) * (0.4 + 0.9 * broke) * min(s.opening * 14, 1.0), lump * (1.2 + 1.0 * U[:, 6]))
@@ -706,7 +730,7 @@ def _fine(paths, hits, ground, t, rate):
         return z, z, z, z, np.zeros(0, np.int32)
     i, q, U, tau, age, ray = _sent(paths, rate, t, paths.air + 1.5, 2)
     met, _e = _met(paths, hits, tau, ray)
-    off = paths.last * (0.04 + 0.86 * U[:, 3] ** (0.8 if k.shape == JET else 1.3))      # the age at which it lets go
+    off = paths.span * (0.04 + 0.86 * U[:, 3] ** (0.8 if k.shape == JET else 1.3))      # the age at which it lets go
     ok = (age > off) & (off < met)
     i, q, U, tau, age, ray, off = (a[ok] for a in (i, q, U, tau, age, ray, off))
     at = paths.index(tau, off)
@@ -776,8 +800,8 @@ def _puffs(paths, hits, ground, t, rate):
     i, q, U, tau, age, ray = _sent(paths, rate, t, paths.air + 3.0, 4)
     met, e = _met(paths, hits, tau, ray)
     lands = U[:, 3] < (0.35 if k.shape == JET else 0.2)         # some rise where it lands, the others leave the jet
-    off = np.where(lands, met, paths.last * (0.05 + 0.80 * U[:, 4] ** 1.1))
-    ok = (age > off) & (off <= met) & (off < paths.last * 1.01)
+    off = np.where(lands, met, paths.span * (0.05 + 0.80 * U[:, 4] ** 1.1))
+    ok = (age > off) & (off <= met) & (off < paths.span * 1.01)
     i, q, U, tau, age, ray, off, lands, e = (a[ok] for a in (i, q, U, tau, age, ray, off, lands, e))
     if not len(i):
         return z, z

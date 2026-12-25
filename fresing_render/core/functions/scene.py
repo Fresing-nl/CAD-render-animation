@@ -48,6 +48,11 @@ fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'anima
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
    guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.jets", order=1475, title="Sprays water: jets, spray bars, mist, a burst pipe", family="scene", panel="FRESING_PT_jets",
+   short="Sprays water", button="fresing.jet_add", guide="sprays-water", tour=("jets", "jets_film"), pccheck=("scene.jets",),
+   since="next", workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 7200, "set up a particle system by hand for every nozzle, aim it, stop it at each thing in its way and "
+                                 "paint the ground wet where it lands"))
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

@@ -44,6 +44,7 @@ SWASHPLATE = os.path.join(DATA, "test_swashplate.step")  # … and a helicopter'
 BALL_ENDS = os.path.join(DATA, "test_ball_ends_a.step")  # task 0857a: a platform on ball cylinders, a steering
 CAMS = os.path.join(DATA, "test_cams.step")             # task 0857b: a cam, a Geneva wheel, a planetary drive, a stop
 SAME_PARTS = os.path.join(DATA, "test_same_parts.step")  # task 0769: 4 same winches (one odd), 6 same rollers
+JETS = os.path.join(DATA, "test_jets.step")            # task 0898c: a water truck, a container, a hand nozzle, a pipe
 FLOAT = os.path.join(DATA, "test_float.step")          # task 0840b: a buoy, a pallet, a crate on a davit, a steel block
 MILL = os.path.join(DATA, "test_mill.step")
 MILL_CABINET = os.path.join(DATA, "test_mill_cabinet.step")
