@@ -6,7 +6,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, less, pressing, ribs, shield, sym
-from ..kit import SIDE, cutter, rbox, rect, revolve, rounded, tube
+from ..kit import FRONT, SIDE, cutter, rbox, rect, revolve, rounded, tube
 from ..wheels import fender_liner
 
 # the front in the middle, piece by piece (z, x)
@@ -22,7 +22,7 @@ MASK = sym(rounded([(0, 1.275), (.80, 1.275), (.905, 1.345), (.955, 1.650), (.91
 UPPER = sym(rounded([(0, 1.530), (.868, 1.530), (.888, 1.660), (.870, 1.676), (0, 1.676)], [0, .02, .02, .015, 0], 4))
 LOWER = sym(rounded([(0, 1.315), (.780, 1.315), (.832, 1.355), (.858, 1.494), (0, 1.494)], [0, .02, .02, .02, 0], 4))
 MOUTH = sym(rounded([(0, .845), (.600, .845), (.668, .905), (.668, 1.095), (.620, 1.135), (0, 1.135)], [0, .03, .03, .03, .02, 0], 4))
-LAMP = rounded([(.815, .770), (1.065, .770), (1.128, .835), (1.128, 1.075), (1.085, 1.125), (.780, 1.125), (.780, .805)], [.02, .03, .03, .03, .02, .02, .02], 4)
+LAMP = rounded([(.815, .762), (1.065, .762), (1.128, .827), (1.128, 1.092), (1.085, 1.142), (.780, 1.142), (.780, .797)], [.02, .03, .03, .03, .02, .02, .02], 4)
 AZ, UNDER, ARCH = .520, 1.145, .705
 FOLDS = [([(-.90, 1.80), (0, 1.80), (1.10, 1.70)], .018, .035, .20)]
 
@@ -31,7 +31,7 @@ def body(size) -> Body:
     rear, top, roof = SIZES[size]
     return Body(
         front=CORE + [(2.80, 1.172), (2.90, 1.125), (3.05, 1.0)], roof=roof,
-        half=[(-.9, 1.222), (.2, 1.222), (.7, 1.214), (1.0, 1.200), (1.2, 1.188), (1.6, 1.17)],
+        half=[(-.9, 1.206), (.2, 1.206), (.7, 1.200), (1.0, 1.188), (1.2, 1.178), (1.6, 1.165)],
         tuck=[(.24, .985), (.5, 1.0), (1.5, 1.0), (1.9, .990), (2.3, .974), (2.75, .955), (3.1, .93)],
         bow=[(.24, .030), (1.9, .036), (2.3, .040), (3.1, .045)],
         corner=[(.24, .16), (1.9, .17), (2.75, .15), (3.1, .15)],
@@ -51,7 +51,8 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.under = UNDER
     over = [(ARCH - .04, .20), (ARCH - .04, .52)] + arc(-.02, .52, ARCH, 4, 118, 30) + [(-.40, UNDER), (-1.5, UNDER)]
     s.arch(over, trim=0)
-    s.cut("UNDERSIDE", cutter(rect(.55, .1, 1.8, .800, 0), SIDE, -1.7, 1.7), keep=False, gap=0, lip=False)
+    s.room("UNDERSIDE", cutter(rect(.55, .1, 1.8, .800, 0), SIDE, -1.7, 1.7))
+    s.room("FRAME ROOM", cutter(rect(-.62, .1, .62, UNDER, .03, 3), FRONT, -1.2, 1.30))          # room for rails and engine
     front(c, B)
     # ---- the screen and the windows
     screen = sym(rounded([(0, 1.966), (.72, 1.970), (1.06, 1.986), (1.122, 1.998), (1.086, 2.666), (0, 2.666)], [0, .4, .3, .030, .04, 0], 6))
@@ -60,7 +61,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.pane("DOOR GLASS", glass, "side", .032, lift=-.014)
     arch_ = cross(np.array(over + [(-1.5, -1), (ARCH - .04, -1)]))
     big = lambda q: max(arch_.offset(q).to_polygons(), key=len)
-    door = less(rounded([(0, 1.0), (0, 2.725), (.70, 2.695), (.945, 2.595), (1.018, 2.46), (1.078, 1.98), (1.090, 1.6), (1.090, .805), (.5, .805)], [0, .035, .22, .10, .15, .4, .3, .03, 0], 6), big(.055))
+    door = less(rounded([(0, 1.0), (0, 2.725), (.70, 2.695), (.945, 2.595), (1.018, 2.46), (1.078, 1.98), (1.090, 1.6), (1.090, .790), (.5, .790)], [0, .035, .22, .10, .15, .4, .3, .03, 0], 6), big(.055))
     s.handle(.190, 1.545, rise=0)
     low = less(rounded([(.03, 1.0), (.03, 1.225), (1.060, 1.170), (1.060, .830), (.5, .830)], [0, .04, .04, .03, 0], 5), big(.110))
     s.over("DOOR TRIM", s.s2(low), "black", lift=.014, r=.006, depth=.012)
@@ -119,10 +120,10 @@ def front(c, B):
     h = c.shell(P, height=dish, scores=edge)
     bars = [(-.052, -.010), (-.010, -.012), (.004, -.006), (.004, .006), (-.010, .012), (-.052, .010)]
     for n, o in (("GRILLE UPPER", UPPER), ("GRILLE LOWER", LOWER)):
-        h.sunk(n, o, "front", .075, "black", "dark", r=.007, gap=.003)
+        h.sunk(n, o, "front", .085, "black", "dark", r=.007, gap=.003)
         h.upright("GRILLE BAR", "gloss", o, np.linspace(-.80, .80, 17), bars, .016)
         z0, z1 = np.asarray(o)[:, 1].min(), np.asarray(o)[:, 1].max()
-        h.across("GRILLE SLAT", "black", o, np.linspace(z0, z1, 6)[1:-1], [(-.022, -.004), (0, -.006), (.002, .001), (-.020, .008)], .046, n=11)
+        h.across("GRILLE SLAT", "black", o, np.linspace(z0, z1, 6)[1:-1], [(-.020, -.004), (0, -.006), (.002, .001), (-.018, .008)], .058, n=11)
         h.frame("GRILLE FRAME", "black", o, [(-.030, -.004), (.004, -.004), (.012, .003), (.008, .016), (-.030, .018)])
     h.panel("GRILLE MASK", MASK, mat="gloss", deep=P.nose - 1.05, gap=.006, r=.006, depth=.03, lift=.012)
     h.panel("HATCH", sym([(0, 1.0), (1.5, 1.0), (1.5, 2.2), (0, 2.2)]), deep=P.nose - 1.0605, gap=0, r=.004, depth=.05)
@@ -154,11 +155,11 @@ def front(c, B):
     bars = []
     for z in (.875, 1.030):
         y = np.linspace(.770, 1.120, 6)
-        x = Q.front_at(y, z) + .062
-        x[0], x[-1] = x[0] - .048, x[-1] - .048
+        x = Q.front_at(y, z) + .036
+        x[0], x[-1] = x[0] - .028, x[-1] - .028
         bars.append(tube("LAMP GUARD", "chassis", np.stack([x, y, 0 * y + z], 1).tolist(), .0095, 8, spline=2))
     for y in (.905, .990):
-        bars.append(tube("LAMP GUARD", "chassis", [(float(Q.front_at(y, z)) + .062, y, z) for z in (.855, .95, 1.050)], .0075, 7))
+        bars.append(tube("LAMP GUARD", "chassis", [(float(Q.front_at(y, z)) + .036, y, z) for z in (.855, .95, 1.050)], .0075, 7))
     x = float(Q.front_at(.92, .632))
     for y in (.865, .975):
         bars += [revolve("FOG LAMP", "reflector", [(0, -.045), (.036, -.030), (.045, .004), (.040, .006), (0, -.025)], 18, "x").moved(t=(x - .012, y, .632)),

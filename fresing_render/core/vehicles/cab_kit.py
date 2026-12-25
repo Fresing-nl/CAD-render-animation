@@ -567,6 +567,11 @@ class Shell:
             band = (gone.offset(trim, m3.JoinType.Round, 2.0, 32) - gone.offset(-.02, m3.JoinType.Miter, 2.0)) ^ cross(rect(to, self.B.low - .1, over[0][0] + trim + .1, 3, 0))
             self.cut("ARCH TRIM", both(_largest(band), SIDE, .55, 1.6), mat, gap=.004, r=.008, depth=.055, lift=lift)
 
+    def room(self, name, cutter_):
+        """Room for something that is not the cab's: skin and what lies behind it are gone there."""
+        self.cut(name, cutter_, keep=False, gap=0, lip=False)
+        self.holes.append(cutter_(.0))
+
     def rest(self, name="CAB", mat="body"):
         self.S.rest(name, mat, r=.003, depth=.022)
 

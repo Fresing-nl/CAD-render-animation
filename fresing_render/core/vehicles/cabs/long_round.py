@@ -8,13 +8,13 @@ from __future__ import annotations
 import numpy as np
 
 from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, ribs, shield, sym
-from ..kit import SIDE, cutter, rbox, rect, revolve, rounded
+from ..kit import FRONT, SIDE, cutter, rbox, rect, revolve, rounded
 from ..wheels import fender_liner
 
 # the front in the middle, piece by piece (z, x): the bumper; the hatch, whose lower edge overhangs it; what stands behind the hatch
 BUMPER = [(.24, 1.50), (.30, 1.565), (.42, 1.60), (.55, 1.605), (.80, 1.59), (1.0, 1.566), (1.12, 1.545)]
-HATCH = [(1.13, 1.576), (1.20, 1.556), (1.3, 1.541), (1.5, 1.534), (1.7, 1.524), (1.9, 1.507), (2.0, 1.489), (2.08, 1.470)]
-CORE = [(.24, 1.26), (1.0, 1.28), (1.08, 1.40), (1.12, 1.44), (1.5, 1.455), (1.9, 1.440), (2.05, 1.428), (2.10, 1.424), (2.135, 1.412), (2.165, 1.385), (2.20, 1.336), (2.24, 1.320), (2.5, 1.287), (2.8, 1.243), (3.03, 1.203)]
+HATCH = [(1.13, 1.586), (1.20, 1.562), (1.3, 1.541), (1.5, 1.534), (1.7, 1.524), (1.9, 1.507), (2.0, 1.489), (2.08, 1.470)]
+CORE = [(.24, 1.26), (1.0, 1.28), (1.08, 1.40), (1.12, 1.44), (1.5, 1.455), (1.88, 1.462), (2.05, 1.446), (2.10, 1.436), (2.135, 1.418), (2.165, 1.385), (2.20, 1.336), (2.24, 1.320), (2.5, 1.287), (2.8, 1.243), (3.03, 1.203)]
 ROOFS = {                                                    # (the front over the screen, the roof, the header's upper edge)
     "sleeper": ([(3.15, 1.175), (3.30, 1.13), (3.5, 1.05)], [(-.9, 3.355), (.0, 3.365), (.5, 3.345), (.85, 3.295), (1.05, 3.235), (1.2, 3.17)], 3.165),
     "high": ([(3.2, 1.17), (3.4, 1.105), (3.7, .98)], [(-.9, 3.685), (-.1, 3.69), (.2, 3.67), (.5, 3.605), (.75, 3.515), (.95, 3.42), (1.06, 3.355), (1.2, 3.25)], 3.33),
@@ -34,7 +34,7 @@ def body(size) -> Body:
     over, roof, _top = ROOFS[size]
     return Body(
         front=CORE + over, roof=roof,
-        half=[(-.9, 1.232), (-.4, 1.24), (.2, 1.24), (.7, 1.228), (1.0, 1.208), (1.2, 1.195), (1.6, 1.18)],
+        half=[(-.9, 1.216), (-.4, 1.222), (.2, 1.222), (.7, 1.212), (1.0, 1.198), (1.2, 1.188), (1.6, 1.175)],
         tuck=[(.24, .985), (.5, 1.0), (1.3, 1.0), (1.9, .992), (2.3, .978), (3.0, .958), (3.4, .942), (3.9, .915)],
         bow=[(.24, .045), (1.9, .048), (2.3, .054), (3.1, .052), (3.6, .06)],
         corner=[(.24, .26), (.8, .30), (1.9, .30), (2.1, .26), (2.25, .20), (3.03, .19), (3.5, .19)],
@@ -53,13 +53,14 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     s.under, top = UNDER, ROOFS[size][2]
     over = [(ARCH - .02, .20), (ARCH - .02, .50)] + arc(-.02, .50, ARCH, 4, 116, 30) + [(-.36, UNDER), (-1.5, UNDER)]
     s.arch(over, trim=0)
-    s.cut("UNDERSIDE", cutter(rect(.55, .1, 1.8, .772, 0), SIDE, -1.7, 1.7), keep=False, gap=0, lip=False)
+    s.room("UNDERSIDE", cutter(rect(.55, .1, 1.8, .772, 0), SIDE, -1.7, 1.7))
+    s.room("FRAME ROOM", cutter(rect(-.62, .1, .62, UNDER, .03, 3), FRONT, -1.2, 1.30))          # room for rails and engine
     front(c, B)
     # ---- the screen, set in its black surround
     screen = sym(rounded([(0, 2.232), (.72, 2.238), (1.06, 2.262), (1.148, 2.275), (1.112, 2.985), (0, 2.985)], [0, .4, .3, .035, .05, 0], 6))
     s.pane("WINDSCREEN", screen, "front", .040, lift=-.010)
     # ---- windows and the door: the panes lie deeper than the frame round them
-    glass = rounded([(.055, 2.315), (.60, 2.225), (1.052, 2.085), (1.060, 2.28), (.990, 2.68), (.925, 2.80), (.70, 2.895), (.055, 2.925)], [.05, .5, .05, .3, .2, .15, .3, .06], 6)
+    glass = rounded([(.055, 2.332), (.60, 2.225), (1.052, 2.085), (1.060, 2.28), (.990, 2.68), (.925, 2.80), (.70, 2.895), (.055, 2.925)], [.05, .5, .05, .3, .2, .15, .3, .06], 6)
     s.pane("DOOR GLASS", glass, "side", .032, lift=-.014)
     quarter = rounded([(-.060, 2.345), (-.060, 2.95), (-.42, 2.94), (-.685, 2.555), (-.62, 2.485)], [.035, .05, .10, .07, .06], 6)
     s.pane("QUARTER WINDOW", quarter, "side", .030, lift=-.012)
@@ -127,14 +128,14 @@ def front(c, B):
     P = B.piece(1.13, 2.045, 1.118, HATCH, wide=.004, rt=.030, rl=.020)
     dish, edge = shield(.97, .62, 1.05, 2.12, .010, P.nose)
     h = c.shell(P, height=dish, scores=edge)
-    h.over("CORNER VANE", h.f2(rounded([(1.010, 1.24), (1.5, 1.20), (1.5, 1.960), (1.050, 1.935)], [.03, 0, 0, .05], 5), P.nose - 1.150), "body", lift=.022, r=.005, depth=.012)
+    h.over("CORNER VANE", h.f2(rounded([(1.010, 1.24), (1.5, 1.20), (1.5, 1.960), (1.050, 1.935)], [.03, 0, 0, .05], 5), P.nose - 1.150), "body", lift=.030, r=.005, depth=.014)
     h.cut("VANE CHANNEL", h.f2(rounded([(1.075, 1.275), (1.5, 1.275), (1.5, 1.925), (1.100, 1.925)], [.04, 0, 0, .04], 5), P.nose - 1.05), gap=0, r=.006, depth=.02, keep=False)
-    h.sunk("GRILLE", SLOT, "front", .046, "body", "body", shrink=.955, r=.008, hole=False)
+    h.sunk("GRILLE", SLOT, "front", .072, "body", "body", shrink=.955, r=.008, hole=False)
     h.panel("HATCH", sym(rounded([(0, 1.0), (1.5, 1.0), (1.5, 2.2), (1.02, 2.2), (.99, 2.020), (.56, 1.900), (0, 1.895)], [0, 0, 0, 0, .05, .20, 0], 6)), deep=P.nose - 1.1185, gap=0, r=.004, depth=.05)
-    h.mesh("GRILLE MESH", "gloss", PLATE, .020, (.046, .038), .009, .45, thick=.010)
-    h.frame("GRILLE FRAME", "gloss", PLATE, [(-.052, -.004), (-.008, -.004), (-.004, .002), (-.008, .012), (-.052, .012)])
-    h.mesh("GRILLE SLIT", "black", SLIT, .040, (.044, .024), .007, 0, thick=.012)
-    h.frame("GRILLE EDGE", "chrome", SLIT, [(-.052, -.003), (-.018, -.003), (-.014, .003), (-.018, .010), (-.052, .010)])
+    h.mesh("GRILLE MESH", "gloss", PLATE, .044, (.046, .038), .009, .45, thick=.010)
+    h.frame("GRILLE FRAME", "gloss", PLATE, [(-.076, -.004), (-.026, -.004), (-.020, .002), (-.026, .012), (-.076, .012)])
+    h.mesh("GRILLE SLIT", "black", SLIT, .056, (.044, .024), .007, 0, thick=.012)
+    h.frame("GRILLE EDGE", "chrome", SLIT, [(-.076, -.003), (-.032, -.003), (-.027, .003), (-.032, .010), (-.076, .010)])
     c.pair([rbox("VANE STAY", "black", (.030, .012, .050), (1.17, 1.206, z), .004, 0) for z in (1.32, 1.58, 1.84)])
     # ---- the bumper: a middle and two corners that stand out from it, each with its edges turned in
     Q = B.piece(.245, 1.118, .98, BUMPER, wide=.004, rt=.032, rl=.045, rows=(.35,))
