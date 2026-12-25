@@ -920,7 +920,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858g | **Cranes on a ship's deck: The passive unit as gear** | worker | Sonnet · Medium | built, **queued for the train** (25 Dec) – `claude/pensive-meitner-ymkqn6` | tasks/0858-cranes-on-ships.md |
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | **running** (24 Dec, branch `claude/trusting-ride-75jitb`) | tasks/0859-parts-you-can-resize.md |
-| 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | running (branch claude/stoic-dijkstra-xz83ep) | tasks/0859-parts-you-can-resize.md |
 | 0859i | **A library of parts you can resize: Own parts, STEP out** | worker | Opus · Medium | open – 0859b is built: can start once the lead wrote its brief | tasks/0859-parts-you-can-resize.md |
 | 0859j | **A library of parts you can resize: Guide, lesson, tour set** | worker | Sonnet · Medium | open – 0859b is built; after the sets so far; brief later (lead) | tasks/0859-parts-you-can-resize.md |
 | 0860c | **A generator for workshops and yards: Small fittings outside: vents, door lamps, bollards, sign** | worker | Opus · Medium | built, **waits for the owner's OK** (25 Dec: page "Pictures for your OK, 25 December") – `claude/gifted-brown-dk1c5w` | tasks/0860-workshop-generator.md |
@@ -970,6 +969,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0859h | **Ship and quay in the parts library** – bollards, cleat, chocks, roller fairlead, hatch, weathertight door, manhole, ventilator, hull rungs, three fenders, corner casting, twist lock, sea plate, stopper, deck padeye: 17 kinds, sizes mostly from one maker's sheets; no button until 0859b is in | train |
 | 0877a | **Shorter test pieces**: the longest files cut into pieces of about 5 minutes; three were 312–346 s on one run | no version |
 | 0852f | **A film to send: small stops at the start** – the Learning hub's time left counts down from what is made (first guess 12 min, measured 743 s); the workspace question fits the search window; a lesson says "Not yet:" once and its mark leaves a + a +; "Import your first STEP…" not repeated; tasks/0852-a-film-to-send.md | 0.2.672 |
 | 0834h | **A photo ground keeps the whole material** – typed values and colours, curves, ramps, switched-off nodes and node groups come along; what cannot is named under the swatch; a ground picked earlier changes only when picked again; tasks/0834-places-keep-together.md | 0.2.672 |
