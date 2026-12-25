@@ -49,7 +49,7 @@ class Scissor(Lift):
             for k in range(st):                                                          # the rollers of the loose side
                 out[f"roll_{s}{k}"] = K.at(self.xl + L * math.cos(a), y, self.zp - self.deep + k * H)
             if st == 2:
-                p, q = K.on(legs[s + "1a"], (L * .14, 0, 0)), K.on(legs[s + "2a"], (L * .77, 0, 0))
+                p, q = K.on(legs[s + "1a"], (L * .05, 0, 0)), K.on(legs[s + "2a"], (L * .72, 0, 0))
             else:
                 p, q = (self.xl + L * .22, y, self.zp - self.deep + .002), K.on(legs[s + "1a"], (L * .72, 0, .006))
             out.update(K.between("cyl_" + s, p, q))
@@ -93,9 +93,8 @@ class Scissor(Lift):
                 b.box("BASE PLATE", "paint", x, x + .10, y - w + .07, y + w - .07, z, z + .008, .002)
             b.bolts([(x, y + k * (w - .10), z + .008) for x in (fx0 + .05, fx1 - .05) for k in (-1, 1)], "z", .009, .010)
             b.scissor(s, lg, w - .045, self.leg, self.t, n["stages"], "paint")
-            pq = lg * (.63 if n["stages"] == 2 else .50)
             r = .032 if form != "tracks" else .05
-            b.cylinder("cyl_" + s, pq, min(r, self.leg * .56), paint="dark")
+            b.cylinder("cyl_" + s, self.shortest("cyl_" + s), min(r, self.leg * .56), paint="dark")
             if b.near:
                 for k in range(n["stages"]):
                     with b.on(f"roll_{s}{k}"):

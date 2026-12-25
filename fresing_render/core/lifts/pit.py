@@ -104,7 +104,7 @@ class Pit(Lift):
             if b.near:
                 o = [(0, 0), (-.0, -.10), (t, -.10), (t, -t), (.09, -t), (.09, 0)]
                 F = np.array([[0., 0, 1], [s, 0, 0], [0, 1, 0]])
-                b.plate("EDGE ANGLE", "galv", [(w + p, z + .002) for p, z in o], F, -L - .09, L + .09, .001)
+                b.plate("EDGE ANGLE", "galv", [(w + p, z + .002) for p, z in o], F, -L, L, .001)
                 b.box("WHEEL EDGE", "yellow", -L, self.x1 + .2, s * (w + .02), s * (w + .055), .002, .062, .010)
                 for i in range(int(self.L / (.5 if b.close else 1.6))):
                     x = -L + .1 + i * (.5 if b.close else 1.6)
@@ -127,6 +127,10 @@ class Pit(Lift):
             if b.near:
                 y = s * (min(w, wb) - .012)
                 b.plate("STAIR SIDE", "galv", [(self.x1 - .05, -D), (self.x1 + .15, -D), (L, -rise * 1.2), (L, -rise * .3), (L - .12, -rise * .3)], K.SIDE, y - .004, y + .004, .001)
+        for s in (1, -1) if b.light else ():
+            b.box("HANDRAIL", "yellow", self.x1 + .4, L + .05, s * (w + .11), s * (w + .15), 1.03, 1.07)
+            for x in (L + .05, self.x1 + .4):
+                b.box("HANDRAIL", "yellow", x - .02, x + .02, s * (w + .11), s * (w + .15), 0, 1.03)
         if b.near:                                                                     # a rail round the head of the steps
             for s in (1, -1):
                 P = K.rounded_line([(L + .05, s * (w + .13), 0), (L + .05, s * (w + .13), 1.05), (self.x1 + .4, s * (w + .13), 1.05), (self.x1 + .4, s * (w + .13), 0)], .08)

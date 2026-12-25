@@ -51,10 +51,10 @@ class FourPost(Lift):
             out.update(self._jack_nodes(d))
         return out
 
-    def _jack_nodes(self, d):
+    def _jack_nodes(self, d, up=None):
         z = d + self.low - self.td * .60
         Lj = self.jl
-        s = (self.jh * .92 + .035) / (Lj)
+        s = ((self.jh if up is None else up) * .92 + .035) / (Lj)
         a = math.asin(min(.98, s))
         legs, H = K.scissor("jack.leg", self.jx - Lj / 2, z, Lj, a, 1)
         return {"jack": K.at(self.jx, 0, z), **legs, "jack.top": K.at(self.jx, 0, z + H),
@@ -81,8 +81,9 @@ class FourPost(Lift):
             else:
                 P += [(x0, yk + t * r, z), (x0 + r, yk, z), (xr, yk, z), *K._arc((xr, yk, z - .04), (0, 0, 1), (1, 0, 0), .04, .2, math.pi, 6).tolist(), (self.yoke0 - d, yk, z - .08)]
             out.append(K.Line("ROPE " + i, "rope", .0055 if not self.hv else .008, np.array(P)))
-        L = self.high + .75                                                     # the oil hose keeps its length: it hangs beside the front left post
-        out.append(K.Line("OIL HOSE", "hose", .011, K.loop((self.xp - self.p * .9, self.yp + self.p * .2, self.n["height"] * .62), (self.xp - self.p * .9 - .16, self.yp - self.p * .55, z + .02), max(L, self.n["height"] * .62 + self.high * .55), 9)))
+        zb, x, y = self.low + .05, self.xp - self.p * .95, self.yp                # the oil hose hangs from the front left post's inside, clipped half way up
+        up = zb + (self.high - self.low) / 2 + .10
+        out.append(K.Line("OIL HOSE", "hose", .011, K.loop((x, y + self.p * .1, up), (x - .09, y - self.p * .2, zb + d), up - zb + math.pi * math.hypot(.09, self.p * .3) / 2 + .01, 9)))
         return out
 
     @property
@@ -209,7 +210,8 @@ class FourPost(Lift):
                 b.box("JACK PUMP", "red", -.10, .10, g - .24, g - .10, -.028, .038, .006)
                 b.tube("JACK HOSE", "hose", [(-.05, g - .17, .036), (-.10, g - .22, .055), (-Lj * .30, .05, .03)], .006, spline=4)
         b.scissor("jack.leg", Lj, g * .55, .030, .010, 1, "dark")
-        b.cylinder("jack.cyl", .36 * Lj + .62 * Lj * .62, .026, paint="dark")
+        short = min(float(np.linalg.norm(M["jack.cyl.rod"][:3, 3] - M["jack.cyl.barrel"][:3, 3])) for M in (self._jack_nodes(0.0, u) for u in (0.0, .1, .2, .3, .4)))
+        b.cylinder("jack.cyl", short, .026, paint="dark")
         with b.on("jack.top"):
             b.box("JACK BEAM", "red", -.05, .05, -g * .80, g * .80, .012, .062, .004)
             for s in (-1, 1):

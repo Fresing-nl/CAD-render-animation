@@ -97,6 +97,8 @@ class Columns(Lift):
         # behind it: battery or cable reel box, switches, the drawbar with its two wheels
         b.box("DRIVE BOX", "dark", -.19, .19, y1 + .015, y1 + .24, .26, .86, .02)
         b.box("SWITCH BOX", "light_grey", -.15, .15, y1 + .01, y1 + .15, 1.12, 1.50, .016)
+        if b.light:
+            b.box("DRAWBAR", "black", -.13, .13, y1 + .39, y1 + .41, 1.10, 1.13)
         if b.near:
             y = y1 + .152
             b.box("DISPLAY", "screen", -.09, .09, y, y + .003, 1.36, 1.45, 0)

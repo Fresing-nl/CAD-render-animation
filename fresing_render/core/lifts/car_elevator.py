@@ -141,11 +141,11 @@ class CarElevator(Lift):
                 if b.near:
                     for z in (.12, 1.97):
                         b.box("FENCE FRAME", "yellow", x0 + .01, x1, s * y - .012, s * y + .012, z, z + .025, .002)
-                    k = int((x1 - x0) / (.11 if b.close else .24))
+                    k = int((x1 - x0) / (.08 if b.close else .24))
                     for j in range(k + 1):
                         x = x0 + .01 + (x1 - x0 - .01) * j / k
                         b.box("FENCE WIRE", "yellow", x - .002, x + .002, s * y - .002, s * y + .002, .14, 1.98, 0)
-                    for z in np.arange(.3, 1.95, .2 if b.close else .55):
+                    for z in np.arange(.3, 1.95, .15 if b.close else .55):
                         b.box("FENCE WIRE", "yellow", x0 + .01, x1, s * y + .002, s * y + .006, z - .002, z + .002, 0)
                 else:
                     b.box("FENCE FRAME", "yellow", x0, x1, s * y - .01, s * y + .01, 1.95, 2.0)

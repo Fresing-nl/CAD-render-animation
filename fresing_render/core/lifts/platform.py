@@ -76,7 +76,7 @@ class Platform(Lift):
                 b.turned(K.at(x - t * lg / 2, y, -self.deep, K.rz(0 if t > 0 else math.pi)), lambda: self._base(b, lg, w))
                 b.scissor(f"{s}{k}.", lg, w - .075, H, T, 1, "paint")
                 for c in "ab" if b.near else "a":
-                    b.cylinder(f"cyl_{s}{k}{c}", lg * .47, .055, paint="dark")
+                    b.cylinder(f"cyl_{s}{k}{c}", self.shortest(f"cyl_{s}{k}{c}"), .055, paint="dark")
                 if b.near:
                     with b.on(f"roll_{s}{k}"):
                         for q in (-1, 1):
@@ -144,7 +144,7 @@ class Platform(Lift):
             b.box("DESK TOP", "light_grey", x - .28, x + .28, y - .20, y + .20, 1.05, 1.09, .012)
             b.box("DISPLAY", "screen", x - .20, x + .02, y - .10, y + .08, 1.09, 1.094, 0)
             b.rod("MAIN SWITCH", "red", (x + .18, y + .05, 1.09), (x + .18, y + .05, 1.118), .026)
-            for k, m in enumerate(("label", "black", "green_lamp")):
+            for k, m in enumerate(("label", "black", "green_lamp")[:3 if b.close else 1]):
                 b.rod("SWITCH", m, (x + .09 + k * .05, y - .09, 1.09), (x + .09 + k * .05, y - .09, 1.105), .014, 6)
             b.words(self.n["label"].split(",")[0].replace(" ", ""), (x, y - .2005, .75), (1, 0, 0), (0, 0, 1), .13)
             if not self.deep:

@@ -37,14 +37,15 @@ class Moto(Lift):
         out.update(K.between("cyl", (self.xl + lg * .30, 0, self.zp - .01), K.on(legs["s1a"], (lg * .74, 0, 0))))
         g = min(1.0, (h - self.low) / .25)
         down = -math.asin((self.low - .010) / self.ramp)
-        out["ramp"] = K.at(-self.n["long"] / 2, 0, h - .004, K.rz(math.pi) @ K.ry(down + g * (math.radians(-68) - down)))
+        hang = -math.asin(min(.93, (h - .010) / self.ramp))                                      # it hangs down as far as the floor lets it
+        out["ramp"] = K.at(-self.n["long"] / 2, 0, h - .004, K.rz(math.pi) @ K.ry(down + g * (hang - down)))
         return out
 
     def lines(self, h):
         up, a = self.angle(h)
         lg = self.n["leg"]
         legs, _ = K.scissor("s", self.xl, self.zp, lg, a, 1)
-        return [K.Line("OIL HOSE", "hose", .007, K.sag((self.xl + lg * .30, .13, .03), K.on(legs["s1a"], (lg * .45, .10, 0)), .62, 11))]
+        return [K.Line("OIL HOSE", "hose", .007, K.sag((self.xl - .03, .10, self.zp), K.on(legs["s1a"], (lg * .42, .10, 0)), lg * .42 + .034, 7))]
 
     def shapes(self, b):
         n, lg, w = self.n, self.n["leg"], self.n["wide"] / 2
@@ -59,7 +60,7 @@ class Moto(Lift):
         for x in (x0, x1 - .06, self.xl + lg * .30 - .03):
             b.box("BASE TIE", "paint", x, x + .06, -s0 + .05, s0 - .05, .005, .030, .003)
         b.scissor("s", lg, s0 - .03, .045, .014, 1, "paint")
-        b.cylinder("cyl", lg * .47, .034, paint="dark")
+        b.cylinder("cyl", self.shortest("cyl"), .034, paint="dark")
         if b.near:
             with b.on("roll"):
                 for s in (1, -1):
@@ -126,7 +127,7 @@ class Moto(Lift):
                 b.box("SWITCH BOX", "light_grey", x + .06, x + .15, y - .05, y + .05, .10, .26, .008)
                 b.rod("SWITCH", "red", (x + .15, y, .21), (x + .164, y, .21), .014)
         if b.near:
-            b.tube("OIL HOSE", "hose", [(x - .08, y + .03, .03), (x - .12, y + .10, .02), (x - .22, y + .22, .016), (self.xl + self.n["leg"] * .30, .13, .03)], .007, spline=4)
+            b.tube("OIL HOSE", "hose", [(x - .08, y + .03, .03), (x - .12, y + .10, .02), (x - .22, y + .22, .016), (self.xl - .10, .08, .012), (self.xl - .03, .10, self.zp)], .007, spline=4)
             b.words(f"{self.load}", (self.xl + self.n["leg"] * .5, -min(self.n["wide"] / 2, .34) + .0145, .0195), (1, 0, 0), (0, 0, 1), .020)
 
     def takes(self):

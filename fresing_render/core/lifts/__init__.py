@@ -66,7 +66,9 @@ class Lift:
     share = 1.0                                     # how many times ``_kit.LEVELS`` it may have: more than four mobile columns are more machines
 
     def __init__(self, sp: dict):
-        self.sp, self.n = sp, get(sp["kind"]).sizes[sp["size"]]
+        k = get(sp["kind"])
+        self.sp = {**{n.id: n.new for n in k.numbers if n.new is not None}, **sp}
+        self.n = k.sizes[sp["size"]]
         self.load = self.n["load"]
         self.setup()
 
@@ -90,6 +92,14 @@ class Lift:
     def holes(self) -> list:
         """Openings the floor needs: (x0, y0, x1, y1, depth)."""
         return []
+
+    def shortest(self, name: str) -> float:
+        """How near the two eyes of a cylinder of ``nodes`` come: its barrel is made for that."""
+        out = []
+        for i in range(13):
+            M = self.nodes(self.low + (self.high - self.low) * i / 12)
+            out.append(float(np.linalg.norm(M[name + ".rod"][:3, 3] - M[name + ".barrel"][:3, 3])))
+        return min(out)
 
     def clamp(self, h: float) -> float:
         return min(self.high, max(self.low, float(h)))
@@ -253,6 +263,19 @@ def fits(sp: dict, length: float, width: float, height: float, weight: float, po
             if not any(a["y"] - a["width"] / 2 <= y <= a["y"] + a["width"] / 2 and a["x0"] <= x <= a["x1"] for a in t["tracks"]):
                 return "Its wheels do not stand on the tracks"
     return ""
+
+
+def highest(sp: dict, height: float) -> float:
+    """How far up (``h``) a vehicle of this height may go: under a bar a tall van stops sooner."""
+    it = lift(sp)
+    room = it.takes().get("height")
+    return it.high if room is None else it.clamp(room - height + .25)                # a body's underside stands some 0.25 m above the road
+
+
+def places(sp: dict) -> dict:
+    """Its places in the words of 0895's planner: ``{"slots", "lanes", "decks", "blocks"}``, see ``_places.py``."""
+    from . import _places
+    return _places.places(lift(sp), sp)
 
 
 def turned_points(points, heading: float, at=(0.0, 0.0)) -> list:

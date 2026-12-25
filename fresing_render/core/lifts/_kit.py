@@ -184,7 +184,8 @@ class Bench:
         o = np.asarray(outline, float)
         if self.light:
             c, holes = 0.0, ()
-            o = np.asarray(kit.cross(o).simplify(.012).to_polygons()[0]) if len(o) > 8 else o
+            q = kit.cross(o).simplify(.012).to_polygons() if len(o) > 8 else ()
+            o = np.asarray(q[0]) if len(q) else o                         # a thin sheet would vanish: it keeps its points
         return self.add(slab(name, mat, o, frame, w0, w1, min(c, abs(w1 - w0) * .3), holes, angle=angle))
 
     def tube(self, name, mat, pts, r, n=None, spline=0, closed=False):
@@ -384,6 +385,7 @@ class Line:
     look: str                       # "hose", "rope", "chain", "spiral"
     r: float
     P: np.ndarray
+    winds: bool = False             # it is wound up somewhere (a balancer's rope): the only kind whose drawn length changes
 
     @property
     def length(self) -> float:
@@ -476,7 +478,7 @@ def draw(line: Line, level: str) -> Part:
             F = np.stack([x, y, np.cross(x, y)], 1)
             w = line.r * (1.0 if i % 2 else .72)
             b.parts = []
-            b.box("LINK", "chain", -.08 * pitch, 1.08 * pitch, -w, w, -line.r * .62, line.r * .62, line.r * .3)
+            b.box("LINK", "chain", -.08 * pitch, 1.08 * pitch, -w, w, -line.r * .62, line.r * .62, line.r * .3 if n < 100 else 0)
             out.append(b.parts[0].moved(F, Q[i]))
         return join(out, line.name)
     mat = {"hose": "hose", "rope": "rope", "chain": "chain", "spiral": "cable"}[line.look]

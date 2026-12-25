@@ -32,7 +32,7 @@ class EngineCrane(Lift):
         M = K.at(self.xm, 0, self.zm, K.ry(a))
         tip = K.on(M, (self.R, 0, 0))
         out = {"arm": M, "hook": K.at(*tip)}
-        out.update(K.between("ram", (self.xm + .085, 0, self.zm - .72), K.on(M, (.40, 0, -.045))))
+        out.update(K.between("ram", (self.xm + .085, 0, self.zm - .98), K.on(M, (.37, 0, -.045))))
         return out
 
     def lines(self, h):
@@ -58,7 +58,7 @@ class EngineCrane(Lift):
         for s in (1, -1):
             b.box("MAST", "paint", self.xm - .04, self.xm + .04, s * .042, s * .050, z + .06, self.zm + .06, .001)
         b.box("MAST", "paint", self.xm - .045, self.xm - .037, -.050, .050, z + .06, self.zm - .10, .001)
-        b.box("RAM FOOT", "dark", self.xm + .03, self.xm + .12, -.040, .040, self.zm - .75, self.zm - .69, .004)
+        b.box("RAM FOOT", "dark", self.xm + .03, self.xm + .12, -.040, .040, self.zm - 1.01, self.zm - .95, .004)
         if b.near:
             b.rod("ARM PIN", "zinc", (self.xm, -.065, self.zm), (self.xm, .065, self.zm), .013)
             b.tube("PUSH HANDLE", "paint", K.rounded_line([(self.xm - .04, .05, .95), (self.xm - .16, .16, .98), (self.xm - .16, -.16, .98), (self.xm - .04, -.05, .95)], .05), .011)
@@ -69,12 +69,12 @@ class EngineCrane(Lift):
             b.box("ARM END", "steel_worn", out - .10, self.R + .03, -.026, .026, -.026, .026, .003)
             if b.near:
                 b.rod("REACH PIN", "zinc", (.72, -.055, 0), (.72, .055, 0), .009)
-                b.box("RAM EYE", "paint", .36, .44, -.030, .030, -.075, -.030, .003)
+                b.box("RAM EYE", "paint", .33, .41, -.030, .030, -.075, -.030, .003)
                 for k in range(4):
                     x = .80 + k * .085
                     if x < self.R - .02:
                         b.rod("REACH HOLE", "black", (x, -.0265, 0), (x, .0265, 0), .008, 8)
-        b.cylinder("ram", .52, .036, paint="dark")
+        b.cylinder("ram", self.shortest("ram"), .036, paint="dark")
         with b.on("hook"):
             z = -HANG + .008
             t = np.linspace(math.radians(118), math.radians(395), 13 if b.close else 8)

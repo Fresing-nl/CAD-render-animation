@@ -29,13 +29,14 @@ SIZES = {  # over all, between the posts, height with a bar / without, half the 
 class TwoPost(Lift):
     def setup(self):
         n = self.n
-        self.low, self.high = n["low"], n["high"]
+        self.base = n["low"]                                    # the pads' height when they are screwed down
         self.screw = self.sp["link"] == "none"
         self.y0, self.y1, self.a = n["inside"] / 2, n["wide"] / 2, n["a"]
         self.top = n["bar"] if self.sp["link"] == "above" else n["post"]
-        self.up = self.sp.get("pads", 0.0)
+        self.up = self.sp["pads"]
+        self.low, self.high = self.base + self.up, n["high"] + self.up
         self.px = self.a * .62
-        self.ah = self.low - .032                               # how thick an arm is with its pad down
+        self.ah = self.base - .032                               # how thick an arm is with its pad down
         xf, xr, y = n["points"]
         self.arms = {}
         for i, (r, d) in (self.aim([(xf, y), (xf, -y), (xr, y), (xr, -y)]) or {}).items():
@@ -80,7 +81,7 @@ class TwoPost(Lift):
 
     # ------------------------------------------------------------------------------------------ what moves
     def nodes(self, h):
-        d = h - self.low - self.up
+        d = h - self.base - self.up
         d = max(0.0, d)
         out = {"carriage_l": K.at(0, 0, d), "carriage_r": K.at(0, 0, d, np.diag([-1., -1, 1]))}
         st = self.n["stages"]
@@ -112,12 +113,12 @@ class TwoPost(Lift):
 
     @property
     def rod_head(self):
-        return (self.high - self.low) / 2 + .42
+        return (self.n["high"] - self.base) / 2 + .42
 
     def lines(self, h):
         if self.screw:
             return []
-        d, out, ym, a = max(0.0, h - self.low - self.up), [], self.ym, self.a
+        d, out, ym, a = max(0.0, h - self.base - self.up), [], self.ym, self.a
         r = .046
         for s, sy in (("l", 1), ("r", -1)):
             zc = self.rod_head + d / 2
@@ -239,7 +240,7 @@ class TwoPost(Lift):
         if left:
             self._drive(b)
         if b.near:
-            b.words(self.n["label"].replace(" ", ""), (0, y1 + .0005, min(1.95, top - .35)) if left else (0, y1 + .0005, 1.95), (-1, 0, 0), (0, 0, 1), .16)
+            b.words(self.n["label"].replace(" ", ""), (0, y1 + .0005, top - .42), (-1, 0, 0), (0, 0, 1), a * .82)
             # the rack with raising pieces for the pads
             x = -a - .055
             b.box("ADAPTER RACK", "dark", x - .05, x + .05, y0 + .05, y1 - .02, .86, .875, .003)
@@ -311,16 +312,16 @@ class TwoPost(Lift):
             with b.on("pad_" + i):
                 r = .055 if self.load < 6000 else .068
                 if b.light:
-                    b.rod("PAD", "rubber", (0, 0, .03), (0, 0, self.low), r)
+                    b.rod("PAD", "rubber", (0, 0, .03), (0, 0, self.base), r)
                     continue
-                b.thread("PAD SCREW", "zinc", (0, 0, .022), (0, 0, self.low - .016), .026, .008)
-                b.turn("PAD", "dark", [(0, self.low - .017), (r * .8, self.low - .017), (r, self.low - .011), (r, self.low - .007), (0, self.low - .007)])
-                prof = [(0, self.low - .008), (r * .96, self.low - .008), (r * .96, self.low - .002), (r * .90, self.low), (0, self.low)]
+                b.thread("PAD SCREW", "zinc", (0, 0, .022), (0, 0, self.base - .016), .026, .008)
+                b.turn("PAD", "dark", [(0, self.base - .017), (r * .8, self.base - .017), (r, self.base - .011), (r, self.base - .007), (0, self.base - .007)])
+                prof = [(0, self.base - .008), (r * .96, self.base - .008), (r * .96, self.base - .002), (r * .90, self.base), (0, self.base)]
                 b.turn("PAD RUBBER", "rubber", prof)
                 if b.close:
                     for u in range(-3, 4):
                         w2 = math.sqrt(max(0, .8 - (u / 3.6) ** 2)) * r
-                        b.box("PAD RIB", "rubber", u * r / 3.8 - .003, u * r / 3.8 + .003, -w2, w2, self.low - .001, self.low + .0008, 0)
+                        b.box("PAD RIB", "rubber", u * r / 3.8 - .003, u * r / 3.8 + .003, -w2, w2, self.base - .001, self.base + .0008, 0)
             if b.near:
                 with b.on("lock_" + i):
                     s = 1 if i[0] == "l" else -1
@@ -363,7 +364,7 @@ class TwoPost(Lift):
 
     def takes(self):
         n = self.n
-        clear = self.n["bar"] - .43 - self.high if self.sp["link"] == "above" else None
+        clear = self.n["bar"] - .43 if self.sp["link"] == "above" else None                     # under the padded bar
         return {"how": "pads", "load": self.load, "width": n["inside"] - .34, "length": None, "height": clear, "low": self.low, "high": self.high,
                 "pads": [{"arm": i, "pivot": self.pivot(i), "reach": self.reach(i), "swing": SWING} for i in ARMS],
                 "way": {"heading": 0.0, "enter": ("forward", "backward"), "width": n["inside"], "sill": .026 if self.sp["link"] == "floor" else 0.0}}
