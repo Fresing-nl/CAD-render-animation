@@ -290,7 +290,10 @@ class SeaPatch(MW.Patch):
         than the sea's own picture thinks (m), ``slope`` (…, 2) = how ``z`` leans."""
         p = super().picture()
         if self.drawn is not self.app:
-            d = self._corners((self.app - self.drawn) * self.show)
+            more = (self.app - self.drawn) * self.show
+            # a heap that stands out of the water carries no skin of water: the sea goes on under it as it was drawn
+            out = (self.h0 <= DRY) & (self.h <= DRY) & (self.b0 > self.b_ref)
+            d = self._corners(np.where(out, np.minimum(more, 0), more))
             d[0], d[-1], d[:, 0], d[:, -1] = 0, 0, 0, 0
             p["z"] = p["z"] + d
         z = p["z"]
@@ -302,6 +305,13 @@ class SeaPatch(MW.Patch):
 
 
 THIN = MW.THIN
+DRY = 0.004                      # m: less water than this on a heap is not drawn (as ``Patch.surface``)
+
+
+def raised(t, shore) -> np.ndarray:
+    """The terrain's heights for the sea: a hollow it does not reach stays dry (its ground counts as just above the sea)."""
+    H = t.h.astype(np.float64)
+    return np.where(shore.dry_below, np.maximum(H, shore.level + 0.05), H) if shore.dry_below.any() else H
 
 
 def lay(t, shore, waves: Waves, rect, dx: float, **kw) -> SeaPatch:
@@ -315,9 +325,7 @@ def lay(t, shore, waves: Waves, rect, dx: float, **kw) -> SeaPatch:
     if nx < 4 or ny < 4:
         raise W.WaterError("The sea: the window for moving water lies outside the ground or is too small")
     XC, YC = np.meshgrid(x0 + (np.arange(nx) + 0.5) * dx, y0 + (np.arange(ny) + 0.5) * dx)
-    H = t.h.astype(np.float64)
-    if shore.dry_below.any():                                  # (a hollow the sea does not reach stays dry)
-        H = np.where(shore.dry_below, np.maximum(H, shore.level + 0.05), H)
+    H = raised(t, shore)
     p = SeaPatch(x0, y0, dx, MW._on_mesh(H, X0, Y0, s, XC, YC), waves, **kw)
     p.water_id, p.rect = SEA, (x0, y0, x1, y1)
     return p
@@ -341,10 +349,11 @@ def wet_paths(places, lo, hi, level, dt: float, dries: float = 1.0) -> tuple:
     lo, hi = np.asarray(lo, float), np.asarray(hi, float)
     mid, half = 0.5 * (lo + hi), 0.5 * (hi - lo)
     level = np.where(np.isfinite(level), level, -1e9)
+    dries = max(float(dries), 1e-3)
     creep, fade = math.exp(-dt / (DRIES * dries)), math.exp(-dt / (FILM * dries))
     high, film = np.zeros((n, m)), np.zeros((n, m))
     share, wet = np.full(m, -1.05), np.zeros(m)              # the wet edge as a share of the part's height (-1 … 1), the film
-    ok = np.isfinite(M[:, :, 0, 0])
+    ok = np.isfinite(M[:, :, :3]).all((2, 3))
     for k in range(n):
         up = M[k, :, 2, :3]                                  # d(world z) / d(own place)
         size = np.maximum(np.linalg.norm(up, axis=1), 1e-9)
@@ -383,7 +392,7 @@ def how_deep(places, deck, ground, waves: Waves, minutes: float = 5.0, stops: in
     of its deck's underside in the same coordinates (or None); ``ground(x, y)`` = the bed (world); ``feet`` (m, 3) =
     where it stands, in the same coordinates (its deepest foot counts; None: its own middle)."""
     M = np.asarray(places, float)
-    M = M[np.isfinite(M[:, 0, 0])]
+    M = M[np.isfinite(M).all((1, 2))]
     if not len(M):
         return Deep(0.0)
     xy = M[:, :2, 3]
@@ -409,17 +418,31 @@ def how_deep(places, deck, ground, waves: Waves, minutes: float = 5.0, stops: in
     near = wet & (Q[..., 2] < waves.level + 2.0 * waves.most())
     if not near.any():
         return out
-    x, y, b = Q[..., 0][near], Q[..., 1][near], B[near]
-    high = np.full(len(x), -np.inf)
     times = np.arange(0.0, 60.0 * minutes, 0.45) if waves.moving else [0.0]
-    for t in times:
-        high = np.maximum(high, waves.at(x, y, t, b)[0])
-    top = np.full(Q.shape[:2], -np.inf)
-    top[near] = high
+
+    def tops(Q, B, near):
+        x, y, b = Q[..., 0][near], Q[..., 1][near], B[near]
+        high = np.full(len(x), -np.inf)
+        for t in times:
+            high = np.maximum(high, waves.at(x, y, t, b)[0])
+        top = np.full(Q.shape[:2], -np.inf)
+        top[near] = high
+        return top
+    top = tops(Q, B, near)
     out.crest = float(max(top.max(), 0.0))
     hit = (top + waves.level >= Q[..., 2]).any(1)
     if hit.any():
-        out.touch = float(way[ks[int(np.argmax(hit))]])
+        i = int(np.argmax(hit))
+        out.touch = float(way[ks[i]])
+        between = np.arange(ks[i - 1] + 1, ks[i]) if i else np.zeros(0, int)      # the first place exactly: between two stops
+        if len(between):
+            Q = P[between]
+            B = np.asarray(ground(Q[..., 0].ravel(), Q[..., 1].ravel()), float).reshape(Q.shape[:2])
+            near = B < waves.level - 0.02
+            if near.any():
+                hit = (tops(Q, B, near) + waves.level >= Q[..., 2]).any(1)
+                if hit.any():
+                    out.touch = float(way[between[int(np.argmax(hit))]])
     return out
 
 
@@ -434,8 +457,10 @@ def deep_words(d: Deep, sea: str = "") -> str:
         text += f" · the deck goes {-d.room:.1f} m under water"
     else:
         text += f" · {d.room:.1f} m from the water to the deck"
-    if d.touch is not None and d.room > 0:
+    if d.room <= 0 or d.minutes <= 0:
+        return text
+    if d.touch is not None:
         text += f" · a wave reaches the deck after {d.touch:.0f} m"
-    elif d.touch is None:
+    else:
         text += f" · no wave reaches it in {plural(max(round(d.minutes), 1), 'minute')}"
     return text

@@ -21885,6 +21885,12 @@
    ],
    "kind": "choice"
   },
+  "fr_wade_sea": {
+   "files": [
+    "blender/wading_machine.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wading": {
    "files": [
     "blender/wading.py",

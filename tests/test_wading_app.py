@@ -128,6 +128,41 @@ def test_a_jump_gives_what_playing_gives(film):
     ready(scene, 3)
     MW.forget()
     assert np.array_equal(one, picture())
+    MW.forget()                                      # looked at first at another picture: the tracks stand elsewhere then
+    ready(scene, 40)
+    assert np.array_equal(one, picture())
+
+
+def test_the_surf_shows_with_a_machine_that_starts_in_the_water(film):
+    from fresing_render.blender import shore, surroundings, wading
+    scene, got, _f = film
+    ready(scene, scene.frame_end)
+    assert got["machine"].name in wading.names(scene)
+    assert wading.sea_object(scene).modifiers[shore.MOD].show_render, "the drawn sea has no surf, the water round the machine has"
+    assert not any(o.get(surroundings.TAG) == "hull_foam" for o in scene.objects), "a ring of foam where the machine once stood"
+
+
+def test_wet_and_sand_changed_on_a_built_film(film):
+    from fresing_render.blender import wading_machine as WM
+    scene, _got, _f = film
+    s = scene.fresing.wading
+
+    def count():
+        return sum(WM.FILM in o for o in scene.objects), sum(WM.SAND in o for o in scene.objects)
+    was = count()
+    assert min(was) > 20
+    s.sand, s.wet = 0.0, False
+    assert count() == (0, 0)
+    s.wet = True
+    assert count() == (was[0], 0)
+    s.sand = 0.5
+    assert count() == was
+    assert not WM.other_sea(scene)
+    bft = scene.fresing.sea.beaufort
+    scene.fresing.sea.beaufort = bft + 2
+    assert WM.other_sea(scene), "another sea after Build, and nothing says that the wet parts are the old one's"
+    scene.fresing.sea.beaufort = bft
+    assert not WM.other_sea(scene)
 
 
 @pytest.mark.parametrize("deep", [2.0, 6.0, 10.0])
@@ -166,6 +201,20 @@ def test_the_line_of_the_drive(film):
     assert deck == part(scene, "HIGH DECK") and not picked
 
 
+def test_the_sea_bed_of_the_background_above_the_beach(film):
+    """The Water level typed 2 m higher: the flat sea bed lies over the beach, the machine drives on it, and so does the line."""
+    from fresing_render.blender import wading_machine as WM
+    scene, got, _f = film
+    s = scene.fresing
+    was = s.water_level
+    try:
+        s.water_level = was + 4.0
+        d = WM._look(scene, got["drive"], got["machine"], 0.0)
+        assert abs(d.water - s.sea_depth) < 0.05, (d, s.sea_depth)
+    finally:
+        s.water_level = was
+
+
 def test_the_cut_away_stands_round_the_machine(film):
     from fresing_render.blender import surroundings
     from fresing_render.blender import wading_machine as WM
@@ -190,6 +239,8 @@ def test_stop_puts_the_looks_back(film):
     animation.clear_keys(scene)
     assert not any(WM.FILM in o or WM.SAND in o or WM.HIGH in o for o in scene.objects)
     assert not any(m.get("fr_wet_on") for m in bpy.data.materials)
+    assert not any(m.attributes.get("fr_wet_rest") for m in bpy.data.meshes), "a number worked out stays in the project"
+    assert WM.SEA_WAS not in scene
 
 
 def test_a_saved_film_is_the_same_film(film):

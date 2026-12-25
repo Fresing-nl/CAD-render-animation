@@ -24,6 +24,14 @@ halves the sea's faces inside a window and adds `z`; foam goes into the sea's ma
 `surroundings._water_material`). 0862c: change the foam's look in `wading_look._foam_group`. The numbers lie on "FR moving water sea" (four rows
 of points per window), never drawn.
 
+What moves through the sea on a terrain (`wading.names`: drives and ticked things) gets no ring of hull foam: its foam is the moving water's.
+A ring that was drawn before the machine drove off also kept 0842b's surf from showing (`surroundings._sea_values` refuses).
+
+## The ground under the sea
+
+`wading.ground(scene)` -> `f(x, y)`: the terrain, the background's flat sea bed where that lies higher (a typed Water level), and a hollow the
+sea does not reach as dry ground. Ask this, not `terrain.height`, for how much water there is.
+
 ## Tracks are one body in the water
 
 `moving_water._tracks_whole`: a track's links are one hull (its first link stands for it), its wheels are inside. The hull is made from the links as drawn, never as they stand at a frame (that gave
@@ -35,7 +43,8 @@ carry water start there.
 `blender/wading_machine.py`; choices in `scene.fresing.wading` (`wet`, `dries`, `sand`). Build writes per part, thinned: `fr_wet_high` (world z up
 to where it is wet) and `fr_wet_film` (1 wet … 0 dry); sand is `fr_wet_sand`. The shader group "FR wet" stands behind a material's look
 (`materials.build_nodes` → `wading_look.wet_wire`); a part without the numbers looks as before. `core/wading.wet_paths(places, lo, hi, level, dt,
-dries)` is the rule without Blender. Only the sea wets; rivers are 0862d's.
+dries)` is the rule without Blender. A setting changed on a built film is written at once (0.2 s: the film's places are kept in memory);
+another sea after Build: `other_sea`, the panel says to build again. Only the sea wets; rivers are 0862d's.
 
 ## How deep
 

@@ -182,6 +182,45 @@ def test_how_deep(deep):
     assert A.how_deep(P[:2], deck, ground, waves).water == 0.0
 
 
+def test_where_a_wave_first_reaches_the_deck():
+    """The place is looked for between the stops too: as near as looking at every place of the way."""
+    hs, tp, gamma = S.wind_sea(6.0)
+    waves = A.Waves(S.drawn(S.Spec(hs=hs, tp=tp, gamma=gamma, wind_bft=6.0)), 0.0)
+    n = 211
+    x = np.linspace(0, 105, n)
+    ground = lambda x, y: 0.5 - 0.04 * np.asarray(x)      # noqa: E731
+    P = np.repeat(np.eye(4)[None], n, 0)
+    P[:, 0, 3], P[:, 2, 3] = x, ground(x, 0)
+    deck = np.array([(a, b, 4.5) for a in (-3, 3) for b in (-2, 2)], float)
+    d = A.how_deep(P, deck, ground, waves, minutes=1)
+    every = A.how_deep(P, deck, ground, waves, minutes=1, stops=n)
+    assert d.touch is not None and every.touch <= d.touch < every.touch + 1.0, (d.touch, every.touch)
+
+
+def test_broken_numbers_are_said_or_left_out():
+    P = np.repeat(np.eye(4)[None, None], 5, 0)
+    P[2, 0, 2, 3] = np.nan
+    high, film = A.wet_paths(P, [[-1, -1, -1]], [[1, 1, 1]], np.zeros((5, 1)), 0.2, dries=0.0)
+    assert np.isfinite(high).all() and film[-1, 0] == 1.0
+    Q = np.repeat(np.eye(4)[None], 4, 0)
+    Q[1, 1, 3] = np.nan
+    waves = A.Waves(S.drawn(S.Spec(hs=0.5, tp=5.0, gamma=3.3, wind_bft=3.0)), 0.0)
+    assert A.how_deep(Q, [(0, 0, 3.0)], lambda x, y: -1.0 + 0 * np.asarray(x), waves, minutes=0.1).water == 1.0
+    assert A.deep_words(A.Deep(3.0, -0.2, None, 0.0, 0.0)) == "Deepest water 3.0 m · the deck goes 0.2 m under water"
+
+
+def test_a_hollow_the_sea_does_not_reach(coast):
+    t, _sh, _waves = coast
+    one = T.Terrain.new(128, 128, step=1.0)
+    ny, nx = one.shape
+    X, Y = np.meshgrid(one.origin[0] + np.arange(nx) * one.step, one.origin[1] + np.arange(ny) * one.step)
+    one.base[:] = np.clip(X / 10.0, -4.0, 2.0) - 4.0 * np.exp(-((X - 35) ** 2 + Y ** 2) / 60.0)
+    one.refresh_all()
+    sh = W.shore(one, 0.0, S.Spec(hs=0.5, tp=5.0, gamma=3.3, wind_bft=3.0))
+    assert sh.dry_below.any()
+    assert A.raised(one, sh)[sh.dry_below].min() > 0.0 and A.raised(one, sh)[sh.sea].max() <= 0.0
+
+
 def test_the_open_sea_without_a_coast():
     waves = A.Waves(S.drawn(S.Spec(hs=1.0, tp=6.0, gamma=3.3, wind_bft=4.0)), 2.0)
     x = np.linspace(0, 50, 40)

@@ -1085,6 +1085,7 @@ def sweep(scene) -> None:
     if _on(scene):
         return
     take_away(list(objects(scene).values()))
+    wading.take_away(scene)
     settings(scene).laid = ""
     for name, rt in _RT.items():                        # (a linked copy of the scene drew with the same meshes)
         sc = bpy.data.scenes.get(name)

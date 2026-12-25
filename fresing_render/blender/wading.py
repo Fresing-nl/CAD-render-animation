@@ -14,6 +14,8 @@ place, four rows a point (``ROWS``). So the cut-away, the look from under water,
 
 from __future__ import annotations
 
+import math
+
 import bpy
 import numpy as np
 from bpy.app.handlers import persistent
@@ -73,6 +75,35 @@ def waves(scene):
     if info is not None and scene.fresing.env_detail == "DETAILED" and shore_maps.coast(scene):
         own = (info["atlas"], info["rows"])
     return A.Waves(floaters._drawn(scene), level, own, bool(scene.fresing.sea_moving))
+
+
+def ground(scene):
+    """``f(x, y)`` = what lies under the sea there (world z): the terrain, the background's flat sea bed where that lies
+    higher (a drive goes over it), and a hollow the sea does not reach as dry ground."""
+    t = maker_terrain.current(scene)
+    level, sh = maker_water.sea_level(scene), maker_water.shore(scene, t)
+    flat = level - float(scene.fresing.sea_depth) if scene.fresing.background == "SEA" else -math.inf
+    dry = sh.dry_below if sh is not None and sh.dry_below.any() else None
+
+    def at(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        z = np.maximum(np.asarray(t.height(x, y), float), flat)
+        if dry is None:
+            return z
+        i = np.clip(np.rint((x - t.rect[0]) / t.step), 0, dry.shape[1] - 1).astype(int)
+        j = np.clip(np.rint((y - t.rect[1]) / t.step), 0, dry.shape[0] - 1).astype(int)
+        return np.where(dry[j, i], np.maximum(z, level + 0.05), z)
+    return at
+
+
+def names(scene) -> set:
+    """What moves through the sea on a terrain and makes its own foam there: no ring of hull foam is drawn round it where it
+    stood once (``surroundings._still_names``)."""
+    from . import drive, moving_water
+    if getattr(scene.fresing, "background", None) != "SEA" or maker_terrain.collection(scene) is None:
+        return set()
+    out = {drive.thing_of(scene, it) for it in drive.items(scene)} | set(moving_water.nodes(scene))
+    return {o.name for o in out if o is not None}
 
 
 def water(scene):
@@ -147,6 +178,10 @@ def write(scene, rt, carrier, here) -> bool:
             me.clear_geometry()
         rt.drawn.pop(SEA, None)
         return True
+    if len(here) > WINDOWS:
+        said = f"The sea: only the {WINDOWS} largest of {len(here)} places where it moves are drawn"
+        if said not in rt.left:
+            rt.left.append(said)
     here = sorted(here, key=lambda a: -a.patch.nx * a.patch.ny)[:WINDOWS]
     if len(ob.data.materials) and ob.data.materials[0] is not None:
         wading_look.attach(ob.data.materials[0])
@@ -348,6 +383,21 @@ class Bed:
 def bed(scene, patch):
     """``moving_water.BEDS``."""
     return Bed(scene, patch)
+
+
+def take_away(scene) -> None:
+    """Nothing moves the water any more: the sea's modifier, its foam node and their groups go, inside the button's own step."""
+    ob = sea_object(scene)
+    if ob is None:
+        return
+    mod = ob.modifiers.get(MOD)
+    if mod is not None:
+        ob.modifiers.remove(mod)
+    for m in ob.data.materials:
+        if m is not None:
+            wading_look.detach(m)
+    for ng in [g for g in bpy.data.node_groups if g.library is None and g.get(TAG) and not g.users]:
+        bpy.data.node_groups.remove(ng)
 
 
 @persistent

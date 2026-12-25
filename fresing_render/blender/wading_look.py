@@ -218,6 +218,13 @@ def wet_unwire_all() -> None:
     for m in bpy.data.materials:
         if m.library is None and m.get(WET_ON):
             wet_unwire(m)
+    for me in bpy.data.meshes:
+        a = me.attributes.get(REST) if me.library is None else None
+        if a is not None:
+            me.attributes.remove(a)
+    ng = bpy.data.node_groups.get(WET)
+    if ng is not None and not ng.users:
+        bpy.data.node_groups.remove(ng)
 
 
 def remember_rest(me) -> None:

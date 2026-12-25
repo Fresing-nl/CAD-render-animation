@@ -122,6 +122,8 @@ def draw(layout, context, scene, item) -> None:
     sub.prop(s, "dries")
     col.prop(s, "sand")
     body.operator("fresing.wading_cut", icon="MOD_BOOLEAN")
+    if WM.other_sea(scene):                              # (at the bottom: nothing above it moves)
+        hint(body, context, "The sea changed since Build: build again, and the parts are wet as high as it comes now")
 
 
 CLASSES = (FRESING_OT_wading_deck, FRESING_OT_wading_cut)

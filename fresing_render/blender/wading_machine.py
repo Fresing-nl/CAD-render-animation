@@ -9,6 +9,7 @@ part that got wet, as keys: how high it is wet and how wet it still is. Nothing 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 
@@ -22,30 +23,41 @@ from . import build, maker_terrain, wading, wading_look
 DECK = "fr_wade_deck"                    # on a machine's top: the part picked as its deck (its ``fr_uid``; none = found by itself)
 HIGH, FILM = "fr_wet_high", "fr_wet_film"        # on a part while built: keyed
 SAND = "fr_wet_sand"                     # on a part of its tracks while built
+SEA_WAS = "fr_wade_sea"                  # on the scene while built: the sea it was worked out with
 LOOK_EVERY = 0.2                         # s: the water is asked at a part this often
 MINUTES = 5.0
 _DEEP: dict = {}                         # drive name -> (key, Deep, with waves?)
 _ASKED: dict = {}                        # drive name -> (scene name, key): the waves are still to be looked at
 
 
-def _again(self, context):
-    scene = self.id_data
-    if any(HIGH in o or SAND in o for o in scene.objects):
-        bake(scene)
+_READ: dict = {}                         # scene name -> {a machine: its parts' places and the water there along the film}
+
+
+def _changed(what: str):
+    """A setting changed on a built film: written at once, inside the setting's own undo step (the film is read only once)."""
+    def update(self, context):
+        scene = self.id_data
+        if not scene.fresing.anim_baked:
+            return
+        if what == "sand" and _sea(scene)[0] is not None:
+            _sand(scene)
+        else:
+            bake(scene, again=True)
+    return update
 
 
 class FRWading(bpy.types.PropertyGroup):
     """How machines come out of the sea (one per project)."""
     wet: BoolProperty(
-        name="Wet and dry", default=True, update=_again,
+        name="Wet and dry", default=True, update=_changed("wet"),
         description="Parts of a driven machine are dark and shining up to where the water and its waves came, and dry slowly "
                     "once they are out. Worked out with Build animation")
     dries: FloatProperty(
-        name="Dry again after (min)", default=8.0, min=0.1, max=120.0, soft_max=30.0, step=10, precision=1, update=_again,
+        name="Dry again after (min)", default=8.0, min=0.1, max=120.0, soft_max=30.0, step=10, precision=1, update=_changed("wet"),
         description="How many minutes a part takes to dry once it is out of the water. Type less to see it dry within a short "
                     "film. Takes effect at once on a built animation")
     sand: FloatProperty(
-        name="Sand on the tracks", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_again,
+        name="Sand on the tracks", default=0.0, min=0.0, max=1.0, subtype="FACTOR", update=_changed("sand"),
         description="Sand that sticks to the tracks and to what stands on the ground: 0 = clean, 1 = thick. Wet sand is darker. "
                     "Shows on a built animation")
 
@@ -185,7 +197,7 @@ def _look(scene, item, top, minutes: float) -> A.Deep:
     feet = [ref + (a * f + b * left) / size for a, b in ((0, 0), (ahead, side), (ahead, -side), (-ahead, side), (-ahead, -side))]
     places = _way(scene, item, top)
     waves = wading.waves(scene) if minutes else A.Waves(_calm(), level, None, False)
-    return A.how_deep(places, _underside(top, deck) if deck is not None else None, lambda x, y: t.height(x, y), waves,
+    return A.how_deep(places, _underside(top, deck) if deck is not None else None, wading.ground(scene), waves,
                       minutes=minutes, feet=feet)
 
 
@@ -313,11 +325,12 @@ def _movers(parts) -> dict:
     return {o: up(o) for o in parts}
 
 
-def wet_numbers(scene, parts, first: int, n: int) -> tuple:
-    """(frames looked at, high (k, p), film (k, p)) for these parts along the film."""
+def wet_places(scene, parts, first: int, n: int) -> tuple:
+    """(frames looked at, the parts' places (k, p, 4, 4), their own boxes lo, hi, the water's height at them (k, p), seconds
+    between two looks) along the film: what ``core.wading.wet_paths`` needs."""
     from . import flex, logic
     level, t = _sea(scene)
-    waves = wading.waves(scene)
+    waves, ground = wading.waves(scene), wading.ground(scene)
     fps = scene.render.fps / scene.render.fps_base
     every = max(1, int(round(LOOK_EVERY * fps)))
     ks = np.unique(np.r_[np.arange(0, n, every), n - 1])
@@ -336,11 +349,10 @@ def wet_numbers(scene, parts, first: int, n: int) -> tuple:
         if not near.any():
             continue
         x, y = tops[j, near, 0], tops[j, near, 1]
-        bed = np.asarray(t.height(x, y), float)
+        bed = np.asarray(ground(x, y), float)
         h = waves.at(x, y, wading.seconds(scene, first + int(k)), bed)[0]
         water[j, near] = np.where(level + h > bed, level + h, np.nan)
-    high, film = A.wet_paths(P, lo, hi, water, every / fps, settings(scene).dries * 20.0 / A.FILM)          # (dry = 5 % left = three times its pace)
-    return first + ks, high, film
+    return first + ks, P, lo, hi, water, every / fps
 
 
 def waves_height(waves) -> float:
@@ -349,15 +361,24 @@ def waves_height(waves) -> float:
 
 
 def _stands(scene, top, parts) -> list:
-    """What carries it on the ground: the tracks' parts and whatever reaches down to the ground."""
-    from . import tracks
-    names = {o.name for it in tracks.items(scene) for o in tracks.parts_of(scene, it)}
+    """What carries it on the ground: the tracks' parts and whatever reaches down to the ground at the film's first picture
+    (not now: a tool that is down, or a wheel turned a little further, would give other parts)."""
+    from . import flex, logic, tracks
+    first = int(scene.frame_start)
+    read, key = _READ.setdefault(scene.name, {}), ("stands", top.name, first, len(parts))
+    if key in read:
+        return [o for o in parts if o.name in read[key]]
+    names = {o.name for it in tracks.items(scene) for o in [*tracks.parts_of(scene, it), *tracks.wheel_parts(scene, it)]}
     lo, hi = _raw_boxes(parts)
-    M = np.array([np.array(o.matrix_world, float) for o in parts])
+    own = _movers(parts)
+    movers = {m.name: m for m in own.values()}
+    got = flex.read_places(scene, list(movers.values()), first, 1)
+    now = {k: np.linalg.inv(np.array(logic.world(m), float)) for k, m in movers.items()}
+    M = np.array([got[own[o].name][0] @ (now[own[o].name] @ np.array(logic.world(o), float)) for o in parts])
     low = np.einsum("nij,nj->ni", M[:, :3, :3], 0.5 * (lo + hi))[:, 2] + M[:, 2, 3] - \
         np.einsum("nij,nj->ni", np.abs(M[:, :3, :3]), 0.5 * (hi - lo))[:, 2]
-    del top
-    return [o for o, z in zip(parts, low) if o.name in names or z < low.min() + 0.15]
+    read[key] = {o.name for o, z in zip(parts, low) if o.name in names or z < np.nanmin(low) + 0.15}
+    return [o for o in parts if o.name in read[key]]
 
 
 def clear(scene) -> None:
@@ -386,23 +407,48 @@ def _bag(ob):
     return animation._channelbag(ob, "OBJECT")
 
 
-def bake(scene) -> list:
+def _sand(scene) -> None:
+    """The sand on what stands on the ground, as the setting has it now."""
+    much = float(settings(scene).sand)
+    for o in [o for o in scene.objects if SAND in o] if much <= 0 else ():
+        del o[SAND]
+    wired = set()
+    for top in machines(scene) if much > 0 else ():
+        parts = parts_of(top)
+        for o in _stands(scene, top, parts) if parts else ():
+            o[SAND] = much
+            o.update_tag(refresh={"OBJECT"})
+            wading_look.remember_rest(o.data)
+            wired |= {m for m in (sl.material for sl in o.material_slots) if m is not None}
+    for m in wired:
+        wading_look.wet_wire(m)
+
+
+def bake(scene, again: bool = False) -> list:
     """For Build (``animation._bake``), and for a setting changed on a built film: the parts that got wet get their numbers,
-    the tracks their sand. -> words."""
+    the tracks their sand. ``again``: a setting changed – the film is the one read before. -> words."""
     clear(scene)
+    if not again:
+        _READ.pop(scene.name, None)
     s = settings(scene)
     if not scene.fresing.anim_baked or _sea(scene)[0] is None or not (s.wet or s.sand > 0):
         return []
     first, n = int(scene.frame_start), int(scene.frame_end - scene.frame_start + 1)
     from ..core import thin_keys
     from . import animation
+    wading.waves(scene)                                  # (the sea's own numbers are there from here on: ``_sea_stamp``)
     wired = set()
     for top in machines(scene):
         parts = parts_of(top)
         if not parts:
             continue
         if s.wet:
-            frames, high, film = wet_numbers(scene, parts, first, n)
+            read = _READ.setdefault(scene.name, {})
+            key = (top.name, first, n, len(parts), _sea_stamp(scene))
+            if key not in read:
+                read[key] = wet_places(scene, parts, first, n)
+            frames, P, lo, hi, water, dt = read[key]
+            high, film = A.wet_paths(P, lo, hi, water, dt, s.dries * 20.0 / A.FILM)       # (dry = 5 % left = three times its pace)
             for j, o in enumerate(parts):
                 if film[:, j].max() <= 0.0:
                     continue
@@ -412,21 +458,38 @@ def bake(scene) -> list:
                     keep = thin_keys.thin(frames, v, tol)
                     animation._write(bag, f'["{path}"]', 0, [(float(frames[i]), float(v[i]), "LINEAR", "AUTO") for i in keep])
                 wired |= {m for m in (sl.material for sl in o.material_slots) if m is not None}
-        if s.sand > 0:
-            for o in _stands(scene, top, parts):
-                o[SAND] = float(s.sand)
-                wading_look.remember_rest(o.data)
-                wired |= {m for m in (sl.material for sl in o.material_slots) if m is not None}
     for m in wired:
         wading_look.wet_wire(m)
+    _sand(scene)
+    scene[SEA_WAS] = _sea_stamp(scene)
     return []
+
+
+def _sea_stamp(scene) -> str:
+    """The sea the wet parts were worked out with: its waves and its level, not its pictures."""
+    from . import shore
+    sea = shore.SEA.get(scene.name) or {}
+    text = json.dumps([[round(float(v), 5) for v in row] for row in sea.get("rows") or ()] + [round(float(_sea(scene)[0] or 0.0), 3)])
+    return hashlib.sha1(text.encode()).hexdigest()[:12]
+
+
+def other_sea(scene) -> bool:
+    """Was the sea changed after Build? (What is wet is still the old sea's: the panel says so.)"""
+    from . import shore
+    return bool(scene.fresing.anim_baked and settings(scene).wet and scene.get(SEA_WAS) and _sea(scene)[0] is not None
+                and (shore.SEA.get(scene.name) or {}).get("rows") and scene[SEA_WAS] != _sea_stamp(scene))
 
 
 def after_clear(scene) -> None:
     clear(scene)
-    wading_look.wet_unwire_all()
+    _READ.pop(scene.name, None)
+    if SEA_WAS in scene:
+        del scene[SEA_WAS]
+    if not any(HIGH in o or SAND in o for sc in bpy.data.scenes if sc != scene for o in sc.objects):
+        wading_look.wet_unwire_all()                     # (another scene's film may still show wet parts)
 
 
 def forget() -> None:
+    _READ.clear()
     _DEEP.clear()
     _ASKED.clear()
