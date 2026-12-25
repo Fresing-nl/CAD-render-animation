@@ -18,11 +18,25 @@ Four small tasks that touch no file of each other. Each starts from `main`. **Ev
 
 **Done when:** the proof script says what goes, both ways round · one Ctrl+Z brings all models back.
 
+### Report – 0881a
+
+**Status:** done. Sonnet · Medium, right for this. No subagents. One `[full run]` (51764166716):
+one job ("real app r63") hung while fetching the repository and stopped at 15 minutes, its re-run was green.
+
+- **Changed:** the window (One part again, Split into its bodies) now looks at the model and all its copies, as the button does.
+  With more than one model every loss names it ("Swing 0 (ARM in TEST.BODIES)"). "Nothing of your work is lost" only when true for
+  all. The message after OK names the same things, as a warning. Guide: one sentence.
+- **Checked** (web machine): both proof scripts now name the joint and the group, pressed on either model. Tests: joint, material
+  group, hidden, pose on the original / the copy / both, pressed on either; paint, logos and labels of every copy come back;
+  Split names a copy's milling workpiece before and after. These fail without the change. In the real Blender one Ctrl+Z brought
+  the split back on both models.
+- **Open:** nothing.
+
 ---
 
 # 0881b – Describe the looks: refusals, exact names, steel, "cover", "but also"
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `core/look_words.py`, its tests, the guide's section. **Findings:** 7, 12, 13, 14, 17 (`app/w1_words.py`, `w2_when.py`, `w3_exact_name.py`, `again_words.py`)
 
 1. **"Don't paint the boom, pedestal and hook red"** paints none of the three. The same in Dutch and German; "verf … niet groen" goes on working.
@@ -33,6 +47,39 @@ Four small tasks that touch no file of each other. Each starts from `main`. **Ev
 6. What stays unsure is asked in the list, never painted silently.
 
 **Done when:** every sentence of the four proof scripts gives what it says, in EN / NL / DE where it exists · the sentences of 0785, 0835g and 0852k's tests give the same as before, any change named in the report.
+
+### Report – 0881b (25 Dec 2026, Opus · Medium)
+
+**Result.** Of the 97 sentences of `w1_words.py` 84 now paint exactly what the review meant (36 before), 1 differs without a word
+(11 before), 12 differ and the list says why (50 before). `w2`, `w3` and `again_words`: every sentence as the brief asks, except that
+"frame" also takes the boom and pedestal (below). All 97 are now a test (`tests/data/look_sentences_0881b.json`).
+
+**What was wrong and is mended** (`core/look_words.py`): a refusal goes for its whole list, EN / NL / DE · a part's or
+sub-assembly's whole name is taken alone, also skid, hatch, hood · "steel" before a part says which part · "cover the …" is a
+verb · "window grey" is a window when the model has one and nothing says it is the colour · a base coat is no BASE · "but also" adds.
+Beyond the five rows, from the same proof: "frame, boom and covers RAL 5010", "nothing but", "from yellow to blue", "wheel 1 and 2",
+"hook of the boom" (no longer the boom too), "covers RAL 5010 and hook black" (the hook was blue).
+
+**The 13 that differ from what the review meant**
+- 9 with "frame": BOOM and PEDESTAL go along, because 0785's own tests want that. The list now says "taken for their kind: BOOM,
+  PEDESTAL". **Question for the owner:** should "frame" leave a part called BOOM alone? One rule to change, and 0785's test with it.
+- "frame 5010, boom 1003": the same; the numbers are read as RAL and the list says so.
+- "cab white", "engine black": CAB DOOR and ENGINE HATCH are painted, "no part is called just cab: taken as CAB DOOR".
+- "grey-blue boom": RAL 5008, whose name is "Grey blue". Left so; the only one without a remark.
+
+**The older sentences** (0785, 0835g, 0852k): all their tests pass unchanged. Run on models they were not written for, they differ in
+two ways: "pin of cylinder" / "cover of the boom" without such a part no longer takes the cylinder / boom too; and "door" and "hook" are
+now understood in Dutch and German. "Covers" leaves doors alone when the model has real covers.
+
+**Asked, not painted:** "leave the boom, pedestal and hook red", "don't paint the boom, the covers, hook red". "Don't paint the gratings,
+hook red" paints the hook and says "a wish of its own, not left out".
+
+**Found on the way:** 50 unknown words without a comma made the reader search for over 25 s (before this task too); now 0.02 s. The
+reader is a little slower on a big model: 25,000 parts, three looks, best of five on the web machine 3.5 s against 2.8 s of processor time.
+
+**Tests:** `tests/test_look_words.py` 335 (188 new), the guide's 24. One `[full run]`, 51765147529: green but for piece 13,
+whose download of the repository hung on GitHub until its 15 minutes were over (no test had started); that job alone was run again. No subagent. **Model and effort:** right.
+**Open:** the question above; the 0.7 s (the parts of a piece are looked up twice, for `refused` in `plan`; only needed when `doubt` is set); "yellow boom, frame, red covers" and the like stay asked.
 
 ---
 
@@ -60,3 +107,29 @@ Four small tasks that touch no file of each other. Each starts from `main`. **Ev
 3. A scheme's material that cannot come along is named in the message.
 
 **Done when:** the proof's "Night" comes back with wear 0.8 and rust 0.9 · three schemes, two of them hidden, from a project of two models.
+
+## Report 0881d (worker, 25 Dec)
+
+**Fixed.** Paste from another project and Add model from project take the own materials of every paint scheme. The
+proof's "Night" comes back with wear 0.8 and rust 0.9 (it came back plain: 0 and 0).
+
+**A second fault found and fixed:** a material made in Blender's shader editor was not brought at all, also not for the
+scheme on screen. The project keeps it by name only, so the link to the other project and the Copy file left it out. It
+now comes with its pictures, once (a second bring makes no second copy).
+
+- `blender/copy.py`: `_looks_of` gathers the entries of every scheme; `_Linked.link_materials` links the shader-editor
+  materials; `_say_lost` names what cannot come (material, scheme) in the message.
+- `blender/clip_file.py` (outside the brief's area, needed for Paste): the Copy file now holds those materials.
+- A material of the same key already here stays as it is, as before.
+- A scheme's own material that is brought is added to the project also when this project's scheme of that name
+  already had a look for the group (unused, not listed).
+- Not looked at: groups that only painted faces use (their scheme looks were not brought before either).
+- Guide: one sentence in 2 Structure. No tour stop or PC-check line (a fix, no new function).
+
+**Tests** (web machine): 4 new in `tests/test_from_project.py` (three schemes, two hidden, a project of two models;
+Add and Paste; same key here; material lost), 3 of them failed before. That file 27/27; with paste, copy, clips,
+saved-field and stamp tests 176/176; guide tests 24/24.
+
+**Runs:** 2 pushes: the first got a lane run only (its head was the merge of main, without `[full run]`), replaced by
+the full run of `cd670ef`. In it two test pieces were stopped at
+15 minutes, no test failing (piece 29 stuck in the checkout, piece 80 the known overfull one); those two re-run: green. Sonnet 5.6 (session's setting); right for this task. No subagents.

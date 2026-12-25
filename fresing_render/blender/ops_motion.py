@@ -696,8 +696,11 @@ class FRESING_OT_pose_apply(bpy.types.Operator):
     name: StringProperty(options={"SKIP_SAVE"})
 
     def execute(self, context):
+        left = states.pose_leaves(context.scene, context.scene.fresing.poses.get(self.name))
         if not states.apply_pose(context.scene, self.name):
             return {"CANCELLED"}
+        for w in left:
+            self.report({"WARNING"}, w)
         return {"FINISHED"}
 
 

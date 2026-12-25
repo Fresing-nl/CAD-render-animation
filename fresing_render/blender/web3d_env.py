@@ -109,6 +109,10 @@ def choice(scene) -> dict | None:
         out["vessel"] = False
     if not out["sea"]:
         out["vessel"] = False
+    from . import web3d_around               # task 0852n: Ground, Hall, People and props – only when ticked
+    around = web3d_around.ticked(scene)
+    if around:
+        out["around"] = around
     return out
 
 

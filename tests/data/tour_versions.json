@@ -113,8 +113,8 @@
   },
   "film": {
    "added": "0.2.599",
-   "changed": "",
-   "fp": "75b7d2f26795ec8f"
+   "changed": "0.2.676",
+   "fp": "e45aacbcda0151e6"
   },
   "film_shots": {
    "added": "0.2.649",
@@ -150,6 +150,11 @@
    "added": "0.2.657",
    "changed": "",
    "fp": "0eddea024b8710ff"
+  },
+  "float_hits": {
+   "added": "0.2.676",
+   "changed": "",
+   "fp": "84dcd6099a946865"
   },
   "free_way": {
    "added": "0.2.662",
@@ -476,6 +481,11 @@
    "changed": "",
    "fp": "94914f5efe75990a"
   },
+  "soil": {
+   "added": "0.2.676",
+   "changed": "",
+   "fp": "987230119fbfc1a3"
+  },
   "spool": {
    "added": "0.2.85",
    "changed": "0.2.652",
@@ -503,8 +513,8 @@
   },
   "tools": {
    "added": "0.2.47",
-   "changed": "0.2.376",
-   "fp": "47b364189564b6e0"
+   "changed": "0.2.676",
+   "fp": "a8f642725e65d763"
   },
   "tracks": {
    "added": "0.2.87",
@@ -538,8 +548,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.646",
-   "fp": "b8b034fc63e9174f"
+   "changed": "0.2.676",
+   "fp": "bfc85c47e2cecdd3"
   },
   "vessel_work": {
    "added": "0.2.127",
