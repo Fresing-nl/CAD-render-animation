@@ -149,12 +149,12 @@ never count as your own.
 
 <a id="assets-window"></a>
 <a id="material-picker"></a>
-### The Assets window: materials, environments, 360° photos and props
+### The Assets window: materials, environments, 360° photos, props and parts
 
 <img src="img/material_picker.png" alt="The Assets window on its tab Materials: filters on the left, a picture of every material, the picked one large on the right">
 
-One window holds everything you can put into a picture: **Materials · Environments · 360° photos · Props** – the tabs
-along its top. It is a window of its own: drag it anywhere (also onto a second screen); it stays open while you work
+One window holds everything you can put into a picture: **Materials · Environments · 360° photos · Props · Parts** – the tabs
+along its top ([Parts](#parts-library): click one twice and it hangs on your mouse). It is a window of its own: drag it anywhere (also onto a second screen); it stays open while you work
 and comes back where it was. It opens from **More materials…** (3 Looks, on the tab Materials), and from **More…**
 beside the picture strips in 5 Scene & Render (on the tab of that strip).
 
