@@ -1537,7 +1537,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
     mod_name = {"waycover": WCOVER, "air": MILL, "labels": CRANE, "coolant": MILL,
                 "flex_panels": os.path.join(DATA, "test_flex_hoses_a.step"),
                 "flex_chains_panel": os.path.join(DATA, "test_flex_chains_a.step"),
-                "cables_panel": os.path.join(DATA, "test_ground_cables.step" if GROUND_CABLES else "test_paths_a.step"),
+                "cables_panel": os.path.join(DATA, "test_paths_a.step"),
                 "spools_panel": os.path.join(DATA, "test_spool.step"),
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
@@ -1549,7 +1549,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
                 "vessel_work_panel": os.path.join(DATA, "test_thrusters.step")}[MODE]
 
     step(_start)
-    step(lambda: _import(mod_name))
+    step(lambda: _import(os.path.join(DATA, "test_ground_cables.step") if GROUND_CABLES else mod_name))
     step(_wait_import)
 
     def _grab(name, spec, extra=None):
