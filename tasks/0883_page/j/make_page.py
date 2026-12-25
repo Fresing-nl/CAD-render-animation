@@ -54,7 +54,7 @@ def src(name):
 
 def pic(name, text):
     w, h = size(name)
-    return f'<figure onclick="this.classList.toggle('big')"><img src="{src(name)}" width="{w}" height="{h}" loading="lazy" alt="{e(text)}"><figcaption>{e(text)}</figcaption></figure>'
+    return f'<figure onclick="this.classList.toggle(&quot;big&quot;)"><img src="{src(name)}" width="{w}" height="{h}" loading="lazy" alt="{e(text)}"><figcaption>{e(text)}</figcaption></figure>'
 
 
 def page():
