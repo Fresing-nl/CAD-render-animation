@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b761846f956258 · run 51770771992 · queued 25 Dec 11:47
 task 0854c · claude/pensive-noether-firbaz · bd0f14696c3c1a329e9f454fc3925f5e1a9f8baf · run 51775236435 · queued 25 Dec 12:35
 task 0875b · claude/exciting-brown-z7yfb1 · eddc8bf2f3b92069f4995e73b99451bbcc369c67 · run 51784502884 · queued 25 Dec 14:16
 task 0836d1 · claude/dreamy-pasteur-ejw2ug · 7b1f13ba611b2ba8968fe05a911c936e1e4aa76e · run 51799903438 · queued 25 Dec 15:47
@@ -28,7 +27,8 @@ task 0844a · claude/upbeat-einstein-39vytd · 9fd57d6b6c9192b6b85013d4c3363f851
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.678 · train/0.2.678 · ef0567f4819668d05fb7f240ea37840cebb491f0 · tasks 0881c · started 25 Dec 23:02
+task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b761846f956258 · run 51770771992 · queued 25 Dec 11:47
 
 ## Left the train
 
