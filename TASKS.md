@@ -876,7 +876,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0904e | **Level crossings that close for a train** – clip for his OK (owner 25 Dec) | worker | Opus · Medium | open – after 0904c, d, and 0629e on `main` | tasks/0904-railway-tracks.md |
 | 0904f | **Beside and above the track: overhead line, signals, platforms, fences** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0904b, 0904p's part 3 (done) | tasks/0904-railway-tracks.md |
 | 0904g | **Track on bridges and dams, tunnel mouths, workshop and port track** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after 0904c | tasks/0904-railway-tracks.md |
-| 0905a | **The frame of a train: vehicles from modules, a train from vehicles, and what fits** (no Blender) (owner 25 Dec) | worker | Opus · High | **open – can start** (0905p's part 1: `tasks/0905/REF-trains.md`) | tasks/0905-trains-you-put-together.md |
+| 0905a | **The frame of a train: vehicles from modules, a train from vehicles, and what fits** (no Blender) (owner 25 Dec) | worker | Opus · High | **running** (26 Dec) – `claude/affectionate-einstein-r8aunf` | tasks/0905-trains-you-put-together.md |
 | 0905b | **The look of trains, proven on two: goods locomotive, container wagon** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after 0905a's note `tasks/0905/TRAIN-API.md` | tasks/0905-trains-you-put-together.md |
 | 0905c | **Locomotives and wagons, all kinds** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0905b | tasks/0905-trains-you-put-together.md |
 | 0905d | **Passenger trains, metro, trams** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0905b | tasks/0905-trains-you-put-together.md |
