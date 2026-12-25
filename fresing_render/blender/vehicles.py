@@ -726,6 +726,8 @@ def _logo(scene, root, sp, lib) -> None:
         if where:
             shape, at = pieces.of_key(where[0]), where[1]
         me = _logo_mesh(shape, img, side, x - at[0], z - at[2], min(w, h * aspect), min(h, w / aspect), y)
+        if me is None:
+            continue
         ob = bpy.data.objects.new(f"{root.name} logo", me)
         ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
         _collection(scene).objects.link(ob)
@@ -752,7 +754,9 @@ def _logo_mesh(near, img, side, x, z, w, h, y):
         T = T.reshape(-1, 3)[slot == me.materials.find("FR vehicle body")]
         cast = BVHTree.FromPolygons(V.reshape(-1, 3).tolist(), T.tolist()).ray_cast
         hit = [cast(Vector((p[0], 3.0 * side, p[2])), Vector((0, -side, 0)))[0] for p in P.tolist()]
-        ys = np.array([q.y if q is not None else np.nan for q in hit])
+        ys = np.array([q.y if q is not None and q.y * side > .5 else np.nan for q in hit])
+        if np.isfinite(ys).mean() < .5:                                  # its door stands open: there is no side to put it on
+            return None
         mid = np.nanmedian(ys)
         ys = np.where(np.isfinite(ys) & (np.abs(ys - mid) < .12), ys, mid)
         P[:, 1] = ys + .002 * side

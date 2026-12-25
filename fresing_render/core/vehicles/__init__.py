@@ -20,7 +20,7 @@ import os
 import re
 
 from . import paint, spec, truck_frame                                                            # noqa: F401
-from .spec import Field, Number, Several, change, change_said, design, design_of, designs_of, entry, field_of, fields, get, kinds, new, options, problems, random_spec, read, title, trailers, value, version_now, why_not, write    # noqa: F401
+from .spec import Field, Number, Several, change, change_said, design, design_of, designs_of, entry, field_of, fields, get, kinds, listed, new, options, problems, random_spec, read, title, trailers, value, version_now, why_not, write    # noqa: F401
 
 _LINE = {what: re.compile(rf"^{what}\s*[:=]", re.M) for what in ("KINDS", "DESIGN")}
 _HERE = os.path.dirname(os.path.abspath(__file__))

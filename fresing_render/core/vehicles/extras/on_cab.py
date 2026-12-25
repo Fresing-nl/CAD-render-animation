@@ -44,10 +44,10 @@ def horns(v):
 def spoiler(v):
     """An air deflector on the roof."""
     from ..kit import SIDE, plate, rounded
-    b, h = Bench(v), v.height or .55
-    o = rounded([(-.62, 0), (.60, 0), (.35, h * .45), (-.35, h), (-.62, h)], [.01, .05, .25, .15, .02], 6 if v.near else 1)
-    b.add(plate("ROOF DEFLECTOR", "body", o, SIDE, -1.02, 1.02, .03 if v.near else 0))
-    b.boxes = [((.9, 2.04, h * .8), (-.17, 0, h * .4))]
+    b, h, d, w = Bench(v), v.height or .55, v.deep, v.half
+    o = rounded([(-d, 0), (d, 0), (.55 * d, h * .45), (-.60 * d, h), (-d, h)], [.01, .04, .15, .08, .02], 6 if v.near else 1)
+    b.add(plate("ROOF DEFLECTOR", "body", o, SIDE, -w, w, .03 if v.near else 0))
+    b.boxes = [((1.6 * d, 2 * w, h * .8), (-.2 * d, 0, h * .4))]
     return b.done()
 
 
@@ -71,17 +71,18 @@ def boards(v):
 def ladder(v):
     b = Bench(v)
     for x in (-.14, .14):
-        b.rail("LADDER", "alu", [(x, .04, -.55), (x, .04, .55)], .013, 8)
+        b.rail("LADDER", "alu", [(x, .010, -.55), (x, .010, .55)], .013, 8)
     for z in np.linspace(-.45, .45, 5):
-        b.rail("LADDER", "alu", [(-.14, .04, float(z)), (.14, .04, float(z))], .010, 6)
+        b.rail("LADDER", "alu", [(-.14, .010, float(z)), (.14, .010, float(z))], .010, 6)
     return b.done()
 
 
 MODULES = (
-    Thing("beacons", "Beacons", beacons, weight=2, where="roof", mount="roof_rear", gives=("beacon",), high=lambda v: .15, area=lambda v: ((-.92, -.72, -.10, .10), (.72, .92, -.10, .10))),
-    Thing("light_bar", "Light bar", bar, weight=2, where="roof", mount="roof_front", fields=(Number("lamps", "Lamps", 2, 6, 1, ""),), high=lambda v: .27, area=lambda v: ((-.82, .82, -.08, .08),)),
+    Thing("beacons", "Beacons", beacons, weight=2, where="roof", mount="roof_rear", gives=("beacon",), high=lambda v: .15, area=lambda v: ((-.90, -.74, -.08, .08), (.74, .90, -.08, .08))),
+    Thing("light_bar", "Light bar", bar, weight=2, where="roof", mount="roof_front", fields=(Number("lamps", "Lamps", 2, 6, 1, ""),), high=lambda v: .27, area=lambda v: ((-.80, .80, -.08, .08),)),
     Thing("horns", "Air horns", horns, weight=1, where="roof", mount="roof_rear", high=lambda v: .14, area=lambda v: ((-.22, .22, -.24, .24),)),
-    Thing("spoiler", "Roof deflector", spoiler, weight=2, where="roof", mount="roof_rear", fields=(Number("height", "Height", .30, 1.10, .05),), high=lambda v: v.height or .55, area=lambda v: ((-.66, .66, -.30, .30),)),
+    Thing("spoiler", "Roof deflector", spoiler, weight=2, where="roof", mount="roof_rear", asks=("half", "deep"), grow="height", likes=.55,
+          fields=(Number("height", "Height", .20, 1.10, .05),), high=lambda v: v.height or .55, area=lambda v: ((-v.half, v.half, -v.deep, v.deep),)),
     Thing("bull_bar", "Bull bar", bull, weight=1, where="front", mount="bumper", room=lambda v: .20, area=lambda v: ((-1.0, 1.0, -.15, .30),)),
     Thing("boards_front", "Marker boards", boards, weight=0, where="front", mount="grille", gives=("marks",), area=lambda v: ((-1.05, -.60, -.22, .22), (.60, 1.05, -.22, .22)), room=lambda v: .06),
     Thing("ladder", "Ladder behind the door", ladder, weight=1, where="door", mount="door", area=lambda v: ((-.16, .16, -.55, .55),)),
