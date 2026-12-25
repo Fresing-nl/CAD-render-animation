@@ -93,7 +93,7 @@ fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder'), title="Cla
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))
 fn(id="animation.film_check", order=2435, title="Clashes seen before the render", family="animation", panel="FRESING_PT_animation",
    button="fresing.film_check_look", guide="clash-before-render", tour=("film_check",),
-   pccheck=("animation.film_check",), since="next")
+   pccheck=("animation.film_check",), short="Clashes first", since="next")
 fn(id="animation.clash_hoses", order=2440, title="Clash check: every hose", family="animation", panel="FRESING_PT_clash",
    prop="check_hoses", text="Check hoses", guide="clash-hoses", tour=("hose_clash",), pccheck=("motion.hose_clash",),
    since="0.2.374")

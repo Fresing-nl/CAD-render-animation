@@ -4534,7 +4534,7 @@
    "id": "film_check",
    "group": "Motion",
    "set": "clash",
-   "title": "Clashes are seen before the render",
+   "title": "Clashes seen before the render",
    "see": "Press Render animation at the bottom of 6 Animation: in its place you see how far the clash check is, then the question '1 clash, 6.0 mm: ARM.A in ARM.B' with Look and Render anyway. Look goes to the moment the arms are deepest in each other, both red. Press Cancel to render nothing.",
    "where": "6 Animation > Render animation",
    "since": "next",
@@ -8714,7 +8714,7 @@
    }
   },
   "clash": {
-   "fp": "9aa23b4cf7d7d1c2",
+   "fp": "1f31432f6daa9c8c",
    "added": "0.2.53",
    "changed": "0.2.285",
    "models": [
@@ -8734,7 +8734,7 @@
      "changed": "0.2.285"
     },
     "film_check": {
-     "fp": "9d727460ee6b0d6d",
+     "fp": "76f4f68bd30edc8c",
      "since": "next",
      "changed": ""
     }

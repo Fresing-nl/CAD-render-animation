@@ -93,7 +93,7 @@ def _check_film_check(scene):
     return f"{rec['a']} in {rec['b']}, {rec['worst'] * 1000:.1f} mm"
 
 
-stop("film_check", MOTION, "clash", "Clashes are seen before the render",
+stop("film_check", MOTION, "clash", "Clashes seen before the render",
      "Press Render animation at the bottom of 6 Animation: in its place you see how far the clash check is, then the "
      "question '1 clash, 6.0 mm: ARM.A in ARM.B' with Look and Render anyway. Look goes to the moment the arms are "
      "deepest in each other, both red. Press Cancel to render nothing.", where="6 Animation > Render animation",
