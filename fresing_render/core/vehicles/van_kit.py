@@ -975,7 +975,8 @@ FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "TAIL LAMP BOWL", 
 
 class Stairs:
     """One shape thinned step by step: each count is made once, from the next larger one. What shines keeps its points across a fold."""
-    def __init__(self, p, shine):
+    def __init__(self, p, shine, turn=-1.0):
+        self.turn = turn
         self.p, self.shine, self.got, self.twin, self.tree = p, shine, [], None, None
 
     def like(self, other) -> bool:
@@ -1013,7 +1014,7 @@ class Stairs:
                 break
         if was == much and much or len(T) <= want:
             return q
-        W, F = decimate(V, T, int(want), shine=(N, self.shine), until=much)
+        W, F = decimate(V, T, int(want), shine=(N, self.shine), until=much, turn=self.turn)
         if len(F) == len(T):                                                                      # nothing goes yet
             self.got[self.got.index(next(g for g in self.got if g[4] is q))] = (much, V, T, N, q)
             return q
@@ -1052,7 +1053,7 @@ def fewer(parts, level="near", limit=0):
     if triangles(parts) <= limit:
         return parts
     ease = [0 if p.name in KEEP or len(p.T) <= 12 else 16 if p.name.startswith(HIDDEN) else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
-    steps, kinds = [Stairs(p, .050) for p in parts], {}
+    steps, kinds = [Stairs(p, .050, .77 if p.mat == "body" and level != "light" else -1.0) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
         if not any(q.like(o) for o in group):

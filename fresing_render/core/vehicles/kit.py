@@ -519,12 +519,13 @@ def _normals(V, T):
     return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 
 
-def decimate(V, T, want, rounds=60, shine=None, until=0.0):
+def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
     border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved.
     ``shine`` = (normal of every point, metres): how far the normals turn away from the full shape's counts too, as that many metres a radian (quadrics of
     the attributes, after Hoppe): along a fold points go, across it they stay, and none is drawn from a fold far into the flat, which shows as a scratch. ``until`` = stop where the next
-    edge would cost more: metres off, squared, over the square root of the area round it, so that a small thing and a large one lose their shape together."""
+    edge would cost more: metres off, squared, over the square root of the area round it, so that a small thing and a large one lose their shape together.
+    ``turn`` = a point never goes onto one whose normal is further away than this cosine (the sheet beside its rolled edge), and one beside such a turn stays beside it."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
     fn = _normals(V, T)
@@ -585,6 +586,11 @@ def decimate(V, T, want, rounds=60, shine=None, until=0.0):
         if until:
             cost /= np.sqrt(area[E[:, 0]] + area[E[:, 1]] + 1e-9)[:, None]
         cost[(rim[E] > 0) & ~((cnt == 1)[:, None] & (rim[E] == 2))] = np.inf          # a border point only along its border
+        if turn > -1:
+            over = np.einsum("ij,ij->i", NN[E[:, 0]], NN[E[:, 1]]) < turn
+            cost[over] = np.inf
+            fold = np.bincount(E[over].ravel(), minlength=n) > 0
+            cost[np.stack([fold[E[:, b]] & ~fold[E[:, 1 - b]] for b in (0, 1)], 1)] = np.inf
         way = cost.argmin(1)
         cost = cost.min(1)
         ok = np.isfinite(cost) & ~np.isin(code, refused)
