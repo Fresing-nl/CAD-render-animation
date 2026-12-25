@@ -2820,10 +2820,13 @@ def run_job(scene, job: dict, progress, should_stop):
             if cam is not None:
                 scene.camera = cam
         _apply_job_scheme(scene, job, progress)  # after the saved scene: its own colours give way (task 0074)
+        from . import soil                       # task 0861b: the live ground at this frame
+        soil.prepare(scene, progress)
         if should_stop():
             raise Stopped()
-        from . import machining                  # milling (task 0027): the cut at this frame
+        from . import machining, moving_water    # milling (task 0027): the cut at this frame
         machining.prepare(scene, progress)
+        moving_water.prepare(scene, progress)    # task 0862b: the water round the parts at this frame
         pacer = pacer_for(job, progress, should_stop)        # task 0567: one frame – the temperature guard only
         if pacer is not None:
             _note(pacer, 5, "Before the picture")
@@ -2876,9 +2879,13 @@ def _setup_animation(scene, job: dict, progress) -> dict:
         progress(0, w)
     # Build puts the start scene's own looks back: the job's paint scheme goes over them again (bug hunt 0118 row 1)
     _apply_job_scheme(scene, job, progress)
+    from . import soil                               # task 0861b: the live ground at the frame shown
+    soil.prepare(scene, progress)
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
+    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
+    moving_water.prepare(scene, progress)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
@@ -3271,6 +3278,7 @@ def fingerprint(scene, setup: dict) -> str:
 
 
 def _scene_settings(s):
+    from ..core import surroundings as S
     from . import states
     for key in states.WORLD_KEYS + ("camera_blur",):
         if key == "weather":                     # task 0109: the Weather & time panel
@@ -3279,6 +3287,8 @@ def _scene_settings(s):
             yield key, tuple((w, states._plain(getattr(s.vessel_work, w))) for w in states.VESSEL_WORK_KEYS)
         elif hasattr(s, key):
             yield key, states._plain(getattr(s, key))
+    if s.background in S.SEA_KINDS:              # task 0866d: the ocean type, the floor, the cut-away
+        yield "sea", json.dumps(states.sea_data(s), sort_keys=True)
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815
