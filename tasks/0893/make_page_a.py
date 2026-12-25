@@ -35,11 +35,12 @@ BIG = [
     ("slide_open", "… and open", dict(body_look="posts", body_places=[th("sliding", R, 1.0, wide=1.6, open=100)], body_cargo="pallets"), 60, {"colour": BLUE}),
     ("win_right", "Windows and a hatch, on the right", dict(body_places=[d(R, .4), th("window", R, 1.9), th("window", R, 3.2), th("window", R, 4.5), th("hatch", R, 3.2, up=.1, wide=1.0)]), 60, {"colour": GREEN}),
     ("win_left", "The same truck on the left: “the same on the other side”", dict(body_places=[d(R, .4), th("window", R, 1.9), th("window", R, 3.2), th("window", R, 4.5), th("hatch", R, 3.2, up=.1, wide=1.0)]), -60, {"colour": GREEN, "mirror": R}),
-    ("market", "Flap, roller shutter, awning, step", dict(body_places=[th("flap", R, 1.8, wide=2.6, open=100), th("shutter", R, .4, wide=1.0, high=1.99, open=60), th("double", R, 4.7, wide=1.05), th("awning", L, 1.4, wide=3.5, open=100)]), 60, {"colour": SAND}),
+    ("market", "Flap, roller shutter, double door", dict(body_places=[th("flap", R, 1.8, wide=2.6, open=100), th("shutter", R, .4, wide=1.0, high=1.99, open=60), th("double", R, 4.7, wide=1.05)]), 60, {"colour": SAND}),
+    ("awning", "On its left side: an awning, a sliding door, a window", dict(body_places=[th("awning", L, 1.0, wide=4.0, open=100), th("sliding", L, 1.0, high=1.9, open=100), th("window", L, 4.2)]), -60, {"colour": SAND}),
     ("rear", "A closed rear wall with a door, a ladder and a lamp", dict(body_look="ribbed", body_rear="wall", body_places=[d("rear", .35), th("ladder", "rear"), th("lamp", "rear", 1.5), th("window", L, 2.0), th("vent", L, 4.0)]), 148, {}),
-    ("roof", "On the roof and at the front: hatch, window, vent", dict(body_height=2.8, body_places=[th("hatch", "roof", 1.2, open=100), th("window", "roof", 2.6), th("vent", "roof", 4.6), th("window", "front"), th("lamp", "front", .3, up=2.2)]), 35, {"eye": 6.8}),
+    ("roof", "On the roof and at the front: hatch, window, vent", dict(body_height=2.8, body_places=[th("hatch", "roof", 1.2, open=100), th("window", "roof", 2.6), th("vent", "roof", 4.6), th("window", "front"), th("lamp", "front", .3, up=2.2)]), 35, {"eye": 5.6}),
     ("reefer", "Refrigerated: sliding door and hatch in the thick wall", dict(body="reefer", body_look="steel", body_places=[th("sliding", R, 1.4, open=100), th("hatch", R, 4.6, up=.9, hinge="rear"), th("vent", R, 4.6)]), 60, {}),
-    ("furniture", "Furniture: three doors, one on the left too", dict(body="furniture", body_look="band", body_places=[d(R, .4, wide=1.15, high=2.2), th("double", R, 2.4, high=2.2), d(R, 5.2, high=2.2, wide=.9), d(L, .4)]), 60, {"colour": BLUE}),
+    ("furniture", "Furniture: three doors, one on the left too", dict(body="furniture", body_look="band", body_places=[d(R, .4, wide=1.15, high=2.2), th("double", R, 2.4, high=2.2), d(R, 5.0, high=2.2, wide=.9), d(L, .4)]), 60, {"colour": BLUE}),
 ]
 _SIDE, _REAR, _TOP = {"near": (3.1, 1.1), "far": 8.5}, {"near": (6.2, 1.3), "far": 7.5}, {"near": (2.4, 2.6, 0), "far": 7.5, "eye": 6.4}
 _IN = {"near": (6.0, 1.12, 0), "far": 4.3, "eye": 2.45}
@@ -130,7 +131,7 @@ def main(argv):
 GROUPS = (("One, two and four side doors", ("one", "two", "four", "four_open"), "Each door has its own place, width, height and hinges. Its step comes by itself where no wheel or tank is in the way."),
           ("A sliding door", ("slide", "slide_open"), "It runs along the wall to the rear or to the front; nothing else can stand in its way."),
           ("Windows and a hatch, right and left", ("win_right", "win_left"), "One click sets the same on the other side."),
-          ("Flap, roller shutter, double door, awning", ("market",), "A market or service truck from the same box."),
+          ("Flap, roller shutter, double door, awning", ("market", "awning"), "A market or service truck from the same box."),
           ("Closed rear wall, roof and front", ("rear", "roof"), "All five walls take things. Ribs, posts, rails and tape make way."),
           ("Refrigerated and furniture bodies", ("reefer", "furniture"), "The same things in the thick wall of a refrigerated body and in a furniture body."))
 SAID = {
