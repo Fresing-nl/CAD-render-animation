@@ -5,6 +5,27 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.670 – 25 Dec 2026 – The render queue does what you think (0852g) · The ocean floor makes room again (0866c)
+
+### The render queue does what you think (task 0852g)
+
+- **7 Render queue**: **Stop now** stops only the job that renders. The other jobs stay **waiting** for the next **Start queue**.
+- A stopped or failed job stays so until you start it yourself with **Render again** (the round arrow in its row): only that job renders, and a film goes on where it stopped. **Start queue** leaves such jobs out and says so: "2 stopped jobs are left out".
+- A film says what happens from its first picture on: "Rendering picture 1 of 240, 40 %" instead of "Opening project, 0 %".
+- **Time test** gives a rough time first, from a tiny picture, marked "rough"; the exact time follows when both pictures are done.
+- After a Time test every waiting row of that film says how long it takes, and the queue says when it is ready: "Ready about 05:40".
+- Closing the app during a lesson also takes the lesson's own renders out of the queue.
+
+### The ocean floor makes room again (task 0866c)
+
+- **Detailed ocean floor**: put a part, a model or a prop down on the seabed, or move it there, and the stones and weed
+  under it go a moment after you let go. Move it away and the same stones are back.
+- In a built animation the whole way of a part that goes over the seabed, such as a plough or a load that is put down, is
+  free from the first frame on. Build once more to get this in an animation you built before.
+- The free strip under a sea cable now fits the cable as it is laid, also when the ship moves on the waves. Before, a stone
+  could lie through it.
+- Parts that hang just above the seabed have no boulder or kelp in them any more.
+
 ## 0.2.669 – 25 Dec 2026 – Parts you can resize (task 0859b)
 
 - **2 Structure > Parts library**: put beams, bolts, pipes, wheels, gears, bearings, motors, belts and more on your machine. **Add a part…** opens the Assets window on its new tab **Parts**; double-click a picture and the part hangs on your mouse.

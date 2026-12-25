@@ -7478,7 +7478,7 @@
 ],
 "lesson": "",
 "since": "0.2.645",
-"changed": "",
+"changed": "0.2.670",
 "workspaces": [
 "offshore",
 "education"
@@ -10804,7 +10804,7 @@
 ],
 "lesson": "film:12",
 "since": "0.2.0",
-"changed": "next",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10826,7 +10826,7 @@
 ],
 "lesson": "",
 "since": "0.2.4",
-"changed": "next",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -11120,7 +11120,7 @@
 "queue.stop_one"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.670",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],

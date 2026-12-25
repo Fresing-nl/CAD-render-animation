@@ -1235,7 +1235,7 @@ def queue_words(ctx):
     return f"{len(s.queue)} jobs, row: {row}"
 
 
-@line("queue.stop_one", "Stop now stops only the running job; its first picture says how far it is", "next",
+@line("queue.stop_one", "Stop now stops only the running job; its first picture says how far it is", "0.2.670",
       requires=("import.crane",),
       what="Task 0852g: a film and a picture wait; Start queue, and while the film's first picture renders its row says "
            "'picture 1'; Stop now stops the film, the picture stays waiting; Start queue renders the picture and leaves "

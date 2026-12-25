@@ -3964,7 +3964,7 @@
   {
    "id": "queue.stop_one",
    "title": "Stop now stops only the running job; its first picture says how far it is",
-   "since": "next",
+   "since": "0.2.670",
    "modes": [
     "full"
    ],
