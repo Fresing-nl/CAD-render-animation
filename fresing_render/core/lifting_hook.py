@@ -25,7 +25,7 @@ from __future__ import annotations
 import itertools
 import math
 from dataclasses import dataclass, field, replace
-from functools import cached_property, lru_cache
+from functools import cached_property, lru_cache, partial
 
 import numpy as np
 
@@ -699,6 +699,7 @@ class Ring:
     bar: float
     length: float
     width: float
+    hub: float = GS.HUB        # a chain's coupling link: how thick its sides are at the pin, x ``bar``
 
     @property
     def bottom(self) -> np.ndarray:
@@ -714,7 +715,7 @@ class Ring:
         """The same link as a chain's coupling link (task 0825b): two halves on a pin. ``over`` / ``under``: how thick
         the steel is that lies in its upper and its lower end; no room for the pin: a plain link. ``longer``: of its
         length, what was left over (``GS.coupling``)."""
-        m = None if lv == FAR else GS.coupling(self.length - longer, self.width, self.bar, over, under, longer)
+        m = None if lv == FAR else GS.coupling(self.length - longer, self.width, self.bar, over, under, longer, self.hub)
         z = -self.down
         return self.mesh(lv) if m is None else m.moved(
             _mat(self.side, np.cross(z, self.side), z, self.top + self.down * self.length / 2))
@@ -724,9 +725,9 @@ class Ring:
         at = GS.coupling_pin(self.length, self.bar, over, under)
         if at is None:
             return []
-        e = self.side * ((self.width + self.bar) / 2 + 0.3 * self.bar)
-        c = [self.top + self.down * (at[0] + k * self.bar) for k in (0.0, 0.35, 0.65)]     # (what is left over: lower)
-        return [(np.stack([q - f * e for q in c for f in np.linspace(-1.0, 1.0, 9)]), 0.72 * self.bar)]
+        e = self.side * (self.width / 2 + (self.hub - 0.5 * GS.HUB_R) * self.bar)
+        c = [self.top + self.down * (at[0] + k * self.bar) for k in (-0.6, 0.0, 0.6)]
+        return [(np.stack([q - f * e for q in c for f in np.linspace(-1.0, 1.0, 11)]), GS.HUB_R * self.bar)]
 
     def seat(self, th: float) -> Bar:
         """The inside of its lower end, ``th`` round from its lowest place."""
@@ -1082,27 +1083,32 @@ def connector(bar: Bar, d: float) -> tuple:
     return 1.2 * d, max(4.2 * d, 1.25 * wd, 2.0 * bar.r + 2.4 * d), wd
 
 
-def coupling_size(bar: Bar, d: float) -> tuple:
-    """A leg's coupling link as real ones are (task 0825b: inside about 6.8 d, ``tasks/0825/SIZES.md`` – up to 1.5 d of
-    what is left over a whole number of links comes on top)."""
+def coupling_size(bar: Bar, d: float, slim: bool = False) -> tuple:
+    """A leg's coupling link as real ones are (task 0825b: inside about 6.1 x 2.1 d, ``tasks/0825/SIZES.md``). ``slim``: a
+    narrower one, for legs that hang close side by side."""
     b, ln, wd = connector(bar, d)
-    return b, max(ln, 6.0 * d, 2.0 * bar.r + 3.2 * d), wd
+    return b, max(ln, 6.1 * d, 2.0 * bar.r + 3.2 * d), wd if slim else max(wd, 2.1 * d)
 
 
-def _chain_ends(a: Bar, b: Bar, d: float) -> tuple:
+LINK_LONGER = 1.03                 # what is left over whole links makes each link this much longer at most
+
+
+def _chain_ends(a: Bar, b: Bar, d: float, slim: bool = False) -> tuple:
     """A chain leg's two coupling links and what lies between: (upper ``Ring``, lower one, the whole links between them,
     how much longer each coupling link got, the leg's length where it lies)."""
     u = _unit(a.top - b.top)
     p = 3.0 * d
-    for how in (coupling_size, connector):             # (a short leg: the shortest links there are)
+    for how in (partial(coupling_size, slim=slim), connector):     # (a short leg: the shortest links there are)
         la, lb = how(a, d), how(b, d)
         ra, rb = _ring_on(a, -u, la), _ring_on(b, u, lb)
+        ra.hub = rb.hub = GS.SLIM if slim else GS.HUB
         D = float((ra.top - rb.top) @ u)
         left = D - la[1] - lb[1]
         n = int(math.floor(left / p + 1e-6))
         if n >= 1:
             break
-    more = max(0.0, (left - n * p) / 2)
+    over = max(0.0, left - n * p)                      # spread over the links; a short chain: the coupling links too
+    more = max(0.0, over - (LINK_LONGER - 1.0) * n * p) / 2
     ra.length += more
     rb.length += more
     return ra, rb, n, more, D
@@ -1123,7 +1129,7 @@ def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     d = size["d"]
     u = _unit(a.top - b.top)
     p = 3.0 * d
-    ra, rb, n, more, D = _chain_ends(a, b, d)
+    ra, rb, n, more, D = _chain_ends(a, b, d, size.get("slim", False))
     if n < 1:                                          # no room for a chain: one link between the two bars
         ra.length = max(D, ra.width)
         return [("steel", ra.mesh(lv))]
@@ -1133,7 +1139,7 @@ def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     if out is not None and n * p >= CLAW_ROOM * d:     # a set's shortening claw takes the place of the first three links
         E.append(GS.claw(d, lv).moved(_claw_frame(ra, rb, out)))
         if lv == NEAR:
-            A = A + (B - A) * (k * d / (n * p))
+            A = A + _unit(B - A) * k * d
             n -= k // 3
     if lv == FAR:
         return [("steel", m) for m in (*E, SH.tube([A + u * d, B - u * d], 1.15 * d, n=6))]
@@ -1149,7 +1155,7 @@ def _chain_leg(a: Bar, b: Bar, size: dict, lv: int) -> list:
     ang = math.atan2(float(np.cross(na, nb) @ z), float(na @ nb))
     g = np.clip((f * n - 0.5) / max(1e-9, n - 1.0), 0.0, 1.0) * ang
     N = np.cos(g)[:, None] * na + np.sin(g)[:, None] * np.cross(z, na)
-    lk = SH._links(A + (B - A) * f[:, None], N, d, fine=True)
+    lk = SH._links(A + (B - A) * f[:, None], N, d, fine=True, pitch=float(np.linalg.norm(B - A)) / n)
     if lk is not None:
         E.append(lk)
     return [("steel", m) for m in E]
@@ -1190,11 +1196,17 @@ def _claw_probe(M: np.ndarray, d: float) -> list:
 def claws(size: dict, bars, lows) -> list:
     """``size`` per leg of a chain set of two legs and more (``bars``: what each hangs on, ``lows``: its lower end):
     ``out`` = where its shortening claw's prongs stand – away from the other legs, or to the other side where they would
-    stand in a neighbour's claw or chain. No side is free (legs close side by side): the set has no claws."""
+    stand in a neighbour's claw or chain. No side is free (legs close side by side): the set has no claws. ``slim``: the
+    coupling links would stand in each other, so the whole set has narrower ones."""
     d, n = size["d"], len(bars)
     if n < 2 or n > 8:
         return [size] * n
     ends = [_chain_ends(a, b, d) for a, b in zip(bars, lows)]
+    links = [[(_stadium_line(e[0]), 0.6 * d), *e[0].lug(2 * a.r, d)] for a, e in zip(bars, ends)]
+    # (a hub's square corners stand a little out of its probe)
+    if any(_apart(links[i], links[j]) > -0.25 * d for i in range(n) for j in range(i)):
+        size = {**size, "slim": True}
+        ends = [_chain_ends(a, b, d, True) for a, b in zip(bars, lows)]
     have = [e[2] * 3.0 >= CLAW_ROOM for e in ends]
     P = np.array([b.top for b in lows], float)
     away = (P - P.mean(0)) * [1.0, 1.0, 0.0]
@@ -1232,7 +1244,7 @@ def own_sizes(mats, sizes, bars, lows) -> list:
         idx = [i for i, m in enumerate(mats) if m == mat]
         if len(idx) > 1:
             for i, q in zip(idx, how(sizes[idx[0]], [bars[i] for i in idx], [lows[i] for i in idx])):
-                out[i] = {**sizes[i], **{k: q[k] for k in ("out", "aside") if k in q}}
+                out[i] = {**sizes[i], **{k: q[k] for k in ("out", "aside", "slim") if k in q}}
     return out
 
 

@@ -93,7 +93,7 @@ Read the same way: quoted in search results, the pages not opened. Diameters and
 | Thimble, 16 mm rope – DIN 6899 B (reca.co.at, biat.de) | groove 18, 24 wide over all, 40 inside wide, 64 inside long, wall 4.7 | groove 1.04, 1.5, 2.5, wall 0.27 | 17, 24, 40, wall 4.3 |
 | Pressed aluminium ferrule no. 16 – EN 13411-3 (gotec-shop.de, WIROP) | Ø 32 pressed, 56 long before pressing (it gets longer) | Ø 2.1, 4.0 long | Ø 34, 64 |
 | Lay of the strands | one turn in 6 x Ø (industry.gov.au, Nobles); right-hand ordinary lay, EN 12385-4 (pfeifer.info) | 6.5 | 104 |
-| Coupling link, 10 mm chain, 3.15 t | 62 – 77 long inside, 25 – 26 wide, 12 thick (globus-hebetechnik.de, techniektotaal.com and others) | 6 or more long, 1.2 thick; wider when the steel in it is thick | 60 and more, 12 |
+| Coupling link, 10 mm chain, 3.15 t | 62 – 77 long inside, 25 – 26 wide, 12 thick (globus-hebetechnik.de, techniektotaal.com and others) | 6.1 or more long, 2.1 or more wide, 1.2 thick; 5.5 over its hubs (CM Hammerlok 3/8": 2.09 – 2.2" = 53 – 56 mm, read in search results as its largest width); 4.0 on a set whose legs hang close | 61 long, 21 wide, 12 thick, 55 over the hubs |
 | Shortening claw, 10 mm chain | 72 bearing to bearing (cgahrens.de, shz-gmbh.de), 88 long (hebezone.de) | 9.0 = three links, so that the chain's length stays | 90 |
 | Tag | no size found: proportion | 3.6 x the link's bar, 48 – 110 mm | |
 

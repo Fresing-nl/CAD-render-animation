@@ -137,7 +137,7 @@ takes 435 – 475 s of its 600 s and ran over once – it wants splitting.
 ### 0825b – slings, chains, wire ropes (25 Dec 2026)
 
 **What changed.** `core/gear_slings.py` holds the new pieces. A **wire rope** has its strands, a grooved thimble and a pressed ferrule at
-each end (over thick steel a soft eye). A **chain** leg starts and ends with a coupling link; a set of two legs and more has a
+each end (over thick steel a soft eye). A **chain** leg starts and ends with a coupling link (two forged halves on a pin); a set of two legs and more has a
 shortening claw on each leg, turned away from the others, and a tag on its link ("4 x 3.15 t"). A **round sling** has a sewn joint
 beside its label (cover, seams and label were 0603's already); the **web sling** was right, only its place changed. The gear window, the
 top legs over slings round a part and the gear pictures draw the same legs (`SHAPES_VERSION` 6). Pictures, before beside after: `tasks/0825/b/`.
@@ -158,17 +158,24 @@ the pages not opened). No source for the tag and the thimble's length: proportio
 
 | | Before | After |
 | --- | --- | --- |
-| Hang again, 4 chains | 0.20 s | 0.28 s |
+| Hang again, 4 chains | 0.18 s | 0.25 s |
 | Hang again, 4 wire ropes | 0.19 s | 0.25 s |
-| Hang again, 2 chains / 2 round slings | 0.16 / 0.15 s | 0.19 / 0.16 s |
-| One drag step of the slew, 4 chains / 4 wire ropes | 2.2 / 1.7 ms | 2.9 / 1.9 ms |
-| A leg near / far, triangles: chain | 19,680 / 224 | 28,528 / 248 |
+| Hang again, 2 chains / 2 round slings | 0.14 / 0.15 s | 0.18 / 0.16 s |
+| One drag step of the slew, 4 chains / 4 wire ropes | 2.2 / 1.7 ms | 2.7 / 1.9 ms |
+| A leg near / far, triangles: chain | 19,680 / 224 | about 30,900 / 248 |
 | … wire rope | 1,216 / 308 | 3,256 / 316 |
 | … round sling | 3,148 / 624 | 3,400 / 612 |
 | … web sling | 2,200 / 624 | 2,100 / 608 |
 | The links with the tag | 2,448 / 300 | 4,560 / 748 |
 
 The chain's extra triangles are its links: rounder, still about the budget of study 0504 (25,000 for the links).
+
+**After the owner's look at the pictures (25 Dec): "this is not how it is in real life".** The coupling link was a chain link with rings on it.
+Now it is two forged halves like horseshoes that swell to hubs, one half's fork round the other's tongue, on a flush pin with a bush
+between them, 55 mm over the hubs for 10 mm chain. Where two legs hang so close that the hubs would touch, the whole set has narrower ones. What is
+left over whole links now goes into the links (at most 3 %), no longer into a stretched coupling link. Checked again: every size with
+2 – 4 legs at 4, 30, 45 and 58°: legs at most 1.0 mm in each other (4 legs of 31.5 t at 4°: the shackles meet, as before); sums of 12
+random lifts the same as on main; 20 random lifts without a fault. These checks are mine: the independent tester saw the link before.
 
 **Independent tester** (a subagent that did not write the code, about 5,300 checks). Found and fixed: claws of neighbouring legs up to 19.5 mm in
 each other when a long box hangs turned (now they turn away; no room = no claws); the claw's eye 0.1 x chain in its link; thimbles
@@ -187,4 +194,5 @@ each other when a long box hangs turned (now they turn away; no room = no claws)
 **Model:** Opus · High, right for this one. **Runs:** one lane run (green), two `[full run]`s: the first
 ([51693545234](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51693545234)) had one red test – the rounder chain links had also
 reached the chains round a part; they are for straight legs only now. The second
-([51696226043](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51696226043)) is green.
+([51696226043](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51696226043)) is green; a third one
+for the new coupling link.

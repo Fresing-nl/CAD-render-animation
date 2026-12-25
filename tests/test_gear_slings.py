@@ -79,6 +79,37 @@ def test_a_piece_made_once_is_not_changed_by_its_user():
     assert np.array_equal(a.verts, c.verts)
 
 
+def test_a_coupling_link_is_two_halves_on_a_pin():
+    """As real ones are (a chain link with rings on it is not one): about 55 mm over its hubs for 10 mm chain, the pin's
+    ends flush in them, and no face runs from the upper half into the lower one."""
+    d = 0.01
+    m = GS.coupling(6.1 * d, 2.1 * d, 1.2 * d, 0.012, d)
+    assert 0.052 < np.ptp(m.verts[:, 0]) < 0.058
+    looks = dict(HW.by_look(m))
+    body, pin = looks[HW.BODY], looks[HW.FITTING]
+    assert np.ptp(pin.verts[:, 0]) <= np.ptp(body.verts[:, 0]) + 0.0005
+    zp = 6.1 * d / 2 - GS.coupling_pin(6.1 * d, 1.2 * d, 0.012, d)[0]
+    z = body.verts[body.tris][:, :, 2] - zp
+    R = GS.HUB_R * 1.2 * d
+    assert (z.max(1) > 1.2 * R).any() and (z.min(1) < -1.2 * R).any()
+    assert not ((z.max(1) > 1.2 * R) & (z.min(1) < -1.2 * R)).any()
+    slim = GS.coupling(6.1 * d, 1.5 * d, 1.2 * d, 0.012, d, hub=GS.SLIM)
+    assert np.ptp(slim.verts[:, 0]) < 0.045
+
+
+def test_two_legs_close_on_one_link_get_narrower_coupling_links():
+    """5.3 t, two legs at 58°: with full hubs they stood 1.3 mm in each other."""
+    d = 0.013
+    ax = np.array([0.0, 1.0, 0.0])
+    bars, lows = [], []
+    for x in (-1.0, 1.0):
+        bars.append(LH.Bar(np.array([0.009 * x, 0.0, 0.0]), np.array([0.0, 0.0, 1.0]), ax, r=0.0104, R=0.058))
+        lows.append(LH.Bar(np.array([2.5 * x, 0.0, -1.6]), np.array([0.0, 0.0, 1.0]), ax, r=0.01, R=0.03))
+    assert all(q.get("slim") for q in LH.claws(dict(d=d), bars, lows))
+    wide = [LH.Bar(b.top + [0.3 * x, 0, 0], b.out, ax, r=b.r, R=b.R) for b, x in zip(bars, (-1, 1))]
+    assert not any(q.get("slim") for q in LH.claws(dict(d=d), wide, lows))
+
+
 def test_sizes_of_the_pieces():
     """tasks/0825/SIZES.md: DIN 6899 B (16 mm rope: 40 inside, 24 wide), EN 13411-3 no. 16 (Ø 32 pressed), a 10 mm
     coupling link (62 … 77 long inside), a shortening claw (72 … 88)."""

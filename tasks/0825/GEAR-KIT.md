@@ -42,7 +42,7 @@ with normals per corner and a **look** per triangle. `lv`: `NEAR` (1) or `FAR` (
 | Wire rope | `rope(points, d, lv)` | along the points; carries `fr_cable` – its object needs `gear_looks.rope(ob, parts)` for the strands |
 | A leg of it | `wire(ends, d, lv)`, `wire_leg(d, length)` | between two eyes; alone: down -z from the eye's inside top at 0 |
 | Thimble, ferrule | `thimble(d, Ri, lv)`, `ferrule(d, length, lv)` | x-z plane, z 0 = its inside top; from z 0 down |
-| Coupling link | `coupling(length, width, bar, over, under, longer=0)` | x-z plane, its middle at 0; None = no room for its pin |
+| Coupling link | `coupling(length, width, bar, over, under, longer=0, hub=HUB)` | two halves, fork and tongue, on a pin; x-z plane, its middle at 0; None = no room for its pin; `hub=SLIM`: legs close side by side |
 | Shortening claw | `claw(d, lv)` | z 0 = its eye's inside top, the chain hangs at -9 d, the prongs to +x |
 | Set tag | `tag(text, bar, lv)` | round a standing bar at 0, +x away from the link |
 

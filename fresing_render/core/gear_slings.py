@@ -203,11 +203,10 @@ def wire_leg(d: float, length: float, lv: int = NEAR) -> tuple:
 # ---------------------------------------------------------------------------------------------------------------------
 # the chain
 
-def _disc(R: float, t: float, x: float, z: float, n: int = 18, look: int = HW.BODY, edge: float = 0.12) -> SH.Mesh:
-    """A round lug ``t`` thick across x, at (x, z)."""
-    g = edge * t
-    return HW.turned([(0, -t / 2), (R - g, -t / 2), (R, -t / 2 + g), (R, t / 2 - g), (R - g, t / 2), (0, t / 2)], n, look,
-                     M=HW.along((1, 0, 0), (x, 0, z)))
+# a coupling link in its own bar (a 10 mm one: bar 12, inside 61 x 21, 55 over its hubs – tasks/0825/SIZES.md)
+HUB, HUB_R = 1.4, 0.8              # how thick each side is where the pin goes through, and half its depth
+SLIM = 1.15                        # the same on a set whose legs hang close side by side
+_SLIT = 0.035                      # between a half's lug and the other half
 
 
 def coupling_pin(length: float, bar: float, over: float, under: float) -> tuple | None:
@@ -221,49 +220,69 @@ def coupling_pin(length: float, bar: float, over: float, under: float) -> tuple 
     return None
 
 
-def coupling(length: float, width: float, bar: float, over: float, under: float, longer: float = 0.0) -> SH.Mesh | None:
+def coupling(length: float, width: float, bar: float, over: float, under: float, longer: float = 0.0,
+             hub: float = HUB) -> SH.Mesh | None:
     """A coupling link (m) in the x-z plane, its middle at 0 (inside ``length`` x ``width``, bar ``bar``): two forged
-    halves, their lugs one in the other on a pin with a bush in the middle. ``longer``: its ends stand this much further
-    apart (a set's links differ in nothing else, so they are one shape made once). None: no room for its pin."""
+    halves like horseshoes, round at their ends, that swell to flat-sided hubs in the middle; there one half's fork holds
+    the other's tongue, on a pin flush with the sides and a bush between them. ``longer``: its ends stand this much further
+    apart (a set's links differ in nothing else, so they are one shape made once). ``hub``: how thick its sides are at the
+    pin (``SLIM`` where legs hang close). None: no room for its pin."""
     at = coupling_pin(length, bar, over, under)
     if at is None:
         return None
-    m = _coupling(length, width, bar, *at)
+    m = _coupling(length, width, bar, *at, hub)
     if longer:
         zp, z = length / 2 - at[0], m.verts[:, 2]
-        m.verts[:, 2] += np.where(np.abs(z - zp) < 0.75 * bar, 0.0, np.sign(z - zp) * longer / 2)
+        m.verts[:, 2] += np.where(np.abs(z - zp) < 1.05 * bar, 0.0, np.sign(z - zp) * longer / 2)
     return m
 
 
+def _lug(R: float, up: float, x0: float, x1: float, z: float) -> SH.Mesh:
+    """A hub's lug across x from ``x0`` to ``x1``: round about the pin at z, straight up into its half."""
+    t = np.linspace(math.pi, 2 * math.pi, 11)
+    o = np.vstack([np.stack([R * np.cos(t), R * np.sin(t)], 1), [(R, 0.5 * up), (R, up), (0.0, up), (-R, up), (-R, 0.5 * up)]])
+    M = SH.rot((0, 0, 1), math.pi / 2, ((x0 + x1) / 2, 0, z))
+    return HW.plate(o, x1 - x0, 0, 0.09 * (x1 - x0)).moved(M)
+
+
 @HW._made_once
-def _coupling(length: float, width: float, bar: float, under_top: float, bush: float) -> SH.Mesh:
-    at = (under_top, bush)
-    zp, rb = length / 2 - at[0], at[1]
-    xs, rl = (width + bar) / 2, 0.70 * bar
+def _coupling(length: float, width: float, bar: float, under_top: float, bush: float, hub: float) -> SH.Mesh:
+    zp, h, R = length / 2 - under_top, width / 2, HUB_R * bar
+    T, g = hub * bar, _SLIT * bar
+    foot = R + g                                         # a half's solid side ends here, over the other one's lug
     parts = []
-    for sg in (1.0, -1.0):                               # the upper half has the fork, the lower one lug between
-        zt = length / 2 - width / 2                      # where its round end begins
+    for sg in (1.0, -1.0):                               # the upper half has the fork, the lower one the tongue
         up = sg * zp                                     # (seen with this half on top)
-        a = np.linspace(0, math.pi, 11)
-        arc = np.stack([xs * np.cos(a), zt + xs * np.sin(a)], 1)
-        foot = up + 0.45 * rl
-        side = np.array([[xs, foot], [xs, 0.5 * (foot + zt)]]) if zt - foot > 0.25 * bar else np.array([[xs, foot]])
-        side = side[side[:, 1] < zt - 0.02 * bar]
-        P = np.vstack([side, arc, (side * [-1, 1])[::-1]])
-        f = np.ones(len(P)) * bar / 2
-        if len(side):                                    # it widens into its lugs
-            f[0] = f[-1] = 0.56 * bar
-        half = HW.bar(P, f, f, 2.2, 12)
-        for x in (xs, -xs):
-            half = SH.join(half, *([_disc(rl, 0.52 * bar, x, up)] if sg < 0 else
-                                   [_disc(rl, 0.34 * bar, x + k * 0.45 * bar, up) for k in (-1, 1)]))
-        parts.append(HW.crisp(half.moved(np.diag([1.0, sg, sg, 1.0]))))
-    pin = 0.33 * bar
-    e = xs + 0.68 * bar
-    parts.append(HW.turned([(0, -e), (0.8 * pin, -e), (pin, -e + 0.2 * pin), (pin, e - 0.2 * pin), (0.8 * pin, e), (0, e)], 12,
+        zt = length / 2 - h                              # where its round end begins
+        z0 = up + foot
+        side = np.linspace(z0, zt, 6)[:-1] if zt > z0 + 0.1 * bar else np.zeros(0)
+        a0 = 0.0 if len(side) else math.asin(min(0.9, max(0.0, (z0 - zt) / (h + 0.5 * T))))
+        a = np.linspace(a0, math.pi / 2, 9)
+        way = np.r_[np.zeros(1), np.cumsum(np.full(len(side) + len(a) - 1, 1.0))]
+        way[:len(side)] = side - z0
+        way[len(side):] = (max(zt - z0, 0.0) if len(side) else 0.0) + (a - a0) * (h + 0.5 * bar)
+        k = np.clip(way / ((1.9 if hub > SLIM else 0.8) * bar), 0.0, 1.0)      # (slim: its shoulders low, clear of a neighbour's crown)
+        k = k * k * (3 - 2 * k)
+        thick, deep = (T * (1 - k) + bar * k) / 2, 0.985 * R * (1 - k) + 0.5 * bar * k
+        x = np.r_[h + thick[:len(side)], (h + thick[len(side):]) * np.cos(a)]
+        z = np.r_[side, zt + (h + thick[len(side):]) * np.sin(a)]
+        P = np.vstack([np.stack([x, z], 1), np.stack([-x, z], 1)[::-1][1:]])
+        mir = lambda v: np.r_[v, v[::-1][1:]]                          # noqa: E731
+        half = HW.bar(P, mir(thick), mir(deep), mir(5.0 * (1 - k) + 2.1 * k), 16)
+        lugs = []
+        for q in (h, -h - T):                            # each hub: fork - tongue - fork
+            q += 0.008 * bar
+            t = T - 0.016 * bar
+            if sg > 0:
+                lugs += [_lug(0.97 * R, foot + 0.12 * bar, q, q + 0.30 * t, up), _lug(0.97 * R, foot + 0.12 * bar, q + 0.70 * t, q + t, up)]
+            else:
+                lugs.append(_lug(0.97 * R, foot + 0.12 * bar, q + 0.30 * t + g, q + 0.70 * t - g, up))
+        parts.append(HW.crisp(SH.join(half, *lugs).moved(np.diag([1.0, sg, sg, 1.0])), 38.0))
+    pin, e = 0.40 * bar, h + T + 0.012 * bar             # flush with the sides, its edge broken
+    parts.append(HW.turned([(0, -e), (0.86 * pin, -e), (pin, -e + 0.14 * pin), (pin, e - 0.14 * pin), (0.86 * pin, e), (0, e)], 16,
                            HW.FITTING, M=HW.along((1, 0, 0), (0, 0, zp))))
-    w = 0.42 * width
-    parts.append(HW.turned([(0, -w), (0.88 * rb, -w), (rb, -w + 0.12 * rb), (rb, w - 0.12 * rb), (0.88 * rb, w), (0, w)], 14,
+    w = h - 0.02 * bar
+    parts.append(HW.turned([(0, -w), (0.90 * bush, -w), (bush, -w + 0.10 * bush), (bush, w - 0.10 * bush), (0.90 * bush, w), (0, w)], 16,
                            HW.FITTING, M=HW.along((1, 0, 0), (0, 0, zp))))
     return HW._whole(parts)
 

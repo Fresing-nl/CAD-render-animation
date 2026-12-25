@@ -513,8 +513,8 @@ def chain_leg(diameter_mm: float, length: float, end: str = "hook") -> Mesh:
     from . import gear_hardware as HW
     from . import gear_slings as GS
     d = max(diameter_mm, 0.1) / 1000.0
-    Lc = 6.8 * d
-    parts = [GS.coupling(Lc, 1.5 * d, 1.2 * d, 1.6 * d, d).moved(_at(0, 0, -Lc / 2))]
+    Lc = 6.1 * d
+    parts = [GS.coupling(Lc, 2.1 * d, 1.2 * d, 1.6 * d, d).moved(_at(0, 0, -Lc / 2))]
     a = np.array([0.0, 0.0, -Lc])                      # (the first link stands square to the coupling link)
     quarter = rot((0, 0, 1), math.pi / 2)
     if end == "hook":
@@ -2159,12 +2159,12 @@ def _link(d: float, count: int, fine: bool = False) -> Mesh:
     return link
 
 
-def _links(line, Nc, d: float, start: float = 0.0, fine: bool = False):
+def _links(line, Nc, d: float, start: float = 0.0, fine: bool = False, pitch: float = 0.0):
     """G1's link at every pitch along a line, every other one turned 90° (±45° to the given normals, so each link
-    lies on the part): the mesh, with its own normals."""
+    lies on the part): the mesh, with its own normals. ``pitch``: from link to link, each a little longer for it."""
     T, N = _frames(line, Nc, False)
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-    p = 3.0 * d
+    p = pitch or 3.0 * d
     n = int(math.floor((s[-1] - start) / p + 1e-6))      # a line cut to whole links keeps its last one
     if n < 1:
         return None
@@ -2181,6 +2181,8 @@ def _links(line, Nc, d: float, start: float = 0.0, fine: bool = False):
     x = _unit(nn * math.cos(math.pi / 4) + sg * bb * math.sin(math.pi / 4))
     y = np.cross(z, x)
     link = _link(d, n, fine)
+    if pitch:
+        link.verts[:, 2] += np.sign(link.verts[:, 2]) * (pitch - 3.0 * d) / 2
     R = np.stack([x, y, z], axis=2)                       # (n, 3, 3): columns = the link's axes
     V = np.einsum("nij,vj->nvi", R, link.verts) + c[:, None, :]
     F = link.tris[None, :, :] + (np.arange(n) * len(link.verts))[:, None, None]
