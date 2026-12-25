@@ -558,6 +558,8 @@
 "motion.proposals",
 "motion.review",
 "motion.review_try",
+"motion.soil",
+"motion.soil_kind",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -914,6 +916,8 @@
 "motion.proposals",
 "motion.review",
 "motion.review_try",
+"motion.soil",
+"motion.soil_kind",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -1041,6 +1045,8 @@
 "motion.drive_step",
 "motion.drive_takes",
 "motion.lead_motions",
+"motion.soil",
+"motion.soil_kind",
 "panel.client_view",
 "panel.colleague_workspace",
 "panel.essentials",
@@ -10537,6 +10543,59 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Drive takes"
+},
+{
+"id": "motion.soil",
+"title": "Live ground: parts that cut, push and heap up the soil while they move, in the view and in the film",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "fresing.soil_tick",
+"text": "",
+"prop": "",
+"guide": "live-ground",
+"tour": [
+"soil",
+"soil_hand"
+],
+"pccheck": [
+"motion.soil"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"model a trench and its heaps by hand for every stage of the digging"
+],
+"headline": true,
+"short": "Live ground"
+},
+{
+"id": "motion.soil_kind",
+"title": "The soil of the live ground: sand, clay, gravel or mud, hard ground below, what is taken away, what falls in again",
+"family": "motion",
+"panel": "FRESING_PT_soil",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "kind",
+"guide": "live-ground-soil",
+"tour": [
+"soil"
+],
+"pccheck": [
+"motion.soil"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Kind of soil"
 },
 {
 "id": "view.measure",
