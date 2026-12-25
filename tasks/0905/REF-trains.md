@@ -444,7 +444,7 @@ Wagon: a 12-figure number in groups, with the class letters under it; a grid wit
 | Coils, wire rod | yes | coil wagon; rod in open or stake wagons | O, S |
 | Machine parts, gearboxes, generators to ~100 t | yes | 6-axle flat, 8-axle well wagon | E |
 | **Transformers, 100–400 t** | on the heavy well wagons above; in the Dutch cases we found the last part went **by barge and road** | 20–32 axles | O wagons; S cases |
-| **Large land-cable drums** (4.1 m high, 10 m wide, 86–100 t) | **we found none by rail: barge, ship, road.** On a bed 700 high the top is at 4,800: over the usual ~4,650 of the clearance | – | S [drum](https://rhenus.group/blog/transporting-cable-drums-so-that-energy-flows-smoothly) kind; C; clearance E |
+| **Large land-cable drums** (4.1 m high, 10 m wide, 86–100 t) | **we found none by rail: barge, ship, road.** On a bed 700 high the top is at 4,800: over the usual ~4,650 of the clearance | – | S, search extract on the German land-cable projects (which page gives the size is not certain); C; clearance E |
 | Smaller drums, to ~2.5–3 m | yes | flats, standing across, in cradles; a **run-out wagon** made from a low wagon laid 1,300 m lengths in a Swiss tunnel (24 t empty, 61 t load) | E; S [magazine](https://magazine.rhomberg-sersa.com/en/articles/cable-drum-wagon) |
 | Subsea cable, monopiles, transition pieces | **no**: too long, too thick, too heavy; they go by water | – | S / E |
 | Turbine blades | once seen: 55 m blades, nine on one train, Germany → Esbjerg, each over several flats; today's offshore blades of 100 m and more: no | flats in a row, fixed on one, sliding on the next | S [2012](https://offshorewind.biz/2012/09/13/germany-vestas-sncf-geodis-transport-wind-turbines-by-rail) |
