@@ -228,6 +228,22 @@ A fact not in `asks` is an error, on purpose: every fact more is one more reason
 `gm` and `roll_period` are a plain check from the hull's own shape and the weights of the parts. It is a picture, not a stability calculation: say so once on a page. `air_draught` = her highest point over the water.
 What gives way first: `ShipFrame.order`. What was chosen last stays.
 
+## In the scene
+
+`fresing_render/blender/boats.py`: her empty carries the text (`fr_boat`); under it stands an object per module, per part that moves and per sort of repeated thing (`fr_boat_part` = its name).
+
+| Call | What it does |
+| --- | --- |
+| `boats.add(scene, sp, at, heading, level, lights)` | puts her there: `at` = the middle of her length on the water; -> her empty |
+| `boats.change(scene, root, **choices)` | the same boat with other choices; -> what gave way, in sentences. `ValueError` with a sentence: she is as she was |
+| `boats.set_level(scene, root, level)` | "close", "near", "light", "far" |
+| `boats.paint(root)`, `boats.spec(root)`, `boats.remove(scene, root)` | colours and wear without a new shape; her text; away with her |
+
+- An object whose part is still there **stays the same object**: a turned crane stays turned, what the user hung on it stays on it. What hung on a part that went stays where it was, on the ship.
+  So give a part that moves the same `node` name at every level.
+- Shapes are shared meshes, kept on disk (the import cache's `boats/`): a second ship of the same parts costs hardly anything. Never write into one.
+- A module's shape changed? Raise its `version`: the kept files are made again.
+
 ## Rules for every shape
 
 `tasks/0890-…` "Rules for every part" and `tasks/0837/BOAT-API.md` 7 hold: several real ones mixed, no names, badges, line's colours or reference pictures, **no cable-lay equipment in any form**; closed below the water; depth, never a smooth box with lines.
