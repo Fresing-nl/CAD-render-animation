@@ -69,13 +69,8 @@ def weight(m, pose):
     w = meet(h, ext(side, SIDE, -.75, .75, 0), .020)
     w = less(w, ext(ARCH, SIDE, .345, 1.0, .02).both(), .009)
     w = less(w, ext(rounded([(-1.64, .10), (-1.40, .10), (-1.40, 1.10), (-1.58, 1.10)], 0), SIDE, -.50, .50, 0), .01)                       # hollow where the engine stands
-    fins = ext(np.concatenate([rect(-3, y - .0125, -2, y + .0125, 0, 1)[None] for y in [0]])[0], TOP, .8, 1.2, 0)
-    ys = np.arange(-6, 7) * .0585
-    comb = Sd(lambda P: np.abs(P[:, 1:2] - ys[None]).min(1) - .0105 - .02 * np.maximum(P[:, 0] + 2.40, 0), [-3, -.6, .5], [-2, .6, 1.4])
-    del fins
-    fin = meet(h.grown(-.017), comb, .008)
     hole = ext(rounded([(-.372, .905), (.372, .905), (.415, .985), (.355, 1.082), (-.355, 1.082), (-.415, .985)], .022, 5), FRONT, -3, -2.33, .02)
-    w = less(w, less(hole, fin, .008), .007)
+    w = less(w, hole, .007)
     pocket = ext(rounded([(-.125, .545), (.125, .545), (.145, .815), (-.145, .815)], .03, 5), FRONT, -3, -2.375, .02)
     shelf = meet(h.grown(-.030), ball_box((-3, -.3, .665), (-2, .3, .700), .006), .008)
     w = less(w, less(pocket, shelf, .010), .010)
@@ -83,20 +78,28 @@ def weight(m, pose):
     p, n = lamp_places(h)
     F, at = against(p, n * [1, 1, 0])
     w = less(w, ext(rect(-.046, -.106, .046, .106, .020, 5), FLAT, -.024, .2, .01).at(at, F).both(), .005)
-    for x in (-1.80, -2.22):                                                                                  # the eyes it was lifted by
-        w = less(w, rod((x, .36, 1.0), (x, .36, 1.4), .021).both(), .004)
-    m.parts.append(cast("COUNTERWEIGHT", "body", w, .0085))
+    for x in (-2.24,):                                                                                  # the eyes it was lifted by
+        w = less(w, rod((x, .50, 1.0), (x, .50, 1.4), .021).both(), .004)
+    m.parts.append(cast("COUNTERWEIGHT", "body", w, .0085, tol=1.2))
+    F, at, L = slope((-1.672, 1.262), (-2.300, 1.188), 1)
+    F = F if F[2, 2] > 0 else F * [-1, 1, -1]
+    lid = ext(rounded([(-.480, .02), (.480, .02), (.480, L * .52), (.395, L), (-.395, L), (-.480, L * .52)], [.05, .05, .15, .08, .08, .15], 8), FLAT, -.05, .024, .012)
+    lid = less(lid, many(join, *(lambda q: (q[0], q[1:]))([ball_box((-.27, v - .008, .008), (.27, v + .008, .1), .006) for v in np.arange(.34, .53, .036)]), 0), .003)
+    m.parts.append(cast("TOP COVER", "plastic", lid.at(at, F), .009) if not light() else slab("TOP COVER", "plastic", rect(-2.25, -.45, -1.68, .45, .1, 2), TOP, 1.2, 1.262, 0))
     m.parts.append(slab("RADIATOR", "dark", rect(-.43, .88, .43, 1.10, 0, 1), FRONT, -2.345, -2.328, 0))
+    for y in np.arange(-6, 7) * .0585:                                                                       # heavy fins, cast on, that keep a post out of the radiator
+        d = .30 * max(abs(y) - .20, 0)
+        o = rounded([(-2.462 + d, .895), (-2.420 + d, 1.095), (-2.34, 1.095), (-2.34, .895)], [.004, .004, 0, 0], 3)
+        m.parts.append(slab("FIN BODY", "body", o, SIDE, y - .0125, y + .0125, .009, seg=4 if close() else 1))
     if not light():
         for z in np.arange(.915, 1.08, .011) if close() else ():
             m.parts.append(rbox("RADIATOR FIN", "chassis", (.006, .80, .0035), (-2.349, 0, z), 0, 0))
         # the tow pin with its grip and chain
         m.parts += [tube("TOW PIN", "zinc", [(-2.462, 0, .53), (-2.462, 0, .738)], .0165, 18), revolve("TOW PIN", "zinc", [(0, .742), (.021, .742), (.024, .736), (.024, .722), (0, .722)], 18, "z").moved(t=(-2.462, 0, 0)),
                     tube("TOW PIN GRIP", "zinc", bent([(-2.462, -.028, .735), (-2.462, -.028, .785), (-2.462, .028, .785), (-2.462, .028, .735)], .02), .005, 8)]
-        m.parts += few(both(revolve("PLUG", "plastic", [(0, .004), (.015, .004), (.020, .001), (.020, -.01), (0, -.01)], 16, "z").moved(t=(-1.80, .36, 1.2625))))
-        m.parts += few(both(revolve("PLUG", "plastic", [(0, .004), (.015, .004), (.020, .001), (.020, -.01), (0, -.01)], 16, "z").moved(R=[[.972, 0, -.236], [0, 1, 0], [.236, 0, .972]], t=(-2.22, .36, 1.2055))))
-        q, n = hit(h, (-2.9, .43, .60), (1, 0, 0))
-        m.parts += few(stuck(letters("1850 KG", .030, "body", .22, .003), h, against(q, n)))
+        m.parts += few(both(revolve("PLUG", "plastic", [(0, .004), (.015, .004), (.020, .001), (.020, -.01), (0, -.01)], 16, "z").moved(R=[[.972, 0, -.236], [0, 1, 0], [.236, 0, .972]], t=(-2.24, .50, 1.2000))))
+        q, n = hit(h, (-2.9, .37, .735), (1, 0, 0))
+        m.parts += few(stuck([p_.moved(t=(-wide("1850 KG", .032) / 2, 0, 0)) for p_ in letters("1850 KG", .032, "body", .24, .003)], h, against(q, n)))
     return h
 
 
@@ -110,7 +113,7 @@ def covers(m, pose):
     slots = many(join, ext(lou[0], SIDE, .655, .9, .003), [ext(q, SIDE, .655, .9, .003) for q in lou[1:]], 0)
     side = less(side, slots, .003)
     side = less(side, ext(rounded([(-1.03, .70), (-.93, .70), (-.93, .755), (-1.03, .755)], .02, 5), SIDE, .672, .9, .006), .004)
-    left = [cast("SIDE COVER", "body", side, .009), slab("VENT", "dark", rect(-1.515, .835, -1.22, 1.01, .01, 2), SIDE, .650, .6565, 0)]
+    left = [cast("SIDE COVER", "body", side, .009, tol=1.3), slab("VENT", "dark", rect(-1.515, .835, -1.22, 1.01, .01, 2), SIDE, .650, .6565, 0)]
     left += [rbox("COVER LATCH", "plastic", (.062, .012, .030), (-.980, .677, .729), .005, 2), *few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(-.945, .681, .7275)))]
     m.parts += both(left)
     # ---- the frame: sill with its bumper strip, the block between the axles, the hood under the seat
@@ -123,18 +126,18 @@ def covers(m, pose):
     hood = rounded([(-.785, .800), (-.850, .985), (-1.000, 1.135), (-1.200, 1.215), (-1.640, 1.288), (-1.72, 1.288), (-1.72, .80)], [0, .10, .20, .4, .1, 0, 0], 10)
     H = meet(ext(hood, SIDE, -.70, .70, .03), Sd(lambda P: h.f(P) + .006, h.lo, h.hi), .024)
     H = less(H, ext(rounded([(-1.68, -.44), (-1.10, -.44), (-.95, -.40), (-.95, .40), (-1.10, .44), (-1.68, .44)], .05, 5), TOP, 1.262, 1.5, (.02, 0)), .012)
-    m.parts.append(cast("HOOD", "blackpaint", H, .010))
+    m.parts.append(cast("HOOD", "blackpaint", H, .010, tol=2))
     # ---- floor, step, riser
     m.parts.append(slab("FLOOR", "blackpaint", rounded([(-.02, -.60), (-.80, -.60), (-.80, .60), (-.02, .60)], .02, 3), TOP, .800, .838, .008))
     m.parts.append(rbox("FLOOR MAT", "rubber", (.60, .84, .010), (-.44, .06, .843), .004, 1))
     m.parts += few([rbox("FLOOR MAT RIB", "rubber", (.010, .70, .006), (x, .06, .850), .0025, 1) for x in np.arange(-.70, -.17, .034)])
     m.parts.append(slab("RISER", "greypaint", rounded([(-.43, .48), (-.86, .48), (-.86, .83), (-.40, .83)], .01, 2), SIDE, .505, .530, .005))
-    holes = [circle(x, y, .0072, 10) for i, y in enumerate(np.arange(.560, .690, .026)) for x in np.arange(-.79 + .015 * (i % 2), -.475, .030)] if close() else ()
+    holes = [circle(x, y, .0072, 8) for i, y in enumerate(np.arange(.560, .690, .026)) for x in np.arange(-.79 + .015 * (i % 2), -.475, .030)] if close() else ()
     step = rect(-.812, .528, -.462, .694, .012, 3)
-    m.parts += [slab("STEP PLATE", "alu", step, TOP, .508, .520, .003, holes=holes), slab("STEP EDGE", "alu", rounded([(.700, .490), (.700, .520), (.688, .520), (.688, .490)], .003, 2), FRONT, -.812, -.462, .002),
+    m.parts += [slab("STEP PLATE", "alu", step, TOP, .508, .520, .0025, holes=holes, seg=1), slab("STEP EDGE", "alu", rounded([(.700, .490), (.700, .520), (.688, .520), (.688, .490)], .003, 2), FRONT, -.812, -.462, .002),
                 rbox("STEP", "dark", (.34, .15, .02), (-.637, .610, .492), .002, 1)]
     if close():                                                                                                # the rims of its holes stand up: that is the grip
-        rims = [revolve("STEP GRIP", "alu", [(.0072, 0), (.0072, .0030), (.0092, .0030), (.0116, 0)], 10, "z").moved(t=(x, y, .520)) for i, y in enumerate(np.arange(.560, .690, .026)) for x in np.arange(-.79 + .015 * (i % 2), -.475, .030)]
+        rims = [revolve("STEP GRIP", "alu", [(.0072, 0), (.0074, .0030), (.0112, 0)], 8, "z").moved(t=(x, y, .520)) for i, y in enumerate(np.arange(.560, .690, .026)) for x in np.arange(-.79 + .015 * (i % 2), -.475, .030)]
         m.parts.append(joined(rims))
     # ---- on the right no step but a closed cover with the filler
     box = meet(Sd(lambda P: h.f(P) + .004, h.lo, h.hi), ext(rounded([(-.835, .500), (-.455, .500), (-.455, .600), (-.375, .830), (-.875, .830)], [.02, .02, .06, .02, .02], 4), SIDE, -.9, -.50, .012), .012)
@@ -150,7 +153,8 @@ def covers(m, pose):
     nn = nn if (nn[4] @ [0, 1]) > 0 else -nn
     skin = ext(np.concatenate([way, (way - nn * .020)[::-1]]), SIDE, .40, .728, .009)
     lip = ext(np.concatenate([way, (way - nn * .046)[::-1]]), SIDE, .704, .728, .009)
-    m.parts += both(cast("FENDER", "plastic", join(skin, lip, .012), .0085))
+    soft_ = ext(rounded([(-.60, .38), (.31, .38), (.31, .735), (-.60, .735)], [0, .05, .11, 0], 10), TOP, .2, 1, 0)
+    m.parts += both(cast("FENDER", "plastic", meet(join(skin, lip, .012), soft_, .008), .0085, tol=2.5))
     m.parts += few(both([q for x, z in ((-.418, .640), (-.468, .330)) for q in bolt((x + .012, .718, z), (0, 1, 0), .009, "zinc")]))
 
 
@@ -197,13 +201,11 @@ def frame(m, pose):
     """The overhead guard: a welded frame of pressed sections, leaning in, with its rear beam and the bars over the driver's head."""
     F, at = lean()
     o = np.concatenate([OUT, [(-2.012, 1.246), (-1.560, 1.246), (-1.40, 1.0), (-.14, .835)]]) - [0, .86]
-    f = ext(o, FLAT, -.064, 0, (.012, .020))
     opening = np.concatenate([DOOR[:9], [(-1.500, 1.05), (-1.50, .70), (-.13, .70)]])
     opening = rounded(opening, [0, .3, .5, .5, .3, .12, .08, .10, .06, 0, 0, 0], 10) - [0, .86]
-    f = less(f, ext(opening, FLAT, -.2, .2, 0), .012)
     quarter = rounded([(-1.442, 2.225), (-1.520, 2.235), (-1.862, 1.455), (-1.835, 1.372), (-1.585, 1.318)], [.03, .05, .07, .06, .03], 8) - [0, .86]
-    f = less(f, ext(quarter, FLAT, -.2, .2, 0), .014)
-    m.parts += both(cast("GUARD", "blackpaint", f.at(at, F), .0095))
+    flat = cross(o) - cross(opening) - cross(quarter)
+    m.parts += both(sheet("GUARD", "blackpaint", flat, FLAT, -.064, 0, .0165, seg=4 if close() else 2).moved(F, at))
     beam = ext(rounded([(-1.235, 2.374), (-1.46, 2.348), (-1.572, 2.262), (-1.548, 2.205), (-1.440, 2.262), (-1.235, 2.300)], .022, 5), SIDE, -.552, .552, .01)
     head = ext(rounded([(-.488, 2.236), (-.615, 2.314), (-.735, 2.330), (-.735, 2.262), (-.620, 2.250), (-.545, 2.190)], .016, 5), SIDE, -.548, .548, .01)
     m.parts += [cast("GUARD BEAM", "blackpaint", beam, .012), cast("GUARD BEAM", "blackpaint", head, .012)]
@@ -213,7 +215,7 @@ def frame(m, pose):
     F2, a2, L = slope((-.66, 2.322), (-1.26, 2.358), -1)
     m.parts += pane_in("ROOF", rounded([(-.525, 0), (.525, 0), (.515, L), (-.515, L)], .04, 5), (F2 if F2[2, 2] > 0 else F2 * [-1, 1, -1], a2), rubber=.012, deep=.014)
     # its feet on the counterweight: a plate and two bolts each
-    foot = [slab("GUARD FOOT", "blackpaint", rounded([(-2.045, .520), (-1.62, .520), (-1.62, .650), (-2.045, .640)], .02, 4), TOP, 1.262, 1.278, .004)]
+    foot = [slab("GUARD FOOT", "blackpaint", rounded([(-2.040, .505), (-1.62, .505), (-1.62, .625), (-2.040, .615)], .02, 4), TOP, 1.262, 1.278, .004)]
     foot += [q for x in (-1.70, -1.955) for q in bolt((x, .548, 1.278), (0, 0, 1), .018, "zinc")]
     m.parts += both(foot)
     # the front wall under the windscreen
@@ -225,14 +227,11 @@ def cab(m, pose):
     """The door in its rubber, the panes, the wiper."""
     F, at = lean()
     D = _door_line(-.006)
-    d = ext(D - [0, .86], FLAT, -.040, -.003, (.006, .011))
     inner = cross(D).offset(-.078, m3.JoinType.Round, 2.0, 32).offset(.030, m3.JoinType.Round, 2.0, 32)
     clip_ = lambda z0, z1: (inner ^ cross(rect(-3, z0, 1, z1, 0, 1))).offset(-.022, m3.JoinType.Round, 2.0, 32).offset(.022, m3.JoinType.Round, 2.0, 32).to_polygons()[0]                                # noqa: E731
     up, low = clip_(1.492, 3), clip_(.5, 1.440)
-    for w in (up, low):
-        d = less(d, ext(w - [0, .86], FLAT, -.2, .2, 0), .004)
-    left = [cast("CAB DOOR", "blackpaint", d.at(at, F), .0085)]
-    left.append(laid(slab("DOOR SEAL", "seal", side_plane(_door_line(.014)), FLAT, -.050, -.040, .002, holes=[side_plane(_door_line(-.022))]), side_view()))
+    left = [sheet("CAB DOOR", "blackpaint", (cross(D) - cross(up) - cross(low)).translate((0, -.86)), FLAT, -.040, -.003, .009).moved(F, at)]
+    left.append(laid(slab("DOOR SEAL", "seal", side_plane(_door_line(.014)), FLAT, -.050, -.040, 0, holes=[side_plane(_door_line(-.022))]), side_view()))
     V = side_view(-.014)
     left += pane_in("DOOR PANE", side_plane(up), V, rubber=.012, deep=.020)
     left += pane_in("DOOR PANE", side_plane(low), V, rubber=.012, deep=.020)
@@ -319,7 +318,7 @@ def mast(m, pose):
     turn = [(sx + rr * math.cos(t), sy, sz + rr * math.sin(t)) for t in np.linspace(0, math.pi, 12)]
     path = np.array([(sx + rr, sy, zc), *turn, (sx - rr, sy, za)])
     ways = np.array([(1, 0, 0), *[(math.cos(t), 0, math.sin(t)) for t in np.linspace(0, math.pi, 12)], (-1, 0, 0)], float)
-    left += leaf_chain("CHAIN", path, .0191, .030, .0175, b, ways)
+    left += leaf_chain("CHAIN", path, .0254, .032, .0225, b, ways)
     for x, z, s, nd in ((sx + rr, zc, -1, "forks"), (sx - rr, za, -1, a)):                                   # the anchors: a clevis on a threaded rod, two nuts
         left += seen([rbox("CHAIN ANCHOR", "zinc", (.017, .042, .040), (x, sy, z + s * .010), .004, 1, nd), tube("CHAIN ANCHOR", "zinc", [(x, sy, z + s * .02), (x, sy, z + s * .125)], .0085, 12, nd)])
         left += few([revolve("CHAIN NUT", "zinc", [(0, .013), (.0135, .013), (.0155, .011), (.0155, 0), (0, 0)], 6, "z", 20).moved(t=(x, sy, z + s * .108 + d), node=nd) for d in (0, -.015)])
@@ -376,6 +375,11 @@ def forks(m, pose):
     left.append(slab("CHAIN ANCHOR PLATE", "blackpaint", rect(X1 - .02, .175, B0 + .004, .236, .006, 2), TOP, .585, .605, .003, n))
     for z in (.185, .520):                                                                                    # its rollers in the inner rails
         left += seen([turned("CARRIAGE ROLLER", "greased", [(0, -.014), (.052, -.014), (.0565, -.009), (.0565, .009), (.052, .014), (0, .014)], 30).moved(t=(X0 + .108, .300, z), node=n), tube("CARRIAGE ROLLER PIN", "blackpaint", [(X0 + .108, .25, z), (X0 + .108, .29, z)], .024, 16, n)])
+    # the ram that shifts the forks sideways, its hoses and their block
+    if not light():
+        ps += [tube("SHIFT RAM", "blackpaint", [(B0 - .040, -.215, .400), (B0 - .040, .080, .400)], .030, 22, n), tube("SHIFT RAM ROD", "chrome", [(B0 - .040, .07, .400), (B0 - .040, .235, .400)], .016, 14, n), revolve("SHIFT RAM GLAND", "blackpaint", [(.017, .012), (.030, .012), (.034, .006), (.034, -.04), (.030, -.046)], 22).moved(t=(B0 - .040, .080, .400), node=n),
+               rbox("VALVE BLOCK", "zinc", (.040, .10, .060), (B0 - .030, .130, .540), .004, 1, n), slab("SHIFT PLATE", "blackpaint", rounded([(-.232, .275), (.232, .275), (.232, .350), (.10, .330), (-.10, .330), (-.232, .350)], .015, 3), FRONT, B0 - .030, B0 - .014, .003, n)]
+        ps += hose([(B0 - .040, -.185, .432), (B0 - .070, -.170, .500), (B0 - .070, -.050, .560), (B0 - .045, .075, .545)], .0085, n) + hose([(B0 - .040, .050, .432), (B0 - .075, .065, .470), (B0 - .075, .100, .500), (B0 - .050, .115, .515)], .0085, n)
     # the ends: plates with a bite out of them, held by two bolts
     end = ext(rounded([(B0 - .004, .082), (B1 + .012, .082), (B1 + .012, .200), (B1 - .020, .235), (B1 - .020, .425), (B1 + .012, .460), (B1 + .012, .584), (B0 - .004, .584)], [.008, .010, .02, .03, .03, .02, .010, .008], 5), SIDE, .640, .664, .004)
     left.append(cast("CARRIAGE END", "blackpaint", end, .007, n) if not light() else rbox("CARRIAGE END", "blackpaint", (.05, .024, .50), (B0 + .02, .652, .333), 0, 0, n))
@@ -388,14 +392,14 @@ def forks(m, pose):
     hook = join(ball_box((B0 - .022, y - w + .004, .592), (F0 + .01, y + w - .004, .636), .006), ball_box((B0 - .022, y - w + .004, .545), (B0 - .003, y + w - .004, .636), .006), .006)
     hook = join(hook, ball_box((B0 - .018, y - w + .004, .035), (F0 + .01, y + w - .004, .072), .006), .004)
     f = join(f, hook, .006)
-    edge = lambda P: P[:, 0] - (FACE + .985) - .030 * np.sin(P[:, 1] * 61 + 1.3) - .014 * np.sin(P[:, 1] * 173) - .9 * np.maximum(P[:, 2] - .03, 0)                                          # noqa: E731
+    edge = lambda P: P[:, 0] - (FACE + 1.105) - .022 * np.sin(P[:, 1] * 61 + 1.3) - .010 * np.sin(P[:, 1] * 173) - .9 * np.maximum(P[:, 2] - .03, 0)                                          # noqa: E731
     lo, hi = [FACE + .85, y - .1, -.1], [FACE + 1.3, y + .1, .2]
     if light():
-        left += [slab("FORK", "forged", prof, SIDE, y - w, y + w, 0, n)]
+        left += [slab("FORK", "blackpaint", prof, SIDE, y - w, y + w, 0, n)]
     else:
-        left.append(cast("FORK", "forged", meet(f, Sd(edge, f.lo, [FACE + 1.1, 1, 1]), .0), .009, n, .8))
+        left.append(cast("FORK", "blackpaint", meet(f, Sd(edge, f.lo, [FACE + 1.1, 1, 1]), .0), .009, n, .8))
         left.append(cast("FORK TIP", "worn", meet(f, Sd(lambda P: -edge(P), lo, hi), .0), .007, n, .8))
-        for q, (x0, x1, ym, ww) in enumerate(((.10, .98, .012, .030), (.30, .90, -.030, .012), (.05, .42, -.020, .008))):              # rubbed bright where pallets slide
+        for q, (x0, x1, ym, ww) in enumerate(((.62, 1.13, .010, .007), (.84, 1.12, -.026, .010), (.70, .93, .040, .0025), (.97, 1.14, .036, .008), (.34, .60, -.036, .0018), (.48, .74, .030, .0018))):              # rubbed bright where pallets slide
             xs = np.linspace(FACE + x0, FACE + x1, 26)
             e = lambda k: ww * (.6 + .4 * np.sin(xs * 23 + k + q)) * np.sin(np.linspace(.12, math.pi - .05, 26)) ** .5                  # noqa: E731
             o = np.concatenate([np.stack([xs, y + ym - e(0)], 1), np.stack([xs, y + ym + e(2)], 1)[::-1]])
@@ -413,17 +417,17 @@ def forks(m, pose):
 # --------------------------------------------------------------------------------------------- wheels and axles
 def solid_tyre():
     """A solid tyre: two rows of heavy lugs, shifted half a step, joined to a middle band."""
-    lug = [(-.31, 1.02), (-.33, .55), (-.20, .16), (.06, .10), (.25, .22), (.31, .60), (.30, 1.02)]
+    lug = [(-.29, 1.02), (-.30, .56), (-.16, .16), (.10, .08), (.27, .20), (.29, .58), (.27, 1.02)]
     other = [(u + .5, -v) for u, v in lug[::-1]]
-    return tyre(R, W, .205, [(lug, 0), (other, 0)], 21, .030, crown=.055, text="FR SOLID  250-15", bulge=.0)
+    return tyre(R, W, .205, [(lug, 0), (other, 0)], 24, .030, crown=.055, text="FR SOLID  250-15", bulge=.0)
 
 
 def disc_wheel(nuts, circle_, hub, front):
     """A pressed disc in its rim, a hub with its nuts."""
     b = W / 2
     face = b * (.30 if front else .10)
-    ps = [turned("RIM", "greypaint", [(.150, face - .012), (.176, face + .004), (.186, face + .030), (.190, b * .74), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .76), (.196, b * .70), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)], 64),
-          turned("DISC", "greypaint", [(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)], 64)]
+    ps = [turned("RIM", "greypaint", [(.150, face - .012), (.176, face + .004), (.186, face + .030), (.190, b * .74), (.204, b * .84), (.212, b * .86), (.2135, b * .83), (.206, b * .76), (.196, b * .70), (.194, -b * .8), (.170, -b * .8), (.170, face - .03), (.150, face - .024)], 52),
+          turned("DISC", "greypaint", [(0, face - .010), (hub, face - .010), (hub + .010, face - .006), (.150, face - .006), (.156, face - .012), (.156, face - .03), (0, face - .03)], 52)]
     if light():
         return ps[1:]
     if front:
@@ -431,7 +435,7 @@ def disc_wheel(nuts, circle_, hub, front):
                turned("HUB CAP", "zinc", [(0, face + .034), (.012, face + .034), (.016, face + .031), (.016, face + .02), (0, face + .02)], 20)]
     else:
         ps += [turned("HUB", "greypaint", [(0, face + .060), (.034, face + .060), (.044, face + .054), (.050, face + .020), (.062, face + .010), (hub, face - .002), (hub, face - .02), (0, face - .02)], 48)]
-    nut = [revolve("WHEEL NUT", "zinc", [(.0, .024), (.0075, .024), (.0085, .022), (.0085, .016), (.0145, .015), (.0165, .012), (.0165, 0)], 6, "y", 20), revolve("WHEEL NUT", "zinc", [(0, .004), (.021, .003), (.022, 0)], 16)] if close() else [revolve("WHEEL NUT", "zinc", [(.0, .018), (.0165, .018), (.0165, 0)], 6, "y", 20)]
+    nut = [revolve("WHEEL NUT", "greypaint", [(.0, .024), (.0075, .024), (.0085, .022), (.0085, .016), (.0145, .015), (.0165, .012), (.0165, 0)], 6, "y", 20), revolve("WHEEL NUT", "greypaint", [(0, .004), (.021, .003), (.022, 0)], 16)] if close() else [revolve("WHEEL NUT", "greypaint", [(.0, .018), (.0165, .018), (.0165, 0)], 6, "y", 20)]
     ps += around([p.moved(t=(circle_, face - .006, 0)) for p in nut], nuts)
     ps += few(around([revolve("RIM HOLE", "dark", [(0, .0006), (.011, .0006), (.011, 0)], 14).moved(t=(.138 if front else .134, face - .0058, 0))], 5, .3))
     ps += few([tube("VALVE", "brass", [(.170, face + .01, .02), (.176, face + .034, .02)], .004, 8)])
@@ -448,9 +452,9 @@ def wheels(m, pose):
         m.parts += [rbox("AXLE", "castiron", (.20, .9, .20), (0, 0, R), 0, 0), rbox("REAR AXLE", "castiron", (.16, .8, .13), (-WB, 0, R), 0, 0)]
         return
     ax = many(join, rod((0, -.49, R), (0, .49, R), .088, .01), [rod((0, .33, R), (0, .47, R), .135, .012).both(), ball_box((-.13, -.20, R - .13), (.10, .20, R + .13), .03)], .03)
-    m.parts.append(cast("AXLE", "castiron", ax, .014))
+    m.parts.append(cast("AXLE", "castiron", ax, .014, tol=5))
     st = many(join, ball_box((-WB - .075, -.36, R - .055), (-WB + .075, .36, R + .055), .02), [ball_box((-WB - .05, .33, R - .10), (-WB + .05, .43, R + .10), .02).both(), rod((-WB - .10, -.26, R), (-WB - .10, .26, R), .042, .006)], .015)
-    m.parts.append(cast("REAR AXLE", "castiron", st, .012))
+    m.parts.append(cast("REAR AXLE", "castiron", st, .012, tol=4))
 
 
 
@@ -472,7 +476,7 @@ def seat_(m):
     wide_ = ext(rounded([(y - .235, 1.25), (y + .235, 1.25), (y + .225, 1.56), (y + .150, 1.73), (y - .150, 1.73), (y - .225, 1.56)], [.03, .03, .2, .07, .07, .2], 8), FRONT, -2, 0, 0)
     b = meet(bk, wide_, .035)
     back_ = Sd(lambda P: b.f(P - np.stack([.026 * smoothstep((np.abs(P[:, 1] - y) - .105) / .07) * smoothstep((1.62 - P[:, 2]) / .08) - .012, 0 * P[:, 0], 0 * P[:, 0]], 1)), bk.lo - .03, bk.hi + .03)
-    m.parts.append(cast("SEAT BACK", "vinyl", back_, .011))
+    m.parts.append(cast("SEAT BACK", "vinyl", back_, .011, tol=1.7))
     m.parts += [slab("SEAT PAN", "plastic", rounded([(-.69, y - .23), (-1.20, y - .23), (-1.20, y + .23), (-.69, y + .23)], .04, 4), TOP, 1.140, 1.170, .01),
                 *[slab("SEAT BELLOWS", "rubber", rounded([(-.74 - d, y - .19 + d), (-1.14 + d, y - .19 + d), (-1.14 + d, y + .19 - d), (-.74 - d, y + .19 - d)], .03, 3), TOP, z, z + .017, .006) for k, z in enumerate(np.arange(1.036, 1.135, .018)) for d in (.012 * (k % 2),)],
                 slab("SEAT SHELL", "plastic", rounded([(-1.175, 1.20), (-1.225, 1.38), (-1.272, 1.60), (-1.262, 1.69), (-1.285, 1.69), (-1.295, 1.60), (-1.25, 1.37), (-1.235, 1.20)], .01, 3), SIDE, y - .185, y + .185, .01)]
@@ -496,7 +500,7 @@ def inside(m, pose):
     m.parts += [slab("STEERING WHEEL", "plastic", spoke, FLAT, -.020, .002, .007).moved(R1, c), slab("STEERING WHEEL", "greypaint", circle(-.01, 0, .042, 24), FLAT, .0, .007, .003).moved(R1, c),
                 revolve("STEERING KNOB", "plastic", [(0, .062), (.014, .060), (.022, .050), (.022, .040), (.012, .022), (.012, 0), (0, 0)], 20, "z").moved(t=(.10, .135, .010)).moved(R1, c)]
     col = ext(rounded([(-.105, .84), (-.150, 1.18), (-.285, 1.420), (-.430, 1.470), (-.470, 1.405), (-.330, 1.18), (-.235, .84)], [.02, .10, .08, .04, .03, .15, .02], 8), SIDE, y - .070, y + .070, .022)
-    m.parts += [cast("COLUMN", "plastic", col, .011), tube("COLUMN", "blackpaint", [c - t * .10, c - t * .012], .026, 16)]
+    m.parts += [cast("COLUMN", "plastic", col, .011, tol=2), tube("COLUMN", "blackpaint", [c - t * .10, c - t * .012], .026, 16)]
     m.parts += few([tube("COLUMN LEVER", "plastic", [c - t * .055 + [0, .02, 0], c - t * .055 + [.02, .13, .01], c - t * .050 + [.03, .20, .02]], [.006, .006, .009], 8)])
     # the wall of instruments to the right
     dash = ext(rounded([(-.125, .84), (-.140, 1.150), (-.330, 1.165), (-.420, 1.060), (-.400, .84)], [.01, .04, .05, .06, .02], 7), SIDE, -.570, -.120, .025)

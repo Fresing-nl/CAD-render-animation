@@ -40,7 +40,7 @@ def ready(samples=24):
     r.resolution_percentage = 100
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 90
     v = scene.view_settings
-    v.view_transform, v.look, v.exposure = "AgX", "AgX - Medium High Contrast", .45
+    v.view_transform, v.look, v.exposure = "AgX", "AgX - Medium High Contrast", .30
     return scene
 
 
@@ -74,13 +74,13 @@ def stage(scene, dusk=False, grey=False):
             q = e[i] if i < 2 else e.new(p)
             q.position, q.color = p, c
         link(ramp.outputs[0], bg.inputs[0])
-        bg.inputs[1].default_value = .42 if dusk else .85
+        bg.inputs[1].default_value = .42 if dusk else .62
     if dusk:                                                                                         # what the lamps ask: the weather's sun is down
         from fresing_render.core import weather
         for k, v in (("sun_el", -3.0), ("night", .75)):
             scene[weather.prop(k)] = v
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.2 if grey else 3.6, math.radians(1.5)
+    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.2 if grey else 4.6, math.radians(1.5)
     scene.collection.objects.link(sun)
     me = bpy.data.meshes.new("floor")
     me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])

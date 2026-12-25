@@ -334,7 +334,7 @@ def stuck(ps, f, where, h=0.0):
     return out
 
 
-FINE = {"close": (1.0, .00022), "near": (1.3, .0011), "light": (3.0, .008)}              # the grid's size times, how far a point may be left out
+FINE = {"close": (1.0, .00045), "near": (1.3, .0011), "light": (3.0, .008)}              # the grid's size times, how far a point may be left out
 
 
 def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0):
@@ -351,7 +351,7 @@ def cast(name, mat, f: Sd, h=.009, node="body", tol=1.0):
         g, _v = _grad(f, p.V)
         n = np.linalg.norm(g, axis=1, keepdims=True)
         g = g / np.maximum(n, 1e-9)
-        ok = (n[:, 0] > .9) & (np.einsum("ij,ij->i", g, p.N) > .80)
+        ok = (n[:, 0] > .7) & (np.einsum("ij,ij->i", g, p.N) > .60)
         p.N[ok] = g[ok]
     return p
 
@@ -411,6 +411,13 @@ def slab(name, mat, outline, frame, w0, w1, r=.003, node="body", holes=(), seg=N
     return part(name, mat, V, T, angle, node)
 
 
+def sheet(name, mat, flat, frame, w0, w1, r=.003, node="body", seg=None):
+    """``slab`` for an outline put together by cutting (``cross(a) - cross(b)``): its holes come along."""
+    q = sorted(flat.simplify(.0003).to_polygons(), key=lambda a: -abs(cross(a).area()))
+    big = [np.asarray(a) for a in q]
+    return slab(name, mat, big[0], frame, w0, w1, r, node, holes=big[1:], seg=seg)
+
+
 def plane(at, u, v):
     """A drawing plane anywhere: ``at`` = its zero, ``u`` / ``v`` = its axes -> (frame, at) for ``laid``."""
     u = unit(*u)
@@ -435,7 +442,7 @@ def sym(right):
 
 def grown(o, d):
     """An outline ``d`` larger (− smaller), its corners round; its largest piece."""
-    c = cross(o).offset(d, m3.JoinType.Round, 2.0, 32).to_polygons()
+    c = cross(o).offset(d, m3.JoinType.Round, 2.0, 32).simplify(.0003).to_polygons()
     return np.asarray(max(c, key=lambda p: abs(np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]))))
 
 
@@ -586,7 +593,10 @@ _STROKES = {"0": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 
             "S": [[(.6, .84), (.4, 1), (.18, 1), (0, .84), (0, .68), (.6, .32), (.6, .16), (.42, 0), (.18, 0), (0, .16)]], "E": [[(.58, 1), (0, 1), (0, 0), (.58, 0)], [(0, .52), (.48, .52)]],
             "I": [[(.1, 0), (.1, 1)]], "N": [[(0, 0), (0, 1), (.6, 0), (.6, 1)]], "G": [[(.6, .84), (.4, 1), (.2, 1), (0, .8), (0, .2), (.2, 0), (.42, 0), (.6, .18), (.6, .46), (.34, .46)]],
             "A": [[(0, 0), (.32, 1), (.64, 0)], [(.1, .32), (.54, .32)]], "C": [[(.6, .84), (.4, 1), (.2, 1), (0, .8), (0, .2), (.2, 0), (.42, 0), (.6, .16)]], "L": [[(0, 1), (0, 0), (.54, 0)]],
-            "X": [[(0, 0), (.6, 1)], [(0, 1), (.6, 0)]], "V": [[(0, 1), (.31, 0), (.62, 1)]], ".": [[(.08, 0), (.08, .02)]], "-": [[(.05, .45), (.42, .45)]], "/": [[(0, 0), (.45, 1)]], " ": []}
+            "X": [[(0, 0), (.6, 1)], [(0, 1), (.6, 0)]], "V": [[(0, 1), (.31, 0), (.62, 1)]], ".": [[(.08, 0), (.08, .02)]], "-": [[(.05, .45), (.42, .45)]], "/": [[(0, 0), (.45, 1)]], " ": [],
+            "K": [[(0, 0), (0, 1)], [(.58, 1), (0, .42)], [(.2, .6), (.62, 0)]], "O": [[(0, .2), (0, .8), (.2, 1), (.4, 1), (.6, .8), (.6, .2), (.4, 0), (.2, 0), (0, .2)]], "U": [[(0, 1), (0, .2), (.2, 0), (.4, 0), (.6, .2), (.6, 1)]],
+            "P": [[(0, 0), (0, 1), (.4, 1), (.6, .84), (.6, .64), (.4, .48), (0, .48)]], "M": [[(0, 0), (0, 1), (.36, .4), (.72, 1), (.72, 0)]], "B": [[(0, 0), (0, 1), (.4, 1), (.56, .86), (.56, .66), (.4, .53), (0, .53)], [(.4, .53), (.6, .38), (.6, .16), (.42, 0), (0, 0)]],
+            "W": [[(0, 1), (.2, 0), (.4, .6), (.6, 0), (.8, 1)]], "Y": [[(0, 1), (.31, .5), (.62, 1)], [(.31, .5), (.31, 0)]], "9": [[(.1, 0), (.48, .4), (.6, .7), (.5, .94), (.3, 1), (.1, .94), (0, .7), (.1, .48), (.3, .42), (.5, .5)]]}
 
 
 def letters(text, high, mat="white", weight=.16, out=.0012, slant=0.0, name="LETTERS"):
@@ -646,8 +656,7 @@ def sticker(kind, size, at=(0, 0)):
 def pane_in(name, outline, where=None, thick=.006, band=.022, rubber=.013, deep=.022, node="body", glass="pane", mat="seal", curve=None, out=1.0):
     """A pane in its rubber, drawn in the plane (u, v), the outside at + ``out``: the rubber's profile stands round the opening's edge ``outline``, holds the
     glass ``band`` inside it. ``curve(u, v)`` = how far the pane is bent back there (metres)."""
-    o = _ccw(outline)
-    P = np.concatenate([o, np.zeros((len(o), 1))], 1)
+    o = _ccw(grown(outline, 0))
     ps = []
     inner = grown(o, -rubber * .5)
     c = cross(inner)
@@ -740,14 +749,15 @@ def _wrapped(p, R, crown):
 def tyre(R, w, rim, blocks, count, deep=.014, sidewall=1.0, crown=.05, text="", n=None, mat="rubber", bulge=.0):
     """A tyre: a carcass with round side walls and bead, ``count`` times the outlines ``blocks`` [(points (0 … 1 round the tread, −1 … 1 across), base widening)] on it."""
     H, b = R - rim, w / 2
-    n = n or {"close": 96, "near": 48, "light": 12}[DETAIL[0]]
+    n = n or {"close": 72, "near": 40, "light": 12}[DETAIL[0]]
     fall = lambda v: crown * b * (np.abs(v) / b) ** 2.6                                                             # noqa: E731
     r0 = R - deep
     side = [(rim - .006, b * .70), (rim + .004, b * .80), (rim + .016, b * .85), (rim + .030, b * .865), (rim + .038, b * .90), (rim + .28 * H, b * (.965 + bulge)), (rim + .46 * H, b * (1.0 + bulge)),
             (rim + .62 * H, b * (.99 + bulge)), (rim + .635 * H, b * (1.0 + bulge)), (rim + .665 * H, b * (1.0 + bulge)), (rim + .68 * H, b * (.985 + bulge)), (rim + .82 * H, b * .955)]
     tread = [(r0 - fall(v) - (.010 if v == .93 * b else 0), v) for v in (np.array([.93, .84, .6, .3, 0]) * b)]
     half_ = [(r, y) for r, y in side if r < tread[0][0]] + [(float(r), float(v)) for r, v in tread]
-    prof = [(r, -y) for r, y in half_] + half_[::-1][1:]
+    back = [half_[0], (rim + .030, b * .87), (rim + .46 * H, b), half_[-6], half_[-5], half_[-3]]                       # nobody looks at its inner side
+    prof = [(r, -y) for r, y in back] + half_[::-1]
     if light():
         half_ = [(rim, b * .8), (rim + .45 * H, b), (R - .02, b * .92), (R - .004, b * .6)]
         prof = [(r, -y) for r, y in half_] + half_[::-1]
@@ -765,7 +775,7 @@ def tyre(R, w, rim, blocks, count, deep=.014, sidewall=1.0, crown=.05, text="", 
     one = joined(ps)
     out = [t, _around(one, count)]
     if text and close():
-        for ph in (0, math.pi):
+        for ph in (0,):
             for p in letters(text, H * .15, "rubber", .2, .0015, name="TYRE LETTERS"):
                 rr = rim + .52 * H
                 a, r = ph + math.pi / 2 - (p.V[:, 0] - wide(text, H * .15) / 2) / rr, rr + p.V[:, 1]
@@ -822,11 +832,11 @@ def leaf_chain(name, path, pitch=.0191, wide_=.034, high=.018, node="body", up=(
     U = np.broadcast_to(U, P.shape) if U.ndim == 1 else U
     U = np.stack([np.interp(s, L, U[:, i]) for i in range(3)], 1)
     ps, h = [], high / 2
-    link = np.concatenate([arc(0, 0, h, 90, 270, 5 if close() else 3), arc(pitch, 0, h, -90, 90, 5 if close() else 3)])
+    link = np.concatenate([arc(0, 0, h, 90, 270, 3), arc(pitch, 0, h, -90, 90, 3)])
     mid = [(pitch / 2, h * .72), (pitch / 2, -h * .72)]
     link = np.concatenate([link[:len(link) // 2], mid[1:], link[len(link) // 2:], mid[:1]])
-    lay = [(-.5, -.36), (-.12, .12), (.36, .5)] if close() else [(-.5, .5)]
-    lay2 = [(-.34, -.14), (.14, .34)] if close() else [(-.4, .4)]
+    lay = [(-.5, -.30), (.30, .5)] if close() else [(-.5, .5)]
+    lay2 = [(-.28, .28)] if close() else [(-.4, .4)]
     A = [joined([slab(name, mat, link, FLAT, a * wide_, b * wide_, 0) for a, b in q]) for q in (lay, lay2)]
     for i in range(k):
         t = Q[i + 1] - Q[i]
@@ -836,7 +846,7 @@ def leaf_chain(name, path, pitch=.0191, wide_=.034, high=.018, node="body", up=(
         ps.append(A[i % 2].moved(np.stack([t, u, np.cross(t, u)], 1), Q[i]))
         if close():
             w = np.cross(t, u)
-            ps.append(tube(name, "worn", [Q[i] - w * wide_ * .56, Q[i] + w * wide_ * .56], h * .42, 6))
+            ps.append(tube(name, "worn", [Q[i] - w * wide_ * .56, Q[i] + w * wide_ * .56], h * .42, 5))
     for p in ps:
         p.mat = mat
     return [joined(ps, name, mat, node)]
@@ -858,13 +868,13 @@ def work_lamp(m, name, at, to, size=(.13, .105, .055), kind="work", function="",
     else:
         ps.append(slab("WORK LAMP", "blackpaint", o, FRONT, -.018, 0, .004, holes=[i_]))
         ps.append(slab("WORK LAMP", "blackpaint", grown(o, -.004), FRONT, -d, -.017, .008))
-        ps += few([slab("WORK LAMP RIB", "blackpaint", rect(-w / 2 + .012, z - .002, w / 2 - .012, z + .002, .001, 1), FRONT, -d - .010, -d + .004, .001) for z in np.linspace(-h * .36, h * .36, 7)])
+        ps += few([slab("WORK LAMP RIB", "blackpaint", rect(-w / 2 + .012, z - .002, w / 2 - .012, z + .002, 0, 1), FRONT, -d - .010, -d + .004, .001, seg=1, both=False) for z in np.linspace(-h * .36, h * .36, 5)])
         ps.append(slab("WORK LAMP", "reflector", grown(i_, .001), FRONT, -.016, -.0155, 0))
         nx, nz = (4, 2) if w > h * 1.15 else (3, 3)
         for y in np.linspace(-1, 1, nx) * (w / 2 - .028):
             for z in np.linspace(-1, 1, nz) * (h / 2 - .028):
                 r = .0135
-                ps.append(revolve("WORK LAMP CUP", "chrome", [(.004, -.0148), (r * .62, -.0115), (r * .86, -.007), (r, -.002), (r + .0015, -.0025), (r + .001, -.0152)], 14 if close() else 8, "x", 50).moved(t=(0, y, z)))
+                ps.append(revolve("WORK LAMP CUP", "chrome", [(.004, -.0148), (r * .62, -.0115), (r * .86, -.007), (r, -.002), (r + .0015, -.0025), (r + .001, -.0152)], 8 if close() else 6, "x", 60).moved(t=(0, y, z)))
                 ps.append(tagged(slab("WORK LAMP", "led", circle(y, z, .0042, 8), FRONT, -.0150, -.0135, 0), name, "source"))
         ps.append(tagged(slab("WORK LAMP GLASS", "clear", i_, FRONT, -.002, -.001, 0), name, "lens"))
         if bow:
@@ -932,18 +942,20 @@ def machine(id_: str, level: str = "close", **pose) -> MachineModel:
         DETAIL[0] = was
 
 
-KEEP = ("GLASS", "PRINT", "SEAL", "LETTERS", "STICKER", "CHAIN", "BOLT")
+KEEP = ("GLASS", "PRINT", "SEAL", "LETTERS", "STICKER", "BOLT")
+SKIN = ("COUNTERWEIGHT", "COVER", "GUARD", "DOOR", "FENDER", "HOOD", "SEAT", "MIRROR", "TYRE", "BODY", "CAB", "BOOM", "FORK")           # what one looks at: thinned last
 
 
 def fewer(parts, limit):
     """Thin what has the most triangles until the whole is within the limit."""
     n = triangles(parts)
-    for _ in range(3):
+    floor = 160 if limit > 9000 else 40
+    for skin, least in ((True, .55), (True, .55), (False, .30), (False, .30), (False, .30)):
         if n <= limit:
             break
-        can = [p for p in parts if len(p.T) >= (40 if limit < 9000 else 160) and not any(w in p.name for w in KEEP)]
+        can = [p for p in parts if len(p.T) >= floor and not any(w in p.name for w in KEEP) and not (skin and any(w in p.name for w in SKIN))]
         c = triangles(can)
-        f = max(.22, 1 - (n - limit) * 1.06 / max(c, 1))
+        f = max(least, 1 - (n - limit) * 1.06 / max(c, 1))
         ids = {id(p) for p in can}
         parts = [thinned(p, f) if id(p) in ids else p for p in parts]
         n = triangles(parts)
