@@ -233,3 +233,20 @@ page's camera is 1.0° off Blender's at frame 13, the same number with and witho
 ones not looked at). GitHub skips it: no browser on its Linux runners. It wants a small task.
 
 **Model and effort:** Opus · High – right (several shared modules, the film's shape in four outputs).
+
+---
+
+# 0854c – Three doors and the tile pictures (brief 25 Dec, lead)
+
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – can start (0854b is in) · **Branch:** the session's
+**Area:** `blender/ops_camera_moves.py`, `camera_move.move_menu` in `steps/camera_move.py`, `context_menu.py`, the tile pictures with their maker in `tools/`, tests, tour, PC check, guide. **Not:** `core/camera_moves.py` (0854e); in `ui_motion.py` at most the one line of the + menu (finished tasks are on their way in there)
+
+Read `tasks/0854/STEP-API.md`, "Add or change one": every call you need is there. Study: `tasks/0675-camera-operator-round-2.md`, choice 2 ★.
+
+1. **The Camera step's box:** "Ready-made" shows the ten moves as picture tiles with their names, the picked one marked.
+2. **The + menu:** "Camera moves ▸" with the ten moves in place of today's one row; the move goes in at the playhead, length by the pace rule.
+3. **Right-click on a part:** "Fly around this", "Push in to this", "Follow this". "Follow this" is the ride-along camera the app has, aimed at that part; if that does not give a steady picture, leave it out and say so in the report (0854e brings following with lag). A right-click on nothing shows none of the three; the Client view neither.
+4. **The tiles:** drawn from the test crane by a script, one still per move with its way as an arrow, readable at the box's narrowest width and in Light and Dark. Ten together under 300 kB.
+5. Each door is one undo step, works without an animation (it makes one) and on a built film (the camera follows; what needs a Build says so).
+
+**Done when:** all three doors in a real-app test · the tour stop of 0854b names them · guide with one picture · one green `[full run]`, `changes/0854c.md`, report, queued. No pictures for the owner's OK.

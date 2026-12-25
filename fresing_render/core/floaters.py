@@ -365,7 +365,8 @@ class Sea:
     m/s. ``floor``: the height of the ground (z, m) as a number or ``fn(x, y) -> z``; default the sea's own depth, or
     none in deep water; not a number = no ground there. ``more``: other waves (a passing ship's), each ``fn(x, y, t) ->
     (height, vx, vy, k)``: at the surface the height (m) and the water's level speed (m/s, without the current), and how
-    fast it fades with depth (exp(-k z), rad/m), all arrays or numbers; x, y, t of the scene, also in a current."""
+    fast it fades with depth (exp(-k z), rad/m), all arrays or numbers; x, y, t of the scene, also in a current. One that says
+    ``fn.many = True`` is given a time per place and gives arrays: six times quicker."""
 
     def __init__(self, drawn=None, wind=(0.0, 0.0), floor=None, more=(), rho: float = RHO):
         drawn = sea_core.as_drawn(()) if drawn is None else drawn
@@ -450,13 +451,19 @@ class Sea:
         """Another wave at points (P,): height, slope x and y, k, speed (P, 3) and acceleration (P, 3) at the surface,
         and how the level speed changes along x and along y, (P, 2) each – by differences. The change with time is
         taken going along with the current, as the sea's own waves have it (``omega_w``): a drop of water in a current
-        passes through the wave (task 0866f). ``wide``: averaged over so many metres, as ``soften`` does by the wave's k."""
-        def at(x, y, t):
-            return np.array([np.broadcast_to(np.asarray(v, float), x.shape) for v in fn(x, y, t)])
-        cx, cy = self.current * dt
-        o, a, b = at(x, y, t), at(x - cx, y - cy, t - dt), at(x + cx, y + cy, t + dt)
-        by_x = (at(x + e, y, t) - at(x - e, y, t)) / (2.0 * e)
-        by_y = (at(x, y + e, t) - at(x, y - e, t)) / (2.0 * e)
+        passes through the wave (task 0866f); where the water itself runs past the scene (``fn.flow``, m/s: a vessel that
+        sails on the spot, task 0840c) with that too. ``wide``: averaged over so many metres, as ``soften`` does by the wave's k."""
+        cx, cy = (self.current + getattr(fn, "flow", 0.0)) * dt
+        places = [(x, y, t), (x - cx, y - cy, t - dt), (x + cx, y + cy, t + dt), (x + e, y, t), (x - e, y, t), (x, y + e, t),
+                  (x, y - e, t)]
+        if getattr(fn, "many", False):                    # all in one go: ``t`` an array too
+            o, a, b, xp, xm, yp, ym = np.moveaxis(np.reshape(fn(
+                np.concatenate([p[0] for p in places]), np.concatenate([p[1] for p in places]),
+                np.repeat([p[2] for p in places], len(x))), (4, 7, len(x))), 1, 0)
+        else:
+            o, a, b, xp, xm, yp, ym = (np.array([np.broadcast_to(np.asarray(v, float), x.shape) for v in fn(*p)])
+                                       for p in places)
+        by_x, by_y = (xp - xm) / (2.0 * e), (yp - ym) / (2.0 * e)
         by_t = (b - a) / (2.0 * dt)
         k = np.maximum(o[3], 0.0)
         f = 1.0 if wide is None else np.exp(-(wide * wide).sum(-1) * k * k / 48.0)

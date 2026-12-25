@@ -202,7 +202,7 @@ tour set "Wheels on any surface" (2 stops, 0 clashes), PC check `motion.vehicle_
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – waits: 0847b, 0847c, 0846b · **Area:** new `core/vehicle_combos.py`, `blender/vehicle_combos.py`
 
-1. **Trailer:** coupled with a click, comes along by itself, its hoses follow. Reversing that folds too far says so.
+1. **Trailer:** moved to **0884c** (25 Dec), with steering axles.
 2. **Tracked:** moved to **0868a** (23 Dec).
 3. **The crane drives in:** drive, stop, legs out, boom up, as one ready animation made of ordinary steps that can be changed.
 4. The forklift when 0836f1 has one.

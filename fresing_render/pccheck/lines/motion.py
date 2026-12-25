@@ -284,6 +284,41 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
+@line("motion.platform", "A platform on six cylinders, kept still at sea", "0.2.671",
+      what="A gangway platform is set up from two clicks: its six cylinders are found and follow its sliders; in a rough sea it "
+           "stays in its place while the ship moves, every ball stays in its socket, and a stroke that is too short is said "
+           "with its time. A table on three cylinders beside it (one telescopic)", order=586)
+def motion_platform(ctx):
+    import time
+
+    from ...blender import animation, cylinders, joints, platforms
+    from ..checks import PLATFORMS
+    scene = ctx.fresh(PLATFORMS)
+    t0 = time.time()
+    a = platforms.set_up_test(scene)
+    ctx.metric("find and set up two platforms", time.time() - t0, "s")
+    gang, table = list(platforms.platforms(scene))
+    _check([len(platforms.cylinders_of(scene, i)) for i in (gang, table)] == [6, 3], "not six and three cylinders found")
+    table.tilt_x = 1.4                                    # further than any cylinder reaches: it stops by itself
+    _update()
+    said = platforms.state_words(scene, table)[0]
+    _check(said.startswith("Stops here") and platforms.margin(scene, table)[0] > -1e-4, f"the slider did not stop: {said}")
+    platforms.back_to_start(scene, table)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = platforms.test_check(scene)
+    _check(got["ball"] < 0.01, f"a ball is {got['ball']:.3f} mm out of its socket")
+    _check(got["still"] < 0.05, f"the platform moves {got['still']:.3f} mm while it is kept still")
+    _check(got["ship"] > 100, f"the ship moved only {got['ship']:.0f} mm")
+    c = platforms.cylinders_of(scene, gang)[0]
+    name = c.name
+    c.full_stroke = c.full_stroke * 0.55
+    animation.bake(scene, a)
+    lines = platforms.film_words(platforms.platforms(scene)[0])[0]
+    _check(len(lines) == 1 and f"'{name}' runs out of stroke at" in lines[0], f"a stroke too short is not said: {lines}")
+    return (f"ship {got['ship']:.0f} mm, platform {got['still']:.4f} mm, balls to {got['ball']:.4f} mm; {lines[0]}")
+
+
 @line("joints.closed_ring", "Closed rings: the app works out what follows", "0.2.665",
       what="A scissor lift pushed by a lever and a rod: the lever moves arms and platform, and out of reach is said in mm. "
            "A helicopter's swashplate: the rotor turns while the plate tilts, built and read between the frames too",
@@ -1651,6 +1686,41 @@ def motion_vehicles(ctx):
     return "; ".join(notes)
 
 
+@line("motion.made_chains", "Made tracks and digging chains, a boom that gets longer", "0.2.675",
+      what="Task 0868b: a concept machine with plain blocks and discs gets two tracks in place of its blocks, a rubber track "
+           "round two discs and two digging chains; built, they run, the boom tilts and slides 1 m out and its chain gets "
+           "more links; every link is where the formula says at three frames; the time of a picture", order=715)
+def motion_made_chains(ctx):
+    from ...blender import animation, chain_make, joints, ops_tracks, tracks
+    from ...blender.tour_sets import made_chains
+    from ..checks import CHAINS
+    scene = ctx.fresh(CHAINS)
+    s = scene.fresing
+    t0 = time.time()
+    chain_make.set_up_test_model(scene)
+    ctx.metric("make 3 tracks and 2 digging chains", time.time() - t0, "s")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = chain_make.TEST_ANIMATION, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    for name in chain_make.TEST_MADE:
+        a, b = ops_tracks.add_motor_step(scene, tracks.find(scene, name))
+        b.start, b.duration = 0.0, 2.0
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.use_from, b.to_dist = "JOINT", chain_make.TEST_LENGTH, 0.0, 2.0, True, 1.0
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    made_chains._check_made(scene, ("Track left", "Track right", "Spare track", "Arm chain"))
+    said = made_chains._check_made(scene, ("Boom chain",), longer=True)
+    t0 = time.time()
+    frames = range(1, scene.frame_end + 1)
+    for f in frames:
+        scene.frame_set(f)
+    ctx.metric("a picture's work with 5 made chains", (time.time() - t0) / len(frames) * 1000.0, "ms")
+    animation.clear_keys(scene)
+    joints.set_value(joints.find(scene, chain_make.TEST_LENGTH), 0.0)
+    return said
+
+
 @line("motion.track_drive", "A belt that follows a motor", "0.2.374",
       what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
            "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
@@ -2978,3 +3048,81 @@ def motion_drive_live(ctx):
     item.take = 1
     _check(item.data == first, "picking Take 1 again did not bring it back")
     return f"{words}; {off * 1000.0:.0f} mm beside the drive at most, {ms:.2f} ms a tick"
+
+
+SOIL = os.path.join(DATA, "test_soil.step")
+
+
+@line("motion.soil", "Live ground: a trencher and an excavator dig, by hand and in a film, nothing of it saved", "0.2.676", (F,),
+      what="The invented trencher and excavator: a bed of wet sand made itself under them; the share dragged down and along "
+           "digs (with the time a drag step takes); the film is worked out ahead, jumps to any picture and shows there what "
+           "playing shows; no soil is lost; the saved project stays small and gives the same ground when it is opened "
+           "again; rendered small (processor, draft): judge the trench and its heaps", order=932)
+def motion_soil(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import animation, cameras, joints, live_made, render, soil, soil_example
+    from mathutils import Matrix, Vector
+    scene = ctx.fresh(SOIL, quality="draft")
+    soil_example.add_joints(scene)
+    soil_example.add_parts(scene)
+    scene.fresing.soil.kind = "WET"
+    soil.refresh(scene)
+    steps = []
+    for k in range(1, 31):
+        joints.set_value(scene.fresing.joints["Share"], soil_example.DOWN * min(k, 10) / 10)
+        joints.set_value(scene.fresing.joints["Trencher"], 0.1 * max(k - 10, 0))
+        _update()
+        t0 = time.perf_counter()
+        with live_made.updating():
+            soil.sync(scene, soil.BUDGET)
+        steps.append(1000.0 * (time.perf_counter() - t0))
+    ctx.metric("soil.drag_step", float(np.median(steps)), "ms")
+    got = soil_example.result(scene)
+    _check(0.5 < got["deep"] < 1.0, f"dug by hand the trench is {got['deep']:.2f} m deep, not about 0.8 m")
+    joints.set_value(scene.fresing.joints["Share"], 0.0)
+    joints.set_value(scene.fresing.joints["Trencher"], 0.0)
+    a = soil_example.add_animation(scene, 4.0)
+    said = animation.bake(scene, a)["warnings"]
+    _check(not said, "Build says: " + "; ".join(said))
+    t0 = time.perf_counter()
+    soil.prepare(scene)
+    n = soil.run_of(scene).pictures()
+    ctx.metric("soil.picture", 1000.0 * (time.perf_counter() - t0) / max(n, 1), "ms")
+
+    def ground():
+        return {q: np.stack(t[:2]).copy() for q, t in soil.run_of(scene).sim.f.tiles.items()}
+
+    def same(p, q):
+        return p.keys() == q.keys() and all(np.array_equal(p[k], q[k]) for k in p)
+    first = scene.frame_start
+    scene.frame_set(first + 70)
+    want = ground()
+    for f in (first + 5, first + 95, *range(first + 60, first + 71)):
+        scene.frame_set(f)
+    _check(same(ground(), want), "after jumping about, a picture shows another ground than before")
+    scene.frame_set(scene.frame_end)
+    got = soil_example.result(scene)
+    _check(got["lost"] < 1e-4, f"{got['lost']:.4f} m3 of soil was lost")
+    _check(got["deep"] > 0.5 and got["high"] > 0.1, f"the trench is {got['deep']:.2f} m deep, its heaps {got['high']:.2f} m high")
+    look, eye = Vector((3.4, 1.2, -0.1)), Vector((9.5, -6.0, 5.0))
+    cam = cameras.add_camera(scene, "FRONT", 35.0, "PC check live ground")
+    cam.matrix_world = Matrix.LocRotScale(eye, (look - eye).to_track_quat("-Z", "Y"), None)
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "soil.png")
+    render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "soil", "The trencher at the end of its trench (processor, draft)", model_check=False)
+    path = os.path.join(ctx.work, "live ground.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    size = os.path.getsize(path) / 1e6
+    ctx.metric("soil.file", size, "MB")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    soil.prepare(scene)
+    scene.frame_set(first + 70)
+    _check(same(ground(), want), "opened again, the project shows another ground")
+    return (f"trench {got['deep']:.2f} m deep, {got['out']:.1f} m3 dug, none lost; a drag step {np.median(steps):.0f} ms; "
+            f"{n} pictures worked out, the same after jumps and after opening again; project {size:.1f} MB")

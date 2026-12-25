@@ -8,6 +8,8 @@ item for the pytest groups (``tools/ci_groups.py``). The checks are the same as 
 0 rows, the clash model exactly its own pair at ``tour.CLASH_DEPTH``, at least 15 animations in all.
 """
 
+import glob
+import os
 import time
 
 import pytest
@@ -39,6 +41,13 @@ def partly(monkeypatch, scene, name: str) -> None:
     monkeypatch.setattr(clash, "_jumps", lambda _sc, objs: {float(a): np.ones(len(objs), dtype=bool) for a, _b in parts[1:]})
 
 
+PARTS = 8                   # this file and test_tour_clash_2.py … _8.py: a set in each, in turn
+
+
+def sets_of(part: int) -> list:
+    return list(tour.SETS)[part::PARTS]
+
+
 @pytest.fixture(scope="module", autouse=True)
 def addon():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -48,8 +57,7 @@ def addon():
     fresing_render.unregister()
 
 
-@pytest.mark.parametrize("sid", list(tour.SETS))
-def test_tour_set_has_no_clash(sid, tmp_path, monkeypatch):
+def check_set(sid, tmp_path):
     t0 = time.perf_counter()
     folder = str(tmp_path / "tour")
     out = tour.build_all(folder, "9.9.9", only=(sid,))
@@ -59,7 +67,7 @@ def test_tour_set_has_no_clash(sid, tmp_path, monkeypatch):
     found, n = {}, 0
     for a in list(sc.fresing.animations):
         animation.bake(sc, a)
-        with monkeypatch.context() as m:
+        with pytest.MonkeyPatch.context() as m:
             if a.name in PARTLY:
                 partly(m, sc, a.name)
             rows = clash.check(sc, store=False).rows
@@ -70,6 +78,9 @@ def test_tour_set_has_no_clash(sid, tmp_path, monkeypatch):
         elif rows:
             found[f"{sid} / {a.name}"] = [core.row_text(r) for r in rows[:5]]
     CHECKED[sid] = n
+    baked = {a.name for a in sc.fresing.animations}
+    wanted = {st.animation for st in tour.STOPS if st.set == sid and st.animation}
+    assert wanted <= baked, (sid, sorted(wanted - baked))     # (every animation a stop shows was checked)
     assert not found, found
     clock = time.perf_counter() - t0
     # task 0745b: the clock on the yardstick – a slower processor no longer counts against the box (the set's work
@@ -79,12 +90,28 @@ def test_tour_set_has_no_clash(sid, tmp_path, monkeypatch):
     assert took < SET_SECONDS, f"{sid}: {took:.0f} s on the yardstick ({clock:.0f} s clock)"
 
 
-def test_every_set_was_checked(request):
-    """(Runs after the sets above, in this file's order.) No set was left out, and as many animations as before.
+def check_counted(request):
+    """(Runs after the sets above, in this file's order.) No set of this file was left out.
 
-    Task 0583a: CI may cut this file into pieces (tools/ci_shard.py); then each piece checks the sets it ran itself."""
+    Task 0583a: CI may cut a file into pieces (tools/ci_shard.py); then each piece checks the sets it ran itself."""
     ran = {it.callspec.params["sid"] for it in request.session.items
-           if getattr(it, "originalname", "") == "test_tour_set_has_no_clash" and hasattr(it, "callspec")}
-    assert set(CHECKED) == ran, sorted(ran - set(CHECKED))
-    if ran == set(tour.SETS):
-        assert sum(CHECKED.values()) >= 15
+           if it.module is request.module and getattr(it, "originalname", "") == "test_tour_set_has_no_clash"
+           and hasattr(it, "callspec")}
+    assert ran <= set(CHECKED), sorted(ran - set(CHECKED))
+
+
+def test_the_pieces_take_every_set_and_there_are_15_animations():
+    """Task 0877a: the sets are spread over PARTS files; together they are every set and at least 15 animations."""
+    assert sorted(k for i in range(PARTS) for k in sets_of(i)) == sorted(tour.SETS)
+    files = glob.glob(os.path.join(os.path.dirname(__file__), "test_tour_clash*.py"))
+    assert len(files) == PARTS, sorted(files)
+    assert len({(st.set, st.animation) for st in tour.STOPS if st.animation}) >= 15
+
+
+@pytest.mark.parametrize("sid", sets_of(0))
+def test_tour_set_has_no_clash(sid, tmp_path):
+    check_set(sid, tmp_path)
+
+
+def test_every_set_was_checked(request):
+    check_counted(request)

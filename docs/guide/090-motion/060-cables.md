@@ -450,7 +450,7 @@ type the data sheet's MBR when the cable may bend tighter than 10 × Ø.
   length; pay out more or set the touch-down again.
 - **"has … m more cable than the water is deep"**: it would pile up on the seabed under the horn (drawn with its
   length: the cable laid earlier stays straight, the extra lies in one bight next to the touch-down).
-- **"is … m too short to reach its end on the seabed"**: drawn straight.
+- **"is … m too short to reach its end on the seabed"**: drawn straight (said from 1 cm short).
 
 **Things on the cable** (a CPS set, a bend restrictor, a pull head). Select their parts or their assembly in the 3D
 view and press **Put selected on the cable**: they ride along with the cable over the rollers, over the horn and
@@ -599,7 +599,8 @@ quadrant (aft, across, up).
 
 **The vessel goes on by itself.** While the quadrant goes down the app moves the vessel on just as far as it takes to keep
 the cable's pull at the seabed as it was: nothing piles up, nothing is pulled straight. **Vessel goes on** shows how far.
-Untick **Vessel goes on by itself** to do it with your own step on the cable's speed.
+Untick **Vessel goes on by itself** to do it with your own step on the cable's speed. When the cable's **Vessel speed** comes from Weather & time and the
+vessel sails, the seabed moves with the clock and the app has nothing to add: the tick is grey and says **Weather & time**.
 
 Good to know:
 
