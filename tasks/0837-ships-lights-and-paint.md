@@ -70,7 +70,9 @@ Queued with `--as-merged`: the check names 26 rows, all this task's own changes 
 | **c1** | The frame for all, with **crew transfer vessels** and **small work boats / RIBs** | 4 + 3 | Opus · High | **now** |
 | **c2** | **Harbour tugs, multicats, pilot boats** | 4 + 3 + 2 | Opus · High | c1 on `main` |
 | **c3** | **Platform supply vessels, coasters** | 3 + 3 | Opus · High | c1 on `main` |
-| **c4** | **Flat barges, jack-ups**, and a car carrier for the distance | 3 + 2 + 1 | Opus · High | c1 on `main` |
+| **c4** | **Flat barges, jack-ups** (the car carrier went to 0890b on 25 Dec: a full ship, not only for the distance) | 3 + 2 | Opus · High | c1 on `main` |
+
+**Depth (owner, 25 Dec):** the rule in `tasks/0885-simple-and-detailed-vehicles.md` holds for boats and ships too, with the grey picture on every page. **Big ships are 0890.**
 
 **Rules for every part**
 1. From real ones, the way of `tasks/0826/FROM-PICTURES.md`: a general arrangement drawing first, the scale from one known size, checked on a second one. Several real ships of a class, ours a mix that nobody can name. No name, badge, line's colours or reference picture in the repository.

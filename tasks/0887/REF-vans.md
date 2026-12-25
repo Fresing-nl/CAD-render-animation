@@ -88,23 +88,29 @@ Both are sold closed or glazed; the closed door shows the same field as a presse
 
 ## Glass for c, d and i
 
-**ID. Buzz (electric): measured**, more roughly than the two above: one side and one top view on its [size sheet][buzz], small pictures. Along the van ±60, up ±30, sideways ±25, slope ±3° [M].
+**Transporter 6.1 and ID. Buzz: measured**, more roughly than the two above, straight from their size sheets ([Transporter][t6sheet]: front, side, top; [ID. Buzz][buzz]: side, top) [M]. Transporter: sideways ±15, along and up ±40. ID. Buzz: sideways ±25, along ±60, up ±30. Slopes ±3°.
 
-| What | ID. Buzz |
-| --- | --- |
-| Width, lower corners / upper corners | **1,728 / 1,418** (z 1,235 / 1,780) |
-| Middle, top / foot as seen: x, z | 400, 1,795 / −330, 1,255 |
-| Corner, top / foot: x, z | 535, 1,780 / −195, 1,235 |
-| Slope from level, middle and pillar | **about 36°** |
-| Bend seen from above, corner behind middle | 135 at both edges |
-| Between screen and front door | a **large fixed three-sided window** in the pillar, dark corners at x −46, z 1,249 · 474, 1,265 · 782, 1,777; clear part −20, 1,295 · 386, 1,295 · 599, 1,681 |
-| Front door window, black band | x 494 – 1,433 at the foot, from 790 at the top; z 1,295 – 1,783 |
+| What | Transporter 6.1 | ID. Buzz |
+| --- | --- | --- |
+| Width, lower / upper corners | **1,600 / 1,360** | **1,728 / 1,418** |
+| Middle, top: x, z | 570, 1,855 | 400, 1,795 |
+| Middle, foot as seen: x, z | −210, 1,295 | −330, 1,255 |
+| Corner, top: x, z | 640, 1,825 | 535, 1,780 |
+| Corner, foot: x, z | 0, 1,290 | −195, 1,235 |
+| Rise of the top edge | about 35 | about 15 |
+| Slope from level, middle / pillar | **37° / 40°** | **36° / 36°** |
+| Corner behind middle, top / foot | 70 / 210 | 135 / 135 |
+| Check | bend counted in, the pane comes out 1,667 wide and 960 high; **sold as 1,670 × 967** | no pane size found |
+
+**Front door window** (x, z):
+
+- **Transporter 6.1,** opening clockwise from the upper rear corner: 1,271, 1,810 · 801, 1,805 · 383, 1,490 · 222, 1,335 · 100, 1,205 (tip) · 1,207, 1,250. In front of x about 370 one black triangle that carries the mirror, no small fixed window. Door gaps: x 218 and 1,349.
+- **ID. Buzz,** black band: x 494 – 1,433 at the foot, from 790 at the top, z 1,295 – 1,783. In front of it a **large fixed three-sided window** in the pillar: dark corners −46, 1,249 · 474, 1,265 · 782, 1,777; clear part −20, 1,295 · 386, 1,295 · 599, 1,681.
 
 **The others are not measured.** No straight picture of them could be opened. Panes as sold (trade offers, S) set the size; shape and slope: c, d and i measure on photos.
 
 | Van | Pane, width × height | Start values (E) |
 | --- | --- | --- |
-| Transporter 6.1 | **1,670 × 967** ([offer](https://www.ebay.de/itm/235353792771)) | slope about 40°; long, slim corner window in the front door |
 | Crafter first shape | **1,792 × 1,008** ([offer](https://www.pkwteile.de/ersatzteil/windschutzscheibe/vw/crafter-30-35-bus-2e)); the same as the Mercedes Sprinter of those years, its sister | slope about 45°; belt line drops in a step at the front |
 | Fiat Ducato from 2014 | 1,745 × 1,010 ([offer](https://www.ebay.de/itm/235353812689)) | large corner window |
 | LT 1975 | not found | nearly upright, 60 – 70°, little bend, thick rubber |
@@ -159,35 +165,39 @@ Width **2,040** (twin wheels 2,069), with mirrors 2,427, at the rear 1,832 insid
 
 One roof only. Width **1,855**, mirrors 2,100. Rear opening 1,234 × 1,122 (doors) or × 1,130 (one flap); inside 1,614 wide, 1,230 between the arches, 1,259 high. Turning circle 11.4 / 12.1 m. The people Caddy: same body with windows, height 1,798, sill 562. **Beside it:** Renault Kangoo, Citroën Berlingo and sisters: the same two lengths (E).
 
-## Type 2 medium: Transporter 6.1 (2019 – 2024) [O: [2021][t61a], [2023][t61b]]
+## Type 2 medium: Transporter 6.1 (2019 – 2024) [O: [sheet][t6sheet], [flyer][t6fl], [2023][t61b]]
 
-| | Short | Long |
-| --- | --- | --- |
-| Length / wheelbase | **4,904** / 3,000 | **5,304** / 3,400 |
-| Overhangs | 908 / 993 | 908 / 993 |
-| Low roof | 1,990 | 1,990 |
-| Medium roof, 2,176 [W] | yes (E) | yes |
-| High roof, 2,476 [W] | – | yes |
+| | Short, low roof | Long, low roof | Long, high roof |
+| --- | --- | --- | --- |
+| Length / wheelbase | **4,904** / 3,000 | **5,304** / 3,400 | 5,304 / 3,400 |
+| Height | 1,990 | 1,990 | **2,477** |
+| Room inside: height, floor length | 1,410, 2,324 | 1,410, 2,724 | 1,940, 2,724 |
+| Volume | 5.8 m³ | 6.7 m³ | 9.3 m³ |
+| Sliding door | 1,017 × 1,282 | same | same, or 1,017 × **1,734** |
+| Rear | flap 1,473 × 1,299, or two doors | same | two doors 1,473 × 1,694 |
+| Turning circle | 11.9 m | 13.2 m | 13.2 m |
 
-Both raised roofs are the 5th shape's numbers (2003 – 2015), the same body shell; the 6.1's own sheet gives one roof only. Width **1,904**, mirrors 2,297. Load floor, long: 2,724; 1,700 wide, 1,244 between the arches, 1,410 high. Sliding door 1,017 × 1,282; rear flap 1,473 × 1,299 or two doors. Roof load 100 kg. Tyres 205/65 R16, 215/60 R17 or 235/55 R17.
+**Three vans, no short one with a high roof.** The 5th shape and the 6 had a roof in between, 2,176 [W]; the 6.1's sheet does not. Overhangs 906 / 998. Width **1,904**, mirrors 2,297. Sill 568, under the van 201. Inside 1,700 wide, 1,244 between the arches. Roof load 100 kg. Tyres 215/65 R16, 205/65 R16 or 235/55 R17.
 
-| Flat bed, wheelbase 3,400 [O] | Single cab | Double cab |
-| --- | --- | --- |
-| Length × width × height | 5,500 × 1,994 × 1,948 | 5,500 × 1,994 × 1,960 |
-| Rear overhang | 1,189 | 1,189 |
-| Bed, length × width, sides | **2,939** × 1,940, 392 | **2,169** × 1,940, 392 |
-| Bed height above road / seats | 904 / 3 | 904 / 6 |
+| Flat bed [O] | Single, short | Single, long | Double cab, long |
+| --- | --- | --- | --- |
+| Length / wheelbase | 5,100 / 3,000 | 5,500 / 3,400 | 5,500 / 3,400 |
+| Width × height | 1,994 × 1,948 (height taken from the long one) | 1,994 × 1,948 | 1,994 × 1,960 |
+| Bed, length × width, sides | **2,539** × 1,940, 392 | **2,939** × 1,940, 392 | **2,169** × 1,940, 392 |
+| Rear overhang / bed above road | 1,189 / 904 | 1,189 / 904 | 1,189 / 904 |
+
+Also sold as a **low** flat bed with single cab, bed nearer to the road [O, no number]. Seats 3 or 6.
 
 **The newest Transporter (since 2024)** is another van: built by Ford, sister of the Transit Custom.
 
 | | 6.1 | Newest | Source |
 | --- | --- | --- | --- |
-| Length, short / long | 4,904 / 5,304 | **5,050 / 5,450** | W |
+| Length, short / long | 4,904 / 5,304 | **5,050 / 5,450** | [O][ntp] |
 | Wheelbase | 3,000 / 3,400 | **3,100 / 3,500** | W |
-| Width, with mirrors | 1,904, 2,297 | **2,032**, 2,275 | W |
+| Width, with mirrors | 1,904, 2,297 | **2,032**, 2,275 | [O][ntp] |
 | Low roof | 1,990 | 1,966 – 2,000 | [S][adac7] |
-| High roof, only long | 2,476 | about 2,480; one source says 1,983 | [S][ae7], doubtful |
-| Load floor | 2,724 long | 2,602 / 3,002 | S |
+| High roof, only long | 2,477 | about 2,480; one source says 1,983 | [S][ae7], doubtful |
+| Load floor | 2,724 long | 2,602 / 3,002; VW UK says up to 3,022 | S, [O][ntp] |
 | Between the arches | 1,244 | 1,392 | S |
 
 Seen from outside: 128 wider, shorter and flatter bonnet, lower load floor, front of its own. **Its own front and flanks, but the 6.1's frame sizes with other numbers:** a second face of type 2, not a type.
@@ -207,12 +217,12 @@ Width **1,993**, with mirrors about 2,426. Rear overhang from the lengths: short
 
 | | Normal | Long |
 | --- | --- | --- |
-| Length / wheelbase | **4,712** / 2,989 | **4,962** / 3,238 [W] |
+| Length / wheelbase | **4,712** / 2,989 | **4,962** / 3,239 [O] |
 | Overhangs | 820 / 903 | 820 / 904 (worked out) |
 | Height | 1,927 – 1,951 | 1,924 – 1,951 |
 | Turning circle | 11.1 – 12.5 m | 11.8 – 13.4 m |
 
-One roof. Width **1,985**, mirrors 2,212. Under the van 158, sill 632. Sliding door 757 × 1,162, rear flap 1,275 × 1,096. Cargo: 3.9 m³, two pallets, 2 or 3 seats [S]; wheels 18 – 21 inch. **Whether the closed van is sold in the long length could not be read at VW;** his taste wants both, so both are made.
+One roof. Width **1,985**, mirrors 2,212. Under the van 158, sill 632. Sliding door 757 × 1,162, rear flap 1,275 × 1,096. **Cargo** [O: [VW UK][bzc]]: 3.9 m³, room 2,208 × 1,732 × 1,279, 1,230 between the arches, sill 623; two pallets, 2 or 3 seats [S]; wheels 18 – 21 inch. **VW UK lists the closed van only in the normal length;** the long one is on the sheets as a people carrier. His taste names both: make both, but let Random take the long closed one seldom.
 
 ## Type 6 old: LT, first shape (1975 – 1995) [W, S]
 
@@ -247,7 +257,7 @@ i's years are right: 1967 and 1979. In Brazil the second went on for decades. **
 | Multivan 6.1 | 2019 – 2021 (E) | 4,904 | 2 |
 | **Multivan of today** | since 2021 | **4,973 / 5,173** × 1,941 × 1,887 – 1,907, wheelbase 3,124 [W] | **none:** a large car, long low bonnet. Leave to 0836e3 |
 | California (to 2024) | since 2003 | 4,904, about 1,990; roof lifts at the front | 2 |
-| California of today | since 2024 (E) | long Multivan of today | none, as above |
+| California of today | since 2024 (E) | 5,173 × 1,941 × 1,962, wheelbase 3,124 [O: [VW UK][cal]] | none, as above |
 | Grand California 600 | since 2019 | 5,986 × 2,040 × **2,970**, wheelbase 3,640 [S: [sizes][gc]] | 3, with a roof of its own, a bed across under it |
 | Grand California 680 | since 2019 | 6,836 × 2,040 × 2,839 – 2,967, wheelbase 4,490 [S] | 3, extra high roof |
 | Crafter minibus | since 2016 | by converters on 6,836 and 7,391 | 3, with windows |
@@ -255,7 +265,7 @@ i's years are right: 1967 and 1979. In Brazil the second went on for decades. **
 
 ## The Crafter as chassis and flat bed (for e)
 
-| Flat bed, 3.5 t [O: [single][ek]; double S: [sheet][dk]] | Length | Wheelbase | Rear overhang | Cab height | Bed inside |
+| Flat bed, 3.5 t [O: [single][ek]; [double][dk]] | Length | Wheelbase | Rear overhang | Cab height | Bed inside |
 | --- | --- | --- | --- | --- | --- |
 | Single, medium | 6,204 | 3,640 | 1,564 | 2,312 | **3,500** × 2,040 |
 | Single, long | 7,004 | 4,490 | 1,514 | 2,305 | **4,300** × 2,040 |
@@ -263,17 +273,25 @@ i's years are right: 1967 and 1979. In Brazil the second went on for decades. **
 | Double, medium | 6,204 | 3,640 | 1,564 | 2,330 | **2,700** × 2,040 |
 | Double, long | 7,004 | 4,490 | 1,514 | 2,321 | **3,500** × 2,040 |
 
-**The double cab costs 800 of bed.** Sides 400 high, bed 2,098 wide outside, its floor at 1,000 – 1,005; with twin wheels 1,035 – 1,050. Bare chassis with double cab, medium: 5,996 long, 2,033 wide, 2,312 high (S). Top of the frame: about 700 (E), no source found.
+**The double cab costs 800 of bed.** Sides 400 high, bed 2,098 wide outside, its floor at 1,000 – 1,005; with twin wheels 1,035 – 1,050.
+
+| Bare chassis [O: [single][cfe], [double][cfd]] | Length, 3.5 t / 5 t | Wheelbase | Rear overhang, 3.5 t / 5 t | Cab height, single / double, 3.5 t |
+| --- | --- | --- | --- | --- |
+| Medium | 5,996 / 5,968 | 3,640 | 1,356 / 1,328 | 2,312 / 2,330 |
+| Long | 6,846 / 6,818 | 4,490 | 1,356 / 1,328 | 2,305 / 2,321 |
+| Long + overhang, single cab, 5 t | 7,211 | 4,490 | 1,721 | 2,319 |
+
+Cab width 2,033 single, 2,037 double. **Wide bodies need mirrors on long arms: 2,657 over the mirrors** instead of 2,427. Top of the frame: about 700 (E), no source found.
 
 ## The steps for a's table
 
 | Type | Lengths (wheelbase) | Roofs |
 | --- | --- | --- |
 | 1 small | 4,500 (2,755) · 4,853 (2,970) | 1,820 |
-| 2 medium | 4,904 (3,000) · 5,304 (3,400) | 1,990 · 2,176 · 2,476 only long |
+| 2 medium | 4,904 (3,000) · 5,304 (3,400) | 1,990 · 2,477 only long |
 | 3 large | 5,986 (3,640) · 6,836 (4,490) · 7,391 (4,490) | 2,355 only the first · 2,590 all · 2,798 not the first |
 | 4 older large | 5,245 (3,250) · 5,910 (3,665) · 6,940 (4,325) · 7,345 (4,325) | 2,435 first two · 2,715 all · 3,050 not the first |
-| 5 electric | 4,712 (2,989) · 4,962 (3,238) | 1,940 |
+| 5 electric | 4,712 (2,989) · 4,962 (3,239) | 1,940 |
 | 6 old | 4,840 (2,500) · 5,400 (2,950) · 6,560 (3,650, chassis) | 2,160 · 2,580 |
 | 7 classic | 4,280 or 4,505 by face (2,400) | 1,940 |
 
@@ -419,8 +437,9 @@ The second table is general knowledge, **not read at a source**: good for pictur
 - **Done:** all six points. Glass of the large and the small van went on `main` first.
 - **For a:** use "The steps for a's table"; not every length has every roof.
 - **For e:** a double cab costs 800 of bed; box, tipper and flat bed are most of what one sees.
-- **Weak spots:** Transporter 6.1's raised roofs and all of types 4, 6 and 7 come from an encyclopedia and searches, not from VW. The newest Transporter's high roof has two answers (2,480 and 1,983); 2,480 fits its load height. Bodies in section 3 are mostly estimates. The Dutch and German law sites could not be read.
-- **Glass still to measure:** Transporter 6.1, first Crafter, LT, both Bullis (c, d, i, on photos).
+- **Weak spots:** all of types 4, 6 and 7 come from an encyclopedia and searches, not from VW (VW's press site has a brochure of the first Crafter but refuses automatic reading). The newest Transporter's high roof has two answers (2,480 and 1,983); 2,480 fits its load height. Bodies in section 3 are mostly estimates. The Dutch and German law sites could not be read.
+- **For the owner / lead:** (1) VW UK sells the closed ID. Buzz only in the normal length. (2) The Multivan and California of today are cars, not vans: better with 0836e3. (3) Small electric delivery vehicles need a frame of their own: with 0836e2?
+- **Glass still to measure:** first Crafter, LT, both Bullis (d and i, on photos).
 - **Tests:** none, findings only. **Subagents:** none. **Model · effort:** as in the brief; right for the reading, the measuring of glass was heavier than Medium.
 
 [crafter]: https://groupcms-services-api.porsche-holding.com/dam/files/download/eb00d8d675182821774a2758e5e32657cf703224/70c9c3819e2036bacf98c0da172dcfd1/bd2db5cc-7448-4738-a20f-5d83f17c3d7f/abmessungen-vw-crafter-kastenwagen
@@ -428,8 +447,14 @@ The second table is general knowledge, **not read at a source**: good for pictur
 [dk]: https://www.volkswagen-nutzfahrzeuge.de/idhub/content/dam/onehub_nfz/importers/de/download/technische-zeichnungen/crafter/Crafter-Pritschenwagen-Doppelkabine.pdf
 [caddy]: https://groupcms-services-api.porsche-holding.com/dam/files/download/5ff4555ecf5d25dbdf457f447e61e9631470d08c/88407d41a6b39287e2feea43fc145da9/0dd3443e-5960-4c95-8e9a-f98a52b2ee44/abmessungen-vw-caddy.pdf
 [cargo]: https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/brochures/cv/62243%20VW%20MY24%20Brochure%20Update%20Caddy%20Cargo%202023_8%20AUG%20(1).pdf
-[t61a]: https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/editorials/offers-and-products/brochures-and-specifications/brochures/commercial-vehicles/2021/august/transporter-6-1-range-online-brochure.pdf
 [t61b]: https://www.vw.co.za/idhub/content/dam/onehub_pkw/importers/za/brochures/cv/cv-2023/63304_VW_MY24_Brochure_Updates_Transporter-2023-Crew-Bus-Panel-Van_28-SEP.pdf
+[t6sheet]: https://www.volkswagen-nutzfahrzeuge.de/idhub/content/dam/onehub_nfz/importers/de/download/technische-zeichnungen/transporter/Transporter-6-1-Kastenwagen-KaEcoProfi.pdf
+[t6fl]: https://www.volkswagen-nutzfahrzeuge.de/idhub/content/dam/onehub_nfz/importers/de/download/flyer/VWN_TR_VVK_Flyer_01_WEB.pdf
+[ntp]: https://www.volkswagen-vans.co.uk/en/new-vehicles/transporter-panel-van.html
+[cal]: https://www.volkswagen-vans.co.uk/en/new-vehicles/california.html
+[bzc]: https://www.volkswagen-vans.co.uk/en/electric-and-hybrid/electric-models/id-buzz-cargo/technical-specifications.html
+[cfe]: https://www.volkswagen-nutzfahrzeuge.de/idhub/content/dam/onehub_nfz/importers/de/download/technische-zeichnungen/crafter/Crafter-Fahrgestell-Einzelkabine.pdf
+[cfd]: https://www.volkswagen-nutzfahrzeuge.de/idhub/content/dam/onehub_nfz/importers/de/download/technische-zeichnungen/crafter/Crafter-Fahrgestell-Doppelkabine.pdf
 [buzz]: https://groupcms-services-api.porsche-holding.com/dam/files/download/b81b821546c9b017470b953118cb2523c4a1c651/a180caab8f1ecf2e1634a486d1fd3059/425d0b1c-1a9e-4f36-a2e0-f268ce89a9be/abmessungen-vw-id-buzz.pdf
 [adac7]: https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw-nutzfahrzeuge/transporter/t7/331087/
 [ae7]: https://www.autoexpress.co.uk/volkswagen/transporter
