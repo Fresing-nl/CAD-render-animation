@@ -35,6 +35,7 @@ TURN = 0.45                  # so much nearer to "up" another side must lie befo
 JUMP = 1.5                   # m in one picture (or the container's own size): it was put somewhere else, not driven
 STEPS = 40                   # rounds a picture at most
 NOTHING = 1e-9               # m3
+SKIN = 0.003                 # m: what is drawn ends so far inside the walls (two faces in one place flicker)
 
 
 @dataclass(frozen=True)
@@ -175,7 +176,7 @@ class Container:
         self.loose = self.kind.swell
         self.place = None                   # where it stands (4 x 4): of the shape's axes
         self._before = None                 # … and one picture ago
-        self._speed = np.zeros(3)
+        self._speed = None                  # m/s (None: not known yet)
         self.push = np.zeros(3)             # m/s2: its own, smoothed
         self._up = None                     # "up" seen from its grid, one picture ago
         self._angle = None
@@ -228,11 +229,10 @@ class Container:
             if np.linalg.norm(way) > max(JUMP, self.shape.size):
                 old = None
         if old is None or dt <= 0:
-            self._before, self._speed, self.push = M, np.zeros(3), np.zeros(3)
-            self._angle = self._angle if self._before is None else self._angle
+            self._before, self._speed, self.push = M, None, np.zeros(3)
             return
         v = way / dt
-        a = (v - self._speed) / dt
+        a = np.zeros(3) if self._speed is None else (v - self._speed) / dt      # (a film may begin at full speed)
         self._shake = min(float(np.linalg.norm(v)) / 3, 1.0) + min(float(np.linalg.norm(a)) / 2, 1.0)
         a = a * min(1.0, 8.0 / max(float(np.linalg.norm(a)), 1e-9))
         self._speed = v
@@ -440,7 +440,7 @@ class Container:
 
     def _flow(self, dt, dam):
         """One picture. ``dam(points)`` = the ground's height at world places, or None. Returns what goes out: a list of
-        (places, speeds, firm m3, width) in its own axes."""
+        (places, speeds, firm m3, width, which way) in its own axes."""
         out = []
         if self.place is None or dt <= 0:
             return out
@@ -450,7 +450,7 @@ class Container:
         self._up = u
         fell = self._look(u)
         if fell is not None:
-            out.append((fell[0], np.zeros((len(fell[1]), 3)), fell[1], self.shape.cell * 2))
+            out.append((fell[0], np.zeros((len(fell[1]), 3)), fell[1], self.shape.cell * 2, 0))
         V, kind = self.view, self.kind
         total = float(self.M.sum())
         if total <= NOTHING:
@@ -502,7 +502,8 @@ class Container:
                 p[:, V.a1] = V.y0 + (j + (0.5 if ax == 1 else 1)) * V.dy
                 p[:, V.ax] = V.sign * w[k, 2] / much
                 v[:, V.a0 if ax == 1 else V.a1] = w[k, 1] / much
-                out.append((p @ self.shape.B, v @ self.shape.B, much, V.dy if ax == 1 else V.dx))
+                out.append((p @ self.shape.B, v @ self.shape.B, much, V.dy if ax == 1 else V.dx,
+                            1 + 2 * (V.a0 if ax == 1 else V.a1) + (way > 0)))
         k = np.flatnonzero(fell > 0)
         if len(k):
             c = holes[0][k]
@@ -510,7 +511,7 @@ class Container:
             p[:, V.a0], p[:, V.a1] = V.x[c % V.nx], V.y[c // V.nx]
             p[:, V.ax] = V.sign * V.floor.reshape(-1)[c]
             v[:, V.ax] = -V.sign * holes[2][k]
-            out.append((p @ self.shape.B, v @ self.shape.B, fell[k], V.dx))
+            out.append((p @ self.shape.B, v @ self.shape.B, fell[k], V.dx, 7))
         return out
 
     def _uneven(self):
@@ -552,7 +553,7 @@ class Container:
         p[:, 0] = max(lo[0], hi[0])
         p[:, 1] = np.linspace(-0.35, 0.35, n) * (hi[1] - lo[1]) + (hi[1] + lo[1]) / 2
         p[:, 2] = lo[2] + (hi[2] - lo[2]) * (0.5 - np.sqrt(0.25 - np.linspace(-0.35, 0.35, n) ** 2)) + 0.03
-        return [(p @ S.B, np.tile((0.7, 0.0, 0.0), (n, 1)), np.full(n, much / n), (hi[1] - lo[1]) / n)]
+        return [(p @ S.B, np.tile((0.7, 0.0, 0.0), (n, 1)), np.full(n, much / n), (hi[1] - lo[1]) / n, 8)]
 
     def _ways(self, dam):
         """Where it can go out now: per side (axis, faces, way, how high the edge, how high the opening, share of the width,
@@ -656,15 +657,19 @@ class Container:
             m = W[s] & ~W[o]
             mid = (X if di else Y)[s]
             near = np.abs(at[s] - mid) < abs(step) * 1.02
-            free = inside[o] & ~near                                    # its floor goes on there: it runs out thin
-            A[o] = np.where(m & ~free, np.where(near, at[s], mid + step / 2), A[o])
-            zsum[o] += np.where(m, np.where(free, F[o], Z[s]), 0)
-            fsum[o] += np.where(m, F[s], 0)
+            free = inside[o] & ~near                                    # its floor goes on there: it runs out thin, a hair under …
+            rise = F[o] - F[s]
+            meet = free & (F[o] > Z[s]) & (rise > 1e-6)                 # … or up to where a sloping wall meets it
+            part = np.clip((Z[s] - F[s]) / np.where(meet, rise, 1), 0, 1)
+            wall = np.where(near, at[s] - math.copysign(SKIN, step), mid + step / 2)
+            A[o] = np.where(m & ~free, wall, np.where(m & meet, mid + part * step, A[o]))
+            zsum[o] += np.where(m, np.where(free & ~meet, F[o] - 0.004, Z[s]), 0)
+            fsum[o] += np.where(m, np.where(meet, Z[s], np.where(free, F[o] - 0.004, F[s])), 0)
             much[o] += m
             set_[o] |= m
         ghost = ~W & (much > 0)
         Z = np.where(ghost, zsum / np.maximum(much, 1), Z)
-        low = np.where(ghost, np.minimum(np.where(inside, F, np.inf), fsum / np.maximum(much, 1)), low)
+        low = np.where(ghost, fsum / np.maximum(much, 1), low)
         for dj in (1, -1):                                              # the corners: from the two beside them
             for di in (1, -1):
                 o = (slice(max(dj, 0), ny + min(dj, 0)), slice(max(di, 0), nx + min(di, 0)))
@@ -695,7 +700,7 @@ class Container:
             key, back = e[:, 0] * n + e[:, 1], e[:, 1] * n + e[:, 0]
             e = e[~np.isin(key, back)]
             under = p.copy()
-            under[:, V.ax] = V.sign * lo
+            under[:, V.ax] = V.sign * np.minimum(lo + SKIN, z)
             f = np.concatenate([f, f[:, ::-1] + n, np.stack([e[:, 1], e[:, 0], e[:, 0] + n, e[:, 1] + n], 1)])
             p, high = np.concatenate([p, under]), np.concatenate([high, np.zeros(n)])
         return p @ self.shape.B, f, high
@@ -942,13 +947,13 @@ class Frame:
     sources: list = field(default_factory=list)
 
 
-# a parcel in the air
-X, Y, Z, VX, VY, VZ, MUCH, WIDE, BORN, KIND, FROM, NOT, FALLS = range(13)
+# a parcel in the air (EXIT: which way it went out, so each has a stream of its own)
+X, Y, Z, VX, VY, VZ, MUCH, WIDE, BORN, KIND, FROM, NOT, FALLS, EXIT = range(14)
 
 
 @dataclass(frozen=True)
 class Stream:
-    """What runs out of one container or source and is in the air, from the edge down. Per picture it left in: ``at`` its middle,
+    """What runs out of one container (over one of its sides) or source and is in the air, from the edge down. Per picture it left in: ``at`` its middle,
     ``wide`` m along ``across``, ``thick`` m, ``speed`` m/s, ``much`` m3 (loose). A gap in ``born`` (s) = it stopped for a moment."""
     source: int              # the container's number, or -1 - the source's
     kind: Material
@@ -968,8 +973,12 @@ class World:
 
     def __init__(self, containers=(), sources=(), ground=None, floor=0.0, cell=0.1):
         self.containers, self.sources = list(containers), list(sources)
+        if len(self.containers) > 50:
+            raise ValueError("More than 50 containers in one go: make several worlds of them")
+        self._names = list(KINDS.values())  # (a material of the caller's own gets a number too)
+        for q in [c.first for c in self.containers] + [kind_of(s.kind) for s in self.sources]:
+            self._number(q)
         for s in self.sources:
-            kind_of(s.kind)
             if s.into is not None and not 0 <= s.into < len(self.containers):
                 raise ValueError(f"A source fills container {s.into}, but there are {len(self.containers)}")
         for c in self.containers:
@@ -981,7 +990,7 @@ class World:
         self.cell = min(soil.CELLS, key=lambda q: abs(q - cell))
         self.heaps: dict = {}
         self._new: dict = {}                # a heap before anything lies on it
-        self.air = np.zeros((0, 13))
+        self.air = np.zeros((0, 14))
         self.t = 0.0
         self.given = 0.0                    # firm m3 that were there at the start or came from outside
         self.away = 0.0                     # firm m3 that ran off or were sucked out
@@ -1068,8 +1077,8 @@ class World:
         lowest = None if self.ground is None and not self.heaps and not callable(self.floor) else self._dam
         new = []
         for n, c in enumerate(self.containers):
-            for p, v, much, wide in c._flow(dt, lowest):
-                new.append(self._parcels(c, n, p, v, much, wide, dt))
+            for p, v, much, wide, way in c._flow(dt, lowest):
+                new.append(self._parcels(c, n, p, v, much, wide, way, dt))
         new += self._pour(frame.sources, dt)
         if dt > 0:
             self._fly(new, dt)
@@ -1115,29 +1124,26 @@ class World:
         if c.place is None or c._before is None:
             return 0.0
         room = min(max(c.room() / (0.1 * max(c.shape.heaped, 1e-6) / c.loose), 0.0), 1.0)
-        V = c.view
         if any(len(q[1]) for q in c.shape.view().lids):
             go = any(o > 0.02 for o in c.gate)
         else:
             S = c.shape
             way = (c.place - c._before)[:3, :3] @ S.mouth_at + (c.place - c._before)[:3, 3]
             go = way @ (c.place[:3, :3] @ S.mouth) > 0.15 * float(np.linalg.norm(way)) + 1e-6
-        del V
         return 0.95 * room if go else 0.0
 
     # ---- in the air
-    def _parcels(self, c, n, p, v, much, wide, dt):
+    def _parcels(self, c, n, p, v, much, wide, way, dt):
         P, old = c.place, c._before if c._before is not None else c.place
-        a = np.zeros((len(much), 13))
+        a = np.zeros((len(much), 14))
         a[:, X:VX] = p @ P[:3, :3].T + P[:3, 3]
         go = p @ (P - old)[:3, :3].T + (P - old)[:3, 3]
         a[:, VX:MUCH] = v @ P[:3, :3].T + (go / dt if dt > 0 else 0)
         a[:, MUCH], a[:, WIDE], a[:, KIND], a[:, FROM] = much, wide, self._number(c.kind), n
-        a[:, NOT] = 1 << n % 50                                         # it does not fall back into the same one
+        a[:, NOT], a[:, EXIT] = 1 << n, way                             # it does not fall back into the same one
         return a
 
     def _number(self, kind):
-        self._names = getattr(self, "_names", list(KINDS.values()))
         if kind not in self._names:
             self._names.append(kind)
         return self._names.index(kind)
@@ -1177,7 +1183,7 @@ class World:
             if not np.isfinite(M).all():
                 continue
             m = max(1, min(9, round(s.width / 0.1)))
-            a = np.zeros((m, 13))
+            a = np.zeros((m, 14))
             y = (np.arange(m) + 0.5) / m - 0.5
             a[:, X:VX] = M[:3, 3] + np.outer(y * s.width, M[:3, 1])
             a[:, VX:MUCH] = M[:3, 0] * s.speed
@@ -1264,7 +1270,7 @@ class World:
         on = (i >= 0) & (j >= 0) & (i < V.nx) & (j < V.ny)
         i, j = np.where(on, i, 0), np.where(on, j, 0)
         on &= ~V.void[j, i]
-        mine = 1 << m % 50
+        mine = 1 << m
         live = ~gone & (air[:, NOT].astype(np.int64) & mine == 0) & on.any(0)
         if not live.any():
             return
@@ -1300,8 +1306,8 @@ class World:
         """What is in the air as ribbons: a list of ``Stream``."""
         out = []
         A = self.air
-        for src in np.unique(A[:, FROM]) if len(A) else ():
-            a = A[A[:, FROM] == src]
+        for src, way in np.unique(A[:, (FROM, EXIT)], axis=0) if len(A) else ():
+            a = A[(A[:, FROM] == src) & (A[:, EXIT] == way)]
             born, k = np.unique(a[:, BORN], return_inverse=True)
             k, n = k.reshape(-1), len(born)
             w = np.bincount(k, a[:, MUCH], n)
@@ -1323,7 +1329,7 @@ class World:
             much = w * kind.swell
             gap = np.diff(born, prepend=np.nan)
             step = np.nanmin(gap) if n > 1 else 0.04
-            thick = much / np.maximum(wide * speed * step, 1e-9)
+            thick = np.minimum(much / np.maximum(wide * speed * step, 1e-9), wide / 2)
             o = np.argsort(-born)
             out.append(Stream(int(src), kind, at[o], across[o], wide[o], thick[o], speed[o], much[o], born[o]))
         return out
@@ -1353,7 +1359,7 @@ class Film:
             return len(a) == len(b) and all((x is None) == (y is None) and (x is None or np.array_equal(x, y))
                                             for x, y in zip(a, b))
         return (mats(p.bodies, q.bodies) and mats(p.tools, q.tools) and p.gates == q.gates
-                and mats([s and s[0] if s is None else s[0] for s in p.sources], [None if s is None else s[0] for s in q.sources])
+                and mats([s and s[0] for s in p.sources], [s and s[0] for s in q.sources])
                 and [s and s[1] for s in p.sources] == [s and s[1] for s in q.sources])
 
     def change(self, path):

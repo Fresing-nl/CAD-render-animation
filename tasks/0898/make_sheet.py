@@ -46,7 +46,8 @@ def ground(x, y):
 BED = dict(length=5.4, width=2.3, height=1.15, front=1.45, name="The bed")
 STAND = (7.0, 0.0, 1.35)
 DIG = [(0, (0.0, 0, 1.6, 20)), (12, (0.0, 0, -0.38, 12)), (48, (3.0, 0, -0.52, -20)), (62, (3.4, 0, 0.5, -70)), (80, (4.0, 0, 3.9, -82)),
-       (98, (9.2, 0, 4.3, -82)), (118, (9.4, 0, 4.6, 65)), (128, (9.4, 0, 4.6, 65)), (150, (0.0, 0, 1.6, 20))]
+       (98, (8.7, 0, 4.3, -82)), (130, (9.0, 0, 4.4, 65)), (146, (9.0, 0, 4.4, 65)), (170, (0.0, 0, 1.6, 20))]
+PASS = 170
 
 
 def job(kind="Wet sand"):
@@ -60,8 +61,8 @@ def job(kind="Wet sand"):
     path = []
     for n in range(5):
         y = (0.0, 1.2, -1.2, 0.5, -0.6)[n]
-        for k in range(150):
-            f = min(max((k - 62) / 30, 0), 1) * (1 - min(max((k - 128) / 20, 0), 1))    # over the truck: to its middle
+        for k in range(PASS):
+            f = min(max((k - 62) / 30, 0), 1) * (1 - min(max((k - 148) / 20, 0), 1))    # over the truck: to its middle
             M = way(DIG, k)
             M[1, 3] = y * (1 - f)
             M[0, 3] += (0.9, -1.0, 0.2, -0.4, 0.5)[n] * f
@@ -141,17 +142,23 @@ def beds():
     return dict(world=w, parts=[(v, t, m, "steel") for m in M], eye=(6.2, -9.6, 6.6), look=(5.9, -0.9, 0.4), box=(-2, -6, 14, 5), lens=33)
 
 
+def half(v, t, M):
+    """The far half of a drum or tank: cut open towards the camera."""
+    y = np.asarray(v) @ M[1, :3]
+    return v, t[y[t].mean(1) > 0.02]
+
+
 def mixer():
     line = [(0, 0.55), (0.3, 0.85), (1.3, 1.15), (2.5, 1.15), (4.2, 0.55)]
     shape = carried.turned(line, close=(True, False))
     hop = carried.hopper((1.5, 1.5), (0.4, 0.4), 0.6, box=0.35, name="The pump's hopper")
     w = carried.World([carried.Container(shape, "Fresh concrete", m3=6, drum=carried.Drum(per_turn=0.05)),
                        carried.Container(hop, "Fresh concrete")])
-    for k in range(260):
+    for k in range(130):
         D = at(0, 0, 1.75, pitch=-13) @ at(roll=k * 0.04 * 360 * 0.3)
         w.step(carried.Frame([D, at(4.6, 0, 0.55)]), 0.04 if k else 0)
     v, t = carried.turned(line, close=(True, True)).own
-    return dict(world=w, parts=[(v, t, D, "glass"), (*hop.own, at(4.6, 0, 0.55), "steel")], eye=(7.6, -5.6, 4.0), look=(2.9, 0, 1.6),
+    return dict(world=w, cut=True, parts=[(*half(v, t, D), D, "glass"), (*hop.own, at(4.6, 0, 0.55), "steel")], eye=(7.6, -5.6, 4.0), look=(2.9, 0, 1.6),
                 box=(-3, -4, 10, 6), lens=36)
 
 
@@ -166,15 +173,15 @@ def tank():
         x += v * 0.04
         w.step(carried.Frame([at(0, x, 1.6)]), 0.04 if k else 0)
     v, t = shape.own
-    return dict(world=w, parts=[(v, t, at(0, x, 1.6), "glass")], eye=(9.2, x - 5.2, 4.2), look=(2.7, x, 1.5), box=(-3, -4, 10, 6), lens=40)
+    return dict(world=w, cut=True, parts=[(*half(v, t, at(0, x, 1.6)), at(0, x, 1.6), "glass")], eye=(9.2, x - 5.2, 4.2), look=(2.7, x, 1.5), box=(-3, -4, 10, 6), lens=40)
 
 
 SCENES = {
-    "1-dig": ("A bucket takes wet sand out of the ground, just what its way cuts", lambda: film(652, (2.0, -8.4, 4.3), (4.6, 0, 0.7), (-3, -5, 15, 5))),
-    "2-load": ("It empties into the truck", lambda: film(269, (13.8, -8.6, 5.6), (8.6, 0, 1.9), (-3, -5, 17, 5))),
-    "3-full": ("Five buckets later", lambda: film(748, (6.4, -5.6, 6.0), (9.4, 0, 1.7), (-3, -5, 17, 5))),
-    "4-tip": ("Driven off and tipped: it slides, runs out as a stream", lambda: film(965, (10.5, -8.6, 4.2), (16.6, 0, 1.4), (8, -5, 27, 6))),
-    "5-away": ("The truck drives on; what sticks stays in it", lambda: film(1100, (11.0, -8.0, 5.4), (17.2, 0, 1.0), (8, -5, 27, 6))),
+    "1-dig": ("A bucket takes wet sand out of the ground, just what its way cuts", lambda: film(PASS * 4 + 52, (2.0, -8.4, 4.3), (4.6, 0, 0.7), (-3, -5, 15, 5))),
+    "2-load": ("It empties into the truck", lambda: film(PASS + 124, (13.8, -8.6, 5.6), (8.6, 0, 1.9), (-3, -5, 17, 5))),
+    "3-full": ("Five buckets later", lambda: film(PASS * 5 - 2, (6.4, -5.6, 6.0), (9.4, 0, 1.7), (-3, -5, 17, 5))),
+    "4-tip": ("Driven off and tipped: it slides, runs out as a stream", lambda: film(PASS * 5 + 215, (10.5, -8.6, 4.2), (16.6, 0, 1.4), (8, -5, 27, 6))),
+    "5-away": ("Nearly empty, creeping forward; what sticks stays in the bed", lambda: film(PASS * 5 + 350, (11.0, -8.0, 5.4), (17.2, 0, 1.0), (8, -5, 27, 6))),
     "6-kinds": ("Dry sand, clay, gravel, rubble - grain, snow, fresh concrete, water: 2.9 m3 each", beds),
     "7-mixer": ("A drum turns back: concrete into a hopper", mixer),
     "8-tank": ("Water in a tank, in a bend", tank),
@@ -189,7 +196,7 @@ def render(name, out, size=(760, 460), samples=48):
     sc = bpy.context.scene
     made = {}
 
-    def material(n, colour, rough=0.9, grain=0.0, glass=False):
+    def material(n, colour, rough=0.9, grain=0.0):
         if n in made:
             return made[n]
         m = made[n] = bpy.data.materials.new(n)
@@ -198,8 +205,6 @@ def render(name, out, size=(760, 460), samples=48):
         b = nt.nodes["Principled BSDF"]
         b.inputs["Base Color"].default_value = (*colour, 1)
         b.inputs["Roughness"].default_value = rough
-        if glass:
-            b.inputs["Alpha"].default_value = 0.18
         if grain:
             t = nt.nodes.new("ShaderNodeTexNoise")
             t.inputs["Scale"].default_value = 45
@@ -216,7 +221,7 @@ def render(name, out, size=(760, 460), samples=48):
         return material(kind, COLOUR[kind], wet or 0.95, 0 if wet else 0.4)
 
     paint = {"steel": ((0.75, 0.28, 0.03), 0.4), "bed": ((0.10, 0.22, 0.42), 0.4), "cab": ((0.75, 0.75, 0.72), 0.4),
-             "frame": ((0.05, 0.05, 0.05), 0.6), "tyre": ((0.02, 0.02, 0.02), 0.8), "glass": ((0.7, 0.75, 0.8), 0.3)}
+             "frame": ((0.05, 0.05, 0.05), 0.6), "tyre": ((0.02, 0.02, 0.02), 0.8), "glass": ((0.75, 0.28, 0.03), 0.4)}
 
     def add(n, v, faces, mat, smooth=False):
         if not len(faces):
@@ -229,7 +234,7 @@ def render(name, out, size=(760, 460), samples=48):
 
     w = d["world"]
     for v, t, M, look in d["parts"]:
-        add(look, np.asarray(v) @ M[:3, :3].T + M[:3, 3], t, material(look, *paint[look], glass=look == "glass"))
+        add(look, np.asarray(v) @ M[:3, :3].T + M[:3, 3], t, material(look, *paint[look]))
     x0, y0, x1, y1 = d["box"]
     fields = [(w.ground.f, w.ground.f.soil.name)] if w.ground else [(h.f, k) for k, h in w.heaps.items()]
     if not w.ground:
@@ -246,7 +251,7 @@ def render(name, out, size=(760, 460), samples=48):
             q = q[(S.reshape(-1)[q] > 0.002).any(1)]
         add("Ground", np.stack([X, Y, S + f.z0], -1).reshape(-1, 3), q, of(kind), True)
     for c in w.containers:
-        s = c.surface(closed=c.kind.liquid)
+        s = c.surface(closed=d.get("cut", False))
         if s is not None and c.place is not None:
             add(c.name + " holds", s[0] @ c.place[:3, :3].T + c.place[:3, 3], s[1], of(c.kind.name), True)
     base = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
@@ -267,7 +272,7 @@ def render(name, out, size=(760, 460), samples=48):
         m = 9000
         i = rng.integers(0, max(n - 1, 1), m)
         p = s.at[i] + (s.at[np.minimum(i + 1, n - 1)] - s.at[i]) * rng.random((m, 1))
-        p = p + s.across[i] * (rng.random((m, 1)) - 0.5) * s.wide[i, None] + rng.normal(0, 1, (m, 3)) * np.maximum(s.thick[i, None], 0.03) * 0.6
+        p = p + s.across[i] * (rng.random((m, 1)) - 0.5) * s.wide[i, None] + rng.normal(0, 1, (m, 3)) * np.maximum(s.thick[i, None], 0.03) * 0.35
         r = 0.008 + 0.03 * rng.random(m) ** 4 + s.kind.lumps * 0.5 * rng.random(m) ** 8
         add("Stream", (base[None] * r[:, None, None] + p[:, None]).reshape(-1, 3), (tri[None] + 6 * np.arange(m)[:, None, None]).reshape(-1, 3),
             of(s.kind.name))
