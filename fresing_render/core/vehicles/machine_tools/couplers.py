@@ -1,6 +1,7 @@
 """Quick couplers (task 0891h), closed: the tool's hooks over the upper bar, the two lock pins through its lower ears. For a digger a head that grips both pins."""
 from __future__ import annotations
 
+from .. import excavator_bucket
 from ._kit import BOTH, Bench, Coupler, FRONT, SIDE, back_of, bits, dig_scale, hook, math, np, nut, pinned, plate, rbox, revolve, rounded, tool_scale, tube      # noqa: F401
 
 
@@ -29,17 +30,10 @@ def quick(v):
 
 def hitch(v):
     """A digger's: hung on the stick's and the link's pin; under it two jaws hold the tool's pins, ``ahead`` further on."""
-    b, s = Bench(v), dig_scale(v)
-    k, a = bits(s)["ear"], hitch_ahead(v)
-    y, t = .205 * s, .030 * s
-    o = rounded([(-.075 * s, -.06 * s), (.06 * s, -.085 * s), (a - .11 * s, -.10 * s), (a + .02 * s, -.12 * s), (a + .045 * s, -.075 * s), (a - .050 * s, -.062 * s), (a - .062 * s, 0), (a - .050 * s, .062 * s), (a + .06 * s, .08 * s),
-                 (a + .06 * s, .20 * s), (a - .02 * s, .30 * s), (a - .045 * s, k[1] - .05 * s), (a - .045 * s, k[1] + .05 * s), (a + .05 * s, k[1] + .062 * s), (a + .03 * s, k[1] + .11 * s), (k[0] + .02 * s, k[1] + .08 * s), (k[0] - .075 * s, k[1] + .04 * s), (k[0] - .02 * s, .22 * s), (-.07 * s, .06 * s)], .022 * s, v.pick(4, 2, 1))
-    b.add(*(plate("HITCH SIDE", "black", o, SIDE, *sorted((q * (y - t), q * y)), .004 * s if v.near else 0) for q in BOTH))
-    b.add(rbox("HITCH BODY", "black", (.12 * s, 2 * y - .02 * s, .13 * s), (a - .145 * s, 0, .22 * s), .015, 2), pinned(v, "TOOL PIN", (0, 0, 0), y + .045 * s, .045 * s), pinned(v, "TOOL PIN", (k[0], 0, k[1]), y + .045 * s, .04 * s))
-    if v.near:                                                        # its cylinder, the wedge under the link pin: closed
-        b.add(tube("LOCK CYLINDER", "black", [(a - .10 * s, 0, .10 * s), (a - .10 * s, 0, .30 * s)], .045 * s, v.pick(18, 10, 5)), rbox("LOCK WEDGE", "chrome", (.09 * s, .26 * s, .05 * s), (a + .0 * s, 0, k[1] - .075 * s), .008, 1), tube("LOCK ROD", "chrome", [(a - .10 * s, 0, .28 * s), (a - .03 * s, 0, k[1] - .08 * s)], .022 * s, 10), rbox("LOCK SHOW", "red_hose", (.03 * s, .06 * s, .03 * s), (a - .13 * s, y - .10 * s, .30 * s), .004, 1))
-    b.boxes.append(((a, 2 * y, .55 * s), (a / 2, 0, .16 * s)))
-    return b.done()
+    s, k, a = dig_scale(v), bits(dig_scale(v))["ear"], hitch_ahead(v)
+    m = excavator_bucket.hitch(v, s, k, a)
+    m.boxes.append(((a, .41 * s, .55 * s), (a / 2, 0, .16 * s)))
+    return m
 
 
 def hitch_ahead(v) -> float:
@@ -47,4 +41,4 @@ def hitch_ahead(v) -> float:
 
 
 MODULES = (Coupler("quick", "Quick coupler", quick, version=2, asks=("lifts", "width"), ahead=lambda v: .085 + back_of(v), heads=("coupler",), mass=lambda v: .04 * v.lifts),
-           Coupler("hitch", "Quick coupler", hitch, asks=("n", "lifts"), ahead=hitch_ahead, heads=("pins",), mass=.2))
+           Coupler("hitch", "Quick coupler", hitch, version=2, asks=("n", "lifts"), ahead=hitch_ahead, heads=("pins",), mass=.2))

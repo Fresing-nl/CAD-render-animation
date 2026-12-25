@@ -2,6 +2,7 @@
 Teeth or an edge, new or worn; empty or full. A bucket is drawn from its side view: every size is its own shape."""
 from __future__ import annotations
 
+from .. import excavator_bucket
 from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Ram, Rig, SIDE, TOP, Tool, WEAR, back_of, bits, bright, dig_scale, ears, hook, level, load_put, lugs, math, np, nut, pieces, pinned, plate,  # noqa: F401
                    plus, put, rbox, revolve, rounded, tool_scale, tube, valve)
 
@@ -211,41 +212,12 @@ def dig_view(s, n, deep=1.0):
 
 
 def d_digging(v):
-    b, (W, s, wear) = Bench(v), v.sizes
-    t = .016 * s
-    P = dig_view(s, v.pick(18, 10, 5))
-    shell(b, "BUCKET", "body", P, W, t, 1)
-    x, z = P[-1]
-    k = bits(s)["ear"]
-    yw = .222 * s
-    for q in BOTH:
-        e = rounded([(-.07 * s, -.07 * s), (.17 * s, -.04 * s), (.40 * s, .36 * s), (.44 * s, .50 * s), (k[0] + .09 * s, k[1] + .075 * s), (k[0] - .07 * s, k[1] + .06 * s)], .06 * s, v.pick(6, 4, 1))
-        b.add(plate("BUCKET EAR", "body", e, SIDE, *sorted((q * yw, q * (yw + .035 * s))), .003 if v.close else 0))
-        b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", [(.15 * s, -.02 * s - .002), (x, z - .002), (x, z + .09 * s), (.15 * s, .05 * s)], SIDE, *sorted((q * (W / 2 - .02 * s), q * (W / 2 + .012 * s))), 0))
-    b.add(pinned(v, "BUCKET PIN", (0, 0, 0), yw + .05 * s, .045 * s), pinned(v, "BUCKET PIN", (k[0], 0, k[1]), yw + .05 * s, .04 * s), rbox("BUCKET BEAM", "body", (.10 * s, W, .06 * s), (.19 * s, 0, .0), .010, 1))
-    R = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)           # a tooth along +x -> along -z
-    n = max(1, min(max(3, round(W / (.25 * s))), int((W - .10 * s) / (.125 * s)) + 1))
-    b.add(plate("BUCKET EDGE", bright(v, wear), [(x - .012 * s, z + .16 * s), (x + .028 * s, z + .16 * s), (x + .028 * s, z - .03 * s), (x - .002 * s, z - .05 * s)], SIDE, -W / 2 - .012 * s, W / 2 + .012 * s, 0))
-    for y in np.linspace(-W / 2 + .05 * s, W / 2 - .05 * s, n) if n > 1 else (0.0,):
-        if v.near:
-            b.add(*(p.moved(R).moved(t=(x + .010 * s, y, z - .04 * s)) for p in tooth(v, s, wear)))
-        else:
-            b.add(rbox("BUCKET TOOTH", "castiron", (.05 * s, .08 * s, .20 * s), (x + .01 * s, y, z - .13 * s), 0, 0))
-    if v.near:
-        Q = np.array(P[3:-2])
-        for y in np.linspace(-W / 2 + .14 * W, W / 2 - .14 * W, max(3, round(W / (.32 * s)))):      # wear strips round its back
-            o = np.concatenate([offset(Q, t), offset(Q, t + .014 * s)[::-1]])
-            b.add(plate("WEAR STRIP", "castiron", o, SIDE, y - .035 * s, y + .035 * s, 0))
-        b.add(*(plate("SIDE CUTTER", bright(v, wear), rounded([(x - .26 * s, z + .03 * s), (x + .02 * s, z - .06 * s), (x + .03 * s, z + .16 * s), (x - .16 * s, z + .22 * s)], .02 * s, 3), SIDE, *sorted((q * W / 2, q * (W / 2 + .022 * s))), 0) for q in BOTH))
-    b.boxes = [((.9 * s, W, .8 * s), (.68 * s, 0, .05 * s))]
-    return b.done()
+    return excavator_bucket.digging(v)
 
 
 def d_digfill(v):
     b, (W, s, what) = Bench(v), v.sizes
-    P = np.array(dig_view(s, 8))
-    P = np.concatenate([[[.20 * s, .0]], P[2:-1] * .98, [[1.12 * s, -.36 * s]]])
-    A, B = P[0], P[-1]
+    P = np.array(excavator_bucket.inside(s))
     # heaped on the open side: seen with the bucket curled up, that is "above"
     v2 = P.copy()
     b0 = len(b.out)
@@ -254,7 +226,6 @@ def d_digfill(v):
     for i in range(b0, len(b.out)):
         p = b.out[i]
         b.out[i] = p.moved(M) if np.linalg.det(M) > 0 else flipped(p)
-    del A, B
     return b.done()
 
 
@@ -345,6 +316,8 @@ def dig_box(v):
     W, s = dig_size(v)
     if v._module.id == "ditch":
         return (-.08 * s, -W / 2, -.46 * s), (1.10 * s, W / 2, .52 * s)
+    if v._module.id == "digging":
+        return (-.11 * s, -W / 2, -.44 * s), (1.48 * s, W / 2, 1.02 * s)
     return (-.07 * s, -W / 2, -.68 * s), (1.21 * s, W / 2, .54 * s)
 
 
@@ -355,6 +328,6 @@ MODULES = (
     pieces("buckets", "Buckets", {"bucket": d_bucket, "fill": d_fill, "jaw": d_jaw, "digging": d_digging, "digfill": d_digfill, "tilthead": d_tilthead, "ditch": d_ditch, "sorting": d_sorting}),
     Tool("bucket", "Loading bucket", None, weight=3, version=2, asks=BIG, heads=("coupler",), box=bucket_box, rig=r_bucket, takes=(1.0, 30.0), fits=lambda v: too_wide(v, bucket_size(v)[0], round(1.35 * v.width + .2, 1), 0.0), mass=bucket_mass, least=lambda v: .45 * v.lifts, moves=(Move("jaw", "Bucket opened", 0.0, 75.0),),
          fields=(Number("wide", "Width of the bucket", 1.0, 4.2, .05), KIND, Field("teeth", "Teeth", (Option("no", "No", 2), Option("yes", "Yes", 1))), WEAR, FILL)),
-    Tool("digging", "Digging bucket", None, weight=5, version=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.1), rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .2, 2.0, .05), WEAR, FILL)),
+    Tool("digging", "Digging bucket", None, weight=5, version=3, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.1), rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .2, 2.0, .05), WEAR, FILL)),
     Tool("ditch", "Ditch bucket, tilting", None, weight=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.8, .8), rig=r_ditch, digs=True, moves=(Move("tilt_side", "Bucket tilted to the side", -40.0, 40.0),), fields=(Number("wide", "Width of the bucket", 1.0, 2.8, .05), WEAR)),
     Tool("sorting", "Sorting bucket", None, weight=1, asks=("n", "lifts"), heads=("pins",), box=dig_box, fits=dug(2.1), rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .3, 2.0, .05), WEAR)))

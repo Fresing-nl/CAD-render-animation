@@ -1,0 +1,298 @@
+"""An excavator's cab (task 0908b): a pressed frame with round edges that holds real panes in rubber, a door that is a piece of its own with a gap round it, the roof
+with its hatch and lamps; inside the seat between its two consoles, the travel levers with their pedals, the screen.
+
+Places read off a maker's side and rear view of a 22 t; the cab stands between ``Place``'s ``seat`` and ``room``.
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from .. import excavator_kit as X
+from ..excavator_kit import BOTH, drawn, few, pick
+from ..kit import FRONT, SIDE, TOP, Door, Model, rbox, rounded, tube
+from ._kit import Mount, Place
+
+K = X.K
+UP = 1.700                                                           # where the front window's two panes meet
+FRONT_ = [(-.452, 1.262), (-.452, UP), (-.662, 2.800)]               # the front edge, seen from the side
+
+
+class Cab:
+    """Its places in this size class: ``x(q)``, ``z(q)`` as in the drawing; ``yi`` / ``yo`` = its flank to the boom and to the outside."""
+    def __init__(self, v):
+        self.k = dict(v.n).get("boom", 5.7) / 5.7
+        self.x1 = v.seat[0] + v.room[0] / 2
+        self.yo, self.yi = v.seat[1] + v.room[1] / 2, v.seat[1] - v.room[1] / 2
+        self.c = v.seat[1]
+        self.zf, self.top = v.floor, v.top
+        self.zk = (v.top - v.floor) / 1.705                          # a small machine's cab is as high as a man needs
+
+    def x(self, q):
+        return self.x1 + (q + .440) * self.k
+
+    def z(self, q):
+        return self.zf + (q - 1.250) * self.zk
+
+    def P(self, pts):
+        return [(self.x(a), self.z(b)) for a, b in pts]
+
+
+def front_at(z, pts) -> float:
+    return float(np.interp(z, [p[1] for p in pts], [p[0] for p in pts]))
+
+
+@drawn
+def cab(v):
+    f = Cab(v)
+    x, z, yi, yo = f.x, f.z, f.yi, f.yo
+    fr = f.P(FRONT_)
+    if not X.near():
+        return far(v, f, fr)
+    out, door, r = [], [], .055
+    side = rounded([*fr, (x(-2.200), z(2.800)), (x(-2.222), z(1.262))], [.05, 1.2, .10, .10, .05], pick(16, 8, 1))
+    skin = K.ext(side, SIDE, yi, yo, r)
+    shell = K.less(skin, K.ext(K.grown(side, -.048), SIDE, yi + .048, yo - .048, .03), .004)
+    bottom = K.Sd(lambda P: z(1.30) - P[:, 2], skin.lo, skin.hi)      # open below: the floor is a plate of its own
+    shell = K.meet(shell, bottom, .003)
+    # ---- the windows, drawn on the sides
+    low = lambda pts, rr: rounded(f.P(pts), rr, pick(8, 4, 1))        # noqa: E731
+    W1 = low([(-.565, 1.475), (-.566, UP), (-.752, 2.700), (-1.455, 2.700), (-1.455, 1.845), (-1.270, 1.845), (-.950, 1.475)], [.05, .5, .07, .07, .05, .12, .12])
+    W2 = low([(-1.665, 1.845), (-1.665, 2.700), (-2.105, 2.700), (-2.118, 1.845)], [.06, .07, .07, .06])
+    W3 = low([(-.565, 1.475), (-.566, UP), (-.752, 2.700), (-2.105, 2.700), (-2.112, 1.845), (-1.270, 1.845), (-.950, 1.475)], [.05, .5, .07, .07, .06, .12, .12])
+    edge = low([(-.508, 1.318), (-.508, UP + .01), (-.703, 2.752), (-1.560, 2.752), (-1.560, 1.318)], [.05, .5, .09, .08, .06])      # the door's
+    wide = (yo - yi) / 2 - .070                                       # the front panes' half width
+    u = np.array([fr[2][0] - fr[1][0], 0, fr[2][1] - fr[1][1]])
+    L = np.linalg.norm(u)
+    u /= L
+    top_ = K.plane((fr[1][0], f.c, fr[1][1]), (0, 1.0, 0), u)         # looks forward: right of who stands before it = +y
+    low_ = K.plane((fr[0][0], f.c, fr[0][1]), (0, 1.0, 0), (0, 0, 1.0))
+    F1 = rounded([(-wide, .055), (wide, .055), (wide - .005, L - .105), (-wide + .005, L - .105)], [.05, .05, .08, .08], pick(8, 4, 1))
+    F0 = rounded([(-wide, z(1.375) - fr[0][1]), (wide, z(1.375) - fr[0][1]), (wide, fr[1][1] - fr[0][1] - .045), (-wide, fr[1][1] - fr[0][1] - .045)], [.09, .09, .04, .04], pick(8, 4, 1))
+    B1 = rounded([(-wide + .03, z(2.245)), (wide - .03, z(2.245)), (wide - .03, z(2.690)), (-wide + .03, z(2.690))], .06, pick(8, 4, 1))
+    cut = [K.ext(W3, SIDE, yi - .1, yi + .1, 0), K.ext(F1, top_[0], -.10, .10, 0).at(top_[1]), K.ext(F0, low_[0], -.10, .10, 0).at(low_[1]), K.ext(B1 + [f.c, 0], FRONT, x(-2.35), x(-2.05), 0)]
+    frame = K.many(K.less, shell, cut, .005)
+    left = K.ext(edge, SIDE, yo - .075, yo + .1, 0)
+    wall = K.less(K.less(frame, left.grown(.004), .004), K.ext(W2, SIDE, yo - .1, yo + .1, 0), .005)
+    leaf = K.less(K.meet(shell, K.ext(edge, SIDE, yo - .30, yo + .1, 0).grown(-.004), .004), K.ext(W1, SIDE, yo - .1, yo + .1, 0), .005)
+    h = pick(.0125, .018, .03)
+    # the lower part is painted, what holds the glass is black: the border runs under the windows
+    line = f.P([(-.30, 1.425), (-.972, 1.425), (-1.292, 1.795), (-2.40, 1.795)])
+    under = K.ext([*line, (x(-2.40), z(1.0)), (x(-.30), z(1.0))], SIDE, yi - .2, yo + .2, 0)
+    over = K.Sd(lambda P: -under(P), skin.lo, skin.hi)
+    under = K.Sd(under.f, skin.lo, [skin.hi[0], skin.hi[1], z(1.80)])
+    keep = K.Sd(lambda P: P[:, 0] - x(-.575), skin.lo, [x(-.575), skin.hi[1], skin.hi[2]])      # the front posts stay black down to the floor
+    low_body = K.meet(under, keep, 0)
+    up_body = K.Sd(lambda P: np.minimum(over(P), -keep(P)), skin.lo, skin.hi)
+    del up_body, low_body
+    out.append(K.cast("CAB FRAME", "blackpaint", K.meet(wall, over, 0), h, tol=.7))
+    out.append(K.cast("CAB SIDE", "body", K.meet(wall, under, 0), h, tol=.7))
+    door.append(K.cast("CAB DOOR", "blackpaint", K.meet(leaf, over, 0), h, tol=.7))
+    door.append(K.cast("CAB DOOR", "body", K.meet(leaf, under, 0), h, tol=.7))
+    out += K.seal("DOOR SEAL", K.grown(edge, -.010) * [-1, 1], K.plane((0, yo - .052, 0), (-1.0, 0, 0), (0, 0, 1.0)), .012, .012)
+    # ---- the panes
+    L_ = K.plane((0, yo, 0), (-1.0, 0, 0), (0, 0, 1.0))
+    R_ = K.plane((0, yi, 0), (1.0, 0, 0), (0, 0, 1.0))
+    B_ = K.plane((x(-2.222) + (z(2.45) - z(1.262)) * (x(-2.200) - x(-2.222)) / (z(2.8) - z(1.262)), f.c, 0), (0, -1.0, 0), (0, 0, 1.0))
+    door += K.pane_in("DOOR", W1 * [-1, 1], L_)
+    out += K.pane_in("SIDE", W2 * [-1, 1], L_) + K.pane_in("SIDE", W3, R_) + K.pane_in("REAR", B1, B_)
+    bow = lambda a, b: .012 * (a / wide) ** 2                         # noqa: E731    the front pane is bent a little
+    out += K.pane_in("FRONT", F1, top_, curve=None) + K.pane_in("LOWER FRONT", F0, low_)
+    del bow
+    out += roof(v, f)
+    out += outside(v, f, fr, u, top_, L, wide, door)
+    m = Model(out)
+    if X.near():
+        interior(m, v, f)
+        lamps(m, f)
+    hinge = (x(-1.560), yo - .012, z(1.4))
+    turn = math.radians(-105.0 if v.doors == "open" else 0.0)
+    for p in door:
+        p.node = "door_fl"
+    if turn:
+        c, s = math.cos(turn), math.sin(turn)
+        Q = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+        door = [p.moved(Q, np.array(hinge) - Q @ np.array(hinge)) for p in door]
+    m.parts += door
+    m.doors["door_fl"] = Door(hinge, "z", 105.0)
+    m.boxes = [((x(-.46) - x(-2.22), yo - yi, z(2.9) - z(1.25)), ((x(-.46) + x(-2.22)) / 2, f.c, (z(2.9) + z(1.25)) / 2))]
+    return m
+
+
+def far(v, f, fr):
+    """For traffic: posts, panes and the roof."""
+    x, z, yi, yo = f.x, f.z, f.yi, f.yo
+    side = [*fr, (x(-2.2), z(2.8)), (x(-2.222), z(1.262))]
+    belt = f.P([(-.452, 1.42), (-.95, 1.42), (-1.28, 1.80), (-2.22, 1.80)])
+    out = [X.slab("CAB SIDE", "body", [fr[0], *belt, (x(-2.222), z(1.262))], SIDE, yi, yo, 0), X.slab("CAB GLASS", "pane", side, SIDE, yi + .02, yo - .02, 0)]
+    for a, b, w in ((fr[1], fr[2], .07), ((x(-1.56), z(1.8)), (x(-1.56), z(2.8)), .10), ((x(-2.15), z(1.8)), (x(-2.15), z(2.8)), .09)):
+        for q in BOTH:
+            y = yo - .02 if q > 0 else yi + .02
+            out.append(X.slab("CAB FRAME", "blackpaint", [(a[0] - w, a[1]), (a[0], a[1]), (b[0], b[1]), (b[0] - w, b[1])], SIDE, y - .022, y + .022, 0))
+    out.append(X.slab("CAB ROOF", "body", f.P([(-.60, 2.80), (-2.23, 2.80), (-2.2, 2.92), (-.75, 2.92)]), SIDE, yi, yo, 0))
+    m = Model(out)
+    m.parts += [rbox("SEAT", "vinyl", (.14, .50, .85), (x(-1.72), f.c, z(1.95)), 0, 0)]
+    m.boxes = [((x(-.46) - x(-2.22), yo - yi, z(2.9) - z(1.25)), ((x(-.46) + x(-2.22)) / 2, f.c, (z(2.9) + z(1.25)) / 2))]
+    return m
+
+
+def roof_body(f):
+    """The roof's cap: higher in the middle, its edge drawn down all round, a brow over the front window."""
+    x, z, yi, yo = f.x, f.z, f.yi, f.yo
+    plan = rounded([(x(-.600), yi - .006), (x(-.600), yo + .006), (x(-2.232), yo + .006), (x(-2.232), yi - .006)], [.13, .13, .12, .12], pick(16, 8, 2))
+    Rx, Ry = 7.0, 3.2                                                 # how round it is along and across
+    cx, top = x(-1.45), z(2.938)
+
+    def crown(P):
+        return P[:, 2] - top + (P[:, 0] - cx) ** 2 / (2 * Rx) + (P[:, 1] - f.c) ** 2 / (2 * Ry)
+    body = K.ext(plan, TOP, z(2.792), z(2.96), 0, draft=.22)
+    return K.meet(body, K.Sd(crown, body.lo, body.hi), .055)
+
+
+def roof(v, f) -> list:
+    x, z, yi, yo = f.x, f.z, f.yi, f.yo
+    R = roof_body(f)
+    H = rounded([(x(-.93), f.c - .30), (x(-1.52), f.c - .30), (x(-1.52), f.c + .30), (x(-.93), f.c + .30)], .06, pick(8, 4, 1))
+    hole = K.ext(H, TOP, z(2.70), z(3.1), 0)
+    under = K.ext(K.grown(H, .05), TOP, z(2.70), z(2.86), .0)         # hollow round the hatch, so that one looks through
+    out = [K.cast("CAB ROOF", "body", K.less(K.less(R, hole, .006), under, .004), pick(.011, .018, .03), tol=.7)]
+    # the hatch: a tinted pane in a black frame that stands on the roof, its handle inside
+    zt = z(2.955)
+    out.append(X.slab("ROOF HATCH", "blackpaint", K.grown(H, .024), TOP, zt - .034, zt - .006, .010, holes=[K.grown(H, -.022)]))
+    out.append(X.slab("ROOF HATCH GLASS", "pane", K.grown(H, -.004), TOP, zt - .0062, zt, .002))
+    out += few(*[K.hinge((x(-1.545), f.c + q * .19, zt - .020), (0, 1, 0), (0, 0, 1), .06, .007, .026) for q in BOTH])
+    out.append(tube("ROOF HATCH", "plastic", [(x(-1.0), f.c - .09, zt - .012), (x(-1.0), f.c - .09, zt - .05), (x(-1.0), f.c + .09, zt - .05), (x(-1.0), f.c + .09, zt - .012)], .009, pick(8, 5, 3)))
+    del yi, yo, v
+    return out
+
+
+def outside(v, f, fr, u, plane_, L, wide, door) -> list:
+    x, z, yi, yo = f.x, f.z, f.yi, f.yo
+    out = []
+    # the wiper: its arm hung low right, parked upright along the post
+    lay = lambda ps: [K.laid(p, plane_) for p in X.flat(ps)]          # noqa: E731
+    a, b = np.array([-wide + .13, .10]), np.array([-wide + .11, .60])
+    if X.K.close():
+        out += lay([K.turned("WIPER", "blackpaint", [(0, 0), (.030, 0), (.027, .030), (0, .034)], 20).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (a[0], a[1], .004)), tube("WIPER", "blackpaint", [(a[0], a[1], .030), (a[0] + .004, a[1] + .16, .040), (b[0], b[1], .026)], [.010, .008, .006], 8),
+                    tube("WIPER", "blackpaint", [(b[0], b[1] - .33, .020), (b[0], b[1], .026), (b[0], b[1] + .33, .020)], .0055, 6), X.slab("WIPER BLADE", "rubber", [(b[0] - .005, b[1] - .36), (b[0] + .005, b[1] - .36), (b[0] + .005, b[1] + .36), (b[0] - .005, b[1] + .36)], K.FLAT, .006, .018, .001)])
+    # the cross bar between the panes with the two clips the upper one is pulled up by
+    out.append(X.slab("CAB FRAME", "blackpaint", rounded([(f.c - wide, fr[1][1] - .036), (f.c + wide, fr[1][1] - .036), (f.c + wide, fr[1][1] + .046), (f.c - wide, fr[1][1] + .046)], .008, 3), FRONT, fr[1][0] - .030, fr[1][0] - .008, .004))
+    # a rail to climb in by, on the front post; the door's handle and lock; the hinges behind
+    y = yo + .055
+    P = K.through([(x(-.520), yo - .004, z(1.44)), (x(-.505), y - .012, z(1.47)), (x(-.510), y, z(1.56)), (x(-.530), y, z(1.75)), (x(-.640), y, z(2.30)), (x(-.655), y - .012, z(2.37)), (x(-.675), yo - .004, z(2.40))], pick(.03, .08, .3))
+    out.append(tube("CAB RAIL", "blackpaint", P, .013, pick(12, 6, 3)))
+    if X.K.close():
+        w = K.against((x(-.640), yo, z(1.385)), (0, 1, 0))
+        o = rounded([(-.075, -.042), (.075, -.042), (.075, .042), (-.075, .042)], .018, 5)
+        door += [p.moved(*w) for p in (X.slab("DOOR HANDLE", "plastic", o, K.FLAT, -.004, .006, .003), X.slab("DOOR HANDLE", "dark", K.grown(o, -.012), K.FLAT, .004, .0068, 0), X.slab("DOOR HANDLE", "plastic", rounded([(-.066, .002), (.050, .002), (.050, .030), (-.066, .030)], .010, 4), K.FLAT, .010, .022, .005),
+                                        K.turned("DOOR HANDLE", "zinc", [(0, 0), (.009, 0), (.009, .004), (0, .004)], 16).moved(np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]]), (.055, -.016, .006)))]
+        for q in (1.50, 2.10, 2.62):
+            out += K.hinge((x(-1.560), yo + .001, z(q)), (0, 0, 1), (0, 1, 0), .085, .010, .034)
+        out += [p.moved(*K.against((x(-1.72), yo, z(1.50)), (0, 1, 0))) for p in (X.slab("DOOR CATCH", "plastic", rounded([(-.02, -.03), (.02, -.03), (.02, .03), (-.02, .03)], .008, 3), K.FLAT, 0, .030, .005),)]
+        # its number under the side window
+        w = K.against((x(-1.86), yo, z(1.62)), (0, 1, 0))
+        let = K.letters("FR", .115, "ink", .17)
+        out += [p.moved(t=(-K.wide("FR", .115, .17) / 2, -.0575, .0005)).moved(*w) for p in let]
+        ring = K.sticker("load", .13)
+        out += [p.moved(*K.against((x(-1.09), yo + .0005, z(1.375)), (0, 1, 0))) for p in ring] if False else []
+    # the mirror on the front post, left
+    at = np.array([x(-.560), yo, z(2.02)])
+    arm = K.through([at, at + [.05, .05, .015], at + [.10, .13, .02], at + [.10, .13, -.08]], pick(.02, .06, .2))
+    out.append(tube("MIRROR ARM", "blackpaint", arm, .010, pick(10, 6, 3)))
+    w = K.against(at + [.075, .135, -.12], (-1.0, -.42, 0))
+    o = rounded([(-.090, -.150), (.090, -.150), (.090, .150), (-.090, .150)], .045, pick(8, 4, 1))
+    out += [X.slab("MIRROR", "plastic", o, K.FLAT, -.050, 0, .020).moved(*w), X.slab("MIRROR GLASS", "chrome", K.grown(o, -.012), K.FLAT, -.002, .0008, 0).moved(*w)]
+    del L, u, v, yi
+    return out
+
+
+def lamps(m, f):
+    """Two work lamps under the roof's brow and a beacon's foot behind."""
+    x, z, yi, yo = f.x, f.z, f.yi, f.yo
+    for n, y in (("cab_left", yo - .13), ("cab_right", yi + .13)):
+        K.work_lamp(m, n, (x(-.590), y, z(2.835)), (1, 0, -.12), size=(.125, .070, .055), bow=False)
+        m.parts += few(rbox("LAMP BRACKET", "blackpaint", (.05, .05, .012), (x(-.645), y, z(2.876)), .003, 1))
+    m.parts += few(tube("AERIAL", "blackpaint", [(x(-2.10), yi + .10, z(2.88)), (x(-2.10), yi + .10, z(2.945))], [.016, .010], 12))
+
+
+def interior(m, v, f):
+    x, z, yi, yo, c = f.x, f.z, f.yi, f.yo, f.c
+    out = []
+    out.append(X.slab("CAB FLOOR", "rubber", rounded([(x(-.505), yi + .04), (x(-2.17), yi + .04), (x(-2.17), yo - .04), (x(-.505), yo - .04)], .03, 3), TOP, z(1.255), z(1.312), .005))
+    # the seat: the forklift's pattern, wider, with a head rest, between two consoles
+    s = Model([])
+    seat(s, x(-1.44), c, z(1.62))
+    out += s.parts
+    for q in BOTH:
+        y = c + q * .335
+        o = rounded(f.P([(-1.00, 1.86), (-1.00, 1.935), (-1.12, 1.975), (-1.52, 1.955), (-1.58, 1.90), (-1.50, 1.62), (-1.22, 1.62), (-1.15, 1.84)]), [.03, .04, .06, .05, .05, .06, .06, .08], pick(6, 3, 1))
+        out.append(K.cast("CONSOLE", "plastic", K.ext(o, SIDE, y - .085, y + .085, .025), pick(.012, .02, .04), tol=2))
+        out.append(X.slab("ARMREST", "vinyl", rounded([(x(-1.30), y - .05), (x(-1.62), y - .05), (x(-1.62), y + .05), (x(-1.30), y + .05)], .03, pick(5, 2, 1)), TOP, z(1.985), z(2.040), .016))
+        out.append(rbox("ARMREST", "plastic", (.05, .05, .07), (x(-1.50), y, z(1.965)), .006, 1))
+        b = np.array([x(-1.115), y, z(1.968)])                        # the joystick in its gaiter
+        out += [X.revolve("LEVER BOOT", "rubber", [(0, .062), (.014, .060), (.018, .050), (.028, .046), (.025, .036), (.037, .030), (.034, .020), (.047, .012), (.049, 0), (0, 0)], pick(22, 12, 5), "z", 50).moved(t=b), tube("LEVER", "blackpaint", [b + [0, 0, .05], b + [.006, 0, .10]], .009, 8)]
+        g = [(.004, 0, .085, .017), (.008, 0, .115, .021), (.010, 0, .150, .019), (.016, 0, .185, .024), (.026, 0, .210, .023), (.034, 0, .222, .012)]
+        out.append(tube("LEVER", "plastic", [b + p[:3] for p in g], [p[3] for p in g], pick(14, 8, 4)))
+        for i in range(6):
+            out += few(rbox("SWITCH", "greypaint" if i % 2 else "ink", (.022, .020, .010), (x(-1.20) - .030 * (i // 2), y + (.028 if i % 2 else -.028), z(1.975)), .003, 1))
+    # travel levers and their pedals
+    for q in BOTH:
+        y = c + q * .085
+        P = K.through([(x(-.86), y, z(1.33)), (x(-.86), y, z(1.52)), (x(-.90), y + q * .03, z(1.80)), (x(-.93), y + q * .045, z(2.00))], pick(.04, .1, .3))
+        out += [tube("TRAVEL LEVER", "blackpaint", P, .010, pick(10, 6, 3)), tube("TRAVEL LEVER", "plastic", [P[-1] - [-.006, 0, .02], P[-1] + [-.018, 0, .09]], .016, pick(12, 6, 3)), X.revolve("LEVER BOOT", "rubber", [(0, .07), (.013, .07), (.030, .045), (.026, .035), (.042, .02), (.045, 0), (0, 0)], pick(18, 10, 5), "z", 50).moved(t=(x(-.86), y, z(1.312)))]
+        R = np.array([[.80, 0, -.60], [0, 1.0, 0], [.60, 0, .80]])
+        y = c + q * .115
+        out.append(X.slab("PEDAL", "rubber", rounded([(-.14, -.05), (.12, -.05), (.12, .05), (-.14, .05)], .015, 3), K.FLAT, 0, .014, .004).moved(R, (x(-.72), y, z(1.42))))
+        out += few([rbox("PEDAL RIB", "rubber", (.007, .085, .005), (d, 0, .016), .0015, 1).moved(R, (x(-.72), y, z(1.42))) for d in np.linspace(-.12, .10, 8)])
+        out.append(rbox("PEDAL", "blackpaint", (.05, .03, .12), (x(-.74), y, z(1.36)), .004, 1))
+    # the screen on the right front post
+    w = K.against((x(-.80), yi + .115, z(1.99)), (-1, .50, .10))
+    out += [K.laid(p, w) for p in (X.slab("SCREEN HOUSING", "plastic", rounded([(-.135, -.090), (.135, -.090), (.135, .090), (-.135, .090)], .018, 4), K.FLAT, -.040, 0, .009), X.slab("SCREEN", "gloss" if "gloss" in K.looks() else "dark", rounded([(-.120, -.066), (.120, -.066), (.120, .076), (-.120, .076)], .006, 2), K.FLAT, 0, .0008, 0))]
+    out += few([K.laid(X.slab("SCREEN PICTURE", "seal", [(a, b), (a + e, b), (a + e, b + .012), (a, b + .012)], K.FLAT, .0008, .0012, 0), w) for a, b, e in ((-.10, .045, .07), (-.10, .02, .04), (.02, .045, .07), (.02, -.02, .08), (-.10, -.045, .06))])
+    out.append(tube("SCREEN ARM", "blackpaint", [(x(-.74), yi + .085, z(1.97)), (x(-.66), yi + .05, z(1.95))], .014, pick(10, 5, 3)))
+    # behind the seat: the shelf with the air vents; the lining under the roof
+    o = rounded(f.P([(-1.80, 1.32), (-1.84, 1.98), (-1.94, 2.10), (-2.165, 2.10), (-2.165, 1.32)]), [.02, .08, .06, .02, .02], pick(6, 3, 1))
+    out.append(K.cast("REAR SHELF", "plastic", K.ext(o, SIDE, yi + .055, yo - .055, .03), pick(.014, .022, .04), tol=2))
+    out.append(X.slab("ROOF LINING", "headliner", rounded([(x(-.80), yi + .07), (x(-.90), yi + .07), (x(-.90), yo - .07), (x(-.80), yo - .07)], .01, 2), TOP, z(2.775), z(2.790), .004))
+    out.append(X.slab("ROOF LINING", "headliner", rounded([(x(-1.56), yi + .07), (x(-2.10), yi + .07), (x(-2.10), yo - .07), (x(-1.56), yo - .07)], .03, 3), TOP, z(2.770), z(2.790), .006))
+    # the floor's seal under the frame, seen from outside
+    out.append(X.slab("CAB BASE", "blackpaint", rounded([(x(-.475), yi + .02), (x(-2.19), yi + .02), (x(-2.19), yo - .02), (x(-.475), yo - .02)], .05, 4), TOP, z(1.236), z(1.258), .003))
+    m.parts += out
+    del v
+
+
+def seat(m, x, y, z):
+    """A driver's seat with its spring under it: ``x`` = the cushion's middle, ``z`` = where its cushion lies."""
+    Sd = K.Sd
+    f = lambda pts: [(x + a, z + b) for a, b in pts]                  # noqa: E731
+    h = pick(.012, .020, .05)
+    cu = K.ext(rounded(f([(.255, -.03), (.265, .055), (.20, .100), (-.03, .080), (-.23, .090), (-.25, -.03)]), [.02, .04, .06, .2, .04, .02], pick(8, 4, 1)), SIDE, y - .255, y + .255, .035)
+    step = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1))      # noqa: E731
+    dish = lambda P: .024 * step((np.abs(P[:, 1] - y) - .115) / .07) - .014   # noqa: E731
+    m.parts.append(K.cast("SEAT CUSHION", "vinyl", Sd(lambda P: cu.f(P - np.stack([0 * P[:, 0], 0 * P[:, 0], dish(P)], 1)), cu.lo - .02, cu.hi + .02), h))
+    bk = K.ext(rounded(f([(-.170, .065), (-.190, .24), (-.250, .52), (-.300, .64), (-.350, .63), (-.355, .50), (-.300, .21), (-.275, .065)]), [.03, .3, .20, .035, .035, .2, .3, .03], pick(8, 4, 1)), SIDE, y - .245, y + .245, .035)
+    wide = K.ext(rounded([(y - .245, z + .06), (y + .245, z + .06), (y + .235, z + .46), (y + .160, z + .645), (y - .160, z + .645), (y - .235, z + .46)], [.03, .03, .2, .07, .07, .2], pick(8, 4, 1)), FRONT, -20, 20, 0)
+    b = K.meet(bk, wide, .035)
+    b = Sd(b.f, bk.lo, bk.hi)
+    m.parts.append(K.cast("SEAT BACK", "vinyl", Sd(lambda P: b.f(P - np.stack([.028 * step((np.abs(P[:, 1] - y) - .11) / .08) - .012, 0 * P[:, 0], 0 * P[:, 0]], 1)), bk.lo - .03, bk.hi + .03), h, tol=1.6))
+    hd = K.ext(rounded(f([(-.295, .69), (-.300, .84), (-.345, .875), (-.395, .85), (-.385, .69)]), .03, pick(6, 3, 1)), SIDE, y - .135, y + .135, .04)
+    m.parts.append(K.cast("SEAT HEAD REST", "vinyl", hd, h, tol=1.6))
+    m.parts += [tube("SEAT HEAD REST", "blackpaint", [(x - .33, y + q * .06, z + .60), (x - .342, y + q * .06, z + .72)], .007, 6) for q in BOTH]
+    m.parts.append(X.slab("SEAT PAN", "plastic", rounded([(x + .23, y - .24), (x - .28, y - .24), (x - .28, y + .24), (x + .23, y + .24)], .04, 4), TOP, z - .060, z - .028, .01))
+    n = pick(8, 4, 1)
+    for i in range(n):
+        d = .012 if i % 2 else 0
+        a = (.235 - .06) / n
+        m.parts.append(X.slab("SEAT BELLOWS", "rubber", rounded([(x + .19 - d, y - .19 + d), (x - .23 + d, y - .19 + d), (x - .23 + d, y + .19 - d), (x + .19 - d, y + .19 - d)], .03, 3), TOP, z - .235 + a * i, z - .235 + a * (i + 1) + .001, .006))
+    m.parts.append(rbox("SEAT PEDESTAL", "blackpaint", (.40, .36, .08), (x - .02, y, z - .27), .01, 1))
+
+
+def mounts(v) -> dict:
+    f = Cab(v)
+    w = (f.yo - f.yi) / 2
+    return {"roof_front": Mount((f.x(-.72), f.c, f.z(2.90)), (0, 0, 1), w - .10), "roof_rear": Mount((f.x(-2.05), f.c, f.z(2.895)), (0, 0, 1), w - .12),
+            "post_l": Mount((f.x(-.62), f.yo - .002, f.z(2.45)), (0, 1, 0), .10), "post_rear": Mount((f.x(-2.10), f.yo - .002, f.z(1.95)), (0, 1, 0), .10)}
+
+
+MODULES = (Place("excavator_cab", "Cab of a real one", cab, weight=6, asks=("rear", "width", "floor", "top", "seat", "room", "deck", "arm", "n", "doors"), mounts=mounts, gives=("roof", "door")),)

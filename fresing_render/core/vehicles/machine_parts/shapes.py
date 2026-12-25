@@ -1,10 +1,10 @@
-"""The shapes every machine is made of (task 0891a): wheels, axles, cylinders, hoses, chains."""
+"""The shapes every machine is made of (task 0891a): wheels, axles, chains; cylinders and hoses: ``cylinders.py``."""
 from __future__ import annotations
 
 from ..kit import Model
 from ..machines import rim
 from ..wheels import tyre
-from ._kit import Bench, Shape, bar, math, np, pinned, rbox, revolve, tube
+from ._kit import Bench, Shape, bar, math, np, rbox, revolve, tube
 
 
 def wheel(v):
@@ -53,38 +53,6 @@ def bogie(v):
     return b.done()
 
 
-def ram_tube(v):
-    """A cylinder's tube along x from 0 to ``long``; with ``foot`` it is the barrel with its eye at 0."""
-    r, L, b, n = v.r, v.long, v.bore, v.pick(28, 16, 5)
-    if not v.near:
-        return Model([tube("CYLINDER", "chassis" if v.foot else "steel", [(r * .8 if v.foot else 0, 0, 0), (L, 0, 0)], r, 5)])
-    s = r * .9 if v.foot else 0.0
-    out = [revolve("CYLINDER", "chassis" if v.foot else "steel", [(0, s), (r, s), (r, L - r * .5), (r * 1.10 if v.foot else r, L - r * .5), (r * 1.10 if v.foot else r, L - .004), (r * .98, L), (b, L), (b, max(L - 3 * r, s + r * .4)), (0, max(L - 3 * r, s + r * .4))], n, "x", 35)]
-    if v.foot:
-        out += [pinned(v, "CYLINDER EYE", (0, 0, 0), r * .9, r * 1.0), rbox("CYLINDER PORT", "steel", (r * .7, r * .5, r * .7), (s + r * .9, 0, r * 1.15), .003, 1)]
-    return Model(out)
-
-
-def ram_rod(v):
-    """A cylinder's rod: its eye at 0, the rod back to -``long``."""
-    r, e = v.r, v.eye
-    if not v.near:
-        return Model([tube("CYLINDER ROD", "chrome", [(-v.long, 0, 0), (0, 0, 0)], r, 5)])
-    return Model([tube("CYLINDER ROD", "chrome", [(-v.long, 0, 0), (-e * .6, 0, 0)], r, v.pick(24, 14, 5)), pinned(v, "ROD EYE", (0, 0, 0), e * .9, e * .9)])
-
-
-def hose(v):
-    n = v.pick(10, 6, 3)
-    P = [p for k, p in enumerate(v.points) if v.near or k % 4 == 0 or k == len(v.points) - 1]
-    out = [tube("HOSE", "black", P, v.r, n)]
-    if v.close:
-        P = np.array(v.points)
-        for a, c in ((P[0], P[1]), (P[-1], P[-2])):
-            d = (c - a) / np.linalg.norm(c - a)
-            out.append(tube("HOSE END", "steel", [a, a + d * v.r * 5], v.r * 1.3, 8))
-    return Model(out)
-
-
 def chain(v):
     """A leaf chain along its way, ``wide`` across (y), ``thick`` deep; close by one sees its links."""
     P, w, t = np.array(v.points), v.wide / 2, v.thick / 2
@@ -115,5 +83,4 @@ def rope(v):
 MODULES = (
     Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
     Shape("axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")), Shape("spindle", "Steered hub", spindle, asks=("long", "wide", "r")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
-    Shape("ram_tube", "Cylinder", ram_tube, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, asks=("long", "r", "eye")),
-    Shape("hose", "Hose", hose, asks=("points", "r")), Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))
+    Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))
