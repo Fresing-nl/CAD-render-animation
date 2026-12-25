@@ -56,7 +56,7 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 
 # 0891a – The frame: a machine from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) – `claude/busy-hawking-o7mpj7`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built (25 Dec) – `claude/busy-hawking-o7mpj7`, queues when 0883a is on `main`
 **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, then `claude/confident-fermi-7seozl` (0836f1: `machines.py`, `forklifts.py`, `telehandlers.py`); queue only after 0883a
 **Area:** new `core/vehicles/machine_frame.py`, `machine_space.py`, folders `machine_parts/`, `machine_kinds/`; `modular.py` only by additions at the end (0888a, 0889a add there too: merge their pushes); tests; `tasks/0891/MACHINE-API.md` (**early on `main`**, in the style of `TRUCK-API.md`)
 
@@ -67,6 +67,32 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 5. Fields, "several at once", shared parts and levels are 0883a's, used and not copied.
 
 **Independent tester (yes, saved projects are touched):** 5,000 random machines at random poses: none crashes, nothing inside another part, chains and hoses whole, each refusal a sentence.
+
+## Report 0891a (25 Dec 2026)
+
+**What there is.** A machine is one short text of choices; each choice with a shape is a module in a file of its own, found by its name. `machine_frame.py` (what modules say, the choices), `machine_space.py` (sizes, wheels, places, what fits, the pose), `machine_arm.py` (arms worked out from a few numbers), folders `machine_kinds/` (7 kinds, 23 size classes), `machine_parts/`, `machine_tools/`. Module notes: `tasks/layout/0891a.md`. **How to write a part: `tasks/0891/MACHINE-API.md`** (on `main`; its five examples are run by a test).
+
+- **The seven of 0836f1** come out as starts: back, forks' tip, width, height and wheelbase **0 mm off** in the last measurement (10 mm allowed). Four more prove the frame on other machines: digger 22 t, wheel loader 12 t, rope crawler 50 t, scissor lift 5.6 m.
+- **Arms:** mast (2, 3, 4 stages, small or full free lift), telescopic boom (2 – 5 sections), digger (one or two boom pieces, offset piece), loader with its link, scissor, lattice boom. Cylinders, chains, ropes and hoses follow; chains keep their length within 4 mm over the whole travel, a loader's link within 2 mm. Hoses are laid by the app's own hose solver (`core/flex.py`).
+- **What fits:** every choice of every size class fits or says why in one sentence; what gives way to a new choice is worked out and said.
+- **Triangles, all eleven starts:** close-up 21,000 – 57,000 (200,000 allowed), normal 16,000 – 32,000 (60,000), traffic 1,200 – 3,100 (6,000).
+- `offered=False` on all: **nothing shows in the app** until a look has the owner's OK (0891b). So no version, no What's new, no tour stop, no PC-check line, no guide text.
+
+**Tested here (4-core web machine):** 5,535 random machines at random poses: no crash, no broken chain or hose, no cylinder out of its range, every refusal a sentence (about 1 in 9 refused: tool in the ground or in the machine). The finished code once more, cut against itself as solids: 529 machines, 41 refused, three of the other 488 with a small overlap (one digger's cylinder rod, the chain wheels in narrow 4-stage masts). New tests: `test_machine_frame.py` (101), `test_machine_pieces.py` (13), `test_machine_note.py` (4); measuring tool `tests/machine_hits.py`.
+
+**The independent tester** (a subagent that did not write the code) found 19 things while all my tests passed. Mended, each with a test where it can be tested: a guard that crashed the drawing; a cylinder that cannot be built (now a sentence); wheels turning into counterweight and chassis; hoses with sharp corners (99° before, at most 60° between two short pieces now); a door that did not count the arm as it drives; the size said smaller than drawn; parts inside each other in the arm; parts hanging in the air; a loader's link that grew 30 – 51 mm; an arm without a tool in the ground; a bucket wider than the machine. It was not sent back to the tester a second time; my own checks repeat its method.
+
+**Left open**
+- "Nothing inside another part" is not quite reached: rare poses of the digger, and narrow forklifts with a 4-stage mast (see above). 0891f and 0891c make the real arm and mast.
+- The chain wheels of 3- and 4-stage masts are not held by an axle yet (0891c).
+- A steered wheel turns about its own middle, not about a pin beside it: nobody sees it from outside.
+- "Eight wheels" and "two wheels" are there but no kind offers them yet; the kind that takes them up checks them (c, d).
+- The size said is worked out, not measured on the drawing: at a pose at most 0.15 m too small (a digger without a tool), and up to 1.3 m too large for tilted forks with a load guard (the corner of their box is empty). As it drives: 0.11 m too large at most.
+
+**Runs:** 2 full runs. The first (51832548693): green but one job, which hung fetching the code from GitHub before any test started; the tester's faults were mended meanwhile, so the second was needed anyway. The second (51844176513): all green, 180 jobs, 28.8 minutes.
+
+**Subagents:** 1 (the independent tester). **Model:** Opus · High – right: new geometry with many sizes; the most time went into parts that only touch in some sizes and poses.
+
 
 # 0891b – The look, proven on two
 
