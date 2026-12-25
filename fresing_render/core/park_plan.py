@@ -432,7 +432,9 @@ class No(Exception):
 
     @property
     def why(self) -> str:
-        return str(self.better() if self.better else self)
+        if self.better:
+            self.args, self.better = (str(self.better()),), None
+        return str(self)
 
 
 class Finder:
@@ -1641,6 +1643,9 @@ class _Home:
                 replace(p, points=self._out(p.points) + (self.x, self.y), start_dir=tuple(self._out(p.start_dir)), end_dir=tuple(self._out(p.end_dir)))
                 for p in q.drive.pieces])
         plan.site, plan.vehicles, plan.wishes = site, vehicles, wishes
+        for q in plan.memo.values():
+            if isinstance(q, No):
+                q.better = q.__traceback__ = None                 # what it would look through is not kept
         return plan
 
 
@@ -1699,29 +1704,38 @@ def _ways_key(v, start, slot, enter, via, states, out) -> tuple:
 
 def _find(scene: Scene, memo: dict, v: Vehicle, start, slot, enters, via, states, others, out=False, quick=False) -> Way:
     """The best way into a place, forwards or backwards; taken from ``memo`` where nothing on it changed."""
-    f = Finder(scene, v, states, others, out, quick)
-    best, why = None, None
+    f, best, why = None, None, None
+    stand = tuple((o.name, o.key(), tuple(round(q, 6) for q in p), fine) for o, p, fine in others)
     for e in enters:
         k = _ways_key(v, start, slot.id, e, via, states, out)
-        w = memo.get(k)
-        if w is None or not still_clear(f, w):
-            try:
-                f.most = math.inf if best is None or via else best.worth - 0.5
-                w = f.way(start, slot, e, via)
-            except No as q:
-                why = why or q
-                continue
-            finally:
+        most = math.inf if best is None or via else best.worth - 0.5
+        now = ("exactly", k, stand, quick, most)                  # the very same question gets the very same answer, a refusal as well
+        w = memo.get(now)
+        if w is None:
+            f = f or Finder(scene, v, states, others, out, quick)
+            w = memo.get(k)
+            if w is None or not still_clear(f, w):
+                f.most = most
+                try:
+                    w = f.way(start, slot, e, via)
+                    memo[k] = w
+                except No as q:
+                    w = q
                 f.most = math.inf
-            memo[k] = w
+            memo[now] = w
+        if isinstance(w, No):
+            why = why or w
+            continue
         if best is None or w.worth < best.worth - 0.5:
             best = w
         if slot.lane and not scene.site.lane(slot.lane).open:
             break
     if best is None and out and not via:                          # the way it drove in is a way out, too
-        for k, w in memo.items():
-            if k[:4] == _ways_key(v, start, slot.id, w.enter, via, states, False)[:4] and k[2] == slot.id and k[3] in enters and k[5:] == (
-                    Scene.key(states), False) and still_clear(f, w):
+        f = f or Finder(scene, v, states, others, out, quick)
+        for e in enters:
+            k = _ways_key(v, start, slot.id, e, via, states, False)
+            w = next((w for q, w in memo.items() if q[0] != "exactly" and (*q[:4], *q[5:]) == (*k[:4], *k[5:])), None)
+            if w is not None and still_clear(f, w):
                 return w
     if best is None:
         raise why

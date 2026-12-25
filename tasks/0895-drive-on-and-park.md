@@ -20,7 +20,7 @@
 
 # 0895a – The planner: slots, way in, order
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec) · **Starts from:** `main`
 **Area:** new `core/park_slots.py`, `core/park_plan.py`, tests, **`tasks/0895/SLOTS-API.md` early on `main`** (`[skip ci]`: 0894c, 0884h, 0890b, 0893b write their places by it). Uses `drive_plan`, `drive_car`, `drive_fit`, `drive_trailer` (`tasks/0846/CORE-API.md`), changes none of them
 
 1. **A slot is data:** place, heading, slope · length, width, height, weight it takes · may be entered forwards, backwards, both · its way in (a gate, ramp or lane) · **states**: a deck stands differently while loading and on the road · which slot must be free or filled first. The same form for a truck deck, a parking bay, a ship's deck, a workshop lift (0899).
@@ -32,6 +32,50 @@
 
 **Prove it:** all of it in drawings from above and from the side, as pictures in the report: eight cars onto truck and trailer · 40 bays at 90°, 60° and along a kerb · a van backwards into a garage · a ship's deck with 200 cars in lanes. **Measure** each; aim 5 s, 20 s, 1 s, 60 s on the web machine; say what was reached.
 **Independent tester (yes, a solver):** 2,000 random yards: no outline goes through anything (checked by its own code, not a's), every wheel within its steering, no order that blocks, each refusal a sentence, held choices held.
+
+## Report 0895a
+
+**Chat / date:** Claude Code on the web, 25 Dec 2026 · Opus · High
+
+**What there is now** (three modules without Blender, nothing in the app yet – that is 0895b):
+- `core/park_slots.py` – places as data: slot, lane, deck that stands differently, thing in the way, floor, vehicle. One form for a truck, a bay, a ship and a lift.
+- `core/park_ways.py` – the way into a place: forwards or backwards, few changes, within the turning circle; body, mirrors and wheels apart; on ramps nose, tail, belly and roof.
+- `core/park_plan.py` – who goes where, in what order, with deck moves in between, times, unloading (all, or only those asked for), what the user set held, a sentence for whoever cannot be parked.
+- **For the tasks that write places:** `tasks/0895/SLOTS-API.md` (on `main`), with an example a test runs. `drive_plan`, `drive_car`, `drive_fit`, `drive_trailer` are unchanged.
+
+**Measured** (web machine, 4 cores, one used; more when it was busy with other tests):
+
+| Example | Aim | Reached |
+| --- | --- | --- |
+| Eight cars onto truck and trailer (4 moves of decks and ramps, film 235 s) | 5 s | **1.1 s** |
+| 40 bays at 90°, 60° and along a kerb | 20 s | **4.6 – 6 s** (all backwards 6.5 – 8 s) |
+| A van into a garage: as it finds best / backwards / through a point the user dragged | 1 s | **0.1 – 0.3 s** |
+| A ship's deck, 200 cars in eight lanes over one ramp | 60 s | **18 – 28 s** |
+
+![Truck and trailer](0895/truck.jpg)
+![Car park](0895/park.jpg)
+![Garage](0895/garage.jpg)
+![Ship](0895/ship.jpg)
+
+**Independent tester** (a subagent that did not write the planner; own code for what touches what, `tests/park_yards.py`): its first 690 yards had a fault in 245.
+Found and put right, all by the session itself: lines as driven that bent tighter than the vehicle can turn (up to 2 m off, 18 real collisions) · a deck that
+came down on a car standing wholly under it · with overlapping starts, one parked in the way of another that still drove · no way out beside a painted one-way lane · unloading refused
+where the car had just driven in · places that must be empty for each other · a height bar over a painted lane · a result that changed with where the site lies · 38 kinds of
+nonsense input that crashed or were taken. Later rounds found three more: a deck a few cm higher than its ramp, a held way in that did not choose the place,
+another order when worked out again with nothing changed. **The finished planner: 2,000 of 2,000 yards without a fault** (7,078 vehicles, 4,306 parked, the others refused with a sentence, mostly too big for every place or all places taken; half of the yards within 0.2 s, 95 % within 7 s, the slowest 38 s). Its judge was changed in three places: it takes the decks as the plan before left them; two cars the yard itself put on
+top of each other are no wrong refusal; nor is a car that cannot come back because the one asked for has driven onto its place.
+The normal test run looks at 120 small yards (about 1 min on one core); `FRESING_PARK_YARDS=2000` at all of them.
+
+**Tests:** `test_park_slots.py`, `test_park_ways.py`, `test_park_plan.py`, `test_park_yards.py`: 120, all green. GitHub: three runs – one lane run; a first full run (green after one job was run again: its machine hung while fetching the code); a second full run (green at once), because the last round of yards had found the fault "worked out again". No version.
+
+**Open points:**
+- Small, crammed yards where several cannot get anywhere are slow: up to about 40 s for eight vehicles (the slowest of 2,000). 0895b should use `Planner`, which works in steps and can be stopped.
+- The line as driven keeps at least two thirds of the 0.15 m; less only where the place leaves less.
+- One lane at a time over several floors; two that wait for each other half-way are not planned; trailers are 0884b, c.
+- What looks usual for height, weight, clearance and mirrors of each class is our own choice (`park_slots.USUAL`), no make.
+- 0895b: the notes and refusals are plain sentences, ready to show.
+
+**Model and effort:** Opus · High was right: the search and the tester's faults needed it.
 
 # 0895b – In the app: Load vehicles…
 

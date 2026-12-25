@@ -302,3 +302,14 @@ def test_a_way_in_that_is_held_decides_which_place():
     assert p.standing["A"] == ("tail in", "backwards") and p.standing["B"][0] == "nose in"
     p = K.load(site, cars, {n: K.Wish(enter="backwards") for n in "AB"})
     assert list(p.refused.values()) == ["every place it fits into is taken"]
+
+
+def test_the_same_again_with_the_plan_before():
+    """Nothing changed: the very same plan, at once – also where somebody found no way at first."""
+    import park_yards as Y
+    site, cars, w, gap, _f = Y.yard(1296)
+    p = K.load(site, cars, w, gap)
+    t = steady.start()
+    q = K.load(site, cars, w, gap, before=p)
+    took = steady.since(t)
+    assert Y.digest(q) == Y.digest(p) and q.refused == p.refused and took < 1.0
