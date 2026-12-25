@@ -48,7 +48,9 @@ ON = [False]                 # Blender's menu drawing is swapped for ours
 ON_PART = ("Find in", "Zoom to it",
            "Pick from list…",                                    # task 0553c
            "Hide",            # task 0658: Find in › (Show in 2 Structure is its first line)
-           "Show only this", "Show all", "Add a label here",
+           "Show only this", "Show all",
+           "Fly around this", "Push in to this",                 # task 0854c: a ready-made camera move
+           "Add a label here",
            "Add joint here…", "Weld to another part…",           # task 0319
            "Unlock so it can move",                              # "Lock in place" once unlocked (task 0307)
            "Move / turn…",                                        # task 0292
@@ -60,7 +62,7 @@ ON_PART = ("Find in", "Zoom to it",
            "Remove…")                                             # task 0292
 ON_PROP = ("Let it float", "Drag over the ground", "Zoom to all", "Show all", "Paste")       # task 0840b
 ON_EMPTY = ("Zoom to all", "Show all", "Paste")
-CLIENT_DROPS = ("Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
+CLIENT_DROPS = ("Fly around this", "Push in to this", "Add a label here", "Add joint here…", "Weld to another part…", "Unlock so it can move", "Move / turn…",
                 "Drag over the ground", "Remove…", "Copy", "Paste here", "Paste", "Use this set-up on…", "Pattern…",
                 "Let it float")
 
@@ -262,6 +264,12 @@ def _draw(self, context):
     if HIT["client"]:
         return None
     layout.separator()
+    if _shows(sc, "animation.camera_moves"):                 # task 0854c: a camera step at the playhead
+        for move, text, icon in (("ORBIT", "Fly around this", "ORIENTATION_GIMBAL"),
+                                 ("PUSH_IN", "Push in to this", "ZOOM_IN")):
+            op = layout.operator("fresing.camera_move_add", text=text, icon=icon)
+            op.move, op.part = move, ob.name
+        layout.separator()
     if _shows(sc, "animation.labels"):
         op = layout.operator("fresing.ctx_label", text="Add a label here", icon="FONT_DATA")
         op.part, op.point = HIT["part"], HIT["point"]

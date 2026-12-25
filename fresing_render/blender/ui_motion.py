@@ -1554,7 +1554,7 @@ class FRESING_MT_block_add(bpy.types.Menu):  # task 0480e; its docstring is the 
     def draw(self, context):
         from ..core import anim_presets as P
         layout = self.layout
-        layout.operator_enum("fresing.block_add", "kind")
+        step_kinds.camera_move.add_menu(layout)
         layout.separator()
         layout.label(text="Ready-made", icon="PRESET")
         layout.operator("fresing.anim_ready", text=P.TITLES[P.APART], icon="MOD_EXPLODE").preset = P.APART

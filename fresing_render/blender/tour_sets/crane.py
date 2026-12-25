@@ -1371,8 +1371,9 @@ stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
      "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round "
      "the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the "
      "camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of "
-     "the step's box has all ten moves.", where="6 Animation (Ready-made move step)", since="0.2.664",
-     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455)
+     "the step's box shows all ten as pictures; + > Camera moves adds one at the playhead, and a right-click on a part "
+     "has Fly around this and Push in to this.", where="6 Animation (Ready-made move step)", since="0.2.664",
+     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455, changed="next")
 
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "

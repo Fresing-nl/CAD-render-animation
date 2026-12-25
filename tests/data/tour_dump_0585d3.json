@@ -2850,10 +2850,10 @@
    "group": "Motion",
    "set": "crane",
    "title": "Three ready-made camera moves",
-   "see": "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of the step's box has all ten moves.",
+   "see": "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of the step's box shows all ten as pictures; + > Camera moves adds one at the playhead, and a right-click on a part has Fly around this and Push in to this.",
    "where": "6 Animation (Ready-made move step)",
    "since": "0.2.664",
-   "changed": "",
+   "changed": "next",
    "shot": "",
    "animation": "Three ready-made camera moves",
    "at": 0.0,
@@ -7217,7 +7217,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "ce6bc4136827e02b",
+   "fp": "26e54befac4edacd",
    "added": "0.2.47",
    "changed": "0.2.665",
    "models": [
@@ -7393,9 +7393,9 @@
      "changed": ""
     },
     "camera_moves": {
-     "fp": "2b074b2da9e88bb5",
+     "fp": "57feeb6b5da1f732",
      "since": "0.2.664",
-     "changed": ""
+     "changed": "next"
     },
     "lead_motions": {
      "fp": "d87b24d7d88128f4",

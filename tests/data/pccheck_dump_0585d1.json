@@ -3429,13 +3429,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build",
+   "what": "The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead goes in",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "camera_moves_line",
-   "code": "40d41424fdbaef52"
+   "code": "3d2fcf6b4111bad3"
   },
   {
    "id": "camera.curve",

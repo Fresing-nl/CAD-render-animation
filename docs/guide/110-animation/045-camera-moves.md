@@ -6,8 +6,18 @@
 Ten camera moves you pick by name. Each one fits itself to the machine, from a small jig to a ship: the machine stays in
 the picture, and the camera stays above the floor, the quay, the water or the hills.
 
-1. In **6 Animation**, click **+** and pick **Ready-made move** – or open **Ready-made** on top of a Camera step's box.
-2. Pick the move there:
+There are three ways in:
+
+- **The + menu** in **6 Animation**: **Camera moves ▸** and the move's name. The step goes in at the playhead.
+- **Right-click a part** in the view: **Fly around this** (an Orbit round it) or **Push in to this**. The step goes in
+  at the playhead; with no animation yet, one is made.
+- **A Camera step's box**: **Ready-made** shows the ten moves as pictures, each with the way the camera takes; the picked
+  one is marked.
+
+<img class="shot" src="img/camera_tiles.png" alt="The ten ready-made moves as picture tiles, the picked one marked">
+
+1. Add a move one of these ways.
+2. These are the moves:
 
    | Move | What the camera does |
    | --- | --- |

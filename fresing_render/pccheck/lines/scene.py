@@ -1685,10 +1685,12 @@ def camera_path(ctx):
 @line("camera.moves", "Ready-made camera moves", "0.2.664",
       what="The crane's boom goes up while the camera pushes in on the trolley, goes round the crane and rises over it: the "
            "machine in the picture, the camera above the floor. Then each of the ten moves is picked by name on the built "
-           "film: the camera follows at once, without a Build", order=1565)
+           "film: the camera follows at once, without a Build. The ten picture tiles are there, and a move added at the playhead "
+           "goes in", order=1565)
 def camera_moves_line(ctx):
     from ...blender import animation, camera_moves, tour
     from ...core import camera_moves as cm
+    import bpy
     scene = ctx.fresh(CRANE_A)
     s = scene.fresing
     tour._boom_joint(scene)
@@ -1710,6 +1712,14 @@ def camera_moves_line(ctx):
         slowest = max(slowest, time.time() - t0)
         _check(b.mv_kind == move and not animation.is_stale(scene), f"{cm.KINDS[move].label}: the film asks for a Build")
     ctx.metric("follow", slowest * 1000, "ms")
+    from ...blender import ops_camera_moves
+    for move in cm.KINDS:
+        ops_camera_moves.tile(move)
+        _check(tuple(ops_camera_moves._ICONS[0][move].image_size) == (180, 180), f"no picture for {cm.KINDS[move].label}")
+    n = len(a.blocks)
+    scene.frame_set(animation.frame_of(a, animation.length_seconds(a)))
+    bpy.ops.fresing.camera_move_add(move="CRANE_DOWN", part="")
+    _check(len(a.blocks) == n + 1 and a.blocks[a.blocks_index].mv_kind == "CRANE_DOWN", "the + menu's move did not go in")
     return note + f"; ten moves picked, the camera followed in {slowest * 1000:.0f} ms at most"
 
 
