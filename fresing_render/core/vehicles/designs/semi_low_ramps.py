@@ -7,13 +7,14 @@ from ..kit import SIDE, Door, plate, rbox
 from ..parts import opened
 from ..spec import Design
 from ..trailer_bodies import lashing
-from ..trailer_parts import SMALL, Semi, hitch, size as _size
+from ..trailer_parts import SMALL, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, STEP, REAR, NECK, FLOOR, W = 7.55, 1.50, 2.70, 12.0, 1.33, .86, 2.55
 AX = (7.55, 8.91, 10.27)
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near", "body")
     down = sp["ramps"] == "down"
     t, b = NECK - .035, FLOOR - .045

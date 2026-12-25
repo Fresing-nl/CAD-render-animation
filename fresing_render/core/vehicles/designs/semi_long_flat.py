@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..spec import Design
 from ..trailer_bodies import headboard, lashing
-from ..trailer_parts import SINGLE, Semi, hitch, size as _size
+from ..trailer_parts import SINGLE, Semi, hitch, rest, size as _size
 from .semi_flat_step import deck
 
 FRONT, SPLIT, REAR, FLOOR, OUT = 1.60, 4.55, 12.0, 1.27, 8.0
@@ -15,6 +15,7 @@ def pulled(sp):
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     e = pulled(sp)
     first, rear, ax = AX[0] + e, REAR + e, tuple(a + e for a in AX)
     s = Semi(first, level == "near", "body")

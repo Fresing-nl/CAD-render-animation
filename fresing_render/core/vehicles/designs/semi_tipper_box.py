@@ -7,8 +7,8 @@ from ..kit import Door
 from ..parts import opened
 from ..kit import rbox
 from ..spec import Design
-from ..trailer_bodies import tarp_roof
-from ..trailer_parts import SINGLE, Semi, hitch, size as _size
+from ..trailer_bodies import leaves, tarp_roof
+from ..trailer_parts import SINGLE, Semi, hitch, rest, size as _size
 from .semi_tipper_round import ram, tipped
 
 FIRST, FRONT, REAR, Z0, Z1 = 6.35, 1.05, 10.45, 1.42, 3.47
@@ -17,6 +17,7 @@ D0, W, HINGE, TILT = -.24, 2.53, (10.0, 1.12), 45.0
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near")
     up = sp["tip"] == "up"
     s.girder([(-FRONT, 1.27), (REAR - .35, 1.27)], [(-FRONT, 1.165), (1.35, 1.165), (2.2, .84), (REAR - 1.2, .84), (REAR - .35, 1.0)], .44, .15)
@@ -45,7 +46,7 @@ def make(sp, level="near", split=False):
         a, b = Z0 + .10 + (H - .22) * k / n, Z0 + .10 + (H - .22) * (k + 1) / n
         s.box("BODY PLANK", "body", (D0 + .05, q - .05), (h - .045, h - .012), (a + .0025, b - .0025), .008, both=True, node="tip")
         s.box("BODY PLANK", "body", (D0, D0 + .035), (-h + .06, h - .06), (a + .0025, b - .0025), .008, node="tip")
-        s.box("DOOR PLANK", "body", (q - .035, q), (.02, h - .06), (a + .0025, b - .0025), .008, both=True, node="tip")
+        s.box("DOOR PLANK", "body", (q - .035, q), (.02, h - .06), (a + .0025, b - .0025), .008, both=True, node="door_rl")
     for d in (D0 + .055, 3.05, 6.45, q - .06):
         s.box("BODY POST", "alu", (d - .06, d + .06), (h - .05, h), (Z0 - .04, Z1), .012, both=True, node="tip")
     s.box("BODY SILL", "alu", (D0, q), (h - .05, h - .002), (Z0 - .06, Z0 + .10), .010, both=True, node="tip")
@@ -54,10 +55,10 @@ def make(sp, level="near", split=False):
     s.box("BODY RIM", "alu", (q - .06, q + .02), (-h, h), (Z1 - .12, Z1), .020, 2, node="tip")
     s.box("DOOR SILL", "alu", (q - .05, q + .01), (-h + .05, h - .05), (Z0 - .06, Z0 + .10), .010, node="tip")
     for y in (.15, .62):
-        s.tube("LOCK BAR", "galv", [(q + .03, y, Z0), (q + .03, y, Z1 - .06)], .016, 8, both=True, node="tip")
-        s.box("LOCK HANDLE", "galv", (q + .035, q + .05), (y, y + .30), (Z0 + .55, Z0 + .59), .005, both=True, node="tip")
-    s.box("CHUTE", "steel", (q, q + .05), (-.30, .30), (Z0 + .14, Z0 + .58), .008, node="tip")                 # the small slide for grain
-    s.box("CHUTE GATE", "steel", (q + .045, q + .065), (-.24, .24), (Z0 + .18, Z0 + .66), .008, node="tip")
+        s.tube("LOCK BAR", "galv", [(q + .03, y, Z0), (q + .03, y, Z1 - .06)], .016, 8, both=True, node="door_rl")
+        s.box("LOCK HANDLE", "galv", (q + .035, q + .05), (y, y + .30), (Z0 + .55, Z0 + .59), .005, both=True, node="door_rl")
+    s.box("CHUTE", "steel", (q, q + .05), (-.30, .30), (Z0 + .14, Z0 + .58), .008, node="door_rl")                 # the small slide for grain
+    s.box("CHUTE GATE", "steel", (q + .045, q + .065), (-.24, .24), (Z0 + .18, Z0 + .66), .008, node="door_rl")
     for z in np.arange(Z0 + .3, Z1 - .1, .30):                                                                  # rungs and a stand at the front
         s.box("BODY STEP", "alu", (D0 - .075, D0 - .045), (.62, 1.02), (z - .012, z + .012), .004, node="tip")
     for y in (.62, 1.02):
@@ -68,6 +69,7 @@ def make(sp, level="near", split=False):
         s.box("COVER STRAP", "black", (d - .02, d + .02), (h + .001, h + .006), (Z1 - .75, Z1 - .02), 0, 0, both=True, node="tip")
     s.tube("COVER BAR", "alu", [(D0, h + .03, Z1 - .06), (q, h + .03, Z1 - .06)], .028, 10, node="tip")
     s.m.doors["tip"] = Door((s.x(HINGE[0]), 0.0, HINGE[1]), "y", TILT)
+    leaves(s, q + .030, h - .010, on="tip")
     s.zone = 0
     head = (D0 - .20, Z1 - .30)
     ram(s, (D0 - .20, 1.36), tipped(head, HINGE, TILT) if up else head, 6, up)

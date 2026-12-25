@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..spec import Design
 from ..trailer_bodies import container, twist_locks
-from ..trailer_parts import TWIN, Semi, hitch, size as _size
+from ..trailer_parts import TWIN, Semi, hitch, rest, size as _size
 
 FIRST, REAR, BED = 3.95, 6.75, 1.35
 AX = (3.95, 5.31)
@@ -11,6 +11,7 @@ D0 = .60
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near", "body")
     s.girder([(-.85, BED - .03), (REAR - .04, BED - .03)], [(-.85, 1.165), (1.1, 1.165), (1.75, .92), (REAR - .9, .92), (REAR - .04, 1.05)], .45, .16)
     s.king_pin(1.15, -.80, .9)
