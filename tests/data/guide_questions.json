@@ -27,6 +27,8 @@
  ["camera", ["camera"]],
  ["video", ["animation", "product-video"]],
  ["sea waves", ["ocean-types", "surroundings"]],
+ ["water moves round a pile", ["moving-water"]],
+ ["splash when a part goes through the river", ["moving-water"]],
  ["boulders and mud on the sea floor", ["ocean-floor"]],
  ["update", ["updates"]],
  ["wire rope drum", ["drums", "learn-drums"]],
@@ -117,6 +119,8 @@
  ["screws turn out", ["unscrew-fasteners"]],
  ["floor plan", ["surroundings-maker"]],
  ["landscape round the machine", ["outdoor-terrain"]],
+ ["make a beach with dunes", ["outdoor-beach"]],
+ ["set low tide or high tide", ["outdoor-beach"]],
  ["make hills", ["outdoor-terrain", "terrain-brushes"]],
  ["paint gravel on the ground", ["terrain-paint"]],
  ["poly haven texture on the ground", ["terrain-photo"]],
@@ -341,5 +345,9 @@
  ["look at the ship from under water", ["under-water"]],
 ["pick another look under water", ["under-water"]],
 ["make the water bluer", ["under-water-sliders"]],
-["stronger sunbeams under water", ["under-water-sliders"]]
+["stronger sunbeams under water", ["under-water-sliders"]],
+ ["passive heave compensator on the hook", ["lifting-heave-unit"]],
+ ["make crawler tracks for my machine", ["make-track"]],
+ ["replace a block with a track", ["make-track"]],
+ ["make a trencher chain with teeth", ["make-digging-chain"]]
 ]

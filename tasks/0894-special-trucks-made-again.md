@@ -77,7 +77,7 @@ Each on three truck lengths, at rest and at work. Rounds by rule 2.
 
 # 0894c – The car transporter
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883i's green run and p's part 1
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) · **Branch:** `claude/charming-pasteur-x5pxaf`
 **Starts from:** `claude/tender-cori-ymozxx` · **Area:** `bodies/car_transporter.py`, new `core/vehicles/car_decks.py` (**the deck as a kit; 0884h builds the trailer and the semi-trailer from it**), tests, `tasks/0894_page/c/`
 
 1. **Decks as real ones:** pieces with hinges, each lifted and tilted by its posts and cylinders; perforated tracks with edges, wheel chocks and straps, pull-out tail, ramps, railings and ladder, part over the cab.
