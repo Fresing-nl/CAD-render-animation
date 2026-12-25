@@ -801,6 +801,7 @@ if MODE == "panels":
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
+        ("panel_5_vehicles", [("FRESING_PT_road_vehicles", False, True)]),
         ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
         ("panel_5_real_sun", [("FRESING_PT_scene", False, True)]),         # task 0863e, on the quay
@@ -1028,6 +1029,12 @@ if MODE == "panels":
                         o.select_set(False)
                     person.select_set(True)
                     bpy.context.view_layer.objects.active = person
+            elif name == "panel_5_vehicles":            # a queue, and the one that stands alone selected (task 0836g; its window: ui_test_vehicles_page.py)
+                got = mod("blender.ops_vehicles").set_up_test(sc)
+                for o in bpy.context.selected_objects:
+                    o.select_set(False)
+                sc.objects[got["alone"]].select_set(True)
+                bpy.context.view_layer.objects.active = sc.objects[got["alone"]]
             elif name == "panel_5_vessel_motion":       # on, a beam sea, the trolley kept still
                 sc.fresing.env_detail = "DETAILED"
                 sc.fresing.background = "DECK"
