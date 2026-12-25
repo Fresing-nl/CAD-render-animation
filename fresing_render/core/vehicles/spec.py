@@ -17,6 +17,7 @@ one choice – or a later version that offers more – leaves the others as they
 from __future__ import annotations
 
 import hashlib
+import copy
 import json
 import math
 from dataclasses import dataclass, field
@@ -32,6 +33,10 @@ STATES = ("AUTO", "OFF", "PARKED", "DRIVING", "BRAKING", "TURN_LEFT", "TURN_RIGH
 LEGAL = {"length": 12.00, "articulated": 16.50, "road_train": 18.75, "width": 2.55, "conditioned": 2.60, "height": 4.00,
          "king_pin": 12.00}
 LEGAL_SOURCE = "https://www.legislation.gov.uk/eudr/1996/53/annex/I"
+# the long Dutch combinations (LZV): whole length, tonnes, vehicles at most. From a search's extracts of the RDW's page and the Staatscourant on 25 Dec 2026
+# (neither page could be opened): https://www.rdw.nl/en/exceptional-transport/requesting-an-exemption-for-lzv-ecocombi and
+# https://zoek.officielebekendmakingen.nl/stcrt-2012-26634.pdf
+LONG = {"length": 25.25, "weight": 60.0, "vehicles": 3}
 
 
 @dataclass(frozen=True)
@@ -73,7 +78,11 @@ class Number:
     sort = "number"
 
     def takes(self, v) -> bool:
-        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6
+        return v is None or isinstance(v, (int, float)) and not isinstance(v, bool) and self.lo - 1e-6 <= v <= self.hi + 1e-6 and (self.step < 1 or abs(v - round(v)) < 1e-6)
+
+    def range(self) -> str:
+        """From where to where it goes, in words."""
+        return f"from {self.lo:g} to {self.hi:g} {self.unit}".strip()
 
     def on_step(self, v: float, how=round) -> float:
         """The nearest value there is (``how`` = math.floor: the next one down)."""
@@ -152,6 +161,7 @@ class Size:
     height: float
     conditioned: bool = False           # a refrigerated body may be 2.60 m wide
     special: bool = False               # for loads that cannot be divided: on the road with a permit, wider or longer than Directive 96/53/EC allows
+    long: bool = False                  # goes in a long combination, up to 25.25 m (``LONG``)
 
     @property
     def length(self) -> float:
@@ -367,6 +377,13 @@ def legal(sp: dict) -> list:
     if k is None or d is None or k.group == "machine":
         return []
     out, s, hitch = [], d.size(sp), trait(sp, "hitch")
+    row = train(sp) if k.group != "trailer" else [(sp, 0.0)]          # (what hangs behind a trailer is said by what pulls them all)
+    if len(row) > LONG["vehicles"]:
+        return [f"At most {LONG['vehicles'] - 1} trailers behind one another"]
+    for (a, x0), (b, _x1) in zip(row, row[1:]):
+        how = trait(b, "hitch")[0]
+        if how not in trait(a, "couplings"):
+            return [f"\"{_named(b)}\" does not fit {"this vehicle's coupling" if a is sp else 'the coupling of the trailer before it'}: it needs {COUPLED[how]}"]
     if s.special:
         return []
 
@@ -378,20 +395,49 @@ def legal(sp: dict) -> list:
     over("Too high", s.height, LEGAL["height"])
     if hitch is not None and hitch[0] == "fifth_wheel":
         over("King pin to the trailer's rear", hitch[1][0] - s.rear, LEGAL["king_pin"])
-    t = sp.get("trailer")
-    td = design_of(t) if isinstance(t, dict) else None
-    if td is not None and trait(t, "hitch") is not None:
-        how, at = trait(t, "hitch")
-        eye = trait(sp, "couplings").get(how)
-        if eye is None:
-            out.append(f"The {get(td.kind).title.lower()} does not fit this vehicle's coupling")
-        else:
-            rear = eye[0] - at[0] + td.size(t).rear
-            if td.size(t).special:
-                return out
-            over("Too long with its trailer", s.front - min(rear, s.rear), LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
-            out += legal(t)
+    if k.group == "trailer":
+        return out                                                    # (what hangs behind it is said by what pulls them all)
+    if len(row) == 1:
+        return out
+    sizes = [design_of(v).size(v) for v, _x in row]
+    if any(z.special for z in sizes[1:]):
+        return out
+    long, how = any(z.long for z in sizes), trait(row[1][0], "hitch")[0]
+    if len(row) > 2 and not long:
+        out.append(f"Two trailers go together only in a long combination, up to {LONG['length']:.2f} m")
+    over("Too long with its trailer" if len(row) == 2 else "Too long with its trailers", s.front - min(x + z.rear for (_v, x), z in zip(row, sizes)),
+         LONG["length"] if long else LEGAL["articulated" if how == "fifth_wheel" else "road_train"])
+    lays = [design_of(v).frame.layout(v) if design_of(v).frame is not None else None for v, _x in row]
+    if long and all(lays):                                            # (what nobody loaded is empty)
+        tonnes = sum(q.gross() for q in lays)
+        if tonnes > LONG["weight"] + .05:
+            out.append(f"The whole combination weighs {tonnes:.1f} t, at most {LONG['weight']:.0f} t")
+    for v, _x in row[1:]:
+        out += legal(v)
     return out
+
+
+COUPLED = {"fifth_wheel": "a fifth wheel", "drawbar": "a coupling for a drawbar", "ball": "a ball"}
+
+
+def _named(sp: dict) -> str:
+    """A vehicle in a sentence: put together from modules by its design's name (a dolly is no link trailer), else by its kind's."""
+    d = design_of(sp)
+    return d.title if d is not None and d.frame is not None else get(sp["kind"]).title
+
+
+def train(sp: dict) -> list:
+    """The vehicle and what hangs behind it: [(spec, x of its own 0 in the first one's coordinates)]. A coupling that is not there ends at the rear."""
+    out, x = [(sp, 0.0)], 0.0
+    while True:
+        a = out[-1][0]
+        t = a.get("trailer")
+        if len(out) > 8 or not isinstance(t, dict) or design_of(t) is None or design_of(a) is None or trait(t, "hitch") is None:
+            return out
+        how, at = trait(t, "hitch")
+        eye = (trait(a, "couplings") or {}).get(how) or (design_of(a).size(a).rear, 0.0, 0.0)
+        x += eye[0] - at[0]
+        out.append((t, x))
 
 
 def trailers(sp: dict) -> list:
@@ -402,18 +448,34 @@ def trailers(sp: dict) -> list:
 
 def problems(sp: dict) -> list:
     """What is wrong with a spec, in plain words ([] = all right)."""
-    k = get(sp.get("kind", ""))
+    k = get(sp["kind"]) if isinstance(sp.get("kind"), str) else None
     if k is None:
-        return [f"This app does not know the vehicle '{sp.get('kind', '')}'"]
-    d = design_of(sp)
+        return [f"This app does not know the vehicle '{str(sp.get('kind', ''))[:60]}'"]
+    d = design_of(sp) if isinstance(sp.get("design", ""), str) else None
     if d is None:
-        return [f"This app does not know the design '{sp.get('design', '')}'"]
+        return [f"This app does not know the design '{str(sp.get('design', ''))[:60]}'"]
+    behind = behind_it(sp)
+    if behind:
+        return behind
     if d.frame is not None:
         return d.frame.problems(sp) or legal(sp)
     own = fields(sp)
     out = [f"{f.label}: '{sp.get(f.id, '')}' is not known" for f in own if not f.takes(sp.get(f.id))]
     out = out or [why_not(sp, f.id, sp[f.id]) for f in own if sp[f.id] not in _ids(d, f)]
     return out or [r.why for r in _rules(k, d) if r.broken(sp)] + legal(sp)
+
+
+def behind_it(sp: dict) -> list:
+    """What is wrong with the trailer by itself."""
+    t, k = sp.get("trailer"), get(sp["kind"])
+    if t is None:
+        return []
+    if not isinstance(t, dict):
+        return ["What hangs behind it is no trailer"]
+    got = problems(t)
+    if not got and trait(t, "hitch") is None:
+        got = [f"A {get(t['kind']).title.lower()} is no trailer"]
+    return [f"The trailer: {q}" if k.group != "trailer" else q for q in got]
 
 
 def _fit(sp: dict, keep: tuple = ()) -> dict:
@@ -469,7 +531,14 @@ def change_said(sp: dict, **choices) -> tuple:
     """``change``, and what gave way in plain words: (spec, ["The spare wheel went: …"]). Refused (``ValueError``, a sentence): what cannot
     be however the rest gives way."""
     k = get(sp["kind"])
+    choices = copy.deepcopy(choices)                                  # (a list that the caller changes later is not the vehicle's)
+    if choices.get("trailer") is not None:
+        wrong = behind_it({**sp, "trailer": choices["trailer"]})
+        if wrong:
+            raise ValueError(wrong[0])
     if "design" in choices:
+        if not isinstance(choices["design"], str):
+            raise ValueError(f"{k.title}: there is no design '{str(choices['design'])[:60]}'")
         d = design(choices["design"])
         if d is None or d.kind != k.id:
             raise ValueError(f"{k.title}: there is no design '{choices['design']}'")
@@ -505,7 +574,7 @@ def read(text: str) -> Optional[dict]:
     """A spec from its text, or None when it is none. Unknown words stay in it; ``problems`` names them."""
     try:
         d = json.loads(text)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return None
     if not isinstance(d, dict) or not isinstance(d.get("kind"), str):
         return None
@@ -589,7 +658,7 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
         return [d for d in designs_of(k.id, offered=not held("design")) if d.id in allowed("design", [d.id])
                 and all(set(held(f.id)) & set(_ids(d, f)) for f in (d.fields or k.fields) if held(f.id) is not None and d.frame is None)]
     unknown = set(held("design") or ()) - set(_DESIGNS)
-    ks = {k.id: fitting(k) for k in kinds() if k.group != "trailer" and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
+    ks = {k.id: fitting(k) for k in kinds() if (k.group != "trailer" or any(held(n) for n in ("group", "kind", "design"))) and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
     kid = pick(seed, "kind", [(i, weight("kind", i, get(i).weight or (1e-6 if held("design") else 0))) for i, ds in ks.items() if ds])
     if unknown or kid is None:
         raise ValueError("No vehicle fits what is held")
