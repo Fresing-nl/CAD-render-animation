@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.678 – 25 Dec 2026 – The newer workshop looks on the 3D page (task 0881c)
+
+- The workshop looks added in 0.2.647 (coloured and perforated panels, standing seam, larch, plaster, painted brick,
+  cast concrete, the new roofs and floors, timber doors) now keep their real size on the web 3D page. Before, they
+  showed as a small square repeated over and over.
+- Looks with random shades or clouds (three-shade panels, painted brick, green roof) keep their colours and sizes;
+  the single shades and patches can sit in other places than in the app.
+- A page with these looks is larger.
+
 ## 0.2.677 – 25 Dec 2026 – One part again and Split name every copy's work (0881a) · Describe the looks reads refusals, names and steel better (0881b) · Paste keeps the own materials of every paint scheme (0881d)
 
 ### One part again and Split name every copy's work (task 0881a)

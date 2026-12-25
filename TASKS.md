@@ -1597,6 +1597,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0046 | Better materials: machining marks (ground, turned, milled, brushed), anodising sheen, cast iron (as cast, painted), hydraulic chrome rod, orange peel, rubber sheen, glass in EEVEE, Wear slider per group, CAD names, old projects get the new looks, material sheet + PC check line | 0.2.39 |
 | 0053 | Safe updates: Update now refuses a colleague's (or a second window's) open project and waits for every Fresing Render of the install; a failed swap puts the old version back; a killed update no longer blocks Update now; two-window project lock; PC check line "Safe updates" (bug hunt rows 4, 12, 14, 19b–d) | 0.2.42 |
 | 0881a | **One part again and Split name every copy's work** (review 0865b) – the window and the message after OK name what is lost on a copied model too, with the model's name; tasks/0881-fixes-from-review-0865b.md | 0.2.677 |
-| 0881c | **The new workshop looks keep their size on the 3D page** (review 0865b) – the 16 looks of 0.2.647 no longer show as a small repeated square; tasks/0881-fixes-from-review-0865b.md | train |
+| 0881c | **The new workshop looks keep their size on the 3D page** (review 0865b) – the 16 looks of 0.2.647 no longer show as a small repeated square; tasks/0881-fixes-from-review-0865b.md | 0.2.678 |
 
 Details per version: `CHANGELOG.md`.
