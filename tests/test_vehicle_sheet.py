@@ -42,6 +42,12 @@ def test_the_page_has_every_design():
     assert "</script><b>" not in T.page("</script><b>", "x", items).split("<script>")[1]
 
 
+def test_a_page_of_several_kinds_shows_other_states_too():
+    text = T.page("0836x", "t", [("a", "A", "m"), ("b", "B", "m"), ("c", "C", "m")], groups={"a": "First kind", "c": "Second"}, extra={"b": [("b_also_1.jpg", "Tipped")]})
+    assert text.count("<h1>First kind</h1>") == 1 and text.index("<h1>Second</h1>") > text.index('id="d2"') and "img/b_also_1.jpg" in text and "Tipped" in text
+    assert T.also(["b:tip=up+legs=up@rear", "b:tip=down"]) == {"b": [({"tip": "up", "legs": "up"}, "rear"), ({"tip": "down"}, "front")]}
+
+
 def test_wishes_go_where_they_fit():
     a, = T.specs("truck", ["truck_draft"], {"body": "box", "cab": "high"})
     assert a["body"] == "box" and a["cab"] == "sleeper" and V.problems(a) == []
