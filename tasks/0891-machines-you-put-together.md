@@ -56,7 +56,7 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 
 # 0891a – The frame: a machine from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec) – `claude/busy-hawking-o7mpj7`
 **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, then `claude/confident-fermi-7seozl` (0836f1: `machines.py`, `forklifts.py`, `telehandlers.py`); queue only after 0883a
 **Area:** new `core/vehicles/machine_frame.py`, `machine_space.py`, folders `machine_parts/`, `machine_kinds/`; `modular.py` only by additions at the end (0888a, 0889a add there too: merge their pushes); tests; `tasks/0891/MACHINE-API.md` (**early on `main`**, in the style of `TRUCK-API.md`)
 
