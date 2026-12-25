@@ -16,6 +16,7 @@ from dataclasses import replace
 
 import numpy as np
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 from . import wheels
 from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Model, Part, Skin, bar, both, circle, cross, decimate, join, loops, m3, part, plate, prism, rbox, rect, rect_sd,
@@ -969,8 +970,8 @@ HIDDEN = ("INNER SHELL", "JOINT BACK", "WHEEL ARCH LINER", "UNDERSIDE", "SEAT", 
           "TIE ROD", "DRIVE SHAFT", "FLOOR", "LOAD FLOOR", "WHEEL BOX", "SUBFRAME", "TAIL LAMP BOWL", "TAIL LAMP REFLECTOR", "HEAD LAMP REFLECTOR")           # seen through glass, or from below
 FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL")
 KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP")                                                                # flat letters and small round things: thinned they go to pieces
-FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "WHEEL ARCH LINER", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
-       "REAR DOOR HINGE", "DOOR RAIL BAR", "PLATE LAMP", "PARK SENSOR", "ROOF DITCH", "STOP LAMP HOUSING", "PLATE PANEL", "HEAD LAMP MASK", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
+FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
+       "REAR DOOR HINGE", "DOOR RAIL BAR", "PLATE LAMP", "PARK SENSOR", "ROOF DITCH", "STOP LAMP HOUSING", "PLATE PANEL", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
 
 
 class Stairs:
@@ -1067,13 +1068,109 @@ def fewer(parts, level="near", limit=0):
     return out
 
 
+# seen from 70 m and more (tasks/0885): these go, the rest hangs together by its colour
+AWAY = ("DOOR HANDLE", "FUEL FLAP", "HEAD LAMP COVER", "PLATE BOWL", "BUMPER SLOT", "GRILLE BLADE", "COOLER", "BUMPER LIP", "MIRROR INDICATOR", "MIRROR FOOT", "SIDE MARKER", "REFLECTOR", "PLATE LAMP", "POSITION LAMP",
+        "NUMBER PLATE EDGE", "DOOR RAIL", "PILLAR FOOT", "COWL", "BUMPER VENT", "FOG LAMP", "DOOR LOCK")
+
+
+def distant(parts, limit=0):
+    """Traffic's van (its wheels not among ``parts``) for further away: one skin over the joints, one piece a colour, every lamp that shines a small patch;
+    at most ``limit`` triangles (0 = ``MOST``)."""
+    limit = limit or MOST["distant"]
+    rows, lamps, out, shines = {}, [], [], []
+    for p in parts:
+        if p.name.startswith(AWAY):
+            continue
+        if p.lamp:
+            lamps.append(p)
+        elif p.name.startswith(("INNER SHELL", "CORE")):
+            rows.setdefault(("INNER SHELL", p.mat, p.node), []).append(p)
+        elif p.mat == "body":
+            rows.setdefault(("BODY", "body", p.node), []).append(p)
+        elif p.mat == "pane":
+            rows.setdefault((p.name, "pane", p.node), []).append(p)
+        elif p.name.startswith("MIRROR"):
+            rows.setdefault(("MIRROR", "black", p.node), []).append(p)
+        elif p.name.startswith(("UNDERSIDE", "SUBFRAME", "FUEL TANK", "ENGINE TRAY")):
+            rows.setdefault(("UNDERSIDE", "dark", p.node), []).append(p)
+        elif p.mat in ("black", "dark", "gloss", "frit", "rubber", "bezel"):
+            rows.setdefault((p.name if p.name.endswith("EDGE") else "BLACK", "black", p.node), []).append(p)
+        else:
+            rows.setdefault((p.name, p.mat, p.node), []).append(p)
+    for (name, mat, node), group in rows.items():
+        if name == "MIRROR":                                                                      # two rounded boxes
+            for side in (1, -1):
+                Q = np.concatenate([p.V for p in group if side * p.V[:, 1].mean() > 0])
+                a, b = Q.min(0), Q.max(0)
+                shines.append(plate_box("MIRROR", mat, a, b, node))
+            continue
+        p = join(group, name, mat, node)
+        V, T = one_skin(p.V, p.T) if name != "INNER SHELL" else (p.V, p.T)
+        out.append(part(name, mat, V, T, 35, node))
+    for p in lamps:
+        q = Stairs(p, .01).to(1.0, 4)
+        shines.append(replace(q, lamp=p.lamp, zone=p.zone))
+    left, e = limit - triangles(shines), 1e-5
+    steps = [(Stairs(p, .02), 40 if p.name == "INNER SHELL" else 1) for p in out]
+    while True:
+        got = [q.to(e * k) if len(q.p.T) > 12 else q.p for q, k in steps]
+        if triangles(got) <= left or e > 1:
+            return got + shines
+        e *= 1.5
+
+
+def plate_box(name, mat, a, b, node):
+    """A box from ``a`` to ``b`` with its four upright and lying edges cut (seen from the front and from the side a rounded block): 28 triangles."""
+    c = np.minimum(b - a, .20) * .22
+    o = [(a[1] + c[1], a[2]), (b[1] - c[1], a[2]), (b[1], a[2] + c[2]), (b[1], b[2] - c[2]), (b[1] - c[1], b[2]), (a[1] + c[1], b[2]), (a[1], b[2] - c[2]), (a[1], a[2] + c[2])]
+    V = [(x, y, z) for x in (a[0], b[0]) for y, z in o]
+    T = [(0, i + 1, i) for i in range(1, 7)] + [(8, 8 + i, 9 + i) for i in range(1, 7)]
+    for i in range(8):
+        j = (i + 1) % 8
+        T += [(i, j, 8 + j), (i, 8 + j, 8 + i)]
+    return part(name, mat, np.array(V, float), np.array(T), 50, node)
+
+
+def distant_wheels(parts):
+    """Traffic's wheels for further away: a tyre and a disc with 16 corners in the place of each."""
+    out = []
+    for tyre, rim in ((p, q) for p in parts for q in parts if p.name == "TYRE" and q.name == "RIM" and p.node == q.node):
+        a, b = tyre.V.min(0), tyre.V.max(0)
+        mid, r, half, hole = (a + b) / 2, (b[2] - a[2]) / 2, (b[1] - a[1]) / 2, np.ptp(rim.V[:, 2]) / 2
+        side = 1.0 if mid[1] > 0 else -1.0
+        q = [revolve("TYRE", tyre.mat, [(r, -half), (r, .9 * half), (hole, half)], 16, angle=50), revolve("RIM", rim.mat, [(hole, half), (0, .7 * half)], 16, angle=50)]
+        out += [(w if side > 0 else w.mirrored()).moved(np.eye(3), mid, node=tyre.node) for w in q]
+    return out
+
+
+def one_skin(V, T, gap=.006):
+    """The pieces of a sheet as one, the joints between them closed."""
+    V, T = np.asarray(V, float), np.asarray(T, np.int64)
+    key = np.unique(np.round(V / 1e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    V, T = V[key[1]], key[2].reshape(-1)[T]
+    rim = np.unique(np.concatenate([np.array(r) for r in loops(T)] or [np.zeros(0, int)])).astype(int)
+    to = np.arange(len(V))
+    if len(rim):
+        tree = KDTree(len(rim))
+        for i, k in enumerate(rim):
+            tree.insert(V[k], i)
+        tree.balance()
+        for i, k in enumerate(rim):
+            for _co, j, _d in tree.find_range(V[k], gap):
+                a, b = to[k], to[rim[j]]
+                to[to == max(a, b)] = min(a, b)
+    T = sewn(V, to[T], .0025)
+    used, T = np.unique(T, return_inverse=True)
+    return V[used], T.reshape(-1, 3)
+
+
 def wheel(v):
     """A left wheel with its middle at 0; ``v`` = level, ``tyre_r``, ``tyre_w``, ``rim_r``, ``rim``, ``twin``. Steel: satin silver, a flat black cap on the hub."""
     r, w, rim, kind, near = v.tyre_r, v.tyre_w, v.rim_r, v.rim, v.near
     b, steel = w / 2, v.rim in ("steel", "slots")
     if not near:                                                       # in traffic: a tyre and a disc in it
         deep = b - (.10 if v.twin else .035)
-        return [revolve("TYRE", "rubber", [(rim, -b), (r * .97, -b), (r, 0), (r * .97, b), (rim, b), (rim, deep)], 14, angle=50), revolve("RIM", "rim_satin" if steel else "rim", [(rim, deep), (.07, deep + .02), (0, deep + .03)], 14, angle=50)]
+        return [revolve("TYRE", "rubber", [(rim, -b), (r * .97, -b), (r, 0), (r * .97, b), (rim, b), (rim, deep)], 28, angle=50), revolve("RIM", "rim_satin" if steel else "rim", [(rim, deep), (.07, deep + .02), (0, deep + .03)], 28, angle=50)]
     got = [wheels.tyre(r, w, rim + .012, 72 if v.close else 40, True, block=0.0)] + rim_of(kind, rim, w, True)
     if v.close:
         for q, y in ((.30, .9995), (.62, 1.0)):
@@ -1117,11 +1214,11 @@ class Van:
             q = (cross(o).offset(trim, m3.JoinType.Round, 2.0, 32) - cross(o).offset(-.02, m3.JoinType.Miter, 2.0)) ^ cross(rect(x - 2 * r, s.B.low - .1, x + 2 * r, 3, 0))
             band = np.asarray(max(q.to_polygons(), key=len))
             s.cut("ARCH TRIM", Cut(cutter(band, SIDE, .55, 1.7), True), trim_mat, gap=.002, r=.006, depth=.05, lift=stand)
-        n = 34 if self.near else 9
+        n, out_ = 34 if self.near else 17, .012 if self.near else .022
         a = np.radians(np.linspace(-14, 194, n))
         y0, y1 = liner
         ring = lambda rr, y: np.stack([x + rr * np.cos(a), np.broadcast_to(y, n), z + rr * np.sin(a)], 1)                                                   # noqa: E731
-        A, B_ = ring(r + .012, y1 + .045 * np.clip(1.6 * np.sin(a), 0, 1)), ring(r + .012, y0)                      # above the wheel up to the sheet, below it the sheet runs in
+        A, B_ = ring(r + out_, y1 + .045 * np.clip(1.6 * np.sin(a), 0, 1)), ring(r + out_, y0)                      # above the wheel up to the sheet, below it the sheet runs in
         i = np.arange(n - 1)
         shell = np.concatenate([np.stack([i, i + 1, n + i], 1), np.stack([i + 1, n + i + 1, n + i], 1)])
         L = [part("WHEEL ARCH LINER", "black", np.concatenate([A, B_]), shell, 40)]
@@ -1206,6 +1303,11 @@ class Van:
         N = S.normals(V)
         if near:
             self.out.append(Part("JOINT BACK", "dark", V - N * .026, T, N))
+        if not near:                                                                             # a dark sheet along the middle: nobody looks through lamps and vents from side to side
+            q = S.solid.rotate([-90, 0, 0]).slice(0).offset(-.004, m3.JoinType.Round, 2.0, 8).simplify(.004) ^ cross([(-20, -5), (20, -5), (20, 1.3), (-20, 1.3)])
+            if not q.is_empty():
+                b = prism(cross(max(q.to_polygons(), key=len)), SIDE, -.004, .004).to_mesh()
+                self.out.append(part("CORE", "dark", np.asarray(b.vert_properties)[:, :3], np.asarray(b.tri_verts), 20))
         M = M - m3.Manifold.cube([40, 10, 10], True).translate([0, 0, floor - 5.0])
         big = m3.Manifold.cube([40, 10, 20], True).translate([0, 0, split + 10])
         for q, mat in ((M - big, "van_trim"), (M ^ big, "headliner")):
@@ -1273,7 +1375,10 @@ class Van:
         if back - B.rear > .15:
             out.append(rbox("UNDERSIDE", "dark", (back - B.rear - .10, 2 * width - .16, .02), ((back + B.rear) / 2 + .02, 0, floor - .06), .004, 0))
         out += [rbox("SUBFRAME", "chassis", (.46, 1.02, .07), (.05, 0, z - .115), .02, 1)]
-        if not near:
+        if not near:                                                                              # what shows below the sill from the side
+            out.append(rbox("ENGINE TRAY", "dark", (.50, 1.10, .04), (.52, 0, .235), .01, 0))
+            if tank:
+                out.append(rbox("FUEL TANK", "dark", (.77, .52, .20), (-1.145, .34, floor - .13), .02, 0))
             return
         L = [bar("CONTROL ARM", "castiron", [(-.10, .46, z - .11), (.0, .60, z - .115), (.02, track - .10, z - .11)], [(-.012, -.035), (.012, -.035), (.012, .035), (-.012, .035)], [0, 0, 1.0]),
              tube("STRUT", "chassis", [(-.02, track - .165, z + .04), (-.07, track - .245, z + .42)], .030, 12), tube("STRUT ROD", "steel", [(-.07, track - .245, z + .30), (-.085, track - .27, z + .50)], .013, 8),

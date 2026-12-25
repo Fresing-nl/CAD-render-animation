@@ -34,7 +34,7 @@ DOORS = (("closed", "Closed"), ("driver", "Driver's door open"), ("slide", "Slid
 GROUPS = ("Van", "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Wheels", "Condition")
 
 # triangles: close, near, light ("cab" = the van itself). The whole van: 200,000, 60,000, 12,000 (tasks/0885, "Triangles"; the first shapes stay far below)
-BUDGET = {"cab": (145000, 46000, 9000), "wheel": (9000, 2200, 150), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "thing": (12000, 1200, 190)}
+BUDGET = {"cab": (145000, 46000, 9000), "wheel": (9000, 2200, 500), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "thing": (12000, 1200, 190)}
 FAR = {"cab": 120, "wheel": 28, "axle": 0, "under": 0, "body": 48, "thing": 12}
 
 
