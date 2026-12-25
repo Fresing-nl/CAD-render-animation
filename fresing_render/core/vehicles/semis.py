@@ -24,6 +24,7 @@ KINDS = (
     _kind("semi_low", "Low loader", 1),
     _kind("semi_long", "Extendable semi-trailer", .6),
     _kind("semi_heavy", "Modular heavy-load trailer", .3),
+    _kind("semi_wind", "Wind turbine transport", .05),
     _kind("trailer_drawbar", "Drawbar trailer", 1, zones=True),
     _kind("trailer_car", "Trailer behind a car", 1),
     _kind("trailer_link", "Link trailer for a long combination", .1, zones=True),

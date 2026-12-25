@@ -78,6 +78,7 @@ class Front(Module):
     out: float = 0.0                    # how far it stands out before its front edge
     couples: tuple = ("king_pin",)      # the couplings it goes with
     stands: tuple = ("square", "wheel")         # the legs that have room under it; () = any
+    floor_over: float = 0.0             # it needs the bed this far above the coupling: what is automatic is at least that high (0: it does not matter)
     legs_to: float = 0.0                # the legs stand at least this far before its end (0: it does not matter)
     role = "front"
 
@@ -94,7 +95,7 @@ class Chassis(Module):
     lines: tuple = (1, 6)               # the least and most lines of axles
     front_lines: tuple = (0, 0)         # … and of lines before the bed
     over: float = .20                   # metres from the top of a tyre to the bed over it
-    pull: Optional[tuple] = None        # (metres of the first pull, of each further one, step): how far it pulls out; how many: its own choice "tubes" ("1", "2", "3")
+    pull: Optional[tuple] = None        # (metres of the first pull, of each further one, step): how far it pulls out; how many: its own choice "tubes" ("1", "2", … "9")
     over_pin: float = .10               # metres from the coupling's height to the bed, at least
     couplings: Callable = lambda q: {}  # {"fifth_wheel": (x, z)}: what can be coupled to the frame itself; x from the rear edge, z above the road
     widens: float = 0.0                 # metres it can be made wider on both sides together
@@ -107,6 +108,9 @@ class Chassis(Module):
     flat: float = 0.0                   # its top, when it is not a number to choose
     out: float = 0.0                    # the lamp bar stands this far behind its rear edge
     top: Callable = lambda q: 0.0       # its highest point above the road where that is not a deck
+    follows: Optional[Callable] = None  # follows(q) -> {number: value}: what is automatic by the load it holds ("pull" by a blade's length); ``q.held`` = the load
+    tare: Optional[Callable] = None     # tare(q, lines) -> tonnes empty, without the body, where the usual rule by length does not hold (nothing between two dollies)
+    rests: Optional[Callable] = None    # rests(q) -> (where its load rests in front, … where that end stands on its own dolly, where it rests at the rear, tonnes of the front end): two ends the load holds together
     role = "frame"
 
 
@@ -169,6 +173,16 @@ class Body(Module):
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), "width": 2.60 …}: on every trailer with this body
     special: Callable = lambda v: False             # it stands at work, not on the road (tipped)
     states: tuple = ()                  # choices it brings under their own name ("tip")
+    # a body that holds a long load by its round end (``Load.on`` "held": blades, towers; core/vehicles/wind_loads.py):
+    hold: Optional[Callable] = None     # hold(q) -> (d, z above the bed): where the middle of the round end is
+    stock: tuple = ()                   # what it is made for when nothing lies on it: as ``Load.held`` says it
+    carries: str = ""                   # the part of it that takes the load along
+    moved: Optional[Callable] = None    # moved(own choices) -> how the load goes with it, the innermost first: [("y" | "x" | "slide", hinge from the round end's middle (x, y, z), degrees or metres)]
+    poses: dict = field(default_factory=dict)       # {part: (its own number, that number when the part's ``Door`` is all the way open)}
+    follow: Optional[Callable] = None   # follow(v) -> {part: share}: what goes along with those by a sum of its own (the two halves of a ram)
+    over: Callable = lambda v: 0.0      # metres it is wide over all where it is wider than the bed
+    least: float = 0.0                  # metres of bed it needs under it
+    steady: Optional[Callable] = None   # steady(q) -> (tonnes, d): the body's own weight and its middle, where they keep the trailer from tipping
     role = "body"
 
 
@@ -176,8 +190,11 @@ class Body(Module):
 class Load(Module):
     """What it carries. x = 0 the load's front, y = 0 its middle, z = 0 what it stands on."""
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
-    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck
+    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | held (by its round end: x = 0 its face, z = 0 its axis)
     places: tuple = ()                  # (nothing said: in the middle)
+    held: Callable = lambda v: ()       # what holds it must know: ("blade", length, root, widest, bend); () = nothing
+    middle: Optional[Callable] = None   # its centre of gravity, metres behind its front; None = half its length
+    reach: Optional[Callable] = None    # reach(v) -> (front, rear, half the width, lowest, highest) from its place, when ``size`` does not say it (a raised blade)
     role = "load"
 
 
@@ -207,7 +224,8 @@ FACTS = {
     "head_z": "the front: height of the hose heads", "lamp_z": "… of the lamps", "lamp_y": "… their middle", "bar": "… is there a beam for them", "arm": "where a marker's arm begins (0: none)",
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
-    "special": "a wide or long load"}
+    "special": "a wide or long load", "held": "what a carrier holds by its round end (``Load.held``)", "axis": "… its middle above the bed", "held_at": "… and behind the king pin", "rest_at": "metres from there to where its far end rests, 0 = nowhere",
+    "stands": "how its carrier holds it now (``Body.moved``): () = as built"}
 
 
 class TrailerShelf(Shelf):
@@ -331,7 +349,7 @@ def things_of(sp: dict, name: str) -> list:
 
 def pull_most(sp: dict, m: Chassis) -> float:
     n = sp.get("frame_tubes") or usual_of(sp.get("design", ""), "frame_tubes") or next((f.options[0].id for f in m.fields if f.id == "tubes"), "1")
-    return m.pull[0] + m.pull[1] * (int(n) - 1 if str(n) in ("1", "2", "3") else 0)
+    return m.pull[0] + m.pull[1] * (int(n) - 1 if str(n) in "123456789" else 0)
 
 
 def fields(sp: dict) -> tuple:
@@ -378,7 +396,16 @@ def fields(sp: dict) -> tuple:
 
 def pose(sp: dict) -> dict:
     """Legs up, body tipped, ramps down = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
-    return {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
+    out, B = {n: 1.0 for n, there in _AWAY if sp.get(n) == there}, picked(sp, "body")
+    if B is not None and any(sp.get(f"body_{n}") for n, _most in B.poses.values()):
+        out.update(shares(B, FRAME.layout(sp).body_v()))
+    return out
+
+
+def shares(B: Body, v) -> dict:
+    """How far each part of a body that moves by a number is opened: {part: share of its ``Door``}."""
+    out = {part: (getattr(v, n) or 0.0) / most for part, (n, most) in B.poses.items()}
+    return {**out, **(B.follow(v) if B.follow and any(out.values()) else {})}
 
 
 _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
@@ -386,7 +413,8 @@ _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
 
 def rest(sp: dict) -> dict:
     """The choices the shape is made with in parts: everything stands at rest, ``pose`` says how far each part goes."""
-    return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}}
+    still = {f"body_{n}": None for n, _most in picked(sp, "body").poses.values() if sp.get(f"body_{n}")}
+    return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}, **still}
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:

@@ -10,7 +10,7 @@ from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import bake, far, kit, looks, spec, trailer_frame as F
 from fresing_render.core.vehicles.parts import opened
 
-KINDS = [k for k in V.kinds("trailer") if k.id.startswith("semi_")]
+KINDS = [k for k in V.kinds("trailer") if k.id.startswith("semi_") and k.id != "semi_wind"]          # (0884n: tests/test_wind_transport.py)
 DESIGNS = [d.id for k in KINDS for d in V.designs_of(k.id)]
 
 

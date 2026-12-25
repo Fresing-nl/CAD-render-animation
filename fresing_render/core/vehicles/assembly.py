@@ -74,7 +74,9 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
             node = p.node if part in ("", "body") else part
             node = node if split else "body"
-            if part in ("", "body") and node != "body":                # a wheel: it turns about its middle
+            if part in ("", "body") and node != "body" and node in pivots and node in doors:      # what a moving part of another module carries: a blade on its lifter
+                at = tuple(round(a - b, 5) for a, b in zip(p.at, pivots[node]))
+            elif part in ("", "body") and node != "body":              # a wheel: it turns about its middle
                 pivots[node], at = list(p.at), (0.0, 0.0, 0.0)
             elif node != "body":
                 pivots[node], at = list(on(p, m["pivots"][part])), (0.0, 0.0, 0.0)
