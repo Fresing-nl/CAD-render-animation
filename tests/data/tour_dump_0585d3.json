@@ -2335,7 +2335,7 @@
    "id": "car_parks",
    "group": "Look",
    "set": "car_parks",
-   "title": "Car parks: bays on a deck, a car park, a multi-storey",
+   "title": "Car parks, multi-storey, a deck",
    "see": "In front a dark blue pontoon: bays with white lines on its deck, half of them with a car, none on the grey hatch or under the white house. Behind it a car park on asphalt with trees, lamp posts and a barrier, half full; behind that a car park of three floors with ramps, slats along its sides and cars on its roof. Open Fresing > Surroundings maker…, Outdoor, step 9 Car parks: pick Car park 2 in the list and drag Filled – cars come and go, the others stay where they are; 60° stands the bays slanted. Press Slots here…, click the grey hatch: it says that the surface is too small. Ctrl+Z takes every change back.",
    "where": "Fresing > Surroundings maker… (Outdoor > 9 Car parks)",
    "since": "next",
@@ -9925,7 +9925,7 @@
    }
   },
   "car_parks": {
-   "fp": "905a704ce313a379",
+   "fp": "40b16cc78f1974c6",
    "added": "next",
    "changed": "",
    "models": [
@@ -9934,7 +9934,7 @@
    "helpers": [],
    "stops": {
     "car_parks": {
-     "fp": "3fd40dfe7d7984b2",
+     "fp": "da41fd6c3bc91b19",
      "since": "next",
      "changed": ""
     }

@@ -20,7 +20,7 @@ def _check(scene):
     return M.check_example(scene)
 
 
-stop("car_parks", LOOK, "car_parks", "Car parks: bays on a deck, a car park, a multi-storey",
+stop("car_parks", LOOK, "car_parks", "Car parks, multi-storey, a deck",
      "In front a dark blue pontoon: bays with white lines on its deck, half of them with a car, none on the grey hatch or under the white "
      "house. Behind it a car park on asphalt with trees, lamp posts and a barrier, half full; behind that a car park of three floors with "
      "ramps, slats along its sides and cars on its roof. Open Fresing > Surroundings maker…, Outdoor, step 9 Car parks: pick Car park 2 "
