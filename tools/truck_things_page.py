@@ -22,13 +22,13 @@ REAR = ((-8.6, 1.9, 1.35), (-5.1, .1, .85), 50)
 PANE = ((3.9, .75, 2.65), (1.0, .0, 2.55), 50)
 HIGH, WORKS, SMALLS = ("high",), ("work",), ()
 SHOTS = {
-    "low_tube": (L, FRONT["low"], {}, HIGH), "lamp_tube": (L, FRONT["bull"], {}, HIGH), "bull_bar": (L, FRONT["bull"], {}, HIGH), "bull_bar_3": (L, FRONT["bull"], {}, HIGH),
+    "low_tube": (L, FRONT["low"], {}, ("high", "fogf")), "lamp_tube": (L, FRONT["bull"], {}, HIGH), "bull_bar": (L, FRONT["bull"], {}, HIGH), "bull_bar_3": (L, FRONT["bull"], {}, HIGH),
     "front_guard": (L, FRONT["bull"], {}, HIGH), "moose_guard": (L, FRONT["bull"], {}, HIGH), "site_beam": (S, FRONT["low"], {}, HIGH), "plough_plate": (S, FRONT["low"], {}, HIGH),
     "lamp_guards": (S, FRONT["bull"], {}, HIGH), "screen_guard": (S, ((4.7, 2.0, 2.0), (1.2, 0, 2.35), 48), {}, ()),
     "light_bar": (S, ROOF["tall"], {}, ("high", "work")), "led_bar": (S, ROOF["site"], {}, HIGH), "roof_markers": (S, ROOF["site"], {}, SMALLS), "beacons": (S, ROOF["site"], {}, ("beacon",)),
     "amber_bar": (S, ROOF["site"], {}, ("beacon",)), "roof_work": (S, ROOF["back"], {}, WORKS), "visor_lamps": (L, ((3.7, 1.0, 2.9), (1.2, 0, 3.0), 48), {}, SMALLS),
     "grille_lamps": (L, FRONT["mid"], {}, HIGH), "bumper_lamps": (L, FRONT["low"], {}, ("high", "fogf")), "grille_flash": (L, FRONT["mid"], {}, ("beacon",)),
-    "cab_row": (L, ((-2.2, 4.4, 2.3), (-.75, 1.1, 2.1), 50), {}, SMALLS), "step_lamps": (L, ((2.5, 3.6, .95), (.92, 1.05, .82), 55), {}, ("cab",)), "frame_row": (S, ALONG, {}, SMALLS), "arch_lamps": (S, ALONG, {}, ("cab",)),
+    "cab_row": (L, ((-2.2, 4.4, 2.3), (-.75, 1.1, 2.1), 50), {}, SMALLS), "step_lamps": (L, ((2.5, 3.6, .95), (.92, 1.05, .82), 55), {}, ("cab",)), "frame_row": (S, ((.4, 4.9, 1.45), (-2.1, 1.1, .92), 50), {}, SMALLS), "arch_lamps": (S, ALONG, {}, ("cab",)),
     "under_glow": (S, ALONG, {}, ("cab",)), "side_work": (S, ALONG, {}, WORKS), "back_work": (S, ((-3.0, 2.3, 3.6), (-.45, 0, 2.55), 45), {}, WORKS), "rear_work": (S, REAR, {}, WORKS), "rear_reverse": (S, REAR, {}, ("reverse",)),
     "name_board": (S, ROOF["site"], {}, SMALLS), "wide_roof": (S, ROOF["tall"], {}, ()), "wide_front": (L, FRONT["mid"], {}, ()), "boards_front": (L, FRONT["mid"], {}, ()), "orange_front": (L, FRONT["low"], {}, ()),
     "corner_flags": (L, FRONT["bull"], {}, ()), "orange_rear": (S, REAR, {}, ()), "heavy_plates": (S, REAR, {}, ()), "wide_rear": (S, REAR, {}, ()), "mud_flaps": (S, REAR, {}, ()),

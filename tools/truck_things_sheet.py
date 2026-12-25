@@ -195,7 +195,7 @@ class Set:
             have = self.kept.setdefault(k, [])
             if n >= len(have):
                 m = modular.placed(modular.model_of(p, level, False, F.BUDGET), modular.replace(p, at=(0.0, 0.0, 0.0)))
-                parts = [q for q in m.parts if not (self.is_grey and q.mat in ("clear", "lens_glass"))]
+                parts = [q for q in m.parts if not (self.is_grey and q.mat in ("clear", "glass", "lens_glass"))]
                 if not parts:
                     continue
                 a, names = bake._arrays(parts, m, {})
@@ -205,7 +205,7 @@ class Set:
                 ob["fr_far"] = 0
                 if not self.is_grey and m.lamps:
                     L.add(self.scene, ob, state, lights=self.dusk)
-                    for q in on:
+                    for q in ({"pos", "low", *on} if self.dusk else on):        # the state asks the app's sun for dusk; this scene has none
                         L.set_function(ob, q, 1.0)
                 have.append(ob)
             ob = have[n]

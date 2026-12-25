@@ -213,6 +213,8 @@ def lamp(b, name, at, style="round", kind="work", r=.095, aim=0.0, turn=0.0, hou
     parts = [p if p.lamp or p.name != name else tagged(p, name, "face") for p in parts]
     b.add(*(p.moved(R, at) for p in parts))
     d = R @ [1.0, 0, 0]
+    if kind == "work" and turn == 0.0 and aim < 10:                      # a work lamp that looks ahead shines with the main beam: all lamps of one bar go on together
+        kw.setdefault("function", "high")
     b.lamps.append(Lamp(name, kind, tuple(float(q) for q in at), tuple(float(q) for q in d), w, h, round=style == "round", **kw))
 
 
