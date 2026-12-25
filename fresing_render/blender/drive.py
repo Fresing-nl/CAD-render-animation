@@ -56,6 +56,7 @@ MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "
 MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
 GROUNDS: list = []                  # [fn(scene, item) -> ground_drag.Ground or None]: another ground for one path (task 0884j: up the ramps of a trailer)
 GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
+BAKED: list = []                    # [fn(k)]: every drive of the film has its keys (task 0884c: the trailers, as time goes)
 CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
@@ -651,6 +652,9 @@ def bake(k, b, f0, _f1) -> None:
         fn(k, b, item, ob, track, f0)
     _bake_leads(k, item, label, track, f0)
     STATS.update(keys=len(keys), frames=len(track))
+    if not any(x.enabled and x.as_pointer() in _READY for x in k.anim.blocks):         # that was the last one
+        for fn in BAKED:
+            fn(k)
 
 
 def _bake_leads(k, item, label: str, track, f0: int) -> None:

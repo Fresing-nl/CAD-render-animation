@@ -121,11 +121,11 @@ def of_trailer(scene, ob):
     return next((c for c in living(scene) if c.trailer == ob), None)
 
 
-def chain(scene, ob, on=None) -> list:
-    """The pairs behind ``ob``, front to rear. ``on`` = {pair: is it coupled} (default: as the film starts)."""
-    out, at = [], ob
+def chain(scene, ob, on=None, mine=None) -> list:
+    """The pairs behind ``ob``, front to rear. ``on`` = {pair: is it coupled} (default: as the film starts). ``mine``: ``living``, asked once."""
+    out, at, mine = [], ob, living(scene) if mine is None else mine
     while at is not None and len(out) < 4:
-        c = next((c for c in living(scene) if c.puller == at and (c.on if on is None else on.get(c.name, c.on)) and c not in out), None)
+        c = next((c for c in mine if c.puller == at and (c.on if on is None else on.get(c.name, c.on)) and c not in out), None)
         if c is None:
             break
         out.append(c)
@@ -133,10 +133,11 @@ def chain(scene, ob, on=None) -> list:
     return out
 
 
-def lead_of(scene, ob):
+def lead_of(scene, ob, mine=None):
     """The vehicle in front that pulls ``ob`` in the end (itself when nothing pulls it)."""
+    mine = living(scene) if mine is None else mine
     for _ in range(4):
-        c = next((c for c in living(scene) if c.trailer == ob and c.on), None)
+        c = next((c for c in mine if c.trailer == ob and c.on), None)
         if c is None:
             return ob
         ob = c.puller
@@ -221,23 +222,65 @@ def ready(scene, ob):
     if top is not None and vehicles.is_vehicle(top):
         if top.type == "MESH":
             top = _to_parts(scene, top)
-        return VR.set_up(scene, top, vehicles.rig(top), name=top.name)
+        try:
+            text = vehicles.rig(top)
+        except KeyError as exc:                                     # (copied with Shift+D without its hidden joints: the wheels stayed with the first one)
+            raise RuntimeError(f"'{drive.shown_name(top)}' is a copy without its wheels: delete it and put a new one down from the list of vehicles") from exc
+        return VR.set_up(scene, top, text, name=top.name)
     name = drive.shown_name(build.model_root_of(ob) or ob) if ob is not None else "This"
     raise RuntimeError(f"'{name}' does not stand on its wheels yet: press Set up a vehicle… in 4 Motion first")
 
 
 def _to_parts(scene, root):
-    """One of the app's vehicles that is one mesh, as moving parts at the same place."""
-    from . import vehicles
+    """One of the app's vehicles that is one mesh, as moving parts at the same place: on what it stands on, with what stands on it, in its collections."""
+    from . import lamps, vehicles
     sp, W, name = vehicles.spec(root), root.matrix_world.copy(), root.name
     mine = [it for it in drive.items(scene) if it.thing == root]
-    vehicles.remove(scene, root)
+    load = [(o, o.matrix_parent_inverse.copy()) for o in root.children if not _of_the_app(o)]
+    up = (root.parent, root.parent_type, root.parent_bone, root.matrix_parent_inverse.copy(), root.matrix_basis.copy(), root.rotation_mode)
+    cols = list(root.users_collection)
+    own = {k: root[k] for k in root.keys() if k not in (vehicles.TEXT,) and not k.startswith(("fr_v_", "fr_lamp", "fr_vehicle"))}
+    flags = {k: getattr(root, k) for k in ("hide_render", "hide_select")}
+    locks = {k: tuple(getattr(root, k)) for k in ("lock_location", "lock_rotation", "lock_scale")}
     new = vehicles.add(scene, sp, name=name, parts=True)
-    new.matrix_world = W
+    for o, inv in load:                                             # (before the old one goes: it takes everything below it along)
+        o.parent, o.matrix_parent_inverse = new, inv
+    for con in root.constraints:
+        new.constraints.copy(con)
+    vehicles.remove(scene, root)
+    new.name = name
+    new.rotation_mode = up[5]
+    if up[0] is not None:
+        new.parent, new.parent_type, new.parent_bone, new.matrix_parent_inverse = up[:4]
+    new.matrix_basis = up[4]
+    for o in lamps._family(new):
+        if o in [q[0] for q in load] or not _of_the_app(o) and o != new:
+            continue
+        for col in cols:
+            if o.name not in col.objects:
+                col.objects.link(o)
+        for col in [q for q in o.users_collection if q not in cols] if cols else ():
+            col.objects.unlink(o)
+        if flags["hide_render"]:
+            o.hide_render = True
+    new.hide_select = flags["hide_select"]
+    for k, v in locks.items():
+        setattr(new, k, v)
+    for k, v in own.items():
+        if k not in new:
+            new[k] = v
     for it in mine:
         it.thing = new
     bpy.context.view_layer.update()
+    if not np.allclose(np.array(new.matrix_world, float), np.array(W, float), atol=1e-4):
+        new.matrix_world = W
+        bpy.context.view_layer.update()
     return new
+
+
+def _of_the_app(o) -> bool:
+    """A lamp, a logo, a wheel of the app's own vehicle – not something the user put on it."""
+    return any(str(k).startswith(("fr_vehicle", "fr_lamp", "fr_v_")) for k in o.keys()) or o.get(build.PROP_KIND) == HELPER_KIND
 
 
 def meshes(top) -> list:
@@ -399,7 +442,7 @@ def put(scene, c, angles=None, ground=None) -> None:
     """The coupled trailer behind its puller, at ``angles`` (kept when None); what hangs behind it comes along."""
     q = trailer_of(scene, c)
     d = C.read(c.data)
-    n = 2 if q.kind == "drawbar" else 1
+    n = len(T.units(q))
     angles = list(d["angles"] if angles is None else angles)
     angles = (angles + [0.0, 0.0])[:n]
     rig, pull = rig_of(scene, c.trailer), rig_of(scene, c.puller)
@@ -436,12 +479,22 @@ def _key(c) -> bytes:
 
 
 def follow(scene) -> None:
-    """Every coupled trailer where its truck has it: the truck's place times how it stood when it was coupled. No sums, no new data."""
-    for lead in {lead_of(scene, c.puller).name for c in living(scene) if c.on}:
-        for c in chain(scene, scene.objects[lead]):
-            rel = C.read(c.data)["rel"] if _SEEN.get(c.name) != _key(c) or _drifted(c) else None
+    """Every coupled trailer where its truck has it: the truck's place times how it stood when it was coupled. No sums, no new data. Asked at every change
+    of the scene: what stands still costs a look at two numbers per pair, whatever else is in the scene."""
+    if not any(c.on and c.puller is not None and c.trailer is not None and (_SEEN.get(c.name) != _key(c) or _drifted(c)) for c in pairs(scene)):
+        return
+    mine = living(scene)
+    for lead in {lead_of(scene, c.puller, mine).name for c in mine if c.on}:
+        for c in chain(scene, scene.objects[lead], None, mine):
+            if _SEEN.get(c.name) == _key(c) and not _drifted(c):
+                continue
+            rel = C.read(c.data)["rel"]
             rig, pull = rig_of(scene, c.trailer), rig_of(scene, c.puller)
-            if rel is None or rig is None or pull is None:
+            if rig is None or pull is None:
+                continue
+            if rel is None:                                         # (its text cannot be read: worked out anew)
+                put(scene, c)
+                _AT[c.name] = _place(c.trailer)
                 continue
             W = np.array(c.puller.matrix_world, float) @ np.array(VR.frame(pull), float) @ np.reshape(rel, (4, 4)) @ np.linalg.inv(np.array(VR.frame(rig), float))
             if _set_world(c.trailer, W):
@@ -468,17 +521,14 @@ def couple(scene, puller, trailer, angle: float | None = None):
     nothing was changed."""
     from . import combo_hoses
     drive.still(scene)
-    a, b = ready(scene, puller), ready(scene, trailer)
-    a = VR.of_top(scene, a.top)                                     # (a second set-up moved the list)
-    why = why_not(scene, a, b)
-    if why:
-        raise RuntimeError(why)
+    a, b = _both(scene, puller, trailer)
     puller, trailer = a.top, b.top
     was = next((c for c in living(scene) if c.puller == puller and c.on and c.trailer != trailer), None)
     if was is not None:
         raise RuntimeError(f"'{a.name}' pulls '{drive.shown_name(was.trailer)}' already: uncouple that first")
-    for old in [c for c in pairs(scene) if c.trailer == trailer and c.puller != puller]:
-        remove(scene, old, legs=False)
+    alive = {c.name for c in living(scene)}
+    for name in [c.name for c in pairs(scene) if c.trailer == trailer and c.puller != puller or c.name not in alive]:      # (by name: the list moves up)
+        remove(scene, get(scene, name), legs=False)
     c = next((c for c in living(scene) if c.trailer == trailer), None)
     fresh = c is None
     if fresh:
@@ -507,9 +557,44 @@ def couple(scene, puller, trailer, angle: float | None = None):
     return c
 
 
+def _both(scene, puller, trailer) -> tuple:
+    """(the rig that pulls, the trailer's), both on their wheels; RuntimeError in words when they do not go together – then nothing was changed."""
+    a, b = _known(scene, puller), _known(scene, trailer)
+    if a is not None and b is not None and a[0] != b[0]:
+        why = C.meets(a[1], b[2], drive.shown_name(a[0]), drive.shown_name(b[0]))
+        if why:
+            raise RuntimeError(why)
+    a = ready(scene, puller).top                                    # (objects: the second set-up moves the list of rigs in memory)
+    b = ready(scene, trailer).top
+    a, b = VR.of_top(scene, a), VR.of_top(scene, b)
+    why = why_not(scene, a, b)
+    if why:
+        raise RuntimeError(why)
+    return a, b
+
+
+def _known(scene, ob):
+    """(its top, where it pulls, where it is pulled) of a vehicle, also of one that is not on its wheels yet; None = to be seen."""
+    from . import vehicles
+    top = ob
+    while top is not None and VR.of_top(scene, top) is None and not vehicles.is_vehicle(top) and top.parent is not None:
+        top = top.parent
+    rig = rig_of(scene, top)
+    if rig is not None:
+        return top, coupling(rig), hitch(rig)
+    if top is None or not vehicles.is_vehicle(top):
+        return None
+    sp = vehicles.spec(top)
+    pulls, hangs = vehicles.SP.trait(sp, "couplings") or {}, vehicles.SP.trait(sp, "hitch")
+    return (top, next(({"kind": vehicles.HANGS[k], "at": list(at)} for k, at in reversed(list(pulls.items()))), None),
+            {"kind": vehicles.HANGS[hangs[0]], "at": list(hangs[1])} if hangs is not None else None)
+
+
 def _free(scene, base: str) -> str:
+    """A name no pair has, nor a path that still speaks of one that is gone."""
+    said = {name for it in drive.items(scene) for _t, _w, name in events(it)}
     n, name = 2, base
-    while pairs(scene).find(name) >= 0:
+    while pairs(scene).find(name) >= 0 or name in said:
         name, n = f"{base} {n}", n + 1
     return name
 
@@ -589,10 +674,9 @@ def set_legs(scene, rig, up: bool) -> None:
 
 def extra(item) -> dict:
     try:
-        d = drive.read(item).extra.get("combo")
+        return C.path_text(drive.read(item).extra.get("combo"))
     except ValueError:
-        d = None
-    return dict(d) if isinstance(d, dict) else {}
+        return {}
 
 
 def set_extra(scene, item, d: dict) -> None:
@@ -606,40 +690,57 @@ def set_extra(scene, item, d: dict) -> None:
 
 def events(item) -> list:
     """[(seconds or "END", "PICK" | "PUT", the pair's name)], in order."""
-    out = [(q[0], q[1], str(q[2])) for q in extra(item).get("events") or () if isinstance(q, (list, tuple)) and len(q) == 3
-           and (q[0] == "END" or isinstance(q[0], (int, float))) and q[1] in (C.PICK, C.PUT)]
-    return sorted(out, key=lambda q: math.inf if q[0] == "END" else q[0])
+    return sorted((tuple(q) for q in extra(item).get("events") or ()), key=lambda q: math.inf if q[0] == "END" else q[0])
 
 
-def coupled_at(scene, item) -> dict:
-    """{pair: is it coupled} where this path starts: as the film goes there."""
+def _steps(scene) -> list:
+    """The film's drives in the order they begin: [(step, its path)]."""
     from . import animation
-    on = {c.name: c.on for c in living(scene)}
     a = animation.active(scene)
-    for b in sorted((b for b in a.blocks if b.enabled and b.kind == "DRIVE"), key=lambda b: b.start) if a is not None else ():
-        if b.drive == item.name:
-            break
-        it = drive.get(scene, b.drive)
-        for _t, what, name in events(it) if it is not None else ():
-            on[name] = what == C.PICK
+    bs = sorted((b for b in a.blocks if b.enabled and b.kind == "DRIVE"), key=lambda b: b.start) if a is not None else ()
+    return [(b, it) for b in bs for it in [drive.get(scene, b.drive)] if it is not None]
+
+
+def _film(scene) -> list:
+    """What happens to the trailers in the film, as time goes: [(seconds of the film, 0 let go | 1 coupled, number of its step, the pair)]. Where two paths
+    go at the same time the moment counts, not which of them began first."""
+    out = []
+    for n, (b, it) in enumerate(_steps(scene)):
+        for t, what, name in events(it):
+            out.append((b.start + (b.duration if t == "END" else min(max(t, 0.0), b.duration)), int(what == C.PICK), n, name))
+    return sorted(out)
+
+
+def _state(scene, rows) -> dict:
+    on = {c.name: c.on for c in living(scene)}
+    for _t, picks, _n, name in rows:
+        on[name] = bool(picks)
     return on
+
+
+def coupled_at(scene, item, end: bool = False) -> dict:
+    """{pair: is it coupled} where this path starts – or ends, but for what it does there itself – in the film. Not in the film: after all of it."""
+    rows = _film(scene)
+    n = next((n for n, (_b, it) in enumerate(_steps(scene)) if it == item), None)
+    if n is None:
+        return _state(scene, rows)
+    b = _steps(scene)[n][0]
+    t = b.start + (b.duration if end else 0.0)
+    return _state(scene, [q for q in rows if q[0] < t - 1e-6 and (end or q[2] != n) or abs(q[0] - t) <= 1e-6 and q[2] < n])
 
 
 def start_angles(scene, item) -> list | None:
     """How the train stands where this path starts: where the path before it left it."""
-    from . import animation
-    own = extra(item).get("angles")
-    a, last = animation.active(scene), None
-    for b in sorted((b for b in a.blocks if b.enabled and b.kind == "DRIVE"), key=lambda b: b.start) if a is not None else ():
-        if b.drive == item.name:
+    own, last = extra(item).get("angles"), None
+    for _b, it in _steps(scene):
+        if it == item:
             break
-        it = drive.get(scene, b.drive)
-        if it is not None and it.thing == item.thing:
+        if it.thing == item.thing:
             last = it
     if last is not None:
-        got = train(scene, last)
-        if got is not None and len(got[1].angles):
-            return got[1].angles[-1].tolist()
+        got = stretches(scene, last)
+        if got and got[-1][3] is not None:
+            return got[-1][3].angles[-1].tolist()
     if own is not None:
         return list(own)
     return [v for c in chain(scene, item.thing, coupled_at(scene, item)) for v in C.read(c.data)["angles"]] or None
@@ -660,8 +761,60 @@ def train(scene, item, fps: float = 25.0, track=None):
     return m, T.behind(m, track, qs, _fit(qs, start_angles(scene, item)), _hands(item, cs, qs), _lands(x, qs)), cs
 
 
+def stretches(scene, item, fps: float = 25.0, track=None) -> list:
+    """The path cut where a trailer is coupled or let go: [(first picture, last, the pairs that hang on, ``Behind`` or None)]. ValueError in words."""
+    ob = drive.thing_of(scene, item)
+    if ob is None:
+        return []
+    m = drive.model_of(item)
+    track = drive.track_of(scene, item, fps) if track is None else track
+    on, n, i, out = coupled_at(scene, item), len(track), 0, []
+    left = {}                                                       # pair -> how it stands to what pulls it
+    cs, own = chain(scene, ob, on), start_angles(scene, item)
+    if cs and own:
+        k = 0
+        for c, q in zip(cs, trailers(scene, cs)):
+            m_ = len(T.units(q))
+            left[c.name], k = list(own[k:k + m_]), k + m_
+    x = extra(item)
+    for e, what, name in [*_frames(item, n, fps), (n - 1, "", "")]:
+        cs = chain(scene, ob, on)
+        if e > i:
+            B = None
+            if cs:
+                if not hasattr(m, "hitch"):
+                    raise ValueError(f"'{drive.shown_name(ob)}' goes as something without a coupling: pick a truck or a car under Drives as")
+                qs, tr = trailers(scene, cs), _cut(track, i, e)
+                ks = [len(T.units(q)) for q in qs]
+                before = [v for c, k in zip(cs, ks) for v in (left.get(c.name, C.read(c.data)["angles"]) + [0.0, 0.0])[:k]]
+                B = T.behind(m, tr, qs, before, _hands(item, cs, qs), _landing(x, qs, tr))
+                k = 0
+                for c, m_ in zip(cs, ks):
+                    left[c.name], k = B.angles[-1][k:k + m_].tolist(), k + m_
+            out.append((i, e, cs, B))
+            i = e
+        c = get(scene, name)
+        if what == C.PICK and c is not None and c.puller == ob and c.trailer is not None and not on.get(name):
+            on[name] = True
+            G = _frame(rig_of(scene, c.trailer)) if rig_of(scene, c.trailer) is not None else np.eye(4)
+            a = C.wrap(math.atan2(G[1, 0], G[0, 0]) - float(track.heading[e]))
+            left[name] = [a if abs(a) < math.radians(80.0) else 0.0, 0.0]
+        elif what == C.PUT and c is not None and c in cs:
+            on[name] = False
+    return out
+
+
+def _frames(item, n: int, fps: float) -> list:
+    """The events of a path of ``n`` pictures: [(picture, what, the pair)]."""
+    return [(n - 1 if t == "END" else min(max(int(round(t * fps)), 0), n - 1), what, name) for t, what, name in events(item)]
+
+
+def _landing(x: dict, qs, tr) -> list | None:
+    return [q for q in _lands(x, qs) or () if tr.t[0] <= q[0] <= tr.t[-1] + 1e-6] or None
+
+
 def _fit(qs, angles) -> list | None:
-    n = sum(2 if q.kind in ("drawbar", "bar") else 1 for q in qs)
+    n = sum(len(T.units(q)) for q in qs)
     return ([*angles] + [0.0] * n)[:n] if angles else None
 
 
@@ -687,7 +840,7 @@ def _hands(item, cs, qs) -> list | None:
 
 
 def _lands(x: dict, qs) -> list | None:
-    n = sum(2 if q.kind in ("drawbar", "bar") else 1 for q in qs)
+    n = sum(len(T.units(q)) for q in qs)
     return [(float(t), list(a)) for t, a in x.get("lands") or () if len(a) == n] or None
 
 
@@ -701,35 +854,51 @@ def _cut(track, a: int, b: int):
 
 
 def bake_train(k, b, item, ob, track, f0: int) -> None:
-    """The hook of the truck's drive, after its wheels: what hangs behind it."""
+    """The hook of the truck's drive, after its wheels: what hangs behind it is worked out when every drive of the film has its keys."""
+    if len(track) and rig_of(k.scene, ob) is not None:
+        k.__dict__.setdefault("combos_jobs", []).append((b, item, ob, track, f0))
+
+
+def bake_trains(k) -> None:
+    """The hook of ``drive.BAKED``: the trailers of the whole film, from event to event as time goes – one truck may bring a trailer while another, whose
+    path began earlier, comes to fetch it."""
     from . import animation
-    scene, label = k.scene, animation.block_label(b)
+    scene, jobs = k.scene, k.__dict__.pop("combos_jobs", [])
     mine = living(scene)
-    if not mine or not len(track) or rig_of(scene, ob) is None:
+    if not mine or not jobs:
         return
-    t0 = time.perf_counter()
-    on = k.__dict__.setdefault("combos_on", {c.name: c.on for c in mine})
-    fps, n, i = animation.fps_of(k.anim), len(track), 0
-    got = [(n - 1 if t == "END" else min(max(int(round(t * fps)), 0), n - 1), what, name) for t, what, name in events(item)]
-    for e, what, name in [*got, (n - 1, "", "")]:
+    t0, fps, frames, todo = time.perf_counter(), animation.fps_of(k.anim), 0, []
+    on = {c.name: c.on for c in mine}
+    for job in jobs:
+        _b, item, _ob, track, f0 = job
+        done, n = [0], len(track)                                   # the picture its trailers have keys up to
+        frames += n
+        for r, (e, what, name) in enumerate([*_frames(item, n, fps), (n - 1, "", "")]):
+            todo.append(((f0 + e, 0 if what == C.PUT else 1, f0, r), job, done, e, what, name))
+    for _key_, (b, item, ob, track, f0), done, e, what, name in sorted(todo, key=lambda q: q[0]):
+        label, n, i = animation.block_label(b), len(track), done[0]
         c = get(scene, name)
-        if what and (c is None or c not in mine):
-            k.warnings.append(f"'{label}': the trailer '{name}' it couples is gone")
-            continue
-        cs = chain(scene, ob, on)
+        cs = chain(scene, ob, on, mine)
         if cs and e > i:                                            # (coupled at its last picture: the next path takes it along)
             _run(k, item, ob, track, f0, i, e, cs, label, end=not what or e == n - 1)
-        i = e
-        if what == C.PICK and not on.get(name) and c.puller == ob:
-            _catch(k, c, ob, float(track.heading[e]), f0 + e, label)
-            on[name] = True
-            _legs(k, c, f0 + e, True, label, fps)
-            _hoses(k, c, f0 + e, True)
-        elif what == C.PUT and on.get(name):
+        done[0] = max(e, i)
+        if what == C.PICK:
+            if c is None or c not in mine:
+                k.warnings.append(f"'{label}': the trailer '{name}' it couples is gone")
+            elif not on.get(name) and c.puller == ob:
+                other = next((x for x in mine if x.trailer == c.trailer and x != c and on.get(x.name)), None)
+                if other is not None:
+                    k.warnings.append(f"'{label}': '{drive.shown_name(c.trailer)}' still hangs behind '{drive.shown_name(other.puller)}' then: it is not coupled")
+                    continue
+                _catch(k, c, ob, float(track.heading[e]), f0 + e, label)
+                on[name] = True
+                _legs(k, c, f0 + e, True, label, fps)
+                _hoses(k, c, f0 + e, True)
+        elif what == C.PUT and c is not None and c in cs:
             on[name] = False
             _legs(k, c, f0 + e, False, label, fps)
             _hoses(k, c, f0 + e, False)
-    STATS.update(seconds=time.perf_counter() - t0, frames=n)
+    STATS.update(seconds=time.perf_counter() - t0, frames=frames)
 
 
 def _keep_home(c) -> None:
@@ -779,13 +948,13 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
             if why:
                 raise ValueError(why)
         kept = k.__dict__.setdefault("combos_angles", {})
-        before = [v for c, q in zip(cs, qs) for v in ((list(kept[c.name]) if c.name in kept else C.read(c.data)["angles"]) + [0.0, 0.0])[:2 if q.kind == "drawbar" else 1]]
+        before = [v for c, q in zip(cs, qs) for v in ((list(kept[c.name]) if c.name in kept else C.read(c.data)["angles"]) + [0.0, 0.0])[:len(T.units(q))]]
         x = extra(item)
         if a == 0 and not any(c.name in kept for c in cs) and x.get("angles") and len(x["angles"]) == len(before):
             before = list(x["angles"])
         tr = _cut(track, a, e)
         hands = _hands(item, cs, qs)
-        B = T.behind(m, tr, qs, before, hands, [q for q in _lands(x, qs) or () if tr.t[0] <= q[0] <= tr.t[-1] + 1e-6] or None)
+        B = T.behind(m, tr, qs, before, hands, _landing(x, qs, tr))
     except ValueError as exc:
         k.warnings.append(f"'{label}': {exc}")
         return
@@ -818,7 +987,7 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
             k.combos_ride[c.name] = (int(frames[-1]), r.state)
             _keys(k, c, rig, r.place, frames, label)
             _joints(k, c, q, rig, sp, js, B.units[body], r, turn, first, n, more, label)
-            m_ = 2 if q.kind == "drawbar" else 1
+            m_ = len(T.units(q))
             kept[c.name] = [C.wrap(v) for v in B.angles[-1][ang:ang + m_].tolist()]
             ang += sum(1 for o in B.of if o == i)
             if r.gap.max() > 0.08:
@@ -949,13 +1118,15 @@ _BUSY = [False]
 def _on_update(scene, _depsgraph=None) -> None:
     if _BUSY[0] or getattr(scene, "fresing", None) is None or not len(scene.fresing.combos):
         return
-    from . import animation, combo_live, live_made
-    if combo_live.ACTIVE[0] is not None or animation.has_keys(scene) or live_made.undoing() or bpy.context.screen is not None and bpy.context.screen.is_animation_playing:
+    from . import animation, combo_hoses, combo_live, live_made
+    if combo_live.ACTIVE[0] is not None or live_made.undoing() or bpy.context.screen is not None and bpy.context.screen.is_animation_playing:
         return
     _BUSY[0] = True
     try:
-        follow(scene)
-    except (ReferenceError, ValueError, np.linalg.LinAlgError) as exc:
+        combo_hoses.seen(scene)
+        if not animation.has_keys(scene):
+            follow(scene)
+    except (ReferenceError, ValueError, TypeError, np.linalg.LinAlgError) as exc:
         print("Fresing Render (trailer):", exc)
     finally:
         _BUSY[0] = False
@@ -985,31 +1156,26 @@ SCENE_PROPS = {"combos": CollectionProperty(type=FRCombo)}
 
 def stands_at(scene, ob) -> tuple:
     """(x, y, heading, angles) of what pulls where the last path of the film leaves it – or where it stands."""
-    from . import animation
-    a, last = animation.active(scene), None
-    for b in sorted((b for b in a.blocks if b.enabled and b.kind == "DRIVE"), key=lambda b: b.start) if a is not None else ():
-        it = drive.get(scene, b.drive)
-        if it is not None and it.thing == ob:
-            last = it
+    last = next((it for _b, it in reversed(_steps(scene)) if it.thing == ob), None)
     if last is None:
         A = _frame(rig_of(scene, ob))
         line = V.turn_line(VR.spec(rig_of(scene, ob)))
         p = A @ np.array([line, 0.0, 0.0, 1.0])
         return float(p[0]), float(p[1]), math.atan2(A[1, 0], A[0, 0]), [v for c in chain(scene, ob) for v in C.read(c.data)["angles"]]
-    t, got = drive.track_of(scene, last), train(scene, last)
-    return float(t.x[-1]), float(t.y[-1]), float(t.heading[-1]), got[1].angles[-1].tolist() if got is not None else []
+    t = drive.track_of(scene, last)
+    got = stretches(scene, last, 25.0)
+    return float(t.x[-1]), float(t.y[-1]), float(t.heading[-1]), got[-1][3].angles[-1].tolist() if got and got[-1][3] is not None else []
 
 
-def end_on(scene, ob) -> dict:
-    """{pair: is it coupled} after the film's last path."""
-    from . import animation
-    on = {c.name: c.on for c in living(scene)}
-    a = animation.active(scene)
-    for b in sorted((b for b in a.blocks if b.enabled and b.kind == "DRIVE"), key=lambda b: b.start) if a is not None else ():
-        it = drive.get(scene, b.drive)
-        for _t, what, name in events(it) if it is not None else ():
-            on[name] = what == C.PICK
-    return on
+def end_on(scene, _ob=None) -> dict:
+    """{pair: is it coupled} when the film is over."""
+    return _state(scene, _film(scene))
+
+
+def _elsewhere(scene, trailer, puller, on: dict) -> str:
+    """Why ``puller`` cannot take this trailer then; "" = it stands by itself."""
+    c = next((c for c in living(scene) if c.trailer == trailer and c.puller != puller and on.get(c.name)), None)
+    return f"'{drive.shown_name(trailer)}' hangs behind '{drive.shown_name(c.puller)}' then: uncouple it, or let that path put it down first" if c is not None else ""
 
 
 def _new_path(scene, ob, d, extra_: dict):
@@ -1052,12 +1218,12 @@ def back_in(scene, ob, dock=None, way=None):
 def fetch(scene, ob, trailer, ahead: float = 12.0):
     """The truck drives to the front of a standing trailer, backs under it and couples: one path. -> (item, pair)."""
     drive.still(scene)
-    a, b = ready(scene, ob), ready(scene, trailer)
-    a = VR.of_top(scene, a.top)
-    why = why_not(scene, a, b)
+    on = end_on(scene)
+    got = _known(scene, trailer)
+    why = _elsewhere(scene, got[0], ob, on) if got is not None else ""
     if why:
         raise RuntimeError(why)
-    on = end_on(scene, a.top)
+    a, b = _both(scene, ob, trailer)
     if chain(scene, a.top, on):
         raise RuntimeError(f"'{a.name}' pulls a trailer already: uncouple that first")
     B, sp = _frame(b), VR.spec(a)
@@ -1076,7 +1242,8 @@ def fetch(scene, ob, trailer, ahead: float = 12.0):
     c = pair_for(scene, a.top, b.top)
     c.on = False
     item, _a, _b = _new_path(scene, a.top, d, {"events": [["END", C.PICK, c.name]]})
-    set_legs(scene, b, False)
+    if not any(x.on and x.trailer == b.top for x in living(scene)):      # (it hangs behind another truck when the film starts: its legs stay up)
+        set_legs(scene, b, False)
     from . import combo_hoses
     combo_hoses.make(scene, c)
     return item, c
@@ -1109,11 +1276,11 @@ def at_end(scene, item, what: str, trailer=None) -> None:
         else:
             if trailer is None:
                 raise RuntimeError("Click the trailer it is to pick up")
-            a, b = ready(scene, item.thing), ready(scene, trailer)
-            a = VR.of_top(scene, a.top)
-            why = why_not(scene, a, b)
+            got = _known(scene, trailer)
+            why = _elsewhere(scene, got[0], item.thing, coupled_at(scene, item, end=True)) if got is not None else ""
             if why:
                 raise RuntimeError(why)
+            a, b = _both(scene, item.thing, trailer)
             c = pair_for(scene, a.top, b.top)
         if combo_hoses.of(scene, c) is None:
             combo_hoses.make(scene, c)
@@ -1159,7 +1326,7 @@ def register() -> None:
             fns.append(bake_train)
     from . import combo_room
     combo_room.register()
-    for lst, fn in ((drive.CLEARED, cleared), (drive.MOVES, moves), (bpy.app.handlers.depsgraph_update_post, _on_update), (bpy.app.handlers.load_post, _on_load)):
+    for lst, fn in ((drive.CLEARED, cleared), (drive.MOVES, moves), (drive.BAKED, bake_trains), (bpy.app.handlers.depsgraph_update_post, _on_update), (bpy.app.handlers.load_post, _on_load)):
         if fn not in lst:
             lst.append(fn)
 
@@ -1170,7 +1337,7 @@ def unregister() -> None:
     for kind in VD.KINDS:
         if bake_train in drive.BAKE_HOOKS.get(kind, ()):
             drive.BAKE_HOOKS[kind].remove(bake_train)
-    for lst, fn in ((drive.CLEARED, cleared), (drive.MOVES, moves), (bpy.app.handlers.depsgraph_update_post, _on_update), (bpy.app.handlers.load_post, _on_load)):
+    for lst, fn in ((drive.CLEARED, cleared), (drive.MOVES, moves), (drive.BAKED, bake_trains), (bpy.app.handlers.depsgraph_update_post, _on_update), (bpy.app.handlers.load_post, _on_load)):
         if fn in lst:
             lst.remove(fn)
     _on_load()

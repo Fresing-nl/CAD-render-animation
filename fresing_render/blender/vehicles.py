@@ -372,12 +372,18 @@ def _far_mesh(name, a, names, all_lamps):
     return me
 
 
+def _made(sp, split=False) -> dict:
+    """``_library`` as far as it is there: only looks (a mouse move, a drag)."""
+    key = SP.shape_key(sp) + (" parts" if split else "")
+    return {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
+
+
 def _library(sp, split=False) -> dict:
     """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}."""
-    key = SP.shape_key(sp) + (" parts" if split else "")
-    got = {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
+    got = _made(sp, split)
     if got:
         return got
+    key = SP.shape_key(sp) + (" parts" if split else "")
     if SP.design_of(sp).frame is not None:
         return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
@@ -567,7 +573,7 @@ def solid(ob, levels=("light", "near")) -> list | None:
     if ob.type != "MESH" or ob.data is None or not ob.data.get(SHAPE) or ob.modifiers.get(GROUP) is None:
         return None
     sp = spec(of(ob))
-    lib, part = _library(sp, PART in ob), ob.get(PART, "")
+    lib, part = _made(sp, PART in ob), ob.get(PART, "")
     c = next((lib[k] for k in (f"{n}:{part}" if part else n for n in levels) if k in lib), None)
     if c is None:
         return []
@@ -851,6 +857,9 @@ def _logo_material(img):
 # ready to drive
 # ---------------------------------------------------------------------------
 
+HANGS = {"fifth_wheel": "FIFTH_WHEEL", "ball": "TOW_BALL", "drawbar": "EYE"}         # a design's word -> the rig text's
+
+
 def rig(root) -> dict:
     """The text of ``core/vehicle_rig.py`` (``tasks/0847/RIG-API.md``) for a vehicle in parts: ``vehicle_rig.set_up(scene, root, rig(root))``."""
     if root.type == "MESH":
@@ -867,12 +876,11 @@ def rig(root) -> dict:
     out = {"format": 1, "name": root.name, "max_steer": math.radians(40), "axles": axles}
     if meta["steer"] and "steer" in uid:
         out["steering_wheel"] = {"parts": [uid["steer"]], "at": list(meta["steer"][0]), "axis": list(meta["steer"][1]), "ratio": 16}
-    kinds = {"fifth_wheel": "FIFTH_WHEEL", "ball": "TOW_BALL", "drawbar": "EYE"}
     for how, at in SP.trait(sp, "couplings").items():
-        out["coupling"] = {"kind": kinds[how], "at": list(at), "part": uid["body"]}
+        out["coupling"] = {"kind": HANGS[how], "at": list(at), "part": uid["body"]}
     hitch = SP.trait(sp, "hitch")
     if hitch is not None:
-        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": kinds[hitch[0]]}
+        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": HANGS[hitch[0]]}
         _trailer_rig(out, sp, meta, uid)
     return out
 

@@ -82,7 +82,7 @@ def film() -> None:
                          f"box=1:boxcolor=0x20262dcc:boxborderw=10:x={x}:y=24")
     rate, still = ["-framerate", "12.5"], "tpad=stop_mode=clone:stop_duration=1.2"
     graph = (f"[0]{word('Axles held straight', 24)}[a];[1]{word('Axles that steer', 24)}[b];[a]pad=iw+2:ih:0:0:white[a2];[a2][b]hstack,crop=956:540,"
-             f"pad=960:540:2:0,{still}[top];[2]{word('Backed to a dock: the app works out the steering', 24)},scale=960:540,{still}[bot];"
+             f"pad=960:540:2:0,setsar=1,{still}[top];[2]{word('Backed to a dock - the app works out the steering', 24)},scale=960:540,setsar=1,{still}[bot];"
              "[top][bot]concat=n=2:v=1,format=yuv420p[v]")
     subprocess.run(["ffmpeg", "-y", "-v", "error", *rate, "-i", os.path.join(out, "stiff", "%04d.png"), *rate, "-i", os.path.join(out, "steered", "%04d.png"),
                     *rate, "-i", os.path.join(out, "dock", "%04d.png"), "-filter_complex", graph, "-map", "[v]", "-r", "25", "-c:v", "libx264", "-crf", "23",

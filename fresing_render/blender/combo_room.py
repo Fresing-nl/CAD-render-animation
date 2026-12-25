@@ -66,16 +66,13 @@ def old(scene, item) -> bool:
 def sweep(scene, item, fps: float = 25.0):
     """``drive_swept.Swept`` of a path with what hangs behind it. A trailer picked up or put down on the way counts while it is coupled."""
     m, t = drive.model_of(item), drive.track_of(scene, item, fps)
-    got = VC.train(scene, item, fps, t)
-    ends = [e for e in VC.events(item) if e[1] == C.PUT and e[0] != "END"]
-    if got is not None and ends:                                    # it lets go on the way: the strip of the train until there, then alone
-        n = min(max(int(round(ends[0][0] * fps)), 1), len(t) - 2)
-        a, b = VC._cut(t, 0, n), VC._cut(t, n, len(t) - 1)
-        tr = VC.train(scene, item, fps, a)
-        s, rest = drive_swept.swept(m, a, tr[1]), drive_swept.swept(m, b)
-        s.legs += rest.legs
-        return s
-    return drive_swept.swept(m, t, got[1] if got is not None else None)
+    got = VC.stretches(scene, item, fps, t)
+    out = [drive_swept.swept(m, VC._cut(t, a, b), B) if len(got) > 1 else drive_swept.swept(m, t, B) for a, b, _cs, B in got]
+    if not out:
+        return drive_swept.swept(m, t, None)
+    s = max(out, key=lambda q: q.width)                             # (its words speak of the widest place)
+    s.legs = [leg for q in out for leg in q.legs]
+    return s
 
 
 def make(scene, item):
@@ -193,9 +190,20 @@ def _meet(scene, mine, marks, high: float, names: dict) -> None:
         pts = C.points_on(*C.within(P, np.asarray(tri), lo, hi))
         n0 = sum(int(q.hit.sum()) for q, _z in marks)
         if len(pts) and any([q.add(pts, high) for q, _z in marks]):
-            who = build.model_root_of(ob)
-            name = drive.shown_name(who if who is not None else ob)
+            name = _called(scene, ob, W)
             names[name] = names.get(name, 0) + sum(int(q.hit.sum()) for q, _z in marks) - n0 + 1
+
+
+def _called(scene, ob, W) -> str:
+    """The thing this shape belongs to, by the name the user knows: the vehicle, the machine, the prop."""
+    from . import vehicles
+    o = vehicles.met(scene, ob, W) or ob
+    while o is not None:
+        if vehicles.is_vehicle(o) or VC.rig_of(scene, o) is not None:
+            return drive.shown_name(o)
+        o = o.parent
+    who = build.model_root_of(ob)
+    return drive.shown_name(who if who is not None else ob)
 
 
 def _material(name: str, rgb, alpha: float):
