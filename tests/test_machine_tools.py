@@ -127,3 +127,50 @@ def test_a_plain_box_lies_on_the_forks_its_long_side_across():
     assert small.spread >= .24
     with pytest.raises(ValueError, match="too thin"):
         goods.fit((0, 0, 0), (0, 1, 1))
+
+
+def twins(m, level="near") -> dict:
+    """{(part, part): share} of faces that lie in one plane with another part's, looking the same way: they come out black in a picture."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    rng, out = np.random.default_rng(1), {}
+    P = [p for p in m.parts if len(p.T)]
+    box = [(p.V.min(0) - 1e-3, p.V.max(0) + 1e-3) for p in P]
+    trees = {}
+    for i, p in enumerate(P):
+        near = [j for j in range(len(P)) if j != i and (box[i][0] < box[j][1]).all() and (box[j][0] < box[i][1]).all()]
+        if not near:
+            continue
+        A, B, C = (p.V[p.T[:, k]] for k in range(3))
+        n = np.cross(B - A, C - A)
+        size = np.linalg.norm(n, axis=1)
+        pick = np.nonzero(size > 4e-4)[0]
+        if not len(pick):
+            continue
+        pick = rng.choice(pick, 120, p=size[pick] / size[pick].sum())
+        w = rng.dirichlet((1, 1, 1), 120)
+        Q, N = A[pick] * w[:, :1] + B[pick] * w[:, 1:2] + C[pick] * w[:, 2:], n[pick] / size[pick][:, None]
+        for j in near:
+            if j not in trees:
+                trees[j] = BVHTree.FromPolygons(P[j].V.tolist(), P[j].T.tolist())
+            k = 0
+            for q, d in zip(Q, N):
+                hit = trees[j].ray_cast(Vector(q + d * 2e-4), Vector(-d), 4e-4)
+                k += hit[0] is not None and hit[1].dot(Vector(d)) > .999
+            if k > 1:
+                out[(p.name, P[j].name)] = max(out.get((p.name, P[j].name), 0), k / 120)
+    return out
+
+
+@pytest.mark.parametrize("machine,tool", PAIRS)
+def test_no_two_sheets_lie_in_one_plane(machine, tool):
+    bad = {}
+    for what, s in [("as it is", with_tool(machine, tool)), *choices(with_tool(machine, tool))]:
+        for pc in F.FRAME.layout(s).pieces():
+            if pc.kind != "tool" and pc.module.id not in ("quick", "hitch"):
+                continue
+            k = ("twins", pc.module.id, pc.v.key())
+            if k not in SEEN:
+                SEEN[k] = twins(M.model_of(pc, "near", False, F.BUDGET))
+            bad.update({(pc.module.id, *q): round(x, 2) for q, x in SEEN[k].items()})
+    assert not bad

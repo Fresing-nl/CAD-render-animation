@@ -78,7 +78,7 @@ def d_jib(v):
     for e in (-1, 1):
         p = [A + n * e * h / 2, B + n * e * h / 2, B + n * e * (h / 2 - .012 * s), A + n * e * (h / 2 - .012 * s)]
         b.add(plate("JIB", "body", p, SIDE, -h * .40, h * .40, 0))
-    b.add(plate("JIB COLLAR", "body", [B - d * .07 * s - n * h * .60, B - n * h * .60, B + n * h * .60, B - d * .07 * s + n * h * .60], SIDE, -h * .52, -h * .42, 0), plate("JIB COLLAR", "body", [B - d * .07 * s - n * h * .60, B - n * h * .60, B + n * h * .60, B - d * .07 * s + n * h * .60], SIDE, h * .42, h * .52, 0))
+    b.add(plate("JIB COLLAR", "body", [B - d * .07 * s - n * h * .60, B - d * .003 - n * h * .60, B - d * .003 + n * h * .60, B - d * .07 * s + n * h * .60], SIDE, -h * .52, -h * .42, 0), plate("JIB COLLAR", "body", [B - d * .07 * s - n * h * .60, B - d * .003 - n * h * .60, B - d * .003 + n * h * .60, B - d * .07 * s + n * h * .60], SIDE, h * .42, h * .52, 0))
     for q in BOTH:                                                    # braces to the lower corners
         b.add(tube("JIB BRACE", "body", [(.05 * s, q * .36 * s, .09 * s), (x * .55, q * h * .36, z0 + up * .55 - h * .4)], .024 * s, v.pick(12, 8, 4)), tube("JIB BRACE", "body", [(.05 * s, q * .36 * s, .40 * s), (x * .45, q * h * .40, z0 + up * .45)], .018 * s, v.pick(12, 8, 4)))
     b.boxes.append(((x, h, h + up), (x / 2, 0, z0 + up / 2)))

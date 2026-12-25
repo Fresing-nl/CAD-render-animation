@@ -57,7 +57,7 @@ def feed(v, base, at) -> list:
     """The two hoses from the stick to a tool that needs oil, outside the link; their feet stand on the head plate (``d_plugs``)."""
     s = dig_scale(v)
     y = .33 * s
-    return [hose(f"tool_hose_{k + 1}", "Hose to the tool", "stick", ("stick", plus(at, -.62 * s, q * y, .10 * s)), (1, 0, 0), (base, plus(at, (HEAD + .02) * s, q * y, mid(s))), (0, 0, 1), .016 * max(s, .6), 1.04) for k, q in enumerate(BOTH)]
+    return [hose(f"tool_hose_{k + 1}", "Hose to the tool", "stick", ("stick", plus(at, -.62 * s, q * y, -.04 * s)), (1, 0, 0), (base, plus(at, (HEAD + .02) * s, q * y, mid(s))), (0, 0, 1), .016 * max(s, .6), 1.04) for k, q in enumerate(BOTH)]
 
 
 def d_plugs(v):
@@ -80,7 +80,7 @@ def fed(rig):
     """A rig with those hoses."""
     def made(v, base, at):
         R, s = rig(v, base, at), dig_scale(v)
-        return Rig(R.moves, list(R.nodes.values()), [*R.puts, put("digger_tools", "plugs", (s,), base, plus(at, (HEAD + .02) * s, 0, mid(s))), put("digger_tools", "clips", (s,), "stick", plus(at, -.62 * s, 0, .10 * s))], R.rams, [*R.lines, *feed(v, base, at)])
+        return Rig(R.moves, list(R.nodes.values()), [*R.puts, put("digger_tools", "plugs", (s,), base, plus(at, (HEAD + .02) * s, 0, mid(s))), put("digger_tools", "clips", (s,), "stick", plus(at, -.62 * s, 0, -.04 * s))], R.rams, [*R.lines, *feed(v, base, at)])
     return made
 
 

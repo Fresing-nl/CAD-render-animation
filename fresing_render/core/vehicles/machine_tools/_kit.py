@@ -18,7 +18,34 @@ BOTH = (1, -1)
 # --------------------------------------------------------------------------------------------- pieces
 def pieces(i: str, label: str, table: dict) -> Shape:
     """One ``Shape`` for all pieces of a tool: ``table`` = {name: make(v)}, each drawn from ``v.sizes``."""
-    return Shape(i, label, lambda v: table[v.part](v), asks=("part", "sizes"))
+    return Shape(i, label, lambda v: apart(table[v.part](v)), asks=("part", "sizes"))
+
+
+def apart(m: Model, step: float = .0003) -> Model:
+    """No two parts' outer sides in one plane where they overlap (such a face comes out black in a picture): the later one's side goes in by a hair."""
+    from dataclasses import replace
+    out, lo, hi = [], np.empty((0, 3)), np.empty((0, 3))
+    for p in m.parts:
+        if len(p.V):
+            a, b = p.V.min(0), p.V.max(0)
+            near = (lo <= b + step).all(1) & (hi >= a - step).all(1)
+            L, H = lo[near], hi[near]
+            c, d = a.copy(), b.copy()
+            for k in range(3):
+                if b[k] - a[k] < 12 * step or not len(L):
+                    continue
+                for _n in range(5):
+                    if (np.abs(L[:, k] - c[k]) < step * .6).any():
+                        c[k] += step
+                    if (np.abs(H[:, k] - d[k]) < step * .6).any():
+                        d[k] -= step
+            if (c != a).any() or (d != b).any():
+                size = np.where(b - a > 1e-9, b - a, 1.0)
+                p = replace(p, V=np.where(b - a > 1e-9, c + (p.V - a) / size * (d - c), p.V))
+            lo, hi = np.vstack([lo, c]), np.vstack([hi, d])
+        out.append(p)
+    m.parts = out
+    return m
 
 
 def put(shape: str, part: str, sizes, on: str, at, side: int = 1) -> Put:

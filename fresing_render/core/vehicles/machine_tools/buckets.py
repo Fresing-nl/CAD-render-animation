@@ -110,7 +110,7 @@ def d_bucket(v):
         if v.near:                                                    # the thick rim of a cheek, the wear plates at its heel
             R = np.array(rim[len(P) - 1:])
             for q in BOTH:
-                b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", np.concatenate([R, offset(R, .05 * s)[::-1]]), SIDE, *sorted((q * (W / 2 - t * 1.4), q * (W / 2 + .008 * s))), 0))
+                b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", np.concatenate([offset(R, -.0015), offset(R, .05 * s)[::-1]]), SIDE, *sorted((q * (W / 2 - t * 1.4), q * (W / 2 + .008 * s))), 0))
                 b.add(plate("WEAR PLATE", "castiron", rounded([(.10 * D, .02), (D * .9, .02), (D * .82, .13 * H), (.22 * D, .16 * H), (.08 * D, .10 * H)], .02, 3), SIDE, *sorted((q * W / 2, q * (W / 2 + .008 * s))), 0))
         e = {"new": .17, "used": .16, "worn": .13}[wear] * s
         x = D + .05 * s - (.17 * s - e)
@@ -207,12 +207,12 @@ def d_digging(v):
     for q in BOTH:
         e = rounded([(-.07 * s, -.07 * s), (.17 * s, -.04 * s), (.40 * s, .36 * s), (.44 * s, .50 * s), (k[0] + .09 * s, k[1] + .075 * s), (k[0] - .07 * s, k[1] + .06 * s)], .06 * s, v.pick(6, 4, 1))
         b.add(plate("BUCKET EAR", "body", e, SIDE, *sorted((q * yw, q * (yw + .035 * s))), .003 if v.close else 0))
-        b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", [(.15 * s, -.02 * s), (x, z), (x, z + .09 * s), (.15 * s, .05 * s)], SIDE, *sorted((q * (W / 2 - .02 * s), q * (W / 2 + .012 * s))), 0))
+        b.add(plate("CHEEK RIM", bright(v, wear) if wear != "new" else "body", [(.15 * s, -.02 * s - .002), (x, z - .002), (x, z + .09 * s), (.15 * s, .05 * s)], SIDE, *sorted((q * (W / 2 - .02 * s), q * (W / 2 + .012 * s))), 0))
     b.add(pinned(v, "BUCKET PIN", (0, 0, 0), yw + .05 * s, .045 * s), pinned(v, "BUCKET PIN", (k[0], 0, k[1]), yw + .05 * s, .04 * s), rbox("BUCKET BEAM", "body", (.10 * s, W, .06 * s), (.19 * s, 0, .0), .010, 1))
     R = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]], float)           # a tooth along +x -> along -z
-    n = max(3, round(W / (.25 * s)))
+    n = max(1, min(max(3, round(W / (.25 * s))), int((W - .10 * s) / (.125 * s)) + 1))
     b.add(plate("BUCKET EDGE", bright(v, wear), [(x - .012 * s, z + .16 * s), (x + .028 * s, z + .16 * s), (x + .028 * s, z - .03 * s), (x - .002 * s, z - .05 * s)], SIDE, -W / 2 - .012 * s, W / 2 + .012 * s, 0))
-    for y in np.linspace(-W / 2 + .05 * s, W / 2 - .05 * s, n):
+    for y in np.linspace(-W / 2 + .05 * s, W / 2 - .05 * s, n) if n > 1 else (0.0,):
         if v.near:
             b.add(*(p.moved(R).moved(t=(x + .010 * s, y, z - .04 * s)) for p in tooth(v, s, wear)))
         else:
@@ -323,7 +323,7 @@ def r_ditch(v, base, at):
     P = plus(at, x, 0, .12 * s)
     N = [Node("ditch", "Bucket, tilted", base, P, "z", lambda p, _a: p["tilt_side"])]
     Q = [put("buckets", "tilthead", (s, W, x), base, at), put("buckets", "ditch", (W, s, v.wear, x), "ditch", plus(at, x))]
-    rams = [Ram(f"tilt_{name}", f"Tilt cylinder, {name}", (base, plus(at, .335 * s, q * W * .10, .30 * s)), ("ditch", plus(at, x - .015 * s, q * W * .36, .30 * s)), .032 * s, (0.0, 0.0, 1.0)) for q, name in ((1, "left"), (-1, "right"))]
+    rams = [Ram(f"tilt_{name}", f"Tilt cylinder, {name}", (base, plus(at, .335 * s, q * W * .10, .30 * s)), ("ditch", plus(at, x - .015 * s, q * W * .36, .30 * s)), .026 * s, (0.0, 0.0, 1.0)) for q, name in ((1, "left"), (-1, "right"))]
     return Rig([Move("tilt_side", "Bucket tilted to the side", -40.0, 40.0)], N, Q, rams)
 
 

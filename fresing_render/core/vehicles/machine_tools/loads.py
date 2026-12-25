@@ -1,9 +1,9 @@
 """What a tool carries (task 0891h), drawn out of ``goods.py``."""
-from ._kit import Shape, goods, pieces                                # noqa: F401
+from ._kit import Shape, apart, goods                                # noqa: F401
 
 
 def draw(v):
-    return goods.make(v.part, v)
+    return apart(goods.make(v.part, v))
 
 
 def slings(v):
