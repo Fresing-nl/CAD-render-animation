@@ -7136,6 +7136,24 @@
    "code": "aaeffb8d8fd3a91e"
   },
   {
+   "id": "stress.hide",
+   "title": "Stress model: Hide and Show a big level, ms",
+   "since": "0.2.670",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "A sub-assembly of a few hundred parts and then half of the model hidden and shown again, as Hide selected and Show do it: first everything in one go as before task 0875b, then the picture first and Blender's new order of work (it takes hidden parts out of every update) apart, as the app does it now when the mouse has rested",
+   "expected": 10,
+   "shows": "How long Hide and Show hold the picture on a big model: the time before and after, and how long the work takes that waits for a resting mouse",
+   "not_shown": "Drawing the view after it",
+   "limit": 30,
+   "fn": "stress_hide",
+   "code": "f64bb9997db3359f"
+  },
+  {
    "id": "stress.joint_show",
    "title": "Stress model: what a joint moves",
    "since": "0.2.234",

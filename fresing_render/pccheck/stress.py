@@ -1803,6 +1803,61 @@ def stress_drag_hidden(ctx):
             f"({shown:.1f} ms all shown)")
 
 
+@stress_line("stress.hide", "Stress model: Hide and Show a big level, ms", 10, 30,
+             requires=("stress.build",), since="0.2.670",
+             what="A sub-assembly of a few hundred parts and then half of the model hidden and shown again, as Hide "
+                  "selected and Show do it: first everything in one go as before task 0875b, then the picture first and "
+                  "Blender's new order of work (it takes hidden parts out of every update) apart, as the app does it now "
+                  "when the mouse has rested",
+             shows="How long Hide and Show hold the picture on a big model: the time before and after, and how long the "
+                   "work takes that waits for a resting mouse",
+             not_shown="Drawing the view after it")
+def stress_hide(ctx):
+    import bpy
+
+    from ..blender import animation, build, hide_later, logic
+    scene = ctx.scene_of("stress.import_normal")
+    animation.clear_keys(scene)
+    parts = [ob for ob in build.iter_parts(scene) if not ob.hide_get() and not ob.hide_viewport]
+    few, half = parts[:300], parts[::2]
+    was = hide_later.ALWAYS[0]
+
+    def took(fn):
+        t0 = time.perf_counter()
+        fn()
+        _update()
+        return (time.perf_counter() - t0) * 1000.0
+
+    def drawn():
+        dg = bpy.context.evaluated_depsgraph_get()
+        return {i.object.name for i in dg.object_instances if i.show_self}
+    said = []
+    try:
+        for name, some in (("300 parts", few), ("half of the model", half)):
+            got = {}
+            for way in (False, True):
+                hide_later.ALWAYS[0] = way                # without a window the app never waits: said here
+                h = took(lambda: logic.set_visible_flags_many(some, True))
+                _check(hide_later.waiting() is way, "the slow half of the hide " + ("did not wait" if way else "waited"))
+                pic = drawn()
+                later = took(hide_later.finish) if way else 0.0
+                _check(drawn() == pic, f"{name}: the picture changed when the slow half was done")
+                s = took(lambda: logic.set_visible_flags_many(some, False))
+                got[way] = (h, s, pic, later)
+            _check(got[True][2] == got[False][2], f"{name} hidden: the picture differs from the old way's")
+            ctx.metric(f"before: hide {name}", got[False][0], "ms")
+            ctx.metric(f"after: hide {name}", got[True][0], "ms")
+            ctx.metric(f"later, the mouse at rest: {name}", got[True][3], "ms")
+            ctx.metric(f"show {name}", got[True][1], "ms")
+            said.append(f"{name} hidden in {got[True][0]:.0f} ms (before {got[False][0]:.0f} ms)")
+    finally:
+        hide_later.ALWAYS[0] = was
+        logic.set_visible_flags_many(half, False)
+        logic.set_visible_flags_many(few, False)
+        _update()
+    return "; ".join(said) + "; the same picture"
+
+
 @stress_line("stress.joint_show", "Stress model: what a joint moves", 10, 20, requires=("stress.build",),
              what="The crane's slew joint clicked, as in 4 Motion > Joints: the parts it moves tinted in the view. "
                   "Timed: the click until the overlay is ready, then what one redraw of the view and of the joint's box "
