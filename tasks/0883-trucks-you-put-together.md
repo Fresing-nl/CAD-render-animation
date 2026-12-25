@@ -254,11 +254,42 @@ Every body has its length, height and width in the real steps, two or three look
 
 # 0883j – Cranes on the truck
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
+**Who:** worker · **Model:** Opus · effort High · **Status:** done (25 Dec 2026)
 **Area:** `core/vehicles/cranes/`; reads 0807d's shapes (KB-20 – 200), changes nothing in `lifting_library.py`
 
 A loader crane behind the cab, in the middle or at the rear, in five sizes, folded for the road, over the bed, or at work; extensions 2 – 8; jib; remote control or high seat; hook, grab, pallet fork, clamshell, winch. Outriggers in, out, down on plates. Crane tractor with fifth wheel; flat bed with crane; tipper with crane. The size decides the room behind the cab, the axles and the frame (a's rules), from makers' sheets with links.
 **One crane, two uses:** for a street the plain posed one; **"Make it a working crane"** hands over to the app's own KB crane with joints, chart and checks at the same place, so lifting plans stay with the one that has a chart. Say plainly on the page which one it is.
+
+## Report 0883j (25 Dec 2026)
+
+**What there is now.** One module "Loader crane" (`core/vehicles/cranes/`) in five sizes (6, 10, 18, 32, 70 tm), behind the cab, in the middle or at the rear, on a flat bed, a tipper or a
+tractor. Folded, over the bed or at work: at work the user says how far, how high and to which side the hook is, and booms, cylinders, links and legs follow. 2 – 8 extensions, a jib, remote
+control, levers or a high seat; hook, rope winch, grab, clamshell, pallet fork. The size decides room, weight, height and axles (large 3, very large 4). Sizes and sources:
+`tasks/0883/REF-cranes.md`; pictures: `tasks/0883_page/j/`; notes for other tasks: `tasks/layout/0883j.md`.
+
+**Owner:** first page "decent, but the folded hook can go through the crane arm". He was right: 0 mm in every size, also the rope winch's hook, a tool's motor and its hoses.
+
+**The mend.** On the road the hook lies back along the free side of the boom over a peg with a clip (as on a maker's sheet photo), a winch's hook beside its drum, a tool's motor in two arms
+with a strap. The shackle goes round the fork instead of into it; tool hoses go round the boom's end, with a jib inside it; a winch leaves the jib its room; at work the last boom goes up at
+most 45° with a hook, 42° with a winch, 30° with a tool. `tests/crane_free.py` measures on the drawn shapes: at least 20 mm from every boom, hose and rod for every size, number of extensions,
+tool, place and pose, and for the folded jib; it also proves that it sees a hook put into the boom. Rooms without a jib did not change; with one they need 4 – 12 cm more.
+
+**"Make it a working crane"** (`fresing.vehicle_working_crane`) puts the app's own KB truck at the same place, turned the same way, with joints, chart and checks; camera, sky and render
+settings stay. KB-20 stands in for the three smaller sizes, KB-50 and KB-100 for the large ones. It is another truck to look at, its weight and legs belong to its chart; the message says so.
+**It has no button on a page yet: that comes with 0836g / 0883m.**
+
+**Changed in files of others:** `truck_frame.py` + `truck_space.py` (a crane hears where it stands: `crane_at`), `bodies/fifth_wheel.py` (feet under the hose board), `blender/lifting.py`
+(`set_up=False` = the scene keeps its camera and sky; the default is as before), `tests/test_truck_frame.py`, `TRUCK-API.md`; the plain first crane is gone.
+
+**Measured** (web machine, 4 cores): Close-up at most 60,000 triangles, Normal 9,000 (the frame's limits). A crane with much on it leaves out its smallest things by itself: thinned afterwards, its round
+plates looked like domes (seen in the pictures, now a test). 45 crane tests, ~6 min on two cores.
+
+**Not done / to know:** behind the cab the crane turns at most 105° to each side; our cranes are up to 19 cm deeper than the sheets, because the column leans past the cab; the forces are not worked
+out, the plain crane is for looks. Cabs, beds and wheels on the pictures are 0883a's simple ones. More sizes, small ones for vans: 0897a. No PC-check line, tour stop, guide text or function entry:
+nothing of it can be clicked yet (0883m adds them with the page).
+
+**Runs:** two full runs: 51826458641 replaced while it still waited for machines (the thinned round plates), 51828127161 green at the first try.
+**Model:** Opus · High was right (linkage, clearances). No subagents; the second AI looks after the merge.
 
 # 0883k – Paint schemes
 
