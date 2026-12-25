@@ -358,3 +358,22 @@ def test_every_refusal_is_a_sentence():
     assert len(seen) > 30
     for why in seen:
         assert re.match(r"^[A-Z]", why) and len(why.split()) >= 4 and "None" not in why and "{" not in why and "_" not in why, why
+
+
+def test_a_second_one_like_the_first():
+    """``listed`` hands the list back as it was chosen: one more shelf of the same kind finds its place or is refused, it never vanishes."""
+    sp = van("large", left=[["shelves", {"depth": .35}]])
+    for _ in range(4):
+        want = [*V.listed(sp, "left"), ["shelves", {"depth": .35}]]
+        try:
+            sp = V.change(sp, left=want)
+        except ValueError:
+            break
+        assert len(sp["left"]) == len(want)
+    assert len(sp["left"]) >= 2
+
+
+def test_a_low_box_stands_only_on_a_platform():
+    sp, said = V.change_said(van("large", form="platform", body="low"), form="chassis")
+    assert sp["body"] != "low" and said
+    assert "needs a platform cab" in refused(van("large", form="chassis"), body="low")
