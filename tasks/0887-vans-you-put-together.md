@@ -259,6 +259,24 @@ Single and crew cab with an open frame behind it, twin wheels where they belong.
 
 The people versions of Volkswagen first (Caddy, Caravelle, Multivan, California, Grand California, Crafter minibus). Windows all round as real panes in their frames (fixed, sliding, tinted), by the glass rules of b, for each length. Minibus with 8 and with up to 22 seats · hotel or airport shuttle with luggage rack · taxi · crew van (two rows, load behind a bulkhead) · wheelchair van with ramp or lift · school bus of van size · ambulance and rescue van with a raised roof and blue lights (0836a's lamps, off unless asked) · camper, plain and with a raised roof, awning and side windows. Seats in rows by the length, belts, headrests, grab handles, floor, lit inside at dusk; step that comes out, sliding door, electric or by hand. People in it: the app's own persons (0155) as a choice, driver alone, half full, full.
 
+## Report 0887g
+
+**There is:** everything people need in a van, as parts the frame puts together. In the lists of every glazed van: seats, a whole minibus, a driver and passengers, wheelchair place, ramp, lift, stretcher, medical cabinets, blue lights, kitchen, wardrobe, washroom,
+bed, table, lifting roof, high roof, awning, entry step, taxi and school signs, suitcases, air conditioning. Sixteen vans put together ready for 0887h. Page: `tasks/0887_page/g/index.html`.
+
+- **Windows:** real panes with print, rubber and inner frame, cut into any van's sheet, shared out by the length; clear, tinted or dark; fixed or sliding. The six first types use them, and they were tried on 0887b's large van.
+- **Seats by the length:** passenger seats, without the driver: 8 or 11 in the medium van, 16 / 19 / 22 in the large one's three lengths. Too many people for what it may weigh: it takes twin tyres (or says why not).
+- **People:** the app's own persons, nobody / half / full / children; the driver's hands lie on the wheel in every type (measured, under 4 cm).
+- **Lamps:** blue lights stay off in every state unless switched on; passengers' lamps are on at dusk while it drives.
+- **Triangles** for the parts at Close-up: most under 6,700; a longest minibus half full about 108,000 for the whole van, before 0887b's new shape.
+
+**Not there:** a sliding door that opens is the van type's own (b, c, d); the ramp and the lift at work can be chosen as soon as a type says its rear doors open. Vans are not offered in the app yet, so no tour stop, PC-check line or guide text: they come with 0887h.
+**For b:** its large van has no place in the frame yet; the pictures dress it as one for the moment (`tools/van_people_sheet.py`). `van_kit.py` and `large.py` still use the material `trim`; `van_trim` is the darker one meant for vans.
+**Changed in others' files:** `van_body.py` (the steering wheel leaned the wrong way), `van_frame.py` / `van_space.py` (seats in front, things at the rear doors, weight of people), `core/lamps.py` (two functions, one kind), `looks.py`.
+
+**Tests:** `tests/test_van_people.py` (37), `tests/test_van_frame.py` takes every new part at every level. No subagent. @RUNS@
+**Model and effort:** Opus, Medium: right.
+
 # 0887h – Random by use, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l and 0883m, and two of e – g

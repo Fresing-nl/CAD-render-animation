@@ -118,7 +118,10 @@ def test_blue_lights_stay_off_unless_asked():
 
 def test_passenger_lamps_are_on_when_it_drives_at_dusk():
     sp = glazed(length="l4", roof="high", drive="twin", floor=["minibus"])
-    assert any(q.function == "inside" for q in parts(sp).lamps)
+    lamps = [q for q in parts(sp).lamps if L.KINDS[q.kind].function == "inside"]
+    assert len(lamps) >= 2
+    real = [r for r in L.real_lights(parts(sp).lamps) if r.function == "inside"]
+    assert real and all(r.beam.candela >= 100 and r.aim[2] < -.99 for r in real)            # (they light the seats, not only themselves)
     assert any(s[2].get("inside") for s in L.STATES.values())
 
 

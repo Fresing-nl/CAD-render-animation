@@ -142,7 +142,7 @@ def minibus(v):
         x, name = -L * (q + .5) / n, f"inside_{q}"
         b.add(rbox("SALOON LAMP", "white_lamp", (.34, .11, .025), (x, -.02, top + .040), .008, 1),
               tagged(rbox("SALOON LAMP", "lamp_white", (.30, .08, .012), (x, -.02, top + .024), .004, 1), name, "face"))
-        b.lamps.append(Lamp(name, "cab", (x, -.02, top + .012), (0.0, 0.0, -1.0), .30, .08, "inside"))
+        b.lamps.append(Lamp(name, "saloon", (x, -.02, top + .012), (0.0, 0.0, -1.0), .30, .08))
     return b.done()
 
 

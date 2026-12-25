@@ -251,6 +251,8 @@ _K = (
          lens=(0.95, 0.36, 0.03), arc=(-180.0, 180.0), beam=Beam(1800, 16.0, 12.0, -4.0, 0.9, 0.04)),
     Kind("cab", "Cab light", "cab", WARM, "app", "work", rank=2, glow=0.0, bright=1.5, facing=0.5,
          beam=Beam(25, 80.0, 80.0, 0.0, 0.9, 0.08)),
+    Kind("saloon", "Passengers' light", "inside", WARM, "app", "work", rank=2, glow=0.0, bright=4.0, facing=0.5,
+         beam=Beam(1000, 80.0, 80.0, 0.0, 0.9, 0.12)),
     Kind("beacon_blue", "Blue light", "blue", (0.02, 0.10, 1.0), "R65 5.4, annexes 3 and 5", "work", blink="BEACON", rank=1, glow=0.9,
          bright=3.0, lens=(0.012, 0.06, 0.60), arc=(-180.0, 180.0), beam=Beam(900, 16.0, 12.0, -4.0, 0.9, 0.04)),
     # -- sea: COLREG
@@ -482,7 +484,7 @@ def real_lights(lamps, setting: str = "NORMAL") -> list[Real]:
             continue
         x = frame(p.aim)[0]
         key = (p.kind, p.fn, p.tint, tuple(round(c, 1) for c in x)) if pair and k.blink != "BEACON" \
-            and k.id not in ("work", "deck_flood", "search") else (i,)
+            and k.id not in ("work", "deck_flood", "search", "saloon") else (i,)
         groups.setdefault(key, []).append(i)
     for idx in groups.values():
         ps = [lamps[i] for i in idx]
