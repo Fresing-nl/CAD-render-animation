@@ -589,8 +589,8 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
         sp[f.id] = pick(seed, f.id, ok) or next((o.id for o in f.options if not why_not(sp, f.id, o.id)), _ids(d, f)[0])
     sp = {**{f.id: sp[f.id] for f in own}, **sp}
     sp["paint"] = paint.random_paint(seed, sp, held("scheme"), held("colours"), held("kit"))
-    d = held("dirt")
-    sp["dirt"] = float(d[0]) if d else round(.05 + .75 * draw(seed, "dirt") ** 1.8, 2)
+    dirt = held("dirt")
+    sp["dirt"] = float(dirt[0]) if dirt else round(.05 + .75 * draw(seed, "dirt") ** 1.8, 2)
     st = held("state")
     sp["state"] = st[0] if st else "AUTO"
     if k.plates:

@@ -243,6 +243,14 @@ class Layout:
 
     # ------------------------------------------------------------------ the frame's sides
     def stretches(self) -> list:
+        """The free stretches of the frame's sides; a crane has its own piece of the truck to itself, its support legs hang there."""
+        free = self.between_wheels()
+        if self.crane:
+            a, b = self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE
+            free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
+        return free
+
+    def between_wheels(self) -> list:
         """The free pieces of the frame's side: [(from, to)] front to back."""
         r = self.tyre[0] + ROUND
         cuts = sorted(((x + r, x - r) for x, *_ in self.xs), reverse=True)
