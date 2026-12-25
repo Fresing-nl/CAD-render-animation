@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from . import spec as SP
 
+DEEP_BED = 12.8                         # metres of tower that go on the deep bed; longer ones between two adapters
 ESCORT_GAP, TRUCK_GAP = 25.0, 40.0      # metres between two vehicles of a convoy as it waits or drives slowly (own choice: on the road it is more)
 
 
@@ -30,7 +31,7 @@ JOBS = {
     "blade": Job("Blade on a flat bed that pulls out", "semi_wind_flat"),
     "blade_dollies": Job("Blade between two dollies", "semi_wind_dollies", ahead=2),
     "blade_lifter": Job("Blade on the lifter", "semi_wind_lifter", ahead=2, behind=2, lines=(9, 8, 7, 11, 12, 13, 14, 16, 18)),
-    "tower": Job("Piece of a tower between adapters", "semi_wind_tower"),
+    "tower": Job("Piece of a tower between adapters", "semi_wind_tower", lines=(8, 10, 12, 14)),
     "tower_foot": Job("Foot of a tower in a deep bed", "semi_wind_base", ahead=2),
     "nacelle": Job("Machine house", "semi_wind_nacelle", ahead=2),
     "hub": Job("Hub", "semi_wind_hub"),
@@ -60,13 +61,19 @@ class Turbine:
 
     def jobs(self) -> list:
         """What comes on one day, in the order it is needed: [(job, choices)]."""
-        out = [("counterweights", {})] * self.crane + ([("boom_part", {})] if self.crane else [])
+        out = [("counterweights", {})] * max(0, int(self.crane)) + ([("boom_part", {})] if self.crane >= 1 else [])
         for i, (long, low, high) in enumerate(self.tower):
-            deep = long <= 14.0 and i == 0
+            deep = long <= DEEP_BED and i == 0
             out.append(("tower_foot" if deep else "tower", {"load_length": long, "load_low": low, "load_high": high}))
         out += [("nacelle", {}), ("hub", {})]
         kind = "blade" if self.blade <= 70 else "blade_dollies"
         return [*out, *[(kind, {"load_length": self.blade})] * 3]
+
+
+def _job(job) -> Job:
+    if job not in JOBS:
+        raise ValueError(f"There is no transport '{job}': it can be {', '.join(JOBS)}")
+    return JOBS[job]
 
 
 def escort(seed: int = 0) -> dict:
@@ -85,22 +92,24 @@ def truck_for(trailer: dict, colour: str = "", seed: int = 0) -> tuple:
 def combination(job: str, seed: int = 0, colour: str = "", **choices) -> tuple:
     """(truck and trailer as one text, what had to change). ``choices`` are the trailer's: ``load_length=74``, ``front="wind_on_truck"``. A ``ValueError`` says why
     it does not go."""
-    j = JOBS[job]
+    j = _job(job)
     d = SP.design(j.start)
     colour, why = colour or d.colour, None
     for n in (0, *(j.lines if "axles" not in choices else ())):
         try:
             return _built(d, {**dict(j.load), **choices, **({"axles": n} if n else {})}, seed, colour)
         except ValueError as e:
-            why = why or e
+            why = e                                                   # (with the most lines there are)
     raise why
 
 
 def _built(d, want, seed, colour) -> tuple:
     t = SP.new(d.kind, design=d.id, seed=seed)
-    said = []
+    said, wanted = [], want.get("load", t.get("load"))
     if want:
         t, said = SP.change_said(t, **want)
+    if t.get("load") != wanted:                # (what it is for must not be left at home to make it go)
+        raise ValueError(next((q for q in said if q.startswith("Load:")), "Its load does not go on it"))
     t = SP.change(t, legs="up", paint={"scheme": "one", "c1": colour})
     sp, more = truck_for(t, colour, seed)
     return sp, [*said, *more]
@@ -126,7 +135,7 @@ def put_in_line(row, x: float = 0.0, y: float = 0.0) -> list:
 
 
 def _row(job, seed, colour, escorts, choices) -> list:
-    j = JOBS[job]
+    j = _job(job)
     ahead, behind = escorts if escorts is not None else (j.ahead, j.behind)
     sp, _said = combination(job, seed, colour, **choices)
     return [*((escort(seed + 100 + k), "Escort car ahead", "escort", ESCORT_GAP) for k in range(ahead)), (sp, j.label, "truck", ESCORT_GAP if ahead else TRUCK_GAP),
@@ -149,6 +158,8 @@ def day(turbine: Turbine = Turbine(), seed: int = 0, colour: str = "") -> list:
 
 def words(row) -> str:
     """"14 trucks and 21 escort cars, 1,480 m long"."""
+    if not row:
+        return "Nothing"
     n, e = sum(q.role == "truck" for q in row), sum(q.role == "escort" for q in row)
     front = max(q.x + SP.design_of(q.spec).size(q.spec).front for q in row)
     rear = min(q.x + SP.design_of(q.spec).size(q.spec).rear for q in row)

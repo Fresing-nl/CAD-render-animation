@@ -32,7 +32,7 @@ def _goose(v, node="body"):
     out = [(-v.ahead, p), (1.55 + k, p), (2.02 + k, .62), (2.02 + k, .13), (n, .13), (n, .62), (n - .08, p + .105), (2.05 + k, p + .445), (.3, p + .445), (-v.ahead + .1, p + .245)]
     for y in (.62, -.62):
         s.side_plate("NECK ARM", "body", out, (y - .15, y + .15), both=False, bevel=.012, node=node)
-    for d, z0, z1 in ((-v.ahead + .20, p + .005, p + .185), (.7, p + .125, p + .405), (n - .30, .20, 1.15)):
+    for d, z0, z1 in ((-v.ahead + .53, p + .005, p + .185), (.7, p + .125, p + .405), (n - .30, .20, 1.15)):
         s.box("NECK BEAM", "body", (d - .16, d + .16), (-.62, .62), (z0, z1), .015, node=node)
     s.tube("NECK RAM", "chrome", [(.3, .0, p + .285), (1.75 + k, .0, p - .095)], .075, 16, node=node)
     s.tube("NECK RAM", "black", [(-.5, .0, p + .495), (.55, .0, p + .225)], .105, 16, node=node)
@@ -69,10 +69,10 @@ def heavy(v):
     """The neck of heavy modules: over the truck and down to the first module, with the power pack on it."""
     s = Bench(v, "body")
     n, a, deck_z = v.neck, v.ahead, v.bogie_z
-    out = [(-a, 1.18), (n - 1.60, 1.18), (n - 1.0, .82), (n - .80, .60), (n, .60), (n, deck_z), (n - .40, 1.62), (n - .80, 1.78), (.2, 1.78), (-a, 1.50)]
+    out = [(-a, 1.195), (n - 1.60, 1.195), (n - 1.0, .82), (n - .80, .60), (n, .60), (n, deck_z), (n - .40, 1.62), (n - .80, 1.78), (.2, 1.78), (-a, 1.50)]
     for y in (.56, -.56):
         s.side_plate("NECK ARM", "body", out, (y - .16, y + .16), both=False, bevel=.014)
-    for d, z0, z1 in ((-a + .18, 1.18, 1.46), (.9, 1.45, 1.74), (n - 1.15, 1.35, 1.72), (n - .12, .62, 1.12)):
+    for d, z0, z1 in ((-a + .45, 1.195, 1.46), (.9, 1.45, 1.74), (n - 1.15, 1.35, 1.72), (n - .12, .62, 1.12)):
         s.box("NECK BEAM", "body", (d - .12, d + .12), (-.5, .5), (z0, z1), .015)
     for y in (.22, -.22):
         s.tube("NECK RAM", "black", [(n - 2.30, y, 1.60), (n - 1.35, y, 1.36)], .10, 16)

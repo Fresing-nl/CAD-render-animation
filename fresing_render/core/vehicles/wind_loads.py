@@ -48,12 +48,12 @@ class Blade:
     long: float
     root: float = 0.0
     chord: float = 0.0
-    bend: float = -1.0
+    bend: float = None                  # minus = to the other side: the mirror picture, for a rotor that turns the other way
     kind = "blade"
 
     def __post_init__(self):
         for n, v in zip(("root", "chord", "bend"), usual_blade(self.long)):
-            if getattr(self, n) is None or getattr(self, n) <= (0 if n != "bend" else -.5):
+            if getattr(self, n) is None or n != "bend" and getattr(self, n) <= 0:
                 object.__setattr__(self, n, v)
 
     # ---- by place along it (metres from the root)
@@ -102,6 +102,8 @@ class Blade:
             P = P + m * out * np.sign(np.sum((P - P.mean(0)) * m) or 1)
         t = float(self.twist(d)) * (1 - w)
         P = P @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]])
+        if self.bend < 0:
+            P = np.roll(P[::-1], 1, 0) * [-1, 1]
         return P + [float(self.aside(d)), 0]
 
     def places(self, n):
@@ -293,6 +295,8 @@ def _cut(V, T, k, at):
 
 def _skin_only(P, n=72):
     """Of a cut the outer points: the farthest in every direction from its middle."""
+    if not len(P):
+        return P
     c = (P.min(0) + P.max(0)) / 2
     q = P - c
     k = np.round(np.arctan2(q[:, 1], q[:, 0]) / (2 * math.pi) * n).astype(int) % n
@@ -301,74 +305,149 @@ def _skin_only(P, n=72):
     return P[order[np.unique(k[order], return_index=True)[1]]]
 
 
+def _chord(P) -> np.ndarray:
+    """The way from the leading to the trailing edge of an outline (n, 2) round the axis."""
+    q = np.linspace(0, math.pi, 180, endpoint=False)
+    q = q[int(np.argmax([np.ptp(P @ [math.cos(x), math.sin(x)]) for x in q]))]
+    u = np.array([math.cos(q), math.sin(q)])
+    s = P @ u
+    return u if s.max() > -s.min() else -u
+
+
+def _pieces(V, T) -> np.ndarray:
+    """For every triangle the number of the piece it belongs to: corners in one place are one corner."""
+    span = float(np.ptp(V[T.ravel()], axis=0).max()) or 1.0
+    _u, k = np.unique(np.round(V / (span * 1e-5)).astype(np.int64), axis=0, return_inverse=True)
+    E, own = k.reshape(-1)[T], np.arange(len(_u))
+    while True:
+        low = own[E].min(1)
+        new = own.copy()
+        for c in range(3):
+            np.minimum.at(new, own[E[:, c]], low)
+            np.minimum.at(new, E[:, c], low)
+        new = new[new]
+        if (new == own).all():
+            return own[E[:, 0]]
+        own = new
+
+
+NO_SHAPE = "This part has no shape to measure"
+
+
+def _clean(points, triangles) -> tuple:
+    """(points, triangles of the big piece and all that lies between its ends, was something left out)."""
+    try:
+        V, T = np.asarray(points, float).reshape(-1, 3), np.asarray(triangles, int).reshape(-1, 3)
+    except (TypeError, ValueError):
+        raise ValueError(NO_SHAPE) from None
+    if len(V) < 8 or not len(T) or T.min() < 0 or T.max() >= len(V) or not np.isfinite(V[T.ravel()]).all():
+        raise ValueError(NO_SHAPE)
+    area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1)
+    if not area.sum() > 0:
+        raise ValueError(NO_SHAPE)
+    part = _pieces(V, T)
+    ids, k = np.unique(part, return_inverse=True)
+    if len(ids) == 1:
+        return V, T, False
+    skin = np.bincount(k.reshape(-1), area)
+    if skin.max() < .5 * skin.sum():                                                  # (triangles that do not hang together: a skin in many pieces)
+        return V, T, False
+    P = V[T[k == int(np.argmax(skin))].ravel()]
+    c = P.mean(0)
+    n = np.linalg.eigh((P - c).T @ (P - c))[1][:, 2]
+    lo, hi = ((P - c) @ n).min(), ((P - c) @ n).max()
+    at = ((V[T] - c) @ n)
+    keep = (at.min(1) > lo - .002 * (hi - lo)) & (at.max(1) < hi + .002 * (hi - lo))
+    return V, T[keep], bool((~keep).any())
+
+
+def _root_way(U, T, lo, long, first, d):
+    """The way the axis goes at the round end ``lo`` (first = +1: the part lies ahead of it), as a unit vector; None = not to be seen."""
+    x = np.unique(T.ravel())
+    P = U[x]
+    ring = P[np.abs(P[:, 0] - lo) < .30 * d]
+    if len(ring) >= 6:                                                # few corners: the end's own ring lies in a plane
+        c = ring.mean(0)
+        _w, E = np.linalg.eigh((ring - c).T @ (ring - c))
+        n = E[:, 0] * (1 if E[0, 0] > 0 else -1)
+        if np.abs((ring - c) @ n).max() < .004 * d and n[0] > .9:
+            return n
+    p, q = (_circle(_skin_only(_cut(U, T, 0, lo + first * f * long)[:, 1:])) if len(_cut(U, T, 0, lo + first * f * long)) >= 8 else (np.zeros(2), 0.0, 9.0) for f in (.006, .026))
+    if max(p[2], q[2]) > .005 * d:
+        return None
+    n = np.array([.020 * long, *((q[0] - p[0]) * first)])
+    return n / np.linalg.norm(n)
+
+
 def find(points, triangles) -> Found:
     """The user's own part: a long one with a round end is a blade, one that stays round is a piece of a tower. ``ValueError`` (a sentence) for anything else.
 
-    Its longest way is its length; the cut near each end says which one is round."""
-    V, T = np.asarray(points, float).reshape(-1, 3), np.asarray(triangles, int).reshape(-1, 3)
-    if len(V) < 8 or not len(T):
-        raise ValueError("This part has no shape to measure")
+    Its longest way is its length (of a short, wide tower: the way it is round about); the cut near each end says which one is round."""
+    V, T, left = _clean(points, triangles)
     a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
     w = np.linalg.norm(np.cross(b - a, c - a), axis=1)
     mid, w = (a + b + c) / 3, w / w.sum()
     m = w @ mid
     _s, E = np.linalg.eigh(((mid - m) * w[:, None]).T @ (mid - m))
-    R = E[:, ::-1].T                                                                 # rows: along, across, across
-    if np.linalg.det(R) < 0:
-        R[2] = -R[2]
-    U = (V - m) @ R.T
-    lo, hi = U.min(0), U.max(0)
-    long = hi[0] - lo[0]
-    if long < 2.2 * max(hi[1] - lo[1], hi[2] - lo[2]):
-        raise ValueError(f"This part is {long:.1f} m long and {max(hi[1] - lo[1], hi[2] - lo[2]):.1f} m wide: a blade or a piece of a tower is longer")
+    X = V[np.unique(T.ravel())]
 
-    def end(at):
+    def end(U, at):
         P = _skin_only(_cut(U, T, 0, at)[:, 1:])
         return (*_circle(P), P) if len(P) >= 8 else (np.zeros(2), 0.0, 9.0, P)
-    ends = [end(lo[0] + .012 * long), end(hi[0] - .012 * long)]
-    good = [e[1] > 0 and e[2] < .03 * e[1] for e in ends]
-    if not any(good):
-        raise ValueError("Neither end of this part is round: no root and no flange to hold it by")
-    if all(good) and min(ends[0][1], ends[1][1]) > .45 * max(ends[0][1], ends[1][1]):   # round at both ends: a tower, its wide end first
+    why, found = [], None
+    for turn in range(3):
+        R = np.roll(E[:, ::-1].T, -turn, 0)                                          # rows: along, across, across
+        if np.linalg.det(R) < 0:
+            R[2] = -R[2]
+        U = (V - m) @ R.T
+        lo, hi = ((X - m) @ R.T).min(0), ((X - m) @ R.T).max(0)
+        long, wide = hi[0] - lo[0], max(hi[1] - lo[1], hi[2] - lo[2])
+        slim = turn == 0 and long >= 2.2 * wide
+        if not slim and long < .75 * wide:
+            continue
+        ends = [end(U, lo[0] + .012 * long), end(U, hi[0] - .012 * long)]
+        good = [e[1] > 0 and e[2] < .03 * e[1] for e in ends]
+        big = max(ends[0][1], ends[1][1])
+        tube = all(good) and min(ends[0][1], ends[1][1]) > .25 * big
+        if tube and 2 * big > .5 * wide or slim and any(good):
+            found = (turn, slim, tube and 2 * big > .5 * wide)
+            break
+        if turn == 0 and slim:
+            raise ValueError("Neither end of this part is round: no root and no flange to hold it by")
+    if found is None:
+        size = np.sort(np.ptp((X - m) @ E, axis=0))
+        raise ValueError(f"This part is {size[2]:.3g} m long and {size[1]:.3g} m wide: a blade is longer, and a piece of a tower is round at both ends")
+    if found[2]:                                                                     # round at both ends: a tower, its wide end first
         k = 0 if ends[0][1] >= ends[1][1] else 1
         what = Tower(round(float(long), 3), round(2 * ends[k][1], 3), round(2 * ends[1 - k][1], 3))
+        if wide > 1.3 * 2 * big:
+            why.append("It is wider in the middle than at its ends, or bent: is it a piece of a tower?")
     else:
         k = max((i for i in (0, 1) if good[i]), key=lambda i: ends[i][1])
         what = None
+    if left:
+        why.append("Loose pieces beyond its ends are left out")
     # the round end says which way it lies, better than the whole of a blade that is bent
-    x0 = lo[0] if k == 0 else hi[0]
-    p, q = (_circle(_skin_only(_cut(U, T, 0, x0 + (1 if k == 0 else -1) * f * long)[:, 1:])) for f in (.006, .026))
-    if max(p[2], q[2]) < .01 * ends[k][1]:
-        n = np.array([(.020 if k == 0 else -.020) * long, *(q[0] - p[0])])
-        n /= np.linalg.norm(n) * (1 if k == 0 else -1)
+    n = _root_way(U, T, lo[0] if k == 0 else hi[0], long, 1 if k == 0 else -1, 2 * ends[k][1])
+    if n is not None:
         e = np.cross([0, 0, 1.0], n)
         e /= np.linalg.norm(e)
         R = np.stack([n, e, np.cross(n, e)]) @ R
         U = (V - m) @ R.T
-        lo, hi = U.min(0), U.max(0)
+        lo, hi = ((X - m) @ R.T).min(0), ((X - m) @ R.T).max(0)
         long = hi[0] - lo[0]
-        ends[k] = end(lo[0] + .012 * long if k == 0 else hi[0] - .012 * long)
+        ends[k] = end(U, lo[0] + .012 * long if k == 0 else hi[0] - .012 * long)
         what = None if what is None else Tower(round(float(long), 3), what.low, what.high)
     d = np.linspace(.01, .99, 50) * long
     at = lo[0] + d if k == 0 else hi[0] - d
-    A = np.concatenate([(U - [lo[0] if k == 0 else hi[0], *ends[k][0]])], 0)
-    A[:, 0] *= 1 if k == 0 else -1                                                   # now: metres from the round end
     F = np.array([[1 if k == 0 else -1, 0, 0], [0, 1, 0], [0, 0, 1.0]])
-    why = []
     if what is None:
         cuts = [_skin_only(_cut(U, T, 0, x)[:, 1:]) - ends[k][0] for x in at]
         wide = np.array([max(np.ptp(P @ [math.cos(q), math.sin(q)]) for q in np.linspace(0, math.pi, 36, endpoint=False)) if len(P) > 4 else 0 for P in cuts])
         j = int(np.argmax(wide))
         P = cuts[j]
-        q = np.linspace(0, math.pi, 180, endpoint=False)
-        q = q[int(np.argmax([np.ptp(P @ [math.cos(x), math.sin(x)]) for x in q]))]
-        u = np.array([math.cos(q), math.sin(q)])                                      # the chord there; the axis lies nearer to the leading edge
-        s = P @ u
-        u = u if s.max() > -s.min() else -u                                           # towards the trailing edge
-        tip = cuts[-1]
-        tip = tip.mean(0) if len(tip) else np.zeros(2)
-        side = np.array([-u[1], u[0]])
-        what = Blade(round(float(long), 3), round(2 * ends[k][1], 3), round(float(wide.max()), 3), round(abs(float(tip @ side)), 3))
+        u = _chord(P)                                                 # the chord there; the axis lies nearer to the leading edge
+        what = Blade(round(float(long), 3), round(2 * ends[k][1], 3), round(float(wide.max()), 3), 0.0)
         if wide.max() < 1.05 * 2 * ends[k][1]:
             why.append("It is nowhere wider than at its round end: is it a blade?")
         if not .06 < d[j] / long < .45:
@@ -386,11 +465,55 @@ def find(points, triangles) -> Found:
     M[:3, :3] = G @ R
     start = m + R.T @ np.array([lo[0] if k == 0 else hi[0], *ends[k][0]])
     M[:3, 3] = -M[:3, :3] @ start
+    if what.kind == "blade":                                                          # its far end lies in the saddle as ours does; its tip says to which side it is bent
+        S = np.eye(4)
+        S[:3, :3] = R.T
+        S[:3, 3] = m
+
+        def cut(f):
+            C = _cut(U, T, 0, lo[0] + f * long if k == 0 else hi[0] - f * long)
+            P = _skin_only(C[:, 1:])
+            C = np.concatenate([np.full((len(P), 1), lo[0] + f * long if k == 0 else hi[0] - f * long), P], 1)
+            return ((C @ S[:3, :3].T + S[:3, 3]) @ M[:3, :3].T + M[:3, 3])[:, 1:]
+        for _again in range(3):
+            tip, there = cut(.99), cut(REST)
+            if len(tip) < 5 or len(there) < 5:
+                why.append("Its far end could not be measured")
+                break
+            what = Blade(what.long, what.root, what.chord, round(float((tip.min(0) + tip.max(0))[0] / 2 / .99 ** 2.3), 3))
+            x, y = _chord(there - [what.aside(REST * what.long), 0]), _chord(what.ring(REST * what.long, 72) - [what.aside(REST * what.long), 0])
+            q = math.atan2(x[0], x[1]) - math.atan2(y[0], y[1])
+            Q = np.eye(4)
+            Q[1:3, 1:3] = [[math.cos(q), -math.sin(q)], [math.sin(q), math.cos(q)]]
+            M = Q @ M
     return Found(what, M, not why, tuple(why))
 
 
+def onto(found: Found, rest: float = 0.0, stands=()) -> np.ndarray:
+    """4 x 4 from the user's mesh to where its carrier holds it (from the round end's middle): ``rest`` = metres to where its far end lies (0: held by its root alone), ``stands`` = how it is
+    raised and turned. ``trailer_space.Layout.own_load`` gives the place on the trailer."""
+    a = math.radians(found.what.straight(rest)) if found.what.kind == "blade" else 0.0
+    M = np.eye(4)
+    c, s = math.cos(a), math.sin(a)
+    M[:2, :2] = [[c, -s], [s, c]]
+    M[0, 3] = -found.what.ends[0] / 2 * abs(s)                        # (its root's face stays behind the clamp)
+    return along(stands) @ M @ found.place
+
+
+LIMITS = {"blade": {"length": (20.0, 115.0), "root": (.8, 5.5), "chord": (.8, 6.5)}, "tower": {"length": (5.0, 45.0), "low": (1.8, 5.8), "high": (1.8, 5.8)}}       # what the carriers are made for
+_NAMES = {"length": "long", "root": "across at its root", "chord": "wide at its widest place", "low": "across at its lower end", "high": "across at its upper end"}
+
+
 def choices(what) -> dict:
-    """The choices of a trailer that carries it: ``vehicles.change(sp, **choices(found.what))``; ``load="wind_own"`` keeps its room free, the user's own part goes there."""
+    """The choices of a trailer that carries it: ``vehicles.change(sp, **choices(found.what))``; the load draws nothing, the user's own part goes there
+    (``Layout.own_load``). ``ValueError`` in words when no carrier is made for its size."""
+    got = {"length": what.long, **({"root": what.root, "chord": what.chord} if what.kind == "blade" else {"low": what.low, "high": what.high})}
+    for n, v in got.items():
+        lo, hi = LIMITS[what.kind][n]
+        if not lo - .05 <= v <= hi + .05:
+            unit = " Is the file in millimetres, and read as metres?" if what.long > 1000 else " Is the file in metres, and read as millimetres?" if what.long < .2 else ""
+            raise ValueError(f"This {'blade' if what.kind == 'blade' else 'piece of a tower'} is {v:,.4g} m {_NAMES[n]}; the carriers take {lo:g} to {hi:g} m.{unit}")
+        got[n] = min(hi, max(lo, round(v, 1) if n == "length" else _near(v)))
     if what.kind == "blade":
-        return {"load": "wind_own_blade", "load_length": round(min(115.0, max(20.0, what.long)), 1), "load_root": _near(what.root), "load_chord": _near(what.chord), "load_bend": _near(what.bend, .1)}
-    return {"load": "wind_own_tower", "load_length": round(what.long, 1), "load_low": _near(what.low), "load_high": _near(what.high)}
+        got["bend"] = max(-6.0, min(6.0, _near(what.bend, .1)))
+    return {"load": "wind_own_" + what.kind, **{"load_" + n: v for n, v in got.items()}}

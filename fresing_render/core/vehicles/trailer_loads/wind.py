@@ -19,7 +19,7 @@ WHITE = "plate_white"
 
 
 def _blade(v) -> W.Blade:
-    return W.Blade(v.length or 62.0, v.root or 0.0, v.chord or 0.0, -1.0 if v.bend is None else v.bend)
+    return W.Blade(v.length or 62.0, v.root or 0.0, v.chord or 0.0, v.bend)
 
 
 def _hold(b) -> float:
@@ -208,7 +208,7 @@ def nothing(v):
 
 
 _WHAT = lambda k: (lambda v: ("blade", _blade(v).long, _blade(v).root, _blade(v).chord, _blade(v).bend) if k == "blade" else ("tower", _tower(v).long, _tower(v).low, _tower(v).high))        # noqa: E731
-_B = (Number("length", "Length of the blade", 20.0, 115.0, .1), Number("root", "Root, across", .8, 5.5, .05), Number("chord", "Widest place", .8, 6.5, .05), Number("bend", "Bent at the tip", 0.0, 6.0, .1))
+_B = (Number("length", "Length of the blade", 20.0, 115.0, .1), Number("root", "Root, across", .8, 5.5, .05), Number("chord", "Widest place", .8, 6.5, .05), Number("bend", "Bent at the tip, to the left (minus: to the right)", -6.0, 6.0, .1))
 _T = (Number("length", "Length of the tower's piece", 5.0, 45.0, .1), Number("low", "Lower flange, across", 1.8, 5.8, .05), Number("high", "Upper flange, across", 1.8, 5.8, .05))
 _COVER = Field("cover", "Cover", (Option("none", "None", 1), Option("root", "Over the root", 1)))
 _EDGE = Field("edge", "Trailing edge", (Option("comb", "With a comb, for less noise", 2), Option("plain", "Plain", 1)))

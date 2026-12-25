@@ -629,6 +629,8 @@ def _add_parts(scene, sp, lib, col, name):
         if d.get("on") in obs and node in obs:
             obs[node].parent = obs[d["on"]]
             obs[node].location = Vector(pivots[node]) - Vector(pivots[d["on"]])
+            if d["how"] == "slide" and at.get(node):
+                obs[node].location += Vector(d["far"]) * at[node]
     return root
 
 

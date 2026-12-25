@@ -180,9 +180,10 @@ class Body(Module):
     moved: Optional[Callable] = None    # moved(own choices) -> how the load goes with it, the innermost first: [("y" | "x" | "slide", hinge from the round end's middle (x, y, z), degrees or metres)]
     poses: dict = field(default_factory=dict)       # {part: (its own number, that number when the part's ``Door`` is all the way open)}
     follow: Optional[Callable] = None   # follow(v) -> {part: share}: what goes along with those by a sum of its own (the two halves of a ram)
+    lets: Optional[Callable] = None     # lets(own choices) -> a sentence when it cannot hold a load as it stands now ("" = it can)
     over: Callable = lambda v: 0.0      # metres it is wide over all where it is wider than the bed
     least: float = 0.0                  # metres of bed it needs under it
-    steady: Optional[Callable] = None   # steady(q) -> (tonnes, d): the body's own weight and its middle, where they keep the trailer from tipping
+    steady: Optional[Callable] = None   # steady(q) -> (tonnes, d, most): the body's own weight and its middle, what it holds at most, where they keep the trailer from tipping
     role = "body"
 
 
@@ -225,6 +226,7 @@ FACTS = {
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
     "special": "a wide or long load", "held": "what a carrier holds by its round end (``Load.held``)", "axis": "… its middle above the bed", "held_at": "… and behind the king pin", "rest_at": "metres from there to where its far end rests, 0 = nowhere",
+    "laden": "does it hold a load, or stand there empty",
     "stands": "how its carrier holds it now (``Body.moved``): () = as built"}
 
 

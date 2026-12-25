@@ -102,6 +102,16 @@ def saddle_top(what, hold, half=HALF) -> float:
     return float(P.min() + .50 * (P.max() - P.min()))
 
 
+def _over(P):
+    """The points a tight belt touches, from the leftmost to the rightmost one: the upper side of what is round them all."""
+    out = []
+    for p in P[np.lexsort((P[:, 1], P[:, 0]))]:
+        while len(out) > 1 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) >= 0:
+            out.pop()
+        out.append(p)
+    return np.array(out)
+
+
 def saddle(s, v, what, hold, d, z, base, node="body", half=HALF):
     """Two cut plates lined with foam that the leading edge lies in, side walls that clamp it, a belt over it. ``z`` = the blade's axis, ``base`` = what it stands on."""
     P = section(what, hold, 48, half=half + .05)                      # (all it touches: a blade gets narrower along its rest)
@@ -121,12 +131,11 @@ def saddle(s, v, what, hold, d, z, base, node="body", half=HALF):
     for y in (w - .012, -w):                                          # the walls between the two plates
         s.box("SADDLE WALL", "body", (d - half + .05, d + half - .05), (y, y + .012), (base, z + top - .13), 0, 0, node=node)
     s.box("SADDLE FLOOR", "body", (d - half + .05, d + half - .05), (-w + .012, w - .012), (base + .05, base + .065), 0, 0, node=node)
-    if s.near:
-        for q in (d - .17, d + .17):                                  # belts over the blade, down to a ratchet on the wall
-            B = section(what, hold + q - d, 48, .010)
-            up = B[B[:, 1] > top - .06]
-            up = up[np.argsort(np.arctan2(up[:, 0], up[:, 1] - top))]
-            path = [(q, -w - .008, z + top - .45), (q, -w - .008, z + top - .10), *[(q, y, z + h) for y, h in up], (q, w + .008, z + top - .10), (q, w + .008, z + top - .45)]
+    if s.near and v.laden:
+        for q in (d - .17, d + .17):                                  # belts over the blade, tight from wall to wall, down to a ratchet on each
+            B = np.concatenate(section(what, hold + q - d, 72, .012, half=.035))
+            up = _over(np.concatenate([[[-w - .008, top - .10], [w + .008, top - .10]], B[B[:, 1] > top - .12]]))
+            path = [(q, -w - .008, z + top - .45), *[(q, y, z + h) for y, h in up], (q, w + .008, z + top - .45)]
             belt(s, "BELT", "yellow_hose", path, .05, node)
             for y in (w + .02, -w - .02):
                 s.box("RATCHET", "steel", (q - .04, q + .04), (y - .018, y + .018), (z + top - .52, z + top - .36), .006, node=node)

@@ -203,7 +203,7 @@ def lifter(v):
         lo, hi = min(ya, yo), max(ya, yo)
         o = [(h - 1.05, .56), (h + .85, .56), (h + .80, .72), (h + .24, z + .06), (h + .15, z + .22), (h - .15, z + .22), (h - .24, z + .06), (h - 1.0, .72)]
         hole = [(h - .52, .80), (h + .46, .80), (h + .10, z - .42), (h - .12, z - .42)] if z > 1.55 else None
-        i0, i1 = (lo - .10, hi + .03) if sign > 0 else (lo - .03, hi + .10)
+        i0, i1 = (lo - .10, hi + .042) if sign > 0 else (lo - .042, hi + .10)
         for q0, q1 in ((lo, lo + .035), (hi - .035, hi)):             # a tower = two cheeks with ribs between
             s.side_plate("BEARING TOWER", "body", o, (q0, q1), both=False, bevel=.005, node="lean", holes=[hole] if hole else [])
         if v.level != "light":
@@ -254,6 +254,15 @@ def lifter(v):
     return s.ready([(.36, 2.45, w - .16, .2, .92), (D - DEEP, D, r, z - r, z + r)], far, shares(MODULES[2], v))
 
 
+def _lift_over(v) -> float:
+    """How wide it is over all: leaning, its high parts stand out."""
+    r, half = _held(v).ends[0] / 2, _room(_held(v)) + BESIDE
+    z, a, b = _pivot(r) - .30, math.radians(getattr(v, "raise") or 0.0), math.radians(abs(v.lean or 0.0))
+    ed, ez = _rams(r)[1]
+    top = max((ed + .2) * math.sin(a) + (ez + .42) * math.cos(a), .30)
+    return 2 * max((half + .19) * math.cos(b) + (z + .22) * math.sin(b), (half + .01) * math.cos(b) + (z + top) * math.sin(b), half + .19)
+
+
 def _lift_high(v):
     r = _held(v).ends[0] / 2
     a = math.radians(getattr(v, "raise") or 0.0)
@@ -263,7 +272,7 @@ def _lift_high(v):
 
 
 # --------------------------------------------------------------------------------------------- the list
-_ASKS = ("held", "axis", "seat", "ahead")
+_ASKS = ("held", "axis", "seat", "ahead", "laden")
 _COMMON = {"closed": False, "stock": STOCK, "dense": .4, "gives": ("root",), "close": False}
 MODULES = (
     Body("wind_cradles", "Root ring and saddle for a blade", cradles, weight=.1, asks=_ASKS, needs=(("blade_bed", "Root ring and saddle stand on the flat bed that pulls out"),), hold=hold_flat, over=lambda v: _held(v).ends[0] + 2 * K.RIM,
@@ -272,8 +281,8 @@ MODULES = (
          fields=(Number("up", "Lifted, both ends", 0.0, 1.6, .05),), poses={"root_up": ("up", 1.6), "tip_up": ("up", 1.6)}, carries="root_up", moved=lambda q, own: [("slide", (0, 0, 0), (0.0, 0.0, own["up"]))] if own.get("up") else [],
          high=lambda v: _high(v) + (v.up or 0.0), mass=5.5,
          moving={"root_turn": "The turntable under the root", "root_up": "The root, lifted", "tip_turn": "The turntable under the far end", "tip_up": "The far end, lifted"}, **_COMMON),
-    Body("wind_lifter", "Blade lifter: raises the blade by its root and turns it", lifter, weight=.1, asks=("held", "axis", "wide"), needs=(("floor", "A blade lifter stands on a level deck"), ("wide", "A blade lifter stands on heavy modules, 3 m wide"), ("-bed", "A blade lifter needs one level deck")),
+    Body("wind_lifter", "Blade lifter: raises the blade by its root and turns it", lifter, weight=.1, asks=("held", "axis", "wide", "laden"), needs=(("floor", "A blade lifter stands on a level deck"), ("wide", "A blade lifter stands on heavy modules, 3 m wide"), ("-bed", "A blade lifter needs one level deck")),
          fields=(Number("raise", "Blade raised", 0.0, 60.0, 1.0, "°"), Number("turn", "Blade turned about its own axis", -180.0, 180.0, 1.0, "°"), Number("lean", "Leaning to the side", -10.0, 10.0, .5, "°")),
-         poses={"lift": ("raise", 60.0), "turn": ("turn", 360.0), "lean": ("lean", 10.0)}, follow=follow_lift, carries="turn", hold=hold_lift, least=7.6, moved=moved_lift, steady=lambda q: (40.0, (q.at.decks[0].d0 if q.at.decks else 0.0) + 3.1),
-         special=lambda v: bool(getattr(v, "raise")), high=_lift_high, over=lambda v: 2 * (_room(_held(v)) + BESIDE + .19), mass=40.0, moving={"lift": "The blade, raised", "turn": "The blade, turned about its own axis", "lean": "The whole blade, leaning to the side", "lift_barrel": "The rams that raise it", "lift_rod": "The rods of the rams that raise it"}, **_COMMON),
+         poses={"lift": ("raise", 60.0), "turn": ("turn", 360.0), "lean": ("lean", 10.0)}, follow=follow_lift, carries="turn", hold=hold_lift, least=7.6, moved=moved_lift, steady=lambda q: (40.0, (q.at.decks[0].d0 if q.at.decks else 0.0) + 3.1, 60.0),
+         special=lambda v: bool(getattr(v, "raise")), high=_lift_high, over=_lift_over, mass=40.0, moving={"lift": "The blade, raised", "turn": "The blade, turned about its own axis", "lean": "The whole blade, leaning to the side", "lift_barrel": "The rams that raise it", "lift_rod": "The rods of the rams that raise it"}, **_COMMON),
 )

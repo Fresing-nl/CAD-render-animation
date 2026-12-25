@@ -108,7 +108,7 @@ def flat(v):
     for k in range(n if v.pull > .3 else 0):
         q, a, b = .040 * (k + 1), e + share * k, e + share * (k + 1)
         hw, t, h = W0 - q, top - q * .8, H0 - q * 1.6
-        _spine(s, a - .4, (b if k < n - 1 else tube_end), t, hw, h, "TUBE")
+        _spine(s, a - 1.2, (b if k < n - 1 else tube_end), t, hw, h, "TUBE")
         if k < n - 1:
             s.box("TUBE COLLAR", "body", (b - .22, b), (-hw - .075, hw + .075), (t - h - .030, t + .030), .010)
             s.box("TUBE LOCK", "steel", (b - .60, b - .46), (hw + .02, hw + .085), (t - h / 2 - .07, t - h / 2 + .07), .010, both=True)
@@ -141,7 +141,7 @@ def neck_low(v):
         s.side_plate("NECK ARM", "body", out, (y - .13, y + .13), both=False, bevel=.012)
         s.box("NECK CAP", "body", (-a + .36, n - .77), (y - .17, y + .17), (hi - .012, hi + .008), .004)
     s.add(revolve("NECK HINGE", "steel", [(0, -.86), (.085, -.86), (.085, .86), (0, .86)], 24).moved(t=(s.x(n - .55), 0, z - .30)))
-    for d, z0, z1 in ((-a + .20, p + .002, hi - .20), (.75, p + .10, hi - .06), (n - 1.05, p + .06, hi - .08)):
+    for d, z0, z1 in ((-a + .40, p + .002, hi - .20), (.75, p + .10, hi - .06), (n - 1.05, p + .06, hi - .08)):
         s.box("NECK BEAM", "body", (d - .13, d + .13), (-.53, .53), (z0, z1), .014)
     for y in (.24, -.24):
         s.tube("NECK RAM", "black", [(.95, y, hi - .16), (1.75, y, hi - .24)], .095, 18)
@@ -289,11 +289,11 @@ def ends(v):
 def jeep(v):
     """A small dolly with a neck over the truck: it takes half of what the front end weighs."""
     s = Bench(v, "body")
-    a, p, z, w = v.ahead, v.pin + .014, v.floor, v.wide / 2
+    a, p, z, w = v.ahead, v.pin + .044, v.floor, v.wide / 2
     ax = v.axles[:v.front_lines] or (4.10,)
     e = ax[-1] + .72
-    hi = p + .30
-    out = [(-a, p), (1.70, p), (2.25, z - .46), (e - .45, z - .46), (e - .02, z - .28), (e - .02, z - .035), (2.40, z - .035), (2.10, hi), (-a + .25, hi), (-a, hi - .12)]
+    hi = p + .27
+    out = [(-a, p), (1.70, p), (2.42, z - .46), (e - .45, z - .46), (e - .02, z - .28), (e - .02, z - .035), (2.40, z - .035), (2.10, hi), (-a + .25, hi), (-a, hi - .12)]
     for y in (.52, -.52):
         s.side_plate("NECK ARM", "body", out, (y - .11, y + .11), both=False, bevel=.012)
     for d, z0, z1 in ((-a + .18, p + .002, hi - .04), (.80, p + .02, hi - .03), (2.60, z - .42, z - .06)):

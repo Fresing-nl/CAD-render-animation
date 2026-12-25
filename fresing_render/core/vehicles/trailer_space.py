@@ -20,6 +20,7 @@ from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
 
+NECK = 28.0                             # tonnes the hydraulic neck of a trailer with ballast (a blade lifter) gives the truck at most; the rest goes to its lines
 PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-trailer (Krone sheets, REF-trailers.md e); a heavy one with a dolly under it
 BESIDE = .06                            # metres between two things beside the frame
 LIFT = .030                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
@@ -595,6 +596,9 @@ class Layout:
                 d, z = B.hold(self)
                 self.load_at = (round(d, 4), round(self.floor + z, 4))
                 self.clear_of(W.made(self.held))
+                why = B.lets(self.own("body", B)) if B.lets else ""
+                if why:
+                    self.clash(why, *dict.fromkeys(f"body_{n}" for n, _most in B.poses.values()), "load")
         elif q is not None:
             if n > q.length + 1e-6:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the bed {m2(q.length)}", "load", "load_length", "length", "bed", "pull")
@@ -684,7 +688,7 @@ class Layout:
 
     # ------------------------------------------------------------------ what it weighs
     def weigh(self) -> None:
-        n, one = self.n, self.tyre.carries
+        n, one, neck, truck = self.n, self.tyre.carries, 999.0, False
         self.empty = round(self.kerb(n), 2)
         ax = sum(self.at.axles[self.nf:]) / n
         back = one * n if self.permit else min(group_road(n, self.pitch), one * n)
@@ -708,6 +712,7 @@ class Layout:
                 r = .95
             behind = self.empty - front
             room = [(one * n - behind) / r, (PIN_BUILT - front * (1 - on)) / max(.01, (1 - r) * (1 - on))] + ([(one * self.nf - front * on) / max(.01, (1 - r) * on)] if self.nf else [])
+            truck = room[1] <= min(room)
             most, share, own = min(room), r + (1 - r) * on, (behind + front * on) / self.empty
         elif self.semi or not self.C.turns:
             ax = max(ax, .5)                                          # (an axle under the king pin is said already)
@@ -723,9 +728,13 @@ class Layout:
                 share = 1.0
             pin = PIN_BUILT if self.permit else PIN_ROAD if self.semi else 1.0
             room = [(back - self.empty * own) / share]
-            if share < .999 and self.semi:
+            if steady:                                                # its neck and its lines are hydraulic: more than the truck takes goes to the axles
+                neck = NECK
+                room += [back + neck - self.empty, steady[2]]
+            elif share < .999 and self.semi:
                 room.append((pin - self.empty * (1 - own)) / (1 - share))
             most = min(room)
+            truck = len(room) == 2 and room[1] <= most
         else:
             f = sum(self.at.axles[:self.nf]) / max(1, self.nf)
             share, own = min(1.0, max(0.0, (mid - f) / (ax - f))), .5
@@ -733,6 +742,7 @@ class Layout:
         most = max(0.0, most)
         self.most = round(math.floor(most * 2 + 1e-6) / 2, 1)
         self.can = back                                               # what the lines at the rear may carry, with the trailer itself
+        more = self.with_permit() or (": the front end would rest too heavily on the truck" if truck else "")
         v = self.num("weight")
         carried = self.L.tonnes(self.load_v()) if self.L.make else 0.0
         if v is None:
@@ -740,16 +750,16 @@ class Layout:
             self.said["weight"] = v = round(math.floor(v * 2 + 1e-6) / 2, 1)
             self.short = max(0.0, carried - self.most - .05)
             if self.short:
-                self.clash(f"{self.L.label} weighs {carried:.1f} t; {self.lines_said()} can carry {self.most:.1f} t here{self.with_permit()}", "load", "load_length", "axles", "tyre", "spacing", "length")
+                self.clash(f"{self.L.label} weighs {carried:.1f} t; {self.lines_said()} can carry {self.most:.1f} t here{more}", "load", "load_length", "axles", "tyre", "spacing", "length")
         elif v > self.most + .05:
             self.short = v - self.most
-            self.clash(f"The load of {v:g} t is too much: {self.lines_said()} can carry {self.most:.1f} t here{self.with_permit()}", "weight", "axles", "tyre", "spacing", "length", "load")
+            self.clash(f"The load of {v:g} t is too much: {self.lines_said()} can carry {self.most:.1f} t here{more}", "weight", "axles", "tyre", "spacing", "length", "load")
         self.weight = v
-        self.on_axles = round(self.empty * own + v * share, 1)
+        self.on_axles = round(max(self.empty * own + v * share, self.empty + v - neck), 1)
         self.on_pin = round(self.empty + v - self.on_axles, 1) if self.semi else 0.0
         self.loaded = bool(self.L.make) or self.num("weight") is not None      # an automatic weight is what it may carry, not what lies on it
-        self.pin_now = self.on_pin if self.loaded else round(self.empty * (1 - own), 1) if self.semi else 0.0
-        self.axles_now = self.on_axles if self.loaded else round(self.empty * own, 1)
+        self.pin_now = self.on_pin if self.loaded else round(min(neck, self.empty * (1 - own)), 1) if self.semi else 0.0
+        self.axles_now = self.on_axles if self.loaded else round(max(self.empty * own, self.empty - neck), 1)
 
     def gross(self) -> float:
         """Tonnes on the road, without a second trailer: empty when nobody said what it carries."""
@@ -949,6 +959,12 @@ class Layout:
                 out.append({"choice": i, "name": f.label, "part": by.get(i[5:], "") if i.startswith("body_") else "", "from": f.lo, "to": f.hi, "now": now if now is not None else self.said.get(i, 0.0)})
         return out
 
+    def own_load(self, found):
+        """4 x 4 from the user's own mesh (``wind_loads.find``) to the trailer's coordinates, as its carrier holds it now."""
+        f, M = self.facts(), np.eye(4)
+        M[:3, 3] = self.x(self.load_at[0]), 0.0, self.load_at[1]
+        return M @ W.onto(found, f["rest_at"], f["stands"])
+
     # ------------------------------------------------------------------ the shapes in their places
     def facts(self) -> dict:
         t = self.tyre
@@ -967,6 +983,7 @@ class Layout:
             got["weight"] = self.weight
         if hasattr(self, "held"):
             own = self.own("body", self.B)
+            got["laden"] = self.L.make is not None
             got["held"], got["stands"] = self.held, tuple(self.B.moved(self, own)) if self.B.moved and hasattr(self, "at") else ()
             got["held_at"], got["axis"] = self.B.hold(self) if self.B.hold and hasattr(self, "at") else (0.0, 0.0)
             got["rest_at"] = round(self.at.seat[1] - self.at.seat[0], 4) if hasattr(self, "at") and len(self.at.seat) > 1 else 0.0
