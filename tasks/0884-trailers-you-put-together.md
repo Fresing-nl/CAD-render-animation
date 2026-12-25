@@ -165,6 +165,13 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 **For all of e – i (owner, 25 Dec, evening):** doors and other things are placed by 0893a's way (`tasks/0893/PLACES-API.md`, when it is there) · every page shows all options · **e** also makes the **race team's semi-trailer** (two decks, workshop, awning, office, side that slides out; the rigid truck: 0893b) and the **tarpaulin roof and cover that slide together** (0893b's pieces) · **f** takes its timber pile from 0893c · **h** builds its car transporters from 0894c's deck kit (`core/vehicles/car_decks.py`) with its places by `tasks/0895/SLOTS-API.md`; h starts with boats until 0894c is there.
 
+### Report (0884f, in progress – waits for the owner's OK on the pictures)
+
+Built and pushed: 20 starts (all `offered=False`), frames, bodies, loads, tests (`tests/test_trailer_bodies_f.py`), notes. Pictures: `tasks/0884/img/0884f-on-a-truck.jpg`, `-alone`, `-grey`, `-open`, `-options`, `-lengths-and-under`.
+Next, after his OK: merge `main`, one `[full run]`, this report in full, queue (0884a must be on `main` first).
+- The timber pile is a simple one of my own: 0893c is not there yet, nor are 0893a's places.
+- The container chassis that pulls out, the side loader and the inloaders differ a little in length from real ones (king pin to rear at most 12.00 m, the swing of the front 2.04 m); the tippers' ram stays short in the split model until 0884j.
+
 # 0884n – Wind turbines on the road
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/vehicles/trailer_bodies/wind_<name>.py`, new `core/vehicles/wind_loads.py`; sizes: `tasks/0884/REF-trailers.md`, "Pole, blade and tower"
