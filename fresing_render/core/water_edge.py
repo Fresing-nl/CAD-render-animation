@@ -102,10 +102,10 @@ def band(z, S, C, omega: float, top: float, k: float = 1.0, lift=(0.0, 0.0), jag
     zr = z - 0.18 * top * jag                                    # the edge runs up a little here, less there
     soft = 0.10 * top + 0.03
     film = np.exp(-since(zr, S, C, omega) / DRY) * (1.0 - smooth(zr, E - soft, E + soft))
-    film = np.maximum(film, 1.0 - smooth(zr, S + lift[1] - soft, S + lift[1] + soft) if lift[1] > 0.0 else 0.0)
+    film = np.maximum(film, 1.0 - smooth(zr, S + lift[1], S + lift[1] + 3.0 * soft))      # just over the water, or just out
     high = np.maximum(top, E) + lift[0]
     damp = 1.0 - smooth(zr, high - 2.0 * soft, high)
-    return np.clip(np.where(z <= S, 1.0, film), 0.0, 1.0), np.clip(np.maximum(damp, film), 0.0, 1.0)
+    return np.clip(np.where(np.minimum(z, zr) <= S, 1.0, film), 0.0, 1.0), np.clip(np.maximum(damp, film), 0.0, 1.0)
 
 
 # ---------------------------------------------------------------------------- what stands in it

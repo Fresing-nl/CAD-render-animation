@@ -160,9 +160,8 @@ def numbers(b, at, own, up, rows, t, near: float, dist, top0: float, noise=True)
     film = m("MULTIPLY", m("EXPONENT", m("MULTIPLY", since, -1.0 / W.DRY)),
              b.ramp(zr, m("SUBTRACT", E, soft), m("ADD", E, soft), 1.0, 0.0, smooth=True))
     up6 = m("ADD", S, lift["Y"])
-    came = m("MULTIPLY", b.ramp(zr, m("SUBTRACT", up6, soft), m("ADD", up6, soft), 1.0, 0.0, smooth=True),
-             m("GREATER_THAN", lift["Y"], 0.0))
-    film = m("MAXIMUM", m("MAXIMUM", film, came), m("LESS_THAN", z, S))
+    came = b.ramp(zr, up6, m("MULTIPLY_ADD", soft, 3.0, up6), 1.0, 0.0, smooth=True)      # just over the water, or just out
+    film = m("MAXIMUM", m("MAXIMUM", film, came), m("LESS_THAN", m("MINIMUM", z, zr), S))
     high = m("ADD", m("MAXIMUM", top, E), lift["X"])
     damp = b.ramp(zr, m("SUBTRACT", high, m("MULTIPLY", soft, 2.0)), high, 1.0, 0.0, smooth=True)
     damp = m("MAXIMUM", damp, film)

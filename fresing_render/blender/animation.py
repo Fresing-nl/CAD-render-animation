@@ -2812,12 +2812,12 @@ def _bake(scene, anim) -> dict:
     if refined:                                    # … and what was worked out on them before, again
         swing.again(scene, f_end)
         floaters.again(scene, f_end)
-    from . import water_edge
-    warnings += water_edge.bake(scene, f_end)      # task 0864a: parts that dip into the sea come out wet
 
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))
     s.anim_baked = anim.name
+    from . import water_edge
+    warnings += water_edge.bake(scene, f_end)      # task 0864a: parts that dip into the sea come out wet
     if refined:
         from . import rebake
         rebake.cameras(scene)
