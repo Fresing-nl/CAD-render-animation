@@ -131,7 +131,7 @@ A line = its share of the bed + two pairs.
 | a pair | 8,900 | 1,350 | 138 | 12 |
 | a pair with four tyres (`wide`), kind `"pair4"` | 11,500 | 1,850 | 138 | 12 |
 | a module of n lines | 1,900 + 6,700 n | 500 + 1,100 n | 130 | 24 |
-| a power pack | 30,000 | 7,000 | 700 | 12 |
+| a power pack | 30,000 | 7,000 | 800 | 12 |
 | **a line** (module of six, two tyres a pair) | **25,000** | **3,900** | **300** | 28 |
 
 ## What a random one obeys (0889f)

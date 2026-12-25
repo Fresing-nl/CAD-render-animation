@@ -44,22 +44,22 @@ def tyre(b, t, node, at):
         q.T[out], q.N[q.T[out]] = q.T[out][:, ::-1], -q.N[q.T[out]]
         b.add(q.moved(t=at, node=node))
         return
-    d = .034                                                    # how deep the tread is
-    side = [(rim - .004, .39 * w), (rim + .10 * h, .44 * w), (rim + .24 * h, .455 * w), (rim + .27 * h, .475 * w), (rim + .55 * h, .480 * w), (R - d - .004, .445 * w)]
-    b.add(revolve("TYRE", "rubber", side + [(r, -y) for r, y in side[::-1]], 24, angle=40).moved(t=at, node=node))
-    n = 14 if R < .42 else 17                                   # blocks round the tyre
+    d = .030                                                    # how deep the tread is
+    side = [(rim - .004, .39 * w), (rim + .10 * h, .44 * w), (rim + .24 * h, .455 * w), (rim + .27 * h, .475 * w), (rim + .55 * h, .480 * w), (R - d - .004, .465 * w)]
+    b.add(revolve("TYRE", "rubber", side + [(r, -y) for r, y in side[::-1]], 22, angle=40).moved(t=at, node=node))
+    n = 20 if R < .42 else 26                                   # blocks round the tyre
     step, W = 2 * math.pi / n, .5 * w
-    cols = [(.007, .000, 0), (.30 * W, .036, 0), (.55 * W, .006, 0), (W - .012, .032, .006), (.96 * W, .036, .34 * h)]      # (across, how far ahead, how far down)
-    a = (np.arange(n)[:, None] * step + np.array([[.0, .79]]) * step)                                    # a block's two edges
+    cols = [(.004, .000, 0), (.40 * W, .030, 0), (.74 * W, .004, 0), (.955 * W, .022, .16 * h)]          # (across, how far ahead, how far down)
+    a = (np.arange(n)[:, None] * step + np.array([[.0, .86]]) * step)                                    # a block's two edges
     for s in (1, -1):
         V, T, m = [], [], len(cols)
         for k in range(n):
             o = 4 * m * k
             for y, lead, down in cols:
                 r, low = R - down, min(R - d - .006, R - down - .022)
-                for e, z, more in ((0, r, 0), (1, r, 0), (0, low, -.014), (1, low, .014)):
+                for e, z, more in ((0, r, 0), (1, r, 0), (0, low, -.004), (1, low, .004)):
                     c = a[k, e] + lead / R + more / R + (step / 2 if s < 0 else 0)
-                    V.append((z * math.cos(c), s * (y if z == r or y < W - .03 else y - .016), z * math.sin(c)))
+                    V.append((z * math.cos(c), s * y, z * math.sin(c)))
             for q in range(m - 1):
                 i = o + 4 * q
                 T += [(i, i + 1, i + 5), (i, i + 5, i + 4), (i + 2, i, i + 4), (i + 2, i + 4, i + 6), (i + 1, i + 3, i + 7), (i + 1, i + 7, i + 5)]
@@ -84,16 +84,16 @@ def wheel(b, t, node, y, out, driven):
     if not v.near:
         b.add(revolve("RIM", "rim", [(0, f * .74), (rim, f * .92)], 8).moved(np.diag([1, out, 1]), at, node=node))
         return
-    big, nose = (.118, .040) if driven else (.082, -.030)
-    q = []
+    big, nose = (.128, .030) if driven else (.100, -.040)
+    q, deep = [], .138                                          # how deep the dish is
     if v.close:
-        prof = [(rim + .008, f - .044), (rim + .010, f - .028), (rim - .004, f - .020), (rim - .014, f - .032), (rim - .024, f - .066), (rim - .050, f - .096), (big, f - .104)]
-        q += [revolve("RIM", "rim", prof, 24, angle=36), revolve("RIM", "rim", [(rim - .03, f - .10), (rim - .03, -f + .06), (rim + .006, -f + .02)], 16, angle=34)]
-        hub = [(0, f + nose), (big * .52, f + nose), (big * .62, f + nose - .010), (big * .64, f + nose - .040), (big - .008, f + nose - .046), (big, f + nose - .056), (big + .006, f - .106)]
-        q += [revolve("HUB", FRAME, hub, 18, angle=30), nut(big * .90, .014, "steel").moved(t=(0, f + nose - .002, 0)), ring_of(nut(.030, .022).moved(t=(0, f - .104, 0)), 10, .172 if rim > .23 else .150, name="WHEEL NUTS"),
+        prof = [(rim + .008, f - .044), (rim + .010, f - .028), (rim - .004, f - .020), (rim - .014, f - .032), (rim - .020, f - .040), (rim - .030, f - .100), (rim - .058, f - deep + .006), (big, f - deep)]
+        q += [revolve("RIM", "rim", prof, 24, angle=36), revolve("RIM", "rim", [(rim - .03, f - deep + .01), (rim - .03, -f + .06), (rim + .006, -f + .02)], 12, angle=34)]
+        hub = [(0, f + nose), (big * .52, f + nose), (big * .62, f + nose - .010), (big * .64, f + nose - .040), (big - .008, f + nose - .046), (big, f + nose - .056), (big + .006, f - deep - .002)]
+        q += [revolve("HUB", FRAME, hub, 18, angle=30), nut(big * .90, .014, "steel").moved(t=(0, f + nose - .002, 0)), ring_of(nut(.030, .022).moved(t=(0, f - deep, 0)), 10, big + .026, name="WHEEL NUTS"),
               tube("TYRE VALVE", "steel", [(rim - .040, f - .098, 0), (rim - .046, f - .060, 0)], .005, 4)]
     else:
-        q += [revolve("RIM", "rim", [(rim + .006, f - .026), (rim - .030, f - .088), (big, f - .104)], 16, angle=40), revolve("HUB", FRAME, [(0, f + nose), (big * .70, f + nose), (big, f + nose - .05), (big, f - .106)], 10, angle=40)]
+        q += [revolve("RIM", "rim", [(rim + .006, f - .026), (rim - .030, f - .100), (big, f - deep)], 16, angle=40), revolve("HUB", FRAME, [(0, f + nose), (big * .70, f + nose), (big, f + nose - .05), (big, f - deep - .002)], 10, angle=40)]
     b.add(*(p.moved(np.diag([1, out, 1]), at, node=node) for p in q))
 
 
@@ -108,7 +108,7 @@ def make(v):
     ch = .004 if v.close else 0
     # --- under the bed: the ring that turns, the bent arm
     if near:
-        b.add(revolve("TURNTABLE", "castiron", [(.338, top + .034), (.338, top + .018), (.322, top + .016), (.322, top + .003), (.316, top), (0, top)] if v.close else [(.33, top + .034), (.33, top), (0, top)], v.pick(40, 14, 8), "z"))
+        b.add(revolve("TURNTABLE", "castiron", [(.338, top + .034), (.338, top + .018), (.322, top + .016), (.322, top + .003), (.316, top), (0, top)] if v.close else [(.33, top + .034), (.33, top), (0, top)], v.pick(28, 14, 8), "z"))
     px, pz = t.ahead, -t.hinge
     o = [(.285, top + .004), (.315, top - .05), (px * .5 + .19, (top + pz) / 2 + .10), (px + .055, pz + .13), (px + .098, pz + .02), (px + .055, pz - .078), (px - .03, pz - .092), (px - .092, pz - .03),
          (px - .115, pz + .10), (px * .5 - .01, (top + pz) / 2 + .06), (.02, top - .10), (-.10, top - .055), (-.20, top + .004)]
@@ -192,14 +192,14 @@ def make(v):
         if v.close:
             b.add(revolve("LEAN PIN CAP", "castiron", [(0, .150), (.044, .150), (.050, .142), (.050, .115), (0, .115)], 14, "x").moved(np.array([[u[0], 0, q[0]], [0, 1, 0], [u[2], 0, q[2]]]), A))
             for y in (1, -1):
-                b.add(bolts("MOTOR BOLTS", [(A[0] + drum * .74 * math.cos(a), y * (inner - .004), A[2] + drum * .74 * math.sin(a)) for a in np.arange(6) * math.pi / 3], "-y" if y > 0 else "y", .009, .008))
+                b.add(bolts("MOTOR BOLTS", [(A[0] + drum * .74 * math.cos(a), y * (inner - .004), A[2] + drum * .74 * math.sin(a)) for a in np.arange(4) * math.pi / 2 + .4], "-y" if y > 0 else "y", .009, .008))
                 if not v.driven:
                     b.add(revolve("BRAKE CAN", "castiron", [(0, .07), (.050, .07), (.058, .055), (.058, 0), (.045, -.03), (0, -.03)], 10, "z").moved(np.diag([1, 1, 1]), (A[0] - .10, y * (inner * .55), A[2] + .13)))
                 for k in range(2 if v.driven else 1):           # hoses from the knee down to the hubs
                     e = np.array([A[0] + .03 - .05 * k, y * (inner - .012), A[2] + drum * .70])
                     s0 = np.array([-.02 - .05 * k, y * (aw / 2 - .03), top - .02])
                     mid = (s0 + e) / 2 + np.array([-.13 - .03 * k, 0, .02])
-                    b.add(tube("HUB HOSE", "rubber", [s0, s0 + [-.03, 0, -.10], mid, e + [-.03, 0, .10], e], .012, 6, spline=2))
+                    b.add(tube("HUB HOSE", "rubber", [s0, s0 + [-.03, 0, -.10], mid, e + [-.03, 0, .10], e], .012, 5, spline=1))
     k = len(b.out)
     for y, node in ((1, "wheel_l"), (-1, "wheel_r")):
         wheel(b, t, node, y * yw, y, v.driven)

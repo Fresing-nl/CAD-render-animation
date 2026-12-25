@@ -16,7 +16,7 @@ from .spmt import MODULES, SAID, TYPES
 
 # triangles: close, near, light. A line = its share of the bed + two wheel pairs: 25,000 / 4,000 / 300
 BUDGET = {**{f"bed{n}": (1900 + 6700 * n, 500 + 1100 * n, 130) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 40 + 20 * n) for n in MODULES},
-          "pair": (8900, 1350, 138), "pair4": (11500, 1850, 138), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
+          "pair": (8900, 1350, 138), "pair4": (11500, 1850, 138), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 800), "mark": (3000, 320, 160)}
 FAR = {**{f"bed{n}": 24 for n in MODULES}, **{f"half{n}": 12 for n in MODULES}, "pair": 12, "pair4": 12, "spacer": 24, "pack": 12, "mark": 0, "most": 20000}
 PACKS = {"big": ("Large, for 25 lines", 4.73, 25, 7.9), "small": ("Small, for 12 lines", 3.23, 12, 4.6)}      # label, length, lines it drives, tonnes
 GROUPS = ("Lines", "Side by side", "Power", "How it stands", "Look")
@@ -357,6 +357,10 @@ class Layout:
         for where, x, k in self.packs:
             at = (x, self.ys[k], H + (ON_BED + PACK_HIGH if where == "bed" else 0))
             put("pack", "pack", "pack", at, (-1, -1) if where == "front" else (1, 1), size=self.pack_size, stands="bed" if where == "bed" else "end")
+        for y in self.ys:
+            for a, c in zip(self.row, self.row[1:]):
+                if a[0] == c[0] == "module":
+                    put("mark", "joint", "mark", (c[2], y, H))
         self._bars(put), self._marks(put)
         return out
 
