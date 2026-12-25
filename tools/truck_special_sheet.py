@@ -3,7 +3,8 @@
     ~/venv/bin/python tools/truck_special_sheet.py --out /tmp/p "mixer pose=work @rear !grey" "tank_fuel length=8.8 @front !colour level=close"
 
 One picture per text: the body, its choices (``length`` = its length, ``cab=``, ``axles=`` … = the truck's own), ``@view`` (front, rear, side, right, top, close=<x,y,z> of the body looked at from
-2.5 m), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``. ``--jobs 2`` renders in two programs side by side.
+2.5 m; ``@cam=x,y,z,to x,y,z`` = from there to there, ``,lens``), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``, ``paint=r,g,b`` the body's colour,
+``cabpaint=`` the cab's, ``as=`` the picture's name. ``--jobs 2`` renders in two programs side by side.
 """
 from __future__ import annotations
 
@@ -41,7 +42,9 @@ def spec(text):
         k, x = w.split("=", 1)
         if k == "level":
             level = x
-        elif k in ("cab", "axles", "height", "design", "permit", "crane", "front"):
+        elif k in ("paint", "cabpaint", "as"):
+            continue
+        elif k in ("cab", "axles", "height", "design", "permit", "crane", "front", "guards", "hubs", "rim", "tyre", "twins"):
             truck[k] = x
         elif k in ("left", "right", "rear"):                               # a thing in its state: rear=crash_cushion:down
             truck[k] = [[q.split(":")[0], {f"{THING.get(q.split(':')[0], 'pose')}": q.split(":")[1]}] if ":" in q else q for q in x.split(",")]
@@ -80,10 +83,13 @@ def picture(text, out, width=960, samples=24, elevation=None):
     body = text.split()[0]
     m, size = F.make(sp, level), V.design_of(sp).size(sp)
     lay = F.FRAME.layout(sp)
-    paint = SUIT.get(body, ("", (.5, .1, .02)))[1]
+    said = dict(w.split("=", 1) for w in text.split() if "=" in w and w[0] not in "@!")
+    rgb = lambda s: tuple(float(c) for c in s.split(","))                        # noqa: E731
+    paint = rgb(said["paint"]) if "paint" in said else SUIT.get(body, ("", (.5, .1, .02)))[1]
+    cab_paint = rgb(said["cabpaint"]) if "cabpaint" in said else paint
     by = {}
     for p in m.parts if not row else ():
-        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint), []).append(p)
+        by.setdefault((p.mat, p.lamp if look == "dusk" and p.lamp else "", paint if p.zone else cab_paint), []).append(p)
     if row:
         everyone = []
         for k, i in enumerate(SUIT):
@@ -159,6 +165,9 @@ def picture(text, out, width=960, samples=24, elevation=None):
         aim = Vector((lay.body_front - x, y, z + lay.frame_z))
         d = Vector((-.55 if x > lay.bed / 2 else .55, 1.0 if y >= 0 else -1.0, .28)).normalized()
         at = aim + d * far
+    elif view.startswith("cam="):
+        q = [float(c) for c in view[4:].split(",")]
+        at, aim = (Vector((lay.body_front - x, y, z + lay.frame_z)) for x, y, z in (q[:3], q[3:6]))
     else:
         turn_ = {"front": 38, "side": 90, "rear": 142, "right": -40, "rightside": -90, "rearright": -142, "top": 128}[view]
         a = math.radians(turn_)
@@ -167,6 +176,8 @@ def picture(text, out, width=960, samples=24, elevation=None):
         away = max(across / 2, high / 2 / shape * (1.16 if high > 4.2 else 1)) * 1.06 / .36 + deep * .7
         aim = Vector((mid[0], mid[1], (lo[2] + hi[2]) * .48))
         at = Vector((mid[0] + away * math.cos(a), mid[1] + away * math.sin(a), 6.5 if view == "top" else 1.75))
+    if view.startswith("cam=") and view.count(",") > 5:
+        cam.data.lens = float(view.split(",")[6])
     if row:
         aim = Vector((mid[0] - 3.0, mid[1], 0))
         at = aim + Vector((-.70, .52, .40)).normalized() * 62
@@ -189,6 +200,9 @@ def picture(text, out, width=960, samples=24, elevation=None):
 
 
 def name_of(text):
+    own = re.search(r"\bas=(\S+)", text)
+    if own:
+        return own.group(1) + ".jpg"
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:90] + ".jpg"
 
 

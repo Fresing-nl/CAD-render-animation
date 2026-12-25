@@ -20,6 +20,8 @@ KEYS = (*SPECIAL, *PLAIN)
 LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
 LATEST = {"mark_blue": ((.012, .070, .42), .35, 0, .2, .4)}            # 0883e: the AdBlue cap; always behind "tarp"
+WORKS = {"concrete": ((.47, .455, .425), .95, 0, 0, .3), "worn_steel": ((.33, .33, .33), .42, .8, 0, .6)}      # 0894b: dried concrete; steel that work keeps bare; at the very end
 PLAIN.update(LATER)
 PLAIN.update(LATEST)
-KEYS = (*KEYS, *LATER, "tarp", *LATEST)
+PLAIN.update(WORKS)
+KEYS = (*KEYS, *LATER, "tarp", *LATEST, *WORKS)

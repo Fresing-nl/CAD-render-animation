@@ -187,6 +187,8 @@ class Layout:
         front = self.body_front = round(x - GAP, 4)
         last = A.rear[-1][0]
         lo, hi = A.wheelbase
+        if self.body.over and A.short and not self.tractor:
+            lo = A.short
         least, share, most = A.overhang
         if self.body.hangs and not self.tractor:                      # the last wheel stands clear of what hangs down at the body's rear end
             least = max(least, round(self.body.hangs + tail + self.tyre[0] + ROUND, 3))
@@ -208,7 +210,8 @@ class Layout:
                 self.clash(f"Behind the last axle of a tractor the frame is at most 1.45 m long, not {m2(ov)}", "overhang", "body")
         else:
             l0, l1, step, usual = self.body.length
-            fixed = front - tail - middle
+            over = self.body.over
+            fixed = front - tail - middle + over                       # (a body that reaches ``over`` metres behind the frame)
 
             def ends(w, o):
                 return fixed - (-w + last - o)                         # the body's length with this wheelbase and overhang
@@ -216,19 +219,22 @@ class Layout:
             if L is None and wb is None:
                 L = min(max(usual, l0, ends(lo, least)), l1, ends(hi, min(top, share * hi)))
                 if self.sp.get("permit") != "yes":
-                    L = min(L, SP.LEGAL["length"] - (s.front - fixed) - self.rear_room())
+                    L = min(L, SP.LEGAL["length"] - (s.front - fixed) - max(over, self.rear_room()))
                 n = max(0, math.floor((L - l0) / step + 1e-6), math.ceil((min(l1, ends(lo, least)) - l0) / step - 1e-6))
                 L = l0 + n * step
             if L is not None:
                 need = L - fixed + last                                # wheelbase + overhang
                 if wb is None:
-                    want = need - ov if ov is not None else need / (1 + SHARE)
+                    want = need - ov if ov is not None else need - max(least, self.tyre[0] + .30) if over else need / (1 + SHARE)
                     wb = min(hi, max(lo, round(want / .05) * .05))
                     if ov is None and need - wb < least:
                         wb = max(lo, math.floor((need - least) / .05 + 1e-6) * .05)
                     if ov is None and need - wb > min(most, share * wb):
                         wb = min(hi, math.ceil(need / (1 + share) / .05 - 1e-6) * .05)
                 ov2 = need - wb
+                back = min(over, least - ov2) if over and ov is None else 0.0        # a short one stands further forward over its frame
+                if back > 0:
+                    over, fixed, ov2 = over - back, fixed - back, ov2 + back
                 if ov is not None and abs(ov2 - ov) > .051:
                     self.clash(f"A {small(self.body.label)} of {m2(L)} ends {behind(ov2)} the last axle, the frame {m2(ov)} behind it", "overhang", "body_length", "wheelbase", "axles")
                 ov = ov2
@@ -254,6 +260,7 @@ class Layout:
         if self.tractor and crane and place != "behind_cab":
             self.clash("A tractor carries its crane behind the cab", "crane_at", "crane", "body")
         self.wb, self.ov, self.end = round(wb, 4), round(ov, 4), round(end, 4)
+        self.over = 0.0 if self.tractor else round(max(0.0, self.end + tail - self.body_front + self.bed + middle), 4) if self.body.over else 0.0
         self.xs = [(x, True, A.front_driven, False, False) for x in A.front] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
         self.said.update(wheelbase=round(wb, 2), overhang=round(ov, 2), body_length=self.bed)
 
@@ -528,7 +535,7 @@ class Layout:
         return Values(self.body, {**v._got, "length": round(L, 4)})
 
     def size(self) -> Size:
-        rear, top, wide = self.end - .05, self.top, max(2.5, self.seam.width)
+        rear, top, wide = self.end - max(.05, self.over), self.top, max(2.5, self.seam.width)
         for p in self.puts:
             if p.field == "rear":
                 rear = min(rear, self.end - p.thing.room(values(p.thing, p.own, self.facts())))

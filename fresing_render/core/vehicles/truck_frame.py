@@ -73,6 +73,7 @@ class Axles(Module):
     front_driven: bool = False
     rear: tuple = ((0.0, True, False, True, False),)
     wheelbase: tuple = (3.4, 6.7)       # first front axle to first driven rear axle: rigid trucks
+    short: float = 0.0                  # … and the shortest one under a body that reaches ``over`` the frame's end (mixers); 0 = the same
     tractor: tuple = ()                 # the same for a truck with a fifth wheel; () = there is none
     overhang: tuple = (.80, .55, 3.75)  # behind the last axle: least, most as a share of the wheelbase, most
     kerb: tuple = (4.7, 2.0)            # tonnes on the front and the rear axles, cab and frame without a body
@@ -110,6 +111,7 @@ class Body(Module):
     high: Callable = lambda v: 1.0      # above the frame
     width: Callable = lambda v: 2.55
     hangs: float = 0.0                  # metres at its rear end where it hangs down beside the frame: no wheel and nothing on the frame's sides stands there
+    over: float = 0.0                   # metres it reaches behind the frame's end (a mixer's hopper and chute): the frame ends just behind the last wheel
     conditioned: bool = False           # refrigerated: 2.60 m
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), …}: on every truck with this body
