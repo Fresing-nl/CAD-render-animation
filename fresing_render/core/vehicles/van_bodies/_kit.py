@@ -6,6 +6,7 @@ Bodies that a truck has too are the truck's own (``bodies/``) with a van's width
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -21,6 +22,7 @@ WIDE = Number("width", "Width", 1.90, 2.30, .05)
 SIDES = Number("side_height", "Drop sides", .30, .60, .10)
 ON_FRAME = (("-platform", "This body stands on a frame, a platform cab has none"),)
 NEEDS_LOW = "needs a platform cab: a frame would stand in its floor"
+BUFFER = .06                               # how far the rubber at a box's rear corners stands out
 OVER = .08                                 # metres between the cab's roof and what reaches over it
 DOWN = .20                                 # how much lower a low body's floor lies than one on a frame
 
@@ -66,6 +68,11 @@ def high(lo, hi, usual=None):
 def over_cab(v, down=0.0) -> float:
     """From which height on a body may reach over the cab (its own z)."""
     return round(v.cab_roof - v.frame_z + OVER + down, 4)
+
+
+def behind(front, floor):
+    """A floor whose first ``front`` metres the winch takes."""
+    return replace(floor, front=-front, strong=tuple(p for p in floor.strong if p[0] <= -front), lash=tuple(p for p in floor.lash if p[0] <= -front))
 
 
 def doors_out(v) -> float:

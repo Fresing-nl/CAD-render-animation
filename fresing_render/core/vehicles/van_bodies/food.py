@@ -8,7 +8,7 @@ import numpy as np
 from ..bodies import _closed as C
 from ..bodies._closed import FLOOR
 from ..kit import rect
-from ._kit import LOW_ASKS, Number, Shell, body, high, one
+from ._kit import BUFFER, LOW_ASKS, Number, Shell, body, high, one
 
 W = 2.16
 
@@ -129,4 +129,4 @@ MODULE = body("food", "Market and food van", make, weight=1.2, length=(2.9, 4.8,
               fields=(one("sells", "Sells", ("hot", "Hot food", 2), ("market", "Fruit, cheese, bread", 1)), one("side", "Opens", ("right", "On the right", 4), ("left", "On the left", 1), ("both", "On both sides", .3)),
                       Number("counter", "Counter above the road", 1.10, 1.45, .05), high(2.10, 2.45),
                       one("open", "Stands", ("closed", "Closed", 6), ("flap", "Flap up, open for customers", 0), ("all", "Flap up, rear doors open", 0))),
-              high=lambda v: tall(v) + .11, width=lambda v: W + (.05 if v.open == "closed" else 2.55), mass=lambda v: .35 + .16 * v.bed, least=lambda v: .15, standing=lambda v: v.open != "closed")
+              high=lambda v: tall(v) + .11, reach=lambda v: BUFFER, width=lambda v: W + (.05 if v.open == "closed" else 2.55), mass=lambda v: .35 + .16 * v.bed, least=lambda v: .15, standing=lambda v: v.open != "closed")

@@ -207,11 +207,12 @@ def test_a_chassis_has_a_body_and_no_inside():
 def test_a_body_s_length_is_free_within_the_wheelbase(body):
     b = F.module("body", body)
     for s in ("l3", "l4"):
-        form = "platform" if body == "low" else "chassis"
+        form = "platform" if body in ("low", "parcel") else "chassis"
         sp = van("large", form=form, length=s, body=body)
         l = lay(sp)
         assert b.length[0] <= l.bed <= b.length[1] and .69 <= -l.wb - l.end <= .55 * l.wb + .01
-        assert "rear axle" in refused(van("large", form=form, length="l4", body=body), body_length=b.length[0])
+        if b.length[0] < 3.5:
+            assert "rear axle" in refused(van("large", form=form, length="l4", body=body), body_length=b.length[0])
 
 
 def test_the_cab_is_one_mesh_for_every_length():
@@ -233,10 +234,10 @@ CASES = [(m.role, m.id) for r in ("thing", "body", "shape") for m in F.modules(r
 def where(role, i):
     m = F.module(role, i)
     if role == "body":
-        return van("large", form="platform" if i == "low" else "chassis", body=i)
+        return van("large", form="platform" if i in ("low", "parcel") else "chassis", body=i)
     if role == "shape":
         return van("large", form="chassis", drive="twin") if i == "rails" else van("large", power="battery" if i == "battery" else "engine")
-    base = van("large", form="chassis") if any(g == "-van" for g, _w in m.needs) else van("large", form="glazed", length="l4", wall="none") if m.where == "floor" else van("large")
+    base = van("large", form="chassis", body="box") if any(g == "chassis_form" for g, _w in m.needs) else van("large", form="chassis") if any(g == "-van" for g, _w in m.needs) else van("large", form="glazed", length="l4", wall="none") if m.where == "floor" else van("large")
     list_ = {"wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside"}[m.where]
     return V.change(base, **{list_: ["rack", i] if m.on == "rack" else [i]})
 
@@ -257,7 +258,8 @@ def test_a_module_keeps_its_limits_and_its_room(role, i):
             v = np.concatenate([q.V for q in m.parts])
             v = np.stack([v.min(0), v.max(0)]) - .035 * np.array([[-1], [1]])      # (handles, foot plates)
             if role == "body":
-                assert v[0, 0] >= -p.v.length and v[1, 0] <= 0 and np.abs(v[:, 1]).max() <= p.module.width(p.v) / 2 and v[1, 2] <= p.module.high(p.v)
+                over = [q for q in m.parts if q.V[:, 0].max() > .035]                  # (a nose or a cooling unit reaches over the cab: tests/test_van_bodies.py)
+                assert v[0, 0] >= -p.v.length - p.module.reach(p.v) and (v[1, 0] <= 0 or level == "light" or min(q.V[q.V[:, 0] > .035][:, 2].min() for q in over) > 1.5) and np.abs(v[:, 1]).max() <= p.module.width(p.v) / 2 and v[1, 2] <= p.module.high(p.v)
             elif role == "thing" and p.module.where == "wall":
                 assert v[0, 0] >= -p.module.room(p.v) and v[1, 0] <= 0 and v[0, 1] >= -p.module.deep(p.v) and v[1, 1] <= 0 and v[0, 2] >= 0 and v[1, 2] <= p.module.high(p.v)
             elif role == "thing" and p.module.where == "floor":

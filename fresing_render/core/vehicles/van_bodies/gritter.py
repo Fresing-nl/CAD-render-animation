@@ -75,7 +75,7 @@ def make(v):
     if s.near:
         s.end_plate("GRIT SKIRT", "rubber", [(-.34, low + .26), (.34, low + .26), (.34, low + .06), (-.34, low + .06)], (c - .30, c - .29))
         s.box("GRIT SKIRT", "chassis", (L + .0, c - .285), (-.34, .34), (low + .26, low + .28), .003)
-    s.lamp("BEACON", "beacon_body.L", "beacon", (.13, .13, .13), (e + .03, .86, z1 + .10), (0, 0, 1), .03, "lens_amber", both=True)
+    s.lamp("BEACON", "beacon_body.L", "beacon", (.13, .13, .13), (e + .03, .86, z1 + .10), (1, 0, 0), .03, "lens_amber", both=True)
     s.box("BEACON POST", "black", (e + .01, e + .05), (.84, .88), (z1 + .01, z1 + .04), .004, both=True)
     return s.finish([(0, L, 1.03, .05, TOP), (a, e, w, z0 + .3, z1), (L, c + .2, .22, low, z0)])
 

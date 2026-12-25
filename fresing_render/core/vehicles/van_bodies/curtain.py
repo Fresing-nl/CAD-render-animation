@@ -10,7 +10,7 @@ from ..bodies._closed import CARGO, FLOOR, OPEN, SUB
 from ..kit import rect
 from ..modular import Values
 from ..spec import Option
-from ._kit import Number, body, clear_roof, high, one, over_cab, tall_enough
+from ._kit import BUFFER, Number, body, clear_roof, high, one, over_cab, tall_enough
 
 LONG, TALL, POD_W = 1.35, .78, 1.86        # the sleeping box
 WIDE = Number("width", "Width", 2.00, 2.30, .05)
@@ -61,4 +61,4 @@ def check(v, lay):
 MODULE = body("curtain", "Curtain side", make, weight=2, length=(3.0, 5.0, .05, 4.4), gives=("floor", "closed"), floor=FLOOR, asks=("cab_roof", "frame_z"),
               fields=(C.FIELDS[0], one("sleeper", "Sleeping box on the cab", ("no", "No", 2), ("yes", "Yes", 3)), high(1.90, 2.60), WIDE,
                       OPEN(Option("left", "Left side open", 0), Option("both", "Both sides open", 0), Option("all", "Everything open", 0)), CARGO),
-              high=lambda v: SUB + tall(v), width=lambda v: wide(v) + (.34 if v.open in ("rear", "all") else .06), mass=lambda v: .20 + .10 * v.bed + (.08 if v.sleeper == "yes" else 0), least=lambda v: .4, standing=lambda v: v.open != "closed", check=check)
+              high=lambda v: SUB + tall(v), reach=lambda v: BUFFER, width=lambda v: wide(v) + (.34 if v.open in ("rear", "all") else .06), mass=lambda v: .20 + .10 * v.bed + (.08 if v.sleeper == "yes" else 0), least=lambda v: .4, standing=lambda v: v.open != "closed", check=check)

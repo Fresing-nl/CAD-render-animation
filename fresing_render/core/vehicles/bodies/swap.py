@@ -51,7 +51,7 @@ def shell(s, L, z0, kind):
 
 def legs(s, L, z0, down, ground):
     """Four legs with a foot, in brackets under the frame; folded they lie along it."""
-    mid, y, k = L / 2, 1.275 - .13, z0 + .05
+    mid, y, k = L / 2, 1.275 - .11, z0 + .05
     long = k - ground
     for d, q in ((mid - 2.9265 + .42, 1), (mid + 2.9265 - .42, -1)):
         s.box("LEG BRACKET", "chassis", (d - .085, d + .085), (y - .065, y + .065), (z0 - .02, z0 + .10), .008, both=True)

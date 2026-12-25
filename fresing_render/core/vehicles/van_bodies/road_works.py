@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from ..bodies import drop_side as D
-from ..bodies._open import ram, revolve
+from ..bodies._open import flat_floor, ram, revolve
 from ..kit import TOP as LYING, Door, circle, plate
 from ..modular import Values
 from ..truck_frame import Field, Option
@@ -55,8 +55,8 @@ def board(s, L, up, way):
         d = e - 1.66 - h * .76
         at = (s.x(d), -k * y, f)
         s.add(revolve("ARROW LAMP RING", "black", [(0, 0), (.075, 0), (.075, .022), (.062, .026), (.062, .012), (0, .012)], s.v.pick(24, 12, 5), "z").moved(t=at))
-        s.lamp("ARROW LAMP", f"beacon_arrow_{j + 1}", "beacon", (.085, .085, .012), (d, at[1], f + .018), (0, 0, 1), .004, "lens_amber")
-    s.lamp("BOARD BEACON", "beacon_board.L", "beacon", (.09, .16, .16), (e - t - .05, w / 2 - .12, z + .06), (0, 0, 1), .03, "lens_amber", both=True)
+        s.lamp("ARROW LAMP", f"beacon_arrow_{j + 1}", "beacon", (.085, .085, .012), (d, at[1], f + .018), (-1, 0, 0), .004, "lens_amber")
+    s.lamp("BOARD BEACON", "beacon_board.L", "beacon", (.09, .16, .16), (e - t - .05, w / 2 - .12, z + .06), (1, 0, 0), .03, "lens_amber", both=True)
     if s.near:
             s.box("BOARD BACK", "alu", (e - t + .06, e), (.45 - .03, .45 + .03), (z - .050, z - .001), .004, both=True)
     for p in s.m.parts[n0:]:
@@ -105,4 +105,4 @@ def on_it(s, v):
 
 MODULE = body("road_works", "Road works with arrow board", make, weight=1.2, length=(2.6, 4.6, .05, 3.5), gives=("floor", "open", "beacon"),
               fields=(one("board", "Arrow board", ("down", "Lying", 1), ("up", "Up", 0)), one("way", "Pass it on its", ("left", "Left", 1), ("right", "Right", 1)), SIDES, WIDE, Field("cargo", "On it", (Option("cones", "Cones", 3), Option("empty", "Empty", 1)))),
-              high=lambda v: HINGE + (.22 if v.board == "down" else BOARD[1] + .16), width=flat.wide, mass=lambda v: .28 + .07 * v.bed, least=lambda v: .4, standing=lambda v: v.board == "up", reach=lambda v: .06)
+              high=lambda v: HINGE + (.22 if v.board == "down" else BOARD[1] + .16), width=flat.wide, mass=lambda v: .28 + .07 * v.bed, least=lambda v: .4, standing=lambda v: v.board == "up", reach=lambda v: .06, floor=lambda v: flat_floor(TOP, .4, flat.wide(v) / 2)(v))

@@ -30,6 +30,8 @@ def make(v):
     b.floor("alu")
     at, y = bays(L), h - .012
     z0, z1 = FLOOR + .02, t - .075
+    for d in (0, L - .012):                                               # its ends are the body's own skin
+        b.box("LOCKER END", "body", (d, d + .012), (h - DEEP - .006, h - .02), (FLOOR - .02, t - .02), 0, both=True, seg=0)
     for d in at:                                                         # uprights, and the walls between two lockers
         b.box("LOCKER POST", "body", (max(0, d - .04), min(L, d + .04)), (h - .05, h), (FLOOR - .02, t - .02), .010, both=True)
         b.box("LOCKER WALL", "plate_white", (d - .004, d + .004), (h - DEEP, h - .05), (FLOOR, t - .04), 0, both=True, seg=0)

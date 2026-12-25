@@ -11,7 +11,7 @@ from ..bodies.furniture import nose
 from ..kit import Door
 from ..parts import opened
 from ..spec import Option
-from ._kit import LOW_ASKS, NEEDS_LOW, Shell, body, clear_roof, doors_out, high, one, over_cab, slide_door, tall_enough
+from ._kit import BUFFER, LOW_ASKS, NEEDS_LOW, Shell, body, clear_roof, doors_out, high, one, over_cab, slide_door, tall_enough
 
 LEAST, REACH, RAMP = .36, .95, 1.90
 
@@ -76,4 +76,4 @@ MODULE = body("low", "Low box", make, weight=2.5, length=(2.6, 4.8, .05, 4.1), g
                       one("over", "Over the cab", ("no", "No", 3), ("yes", "Yes, with a nose", 2)), one("ramp", "Ramp", ("no", "None", 3), ("yes", "Inside the doors", 1)), high(1.80, 2.50),
                       OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO),
               high=tall, width=lambda v: 2.10 + .04 + doors_out(v), mass=lambda v: .15 + .10 * v.bed, least=lambda v: .4, standing=lambda v: v.open != "closed", check=check,
-              reach=lambda v: RAMP + .05 if v.ramp == "yes" and v.open in ("rear", "all") else 0.0)
+              reach=lambda v: RAMP + .05 if v.ramp == "yes" and v.open in ("rear", "all") else BUFFER)

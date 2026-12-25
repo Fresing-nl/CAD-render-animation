@@ -5,7 +5,7 @@ from ..bodies import reefer as R
 from ..bodies._closed import CARGO, FLOOR, OPEN, SUB
 from ..modular import Values
 from ..spec import Option
-from ._kit import WIDE, body, clear_roof, doors_out, high, tall_enough
+from ._kit import BUFFER, WIDE, body, clear_roof, doors_out, high, tall_enough
 
 UNIT = (1.30, .46, .46)                    # wide, deep, high
 
@@ -30,4 +30,4 @@ def check(v, lay):
 
 MODULE = body("reefer", "Refrigerated box", make, weight=2, length=(2.6, 4.6, .05, 3.7), gives=("floor", "closed", "cold"), conditioned=True, floor=FLOOR, asks=("cab_roof", "frame_z"), fields=(*R.FIELDS[1:4], high(2.20, 2.60), WIDE,
               OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO),
-              high=lambda v: SUB + tall(v), width=lambda v: wide(v) + doors_out(v), mass=lambda v: .30 + .15 * v.bed, least=lambda v: .3, standing=lambda v: v.open != "closed", check=check)
+              high=lambda v: SUB + tall(v), reach=lambda v: BUFFER, width=lambda v: wide(v) + doors_out(v), mass=lambda v: .30 + .15 * v.bed, least=lambda v: .3, standing=lambda v: v.open != "closed", check=check)

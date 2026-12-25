@@ -20,35 +20,34 @@ def tall(v):
 
 def bin_(s, d, y, z, node):
     """A 240 litre bin on two wheels; its front looks to the rear, its lid's hinge to the tub."""
-    a, w = .29, .265
-    s.side_plate("BIN", "chassis", [(d - .22, z + .06), (d + .20, z + .06), (d + .30, z + .98), (d - .27, z + .98)], (y - w + .03, y + w - .03), both=False, node=node, bevel=.02 if s.close else 0)
-    s.box("BIN RIM", "chassis", (d - .30, d + .33), (y - w - .01, y + w + .01), (z + .96, z + 1.01), .012, node=node)
-    s.side_plate("BIN LID", "mark_green", [(d - .30, z + 1.012), (d + .34, z + 1.012), (d + .30, z + 1.055), (d - .24, z + 1.075)], (y - w - .012, y + w + .012), both=False, node=node, bevel=.012 if s.close else 0)
+    w = .265
+    s.side_plate("BIN", "chassis", [(d - .20, z + .06), (d + .22, z + .06), (d + .27, z + .98), (d - .30, z + .98)], (y - w + .03, y + w - .03), both=False, node=node, bevel=.02 if s.close else 0)
+    s.box("BIN RIM", "chassis", (d - .33, d + .30), (y - w - .01, y + w + .01), (z + .96, z + 1.01), .012, node=node)
+    s.side_plate("BIN LID", "mark_green", [(d - .34, z + 1.012), (d + .30, z + 1.012), (d + .24, z + 1.075), (d - .30, z + 1.055)], (y - w - .012, y + w + .012), both=False, node="bin_lid", bevel=.012 if s.close else 0)
     if s.near:
         for q in (-w - .015, w + .015):
-            s.add(revolve("BIN WHEEL", "rubber", [(0, -.025), (.10, -.025), (.10, .025), (0, .025)], s.v.pick(20, 12, 5)).moved(t=(s.x(d - .20), y + q, z + .10)).moved(node=node))
-        s.tube("BIN GRIP", "chassis", [(d - .34, y - w + .04, z + 1.0), (d - .34, y + w - .04, z + 1.0)], .014, 8, node=node)
-    return a
+            s.add(revolve("BIN WHEEL", "rubber", [(0, -.025), (.10, -.025), (.10, .025), (0, .025)], s.v.pick(20, 12, 5)).moved(t=(s.x(d + .20), y + q, z + .10)).moved(node=node))
+        s.tube("BIN GRIP", "chassis", [(d + .34, y - w + .04, z + 1.0), (d + .34, y + w - .04, z + 1.0)], .014, 8, node=node)
+    s.m.doors["bin_lid"] = Door((s.x(d + .31), y, z + 1.012), "y", 105.0, node)
 
 
 def make(v):
     s, L, h = Bed(v), v.length, tall(v)
-    tip, lift = v.pose == "tipped", v.pose == "bin"
+    tip, lift = v.pose == "tipped", v.pose == "empty"
     subframe(s, .04, L - .08)
     hinge(s, L - .30, PIN, .40)
     arms(s, L, y=.99)
     s.box("RAM CRADLE", "chassis", (L * .40 - .14, L * .40 + .14), (-.355, .355), (-.16, -.02), .010)
     n0, w, t = s.count, HALF, Z0 + h
-    e = L - .55                                                          # the tub's end; behind it the lift works
-    side = [(.04, Z0), (e - .30, Z0), (e, Z0 + .42), (e, t), (.04, t)]
+    e = L - .05                                                          # the tub's end; behind it the lift works
     foot = .16                                                            # its walls lean in towards the floor
     prof = lambda k: [(-w + k, t), (-w + k, Z0 + .50), (-w + foot + k, Z0 + k), (w - foot - k, Z0 + k), (w - k, Z0 + .50), (w - k, t)]       # noqa: E731
-    s.end_plate("TUB", "body", [*prof(0), *prof(.008)[::-1]], (.05, e - .30))
+    s.end_plate("TUB", "body", [*prof(0), *prof(.008)[::-1]], (.05, e))
     s.end_plate("TUB FRONT", "body", prof(.006), (.04, .055))
-    s.side_plate("TUB SIDE", "body", [(e - .31, Z0 + .50), (e, Z0 + .62), (e, t), (e - .31, t)], (w - .008, w))
-    s.side_plate("TUB CHIN", "body", [(e - .31, Z0), (e - .29, Z0), (e + .01, Z0 + .62), (e + .01, Z0 + .66), (e - .01, Z0 + .66)], (-w + foot, w - foot), both=False)
-    s.side_plate("TUB CHEEK", "body", [(e - .31, Z0), (e + .008, Z0 + .62), (e - .31, Z0 + .62)], (w - foot - .010, w - foot))
-    s.box("TUB CHEEK", "body", (e - .31, e + .008), (w - foot - .01, w), (Z0 + .60, Z0 + .625), .003, both=True)
+    low = Z0 + .62                                                        # the rear wall is low: over it the bin is emptied
+    s.end_plate("TUB REAR", "body", [(-w + .004, low), (-w + .004, Z0 + .50), (-w + foot, Z0 + .004), (w - foot, Z0 + .004), (w - .004, Z0 + .50), (w - .004, low)], (e - .014, e))
+    s.box("TUB REAR EDGE", "body", (e - .045, e + .012), (-w + .01, w - .01), (low - .02, low + .035), .012, 2)
+    s.box("TUB CORNER", "body", (e - .06, e + .010), (w - .06, w + .010), (Z0 + .48, t), .012, both=True)
     s.box("TUB BEAM", "body", (.10, L - .20), (.38 - .04, .38 + .04), (SUB + .01, Z0 + .01), .006, both=True)
     s.box("TUB RIM", "body", (.02, e + .01), (w - .035, w + .025), (t - .05, t + .02), .014, both=True)
     s.box("TUB RIM", "body", (.02, .08), (-w + .036, w - .036), (t - .05, t + .02), .012)
@@ -69,7 +68,7 @@ def make(v):
     # the lift: a mast on each side, a comb under the bin's rim
     for p in s.m.parts[n0:]:
         p.node = "tip"
-    s.box("LIFT MAST", "chassis", (e + .02, e + .09), (.60, .68), (-.10, t + .02), .008, both=True, node="tip")
+    s.box("LIFT MAST", "chassis", (e + .02, e + .09), (.60, .68), (Z0 + .02, t + .02), .008, both=True, node="tip")
     s.box("LIFT BAR", "chassis", (e + .015, e + .085), (-.60, .60), (t - .10, t - .03), .008, node="tip")
     n1, zone, s.zone = s.count, s.zone, 2
     g = -v.frame_z
@@ -80,9 +79,9 @@ def make(v):
     s.box("LIFT COMB", "yellow_hose", (e + .10, e + .16), (-.50, .50), (zb + .90, zb + .98), .008)
     for q in np.arange(-.22, .23, .11) if s.near else ():
         s.box("COMB TOOTH", "yellow_hose", (e + .16, e + .20), (q - .02, q + .02), (zb + .94, zb + .995), .004)
-    s.box("LIFT REST", "rubber", (e + .11, e + .15), (-.30, .30), (zb + .30, zb + .36), .008)
-    s.box("LIFT REST ARM", "yellow_hose", (e + .105, e + .125), (-.03, .03), (zb + .34, zb + .91), .004)
-    if v.bin == "yes":
+    s.box("LIFT REST", "rubber", (e + .125, e + .165), (-.30, .30), (zb + .62, zb + .68), .008)
+    s.box("LIFT REST ARM", "yellow_hose", (e + .105, e + .127), (-.03, .03), (zb + .62, zb + .91), .004)
+    if v.pose in ("bin", "empty"):
         bin_(s, e + .47, 0.0, zb, "bin_turn")
     for p in s.m.parts[n1:]:
         if p.node == "body":
@@ -94,7 +93,7 @@ def make(v):
         head = tipped(head, (L - .30, PIN), TILT)
     foot_ = (L * .40, -.10)
     ram(s, foot_, head, .065, 3 if tip else 1, .30 if tip else .9)
-    share = {"tip": 1.0} if tip else {"bin_lift": 1.0, "bin_turn": 1.0} if lift else {}
+    share = {"tip": 1.0} if tip else {"bin_lift": 1.0, "bin_turn": 1.0, "bin_lid": 1.0} if lift else {}
     boxes = [(0, L - .1, .45, 0, SUB)] + ([(0.03, e, w, Z0, t + .08)] if not tip else [])
     if tip:
         far = [plate("w", "body", [(-w, t), (-w, Z0), (w, Z0), (w, t)], FRONT, s.x(e), s.x(.03), node="tip")]
@@ -108,10 +107,10 @@ def high(v):
     t = Z0 + tall(v) + .16
     if v.pose == "tipped":
         return tipped((.02, t), (v.length - .30, PIN), TILT)[1] + .06
-    return t + (.98 if v.pose == "bin" else 0)
+    return t + (.98 if v.pose == "empty" else 0)
 
 
 MODULE = body("refuse", "Refuse tipper with bin lift", make, weight=1.2, length=(2.6, 3.8, .05, 3.3), asks=("frame_z",), gives=("tips", "bin_lift"),
-              fields=(Number("height", "Tub height", 1.20, 1.70, .05), one("bin", "Bin on the lift", ("yes", "Yes", 1), ("no", "None", 1)), one("fill", "Rubbish in it", ("no", "No", 2), ("yes", "Yes", 1)),
-                      one("pose", "Position", ("rest", "On the road", 1), ("bin", "Emptying the bin", 0), ("tipped", "Tipped to the rear", 0))),
-              high=high, width=lambda v: 2 * HALF + .06, mass=lambda v: .45 + .14 * v.bed, least=lambda v: .3, standing=lambda v: v.pose != "rest", reach=lambda v: {"tipped": .85, "bin": .40}.get(v.pose, .28 if v.bin == "yes" else .0))
+              fields=(Number("height", "Tub height", 1.20, 1.70, .05), one("fill", "Rubbish in it", ("no", "No", 2), ("yes", "Yes", 1)),
+                      one("pose", "Position", ("rest", "On the road", 1), ("bin", "A bin on the lift", 0), ("empty", "Emptying the bin", 0), ("tipped", "Tipped to the rear", 0))),
+              high=high, width=lambda v: 2 * HALF + .06, mass=lambda v: .45 + .14 * v.bed, least=lambda v: .3, standing=lambda v: v.pose != "rest", reach=lambda v: {"rest": .15, "bin": .78, "empty": .62, "tipped": 1.0}[v.pose])

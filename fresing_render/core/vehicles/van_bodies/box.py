@@ -5,7 +5,7 @@ from ..bodies import box as B
 from ..bodies._closed import CARGO, FLOOR, OPEN, SUB
 from ..modular import Values
 from ..spec import Option
-from ._kit import WIDE, body, clear_roof, doors_out, high, one, over_cab, tall_enough
+from ._kit import BUFFER, WIDE, body, clear_roof, doors_out, high, one, over_cab, tall_enough
 
 NOSE, LEAST = .90, .36                     # how far over the cab, and how high at least
 
@@ -31,4 +31,4 @@ def check(v, lay):
 MODULE = body("box", "Box", make, weight=3, length=(2.6, 5.0, .05, 4.1), gives=("floor", "closed"), floor=FLOOR, asks=("cab_roof", "frame_z"),
               fields=(*B.FIELDS[:3], one("over", "Over the cab", ("no", "No", 5), ("yes", "Yes, with a nose", 1)), high(1.80, 2.50), WIDE,
                       OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO),
-              high=lambda v: SUB + tall(v), width=lambda v: wide(v) + doors_out(v), mass=lambda v: .20 + .12 * v.bed, least=lambda v: .4, standing=lambda v: v.open != "closed", check=check)
+              high=lambda v: SUB + tall(v), reach=lambda v: BUFFER, width=lambda v: wide(v) + doors_out(v), mass=lambda v: .20 + .12 * v.bed, least=lambda v: .4, standing=lambda v: v.open != "closed", check=check)

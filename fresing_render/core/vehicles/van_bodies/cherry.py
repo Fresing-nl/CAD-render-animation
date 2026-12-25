@@ -52,10 +52,10 @@ def make(v):
     g = -v.frame_z
     for d in (.16, L - .16):
         s.box("LEG BEAM", "chassis", (d - .055, d + .055), (-1.0, 1.0), (.02, .118), .008)
-        s.box("LEG", "body", (d - .05, d + .05), (.90, 1.00), (-.34, TOP + .16), .010, both=True)
-        s.box("LEG HEAD", "black", (d - .054, d + .054), (.896, 1.004), (TOP + .16, TOP + .175), .006, both=True)
-        z = g + .02 if down else -.40
-        s.box("LEG INNER", "galv", (d - .038, d + .038), (.912, .988), (z + .02, -.30), .006, both=True)
+        s.box("LEG", "body", (d - .05, d + .05), (.90, 1.00), (-.24, TOP + .30), .010, both=True)
+        s.box("LEG HEAD", "black", (d - .054, d + .054), (.896, 1.004), (TOP + .30, TOP + .315), .006, both=True)
+        z = g + .02 if down else -.27
+        s.box("LEG INNER", "galv", (d - .038, d + .038), (.912, .988), (z + .02, -.20), .006, both=True)
         s.add(revolve("LEG FOOT", "steel", [(0, .035), (.05, .035), (.11, .012), (.115, 0), (0, 0)], 20 if s.close else 10, "z").moved(t=(s.x(d), .95, z)), both=True)
     # turntable and post
     r = .34

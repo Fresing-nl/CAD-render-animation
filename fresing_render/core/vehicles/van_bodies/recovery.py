@@ -6,10 +6,10 @@ import math
 
 import numpy as np
 
-from ..bodies._open import SUB, Bed, grounded, lugs, mark, ram, revolve, strong, subframe, tipped
+from ..bodies._open import SUB, Bed, arms, grounded, lugs, ram, revolve, strong, subframe, tipped
 from ..kit import Door
 from ..truck_frame import Floor
-from ._kit import Number, body, one
+from ._kit import Number, behind, body, one
 
 TOP, THICK, TIP = .30, .12, .62             # the deck's upper side, how deep its frame is, the tipping shaft before the frame's end
 SLIDE = 1.75
@@ -81,8 +81,9 @@ def make(v):
     for p in s.m.parts[n0:]:
         if p.node == "body":
             p.node = b
-    mark(s, L, h - .001, TOP - .045)                                       # (the lamps stay where the bed lies on the road)
-    s.tape(.1, L - .1, TOP + .040, h - .001)
+    arms(s, L, y=.96)                                                      # the side lamps stay on the frame
+    if not down:
+        s.tape(.1, L - .1, TOP + .020, h - .003)
     a = tilt(v)
     s.m.doors.update({"tilt": Door((s.x(L - TIP), 0, .06), "y", a), b: Door((0, 0, 0), "slide", (-SLIDE, 0, 0), "tilt")})
     head = tipped((L * .42, SUB + .0), (L - TIP, .06), a if down else 0)
@@ -105,4 +106,4 @@ def high(v):
 MODULE = body("recovery", "Recovery bed", make, weight=2, length=(3.6, 5.2, .05, 4.8), asks=("frame_z",), gives=("floor", "open", "ramps", "winch"),
               fields=(one("look", "Floor", ("alu", "Aluminium planks", 3), ("steel", "Painted steel", 1)), Number("width", "Width", 2.05, 2.30, .05), one("pose", "Position", ("road", "On the road", 1), ("down", "Slid back and tipped to the road", 0))),
               high=high, width=wide, mass=lambda v: .30 + .10 * v.bed, least=lambda v: .6, standing=lambda v: v.pose == "down", reach=lambda v: SLIDE - .05 if v.pose == "down" else 0.0,
-              floor=lambda v: Floor(TOP, -.70, -v.length + .16, wide(v) - .12, strong(v.length, .8, .55), .8, lugs(v.length, .34, TOP, 1.1)))
+              floor=lambda v: behind(.70, Floor(TOP, 0.0, -v.length + .16, wide(v) - .12, strong(v.length, .8, .55), .8, lugs(v.length, .34, TOP, 1.1))))

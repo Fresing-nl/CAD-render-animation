@@ -129,7 +129,7 @@ class Layout(TS.Layout):
         t = self.van
         r, w, rim = getattr(self, "tyre", t.tyre)
         got = {"tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "form": self.form, "roof": self.roof_id, "side_door": self.one("side_door") or "none", "rear_doors": self.one("rear_doors") or "none",
-               "drive": self.one("drive"), "power": self.one("power"), "wheelbase": self.wb, "load": self.num("load") or 0.0}
+               "drive": self.one("drive"), "power": self.one("power"), "wheelbase": self.wb, "load": self.num("load") or 0.0, "floor": 0.0, "rear_open": False}
         if hasattr(self, "axle_z"):
             s = self.seam
             got.update(axle_z=self.axle_z, front=s.front, van_width=s.width, cab_width=s.width, cab_back=s.back, bulkhead=s.back, floor_z=self.floor, frame_z=self.floor,
