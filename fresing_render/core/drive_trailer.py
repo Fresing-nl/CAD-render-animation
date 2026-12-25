@@ -673,7 +673,8 @@ class Follower:
         """Heavy modules on a bar without wheels: the hook is now at (X, Y). The lines say where the trailer can go, the bar's length how
         far. (heading of the bar, of the trailer, its place)."""
         law, B = self.units[i].law, self._pull[j]
-        px, py, h = self.places[i]
+        ax, ay, h = self.places[i]
+        px, py, X, Y = 0.0, 0.0, X - ax, Y - ay                   # from where it stands: the same far away
         hand, crab = self.hand[self.of[i]]
         front, cc, sc = -law.x0, math.cos(crab), math.sin(crab)
 
@@ -717,7 +718,7 @@ class Follower:
             hx, hy = X - B * math.cos(hb), Y - B * math.sin(hb)
             x, y = hx - front * math.cos(a), hy - front * math.sin(a)
         self._stand(i, law, hb - a, 0.0)
-        return hb, a, x, y
+        return hb, a, ax + x, ay + y
 
 
 def _towards(h: float, way: float, d: float, L: float, a: float) -> float:

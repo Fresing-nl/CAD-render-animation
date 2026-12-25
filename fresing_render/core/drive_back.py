@@ -351,7 +351,7 @@ def _once(rig: _Rig, state: tuple, angle: float, dock, way, first: float, gain, 
     """(cost, Backing or None): from ``state`` with ``first`` metres ahead before it, steering for ``aim`` in place of the dock."""
     m = rig.model
     rec = D.Recorder(m, m.start(*state))
-    start = [-angle] + [0.0] * (len(units(rig.trailer)) - 1)
+    start = [angle] + [0.0] * (len(units(rig.trailer)) - 1)
     f = Follower(m, rig.trailer, *state, start)
     if first > 0.0:
         _ahead(rig, rec, f, first)
@@ -389,7 +389,7 @@ def _once(rig: _Rig, state: tuple, angle: float, dock, way, first: float, gain, 
 def back_in(model, trailer, x: float, y: float, heading: float, angle: float = 0.0, dock=None, way=None, first: float = 0.0) -> Backing:
     """The truck (its own point at (x, y), as in a track) puts the trailer's rear at ``dock`` = (x, y, the trailer's heading there: away from
     the dock), or drives it along ``way`` = points on the ground for the middle of the trailer's rear, the last one the dock.
-    ``angle`` = the truck's heading less the trailer's now. ``first`` = metres straight ahead before it goes back (``Backing.ahead``
+    ``angle`` = how the trailer stands to the truck now, as ``Behind.angles`` has it (its heading less the truck's). ``first`` = metres straight ahead before it goes back (``Backing.ahead``
     of an earlier answer)."""
     rig = _Rig(model, trailer)
     state = tuple(D.number(v, "Where the truck stands are numbers.") for v in (x, y, heading))
