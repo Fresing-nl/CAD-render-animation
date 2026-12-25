@@ -96,6 +96,8 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
   vessel_work_panel   5 Scene & Render > Vessel at work (panel_5_vessel_work; as "panels", on test_thrusters.step, task
       0154: Sideways, the Thrusters fold open; then Ahead with Speed and Trail: panel_5_vessel_trail).
   drive_panel   the panel 4 Motion > Drive along a path (panel_drive; as "panels", on the test crane, task 0846c).
+  moving_water_panel   5 Scene & Render > Moving water (panel_5_moving_water; as "panels", the pile, rock and wheel in the test
+      river, task 0862b).
   vehicle_panel the panel 4 Motion > Vehicles on their wheels, set up (panel_vehicle; as "panels", task 0847c).
   sea_panel   4 Motion > Cables and paths with the fold "Into the sea" open (panel_cable_sea; as "panels", on
       test_sea.step, task 0081).
@@ -1523,7 +1525,7 @@ elif MODE == "update":
     step(w_help_menu)
     step(w_shot_help)
 
-elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
+elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
               "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
@@ -1537,6 +1539,7 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
     mod_name = {"waycover": WCOVER, "air": MILL, "labels": CRANE, "coolant": MILL,
                 "flex_panels": os.path.join(DATA, "test_flex_hoses_a.step"),
                 "flex_chains_panel": os.path.join(DATA, "test_flex_chains_a.step"),
+                "moving_water_panel": CRANE,
                 "cables_panel": os.path.join(DATA, "test_paths_a.step"),
                 "spools_panel": os.path.join(DATA, "test_spool.step"),
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
@@ -1675,6 +1678,31 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
         if os.environ.get("GUIDE_BOTH"):                    # (a check only: the row before anything is typed)
             _grab("panel_second_end_none", [("FRESING_PT_cables", False, True)],
                   lambda: mod("blender.second_end").forget(bpy.context.scene, bpy.context.scene.fresing.cables[0]))
+
+    elif MODE == "moving_water_panel":
+        # task 0862b: 5 Scene & Render > Moving water, the pile picked, some of the film worked out, More open
+        def _water_setup():
+            sc = bpy.context.scene
+            mw, bench = mod("blender.moving_water"), mod("blender.moving_water_bench")
+            with override():
+                d = bench.set_up(sc)
+                mod("blender.animation").bake(sc, d["anim"])
+            sc.fresing.last_message = ""
+            select_only()
+            d["pile"].select_set(True)
+            bpy.context.view_layer.objects.active = d["pile"]
+            globals()["_MW"] = mw
+            return 1.0
+
+        def _water_some():
+            sc = bpy.context.scene
+            if _MW.frames(sc)[0] < 72:
+                return "wait"
+            _MW.runtime(sc).paused = True
+            return 0.5
+        step(_water_setup)
+        step(_water_some)
+        _grab("panel_5_moving_water", [("FRESING_PT_moving_water", False, True)])
 
     elif MODE == "vessel_work_panel":
         # task 0154: 5 Scene & Render > Vessel at work on the thrusters test model, Sideways, Thrusters open

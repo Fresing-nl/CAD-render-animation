@@ -540,10 +540,12 @@
 "looks.light_look",
 "machines.ball_ends",
 "machines.cylinder",
+"machines.digging_chain",
 "machines.loops",
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.track_make",
 "machines.track_sets",
 "machines.vehicle_ride",
 "machines.vehicles",
@@ -889,11 +891,13 @@
 "machines.ball_ends",
 "machines.chains",
 "machines.cylinder",
+"machines.digging_chain",
 "machines.hoses",
 "machines.loops",
 "machines.mechanism",
 "machines.platform",
 "machines.platform_still",
+"machines.track_make",
 "machines.track_sets",
 "machines.tracks",
 "machines.vehicle_ride",
@@ -4473,6 +4477,54 @@
 "short": ""
 },
 {
+"id": "machines.track_make",
+"title": "Make a track from two wheels or a plain block",
+"family": "machines",
+"panel": "FRESING_PT_tracks",
+"fold": "",
+"button": "fresing.track_make",
+"text": "",
+"prop": "",
+"guide": "make-track",
+"tour": [
+"track_make"
+],
+"pccheck": [
+"motion.made_chains"
+],
+"lesson": "",
+"since": "0.2.675",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Make a track"
+},
+{
+"id": "machines.digging_chain",
+"title": "Make a digging chain round a boom",
+"family": "machines",
+"panel": "FRESING_PT_tracks",
+"fold": "",
+"button": "fresing.digging_chain_make",
+"text": "",
+"prop": "",
+"guide": "make-digging-chain",
+"tour": [
+"digging_chain_make"
+],
+"pccheck": [
+"motion.made_chains"
+],
+"lesson": "",
+"since": "0.2.675",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Digging chain"
+},
+{
 "id": "machines.vehicles",
 "title": "Set up a vehicle: wheels, steering, suspension",
 "family": "machines",
@@ -6799,6 +6851,40 @@
 "short": "Terrain"
 },
 {
+"id": "scene.beach",
+"title": "Beach…: dunes, dry and wet beach, sand bars and the sea bed, with the sea in it",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.coast_make",
+"text": "",
+"prop": "",
+"guide": "outdoor-beach",
+"tour": [
+"outdoor_beach"
+],
+"pccheck": [
+"maker.beach"
+],
+"lesson": "",
+"since": "0.2.674",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"shape, paint and plant a beach by hand and lay the sea in it"
+],
+"headline": false,
+"short": "Beach"
+},
+{
 "id": "scene.terrain_brushes",
 "title": "Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
 "family": "scene",
@@ -7399,6 +7485,40 @@
 ],
 "headline": false,
 "short": "Buildings"
+},
+{
+"id": "scene.moving_water",
+"title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
+"family": "scene",
+"panel": "FRESING_PT_moving_water",
+"fold": "",
+"button": "fresing.moving_water_tick",
+"text": "",
+"prop": "",
+"guide": "moving-water",
+"tour": [
+"moving_water"
+],
+"pccheck": [
+"scene.moving_water"
+],
+"lesson": "",
+"since": "0.2.674",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"simulate the water round the part in another program and bring its meshes in"
+],
+"headline": true,
+"short": "Moves the water"
 },
 {
 "id": "scene.sea_more",
@@ -8467,6 +8587,32 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Lifting gear"
+},
+{
+"id": "lifting.heave_unit",
+"title": "A passive heave unit (a gas spring) between the hook and the load: three sample sizes or your own numbers, drawn as far out as the load pulls it",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-heave-unit",
+"tour": [
+"lifting_heave"
+],
+"pccheck": [
+"lifting.heave_unit"
+],
+"lesson": "",
+"since": "0.2.675",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Heave unit"
 },
 {
 "id": "lifting.wrap",
