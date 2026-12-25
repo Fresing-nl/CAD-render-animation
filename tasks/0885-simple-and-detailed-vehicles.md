@@ -1,8 +1,35 @@
 # 0885 – Simple and detailed: every vehicle for close-ups, for traffic and for the distance
 
 **Started by:** owner, 25 Dec 2026: "Vehicles should have simple and detailed versions. Think of close in view, traffic vehicles and such (the same for other vehicles)."
-**Who:** worker · **Model:** Opus · effort High (render time, memory) · **Status:** waits for 0883a on `main` (same files) · **The table and the depth rule below hold now, for every vehicle task**
+**Two parts since 25 Dec evening: 0885a** the levels themselves, Traffic made better and a fifth level for further away – **can start** · **0885b** choosing the level in the app and by the camera – after a, and 0883b, 0887b on `main`
+**Who:** worker · **Model:** Opus · effort High (render time, memory) · **The table and the depth rule below hold now, for every vehicle task**
 **Area:** `core/vehicles/bake.py`, `far.py`, `blender/vehicles.py`, its rows on the vehicle page, tests, PC check, tour stop, guide
+
+## Owner, 25 Dec evening, on the cabs' Traffic pictures: better, and one more for further away
+
+> "Traffic, seen from 60 m, needs to be better for both. And there could possibly be one for traffic even further away."
+
+So **Traffic gets about two and a half times the triangles**, and **"Traffic, further away"** (`distant`) comes between it and Far. The numbers are the lead's start; 0885a measures and may change them.
+
+| Level | Seen from | Whole truck | Cab | Wheel | Body | Van itself | Whole van or car | May be off Normal's outline by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Traffic `light` | 25 – 70 m | ≤ 15,000 (was 6,000) | 6,500 | 500 | 2,200 | 9,000 | ≤ 12,000 | 10 mm |
+| **Traffic, further away `distant`** | 70 – 250 m | ≤ 2,500 | 900 | 90 | 350 | 1,000 | ≤ 1,500 | 27 mm |
+| Far `far` | beyond 250 m | ≤ 300, as today | 76 | 22 | 44 | 120 | ≤ 300 | – |
+
+Why these distances: in a picture 1,920 wide with a 40° lens one pixel is about 10 mm at 25 m, 27 mm at 70 m, 95 mm at 250 m (worked out by the lead). In 4K a pixel is half that: 0885b's choice goes by pixels, not by metres. **The outline counts, not only the number:** no hole, no spike, no bent edge, round wheels.
+Where the table below still says four levels, 6,000 or "25 – 120 m", this one holds.
+
+## 0885a – The levels: Traffic made better, one more for further away
+
+**Status:** open – can start · **Starts from:** `main`, then merge `claude/nice-davinci-nob6wi` (0883e, holds 0883a); queues when 0883e is on `main`
+**Area:** `core/vehicles/modular.py` (`LEVELS`, `Values.pick`, the limits), `bake.py`, `far.py`, `assembly.py`, `kit.light_only`, `BUDGET` in `truck_frame.py`, `blender/vehicle_pieces.py`, `blender/vehicles.py`, tests. **Beside it:** 0903a adds slots at the end of the same frame files: merge its pushes. The cabs' and the van's own Traffic shapes are 0883b's and 0887b's part 2
+1. **The fifth level in the frame.** A module draws nothing new for it: it comes from Traffic by thinning, or from `distant=` where a module wants its own. Names, saved keys and pictures of today's levels stay; an older project opens unchanged.
+2. **Thinning that keeps the outline:** flat stays flat, straight stays straight, a round thing keeps enough corners, no part left as a splinter; what falls below a pixel at its distance goes whole. Seen now in Traffic: wheels with eight corners, angular mudguards, a side deflector that became a spike.
+3. **Check by picture, for every module there is** (cabs, axles, wheels, bodies, cranes, things, trailers, van): outline of Traffic and Distant beside Normal's, from the front corner and the side; a list of the worst twenty; mended in the frame or, where the module is at fault, in the module when its task is finished, else as a line in its brief.
+4. **Measure** (web machine): 200 Traffic + 500 Distant in one street, before and after: time to place, project file, memory, a frame while playing, render time. If it costs more than a fifth in render time or memory, say so and propose lower numbers.
+5. **Page for the owner's OK** `tasks/0885_page/a/`: a truck, a trailer and a van from 25, 60, 70, 150, 250 and 400 m, at the size of a film picture and enlarged, today's beside the new; and a street with all of them. Then stop: "WAITING FOR YOU:".
+**Done when:** his OK, an older project unchanged, tests, one green `[full run]`, queued.
 
 ## The four levels (rule for 0836, 0883, 0884)
 
@@ -34,9 +61,9 @@
 
 Holds for trucks (0883), trailers (0884), vans, cars and machines (0836). A sheet he has already seen (vans, forklifts) gets it in round 2.
 
-## What this task makes
+## What 0885b makes (the app's side; after 0885a, and 0883b, 0887b on `main`)
 
-1. **A choice per vehicle:** Automatic · Close-up · Normal · Traffic. **For the project:** "Traffic never better than …" and "Nothing better than …" for a slower PC. Vehicles placed in numbers (roads, car parks) start as Traffic, one placed by hand as Automatic; one of the street can be made the main one with a click.
+1. **A choice per vehicle:** Automatic · Close-up · Normal · Traffic · Traffic, further away. **For the project:** "Traffic never better than …" and "Nothing better than …" for a slower PC. Vehicles placed in numbers (roads, car parks) start as Traffic, one placed by hand as Automatic; one of the street can be made the main one with a click.
 2. **Automatic** goes by size in the camera's picture, for the whole film: a vehicle that comes close in one shot is Close-up there. No visible jump inside a shot: the better level is chosen for the whole shot, or changes where it cannot be seen. The 3D view works with Normal at most, unless one asks for more.
 3. **Close-up is only made and loaded when a picture needs it,** and shared by module (0883a).
 4. **Traffic vehicles are cheap to move:** 200 driving, with wheels, steering, trailers and lamps, no Python while playing.
@@ -45,3 +72,12 @@ Holds for trucks (0883), trailers (0884), vans, cars and machines (0836). A shee
 
 **Measure:** 1 Close-up + 20 Normal + 200 Traffic + 500 Far in one street: time to place, a frame while playing, render time, memory; the same with everything at Normal. Web machine; the owner's PC by a Heavy PC-check line.
 **Done when:** the numbers above, an older project unchanged, tests, his OK, one green `[full run]`, queued.
+
+## Smooth surfaces (rule for every vehicle, machine, boat and ship, owner 25 Dec, late evening)
+
+> "There are some bumps, not fine curves. This should be made nice. And a check for these kinds of surfaces around the machine should be made."
+
+1. **What is one even curve on the real one is one here:** no flats round a corner, no waver in an edge, no streaks or wedges in the reflection. The outline is a true curve, not a row of short straight pieces; more triangles do not cure it.
+2. **Checked all round before he sees a page,** with `tools/smooth_check.py` (made by 0891b part 2; how: `tasks/0885/SMOOTH.md`). Until it is on `main`: the grey picture and one with striped light, from all sides, looked at close by. The striped picture is on his page.
+3. What is meant to be uneven (welded plate, ribs, cast letters, wear) is named with its reason.
+4. Everything made before this rule: `tasks/0910-smooth-surfaces-everywhere.md`.
