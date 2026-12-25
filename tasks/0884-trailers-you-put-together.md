@@ -163,6 +163,34 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 **g and h, exactly:** the arms, pads and adapters fit the load by themselves: 0837c's boats, a hull the user imported, a blade or a tube of a given size. A boat stands on its keel, the pads carry its sides.
 
+### Report (0884g, 25 Dec 2026)
+
+**Result: heavy and long trailers, nineteen starts, every size free within what is really built.** They wait for the owner's OK on the pictures and are not offered in the app before that.
+
+**What there is now**
+- **Low loaders (5):** with a well for a digger's arm and folding ramps · with its wheels in the floor · a deep bed that pulls out, with a neck that comes off · the same with a bogie before the bed · open at the sides for diggers.
+- **Long (4):** a flat bed that pulls out one to three times (13.6 to about 40 m; the tubes slide in one another and still overlap at every length) · a dolly that steers itself with nothing between, for poles and for a concrete beam · a flat bed for pipes and piles.
+- **Heavy modules (6):** 2 – 20 lines, one row or two side by side · with a tank, a deep bed or a long beam between two groups · the load between two girders · a jeep dolly, behind which another trailer goes.
+- **Cable drums (4):** one drum on arms that lower it to the ground (two sizes) · three drums on a low loader · two between modules. Drums turn.
+- **The load decides:** saddles, arms, girders and the gap between two groups fit the load that is chosen; more tonnes give more lines; too much is refused with the reason.
+- **Looks:** most frames in a new and an older way of building, the low loaders also as in America.
+- **For j, h and c:** every moving part has a hinge, limits and a plain name; `tasks/0884/TRAILER-API.md`, "Heavy and long".
+
+Pictures: `tasks/0884/img/0884g-1-low.jpg` … `0884g-7-grey.jpg`, made by `tasks/0884/heavy_pictures.py`. Sizes: `tasks/0884/REF-trailers.md`, part g (makers' sheets).
+
+TESTER
+
+**Changed in 0884a's files:** `trailer_frame.py`, `trailer_space.py` (lines side by side, a load that is the frame, a load on a shaft), `axles.py` (plainer wheels where there are many), and the lines 0884n changed too, copied as they are there (`fronts.py`, `kit.py`, `parts.py`, `assembly.py`, `bake.py`, `truck_space.py`, `blender/vehicles.py`, its 8 x 4 tractor). Where 0884n went on after that, whoever lands second settles a few lines in `axles.py`, `trailer_frame.py` and `trailer_space.py`: both sides' lines stay.
+
+**Left open**
+- Modules one and a half rows wide are not made (rare).
+- Up to 12 lines at each end of a girder frame; the largest real ones have 20.
+- Wheels and frames are drawn, not calculated: tonnes per axle are, bending and tipping over are not.
+- No page and no driving yet (0884b, c, j).
+- Tested on the 4-core web machine; not looked at on the owner's PC.
+
+**Model:** Opus · High was right (new shapes, rules that pull at each other). One subagent: the independent tester. **Runs:** RUNS
+
 **For all of e – i (owner, 25 Dec, evening):** doors and other things are placed by 0893a's way (`tasks/0893/PLACES-API.md`, when it is there) · every page shows all options · **e** also makes the **race team's semi-trailer** (two decks, workshop, awning, office, side that slides out; the rigid truck: 0893b) and the **tarpaulin roof and cover that slide together** (0893b's pieces) · **f** takes its timber pile from 0893c · **h** builds its car transporters from 0894c's deck kit (`core/vehicles/car_decks.py`) with its places by `tasks/0895/SLOTS-API.md`; h starts with boats until 0894c is there.
 
 # 0884n – Wind turbines on the road

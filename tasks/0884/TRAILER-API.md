@@ -193,11 +193,22 @@ Say only what differs from what the frame and the body usually have. `offered=Fa
 | **`lay.moves()`** (j) | every part that moves: `node`, `name` in plain words, `pivot`, `how`, `far`, `carries` |
 | `spec.train(sp)` | the vehicle and all trailers behind it, each with its x |
 
-**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `tailgate`, `door_rl`, `door_rr`, `door_side`, `bolster_f`, `bolster_r`. (Pulling out is the choice `pull`: the shapes are made for that length, it is no hinge; tubes that slide in one another: 0884g.) A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
+**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `tailgate`, `door_rl`, `door_rr`, `door_side`, `bolster_f`, `bolster_r`. (Pulling out is the choice `pull`: the shapes are made for that length, it is no hinge; the tubes of 0884g's frames slide in one another and still overlap at every length, so a move may step the number.) A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
 
 **Steering** (`steering`, `steered`): `stiff`, `self`, `led`, `bogie`, `lines`, `hand`: the names of `core/drive_trailer.KINDS`. For 0847's rig (RIG-API, section 5): the leader of the front axle is the coupling, the second leader for the rear is the bed; `drive()["steering"]["lines"]` says which lines turn (0 = the first).
 
 **Second trailer:** the thing `hook`, or the frames `link` and `dolly` (a fifth wheel). `sp["trailer"]` may itself have a `trailer`.
+
+## Heavy and long (0884g)
+
+Starts: `semi_low_*` (5), `semi_long_*` (4), `semi_heavy_*` (6), `trailer_drum_big`, `trailer_drum_small`, `semi_drum_three`, `semi_drum_beam`. Files: `trailer_chassis/heavy_low.py`, `heavy_long.py`, `heavy_modules.py`, `drums.py` (shared tools `_heavy.py`), `trailer_bodies/saddles.py`, `trailer_loads/heavy.py`, `trailer_extras/heavy.py`.
+
+- **What a frame may now also say:** `rows(q)` = places of the lines across the trailer, for modules side by side (`(0.0,)` = one) · `follows` = nothing stands between front and rear, the load holds them together · `tare` = tonnes of its own · `slow` = driven slowly, so its tyres carry that many times more · `Lay.laid` = where the load lies when that is not a bed.
+- **What a load may say:** `round=True` = it needs saddles, not a flat floor · `on="shaft"` = it hangs on arms (a frame that `gives` "drum"). `q.carried()` = (length, width, height, round) of the load that is chosen: **saddles, arms, girders and the gap between two module groups fit themselves to it** (0884h: use the same).
+- **Facts for shapes:** `laid`, `widen`, `rows`, `carried`. `v.many`: 1 = more than four lines, 2 = more than twelve, 3 = such a wheel between two rows, 4 = more than twenty.
+- **Tags:** `own_wide` (the frame draws its own widening, no brackets), `front_steers` (the lines before the bed turn too), `drum`.
+- **What moves (0884j):** `ramps`, `ramp_rams`, `ramp_ends` (move the first two together, the ends after them), `drum_1` … `drum_3`, `drum_arms` (the drum goes along), `neck` (comes off), `bolster_f`, `bolster_r`, `fifth`. By a number: `pull`, `widen`, `bed`, `floor`.
+- **Pictures:** `tasks/0884/heavy_pictures.py`.
 
 ## Rules worked out for you, and where they come from
 
