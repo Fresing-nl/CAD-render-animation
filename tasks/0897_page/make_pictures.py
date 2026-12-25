@@ -35,7 +35,7 @@ def inside(design="van_large", **own):
 
 
 # --- vans first (camera: azimuth, height, distance, aim x y z; x from the crane's front)
-shot("van_t2", van(crane="folding"), WHITE, "close", (134, 1.7, 9.5, -.9, 0, 1.25))
+shot("van_t2", van(crane="folding"), WHITE, "close", (128, 3.3, 8.0, -.6, 0, 1.3))
 shot("van_t4_work", van(crane="folding", crane_size="t4", crane_pose="work", crane_support="two"), WHITE, "close", (118, 1.8, 13.5, -1.4, 1, 1.9))
 shot("van_t1_corner", van(crane="folding", crane_size="t1", crane_at="rear_right"), BLUE, "close", (152, 1.8, 7.5, .5, 0, 1.2))
 shot("van_t1_bed", van(crane="folding", crane_size="t1", crane_at="rear_left", crane_pose="bed"), BLUE, "close", (150, 1.9, 9.5, 1.2, 0, 1.3))
@@ -191,6 +191,18 @@ PLACES = {"behind_cab": "Behind the cab", "middle": "Between two beds", "rear": 
           "front_right": "Front corner, right", "front_left": "Front corner, left", "rear_door": "Beside the rear doors", "side_door": "Beside the sliding door"}
 
 
+def fit(lo, hi, az=142, up=.22):
+    """(distance, height above the middle) from where all of a box is in the picture (50 mm lens)."""
+    import itertools
+    import numpy as np
+    c, a = (lo + hi) / 2, math.radians(az)
+    back = np.array([math.cos(a), math.sin(a), up]) / math.sqrt(1 + up * up)          # from the thing to the camera
+    right = np.array([-math.sin(a), math.cos(a), 0])
+    top = np.cross(back, right)
+    far = max(max(abs(q @ right) / .36, abs(q @ top) / .225) + q @ back for q in (np.array(x) - c for x in itertools.product(*zip(lo, hi)))) * 1.06
+    return far / math.sqrt(1 + up * up), far * up / math.sqrt(1 + up * up)
+
+
 def base_of(kind):
     if kind == "door":
         return inside()
@@ -220,7 +232,7 @@ def options(folder, kinds):
         M = F.module("crane", kind)
         got: dict = {}
 
-        def one(own, whole=False, far=None):
+        def one(own, whole=False, far=0.0):
             """(number of the picture, "") or (None, why there is none); a shape drawn before keeps its number."""
             nonlocal k
             try:
@@ -241,8 +253,8 @@ def options(folder, kinds):
             ob.location.x = -lay.crane_x
             P = np.array([v.co for v in ob.data.vertices])[:, :3] - [lay.crane_x, 0, 0]
             lo, hi = P.min(0), P.max(0)
-            c, size = (lo + hi) / 2, float(np.linalg.norm(hi - lo))
-            take(scene, cam, sun, os.path.join(tmp, f"{k:03d}.jpg"), (142, max(1.6, c[2] + .10 * size), far or 1.25 * size + .6, *map(float, c)), 50)
+            c, (away, above) = (lo + hi) / 2, fit(lo, hi)
+            take(scene, cam, sun, os.path.join(tmp, f"{k:03d}.jpg"), (142, float(c[2] + above * max(1, far / away)), float(max(away, far)), *map(float, c)), 50)
             bpy.data.objects.remove(ob)
             got[hash(shape)] = k
             k += 1
@@ -256,7 +268,15 @@ def options(folder, kinds):
             pose = {} if f.id == "pose" else {"crane_pose": "work"} if f.id in AT_WORK else {"crane_pose": "bed"} if f.id in LIES and kind != "stiff" else {}
             if f.id == "by_hand":
                 pose["crane_extensions"] = 5 if kind != "folding" else 4
-            far = 9.0 if f.id == "size" and base["kind"] == "truck" else 5.0 if f.id == "size" else None      # (one distance: the sizes beside each other)
+            far = 0.0
+            if f.id == "size":                                         # one distance for all: the sizes beside each other
+                for _t, x in asked(M, f):
+                    try:
+                        q = next(q for q in F.FRAME.layout(spec_of({**base, "crane_size": x}, YELLOW)).pieces() if q.kind == "crane")
+                    except ValueError:
+                        continue
+                    P = np.concatenate([w.V for w in modular.model_of(q, "near", False, F.BUDGET).parts])
+                    far = max(far, fit(P.min(0), P.max(0))[0])
             row(f.label, [(t, one({**pose, "crane_" + f.id: x}, f.id == "along", far)) for t, x in asked(M, f)], "" if f.sort == "number" else f.options[0].label)
         files = [os.path.join(tmp, f"{i:03d}.jpg") for i in range(k)]
         subprocess.run(["montage", *files, "-tile", "5x", "-geometry", "+0+0", "-quality", "82", os.path.join(folder, f"all_{kind}.jpg")], check=True)
