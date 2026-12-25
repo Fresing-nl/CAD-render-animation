@@ -34,6 +34,7 @@ rewriting slots costs ~1.5 s at 25,000 objects, a geometry change ~0.25 s); new 
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import time
@@ -599,9 +600,59 @@ def _put_back(ob) -> None:
         ob.matrix_parent_inverse = _IDENTITY
 
 
+_BIN: list | None = None            # task 0860b: what goes in the change under way (``one_bin``), None = at once
+
+
+@contextlib.contextmanager
+def one_bin():
+    """Everything a change takes away goes in ONE call (each call costs ~30 ms beside 11,000 parts, and a workshop made
+    again threw away twenty times). Until then it has no name, no mark and no parent, so nothing finds it."""
+    global _BIN
+    if _BIN is not None:
+        yield
+        return
+    _BIN = []
+    try:
+        yield
+    finally:
+        rows, _BIN = _BIN, None
+        _remove_all(rows)
+
+
+def empty_bin() -> None:
+    """Now (before a scene update, so it is not updated for things that go right after it)."""
+    if _BIN:
+        rows = list(_BIN)
+        _BIN.clear()
+        _remove_all(rows)
+
+
+def _remove_all(rows: list) -> None:
+    if rows:
+        bpy.data.batch_remove(rows)
+
+
+def throw_away(rows: list) -> None:
+    """Objects and their meshes out of the project: at once, or together with the rest of the change (``one_bin``)."""
+    if _BIN is None:
+        _remove_all(rows)
+        return
+    for x in rows:
+        if isinstance(x, bpy.types.Object):
+            for k in list(x.keys()):
+                del x[k]
+            if x.parent is not None:
+                x.parent = None
+        x.name = "FR gone"
+    _BIN.extend(rows)
+
+
 def _drop(ob) -> None:
     MADE_OR_DROPPED[0] += 1
     data = ob.data
+    if _BIN is not None:
+        throw_away([ob] + ([data] if data is not None and data.users == 1 else []))
+        return
     bpy.data.objects.remove(ob)
     if data is not None and data.users == 0:
         (bpy.data.meshes if isinstance(data, bpy.types.Mesh) else bpy.data.lights).remove(data)

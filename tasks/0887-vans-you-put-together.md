@@ -83,7 +83,7 @@
 
 # 0887p – Which real vans there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0887/REF-vans.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, 25 Dec 2026 · **Area:** `tasks/0887/REF-vans.md` only (findings, `[skip ci]` pushes to `main`)
 
 1. **Per type (the six) the Volkswagen named under "His taste", then one or two others,** with a link to the maker's sheet: length, wheelbase, overhangs, width, roof height, sill and floor height, door openings, wheels, **and every length × height × wheelbase it is sold in,** as one table with the steps.
 2. **Glass, early, because b waits for it: large and small city first.** Windscreen from the front and from the side: width at the lower edge, half way and at the top, height in the middle and at the pillar, rise of the upper and lower edge, corner radius, slope, how far it bends round the corner; width of the pillar; side window: outline, belt line, small front window; rear windows. Say for each number: drawing, photo (how scaled) or estimate.
@@ -161,7 +161,7 @@ Pictures for his OK: both faces from the front corner, front, side and rear corn
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and his OK on b
 **Area:** `core/vehicles/van_bodies/`; takes over 0883g – i's bodies in van size where they exist, never a second copy
 
-Single and crew cab with an open frame behind it, twin wheels where they belong. **On it:** flat bed with sides · tipper to the rear and three ways · box with rear doors or roller door, with a lift · refrigerated box · low box that starts right behind the cab · **walk-in parcel van** · curtain side · glass carrier with frames at the side · service body with shutters · small crane behind the cab · cherry picker · recovery bed with winch · beaver tail for a mini digger · road works with arrow board · small refuse tipper · gritter · market and food van with its flap. Each in its real lengths and heights, with its moving parts.
+Single and crew cab with an open frame behind it, twin wheels where they belong. **On it:** flat bed with sides · tipper to the rear and three ways · box with rear doors or roller door, with a lift · refrigerated box · low box that starts right behind the cab · **walk-in parcel van** · curtain side · glass carrier with frames at the side · service body with shutters · small crane behind the cab or on a corner of the bed (the cranes come from **0897a**; the owner asked for this one on 25 Dec) · cherry picker · recovery bed with winch · beaver tail for a mini digger · road works with arrow board · small refuse tipper · gritter · market and food van with its flap. Each in its real lengths and heights, with its moving parts.
 
 # 0887f – Work and delivery: on the roof, inside, behind the doors
 

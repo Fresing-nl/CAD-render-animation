@@ -128,6 +128,8 @@ EXCEPTIONS: dict[str, str] = {
         "Writes the texture's material file: the material and its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
     "library_add_texture_size":
         "Writes the texture's material file: the material and its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
+    "lifting_plan_dxf":
+        "Writes the DXF drawings: a thing round the lift with modifiers is read from Blender's own temporary shape, which never is in the project and is freed in the same call: the project is left as its last undo step says",
     "lifting_plan_sheet":
         "Writes the PDF sheet: its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
     "print_model":

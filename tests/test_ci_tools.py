@@ -2792,3 +2792,27 @@ def test_0752_usage_report_tells_held_back_from_waiting():
     buf = io.StringIO()
     U.jobs_at_once_report([run("claude/x", wip), run("main", main)], buf)
     assert "| Held back by us then |" in buf.getvalue() and "| 15 Dec 21h | 40 | 0 | 0 | 21:30 |" in buf.getvalue()
+
+
+def test_0877a_the_pieces_of_a_cut_file_run_with_it():
+    """Task 0877a: a long test file is cut into several; each names its origin (``SPLIT_FROM``), so a lane run that
+    picks the file picks the pieces too – and every marker names a file that is there."""
+    G = _groups()
+    texts = {"tests/test_a.py": "", "tests/test_a_b.py": 'SPLIT_FROM = "test_a"  # x\n', "tests/test_c.py": ""}
+    assert G.with_pieces({"tests/test_a.py"}, texts) == {"tests/test_a.py", "tests/test_a_b.py"}
+    assert G.with_pieces({"tests/test_c.py"}, texts) == {"tests/test_c.py"}
+    assert G.with_pieces({"tests/test_a_b.py"}, texts) == {"tests/test_a_b.py"}
+    real = {f: G._read(ROOT, f) for f in G.test_files()}
+    named = {m.group(1) for m in (G.SPLIT_MARK.search(t) for t in real.values()) if m}
+    assert named and [n for n in sorted(named) if f"tests/{n}.py" not in real] == []
+    lane = G.lane_plan(["fresing_render/blender/ops_tour.py"])
+    assert {f"tests/test_tour_go_{i}.py" for i in range(1, 11)} <= _plan_files(lane)
+
+
+def test_0877a_a_file_cut_into_jobs_records_the_sum():
+    """Task 0877a: a file that ran in several jobs took the sum of their seconds, not the last job's."""
+    import ci_status
+    files: dict = {}
+    ci_status.add_file_times(files, {"tests/test_a.py": 100.0})
+    ci_status.add_file_times(files, {"tests/test_a.py": 50.25, "tests/test_b.py": 1.0})
+    assert files == {"tests/test_a.py": 150.2, "tests/test_b.py": 1.0}

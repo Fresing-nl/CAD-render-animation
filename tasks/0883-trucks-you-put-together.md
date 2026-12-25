@@ -23,6 +23,21 @@
 | Randomizer that is logical | l |
 | Own configurations, saved | m, with 0836g |
 
+## His answer to the pages of e, g, h, i, j, k, l (owner, 25 Dec 2026, evening)
+
+| Part | He said, in short | What happens |
+| --- | --- | --- |
+| **e** chassis | "Looks good so far." | **OK.** Lands as it is. Its raised limits stand; 4,000 more triangles at Normal for each axle over three. Engines, hub reduction, kinds of springs, off-road: **0896** |
+| **g** closed bodies | nothing turned down; wants curtain on top, a closed car box, race team, doors set freely, every option on the page | **OK as they are,** lands. The new: **0893a, b** |
+| **h** open, tipping | all of them, more settings, timber by kind, size and length, more kinds | **OK as they are,** lands. The new: **0893a, c** |
+| **i** special bodies | all types and more, "all of them need a lot more work to look good" | lands as a start with **`weight=0`** on all eighteen; types stay, looks are made again: **0894**; cars driven on: **0895** |
+| **j** cranes | "looks decent", the folded hook can go through the arm, more sizes, small ones for vans | **mends the hook** (0897, top: every size, tool and pose, with a test), then lands. The new: **0897** |
+| **k** paint | "none where I instantly think it looks bad", again in detail when the vehicles are nearly done | **OK,** lands. Round two: **0901a** |
+| **l** random | "looks decent", again later | **OK,** lands after g and h (rows for i's bodies stay off until 0894). Round two: **0901b** |
+
+Vehicles that dig, carry, empty and spray: **0898**. Lifts for garages: **0899**. Boat lifts and launching: **0900**, 0889e.
+**From now on every page he gets shows every option of every choice** at least as a small picture, named as in the app (owner).
+
 ## What is wrong today (lead, from the 36 pictures and the code of `claude/brave-fermi-bcgoau`)
 
 **1. A truck is one block.** Every design file writes cab, axles, tanks, boxes and fifth wheel at fixed places for one length. Another wheelbase or a fourth axle means another file. The choice `extra` holds one thing at a time. Each different truck is a mesh of its own: 4 – 8 s to make, nothing shared with its neighbour.
@@ -229,7 +244,8 @@ Random starts from **what the truck is for**, not from single choices. A use is 
 3. **Save as mine…**: a name, a picture made by itself, a place (Mine / Department / Company, as every library of the app). The own ones stand first on the page and in the Assets window, can be placed, changed, saved over, copied, renamed, deleted, sent as one file (`.frvehicle`) and used by Random ("only mine", "half mine"). A file from a newer app says so. **Works for every type of vehicle,** not only trucks.
 4. A placed truck: Change… opens the page with its choices; save it from there. Several selected: change one group for all.
 5. One undo per step; Client view: look only. A choice shows within 0.5 s, a new body within 2 s (measured on the web machine; what the owner sees on his PC he tells us).
-6. Starter set: twelve ready trucks, two of each type, chosen from the line-up he approves.
+6. **Set by dragging** (owner, 25 Dec): a flat side view of the truck on the page; doors, windows, hatches, boxes and lamps are dragged along it, `+` on an empty stretch adds one, a number beside it for the exact place (`tasks/0893/PLACES-API.md`, point 3). Everything has a standard; what is rarely set stands under "More".
+7. Starter set: twelve ready trucks, two of each type, chosen from the line-up he approves.
 
 ## At the end
 

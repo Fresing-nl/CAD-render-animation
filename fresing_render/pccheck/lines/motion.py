@@ -284,6 +284,41 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
+@line("motion.platform", "A platform on six cylinders, kept still at sea", "0.2.671",
+      what="A gangway platform is set up from two clicks: its six cylinders are found and follow its sliders; in a rough sea it "
+           "stays in its place while the ship moves, every ball stays in its socket, and a stroke that is too short is said "
+           "with its time. A table on three cylinders beside it (one telescopic)", order=586)
+def motion_platform(ctx):
+    import time
+
+    from ...blender import animation, cylinders, joints, platforms
+    from ..checks import PLATFORMS
+    scene = ctx.fresh(PLATFORMS)
+    t0 = time.time()
+    a = platforms.set_up_test(scene)
+    ctx.metric("find and set up two platforms", time.time() - t0, "s")
+    gang, table = list(platforms.platforms(scene))
+    _check([len(platforms.cylinders_of(scene, i)) for i in (gang, table)] == [6, 3], "not six and three cylinders found")
+    table.tilt_x = 1.4                                    # further than any cylinder reaches: it stops by itself
+    _update()
+    said = platforms.state_words(scene, table)[0]
+    _check(said.startswith("Stops here") and platforms.margin(scene, table)[0] > -1e-4, f"the slider did not stop: {said}")
+    platforms.back_to_start(scene, table)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = platforms.test_check(scene)
+    _check(got["ball"] < 0.01, f"a ball is {got['ball']:.3f} mm out of its socket")
+    _check(got["still"] < 0.05, f"the platform moves {got['still']:.3f} mm while it is kept still")
+    _check(got["ship"] > 100, f"the ship moved only {got['ship']:.0f} mm")
+    c = platforms.cylinders_of(scene, gang)[0]
+    name = c.name
+    c.full_stroke = c.full_stroke * 0.55
+    animation.bake(scene, a)
+    lines = platforms.film_words(platforms.platforms(scene)[0])[0]
+    _check(len(lines) == 1 and f"'{name}' runs out of stroke at" in lines[0], f"a stroke too short is not said: {lines}")
+    return (f"ship {got['ship']:.0f} mm, platform {got['still']:.4f} mm, balls to {got['ball']:.4f} mm; {lines[0]}")
+
+
 @line("joints.closed_ring", "Closed rings: the app works out what follows", "0.2.665",
       what="A scissor lift pushed by a lever and a rod: the lever moves arms and platform, and out of reach is said in mm. "
            "A helicopter's swashplate: the rotor turns while the plate tilts, built and read between the frames too",

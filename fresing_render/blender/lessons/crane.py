@@ -275,6 +275,31 @@ def _build(scene):
         raise RuntimeError(f"Build & play returned {res}")
 
 
+def _other_camera(scene):
+    """A camera the film does not start with: the import's own (the saved scene looks through the new one)."""
+    from ..steps import camera
+    a = _anim(scene)
+    shot = scene.fresing.shots.get(a.start_shot) if a is not None else None
+    first = shot.camera.name if shot is not None and shot.camera else (scene.camera.name if scene.camera else "")
+    return next(c for c in camera._cameras(scene) if c.name != first)
+
+
+def _fly(scene):
+    """The playhead at the end of the boom's step, then a camera's row in Add to the animation (task 0856b)."""
+    s = scene.fresing
+    a = _anim(scene)
+    s.animations_index = list(s.animations).index(a)
+    scene.frame_set(1 + round(2.0 * int(a.fps)))
+    res = bpy.ops.fresing.key_add(kind="CAMERA", name=_other_camera(scene).name)
+    if res != {"FINISHED"}:
+        raise RuntimeError(f"Add to the animation returned {res}")
+
+
+def _flies(scene) -> bool:
+    """A film with a move of the machine and a camera on its time line."""
+    return any({"JOINT", "CAMERA"} <= {b.kind for b in a.blocks} for a in scene.fresing.animations)
+
+
 def _root(scene):
     from .. import build
     return build.model_roots(scene)[:1]
@@ -533,6 +558,13 @@ CRANE = lesson(Lesson(
              "Build & play (top left) turns the steps into the time line and plays them: the boom goes up.",
              more="Build again after a change to the steps. Space plays and stops the animation in the view.",
              do=_build, done=lambda sc: bool(sc.fresing.anim_baked), play=True),
+        Step("animation.add_list", "The camera flies along: one click",
+             "Click in the frame numbers of the time line at the end of the film: the playhead stands there. Open Add "
+             "to the animation in the left panel and click the camera Iso front-right: the film now flies to it.",
+             more="You say what is reached and when; the way there is worked out. Saved poses and exploded views stand "
+                  "in the same list. A right click on the time line, Add here, does the same at the mouse.",
+             do=_fly, done=_flies, play=True,
+             point={"panel": "FRESING_PT_add_list", "button": "fresing.key_add", "text": "Iso front-right"}),
         Step("poses.exploded_views", "An exploded view",
              "Fresing > Exploded views…: Explode takes the crane apart by assembly level in one click. Click a part "
              "in the 3D view to move it by hand; Close keeps the view in the project.",
