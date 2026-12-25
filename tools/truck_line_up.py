@@ -21,7 +21,7 @@ SHAPE = .5
 
 
 def draw_list(uses: list, each: int, first: int) -> list:
-    """[(use, number, spec)]: for each use the first numbers whose trucks differ."""
+    """[(use, number, spec)]: for each use the first numbers whose type, body or trailer differ (when there are no more: whose set-up differs)."""
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import truck_uses as U
     types = tuple(d.id for d in V.designs_of("truck", offered=False) if d.frame is not None)          # (the cabs wait for his OK)
@@ -29,10 +29,11 @@ def draw_list(uses: list, each: int, first: int) -> list:
     for q, u in enumerate(uses or [u.id for u in U.uses()]):          # (other numbers for each use: a number's colours and things are alike in all)
         first, seen = first + (100 if q else 0), []
         n = first
-        while len(seen) < each and n < first + 200:
+        while len([o for o in out if o[0] == u]) < each and n < first + 90:
             sp = V.random_spec(n, {"design": types, "use": u})
-            if U.set_up(sp) not in seen:
-                seen.append(U.set_up(sp))
+            key = (sp["design"], sp["body"], (sp.get("trailer") or {}).get("design"))
+            if (key if n < first + 40 else U.set_up(sp)) not in seen:
+                seen += [key, U.set_up(sp)] if n < first + 40 else [U.set_up(sp)]
                 out.append((u, n, sp))
             n += 1
     return out
@@ -53,6 +54,7 @@ def pictures(rows: list, folder: str, width: int, samples: int) -> None:
     from fresing_render.blender import vehicles as B
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import spec as SP, truck_uses as U
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     cam, sun = S._stage(scene)
     r, c = scene.render, scene.cycles
@@ -105,7 +107,7 @@ def page(rows: list, folder: str) -> None:
 .row{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}}figure{{margin:0}}img{{width:100%;border-radius:6px;display:block}}figcaption{{font-size:14px;margin-top:4px}}
 .say{{width:60%;font:inherit}}#bar{{position:fixed;left:0;right:0;bottom:0;background:#1c1f22;color:#fff;padding:12px 16px}}button{{font:inherit;padding:6px 16px;margin-right:12px}}</style>
 <h1>Random trucks, by what they are for</h1>
-<p>Nothing here is chosen by hand: the app drew these {len(rows)} trucks from numbers. Look at <b>what goes together</b> – truck, axles, body, trailer, colours, things on it. The shapes are still
+<p>Nothing here is chosen by hand: the app drew these {len(rows)} trucks from numbers, for each use the first ones that differ in type, body or trailer. Look at <b>what goes together</b> – truck, axles, body, trailer, colours, things on it. The shapes are still
 the first ones; the better cabs, chassis and bodies come from the other tasks.</p>
 <p>Not here yet, because their bodies are not made: {html.escape(missing)}.</p>
 {''.join(body)}</div>

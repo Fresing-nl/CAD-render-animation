@@ -69,7 +69,8 @@ ROAD_TRACTOR = {"4x2": 9, "6x2": 1, "6x2_pusher": 1}
 AIR = {"roof": {"spoiler": .75, "light_bar": .15, "horns": .15}}
 OPEN = {"-spoiler": .94}                # behind this cab stands nothing tall
 SITE = {"roof": {**OPEN, "beacons": .8, "light_bar": .2}, "front": {"bull_bar": .15}, "behind": {"intake": .3}}
-WARN = {"roof": {**OPEN, "beacons": 1.0, "light_bar": .35}, "front": {"bull_bar": .1}, "behind": {"rack": .4}}
+LOW = {"-deflectors": .85}              # … and its trailer is low
+WARN = {"roof": {**OPEN, "beacons": 1.0, "light_bar": .35}, "front": {"bull_bar": .1}, "behind": {**LOW, "rack": .4}}
 STEEL = {"springs": {"steel": 7, "air": 3}, "tread": {"site": 8, "road": 2}, "rim": {"site": 5, "steel": 4}, "height": {"normal": 5, "high": 3}}
 SMOOTH = {"springs": "air", "tread": "road", "height": {"normal": 1}}
 
@@ -89,7 +90,7 @@ USES = (
         Way(6, TOWN, "box", SMALL_TOWN, choose={"body_length": (5.2, 7.2), "body_height": (2.3, 2.6)}, things={"rear": {"tail_lift": .6}}))),
     Use("shops", "Supermarket, in town", {"town": 12, "motorway": 4, "industry": 5}, weight=7, schemes=FIRM, dirt=(.03, .25), empty=.4, same=.9, ways=(
         _tractor(4, {"semi_reefer_town": 1}, {"truck_electric": 3, "truck_long_round": 3, "truck_long_square": 1}, {"4x2": 1}),
-        Way(6, {"truck_town": 5, "truck_electric": 3, "truck_long_round": 1}, "box", {"4x2": 6, "6x2_steered": 5}, choose={**SMOOTH, "height": {"normal": 1, "low": 2}, "body_length": (6.2, 8.4), "body_height": (2.3, 2.5)},
+        Way(6, {"truck_town": 5, "truck_electric": 2}, "box", {"4x2": 6, "6x2_steered": 5}, choose={**SMOOTH, "height": {"normal": 1, "low": 2}, "body_length": (6.2, 8.4), "body_height": (2.3, 2.5)},
             things={"rear": {"tail_lift": 1.0}}))),
     Use("furniture", "Furniture and moving house", {"town": 5, "motorway": 4, "industry": 3}, weight=4, schemes=FIRM, dirt=(.05, .3), ways=(
         Way(7, {"truck_town": 5, "truck_long_square": 1, "truck_long_round": 2}, "box", {"4x2": 8, "6x2_steered": 1}, choose={**SMOOTH, "height": {"low": 3, "normal": 1}, "body_length": (7.0, 9.2), "body_height": (2.6, 3.0)},
@@ -98,7 +99,7 @@ USES = (
         _tractor(9, {"semi_container_long": 5, "semi_container_short": 2}, {"truck_long_square": 5, "truck_long_round": 4, "truck_electric": .5}, things={"roof": {"horns": .1, "beacons": .15}},
                  load={"load": {"none": 2, "c20": 2, "c40": 5, "c45": 2}}),)),
     Use("steel", "Steel, pipes and beams", {"motorway": 5, "industry": 6, "port": 5, "quay": 6, "site": 4}, weight=4, dirt=(.1, .5), ways=(
-        _tractor(6, {"semi_flat_long": 5, "semi_flat_step": 2, "semi_long_flat": 1.5}, {"truck_long_round": 4, "truck_long_square": 4}, {"4x2": 5, "6x2": 3, "6x4": 1}, {"behind": {"rack": .4}, "roof": {**OPEN, "beacons": .3, "horns": .15}}),)),
+        _tractor(6, {"semi_flat_long": 5, "semi_flat_step": 2, "semi_long_flat": 1.5}, {"truck_long_round": 4, "truck_long_square": 4}, {"4x2": 5, "6x2": 3, "6x4": 1}, {"behind": {**LOW, "rack": .4}, "roof": {**OPEN, "beacons": .3, "horns": .15}}),)),
     # ---- building
     Use("builder", "Builder's merchant, with a crane", {"site": 11, "town": 4, "industry": 5, "motorway": 2, "farm": 2}, weight=6, schemes=BUILD, dirt=(.12, .55), ways=(
         Way(6, {"truck_long_square": 4, "truck_site": 4, "truck_long_round": 1}, "flat", {"4x2": 3, "6x2_steered": 6, "6x2": 3, "6x4": 2}, choose={"height": {"normal": 1}, "crane": "loader", "crane_at": {"behind_cab": 6, "rear": 3},
@@ -121,7 +122,7 @@ USES = (
     Use("recovery", "Recovery of broken-down vehicles", {"motorway": 2, "town": 2, "industry": 1}, weight=1.5, schemes=FIRM, lamps="WORKING"),
     # ---- liquids, farm, forest
     Use("fuel", "Fuel to filling stations", {"motorway": 5, "town": 2.5, "industry": 3, "port": 5}, weight=4, schemes={"white": 4, "one": 4, "line": 3, "stripes": 2}, dirt=(.03, .25), same=.95, ways=(
-        _tractor(6, {"semi_tank_fuel": 1}, {"truck_long_round": 6, "truck_electric": .5, "truck_long_square": 1}, {"4x2": 1}, {"roof": {"beacons": .2}}),)),
+        _tractor(6, {"semi_tank_fuel": 1}, {"truck_long_round": 6, "truck_electric": .5, "truck_long_square": 1}, {"4x2": 1}, {"roof": {**OPEN, "beacons": .2}}),)),
     Use("milk", "Milk from the farm", {"farm": 12, "motorway": 2, "industry": 1}, weight=2, schemes={"white": 5, "one": 4, "line": 3}, dirt=(.1, .5)),
     Use("timber", "Round timber", {"farm": 8, "motorway": 2, "port": 2}, weight=2, dirt=(.3, .85)),
     Use("cars", "New cars", {"motorway": 4, "port": 5, "industry": 1}, weight=2, schemes=FIRM),
@@ -138,7 +139,7 @@ USES = (
         _tractor(3, {"semi_low_deep": 2, "semi_flat_step": 3}, {"truck_long_round": 4, "truck_long_square": 2}, {"6x4": 3, "6x2": 3}, WARN, choose={"permit": "yes"}))),
     # ---- people with a truck
     Use("school", "Driving school", {"town": 2, "motorway": 1, "industry": 2}, weight=1, schemes={"white": 5, "line": 3, "one": 2}, dirt=(.02, .15), empty=1.0, ways=(
-        Way(6, {"truck_town": 4, "truck_long_round": 2}, "box", {"4x2": 1}, choose={"body_length": (5.6, 7.0), "body_height": (2.2, 2.4)}, things={"rear": {"drawbar": .7}}),
+        Way(6, {"truck_town": 1}, "box", {"4x2": 1}, choose={"body_length": (5.6, 7.0), "body_height": (2.2, 2.4)}, things={"rear": {"drawbar": .7}}),
         _tractor(3, {"semi_curtain_long": 1}, {"truck_long_round": 1}, {"4x2": 1}, {}))),
     Use("showman", "Fairground and circus", {"motorway": 1, "town": 1.5, "farm": 1}, weight=1, schemes={"stripes": 6, "line": 4, "cab": 2}, colours=("RAL 3020", "RAL 1021", "RAL 5010", "RAL 9010", "RAL 6029", "RAL 3003"), dirt=(.1, .4), ways=(
         Way(6, {"truck_long_square": 6, "truck_old_bonnet": 2}, "box", {"4x2": 3, "6x2": 3, "6x4": 1}, choose={"body_length": (6.2, 8.8), "body_height": (2.3, 2.7), "height": {"normal": 1}}, things={"rear": {"drawbar": .9}, "roof": {"horns": .7, "light_bar": .5}}),)),
@@ -147,6 +148,12 @@ USES = (
         Way(3, {"truck_old_bonnet": 1}, "tractor", {"4x2": 1}, choose={"springs": "steel"}, things={"roof": {"horns": .8}}),
         Way(1, {"truck_old_bonnet": 1}, "tipper", {"4x2": 1}, choose={"springs": "steel", "body_length": (3.8, 4.6), "body_height": (.6, .8)}))),
 )
+
+
+# Which second colour goes with a first one (by its RAL hundred or thousand); an estimate from what one sees on the road, no count
+GOES = {"RAL 1": ("RAL 7016", "RAL 9005", "RAL 5010", "RAL 9010"), "RAL 2": ("RAL 9010", "RAL 7016", "RAL 9005", "RAL 9006"), "RAL 3": ("RAL 9010", "RAL 9006", "RAL 7016", "RAL 9005", "RAL 1021"),
+        "RAL 5": ("RAL 9010", "RAL 9006", "RAL 5015", "RAL 1021", "RAL 2004"), "RAL 6": ("RAL 9010", "RAL 1021", "RAL 9006", "RAL 6018"), "RAL 7": ("RAL 2004", "RAL 3020", "RAL 5015", "RAL 1021", "RAL 9006"),
+        "RAL 900": ("RAL 5010", "RAL 3020", "RAL 9006", "RAL 1021"), "RAL 90": ("RAL 5010", "RAL 3020", "RAL 7016", "RAL 6018", "RAL 2004", "RAL 5015", "RAL 9005", "RAL 1021")}
 
 
 # --------------------------------------------------------------------------------------------- asking the table
@@ -166,7 +173,12 @@ def table(t: dict, version: int) -> dict:
 
 
 def has(kind: str) -> bool:
-    return any(w.kind == kind for u in USES for w in u.ways)
+    return kind in kinds_built()
+
+
+def kinds_built() -> set:
+    """The kinds of vehicles the ways build."""
+    return {w.kind for u in USES for w in u.ways}
 
 
 # --------------------------------------------------------------------------------------------- what is held
@@ -231,7 +243,7 @@ def random_truck(seed: int, hold: Optional[dict] = None, designs: Optional[tuple
     """The truck of this number. ``designs``: the only types there are (``random_spec`` says which are on offer)."""
     H = hold if isinstance(hold, Hold) else Hold(hold)
     if designs is None:
-        designs = tuple(d.id for d in SP.designs_of("truck", offered=H.of("design") is None) if d.frame is not None)
+        designs = tuple(d.id for k in sorted(kinds_built()) for d in SP.designs_of(k, offered=H.of("design") is None) if d.frame is not None)
     held_types = H.of("design")
     ok = {i for i in designs if held_types is None or i in held_types}
     ways = _ways(H, ok)
@@ -410,6 +422,11 @@ def _dress(seed, t: dict, u: Use, H: Hold) -> dict:
         p = paint.random_paint(s, sp, (got,), colours or None, tuple(kit) if kit else None)
         if got == "contractor" and u.colours and not H.of("colours"):
             p["c1"] = pick(s, "contractor", [(c, 1) for c in u.colours])
+        if got in ("line", "stripes") and not H.of("colours"):
+            c1 = p["c1"]
+            ok = GOES["RAL 900" if c1 == "RAL 9005" else "RAL 90" if c1.startswith("RAL 90") else c1[:5]]
+            p["c2"] = pick(s, "goes", [(c, 1) for c in ok if c != c1])
+            p["c3"] = "RAL 9010" if c1 not in ("RAL 9010", "RAL 9016") and p["c2"] != "RAL 9010" else "RAL 9006"
         return p
     out = dict(t)
     if isinstance(h.get("paint"), dict):
