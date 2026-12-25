@@ -854,7 +854,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | **running** (24 Dec, `claude/wonderful-goldberg-30fi66`) | tasks/0859-parts-you-can-resize.md |
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | **running** (24 Dec, `claude/gallant-lamport-jnn63w`) | tasks/0859-parts-you-can-resize.md |
-| 0882 | **Two tests that stop the merge train** – goes before everything else | worker | Sonnet · Medium | running (claim path; 25 Dec) | tasks/0882-two-tests-that-stop-the-train.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | **running** (24 Dec, branch `claude/trusting-ride-75jitb`) | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | **running** (24 Dec, `claude/keen-lovelace-h6t945`) | tasks/0859-parts-you-can-resize.md |
 | 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | running (branch claude/stoic-dijkstra-xz83ep) | tasks/0859-parts-you-can-resize.md |
@@ -913,6 +912,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0882 | **Two tests that stop the merge train** – the parts test no longer asks a field for a list setting; the scaled-down Heavy check's EEVEE line 194 – 415 s → 72 s on GitHub (8 samples; the full check unchanged); the train rides again (0.2.670) | no version |
 | 0884p | Which real trailers there are (findings only): sizes, steps, king pin, coupling height, what moves, steering angles for parts e – i, each number marked opened / from a search / estimate; what is missing and what is too rare – `tasks/0884/REF-trailers.md` | – |
 | 0876a | **Test and render machine: the rented day, prepared** – scripts, prices of today, the owner's sheet; nothing is rented or bought; tasks/0876-test-and-render-machine-next.md | no version |
 | 0866e | **Vessel kinds put right, no Blender** – a jack-up with her legs down floats on her hull (30,302 t, was 340 t); skegs, thrusters, moonpool, catamaran and semi-submersible too; where two waterlines could be meant both are named; what is fine comes back from its file as it was saved, a number outside the limits is refused at saving in words; small boats made from a kind turn in a circle the water allows; a usual propeller size, a guess, for 0838c; nothing to see in the app yet; tasks/0839/KINDS-API.md, tasks/0866-fixes-from-review-0865a.md | no version |
