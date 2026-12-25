@@ -104,7 +104,7 @@ MODULES = (
     Load("boxes", "A container or two", _box, ships=BOATS, close=False, once=True, asks=("bed", "wide"), fields=(Number("count", "How many", 1, 6, 1, "", True, "Load"),), auto={"count": lambda f: 1}, size=_box_size, mass=lambda v: 2.2 * _boxes(v)[3] * _boxes(v)[4], far="orange"),
     Load("gear", "Boxes and gear", _gear, ships=BOATS, close=False, once=True, asks=("bed", "wide"), size=_gear_size, mass=lambda v: .12 * len(_rows(v)), far="orange"),
     Drive("shafts", "Propellers on shafts, with rudders", _shafts, weight=0, fields=(Field("ring", "Round the propeller", (Option("open", "Nothing"), Option("nozzle", "A nozzle")), True, "Drive"),), asks=("spots",), what="prop", close=False,
-          count=lambda v: 2, rooms=lambda v: tuple((x - 2.6 * r, x + 3.5, y - 1.1 * r, y + 1.1 * r, z - (1.24 if v.ring == "nozzle" else .99) * r, z + r) for x, y, z, r, _t in v.spots), mass=lambda v: .3 * len(v.spots), ships=BOATS, high=lambda v: .01),
+          count=lambda v: 2, rooms=lambda v: tuple((x - 2.6 * r, x + 3.5, y - 1.3 * r, y + 1.3 * r, z - (1.3 if v.ring == "nozzle" else .99) * r, _t + .3) for x, y, z, r, _t in v.spots), mass=lambda v: .3 * len(v.spots), ships=BOATS, high=lambda v: .01),
     Drive("outboards", "Outboard engines", _outboards, weight=0, fields=(_count(1, 4),), asks=("spots",), what="engine", close=False, count=lambda v: int(v.count), auto={"count": lambda f: 2 if f["length"] > 6 else 1},
           rooms=lambda v: tuple((x - .72, x + .1, y - .24, y + .24, z - 1.05, z + .85) for x, y, z, _k, _t in v.spots), mass=lambda v: .3 * len(v.spots), ships=(5, 16), high=lambda v: .3),
 )

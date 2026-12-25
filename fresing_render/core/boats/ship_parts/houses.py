@@ -41,11 +41,13 @@ def total(v) -> float:
 def _rooms(v):
     t = top(v)
     l, w = v.long / 2, v.wide / 2
-    x0, x1, _ = bridge(v)
+    x0, x1, wb = bridge(v)
+    lean = .30 if v.style != "sleek" else .55
     low = [(-l, l, -w, w, 0.0, max(t, .5))] if t > 0 else []
     r = reach(v)
-    wing = [(x1 - WING - .2, x1 + .1, -r, r, t - .3, t + 1.4)] if v.bridge != "none" and r > w and t > 0 else []
-    return (*low, (min(x0, -l if t == 0 else x0), max(x1 + .5, l) if t == 0 else min(l, x1 + .6), -w, w, t, total(v)), *wing)
+    shut = v.bridge == "closed"                                         # closed wings have a roof, open ones a breastwork
+    wing = [(x1 - WING - .2, x1 + (lean + .05 if shut else .1), -r - .5, r + .5, t - .3, total(v) + .02 if shut else t + 1.8)] if v.bridge != "none" and r > w and t > 0 else []
+    return (*low, (min(x0 - .35, -l if t == 0 else x0), max(x1 + lean + .45, l if t == 0 else 0), -max(w, wb + .4), max(w, wb + .4), t, total(v) + .02), *wing)
 
 
 WING = 3.6
@@ -54,7 +56,7 @@ WING = 3.6
 def _outline(v, k):
     """The floor's walls: the sleek front leans back floor by floor and has cut corners."""
     l, w = v.long / 2, v.wide / 2
-    back = -l + (1.6 if v.long > 9 else .9)
+    back = -l + (1.6 if v.long > 9 else 1.15)
     if v.style == "sleek":
         f = l - .05 * v.long * k / max(1, v.floors - 1)
         c = min(.22 * v.wide, 3.5)
@@ -166,7 +168,7 @@ def _make(id, label, style, floors, long, share, places, ships, weight, bridges,
 
 
 MODULES = (
-    _make("tower", "House with bridge", "plain", (2, 11), (6, 40), .8, ("aft", "fore", "middle"), (45, 500), 1.0, ("open", "closed", "none"),
+    _make("tower", "House with bridge", "plain", (2, 11), (6, 40), .8, ("aft", "fore", "middle", "side"), (45, 500), 1.0, ("open", "closed", "none"),
           auto={"floors": lambda f: round(2.0 + f["length"] / 38), "wide": lambda f: min(f["wide"], .78 * f["beam"]), "long": lambda f: float(np.clip(.075 * f["length"], 8, 17))}),
     _make("across", "House across the whole beam", "plain", (3, 12), (7, 30), 1.0, ("aft", "fore", "middle"), (90, 500), .4, ("closed", "open", "none"),
           auto={"floors": lambda f: round(3 + f["length"] / 45), "wide": lambda f: min(f["wide"], f["beam"] - 1.0), "long": lambda f: float(np.clip(.045 * f["length"], 9, 16))}),

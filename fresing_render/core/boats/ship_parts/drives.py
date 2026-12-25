@@ -61,8 +61,10 @@ def _jets(v):
     return Model(parts, moves=moves)
 
 
-def _rooms(back, fore, up=1.0):
-    return lambda v: tuple((x - back * r, x + fore * r, y - 1.12 * r, y + 1.12 * r, z - 1.05 * r, z + r) for x, y, z, r, _t in v.spots)
+def _rooms(back, fore, up=.8, wide=1.12):
+    """``up`` = half as broad as this the leg, the bracket or the stock goes on up into the hull."""
+    return lambda v: tuple(q for x, y, z, r, top in v.spots for q in ((x - back * r, x + fore * r, y - wide * r, y + wide * r, z - (wide - .07) * r, z + r),
+                                                                      *(((x - back * r, x + fore * r, y - up * r, y + up * r, z + r, top + .3 * r),) if up else ())))
 
 
 def _t(v):
@@ -76,7 +78,7 @@ def _count(lo, hi):
 MODULES = (
     Drive("screws", "Propellers and rudders", _screws, fields=(_count(1, 4),), asks=("spots",), what="prop", count=lambda v: int(v.count), auto={"count": lambda f: 1 if f["beam"] / f["draught"] < 4 else 2}, rooms=_rooms(2.4, 3.2), mass=_t, ships=(12, 500), high=lambda v: .01),
     Drive("pods", "Pods", lambda v: _hangs(v, False), weight=.4, fields=(_count(1, 4),), asks=("spots",), what="pod", count=lambda v: int(v.count), auto={"count": lambda f: 2}, rooms=_rooms(1.5, 1.5), mass=_t, ships=(50, 400), high=lambda v: .01),
-    Drive("thrusters", "Thrusters that turn round", lambda v: _hangs(v, True), weight=.6, fields=(_count(1, 8),), asks=("spots",), what="pod", count=lambda v: int(v.count), auto={"count": lambda f: 2}, rooms=_rooms(1.6, 1.4), mass=_t, ships=(20, 300),
+    Drive("thrusters", "Thrusters that turn round", lambda v: _hangs(v, True), weight=.6, fields=(_count(1, 8),), asks=("spots",), what="pod", count=lambda v: int(v.count), auto={"count": lambda f: 2}, rooms=_rooms(1.9, 1.4, wide=1.25), mass=_t, ships=(20, 300),
           high=lambda v: .01),
-    Drive("jets", "Water jets", _jets, weight=.2, fields=(_count(2, 4),), asks=("spots",), what="jet", count=lambda v: int(v.count), auto={"count": lambda f: 2}, rooms=_rooms(3.4, 0), mass=_t, ships=(8, 130), high=lambda v: .01),
+    Drive("jets", "Water jets", _jets, weight=.2, fields=(_count(2, 4),), asks=("spots",), what="jet", count=lambda v: int(v.count), auto={"count": lambda f: 2}, rooms=lambda v: tuple((x - 3.4 * r, x + .05, y - 1.5 * r, y + 1.5 * r, z - 1.5 * r, z + 1.5 * r) for x, y, z, r, _t in v.spots), mass=_t, ships=(8, 130), high=lambda v: .01),
 )

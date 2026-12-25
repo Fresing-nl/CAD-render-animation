@@ -58,7 +58,7 @@ def _deck_crane(v):
 
 def _deck_rooms(v):
     k, h, r = _deck_dims(v)
-    return ((-r * 1.25, r * 1.25, -r * 1.25, r * 1.25, 0, h - 1.2 * k), (-1.95 * k, 1.4 * k, -2.05 * k, 1.2 * k, h - 1.2 * k, h + 4.9 * k), (1.3 * k, 1.35 * k + v.reach + .5 * k, -.9 * k, .9 * k, h - 2.9 * k, h + .7 * k))
+    return ((-r * 1.4, r * 1.4, -r * 1.4, r * 1.4, 0, h - 1.2 * k), (-1.95 * k, 1.42 * k, -2.05 * k, 1.42 * k, h - 1.2 * k, h + 4.9 * k), (1.3 * k, 1.35 * k + v.reach + .5 * k, -.9 * k, .9 * k, h - 2.9 * k, h + .7 * k))
 
 
 DECK = Thing("deck_crane", "Deck crane", _deck_crane, asks=(), where="crane", most=8, ships=(45, 400), over=True, size=lambda v: (2.5 * _deck_dims(v)[2], 2.5 * _deck_dims(v)[2], _deck_dims(v)[1] + 5 * _deck_dims(v)[0]), rooms=_deck_rooms, far="crane",
@@ -125,8 +125,8 @@ def _fold_rooms(v):
     k = _fold(v)
     z = v.post + 1.05 * k
     if v.rest == "folded":
-        return ((-.4 * k, 1.75 * k, -.32 * k, .32 * k, 0, z + 2.4 * k),)
-    return ((-.4 * k, .4 * k, -.34 * k, .34 * k, 0, z + .3 * k), (.4 * k, 4.75 * k, -.25 * k, .25 * k, z - .75 * k, z + .75 * k))
+        return ((-.4 * k, 1.75 * k, -.36 * k, .36 * k, 0, z + 2.4 * k),)
+    return ((-.4 * k, .4 * k, -.38 * k, .38 * k, 0, z + .3 * k), (.4 * k, 4.75 * k, -.25 * k, .25 * k, z - .75 * k, z + .75 * k))
 
 
 FOLD = Thing("folding_crane", "Folding crane", _folding, where="crane", most=4, ships=(10, 300), over=True, weight=1.0, size=lambda v: (.8 * _fold(v), .8 * _fold(v), v.post + 3.4 * _fold(v)), rooms=_fold_rooms, far="crane", mass=lambda v: .012 * v.reach ** 2.6, high=lambda v: v.post + .8 * _fold(v),
@@ -180,7 +180,7 @@ def _big_rooms(v):
     z = v.high + .7 * k
     t, c = math.tan(math.radians(v.rest)), math.cos(math.radians(v.rest))
     H = z + .55 * v.reach * .75
-    out = [(-r * 1.1, r * 1.1, -r * 1.1, r * 1.1, 0, v.high), (-1.75 * r, 1.15 * r, -1.05 * r, 1.05 * r, v.high, max(z + 6.4 * k, H + .5 * k))]
+    out = [(-r * 1.1, r * 1.1, -r * 1.1, r * 1.1, 0, v.high), (-1.75 * r, 1.15 * r, -1.13 * r, 1.13 * r, v.high, max(z + 6.4 * k, H + .5 * k))]
     n, x0 = 4, .95 * r
     for i in range(n):
         a, b = v.reach * c * i / n, v.reach * c * (i + 1) / n

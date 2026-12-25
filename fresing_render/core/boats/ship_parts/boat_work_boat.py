@@ -34,7 +34,7 @@ def _gear(v, f, t, parts, moves):
     parts += F.both([tube("BULWARK CAP", "hull", t.P([(x, max(.0, edge(x) - .045), top(x) + .01) for x in xs]), .055, 10)])
     parts += F.both(F.fender(t.P([(x, out(x, top(x) - .52), top(x) - .52) for x in np.linspace(STERN + .02, 6.6, 12 if F.light() else 30)]), .13, .20))
     parts += [tube("STERN CAP", "hull", t.P([(STERN + .05, y, 1.43) for y in (-2.0, 2.0)]), .055, 10)]
-    for x in (-6.0, -4.2, -2.4, -.6, 1.2):
+    for x in np.linspace(-6.0, 1.2, t.n(5)):
         parts += F.both(F.tyre(t.A(x, out(x, top(x) - .62) + .22, top(x) - .62), (0, 1, 0), .36, .20))
     parts += [t.box("BOW PAD", "rubber", (.30, .75, 1.05), (7.18, 0, 1.92), .13, 3)]
     parts += F.tow_post(t.A(-2.5, 0, DECK), .95, .12) + F.winch(t.A(-1.0, 0, DECK), 180, 1.1) + F.hatch(t.A(-3.9, 0, DECK), .9, .9)

@@ -77,8 +77,17 @@ def _top(v):
     return v.high + (.9 if v.cover == "side" else .62)
 
 
+def _hatch_rooms(v):
+    w, out = v.across / 2, []
+    for a, b in _holds(v):
+        out.append((a - .15, b + .15, -w - .2, w + .2, 0, _top(v)))
+        if v.cover == "side":                                          # the rails they roll out on
+            out += [(x, x + .2, -w - min(1.6, .25 * w), w + min(1.6, .25 * w), _top(v) - 1.2, _top(v) - .9) for x in (a, b - .2)]
+    return tuple(out)
+
+
 HATCHES = Deck("hatches", "Hatches", _hatches, asks=("bed", "wide"), least=10, size=lambda v: (v.bed, min(v.wide, v.across + (.4 if v.cover == "lift" else min(3.2, .5 * v.across))), _top(v)), posts=_posts,
-               rooms=lambda v: tuple((a - .15, b + .15, -v.across / 2 - .2, v.across / 2 + .2, 0, _top(v)) for a, b in _holds(v)),
+               rooms=_hatch_rooms,
                floor=lambda v: (_holds(v)[0][0], _holds(v)[-1][1], v.across / 2, _top(v)), mass=lambda v: .25 * v.bed * v.across * .8, fields=(
                    Number("holds", "Hatches", 1, 12, 1, "", True, G), Number("across", "Breadth", 3, 56, .1, "m", True, G), Number("high", "Height of the frames", .6, 5, .1, "m", True, G), Number("gap", "Between two", 1, 14, .1, "m", True, G),
                    Field("cover", "Covers", (Option("lift", "Panels"), Option("side", "Roll to the sides", .6)), True, G)),
@@ -115,8 +124,8 @@ def _cells(v):
 
 
 CELLS = Deck("cells", "Cells for containers", _cells, asks=("bed", "wide"), weight=.4, least=BAY, ships=(100, 500), size=lambda v: (v.bed, v.wide, v.high + .6 + 2.6 * v.bridges),
-             rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, 0, v.high + .6),), floor=lambda v: (-v.bed / 2, v.bed / 2, v.wide / 2, v.high + .6), mass=lambda v: .3 * v.bed * v.wide,
-             posts=lambda v: tuple(x + BAY / 2 for x in _bays(v)[:-1]),
+             rooms=lambda v: ((-v.bed / 2, v.bed / 2, -v.wide / 2, v.wide / 2, 0, v.high + .6), *((x + BAY / 2 - .7, x + BAY / 2 + .7, -v.wide / 2, v.wide / 2, 0, v.high + .6 + 2.6 * v.bridges) for x in _bays(v)[:-1] if v.bridges)), floor=lambda v: (-v.bed / 2, v.bed / 2, v.wide / 2, v.high + .6), mass=lambda v: .3 * v.bed * v.wide,
+             posts=lambda v: () if v.bridges else tuple(x + BAY / 2 for x in _bays(v)[:-1]),
              fields=(Number("bridges", "Lashing bridges, floors", 0, 4, 1, "", True, G), Number("high", "Height of the frames", .8, 5, .1, "m", True, G)),
              auto={"bridges": lambda f: min(4, max(0, round(f["length"] / 120 - .8))), "high": lambda f: float(np.clip(.007 * f["length"], 1.2, 2.4))})
 

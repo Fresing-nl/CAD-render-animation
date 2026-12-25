@@ -227,7 +227,7 @@ def _gangway(v):
 
 
 GANGWAY = Thing("gangway", "Gangway tower", _gangway, where="edge", most=1, likes=.45, ships=(60, 160), weight=.3, size=lambda v: (4.8, 4.5, v.high + 3.1), mass=lambda v: 30 + 2.2 * v.high + .5 * v.reach, over=True, high=lambda v: .7 * v.high, far="yellow",
-                rooms=lambda v: ((-2.4, 2.4, -2.25, 2.25, 0, v.high + 3.1), (2.4, 2.7 + v.reach * .72 + 2.0, -.05, 1.9, v.high + .6, v.high + 2.6)),
+                rooms=lambda v: ((-2.42, 2.62, -2.25, 2.25, 0, v.high + 3.1), (2.4, 2.7 + v.reach * .72 + 2.0, -.05, 1.9, v.high + .6, v.high + 2.6)),
                 fields=(SIDE, X, Number("high", "Height of the tower", 3, 30, .5, "m", True, G), Number("reach", "Reach", 10, 45, .5, "m", True, G)), auto={"high": lambda f: float(np.clip(20 - f["tall"] - 6, 5, 16)), "reach": lambda f: float(np.clip(.3 * f["length"], 14, 30))})
 
 

@@ -185,7 +185,7 @@ def said(t: Type, name: str, L: float):
 # --------------------------------------------------------------------------------------------- the choices
 LISTS = (("cranes", "Cranes", ("crane",), "Cranes"), ("stands", "On the deck", ("edge", "through"), "On deck"), ("ends", "At the bow and the stern", ("fore", "aft", "bow", "stern"), "Bow and stern"),
          ("top", "On the house", ("top", "beside"), "On the house"))
-PLACES = {"aft": "Aft", "fore": "At the bow", "middle": "In the middle"}
+PLACES = {"aft": "Aft", "fore": "At the bow", "middle": "In the middle", "side": "At the bow, to starboard"}
 
 
 @lru_cache(None)

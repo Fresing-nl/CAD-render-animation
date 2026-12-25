@@ -109,10 +109,14 @@ class Form:
             for x in np.linspace(self.stern + back, self.stern + back + .22 * (self.bow - self.stern), 24):
                 top = min(self.under(x - (0 if what == "prop" else r), y), self.under(x + .1 * r, y))
                 q = min(r, (top + T) / (2.25 if what == "prop" else 2.7))
+                if what == "pod" and top > .05 * T and best[0] > 0:    # (not on a long leg under a stern high over the water)
+                    continue
                 if q > best[0] * 1.02:
                     best = (q, float(x), float(top))
                 if q >= r * .999:
                     break
+                if what == "pod" and best[2] > .05 * T >= top:
+                    best = (q, float(x), float(top))
             q, x, top = best
             out.append((x, float(y), -T + 1.06 * q, q, top))
         return tuple(out)

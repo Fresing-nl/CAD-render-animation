@@ -34,10 +34,10 @@ def _gear(v, f, t, parts, moves):
     xs = np.linspace(STERN + .02, BOW - .05, 10 if F.light() else 24)
     parts += F.both(F.fender(t.P([(x, edge(x), top(x) - .09) for x in xs]), .11, .15)) + F.both(F.fender(t.P([(x, 1.80 + .015, .42) for x in np.linspace(STERN + .05, 1.6, 8)]), .07, .10))
     if not F.light():
-        for x in np.arange(-1.6, 4.3, .82):
+        for x in np.linspace(-1.6, 4.14, t.n(8)):
             w = float(np.interp(x, [-5.05, 4.4], [1.66, 1.52]))
             parts += F.both([t.box("WELL FRAME", "alu", (.06, .07, top(x) - FLOOR - .06), (x, w - .03, (top(x) + FLOOR) / 2 - .02), .012, 1)])
-        for x in (-1.4, .2, 1.8, 3.4):
+        for x in np.linspace(-1.4, 3.4, t.n(4)):
             for y in (-1.05, 1.05):
                 parts += [tube("LASHING RING", "steel", t.P([(x + .05 * np.cos(t), y + .05 * np.sin(t), FLOOR + .012) for t in np.linspace(0, 2 * np.pi, 13)[:-1]]), .009, 6, closed=True), F.cyl("LASHING POT", "dark", t.A(x, y, FLOOR - .001), t.A(x, y, FLOOR + .003), .075, 18)]
     # the bow door: hinged at the floor, held by two chains

@@ -117,5 +117,5 @@ MODULES = (
     house("console", "Console with a windscreen and jockey seats", _console, (-2.5, .82), 1.2, FLOOR, ((-2.5, -.4, -.62, .62, FLOOR, 1.35), (-.4, .82, -.6, .6, FLOOR, 2.12)), .45, (.3, 1.75), ships=(5, 14),
           fields=(Number("seats", "Pairs of seats", 1, 4, 1, "", True, "House"),), extra=lambda v: 1.05 * (v.seats - 2), auto={"seats": lambda f: max(1, min(4, int((f["length"] - 4.3) / 1.9)))},
           logo=[((.12, s * .53, .62), (0, s, 0), .5, .25) for s in (-1, 1)]),
-    Thing("roll_bar", "Roll bar with radar and lamps", _bar, where="aft", ships=(5, 14), close=False, mass=.06, size=lambda v: (.85, 1.76, 3.7), rooms=lambda v: ((-.45, .45, -.88, .88, 0, 2.05), (-.45, .1, -.6, .6, 2.05, 3.69))),
+    Thing("roll_bar", "Roll bar with radar and lamps", _bar, where="aft", ships=(5, 14), close=False, mass=.06, size=lambda v: (.85, 1.76, 3.7), rooms=lambda v: ((-.45, .45, -.88, .88, 0, 2.05), (-.75, .1, -.6, .6, 2.05, 3.8))),
 )

@@ -77,8 +77,8 @@ def meet(a, b, by=TOUCH) -> bool:
 class Layout:
     """One ship worked out."""
 
-    def __init__(self, sp: dict, deeper: float = 0.0, tries: int = 0):
-        self.sp, self.type, self.deeper = sp, F.type_of(sp), deeper
+    def __init__(self, sp: dict, deeper: float = 0.0, tries: int = 0, wider: float = 1.0):
+        self.sp, self.type, self.deeper, self.wider = sp, F.type_of(sp), deeper, wider
         self.clashes, self.puts, self.said, self.lists = [], [], {}, {}
         self.f = {f.id: f for f in F.fields(sp)}
         for f in self.f.values():
@@ -104,8 +104,9 @@ class Layout:
         self.fits()
         self.needs()
         self.weigh()
-        if self.too_heavy and tries < 5 and self.num("draught") is None:           # she lies deeper until she carries it
-            again = Layout(sp, deeper + self.too_heavy, tries + 1)
+        broad = self.wider * 1.05 if self.gm < GM and self.num("beam") is None and self.beam * 1.05 <= min(self.f["beam"].hi, self.length / self.type.slim[0], self.draught * self.type.flat[1]) else 0.0
+        if tries < 9 and (self.too_heavy or broad):                    # she lies deeper until she carries it, she gets wider until she stands upright
+            again = Layout(sp, deeper + self.too_heavy, tries + 1, broad or self.wider)
             self.__dict__ = again.__dict__
 
     # ------------------------------------------------------------------ small things
@@ -181,6 +182,10 @@ class Layout:
         t = self.type
         L = self.length = float(self.num("length") or t.length[2])
         got = dict(zip(("beam", "depth", "draught"), t.numbers(L)))
+        got["beam"] *= self.wider
+        if self.num("depth") is None:                                  # her side grows with her draught
+            low = self.num("draught") or got["draught"] + self.deeper
+            got["depth"] = max(got["depth"], math.ceil(low / (1 - t.free) * 100 + .1) / 100)
         for n in got:
             v = self.num(n)
             if v is None:
@@ -307,7 +312,8 @@ class Layout:
         if m:
             self.fit_ship(m, "house")
             place = self.one("house_at")
-            area = self.areas.get(place) if place != "middle" else None
+            aside = place == "side"                                     # at the starboard edge, near the bow: cargo as long as she is passes it
+            area = self.areas.get("fore" if aside else place) if place != "middle" else None
             sides = 2.9 if any(F.module("thing", i).where == "beside" for i, _ in self.many("top")[0]) and self.length > 60 else self.way
             fl = fu.size(fv)[0] + self.gap if behind else 0.0
 
@@ -315,7 +321,7 @@ class Layout:
                 """Its values and its place within ``lim``."""
                 wide = self.beam
                 for _ in range(3):                                     # its breadth follows the deck where it stands, and that its place
-                    fa = self.facts(bed=round(lim[1] - lim[0], 2), wide=round(max(1.0, wide - 2 * sides), 2), place=place)
+                    fa = self.facts(bed=round(lim[1] - lim[0], 2), wide=round(max(1.0, .36 * self.beam if aside else wide - 2 * sides), 2), place=place)
                     v = values(m, self.own("house", m, fa), fa)
                     l, w, _h = m.size(v)
                     x = self.num("house_x")
@@ -326,9 +332,9 @@ class Layout:
                     if x is None and place == "middle":
                         x = round((lim[0] + lim[1]) / 2 + .02 * self.length, 1)
                     if x is None:
-                        need = w / 2 if m.share == 0 or self.sp.get("house_wide") is not None else m.share * self.beam * .36
-                        x = self.seat((-l / 2, l / 2), min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], place)
-                    if x is None or not m.share:
+                        need = .40 * self.beam if aside else w / 2 if m.share == 0 or self.sp.get("house_wide") is not None else m.share * self.beam * .36
+                        x = self.seat((-l / 2, l / 2), min(need, .99 * self.form.edge(0)), [lim[0] + (fl if place == "aft" else 0), lim[1]], "fore" if aside else place)
+                    if x is None or not m.share or aside:
                         return v, x
                     e = 2 * self.edge(x - l / 2, x + l / 2)
                     if abs(e - wide) < .05:
@@ -343,13 +349,15 @@ class Layout:
                     break
             if x is None:
                 l, w, _h = m.size(v)
-                self.clash(f"{m.label}: {m1(l)} long and {m1(w)} wide has no place {({'aft': 'aft', 'fore': 'at the bow'}).get(place, 'in the middle')}", "house", "house_at", *(f"house_{f.id}" for f in m.fields), "length", "hull")
+                self.clash(f"{m.label}: {m1(l)} long and {m1(w)} wide has no place {({'aft': 'aft', 'fore': 'at the bow', 'side': 'at the side'}).get(place, 'in the middle')}", "house", "house_at", *(f"house_{f.id}" for f in m.fields), "length", "hull")
                 x = 0.0
             l = m.size(v)[0]
             self.said["house_x"] = x
-            self.home = self.put(m, v, (x, 0, self.level(x - l / 2, x + l / 2)), field="house")
+            y = -max(0.0, self.edge(x - l / 2, x + l / 2) - m.size(v)[1] / 2 - .1) if aside else 0.0
+            self.home = self.put(m, v, (x, y, self.level(x - l / 2, x + l / 2)), field="house")
         if fu:
             l, w, _h = fu.size(fv)
+            y = self.home.at[1] if behind else 0.0
             if behind:
                 x = self.home.at[0] - m.size(self.home.v)[0] / 2 - l / 2 - .05
                 for q in self.blocks:                                  # not across a step in the deck
@@ -360,7 +368,7 @@ class Layout:
                 x = self.form.stern + l if x is None else x
             fa = self.facts(tall=round(self.level(x - l / 2, x + l / 2), 3), up=round(m.size(self.home.v)[2], 2) if self.home else 0.0)
             fv = values(fu, self.own("funnel", fu, fa), fa)
-            self.put(fu, fv, (x, 0, self.level(x - l / 2, x + l / 2)), field="funnel")
+            self.put(fu, fv, (x, y, self.level(x - l / 2, x + l / 2)), field="funnel")
 
     # ------------------------------------------------------------------ what stands at the sides
     def free(self, way: float, low=2.2, centred=False, most=4) -> list:
@@ -610,8 +618,8 @@ class Layout:
                 z = max(0.0, min(h0 - h - .3, h0 * .35))
                 y = w0 / 2 + w / 2 + .1
                 e = self.edge(at[0] - l / 2, at[0] + l / 2)
-                trial = [(m, v, (at[0], s * y, at[2] + z), (1, s)) for s in (1, -1)]
-                if y + w / 2 > e + .6 or not self.free_for([(m, v, (at[0], s * (y + .01), at[2] + z), (1, s)) for s in (1, -1)]):
+                trial = [(m, v, (at[0], at[1] + s * y, at[2] + z), (1, s)) for s in (1, -1)]
+                if abs(at[1]) + y + w / 2 > e + .6 or not self.free_for([(m, v, (at[0], at[1] + s * (y + .01), at[2] + z), (1, s)) for s in (1, -1)]):
                     if own:
                         self.clash(f"{m.label}: beside the house {m1(max(0, e - w0 / 2))} are free, it needs {m1(w)}", "top", "house_wide", "house", entry=("top", k))
                     continue
@@ -622,7 +630,7 @@ class Layout:
                     if own:
                         self.clash(f"{m.label}: {m1(l)} by {m1(w)} needed, {m1(max(0, left - r0))} by {m1(2 * half)} free on the house", "top", "house", "house_floors", entry=("top", k))
                     continue
-                self.put(m, v, (at[0] + left - l / 2, 0, at[2] + up), field="top", entry=("top", k))
+                self.put(m, v, (at[0] + left - l / 2, at[1], at[2] + up), field="top", entry=("top", k))
                 left -= l + .1
             out.append((i, mine))
 
@@ -711,7 +719,7 @@ class Layout:
         rest = self.weight - W
         self.too_heavy = 0.0
         if rest < 0:
-            deeper = min(self.f["draught"].hi, (1 - self.type.free) * self.depth) - self.draught
+            deeper = min(self.f["draught"].hi, (1 - self.type.free) * (self.depth if self.num("depth") else self.f["depth"].hi), self.beam / self.type.flat[0]) - self.draught
             step = -rest / max(1e-6, w.lwl * w.bwl * 1.025 * .8)
             if deeper > .02 and self.num("draught") is None:
                 self.too_heavy = min(deeper, max(.02, step))

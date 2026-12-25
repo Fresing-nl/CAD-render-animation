@@ -87,6 +87,6 @@ def _house(v, t, parts, moves, lamps):
 PLAN = Plan(HULL, DECK, Y0, .95, CROSS, _cut, spots={"jet": tuple((STERN + .02, s * Y0, -.05, .28, .5) for s in (1, -1))}, main=(STERN + 1.2, 10.4))
 MODULES = (
     hull("axe_bows", "Two hulls, axe bows", PLAN, _gear, (.0, .25, .17, 0, 0), (8.6, 1.9), 1.55, (9.4, -11.2), .46, family="two", ships=TWO),
-    house("cabin_on_feet", "Cabin on rubber feet, glass all round on top", _house, (-5.8, 4.1), 6.85, DECK, ((-6.3, 4.15, -3.45, 3.45, DECK, 6.0), (-3.7, 2.9, -2.6, 2.6, 6.0, 7.5), (-3.7, 1.8, -1.4, 1.4, 7.5, 11.17)),
+    house("cabin_on_feet", "Cabin on rubber feet, glass all round on top", _house, (-5.8, 4.1), 6.85, DECK, ((-6.3, 4.15, -3.45, 3.45, DECK, 6.0), (-3.8, 2.9, -2.6, 2.6, 6.0, 7.8), (-3.5, 1.8, -1.4, 1.4, 7.8, 11.17)),
           7.0, (1.9, 6.2), long=(8.0, 14.0, PLAN.size[0]), cut=-3.65, logo=[((-1.4, s * 3.37, DECK + .72), (0, s, 0), 2.6, .62) for s in (-1, 1)]),
 )
