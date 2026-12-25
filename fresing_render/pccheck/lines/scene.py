@@ -2568,8 +2568,8 @@ def maker_jibs(ctx):
         next(m for m in s.lead_motions if m.name == lm.name).position = 50.0
     scene.camera = MC.kinds_camera(scene)
     _update()
-    path = ctx.out("maker_jibs.png")
-    info = render.render_still(scene, path, animation=False)
+    path = os.path.join(ctx.work, "maker_jibs.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "maker_jibs", "Jib and gantry cranes in a hall (processor, draft)", model_check=False)
     return f"{note}; made in {made:.2f} s, one moved in {moved:.2f} s; render {info['seconds']} s"
 

@@ -402,3 +402,27 @@ def test_the_way_over_a_machine_never_touches_it(kind):
     tall = [box[0], (box[1][0], box[1][1], s.hook_high + 1.0)]
     got = crane_lift.ends(c, a, (e[0], e[1], tall[1][2] + 0.5), tall)
     assert got is None or (got.kind == "low" and crane_lift._Way(c, tall).free(got.start, got.end))
+
+
+def test_the_clash_check_reads_no_hook_block_inside_its_own_trolley():
+    """A trolley is several solids that run into each other. The clash check turned the side of a beam that ends in
+    another one inside out, and a hook block 45 mm beside that beam read as 57 mm inside it (10 t, two girders)."""
+    pytest.importorskip("bpy")
+    from fresing_render.core import clash_pairs
+
+    def mesh(pieces):
+        v, t, n = [], [], 0
+        for q in pieces:
+            for m in q._m:
+                a = np.asarray(m.v, float)
+                v.append(a)
+                t.append(np.asarray(m.f if hasattr(m, "f") else m.t) + n)
+                n += len(a)
+        return np.vstack(v), np.vstack(t)
+    for kind in ("BRIDGE", "GANTRY"):
+        c = C.fitted(C.Crane(**{**(K.START[kind] if kind != "BRIDGE" else {}), "kind": kind, "span": 7.0,
+                                "capacity_t": 10.0, "girders": 2}))
+        parts = C.parts(c)
+        v, t = mesh([q for q in parts["trolley"] if q.name == "Trolley frame"])
+        for tris in (t, np.vstack((t[:400], t[400:, ::-1]))):                   # pieces drawn inside out are still turned
+            assert clash_pairs.Mesh(v, tris).depths(mesh(parts["hook"])[0])[0].max() < 1e-4, kind
