@@ -48,6 +48,12 @@ at least 400 mm wide (makers' pages on EN ISO 14122-4); bars of a grating 30 x 3
 **Not found in a source, so a choice of ours:** the rungs 0.28 m apart, the spiral's post, the concrete deck's 0.16 m,
 the mesh of a railing, how deep a walkway on brackets may be (2.5 m).
 
+**Against what else stands there (task 0834e,** ``check``**):** every deck, stair and wall is an upright body with its
+heights; what goes through what is said with both names. ``mezz_wall`` / ``stair_wall``: a wall (the room's own, one that
+ends in it, or a room standing in it, with its roof); ``mezz_door``: a deck in the room a door takes
+(``workshop_doors.taken_in``; a remark); ``mezz_deck`` / ``stair_deck``: another mezzanine's deck, or too little head room
+under it.
+
 The owner's answers (14 Dec 2026): straight stairs with an in-line landing now, a quarter turn later (Q6); the deck and
 treads galvanised chequer plate (Q3); handrails safety yellow RAL 1023 (Q7); an office under the mezzanine later (Q4).
 """
@@ -73,6 +79,7 @@ SPIRAL_GOING = 0.24            # a spiral tread's going at two thirds of its rad
 LADDER = (0.45, 0.28, 0.20)    # a ladder: clear width, rungs apart, its rungs from the deck's edge
 CAGE = (3.0, 2.4, 0.70, 0.9)   # a cage from this height of ladder on; it starts this high; its depth; hoops apart
 WALKWAY_DEEP = 2.5             # brackets carry a deck at most this deep
+STRINGER = 0.20                # how far a stair's strings and landings hang under its treads (task 0834e: the checks)
 RISE_MAX = 0.19                # a riser at most (a choice inside the step rule: ~37°)
 STEP_RULE = 0.63               # 2 x riser + going (EN ISO 14122-3: 0.60 … 0.66)
 STEP_RANGE = (0.60, 0.66)
@@ -275,7 +282,14 @@ def stair_steps(deck: float, width: float) -> dict:
     h = deck / n
     g = min(max(STEP_RULE - 2 * h, GOING[0]), GOING[1])
     flights = 1 if deck <= ONE_FLIGHT + 1e-9 else max(2, int(math.ceil(deck / FLIGHT - 1e-9)))
-    land_after = {int(round(n * f / flights)) for f in range(1, flights)}     # risers from the top before a landing
+    while True:
+        land_after = {int(round(n * f / flights)) for f in range(1, flights)}  # risers from the top before a landing
+        cuts = [0] + sorted(land_after) + [n]
+        if flights == 1 or max(b - a for a, b in zip(cuts, cuts[1:])) * h <= FLIGHT + 1e-9:
+            break
+        n += 1                                       # task 0834e: one more, lower riser, so no flight is over 3 m
+        h = deck / n
+        g = min(max(STEP_RULE - 2 * h, GOING[0]), GOING[1])
     treads, t, z = [], 0.0, deck
     for j in range(1, n):
         z = deck - j * h
@@ -816,7 +830,7 @@ def changes(T, rooms: set, mezzanine=None, **_items) -> set:
             out.add(f"mezzanine {m.id}")
             continue
         sh = _room_of(T, m.x, m.y)
-        if sh is not None and sh.r.id in rooms:
+        if (sh is None and rooms) or (sh is not None and sh.r.id in rooms):      # (none: the room may have left it)
             out.add(f"mezzanine {m.id}")
     return out
 
@@ -847,12 +861,15 @@ def check(ws, T) -> list:
         sh = P.sh
         inner = [(x, y) for x, y in P.corners()]
         n = len(sh.poly)
-        for x, y in inner:
-            if not W._point_in(sh.poly, x, y) or \
-                    min(W._seg_dist(x, y, *sh.poly[i], *sh.poly[(i + 1) % n]) for i in range(n)) < P.gap - 0.01:
-                out.append(W.Problem("mezz_wall", f"{name} reaches into a wall of its room. Make it smaller or "
-                                                  f"move it.", where))
-                break
+        own, others = _walls_in(ws, T, P, [(inner, _below(m), m.deck)])
+        if own or any(not W._point_in(sh.poly, x, y) or
+                      min(W._seg_dist(x, y, *sh.poly[i], *sh.poly[(i + 1) % n]) for i in range(n)) < P.gap - 0.01
+                      for x, y in inner):
+            out.append(W.Problem("mezz_wall", f"{name} reaches into {own or 'a wall of its room'}. Make it smaller "
+                                              f"or move it.", where))
+        for what in others:                              # task 0834e
+            out.append(W.Problem("mezz_wall", f"{name} goes through {what}. Move it, or raise its deck over it.",
+                                 where))
         low = _lowest_over(T, sh, inner)
         if sh.r.roof != "open" and m.deck + HEAD > low + 1e-6:
             out.append(W.Problem("mezz_head", f"{name}: only {{room}} is left between its deck and the roof – "
@@ -887,10 +904,13 @@ def check(ws, T) -> list:
                                                    f"is only {{room}} of head room – a stair needs {{head}}. Make the "
                                                    f"deck lower or move the stair.", where,
                                      {"room": (_down(room), "distance"), "head": (STAIR_HEAD, "distance")}))
-            if any(not W._point_in(sh.poly, x, y) or
-                   min(W._seg_dist(x, y, *sh.poly[i], *sh.poly[(i + 1) % n]) for i in range(n)) < P.gap - 0.01
-                   for x, y in pts):
-                out.append(W.Problem("stair_wall", f"{name}: its stair at the {st['edge']} edge runs into a wall. "
+            own, others = _walls_in(ws, T, P, stair_bodies(P, st))
+            if own or any(not W._point_in(sh.poly, x, y) or
+                          min(W._seg_dist(x, y, *sh.poly[i], *sh.poly[(i + 1) % n]) for i in range(n)) < P.gap - 0.01
+                          for x, y in pts):
+                others = [own or "a wall"] + others
+            for what in others:
+                out.append(W.Problem("stair_wall", f"{name}: its stair at the {st['edge']} edge runs into {what}. "
                                                    f"Turn it or move it along the edge.", where))
             if st["kind"] == "quarter":              # task 0820a: its second flight may turn back under the deck
                 leg = quarter(P, st)[0][1]
@@ -911,7 +931,188 @@ def check(ws, T) -> list:
                                                        f"its edge.", where))
         if not m.stairs:
             out.append(W.Problem("no_stair", f"{name} has no stair.", where, stops=False))
-    out += _under_cranes(ws)
+    return out + _at_doors(ws, T) + _through_decks(ws, T) + _under_cranes(ws)
+
+
+# ------------------------------------------------------------------------------------- task 0834e: against each other
+
+def _below(m: Mezz) -> float:
+    """The underside of a deck's beams over the floor."""
+    return m.deck - m.thick - beam_depth(m)
+
+
+def _bodies_meet(a: list, b: list) -> bool:
+    """Two flat outlines overlap by more than a centimetre both ways (touching side by side is no fault)."""
+    def small(q):
+        mx, my = sum(x for x, _y in q) / len(q), sum(y for _x, y in q) / len(q)
+        far = max(math.hypot(x - mx, y - my) for x, y in q) or 1.0
+        k = max(1.0 - 0.01 / far, 0.0)
+        return [(mx + (x - mx) * k, my + (y - my) * k) for x, y in q]
+    return _overlap(small(a), small(b))
+
+
+def stair_bodies(P: _Placed, st: dict) -> list:
+    """What a stair fills, step by step: [(a flat outline (x, y), its lowest height, the height people walk at)] over the
+    floor – treads with ``STRINGER`` under them, its landings, a spiral's treads and a ladder as they stand."""
+    out = []
+
+    def add(pts, z, low=None):
+        out.append(([P.p(a, b)[:2] for a, b in pts], max(z - STRINGER, 0.0) if low is None else low, z))
+
+    def leg(top, run, across, treads):
+        (ta, tb), (ra, rb), (sa, sb), w = top, run, across, st["width"] / 2
+        for t0, t1, z in treads:
+            add([(ta + ra * t + sa * k, tb + rb * t + sb * k) for t, k in ((t0, -w), (t1, -w), (t1, w), (t0, w))], z)
+    if st["kind"] == "ladder":
+        ld = ladder_outline(P, st)
+        add([ld[i] for i in (0, 1, 3, 2)], P.m.deck, 0.0)
+        return out
+    if st["kind"] == "spiral":
+        q = spiral(P, st)
+        (ca, cb), R = q["post"], q["radius"]
+        add(q["land"], P.m.deck)
+        for i in range(1, q["risers"]):
+            a0 = q["start"] + q["step"] * (i - 1)
+            add([(ca, cb)] + [(ca + R * math.cos(a), cb + R * math.sin(a)) for a in (a0, a0 + q["step"])],
+                P.m.deck - i * q["rise"])
+        return out
+    top, run, across, land = _stair_frame(P, st)
+    w = st["width"] / 2
+    if land is not None:
+        add([(land[0] + across[0] * w * i + run[0] * w * k, land[1] + across[1] * w * i + run[1] * w * k)
+             for i, k in ((-1, -1), (1, -1), (1, 1), (-1, 1))], P.m.deck)
+    if st["kind"] == "quarter":
+        legs, turn, s = quarter(P, st)
+        for t, r, a, _z, treads, _run, _z1 in legs:
+            leg(t, r, a, treads)
+        add(turn, legs[1][3])
+        return out
+    leg(top, run, across, stair_steps(P.m.deck, st["width"])["treads"])
+    return out
+
+
+def _wall_top(T, wid: str, sh) -> float:
+    """How high a wall stands over its floor – with the roof of a room it closes, when that room stands in ``sh``."""
+    top = T.H[wid]
+    for r in T.rooms_at(wid):
+        if r is not sh and r.inside is not None and r.r.roof != "open":
+            fr = r.frame
+            top = max(top, max(fr.under(v) for v in [fr.vmin, fr.vmax] + list(fr.breaks)) + fr.th)
+    return top
+
+
+def _walls_in(ws, T, P: _Placed, bodies: list) -> tuple:
+    """(the room's own walls the bodies reach into, in words, "" = none; [each other wall or room they go through, in
+    words]) – ``bodies`` = [(outline, lowest, highest)] over the floor of the mezzanine's building."""
+    sh = P.sh
+    ring = {j for j, _f in sh.hedges}
+    xs, ys = [x for q, _a, _b in bodies for x, _y in q], [y for q, _a, _b in bodies for _x, y in q]
+    x0, x1, y0, y1 = min(xs) - 1.0, max(xs) + 1.0, min(ys) - 1.0, max(ys) + 1.0
+    level = T.room_level.get(sh.r.id, 0.0)
+    own, others = [], []
+    for s in T.segs:
+        if max(s.ax, s.bx) < x0 or min(s.ax, s.bx) > x1 or max(s.ay, s.by) < y0 or min(s.ay, s.by) > y1:
+            continue
+        nx, ny = -s.dy * s.h, s.dx * s.h
+        quad = [(s.ax - nx, s.ay - ny), (s.bx - nx, s.by - ny), (s.bx + nx, s.by + ny), (s.ax + nx, s.ay + ny)]
+        wid = s.wall.id
+        up = T.wall_level.get(wid, 0.0) - level
+        top = up + _wall_top(T, wid, sh)
+        if not any((s.j in ring or (lo < top - 0.01 and hi > up)) and _bodies_meet(q, quad) for q, lo, hi in bodies):
+            continue
+        if s.j in ring:
+            words = W._wall_words(ws, s.wall)
+            if words not in own:
+                own.append(words)
+            continue
+        room = next((r.r for r in T.rooms_at(wid) if r is not sh and r.inside is sh), None)
+        words = f"the room \"{W._q(room.name or room.id)}\" that stands in this one" if room is not None else \
+            W._wall_words(ws, s.wall)
+        if words not in others:
+            others.append(words)
+    return " and ".join(own[:2]), others
+
+
+def _at_doors(ws, T) -> list:
+    """``mezz_door``: a deck in the way through a door, or where the door goes as it opens."""
+    mz = [P for P in (_Placed(T, m) for m in _read(ws)) if P.sh is not None]
+    if not mz:
+        return []
+    from . import workshop_steel as ST
+    from .workshop_doors import clear_height
+    out = []
+    for o, spec, boxes in ST.doors(T):
+        for P in mz:
+            m, level = P.m, T.room_level.get(P.sh.r.id, 0.0)
+            lo, hi = level + _below(m), level + m.deck
+            hit = [(kind, z0) for kind, quad, z0, z1 in boxes
+                   if lo < z1 - 0.01 and hi > z0 + 0.02 and _bodies_meet(P.corners(), list(quad))]
+            if not hit:
+                continue
+            door = f"the {W._opening_words(ws, o)} in {W._wall_words(ws, T.walls[o.wall])}"
+            where, name = ("mezzanine", m.id), f"The mezzanine \"{W._q(m.id)}\""
+            way = next((z0 for kind, z0 in hit if kind == "way"), None)
+            if way is not None:
+                out.append(W.Problem("mezz_door", f"{name} stands across {door}: {{free}} of its {{height}} stays free "
+                                                  f"under it. Move one of them, or make the deck higher or the door "
+                                                  f"lower.", where,
+                                     {"free": (_down(lo - way), "distance"),
+                                      "height": (clear_height(spec), "distance")}, stops=False))
+            else:
+                out.append(W.Problem("mezz_door", f"{name} and {door} meet when the door opens. Move one of them, or "
+                                                  f"make the deck higher or the door lower.", where, stops=False))
+    return out
+
+
+def _through_decks(ws, T) -> list:
+    """``mezz_deck``: two decks through each other, or one so low over the other that nobody can stand between them;
+    ``stair_deck``: a stair through another mezzanine's deck, or under it without head room."""
+    mz, seen = [], set()
+    for m in _read(ws):
+        P = _Placed(T, m)
+        if P.sh is not None and m.id not in seen:        # (two of one name: said already, one is drawn)
+            seen.add(m.id)
+            mz.append((P, T.room_level.get(P.sh.r.id, 0.0)))
+    out = []
+    for i, (P, lp) in enumerate(mz):
+        for Q, lq in mz[i + 1:]:
+            if not _bodies_meet(P.corners(), Q.corners()):
+                continue
+            (low, zl), (up, zu) = sorted(((P, lp), (Q, lq)), key=lambda k: k[1] + k[0].m.deck)
+            room = zu + _below(up.m) - zl - low.m.deck
+            a, b = f"\"{W._q(low.m.id)}\"", f"\"{W._q(up.m.id)}\""
+            where = ("mezzanine", Q.m.id)
+            if room < 0.0:
+                out.append(W.Problem("mezz_deck", f"The mezzanines {a} and {b} stand in each other. Move one of them, or "
+                                                  f"put one deck well over the other.", where))
+            elif room < HEAD - 1e-6:
+                out.append(W.Problem("mezz_deck", f"The mezzanine {b} stands over the deck of {a} with only {{room}} "
+                                                  f"between them – {{head}} is needed to stand. Move one of them or "
+                                                  f"change a deck's height.", where,
+                                     {"room": (_down(room), "distance"), "head": (HEAD, "distance")}))
+    for P, lp in mz:
+        for st in P.m.stairs:
+            bodies = None
+            for Q, lq in mz:
+                if Q is P:
+                    continue
+                bodies = bodies or stair_bodies(P, st)
+                lo, hi, deck = lq + _below(Q.m) - lp, lq + Q.m.deck - lp, Q.corners()
+                over = [(z0, z) for q, z0, z in bodies if z0 < hi - 0.01 and z + STAIR_HEAD > lo + 0.01
+                        and _bodies_meet(q, deck)]
+                if not over:
+                    continue
+                stair = f"The mezzanine \"{W._q(P.m.id)}\": its stair at the {st['edge']} edge"
+                other = f"the deck of the mezzanine \"{W._q(Q.m.id)}\""
+                room = lo - max(z for _z0, z in over)
+                if room < 0.0:
+                    out.append(W.Problem("stair_deck", f"{stair} goes through {other}. Turn it, move it along the edge, "
+                                                       f"or move one of the decks.", ("mezzanine", P.m.id)))
+                else:
+                    out.append(W.Problem("stair_deck", f"{stair} runs under {other} with only {{room}} of head room – a "
+                                                       f"stair needs {{head}}. Turn it, move it along the edge, or move "
+                                                       f"one of the decks.", ("mezzanine", P.m.id),
+                                         {"room": (_down(room), "distance"), "head": (STAIR_HEAD, "distance")}))
     return out
 
 

@@ -117,6 +117,11 @@ Study 0616 sections 1 and 3; `tasks/0858/SHIP-API.md` for frames and units.
   the tour's no-go picture the boom stood 20 cm inside the A-frame's leg (`test_review_motions.py`; the tour clash test did not see it, it is
   a still). The second (51670980630, with `main` merged in: a conflict in `surroundings.py` with 0866b) is green, 29 min. Both could
   have been found here: my wide test run before the push took only the `test_lifting*` files.
+- **Sent back once** (25 Dec: conflict with 0852l and 0857e). Settled: "Platform on cylinders" comes before the A-frame in the set-ups; 0852l's
+  clearance check, which now sees the ship, takes a crane of the ship's own model by its own feet (its root is the ship's) and notices when the
+  ship's other crane moves. Git did not show two things: *Propose from the ship* used a helper 0852l had moved and stopped, and the tour's
+  no-go picture had the hook 0.7 m through the deck (found with 0852l's check). Both are fixed; the picture's own check now wants 0.5 m free.
+  A third `[full run]`: going (its result comes with the next report push).
 - **Open:**
   - The crane's own drum part stands still; the rope drawn on it turns with the hoist, not with the payout (0858d).
   - A pedestal drawn in one piece with a hull stays the ship's: the clearance check then calls the hull the nearest thing.

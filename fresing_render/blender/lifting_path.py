@@ -102,12 +102,22 @@ def _plan_key(scene, crane, load) -> tuple:
 _CHECKS: dict = {}
 
 
+def _which_clearance(scene, crane, load) -> int:
+    """The clearance in use: a new one when the path was built or the load stands on something else (task 0852l)."""
+    from . import lifting_zones
+    try:
+        return id(lifting_zones.clearance_for(scene, crane, load))
+    except Exception:  # noqa: BLE001 - its row says why
+        return 0
+
+
 def checks(scene, crane, load, clearance: bool = True, plan_key: tuple | None = None) -> P.Checks:
     """The crane's checks (its rig and charts read once per key); ``clearance`` False: without the clearance row (the
     live rows add it themselves when the pose stands still). ``plan_key``: ``_plan_key`` when the caller just made it."""
     key = (crane.name, lifting.path_of(crane), lifting._mtime(lifting.item_at(lifting.path_of(crane)).path or ""),
            lifting._key(scene, crane, load)[3:],
-           plan_key if plan_key is not None else _plan_key(scene, crane, load), clearance)
+           plan_key if plan_key is not None else _plan_key(scene, crane, load),
+           _which_clearance(scene, crane, load) if clearance else 0)
     got = _CHECKS.get((crane.name, clearance))
     if got is not None and got[0] == key:
         return got[1]
@@ -476,16 +486,12 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
     at_vals, keys, (f0, f1) = reader(scene, crane)
     from . import lifting_zones
     ck = checks(scene, crane, load)
-    try:                                    # what the load stands on at the pick and the set-down (task 0349)
-        lifting_zones.clearance_for(scene, crane, load).leave_out_touching([at_vals(f0), at_vals(f1)])
-    except Exception:  # noqa: BLE001 - the row says why it is grey
-        pass
     t0 = time.perf_counter()
     found = P.search(lambda t: ck.at(at_vals(t)), f0, f1, keys=keys, step=0.01, inner=1,
                      spacing=max(float(a.fps) / 5.0, 1.0))          # the grid at least every 0.2 s
     t_search = time.perf_counter() - t0
     out = {"key": _key_now(scene, crane, load, a), "keys": keys_print(scene, crane), "anim": a.name,
-           "crane": crane.name,
+           "crane": crane.name, "sees": SEES,
            "load": load.name if load is not None else "", "frames": [f0, f1],
            "rows": [r.to_dict() for r in P.ordered(found.worst)] + ([gnd.to_dict()] if gnd is not None else []),
            "moments": [[round(t, 3), st] for t, st in found.moments],
@@ -502,8 +508,10 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
     from ..core import units as U
     out["units"] = U.current().as_units()         # task 0536k: the rows' words are in these (the plan sheet rewrites them)
     L.path_result = json.dumps(out, default=float)
-    worst = core.worst_status(r["status"] for r in out["rows"]) if out["rows"] else core.NOT_CHECKED
-    L.message = (f"Checked along '{a.name}': worst {P.COLOUR[worst]} ({core.STATUS_WORDS[worst].lower()}), "
+    drawn = [P.Row.from_dict(r) for r in out["rows"]]
+    worst = P.worst_of(drawn)
+    words = "" if worst == core.NOT_CHECKED else f" ({core.STATUS_WORDS[worst].lower()})"
+    L.message = (f"Checked along '{a.name}': {P.headline(drawn)}{words}, "
                  f"{found.evaluations} moments worked out in {t_search * 1000:.0f} ms.")
     return out
 
@@ -539,12 +547,25 @@ def keys_print(scene, crane) -> str:
     return json.dumps(rows, default=str)
 
 
+SEES = 1                               # what the clearance looks at: 1 = the ship, the quay, halls, trees too (task 0852l)
+OLDER_WORDS = ("checked before the clearance counted the quay, the ship and her deck cargo, halls, fences and trees – "
+               "Check along the path again")
+
+
+def older(scene) -> bool:
+    """The path was checked by a version whose clearance did not look at the surroundings: once "check again"."""
+    r = result(scene)
+    return r is not None and int(r.get("sees", 0)) < SEES
+
+
 def stale(scene) -> bool:
     """The checks along the path no longer fit the path, the crane, the load or the plan – or, while the path's
     animation is the one built, its keys were changed by hand."""
     r = result(scene)
     if r is None:
         return False
+    if older(scene):
+        return True
     crane = next((c for c in lifting.plan(scene).cranes if c.name == r.get("crane")), None)
     load = next((ld for ld in lifting.plan(scene).loads if ld.name == r.get("load")), None)
     a = _anim_named(scene, r.get("anim", ""))

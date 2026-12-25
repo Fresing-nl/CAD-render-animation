@@ -600,6 +600,25 @@ def worst_of(rows) -> str:
     return lifting.worst_status(r.status for r in rows) if rows else lifting.NOT_CHECKED
 
 
+def missing(rows) -> str:
+    """What the grey checks miss (task 0852l): "not entered: ground pressure", "not checked: clearance"; "" when none
+    is grey."""
+    grey_rows = [r for r in rows if r.status == lifting.NOT_CHECKED]
+    enter = [r for r in grey_rows if "no allowable entered" in str(r.limit) or "enter the" in str(r.words).lower()]
+    pick = enter or grey_rows
+    names = dict.fromkeys("ground pressure" if r.id in ("C5", "C6") else r.title[:1].lower() + r.title[1:] for r in pick)
+    return f"not {'entered' if enter else 'checked'}: {', '.join(names)}" if pick else ""
+
+
+def headline(rows, short: bool = False) -> str:
+    """The checks in a few words: "worst: red", or what is missing where nothing is red or amber (``short``, for a
+    panel's title: "missing")."""
+    w = worst_of(rows)
+    if w != lifting.NOT_CHECKED:
+        return f"worst: {COLOUR[w]}"
+    return "missing" if short else missing(rows) or "not checked"
+
+
 @dataclass
 class Found:
     """The search's answer: per check id its worst Row (``t`` set), every moment evaluated (sorted), the count."""

@@ -143,7 +143,7 @@ def test_a_stair_into_the_wall_is_red_with_the_reason():
     ws = _ws()
     _deck(ws)
     pl = V.stair_at(ws, (5.0, 21.8), 0.4)
-    assert pl.stair["edge"] == "back" and "runs into a wall" in pl.why
+    assert pl.stair["edge"] == "back" and "runs into the wall from" in pl.why
 
 
 def test_a_stair_along_the_edge_has_its_landing_and_stays_on_the_edge():

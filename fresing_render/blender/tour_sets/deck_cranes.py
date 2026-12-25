@@ -47,9 +47,10 @@ def build_deck_cranes(b: Build):
     # the picture of the areas: the boom in the one the app proposed, seen from above
     c = next(x for x in lifting.plan(sc).cranes if x.name == p.name)
     area = next(x for x in c.areas if x.name == a.name)
-    mid = math.degrees((area.first + area.last) / 2.0) % 360.0
-    # (folded in and low: it points at the A-frame and passes under its cross beam without touching it)
-    DE.set_to(sc, c, Main_boom=30.0, Knuckle=-110.0, Extension=0.0, Slew=(mid - 90.0 + 180.0) % 360.0 - 180.0)
+    first = math.degrees(area.first)
+    to = first + 0.9 * ((math.degrees(area.last) - first) % 360.0)
+    # (just inside the area, folded in, the hook up: it stays 1.6 m clear of the A-frame and of the deck)
+    DE.set_to(sc, c, Main_boom=60.0, Knuckle=-75.0, Extension=0.0, Hoist=0.0, Slew=(to - 90.0 + 180.0) % 360.0 - 180.0)
     lifting.plan(sc).crane_index = 1
     _view(b, "Tour deck cranes areas", (14.0, 28.0, 24.0), (0.0, 2.0, 1.0))
     _shot(b, "@deck_crane_areas")
@@ -61,6 +62,17 @@ def _summary(scene):
         return DE.summary(scene)
     except ValueError as exc:
         _check(False, str(exc))
+
+
+def _check_areas(scene):
+    """The boom points into the A-frame's area, and the picture shows no crane standing in another thing."""
+    from .. import lifting, lifting_zones as LZ
+    words = _summary(scene)
+    c = lifting.active_crane(scene)
+    row = LZ.clearance_for(scene, c, None).row(lifting.values(scene, c))
+    free = -row.measure if row.measure is not None else 0.0
+    _check(free > 0.5, f"{c.name} stands in something: {row.words}")
+    return f"{words}; nothing within {free:.1f} m of its parts"
 
 
 def _check_deck_cranes(scene):
@@ -97,7 +109,7 @@ stop("deck_crane_areas", MOTION, "deck_cranes", "A crane's no-go areas",
      "line is red – it points into the no-go area of the A-frame. Open Slew and no-go areas: the A-frame's area came "
      "from Propose from the ship, the life raft's was typed. Tick Clearance & zones > On the ground: the free part of the "
      "slew is drawn round the crane's foot, the no-go areas red, 0° to the stern. Turn the slew: the red goes away.",
-     where="8 Lifting plan > Equipment > Slew and no-go areas", since="next", check=_summary, setup=None, models=ALL,
+     where="8 Lifting plan > Equipment > Slew and no-go areas", since="next", check=_check_areas, setup=None, models=ALL,
      order=816)
 
 

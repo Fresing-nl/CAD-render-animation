@@ -66,6 +66,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
+| gangway, walk to work, motion compensation, motion compensated, stewart platform, tilting table, six cylinders, three cylinders | #platforms |
+| compensated, heave compensation, stays level, stays still on a ship | #platform-still |
 | linkage, scissor, four bar, lever | #mechanisms |
 | closed loop, closed chain, swashplate, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
 | bellows, telescopic cover, chip cover | #way-covers |
@@ -129,6 +131,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
 | add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall, crane in the way of a door | #maker-cranes |
 | crane background, workshop background, fabrication shop, welding shop, welding bays, welding curtains, steel rack, gas bottles, machine in a workshop | #bg-workshop-crane |
+| random workshop, random hall, workshop generator, generated hall, another workshop, workshop number, seed | #workshop-generate |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |
 | step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
@@ -160,6 +163,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
 | seabed, sea floor, sea bottom, stones, boulders, gravel, mud, rock, seaweed, shells, scour | #ocean-floor |
+| beam, HEB, IPE, bolt, screw, nut, flange, bearing, sprocket, pulley, standard part, content center, toolbox, profile, H-beam, coupling, electric motor, gearbox | #parts-library |
+| make it longer, other size, resize a part, wrong size | #parts-size |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |
@@ -198,3 +203,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
+| add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |

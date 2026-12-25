@@ -445,6 +445,38 @@ def test_a_vehicle_on_its_wheels_drives_as_its_joints_stand():
         C.from_rig({"axles": [{"sides": {}}]}, drive_models.make("car"))
 
 
+def _side(x, y, r=0.33):
+    return {"wheel": {"parts": ["w"], "at": [x, y, r], "r": r, "w": 0.2}}
+
+
+def test_a_vehicle_with_one_wheel_missing_drives_on_the_wheels_it_has():
+    """0865a finding 11: the wheel was named "2M", put in the middle, and w.of("2L") failed."""
+    rig = {"axles": [{"steered": True, "sides": {"L": _side(0.0, 0.6), "R": _side(0.0, -0.6)}},
+                     {"sides": {"L": _side(-2.5, 0.6)}}]}
+    for side, y in (("L", 0.6), ("R", -0.6)):
+        rig["axles"][1]["sides"] = {side: _side(-2.5, y)}
+        m = C.from_rig(rig, drive_models.make("car"))
+        assert [(n, q) for n, _a, q in m.chassis.stations()][2] == (f"2{side}", y)
+        w = C.wheels(m, circle(m, 0.1))
+        assert w.names == ["1L", "1R", f"2{side}"]
+        roll = w.of(f"2{side}")[1][-1] * 0.33                               # metres: inside the bend less than outside
+        mid = circle(m, 0.1)
+        assert roll == pytest.approx(float(np.sum(mid.u[1:] * np.diff(mid.t))) * (1 - 0.1 * y), rel=0.01)
+
+
+def test_the_fifth_wheel_of_a_vehicle_from_a_rig_fits_its_wheelbase():
+    """0865a, suspicion: the preset's place from the front axle was kept for any wheelbase."""
+    like = drive_models.make("truck", "Tractor unit")
+    for base in (3.0, 3.7, 5.0):
+        rig = {"axles": [{"steered": True, "sides": {"L": _side(0.0, 1.0), "R": _side(0.0, -1.0)}},
+                         {"sides": {"L": _side(-base, 0.9), "R": _side(-base, -0.9)}}]}
+        assert C.from_rig(rig, like).hitch(True)[0] == pytest.approx(0.6)       # ahead of the rear axle, as the preset's
+        rig["coupling"] = {"kind": "FIFTH_WHEEL", "at": [-2.2, 0.0, 1.1]}
+        assert C.from_rig(rig, like).spec.fifth == pytest.approx(-2.2)
+    assert C.from_rig(rig | {"coupling": {"kind": "TOW_BALL", "at": [-9.0, 0.0, 0.5]}},
+                      drive_models.make("car")).spec.fifth is None
+
+
 def test_wrong_axles_are_refused_in_a_sentence():
     for bad in (lambda: C.Chassis(()), lambda: C.Chassis((C.Axle(0.0, -1.0),)), lambda: C.Chassis((C.Axle(math.nan, 1.0),)),
                 lambda: C.Chassis((C.Axle(0.0, 1.5, 1.6),)), lambda: C.Chassis((C.Axle(0.0, 1.5, 0.5, r=0.0),))):

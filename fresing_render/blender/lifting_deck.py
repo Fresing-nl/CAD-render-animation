@@ -30,6 +30,10 @@ from . import build, joints, lifting, logic
 OWNER = "lifting:payout"          # who writes the payout joint's table
 OWN = "OWN"                       # the scene's one vessel, when no list of vessels is kept
 GROUND = "GROUND"
+ENV_TAG = "fr_env"                # surroundings.TAG
+# what of the surroundings is never something a boom runs into
+GROUND_ROLES = {"floor", "sea", "seabed", "stones", "soil", "floor_ways", "spray", "hull_foam", "sea_cut", "photo_dome",
+                "photo_ground", "root", "lights", "sky"}
 
 _ON: dict = {}                    # crane name -> (key, On)
 
@@ -465,8 +469,8 @@ def propose(scene, crane) -> dict:
         groups = _name_groups(scene, build.model_roots(scene))
         lo, hi = foot[:2] - reach, foot[:2] + reach
         for ob in scene.objects:
-            if ob.type != "MESH" or ob.name in skip or not LZ._visible(ob) or LZ._helper(ob) or \
-                    ob.get(LZ.ENV_TAG) in LZ.GROUND_ROLES or ob.get(LZ.RIGGING_TAG) is not None or not len(ob.data.polygons):
+            if ob.type != "MESH" or ob.name in skip or not LZ._visible(ob) or _drawn(ob) or \
+                    ob.get(ENV_TAG) in GROUND_ROLES or ob.get(LZ.RIGGING_TAG) is not None or not len(ob.data.polygons):
                 continue
             if who and VS._above(ob, who) != o.key and o.key != GROUND:
                 continue
@@ -508,8 +512,13 @@ def _zero_yaw(crane, rig) -> float:
     return math.atan2(d[1], d[0])
 
 
+def _drawn(ob) -> bool:
+    """What the app makes for itself (a rope on a drum, cable shapes, terrain, roads): no thing on deck to keep clear of."""
+    return (ob.name.startswith("FR ") and ob.get(ENV_TAG) is None and ob.get(build.PROP_KIND) != "part"
+            and ob.get("fr_prop") is None)
+
+
 def _env_name(ob) -> str:
-    from .lifting_zones import ENV_TAG
     if ob.get(ENV_TAG) is not None:
         return "The ship" if "deck" in ob.name.lower() else ob.name.replace("FR ", "", 1)
     return str(ob.get(build.PROP_NAME, ob.name))

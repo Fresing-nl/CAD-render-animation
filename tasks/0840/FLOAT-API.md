@@ -51,8 +51,14 @@ stops there, but what leans on a sharp step rattles – give the floor slopes, n
 walls are 0840c's.
 
 `more`: other waves – a passing ship's (0840c) –, each `fn(x, y, t) -> (height, vx, vy, k)`: at the surface the height
-(m) and the water's level speed (m/s), and `k` (rad/m, 2π / its length): how fast it fades with depth. For one plain
+(m) and the water's level speed (m/s, **without** the current), and `k` (rad/m, 2π / its length): how fast it fades with depth. For one plain
 wave `a·sin(k·s − ω·t)`: speed `a·ω·sin(…)` along s, ω² = 9.81·k. It is asked 7 times per cell and step: keep it quick.
+
+**In a current** (task 0866f): `x, y, t` are places in the scene, not in the water. A ship's waves ride on the water, so seen
+from the scene that plain wave is `a·sin(k·s − (ω + k·c)·t)`, c = the current along s; the speed stays `a·ω·sin(…)` with
+the ω in the water. `core/wake`'s passages do this by themselves (`shift_at`). The core follows the change going along
+with the current, averages the wave over a cell by its `k` and bends it by its `k`, as it does with the sea's own: the
+same wave given either way moves a box the same. So `k` counts for more than the depth: give the wave's own.
 
 ## For hits and cranes
 

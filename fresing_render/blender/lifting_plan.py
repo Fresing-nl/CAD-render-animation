@@ -288,8 +288,11 @@ def _obstacles(clr, flat: bool = False) -> list:
     again). ``flat``: only what the outline from above needs (``_flat``) – the 3D view; the drawings' side views need
     the 3-D support."""
     ob = getattr(clr, "obstacles", None)
+    pieces = getattr(clr, "pieces", None)
     out = []
-    for name, v, _t in getattr(ob, "parts", []) or []:
+    for i, (name, v, _t) in enumerate(getattr(ob, "parts", []) or []):
+        if pieces is not None and not _outlined(pieces[i]):
+            continue
         v = np.ascontiguousarray(v, dtype=float).reshape(-1, 3)
         key = (name, v.shape, hash(v.tobytes()), flat)
         got = _OBST.get(key)
@@ -299,6 +302,20 @@ def _obstacles(clr, flat: bool = False) -> list:
             got = _OBST[key] = _flat(v) if flat else support(v)
         out.append(LD.Group(name, "obstacle", got))
     return out
+
+
+def _outlined(p) -> bool:
+    """A piece round the lift that the plan view draws as an outline (task 0852l): not the ground (its edge is drawn, not
+    a block over everything), the ship's hull once."""
+    return p.family != "ground" and not (p.own and p.family == "ship" and p.level is None)
+
+
+def _surround(clr) -> list:
+    """[LD.Cut]: the ground, the ship, what carries the load and the app's surroundings – the plan view shows the
+    quay's edge of them, the side view where the boom's plane cuts them."""
+    return [LD.Cut(p.name, p.tris, "ground" if p.family == "ground" else "carrier" if p.level is not None else "")
+            for p in getattr(clr, "pieces", None) or []
+            if p.own or p.level is not None or p.source.startswith("FR ")]
 
 
 def _obstacle_names(scene, crane, load) -> list:
@@ -355,6 +372,7 @@ def moments(scene, crane) -> tuple:
     if r is None or LP.stale(scene) or a is None or scene.fresing.anim_baked != a.name:
         vals = lifting.values(scene, crane)
         why = ("the path is not checked" if r is None else
+               LP.OLDER_WORDS if LP.older(scene) else
                "the path's checks are out of date – Check along the path again" if LP.stale(scene)
                else "the path's animation is not the one built")
         return [("The pose shown", None)], (lambda _f, v=vals: v), f"The pose shown ({why})."
@@ -397,6 +415,7 @@ def steps(scene, crane=None, load=None) -> tuple:
     except Exception:  # noqa: BLE001 - no clearance: no obstacles drawn
         clr = None
     obstacles = _obstacles(clr) if clr is not None else []
+    surround = _surround(clr) if clr is not None else []
     path = None
     r = LP.result(scene)
     if r is not None and mom[0][1] is not None:
@@ -414,7 +433,7 @@ def steps(scene, crane=None, load=None) -> tuple:
         sheave = lifting.to_world(crane, rig.point(rig.role["hoist"], vals)) if rig.role.get("hoist") else None
         st = LD.Step(title=title, frame=frame, slew=tuple(d["slew"]), ground=float(d["z"]) - LZ.LIFT_GAP,
                      hook=tuple(map(float, hook)), sheave=None if sheave is None else tuple(map(float, sheave)),
-                     groups=parts.groups(vals), obstacles=obstacles,
+                     groups=parts.groups(vals), obstacles=obstacles, surround=surround,
                      nearest=_nearest(clr, vals) if clr is not None else None, required=_required(clr, vals, L),
                      searched=float(clr.need) if clr is not None else None,
                      kind="pose" if frame is None else ("pick" if i == 0 else "step"),
@@ -633,13 +652,14 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              ("Checked", (f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} "
                           f"({r['evaluations']} moments)") if fresh else "the pose shown"),
              ("Clearance needed", LZ.needed_line(scene, u)),
+             ("Not checked for clearance", LZ.unseen_line(scene, crane, load)),
              ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
              ("Allowable ground pressure", LD.pressure_text(L.allowable_kpa, u) if L.allowable_kpa > 0 else "not entered"),
              ("Mat", (f"{LD.length_text(L.mat_size[0], u)} x {LD.length_text(L.mat_size[1], u)}"
                       if min(L.mat_size) > 0 else "none (the pad)"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this plan is a planning aid.",
              f"Clearance needed: {LZ.needed_words(scene, crane, load)}. A clearance is measured from points 5 cm apart on the "
-             "moving parts to the obstacles' faces: the true gap, or up to about 3 cm more.",
+             "moving parts to the obstacles' faces: the true gap, or up to about 3 cm more. " + LZ.RULE,
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
              "The views: outlines of the parts as seen from above and from the side, one per joint; measured from the "

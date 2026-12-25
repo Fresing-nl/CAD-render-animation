@@ -214,6 +214,31 @@ def test_cranes_of_the_vessels_own_model(workboat):
     assert sc.fresing.poses.find("Over the stern") >= 0
 
 
+def test_the_clearance_of_a_crane_in_the_ships_model(workboat):
+    """With task 0852l's check, which sees the ship: such a crane's root is the ship's – it stands where its own feet end (not
+    where the ship's model begins), and the ship's other crane moving is a change of what stands round it."""
+    from fresing_render.blender import lifting_zones as LZ
+    _DE, _j, lifting, _L, _S = _m()
+    sc = reopen(workboat)
+    a, p = crane(sc, 0), crane(sc, 1)
+    for c in (a, p):
+        moving = LZ.moving_objects(sc, c, None)
+        base, lo, hi = LZ._foot(sc, c, moving)
+        feet = [r.obj for r in c.foot if r.obj is not None and r.obj.type == "MESH"]
+        low = min(float((o.matrix_world @ LZ.Vector(v)).z) for o in feet for v in o.bound_box)
+        assert base == pytest.approx(low, abs=1e-4)
+        ship = np.array([o.matrix_world @ LZ.Vector(v) for o in bpy.data.objects if str(o.get("fr_name")) == "HULL"
+                         for v in o.bound_box])
+        assert hi[0] - lo[0] < 0.7 * np.ptp(ship[:, 0]), "the whole ship is taken for its feet"
+        assert LZ.clearance_for(sc, c, None).row(lifting.values(sc, c)).status != "not_checked"
+    before = LZ.fingerprint(sc, a, None)
+    set_joint(sc, p, "Slew", 25.0)
+    after = LZ.fingerprint(sc, a, None)
+    assert after != before                                                 # (the other crane slewed)
+    set_joint(sc, a, "Tilt", 12.0)
+    assert LZ.fingerprint(sc, a, None) == after                            # (its own pose is no change of what stands round it)
+
+
 def test_a_model_update_keeps_the_ships_cranes(workboat):
     from fresing_render.blender import build, reimport
     _DE, joints, lifting, LDK, _S = _m()
