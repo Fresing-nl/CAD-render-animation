@@ -33,7 +33,7 @@ task 0807e · claude/optimistic-pasteur-sgz4aj · c5b7913e349bee72639551b1776cb4
 
 ## On the train
 
-next train: at most 3 tasks (a red train named no task)
+next train: at most 1 task (a red train named no task)
 
 ## Left the train
 
