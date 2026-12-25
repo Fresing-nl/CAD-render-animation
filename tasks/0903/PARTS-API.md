@@ -68,7 +68,7 @@ SEAM = Seam(back=-.62, roof=3.66, front=1.56, width=2.5, frame=1.02, mounts={"ro
 SLOTS = (
     Slot("bumper", (1.55, 0, .80), ((-1.25, -.30), (1.25, -.30), (1.25, .30), (-1.25, .30)), drawn=("BUMPER", "NUMBER PLATE@front"), on="frame", room=(.35, .20), tags=("truck",)),
     Slot("headlamps", (1.55, .90, .90), ((-.26, -.08), (.26, -.08), (.26, .08), (-.26, .08)), drawn=("HEAD LAMP",), pair=True, on="frame", inside="bumper", form="note_slot", tags=("truck",)),
-    Slot("mirrors", (1.10, 1.26, 2.35), ((-.05, -.40), (.45, -.40), (.45, .40), (-.05, .40)), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.45, .30), tags=("truck",)),
+    Slot("mirrors", (1.10, 1.26, 2.35), ((-.05, -.40), (.45, -.40), (.45, .40), (-.05, .40)), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .40), tags=("truck",)),
 )
 MODULE = Cab("note_cab", "Cab of the note", make, asks=("doors",), seam=lambda v: SEAM, slots=SLOTS, hinges={"door_fl": Door((1.06, 1.24, 0), "z", -62)}, close=False)
 ```
