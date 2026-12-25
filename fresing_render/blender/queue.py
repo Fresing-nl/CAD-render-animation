@@ -2964,6 +2964,7 @@ def fingerprint(scene, setup: dict) -> str:
 
 
 def _scene_settings(s):
+    from ..core import surroundings as S
     from . import states
     for key in states.WORLD_KEYS + ("camera_blur",):
         if key == "weather":                     # task 0109: the Weather & time panel
@@ -2972,6 +2973,8 @@ def _scene_settings(s):
             yield key, tuple((w, states._plain(getattr(s.vessel_work, w))) for w in states.VESSEL_WORK_KEYS)
         elif hasattr(s, key):
             yield key, states._plain(getattr(s, key))
+    if s.background in S.SEA_KINDS:              # task 0866d: the ocean type, the floor, the cut-away
+        yield "sea", json.dumps(states.sea_data(s), sort_keys=True)
     if s.env_look == "REAL":                     # task 0638 (a plain one adds nothing: older jobs keep their stamp)
         yield "env_look", s.env_look
         if s.background == "QUAY":               # task 0815

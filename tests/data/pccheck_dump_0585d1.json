@@ -3374,6 +3374,22 @@
    "code": "6a1b09b588ff756a"
   },
   {
+   "id": "scene.saved_sea",
+   "title": "A saved scene keeps the sea",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A shallow Tropical sea and a deep North Sea saved as two scenes: Use brings each back whole, with its ocean floor and cut-away",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_saved_sea",
+   "code": "f8ded8de6677c74c"
+  },
+  {
    "id": "scene.blur",
    "title": "Background blur + sharp spot",
    "since": "0.2.17",
@@ -7783,6 +7799,7 @@
   "scene_render_view",
   "scene_render_view_window",
   "scene_sales",
+  "scene_saved_sea",
   "scene_sea",
   "scene_sea_detail",
   "scene_sea_floats",
@@ -8081,6 +8098,7 @@
    "scene.shots",
    "scene.shots_film",
    "scene.format_fit",
+   "scene.saved_sea",
    "scene.blur",
    "scene.turntable",
    "camera.path",
@@ -8649,6 +8667,7 @@
     "scene.shots",
     "scene.shots_film",
     "scene.format_fit",
+    "scene.saved_sea",
     "scene.blur",
     "scene.turntable",
     "camera.path",
@@ -9356,6 +9375,7 @@
    "scene.shots",
    "scene.shots_film",
    "scene.format_fit",
+   "scene.saved_sea",
    "scene.blur",
    "scene.turntable",
    "camera.path",

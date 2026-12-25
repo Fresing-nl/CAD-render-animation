@@ -1609,6 +1609,33 @@ def scene_format_fit(ctx):
     return f"9:16 holds the crane ({reach:.0%} of the picture); Use says: {words}"
 
 
+@line("scene.saved_sea", "A saved scene keeps the sea", "next",
+      what="A shallow Tropical sea and a deep North Sea saved as two scenes: Use brings each back whole, with its ocean "
+           "floor and cut-away", order=1535)
+def scene_saved_sea(ctx):
+    from ...blender import states, world
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    seas = {"Shallow": ("TROPICAL", 12.0, True, "ROCK", 7), "Deep": ("NORTH_SEA", 40.0, False, "MUD", 1)}
+    kept = {}
+    for name, (kind, depth, cut, floor, shuffle) in seas.items():
+        s.live_update = False
+        s.background, s.sea.type = "SEA", kind
+        s.sea_depth, s.sea_cutaway, s.sea_floor = depth, cut, True
+        s.sea_floor_kind, s.sea_floor_shuffle = floor, shuffle
+        s.live_update = True
+        world.apply(scene, s)
+        states.save_shot(scene, name)
+        kept[name] = states.sea_data(s)
+    for name in seas:
+        told = states.apply_shot(scene, name)
+        now = states.sea_data(s)
+        off = [k for k in kept[name] if now[k] != kept[name][k]]
+        _check(not off, f"'{name}' did not bring back: {', '.join(off)}")
+        _check(not any("sea" in w for w in told), f"'{name}' says: {told}")
+    return "ocean type, depth, cut-away and ocean floor came back in both scenes"
+
+
 @line("scene.blur", "Background blur + sharp spot", "0.2.17", what="Blur on, a sharp spot on the trolley", order=1540)
 def scene_blur(ctx):
     from ...blender import cameras

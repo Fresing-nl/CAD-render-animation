@@ -943,7 +943,7 @@ shape as part type "Seals & O-rings".
   colours; **Use** switches to the new scheme, and Every paint scheme renders a picture or video in it (it is ticked
   there already). The colours on screen are the commonly published screen values of the RAL colours; compare with a
   real RAL fan for an exact match.
-- A **template** keeps the rule set, paint schemes, background and image settings, and the logos and
+- A **template** keeps the rule set, paint schemes, background (with the sea and its ocean floor) and image settings, and the logos and
   stickers on parts ([Logos & stickers](#decals)), for the next project. **Save** writes a template file, **Load** reads one, **Library** picks one from your
   Templates folders.
 - The folders the app reads from – 360° photos, templates, rule sets, logos, stickers and more – are set in
