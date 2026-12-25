@@ -231,8 +231,7 @@ def time_line(scene, a) -> tuple[str, str]:
             and j.status in ("RUNNING", "WAITING")]
     run = next((j for j in jobs if j.status == "RUNNING"), None)
     if run is not None and queue.is_running(scene):
-        return f"Rendering now: {queue.state_words(scene, run)}" + (" left" if " · " in queue.state_words(
-            scene, run) else "") + said, "RENDER_ANIMATION"
+        return f"Rendering now: {queue.left_words(scene, run)}" + said, "RENDER_ANIMATION"
     wait = next((j for j in jobs if j.status == "WAITING"), None)
     if wait is not None:
         return f"Waiting in {place} ({queue.state_words(scene, wait)}){said}", "TIME"
@@ -288,7 +287,7 @@ def draw_time_test(box, context, a, expect=None) -> None:
         return
     if test.status in ("WAITING", "RUNNING"):
         if test.status == "RUNNING":
-            words = E.test_progress(test.progress, queue.time_left(test))
+            words = E.test_progress(test.progress, queue.time_left(test), test.message)
             wrap(box, context, "Time test: " + words, icon="SORTTIME", inset=12)
             box.operator("fresing.queue_stop", text="Stop the Time test (Esc)", icon="CANCEL").now = True
         else:
