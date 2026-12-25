@@ -13,14 +13,14 @@ def deflectors(v):
     b, x1, h = Bench(v), -min(.45, v.gap * .4 if v.gap else .3), v.cab_roof - v.frame_z - .35
     o = rounded([(-.02, .05), (x1 + .10, .05), (x1, h), (-.02, h)], [.01, .06, .08, .01], 5 if v.near else 1)
     y = v.cab_width / 2 - .02
-    b.pair([plate("SIDE FAIRING", "body", o, SIDE, y - .028, y, .010), rbox("FAIRING STAY", "chassis", (-x1, .03, .05), (x1 / 2, y - .05, h / 2), .008, 1)])
+    b.pair([plate("SIDE FAIRING", "body", o, SIDE, y - .028, y, .010), rbox("FAIRING STAY", "chassis", (min(.10, -x1), .04, .05), (max(-.05, x1 / 2), y - .04, h / 2), .008, 1)])
     b.boxes = [((-x1, .04, h), (x1 / 2, s * y, h / 2)) for s in (1, -1)]
     return b.done()
 
 
 def stack(v):
     b, top = Bench(v), v.cab_roof - v.frame_z
-    b.rail("EXHAUST", "steel", [(-.16, -.86, -.2), (-.16, -.86, top - .10), (-.18, -.86, top - .02), (-.26, -.86, top)], .06, 14)
+    b.rail("EXHAUST", "steel", [(-.16, -.86, .03), (-.16, -.86, top - .16), (-.18, -.86, top - .08), (-.26, -.86, top - .06)], .06, 14)
     b.rail("EXHAUST SHIELD", "chrome", [(-.16, -.86, .10), (-.16, -.86, top - .30)], .105, 20)
     b.block("SILENCER", "steel", (.28, .30, .7), (-.17, -.86, .45), .05)
     return b.done()
