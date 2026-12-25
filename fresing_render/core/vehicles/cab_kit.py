@@ -1081,10 +1081,10 @@ SHEET = ("CAB", "PANEL", "BUMPER", "ROOF", "DOOR", "PANE", "WINDOW", "GLASS", "W
 # traffic: how far (metres) a shape may be off, and the most triangles of all; what is left out, by the start of its name
 OFF = {"light": (.008, LIGHT), "distant": (.022, DISTANT)}
 UNSEEN = ("CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "CAB SPRING", "LOOM", "DAMPER", "COOLER", "ENGINE", "FOG LAMP GLASS", "FLAP CATCH", "FAIRING ST",
-          "FAIRING SEAL", "MIRROR RIM", "STEP GRIP", "STEP LIGHT", "VISOR FOOT", "NUMBER PLATE EDGE", "TOW PIN", "SKID BOLT", "WIPER BLADE", "WIPER FOOT", "BELT STRIP",
+          "MIRROR RIM", "STEP GRIP", "STEP LIGHT", "VISOR FOOT", "NUMBER PLATE EDGE", "TOW PIN", "SKID BOLT", "WIPER BLADE", "WIPER FOOT", "BELT STRIP",
           "HEAD LAMP FIN", "HEAD LAMP RING", "HEAD LAMP MASK", "HEAD LAMP REFLECTOR", "HEAD LAMP SOURCE", "GRILLE SLAT", "INTAKE RIB", "INTAKE TRIM", "BOLT", "DOOR SEAL", "JOINT BACK", "TUNNEL",
           "HANDLE POCKET", "SIDE MARKER", "CAB BACK FIELD", "DOOR HANDLE FOOT")
-FAR_UNSEEN = UNSEEN + ("BADGE", "PLATE RECESS", "FOG LAMP BLADE", "HATCH SEAL", "MIRROR FRAME", "GRILLE BAR", "LOUVRE", "SIDE LOUVRE", "FOG LAMP", "TOW", "WIPER", "DOOR HANDLE", "ROOF LAMP", "ROOF GUTTER", "INTAKE SLAT", "GRILLE EDGE",
+FAR_UNSEEN = UNSEEN + ("FAIRING SEAL", "BADGE", "PLATE RECESS", "FOG LAMP BLADE", "HATCH SEAL", "MIRROR FRAME", "GRILLE BAR", "LOUVRE", "SIDE LOUVRE", "FOG LAMP", "TOW", "WIPER", "DOOR HANDLE", "ROOF LAMP", "ROOF GUTTER", "INTAKE SLAT", "GRILLE EDGE",
                        "MIRROR GLASS", "MIRROR FOOT", "SEAT", "ANTENNA", "LOW STEP STRAP", "STEP WELL", "NAME BOARD", "GRILLE FRAME", "INTAKE FRAME", "INNER SHELL", "COWL LIP", "VANE CHANNEL", "FAIRING EDGE", "WHEEL HOUSE", "ROOF HATCH FRAME", "HEAD LAMP LENS",
                        "PILLAR", "DASHBOARD", "INSTRUMENTS", "STEERING", "BUNK", "FLOOR", "CURTAIN", "PILLOW", "ROOF SHELF", "GRILLE SLIT", "GRILLE MESH", "INTAKE MESH", "HEAD LAMP COVER", "FRONT WALL",
                        "NUMBER PLATE HOLDER", "SIDE MARKER")
@@ -1106,7 +1106,7 @@ def _one(P, eps=1e-4):
 def far_off(parts, level, tag):
     """The cab for traffic -> ([(part, tag), …], how far off it may be). Small things left out, every shape with as few triangles as keep it within ``OFF`` of itself. The
     panels of one sheet go together, so that no joint opens, and keep the shine of the true surface. From 70 metres on a sheet has one line per colour only."""
-    from .coarse import ladder, pick
+    from .coarse import ladder, pick, shaded
     off, limit = OFF[level]
     away = level == "distant"
     lamp_unseen, plain_unseen = (*LAMPS_UNSEEN, *SMALL), (*FAR_UNSEEN, *SMALL) if away else (*UNSEEN, *SMALL)
@@ -1153,7 +1153,7 @@ def far_off(parts, level, tag):
             if p.uv is not None:                                                      # a picture on it: as it is
                 q = p
             elif sheet:
-                q = Part(p.name, p.mat, P[own], f, N[used[own]], p.node)
+                q = Part(p.name, p.mat, P[own], f, shaded(V, N, W[which == i], P[own], f, N[used[own]]), p.node)
             else:
                 q = part(p.name, p.mat, P[own], f, 40, p.node)
             q.lamp, q.zone = p.lamp, p.zone
@@ -1167,6 +1167,13 @@ def fewer(parts, limit, level, tag):
     from .kit import thinned, triangles
     parts = [p for p in parts if not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith(" RUBBER") or p.lamp]
     tags = [tag[id(p)] for p in parts]
+    for i, p in enumerate(parts):                                                    # the big soft things behind the panes: by how far they may be off (a share of so few triangles leaves a splinter)
+        if level == "near" and p.name in ("SEAT", "SEAT BASE", "DASHBOARD", "BUNK"):
+            from .coarse import coarser
+            used, T, _l = coarser(p.V, _one(p.V)[p.T], .012)
+            q = part(p.name, p.mat, p.V[used], T, 60, p.node)
+            q.lamp, q.zone, q.even = p.lamp, p.zone, True
+            parts[i] = q
     sheet = [any(w in p.name for w in SHEET) and not p.name.startswith(UNDER) for p in parts]
     n = triangles(parts)
     if n <= limit:
@@ -1179,7 +1186,7 @@ def fewer(parts, limit, level, tag):
     fs = min(1.0, max(.45 if level == "near" else .3, .60 * limit / max(a, 1)))
     fo = max(.10, (limit - fs * a) / max(b - .6 * under, 1))
     for _ in range(6):
-        part_of = [1.0 if z else fs if q else max(.4 * fo, .5) if p.name in ("INNER SHELL", "JOINT BACK") else .4 * fo if p.name.startswith(UNDER) else max(fo, .20) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
+        part_of = [1.0 if z else fs if q else .4 * fo if p.name.startswith(UNDER) else max(fo, .20) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
         out = [thinned(p, k) if len(p.T) > 14 and k < .98 else p for p, k in zip(parts, part_of)]
         n = triangles(out) - n0
         if n <= limit:
@@ -1445,8 +1452,18 @@ class Cab:
         out_ = M                                                                    # the outside of it, black: what shows in the joints
         V, T = C.surface(out_)
         N = S.normals(V)
+        few = near and not self.close                                               # both by how far they may be off, never by a share: thinned, one came through the other
+
+        def lined(name, mat, V, T, N, off):
+            if few:
+                from .coarse import coarser
+                used, T, _l = coarser(V, T, .005)
+                V, N = V[used], N[used]
+            p = Part(name, mat, V - N * off, T, N)
+            p.even = few
+            return p
         if near:
-            out.append(Part("JOINT BACK", "dark", V - N * .024, T, N))
+            out.append(lined("JOINT BACK", "dark", V, T, N, .024))
         M = M - s.f(np.array([(-1.5, .1), (1.5, .1), (1.5, (low or sill) - .30), (-1.5, (low or sill) - .30)]), .42)()
         if self.door_line is not None and self.swing:
             M, more = linings(C, M, {"door_fl": cutter(self.door_line, SIDE, .55, 1.6), "door_fr": cutter(self.door_line, SIDE, -1.6, -.55)}, .055)
@@ -1458,7 +1475,9 @@ class Cab:
             V, T = C.surface(q)
             if len(T):
                 N = S.normals(V)
-                out.append(Part("INNER SHELL", mat if near else "dark", V - N * (.040 if near else .075), T[:, ::-1], -N))
+                p = lined("INNER SHELL", mat if near else "dark", V, T, N, .040 if near else .075)
+                p.T, p.N = p.T[:, ::-1], -p.N
+                out.append(p)
         if not near:                                                                # traffic: a dark room behind the panes, nothing in it
             self.steer = ((wheel, seats[1], sill + up + .05), (-.58, 0, .81))
             return

@@ -217,6 +217,50 @@ def ladder(V, W, label, fine, top, sheet=False, box=False):
     return out
 
 
+def shaded(V, N, W, P, F, first, hold=.02):
+    """The normals of the coarse points with which the coarse shape shines most like the full one -> (len(P), 3): fitted over all of it (least squares), because a
+    point that keeps its own normal smears the crease it happens to stand on over every long face that ends there. ``first`` = the normals it starts from and is
+    held to a little, ``W`` = the full shape's triangles."""
+    from mathutils.bvhtree import BVHTree
+    a, b, c = (V[W[:, k]] for k in range(3))
+    ar = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+    Q = np.concatenate([(a + b + c) / 3, (4 * a + b + c) / 6, (a + 4 * b + c) / 6, (a + b + 4 * c) / 6])
+    M = np.concatenate([N[W].mean(1), (4 * N[W[:, 0]] + N[W[:, 1]] + N[W[:, 2]]) / 6, (N[W[:, 0]] + 4 * N[W[:, 1]] + N[W[:, 2]]) / 6, (N[W[:, 0]] + N[W[:, 1]] + 4 * N[W[:, 2]]) / 6])
+    w = np.tile(ar / 4, 4)
+    near = BVHTree.FromPolygons(P.tolist(), F.tolist()).find_nearest
+    got = [near(q) for q in Q.tolist()]
+    t, at = np.array([g[2] for g in got]), np.array([g[0] for g in got])
+    x, y, z = (P[F[t, k]] for k in range(3))
+    full = np.maximum(np.linalg.norm(np.cross(y - x, z - x), axis=1), 1e-15)
+    B = np.stack([np.linalg.norm(np.cross(p - at, q - at), axis=1) / full for p, q in ((y, z), (z, x), (x, y))], 1)
+    n = len(P)
+    A, R = np.zeros((n, n)), np.zeros((n, 3))
+    for i in range(3):
+        for j in range(3):
+            np.add.at(A, (F[t, i], F[t, j]), w * B[:, i] * B[:, j])
+        np.add.at(R, F[t, i], (w * B[:, i])[:, None] * M)
+    keep = hold * np.maximum(np.diag(A), 1e-9)
+    A[np.diag_indices(n)] += keep
+    out = np.linalg.solve(A, R + keep[:, None] * first)
+    size = np.linalg.norm(out, axis=1, keepdims=True)
+    out = np.where(size > .2, out / np.maximum(size, 1e-9), first)
+    if n < 5:
+        return out
+    # An even field: normals that change in proportion to the place shine the same whatever triangles lie under them (a flat, a barrel and a ball are all like that),
+    # any other does not: in a panel that is nearly flat one degree moves the horizon by a hand. So what is not a real crease goes back to it.
+    mid = np.average(Q, axis=0, weights=w)
+    X, u = np.concatenate([Q - mid, np.ones((len(Q), 1))], 1), w.copy()
+    for _ in range(6):
+        C = np.linalg.solve((X * u[:, None]).T @ X + 1e-7 * np.eye(4) * w.sum(), (X * u[:, None]).T @ M)
+        u = w / (1 + (np.linalg.norm(X @ C - M, axis=1) / .06) ** 2)
+    even = np.concatenate([P - mid, np.ones((n, 1))], 1) @ C
+    size = np.linalg.norm(even, axis=1, keepdims=True)
+    even = np.where(size > .5, even / np.maximum(size, 1e-9), out)
+    k = np.clip((np.linalg.norm(out - even, axis=1, keepdims=True) - .34) / .26, 0, 1)         # 20 to 35 degrees
+    out = even + (out - even) * k * k * (3 - 2 * k)
+    return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+
+
 def pick(steps, far):
     """The version with the fewest triangles that is no more than ``far`` off; when there is none, the best of the coarse ones."""
     coarse = steps[1:] or steps
