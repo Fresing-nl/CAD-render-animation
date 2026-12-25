@@ -106,6 +106,7 @@ MODULE = Van("large", "Large van", make, seam=seam, often=3, colour="RAL 5010", 
 | `roof` | `on_roof` | the roof's `mount`: `front`, `middle` or `rear` | the van's middle | the roof | `area(v)` = ((across from, to, along from, to), …), `high(v)` |
 | `rear` | `at_rear` | the van's end | the middle | **the road** | `slots`: `step`, `tow`, `low`, `lamps`, …; `room(v)` = how far it stands out |
 | `front` | `at_front` | its `mount` of the van (`bumper`) | the same | the same | `slots`, `room(v)` |
+| `cab` | `in_front` | the hips of who sits there, x | the same | the same, up from the seat | `mount`: `driver`, `beside` or `second`; only when the van's seam says where that seat is |
 | `outside` | `outside` | the front axle | the middle | the road (raised with the van) | `slots`; asks for what it needs: `wheelbase`, `van_width`, `door_from`, `roof_z` |
 
 ```python
@@ -143,14 +144,27 @@ MODULE = Thing("pipe_tube_example", "Tube for pipes", draw, where="roof", mount=
 ```
 
 - **On a wall** the shelves keep clear of the side door by themselves. `over=False` = it cannot stand over a wheel box.
-- **On the floor** each gets the first place that is wide enough, from the seats back, between what stands at the walls and between the wheel boxes.
+- **On the floor** each gets the first place that is wide enough, from the seats back, between what stands at the walls and between the wheel boxes. `above=True` = it may stand over the wheel boxes. `mount="rear"` = it stands at the rear doors (luggage, a lift, a stretcher, a bed); several stand one before the other.
+- **What grows on the floor** (`grow`, `likes`) takes as many as fit and leaves room for what comes after it in the list. `likes` may be a function of `v`.
+- **`kind="seating"`** = its triangles count against the budget of rows of seats (75,000 / 13,500 / 190), not of one thing. More than three `people(v)` = their weight must fit in what the van may weigh.
 - **On the roof** `fills=True` = as long as the roof lets it (`v.length`); beacons and a cooling unit keep their place, it takes the rest. `on="rack"` = it lies on whatever gives the tag `rack`.
 - A tow bar gives the tag `ball`: then trailers can be hung on, the ball's middle 0.40 m above the road and 0.03 m inside `room(v)`.
 - `people(v)` = seats it brings. **`v.length` is known only to what grows (`grow`) or fills;** others say their size themselves.
 
-**Tags there are:** the build (`closed` … `platform`) · `van` / `chassis_form` · `bare` · the drive (`front`, `rear`, `twin`, `four`) · `engine` / `battery` · `roof_low` … · `side_right`, `side_left` · `windows` (crew, half, glazed) · `wall` (one behind the seats) · `two_doors` / `tailgate` · given by modules: `rack`, `beacon`, `ball`, `floor`, `open`, `closed`, `tips`.
+**Tags there are:** the build (`closed` … `platform`) · `van` / `chassis_form` · `bare` · the drive (`front`, `rear`, `twin`, `four`) · `engine` / `battery` · `roof_low` … · `side_right`, `side_left` · `windows` (crew, half, glazed) · `wall` (one behind the seats) · `two_doors` / `tailgate` · `open_rear`, `open_side` (that door stands open) · `no_side` · given by modules: `rack`, `beacon`, `ball`, `floor`, `open`, `closed`, `tips`.
 
-**Facts to ask for** (`van_frame.FACTS`): `floor_z`, `roof_z`, `inside_high`, `roof_half`, `wheelbase`, `front`, `rear`, `van_width`, `bulkhead`, `door_from`, `door_to`, `form`, `roof`, `side_door`, `rear_doors`, `drive`, `power`, `frame_z`, `load`, `side`, wheels as for a truck. Each one asked is one more reason for a mesh of its own.
+**Facts to ask for** (`van_frame.FACTS`): `floor_z`, `roof_z`, `inside_high`, `roof_half`, `wheelbase`, `front`, `rear`, `van_width`, `bulkhead`, `door_from`, `door_to`, `form`, `roof`, `side_door`, `rear_doors`, `drive`, `power`, `frame_z`, `load`, `side`, `sill`, for a driver `wheel_ahead`, `wheel_above`, `wheel_lean`, `wheel_radius`, for the others `beside`, `second` (their places across), wheels as for a truck. Each one asked is one more reason for a mesh of its own.
+
+## Windows and seats: what a van type gives (g -> b, c, d, i)
+
+- **Side windows** are made for you: draw the van closed, then `parts = _windows.glaze(parts, windows, v.near, v.close)`. A `Window(outline, side, kind, mat)`: `outline` = x and z of the opening (`pane_outline(x0, x1, z0, z1)`),
+  `side` 1 left or -1 right, `kind` `fixed` or `slide`, `mat` = `TINTS[v.glass]`. It cuts the opening out of the sheet and the lining, and puts in the pane, its black print, the rubber and the inner frame. `row(x0, x1)` shares a long wall into panes.
+  Take `fields=_windows.FIELDS` in the `Van`: the user's choices `van_glass` (clear, tinted, dark) and `van_vents` (fixed, sliding).
+- **Seats and people in front:** `VanSeam(driver=(x, y, z), beside=(y, …), wheel=(x, y, z, lean, radius), second=(x, (y, …), z))`: `driver` = where the hips are on the cushion, `beside` = the other seats' places across, `wheel` = its middle, how far
+  its top leans away from the driver (radians). At most 0.63 m from hips to wheel, or the hands do not reach it. A van without them has nobody in front: the lists do not offer it.
+- **Ready-made vans:** `van_people/_ready.py` (`READY`, `choices(r, design)`): for h, to offer; add yours there.
+- **A door that opens** is the van's own (`opens`): then the ramp and the lift at work can be chosen.
+- `tools/van_people_sheet.py` draws any of it; its `van_new_large` is b's large van dressed as a type of the frame, only for pictures.
 
 ## A body on a chassis (e)
 

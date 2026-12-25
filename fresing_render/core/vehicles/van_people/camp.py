@@ -61,9 +61,14 @@ def lockers(v):
     return b.done()
 
 
+def cell(v):
+    """As high as the van lets it, room to stand in it wanted."""
+    return round(min(1.87, max(1.78, v.inside_high - .03)), 3)
+
+
 def washroom(v):
     """A cell with a door that is rounded at its corner; what stands in it is seen when the door is not there: from above, from the side window."""
-    b, h, w = Bench(v), 1.86, v.wood or "oak"
+    b, h, w = Bench(v), cell(v) - .01, v.wood or "oak"
     if not v.near:
         return b.done()
     L, d, t = .85, .78, .025
@@ -185,13 +190,18 @@ def lifting_roof(v):
     return b.done()
 
 
+def high_half(v):
+    """Out to where the roof rounds down to the sides."""
+    return round(min(v.van_width / 2 - .15, v.roof_half + .14), 3)
+
+
 def high_top(v):
     """A plastic roof fixed on the low one: one can stand under it."""
-    b, L, half = Bench(v), v.length, v.roof_half - .02
-    b.add(shell(v, .46, (0, 0, .0), 0.0, "HIGH TOP", L - .04, half))
+    b, L, half = Bench(v), v.length, high_half(v)
+    b.add(shell(v, .49, (0, 0, -.045), 0.0, "HIGH TOP", L - .04, half))
     b.boxes.append(((L - .1, 2 * half - .1, .42), (0, 0, .21)))
     if v.near:
-        b.block("ROOF RIM", "rubber", (L - .02, 2 * half + .01, .02), (0, 0, .006), .008, 1)
+        b.block("ROOF RIM", "rubber", (L - .03, 2 * half + .01, .03), (0, 0, -.045), .010, 1)
         for s in (1, -1):                                         # a small window on each side
             b.block("HIGH TOP WINDOW", "frit", (.62, .02, .17), (.10, s * (half * .955), .20), .008, 1)
     return b.done()
@@ -243,13 +253,13 @@ MODULES = (
     Thing("wardrobe", "Wardrobe", wardrobe, weight=.4, where="wall", room=lambda v: v.length or .5, deep=lambda v: .48, high=high_one, asks=("inside_high",), most=2, fields=(Number("length", "Length", .4, 1.2, .1), WOOD), mass=.03),
     Thing("lockers", "Cupboards under the ceiling", lockers, weight=.2, where="wall", room=lambda v: v.length or 1.0, deep=lambda v: .34, high=lambda v: v.inside_high - .06, asks=("inside_high",), most=2, fields=(Number("length", "Length", .6, 3.0, .1), WOOD), mass=.03,
           needs=(("-roof_low", "Cupboards under the ceiling need a higher roof"),)),
-    Thing("washroom", "Washroom", washroom, weight=.3, where="wall", room=lambda v: .85, deep=lambda v: .81, high=lambda v: 1.87, over=False, most=1, fields=(WOOD,), mass=.07),
+    Thing("washroom", "Washroom", washroom, weight=.3, where="wall", room=lambda v: .85, deep=lambda v: .81, high=cell, asks=("inside_high",), over=False, most=1, fields=(WOOD,), mass=.07),
     Thing("bed", "Bed across the rear", bed, weight=.4, where="floor", mount="rear", above=True, room=lambda v: v.length or 1.35, wide=width, high=lambda v: (v.height or .75) + .31, asks=("van_width",), most=1, mass=.05,
           fields=(Number("length", "Width", 1.2, 1.8, .05), Number("height", "Height", .45, 1.10, .05), WOOD)),
     Thing("table", "Table", table, weight=.4, where="floor", room=lambda v: .64, wide=lambda v: .46, high=lambda v: .83, most=1, mass=.012, fields=(WOOD,)),
     Thing("lifting_roof", "Lifting roof", lifting_roof, weight=.4, where="roof", mount="middle", area=lambda v: ((-HALF - .01, HALF + .01, -LONG / 2 - .02, LONG / 2 + .02),), high=lambda v: 1.16 if v.up == "up" else .16, mass=.045, gives=("camper",),
           fields=(Field("up", "Lifting roof", (Option("down", "Down", 3), Option("up", "Up", 1))),), needs=(("roof_low", "A lifting roof is made for a low roof"),)),
-    Thing("high_top", "High roof of plastic", high_top, weight=.2, where="roof", mount="middle", fills=True, area=lambda v: ((-v.roof_half, v.roof_half, -v.length / 2, v.length / 2),), high=lambda v: .48, asks=("length", "roof_half"), mass=.06, gives=("camper",),
+    Thing("high_top", "High roof of plastic", high_top, weight=.2, where="roof", mount="middle", fills=True, area=lambda v: ((-v.roof_half, v.roof_half, -v.length / 2, v.length / 2),), high=lambda v: .48, asks=("length", "roof_half", "van_width"), mass=.06, gives=("camper",),
           needs=(("roof_low", "A plastic roof is made for a low roof"),)),
     Thing("roof_window", "Window in the roof", roof_window, weight=.4, where="roof", mount="middle", area=lambda v: ((-.27, .27, -.27, .27),), high=lambda v: .08, mass=.004),
     Thing("awning", "Awning", awning, weight=.4, where="outside", slots=("awning",), asks=("door_from", "side_door", "bulkhead", "van_width", "roof_z"), mass=.025, needs=(("van", "An awning hangs on the side of a van"),),

@@ -266,7 +266,7 @@ MODULES = (
     Thing("stretcher", "Stretcher", stretcher, weight=.4, where="floor", mount="rear", room=lambda v: 1.98, wide=lambda v: .62, high=lambda v: 1.02 if v.people != "one" else 1.25, most=2, mass=.06, kind="seating", fields=(PATIENT,), people=lambda v: 1),
     Thing("cabinets", "Medical cabinets", cabinets, weight=.3, where="wall", room=lambda v: v.length or .8, grow="length", likes=2.2, deep=lambda v: .45, high=tall, asks=("inside_high",), most=1, fields=(Number("length", "Length", .8, 3.0, .1),),
           mass=lambda v: .06 * (v.length or .8)),
-    Thing("attendant", "Seat that looks across", attendant, weight=.3, where="wall", room=lambda v: .50, deep=lambda v: .86 if v.people != "one" else 1.10, high=lambda v: 1.42, over=False, most=2, mass=.02, fields=(Field("people", "On it", YES),), people=lambda v: 1),
+    Thing("attendant", "Seat that looks across", attendant, weight=.3, where="wall", room=lambda v: .50, deep=lambda v: .86 if v.people != "one" else 1.10, high=lambda v: 1.42, most=2, mass=.02, fields=(Field("people", "On it", YES),), people=lambda v: 1),
     Thing("blue_bar", "Blue lights on the roof", blue_bar, weight=.3, where="roof", mount="front", area=lambda v: ((-min(.60, v.roof_half - .05), min(.60, v.roof_half - .05), -.30, 0.0),), high=lambda v: .13, asks=("roof_half",), mass=.012, gives=("blue",)),
     Thing("blue_rear", "Blue lights at the rear of the roof", blue_rear, weight=.3, where="roof", mount="rear", area=lambda v: ((-min(.55, v.roof_half - .10) - .09, min(.55, v.roof_half - .10) + .09, 0.0, .20),), high=lambda v: .14, asks=("roof_half",),
           mass=.004, gives=("blue",)),

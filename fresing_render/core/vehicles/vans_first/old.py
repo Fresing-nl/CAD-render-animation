@@ -154,7 +154,7 @@ def face(S, m, near):
 
 FIRST = First(make, 2.50, -3.76, 2.16, wheel=(-1.82, -2.00), tail=(-2.98, -3.50), above=(1.99, 2.11), back=-.66, door=(-.62, -1.78), sill=(.39, 1.965), pane=(1.34, 1.86), glass=(.13, .63, 1.36, 1.74))
 SEAM = seam_of(FIRST, 1.11, 2.03, .72, .76, .87, .80, -.10, .70, (.61, .48), cab=(-.10, 0.0),
-               sit=(-.20, (.46, -.30,), .72, (.33, .46, 1.36, 1.05)))
+               sit=(-.175, (.46, -.30,), .72, (.33, .46, 1.36, 1.05)))
 ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew")
 # sizes: tasks/0887/REF-vans.md, type 6 (the longest only as a chassis); empty weights are estimates
 MODULE = Van("old", "Old working van", lambda v: shape(FIRST, v, SEAM), seam=SEAM, fields=FIELDS, waist=lambda v: .98,

@@ -19,7 +19,6 @@ from dataclasses import replace
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 KEEP = os.path.join(tempfile.gettempdir(), "van_people_sheet")
-SIZES = {"l3": "medium", "l4": "long", "l5": "longest"}
 
 
 def drawn(size, level, opens):
@@ -62,8 +61,8 @@ def take_in():
         s = old.seam(v)
         back = -1.59 - (.90 if v.form == "crew" else 0)
         row = dict(second=(back + .63 - .10, (-.5, 0.0, .5), 1.13)) if v.form == "crew" else {}
-        return replace(s, front=1.0145, floor=.67, back=back, half=.86, half_top=.80, ceiling=.10, driver=(-.985, .50, 1.10), beside=(-.30, -.62), wheel=(-.555, .50, 1.41, .72, .20), side=(-1.47, -3.04), **row)
-    F.add(replace(old, id="new_large", label="Large van", make=make, seam=seam, opens=("rear",), colour="RAL 9016", often=0))
+        return replace(s, front=1.0145, floor=.62, back=back, half=.86, half_top=.80, ceiling=.045, driver=(-.985, .50, 1.10), beside=(-.30, -.62), wheel=(-.555, .50, 1.41, .72, .20), side=(-1.47, -3.04), **row)
+    F.add(replace(old, id="new_large", roofs={k: replace(r, high={"low": 2.305, "high": 2.53}.get(k, r.high)) for k, r in old.roofs.items()}, label="Large van", make=make, seam=seam, opens=("rear",), colour="RAL 9016", often=0))
     for d in F.designs():
         if d.id == "van_new_large":
             spec.register_design(d)

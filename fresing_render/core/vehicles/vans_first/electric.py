@@ -129,7 +129,7 @@ def face(S, m, near):
 
 FIRST = First(make, 2.995, -3.92, 1.91, wheel=(-2.30, -2.54), tail=(-3.45, -3.70), above=(1.78, 1.88), back=-1.42, door=(-1.312, -2.42), sill=(.35, 1.775), pane=(1.02, 1.66), glass=(.08, .62, 1.12, 1.58))
 SEAM = seam_of(FIRST, .80, 1.90, .62, .64, .82, .74, -1.40, .60, (.61, .50), .44, .07,
-               sit=(-.95, (.41, -.41,), .46, (-.42, .41, 1.03, .50)))
+               sit=(-.88, (.41, -.41,), .46, (-.42, .41, 1.03, .50)))
 # sizes: tasks/0887/REF-vans.md, type 5; empty weights are estimates
 MODULE = Van("electric", "Electric van", lambda v: shape(FIRST, v, SEAM), seam=SEAM, fields=FIELDS, waist=lambda v: .95,
              steps=(Step("l1", 2.989, 4.712), Step("l2", 3.238, 4.962)), roofs={"low": Roof(1.940, .10)}, forms={"closed": 7, "crew": 1, "glazed": 4}, rears=("gate", "doors", "glass"), drives=("rear", "four"), powers=("battery",),
