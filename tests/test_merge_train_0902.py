@@ -194,7 +194,7 @@ def test_a_git_that_hangs_is_stopped_with_all_it_started(repo, monkeypatch):
     """The whole merge has a limit too: a driver that sleeps is ended, its lock goes, the work tree is clean."""
     a = task_branch(repo, "0601", {"tools/ci_real_app.py": "GROUPS = 9\n"})
     b = task_branch(repo, "0602", {"tools/ci_real_app.py": "GROUPS = 10\n"})
-    git(repo, "config", "merge.frcounts.driver", "echo $$ > slept; sleep 60")
+    git(repo, "config", "merge.frcounts.driver", "echo $$ > .git/slept; sleep 60")
     git(repo, "checkout", "-q", "--detach", a)
     monkeypatch.setattr(mt, "MERGE_S", 1.0)
     t0 = time.monotonic()
@@ -202,7 +202,7 @@ def test_a_git_that_hangs_is_stopped_with_all_it_started(repo, monkeypatch):
     assert time.monotonic() - t0 < 20 and left == [f"the merge ({mt.IN_TIME})"]
     assert git(repo, "rev-parse", "HEAD") == a and not git(repo, "status", "--porcelain", "-uno")
     assert not os.path.exists(os.path.join(repo, ".git", "index.lock"))
-    pid = open(os.path.join(repo, "slept")).read().strip()
+    pid = open(os.path.join(repo, ".git", "slept")).read().strip()
     assert subprocess.run(["ps", "-o", "stat=", "-p", pid], capture_output=True, text=True).stdout.strip()[:1] in ("", "Z")
     assert "did not end in time" in mt.conflict_words("main", left)
 
@@ -260,6 +260,15 @@ def test_verdict(main, one, two, three, guilty, on_main, alone):
     assert (sorted(got["guilty"]), got["on_main"], got["alone"]) == (guilty, on_main, alone)
 
 
+def test_a_train_of_one_that_passes_alone_waits_once_more_then_goes_back():
+    """The search ran the same tree: the failure came by chance. Once more in front; red again: as always."""
+    first = mt.judge(["0601"], {T.split("::")[0]}, LOG, {}, {}, [], "7", by_chance=[T])
+    assert first["looks"] == [T] and first["again"] == ["0601"] and not first["back"] and not first["stop"]
+    log = [f"- 25 Dec 10:00 {mt.red_words({'version': '0.2.1', 'tasks': ['0601']}, 7, T)}: {mt.LOOKS} (…)"]
+    assert mt.red_history(log)[0][0]["looks"]
+    assert mt.judge(["0601"], {T.split("::")[0]}, LOG, {}, {}, log, "8", by_chance=[T])["back"] == ["0601"]
+
+
 def test_verdict_for_a_train_of_one_and_for_two_tests():
     assert list(ts.verdict(["1"], [T], {"main": {T: G}, "1": {T: R}})["guilty"]) == ["1"]
     assert not ts.verdict(["1"], [T], {"main": {T: R}, "1": {T: R}})["guilty"]
@@ -312,7 +321,7 @@ def test_nobody_alone_goes_the_old_way_and_says_so(repo, monkeypatch):
     assert mt.red_history(st["log"])[0][0]["tests"] == {T}                # still read back
 
 
-def test_red_on_main_alone_is_main_or_the_test_and_never_stops_the_train_by_itself(repo, monkeypatch):
+def test_red_on_main_alone_is_main_or_the_test_and_the_second_time_no_new_train(repo, monkeypatch):
     env, out, run = red_train(repo, monkeypatch)
     mt.step(env, log=out.append)
     env.searches[0].update(status="completed", answers={w: {T: R} for w in ("main", "0601", "0602", "0603")})
@@ -322,7 +331,7 @@ def test_red_on_main_alone_is_main_or_the_test_and_never_stops_the_train_by_itse
     assert st["hold"] is None and st["main_red"] is None and len(st["waiting"]) == 3
     assert mt.red_history(st["log"])[0][0]["looks"]
     res = mt.judge(["0601", "0602", "0603"], {T.split("::")[0]}, LOG, {}, {}, st["log"], "999", on_main=[T])
-    assert res["hold"] == 1 and not res["looks"] and not res["stop"]      # their second try is over: as before 0902
+    assert res["stop"] and res["looks"] == [T] and not res["back"]        # the second time: no new train, main first
 
 
 @pytest.mark.parametrize("fault", ["refused", "never listed", "too old", "unreadable", "no answer"])

@@ -63,7 +63,11 @@ jobs:
           ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
 
       - name: The failing tests, with this one alone
-        env:
+        env:                             # the first four as tests.yml has them: a test must not fail for want of one
+          PYTHONUTF8: "1"
+          FRESING_SELFTEST_NO_GPU: "1"
+          FRESING_PCCHECK_NO_OPEN: "1"
+          PYTHONPATH: tools
           WHO: ${{ matrix.job.who }}
           SHA: ${{ matrix.job.sha }}
           MAIN_SHA: ${{ inputs.main }}

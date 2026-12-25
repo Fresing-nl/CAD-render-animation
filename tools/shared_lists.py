@@ -860,7 +860,7 @@ class Expected:
         the other side's entry says). Returns the listed files that stay a real conflict (left as git left them).
         ``base``: ``bases()``. ``task`` / ``ours_task``: whose rows theirs / ours are. ``person``: a person settles or
         settled this merge – a file git has no conflict in (any more) is left as it is, only compared."""
-        left = []
+        left, self.slow = [], set()
         stopped = set(_git(self.cwd, "diff", "--name-only", "--diff-filter=U").stdout.split())
         for x in LISTS:
             try:

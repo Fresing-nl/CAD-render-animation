@@ -42,6 +42,7 @@ SAID = "== SEARCH "                                # the job's answer, one line 
 TEST_ID = re.compile(r"tests/[\w/.-]+\.py(?:::\w+)*\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 EMPTY = "0000"                                     # the empty task of main's job
+SINCE = re.compile(r'\bsince="\d+(?:\.\d+)+"')
 
 
 # ------------------------------------------------------------------------------------------- the train's side
@@ -83,7 +84,7 @@ def wanted(log: str, root: str = ROOT) -> list[str]:
 
 def verdict(batch: list[str], tests: list[str], answers: dict) -> dict:
     """``answers`` = {who: {test: [state, words]}} (``answer_of``) -> {guilty: {task: (test, words)}, on_main: [tests that
-    fail without any rider], alone: did every rider's job answer and none fails}. A test counts against a rider only
+    fail without any rider], alone: did every rider's job answer and none fails, cleared: [the riders that pass them all]}. A test counts against a rider only
     when main's job says it passes there (or main does not have it yet) and it is steady everywhere."""
     guilty, on_main = {}, []
     main = answers.get(MAIN, {})
@@ -96,12 +97,13 @@ def verdict(batch: list[str], tests: list[str], answers: dict) -> dict:
         if state(MAIN, t) not in ("green", "absent") or "shaky" in riders.values():
             continue
         red = [x for x, s in riders.items() if s == "red"]
-        if len(red) == len(batch) > 1:                          # whoever rides: no single task
+        if len(red) == sum(s != "?" for s in riders.values()) and len(batch) > 1:      # whoever rides: no single task
             continue
         for x in red:
             guilty.setdefault(x, (t, answers[x][t][1]))
     alone = bool(main) and not guilty and not on_main and all(state(x, t) in ("green", "absent") for x in batch for t in tests)
-    return {"guilty": guilty, "on_main": on_main, "alone": alone}
+    cleared = [x for x in batch if tests and all(state(x, t) in ("green", "absent") for t in tests)]
+    return {"guilty": guilty, "on_main": on_main, "alone": alone, "cleared": cleared}
 
 
 def answer_of(log: str) -> tuple[str, dict]:
@@ -155,8 +157,9 @@ def go(tree: str, test: str, end: float) -> tuple[str, str]:
     return "red", words_of(r.stdout)
 
 
-def judge_main(trees: list[str], test: str, end: float) -> list[str]:
-    """main alone, twice, and with the empty task: any steady failure = "red", now and then = "shaky"."""
+def judge_main(trees: list[str], test: str, end: float, unstamp=lambda: None) -> list[str]:
+    """main alone, twice, and with the empty task: any steady failure = "red", now and then = "shaky". ``unstamp`` takes
+    the empty task's stamped entry out again: a test that fails only with that one is main's word against nobody."""
     seen = [go(trees[0], test, end), go(trees[0], test, end)]
     if seen[0][0] != seen[1][0]:
         return ["shaky", seen[0][1] or seen[1][1]]
@@ -165,6 +168,7 @@ def judge_main(trees: list[str], test: str, end: float) -> list[str]:
     empty = go(trees[1], test, end)
     if empty[0] != "red":
         return list(seen[0])
+    unstamp()
     return ["red" if go(trees[1], test, end)[0] == "red" else "shaky", empty[1]]
 
 
@@ -196,14 +200,32 @@ def _alone(root: str, tree: str, main: str, who: str, sha: str) -> str:
     return "" if got["merged"] else "; ".join([*got["back"].values(), *got["wait"].values()])
 
 
+def _stamped(tree: str) -> str:
+    """The first file of the function list with an entry's ``since=`` ('' = none)."""
+    folder = "fresing_render/core/functions"
+    for f in sorted(os.listdir(os.path.join(tree, folder))) if os.path.isdir(os.path.join(tree, folder)) else ():
+        if f.endswith(".py") and f != "__init__.py":
+            with open(os.path.join(tree, folder, f), encoding="utf-8", newline="") as fh:
+                if SINCE.search(fh.read()):
+                    return f"{folder}/{f}"
+    return ""
+
+
 def _empty_task(tree: str, main: str) -> str:
-    """A commit on main with nothing but a What's new text: what a train writes, without a task."""
+    """A commit on main with what a train writes, without a task: a What's new text and one entry of the function list
+    stamped with the new version."""
     import merge_train as mt
     mt.git("checkout", "-q", "--detach", main, cwd=tree)
     os.makedirs(os.path.join(tree, "changes"), exist_ok=True)
     with open(os.path.join(tree, "changes", f"{EMPTY}.md"), "w", encoding="utf-8") as fh:
         fh.write("# Nothing\n\n- Nothing.\n")
-    mt.git("add", "changes", cwd=tree)
+    entry = _stamped(tree)
+    if entry:
+        with open(os.path.join(tree, entry), encoding="utf-8", newline="") as fh:
+            text = fh.read()
+        with open(os.path.join(tree, entry), "w", encoding="utf-8", newline="") as fh:
+            fh.write(SINCE.sub('since="next"', text, count=1))
+    mt.git("add", "changes", *([entry] if entry else []), cwd=tree)
     mt.git("commit", "-q", "-m", "an empty task", cwd=tree)
     return mt.git("rev-parse", "HEAD", cwd=tree).stdout.strip()
 
@@ -216,6 +238,10 @@ def search(root: str, who: str, sha: str, main: str, tests: list[str], seconds: 
         plain, other = os.path.join(d, "main"), os.path.join(d, "with")
         for t in (plain, other):
             mt.git("worktree", "add", "-q", "--detach", t, main, cwd=root)
+        def unstamp():
+            entry = _stamped(plain)
+            if entry:
+                mt.git("checkout", "-q", main, "--", entry, cwd=other)
         try:
             why = _alone(root, other, main, EMPTY if who == MAIN else who, _empty_task(other, main) if who == MAIN else sha)
             if why:
@@ -224,7 +250,7 @@ def search(root: str, who: str, sha: str, main: str, tests: list[str], seconds: 
                     return out
             for t in tests:
                 print(f"{who}: {t}", flush=True)
-                out["tests"][t] = (judge_main([plain] if why else [plain, other], t, end) if who == MAIN
+                out["tests"][t] = (judge_main([plain] if why else [plain, other], t, end, unstamp) if who == MAIN
                                    else judge_rider(other, plain, t, end))
         except NoTime:
             out["note"] = f"stopped after {seconds / 60:.0f} min"

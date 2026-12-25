@@ -58,9 +58,29 @@ def git(*args, cwd: str = ROOT, check: bool = True) -> subprocess.CompletedProce
 TOKEN = re.compile(r"\d+|\w+|\s+|.", re.S)
 
 
+class TooMuch(Exception):
+    """Two texts that would keep ``difflib`` busy for minutes."""
+
+
+class _Matcher(difflib.SequenceMatcher):
+    """difflib that gives up after ``WORK`` pairs of equal lines looked at (task 0902: 8,000 lines that repeat took
+    minutes; a line that stands 800 times on both sides is 640,000 pairs, looked at again for every change found)."""
+
+    def __init__(self, a, b):
+        super().__init__(None, a, b, autojunk=False)
+        self.pairs = sum(len(self.b2j.get(x, ())) for x in a) / max(1, len(a))
+        self.left = WORK
+
+    def find_longest_match(self, alo=0, ahi=None, blo=0, bhi=None):
+        self.left -= self.pairs * ((len(self.a) if ahi is None else ahi) - alo)
+        if self.left < 0:
+            raise TooMuch
+        return super().find_longest_match(alo, ahi, blo, bhi)
+
+
 def _edits(base: list[str], side: list[str]) -> list[tuple[int, int, list[str]]]:
     """(i1, i2, replacement) for each change from base to side, in base token positions."""
-    sm = difflib.SequenceMatcher(None, base, side, autojunk=False)
+    sm = _Matcher(base, side)
     return [(i1, i2, side[j1:j2]) for op, i1, i2, j1, j2 in sm.get_opcodes() if op != "equal"]
 
 
@@ -82,7 +102,10 @@ def merge_text(base: str, ours: str, theirs: str, add_same: bool = False) -> str
     count = Counter(tb)
     if sum(count[x] for x in ta) + sum(count[x] for x in tt) > PAIRS:
         return None                                   # difflib would look for hours (task 0902)
-    ea, eb = _edits(tb, ta), _edits(tb, tt)
+    try:
+        ea, eb = _edits(tb, ta), _edits(tb, tt)
+    except TooMuch:
+        return None
     out, pos = [], 0
     ia = ib = 0
     while ia < len(ea) or ib < len(eb):
@@ -120,7 +143,10 @@ def merge_lines(base: str, ours: str, theirs: str, add_same: bool = False) -> st
     if not base.strip() and ours.strip() and theirs.strip():
         return ours if ours == theirs else None
     lb, la, lt = (x.splitlines(keepends=True) for x in (base, ours, theirs))
-    ea, eb = _edits(lb, la), _edits(lb, lt)
+    try:
+        ea, eb = _edits(lb, la), _edits(lb, lt)
+    except TooMuch:
+        return None
     out, pos, ia, ib = [], 0, 0, 0
     while ia < len(ea) or ib < len(eb):
         a = ea[ia] if ia < len(ea) else None
@@ -167,6 +193,8 @@ def _version_hunk(o: list[str], a: list[str], b: list[str]) -> list[str] | None:
 MARK = re.compile(r"(?m)^(<{7,}|\|{7,}|={7,}|>{7,})")
 #: token pairs a hunk may ask ``difflib`` to look at (task 0902): above it, no small hunk – git's conflict stands
 PAIRS = 3_000_000
+#: … and pairs looked at in one comparison, over all its steps (about 3 s of work): above it the files are not compared
+WORK = 30_000_000
 
 
 def git_hunks(base: str, ours: str, theirs: str) -> tuple[str, int, bool]:
@@ -503,17 +531,20 @@ def green_commit(env, branch: str, head: str) -> tuple[str, dict | None]:
 # ------------------------------------------------------------------ the batch (a local git worktree; no network)
 
 def merge_words_of(base: str, ours: str, theirs: str, task_side: str = "theirs") -> str:
-    """The text of a document both sides changed: neighbouring lines both kept; the same line: the task's words win."""
+    """The text of a document both sides changed: neighbouring lines both kept; the same line: the task's words win. New
+    on both sides: both texts, what they have in common once."""
     text = merge_lines(base, ours, theirs)
     if text is not None:
         return text
+    how = f"--{task_side}" if base.strip() else "--union"
+    ours, theirs = (x if base.strip() or x.endswith("\n") else x + "\n" for x in (ours, theirs))
     with tempfile.TemporaryDirectory() as d:
         paths = []
         for n, txt in (("ours", ours), ("base", base), ("theirs", theirs)):
             paths.append(os.path.join(d, n))
             with open(paths[-1], "w", encoding="utf-8", newline="") as fh:
                 fh.write(txt)
-        return subprocess.run(["git", "merge-file", "-p", f"--{task_side}", *paths], capture_output=True, text=True,
+        return subprocess.run(["git", "merge-file", "-p", how, *paths], capture_output=True, text=True,
                               encoding="utf-8").stdout
 
 
@@ -624,6 +655,19 @@ BUILD_S = 480                                     # after so long no further tas
 IN_TIME = "not merged in time"
 
 
+def _drop_lock(cwd: str) -> None:
+    """The lock file of a git that was stopped half-way, if it is there (a git just ending may take it itself)."""
+    try:
+        os.remove(_git_path(cwd, "index.lock"))
+    except FileNotFoundError:
+        pass
+
+
+def _strangers(cwd: str) -> set[str]:
+    """The files of the work tree git does not know (the ignored ones too)."""
+    return set(filter(None, git("ls-files", "-z", "--others", cwd=cwd, check=False).stdout.split("\0")))
+
+
 def git_in_time(*args, cwd: str) -> subprocess.CompletedProcess:
     """``git`` with everything it starts (our merge driver) in a group of its own: when a ``time_limit`` round it rings,
     all of them end, and the lock file git would leave goes."""
@@ -638,9 +682,7 @@ def git_in_time(*args, cwd: str) -> subprocess.CompletedProcess:
         except (OSError, AttributeError):
             p.kill()
         p.communicate()
-        lock = _git_path(cwd, "index.lock")
-        if os.path.exists(lock):
-            os.remove(lock)
+        _drop_lock(cwd)
         raise
     return subprocess.CompletedProcess(p.args, p.returncode, out, err)
 
@@ -658,15 +700,19 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
     """``_merge_once`` within ``MERGE_S`` (task 0902): over it the merge is undone and is a conflict that says so."""
     from shared_lists import TooLong, time_limit
     head, before = git("rev-parse", "HEAD", cwd=cwd).stdout.strip(), lists.copy() if lists else None
+    known = _strangers(cwd)
     try:
         with time_limit(MERGE_S, "the merge"):
             return _merge_once(cwd, sha, message, task_side, lists, tasks)
     except TooLong as exc:
-        lock = _git_path(cwd, "index.lock")
-        if os.path.exists(lock):                                 # a git this limit stopped half-way
-            os.remove(lock)
+        _drop_lock(cwd)
         git("merge", "--abort", cwd=cwd, check=False)
         git("reset", "-q", "--hard", head, cwd=cwd)
+        for f in _strangers(cwd) - known:                        # written before git was stopped: reset does not know it
+            try:
+                os.remove(os.path.join(cwd, f))
+            except OSError:
+                pass
         if lists:
             lists.back_to(before)
         return [f"{exc} ({IN_TIME})"]
@@ -777,10 +823,12 @@ def _titles(cwd: str, tasks) -> dict[str, str]:
 def conflict_words(who: str, files: list[str]) -> str:
     """"a conflict with main in a.py, b.py" – or, when the clock stopped it, that."""
     slow = [f.removesuffix(f" ({IN_TIME})") for f in files if f.endswith(f" ({IN_TIME})")]
+    real = [f for f in files if not f.endswith(f" ({IN_TIME})")]
     if slow:
         import shared_lists
         return (f"its merge with {who} did not end in time in {', '.join(slow[:3])} (limit: {shared_lists.FILE_S:.0f} s a "
-                f"file, {MERGE_S} s in all) and was stopped")
+                f"file, {MERGE_S} s in all) and was stopped"
+                + (f"; a conflict with {who} in {', '.join(real[:3])}" if real else ""))
     return f"a conflict with {who} in " + ", ".join(files[:3])
 
 
@@ -1130,7 +1178,7 @@ def _whatever_rides(batch: list[str], same: list[dict]) -> bool:
 
 
 def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: dict, history: list[str],
-          run_id="", on_main=()) -> dict:
+          run_id="", on_main=(), by_chance=()) -> dict:
     """A red train after its re-runs: ``after_red`` – but first: are the tasks to blame at all (task 0835j)?
     ``history`` = the lines under "Left the train".
 
@@ -1143,7 +1191,8 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
     named: all wait again in front, not halved. Their next train stopped like that too: ``after_red``.
 
     ``on_main`` (task 0902): the tests a search saw fail on main without any rider – they count as a test that fails
-    whatever rides, once (a search that cannot run a test must not hold the train for ever).
+    whatever rides. With the same tasks again: no new train, main first – nobody goes back for it. ``by_chance``: the
+    tests of a train of ONE that pass with that task alone: it waits again in front, once.
     -> {back, again, hold, looks: [tests], others: [tasks of the other trains], stop: bool}"""
     out = {"back": [], "again": list(batch), "hold": None, "looks": [], "others": [], "stop": False}
     reds, passed = red_history(history)
@@ -1156,10 +1205,11 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
     else:
         mine = failing_tests(failing, log)
         same = {x: [r for r in reds if _failed_with(r, x, mine)] for x in mine}
-    suspects = [x for x in mine if _whatever_rides(batch, same[x]) or x in on_main]
+    suspects = [x for x in mine if _whatever_rides(batch, same[x]) or x in on_main or x in by_chance]
     stop = False
     if any(r["looks"] and r["tasks"] & set(batch) for x in suspects for r in same[x]):       # they had their second try
-        suspects = [x for x in suspects if _whatever_rides(batch, [r for r in same[x] if r["at"] > passed])]
+        suspects = [x for x in suspects if x in on_main
+                    or _whatever_rides(batch, [r for r in same[x] if r["at"] > passed])]
         stop = bool(suspects)
     if suspects:
         others = sorted({t for x in suspects for r in same[x] for t in r["tasks"]} - set(batch))
@@ -2046,14 +2096,23 @@ def _red(env, state, t, run, now, log) -> int:
     if found and found["guilty"]:
         return _guilty(env, t, run, found, now, log)
     now_state = read_train(env.main_text(TRAIN))
-    res = judge(t["tasks"], failing, text, tests, changed, now_state["log"], run["id"], found["on_main"] if found else ())
+    if found:                                         # tried alone and green: the old rule does not blame it for them
+        files = {x.split("::")[0] for x in found["tests"]}
+        for x in found["cleared"]:
+            tests[x] = tests[x] - files
+            if not any(f.startswith("realapp:") for f in failing):         # the tracebacks are those tests' own
+                changed[x] = set()
+    on_main = found["on_main"] if found else ()
+    chance = found["tests"] if found and found["alone"] and len(t["tasks"]) == 1 else ()
+    res = judge(t["tasks"], failing, text, tests, changed, now_state["log"], run["id"], on_main, chance)
     red = red_words(t, run["id"], shown(failing, text))
     lines = [f"{now} task {x} sent back: {red} – fix, push, wait for green, queue again" for x in res["back"]]
     front = ", ".join(res["again"])
     if res["looks"]:
         lines.append(f"{now} {red}: {LOOKS} ({', '.join(res['looks'][:3])} failed "
                      + (f"with task(s) {', '.join(res['others'][:6])} on board too)" if res["others"] else
-                        "on main alone too)" if found and set(res["looks"]) & set(found["on_main"]) else
+                        "on main alone too)" if set(res["looks"]) & set(on_main) else
+                        "on the train, but pass with the task alone)" if set(res["looks"]) & set(chance) else
                         "on trains with no task in common)")
                      + (f" – tasks {front} wait again in front" if res["again"] else "")
                      + (f", at most {res['hold']} on the next train" if res["hold"] else "")
@@ -2115,8 +2174,8 @@ def _search(env, t, key: str, main_sha: str, text: str, entries: dict, log):
             log(f"Train {t['version']}: {', '.join(tests)} failed – search {s_['id']} tries main and each of "
                 f"{', '.join(t['tasks'])} alone.")
             return GOING
-        return dict(train_search.verdict(t["tasks"], tests, env.search_answers(s_["id"])), id=s_["id"])
-    except (Later, RuntimeError, KeyError, ValueError) as exc:
+        return dict(train_search.verdict(t["tasks"], tests, env.search_answers(s_["id"])), id=s_["id"], tests=tests)
+    except (Later, RuntimeError, KeyError, ValueError, TypeError, AttributeError) as exc:
         log(f"The search for the task that did it could not be read ({str(exc)[:200]}) – judged without it.")
         return None
 
