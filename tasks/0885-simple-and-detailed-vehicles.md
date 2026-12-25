@@ -1,7 +1,7 @@
 # 0885 – Simple and detailed: every vehicle for close-ups, for traffic and for the distance
 
 **Started by:** owner, 25 Dec 2026: "Vehicles should have simple and detailed versions. Think of close in view, traffic vehicles and such (the same for other vehicles)."
-**Who:** worker · **Model:** Opus · effort High (render time, memory) · **Status:** waits for 0883a on `main` (same files) · **The table below holds now, for every vehicle task**
+**Who:** worker · **Model:** Opus · effort High (render time, memory) · **Status:** waits for 0883a on `main` (same files) · **The table and the depth rule below hold now, for every vehicle task**
 **Area:** `core/vehicles/bake.py`, `far.py`, `blender/vehicles.py`, its rows on the vehicle page, tests, PC check, tour stop, guide
 
 ## The four levels (rule for 0836, 0883, 0884)
@@ -16,6 +16,23 @@
 - The three of today keep their names, limits and pictures. **Close-up is added above them.** Normal comes from Close-up by leaving out and thinning, so a design is drawn once.
 - All four have the same size, wheels, lamps and moving parts' places: changing the level never moves anything.
 - A vehicle task whose kind has no Close-up yet says so; the level above is then Normal. Vans, cars, machines (0836e, f) get it in their round 2.
+
+## Depth: built from pieces, not drawn on a skin (rule for every vehicle task, owner 25 Dec)
+
+> "The vehicles should also have more depth in 3D. The blue one is the work in progress of 0883b, the grey one is a Volvo; the Volvo has a lot more 3D depth in it, so more details, like trucks have. And also the suspension of the cab etc."
+
+(Spelling put right by the lead. He put three close-ups of 0883b's first cab beside a maker's picture of a Volvo FH Aero.)
+
+**The difference (lead, from the pictures and `cab_kit.py` at 14:22):** ours is one smooth body with openings cut into it; grille, lamps, vents and handle lie in or on that one surface. The real one is **many pieces with a thickness of their own, in front of and behind each other,** and each edge throws a shadow.
+
+1. **Every piece that is a separate piece on the real one is a separate piece here:** own outline, own surface (its own offset and curve, not the body's), an edge turned inwards, a gap to its neighbour, something dark behind the gap. On a truck's front: the band under the screen · the front hatch · the grille's frame, the grille, a second layer behind it, the cooler behind that · lamp housings that run round the corner · the bumper in three pieces that stands out from the hatch · the lip under it · corner deflectors with air between them and the cab · the step fairing. On the side: door with its lower part, frame, seal, wheel arch as a piece on top, side skirts, roof deflector, sun visor on its brackets.
+2. **Steps in depth are measured** on the reference as the outline is: a table "piece · in front of / behind its neighbour · mm · ours". A front seen from the side and a cut through it at three heights are part of the picture set. As a start until measured: joints 4 – 8 mm wide and at least 15 mm deep, hatch over bumper 20 – 60 mm, grille 40 – 100 mm behind its frame, lamp glass to reflector 50 mm or more.
+3. **Nothing is a line on paint.** A crease is a real bend with a radius, a flap has a gap all round, a handle sits in a bowl with a hand's room behind it.
+4. **What is under and behind it is there:** springs, dampers, arms, brackets, hoses, cable trays, wheel housings with a liner. One must never look into an empty black hole.
+5. **The test is a grey picture:** one mid-grey for everything, low sun from the side, beside the real one from the same corner. The pieces must be told apart by their shadows alone. This picture is on every page he gets, for every vehicle, at Close-up and at Normal; Normal keeps the pieces and their steps and loses the small things.
+6. Triangles go to these pieces first, letters and bolts last. Rule 2 of 0883 stays: the way it is built comes from real ones; badge, name, grille pattern and lamp signature are our own; no picture of a make in the repository.
+
+Holds for trucks (0883), trailers (0884), vans, cars and machines (0836). A sheet he has already seen (vans, forklifts) gets it in round 2.
 
 ## What this task makes
 
