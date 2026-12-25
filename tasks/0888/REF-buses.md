@@ -142,7 +142,7 @@ Height of the old ones: 3,000 – 3,100 for city and regional without roof units
 | Turning circle, outside | 17,284 (10.6 m) · 21,214 (12 m) · 22,970 (18 m) | 18,344 – 24,056 | 21,428 – 23,774 | 24,000 |
 | Tail swings out | 779; 960 at the 10.6 m | – | 649 – 719 (2 axles), 1,126 – 1,186 (3) | – |
 
-- The sheet's 952 says "above ground", but a window 952 above the road cannot be: from photos it sits at about 1,300 – 1,350 (part 2). Taken as above the floor.
+- The sheet's 952 says "above ground", but a window 952 above the road cannot be: on a photo it sits at about 1,160 between the axles and 1,360 at the rear (part 2). Taken as above the floor.
 - Ebusco 3.0: step 340, narrowest aisle 870, inside height 2,350 [O].
 - **Doors, how many and where [O for the number, P for the place]:** city 12 m: 2 or 3 (front overhang · between the axles · behind the rear axle); articulated: 3 or 4 (front · between axles 1 and 2 · between joint and axle 3 or just before the joint · behind axle 3). Regional: 2 (front · between the axles, just before the rear wheels). Coach: 2 (front overhang · on the same side before the rear axle). On the Volvo 9700 the second door's middle lies 1,090 – 1,870 in front of the rear axle [O].
 - **Tyres:** city 275/70 R 22.5 (Ø about 960) [axle loads O, size E]; coach **295/80 R 22.5** (Ø about 1,045) [O], heavy ones 315/80 R 22.5 (Ø about 1,075) [O]; twin tyres on the driven axle; Ebusco also single 385 on it [O].
@@ -177,3 +177,101 @@ Height of the old ones: 3,000 – 3,100 for city and regional without roof units
 | Double-deck | 13.15 (7.46) · **14.1 (6.85 + 1.3)** |
 | Old | **12.0 (5.8 – 6.2)** · 18.0 |
 
+# 2 – Glass (for b)
+
+## How the photos were scaled
+
+No straight front or side view with a known scale was found, so each photo was worked out as a camera: its place, direction and
+lens were fitted so that known sizes land on their pixels – wheelbase, body width 2,550, wheel centres and tyre contacts,
+overhang – with one extra rule: the front is the same left and right. After that a pixel gives a place on the side (a flat plane) or
+on the front. **x** = back from the front axle, **height** above the road. Photos on Wikimedia Commons, not copied here:
+
+| Bus | Photos | Fit | Trust a size to |
+| --- | --- | --- | --- |
+| VDL Citea LF-122 (city) | [front left](https://commons.wikimedia.org/wiki/File:VDL,_Busworld_Europe_2023,_Brussels_(P1140263).jpg) + [in service](https://commons.wikimedia.org/wiki/File:De_Lijn_VDL_Citea_LF-122_2914_04-03-2025.jpg), solved together | mostly 1 – 3 px, worst 10 at the wheels | ± 25 – 60, along the bus ± 50 – 80 |
+| Mercedes eCitaro 12 m (city) | [front right](https://commons.wikimedia.org/wiki/File:StadsbusHTMeCitaro.jpg), one photo | 1 – 7 px | ± 45 – 70 |
+| VDL Citea LE-122, door side | [side](https://commons.wikimedia.org/wiki/File:EBS_4226_te_Purmerend.jpg), one photo | 1 – 8 px | ± 50 – 80 |
+| Mercedes Tourismo 12.3 m (coach) | [front right](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Tourismo_Ollex.jpg) + [side](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_E_15_RHD.jpg) | **weak**: 1 – 9 px, but the side photo was taken from so far that its camera height is not found | ± 60 – 190; widths came out up to 2 % too wide |
+
+**All numbers of this part are P (from these photos) unless marked E.** Corner radii and the rear window are read by eye (E).
+The coach needs one more look: a straight front photo would settle its lean and its bend.
+
+## Windscreen (as the table of 0887b)
+
+| | VDL Citea | Mercedes eCitaro | Mercedes Tourismo |
+| --- | --- | --- | --- |
+| Panes | one; the sign panel above is a separate pane | one; sign band above in the same black field | one tall pane |
+| Width at the upper edge | 2,280 | 2,350 | about 2,350 – 2,400 |
+| Width half way | 2,310 – 2,390 | about 2,310 | about 2,400 – 2,450 |
+| Width at the lower edge | about 2,400 (black field) | 2,270 | about 2,500 |
+| Lower edge above the road | 1,190 – 1,240 | 1,200 | 1,260 – 1,300 |
+| Upper edge above the road | 2,580 | 2,470 | 3,120 – 3,140 |
+| Height in the middle | about 1,360 | about 1,270 | about 1,820 – 1,880 |
+| Height at the pillar | about the same (± 50) | about the same | about the same |
+| Upper edge from the front | level (taken level to measure the bend: a rise under ~40 would not show) | the same | the same |
+| Lower edge from the front | glass level; **the black panel under it dips**: 965 in the middle, 1,100 – 1,150 at the ends, an even curve | glass level; black grille panel under it down to 685 | level |
+| Corner radii, upper / lower (E) | glass square to the sign panel, ~30 / black field ~150 | whole black field with sign ~150 / ~120 | ~100 – 150 / ~50 – 80 |
+| Lean back, seen from the side | 2 – 3°, more above the glass (~10° in the sign panel) | about 4° | about 9 – 12° |
+| Bend, middle ahead of the pillar (seen from above) | about 120 at the upper edge | 60 – 110 at the upper edge | about 350 at the upper edge, clearly less at the lower one |
+| Pillar | **no pillar from the front:** black glass runs round the corner to a joint about 300 behind the front | a painted frame about 50 – 80 wide in front of the door | a thin black edge, 30 – 60, then the mirror arm |
+
+**What this says for b:** a bus windscreen is **nearly as wide as the bus, nearly upright and level at both edges**. The life is in
+the bend seen from above and in the black field round it, not in an arched upper edge (the vans' fault). Never draw a middle point.
+
+## Destination sign
+
+| | VDL Citea | Mercedes eCitaro | Tourismo |
+| --- | --- | --- | --- |
+| Front sign, lit part | 1,560 – 1,610 x 280 | 2,040 x 275 | none seen above the screen; a small one behind the glass is common (E) |
+| Height above the road | 2,670 – 2,940 | 2,495 – 2,770 | – |
+| Where | behind its own dark pane above the screen | behind the black field above the screen | – |
+| Side sign, door side | 900 wide, upper edge at about 2,290, behind the first window after the front door | in the same place, beside the front door | – |
+
+## Side windows
+
+Glass is bonded: a black strip from front to rear, with thin joints. The pillars behind are not seen.
+
+| | VDL Citea LF-122 | Mercedes eCitaro | Mercedes Tourismo |
+| --- | --- | --- | --- |
+| Lower edge (belt line), front / middle / rear | 1,340 all along | 1,160 between the axles, 1,360 at the rear, 1,060 at the very front | 2,130 all along |
+| Upper edge | 2,575 front, 2,480 rear, a black band above it to about 2,850 | 2,380 – 2,390, black band above it to about 2,810 | 3,090 – 3,120 |
+| Glass height | about 1,150 – 1,240 | about 1,220, rear 1,020 | about 990 |
+| Joints between panes, x | 746 · 2,626 · 5,274 · 6,885 · end 8,742 | not measured | 731 · 2,313 · 3,887 · 5,476 · 6,815 · end about 8,800 – 9,100 |
+| Bays | 1,880 · 2,650 · 1,610 · 1,860 | about 1,400 – 1,900 (E) | **1,580 · 1,570 · 1,590** · 1,340 · about 2,000 |
+| Gap at a joint (E) | 10 – 15, black | 10 – 15, black | 10 – 15, black |
+| Rear end | upright, small radius | upright | slanted: 8,790 at the bottom, 9,120 at 2,400, 8,970 at the top |
+| Lean inwards | 10 – 20 over the glass (E); the side is as good as upright | the same | 20 – 50 over the glass (E) |
+| Under it | black panel to the skirt line at 670 – 700 | white panel | luggage flap line at 1,450, flaps down to about 535 |
+
+**A coach window bay is about 1,580, two seat rows of 790** – the one regular number here; use it as the coach's module. City bus
+bays follow the doors instead.
+
+## Doors and driver's window
+
+| | VDL Citea LE-122 | Mercedes eCitaro | Tourismo |
+| --- | --- | --- | --- |
+| Front door, outer frame | x −2,350 … −930: 1,420 wide, a narrow leaf (~380) and a wide one (~1,040) | x −2,290 … −1,440: 850, one leaf on this bus | about 850 – 900 (E) |
+| Second door | x 3,950 … 5,270: about 1,320, two equal leaves | x 2,690 … 4,040: 1,340 (clear 1,250 [O]) | behind the middle, about 850 (E) |
+| Third door | none | x 6,740 … 8,140: 1,400 | – |
+| Door height, outer | 330 – 2,520 | 320 – 2,510 | the front door reaches from the step to the belt line's upper part (E) |
+| Door glass | nearly the whole leaf, frame 40 – 60 (E) | the same, with a red rubber edge on this bus | the same on the front door |
+| Driver's window | x −2,400 … −990, 1,400 long, upper edge 2,600; **lower edge drops from 1,340 to 1,190 at the front**; a sliding pane 345 x 810 in it | not seen (door side) | x −2,300 … −1,425 (870 long), 1,390 – 2,310, black surround down to 1,250 |
+
+The coach's driver sits **under** the passengers' belt line: the driver's window ends about where the passengers' begins. That step is
+what makes a coach a coach from the side.
+
+## Rear window
+
+- **VDL Citea LF-122** ([rear view](https://commons.wikimedia.org/wiki/File:VDL,_Busworld_Europe_2023,_Brussels_(P1140260-RR).jpg)): the whole upper rear is one dark panel; the clear part in it about 2,000 – 2,200 wide, 550 – 650 high,
+  lower edge about 1,850 above the road, corners ~80 (E, by eye against the rear's own size).
+- **Many electric city buses have none** (batteries or cooling in the rear): offer "none" as a choice (E).
+- **Coach:** one wide dark pane at the height of the side windows, or none (toilet, bunk, sign) (E).
+
+## For the other kinds – estimates, no photo measured
+
+| Kind | Screen | Side |
+| --- | --- | --- |
+| Regional, high floor | as the city bus, 100 – 200 higher, lean 5 – 8° | belt line 1,500 – 1,700, bays 1,400 – 1,600 |
+| Double-deck coach | two panes above each other, a dark band with the sign between | two window strips, the lower one short |
+| City bus of the 1980s and 90s | **two flat panes with a rubber down the middle, or one nearly flat one**, rubber 25 – 35 all round | separate windows in rubber, radius 80 – 120, body-colour posts 60 – 100, upper quarter slides |
+| Coach before 1970 | two small panes, lean 10 – 20°, round corners 100+ | many small windows with chrome edges, glass in the roof edge |
