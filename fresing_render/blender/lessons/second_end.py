@@ -340,8 +340,8 @@ SECOND_END = lesson(Lesson(
              do=_let_go, done=_let_go_done, why=_let_go_why,
              point={"panel": "FRESING_PT_cables", "button": "fresing.cable_let_go"}),
         Step("offshore.settle", "It lies down on the seabed",
-             f"In the cable's Into the sea fold: Settles in {SETTLE:g} s. The last stretch sinks and lies down in line "
-             "with the cable before it.",
+             f"In the cable's Into the sea fold: Settles in {SETTLE:g} s. The last stretch sinks and lies down flat in "
+             "the bend it had.",
              do=_settle, done=_settle_done, point={"panel": "FRESING_PT_cables", "prop": "sea_settle"}),
         Step("animation.build", "Build & play",
              "Build & play: the end leaves the carousel, runs through both tensioners and over the chute, the quadrant "

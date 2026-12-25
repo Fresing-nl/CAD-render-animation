@@ -545,6 +545,8 @@ def items(kind: str) -> list:
     """Every item of ``kind`` from the sources listed now, Fresing first (``core.SOURCES``' order)."""
     out = []
     for key, _label in picker_sources():
+        if kind == "part" and key != "pack":
+            continue                             # task 0859b: parts that resize are the app's own; nobody else is asked
         try:
             got = _SOURCE_HOOKS[key]["entries"](kind) or []
         except Exception as exc:  # noqa: BLE001 - one source never stops the window

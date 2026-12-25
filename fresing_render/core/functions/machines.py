@@ -20,6 +20,13 @@ fn(id="machines.ball_ends", order=885, task_ws=('animator', 'builder'), short="B
    family="machines", panel="FRESING_PT_cylinders", button="fresing.cylinder_rod_add", guide="ball-ends", tour=("ball_ends",),
    pccheck=("joints.ball_ends",), since="0.2.655",
    manual_estimate=("use", 900, "an aim constraint per rod and a check that it keeps its length"))
+fn(id="machines.platform", order=887, task_ws=('animator', 'builder'), short="Platforms", family="machines",
+   title="Platform on cylinders: tilting tables, gangways kept still at sea", panel="FRESING_PT_platforms",
+   button="fresing.platform_setup", guide="platforms", tour=("platform",), pccheck=("motion.platform",), since="0.2.671",
+   manual_estimate=("use", 3600, "six cylinders with ball ends, six joints and a check of every stroke"))
+fn(id="machines.platform_still", order=888, task_ws=('animator', 'builder'), short="Still at sea", family="machines",
+   title="Keep a platform still at sea", panel="FRESING_PT_platforms", prop="still", guide="platform-still", tour=("platform",),
+   pccheck=("motion.platform",), since="0.2.671")
 fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
    pccheck=("joints.mechanism",), since="0.2.26", changed="0.2.597")
@@ -71,6 +78,12 @@ fn(id="flex.chain_fill", order=1020, task_ws=('builder',), title="Cables drawn i
 fn(id="machines.tracks", order=1030, task_ws=('builder',), title="Tracks and belts", family="machines", panel="FRESING_PT_tracks",
    button="fresing.track_add", guide="tracks", tour=("tracks", "tensioner"), pccheck=("motion.tracks", "app.lesson_tensioner"), lesson="tensioner:3", since="0.2.87",
    changed="0.2.338")
+fn(id="machines.track_make", order=1031, short="Make a track", task_ws=('animator', 'builder'), title="Make a track from two wheels or a plain block",
+   family="machines", panel="FRESING_PT_tracks", button="fresing.track_make", guide="make-track", tour=("track_make",),
+   pccheck=("motion.made_chains",), since="0.2.675")
+fn(id="machines.digging_chain", order=1032, short="Digging chain", task_ws=('animator', 'builder'), title="Make a digging chain round a boom",
+   family="machines", panel="FRESING_PT_tracks", button="fresing.digging_chain_make", guide="make-digging-chain",
+   tour=("digging_chain_make",), pccheck=("motion.made_chains",), since="0.2.675")
 fn(id="machines.vehicles", order=1035, short="Vehicles", task_ws=('animator', 'builder'), title="Set up a vehicle: wheels, steering, suspension",
    family="machines", panel="FRESING_PT_vehicles", button="fresing.vehicle_setup", guide="vehicles-on-wheels",
    tour=("vehicle_car", "vehicle_truck"), pccheck=("motion.vehicles",), since="0.2.649")

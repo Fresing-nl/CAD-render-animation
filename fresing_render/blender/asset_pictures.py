@@ -114,6 +114,12 @@ def _meshes(shapes, code: str = "", cull_roles=(), view=None) -> list:
 def parts_of(kind: str, code: str) -> list:
     from ..core import surroundings as S
     view = AP.VIEW[kind]
+    if kind == "part":                                          # task 0859b: the parts library's own shapes (mm)
+        from ..core import parts
+        from ..core.parts import shapes
+        k = parts.get(code)
+        return [(SimpleNamespace(verts=m.v, tris=m.t), AP.part_look(k.look(look)))
+                for ps in k.parts(AP.part_settings(k)).values() for look, pieces in ps.values() for m in (shapes.mesh_of(pieces),)]
     if kind == "prop":
         return _meshes([("prop", sh) for sh in S.prop_shapes(code)])
     if code == "SEA":

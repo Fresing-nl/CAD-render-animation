@@ -168,7 +168,8 @@ def release(scene) -> dict:
 
 def register():
     if sync not in MW.AFTER:
-        MW.AFTER.append(sync)                            # (after the doors' hook: 0622a puts its own first)
+        MW.AFTER.insert(0, sync)                         # (before the doors' joints, whose batch ends with the scene
+        #                                                  update that takes the cranes' changes in too: task 0860b)
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
 

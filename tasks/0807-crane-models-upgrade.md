@@ -475,6 +475,11 @@ STEP files are not changed by this part.
 - GitHub: two `[full run]`s. The first (51695127970) was red in three jobs: Measure's click snapped to a corner of a fork pocket (pockets
   moved), the size limit of `outdoor.blend`, the recorded step list. The second (51706945390, commit d908afb7): success, 12.4 min.
 
+- **Sent back by the train on 25 Dec** (`main` had split `test_tour_clash.py` into eight files): `main` merged, both sides kept, the lists
+  written again. In the step dump six camera values are neither side's ("Boom up" and "A film with six clicks", x / y / z): `main`
+  recorded those two films with the old crane; with the new one their camera stands where this branch has it in the other films. So
+  this merge is queued with `--as-merged`.
+
 **Limits in tests that I changed, and why:**
 - `test_tour_clash.py`: the crane set may take 190 instead of 150 s. Counted, not timed, its check looks up 1.27 x as many points.
 - `test_compat_projects.py`: `outdoor.blend` may be 1.7 instead of 1.5 MB (it is 1.6: the crane has twice the triangles).

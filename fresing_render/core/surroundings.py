@@ -76,7 +76,8 @@ BUILT = tuple(k.id for k in KINDS if k.group in ("offshore", "workshop", "showro
 SEA_KINDS = ("SEA", "DECK", "QUAY")
 HALL_KINDS = ("FACTORY", "CNC", "ASSEMBLY", "WAREHOUSE")
 CRANE_HALL = "WORKSHOP_CRANE"      # task 0639a: a workshop of the Surroundings maker (core/bg_workshop.py)
-INDOOR_KINDS = HALL_KINDS + (CRANE_HALL, "SHOWROOM")      # lit by the studio lights, no sky and no weather
+INDOOR_KINDS = HALL_KINDS + (CRANE_HALL, "SHOWROOM")      # no weather falls there; all but the crane hall lit by the lights
+SKY_LIT = SEA_KINDS + (CRANE_HALL,)   # the sky lights these (task 0639c: the crane hall's open door shows it)
 
 SEA_RADIUS = 20000.0      # metres: the sea reaches (almost) the horizon
 SEA_RIM = 400.0           # the outer edge of the sea rises this much: no gap under the horizon
