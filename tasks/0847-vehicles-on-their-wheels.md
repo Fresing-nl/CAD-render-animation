@@ -144,6 +144,9 @@ search results: the pages themselves could not be opened from the session.** Wit
 **Runs:** two full runs. The first was red by my faults: maker names in a source comment, the crane stop's title too long and without its model, a test's stand-in layout
 without menus, the real-app step of point 5. The second (51691139652) is green; one piece (Lifting gear window opened in 10.24 s, limit 10) was re-run by itself and passed: a slow
 runner, that window was not touched.
+**Sent back by the train (25 Dec)** for a conflict with `main` in `core/drive_car.py` (0866g's fifth wheel) and `tools/guide_screens.py`: merged, both sides kept. Run 51846259203 on
+the merge is green; one piece was stopped at 15 minutes in `tests/test_parts_kinds.py` (the parts library's, not this task's: over 5 minutes there) and passed when re-run by itself. One run before it
+was replaced after a minute: `tools/guide_screens.py` would have conflicted with the train then riding. **For the lead:** that file's list of picture modes conflicts for every task that adds a picture.
 **Model:** Opus · Medium was right for the features; the crab sums and the match were its hard end.
 
 ---
