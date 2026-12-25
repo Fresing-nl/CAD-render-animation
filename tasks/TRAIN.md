@@ -9,7 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f1bac34a3a2b · run 51655521186 · no version · queued 24 Dec 21:32
 task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
 task 0859d · claude/gallant-lamport-jnn63w · 7bcda20abe885f204ae6ffc61918506524c2572c · run 51655360053 · no version · queued 24 Dec 21:38
 task 0852g · claude/intelligent-johnson-esfys5 · 35b3f1df5233eb6c270d4ab8d72088f4af4e4c96 · run 51659009566 · queued 24 Dec 21:46
@@ -44,10 +43,14 @@ task 0847b · claude/admiring-rubin-kjec77 · 915389bc91e69bc3b1d2dee77ecc2d27e1
 task 0866d · claude/sweet-hamilton-u4z2e6 · e85f5efd15a047ab357e08d1c800c5a7dcd750f2 · run 51692437802 · queued 25 Dec 01:56
 task 0861b · claude/peaceful-ptolemy-3kq2eg · d47747b74553fcb462fc1f5393ba82d7f173a3b4 · run 51695208980 · queued 25 Dec 02:05
 task 0840c · claude/beautiful-ramanujan-ypzk3m · 676c2b1c28b8d4a7a2541167579c5e5fb0dfad6c · run 51698318727 · queued 25 Dec 02:22
+task 0847g · claude/zen-maxwell-q59zfg · 9e8e803e1bcbaa4e5370df2278e5bf66685ea58a · run 51699233925 · queued 25 Dec 02:26
+task 0870b · claude/relaxed-planck-5qsglf · 6d6c73dad0cbea6c6b6de9390dbee9c91517081d · run 51700392550 · queued 25 Dec 02:40
+task 0852n · claude/epic-feynman-b3s55x · ecf4881d2451e7e3663be465068645a8d3af08f3 · run 51697075173 · queued 25 Dec 02:41
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train no version · train/no-version-25-Dec-0224 · 8101268e953a4a91a318038c4b7eb3460850ec63 · tasks 0876a · started 25 Dec 02:24
+task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f1bac34a3a2b · run 51655521186 · no version · queued 24 Dec 21:32
 
 ## Left the train
 
