@@ -21,6 +21,7 @@ from .spec import Size, entry
 
 LOAD = .50                              # metres from the forks' heel to the middle of the load (VDI 2198)
 SPARE = .02                             # metres that stay free under a door
+FRONT = (*F.CHAIN, "tool", "thumb")      # what hangs on the arm's head
 LOOSE = ("things", "doors", "stand")     # choices that change no cylinder's or hose's length
 GIVES = ("load", "sleeves", "long", "wide", "kind")      # a tool's own choices that weigh or reach
 HEIGHTS = ("lift", "raise", "stick", "curl", "tip")      # numbers that bring the tool up
@@ -42,6 +43,7 @@ class Layout:
     def __init__(self, sp: dict):
         self.sp, self.clashes, self.auto, self.has = sp, [], {}, {}
         self.ahead = self.low = 0.0
+        self.small = None                                             # the facts for the tools of an arm that carries smaller ones than the machine could
         fs = F.fields(sp)
         self.f = {f.id: f for f in fs}
         for f in fs:
@@ -80,7 +82,7 @@ class Layout:
 
     def v(self, role: str):
         """What a module draws from."""
-        return values(self.has[role], self.own(role), self.facts)
+        return values(self.has[role], self.own(role), self.small if self.small and role in FRONT else self.facts)
 
     # ------------------------------------------------------------------ sizes
     def numbers(self) -> None:
@@ -145,6 +147,9 @@ class Layout:
         for text, about in bad:
             self.clash(text, *("arm_" + a if arm_has(arm, a) else a for a in about), "arm", "size")
         self.low = arm.high(self.v("arm"))
+        k = arm.tools(self.v("arm"))
+        if k != 1.0:
+            self.small = {**self.facts, "lifts": round(self.klass.lifts * k ** 3, 2), "n": tuple((a, round(b * k, 4) if a == "boom" else b) for a, b in self.facts["n"])}
         if self.door is not None and self.low > self.door - SPARE + 1e-6 and not bad:
             self.clash(f"It does not go through a door of {m2(self.door)}: the {small(arm.label)} is {m2(self.low)} high, lowered", *("arm_" + f.id for f in arm.fields), "door", "arm", "size")
 
@@ -160,6 +165,8 @@ class Layout:
         if self.one("doors") == "open" and "door" not in tags:
             self.clash("This driver's place has no door to open", "doors", "place")
         arm, tool, cp = self.has.get("arm"), self.has.get("tool"), self.has.get("coupler")
+        if arm is not None:
+            self.chained(arm)
         if tool is None:
             return
         head = arm.head if arm else ""
@@ -171,7 +178,6 @@ class Layout:
         lo, hi = tool.takes
         if not lo - 1e-6 <= self.klass.lifts <= hi + 1e-6:
             self.clash(f"{tool.label}: made for machines {'up to ' + format(hi, 'g') if self.klass.lifts > hi else 'from ' + format(lo, 'g')} t, this one is of the {self.klass.label} class", "tool", "size")
-        self.ahead = cp.ahead(self.v("coupler")) if cp else 0.0
         for text, about in tool.fits(self.v("tool")):
             self.clash(text, *("tool_" + a for a in about), "tool", "size")
         if head in ("carriage", "coupler"):
@@ -182,6 +188,19 @@ class Layout:
             want = tool.least(tv)
             if left < want - 1e-6:
                 self.clash(f"With {small(tool.label)} in front{' and ' + small(w.label) if w and w.holds != 1 else ''} it can carry {max(left, 0):.1f} t, and needs at least {want:.1f}: it would tip forward", *(f"tool_{q.id}" for q in tool.fields if q.id in GIVES), "tool", "weight", "coupler", "size")
+
+    def chained(self, arm) -> None:
+        """What sits between the arm and the tool: does it go there, is it of this size?"""
+        cp = self.has.get("coupler")
+        self.ahead = cp.ahead(self.v("coupler")) if cp else 0.0
+        for r in ("tilt", "under", "thumb"):
+            g = self.has.get(r)
+            if g is None:
+                continue
+            if arm.head not in getattr(g, "heads", (arm.head,)):
+                self.clash(f"{g.label}: that does not go on this {small(arm.label)}", r, "arm")
+            for text, about in g.fits(self.v(r)):
+                self.clash(text, *(f"{r}_{a}" if arm_has(g, a) else a for a in about), r, "size")
 
     # ------------------------------------------------------------------ the moving parts
     def put_together(self) -> None:
@@ -212,16 +231,31 @@ class Layout:
             rig = rig.add(arm.rig(self.v("arm"), self.base))
         self.tool_at = rig.head
         tool, cp = self.has.get("tool"), self.has.get("coupler")
-        if tool is not None and rig.head is not None and arm.head in tool.heads:
-            node, at = rig.head
+        if rig.head is not None and (arm.head in tool.heads if tool is not None else "tilt" in self.has and arm.head in self.has["tilt"].heads):
+            node, at = arm_end = rig.head
             if cp is not None and self.ahead is not None:
-                rig.puts.append(Put("coupler/" + cp.id, f, node, at, "arm"))
+                rig.puts.append(Put("coupler/" + cp.id, self.small or f, node, at, "arm"))
                 at = tuple(np.add(at, (self.ahead, 0, 0)).tolist())
+            for r in ("tilt", "under"):                               # what tilts and turns, and the coupler under it: each hangs on the one before
+                g = self.has.get(r)
+                if g is None:
+                    continue
+                gv = self.v(r)
+                if g.rig is not None:
+                    rig = rig.add(g.rig(gv, node, at))
+                    node, at = rig.head
+                else:
+                    rig.puts.append(Put(f"{r}/{g.id}", self.small or f, node, at, "arm"))
+                    at = tuple(np.add(at, (g.ahead(gv), 0, 0)).tolist())
             self.tool_at = (node, at)
-            if tool.rig is not None:
+            if "thumb" in self.has:
+                rig = rig.add(self.has["thumb"].rig(self.v("thumb"), arm_end))
+            if tool is None:
+                pass
+            elif tool.rig is not None:
                 rig = rig.add(tool.rig(self.v("tool"), node, at))
             else:
-                rig.puts.append(Put("tool/" + tool.id, f, node, at, "tool"))
+                rig.puts.append(Put("tool/" + tool.id, self.small or f, node, at, "tool"))
         legs = self.has.get("legs")
         if legs is not None:
             lv = self.v("legs")
@@ -234,6 +268,7 @@ class Layout:
                 for text, about in legs.fits(lv):
                     self.clash(text, *("legs_" + a for a in about), "legs", "size")
                 rig = rig.add(legs.rig(lv, "body"))
+                self.axles += legs.axles(lv)
         rig.key = tuple((f, repr(self.sp.get(f))) for f in self.f if f not in LOOSE and not f.startswith("to_")) + (self.m.id,)
         self.rig = rig
         for c, a, b in rig.impossible():

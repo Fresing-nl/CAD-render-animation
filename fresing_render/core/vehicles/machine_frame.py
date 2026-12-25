@@ -19,7 +19,9 @@ from .spec import Design, Field, Kind, Number, Option, Several
 GROUPS = ("Machine", "Drive and wheels", "Driver", "Arm", "In front", "Legs", "Things", "How it stands", "Condition")
 ROLES = {  # what a machine is made of: role -> (name of the choice, its group), in the order of the page
     "body": ("Body", "Machine"), "weight": ("Counterweight", "Machine"), "drive": ("Drive", "Drive and wheels"), "run": ("Wheels", "Drive and wheels"),
-    "place": ("Driver's place", "Driver"), "arm": ("Arm", "Arm"), "coupler": ("Quick coupler", "In front"), "tool": ("In front", "In front"), "legs": ("Legs", "Legs")}
+    "place": ("Driver's place", "Driver"), "arm": ("Arm", "Arm"), "coupler": ("Quick coupler", "In front"), "tilt": ("Tilts and turns the tool", "In front"),
+    "under": ("Coupler under that", "In front"), "tool": ("In front", "In front"), "thumb": ("Thumb", "In front"), "legs": ("Legs", "Legs")}
+CHAIN = ("coupler", "tilt", "under")    # what may sit between the arm's head and the tool, in this order (task 0908a)
 TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1))
 STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other"}
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
@@ -163,15 +165,41 @@ class Arm(Module):
     high: Callable = lambda v: 0.0
     wide: float = 0.0                   # metres it needs between the wheels, or beside the cab
     stands: dict = field(default_factory=dict)      # {"half": {move: share of its way up}, …} when it is not simply all of them
+    tools: Callable = lambda v: 1.0     # how big a tool it carries, against the usual one of this machine (a long arm: a small one)
     role = "arm"
 
 
 @dataclass(frozen=True)
 class Coupler(Module):
-    """Between the arm and the tool. Drawn from the arm's head; the tool then hangs ``ahead`` metres further out."""
+    """Between the arm and the tool. Drawn from the arm's head; the tool then hangs ``ahead`` metres further out. One with parts that move has a
+    ``rig(v, base, at)`` as a tool has, whose ``head`` = (node, point) is where the next one hangs; its ``make`` is then not used."""
     ahead: Callable = lambda v: 0.0
     heads: tuple = ("coupler", "pins")
+    rig: Optional[Callable] = None
+    moves: tuple = ()
+    fits: Callable = lambda v: ()       # as ``Tool.fits``
     role = "coupler"
+
+
+@dataclass(frozen=True)
+class TiltHead(Coupler):
+    """What tilts and turns the tool under the arm or its coupler (task 0908a)."""
+    role = "tilt"
+
+
+@dataclass(frozen=True)
+class Under(Coupler):
+    """What holds the tool under a ``TiltHead``: a coupler, or one with a gripper."""
+    role = "under"
+
+
+@dataclass(frozen=True)
+class Thumb(Module):
+    """A finger on the stick that holds against the bucket. ``rig(v, end)``: ``end`` = the tool's pin, on the node "stick"."""
+    rig: Callable = None
+    moves: tuple = ()
+    fits: Callable = lambda v: ()
+    role = "thumb"
 
 
 @dataclass(frozen=True)
@@ -187,17 +215,21 @@ class Tool(Module):
     fits: Callable = lambda v: ()       # [(why its own numbers do not suit this machine, the choices it is about), …], as ``Arm.work``
     moves: tuple = ()
     rig: Optional[Callable] = None      # rig(v, base, at) -> Rig of its own moving parts, standing on ``base`` at the point ``at``; its ``make`` is then not used
+    tip: Optional[Callable] = None      # tip(v) -> the point it works with (a bucket: the middle of its edge); None = the middle of its box's far side
     role = "tool"
 
 
 @dataclass(frozen=True)
 class Legs(Module):
-    """Legs or outriggers. ``room(v)`` = metres along the machine each takes, ``pairs`` = how many of ``Plan.legs`` it uses; ``rig(v, base)``."""
+    """Legs or outriggers. ``room(v)`` = metres along the machine each takes, ``pairs`` = how many of ``Plan.legs`` it uses; ``rig(v, base)``.
+    Legs that carry the machine (task 0908a) say with ``feet(v)`` what of them stands on the ground, ``axles(v)`` = the wheels on them."""
     room: Callable = lambda v: .3
     pairs: int = 1
     rig: Callable = None
     fits: Callable = lambda v: ()       # as ``Tool.fits``
     moves: tuple = ()
+    feet: Optional[Callable] = None     # feet(v) -> [``machine_stand.Leg``, …]
+    axles: Callable = lambda v: ()      # -> [kit.Axle, …]
     role = "legs"
 
 
@@ -375,7 +407,7 @@ def starts(machine_id: str = "") -> dict:
 class MachineFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("things", "doors", "stand", "tyre", "top", "wheelbase", "width", "weight", "coupler", "steer", "drive", "place", "legs", "run", "door", "body", "tool", "arm", "size")
+    order = ("things", "doors", "stand", "tyre", "top", "wheelbase", "width", "weight", "coupler", "steer", "drive", "place", "legs", "run", "door", "body", "thumb", "under", "tilt", "tool", "arm", "size")
     size_fields = ()
     lead = ("size", "run", "arm", "tool")
     prefixes = tuple(ROLES)
