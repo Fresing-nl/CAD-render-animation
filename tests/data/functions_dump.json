@@ -7546,6 +7546,34 @@
 "short": "Sea: more"
 },
 {
+"id": "scene.water_edge",
+"title": "Wet edges and foam round what stands in the sea",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "water_edge",
+"guide": "sea-edge",
+"tour": [
+"sea_edge"
+],
+"pccheck": [
+"scene.water_edge"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Wet edges"
+},
+{
 "id": "scene.sea_presets",
 "title": "Sea presets: save a sea, use your company's",
 "family": "scene",

@@ -2884,10 +2884,10 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     name = (f"{MAT_PREFIX}water {label}{f' b{bft:.1f} d{toward:.0f}' if state == 'WIND' and not spec_key else ''}"
             f"{' foam' if foam else ''}{' moving' if moving else ''}{' weather' if weather else ''}"
             f"{' wake2' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
-            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
+            f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}{' edge ' + _rows_hash(edge) if edge else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
             f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}"
-            f"{' shore ' + _rows_hash(shore) if shore else ''}{' edge ' + _rows_hash(edge) if edge else ''}")
+            f"{' shore ' + _rows_hash(shore) if shore else ''}")
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and _kept("water", mat):
         return mat

@@ -254,6 +254,9 @@ fn(id="scene.moving_water", order=1518.5, title="Moves the water: a river, pond 
 fn(id="scene.sea_more", short="Sea: more", order=1520, title="Sea: fetch, wave groups, crest length, swells, current, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="fetch", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.water_edge", short="Wet edges", order=1525, title="Wet edges and foam round what stands in the sea",
+   family="scene", panel="FRESING_PT_scene", prop="water_edge", guide="sea-edge", tour=("sea_edge",),
+   pccheck=("scene.water_edge",), since="next", workspaces=("offshore", "education", "product"))          # task 0864a
 fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your company's", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
    since="0.2.360", workspaces=("offshore", "education"))

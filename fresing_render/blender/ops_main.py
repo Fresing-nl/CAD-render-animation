@@ -573,6 +573,7 @@ def _template_from_scene(scene) -> Template:
         "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "photo_ground", "photo_height",
         "sky_weather") + (("env_look",) if s.is_property_set("env_look") else ())
         + (("env_things",) if s.is_property_set("env_things") else ())
+        + (("water_edge",) if s.is_property_set("water_edge") else ())
         + (states.STAND_KEYS if s.background == "SHOWROOM" else ())}
     from . import ship
     if ship.shown(s) and ship.data_of(s):        # task 0837b: her paint and set-up, when not today's

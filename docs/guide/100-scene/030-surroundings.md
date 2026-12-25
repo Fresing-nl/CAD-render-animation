@@ -398,6 +398,17 @@ a camera high up (a helicopter view at 150–250 m), so the horizon is a clean l
 height – no grey band. This needs nothing from you and changes nothing in the project. In the 3D view without a scene camera the
 sea stays round the machine as before.
 
+<a id="sea-edge"></a>
+**Wet edges and foam.** A quay wall, a pile, a ship's hull or a machine's legs in the sea look wet: a shining film where
+the water just was, a darker band up to the highest wave of the last minute, and runs and drips under the edges. It follows
+the waves you see and dries slowly. In front of a long wall the waves reach higher. Round everything that goes down through
+the surface lies a torn lace of white foam, more of it in rougher weather and on the side the waves come from; a thin pile or
+a thing that only touches the water gets none. A part that is lowered into the sea and lifted out again comes up dripping:
+press **Build & play** for that. A ship takes its wet edge along.
+
+It is on when you pick a sea. Untick **Wet edges and foam** for the plain edge; a project made before this keeps its picture
+until you tick it. It works on every look and needs **Detailed** and waves.
+
 <a id="sea-presets"></a>
 **Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
 file in your Sea presets folder ([Locations](#locations)), or in a company or department folder you may write to;

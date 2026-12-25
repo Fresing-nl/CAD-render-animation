@@ -480,6 +480,29 @@ def scene_under_water(ctx):
     return f"{words}; 6 looks; rendered in {info['seconds']} s"
 
 
+@line("scene.water_edge", "Sea: wet edges and foam round a pile and a crate that dips in", "next",
+      what="Task 0864a: a davit on its pile in a rough sea lowers a crate into the water and lifts it out, built; the pile and "
+           "the crate get wet, the crate comes out dripping and dries, unticked nothing of it is left; a picture just "
+           "after it came out (processor, draft)", order=1147)
+def scene_water_edge(ctx):
+    from ...blender import animation, float_example, water_edge, water_edge_example as W
+    scene = ctx.fresh(os.path.join(DATA, "test_float.step"))
+    out = W.set_up(scene)
+    animation.bake(scene, out["animation"])
+    bad = W.test_errors(scene)
+    _check(not bad, "; ".join(bad))
+    float_example.camera(scene, "Wet edge", eye=(5.0, -3.0, 2.2), at=(0.2, 2.6, 1.0), lens=35.0)
+    scene.frame_set(1 + round((W.UP + 1.1) * scene.render.fps))
+    _small_output(scene.fresing)
+    info = _cpu_still(ctx, scene, "water_edge", "The crate just out of the sea (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    scene.fresing.water_edge = False
+    _update()
+    left = [o.name for o in scene.objects if o.get(water_edge.ON) is not None]
+    _check(not left, f"unticked, still wet: {', '.join(left)}")
+    return f"pile and crate wet, the crate dries; rendered in {info['seconds']} s"
+
+
 @line("scene.sea_detail", "Sea: the fine sea (Medium) made for a shot – its time, size and picture", "0.2.397",
       what="Task 0404: the crane on a North Sea at Quality Medium; Make the fine sea as its button does (30 s of short "
            "waves at 24 fps, into the PC check's own folder), timed, its size on disk; the sea built again with it "

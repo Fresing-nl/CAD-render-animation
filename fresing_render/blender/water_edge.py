@@ -618,6 +618,8 @@ def sync(scene) -> None:
         if mod.node_group != ng:
             mod.node_group = ng
         last = len(sea.modifiers) - 1
+        if sea.modifiers.get(_su().VIEW_CUT) is not None:        # the box opened in the 3D view cuts the finished sea
+            last -= 1
         if sea.modifiers.find(MOD) != last:
             sea.modifiers.move(sea.modifiers.find(MOD), last)
     elif mod is not None:

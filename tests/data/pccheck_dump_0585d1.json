@@ -2494,6 +2494,22 @@
    "code": "cdc76a264953481a"
   },
   {
+   "id": "scene.water_edge",
+   "title": "Sea: wet edges and foam round a pile and a crate that dips in",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0864a: a davit on its pile in a rough sea lowers a crate into the water and lifts it out, built; the pile and the crate get wet, the crate comes out dripping and dries, unticked nothing of it is left; a picture just after it came out (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_water_edge",
+   "code": "0e2fb5bf8fd1ce7d"
+  },
+  {
    "id": "scene.sea_detail",
    "title": "Sea: the fine sea (Medium) made for a shot – its time, size and picture",
    "since": "0.2.397",
@@ -7991,6 +8007,7 @@
   "scene_vessel_work",
   "scene_views",
   "scene_wake",
+  "scene_water_edge",
   "screen_step_line",
   "screens_line",
   "screens_pause_line",
@@ -8218,6 +8235,7 @@
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.under_water",
+   "scene.water_edge",
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
@@ -8803,6 +8821,7 @@
     "scene.sea_spec",
     "scene.ocean_types",
     "scene.under_water",
+    "scene.water_edge",
     "scene.sea_detail",
     "scene.sea_horizon",
     "scene.sea_ground",
@@ -9208,6 +9227,7 @@
     "tour.lay_whole",
     "tour.vessel_work",
     "tour.float_let_go",
+    "tour.sea_edge",
     "tour.moving_cable",
     "tour.sea_bends",
     "tour.swivel",
@@ -9530,6 +9550,7 @@
    "scene.sea_spec",
    "scene.ocean_types",
    "scene.under_water",
+   "scene.water_edge",
    "scene.sea_detail",
    "scene.sea_horizon",
    "scene.sea_ground",
