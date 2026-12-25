@@ -34,6 +34,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION_FILES = ("fresing_render/__init__.py", "fresing_render/blender_manifest.toml")
@@ -76,8 +78,11 @@ def merge_text(base: str, ours: str, theirs: str, add_same: bool = False) -> str
     """A 3-way merge of a small hunk at token level. None when the two sides' edits meet in any other way than
     "both raised the same count" or "both inserted at the same place" (then: ours, then theirs). ``add_same``: the same
     raise on both sides counts twice (240 -> 241 on both = 242) – git itself merges two equal edits into one."""
-    tb = TOKEN.findall(base)
-    ea, eb = _edits(tb, TOKEN.findall(ours)), _edits(tb, TOKEN.findall(theirs))
+    tb, ta, tt = (TOKEN.findall(x) for x in (base, ours, theirs))
+    count = Counter(tb)
+    if sum(count[x] for x in ta) + sum(count[x] for x in tt) > PAIRS:
+        return None                                   # difflib would look for hours (task 0902)
+    ea, eb = _edits(tb, ta), _edits(tb, tt)
     out, pos = [], 0
     ia = ib = 0
     while ia < len(ea) or ib < len(eb):
@@ -111,7 +116,9 @@ def merge_text(base: str, ours: str, theirs: str, add_same: bool = False) -> str
 
 def merge_lines(base: str, ours: str, theirs: str, add_same: bool = False) -> str | None:
     """A 3-way merge of whole files: line by line, and token by token (``merge_text``) only where both sides changed
-    lines that meet – fast on big files. None when a meeting cannot be settled."""
+    lines that meet – fast on big files. None when a meeting cannot be settled, or there is no base to compare with."""
+    if not base.strip() and ours.strip() and theirs.strip():
+        return ours if ours == theirs else None
     lb, la, lt = (x.splitlines(keepends=True) for x in (base, ours, theirs))
     ea, eb = _edits(lb, la), _edits(lb, lt)
     out, pos, ia, ib = [], 0, 0, 0
@@ -157,13 +164,15 @@ def _version_hunk(o: list[str], a: list[str], b: list[str]) -> list[str] | None:
     return out
 
 
-CONFLICT = re.compile(r"^<<<<<<< .*\n(?P<a>(?:.*\n)*?)\|\|\|\|\|\|\| .*\n(?P<o>(?:.*\n)*?)=======\n(?P<b>(?:.*\n)*?)"
-                      r">>>>>>> .*\n", re.M)
+MARK = re.compile(r"(?m)^(<{7,}|\|{7,}|={7,}|>{7,})")
+#: token pairs a hunk may ask ``difflib`` to look at (task 0902): above it, no small hunk – git's conflict stands
+PAIRS = 3_000_000
 
 
-def merge_files(base: str, ours: str, theirs: str) -> tuple[str, int]:
-    """(merged text, conflicts left). git merge-file makes the hunks; each conflicting hunk is settled by
-    ``_version_hunk`` or ``merge_text``, else kept with its markers."""
+def git_hunks(base: str, ours: str, theirs: str) -> tuple[str, int, bool]:
+    """(git merge-file's text with diff3 marks, how long its marks are, did git settle everything). The marks are longer
+    than any the texts hold themselves (a base git made from two ancestors holds some), so each mark line is git's own."""
+    size = max([7] + [len(m) + 1 for t in (base, ours, theirs) for m in MARK.findall(t)])
     with tempfile.TemporaryDirectory() as d:
         paths = []
         for name, txt in (("ours", ours), ("base", base), ("theirs", theirs)):
@@ -171,41 +180,84 @@ def merge_files(base: str, ours: str, theirs: str) -> tuple[str, int]:
             with open(p, "w", encoding="utf-8", newline="") as fh:
                 fh.write(txt)
             paths.append(p)
-        r = subprocess.run(["git", "merge-file", "-p", "--diff3", *paths], capture_output=True, text=True)
-    text, left = r.stdout, 0
+        r = subprocess.run(["git", "merge-file", "-p", "--diff3", f"--marker-size={size}", *paths], capture_output=True)
+    if not 0 <= r.returncode < 128:                       # 255: git gave up (not a text); 1 … 127: conflicts
+        return ours, size, False
+    return r.stdout.decode("utf-8"), size, r.returncode == 0
 
-    def settle(m):
-        nonlocal left
-        a, o, b = m.group("a"), m.group("o"), m.group("b")
-        v = _version_hunk(o.splitlines(), a.splitlines(), b.splitlines())
-        if v is not None:
-            return "".join(x + "\n" for x in v)
-        got = merge_text(o, a, b)
-        if got is None:
-            left += 1
-            return m.group(0)
-        return got
 
-    return CONFLICT.sub(settle, text), left
+def merge_files(base: str, ours: str, theirs: str) -> tuple[str, int]:
+    """(merged text, conflicts left). git merge-file makes the hunks; each conflicting hunk is settled by
+    ``_version_hunk`` or ``merge_text``, else kept with its markers. Two whole files with no common text to compare them
+    with (new on both sides, or – in a shallow clone – two commits without a common ancestor) are git's conflict, never
+    one behind the other. The marks are read line by line, once (task 0902: by one pattern it took n³ steps)."""
+    text, size, clean = git_hunks(base, ours, theirs)
+    if clean:
+        return text, 0
+    if not base.strip() or text == ours:
+        return text, 1
+    marks = {ch * size: part for ch, part in (("<", 0), ("|", 1), ("=", 2), (">", 3))}
+    out, left, parts, whole = [], 0, None, []
+    for ln in re.findall(r"[^\n]*\n|[^\n]+", text):
+        at = marks.get(ln[:size]) if ln[size:size + 1] in (" ", "\n", "\r", "") else None
+        if parts is None and at != 0:
+            out.append(ln)
+            continue
+        whole.append(ln)
+        if at is None:
+            parts[-1].append(ln)
+        elif at == 0:
+            parts, whole = [[]], [ln]
+        elif at < 3:
+            parts.append([])
+        else:
+            a, o, b = ("".join(x) for x in parts)
+            got = None
+            if not any(MARK.search(x) for x in (a, o, b)):          # marks inside marks: for a person
+                v = _version_hunk(o.splitlines(), a.splitlines(), b.splitlines())
+                got = "".join(x + "\n" for x in v) if v is not None else merge_text(o, a, b)
+            left += got is None
+            out.append("".join(whole) if got is None else got)
+            parts = None
+    return "".join(out), left
 
 
 def merge_driver(o: str, a: str, b: str, path: str = "") -> int:
     """git's merge driver: %O %A %B (%P); the result goes into %A; exit 0 = settled, 1 = conflicts left.
-    In the count files two equal raises are added too (git itself would merge them into one)."""
+    In the count files two equal raises are added too (git itself would merge them into one). A file that takes longer
+    than ``shared_lists.FILE_S`` stays git's conflict, and a line on stderr says so (task 0902)."""
     read = lambda p: open(p, encoding="utf-8", newline="").read()
     base, ours, theirs = read(o), read(a), read(b)
-    text, left = None, 0
     path = path.replace("\\", "/")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import shared_lists
+    try:
+        with shared_lists.time_limit(shared_lists.FILE_S, path):
+            text, left = _driver_text(base, ours, theirs, path)
+    except shared_lists.TooLong:
+        print(f"{SLOW}{path}", file=sys.stderr)
+        text, left = git_hunks(base, ours, theirs)[0], 1
+    with open(a, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+    return 1 if left else 0
+
+
+SLOW = "merge driver: stopped, it took too long: "       # + the path: ``_merge`` reads it back from git's stderr
+
+
+def _driver_text(base: str, ours: str, theirs: str, path: str) -> tuple[str, int]:
+    import shared_lists
+    text = None
     if path in COUNT_FILES:
         text = merge_lines(base, ours, theirs, add_same=True)
     elif path in shared_lists.BY_PATH and shared_lists.BY_PATH[path].kind == "rows":     # task 0792: row by row
         text = shared_lists.settle_rows(path, base, ours, theirs)
         if text is None:                       # both changed one row: git's conflict, also where the lines do not meet
-            with open(a, "w", encoding="utf-8", newline="") as fh:
-                fh.write(merge_files(base, ours, theirs)[0])
-            return 1
+            why = shared_lists.no_base(path, base)
+            if why:
+                print(f"{path}: {why}", file=sys.stderr)
+                return git_hunks(base, ours, theirs)[0], 1
+            return merge_files(base, ours, theirs)[0], 1
     elif path == "TASKS.md":                                                # task 0853: row by row
         import task_list
         clashes = []
@@ -218,12 +270,10 @@ def merge_driver(o: str, a: str, b: str, path: str = "") -> int:
         text = task_list.merge(base, ours, theirs, words, side="ours", clashes=clashes)
         if clashes:                                  # who is the task? --settle knows (ours), the train too
             text = None
-    if text is None:
-        text, left = merge_files(base, ours, theirs)
-        left = max(left, path == "TASKS.md")
-    with open(a, "w", encoding="utf-8", newline="") as fh:
-        fh.write(text)
-    return 1 if left else 0
+    if text is not None:
+        return text, 0
+    text, left = merge_files(base, ours, theirs)
+    return text, max(left, path == "TASKS.md")
 
 
 def recount(cwd: str, base: str, ours: str, theirs: str) -> bool:
@@ -568,7 +618,61 @@ def _unmerged(cwd: str) -> list[str]:
     return git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.split()
 
 
+MERGE_S = 240                                     # one commit's whole merge may take so long (task 0902), and one file
+                                                  # of it shared_lists.FILE_S
+BUILD_S = 480                                     # after so long no further task is merged into the train: it waits
+IN_TIME = "not merged in time"
+
+
+def git_in_time(*args, cwd: str) -> subprocess.CompletedProcess:
+    """``git`` with everything it starts (our merge driver) in a group of its own: when a ``time_limit`` round it rings,
+    all of them end, and the lock file git would leave goes."""
+    p = subprocess.Popen(["git", "-C", cwd, *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         encoding="utf-8", errors="replace", start_new_session=True)
+    try:
+        out, err = p.communicate()
+    except BaseException:
+        import signal
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except (OSError, AttributeError):
+            p.kill()
+        p.communicate()
+        lock = _git_path(cwd, "index.lock")
+        if os.path.exists(lock):
+            os.remove(lock)
+        raise
+    return subprocess.CompletedProcess(p.args, p.returncode, out, err)
+
+
+def _in_time(left: list[str], slow) -> list[str]:
+    """The files left in conflict, the ones whose merge was stopped by the clock first and with a word that says so."""
+    return [f"{f} ({IN_TIME})" for f in left if f in slow] + [f for f in left if f not in slow]
+
+
+def _slow_files(stderr: str) -> set[str]:
+    return {ln[len(SLOW):].strip() for ln in stderr.splitlines() if ln.startswith(SLOW)}
+
+
 def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=None, tasks=("", "")) -> list[str]:
+    """``_merge_once`` within ``MERGE_S`` (task 0902): over it the merge is undone and is a conflict that says so."""
+    from shared_lists import TooLong, time_limit
+    head, before = git("rev-parse", "HEAD", cwd=cwd).stdout.strip(), lists.copy() if lists else None
+    try:
+        with time_limit(MERGE_S, "the merge"):
+            return _merge_once(cwd, sha, message, task_side, lists, tasks)
+    except TooLong as exc:
+        lock = _git_path(cwd, "index.lock")
+        if os.path.exists(lock):                                 # a git this limit stopped half-way
+            os.remove(lock)
+        git("merge", "--abort", cwd=cwd, check=False)
+        git("reset", "-q", "--hard", head, cwd=cwd)
+        if lists:
+            lists.back_to(before)
+        return [f"{exc} ({IN_TIME})"]
+
+
+def _merge_once(cwd: str, sha: str, message: str, task_side: str, lists, tasks) -> list[str]:
     """Merge ``sha`` into the worktree's HEAD (counts driver, counts summed again); [] = merged and committed, else the
     files left in conflict (the merge is undone). ``task_side``: which side's words a task-list row takes. ``lists``
     (task 0792, ``shared_lists.Expected``): the lists every task writes again are settled there – also when git called
@@ -581,7 +685,7 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
     base = git("merge-base", head, sha, cwd=cwd).stdout.strip()
     if lists:
         from shared_lists import bases
-    r = git("merge", "--no-ff", "--no-edit", "-m", message, sha, cwd=cwd, check=False)
+    r = git_in_time("merge", "--no-ff", "--no-edit", "-m", message, sha, cwd=cwd)
     if r.returncode and not os.path.exists(_git_path(cwd, "MERGE_HEAD")):     # git gave up: no conflict, nobody's fault
         git("reset", "-q", "--hard", head, cwd=cwd, check=False)
         raise Later(f"git could not merge {sha[:8]} at all: {(r.stderr or r.stdout).strip()[-300:]}")
@@ -596,7 +700,8 @@ def _merge(cwd: str, sha: str, message: str, task_side: str = "theirs", lists=No
         git("reset", "-q", "--hard", head, cwd=cwd)              # git called it clean, a list did not
         if lists:
             lists.back_to(before)
-        return left or ["(git named none)"]
+        slow = _slow_files(r.stderr) | (lists.slow if lists else set())
+        return _in_time(left, slow) or ["(git named none)"]
     if r.returncode:
         git("commit", "-q", "--no-edit", "-m", message, cwd=cwd)
     elif git("diff", "--cached", "--quiet", cwd=cwd, check=False).returncode:
@@ -669,6 +774,33 @@ def _titles(cwd: str, tasks) -> dict[str, str]:
     return out
 
 
+def conflict_words(who: str, files: list[str]) -> str:
+    """"a conflict with main in a.py, b.py" – or, when the clock stopped it, that."""
+    slow = [f.removesuffix(f" ({IN_TIME})") for f in files if f.endswith(f" ({IN_TIME})")]
+    if slow:
+        import shared_lists
+        return (f"its merge with {who} did not end in time in {', '.join(slow[:3])} (limit: {shared_lists.FILE_S:.0f} s a "
+                f"file, {MERGE_S} s in all) and was stopped")
+    return f"a conflict with {who} in " + ", ".join(files[:3])
+
+
+def _conflicts_with(cwd: str, main: str, sha: str) -> list[str] | None:
+    """The files in which ``sha`` conflicts with ``main`` alone (what the lists and the task list settle left out);
+    [] = none, None = git could not say."""
+    import shared_lists
+    try:
+        with shared_lists.time_limit(MERGE_S, "the merge"):
+            r = git_in_time("merge-tree", "--write-tree", "--name-only", "--no-messages", main, sha, cwd=cwd)
+            if r.returncode not in (0, 1):
+                return None
+            files = [f for f in r.stdout.splitlines()[1:] if f.strip()] if r.returncode else []
+            fork = shared_lists.bases(cwd, main, sha)
+            files = [f for f in files if not shared_lists.can_settle(cwd, fork, main, sha, f)]
+            return _in_time([f for f in files if not _doc_only([f])], _slow_files(r.stderr))
+    except shared_lists.TooLong as exc:
+        return [f"{exc} ({IN_TIME})"]
+
+
 def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: str = "") -> dict:
     """Merge the entries' green commits with ``main`` in the worktree ``cwd`` (detached). The first task that merges
     with main is the base (so a train of one is shaped exactly like ``stamps.py --land``: G, main merged in, the
@@ -684,32 +816,29 @@ def build(main: str, entries: list[dict], version_of, today, cwd: str, trailer: 
     install_driver(cwd)
     lists = shared_lists.Expected(cwd)           # task 0792: the lists every task writes again
     merged, back, wait = [], {}, {}
-    started = False
+    started, t0 = False, time.monotonic()
     for e in entries:
+        if time.monotonic() - t0 > BUILD_S:
+            wait[e["task"]] = "the merges before it took too long"
+            continue
         sha = e.get("head") or e["sha"]          # the branch's head: the green commit plus its report push, if any
         if not started:
             git("checkout", "-q", "--detach", sha, cwd=cwd)
             left = _merge(cwd, main, f"Train: main into task {e['task']} ({e['branch']})", task_side="ours",
                           lists=lists, tasks=(e["task"], ""))
             if left:
-                back[e["task"]] = "a conflict with main in " + ", ".join(left[:3])
+                back[e["task"]] = conflict_words("main", left)
                 continue
             started = True
         else:
             left = _merge(cwd, sha, f"Train: task {e['task']} ({e['branch']})", lists=lists, tasks=("", e["task"]))
             if left:
                 # with main alone it merges? Then the conflict is with a passenger: it waits, it is not sent back
-                alone = git("merge-tree", "--write-tree", "--name-only", "--no-messages", main, sha, cwd=cwd,
-                            check=False)
-                conflicts = [f for f in alone.stdout.splitlines()[1:] if f.strip()] if alone.returncode == 1 else []
-                fork = shared_lists.bases(cwd, main, sha)
-                conflicts = [f for f in conflicts if not shared_lists.can_settle(cwd, fork, main, sha, f)]
-                conflicts = [f for f in conflicts if f != DOC_PATHS[0] and not f.startswith(DOC_PATHS[1])]
-                if alone.returncode == 0 or (alone.returncode == 1 and not conflicts):
-                    wait[e["task"]] = ("a conflict with task(s) " + ", ".join(merged) + " in " + ", ".join(left[:3])
-                                       + ", which are not on main yet")
+                alone = _conflicts_with(cwd, main, sha)
+                if alone == []:
+                    wait[e["task"]] = (conflict_words("task(s) " + ", ".join(merged), left) + ", which are not on main yet")
                 else:
-                    back[e["task"]] = "a conflict with main in " + ", ".join(conflicts[:3] or left[:3])
+                    back[e["task"]] = conflict_words("main", alone or left)
                 continue
         merged.append(e["task"])
     if not merged:
@@ -956,6 +1085,7 @@ def red_history(log: list[str]) -> tuple[list[dict], int]:
     -1 = none)."""
     reds, passed = {}, -1
     for i, ln in enumerate(log):
+        ln = re.sub("«.*»", "", ln)                             # a test's own words
         if " landed on main" in ln or GOES_ON in ln:
             passed = i
         m = RED_LINE.search(ln)
@@ -1000,7 +1130,7 @@ def _whatever_rides(batch: list[str], same: list[dict]) -> bool:
 
 
 def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: dict, history: list[str],
-          run_id="") -> dict:
+          run_id="", on_main=()) -> dict:
     """A red train after its re-runs: ``after_red`` – but first: are the tasks to blame at all (task 0835j)?
     ``history`` = the lines under "Left the train".
 
@@ -1011,6 +1141,9 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
 
     Only pieces that GitHub stopped, and not whatever rides: a task whose tests the piece stood in goes back; nobody
     named: all wait again in front, not halved. Their next train stopped like that too: ``after_red``.
+
+    ``on_main`` (task 0902): the tests a search saw fail on main without any rider – they count as a test that fails
+    whatever rides, once (a search that cannot run a test must not hold the train for ever).
     -> {back, again, hold, looks: [tests], others: [tasks of the other trains], stop: bool}"""
     out = {"back": [], "again": list(batch), "hold": None, "looks": [], "others": [], "stop": False}
     reds, passed = red_history(history)
@@ -1023,7 +1156,7 @@ def judge(batch: list[str], failing: set[str], log: str, tests: dict, changed: d
     else:
         mine = failing_tests(failing, log)
         same = {x: [r for r in reds if _failed_with(r, x, mine)] for x in mine}
-    suspects = [x for x in mine if _whatever_rides(batch, same[x])]
+    suspects = [x for x in mine if _whatever_rides(batch, same[x]) or x in on_main]
     stop = False
     if any(r["looks"] and r["tasks"] & set(batch) for x in suspects for r in same[x]):       # they had their second try
         suspects = [x for x in suspects if _whatever_rides(batch, [r for r in same[x] if r["at"] > passed])]
@@ -1206,8 +1339,37 @@ class Env:
         """The failed jobs of the run again – GitHub counts a stopped (cancelled) job among them."""
         return self._post(f"runs/{run['id']}/rerun-failed-jobs")
 
+    def start_search(self, key: str, main_sha: str, tests: list[str], riders: dict[str, str]) -> bool:
+        """Task 0902: start the workflow that tries the failing tests on main and with each rider alone."""
+        import train_search
+        fields = [x for k, v in train_search.inputs(key, main_sha, tests, riders).items() for x in ("-f", f"inputs[{k}]={v}")]
+        return self._post(f"workflows/{train_search.WORKFLOW}/dispatches", "-f", "ref=main", *fields)
+
+    def search_of(self, key: str) -> dict | None:
+        """The newest search for the red run ``key`` (id/attempt): {id, status, minutes since it was started} or None."""
+        import datetime as dt
+        import train_search
+        runs = self.cs.gh(f"repos/{self.cs.REPO}/actions/workflows/{train_search.WORKFLOW}/runs?per_page=30")["workflow_runs"]
+        runs = [r for r in runs if r.get("display_title") == train_search.TITLE + key]
+        if not runs:
+            return None
+        r = max(runs, key=lambda r: r["created_at"])
+        age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
+        return {"id": r["id"], "status": r["status"], "minutes": age.total_seconds() / 60}
+
+    def search_answers(self, search_id) -> dict:
+        import train_search
+        out = {}
+        for j in self.cs._jobs(self.cs.gh, search_id, latest=True):
+            who, got = train_search.answer_of(self._log_of(j))
+            if who and j["name"] == f"Search - {who}":
+                out[who] = got
+        return out
+
+    def stop_search(self, search_id) -> None:
+        self._post(f"runs/{search_id}/cancel")
+
     def pause(self, seconds: float) -> None:
-        import time
         time.sleep(seconds)
 
     def again(self) -> int | None:
@@ -1878,33 +2040,97 @@ def _red(env, state, t, run, now, log) -> int:
             env.fetch_branch(e["branch"])
         changed[x] = set(env.diff_files(env.merge_base(main_sha, e["sha"]), e["sha"])) if e else set()
         tests[x] = tests_of(changed[x]) if changed[x] else set()
+    found = _search(env, t, f"{run['id']}/{attempt}", main_sha, text, entries, log)
+    if found == GOING:
+        return 0
+    if found and found["guilty"]:
+        return _guilty(env, t, run, found, now, log)
     now_state = read_train(env.main_text(TRAIN))
-    res = judge(t["tasks"], failing, text, tests, changed, now_state["log"], run["id"])
+    res = judge(t["tasks"], failing, text, tests, changed, now_state["log"], run["id"], found["on_main"] if found else ())
     red = red_words(t, run["id"], shown(failing, text))
     lines = [f"{now} task {x} sent back: {red} – fix, push, wait for green, queue again" for x in res["back"]]
     front = ", ".join(res["again"])
     if res["looks"]:
         lines.append(f"{now} {red}: {LOOKS} ({', '.join(res['looks'][:3])} failed "
                      + (f"with task(s) {', '.join(res['others'][:6])} on board too)" if res["others"] else
+                        "on main alone too)" if found and set(res["looks"]) & set(found["on_main"]) else
                         "on trains with no task in common)")
                      + (f" – tasks {front} wait again in front" if res["again"] else "")
                      + (f", at most {res['hold']} on the next train" if res["hold"] else "")
                      + (" – NO NEW TRAIN until main has new code (the fix goes in by the claim path) or a step is "
                         "started by hand" if res["stop"] else ""))
     elif res["hold"]:
-        lines.append(f"{now} {red}, no single task named: the next train takes at most {res['hold']}")
+        lines.append(f"{now} {red}, no single task named: the next train takes at most {res['hold']}"
+                     + (" (with each task alone the test passes)" if found and found["alone"] else ""))
     elif not res["back"]:
         lines.append(f"{now} {red}: no test failed – tasks {front} wait again in front")
 
+    return _end_red(env, t, res["again"], res["hold"], {"run": str(run["id"]), "when": now} if res["stop"] else None, lines, log)
+
+
+def _end_red(env, t, again: list[str], hold, mark, lines: list[str], log) -> int:
+    """Write a red train's end: ``again`` wait in front, the rest of its riders left, its claim is free."""
     def change(st):
         riders = st["riding"] if st["train"] and st["train"]["branch"] == t["branch"] else []
-        again = [e for e in riders if e["task"] in res["again"]]
-        mark = {"run": str(run["id"]), "when": now} if res["stop"] else st.get("main_red")
-        return dict(st, waiting=_put_back(again, st), train=None, riding=[], hold=res["hold"], main_red=mark), lines
+        front = [e for e in riders if e["task"] in again]
+        return dict(st, waiting=_put_back(front, st), train=None, riding=[], hold=hold,
+                    main_red=mark or st.get("main_red")), lines
     ok, err = _write_state(env, change, f"Merge train {t['version']}: red, claim free",
                            merging=_drop_claim(env, t["branch"]))
     log("\n".join(lines) + ("" if ok else f" (could not write: {err})"))
     return 0 if ok else 1
+
+
+GOING = "going"
+
+
+def _search(env, t, key: str, main_sha: str, text: str, entries: dict, log):
+    """Task 0902: the failing tests on main alone and with each rider alone (``train_search``). None = no search, or no
+    answer from it: the old way; ``GOING`` = it runs (or was started now): its end wakes the next step; else its
+    ``verdict``. The train keeps its claim meanwhile, 12 minutes at most."""
+    import train_search
+    tests = train_search.wanted(text)
+    riders = {x: entries[x]["sha"] for x in t["tasks"] if x in entries}
+    if not tests or len(riders) < len(t["tasks"]):
+        return None
+    try:
+        s_ = env.search_of(key)
+        if s_ is None:
+            if not env.start_search(key, main_sha, tests, riders):
+                log("The search for the task that did it could not be started – judged without it.")
+                return None
+            for _ in range(8):                            # GitHub lists a started run after some seconds
+                env.pause(5)
+                s_ = env.search_of(key)
+                if s_:
+                    break
+            else:
+                log("The search for the task that did it does not show up – judged without it.")
+                return None
+        if s_["status"] != "completed":
+            if s_["minutes"] > train_search.MAX_MIN:
+                log(f"The search {s_['id']} has no answer after {s_['minutes']:.0f} min – judged without it.")
+                env.stop_search(s_["id"])
+                return None
+            log(f"Train {t['version']}: {', '.join(tests)} failed – search {s_['id']} tries main and each of "
+                f"{', '.join(t['tasks'])} alone.")
+            return GOING
+        return dict(train_search.verdict(t["tasks"], tests, env.search_answers(s_["id"])), id=s_["id"])
+    except (Later, RuntimeError, KeyError, ValueError) as exc:
+        log(f"The search for the task that did it could not be read ({str(exc)[:200]}) – judged without it.")
+        return None
+
+
+def _guilty(env, t, run, found: dict, now: str, log) -> int:
+    """The tasks that fail a test alone, on a main that passes it, go back with the test's own words; the others ride
+    again at once, together. (Never the words ``red_history`` counts: this red says nothing about main or the test.)"""
+    again = [x for x in t["tasks"] if x not in found["guilty"]]
+    lines = [f"{now} task {x} sent back: {test} fails on main with this task alone, and passes on main without it «"
+             + words.replace("«", '"').replace("»", '"') + f"» (train {t['version']}, run {run['id']}, search {found['id']}) – "
+             "merge main into your branch, fix, push, wait for green, queue again" for x, (test, words) in found["guilty"].items()]
+    if again:
+        lines.append(f"{now} train {t['version']}: tasks {', '.join(again)} wait again in front, together")
+    return _end_red(env, t, again, None, None, lines, log)
 
 
 def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
@@ -1927,7 +2153,6 @@ def _dry_step(env, main_sha, entries, k, trailer, log) -> int:
         log("dry: no task ready – nothing built." if entries else "dry: no task given and none waiting – nothing "
             "built (the App's key and the checkout worked).")
         return 1 if entries else 0
-    import time
     t0 = time.monotonic()
     note = "Dry run of the merge train (task 0584d): built and tested, never merged into main"
     with env.worktree() as wt:
