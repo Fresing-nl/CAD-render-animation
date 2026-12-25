@@ -47,14 +47,8 @@ task 0870b · claude/relaxed-planck-5qsglf · 6d6c73dad0cbea6c6b6de9390dbee9c915
 task 0852n · claude/epic-feynman-b3s55x · ecf4881d2451e7e3663be465068645a8d3af08f3 · run 51697075173 · queued 25 Dec 02:41
 task 0807e · claude/optimistic-pasteur-sgz4aj · d908afb7df75ef471a49c5fa8c9dadc3035e3467 · run 51706945390 · queued 25 Dec 03:21
 
-## On the train
-
-train no version · train/no-version-25-Dec-0404 · ed49fdc7eefdbafa226b858a86fc9087fa97296c · tasks 0859e · started 25 Dec 04:04 · re-runs 1
-task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
-
 ## Left the train
 
-- 24 Dec 05:46 train 0.2.662 (tasks 0870c, 0859f, 0852j, 0868a) red in run 51508394332 (tests/test_app_search.py::test_every_question_finds_its_function_or_section_in_the_top_3, tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question): looks like main or the test, not the tasks (tests/test_user_guide.py::test_our_search_beats_minisearch_on_every_question failed with task(s) 0834c, 0837b, 0868b, 0869a, 0873b on board too) – tasks 0870c, 0859f, 0852j, 0868a wait again in front, at most 2 on the next train
 - 24 Dec 06:05 train no version landed on main: tasks 0870c, 0859f (c4e7b83)
 - 24 Dec 06:06 task 0856e sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 24 Dec 06:06 task 0871 sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
@@ -84,3 +78,4 @@ task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217
 - 25 Dec 02:47 train no version landed on main: tasks 0876a (e89b9a1)
 - 25 Dec 03:26 train 0.2.670 (tasks 0859e, 0859d, 0852g, 0866c, 0856b, 0860b) red in run 51705055957 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
 - 25 Dec 04:01 train 0.2.670 (tasks 0859e, 0859d, 0852g) red in run 51710076033 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
+- 25 Dec 04:32 task 0859e sent back: train no version (tasks 0859e) red in run 51714241142 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field) – fix, push, wait for green, queue again
