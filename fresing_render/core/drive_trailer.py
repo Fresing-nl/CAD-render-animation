@@ -58,7 +58,7 @@ class Steering:
     turn: float = math.radians(60.0)
 
     def __post_init__(self):
-        if self.kind not in KINDS:
+        if not isinstance(self.kind, str) or self.kind not in KINDS:
             raise ValueError("A trailer's axles are stiff, follow by themselves, are led by the king pin, turn as a bogie, steer line by line "
                              "or are steered by hand.")
         for v in (self.share, self.lock_speed, self.crab, self.turn, *(q for q in (self.line, self.pivot) if q is not None)):
@@ -110,6 +110,8 @@ class Trailer:
             raise ValueError("A trailer's axles lie behind the place it hangs on.")
         if self.dolly and self.fifth is None:
             raise ValueError("A dolly needs a fifth wheel for the trailer it carries.")
+        for v in (self.front, self.rear, self.width, self.fold, self.bar, self.bar_fold, *(q for q in (self.hook, self.fifth) if q is not None)):
+            D.number(v, "The sizes of a trailer are numbers.")
         how = self.steers
         if how != "stiff":
             _check_steering(self)
@@ -160,6 +162,9 @@ def _check_steering(q: Trailer) -> None:
         raise ValueError("Every line steers: give each a steering angle.")
     if st.kind == "bogie" and abs(_pivot(q) - _middle([a.x for a in q.axles])) > 0.5:
         raise ValueError("A bogie turns about the middle of its axles.")
+    stiff = [a.x for a in q.axles if a.steer <= 0.0]
+    if st.kind != "bogie" and stiff and abs(_line_of(q) - _middle(stiff)) > 0.05:
+        raise ValueError("A trailer turns about the middle of its stiff axles: leave the line out, or let every axle steer.")
     if _line_of(q) >= -1e-6:
         raise ValueError("The line a trailer turns about lies behind the place it hangs on.")
     if st.kind != "bogie" and max(abs(a.x - _line_of(q)) for a in q.axles if a.steer > 0.0) < 0.05:
@@ -305,9 +310,7 @@ def _steered_units(q: Trailer, hook: float) -> list:
 def _train(model, trailers) -> tuple:
     """(units, where each hangs on the one before: (ahead, left) of that one's reference point, what each belongs to). A turning
     bogie hangs under its load, the next trailer on the load, not on the bogie."""
-    if isinstance(trailers, Trailer):
-        trailers = (trailers,)
-    trailers = list(trailers)
+    trailers = [trailers] if isinstance(trailers, Trailer) else _rows(trailers, "One or two trailers hang behind each other.")
     if not all(isinstance(q, Trailer) for q in trailers) or not 1 <= sum(not q.dolly for q in trailers) <= 2:
         raise ValueError("One or two trailers hang behind each other.")
     for q, then in zip(trailers, trailers[1:] + [None]):
@@ -317,11 +320,24 @@ def _train(model, trailers) -> tuple:
     for i, q in enumerate(trailers):
         for unit in units(q):
             at.append((unit_pivot(before), 0.0) if unit.on == "bogie" else before.hitch(q.kind == "semi"))
+            if unit.law is not None and unit.law.kind in ("led", "lines", "bogie") and unit.pull - at[-1][0] < 0.15 * unit.pull:
+                raise ValueError("The place it hangs on lies further ahead of the wheels that pull it than this trailer is long: axles led by the "
+                                 "king pin cannot follow that. Give it a longer trailer, or stiff axles.")
             out.append(unit)
             of.append(i)
             if unit.on != "bogie":
                 before = unit
     return out, at, of
+
+
+def _rows(v, words: str) -> list:
+    """``v`` as a list, or a ValueError that says ``words``."""
+    if isinstance(v, (str, bytes)):
+        raise ValueError(words)
+    try:
+        return list(v)
+    except TypeError:
+        raise ValueError(words) from None
 
 
 def unit_pivot(load: Unit) -> float:
@@ -334,7 +350,7 @@ def standing(model, trailers, bend: float) -> list | None:
     to the load) once the train goes round a steady circle, ``bend`` = 1/m of the leader, nothing steered by hand. None: the
     circle is tighter than the train can follow."""
     us, at, _of = _train(model, trailers)
-    return _standing(us, at, bend)
+    return _standing(us, at, D.number(bend, "A bend is a number, 1 / its radius."))
 
 
 def _standing(us, at, bend: float, back: bool = False) -> list | None:
@@ -453,15 +469,20 @@ class Follower:
     def __init__(self, model, trailers, x: float, y: float, heading: float, angles=None):
         self.units, self.at, self.of = _train(model, trailers)
         n = len(self.units)
-        angles = [0.0] * n if angles is None else [D.number(a, "How a trailer stands is an angle.") for a in angles]
+        angles = [0.0] * n if angles is None else [D.number(a, "How a trailer stands is an angle.")
+                                                   for a in _rows(angles, "How a train stands is a list of angles, one for each hitch.")]
         if len(angles) != n:
             raise ValueError(f"This train has {n} hitches: give an angle for each.")
         self._pull = [u.pull for u in self.units]
+        self._ahead = [hx for hx, _hy in self.at]                 # each hitch ahead of the point of the puller that does not slide
+        for i, u in enumerate(self.units[:-1]):
+            if u.law is not None and u.law.kind == "hand" and self.units[i + 1].on == "chain":
+                self._ahead[i + 1] += u.line - u.law.mean
         self._fold = [u.fold for u in self.units]
         b = max(model.limits(0.0).r_min, 0.0)
         most = _standing(self.units, self.at, 1.0 / b, True) if b > 1e-3 else None
         self.back_most = min(abs(most[0]), self._fold[0]) if most else self._fold[0]
-        self.x, self.y, self.heading = float(x), float(y), float(heading)
+        self.x, self.y, self.heading = (D.number(v, "Where the vehicle stands are numbers.") for v in (x, y, heading))
         self.h, self.places = [], []
         self.hand = [(0.0, 0.0)] * (self.of[-1] + 1)
         h = self.heading
@@ -486,7 +507,7 @@ class Follower:
                 self.h[i] = self.h[i - 1] + self.stands[i - 1][0]
                 continue
             if u.law is not None and u.law.kind != "self":
-                self._stand(i, u.law, before - self.h[i], 0.0 if i and self.units[i - 1].on == "bar" else self.at[i][0])
+                self._stand(i, u.law, before - self.h[i], 0.0 if i and self.units[i - 1].on == "bar" else self._ahead[i])
             before = self.h[i]
 
     def _put(self) -> None:
@@ -531,6 +552,8 @@ class Follower:
         + = left) or (angle, crab angle)."""
         dx, dy, dh = x - self.x, y - self.y, heading - self.heading
         far = math.hypot(dx, dy)
+        if not math.isfinite(far + dh + speed):
+            raise ValueError("Where the vehicle goes and how fast are numbers.")
         n = max(1, math.ceil((far + abs(dh) * abs(self.at[0][0])) / STEP), math.ceil(abs(dh) / 0.02))
         way, half = math.atan2(dy, dx), 0.5 * dh
         full = math.sin(half)
@@ -554,12 +577,15 @@ class Follower:
         return self.places
 
     def _hands(self, hand) -> list:
-        hand = list(hand)
+        hand = _rows(hand, "Give for each trailer how it is steered by hand, or None.")
         if len(hand) != len(self.hand):
             raise ValueError(f"Give for each of the {len(self.hand)} trailers how it is steered by hand, or None.")
         out, laws = [], {self.of[i]: u for i, u in enumerate(self.units) if u.law is not None}
         for i, q in enumerate(hand):
-            steer, crab = (0.0, 0.0) if q is None else tuple(q) if isinstance(q, (tuple, list, np.ndarray)) else (q, 0.0)
+            q = (0.0, 0.0) if q is None else tuple(q) if isinstance(q, (tuple, list, np.ndarray)) else (q, 0.0)
+            if len(q) != 2:
+                raise ValueError("Steering by hand is an angle, or an angle and a crab angle.")
+            steer, crab = q
             steer, crab = (D.number(v, "Steering by hand is an angle.") for v in (steer, crab))
             if steer or crab:
                 law = laws[i].law if i in laws else None
@@ -603,7 +629,7 @@ class Follower:
             dx, dy = X - ox, Y - oy
             d = math.hypot(dx, dy)
             if u.law is not None:
-                h = self._steered(i, u.law, h, d, math.atan2(dy, dx), h_was, before, hx)
+                h = self._steered(i, u.law, h, d, math.atan2(dy, dx), h_was, before, self._ahead[i])
             elif d > 1e-12:                                       # tan of half the angle shrinks by exp(-d / L)
                 way = math.atan2(dy, dx)
                 q = 0.5 * D.wrap(h - way)
@@ -612,7 +638,7 @@ class Follower:
                 h = before + math.copysign(most, h - before)
                 self.jammed[i] = True
             if u.law is not None and u.law.kind != "self":
-                self._stand(i, u.law, before - h, hx)
+                self._stand(i, u.law, before - h, self._ahead[i])
             c, s = math.cos(h), math.sin(h)
             x, y, before = X - L * c, Y - L * s, h
             self.h[i] = h
@@ -737,8 +763,9 @@ class Hand:
     by: str = "way"
 
     def __post_init__(self):
-        for v in (*self.at, *self.steer, *self.crab):
-            D.number(v, "Steering by hand is a list of numbers.")
+        words = "Steering by hand is a list of numbers."
+        for v in (w for q in (self.at, self.steer, self.crab) for w in _rows(q, words)):
+            D.number(v, words)
         if self.by not in ("way", "time"):
             raise ValueError("Steering by hand goes by the way or by the time.")
         if not len(self.at) or any(len(q) not in (0, len(self.at)) for q in (self.steer, self.crab)) or \
@@ -776,7 +803,7 @@ def behind(model, track: Track, trailers, angles=None, hand=None, lands=None) ->
     us, _at, of = _train(model, trailers)
     listed = [trailers] if isinstance(trailers, Trailer) else list(trailers)
     if hand is not None:
-        hand = [hand] if isinstance(hand, Hand) else list(hand)
+        hand = [hand] if isinstance(hand, Hand) else _rows(hand, "Give for each trailer how it is steered by hand, or None.")
         if len(hand) != len(listed) or not all(q is None or isinstance(q, Hand) for q in hand):
             raise ValueError(f"Give for each of the {len(listed)} trailers how it is steered by hand, or None.")
     n = len(track)
@@ -794,7 +821,8 @@ def behind(model, track: Track, trailers, angles=None, hand=None, lands=None) ->
         f._put()
     rows, ang, folds, seen, astern, lost = [f.places], [f.angles], [], set(), 0.0, None
     stands, ends, bad = [[list(q) if q is not None else None for q in f.stands]], [], None
-    landing, upto, more = _stretches(track, lands, len(us)), 0, []
+    landing, more = _stretches(track, lands, us)
+    upto = 0
     for i in range(1, n):
         if i - 1 in landing and i > upto:                         # this stretch is known by its end
             end, how = landing[i - 1]
@@ -857,22 +885,33 @@ def behind(model, track: Track, trailers, angles=None, hand=None, lands=None) ->
     return Behind(us, out, np.array(ang), folds, notes + more, of, ends)
 
 
-def _stretches(track, lands, n: int) -> dict:
-    """{first frame of a stretch in reverse: (its last frame, the angles there)}."""
-    out = {}
-    for t, how in lands or ():
-        t, how = D.number(t, "When a trailer lands is a time."), [D.number(a, "How a trailer stands is an angle.") for a in how]
-        if len(how) != n:
-            raise ValueError(f"This train has {n} hitches: give an angle for each.")
+def _stretches(track, lands, us) -> tuple:
+    """({first frame of a stretch in reverse: (its last frame, the angles there)}, [what could not be used])."""
+    out, notes, words = {}, [], "Where a trailer lands is a time and the angles at its hitches."
+    along = np.diff(track.x) * np.cos(track.heading[1:]) + np.diff(track.y) * np.sin(track.heading[1:])
+    going = np.hypot(np.diff(track.x), np.diff(track.y)) > 1e-6
+    for q in _rows(() if lands is None else lands, words):
+        q = _rows(q, words)
+        if len(q) != 2:
+            raise ValueError(words)
+        t, how = D.number(q[0], "When a trailer lands is a time."), [D.number(a, "How a trailer stands is an angle.") for a in _rows(q[1], words)]
+        if len(how) != len(us):
+            raise ValueError(f"This train has {len(us)} hitches: give an angle for each.")
+        for a, u in zip(how, us):
+            if abs(D.wrap(a)) > u.fold + 1e-6:
+                raise ValueError(f"A trailer cannot land at {math.degrees(abs(D.wrap(a))):.0f}° to what pulls it: it folds up to "
+                                 f"{math.degrees(u.fold):.0f}°.")
         end = min(int(np.searchsorted(track.t, t - 1e-6)), len(track) - 1)
-        way = np.hypot(np.diff(track.x[:end + 1]), np.diff(track.y[:end + 1]))
-        h = track.heading[:end + 1]
-        along = np.diff(track.x[:end + 1]) * np.cos(h[1:]) + np.diff(track.y[:end + 1]) * np.sin(h[1:])
-        ahead = np.nonzero((along > 0.0) & (way > 1e-6))[0]
+        if end and going[end - 1] and along[end - 1] > 0.0:       # it lands between two frames, by this one it goes ahead again
+            end -= 1
+        ahead = np.nonzero((along[:end] > 0.0) & going[:end])[0]
         start = int(ahead[-1]) + 1 if len(ahead) else 0
         if end > start:
             out[start] = (end, how)
-    return out
+        else:
+            notes.append(f"At {t:.1f} s it should have been reversed to its place, but it does not go back there: the drive was changed. Work the "
+                         f"reversing out again.")
+    return out, notes
 
 
 def _landed(model, trailers, f: Follower, places, a: int, b: int, how, by_hand) -> list | None:
@@ -946,8 +985,10 @@ def _helps(model, listed, i: int) -> str:
     out = f" (it follows round {D.length_text(math.ceil(now * 10) / 10)} radius)" if now > lim * 1.001 else ""
     q = listed[i]
     if q.steers in ("stiff", "self") and q.kind != "bar":
-        led = steered(q)
-        then = tightest(model, [led if k == i else p for k, p in enumerate(listed)])
+        try:
+            then = tightest(model, [steered(q) if k == i else p for k, p in enumerate(listed)])
+        except ValueError:                                        # not on this one
+            return out
         if then < now - 0.1:
             out += f"; with axles led by the king pin it would go round {D.length_text(math.ceil(then * 10) / 10)}"
     return out

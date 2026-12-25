@@ -23,6 +23,7 @@ from . import drive as D
 CELL = 0.25                       # m along the way
 SIDE = 0.40                       # m between the points taken along a body's sides
 TYRE, TWIN = 0.15, 0.30           # half the width of a single and a twin tyre
+REACH = 8                         # cells looked at to either side while a place on a body is followed along the way
 SLACK = 0.02                      # m: a tail swinging less than this does not swing
 
 
@@ -109,7 +110,7 @@ def swept(model, track, train=None) -> Swept:
         return Swept([])
     things = [(model, track, -1)]
     if train is not None:
-        if any(len(t) != n for t in train.tracks):
+        if not hasattr(train, "tracks") or any(len(t) != n for t in train.tracks):
             raise ValueError("These trailers were worked out for another drive: work out the train again.")
         things += [(u, t, i) for u, t, i in zip(train.units, train.tracks, train.of)]
     far = 5.0 + sum(getattr(u, "length", 0.0) for u, _t, _i in things)
@@ -166,6 +167,8 @@ def _leg(things, track, i0, i1, back, far, tails) -> Leg:
         if hasattr(thing, "outline") and getattr(thing, "on", "chain") == "chain":
             pts = _body(thing.ends, thing.width)
             tail = pts[:, 0] < -1e-9 if i >= 0 and not back else None
+            if tail is not None and not (tail.any() and not tail.all()):
+                tail = None
             q = _lateral(P, grid, pts, X, Y, H, ref, track, i0, pick, back)
             if tail is None:
                 _spread(*q, lo, hi)
@@ -194,11 +197,11 @@ def _lateral(P, grid, pts, X, Y, H, ref, track, i0, pick, back) -> tuple:
     px, py, ph = P
     c, s = np.cos(H), np.sin(H)
     lx, ly = track.x[i0:][pick], track.y[i0:][pick]
-    cell, lat = np.zeros((len(pts), len(X)), int), np.zeros((len(pts), len(X)))
+    gx, gy = X + pts[:, :1] * c - pts[:, 1:] * s, Y + pts[:, :1] * s + pts[:, 1:] * c
+    cell = np.zeros(gx.shape, int)
     lh = track.heading[i0:][pick] + (math.pi if back else 0.0)
-    for j, (u, v) in enumerate(pts):
-        gx, gy = X + c * u - s * v, Y + s * u + c * v
-        dx, dy = gx - lx, gy - ly
+    for j, (x, y) in enumerate(zip(gx, gy)):
+        dx, dy = x - lx, y - ly
         d = np.hypot(dx, dy)
         ahead = dx * np.cos(lh) + dy * np.sin(lh)
         # round a bend a point d away (as the crow flies) lies up to half a circle along the way
@@ -207,11 +210,46 @@ def _lateral(P, grid, pts, X, Y, H, ref, track, i0, pick, back) -> tuple:
         k1 = np.clip(((ref + b - grid[0]) / CELL).astype(int) + 1, 1, len(grid) - 1)
         m = int((k1 - k0).max()) + 1
         K = np.minimum(k0[:, None] + np.arange(m)[None, :], k1[:, None])
-        q = (gx[:, None] - px[K]) ** 2 + (gy[:, None] - py[K]) ** 2
-        k = np.take_along_axis(K, np.argmin(q, 1)[:, None], 1)[:, 0]
-        cell[j] = k
-        lat[j] = -(gx - px[k]) * np.sin(ph[k]) + (gy - py[k]) * np.cos(ph[k])
-    return cell, lat
+        q = (x[:, None] - px[K]) ** 2 + (y[:, None] - py[K]) ** 2
+        cell[j] = _foot(np.take_along_axis(K, np.argmin(q, 1)[:, None], 1)[:, 0], x, y, px, py)
+    _follow(cell, gx, gy, px, py)
+    return cell, -(gx - px[cell]) * np.sin(ph[cell]) + (gy - py[cell]) * np.cos(ph[cell])
+
+
+def _foot(k, x, y, px, py):
+    """On from the cells ``k`` to where the way comes nearest to the places (x, y)."""
+    k, last, reach, todo = k.copy(), len(px) - 1, np.arange(-REACH, REACH + 1), np.arange(len(k))
+    for _ in range(200):
+        K = np.clip(k[todo][:, None] + reach, 0, last)
+        q = (x[todo][:, None] - px[K]) ** 2 + (y[todo][:, None] - py[K]) ** 2
+        i = np.argmin(q, 1)[:, None]
+        less = np.take_along_axis(q, i, 1)[:, 0] < q[:, REACH] - 1e-12
+        if not less.any():
+            break
+        todo, new = todo[less], np.take_along_axis(K, i, 1)[less, 0]
+        k[todo] = new
+    return k
+
+
+def _follow(cell, gx, gy, px, py) -> None:
+    """A place on a body is beside a place of the way that moves on with it. Across a ring two places of the way are equally near, and the
+    nearest one jumps over: from there on it is followed step by step, until both agree again."""
+    n = cell.shape[1]
+    jump = np.abs(np.diff(cell, axis=1)) > REACH
+    lost = np.zeros(len(cell), bool)
+    f = 1
+    while f < n:
+        if not lost.any():
+            on = np.nonzero(jump[:, f - 1:].any(0))[0]
+            if not len(on):
+                return
+            f += int(on[0])
+        lost |= np.abs(cell[:, f] - cell[:, f - 1]) > REACH
+        j = np.nonzero(lost)[0]
+        k = _foot(cell[j, f - 1], gx[j, f], gy[j, f], px, py)
+        lost[j] = np.abs(k - cell[j, f]) > 1
+        cell[j, f] = k
+        f += 1
 
 
 def _spread(cell, lat, lo, hi) -> None:

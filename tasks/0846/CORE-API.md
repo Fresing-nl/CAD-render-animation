@@ -214,12 +214,13 @@ else: show(k.why); k.ahead                                              # metres
 | "hand" | only by hand; `by_hand=True` = the others too, on top (not "self") | the same |
 
 - **The line.** A trailer that steers turns about the line at `x0` (its unit's `line`, so its reference point): the middle of its stiff axles;
-  none stiff: "lines" the middle of all, else where the last axle takes `share` of the king pin's angle; or `line=`. Every axle stands
+  (`line=` elsewhere is refused); none stiff: "lines" the middle of all, else where the last axle takes `share` of the king pin's angle; or `line=`. Every axle stands
   at atan((x − x0) k), k = sin β / (L cos β − e): β = the angle at the hitch, L = hitch to line, e = the hitch ahead of the
   puller's own point. That makes all wheels roll about one point in a steady bend, also with the fifth wheel ahead of the rear axle. On the
   way into and out of a bend they slide up to 1 – 3°, as rods do. k stops where the first wheel reaches its end.
 - **By hand**: the angle at which the *last* axle (the bogie) would stand if nothing else steered it, + = its wheels to the left (the rear
   goes left going ahead). The others go along in their ratio.
+- Refused: led axles on a trailer hardly longer than its hitch lies ahead of the puller's wheels.
 - **"bar"** (`Trailer.kind`): heavy modules on a bar without wheels, hinged at the front (x = 0): two units, bar and trailer.
 - **Dollies**: `Trailer(…, fifth=…, dolly=True)`, a jeep dolly ("semi") or one on a stiff bar ("centre"), before a semi-trailer; not counted as a
   trailer: `[jeep, low_loader]`, `[semi, dolly, semi]`.
@@ -229,14 +230,16 @@ else: show(k.why); k.ahead                                              # metres
   of every stretch in reverse and hand them to `behind` as `lands=[(seconds, angles)]`.
 - **Why `lands`:** pushed, a trailer runs away from any difference (e^(way / L): 400-fold over 50 m for a semi, a millionfold for a car
   trailer), so rounding in the track decides where it ends. Worked out from its end, that stretch is as steady as driving ahead.
-  When the drive before it was changed and it no longer fits (3°), a note says so and it is worked out forwards.
-- **Swept:** measured square to the way of the vehicle's own point, every 0.25 m, per stretch in one direction. *Tail swing* = how far the part
+  When the drive before it was changed and it no longer fits (3°), or it does not go back there at all, a note says so and it is worked out
+  forwards. An edited reversing stretch itself cannot be told from a good one: work the reversing out again after every change of it.
+- **Swept:** measured square to the way of the vehicle's own point (across a ring every place on a body stays with the place of the way it moves on with), every 0.25 m, per stretch in one direction. *Tail swing* = how far the part
   behind a trailer's line comes out of what everything ahead of it swept there. Steady rings agree with the sum on corner radii within 3 cm.
   Against published numbers: next to the sources below. A bogie that turns freely (not led by the king pin) would swing its tail less
   than ours (published 0.68 m, ours 1.2 m); round a bend that goes on they are the same.
 - **Reversing:** one semi-trailer or one centre-axle trailer, stiff or steered (one that follows by itself is locked), at 0.8 m/s. The truck is
   really driven, with its own steering, so the drive is a recording. Two trailers, a drawbar trailer: refused in a sentence. The way
-  must need no change of direction; "start N m further back" is tried up to 40 m. 0.05 – 0.4 s to work out.
+  must need no change of direction; "start N m further back" is tried up to 40 m. Mostly 0.05 – 0.4 s to work out, a refusal (it tries every distance) up to ~2 s.
+  "No way was found": the search tries smooth ways only; close beside a dock at 70 – 90° a driver who first swings wide may still do it.
 
 ## Where the numbers come from
 

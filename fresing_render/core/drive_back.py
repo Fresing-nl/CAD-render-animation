@@ -21,7 +21,7 @@ import numpy as np
 from . import drive as D, drive_fit
 from .drive_car import Wheeled
 from .drive_controls import Controls
-from .drive_trailer import Follower, Trailer, _Law, units
+from .drive_trailer import Follower, Trailer, _Law, _rows, units
 
 SPEED = 0.8                       # m/s
 TICK = 0.02                       # s
@@ -257,8 +257,9 @@ def _pedal(model, s, a: float) -> float:
     return -min(a / most, 1.0) if a >= 0.0 else min(-a / q.dec, 1.0)
 
 
-def _driven(rig: _Rig, rec, f: Follower, way: _Way, gain) -> tuple:
-    """Drives back along ``way``. (furthest beside it, m; why it stopped short: "", "folds", "lost")."""
+def _driven(rig: _Rig, rec, f: Follower, way: _Way, gain, rears=None) -> tuple:
+    """Drives back along ``way``. (furthest beside it, m; why it stopped short: "", "folds", "lost"). ``rears`` = a list for where the
+    trailer's rear came by."""
     m, S, end = rig.model, way.s, float(way.s[-1])
     X, Y, H, K, B, T, C = (q.tolist() for q in (way.xy[:, 0], way.xy[:, 1], way.h, way.k, way.beta, way.truck, way.change))
     j, n, worst, g = 0, len(S), 0.0, gain.tolist()
@@ -268,6 +269,8 @@ def _driven(rig: _Rig, rec, f: Follower, way: _Way, gain) -> tuple:
         s = rec.state
         px, py, h = f.places[0]
         px, py = px + rig.shift * math.cos(h), py + rig.shift * math.sin(h)
+        if rears is not None:
+            rears.append((px - rig.tail * math.cos(h), py - rig.tail * math.sin(h)))
         while j < n - 2 and (px - X[j + 1]) * (X[j + 1] - X[j]) + (py - Y[j + 1]) * (Y[j + 1] - Y[j]) > 0.0:
             j += 1
         tx, ty, ds = X[j + 1] - X[j], Y[j + 1] - Y[j], max(ss[j + 1] - ss[j], 1e-9)
@@ -348,6 +351,14 @@ def _try(rig: _Rig, state: tuple, angle: float, dock, way, first: float, gain) -
     return cost, best
 
 
+def _off(P, line) -> float:
+    """How far the furthest of the places ``P`` lies from a line of points."""
+    a, d = line[:-1], np.diff(line, axis=0)
+    n = np.maximum((d * d).sum(1), 1e-18)
+    t = np.clip(((P[:, None] - a) * d).sum(2) / n, 0.0, 1.0)
+    return float(np.sqrt((((P[:, None] - a) - t[..., None] * d) ** 2).sum(2).min(1)).max())
+
+
 def _once(rig: _Rig, state: tuple, angle: float, dock, way, first: float, gain, aim) -> tuple:
     """(cost, Backing or None): from ``state`` with ``first`` metres ahead before it, steering for ``aim`` in place of the dock."""
     m = rig.model
@@ -370,7 +381,12 @@ def _once(rig: _Rig, state: tuple, angle: float, dock, way, first: float, gain, 
         r = _rear(rig, f)
         P = np.asarray(way, float)
         gap = math.hypot(P[0, 0] - r[0], P[0, 1] - r[1])
-        P = np.r_[[r[:2]], P[1:] if gap < 0.3 and len(P) > 1 else P]
+        if gap < 0.3 and len(P) > 1:
+            P = np.r_[[r[:2]], P[1:]]
+        else:                                                     # from further off: the way keeps the shape it was drawn with
+            cv = D.Curve(P, None, None, False, STEP)
+            on = np.linspace(0.0, cv.length, max(int(cv.length / 1.0), 2) + 1)
+            P = np.r_[[r[:2]], cv.point(on[(on >= min(gap, 2.0, 0.3 * cv.length)) | (on == on[-1])])]
         S, xy, head, k, line = _from_rear(rig, P, x, y, h)
         cost, want = None, (*line[-1], head[-1])
     w = _worked(rig, S, xy, head, k, s.heading)
@@ -380,7 +396,10 @@ def _once(rig: _Rig, state: tuple, angle: float, dock, way, first: float, gain, 
         cost = max(cost, float(np.quantile(np.abs(w.truck)[rest], 0.98)) / rig.kmax if rest.any() else 0.0)
     if cost > 1.05:
         return cost, None
-    worst, why = _driven(rig, rec, f, w, gain)
+    rears = [] if dock is None else None
+    worst, why = _driven(rig, rec, f, w, gain, rears)
+    if rears:                                                     # drawn for the rear, so the rear is what counts
+        worst = _off(np.array(rears[::5]), line)
     r = _rear(rig, f)
     miss = (math.hypot(r[0] - want[0], r[1] - want[1]), abs(D.wrap(r[2] - want[2])))
     ok = not why and miss[0] <= NEAR and miss[1] <= TURNED and worst <= BESIDE
@@ -401,9 +420,12 @@ def back_in(model, trailer, x: float, y: float, heading: float, angle: float = 0
     if abs(angle) > rig.fold:
         raise ValueError(f"The trailer cannot stand at {math.degrees(abs(angle)):.0f}° to the truck.")
     if dock is not None:
-        if len(tuple(dock)) != 3:
+        dock = _rows(dock, "A dock is a place and a direction.")
+        if len(dock) != 3:
             raise ValueError("A dock is a place and a direction.")
         dock = tuple(D.number(v, "A dock is a place and a direction.") for v in dock)
+        if math.hypot(dock[0] - x, dock[1] - y) > 10.0 * FAR:
+            raise ValueError(f"The dock is too far away: drive to within {FAR:.0f} m of it first.")
     else:
         way = D.clean_points(way)
         if len(way) < 2:
@@ -421,7 +443,7 @@ def back_in(model, trailer, x: float, y: float, heading: float, angle: float = 0
             if q is not None and q.ok:
                 return Backing(False, f"It cannot be done from here: start {D.length_text(more)} further back (drive the truck {D.length_text(more)} straight "
                                       f"ahead first).", ahead=more, way=q.way)
-        why = ("It cannot be done from here: bring the truck and its trailer more in line with the dock and further away from it first." if way is None else
+        why = ("No way was found from here: bring the truck and its trailer more in line with the dock and further away from it first." if way is None else
                "It cannot follow that way with this truck: make its bends wider, or start further back and more in line with it.")
     return Backing(False, why, way=None if got is None else got.way, miss=(math.inf, math.inf) if got is None else got.miss)
 
