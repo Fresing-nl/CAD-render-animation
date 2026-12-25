@@ -49,3 +49,9 @@ for _name in found("DESIGN"):
 truck_frame.SHELF.load()
 for _d in truck_frame.designs():                    # a cab is a design of the kind "truck"
     spec.register_design(_d)
+
+
+def board(sp):
+    """What stands on the walls of this vehicle's body (``body_places.Board``), None when its body takes nothing: ``change(sp, body_places=board(sp).add("door", "right"))``."""
+    f = spec._framed(sp)
+    return getattr(f.layout(sp), "board", None) if f else None

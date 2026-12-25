@@ -260,7 +260,7 @@ def side_door(b: Closed, d, z1, mat="body", node="side_door_l", share=0.0, wide=
             b.box("SIDE DOOR HINGE", "stainless", (e - .13, e + .035), (y + .006, y + .013), (z - .022, z + .022), .003, both=True, node=node)
             b.rod("SIDE DOOR HINGE", "stainless", [(e + .006, y + .014, z - .045), (e + .006, y + .014, z + .045)], .011, 8, both=True)
         b.rod("GRAB HANDLE", "stainless", [(d - .09, y + .002, z0 + .35), (d - .09, y + .045, z0 + .38), (d - .09, y + .045, z0 + .87), (d - .09, y + .002, z0 + .90)], .011, 8, both=True)
-    b.hinge(node, (e + .006, y + .014, 0), "z", -168, share)
+    b.hinge(node, (e + .006, y + .014, 0), "z", 168, share)
     if steps:                                                                # out when the door is open, else pushed in under the floor
         out = .30 if share else -.02
         for z in (-.20, -.50):

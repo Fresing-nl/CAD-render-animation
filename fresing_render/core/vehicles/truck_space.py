@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from . import spec as SP, truck_frame as F
+from .body_places import Board
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
@@ -83,6 +84,7 @@ class Layout:
         self.sides()
         self.cab_things()
         self.rear_things()
+        self.on_body()
         self.needs()
         self.weigh()
         self.trailer()
@@ -411,6 +413,35 @@ class Layout:
             taken.update({s: t for s in t.slots})
             self.puts.append(Put(t, "rear", k, own, (self.end, 0.0, self.frame_z)))
 
+    # ------------------------------------------------------------------ what is set on the body's walls
+    def on_body(self) -> None:
+        """Doors, windows … in their places (``board``); what cannot stand where it was put, in a sentence each."""
+        self.board, f = None, self.f.get("body_places")
+        if f is None or self.body.walls is None or self.tractor:
+            return
+        v, said = self.body_values(), self.sp.get("body_places")
+        said = said if f.takes(said) else None
+        self.board = Board(self.body.walls(v, self), self.body.stands(v) if said is None else said)
+        if said is not None:
+            for k, why in self.board.faults.items():
+                self.clash(why, "body_places", entry=("body_places", k))
+
+    def beside_frame(self, sign: int, a: float, e: float) -> tuple:
+        """Under the floor beside the frame, metres behind the body's front wall from ``a`` to ``e``: ((from, to, nothing hangs there?), …) without a wheel."""
+        x0, out = self.body_front, []
+        hang = [(x0 - p.at[0], x0 - p.at[0] + p.length) for p in self.puts if p.field == ("left" if sign > 0 else "right")]
+        for x, y in self.free:
+            d0, d1 = max(a, x0 - x), min(e, x0 - y)
+            if d1 - d0 > .1:
+                full, at = [], d0
+                for h0, h1 in sorted(hang):
+                    if h0 - .03 > at:
+                        full.append((at, min(d1, h0 - .03)))
+                    at = max(at, h1 + .03)
+                full.append((at, d1))
+                out += [(round(d0, 3), round(d1, 3), False), *((round(p, 3), round(q, 3), True) for p, q in full if q - p > .3)]
+        return tuple(out)
+
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
         tags = {*self.body.gives, *self.axles.gives, *self.cab.gives, *(self.crane.gives if self.crane else ()), *(g for p in self.puts for g in p.thing.gives),
@@ -520,6 +551,8 @@ class Layout:
     def body_values(self, length=None):
         L = self.bed if length is None else length
         own = self.own("body", self.body)
+        if getattr(self, "board", None) is not None and own.get("places") is not None:
+            own["places"] = tuple(i.data() for i in self.board.items)  # every number worked out: equal ones are one shape
         facts = self.facts(load=self.num("load") or 0.0, side=1)
         v = values(self.body, own, {**facts, "bed": L})
         return Values(self.body, {**v._got, "length": round(L, 4)})
@@ -541,6 +574,10 @@ class Layout:
         if name in self.said and self.num(name) is None:
             return self.said[name]
         f = self.f.get(name)
+        if f is not None and f.sort == "number" and name.startswith("body_") and self.num(name) is None:
+            return self.body.says(self.body_values()).get(name[5:])
+        if f is not None and name == "body_places":
+            return [[i.sort, {n: x for n, x in i.data().items() if n in ("wall", "at", "up", "wide", "high", "hinge") and x != ""}] for i in self.board.items] if self.board else []
         if f is not None and f.sort == "several":
             seen, out = set(), []
             for p in self.puts:
@@ -552,6 +589,8 @@ class Layout:
 
     def listed(self, name: str) -> list:
         """The things of a list as they were chosen, the usual ones that found a place when nobody chose: to choose one more, or one less."""
+        if name == "body_places":
+            return self.board.listed() if self.board else []
         got, chosen = self.many(name)
         if chosen:
             return list(self.sp[name])

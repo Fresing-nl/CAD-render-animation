@@ -21,3 +21,5 @@ LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
 PLAIN.update(LATER)
 KEYS = (*KEYS, *LATER, "tarp")
+GLASS["milk"] = (.66, .68, .58)                       # a roof that lets light in (0893a)
+KEYS = (*KEYS, "milk")

@@ -1,8 +1,10 @@
-"""The dry-freight box: smooth, sheet between posts, or pressed ribs; two doors or a roller door; doors in the side (task 0883g)."""
+"""The dry-freight box: smooth, sheet between posts, or pressed ribs; two doors or a roller door; doors in the side (task 0883g),
+and whatever else one sets in its walls (0893a)."""
 from __future__ import annotations
 
-from ..truck_frame import Body, Field, Option
-from ._closed import CARGO, FLOOR, OPEN, REAR, SUB, W, Closed, base, bearing, front, height, loading, rear, roof, side_door, tape, wall
+from . import _inside as I, _places as S
+from ..truck_frame import Body, Field, Number, Option
+from ._closed import CARGO, FLOOR, OPEN, REAR, SUB, W, Closed, base, bearing, front, height, roof, side_door, wall
 
 USUAL = 2.50
 
@@ -14,29 +16,53 @@ def high(v):
 def make(v):
     b = Closed(v, high(v))
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
+    things, holes, look = S.Things(b, v), {}, {"smooth": "plain"}.get(v.look, v.look)
     base(b)
     front(b)
+    S.cut_front(b, things)
     for s, name in ((1, "left"), (-1, "right")):
         with b.only(s):
-            hole = (side_door(b, .38, min(b.top - .22, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
-            wall(b, {"smooth": "plain"}.get(v.look, v.look), hole)
-    roof(b)
-    fr = rear(b, v.rear, behind, hinges=5 if b.top > 2.8 else 4)
-    tape(b, b.h - .009, .188, (b.L + .010, fr[0], FLOOR + .10) if not behind and v.rear == "double" else None)
-    loading(b, v, .15, b.L - .2, behind or beside and v.side_door != "none")
-    return b.finish(logo=-.0115 if v.look != "posts" else .002)
+            hole = holes[name] = things.holes(name) if v.places is not None else (side_door(b, .38, min(b.top - .22, FLOOR + 2.02), share=1.0 if beside else 0.0),) if v.side_door in (name, "both") else ()
+            if v.places is None and not v.posts:
+                wall(b, look, hole)
+            else:
+                S.side_wall(b, look, hole, int(v.posts or 0))
+    roof(b, "milk" if v.skin == "light" else "body")
+    S.cut_roof(b, things)
+    fr = S.rear_of(b, v, things, behind, "alu" if v.frame == "usual" else v.frame, **({"hinges": 5 if b.top > 2.8 else 4} if v.rear != "wall" else {}))
+    if S.shows(v):
+        I.inside(b, v, .056 if look == "ribbed" else .047, .051, holes, fr[0], fr[2])
+        I.load(b, v, .15, b.L - .2)
+    things.draw()
+    m = b.finish(logo=-.0115 if v.look != "posts" else .002)
+    if v.places is not None:
+        things.sticker(m)
+    return m
 
 
 FIELDS = (Field("look", "Walls", (Option("smooth", "Smooth", 5), Option("posts", "Sheets between posts", 2), Option("ribbed", "Pressed ribs", 1))),
-          Field("rear", "Rear", (Option("double", "Two doors", 4), Option("roller", "Roller door", 2))),
+          Field("rear", "Rear", (Option("double", "Two doors", 4), Option("roller", "Roller door", 2), S.CLOSED)),
           Field("side_door", "Door in the side", (Option("none", "None", 5), Option("right", "On the right", 2), Option("left", "On the left", .5), Option("both", "On both sides", .3))),
-          height(2.0, 3.0), OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO)
+          height(2.0, 3.0), OPEN(Option("side", "Side doors open", 0), Option("all", "Everything open", 0)), CARGO, S.PLACES,
+          *I.fields(Number("posts", "Posts in each wall (sheets between posts)", 3, 20, 1, "", True, I.MORE)))
 
 
 def check(v, lay):
-    if v.open == "side" and v.side_door == "none":
-        yield "This box has no door in its side", ("body_open", "body_side_door")
+    yield from S.nothing_opens(v)
+    yield from I.check(v, high(v))
 
 
-MODULE = Body("box", "Box", make, version=2, weight=5, fields=FIELDS, length=(3.8, 9.6, .05, 6.2), high=lambda v: SUB + high(v), width=lambda v: W, floor=FLOOR, bearing=bearing,
-              gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed, asks=("bed",), usual=REAR, check=check)
+def walls(v, lay):
+    return S.walls(v, lay, high(v), W)
+
+
+def stands(v):
+    return [["door", {"wall": w, "at": .38}] for w in ("right", "left") if v.side_door in (w, "both")]
+
+
+def says(v):
+    return {**I.says(v, high(v)), **({"posts": max(2, round((v.bed - .16) / .61)) - 1} if v.look == "posts" else {})}
+
+
+MODULE = Body("box", "Box", make, version=2, weight=5, fields=FIELDS, length=(3.8, 9.6, .05, 6.2), high=lambda v: SUB + high(v) + S.tops(v), width=lambda v: W, floor=FLOOR, bearing=bearing,
+              gives=("floor", "closed"), mass=lambda v: .45 + .22 * v.bed + I.heavier(v), asks=("bed",), usual=REAR, check=check, walls=walls, stands=stands, short=("side_door",), says=says)

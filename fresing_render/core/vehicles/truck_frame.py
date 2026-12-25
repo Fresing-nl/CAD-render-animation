@@ -11,12 +11,13 @@ from functools import lru_cache
 from typing import Callable, Optional
 
 from . import kit
-from .modular import Frame, Module, Shelf, joined
+from . import spec as SP
+from .modular import Frame, Module, Shelf, joined, small
 from .spec import Design, Field, Number, Option, Several
 
 SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
          ("extra_high", "Extra-high sleeper cab"), ("crew", "Crew cab"))
-GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
+GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "More of the body", "Crane", "Things", "Wheels", "Condition")
 
 # triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"cab": (120000, 25000, 2500), "wheel": (10000, 1800, 120), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1200, 80),
@@ -114,6 +115,10 @@ class Body(Module):
     bearing: Callable = lambda v: {}    # its floor as data: {"x": (front, rear), "width", "strong_x", "strong_y"} (``Layout.floors``)
     check: Callable = lambda v, lay: ()             # what does not go with this truck (``truck_space.Layout``): ((a sentence, (choices that may give way, …)), …)
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
+    walls: Optional[Callable] = None    # walls(v, layout) -> {id: ``body_places.Wall``}: where doors, windows … can be set (its choice ``places``)
+    stands: Callable = lambda v: []     # what stands on them when ``places`` is not said: from its short choices
+    short: tuple = ()                   # those short choices ("side_door"): they hold only while ``places`` is not said
+    says: Callable = lambda v: {}       # what its own automatic numbers come to: {"partition_at": 2.4}
     role = "body"
 
 
@@ -227,7 +232,7 @@ def crane_of(sp: dict) -> Optional[Crane]:
 @lru_cache(None)
 def _of_body(i: str) -> tuple:
     m = module("body", i)
-    out = [replace(f, id="body_" + f.id, group="Body") for f in m.fields]
+    out = [replace(f, id="body_" + f.id, group=f.group or "Body") for f in m.fields]
     if m.length:
         out.insert(0, Number("body_length", "Body length", m.length[0], m.length[1], m.length[2], "m", True, "Body"))
     return tuple(out)
@@ -243,7 +248,11 @@ def _of_crane(i: str) -> tuple:
 def fields(sp: dict) -> tuple:
     head, frame, on, body, crane, things, wheels, last = _fixed(sp["design"][len("truck_"):])
     c = crane_of(sp)
-    return (*head, *frame, *on, *body, *_of_body(body_of(sp).id), *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
+    b = body_of(sp)
+    own = _of_body(b.id)
+    if b.short and sp.get("body_places") is not None:                 # set by hand: the short choice says nothing any more
+        own = tuple(f for f in own if f.id[5:] not in b.short)
+    return (*head, *frame, *on, *body, *own, *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
@@ -257,7 +266,7 @@ class TruckFrame(Frame):
     limits = (BUDGET, FAR)
     order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
-    size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")
+    size_fields = ("body_places", "body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")
     lead = ("body", "crane", "cab", "axles")
     prefixes = ("body", "crane")
 
@@ -275,6 +284,37 @@ class TruckFrame(Frame):
         if name == "axles":                                           # more axles before fewer
             return abs(y.count - x.count) * 2 + (y.count < x.count) + (x.front_driven != y.front_driven) + 1 / (1 + y.weight)
         return len(set(x.gives) ^ set(y.gives)) if name == "body" else 0.0
+
+    def change(self, sp, choices) -> tuple:
+        short = ["body_" + i for i in body_of({**sp, **choices}).short]
+        if sp.get("body_places") is not None and "body_places" not in choices and any(choices.get(i) is not None for i in short):
+            choices = {**choices, "body_places": None}                 # a short choice again
+        return super().change(sp, choices)
+
+    def _lost(self, sp, t, choices, other) -> list:
+        """(A short choice that things set by hand took over from is not lost.)"""
+        b = body_of(sp)
+        return super()._lost({n: v for n, v in sp.items() if not (n[5:] in b.short and n.startswith("body_") and b is body_of(t))}, t, choices, other)
+
+    def _ways(self, sp, name, why, keep, fresh) -> list:
+        f, v = self.field(sp, name), sp.get(name)
+        if f is None or not getattr(f, "whole", False) or v is None or not f.takes(v):
+            return super()._ways(sp, name, why, keep, fresh)
+        board = self.layout(sp).board
+        if name in keep or board is None:
+            return []
+        out = []
+        for k in board.faults or range(len(v) - 1, -1, -1):           # to the nearest free place; when there is none it goes
+            i, own = SP.entry(v[k])
+            was = next(o.label for o in f.options if o.id == i) + (f" at {own['at']:.2f} m" if own.get("at") is not None else "")
+            if k in board.faults:
+                try:
+                    got = board.move(k)
+                    out.append((got, f"{was} moved to {got[k][1]['at']:.2f} m: {small(why)}"))
+                except ValueError:
+                    pass
+            out.append((board.take_out(k), f"{was} went: {small(why)}"))
+        return out
 
     def title(self, sp) -> str:
         more = [next((o.label for o in f.options if o.id == sp.get(f.id)), "") for f in fields(sp) if f.sort == "one" and f.id in ("cab", "axles", "body", "crane") and sp.get(f.id) != "none"]

@@ -90,6 +90,7 @@ class Several:
     shape: bool = True
     group: str = ""
     most: int = 12
+    whole: bool = False                 # what is said together stays together: none of it gives way to another one of it (``body_places.py``)
     sort = "several"
 
     def ids(self) -> tuple:
