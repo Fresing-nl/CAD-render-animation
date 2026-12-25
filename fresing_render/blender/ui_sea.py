@@ -11,7 +11,7 @@ from ..core import offshore_units as U
 from ..core import sea_types as T
 from ..core import underwater as under
 from ..core import weather as weather_core
-from . import sea_settings
+from . import sea_settings, shore_maps
 
 
 def draw(layout, col, context, s, bg: str) -> None:
@@ -71,7 +71,7 @@ def draw(layout, col, context, s, bg: str) -> None:
     _draw_under(layout, context, s)
     if custom:
         return
-    hint(layout, context, T.words(sea_settings.values(context.scene)))     # wraps: never cut off
+    hint(layout, context, shore_maps.words(context.scene) or T.words(sea_settings.values(context.scene)))     # wraps: never cut off
     _draw_more(layout, context, s)
     lines = T.warnings(sea_settings.values(context.scene))
     if lines:

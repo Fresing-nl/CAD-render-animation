@@ -1,8 +1,8 @@
-# 0884 – Trailers you put together, that steer and move (0884a – m)
+# 0884 – Trailers you put together, that steer and move (0884a – n, p)
 
 **Started by:** owner, 25 Dec 2026, his answer to 0836d1's twenty trailers · **Sister of:** `tasks/0883-trucks-you-put-together.md` (same frame, same page, same rules)
-**Order:** **b** and **p** now · **a** when `tasks/0883/TRUCK-API.md` is on `main` · **d, e, f, g, h, i, j, k, l** when a's note `tasks/0884/TRAILER-API.md` is on `main` · **c** after b · **m** last
-**Not:** trucks (0883) · self-propelled modules (0836f4, they use b's steering) · the shapes of boats (0837c)
+**Order:** **b** and **p** now · **a** when `tasks/0883/TRUCK-API.md` is on `main` · **d, e, f, g, h, i, j, k, l, n** when a's note `tasks/0884/TRAILER-API.md` is on `main` · **c** after b · **m** last
+**Not:** trucks (0883) · self-propelled modules (0889, they use b's steering) · the shapes of boats (0837c)
 
 ## What the owner said
 
@@ -48,6 +48,7 @@
 | **e** | Bodies 1: closed | Opus · Medium | a's note, p | pictures |
 | **f** | Bodies 2: flat, containers, tippers, tanks | Opus · Medium | a's note, p | pictures |
 | **g** | Heavy and long: low loaders, extendable, modules, blades, cable drums | Opus · High | a's note, p | pictures |
+| **n** | **Wind turbines on the road: blades, towers, nacelle, hub** (split from g, owner 25 Dec) | Opus · High | a's note, p | pictures |
 | **h** | Boats and vehicles as the load | Opus · Medium | a's note, p | pictures |
 | **i** | Drawbar trailers, and small ones behind cars and vans (0836d2) | Opus · Medium | a's note, p | pictures |
 | **j** | Ready moves: doors, ramps, tipping, uncoupling … for trailers and trucks | Opus · Medium | a's note; lands after two of e – h | clip |
@@ -124,17 +125,33 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 | --- | --- |
 | **e** closed | curtain side: standard, high volume, with drop boards, sliding roof, coil well · box: smooth, ribbed, double deck, furniture · refrigerated: 1 – 3 axles, one or two rooms, tail lift · livestock · walking floor |
 | **f** open and bulk | flat bed with stakes, with a low deck · containers 20 – 45 ft, extendable, swap bodies, **side loader with its own cranes** · tippers: round, box, three-way · tanks: fuel, food, chemicals, gas · silo lying, silo that tips · timber · steel coils · glass and concrete walls carried upright inside |
-| **g** heavy and long | low loader with ramps, with detachable neck, with wells for wheels and boom, widening · deep bed · extendable flat 1 – 3 pulls · pole trailer · **blade trailer**, also with the lifted root · **tower-section adapters** · modules from 4 to 20 lines, two side by side, with deep bed or girder frame · jeep dolly · **cable-drum trailer**, one to three drums that turn · pipe and pile carrier |
+| **g** heavy and long | low loader with ramps, with detachable neck, with wells for wheels and boom, widening · deep bed · extendable flat 1 – 3 pulls · pole trailer · modules from 4 to 20 lines, two side by side, with deep bed or girder frame · jeep dolly · **cable-drum trailer**, one to three drums that turn · pipe and pile carrier. **Everything for wind turbines is part n** (25 Dec) |
 | **h** boats and vehicles | **boats:** road trailer with adjustable arms and pads for motor boats, with a keel well for sailing boats, extendable for large yachts, **yard trailer with hydraulic arms** that lowers itself and drives under the boat, slipway trailer that goes into the water, RIB and work-boat trailer · cars: open transporter on two decks as truck + trailer and as semi-trailer, closed one · trucks and buses, machines on a machine trailer |
 | **i** drawbar, small | two- and three-axle drawbar and centre-axle trailers with e's and f's bodies for a truck · behind cars and vans: open box, flat, closed box, car trailer, small excavator, boat 4 – 9 m, motorcycles, horses, cable drum, generator, light tower, compressor, site hut, caravan · farm: tipper, bale, tank |
 
 **g and h, exactly:** the arms, pads and adapters fit the load by themselves: 0837c's boats, a hull the user imported, a blade or a tube of a given size. A boat stands on its keel, the pads carry its sides.
 
+**For all of e – i (owner, 25 Dec, evening):** doors and other things are placed by 0893a's way (`tasks/0893/PLACES-API.md`, when it is there) · every page shows all options · **e** also makes the **race team's semi-trailer** (two decks, workshop, awning, office, side that slides out; the rigid truck: 0893b) and the **tarpaulin roof and cover that slide together** (0893b's pieces) · **f** takes its timber pile from 0893c · **h** builds its car transporters from 0894c's deck kit (`core/vehicles/car_decks.py`) with its places by `tasks/0895/SLOTS-API.md`; h starts with boats until 0894c is there.
+
+# 0884n – Wind turbines on the road
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/vehicles/trailer_bodies/wind_<name>.py`, new `core/vehicles/wind_loads.py`; sizes: `tasks/0884/REF-trailers.md`, "Pole, blade and tower"
+**Owner, 25 Dec:** "Also special trailers for windmill transportation and windmill blades." Split from g, so it gets a session of its own.
+
+1. **Three blade carriers, all quite different, all made:** the **flat one that pulls out** (4 – 5 pulls, for blades to about 85 m) · **root on a neck dolly, tip on a self-steering dolly**, the blade itself is the beam · the **blade lifter** on modules, root clamped, blade raised up to 60° and turned about its own axis, for villages and bends. Behind a truck, the lifter also on 0889's self-propelled modules.
+2. **Towers:** a pair of adapters that clamp the flanges, front one on the truck or a jeep dolly, rear one on modules, the tube is the frame; also a tower section low on a deep bed. Adapters fit flanges by the numbers in REF.
+3. **Nacelle, hub, generator, transformer, foundation ring:** on low loaders and modules of g with their own frames; crane counterweights and boom parts that come along to a wind farm.
+4. **The loads, made from numbers:** blade (length 40 – 115 m, root, widest place, bend and twist; lightning tip, root bolts, covers), tower sections (length, two diameters, flanges, door, ladder inside), nacelle, hub with and without its cover. Our own shapes, no maker's. **The user's own blade or tube fits too:** root and flange are found, length and pulls follow.
+5. **A whole transport as one choice:** truck, carrier, load, boards, flags, beacons, escort cars front and rear; a convoy with a day's parts for one turbine.
+6. Moving parts named for j: pull out, lift, turn the blade, lean, adapters open, rear steered by hand; c drives it. Limits: raised blade against the wind and the bend are not calculated; the page says so.
+
+**Pictures for his OK:** each carrier with its load from the side and the front corner, close at the root clamp and at the tip dolly, the lifter at 0°, 30° and 60°, three blade lengths under each other, one convoy, the grey picture.
+
 # 0884j – Ready moves, for trailers and trucks
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note; lands after two of e – h · **Area:** new `core/vehicle_moves.py`, `blender/vehicle_moves.py`, a step in 6 Animation
 
-1. **A list of what this vehicle can do,** read from its moving parts, each a button and a slider (a lead motion): curtain open, doors, tail lift, ramps, stakes, legs, air springs up and down, lifting axle, tip, neck off and on, pull out, widen, arms and pads, blade up, drum turns, container on and off, hook lift, skip loader, mixer drum, crane of 0883j, outriggers.
+1. **A list of what this vehicle can do,** read from its moving parts, each a button and a slider (a lead motion): curtain open, doors, tail lift, ramps, stakes, legs, air springs up and down, lifting axle, tip, neck off and on, pull out, widen, arms and pads, blade up, drum turns, container on and off, hook lift, skip loader, mixer drum, crane of 0883j, outriggers; for vans (0887): sliding door, rear doors to 180° and 270°, tailgate, step, wheelchair ramp and lift.
 2. **Ready sequences** made of ordinary steps that can be changed afterwards: couple and drive off · back in, uncouple, drive away · tip and drive on (the heap from 0861's soil where it is on) · open the curtain, unload pallets · low loader: neck off, machine drives on, neck on · container set down by the side loader · **boat: yard trailer drives under, lifts, takes it away; slipway trailer goes into the water until the boat floats (0840b)** · blade round a corner with the root lifted.
 3. Drops onto the time line as every step (`steps.OnTimeLine`), stops at limits, says what is in the way (a ramp into the ground, a door into a wall).
 4. Works for a street too: "delivery" on a chosen trailer only, the rest stand or drive. Clip for his OK: three sequences.

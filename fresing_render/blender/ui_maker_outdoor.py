@@ -209,10 +209,9 @@ def draw_look(col, context, slot: int) -> None:
     if not info["photo"]:
         return
     if info["problem"]:
-        r = col.row()
-        r.alert = True
-        r.label(text=info["problem"], icon="ERROR")
-    elif info["note"]:
+        from .ui import wrap
+        wrap(col, context, info["problem"], icon="ERROR", alert=True)
+    if info["note"]:
         r = col.row()
         r.active = False
         r.label(text=info["note"], icon="INFO")
