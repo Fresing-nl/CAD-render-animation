@@ -63,6 +63,38 @@
 
 **Independent tester (yes):** jumps in the time line, a moving truck, a jet at the camera, ten jets, saved and opened. **Clip for his OK ("WAITING FOR YOU:"):** a monitor that swings over a container, a spray bar behind a truck, mist, one at night.
 
+## Report 0898c (25 Dec 2026; Opus · High)
+
+**What is there:** 5 Scene & Render > **Sprays water** (also right-click a part): eleven kinds of jet on any part, a dot in the view that
+is dragged to where the water lands, the step **Spray water** (on, off, swing), wet ground, pools, foam, water that runs down walls.
+A vehicle names its nozzles with one text (`tasks/0898/JET-API.md`).
+
+**How it works:** each picture is a formula of the time – nothing is simulated or stored but where the nozzle stood and where the water
+came down (example: 4 nozzles, 12.5 s, project 0.8 – 0.9 MB).
+
+**Measured** (4-core web machine, no graphics card, Blender as a module; other work ran beside some of it):
+- One large jet that stands still: 10 – 11 ms a picture for the whole frame change, 7.3 – 7.9 ms of it the water. **A swinging monitor: 11 –
+  12 ms** (the independent tester), so just over the 10 ms asked. Four nozzles: 27 – 34 ms.
+- Build of the example (313 pictures, 4 nozzles): 1.6 s.
+- Jump = play, Build again, and saved + opened in another program: the same to the bit.
+- Reach against published monitors and hand nozzles: within 15 % (`tests/test_jets.py`, with the links). The figures were read in search
+  results' summaries, not in the makers' documents themselves.
+
+**0883i's water truck, from its branch, not merged:** its gun is found by itself and the water leaves at its thin end (0.3 s to add); its
+tank and wheels stop water. Found on it and put right: the app's vehicles are drawn as copies of shared shapes, and water went through them.
+
+**Independent tester (a subagent that did not write the code):** 33 tests of its own (`tests/test_jets_independent.py`) and 17 points. Put
+right, each with a test (`tests/test_jets_faults.py`): no water under a roof · a copied scene, or a second one, took the other's nozzle ·
+a part that grows from nothing stopped the Build · water from high up, or past the edge of a small floor, ended in the air · 180° ·
+drops behind walls · hidden parts · a new nozzle took over an old one's steps · a renamed joint lost its wet side · wet ground gone after
+opening. **Left open:** a thing that crosses the jet in less than about 1/8 s is not seen (at 60 m/s); a few drops inside a moving
+container (53 of 369,837); more than about 16 bar throws a monitor no farther, a little less far.
+
+**Not done or not known:** no real photographs beside it (the photo sites are blocked here), so "real" is judged by eye alone · nothing
+tried on a graphics card or in EEVEE · water that lands on the sea leaves no rings · the 3D page leaves jets out and says so.
+
+RUNS_LINE
+
 # 0898d – The vehicles at work
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** later – after b, c, 0884j, and the vehicles each move needs; the lead sharpens it then
