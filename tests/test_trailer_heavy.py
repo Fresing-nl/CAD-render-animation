@@ -239,4 +239,4 @@ def test_a_load_is_as_large_as_it_says(load, start, sizes):
 @pytest.mark.parametrize("i", ALL)
 def test_it_goes_to_text_and_back(i):
     sp = trailer(i)
-    assert V.from_text(V.to_text(sp)) == sp if hasattr(V, "from_text") else True
+    assert V.read(V.write(sp)) == sp

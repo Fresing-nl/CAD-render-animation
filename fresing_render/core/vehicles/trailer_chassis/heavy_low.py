@@ -5,11 +5,13 @@ them; deep beds 0.22 – 0.50 m thick, 1 – 3 lines in front, 2 – 6 behind; o
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from ..spec import Field, Option
 from ..trailer_frame import Axle, Chassis, Deck, Lay
-from ._heavy import LOOK, SMALL, TUBES2, bolts, boom_well, edge, hoses, lines_under, over_axles, planks, spots, steel_deck, tubes
+from ._heavy import LOOK, SMALL, TUBES2, bars, bolts, boom_well, edge, hoses, lines_under, over_axles, planks, spots, steel_deck, tubes
 from ._kit import SIDE, Bench, plate
 
 NOSE = lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04}                    # noqa: E731
@@ -48,9 +50,11 @@ def lay_low(q):
     flat = e0 - q.pull - b
     c = round(b + max(.6, .52 * flat), 4)
     n = int(own.get("tubes") or 1)
-    if q.pull and flat < 2.2:
+    if e0 < b + .10:
+        q.clash(f"The first wheels stand {b + .10 - e0:.2f} m too far ahead, under the neck: a longer bed, or fewer axles", "length", "overhang", "axles", "spacing", "neck")
+    elif q.pull and flat < 2.2:
         q.clash(f"Between the neck and the axles are {max(0.0, flat):.2f} m of bed: to pull out it needs 2.20 m", "pull", "axles", "length", "neck")
-    elif q.pull / n > flat + 2.4:
+    elif q.pull and q.pull / n > flat + 2.4:
         q.clash(f"One tube slides out {flat + 2.4:.1f} m at most here, not {q.pull / n:.1f} m", "pull", "frame_tubes", "length", "axles")
     g = boom_well(q) if own["boom"] == "well" else 0.0
     decks = [Deck(q.front_d, q.neck, q.neck_z, "neck"), Deck(b, rear, q.floor)]
@@ -98,6 +102,8 @@ def low(v, open_wheels=False):
         if e:
             lines_under(s, c + e + .1, e0 - .1, q * (yb - .087), z - .10)
     bolts(s, [(d + x, over + .03) for d in ax for x in (-.16, -.06, .06, .16)], yb + .084, yb + .100)
+    if v.pack and v.bars:                                             # timbers: the load stands over the wheels
+        s.box("LOAD TIMBER", "wood", (max(b + .02, min(v.bars) - .28), min(r - .02, max(v.bars) + .28)), (max(.42, g / 2 + .02), .70), (z + .002, z + v.pack), .008, both=True)
     if s.near:                                                        # the valves for the axles' height and steering, a lever each
         s.box("VALVE BOX", "black", (e0 - .62, e0 - .12), (w - .24, w - .05), (z - .36, z - .175), .015, 2)
         for k in range(4):
@@ -146,7 +152,7 @@ def _bed(s, v, d0, d1, z, w, kind, look, ends=(True, True)):
     lo = max(.115, z - (.26 if kind == "flat" else .34))
     if kind == "vessel":
         s.box("BED SIDE BEAM", "body", (d0, d1), (w - .24, w), (lo, z + .06), .016, 2, both=True)
-        for d in spots(d0, d1, 1.6, .35):                             # cross bars that slide to where they are needed
+        for d in bars(v, d0, d1, 1.6, .35):                           # cross bars that slide to where they are needed
             s.box("BED CROSS BAR", "body", (d - .07, d + .07), (-w + .24, w - .24), (z - .11, z), .008)
             s.box("BAR SHOE", "steel", (d - .11, d + .11), (w - .25, w - .235), (z - .13, z + .03), .004, both=True)
         for d in spots(d0, d1, .95, .3) if s.near else ():
@@ -230,7 +236,7 @@ _SLOPE = Field("slope", "Down to the bed", (Option("slope", "A slope", 1), Optio
 _BOOM = Field("boom", "Between the wheels", (Option("well", "A well for a digger's arm", 2), Option("flat", "Closed", 1)))
 _FLAT = Field("boom", "Between the wheels", (Option("flat", "Closed", 2), Option("well", "A well for a digger's arm", 1)))
 _KIND = Field("kind", "The deep bed", (Option("flat", "Flat, with a floor", 3), Option("digger", "For tracks: open at the sides", 1), Option("vessel", "Two beams, open in the middle, for a tank", .5)))
-_ASKS = ("neck", "rear", "floor", "wide", "axles", "tyre_r", "tyre_w", "pull", "joint", "laid")
+_ASKS = ("neck", "rear", "floor", "wide", "axles", "tyre_r", "tyre_w", "pull", "joint", "laid", "bars", "pack")
 _USUAL = {"body": "open", "guards": "none", "lamps": "small", "frame_paint": "body", "permit": "yes", "steering": "led"}
 _NECK = {"neck": 2.90, "legs_at": 2.38, "neck_z": 1.33, "overhang": 1.05}
 _LOW_MARKS = lambda q, d: ((q.deck_at(d).z - (.115 if q.deck_at(d).name == "neck" or d < q.at.axles[0] - q.tyre.r - .35 else .025), 0.0) if q.deck_at(d) else (q.floor - .20, .52) if q.pull and d > q.at.split[0] else (q.floor - .10, 0.0))      # noqa: E731,E501
@@ -242,10 +248,10 @@ MODULES = (
             axle=("low_arm",), tyres=SMALL, lines=(2, 8), over=.055, pull=(7.0, 5.0, .5), widens=.60, legs=lambda q: q.neck_z - .24, girder=.55, under=lambda q: q.floor - .34, out=.02, marks=_LOW_MARKS,
             nose=lambda q: {"head_z": q.neck_z - .06, "lamp_z": q.neck_z + .02, "lamp_y": 1.12}, gives=("floor", "low", "pulls", "boards"), usual={**_USUAL, **_NECK, "width": 2.75, "axles": 4, "spacing": 1.36}, tare=lambda q, n: 3.5 + .25 * q.whole + 1.4 * n),
     Chassis("low_wheels", "Low bed, the wheels in wells in the floor", low_open, weight=.7, asks=_ASKS, fields=(_SLOPE, _FLAT, LOOK, TUBES2), lay=lay_low, numbers={"length": (8.0, 16.5, .01, 13.0), "floor": (.66, 1.00, .005, .71)}, fronts=("step",),
-            axle=("low_arm",), tyres=SMALL, lines=(2, 6), over=-.075, pull=(7.0, 5.0, .5), widens=.60, legs=lambda q: q.neck_z - .24, girder=.55, under=lambda q: q.floor - .34, out=.02, marks=_LOW_MARKS,
-            nose=lambda q: {"head_z": q.neck_z - .06, "lamp_z": q.neck_z + .02, "lamp_y": 1.12}, gives=("floor", "low", "pulls", "boards"), usual={**_USUAL, **_NECK, "width": 2.55, "axles": 3, "spacing": 1.36}, tare=lambda q, n: 3.2 + .25 * q.whole + 1.4 * n),
-    Chassis("deep_pull", "Deep bed that pulls out, axles before it too", deep, weight=1, asks=("neck", "bed", "floor", "wide", "rear", "bogie_z", "axles", "front_lines", "tyre_r", "tyre_w", "pull", "joint", "laid"), fields=(_KIND, LOOK, TUBES2), lay=lay_deep,
-            numbers={"bed": (4.0, 13.0, .05, 7.5), "floor": (.24, .65, .005, .40)}, fronts=("goose_off", "goose", "heavy"), axle=("low_arm", "beam"), tyres=SMALL, lines=(2, 6), front_lines=(0, 4), over=.18, pull=(6.0, 5.0, .5), widens=.60, legs=lambda q: 1.05,
+            axle=("low_arm",), tyres=SMALL, lines=(2, 6), over=-.075, pack=lambda q: max(0.0, round(math.ceil((2 * q.tyre.r + .01 - q.floor) * 100) / 100, 3)), pull=(7.0, 5.0, .5), widens=.60, legs=lambda q: q.neck_z - .24, girder=.55, under=lambda q: q.floor - .34, out=.02, marks=_LOW_MARKS,
+            nose=lambda q: {"head_z": q.neck_z - .06, "lamp_z": q.neck_z + .02, "lamp_y": 1.12}, gives=("floor", "low", "pulls", "boards", "wheel_wells"), usual={**_USUAL, **_NECK, "width": 2.55, "axles": 3, "spacing": 1.36}, tare=lambda q, n: 3.2 + .25 * q.whole + 1.4 * n),
+    Chassis("deep_pull", "Deep bed that pulls out, axles before it too", deep, weight=1, asks=("neck", "bed", "floor", "wide", "rear", "bogie_z", "axles", "front_lines", "tyre_r", "tyre_w", "pull", "joint", "laid", "bars"), fields=(_KIND, LOOK, TUBES2), lay=lay_deep,
+            numbers={"bed": (4.0, 13.0, .05, 7.5), "floor": (.24, .55, .005, .40)}, fronts=("goose_off", "goose", "heavy"), axle=("low_arm", "beam"), tyres=SMALL, lines=(2, 6), front_lines=(0, 4), over=.18, pull=(6.0, 5.0, .5), widens=.60, legs=lambda q: 1.05,
             girder=.51, under=lambda q: .12, out=.04, nose=NOSE, marks=_marks_deep, gives=("floor", "bed", "boards", "deep", "pulls", "front_steers"),
             usual={**_USUAL, "stand": "ram", "neck": 3.40, "legs_at": 2.42, "width": 2.75, "ahead": 1.15, "axles": 3, "spacing": 1.36, "floor": .40}, tare=lambda q, n: 5.0 + .75 * q.bed + 2.0 * (n + q.nf)),
 )

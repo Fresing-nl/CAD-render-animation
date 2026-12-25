@@ -11,7 +11,7 @@ from ..spec import Field, Number, Option
 from ..trailer_chassis._kit import SIDE, Bench, Door, opened, plate, rbox
 from ..trailer_frame import Thing
 
-_LOW = (("low", "Ramps need a low bed"),)
+_LOW = (("low", "Ramps need a low bed"), ("-bogie", "Ramps need a bed: here the load lies on two beams"))
 
 
 def _parts(v):

@@ -110,6 +110,7 @@ class Chassis(Module):
     top: Callable = lambda q: 0.0       # its highest point above the road where that is not a deck
     follows: Optional[Callable] = None  # follows(q) -> {number: value}: what is automatic by the load it holds ("pull" by a blade's length); ``q.held`` = the load
     tare: Optional[Callable] = None     # tare(q, lines) -> tonnes empty, without the body, where the usual rule by length does not hold (nothing between two dollies)
+    pack: Callable = lambda q: 0.0      # how high the timbers under a load are, where its wheels stand up through the bed
     slow: float = 1.0                   # driven only slowly (10 to 25 km/h): its tyres carry that many times what they do on a motorway
     rows: Callable = lambda q: (0.0,)   # modules side by side: the middle of each, the right one first (at most two)
     role = "frame"
@@ -183,6 +184,8 @@ class Load(Module):
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
     on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | shaft (a drum between two arms: ``Lay.seat`` its place, ``Lay.laid`` its height)
     round: bool = False                 # a tube: what holds it is a saddle, not a flat beam
+    feet: Callable = None               # feet(v) -> metres from its front where it stands across the trailer; None (or nothing) = on its whole length
+    rails: Callable = lambda v: 0.0     # it stands on two skids along the trailer: metres from its middle to one of them
     places: tuple = ()                  # (nothing said: in the middle)
     role = "load"
 
@@ -214,7 +217,8 @@ FACTS = {
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
     "special": "a wide or long load", "laid": "numbers the frame's own ``lay`` worked out for its drawing", "widen": "metres it is made wider, both sides together", "rows": "modules side by side",
-    "carried": "what lies on it: (length, width, height, 1 when it is round); () = nothing"}
+    "carried": "what lies on it: (length, width, height, 1 when it is round); () = nothing", "bars": "where the load wants something across under it, metres behind the king pin; () = nothing lies there",
+    "pack": "how high the timbers under the load are"}
 
 
 class TrailerShelf(Shelf):
@@ -517,7 +521,7 @@ class TrailerFrame(Frame):
     def title(self, sp) -> str:
         lay = self.layout(sp)
         head = {"fifth_wheel": "semi-trailer", "drawbar": "drawbar trailer", "ball": "trailer behind a car"}[lay.C.how]
-        body = lay.B.label if lay.B.id != "open" else lay.F.label
+        body = lay.B.label if lay.B.id not in ("open", "bare") else lay.F.label
         more = [f"{len(lay.at.axles)} axles" if len(lay.at.axles) > 1 else "1 axle", *([lay.L.label] if lay.L.id != "none" else []), *(["pulled out"] if lay.pull else [])]
         return ", ".join([f"{body}, {head}", *(m if m[:1].isdigit() else _low(m) for m in more)])
 

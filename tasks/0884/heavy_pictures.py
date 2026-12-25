@@ -45,6 +45,7 @@ def shots() -> dict:
         out[f"length-{n}"] = {"start": "semi_long_three", "choices": {"load": "none", "pull": pull}, "span": 42.5, "shape": .10}
     for n in (6, 12, 20):
         out[f"lines-{n}"] = {"start": "semi_heavy_rows", "choices": {"load": "none", "axles": n}, "span": 36.0, "shape": .10}
+    out["jeep-train"] = {"start": "semi_heavy_jeep", "behind": "semi_low_neck", "truck": True, "side": 1}
     out["under-long"] = {"start": "semi_long_three", "choices": {"load": "none", "pull": 13.0}, "eye": (-14.5, -4.4, .70), "aim": (-20.0, .3, .80), "lens": 28, "shape": .56}
     out["under-rows"] = {"start": "semi_heavy_rows", "choices": {"load": "none"}, "eye": (-1.5, -4.4, .50), "aim": (-7.0, 0, .6), "lens": 30, "shape": .56}
     out["ramps"] = {"start": "semi_low_wells", "open": ("ramps", "ramp_rams", "ramp_ends"), "corner": 1, "rear": True}
@@ -96,9 +97,9 @@ def main():
         if s.get("choices"):
             sp = V.change(sp, **s["choices"])
         sp = V.change(sp, paint={"scheme": "one", "c1": GREY if s.get("grey") else d.colour})
-        row = [(sp, 0.0)]
-        if s.get("truck"):
-            row = [(q[0], q[1]) for q in SP.train(truck_for(V, SP, sp))]
+        if s.get("behind"):
+            sp = V.change(sp, trailer=V.new(V.design(s["behind"]).kind, design=s["behind"], dirt=0.0, paint=sp["paint"]))
+        row = SP.train(truck_for(V, SP, sp) if s.get("truck") else sp)
         obs, x0, x1, high = [], 1e9, -1e9, 0.0
         for q, x in row:
             q = {f: w for f, w in q.items() if f != "trailer"}
@@ -128,6 +129,7 @@ def main():
             aim = Vector(((x0 + x1) / 2, 0, high * .46))
             eye = Vector((aim.x, -away, aim.z * 1.02 + .4))
         elif "corner" in s:
+            long = max(long, 2.6 * high)                              # (a tall one stays inside the picture)
             far = -1 if s.get("rear") else 1
             end = x0 if far < 0 else x1
             eye = Vector((end + far * (long * .16 + 3.2), -long * .33 - 3.5, 2.4 + long * .08))

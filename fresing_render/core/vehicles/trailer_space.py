@@ -21,6 +21,7 @@ from .spec import Size, entry
 PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-trailer (Krone sheets, REF-trailers.md e); a heavy one with a dolly under it
 BESIDE = .06                            # metres between two things beside the frame
 LIFT = .030                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
+NOSE = 1.90                              # metres a load may reach ahead of the king pin: behind that swings the cab
 LEGS_FREE = .30                         # what the legs' braces and crank need behind them
 NO_LEGS = 2.45                          # without legs: metres behind the king pin that nothing hangs in, for the truck's rear end
 SWEPT = lambda w: math.sqrt((12.50 - 2.04) ** 2 - (5.30 + w / 2) ** 2)                            # noqa: E731
@@ -531,6 +532,15 @@ class Layout:
                     self.clash(why, *fields, *(("floor",) if tag == "low" else ()), entry=e)
 
     # ------------------------------------------------------------------ the body and the load
+    def bars(self) -> tuple:
+        """Where the load wants something across under it: under its feet, else every two metres along it."""
+        if not getattr(self, "load_at", None) or self.L.on != "bed":
+            return ()
+        v, n = values(self.L, self.own("load", self.L), {}), self.carried()[0]
+        k, e = max(1, math.ceil((n - .5) / 2.2)), min(.25, n / 2)
+        feet = (self.L.feet(v) if self.L.feet else None) or [e + (n - 2 * e) * j / k for j in range(k + 1)]
+        return tuple(round(self.load_at[0] + x, 4) for x in feet)
+
     def carried(self) -> tuple:
         """(length, width, height, round) of what lies on it, for what holds it: () = nothing. ``round`` = 1 for a tube."""
         if self.L.make is None:
@@ -582,7 +592,8 @@ class Layout:
             if not self.at.seat:
                 return
             a, b = self.at.seat
-            self.load_at = (round((a + b) / 2 - n / 2, 4), round(self.floor + self.B.rest, 4))
+            front = (a + b) / 2 - n / 2                               # (ahead of the king pin stands the cab: the rest reaches out behind)
+            self.load_at = (round(max(front, -NOSE) if self.semi else front, 4), round(self.floor + self.B.rest, 4))
             if n < b - a + .6:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long; it must reach over both ends, {m2(b - a + .6)}", "load", "load_length", "pull", "length")
         elif q is not None:
@@ -593,7 +604,7 @@ class Layout:
             a = q.d0 + max(.10, (q.length - n) / 2 - .05 * q.length) if q.length - n > .3 else q.d0 + (q.length - n) / 2
             head = next((p.thing.room(self.vals(p.thing, p.own, long=0.0)) for p in self.puts if p.field == "front_things"), 0.0) if q is self.at.decks[0] else 0.0
             a = max(a, q.d0 + head + .02) if n < q.length - head - .04 else a
-            self.load_at = (round(a, 4), round(q.z, 4))
+            self.load_at = (round(a, 4), round(q.z + self.F.pack(self), 4))
             if head and a < q.d0 + head - 1e-6:
                 self.clash(f"{L.label} and what stands at the front of the bed need {m2(n + head)}, the bed has {m2(q.length)}", "load", "load_length", "front_things", "length")
             tight = [p for p in self.puts if p.field == "edge" and p.thing.high(self.vals(p.thing, p.own)) > .1 and w > self.width - .22]
@@ -760,7 +771,10 @@ class Layout:
         """How far its front reaches round the king pin, in a bend."""
         if "cooler" in self.B.gives:                                  # (bowed to stay within its circle)
             return round(max(math.hypot(self.ahead, self.width / 2 - .02), TW.ROUND, self.ahead + .15), 3)
-        return round(math.hypot(self.ahead, self.width / 2 - .02) if not self.nose_narrow() else min(FRONT_TURN, math.hypot(self.ahead, self.width / 2)), 3)
+        out = math.hypot(self.ahead, self.width / 2 - .02) if not self.nose_narrow() else min(FRONT_TURN, math.hypot(self.ahead, self.width / 2))
+        if self.L.on == "ends" and getattr(self, "load_at", None):    # (a tube that reaches out over the front)
+            out = max(out, math.hypot(max(0.0, -self.load_at[0]), self.carried()[1] / 2))
+        return round(out, 3)
 
     def bar(self) -> float:
         """From the eye to the first thing that stands behind it: the bed, or the next trailer's front on a dolly."""
@@ -905,7 +919,7 @@ class Layout:
             got.update(bogie_z=self.floor, seat=(0.0, 0.0), rear=0.0, axles=(), lines=0, many=False, joint=(), under=.8, turns=0.0)
         if hasattr(self, "weight"):
             got["weight"] = self.weight
-        got.update(laid=self.at.laid if hasattr(self, "at") else (), widen=getattr(self, "widen", 0.0), carried=self.carried(), rows=len(self.F.rows(self)))
+        got.update(laid=self.at.laid if hasattr(self, "at") else (), widen=getattr(self, "widen", 0.0), carried=self.carried(), rows=len(self.F.rows(self)), bars=self.bars(), pack=self.F.pack(self) if hasattr(self, "at") else 0.0)
         return got
 
     def boxes(self) -> list:
@@ -966,7 +980,7 @@ class Layout:
         for d, z, arm, wide in self.marks():
             add(shape("marker"), self.vals(shape("marker"), {}, arm=arm, wide=wide), (X(d), 0, z), kind="edge")
         # the rear
-        f = dict(top=round(self.rear_top(), 3), wide=round(self.width, 3))
+        f = dict(top=round(self.rear_top(), 3), wide=round(self.width, 3), **({"girder": round(self.width / 2 - .17, 3)} if "drum" in self.F.gives else {}))      # (a drum comes down between its arms)
         add(self.R, self.vals(self.R, {}, **f), (X(self.rear + self.F.out), 0, 0), kind="lamps")
         full = any("floor" in p.thing.slots for p in self.puts)
         if self.C.how != "ball" and not full and self.tags & {"floor", "locks"} and (self.R.id in ("round", "old") or "floor" in self.tags and not self.closed()):

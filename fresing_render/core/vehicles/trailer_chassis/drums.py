@@ -41,7 +41,8 @@ def lay_drum(q):
     mid = round(a + .62 + big / 2, 4)
     whole = (q.n - 1) * q.pitch
     ax = tuple(round(mid + .10 - whole / 2 + k * q.pitch, 4) for k in range(q.n))
-    rear = round(max(ax[-1] + r + .32, mid + 1.25), 4)
+    R, back, up = big / 2, mid - a - .52, shaft - SIDE_Z - .16        # let down, the drum still clears the bar with the lamps
+    rear = round(max(ax[-1] + r + .32, mid + math.sqrt(R * R - (R - .69) ** 2) + .30 * max(0.0, up) / back + .16), 4)
     if ax[0] - r < a + .25:
         q.clash("The axles stand under the front beam: too many of them for a drum this small", "axles", "spacing", "load")
     return Lay((), rear, ax, (), seat=(mid, mid), laid=(shaft, round(mid, 4), round(big, 3)))
@@ -74,6 +75,8 @@ def frame(v):
     back, up = mid - a - .52, shaft - z - .16                         # they let it down until it stands on the road: 0.30 m
     down = math.atan2(up, back) - math.asin((up - .30) / math.hypot(back, up))
     s.m.doors["drum_arms"] = Door((s.x(a + .52), 0.0, z + .16), "y", round(math.degrees(down), 2))
+    if v.carried and v.carried[1] / 2 + .302 < y0 - .02:              # a narrow drum: its shaft goes on, out to the arms
+        s.tube("SHAFT SLEEVE", "steel", [(mid, v.carried[1] / 2 + .302, shaft), (mid, y0 + .02, shaft)], .069, 16, both=True, node="drum_arms")
     s.box("SHAFT LOCK", "yellow_hose", (mid - .10, mid + .06), (y0 - .10, y0 - .008), (shaft + .06, shaft + .11), .008, both=True, node="drum_arms")
     s.box("HYDRAULIC BOX", "black", (a - .46, a - .02), (-.46, .46), (z - .22, z + .24), .03, 2)          # motor and pump: the drum is driven
     s.box("DRUM MOTOR", "black", (mid - .15, mid + .15), (-y0 - .02, -y0 + .115), (shaft - .15, shaft - .055), .02, node="drum_arms")
@@ -119,18 +122,20 @@ def drum_bar(v):
 
 
 # --------------------------------------------------------------------------------------------- the jeep dolly
-FIFTH = 1.25
+FIFTH = 1.15                             # as high as most trailers want it
 
 
 def lay_jeep(q):
     rear = q.whole - q.ahead
     ax = q.group(rear)
+    if sum(ax) / len(ax) - .10 < 3.35:
+        q.clash("The trailer behind it would swing against its neck: a longer jeep, or fewer axles", "length", "axles", "spacing", "overhang")
     return Lay((), rear, ax, ())
 
 
 def _fifth(q):
     ax = q.at.axles if hasattr(q, "at") else (0.0,)
-    return round(ax[0] - .15, 4)
+    return round(sum(ax) / len(ax) - .10, 4)                          # (its rear end stays short behind it: it swings under the next one)
 
 
 def jeep(v):
@@ -138,7 +143,7 @@ def jeep(v):
     a, r, p, ax, w = -v.ahead, v.rear, v.pin + .014, v.axles, v.wide / 2
     z = 2 * v.tyre_r + .19
     hi = max(p + .16, z)
-    out = [(a, p), (1.35, p), (1.80, z - .30), (r - .30, z - .30), (r - .02, z - .20), (r - .02, z), (1.95, z), (1.60, hi), (a, hi)]
+    out = [(a, p), (1.35, p), (1.80, z - .30), (r - .30, z - .30), (r - .02, z - .20), (r - .02, z), (1.72, z), (1.42, hi), (a, hi)]
     s.side_plate("JEEP BEAM", "body", out, (.40, .56), bevel=.008)
     s.box("NOSE PLATE", "body", (a, 1.0), (-.56, .56), (p, p + .03), .006)
     for d, h in ((a + .10, hi), (1.15, hi), (ax[0] - .70, z), ((ax[0] + ax[-1]) / 2, z), (r - .12, z)):
@@ -147,9 +152,9 @@ def jeep(v):
         s.box("AXLE BEAM", "body", (d - .12, d + .12), (-w + .22, w - .22), (z - .16, z - .03), .008)
     s.box("WHEEL COVER", "body", (ax[0] - v.tyre_r - .10, ax[-1] + v.tyre_r + .10), (.58, w), (z - .030, z - .010), .004, both=True)
     s.box("WHEEL COVER EDGE", "body", (ax[0] - v.tyre_r - .10, ax[-1] + v.tyre_r + .10), (w - .03, w), (z - .10, z - .009), .006, both=True)
-    d = ax[0] - .15 + 0.0
+    d = sum(ax) / len(ax) - .10
     for y in (.44, -.44):
-        s.box("SLIDE RAIL", "steel", (d - .60, r - .30), (y - .06, y + .06), (z, z + .025), .004)
+        s.box("SLIDE RAIL", "steel", (d - .60, r - .12), (y - .06, y + .06), (z, z + .025), .004)
         s.box("FIFTH WHEEL STAND", "body", (d - .20, d + .20), (y - .045, y + .045), (z + .02, FIFTH - .04), .008)
     m = [(0, -.05), (.44, -.05), (.46, -.02), (.46, 0), (0, 0)]
     s.add(revolve("FIFTH WHEEL", "steel", m, 36, "z", node="fifth").moved(t=(s.x(d), 0, FIFTH)))
@@ -171,11 +176,11 @@ MODULES = (
     Stand("drum_leg", "A leg on the drawbar of a cable-drum trailer", support, weight=.1, asks=("pin", "legs", "paint"), at=(.8, .8, .80), y=0.0, high=lambda q: q.pin + .34, couples=("drum_bar",), moving={"legs": "The leg on the drawbar"}),
     Axle("drum_axle", "Wheels on short arms, nothing across", drum_axle, weight=.2, asks=("tyre_r", "tyre_w", "twin", "track", "inner"), guards=False,
          track=lambda t, w: (round(w / 2 - t.w / 2 - .01, 4), round(w / 2 - t.w / 2 - .01 - t.twin, 4) if t.twin else 0.0)),
-    Chassis("drum_frame", "Frame that lifts one cable drum", frame, weight=.3, asks=("rear", "wide", "bar_long", "axles", "tyre_r", "laid"), lay=lay_drum, fronts=("drum_front",), axle=("drum_axle",), tyres=("235/75R17.5x2", "445/45R19.5"), lines=(1, 3), over=0.0,
+    Chassis("drum_frame", "Frame that lifts one cable drum", frame, weight=.3, asks=("rear", "wide", "bar_long", "axles", "tyre_r", "laid", "carried"), lay=lay_drum, fronts=("drum_front",), axle=("drum_axle",), tyres=("235/75R17.5x2", "445/45R19.5"), lines=(1, 3), over=0.0,
             flat=SIDE_Z, girder=.9, legs=lambda q: .9, top=lambda q: max(SIDE_Z + .56, q.at.laid[0] + .15) if hasattr(q, "at") and q.at.laid else 2.4, nose=_DRUM_NOSE, marks=lambda q, d: (SIDE_Z - .10, 0.0), gives=("drum", "boards"), out=.0, slow=2.0, tare=lambda q, n: 2.2 + 1.1 * n + .5 * _drum(q)[0],
             usual={**_PLAIN, "body": "bare", "load": "one_drum", "stand": "drum_leg", "width": _wide, "axles": 2, "spacing": 1.31, "ahead": 2.10, "permit": "yes", "steering": "stiff"}),
-    Chassis("jeep", "Jeep dolly: it takes part of a heavy trailer's front", jeep, weight=.2, asks=("ahead", "rear", "pin", "wide", "axles", "tyre_r"), lay=lay_jeep, numbers={"length": (4.2, 6.0, .01, 4.9)}, fronts=("jeep_front",), axle=("low_arm",), tyres=SMALL, lines=(1, 3),
+    Chassis("jeep", "Jeep dolly", jeep, weight=.2, asks=("ahead", "rear", "pin", "wide", "axles", "tyre_r"), lay=lay_jeep, moving={"fifth": "The fifth wheel"}, numbers={"length": (5.0, 7.5, .01, 5.7)}, fronts=("jeep_front",), axle=("low_arm",), tyres=SMALL, lines=(1, 3),
             over=.0, flat=1.33, girder=.55, legs=lambda q: .95, under=lambda q: .60, top=lambda q: FIFTH + .01, nose=lambda q: {"head_z": q.pin + .09, "lamp_z": q.pin + .09, "lamp_y": .46, "out": .03}, marks=lambda q, d: (2 * q.tyre.r + .13, 0.0) if d > q.at.axles[0] - q.tyre.r - .1 else (q.pin + .09, .40) if d < 1.2 else None,
             gives=("second", "dolly", "narrow_nose"), couplings=lambda q: {"fifth_wheel": (q.rear - _fifth(q), FIFTH)}, tare=lambda q, n: 2.2 + 1.5 * n,
-            usual={**_PLAIN, "body": "bare", "overhang": .78, "ahead": .80, "axles": 2, "stand": "none", "permit": "yes", "steering": "led", "spacing": 1.36}),
+            usual={**_PLAIN, "body": "bare", "overhang": .55, "length": lambda q: 5.7 + .68 * max(0, int(q.num("axles") or 2) - 2), "ahead": .80, "axles": 2, "stand": "none", "permit": "yes", "steering": "led", "spacing": 1.36}),
 )

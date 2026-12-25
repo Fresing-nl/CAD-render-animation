@@ -10,9 +10,10 @@ import math
 
 import numpy as np
 
+from ..modular import values
 from ..spec import Field, Option
 from ..trailer_frame import Chassis, Coupling, Deck, Front, Lay
-from ._heavy import TUBES, hoses, spots, tubes
+from ._heavy import TUBES, bars, hoses, spots, tubes
 from ._kit import SIDE, Bench, plate, revolve
 
 HEAVY = 1.175                            # the deck of heavy modules, in the middle of their stroke
@@ -130,6 +131,8 @@ def lay_between(q):
         q.clash("Only the spacer pulls out", "pull", "frame_kind")
     if q.pull / n > q.bed - 1.5:
         q.clash(f"One tube slides out {q.bed - 1.5:.1f} m at most from a spacer of {q.bed:.1f} m, not {q.pull / n:.1f} m", "pull", "bed", "frame_tubes")
+    if kind == "drum" and q.L.make and q.L.rails(values(q.L, q.own("load", q.L), {})) > .40:
+        q.clash(f"{q.L.label} stands on two skids beside the narrow beam: that one is for cable drums", "load", "frame_kind")
     if q.widen and kind != "vessel":
         q.clash("Only the two beams of the vessel bed stand further apart", "widen", "frame_kind")
     if kind == "spacer" and q.floor < 1.0:
@@ -193,7 +196,7 @@ def between(v):
         side = _swan(s, "VESSEL BEAM", e0, e1, f, max(.15, f - .50), (W - .16, -W + .16), .16)
         for d in (e0 + .10, e1 - .46):
             s.box("BEAM HEAD", "body", (d, d + .36), (-W + .02, W - .02), (.66, z - .01), .018, 2)
-        for d in spots(a, b, 1.7, .3):
+        for d in bars(v, a, b, 1.7, .3):
             s.box("BED CROSS BAR", "body", (d - .09, d + .09), (-W + .32, W - .32), (f - .16, f), .010)
             s.box("BAR SHOE", "steel", (d - .14, d + .14), (W - .335, W - .318), (f - .19, f + .05), .004, both=True)
         far = [plate("w", "body", [(-d, h) for d, h in side], SIDE, -W, W)]
@@ -234,6 +237,8 @@ def follow_girder(q) -> dict:
 def lay_girder(q):
     p, b0 = q.pitch, q.neck if q.semi else q.front_d
     front = tuple(round(b0 + p / 2 + k * p, 4) for k in range(q.nf))
+    if not q.nf:
+        q.clash("The girders stand on modules at both ends: at least four lines at the front", "axles_front", "frame")
     e0 = b0 + q.nf * p
     e1 = e0 + q.bed + 3.2                                             # the girders come down before the bed and go up behind it
     back = tuple(round(e1 + p / 2 + k * p, 4) for k in range(q.n))
@@ -242,7 +247,7 @@ def lay_girder(q):
     if _load_wide(q) > free + 1e-6:
         q.clash(f"Between the girders {free:.2f} m are free, the load is {_load_wide(q):.2f} m wide", "widen", "load", "load_width")
     return Lay((Deck(round(b0, 4), round(e0, 4), HEAVY, "bogie"), Deck(round(e0 + 1.6, 4), round(e1 - 1.6, 4), q.floor, "bed"), Deck(round(e1, 4), rear, HEAVY, "bogie")), rear, (*front, *back), (),
-               laid=(round(e0, 4), round(e1, 4), round(sum(front) / len(front), 4), round(sum(back) / len(back), 4)))
+               laid=(round(e0, 4), round(e1, 4), round(sum(front) / max(1, len(front)), 4), round(sum(back) / len(back), 4)))
 
 
 def girder(v):
@@ -272,7 +277,7 @@ def girder(v):
         s.add(revolve("TURNTABLE", "steel", [(0, 0), (.80, 0), (.80, .07), (.72, .11), (0, .11)], v.pick(48, 40, 12), "z").moved(t=(s.x(m), 0, z + .001)))
         s.box("HEAD BEAM", "body", (m - .45, m + .45), (-W + GIRDER, W - GIRDER), (z + .11, z + .62), .02, 2)
         s.box("LIFT CYLINDER BOX", "body", (m - .30, m + .30), (W - GIRDER - .5, W - GIRDER - .02), (z + .60, head + .05), .02, both=True)
-    for d in spots(e0 + 1.6, e1 - 1.6, 2.4, .5):                      # the bars the load stands on
+    for d in bars(v, e0 + 1.6, e1 - 1.6, 2.4, .5):                     # the bars the load stands on
         s.box("LOAD BAR", "body", (d - .15, d + .15), (-W + GIRDER, W - GIRDER), (f - .24, f), .014)
         s.box("LOAD BAR PIN", "steel", (d - .06, d + .06), (W - .001, W + .03), (f - .16, f - .04), .010, both=True)
     s.box("POWER PACK", "black", (v.rear - 1.35, v.rear - .15), (-w + .25, -w + 1.20), (z + .002, z + .80), .035, 2)
@@ -337,11 +342,11 @@ MODULES = (
     Chassis("module_rows", "Heavy modules, one row or two side by side", rows, asks=("floor", "wide", "axles", "pitch", "rear"), fields=(_ONE_TWO, _LOOK), lay=lay_rows, numbers={"floor": (.90, 1.55, .005, HEAVY)}, lines=(2, 20), rows=_rows,
             under=lambda q: q.floor - .555, gives=("floor", "boards", "heavy_lines"), tare=lambda q, n: 3.6 * n * len(_rows(q)) + (4.5 if q.semi else 2.5),
             usual={**_USUAL, "width": lambda q: 6.0 if _two(q) else 3.0, "axles": 8}, marks=lambda q, d: (q.pin + .12, .50) if d < q.neck else (q.floor - .10, 0.0), **_ALL),
-    Chassis("between", "Heavy modules with a bed or a beam between them", between, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "pull", "joint", "laid", "widen"), fields=(_BED, TUBES, _LOOK), lay=lay_between,
-            numbers={"bed": (6.0, 16.0, .1, 9.6), "floor": (.35, 1.40, .005, .55)}, lines=(2, 12), front_lines=(2, 12), pull=(12.0, 12.0, .5), widens=3.0, under=lambda q: .2, marks=_marks_between, gives=("floor", "bed", "boards", "deep", "walls", "own_wide", "pulls", "heavy_lines"),
+    Chassis("between", "Heavy modules with a bed or a beam between them", between, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "pull", "joint", "laid", "widen", "bars"), fields=(_BED, TUBES, _LOOK), lay=lay_between,
+            numbers={"bed": (6.0, 16.0, .1, 9.6), "floor": (.35, 1.40, .005, .55)}, lines=(2, 12), front_lines=(2, 12), pull=(12.0, 12.0, .5), widens=3.0, under=lambda q: .2, marks=_marks_between, gives=("floor", "bed", "boards", "deep", "walls", "own_wide", "pulls", "heavy_lines", "front_steers"),
             tare=lambda q, n: 3.6 * (n + q.nf) + (4.5 if q.semi else 2.5) + .85 * q.bed, usual={**_USUAL, "width": 3.0, "axles": 5, "axles_front": 3, "floor": lambda q: HEAVY if q.own("frame", q.F)["kind"] == "spacer" else .72 if q.own("frame", q.F)["kind"] == "drum" else .55}, **_ALL),
-    Chassis("girders", "Two girders between heavy modules, the load hangs in them", girder, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "laid", "widen"), fields=(_LOOK,), lay=lay_girder, follows=follow_girder,
-            numbers={"bed": (8.0, 17.0, .1, 11.0), "floor": (.35, 1.60, .05, .55)}, lines=(4, 14), front_lines=(4, 14), widens=3.8, under=lambda q: .2, marks=lambda q, d: (q.pin + .12, .50) if d < q.neck else (HEAVY - .10, 0.0) if q.deck_at(d) and q.deck_at(d).name == "bogie" else (q.floor - .12, 0.0),
-            top=lambda q: q.floor + 2.52, gives=("floor", "bed", "boards", "deep", "walls", "own_wide", "heavy_lines"), tare=lambda q, n: 3.6 * (n + q.nf) + (4.5 if q.semi else 2.5) + 38.0,
+    Chassis("girders", "Two girders between heavy modules, the load hangs in them", girder, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "laid", "widen", "bars"), fields=(_LOOK,), lay=lay_girder, follows=follow_girder,
+            numbers={"bed": (8.0, 17.0, .1, 11.0), "floor": (.50, 1.60, .05, .55)}, lines=(4, 14), front_lines=(4, 14), widens=4.6, under=lambda q: .2, marks=lambda q, d: (q.pin + .12, .50) if d < q.neck else (HEAVY - .10, 0.0) if q.deck_at(d) and q.deck_at(d).name == "bogie" else (q.floor - .12, 0.0),
+            top=lambda q: q.floor + 2.52, gives=("floor", "bed", "boards", "deep", "walls", "own_wide", "heavy_lines", "front_steers"), tare=lambda q, n: 3.6 * (n + q.nf) + (4.5 if q.semi else 2.5) + 38.0,
             usual={**_USUAL, "width": 3.0, "axles": 8, "axles_front": 8}, **{**_ALL, "weight": .1}),
 )

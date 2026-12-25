@@ -20,7 +20,10 @@ def lay_flat(q):
     whole, n = q.whole - q.ahead, int(q.own("frame", q.F).get("tubes") or 1)
     rear = whole + q.pull
     ax = q.group(rear)
-    c = round(min(4.4, whole - 6.0), 4)                               # where it comes apart
+    c = round(min(4.4, whole - 6.0, *((ax[0] - q.pull - q.tyre.r - .30,) if q.pull else ())), 4)          # where it comes apart: ahead of the wheels
+    if c < 3.30:
+        q.clash("The first axle stands where it comes apart: fewer axles, or a longer trailer, to pull it out", "pull", "axles", "length", "spacing", "overhang")
+        c = 3.30
     most = q.whole - 3.3                                              # of one tube: pushed in it lies in the beam, pulled out it is held by 1.5 m
     if q.pull / n > most + 1e-6:
         q.clash(f"One tube slides out {most:.1f} m at most from a trailer of {q.whole:.1f} m, not {q.pull / n:.1f} m", "pull", "frame_tubes", "length")
@@ -71,8 +74,8 @@ def lay_dolly(q):
     load = q.carried()
     n = load[0] if load else 16.0
     reach = q.num("frame_reach")
-    if reach is None:                                                 # the load lies over both ends: a tenth of it ahead of the truck's, more behind the dolly
-        reach = q.said["frame_reach"] = round(min(60.0, max(6.0, n * .74)), 1)
+    if reach is None:                                                 # the load lies over both ends: a little ahead of the truck's, a sixth behind the dolly
+        reach = q.said["frame_reach"] = round(min(60.0, max(6.0, n * .80 - .4)), 1)
     b = round(reach, 4)
     steps = STEPS.get(q.n) if q.num("spacing") is None else None
     at = [0.0]
@@ -80,8 +83,8 @@ def lay_dolly(q):
         at.append(at[-1] + (steps[k] if steps else q.pitch))
     d0 = b - (at[0] + at[-1]) / 2
     ax = tuple(round(x + d0, 4) for x in at)
-    rear = round(ax[-1] + .95, 4)
-    q.over_d = .95
+    q.over_d = 1.30 if q.n < 3 else .95                               # (its beam turns ahead of the engine)
+    rear = round(ax[-1] + q.over_d, 4)
     return Lay((Deck(round(ax[0] - .80, 4), rear, _dolly_z(q), "bogie"),), rear, ax, (), seat=(0.0, b))
 
 
@@ -107,7 +110,7 @@ def dolly(v):
     s.box("ENGINE BOX", "body", (r - .66, r - .10), (-w + .14, -.10), (z + .002, z + .60), .035, 2)
     s.box("ENGINE GRILLE", "dark", (r - .102, r - .096), (-w + .26, -.24), (z + .14, z + .48), .003, 0)
     s.box("ENGINE GRILLE", "dark", (r - .56, r - .20), (-w + .132, -w + .142), (z + .14, z + .48), .003, 0)
-    s.tube("ENGINE PIPE", "castiron", [(r - .36, -.26, z + .58), (r - .36, -.26, z + .78), (r - .30, -.26, z + .83)], .030, 10)
+    s.tube("ENGINE PIPE", "castiron", [(r - .12, -.30, z + .50), (r - .055, -.30, z + .50), (r - .045, -.30, z + .44)], .030, 10)          # (low: the load lies close over it)
     s.box("STEERING BOX", "yellow_hose", (r - .46, r - .14), (w - .52, w - .16), (z + .002, z + .30), .02, 2)          # to steer it by hand
     if s.near:
         for k in range(3):

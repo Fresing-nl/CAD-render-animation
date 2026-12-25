@@ -80,7 +80,14 @@ def drums_size(v):
     n, D, W = _drums(v)
     if v.lies == "along":
         return (round(n * W + (n - 1) * .30 + .10, 4), D, round(D + ROLL, 4))
-    return (round(n * D + (n - 1) * .20 + .10, 4), max(W, .8), round(D + ROLL, 4))
+    return (round(n * D + (n - 1) * .20 + .10, 4), round(max(W + .14, .8), 4), round(D + ROLL, 4))
+
+
+def drums_feet(v):
+    """The bars across under each cradle."""
+    n, D, _W = _drums(v)
+    dx = (D / 2 + .115) * math.sin(math.radians(32)) + .14
+    return None if v.lies == "along" else tuple(.05 + D / 2 + j * (D + .20) + q * dx for j in range(n) for q in (-1, 1))
 
 
 def drums(v):
@@ -150,7 +157,7 @@ def _stack(v):
     """(across, beside one another, layers, metres from layer to layer, bottom of the first)."""
     t, w = v.thick or .60, v.width or 2.40
     n = max(1, int((w + 1e-6) / t))
-    rows = int(v.layers)
+    rows = int(v.layers) if n > 1 or v.what != "pipes" else 1         # (one pipe across: nothing lies in the gap between two)
     step = t * math.sqrt(3) / 2 if v.what == "pipes" else t + .06
     return t, n, rows, step
 
@@ -289,16 +296,16 @@ _BUILD = Field("build", "The drum is of", (Option("wood", "Wood", 2), Option("st
 _BED = (("open", "It needs an open bed"), ("-beam", "It needs a bed: this frame has two beams that turn"))
 MODULES = (
     Load("cable_drums", "Cable drums, each in its cradle", drums, weight=.3, fields=(Field("count", "How many", (Option("1", "One", 1), Option("2", "Two", 1), Option("3", "Three", 1))), Number("across", "Drum, across", 1.0, 4.4, .05), Number("wide", "Drum, wide", .6, 3.0, .05),
-         Field("lies", "Its shaft lies", (Option("across", "Across the trailer", 3), Option("along", "Along the trailer", 1))), _FULL, _BUILD), size=drums_size, needs=_BED, mass=lambda v: _drum_mass(*_drums(v), v.full),
+         Field("lies", "Its shaft lies", (Option("across", "Across the trailer", 3), Option("along", "Along the trailer", 1))), _FULL, _BUILD), size=drums_size, feet=drums_feet, needs=_BED, mass=lambda v: _drum_mass(*_drums(v), v.full),
          moving={"drum_1": "The first drum", "drum_2": "The second drum", "drum_3": "The third drum"}),
-    Load("one_drum", "One big cable drum on its shaft", drum_low, weight=.1, on="shaft", fields=(Number("across", "Drum, across", 2.5, 5.0, .05), Number("wide", "Drum, wide", 1.0, 3.0, .05), _FULL, _BUILD), size=lambda v: (_low(v)[0], _low(v)[1], _low(v)[0]),
+    Load("one_drum", "One big cable drum on its shaft", drum_low, weight=.1, on="shaft", fields=(Number("across", "Drum, across", 2.5, 5.0, .05), Number("wide", "Drum, wide", 1.0, 2.8, .05), _FULL, _BUILD), size=lambda v: (_low(v)[0], _low(v)[1], _low(v)[0]),
          needs=(("drum", "A drum on its shaft needs the trailer made for it"),), mass=lambda v: _drum_mass(1, *_low(v), v.full), moving={"drum_1": "The drum"}),
     Load("heavy_pipes", "Pipes or piles, in layers", pipes, weight=.3, fields=(Field("what", "What it is", (Option("pipes", "Steel pipes", 2), Option("piles", "Concrete piles, square", 1))), Number("length", "Length of the load", 3.0, 30.0, .1), Number("thick", "Thickness", .15, 1.5, .01),
          Number("width", "Width of the load", .6, 2.45, .05), Field("layers", "Layers", (Option("2", "Two", 2), Option("1", "One", 1), Option("3", "Three", 1)))), size=pipes_size, needs=_BED,
-         mass=lambda v: (.75 if v.what == "pipes" else 2.4 * _stack(v)[0]) * _stack(v)[0] * _stack(v)[1] * int(v.layers) * (v.length or 12.0) * (.25 if v.what == "pipes" else 1.0)),
-    Load("heavy_tank", "Tank with round ends, on its saddles", tank, weight=.2, fields=(Number("length", "Length of the load", 3.0, 30.0, .1), Number("across", "Across", 1.2, 5.6, .05)), size=lambda v: (*tank_size(v)[:2], round(tank_size(v)[2] + .12, 4)), needs=_BED,
+         mass=lambda v: (.75 if v.what == "pipes" else 2.4 * _stack(v)[0]) * _stack(v)[0] * _stack(v)[1] * _stack(v)[2] * (v.length or 12.0) * (.25 if v.what == "pipes" else 1.0)),
+    Load("heavy_tank", "Tank with round ends, on its saddles", tank, weight=.2, fields=(Number("length", "Length of the load", 3.0, 30.0, .1), Number("across", "Across", 1.2, 5.6, .05)), size=lambda v: (*tank_size(v)[:2], round(tank_size(v)[2] + .12, 4)), feet=lambda v: (_tank(v)[0] * .22, _tank(v)[0] * .78), needs=_BED,
          mass=lambda v: .55 * _tank(v)[0] * _tank(v)[1]),
-    Load("heavy_transformer", "Transformer, as large as you say", transformer, weight=.2, fields=(Number("length", "Length of the load", 2.0, 14.0, .1), Number("width", "Width of the load", 1.4, 5.0, .05), Number("height", "Height of the load", 1.5, 4.8, .05)), size=_trafo, needs=_BED,
+    Load("heavy_transformer", "Transformer, as large as you say", transformer, weight=.2, fields=(Number("length", "Length of the load", 2.0, 14.0, .1), Number("width", "Width of the load", 1.4, 5.0, .05), Number("height", "Height of the load", 1.5, 4.8, .05)), size=_trafo, rails=lambda v: _trafo(v)[1] * .2875, needs=_BED,
          mass=lambda v: 1.5 * _trafo(v)[0] * _trafo(v)[1] * _trafo(v)[2] * .8),
     Load("concrete_beam", "Concrete beam", beam, weight=.2, on="ends", fields=(Number("length", "Length of the load", 8.0, 60.0, .5), Number("high", "Height of the load", .6, 2.6, .05)), size=lambda v: (_beam(v)[0], beam_wide(_beam(v)[1]), round(_beam(v)[1] + .16, 4)),
          needs=(("beam", "A long beam lies on two turning beams"),), mass=lambda v: .9 * _beam(v)[0] * _beam(v)[1]),

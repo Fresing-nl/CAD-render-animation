@@ -22,6 +22,17 @@ def spots(d0, d1, step, edge=.25):
     return np.linspace(d0 + edge, d1 - edge, max(2, round((d1 - d0 - 2 * edge) / step) + 1))
 
 
+def bars(v, a, b, gap, edge):
+    """Where bars lie across between ``a`` and ``b``: under the feet of the load, or evenly."""
+    out = []
+    for d in sorted(d for d in v.bars if a + .10 <= d <= b - .10):
+        if out and d - out[-1] < .32:
+            out[-1] = (out[-1] + d) / 2                               # (two feet close together share one)
+        else:
+            out.append(d)
+    return out if len(out) > 1 else spots(a, b, gap, edge)
+
+
 def edge(s, d0, d1, z, w, look="new", h=.165):
     """The outer edge of a bed, both sides; its top a little over the bed."""
     if d1 - d0 < .05:

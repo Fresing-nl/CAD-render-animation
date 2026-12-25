@@ -178,7 +178,7 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 Pictures: `tasks/0884/img/0884g-1-low.jpg` … `0884g-7-grey.jpg`, made by `tasks/0884/heavy_pictures.py`. Sizes: `tasks/0884/REF-trailers.md`, part g (makers' sheets).
 
-TESTER
+**The independent tester** (a subagent that did not write the code) wrote 101 tests and found eighteen kinds of faults; all mended, its tests stay (`tests/test_trailer_heavy_tester.py`). The worst: girders without front lines crashed; a long tube reached into the truck's cab; the jeep dolly did not fit before the trailers it is made for; loads stood in the air between the cross bars (the bars now lie under the load's feet); a narrow drum hung beside its arms; first wheels under the neck of a short low loader. What cannot be is now refused in a sentence.
 
 **Changed in 0884a's files:** `trailer_frame.py`, `trailer_space.py` (lines side by side, a load that is the frame, a load on a shaft), `axles.py` (plainer wheels where there are many), and the lines 0884n changed too, copied as they are there (`fronts.py`, `kit.py`, `parts.py`, `assembly.py`, `bake.py`, `truck_space.py`, `blender/vehicles.py`, its 8 x 4 tractor). Where 0884n went on after that, whoever lands second settles a few lines in `axles.py`, `trailer_frame.py` and `trailer_space.py`: both sides' lines stay.
 
