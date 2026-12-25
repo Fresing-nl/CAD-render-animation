@@ -36,3 +36,33 @@
 5. The same for a crane on the user's own truck model once its joints are set: named as a later part if it does not fit here.
 
 **Independent tester (yes, a solver):** 1,000 random things and places: no part through another, the hook always over the load, limits kept, each refusal a sentence. **Clip for his OK:** a small van's crane sets a machine down; a large one unloads pallets over a wall.
+
+## Report 0897a (25 Dec 2026)
+
+**What there is now**
+- **Loader crane in ten sizes** on trucks: 6, 10, 14, 18, 25, 32, 45, 70, 100, 150 tm. 1, 2 and 4 tm are on the vans; 4 tm on a truck is left out.
+- **Vans on a chassis:** folding crane 1, 2, 4 tm behind the cab or on a rear corner, one leg, two or none · column crane 150 – 1,000 kg on any corner of a flat bed, winch by hand or electric. **Closed vans:** the same little crane beside the rear or the
+  sliding doors. The app says what it costs: "The crane takes 0.65 m of the bed and 285 kg of the load: the bed is 3.20 m and 1.17 t are left to carry".
+- **Four other kinds:** timber crane in a Z with high seat and grab · stiff telescopic boom · brick crane on rails along the bed · crane taken off at the rear (its frame stays).
+- **More settings,** each with a standard: extensions pulled out by hand, hoses along or inside the booms, a second pair of legs (rear end or bumper), legs that swing up or not, high stand, cabin; brick clamp, timber and pipe grab, auger, basket, magnet.
+- Page: `tasks/0897_page/index.html` (vans first, five sizes on one truck, every kind folded and at work, the stowed hook, grey, all options).
+
+**Nothing goes through anything.** On the drawn shapes, triangle against triangle: 3,006 cranes at random (all eight kinds, folded, over the bed, at work): 0. The crane against its whole vehicle: 180 trucks and 90 vans at random: 0. What was found and
+mended on the way: a high seat turning into the cab, legs in a mudguard, front legs through the number plate, oil tanks in a tyre, the stiff boom's cylinder in the bed's front wall. The stowed hook keeps 0883j's 20 mm in all ten sizes.
+
+**Sizes** from a maker's sheets (`tasks/0883/REF-cranes.md`). **Estimates, no sheet read:** column cranes, the crane on rails, stiff booms of 10 and 13 tm, the weight of the crane that is taken off. The 25 tm and larger reach 1 – 6 m less than the longest ones in
+the sheets, so that nothing folded is wider than the truck.
+
+**To know**
+- **0883j's five sizes look a little different:** linkage and booms were made slimmer and longer along the truck, so that the large ones fold within 2.55 m.
+- 150 tm needs five axles and goes at the rear; behind a building-site cab the front axles would carry too much, and the app says so. A timber crane with its high seat cannot lie over the bed of a high truck (4.14 m); with remote control it can.
+- **Pickups are not there yet** (0836e2). **The crane inside a van cannot be shown at work yet:** today's plain vans have no doors that open (0887b – d); for the page the doors were left out of the picture.
+- Only the loader crane has a working crane of the app behind it; the others answer "this kind of crane is only for the picture, there is no working one yet".
+- Not looked at: a crane against a tail lift, a drawbar or a bull bar beside it.
+- No PC-check line, tour stop, guide text or function entry: nothing of it can be clicked yet (0883m, 0887h add them with their pages).
+
+**Changed in files of others:** 0883j's `cranes/` (its area) · `truck_frame.py`, `truck_space.py`, `bodies/plain.py` (rails, a crane over a wheel stands on beams, legs at the rear take frame) · 0887a's `van_frame.py`, `van_space.py`, `van_bodies/plain.py` (a group
+"Crane": more than a new file) · `blender/vehicle_crane.py` · both notes. Notes for other tasks: `tasks/layout/0897a.md`.
+
+**Tests:** new `test_cranes_through.py`, `_kinds.py`, `test_cranes_on_vehicles.py`; `test_truck_cranes.py` cut in three. About 2 minutes for the new ones on 4 cores.
+**Environment:** the owner allowed `www.maxilift.it` and `www.kennis.nl` for this task. Neither helped (a parked address; a certificate of another name): **both can be taken off the list again.**

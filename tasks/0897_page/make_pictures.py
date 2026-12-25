@@ -39,16 +39,16 @@ shot("van_t2", van(crane="folding"), WHITE, "close", (128, 3.3, 8.0, -.6, 0, 1.3
 shot("van_t4_work", van(crane="folding", crane_size="t4", crane_pose="work", crane_support="two"), WHITE, "close", (118, 1.8, 13.5, -1.4, 1, 1.9))
 shot("van_t1_corner", van(crane="folding", crane_size="t1", crane_at="rear_right"), BLUE, "close", (152, 1.8, 7.5, .5, 0, 1.2))
 shot("van_t1_bed", van(crane="folding", crane_size="t1", crane_at="rear_left", crane_pose="bed"), BLUE, "close", (150, 1.9, 9.5, 1.2, 0, 1.3))
-shot("van_t2_corner_work", van(crane="folding", crane_size="t2", crane_at="rear_right", crane_pose="work"), BLUE, "close", (200, 1.8, 11, .2, -1, 1.5))
+shot("van_t2_corner_work", van(crane="folding", crane_size="t2", crane_at="rear_right", crane_pose="work"), BLUE, "close", (200, 1.9, 15.5, .2, -1.6, 2.3))
 shot("van_col", van(crane="column"), YELLOW, "close", (150, 1.8, 6.2, .3, 0, 1.35))
 shot("van_col_bed", van(crane="column", crane_pose="bed", crane_winch="electric"), YELLOW, "close", (150, 1.9, 6.2, .4, 0, 1.45))
-shot("van_col_work", van(crane="column", crane_size="p1000", crane_pose="work"), YELLOW, "close", (215, 1.7, 7.4, 0, -.7, 1.4))
-shot("van_door_in", inside(), RED, "close", (186, 1.7, 5.4, .3, 0, 1.45))
-shot("van_door_work", inside(crane_pose="work"), RED, "close", (208, 1.7, 6.6, 0, -.3, 1.4))
+shot("van_col_work", van(crane="column", crane_size="p1000", crane_pose="work"), YELLOW, "close", (215, 1.8, 9.5, 0, -.8, 1.7))
+shot("van_door_in", inside(), RED, "close", (172, 1.8, 5.6, .3, -.1, 1.5))
+shot("van_door_work", inside(crane_pose="work"), RED, "close", (206, 1.8, 8.0, 0, -.4, 1.5))
 # --- one truck, five sizes
 for i, s in enumerate(("xs", "t14", "t25", "t45", "xl")):
-    shot("size_" + s, flat(crane="loader", crane_size=s), (RED, BLUE, WHITE, GREEN, YELLOW)[i], "close", (128, 1.9, 14.5, -2.0, 0, 1.7))
-shot("size_t150", flat("10x4", crane="loader", crane_size="t150", crane_at="rear", crane_control="cabin"), ORANGE, "close", (150, 2.0, 17, 2.6, 0, 1.9))
+    shot("size_" + s, flat(crane="loader", crane_size=s), (RED, BLUE, WHITE, GREEN, YELLOW)[i], "close", (134, 4.4, 11.5, -1.5, 0, 1.95))
+shot("size_t150", flat("10x4", crane="loader", crane_size="t150", crane_at="rear"), ORANGE, "close", (150, 2.0, 17, 2.6, 0, 1.9))
 shot("size_t150_work", flat("10x4", crane="loader", crane_size="t150", crane_at="rear", crane_pose="work", crane_jib="jib"), ORANGE, "close", (112, 2.0, 38, -6, 3, 7.5))
 # --- the other kinds
 shot("timber", flat("6x4", crane="timber"), GREEN, "close", (134, 1.9, 13, -1.8, 0, 1.9))
@@ -56,9 +56,9 @@ shot("timber_work", flat("6x4", crane="timber", crane_pose="work"), GREEN, "clos
 shot("stiff", flat("6x4", crane="stiff"), YELLOW, "close", (130, 1.9, 13.5, -2.2, 0, 1.9))
 shot("stiff_work", flat("6x4", crane="stiff", crane_pose="work"), YELLOW, "close", (112, 2.0, 24, -4, 2, 4.6))
 shot("brick", flat("8x4", crane="brick", crane_along=2.0), RED, "close", (128, 2.2, 14, -1.4, 0, 1.9))
-shot("brick_work", flat("8x4", crane="brick", crane_along=4.0, crane_pose="work"), RED, "close", (112, 2.2, 20, -1.6, 2, 2.8))
+shot("brick_work", flat("8x4", crane="brick", crane_along=4.0, crane_pose="work", crane_pair="front"), RED, "close", (66, 2.2, 23, 0, 1, 2.6))
 shot("demount", flat("4x2", "town", crane="demount"), BLUE, "close", (150, 1.8, 12.5, 1.6, 0, 1.5))
-shot("demount_work", flat("4x2", "town", crane="demount", crane_pose="work", crane_tool="fork"), BLUE, "close", (104, 1.8, 19, -1.4, 1, 2.5))
+shot("demount_work", flat("4x2", "town", crane="demount", crane_pose="work", crane_tool="fork"), BLUE, "close", (104, 1.8, 21, .8, 1, 2.6))
 shot("demount_off", flat("4x2", "town", crane="demount", crane_mount="off"), BLUE, "close", (160, 1.5, 7.5, .9, 0, .95))
 # --- the stowed hook
 W = (168, 4.2, 5.0, -.7, .1, 2.4)
@@ -110,6 +110,29 @@ def opened(p, own):
     return modular.Piece(p.module, modular.Values(p.module, {**p.v._got, **got, "door_open": "yes"}), p.at, kind="crane")
 
 
+def cut_open(q, x, wide=.78, low=.62, high=2.30):
+    """Takes what lies behind ``x`` out of a piece, in the opening of the rear doors; its triangles are first made small there."""
+    import numpy as np
+    for _ in range(7):
+        P = q.V[q.T]
+        far = P[:, :, 0].min(1) < x
+        near = far & (P[:, :, 1].min(1) < wide) & (P[:, :, 1].max(1) > -wide) & (P[:, :, 2].min(1) < high) & (P[:, :, 2].max(1) > low)
+        big = near & (np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1) > .03)
+        if not big.any():
+            break
+        T, n = q.T[big], len(q.V)
+        k = len(T)
+        a, b, c = T.T
+        ab, bc, ca = n + np.arange(k), n + k + np.arange(k), n + 2 * k + np.arange(k)
+        pairs = ((a, b), (b, c), (c, a))
+        q.V = np.concatenate([q.V, *((q.V[i] + q.V[j]) / 2 for i, j in pairs)])
+        q.N = np.concatenate([q.N, *((q.N[i] + q.N[j]) / 2 for i, j in pairs)])
+        q.uv = None
+        q.T = np.concatenate([q.T[~big], *(np.stack(t, 1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)))])
+    c = q.V[q.T].mean(1)
+    q.T = q.T[~((c[:, 0] < x) & (abs(c[:, 1]) < wide) & (c[:, 2] > low) & (c[:, 2] < high))]
+
+
 def stand(scene, sp, level, only=None, own=None):
     """The vehicle as one mesh at a level; ``only`` = the kinds of pieces to draw."""
     import bpy
@@ -120,10 +143,15 @@ def stand(scene, sp, level, only=None, own=None):
     ps = [p for p in lay.pieces() if only is None or p.kind in only]
     door = sp.get("crane") == "door"
     if door:
-        ps = [opened(p, own or {}) if p.kind == "crane" else p for p in ps]
+        there = [opened(p, own or {}) for p in ps if p.kind == "crane"]
+        ps = [p for p in ps if p.kind != "crane"]
     m = modular.joined(ps, lay.axle_list() if only is None else [], level, False, F.BUDGET)
     if door:
+        end = min([q.V[:, 0].min() for q in m.parts if q.name == "REAR DOOR"], default=-99.0)
         m.parts = [q for q in m.parts if not (q.name.startswith(BACK) and q.V[:, 0].max() < lay.crane_x - .2)]
+        for q in m.parts:                                                                  # the wall behind the doors
+            cut_open(q, end + .16)
+        m.parts += modular.joined(there, [], level, False, F.BUDGET).parts
     a, names = bake._arrays(m.parts, m, {})
     me = B._mesh("vehicle", a, names, m.lamps)
     ob = bpy.data.objects.new("vehicle", me)
@@ -169,21 +197,24 @@ def take(scene, cam, sun, path, view, lens, low=False):
     bpy.ops.render.render(write_still=True)
 
 
-def render(folder, names, width=1200, samples=32):
+def render(folder, names, width=1200, samples=16):
     import bpy
     os.makedirs(folder, exist_ok=True)
     scene, cam, sun = stage(width, samples)
     for n in names:
         t = time.time()
+        print(n, flush=True)
         choices, colour, level, view, lens, low = SHOTS[n]
         ob, lay = stand(scene, spec_of(choices, colour), level, own=choices)
-        ob.location.x = -lay.crane_x                                   # the crane's front stands at 0
+        ob.location.x = -(lay.crane_x or 0)                                   # the crane's front stands at 0
         take(scene, cam, sun, os.path.join(folder, n + ".jpg"), view, lens, low)
         bpy.data.objects.remove(ob)
         print(f"{n}: {time.time() - t:.0f} s", flush=True)
 
 
 # --------------------------------------------------------------------------------------------- all options
+ELSE = (({}, ""), ({"axles": "8x4"}, ""), ({"axles": "6x4"}, "here on three axles"), ({"axles": "6x2"}, "here on three axles"), ({"axles": "4x2"}, "here on two axles"), ({"crane_control": "remote"}, "here with remote control"))
+"""What is tried next when an option does not go with the usual ones: (choices, what the page says then)."""
 LIES = {"extensions", "by_hand", "jib", "hoses"}                       # seen best over the bed; what is only there at work at work; the rest folded
 AT_WORK = {"tool", "turn", "reach", "lift", "slope"}
 SMALL = (320, 200)
@@ -235,10 +266,16 @@ def options(folder, kinds):
         def one(own, whole=False, far=0.0):
             """(number of the picture, "") or (None, why there is none); a shape drawn before keeps its number."""
             nonlocal k
-            try:
-                sp = spec_of({**base, **own}, YELLOW)
-            except ValueError as e:
-                return None, str(e)
+            sp, no, note = None, "", ""
+            for more, said in ELSE:
+                if base["kind"] == "truck" or not more:
+                    try:
+                        sp, note = spec_of({**base, **more, **own}, YELLOW), said
+                        break
+                    except ValueError as e:
+                        no = no or str(e)
+            if sp is None:
+                return None, no
             if sp.get("crane") != kind or any(sp.get(n) != x for n, x in own.items() if not (kind == "door" and n == "crane_pose")):
                 return None, "does not go with the others here"
             lay = F.FRAME.layout(sp)
@@ -248,7 +285,7 @@ def options(folder, kinds):
             m = modular.model_of(p, "close", False, F.BUDGET)
             shape = b"".join(np.round(q.V, 3).tobytes() for q in m.parts) + str((whole, own.get("crane_at") if whole else 0)).encode()
             if hash(shape) in got:
-                return got[hash(shape)], ""
+                return got[hash(shape)], note
             ob, lay = stand(scene, sp, "near" if whole else "close", None if whole else ("crane",), own)
             ob.location.x = -lay.crane_x
             P = np.array([v.co for v in ob.data.vertices])[:, :3] - [lay.crane_x, 0, 0]
@@ -258,7 +295,7 @@ def options(folder, kinds):
             bpy.data.objects.remove(ob)
             got[hash(shape)] = k
             k += 1
-            return k - 1, ""
+            return k - 1, note
 
         def row(label, cells, usual):
             rows.append({"choice": label, "options": [{"name": t, "at": n, "why": why, "usual": t == usual} for t, (n, why) in cells]})

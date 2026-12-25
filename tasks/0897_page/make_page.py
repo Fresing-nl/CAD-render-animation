@@ -22,7 +22,7 @@ ITEMS = [
     ("column", "Column crane with a winch", "150 to 1,000 kg, on any corner of the bed, winch by hand or electric; or beside the door inside a closed van. The doors of today’s plain vans cannot open yet: for the pictures of the inside they are left out, and in the app “At work” waits until they can.",
      [("van_col", "500 kg, folded"), ("van_col_bed", "The arm over the bed, electric winch"), ("van_col_work", "1,000 kg at work beside the van"), ("van_door_in", "Inside, beside the rear doors"), ("van_door_work", "The same, out of the door")]),
     ("sizes", "One truck, five sizes – and the largest", "Ten sizes now, 6 to 150 tm. The size decides the room behind the cab, how high it is, its weight and how many axles the truck needs. The largest needs five axles and stands at the rear.",
-     [("size_xs", "6 tm"), ("size_t14", "14 tm"), ("size_t25", "25 tm"), ("size_t45", "45 tm"), ("size_xl", "70 tm"), ("size_t150", "150 tm at the rear, with a cabin"), ("size_t150_work", "150 tm at work, with its jib")]),
+     [("size_xs", "6 tm"), ("size_t14", "14 tm"), ("size_t25", "25 tm"), ("size_t45", "45 tm"), ("size_xl", "70 tm"), ("size_t150", "150 tm at the rear"), ("size_t150_work", "150 tm at work, with its jib")]),
     ("kinds", "Four other kinds", "Each folded and at work.",
      [("timber", "Timber crane: folded in a Z, the driver on top"), ("timber_work", "Timber crane at work"), ("stiff", "Stiff telescopic boom: lies over the bed for the road"), ("stiff_work", "Stiff boom at work"),
       ("brick", "Brick crane on rails along the bed"), ("brick_work", "Brick crane rolled back, at work"), ("demount", "Taken off at the rear: on its frame"), ("demount_work", "The same at work with a pallet fork"), ("demount_off", "Taken off: its frame stays on the truck")]),
@@ -80,10 +80,10 @@ def all_of(kind):
                 cells.append(f'<div class="o none"><p>{e(o["why"])}</p><span>{e(o["name"])}</span></div>')
                 continue
             same = f' <i>looks the same as “{e(shown[at])}”</i>' if at in shown else ""
-            shown.setdefault(at, o["name"] if r["choice"] != "Stands" else o["name"])
+            shown.setdefault(at, o["name"])
             x, y = at % 5, at // 5
             pos = f"{x * 25}% {0 if rows_high == 1 else y * 100 / (rows_high - 1):.3f}%"
-            cells.append(f'<div class="o"><div class="s k_{kind}" style="background-position:{pos}" role="img" aria-label="{e(o["name"])}"></div><span>{e(o["name"])}{" (usual)" if o["usual"] else ""}{same}</span></div>')
+            cells.append(f'<div class="o"><div class="s k_{kind}" style="background-position:{pos}" role="img" aria-label="{e(o["name"])}"></div><span>{e(o["name"])}{" (usual)" if o["usual"] else ""}{", " + e(o["why"]) if o["why"] else ""}{same}</span></div>')
         out.append(f'<h4>{e(r["choice"])}</h4><div class="os">{"".join(cells)}</div>')
     css = f'.k_{kind}{{background-image:url("{src("all_" + kind)}");background-size:500% {rows_high * 100}%}}'
     n = sum(len(r["options"]) for r in d["rows"])

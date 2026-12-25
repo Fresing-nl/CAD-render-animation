@@ -26,7 +26,7 @@ extension of the very small one, the jib's lengths, the weight of a jib and a se
 
 ## 0897a – more sizes and kinds
 
-Read on 25 Dec 2026, all from one maker's sheets (the other makers' sites cannot be reached from where this was built). **"Ours"** = room with hook · weight · height · longest reach · axles.
+Read on 25 Dec 2026, all from one maker's sheets (no page of a maker of column cranes or of the crane on rails could be read). **"Ours"** = room with hook · weight · height · longest reach · axles.
 
 | Size | Seen | Ours |
 | --- | --- | --- |
