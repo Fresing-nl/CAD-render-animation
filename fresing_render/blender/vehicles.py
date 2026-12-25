@@ -691,7 +691,7 @@ def numbers(sp: dict) -> dict:
     d = SP.design_of(sp)
     if d is not None and d.frame is not None:                          # the wheels that throw up dirt: the first, the first driven, the last
         axles = d.frame.layout(sp).axle_list()
-        xs = sorted({axles[0].x, next(a.x for a in axles[1:] if a.driven), axles[-1].x}, reverse=True)
+        xs = sorted({axles[0].x, next((a.x for a in axles[1:] if a.driven), axles[0].x), axles[-1].x}, reverse=True)
         out["fr_v_w1"], out["fr_v_w2"] = tuple(100.0 + x for x in xs) + (0.0,) * (3 - len(xs)), (axles[0].r, 0.0, 0.0)
     return {**out, **{f"fr_v_t{i + 1}": tuple(t[3 * i:3 * i + 3]) for i in range(3)}}
 
