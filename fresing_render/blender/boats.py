@@ -113,7 +113,7 @@ def _plate(b, key, rest, col, wear, streak, mid, big):
         col = _mix(b, b.m("MULTIPLY", slime, .60), col, (.045, .055, .025))
         rough = b.m("ADD", .27, b.m("ADD", b.m("MULTIPLY", under, .35), b.m("MULTIPLY", b.m("MAXIMUM", rub, salt), .30)))
     rust = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", streak, .74), b.m("MULTIPLY", mid, .26)), .625, .71), wear)
-    col = _mix(b, b.m("MULTIPLY", wear, b.m("MULTIPLY", b.step(streak, .42, .72), .38 if key == "plating" else .62)), col, b.v("ADD", b.v("SCALE", col, scale=.62), (.03, .027, .02)))      # water runs
+    col = _mix(b, b.m("MULTIPLY", wear, b.m("MULTIPLY", b.step(streak, .42, .72), {"plating": .38, "trim": .15}.get(key, .62))), col, b.v("ADD", b.v("SCALE", col, scale=.62), (.03, .027, .02)))      # water runs
     col = _mix(b, b.m("MULTIPLY", rust, .78), col, _mix(b, b.step(fine, .4, .6), (.12, .04, .014), (.30, .13, .045)))
     col = _mix(b, b.m("MULTIPLY", seams, .16), col, b.v("SCALE", col, scale=.5))
     return col, b.m("ADD", rough, b.m("MULTIPLY", rust, .4)), normal

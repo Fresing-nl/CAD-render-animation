@@ -240,7 +240,7 @@ def figure(pose, outfit, height, look, helmet, fine, jacket, seed):
     out.append(("cloth", *_band(lambda P: _bone(P, n, ((-1, .072, .074, 0, -.004), (1.5, .066, .068, 0, -.006)))[0], n, -.05, .055, 20 if fine else 8, .002)))      # the collar
     if not office:
         trunk = lambda P: _clothes(P, sk, seed, arms=False)                                                                    # noqa: E731
-        k = 16 if fine else 9
+        k = 15 if fine else 9
         lift_ = .007 if fine else .018
         out.append(("tape", *_band(trunk, sk["spine"], .12, .050, k + 6, lift_ + .002)))
         for sd, s in ((1.0, "l"), (-1.0, "r")):

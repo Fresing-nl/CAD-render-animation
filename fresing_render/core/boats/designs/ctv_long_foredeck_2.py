@@ -49,7 +49,7 @@ LOW = ((8.0, 1.80), (9.55, 1.82), (9.75, 1.98), (9.95, 2.43), (20.45, 2.43), (20
 
 #: left out of the light level, by the beginning of a part's name
 FINE = ("LADDER", "BITTS BAR", "VENT", "SHAFT BEARING", "SHAFT CLAMP", "AERIAL FOOT", "BULWARK EDGE", "LAMP BRACKET", "LAMP SHELF", "CRANE PIN", "CRANE RACK", "CRANE EYE", "MANHOLE", "STAIRS", "RUDDER STOCK", "MAST YARD", "DOOR LEAF", "STAY", "STRUT",
-        "LAMP ROUND", "CRANE HOOK", "FENDER BOLT", "GRATING", "CRANE LEVER", "CRANE RING", "CRANE SHEAVE", "CRANE CRADLE", "CRANE RAM", "BITTS FOOT", "PROPELLER HUB", "RADAR BOX", "SEARCH FORK", "CRANE PEDESTAL", "RADAR SCANNER", "DOOR PANE")
+        "LAMP ROUND", "CRANE HOOK", "FENDER BOLT", "GRATING", "CRANE LEVER", "CRANE RING", "CRANE SHEAVE", "CRANE CRADLE", "CRANE RAM", "BITTS FOOT", "PROPELLER HUB", "RADAR BOX", "SEARCH FORK", "CRANE PEDESTAL", "RADAR SCANNER", "DOOR PANE", "CRANE ROD", "CRANE VALVES", "CRANE COLLAR", "RADAR AXLE")
 
 #: too small to be seen from 5 m on: left out at Normal too
 SMALL = ("DOOR HINGE", "RAFT STRAP", "WALL CABLE", "CRANE BOLT", "LIFEBUOY LINE", "DOOR STEP", "HATCH GRIP", "CRANE RACK CAP", "CRANE CLAMP", "WHEEL")
@@ -560,8 +560,15 @@ def below(b, parts, moves):
     if light():
         return
     for s in (1, -1):
-        for u in np.linspace(-.24, .24, 5):                                                              # the thruster's bars
-            parts += [box("THRUSTER BARS", "steel", (.018, .03, 2 * math.sqrt(.33 ** 2 - u * u)), (X(21.5) + u, s * 3.45 + q, -.92), .003, seg=0) for q in (-.30, .30)]
+        for u in np.linspace(-.24, .24, 5):                                                              # the thruster's bars, in the mouths of its tunnel
+            for k, d in ((4, -.022), (6, .022)):
+                (y0, z0), (y1, z1), h = b.on(k, 21.5 + u), b.on(5, 21.5 + u), math.sqrt(.33 ** 2 - u * u) + .004
+                P = [(X(21.5) + u, s * (float(np.interp(-z, (-z0, -z1), (y0, y1))) + d), z) for z in (-.92 - h, -.92 + h)]
+                parts.append(tube("THRUSTER BARS", "steel", P, .010, by(6, 4, 3)))
+        with kit.at_level("light"):
+            got, _mv = F.propeller((0, 0, 0), .30, 4, "body")
+        parts += [q.moved(np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]]), (X(21.5), s * 3.46, -.92)) for q in got]
+        parts.append(box("THRUSTER LEG", "steel", (.07, .16, .34), (X(21.5), s * 3.46, -.76), .02, seg=0))
         parts += [box("ANODE", "anode", (.34, .10, .045), (X(f), s * (y + .55), -1.01 + .30), .012) for f in (.35, .85)]
         parts += [part("KEEL", "hull", *H.arrays(H.side_prism([(X(3.4), -1.06), (X(4.6), -1.12), (X(15.5), -1.40), (X(15.5), -1.58), (X(4.4), -1.58), (X(3.9), -1.45)], s * y - .03, s * y + .03)), 25)]
 
@@ -622,7 +629,7 @@ def make(sp, level="near"):
 def INDOORS(sp):
     """[(x, y, z, watt)]: lamps under her ceilings, for a picture at dusk."""
     b = Boat(sp)
-    return [(b.X(f), b.Y(y), z, 3.0 * w) for f, y, z, w in ((7.4, 2.0, 4.10, 28), (7.4, -2.0, 4.10, 28), (4.3, 0, 4.05, 14), (6.3, 1.9, 6.22, 16), (6.3, -1.9, 6.22, 16), (3.9, 0, 6.2, 8))]
+    return [(b.X(f), b.Y(y), z, 8.0 * w) for f, y, z, w in ((7.4, 2.0, 4.10, 28), (7.4, -2.0, 4.10, 28), (4.3, 0, 4.05, 14), (6.3, 1.9, 6.22, 16), (6.3, -1.9, 6.22, 16), (3.9, 0, 6.2, 8))]
 
 
 def far(sp):

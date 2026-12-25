@@ -189,7 +189,7 @@ def sky(scene, look, sun_turn):
         nt.links.new(no.outputs[0], ra.inputs[0])
         nt.links.new(ra.outputs[0], mix.inputs[0])
         nt.links.new(last, mix.inputs[6])
-        mix.inputs[7].default_value = (6.6, 6.7, 6.9, 1)
+        mix.inputs[7].default_value = (6.0, 6.4, 7.0, 1)
         last = mix.outputs[2]
     if look == "grey":
         hs = nt.nodes.new("ShaderNodeHueSaturation")

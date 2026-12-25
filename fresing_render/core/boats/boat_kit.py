@@ -140,7 +140,7 @@ class House(Cabin):
                     q = a + (b - a) * s
                     d = q - c
                     q = q + E([np.sign(d[0]) if abs(b[0] - a[0]) < abs(b[1] - a[1]) else 0, np.sign(d[1]) if abs(b[0] - a[0]) >= abs(b[1] - a[1]) else 0]) * rim * .5
-                    self.bits.append(cyl("WINDOW BOLT", "steel", w.space(q, stand), w.space(q, stand + .006), .009, 5))
+                    self.bits.append(cyl("WINDOW BOLT", "steel", w.space(q, stand), w.space(q, stand + .006), .009, 4))
         return w, P
 
     def panes(self, k, i, n, b0, b1, side=.06, gap=.09, post=0.0, **kw):
@@ -318,7 +318,7 @@ def bow_blocks(x, half, z0, z1, deep=.60, nose=.18, n=7, back="hull"):
     """The fender a crew vessel pushes on with: separate rubber blocks bolted side by side on a steel back, clamped by flat bars over the top,
     the middle ones standing out."""
     if light():
-        return F.bow_fender(x, half, z0, z1, deep)
+        return [box("BOW FENDER", "fender", (deep + .045, 2 * half, z1 - z0), (x + (deep + .045) / 2, 0, (z0 + z1) / 2), .12, seg=1), box("BOW FENDER", "fender", (.4, 2 * half / n, z1 - z0), (x + deep + .045 + nose - .2, 0, (z0 + z1) / 2), .10, seg=1)]
     out = [box("FENDER BACK", back, (.05, 2 * half + .04, z1 - z0 + .06), (x + .02, 0, (z0 + z1) / 2), .006), box("FENDER SHELF", back, (.26, 2 * half, .018), (x + .12, 0, z0 - .025), .004)]
     w = 2 * half / n
     h = z1 - z0
@@ -503,7 +503,7 @@ def coil(at, r=.34, turns=5, d=.024, mat="rope", seed=1):
     if light():
         return []
     rng = np.random.default_rng(seed)
-    n = by(16, 11, 8)
+    n = by(15, 11, 8)
     a = np.arange(turns * n + 1) * 2 * math.pi / n
     k = np.arange(len(a)) / n
     wob = np.interp(k, np.arange(turns + 2), rng.uniform(-.045, .045, turns + 2))
