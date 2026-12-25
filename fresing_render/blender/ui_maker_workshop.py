@@ -52,6 +52,7 @@ OPS = {
     "remove": ("fresing.ws_remove", "Remove the workshop", "TRASH"),
     "remove_item": ("fresing.ws_remove_item", "Remove", "X"),
     "crane_add": ("fresing.ws_crane_add", "Add crane", "ADD"),                           # task 0623b
+    "crane_place": ("fresing.ws_crane_place", "Add crane", "ADD"),                       # task 0626b
     "crane_second": ("fresing.ws_crane_second", "Add a second crane on this runway", "ADD"),
     "crane_remove": ("fresing.ws_crane_remove", "Remove", "X"),
     "crane_lead": ("fresing.ws_crane_lead", "Lift and move", "PLAY"),                     # task 0623c
@@ -590,6 +591,79 @@ def draw_building(col, context, scene, ws) -> None:
             ui.wrap(col, context, line, icon="DOT")
 
 
+def _overhead_rows(col, s, mk, ws, got):
+    """The rows only an overhead crane has: its girders, room and runway. Returns the layout the next rows go in."""
+    s.row(align=True).prop(mk, "crane_girders", expand=True)
+    s.prop(mk, "crane_hook_low")
+    ui.gap(col, size=0.3)
+    s = ui.split_props(col)
+    s.prop(mk, "crane_room")
+    _rail_row(s, mk)
+    row = s.row(align=True)
+    row.prop(mk, "crane_on")
+    rm = next((r for r in ws.rooms if r.id == got[1].get("room")), None)
+    sub = row.row(align=True)
+    sub.active = rm is not None and rm.columns == "grid"
+    sub.use_property_split = False
+    sub.ui_units_x = 5
+    sub.prop(mk, "crane_bay", text="Bay")
+    s.row(align=True).prop(mk, "crane_along", expand=True)
+    return s
+
+
+def _stand_rows(col, s, mk, kind: str, got):
+    """Task 0626b: the rows of a jib or gantry crane – its shape, then where it stands."""
+    jib = kind in ("JIB_PILLAR", "JIB_WALL")
+    if jib:
+        s.prop(mk, "crane_reach")
+        s.prop(mk, "crane_height")
+        row = s.row(align=True)
+        row.prop(mk, "crane_slew_from")
+        sub = row.row(align=True)
+        sub.use_property_split = False
+        sub.prop(mk, "crane_slew_to", text="to")
+    else:
+        s.row(align=True).prop(mk, "crane_girders", expand=True)
+        s.prop(mk, "crane_span")
+        if kind == "GANTRY":
+            s.prop(mk, "crane_track")
+            s.prop(mk, "crane_height")
+            row = s.row(align=True)
+            row.prop(mk, "crane_cant_low")
+            sub = row.row(align=True)
+            sub.use_property_split = False
+            sub.prop(mk, "crane_cant_high", text="and")
+            s.row(align=True).prop(mk, "crane_travel", expand=True)
+        else:
+            _rail_row(s, mk)
+    s.prop(mk, "crane_hook_low")
+    ui.gap(col, size=0.3)
+    s = ui.split_props(col)
+    if kind == "JIB_WALL" and got[1].get("wall"):
+        s.prop(mk, "crane_at")
+    elif kind == "SEMI_GANTRY":
+        r = s.row()
+        r.active = False
+        r.label(text="Drag its floor rail in the view to change the span", icon="BLANK1")
+    else:
+        row = s.row(align=True)
+        row.active = kind != "JIB_WALL"             # (one on a column: drag it to another)
+        row.prop(mk, "crane_x")
+        sub = row.row(align=True)
+        sub.use_property_split = False
+        sub.prop(mk, "crane_y", text="Y")
+        s.prop(mk, "crane_turn")
+    return s
+
+
+def _rail_row(s, mk) -> None:
+    row = s.row(align=True)                         # the rail: as high as fits (greyed number), or typed
+    field = row.row(align=True)
+    field.active = not mk.crane_rail_auto
+    field.prop(mk, "crane_rail_z")
+    row.prop(mk, "crane_rail_auto", text="", icon="LINKED" if mk.crane_rail_auto else "UNLINKED")
+
+
 def draw_cranes(col, context, scene, ws) -> None:
     """Step 6 Cranes (task 0623b, DESIGN tasks/0623_prep §5): Add crane in a room, a row per crane, the picked crane's
     choices, its buttons and its line (always drawn: "Fits." or why it cannot stand)."""
@@ -598,12 +672,22 @@ def draw_cranes(col, context, scene, ws) -> None:
     if ws is None or not ws.rooms:
         ui.hint(col, context, "A crane runs in a room: draw the walls first (2 Walls). Then Add crane here.")
         return
+    from . import ops_maker_crane_place as P
+    kind = P.add_kind()
     row = col.row(align=True)
     sp = row.split(factor=0.5, align=True)
-    button(sp, "crane_add", style="primary")
+    if kind == "BRIDGE":
+        button(sp, "crane_add", style="primary")
+    else:                                           # task 0626b: put down with clicks in the view
+        op = button(sp, "crane_place", style="primary")
+        if op is not None:
+            op.kind = kind
     sub = sp.row(align=True)
     sub.scale_y = ui.BIG
-    sub.prop(mk, "crane_add_room", text="")
+    sub.prop(mk, "crane_add_kind", text="")
+    row = ui.split_props(col).row(align=True)       # the room: for an overhead crane (the others stand where you click)
+    row.active = kind == "BRIDGE"
+    row.prop(mk, "crane_add_room")
     got = K.picked(scene)
     cid = got[0] if got else ""
     ids = K.crane_ids(scene)
@@ -623,43 +707,31 @@ def draw_cranes(col, context, scene, ws) -> None:
             r.label(text=K.SAID["line"], icon="ERROR")
         else:
             ui.hint(col, context, "Pick a crane above to change it." if ids else
-                    "Add crane puts a runway along the room, as wide and as high as the room lets it be.")
+                    "Pick a kind, then Add crane: an overhead crane fits itself in the room, the others you put down "
+                    "with clicks in the view.")
         lamps_block(col, context, scene)
         return
     s = ui.split_props(col)
     s.prop(mk, "crane_name")
     s.prop(mk, "crane_capacity")
-    s.row(align=True).prop(mk, "crane_girders", expand=True)
-    s.prop(mk, "crane_hook_low")
-    ui.gap(col, size=0.3)
-    s = ui.split_props(col)
-    s.prop(mk, "crane_room")
-    row = s.row(align=True)                         # the rail: as high as fits (greyed number), or typed
-    field = row.row(align=True)
-    field.active = not mk.crane_rail_auto
-    field.prop(mk, "crane_rail_z")
-    row.prop(mk, "crane_rail_auto", text="", icon="LINKED" if mk.crane_rail_auto else "UNLINKED")
-    row = s.row(align=True)
-    row.prop(mk, "crane_on")
-    rm = next((r for r in ws.rooms if r.id == got[1].get("room")), None)
-    sub = row.row(align=True)
-    sub.active = rm is not None and rm.columns == "grid"
-    sub.use_property_split = False
-    sub.ui_units_x = 5
-    sub.prop(mk, "crane_bay", text="Bay")
-    s.row(align=True).prop(mk, "crane_along", expand=True)
+    kind = K.kind_of(scene)
+    if kind == "BRIDGE":
+        s = _overhead_rows(col, s, mk, ws, got)
+    else:
+        s = _stand_rows(col, s, mk, kind, got)
     row = s.row(align=True)
     row.prop(mk, "crane_control", expand=True)
     sub = row.row(align=True)
     sub.active = mk.crane_control == "RADIO"
     sub.prop(mk, "crane_remote", text="Remote")
-    s.row(align=True).prop(mk, "crane_walkway", expand=True)
+    if kind not in ("JIB_PILLAR", "JIB_WALL"):
+        s.row(align=True).prop(mk, "crane_walkway", expand=True)
     ui.gap(col, size=0.3)
     for key, prop in (("colour", "crane_paint_bridge"), ("colour_trolley", "crane_paint_trolley"),
                       ("colour_hook", "crane_paint_hook"), ("colour_runway", "crane_paint_runway")):
         r = col.row(align=True)
         sp = r.split(factor=0.3, align=True)
-        sp.label(text=C_SECTION_WORDS[key])
+        sp.label(text=SECTION_WORDS_OF.get(kind, {}).get(key, C_SECTION_WORDS[key]))
         rest = sp.row(align=True)
         sw = rest.row(align=True)
         sw.ui_units_x = 2
@@ -708,6 +780,10 @@ def play_row(col, scene, cid: str) -> None:
 
 C_SECTION_WORDS = {"colour": "Bridge", "colour_trolley": "Trolley", "colour_hook": "Hook block",
                    "colour_runway": "Runway"}
+SECTION_WORDS_OF = {"JIB_PILLAR": {"colour": "Arm", "colour_runway": "Pillar"},                    # task 0626b
+                    "JIB_WALL": {"colour": "Arm", "colour_runway": "Brackets"},
+                    "GANTRY": {"colour": "Gantry", "colour_runway": "Rails"},
+                    "SEMI_GANTRY": {"colour": "Gantry", "colour_runway": "Beam"}}
 
 def draw_mezz(col, context, scene, ws) -> None:
     from . import ui_maker_mezz

@@ -8294,8 +8294,8 @@ class FRMaker(bpy.types.PropertyGroup):
         description="The room the picked crane's runway runs in. Another room: the runway moves there and takes the "
                     "room's width and height")
     crane_capacity: FloatProperty(
-        name="Capacity (t)", min=1.0, max=50.0, precision=1, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
-        description="How much the picked crane lifts, in tonnes (1–50 t). It sets the size of its girders, trolley "
+        name="Capacity (t)", min=0.25, max=50.0, precision=2, step=100, get=_KC["cap"][0], set=_KC["cap"][1],
+        description="How much the picked crane lifts, in tonnes (1–50 t; a jib crane 0.25–5 t). It sets the size of its girders, trolley "
                     "and hook block; the crane is made again in its place")
     crane_girders: EnumProperty(
         name="Girders", get=_KC["gird"][0], set=_KC["gird"][1],

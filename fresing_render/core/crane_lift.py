@@ -35,9 +35,10 @@ class Ends:
 
 
 def _moving(c: C.Crane, s) -> list:
-    """The boxes that travel, at the rig's zero: [(goes with "bridge" or "trolley", low corner, high corner)]."""
+    """The boxes that travel, at the rig's zero: [(goes with "bridge" or "trolley", low corner, high corner)]. Task
+    0626b: a gantry's girders and legs too; a jib's arm along +x from its axis (``_Way`` turns it)."""
     if c.kind != "BRIDGE":
-        return []                                                # (only the hook of a jib or gantry is looked at)
+        return _stand_moving(c, s)
     from .workshop_runway import crane_room
     travel, reach = s.limits["bridge"][1], s.limits["trolley"][1]
     out = []
@@ -49,14 +50,75 @@ def _moving(c: C.Crane, s) -> list:
     return out
 
 
+def _stand_moving(c: C.Crane, s) -> list:
+    """``_moving`` of a jib or gantry crane, from the spaces it needs (``workshop_stands._spaces``)."""
+    from .workshop_stands import _spaces
+    travel = s.limits["bridge"][1]
+    got = {z.name: z for z in _spaces(c)}
+    if c.kind.startswith("JIB"):
+        z = got["arm"]
+        return [("bridge", (0.0, -s.side, z.z0), (s.arm_end + 0.02, s.side, z.z1))]
+    out = []
+    g = got["girders"]
+    xs, ys = [p[0] for p in g.outline], [p[1] for p in g.outline]
+    x0, x1 = min(xs), max(xs) - travel
+    out.append(("bridge", (x0, min(ys), g.z0), (x1, max(ys), g.z1)))
+    for name in ("track −y", "track +y"):
+        z = got.get(name)
+        if z is not None:
+            ys = [p[1] for p in z.outline]
+            out.append(("bridge", (x0, min(ys), z.z0), (x1, max(ys), z.z1)))
+    return out
+
+
+def posed(c: C.Crane, b: float, t: float, h: float) -> list:
+    """What of a crane stands where with its joints at (b, t, h), in its own frame: [(four corners, z0, z1)] – its bridge
+    or arm, trolley, legs and hook block, and what stands still (the pillar, the runway's beams)."""
+    from . import workshop_runway as R
+    from .workshop_stands import _spaces
+    c = C.fitted(c)
+    s = C.sizes(c)
+    way = _Way(c, None)
+    out = way.at(b, t)
+    x, y, z = C.hook_point(c, b, t, h)
+    r = way.r - SIDE
+    out.append((_corners(x - r, y - r, x + r, y + r), z - s.hook_under, s.z_rope))
+    if c.kind == "BRIDGE":
+        out += [(_corners(p[0], p[1], q[0], q[1]), p[2], q[2]) for w, p, q in R.crane_room(c) if w in ("beam", "bracket")]
+    else:
+        out += [(list(k.outline), k.z0, k.z1) for k in _spaces(c) if k.name in ("foot", "runway")]
+    return out
+
+
+def _corners(x0, y0, x1, y1) -> list:
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
 class _Way:
     """Does the crane come into the machine's box?"""
 
     def __init__(self, c: C.Crane, box):
         self.c, self.s = c, C.sizes(c)
+        box = ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)) if box is None else box
         self.lo, self.hi = [float(v) for v in box[0]], [float(v) for v in box[1]]
+        self.turns = c.kind.startswith("JIB")
         self.boxes = _moving(c, self.s)
         self.r = max(self.s.block_w / 2.0, self.s.block_r) + 0.03 + SIDE
+
+    def at(self, b: float, t: float, more: float = 0.0) -> list:
+        """The boxes that travel, with the bridge (or the arm's turn) at ``b`` and the trolley at ``t``, ``more`` bigger
+        all round: [(four corners, z0, z1)]."""
+        out = []
+        for what, p, q in self.boxes:
+            if self.turns:
+                k = math.cos(b), math.sin(b)
+                pts = [(self.s.axis + x * k[0] - y * k[1], x * k[1] + y * k[0])
+                       for x, y in _corners(p[0] - more, p[1] - more, q[0] + more, q[1] + more)]
+            else:
+                dy = t if what == "trolley" else 0.0
+                pts = _corners(p[0] + b - more, p[1] + dy - more, q[0] + b + more, q[1] + dy + more)
+            out.append((pts, p[2], q[2]))
+        return out
 
     def hits(self, b: float, t: float, h: float) -> bool:
         lo, hi, r = self.lo, self.hi, self.r
@@ -64,6 +126,10 @@ class _Way:
         if x + r > lo[0] and x - r < hi[0] and y + r > lo[1] and y - r < hi[1] \
                 and z - self.s.hook_under - GAP < hi[2] and self.s.z_rope > lo[2]:
             return True
+        if self.turns:
+            from .workshop_runway import _apart
+            me = _corners(lo[0], lo[1], hi[0], hi[1])
+            return any(z0 - GAP < hi[2] and z1 > lo[2] and not _apart(pts, me, 0.0) for pts, z0, z1 in self.at(b, t, SIDE))
         for what, p, q in self.boxes:
             dy = t if what == "trolley" else 0.0
             if p[0] + b - SIDE < hi[0] and q[0] + b + SIDE > lo[0] and p[1] + dy - SIDE < hi[1] \
@@ -106,6 +172,10 @@ def ends(c: C.Crane, pick, place, box=None) -> Ends | None:
     """``Ends`` for a hook that should go from ``pick`` to ``place`` (over the middle of ``box``). None: the machine is
     too high to pass over and leaves the hook no place beside it."""
     a, e = C.joint_values(c, pick), C.joint_values(c, place)
+    if c.kind.startswith("JIB"):                                 # (the arm goes the short way round, as the rows do)
+        b0, b1 = C.sizes(c).limits["bridge"]
+        turns = [v for v in (e[0], e[0] - 2 * math.pi, e[0] + 2 * math.pi) if b0 - 1e-9 <= v <= b1 + 1e-9] or [e[0]]
+        e = (min(turns, key=lambda v: abs(v - a[0])), e[1], e[2])
     if box is None:
         return Ends(a, e, "")
     way = _Way(c, box)

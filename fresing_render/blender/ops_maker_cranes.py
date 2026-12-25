@@ -25,6 +25,7 @@ from ..core import units
 from ..core import workshop as W
 from ..core import workshop_crane as C
 from ..core import workshop_runway as R
+from ..core import workshop_stands as STANDS
 from . import maker_workshop as MW
 
 PICK = "crane"                      # maker.pick = "crane k1"
@@ -35,7 +36,7 @@ LEAD = "fresing.ws_crane_lead"      # task 0623c's Lift and move (drawn greyed u
 
 _PLAN: dict = {"ws": None, "placed": [], "error": ""}
 SAID: dict = {"line": "", "cid": ""}  # a refusal of the last change: the crane's line shows it until the next change
-_ADD: dict = {"room": ""}           # the room Add crane puts the next crane in (the page's choice; not saved)
+_ADD: dict = {"room": "", "kind": "BRIDGE"}           # the room Add crane puts the next crane in (the page's choice; not saved)
 
 
 # ------------------------------------------------------------------------------------------------------- reading
@@ -119,6 +120,10 @@ def row_state(scene, cid: str) -> str:
     c = p.crane
     if not p.made:
         return f"{_t(c.capacity_t)} · not made"
+    if c.kind in ("JIB_PILLAR", "JIB_WALL"):             # task 0626b
+        return f"{_t(c.capacity_t)} · reach {_len(c.reach)}"
+    if c.kind == "GANTRY":
+        return f"{_t(c.capacity_t)} · {_len(c.span)} · {_len(c.height)} under"
     if p.index > 0:
         return f"{_t(c.capacity_t)} · on the same runway"
     return f"{_t(c.capacity_t)} · {_len(c.span)} · rail {_len(c.rail_z)}"
@@ -254,6 +259,12 @@ def set_own(scene, **choices) -> None:
         said(scene, exc)
 
 
+def kind_of(scene) -> str:
+    """The picked crane's kind ("BRIDGE" for an overhead crane, and when none is picked)."""
+    got = picked(scene)
+    return got[1]["kind"] if got is not None and STANDS.is_stand(got[1]) else "BRIDGE"
+
+
 def runway_value(scene, key: str, default):
     got = picked(scene)
     if got is None:
@@ -313,7 +324,7 @@ def colour_text(scene, key: str) -> str:
     if got is None:
         return C.SECTIONS[key][2]
     try:
-        c = C.fitted(C.Crane(**{k: v for k, v in got[2].items() if k in R.OWN}))
+        c = C.fitted(C.Crane(kind=kind_of(scene), **{k: v for k, v in got[2].items() if k in R.OWN}))
     except (TypeError, ValueError):
         c = C.Crane()
     return C.colour_of(c, C.SECTIONS[key][0])
@@ -399,7 +410,7 @@ class FRESING_OT_ws_crane_second(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         got = context.scene is not None and picked(context.scene)
-        return bool(got) and len(got[1].get("cranes", [])) < R.MOST
+        return bool(got) and len(got[1].get("cranes", [])) < R.MOST and not STANDS.is_stand(got[1])
 
     def execute(self, context):
         from . import maker_cranes

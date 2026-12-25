@@ -458,6 +458,9 @@ class Workshop:
         for o in self.openings:
             if o.wall == wid and _is_num(o.at) and o.at > at:
                 o.wall, o.at = new.id, o.at - at
+        if self.cranes:                                    # task 0626b: a jib on it, a semi-gantry's beam
+            from . import workshop_stands
+            workshop_stands.wall_split(self, wid, new.id, at)
         self.sync_rooms()
         return nid
 
