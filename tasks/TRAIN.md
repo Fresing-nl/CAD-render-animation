@@ -37,7 +37,7 @@ task 0878a · claude/sleepy-newton-m22how · 796b8f42049dfc6fef3dd08706da7d7999e
 
 ## On the train
 
-train 0.2.673 · train/0.2.673 · dcbd48e5834833903274aeec997a079ca8ccc3d5 · tasks 0639c, 0859c, 0859g, 0873a, 0862b, 0859h · started 25 Dec 18:22
+train 0.2.673 · train/0.2.673 · dcbd48e5834833903274aeec997a079ca8ccc3d5 · tasks 0639c, 0859c, 0859g, 0873a, 0862b, 0859h · started 25 Dec 18:22 · re-runs 1
 task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
 task 0859c · claude/wonderful-goldberg-30fi66 · 632ecb0e4f3931658cd032e2c77dfbce3300dd4b · run 51684268545 · no version · queued 25 Dec 00:07
 task 0859g · claude/keen-lovelace-h6t945 · a8fb6111e656c8207e01f947c928de347bc9a35b · run 51681557266 · no version · queued 25 Dec 00:14
