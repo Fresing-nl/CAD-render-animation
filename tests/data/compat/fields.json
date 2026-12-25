@@ -15788,6 +15788,7 @@
     "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_scene.py",
+    "blender/panel_cache.py",
     "blender/product_video.py",
     "blender/props.py",
     "blender/queue.py",
@@ -15797,7 +15798,7 @@
     "blender/tour_sets/basics.py",
     "blender/tour_sets/crane.py",
     "blender/web3d.py",
-    "blender/web3d_film.py"
+    "pccheck/stress.py"
    ],
    "kind": "derived"
   },
@@ -18641,6 +18642,12 @@
    ],
    "kind": "derived"
   },
+  "fr_lift_made": {
+   "files": [
+    "blender/maker_cranes.py"
+   ],
+   "kind": "stamp"
+  },
   "fr_lifting": {
    "files": [
     "blender/copy.py",
@@ -18725,6 +18732,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
@@ -19651,7 +19659,7 @@
   },
   "fr_real_sun_more": {
    "files": [
-    "blender/place_sun.py"
+    "blender/ui_place_sun.py"
    ],
    "kind": "name"
   },
@@ -19737,7 +19745,8 @@
   },
   "fr_ride": {
    "files": [
-    "blender/paths_riders.py"
+    "blender/paths_riders.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },

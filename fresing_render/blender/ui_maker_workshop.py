@@ -670,7 +670,10 @@ def draw_cranes(col, context, scene, ws) -> None:
     ui.gap(col, size=0.3)
     row = col.row(align=True)
     button(row, "crane_second", text="Second crane")
-    button(row, "crane_lead")
+    from . import maker_cranes as MC
+    _index, lm = MC.motion_of(scene, cid)
+    old = lm is not None and MC.stale(scene, lm)    # task 0834b: one the user changed, for the hall as it was
+    button(row, "crane_lead", text="Make again" if old else "")
     button(row, "crane_remove")
     play_row(col, scene, cid)
     r = col.row()                                   # the crane's line: always there (the panel stays still)
@@ -678,8 +681,11 @@ def draw_cranes(col, context, scene, ws) -> None:
     line = K.problem_line(scene, cid)
     r.alert = stops
     r.label(text=line, icon="ERROR" if stops else ("CHECKMARK" if line == "Fits." else "INFO"))
-    from . import maker_cranes as MC
-    crash = MC.crash_line(scene, cid)               # (comes and goes: at the bottom of the box)
+    crash = MC.crash_line(scene, cid)               # (these come and go: at the bottom of the box)
+    if old:
+        ui.wrap(col, context, MC.stale_words(scene, lm), icon="INFO")
+    elif MC.says(lm):
+        ui.wrap(col, context, "Lift and move: " + MC.says(lm), icon="INFO")
     if crash:
         ui.wrap(col, context, crash, icon="ERROR", alert=True)
     lamps_block(col, context, scene)

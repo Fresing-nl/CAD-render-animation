@@ -696,6 +696,7 @@ LIFT_WORDS = "The crane lifts its hook, takes it across the hall and lowers it."
 def lift_rows(scene, root, pick, place, clear: float = 0.5) -> list:
     """The rows of ``lift_and_move`` without making a lead motion (task 0748: to compare with one that stands)."""
     from ..core import lead_motions as lm_core
+    from ..core.crane_lift import WINDOWS as win
     c = crane_of(root)
     if not (np.isfinite(np.asarray(pick, dtype=float)).all() and np.isfinite(np.asarray(place, dtype=float)).all()
             and np.isfinite(float(clear))):
@@ -712,10 +713,10 @@ def lift_rows(scene, root, pick, place, clear: float = 0.5) -> list:
     elif abs(t0) < c.span / 2.0 < abs(t1) or abs(t1) < c.span / 2.0 < abs(t0) or t0 * t1 < -(c.span / 2.0) ** 2:
         up = max(0.0, min(up, s.hook_high - core.hook_clear(c)))  # between a gantry's legs: over the sill
     names = {k: joint(scene, root, k).name for k in ("bridge", "trolley", "hoist")}
-    return [lm_core.Row(names["hoist"], h0, up, 0.0, 28.0, "SMOOTH", 1),
-            lm_core.Row(names["bridge"], b0, b1, 24.0, 76.0, "SMOOTH", 2),
-            lm_core.Row(names["trolley"], t0, t1, 30.0, 76.0, "SMOOTH", 2),
-            lm_core.Row(names["hoist"], up, h1, 72.0, 100.0, "SMOOTH", 3)]
+    return [lm_core.Row(names["hoist"], h0, up, *win["up"], "SMOOTH", 1),
+            lm_core.Row(names["bridge"], b0, b1, *win["bridge"], "SMOOTH", 2),
+            lm_core.Row(names["trolley"], t0, t1, *win["trolley"], "SMOOTH", 2),
+            lm_core.Row(names["hoist"], up, h1, *win["down"], "SMOOTH", 3)]
 
 
 # ----------------------------------------------------------------------------------------------------------------------

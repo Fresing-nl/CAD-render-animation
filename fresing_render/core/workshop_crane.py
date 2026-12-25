@@ -243,7 +243,9 @@ def from_runway(rails_y, x0: float, x1: float, rail_z: float, **kw) -> Crane:
 
 
 def capacity_text(t: float) -> str:
-    """The plate's text: "10 t", "3.2 t", "12.5 t"."""
+    """The plate's text: "10 t", "3.2 t", "12.5 t" – never more than the crane's capacity (task 0834b: 4.996 t is
+    "4.99 t", not "5 t"). The 10 g let a 3.2 that Blender stored in 32 bits stay 3.2."""
+    t = math.floor(float(t) * 100.0 + 1e-3) / 100.0
     return f"{t:.2f}".rstrip("0").rstrip(".") + " t"
 
 
