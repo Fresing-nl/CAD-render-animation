@@ -81,10 +81,48 @@ second (51203002490) was green after one re-run of piece r26: `crashstart`, red 
 
 # 0844a – The wake on the page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0852n's finished branch** (green, waiting for the merge train): if `main` does not have 0852n yet, merge `claude/epic-feynman-b3s55x` into yours first; queue only when 0852n is on `main` (0838b and 0866a are in) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** new `core/web3d_wake.py`, `blender/web3d_wake.py`, `web/fr_wake.js` (goes only into a page that needs it), `fr_page.js` (the hook, the button), Export…'s ticks
 
 `tasks/0597/wake/NOTES.md` section 8 and `tasks/0838/WAKE-API.md`: the map as one picture of 512 points, 32-bit, the formulas in the page; a straight course needs no picture. White, turquoise, calm lane, waves along the curve, the narrow V. Not the rooster tail's shape and spray. At most 0.5 MB more. The switches above. Plays in the Film.
+
+## Report – 0844a (25 Dec 2026)
+
+**Result.** The 3D page shows the water behind the vessel as the project does: white, turquoise, the calm lane, her waves along
+the curve and the narrow V. A film in which she stops or changes speed plays the same trail. Export… has a tick **Wake** (only when the
+project's water shows one), the page a button **Wake** beside **Sea**.
+
+| What | Measured (web machine, 4 cores, no graphics card) |
+| --- | --- |
+| The page's shader against `core/wake.fields`, straight, stop and loop, in a real browser | on 97 % of the places: white, turquoise and calm lane within 0.0004, the V within 0.00004 |
+| Largest single difference | 0.89, only in the film with a stop, at places where she lay still |
+| Bigger page: one course at one speed · a 20 s film with a stop | 27 kB · 37 kB (limit 0.5 MB; the picture itself may be at most 0.3 MB) |
+| Software drawing, 640 x 420 (**not a real PC's speed**; about 20 pictures counted): wake on · switched off · page without | 2.0 · 2.5 · 2.5 pictures/s |
+| Script errors in the browser | none |
+
+**What changed**
+- New `core/web3d_wake.py`, `blender/web3d_wake.py`, `web/fr_wake.js` (notes: `tasks/layout/0844a.md`). The film's picture holds only
+  the distance to her way and the way sailed there, at most 512 points a side; the formulas and all their numbers are in the page.
+- Off means off: unticked, nothing of it is in the file (tested); switched off on the page, the water runs the program of a page
+  without a wake; the choice stays while the page is open. A page without a wake is byte for byte as before.
+- Function `web.wake`, tour stop `web3d_wake`, PC-check line `web3d.wake`, guide section "The wake on the page", format note
+  (no new format number: a page reader that does not know the wake draws the same sea without it).
+
+**Looked at:** the page beside the app's render (North Sea still, Custom sea in the film): trail, V and colours match; the tick in
+the real app's panel. No pictures kept.
+
+**Tested.** Own tests (13), the page's, function, tour and PC-check tests here; GitHub: two `[full run]`s. The first (51797249306) was red on
+one fault of this task – the workshop page's test did not know the new `// [wake]` lines – and on a piece stopped at 15 minutes in
+`test_turntable_video_in_the_queue`, which waited for its render (35 s on the web machine; it passed in the next run). The second
+(51799624753, commit 9fd57d6b6) is green after one re-run of piece 77, whose runner had hung on `git fetch` before any test.
+
+**Open points**
+- Not on the page: the hump and spray behind a fast boat, the thrusters' jets, foam along the hull.
+- A vessel that sails along a line of her own has no wake on the page yet: she lies still there until 0844b.
+- Speed on a PC with a graphics card and on a phone: not measured.
+- No independent checker ran; the second AI's review after the merge is the check.
+
+**Model and effort:** Opus · Medium – right.
 
 # 0844b – Sailing vessels and floating things on the page
 

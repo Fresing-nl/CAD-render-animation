@@ -785,7 +785,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | running (24 Dec, branch `claude/bold-goodall-sp4vwm`) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
-| 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | **running** (25 Dec, worker; branch `claude/upbeat-einstein-39vytd`, built on 0852n's finished branch) | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | running (24 Dec, branch `claude/funny-babbage-tgwvwd`) | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
@@ -887,6 +886,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0844a | **The wake on the 3D page, can be switched off** – white, turquoise, the calm lane, her waves and the narrow V as in the project, also in a film with a stop; a tick Wake at Export… (off = nothing in the file) and a button beside Sea on the page; 27 – 37 kB more; tasks/0844-sea-on-the-web-page.md | train |
 | 0852n | **The quay, the ground and the hall on the 3D page** (with 0738) – a crane on the quayside stands on its quay with the ship on the page; ticks Ground, Hall, People and props, off at the start, each with its MB and time; the export's time from this PC's last one, else a range; what stays behind is said before Export; at most 400,000 triangles round the machine; other pages the same byte for byte; tasks/0852-a-film-to-send.md | train |
 | 0876a | **Test and render machine: the rented day, prepared** – scripts, prices of today, the owner's sheet; nothing is rented or bought; tasks/0876-test-and-render-machine-next.md | no version |
 | 0866e | **Vessel kinds put right, no Blender** – a jack-up with her legs down floats on her hull (30,302 t, was 340 t); skegs, thrusters, moonpool, catamaran and semi-submersible too; where two waterlines could be meant both are named; what is fine comes back from its file as it was saved, a number outside the limits is refused at saving in words; small boats made from a kind turn in a circle the water allows; a usual propeller size, a guess, for 0838c; nothing to see in the app yet; tasks/0839/KINDS-API.md, tasks/0866-fixes-from-review-0865a.md | no version |
