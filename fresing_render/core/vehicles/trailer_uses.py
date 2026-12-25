@@ -31,7 +31,7 @@ class Way:
     """One way to build a trailer for a use. A table is {id or number: weight} or {…: (weight, since)}."""
     weight: float
     design: dict                        # the starts
-    choose: dict = field(default_factory=dict)      # any choice, in this order: a table, a pair (from, to) for a number, or one value
+    choose: dict = field(default_factory=dict)      # any choice, in this order: a table, a pair (from, to) for a number, one value, or a function of the trailer so far that gives one of these
     things: dict = field(default_factory=dict)      # {"under": {"spare_wheel": chance, "-pallet_box": chance that the usual one stays away}}
     second: Optional["Way"] = None      # what hangs behind it (a long combination)
     pulled: bool = True                 # False: it stands where it is and is never drawn behind a truck
@@ -47,6 +47,12 @@ class Use(TU.Use):
 
 
 # --------------------------------------------------------------------------------------------- what comes back
+def _out(t: dict) -> tuple:
+    """How far it is pulled out for a long tube: its front stays behind the cab, its end reaches as far over the last axles. Empty: pushed in."""
+    n = t.get("load_length") if t.get("load") == "pole" else None
+    return (max(0.0, n - 13.2), min(15.0, max(0.0, n - 11.5))) if n else (0.0, 0.0)
+
+
 PLAIN = {"white": 30, "one": 40, "line": 9, "stripes": 6}
 WORN = {"one": 5, "white": 4}
 MACHINE = {"one": 1}
@@ -74,6 +80,8 @@ _CURTAIN_RIGID = TU.Way(3, {**_LONG, "truck_town": 1}, "curtain", {"6x2": 5, "6x
 _SWAP_RIGID = TU.Way(1, _LONG, "swap", {"6x2": 6, "4x2": 2}, choose={**TU.SMOOTH, "body_kind": {"box": 3, "curtain": 2}})
 _OPEN_RIGID = TU.Way(3, {"truck_long_square": 4, "truck_site": 4, "truck_town": 1}, "drop_side", {"4x2": 3, "6x2_steered": 5, "6x4": 3}, choose={"height": {"normal": 1}, "crane": {"loader": 4, "none": 2}, "crane_at": {"behind_cab": 1},
                      "crane_size": {"s": 4, "m": 4}, "body_length": (5.0, 6.0), "body_side_height": (.4, .6), "body_look": {"alu": 4, "paint": 2}, "body_cargo": {"pallets": 5, "sand": 1}}, things={"roof": {**TU.OPEN, "beacons": .5}})
+_FARM_RIGID = TU.Way(3, {"truck_long_square": 4, "truck_site": 3}, "flat", {"4x2": 3, "6x2_steered": 4, "6x4": 2}, choose={"height": {"normal": 1}, "body_length": (5.4, 6.2), "body_look": {"wood": 4, "steel": 1}, "body_head": {"boards": 2, "mesh": 2},
+                     "body_cargo": "empty"}, things={"roof": {**TU.OPEN, "beacons": .7}})        # (bales on the truck itself: 0884k's loads)
 _TIP_RIGID = TU.Way(2, {"truck_site": 6, "truck_long_square": 2}, "tipper_three", {"6x4": 5, "4x2": 2}, choose={**TU.STEEL, "body_length": (4.4, 5.4), "body_height": (.7, 1.0), "body_cargo": {"gravel": 3, "sand": 2, "soil": 2}}, things={"roof": {**TU.OPEN, "beacons": .7}})
 _SHOW_RIGID = TU.Way(1, {"truck_long_square": 6, "truck_old_bonnet": .5}, "box", {"4x2": 3, "6x2": 3, "6x4": 1}, choose={"body_length": (5.2, 6.4), "body_height": (2.3, 2.7), "height": {"normal": 1}, "body_look": {"posts": 3, "smooth": 2}}, things={"roof": {"horns": .7, "light_bar": .5}})
 
@@ -111,7 +119,7 @@ USES = (
         Way(6, {"semi_flat_long": 1}, {**STEEL_RIM, "length": {13.6: 6, 12.0: 1}, "load": {"none": 3, "block": 5}, "load_length": (6.0, 12.0), "load_width": (1.2, 2.3), "load_height": (.3, .9)}, {"under": {"pallet_box": .2}, "edge": {"-stakes": .3}}),
         Way(2, {"semi_long_flat": 1}, {"pull": 0.0, "load": {"none": 2, "block": 4}, "load_length": (9.0, 12.0), "load_width": (1.0, 2.2), "load_height": (.3, .9)}, {"edge": {"stakes": .6}}))),
     Use("long_goods", "Long beams, masts and tubes", {"site": 4, "wind": 6, "quay": 6, "shipyard": 7, "motorway": 1, "industry": 1}, weight=2, schemes=MACHINE, colours=YELLOWS, dirt=(.1, .5), lamps="WORKING", trucks=(_WIDE_TRACTOR,), ways=(     # (a flat one pulled out has a gap: a stiff load over both its beds comes with 0884k)
-        Way(3, {"semi_long_pole": 1}, {**LOW_NECK, "pull": (2.0, 10.0), "load": "pole", "load_length": (17.0, 27.0), "load_thick": (.4, 1.2)}),)),
+        Way(3, {"semi_long_pole": 1}, {**LOW_NECK, "load": "pole", "load_length": (17.0, 26.0), "load_thick": (.4, 1.2), "pull": _out}),)),
     Use("ship_parts", "Pieces of a ship, a shipyard's own", {"shipyard": 20, "quay": 5}, weight=1.5, schemes=WORN, colours=YELLOWS, dirt=(.3, .8), same=.2, trucks=(_WIDE_TRACTOR,), ways=(
         Way(4, {"semi_flat_long": 1}, {**WIDE, "width": (2.7, 3.0), "load": {"none": 2, "block": 5}, "load_length": (5.0, 10.0), "load_width": (2.6, 3.6), "load_height": (.8, 1.8)}, {"edge": {"-stakes": 1.0}}),
         Way(3, {"semi_heavy_flat": 1}, {**HEAVY_NECK, "axles": (4, 7), **BIG_CRATE, "load_width": (2.6, 4.0)}))),
@@ -141,12 +149,12 @@ USES = (
         Way(1, {"semi_tipper_box": 1}, {"length": {9.6: 3, 10.5: 6, 11.5: 3}, "body_height": (1.7, 2.3), "lift": {"none": 3, "first": 3}}),)),
     Use("scrap", "Scrap metal", {"port": 5, "industry": 6, "quay": 5, "motorway": 1, "shipyard": 7}, weight=2, schemes=MACHINE, colours=("RAL 7016", "RAL 5010", "RAL 6005", "RAL 3003", "RAL 2004"), dirt=(.4, .95), empty=.5, same=.5, trucks=(_LOW_TRACTOR,), ways=(
         Way(1, {"semi_tipper_round": 1}, {**LEGS, "length": {9.6: 3, 10.5: 4}, "body_height": (1.8, 2.1), "axles": 3}),)),
-    Use("bales", "Straw and hay in bales", {"farm": 10, "motorway": 1}, weight=2, schemes=MACHINE, colours=("RAL 6018", "RAL 3003", "RAL 5010", "RAL 6005", "RAL 7016"), dirt=(.25, .7), same=.3, trucks=(_LOW_TRACTOR, _OPEN_RIGID), ways=(
+    Use("bales", "Straw and hay in bales", {"farm": 10, "motorway": 1}, weight=2, schemes=MACHINE, colours=("RAL 6018", "RAL 3003", "RAL 5010", "RAL 6005", "RAL 7016"), dirt=(.25, .7), same=.3, trucks=(_LOW_TRACTOR, _FARM_RIGID), ways=(
         Way(3, {"semi_flat_long": 1}, {"length": {13.6: 1}, "load": {"none": 2, "block": 6}, "load_length": (9.6, 12.0), "load_width": (2.4, 2.4), "load_height": (2.4, 2.6), "weight": (9.0, 12.0)}, {"edge": {"-stakes": 1.0}}),
         Way(3, {"trailer_turning_flat": 1}, {"length": (6.8, 7.8), "axles": {1: 4, 2: 2}, "load": {"none": 2, "block": 6}, "load_length": (4.8, 6.0), "load_width": (2.4, 2.4), "load_height": (2.4, 2.6), "weight": (4.5, 6.0)}, {"front_things": {"headboard": .7}}))),
     # ---- heavy, wind, cable
     Use("wind_parts", "Wind turbine parts", {"wind": 24, "quay": 12, "port": 5, "motorway": 1}, weight=1.5, schemes=MACHINE, colours=YELLOWS, dirt=(.1, .45), lamps="WORKING", trucks=(_HEAVY_TRACTOR,), ways=(
-        Way(5, {"semi_long_pole": 1}, {**LOW_NECK, "frame_tubes": {"2": 3, "3": 4}, "pull": (8.0, 15.0), "axles": {3: 3, 4: 3}, "load": "pole", "load_length": (28.0, 50.0), "load_thick": (1.6, 2.0)}),
+        Way(5, {"semi_long_pole": 1}, {**LOW_NECK, "frame_tubes": {"2": 3, "3": 4}, "axles": {3: 3, 4: 3}, "load": "pole", "load_length": (22.0, 28.0), "load_thick": (1.2, 2.0), "pull": _out}),
         Way(3, {"semi_heavy_bridge": 1}, {**HEAVY_NECK, "axles": (5, 7), "load": "block", "load_length": (4.5, 6.4), "load_width": (3.2, 4.2), "load_height": (3.0, 3.6)}))),
     Use("heavy", "Heavy haulage", {"port": 5, "quay": 12, "wind": 7, "motorway": 1, "industry": 2, "shipyard": 8}, weight=1.5, schemes=MACHINE, colours=YELLOWS, dirt=(.05, .4), lamps="WORKING", same=.4, trucks=(_HEAVY_TRACTOR,), ways=(
         Way(5, {"semi_heavy_flat": 1}, {**HEAVY_NECK, "axles": (5, 12), **BIG_CRATE, "load_width": (2.6, 4.0)}),
@@ -317,6 +325,8 @@ def _throw(s, k: int, u: Use, w: Way, H: Hold, only=None, behind: bool = False) 
             continue
         if name == "load" and empty and "none" in f.ids():
             want = {"none": 1}
+        if callable(want):
+            want = want(t)
         if isinstance(want, tuple):
             lo, hi = want
             hi = max(lo, hi - (hi - f.lo) * k / TRIES) if H.long[1] < 900 else hi

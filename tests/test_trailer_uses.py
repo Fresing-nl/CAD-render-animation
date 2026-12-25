@@ -53,6 +53,9 @@ def wrong(sp) -> list:
     ax = frame(sp).layout(sp).axles.count
     if frame(tr).layout(tr).size().special and (ax < 3 or sp["design"] in ("truck_town", "truck_electric")):
         out.append("a heavy trailer behind a small truck")
+    lay = frame(tr).layout(tr)
+    if lay.load_at and lay.semi and -lay.load_at[0] > frame(sp).layout(sp).gap:
+        out.append("its load stands in the cab")
     if tr["use"] != sp["use"]:
         out.append("two uses in one")
     if U.length(sp) > (99 if frame(tr).layout(tr).size().special else 25.25 if tr.get("trailer") else 18.75) + 1e-6:
@@ -70,6 +73,8 @@ def test_every_name_in_the_table_is_there():
                 t, fr = SP.new(V.design(d).kind, design=d), V.design(d).frame
                 for name, want in [*w.choose.items(), *((n, {i.lstrip("-"): 1 for i in x}) for n, x in w.things.items())]:
                     f = fr.field(t, name)
+                    if callable(want):
+                        continue
                     if f is None:                                    # (only there once another choice was made: the load's size, a body's own)
                         assert name in w.choose and name.partition("_")[0] in ("load", "body", "frame"), (u.id, d, name)
                     elif f.sort == "number":

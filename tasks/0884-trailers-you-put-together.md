@@ -199,9 +199,31 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 # 0884l – The trailer randomizer
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note; lands after 0883l · **Area:** new `core/vehicles/trailer_uses.py`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for his OK on the line-up; lands after 0883l · **Area:** new `core/vehicles/trailer_uses.py`
 
 As 0883l, **from what it is for:** about 25 uses with their kinds, lengths, axles, steering, things, load, paint, wear, how often and where. Alone (parked on its legs, in rows) or **behind a truck that fits:** heavy modules never behind a town truck, a blade with its escort vehicle, long combinations only where allowed. Places as 0883l, plus marina, shipyard, farm. Hold, lock, shuffle, seed; 10,000 random combinations pass a's checks; 60 pictures on a sheet looked at one by one, odd ones mended.
+
+### Report (0884l, 25 Dec 2026)
+
+**Result: Random gives trailers that make sense, alone or behind a truck that fits.** 36 uses (27 can be drawn, 9 wait for their bodies), each with its trailers, lengths, axles, load, things, paint, dirt, how often and where. Hold, lock, shuffle and numbers as for the trucks.
+
+- **Behind a truck:** the trailer is thrown first, then a truck that can pull it. Either one can be locked and the other thrown again. Heavy and wide ones only behind tractors with three axles, never a town truck; long combinations (up to 25.25 m) only when they are asked for; escort cars before and behind wide or long ones (an estimate, no country's rule).
+- **Places:** those of the trucks, plus marina and shipyard.
+- **10,000 combinations** (4-core web machine, 64 s): all pass 0884a's and 0883a's checks. Most common: curtain side 18 %, containers 8 %, refrigerated 7 %, sand 7 %, parcels 7 %; wind, heavy 1.4 % each.
+- **62 pictures looked at one by one** (`tasks/0884_page/l/index.html`). Mended: a long tube went through the cab; empty long trailers drove pulled out; the bale truck carried sand; parked rows were drawn so that one hid the next.
+
+**Changed in other tasks' files** (0883l and 0884a are each green alone, together they were not)
+- 0884a `trailer_space.together`: the load is checked against the cab in a bend (that was the tube). 0884n's 62 own tests pass with it.
+- 0884a `trailer_chassis/fronts.py`: the heavy neck follows its length – the same lines as in 0884n's branch.
+- 0883l `truck_uses.py`: an empty tractor no longer says "carries 0 t" (its trailer was refused); tractors with three axles get a short rear end, their trailers a longer neck. Its version 1 is written again (`tests/data/truck_uses.json`): not on `main` yet, nothing is stored with it.
+- 0883g, h `bodies/container, swap, tipper.py`: `trailer_bodies` is called `trailer_walls` since 0884a. `modular.py` `with_design`: 0883l's side of a conflict. `spec.random_spec`: a trailer asked for goes to the new table.
+
+**Left open**
+- Rows for `timber, animals, walking_floor, cars, boats, glass, coils, side_loader, yard`: 0884e – i, n fill them (`tasks/0884/USES.md` says how).
+- Loads are crates and tubes until 0884k; the flat trailer pulled out has no load over both its beds yet; heavy haulage has no tractor with four axles; small trailers stand alone until a van has a ball.
+- Dirt hardly shows on a trailer's walls, also at 0.75: the dirt look itself, not this table.
+
+**Tests:** `tests/test_trailer_uses.py` (50; `--prove 10000`), tool `tools/trailer_line_up.py`. **Model:** Opus · Medium, right for it. No subagent (the second AI reviews after the merge). Nothing to click yet, so no guide, tour or PC-check line (0884m).
 
 # 0884m – On the page: put a combination together, save it as mine
 
