@@ -112,7 +112,39 @@ taken back: it had been looked at in other frames than the faulty ones (the scen
 
 # 0842c – Wet sand, and a coast that changes
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0842b, 0800 (the ground's shader) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, waits for the owner's OK on the pictures · **Branch:** `claude/bold-davinci-h6goqs`
 **Area:** `blender/shore.py`, the ground's material, tour, PC check, functions, guide
 
 Sand darkens and shines where the last waves reached and dries again; gravel and rock each in their own way. A brush stroke in or before the band says "waves are being worked out again" and does it; one on dry land does not. Tour stop "A beach", guide section, times on the web machine. Pictures for his OK.
+
+## Report (0842c)
+
+**Chat / date:** Claude Code on the web, 25 Dec 2026, Opus · effort Medium – right for this one.
+**Pictures:** `tasks/0842/0842c-beach.jpg` (sand, gravel, rocks), `-sand.jpg` (close over the wet sand), `-clip.mp4` (8 s, 12 fps, real speed).
+
+**What changed** (modules: `tasks/layout/0842c.md`)
+- **Wet sand:** new `core/wet_sand.py` works out for any place and moment how long ago the water left it; `blender/shore_sand.py` puts
+  that in the ground's material. Sand darkens, shines, dries; gravel drains at once; rock stays wet longest; all 8 grounds have their own numbers.
+  Nothing is stored in the project, nothing runs in Python while playing, no coast = nothing extra.
+- **A changed coast:** a stroke on dry land says nothing and leaves the waves alone; one in the water says "being worked out" and does it.
+- **0842b's angular patches are gone:** the wash's timing jumped from grid point to grid point; it is evened along the shore now.
+- **The sides of a Beach…:** sea and sand had a hard line where the terrain ends and the coast goes on. Now both go on (about 60 m).
+- The live digging ground on a beach carries the same wet sand.
+- Tour stop "A beach" (new set), PC-check line `scene.beach_waves`, function entry, guide section, two search questions.
+
+**Measured** (web machine, 4 cores, no graphics card; the test beach, 224 x 448 m)
+- Render 640 x 360, 12 samples: 7.9 s with the wet sand, 7.9 s without. Frame change: 289 ms with, 285 ms without (the surf itself is the slow part).
+- Writing the ground's numbers when new waves arrive: 0.19 s. Waves worked out again after a stroke in the water: 3.4 s.
+- On the owner's PC: not measured.
+
+**Tested:** `test_wet_sand.py`, `test_shore_sand_scene.py`, `test_beach_waves.py` (new), `test_surf.py`, `test_shore_scene.py`, live ground, maker
+water / coast; real app `ui_test_shore.py` 28 of 28 (strokes, Ctrl+Z / Ctrl+Shift+Z x5).
+GitHub: one `[full run]` (51852816586), green; one test piece (suite 25) was stopped at its 15 minutes on a slow runner, 87 % through with
+no failure, and was run again alone.
+No subagent; the independent check is the second AI's review after the merge.
+
+**Open points**
+- A vessel, floating things and the web page still read the open sea without the shore (as 0842b). Playing a beach in the view is slow.
+- Beach… made in a project whose sea is **Custom** (the app's own test projects, older ones) has no surf until a sea type is picked; new projects
+  start on North Sea. The guide says it.
+- The wash reaches far inland on a nearly flat beach (up to 40 m on the test beach with a North Sea): 0842a's run-up numbers, not changed here.
