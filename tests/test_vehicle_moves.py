@@ -277,3 +277,30 @@ def test_a_trailer_put_down_stays_when_the_truck_goes_on_at_once(scene):
     there = np.array(box.matrix_world)
     scene.frame_set(scene.frame_end)
     assert np.abs(np.array(box.matrix_world) - there).max() < 1e-4 and truck.matrix_world.translation.x > 40.0
+
+
+def test_the_tail_lifts_arms_hold_the_plate(scene):
+    rig = VM.make(scene, T._vehicle(scene, "semi_reefer", (0, 0), design="semi_reefer_town"))
+    v, lm = VM.look(rig.top), VM.move(scene, rig, "tail_lift")
+    arm, plate = S._own(rig, "tail_arm"), S._own(rig, "tail_lift")
+    pin, tube = np.array(v.doors["tail_arm"]["pivot"]), np.array(v.doors["tail_arm"]["far"]["tube"])
+    F = np.array(rig.top.matrix_world @ VR.frame(rig))
+    begin = np.linalg.inv(np.array(plate.matrix_world)) @ np.array(arm.matrix_world) @ [0, 0, 0, 1.0]
+    where = F @ [*(pin + tube), 1.0]
+    for p in (0, 30, 52, 70, 85, 100):
+        lm.position = p
+        bpy.context.view_layer.update()
+        M_ = np.array(arm.matrix_world)
+        at, way = M_[:3, 3], M_[:3, :3] @ tube
+        assert abs(np.linalg.norm(np.array(plate.matrix_world)[:3, 3] - at) - np.linalg.norm(begin[:3])) < 1e-3, p
+        off = np.linalg.norm(np.cross(way / np.linalg.norm(way), where[:3] - at))
+        assert off < 0.005, f"{p}: the arms point {off * 1000:.0f} mm beside their tube"
+    assert at[2] < 0.07
+
+
+def test_what_follows_is_there_and_moves_with_no_slider(scene):
+    for kind, choices, parts in (("semi_tipper", {}, "ram"), ("semi_reefer", {"design": "semi_reefer_town"}, "tail_arm")):
+        rig = VM.make(scene, T._vehicle(scene, kind, (0, 0), **choices))
+        js = VM.joints_of(scene, rig)
+        assert parts in js and js[parts].follows
+        assert not any(n.startswith(parts) for n, _lm in VM.moves_of(scene, rig))

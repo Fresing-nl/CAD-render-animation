@@ -44,3 +44,16 @@ def draw(s, foot, head, hinge, deg: float, r: float = .105, by: str = "tip") -> 
         s.tube("RAM STAGE", "chrome", [at(max(end - (barrel - .02 * k), .02)), at(end)], r * (.88 - .46 * (k - 1) / max(n - 1, 1)), 20, node=f"ram_{k}")
     for k in range(n + 1):
         s.m.doors["ram" if not k else f"ram_{k}"] = Door((x0, 0.0, z0), "ram", {"head": [x1 - x0, 0.0, z1 - z0], "by": by, "stage": k, "of": n})
+
+
+def arms(s, tube, pin, ys, r: float = .045, by: str = "tail_lift", node: str = "tail_arm") -> None:
+    """The arms under a tail lift (task 0884j): from the cross tube below the chassis to the pin at the plate's foot, both (d, z), at every ``ys``. They go
+    down with the plate and keep pointing at their tube; the plate goes straight down, so an arm slides a few cm in the tube's bracket, out of sight."""
+    d, z = pin[0] - tube[0], pin[1] - tube[1]
+    L = math.hypot(d, z)
+    front = (tube[0] - d / L * .14, tube[1] - z / L * .14)
+    for y in ys:
+        s.tube("TAIL LIFT ARM", "chassis", [(front[0], y, front[1]), (pin[0], y, pin[1])], r, 8, node=node)
+        s.tube("TAIL LIFT BRACKET", "chassis", [(tube[0], y - .09, tube[1]), (tube[0], y + .09, tube[1])], .095, 12)
+    x = s.x(pin[0])
+    s.m.doors[node] = Door((x, 0.0, pin[1]), "arm", {"tube": [s.x(tube[0]) - x, 0.0, tube[1] - pin[1]], "by": by})

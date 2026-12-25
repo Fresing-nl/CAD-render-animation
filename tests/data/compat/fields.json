@@ -18691,6 +18691,7 @@
   "fr_lamp": {
    "files": [
     "blender/lamps.py",
+    "blender/vehicle_combos.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -21701,6 +21702,7 @@
   },
   "fr_v_": {
    "files": [
+    "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
@@ -21755,6 +21757,7 @@
   },
   "fr_vehicle": {
    "files": [
+    "blender/vehicle_combos.py",
     "blender/vehicles.py"
    ],
    "kind": "choice"

@@ -175,7 +175,7 @@ def axes(v: Vehicle) -> list:
         out.append(Axis("air", ROTATE, parts, (x, 0.0, z), (0.0, s, 0.0), -AIR_DOWN / long, AIR_UP / long, name="Air springs"))
     for i in v.lifts:
         out.append(Axis(f"axle{i}.up", SLIDE, tuple(n for n in v.nodes if re.match(rf"^axle{i}\.", n)), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0), 0.0, AXLE_UP, name=f"Axle {i} up"))
-    left = {n: d for n, d in v.doors.items() if n not in NOT_MOVES and d["how"] != "ram"}
+    left = {n: d for n, d in v.doors.items() if n not in NOT_MOVES and d["how"] not in ("ram", "arm")}
     while left:
         ready = [n for n, d in left.items() if (d.get("on") or "") not in left] or list(left)[:1]     # (a ring of names: taken as it comes)
         for n in ready:
@@ -191,7 +191,21 @@ def axes(v: Vehicle) -> list:
                 on = f"{n}.down"
             hi = far * TURNS if kind == ROTATE and far >= math.radians(359.5) else NECK_FAR if k is not None and k.id == "neck" and kind == SLIDE else far
             out.append(Axis(n, kind, (n,), tuple(d["pivot"]), way, 0.0, hi, on, name))
-    return out + _rams(v, air)
+    return out + _rams(v, air) + _arms(v, out)
+
+
+def _arms(v: Vehicle, have: list) -> list:
+    """The arms under a tail lift: they go down with its plate and keep pointing at their tube."""
+    out = []
+    for n, d in v.doors.items():
+        down = next((a for a in have if d["how"] == "arm" and a.key == f"{d['far']['by']}.down"), None)
+        if down is None:
+            continue
+        x, _y, z = d["far"]["tube"]
+        xs = [down.lo + (down.hi - down.lo) * i / 24 for i in range(25)]
+        ys = [math.atan2(z, x) - math.atan2(z + q, x) for q in xs]
+        out.append(Axis(n, ROTATE, (n,), tuple(d["pivot"]), (0.0, 1.0, 0.0), min(ys), max(ys), down.key, "Tail lift arms", down.key, tuple(xs), tuple(ys)))
+    return out
 
 
 def _rams(v: Vehicle, air: str) -> list:
