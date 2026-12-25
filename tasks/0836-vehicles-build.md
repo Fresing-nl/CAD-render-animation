@@ -257,13 +257,15 @@ Two- and three-axle, curtain side, tipper, flat. Small open box, twin-axle flat 
 
 # 0836e1 – Vans, made again
 
+**Closed with round 1 (owner, 25 Dec 2026):** the types stay, looks, glass and depth do not → `tasks/0887-vans-you-put-together.md`, whose b starts from `claude/happy-planck-gw3q4g`.
+
 **Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** running (24 Dec) · **Branch:** `claude/happy-planck-gw3q4g` · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
 
 Six designs over three sizes: small city van · medium van, low · large van with a high roof, today's · the same class ten years older and squarer · electric van with a closed face · an old working van. Two lengths and two heights where they exist; closed, with windows, crew, chassis with box / tipper / flat bed. Workshop fit-out behind open doors, roof rack, ladder. Seats and wheel seen through the glass.
 
 # 0836e2 – Pickups and SUVs · 0836e3 – Cars
 
-**Who:** worker each · **Model:** Opus · effort High · **Status:** open – after 0836e1 · **Area:** e2 `designs/pickup_*.py`, `suv_*.py`, `pickups.py` · e3 `designs/car_*.py`, `cars.py`
+**Who:** worker each · **Model:** Opus · effort High · **Status:** open – after his OK on 0887b; its glass table, `VAN-WAY.md` and pieces-not-skin hold here too, lengths and set-ups as 0887a · **Area:** e2 `designs/pickup_*.py`, `suv_*.py`, `pickups.py` · e3 `designs/car_*.py`, `cars.py`
 
 e2: single and crew cab, work and leisure, bed open, covered or with a tool box; SUV small and large. e3: small car, hatchback, estate, saloon, small electric, large electric without a grille, taxi set-up, an older one.
 
@@ -277,7 +279,7 @@ Everything that moves is a part with its hinge where it really is: mast, forks, 
 
 # 0836g – In the app: choose, random, change
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for `tasks/0883/TRUCK-API.md` (0883a: number fields and several things at once, which this page must draw); merges after 0836e1 or 0883c, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for `tasks/0883/TRUCK-API.md` (0883a: number fields and several things at once, which this page must draw); merges after 0887b or 0883c, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
 
 1. **Placing:** Add vehicle opens a page: first the type (truck, van, trailer, car, machine), then **a picture of every design of that type side by side** (owner, 23 Dec: "multiple of each type of vehicle to choose from which one to add to the project"); pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
 2. **Changing later:** select it → **Change…** opens the same page with its choices. Place, direction and lamps' state stay. **Another at random** changes it in place. Locks hold what must stay ("keep the colour"). Several selected at once: change them all, or each its own.
