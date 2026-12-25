@@ -275,14 +275,15 @@ def _own_pose(scene, shot) -> tuple[str, bool]:
 def _add_pose(scene, shot, name: str) -> None:
     s = scene.fresing
     keep = s.poses_index
+    places = [(q.uid, tuple(q.matrix)) for q in shot.own_pose.places]
     p = s.poses.add()
     p.name = name
     for j in shot.own_pose.joints:
         x = p.joints.add()
         x.joint, x.value = j.joint, j.value
-    for q in shot.own_pose.places:
+    for uid, matrix in places:
         x = p.places.add()
-        x.uid, x.matrix = q.uid, tuple(q.matrix)
+        x.uid, x.matrix = uid, matrix
     p.joints_only = shot.own_pose.joints_only
     s.poses_index = keep
 

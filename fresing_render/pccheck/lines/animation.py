@@ -1647,12 +1647,14 @@ def anim_film_things(ctx):
     _check(key_states.drop(scene, a, key_states.orbit(1.0, 2.0), 8.0).ok, "no orbit at 8 s")
     n = len(a.blocks)
     ok, text = K.add(scene, "SCENE", "Open", at=9.0)
+    a = animation.active(scene)
     _check(not ok and "plays from" in text and len(a.blocks) == n, f"a scene inside an orbit: {text!r}")
     key_states.remove(scene, a, a.blocks_index)
     _check(sorted(before) == sorted((b.kind, b.start, b.duration) for b in a.blocks), "the film changed")
 
     callouts.add(scene, parts[0], parts[0].matrix_world.translation.copy(), "Trolley")
     ok, text = K.add(scene, "LABEL", "Trolley", "0", at=6.0)
+    a = animation.active(scene)
     _check(ok and callouts.window_for(a, s.callouts[0]) is not None, f"a label during one step: {text}")
     c = a.cards.add()
     c.path, c.name = made._logo(os.path.join(ctx.work, "film_things.png")), "card"
@@ -1660,6 +1662,8 @@ def anim_film_things(ctx):
     for kind, more, t in (("CARD", "0", 1.0), ("TITLE", "", 0.0), ("MUSIC", "", 2.0)):
         ok, text = K.add(scene, kind, "", more, at=t)
         _check(ok, f"{kind}: {text}")
+    a = animation.active(scene)
+    c = a.cards[0]
     steps = anim_bars.state_bars(scene, a)
     seen = {b.kind: b for b in X.bars(scene, a, steps)}
     _check(set(seen) == {X.CARD, X.TITLE, X.MUSIC, X.LABEL}, f"beside the steps the time line has {sorted(seen)}")

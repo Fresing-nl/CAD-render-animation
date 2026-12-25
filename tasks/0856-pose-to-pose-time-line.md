@@ -250,4 +250,6 @@ title, music, label by mouse, a drag, X, Ctrl+Z), tour stop "A film from saved s
 - A step without a Label gets one when a label is tied to it (labels find their step by it).
 - Not tried: Windows, a real graphics card. No independent tester was used (the brief did not ask; the second AI's review follows).
 
-**Model:** Opus · Medium, right for this one. No subagents. **Runs:** one `[full run]` (going when this was written).
+**Model:** Opus · Medium, right for this one. No subagents. **Runs:** two `[full run]`s: the first was red on four small things (a list item
+read after its list grew, twice; the guide file's name; the step dump not written again) – the whole of these tests was not run
+locally first.
