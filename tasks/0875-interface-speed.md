@@ -91,3 +91,22 @@ Its nine checks stay as `tests/test_stale_panels_0875a.py`. Not tried by it: sav
 
 **Runs:** two `[full run]`s. The first had one red piece: the new Stress line carried a version that does not exist yet. The second, 51638763639, is green. For the lead: `tools/stamps.py` cannot write the version of a `stress_line`, and `tests/test_pccheck.py` refuses a later one, so every task with a Stress line writes the current version by hand (0.2.662 here); teaching `stamps.CALLS` the call is a small row.
 **Model and effort:** Opus · High was right (finding out which part is Blender's took most of the work). One subagent: the tester above.
+
+---
+
+# 0875b – Hide and show, the first click, undo (brief 25 Dec, lead)
+
+**Who:** worker · **Model:** Opus · effort High (performance) · **Status:** open – can start (0875a is in) · **Branch:** the session's
+**Area:** `blender/logic.py` (hide and show), `hover.py`, `handlers.py`, `review_things.py`, one line in `web3d.py` (`_changed`), `tools/measure_interface.py`, tests. **Not:** the app's windows (rows 3 and 6: first the owner's PC), the terrain and roads (rows 5 and 7: other tasks are in those files)
+
+Rows 1, 2, 4, 9 and 10 of the table in report 0875a, in that order. Measure first with `tools/measure_interface.py` on the 25,000-part ship and the stress model, again after each row.
+
+1. **Hide, Show, Show only selected:** the picture changes first, the switching off that makes dragging quick follows when the mouse has rested. In between everything is right: a click, a drag, undo, save, Build, a render, the queue, another project. What needs the parts switched off finishes it first.
+2. **A project just opened:** the boxes and the tree the first click needs are made in the first quiet moments, in pieces that never hold the mouse for more than about 50 ms. A click before that works as today.
+3. **Undo and redo:** `review_things` writes only the ids that changed.
+4. `web3d._changed` asks `id_type_updated("OBJECT")` first.
+5. **The hover's boxes:** only those of parts that moved.
+6. A row whose gain is Blender's own work is left and said so. No quick answer that can be old.
+
+**An independent tester** (a subagent that did not write it): thousands of random hides, shows, moves, undos and clicks in every order, compared with fresh answers; a click and a save in the moment between eyes and switching off.
+**Done when:** a table before and after for both models · tests that count, no clocks · one green `[full run]`, `changes/0875b.md`, report, queued.
