@@ -28,5 +28,8 @@ KINDS = (
     _kind("semi_heavy", "Modular heavy-load trailer", .3),
     _kind("trailer_drawbar", "Drawbar trailer", 1, zones=True),
     _kind("trailer_car", "Trailer behind a car", 1),
+    _kind("trailer_site", "Site trailer: power, light, cables, huts", .4),
+    _kind("trailer_caravan", "Caravan", .5),
+    _kind("trailer_farm", "Farm trailer", .3),
     _kind("trailer_link", "Link trailer for a long combination", .1, zones=True),
 )

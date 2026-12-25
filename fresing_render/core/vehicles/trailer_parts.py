@@ -341,6 +341,7 @@ class Semi:
             self.side_plate("UNDERRUN ARM", mat, [(f - .09, z - h / 2), (f - .02, z - h / 2), (f - .10, arm_top), (f - .34, arm_top)], (arms - .035, arms + .035))
         L = lambda nm, lamp, kind, size, y, zz, m_, **kw: self.lamp(nm, lamp + ".L", kind, size, (f + size[0] / 2 - .004, y, zz), (-1, 0, 0), .008, m_, both=True, **kw)      # noqa: E731
         y1 = w / 2 - .04
+        low = style == "small" and y1 < .72                                               # a narrow one: the plate goes below the lamps (task 0884i)
         if style == "strip":
             self.box("REAR LAMP", "black", (f - .01, f + .016), (y1 - .60, y1), (z - .062, z + .062), .012, both=True)
             L("REAR LAMP", "tail", "tail", (.034, .56, .020), y1 - .30, z + .042, "lens_red")
@@ -363,10 +364,13 @@ class Semi:
         if triangles:                                                                     # every trailer: two red triangles, a point up
             q, zz = .075, z - h / 2 - .085 if style != "small" else z - h / 2 - .07
             for s, tail in ((1, "L"), (-1, "R")):
-                y = s * (y1 - .16)
+                y = s * (y1 - (.05 if low else .16))
                 p = tagged(plate("REAR TRIANGLE", "lens_red", [(y - q, zz - .06), (y + q, zz - .06), (y, zz + .07)], FRONT, self.x(f + .006), self.x(f - .006), node="body"), f"reflex.{tail}", "face")
                 self._lamp([p], lamp_over(f"reflex.{tail}", "reflector_red", [p], (-1, 0, 0)), False)
                 self.box("TRIANGLE HOLDER", mat, (f - .012, f - .004), (y - .07, y + .07), (zz - .03, z), .002)
+        if low:
+            z -= h / 2 + .060
+            self.box("PLATE HOLDER", "black", (f - .012, f + .001), (plate_y - .265, plate_y + .265), (z - .06, z + .07), .003)
         P = np.array([self.x(f + (.002 if style != "small" else .004)), plate_y, z])
         self.add(number_plate(P, np.array([-1.0, 0, 0])))
         self.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .010), (f + .035, plate_y, z + .068), (0, 0, -1), .002, "white_lamp")

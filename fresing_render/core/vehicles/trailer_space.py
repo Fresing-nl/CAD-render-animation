@@ -18,6 +18,7 @@ from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
 
+BALL_MOST = 3.5                         # tonnes behind a ball, trailer and load
 PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-trailer (Krone sheets, REF-trailers.md e); a heavy one with a dolly under it
 BESIDE = .06                            # metres between two things beside the frame
 LIFT = .030                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
@@ -190,7 +191,7 @@ class Layout:
         """What it weighs empty, about: our own numbers on the makers' own weights (REF-trailers.md)."""
         L = max(self.whole, self.neck + self.bed + n * self.pitch, 2.0)
         if self.C.how == "ball":
-            return .10 * L + .06 * n + .02
+            return .10 * L + .06 * n + .02 + self.B.tonnes(self.body_rough())
         heavy = self.tyre.carries / 10
         return .28 * L * (1.6 if self.A.id == "swing" else 1) + (.75 * heavy + (.9 if self.A.id == "swing" else 0)) * (n + self.nf) + self.B.tonnes(self.body_rough())
 
@@ -520,7 +521,7 @@ class Layout:
 
     # ------------------------------------------------------------------ what must be there
     def needs(self) -> None:
-        self.tags = {*self.F.gives, *self.N.gives, *self.C.gives, *self.B.gives, *self.L.gives, *self.S.gives, *(g for p in self.puts for g in p.thing.gives), "closed" if self.closed() else "open",
+        self.tags = {*self.F.gives, *self.N.gives, *self.C.gives, *self.B.gives, *self.L.gives, *self.S.gives, *self.A.gives, *(g for p in self.puts for g in p.thing.gives), "closed" if self.closed() else "open",
                      self.C.how, f"{self.n}_axles", "wide" if self.width > 2.60 else "", "special" if self.permit else "", *(["pulled"] if self.pull else []), *(["low"] if self.at.decks and self.at.decks[-1].z <= 1.0 else [])}
         for m, fields, e in [(self.B, ("body", "frame"), None), (self.L, ("load", "frame", "body"), None), (self.F, ("frame",), None), (self.N, ("front", "frame"), None),
                              (self.C, ("coupling", "frame"), None), (self.A, ("axle", "frame"), None), (self.S, ("stand", "frame"), None), (self.R, ("lamps",), None),
@@ -696,6 +697,8 @@ class Layout:
             f = sum(self.at.axles[:self.nf]) / max(1, self.nf)
             share, own = min(1.0, max(0.0, (mid - f) / (ax - f))), .5
             most = min((back - self.empty / 2) / max(.05, share), (front_cap - self.empty / 2) / max(.05, 1 - share))
+        if self.C.how == "ball":                                      # (class O2, Regulation (EU) 2018/858, Article 4: up to 3.5 t)
+            most = min(most, BALL_MOST - self.empty)
         most = max(0.0, most)
         self.most = round(math.floor(most * 2 + 1e-6) / 2, 1)
         self.can = back                                               # what the lines at the rear may carry, with the trailer itself
@@ -1042,6 +1045,8 @@ class Layout:
         return self.one("guards") != "none" and self.A.guards and self.guard_top(d) > 2 * self.tyre.r + .012 + (LIFT if any(self.at.axles[k] == d for k in self.lifted if k < len(self.at.axles)) else 0)
 
     def guard_top(self, d) -> float:
+        if self.A.id == "beside":                                     # (nothing is over it)
+            return round(2 * self.tyre.r + .06, 3)
         q = self.deck_at(d)
         z = q.z if q else self.floor
         return round(min(1.16, z - .17) if "floor" in self.F.gives else min(2 * self.tyre.r + .06, z - (.075 if "locks" in self.F.gives else .015)), 3)     # (locks hang below their beam)

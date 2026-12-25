@@ -603,7 +603,7 @@ MODULES = (
             nose=lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04}, marks=lambda q, d: (1.30, .70) if d < q.neck - .15 else ((q.deck_at(d).z - .10 if q.deck_at(d) and q.deck_at(d).z > 1 else q.floor - .05), 0.0),
             gives=("floor", "bed", "boards", "deep", "walls"), usual={"frame_paint": "body", "body": "open", "stand": "prop", "permit": "yes", "guards": "none", "lamps": "small", "width": 3.0, "ahead": 1.10, "steering": "lines", "axles": 5}),
     Chassis("tray", "Light bed, behind a car", tray, weight=.6, asks=("ahead", "rear", "floor", "wide"), lay=lay_tray, numbers={"length": (1.8, 8.0, .05, 4.0), "floor": (.38, .95, .01, .68)}, fronts=("level",), axle=("torsion", "beside"),
-            tyres=("195/70R14", "155/80R13"), lines=(1, 3), over=.04, legs=lambda q: q.floor - .10, girder=.50, under=lambda q: q.floor - .12, gives=("floor", "light"),
+            tyres=("195/70R14", "155/80R13", "195/55R10"), lines=(1, 3), over=.04, legs=lambda q: q.floor - .10, girder=.50, under=lambda q: q.floor - .12, gives=("floor", "light"),
             usual={"body": "open", "lamps": "small", "guards": "each", "width": 1.8, "stand": "jockey"}),
     Chassis("link", "Bed before the wheels, a second trailer behind it", link, weight=.3, fronts=("straight",), asks=("ahead", "rear", "floor", "wide", "pin", "edge", "axles", "front_lines", "tyre_r", "paint"), low=lambda v, d: U.at(_link_lines(v)[1], d), lay=lay_link,
             numbers={"length": (7.0, 12.5, .01, 9.9), "floor": (1.10, 1.45, .01, 1.27)}, tyres=_BIG, lines=(2, 3), over=.0, gives=("floor", "level", "second"), couplings=lambda q: {"fifth_wheel": (q.over_d + (q.n - 1) * q.pitch / 2, q.pin)},

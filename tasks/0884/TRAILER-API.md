@@ -207,6 +207,8 @@ Say only what differs from what the frame and the body usually have. `offered=Fa
 
 **Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `tailgate`, `door_rl`, `door_rr`, `door_side`, `bolster_f`, `bolster_r`. (Pulling out is the choice `pull`: the shapes are made for that length, it is no hinge; tubes that slide in one another: 0884g.) A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
 
+**Small ones (0884i).** Kinds `trailer_site`, `trailer_caravan`, `trailer_farm`. Behind a ball trailer and load weigh at most 3.5 t (`BALL_MOST`); a machine or a caravan counts with its own weight (`Body.mass`). Moving parts, by name: `ramp_l_out` + `ramp_l` (pulled out, then laid down), `ramp_front`, `flap_rear`, `door`, `shutter_1` …, `steady_fl` … (corner legs), `hood`, `hatch_1l` …, `mast_1` … `mast_5` (each carries the next), `arms`, `drum`, `board`, `shield_l`, `lid`, `arm`, `boom_l`. **No vehicle has a ball yet:** a car or a van that pulls one gives `couplings` `{"ball": (x, 0, .42)}`.
+
 **Steering** (`steering`, `steered`): `stiff`, `self`, `led`, `bogie`, `lines`, `hand`: the names of `core/drive_trailer.KINDS`. For 0847's rig (RIG-API, section 5): the leader of the front axle is the coupling, the second leader for the rear is the bed; `drive()["steering"]["lines"]` says which lines turn (0 = the first).
 
 **Second trailer:** the thing `hook`, or the frames `link` and `dolly` (a fifth wheel). `sp["trailer"]` may itself have a `trailer`.

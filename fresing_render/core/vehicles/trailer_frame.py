@@ -264,7 +264,8 @@ TYRES = {  # r = rim / 2 + width x its series, a little less for the load on it 
     "385/65R22.5": Tyre(.532, .385, .2858, 1.02, 0, 10, "385/65 R 22.5, single"), "385/55R22.5": Tyre(.498, .385, .2858, 1.03, 0, 10, "385/55 R 22.5, single, low"),
     "445/45R19.5": Tyre(.446, .435, .2477, 1.0, 0, 10, "445/45 R 19.5, single, very low"), "295/80R22.5x2": Tyre(.507, .295, .2858, 1.1, .335, 12, "295/80 R 22.5, twin"),
     "235/75R17.5x2": Tyre(.389, .235, .2223, 1.115, .265, 12, "235/75 R 17.5, twin, small"), "215/75R17.5x2": Tyre(.383, .215, .2223, 1.02, .25, 18, "215/75 R 17.5, twin, for heavy modules"),
-    "195/70R14": Tyre(.314, .195, .1778, 1.1, 0, 1.8, "195/70 R 14, for a trailer behind a car"), "155/80R13": Tyre(.289, .155, .1651, 1.12, 0, 1.0, "155/80 R 13, for a trailer behind a car")}
+    "195/70R14": Tyre(.314, .195, .1778, 1.1, 0, 1.8, "195/70 R 14, for a trailer behind a car"), "155/80R13": Tyre(.289, .155, .1651, 1.12, 0, 1.0, "155/80 R 13, for a trailer behind a car"),
+    "195/55R10": Tyre(.232, .195, .1270, 1.1, 0, 1.5, "195/55 R 10, small, under a low bed"), "560/60R22.5": Tyre(.606, .560, .2858, .98, 0, 9, "560/60 R 22.5, wide, for a farm"), "710/50R26.5": Tyre(.672, .710, .3366, .92, 0, 10, "710/50 R 26.5, very wide, for a farm")}
 RIMS = (("steel", "Steel, painted", 3), ("alu", "Aluminium", 2))
 STEERING = {  # id: (label, degrees its wheels turn, how often seen). The ids are those of core/drive_trailer.KINDS (tasks/0846/CORE-API.md, 0884b)
     "stiff": ("Stiff axles", 0, 8), "self": ("The last axle follows by itself", 27, 2), "led": ("Led by the king pin or the drawbar", 45, 1), "bogie": ("Turning bogie under the load", 60, .1),
