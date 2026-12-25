@@ -42,7 +42,7 @@ Makes and lengths are a start from general knowledge, **not read at a source**; 
 
 # 0888p – Which real buses there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0888/REF-buses.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Area:** `tasks/0888/REF-buses.md` only (findings, `[skip ci]` pushes to `main`)
 
 For each number say: opened at the source (link), from a search only, or an estimate. **Push part by part: 1 and 2 first,** a and b wait for them.
 
