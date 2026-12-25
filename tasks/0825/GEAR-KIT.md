@@ -46,3 +46,8 @@ with normals per corner and a **look** per triangle. `lv`: `NEAR` (1) or `FAR` (
 
 **Two forms in one object:** a shape with `.far` goes through `gear_looks.mesh` as both levels; then call
 `gear_looks.two_levels(ob, scene, m)` on its object.
+
+**Rules a change of `layout` must keep** (an independent tester broke the first version on them; `tests/test_gear_beams.py` has them all):
+a cross beam is never higher than the side beams it is bolted between; every padeye's foot (`eyes[…][5]` = half its length) lies whole on
+its flange, also when the holes are not quite in a line; cross beams that would touch are one; the stripes stay short and the letters
+clear of them; the beam carries its load where the holes leave room for it. More than about eight padeyes get a simpler form (`plain`).
