@@ -269,9 +269,9 @@ def floors_bed(v):
 FLOORS = {"slide_bed": floors_bed}
 LOCK = Field("doors", "Lockers", (Option("shut", "Shut", 9), Option("open", "Open", 0)))
 MODULES = (
-    Body("slide_bed", "Recovery, sliding bed", bed, weight=0, length=(5.0, 7.0, .05, 6.0), high=lambda v: Z + (1.52 if v.carries == "car" else 1.40), width=lambda v: 2.50, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "recovery"), least=lambda v: 2.5,
+    Body("slide_bed", "Recovery, sliding bed", bed, weight=0, hangs=.50, length=(5.0, 7.0, .05, 6.0), high=lambda v: Z + (1.52 if v.carries == "car" else 1.40), width=lambda v: 2.50, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "recovery"), least=lambda v: 2.5,
          fields=(Field("carries", "Load", (Option("car", "A covered car", 5), Option("crate", "A machine in its crate", 2), Option("none", "Empty", 4))), Field("style", "Bed", (Option("alu", "Aluminium", 6), Option("steel", "Steel, painted", 4))),
                  Field("pose", "Bed stands", (Option("road", "On the truck", 9), Option("down", "Down to the road", 0)))), mass=lambda v: 1.0 + .22 * v.bed, asks=("bed", "frame_z")),
-    Body("heavy_recovery", "Recovery, boom and underlift", heavy, weight=0, length=(5.6, 7.4, .05, 6.4), high=lambda v: 2.05 + .17, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("open", "recovery"), least=lambda v: 3.0,
+    Body("heavy_recovery", "Recovery, boom and underlift", heavy, weight=0, length=(5.6, 7.4, .05, 6.4), high=lambda v: 2.05 + .17, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("closed", "recovery"), least=lambda v: 3.0,
          fields=(Field("pose", "Stands", (Option("road", "On the road", 9), Option("work", "At work", 0))), LOCK), mass=lambda v: 4.0 + .75 * v.bed, asks=("bed",)),
 )

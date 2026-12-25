@@ -185,5 +185,5 @@ def join(b, d, za, zb, w):
             b.lathe("LINK PIN", "steel", [(0, 0), (.05, 0), (.05, .02), (0, .024)], (d, s * (w * .92 + .010), zm), "y" if s > 0 else "-y", 14)
 
 
-MODULE = Body("concrete_pump", "Concrete pump", make, weight=0, length=(8.2, 9.4, .05, 8.6), high=lambda v: LIES[0] + .36, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("open", "pump"), least=lambda v: .5,
+MODULE = Body("concrete_pump", "Concrete pump", make, weight=0, hangs=1.15, length=(8.2, 9.4, .05, 8.6), high=lambda v: LIES[0] + .36, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("closed", "pump"), least=lambda v: .5,
               fields=(Field("pose", "Boom and legs", (Option("road", "Folded", 9), Option("work", "At work", 0))),), mass=lambda v: 8.0 + .75 * v.bed, asks=("bed", "frame_z"))

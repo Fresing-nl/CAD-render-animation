@@ -48,6 +48,23 @@ def boxes(p, level="light"):
     return np.stack([a.min(1), a.max(1)], 1)
 
 
+def in_the_wheel(lay, wheel, body) -> bool:
+    """Does the body's drawn surface go into this wheel? For a bed that lies at a slope the box round it says nothing."""
+    b, r = boxes(wheel), lay.tyre[0]
+    y0, y1 = b[:, 0, 1].min(), b[:, 1, 1].max()
+    rnd = np.random.default_rng(1)
+    for p in modular.model_of(body, "light", False, F.BUDGET).parts:
+        A = (p.V * [*body.turn, 1] + body.at)[p.T]
+        n = 1 + int(np.linalg.norm(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]), axis=1).max() * 200)        # a point per 50 cm2 of its largest triangle
+        u = rnd.random((n, len(A), 2))
+        u = np.where(u.sum(2, keepdims=True) > 1, 1 - u, u)
+        S = (A[:, 0] + u[..., :1] * (A[:, 1] - A[:, 0]) + u[..., 1:] * (A[:, 2] - A[:, 0])).reshape(-1, 3)
+        S = np.concatenate([S, A.reshape(-1, 3)])
+        if ((np.hypot(S[:, 0] - wheel.at[0], S[:, 2] - wheel.at[2]) < r - .04) & (S[:, 1] > y0 + .04) & (S[:, 1] < y1 - .04)).any():
+            return True
+    return False
+
+
 def into(a, b) -> np.ndarray:
     """How deep the two pieces' parts stand into each other, metres each way, where that is most."""
     deep = np.minimum(a[:, None, 1], b[None, :, 1]) - np.maximum(a[:, None, 0], b[None, :, 0])
@@ -207,6 +224,8 @@ def in_one_place(sp) -> list:
     for (p, a), (q, b) in itertools.combinations(ps, 2):
         deep = into(a, b)
         if deep.min() > .04 and not (p.kind == q.kind == "wheel" and p.node == q.node):
+            if {p.kind, q.kind} == {"wheel", "body"} and not in_the_wheel(lay, *((p, q) if p.kind == "wheel" else (q, p))):
+                continue
             out.append((p.module.id, q.module.id, deep.round(2).tolist()))
     s = lay.seam
     cab = np.array([[[s.back, -s.width / 2, lay.frame_z + s.under + .1], [s.front, s.width / 2, s.roof + lay.drop - .1]]])

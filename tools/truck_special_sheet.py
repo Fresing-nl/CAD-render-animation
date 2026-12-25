@@ -1,6 +1,6 @@
 """Pictures of truck bodies, each on the truck that suits it (task 0883i): any state, level, side, in one grey under a low sun, in colour, or at dusk with the lamps on.
 
-    ~/venv/bin/python tools/truck_body_sheet.py --out /tmp/p "mixer pose=work @rear !grey" "tank_fuel length=8.8 @front !colour level=close"
+    ~/venv/bin/python tools/truck_special_sheet.py --out /tmp/p "mixer pose=work @rear !grey" "tank_fuel length=8.8 @front !colour level=close"
 
 One picture per text: the body, its choices (``length`` = its length, ``cab=``, ``axles=`` … = the truck's own), ``@view`` (front, rear, side, right, top, close=<x,y,z> of the body looked at from
 2.5 m), ``!grey`` | ``!colour`` | ``!dusk``, ``level=near|close|light``. ``--jobs 2`` renders in two programs side by side.

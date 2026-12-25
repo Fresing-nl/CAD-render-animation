@@ -1,4 +1,4 @@
-"""The owner's page for the special truck bodies (task 0883i): the pictures (tools/truck_body_sheet.py) and tasks/0883_page/i/index.html.
+"""The owner's page for the special truck bodies (task 0883i): the pictures (tools/truck_special_sheet.py) and tasks/0883_page/i/index.html.
 
     ~/venv/bin/python tasks/0883/make_page_i.py --pictures [--jobs 2] [--only tank_fuel,winch]
     ~/venv/bin/python tasks/0883/make_page_i.py
@@ -53,7 +53,7 @@ def texts(i):
 
 
 def main():
-    from truck_body_sheet import name_of
+    from truck_special_sheet import name_of
     a = argparse.ArgumentParser()
     a.add_argument("--pictures", action="store_true")
     a.add_argument("--jobs", type=int, default=2)
@@ -62,7 +62,7 @@ def main():
     ids = [i for i in BODIES if not o.only or i in o.only.split(",")]
     if o.pictures:
         todo = ([t for t, _ in TOP] if not o.only else []) + [t for i in ids for t in texts(i)]
-        return subprocess.call([sys.executable, str(ROOT / "tools" / "truck_body_sheet.py"), "--out", str(OUT / "img"), "--width", "900", "--samples", "20", "--jobs", str(o.jobs), *todo])
+        return subprocess.call([sys.executable, str(ROOT / "tools" / "truck_special_sheet.py"), "--out", str(OUT / "img"), "--width", "900", "--samples", "20", "--jobs", str(o.jobs), *todo])
     from vehicle_sheet import SCRIPT, STYLE
     e = html.escape
     pic = lambda t, c: f'<figure><a href="img/{name_of(t)}"><img src="img/{name_of(t)}" width="900" height="504" loading="lazy" alt="{e(c)}"></a><figcaption>{e(c)}</figcaption></figure>'  # noqa: E731

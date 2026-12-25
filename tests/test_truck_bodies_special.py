@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-import truck_body_sheet as sheet  # noqa: E402
+import truck_special_sheet as sheet  # noqa: E402
 from fresing_render.core.vehicles import kit, truck_frame as F  # noqa: E402
 from fresing_render.core.vehicles.bodies import cable_drums, car_transporter, recovery, road_works, winch, workshop  # noqa: E402
 from fresing_render.core.vehicles.modular import Values, values  # noqa: E402
@@ -138,3 +138,27 @@ def test_what_belongs_together_is_asked_for():
     sp, _ = sheet.spec("workshop")
     assert "gritter" in V.why_not(sp, "front", "plough")
     assert "silo" in V.why_not(sp, "left", "blower")
+
+
+def test_random_never_picks_them():
+    """Until their looks are made again (task 0894) they are there for who asks for them, and never drawn by Random."""
+    from fresing_render.core import vehicles as V
+    assert {i: F.module("body", i).weight for i in BODIES} == dict.fromkeys(BODIES, 0)
+    got = [V.random_spec(n, {"design": "truck_site"}) for n in range(300)]
+    assert not {s["body"] for s in got} & set(BODIES) and len({s["body"] for s in got}) >= 3
+    assert V.random_spec(1, {"design": "truck_site", "body": "mixer"})["body"] == "mixer"            # asked for by name
+
+
+def test_what_hangs_down_behind_keeps_the_wheels_away():
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles.truck_space import ROUND
+    m = F.module("body", "refuse")
+    sp, _ = sheet.spec("refuse")
+    la = F.FRAME.layout(sp)
+    assert la.ov >= m.hangs + la.tyre[0] + ROUND - 1e-3 and all(b >= la.end + m.hangs - 1e-6 for _a, b in la.free)
+    for ch in ({"overhang": 1.0}, {"wheelbase": 6.0}, {"body_length": 6.6}, {"wheelbase": 6.0, "overhang": 1.0}):           # whatever is changed: more room, another body, or a refusal
+        try:
+            la = F.FRAME.layout(V.change(sp, **ch))
+        except ValueError:
+            continue
+        assert la.body.id != "refuse" or la.ov >= m.hangs + la.tyre[0] + ROUND - 1e-3, ch

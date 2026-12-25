@@ -308,8 +308,8 @@ class Shop(Bench):
                 continue
             turned = "x" if hinge == "top" else "z"
             piv = ((a + e) / 2, y - .010, hi) if hinge == "top" else (a, y - .010, (lo + hi) / 2)
-            far = 100.0 if hinge == "top" else -110.0
-            with self.move(nm, piv, turned, far, (90.0 if hinge == "top" else -105.0) if open_ else 0.0):
+            far = 100.0 if hinge == "top" else -90.0                       # not into the cab in front
+            with self.move(nm, piv, turned, far, (90.0 if hinge == "top" else -88.0) if open_ else 0.0):
                 self.leaf(name + " DOOR", mat, a, e, lo, hi, y - .003, handle="low" if hinge == "top" else "mid")
             if self.near:
                 for t in (a + .12, e - .12):

@@ -161,7 +161,7 @@ def plough(v):
 
 PL = (Option("left", "Throws to the left", 1), Option("right", "Throws to the right", 6), Option("straight", "Straight", 2))
 MODULES = (
-    Body("gritter", "Gritter", make, weight=0, length=(3.4, 5.6, .05, 4.4), high=lambda v: SUB + .10 + 1.55 + .26, width=lambda v: 2.45, usual={"rear": ("lamps",), "front": ("plough",)}, gives=("open", "winter"), least=lambda v: 5.0,
+    Body("gritter", "Gritter", make, weight=0, length=(3.4, 5.6, .05, 4.4), high=lambda v: SUB + .10 + 1.55 + .26, width=lambda v: 2.45, usual={"rear": ("lamps",), "front": ("plough",)}, gives=("closed", "winter"), least=lambda v: 5.0,
          fields=(Field("carries", "Salt", (Option("salt", "Full", 6), Option("empty", "Empty", 3))), Field("top", "On top", (Option("grid", "Grid", 6), Option("cover", "Cover", 4))),
                  Field("brine", "Brine tanks", (Option("yes", "Yes", 7), Option("no", "No", 3))), Field("style", "Tank colour", (Option("bright", "Yellow", 5), Option("grey", "Grey", 4)))),
          mass=lambda v: 1.0 + .32 * v.bed, asks=("bed",)),

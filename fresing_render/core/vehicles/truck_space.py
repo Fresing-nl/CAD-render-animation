@@ -186,6 +186,8 @@ class Layout:
         last = A.rear[-1][0]
         lo, hi = A.wheelbase
         least, share, most = A.overhang
+        if self.body.hangs and not self.tractor:                      # the last wheel stands clear of what hangs down at the body's rear end
+            least = max(least, round(self.body.hangs + tail + self.tyre[0] + ROUND, 3))
         wb, ov, L = self.num("wheelbase"), self.num("overhang"), self.num("body_length")
         if self.tractor:
             if not A.tractor:
@@ -271,13 +273,13 @@ class Layout:
         """The free pieces of the frame's side: [(from, to)] front to back."""
         r = self.tyre[0] + ROUND
         cuts = sorted(((x + r, x - r) for x, *_ in self.xs), reverse=True)
-        out, at = [], self.seam.side
+        out, at, rear = [], self.seam.side, self.end + max(TAIL, 0.0 if self.tractor else self.body.hangs)
         for a, b in cuts:
             if at - a > .15:
                 out.append((at, a))
             at = min(at, b)
-        if at - (self.end + TAIL) > .15:
-            out.append((at, self.end + TAIL))
+        if at - rear > .15:
+            out.append((at, rear))
         return out
 
     def sides(self) -> None:

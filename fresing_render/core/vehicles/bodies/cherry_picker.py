@@ -21,20 +21,20 @@ def make(v):
             b.box("TREAD BAR", "alu", (d - .004, d + .004), (s * .95 - .22, s * .95 + .22), (DECK, DECK + .003), 0)
     # ---- outriggers: H-shaped, their beams slide out, plates under the feet
     for k, d in enumerate((.085, L - .32)):
-        b.box("OUTRIGGER BOX", "body", (d - .08, d + .08), (-y + .02, y - .02), (-.20, .02), .012)
+        b.box("OUTRIGGER BOX", "body", (d - .08, d + .08), (-y + .02, y - .02), (.01, .15), .012)
         for s in (1, -1):
             o = 1.0 if work else 0.0
             with b.move(f"outrigger_{k + 1}" + (".L" if s > 0 else ".R"), (d, 0, 0), "slide", (0, s * 1.0, 0), o):
                 if work:
-                    b.box("OUTRIGGER BEAM", "steel", (d - .06, d + .06), (s * .2, s * (y - .03)) if s > 0 else (s * (y - .03), s * .2), (-.175, -.005), .008)
-                b.box("OUTRIGGER LEG", "body", (d - .075, d + .075), (y - .12, y + .012) if s > 0 else (-y - .012, -y + .12), (-.52, .06), .015)
+                    b.box("OUTRIGGER BEAM", "steel", (d - .06, d + .06), (s * .2, s * (y - .03)) if s > 0 else (s * (y - .03), s * .2), (.025, .135), .008)
+                b.box("OUTRIGGER LEG", "body", (d - .075, d + .075), (y - .12, y + .012) if s > 0 else (-y - .012, -y + .12), (.01, .62), .015)
                 g = -v.frame_z + .05
-                z = g if work else -.62
-                b.box("OUTRIGGER STEM", "chrome", (d - .04, d + .04), (s * (y - .054) - .04, s * (y - .054) + .04), (z, -.50), .012, 2)
+                z = g if work else .02
+                b.box("OUTRIGGER STEM", "chrome", (d - .04, d + .04), (s * (y - .054) - .04, s * (y - .054) + .04), (z, .10), .012, 2)
                 b.lathe("OUTRIGGER FOOT", "steel", [(0, 0), (.085, 0), (.09, .02), (.06, .05), (.05, .09), (0, .09)], (d, s * (y - .054), z - .04), "z", 22)
                 if work:
                     b.box("FOOT PLATE", "black", (d - .24, d + .24), (s * (y - .054) - .24, s * (y - .054) + .24), (g - .05, g - .035), .006)
-                b.stripes("side", (d - .072, d + .072), (-.50, -.16), s * (y + .012), step=.09, lean=s, out=s)
+                b.stripes("side", (d - .072, d + .072), (.05, .58), s * (y + .012), step=.09, lean=s, out=s)
     # ---- the turret: slewing ring, two cheeks, the machinery in them, the operator's panel
     p = np.array([.95, 0, DECK])
     sl = 38.0 if work else 0.0
@@ -142,6 +142,6 @@ def basket(b, d, y, z, n, low=False):
     _ = (n, n0)
 
 
-MODULE = Body("cherry_picker", "Cherry picker", make, weight=0, length=(4.4, 6.6, .05, 5.4), high=lambda v: DECK + 1.40, width=lambda v: 2.48, usual={"rear": ("lamps", "underrun"), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "lifts_people"), least=lambda v: 2.0,
+MODULE = Body("cherry_picker", "Cherry picker", make, weight=0, length=(4.4, 6.6, .05, 5.4), high=lambda v: DECK + 1.40, width=lambda v: 2.48, usual={"rear": ("lamps", "underrun"), "left": ("side_locker",), "right": ("side_locker",)}, gives=("closed", "lifts_people"), least=lambda v: 2.0,
               fields=(Field("pose", "Stands", (Option("road", "On the road", 9), Option("work", "Up, on its feet", 0))),),
               mass=lambda v: 3.0 + .55 * v.bed, asks=("bed", "frame_z"))

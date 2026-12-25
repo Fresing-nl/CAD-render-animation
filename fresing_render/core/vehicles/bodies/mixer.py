@@ -218,6 +218,6 @@ def high(v):
     return max(zm + .68 + .15, SUB + .16 + D / 2 * 1.86 + .45 * math.sin(math.radians(lean(L))) / math.sin(math.radians(11.0)))
 
 
-MODULE = Body("mixer", "Concrete mixer", make, weight=0, length=(5.2, 6.95, .05, 5.9), high=high, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("mixer",), least=lambda v: 12.0,
+MODULE = Body("mixer", "Concrete mixer", make, weight=0, length=(5.2, 6.95, .05, 5.9), high=high, width=lambda v: 2.50, usual={"rear": ("lamps",)}, gives=("closed", "mixer"), least=lambda v: 12.0,
               fields=(Field("style", "Looks", (Option("modern", "Water tank on top", 6), Option("side", "Water tank at the side", 4))), Field("pose", "Chute", (Option("road", "Folded to the side", 9), Option("work", "At work", 0)))),
               mass=lambda v: 1.5 + .43 * v.bed, asks=("bed",))

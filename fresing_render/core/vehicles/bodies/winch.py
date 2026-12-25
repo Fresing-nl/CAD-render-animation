@@ -101,9 +101,9 @@ def make(v):
         if work:
             b.pipe("ROPE", "galv", [(dr + .06 + .165, .42, zr + .19), (L + 2.6, .42, -v.frame_z + .02)], .009, 6)
     with b.move("anchor", (L - .16, 0, .02), "y", -70.0, -62.0 if not work else 0.0):
-        b.sheet("ANCHOR PLATE", "body", rounded([(-.56, -v.frame_z + .10), (.56, -v.frame_z + .10), (.50, -.10), (-.50, -.10)], .05, n), "front", L - .14, L - .115, .003)
-        for q in (-.42, -.14, .14, .42):
-            b.sheet("ANCHOR TOOTH", "steel", [(L - .15, -v.frame_z + .30), (L - .10, -v.frame_z + .30), (L - .105, -v.frame_z - (.10 if work else -.02)), (L - .125, -v.frame_z - (.10 if work else -.02))], "side", q - .07, q + .07)
+        b.sheet("ANCHOR PLATE", "body", rounded([(-.44, -v.frame_z + .10), (.44, -v.frame_z + .10), (.40, -.10), (-.40, -.10)], .05, n), "front", L - .14, L - .115, .003)
+        for q in (-.36, -.12, .12, .36):
+            b.sheet("ANCHOR TOOTH", "steel", [(L - .15, -v.frame_z + .30), (L - .10, -v.frame_z + .30), (L - .105, -v.frame_z - (.10 if work else -.02)), (L - .125, -v.frame_z - (.10 if work else -.02))], "side", q - .06, q + .06)
         for s in (1, -1):
             b.beam("ANCHOR ARM", "body", (L - .16, s * .34, .02), (L - .16, s * .34, -v.frame_z + .45), .09, .12, .01)
     for s in (1, -1):

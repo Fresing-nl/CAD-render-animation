@@ -140,5 +140,5 @@ def high(v):
 
 
 FLOORS = {"car_transporter": floors}
-MODULE = Body("car_transporter", "Car transporter", make, weight=0, length=(6.6, 9.4, .05, 8.4), high=high, width=lambda v: 2.55, usual={"rear": ("lamps",), "left": ("side_locker",)}, gives=("open", "cars"), least=lambda v: 4.0,
+MODULE = Body("car_transporter", "Car transporter", make, weight=0, length=(6.6, 9.4, .05, 8.4), high=high, width=lambda v: 2.55, usual={"rear": ("lamps",), "left": ("side_locker",)}, gives=("closed", "cars"), least=lambda v: 4.0,
               fields=(Field("carries", "Cars, under covers", (Option("full", "Both decks", 6), Option("upper", "Upper deck only", 2), Option("none", "None", 3))), Field("pose", "Decks", (Option("road", "On the road", 9), Option("loading", "Down, ramps out", 0)))), mass=lambda v: 1.6 + .36 * v.bed, asks=("bed", "cab_roof", "frame_z"))

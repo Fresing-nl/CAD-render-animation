@@ -131,7 +131,7 @@ def high(v):
     return SUB + .02 + H + .17
 
 
-MODULE = Body("refuse", "Refuse collector", make, weight=0, length=(6.6, 7.8, .05, 7.0), high=high, gives=("closed", "refuse"), usual={"rear": ("lamps",)}, least=lambda v: 5.0,
+MODULE = Body("refuse", "Refuse collector", make, weight=0, hangs=1.45, length=(6.6, 7.8, .05, 7.0), high=high, gives=("closed", "refuse"), usual={"rear": ("lamps",)}, least=lambda v: 5.0,
               fields=(Field("style", "Shape", (Option("round", "Round sides", 6), Option("square", "Square with ribs", 4))),
                       Field("pose", "Stands", (Option("road", "On the road", 9), Option("lift", "Lifting bins", 0), Option("tipped", "Tailgate up", 0))),
                       Field("step", "Steps for the crew", (Option("yes", "Yes", 5), Option("no", "No", 5))), Field("doors", "Service door", (Option("shut", "Shut", 9), Option("open", "Open", 0)))),

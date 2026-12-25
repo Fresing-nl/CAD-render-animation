@@ -75,13 +75,13 @@ def make(v):
     g = -.985                                                             # the road
     lift = 0.0 if v.pose == "sweeping" else .20
     dw = 1.22
-    b.pipe("WIDE BRUSH", "dark", [(dw + .10, -.50, g + .20 + lift), (dw - .05, .50, g + .20 + lift)], .20, 24)
-    b.pipe("WIDE BRUSH SHAFT", "steel", [(dw + .11, -.54, g + .20 + lift), (dw - .06, .54, g + .20 + lift)], .035, 12)
+    b.pipe("WIDE BRUSH", "dark", [(dw + .10, -.40, g + .20 + lift), (dw - .05, .40, g + .20 + lift)], .20, 24)
+    b.pipe("WIDE BRUSH SHAFT", "steel", [(dw + .11, -.43, g + .20 + lift), (dw - .06, .43, g + .20 + lift)], .035, 12)
     if b.near:
         for k in range(16 if b.close else 8):                             # its bristles in rows
             e = 2 * math.pi * k / (16 if b.close else 8)
             o = (.205 * math.cos(e), .205 * math.sin(e))
-            b.pipe("BRUSH ROW", "yellow_hose" if k % 2 else "black", [(dw + .10 + o[0], -.49, g + .20 + lift + o[1]), (dw - .05 + o[0], .49, g + .20 + lift + o[1])], .016, 5)
+            b.pipe("BRUSH ROW", "yellow_hose" if k % 2 else "black", [(dw + .10 + o[0], -.39, g + .20 + lift + o[1]), (dw - .05 + o[0], .39, g + .20 + lift + o[1])], .016, 5)
     # ---- the rear: beam, lamps up high, arrow lamps, boards
     b.box("REAR BEAM", "body", (L - .26, L - .16), (-1.2, 1.2), (-.06, SUB + .06), .012)
     b.tape_rear(L - .159, .3, 1.15, .02)
