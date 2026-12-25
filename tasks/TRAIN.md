@@ -26,6 +26,10 @@ task 0898a · claude/awesome-carson-k4htxs · fcd2bba4654a92006a294d64b904a004ba
 task 0895a · claude/friendly-turing-btk9kg · cfd55b7368f800dc5fad0b7777240e2a9153c005 · run 51841386764 · no version · queued 25 Dec 21:36
 task 0844a · claude/upbeat-einstein-39vytd · 9fd57d6b6c9192b6b85013d4c3363f85194f7a67 · run 51799624753 · queued 25 Dec 21:59
 
+## On the train
+
+next train: at most 3 tasks (a red train named no task)
+
 ## Left the train
 
 - 25 Dec 02:22 train no version (tasks 0876a, 0859e, 0859d) red in run 51696055044 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
