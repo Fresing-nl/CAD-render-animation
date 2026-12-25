@@ -29,6 +29,7 @@ A road, quay, yard or building site fills with European vehicles that look real 
 5. Wheels, axles, steering, doors, tail lift, crane, tipping body and landing legs are parts of their own with their hinge where it really is, so they can be posed now and driven later.
 6. **Pictures for the owner's OK before queueing:** each set-up by day at 5 m, one line-up, one at dusk with the lamps on.
 7. One green `[full run]`, `changes/<part>.md`, report, queued.
+8. **Depth** (owner, 25 Dec): built from pieces in front of and behind each other, by the rule in `tasks/0885-simple-and-detailed-vehicles.md`. Vans, forklifts, cars and machines get it in round 2, one design first for his OK, then the rest.
 
 ---
 
