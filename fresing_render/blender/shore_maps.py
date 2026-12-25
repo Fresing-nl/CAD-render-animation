@@ -82,6 +82,7 @@ class Job:
         self.t.h = t.h.copy()                       # (the user goes on brushing)
         self.done, self.result, self.error, self._stop = 0.0, None, "", False
         self.ended, self.at = False, time.monotonic()
+        self.working = False                        # the waves are really other ones (a hill inland changes nothing)
         self.thread = None
 
     def start(self) -> "Job":
@@ -104,8 +105,9 @@ class Job:
         if not name or self._stop:
             return None
         path = os.path.join(self.folder, f"{name}.npz")
-        m = Q.Maps.load(path)
+        m = self.old if self.old is not None and self.old.key == name else Q.Maps.load(path)
         if m is None:
+            self.working = True
             job = Q.steps(self.t, self.level, self.spec, shore=self.sh, old=self.old)
             while True:
                 if self._stop:
@@ -119,7 +121,7 @@ class Job:
                 return None
             os.makedirs(self.folder, exist_ok=True)
             m.save(path)
-        else:
+        elif os.path.isfile(path):
             os.utime(path)
         got = shore.write(m, self.t, self.level, self.folder)
         tidy(self.folder, name)
@@ -194,6 +196,8 @@ def _off(scene) -> None:
     mod = ob.modifiers.get(shore.MOD) if ob is not None else None
     if mod is not None and (mod.show_viewport or mod.show_render):
         mod.show_viewport = mod.show_render = False
+    from . import shore_sand
+    shore_sand.off(scene)
 
 
 def _make_frame(scene) -> bool:
@@ -327,10 +331,12 @@ def _put(scene, sig) -> bool:
         return False
     ob = shore.sea_of(scene)
     if not new and ob.get(shore.STAMP) == shore.INFO[scene.name]["stamp"] and ob.modifiers[shore.MOD].show_render:
+        from . import shore_sand
         info = shore.INFO[scene.name]                        # (the same maps by another way: an undo, a hill inland)
         if info["new"]:                                      # (the cache folder had lost their pictures)
             for layer, path in info["files"].items():
                 shore._picture(layer, path).reload()
+        shore_sand.write(scene)
         return False
     ok = apply(scene)
     if not ok:
@@ -383,7 +389,7 @@ def sync_for_render(scene) -> None:
 def words(scene) -> str:
     """What the sea on show is not yet ("" = it is right)."""
     job = _JOBS.get(scene.name)
-    if job is not None:
+    if job is not None and job.working:
         old = shore.INFO.get(scene.name) is not None
         return (f"Waves on the shore are being worked out – {int(100 * job.done)} %"
                 + (". Until then you see the old ones" if old else ""))
@@ -400,9 +406,9 @@ def _redraw() -> None:
 
 def _draw() -> None:
     scene = bpy.context.scene
-    if scene is None or scene.name not in _JOBS:
+    text = words(scene) if scene is not None and scene.name in _JOBS else ""
+    if not text:
         return
-    text = words(scene)
     import blf
     import gpu
     from gpu_extras.batch import batch_for_shader
@@ -451,14 +457,29 @@ def stroke_end(scene) -> None:
 
 
 def _forget() -> None:
+    from . import shore_sand
     for name in list(_JOBS):
         _drop(name)
+    shore_sand.forget()
     for d in (_ASKED, _SIGS, _FAULT, _UNDONE, shore.INFO, shore.SEA):
         d.clear()
 
 
 @persistent
+def _load_pre(*_args) -> None:
+    from . import shore_sand
+    shore_sand.OPENING[0] = True
+
+
+@persistent
+def _load_fail(*_args) -> None:
+    from . import shore_sand
+    shore_sand.OPENING[0] = False
+
+
+@persistent
 def _load_post(*_args) -> None:
+    _load_fail()
     _forget()
     for scene in bpy.data.scenes:
         if hasattr(scene, "fresing") and shore.sea_of(scene) is not None:
@@ -467,6 +488,8 @@ def _load_post(*_args) -> None:
 
 @persistent
 def _undo_post(*_args) -> None:
+    from . import shore_sand
+    shore_sand.forget()
     for scene in bpy.data.scenes:
         if scene.name in _SIGS and hasattr(scene, "fresing"):
             if _SIGS[scene.name] and not shore.framed(scene):
@@ -478,7 +501,7 @@ def _undo_post(*_args) -> None:
 def _hooks():
     from . import maker_terrain, ops_maker_terrain
     h = bpy.app.handlers
-    return ((h.load_post, _load_post), (h.undo_post, _undo_post), (h.redo_post, _undo_post),
+    return ((h.load_pre, _load_pre), (h.load_post_fail, _load_fail), (h.load_post, _load_post), (h.undo_post, _undo_post), (h.redo_post, _undo_post),
             (maker_terrain.AFTER_UPDATE, on_tiles), (ops_maker_terrain.STROKE_END, stroke_end))
 
 

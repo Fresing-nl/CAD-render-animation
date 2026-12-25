@@ -811,3 +811,5 @@ def put_on(scene, sea_ob, col, root, sea: dict) -> None:
         sea_ob[STAMP] = info["stamp"]
     if not mod.show_viewport or not mod.show_render:
         mod.show_viewport = mod.show_render = True
+    from . import shore_sand
+    shore_sand.write(scene)                                       # task 0842c: the beach follows

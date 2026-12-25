@@ -26,7 +26,7 @@ import numpy as np
 
 from . import shore as Q
 
-VERSION = 1              # raise it when the pictures hold something else (part of their file name)
+VERSION = 2              # raise it when the pictures hold something else (part of their file name)
 GAMMA = 0.78             # a wave's height is never more than this x the water's depth
 LEAN = 0.75              # m the top of a breaking wave is pushed forward per metre of its height
 FRONT = 1.5              # a breaking wave's front is this x its height long
@@ -34,6 +34,8 @@ FRONT_SHARE = (0.35, 1.5)  # … and between these many radians of the wave
 TROUGH = 0.42            # a breaking wave's trough: this share of its amplitude under the middle
 STAYS = 3.6              # s: the foam behind a breaker thins out over this time
 SHEET = 0.22             # m: the water that runs up the beach is about this thick at most
+EDGE = 0.25              # m of water: from here the swash's phase is carried up the beach …
+EVEN = 8.0               # … evened out over this many metres along the shore
 ROUGH = 0.16             # the roller's lumps, x the wave's height
 EXTRA = ("water", "way", "edge")      # the tiles after the groups'
 
@@ -106,6 +108,30 @@ def _wave_number(omega: float, h):
     return k
 
 
+def _beat(m: Q.Maps, depth) -> tuple:
+    """(cos, sin) of the swash's phase on the map. The maps carry the phase of the last wet point straight up the beach: on a
+    grid those points lie in steps along the waterline, some a few cm deeper than others, and the slower a wave the more its
+    phase differs – the edge of the water had teeth (task 0842c). Here it is the phase where the water is ``EDGE`` deep, worked
+    out between the grid's points, evened out along the shore and carried up from there."""
+    ph = m.peak_phase
+    slope = np.maximum(np.hypot(*np.gradient(depth, m.step)), 1e-3)
+    near = (depth > EDGE) & (depth < EDGE + 1.6 * m.step * slope) & m.near
+    if not near.any():
+        return np.cos(ph), np.sin(ph)
+    k = _wave_number(m.peak_omega, np.maximum(0.5 * (depth + EDGE), EDGE))
+    on = ph + np.where(near, k * (depth - EDGE) / slope, 0.0)
+    b = max(1, int(round(EVEN / m.step)))
+    c, s = Q._box(np.cos(on) * near, b), Q._box(np.sin(on) * near, b)
+    n = np.hypot(c, s)
+    ok = near & (n > 1e-6)
+    v, have = Q._grow(np.stack([c, s]) / np.maximum(n, 1e-9) * ok, ok, int(math.ceil((Q.BEACH_REACH + 20.0) / m.step)))
+    c, s = (Q._box(a, max(1, b // 2)) for a in v)
+    n = np.hypot(c, s)
+    ok = have & (n > 1e-6) & (depth < 2.0)
+    n = np.maximum(n, 1e-9)
+    return np.where(ok, c / n, np.cos(ph)), np.where(ok, s / n, np.sin(ph))
+
+
 def pack(m: Q.Maps) -> Atlas:
     r = m.rows
     long = []
@@ -141,12 +167,18 @@ def pack(m: Q.Maps) -> Atlas:
         e += a2 * (np.minimum(m.K[g], 1.0) if g >= 0 else 1.0)
         tot += a2
     ks = (e / tot if tot else np.ones_like(e)) * np.sqrt(np.clip(m.sat, 0.0, 1.0))
-    ph = m.peak_phase
+    beat = _beat(m, depth)
     soft = np.clip(2.0 * Q._box(m.near.astype(float), 2 * b) - 1.0, 0.0, 1.0)      # (the run-up's maps end at 60 m)
     tiles = [np.stack([m.dphi[g], m.K[g], m.tau[g], m.turn[g]], -1) for g in range(len(m.groups))]
     tiles += [np.stack([m.fade, m.sat, m.white, depth], -1), np.stack([gx, gy, k, ks], -1),
-              np.stack([m.setup * soft, 0.5 * m.swash * soft, np.cos(ph), np.sin(ph)], -1)]
+              np.stack([m.setup * soft, 0.5 * m.swash * soft, *beat], -1)]
     return Atlas(m.x0, m.y0, m.step, np.stack(tiles).astype(np.float32), long, short, m.peak_omega)
+
+
+def gusts(F, x, y, t):
+    """(how strong, how far ahead) the swash is here and now: no two waves run up the beach alike. The wet sand
+    (``core/wet_sand.py``) asks the same, so its edge is the water's."""
+    return (F.noise(x, y, t * 0.09, 0.0, 0.045, 1.0) * 0.35 + 1.0, F.noise(x, y, t * 0.12, 7.0, 0.11, 2.0) * 0.30)
 
 
 def drawn(F, atlas: Atlas, x, y, t, bed) -> dict:
@@ -164,8 +196,7 @@ def drawn(F, atlas: Atlas, x, y, t, bed) -> dict:
     sinp, cosp = E / A0, C / A0
 
     # the edge of the water goes up and down the beach
-    gust = F.noise(x, y, t * 0.09, 0.0, 0.045, 1.0) * 0.35 + 1.0
-    tongue = F.noise(x, y, t * 0.12, 7.0, 0.11, 2.0) * 0.30
+    gust, tongue = gusts(F, x, y, t)
     beat = sph * F.cos(atlas.omega * t) - cph * F.sin(atlas.omega * t)
     level = setup + swash * (beat * gust + tongue)
     on = F.smooth(bed, -0.9, 0.05)                     # 0 in the surf … 1 on the beach
@@ -203,7 +234,7 @@ def drawn(F, atlas: Atlas, x, y, t, bed) -> dict:
     # 3. white water
     age = s / atlas.omega
     dense = F.most(front, 1.0 - F.smooth(age, 0.25, 1.1))
-    roller = brk * dense
+    roller = brk * dense * (1.0 - on * 0.9)            # (up the beach only the water's rim is white)
     behind = F.exp(-1.0 * age / STAYS)
     trail = F.most(F.most(brk * 0.92, F.smooth(white, 0.55, 1.0) * F.smooth(h, 0.05, 0.6) * 0.75) * behind, white * 0.22)
     ahead = (F.mod(s + math.pi, 2.0 * math.pi) - math.pi) * -1.0 / k
