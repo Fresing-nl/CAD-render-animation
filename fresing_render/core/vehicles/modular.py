@@ -214,7 +214,7 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
     out.boxes = [(size, on(p, a)) for size, a in m.boxes]
-    out.doors = {k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
+    out.doors = {k: replace(d, pivot=on(p, d.pivot), on=d.on or (p.node if p.node not in ("body", k) else "")) for k, d in m.doors.items()}
     out.steer = (on(p, m.steer[0]), on(p, m.steer[1], False)) if m.steer else ()
     return out
 

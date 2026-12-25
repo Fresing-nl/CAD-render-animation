@@ -109,6 +109,14 @@ class Chassis(Module):
     flat: float = 0.0                   # its top, when it is not a number to choose
     out: float = 0.0                    # the lamp bar stands this far behind its rear edge
     top: Callable = lambda q: 0.0       # its highest point above the road where that is not a deck
+    beams: float = 0.0                  # a frame that carries a boat by its keel: the top of the beams beside it (boat_fit.py)
+    neck_top: Callable = lambda q: 1.40 # … what a boat's bow may stand out over
+    behind: float = 0.0                 # … and how far its stern may stand out behind the frame
+    rests: Optional[Callable] = None    # rests(q, usual) -> the height of the bed when nobody says it, for the load that is on it
+    states: tuple = ()                  # choices it brings under their own name ("raise"), and what they move: as ``Body``
+    away: dict = field(default_factory=dict)
+    rides: str = ""                     # the part of it that body and load go along with
+    sinks: Callable = lambda q: 0.0     # … and how far down it stands now
     role = "frame"
 
 
@@ -184,7 +192,8 @@ class Body(Module):
 class Load(Module):
     """What it carries. x = 0 the load's front, y = 0 its middle, z = 0 what it stands on."""
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
-    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | seat (between ``Lay.seat``: a well, bunks)
+    hull: Optional[Callable] = None     # a boat: hull(own choices) -> its key (id, length, beam) in ``boat_fit.SHAPES``; the pads and blocks fit themselves to it
+    on: str = "bed"                     # keel (a boat, on a frame that carries keels) | bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | seat (between ``Lay.seat``: a well, bunks)
     places: tuple = ()                  # (nothing said: in the middle)
     states: tuple = ()                  # choices it brings under their own name ("doors")
     away: dict = field(default_factory=dict)        # as ``Body.away``
@@ -220,6 +229,7 @@ FACTS = {
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
     "special": "a wide or long load", "load_box": "the load: its front and rear behind the king pin, its width, its height; () = none", "body_high": "a load: how high the body's boards or stakes are (0: none)",
+    "boat": "the boat: its key in boat_fit.SHAPES, its bow behind the king pin, its keel above the road; () = none", "beams": "the top of the beams beside a boat's keel",
     "pulled": "from where to where its frame is pulled apart, behind the bed's front; () = nowhere", "bays": "a load: in how many piles it lies"}
 
 
@@ -392,7 +402,7 @@ def fields(sp: dict) -> tuple:
 def pose(sp: dict) -> dict:
     """Legs up, body tipped, ramps down = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
     out = {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
-    for m in (picked(sp, "body"), picked(sp, "load")):
+    for m in (picked(sp, "body"), picked(sp, "load"), picked(sp, "frame")):
         for (n, there), parts in (m.away.items() if m else ()):
             if sp.get(n) == there:
                 out.update(parts)
@@ -404,7 +414,7 @@ _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
 
 def rest(sp: dict) -> dict:
     """The choices the shape is made with in parts: everything stands at rest, ``pose`` says how far each part goes."""
-    still = {f.id: f.options[0].id for m in (picked(sp, "body"), picked(sp, "load")) if m for f in m.states if (f.id, sp.get(f.id)) in m.away}
+    still = {f.id: f.options[0].id for m in (picked(sp, "body"), picked(sp, "load"), picked(sp, "frame")) if m for f in m.states if (f.id, sp.get(f.id)) in m.away}
     return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}, **still}
 
 

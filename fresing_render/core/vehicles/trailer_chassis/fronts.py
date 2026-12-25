@@ -95,7 +95,7 @@ def platform(v):
 
 MODULES = (
     Front("straight", "Straight, over the truck", None, weight=9, clear=lambda q: 3.4),
-    Front("level", "Straight, behind a drawbar", None, weight=2, couples=("drawbar", "bar", "ball"), stands=()),
+    Front("level", "Straight, behind a drawbar", None, weight=2, couples=("drawbar", "bar", "ball", "yard_bar"), stands=()),
     Front("step", "A neck with a deck of its own", step, weight=2, asks=("ahead", "neck", "neck_z", "floor", "pin", "wide", "paint", "slope"), length=(2.30, 4.50, .01, 2.62), deck=(1.25, 1.60, 1.36),
           clear=lambda q: q.neck - .10, legs_to=.33, close=False),
     Front("goose", "Goose neck", goose, weight=1, asks=("ahead", "neck", "pin", "paint"), length=(2.50, 3.60, .01, 2.60), clear=lambda q: q.neck - .60, stands=("ram",), legs_to=.92, high=lambda q: q.pin + .59, gives=("goose",), close=False),
