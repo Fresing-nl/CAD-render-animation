@@ -351,8 +351,8 @@ class Frame:
         return out
 
     def version(self, sp):
-        """1, or which modules are newer than their first shape: "box.2 long_round.3"."""
-        got = sorted({f"{p.module.id}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
+        """1, or which modules are newer than their first shape: "body/box.2 cab/long_round.3"."""
+        got = sorted({f"{p.module.role}/{p.module.id}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
         return " ".join(got) or 1
 
     def why_not(self, sp, name, option) -> str:
