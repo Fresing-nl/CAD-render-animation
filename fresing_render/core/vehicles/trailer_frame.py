@@ -107,6 +107,7 @@ class Chassis(Module):
     flat: float = 0.0                   # its top, when it is not a number to choose
     out: float = 0.0                    # the lamp bar stands this far behind its rear edge
     top: Callable = lambda q: 0.0       # its highest point above the road where that is not a deck
+    trough: Callable = lambda q: ()     # a well in its bed for steel coils: (from, to) behind the bed's front edge, how deep
     role = "frame"
 
 
@@ -169,6 +170,10 @@ class Body(Module):
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), "width": 2.60 …}: on every trailer with this body
     special: Callable = lambda v: False             # it stands at work, not on the road (tipped)
     states: tuple = ()                  # choices it brings under their own name ("tip")
+    poses: dict = field(default_factory=dict)       # {state: {option: {node: 0 … 1}}}: how far its parts go then (the first option: all at rest)
+    only: dict = field(default_factory=dict)        # {state or own choice: (own choice, (its values))}: shown only then ({"drop": ("boards", ("yes",))})
+    side: Callable = lambda v: 0.0      # how far it stands out beside the bed at work, on the side where it is most
+    says: Callable = lambda v: ()       # what does not go together in it: ((sentence, choice, …), …)
     role = "body"
 
 
@@ -207,7 +212,7 @@ FACTS = {
     "head_z": "the front: height of the hose heads", "lamp_z": "… of the lamps", "lamp_y": "… their middle", "bar": "… is there a beam for them", "arm": "where a marker's arm begins (0: none)",
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
-    "special": "a wide or long load"}
+    "special": "a wide or long load", "trough": "a well in the bed for steel coils: (from, to) behind the bed's front edge, how deep; () = none", "doors": "the body's rear doors: \"closed\" or \"open\""}
 
 
 class TrailerShelf(Shelf):
@@ -368,7 +373,7 @@ def fields(sp: dict) -> tuple:
     out += [one("stand", "What it stands on alone", _options("stand"), g4), num("legs_at", "Legs behind the king pin", 1.1, 4.0, .01, g4)]
     out += [_several("left", "On the left", "side"), _several("right", "On the right", "side"), _several("under", "Under the bed", "under"), _several("front_things", "At the front of the bed", "front"),
             _several("neck_things", "On the neck", "neck"), _several("rear", "At the rear", "rear"), _several("edge", "Along the bed", "edge")]
-    out += [one("body", "Body", _options("body"), g5), *_own("body", B.id, g5, d)]
+    out += [one("body", "Body", _options("body"), g5), *(f for f in _own("body", B.id, g5, d) if _shown(sp, B, f))]
     out += [one("load", "Load", _options("load"), g6), *_own("load", L.id, g6, d), Number("weight", "Weight of the load", 0.0, 800.0, .5, "t", False, g6)]
     out.append(one("lamps", "Lamps at the rear", _options("lamps"), g7))
     out.append(one("legs", "Landing legs", (("down", "Down, parked alone", 1), ("up", "Up, behind a truck", 1)), g8))
@@ -376,9 +381,23 @@ def fields(sp: dict) -> tuple:
     return (*out, *(replace(f, group=g8) for f in states_of(sp) if f.id not in seen))
 
 
+def _shown(sp: dict, B: Body, f) -> bool:
+    """Is this choice of the body there? ``Body.only``: one that would change nothing is not."""
+    name = f.id[5:] if f.id.startswith("body_") else f.id
+    if name not in B.only:
+        return True
+    i, values = B.only[name]
+    g = next(q for q in _own("body", B.id, GROUPS[4], sp.get("design", "")) if q.id == f"body_{i}")
+    v = sp.get(g.id)
+    return (v if v is not None and g.takes(v) else g.options[0].id) in values
+
+
 def pose(sp: dict) -> dict:
-    """Legs up, body tipped, ramps down = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
-    return {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
+    """Legs up, body tipped, ramps down, doors open = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
+    out = {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
+    for state, ways in picked(sp, "body").poses.items():
+        out.update(ways.get(sp.get(state), {}))
+    return out
 
 
 _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
@@ -386,7 +405,8 @@ _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
 
 def rest(sp: dict) -> dict:
     """The choices the shape is made with in parts: everything stands at rest, ``pose`` says how far each part goes."""
-    return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}}
+    B = picked(sp, "body")
+    return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}, **{f.id: f.options[0].id for f in B.states if f.id in B.poses and f.id in sp}}
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:

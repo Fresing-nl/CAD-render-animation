@@ -73,6 +73,20 @@ def tool_box(v):
     return s.ready()
 
 
+def lockers(v):
+    """A row of lockers in the colour of the body, a lid each."""
+    s, y, z0, z1 = Bench(v), v.wide / 2 - .030, .36 - v.hang, -.150
+    y0, n = max(.72, v.girder + .10), max(1, round(v.length / 1.15))
+    s.box("LOCKER", "body", (0, v.length), (y0, y), (z0, z1), .02, 1)
+    for k in range(n):
+        a, b = v.length * k / n, v.length * (k + 1) / n
+        s.box("LOCKER LID", "body", (a + .010, b - .010), (y - .004, y + .022), (z0 + .02, z1 - .015), .012, 1)
+        if s.near:
+            s.box("LOCKER CUP", "black", ((a + b) / 2 - .06, (a + b) / 2 + .06), (y + .018, y + .0235), (z1 - .11, z1 - .05), .004)
+            s.box("LOCKER GRIP", "stainless", ((a + b) / 2 - .045, (a + b) / 2 + .045), (y + .020, y + .028), (z1 - .087, z1 - .067), .003)
+    return s.ready()
+
+
 def fuel_tank(v):
     """The cooling machine's own fuel."""
     s = Bench(v)
@@ -234,7 +248,12 @@ def tail_lift(v):
         s.tube("TAIL LIFT ARM", "chassis", [(-.75, y, h), (-.20, y, h - .06), (.05, y, z0 - .02)], .045, 8)
         s.tube("TAIL LIFT RAM", "steel", [(-.80, y * .8, h + .12), (-.02, y * .8, h + .18)], .030, 8)
     s.tube("TAIL LIFT TUBE", "chassis", [(-.75, -.75, h + .02), (-.75, .75, h + .02)], .075, 12)
-    return s.ready([(.03, .09, w, z0, z0 + 1.72)])
+    return s.ready([(.03, .09, w, z0, z0 + 1.72)] if not _lowered(v) else [(.05, 1.77, w, z0, z0 + .06)], shares={"tail_lift": 1.0} if _lowered(v) else None)
+
+
+def _lowered(v) -> bool:
+    """Down before the rear doors open (``trailer_bodies/_closed.OPEN``)."""
+    return v._got.get("doors") == "open"
 
 
 def hook(v):
@@ -280,6 +299,8 @@ MODULES = (
     Thing("side_guard", "Side guard", side_guard, weight=5, asks=(*_SIDE, "long"), fields=(_BARS,), fills=True, tall=.28, close=False),
     Thing("skirt", "Smooth skirts", skirt, weight=2, asks=(*_SIDE, "long"), fills=True, over=True, tall=.40, needs=(("floor", "Skirts hang from the edge of a bed"),), close=False),
     Thing("tool_box", "Tool box", tool_box, weight=2, asks=_SIDE, fields=(Number("length", "Length", .5, 1.6, .05, "m"),), room=lambda v: v.length, grow="length", likes=.90, tall=.24, behind=True, close=False),
+    Thing("lockers", "Row of lockers", lockers, weight=.4, asks=_SIDE, fields=(Number("length", "Length", .6, 6.0, .05, "m"),), room=lambda v: v.length, grow="length", likes=3.40, tall=.30, needs=(("floor", "Lockers hang from the edge of a bed"),),
+          close=False),
     Thing("fuel_tank", "Fuel tank of the cooling machine", fuel_tank, weight=0, asks=_SIDE, fields=(Number("length", "Length", .8, 1.6, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.35, tall=.62,
           needs=(("cooler", "That tank is for a cooling machine"),), close=False),
     Thing("valves", "Valve cabinet", valves, weight=0, asks=("wide", "hang", "paint"), room=lambda v: 2.10, tall=.58, needs=(("liquid", "Valves are for a tank"),), close=False),
@@ -296,7 +317,7 @@ MODULES = (
     Thing("winch", "Winch", winch, weight=1, where="neck", room=lambda v: .47, high=lambda v: .33, close=False),
     Thing("ramps", "Ramps", ramps, weight=1, where="rear", asks=("wide", "hang", "ramps"), states=(Field("ramps", "Ramps", (Option("up", "Up", 1), Option("down", "Down", 0))),), room=lambda v: _flat(v) if v.ramps == "down" else .12,
           high=lambda v: .30 if v.ramps == "down" else _long(v), slots=("floor",), special=lambda v: v.ramps == "down", needs=_LOW, moving={"ramps": "Ramps"}, close=False),
-    Thing("tail_lift", "Tail lift, folded up", tail_lift, weight=1, where="rear", asks=("wide", "hang"), room=lambda v: .10, high=lambda v: 1.46, slots=("floor", "low"), moving={"tail_lift": "Tail lift"}, needs=(("level", "A tail lift needs a level bed"),), close=False),
+    Thing("tail_lift", "Tail lift, folded up", tail_lift, weight=1, where="rear", asks=("wide", "hang", "doors"), room=lambda v: 1.78 if _lowered(v) else .10, high=lambda v: 0.0 if _lowered(v) else 1.46, slots=("floor", "low"), moving={"tail_lift": "Tail lift"}, needs=(("level", "A tail lift needs a level bed"),), close=False),
     Thing("hook", "Coupling for a second trailer", hook, weight=0, where="rear", asks=("hang", "girder", "paint"), room=lambda v: .06, slots=("low", "hook"), couplings=lambda v: {"drawbar": (-.03, HOOK)}, gives=("second",),
           needs=(("floor", "The coupling is fixed under a bed"), ("-light", "Behind a car goes one trailer, not two")), close=False),
     Thing("stakes", "Stakes", stake, weight=2, where="edge", asks=("wide",), fields=(Number("high", "Height", .4, 2.4, .05, "m"),), step=2.15, high=lambda v: _STAKE(v) + .02, close=False),

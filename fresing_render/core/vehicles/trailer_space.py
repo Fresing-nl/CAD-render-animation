@@ -245,7 +245,7 @@ class Layout:
         # the bed stands over the wheels
         top = 2 * r - .012
         for d in self.at.decks:
-            if self.A.id != "beside" and any(d.d0 + .02 < b and a < d.d1 - .02 for a, b in self.wheels) and d.z < top + K.over - 1e-6 and not (d.name == "neck" and self.neck):
+            if self.A.id != "beside" and not ("sunk" in self.F.gives and d.name == "bed") and any(d.d0 + .02 < b and a < d.d1 - .02 for a, b in self.wheels) and d.z < top + K.over - 1e-6 and not (d.name == "neck" and self.neck):
                 self.clash(f"The bed stands {m2(d.z)} high; over tyres of {m2(top)} it needs {m2(top + K.over)}", "floor", "tyre", "frame", "axles")
         # the legs, then the first wheel
         ends = [self.legs_d + self.S.half + .05] if self.S.make and self.semi else []
@@ -540,8 +540,10 @@ class Layout:
             lo, hi, step, usual = B.height
             room = (SP.LEGAL["height"] - self.floor)
             self.body_h = self.auto("body_height", min(usual, room))
-            if self.num("body_height") is None and self.body_h > room + 1e-6:
+            if self.num("body_height") is None and self.body_h > room + 1e-6 and not B.special(self.body_v()):
                 self.body_h = self.said["body_height"] = round(max(lo, math.floor(room * 100 + 1e-6) / 100), 3)
+        for text, *names in B.says(self.body_v()):
+            self.clash(text, *names)
         self.load_at = None
         if L.make is None:
             return
@@ -791,6 +793,7 @@ class Layout:
             v = self.body_v()
             top, front = max(top, self.floor + self.B.high(v)), max(front, -self.body_d + self.B.out(v)) if self.semi else front
             rear = max(rear, self.rear + self.B.back(v))
+            wide = max(wide, self.width + 2 * self.B.side(v))
             if self.B.width and not self.widen:
                 wide = max(wide, self.B.width)
         if getattr(self, "load_at", None):
@@ -875,7 +878,7 @@ class Layout:
         got = {"floor": self.floor, "wide": self.width, "pin": self.pin, "ahead": self.ahead, "neck": self.neck, "neck_z": self.neck_z, "bed": self.bed, "pull": self.pull, "pitch": self.pitch,
                "front_lines": self.nf, "tyre_r": t.r, "tyre_w": t.w, "rim_r": t.rim, "rim": self.one("rim"), "twin": bool(t.twin), "paint": "body" if self.one("frame_paint") == "body" else "chassis",
                "twin_gap": t.twin if self.A.id != "swing" else .25, "slope": .55 if self.own("frame", self.F).get("slope") == "slope" else 0.0, "legs": self.one("legs"), "ledge": "floor" in self.F.gives, "gap": .06, "beside": self.A.id == "beside",
-               "edge": self.B.edge, "girder": self.F.girder, "closed": self.B.closed, "bar_long": round(max(0.0, -self.ahead), 4), "special": self.permit}
+               "edge": self.B.edge, "girder": self.F.girder, "closed": self.B.closed, "trough": self.F.trough(self), "bar_long": round(max(0.0, -self.ahead), 4), "special": self.permit}
         if hasattr(self, "at"):
             decks = self.at.decks
             got.update(bogie_z=next((q.z for q in reversed(decks) if q.name == "bogie"), self.floor), seat=self.at.seat or (0.0, 0.0))

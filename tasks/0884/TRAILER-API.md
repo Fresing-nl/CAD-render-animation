@@ -82,6 +82,9 @@ MODULE = Body("tarp_low", "Low tarpaulin", make, weight=1, asks=("long", "wide",
 - `v.long` = the bed's length, always known. `height=(least, most, step, usual)` makes the choice `body_height`; `v.height` is always a number. Usual height: what is left under 4.00 m, at most the usual one.
 - `width=` over all when it is not the bed's · `conditioned=True` up to 2.60 m · `closed=False` = something can stand on the bed · `edge` = the floor's edge under it (`alu`, `steel`, `painted`, `box`) · `out(v)`, `back(v)` = how far it stands out in front and behind · `dense` = tonnes on a metre when nobody says a weight.
 - `usual` = what a trailer with it has; any choice may be named there. `states=(Field("tip", …),)` = a choice under its own name on the trailer (0884j moves it); `special(v)` = it is at work, not on the road.
+- **Since 0884e a `Body` may also say:** `poses={state: {option: {node: share}}}` = the state is a pose of parts with hinges, not another shape · `only={state or own choice: (own choice, (values))}` = shown only then · `side(v)` = metres it reaches beside the bed (a door, an awning) · `says(v)` yields `(sentence, *fields)` = what cannot be in this body.
+- `Chassis.trough(q)` = `(from, to, depth)` of a well for coils, or `()`; a body asks for `trough`. A `kit.Door` turns about `"z"`, `"y"`, `"x"` or slides.
+- **Closed bodies:** the shared tools are in `trailer_bodies/_closed.py` (walls with holes, rear doors, roller, side door, cargo, lamps); `box.py` shows how.
 - A body for one frame only: the frame `gives=("mine",)`, the body `needs=(("mine", "It needs …"),)`; a frame without a bed is closed to `open` by itself.
 
 ## A thing
@@ -193,7 +196,7 @@ Say only what differs from what the frame and the body usually have. `offered=Fa
 | **`lay.moves()`** (j) | every part that moves: `node`, `name` in plain words, `pivot`, `how`, `far`, `carries` |
 | `spec.train(sp)` | the vehicle and all trailers behind it, each with its x |
 
-**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `tailgate`, `door_rl`, `door_rr`, `door_side`, `bolster_f`, `bolster_r`. (Pulling out is the choice `pull`: the shapes are made for that length, it is no hinge; tubes that slide in one another: 0884g.) A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
+**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `tailgate`, `door_rl`, `door_rr`, `door_side` (right), `door_side_l`, `boards_l`, `boards_r`, `roof_up`, `ramp`, `platform` + `platform_up`, `slide_out`, `floor_a` `floor_b` `floor_c`, `bolster_f`, `bolster_r`. (Pulling out is the choice `pull`: the shapes are made for that length, it is no hinge; tubes that slide in one another: 0884g.) A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
 
 **Steering** (`steering`, `steered`): `stiff`, `self`, `led`, `bogie`, `lines`, `hand`: the names of `core/drive_trailer.KINDS`. For 0847's rig (RIG-API, section 5): the leader of the front axle is the coupling, the second leader for the rear is the bed; `drive()["steering"]["lines"]` says which lines turn (0 = the first).
 

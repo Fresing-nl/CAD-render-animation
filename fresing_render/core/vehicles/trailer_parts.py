@@ -364,9 +364,12 @@ class Semi:
             q, zz = .075, z - h / 2 - .085 if style != "small" else z - h / 2 - .07
             for s, tail in ((1, "L"), (-1, "R")):
                 y = s * (y1 - .16)
+                if z < .25:                                                               # a bar close to the road: beside the lamps, nothing hangs below
+                    y, zz = s * (y1 - .57), z - .005
                 p = tagged(plate("REAR TRIANGLE", "lens_red", [(y - q, zz - .06), (y + q, zz - .06), (y, zz + .07)], FRONT, self.x(f + .006), self.x(f - .006), node="body"), f"reflex.{tail}", "face")
                 self._lamp([p], lamp_over(f"reflex.{tail}", "reflector_red", [p], (-1, 0, 0)), False)
-                self.box("TRIANGLE HOLDER", mat, (f - .012, f - .004), (y - .07, y + .07), (zz - .03, z), .002)
+                if z >= .25:
+                    self.box("TRIANGLE HOLDER", mat, (f - .012, f - .004), (y - .07, y + .07), (zz - .03, z), .002)
         P = np.array([self.x(f + (.002 if style != "small" else .004)), plate_y, z])
         self.add(number_plate(P, np.array([-1.0, 0, 0])))
         self.lamp("PLATE LAMP", "plate", "plate", (.014, .10, .010), (f + .035, plate_y, z + .068), (0, 0, -1), .002, "white_lamp")

@@ -623,7 +623,7 @@ def _add_parts(scene, sp, lib, col, name):
             if how == "slide":
                 ob.location = Vector(pivots[node]) + Vector(far) * at[node]
             else:
-                ob.rotation_euler = (0.0, -math.radians(far) * at[node], 0.0) if how == "y" else (0.0, 0.0, math.radians(far) * at[node])
+                ob.rotation_euler = (0.0, -math.radians(far) * at[node], 0.0) if how == "y" else (math.radians(far) * at[node], 0.0, 0.0) if how == "x" else (0.0, 0.0, math.radians(far) * at[node])
     for node, d in doors.items():                                                      # a tailgate goes along with the body it hangs on
         if d.get("on") in obs and node in obs:
             obs[node].parent = obs[d["on"]]

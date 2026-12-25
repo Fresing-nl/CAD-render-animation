@@ -26,7 +26,7 @@ def states(d):
 
 
 def test_every_kind_has_two_designs_to_choose_from():
-    assert len(KINDS) == 10 and all(len(V.designs_of(k.id)) == 2 for k in KINDS)
+    assert len(KINDS) == 13 and all(len(V.designs_of(k.id, offered=False)) >= 2 for k in KINDS if k.id != "semi_race")
     assert all(d.about and d.about.endswith(".") for k in KINDS for d in V.designs_of(k.id))
 
 
@@ -112,7 +112,8 @@ def test_a_special_load_may_be_larger_than_the_directive():
 
 MOVING = {"semi_reefer_town": {"door_rl", "door_rr", "door_side", "tail_lift"}, "semi_tipper_round": {"tip", "tailgate"}, "semi_tipper_box": {"tip", "door_rl", "door_rr"},
           "semi_low_ramps": {"ramps"}, "semi_long_pole": {"bolster_f", "bolster_r"},
-          **{i: {"door_rl", "door_rr"} for i in ("semi_curtain_long", "semi_curtain_boards", "semi_box_long", "semi_box_ribbed", "semi_reefer_long")}}
+          "semi_curtain_boards": {"door_rl", "door_rr", "boards_l", "boards_r"},
+          **{i: {"door_rl", "door_rr"} for i in ("semi_curtain_long", "semi_box_long", "semi_box_ribbed", "semi_reefer_long")}}
 RAMS = {"RAM", "RAM STAGE", "RAM PIN", "RAM FRAME", "RAMP RAM"}                                            # drawn for the state: no parts of their own yet
 
 
