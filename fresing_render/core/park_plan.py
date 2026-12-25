@@ -901,7 +901,7 @@ class Finder:
                 q = W.ease(pose, part, speed / rate)
                 if q is None:
                     continue
-                if np.abs(q[:, 3]).max() > 0.99 / r:              # drawn in steadily it may use what the arcs left over
+                if np.abs(q[:, 3]).max() > 0.99 / max(r, self.least / TIGHTEST):              # drawn in steadily it may use what the arcs left over
                     continue
             else:
                 t = W.trace(pose, part, 0.05)
