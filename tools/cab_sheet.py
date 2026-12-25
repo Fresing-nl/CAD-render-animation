@@ -27,7 +27,7 @@ SHOTS = {
     "corner": ((6.9, -4.7, 1.65), (.15, 0, 1.78), 50, .80), "front": ((13.0, 0, 1.75), (0, 0, 1.80), 85, 1.0), "side": ((.1, -13.5, 1.75), (.1, 0, 1.80), 85, 1.0),
     "rear": ((-6.6, -5.2, 2.5), (-.35, 0, 1.85), 50, .80), "door": ((1.9, -4.3, 1.75), (.62, -1.1, 1.62), 50, .80), "lamp": ((3.7, -2.0, 1.35), (1.42, -.72, .98), 50, .66),
     "under": ((-2.7, -2.1, .62), (-.70, -.20, 1.0), 50, .66), "hang": ((-1.9, -1.9, .80), (-.72, -.35, .98), 50, .70), "face": ((4.6, -3.0, 1.5), (1.25, -.25, 1.25), 50, .80),
-    "photo": ((11.6, 6.5, 1.45), (-.75, 0, 1.92), 62, .62), "tilted": ((4.6, 6.4, 2.6), (.55, 0, 1.75), 42, .80), "low": ((-3.6, 2.3, .50), (-.35, .30, 1.05), 45, .66), "beside": ((-.95, 3.6, 1.02), (-.68, .5, 1.02), 70, .70),
+    "photo": ((11.6, 6.5, 1.45), (-.75, 0, 1.92), 62, .62), "tilted": ((4.9, 6.8, 2.6), (.62, 0, 1.95), 37, .80), "low": ((-2.75, 2.05, .62), (-.66, .30, 1.02), 55, .66), "beside": ((-1.15, 3.4, .98), (-.62, .5, 1.00), 70, .70),
          "backwall": ((-4.6, 2.6, 1.6), (-.7, .1, 1.75), 45, .90), "below": ((3.4, -2.6, .28), (.9, -.3, .55), 40, .60), "photo4": ((11.6, 5.6, 2.55), (-2.0, -.1, 1.45), 62, .45), "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
 
 
@@ -42,10 +42,11 @@ def assembled(kind: str, size: str = "", level: str = "close", old: bool = False
     c = cab_kit.cab(kind, size, level, **more)
     rest = [p for p in m.parts if p.name in CHASSIS or p.name == "MUD FLAP" and p.V[:, 0].max() < -1.5]
     if bare:                                                                         # to see what is between cab and frame
-        rest = [p for p in rest if not p.name.startswith(("SKIRT", "CATWALK", "AIR HOSE", "HOSE", "FUEL TANK", "TANK"))]
+        rest = [p for p in rest if not p.name.startswith(("SKIRT", "CATWALK", "AIR HOSE", "HOSE", "FUEL TANK", "TANK", "TOOL BOX", "BATTERY BOX", "AIR TANK"))]
     rest = [p for p in rest if p.name not in ("AIR HOSE", "HOSE PANEL")]             # its hose panel hangs on the old cab's back wall
     m.cab, theirs = c, {p.lamp.rpartition(":")[0] for p in rest if p.lamp}
-    return rest + (c.posed(**pose) if pose else c.parts), [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
+    mine = [p for p in (c.posed(**pose) if pose else c.parts) if not (bare and p.name.startswith(("ARCH REAR", "WHEEL HOUSE", "MUD FLAP", "SIDE FAIRING", "FAIRING")))]
+    return rest + mine, [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
 
 
 def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", at=(0, 0, 0), pose=None, bare=False, **more):
@@ -77,7 +78,7 @@ def aim(cam, at, to, lens):
     cam.matrix_world = Matrix.Translation(at) @ (at - to).to_track_quat("Z", "Y").to_matrix().to_4x4()
 
 
-def stage(scene, dusk=False, dim=1.0):
+def stage(scene, dusk=False, dim=1.0, fill=False):
     """A yard under an open sky, the sun over the camera's shoulder: a horizon to mirror in the panes and the paint."""
     import bpy
     w = bpy.data.worlds.new("yard")
@@ -105,12 +106,16 @@ def stage(scene, dusk=False, dim=1.0):
         q = e[i] if i < 2 else e.new(p)
         q.position, q.color = p, c
     nt.links.new(ramp.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = .16 if dusk else .85 * dim
+    bg.inputs[1].default_value = .55 if dusk else .85 * dim
     nt.links.new(bg.outputs[0], out.inputs[0])
     nt.nodes.remove(mix)
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sun.data.energy, sun.data.angle = 0.0 if dusk else 3.6 if dim == 1 else 5.5, math.radians(1.5)
     scene.collection.objects.link(sun)
+    if fill:                                                                         # some light into the shade between cab and frame
+        two = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))
+        two.data.energy, two.data.angle, two.rotation_euler = 2.2, math.radians(20), (math.radians(-80), 0, math.radians(-38))
+        scene.collection.objects.link(two)
     me = bpy.data.meshes.new("floor")
     me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
     m = bpy.data.materials.new("floor")
@@ -204,13 +209,15 @@ def main(argv=None):
         return cab_page.make(a.out, a.width, a.samples)
     t = time.time()
     scene = ready(a.samples)
-    cam, sun = stage(scene, a.dusk, .42 if a.grey else 1.0)
+    cam, sun = stage(scene, a.dusk, .42 if a.grey else 1.0, a.bare)
     pose = {k: float(v) for k, v in (q.split("=") for q in a.pose.split(","))} if a.pose else None
     grey(scene, a.grey)
     put(scene, a.kind, a.size, a.old, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare, **dict(w.split("=", 1) for w in a.more))
     print("ready", round(time.time() - t, 1), "s", flush=True)
     todo = [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
+        if a.kind == "site" and n in ("low", "beside"):                                # its back wall stands further forward
+            at, to = ((q[0] + .42, *q[1:]) for q in (at, to))
         t = time.time()
         f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_old' if a.old else ''}{'_dusk' if a.dusk else ''}{'_grey' if a.grey else ''}{'_pose' if a.pose else ''}{'_' + a.level if a.level != 'close' else ''}_{n}.jpg")
         shoot(scene, cam, sun, f, at, to, lens, shape, a.width, a.grey)

@@ -33,7 +33,7 @@ SHOTS = [
     ("rear", "--size {main}", "rear", "Rear corner"),
     ("door", "--size {main}", "door", "Close at the door"),
     ("lamp", "--size {main}", "lamp", "Close at the lamp"),
-    ("under", "--size {main} --bare", "low", "From behind and below: the cab on its springs (skirts and tanks taken off)"),
+    ("under", "--size {main} --bare", "low", "From behind and below: the cab on its springs (tanks, boxes, side panels and the wheel house taken off)"),
     ("beside", "--size {main} --bare", "beside", "The gap between cab, frame and wheel house, from the side"),
     ("tilted", "--size {main} --pose tilt=1,hatch=1", "tilted", "The cab tilted forward, its front hatch open"),
     ("dusk", "--size {main} --dusk", "corner", "At dusk, lamps on"),
@@ -119,7 +119,7 @@ def turn(p):
 CSS = """:root{color-scheme:light dark;--bg:light-dark(#fff,#12171c);--ink:light-dark(#252e36,#e9edf0);--soft:light-dark(#55606a,#a9b4bd);--line:light-dark(#ccd3d9,#36424c);--green:light-dark(#2f6a1b,#7ed65b);--fill:light-dark(#e8f4e2,#1d3117);--deep:#1a2027}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "IBM Plex Sans",system-ui,"Segoe UI",Arial,sans-serif;padding-bottom:170px}
 .band{padding:28px max(4vw,16px)}.in{max-width:1500px;margin:auto}.top{background:var(--deep);color:#e9edf0}h1{font-size:36px;line-height:1.1;margin:0 0 10px}h2{font-size:27px;margin:0}h3{font-size:20px;margin:28px 0 10px}p{margin:0 0 10px;max-width:75ch}
-img{display:block;width:100%;height:auto;border-radius:4px;background:#1a2027}img.w{background:#fff;border:1px solid var(--line)}figure{margin:0}figcaption{font-size:15px;color:var(--soft);margin-top:4px}
+img{display:block;width:100%;height:auto;border-radius:4px;background:#1a2027}img.w{max-height:640px;object-fit:contain;background:#fff;border:1px solid var(--line)}figure{margin:0}figcaption{font-size:15px;color:var(--soft);margin-top:4px}
 .d{border:2px solid var(--line);border-radius:8px;padding:18px;margin:0 0 28px}.d:has(input[type=checkbox]:checked){border-color:var(--green);background:var(--fill)}
 .d label.h{display:flex;gap:14px;align-items:center;cursor:pointer;margin-bottom:12px}.d input[type=checkbox]{width:28px;height:28px;flex:none;accent-color:#479b29}
 .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}a{color:inherit}
