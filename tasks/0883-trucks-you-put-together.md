@@ -174,7 +174,7 @@ Vehicles that dig, carry, empty and spray: **0898**. Lifts for garages: **0899**
 
 # 0883c – Cabs: square long distance, town and region · 0883d – Cabs: electric, old with a bonnet
 
-**Who:** worker each · **Model:** Opus · effort High · **Status:** his OK on b is there (25 Dec); start after 0883b part 2's green run (from its branch) and 0903a's note `tasks/0903/PARTS-API.md`
+**Who:** worker each · **Model:** Opus · effort High · **Status:** his OK on b is there (25 Dec); can start (26 Dec; from where: the rows in `TASKS.md`), with 0903a's note `tasks/0903/PARTS-API.md`
 **With slots from the start:** the front, lamps, grilles, mirrors and visor are parts by that note, at least two choices for bumper, headlamps and grille per cab. Traffic and Distant traffic by 0883b part 2, points 2 and 3.
 **Area:** c `cabs/long_square.py`, `cabs/town.py` · d `cabs/electric.py`, `cabs/old_bonnet.py`; `cab_kit.py` only by additions at the end
 

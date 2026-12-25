@@ -75,7 +75,7 @@
 
 # 0903b – The parts for the two truck cabs
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note and 0883b's green run (start from its branch, merge a's)
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; start from 0883b's branch, merge a's: row in `TASKS.md`)
 **Area:** `core/vehicles/cab_parts/`, `tasks/0903_page/b/`; `cab_kit.py` only by additions at the end; from `cabs/long_round.py` and `cabs/site.py` only what is taken out into parts
 **Where it runs:** where pictures can be looked at (as 0883b)
 

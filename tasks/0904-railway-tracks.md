@@ -76,7 +76,7 @@
 
 # 0904b – The look of plain track, proven on three
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note and p's part 1 · **Area:** new `core/rail_shapes.py`, `blender/rails.py`, `blender/rail_looks.py`
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; from where: its row in `TASKS.md`) · **Area:** new `core/rail_shapes.py`, `blender/rails.py`, `blender/rail_looks.py`
 
 **Three:** a main line on concrete sleepers · an old yard track on timber, weeds and oil in the ballast · track in a port's paving with grooved rails. Rails with the true outline, worn bright on top and rusty at the sides, clips, pads, joints, welds; **ballast as real stones near the camera**, as a surface further away, with the change unseen; sleepers not all alike and not quite straight. New, used, old by 0848's words. All rows of `rail_types` work, not only the three.
 **Levels** for 1 m to 5 km; near the ground it must hold in a film at eye height beside the rail. Measured: 1 km and 25 km, view and render, beside a 25,000-part project.
