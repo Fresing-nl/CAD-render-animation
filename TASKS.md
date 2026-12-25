@@ -792,7 +792,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | running (25 Dec, `claude/epic-feynman-b3s55x`) | tasks/0852-a-film-to-send.md |
 | 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
-| 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | open – **can start** (brief 25 Dec) | tasks/0854-ready-camera-moves.md |
+| 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | **running** (25 Dec, `claude/pensive-noether-firbaz`) | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | running (24 Dec) – `claude/blissful-faraday-p2qj9g` | tasks/0855-looks-with-no-set-up.md |
 | 0855b | **Pictures that look real with no set-up: Edges that catch the light** | worker | Opus · Medium | running (24 Dec 2026) | tasks/0855-looks-with-no-set-up.md |
