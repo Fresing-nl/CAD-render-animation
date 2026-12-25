@@ -27,7 +27,7 @@
 
 # 0906a – From the map to tracks
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0904a's note and 0904p's part 5
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (26 Dec; from where: its row in `TASKS.md`)
 **Area:** new `core/real_rails.py`, additions in `core/mapdata.py` (rail points, not only lines), `real_tables.py`, `real_place.py` (one call), `place_store.query` (asks for the railway's points too); **`tasks/0906/REAL-RAILS.md`**
 
 1. **Every track of its own** as 0904's line, fitted to the map: straight, arcs and transitions, tracks beside each other kept parallel; how far it ends up from the map is measured and said.

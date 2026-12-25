@@ -582,13 +582,13 @@ Trams (street): poles, stops 30–45 m long, low signals with a white bar on bla
 
 | | NL 2004 rules [O: [link](https://zoek.officielebekendmakingen.nl/stcrt-2004-248-p33-SC67990.pdf)] | EU, new lines [O: [TSI](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02014R1299-20230928)] | DE [O: [§ 6](https://www.gesetze-im-internet.de/ebo/__6.html)] | UK works railways [O: MOD] |
 | --- | --- | --- | --- | --- |
-| Smallest R | **190** up to 40 km/h; **630** faster | 150 | main lines 300, others 180 | 75 at the very least; new 150–200 |
+| Smallest R | **190** up to 40 km/h; **630** faster | 150 | new through tracks: main lines 300, branch lines 180 | 75 at the very least; new 150–200 |
 | Largest cant | **150** | 160 with freight, 180 passenger only; 170 on slab with freight; 110 at platforms | 180 | 100, at most 150; sidings none |
 | Missing cant allowed | 120 to 200 km/h | 153 to 300 km/h, 100 above; freight wagons 130 | – | 100 |
 | Too much cant (slow trains) | 70 freight line, 90 passenger line | – | – | – |
 | Steepest | 1:200 (5 ‰) for new; sidings 1:1,000 | 35 ‰ passenger for ≤ 6 km, 25 over 10 km; platforms and sidings 2.5 | – | sidings 1:500 |
 | Hollows and crests, R | 2,000; hump 250 crest, 300 hollow | 500 crest, 900 hollow; hump 250 / 300 | – | – |
-| Cant ramp | ≤ 28 mm a second | – | 1:400, old 1:300 | 1:600 (steepest 1:400) |
+| Cant ramp | ≤ 28 mm a second | – | 1:400 main lines, 1:300 branch lines | 1:600 (steepest 1:400) |
 
 ### 4.2 The sums
 
@@ -668,3 +668,168 @@ Half widths and tops [E]: the drawings themselves were not read. Extra on top at
 | extra each side (m) | ~0.30 | 0.45 | **0.30** | 0.24 | 0.15 | 0.09 | 0.05 |
 
 **Cant** leans the train inwards too: at height h by h x cant / 1,500; 100 mm at 4 m = 0.27 m.
+
+---
+
+## Part 5 – What open map data says and does not say
+
+**In one line:** OpenStreetMap gives the lines, the gauge and the wire, never the rail or the sleeper. **In the Netherlands
+ProRail's open data gives nearly everything else: true bends, cant, slopes, turnouts with angle, posts, signals, platforms, fences.**
+It has the sleeper kind too, in a layer whose licence must be asked first. The rail profile stands nowhere.
+
+### 5.1 OpenStreetMap
+
+How often a key is filled, whole world, 25 Dec 2026 [O: [taginfo](https://taginfo.openstreetmap.org/keys/railway#values)]. The
+Netherlands alone was not counted (the query server was too busy, four tries); it is likely better filled than the world [E].
+
+**Lines, `railway=rail`: 2,859,527 pieces**
+
+| Key | Filled | Says | For us |
+| --- | --- | --- | --- |
+| `gauge` | **92 %** | mm; `1435;1000` = two gauges | take it; missing = 1435 (tram: ask by country) |
+| `electrified` | **83 %** (41 % wire, 41 % no) | `contact_line`, `rail`, `no` | wire or not |
+| `voltage`, `frequency` | 41 % each = every wired line | 1500 / 0, 15000 / 16.7, 25000 / 50 | which overhead line |
+| `usage` | 54 % (main 40, branch 9, industrial 5.5) | | **which preset** |
+| `service` | 50 % (yard 18, spur 16, siding 12; also crossover) | | **which preset** |
+| `maxspeed` | 39 % | km/h | cant, preset |
+| `layer`, `bridge` | 20 %, 17.5 % | | bridges |
+| `railway:track_class` | 15 % | **axle load class (D4 …), not the rail** | heavy or light line |
+| `railway:track_ref` | 14 % | track number | – |
+| `loading_gauge` | 7.5 % | | – |
+| `tracks` | 5 % | one line stands for more tracks | draw that many |
+| **sleepers** | `sleeper:material` 7,305 uses in the world, others 0–6 | | **not there** |
+| **rail profile** | no key | | **not there** |
+| cant, transition, radius of the line | hardly | | work out from the points |
+
+`usage` or `service` together cover nearly every line: that is the best hint for the preset (table in part 1).
+
+**Points**
+
+| `railway=` | Count | Filled |
+| --- | --- | --- |
+| `switch` | 1,272,993 | kind 16 % (ordinary 181,957 · double slip 16,509 · wye 3,912 · single slip 1,653 · three-way 290) · side 11 % · electric 8 % · by hand on the spot 8 % · radius 2 % · branch speed 2 %. **No angle.** The side and radius come from the lines' points |
+| `level_crossing` | 1,008,115 | booms 19 % (none 9, half 5, full 2.6, double half 1.7) · lights 11 % · bell 9 % |
+| `signal` | 532,950 | direction, place and kind in keys that differ per country |
+| `railway_crossing` (diamond) | 33,631 | – |
+| `buffer_stop` 284,245 · `milestone` 261,183 · `derail` 19,473 · `turntable` 4,072 · `traverser` 860 | | |
+
+Lines also: `tram` 119,401 · `subway` 101,422 · `abandoned` 445,606 (no rails!) · `disused` 197,122 (rails often still there) ·
+`platform` 197,730. **Posts of the overhead line** are mostly not drawn. Licence ODbL, as in 0863.
+
+**Exactness:** drawn by hand from photos: ~0.5–2 m sideways, points 10–100 m apart, corners in bends [E]. So: fit arcs, keep
+parallel tracks at a real distance, snap turnouts to a real angle.
+
+### 5.2 Netherlands: ProRail's open data
+
+**How asked:** `https://maps.prorail.nl/arcgis/rest/services/<service>/MapServer/<layer>/query?where=…&outFields=*&f=geojson`; also by
+a box (`geometry=…`). No key, no account. At most 2,000 rows a call, then `resultOffset`. Dutch grid (EPSG:28992) or lat/lon
+(`outSR=4326`). [Catalogue](https://prorailnl.hub.arcgis.com/) · [spoordata.nl](https://www.spoordata.nl). Refreshed daily to weekly.
+
+**Licence: CC BY 4.0**, read at the government's catalogue for each of these [O:
+[track geometry](https://data.overheid.nl/dataset/prorail-spoorgeometrie),
+[guiding system](https://data.overheid.nl/dataset/prorail-geleidingssysteem),
+[level crossings](https://data.overheid.nl/dataset/prorail-overwegen),
+[power](https://data.overheid.nl/dataset/prorail-energievoorzieningsysteem),
+[fences and walls](https://data.overheid.nl/dataset/prorail-afscherming),
+[signals](https://data.overheid.nl/dataset/prorail-treinbeveiligingssysteem),
+[km system](https://data.overheid.nl/dataset/prorail-referentiesysteem)]. The services say themselves: free to use with the
+source named, no limits. Credit: "ProRail, CC BY 4.0".
+
+| Service | Layers and fields that matter | Rows |
+| --- | --- | --- |
+| **Spoorgeometrie** | **11 horizontal**: straight / arc / transition, radius at begin and end, length, number of the turnout it lies in · **12 vertical** · **13 cant** · 6 slope · 4 smallest track distance · 1 clearance points · 14 turnout middle points with angle and drawing number | 122,095 · 138,987 · 40,699 · – · 44,303 |
+| **Geleidingssysteem** | **28 turnouts**: angle, kind (ordinary, half / full slip), symmetrical, branch speed, length, drawing number · 29 diamonds · frogs · buffer stops · derailers · guard rails · 43–49 rail lines · 33 track pieces · 35 speed · **39 use, wired or not, voltage** | 7,291 · 194 |
+| **Energievoorzieningsysteem** | 0–4: supports, **posts**, **arms**, **beams**, stays with sizes. **No wires, no wire heights** | 89,731 posts |
+| Treinbeveiligingsysteem | signals (kind, high / low, on gantry), boards, speed boards, balises, turnout machines | 12,044 signals |
+| Overwegen | kind of protection, number of tracks, surface, booms, crosses, bells | 3,903 |
+| Afscherming | fences, noise walls with height and material, gates | 183,320 |
+| Transfer | stations 425, **platforms 1,333**, platform walls 1,017 | |
+| Kunstwerken | rail bridges 2,227, viaducts 3,636, tunnels 81; track-bed outlines 10,336 | |
+| **Dwarsliggers_Lineair_20220117** | **sleeper kind and spacing, year laid, main or side track** for nearly every Dutch track | 34,990 |
+
+- **So 0906c needs no fitting of bends in NL**: radius, transition, cant and slope are given.
+- **The sleeper layer is the find, with a catch:** it is public, but has **no licence text, is a copy of January 2022 and stands in no
+  catalogue**. Ask ProRail first: helpdesk.spoordata@prorail.nl. Until then: only our counts per use (part 1), as a guess.
+- **Not in it:** the rail profile; the fastening (only as part of the sleeper's name); wire heights; **sidings of companies and port
+  terminals behind ProRail's border** – there OpenStreetMap only.
+
+### 5.3 Germany and Belgium, in short
+
+| | What | Licence |
+| --- | --- | --- |
+| **BE** | track segments (25,148, only an id), main tracks (995, line and track number, in use or not), line pieces with voltage and least wire height (1,210), km posts, level crossings with kind (1,368), platform heights as low / middle / high (1,564). **Sleeper, rail and fastening only as totals for the whole country** (part 1). No turnouts, posts, signals, bends | **CC0** [O: [catalogue](https://opendata.infrabel.be/explore/), 101 sets] |
+| **DE** | network with lines, km jumps, level crossings, stations, bridges, tunnels [S: [description](https://sg.geodatenzentrum.de/public/gdz/dokumentation/deu/streckedb.pdf)]. Turnouts or sleepers: not found | **not read**: [terms](https://sg.geodatenzentrum.de/public/gdz/lizenz/deu/nutzungsbedingungen_streckedb.pdf) not reachable from here; the old open data portal of the railway now shows an events page |
+
+So for DE and BE: OpenStreetMap + a guess by use.
+
+### 5.4 An aerial photo for the sleeper kind
+
+- **NL: may it?** Yes, as far as read: the national photo is **CC BY 4.0** [S:
+  [catalogue](https://data.overheid.nl/dataset/77581-luchtfoto-beeldmateriaal-2026-5cm---8cm-rgb-open-data)]; its map service says
+  no fee, no limits [O: [service](https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0?request=GetCapabilities&service=WMTS)]. Read the terms once more before building.
+- **Sharp enough?** 8 cm a pixel nationwide, 5 cm in parts; a sleeper is 3–5 pixels wide. **We looked at three places** (at
+  10.5 cm a pixel): single sleepers and their spacing are clear on empty track. But the track listed as hardwood looked
+  **light grey too**, hardly unlike concrete; rust, shade, trains and photos leaning sideways disturb. The two-block place was
+  hidden by trains.
+- **So: spacing yes, material doubtful.** Three places prove nothing either way; 0906d would have to try ~50 with the sleeper layer as the answer. If
+  ProRail allows that layer, 0906d is not needed for the Netherlands.
+- Rail profile: no (a head is 72 wide = 1 pixel).
+- DE: per state, mostly 20 cm (too coarse), some 10 [E]. BE (Flanders): 25 cm, some 10 or finer [E]. Not read.
+
+### 5.5 How to choose the type for a real track
+
+1. **What is given** (gauge, wire, voltage; NL: radius, cant, turnout angle, posts). 2. **Guess by country + use + speed**, table in
+part 1. 3. The guess is shown as a guess and can be changed per stretch. Turnouts outside NL: branch radius from the line's points →
+nearest usual one (part 2): < 160 m 1:7 · 160–230 1:9 R 190 · 230–400 1:9 R 300 · 400–600 1:12 · 600–1,000 1:15 or 1:18.5 ·
+more 1:18.5 R 1200 and up; with points too coarse: 1:9 where `service` is filled, 1:12–1:15 on main lines.
+
+---
+
+## Part 6 – What one sees most, what is missing, what is too rare
+
+### 6.1 The Netherlands
+
+| Place | What one sees |
+| --- | --- |
+| **Main line** | two tracks at ~4 m, 54E1 (60E1 on busy and new ones), light grey concrete sleepers at 600 with clips, welded; H-beam portals every ~60 m, two contact wires; high signals right; grey troughs; ditch and bar-mesh fence |
+| **Station** | 1:9 and 1:15 turnouts, double slips 1:9, platforms 760 with white line, dwarf signals |
+| **Side line** | one track, half-boom crossings, sometimes no wire |
+| **Yard** | mostly 1:9 one behind the other, hardwood and old concrete mixed, bolted joints here and there, brown ballast with weeds, walking paths, lamps on high masts, bent-rail buffer stops |
+
+### 6.2 Ports (ProRail's own tracks, km by sleeper kind; our count from the 2022 layer [O])
+
+| | Concrete one-piece, clips | Hardwood with plates | Concrete with plates | Other |
+| --- | --- | --- | --- | --- |
+| Rotterdam's port | 201 | 38 | 30 | two-block 5.6 |
+| Vlissingen | 21.9 | 10.9 | 2.1 | rail cast in 0.7 |
+| One big marshalling yard | 56 | 18 | 3.3 | softwood 3.8 |
+
+- Turnouts: 1:9 with R 195 two thirds, 1:7 one seventh, double slips 7–9 %. The main port line is wired (25 kV), the sidings are not.
+- **On the quay itself** (company tracks, in no data): rail flush in concrete, asphalt or loose concrete slabs of 2 x 2 m with steel edges, groove
+  45–60, 1435 between or beside crane rails that lie 15–35 m apart; bends 140–150; wheel stops or a concrete block at the end [E].
+
+### 6.3 At factories
+
+One or two tracks, 46E3 / 49E1 / 54E1, often second-hand; bolted hardwood track outside, cast in at the gate and in the hall; hand-thrown
+1:7–1:9; no signals but a stop board and a lamp at the gate; derailer before the main line; a gate across the track; weeds [E].
+
+### 6.4 Missing in the brief above – worth adding
+
+1. **Plain concrete slab panels** round embedded track (6.2): ports show them everywhere.
+2. **Track-bed drainage and the walking path** beside the ballast; without them a line looks like a model railway.
+3. **Loading things beside the track:** ramp for vehicles at a track's end, bulk pit, tank-wagon platform, loading gauge arch, lamp masts,
+   shunters' lights. (Lamp mast and end ramp first.)
+4. **Bridges and tunnels for tracks:** ballast trough, open steel bridge with timber on girders, guard rails. In no task of 0904.
+5. **Work things** (rail lying ready between the rails, stacks of sleepers, spare ballast): cheap and very real; 0907 has them.
+6. **Weeds and rust by use:** shiny running band = used, brown band = out of use. One slider "how often used".
+7. **Gradient of ballast colour:** oil-dark in stations between the rails, rust-brown at signals and platforms (brake dust).
+
+### 6.5 Too rare – leave out or last
+
+Three-way turnout · scissors · turntable, traverser (only for a depot or museum) · gauntlet · two gauges in one track · 1:29, 1:34.7,
+1:39 (high-speed only: 101 of 7,291) · moving frog · ground supply for trams · steel sleepers in NL (Alps, narrow gauge only) · sliding
+expansion joints away from big bridges · arm signals · cog railway.
+
+**Order that gives most for the work:** ordinary turnout 1:9, 1:7, 1:12, 1:15 by one formula → double slip 1:9 and crossover → Dutch portal
+and arm → half-boom crossing → buffer stop, dwarf and high signal → platform 760 → fence, trough, cabinet → embedded port track → third
+rail, tram turnouts → the rare ones.

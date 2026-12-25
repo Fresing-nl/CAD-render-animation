@@ -9,8 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0854c · claude/pensive-noether-firbaz · bd0f14696c3c1a329e9f454fc3925f5e1a9f8baf · run 51775236435 · queued 25 Dec 12:35
-task 0875b · claude/exciting-brown-z7yfb1 · eddc8bf2f3b92069f4995e73b99451bbcc369c67 · run 51784502884 · queued 25 Dec 14:16
 task 0836d1 · claude/dreamy-pasteur-ejw2ug · 7b1f13ba611b2ba8968fe05a911c936e1e4aa76e · run 51799903438 · queued 25 Dec 15:47
 task 0859e · claude/trusting-ride-75jitb · aa127d9e4a216698ec0f621534bcd18be83b30b5 · run 51803202607 · no version · queued 25 Dec 16:41
 task 0884b · claude/sleepy-euler-7igbbb · 47d1aa194c4d919cb41a617d3f7a317a04d87972 · run 51807243986 · no version · queued 25 Dec 17:11
@@ -26,16 +24,19 @@ task 0895a · claude/friendly-turing-btk9kg · cfd55b7368f800dc5fad0b7777240e2a9
 task 0844a · claude/upbeat-einstein-39vytd · 9fd57d6b6c9192b6b85013d4c3363f85194f7a67 · run 51799624753 · queued 25 Dec 21:59
 task 0847b · claude/admiring-rubin-kjec77 · e6ce114900418cff54dcd3a8ed5de1841ea0b98e · run 51846259203 · queued 25 Dec 23:06
 task 0834b · claude/zealous-carson-z8jofg · 26b27444f8375b84dc62d2d718adfef6b4a44fef · run 51846829774 · queued 25 Dec 23:12
+task 0870b · claude/relaxed-planck-5qsglf · a6af988e903750be786a5ca78d56bf976d8e8ee6 · run 51852214543 · queued 25 Dec 23:38
+task 0846e · claude/funny-babbage-tgwvwd · 24377138e1370e7e35d7c205e088ec22b13b0280 · run 51853165525 · queued 25 Dec 23:42
+task 0847g · claude/zen-maxwell-q59zfg · 8395a5898c174aaa2266b0936785192216584fcf · run 51851729604 · queued 25 Dec 23:43
+task 0807e · claude/optimistic-pasteur-sgz4aj · c5b7913e349bee72639551b1776cb41249813dea · run 51854342064 · queued 25 Dec 23:45
+task 0835k · claude/friendly-turing-qnfkzt · 91655bf7318f0ba668e309baf0574a69a5a9227c · run 51856468950 · queued 26 Dec 00:19
 
 ## On the train
 
-train 0.2.678 · train/0.2.678 · ef0567f4819668d05fb7f240ea37840cebb491f0 · tasks 0881c · started 25 Dec 23:02 · re-runs 1
-task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b761846f956258 · run 51770771992 · queued 25 Dec 11:47
+train 0.2.679 · train/0.2.679 · 239257068bc471d0075edb9cb7822fedb76dbf1d · tasks 0875b · started 26 Dec 00:24
+task 0875b · claude/exciting-brown-z7yfb1 · eddc8bf2f3b92069f4995e73b99451bbcc369c67 · run 51784502884 · queued 25 Dec 14:16
 
 ## Left the train
 
-- 25 Dec 02:22 train no version (tasks 0876a, 0859e, 0859d) red in run 51696055044 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
-- 25 Dec 02:47 train no version landed on main: tasks 0876a (e89b9a1)
 - 25 Dec 03:26 train 0.2.670 (tasks 0859e, 0859d, 0852g, 0866c, 0856b, 0860b) red in run 51705055957 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
 - 25 Dec 04:01 train 0.2.670 (tasks 0859e, 0859d, 0852g) red in run 51710076033 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
 - 25 Dec 04:32 task 0859e sent back: train no version (tasks 0859e) red in run 51714241142 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field) – fix, push, wait for green, queue again
@@ -64,3 +65,5 @@ task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b7618
 - 25 Dec 21:57 task 0870b sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 25 Dec 21:57 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 25 Dec 22:42 train 0.2.677 landed on main: tasks 0877b, 0881a, 0881b, 0881d (7d5b3a2)
+- 26 Dec 00:11 train 0.2.678 landed on main: tasks 0881c (bee03e3)
+- 26 Dec 00:21 task 0854c sent back: the lists every task writes again: tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 5 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t…; tests/data/steps_0585g/dump.json.gz: crane / A film with six clicks / step 6 (CAMERA): step box has a row nobody's change explains: "[\"L/box/row\", \"popover\", [\"FRESING_PT_camera_tiles\"], {\"icon\": \"CAMERA_DATA\"…; tests/data/steps_0585g/dump.json.gz: crane / Boom up / step 2 (CAMERA): step box lost the row "[\"L/box/row\", \"menu\", [\"FRESING_MT_ready_made\"], {\"icon\": \"CAMERA_DATA\", \"t… (and 1 more)
