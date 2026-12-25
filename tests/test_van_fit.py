@@ -110,6 +110,27 @@ def refused(i="large", **kw):
     return V.problems(S.read(S.write({**van(i), **kw})))
 
 
+def test_marks_leave_the_handle_free():
+    """The same marks on a van that says where its handle is: no sheet over it, on that door only."""
+    t, hole = F.module("thing", "rear_marks"), (-.35, -.05, 1.15, 1.25)
+    for style in ("chevron", "orange"):
+        v = M.values(t, {"style": style}, {**FACTS[2.4], "rear_free": (hole,)})
+        m = M.model_of(M.Piece(t, v, (0, 0, 0), kind="thing"), "close", False, MANY)
+        on = lambda s: sum(_area(p, lambda P: (P[:, 1] * s > .06) & (P[:, 1] * s < .34) & (P[:, 2] > 1.152) & (P[:, 2] < 1.248)) for p in m.parts if p.name == "MARK SHEET")      # noqa: E731
+        assert on(-1) == 0 < on(1), style
+        assert {p.mat for p in m.parts} >= ({"mark_red", "mark_yellow"} if style == "chevron" else {"orange_plate", "plate_white"})
+
+
+def _area(p, inside):
+    """How much of a part lies there, by points spread over its triangles."""
+    rng = np.random.default_rng(1)
+    r = rng.random((400, 2))
+    r[r.sum(1) > 1] = 1 - r[r.sum(1) > 1]
+    A, B, C = (p.V[p.T[:, k]] for k in range(3))
+    P = A[:, None] + r[None, :, :1] * (B - A)[:, None] + r[None, :, 1:] * (C - A)[:, None]
+    return int(inside(P.reshape(-1, 3)).sum())
+
+
 def road(sp):
     return F.FRAME.layout(sp).road()
 
@@ -120,8 +141,14 @@ def test_what_the_road_does_not_allow_is_said():
                      ({"on_roof": ["beacon"]}, "at work"), ({"outside": ["side_lamps"]}, "driving")):
         got = road(van(**kw))
         assert len(got) == 1 and word in got[0] and V.problems(van(**kw)) == [], (kw, got)         # said, never refused
-    assert road(van(on_roof=["markers"])) == []
+    assert road(van(on_roof=["markers"])) == [] and road(van(at_front=["bar"])) == []           # two more main beams make four: allowed
     assert len(road(van(at_front=["flash_front"], at_rear=["flash_rear"]))) == 1                   # once, not twice
+
+
+def test_main_beams_are_counted_over_the_whole_van():
+    both = van(at_front=[["bar_low", {"lamps": "two"}], "spots"])
+    assert V.problems(both) == [] and road(both)[0].startswith("With these lamps the van has 6 main beams") and len(road(both)) == 1
+    assert "3 main beams" in road(van(on_roof=["light_bar"]))[0]
 
 
 def test_a_lining_takes_its_room():

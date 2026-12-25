@@ -74,6 +74,7 @@ class VanSeam:
     dip: float = 0.0                    # how much lower the roof lies there than its highest point (a short cab's roof still rises)
     mounts: dict = field(default_factory=dict)      # "bumper" -> Mount; "grille": when it is not said, over the bumper (``van_space.GRILLE``)
     panel: float = .07                  # how far ahead of its rear end the rear doors' sheet lies, at the number plate (0887f)
+    free: tuple = ()                    # what a mark on the rear doors leaves free (handle, badge): ((from y, to y, from z, to z), …), left = +y
     glass: tuple = (.12, .72, 1.40, 2.00)           # a window in the left rear door: from y, to y, from z, to z
 
 
@@ -127,6 +128,7 @@ class Thing(TF.Thing):
     on: str = ""                        # on the roof: stands on what gives this tag (a ladder on a "rack")
     people: Callable = lambda v: 0      # seats it brings
     thick: Callable = lambda v: 0.0     # inside: metres it takes from each wall and from the ceiling
+    beams: Callable = lambda v: 0       # main beams it adds to the van's own two
     road: Callable = lambda v: ""       # one sentence when it may not be used, or not be fitted, on the public road
 
 
@@ -138,7 +140,8 @@ FACTS = {
     "rear_doors": "doors, glass, wide, gate", "drive": "front, rear, twin, four", "power": "engine, battery, engine_rear", "door_from": "x where the side door's opening begins", "door_to": "… and ends",
     "bulkhead": "x of the wall behind the seats", "tail": "x of the rear doors' inner side", "half": "from the middle to the wall inside, at the floor", "half_top": "... and under the roof",
     "box_in": "from the middle to a wheel box", "box_high": "how high a wheel box stands above the load floor", "arch": "half a wheel box's length", "panel": "from its rear end ahead to the rear doors' sheet",
-    "roof_from": "x from where back the roof is flat", "roof_to": "... and to where", "rear_glass": "a window in the left rear door: from y, to y, from z, to z; () = none"}
+    "roof_from": "x from where back the roof is flat", "roof_to": "... and to where", "rear_glass": "a window in the left rear door: from y, to y, from z, to z; () = none",
+    "rear_free": "what a mark on the rear doors leaves free"}
 # what a van type always gets, without asking
 SHELL = ("form", "wheelbase", "rear", "roof", "high", "floor_up", "side_door", "rear_doors", "wall", "doors", "power", "twin")
 

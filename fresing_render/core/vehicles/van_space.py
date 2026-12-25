@@ -136,7 +136,8 @@ class Layout(TS.Layout):
             got.update(axle_z=self.axle_z, front=s.front, van_width=s.width, cab_width=s.width, cab_back=s.back, bulkhead=s.back, floor_z=self.floor, frame_z=self.floor,
                        roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1],
                        tail=s.tail, half=s.half, half_top=s.half_top, box_in=s.boxes[1 if self.twin else 0], box_high=round(WHEEL_BOX - self.floor_up, 4), arch=s.arch, panel=s.panel, roof_from=s.top[0], roof_to=s.top[1],
-                       rear_glass=(*s.glass[:2], round(s.glass[2] + self.up, 4), round(s.glass[3] + self.up, 4)) if self.one("rear_doors") not in (None, "none", "doors") else ())
+                       rear_glass=(*s.glass[:2], round(s.glass[2] + self.up, 4), round(s.glass[3] + self.up, 4)) if self.one("rear_doors") not in (None, "none", "doors") else (),
+                       rear_free=tuple((a, b, round(c + self.up, 4), round(d + self.up, 4)) for a, b, c, d in s.free))
         if hasattr(self, "end"):
             got["rear"] = self.end
         for n in ("bed", "wide", "gap"):
@@ -483,7 +484,10 @@ class Layout(TS.Layout):
 
     def road(self) -> list:
         """What on this van may not be used, or not be fitted, on the public road: one sentence each. Nothing is refused for it."""
-        out = [p.thing.road(values(p.thing, p.own, self.facts(side=p.side, length=p.length))) for p in self.puts if isinstance(p.thing, F.Thing)]
+        on = [(p.thing, values(p.thing, p.own, self.facts(side=p.side, length=p.length))) for p in self.puts if isinstance(p.thing, F.Thing)]
+        out, n = [t.road(v) for t, v in on], sum(t.beams(v) for t, v in on)
+        if n not in (0, 2):                                           # (UN R48 6.1.2, read in the EU's text of 2019)
+            out.insert(0, f"With these lamps the van has {n + 2} main beams; the road allows two or four (UN R48 6.1). The added ones stay off there")
         return list(dict.fromkeys(q for q in out if q))
 
     def places(self) -> list:

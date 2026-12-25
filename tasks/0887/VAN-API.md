@@ -147,9 +147,9 @@ MODULE = Thing("pipe_tube_example", "Tube for pipes", draw, where="roof", mount=
 - **On the floor** each gets the first place that is wide enough, from the seats back, between what stands at the walls and between the wheel boxes.
 - **On the roof** `fills=True` = as long as the roof lets it (`v.length`); beacons and a cooling unit keep their place, it takes the rest. `on="rack"` = it lies on whatever gives the tag `rack`.
 - A tow bar gives the tag `ball`: then trailers can be hung on, the ball's middle 0.40 m above the road and 0.03 m inside `room(v)`.
-- **`road(v)`** (0887f) = a sentence when European rules for the road (UN R48) do not allow it there; it is said (`layout.road()`), never refused.
+- **`road(v)`** (0887f) = a sentence when European rules for the road (UN R48) do not allow it there; it is said (`layout.road()`), never refused. **`beams(v)`** = main beams it adds: the van counts them all, two or four are allowed.
 - A front thing with `mount="grille"` hangs in the grille; a van that has no such mount gets it above the bumper.
-- **Facts of the load space and the sheet** (0887f): `tail`, `half`, `half_top`, `box_in`, `box_high`, `arch` (the space); `glass` (the side windows), `panel`, `rear_glass` (what a mark or a grille lies on); `roof_from`, `roof_to`. The tag `rear_glass` = windows in the rear doors.
+- **Facts of the load space and the sheet** (0887f): `tail`, `half`, `half_top`, `box_in`, `box_high`, `arch` (the space); `glass` (the side windows), `panel`, `rear_glass` (what a mark or a grille lies on), `rear_free` (handle and badge, which marks leave free; a van says them in its seam as `free=((from y, to y, from z, to z), …)`); `roof_from`, `roof_to`. The tag `rear_glass` = windows in the rear doors.
 - **`van_fit/_fit.py`** has what these need: `Fit` = a `Bench` whose `lod` says from which level a piece shows (0 always, 1 Normal, 2 Close-up), `flank` / `crown` / `leaf` = where the sheet is at a place, `lamp`, `flasher`, `stripes`, `board`. After moving points by hand call `laid` (the normals again).
 - **Trades** (`van_fit/_trades.py`): `TRADES`, and `trade(sp, "electrician")` -> (the van with it, a sentence for each thing this van cannot take). For the page's one click (h).
 - `people(v)` = seats it brings. **`v.length` is known only to what grows (`grow`) or fills;** others say their size themselves.

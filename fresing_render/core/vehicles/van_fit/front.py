@@ -5,8 +5,6 @@ from __future__ import annotations
 from ..van_frame import Field, Option, Thing
 from ._fit import FINISH, METAL, Fit, flasher, lamp, letters, nose
 
-R48 = "With these a van has more than four main beams or too much light: on the road they stay off (UN R48 6.1)"
-
 
 def lamps(name, *o):
     return Field("lamps", "Lamps on it", tuple(Option(i, l, w) for i, l, w in o))
@@ -126,8 +124,8 @@ def flash(v):
 
 def orange(v):
     """The orange plate of a load of dangerous goods."""
-    b, y = Fit(v), -.36
-    x = -nose(.36) + .020
+    b, y = Fit(v), -.435
+    x = -nose(.435) + .020
     b.box("WARNING PLATE", "black", (.004, .310, .130), (x, y, .015), .002, lod=0)
     b.box("WARNING PLATE", "orange_plate", (.002, .296, .116), (x + .0025, y, .015), 0, lod=0)
     for s in (1, -1):
@@ -135,16 +133,16 @@ def orange(v):
     return b.done()
 
 
-def _road(v):
-    return R48 if v.lamps in ("two", "four") else ""
+def _beams(v):
+    return {"two": 2, "four": 4}.get(v.lamps, 0)
 
 
 MODULES = (
-    Thing("bar_low", "Low tube under the bumper", low, weight=2, where="front", mount="bumper", slots=("bar",), room=lambda v: .10, fields=(FINISH, lamps("low", NONE, TWO), SURE), mass=.012, road=_road),
-    Thing("bar", "Tube before the grille", middle, weight=2, where="front", mount="bumper", slots=("bar", "over"), room=lambda v: .16, fields=(FINISH, lamps("bar", TWO, NONE, FOUR), SURE), mass=.022, road=_road),
+    Thing("bar_low", "Low tube under the bumper", low, weight=2, where="front", mount="bumper", slots=("bar",), room=lambda v: .10, fields=(FINISH, lamps("low", NONE, TWO), SURE), mass=.012, beams=_beams),
+    Thing("bar", "Tube before the grille", middle, weight=2, where="front", mount="bumper", slots=("bar", "over"), room=lambda v: .16, fields=(FINISH, lamps("bar", TWO, NONE, FOUR), SURE), mass=.022, beams=_beams),
     Thing("guard", "Full guard with winch", guard, weight=.8, where="front", mount="bumper", slots=("bar", "over"), room=lambda v: .22, fields=(Field("finish", "Finish", (Option("black", "Black", 4), Option("body", "Body colour", 1), Option("polished", "Polished", .5))),
-          lamps("guard", TWO, NONE, FOUR), SURE), mass=.085, needs=(("four", "The full guard is made for a van with four-wheel drive"),), road=_road),
-    Thing("spots", "Driving lamps in the grille", spots, weight=1, where="front", mount="grille", slots=("spots", "over"), room=lambda v: .02, mass=.003, road=lambda v: R48),
+          lamps("guard", TWO, NONE, FOUR), SURE), mass=.085, needs=(("four", "The full guard is made for a van with four-wheel drive"),), beams=_beams),
+    Thing("spots", "Driving lamps in the grille", spots, weight=1, where="front", mount="grille", slots=("spots", "over"), room=lambda v: .02, mass=.003, beams=lambda v: 2),
     Thing("flash_front", "Flashing lamps in the grille", flash, weight=1, where="front", mount="grille", slots=("flash",), room=lambda v: .01, mass=.001,
           road=lambda v: "On the road only the indicators and the hazard lamps may flash (UN R48 5.9); these are for work"),
     Thing("orange_front", "Orange plate, dangerous goods", orange, weight=.4, where="front", mount="bumper", slots=("plate",), room=lambda v: .01, mass=.001),

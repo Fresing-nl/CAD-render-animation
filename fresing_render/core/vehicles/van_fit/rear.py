@@ -157,28 +157,38 @@ def marks(v):
     if v.style == "red_white":                                      # a board at each outer edge
         ys = (.56, .765)
     n = v.pick(6, 3, 1) if z1 > 1.35 else 1
-    zs = np.linspace(z0, z1, n + 1)
     w, h = ys[1] - ys[0], z1 - z0
     yc, zc = (ys[0] + ys[1]) / 2, (z0 + z1) / 2
+    from ..kit import cross
 
     def lay(P, lift):
         """From the flat drawing (across, up) on to the door."""
         x = np.array([leaf(v, z + zc, y + yc) for _x, y, z in P])
         return np.stack([x - lift + np.asarray(P)[:, 0], P[:, 1] + yc, P[:, 2] + zc], 1)
-    L = []
-    for k in range(n):
-        a, e = zs[k] - zc, zs[k + 1] - zc
-        L.append((plate("MARK SHEET", ground, [(-w / 2, a), (w / 2, a), (w / 2, e), (-w / 2, e)], FRONT, -.0012, 0), .008))
-    if step_:
-        for o in stripes(w, h, step_, -1.0):
-            for k in range(n):
-                from ..kit import cross
-                a, e = zs[k] - zc, zs[k + 1] - zc
-                cut = cross(o) ^ cross([(-w, a), (w, a), (w, e), (-w, e)])
-                for q in cut.to_polygons() if cut.area() > 1e-4 else ():        # (a corner's sliver is no stripe)
-                    if len(q) > 2:
-                        L.append((plate("MARK STRIPE", stripe, q, FRONT, -.0010, 0), .0096))
-    b.pair([laid(p, lay(p.V, up)) for p, up in L])
+
+    def rect(y0, y1, e0, e1):
+        return cross([(y0, e0), (y1, e0), (y1, e1), (y0, e1)])
+    for s in (1, -1):                                              # handle and badge stay free, on the door that has them
+        holes = [(*sorted((s * y0 - yc, s * y1 - yc)), max(e0, z0) - zc, min(e1, z1) - zc) for y0, y1, e0, e1 in v.rear_free if s * (y0 + y1) > 0 and e1 > z0 and e0 < z1] if v.near else []
+        zs = sorted({*(round(float(q) - zc, 5) for q in np.linspace(z0, z1, n + 1)), *(round(q, 5) for r in holes for q in r[2:])})
+        zs = [q for k, q in enumerate(zs) if k == 0 or q - zs[k - 1] > 1e-3]
+        for a, e in zip(zs, zs[1:]):
+            row = rect(-w / 2, w / 2, a, e)
+            for r in holes:
+                if r[2] < (a + e) / 2 < r[3]:
+                    row = row - rect(r[0], r[1], a - 1, e + 1)
+            layers = [("MARK SHEET", ground, [row], -.0012, .008)]
+            if v.style == "orange":
+                layers.append(("MARK STRIPE", stripe, [row ^ rect(-w / 2, w / 2, -h / 2 + .022, h / 2 - .022)], -.0010, .0096))
+            if step_:
+                layers.append(("MARK STRIPE", stripe, [cross(o) ^ row for o in stripes(w, h, step_, -1.0)], -.0010, .0096))
+            for name, mat, shapes, thick, up in layers:
+                for c in shapes:
+                    for q in c.to_polygons() if c.area() > 1e-4 else ():            # (a corner's sliver is no stripe)
+                        if len(q) > 2:
+                            p = plate(name, mat, q, FRONT, thick, 0)
+                            p = laid(p, lay(p.V, up))
+                            b.add(p if s > 0 else p.mirrored())
     return b.done()
 
 
@@ -245,7 +255,7 @@ MODULES = (
     Thing("work_rear", "Work lamp over the rear doors", work, weight=1.5, where="rear", slots=("work",), mass=.001, needs=(VAN,), asks=(*REAR, "roof_z"),
           fields=(Field("count", "How many", (Option("one", "One", 3), Option("two", "Two", 2))),), road=lambda v: "Work lamps stay off while driving: white light to the rear means reversing (UN R48 5.10)"),
     Thing("rear_ladder", "Ladder on the rear door", ladder, weight=.8, where="rear", slots=("climb",), mass=.008, needs=(VAN, DOORS), asks=(*REAR, "roof_z"), fields=(METAL,), room=lambda v: .02),
-    Thing("rear_marks", "Marks on the rear doors", marks, weight=1, where="rear", slots=("marks",), mass=.001, needs=(VAN, DOORS), asks=(*REAR, "roof_z", "rear_glass"),
+    Thing("rear_marks", "Marks on the rear doors", marks, weight=1, where="rear", slots=("marks",), mass=.001, needs=(VAN, DOORS), asks=(*REAR, "roof_z", "rear_glass", "rear_free"),
           fields=(Field("style", "Marks", (Option("chevron", "Red and yellow", 3), Option("red_white", "Red and white boards", 2), Option("orange", "Orange and white band", 1))), Field("how", "How high", (Option("full", "The whole door", 3), Option("low", "The lower part", 2))))),
     Thing("grilles", "Bars before the rear windows", grilles, weight=1, where="rear", slots=("glass",), mass=.004, needs=(VAN, DOORS, ("rear_glass", "Bars need windows in the rear doors")), asks=(*REAR, "rear_glass")),
     Thing("sensors", "Parking sensors and camera", sensors, weight=2, where="rear", slots=("sensors",), mass=.001, needs=(VAN,), asks=(*REAR, "roof_z")),

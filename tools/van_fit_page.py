@@ -90,9 +90,9 @@ FLOOR = [
 ]
 OUTSIDE = [
     T("step", "Step, two tread plates", "at_rear", "step", "tail"), T("step_tube", "Step, bent tube", "at_rear", [th("step", style="tube")], "tail"), T("step_wide", "Step, as wide as the van", "at_rear", [th("step", style="wide")], "tail"), T("towbar", "Tow bar with socket", "at_rear", "towbar", "tail"),
-    T("lift", "Lift under the floor", "at_rear", "lift", "tail"), T("sensors", "Parking sensors, camera", "at_rear", "sensors", "rear"), T("rear_ladder", "Ladder on the rear door", "at_rear", "rear_ladder", "rear_r"), T("rear_ladder_b", "… black", "at_rear", [th("rear_ladder", metal="black")], "rear_r"),
-    T("grilles", "Bars before the rear windows", "", {"rear_doors": "glass", "at_rear": ["grilles"]}, "rear"), T("side_bars", "Side bars, polished", "outside", "side_bars", "side"), T("side_bars_b", "Side bars, black", "outside", [th("side_bars", finish="black")], "side"),
-    T("flaps", "Mud flaps", "outside", "mud_flaps", "side"),
+    T("lift", "Lift under the floor", "at_rear", "lift", "tail"), T("sensors", "Parking sensors in the step (and a camera over the doors)", "at_rear", "sensors", "tail", cam=(("r", -2.4, .9, .95), ("r", .1, .1, .52), 45, .60)), T("rear_ladder", "Ladder on the rear door", "at_rear", "rear_ladder", "rear_r"), T("rear_ladder_b", "… black", "at_rear", [th("rear_ladder", metal="black")], "rear_r"),
+    T("grilles", "Bars before the rear windows", "", {"rear_doors": "glass", "at_rear": ["grilles"]}, "rear"), T("side_bars", "Side bars, polished", "outside", "side_bars", "low_side"), T("side_bars_b", "Side bars, black", "outside", [th("side_bars", finish="black")], "low_side"),
+    T("flaps", "Mud flaps", "outside", "mud_flaps", "low_side"),
 ]
 MARKS = [
     T("rm_chevron", "Rear: red and yellow", "at_rear", "rear_marks", "rear"), T("rm_low", "… the lower part", "at_rear", [th("rear_marks", how="low")], "rear"), T("rm_rw", "Rear: red and white boards", "at_rear", [th("rear_marks", style="red_white")], "rear"),

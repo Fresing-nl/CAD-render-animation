@@ -8,7 +8,6 @@ from ._fit import Fit, crown, dome, lamp
 from ...lamps import Lamp
 
 BEHIND = (-.22, -.05)                   # behind the marker lamps
-ON_ROAD = "A light bar gives more main beam than a van may have switched on: at most four lamps in all (UN R48 6.1). It stays off on the road"
 
 
 def beacon(v):
@@ -106,7 +105,7 @@ MODULES = (
     Thing("amber_bar_rear", "Long amber bar at the rear", amber(False), weight=.7, where="roof", mount="rear", area=lambda v: ((-.62, .62, .02, .24),), gives=("beacon",), high=lambda v: .10, mass=.006,
           road=lambda v: "A beacon may be on only at work, and only on vehicles that are allowed one"),
     Thing("light_bar", "Light bar", light_bar, weight=1, where="roof", mount="front", area=lambda v: ROW((-.62, .62)), high=lambda v: .21 if v.style == "round" else .11,
-          fields=(Field("style", "Style", (Option("led", "One long LED bar", 3), Option("round", "Four round lamps", 2))),), mass=.006, road=lambda v: ON_ROAD),
+          fields=(Field("style", "Style", (Option("led", "One long LED bar", 3), Option("round", "Four round lamps", 2))),), mass=.006, beams=lambda v: 4 if v.style == "round" else 1),
     Thing("markers", "Marker lamps at the front of the roof", markers, weight=1, where="roof", mount="front", area=lambda v: ((-.65, .65, -.045, 0.0),), high=lambda v: .03,
           fields=(Field("style", "Style", (Option("white", "Two white", 3), Option("amber", "Five amber", 1))),), mass=.001, road=_markers_road),
 )
