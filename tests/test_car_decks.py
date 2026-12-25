@@ -82,7 +82,9 @@ def test_it_says_what_does_not_fit_and_why():
     wide = C.arrange(TOWN, (A["small"], A["hatch"].sized(width=2.40)))
     assert len(wide.stands) == 1 and "2.40 m wide, 2.24 m between the posts" in wide.words[0]
     high = C.arrange(TOWN, (A["van"].sized(height=3.40),))
-    assert not high.stands and "3.40 m high on a deck of 0.82 m; 4.00 m is allowed" in high.words[0]
+    assert not high.stands and "with a small van it would be 4.20 m high; 4.00 m is allowed" in high.words[0]
+    high = C.arrange(TOWN, (A["van"].sized(height=3.60),))
+    assert not high.stands and "3.60 m high on a deck of 0.82 m; 4.00 m is allowed" in high.words[0]
     assert C.arrange(TOWN, ()).ok
 
 
@@ -209,7 +211,8 @@ def test_loading_its_deck_comes_down_and_meets_the_ramps(text):
 
 
 # --------------------------------------------------------------------------------------------- the places as data
-@pytest.mark.parametrize("text", ["", "length=9.4", "length=6.0", "load=offroad", "design=truck_site", "decks=one", "load=high_below", "load=low", "length=5.0"])
+@pytest.mark.parametrize("text", ["", "length=9.4", "length=6.0", "load=offroad", "design=truck_site", "decks=one", "load=high_below", "load=low", "length=5.0", "design=truck_site axles=6x4 length=9.4 load=low",
+                                  "design=truck_site length=7.3", "top=cover length=8.0", "design=truck_site length=5.6 load=vans", "design=truck_site axles=8x4 length=8.85 load=estate", "design=truck_site axles=8x4 length=8.4 over=no load=hatch"])
 def test_the_planner_drives_every_car_on(text):
     _sp, la, v = layout(text)
     load = T.load_of(v)
@@ -219,6 +222,7 @@ def test_the_planner_drives_every_car_on(text):
     cars = [C.vehicle(s.car, f"car {s.place}", (-25 - 7 * (k // 2), -3 + 6 * (k % 2), 0)) for k, s in enumerate(load.stands)]
     got = park_plan.load(site, cars, {f"car {s.place}": park_plan.Wish(s.place) for s in load.stands})
     assert got.refused == {}, got.refused
+    assert not [q for q in got.notes if "cannot" in q], got.notes          # … and the decks go to how they stand on the road
     assert {n: q[0] for n, q in got.standing.items()} == {f"car {s.place}": s.place for s in load.stands}
     for s, q in zip(load.stands, site.slots):
         assert q.length >= s.car.length - 1e-6 and q.height >= s.car.height - 1e-6 and q.weight >= s.car.weight
@@ -293,3 +297,65 @@ def test_the_planner_counts_with_the_way_round_a_place_asks_for(monkeypatch):
     park_plan.load(site, [C.vehicle(s.car, f"car {s.place}", (-25 - 7 * k, 0, 0)) for k, s in enumerate(load.stands)])
     turned = {q.id for q in site.slots if q.enter == ("backwards",)}
     assert turned and len(seen) > 8 and all(back == (i in turned) for _v, i, back in seen)
+
+
+def test_who_stays_behind_and_what_is_said_of_it():
+    """From the independent test: the wide one goes first, then the highest – and only the wide one is said to be too wide."""
+    own = lambda n, w, h: C.replace(A["hatch"].sized(length=n, width=w, height=h), id="own", label="Your own car")        # noqa: E731
+    got = C.arrange(TOWN, (A["electric"], own(2.5, 1.45, 2.6), A["suv"], A["suv_large"], own(2.5, 2.3, 1.0)))
+    assert len(got.stands) == 3 and got.words[0] == "Your own car finds no place: 2.30 m wide, 2.24 m between the posts"
+    assert "2.30" not in " ".join(got.words[1:])
+    steep = C.arrange(C.replace(TOWN, length=5.0, rear=6.6, frame=1.12, wheels=((3.4, .52),)), (A["sports"].sized(length=4.9),) * 3)
+    assert not steep.stands and "too steep for so low a nose" in steep.words[0]
+    free = C.arrange(C.replace(TOWN, length=5.0, rear=10.0), (A["small"],) * 5)        # room behind a short deck: still nobody near the road
+    assert min(s.z for s in free.stands) > .5
+    two = C.arrange(TOWN, (own(4.2, 1.9, 1.5),) * 6)
+    assert two.words and "your own cars find no place" in two.words[0] and " of your own cars" in two.words[0]
+
+
+@pytest.mark.parametrize("name", list(A))
+@pytest.mark.parametrize("level", ["near", "close"])
+def test_a_drawn_car_stays_inside_the_outline_it_is_worked_out_with(name, level):
+    from fresing_render.core.vehicles import stand_ins
+    c = A[name]
+    T = np.concatenate([p.V[p.T] for p in stand_ins.car(c, level) if p.name not in ("CAR TYRE", "CAR RIM", "CAR RIM GAP", "CAR MIRROR")])
+    r = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, 5) for b in np.linspace(0, 1, 5) if a + b <= 1])
+    P = np.einsum("kj,tjc->tkc", r, T).reshape(-1, 3)
+    u, (ul, zl), (a, b, e) = c.axle - P[:, 0], np.array(c.line).T, c.under
+    in_ = (u > .05) & (u < c.length - .05)
+    assert (P[:, 2] - np.interp(u / c.length, ul, zl))[in_].max() < .012
+    assert (np.interp(u, [.02, c.axle, c.axle + c.base, c.length - .02], [a, b, b, e]) - P[:, 2])[in_].max() < .012
+    assert c.height - .035 < P[:, 2].max() <= c.height
+
+
+def test_wide_and_heavy_cars_that_find_a_place_are_let_onto_it():
+    _sp, la, v = layout("")
+    car = C.replace(A["estate"].sized(width=2.20), id="own", label="Your own car", weight=3000)
+    load = C.arrange(T.carrier(v), (car, A["small"], car))
+    assert len(load.stands) == 3
+    got = park_plan.load(C.places(load, la.body_front), [C.vehicle(s.car, s.place, (-25 - 7 * k, 0, 0)) for k, s in enumerate(load.stands)], {s.place: park_plan.Wish(s.place) for s in load.stands})
+    assert got.refused == {}
+
+
+@pytest.mark.parametrize("text", ["", "length=5.5", "length=9.4", "design=truck_site", "lift=scissor", "decks=one", "top=cover"])
+def test_nothing_goes_into_the_road_and_no_arm_through_the_levers(text):
+    _sp, la, v = layout(text)
+    mo = drawn(v, pose="loading")
+    for p in mo.parts:
+        assert p.V[:, 2].min() + la.frame_z > -.004, p.name
+    if "decks=one" not in text:                                            # the racks stand ahead of where the arms lie now
+        a, e = (points(mo.parts, q) for q in (("LIFTING ARM", "ARM FOOT"), ("LEVER BOX", "SPARE CHOCK", "STRAP ROLL", "RACK BAR")))
+        assert e[:, 0].min() > a[:, 0].max() + .02
+
+
+@pytest.mark.parametrize("text", ["carries=none", "", "carries=none length=6.0", "length=9.4 axles=6x2 carries=none"])
+def test_the_pulled_out_deck_reaches_the_ramps_without_a_gap(text):
+    _sp, la, v = layout(text)
+    mo, load = drawn(v, pose="loading"), T.load_of(v)
+    lip = C.rig(load).lip()[0]
+    rows = sorted((float(-p.V[:, 0].max()), float(-p.V[:, 0].min())) for p in mo.parts if p.name in ("DECK TRACK", "PULL-OUT TRACK", "RAMP RUNG", "RAMP SHOE") and p.V[:, 1].min() > 0)
+    end = rows[0][1]
+    for a, b in rows:
+        assert a < end + (.10 if end < lip - .05 else .25), (a, end)
+        end = max(end, b)
+    assert end > lip + 2.5

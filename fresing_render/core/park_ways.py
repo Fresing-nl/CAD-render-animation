@@ -23,7 +23,7 @@ BACK = 1.35                       # a metre backwards is worth this many forward
 REVERSED = 8.0                    # m driven backwards without a look at whether there is something better
 IN, OUT = (1.0, BACK), (BACK, 1.0)    # what a metre (forwards, backwards) is worth: a way out is planned from its end, time running back
 WHEEL = 0.03                      # m: a wheel rolls over anything lower
-SLICE = 0.35                      # m: a vehicle's slices on a deck
+SLICE = 0.10                      # m: a vehicle's slices on a deck (a slice is as high as its highest point: coarser ones make a windscreen 0.2 m too thick)
 CHECK = 0.05                      # m between the poses of the last check
 
 

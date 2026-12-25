@@ -541,7 +541,7 @@ class Site:
             s, off, zl, dirn = along(pts, x, y)
             if ln.open:
                 continue
-            if abs(off) > 0.05 or abs(zl - z) > 0.1:
+            if abs(off) > 0.05 or abs(zl - z) > 0.15:              # (a car across the hump over a truck's wheels: its middle lies up to 0.11 m under the lane)
                 out.append(f"The place {q.id} does not lie on the middle of its lane {ln.id}: {length_text(abs(off))} beside it, "
                            f"{length_text(abs(zl - z))} above or below it.")
             elif abs(wrap(dirn - h)) > math.radians(3.0):

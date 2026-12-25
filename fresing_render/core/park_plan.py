@@ -1408,6 +1408,9 @@ def _with_turns(scene, cars, at, inside, held, taken, turns, order, notes, enter
 # decks that move with vehicles on and under them
 # =====================================================================================================================
 
+MOVES_TRIED = 90                         # so many single moves of a deck are looked at before it is said that they cannot
+
+
 def _deck_moves(scene: Scene, was: dict, to: dict, standing: list, who: list | None = None):
     """[(deck, from, to)] one after another so that nothing touches; None: it cannot be, and ``who`` gets the names of those that
     would touch. ``standing`` = [(vehicle, slot, backwards)]."""
@@ -1415,18 +1418,35 @@ def _deck_moves(scene: Scene, was: dict, to: dict, standing: list, who: list | N
     ids = [d.id for d in site.decks if was.get(d.id) != to.get(d.id)]
     if not ids:
         return []
-    for seq in itertools.islice(itertools.permutations(ids), 24):
-        now, out = dict(was), []
-        for i in seq:
-            nxt = {**now, i: to[i]}
-            hit = _clear_move(scene, now, nxt, i, standing) if standing else []
-            if hit:
-                if who is not None:
-                    who += [n for n in hit if n not in who]
-                out = None
-                break
-            out.append((i, now[i], to[i]))
-            now = nxt
+    seen, tried = {}, [0]
+
+    def go(now: dict, via: bool):
+        """The moves from here on, one deck after the other; ``via``: a deck may stop at another of its heights on the way (up, out of the way of the rest)."""
+        left = [i for i in ids if now.get(i) != to[i]]
+        if not left:
+            return []
+        key = tuple(now.get(i) for i in ids)
+        if key in been:
+            return None
+        been.add(key)
+        for i, w in [(i, to[i]) for i in left] + ([(i, w) for i in ids for w in site.deck(i).states if w not in (now.get(i), to[i])] if via else []):
+            k = (key, i, w)
+            nxt = {**now, i: w}
+            if k not in seen:
+                if tried[0] >= MOVES_TRIED:
+                    return None
+                tried[0] += 1
+                seen[k] = _clear_move(scene, now, nxt, i, standing) if standing else []
+                if seen[k] and who is not None:
+                    who.extend(n for n in seen[k] if n not in who)
+            if not seen[k]:
+                rest = go(nxt, via)
+                if rest is not None:
+                    return [(i, now[i], w), *rest]
+        return None
+    for via in (False, True):
+        been = set()
+        out = go(dict(was), via)
         if out is not None:
             return out
     return None

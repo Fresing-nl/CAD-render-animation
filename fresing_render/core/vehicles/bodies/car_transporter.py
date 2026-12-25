@@ -36,7 +36,7 @@ def carrier(v) -> C.Carrier:
     roof = v.cab_roof or 9.9
     over = v.decks == "two" and v.over == "yes" and roof + C.ABOVE_CAB + C.PLATE + 1.05 < C.TOP and v.top != "cover"
     most = v.length if v.top == "cover" else min(v.length + 1.6, C.LONG + front - (NOSE if over else 0))
-    return C.Carrier(v.length, v.frame_z, _wheels(v), (front, -gap, roof) if over else None, front - NOSE if over else .06, round(max(v.length, most), 3),
+    return C.Carrier(v.length, v.frame_z, _wheels(v), (front, -gap, roof) if over else None, front - NOSE if over else .54 if v.decks == "one" and v.top != "cover" else .06, round(max(v.length, most), 3),
                      top=C.TOP - (.07 if v.top == "cover" else 0), decks=2 if v.decks == "two" else 1, room=ROOM)
 
 
@@ -97,7 +97,7 @@ class _Shop(Shop):
 def works(b, v) -> Works:
     load = load_of(v)
     work = v.pose == "loading"
-    return Works(b, load, v.frame_z, flat=1.0 if work or v.carries == "none" else 0.0, down=1.0 if work and load.upper else 0.0, out=work, metal="body" if v.steel == "painted" else METAL, empty=v.carries == "none")
+    return Works(b, load, v.frame_z, flat=1.0 if work or v.carries == "none" else 0.0, down=1.0 if work and load.upper else 0.0, out=work, metal="body" if v.steel == "painted" else METAL, empty=v.carries == "none", style=v.lift)
 
 
 def make(v):
@@ -115,7 +115,7 @@ def make(v):
         board(w)
     w.ramps(two)
     tail = w.c.tail()
-    at = min(tail + .10, L - .55)
+    at = min(tail + .10, L - .55) if not two else w.beside_the_arm()
     w.levers(at)
     w.spare_chocks(at)
     for k in shown(v, load):
@@ -138,7 +138,8 @@ def board(w):
         for y in np.arange(-1.05, 1.06, .15 if b.close else .35):
             b.pipe("FRONT BOARD BAR", w.metal, [(.055, y, z + .18), (.055, y, z + .92)], .008, 6)
         from .recovery import winch
-        winch(b, .36, 0, z - .02, .30, .06, w.metal)
+        if min((s.ends()[0] for s in w.load.lower), default=9.0) > .50:    # (under a cover the first car may stand where it would be)
+            winch(b, .30, 0, z - .02, .30, .06, w.metal)
 
 
 # --------------------------------------------------------------------------------------------- the rear: the truck's own frame ended behind the axle
@@ -183,7 +184,9 @@ def rear(w, v):
     elif v.top == "cover":
         b.lamp("END MARKER", "outline_rear.L", "outline_rear", (.03, .05, .08), (-(L + .003), 1.18, C.TOP - .13 - w.frame), (-1, 0, 0), .006, "lens_red", both=True)
     if w.rig and v.top != "cover":
-        b.beacon(w.rig.a[0] + .17, sum(ARM) / 2 + .005, w.post_top - w.frame - .22, "body_beacon", both=True)
+        d, y, z = w.rig.a[0], sum(ARM) / 2 + .005, w.post_top - w.frame - .22
+        b.box("BEACON HOLDER", w.metal, (d + .06, d + .25), (y - .045, y + .045), (z - .012, z + .004), .003, both=True)
+        b.beacon(d + .17, y, z, "body_beacon", both=True)
 
 
 # --------------------------------------------------------------------------------------------- the cover
