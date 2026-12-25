@@ -241,7 +241,7 @@ def _on_terrain(k, scene, label: str, ground, body, r, n: int) -> None:
         return
     if got is not None:
         from ..core import units
-        k.warnings.append(f"'{label}': goes through water up to {units.show(got[0], 'size')} deep")
+        k.notes.append(f"'{label}': goes through water up to {units.show(round(got[0], 2), 'size')} deep")
 
 
 def item_kind(item) -> str:

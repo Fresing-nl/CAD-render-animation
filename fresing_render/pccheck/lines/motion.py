@@ -2807,13 +2807,13 @@ def motion_vehicle_road(ctx):
         made = T.set_up(scene, *((root, None) if key == "car" else (None, root)))
         for name, a in made.items():
             t0 = time.time()
-            said = [w for w in animation.bake(scene, a)["warnings"] if "bends slow it" not in w]
+            info = animation.bake(scene, a)
+            said = [w for w in info["warnings"] if "bends slow it" not in w]
             ctx.metric(f"vehicle on the {name}: Build", time.time() - t0, "s")
+            _check(not said, "Build says: " + "; ".join(said[:2]))
             if name == "track":
-                _check(len(said) == 1 and "goes through water up to" in said[0], "Build says: " + "; ".join(said[:2]))
+                _check(any("goes through water up to" in w for w in info["notes"]), "Build does not say how deep the water is")
                 notes.append(T.check_ford(scene))
-            else:
-                _check(not said, "Build says: " + "; ".join(said[:2]))
             notes.append(f"{name}: " + T.check(scene, f"Test {key}", 0.02))
             if name == "yard":
                 scene.frame_set(75)

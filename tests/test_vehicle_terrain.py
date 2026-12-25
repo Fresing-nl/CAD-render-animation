@@ -196,10 +196,11 @@ def test_the_site_every_wheel_stands_on_the_ground_as_it_is_drawn(key):
     root.location = (x, y, float(MT.current(scene).height(np.array([x]), np.array([y]))[0]) + 0.1)
     bpy.context.view_layer.update()
     for name, a in T.set_up(scene, *((root, None) if key == "car" else (None, root))).items():
-        said = animation.bake(scene, a)["warnings"]
+        info = animation.bake(scene, a)
+        assert not [w for w in info["warnings"] if "bends slow it" not in w]
         assert "wheels" in T.check(scene, "Test " + key, 0.02)
         if name == "track":
-            assert any("goes through water up to" in w for w in said) and "mm of water" in T.check_ford(scene)
+            assert any("goes through water up to" in w for w in info["notes"]) and "mm of water" in T.check_ford(scene)
         n = len(bpy.data.objects)
         key_of = {k: o[VT.KEY] for k, o in VT.patches(scene).items()}
         animation.bake(scene, a)                                    # built again: nothing new, nothing written again

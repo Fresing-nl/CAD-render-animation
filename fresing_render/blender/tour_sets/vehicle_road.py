@@ -196,7 +196,7 @@ stop("vehicle_road_yard", MOTION, "vehicle_road", "Over a yard full of potholes"
      where="Fresing > Surroundings maker… (Outdoor > 9 Bumps and ruts)", animation=YARD_ANIM, play=True, since="next", models=("car",),
      check=lambda scene: check(scene, "Test car", 0.03), auto="clip", order=679.3)
 
-stop("vehicle_road_track", MOTION, "vehicle_road", "A muddy track with ruts, through a ford",
+stop("vehicle_road_track", MOTION, "vehicle_road", "Ruts in the mud, through water",
      "The test truck follows two deep ruts through the mud and drives through a shallow pond: its wheels stand on the bottom. "
      "Build says how deep the water is.",
      where="Fresing > Surroundings maker… (Outdoor > 9 Bumps and ruts)", animation=TRACK_ANIM, play=True, since="next",

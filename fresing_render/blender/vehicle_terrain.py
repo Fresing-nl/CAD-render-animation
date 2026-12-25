@@ -365,12 +365,12 @@ def _inside(t, points) -> np.ndarray:
 
 @persistent
 def save_pre(*_args) -> None:
-    if MT._blocked():
+    full = [ob for _sc, coll in MT._terrains() for ob in coll.objects
+            if ob.get(TAG) is not None and ob.data is not None and len(ob.data.vertices)]
+    if not full or MT._blocked():                # (asked only when there is something: the question itself marks a newer project)
         return
-    for _sc, coll in MT._terrains():
-        for ob in coll.objects:
-            if ob.get(TAG) is not None and ob.data is not None and len(ob.data.vertices):
-                ob.data.clear_geometry()
+    for ob in full:
+        ob.data.clear_geometry()
 
 
 def _refill() -> None:

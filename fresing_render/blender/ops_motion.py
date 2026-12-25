@@ -1167,13 +1167,15 @@ class FRESING_OT_anim_build(bpy.types.Operator):
         info = animation.bake(context.scene, a)
         for w in info["warnings"]:
             self.report({"WARNING"}, w)
+        for w in info["notes"]:
+            self.report({"INFO"}, w)
         kept = context.scene.get(animation.KEPT)
         gone = [w for w in info["warnings"] if w.startswith(animation.LOST_LINE)]   # hunt 10 row 25: said here too
         from . import video                        # task 0851b: the film's one length, cards included
         secs, frames, _cards = video.film_length(a)
         context.scene.fresing.last_message = (f"'{a.name}': {secs:.1f} s, {frames} frames"
                                               + (f" · your own keys of {kept} kept" if kept else "")
-                                              + "".join(f" · {w}" for w in gone))
+                                              + "".join(f" · {w}" for w in [*info["notes"], *gone]))
         if self.play and context.screen is not None and not context.screen.is_animation_playing:
             bpy.ops.screen.animation_play()
         return {"FINISHED"}

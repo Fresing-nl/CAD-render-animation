@@ -2316,7 +2316,7 @@ def _weather_note(shot: str, before: str, after: str) -> str:
 
 
 def bake(scene, anim) -> dict:
-    """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings'}."""
+    """Turn the blocks of ``anim`` into keyframes. Returns {'frames', 'seconds', 'warnings', 'notes'}."""
     from . import review_try
     review_try.gate(scene, "Build")              # task 0777: a tried value never goes into the film's keys
     _BAKING[0] += 1
@@ -2455,7 +2455,7 @@ class Bake:
     ``seq_home``), the keys collected so far (``jkeys`` joints, ``okeys`` parts, ``vkeys`` visibility, ``fkeys`` /
     ``fxray`` fades, ``jumps``), the joints' busy frames (``busy_until``, ``jwin``, ``jsid``, ``cur_step``), the lists
     keyed after the loop (``cam_blocks``, ``wx_blocks``, ``vw_blocks``, ``lead_pos``), ``last_key`` (a program that ran
-    longer), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
+    longer), ``notes`` (task 0847d: what Build tells that is no warning), ``driven`` (task 0846c: what drives when, object name -> [(first, last frame, step, end)]), ``warnings``, and
     the moves every kind shares: ``joint_move``, ``object_move``, ``free_joint``,
     ``place_now``, ``differs``, ``merge`` (= ``_merge``)."""
 
@@ -2465,6 +2465,7 @@ class Bake:
 
 def _bake(scene, anim) -> dict:
     s = scene.fresing
+    notes: list[str] = []
     from . import people
     people.keep_moved(scene)             # a built person moved by hand keeps the move (0455 row 12, task 0362)
     # Build reads everything at the animation's first frame, whatever frame is shown (task 0138): let go and the
@@ -2617,7 +2618,7 @@ def _bake(scene, anim) -> dict:
     blocks = sorted((b for b in anim.blocks if b.enabled), key=lambda b: b.start)
     last_key = 0.0
     _step_ids(anim)                          # task 0527: each step its own id (hand keys move along with it)
-    k = Bake(scene=scene, anim=anim, s=s, warnings=warnings, jstate=jstate, ostate=ostate, jkeys=jkeys, okeys=okeys,
+    k = Bake(scene=scene, anim=anim, s=s, warnings=warnings, notes=notes, jstate=jstate, ostate=ostate, jkeys=jkeys, okeys=okeys,
              vkeys=vkeys, fkeys=fkeys, fxray=fxray, tree=tree, uids=uids, ident=ident, busy_until=busy_until,
              jwin=jwin, jsid=jsid, cur_step=cur_step, seq_home=seq_home, jumps=jumps, merge=_merge,
              joint_move=joint_move, object_move=object_move, free_joint=free_joint, place_now=place_now,
@@ -2853,7 +2854,7 @@ def _bake(scene, anim) -> dict:
     if scene.camera is not None:
         scene[LEFT_CAMERA] = scene.camera     # task 0852b: another one active later is the user's choice
     fit_timeline(scene)
-    return {"frames": f_end, "seconds": seconds, "warnings": warnings}
+    return {"frames": f_end, "seconds": seconds, "warnings": warnings, "notes": notes}
 
 
 def _last_key(scene) -> float:
