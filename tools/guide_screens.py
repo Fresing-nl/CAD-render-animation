@@ -145,6 +145,9 @@ DATA = os.path.join(HERE, "..", "tests", "data")
 CRANE = os.path.join(DATA, "test_crane_a.step")
 CRANE_B = os.path.join(DATA, "test_crane_b.step")
 MODE = os.environ.get("GUIDE_SHOTS", "panels")
+GROUND_CABLES = MODE == "ground_cables_panel"          # task 0870b: "cables_panel" on another test model
+if GROUND_CABLES:
+    MODE = "cables_panel"
 OUT = os.path.abspath(os.environ.get("GUIDE_OUT", os.path.join(HERE, "..", "docs", "img")))
 os.makedirs(OUT, exist_ok=True)
 SCRATCH = os.environ.get("GUIDE_SCRATCH", os.path.join(tempfile.gettempdir(), "fresing_guide_screens"))
@@ -1520,8 +1523,7 @@ elif MODE == "update":
     step(w_help_menu)
     step(w_shot_help)
 
-elif MODE in ("waycover", "ground_cables_panel",
-              "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
+elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
               "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
@@ -1535,8 +1537,7 @@ elif MODE in ("waycover", "ground_cables_panel",
     mod_name = {"waycover": WCOVER, "air": MILL, "labels": CRANE, "coolant": MILL,
                 "flex_panels": os.path.join(DATA, "test_flex_hoses_a.step"),
                 "flex_chains_panel": os.path.join(DATA, "test_flex_chains_a.step"),
-                "cables_panel": os.path.join(DATA, "test_paths_a.step"),
-                "ground_cables_panel": os.path.join(DATA, "test_ground_cables.step"),
+                "cables_panel": os.path.join(DATA, "test_ground_cables.step" if GROUND_CABLES else "test_paths_a.step"),
                 "spools_panel": os.path.join(DATA, "test_spool.step"),
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
@@ -1623,6 +1624,20 @@ elif MODE in ("waycover", "ground_cables_panel",
         step(_flex_setup)
         _grab("panel_4_flex" if MODE == "flex_panels" else "panel_4_flex_chain", [("FRESING_PT_flex", False, True)])
 
+    elif GROUND_CABLES:
+        # task 0870b: 4 Motion > Cables and paths, the fold "From / into the ground" with five cables in one guide
+        def _ground_setup():
+            sc = bpy.context.scene
+            with override():
+                mod("blender.ground_cable_example").set_up_test(sc, mod("blender.build").model_roots(sc)[0])
+            sc.fresing.cables_index = 0
+            sc.fresing.last_message = ""
+            select_only()
+            mod("blender.ui")._OPEN_FOLDS = True
+            return 1.0
+        step(_ground_setup)
+        _grab("panel_ground_cables", [("FRESING_PT_cables", False, True)])
+
     elif MODE == "cables_panel":
         # task 0078: 4 Motion > Cables and paths with the test model's wire rope, sheave 2 chosen in "What it touches"
         def _cables_setup():
@@ -1637,20 +1652,6 @@ elif MODE in ("waycover", "ground_cables_panel",
             return 1.0
         step(_cables_setup)
         _grab("panel_cables", [("FRESING_PT_cables", False, True)])
-
-    elif MODE == "ground_cables_panel":
-        # task 0870b: 4 Motion > Cables and paths, the fold "From / into the ground" with five cables in one guide
-        def _ground_setup():
-            sc = bpy.context.scene
-            with override():
-                mod("blender.ground_cable_example").set_up_test(sc, mod("blender.build").model_roots(sc)[0])
-            sc.fresing.cables_index = 0
-            sc.fresing.last_message = ""
-            select_only()
-            mod("blender.ui")._OPEN_FOLDS = True
-            return 1.0
-        step(_ground_setup)
-        _grab("panel_ground_cables", [("FRESING_PT_cables", False, True)])
 
     elif MODE == "sea_panel":
         # task 0081: 4 Motion > Cables and paths, the sea cable chosen, the fold "Into the sea" open, the CPS set chosen
