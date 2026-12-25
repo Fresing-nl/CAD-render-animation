@@ -101,6 +101,8 @@ class Kind:
     instant: Optional[Callable] = None
     prepare: Optional[Callable] = None
     bake: Optional[Callable] = None
+    walk: Optional[Callable] = None     # task 0835f: (k, b, f0, f1) as ``bake``, but only what it does to the joints and
+    #                                     nothing written outside ``k`` (``film_walk``); a kind that moves joints gives it
     draw: Optional[Callable] = None
     draw_motion: Optional[Callable] = None
     add: Optional[Callable] = None

@@ -265,7 +265,7 @@ Six designs over three sizes: small city van · medium van, low · large van wit
 
 # 0836e2 – Pickups and SUVs · 0836e3 – Cars
 
-**Who:** worker each · **Model:** Opus · effort High · **Status:** open – after his OK on 0887b; its glass table, `VAN-WAY.md` and pieces-not-skin hold here too, lengths and set-ups as 0887a · **Area:** e2 `designs/pickup_*.py`, `suv_*.py`, `pickups.py` · e3 `designs/car_*.py`, `cars.py`
+**Who:** worker each · **Model:** Opus · effort High · **Status:** his OK on 0887b is there (25 Dec); start after 0887b part 2's green run (from its branch) and 0903a's note, slots from the start; 0887b's glass table, `VAN-WAY.md` and pieces-not-skin hold here too, lengths and set-ups as 0887a · **Area:** e2 `designs/pickup_*.py`, `suv_*.py`, `pickups.py` · e3 `designs/car_*.py`, `cars.py`
 
 e2: single and crew cab, work and leisure, bed open, covered or with a tool box; SUV small and large. e3: small car, hatchback, estate, saloon, small electric, large electric without a grille, taxi set-up, an older one.
 

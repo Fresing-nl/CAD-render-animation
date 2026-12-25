@@ -1,0 +1,48 @@
+# 0906 – The real railway of a real place (0906a – d)
+
+**Started by:** owner, 25 Dec 2026: "generate from world generation from satellite data and 3D map. The generated tracks should be the same type and size as the real counterpart one" · **Rules: `tasks/0904-railway-tracks.md`; every part of 0863 holds too** · **Order:** a on 0904a's note, the rest by the table
+
+**Today:** the map of a real place already brings the railway lines (0863a, b), but only their gravel is painted: no rails.
+
+**What can be the real one, and what is a guess** (0904p's part 5 checks it at the sources):
+
+| What | From | Real or guess |
+| --- | --- | --- |
+| Where each track lies, how many beside each other | map; in the Netherlands ProRail's own open data | real, within the map's accuracy |
+| Gauge, overhead line or third rail, voltage, main line or yard track, speed | map | real where the map says it |
+| Turnouts, crossings, level crossings, buffers, signals, platforms | map; ProRail | real place; the exact angle is worked out from the way the tracks part |
+| Heights, dams, cuttings | height data | real, within its grid |
+| Rail outline, sleeper kind, fastening | hardly ever in open data | **the usual type of that country, use and speed; said as a guess, changed with one click** |
+
+**No reading of satellite pictures by an AI in this round:** first what the data says. If 0904p finds an aerial photo that is sharp enough and may be used, part d tries it.
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **a** | From the map to tracks. No Blender, no network | Opus · High | 0904a's note, 0904p's part 5 | drawn sheet |
+| **b** | In the app: "Railways" in Real place | Opus · Medium | a; 0863c, 0904b, c on `main` | **pictures** |
+| **c** | The Netherlands: ProRail's open data | Opus · High | a, 0904p's part 5; lands after 0863c | pictures |
+| **d** | Sleeper and rail kind from an aerial photo: a try-out, findings only | Opus · Medium | c, and only if p found a photo that may be used | sheet |
+
+---
+
+# 0906a – From the map to tracks
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0904a's note and 0904p's part 5
+**Area:** new `core/real_rails.py`, additions in `core/mapdata.py` (rail points, not only lines), `real_tables.py`, `real_place.py` (one call), `place_store.query` (asks for the railway's points too); **`tasks/0906/REAL-RAILS.md`**
+
+1. **Every track of its own** as 0904's line, fitted to the map: straight, arcs and transitions, tracks beside each other kept parallel; how far it ends up from the map is measured and said.
+2. **Joined as the real net:** a turnout where two tracks part, its kind and angle from the way they go; slips and diamond crossings where they cross; buffers, turntables, derailers.
+3. **Type by the table above,** with where each number comes from (`facts`, as 0863a). Country by the place.
+4. **Height:** the height data carries it, but a track is smooth: slopes a train can climb, dams and cuttings where the ground leaves it, over bridges and into tunnels; streets meet it level at crossings.
+5. Trams in the street, metro in a tunnel (left out and named), old and closed lines left out, unfinished map data said in words.
+6. 1 km² with a station of 12 tracks within 5 s; 25 km² with 30 km of line within 20 s, web machine.
+
+**Sample data is invented;** a real place's data never goes into the repository. **Independent tester:** ten nasty railway maps. **Done when:** a sheet of four invented places: country line, station, yard, port.
+
+# 0906b – In the app
+
+**Who:** worker · **Model:** Opus · effort Medium · A tick "Railways" in Real place with what was found in words ("3 tracks, 1,500 V, 14 turnouts; sleepers: guess, concrete"); then ordinary tracks of 0904c. One button gives trains that fit the place (0905g) when they are there. Pictures of invented places for his OK.
+
+# 0906c – The Netherlands
+
+**Who:** worker · **Model:** Opus · effort High · Tracks, turnouts, crossings, platforms and masts of the overhead line from ProRail's open data in place of the map's, at their true places; the credit shown as the licence asks; a row in `place_store.SOURCES`, the question and `docs/COMPANY-USE.md`; asked only after his yes, kept beside the project. Heights as 0863f / 0873b.

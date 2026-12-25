@@ -38,9 +38,22 @@ All seven stay as **types**. The looks are made again: like the real ones, more 
 
 # 0892p – Which real boats there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0892/REF-boats.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Area:** `tasks/0892/REF-boats.md` only (findings, `[skip ci]` pushes to `main`)
 
 As 0890p, for the types under c – f: per type two or three real ones of different size, links to a general arrangement drawing and to photos (bow quarter, side, stern quarter, above) with one known size each for the scale; length, beam, draught, weight, height of decks and wheelhouse roof above the water, speed, engines, seats. **b's two first:** wheelhouse glass (number of panes, size, lean, frame width), window rows, fenders, rails, deck gear and what stands on the roof, with sizes. Then what moves (cranes, winches, bow door, ramps, legs, masts), lights and marks per type at the source, uses and places (wind farm, harbour, river, lake, beach), what is missing, what is too rare.
+
+**Report (25 Dec).** Findings: `tasks/0892/REF-boats.md`, every number marked opened / measured / from a search / estimate.
+- **b's two first:** wheelhouse panes, posts, lean, windows, fenders, deck and roof measured on four crew vessels of 25 – 27 m and
+  four work boats of 11 – 17 m. Front glass leans out 19 – 20° (31° on the axe-bow boat), 14° on the steel work boat.
+- **c – f:** sizes from about 90 makers' sheets, mostly of one builder, each with a drawing to scale from. Heights of deck, roof and
+  mast measured for about 30 of them.
+- **Lights:** the sea rules (text of 1972) and the Rhine rules (1 Dec 2026) read at the source; the Dutch BPR not (bot check).
+- **Weak, no drawing opened:** SWATH, tractor tug, Rhine pusher, yachts, sloop, houseboat, canal boat, fire boat, beam trawler, RIB with
+  cabin, free-fall lifeboat. Measure one before building it. The photos on Commons are linked, not looked through.
+- **For the lead:** missing on the list – the inland cargo barge with its own engine (38 – 110 m). Three hulls serve several types
+  (crew / pilot / patrol / rescue; three fishing boats): cheaper to build once.
+- The owner allowed 7 more hosts for this environment. Two of the sheets show boats that can carry cable gear: left out.
+- No code, no pictures, no test runs. Model and effort (Opus · Medium): right.
 
 # 0892b – The look, proven on two
 
@@ -59,9 +72,17 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 **After the crew vessel stop once: "WAITING FOR YOU:"** page `tasks/0892_page/b/index.html`: before and after; bow quarter, side, stern quarter, above; close at the wheelhouse, the bow fender and the crane; out of the water; the grey picture; the tables; links to the real ones; a tick, a remark, a Copy bar; tables as HTML, checked at 390 px. The work boat goes on the same page after his answer.
 **Hand-over for c – f:** `BOAT-WAY.md`, one page.
 
+# 0892b, part 2 – The way for the others, land the crew vessel, then the work boat (same session, branch `claude/focused-volta-1xodbn`)
+
+**Owner, 25 Dec 2026, late evening:** "And I like the crew vessel." **The look is his OK,** no remarks.
+1. **First of all, early on `main` (`[skip ci]`): `tasks/0892/BOAT-WAY.md`,** one page; which commit c – f start from. **They wait only for this.**
+2. **The crew vessel into 0890a's frame** (merge `claude/wizardly-fermi-vznbwe`; `tasks/0890/SHIP-API.md`), `[full run]` green, report, queue when 0890a is on `main`. No second OK needed.
+3. **Smooth where a real one is smooth:** when `tasks/0885/SMOOTH.md` is on `main` (0891b part 2 makes the check), run it over hull, house, fenders and crane. Small dents between the frames of a welded hull are meant and stay, named with their reason. Do not wait for it.
+4. **Then the steel work boat** on the same page; it stops for his OK.
+
 # 0892c – f – All the types
 
-**Who:** one worker each · **Status:** wait for his OK on b, 0890a's note and p's table · **Area:** own files in `core/boats/`; `boat_kit.py` only by additions at the end
+**Who:** one worker each · **Status:** his OK on b's crew vessel is there (25 Dec), 0890a's note and p's table too; start when `tasks/0892/BOAT-WAY.md` is on `main`, from b's branch · smooth check (`tasks/0885/SMOOTH.md`) before he sees a boat, when it is there · **Area:** own files in `core/boats/`; `boat_kit.py` only by additions at the end
 
 The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, empty and at work. **Bold = shown on 0837c1's page.**
 

@@ -546,7 +546,7 @@ def test_the_strip(tmp_path, monkeypatch):
     gn = GN()
     groups = GL.strip_items()
     titles = [t for t, _ in groups]
-    assert titles[:6] == ["Hooks and fixed points", "Links and shackles", "Legs and slings", "Hoists and swivels",
+    assert titles[:7] == ["Hooks and fixed points", "Links and shackles", "Legs and slings", "Hoists and swivels", "Heave units",
                           "Spreaders", "Ends"]
     cells, h = gn.strip_cells(216, 1.0)
     pics = [c for c in cells if c[0] == "cell"]
