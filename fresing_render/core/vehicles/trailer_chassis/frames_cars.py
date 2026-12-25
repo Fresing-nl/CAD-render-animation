@@ -133,7 +133,7 @@ MODULES = (
     Chassis("car_low", "Low beams for car decks", cars, weight=.5, asks=("ahead", "rear", "wide", "neck", "axles"), lay=lay_cars, numbers={"length": (9.5, 13.7, .01, 13.6)}, fronts=("boat_neck",), tyres=("445/45R19.5",), lines=(1, 2), over_pin=-9.0,
             legs=lambda q: q.pin + .03, nose=lambda q: {"head_z": q.pin + .10, "lamp_z": q.pin + .10, "lamp_y": 1.06, "bar": False}, top=lambda q: q.pin + .27, gives=("cars", "well", "spine", "narrow_nose"),
             usual={**_START, "front": "boat_neck", "ahead": 1.0, "coupling_z": 1.10, "neck": 3.0, "legs_at": 2.45, "overhang": 2.9, "spacing": 1.31, "steering": "self"}, **_COMMON),
-    Chassis("car_bar", "Low beams for car decks, behind a truck", cars, weight=.5, asks=("ahead", "rear", "wide", "neck", "axles"), lay=lay_cars, numbers={"length": (7.0, 11.0, .01, 10.3)}, fronts=("level",), tyres=("445/45R19.5",), lines=(1, 2), over_pin=-9.0,
+    Chassis("car_bar", "Low beams for car decks, behind a truck", cars, weight=.5, asks=("ahead", "rear", "wide", "neck", "axles"), lay=lay_cars, numbers={"length": (6.0, 11.0, .01, 8.4)}, fronts=("level",), tyres=("445/45R19.5",), lines=(1, 2), over_pin=-9.0,
             legs=lambda q: .5, nose=lambda q: {"head_z": .52, "lamp_z": .52, "lamp_y": 1.05, "bar": False}, gives=("cars", "well", "spine"),
             usual={**_START, "front": "level", "coupling": "bar", "stand": "support", "ahead": 1.70, "coupling_z": .46, "overhang": 3.0, "spacing": 1.31}, **_COMMON),
     Chassis("machine", "Low bed for machines, behind a truck", machine, weight=1, asks=("ahead", "rear", "floor", "wide", "axles", "tyre_r", "turns"), lay=lay_machine, numbers={"length": (6.0, 13.0, .01, 10.2), "floor": (.78, 1.10, .005, .86)},

@@ -242,3 +242,12 @@ def test_shapes_stay_within_their_triangles(i):
             continue
         n = [sum(len(q.T) for q in modular.model_of(p, level, False, F.BUDGET).parts) for level in ("near", "light")]
         assert n[0] <= F.BUDGET[p.kind][1] and n[1] <= F.BUDGET[p.kind][2], (p.module.id, n)
+
+
+def test_the_car_trailer_hangs_behind_the_car_transporter_truck():
+    """The road train as it is sold: the truck of 0894c with its low coupling, the trailer behind it, together not longer than the law."""
+    truck, _said = spec.change_said(V.new("truck", design="truck_town"), body="car_transporter", body_hitch="drawbar", body_length=6.4)
+    both = V.change(truck, trailer=trailer("trailer_cars_open", legs="up"))
+    row = spec.train(both)
+    front = V.design_of(row[0][0]).size(row[0][0]).front
+    assert 16.0 < front - min(x + V.design_of(q).size(q).rear for q, x in row) <= 18.75

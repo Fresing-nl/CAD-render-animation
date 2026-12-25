@@ -12,7 +12,7 @@ import make_pictures_f as F  # noqa: E402
 
 _BAR = "truck_site:body=flat+rear=lamps,underrun,drawbar"
 _ON = {"semi_boat_motor": "truck_long_round", "semi_boat_sail": "truck_long_square", "semi_boat_long": "truck_long_round", "trailer_boat_slip": _BAR, "trailer_boat_rib": "truck_town:rear=lamps,underrun,drawbar",
-       "semi_cars_open": "truck_long_square", "semi_cars_closed": "truck_long_round", "trailer_cars_open": "truck_town:rear=lamps,underrun,drawbar", "trailer_machine_two": _BAR, "trailer_machine_four": _BAR, "semi_trucks_open": "truck_long_round"}
+       "semi_cars_open": "truck_long_square", "semi_cars_closed": "truck_long_round", "trailer_cars_open": "truck_town:body=car_transporter+body_hitch=drawbar+body_length=6.4", "trailer_machine_two": _BAR, "trailer_machine_four": _BAR, "semi_trucks_open": "truck_long_round"}
 _ALL = ["semi_boat_motor", "semi_boat_sail", "semi_boat_long", "trailer_boat_yard", "trailer_boat_slip", "trailer_boat_rib", "semi_cars_open", "semi_cars_closed", "trailer_cars_open", "trailer_machine_two", "trailer_machine_four",
         "semi_trucks_open"]
 _TITLE = dict(zip(_ALL, ["motor boat", "sailing boat", "large yacht", "yard trailer", "slipway", "inflatables", "cars, open", "cars, closed", "cars behind a truck", "machine, 2 axles", "machine, 4 axles", "trucks and buses"]))
