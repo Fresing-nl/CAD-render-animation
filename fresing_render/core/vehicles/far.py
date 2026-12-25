@@ -12,7 +12,7 @@ from . import looks
 from .kit import Model, part, rbox, revolve                       # noqa: F401
 
 LIMIT = 300
-PX = 40.0                       # pixels a metre
+PX, MOST = 40.0, 900.0          # pixels a metre; a side of the picture has no more pixels than this (a crane of 30 m: fewer a metre)
 EDGE = 2                        # pixels round each view that repeat its rim
 
 
@@ -30,8 +30,12 @@ def _tone(key):
     return looks.PLAIN[key][0], 0.0, .3 if key in ("gloss", "chrome") else 0.0
 
 
+def scale(lo, hi) -> float:
+    return min(PX, MOST / float((np.asarray(hi) - lo).max()))
+
+
 def picture(parts):
-    """-> (colour, mask) as h x w x 3 bytes (colour in screen values), the views' places, the corner everything counts from."""
+    """-> (colour, mask) as h x w x 3 bytes (colour in screen values), the views' places, the corner everything counts from, pixels a metre."""
     V = np.concatenate([p.V for p in parts])
     keys = sorted({(p.mat, p.zone) for p in parts})
     at = {k: i for i, k in enumerate(keys)}
@@ -44,7 +48,8 @@ def picture(parts):
     tab = np.array([(*_tone(m)[0], *_tone(m)[1:], z / 2) for m, z in keys], float)
     cast = BVHTree.FromPolygons(V.tolist(), T.tolist()).ray_cast
     lo, hi = V.min(0) - .02, V.max(0) + .02
-    L, B, Z = (int(np.ceil((hi - lo)[c] * PX)) for c in range(3))
+    px = scale(lo, hi)
+    L, B, Z = (int(np.ceil((hi - lo)[c] * px)) for c in range(3))
     g = 2 * EDGE
     W, H = L + 2 * B + 3 * g, Z + B + 2 * g
     views = {"side": (EDGE, EDGE, L, Z, 0, 2, (0., -1., 0.)), "front": (L + g + EDGE, EDGE, B, Z, 1, 2, (-1., 0., 0.)),
@@ -54,16 +59,16 @@ def picture(parts):
         o = np.where(np.array(d) < 0, hi + 1, lo - 1).astype(float).tolist()
         ids = np.full((h, w), -1)
         for j in range(h):
-            o[b] = lo[b] + (j + .5) / PX
+            o[b] = lo[b] + (j + .5) / px
             for i in range(w):
-                o[a] = lo[a] + (i + .5) / PX
+                o[a] = lo[a] + (i + .5) / px
                 f = cast(o, d)[2]
                 if f is not None:
                     ids[j, i] = f
         c = np.where((ids >= 0)[..., None], tab[M[ids]], [.015, .015, .015, 0, 0, 0])
         out[v0 - EDGE:v0 + h + EDGE, u0 - EDGE:u0 + w + EDGE] = np.pad(c, ((EDGE, EDGE), (EDGE, EDGE), (0, 0)), "edge")
     col = np.where(out[..., :3] <= .0031308, out[..., :3] * 12.92, 1.055 * np.maximum(out[..., :3], 1e-9) ** (1 / 2.4) - .055)
-    return (np.round(255 * np.clip(col, 0, 1)).astype(np.uint8), np.round(255 * out[..., 3:]).astype(np.uint8)), views, lo
+    return (np.round(255 * np.clip(col, 0, 1)).astype(np.uint8), np.round(255 * out[..., 3:]).astype(np.uint8)), views, lo, px
 
 
 def shell(m: Model, limit: int, wheel: float = 0.0):
@@ -114,7 +119,7 @@ def shell(m: Model, limit: int, wheel: float = 0.0):
 
 def far(m: Model, parts, lamp_room: int, wheel: float = 0.0):
     """``wheel`` = the radius when it is one wheel. -> dict of arrays: points and normals of the corners, their places in the picture, the two pictures."""
-    (col, msk), views, lo = picture(parts)
+    (col, msk), views, lo, px = picture(parts)
     P, N = shell(m, LIMIT - lamp_room, wheel)
     H, W = col.shape[:2]
     f = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
@@ -122,5 +127,5 @@ def far(m: Model, parts, lamp_room: int, wheel: float = 0.0):
     UV = np.empty((len(P), 3, 2))
     for name, mine in (("top", k == 2), ("side", k == 1), ("front", (k == 0) & (f[:, 0] > 0)), ("back", (k == 0) & (f[:, 0] <= 0))):
         u0, v0, w, h, a, b, _d = views[name]
-        UV[mine] = np.stack([(u0 + np.clip((P[mine][..., a] - lo[a]) * PX, 0, w)) / W, (v0 + np.clip((P[mine][..., b] - lo[b]) * PX, 0, h)) / H], -1)
+        UV[mine] = np.stack([(u0 + np.clip((P[mine][..., a] - lo[a]) * px, 0, w)) / W, (v0 + np.clip((P[mine][..., b] - lo[b]) * px, 0, h)) / H], -1)
     return {"V": P.reshape(-1, 3), "N": N.reshape(-1, 3), "uv": UV.reshape(-1, 2), "colour": col, "mask": msk}

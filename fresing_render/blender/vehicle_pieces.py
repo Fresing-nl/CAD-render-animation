@@ -70,7 +70,7 @@ def library(sp, key: str, split: bool) -> dict:
     from . import vehicles as B
     d = SP.design_of(sp)
     lay = d.frame.layout(sp)
-    w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split)
+    w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), *d.frame.limits, B._folder(), split, lay.nodes() if hasattr(lay, "nodes") else None)
     have = {(o[PIECE], o[B.PART + "_level"]): o for o in bpy.data.objects if PIECE in o and o.library is None}
     out, title = {}, d.title
     for node, rows in w.rows.items():

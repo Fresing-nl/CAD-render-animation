@@ -55,8 +55,12 @@ def _lamps_of(data) -> list:
     return [Lamp(**{k: tuple(v) if isinstance(v, list) else v for k, v in d.items()}) for d in data["meta"]["lamps"]]
 
 
-def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
+def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False, nodes: dict | None = None) -> Whole:
+    """``nodes`` = parts that several shapes move with (a hoist: blocks, spreader, load), as ``kit.Door`` says a hinge: {node: Door}."""
     shapes, rows, lamps, seen, doors, pivots, steer, logo, placed = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], []
+    given = nodes if split and nodes else {}
+    pivots.update({n: list(d.pivot) for n, d in given.items()})
+    doors.update({n: asdict(d) for n, d in given.items()})
     for p in pieces:
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
@@ -74,7 +78,9 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
             node = p.node if part in ("", "body") else inner_name(p, part)
             node = node if split else "body"
-            if part in ("", "body") and node != "body":                # a wheel: it turns about its middle
+            if part in ("", "body") and node in given:
+                at = tuple(a - b for a, b in zip(p.at, pivots[node]))
+            elif part in ("", "body") and node != "body":              # a wheel: it turns about its middle
                 pivots[node], at = list(p.at), (0.0, 0.0, 0.0)
             elif node != "body":
                 pivots[node], at = list(on(p, m["pivots"][part])), (0.0, 0.0, 0.0)
@@ -113,7 +119,7 @@ def _far(placed, axles, lamps, most: int = LIMIT) -> dict:
     P, N, U, slot, keys = [], [], [], [], []
     lamp_V, lamp_T, own, names = bake.far_lamps(lamps, lambda p: .05 + p.ahead if p.ahead else .06, LAMPS)
     room = most - len(lamp_T)
-    axles = [] if any(p.kind == "pair" for p, _s in placed) else axles     # (its wheels come with the pairs)
+    axles = axles if any(p.kind == "wheel" for p, _s in placed) else []     # (wheels that come with their pairs or forks)
 
     def take(p, s, V=None, n=None):
         nonlocal room

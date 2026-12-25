@@ -9,6 +9,7 @@
 - ``modular.py`` vehicles put together from modules; trucks: ``truck_frame.py`` ``truck_space.py`` and the modules in ``cabs/`` ``chassis/`` ``bodies/`` …
   (``tasks/0883/TRUCK-API.md``)
 - self-propelled transporters: ``spmt.py`` (sizes) ``spmt_frame.py`` and the modules in ``heavy_parts/`` (``tasks/0889/SPMT-API.md``)
+- ``heavy_kinds/``  heavy machines of their own build, a file each: kinds and designs (``tasks/0889/STRADDLE-API.md``)
 - ``designs/``  one file per design = the whole look of one vehicle: what a kind's choices are made with
 
 **A new kind is a line** ``KINDS = (Kind(...),)`` in a file of this package, **a new design a line** ``DESIGN = Design(...)`` in a file of its
@@ -53,3 +54,9 @@ for _d in truck_frame.designs():                    # a cab is a design of the k
 spmt_frame.SHELF.load()
 for _d in spmt_frame.designs():
     spec.register_design(_d)
+for _name in found("KINDS", os.path.join(_HERE, "heavy_kinds")):          # heavy machines of their own build (0889b, 0889e): kinds and designs in one file
+    _m = importlib.import_module(f"{__name__}.heavy_kinds.{_name}")
+    for _k in _m.KINDS:
+        spec.register(_k)
+    for _d in _m.DESIGNS:
+        spec.register_design(_d)
