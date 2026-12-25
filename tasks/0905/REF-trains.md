@@ -405,6 +405,68 @@ Wagon: a 12-figure number in groups, with the class letters under it; a grid wit
 | Works train | 1 locomotive, 5–20 ballast or flat wagons | E |
 | USA | 100–150 cars, 2–3 km, 2–4 locomotives, one of them at the end or in the middle | E |
 
+# Family 6 – What one sees in the Netherlands and its ports, heavy cargo, what is missing
+
+## Goods in the Netherlands, 2025 [O [ProRail's yearly report](https://zoek.officielebekendmakingen.nl/dossier/blg-1245355.pdf)]
+
+38.1 million t. **57 % in containers, swap bodies and trailers**; liquids 6.6 million t, about 2 of them in tank containers; coal 3.5 (was 9.7 in 2022); then ore, steel (coils, pipes), grain, cars, paper. 48 % to or from Germany, then Italy, Austria, Poland, Belgium.
+
+- **Iron ore now also rides in open ore containers on ordinary container wagons**, and that share grows: an easy, true load for 0905b's wagon.
+- Trains per year in the port of Rotterdam: Maasvlakte and Europoort 16,100; Vlissingen (Sloe) 2,350; Moerdijk 2,600.
+
+## Locomotives in front of them [O [market study for the ministry, 22 May 2024](https://zoek.officielebekendmakingen.nl/blg-1190177.pdf)]
+
+| Allowed in the Netherlands | How many |
+| --- | --- |
+| Modern electric, 6.4 MW (Vectron kind) | **370** – the most seen |
+| Second electric family, 5.6 MW (TRAXX kind) | 200 |
+| Electric of 2003–2010, 6.4 MW | 120 |
+| Six-axle diesel (Class 66) | 90, about 30 at work mainly here |
+| Dutch 4-axle diesel (6400) | 66 – yards, ports, short runs |
+| Diesel 14.7 m, 100 km/h (G1206) | 28 |
+| Diesel 17.4 m (G2000) | 26 |
+| Six-axle electric + diesel, 9 MW | 10, over 40 ordered |
+
+## What to build first
+
+| | Goods and port | Passengers |
+| --- | --- | --- |
+| **First** | electric 4-axle locomotive · 4-axle diesel with one cab and hoods · container wagons 60, 80, 90 ft · open wagon · hopper · tank · coil · flat with stakes | intercity single and double deck · stopping train with low floor · Amsterdam or Rotterdam kind of metro · low-floor tram |
+| **Then** | six-axle diesel · 3-axle shunter · sliding wall · pocket wagon + trailer · car carrier · 6-axle flat · well wagon 8 and 12 axles · ballast and self-tipping (with 0907) · cement silo | coaches + locomotive · night train · high speed · light diesel train |
+| **Later** | battery shunter · dual-power six-axle · American locomotive + well car · old diesel | London tube · New York metro · old tram · steam |
+
+## Which wagons carry offshore, cable and heavy project cargo
+
+| Cargo | By rail? | On what | Src |
+| --- | --- | --- | --- |
+| Heavy plate, slabs for foundations and ships | yes | 6-axle flat (101 t), flats with stakes, plates too wide lie on a slanted frame | E |
+| Pipes, 12–18 m | yes | flats with stakes, open wagons | O that pipes go by rail; wagon E |
+| Coils, wire rod | yes | coil wagon; rod in open or stake wagons | O, S |
+| Machine parts, gearboxes, generators to ~100 t | yes | 6-axle flat, 8-axle well wagon | E |
+| **Transformers, 100–400 t** | on the heavy well wagons above; in the Dutch cases we found the last part went **by barge and road** | 20–32 axles | O wagons; S cases |
+| **Large land-cable drums** (4.1 m high, 10 m wide, 86–100 t) | **we found none by rail: barge, ship, road.** On a bed 700 high the top is at 4,800: over the usual ~4,650 of the clearance | – | S [drum](https://rhenus.group/blog/transporting-cable-drums-so-that-energy-flows-smoothly) kind; C; clearance E |
+| Smaller drums, to ~2.5–3 m | yes | flats, standing across, in cradles; a **run-out wagon** made from a low wagon laid 1,300 m lengths in a Swiss tunnel (24 t empty, 61 t load) | E; S [magazine](https://magazine.rhomberg-sersa.com/en/articles/cable-drum-wagon) |
+| Subsea cable, monopiles, transition pieces | **no**: too long, too thick, too heavy; they go by water | – | S / E |
+| Turbine blades | once seen: 55 m blades, nine on one train, Germany → Esbjerg, each over several flats; today's offshore blades of 100 m and more: no | flats in a row, fixed on one, sliding on the next | S [2012](https://offshorewind.biz/2012/09/13/germany-vestas-sncf-geodis-transport-wind-turbines-by-rail) |
+| Tower parts | concrete rings in Austria: yes; in the USA steel ones on 27 m flats; offshore size: no | – | S |
+| Containers with spare parts, reels in open-top or flat-rack containers | yes, the everyday way | container wagon | E |
+
+So for an honest offshore film: **plate, pipes, machine parts and containers come by train; cables, monopiles and blades come by water.** The app does not forbid it: a's check says "wider / higher than the clearance".
+
+## What is missing
+
+- No drawing was opened: outlines, windows, hood shapes and the bogies' look have no measured source. **0905b needs a dimensioned drawing of its locomotive and its wagon first**; the owner can open what is closed to us.
+- Length of a brake hose, screw coupling link by link, gap between bodies on automatic couplers.
+- Pivots of most locomotives before 2000, the G2000, the G6, the double-deck trains, the trams.
+- Glass and door sizes: all estimates.
+- Bed height of the 12- to 32-axle wagons; only the 8-axle one is known.
+- The national lamp rules (NL, DE, BE, FR, UK) were not read; the EU law was.
+- Turntables, ferries, rack railways, monorails, narrow gauge, funiculars: not looked at.
+
+## Too rare or not worth it
+
+The biggest European diesel (about 20 built) · Big Boy and other giants · 32-axle wagon (one or two exist: offer 8, 12 and 20 axles) · rubber-tyre metro · ore cars for Sweden · maglev · 2-axle container wagon · rail buses of the 1950s.
+
 # What 0905a can take from this
 
 1. **Coupling height is a range**, not a number: 940–1,065. Two fit when both have buffers at 1,750 and the difference is inside the range; a type 10 fits only a type 10; a rescue adapter is a thing, not a rule.

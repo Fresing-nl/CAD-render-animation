@@ -17,7 +17,7 @@
 
 # 0905p – Which real trains there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0905/REF-trains.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done 25 Dec 2026 · **Area:** `tasks/0905/REF-trains.md` only (findings, `[skip ci]` pushes to `main`)
 
 Per kind two or three real ones of different size and age, each number opened (link) / from a search / estimate. **Push family by family; part 1 = families 1 and 2 with bogies and couplings, a waits for it.**
 
@@ -29,6 +29,17 @@ Per kind two or three real ones of different size and age, each number opened (l
 6. What one sees most in the Netherlands and in Dutch ports; which wagons carry **offshore, cable and heavy project cargo**; what is missing; what is too rare.
 
 **Not:** designs, code, pictures in the repository. Track machines: 0907p.
+
+### Report 0905p (25 Dec 2026)
+
+**Made:** `tasks/0905/REF-trains.md`, pushed in three parts: locomotives, goods wagons, bogies and couplings · passenger trains, metro, trams, doors, lamps, weight, driving · the Netherlands and its ports, heavy cargo, what is missing. No code, no picture.
+
+- **Where the numbers come from:** locomotives and passenger trains mostly from opened Wikipedia pages; law (wheels, buffers, lamps, doors, brakes) from the opened EU texts; Dutch trains and locomotive counts from two opened government reports. **Nearly all wagon numbers are from search extracts**: the owners' and makers' sheets are closed to web sessions. Glass, door sizes and most looks are estimates, marked so.
+- **Found on the way:** 57 % of Dutch rail goods ride in containers; iron ore too, more and more. The average goods train is 496 m. Large land-cable drums, monopiles and offshore blades: no rail transport found, they go by water and road.
+- **For 0905a:** coupling height is a range (940–1,065), shared bogies from the start, bogies in a tree only for well wagons. The list stands at the end of the file.
+- **Open:** no dimensioned drawing was opened. 0905b needs one of its locomotive and one of its wagon before it starts. Adding 20 makers' hosts to the environment was asked for; the service refused the change, nothing was altered.
+- **Checks:** `ci_precheck.py` reads the task tables; no tests run (nothing to test). No second reader checked the numbers.
+- **Model · effort:** Opus · Medium: right. No subagents. No GitHub test run.
 
 # 0905a – The frame
 
