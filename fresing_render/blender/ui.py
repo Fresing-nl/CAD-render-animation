@@ -1253,9 +1253,15 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if _ship.shown(s):                                # task 0837b: her paint and set-up
             _ship.draw(layout, col, context, s)
             col = split_props(layout)
-        if hall:                                          # task 0637: a floor that is worked on, or as new
+        crane_hall = bg == env.CRANE_HALL
+        if hall or crane_hall:                            # task 0637: a floor that is worked on, or as new
             row = col.row(align=True)
             row.prop(s, "env_floor", text="Floor", expand=True)
+        if crane_hall:                                    # task 0639c: what the hall is, and where to change it
+            from . import bg_workshop
+            hint(layout, context, bg_workshop.line(context.scene) or "The hall is made with the surroundings.")
+            layout.operator("fresing.maker", text="Change in the Surroundings maker…", icon="MOD_BUILD").tab = "WORKSHOP"
+            col = split_props(layout)
         if stand:                                         # task 0643: how it looks, whose colours, what stands on it
             from . import showroom_looks
             col.prop(s, "env_stand_style", text="Style")
@@ -1357,7 +1363,7 @@ def effective_lighting(s) -> str:
     """What really lights the machine: the photo, the sky (also on the sea) or the Light choice."""
     if s.background == "HDRI":
         return "HDRI"
-    if s.background == "SKY" or s.background in env.SEA_KINDS:
+    if s.background == "SKY" or s.background in env.SKY_LIT:
         return "SKY"
     return s.lighting
 

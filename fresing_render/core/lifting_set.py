@@ -95,7 +95,8 @@ CONNECTORS = ("master_link", "quad_set", "shackle", "hook", "swivel")
 WEB_SLING = "web_sling"
 ROUND_PART = "round_part"
 LEGS = ("chain", "wire", "round_sling", WEB_SLING)
-OTHERS = ("spreader", "hoist", "lift_point", ROUND_PART, "group")
+HEAVE_UNIT = "heave_unit"           # task 0858g: the passive heave unit (``core/gear_swell``), in line under the hook
+OTHERS = ("spreader", "hoist", "lift_point", ROUND_PART, "group", HEAVE_UNIT)
 KINDS = STARTS + CONNECTORS + LEGS + OTHERS
 LATER: tuple = ()                   # kinds known to the format but not offered yet (none since task 0604b)
 KNOWN = KINDS + LATER               # every kind this version reads
@@ -114,12 +115,12 @@ TITLES = {
     "master_link": "Master link", "quad_set": "Quad set", "shackle": "Shackle", "hook": "Hook", "swivel": "Swivel",
     "chain": "Chain leg", "wire": "Wire rope leg", "round_sling": "Round sling", "spreader": "Spreader",
     "hoist": "Hoist", "lift_point": "Lift point", "group": "Group",
-    "web_sling": "Web sling", "round_part": "Round a part",
+    "web_sling": "Web sling", "round_part": "Round a part", "heave_unit": "Passive heave unit",
 }
 # how many outs a kind may have (None: as many as its item says – a spreader's bottom padeyes, a group's ends)
 MAX_OUTS = {"crane_hook": 4, "hoist_hook": 4, "fixed_point": 1, "master_link": 2, "quad_set": 4, "shackle": 1,
             "hook": 1, "swivel": 1, "chain": 1, "wire": 1, "round_sling": 1, "spreader": None, "hoist": 1,
-            "lift_point": 0, "group": None, "web_sling": 1, "round_part": 0}
+            "lift_point": 0, "group": None, "web_sling": 1, "round_part": 0, "heave_unit": 1}
 # how many pieces a kind may hang from (task 0545): a spreader / frame from as many legs as it has top padeyes
 MAX_INS = {"spreader": None}
 METHODS = ("uniform", "trig")
@@ -411,6 +412,7 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
     if starts and lost:
         out.append("No way up to the start from " + ", ".join(f"the {g.title(x)}" for x in lost)
                    + ": link it to the gear above it, or take it out.")
+    out += _unit_problems(g)
     if solving:
         try:
             out += wrap_refusals(g, groups, lookup)
@@ -420,6 +422,9 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
         for n in flatten(g, groups).nodes:
             if n.get("kind") in STARTS + END_KINDS + ("group",):
                 continue
+            if n.get("kind") == HEAVE_UNIT:
+                from . import gear_swell
+                out += [f"The passive heave unit: {p}." for p in gear_swell.unit_of(n, lookup).problems]
             nm = numbers(n, lookup)
             out += [f"The {g.title(n['id']) if g.node(n['id']) else TITLES.get(n.get('kind'), n.get('kind'))}: "
                     + (p[p.index(': ') + 2:] if ': ' in p else p) for p in nm.problems]
@@ -453,6 +458,19 @@ def wrap_refusals(graph, groups=None, lookup=None) -> list[str]:
             out.append(str(exc))
         except Exception:  # noqa: BLE001 – a spreader the library cannot give: its own problem is said elsewhere
             pass
+    return out
+
+
+UNIT_PLACE = ("The passive heave unit hangs right under the hook: move it up, above the slings and the spreader.")
+UNIT_ONE = "One passive heave unit in a set."
+
+
+def _unit_problems(g: Graph) -> list:
+    """Task 0858g: the unit hangs between the hook and the load – only hooks, links, shackles above it, one a set."""
+    units = [n["id"] for n in g.nodes if n.get("kind") == HEAVE_UNIT]
+    out = [UNIT_ONE] if len(units) > 1 else []
+    if any(g.kind(x) in SLINGS + ("spreader",) for u in units for x in path_up(g, u)[1:]):
+        out.append(UNIT_PLACE)
     return out
 
 
@@ -1114,7 +1132,7 @@ def _planned(g: Graph, method: str, multi: str) -> dict:
     return out
 
 
-HEAVY = ("spreader", "hoist")      # task 0833a: their own mass hangs on everything above them
+HEAVY = ("spreader", "hoist", HEAVE_UNIT)      # task 0833a: their own mass hangs on everything above them
 
 
 def _above_shares(g: Graph, nid: str, method: str, multi: str) -> dict:
@@ -1138,7 +1156,7 @@ def _above_shares(g: Graph, nid: str, method: str, multi: str) -> dict:
 def _is_piece(g: Graph, nid: str) -> bool:
     """A shackle, hook, swivel, link, hoist – or a spreader with one drop – with one thing above and one below it: the
     pull goes straight through it."""
-    return (g.kind(nid) in CONNECTORS + ("hoist", "spreader") and len(g.children(nid)) == 1 and len(g.ins(nid)) <= 1)
+    return (g.kind(nid) in CONNECTORS + ("hoist", "spreader", HEAVE_UNIT) and len(g.children(nid)) == 1 and len(g.ins(nid)) <= 1)
 
 
 def _way_leg(g: Graph, nid: str) -> tuple[str | None, list]:

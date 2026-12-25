@@ -122,6 +122,11 @@ def plan(scene, objs) -> dict:
     out["_machines"] = [r.uid for r in going]
     for r in going:
         out["loses"].append(f"Machine '{r.name}' goes with its track sets")
+    from . import platforms                  # task 0857e
+    going = platforms.going(scene, names)
+    out["_platforms"] = [r.uid for r in going]
+    for r in going:
+        out["loses"].append(f"Platform '{r.name}' loses its set-up: its sliders and the cylinders made for it go")
 
     from . import pattern                    # task 0798: light copies show the original: they go with it
     for pt in pattern.patterns(scene):
@@ -189,6 +194,8 @@ def plan(scene, objs) -> dict:
     for it in getattr(s, "drives", ()):          # task 0846c
         if it.thing is not None and it.thing.name in names:
             loses.append(f"Drive '{it.name}' has nothing to move any more (its path stays: pick another thing for it)")
+    from . import moving_water                   # task 0862b
+    loses += [f"The water no longer moves round '{moving_water.shown_name(o)}'" for o in moving_water.names_in(scene, names)]
     cuts = []
     for i, cut in enumerate(getattr(s, "cuts", ())):
         tu = [t.uid for t in cut.targets if t.uid]
@@ -299,6 +306,13 @@ def _take_off_items(scene, p: dict) -> None:
         from . import loops
         for i in sorted(p["_loops"], reverse=True):
             loops.remove(scene, i)
+    if p.get("_platforms"):                       # task 0857e: a platform's joints, its cylinders and its row
+        from . import platforms
+        for uid in p["_platforms"]:
+            try:
+                platforms.take_off(scene, platforms.by_uid(scene, uid))
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: Remove: a platform's set-up not taken off:", exc)
     if p.get("_machines"):                        # task 0868a: a machine's joints and its row
         from . import track_ride
         for uid in p["_machines"]:

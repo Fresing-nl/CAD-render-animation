@@ -65,6 +65,10 @@ _REMOVED_HERE: set = set()                 # task 0551a: job ids this app took o
 _RUN = {"last": None}                      # the store's run as last read (kept while the file is busy)
 _EXE = {"path": ""}                        # Blender's program, kept for when the app closes (no bpy then)
 _EXTRA: dict = {}                          # task 0534: job id -> an INSTRUCTIONS job's plain data (view, steps, form)
+_ADDED: list = []                          # task 0852g: job ids this app added (a lesson's go when the app closes)
+_GUESS: dict = {}                          # task 0852g: job id -> (what it was for, s) measured at Start queue
+_EXPECT: dict = {}                         # task 0852g: job id -> (monotonic time, s | None) as last worked out
+_EXPECT_SENT: dict = {}                    # task 0852g: job id -> what this app wrote into the PC queue
 _PACES: dict = {}                          # task 0567: job id -> the graphics-card limits it was given (this app)
 
 
@@ -435,6 +439,7 @@ def refresh(scene) -> None:
     pull(scene)
     if current(scene)[1]:
         sync(scene)
+    store_expected(scene)
 
 
 def store_set(job_id: str, **fields) -> None:
@@ -809,6 +814,7 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
     else:
         job.quality = quality or s.quality
     job.watermark = bool(s.wm_on) and kind not in ("TEST", "INSTRUCTIONS")
+    _ADDED.append(job.job_id)
     if extra is not None:
         _EXTRA[job.job_id] = dict(extra)
     if kind in ("ANIMATION", "TEST"):
@@ -1009,7 +1015,25 @@ def in_run(scene, job) -> bool:
         ids = {q.get("id") for q in _queued_jobs(qdir)}
         if ids:                                      # read once it is written (the panel draws often)
             _RUN_IDS[qdir] = ids
-    return job.job_id in ids
+    return job.job_id in ids and job.job_id not in _passed(qdir)
+
+
+_PASSED: dict[str, tuple[float, set]] = {}            # queue folder -> (monotonic time, ids) looked at once a second
+
+
+def _passed(qdir: str) -> set:
+    """Jobs the renderer in ``qdir`` leaves out, though it took them: taken back with Render again, or stopped alone
+    in the Client view (task 0852g)."""
+    hit = _PASSED.get(qdir)
+    if hit is None or time.monotonic() - hit[0] > 1.0:
+        try:
+            names = os.listdir(qdir)
+        except OSError:
+            names = []
+        hit = (time.monotonic(), {n.split("_", 1)[1] for n in names if n.startswith(("again_", "stop_"))})
+        _PASSED.clear()
+        _PASSED[qdir] = hit
+    return hit[1]
 
 
 def stopping(scene) -> bool:
@@ -1095,7 +1119,170 @@ def job_facts(scene, job) -> str:
 def state_words(scene, job) -> str:
     """"23 % · 6 min", "2nd", "Done"."""
     return qw.row_state(job.status, job.progress, time_left(job), place_of(scene, job) if job.status == "WAITING"
-                        else 0, job.status == "RUNNING" and stopping(scene))
+                        else 0, job.status == "RUNNING" and stopping(scene), job.message)
+
+
+def left_words(scene, job) -> str:
+    """The state with its "left": "23 % · 6 min left" ("picture 1 · 40 %" has no time to say yet, task 0852g)."""
+    text = state_words(scene, job)
+    timed = job.status == "RUNNING" and " · " in text and not text.endswith(("stopping", "%"))
+    return text + (" left" if timed else "")
+
+
+# ---------------------------------------------------------------------------
+# task 0852g: the time a waiting job takes, and when the queue is ready
+# ---------------------------------------------------------------------------
+
+def _expect_key(scene, job) -> str:
+    """What an expected time belongs to: another quality, size or number of frames asks for another one."""
+    size = job_size(scene, job) or (0, 0)
+    n = _frames_of(scene, job)
+    return f"{job.quality}|{size[0]}x{size[1]}|{n}"
+
+
+def _frames_of(scene, job) -> int:
+    if job.kind not in ("ANIMATION", "TEST"):
+        return 1
+    a = scene.fresing.animations.get(job.animation)
+    if a is None:
+        return 0
+    from . import animation
+    if job.piece_first:
+        return job.piece_last - job.piece_first + 1
+    return animation.frame_of(a, animation.length_seconds(a))
+
+
+def note_guess(scene, job, seconds: float | None) -> None:
+    """The time of a job as measured when Start queue was pressed (without the graphics card's rests)."""
+    if seconds and is_own(scene, job):
+        _GUESS[job.job_id] = (_expect_key(scene, job), float(seconds))
+        _EXPECT.pop(job.job_id, None)
+
+
+def _work_out(scene, job) -> float | None:
+    if not is_own(scene, job):                       # another project's job: what its own project worked out
+        return float(((store_job(job.job_id) or {}).get("expect") or {}).get("s") or 0) or None
+    key = _expect_key(scene, job)
+    if job.kind == "ANIMATION":
+        a, size = scene.fresing.animations.get(job.animation), job_size(scene, job)
+        if a is None or size is None:
+            return None
+        from . import animation, estimate
+        piece = (job.piece_first, job.piece_last) if job.piece_first else (0, 0)
+        per = estimate._test_per_frame(scene, a, job.quality, size[0], size[1], piece)
+        if per is not None:                          # its own Time test
+            return estimate.E.START + per * _frames_of(scene, job)
+        test = last_time_test(scene, job.animation)
+        if test is not None and a.get(animation.TEST_OLD) == test.job_id:
+            return None                              # a step changed since: no old number
+    guess = _GUESS.get(job.job_id)
+    if guess is not None and guess[0] == key:
+        return guess[1]
+    kept = (store_job(job.job_id) or {}).get("expect") or {}
+    return float(kept.get("s") or 0) or None if kept.get("key") == key else None
+
+
+def expected(scene, job) -> float | None:
+    """Seconds a waiting job takes by its film's finished Time test (or the measurement at Start queue), None when
+    nothing says it; without the graphics card's rests. Kept 2 s: every row asks at every redraw."""
+    hit = _EXPECT.get(job.job_id)
+    now = time.monotonic()
+    if hit is None or not 0 <= now - hit[0] < 2.0:
+        try:
+            secs = _work_out(scene, job)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            secs = None
+        hit = _EXPECT[job.job_id] = (now, secs)
+    return hit[1]
+
+
+def expected_paced(scene, job, start: float | None = None) -> float | None:
+    """``expected`` with the rests of the job's own graphics-card limits (a picture and a Time test have none)."""
+    secs = expected(scene, job)
+    if secs is None or job.kind != "ANIMATION":
+        return secs
+    from . import estimate, render_pace
+    return render_pace.paced(secs, job_pace(job), start, cpu=estimate.E.START)
+
+
+def expected_words(scene, job) -> str:
+    """The line in the box of a waiting film: "Takes about 17 min"; without a Time test, how to get to know it."""
+    from ..core import estimate as E
+    secs = expected_paced(scene, job)
+    if secs is not None:
+        return f"Takes {E.words(secs)}"
+    return "Time not known yet: a Time test of this film says it" if job.kind == "ANIMATION" else ""
+
+
+def ready_words(scene) -> str:
+    """When the whole queue is done: "Ready about 05:40" while it runs or waits for its time, "… if started now"
+    before; jobs whose time is not known are said apart. '' when no job's time is known."""
+    running, delayed = is_running(scene), delay_pending()
+    now = time.time()
+    t = now + (delay_remaining() if delayed and not running else 0.0)
+    known = without = 0
+    for j in pending(scene):
+        if j.status == "RUNNING":
+            secs = time_left(j)
+            if secs is None:
+                whole = expected_paced(scene, j, t)
+                secs = None if whole is None else whole * (1.0 - min(100.0, j.progress) / 100.0)
+        elif running and not in_run(scene, j):
+            continue
+        else:
+            secs = expected_paced(scene, j, t)
+        if secs is None:
+            without += 1
+        else:
+            known += 1
+            t += secs
+    if not known:
+        return ""
+    return qw.ready_words(now, t - now, without, running or delayed)
+
+
+def store_expected(scene) -> None:
+    """The open project's expected times go into the PC queue: its rows show them in other projects too."""
+    if not pc_mode() or scene is None:
+        return
+    new = {}
+    for j in scene.fresing.queue:
+        if j.status != "WAITING" or not is_own(scene, j):
+            continue
+        secs = expected(scene, j)
+        val = {"s": round(secs), "key": _expect_key(scene, j)} if secs else None
+        if _EXPECT_SENT.get(j.job_id) != val and (store_job(j.job_id) or {}).get("expect") != val:
+            new[j.job_id] = val
+        _EXPECT_SENT[j.job_id] = val
+    if not new:
+        return
+    try:
+        qs.edit(store_path(), lambda d: [qs.update(d, jid, expect=v) for jid, v in new.items()])
+    except qs.Busy:
+        for jid in new:
+            _EXPECT_SENT.pop(jid, None)
+        return
+    _PULLED["stamp"] = qs.stamp(store_path())        # the list shows nothing else than before
+
+
+def left_out(scene) -> tuple[int, int]:
+    """(stopped, failed) jobs Start queue leaves out (task 0852g; the Client view: its own)."""
+    rows = [j.status for j in scene.fresing.queue if j.status in qs.LEFT_OUT and may_change(scene, j)]
+    return rows.count("STOPPED"), rows.count("FAILED")
+
+
+def left_out_words(scene) -> str:
+    """"2 stopped jobs are left out: Render again on a row renders it" ('' when none)."""
+    text = qw.left_out_words(*left_out(scene))
+    return f"{text}: {qw.AGAIN} on a row renders it" if text else ""
+
+
+def nothing_words(scene) -> str:
+    """Why Start queue has nothing to do."""
+    out = qw.left_out_words(*left_out(scene))
+    if out:
+        return f"Nothing is waiting – {out}: press {qw.AGAIN} on a row"
+    return "Nothing to render: add images or animations to the queue first"
 
 
 def row_words(scene, job, room: int | None = None) -> str:
@@ -1109,6 +1296,12 @@ def row_words(scene, job, room: int | None = None) -> str:
     pace = RP.tiny(job_pace(job)) if job.status in qs.PENDING or job.status == "RUNNING" else ""
     state = state_words(scene, job)
     text = f"{qw.short_facts(name, shown_size(scene, job))} · {state}"
+    if job.status == "WAITING":                    # task 0852g: how long it takes, before the graphics card's words
+        from ..core import estimate as E
+        took = E.short(expected_paced(scene, job))
+        if took:
+            forms = ([f"{text} · {took} · {pace}"] if pace else []) + [f"{text} · {took}", f"{state} · {took}", took, state]
+            return forms[0] if room is None else next((f for f in forms if len(f) <= room), forms[-1])
     forms = ([text + f" · {pace}"] if pace else []) + [text, state]
     if room is None:
         return forms[0]
@@ -1338,7 +1531,7 @@ def new_queue_dir(root: str) -> str:
 def start(context, only=None) -> str:
     """Save a snapshot of the project with the waiting jobs and start the runner. Returns the queue folder.
     ``only``: job IDs to start (the new job of Render animation / Time test while a delayed start waits for the
-    others, 0068 row 5); None = every waiting, stopped or failed job."""
+    others, 0068 row 5); None = every waiting job (task 0852g: a stopped or failed one waits for ``again``)."""
     scene = context.scene
     if pc_mode():
         return _start_pc(context, only)
@@ -1353,10 +1546,9 @@ def start(context, only=None) -> str:
     busy = busy_job(scene)
     if busy:                                 # its temporary state would be copied and rendered (0118 row 11)
         raise RuntimeError(busy_note(busy))
-    waiting = [j for j in s.queue if j.status in ("WAITING", "STOPPED", "FAILED")
-               and (only is None or j.job_id in only)]
+    waiting = [j for j in s.queue if j.status == "WAITING" and (only is None or j.job_id in only)]
     if not waiting:
-        raise RuntimeError("Nothing to render: add images or animations to the queue first")
+        raise RuntimeError(nothing_words(scene))
     out_dir = _out_dir(scene)
     os.makedirs(out_dir, exist_ok=True)
     root = os.path.join(out_dir, "_queue")
@@ -1489,7 +1681,7 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
     only = own_only(scene, only)
     path = store_path()
     if not qs.pending(qs.read(path), only):
-        raise RuntimeError("Nothing to render: add images or animations to the queue first")
+        raise RuntimeError(nothing_words(scene))
     ident = project_ident()
     if any(qs.same_project(j.get("project", ""), ident) for j in qs.pending(qs.read(path), only)):
         from . import compat
@@ -1504,7 +1696,7 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
     try:
         jobs = qs.pending(qs.read(path), only)   # as they are now that this app starts it
         if not jobs:
-            raise RuntimeError("Nothing to render: add images or animations to the queue first")
+            raise RuntimeError(nothing_words(scene))
         own = [j for j in jobs if qs.same_project(j.get("project", ""), ident)]
         blend = ""
         if own:
@@ -1645,12 +1837,27 @@ def at_exit() -> None:
     except Exception:  # noqa: BLE001
         pass
     try:
+        lesson_jobs_out()
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: the lesson's renders stay in the queue:", exc)
+    try:
         if not _DELAY["when"] or not pc_mode() or _EXE.get("background", True):
             return
         spawn_waiting(_DELAY["when"])
         _DELAY["when"] = 0.0
     except Exception as exc:  # noqa: BLE001 - never stop the app from closing
         print("Fresing Render: the later start was not kept:", exc)
+
+
+def lesson_jobs_out() -> int:
+    """Task 0852g (0851b left it): the app closes while a lesson runs – the jobs its queue steps added that have not
+    rendered leave the PC's queue, as when the lesson is ended. No bpy (Python is ending)."""
+    lesson = sys.modules.get(__package__ + ".lesson")
+    ids = lesson.jobs_at_exit() if lesson is not None and pc_mode() else set()
+    if not ids:
+        return 0
+    out = {j["id"] for j in qs.read(store_path())["jobs"] if j["id"] in ids and j.get("status") in qs.PENDING}
+    return len(qs.edit(store_path(), lambda d: qs.remove(d, out))) if out else 0
 
 
 def _host() -> str:
@@ -1785,8 +1992,8 @@ def schedule(scene, seconds: float) -> None:
     """Start the queue by itself after ``seconds`` (the app must stay open)."""
     if is_running(scene):
         raise RuntimeError("The queue is already running")
-    if not any(j.status in ("WAITING", "STOPPED", "FAILED") for j in scene.fresing.queue):
-        raise RuntimeError("Nothing to render: add images or animations to the queue first")
+    if not any(j.status == "WAITING" for j in scene.fresing.queue):
+        raise RuntimeError(nothing_words(scene))
     _DELAY.update(when=time.time() + max(0.0, float(seconds)), project=_project_key(), note="")
     if bpy.app.timers.is_registered(_delay_tick):
         bpy.app.timers.unregister(_delay_tick)
@@ -2226,6 +2433,7 @@ def _kill_pid(pid: int) -> None:
     try:
         if proc is not None:
             proc.kill()
+            proc.wait(timeout=3.0)               # task 0852g: Start queue / Render again right after works
         elif pid and _pid_alive_os(pid):          # checked: it is a Blender, not a reused number
             if sys.platform == "win32":
                 subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=10,
@@ -2237,10 +2445,11 @@ def _kill_pid(pid: int) -> None:
 
 
 def kill(scene) -> None:
-    """Stop at once (the frame being rendered is lost). The Client view with other projects' jobs in the renderer:
-    only this project's jobs stop, after this frame (``stop_own``)."""
+    """Stop at once (the frame being rendered is lost). Task 0852g (owner's answer 2): only the job that renders is
+    stopped, the others stay waiting. The Client view with other projects' jobs in the renderer: only this project's
+    jobs stop, after this frame (``stop_own``)."""
     s = scene.fresing
-    pid, _qdir = current(scene)
+    pid, qdir = current(scene)
     if stop_own(scene):
         return
     after = ((_store_run() or {}).get("after") or {}) if pc_mode() else {}
@@ -2251,23 +2460,67 @@ def kill(scene) -> None:
     _kill_pid(pid)
     if alive_after:
         _kill_pid(apid)
+    one = _rendering_id(qdir) or (_rendering_id(after.get("dir", "")) if alive_after else "")
+    # (looked at now that it is gone: it may just have gone on to the next job)
     run = _run_of(scene)
     if run is not None:                      # only this project's run: another project's queue keeps going
-        run["killed"] = True
+        run["killed"], run["stopped"] = True, one
     for j in s.queue:
-        if j.status in ("RUNNING", "WAITING"):
+        if j.status == "RUNNING" or j.status == "WAITING" and j.job_id == one:
             j.status = "STOPPED"
-            j.message = "Stopped"
+            j.message = qw.stopped_words(j.kind)
+        elif j.status == "WAITING":
+            j.progress, j.message = 0.0, "Waiting"
     if pc_mode():
-        def change(d):
-            for j in d["jobs"]:
-                if j.get("status") in ("RUNNING", "WAITING"):
-                    j.update(status="STOPPED", message="Stopped")
         try:
-            qs.edit(store_path(), change)
+            qs.edit(store_path(), lambda d: qs.stop_one(d, one))
         except qs.Busy:                          # the list says it already; the store follows at the next look
             return
         _PULLED["stamp"] = qs.stamp(store_path())
+
+
+def _rendering_id(qdir: str) -> str:
+    """The job a renderer renders, or is about to when none has begun yet ('' while it waits for its time, or when it
+    was between two jobs)."""
+    jobs = _queued_jobs(qdir)
+    info = read_status(qdir).get("jobs", {})
+    states = {q.get("id"): info.get(q.get("id"), {}).get("status", "WAITING") for q in jobs}
+    now = next((jid for jid, st in states.items() if st == "RUNNING"), "")
+    if now or any(st != "WAITING" for st in states.values()):
+        return now
+    try:
+        with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
+            q = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    if float(q.get("start_at") or 0) > time.time() or (q.get("after") or {}).get("dir"):
+        return ""
+    return next((jid for jid in states if not skipped(qdir, jid)), "")
+
+
+def again(scene, job_id: str) -> bool:
+    """Render again (task 0852g): a stopped or failed job waits once more; a film goes on where it stopped (its
+    pictures are kept). A renderer that still runs has passed it: it renders at the next start. Raises qs.Busy."""
+    row = next((j for j in scene.fresing.queue if j.job_id == job_id), None)
+    if row is None or row.status not in qs.LEFT_OUT or not may_change(scene, row):
+        return False
+    qdir = current(scene)[1]
+    if qdir:                                 # its old end, in that renderer's files, counts no more
+        try:
+            open(os.path.join(qdir, f"again_{job_id}"), "w").close()
+        except OSError:
+            pass
+        _PASSED.pop(qdir, None)
+    if pc_mode() and not qs.edit(store_path(), lambda d: qs.again(d, job_id)):
+        pull(scene, force=True)              # another window was first
+        return False
+    row.status, row.progress, row.message, row.output = "WAITING", 0.0, "Waiting", ""
+    if pc_mode():
+        _PULLED["stamp"] = None
+        if is_own(scene, row):
+            _DIRTY.add(project_ident())      # it renders the project as it is now
+            _snapshot_soon()
+    return True
 
 
 def read_status(qdir: str) -> dict:
@@ -2312,10 +2565,10 @@ def died_words(qdir: str) -> str:
     """Task 0703 (0663 row 13): a job whose renderer stopped before it was done – one plain sentence (the log's raw
     lines stay in Open log)."""
     if not os.path.exists(os.path.join(qdir, "log.txt")):
-        return "The renderer did not start: start the queue again (Open log says more if it happens again)"
+        return f"The renderer did not start: {qw.AGAIN} tries once more (Open log says more if it happens again)"
     err = last_error(qdir)
     return ("The renderer stopped before this job was done – the app or the PC was closed, or Blender stopped"
-            + (f" ({err})" if err else "") + ": start the queue again to render it")
+            + (f" ({err})" if err else "") + f": {qw.AGAIN} renders it")
 
 
 def _done_note(qdir: str, job_id: str) -> dict:
@@ -2361,7 +2614,7 @@ def sync(scene) -> bool:
     alive = is_running(scene)
     for j in s.queue:
         info = jobs_info.get(j.job_id)
-        if not info:
+        if not info or os.path.exists(os.path.join(qdir, f"again_{j.job_id}")):    # task 0852g: it waits once more
             continue
         status = info.get("status", j.status)
         done = _done_note(qdir, j.job_id)
@@ -2369,8 +2622,13 @@ def sync(scene) -> bool:
             info = dict(info, status="DONE", progress=100.0, message=done.get("message", ""),
                         output=done.get("output", ""))
             status = "DONE"
-        if killed and status in ("RUNNING", "WAITING"):
-            status = "STOPPED"
+        if killed and (status == "RUNNING" or status == "WAITING" and j.job_id == run.get("stopped")):
+            status = "STOPPED"                   # task 0852g: only the job that rendered; the others wait
+            info = dict(info, message=qw.stopped_words(j.kind))
+        elif status == "WAITING" and not alive:      # the renderer ended before its turn: it waits for the next start
+            if j.status == "WAITING":
+                j.progress, j.message = 0.0, "Waiting"
+            continue
         if not alive and status == "RUNNING" and not killed:
             # task 0703 (0663 row 13): the renderer is gone (closed with the app, the PC restarted, a crash) – its last
             # status still says "RUNNING 5 %". A row that already ended keeps its end; one that has none fails once,
@@ -2381,7 +2639,7 @@ def sync(scene) -> bool:
             continue
         j.status = status
         j.progress = float(info.get("progress", j.progress))
-        j.message = "Stopped" if killed and status == "STOPPED" else info.get("message", j.message)
+        j.message = info.get("message", j.message)
         j.output = info.get("output", j.output)
     if not alive:
         proc = _PROCS.pop(pid, None)
@@ -2395,13 +2653,14 @@ def sync(scene) -> bool:
             for r in _RUNS.values():
                 if r["pid"] == pid:
                     r["pid"] = 0
-            ids = {qj["id"] for qj in queued}
+            # the runner died while rendering, or before it wrote anything (bug hunt row 17e): then its first job says
+            # so and the others stay waiting (task 0852g)
+            first = "" if jobs_info or killed else next((qj["id"] for qj in queued
+                                                         if not skipped(qdir, qj["id"])), "")
             for j in s.queue:
-                if j.status == "RUNNING" or (j.status == "WAITING" and j.job_id in ids
-                                             and j.job_id not in jobs_info):
-                    # the runner died while rendering, or before it wrote anything (bug hunt row 17e)
+                if j.status == "RUNNING" or j.status == "WAITING" and j.job_id == first:
                     j.status = "STOPPED" if killed else "FAILED"
-                    j.message = "Stopped" if killed else died_words(qdir)
+                    j.message = qw.stopped_words(j.kind) if killed else died_words(qdir)
                     if j.status == "FAILED":
                         j.progress = 0.0
     if pc_mode():
@@ -2563,14 +2822,18 @@ def run_job(scene, job: dict, progress, should_stop):
         _apply_job_scheme(scene, job, progress)  # after the saved scene: its own colours give way (task 0074)
         if should_stop():
             raise Stopped()
-        from . import machining                  # milling (task 0027): the cut at this frame
+        from . import machining, moving_water    # milling (task 0027): the cut at this frame
         machining.prepare(scene, progress)
+        moving_water.prepare(scene, progress)    # task 0862b: the water round the parts at this frame
         pacer = pacer_for(job, progress, should_stop)        # task 0567: one frame – the temperature guard only
         if pacer is not None:
             _note(pacer, 5, "Before the picture")
             pacer.guard()
         progress(5, "Rendering image")
-        info = render.render_still(scene, s, job.get("quality") or s.quality, watermark=bool(job.get("watermark")))
+        with _Watch(lambda part: progress(5 + 90 * part, f"Rendering the picture, {part * 100:.0f} %") if part
+                    else None):
+            info = render.render_still(scene, s, job.get("quality") or s.quality,
+                                       watermark=bool(job.get("watermark")))
         return _with_scheme(info["path"], job.get("scheme", ""))
     if job["kind"] == "INSTRUCTIONS":                # task 0534: a picture per step + the PDF
         from ..core import customer as outputs
@@ -2587,13 +2850,16 @@ def run_job(scene, job: dict, progress, should_stop):
             why = picture_file.words(exc)
             if why != picture_file.FULL:
                 raise
-            raise Stopped(f"Stopped: {why} ({drive_words(out)}). Make room, then Start queue: the instructions are "
+            raise Stopped(f"Stopped: {why} ({drive_words(out)}). Make room, then {qw.AGAIN}: the instructions are "
                           "made again") from exc
         return path, instructions.done_words(path, instructions.LAST.get("steps", 0))
     _apply_job_scheme(scene, job, progress)
     if job["kind"] == "TEST":
         return time_test(scene, job, progress, should_stop)
     return render_animation(scene, job, progress, should_stop)
+
+
+EEVEE_SAMPLES_ENV = "FRESING_EEVEE_SAMPLES"    # task 0882: fewer samples for the scaled-down PC check only
 
 
 def _setup_animation(scene, job: dict, progress) -> dict:
@@ -2605,6 +2871,7 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     anim = s.animations.get(job["animation"])
     if anim is None:
         raise RuntimeError(f"Animation '{job['animation']}' not found")
+    progress(0, qw.BUILDING)
     info = animation.bake(scene, anim)
     for w in info["warnings"]:
         progress(0, w)
@@ -2613,8 +2880,12 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
+    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
+    moving_water.prepare(scene, progress)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
+    shore_maps.sync_for_render(scene)
     quality = job.get("quality") or anim.quality
     size = presets.compute(anim.out_format, anim.out_resolution, "auto", 300, 0.0, 1920, 1080)
     if job.get("scale"):                         # the automatic test tour (task 0059): small frames
@@ -2629,7 +2900,7 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     if quality == "eevee":
         r.engine = "BLENDER_EEVEE"
         try:
-            scene.eevee.taa_render_samples = 64
+            scene.eevee.taa_render_samples = int(os.environ.get(EEVEE_SAMPLES_ENV) or 64)
         except AttributeError:
             pass
         device = "EEVEE"
@@ -2664,8 +2935,38 @@ def _setup_animation(scene, job: dict, progress) -> dict:
             "name": f"{stem}{anim_part}_{size.width}x{size.height}_{quality}"}
 
 
-def _render_frame(scene, setup: dict, f: int, final: str) -> tuple[float, float]:
-    """Render frame ``f`` to ``final``. Returns (seconds rendering, seconds saving)."""
+class _Watch:
+    """While one picture renders: how far it is, from Blender's own render line ("Sample 12/128"), to ``say(part)`` –
+    None before the first sample, then 0 … 1 about once a second (task 0852g: a film said "Opening project, 0 %" until
+    its first picture was done). EEVEE says no samples: only the first word."""
+
+    def __init__(self, say):
+        self.say, self.last, self.part = say, 0.0, -1.0
+
+    def __enter__(self):
+        if self.say is not None:
+            self.say(None)
+            bpy.app.handlers.render_stats.append(self.stats)
+        return self
+
+    def __exit__(self, *_exc):
+        if self.stats in bpy.app.handlers.render_stats:
+            bpy.app.handlers.render_stats.remove(self.stats)
+        return False
+
+    def stats(self, *args):
+        from ..core import render_time
+        st = render_time.read(next((a for a in args if isinstance(a, str)), ""))
+        if st.sample < 1 or not st.samples:
+            return
+        part, now = min(1.0, st.sample / st.samples), time.time()
+        if part >= self.part + 0.01 and now - self.last >= 1.0:
+            self.part, self.last = part, now
+            self.say(part)
+
+
+def _render_frame(scene, setup: dict, f: int, final: str, say=None) -> tuple[float, float]:
+    """Render frame ``f`` to ``final``. Returns (seconds rendering, seconds saving). ``say(part)``: ``_Watch``."""
     r = scene.render
     t0 = time.time()
     scene.frame_set(f)
@@ -2673,7 +2974,8 @@ def _render_frame(scene, setup: dict, f: int, final: str) -> tuple[float, float]
     part = final[:-4] + ".part.png"
     r.filepath = target
     try:
-        bpy.ops.render.render(write_still=True, scene=scene.name)
+        with _Watch(say):
+            bpy.ops.render.render(write_still=True, scene=scene.name)
         t1 = time.time()
         picture_file.when_free(picture_file.check, target)    # task 0849: Blender says nothing when the disk is full
         if setup["composite"]:
@@ -2764,8 +3066,8 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
             where = next((p for p in (getattr(exc, "filename2", None), getattr(exc, "filename", None))
                           if isinstance(p, str)), job["out_dir"])
             raise Stopped(f"Stopped: {why} ({drive_words(where)}). The frames made so far are kept – make room, then "
-                          "Start queue: it goes on where it stopped") from exc
-        raise RuntimeError(f"Not finished: {why}. The frames made so far are kept – Start queue goes on where it "
+                          f"{qw.AGAIN}: it goes on where it stopped") from exc
+        raise RuntimeError(f"Not finished: {why}. The frames made so far are kept – {qw.AGAIN} goes on where it "
                            "stopped") from exc
 
 
@@ -2778,7 +3080,7 @@ def _film(scene, job: dict, progress, should_stop) -> str:
     keep_frames(folder, fingerprint(scene, setup), f_end, progress)
     p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
     n = p1 - p0 + 1
-    done, busy = 0, 0.0
+    done, busy, msg = 0, 0.0, ""
     pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
     there = [p for p in (os.path.join(folder, f"frame_{f:04d}.png") for f in range(p0, p1 + 1)) if os.path.exists(p)]
     broken = broken_frames(there, (size.width, size.height), progress, should_stop)
@@ -2800,7 +3102,15 @@ def _film(scene, job: dict, progress, should_stop) -> str:
         if pacer is not None:
             pacer.guard()
         _guard_room(folder)
-        r_s, w_s = _render_frame(scene, setup, f, final)
+        k = f - p0
+
+        def say(part, k=k, first=done == 0):         # task 0852g
+            pct = 95.0 * (k + (part or 0.0)) / n
+            if first:
+                progress(pct, qw.picture_line(k + 1, n, part))
+            elif part:                               # the words stay: the time per frame and the time left
+                progress(pct, msg)
+        r_s, w_s = _render_frame(scene, setup, f, final, say)
         done += 1
         if done % 10 == 1 or room:                # what the frames really take
             made_bytes = max(made_bytes, _size_of(final))
@@ -2883,7 +3193,7 @@ def room_words(scene, only=None) -> str:
     try:
         out_dir, need = _out_dir(scene), 0
         for j in scene.fresing.queue:
-            if (j.kind != "ANIMATION" or j.status not in qs.PENDING or only is not None and j.job_id not in only
+            if (j.kind != "ANIMATION" or j.status != "WAITING" or only is not None and j.job_id not in only
                     or not is_own(scene, j)):
                 continue
             anim, size = scene.fresing.animations.get(j.animation), job_size(scene, j)
@@ -3044,27 +3354,55 @@ def time_test(scene, job: dict, progress, should_stop) -> tuple[str, str]:
     n = p1 - p0 + 1
     folder = os.path.join(job["out_dir"], "_time_tests")
     os.makedirs(folder, exist_ok=True)
-    progress(5, "Rendering the first frame (includes loading the model)")
+    rough, load = _rough_time(scene, setup, p0, n, progress) if n > 1 else ("", 0.0)
+    if should_stop():
+        raise Stopped()
+
+    def say(of, base):                                # task 0852g: the rough time stays in the line with the progress
+        def line(part):
+            words = qw.picture_line(of, 2, part)
+            progress(base + 45 * (part or 0.0), f"{rough} – r{words[1:]}" if rough else words)
+        return line
     first = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{p0:04d}.png")
-    r1, s1 = _render_frame(scene, setup, p0, first)
+    r1, s1 = _render_frame(scene, setup, p0, first, say(1, 5))
     if n < 2:
         return first, f"Time test: {r1 + s1:.0f} s for the only frame"
     if should_stop():
         raise Stopped()
     mid = max(p0 + 1, p0 + (n - 1) // 2)              # the whole film: (frames + 1) // 2, as before
-    progress(50, f"Rendering frame {mid} (a typical frame)")
     path = os.path.join(folder, f"{setup['name']}_{job['id']}_frame_{mid:04d}.png")
-    r2, s2 = _render_frame(scene, setup, mid, path)
+    r2, s2 = _render_frame(scene, setup, mid, path, say(2, 50))
     _finish_test(scene, job, mid, path, size)         # task 0514 (V4): the logo and labels as the video has them
     try:
         os.remove(first)
     except OSError:
         pass
     per = r2 + s2
-    total = r1 + s1 + per * (n - 1)
+    total = load + r1 + s1 + per * (n - 1)            # (the tiny pictures had loaded the model already)
     msg = (f"{per:.1f} s per frame on {setup['device']}: about {_duration(total)} for {n} frames "
            f"at {size.width}x{size.height}")
     return path, msg
+
+
+def _rough_time(scene, setup: dict, frame: int, n: int, progress) -> tuple[str, float]:
+    """Task 0852g: a rough time within a minute, from two tiny pictures (a quarter of the size, 16 samples) – the
+    exact one needs two whole pictures. Returns ("Rough: about 17 min for 126 frames", the seconds loading the model
+    took); ("", 0) when it cannot be measured."""
+    from . import estimate
+    progress(2, "A tiny picture first, for a rough time")
+    size, q = setup["size"], setup["quality"]
+    scene.frame_set(frame)
+    t0 = time.time()
+    sp = estimate.measure(scene, q, size.width, size.height, video=True)
+    if sp is None:
+        return "", 0.0
+    samples = estimate._samples(q)
+    secs = estimate.E.video_seconds(sp, samples, size.width, size.height, n, queued=False)
+    load = max(0.0, sp.setup - sp.warm) if not sp.eevee else 0.0
+    text = estimate.E.rough_words(secs, n)
+    print(f"{text} (measured in {time.time() - t0:.1f} s)", flush=True)
+    progress(5, text)
+    return text, load
 
 
 def _finish_test(scene, job: dict, frame: int, path: str, size) -> None:

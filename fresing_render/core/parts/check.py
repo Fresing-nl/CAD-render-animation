@@ -103,7 +103,7 @@ def problems(kind: Kind) -> list:
         if not getattr(kind, k):
             out.append(f"no {k}")
     keys = [f.key for f in kind.fields]
-    if sorted(keys) != sorted(kind.start):
+    if sorted([*keys, *getattr(kind, "kept", ())]) != sorted(kind.start):    # ``kept``: saved, but nothing anyone types (task 0859c)
         out.append(f"start has {sorted(kind.start)}, the fields are {sorted(keys)}")
         return out
     for f in kind.fields:

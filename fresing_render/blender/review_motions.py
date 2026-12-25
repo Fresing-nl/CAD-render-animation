@@ -46,7 +46,7 @@ TOUCH = 0.001                      # m: touching, as drawn in CAD
 GAP_POINTS = 400                   # points of a part at most for a gap (0593)
 TIMES: dict = {}                   # the last measured times (ms), by what
 _SWEEPS: dict = {}                 # (scene name, joint name) -> the kept test move
-_PROG: dict = {}                   # a G-code step's program ends, kept by the machine's numbers
+_HELD: list = []                   # the film as walked (``_step_windows``) while one motion is checked
 _LOADS = [0]                       # + 1 at every load / undo: a kept test move holds objects of that moment
 
 
@@ -59,7 +59,8 @@ def forget() -> None:
     """Drop what was worked out for another file or another undo step (kept test moves hold its objects)."""
     _SWEEPS.clear()
     _GEO.clear()
-    _PROG.clear()
+    from . import film_walk
+    film_walk.forget()
     _LOADS[0] += 1
 
 
@@ -369,11 +370,14 @@ class Geo:
 
 def _asks(scene, j) -> list:
     """[(who asks, value, step or None)] – what the film and the lead motions ask of joint ``j``: Move joint steps'
-    targets, lead rows' ends, a scissor lift step's height as the drive joint's value, a program's travel."""
+    targets, a saved pose's value, lead rows' ends, a scissor lift step's height as the drive joint's value, where a
+    cylinder step takes its arm, a program's travel."""
     animation, build, clash, cylinders, joints, lead_motions, linkages, logic = _app()
     s = scene.fresing
     out = []
+    moves = _film(scene).moves
     for a in s.animations:
+        mine = {m.index: m for m in moves.get(a.name, ()) if m.joint == j.name}
         for i, b in enumerate(a.blocks):
             if not b.enabled:
                 continue
@@ -392,9 +396,14 @@ def _asks(scene, j) -> list:
                         v = _height_value(scene, m, b.to_height)
                         if v is not None:
                             out.append((who, v, st))
-            elif b.kind == "GCODE":
-                for v, line in _program_travel(scene, a, b, j):
-                    out.append((f"the program of '{a.name}' (line {line})", v, st))
+            elif b.kind == "GCODE" and i in mine:
+                m = mine[i]
+                out += [(f"the program of '{a.name}' (line {line})", v, st)
+                        for v, line in zip((m.low, m.high), m.lines)]
+            elif b.kind == "POSE" and i in mine and not joints.is_motor(j):    # as saved, before its limit cuts it
+                out += [(who, float(v.value), st) for v in s.poses[b.pose].joints if v.joint == j.name][-1:]
+            elif b.kind == "CYLINDER" and i in mine:
+                out += [(who + " (its From)", mine[i].start, st), (who, mine[i].to, st)]
     for lm in s.lead_motions:
         for r in lm.rows:
             if not lead_motions.is_child(r) and r.joint == j.name:
@@ -447,52 +456,6 @@ def mechanism_way(scene, m) -> str:
     return ""
 
 
-def _program_travel(scene, a, b, j) -> list:
-    """[(joint value, program line)] – the two ends of what a Run G-code step asks of CNC axis joint ``j``, read from
-    the program with the app's own reader and machine (no Build)."""
-    from . import gcode
-    try:
-        mach = gcode.Machine(scene)
-    except Exception:  # noqa: BLE001 – no machine set up: nothing to say
-        return []
-    names = [x.name for x in mach.joints]
-    if j.name not in names:
-        return []
-    path = bpy.path.abspath(b.gcode_file)
-    try:
-        st = os.stat(path)
-        stamp = (st.st_size, st.st_mtime_ns)
-    except OSError:
-        stamp = None
-    key = (scene.name, a.name, b.gcode_file, path, stamp)          # an edited program is read again
-    sig = (tuple(round(x, 6) for x in mach.g54), tuple(mach.sign), tuple(round(x, 6) for x in mach.home), _LOADS[0])
-    hit = _PROG.get(key)
-    if hit is None or hit[0] != sig:
-        try:
-            start, rot0 = gcode.step_start_of(b, mach)
-            prog, _note = gcode.read_program(scene, b, mach, start=start, rot=rot0)
-            sch = gcode.core.Schedule(prog, gcode.timing(scene, a, b, mach))
-        except Exception:  # noqa: BLE001 – a program that cannot be read: its own step says so
-            return []
-        ends = [[math.inf, 0, -math.inf, 0] for _ in range(3)]
-        for p in sch.pieces:
-            m = p.move
-            pts = [m.b] + ([m.at(k / 8) for k in range(1, 8)] if m.kind == "ARC" else [])
-            for pt in pts:
-                vals = mach.values_for(pt)
-                for i in range(3):
-                    if vals[i] < ends[i][0]:
-                        ends[i][0], ends[i][1] = vals[i], m.line
-                    if vals[i] > ends[i][2]:
-                        ends[i][2], ends[i][3] = vals[i], m.line
-        hit = (sig, ends)
-        _PROG[key] = hit
-    e = hit[1][names.index(j.name)]
-    if not math.isfinite(e[0]):
-        return []
-    return [(float(e[0]), e[1]), (float(e[2]), e[3])]
-
-
 def asked_range(scene, j, asks: list | None = None) -> tuple:
     """(lowest, highest) value the film and the lead motions ask of joint ``j`` – with where it stands now and its CAD
     place (0). A remark inside this range is a problem; one only beyond it is something to look at."""
@@ -514,6 +477,11 @@ def sweep_values(scene, j, asks: list | None = None) -> tuple:
     if j.use_limits and not joints.is_motor(j):
         lo, hi = joints.limits(j)
         said = "its limits"
+        from . import platforms                        # task 0857e: a platform's cylinders all go along, as far as their
+        reach = platforms.reach_now(scene, j)          # strokes let them from where it stands now
+        if reach is not None:
+            lo, hi = max(lo, reach[0]), min(hi, reach[1])
+            said = "how far its cylinders reach"
     elif joints.is_motor(j) and j.kind == "ROTATE" and not asks:
         lo, hi = now, now + 2 * math.pi                # a motor turns without end: one whole turn
         said = "one full turn"
@@ -921,35 +889,38 @@ def clash_pairs_on_the_way(scene, j, sw: dict, depth: float = C.CLASH_DEPTH, bud
     return rows, tests, cut
 
 
-def elsewhere_in_the_film(scene, j) -> str:
-    """'' when a Move joint step of the film moves ``j`` while every other joint stands where it stands now (the test
-    move's pose is one the film reaches); else words for where the film has another joint then ("'Travel' at
-    10500 mm"). A joint no Move joint step moves: ''."""
-    animation, joints = _app()[0], _app()[4]
-    s = scene.fresing
+def elsewhere_in_the_film(scene, j, value: float | None = None) -> str:
+    """'' when a step of the film takes ``j`` (to ``value``, when given) while every other joint stands where it stands
+    now (the test move's pose is one the film reaches), or no step does; else words for what is different then:
+    "'Travel' at 10500 mm", "'Trolley' moving too" (a pose or a lead motion moves several at once)."""
+    joints = _app()[4]
     from . import loops
-    now = {x.name: float(joints.get_value(x)) for x in s.joints if not x.follows and not loops.is_worked(x)}
-    seen_mine, first = False, ""
-    for a in s.animations:
-        blocks = sorted((b for b in a.blocks if b.enabled and b.kind == "JOINT" and b.joint in now),
-                        key=lambda b: b.start)
-        val = dict(now)
-        for b in blocks:
-            x = s.joints.get(b.joint)
-            frm, to = animation._block_values(x, b)
-            if b.joint == j.name:
-                seen_mine = True
-                running = {c.joint for c in blocks if c.joint != j.name and c.start < b.start + b.duration
-                           and c.start + c.duration > b.start}
-                off = [(n, v) for n, v in val.items() if n != j.name and n not in running
-                       and abs(v - now[n]) > 1e-4]
-                if not off:
-                    return ""
-                if not first:
-                    n, v = off[0]
-                    first = f"'{n}' at {C.show(s.joints[n].kind, v)}"
-            val[b.joint] = float(to)
-    return first if seen_mine else ""
+    s = scene.fresing
+    now = {x.name: float(joints.get_value(x)) for x in s.joints if not x.follows and not loops.is_worked(x)
+           and x.name != j.name and not joints.is_motor(x)}             # (a motor that turned stands as well as before)
+    first = ""
+    for moves in _film(scene).moves.values():
+        for m in moves:
+            if m.joint != j.name or value is not None and not m.covers(value):
+                continue
+            too = [o for o in moves if o.joint in now and o.joint != j.name and o.t0 < m.t1 and o.t1 > m.t0
+                   and o.high - o.low > 1e-6]
+            running = {o.joint for o in too}
+            off = [(n, m.before[n]) for n in now if n not in running and n in m.before
+                   and abs(m.before[n] - now[n]) > 1e-4]
+            if not off and not too:
+                return ""
+            if not first:
+                first = f"'{off[0][0]}' at {C.show(s.joints[off[0][0]].kind, off[0][1])}" if off \
+                    else f"'{too[0].joint}' moving too"
+    return first
+
+
+def _film_print(scene, j) -> list:
+    """What ``check_clash`` reads of the film: ``j``'s moves with the others' places and moves beside them."""
+    return [(m.low, m.high, sorted(m.before.items()),
+             [o.joint for o in moves if o.t0 < m.t1 and o.t1 > m.t0 and o.high - o.low > 1e-6])
+            for moves in _film(scene).moves.values() for m in moves if m.joint == j.name]
 
 
 def check_clash(scene, j, sw: dict, asks: list | None = None) -> dict:
@@ -969,7 +940,14 @@ def check_clash(scene, j, sw: dict, asks: list | None = None) -> dict:
         if full["level"] != C.FINE:
             out = C.beyond(full, j.kind, rng)
     elif out["level"] != C.FINE:
-        other = elsewhere_in_the_film(scene, j)
+        places: dict = {r[2]: "" for r in inner}                       # the values looked at -> the film's words there
+        for v in places:
+            places[v] = elsewhere_in_the_film(scene, j, v)
+        sure = [r for r in inner if not places[r[2]]]
+        surely = C.clash_on_the_way(j.name, j.kind, sure, len(sw["values"]), sw["geo"].labels, depth)
+        other = "" if surely["level"] != C.FINE else \
+            next((places[a[2]] for a in C.clash_rows(inner, depth) if places[a[2]]), "")
+        out = surely if surely["level"] != C.FINE else out
         if other:
             out = dict(out, level=C.LOOK, numbers=dict(out["numbers"], others=other))
             out["says"] += (f" – with the other joints as they stand now; the film moves '{j.name}' with "
@@ -1033,48 +1011,32 @@ def _status_checks(scene, j, sw: dict, only: str = "", asks: list | None = None)
 # the checks from the settings
 # =====================================================================================================================
 
-def _step_windows(scene) -> dict:
-    """{animation name: [(joint, who, t0, t1, step)]} – when each enabled motion step moves which joint."""
-    animation, build, clash, cylinders, joints, lead_motions, linkages, logic = _app()
-    out = {}
+class Film(dict):
+    """{animation name: [(joint, who, t0, t1, step)]} – when each switched-on step moves which joint; ``moves`` = {name:
+    [``film_walk.Move``]}, the same with where it finds and leaves the joint."""
+
+    def __init__(self):
+        super().__init__()
+        self.moves: dict = {}
+
+
+def _step_windows(scene) -> Film:
+    """Every animation walked as Build does (``film_walk.walk``)."""
+    from . import film_walk
+    out = Film()
     for a in scene.fresing.animations:
-        rows = []
-        try:
-            times = animation.step_times_of(a)
-        except Exception:  # noqa: BLE001 – the film's own times cannot be worked out: the steps' typed ones
-            times = None
-        for i, b in enumerate(a.blocks):
-            if not b.enabled:
-                continue
-            t0 = times[i].start if times else b.start
-            t1 = t0 + (times[i].duration if times else b.duration)
-            who = f"'{_step_words(scene, b)}' (step {i + 1})"
-            st = {"kind": "step", "name": _step_words(scene, b), "anim": a.name, "index": i}
-            js = []
-            try:
-                if b.kind in ("JOINT", "MOTOR") and b.joint:
-                    js = [b.joint]
-                elif b.kind == "MECHANISM" and b.mechanism:
-                    m = linkages.find(scene, b.mechanism)
-                    ij = linkages.input_joint(scene, m) if m is not None else None
-                    js = [ij.name] if ij is not None else []
-                elif b.kind == "CYLINDER" and b.cylinder:
-                    c = scene.fresing.cylinders.get(b.cylinder)
-                    aj = cylinders.arm_joint(scene, c)[0] if c is not None else None
-                    js = [aj.name] if aj is not None else []
-                elif b.kind == "LEAD":
-                    lm = scene.fresing.lead_motions.get(b.lead)
-                    if lm is not None:
-                        js = [getattr(x, "name", x) for x in lead_motions.leaf_joints(scene, lm)]
-                elif b.kind == "GCODE":
-                    from . import gcode
-                    js = [x.name for x in gcode.Machine(scene).joints]
-            except Exception:  # noqa: BLE001 – a step whose thing cannot be read moves nothing here
-                js = []
-            for jn in js:
-                rows.append((jn, who, float(t0), float(t1), st))
-        out[a.name] = rows
+        moves = out.moves[a.name] = film_walk.walk(scene, a)
+        rows = out[a.name] = []
+        for m in moves:
+            words = _step_words(scene, a.blocks[m.index])
+            rows.append((m.joint, f"'{words}' (step {m.index + 1})", m.t0, m.t1,
+                         {"kind": "step", "name": words, "anim": a.name, "index": m.index}))
     return out
+
+
+def _film(scene) -> Film:
+    """The film the motion being checked was given (``checks``), else walked now."""
+    return _HELD[-1] if _HELD else _step_windows(scene)
 
 
 def _against_for_joint(scene, j, windows: dict) -> list:
@@ -1089,11 +1051,12 @@ def _promises(scene, j) -> list:
     """Who says where "+" of joint ``j`` should go: its role on a crane, its own name, a Move joint step's label, a
     one-row lead motion's name – each with the sign of its move and, for a step or a lead row, the two values it moves
     between (its way is measured there: a boom over the top lifts at first and lowers later)."""
-    animation, lead_motions = _app()[0], _app()[5]
+    lead_motions = _app()[5]
     out = []
     role = getattr(j, "role", "NONE")
     if role in C.ROLE_WAYS:
         out.append((f"the crane's {role} joint '{j.name}'", C.ROLE_WAYS[role], None, 1, None))
+    moves = _film(scene).moves
     radial = role in C.OUT_ROLES            # "out" / "in" in words is clear only where out = away from the base
 
     def heard(text):
@@ -1101,19 +1064,17 @@ def _promises(scene, j) -> list:
         return w if w in (C.UP, C.DOWN) or radial else ""
     way = heard(j.name)
     if way:
-        out.append((f"'{j.name}' (by its name)", way, None, 1, None))
+        out.append((C.BY_NAME, way, None, 1, None))
     for a in scene.fresing.animations:
-        last = 0.0
-        for i, b in enumerate(a.blocks):
-            if b.kind != "JOINT" or b.joint != j.name or not b.enabled:
+        for m in moves.get(a.name, ()):
+            b = a.blocks[m.index]
+            if m.kind != "JOINT" or m.joint != j.name:
                 continue
-            frm, to = animation._block_values(j, b)
-            start = last if b.use_from else frm
-            last = to
             way = heard(b.name)
-            if way and abs(to - start) > 1e-9:
-                st = {"kind": "step", "name": _step_words(scene, b), "anim": a.name, "index": i}
-                out.append((f"the step '{b.name}' of '{a.name}'", way, st, 1 if to > start else -1, (start, to)))
+            if way and abs(m.to - m.start) > 1e-9:            # from where the film has brought the joint
+                st = {"kind": "step", "name": _step_words(scene, b), "anim": a.name, "index": m.index}
+                out.append((f"the step '{b.name}' of '{a.name}'", way, st, 1 if m.to > m.start else -1,
+                            (m.start, m.to)))
     for lm in scene.fresing.lead_motions:
         rows = [r for r in lm.rows if not lead_motions.is_child(r)]
         if len(lm.rows) == 1 and len(rows) == 1 and rows[0].joint == j.name:
@@ -1144,10 +1105,18 @@ def _parts_of(scene, j) -> list:
 
 
 def checks(scene, step: dict, deep: bool = True, geo: Geo | None = None, merge: bool = True,
-           windows: dict | None = None) -> list:
+           windows: Film | None = None) -> list:
     """The checks of one review step, in words. ``deep`` = also the ones that need the test move (left behind,
     clashes on the way, the way round, the rod); without it only what the settings say. ``merge`` = several remarks of
-    one kind become one line."""
+    one kind become one line. ``windows`` = the film walked once for a whole list (``_step_windows``)."""
+    _HELD.append(windows if windows is not None else _step_windows(scene))
+    try:
+        return _checks(scene, step, deep, geo, merge, _HELD[-1])
+    finally:
+        _HELD.pop()
+
+
+def _checks(scene, step, deep, geo, merge, windows) -> list:
     animation, build, clash, cylinders, joints, lead_motions, linkages, logic = _app()
     t0 = time.perf_counter()
     r = ref(scene, step)
@@ -1155,7 +1124,6 @@ def checks(scene, step: dict, deep: bool = True, geo: Geo | None = None, merge: 
     out: list = []
     if r is None:
         return [C.check("nothing_moves", C.LOOK, f"The {step.get('words', step['name'])} is no longer in the project")]
-    windows = windows if windows is not None else _step_windows(scene)
     if k in ("joint", "coupling"):
         out += _joint_checks(scene, r, deep, geo, windows)
     elif k == "cylinder":
@@ -1189,6 +1157,8 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
                         [_thing(scene, st)]) for w, _v, st in asks if st["kind"] == "step"]
     elif not j.follows and not motor:
         lim += C.limits_wanted(j.name, j.kind, j.use_limits, lo, hi, [(w, v, _thing(scene, st)) for w, v, st in asks])
+    from . import platforms
+    out += [C.check("limits", C.PROBLEM, line) for line in platforms.said_by_the_film(scene, j)]        # task 0857e
     if j.follows:
         tops, why = joints.tops(scene, j), joints.cannot(scene, j)
         if tops and why:                                       # task 0857b
@@ -1214,7 +1184,7 @@ def _joint_checks(scene, j, deep, geo, windows) -> list:
     if not deep or not parts or j.follows or loops.is_worked(j):
         return out
     sw = sweep(scene, j.name, geo, asks=asks)
-    asked = asked_range(scene, j, asks)
+    asked = (asked_range(scene, j, asks), _film_print(scene, j))
     if sw.get("kept_for") != asked:                     # kept with the test move: next / back costs nothing
         sw["kept"] = [check_left_behind(scene, j, sw, asks), check_clash(scene, j, sw, asks)]
         sw["kept"] += sits_on_nothing(scene, j, sw)
@@ -1365,6 +1335,8 @@ def _step_checks(scene, step, b, windows) -> list:
     who = f"the step '{_step_words(scene, b)}' of '{a.name}'"
     if not b.enabled:
         return [C.fine("nothing_moves", "This step is switched off")]
+    film = windows if isinstance(windows, Film) else _film(scene)
+    moves = [m for m in film.moves.get(a.name, ()) if m.index == step["index"]]
     if b.kind == "JOINT":
         j = scene.fresing.joints.get(b.joint)
         if j is None:
@@ -1395,6 +1367,18 @@ def _step_checks(scene, step, b, windows) -> list:
             else:
                 lo, hi = (j.rot_min, j.rot_max) if j.kind == "ROTATE" else (j.slide_min, j.slide_max)
                 out += C.limits_wanted(j.name, j.kind, j.use_limits, lo, hi, [(who, v, None)])
+    elif b.kind == "POSE":
+        pose = scene.fresing.poses.get(b.pose) if b.pose else None
+        if pose is None:
+            out.append(C.check("nothing_moves", C.PROBLEM, f"{C.capital(who)} has no pose"
+                                                           + (f" ('{b.pose}' is no longer in the project)" if b.pose
+                                                              else "")))
+        moved = {m.joint for m in moves}
+        for name, v in ({v.joint: float(v.value) for v in pose.joints} if pose is not None else {}).items():
+            j = scene.fresing.joints.get(name)
+            if j is not None and name in moved:
+                lo, hi = (j.rot_min, j.rot_max) if j.kind == "ROTATE" else (j.slide_min, j.slide_max)
+                out += C.limits_wanted(j.name, j.kind, j.use_limits and not joints.is_motor(j), lo, hi, [(who, v, None)])
     elif b.kind == "GCODE":
         try:
             from . import gcode
@@ -1402,7 +1386,7 @@ def _step_checks(scene, step, b, windows) -> list:
                 lo, hi = (x.rot_min, x.rot_max) if x.kind == "ROTATE" else (x.slide_min, x.slide_max)
                 out += C.limits_wanted(x.name, x.kind, x.use_limits, lo, hi,
                                        [(f"the program of '{a.name}' (line {line})", v, None)
-                                        for v, line in _program_travel(scene, a, b, x)])
+                                        for m in moves if m.joint == x.name for v, line in zip((m.low, m.high), m.lines)])
         except Exception as exc:  # noqa: BLE001
             out.append(C.check("nothing_moves", C.LOOK, f"The machine is not set up: {exc}"))
     elif b.kind == "CYLINDER":

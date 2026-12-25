@@ -2251,6 +2251,143 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRChainMake.block": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRChainMake.boom": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRChainMake.height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRChainMake.kind": {
+   "default": "TRIPLE",
+   "file": "blender/props.py",
+   "items": {
+    "DOUBLE": 1,
+    "FLAT": 3,
+    "RUBBER": 4,
+    "SINGLE": 0,
+    "TRIPLE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRChainMake.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRChainMake.on": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.pattern": {
+   "default": "LMR",
+   "file": "blender/props.py",
+   "items": {
+    "FULL": 3,
+    "LMR": 0,
+    "SPIRAL": 1,
+    "V": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRChainMake.problem": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRChainMake.reach": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRChainMake.rollers": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.scraper": {
+   "default": 6,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRChainMake.shapes": {
+   "file": "blender/props.py",
+   "kind": "derived",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRChainMake.shoe": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRChainMake.speed": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRChainMake.sprocket": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.state": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRChainMake.swap": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRChainMake.teeth": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRChainMake.what": {
+   "default": "TRACK",
+   "file": "blender/props.py",
+   "items": {
+    "CHAIN": 1,
+    "TRACK": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRChainMake.width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRClash.anim": {
    "default": "",
    "file": "blender/props.py",
@@ -8553,6 +8690,66 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRMovingWater.cells": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "CM10": 1,
+    "CM2": 3,
+    "CM5": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMovingWater.down": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "M10": 2,
+    "M20": 3,
+    "M5": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMovingWater.foam": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMovingWater.laid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMovingWater.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMovingWater.parts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMovingWaterPart",
+   "type": "COLLECTION"
+  },
+  "FRMovingWaterPart.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMovingWaterPart.part": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
   "FRMultiLift.apart_by": {
    "default": "",
    "file": "blender/props.py",
@@ -9652,6 +9849,126 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRPlatform.base": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRPlatform.base_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.front": {
+   "default": "+X",
+   "file": "blender/props.py",
+   "items": {
+    "+X": 0,
+    "+Y": 2,
+    "-X": 1,
+    "-Y": 3
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRPlatform.good": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPlatform.height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.last": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRPlatform.made": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.name": {
+   "default": "Platform",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.plat": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRPlatform.plat_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlatform.shift_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.shift_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.still": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPlatform.strokes": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRPlatform.tilt_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.tilt_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlatform.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRPose.joints": {
    "file": "blender/props.py",
@@ -10930,6 +11247,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRSceneSettings.moving_water": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMovingWater",
+   "type": "POINTER"
+  },
   "FRSceneSettings.name": {
    "default": "",
    "file": "blender/props.py",
@@ -11092,6 +11415,18 @@
    "kind": "choice",
    "of": "FRPlaceSettings",
    "type": "POINTER"
+  },
+  "FRSceneSettings.platforms": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPlatform",
+   "type": "COLLECTION"
+  },
+  "FRSceneSettings.platforms_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
   },
   "FRSceneSettings.poses": {
    "file": "blender/props.py",
@@ -11552,6 +11887,7 @@
     "CRANE_MOBILE": 2,
     "CRANE_OTHER": 5,
     "MECH": 1,
+    "PLATFORM": 8,
     "TRACKED": 7,
     "VEHICLE": 6
    },
@@ -13605,6 +13941,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRTrack.make": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRChainMake",
+   "type": "POINTER"
   },
   "FRTrack.name": {
    "default": "",
@@ -15729,11 +16071,23 @@
    ],
    "kind": "derived"
   },
+  "fr_a": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
   "fr_absorb": {
    "files": [
     "blender/underwater.py"
    ],
    "kind": "derived"
+  },
+  "fr_add_": {
+   "files": [
+    "blender/ui_add_list.py"
+   ],
+   "kind": "name"
   },
   "fr_adjust": {
    "files": [
@@ -16038,6 +16392,7 @@
     "blender/own_gear.py",
     "blender/parts.py",
     "blender/paths.py",
+    "blender/platforms.py",
     "blender/round_parts.py",
     "blender/setup_crane.py",
     "blender/spool.py",
@@ -16091,6 +16446,12 @@
    ],
    "kind": "derived"
   },
+  "fr_b": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bake": {
    "files": [
     "blender/paths.py",
@@ -16107,6 +16468,12 @@
   "fr_beam": {
    "files": [
     "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_bed": {
+   "files": [
+    "blender/shore.py"
    ],
    "kind": "derived"
   },
@@ -16246,12 +16613,16 @@
   },
   "fr_c1": {
    "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
     "blender/showroom_looks.py"
    ],
    "kind": "derived"
   },
   "fr_c2": {
    "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
     "blender/showroom_looks.py"
    ],
    "kind": "derived"
@@ -16663,6 +17034,18 @@
    ],
    "kind": "derived"
   },
+  "fr_coast": {
+   "files": [
+    "blender/maker_coast.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_coast_beyond": {
+   "files": [
+    "blender/maker_coast.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cog": {
    "files": [
     "blender/lifting.py",
@@ -16959,7 +17342,15 @@
   "fr_depth": {
    "files": [
     "blender/maker_water.py",
+    "blender/moving_water_look.py",
     "core/water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_df": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
    ],
    "kind": "derived"
   },
@@ -17071,6 +17462,12 @@
    ],
    "kind": "derived"
   },
+  "fr_extra": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_face_": {
    "files": [
     "blender/compat.py"
@@ -17125,6 +17522,7 @@
   "fr_fade": {
    "files": [
     "blender/fade.py",
+    "blender/shore.py",
     "blender/web3d.py"
    ],
    "kind": "derived"
@@ -17166,6 +17564,7 @@
   },
   "fr_fine": {
    "files": [
+    "blender/shore.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -17443,6 +17842,7 @@
   },
   "fr_flow": {
    "files": [
+    "blender/moving_water.py",
     "core/water.py"
    ],
    "kind": "derived"
@@ -17728,6 +18128,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_left_out": {
+   "files": [
+    "blender/ground_photo.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ground_look": {
    "files": [
     "blender/ground_looks.py",
@@ -17746,6 +18152,12 @@
     "blender/ground_photo.py"
    ],
    "kind": "derived"
+  },
+  "fr_ground_picked": {
+   "files": [
+    "blender/ground_photo.py"
+   ],
+   "kind": "stamp"
   },
   "fr_ground_pieces": {
    "files": [
@@ -17876,6 +18288,14 @@
   "fr_hide": {
    "files": [
     "blender/maker_roads.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_hide_with": {
+   "files": [
+    "blender/chain_make.py",
+    "blender/logic.py",
+    "blender/ops_export_mesh.py"
    ],
    "kind": "derived"
   },
@@ -18123,6 +18543,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_moving_water": {
+   "files": [
+    "blender/ui_moving_water.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_parts": {
    "files": [
     "blender/ui_parts.py"
@@ -18144,6 +18570,12 @@
   "fr_how_place": {
    "files": [
     "blender/ui_place.py"
+   ],
+   "kind": "name"
+  },
+  "fr_how_platforms": {
+   "files": [
+    "blender/ui_platforms.py"
    ],
    "kind": "name"
   },
@@ -18323,6 +18755,7 @@
   },
   "fr_joint": {
    "files": [
+    "blender/chain_make.py",
     "blender/doublearm.py",
     "blender/joints.py"
    ],
@@ -18368,6 +18801,7 @@
     "blender/assets_scene.py",
     "blender/coolant.py",
     "blender/sea_detail.py",
+    "blender/shore_maps.py",
     "blender/surroundings.py",
     "blender/tour_sets/vessel.py",
     "blender/vessel_motion.py",
@@ -18393,6 +18827,7 @@
     "blender/models_listing.py",
     "blender/place.py",
     "blender/sea_detail.py",
+    "blender/shore_maps.py",
     "blender/surroundings.py",
     "blender/tour_sets/productvideo.py",
     "blender/tour_sets/stand.py",
@@ -18579,6 +19014,7 @@
   },
   "fr_len": {
    "files": [
+    "blender/chain_make.py",
     "blender/paths_riders.py"
    ],
    "kind": "derived"
@@ -18734,6 +19170,12 @@
     "blender/video.py"
    ],
    "kind": "name"
+  },
+  "fr_link": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
   },
   "fr_liquid": {
    "files": [
@@ -19030,6 +19472,13 @@
    ],
    "kind": "derived"
   },
+  "fr_mix": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py"
+   ],
+   "kind": "derived"
+  },
   "fr_mk_a": {
    "files": [
     "core/toolmarks.py"
@@ -19090,6 +19539,20 @@
    "files": [
     "blender/surroundings.py",
     "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_moving_from": {
+   "files": [
+    "blender/moving_water.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_moving_water": {
+   "files": [
+    "blender/moving_water.py",
+    "blender/moving_water_look.py",
+    "blender/swing.py"
    ],
    "kind": "derived"
   },
@@ -19211,6 +19674,12 @@
    ],
    "kind": "derived"
   },
+  "fr_odd": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
   "fr_off": {
    "files": [
     "blender/decals.py",
@@ -19222,6 +19691,13 @@
   "fr_on_face": {
    "files": [
     "blender/decals.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_on_links": {
+   "files": [
+    "blender/chain_make.py",
+    "blender/materials.py"
    ],
    "kind": "derived"
   },
@@ -19301,6 +19777,7 @@
   },
   "fr_own": {
    "files": [
+    "blender/chain_make.py",
     "blender/materials.py"
    ],
    "kind": "derived"
@@ -19550,6 +20027,13 @@
    ],
    "kind": "derived"
   },
+  "fr_plat": {
+   "files": [
+    "blender/joints.py",
+    "blender/platforms.py"
+   ],
+   "kind": "choice"
+  },
   "fr_product_video": {
    "files": [
     "blender/product_video.py",
@@ -19591,6 +20075,7 @@
   },
   "fr_pushed": {
    "files": [
+    "blender/shore.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -19732,6 +20217,7 @@
   },
   "fr_rest": {
    "files": [
+    "blender/shore.py",
     "blender/surroundings.py"
    ],
    "kind": "derived"
@@ -20303,6 +20789,12 @@
    ],
    "kind": "derived"
   },
+  "fr_seq": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
   "fr_seq_preview": {
    "files": [
     "blender/sequence.py"
@@ -20342,6 +20834,36 @@
     "blender/ui_setup.py"
    ],
    "kind": "name"
+  },
+  "fr_sh_a": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sh_f": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sh_n": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sh_p": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shape": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
   },
   "fr_shaped": {
    "files": [
@@ -20429,6 +20951,25 @@
    "files": [
     "blender/vessel_motion.py",
     "blender/vessel_sail.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shore": {
+   "files": [
+    "blender/shore.py",
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shore_map": {
+   "files": [
+    "blender/shore.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_shore_tree": {
+   "files": [
+    "blender/shore.py"
    ],
    "kind": "derived"
   },
@@ -20650,6 +21191,18 @@
    ],
    "kind": "derived"
   },
+  "fr_static": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_static_shape": {
+   "files": [
+    "blender/chain_make.py"
+   ],
+   "kind": "derived"
+  },
   "fr_stats": {
    "files": [
     "blender/build.py",
@@ -20691,6 +21244,12 @@
   "fr_sun": {
    "files": [
     "blender/underwater.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_surf": {
+   "files": [
+    "blender/shore.py"
    ],
    "kind": "derived"
   },
@@ -20995,6 +21554,7 @@
   },
   "fr_track": {
    "files": [
+    "blender/chain_make.py",
     "blender/copy.py",
     "blender/joints.py",
     "blender/same_setup.py",
@@ -21341,6 +21901,7 @@
    "files": [
     "blender/joints.py",
     "blender/machining.py",
+    "blender/moving_water.py",
     "blender/ops_track_ride.py",
     "blender/tour_sets/vehicle_ride.py"
    ],
