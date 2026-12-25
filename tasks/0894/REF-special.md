@@ -273,10 +273,10 @@ A rigid silo truck of 7.60 × 2.53 × 2.90 m stood in a listing [S, 0883i]; [31 
 
 ### Vacuum / sewer truck
 
-[Kaiser, two sizes](https://www.hellopro.fr//documentation/pdf_prod/8/7/3/2402421_baf9d3db941d5a63f00f5676df7b1fa5_6529378.pdf) [S]: **9,000 l on 2 axles, 8.80 × 2.50 × 3.54 m; 10,500 l on 3 axles (3,900 + 1,400), 9.30 × 2.50 × 3.50 m**. Others [S]: 3,800 l small, 8,000 l tipping, 13,600 l; 12,000 l = 10.90 × 2.50 × 3.60.
+[Kaiser, two sizes](https://www.hellopro.fr//documentation/pdf_prod/8/7/3/2402421_baf9d3db941d5a63f00f5676df7b1fa5_6529378.pdf) [O]: **9,000 l on 2 axles (wheelbase 4,500), 8.80 × 2.50 × 3.54 m; 10,500 l on 3 axles (3,900 + 1,400), 9.30 × 2.50 × 3.50 m**. Others [S]: 3,800 l small, 8,000 l tipping, 13,600 l; 12,000 l = 10.90 × 2.50 × 3.60.
 - Tank round Ø 1,800–2,100, steel, tips about 45–50° or is emptied by a piston inside [E].
-- **What moves:** rear door opens **up** about 100° on top hinges, two cylinders, 4–8 screw clamps round its rim; suction boom on the roof turns about 270–300°, goes up 45°, slides out 1–2 m, hose Ø 100–125 (to 20 m on a hose drum on the roof [S]); pressure reel at the rear, 120–300 m of hose, swings out 90–180° [E; 300 m S]; the tank tips.
-- **Pump:** 320–500 l/min at up to 200 bar [S].
+- **What moves:** rear door opens **up** about 100° on top hinges, two cylinders, 4–8 screw clamps round its rim; suction boom on the roof turns 300°, goes up and down, slides out [O], hose Ø 100–125 (to 20 m on a hose drum on the roof [S]); pressure reel at the rear, 120 m of 1" hose, swings 180° [O] (big ones to 300 m [S]), a small hand reel 40–80 m of ½"; the tank tips [O].
+- **Pump:** 320–350 l/min at 200 bar [O], big ones to 500 [S].
 - **At work:** manhole open → reel swung over it, jet nozzle crawls up the pipe → hose pulled back slowly, dirt comes to the manhole → suction boom lowered in → at the depot: door unlocked, up, tank tipped.
 - **Close by:** big hose drum on the roof (Ø 1,800–2,200) seen from far, black ribbed hose in the boom's saddle, reel with yellow or black hose laid in neat turns, control box on a swinging arm, water tanks as grey plastic or stainless boxes along the side, pipes and nozzles in side troughs, wide sight glasses on the rear door, hand-wash basin. **Wear:** brown runs under the door, clean above; wet floor.
 - **Choice:** litres, jetting only / suction only / both, water recycling, hose drum on the roof, length of reel.
@@ -406,3 +406,210 @@ Travelling 13 m one: 2,370 high, basket 1.40 × 0.70 × 1.10 [S]. 33 m: 8.80 × 
 - **At work:** truck in line with the pull → spade in → rope pulled out by hand or motor, brake light → hooked to the cable by a swivel and grip → pull at 5–20 m/min, force written down → stops by itself at the set force.
 - **Close by:** bright rope in clean turns on grooved capstans, force and metre display with printer, emergency stop, engine cowl, guard mesh round the capstans, greasy rope head, warning signs for the danger zone. **Wear:** grooves polished, oil film on the deck.
 - **Choice:** 30 / 50 / 100 / 200 kN, rope length, open or covered, 1 or 2 store drums.
+
+---
+
+# Part 2 – What is missing
+
+**Seen** in ports (P), yards and industry (Y), sites (S), on the road (R): ●● every day or week · ● now and then · – hardly. This is our judgement [E]; no count was found. **Proposal:** *make* = in this round · *later* = after the owner's OK on the first ones · *rare* = not now. **Part** = who builds it.
+
+## The list
+
+| Kind | P | Y | S | R | Proposal | Part | Shares its body with |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Fire engine** (pump, shutters) | ● | ● | – | ●● | **make, first** | d | – |
+| **Turntable ladder** | – | ● | – | ● | **make** | d | legs and turret of the big cherry picker |
+| Tank engine, rough ground | – | ● | – | ● | **make** | d | fire engine, higher, shorter |
+| Airport engine 6x6 | – | – | – | – | later (own chassis, not a truck) | d | nothing |
+| **Rescue and tool truck** with crane | ● | ● | – | ● | **make** | d | fire engine without tank |
+| Command vehicle (box or van) | – | – | – | ● | **make**, small: windows, mast, awning | d | workshop box |
+| **Suction excavator** | ● | ● | ●● | ●● | **make, first of the new ones** | e | vacuum truck's hose arm |
+| High-pressure / industrial cleaning | ● | ●● | ● | ● | **make** as a choice of the vacuum truck | e | vacuum truck |
+| **Glass, bottle, underground containers, with crane** | – | ● | – | ●● | **make** | e | refuse, open body with crane |
+| Food waste, small tipping refuse | – | ● | – | ●● | **make** as the 7.5 t refuse body | e | refuse, small |
+| Bin washing | – | – | – | ● | later, as a choice of the refuse body | e | refuse |
+| **Animal feed** (chambers, auger or blower) | – | ● | – | ●● | **make** | e | silo |
+| **Gas in bulk** (propane) and nitrogen / CO₂ | ● | ●● | ● | ●● | **make**, one round tank with two ends and cabinets | e | tank |
+| Aircraft tanker | – | – | – | – | later (airport set) | e | fuel tank |
+| Aircraft steps, de-icer | – | – | – | – | later (airport set) | g | cherry picker for the de-icer |
+| **Pothole mender / hot box** | – | – | ●● | ●● | **make** | f | gritter hopper |
+| Tar sprayer | – | – | ● | ● | **make** | f | tank, spray bar |
+| **Road marking** | – | – | ● | ● | **make** | f | flat deck with tanks |
+| Crack sealer | – | – | ● | ● | as a load: a trailer kettle | – | trailer lane |
+| **Tow truck with wheel lift, cars** | ● | ● | – | ●● | **make** | f | sliding bed's lockers |
+| Bridge inspection (arm under the bridge) | – | – | – | ● | later | f | cherry picker |
+| **Overhead line / mast truck** | ● | ● | ● | ● | **make** (drums, basket, roof frame) | g | cable drums, cherry picker |
+| Catenary, road-rail | – | – | ● | ● | later, as a choice: rail wheels under any of them | g | same |
+| **Drilling rig** (wells, geothermal) | – | ● | ●● | ● | **make** | g | – |
+| Pile driver on a truck | – | – | – | – | rare: they are on tracks (0891) | – | – |
+| Blast hole drill, explosives mixer | – | – | – | – | rare: tracks or mines only | – | – |
+| Mobile crusher | – | – | – | – | rare: a semi-trailer or on tracks | – | – |
+| **Lorry with a big crane** (60–150 t·m) | ●● | ●● | ●● | ●● | **make**, but by the crane bodies of 0883, not here | 0883 | crane on a truck |
+| Mobile crane | ●● | ●● | ●● | ● | is there already (lifting models) | – | – |
+| **Tyre and lorry service** | ● | ●● | ● | ●● | **make** as a filling of the workshop | g | workshop |
+| Outside broadcast with mast | – | ● | – | ● | later | g | box body |
+| Snow blower | – | – | – | – | later, as a front tool of the gritter | e | gritter |
+| Mobile grout / screed / dry-mortar silo setter | – | – | ● | ● | later; the silo setter is a hook-lift way | g | hook-lift |
+| Hedge and tree cutter, wood chipper with crane | – | ● | ● | ● | later | g | crane tipper |
+| Water rescue / diving / oil spill | ● | – | – | – | later, as filling of rescue truck or roller container | d | rescue truck |
+| **Roller-container truck of the fire brigade** | – | – | – | ● | is there as hook-lift: needs red paint, blue lights, 3 containers | d | hook-lift |
+
+**So 16 to make now:** d five (fire engine, ladder, tank engine, rescue, command) · e five (suction excavator, bottle bank with crane, small food waste, feed, gas) and two as choices (industrial cleaning; bin washing later) · f four (hot box, tar sprayer, road marking, tow truck) · g two new bodies (overhead line, drilling rig) and tyre service as a filling.
+**If the week is short:** fire engine, suction excavator, tow truck, bottle bank with crane, drilling rig – they are seen most or look best.
+
+## Sizes of those to make
+
+### d – Fire and rescue
+
+| | Truck, wheelbase | Length × width × height | Crew | Water, foam | Pump | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fire engine HLF 20 | 16.8 t 4x4, 4,160 | **8,600 × 2,500 × 3,300** | 1 + 8 | 2,000 + 120 | 2,000 l/min at 10 bar | [Dinslaken](https://www.magirusgroup.com/de/en/serving-heroes/deliveries/detail/delivery/hlf-20-for-dinslaken-01-2019/) [O] |
+| Tank engine TLF 4000 | 18 t 4x4, 4,200 | 7,900 × 2,500 × 3,300 (overhang 1,450 / 2,100) | 1 + 2 | 6,000 + 500 | 3,000 | [Ziegler](https://www.ziegler.de/media/filer_public/dd/1a/dd1a1c4f-41a0-40ac-8be8-5d7119c3ef7d/ziegler-datenblatt-tlf4000-deu-web.pdf) [O] |
+| same, big cab | 18 t 4x4, 4,200 | 7,800 × 2,500 × 3,400 | 1 + 5 | 5,000 + 500 | 3,000 | [Wendeburg](https://www.magirusgroup.com/de/serving-heroes/deliveries/detail/delivery/tlf-4000-for-wendeburg-11-2018/) [O] |
+| Rescue truck RW | 16 t 4x4, 3,900 | 7,500 × 2,500 × 3,500 | 1 + 2 | – | – ; winch 50 kN | [Reutlingen](https://www.magirusgroup.com/de/serving-heroes/deliveries/detail/delivery/rescue-vehicle-for-reutlingen-11-2019/) [O], winch [Ziegler RW](https://www.ziegler.de/media/filer_public/9f/21/9f215619-4a1b-4e3f-a0bc-c210778720dc/ziegler-broschuere-rw-deu-web.pdf) [O] |
+| Small tool truck | 7.2 t, 4,350 | 7,300 × 2,300 × 3,250 | – | – | tail lift 1,000 kg | [Ziegler Z-X](https://www.ziegler.de/media/filer_public/57/02/5702ef9c-fa9d-4362-9947-31a1a178ab98/ziegler-datenblatt-z-x-xplore-deu-web.pdf) [O] |
+| Ladder M32L-AS | 16 t, 2 axles | about 10,000–10,300 long [E], low one 3,100 high [O] | 1 + 2 | pipe 2,500 l/min | – | [Magirus](https://karba.com.tr/img/slides/magirus-m32l-as-hidrolik-merdivenli-itfaiye-araclari.pdf) [O] |
+| Airport 6x6 | 39 t, 4,750 + 1,600 | 11,800 × 3,000 × 3,750 | 1 + 5 | 12,500 + 1,500 | roof monitor 8,000 l/min, bumper 1,600 | [Ziegler Z6](https://www.ziegler.de/media/filer_public/6e/d0/6ed0e113-78c3-48ff-b6aa-e2f94e1388a5/ziegler-data-sheet-z6-hybriddrive-eng-web.pdf) [O] |
+| Command | 12–16 t box | 7,000–9,000 × 2,500 × 3,300 [E] | 6–8 seats | – | rear mast, awning | [S] |
+
+**Fire engine, what moves:** roller shutters, 3 a side + rear one (each about 1,200–1,500 wide, 1,600–1,900 high [E]), run up in rails; footboards under them fold down 90° and carry a man; drawers and turning walls with tools swing out 90–135°; light mast 5–6 m over ground with 4–8 lamps, by air; ladder on the roof tips down at the rear in an arc, by hand or motor; two single-axle hose reels hang at the rear and swing down; monitor on the roof turns 360°, –15…75° [E].
+**At work:** blue lights → stop → pump on, rear shutter up → shutters up both sides → hose reels off → mast up.
+**Ladder, what moves:** four (or 2 × 2) legs slide out **to 3.3–4.8 m over all** ([S], another make); turret 360° endless; ladder –17…75° [E]; 4 sections [O] slide to 32 m working height; last piece 4,900 long bends down at a joint, 0–75° [O the length, E the angle]; cage 300–500 kg, 3–5 persons [O], stays level, carries a monitor and a stretcher holder.
+**Rescue truck:** crane at the rear 9–12 m·t, or none; winch 50 kN leaves front and rear [O that it is there].
+**Close by (all):** aluminium shutters with a full-width grip bar and yellow edge, lit inside by strips; every tool in its own yellow or bare-aluminium holder; hoses in rolls with bright couplings (75 and 52 mm); breathing sets in the crew cab's seat backs; pump panel at the rear with round gauges, big red and blue handles; blue beacons in the roof corners, more in the grille and at the sides; amber or red-yellow warning beam at the rear; reflecting bands; checkered roof deck with rail and boxes; red RAL 3000 or 3024 with white or yellow. **Wear:** none to speak of: polished, black tyres; soot and wet boots only on the footboards.
+**A buyer chooses:** crew cab 3 / 6 / 9, 4x2 / 4x4, tank, monitor, mast, drawers' filling, red / day-red / white / yellow, country's marks.
+
+### e – Loose, liquid, suction
+
+**Suction excavator** – [MTS DINO](https://karba.com.tr/img/slides/mts-endustriyel-vakum-ekskavator-katalogu.pdf) [O] and [RSP ESE](https://www.rsp-germany.com/files/15BE7709133/produkt_ESE_EN_druck.pdf) [O]:
+
+| Box, m³ | Truck | Length × width × height | Air, m³/h · Pa | Sucks deep / far, m |
+| --- | --- | --- | --- | --- |
+| 4 (RSP) | narrow, 2 axles | width 2,300 | 32,000 · 21,000 | 15 / 70 |
+| 4.5 (MTS) | 3 axles in the picture | 9,000 × 2,550 × 3,700 | – | – |
+| **6 and 8 (MTS)** | **3 axles** | **9,400 × 2,550 × 3,700** | 42,000 · 44,000 | – |
+| 8 (RSP ESE 6) | 3–4 axles | – | 42,000 · 40,000 | 45 / 120 |
+| 12 (MTS) | 4–5 axles | 10,400–10,700 × 2,550 × 3,700 | – | – |
+
+- **What moves [O]:** the hose arm at the **rear** ("elephant's trunk") swings 180°, up and down, reaches 4,100 (small) or 6,100 long hose, Ø 250; the box **tips sideways 45°** over a pin at 2,100 height, into a skip or tipper; its lid opens with it; rear legs.
+- **At work:** trunk down over the hole, a man with an air lance loosens the soil, stones to 250 mm go up → box full → trunk folded, box tipped to the side → filter shaken by air.
+- **Close by:** black corrugated trunk with steel mouth and two handles, arm of box beams with cylinders and hoses, plain white panel sides (a skin over box, filter house, two fans), ribs on the tipping side, louvres, compressed-air reels, toolbox with lances and spades, radio remote, red-white rear. **Wear:** soil dust everywhere low, mouth bare steel, clay crust under the tipping edge.
+
+**Bottles, glass, underground containers with crane** – open or press body 20–30 m³ on 6x2 with a 10–20 m·t crane behind the cab or at the tail; crane takes the container by its hook ring, a second hook or rope opens its bottom flaps: 1,830 kg at 9 m [S]; hopper opening 2.0 × 2.2–2.5 m [O, in 0894b]. Containers 3–5 m³, bells for glass 1,500–1,800 high; the pit's platform lifts with it [E]. Close by: two or three chambers for colours of glass, net or lid over it, crane seat or remote, splinters on the edge.
+
+**Small food waste / tipping refuse** – 5–8 m³ on 7.5 t, 2,000 wide, 2,800 high (the Compact of 0894b [O]); the simple kind: smooth tub, tips 45–90° at the rear over the lip of a bigger truck, bin lifter at the rear, tarp or lid [E].
+
+**Bin washing** [O, [FAUN](https://www.faun.com/wordpress/wp-content/uploads/2025/02/FAUN-ROTOPRESS-EN-2502.pdf)]: fresh 1,550 l, dirty 900 l, 100 bar, 4–8 s a bin. Big: 5,500–12,000 l each [S].
+
+**Animal feed** – 4x2: 22 m³, three chambers, 9,850 × 2,500 × 3,980 or 8,900 × 2,450 × 3,750 with the body 6,000 long [S]; 6x2: 28–34 m³, 5–7 chambers of 4–6 m³ [E]. **Moves:** roof lids by air one per chamber; auger at the rear: upright tube + turning arm 5–6 m long, swings 270–300°, up to 7.5 m high [S height]; or blower with hose Ø 100. Close by: aluminium ribs per chamber, bare, dusted yellow-white, sieve box, weighing screen, clean wheels disinfected.
+
+**Gas** – propane: round tank with domed ends, white, Ø 1,800–2,100, 13,000 l ([S] US "bobtail") on 4x2; 18,000–20,000 l on 6x2 [E]; rear cabinet with meter and hose reel 40–60 m. Nitrogen / CO₂: double skin, 13 m³ on three axles, 10,065 × 2,500 × 3,600 [S]; frost white round valves and hose while filling, vapour cloud at the ground. Plate 23/1965 (propane) or 22/1977 (nitrogen) [E, by the ADR lists].
+
+### f – Road, tow
+
+**Hot box / pothole mender** – 7.5–18 t; insulated hopper 2–9 t, 3,000–4,500 long, tips or has a screw; chute at the rear, tack-coat tank and lance, vibrating plate on a small lift, gas bottles, cones [E]; US patch truck 8.5 m (11.7 with the arm out) × 2.59 × 3.05: **arm in front of the bonnet blows air, tar and chippings** [S]. Wear: black tar crust on chute and rear step, orange paint.
+**Tar sprayer** – oval insulated tank 6,000–12,000 l with aluminium skin, burner tubes and chimney at the rear; **spray bar at the rear, 2,500, sections fold or slide out to 4,000–5,000**, nozzles every 100, 200–300 above the road [E]. Everything at the rear black.
+**Road marking** [O, [Hofmann](https://www.hofmannmarking.de/fileadmin/user_upload/prospekte/maschinen/hofmann_lkw_en.pdf), the kinds; the rest E]: deck truck 7.5–26 t; paint tanks 2 × 540 to 4 × 1,000 l (upright, side by side) or two heated kettles of 600–1,100 l, glass beads from 350 l, compressor 5,400 l/min, marker unit up to 900 wide with 4 paint + 4 bead guns on **a slide between or behind the axles, left or right**, sighting arm with a small wheel in front, seat with a wheel at the rear for the second man. Close by: colour splashes white and yellow, hoses in warm jackets, arrow board, cones on the rear step.
+**Tow truck for cars** – 3.5–7.5 t with crew cab; short body 2,500–3,500 with lockers; boom 2–6 t fixed or lifted 0–30°, one or two winches; underlift arm folds up behind the body, slides 900–1,300, tips +12 / –10° ([S] a US make), cross arm with two L-shaped arms that swing round the wheels; lifts 1,600–2,270 kg, tows 4,500–5,400 kg [S]. Close by: go-jacks, dollies strapped on the sides, chains, amber light bar across the boom frame, polished aluminium body, stripes.
+
+### g – New bodies
+
+**Overhead line truck** – LRB 26, road-rail (Goldschmidt; its sheet did not open) [S]: 11.90 × 2.55 × 4.00 m (4.30 on rails), 26 t, basket 2.0 × 1.1 m, 12–14 m. The plain one [E]: crew cab, deck with 1–2 drums Ø 1,500–2,000 on stands, scissor or arm platform, insulated bucket, frame over the cab for poles, ladder rack.
+**Rail wheels (choice)** – two swing-down axles, steel wheels Ø 500–600, one behind the front axle or before the bumper and one behind the last; track 1,435; truck wheels keep driving or are lifted [E].
+**Drilling rig** – [RB 50](https://equipment.bauer.de/de/media/7386/download) and [RB 65](https://equipment.bauer.de/de/media/7329/download) [O], both on a 3-axle 33 t truck: mast **13.0 / 17.25 m** over ground when up (the longer has a folding top piece), 7.3 m free under the rotary drive, hook 50 / 63 t, drive to 360 rpm and 31.6 kN·m, holes to Ø 1,200 and 400 m deep. A small one: 3.79 m high travelling, 12.51 up [S]. **Moves:** mast from lying over the cab to upright, 90°, two cylinders; drive slides along the mast; four legs lift the truck; clamp at the foot. **Close by:** drill rods Ø 114–300 in racks on a second truck, mud hoses, greased threads, control stand with 12–20 levers rear left, winch, compressor hose Ø 75. **Wear:** grey mud up to the deck, bright rod threads, oil.
+**Tyre and lorry service** – filling of the workshop: tyre press 1,180 × 410–1,220 × 1,040 (470 kg [S]), compressor, generator, 6–10 tyres in a rack Ø 1,000, jacks, impact wrench on a balancer, flap awning.
+
+### Later ones, so the numbers are not lost
+
+- **Aircraft tanker** [O, [sheet](https://d1d8ii8cvb88ki.cloudfront.net/pktrucks/product-specsheets/iv4755-aviation-refueler-as3952-fuel-tank-specification.pdf)]: 20,000 l stainless double-D on 6x4, falls 3° to the rear; module with filter, meter and two reels (Ø 63, 25 m; Ø 38, 30 m) between cab and tank or at the rear, worked from the left; 1,300 l/min under the wing. About 9.65–10.0 × 2.5–2.85 × 3.2 m [S].
+- **Aircraft steps** [O, [TLD ABS-580](https://www.tld-group.com/products/passenger-steps/abs-580/)]: door sill 2,200–5,800, platform 2,800 wide, telescopic stair, open driver's place.
+- **De-icer** [S]: 8,000 l, up to the largest aircraft, one man in a cab on the boom.
+- **Outside broadcast** [O, [Streamline S8](https://broadcast-solutions.de/en/broadcast-technology/products/streamline/detail/S8/)]: 10,000 × 2,550 × 4,000, 18 t, nine places; bigger 12,000 long, side slides out to 3,800 over all [S].
+- **Bridge inspection** [S]: arm goes over the rail and under the bridge to 20–25 m; 26–32 t.
+- **Snow blower** [S]: cutter drum Ø 750–1,050, blower wheel Ø 680–1,000, 930–1,950 kg, throws to 40 m.
+
+---
+
+# Part 3 – Uses, as rows for 0883l
+
+In the form of `core/vehicles/truck_uses.py` on `claude/laughing-wozniak-b39u8v`. Its table is at `VERSION` 1: **once that is on `main`, all of these come in with the next version**, never by changing an old row. Places: motorway, town, industry, port, quay, site, wind, farm; numbers = how often there; `dirt` 0–1 from → to (part of the row). Weights are ours to tune [E]; the scale is that of the rows already there (concrete 14 on a site, refuse 9 in town).
+**There already, only a body or ways needed:** concrete · powder · refuse · council · roadworks · gritting · recovery · fuel · milk · cars · cable.
+
+| id | Label | Places | weight | dirt | Paint | lamps | Truck and body |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `pump` | Concrete pump | site 6, wind 4, town 1, motorway 1 | 1.5 | .25–.7 | contractor, one | WORKING | 24–28 m on 4x2/6x4 (2) · 36–42 m on 8x4 (5) · 47–62 m on 5–6 axles (1); on a site next to 1–2 `concrete` |
+| `dig` | Suction excavator | site 7, town 5, industry 3, port 1 | 2.5 | .3–.85 | contractor; orange, yellow, white | WORKING | 6x4 / 8x4, 6–8 m³ |
+| `sewer` | Sewers and tanks, cleaned and emptied | town 5, industry 5, site 2, port 2, farm 1 | 2.5 | .2–.65 | white, one | WORKING | 4x2 (3), 6x2 (5), 8x4 (1) |
+| `cleaning` | Industrial cleaning | industry 6, port 4, quay 3 | 1.5 | .2–.6 | white, line | NORMAL | vacuum body, long reel |
+| `sweep` | Road sweeper | town 6, industry 3, site 4, port 2, quay 1 | 2.5 | .3–.8 | contractor, white | WORKING | 4x2, 5–7 m³ |
+| `bottles` | Glass and underground containers | town 6, industry 2 | 2 | .2–.6 | one, line | WORKING | 6x2 with crane |
+| `food_waste` | Food waste | town 6, industry 1 | 2 | .15–.5 | one, white | WORKING | 7.5 t small |
+| `water` | Water, for dust and new plants | site 6, wind 4, town 1, farm 1 | 1.5 | .35–.9 | contractor | WORKING | 6x4, 14–16 m³ |
+| `feed` | Animal feed | farm 9, motorway 2, industry 2 | 2.5 | .2–.6 | one, line, white | NORMAL | 6x2 + trailer (4), 8x2 (2) |
+| `gas` | Gas for houses and works | farm 4, town 2, industry 4, motorway 2, port 1 | 2 | .05–.35 | white with a line | NORMAL | 4x2 propane (5), 6x2 nitrogen (2) |
+| `refuel` | Fuel for machines on site | site 7, wind 5, quay 3, farm 5 | 2 | .15–.6 | one, white | NORMAL | 4x2 / 4x4, 8–10 m³ |
+| `lift_people` | Cherry picker | town 5, industry 5, site 6, wind 2, port 2 | 2.5 | .05–.35 | one (hire firms), white | WORKING | van and 3.5 t (6), 7.5 t (3), 18 t (3), 26 t and more (1) |
+| `repair` | Workshop on wheels | site 6, port 4, quay 4, wind 5, industry 4, motorway 2, farm 2 | 2.5 | .15–.6 | one, white, line | NORMAL | van (5), 7.5–12 t (4); **with tyres** (3) |
+| `tow_cars` | Tow truck for cars | motorway 4, town 5, industry 1 | 2.5 | .05–.3 | yellow, white, stripes | WORKING | wheel lift (3), sliding bed (6) |
+| `tow_trucks` | Tow truck for lorries | motorway 3, industry 1, port 1 | .8 | .05–.3 | firm's best paint, stripes | WORKING | 6x4 (4), 8x4 (4), turning boom (2) |
+| `patch` | Potholes and tar | town 4, site 4, motorway 1, farm 2 | 1.5 | .35–.85 | contractor | WORKING | hot box (5), tar sprayer (2) |
+| `lines` | Road marking | motorway 1.5, town 2, site 2 | .8 | .25–.65 | contractor, white | WORKING | 4x2 / 6x2 |
+| `cushion` | Behind road works, arrow and cushion | motorway 5, site 1, town .5 | 1.5 | .1–.4 | yellow, orange, white | WORKING | 4x2, 15–18 t; **clean by rule** |
+| `lines_up` | Overhead lines and masts | farm 2, wind 2, industry 1, site 1 | .8 | .2–.6 | one, contractor | WORKING | 4x4 / 6x4 |
+| `pull` | Cable winch | site 2, wind 5, quay 2, industry 1 | .6 | .2–.65 | one, contractor | WORKING | 4x2 / 6x4; next to `cable` |
+| `drill` | Drilling, wells and geothermal | site 3, farm 1, town .5, wind 1 | .6 | .5–.95 | one, contractor | WORKING | 6x4 |
+| `fire` | Fire brigade | town 2.5, industry .8, motorway .6, port .3 | 1 | 0–.08 | red only | see part 4 | engine (6), ladder (2), tank (2), rescue (1.5), command (1) |
+
+**Rules between rows**
+- `fire`, `cushion`, `gritting`: never "any colour". `fire` never beside another one like it by chance: a **set** is asked for (engine, ladder, tank engine, command).
+- Blue lights burn only when the user says "on a call"; by chance they are off. Amber ones: `WORKING` only when standing or at 5–20 km/h; on a motorway at speed they are off, except on gritters and slow wide loads.
+- Weather: `gritting` and ploughs only below about 3 °C; `water` and `lines` only when dry.
+- Dirt by trade, not only by number: concrete = grey lumps at the rear; tar = black at the rear; milk and gas = clean above, road dirt below; feed = pale dust on top; suction excavator = brown at the rear and one side; fire = none.
+
+---
+
+# Part 4 – Lights, marks, signs: rules read at the source
+
+**Read [O]:** United Kingdom – [Road Vehicles Lighting Regulations 1989](https://www.legislation.gov.uk/uksi/1989/1796) (regulations 3, 11, 16, 27, schedules 17 and 19, as amended) and [Traffic Signs Manual, chapter 8](https://www.gov.uk/government/publications/traffic-signs-manual) (sections 10.6–10.8, 14.6–14.9). UN Regulation 65 was read by 0836a in its text of 1986 (`tasks/0836/LAMPS-API.md`).
+**Not read:** the Dutch rule on optical signals (its site asks for a check a program may not pass), the German road traffic rules (connection refused, also after the site was allowed), newer texts of UN R65 (the UN site refuses programs). What stands under "Netherlands and Germany" is therefore **[E]** and must not be shown to the user as a rule.
+
+## United Kingdom [O]
+
+| What | Rule | Where |
+| --- | --- | --- |
+| Beacon | flashes or turns, seen through 360° | reg. 3 |
+| **Blue** beacon, or blue flashing lamp front or rear | only emergency vehicles: fire, police, ambulance and a few more. Others may not even carry a thing that looks like it | reg. 3, 11, 16 |
+| Blue may burn | at the scene, or to show the hurry or to warn | reg. 27 no. 6 |
+| **Amber** beacon allowed on | gritters and snow ploughs, **refuse trucks, breakdown trucks**, vehicles not over 25 mph, over 2.9 m wide, vehicles testing, mending, cleaning or watering roads, vehicles working on pipes and cables in or over a road, escorts, survey | reg. 11 (2)(l) |
+| Amber may burn | at the scene of an emergency, or when others must be warned; breakdown truck: near the breakdown, and while towing | reg. 27 no. 7 |
+| **Yellow** beacon | vehicles used at airports | reg. 11 (2)(n) |
+| Green beacon | doctors, only while one is in it | reg. 11, 27 |
+| Red-and-white chequered dome or mast light | fire brigade's **command vehicle**, at the scene | reg. 11 (1)(a) |
+| Red to the front, white to the rear | not allowed; to the rear allowed: reversing lamp, **work lamp**, number plate | reg. 11 |
+| Work lamp | for the work place or scene round the vehicle | reg. 3 |
+| Side reflectors | amber, 350–1,500 above the ground, first within 4 m of the front, last within 1 m of the rear, 3 m apart (4 at most) | sched. 17 |
+| Rear marking plates (over 7.5 t) | to 13 m long: types 1–4, over 13 m: types 5–8; lower edge 400–1,700 above the ground, level, at the outer edges | sched. 19; ch. 8, 14.7.9 |
+
+**Road works trucks (chapter 8) [O]**
+- Colour: conspicuous, yellow or white; other colours get a yellow reflecting strip of at least 50 along the side (14.6.1, 14.7.5).
+- Rear, on fast roads: **red reflecting and yellow fluorescent stripes, each at least 150 wide, 45–60° to the level, pointing up**, over as much of the rear as possible; or a solid red reflecting block (14.7.3). Also on the raised cushion (14.7.7). Red tape on the edges of open doors and lockers (14.7.6).
+- Words at the rear: "HIGHWAY MAINTENANCE", capitals 140 high, 70 on a small one (14.6).
+- Beacons: one bar with two lamps apart, or two beacons on the roof, seen all round; more at the rear if the load hides them; those at the rear off while the arrow is on (14.8.1–3). Gritters: always on at work (14.8.5). Several lamps together never faster than 4 a second (14.8.6).
+- Block vehicle: 10–15 t, cushion, light arrow, 75 m (±25) behind the work (10.6.5, 14.9.7).
+- **Light arrow:** upper board grey, lower board yellow reflecting with the round blue "keep left / right" arrow; lamps amber; **30–50 flashes a minute, on twice as long as off**; the two extra lamps flash while the arrow is dark (10.8.2–4). The mobile sign board is yellow with an amber lamp in each corner (10.1.2).
+
+**UN R65** (text of 1986, by 0836a): 2–4 flashes a second; a turning one goes clockwise seen from above.
+
+## Netherlands and Germany – general knowledge, not read [E]
+
+- Blue for fire, police, ambulance; amber (yellow) for road works, recovery, refuse at work, wide loads. In the Netherlands green marks the command vehicle at the scene.
+- Fire engines: red RAL 3000 or fluorescent RAL 3024 with white or yellow; Netherlands: red with blue-white slanting reflecting stripes; UK: yellow-blue or yellow-red squares.
+- Road works and refuse: red-white slanting reflecting bands at front and rear corners, pointing down and outwards.
+- Arrow board: red-white border stripes, yellow lamps, blue round sign with a white arrow.
+
+## What the builder does with it
+
+1. A choice **Country** (UK, Netherlands, Germany, none) sets beacon colour, stripes and words; UK by the table, the others marked as looks.
+2. Blue lamps only on part d's vehicles; the app never puts them on another one by chance.
+3. No real brigade's crest, name or number; words such as "FIRE", "BRANDWEER", "FEUERWEHR" are plain words and may be used.
+4. Danger plates: orange 400 × 300 with black border [E]; the numbers of the load as named with the fuel tank.
