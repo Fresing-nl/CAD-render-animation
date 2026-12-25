@@ -83,7 +83,7 @@
 
 # 0887p – Which real vans there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0887/REF-vans.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, 25 Dec 2026 · **Area:** `tasks/0887/REF-vans.md` only (findings, `[skip ci]` pushes to `main`)
 
 1. **Per type (the six) the Volkswagen named under "His taste", then one or two others,** with a link to the maker's sheet: length, wheelbase, overhangs, width, roof height, sill and floor height, door openings, wheels, **and every length × height × wheelbase it is sold in,** as one table with the steps.
 2. **Glass, early, because b waits for it: large and small city first.** Windscreen from the front and from the side: width at the lower edge, half way and at the top, height in the middle and at the pillar, rise of the upper and lower edge, corner radius, slope, how far it bends round the corner; width of the pillar; side window: outline, belt line, small front window; rear windows. Say for each number: drawing, photo (how scaled) or estimate.
