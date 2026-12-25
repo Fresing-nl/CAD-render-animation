@@ -32,3 +32,17 @@ with normals per corner and a **look** per triangle. `lv`: `NEAR` (1) or `FAR` (
 - A padeye costs 2,280 triangles near, 288 far; a bead `most` x 10. The gear pictures allow 20,000 a piece.
 - `hook_for(chain)` = the hook's size for a chain; `padeye(wll, base=False)` = a padeye without its base plate, for a beam.
 - Changed a shape? Raise `SHAPES_VERSION` in `core/lifting_pictures.py`.
+
+## Beams, hoists, clamps (task 0825c, `core/gear_beams.py`)
+
+| Piece | Call | Where it lies |
+| --- | --- | --- |
+| Spreader beam or frame | `lifting_shapes.spreader(bottom, wll_t, top, padeye_t, lv, rated)` | every hole at the x, y, z it is given; without z the beam's middle at 0. `rated=False` when nobody gave a WLL: no letters, no plate. `.far` = the light form |
+| How a spreader is made up | `gear_beams.layout(bottom, wll_t, top)` | its beams (`section`, `length`, `stops`) and padeyes |
+| H section | `gear_beams.section_for(moment, push, length, most, wide)`, `h_beam(section, length, lv)` | along x, middle at 0; the smallest rolled HE-B that carries it, else three plates |
+| Hoist | `lifting_shapes.hoist(headroom, wll_t, kind, lv)` | the top hook's bowl on a bar whose top is 0; `points` "out", "hand" + "grip" or "lever" |
+| Beam clamp | `lifting_shapes.beam_clamp(b, t, wll_t, lv)` | the flange's underside at 0, the beam along x; `points["eye"]` = its bar's top: a hoist goes there, turned 90° |
+| Hook block | `lifting_shapes.crane_hook_block(wll_t, sheaves, lv)` | the hook's 0 as `hook`; `points` "seat", "top" |
+
+**Two forms in one object:** a shape with `.far` goes through `gear_looks.mesh` as both levels; then call
+`gear_looks.two_levels(ob, scene, m)` on its object.

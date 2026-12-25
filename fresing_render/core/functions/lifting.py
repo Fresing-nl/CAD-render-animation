@@ -54,8 +54,8 @@ fn(id="lifting.hook_choice", order=1812, short="Two hooks", title="A loader cran
 fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
-   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.557",
-   workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"; task 0689: 3 / 4 legs as the plan's C3
+   pccheck=("lifting.gear_window", "lifting.gear_fold", "lifting.beams_real"), since="0.2.419", changed="next",
+   workspaces=_LIFT)   # task 0546; 0825c: beams and hoists as built; 0548: alike legs folded "× 4"; task 0689: 3 / 4 legs as the plan's C3
 
 fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
    "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",

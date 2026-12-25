@@ -209,6 +209,12 @@ reach rings, the exclusion zone, the ground footprint and a plan sheet to print:
    equipment" folder.
 3. The **rigging mass** (slings, shackles, the spreader) is added to the gross load (Load and Hook & capacity).
 
+**What a spreader looks like.** The built-in beams are drawn as they are made: a steel H section as thick as its WLL and its
+span ask for (three times safe on yield), end plates with black and yellow stripes, a stiffener over every padeye, the padeyes
+welded on, its **WLL** in big letters and a rated-load plate with WLL and span. The frame is two such beams with bolted cross
+beams. A beam whose WLL is not known shows no letters and no plate. The drawing is no proof of strength: the check is C4, with
+the WLL you gave. A piece of your own lifting gear keeps its own model.
+
 <a id="lifting-hang"></a>
 ### Hang on the hook, Set down
 

@@ -6022,6 +6022,22 @@
    "code": "73cc209af19324d1"
   },
   {
+   "id": "lifting.beams_real",
+   "title": "Lifting plan: spreader beams, frames, clamps and hoists as they are built",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0825c: every built-in spreader beam and frame, chain and lever hoist, a beam clamp and a hook block made close and far (closed shapes, few triangles far away); a box load hung from the spreader beam SB-10 on the AT-40, a shackle in each of its padeyes; a picture of the beam's end",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_beams_real",
+   "code": "e7234ca5ff812585"
+  },
+  {
    "id": "lifting.crawlers",
    "title": "Lifting plan: a crawler crane up close",
    "since": "0.2.656",
@@ -7621,6 +7637,7 @@
   "libraries_keep",
   "libraries_start",
   "libraries_travel_check",
+  "lifting_beams_real",
   "lifting_crawlers",
   "lifting_gear_fold",
   "lifting_gear_real",
@@ -8257,6 +8274,7 @@
    "lifting.in_hook",
    "lifting.gear_real",
    "lifting.mobile_look",
+   "lifting.beams_real",
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
@@ -8826,6 +8844,7 @@
     "lifting.in_hook",
     "lifting.gear_real",
     "lifting.mobile_look",
+    "lifting.beams_real",
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
@@ -9535,6 +9554,7 @@
    "lifting.in_hook",
    "lifting.gear_real",
    "lifting.mobile_look",
+   "lifting.beams_real",
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",

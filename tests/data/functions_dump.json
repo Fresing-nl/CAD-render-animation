@@ -8354,11 +8354,12 @@
 ],
 "pccheck": [
 "lifting.gear_window",
-"lifting.gear_fold"
+"lifting.gear_fold",
+"lifting.beams_real"
 ],
 "lesson": "",
 "since": "0.2.419",
-"changed": "0.2.557",
+"changed": "next",
 "workspaces": [
 "lifting"
 ],

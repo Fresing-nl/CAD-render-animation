@@ -1228,6 +1228,72 @@ def lifting_gear_real(ctx):
     return f"{len(kinds)} kinds, at most {most:,} triangles close by; lugs {up[0] * 1000:.0f} mm high; {said}"
 
 
+@line("lifting.beams_real", "Lifting plan: spreader beams, frames, clamps and hoists as they are built", "next",
+      what="Task 0825c: every built-in spreader beam and frame, chain and lever hoist, a beam clamp and a hook block made close "
+           "and far (closed shapes, few triangles far away); a box load hung from the spreader beam SB-10 on the AT-40, a "
+           "shackle in each of its padeyes; a picture of the beam's end", order=2628)
+def lifting_beams_real(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import cameras, lifting, render
+    from ...blender import lifting_rig as RG
+    from ...core import gear_beams as GB
+    from ...core import lifting_gear as GR
+    from ...core import lifting_hoist as LH
+
+    made = {d["class"]: (lambda lv, d=d: GB.spreader(d["rigging"]["bottom"], d["wll"], d["rigging"]["top"], lv=lv))
+            for d in GR.builtin_data() if "bottom" in d.get("rigging", {})}
+    made.update({c: (lambda lv, h=h: GB.hoist(h[3], h[1], h[0], lv)) for c, h in LH.HOISTS.items()})
+    made.update({f"{c}, {b} mm": (lambda lv, w=w, b=b: GB.beam_clamp(b / 1000.0, 0.012, w, lv)) for c, w, lo, hi, _kg in GR.BEAM_CLAMPS
+                 for b in (lo, hi)})
+    made["hook block 20 t"] = lambda lv: GB.crane_hook_block(20.0, 2, lv)
+    most = 0
+    for name, make in made.items():
+        near, far = make(1), make(2)
+        for m in (near, far):
+            t = m.tris
+            e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+            key = e[:, 0] * len(m.verts) + e[:, 1]
+            _check(np.isfinite(m.verts).all() and len(np.unique(key)) == len(key)
+                   and np.isin(e[:, 1] * len(m.verts) + e[:, 0], key).all(), f"{name}: not a closed shape")
+        _check(far.triangles < 0.25 * near.triangles, f"{name}: {far.triangles} triangles far, {near.triangles} near")
+        most = max(most, near.triangles)
+
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-40"), (0.0, 40.0, 0.0), 0.0)
+    lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (4.4, 1.7, 1.5), 6.0, location=(0.0, 34.0, 0.0), name="Box under a beam")
+    lifting._update()
+    for a in (-2.0, 2.0):
+        RG.add_point(scene, ld, ld.box, (a, 34.0, 1.5))
+    ld.spreader, ld.leg_length = "builtin:SB-10", 1.5
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True, crane=c), ld)
+    _check(a.ok, a.reason)
+    RG.hang(scene, c, ld)
+    bpy.context.view_layer.update()
+    said = RG.check_hang(scene, c, ld)
+    beam = [r.obj for r in ld.rig_objects if r.obj is not None and r.obj.name.startswith(RG.SPREADER)]
+    lugs = [r.obj for r in ld.rig_objects if r.obj is not None and r.obj.name.startswith(RG.LUG_SHACKLE)]
+    _check(len(beam) == 1 and len(lugs) == 4, f"{len(beam)} beams and {len(lugs)} shackles in its padeyes, not 1 and 4")
+    P = np.array([beam[0].matrix_world @ v.co for v in beam[0].data.vertices])
+    at = Vector((float(P[:, 0].max()), float(P[:, 1].min()), float((P[:, 2].min() + P[:, 2].max()) / 2)))
+    bpy.ops.fresing.light_look(look="PRODUCT")
+    cam = scene.camera = cameras.add_camera(scene, "ISO", 35.0, "PC check spreader")
+    pos, target = at + Vector((0.6, -1.5, 0.45)), at + Vector((-0.5, 0.0, -0.05))
+    M = (target - pos).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    M.translation = pos
+    cam.matrix_world = M
+    path = os.path.join(ctx.work, "lifting_beams_real.png")
+    _small_output(scene.fresing, 640, 480)
+    scene.fresing.use_gpu = False
+    render.render_still(scene, scene.fresing, "draft", filepath=path)
+    ctx.picture(path, "lifting_beams_real", "The end of a yellow steel beam: an H section with an end plate in black and yellow "
+                "stripes, a stiffener, a padeye welded under it with an orange shackle in its hole")
+    return f"{len(made)} kinds, at most {most:,} triangles close by; {said}"
+
+
 @line("lifting.mobile_look", "Lifting plan: the mobile cranes up close", "0.2.656",
       what="Task 0807b: the AT-40 and the AT-500 placed side by side: each complete (cabs with glass, bumper, outriggers with "
            "their pads on the ground, a sheave in the boom head for every loop of rope, the rope's fixed end beside them), "

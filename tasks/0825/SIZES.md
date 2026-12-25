@@ -82,3 +82,52 @@ ends at the shackle's pin in the lug, `1.35 x pin` over the face. Loads made of 
 | AT-40, 4 legs, 4 t | 1.161 t | 30.6° | 2861 mm | 2884 mm | 24 mm |
 | CC-300, 4 legs, 4 t | 1.122 t | 27.0° | 2990 mm | 3014 mm | 24 mm |
 | KB-20, 2 legs, 1 t | 0.555 t | 25.7° | 2863 mm | 2882 mm | 19 mm |
+
+# Beams, frames, clamps and hoists (task 0825c)
+
+Read the same way: quoted in search results, the pages not opened.
+
+## Rolled sections – HE-B (EN 10365, DIN 1025-2)
+Sources: engineeringtoolbox.com (HE-B table), blog.projectmaterials.com (HEB chart), wermac.org (masses a little different). *Read*
+in full: HEB 100 (6 / 10 mm, 20.4 kg/m), 120 (6.5 / 11, r 12, 26.7), 160 (8 / 13, r 15, I 2,490 cm4, 42.6), 200 (9 / 15, 61.3),
+240 (10 / 17, r 21, I 11,260 cm4, 83.2); of 180 the flange and radius (14, r 15); of 140 and 600 the mass (33.7, 212 kg/m). The other sizes were not
+read; their mass worked out from the numbers used runs evenly between these. Drawn and worked out: 20.4, 26.7, 33.7, 42.6, 61.3, 83.2, 211.9 kg/m.
+
+## How thick a spreader is
+Three times safe on yield, S355: 118 N/mm2. The factor 3 is ASME B30.20's (read in a published analysis and in a spreader-bar work
+sheet). The load hangs at the bottom holes, the crane pulls at the top ones; top slings at 30 degrees press it together (0.29 x WLL).
+Too high for the room between the holes: three plates welded. At least span / 50 wide, so that it does not look (or stand) like a strip (*proportion*).
+
+| Built-in | Drawn as | Drawn mass | The library says |
+| --- | --- | --- | --- |
+| SB-10, 4 m | HEB 220 | 361 kg | 350 kg |
+| SB-25, 6 m | HEB 360 | 1,072 kg | 1,100 kg |
+| SB-50, 8 m | welded 579 x 300 | 2,446 kg | 2,600 kg |
+| LF-20, 5.85 x 2.26 m | welded 279 x 173, cross beams 279 x 266 | about 2,040 kg | 1,400 kg |
+
+**Reported, not changed:** the LF-20's 1,400 kg is light for 30 t held at two points 2.4 m apart. The plan uses the library's
+number (it is a SAMPLE); a heavier one would add 0.6 t to every lift with it.
+
+Rated-load plate and letters: EN 13155 asks for the WLL (read in LEEA's guidance). Stripes, stiffeners, end plates, bolts: *proportion*.
+
+## Beam clamp
+Yale YC data sheets (copies at dealers; read). mm.
+
+| WLL | Jaws across | Between the plates | Plate | Handle | Bar | Weight | Drawn (library) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 t | 186 – 350 | 50 | 3 – 4 | 215 | 20 | 3.8 kg | 2.1 – 2.6 kg (3) |
+| 5 t | 242 – 445 | 70 | 10 | 255 | 28 | 11 kg | 6.5 – 8.4 kg (11) |
+| 10 t | 268 – 480 | 70 | 14 | 275 | 38 | 17.2 kg | 13.6 – 17.1 kg (22) |
+
+## Chain and lever hoists
+- Hook opening of a lever hoist: 26 / 31 / 40 mm, bowl Ø 37 at 750 / 1,500 / 3,000 kg (Bravo; read). Drawn: hook size 0.035 x WLL^0.31.
+- Housing across: 147 / 178 / 203 mm for a lever hoist of those sizes (Bravo; read), 147 mm (1 t) and 190 mm (5 t, 10 t) for a chain
+  hoist (A21; read). Drawn: 0.158 x q^0.25 and 0.145 x q^0.30 m, q = the WLL per fall.
+- Lever: 268 / 368 / 348 mm (Bravo), 12.2 / 16.3 in (OZ industrial) (read). Drawn: 0.29 m at 0.75 t, 0.38 m from 1.5 t. It was 0.67 m at 3 t.
+- Chain: 6 x 18, 8 x 24, 10 x 30 mm (read). The library's chains are followed.
+- Closest headroom: 285 mm (0.5 t), 332 (1 t), 455 (2 t), 530 (3 t), 620 (5 t), 737 – 760 (10 t) (Pullmaster, Hadef; read). The library's
+  0.27 / 0.32 / 0.38 / 0.47 / 0.60 / 0.70 m follow these.
+- Hood, bag, guides, bolts, knob: *proportion*.
+
+## Hook block
+No table read: sheaves, plates, trunnion and nut in proportion to the hook, as the shape was before.
