@@ -63,8 +63,30 @@ def split(p, hit):
 
 REAR = ("REAR DOOR", "REAR GLASS", "HANDLE BOWL", "DOOR HANDLE", "HINGE PIN", "HINGE BOLT", "PLATE BOWL", "NUMBER PLATE", "PLATE LAMP", "BADGE")
 SLIDE = ("SLIDING DOOR", "SLIDE GUARD", "HANDLE BOWL", "DOOR HANDLE", "SIDE MARKER")
-MINE = ("MARK", "WARNING PLATE", "LETTERS", "PLATE HOLDER", "REAR LADDER", "LADDER HOLDER", "LADDER RUNG", "RUNG TREAD", "WINDOW GRILLE", "GRILLE FOOT", "FLASHER", "SIDE STRIPE")
+MINE = ("MARK", "WARNING PLATE", "LETTERS", "PLATE HOLDER", "REAR LADDER", "LADDER HOLDER", "LADDER RUNG", "RUNG TREAD", "WINDOW GRILLE", "GRILLE FOOT", "FLASHER", "SIDE STRIPE", "SIDE MARK")
 SHELL = ("INNER", "JOINT", "BODY")
+
+
+def cut_at(p, x):
+    """The part's triangles cut in two where they cross the plane at x, so that a mark ends at the door's edge."""
+    from dataclasses import replace
+    V, N, uv, T = list(p.V), list(p.N), None if p.uv is None else list(p.uv), []
+
+    def mid(i, j):
+        f = (x - V[i][0]) / (V[j][0] - V[i][0])
+        for A in (V, N) + (() if uv is None else (uv,)):
+            A.append(A[i] + f * (A[j] - A[i]))
+        return len(V) - 1
+    for t in p.T.tolist():
+        side = [V[i][0] > x for i in t]
+        if len(set(side)) == 1 or min(abs(V[i][0] - x) for i in t) < 1e-6:
+            T.append(t)
+            continue
+        k = next(k for k in range(3) if side.count(side[k]) == 1)
+        a, b, c = t[k], t[(k + 1) % 3], t[(k + 2) % 3]
+        m, n = mid(a, b), mid(a, c)
+        T += [[a, m, n], [m, b, c], [m, c, n]]
+    return replace(p, V=np.array(V), N=np.array(N), uv=None if uv is None else np.array(uv), T=np.array(T))
 
 
 def without(parts, inside):
@@ -124,6 +146,7 @@ def hinged(parts, lamps, tail, doors, z=RIDE):
     if "slide" in doors:
         parts = without(parts, lambda P: (P[:, 1] < -.70) & (P[:, 0] < -1.50) & (P[:, 0] > -3.02) & (P[:, 2] > .30 + z) & (P[:, 2] < 2.06 + z))
         new = []
+        parts = [cut_at(cut_at(p, -1.468), -3.047) if p.name.startswith(MINE) and p.node == "body" and len(p.T) else p for p in parts]
         for p in parts:
             C = p.V[p.T].mean(1)
             on = (C[:, 1] < -.70) & (C[:, 0] < -1.468) & (C[:, 0] > -3.047) & (C[:, 2] > .295 + z) & (C[:, 2] < 2.125 + z)

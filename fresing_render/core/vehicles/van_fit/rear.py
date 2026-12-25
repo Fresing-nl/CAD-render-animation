@@ -177,11 +177,11 @@ def marks(v):
             for r in holes:
                 if r[2] < (a + e) / 2 < r[3]:
                     row = row - rect(r[0], r[1], a - 1, e + 1)
-            layers = [("MARK SHEET", ground, [row], -.0012, .008)]
+            layers = [("MARK SHEET", ground, [row], -.0012, .012)]
             if v.style == "orange":
-                layers.append(("MARK STRIPE", stripe, [row ^ rect(-w / 2, w / 2, -h / 2 + .022, h / 2 - .022)], -.0010, .0096))
+                layers.append(("MARK STRIPE", stripe, [row ^ rect(-w / 2, w / 2, -h / 2 + .022, h / 2 - .022)], -.0010, .0136))
             if step_:
-                layers.append(("MARK STRIPE", stripe, [cross(o) ^ row for o in stripes(w, h, step_, -1.0)], -.0010, .0096))
+                layers.append(("MARK STRIPE", stripe, [cross(o) ^ row for o in stripes(w, h, step_, -1.0)], -.0010, .0136))
             for name, mat, shapes, thick, up in layers:
                 for c in shapes:
                     for q in c.to_polygons() if c.area() > 1e-4 else ():            # (a corner's sliver is no stripe)

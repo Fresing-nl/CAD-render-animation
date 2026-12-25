@@ -91,9 +91,9 @@ def tape(v):
     """A band along both sides between and behind the wheels."""
     b = Fit(v)
     a, ground, step_ = TAPES[v.style]
-    z0, z1 = {"road": (.69, .89), "orange": (.74, .90), "line": (.80, .855), "white": (.80, .855)}[v.style]
+    z0, z1 = {"road": (.745, .915), "orange": (.74, .90), "line": (.80, .855), "white": (.80, .855)}[v.style]
     mid, h = (z0 + z1) / 2, z1 - z0
-    for x0, x1 in ((-.60, -v.wheelbase + .56), (-v.wheelbase - .56, v.rear + .16)):
+    for x0, x1 in ((-.60, -v.wheelbase + .56), (-v.wheelbase - .56, v.rear + .36)):
         if x0 - x1 < .15:
             continue
         xs = np.linspace(x0, x1, v.pick(14, 6, 2)) if x1 < -v.wheelbase else np.array([x0, x1])
