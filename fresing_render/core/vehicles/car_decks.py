@@ -2,7 +2,7 @@
 
 A deck of a car transporter is made of pieces with hinges. ``arrange(carrier, cars)`` takes a truck or a trailer as numbers (``Carrier``) and the cars that
 are to stand on it, and works out the heights and angles of the pieces: every roof stays under 4.00 m, every car clear of the next one, of the car below
-and of the cab. ``Load.words`` says in sentences what does not fit. ``Load.site()`` = the same places as ``core/park_slots`` has them, for the planner.
+and of the cab. ``Load.words`` says in sentences what does not fit. ``places(load)`` = the same places as ``core/park_slots`` has them, for the planner.
 ``car_deck_parts.py`` draws it. How another body or trailer uses both: ``tasks/0894/DECK-API.md``.
 
 Places are ``(d, z)``: ``d`` metres back from the body's front wall, ``z`` metres above **the road**. Angles in degrees, + = the end towards the cab is higher.
@@ -454,6 +454,12 @@ CALM = (.10, .035, .006)                  # metres of length a degree of tilt is
 LOW_WAYS = {0: ((),), 1: (("forwards",), ("reversed",)), 2: (("reversed", "forwards"), ("forwards", "forwards"), ("reversed", "reversed"), ("forwards", "reversed"))}
 
 
+def low_ways(n) -> tuple:
+    """Which way round the cars below may stand: on a long trailer all alike or in turns."""
+    ab = ("forwards", "reversed")
+    return LOW_WAYS.get(n) or (("forwards",) * n, tuple(ab[(k + 1) % 2] for k in range(n)), tuple(ab[k % 2] for k in range(n)))
+
+
 @lru_cache(512)
 def arrange(c: Carrier, cars: tuple, keep_order: bool = False) -> Load:
     """The best way ``cars`` stand on ``c``. ``keep_order``: the first of the list stands at the front above and so on – else the lowest go where the room
@@ -482,7 +488,7 @@ def _fit(c, cars, keep_order) -> Load | None:
         return Load(c, (), (), floor)
     if min(q.height for q in cars) + c.frame > c.top or max(q.width for q in cars) > c.room:
         return None
-    lows = [n] if c.decks < 2 else [k for k in ((1, 0) if n == 1 else (1, 2, 0) if n < 4 else (2, 1)) if k <= n]
+    lows = [n] if c.decks < 2 else [k for k in ((1, 0) if n == 1 else (1, 2, 0) if n < 4 else (n // 2, n // 2 - 1, n // 2 + 1)) if k <= n]
     orders = [cars]
     if not keep_order:
         by = sorted(cars, key=lambda q: (q.height, q.length))
@@ -490,7 +496,7 @@ def _fit(c, cars, keep_order) -> Load | None:
     floors = {}
     for low in lows:
         for order in orders:
-            for ways in LOW_WAYS.get(low, (("forwards",) * low,)):
+            for ways in low_ways(low):
                 for back in (True, False):
                     floors[low, order, ways, back] = _lower(c, floor, order[n - low:], ways, back) if low else []
     tries = {(k[1][:n - k[0]], tuple(v)): None for k, v in floors.items() if v is not None}
@@ -523,11 +529,15 @@ def _names(cars) -> str:
     for c in dict.fromkeys(cars):
         n = cars.count(c)
         low = c.label[:1].lower() + c.label[1:] if c.label[1:2].islower() else c.label
-        out.append(f"{'an' if low[:1] in 'aeio' else 'a'} {low}" if n == 1 and not low.startswith(("your", "the")) else low if n == 1 else f"{COUNT[min(n, 6)]} {low}s")
+        out.append(f"{'an' if low[:1] in 'aeio' else 'a'} {low}" if n == 1 and not low.startswith(("your", "the")) else low if n == 1 else f"{count(n)} {low}s")
     return out[0] if len(out) == 1 else ", ".join(out[:-1]) + " and " + out[-1]
 
 
-COUNT = ("no", "one", "two", "three", "four", "five", "six")
+_COUNT = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+
+def count(n) -> str:
+    return _COUNT[n] if n < len(_COUNT) else str(n)
 
 
 @lru_cache(256)
@@ -542,7 +552,7 @@ def _why(c, cars, k, out, keep) -> str:
         q = min(out, key=lambda q: q.height)
         return f"{who}: {q.height:.2f} m high on a deck of {c.frame:.2f} m; {c.top:.2f} m is allowed" if q.height + c.frame > c.top else f"{who}: the deck is too short"
     if keep and _fit(c, cars, False):
-        return f"{who} in this order; in another one there is room for all {COUNT[min(n, 6)]}"
+        return f"{who} in this order; in another one there is room for all {count(n)}"
     if not c.lifted and _fit(replace(c, lifted=True), cars, keep):
         return f"{who}: this deck lies too steep for so low a nose while it is loaded; a longer one would do"
     longer = _fit(replace(c, rear=c.ends[1] + 2.5), cars, keep) if n < 5 else None
@@ -551,7 +561,7 @@ def _why(c, cars, k, out, keep) -> str:
     for top in (.10, .20, .40):
         if _fit(replace(c, top=c.top + top), cars, keep):
             return f"{who}: with {_names(cars)} it would be {c.top + top:.2f} m high; {c.top:.2f} m is allowed"
-    return f"{who}: there is room for {COUNT[k]} of these {COUNT[min(n, 6)]}"
+    return f"{who}: there is room for {count(k)} of these {count(n)}"
 
 
 # --------------------------------------------------------------------------------------------- is it really clear

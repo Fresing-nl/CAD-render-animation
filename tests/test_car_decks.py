@@ -209,7 +209,7 @@ def test_loading_its_deck_comes_down_and_meets_the_ramps(text):
 
 
 # --------------------------------------------------------------------------------------------- the places as data
-@pytest.mark.parametrize("text", ["", "length=9.4", "length=6.0", "load=offroad", "design=truck_site", "decks=one"])
+@pytest.mark.parametrize("text", ["", "length=9.4", "length=6.0", "load=offroad", "design=truck_site", "decks=one", "load=high_below", "load=low", "length=5.0"])
 def test_the_planner_drives_every_car_on(text):
     _sp, la, v = layout(text)
     load = T.load_of(v)
@@ -271,3 +271,25 @@ def test_it_is_worked_out_quickly():
         C._fit.cache_clear(), C.arrange.cache_clear()
         C.arrange(TOWN, five)
     assert steady.scaled(*steady.best(once, 3)) < 2.5
+
+
+def test_a_trailer_and_a_long_one_are_made_from_the_same_kit():
+    """What 0884h builds on: no cab in front, cars over the drawbar, more than five of them."""
+    trailer = C.Carrier(9.0, .72, ((4.6, .40), (5.5, .40)), None, -.6, 9.9)
+    long_ = C.Carrier(13.6, .80, ((8.6, .42), (9.6, .42), (10.6, .42)), None, -.9, 14.6)
+    for c, cars, least in ((trailer, (A["hatch"],) * 4, 4), (long_, (A["hatch"], A["small"]) * 4, 7)):
+        load = C.arrange(c, cars)
+        assert len(load.stands) >= least and C.touching(c, load.stands) == [] and load.top <= 4.0
+        assert bool(load.words) == (len(load.stands) < len(cars)) and all("seven of these eight" in q or "4.00 m" in q for q in load.words)
+        assert len(C.places(load).slots) == len(load.stands)
+
+
+def test_the_planner_counts_with_the_way_round_a_place_asks_for(monkeypatch):
+    """While it looks for an order nobody stands there yet: a place entered only backwards must count as one standing backwards (a nose is lower than a tail)."""
+    _sp, la, v = layout("load=high_below")
+    load, seen, real = T.load_of(v), [], park_plan._deck_moves
+    monkeypatch.setattr(park_plan, "_deck_moves", lambda scene, was, to, standing, who=None: seen.extend(standing) or real(scene, was, to, standing, who))
+    site = T.site(v, la.body_front)
+    park_plan.load(site, [C.vehicle(s.car, f"car {s.place}", (-25 - 7 * k, 0, 0)) for k, s in enumerate(load.stands)])
+    turned = {q.id for q in site.slots if q.enter == ("backwards",)}
+    assert turned and len(seen) > 8 and all(back == (i in turned) for _v, i, back in seen)
