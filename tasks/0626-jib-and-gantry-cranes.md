@@ -37,7 +37,7 @@ Beside the overhead crane a workshop or yard can have a pillar jib, a wall jib, 
 
 # 0626b – In the Workshop tab
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0834b's finished branch** (green, waiting for the merge train): if `main` does not have 0834b yet, merge `claude/zealous-carson-z8jofg` into yours first; queue only when 0834b is on `main` (0626a and 0834a are in)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (see the report) – **started from 0834b's finished branch** (green, waiting for the merge train): if `main` does not have 0834b yet, merge `claude/zealous-carson-z8jofg` into yours first; queue only when 0834b is on `main` (0626a and 0834a are in)
 **Area:** `core/workshop_runway.py`, `blender/maker_cranes.py`, `ops_maker_cranes.py`, step 6's rows, tour, PC check, guide
 
 1. **Add crane** gets the kinds in the list that exists. A pillar jib is put down by a click on the floor, a wall jib on a wall or column, a gantry by its two rail lines in the room or the yard.
@@ -92,3 +92,46 @@ another" was too long for a slow runner. It is three times faster now (same find
 **Open:** a load hung on the hook by the user's own joint keeps its place when the crane gets another size; it rides on, but is
 not moved to the new hook height (as for the overhead crane before). On 32–50 t two-girder cranes the power collector's bracket
 sinks 13–35 mm into the end carriage – the overhead crane has the same and had to stay the same. Not made: see KINDS-API.md.
+
+---
+
+## Report – 0626b
+
+**State:** built and tested; the full run on GitHub is going, not queued yet (0834b is not on `main`).
+
+**What was made:** step 6 Cranes of the Workshop tab has a list beside **Add crane** with four new kinds.
+- **Put down by clicks:** a pillar jib on the floor, a wall jib on a wall (inside, outside, a wall by itself) or a column, a gantry by
+  its two rail lines in a room, a yard or on open ground, a semi-gantry by its wall and its floor rail. It is drawn under the
+  mouse first, with what it would run into. It is made to stand clear where it can: lower, a shorter arm, less of a turn.
+- **Dragged with Pick:** pillar jib and gantry over the floor, a wall jib along its wall or to another wall or column, a
+  semi-gantry's floor rail in and out (its span). Esc puts it back, one Ctrl+Z per drag. Or typed on the page.
+- **What is in the way:** walls, columns, mezzanines, roof, lamps (with **Set it**), doors shut / open / on the way, and the ways of
+  other cranes. **Lift and move** works for every kind; its red sentence now looks at every other crane as it stands.
+- The cranes go along with a moved building, a ready-made hall, a split wall; a crane whose wall is gone is hidden and comes back.
+- Notes on the modules: `tasks/layout/0626b.md`. No new saved fields besides the crane's own entry in the workshop's text.
+
+**Found on the way, fixed:** the clash check read a hook block as inside a trolley beam it hangs 45 mm beside (10 t cranes with
+two girders, the overhead crane too): it turned one side of a beam inside out where that beam ends in another. Now a closed
+piece is turned as a whole or not at all (`core/clash_pairs.Mesh._whole_pieces`), with a test that failed before.
+
+**Tested (4-core web machine):** `tests/test_workshop_stands.py` (33, no Blender but one) · `tests/test_maker_stands.py` (12: each kind
+added, dragged, changed, undone, saved and opened again; the overhead crane beside them stays as it was) · the real app with mouse
+clicks, `tools/ui_test_maker_stands.py`, 14 of 14 · tour stop **maker_jibs** (set workshop_jibs, 0 clashes) · PC check
+**maker.jibs** · the older crane, mezzanine, site, preset and clash tests. Undo is tested with real Ctrl+Z in the real app; the
+Blender-module test puts the settings back by hand.
+Measured there: eight cranes planned in ~28 ms, four cranes made in 2.5–3.1 s, one moved in 0.08–0.12 s.
+
+**GitHub:** `[full run]` 51799975935, not finished when this was written.
+
+**Not made as the brief says:** point 4, "the kinds show in its crane list": the Simple page has no crane list, only the tick
+Overhead crane. Nothing was added there; the kinds are on the More page.
+
+**Open:**
+- Two cranes that can reach each other are named on one of them; the app does not keep them apart while they move.
+- The guide section stands under the overhead crane's, not as its own line in the contents: the chapter *Scene* fills the screen
+  already (its test allows no more lines).
+- The small cranes for low and narrow halls are 0831a, b.
+
+**Independent check:** none here (the brief asks for none); left to the second AI's review after the merge.
+
+**Model and effort:** Opus · Medium; it was a big task for one session (the session had to be continued once).
