@@ -14,9 +14,9 @@ from dataclasses import asdict, replace
 import numpy as np
 
 from . import kit, looks, spec
-from .far import far
+from .far import LIMIT, far
 
-CODE = 1
+CODE = 2
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 
@@ -66,7 +66,6 @@ def model(sp: dict, level: str, split: bool = False) -> kit.Model:
 def bake(sp: dict, split: bool = False) -> dict:
     """{"meta": {...}, "near": {...}, "light": {...}, "far": {...}}. ``split``: near and light per part that moves (``"near:door_fl"``),
     each about its own hinge, no far shape."""
-    from ..lamps import shape as lamp_shape
     near, light = model(sp, "near", split), model(sp, "light", split)
     lamps = clear_of_nose(near)
     size = spec.design_of(sp).size(sp)
@@ -89,22 +88,9 @@ def bake(sp: dict, split: bool = False) -> dict:
             out[f"{name}:{node}"], meta["names"][f"{name}:{node}"] = _arrays(moved, m, rest)
             meta["pivots"][node] = at.tolist()
     if not split:
-        L = [p for p in lamps if p.kind in FAR_LAMPS]
-        pts, tri, own, names, n = [], [], [], [], 0
-        for p in L:
-            a, faces, keys = lamp_shape(p, "far")
-            names.append(keys[0].rpartition(":")[0])
-            for f, k in zip(faces, keys):
-                if k.endswith(":housing") or p.kind == "beacon" and len(f) > 4:
-                    continue
-                for i in range(1, len(f) - 1):
-                    tri.append((n + f[0], n + f[i], n + f[i + 1]))
-                    own.append(len(names))
-            lift = np.asarray(p.aim, float) * (clearance(near, p) if p.kind != "beacon" else 0)
-            pts += [tuple(np.asarray(q, float) + lift) for q in a]
-            n += len(a)
+        pts, tri, own, names = far_lamps(lamps, lambda p: clearance(near, p))
         out["far"] = far(near, near.parts, len(tri))
-        out["far"].update(lamp_V=np.array(pts, "f4").reshape(-1, 3), lamp_T=np.array(tri, "i4").reshape(-1, 3), lamp=np.array(own, "i2"))
+        out["far"].update(lamp_V=pts, lamp_T=tri, lamp=own)
         meta["names"]["far"] = [f"{x}:face" for x in names]
     out["meta"] = meta
     return out
@@ -140,10 +126,73 @@ def pivot(m, node) -> np.ndarray:
     for a in m.axles:
         for side, name in a.wheels.items():
             if name == node:
-                return np.array([a.x, a.y if side == "L" else -a.y, a.r], float)
+                return np.array([a.x, a.y if side == "L" else -a.y, a.up or a.r], float)
     if node == "steer" and m.steer:
         return np.array(m.steer[0], float)
     return np.zeros(3)
+
+
+# --------------------------------------------------------------------------------------------- one piece of a vehicle put together (modular.py)
+def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("near", "light")) -> dict:
+    """The arrays of one ``modular.Piece`` in its own coordinates, as ``bake`` gives them for a whole vehicle: each level (``split``: per part
+    that moves, about its own hinge, ``"near:door_fl"``) and ``far`` with at most ``far_limit`` triangles. The dirt the wheels throw is worked
+    out from the vehicle's axles by the material."""
+    from .modular import model_of
+    made = {level: model_of(p, level, split, budget) for level in levels}
+    best = made[levels[0]]
+    lamps = clear_of_nose(best) if best.lamps else []
+    out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {}}
+    for name, m in made.items():
+        for node in sorted({q.node for q in m.parts}) if split else ("",):
+            at = pivot(best, node) if split and node != "body" else np.zeros(3)
+            ps, rest = [], {}
+            for q in m.parts:
+                if not split or q.node == node:
+                    ps.append(q.moved(t=-at))
+                    rest[id(ps[-1])] = q.V
+            if not ps:                                                # (an axle in traffic: nothing of it shows)
+                continue
+            tag = f"{name}:{node}" if split else name
+            out[tag], meta["names"][tag] = _arrays(ps, m, rest)
+            if p.kind == "body":                                      # the body's back lies in the vehicle's wake (its floor is about 1 m up)
+                R, N = out[tag]["rest"], out[tag]["N"]
+                out[tag]["spray"] = (.45 * (N[:, 0] < -.5) * (R[:, 0] < R[:, 0].min() + .7) * np.clip(1.15 - (R[:, 2] + 1) / 3, 0, 1)).astype("f4")
+            if split:
+                meta["pivots"][node] = at.tolist()
+    if far_limit and (best.skin is not None or best.boxes or best.far or p.kind == "wheel"):
+        out["far"] = far(best, best.parts, LIMIT - far_limit, p.v.tyre_r if p.kind == "wheel" else 0.0)
+    out["meta"] = meta
+    return out
+
+
+def cached_piece(p, budget: dict, far_limit: int, folder: str = "", split: bool = False, levels=("near", "light")) -> dict:
+    from .modular import piece_file
+    return _kept(os.path.join(folder, piece_file(p, "+".join(levels), split, CODE, "part")) if folder else "", lambda: bake_piece(p, budget, far_limit, split, levels))
+
+
+def far_lamps(lamps, ahead, most: int = LIMIT) -> tuple:
+    """The lamps that still show from far away as flat faces: points, triangles, 1 + the lamp's number among the names, the names.
+    ``ahead(p)`` = how far the bodywork stands before a lamp. Of more than ``most`` triangles the kinds named last in ``FAR_LAMPS`` go."""
+    from ..lamps import shape as lamp_shape
+    pts, tri, own, names, n = [], [], [], [], 0
+    shown = [p for p in lamps if p.kind in FAR_LAMPS]
+    cost = {id(p): sum(len(f) - 2 for f in lamp_shape(p, "far")[1]) for p in shown}
+    while sum(cost[id(p)] for p in shown) > most:
+        last = max(FAR_LAMPS.index(p.kind) for p in shown)
+        shown.remove([p for p in shown if FAR_LAMPS.index(p.kind) == last][-1])
+    for p in shown:
+        a, faces, keys = lamp_shape(p, "far")
+        names.append(keys[0].rpartition(":")[0])
+        for f, k in zip(faces, keys):
+            if k.endswith(":housing") or p.kind == "beacon" and len(f) > 4:
+                continue
+            for i in range(1, len(f) - 1):
+                tri.append((n + f[0], n + f[i], n + f[i + 1]))
+                own.append(len(names))
+        lift = np.asarray(p.aim, float) * (ahead(p) if p.kind != "beacon" else 0)
+        pts += [tuple(np.asarray(q, float) + lift) for q in a]
+        n += len(a)
+    return np.array(pts, "f4").reshape(-1, 3), np.array(tri, "i4").reshape(-1, 3), np.array(own, "i2"), names
 
 
 # --------------------------------------------------------------------------------------------- kept on disk
@@ -178,10 +227,13 @@ def load(path: str) -> dict | None:
 
 def cached(sp: dict, folder: str = "", split: bool = False) -> dict:
     """The shape from ``folder``, made and kept there when it is not in it; ``folder`` "" = not kept."""
-    path = os.path.join(folder, file_name(sp, split)) if folder else ""
+    return _kept(os.path.join(folder, file_name(sp, split)) if folder else "", lambda: bake(sp, split))
+
+
+def _kept(path: str, make) -> dict:
     got = load(path) if path else None
     if got is None:
-        got = bake(sp, split)
+        got = make()
         if path:
             try:
                 save(path, got)
