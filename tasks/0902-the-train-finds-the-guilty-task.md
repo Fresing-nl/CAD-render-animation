@@ -21,3 +21,65 @@ On 25 December one test (`test_parts_app.py::test_every_setting_of_every_kind_ha
 **Prove it:** replay the logs of 24 and 25 December (`tasks/TRAIN.md`, the runs' logs) under the new rule: which task it would have named, how many trains it would have saved. A dry train with a rider broken on purpose.
 **Independent tester (yes: merge tooling):** tries to make it send back the wrong task or stand still.
 **Done when:** both parts with tests that fail before, the replay in the report, one green `[full run]`, queued.
+
+## Report (filled in by the chat that did the task)
+
+**Chat / date:** Claude Code on the web, 25 Dec 2026 · Opus · High (right: the real cause of the hang was not the likely place,
+and a wrong send-back is expensive).
+
+**What changed**
+
+1. **A merge ends, or its task goes back.**
+   - The hang was not the pattern in the brief: it was the word-by-word comparison of a 50,000-line hunk of `fields.json` (the same
+     in `TASKS.md`). Why the hunk was so big: 0884a's session had a **shallow clone**. Its history stops after a few commits, git
+     finds three "common ancestors" that are none, and our merge driver got an **empty** base and wrote three whole files one after
+     another into it (1.2 MB). With the full history there is one ancestor and no trouble.
+   - Now: git's marks are read line by line, marks inside marks stay git's conflict, an empty base is a conflict and never three
+     files in a row, a hunk too big to compare is a conflict. A list with several ancestors: each is tried alone and taken only when
+     all give the same merge; else the driver says so in words, with the cure (`git fetch --unshallow origin`, 6 s).
+   - The clock: 2 minutes a file, 4 a task. Over it git is stopped with everything it started, the task goes back with a sentence,
+     the train goes on with the others. After 8 minutes of building the rest waits for the next train.
+2. **One red test, one guilty task.** A red train with 1 – 5 failing pytest tests (together ≤ 100 recorded seconds) starts the new
+   workflow "Merge train search": one job for `main`, one per rider with only that rider merged, only those tests. The task that
+   fails alone goes back with the test's own first error line; the others ride again at once, together. Nobody is named on one
+   failure: with the rider red, on plain main on the same machine green, with the rider red again. Red on main alone, red with
+   nobody alone, red with everybody alone, now green now red, no answer in 12 minutes: the old way.
+
+**Tested and measured**
+
+- **The replay (GitHub's runners, the real commits):** 23 red trains on 24 and 25 Dec; 5 had only a real-app test (old way), the other
+  18 were searched again: 96 jobs, all answered, each train's search 2 – 3 minutes (longest job 3 min 6 s).
+
+  | Red trains (UTC) | Named by the search | What it would have saved |
+  | --- | --- | --- |
+  | 24 Dec 00:19, 00:53 | nobody alone (two tasks together) → halves, as it was | – |
+  | 24 Dec 01:52 | 0868b, 0852j | the red trains of 02:23, 03:25, 03:48, 04:16 |
+  | 24 Dec 04:47 | 0852j, 0868a | – |
+  | 24 Dec 22:35, 23:12 | nobody alone (0859b brought the test) → halves, as it was | – |
+  | 25 Dec 00:38 | 0859e, 0859d | 01:23, 02:29, 03:03, 03:33, 04:11, 04:48 and the stop of 04:48 – 14:38 |
+  | 25 Dec 17:21 | 0859g | 17:53 |
+
+  **11 of 23 red trains saved, 5½ hours of train time, and most likely the ten hours the train stood still.** The searches of one
+  chain always named the same tasks (0859g in both, 0859d in all six it rode in, 0859e in all five).
+- **One to know:** 0852j and 0868a failed the guide-search tests alone on that evening's main and passed half an hour later, unchanged,
+  when 0870c and 0859f had landed: those tests rank the whole guide, so another task's text can turn them. The search would have sent
+  them back although waiting would have done too.
+- **GitHub's own try** of the workflow on train 0.2.673's riders: 0859g named in 2 min 45 s; the train's reading of it run on the real answer.
+- **A dry train** on a private copy with the train's real steps: three made-up tasks, 9002 broken on purpose (`words.plural`). Red → search
+  (~20 s a job) → 9002 back with "AssertionError: assert ('7 subassemblies!' == …", 9001 and 9003 in front together.
+- **The hang:** 0884a's merge again in a shallow clone (web machine, 4 cores): before, both files still ran when stopped at 25 s; now
+  0.13 s and 0.23 s, one ordinary conflict each.
+- **Tests:** `tests/test_merge_train_0902.py` (43); 18 of its 25 test functions fail or hang on the old tools (four test the new tool
+  itself, three keep what was right). @TESTER@
+
+**Runs:** @RUNS@
+
+**Open points**
+
+- CLAUDE.md section 2, step 5 is still true but no longer whole. Not edited, because 0880a rewrites that file. The sentence for it:
+  after "then the tasks whose lane tests are the failing ones go back" add "(first, for 1 – 5 quick pytest tests, the search of task
+  0902: the task that fails them alone goes back, the others ride together)".
+- A web session starts with a shallow clone; `git fetch --unshallow origin` (6 s) in `tools/web_setup.sh` or before every merge of
+  `main` would take the cause away. Not done here: outside this task's files.
+- Two tasks that break a test only together are still found by halving.
+- A real-app or PC-check failure is not searched (5 of the 23).
