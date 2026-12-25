@@ -20,7 +20,7 @@ S = {                                                    # the one truck in ever
     "white": {}, "one": {"c1": "RAL 5010"}, "cab": {"c1": "RAL 3020", "c2": "RAL 9010"}, "line": {"c1": "RAL 1015", "c2": "RAL 6005", "c3": "RAL 3003", "name": "Halmerick"},
     "stripes": {"c1": "RAL 9016", "c2": "RAL 5010", "c3": "RAL 5015"}, "broad": {"c1": "RAL 9016", "c2": "RAL 5002", "c3": "RAL 1021", "name": "NORVAREL"},
     "fine": {"c1": "RAL 7016", "c2": "RAL 9006", "c3": "RAL 9006", "name": "Brevholm & Zn."}, "swoosh": {"c1": "RAL 9016", "c2": "RAL 6029", "c3": "RAL 6018", "name": "Ostrivel"},
-    "diagonal": {"c1": "RAL 9016", "c2": "RAL 7016", "c3": "RAL 2004", "name": "VELDRANK"}, "fade": {"c1": "RAL 5002", "c2": "RAL 5015", "name": "Tamsloot"},
+    "diagonal": {"c1": "RAL 9016", "c2": "RAL 7016", "c3": "RAL 2004", "name": "VELDRANK"}, "fade": {"c1": "RAL 5002", "c2": "RAL 6027", "name": "Tamsloot"},
     "letters": {"c1": "RAL 1021", "c2": "RAL 5002", "name": "QUILLANDER", "number": "27"}, "old": {"c1": "RAL 3004", "c2": "RAL 9005", "c3": "RAL 1015", "name": "A. Merrowby & Sons"},
     "contractor": {"c1": "RAL 1007", "name": "LUMMERTON"}, "municipal": {"name": "Oudermare", "number": "8"}, "rescue": {"c2": "RAL 5010", "name": "RESCUE", "number": "12"},
     "utility": {"c2": "RAL 5010", "name": "Voltarrin"}, "heavy": {"c1": "RAL 5011", "c2": "RAL 3003", "c3": "RAL 9010", "name": "TORVEGAARD"},

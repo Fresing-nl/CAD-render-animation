@@ -258,6 +258,8 @@ def dirt_group():
     b.put(out.inputs["Dirt"], b.m("MULTIPLY", dirt, 1.0, clamp=True))
     b.put(out.inputs["Tone"], _mix(b, mud, tone, (.105, .070, .042)))
     b.put(out.inputs["Age"], k.mul(age, share, k.add(.35, k.mul(coarse, .9))))
-    spots = b.step(k.add(k.mul(noise(7.0, 8.0, .68), .75), k.add(k.mul(noise(1.3, 2.0, .5), .25), k.add(k.mul(low, .22), k.mul(frame, .12)))), .595, .65)
+    # a body rusts from its lower edge upwards; high on a panel hardly at all
+    foot = k.mul(k.gt(zone, .4), b.m("SUBTRACT", 1.0, frame, clamp=True), k.sub(k.mul(b.m("SUBTRACT", 1.0, b.step(z, 1.15, 1.9), clamp=True), .20), .095))
+    spots = b.step(k.add(k.mul(noise(7.0, 8.0, .68), .75), k.add(k.mul(noise(1.3, 2.0, .5), .25), k.add(k.add(k.mul(low, .22), k.mul(frame, .12)), foot))), .595, .65)
     b.put(out.inputs["Rust"], k.mul(age, share, spots))
     return ng
