@@ -1033,6 +1033,31 @@ def scene_float(ctx):
     return f"{said}; {moved}"
 
 
+@line("scene.float_hits", "Let it float: a boat bumps into containers and rocks one", "0.2.676",
+      what="A workboat (test model) sails at 9 knots through three floating containers: Build of a 14 s film; her bow pushes "
+           "the first into the second, nothing lies more than 2 cm in anything, the third only rocks in her waves. "
+           "One frame rendered small (processor, draft): judge that the bow "
+           "touches the first container and neither lies in the other", order=1443)
+def scene_float_hits(ctx):
+    from ...blender import animation, build, float_example as X, floaters
+    from ...blender.tour_sets import float as tour_float
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    o = X.set_up_bumps(scene, build.model_roots(scene)[0])
+    _small_output(scene.fresing)                         # (first: another shape of picture moves the cameras)
+    X.camera(scene, "PC check bumped", eye=(84.0, -33.0, 13.0), at=(56.0, -1.0, 0.0), lens=30.0)
+    _update()
+    t0 = time.time()
+    r = animation.bake(scene, o["animation"])
+    ctx.metric("build", time.time() - t0, "s")
+    _check(not [w for w in r["warnings"] if "Container" in w], "; ".join(r["warnings"]))
+    said = tour_float.check_bumps(scene)
+    ctx.metric("size in the project", floaters.cost(scene)["bytes"] / 1000.0, "kB")
+    scene.frame_set(120)
+    _cpu_still(ctx, scene, "float_hits", "Let it float: a boat pushes containers aside (processor, draft)", model_check=False)
+    animation.clear_keys(scene)
+    return said
+
+
 @line("scene.wake", "The wake: live, through a stop, the Trail slider", "0.2.659",
       what="A workboat (test model) sails ahead at 10 knots and stops in the film: the water behind her keeps her trail "
            "(white, turquoise, a calm lane), her waves lie down after the stop, Trail works without a new Build, and a "
@@ -1079,6 +1104,38 @@ def scene_wake(ctx):
     animation.clear_keys(scene)
     _check(wake.shown(scene) == "straight", "Clear keys did not bring the live wake back")
     return "live, a stop, Trail and Clear keys all show the right water"
+
+
+@line("scene.moving_water", "Water that moves round parts", "0.2.674",
+      what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
+           "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
+           "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
+           "(processor, draft): judge foam and drops at the wheel and no line round the moving water", order=2645)
+def scene_moving_water(ctx):
+    import bpy
+
+    from ...blender import animation, moving_water as MW, moving_water_bench as MB
+    scene = ctx.fresh(CRANE_A)
+    d = MB.set_up(scene)
+    info = animation.bake(scene, d["anim"])
+    _check(not info["warnings"], "; ".join(info["warnings"]))
+    text = MB.check(scene)
+    ms, far, why = MB.compare(scene, 24)
+    ctx.metric("moving_water.processor", ms[0], "ms")
+    if len(ms) > 1:
+        ctx.metric("moving_water.card", ms[1], "ms")
+        _check(far < 60.0, f"the graphics card's water stands {far:.0f} mm off the processor's")
+        text += (f"; per picture: processor {ms[0]:.0f} ms, graphics card {ms[1]:.0f} ms, at most {far:.1f} mm apart after "
+                 f"24 pictures")
+    else:
+        text += f"; per picture: processor {ms[0]:.0f} ms, no graphics card used ({why})"
+    MB.camera(scene)
+    scene.frame_set(80)
+    MW.sync(scene)
+    bpy.context.view_layer.update()
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "moving_water", "Water round a pile, a rock and a wheel", False)
+    return text
 
 
 @line("scene.hall", "Surroundings: CNC hall", "0.2.12", what="The crane in the CNC hall (Simple), rendered small", order=1450)
@@ -1621,6 +1678,33 @@ def scene_format_fit(ctx):
     words = states.shot_picture_words(shot)
     _check(words.startswith("Presentation 16:9"), f"the saved scene's box says '{words}'")
     return f"9:16 holds the crane ({reach:.0%} of the picture); Use says: {words}"
+
+
+@line("scene.saved_sea", "A saved scene keeps the sea", "0.2.676",
+      what="A shallow Tropical sea and a deep North Sea saved as two scenes: Use brings each back whole, with its ocean "
+           "floor and cut-away", order=1535)
+def scene_saved_sea(ctx):
+    from ...blender import states, world
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    seas = {"Shallow": ("TROPICAL", 12.0, True, "ROCK", 7), "Deep": ("NORTH_SEA", 40.0, False, "MUD", 1)}
+    kept = {}
+    for name, (kind, depth, cut, floor, shuffle) in seas.items():
+        s.live_update = False
+        s.background, s.sea.type = "SEA", kind
+        s.sea_depth, s.sea_cutaway, s.sea_floor = depth, cut, True
+        s.sea_floor_kind, s.sea_floor_shuffle = floor, shuffle
+        s.live_update = True
+        world.apply(scene, s)
+        states.save_shot(scene, name)
+        kept[name] = states.sea_data(s)
+    for name in seas:
+        told = states.apply_shot(scene, name)
+        now = states.sea_data(s)
+        off = [k for k in kept[name] if now[k] != kept[name][k]]
+        _check(not off, f"'{name}' did not bring back: {', '.join(off)}")
+        _check(not any("sea" in w for w in told), f"'{name}' says: {told}")
+    return "ocean type, depth, cut-away and ocean floor came back in both scenes"
 
 
 @line("scene.blur", "Background blur + sharp spot", "0.2.17", what="Blur on, a sharp spot on the trolley", order=1540)
@@ -2977,6 +3061,46 @@ def maker_terrain(ctx):
     return (f"{note}; a mouse point of a raise stroke {up.point:.1f} ms with its tiles (paint "
             f"{colour.point:.1f} ms); project {size:.1f} MB; "
             f"render {info['seconds']} s")
+
+
+@line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "0.2.674",
+      what="Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
+           "water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, "
+           "saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach "
+           "with grassy dunes, the coast going on at both sides", order=2597)
+def maker_beach(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_coast as M, render
+    from ...core import coast as C
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "coast_make"), "the Outdoor tab's Beach button is missing")
+    t0 = _time.perf_counter()
+    M.make(scene, C.Coast(**M.TEST))
+    ctx.metric("beach.make", _time.perf_counter() - t0, "s")
+    t0 = _time.perf_counter()
+    M.put_machine(scene, "IN_WATER")
+    ctx.metric("beach.put_machine", _time.perf_counter() - t0, "s")
+    low = M.set_water(scene, "LOW")
+    t0 = _time.perf_counter()
+    z = M.set_water(scene, "MIDDLE")
+    ctx.metric("beach.water_level", _time.perf_counter() - t0, "s")
+    _check(abs(z - low - 0.7) < 1e-6, f"middle tide lies {z - low:.2f} m over low tide, not 0.7 m")
+    note = M.check_test(scene)
+    path = os.path.join(ctx.work, "beach.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    size = os.path.getsize(path) / 1e6
+    ctx.metric("beach.project", size, "MB")
+    scene.camera = M.test_camera(scene, "PC check beach")
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "maker_beach.png")
+    info = render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "maker_beach", "The crane in the sea before the beach (processor, draft)", model_check=False)
+    return f"{note}; project {size:.1f} MB; render {info['seconds']} s"
 
 
 @line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "0.2.626",

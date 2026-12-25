@@ -766,8 +766,10 @@ WEB_PARTS = web_objects
 
 
 def web_left_out(scene) -> list:
-    """The ground the buildings stand on is not on the page (task 0738): named under Export…."""
-    from . import maker_terrain
+    """The ground the buildings stand on, named under Export… while its tick is off (task 0852n)."""
+    from . import maker_terrain, web3d_around
+    if "ground" in web3d_around.ticked(scene):
+        return []
     return ["the terrain the buildings stand on"] if any(ob.visible_get() for ob in maker_terrain.tiles(scene)) else []
 
 
