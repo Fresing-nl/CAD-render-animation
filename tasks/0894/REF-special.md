@@ -491,7 +491,7 @@ Travelling 13 m one: 2,370 high, basket 1.40 × 0.70 × 1.10 [S]. 33 m: 8.80 × 
 | 8 (RSP ESE 6) | 3–4 axles | – | 42,000 · 40,000 | 45 / 120 |
 | 12 (MTS) | 4–5 axles | 10,400–10,700 × 2,550 × 3,700 | – | – |
 
-- **What moves [O]:** the hose arm at the **rear** ("elephant's trunk") swings 180°, up and down, reaches 4,100 (small) or 6,100 long hose, Ø 250; the box **tips sideways 45°** over a pin at 2,100 height, into a skip or tipper; its lid opens with it; rear legs.
+- **What moves [O]:** the hose arm at the **rear** ("elephant's trunk") swings 180°, up and down, hose carrier 4,100 long (small) or 6,000 (large), Ø 250; the box **tips sideways 45°** over a pin at 2,100 height, into a skip or tipper; its lid opens with it; rear legs.
 - **At work:** trunk down over the hole, a man with an air lance loosens the soil, stones to 250 mm go up → box full → trunk folded, box tipped to the side → filter shaken by air.
 - **Close by:** black corrugated trunk with steel mouth and two handles, arm of box beams with cylinders and hoses, plain white panel sides (a skin over box, filter house, two fans), ribs on the tipping side, louvres, compressed-air reels, toolbox with lances and spades, radio remote, red-white rear. **Wear:** soil dust everywhere low, mouth bare steel, clay crust under the tipping edge.
 
@@ -516,8 +516,8 @@ Travelling 13 m one: 2,370 high, basket 1.40 × 0.70 × 1.10 [S]. 33 m: 8.80 × 
 
 **Overhead line truck** – LRB 26, road-rail (Goldschmidt; its sheet did not open) [S]: 11.90 × 2.55 × 4.00 m (4.30 on rails), 26 t, basket 2.0 × 1.1 m, 12–14 m. The plain one [E]: crew cab, deck with 1–2 drums Ø 1,500–2,000 on stands, scissor or arm platform, insulated bucket, frame over the cab for poles, ladder rack.
 **Rail wheels (choice)** – two swing-down axles, steel wheels Ø 500–600, one behind the front axle or before the bumper and one behind the last; track 1,435; truck wheels keep driving or are lifted [E].
-**Drilling rig** – [RB 50](https://equipment.bauer.de/de/media/7386/download) and [RB 65](https://equipment.bauer.de/de/media/7329/download) [O], both on a 3-axle 33 t truck: mast **13.0 / 17.25 m** over ground when up (the longer has a folding top piece), 7.3 m free under the rotary drive, hook 50 / 63 t, drive to 360 rpm and 31.6 kN·m, holes to Ø 1,200 and 400 m deep. A small one: 3.79 m high travelling, 12.51 up [S]. **Moves:** mast from lying over the cab to upright, 90°, two cylinders; drive slides along the mast; four legs lift the truck; clamp at the foot. **Close by:** drill rods Ø 114–300 in racks on a second truck, mud hoses, greased threads, control stand with 12–20 levers rear left, winch, compressor hose Ø 75. **Wear:** grey mud up to the deck, bright rod threads, oil.
-**Tyre and lorry service** – filling of the workshop: tyre press 1,180 × 410–1,220 × 1,040 (470 kg [S]), compressor, generator, 6–10 tyres in a rack Ø 1,000, jacks, impact wrench on a balancer, flap awning.
+**Drilling rig** – [RB 50](https://equipment.bauer.de/de/media/7386/download) and [RB 65](https://equipment.bauer.de/de/media/7329/download) [O], both on a 3-axle 33 t truck: mast **13.0 / 17.25 m** over ground when up (the longer has a folding top piece), 7.3 m free under the rotary drive, hook 50 / 63 t, drive to 360 rpm and 31.6 kN·m, holes to Ø 1,200 and 400 m deep. A small one: 3.79 m high travelling, 12.51 up [S]. **Moves:** mast from lying over the cab to upright, 90°, two cylinders; drive slides along the mast; four legs lift the truck; clamp at the foot. **Close by:** drill rods Ø 114–300 in racks on a second truck, mud hoses, greased threads, control stand with 12–20 levers rear left, winch, compressor hose Ø 75 [E]. **Wear:** grey mud up to the deck, bright rod threads, oil.
+**Tyre and lorry service** – filling of the workshop: tyre press 1,220 × 1,040, 470 kg [S], compressor, generator, 6–10 tyres in a rack Ø 1,000, jacks, impact wrench on a balancer, flap awning.
 
 ### Later ones, so the numbers are not lost
 
@@ -592,7 +592,7 @@ In the form of `core/vehicles/truck_uses.py` on `claude/laughing-wozniak-b39u8v`
 
 **Road works trucks (chapter 8) [O]**
 - Colour: conspicuous, yellow or white; other colours get a yellow reflecting strip of at least 50 along the side (14.6.1, 14.7.5).
-- Rear, on fast roads: **red reflecting and yellow fluorescent stripes, each at least 150 wide, 45–60° to the level, pointing up**, over as much of the rear as possible; or a solid red reflecting block (14.7.3). Also on the raised cushion (14.7.7). Red tape on the edges of open doors and lockers (14.7.6).
+- Rear, on fast roads: **red reflecting and yellow fluorescent stripes, each at least 150 wide, 45–60° to the level, pointing up**, over as much of the rear as possible; or, where there is little room, a solid red reflecting block (14.7.5). Also on the raised cushion (14.7.7). Red tape on the edges of open doors and lockers (14.7.6).
 - Words at the rear: "HIGHWAY MAINTENANCE", capitals 140 high, 70 on a small one (14.6).
 - Beacons: one bar with two lamps apart, or two beacons on the roof, seen all round; more at the rear if the load hides them; those at the rear off while the arrow is on (14.8.1–3). Gritters: always on at work (14.8.5). Several lamps together never faster than 4 a second (14.8.6).
 - Block vehicle: 10–15 t, cushion, light arrow, 75 m (±25) behind the work (10.6.5, 14.9.7).
