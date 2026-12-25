@@ -201,6 +201,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | free hdri | #poly-haven |
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
-| drive into the water | #into-the-sea |
-| how deep can the machine go | #into-the-sea |
-| wet tracks | #into-the-sea |
+| drive into the water | #drive-into-sea |
+| how deep can the machine go | #drive-into-sea |
+| wet tracks | #drive-into-sea |

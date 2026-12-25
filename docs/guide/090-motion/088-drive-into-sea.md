@@ -1,8 +1,8 @@
-<a id="into-the-sea"></a>
+<a id="drive-into-sea"></a>
 ### Into the sea
 
 A machine that [drives along a path](#drive-path) can go from the beach into the sea, work there and come out again. You need a
-beach with a sea on its ground ([Beach and dunes](#coast) in the Surroundings maker) and a drive whose path ends in the water.
+beach with a sea on its ground ([a typical beach](#outdoor-beach) from the Surroundings maker) and a drive whose path ends in the water.
 
 1. In 4 Motion > **Drive along a path**, draw the path from the dry sand into the sea. Under water the machine follows the ground
    just as on land, track by track.
@@ -23,7 +23,7 @@ At the bottom of the drive's panel is the fold **In the sea**:
 
 Wet parts and sand show after **Build**. **Stop** takes them off.
 
-<a id="into-the-sea-cut"></a>
+<a id="drive-into-sea-cut"></a>
 **Look under water.** Put the camera at the water line or below it; [Look under water](#under-water) sets how far you see. Or go to the
 moment you want and press **Cut the sea open here**: the water round the machine is taken away, so its tracks, its tool and the
 trench show. To close the sea again, untick **Cut-away behind the stern** in Background & surroundings.

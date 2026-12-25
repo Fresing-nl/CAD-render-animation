@@ -147,10 +147,10 @@ fn(id="motion.drive_takes", order=2329.6, task_ws=('animator', 'builder', 'video
    pccheck=("motion.drive_live",), since="0.2.667")
 fn(id="motion.wading", order=2329.92, task_ws=('animator', 'builder', 'video'), short="Into the sea", headline=True,
    title="Into the sea: a machine drives from the beach into the water – how deep, wet and dry, sand on its tracks", family="motion",
-   panel="FRESING_PT_drive", button="fresing.wading_deck", guide="into-the-sea", tour=("into_the_sea",),
+   panel="FRESING_PT_drive", button="fresing.wading_deck", guide="drive-into-sea", tour=("into_the_sea",),
    pccheck=("motion.wading",), since="next",
    manual_estimate=("use", 3600, "key wet marks, foam and waves round every leg by hand, and measure the water along the way"))
 fn(id="motion.wading_cut", order=2329.94, task_ws=('animator', 'builder', 'video'), short="Cut the sea open",
    title="Cut the sea open round a machine: its tracks, its tool and the slot show under water", family="motion",
-   panel="FRESING_PT_drive", button="fresing.wading_cut", guide="into-the-sea-cut", tour=("into_the_sea",),
+   panel="FRESING_PT_drive", button="fresing.wading_cut", guide="drive-into-sea-cut", tour=("into_the_sea",),
    pccheck=("motion.wading",), since="next")
