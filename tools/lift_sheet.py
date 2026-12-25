@@ -91,13 +91,22 @@ def material(key: str, colour: str = "", wear: str = "used", grey: bool = False)
     big, small = noise(3.1, 5), noise(38, 3)
     low = step(z.outputs[2], .55, -.05)
     grime = math_("ADD", math_("MULTIPLY", corner, 1.1), math_("MULTIPLY", low, .22))
-    grime = math_("MULTIPLY", step(math_("ADD", grime, math_("MULTIPLY", math_("SUBTRACT", big, .5), .9)), .12, .95), min(1, w * takes), True)
-    col = mix(math_("MULTIPLY", math_("SUBTRACT", small, .5), .25 * w), c, tuple(v * .72 for v in c))
+    down = node("ShaderNodeVectorMath", operation="MULTIPLY")              # grease that ran down, and hands that wiped it
+    nt.links.new(geo.outputs["Position"], down.inputs[0])
+    down.inputs[1].default_value = (9.0, 9.0, .9)
+    run = node("ShaderNodeTexNoise")
+    nt.links.new(down.outputs[0], run.inputs["Vector"])
+    run.inputs["Scale"].default_value, run.inputs["Detail"].default_value = 1.6, 5
+    grime = math_("ADD", grime, math_("MULTIPLY", step(run.outputs[0], .50, .74), .55 * w))
+    grime = math_("MULTIPLY", step(math_("ADD", grime, math_("MULTIPLY", math_("SUBTRACT", big, .5), .9 + .7 * w)), .20 - .16 * w, .95 - .25 * w), min(1, w * takes), True)
+    col = mix(math_("MULTIPLY", small, .5 * w, True), c, tuple(v * .72 for v in c))
+    if metal < .5:                                                        # years of light and wiping: paler in patches
+        col = mix(math_("MULTIPLY", step(noise(2.3, 3), .42, .66), .22 * w, True), col, tuple(v * .8 + .11 for v in c))
     if key in ("paint", "yellow", "red", "dark", "grey", "light_grey"):
         edge = node("ShaderNodeAmbientOcclusion", samples=4, inside=True)
         edge.inputs["Distance"].default_value = .009
-        bare = math_("MULTIPLY", step(math_("ADD", math_("SUBTRACT", 1.0, edge.outputs["AO"]), math_("MULTIPLY", math_("SUBTRACT", noise(17, 4), .5), 1.3)), .62, .72), min(1, w * 1.1), True)
-        chip = math_("MULTIPLY", step(noise(26, 6), .69, .71), w * .8, True)
+        bare = math_("MULTIPLY", step(math_("ADD", math_("SUBTRACT", 1.0, edge.outputs["AO"]), math_("MULTIPLY", math_("SUBTRACT", noise(17, 4), .5), 1.3 + .5 * w)), .70 - .20 * w, .78 - .16 * w), min(1, w * 1.4), True)
+        chip = math_("MULTIPLY", step(noise(26, 6), .72 - .055 * w, .73 - .05 * w), min(1, w * 1.6), True)
         bare = math_("MAXIMUM", bare, chip)
         col = mix(bare, col, (.20, .19, .18))
         nt.links.new(math_("MULTIPLY", bare, .7), p.inputs["Metallic"])

@@ -18,8 +18,8 @@ def _size(label, load, high, low, wide, inside, bar, post, a, front, rear, stage
 
 
 SIZES = {  # over all, between the posts, height with a bar / without, half the post's width, reach of the arms, stages, pads: front x, rear x, y
-    "2.5": _size("2.5 t", 2500, 2.03, .095, 3.40, 2.84, 3.70, 2.84, .150, (.52, .90), (.80, 1.40), 2, (.62, -1.02, .74)),
-    "3.5": _size("3.5 t", 3500, 2.00, .100, 3.45, 2.84, 4.04, 2.84, .160, (.47, .87), (.94, 1.50), 2, (.62, -1.10, .74)),
+    "2.5": _size("2.5 t", 2500, 2.03, .095, 3.40, 2.84, 3.70, 2.84, .150, (.52, .90), (.80, 1.40), 3, (.62, -1.02, .74)),
+    "3.5": _size("3.5 t", 3500, 2.00, .100, 3.45, 2.84, 4.04, 2.84, .160, (.47, .87), (.94, 1.50), 3, (.62, -1.10, .74)),
     "5": _size("5 t", 5000, 2.05, .120, 3.75, 3.02, 4.94, 2.95, .185, (.62, 1.30), (.86, 1.80), 3, (.95, -1.40, .70)),
     "6.5": _size("6.5 t", 6500, 2.00, .130, 4.00, 3.20, 5.15, 3.00, .205, (.70, 1.50), (.90, 1.90), 3, (1.15, -1.50, .66)),
     "8": _size("8 t", 8000, 1.95, .150, 4.30, 3.40, 5.30, 3.05, .230, (.80, 1.70), (1.00, 2.05), 3, (1.30, -1.60, .60)),
@@ -307,7 +307,7 @@ class TwoPost(Lift):
                 wk, hk = wk - .0095, hk - .019
                 with b.on(f"arm_{i}.{k}"):
                     x1 = lo - (.075 if k < st else .0) + (.0 if k < st else -.035) + (k - 2) * .012
-                    b.box("ARM STAGE", "steel_worn" if b.near else "dark", .16 + .05 * k, x1, -wk, wk, z0 + (ah - hk) / 2, z0 + (ah + hk) / 2, .004)
+                    b.box("ARM STAGE", "steel_worn" if b.near else "dark", .125 + .005 * k, x1, -wk, wk, z0 + (ah - hk) / 2, z0 + (ah + hk) / 2, .004)
                     if k == st:
                         zm = z0 + (ah - hk) / 2
                         b.rod("PAD EYE", "dark", (lo, 0, zm), (lo, 0, zm + hk), .044 if self.load < 6000 else .055)

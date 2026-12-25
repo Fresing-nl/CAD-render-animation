@@ -173,6 +173,21 @@ def test_arms_reach_the_points():
     assert "reach" in L.fits(sp, 5, 2, 2, 2000, points=[(3, .7), (3, -.7), (-3, .7), (-3, -.7)])
 
 
+def test_arms_hold_together_at_their_longest():
+    """Each pull of an arm still sits at least 4 cm in the one before it (0899a: a pad once floated beside its arm)."""
+    for size in L.get("two_post").sizes:
+        sp = L.new("two_post", size=size, arms={i: (40, 1.0) for i in ("lf", "rf", "lr", "rr")})
+        b = L.build(sp, "near")
+        M = b.lift.nodes(1.5)
+        for i in ("lf", "rr"):
+            back = np.linalg.inv(M["arm_" + i])
+            ends = []
+            for n in ["arm_" + i, *sorted(k for k in M if k.startswith(f"arm_{i}.")), "pad_" + i]:
+                x = np.concatenate([p.V @ (back @ M[n])[:3, :3].T + (back @ M[n])[:3, 3] for p in b.parts if p.node == n and p.name != "FOOT GUARD"])[:, 0]
+                ends.append((x.min(), x.max()))
+            assert all(q[0] < p[1] - .04 for p, q in zip(ends, ends[1:])), (size, i, ends)
+
+
 def test_fits_says_why_not():
     sp = L.new("two_post", size="3.5")
     assert L.fits(sp, 5.9, 2.05, 2.5, 3400) == ""
