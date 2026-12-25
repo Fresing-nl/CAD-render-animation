@@ -80,12 +80,12 @@ def sheet(name, mat, P, N, nu, nv, lift):
     return Part(name, mat, V, T, vertex_normals(V, T))
 
 
-def on_side(S, name, mat, x0, x1, z0, z1, lift, near, sides=(1, -1)):
+def on_side(S, name, mat, x0, x1, z0, z1, lift, near, sides=(1, -1), flat=0.0):
     """A patch on the side from x0 back to x1."""
     nu, nv = (max(2, int((x0 - x1) / .12) + 2), max(2, int((z1 - z0) / .12) + 2)) if near else (2, 2)
     pts = [(x, z) for x in np.linspace(x0, x1, nu) for z in np.linspace(z0, z1, nv)]
     P, N = side_line(S, pts)
-    if len(P) != len(pts):
+    if len(P) != len(pts) or np.abs(N[:, 1]).min() < flat:
         return []
     p = sheet(name, mat, P, N, nu, nv, lift)
     return [p if s > 0 else p.mirrored() for s in sides]
@@ -159,8 +159,13 @@ def windows(f, v, m, S):
     rows = [(f.door[0] - .10, f.door[1] + .10)] if v.form in ("crew", "half", "glazed") else []
     if v.form == "glazed" and f.door[1] - .10 - (f.rear + .24) > .35:
         rows.append((f.door[1] - .08, f.rear + .24))
-    for x0, x1 in rows:
-        m.parts += on_side(S, "SIDE GLASS", "frit", x0, x1, *f.pane, .010, v.near)
+    for x0, x1 in rows:                                                    # as far back as the side is flat and nothing is cut into it
+        while x0 - x1 > .35:
+            got = on_side(S, "SIDE GLASS", "frit", x0, x1, *f.pane, .010, v.near, flat=.90)
+            if got:
+                m.parts += got
+                break
+            x1 += .06
 
 
 def cab_only(f, v, m, S):

@@ -301,6 +301,18 @@ def test_a_whole_van(kw):
     assert min(q.at[0] for q in lamps) < size.rear + .35                                 # the rear lamps are at its rear
 
 
+@pytest.mark.parametrize("i", [i for i in TYPES if "glazed" in F.module("van", i).forms])
+def test_glazed_all_round_has_two_windows_on_each_side(i):
+    for length in (F.module("van", i).steps[0].id, F.module("van", i).steps[1].id):
+        sp = van(i, form="glazed", length=length)
+        p = lay(sp).pieces()[0]
+        for level in ("near", "light"):
+            got = [q for q in modular.model_of(p, level, False, F.BUDGET).parts if q.name == "SIDE GLASS"]
+            assert len(got) == 4 and sorted(np.sign(q.V[:, 1].mean()) for q in got) == [-1, -1, 1, 1]
+            for q in got:                                             # upright, on the side, clear of the rear
+                assert np.ptp(q.V[:, 1]) < .20 and q.V[:, 0].min() > lay(sp).rear + .15, (i, level)
+
+
 # --------------------------------------------------------------------------------------------- at random, and what was saved before
 @pytest.mark.parametrize("part", range(4))
 def test_random_vans_fit(part):
