@@ -696,8 +696,8 @@ def _logo(scene, root, sp, lib) -> None:
             shape, at = pieces.of_key(where[0]), where[1]
         fit = min(w, h * aspect) * min(size, 1.25) if side is not None and y is not None or side is None else min(w, h * aspect) * size
         me = _logo_mesh(shape, img, side, x - (at[0] if side is not None else 0), z - at[2], fit, fit / aspect, y if side is not None else y - at[0])
-            if me is None:
-                continue
+        if me is None:
+            continue
         ob = bpy.data.objects.new(f"{root.name} logo", me)
         ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
         _collection(scene).objects.link(ob)
