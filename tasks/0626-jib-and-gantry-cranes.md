@@ -121,7 +121,7 @@ clicks, `tools/ui_test_maker_stands.py`, 14 of 14 · tour stop **maker_jibs** (s
 Blender-module test puts the settings back by hand.
 Measured there: eight cranes planned in ~28 ms, four cranes made in 2.5–3.1 s, one moved in 0.08–0.12 s.
 
-**GitHub:** `[full run]` 51799975935, not finished when this was written.
+**GitHub:** two full runs. 51799975935 was red with three faults of this task: the tour title too long, the PC-check record not written again, and the example's pillar jib swung its low hook into the mill (now a longer arm, past the mill). Second run: see below.
 
 **Not made as the brief says:** point 4, "the kinds show in its crane list": the Simple page has no crane list, only the tick
 Overhead crane. Nothing was added there; the kinds are on the More page.

@@ -39,7 +39,7 @@ def _check_jibs(scene):
     return maker_cranes.check_kinds(scene)
 
 
-stop("maker_jibs", MOTION, "workshop_jibs", "Jib and gantry cranes in your workshop",
+stop("maker_jibs", MOTION, "workshop_jibs", "Jib and gantry cranes",
      "A hall seen from under its roof, with four small cranes: an arm on a pillar beside the test mill, an arm on brackets "
      "on the wall to the right, a gantry crane on two floor rails farther on, and a semi-gantry along the back wall – one end on a "
      "beam on the wall, the other on a leg. Playing: all four lift at once, their hooks go up, across and down. Open "

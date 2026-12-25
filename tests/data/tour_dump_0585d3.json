@@ -5234,7 +5234,7 @@
    "id": "maker_jibs",
    "group": "Motion",
    "set": "workshop_jibs",
-   "title": "Jib and gantry cranes in your workshop",
+   "title": "Jib and gantry cranes",
    "see": "A hall seen from under its roof, with four small cranes: an arm on a pillar beside the test mill, an arm on brackets on the wall to the right, a gantry crane on two floor rails farther on, and a semi-gantry along the back wall – one end on a beam on the wall, the other on a leg. Playing: all four lift at once, their hooks go up, across and down. Open Fresing > Surroundings maker…, tab Workshop, More, step 6 Cranes: pick a kind beside Add crane, press Add crane and click where it goes. With Pick you drag one over the floor or along its wall; the line under the buttons says what is in its way.",
    "where": "Fresing > Surroundings maker… (Workshop, More, 6 Cranes)",
    "since": "next",
@@ -10273,7 +10273,7 @@
    }
   },
   "workshop_jibs": {
-   "fp": "d9cfa17fb9b5c19e",
+   "fp": "d91e380e3c4ba4a7",
    "added": "next",
    "changed": "",
    "models": [
@@ -10284,7 +10284,7 @@
    ],
    "stops": {
     "maker_jibs": {
-     "fp": "2437a3a535416d4f",
+     "fp": "cfac3c350c23c577",
      "since": "next",
      "changed": ""
     }

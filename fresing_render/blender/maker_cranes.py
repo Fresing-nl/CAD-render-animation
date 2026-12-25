@@ -1042,9 +1042,9 @@ def set_up_kinds(scene) -> dict:
     MW.build(scene)
     ws = MW.get(scene)
     ids = {}
-    ids["JIB_PILLAR"] = add_stand(scene, "JIB_PILLAR", {"x": x0 + 12.5, "y": y0 + 6.0, "turn": 90.0}, ("reach", "height"),
-                                  reach=4.0, height=4.0)
-    ids["JIB_WALL"] = add_stand(scene, "JIB_WALL", STANDS.on_wall(ws, x0 + 5.0, y0 + 0.4, 1.0), ("reach",), reach=3.0)
+    ids["JIB_PILLAR"] = add_stand(scene, "JIB_PILLAR", {"x": x0 + 12.1, "y": y0 + 6.0, "turn": 90.0}, ("reach", "height"),
+                                  reach=5.0, height=4.0)      # (its hook, low, swings past the machine's far side)
+    ids["JIB_WALL"] = add_stand(scene, "JIB_WALL", STANDS.on_wall(ws, x0 + 4.0, y0 + 0.4, 1.0), ("reach",), reach=3.0)
     place, own = STANDS.gantry_place((x0 + 18.0, y0 + 3.0), (x0 + 34.0, y0 + 3.0), (x0 + 18.0, y0 + 10.0))
     ids["GANTRY"] = add_stand(scene, "GANTRY", place, ("span", "length"), **own)
     back = STANDS.on_wall(ws, x0 + 18.0, y0 + 19.6, 1.0, columns=False)
@@ -1062,7 +1062,7 @@ def kinds_camera(scene, name: str = "Workshop jibs and gantries"):
     from mathutils import Vector
     from . import cameras
     x0, y0 = min(MW.get(scene).nodes.values())
-    eye, aim = Vector((x0 + 0.9, y0 + 0.9, 7.0)), Vector((x0 + 14.5, y0 + 9.6, 2.3))
+    eye, aim = Vector((x0 + 0.9, y0 + 0.9, 7.0)), Vector((x0 + 14.5, y0 + 7.4, 1.4))
     cam = cameras.add_camera(scene, "ISO", 17.0, name)
     m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     m.translation = eye

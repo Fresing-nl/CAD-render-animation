@@ -2544,7 +2544,7 @@ def maker_jibs(ctx):
     at = {k: MC.roots(scene)[c].matrix_world.translation.copy() for k, (c, _lm) in got.items()}
     e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_PILLAR"][0])
     t0 = time.perf_counter()
-    MC.set_place(scene, e["id"], x=e["x"] + 1.0)
+    MC.set_place(scene, e["id"], y=e["y"] + 1.0)
     moved = time.perf_counter() - t0
     e = next(x for x in M.get(scene).cranes if x["id"] == got["JIB_WALL"][0])
     MC.set_place(scene, e["id"], at=e["at"] + 0.5)
