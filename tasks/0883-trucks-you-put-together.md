@@ -250,7 +250,7 @@ piece), `modular.py` + `assembly.py` (`Piece.prefix`), `kit.py` + `bake.py` (`Ax
 **Checked** (on the 4-core web machine): `test_truck_chassis.py` (30, new: no rod ends in the air, nothing floats, lengths, litres, lifted axle, side guard, the page), `test_truck_frame.py` (81), `test_truck_pieces.py`, `test_truck_note.py`, `test_vehicles_core.py`, `test_vehicles.py`, `test_vehicle_rig.py`, `test_vehicle_sheet.py`, `test_compat_fields.py`: green, again after 0883a's finished branch and `main` were merged in (with the tests 0883a's independent tester added).
 
 **Open:** engines, hub reduction, kinds of springs and off-road trucks are 0896's. The fifth wheel's plate does not rock yet; springs and bellows do not change length with the load, only the rig moves the axle; sizes of brakes, dampers and couplings are by eye from photographs; the tail lift is 0883g's.
-**Model:** Opus · High; right for the shapes and the tie to the vehicle rig. No subagents. **Runs on GitHub:** 51806769794 and 51810732480 (work in progress; full because shared files changed): two of this task's own tests red in the first, both mended; in each one job hung while GitHub fetched the repository.
+**Model:** Opus · High; right for the shapes and the tie to the vehicle rig. No subagents. **Runs on GitHub:** 51806769794 and 51810732480 (work in progress; full because shared files changed): two of this task's own tests red in the first, both mended; in each one job hung while GitHub fetched the repository. The one `[full run]`, 51824398658: green (28.8 min). Queued when 0883a is on `main`.
 
 # 0883f – Things on the truck
 
