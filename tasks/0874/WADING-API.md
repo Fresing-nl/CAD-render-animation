@@ -26,7 +26,8 @@ of points per window), never drawn.
 
 ## Tracks are one body in the water
 
-`moving_water._tracks_whole`: a track's links are one hull (its first link stands for it), its wheels are inside. 0862d: wheels and tracks that
+`moving_water._tracks_whole`: a track's links are one hull (its first link stands for it), its wheels are inside. The hull is made from the links as drawn, never as they stand at a frame (that gave
+another water after a jump). 0862d: wheels and tracks that
 carry water start there.
 
 ## Wet and dry

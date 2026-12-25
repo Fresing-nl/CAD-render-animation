@@ -406,13 +406,24 @@ def _tracks_whole(scene, rt, obs) -> list:
 
 
 def _track_shape(links, dg) -> tuple:
-    """(points, triangles) of the hull round a track's links, in the first one's coordinates."""
+    """(points, triangles) of the hull round a track's links, in the first one's coordinates. From the links as they were
+    drawn, never as they stand now: they run round the loop, and a hull that depended on the frame shown when it was made
+    gave another water after a jump (up to 0.3 mm)."""
     import bmesh
-    home = np.linalg.inv(np.array(links[0].evaluated_get(dg).matrix_world, float))
+    from . import tracks
+    one = len({o.parent for o in links}) == 1 and not any(len(o.constraints) for o in links)
+
+    def place(o):
+        return np.array(o.matrix_parent_inverse @ o.matrix_basis if one else o.evaluated_get(dg).matrix_world, float)
+    home = np.linalg.inv(place(links[0]))
     X = []
     for o in links:
-        V, T = _shape(o, dg)
-        M = home @ np.array(o.evaluated_get(dg).matrix_world, float)
+        if any(m.show_viewport and m.name != tracks.MOD for m in o.modifiers):
+            V, T = _shape(o, dg)
+        else:
+            o.data.calc_loop_triangles()
+            V, T = _raw(o.data)
+        M = home @ place(o)
         V = V[np.unique(T)] if len(T) else V
         lo, hi = V.min(0), V.max(0)
         V = V[((V - lo < 1e-3) | (hi - V < 1e-3)).any(1)]                      # (what can lie on the hull of all)
