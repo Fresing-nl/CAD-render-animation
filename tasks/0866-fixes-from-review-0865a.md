@@ -214,6 +214,25 @@ takes 624 ms to draw a step; it does not use this code); that piece run again: g
 4. A warning can read "is 0.00 m too short": below 1 cm it is not a warning; else two digits that say something.
 5. **`from_rig` keeps the preset's fifth wheel** also for another wheelbase (the review's suspicion): repeat it first; if true, take the rig's own coupling, else a place worked out from the axles.
 
+### Report 0866g (24 Dec 2026, Sonnet · Medium; right for this)
+
+All four findings and the suspicion (5) were repeated or read in today's code first; all were true.
+
+1. **Missing wheel:** the model keeps the wheel's own name ("2L") and place; `rig_drive.py` runs through. **The app does
+   not call `from_rig` yet** (only the core and its tests), so the owner could not run into this.
+2. **Lesson:** "lies down flat in the bend it had".
+3. **Vessel goes on by itself:** grey with **Weather & time** beside it, on its own row, when that speed sails the seabed
+   (looked at in the real app).
+4. **"0.00 m too short":** no warning, in the notes or the panel, below 1 cm; up to 10 cm three decimals.
+5. **Fifth wheel:** true. The preset's place was kept: 1.9 m ahead of the rear axle at a 5 m wheelbase (preset 0.6 m),
+   behind it at 3 m. Now the rig's own coupling, else as far ahead of the rear axles as the preset's.
+
+Outside the named files: `paths_sea.py` (the warning is made there), `props.py` (the tooltip).
+
+**Open:** the tick also does nothing when another cable decides the seabed's way; not greyed (not in the finding).
+
+**GitHub:** one `[full run]`, 51671453234, green at the first try.
+
 ---
 
 ## Reports (each part adds its own section)
