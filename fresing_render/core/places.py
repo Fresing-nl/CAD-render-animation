@@ -40,6 +40,7 @@ PLACES = {
     # 4 Motion
     "FRESING_PT_joints": ("FRESING_PT_motion", "Joints"),       # task 0290: a fold of its own, first
     "FRESING_PT_cylinders": ("FRESING_PT_motion", "Cylinders"),
+    "FRESING_PT_platforms": ("FRESING_PT_motion", "Platforms on cylinders"),       # task 0857e
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
     "FRESING_PT_loops": ("FRESING_PT_motion", "Closed rings"),       # task 0857f
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
@@ -99,6 +100,7 @@ OTHER = {
     "FRESING_PT_tour": "Learning hub stops",
     "FRESING_PT_lesson": "Lesson",
     "FRESING_PT_review": "Review",
+    "FRESING_PT_add_list": "Add to the animation",                # task 0856b
     "FRESING_PT_workspace": "Workspace",
     "FRESING_PT_favourites": "Favourites",
     "FRESING_PT_next": "What's next",

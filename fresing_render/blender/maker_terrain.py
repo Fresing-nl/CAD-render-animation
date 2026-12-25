@@ -1076,6 +1076,8 @@ def set_photo(scene, i: int, entry) -> bool:
     if no:
         raise ValueError(no)
     MP.remember(scene, entry)
+    from . import ground_photo
+    ground_photo.refresh(scene, entry.key)
     t.set_slot(int(i), look=entry.key, name=GP.swatch_name(entry.name) or None)
     _slots_changed(scene, t)
     return True
@@ -1095,7 +1097,7 @@ def app_look(scene, i: int) -> bool:
 
 def look_info(scene, i: int) -> dict:
     """What the page's Look row says for slot ``i`` (task 0632): ``name`` (the look's), ``photo`` (a picker material),
-    ``problem`` (its copy is gone), ``note`` (its size line), ``offer`` (a kind its name suggests, Q1)."""
+    ``problem`` (its copy is gone, or what of it was left out), ``note`` (its size line), ``offer`` (a kind its name suggests, Q1)."""
     from ..core import ground_photo as GP
     t = current(scene)
     s = (t.slots if t is not None else T.default_slots())[int(i)]
@@ -1106,9 +1108,9 @@ def look_info(scene, i: int) -> dict:
     pm = scene.fresing.project_materials.get(s.look)
     title = (pm.title if pm is not None and pm.title else s.name) or "a photo"
     out.update(name=title, photo=True, problem=ground_photo.problem(scene, s.look))
-    if not out["problem"]:
-        mat = ground_photo.material_of(scene, s.look)
-        has = mat is not None and dict(mat.get("fr_texture", {}) or {}).get("size_m")
+    mat = ground_photo.material_of(scene, s.look)
+    if mat is not None:
+        has = dict(mat.get("fr_texture", {}) or {}).get("size_m")
         out["note"] = GP.size_note(ground_photo.size_of(mat) if has else None)
     out["offer"] = GP.offer_kind(title, s.kind)
     return out
