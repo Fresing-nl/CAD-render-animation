@@ -224,6 +224,7 @@ else: show(k.why); k.ahead                                              # metres
 - **Dollies**: `Trailer(…, fifth=…, dolly=True)`, a jeep dolly ("semi") or one on a stiff bar ("centre"), before a semi-trailer; not counted as a
   trailer: `[jeep, low_loader]`, `[semi, dolly, semi]`.
 - **`angles`** has one column per unit: at every hitch; for a bogie its angle to the load. A trailer with a bogie or a bar is two units.
+  Everywhere the same sign: the heading of what is pulled less that of what pulls it, + = turned to the left (`back_in(angle=)` too).
 - **While driving:** `f.step(x, y, heading, speed, hand=[angle or (angle, crab) or None])`; `f.stands`, `f.at_end`. Keep `f.angles` at the end
   of every stretch in reverse and hand them to `behind` as `lands=[(seconds, angles)]`.
 - **Why `lands`:** pushed, a trailer runs away from any difference (e^(way / L): 400-fold over 50 m for a semi, a millionfold for a car
@@ -253,5 +254,8 @@ result's excerpt of the page only (the page itself could not be opened from the 
 | Excavator | B: 20 – 22 t, 2.38 m between the tracks, 2.98 m wide ([12](https://devel.monark-cat.com/320-2/)) | length, 5.4 km/h, turning speed |
 | Semi-trailer | B: 96/53/EC: with its tractor inside a ring of 12.50 / 5.30 m ([13](https://legislation.gov.uk/eudr/1996/53/annex/I/data.pdf)) – a test drives it: 5.34 m inside | lengths (13.6 m, 7.70 m to the axles) |
 | Other trailers; every largest angle at a hitch | – | all |
+| Semi-trailer, last axle follows | B: such axles turn 8 – 27° and are rigid in reverse ([14](https://bpw.de/en/products/axle-running-gears/steering-axles)); one maker ±15°, locked above 15 km/h or in reverse ([15](https://joskin.com/en/equipment/quadra/steering-axles)); often locked above 40 km/h ([16](https://www.kfz-tech.de/Engl/NachlaufachseL.htm)) | 40 km/h, which axle, how fast it swings back |
+| Semi-trailer, axles led | B: three axles led by the king pin, 43° ([17](https://www.directindustry.com/prod/broshuis-bv/product-201391-2296070.html)) | share 0.5 of the king pin's angle at the last axle, lengths |
+| Turning bogie, heavy modules, every line steers, dollies | B: lines that steer up to 45° ([18](https://www.faymonville.com/md/technology/axles-and-steering/knuckle-steering-with-hydraulic-suspension/)) | all else |
 
 Speeding up, braking and the pull in a bend are calm on purpose (study 0598), far below what the vehicles can.
