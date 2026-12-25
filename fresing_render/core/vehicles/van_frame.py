@@ -122,7 +122,7 @@ class Thing(TF.Thing):
     """Something in or on a van. ``where``: wall | floor | cab | roof | rear | front | outside (the truck's ``room``, ``grow``, ``likes``,
     ``slots``, ``area``, ``high``, ``most``, ``fills`` mean the same)."""
     where: str = "wall"
-    mount: str = "middle"               # on the roof: front | middle | rear = what ``area`` counts from
+    mount: str = "middle"               # on the roof: front | middle | rear = what ``area`` counts from; on the floor: rear = at the rear doors; cab: driver | second
     deep: Callable = lambda v: .35      # on a wall: how far it stands into the van
     wide: Callable = lambda v: 1.2      # on the floor: its width
     over: bool = True                   # on a wall: may stand over the wheel box

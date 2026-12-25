@@ -101,9 +101,15 @@ def seats(xs, ys, floor, high, near=True, style="van", close=False) -> list:
     return [p.moved(t=(x, y, floor + .012)) for x in xs for y in ys for p in one(style, near, close, WIDE, d)]
 
 
-def folding(close=False, open_=False, side=-1) -> list:
-    """A folding seat at the entrance, on the wall at its own y = 0, reaching towards the middle (``side`` -1: the right wall)."""
-    s, g = -side, 2 if close else 1
-    out = [rbox("SEAT FOLDING", "seat", (.40, .05, .44), (0, s * .03, .72), .02, g), rbox("SEAT FOLDING", "black", (.42, .02, .56), (0, s * .008, .66), .006, 1)]
-    out.append(rbox("SEAT FOLDING", "cloth", (.36, .37 if open_ else .045, .045 if open_ else .37), (0, s * (.21 if open_ else .078), .46 if open_ else .62), .018, g))
-    return out
+def folding(close=False, down=False, low=0.0) -> list:
+    """A tip-up seat for the entrance: it looks ahead as the others, on one post in the floor; its cushion stands up when nobody sits on it."""
+    g, W, d = 2 if close else 1, WIDE - .03, low
+    out = [rbox("SEAT", "black", (.035, W, .56), (-.245, 0, .74), .012, g if close else 0), rbox("SEAT", "seat", (.045, W - .06, .48), (-.215, 0, .75), .018, g)]
+    pad = rbox("SEAT", "seat", (.38, W - .02, .055), (.0, 0, .42), .02, g)
+    if not down:
+        c, s = math.cos(1.32), math.sin(1.32)                     # up against its back
+        pad = pad.moved(t=(.20, 0, -.42)).moved([[c, 0, -s], [0, 1, 0], [s, 0, c]], (-.17, 0, .43))
+    out += [leant(p, a=.10) if k < 2 else p for k, p in enumerate((*out, pad))][-3:]
+    del out[:2]
+    out = [p.moved(t=(0, 0, -d)) for p in out]
+    return out + [rbox("SEAT LEG", "alu_paint", (.05, .05, .42 - d), (-.20, 0, (.42 - d) / 2), .008, 1 if close else 0), rbox("SEAT LEG", "alu_paint", (.18, .18, .012), (-.20, 0, .006), .004, 0)]

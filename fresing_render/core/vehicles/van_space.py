@@ -17,6 +17,7 @@ from .truck_space import Put, already, m2
 BESIDE = .03                            # metres between two things inside
 WALL = .02                              # … and to the wall behind the seats, and the doors
 HITCH = .40                             # the tow ball above the road (ISO 1103: 350 - 420 mm with a load)
+PERSON = .075                           # tonnes: one in a seat
 LIGHT = .010                            # tonnes: what weighs less does not count on the roof (beacons)
 
 
@@ -250,7 +251,8 @@ class Layout(TS.Layout):
             t = F.module("thing", i)
             g = next((f for f in t.fields if f.id == t.grow), None)
             if g is not None and own.get(g.id) is None:                # as many as there is room for
-                for q in range(int(round((min(t.likes or g.hi, g.hi) - g.lo) / g.step)), -1, -1):
+                most = t.likes(values(t, own, facts)) if callable(t.likes) else t.likes
+                for q in range(int(round((min(most or g.hi, g.hi) - g.lo) / g.step)), -1, -1):
                     more = {**own, g.id: round(g.lo + q * g.step, 4)}
                     if x - t.room(values(t, more, facts)) - least(k + 1) >= b - 1e-6 or q == 0:
                         own = more
@@ -265,7 +267,9 @@ class Layout(TS.Layout):
                 self.too_high(t, v, high, "floor", k, chosen)
                 continue
             hit, best, at = None, 0.0, x
-            while at - room >= b - 1e-6:                               # the first place that is wide enough, from the seats back
+            if t.mount == "rear":                                      # it stands at the rear doors
+                at = round(b + room, 4)
+            while at - room >= b - 1e-6 and (t.mount != "rear" or at <= x + 1e-6):                               # the first place that is wide enough, from the seats back
                 y0, y1 = strip(at, at - room, t.high(v), t.above)
                 best = max(best, y1 - y0)
                 if y1 - y0 >= wide - 1e-6:
@@ -280,7 +284,10 @@ class Layout(TS.Layout):
                         self.clash(f"{does(t.label, 'is', 'are')} {full(wide)} wide; on the floor {spare(best)} are free across", "floor", "right", "left", "drive", "length", "roof", "form", entry=("floor", k))
                 continue
             self.puts.append(Put(t, "floor", k, dict(own), (round(hit[0], 4), round(hit[1], 4), self.floor), 1, room))
-            x = hit[0] - room - BESIDE
+            if t.mount == "rear":
+                b = round(b + room + BESIDE, 4)
+            else:
+                x = hit[0] - room - BESIDE
 
     # ------------------------------------------------------------------ on the roof
     def roof_things(self) -> None:
@@ -391,6 +398,7 @@ class Layout(TS.Layout):
         if not self.chassis:
             self.tags |= {"side_right"} if side in ("right", "both") else set()
             self.tags |= {"side_left"} if side == "both" else set()
+            self.tags |= {"no_side"} if side == "none" else set()
             self.tags |= {"windows"} if self.form in ("crew", "half", "glazed") else set()
             self.tags |= {"wall"} if self.one("wall") != "none" else set()
             self.tags |= {"tailgate"} if rear == "gate" else {"two_doors"}
@@ -436,6 +444,9 @@ class Layout(TS.Layout):
                 self.clash(f"Empty it weighs {own:.2f} t already and may weigh {self.most:g} t", *way)
         elif load > room + .01:
             self.clash(f"With {load:g} t in it the van weighs {full(own + load, "t")}; it may weigh {self.most:g} t", *way)
+        n = self.seats
+        if n * PERSON > room + 1e-6 and load is not None and any(p.thing.people(values(p.thing, p.own, self.facts(length=p.length))) > 3 for p in self.puts):
+            self.clash(f"{n} people weigh {full(n * PERSON, "t")}, and empty it weighs {own:.2f} t; it may weigh {self.most:g} t", *way)
         self.load = self.said["load"] = round(load, 2)
 
     def height(self) -> None:

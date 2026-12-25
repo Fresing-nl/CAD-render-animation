@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -14,7 +15,7 @@ from fresing_render.core import lamps as L, vehicles as V             # noqa: E4
 from fresing_render.core.vehicles import assembly, bake, far, kit, modular, spec as S, van_frame as F  # noqa: E402
 
 TYPES = tuple(t.id for t in F.modules("van"))
-LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside")
+LISTS = ("left", "right", "floor", "in_front", "on_roof", "at_rear", "at_front", "outside")
 
 
 def van(i="large", **kw):
@@ -237,12 +238,28 @@ def where(role, i):
     if role == "shape":
         return van("large", form="chassis", drive="twin") if i == "rails" else van("large", power="battery" if i == "battery" else "engine")
     base = van("large", form="chassis") if any(g == "-van" for g, _w in m.needs) else van("large", form="glazed", length="l4", wall="none") if m.where == "floor" else van("large")
-    list_ = {"wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside"}[m.where]
+    if any(g == "roof_low" for g, _w in m.needs):
+        base = van("medium")
+    if any(g == "open_rear" for g, _w in m.needs):                    # (none of the first six can open its doors: one that says it can)
+        base = V.new("van", design="van_with_doors", doors="rear")
+    if m.mount == "second":
+        base = van("large", form="crew")
+    if any(g == "-roof_low" for g, _w in m.needs) and m.where != "floor":
+        base = van("large", roof="high")
+    list_ = {"cab": "in_front", "wall": "left", "floor": "floor", "roof": "on_roof", "rear": "at_rear", "front": "at_front", "outside": "outside"}[m.where]
     return V.change(base, **{list_: ["rack", i] if m.on == "rack" else [i]})
 
 
+@pytest.fixture(scope="module")
+def with_doors():
+    """A van type whose doors stand open: 0887b – d draw theirs so."""
+    F.add(replace(F.module("van", "large"), id="with_doors", opens=("slide", "rear", "work"), often=0))
+    yield
+    F.drop("van", "with_doors")
+
+
 @pytest.mark.parametrize("role,i", CASES, ids=lambda x: x)
-def test_a_module_keeps_its_limits_and_its_room(role, i):
+def test_a_module_keeps_its_limits_and_its_room(role, i, with_doors):
     sp = where(role, i)
     assert V.problems(sp) == []
     ps = [p for p in lay(sp).pieces() if p.module.id == i and p.module.role == role]
@@ -309,7 +326,8 @@ def test_glazed_all_round_has_two_windows_on_each_side(i):
         p = lay(sp).pieces()[0]
         for level in ("near", "light"):
             got = [q for q in modular.model_of(p, level, False, F.BUDGET).parts if q.name == "SIDE GLASS"]
-            assert len(got) == 4 and sorted(np.sign(q.V[:, 1].mean()) for q in got) == [-1, -1, 1, 1]
+            left = sum(q.V[:, 1].mean() > 0 for q in got)
+            assert len(got) == 2 * left and 2 <= left <= 4, (i, level, len(got))         # (a long van has more panes, none too long)
             for q in got:                                             # upright, on the side, clear of the rear
                 assert np.ptp(q.V[:, 1]) < .20 and q.V[:, 0].min() > lay(sp).rear + .15, (i, level)
 

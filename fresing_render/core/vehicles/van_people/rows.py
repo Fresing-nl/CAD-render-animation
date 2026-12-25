@@ -19,7 +19,7 @@ from ._seat import BACK, CUSHION, FRONT, HIGH, STYLES, WIDE, folding, lower, one
 
 DEEP = .78                                                       # one row
 PITCH = .75                                                      # from row to row at least
-FEET = .15                                                       # knees ahead of the first row's cushion
+FEET = .10                                                       # knees ahead of the first row's cushion
 AISLE = .30
 ENTRANCE = .78                                                   # what stays free behind the side door's front end
 TOP = 1.92                                                       # as high as rails and lamps go: under a high roof they hang from the ceiling
@@ -99,7 +99,7 @@ def plan(v) -> list:
             shut = door and y < -.2 and x + FRONT > b and x + BACK < a
             if shut and wide_one(v):
                 if not any(k == "fold" for _x, _y, k in out):
-                    out.append((x, -w, "fold"))
+                    out.append((x, y, "fold"))
             elif not shut:
                 out.append((x, y, "seat" if last or abs(y) < w - WIDE else "wall"))
     return out
@@ -119,9 +119,9 @@ def minibus(v):
     for k, (x, y, kind) in enumerate(got):
         if kind == "fold":
             sits = who in ("full", "children")
-            b.add(*(p.moved(t=(x, y, 0)) for p in folding(v.close, sits)))
-            if sits:                                              # (it looks across the aisle)
-                b.add(*(p.moved([[0, -1, 0], [1, 0, 0], [0, 0, 1]], (x, y + .16, CUSHION + .02)) for p in sitting(k, lv, who == "children")))
+            b.add(*(p.moved(t=(x, y, 0)) for p in folding(v.close, sits, low)))
+            if sits:
+                b.add(*(p.moved(t=(x + HIP, y, CUSHION - .012 - low)) for p in sitting(k, lv, who == "children")))
             continue
         s = 1 if y > 0 else -1
         narrow = tight and x == end
@@ -177,7 +177,7 @@ MODULES = (
     Thing("seats", "Row of seats", row, weight=2, where="floor", above=True, room=lambda v: DEEP, wide=lambda v: WIDE * number(v), high=head, asks=("inside_high",), most=5,
           mass=lambda v: .025 * number(v), fields=(Number("seats", "Seats", 1, 3, 1, ""), STYLE, WHO), people=number, needs=NEEDS, kind="seating"),
     Thing("minibus", "Minibus seats", minibus, version=1, weight=1, where="floor", above=True, room=long, wide=width, high=lambda v: max(head(v), min(TOP, v.inside_high) - .01),
-          asks=("inside_high", "van_width", "side_door", "sill"), most=1, grow="rows", likes=7, mass=lambda v: .022 * seated(v), people=seated, needs=NEEDS, kind="seating",
+          asks=("inside_high", "van_width", "side_door", "sill"), most=1, grow="rows", likes=lambda v: 7 if wide_one(v) else 2, mass=lambda v: .022 * seated(v), people=seated, needs=NEEDS, kind="seating",
           fields=(Number("rows", "Rows", 1, 7, 1, ""), Number("pitch", "From row to row", PITCH, .95, .05), STYLE, WHO)),
     Thing("driver", "Driver", driver, weight=3, where="cab", mount="driver", slots=("driver",), asks=("wheel_ahead", "wheel_above", "wheel_lean", "wheel_radius"), fields=(LOOK,), mass=0.0),
     Thing("beside", "Someone beside the driver", beside, weight=1, where="cab", mount="driver", slots=("beside",), asks=("beside",), fields=(Number("count", "How many", 1, 2, 1, ""), LOOK), mass=.075),

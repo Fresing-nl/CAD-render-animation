@@ -22,7 +22,7 @@ STANDS = (1.75, 1.65, 1.85, 1.75)
 
 def _pose(k: int) -> dict:
     """How passenger k sits: arms and head differ a little."""
-    a = [(18, 60, 6, 0), (24, 48, 9, 14), (30, 72, 4, -10), (20, 55, 12, 6), (34, 78, 8, -18)][k % 5]
+    a = [(16, 38, 6, 0), (22, 30, 9, 14), (26, 34, 4, -10), (12, 40, 12, 6), (24, 26, 8, -18)][k % 5]
     return {"pelvis": (-9, 0, 0), "spine": (-3, 0, 0), "chest": (1, 0, 0), "neck": (6, 0, 0), "head": (4, 0, a[3]),
             "l_thigh": (80, 5 + k % 3 * 2, 0), "r_thigh": (80, 5, 0), "l_shin": 78, "r_shin": 74 + k % 2 * 8, "l_foot": 4, "r_foot": 2,
             "l_arm": (a[0], a[2], 0), "r_arm": (a[0] + 4, a[2], 0), "l_forearm": a[1], "r_forearm": a[1] - 6, "l_twist": 60, "r_twist": 60, "l_fingers": .3, "r_fingers": .3}
@@ -110,3 +110,13 @@ def driving(k: int, level: str, wheel=(.44, .42, .19, .5)) -> tuple:
         f, o, b = _reach(sk["chest"], side, hand)
         pose[side + "_arm"], pose[side + "_forearm"] = (f, o, 0), b
     return _parts(pose, k, level, high, .9 if level == "close" else .5)
+
+
+@lru_cache(8)
+def lying(k: int, level: str) -> tuple:
+    """Someone on their back: feet at x = 0, the head towards -x, on z = 0."""
+    q = _parts({"l_arm": (4, 8, 0), "r_arm": (4, 8, 0), "l_forearm": 14, "r_forearm": 14, "l_thigh": (0, 4, 0), "r_thigh": (0, 4, 0)}, k, level, STANDS[k % 4], SMALL[level] * 1.3)
+    low = min(p.V[:, 2].min() for p in q)
+    q = [p.moved(t=(0, 0, -low)).moved([[0, 0, -1], [0, 1, 0], [1, 0, 0]]) for p in q]              # (up becomes back, ahead becomes up)
+    low = min(p.V[:, 2].min() for p in q)
+    return tuple(p.moved(t=(0, 0, -low)) for p in q)
