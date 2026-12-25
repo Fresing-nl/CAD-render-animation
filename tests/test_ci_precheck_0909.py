@@ -94,6 +94,27 @@ def test_nothing_is_asked_twice_but_after_a_wait():
     assert len(asked) == 8 and api.left() > left + 25                          # the wait is not the questions' time
 
 
+def test_an_answer_from_before_the_wait_is_not_taken_for_a_new_one():
+    """Found by the independent test, now and then: a page nobody waited for any more answered after ``again``."""
+    go, told = threading.Event(), []
+
+    def ask(path, limit):
+        told.append(path)
+        if len(told) == 1:
+            go.wait(5)
+            return "before"
+        return "after"
+    api = P.Asker(45, ask)
+    late = threading.Thread(target=api, args=("runs/1",))
+    late.start()
+    while not told:
+        time.sleep(0.001)
+    api.again(30)
+    go.set()
+    late.join()
+    assert api("runs/1") == "after" and api.part(45)("runs/1") == "after"
+
+
 def _quiet_checks(monkeypatch, tmp_path, merge):
     for name in ("check_pin", "check_counts", "check_groups", "check_functions", "check_compat", "check_tasks",
                  "check_release_kinds", "list_releases", "full_run_warnings"):

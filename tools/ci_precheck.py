@@ -135,13 +135,17 @@ AFTER_LIMIT = 20                  # s: the questions behind the warnings
 AT_ONCE = 12                      # questions to GitHub at the same time
 
 
+class NoAnswer(RuntimeError):
+    """GitHub did not answer in time (or there was no time left to ask): not the same as an answer that says no."""
+
+
 def gh_api(path: str, limit: float | None = None):
     limit = CALL_LIMIT if limit is None else limit
     try:
         r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=limit)
     except subprocess.TimeoutExpired:
-        raise RuntimeError(f"gh api {path}: no answer in {limit:.0f} s") from None
+        raise NoAnswer(f"gh api {path}: no answer in {limit:.0f} s") from None
     if r.returncode != 0:
         raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
     return json.loads(r.stdout)
@@ -157,7 +161,7 @@ class Asker:
         self.until = time.monotonic() + seconds
         self.ask = ask or (lambda path, limit: gh_api(path, limit))
         self.calls: list = _of.calls if _of else []             # (seconds, path, answered)
-        self.kept: dict = _of.kept if _of else {}
+        self.round: list = _of.round if _of else [{}]          # [the answers kept], one for all parts
         self.gate = _of.gate if _of else threading.BoundedSemaphore(AT_ONCE)
 
     def part(self, seconds: float) -> "Asker":
@@ -167,25 +171,31 @@ class Asker:
         return self.until - time.monotonic()
 
     def again(self, waited: float = 0.0) -> None:
-        """Ask anew from here on (a run waited for); the wait itself is not taken off the budget."""
-        self.kept.clear()
+        """Ask anew from here on (a run waited for); the wait itself is not taken off the budget. A new dict, not an
+        emptied one: a question still under way puts its answer, from before the wait, with the old ones."""
+        self.round[0] = {}
         self.until += waited
 
     def __call__(self, path: str):
         key = path.replace("&filter=latest", "")                # GitHub's default: the same answer
-        if key in self.kept:
-            return self.kept[key]
-        with self.gate:
+        kept = self.round[0]
+        if key in kept:
+            return kept[key]
+        if not self.gate.acquire(timeout=max(0.0, self.left())):
+            raise NoAnswer(f"gh api {path}: not asked, the time for it is used up")
+        try:
             left = self.left()
             if left <= 0:
-                raise RuntimeError(f"gh api {path}: not asked, the time for it is used up")
+                raise NoAnswer(f"gh api {path}: not asked, the time for it is used up")
             t0, ok = time.monotonic(), False
             try:
                 got = self.ask(path, min(CALL_LIMIT, left))
                 ok = True
             finally:
                 self.calls.append((time.monotonic() - t0, path, ok))
-        self.kept[key] = got
+        finally:
+            self.gate.release()
+        kept[key] = got
         return got
 
 
@@ -242,10 +252,13 @@ def run_jobs(api, run_id, latest: bool = False, repo: str | None = None) -> list
                 return api(f"repos/{repo or REPO}/actions/runs/{run_id}/jobs?{q}")
             except RuntimeError:
                 pause = 3 * (tries + 1)
-                if tries == 2 or _left(api) <= pause:
+                if tries == 2 or _left(api) <= pause or over.is_set():
                     raise
                 time.sleep(pause)
+                if over.is_set():                               # the list ended meanwhile: nobody waits for this page
+                    raise
 
+    over = threading.Event()
     out, page, early, pool = [], 1, {}, None
     try:
         while True:
@@ -262,6 +275,7 @@ def run_jobs(api, run_id, latest: bool = False, repo: str | None = None) -> list
                     early = {p: pool.submit(ask, p) for p in range(2, last + 1)}
             page += 1
     finally:
+        over.set()
         if pool:
             pool.shutdown(wait=False, cancel_futures=True)
 
@@ -1272,6 +1286,8 @@ def check_pin(rels: list[dict] | None, root: str = ROOT, api=None) -> list[str]:
     if rel is None:                              # older than the newest 100 releases: ask for it by its tag
         try:
             rel = (api or gh_api)(f"repos/{REPO}/releases/tags/{pin['tag']}")
+        except NoAnswer:                         # task 0909: GitHub is slow – as when the releases cannot be listed
+            return []
         except RuntimeError:
             rel = None
     if not isinstance(rel, dict) or rel.get("tag_name") != pin["tag"]:
@@ -1312,7 +1328,11 @@ class SideBySide:
             self.pool = futures.ProcessPoolExecutor(min(len(parts), os.cpu_count() or 1),
                                                     mp_context=multiprocessing.get_context("fork"))
             sys.stdout.flush()
-            self.jobs = {n: self.pool.submit(_timed_part, n, a) for n, a in parts.items()}
+            try:
+                for n, a in parts.items():
+                    self.jobs[n] = self.pool.submit(_timed_part, n, a)
+            except (OSError, RuntimeError):                     # no process could be started: here, one after the other
+                pass
 
     def result(self, name: str):
         if name in self.jobs:
@@ -1359,13 +1379,16 @@ def main(argv=None) -> int:
         with clock.part("releases"):
             try:
                 rels = list_releases(gh)
+            except (RuntimeError, ValueError) as exc:
+                notes.append(f"could not list the releases ({exc}); version compared with main only")
+            if rels is not None:
                 released = released_versions(rels=rels)
                 problems += check_release_kinds(rels)
-                problems += check_pin(rels, api=gh)
-            except (RuntimeError, ValueError) as exc:
-                released = set()
-                notes.append(f"could not list the releases ({exc}); version compared with main only")
-                problems += check_pin(None)
+            try:
+                problems += check_pin(rels, api=gh.part(CALL_LIMIT))
+            except ValueError as exc:
+                problems.append(f"{ASSETS_PIN}: GitHub's answer about the pinned pack could not be read ({exc}) – run the "
+                                "precheck again")
         p, n = check_versions(version, manifest_version(read(MANIFEST)),
                               changelog_versions(read("CHANGELOG.md")), on_main=on_main, main_v=main_v,
                               base_v=base_v, released=released)
