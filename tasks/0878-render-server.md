@@ -74,8 +74,8 @@ switched on in the app yet (part b); without a server set up nothing runs, nothi
   change (272 and 271 s for the first tiny picture). Fixed in `pccheck/heavy.py`, one line and a test: 142 s on the 4-core web
   machine. The owner's Heavy numbers for the lines after it drop once.
 - Runs: 2 lane runs (the first red: one of my tests expected frame 1 to come back first, and GitHub's own checkout of one job
-  hung), 2 `[full run]`s (the first red by the fault above; its failed piece was re-run twice before I looked for the cause –
-  I should have looked after the first).
+  hung), 3 `[full run]`s (the first red by the fault above; its failed piece was re-run twice before I looked for the cause –
+  I should have looked after the first; the second red because I had not written the PC check's recorded copy again).
 
 **What only two real machines can show (for the owner, once the server stands – part c)**
 1. A project from the Windows PC rendered on the Linux server: here both sides ran the same system. Colours and noise can differ a

@@ -6187,7 +6187,7 @@
    "not_shown": "The 3D view's own drawing on your screen (the check runs without a window), the import of a STEP file that is not in the cache yet",
    "limit": 0.0,
    "fn": "heavy_import_into_project",
-   "code": "0143eb45eb28f909"
+   "code": "f88c3b4763f07916"
   },
   {
    "id": "heavy.work",
