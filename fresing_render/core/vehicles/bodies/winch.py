@@ -128,5 +128,5 @@ def make(v):
 
 
 FLOORS = {"winch": lambda v: [floor(DECK, .10, v.length - .10, 2.38, rails_strong(.1, v.length, 2.5), 2.5)]}
-MODULE = Body("winch", "Mobile winch", make, weight=1, length=(4.7, 6.4, .05, 5.0), high=lambda v: DECK + 1.59, width=lambda v: 2.49, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "drums"), least=lambda v: 1.0,
+MODULE = Body("winch", "Mobile winch", make, weight=0, length=(4.7, 6.4, .05, 5.0), high=lambda v: DECK + 1.59, width=lambda v: 2.49, usual={"rear": ("lamps",), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "drums"), least=lambda v: 1.0,
               fields=(Number("pull", "Pulls", 50, 100, 10, "kN"), Field("canopy", "Cover over it", (Option("no", "No", 6), Option("yes", "Yes", 4))), Field("pose", "Anchor plate", (Option("road", "Up", 9), Option("work", "In the ground", 0)))), mass=lambda v: 2.6 + .25 * v.bed, asks=("bed", "frame_z"))

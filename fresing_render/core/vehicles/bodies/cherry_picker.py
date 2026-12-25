@@ -142,6 +142,6 @@ def basket(b, d, y, z, n, low=False):
     _ = (n, n0)
 
 
-MODULE = Body("cherry_picker", "Cherry picker", make, weight=2, length=(4.4, 6.6, .05, 5.4), high=lambda v: DECK + 1.40, width=lambda v: 2.48, usual={"rear": ("lamps", "underrun"), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "lifts_people"), least=lambda v: 2.0,
+MODULE = Body("cherry_picker", "Cherry picker", make, weight=0, length=(4.4, 6.6, .05, 5.4), high=lambda v: DECK + 1.40, width=lambda v: 2.48, usual={"rear": ("lamps", "underrun"), "left": ("side_locker",), "right": ("side_locker",)}, gives=("open", "lifts_people"), least=lambda v: 2.0,
               fields=(Field("pose", "Stands", (Option("road", "On the road", 9), Option("work", "Up, on its feet", 0))),),
               mass=lambda v: 3.0 + .55 * v.bed, asks=("bed", "frame_z"))

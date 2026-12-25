@@ -153,7 +153,7 @@ def floors(v):
 
 
 FLOORS = {"workshop": floors}
-MODULE = Body("workshop", "Workshop and service", make, weight=3, length=(3.4, 7.0, .05, 4.8), high=lambda v: FLOOR + (v.height or 2.15) + (.35 if v.roof == "rack" else .18), width=lambda v: 2.52, usual=REAR, gives=("closed", "service"), least=lambda v: 2.0,
+MODULE = Body("workshop", "Workshop and service", make, weight=0, length=(3.4, 7.0, .05, 4.8), high=lambda v: FLOOR + (v.height or 2.15) + (.35 if v.roof == "rack" else .18), width=lambda v: 2.52, usual=REAR, gives=("closed", "service"), least=lambda v: 2.0,
               fields=(Field("style", "Made as", (Option("lockers", "Lockers on both sides", 6), Option("room", "Workshop to stand in", 4), Option("shutters", "Lockers with shutters", 3))), Number("height", "Height inside", 1.9, 2.4, .05),
                       Field("roof", "On the roof", (Option("rack", "Rack with a ladder", 6), Option("bare", "Nothing", 4))), Field("doors", "Doors", (Option("shut", "Shut", 9), Option("open", "Open", 0)))),
               mass=lambda v: 1.0 + .45 * v.bed, asks=("bed",))

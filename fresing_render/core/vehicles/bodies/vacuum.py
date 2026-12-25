@@ -129,6 +129,6 @@ def high(v):
     return SUB + .22 + 2 * R + .52                                       # as on the road: that is what the law measures
 
 
-MODULE = Body("vacuum", "Vacuum and sewer truck", make, weight=2, length=(5.6, 7.6, .05, 6.4), high=high, width=lambda v: 2.50, usual=BARE, gives=("closed", "tank"), least=lambda v: 5.0,
+MODULE = Body("vacuum", "Vacuum and sewer truck", make, weight=0, length=(5.6, 7.6, .05, 6.4), high=high, width=lambda v: 2.50, usual=BARE, gives=("closed", "tank"), least=lambda v: 5.0,
               fields=(Field("style", "Made for", (Option("sewer", "Sewers, with a high-pressure reel", 6), Option("suction", "Suction only", 4))), Field("doors", "Lockers", (Option("shut", "Shut", 9), Option("open", "Open", 0))),
                       Field("pose", "Tank", (Option("road", "Down", 9), Option("work", "Tipped, rear door open", 0)))), mass=lambda v: 2.4 + .55 * v.bed, asks=("bed",))

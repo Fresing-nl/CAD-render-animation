@@ -94,6 +94,6 @@ def make(v):
     return b.done(1)
 
 
-MODULE = Body("sweeper", "Road sweeper", make, weight=2, length=(4.2, 6.0, .05, 5.2), high=lambda v: 2.10 + .23, width=lambda v: 2.45, usual={"rear": ("lamps", "underrun"), "left": ("sweep_gear",), "right": ("sweep_gear",)}, gives=("closed", "sweeps"), least=lambda v: 4.0,
+MODULE = Body("sweeper", "Road sweeper", make, weight=0, length=(4.2, 6.0, .05, 5.2), high=lambda v: 2.10 + .23, width=lambda v: 2.45, usual={"rear": ("lamps", "underrun"), "left": ("sweep_gear",), "right": ("sweep_gear",)}, gives=("closed", "sweeps"), least=lambda v: 4.0,
               fields=(Field("style", "Hopper", (Option("sloping", "Sloping rear", 6), Option("upright", "Upright rear", 4))), Field("pose", "Stands", (Option("road", "On the road", 9), Option("sweeping", "Sweeping", 0), Option("tipped", "Hopper tipped", 0))), Field("doors", "Doors", (Option("shut", "Shut", 9), Option("open", "Open", 0)))),
               mass=lambda v: 2.6 + .5 * v.bed, asks=("bed",))

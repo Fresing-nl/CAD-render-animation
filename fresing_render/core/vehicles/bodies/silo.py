@@ -120,7 +120,7 @@ def high(v):
 
 
 _ = oval
-MODULE = Body("silo", "Silo for powder", make, weight=2, length=(5.4, 8.8, .05, 7.2), high=high, gives=("closed", "tank", "silo"), usual={"rear": ("lamps", "underrun"), "left": ("blower",)},
+MODULE = Body("silo", "Silo for powder", make, weight=0, length=(5.4, 8.8, .05, 7.2), high=high, gives=("closed", "tank", "silo"), usual={"rear": ("lamps", "underrun"), "left": ("blower",)},
               fields=(Field("style", "Shape", (Option("cones", "Lying, cones under it", 5), Option("tipping", "Tipping, one cone", 4))),
                       Field("rail", "Rail on top", (Option("down", "Folded down", 9), Option("up", "Up", 0))), Field("pose", "Stands", (Option("road", "On the road", 9), Option("tipped", "Tipped up", 0)))),
               mass=lambda v: 1.1 + .33 * v.bed, asks=("bed",), least=lambda v: 8.0)

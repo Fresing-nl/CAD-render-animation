@@ -172,7 +172,7 @@ def high(v):
 
 FLOORS = {"road_works": floors}
 MODULES = (
-    Body("road_works", "Road works, with an arrow board", make, weight=2, length=(3.6, 6.6, .05, 5.2), high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("open", "works"), least=lambda v: 3.0,
+    Body("road_works", "Road works, with an arrow board", make, weight=0, length=(3.6, 6.6, .05, 5.2), high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun"), "left": ("side_guard",), "right": ("side_guard",)}, gives=("open", "works"), least=lambda v: 3.0,
          fields=(Field("style", "Behind the cab", (Option("lockers", "Cabinet", 6), Option("board", "Headboard", 4))), Field("carries", "Load", (Option("cones", "Cones and signs", 7), Option("empty", "Empty", 3))),
                  Field("board", "Arrow board", (Option("folded", "Folded down", 8), Option("left", "Up, pointing left", 0), Option("right", "Up, pointing right", 0), Option("none", "None", 2))), Field("doors", "Cabinet", (Option("shut", "Shut", 9), Option("open", "Open", 0)))),
          mass=lambda v: 1.0 + .26 * v.bed, asks=("bed",)),

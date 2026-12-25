@@ -146,7 +146,7 @@ def high(v):
 
 
 FLOORS = {"cable_drums": floors}
-MODULE = Body("cable_drums", "Cable-drum carrier", make, weight=2, length=(3.2, 8.0, .05, 6.0), high=high, width=lambda v: 2.50, usual=BARE, gives=("open", "drums"), least=lambda v: 4.0,
+MODULE = Body("cable_drums", "Cable-drum carrier", make, weight=0, length=(3.2, 8.0, .05, 6.0), high=high, width=lambda v: 2.50, usual=BARE, gives=("open", "drums"), least=lambda v: 4.0,
               fields=(Number("drum", "Drums, flange", 2.0, 2.8, .2), Field("carries", "Load", (Option("full", "As many drums as fit", 6), Option("one", "One drum", 3), Option("empty", "Empty", 2))),
                       Field("holds", "Drums held by", (Option("arms", "Lifting arms", 5), Option("rollers", "Driven rollers", 3))),
                       Field("flange", "Drums made of", (Option("wood", "Wood", 7), Option("steel", "Steel", 3))),
