@@ -1,0 +1,539 @@
+[
+ {
+  "id": "flat",
+  "title": "Flat bed with sides",
+  "text": "Aluminium, painted or wooden sides that fold down on their hinges; 2.0 – 4.8 m long. With the crew cab the bed is 0.8 m shorter.",
+  "pics": [
+   [
+    "flat_a",
+    "Empty"
+   ],
+   [
+    "flat_b",
+    "Crew cab, wooden sides, pallets"
+   ],
+   [
+    "flat_c",
+    "All sides down"
+   ],
+   [
+    "flat_d",
+    "Long, tall stakes, pipes"
+   ],
+   [
+    "flat_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "flat_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://volkswagen-vans.co.uk/en/new-vehicles/crafter-dropside.html",
+    "Crafter with drop sides"
+   ]
+  ]
+ },
+ {
+  "id": "tipper",
+  "title": "Tipper, to the rear or three ways",
+  "text": "Steel or aluminium sides, 0.30 – 0.60 m; on wish a cage for green waste. The bed turns on its real pins, the ram slides out.",
+  "pics": [
+   [
+    "tipper_a",
+    "With sand"
+   ],
+   [
+    "tipper_b",
+    "Tipped to the rear"
+   ],
+   [
+    "tipper_c",
+    "Tipped to the left"
+   ],
+   [
+    "tipper_d",
+    "With a cage for green waste"
+   ],
+   [
+    "tipper_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "tipper_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.volkswagen-vans.co.uk/en/buy-a-van/conversions/find-a-converter/ingimex.html",
+    "A maker of tippers on the Crafter"
+   ]
+  ]
+ },
+ {
+  "id": "box",
+  "title": "Box",
+  "text": "Rear doors or a roller door, a side door left or right, on wish a nose over the cab; 1.80 – 2.50 m high. The tail lift stands behind the doors or folds away under the body.",
+  "pics": [
+   [
+    "box_a",
+    "Rear doors and a side door"
+   ],
+   [
+    "box_b",
+    "Doors open, pallets"
+   ],
+   [
+    "box_c",
+    "Tail lift down on the road"
+   ],
+   [
+    "box_d",
+    "Nose over the cab, lift folded under it"
+   ],
+   [
+    "box_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "box_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.volkswagen-vans.co.uk/en/buy-a-van/conversions/find-a-converter/ingimex.html",
+    "A maker of boxes with a nose"
+   ],
+   [
+    "https://www.dautel.de/fileadmin/user_upload/DL500K-VW-Crafter-Ausgabe-8-2022.pdf",
+    "Tail lift on a Crafter (PDF)"
+   ]
+  ]
+ },
+ {
+  "id": "reefer",
+  "title": "Refrigerated box",
+  "text": "Thick walls, closing bars, the cooling unit on the front wall over the cab.",
+  "pics": [
+   [
+    "reefer_a",
+    "Cooling unit"
+   ],
+   [
+    "reefer_b",
+    "Side door, from the rear"
+   ],
+   [
+    "reefer_c",
+    "Doors open"
+   ],
+   [
+    "reefer_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "reefer_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": []
+ },
+ {
+  "id": "low",
+  "title": "Low box right behind the cab",
+  "text": "On the low frame of a front-driven van: the floor 0.20 m lower, wheel houses inside, a sliding side door, a ramp instead of a lift.",
+  "pics": [
+   [
+    "low_a",
+    "Sliding side door"
+   ],
+   [
+    "low_b",
+    "Open, ramp down"
+   ],
+   [
+    "low_c",
+    "Nose over the cab"
+   ],
+   [
+    "low_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "low_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": []
+ },
+ {
+  "id": "parcel",
+  "title": "Walk-in parcel van",
+  "text": "The box goes over the cab; sliding door beside the cab, shelves on both sides, a roller door and a step at the rear.",
+  "pics": [
+   [
+    "parcel_a",
+    "Closed"
+   ],
+   [
+    "parcel_b",
+    "Open, with parcels"
+   ],
+   [
+    "parcel_c",
+    "From the front"
+   ],
+   [
+    "parcel_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "parcel_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://en.wikipedia.org/wiki/B-ON_Max",
+    "A walk-in parcel van"
+   ]
+  ]
+ },
+ {
+  "id": "curtain",
+  "title": "Curtain side",
+  "text": "Eight pallets long; the curtain slides forward in a bundle; a sleeping box on the cab's roof if you want one.",
+  "pics": [
+   [
+    "curtain_a",
+    "With a sleeping box"
+   ],
+   [
+    "curtain_b",
+    "Left curtain open, pallets"
+   ],
+   [
+    "curtain_c",
+    "From the front"
+   ],
+   [
+    "curtain_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "curtain_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.truckscout24.de/transporter/gebraucht/pritsche-plane/vw",
+    "Used ones for sale"
+   ]
+  ]
+ },
+ {
+  "id": "glass",
+  "title": "Glass carrier",
+  "text": "Leaning frames at one or both sides, a ledge with rubber, poles that hold the panes; glass or stone slabs.",
+  "pics": [
+   [
+    "glass_a",
+    "With glass"
+   ],
+   [
+    "glass_b",
+    "Empty"
+   ],
+   [
+    "glass_c",
+    "One frame, stone slabs"
+   ],
+   [
+    "glass_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "glass_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.frontale.de/en/exhibitors-products/h/hegla-fahrzeugbau/glass-transport-superstructures-with-glass-racking",
+    "A maker of glass carriers"
+   ]
+  ]
+ },
+ {
+  "id": "service",
+  "title": "Service body with shutters",
+  "text": "Lockers with roller shutters along both sides; the middle roofed over with two doors, or an open gangway with a flap; 1.10 – 2.10 m high.",
+  "pics": [
+   [
+    "service_a",
+    "Closed"
+   ],
+   [
+    "service_b",
+    "Everything open"
+   ],
+   [
+    "service_c",
+    "Low, with an open gangway"
+   ],
+   [
+    "service_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "service_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.knapheide.com/truck-bodies/",
+    "A maker of service bodies"
+   ]
+  ]
+ },
+ {
+  "id": "cherry",
+  "title": "Cherry picker",
+  "text": "Turntable, two booms, a third that slides out, a basket that stays level, four legs. In its highest position one works at about 9.5 m.",
+  "pics": [
+   [
+    "cherry_a",
+    "Folded for the road"
+   ],
+   [
+    "cherry_b",
+    "On its legs, basket up"
+   ],
+   [
+    "cherry_c",
+    "From the front"
+   ],
+   [
+    "cherry_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "cherry_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.palfinger.com/gb/en/our-products/aerial-platforms/aerial-work-platforms/models/p-130-a.html",
+    "A 13 m platform on a van"
+   ],
+   [
+    "https://cpl-ltd.com/portfolio-items/van-mount/",
+    "A 12 m one"
+   ]
+  ]
+ },
+ {
+  "id": "recovery",
+  "title": "Recovery bed",
+  "text": "The bed slides 1.75 m to the rear and tips until its end lies on the road; winch, holes for straps, a guard behind the cab.",
+  "pics": [
+   [
+    "recovery_a",
+    "For the road"
+   ],
+   [
+    "recovery_b",
+    "Down on the road"
+   ],
+   [
+    "recovery_c",
+    "Painted steel floor"
+   ],
+   [
+    "recovery_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "recovery_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.theaa.com/used-vans/cardetailsforprint/183936906",
+    "A Crafter that tilts and slides"
+   ]
+  ]
+ },
+ {
+  "id": "beaver",
+  "title": "Beaver tail for a mini digger",
+  "text": "The last metre slopes down; two ramps stand up on the road and turn down on it; a winch in front.",
+  "pics": [
+   [
+    "beaver_a",
+    "Ramps up"
+   ],
+   [
+    "beaver_b",
+    "Ramps down"
+   ],
+   [
+    "beaver_c",
+    "Painted steel floor"
+   ],
+   [
+    "beaver_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "beaver_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.theconstructionindex.co.uk/the-digger-blog/view/the-sterling-miniload",
+    "A 3.5 t plant carrier"
+   ]
+  ]
+ },
+ {
+  "id": "road_works",
+  "title": "Road works with arrow board",
+  "text": "Drop sides with cones; the board of 1.80 × 2.30 m lies over the load and stands up behind it. Its lamps shine; the arrow points left or right.",
+  "pics": [
+   [
+    "road_works_a",
+    "Board down, cones"
+   ],
+   [
+    "road_works_b",
+    "Board up, pass on the left"
+   ],
+   [
+    "road_works_c",
+    "Board up, pass on the right"
+   ],
+   [
+    "road_works_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "road_works_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://optraffic.com/products/eu-vehicle-mounted-arrow-boards/",
+    "Arrow boards on vehicles"
+   ]
+  ]
+ },
+ {
+  "id": "refuse",
+  "title": "Refuse tipper with bin lift",
+  "text": "A tub of 1.20 – 1.70 m with a lid; the lift takes a bin up and turns it over into the tub; full, the tub tips to the rear.",
+  "pics": [
+   [
+    "refuse_a",
+    "For the road"
+   ],
+   [
+    "refuse_b",
+    "A bin on the lift"
+   ],
+   [
+    "refuse_c",
+    "Emptying the bin"
+   ],
+   [
+    "refuse_d",
+    "Tipped"
+   ],
+   [
+    "refuse_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "refuse_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": []
+ },
+ {
+  "id": "gritter",
+  "title": "Gritter and snow plough",
+  "text": "A hopper with salt or grit under a grid or a tarpaulin, a chute with a spinning disc; the plough is a part of its own at the front, raised or down on the road.",
+  "pics": [
+   [
+    "gritter_a",
+    "With salt"
+   ],
+   [
+    "gritter_b",
+    "Plough raised"
+   ],
+   [
+    "gritter_c",
+    "Plough down, tarpaulin"
+   ],
+   [
+    "gritter_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "gritter_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.directindustry.com/prod/hilltip-oy-snowplows-spreaders/product-90433-2450478.html",
+    "A spreader for a flat bed"
+   ]
+  ]
+ },
+ {
+  "id": "food",
+  "title": "Market and food van",
+  "text": "A flap that opens upwards, a counter that folds out, a worktop and shelves inside; at the right, the left or both sides.",
+  "pics": [
+   [
+    "food_a",
+    "Closed"
+   ],
+   [
+    "food_b",
+    "Open"
+   ],
+   [
+    "food_c",
+    "Market van, both sides"
+   ],
+   [
+    "food_grey_close",
+    "Grey, Close-up"
+   ],
+   [
+    "food_grey_near",
+    "Grey, Normal"
+   ]
+  ],
+  "links": [
+   [
+    "https://www.truckscout24.de/tssp/verkaufswagen+%2F+food+truck",
+    "Used ones for sale"
+   ]
+  ]
+ }
+]
