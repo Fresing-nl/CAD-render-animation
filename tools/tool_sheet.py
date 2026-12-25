@@ -50,8 +50,8 @@ SHOTS = [
     ("compactor", "Plate compactor", "", [s("digger", DIG, tool="compactor", **LAID)]),
     ("shears", "Shears", "They turn right round.", [s("digger", DIG, tool="shears", to_open=0.0, to_raise=25.0, to_stick=-55.0), s("digger", DIG, tool="shears", to_open=55.0, to_turn=90.0, to_raise=25.0, to_stick=-55.0)]),
     ("magnet", "Magnet", "", [s("digger", DIG, tool="magnet", **HANG)]),
-    ("grab_sort", "Sorting grab", "", [s("digger", DIG, tool="grab_sort", to_open=0.0, **LAID), s("digger", DIG, tool="grab_sort", to_open=55.0, to_turn=60.0, **LAID)]),
-    ("grab_timber", "Timber grab", "", [s("digger", DIG, tool="grab_timber", to_open=0.0, **LAID), s("digger", DIG, tool="grab_timber", to_open=55.0, to_turn=90.0, **LAID)]),
+    ("grab_sort", "Sorting grab", "", [s("digger", DIG, tool="grab_sort", to_open=0.0, **LAID), s("digger", DIG, tool="grab_sort", to_open=50.0, to_turn=60.0, **LAID)]),
+    ("grab_timber", "Timber grab", "", [s("digger", DIG, tool="grab_timber", to_open=0.0, **LAID), s("digger", DIG, tool="grab_timber", to_open=50.0, to_turn=90.0, **LAID)]),
     ("grab_clam", "Clamshell grab", "", [s("digger", DIG, tool="grab_clam", to_open=0.0, **HANG), s("digger", DIG, tool="grab_clam", to_open=50.0, **HANG)]),
     ("grab_peel", "Scrap grab with five leaves", "", [s("digger", DIG, tool="grab_peel", to_open=0.0, **HANG), s("digger", DIG, tool="grab_peel", to_open=50.0, **HANG)]),
     ("container_frame", "Container frame, 20 to 45 ft", "It slides out to the box's length.", [s("forklift", dict(size="16"), tool="container_frame", to_lift=2.0), s("forklift", dict(size="16"), tool="container_frame", tool_load="c20"), s("forklift", dict(size="16"), tool="container_frame", tool_load="c40")]),
@@ -103,7 +103,7 @@ def pictures(todo, folder, width, samples, grey=True):
     r, c = scene.render, scene.cycles
     r.engine, c.samples, c.use_denoising = "CYCLES", samples, True
     r.resolution_x, r.resolution_y, r.resolution_percentage = width, round(width * .72), 100
-    r.image_settings.file_format, r.image_settings.quality = "JPEG", 86
+    r.image_settings.file_format, r.image_settings.quality = "JPEG", 82
     for tool, n, shot in todo:
         t = time.time()
         sp = text_of(shot)
@@ -131,7 +131,7 @@ def page() -> str:
     import vehicle_sheet as VS
     out = []
     for k, (tool, title, about, shots) in enumerate(SHOTS, 1):
-        figs = "".join(f'<figure><a href="img/{tool}_{n + 1}_{p}.jpg"><img loading="lazy" src="img/{tool}_{n + 1}_{p}.jpg" width="960" height="691" alt="{html.escape(title)}, {p}"></a></figure>' for n in range(len(shots)) for p in ("grey", "colour"))
+        figs = "".join(f'<figure><a href="img/{tool}_{n + 1}_{p}.jpg"><img loading="lazy" src="img/{tool}_{n + 1}_{p}.jpg" width="720" height="518" alt="{html.escape(title)}, {p}"></a></figure>' for n in range(len(shots)) for p in ("grey", "colour"))
         out.append(f'<section class="d" id="{tool}"><label class="h"><input type="checkbox" data-id="{tool}" value="{k}"><h2>{k}. {html.escape(title)}</h2></label><p>{html.escape(about)}</p><div class="two">{figs}</div>'
                    f'<label>Anything to change? <input type="text" data-n="{k}" placeholder="Leave empty when it is good"></label></section>')
     style = VS.STYLE + ".two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:12px;margin-bottom:14px}"
@@ -147,8 +147,8 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True)
     p.add_argument("--only", default="", help="tools, by commas")
     p.add_argument("--part", default="1/1", help="which share of the pictures: 2/4")
-    p.add_argument("--width", type=int, default=960)
-    p.add_argument("--samples", type=int, default=16)
+    p.add_argument("--width", type=int, default=720)
+    p.add_argument("--samples", type=int, default=12)
     p.add_argument("--colour-only", action="store_true")
     p.add_argument("--page-only", action="store_true")
     a = p.parse_args(argv)

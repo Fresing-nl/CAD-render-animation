@@ -254,7 +254,7 @@ def d_tilthead(v):
     """The fixed half of a ditch bucket: the ears, a beam with the tilt pin (along z of the tool), the cylinders' eyes."""
     b, (s, W, x) = Bench(v), v.sizes
     ears(b, s, .13 * s, "body")
-    b.add(rbox("TILT BEAM", "body", (.13 * s, W * .56, .10 * s), (.20 * s, 0, .30 * s), .012, 2), rbox("TILT BEAM", "body", (.12 * s, .20 * s, .56 * s), (.20 * s, 0, .17 * s), .010, 1))
+    b.add(rbox("TILT BEAM", "body", (.13 * s, W * .19, .10 * s), (.20 * s, 0, .30 * s), .012, 2), rbox("TILT BEAM", "body", (.12 * s, .20 * s, .56 * s), (.20 * s, 0, .17 * s), .010, 1))
     b.add(tube("TILT PIN", "castiron", [(x, 0, -.10 * s), (x, 0, .46 * s)], .040 * s, v.pick(18, 10, 5)), *(rbox("TILT BOSS", "body", (.16 * s, .13 * s, .06 * s), (x - .05 * s, 0, z), .012, 2) for z in (-.06 * s, .42 * s)))
     b.add(*(rbox("RAM FOOT", "body", (.12 * s, .07 * s, .022 * s), (.305 * s, q * W * .10, z), .004, 1) for q in BOTH for z in (.225 * s, .375 * s)))
     return b.done()
@@ -265,11 +265,11 @@ def d_ditch(v):
     b, (W, s, wear, x0) = Bench(v), v.sizes
     t = .014 * s
     a = np.radians(np.linspace(95, 0, v.pick(16, 8, 4)))
-    P = [(.10 * s, -.05 * s), (.08 * s, .30 * s), *[(.36 * s + .34 * s * math.cos(q), .06 * s + .36 * s * math.sin(q)) for q in a], (.71 * s, -.40 * s)]
+    P = [(.15 * s, -.05 * s), (.145 * s, .30 * s), *[(.36 * s + .34 * s * math.cos(q), .06 * s + .36 * s * math.sin(q)) for q in a], (.71 * s, -.40 * s)]
     shell(b, "BUCKET", "body", P, W, t, 1)
     x, z = P[-1]
     b.add(plate("BUCKET EDGE", bright(v, wear), [(x - .01 * s, z + .15 * s), (x + .022 * s, z + .15 * s), (x + .022 * s, z - .02 * s), (x, z - .05 * s)], SIDE, -W / 2 - .01 * s, W / 2 + .01 * s, 0))
-    b.add(*(rbox("TILT LUG", "body", (.14 * s, .13 * s, .07 * s), (.03 * s, 0, zz), .010, 2) for zz in (.02 * s, .33 * s)), rbox("BUCKET BEAM", "body", (.06 * s, W * .9, .08 * s), (.075 * s, 0, .30 * s), .008, 1), rbox("BUCKET BEAM", "body", (.06 * s, W, .05 * s), (.11 * s, 0, -.03 * s), .008, 1))
+    b.add(*(rbox("TILT LUG", "body", (.20 * s, .13 * s, .07 * s), (.06 * s, 0, zz), .010, 2) for zz in (.02 * s, .33 * s)), *(rbox("BUCKET BEAM", "body", (.09 * s, W * .22, .08 * s), (.115 * s, q * W * .39, .30 * s), .008, 1) for q in BOTH), rbox("BUCKET BEAM", "body", (.06 * s, W, .05 * s), (.15 * s, 0, -.03 * s), .008, 1))
     b.add(*(rbox("RAM EAR", "body", (.10 * s, .06 * s, .022 * s), (.015 * s, q * W * .36, zz), .003, 1) for q in BOTH for zz in (.225 * s, .375 * s)))
     if v.near:
         Q = np.array(P[2:-1])
@@ -342,5 +342,5 @@ MODULES = (
     Tool("bucket", "Loading bucket", None, weight=3, version=2, asks=BIG, heads=("coupler",), box=bucket_box, rig=r_bucket, takes=(1.0, 30.0), mass=bucket_mass, least=lambda v: .45 * v.lifts, moves=(Move("jaw", "Bucket opened", 0.0, 75.0),),
          fields=(Number("wide", "Width of the bucket", 1.0, 4.2, .05), KIND, Field("teeth", "Teeth", (Option("no", "No", 2), Option("yes", "Yes", 1))), WEAR, FILL)),
     Tool("digging", "Digging bucket", None, weight=5, version=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .2, 2.0, .05), WEAR, FILL)),
-    Tool("ditch", "Ditch bucket, tilting", None, weight=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, rig=r_ditch, digs=True, moves=(Move("tilt_side", "Bucket tilted to the side", -40.0, 40.0),), fields=(Number("wide", "Width of the bucket", .6, 2.8, .05), WEAR)),
+    Tool("ditch", "Ditch bucket, tilting", None, weight=2, asks=("n", "lifts"), heads=("pins",), box=dig_box, rig=r_ditch, digs=True, moves=(Move("tilt_side", "Bucket tilted to the side", -40.0, 40.0),), fields=(Number("wide", "Width of the bucket", 1.0, 2.8, .05), WEAR)),
     Tool("sorting", "Sorting bucket", None, weight=1, asks=("n", "lifts"), heads=("pins",), box=dig_box, rig=r_dig, digs=True, fields=(Number("wide", "Width of the bucket", .3, 2.0, .05), WEAR)))

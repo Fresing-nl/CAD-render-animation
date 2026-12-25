@@ -65,7 +65,7 @@ def hook(b: Bench, s: float, y: float, mat="black") -> None:
     """One hook over the upper bar and its claw under the lower one."""
     back, t = .028 + .045 * s, .022 * s                               # (as ``back_of``: behind that is what holds it)
     z = .46 * s
-    o = [(.002, z - .10 * s), (.002, z + .095), (-back, z + .095), (-back, z + .045), (-back + .012, z + .045), (-back + .012, z + .058), (-t, z + .058), (-t, z - .10 * s)]
+    o = [(.002, z - .10 * s), (.002, z + .110), (-back, z + .110), (-back, z + .062), (-back + .012, z + .062), (-back + .012, z + .074), (-t, z + .074), (-t, z - .10 * s)]
     b.add(plate("TOOL HOOK", mat, o, SIDE, y - .028 * s, y + .028 * s, .003 if b.v.near else 0), rbox("TOOL CLAW", mat, (t + .004, .05 * s, .05 * s), (-t / 2 + .002, y, .030 * s), .004, 1))
 
 

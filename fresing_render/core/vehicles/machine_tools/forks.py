@@ -43,7 +43,7 @@ def d_fork(v):
     b.add(fork(L, w, t, h, (0, 0, 0), "body"))
     if v.near:                                                        # the hooks it hangs by, the pin that keeps it in its notch
         s = h / .46
-        b.add(rbox("FORK HOOK", "castiron", (.026, w * .9, .06 * s), (-t - .013, 0, h - .02), .004, 1), rbox("FORK HOOK", "castiron", (.026, w * .9, .05 * s), (-t - .013, 0, .055 * s), .004, 1))
+        b.add(rbox("FORK HOOK", "castiron", (.026, w * .9, .06 * s), (-t - .013, 0, h - .02), .004, 1), rbox("FORK HOOK", "castiron", (.016, w * .9, .05 * s), (-t - .008, 0, .055 * s), .004, 1))
         b.add(rbox("FORK PIN", "chrome", (.03, .05 * s, .012), (-t * .6, 0, h + .006), .003, 1))
     if v.close:                                                       # the size stamped on its side, worn bright on top
         b.add(rbox("FORK STAMP", "steel", (.07, .001, .03), (-t / 2, w / 2 + .0005, h * .55), 0, 0))

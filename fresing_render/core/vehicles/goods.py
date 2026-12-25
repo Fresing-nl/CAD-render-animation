@@ -296,7 +296,7 @@ def logs(b):
 
 
 def bars_(b):
-    W, H = bundle(b, "STEEL BAR", "castiron", .025, 0, 6.0, (9, 8, 7, 6) if b.v.near else (4, 3))
+    W, H = bundle(b, "STEEL BAR", "castiron", .025, 0, 6.0, (9, 8, 7, 6))
     if b.v.near:
         for y in (-2.2, -.8, .8, 2.2):
             b.add(tube("WIRE TIE", "steel", [(.0, y, -.003), (W, y, -.003), (W * .86, y, H + .004), (W * .14, y, H + .004), (0, y, -.003)], .004, 4))

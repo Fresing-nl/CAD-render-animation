@@ -384,7 +384,7 @@ class Layout:
         def slope(pose):
             m = self.rig.solve(pose)
             return math.degrees(math.asin(max(-1.0, min(1.0, float((m.at(node, np.add(at, (1.0, 0, 0))) - m.at(node, at))[2]))))), float(m.at(node, at)[2])
-        pose, xs = dict(self.pose), np.linspace(up.lo, up.hi, 41) if down and up else [None]
+        pose, xs = dict(self.pose), np.linspace(up.lo + .05 * (up.hi - up.lo), up.hi, 41) if down and up else [None]
         best = None
         for x in xs:
             p = {**pose, **({up.id: float(x)} if x is not None else {})}

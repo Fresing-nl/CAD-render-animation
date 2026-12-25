@@ -5,7 +5,7 @@ others come out. Each section is smaller than the one it slides in, and enough o
 """
 from __future__ import annotations
 
-from ._kit import SIDE, Arm, Bench, Field, Model, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, box_tube, hose, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
+from ._kit import tool_scale, SIDE, Arm, Bench, Field, Model, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, box_tube, hose, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
 
 LOW, HIGH = -4.0, 75.0
 UNDER = .30                             # the forks' underside below the head's pin
@@ -96,7 +96,7 @@ def rig(v, base) -> Rig:
     pin = (x + end + PIN, y, z - q["drop"])
     nodes.append(Node("head", "Head", last, pin, "y", lambda p, at: p["tip"] - p["raise"]))
     fx, fz = .30, -UNDER                                                # from the pin to the forks' face and underside, level
-    puts.append(Put("fork_head", {"wide": round(ww, 4), "high": .52, "long": fx}, "head", pin, "arm"))
+    puts.append(Put("fork_head", {"wide": round(ww, 4), "high": round(.46 * tool_scale(v) + .10, 3), "long": fx}, "head", pin, "arm"))
     rams = [Ram("raise", "Lifting cylinder", (base, (x + .33 * q["first"], y, z - h / 2 - .52 * s)), ("boom", (x + .55 * q["first"], y, z - h / 2 - .06 * s)), .075 * s),
             Ram("tip", "Tipping cylinder", (last, (x + end - .02, y, z - (h - (n - 1) * d) * .12 - .16 * q["drop"])), ("head", (pin[0] + .10, y, pin[2] + .17)), .045 * s)]
     puts += [Put("ram_ears", {"r": round(.075 * s, 4), "high": round(.06 * s, 4), "wide": round(w, 4)}, "boom", (x + .55 * q["first"], y, z - h / 2 - .06 * s), "arm")]
@@ -143,8 +143,8 @@ def head(v):
     for s in (1, -1):
         o = rounded([(-.09, -.10), (.10, -.16), (x - .075, z + .05), (x - .075, z + v.high), (.02, .24), (-.09, .10)], .035, v.pick(5, 3, 1))
         b.add(plate("FORK HEAD", "chassis", o, SIDE, s * w - .018, s * w + .018, .004 if v.near else 0))
-    b.add(tube("COUPLER BAR", "castiron", [(x - .06, -w - .10, z + v.high - .06), (x - .06, w + .10, z + v.high - .06)], .035, v.pick(20, 12, 6)),
-          rbox("COUPLER FOOT", "chassis", (.05, 2 * w + .16, .09), (x - .055, 0, z + .09), .008, 1), pinned(v, "TIP PIN", (.10, 0, .17), w + .03, .026))
+    b.add(tube("COUPLER BAR", "castiron", [(x - .072, -w - .10, z + v.high - .06), (x - .072, w + .10, z + v.high - .06)], .025, v.pick(20, 12, 6)),
+          rbox("COUPLER FOOT", "chassis", (.05, 2 * w + .16, .09), (x - .084, 0, z + .09), .008, 1), pinned(v, "TIP PIN", (.10, 0, .17), w + .03, .026))
     return b.done()
 
 

@@ -2,7 +2,7 @@
 the two pins; what hangs – auger, magnet, clamshell, orange peel – hangs straight down from a ball of joints."""
 from __future__ import annotations
 
-from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Put, Ram, Rig, SIDE, TOP, Tool, WEAR, bar, carries, dig_scale, ears, goods, level, load_mass, load_put, math, np, nut, pieces, pinned, plate, plus,  # noqa: F401
+from ._kit import (BOTH, Bench, Field, FRONT, Move, Node, Number, Option, Put, Ram, Rig, SIDE, TOP, Tool, WEAR, bar, carries, dig_scale, ears, goods, hose, level, load_mass, load_put, math, np, nut, pieces, pinned, plate, plus,  # noqa: F401
                    put, rbox, revolve, ring, rounded, tube)
 
 MID = .165                              # the middle of the head plate over the end pin, metres at scale 1 (``_kit.ears``)
@@ -51,6 +51,37 @@ def d_link(v):
     b.add(tube("HANG BOSS", "castiron", [(0, -.105 * s, 0), (0, .105 * s, 0)], .075 * s, v.pick(22, 12, 6)))
     b.add(*(plate("HANG LINK", "castiron", rounded([(-.07 * s, 0), (-.06 * s, -drop - .05 * s), (.06 * s, -drop - .05 * s), (.07 * s, 0)], .04 * s, v.pick(5, 3, 1)), SIDE, *sorted((q * .07 * s, q * .10 * s)), 0) for q in BOTH), tube("HANG PIN", "steel", [(-.13 * s, 0, -drop), (.13 * s, 0, -drop)], .035 * s, v.pick(16, 10, 5)), rbox("HANG CROSS", "castiron", (.11 * s, .13 * s, .12 * s), (0, 0, -drop), .015, 2))
     return b.done()
+
+
+def feed(v, base, at) -> list:
+    """The two hoses from the stick to a tool that needs oil, outside the link; their feet stand on the head plate (``d_plugs``)."""
+    s = dig_scale(v)
+    y = .33 * s
+    return [hose(f"tool_hose_{k + 1}", "Hose to the tool", "stick", ("stick", plus(at, -.62 * s, q * y, .10 * s)), (1, 0, 0), (base, plus(at, (HEAD + .02) * s, q * y, mid(s))), (0, 0, 1), .016 * max(s, .6), 1.04) for k, q in enumerate(BOTH)]
+
+
+def d_plugs(v):
+    """Where those hoses end: a pipe along the head plate's edge with a union each side; 0 = the head plate's middle."""
+    b, (s,) = Bench(v), v.sizes
+    r = .016 * max(s, .6)
+    b.add(tube("OIL PIPE", "steel", [(0, -.33 * s, 0), (0, .33 * s, 0)], r * .9, v.pick(12, 8, 4)), *(rbox("HOSE UNION", "castiron", (3.2 * r, 3.2 * r, 3.4 * r), (0, q * .33 * s, -1.3 * r), .004, 1) for q in BOTH))
+    return b.done()
+
+
+def d_clips(v):
+    """What holds them at the stick, 0 = its middle there."""
+    b, (s,) = Bench(v), v.sizes
+    r = .016 * max(s, .6)
+    b.add(*(rbox("HOSE BRACKET", "black", (.05 * s, .20 * s, .02 * s), (-.035 * s, q * .25 * s, 0), .003, 1) for q in BOTH), *(rbox("HOSE CLIP", "castiron", (.07 * s, 3.4 * r, 3.4 * r), (-.030 * s, q * .33 * s, 0), .004, 1) for q in BOTH))
+    return b.done()
+
+
+def fed(rig):
+    """A rig with those hoses."""
+    def made(v, base, at):
+        R, s = rig(v, base, at), dig_scale(v)
+        return Rig(R.moves, list(R.nodes.values()), [*R.puts, put("digger_tools", "plugs", (s,), base, plus(at, (HEAD + .02) * s, 0, mid(s))), put("digger_tools", "clips", (s,), "stick", plus(at, -.62 * s, 0, .10 * s))], R.rams, [*R.lines, *feed(v, base, at)])
+    return made
 
 
 # --------------------------------------------------------------------------------------------- hammer
@@ -179,6 +210,7 @@ def d_shelljaw(v):
         b.add(plate("GRAB SHELL", "body", np.concatenate([Q, offset(Q, t)[::-1]]), SIDE, -W / 2, W / 2, 0))
     o = [P[0], *P[1:], (P[-1][0] - .10 * s, -y + .004), (.62 * s, -.02 * s), (.34 * s, .08 * s), (.10 * s, .02 * s), (.05 * s, -.06 * s), (-.05 * s, -.04 * s)]
     b.add(*(plate("GRAB JAW", "body", o, SIDE, *sorted((q * (W / 2 - .025 * s), q * W / 2)), 0) for q in BOTH), *(plate("GRAB ARM", "body", rounded([(-.07 * s, -.05 * s), (.05 * s, -.07 * s), (.40 * s, .10 * s), (.36 * s, .25 * s), (-.02 * s, .16 * s)], .05 * s, v.pick(5, 3, 1)), SIDE, *sorted((q * .24 * s, q * .28 * s)), 0) for q in BOTH))
+    b.add(tube("GRAB RAM PIN", "castiron", [(.26 * s, -.27 * s, .06 * s), (.26 * s, .27 * s, .06 * s)], .022 * s, v.pick(12, 8, 4)))
     b.add(plate("GRAB EDGE", bright(wear), [(P[-1][0] - .035 * s, -y + .22 * s), (P[-1][0] + .008 * s, -y + .22 * s), (P[-1][0] + .008 * s, -y + .003), (P[-1][0] - .012 * s, -y + .003)], SIDE, -W / 2 - .006 * s, W / 2 + .006 * s, 0))
     b.boxes.append(((.8 * s, W, .2 * s), (.42 * s, 0, .12 * s)))
     return b.done()
@@ -199,6 +231,8 @@ def d_timberjaw(v):
     for q in (BOTH if W > .2 * s else (0,)):
         b.add(plate("GRAB ARM", "body", o, SIDE, q * W / 2 - .045 * s, q * W / 2 + .045 * s, .006 * s if v.near else 0))
     b.add(tube("GRAB BAR", "body", [(P[len(P) // 2][0], -W / 2, P[len(P) // 2][1]), (P[len(P) // 2][0], W / 2, P[len(P) // 2][1])], .035 * s, v.pick(12, 8, 4)), tube("GRAB BOSS", "body", [(0, -W / 2 - .05 * s, 0), (0, W / 2 + .05 * s, 0)], .075 * s, v.pick(18, 10, 5)))
+    b.add(tube("GRAB RAM PIN", "castiron", [(.26 * s, -.125 * s, .06 * s), (.26 * s, .125 * s, .06 * s)], .022 * s, v.pick(12, 8, 4)),
+          *(plate("GRAB EAR", "body", rounded([(-.04 * s, .0), (.02 * s, -.05 * s), (.30 * s, .01 * s), (.31 * s, .10 * s), (.20 * s, .29 * s), (.10 * s, .16 * s)], .03 * s, v.pick(4, 2, 1)), SIDE, *sorted((q * .105 * s, q * .127 * s)), 0) for q in BOTH))
     b.boxes.append(((.9 * s, W, .15 * s), (.46 * s, 0, .3 * s)))
     return b.done()
 
@@ -220,8 +254,8 @@ def jaws(kind):
             N.append(Node(f"jaw_{name}", f"Grab's {name} jaw", "tool_ring", P, "y", lambda p, _a, q=q: q * p["open"]))
             p = put("digger_tools", kind, (s, y, W, v.wear), f"jaw_{name}", P)
             Q.append(p if q > 0 else Put(p.shape, p.v, p.on, p.at, p.kind, (1, 1), UPSIDE))
-        rams = [Ram(f"grab_{name}", f"Grab's cylinder, {name}", ("jaw_upper", plus(C, .36 * s, q * .13 * s, y + .10 * s)), ("jaw_lower", plus(C, .36 * s, q * .13 * s, -y - .10 * s)), .035 * s) for q, name in ((1, "left"), (-1, "right"))]
-        return Rig([Move("turn", "Tool turned", -180.0, 180.0), Move("open", "Tool opened", 0.0, 60.0, "°", 1.0, 25.0)], N, Q, rams)
+        rams = [Ram(f"grab_{name}", f"Grab's cylinder, {name}", ("jaw_upper", plus(C, .46 * s, q * .07 * s, y + .06 * s)), ("jaw_lower", plus(C, .46 * s, q * .07 * s, -y - .06 * s)), .032 * s) for q, name in ((1, "left"), (-1, "right"))]
+        return Rig([Move("turn", "Tool turned", -180.0, 180.0), Move("open", "Tool opened", 0.0, 50.0, "°", 1.0, 25.0)], N, Q, rams)
     return rig
 
 
@@ -447,14 +481,14 @@ def T(i, label, rig, box, weight=1.0, moves=(), fields=(), needs=()):
 
 
 MODULES = (
-    pieces("digger_tools", "Digger's tools", {"plain": d_plain, "turnhead": d_turnhead, "hanghead": d_hanghead, "link": d_link, "hammer": d_hammer, "compactor": d_compactor, "shearbody": d_shearbody, "shearjaw": d_shearjaw, "grabbody": d_grabbody, "shelljaw": d_shelljaw,
+    pieces("digger_tools", "Digger's tools", {"plain": d_plain, "plugs": d_plugs, "clips": d_clips, "turnhead": d_turnhead, "hanghead": d_hanghead, "link": d_link, "hammer": d_hammer, "compactor": d_compactor, "shearbody": d_shearbody, "shearjaw": d_shearjaw, "grabbody": d_grabbody, "shelljaw": d_shelljaw,
                                               "timberjaw": d_timberjaw, "rotator": d_rotator, "auger": d_flight, "auger_drive": d_auger, "magnet": d_magnet, "clambody": d_clambody, "clamshell": d_clamshell, "peel": d_peel}),
-    T("hammer", "Hammer", r_hammer, reach(2.22, .24), 2, fields=(WEAR,)),
-    T("auger", "Auger", r_auger, lambda v: ((-.3 * dig_scale(v), -.3 * dig_scale(v), -.3 * dig_scale(v)), (.3 * dig_scale(v), .3 * dig_scale(v), .3 * dig_scale(v))), 1, (TURN,), (Number("wide", "Width of the hole", .15, 1.2, .05),)),
-    T("compactor", "Plate compactor", r_compactor, reach(.56, .5), 1, fields=(Number("wide", "Its width", .3, 1.2, .05),)),
-    T("shears", "Shears", r_shears, reach(1.95, .35), 1, (TURN, OPEN), (WEAR,)),
+    T("hammer", "Hammer", fed(r_hammer), reach(2.22, .24), 2, fields=(WEAR,)),
+    T("auger", "Auger", fed(r_auger), lambda v: ((-.3 * dig_scale(v), -.3 * dig_scale(v), -.3 * dig_scale(v)), (.3 * dig_scale(v), .3 * dig_scale(v), .3 * dig_scale(v))), 1, (TURN,), (Number("wide", "Width of the hole", .15, 1.2, .05),)),
+    T("compactor", "Plate compactor", fed(r_compactor), reach(.56, .5), 1, fields=(Number("wide", "Its width", .3, 1.2, .05),)),
+    T("shears", "Shears", fed(r_shears), reach(1.95, .35), 1, (TURN, OPEN), (WEAR,)),
     T("magnet", "Magnet", r_magnet, lambda v: ((-.3 * dig_scale(v), -.5 * dig_scale(v), -.3 * dig_scale(v)), (.3 * dig_scale(v), .5 * dig_scale(v), .3 * dig_scale(v))), .7, (TURN,)),
-    T("grab_sort", "Sorting grab", jaws("shelljaw"), reach(1.40, .5), 1.5, (TURN, OPEN), (WEAR,)),
-    T("grab_timber", "Timber grab", jaws("timberjaw"), reach(1.45, .5), 1, (TURN, OPEN), (WEAR,)),
-    T("grab_clam", "Clamshell grab", hung_grab("clamshell", 2), lambda v: ((-.3 * dig_scale(v), -.5 * dig_scale(v), -.3 * dig_scale(v)), (.3 * dig_scale(v), .5 * dig_scale(v), .3 * dig_scale(v))), 1, (TURN, OPEN), (WEAR,)),
-    T("grab_peel", "Scrap grab with five leaves", hung_grab("peel", 5), lambda v: ((-.3 * dig_scale(v), -.5 * dig_scale(v), -.3 * dig_scale(v)), (.3 * dig_scale(v), .5 * dig_scale(v), .3 * dig_scale(v))), 1, (TURN, OPEN), (WEAR,)))
+    T("grab_sort", "Sorting grab", fed(jaws("shelljaw")), reach(1.40, .5), 1.5, (TURN, OPEN), (WEAR,)),
+    T("grab_timber", "Timber grab", fed(jaws("timberjaw")), reach(1.45, .5), 1, (TURN, OPEN), (WEAR,)),
+    T("grab_clam", "Clamshell grab", fed(hung_grab("clamshell", 2)), lambda v: ((-.3 * dig_scale(v), -.5 * dig_scale(v), -.3 * dig_scale(v)), (.3 * dig_scale(v), .5 * dig_scale(v), .3 * dig_scale(v))), 1, (TURN, OPEN), (WEAR,)),
+    T("grab_peel", "Scrap grab with five leaves", fed(hung_grab("peel", 5)), lambda v: ((-.3 * dig_scale(v), -.5 * dig_scale(v), -.3 * dig_scale(v)), (.3 * dig_scale(v), .5 * dig_scale(v), .3 * dig_scale(v))), 1, (TURN, OPEN), (WEAR,)))
