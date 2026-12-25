@@ -80,6 +80,10 @@ def material(key: str):
     b = _N(nt)
     out = b.new("ShaderNodeOutputMaterial").inputs[0]
     m.diffuse_color = (.6, .6, .6, 1)
+    if key in looks.SHIP:
+        from . import ship_looks
+        ship_looks.fill(b, key, out)
+        return m
     if key in looks.GLASS:
         fr = b.new("ShaderNodeFresnel")
         back = b.new("ShaderNodeNewGeometry").outputs["Backfacing"]                     # a pane is thin: leaving it mirrors no more than entering it

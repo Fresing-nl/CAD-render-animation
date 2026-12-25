@@ -1,0 +1,134 @@
+"""A jacket for a platform, lying on a heavy transport ship (task 0890b): four legs, braces on every side; under it steel beams on timber, tubes welded from
+its legs to the deck so that it stays there at sea, posts it was guided by when she came up under it."""
+import math
+
+import numpy as np
+
+from .. import fit as F, ship_kit as K, steel_house as S
+from ...vehicles.kit import part, tube
+from ..model import Model
+from ..ship_frame import Load, Number
+
+E = np.array
+G = "Load"
+CRIB = 1.45                                                             # timber and beam under a leg
+
+
+def _sizes(v):
+    """Length, breadth at its foot and at its head, the legs' radius, how many bays."""
+    L = min(v.long, v.bed - 6)
+    a = min(v.across, v.wide - 5.0)
+    return L, a, .52 * a, max(.45, .034 * a), max(3, round(L / (.80 * a)))
+
+
+def _jacket(v):
+    L, a, b, r, n = _sizes(v)
+    n8 = 6 if K.light() else 18 if v.close else 12
+    z0 = .06 + CRIB + r
+    half = lambda x: a / 2 + (b - a) / 2 * (x + L / 2) / L              # noqa: E731  (its foot lies aft)
+
+    def leg(x, s, t):
+        h = half(x)
+        return E([x, s * h, z0 + (0 if t < 0 else 2 * h)])
+    # bays that grow shorter towards its head
+    q = np.cumsum([0, *[1.0 * .86 ** k for k in range(n)]])
+    X = -L / 2 + 3 + q / q[-1] * (L - 7)
+    parts = []
+    corner = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    paint = X[-2]                                                        # its head is painted, the rest is bare steel
+    for s, t in corner:
+        parts += [tube("JACKET LEG", "rusty", [leg(-L / 2, s, t), leg(paint, s, t)], r, n8), tube("JACKET LEG", "yellow", [leg(paint, s, t), leg(L / 2, s, t)], r, n8)]
+        if not K.light():
+            for x in X:                                                  # thicker where the braces meet it
+                parts.append(tube("JACKET NODE", "yellow" if x > paint - .1 else "rusty", [leg(x - 1.5 * r - .5, s, t), leg(x + 1.5 * r + .5, s, t)], r * 1.07, n8))
+            parts.append(F.cyl("JACKET LEG INSIDE", "dark", leg(L / 2 - .3, s, t), leg(L / 2 + .01, s, t), r * .9, n8))
+            parts += [K.slab("LIFTING EYE", "yellow", L / 2 - 2.6, L / 2 - 1.2, s * half(L / 2) - .06, s * half(L / 2) + .06, leg(L / 2, s, t)[2] + r - .1, leg(L / 2, s, t)[2] + r + 1.0, .02)] if t > 0 else []
+    face = [(0, 1), (1, 2), (2, 3), (3, 0)]
+    k5 = 4 if K.light() else 10
+    for i, x in enumerate(X):
+        m = "yellow" if x > paint - .1 else "rusty"
+        for p, o in face:
+            parts.append(tube("JACKET BRACE", m, [leg(x, *corner[p]), leg(x, *corner[o])], .42 * r, k5))
+        if i in (0, len(X) - 1) and not K.light():
+            parts += [tube("JACKET BRACE", m, [leg(x, *corner[p]), leg(x, *corner[p + 2])], .36 * r, k5) for p in (0, 1)]
+        if i + 1 < len(X):
+            for p, o in face:
+                y = X[i + 1]
+                A, B, C, D = leg(x, *corner[p]), leg(y, *corner[o]), leg(x, *corner[o]), leg(y, *corner[p])
+                parts += [tube("JACKET BRACE", m if x > paint - .1 else "rusty", [A, B], .46 * r, k5), tube("JACKET BRACE", m if x > paint - .1 else "rusty", [C, D], .46 * r, k5)]
+                if not K.light():
+                    # blocks of zinc along the braces below the water line it will have
+                    for g in (.22, .36, .64, .78) if x < paint - .1 else ():
+                        for P, Q in ((A, B), (C, D)):
+                            d = (Q - P) / np.linalg.norm(Q - P)
+                            c = P + (Q - P) * g + E([0, 0, .0])
+                            side = np.cross(d, [0, 0, 1.0])
+                            side /= max(1e-6, np.linalg.norm(side))
+                            up = np.cross(side, d) * (.46 * r + .20)
+                            parts.append(tube("JACKET ANODE", "anode", [c + up - d * .8, c + up + d * .8], .11, 4))
+    if not K.light():                                                   # pile sleeves at its foot, plates it will stand on
+        for s, t in corner:
+            c = leg(-L / 2 + 2.6, s, t)
+            for g in (-1, 1):
+                o = E([0, s * (1.9 * r + .5) if g > 0 else 0, t * (1.9 * r + .5) if g < 0 else 0]) * 1.0
+                if t < 0 and g < 0:
+                    continue
+                parts += [tube("PILE SLEEVE", "rusty", [c + o - [2.4, 0, 0], c + o + [2.2, 0, 0]], .82 * r, n8), F.cyl("PILE SLEEVE INSIDE", "dark", c + o - [2.42, 0, 0], c + o - [2.3, 0, 0], .72 * r, n8)]
+                parts += [tube("PILE SLEEVE STAY", "rusty", [c + [q, 0, 0], c + o + [q, 0, 0]], .3 * r, 6) for q in (-1.5, 1.5)]
+        # a walkway and a ladder on the painted head
+        zt = leg(L / 2, 1, 1)[2] + r
+        parts += [K.slab("JACKET WALKWAY", "grating" if False else "gear", X[-2], X[-1], half(X[-1]) + r - .1, half(X[-1]) + r + 1.0, z0 + half(X[-1]), z0 + half(X[-1]) + .08, 0)]
+        del zt
+    # ---- what it lies on, and what holds it
+    lo = [x for x in X] if len(X) < 7 else list(X[::2])
+    for x in lo:
+        h = half(x)
+        w = h + 2.4
+        if K.light():
+            parts.append(K.slab("CRIBBING", "gear", x - .6, x + .6, -w, w, .06, .06 + CRIB, 0))
+            continue
+        for y0 in np.arange(-w, w - .1, 2.4):                            # timber under the beam
+            parts.append(K.slab("TIMBER", "timber", x - 1.1, x + 1.1, y0 + .06, min(w, y0 + 2.3), .06, .06 + .32, .015))
+        z = .38
+        t1, t2 = .06, .06 + CRIB - .10
+        parts += [K.slab("CRIB BEAM", "gear", x - .55, x + .55, -w, w, a_, b_, 0) for a_, b_ in ((z, z + .06), (t2 - .06, t2))] + [K.slab("CRIB BEAM", "gear", x + g - .03, x + g + .03, -w + .04, w - .04, z + .05, t2 - .05, 0) for g in (-.30, .30)]
+        parts += [K.slab("CRIB RIB", "gear", x - .52, x + .52, y - .02, y + .02, z + .05, t2 - .05, 0) for y in np.arange(-w + .5, w, 1.3)]
+        del t1
+        for s in (-1, 1):                                                # saddles, stays welded to the deck both ways
+            c = leg(x, s, -1)
+            for g in (-.42, .42):
+                P = [(s * (h - 1.35 * r), t2 - .02), (s * (h + 1.35 * r), t2 - .02), *[(s * (h + 1.12 * r * math.cos(q)), c[2] + 1.12 * r * math.sin(q)) for q in np.linspace(-.35, -math.pi + .35, 9)]]
+                from ..cabin import ccw
+                import manifold3d as m3
+                V, T = K.arrays(m3.CrossSection([ccw(P)]).extrude(.08).rotate([90, 0, 90]).translate([x + g, 0, 0]))
+                parts.append(part("SADDLE", "gear", V, T, 30))
+            for d, e in ((1, .0), (-1, .0)):
+                foot = E([x + d * 3.4, s * (h + e), .10])
+                parts += [tube("SEA FASTENING", "band", [foot, c + [d * 1.1, 0, -.5 * r]], .21, 14), K.slab("DOUBLER", "gear", foot[0] - .6, foot[0] + .6, foot[1] - .45, foot[1] + .45, .055, .10, 0)]
+            foot = E([x + .95, s * (h + 3.4), .10])
+            if abs(foot[1]) < v.wide / 2 - .2:
+                parts += [tube("SEA FASTENING", "band", [foot, c + [.95, s * .7 * r, .3 * r]], .21, 14), K.slab("DOUBLER", "gear", foot[0] - .45, foot[0] + .45, foot[1] - .6, foot[1] + .6, .055, .10, 0)]
+    if not K.light():
+        for s in (-1, 1):                                                # guide posts beside its foot
+            for x in (X[0] - .5, X[1] + 2.0):
+                y = s * min(half(x) + r + 1.6 + .8, v.wide / 2 - 1.2)
+                parts += [F.cyl("GUIDE POST", "crane", (x, y, .06), (x, y, 9.5), .55, 24), F.cyl("GUIDE POST", "band", (x, y, 9.5), (x, y, 10.1), .55, 24, r2=.2)] + [part("GUIDE POST FIN", "crane", *K.arrays(_fin(x, y, g)), 30) for g in range(4)]
+                parts.append(F.cyl("GUIDE POST FENDER", "rubber", (x, y, 6.6), (x, y, 8.6), .72, 24))
+    return Model([p for p in S._joined(parts)])
+
+
+def _fin(x, y, g):
+    import manifold3d as m3
+    return m3.CrossSection([[(.5, 0), (1.7, 0), (.5, 3.0)]]).extrude(.08).rotate([90, 0, 0]).translate([0, .04, 0]).rotate([0, 0, 90 * g + 45]).translate([x, y, .06])
+
+
+def _rooms(v):
+    L, a, b, r, _n = _sizes(v)
+    w = min(v.wide / 2, a / 2 + r + 4.4)
+    return ((-L / 2 - 1.0, L / 2 + .8, -w, w, 0, .06 + CRIB + 2 * r + 1.2 + 2 * r), (-L / 2 - 1.0, L / 2 + .8, -max(a / 2 + 3 * r + .8, w), max(a / 2 + 3 * r + .8, w), 1.1, .06 + CRIB + a + 6 * r + 1.6))
+
+
+MODULE = Load("jacket", "Jacket of a platform, lying down", _jacket, asks=("bed", "wide"), weight=0, ships=(130, 300), size=lambda v: (_sizes(v)[0] + 2, _sizes(v)[1] + 6, _sizes(v)[1] + 8 * _sizes(v)[3]), rooms=_rooms, far="rusty",
+              mass=lambda v: 2.7 * _sizes(v)[0] * _sizes(v)[1] * _sizes(v)[3], high=lambda v: .45 * _sizes(v)[1], close=True,
+              fields=(Number("long", "Length", 20, 160, .5, "m", True, G), Number("across", "Breadth of its foot", 10, 40, .5, "m", True, G)), auto={"long": lambda f: float(min(.60 * f["bed"], 110)), "across": lambda f: float(np.clip(.62 * f["wide"], 12, 32))})
+

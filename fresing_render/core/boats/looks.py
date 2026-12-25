@@ -11,4 +11,7 @@ PLAIN = {
     "box": ((.05, .16, .30), .5, 0, .1), "engine": ((.03, .032, .036), .22, 0, .8), "canvas": ((.03, .05, .09), .9, 0, 0),
 }
 GLASS = {"glass": (.36, .42, .42), "clear": (.93, .95, .95)}
-KEYS = (*PAINT, *GLASS, *PLAIN)
+# task 0890b, big ships: the same paints on plates of real size (``blender/ship_looks.py``): the side with its underwater paint and boot-top, white steel, a casing's
+# side, the cargo deck; and rooms behind windows, timber, bare steel. The second word: which of her colours ("" = its own).
+SHIP = {"shell": "hull", "belly": "under", "topside": "hull", "upper": "house", "casing": "hull", "laydeck": "deck", "cabin": "", "timber": "", "rusty": "", "winch": ""}
+KEYS = (*PAINT, *GLASS, *PLAIN, *SHIP)
