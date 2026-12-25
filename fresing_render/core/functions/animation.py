@@ -39,6 +39,10 @@ fn(id="animation.bars", order=2190, short="Step bars", title="Steps on the time 
 fn(id="animation.key_bars", order=2195, task_ws=('animator', 'video'), short="Time line keys",
    title="Poses, cameras and views as keys on the time line", family="animation", panel="FRESING_PT_animation",
    prop="bars_view", guide="keys-on-the-time-line", tour=("key_bars",), pccheck=("anim.key_bars",), since="0.2.660")     # task 0856c
+fn(id="animation.add_list", order=2197, task_ws=('essentials', 'animator', 'builder', 'video'), short="Add to film",
+   title="Poses, cameras and views on the time line with one click", family="animation", panel="FRESING_PT_add_list",
+   button="fresing.key_add", guide="add-to-the-animation", tour=("add_list",), pccheck=("anim.add_list",),
+   lesson="crane:12", since="0.2.671")     # task 0856b
 fn(id="animation.motor", order=2200, task_ws=('animator', 'builder', 'video'), title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), lesson="lay:6", since="0.2.18")
 fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
@@ -50,7 +54,7 @@ fn(id="animation.camera_moves", order=2215, task_ws=("animator", "video", "sales
    pccheck=("camera.moves",), since="0.2.664")
 fn(id="animation.camera_curve", order=2220, short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
+   pccheck=("camera.curve",), since="0.2.388", changed="0.2.668")
 fn(id="animation.fade", order=2230, task_ws=('animator', 'video'), short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", order=2240, task_ws=('animator', 'video'), title="Trail lines", family="animation", panel="FRESING_PT_trails",
@@ -87,7 +91,7 @@ fn(id="animation.there_and_back", order=2362, task_ws=('sales', 'animator', 'vid
    family="animation", panel="FRESING_PT_animation", button="fresing.lead_and_back", guide="there-and-back",
    tour=("there_and_back",), pccheck=("motion.there_and_back",), since="0.2.649", workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 60, "add every step again the other way round and type its percentages"))   # task 0852e
-fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder'), title="Clash check", family="animation", panel="FRESING_PT_clash",
+fn(id="animation.clash", order=2430, task_ws=('reviewer', 'builder', "animator", "video"), title="Clash check", family="animation", panel="FRESING_PT_clash",
    button="fresing.clash_check", guide="clash", tour=("clash",), pccheck=("animation.clash", "animation.clash_helpers"),
    lesson="ws_reviewer:2", since="0.2.53", changed="0.2.331",
    manual_estimate=("use", 1200, "play the animation slowly and look for parts that run into each other"))

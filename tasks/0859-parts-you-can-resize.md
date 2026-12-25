@@ -87,7 +87,7 @@ welcome test ("About opens in a window of its own").
 
 # 0859b – In the app (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** new `blender/ops_parts.py`, new `ui_parts.py`, `core/places.py`, the Assets window's source (`libraries.register_source`), functions, tour, PC check, guide. **Not:** `core/parts/` (c – h add to it beside you), `blender/parts.py` beyond a fault found
 
 `tasks/0859/PARTS-API.md` part 2.
@@ -100,6 +100,42 @@ welcome test ("About opens in a window of its own").
 7. 25,000 parts: a size at most 0.4 s, putting one down says what it takes (1.6 – 2.5 s) with the hand symbol, not a frozen window.
 
 **Done when:** the five kinds put on the test crane by clicks in a real-app test: a wheel on a shaft that turns, a pipe along a line, a bolt in a hole · one green `[full run]`, `changes/0859b.md`, report, queued.
+
+## Report (0859b, 24 Dec 2026)
+
+**What there is now.** 2 Structure > **Parts library**: **Add a part…** opens the Assets window on its new tab **Parts** (17 kinds today, a picture each,
+found by themselves; search in English, Dutch, German). Double-click one: the window closes and the part hangs on the mouse. It goes on a
+face, on a shaft (round side or flat end), in a hole (it takes the hole's size, a bolt also its length; no nut where there is no room behind a
+blind hole), on the shaft of another library part, on the floor, or from point to point (**L**; a third point bends a pipe). Typing gives the
+size, R turns 15°, Esc leaves nothing behind, one undo step. The selected part has its box: one text field, two lines that are always there,
+Make it … anyway, Take the new shape, All sizes, Fix it to… / Let go, Make it turn, Let it push… (cylinder), remove. Green arrows in the view
+with the new shape as an outline. Not in the Client view.
+
+**Done when**
+- Five kinds by clicks on the test crane: `tools/ui_test_parts.py`, 32 checks (a wheel on the boom's pin turns 40° with it, a pipe with a bend through
+  three points, an M24 in the emptied Ø26 hole, a beam with a typed size, gears that turn; an arrow pulled; Ctrl+Z each time).
+- `tests/test_parts_app.py`: 42 tests. Tour set "parts" (1 stop, 0 clashes to check: no film), PC-check line `structure.parts`, three function
+  entries, guide section with two pictures, search words, three guide questions.
+
+**Measured** (4-core web machine, 25,034 objects = the test crane copied, no window): a new size **0.34 – 0.37 s** (limit 0.4 s); a mouse move
+with a part on it 0.7 ms (the first one 0.15 s). **Not as the brief expected:** putting one down takes **3.0 – 3.6 s** (a wheel on a shaft 5.9 s: its joint as well),
+not 1.6 – 2.5 s; two thirds of it is Blender's own update for a project that got new objects. The text by the mouse says the time first and the
+mouse shows Blender's wait sign; from the second part on it says what the last one took on that PC. Not measured on the owner's PC.
+
+**Differs from the brief**
+- The "hand symbol" is Blender's wait cursor + the words "Putting it in: takes about 3 s".
+- The Assets window closes when a part is picked: it lies over the view the part has to go into.
+- Several of the same with one pick: not made (copy, or Pattern…).
+- `core/parts/` and `blender/parts.py` unchanged.
+
+**Left open**
+- A cylinder is two steps: draw it from pin to pin, then Let it push… and click the two parts.
+- Only the shapes' own real sizes are arrows; a cylinder that already pushes shows none (the machine sizes it).
+- 0859i (own parts) can use `asset_sources` kind "part"; a new kind needs nothing in this task's files.
+
+**Runs on GitHub:** two `[full run]`s: the first (51654773067) was replaced while 142 of its 169 jobs still waited, because two faults were found
+meanwhile (the flat end of a shaft, a cylinder that waited for a third click); the second, 51656197725, is green at the first try (32 min, runners were scarce).
+**Work:** Opus · Medium, right for it. No subagent (the brief asks for none); the second AI's review follows after the merge.
 
 ---
 
@@ -119,7 +155,7 @@ welcome test ("About opens in a window of its own").
 
 # 0859d – Steel, stairs, ladders, handrails, gratings (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** `claude/gallant-lamport-jnn63w`
 **Area:** `core/parts/steel.py` (yours alone; today's beam kind stays as it is), new `core/parts/access.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. Angles, channels, flat bars, square and round tube beside today's beams, cut at an angle; end plates and base plates with their holes.
@@ -128,6 +164,46 @@ welcome test ("About opens in a window of its own").
 4. A walkway from these: grating between two beams with rails on the open sides, as one kind.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/d/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (0859d, 24 Dec 2026)
+
+**What there is now.** Fourteen new kinds, ready for the panel of 0859b (nothing to see in the app before that):
+
+- **Steel** (`steel.py`; the beam is as it was): angle, channel, flat bar, square / rectangular tube, round tube, all but the round one cut at an
+  angle; column with foot and end plate and anchors; plate with holes. "50 x 50 x 1500" is read as a length of 1,500, not a wall of 1,500.
+- **Access** (`access.py`): handrail along a line (corners round, slopes up to 45°), stairs, ladder with cage, grating, walkway.
+- **Routes** (`routes.py`, one file more than the brief named: one file would have been 1,085 lines): cable tray with supports and cables (also
+  straight up a wall), safety fence with a door that is a joint (0 … 110°).
+
+**The rules are worked out, and said when they do not hold.** Stairs from 300 to 15,000 mm high, every 37 mm at four slopes: each step inside the rule,
+above 4 m several flights with landings. Ladders up to 10 m, a cage from 3 m; higher is refused in words. Rails: posts at most 1,500 apart on a run, a
+second knee rail when a gap would pass 500. A line that crosses itself or turns too tightly for a tray or a toe board is cut off there, and said.
+
+**Pictures:** `tasks/0859/d/` – every kind small, usual, large, and beside a person at 1 m and 10 m. **Sources:** `tasks/0859/d/SOURCES.md`.
+
+**Measured (web machine, 4 cores).** `check --step` right for all new kinds. Triangles at the usual size: 12 (flat bar) … 11,600 (stairs); fence 10,216,
+handrail 5,592, cable tray 5,572, walkway 3,300, ladder 2,444. Long gratings, walkways, trays and fences draw themselves light and say so. Twelve
+sections weigh what the lists say within 2.5 %. The library's own check never bends a line: 25 random lines for each of handrail, tray and fence are
+in the tests; before that was tried, 4 of 60 trays came out broken.
+
+**Left open / to know**
+- **The numbers of EN ISO 14122-3 and -4, gratings, trays, fence and flat-bar widths come from web-search summaries; the pages could not be opened
+  from here** and the standards are sold. Right for a picture; hold them against the standard before something is built by them. The angle, channel
+  and tube tables were opened and read.
+- **Out as STEP is slow for what has many openings:** about 15 s for the walkway's floor, 48 s for a 5 m stair (four other programs running). Cause: `step.py` cuts each opening by
+  itself; one face with all its holes, made solid once, should take a fraction (not tried; `step.py` is shared). "Drawn: light" is quick.
+- **`step.py` stops with an error** when OpenCascade gives an empty shape back (seen with two tubes of the same thickness crossing on a slope): `_box` in
+  `_melted` should sit inside the `try`. Avoided here: posts are 6 % thinner than the rail.
+- **What the contract cannot do:** a round tube cut at an angle; round corners on a tube or angle with a cut end (drawn sharp there). Both need a new
+  piece in `shapes.py` + `step.py`.
+- A walkway is straight and level; a fence and a tray with corners are level; the cross bars of a grating are as high as its bearing bars.
+- Not tried: Windows, the app's window (no button yet), undo, a model update under a part.
+- No independent tester (the brief asks none): the second AI's review after the merge.
+
+**Runs:** one full run, 51655360053 (176 jobs). One piece was red, the timing check of the real-app test `liftdrawing` (33 ms for the drawing on the
+ground), which uses none of these files; only that job was run again and was green.
+
+**Work:** Opus · Medium, right for it.
 
 ---
 

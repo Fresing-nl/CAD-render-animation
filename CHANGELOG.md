@@ -5,6 +5,129 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.671 – 25 Dec 2026 – What a film needs is in the right workspace (0852d) · Title and end cards that read (0852i) · The clearance check sees the ship (0852l) · Add to the animation: a film from plain clicks (0856b) · Platforms on cylinders, kept still at sea (0857e) · Generate a workshop (0860b)
+
+### What a film needs is in the right workspace (task 0852d)
+
+- **Animator** and **Video producer** now have the **Clash check**.
+- **Machine builder** now has the title card and the logo (**Video finishing** and **Brand kit & logo**).
+- **Lifting plans** now has the **3D page**, in Make and in 5.
+- **Essentials**: a grey line in **6 Animation** says where the title card, logo and clash check are, with
+  **Switch to Animator**. Workspaces you saved yourself are as they were.
+
+### Title and end cards that read (task 0852i)
+
+- The title and end card pick a light or dark ground by themselves, so that your logo and the words read (a logo with dark letters no longer vanishes on a dark card). A colour you chose stays.
+- The line under the colours in 6 Animation > Brand kit & logo says when the logo or text will not read on your colour; **Auto** hands the colours back to the app.
+- The words in the film are now in the app's own font, as in the camera view (they came out in typewriter letters).
+
+### The clearance check sees the ship (task 0852l)
+
+- **8 Lifting plan > Clearance & zones**: the quay, the ship (hull, rails, house, deck cargo), the vessel deck, halls and workshops, fences, vehicles and trees now count as obstacles. Before, a lift beside a ship could say "nothing within 4.47 m".
+- The ground, a floor or a deck does not count for what is above it. What stands beside the load counts from the start, also at the pick and the set-down.
+- What the app does not look at (the water, grass, hidden parts) is named in the Clearance row and on the plan sheet.
+- The whole path is looked at, also where the boom is run out further than at the pick. A container the load stood on counts as soon as the load is lowered into it.
+- A plan asks to be checked again when an obstacle is moved by its own joint, hidden with its collection or changed in shape.
+- A part deep inside a wall or a roof now reads 0 m and red. Before, it could read green.
+- **Plan sheet (PDF)** and **Drawings (DXF)**: the plan and side views show the quay's edge, the ship and her deck.
+- "worst: grey" now says what is missing, for example "not entered: ground pressure".
+- A plan checked with an older version asks once to **check again**.
+
+### Add to the animation: a film from plain clicks (task 0856b)
+
+- **Add to the animation**, new in the left panel: your saved poses, cameras, exploded views, lead motions with their
+  stops, the joints of the selected part and the weathers in one list. Click in the time line for the moment, then click
+  a row: that is reached there, and the move to it is worked out. No animation needed first, no numbers to type. The film
+  is built again at once (above 20,000 parts: with Build & play).
+- **Add here** in the time line's right-click menu puts the same things at the mouse, **Add** in its header at the
+  playhead.
+- When something cannot go there, the list says why at the row you clicked, and nothing changes. One click is one
+  Ctrl+Z.
+- **The time line keeps free room after the end of the film** (a quarter more), so there is a place for the next pose.
+  A zoom of your own stays as it is after a Build.
+
+### Platforms on cylinders, kept still at sea (task 0857e)
+
+- **4 Motion > Platforms on cylinders** (new): click the base, click the platform – the three or six cylinders between them are found, and you
+  get sliders for the platform itself: height and two tilts, on six cylinders also shift and turn. All cylinders follow.
+- A slider stops at the last place every cylinder reaches and names the one that is at its end.
+- **Keep still at sea:** a gangway stays level and in its place while the ship moves; **How well** (100 % … 80 %) leaves a little of the
+  motion, as a real one does.
+- **Build & play** looks at every cylinder over the whole film: "'LEG 5' runs out of stroke at 1.4 s: needs 1,144 mm, has 900 mm". Review
+  says it too.
+- Works with poses, steps, lead motions, copies, Use this set-up on…, model updates, the render queue and the web 3D page.
+
+### Generate a workshop (task 0860b)
+
+- **Surroundings maker > Workshop > Simple: Generate…** Pick one of seven kinds by its picture – shed, small workshop, machine shop, fabrication hall, assembly hall, warehouse, shipyard hall –, a size (small, medium, large or your own length and width) and press **Generate**: a whole workshop stands round your machine, with doors, windows, roof, crane, lamps and looks.
+- **Again** makes another one on the same place, **Back** brings the one before. **Only the looks** keeps the building and changes its colours and materials; **Only the things** changes only what stands in it.
+- Every workshop has a **number**: type 217 and you get the same workshop again, on every PC.
+- **Hold what matters**: fix the height, the crane, the big door, the windows … and leave the rest as it comes. What did not fit is said in one line.
+- Changed something by hand? It asks before it replaces your changes, and names them.
+- **Outdoor > Buildings** has the same button: several generated workshops can stand on one site, each with its own number.
+- A crane or a door that is made again in a big project is quicker.
+
+## 0.2.670 – 25 Dec 2026 – The render queue does what you think (0852g) · The ocean floor makes room again (0866c)
+
+### The render queue does what you think (task 0852g)
+
+- **7 Render queue**: **Stop now** stops only the job that renders. The other jobs stay **waiting** for the next **Start queue**.
+- A stopped or failed job stays so until you start it yourself with **Render again** (the round arrow in its row): only that job renders, and a film goes on where it stopped. **Start queue** leaves such jobs out and says so: "2 stopped jobs are left out".
+- A film says what happens from its first picture on: "Rendering picture 1 of 240, 40 %" instead of "Opening project, 0 %".
+- **Time test** gives a rough time first, from a tiny picture, marked "rough"; the exact time follows when both pictures are done.
+- After a Time test every waiting row of that film says how long it takes, and the queue says when it is ready: "Ready about 05:40".
+- Closing the app during a lesson also takes the lesson's own renders out of the queue.
+
+### The ocean floor makes room again (task 0866c)
+
+- **Detailed ocean floor**: put a part, a model or a prop down on the seabed, or move it there, and the stones and weed
+  under it go a moment after you let go. Move it away and the same stones are back.
+- In a built animation the whole way of a part that goes over the seabed, such as a plough or a load that is put down, is
+  free from the first frame on. Build once more to get this in an animation you built before.
+- The free strip under a sea cable now fits the cable as it is laid, also when the ship moves on the waves. Before, a stone
+  could lie through it.
+- Parts that hang just above the seabed have no boulder or kelp in them any more.
+
+## 0.2.669 – 25 Dec 2026 – Parts you can resize (task 0859b)
+
+- **2 Structure > Parts library**: put beams, bolts, pipes, wheels, gears, bearings, motors, belts and more on your machine. **Add a part…** opens the Assets window on its new tab **Parts**; double-click a picture and the part hangs on your mouse.
+- Click a face, a shaft or a hole: a bolt takes the hole's size and length, a wheel the shaft's size, and it turns with the shaft. **L** draws a beam or a pipe from point to point, with a bend at the third point. Type a size at any moment: "HEB 200", "M16 x 60", "DN 100".
+- Change it later: type its size in its box, pull a **green arrow** in the 3D view, or change one number under **All sizes**. A size that does not exist becomes the nearest one, and the app says so; **Make it … anyway** makes what you typed.
+- **Make it turn** gives a wheel, gears, a belt or a chain its joints in one click. **Let go** frees a part from what it stands on.
+
+## 0.2.668 – 24 Dec 2026 – Roof steel, decks and loose walls that fit (0834e) · An orbit made a curve stays round (0854d) · The side panel follows at once on big models (0875a) · Folders are found at once (0876b)
+
+### Roof steel, decks and loose walls that fit (task 0834e)
+
+- **Workshop, roof steel**: trusses, rafters and purlins stay inside an L, T or U shaped room; at an inner corner a beam
+  (and a column, when the room has columns) carries the steel that ends there.
+- **Workshop, what stands in the way**: steel in front of a tall door, a deck through a deck, a wall, an inner room or a
+  door, and a stair through a deck are now named in the workshop window – with both names and the height that stays free.
+  Everything is still built.
+- **Workshop, stairs**: no flight between two landings rises over 3 m, whatever the deck's height.
+- **Move a building**: loose walls at its corners take their doors and windows along.
+
+### An orbit made a curve stays round (task 0854d)
+
+- **6 Animation**, a camera step that goes round in an arc (an **Orbit**, a ride on a swinging boom) > **Make it a
+  curve**: the curve now stays round, within 0.2 % of the camera's distance (it was up to a few percent off, so the
+  machine grew and shrank a little on the way). It has a point every 30°, and both ends leave the way the arc goes.
+- A curve you made before stays exactly as it was.
+- A copied Fly a path step keeps the zoom and the roll of its points.
+
+### The side panel follows at once on big models (task 0875a)
+
+- **6 Animation on a big model**: the panel is drawn at once again, and adding, moving or removing a step no longer
+  waits for a search through every part of the project.
+- **5 Scene & Render > Web 3D model**, **4 Motion > Joints**, **2 Structure > Place**, the work lights and the fields of
+  a vehicle's axles: the same – they no longer look through the whole model each time the panel is drawn.
+- Nothing looks different and no button does anything else.
+- **PC check (stress)** has a new line, "the panels' lists and what they show", that times this on your PC.
+
+### Folders are found at once (task 0876b)
+
+- A folder that was looked for on a slow PC could read as "not known yet" although the answer was already there. Fixed.
+
 ## 0.2.667 – 24 Dec 2026 – Big woods stay quick (0819) · Drive it yourself (0846d) · The ground stays under the wheels, the quay stays where it is (0866b)
 
 ### Big woods stay quick (task 0819)
