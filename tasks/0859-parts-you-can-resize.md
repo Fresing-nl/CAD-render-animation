@@ -206,15 +206,20 @@ the scene and out as STEP and in again with the same sizes.
 - **A fault in `step.py` (0859a's, shared, not touched):** `_melted` does not catch OpenCascade's own error (`Standard_Failure`), so a hard shape stops the STEP export
   instead of trying the next way. My kinds stay clear of it at every size tried; one line cures it.
 - The gate valve is drawn open only. PN 16 only. No click yet that puts a fitting on a pipe's end (0859b / i; the frame is worked out by `pipes.meet`).
-- Not tried: Windows, the real app's window (there is no button yet). No independent tester (the brief asked for none).
+- **Seen on the merged code (25 Dec):** since 0859b the new kinds show in the tab Parts by themselves, each with its picture, and are put down with a click. **A pipe along a line
+  takes three clicks at most there** (one bend; `ops_parts` `three`), though `pipe_line` itself, and `parts_put.line`, take 40 points: a line for 0859i or j. The guide does not
+  name the pipe set yet (0859j).
+- Not tried: Windows, clicks in the real app's window. No independent tester (the brief asked for none).
 - `THIRD-PARTY-NOTICES.md` has a new entry (and its copy in the app): the flange and fitting tables are CC BY 4.0 and want their maker named.
 
 **Runs:** one full run (51654402798, 174 jobs, 37 min). One job red: the speed check of the lifting plan's drawing (`tools/ui_test_lift_drawing.py`, 27.4 and 20.2 ms against 20), which this task does
 not touch. It swings with GitHub's machine (0.04 – 16 ms in three other tasks' green runs) and is already mended on `main` (d9a3ac17d, 0860g), after this branch began. Run
 again alone twice: red, then green.
+**The train (24 – 25 Dec):** sent back at 04:32, red on `tests/test_parts_app.py` (0859b's test asked a field for a list setting such as the line's points); mended on `main` by 0882.
+`main` merged, a second full run (51803202607, 179 jobs) green after two jobs that hung in GitHub's own code fetch, before any test, were run again alone.
 
-**Work:** Opus · Medium, right for it; the OpenCascade faults took the most time. Subagents: four tried to open makers' pages and got nothing. No version: nothing to see
-in the app before 0859b.
+**Work:** Opus · Medium, right for it; the OpenCascade faults took the most time. Subagents: four tried to open makers' pages and got nothing. Queued without a version, like
+the other sets (0859c, d, g, h): no What's new line names the pipe parts; the lead can add one.
 
 ---
 
