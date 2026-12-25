@@ -485,7 +485,7 @@ Travelling 13 m one: 2,370 high, basket 1.40 × 0.70 × 1.10 [S]. 33 m: 8.80 × 
 
 | Box, m³ | Truck | Length × width × height | Air, m³/h · Pa | Sucks deep / far, m |
 | --- | --- | --- | --- | --- |
-| 4 (RSP) | narrow, 2 axles | width 2,300 | 32,000 · 21,000 | 15 / 70 |
+| 4 (RSP) | narrow, 2 axles [E] | width 2,300 | 32,000 · 21,000 | 15 / 70 |
 | 4.5 (MTS) | 3 axles in the picture | 9,000 × 2,550 × 3,700 | – | – |
 | **6 and 8 (MTS)** | **3 axles** | **9,400 × 2,550 × 3,700** | 42,000 · 44,000 | – |
 | 8 (RSP ESE 6) | 3–4 axles | – | 42,000 · 40,000 | 45 / 120 |
