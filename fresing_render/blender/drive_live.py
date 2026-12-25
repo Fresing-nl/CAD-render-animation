@@ -332,6 +332,8 @@ class Live:
             n = scene.fresing
             real = len(self.members) <= REAL_PARTS and len(scene.objects) <= REAL_FILE and not (len(n.flex) or len(n.cables))
         self.move = Real(self) if real else StandIn(self)
+        from . import combo_live
+        self.towed = combo_live.towed(self)                       # task 0884c: what hangs behind it
         self.show()
         STATS.update(start_s=time.perf_counter() - t0, parts=len(self.members), real=real,
                      faces=getattr(self.move, "faces", 0))
@@ -390,6 +392,12 @@ class Live:
         """The thing where the drive has it."""
         W = self.G @ self.N
         self.move.show(W @ self.home, Matrix(np.linalg.inv(self.parent) @ W))
+        if self.towed is not None:
+            self.towed.show()
+
+    def shown(self) -> list:
+        """Everything that is drawn or moved: the thing and its trailers."""
+        return [self.move, *(sh.move for sh in (self.towed.shown.values() if self.towed is not None else ()))]
 
     # ---- lead motions
     def _leads(self) -> None:
@@ -467,6 +475,8 @@ class Live:
             b = self.rec.tick(self.controls, dt / n)
             self._stand(math.hypot(b.x - a.x, b.y - a.y) + abs(b.heading - a.heading) * math.hypot(*self.numbers["foot"]))
             leads = self._move_lead(held, dt / n) or leads
+            if self.towed is not None:
+                self.towed.step(held, pressed if i == 0 else (), self.device, dt / n)
             self.trail.append(self._row())
         if leads:
             self.move.posed()
@@ -483,6 +493,8 @@ class Live:
             self.trail.pop()
         self.soft = self.trail[-1][4].copy()
         self._stand(0.0)
+        if self.towed is not None:
+            self.towed.back(t)
         moved = self.rows.back(t)
         for name, v in moved.items():
             self._set_lead(name, v)
@@ -561,6 +573,8 @@ class Live:
             d.extra.pop("leads", None)
             if both:
                 d.extra["leads"] = both
+        if self.towed is not None:
+            self.towed.take(d, (self.old.extra.get("combo") or {}) if self.again is not None else {})
         D.check(d, self.model)
         return d, said
 
@@ -568,7 +582,7 @@ class Live:
         """The take goes into the project and the thing back to its place -> (its drive's item, words). ValueError in words:
         then it goes on driving."""
         d, said = self.take()
-        self.close()
+        self.close(kept=True)
         item = DR.get(self.scene, self.item_name) if self.item_name else None
         if item is None:
             item = DR.add_driven(self.scene, self.ob, d, self.own)
@@ -576,6 +590,8 @@ class Live:
         else:
             name = DR.add_take(self.scene, item, d, self.take_name)
             self.scene.fresing.drives_index = self.scene.fresing.drives.find(item.name)
+        if self.towed is not None:
+            self.towed.kept()
         return item, f"{item.name}, {name}: {DR.summary(self.scene, item)}" + (f". {said}" if said else "")
 
     def put_back(self) -> None:
@@ -587,6 +603,8 @@ class Live:
                 self.pose.back()
             self.ob.matrix_basis = self.basis
             self.ob.update_tag(refresh={"OBJECT"})
+            if self.towed is not None:
+                self.towed.put_back()
             if self.move.drawn:
                 self.move.unpark()
             _update(self.scene)
@@ -598,15 +616,19 @@ class Live:
                 self._set_lead(n, v)
         if self.move.drawn:
             self.move.park()
+        if self.towed is not None:
+            self.towed.again_now()
         self.show()
 
-    def close(self) -> None:
+    def close(self, kept: bool = False) -> None:
         """Everything as it was."""
         if self.ended:
             return
         self.ended = True
         self.put_back()
         self.move.close()
+        if self.towed is not None:
+            self.towed.close(kept)
         if RUN["live"] is self:
             RUN["live"] = None
 

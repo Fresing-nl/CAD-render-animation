@@ -830,8 +830,31 @@ def rig(root) -> dict:
         out["coupling"] = {"kind": kinds[how], "at": list(at), "part": uid["body"]}
     hitch = SP.trait(sp, "hitch")
     if hitch is not None:
-        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"]}
+        out["hitch"] = {"at": list(hitch[1]), "part": uid["body"], "kind": kinds[hitch[0]]}
+        _trailer_rig(out, sp, meta, uid)
     return out
+
+
+def _trailer_rig(out, sp, meta, uid) -> None:
+    """What a trailer has more (task 0884c): the line it turns about, its drawbar's turning front, its landing legs."""
+    from ..core import vehicle_combos
+    d = SP.design_of(sp)
+    lay = d.frame.layout(sp) if d is not None and d.frame is not None and hasattr(d.frame.layout(sp), "drive") else None
+    if lay is None:
+        return
+    q = vehicle_combos.trailer(lay.drive())
+    base = out["hitch"]["at"][0] - (q.bar if q.kind == "drawbar" else 0.0)      # x of the drive's zero
+    if q.steering is not None:
+        out["max_steer"] = max(a.steer for a in q.axles)
+        out["turns_about"] = round(base + vehicle_combos.line_of(q), 5)
+    pivots, doors, now = meta["pivots"], meta["doors"], SP.get(sp["kind"]).pose(sp)
+    if "dolly" in uid:
+        n = len(meta["axles"]) - len(q.axles)
+        out["dolly"] = {"parts": [uid["dolly"]], "at": [round(base, 5), 0.0, 0.0], "axles": list(range(n)), "most": q.fold}
+        for a in out["axles"][:n]:
+            a["steered"] = False
+    if "legs" in uid and doors.get("legs", {}).get("how") == "slide":
+        out["legs"] = {"parts": [uid["legs"]], "at": list(pivots["legs"]), "way": list(doors["legs"]["far"]), "now": float(now.get("legs", 0.0))}
 
 
 # ---------------------------------------------------------------------------
