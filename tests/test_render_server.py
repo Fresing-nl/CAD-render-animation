@@ -243,10 +243,11 @@ def test_the_pc_goes_off_and_the_server_goes_on(farm, state, tmp_path):
     run = farm.runs()[0]
     until(lambda: os.path.exists(os.path.join(run, "over.json")))
     assert len(frames(tmp_path)) < RF.N
-    before = (tmp_path / "out" / "film_job1" / "frame_0001.png").stat().st_mtime_ns
+    one = tmp_path / "out" / "film_job1" / f"frame_{frames(tmp_path)[0]:04d}.png"
+    before = one.stat().st_mtime_ns
     send(state, q, wait=True)
     assert job(q)["status"] == "DONE" and frames(tmp_path) == ALL and farm.runs() == []
-    assert (tmp_path / "out" / "film_job1" / "frame_0001.png").stat().st_mtime_ns == before      # not fetched twice
+    assert one.stat().st_mtime_ns == before                          # not fetched twice
 
 
 def test_a_new_start_takes_over_what_the_old_run_made(farm, state, tmp_path):

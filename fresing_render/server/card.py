@@ -65,6 +65,8 @@ def main() -> int:
             continue
         share = sh.Share(claims, jid, card)
         film = job["kind"] == "ANIMATION"
+        if share.fell():
+            continue
         if share.over_for_others(out_dir) if film else not share.take("job"):
             continue
         made0 = note["made"]

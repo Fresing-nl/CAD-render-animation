@@ -23,6 +23,8 @@ else:
 PORT = 8789
 WAIT = 60.0                              # s without a byte: the line is gone
 DAMAGED = 3                              # so often a file may arrive damaged
+CANNOT = 20                          # times a server may answer "a fault of my own" to one question (~3 min)
+BAD_KEY = "The key of the render server is not a whole one: copy it once more, as one line"
 
 
 class Refused(RuntimeError):
@@ -79,6 +81,8 @@ class _Line(http.client.HTTPConnection):
 class Server:
     def __init__(self, conf: dict, away=lambda words: None, give_up=lambda: False):
         self.host, self.port = split_address(conf.get("address"))
+        if not P.is_key(conf.get("key")):
+            raise Refused(BAD_KEY)
         self.key, self.away, self.give_up = str(conf.get("key") or ""), away, give_up
         self.con = None
         self.sent = 0
@@ -107,14 +111,16 @@ class Server:
             words, missing = "", False
         words = "".join(c if c.isprintable() else " " for c in words) or f"answer {r.status}"
         if r.status == 500:
-            return OSError(words)
+            exc = OSError(words)
+            exc.code = 500
+            return exc
         exc = (Gone if r.status in (404, 410) else Refused)(f"The server refused: {words}")
         exc.code, exc.missing = r.status, missing
         return exc
 
     def _try(self, do):
-        """``do()`` until the server answers it."""
-        since, wait = 0.0, 0.5
+        """``do()`` until the server answers it. A server that says again and again that it cannot is one that does not."""
+        since, wait, cannot = 0.0, 0.5, 0
         while True:
             try:
                 out = do()
@@ -128,6 +134,9 @@ class Server:
                 self.close()
                 if getattr(exc, "here", False):           # this PC's disk, not the line
                     raise
+                cannot += getattr(exc, "code", 0) == 500
+                if cannot >= CANNOT:
+                    raise Refused(f"The server has a fault of its own: {exc}") from None
                 since = since or time.time()
                 self.away(f"The server does not answer since {time.strftime('%H:%M', time.localtime(since))} – trying "
                           "again; what is here stays")

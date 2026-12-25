@@ -143,14 +143,24 @@ class Store:
                 _gone(loose)
         raise Missing(sha)
 
+    @staticmethod
+    def _whole(path: str, rows: list) -> bool:
+        try:
+            with open(path, "rb") as fh:
+                return all(hashlib.sha256(fh.read(n)).hexdigest() == h for h, n in rows) and not fh.read(1)
+        except OSError:
+            return False
+
     def file(self, shas: list[str]) -> str:
         """The whole file made of these parts: its path in the store. ``Missing`` when one is not here."""
         with self.lock:
             key = hashlib.sha256("\n".join(shas).encode()).hexdigest()
             path = os.path.join(self.files, key)
-            if key in self.made and os.path.isfile(path):
-                os.utime(path)
-                return path
+            if key in self.made:
+                if self._whole(path, self.made[key]):
+                    os.utime(path)
+                    return path
+                self._drop(key)                                  # the disk lost something: the PC sends it once more
             size = 0
             for h in set(shas):
                 loose = os.path.join(self.parts, h)

@@ -15,6 +15,7 @@ import os
 import time
 
 TRIES = 3
+FALLS = 2          # a card whose Blender ended this often on one job (opening it, a picture, the video) leaves that job out
 
 
 def put_json(path: str, data) -> None:
@@ -45,7 +46,24 @@ class Share:
     def taken(self, what) -> bool:
         return os.path.exists(self._claim(what))
 
+    def fell(self) -> bool:
+        """This card's Blender ended ``FALLS`` times on this job: the job is for the others, the card for the next job."""
+        return read_json(os.path.join(self.folder, f"fell_{self.job}.json"), {}).get(str(self.card), 0) >= FALLS
+
+    def done(self) -> bool:
+        return os.path.exists(os.path.join(self.folder, f"done_{self.job}.json"))
+
     def take(self, what) -> bool:
+        """Only one gets it. The whole job (a picture, a film's video) also never again once it is done."""
+        whole = what in ("job", "video")
+        if whole and self.fell() or not self._take(what):
+            return False
+        if whole and self.done():                    # made between the look and the claim: the PC may be fetching it
+            self.give(what)
+            return False
+        return True
+
+    def _take(self, what) -> bool:
         try:
             fd = os.open(self._claim(what), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:

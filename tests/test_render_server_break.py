@@ -100,6 +100,16 @@ def film_in(run, jid="job1", n=5, print_="same"):
     SH.put_json(run.path("claims", f"frames_{jid}.json"), {"folder": "film_" + jid, "first": 1, "last": RF.N})
 
 
+@pytest.fixture(autouse=True)
+def own_kits():
+    """``put_paths`` makes the sent brand kits this Blender's own for good: not for the tests after it."""
+    old = os.environ.get("FRESING_BRAND_KITS_DIR")
+    yield
+    os.environ.pop("FRESING_BRAND_KITS_DIR", None)
+    if old is not None:
+        os.environ["FRESING_BRAND_KITS_DIR"] = old
+
+
 @pytest.fixture
 def farm(tmp_path):
     f = RF.Farm(tmp_path)

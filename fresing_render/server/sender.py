@@ -15,6 +15,7 @@ import json
 import os
 import sys
 import time
+import zlib
 
 if __package__:
     from . import parts as P
@@ -107,7 +108,11 @@ class Sender:
         self.keep_there = False
         self.began = {jid for jid, st in self.status["jobs"].items() if st["status"] in ENDS}
         self.write()
-        self.server = Server(read_json(state, {}) or {}, self.away, self.asked_stop)
+        self.server, self.refused = None, None
+        try:
+            self.server = Server(read_json(state, {}) or {}, self.away, self.asked_stop)
+        except Refused as exc:                           # an address or a key that is none: said by ``work``
+            self.refused = exc
 
     # -- the queue folder, as queue_runner.py writes it ---------------------------------------------------------------
 
@@ -193,7 +198,7 @@ class Sender:
 
     def gather(self, here: dict) -> tuple[dict, dict]:
         """The run's list, and where each part is: {sha: (file, start, length)}. ``here``: frames the server has."""
-        files, where, by_blend, outside, known = [], {}, {}, {}, {}
+        files, where, by_blend, outside, known, bad = [], {}, {}, {}, {}, {}
 
         def add(path: str, to: str) -> str:
             if path not in known:
@@ -211,6 +216,9 @@ class Sender:
                 continue
             blend = j.get("blend") or self.q.get("blend") or ""
             name = j.get("name") or "the project"
+            if blend in bad:
+                self.end(jid, "FAILED", bad[blend])
+                continue
             if blend not in by_blend:
                 rows = read_json(blend + P.OUTSIDE, None)
                 if not os.path.isfile(blend) or not isinstance(rows, dict):
@@ -219,6 +227,14 @@ class Sender:
                     continue
                 if rows.get("refuse"):
                     self.end(jid, "FAILED", rows["refuse"])
+                    continue
+                # (a file that went away since: this project's jobs end here, the others go on)
+                gone = [f for f in (*(f for row in rows["files"] for f in row["files"]),
+                                    *(row["full"] for row in rows["cache"])) if not os.path.isfile(f)]
+                if gone:
+                    bad[blend] = (f"A file '{name}' uses is not there any more: {gone[0]}. Put it back, or open the project "
+                                  "and add the job again")
+                    self.end(jid, "FAILED", bad[blend])
                     continue
                 n = len(by_blend)
                 to = by_blend[blend] = add(blend, f"projects/{n}/{P.safe_name(os.path.basename(blend)) or 'project.blend'}")
@@ -249,7 +265,7 @@ class Sender:
     @staticmethod
     def frames_here(job: dict):
         try:
-            names = [n for n in os.listdir(job["out_dir"]) if n.endswith("_" + job["id"]) and P.is_safe(n)]
+            names = [n for n in os.listdir(job["out_dir"]) if n.endswith("_" + job["id"]) and P.is_safe(n, 255)]
         except OSError:
             return
         for n in names:
@@ -307,13 +323,13 @@ class Sender:
 
     # -- and back -----------------------------------------------------------------------------------------------------
 
-    def home(self, rel: str) -> tuple[str, str]:
+    def home(self, rel: str, folder: bool = False) -> tuple[str, str]:
         """(job, where a file of the server belongs here): out/<job>/… in the job's folder, fin/<job>/… in the
-        customer's. The server is not trusted with names either."""
+        customer's; ``folder``: it can be the folder of a film's pictures. The server is not trusted with names either."""
         bits = rel.split("/") if isinstance(rel, str) else []
         if len(bits) < 3 or bits[0] not in ("out", "fin") or bits[1] not in self.jobs or len(bits) > 8 \
-                or not all(P.is_safe(b) for b in bits[2:]) \
-                or os.path.splitext(bits[-1])[1].lower() not in (*P.COMES_BACK, ""):
+                or not all(P.is_safe(b, 255) for b in bits[2:]) \
+                or not folder and os.path.splitext(bits[-1])[1].lower() not in P.COMES_BACK:
             raise Refused("The server sent a file name this PC does not take")
         job = self.jobs[bits[1]]
         base = job["out_dir"] if bits[0] == "out" else job.get("finished_dir") or job["out_dir"]
@@ -322,34 +338,58 @@ class Sender:
     def fetch(self, f: dict) -> None:
         rel, size, sha = f["name"], f["size"], f["sha"]
         jid, to = self.home(rel)
-        if os.path.splitext(rel)[1].lower() not in P.COMES_BACK or type(size) is not int or not P.is_sha(sha):
+        if type(size) is not int or not P.is_sha(sha):
             raise Refused("The server sent a file this PC does not take")
         if self.status["jobs"][jid]["status"] in ENDS:
             return
         name = os.path.basename(to)
-        frame = P.FRAME.fullmatch(name) or name == P.FINGERPRINT
+        frame = rel.startswith("out/") and (P.FRAME.fullmatch(name) or name == P.FINGERPRINT)
+        if frame and not (rel.count("/") == 3 and rel.split("/")[2].endswith("_" + jid)):      # never another job's film
+            raise Refused("The server sent a file name this PC does not take")
         got = self.note.setdefault("got", {}).get(rel)
         if got and got[0] == sha and os.path.isfile(got[1]) or frame and self.same(to, size, sha):
             return                                       # brought before this program was started again
+        if not frame and self.kept(rel, to, size, sha):
+            return
         picture_file.make_folder(os.path.dirname(to))
-        part = os.path.join(os.path.dirname(to), f".fr{os.urandom(4).hex()}.coming")
+        # (the same name after this program was ended in the middle: nothing half stays behind)
+        part = os.path.join(os.path.dirname(to), f".fr{zlib.crc32((self.note['id'] + rel).encode()):08x}.coming")
         try:
             self.server.fetch(f"/runs/{self.note['id']}/file/{rel}", part, size, sha)
             if os.path.splitext(name)[1].lower() in (".png", ".jpg", ".jpeg"):
                 picture_file.check(part)
-            if name == P.FINGERPRINT and os.path.isfile(to):       # the film changed: its old frames go, as on this PC
+            if name == P.FINGERPRINT:                    # another film's frames, or nobody knows whose: as on this PC
                 for old in os.listdir(os.path.dirname(to)):
                     if P.FRAME.fullmatch(old):
                         picture_file.when_free(os.remove, os.path.join(os.path.dirname(to), old))
             if frame:
                 picture_file.when_free(os.replace, part, to)
             else:                                        # never over another picture; a film's own video: again
+                self.note.setdefault("keeps", {})[rel] = sha       # said before: this program can be ended in between
+                self.save_note()
                 out = picture_file.put(part, to, replace=jid in name, move=True)
                 self.note["got"][rel] = [sha, out]
                 self.save_note()
         finally:
             if os.path.exists(part):
                 picture_file.when_free(os.remove, part)
+
+    def kept(self, rel: str, to: str, size: int, sha: str) -> bool:
+        """This program was ended after it put the file here and before it could note the name it got."""
+        if self.note.get("keeps", {}).get(rel) != sha:
+            return False
+        stem, ext = os.path.splitext(os.path.basename(to))
+        try:
+            names = [n for n in sorted(os.listdir(os.path.dirname(to))) if n.startswith(stem) and n.endswith(ext)]
+        except OSError:
+            return False
+        for n in names:
+            path = os.path.join(os.path.dirname(to), n)
+            if self.same(path, size, sha):
+                self.note["got"][rel] = [sha, path]
+                self.save_note()
+                return True
+        return False
 
     @staticmethod
     def same(path: str, size: int, sha: str) -> bool:
@@ -375,7 +415,9 @@ class Sender:
         job, rel, words = self.jobs[jid], new.get("output") or "", str(new.get("message") or "")
         out = ""
         if rel:
-            out = self.home(rel)[1]
+            out = self.home(rel, folder=True)[1]
+            if os.path.splitext(out)[1].lower() not in P.COMES_BACK and not os.path.isdir(out):
+                raise Refused("The server sent a file name this PC does not take")
             got = self.note.get("got", {}).get(rel)
             if got:
                 words = words.replace(os.path.basename(out), os.path.basename(got[1]))
@@ -497,6 +539,8 @@ class Sender:
 
     def work(self) -> None:
         try:
+            if self.refused:
+                raise self.refused
             awake(True)
             self.stop_left()
             if self.note.get("id"):                      # this program was ended before; the run went on without it

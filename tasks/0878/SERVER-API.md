@@ -37,6 +37,17 @@
 - The program ends its Blenders when it ends, however it ends; it goes on with every run at its next start.
 - The line is **not encrypted** by the program: bind it to the Tailscale address (d).
 
+### What it does when something goes wrong
+
+| What | Then |
+| --- | --- |
+| a frame that ends Blender 3 times | left out; the job fails and names it, the other frames are kept |
+| a card whose Blender ends 2 times on one job outside a frame (opening, a picture, the video) | leaves that job to the others and goes on with the next |
+| a card that gets nowhere 3 times in a row | sits the run out |
+| a Blender the graphics driver does not let go | its card waits; the others go on; only such cards left for 60 s: the run ends in words |
+| the server's disk is full | the job stops with that reason; nothing is counted twice, the server goes on |
+| a version whose Blender is not where `apps.json` says | the run ends in words, the next one starts |
+
 ## Between the two
 
 HTTP/1.1, `Authorization: Bearer <key>`, `parts.PROTOCOL` = 1 (raise it when either side changes what it says).
@@ -54,7 +65,9 @@ HTTP/1.1, `Authorization: Bearer <key>`, `parts.PROTOCOL` = 1 (raise it when eit
 
 ## What it cannot do (words for the user are there where it refuses)
 
-- A project with parts linked from another Blender file is refused.
-- Plain Blender simulation caches (cloth, fluid) are not sent; the app has none of its own there (liquid and sea are sent).
+- Refused, "Render it on this PC": a project with parts linked from another Blender file; an ocean, liquid or smoke baked into
+  a folder with Blender's own tools (the app's liquid and finer sea are sent); a project that runs Python while it renders,
+  when this user has Auto Run Python Scripts on (the server never runs any).
+- A project whose texture, photo or logo went away since the job was added: its jobs fail and name the file, the others go on.
 - File Output nodes a user put in the compositor are switched off on the server.
 - All cards work on the oldest run first: a second user waits.

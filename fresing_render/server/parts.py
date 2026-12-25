@@ -139,12 +139,13 @@ _BAD = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
 _DEVICE = re.compile(r"(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)\s*(\.|$)", re.I)
 
 
-def safe_name(name: str) -> str:
-    """A file name without a folder that both Windows and Linux can write; '' = there is nothing left of it."""
+def safe_name(name: str, most: int = 200) -> str:
+    """A file name without a folder that both Windows and Linux can write (up to 255 bytes; the short ``most`` leaves room
+    for a working name); '' = there is nothing left of it."""
     name = _BAD.sub("_", name.replace("\\", "/").rsplit("/", 1)[-1])
     stem, ext = os.path.splitext(name)
-    if len(name.encode("utf-8", "replace")) > 200:           # Linux counts bytes, Windows characters
-        stem = stem.encode("utf-8", "replace")[:200 - len(ext.encode("utf-8", "replace"))].decode("utf-8", "ignore")
+    if len(name.encode("utf-8", "replace")) > most:           # Linux counts bytes, Windows characters
+        stem = stem.encode("utf-8", "replace")[:most - len(ext.encode("utf-8", "replace"))].decode("utf-8", "ignore")
         name = stem + ext if len(ext) < 20 else stem
     name = name.strip(" .")
     if _DEVICE.match(name):
@@ -158,8 +159,8 @@ def safe_tiled(name: str) -> str:
     return safe_name(name.replace(t, "FRTILE")).replace("FRTILE", t) if t else safe_name(name)
 
 
-def is_safe(name) -> bool:
-    return isinstance(name, str) and bool(name) and name == safe_name(name)
+def is_safe(name, most: int = 200) -> bool:
+    return isinstance(name, str) and bool(name) and name == safe_name(name, most)
 
 
 def is_sha(text) -> bool:
@@ -172,6 +173,11 @@ def is_id(text) -> bool:
 
 def is_user(text) -> bool:
     return isinstance(text, str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,31}", text) is not None
+
+
+def is_key(text) -> bool:
+    """What a key can look like: one line of plain letters."""
+    return isinstance(text, str) and re.fullmatch(r"[\x21-\x7e]{1,500}", text) is not None
 
 
 def pc_path(path: str, base: str) -> str:
@@ -208,7 +214,7 @@ def check_manifest(m) -> str:
     for f in files:
         to = f.get("to") if isinstance(f, dict) else None
         bits = to.split("/") if isinstance(to, str) else []
-        ok = len(bits) >= 3 and bits[0] in ("projects", "files", "cache", "out") and all(is_safe(b) for b in bits) \
+        ok = len(bits) >= 3 and bits[0] in ("projects", "files", "cache", "out") and all(is_safe(b, 255) for b in bits) \
             and len(to) < 1000 and to not in seen
         if ok and bits[0] == "out":              # frames the PC has already: nothing else goes there
             ok = len(bits) == 4 and bits[1] in ids and (bits[3] == FINGERPRINT or FRAME.fullmatch(bits[3]))

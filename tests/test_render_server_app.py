@@ -33,6 +33,16 @@ def addon():
     fresing_render.unregister()
 
 
+@pytest.fixture(autouse=True)
+def own_kits():
+    """``put_paths`` makes the sent brand kits this Blender's own for good: not for the tests after it."""
+    old = os.environ.get("FRESING_BRAND_KITS_DIR")
+    yield
+    os.environ.pop("FRESING_BRAND_KITS_DIR", None)
+    if old is not None:
+        os.environ["FRESING_BRAND_KITS_DIR"] = old
+
+
 def write_hdr(path, w=256, h=128):
     v, u = np.mgrid[0:h, 0:w]
     px = np.clip(1.2 - v / h, 0.15, 1.2)[..., None] * np.array([0.55, 0.75, 1.0])

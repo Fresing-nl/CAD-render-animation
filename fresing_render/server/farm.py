@@ -11,6 +11,7 @@ again at once. A card that gets nowhere three times in a row sits this run out, 
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import shutil
@@ -21,16 +22,18 @@ import time
 
 if __package__:
     from . import parts as P
-    from .share import TRIES, put_json, read_json
+    from .share import FALLS, TRIES, put_json, read_json
     from .store import Missing, Store, link
 else:
     import parts as P
-    from share import TRIES, put_json, read_json
+    from share import FALLS, TRIES, put_json, read_json
     from store import Missing, Store, link
 
 DAY = 24 * 3600.0
 STOPPED = "Stopped"
-ENDS = ("DONE", "FAILED", "STOPPED")
+AGAIN = "The server's Blender stopped again and again on this project"
+NEWER = "This render was started again: the newer one took over"
+STUCK_S = 60.0                                    # s the last cards may take to be ended before the run is given up
 
 
 def write_json(path: str, data) -> None:
@@ -65,6 +68,11 @@ class Run:
         self.failed: set[int] = set()             # of these: they could not do a job (too little memory?)
         self.out: set[int] = set()                # cards that got nowhere TRIES times in a row
         self.row: dict[int, int] = {}             # card -> how often in a row
+        self.fell: dict[str, dict[int, int]] = {} # job -> card -> how often its Blender ended on it (share.py: ``fell``)
+        self.again = False                        # a card's work came free since the others looked
+        self.faults = 0                           # how often the server itself could not go on with it
+        self.why = ""                             # why its Blender could not be started
+        self.heard = 0.0                          # when a PC asked for it last
         self.lock = threading.Lock()
         self._over = read_json(self.path("over.json"))
 
@@ -94,8 +102,9 @@ class Run:
         return out
 
     def settle(self, card: int) -> dict:
-        """A card's Blender is gone: its claims are free, nothing of it is "running". Returns its last note."""
-        claims, frames = self.path("claims"), []
+        """A card's Blender is gone: its claims are free, nothing of it is "running". Returns its last note, with the
+        ``frames`` it was on and the ``jobs_on`` it held as a whole (opening the project, a picture, the video)."""
+        claims, frames, on = self.path("claims"), [], set()
         for name in os.listdir(claims):
             if not name.endswith(".claim"):
                 continue
@@ -113,11 +122,20 @@ class Run:
                 jid, what, _ = name.rsplit(".", 2)
                 if whose == card and what.isdigit():
                     frames.append((jid, what))
+                elif whose == card and what in ("job", "video"):
+                    on.add(jid)
         note = read_json(self.path(f"card_{card}.json"), {}) or {}
-        note["jobs"] = {j: r for j, r in note.get("jobs", {}).items() if r.get("status") != "RUNNING"}
-        put_json(self.path(f"card_{card}.json"), note)
-        note["frames"] = frames
-        return note
+        jobs = note.get("jobs", {})
+        on |= {j for j, r in jobs.items() if r.get("status") == "RUNNING"} - {j for j, _f in frames}
+        note["jobs"] = {j: r for j, r in jobs.items() if r.get("status") != "RUNNING"}
+        try:                                      # (what it made is counted once)
+            put_json(self.path(f"card_{card}.json"), dict(note, made=0, pid=0))
+        except OSError:                           # a full disk: then without its note
+            try:
+                os.remove(self.path(f"card_{card}.json"))
+            except OSError:
+                pass
+        return dict(note, frames=frames, jobs_on=on)
 
     def died(self, card: int) -> None:
         """Its Blender died or hung: which frame it was on counts, and so does a card that gets nowhere."""
@@ -126,11 +144,38 @@ class Run:
             path = self.path("claims", f"deaths_{jid}.json")
             d = read_json(path, {})
             d[f] = d.get(f, 0) + 1
-            put_json(path, d)
-        self.row[card] = 1 if note.get("made") else self.row.get(card, 0) + 1
+            self._put(path, d)
+        known = bool(note["jobs_on"])             # one job is to blame: this card leaves that one out, not the run
+        for jid in note["jobs_on"]:
+            d = self.fell.setdefault(jid, read_fell(self, jid))
+            d[card] = d.get(card, 0) + 1
+            known = known and d[card] <= FALLS    # (it took it all the same: its note could not be written?)
+            self._put(self.path("claims", f"fell_{jid}.json"), d)
+        if not known:
+            self.nowhere(card, bool(note.get("made")))
+        self.look_again()
+
+    def look_again(self) -> None:
+        """Something is free again. A card that is just ending may have looked before that: once more at the end, too."""
+        self.idle &= self.failed
+        self.again = True
+
+    def undone(self) -> bool:
+        return any(not os.path.exists(self.path("claims", f"done_{j['id']}.json")) and not self.asked("stop_" + j["id"])
+                   for j in self.m["jobs"])
+
+    def nowhere(self, card: int, made: bool = False) -> None:
+        """A start of this card's Blender that brought nothing (``made``: a little)."""
+        self.row[card] = 1 if made else self.row.get(card, 0) + 1
         if self.row[card] >= TRIES:
             self.out.add(card)
-        self.idle &= self.failed                  # the others look again
+
+    @staticmethod
+    def _put(path: str, data: dict) -> None:
+        try:
+            put_json(path, data)
+        except OSError as exc:                    # a full disk: it is counted in here too
+            print("a note could not be written:", exc.strerror, flush=True)
 
     # -- what the PC sees ---------------------------------------------------------------------------------------------
 
@@ -147,16 +192,19 @@ class Run:
         def end(status, words=""):
             return {"status": status, "progress": 0.0, "message": words, "output": "", "begun": begun}
         over = self.over()
-        failed = [r for r in rows.values() if r["status"] == "FAILED"]
-        full = [r for r in rows.values() if r["status"] == "STOPPED" and r.get("message")]
-        if not live and (over or len(rows) + len(self.out - set(rows)) >= n_cards):
+        failed = {n: r for n, r in rows.items() if r["status"] == "FAILED"}
+        full = {n: r for n, r in rows.items() if r["status"] == "STOPPED" and r.get("message")}
+        fell = {n for n, k in self.fell.get(jid, {}).items() if k >= FALLS}
+        if not live and (over or set(failed) | set(full) | fell | self.out >= set(range(n_cards))):    # nobody is left
             if full:                              # stopped by itself: the server's disk is full
-                return end("STOPPED", full[0]["message"])
+                return end("STOPPED", next(iter(full.values()))["message"])
             if failed:
-                return end("FAILED", failed[0]["message"])
+                return end("FAILED", next(iter(failed.values()))["message"])
+            if fell:
+                return end("FAILED", AGAIN)
         if over or self.asked("stop_" + jid) and not live:
             if self.asked() or self.asked("stop_" + jid):
-                return end("STOPPED")
+                return end("STOPPED", _text(self.path("stop_" + jid)))
             return end("FAILED", over.get("words") or "The server stopped before this job was done")
         frames = read_json(self.path("claims", f"frames_{jid}.json"))
         if frames:
@@ -202,6 +250,7 @@ class Run:
                         gate = "frames_" if film and rel.count("/") == 3 and top == "out" else "done_"
                         if os.path.splitext(name)[1].lower() not in P.COMES_BACK or name.startswith(".") \
                                 or name.endswith((".tmp.png", ".part.png")) \
+                                or os.path.islink(os.path.join(d, name)) \
                                 or not os.path.exists(self.path("claims", f"{gate}{jid}.json")):
                             continue
                         try:
@@ -237,6 +286,9 @@ class Farm:
         self.root, self.n, self.apps, self.threads, self.wrap = root, cards, apps, threads, wrap or []
         self.quiet, self.keep, self.keep_free = quiet, keep_days * DAY, keep_free
         self.procs: dict[int, tuple[Run, subprocess.Popen, float]] = {}
+        self.stuck_at: dict[int, float] = {}
+        self.clock = (time.time(), time.monotonic())
+        self.jumped = 0.0                                  # when this machine's clock was put right last
         self.stuck: dict[int, subprocess.Popen] = {}       # ended, but the system cannot take it away (a driver that hangs)
         self.runs: dict[tuple[str, str], Run] = {}
         self.gone: set = set()                             # runs a newer one with the same jobs took over
@@ -253,15 +305,30 @@ class Farm:
             for rid in os.listdir(os.path.join(users, user, "runs")):
                 folder = os.path.join(users, user, "runs", rid)
                 m = read_json(os.path.join(folder, "manifest.json"))
-                if not P.is_id(rid) or not isinstance(m, dict) or P.check_manifest(m):
-                    shutil.rmtree(folder, ignore_errors=True)       # half of one
+                if not P.is_id(rid) or not isinstance(m, dict) or P.check_manifest(m) \
+                        or not os.path.isdir(os.path.join(folder, "claims")):
+                    shutil.rmtree(folder, ignore_errors=True)       # half of one, or half deleted
                     continue
-                run = self.runs[(user, rid)] = Run(folder, user, m)
-                for name in os.listdir(run.path("claims")):         # nothing of the last start lives any more, and a
-                    if name.endswith(".claim") or name.startswith("frames_"):    # power cut may have cut a frame off:
-                        os.remove(run.path("claims", name))         # they are looked at again
-                for card in run.cards():
-                    run.settle(card)
+                run = Run(folder, user, m)
+                try:
+                    self._wake(run)
+                except OSError as exc:                              # one run never keeps the others waiting
+                    print("a run could not be read again:", exc.strerror, flush=True)
+                self.runs[(user, rid)] = run
+
+    @staticmethod
+    def _wake(run: Run) -> None:
+        """After a start of the server: nothing of the last one lives any more, and a power cut may have cut a frame off,
+        so a card looks at them again – not at what is finished: no card comes there any more."""
+        for name in os.listdir(run.path("claims")):
+            jid = name[7:-5] if name.startswith("frames_") else ""
+            if name.endswith(".claim") or jid and not run.over() \
+                    and not os.path.exists(run.path("claims", f"done_{jid}.json")):
+                os.remove(run.path("claims", name))
+        for job in run.m["jobs"]:
+            run.fell[job["id"]] = read_fell(run, job["id"])
+        for card in run.cards():
+            run.settle(card)
 
     def store(self, user: str) -> Store:
         with self.lock:
@@ -303,12 +370,13 @@ class Farm:
             p.wait(10)
         except subprocess.TimeoutExpired:
             self.stuck[card] = p
+            self.stuck_at[card] = time.time()
             print(f"card {card}: its Blender cannot be ended (the graphics driver hangs?): this card waits", flush=True)
 
     def hangs(self, card: int) -> bool:
         """No sign of life – a line in its note or its log – for as long as it said it may be quiet."""
         run, _p, started = self.procs[card]
-        seen = started
+        seen = max(started, self.jumped)
         for name in (f"card_{card}.json", f"log_{card}.txt"):
             try:
                 seen = max(seen, os.path.getmtime(run.path(name)))
@@ -320,9 +388,14 @@ class Farm:
 
     def step(self) -> None:
         with self.lock:
+            now = (time.time(), time.monotonic())
+            if abs((now[0] - self.clock[0]) - (now[1] - self.clock[1])) > 30.0:
+                self.jumped = now[0]
+            self.clock = now
             for card, p in list(self.stuck.items()):
                 if p.poll() is not None:
                     del self.stuck[card]
+                    self.stuck_at.pop(card, None)
             for card in list(self.procs):
                 run, p, _t = self.procs[card]
                 code = p.poll()
@@ -342,32 +415,52 @@ class Farm:
                     note = run.settle(card)
                     if note.get("failed"):                     # what it could not do the others look at again
                         run.failed.add(card)
-                        run.idle &= run.failed
+                        run.look_again()
                     run.idle.add(card)
             for run in sorted(self.runs.values(), key=lambda r: r.created):
-                if run.over():
-                    continue
-                if not any(r is run for r, _p, _t in self.procs.values()):
-                    if run.asked():
-                        run.end(STOPPED)
-                    elif len(run.out) >= self.n:
-                        run.end("The server's Blender stopped again and again on this project")
-                    elif run.idle | run.out >= set(range(self.n)):
-                        run.end()
-                if not run.over() and run.m["app"] not in self.apps:     # (taken off while the server was off)
-                    run.end(f"The server does not have Fresing Render {run.m['app']} any more")
-                if run.over() or run.asked():
-                    continue
-                for card in range(self.n):
-                    if card not in self.procs and card not in self.stuck and card not in run.idle | run.out:
-                        self.start_card(card, run)
+                if not run.over():
+                    try:
+                        self._go_on(run)
+                    except Exception as exc:  # noqa: BLE001 - one run never keeps the others waiting
+                        print("a run could not go on:", type(exc).__name__, exc, flush=True)
+                        run.faults += 1
+                        if run.faults >= 10 * TRIES:
+                            run.end("The server could not go on with this project")
+
+    def _go_on(self, run: Run) -> None:
+        if not any(r is run for r, _p, _t in self.procs.values()):
+            left, stuck = run.idle | run.out, set(self.stuck)
+            if run.asked():
+                run.end(STOPPED)
+            elif len(run.out) >= self.n:
+                run.end(run.why or AGAIN)
+            elif run.again and run.idle - run.failed and run.undone():
+                run.again, run.idle = False, run.idle & run.failed
+            elif left | stuck >= set(range(self.n)):
+                if left - stuck or all(time.time() - self.stuck_at.setdefault(c, time.time()) > STUCK_S for c in stuck):
+                    run.end("" if left - stuck else "The server's graphics cards do not answer: it has to be started again")
+        if not run.over() and run.m["app"] not in self.apps:     # (taken off while the server was off)
+            run.end(f"The server does not have Fresing Render {run.m['app']} any more")
+        if run.over() or run.asked():
+            return None
+        for card in range(self.n):
+            if card not in self.procs and card not in self.stuck and card not in run.idle | run.out:
+                try:
+                    self.start_card(card, run)
+                except OSError as exc:
+                    print(f"card {card}: no Blender:", exc.strerror, flush=True)
+                    if exc.errno != errno.ENOSPC:              # trying again does not help
+                        return run.end("The server could not start its Blender: it is not where its list says")
+                    run.why = "The server could not start its Blender: its disk is full"
+                    run.nowhere(card)
+        return None
 
     def tidy(self) -> None:
         """Runs that ended and nobody fetched, and files nobody used, go after ``keep_days``."""
         old = time.time() - self.keep
         with self.lock:
             for run in list(self.runs.values()):
-                if run.over() and run.over().get("at", 0) < old:
+                if run.over() and max(run.over().get("at", 0), run.heard) < old:
                     self.drop_run(run)
             stores = list(self.stores.values())
         for s in stores:
@@ -472,10 +565,16 @@ class Farm:
             same = ids & {j["id"] for j in run.m["jobs"]}
             if not same:
                 continue
-            open(run.path("stop"), "w").close()
+            whole = {j["id"] for j in run.m["jobs"]} <= ids
+            for name in ["stop"] if whole else ["stop_" + j for j in same]:       # (its other jobs go on)
+                with open(run.path(name), "w", encoding="utf-8") as fh:
+                    fh.write(NEWER)
+            notes = run.cards()
             for card in [c for c, (r, _p, _t) in self.procs.items() if r is run]:
-                self.kill_card(card)
-                run.settle(card)
+                if whole or any(notes.get(card, {}).get("jobs", {}).get(j, {}).get("status") == "RUNNING" for j in same) \
+                        or not notes.get(card, {}).get("jobs"):
+                    self.kill_card(card)
+                    run.settle(card)
             for jid in same:
                 base = run.path("out", jid)
                 for name in os.listdir(base) if os.path.isdir(base) else ():
@@ -486,8 +585,8 @@ class Farm:
                     os.makedirs(new, exist_ok=True)
                     for f in os.listdir(old):
                         if (P.FRAME.fullmatch(f) or f == P.FINGERPRINT) and not os.path.exists(os.path.join(new, f)):
-                            os.replace(os.path.join(old, f), os.path.join(new, f))
-            if {j["id"] for j in run.m["jobs"]} <= ids:
+                            link(os.path.join(old, f), os.path.join(new, f))     # (it stays there until the new run stands)
+            if whole:
                 out.append(run)
         return out
 
@@ -496,7 +595,17 @@ class Farm:
             for card in [c for c, (r, _p, _t) in self.procs.items() if r is run]:
                 self.kill_card(card)
             self.runs.pop((run.user, run.id), None)
-            shutil.rmtree(run.dir, ignore_errors=True)
+            old = run.dir + ".old"                # (ended in the middle: the next start takes the rest away)
+            try:
+                os.replace(run.dir, old)
+            except OSError:
+                old = run.dir
+            shutil.rmtree(old, ignore_errors=True)
+
+
+def read_fell(run: Run, jid: str) -> dict[int, int]:
+    d = read_json(run.path("claims", f"fell_{jid}.json"), {})
+    return {int(k): v for k, v in d.items()} if isinstance(d, dict) else {}
 
 
 def _text(path: str) -> str:

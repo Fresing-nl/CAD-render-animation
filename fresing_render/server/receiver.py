@@ -26,6 +26,7 @@ import signal
 import socket
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
@@ -176,6 +177,7 @@ def make_handler(farm: Farm):
                 if (user, rid) in farm.gone:
                     raise No(410, "this render was started again: the newer one took over")
                 raise No(404, "there is no such run")
+            run.heard = time.time()
             if do == "GET" and not rest:
                 since = query.removeprefix("since=")
                 since = int(since) if since.isdigit() else 0
