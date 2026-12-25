@@ -149,8 +149,16 @@ def test_the_records_hold_no_path_of_the_machine(app):
     assert not [k for k in rec.meta["keys"] if k[1].startswith("/")]
 
 
-def test_the_start_line_is_taken_out_again(app):
-    assert not os.path.exists(os.path.join(tr._site(), tr.rec.PTH)) or os.environ.get("FR_REACH_OUT")
+def test_the_start_line_is_its_own(tmp_path):
+    """The first full run at GitHub: a small recording inside a test took the start line of the whole piece away."""
+    other = tmp_path / (tr.rec.PTH % 1)                                      # a recording that still runs (process 1 lives)
+    old = tmp_path / (tr.rec.PTH % 99999999)                                 # one that was stopped long ago
+    other.write_text("import os\n")
+    old.write_text("import os\n")
+    tr.rec.install_pth(str(tmp_path))
+    assert (tmp_path / (tr.rec.PTH % os.getpid())).exists() and not old.exists()
+    tr.rec.remove_pth(str(tmp_path))
+    assert [p.name for p in tmp_path.iterdir()] == [other.name]
 
 
 def test_records_of_another_kind_or_python_are_not_used(app, tmp_path):

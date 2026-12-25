@@ -228,7 +228,7 @@ def begin():
         sys.stderr.write(f"test_reach: not recording ({type(e).__name__})\n")
 
 
-PTH = "fr_reach.pth"
+PTH = "fr_reach_%d.pth"                               # one per recording: two at a time, or one inside another, are fine
 
 
 def install_pth(site_packages):
@@ -237,15 +237,23 @@ def install_pth(site_packages):
     here = os.path.dirname(os.path.abspath(__file__))
     line = (f"import os, sys; os.environ.get('FR_REACH_OUT') and 'test_reach_rec' not in sys.modules and "
             f"(sys.path.append({here!r}), __import__('test_reach_rec').begin(), sys.path.remove({here!r}))\n")
-    p = os.path.join(site_packages, PTH)
-    with open(p + f".{os.getpid()}", "w", encoding="utf-8") as fh:
+    for n in os.listdir(site_packages):               # left by a recording that was stopped
+        pid = n[len("fr_reach_"):-len(".pth")] if n.startswith("fr_reach_") and n.endswith(".pth") else ""
+        if pid.isdigit() and not os.path.exists(f"/proc/{pid}") and os.path.isdir("/proc"):
+            _gone(os.path.join(site_packages, n))
+    p = os.path.join(site_packages, PTH % os.getpid())
+    with open(p + ".new", "w", encoding="utf-8") as fh:
         fh.write(line)
-    os.replace(p + f".{os.getpid()}", p)
+    os.replace(p + ".new", p)
     return p
 
 
-def remove_pth(site_packages):
+def _gone(path):
     try:
-        os.remove(os.path.join(site_packages, PTH))
+        os.remove(path)
     except OSError:
         pass
+
+
+def remove_pth(site_packages):
+    _gone(os.path.join(site_packages, PTH % os.getpid()))
