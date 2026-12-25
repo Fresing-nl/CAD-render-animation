@@ -255,6 +255,9 @@ def register():
     underwater.register()                    # task 0841: a camera in the water sees the sea from inside
     from .blender import floaters                # task 0840b
     floaters.register()
+    from .blender import jets, jets_view         # task 0898c
+    jets.register()
+    jets_view.register()
     from .blender import flex
     flex.register()                          # hoses and drag chains (task 0058): live shapes, clash hook
     from .blender import paths
@@ -541,6 +544,9 @@ def unregister():
     flex.unregister()
     from .blender import vessel_motion
     vessel_motion.unregister()
+    from .blender import jets, jets_view
+    jets_view.unregister()
+    jets.unregister()
     from .blender import floaters
     floaters.unregister()
     clash.unregister()

@@ -306,6 +306,7 @@ def _draw(self, context):
             layout.operator("fresing.one_part_again", text="One part again…", icon="MESH_CUBE").part = (
                 part.name if bodies.split_parent(part) is not None else ob.name)
     _draw_float(layout, context, ob)             # task 0840b
+    _draw_jet(layout, context, ref(1, HIT["part"]) if HIT["part"] else ob)       # task 0898c
     if _shows(sc, "structure.remove"):
         layout.separator()
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
@@ -322,6 +323,15 @@ def _draw_float(layout, context, ob) -> None:
         layout.operator("fresing.float_remove", text="Take it out of the water", icon="MOD_OCEAN").selected = True
     else:
         layout.operator("fresing.float_add", text="Let it float", icon="MOD_OCEAN")
+
+
+def _draw_jet(layout, context, ob) -> None:
+    """Task 0898c: water out of the part that was right-clicked, where it was clicked."""
+    if not _shows(context.scene, "scene.jets"):
+        return
+    layout.operator_context = "INVOKE_DEFAULT"
+    op = layout.operator("fresing.jet_add", text="Sprays water…", icon="MOD_FLUIDSIM")
+    op.here, op.part = True, ob.name
 
 
 def drag_text(context) -> str:

@@ -1306,6 +1306,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
     from . import platforms
     notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
+    from . import jets
+    notes += jets.after_model_update(scene, by_uid, mapping)                 # nozzles (task 0898c)
     return notes
 
 

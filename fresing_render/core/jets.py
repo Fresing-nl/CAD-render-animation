@@ -20,6 +20,7 @@ Looks right, is no calculation of forces or of a fire engine's reach; the reach 
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass, field, replace
 
@@ -55,7 +56,7 @@ class Kind:
 KINDS = {k.id: k for k in (
     Kind("MONITOR", "Fire monitor", "The big nozzle on a fire engine or fire boat: a full jet of 60 m and more", JET, 3000, 8, 2.4,
          mist=0.5, start=1.6, stop=2.0, height=32),
-    Kind("HOSE", "Hand hose", "A full jet from a hose held by hand, about 25 m", JET, 400, 6, 3.0, mist=0.35, start=0.7, stop=0.9, height=25),
+    Kind("HOSE", "Hand hose", "A full jet from a hose held by hand, about 30 m", JET, 200, 6, 3.0, mist=0.35, start=0.7, stop=0.9, height=25),
     Kind("CONE", "Cone", "A hand nozzle turned to a spray: a wide cone of drops", CONE, 400, 6, 45, drop=1.2, mist=0.6, start=0.6,
          stop=0.7, height=10),
     Kind("MIST", "Mist", "Very fine drops that hang in the air and drift with the wind", CONE, 120, 8, 60, drop=0.25, mist=1.6, start=0.6,
@@ -121,6 +122,55 @@ class Spec:
 def preset(kind: str, seed: int = 0) -> Spec:
     k = KINDS[kind]
     return Spec(k.id, k.flow, k.bar, k.spread, k.width, seed)
+
+
+# ------------------------------------------------------------------------------------------------ a nozzle named on a part
+
+MARK = "fr_jet"                  # the custom property a vehicle's maker writes (tasks/0898/JET-API.md)
+
+
+def mark(kind: str, at, way, across=None, name: str = "", flow=None, bar=None, spread=None, width=None) -> str:
+    """One nozzle as text, in its part's own coordinates (m)."""
+    if kind not in KINDS:
+        raise ValueError(f"no such kind of jet: {kind!r}")
+    d = {"kind": kind, "at": [round(float(x), 5) for x in at], "way": [round(float(x), 5) for x in way]}
+    if across is not None:
+        d["across"] = [round(float(x), 5) for x in across]
+    if name:
+        d["name"] = str(name)
+    d.update({k: float(v) for k, v in (("flow", flow), ("bar", bar), ("spread", spread), ("width", width)) if v is not None})
+    text = json.dumps(d)
+    if not read_marks(text):
+        raise ValueError("a nozzle needs a place and a direction of three numbers")
+    return text
+
+
+def marks(texts) -> str:
+    return "[" + ", ".join(texts) + "]"
+
+
+def read_marks(text) -> list:
+    """The nozzles in ``text``; what cannot be read is left out."""
+    try:
+        got = json.loads(text) if isinstance(text, str) else text
+    except ValueError:
+        return []
+
+    def three(v):
+        ok = isinstance(v, (list, tuple)) and len(v) == 3 and all(isinstance(x, (int, float)) and math.isfinite(x) for x in v)
+        return tuple(float(x) for x in v) if ok else None
+    out = []
+    for d in got if isinstance(got, list) else [got]:
+        if not isinstance(d, dict) or not isinstance(d.get("kind"), str) or d["kind"] not in KINDS:
+            continue
+        at, way, across = three(d.get("at")), three(d.get("way")), three(d.get("across"))
+        if at is None or way is None or max(map(abs, way)) < 1e-9:
+            continue
+        num = {k: float(d[k]) for k in ("flow", "bar", "spread", "width")
+               if isinstance(d.get(k), (int, float)) and not isinstance(d.get(k), bool) and math.isfinite(d[k])}
+        s = replace(preset(d["kind"]), **num).fit()
+        out.append({"kind": d["kind"], "at": at, "way": way, "across": across, "name": str(d.get("name") or KINDS[d["kind"]].label), "spec": s})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ chance, always the same
@@ -258,6 +308,8 @@ class Way:
         return np.clip(np.asarray(tau) * self.fps, 0, self.E - 1)
 
     def open(self, tau):
+        if self.still:
+            return np.full(np.shape(tau), self.on[0], F)
         q = self.at(tau)
         i = np.floor(q).astype(np.int64)
         j = np.minimum(i + 1, self.E - 1)
@@ -279,9 +331,11 @@ def ages(spec: Spec, way: Way | None = None) -> np.ndarray:
     return (np.linspace(0, 1, STEPS) ** 1.45 * last)
 
 
-def fly(o, v, r: Rays, k: Kind, t, wind, sent=None):
+def fly(o, v, r: Rays, k: Kind, t, wind, sent=None, sub=None):
     """The way of water that leaves at ``o`` with ``v`` (…, R, 3): positions and speeds (…, R, STEPS, 3). ``sent`` = the unit
-    direction the blown air goes in."""
+    direction the blown air goes in. ``sub`` = into how many each step is cut (None: worked out here and given back too – the
+    same for every picture, or a film would hang on which pictures were asked for together)."""
+    cuts = [1]
     P = np.empty((*o.shape[:-1], len(t), 3))
     V = np.empty_like(P)
     p, u = o.copy(), v.copy()
@@ -302,11 +356,12 @@ def fly(o, v, r: Rays, k: Kind, t, wind, sent=None):
         return a, n / L
     for j in range(1, len(t)):
         h = t[j] - t[j - 1]
-        m = 1
-        a, rate = push(p, u, gone)
-        big = float((rate * h).max(initial=0.0))
-        if big > 0.6:                                            # fine water stops within a step: smaller ones
-            m = min(int(math.ceil(big / 0.6)), 12)
+        if sub is None:                                          # fine water stops within a step: smaller ones
+            a, rate = push(p, u, gone)
+            m = min(max(int(math.ceil(float((rate * h).max(initial=0.0)) / 0.6)), 1), 12)
+            cuts.append(m)
+        else:
+            m = sub[j]
         q = h / m
         for _ in range(m):
             a, rate = push(p, u, gone)
@@ -318,7 +373,7 @@ def fly(o, v, r: Rays, k: Kind, t, wind, sent=None):
             u = u + a2 * q
             gone = gone + np.sqrt((mid * mid).sum(-1)) * q
         P[..., j, :], V[..., j, :] = p, u
-    return P, V
+    return (P, V, cuts) if sub is None else (P, V)
 
 
 class Paths:
@@ -333,6 +388,9 @@ class Paths:
         self.P = np.zeros((way.E, self.R, STEPS, 3), F)
         self.V = np.zeros_like(self.P)
         self.have = np.zeros(way.E, bool)
+        r = self.r
+        self.sub = fly(r.o, r.d * (self.spec.speed * 1.1), r, self.k, self.t, np.zeros(3), np.broadcast_to([0.0, 0, 1], r.d.shape))[2]
+        self.air = self.last                                     # s it is in the air at most (``picture`` sets it)
 
     @property
     def last(self) -> float:
@@ -340,6 +398,9 @@ class Paths:
 
     def need(self, lo: int, hi: int) -> None:
         lo, hi = max(int(lo), 0), min(int(hi), self.way.E - 1)
+        if self.have[lo:hi + 1].all():
+            return
+        lo, hi = lo // 32 * 32, min((hi // 32 + 1) * 32, self.way.E) - 1       # (a few at a time: a film plays without a step)
         i = lo + np.flatnonzero(~self.have[lo:hi + 1])
         if not len(i):
             return
@@ -357,7 +418,7 @@ class Paths:
         sent = np.broadcast_to(w.R[i][:, None, :, 2], d.shape)
         for c in range(0, len(i), 256):
             q = slice(c, c + 256)
-            self.P[i[q]], self.V[i[q]] = fly(o[q], v[q], r, self.k, self.t, w.wind, sent[q])
+            self.P[i[q]], self.V[i[q]] = fly(o[q], v[q], r, self.k, self.t, w.wind, sent[q], self.sub)
         self.have[i] = True
 
     def index(self, tau, age):
@@ -375,7 +436,8 @@ class Paths:
         X = A.reshape(-1, 3)
         b = (i * self.R + ray) * STEPS + j
         g = g[:, None]
-        out = X[b] * (1 - g) + X[b + 1] * g
+        out = X.take(b, 0)
+        out += (X.take(b + 1, 0) - out) * g
         if self.way.E > 1:
             b2 = (np.minimum(i + 1, self.way.E - 1) * self.R + ray) * STEPS + j
             f = f[:, None]
@@ -410,17 +472,38 @@ def reach(spec: Spec, angle: float = 30.0, height: float = 0.0, wind: float = 0.
 
 @dataclass
 class Hits:
-    """Per picture and ray: the ``age`` at which the water meets something (``NONE``: never), the surface's direction ``n`` and
-    its number ``on`` (a patch of wet surface; -1 = none is drawn)."""
-    age: np.ndarray              # (E, R)
-    n: np.ndarray                # (E, R, 3)
-    on: np.ndarray               # (E, R)
+    """Per row and ray: the ``age`` at which the water meets something (``NONE``: never), the surface's direction ``n``, which
+    thing it is (``on``: a number of the app's; -1 = none, or water), and ``at`` = the place on it, in that thing's own rest
+    coordinates. A row every ``step`` pictures: water sent between two rows lands between them."""
+    age: np.ndarray              # (K, R)
+    n: np.ndarray                # (K, R, 3)
+    on: np.ndarray               # (K, R)
+    at: np.ndarray | None = None      # (K, R, 3)
+    step: int = 1
 
     @classmethod
-    def none(cls, E: int, R: int) -> "Hits":
-        n = np.zeros((E, R, 3), F)
+    def none(cls, E: int, R: int, step: int = 1) -> "Hits":
+        K = (E - 1 + step - 1) // step + 1
+        n = np.zeros((K, R, 3), F)
         n[..., 2] = 1
-        return cls(np.full((E, R), NONE, F), n, np.full((E, R), -1, np.int32))
+        return cls(np.full((K, R), NONE, F), n, np.full((K, R), -1, np.int32), np.zeros((K, R, 3), F), int(step))
+
+    def rows(self, E: int) -> np.ndarray:
+        """The picture of every row."""
+        return np.minimum(np.arange(len(self.age)) * self.step, E - 1)
+
+    def met(self, e, ray):
+        """(age at which water sent at picture ``e`` – a fraction – meets something, the nearest row)."""
+        if len(self.age) == 1:
+            return self.age[0, ray], np.zeros(len(ray), np.int64)
+        q = np.asarray(e) / self.step
+        i = np.clip(np.floor(q).astype(np.int64), 0, len(self.age) - 1)
+        j = np.minimum(i + 1, len(self.age) - 1)
+        f = np.clip(q - i, 0, 1)
+        a, b = self.age[i, ray], self.age[j, ray]
+        near = np.where(f > 0.5, j, i)
+        same = (self.on[i, ray] == self.on[j, ray]) & (np.abs(a - b) < 0.25)
+        return np.where(same, a * (1 - f) + b * f, np.where(f > 0.5, b, a)), near
 
 
 def on_plane(paths: Paths, z: float) -> Hits:
@@ -438,6 +521,7 @@ def on_plane(paths: Paths, z: float) -> Hits:
     s = np.clip((z0 - z) / np.maximum(z0 - z1, 1e-9), 0, 1)
     h.age[e, r] = paths.t[j - 1] + s * (paths.t[j] - paths.t[j - 1])
     h.on[e, r] = 0
+    h.at[e, r] = paths.P[e, r, j - 1] + s[:, None] * (paths.P[e, r, j] - paths.P[e, r, j - 1])
     return h
 
 
@@ -516,6 +600,9 @@ def picture(paths: Paths, hits: Hits, ground, t: float, amount: float = 1.0) -> 
         return Picture(z, z, z, z, np.zeros(0, np.int32))
     paths.need(then, now)
     n = {q: v * amount for q, v in lumps(paths).items()}
+    # (nothing flies longer than the longest way to the ground)
+    done = hits.age[(hits.age < NONE / 2)]
+    paths.air = min(paths.last, float(done.max()) + 0.05) if len(done) and (hits.age < NONE / 2).all() else paths.last
     parts = [_body(paths, hits, ground, t, n["body"]), _fine(paths, hits, ground, t, n["fine"]), _splash(paths, hits, ground, t, n["splash"])]
     P, V, size, tone, key = (np.concatenate([p[c] for p in parts]) for c in range(5))
     return Picture(P, V, size, tone, key, _puffs(paths, hits, ground, t, n["puff"]), _tube(paths, hits, t) if k.shape == JET else ())
@@ -527,16 +614,16 @@ def _sent(paths, rate, t, last, salt: int):
     q = (i * 7 + salt * 9176) % _N
     U = _U[q]
     tau = tau - U[:, 0] / rate
-    ok = U[:, 1] < np.sqrt(paths.way.open(tau)) + 0.02 * (paths.way.open(tau) > 0.002)
-    ok &= paths.way.open(tau) > 0.002
-    i, q, U, tau = i[ok], q[ok], U[ok], tau[ok]
+    on = paths.way.open(tau)
+    if not (paths.way.still and on[:1].all() and on[:1] >= 1):
+        ok = (U[:, 1] < np.sqrt(on) + 0.02) & (on > 0.002)
+        i, q, U, tau = i[ok], q[ok], U[ok], tau[ok]
     ray = np.minimum((U[:, 2] * paths.R).astype(np.int64), paths.R - 1)
     return i, q, U, tau, t - tau, ray
 
 
 def _met(paths, hits, tau, ray):
-    e = np.rint(paths.way.at(tau)).astype(np.int64)
-    return hits.age[e, ray], e
+    return hits.met(paths.way.at(tau), ray)
 
 
 def _wide(paths, ray, age, gone):
@@ -560,7 +647,7 @@ def _gone(paths, ray, age):
 def _body(paths, hits, ground, t, rate):
     """The water of the jet itself: lumps that lie in ropes, the ropes wander and open."""
     k, s = paths.k, paths.spec
-    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.last, 1)
+    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.air, 1)
     met, _e = _met(paths, hits, tau, ray)
     # some of it is lost on the way (it is among the fine water): most of the rest thins out, never at one place
     gone = _gone(paths, ray, age)
@@ -585,6 +672,7 @@ def _body(paths, hits, ground, t, rate):
         P[:, 2] -= (broke * wide * 0.35 * np.abs(_GAUSS[q, 2]))          # what lags behind hangs lower
         long = np.maximum((0.25 + 0.5 * U[:, 6]) * (0.4 + 0.9 * broke) * min(s.opening * 14, 1.0), lump * (1.2 + 1.0 * U[:, 6]))
         long = np.maximum(long, (0.35 + 0.4 * U[:, 6]) * 22 / max(rate, 1) * np.sqrt((V * V).sum(1)))      # (the next lump of its rope begins there)
+        long = np.minimum(long, 0.02 + 1.6 * gone)
         rad = np.clip(s.opening * 0.085, 0.0012, 0.006) * (0.5 + U[:, 5]) * (1.5 if k.foam else 1.0)
         there = np.where(keep, 1.0, 0.0) * (0.35 + 0.65 * _smooth(gone, 0, paths.r.opens[ray] * 0.5))
     else:
@@ -593,6 +681,7 @@ def _body(paths, hits, ground, t, rate):
         soft = bool(k.drop and k.drop < 0.5)
         lump = wide * (0.55 + 0.4 * U[:, 5] if soft else 0.28 + 0.25 * U[:, 5])
         long = np.maximum(np.maximum(wide * 0.5, 0.05) + 0.15 * U[:, 6], 0.3 * paths.R / max(rate, 1) * np.sqrt((V * V).sum(1)))
+        long = np.minimum(long, 0.02 + 1.1 * gone)              # (nothing behind the nozzle)
         rad = np.clip((k.drop or 1.5) * 0.5e-3, 0.0004, 0.003) * (0.6 + 0.8 * U[:, 5])
         there = np.clip(0.75 + 0.5 * clot, 0.12, 1.0) * _smooth(age, 0, 0.02)
     there = there * (1 - _smooth(age, 0.86 * paths.last, paths.last))
@@ -615,7 +704,7 @@ def _fine(paths, hits, ground, t, rate):
     if rate <= 0:
         z = np.zeros((0, 3), F)
         return z, z, z, z, np.zeros(0, np.int32)
-    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.last + 1.5, 2)
+    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.air + 1.5, 2)
     met, _e = _met(paths, hits, tau, ray)
     off = paths.last * (0.04 + 0.86 * U[:, 3] ** (0.8 if k.shape == JET else 1.3))      # the age at which it lets go
     ok = (age > off) & (off < met)
@@ -644,7 +733,7 @@ def _fine(paths, hits, ground, t, rate):
 def _splash(paths, hits, ground, t, rate):
     """Water that has just landed jumps up and out again, and falls."""
     k, s = paths.k, paths.spec
-    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.last + 1.2, 3)
+    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.air + 1.1, 3)
     met, e = _met(paths, hits, tau, ray)
     b = age - met
     ok = (b > 0) & (b < 1.1)
@@ -684,7 +773,7 @@ def _puffs(paths, hits, ground, t, rate):
     z = np.zeros((0, 3), F)
     if rate <= 0:
         return z, z
-    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.last + 3.0, 4)
+    i, q, U, tau, age, ray = _sent(paths, rate, t, paths.air + 3.0, 4)
     met, e = _met(paths, hits, tau, ray)
     lands = U[:, 3] < (0.35 if k.shape == JET else 0.2)         # some rise where it lands, the others leave the jet
     off = np.where(lands, met, paths.last * (0.05 + 0.80 * U[:, 4] ** 1.1))
@@ -703,6 +792,7 @@ def _puffs(paths, hits, ground, t, rate):
     size = (wide * 0.9 + 0.12 + (0.55 if k.shape == JET else 0.35) * np.sqrt(b)) * (0.7 + 0.6 * U[:, 5]) * min(max((s.flow / 400) ** 0.25, 0.4), 1.8)
     live = (1.2 + 1.8 * U[:, 6]) * (1.3 if k.drop and k.drop < 0.5 else 1.0)
     thick = _smooth(b, 0, 0.25) * (1 - _smooth(b, live * 0.3, live)) * (0.25 + 0.75 * np.where(lands, 0.6, broke)) * (0.4 + 0.6 * U[:, 7])
+    thick = thick * _smooth(P[:, 2] - ground(P[:, 0], P[:, 1]), 0.0, size * 0.55)        # (a card cut off by the ground is a straight line)
     ok = (thick > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]))
     return P[ok].astype(F), np.stack([size, thick, U[:, 7]], 1)[ok].astype(F)
 
@@ -753,3 +843,104 @@ def _tube(paths, hits, t):
     quads = np.stack([k0, k1, k1 + SIDES, k0 + SIDES], -1)
     use = (left[:-1] > 0) & (left[1:] > 0)
     return ring.reshape(-1, 3).astype(F), quads[use].reshape(-1, 4).astype(np.int32), pat.reshape(-1, 3)
+
+
+# ------------------------------------------------------------------------------------------------ on, off, swing
+
+def aim(turn: float, rise: float, roll: float = 0.0) -> np.ndarray:
+    """(3, 3) the nozzle's axes on its mount (x ahead, z up): ``turn`` degrees to the left, ``rise`` degrees up, ``roll`` about
+    the water's own way. Columns: across, square to both, the way the water goes."""
+    a, b, c = math.radians(turn), math.radians(rise), math.radians(roll)
+    z = np.array([math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b)])
+    x = np.array([math.sin(a), -math.cos(a), 0.0])
+    y = np.cross(z, x)
+    return np.stack([x * math.cos(c) + y * math.sin(c), y * math.cos(c) - x * math.sin(c), z], 1)
+
+
+def angles(way) -> tuple:
+    """(turn, rise) of a direction on the mount."""
+    x, y, z = (float(v) for v in way)
+    flat = math.hypot(x, y)
+    return (math.degrees(math.atan2(y, x)) if flat > 1e-6 * max(abs(z), 1e-9) else 0.0), math.degrees(math.atan2(z, flat))
+
+
+def levels(kind: str, on: bool, switches, E: int, fps: float) -> np.ndarray:
+    """How far open at each of ``E`` pictures. ``switches``: [(s, on)], in time. The pressure builds up, and after the
+    valve shuts the last of it dribbles out."""
+    k = KINDS[kind]
+    t = np.arange(E) / fps
+    out = np.full(E, 1.0 if on else 0.0)
+    for at, want in sorted(switches, key=lambda q: q[0]):
+        i = int(np.searchsorted(t, at - 1e-9))
+        if i >= E:
+            break
+        now = float(out[i])                                      # (still running up when it is shut: from there)
+        s = t[i:] - at
+        if want:
+            out[i:] = now + (1 - now) * _smooth(s, 0, k.start)
+        else:
+            q = np.clip(s / k.stop, 0, 1)
+            out[i:] = now * (0.80 * (1 - _smooth(q, 0, 0.45)) + 0.20 * (1 - q) ** 1.5)
+    return out
+
+
+def swings(turn: float, rise: float, steps, E: int, fps: float) -> np.ndarray:
+    """(E, 2) turn and rise at each picture. ``steps``: [(s, seconds, turn, rise, even)] in time; each goes from where the
+    nozzle points then."""
+    out = np.tile(np.array([turn, rise], float), (E, 1))
+    t = np.arange(E) / fps
+    for at, long, a, b, even in sorted(steps, key=lambda q: q[0]):
+        i = int(np.searchsorted(t, at - 1e-9))
+        if i >= E:
+            break
+        f = np.clip((t[i:] - at) / max(long, 1.0 / fps), 0, 1)
+        f = f if even else f * f * (3 - 2 * f)
+        out[i:] = out[i] + (np.array([a, b]) - out[i]) * f[:, None]
+    return out
+
+
+class Aimer:
+    """How far a nozzle throws at every angle, worked out once: aiming at a place under the mouse asks it at every move."""
+
+    def __init__(self, spec: Spec):
+        self.a = np.linspace(-85, 85, 69)
+        M = np.tile(np.eye(4), (len(self.a), 1, 1))
+        for i, b in enumerate(np.radians(self.a)):
+            z = np.array([math.cos(b), 0, math.sin(b)])
+            M[i, :3, 2], M[i, :3, 0] = z, (0, -1, 0)
+            M[i, :3, 1] = np.cross(z, (0, -1.0, 0))
+        w = Way(M, fps=1.0)
+        w.v[:] = 0
+        p = Paths(spec, w)
+        p.need(0, w.E - 1)
+        mid = p.P.mean(1) if p.k.shape != JET else p.P[:, 0]
+        self.x, self.z = mid[..., 0].astype(float), mid[..., 2].astype(float)
+
+    def far(self, height: float) -> np.ndarray:
+        """m to where it comes down ``height`` m above the nozzle, per angle (as far as it gets when it does not)."""
+        up = self.z - height
+        down = (up[:, 1:] <= 0) & (up[:, :-1] > 0)
+        j = np.where(down.any(1), down.shape[1] - 1 - down[:, ::-1].argmax(1), -1)
+        i = np.arange(len(self.a))
+        f = up[i, j] / np.maximum(up[i, j] - up[i, np.minimum(j + 1, up.shape[1] - 1)], 1e-9)
+        x = self.x[i, j] + (self.x[i, np.minimum(j + 1, up.shape[1] - 1)] - self.x[i, j]) * np.clip(f, 0, 1)
+        return np.where(j >= 0, x, 0.0 if height > 0 else self.x.max(1) * 0)
+
+    def rise(self, far: float, height: float, high: bool = False) -> float:
+        """Degrees up at which it comes down ``far`` m away; the farthest it goes when that is too far. ``high``: the steep
+        way there instead of the flat one."""
+        got = self.far(height)
+        top = int(got.argmax())
+        if got[top] <= far:
+            return float(self.a[top])
+        last = top
+        for i in range(top, len(self.a)) if high else range(top, -1, -1):
+            if got[i] <= far:
+                f = (got[last] - far) / max(got[last] - got[i], 1e-9)
+                return float(self.a[last] + (self.a[i] - self.a[last]) * f)
+            last = i
+        return float(self.a[last])
+
+
+def rise_for(spec: Spec, far: float, height: float, high: bool = False) -> float:
+    return Aimer(spec).rise(far, height, high)

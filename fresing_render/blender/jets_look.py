@@ -16,8 +16,7 @@ import bpy
 
 VERSION = 1                          # raise it when a tree or a material here changes
 DROPS, PUFFS = "FR jet drops", "FR jet puffs"
-MATS = {"drops": "FR jet water", "puffs": "FR jet mist", "tube": "FR jet core", "wet": "FR jet wet",
-        "foam": "FR jet foam"}
+MATS = {"drops": "FR jet water", "puffs": "FR jet mist", "tube": "FR jet core", "wet": "FR jet wet"}
 VER_KEY = "fr_jets_ver"
 FINER = 130                           # drops a lump becomes in a render, close by
 STREAK = 1 / 300.0                   # s a drop is drawn along its way
@@ -140,7 +139,7 @@ def drops_tree():
     many = n.m("MULTIPLY", n.m("MULTIPLY", there, FINER), share)
     many = n.switch(view, many, n.m("MULTIPLY", there, 5.0))
     pts = n("GeometryNodeMeshToPoints", gi.outputs[0], None, n("GeometryNodeInputPosition"), 0.01)
-    dup = n.node("GeometryNodeDuplicateElements", domain="POINT", ins={"Geometry": pts, "Amount": n.m("MAXIMUM", n.m("ADD", many, 0.5), 1.0)})
+    dup = n.node("GeometryNodeDuplicateElements", domain="POINT", ins={"Geometry": pts, "Amount": n.m("MULTIPLY", n.m("MAXIMUM", n.m("ADD", many, 0.5), 1.0), n.m("GREATER_THAN", there, 0.0))})
     geo, idx = dup.outputs[0], dup.outputs[1]
     own = n.m("ADD", n.m("MULTIPLY", key, 61.0), idx)
     a, b = n.chance(1, own, (-1, -1, -1), (1, 1, 1)), n.chance(2, own, (-1, -1, -1), (1, 1, 1))
@@ -185,7 +184,7 @@ def puffs_tree():
     quad = n("GeometryNodeMeshGrid", 2.0, 2.0, 2, 2)
     quad = n.store(quad, "fr_card", n("GeometryNodeInputPosition"), "FLOAT_VECTOR")
     cam = n.node("GeometryNodeObjectInfo", n("GeometryNodeInputActiveCamera"), transform_space="ORIGINAL")
-    ins = n("GeometryNodeInstanceOnPoints", pts, ins={"Instance": quad, "Rotation": cam.outputs["Rotation"], "Scale": size})
+    ins = n("GeometryNodeInstanceOnPoints", pts, ins={"Selection": n.less(0.0, thick), "Instance": quad, "Rotation": cam.outputs["Rotation"], "Scale": size})
     n.put(go.inputs[0], n("GeometryNodeSetMaterial", n("GeometryNodeRealizeInstances", ins), ins={"Material": gi.outputs[1]}))
     return ng
 
@@ -268,5 +267,48 @@ def tube():
     return m
 
 
+def wet():
+    """A wet skin over what the water lands on: it darkens what is under it, shines like water where one looks along it, and
+    stands in pools; foam on it is white and lumpy. ``fr_wet`` = (how wet, how much stands there, m of foam)."""
+    m, n, out = _material(MATS["wet"])
+    if n is None:
+        return m
+    how, pool, foam = n.xyz(n.attr("fr_wet", vector=True))
+    geo = n.node("ShaderNodeNewGeometry")
+    P, up = geo.outputs["Position"], n.xyz(geo.outputs["Normal"])[2]
+    rag = n.noise(P, 5.0, 5, 0.65)                                  # a ragged rim, not the grid's
+    w = n.ramp(n.m("ADD", how, n.m("MULTIPLY", n.m("SUBTRACT", rag, 0.5), 0.9)), 0.30, 0.52)
+    w = n.m("MULTIPLY", w, n.ramp(how, 0.0, 0.12))
+    # the ground's own unevenness: water stands in its hollows first
+    low = n.noise(P, 1.3, 6, 0.6)
+    stands = n.ramp(n.m("ADD", pool, n.m("MULTIPLY", n.m("SUBTRACT", low, 0.5), 1.1)), 0.42, 0.56)
+    stands = n.m("MULTIPLY", stands, n.ramp(up, 0.9, 0.98))
+    dark = n.mix(w, (1, 1, 1, 1), n.mix(stands, (0.46, 0.45, 0.44, 1), (0.36, 0.36, 0.35, 1)))
+    grain = n("ShaderNodeBump", ins={"Height": n.noise(P, 60.0, 3, 0.6), "Distance": 0.002, "Strength": n.m("SUBTRACT", 0.55, n.m("MULTIPLY", stands, 0.45))})
+    ripple = n("ShaderNodeBump", ins={"Height": n.noise(P, 7.0, 2, 0.5), "Distance": 0.004, "Strength": n.m("MULTIPLY", stands, 0.25), "Normal": grain})
+    f = n("ShaderNodeFresnel", ins={"IOR": 1.33, "Normal": ripple})
+    shine = n.m("MULTIPLY", w, n.m("MULTIPLY", f, n.m("ADD", 0.30, n.m("MULTIPLY", stands, 0.70))), clamp=True)
+    gloss = n("ShaderNodeBsdfGlossy", (1, 1, 1, 1), n.m("SUBTRACT", 0.30, n.m("MULTIPLY", stands, 0.27)), ins={"Normal": ripple})
+    s = n("ShaderNodeMixShader", shine, n("ShaderNodeBsdfTransparent", dark), gloss)
+    lump = n.m("ADD", n.m("MULTIPLY", n.noise(P, 9.0, 5, 0.7), 0.7), n.m("MULTIPLY", n.noise(P, 45.0, 3, 0.7), 0.3))
+    white = n("ShaderNodeBsdfDiffuse", (0.90, 0.905, 0.90, 1), ins={"Normal": n("ShaderNodeBump", ins={"Height": lump, "Distance": 0.06, "Strength": 0.9})})
+    lies = n.ramp(n.m("ADD", n.m("MULTIPLY", foam, 22.0), n.m("MULTIPLY", n.m("SUBTRACT", lump, 0.5), 1.3)), 0.35, 0.55)
+    n.put(out.inputs[0], n("ShaderNodeMixShader", n.m("MULTIPLY", lies, n("ShaderNodeMath", foam, 0.0005, operation="GREATER_THAN")), s, white))
+    m.diffuse_color = (0.12, 0.13, 0.14, 0.45)
+    return m
+
+
 def material(kind: str):
-    return {"drops": drops, "puffs": puffs, "tube": tube}[kind]()
+    return {"drops": drops, "puffs": puffs, "tube": tube, "wet": wet}[kind]()
+
+
+def check() -> None:
+    """What an older version of this file made is written again."""
+    for kind, name in (("drops", DROPS), ("puffs", PUFFS)):
+        ng = bpy.data.node_groups.get(name)
+        if ng is not None and ng.get(VER_KEY) != VERSION:
+            tree(kind)
+    for kind in ("drops", "puffs", "tube", "wet"):
+        m = bpy.data.materials.get(MATS[kind])
+        if m is not None and m.get(VER_KEY) != VERSION:
+            material(kind)
