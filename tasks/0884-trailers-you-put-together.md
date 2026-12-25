@@ -249,3 +249,36 @@ As 0883l, **from what it is for:** about 25 uses with their kinds, lengths, axle
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883m · **Area:** additions to 0883m's page and `.frvehicle`
 
 Groups for a trailer: Kind · Length and bed · Axles and steering · Front · Things · Load · Paint · Condition. **Truck and trailer side by side as one combination:** add, swap or take off a trailer; what does not fit is grey with its sentence. The bend it needs is drawn from above in a small picture. Random for the truck, the trailer or both, with locks. **Save as mine** for a trailer or the whole combination, with loads and moves; Mine / Department / Company. Starter set: twenty from 0836d1 and ten combinations he approves.
+
+## Report 0884j (25 Dec 2026)
+
+**State: built; waits for his OK on the clip `tasks/0884/moves_clip.mp4`, then the one `[full run]` and the train.** Branch `claude/laughing-bell-q8tga1`; it holds 0884a's and 0884c's branches
+(neither on `main` yet), so it queues after both, and after two of 0884e – h.
+
+**What he gets: 4 Motion > Ready moves.** Click one of the app's trucks, trailers or vans, press **Find its moves**: every part that moves has a slider, ▶ and a + that puts it in the
+animation; the list is read from the vehicle's own parts. **Is anything in the way?** names what a door or ramp meets, where it stands or in the built film. Ready sequences, made of ordinary
+steps: couple and drive off · back in, unload, drive away · tip and drive on · ramps down, a machine drives on · neck off, a machine drives on, neck on · open and close.
+
+**Measured (web machine, 4 cores, no graphics card).** Giving a vehicle its moves 0.1 – 0.4 s; a sequence set up 0.2 – 1.8 s, Build 0.1 – 2.0 s. The digger stays on its place on the moving
+bed within 2 mm; the tipping ram's head stays within 20 mm of its pin over the whole way (limits of the tests); what is not asked for does not move. The three tour animations: 0 clashes.
+
+**Made on the way, in others' files (please look when merging):**
+- `trailer_bodies/tipping.py` (0884f works there): the ram is parts of its own that come out stage by stage, drawn by `core/vehicles/rams.py`. If 0884f replaces that body, one call
+  `rams.draw(…)` keeps it; 0883h draws the rams of its truck bodies in a way of its own; whether they follow in
+  Ready moves was not looked at (its branch is not in this one).
+- `trailer_extras/things.py`: the tail lift has arms that carry the plate down (it floated). `bake.CODE` 2 → 4: shapes kept on disk are made again once.
+- `vehicle_combos.py` (0884c): a trailer put down where a path ends followed the truck when the truck's next path began at once; repaired, with a test.
+- `tests/test_trailers.py`: the list of what moves takes rams and arms as parts that follow another part.
+- `drive.GROUNDS`, `combo_back_in(then=)`: `tasks/0884/MOVES-API.md`.
+
+**Not there yet, and why:**
+- **Curtain, unloading pallets, side loader with a container, boat on a slipway, blade round a corner:** the shapes come with 0884e, f, h, k, n. Their moves appear by themselves when the parts
+  carry the names in `core/vehicle_moves.TABLE`; each of these sequences is then one function in `vehicle_scenes.py` – a follow-up after those tasks.
+- **The heap when tipping:** 0861b (soil in the app) is not on `main`. Until then the body tips empty.
+- **The tail lift of the trucks** (0883's `chassis/at_rear.py`) is one fixed shape without moving parts; `rams.arms` is ready for it. The van tasks (0887) name their own parts.
+- The neck slides along the bed, which leans 0.2°: 11 m ahead it is 4 cm higher than on the truck.
+- When a machine is wider than the bed the app says so, but goes on.
+
+**Tests:** `tests/test_vehicle_moves.py` (33), the tour set `vehicle_moves` with three stops, PC check `motion.vehicle_moves`. No subagent; the second AI's review after the merge is the
+independent check. **Model and effort:** Opus · Medium, right.
+

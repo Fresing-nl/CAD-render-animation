@@ -89,7 +89,8 @@ def _bed_ground():
             super().__init__(scene, skip)
             self.F = np.array(rig.top.matrix_world @ VR.frame(rig), float)
             self.back = np.linalg.inv(self.F)
-            f, r, self.half = VC._ends(scene, rig)
+            f, r, wide = VC._ends(scene, rig)
+            self.half = wide / 2
             self.ends = r - 6.0, f
 
         def under(self, xy, start):
@@ -390,7 +391,7 @@ def _drives_up(f, rig, machine, front: bool):
         half, wide = float(m["size"][0]) / 2, float(m["size"][1])
         if 2 * half > long + 0.6:
             raise RuntimeError(f"'{drive.shown_name(machine)}' is {2 * half:.1f} m long, the bed only {long:.1f} m")
-        if wide > 2 * VC._ends(scene, rig)[2] / 2 + 0.6:
+        if wide > VC._ends(scene, rig)[2] + 0.6:
             f.said.append(f"'{drive.shown_name(machine)}' is {wide:.1f} m wide: it stands over the sides of the bed")
         end = x0 + min(max(half + 0.5, 0.5 * long), max(long - half - 0.1, half))
         if front:
