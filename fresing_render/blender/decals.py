@@ -593,18 +593,15 @@ def glyph_source(font_path: str = ""):
         if font is not None:
             cu.font = font
         ob = bpy.data.objects.new("fr_decal_text", cu)
-        bpy.context.scene.collection.objects.link(ob)
-        try:
-            dg = bpy.context.evaluated_depsgraph_get()
-            ev = ob.evaluated_get(dg)
-            me = ev.to_mesh()
+        try:                                   # (never linked: a scene update costs a second beside 11,000 parts, 0860b)
+            me = ob.to_mesh()
             me.calc_loop_triangles()
             co = np.empty(len(me.vertices) * 3, dtype=np.float64)
             me.vertices.foreach_get("co", co)
             tri = np.empty(len(me.loop_triangles) * 3, dtype=np.int64)
             me.loop_triangles.foreach_get("vertices", tri)
             out = co.reshape(-1, 3)[tri.reshape(-1, 3)][..., :2]
-            ev.to_mesh_clear()
+            ob.to_mesh_clear()
         finally:
             bpy.data.objects.remove(ob)
             bpy.data.curves.remove(cu)

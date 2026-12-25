@@ -63,7 +63,7 @@ FAMILY_WORKSPACES = {
     "animation": _WORK + ("lifting",),
     "video": _WORK,
     "queue": _WORK + ("client", "lifting"),
-    "web": ("cnc", "offshore", "product"),
+    "web": ("cnc", "offshore", "product", "lifting"),
     "house": (),
     "lifting": ("lifting",),                 # task 0201: only its own workspace (and All functions, Full access)
     "help": _WORK + ("client", "lifting"),

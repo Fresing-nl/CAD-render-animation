@@ -60,7 +60,7 @@ def quick(monkeypatch):
     """Frames of noise written at once instead of rendered (``done`` = which)."""
     done = []
 
-    def frame(scene, setup, f, final):
+    def frame(scene, setup, f, final, say=None):
         w, h = setup["size"].width, setup["size"].height
         img = bpy.data.images.new("n", w, h)
         img.pixels.foreach_set(np.random.default_rng(f).random(w * h * 4, dtype=np.float32))
