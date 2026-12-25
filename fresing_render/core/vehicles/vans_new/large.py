@@ -444,7 +444,8 @@ def dressed(s, v, q, van, slides):
             Q, M = s.line([(edge + .030, z)], "back")
             m = np.array([(P[0][0] + Q[0][0]) / 2, edge + .003, z])
             nn = np.array([-1.0, .18, 0]) / math.hypot(1, .18)
-            L += [dress(s.S, "REAR DOOR HINGE", "body", P[0] + N[0] * .003, N[0], (.086, .070, .012), .004), dress(s.S, "HINGE PLATE", "body", Q[0] + M[0] * .004, M[0], (.038, .070, .012), .004),
+            L += [dress(s.S, "REAR DOOR HINGE", "body", P[0] + N[0] * .003, N[0], (.086, .070, .012), .004),
+                  *([dress(s.S, "HINGE PLATE", "body", Q[0] + M[0] * .004, M[0], (.038, .070, .012), .004)] if z > 1.2 else []),                      # (low down the step's black corner covers it)
                   tube("HINGE PIN", "black", [m + nn * .016 - [0, 0, .042], m + nn * .016 + [0, 0, .042]], .0085, 12)]
             if near:
                 L += [revolve("HINGE BOLT", "alu", [(0, .006), (.007, .0055), (.0085, 0)], 10, "x").moved([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], P[0] + np.array([-.008, -.018, h])) for h in (-.018, .018)]
@@ -528,8 +529,9 @@ def rear(s, v, t, dz):
     out.extend(number_plate(P[0] - N[0] * .014, np.array([-1.0, 0, 0])))
     P, N = s.line([(y, .733) for y in np.linspace(.090, .660, 9 if near else 2)], "back")
     out.append(bar("PLATE VISOR", "black", P, [(-.020, -.030), (.030, -.026), (.041, -.018), (.041, .008), (.030, .024), (-.004, .031), (-.020, .031)], np.array([-1.0, 0, 0])))
-    p, a = lamp_box("PLATE LAMP", "plate", "plate", (.014, .11, .006), s.line([(.375, .733)], "back")[0][0] + [-.020, 0, -.030], (.42, 0, -.91), .002, "white_lamp")
-    out.append(p), v.lamps.append(a)
+    for tag, y in (("L", .505), ("R", .245)):
+        p, a = lamp_box("PLATE LAMP", f"plate.{tag}", "plate", (.014, .06, .006), s.line([(y, .733)], "back")[0][0] + [-.034, 0, -.028], (.36, 0, -.93), .002, "white_lamp")
+        out.append(p), v.lamps.append(a)
     P, N = s.line([(0, 2.402 + dz)], "back")
     out.append(dress(s.S, "STOP LAMP HOUSING", "body", P[0] + N[0] * .004, N[0], (.42, .050, .030), .012))
     p = tagged(dress(s.S, "HIGH STOP LAMP", "lens_red", P[0] + N[0] * .018, N[0], (.34, .022, .008), .003), "stop_high", "face")

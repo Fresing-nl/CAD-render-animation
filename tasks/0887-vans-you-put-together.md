@@ -160,6 +160,28 @@
 6. **Into the frame:** merge 0887a's branch (`claude/quirky-euler-9v0vp1`); the van as `MODULE = Van(…)` by `VAN-API.md`. `VAN-WAY.md` gets what was learned.
 7. **Land the large van alone:** `[full run]` green → report, page brought up to date, queue when 0887a is on `main`. **No second OK needed;** what he still finds goes into 0903c. **Then** the small city van in a new session ("continue task 0887b from its branch, part 3"), with 0903a's slots, handles and arches as mended here; it stops for his OK.
 
+## Report of 0887b, part 2: the large van mended (25 Dec 2026)
+
+Page with before and after: `tasks/0887_page/b/index.html`. The way: `VAN-WAY.md` ("Learned while mending"). Not on this branch: the small city van (part 3, a new session).
+
+1. **Handles, all three places:** bowl and grip of one width (0.25 m; the real grip is 0.26 m), hinged at one end, a lock at the other, room for the fingers, the bowl's edge folded into the door.
+2. **Plate:** the cause was the lining behind the sheet (26 and 42 mm in), which ran through every deeper recess. It is now open behind each one; a test looks out of all of them (rail, tail lamps, handles, plate). The plate lies flat, two lamps in the visor above light it. **They shine for real only with "Vehicle lamps" at All** – 0836a leaves small lamps out at Normal, for speed.
+3. **Arches:** a flare that grows out of the side: 34 mm out over the wheel, a lip 45 – 50 mm wide, running out to door and sill; checked by cuts at ten places along the van.
+4. **Rough places, six sizes, Close-up and Normal, grey and striped sky, all round.** Found and mended: hairlines and splinters (slits a hair wide where cuts missed each other – now sewn shut), dark triangles at folds, light smudges beside the pressed panels, patchy dark strips, a corner missing in the rear windows, a tail lamp's reflector through its cover, a hinge plate through the step. Close-up is clean. Left at Normal, seen only with a mirror for paint: slight waves in the long rear panel.
+5. **From far away,** the van without its wheels:
+
+| | triangles | outline against Normal, 99 % of it: front · front corner · rear corner · side |
+| --- | --- | --- |
+| Traffic | 7,700 – 8,600 (whole van ≤ 10,300 of 12,000) | 9 · 12 · 12 · 72 mm |
+| further away | 950 – 1,000 (whole van about 1,300 of 1,500) | 32 · 44 · 28 · 47 mm |
+
+   **Not met everywhere:** Traffic keeps 10 mm but for two corners at 12, and from the side the slits between the bumper's slats, which it fills (the 72 mm). The further shape is 28 – 47 mm off instead of 27: roof bend, bumper, mirrors; from 70 m that is one to two pixels. `distant(v)` is ready and tested; **0885a hooks it into the app** (its fifth level is not on `main` yet).
+6. **Frame:** `MODULE` in `vans_new/large.py`, every form, door and wall; limits in `VAN-API.md`.
+
+**Measured again:** all within 30 mm and 2°; windscreen widths within 7 mm, the width without mirrors 16 mm too much (was 29), head lamp outline up to 21 mm. The roof is drawn half loaded: 2.53 m; the maker says 2.59 empty and 2.49 laden.
+
+**For others:** `kit.decimate` got `turn`, `smear`, `rim_least` (off by default: nothing else changes) – worth taking for 0883b's cabs. 0885a: use `distant` + `distant_wheels`.
+
 # 0887a – The frame: a van from modules, and what fits
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** done · **Starts from:** `main`, then merge `claude/gracious-mccarthy-qlbccp` (0883a) and `claude/happy-planck-gw3q4g` (0836e1); queues when 0883a is on `main`

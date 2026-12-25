@@ -1091,7 +1091,7 @@ def far_off(make, v):
 
 
 def distant(parts, limit=0):
-    """Traffic's van (its wheels not among ``parts``) for further away: one skin over the joints, one piece a colour, every lamp that shines a small patch;
+    """Traffic's van (its wheels not among ``parts``) for further away: one skin over the joints (its outline counts more than its shine), one piece a colour, every lamp that shines a small patch;
     at most ``limit`` triangles (0 = ``MOST``)."""
     limit = limit or MOST["distant"]
     rows, lamps, out, shines = {}, [], [], []
@@ -1120,7 +1120,7 @@ def distant(parts, limit=0):
         if name == "MIRROR":                                                                      # two rounded boxes
             for side in (1, -1):
                 Q = np.concatenate([p.V for p in group if side * p.V[:, 1].mean() > 0])
-                a, b = Q.min(0), Q.max(0)
+                a, b = np.percentile(Q, 6, 0), np.percentile(Q, 94, 0)                                # (it stands askew: its whole box would be too big)
                 shines.append(plate_box("MIRROR", mat, a, b, node))
             continue
         p = join(group, name, mat, node)
@@ -1130,12 +1130,12 @@ def distant(parts, limit=0):
         q = Stairs(p, .01).to(1.0, 6 if p.name.startswith("TAIL") else 2)
         shines.append(replace(q, lamp=p.lamp, zone=p.zone))
     left, e = limit - triangles(shines), 1e-5
-    steps = [(Stairs(p, .02), 400 if p.name == "INNER SHELL" else 8 if p.name == "UNDERSIDE" else 2 if p.name.endswith("EDGE") else 1) for p in out]
+    steps = [(Stairs(p, .008), .5 if p.name == "BODY" else 400 if p.name == "INNER SHELL" else 8 if p.name == "UNDERSIDE" else 2 if p.name.endswith("EDGE") else 1) for p in out]
     while True:
         got = [q.to(e * k) if len(q.p.T) > 12 else q.p for q, k in steps]
         if triangles(got) <= left or e > 1:
             return got + shines
-        e *= 1.5
+        e *= 1.25
 
 
 def plate_box(name, mat, a, b, node):
@@ -1155,7 +1155,7 @@ def distant_wheels(parts):
     out = []
     for tyre, rim in ((p, q) for p in parts for q in parts if p.name == "TYRE" and q.name == "RIM" and q.mat != "black" and p.node == q.node):
         a, b = tyre.V.min(0), tyre.V.max(0)
-        mid, r, half, hole = (a + b) / 2, (b[2] - a[2]) / 2, (b[1] - a[1]) / 2, np.ptp(rim.V[:, 2]) / 2
+        mid, r, half, hole = (a + b) / 2, (b[2] - a[2]) / 2, (b[1] - a[1]) / 2, np.ptp(rim.V[:, 2]) / 2 * .82                              # (smaller: its holes and its dark cap are left out)
         side = 1.0 if mid[1] > 0 else -1.0
         with at_level("near"):
             q = [revolve("TYRE", tyre.mat, [(r, -half), (r, .9 * half), (hole, half)], 16, angle=50), revolve("RIM", rim.mat, [(hole, half), (0, .7 * half)], 16, angle=50)]

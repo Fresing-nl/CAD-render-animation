@@ -97,19 +97,27 @@ def large(folder):
     pic = lambda names, cols="two": pictures(folder, names, cols)                                             # noqa: E731
     key = '<div class="key"><span class="real"><i></i>the real one</span><span class="ours"><i></i>ours</span></div>'
     out = [
+        ("mended", "Mended after your answer (25 Dec)", "Left: the van you said yes to. Right: now.",
+         pic([("m_handle_old", "Front door's handle, before: a flap across an oval hole"), ("m_handle", "Now: bowl and grip of one width, the grip hinged in front, a lock behind it"),
+              ("m_slide_old", "Sliding door, before"), ("m_slide", "Now"), ("m_rear_old", "Rear door, before"), ("m_rear", "Now"),
+              ("m_plate_old", "Number plate, before: the black lining ran through the recess"), ("m_plate", "Now: the lining is open behind every recess, the plate flat on its holder"),
+              ("m_arch_old", "Front arch, before: a bow laid on the sheet"), ("m_arch", "Now: a flare that grows out of the side, 34 mm over the wheel"), ("m_arch2_old", "Rear arch, before"), ("m_arch2", "Now")])
+         + pic([("m_plate_dusk", "At dusk: two lamps in the visor light the plate (Vehicle lamps at All)")], "one")),
+        ("far", "From far away", "What a picture 1,920 pixels wide shows, enlarged twice. Traffic had 5,900 triangles in all and has 9,800 now; from about 70 m a shape of under 1,000 takes over (it comes into the app with task 0885a).",
+         pic([("far", "Rows: 25, 60, 70 and 150 m. Columns: Normal, Traffic before, Traffic now, the shape for further away")], "one")),
         ("before", "Before and after", "The large van of round 1 and the new one, from the same place in the same light.", pic([("old_corner", "Before: round 1"), ("corner", "Now")])),
         ("sides", "From all sides", "Silver, high roof, 5.99 m long. Click a picture to see it large.", pic([("corner", "Front corner, sliding door's side"), ("rear", "Rear corner"), ("front", "Front"), ("back", "Rear"), ("side", "Driver's side"), ("right", "Sliding door's side")])),
         ("glass", "The glass, close", "The panes lie behind the sheet in a black printed border whose dots run out inwards; you look through them at seats, wheel and the wall behind.", pic([("screen", "Windscreen, wipers, sensor box"), ("door", "Door window with its fixed front pane, mirror")])),
         ("face", "Lamp, face and rear, close", "Badge, grille and the lamps' lines of light are our own.", pic([("lamp", "Lamp, grille, bumper"), ("behind", "Rear lamp, hinges, step"), ("wheel", "Wheel and arch"), ("low", "From low down")])),
         ("grey", "The grey picture", "One grey, a low sun: only the shape speaks. The first four at Close-up, the last at Normal.", pic([("grey_corner", "Front corner"), ("grey_rear", "Rear corner"), ("grey_lamp", "Lamp and bumper"), ("grey_door", "Door window and mirror"), ("grey_near_corner", "Front corner at Normal, with 60,000 triangles")])),
         ("dusk", "At dusk, lamps on", "", pic([("dusk_corner", "Front"), ("dusk_rear", "Rear")])),
-        ("sizes", "Lengths and heights", "Two wheelbases, three lengths, two roofs. Doors, screen and lamps are the same pieces on all six; only the load space grows.", pic([("sizes", "Front to back: 5.99 m, 6.84 m and 7.39 m, each with the normal and the high roof"), ("sizes_side", "5.99 m, 6.84 m and 7.39 m from the side")], "two")),
-        ("levels", "Near and far", "The same van at three levels: Close-up has at most 200,000 triangles, Normal 60,000, Traffic 6,000.", pic([("levels", "From the right: Close-up, Normal, Traffic")], "one")),
+        ("sizes", "Lengths and heights", "Two wheelbases, three lengths, three roofs. Doors, screen and lamps are the same pieces on all six; only the load space grows.", pic([("sizes", "Front to back: 5.99 m, 6.84 m and 7.39 m, each with its two roofs, normal roof"), ("sizes_side", "5.99 m, 6.84 m and 7.39 m from the side")], "two")),
+        ("levels", "Near and far", "The same van at three levels: Close-up has at most 200,000 triangles, Normal 60,000, Traffic 12,000.", pic([("levels", "From the right: Close-up, Normal, Traffic")], "one")),
         ("table", "The glass, measured", "The real numbers come from the maker's own four-view drawing, ours from the finished van. Asked: within 30 mm, and within 2° for a slope. The drawing shows the van fully loaded; ours stands 50 mm higher on its springs, as an empty one does.",
          key + f'<div class="two">{"".join(drawing(k, v) for k, v in m["lines"].items())}</div>' + glass(m)),
         ("steps", "Steps in depth, measured", "How far one piece stands before or behind its neighbour.", steps(m))]
     intro = ("<p>Drawn after the Volkswagen Crafter of today: its proportions, glass, pillars, doors and build. Badge, name, grille and the lamps' light are ours.</p>"
-             "<p>Tick what looks right to you, write a remark where something is off, press <b>Copy my picks</b> and paste the line in the chat. The small van (after the Caddy Cargo) follows on this page after your answer.</p>")
+             "<p>You said yes to its look on 25 December; this page shows it as mended. Is something still off? Write a remark, press <b>Copy my picks</b> and paste the line in the chat: it goes into task 0903c. The small van (after the Caddy Cargo) comes next, for your answer.</p>")
     links = [("Volkswagen Crafter, brochure with the four-view drawings (page 19)", BROCHURE, " – our numbers come from here"), ("Volkswagen Crafter, brochure with photos (pages 1 and 6)", PHOTOS, " – the photos we compared with"),
              ("Volkswagen Crafter, sheet of dimensions", SHEET, " – lengths, wheelbases, heights")]
     return page("The large van", intro, out, links)

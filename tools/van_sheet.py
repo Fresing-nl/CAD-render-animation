@@ -141,6 +141,7 @@ def stage(scene, dusk=False, grey=False, stripes=False):
         from fresing_render.core import weather
         for k, v in (("sun_el", -3.0), ("night", .75)):
             scene[weather.prop(k)] = v
+        scene.fresing.lamp_lights = "ALL"                                                         # the plate's lamp too (at Normal only the larger ones shine)
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sun.data.energy, sun.data.angle = 0.0 if dusk or stripes else 3.2 if grey else 3.6, math.radians(1.5)
     scene.collection.objects.link(sun)
