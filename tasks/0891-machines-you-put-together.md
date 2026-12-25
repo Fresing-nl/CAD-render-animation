@@ -85,9 +85,32 @@ For each number: opened at the maker's (link), from a search only, or an estimat
 **After the forklift stop once: "WAITING FOR YOU:"** page `tasks/0891_page/b/index.html`: before and after; front corner, side, rear corner; close at the mast, the cab door and the counterweight; mast low and up; the grey picture; the glass table; links to the real ones; a tick, a remark, a Copy bar; tables as HTML, checked at 390 px. The telehandler goes on the same page after his answer.
 **Hand-over for c – g:** `MACHINE-WAY.md`, one page.
 
+# 0891b, part 2 – Smooth surfaces and their check, land the forklift, then the telehandler (same session, branch `claude/blissful-goodall-75q6rt`)
+
+**Owner, 25 Dec 2026, late evening:** "I like the new forklift. Only some of the surfaces at the back on the green/blueish part, there are some bumps/not fine curves. This should be made nice. And a check for these kinds of surfaces around the machine should be made."
+**The look is his OK.** No second OK needed for the mend; the page is brought up to date with before and after.
+
+1. **The check first, `tools/smooth_check.py`,** for any model made of `Part`s (machine, truck, van, boat), not only this one:
+   - **Pictures:** the painted and plastic pieces in dark gloss under long, straight, striped lights, from eight sides, above and low, and close at each round corner. On a good surface the stripes run in even curves.
+   - **Numbers, per smooth stretch** (between two edges that are meant): the bend must change evenly (no flat – kink – flat round a corner, no swing in and out); the direction the light sees (`N`) must agree with the surface; an edge that is meant to be straight or one curve must not waver. Each with its place, size and piece name.
+   - **A map:** the machine grey, the faults red, and the twenty worst as a list.
+   - **It must find the places of point 2 on today's forklift, and nothing on a true cylinder, ball and torus.** Limits are set from that, not guessed. What is meant (cast rough places, ribs, letters) is named, with its reason.
+2. **What the lead sees** (`rear.jpg`, `weight.jpg`, `grey_rear.jpg`), all on the counterweight:
+   - upright streaks and long wedges in the reflection round both rear corners, above the shoulder and beside the tail lamp
+   - the shoulder's edge wavers beside and left of the lamp, and changes its bend in steps on its way round to the side
+   - the mouth of the fins: its ends are wavy where the slanting cut meets the shoulder; its upper edge is not one line
+   - small steps in the upper edge at the right rear
+   - soft dents over and behind the wheel arch and down to the lower edge
+   - to look at: the rings in the tail lamp's glass – meant, or the same fault?
+3. **The cause, as the lead reads the code (check it):** `_plan()` is a line of straight pieces and small arcs, and `rounded(…, 10)` draws each arc as flats of 9°. `ext` measures the distance to that line of flats and `cast` takes its light directions from it, so every flat shows, exactly, however fine the grid. On top of that `tuck`'s steps end in a sudden change of bend. **Mend at the source:** the outline as a true curve whose bend runs on evenly (as real castings: no flat between two arcs unless it is meant), its distance and direction from the curve itself; steps that begin and end softly; cuts that meet the shoulder with one even fillet. Not by more triangles or by blurring the light. Outline still within 20 mm of the real one.
+4. **All round the machine:** the check over every piece of the forklift at Close-up and Normal: hood, covers, fenders, guard, seat, tyres' sides, lamps. Mend what it finds.
+5. **Early on `main` (`[skip ci]`):** **`tasks/0885/SMOOTH.md`** (how to use the check, limits, how a smooth outline is drawn; at most one page) and **`tasks/0891/MACHINE-WAY.md`**. **0891c – g start on these two notes** and from this branch. Say in the notes which commit they need.
+6. **Into the frame:** merge 0891a's branch (`claude/busy-hawking-o7mpj7`, or 0891h's when that is green); the forklift's pieces as modules by `MACHINE-API.md`, same `id`s. A test keeps the check's numbers.
+7. **Land the forklift alone:** `[full run]` green → report, queue when 0891a is on `main`. **Then** the telehandler, checked the same way before he sees it; it stops for his OK.
+
 # 0891c – g – All the kinds
 
-**Who:** one worker each · **Status:** wait for his OK on b, a's note, and p's table for the part · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end
+**Who:** one worker each · **Status:** his OK on b's forklift is there (25 Dec); start when b's part 2 has put `MACHINE-WAY.md` and `tasks/0885/SMOOTH.md` on `main` (d also after his OK on the telehandler), from b's branch · **every kind passes the smooth check before he sees it** · **Area:** own files in `machine_kinds/` and `machine_parts/`; `machine_kit.py` only by additions at the end
 
 The way of b with `MACHINE-WAY.md`: each kind in its real size steps, two looks where one sees both (today's and an old one), everything that moves shown at both ends. **Bold = shown on 0836f1's page.** What p calls too rare is left out and named.
 

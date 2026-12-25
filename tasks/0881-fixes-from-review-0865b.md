@@ -95,6 +95,46 @@ whose download of the repository hung on GitHub until its 15 minutes were over (
 
 **Done when:** the table of 16 in the report, before and after · old looks unchanged.
 
+## Report 0881c (25 Dec 2026)
+
+**Done.** The 16 looks of 0820b have a size rule in `core/web3d_size.py`, read from their recipes. A new test
+(`test_web3d_size_core.py`) reads every `RECIPES` of `blender/maker_looks*.py` and asks for a rule, or a line in
+`NO_SIZE` saying why the 20 cm square is right (paint, galvanised, gutter, glass ×2, lamp glow, laminated timber).
+
+**Likeness with the app** (correlation of the page's colour with Blender's bake at 1,200 spots, 1 = the same; web
+machine, export texture 1024; walls measured on one wall). "Shuffle off" = the app's per-wall shade draw and
+cloud noise set aside (diagnostic only), for spots inside the page picture's first repeat where marked *.
+
+| Look | Before | After | Why not higher / check |
+| --- | --- | --- | --- |
+| Flat metal panels | -0.02 | 0.87 | |
+| Three-shade panels | -0.06 | 0.13 | app shuffles shades per wall, the page has one picture for all walls; shuffle off 0.95 |
+| Perforated panels | -0.04 | 0.78 | holes of 30 mm, a few pixels |
+| Standing seam (wall) | -0.01 | 0.55 | very even (spread 0.02); shuffle off * 0.85 |
+| Larch | -0.01 | 0.74 | weathering patches from the place in the room; shuffle off * 0.82 |
+| Plaster | 0.04 | 0.96 | |
+| Painted brick | 0.03 | 0.57 | paint flakes from the place in the room; shuffle off 0.95 |
+| Cast concrete | 0.02 | 0.85 | |
+| Painted lower half | 0.00 (flat) | 0.99 | |
+| Whitewashed brick | -0.04 | 0.67 | as painted brick; shuffle off 0.93 |
+| Roof tiles | 0.05 | 0.67 | soot patches from the place; shuffle off * 0.96 |
+| Green roof | -0.01 | -0.02 | cushions are pure 3D noise of the place; shuffle off * 0.80; colour and spread match (0.370 / 0.366) |
+| Solar panels | 0.04 | 0.26 | **not reached**: lines of 1.5 mm, thinner than a pixel on either side; cell and frame means agree |
+| Industrial tiles | 0.04 | 0.98 | |
+| Wood blocks | -0.01 | 0.95 | |
+| Timber door | -0.02 | 0.87 | |
+
+Yardstick, old looks: brick 0.86, concrete 0.98.
+
+**Page size**, a 16 × 12 m hall with flat panels, painted brick, larch and perforated walls on industrial tiles
+(default export settings): 0.92 MB before, 2.62 MB after.
+
+**Old looks** unchanged: their rules were not touched; the byte-for-byte test passes.
+**Tests:** `test_web3d_size.py` has a new real-bake test (failed on the old code). Full run 51770771992 green
+(15.8 min). No new setting, function or panel: no guide, tour or PC-check lines. Not tried on the owner's PC.
+**Left open:** for the noise-drawn looks to fall in the app's own places, the page would need one picture per wall
+(more MB) – a lead's call. Model: Sonnet · Medium, right for it.
+
 ---
 
 # 0881d – Paste keeps the own materials of every paint scheme
