@@ -367,3 +367,30 @@ then waiting (0835c, 0835b, 0835a, 0803a) built in 24 s. Not through GitHub: a d
 1. The list rule looks through every call level (32 places today, 5 found); mend what it names.
 2. A part of 8 or 30 mm fills 70 – 85 % of the picture like any other.
 3. "hide COVER" accepted on a card with the film built: the card says that Stop shows it again.
+
+## Report 0835k (25 Dec 2026)
+
+**What the owner sees**
+- **Cameras:** a part of 8 or 30 mm now fills the picture like a large one. On the web machine, the test crane shrunk to
+  8 mm: 13 % → 83 % of the picture; 30 mm: 48 % → 83 %. The 8 m crane as before (75 %).
+- **Review:** a proposed change that hides parts while a film is built says that **Stop** shows them again.
+
+**Under the hood**
+- **The list rule** (`tests/test_list_items_rule.py`) now follows every call level, with a planted two-level case. It
+  named 30 places that kept a list row over a call that can change the list, and 4 more once those were mended: all
+  mended by taking the row again by its name. None was seen to fail in use.
+- **The floor of the camera's distance** is 10 cm as before, and half the part's size for a part under 20 cm
+  (`cameras.fit` and the turntable's framing).
+
+**Tests:** red before, green after: the list rule (the places above), `tests/test_camera_small_parts_0835k.py` (8 and
+30 mm), and a new assert in `test_helper_bpy.py` for the card's line (not run on the old code). Web machine: 292 tests
+of the touched areas, `test_helper_bpy.py` and the list rule. One `[full run]` on GitHub, green at the first try
+(51797344820, 24 min).
+
+**Model:** Sonnet · Medium, right for it. No subagent. No new tour stop or PC-check line (fixes).
+
+**Not queued yet:** the branch holds 0835f's branch, and 0835f is still waiting for the train, which is stopped
+("NO NEW TRAIN", `tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field`; that test passed in this
+task's full run, which did not carry the tasks then on the train). Queue when 0835f is on `main`.
+
+**Open:** not tried on Windows or with a graphics card.
