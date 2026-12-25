@@ -675,6 +675,14 @@ if ($Uninstall) {
                 } finally { $env:USERPROFILE = $realProfile }
                 $ErrorActionPreference = $oldEap
                 $checks["Toolbox inbox on Windows: short file, open status.json, junction (exit code $tbCode)"] = ($tbCode -eq 0)
+                # task 0878a: the render server between two programs, and a real film through the installed app (tools/ci_server_windows.py)
+                $srvWatch = [System.Diagnostics.Stopwatch]::StartNew()
+                $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+                & $BlenderExe.FullName --background --python-exit-code 1 --python (Join-Path $PSScriptRoot "ci_server_windows.py") -- (Join-Path $WorkDir "render server") 2>&1 |
+                    Tee-Object -FilePath (Join-Path $OutDir "render_server.txt") | ForEach-Object { Write-Host "   $_" }
+                $srvCode = $LASTEXITCODE
+                $ErrorActionPreference = $oldEap
+                $checks["Render server on this PC, $([math]::Round($srvWatch.Elapsed.TotalSeconds)) s (exit code $srvCode)"] = ($srvCode -eq 0)
                 # task 0245: the toolbox format's W2 (junctions) and W3 (status.json replaced while another process reads
                 # it, 40 s) with the installed Blender's own python.exe, and at the same time with the runner's Python 3.11
                 $w23Script = Join-Path $PSScriptRoot "ci_toolbox_w2w3.py"
