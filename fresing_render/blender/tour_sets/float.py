@@ -67,3 +67,37 @@ stop("float_let_go", MOTION, "float", "Let it float: a crate let go",
      "steel block sinks at once.",
      where=places.where("FRESING_PT_floaters") + "; 6 Animation", since="0.2.657", animation="Let it float", play=True,
      check=_check_let_go, auto="clip", order=694)
+
+
+@tour_set("float_hits", "Bumped and rocked by a boat", "test_thrusters.step", added="next", order=236)
+def build_float_hits(b: Build):
+    from .. import build, float_example as X
+    sc = b.scene
+    _look("PRODUCT")
+    a = X.set_up_bumps(sc, build.model_roots(sc)[0])["animation"]
+    a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+    X.camera(sc, "Tour: out of the way", eye=(84.0, -33.0, 13.0), at=(56.0, -1.0, 0.0), lens=30.0)
+    _update()
+    a.start_shot = _shot(b, "@float_bumps").name
+
+
+def check_bumps(scene) -> str:
+    """The built film: both containers in her way pushed off, nothing in anything, the third only rocked: the tour's check and
+    the PC check's."""
+    from .. import float_example as X
+    things = [next(o for o in scene.objects if o.name == n) for n, _at, _deg in X.BUMPED]
+    r = X.bumps(scene, things)
+    _check(r["deep"] <= 0.02, f"a container sinks {r['deep'] * 100.0:.1f} cm into the boat or into the other one")
+    _check(5.0 < r["went"][0] < 80.0 and 2.0 < r["went"][1] < 80.0,
+           f"the two in her way were pushed {r['went'][0]:.1f} and {r['went'][1]:.1f} m")
+    _check(r["went"][2] < 2.0 and 0.5 < r["lean"][2] < 15.0,
+           f"the one off her side went {r['went'][2]:.1f} m and leans {r['lean'][2]:.1f}° in her waves")
+    return (f"pushed {r['went'][0]:.0f} and {r['went'][1]:.0f} m, at most {r['deep'] * 1000.0:.0f} mm into each other; the "
+            f"third rocks {r['lean'][2]:.1f}° in her waves")
+
+
+stop("float_bumps", MOTION, "float_hits", "Let it float: bumped and rocked",
+     "A workboat sails through three floating containers. Her bow pushes the first aside, that one hits the second, and both "
+     "stay clear of her hull and of each other; the third, off her side, is rocked by her waves only.",
+     where=places.where("FRESING_PT_floaters") + ": Bumps into things, Rocked by passing ships; 6 Animation", since="next",
+     animation="Out of the way", play=True, check=check_bumps, auto="clip", order=695)

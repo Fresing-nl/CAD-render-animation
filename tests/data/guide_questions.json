@@ -250,6 +250,7 @@
  ["render is black", ["render-problems", "graphics-card"]],
  ["vessel at work step", ["vessel-work-step"]],
  ["make a container float", ["let-it-float"]],
+ ["ship bumps into a floating container", ["float-hits"]],
  ["kabel", ["cables", "hoses", "draw-chain"]],
  ["lift with two cranes", ["multi-crane-lift"]],
  ["upend with a tailing crane", ["multi-crane-lift"]],

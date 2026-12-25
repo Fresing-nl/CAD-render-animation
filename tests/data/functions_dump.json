@@ -5211,6 +5211,34 @@
 "short": ""
 },
 {
+"id": "offshore.float_hits",
+"title": "Floating things bump into ships, quays and each other, and rock in a ship's waves",
+"family": "offshore",
+"panel": "FRESING_PT_floaters",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "float_bump",
+"guide": "float-hits",
+"tour": [
+"float_bumps"
+],
+"pccheck": [
+"scene.float_hits"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+5400,
+"key by hand how each floating thing is pushed off by a hull, turns and hits the next one"
+],
+"headline": false,
+"short": "Hits afloat"
+},
+{
 "id": "offshore.thrusters",
 "title": "The vessel's thrusters",
 "family": "offshore",

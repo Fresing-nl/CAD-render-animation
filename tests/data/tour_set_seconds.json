@@ -99,6 +99,7 @@
  "lifting_two_hooks": 5.0,
  "stand": 3.0,
  "float": 9.0,
+ "float_hits": 10.0,
  "print_model": 5.0,
  "under_water": 6.0,
  "moving_water": 6.0,
