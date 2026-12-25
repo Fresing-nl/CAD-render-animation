@@ -2596,6 +2596,9 @@ def run_job(scene, job: dict, progress, should_stop):
     return render_animation(scene, job, progress, should_stop)
 
 
+EEVEE_SAMPLES_ENV = "FRESING_EEVEE_SAMPLES"    # task 0882: fewer samples for the scaled-down PC check only
+
+
 def _setup_animation(scene, job: dict, progress) -> dict:
     """Bake the animation and set up engine, size and files exactly as for the real render."""
     from ..core import presets
@@ -2629,7 +2632,7 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     if quality == "eevee":
         r.engine = "BLENDER_EEVEE"
         try:
-            scene.eevee.taa_render_samples = 64
+            scene.eevee.taa_render_samples = int(os.environ.get(EEVEE_SAMPLES_ENV) or 64)
         except AttributeError:
             pass
         device = "EEVEE"
