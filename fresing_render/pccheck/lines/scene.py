@@ -1081,6 +1081,38 @@ def scene_wake(ctx):
     return "live, a stop, Trail and Clear keys all show the right water"
 
 
+@line("scene.moving_water", "Water that moves round parts", "next",
+      what="A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built "
+           "and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on "
+           "the processor and – with a graphics card – on the card, and how far the two differ; rendered small "
+           "(processor, draft): judge foam and drops at the wheel and no line round the moving water", order=2645)
+def scene_moving_water(ctx):
+    import bpy
+
+    from ...blender import animation, moving_water as MW, moving_water_bench as MB
+    scene = ctx.fresh(CRANE_A)
+    d = MB.set_up(scene)
+    info = animation.bake(scene, d["anim"])
+    _check(not info["warnings"], "; ".join(info["warnings"]))
+    text = MB.check(scene)
+    ms, far, why = MB.compare(scene, 24)
+    ctx.metric("moving_water.processor", ms[0], "ms")
+    if len(ms) > 1:
+        ctx.metric("moving_water.card", ms[1], "ms")
+        _check(far < 60.0, f"the graphics card's water stands {far:.0f} mm off the processor's")
+        text += (f"; per picture: processor {ms[0]:.0f} ms, graphics card {ms[1]:.0f} ms, at most {far:.1f} mm apart after "
+                 f"24 pictures")
+    else:
+        text += f"; per picture: processor {ms[0]:.0f} ms, no graphics card used ({why})"
+    MB.camera(scene)
+    scene.frame_set(80)
+    MW.sync(scene)
+    bpy.context.view_layer.update()
+    _small_output(scene.fresing)
+    _cpu_still(ctx, scene, "moving_water", "Water round a pile, a rock and a wheel", False)
+    return text
+
+
 @line("scene.hall", "Surroundings: CNC hall", "0.2.12", what="The crane in the CNC hall (Simple), rendered small", order=1450)
 def scene_hall(ctx):
     from ...blender import surroundings

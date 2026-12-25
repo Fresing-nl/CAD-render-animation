@@ -2937,6 +2937,11 @@ the release → Delete); the next run on `main` publishes it again.
   rounds on one site; the tour's terrain showed a black spot at once. Two grounds' borders, each pushed by its own noise,
   can both draw back at one point and leave nothing there: `core/ground_looks.levels` lifts them alike. And a Principled
   BSDF inside eight mixed shaders came past Cycles' 64 closures although only one of them is used at a time.
+- **Writing a mesh at every frame: only `vertices.foreach_set("co")` and UV layers** (task 0862b, Blender 5.2.3, measured): a
+  write to any other attribute (`attributes[…].data.foreach_set`), also "position", or `mesh.update()` tags the mesh as changed
+  in every way and Blender goes over all objects of the scene: 11,500 objects = 95 – 125 ms a picture, "co" and
+  `uv_layers[…].uv` 25 – 31 ms (as moving one object). Put a material's numbers on a UV layer, two a layer, and read it with an
+  Attribute node's Vector.
 - **Never make objects or node trees in a `render_init` handler** (task 0800): Blender 5.2.3 has not taken them in yet when
   its render reads the scene, and stops (segfault; only in a render started by Blender itself on the main thread, so in a
   background run: `tests/test_compat_projects.py`). Make them before the render is started, as `section.sync_for_render`'s
