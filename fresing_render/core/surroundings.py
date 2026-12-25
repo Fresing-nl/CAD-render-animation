@@ -437,6 +437,7 @@ class Layout:
     moored: object = None                        # task 0638: the vessel lying at the quay
     stand: object = None                         # task 0643: ``core/showroom.Stand``
     quay: object = None                          # task 0815: ``core/quay_place.Place`` (its road, ditch, drain)
+    cars: list = field(default_factory=list)     # task 0836g: (x, y, turn, what) of the quay's plain vehicles, also when they are left out
     pad: tuple | None = None                     # task 0638: the gravel pad on the open ground (x, y, half x, half y)
     modules: list = field(default_factory=list)  # task 0362: Module rows (what a pack may replace)
     masters: dict = field(default_factory=dict)  # task 0637: key -> shapes at the origin (rack bays)
@@ -468,10 +469,13 @@ class Layout:
     def put(self, role: str, shapes) -> bool:
         """Add a group of shapes (one rack bay, one machine...) only if it keeps the machine's space and
         the camera's view free. Returns whether it was added."""
-        if any(overlaps_keepout(sh, self.keepout) or blocks_view(sh, self) for sh in shapes) or runs_into(shapes, self.standing):
+        if not self.fits(shapes):
             return False
         self.add(role, shapes)
         return True
+
+    def fits(self, shapes) -> bool:
+        return not (any(overlaps_keepout(sh, self.keepout) or blocks_view(sh, self) for sh in shapes) or runs_into(shapes, self.standing))
 
     def all_shapes(self):
         for shapes in self.parts.values():
@@ -557,13 +561,14 @@ def _rect_lines(mat, hx, hy, width=0.1) -> list:
 def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", water_level: float = 0.0,
           floor: str = "CLEAN", look: str = "PLAIN", hole: tuple | None = None, rim=None, sinks=(),
           things: float = 0.6, style: str = "WHITE", around: bool = False, aspect: float = 3.0,
-          boxes=None, ship=None) -> Layout:
+          boxes=None, ship=None, cars: bool = True) -> Layout:
     """Layout of a built-in surrounding for a machine of ``size`` = (x, y, z) metres. ``floor`` (halls, task 0637):
     "USED" = the floor and its lines as in a workshop that is worked in, "CLEAN" = as new (the ids of before).
     ``look`` (task 0638, DECK and QUAY): "REAL" = a ship's hull under the deck, a quay with land behind it and a vessel
     alongside; "PLAIN" = the plain shapes of before. ``kind`` "GROUND" is the open ground under the sky. ``hole``: the
     rectangle of the Outdoor tab's terrain (x0, y0, x1, y1), left free; ``rim``: its height at (x, y); ``sinks``: floors
-    of their own that lie on the ground (a workshop). ``things`` (task 0815, 0 … 1): how much stands on the real quay.
+    of their own that lie on the ground (a workshop). ``things`` (task 0815, 0 … 1): how much stands on the real quay; ``cars`` False (task
+    0836g): without its plain vehicles.
     ``ship`` (task 0837b): the real ship's ``core/ship_setup.Setup``; None = today's.
     ``style``, ``around``, ``aspect`` (task 0643, SHOWROOM): the stand's style, its counter and person, the logo's width
     to height, the machine's parts as boxes (what may hide the logo)."""
@@ -584,7 +589,7 @@ def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", w
         else:
             _deck(lay, w, d, h, detailed, rng)
     elif kind == "QUAY" and look == "REAL":
-        _harbour(lay, w, d, h, detailed, rng, hole, rim, min(1.0, max(0.0, things)), ship or ship_setup.SHIP_TODAY)
+        _harbour(lay, w, d, h, detailed, rng, hole, rim, min(1.0, max(0.0, things)), ship or ship_setup.SHIP_TODAY, cars)
     elif kind == "QUAY":
         _quay(lay, w, d, h, detailed, rng)
     elif kind in HALL_KINDS:
@@ -885,7 +890,7 @@ MOORED_MAX = 38.0          # m: with a model whose half length is more, the bert
 
 
 def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: float = 0.6,
-             setup=ship_setup.SHIP_TODAY) -> None:
+             setup=ship_setup.SHIP_TODAY, cars: bool = True) -> None:
     """The quay: used concrete that breaks off into gravel and weeds, a vessel alongside on its lines, sheds to the
     side, a fence with a gate, a road into the land behind (task 0815: ``things`` = how much stands there)."""
     import numpy as np
@@ -931,12 +936,12 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
     def meets(x0, y0, x1, y1):
         return hole is not None and hole[0] < x1 and hole[2] > x0 and hole[1] < y1 and hole[3] > y0
 
-    def stand(role, group) -> bool:
+    def stand(role, group, only_ask: bool = False) -> bool:
         """A group of things, where neither the machine, the camera's view nor a terrain wants the place."""
         f = [footprint(sh) for sh in group]
         if meets(min(v[0] for v in f), min(v[2] for v in f), max(v[1] for v in f), max(v[3] for v in f)):
             return False
-        return lay.put(role, group)
+        return lay.fits(group) if only_ask else lay.put(role, group)
     round_it = (-qx - 14.0, -land - 14.0, qx + 14.0, coast)
     edged, yarded = not meets(*round_it), not meets(*yard)
     holes = [(-qx, -land, qx, edge + 1.0)] + ([hole] if hole is not None else [])
@@ -1049,7 +1054,7 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
                 col = rng.choice(("container_blue", "container_red", "container_grey", "container_green"))
                 stand("contents", recolor(place(container(), away + 17.0 + 6.5 * k, -land + 4.0 + 2.55 * j, lv * CONTAINER_SIZE[2]),
                                           {"container_blue": col}))
-    _quay_things(lay, q, kx, ky, stand, things, detailed, rng, away, coast, ditch is not None)
+    _quay_things(lay, q, kx, ky, stand, things, detailed, rng, away, coast, ditch is not None, cars)
     for x in (-qx + 12, qx - 12):
         lay.add("structure", [Tube("galvanized", (x, edge - 7.0, 0.0), (x, edge - 7.0, 18.0), 0.18, 10),
                               Box("lamp_head", x, edge - 7.0, 18.0, 1.6, 0.8, 0.35)])
@@ -1061,7 +1066,7 @@ def _harbour(lay: Layout, w, d, h, detailed, rng, hole=None, rim=None, things: f
     lay.add("contents", [Loft("far_trees", r, closed=False, smooth=True) for r in trees])
 
 
-def _quay_things(lay: Layout, q, kx, ky, stand, amount: float, detailed: bool, rng, away: float, coast: float, land_free: bool) -> None:
+def _quay_things(lay: Layout, q, kx, ky, stand, amount: float, detailed: bool, rng, away: float, coast: float, land_free: bool, cars: bool = True) -> None:
     """Task 0815: what makes the quay a place where people work, ``amount`` 0 (nothing) … 1; the most telling first."""
     Q = quay_place
     turn = math.pi / 2
@@ -1081,13 +1086,14 @@ def _quay_things(lay: Layout, q, kx, ky, stand, amount: float, detailed: bool, r
             lay.add("lights", [Box("light", x, -q.land + 2.4, 13.97, 0.45, 1.1, 0.03)])
     # (shapes, x, y, turned): in the order they come as the slider goes up
     row = -q.land + 5.0
-    parked = [(Q.van(), -kx - 15.0, ky - 0.6, 0.06), (Q.forklift(), -kx - 9.6, ky - 1.9, 0.12),
-              (Q.pickup("cabinet_red"), q.road_x + 16.0, row, turn + 0.03), (Q.flatbed(), q.road_x + 1.7, -q.land + 13.0, turn),
-              (Q.van("machine_blue"), q.road_x + 19.4, row, turn - 0.02), (Q.pickup(), -kx - 28.0, ky + 0.4, math.pi + 0.08),
-              (Q.pickup("deckhouse"), q.road_x + 26.2, row, turn), (Q.van("cabinet_grey"), away + 18.0, coast - 22.0, 0.05),
-              (Q.pickup("lamp_head"), q.road_x + 29.5, row, turn + 0.02), (Q.flatbed("machine_blue"), q.qx - 14.0, -q.land + 16.0, turn)]
-    for shapes, x, y, a in parked[:math.ceil(amount * (len(parked) if detailed else 6))]:
-        stand("contents", place(shapes, x, y, 0.0, a))
+    parked = [("van", (), -kx - 15.0, ky - 0.6, 0.06), ("forklift", (), -kx - 9.6, ky - 1.9, 0.12),
+              ("pickup", ("cabinet_red",), q.road_x + 16.0, row, turn + 0.03), ("flatbed", (), q.road_x + 1.7, -q.land + 13.0, turn),
+              ("van", ("machine_blue",), q.road_x + 19.4, row, turn - 0.02), ("pickup", (), -kx - 28.0, ky + 0.4, math.pi + 0.08),
+              ("pickup", ("deckhouse",), q.road_x + 26.2, row, turn), ("van", ("cabinet_grey",), away + 18.0, coast - 22.0, 0.05),
+              ("pickup", ("lamp_head",), q.road_x + 29.5, row, turn + 0.02), ("flatbed", ("machine_blue",), q.qx - 14.0, -q.land + 16.0, turn)]
+    for what, look, x, y, a in parked[:math.ceil(amount * (len(parked) if detailed else 6))]:
+        if stand("contents", place(getattr(Q, what)(*look), x, y, 0.0, a), not cars):
+            lay.cars.append((x, y, a, what))                # task 0836g: "Change them to real vehicles" puts those here
     n = int(round(amount * (22 if detailed else 8)))
     for i in range(n):                                      # pallets: beside the stacks and along the back
         if i % 2:

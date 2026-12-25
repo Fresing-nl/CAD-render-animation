@@ -630,6 +630,13 @@ def change(scene, root, **choices) -> dict:
     sp = SP.change(old, **choices)
     if "design" in choices or any(f.shape for f in map(lambda n: SP.field_of(sp, n), choices) if f is not None) or not choices:
         sp["made"] = SP.version_now(sp)
+    return become(scene, root, sp)
+
+
+def become(scene, root, sp: dict, last: bool = True) -> dict:
+    """The vehicle turned into another one, of whatever kind: its place and its top object stay (task 0836g). ``last`` False: call
+    ``lamps.refresh(scene)`` and ``tidy()`` after the last of many. Returns its whole text of choices."""
+    old = spec(root)
     _check(sp)
     same = SP.shape_key(sp) == SP.shape_key(old)
     if not same and root.type == "MESH":
@@ -651,19 +658,23 @@ def change(scene, root, **choices) -> dict:
     _paint(root, sp)
     if not same:
         bpy.data.batch_remove([o for o in lamps._family(root) if lamps.GLOW in o or lamps.LIGHT in o or lamps.BEAM in o])
-        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
+        lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name), lights=last)
     elif sp["state"] != old["state"]:
         lamps.set_state(root, sp["state"])
-    if not same or sp["paint"] != old["paint"]:
+    if not same or sp["paint"] != old.get("paint"):
         _logo(scene, root, sp, _library(sp, root.type != "MESH"))
     root[TEXT] = SP.write(sp)
-    tidy()
+    if last:
+        tidy()
     return sp
 
 
-def remove(scene, root) -> None:
-    """Take the vehicle with its lamps' lights and its logo out of the project; its shape goes when nobody else uses it."""
-    bpy.data.batch_remove(lamps._family(root))
+def remove(scene, *roots) -> None:
+    """Take vehicles with their lamps' lights and logos out of the project; a shape goes when nobody else uses it."""
+    from . import tree_maps
+    with tree_maps.operation():
+        gone = [o for root in roots for o in lamps._family(root)]
+    bpy.data.batch_remove(gone)
     tidy()
 
 

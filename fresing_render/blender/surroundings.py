@@ -233,6 +233,7 @@ def _layout_args(scene, s, kind: str, root) -> dict:
         return out
     if kind == "QUAY":
         out["things"] = s.env_things / 100.0
+        out["cars"] = bool(s.quay_cars)           # task 0836g: False once they became vehicles of the app
     x, y, z = root.location
     t = _terrain(scene)
     if t is not None:
@@ -267,6 +268,8 @@ def _settings_key(s, kind: str) -> dict:
         key["detail"] = s.env_detail
         if kind == "QUAY":                       # task 0815: how much stands on it
             key["things"] = int(s.env_things)
+            if not s.quay_cars:                  # (never in the key of a quay that has them: an older project's stands)
+                key["cars"] = 0
         if kind in SHIP_KINDS:                   # task 0837b: her shape; her colours are set in place
             shape = _ship().shape_key(s)
             if shape:
@@ -881,6 +884,7 @@ def _build(scene, s, kind: str, key: str, models: str, replace: bool = False) ->
                 q = lay.quay
                 ob[outdoor_looks.QUAY] = (float(q.qx), float(q.edge), float(q.land))
                 ob[outdoor_looks.QUAY + "_b"] = (float(q.road_x), float(q.ditch_y), float(q.drain_y))
+                root["fr_quay_cars"] = json.dumps([[round(float(v), 3) for v in r[:3]] + [r[3]] for r in lay.cars])      # task 0836g
             if lay.pad is not None and role == "floor":     # task 0638: where the ground is gravel
                 ob[outdoor_looks.PAD] = (float(lay.pad[2]), float(lay.pad[3]), 0.0)
                 ob[outdoor_looks.PAD + "_at"] = (float(lay.pad[0]), float(lay.pad[1]), 0.0)

@@ -576,8 +576,11 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     def fitting(k):
         return [d for d in designs_of(k.id, offered=not held("design")) if d.id in allowed("design", [d.id])
                 and all(set(held(f.id)) & set(_ids(d, f)) for f in (d.fields or k.fields) if held(f.id) is not None and d.frame is None)]
+
+    def asked(k):                                                 # a trailer comes only when a trailer is asked for
+        return "trailer" in (held("group") or ()) or k.id in (held("kind") or ()) or any(_DESIGNS[i].kind == k.id for i in held("design") or () if i in _DESIGNS)
     unknown = set(held("design") or ()) - set(_DESIGNS)
-    ks = {k.id: fitting(k) for k in kinds() if k.group != "trailer" and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
+    ks = {k.id: fitting(k) for k in kinds() if (k.group != "trailer" or asked(k)) and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
     kid = pick(seed, "kind", [(i, weight("kind", i, get(i).weight or (1e-6 if held("design") else 0))) for i, ds in ks.items() if ds])
     if unknown or kid is None:
         raise ValueError("No vehicle fits what is held")

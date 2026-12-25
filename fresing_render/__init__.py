@@ -179,6 +179,8 @@ def register():
     vehicle_ride.register()                  # task 0847c: a vehicle on its wheels rides over the ground it drives on
     drive_view.register()                    # … paths in the 3D view: hover, press and drag, wheel, X, right click
     drive_dots.register()                    # … the drives' own lines and dots
+    from .blender import ops_vehicles
+    ops_vehicles.register()                  # task 0836g: the page's colours and dirt
     from .blender import ops_parts, parts_arrows
     ops_parts.register()                     # task 0859b: the parts library's box (a field per setting of every kind)
     parts_arrows.register()                  # … the green arrows of a selected part in the 3D view
@@ -582,6 +584,9 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import ops_vehicles, vehicle_hold
+    vehicle_hold.unregister()                # task 0836g
+    ops_vehicles.unregister()
     from .blender import ops_parts, parts_arrows
     parts_arrows.unregister()                # task 0859b
     ops_parts.unregister()

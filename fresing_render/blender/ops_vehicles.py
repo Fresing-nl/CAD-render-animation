@@ -1,0 +1,784 @@
+"""Vehicles in the app (task 0836g): the page where one is chosen, the window for many, and the buttons of ``ui_vehicles.py``.
+
+The page is a function window (``form_window``). What is chosen on it lives in ``PAGE`` (``core/vehicles/page.Page``), not in the project: only
+Place – then a click in the view, ``vehicle_hold.py`` – and Change alter the scene, each as one undo step. The page draws a vehicle's choices by
+their sort and knows no type by name (``tasks/0836/PAGE.md`` for who adds to it)."""
+from __future__ import annotations
+
+import random
+import time
+
+import bpy
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty, StringProperty
+
+from ..core import ral
+from ..core import vehicles as core
+from ..core.vehicles import many as M, page as PG, paint, spec as SP
+from ..core.words import plural
+from . import vehicle_pictures as VP, vehicle_sets as S, vehicles as B
+from .ops_parts import _quiet_scene, wait_cursor
+
+PAGE: dict = {"page": None, "many": ""}
+NUMBERS: dict = {}                       # window-manager property -> what it was declared with
+
+
+def page() -> PG.Page | None:
+    return PAGE["page"]
+
+
+def _new_seed() -> int:
+    return random.SystemRandom().randrange(1, 2 ** 31)
+
+
+class _Base:
+    """Greyed with the reason in the Client view (there one only looks)."""
+
+    @classmethod
+    def poll(cls, context):
+        why = _quiet_scene(context)
+        if why:
+            cls.poll_message_set(why)
+        return not why
+
+
+class _Page(_Base):
+    """The page's own buttons: nothing in the project changes, so no undo step."""
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        return page() is not None and not _quiet_scene(context)
+
+    def done(self) -> set:
+        ready()
+        return {"FINISHED"}
+
+
+def ready() -> None:
+    """After every choice: the numbers' sliders, the picture, the windows drawn again."""
+    p = page()
+    if p is None:
+        return
+    declare_numbers(p.sp)
+    if not bpy.app.background:
+        VP.ask(p.sp, live=True)
+        VP.warm(p.sp)
+    from . import ops_setup
+    ops_setup.redraw_all()
+
+
+# ---------------------------------------------------------------------------
+# numbers as sliders: one window-manager property per number the vehicle has
+# ---------------------------------------------------------------------------
+
+def prop_of(path: str) -> str:
+    return "fr_vn_" + path.replace(".", "__")
+
+
+def _declare(path: str, f) -> None:
+    name = prop_of(path)
+    sign = (f.lo, f.hi, f.step, f.unit, f.label)
+    if NUMBERS.get(name) == sign:
+        return
+
+    def get(_self):
+        p = page()
+        try:
+            v = p.sub_value(path)[0] if "." in path else SP.value(p.sp, path)
+        except (AttributeError, IndexError, StopIteration, TypeError, ValueError):
+            v = None
+        return float(f.lo if v is None else v)
+
+    def put(_self, v):
+        if page() is not None and abs(get(None) - f.on_step(v)) > 1e-6:
+            page().choose(path, v)
+            ready()
+    n = 0 if f.step >= 1 else 1 if f.step >= .1 else 2
+    setattr(bpy.types.WindowManager, name, FloatProperty(
+        name=f.label, description=f"{f.label}, from {PG.number(f, f.lo)} to {PG.number(f, f.hi)}. What no longer fits beside it gives way, and the "
+                                  "line under the picture says so", min=f.lo, max=f.hi, step=max(1, int(f.step * 100)), precision=n, get=get, set=put))
+    NUMBERS[name] = sign
+
+
+def declare_numbers(sp: dict) -> None:
+    for f in core.fields(sp):
+        if f.sort == "number":
+            _declare(f.id, f)
+        elif f.sort == "several":
+            for i, (_id, _own, o) in enumerate(PG.entries(sp, f.id)):
+                for g in o.fields if o is not None else ():
+                    if g.sort == "number":
+                        _declare(f"{f.id}.{i}.{g.id}", g)
+
+
+def _dirt_get(_self):
+    return 100.0 * float(page().sp.get("dirt", .25)) if page() else 0.0
+
+
+def _dirt_set(_self, v):
+    if page() is not None:
+        page().choose("dirt", round(v / 100.0, 2))
+        ready()
+
+
+def _colour(which: str):
+    def get(_self):
+        p = page()
+        c = (p.sp.get("paint") or {}).get(which) if p else None
+        return paint.linear(c or "RAL 9010")
+
+    def put(_self, v):
+        from .materials import _srgb_hex
+        if page() is not None:
+            page().colour(which, _srgb_hex(v))
+            ready()
+
+    def text(_self):
+        p = page()
+        return str((p.sp.get("paint") or {}).get(which) or "") if p else ""
+
+    def typed(_self, t):
+        if page() is None or not t.strip():
+            return
+        got = PG.colour_of(t)
+        if got:
+            page().colour(which, got)
+        else:
+            page().said = [PG.NO_COLOUR.format(t)]
+        ready()
+    return get, put, text, typed
+
+
+# ---------------------------------------------------------------------------
+# the page
+# ---------------------------------------------------------------------------
+
+def selected(context) -> list:
+    """The vehicles that are selected, each once."""
+    out = []
+    for ob in getattr(context, "selected_objects", None) or ():
+        r = B.of(ob)
+        if r is not None and r not in out:
+            out.append(r)
+    act = getattr(context, "active_object", None)
+    r = B.of(act) if act is not None else None
+    if r in out:
+        out.insert(0, out.pop(out.index(r)))
+    return out
+
+
+def open_page(roots=(), group: str = "") -> PG.Page:
+    """Start the page: for a new vehicle, or for those that are to be changed."""
+    if roots:
+        sp = B.spec(roots[0])
+        if SP.design_of(sp) is None:
+            raise ValueError(SP.problems(sp)[0])
+        PAGE["page"] = PG.Page(sp, [r.name for r in roots])
+    else:
+        there = M.groups()
+        if not there:
+            raise ValueError("There are no vehicles to choose yet")
+        old = page()
+        if old is not None and not old.change and not group and SP.design_of(old.sp) is not None:
+            old.said = []                                                # the last one again: a second like it is two clicks
+        else:
+            PAGE["page"] = PG.Page(PG.first(group if group in there else there[0]))
+    ready()
+    return PAGE["page"]
+
+
+class FRESING_OT_veh_page(_Base, bpy.types.Operator):
+    """Choose a vehicle: first its type, then the design you like from the pictures, then its colour, length and what is on it. Random
+    makes one for you. Then click in the 3D view where it goes"""
+    bl_idname = "fresing.veh_page"
+    bl_label = "Add vehicle…"
+    bl_options = set()                                                   # the click that puts it down, and Change, are the undo steps
+    fr_form = "window"
+
+    change: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"}, description="Change the selected vehicles")
+    group: StringProperty(default="", options={"SKIP_SAVE", "HIDDEN"}, description="The type to start with")
+    each: BoolProperty(name="Each its own, at random", default=False, options={"SKIP_SAVE"},
+                       description="Every selected vehicle becomes another one at random; what is locked on this page is the same for all of them")
+
+    @classmethod
+    def description(cls, context, properties):
+        return ("Opens the page with this vehicle's choices. It keeps its place, its direction and its lamps; with several selected, only what you "
+                "choose here changes on each of them") if properties.change else " ".join(cls.__doc__.split())
+
+    def invoke(self, context, event):
+        from . import form_window
+        roots = selected(context) if self.change else []
+        if self.change and not roots:
+            self.report({"INFO"}, "Click a vehicle in the 3D view first")
+            return {"CANCELLED"}
+        try:
+            open_page(roots, self.group)
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        n = len(roots)
+        return form_window.open(self, context, width=760, height=900, min_width=560, icon="AUTO",
+                                title=f"Change {plural(n, 'vehicle')}" if n > 1 else "Change this vehicle" if n else "Add vehicle",
+                                confirm=(f"Change {plural(n, 'vehicle')}" if n > 1 else "Change") if n else "Place it: click where it goes")
+
+    def draw(self, context):
+        from . import ui_vehicles
+        ui_vehicles.draw_page(self, context)
+
+    def execute(self, context):
+        p = page()
+        if p is None:
+            self.report({"WARNING"}, "Open the page first: Add vehicle…")
+            return {"CANCELLED"}
+        bad = SP.problems(p.sp)
+        if bad:
+            self.report({"ERROR"}, bad[0])
+            return {"CANCELLED"}
+        if not p.change:
+            from . import vehicle_hold
+            vehicle_hold.start_soon("fresing.veh_place")
+            return {"FINISHED"}
+        roots = [r for r in (context.scene.objects.get(n) for n in p.change) if r is not None and B.is_vehicle(r)]
+        if not roots:
+            self.report({"WARNING"}, "The vehicles are not there any more")
+            return {"CANCELLED"}
+        jobs, words = [], []
+        for i, r in enumerate(roots):
+            try:
+                jobs.append((r, PG.another(p.sp, _new_seed(), p.locks) if self.each and len(roots) > 1 else p.for_vehicle(B.spec(r))))
+            except ValueError as exc:
+                words.append(f"{r.name}: {exc}")
+        return _changed(self, context, jobs, words)
+
+
+def _changed(op, context, jobs, words) -> set:
+    with wait_cursor(context):
+        n, more = S.change_all(context.scene, jobs)
+    words += more
+    if not n:
+        op.report({"ERROR"}, words[0] if words else "Nothing changed")
+        return {"CANCELLED"}
+    from .ops_panels import undo_step
+    undo_step("Change vehicle")
+    op.report({"WARNING"} if words else {"INFO"}, f"{plural(n, 'vehicle')} changed" + (f". {words[0]}" if words else ""))
+    return {"FINISHED"}
+
+
+class FRESING_OT_veh_pick(_Page, bpy.types.Operator):
+    """Pick this one"""
+    bl_idname = "fresing.veh_pick"
+    bl_label = "Pick"
+
+    group: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    design: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.group:
+            g = SP.GROUPS.get(properties.group, "")
+            return f"Shows a picture of every design of {g.lower()}" if properties.group in M.groups() else f"{g}: there are none to choose yet"
+        d = SP.design(properties.design)
+        return f"{d.title}. {d.about or 'Then set its colour and what is on it below'}" if d else cls.__doc__
+
+    def execute(self, context):
+        page().pick_group(self.group) if self.group else page().pick_design(self.design)
+        return self.done()
+
+
+class FRESING_OT_veh_set(_Page, bpy.types.Operator):
+    """Choose this"""
+    bl_idname = "fresing.veh_set"
+    bl_label = "Choose"
+
+    path: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    value: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    act: EnumProperty(items=[("SET", "Set", ""), ("AUTO", "Automatic", ""), ("ADD", "Add", ""), ("TAKE", "Take off", "")], options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        p, name = page(), properties.path.split(".")[0]
+        if properties.act == "AUTO":
+            return "Back to automatic: the app works it out from the other choices"
+        if properties.act == "TAKE":
+            return "Takes this off the vehicle"
+        f = SP.field_of(p.sp, name) if p is not None else None
+        if f is None or "." in properties.path:
+            return cls.__doc__
+        why = SP.why_not(p.sp, name, properties.value)
+        what = PG.label(f, properties.value)
+        if why:
+            return f"{what} does not fit now: {why}. Pick it anyway and the other choice gives way where it can"
+        return f"Puts this on the vehicle: {what.lower()}" if properties.act == "ADD" else f"{f.label}: {what.lower()}"
+
+    def execute(self, context):
+        p = page()
+        if self.act == "ADD":
+            p.add(self.path, self.value)
+        elif self.act == "TAKE":
+            name, i = self.path.split(".")
+            p.take(name, int(i))
+        else:
+            p.choose(self.path, None if self.act == "AUTO" else self.value)
+        return self.done()
+
+
+class FRESING_OT_veh_lock(_Page, bpy.types.Operator):
+    """Locked: Random leaves this as it is. Click to lock or unlock"""
+    bl_idname = "fresing.veh_lock"
+    bl_label = "Lock"
+
+    name: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    def execute(self, context):
+        page().lock(self.name)
+        return self.done()
+
+
+class FRESING_OT_veh_random(_Page, bpy.types.Operator):
+    """Another vehicle at random, as often as you like. What you locked (the small locks beside the choices) stays"""
+    bl_idname = "fresing.veh_random"
+    bl_label = "Random"
+
+    def execute(self, context):
+        try:
+            page().random(_new_seed())
+        except ValueError as exc:
+            page().said = [str(exc)]
+        return self.done()
+
+
+class FRESING_OT_veh_paint(_Page, bpy.types.Operator):
+    """How it is painted: which parts have which colour. The colours are below"""
+    bl_idname = "fresing.veh_paint"
+    bl_label = "Paint"
+
+    scheme: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    which: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    colour: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    kit: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.colour:
+            return f"Paints it in {properties.colour}"
+        if properties.kit:
+            return "Paints it in this brand kit's two colours, with its logo on both sides"
+        return f"{paint.SCHEMES[properties.scheme][0]}. The colours are below" if properties.scheme in paint.SCHEMES else cls.__doc__
+
+    def execute(self, context):
+        p = page()
+        if self.kit:
+            k = next((k for k in kits() if k.name == self.kit), None)
+            if k is not None:
+                p.paint({"scheme": "company", "c1": PG.colour_of(k.color1) or "RAL 9016", "c2": PG.colour_of(k.color2) or "RAL 5010", "kit": k.name})
+        elif self.colour:
+            p.colour(self.which or "c1", self.colour)
+        elif self.scheme in paint.SCHEMES:
+            p.scheme(self.scheme)
+        return self.done()
+
+
+def kits() -> list:
+    from ..core import brand
+    from . import locations
+    return [k for f in locations.paths("brand_kits") for k in brand.list_kits(f)]
+
+
+# ---------------------------------------------------------------------------
+# menus of the page
+# ---------------------------------------------------------------------------
+
+class FRESING_MT_veh_options(bpy.types.Menu):
+    bl_label = "Choose"
+    bl_description = "What can be chosen. A greyed one does not fit the vehicle's other choices: its tooltip says why"
+
+    def draw(self, context):
+        p = page()
+        path, act = getattr(context, "fr_vpath", ""), getattr(context, "fr_vact", "SET")
+        if p is None or not path:
+            return
+        if "." in path:
+            now, f = p.sub_value(path)
+            rows = [(o, "") for o in f.options]
+        else:
+            f, now = SP.field_of(p.sp, path), SP.value(p.sp, path)
+            rows = [(o, SP.why_not(p.sp, path, o.id)) for o in f.options]
+        for o, why in rows:
+            row = self.layout.row()
+            row.active = not why
+            op = row.operator("fresing.veh_set", text=o.label, icon="CHECKMARK" if act == "SET" and o.id == now else "ADD" if act == "ADD" else "BLANK1")
+            op.path, op.value, op.act = path, o.id, act
+
+
+class FRESING_MT_veh_colours(bpy.types.Menu):
+    bl_label = "Colours"
+    bl_description = "Colours that are often seen on this type of vehicle"
+
+    def draw(self, context):
+        p, which = page(), getattr(context, "fr_vpath", "c1")
+        if p is None:
+            return
+        seen = dict.fromkeys([*paint.ROAD.get(p.group, paint.ROAD["van"]), *paint.CONTRACTOR, *paint.SECOND])
+        for c in seen:
+            op = self.layout.operator("fresing.veh_paint", text=f"{c}  {ral.lookup(c)[1]}")
+            op.which, op.colour = which, c
+
+
+class FRESING_MT_veh_kits(bpy.types.Menu):
+    bl_label = "Brand kits"
+    bl_description = "Your brand kits: the vehicle gets their two colours and the logo"
+
+    def draw(self, context):
+        got = kits()
+        for k in got:
+            self.layout.operator("fresing.veh_paint", text=k.name).kit = k.name
+        if not got:
+            self.layout.label(text="No brand kit yet: make one in 6 Animation > Product video")
+
+
+class FRESING_MT_veh_lamps(bpy.types.Menu):
+    bl_label = "Lamps"
+    bl_description = "How the lamps of the selected vehicles are"
+
+    def draw(self, context):
+        for s in SP.STATES:
+            self.layout.operator("fresing.veh_state", text=state_words(s)[0]).state = s
+
+
+def state_words(s: str) -> tuple:
+    from ..core import lamps
+    return lamps.STATES[s][:2]
+
+
+# ---------------------------------------------------------------------------
+# buttons on what is selected
+# ---------------------------------------------------------------------------
+
+class _Selected(_Base):
+    bl_options = {"UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        why = _quiet_scene(context) or ("" if selected(context) else "Click a vehicle in the 3D view first")
+        if why:
+            cls.poll_message_set(why)
+        return not why
+
+
+class FRESING_OT_veh_another(_Selected, bpy.types.Operator):
+    """Another vehicle of the same type at random in the place of each selected one. What is locked on the page (Change…) stays; place,
+    direction and lamps too"""
+    bl_idname = "fresing.veh_another"
+    bl_label = "Another at random"
+    bl_options = set()
+
+    def execute(self, context):
+        locks = page().locks if page() is not None else {"group"}
+        jobs, words = [], []
+        for r in selected(context):
+            sp = B.spec(r)
+            if SP.design_of(sp) is None:
+                words.append(f"{r.name}: {SP.problems(sp)[0]}")
+                continue
+            jobs.append((r, PG.another(sp, _new_seed(), locks)))
+        return _changed(self, context, jobs, words)
+
+
+class FRESING_OT_veh_newest(_Selected, bpy.types.Operator):
+    """Makes the selected vehicles anew in the newest shape of their design. The app never does this by itself: vehicles in a project stay as
+    they were made"""
+    bl_idname = "fresing.veh_newest"
+    bl_label = "Newest shape"
+    bl_options = set()
+
+    def execute(self, context):
+        jobs = [(r, {**sp, "made": SP.version_now(sp)}) for r in selected(context) for sp in (B.spec(r),) if SP.design_of(sp) is not None and is_old(sp)]
+        if not jobs:
+            self.report({"INFO"}, "They have the newest shape already")
+            return {"CANCELLED"}
+        return _changed(self, context, jobs, [])
+
+
+def is_old(sp: dict) -> bool:
+    return SP.design_of(sp) is not None and sp.get("made") != SP.version_now(sp)
+
+
+class FRESING_OT_veh_state(_Selected, bpy.types.Operator):
+    """Sets the lamps of the selected vehicles"""
+    bl_idname = "fresing.veh_state"
+    bl_label = "Lamps"
+
+    state: StringProperty(default="AUTO", options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return f"{state_words(properties.state)[0]}: {state_words(properties.state)[1]}" if properties.state in SP.STATES else cls.__doc__
+
+    def execute(self, context):
+        if self.state not in SP.STATES:
+            return {"CANCELLED"}
+        S.set_state(context.scene, selected(context), self.state)
+        return {"FINISHED"}
+
+
+class FRESING_OT_veh_remove(_Selected, bpy.types.Operator):
+    """Takes the selected vehicles out of the project"""
+    bl_idname = "fresing.veh_remove"
+    bl_label = "Remove"
+
+    def execute(self, context):
+        self.report({"INFO"}, f"{plural(remove_selected(context), 'vehicle')} removed")
+        return {"FINISHED"}
+
+
+def remove_selected(context) -> int:
+    from . import lamps
+    roots = selected(context)
+    B.remove(context.scene, *roots)
+    lamps.refresh(context.scene)
+    return len(roots)
+
+
+class FRESING_OT_veh_swap_quay(_Base, bpy.types.Operator):
+    """Changes the plain vans, pick-ups and flat-beds of the real quay into vehicles of the app, on the same places, each its own. After that
+    you can click, change and remove each one"""
+    bl_idname = "fresing.veh_swap_quay"
+    bl_label = "Change the quay's plain vehicles"
+    bl_options = {"UNDO"}
+
+    def execute(self, context):
+        try:
+            with wait_cursor(context):
+                n, words = S.swap_quay(context.scene, _new_seed())
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"{plural(n, 'vehicle')} on the quay changed" + (f". {words[0]}" if words else ""))
+        return {"FINISHED"}
+
+
+# ---------------------------------------------------------------------------
+# many at once
+# ---------------------------------------------------------------------------
+
+_KEEP: dict = {}                          # Blender does not keep the texts of a list worked out at each draw
+
+
+def _road_items(_self, context):
+    rows = [("", "All roads", "Vehicles on every road of the terrain")] + [(r.id, r.id, f"Only on '{r.id}'") for r in S.roads(context.scene)]
+    _KEEP["roads"] = [(a or "ALL", b, c) for a, b, c in rows]
+    return _KEEP["roads"]
+
+
+def _way_items(_self, _context):
+    return [("ROAD", "Along a road", "On the lanes of the terrain's roads, driving the right way; heavy vehicles keep to the outer lane"),
+            ("QUEUE", "Queue at a gate", "Nose to tail, back from the place you click; on a road the queue follows its lane"),
+            ("BAYS", "In parking bays", "Beside a line you draw with two clicks; lamps off"),
+            ("QUAY", "On the quay", "Parked along the back of the real quay; lamps off")]
+
+
+class FRESING_OT_veh_many(_Base, bpy.types.Operator):
+    """Puts many vehicles in the scene at once: along a road, as a queue at a gate, in parking bays or on the quay. Each one is its own: click it
+    later to change, move or remove it"""
+    bl_idname = "fresing.veh_many"
+    bl_label = "Many at once…"
+    bl_options = set()                                                   # its undo step comes when they stand there
+    fr_form = "window"
+
+    sid: StringProperty(default="", options={"SKIP_SAVE", "HIDDEN"}, description="The set whose settings change")
+    way: EnumProperty(name="Where", items=[(a, b, c, i) for i, (a, b, c) in enumerate(_way_items(None, None))], default="ROAD",
+                      description="Where the vehicles stand or drive")
+    road: EnumProperty(name="Road", items=_road_items, description="Which road they drive on")
+    gap: FloatProperty(name="Distance between them", default=40.0, min=2.0, max=300.0, subtype="DISTANCE", unit="LENGTH",
+                       description="From the tail of one to the nose of the next, on average. 15 m is dense town traffic, 40 m a busy road, 150 m a quiet one; "
+                                   "under 4 m they stand still")
+    number: IntProperty(name="Number", default=10, min=1, max=M.MOST, description="How many vehicles stand in the queue")
+    filled: FloatProperty(name="Bays taken", default=80.0, min=1.0, max=100.0, subtype="PERCENTAGE", description="How many of the bays have a vehicle in them")
+    bay: FloatProperty(name="Bay width", default=3.5, min=2.2, max=6.0, subtype="DISTANCE", unit="LENGTH",
+                       description="How wide one parking bay is. A truck needs about 3.5 m, a car 2.5 m; wider vehicles stay out")
+    deep: FloatProperty(name="Bay length", default=18.0, min=4.0, max=30.0, subtype="DISTANCE", unit="LENGTH",
+                        description="How long one parking bay is: 18 m for a truck with its trailer, 5 m for a car")
+    angle: FloatProperty(name="Angle", default=90.0, min=0.0, max=90.0, step=1500,
+                         description="Degrees between the line and the bays: 90 = square to it, 45 = slanting, 0 = one behind the other along it")
+    other_side: BoolProperty(name="On the other side of the line", default=False, description="The bays lie on the right of the line instead of on its left")
+    only: EnumProperty(name="Types", options={"ENUM_FLAG"}, items=[(g, t, f"{t} may be among them", "NONE", 1 << i) for i, (g, t) in enumerate(SP.GROUPS.items())],
+                       default={"van", "truck", "car"}, description="Which types of vehicles are among them")
+    paint: EnumProperty(name="Colours", items=[("ANY", "As on the road", "Colours as they are seen on the road, mostly white"),
+                                               ("WHITE", "All white", "Every vehicle is plain white"),
+                                               ("ONE", "One colour", "Every vehicle has the same colour"),
+                                               ("KIT", "One company", "Your brand kit's colours and logo on every vehicle")],
+                        description="The colours of the vehicles")
+    colour: StringProperty(name="Colour", default="RAL 5010", description="A RAL number, such as 5010, or #1A2B3C")
+    kit: StringProperty(name="Brand kit", default="", description="The name of your brand kit")
+    seed: IntProperty(name="Number of the draw", default=1, min=1, max=2 ** 31 - 1,
+                      description="The same number gives the same vehicles on the same places. Shuffle takes the next one")
+
+    def invoke(self, context, event):
+        from . import form_window
+        a = S.wishes(context.scene, self.sid) if self.sid else None
+        if a is not None:
+            self.way, self.gap, self.number, self.filled, self.bay = a["way"], a["gap"], a["number"], 100 * a["filled"], a["bay"]
+            self.deep, self.angle, self.other_side, self.seed = a["deep"], a["angle"], a["other_side"], a["seed"]
+            self.only = set(a["only"])
+            self.paint = "KIT" if a["kit"] else "ONE" if a["colour"] else "WHITE" if a["scheme"] == "white" else "ANY"
+            self.colour = a["colour"] or self.colour
+            self.kit = a["kit"][0] if a["kit"] else self.kit
+            try:
+                self.road = a["road"] or "ALL"
+            except TypeError:                                            # that road is not there any more
+                pass
+        else:
+            self.sid = ""
+            self.seed = _new_seed() % 100000 + 1
+            there = set(M.groups())
+            if not self.only & there:
+                self.only = there
+            if S.why_not(context.scene, self.way):
+                self.way = next((w for w in ("ROAD", "QUAY", "QUEUE") if not S.why_not(context.scene, w)), "QUEUE")
+        PAGE["many"] = self.sid
+        return form_window.open(self, context, width=460, height=560, icon="AUTO", title="Settings of this set" if a else "Many vehicles at once",
+                                confirm="Make them anew" if a else "Put them there")
+
+    def draw(self, context):
+        from . import ui_vehicles
+        ui_vehicles.draw_many(self, context)
+
+    def wishes(self) -> dict:
+        kit = next((k for k in kits() if k.name == self.kit), None) if self.paint == "KIT" else None
+        colour = PG.colour_of(self.colour) if self.paint == "ONE" else ""
+        if self.paint == "ONE" and not colour:
+            raise ValueError(PG.NO_COLOUR.format(self.colour))
+        if self.paint == "KIT" and kit is None:
+            raise ValueError("Pick a brand kit first")
+        return M.ask(way=self.way, seed=self.seed, number=self.number, gap=round(self.gap, 2), filled=round(self.filled / 100, 3), bay=round(self.bay, 2),
+                     deep=round(self.deep, 2), angle=round(self.angle, 1), other_side=self.other_side, only=tuple(g for g in SP.GROUPS if g in self.only),
+                     scheme="white" if self.paint == "WHITE" else "", colour=colour,
+                     kit=[kit.name, PG.colour_of(kit.color1), PG.colour_of(kit.color2)] if kit else "", road="" if self.road == "ALL" else self.road)
+
+    def execute(self, context):
+        try:
+            a = self.wishes()
+            why = S.why_not(context.scene, a["way"]) or M.nothing(a)
+        except ValueError as exc:
+            why = str(exc)
+        if why:
+            self.report({"ERROR"}, why)
+            return {"CANCELLED"}
+        old = S.wishes(context.scene, self.sid) if self.sid else None
+        if a["way"] in ("QUEUE", "BAYS"):
+            if old is None or old["way"] != a["way"] or not old["line"]:
+                from . import vehicle_hold
+                PAGE["ask"], PAGE["ask_sid"] = a, self.sid
+                vehicle_hold.start_soon("fresing.veh_line")
+                return {"FINISHED"}
+            a.update(line=old["line"], z=old["z"])
+        return put_many(self, context, a, self.sid)
+
+
+def put_many(op, context, a: dict, sid: str = "", shuffle: bool = False) -> set:
+    """Make or make anew a set with the waiting cursor and one undo step."""
+    wm = context.window_manager
+    t0 = time.perf_counter()
+    wm.progress_begin(0, 100)
+    try:
+        go = lambda u: wm.progress_update(int(100 * u))                              # noqa: E731
+        sid, n, words = S.shuffle(context.scene, sid, go) if shuffle else S.make(context.scene, a, sid, go)
+    except ValueError as exc:
+        op.report({"ERROR"}, str(exc))
+        return {"CANCELLED"}
+    finally:
+        wm.progress_end()
+    from .ops_panels import undo_step
+    undo_step("Shuffle vehicles" if shuffle else "Many vehicles")
+    print(f"Fresing Render: {plural(n, 'vehicle')} in {time.perf_counter() - t0:.1f} s")
+    op.report({"INFO"} if n else {"WARNING"}, f"{plural(n, 'vehicle')}" + "".join(f". {w}" for w in words))
+    return {"FINISHED"}
+
+
+class _Set(_Base):
+    sid: StringProperty(options={"SKIP_SAVE", "HIDDEN"}, description="Which set")
+
+
+class FRESING_OT_veh_shuffle(_Set, bpy.types.Operator):
+    """Other vehicles on these places, each time you press it. What you changed or moved yourself stays, and what you deleted stays away"""
+    bl_idname = "fresing.veh_shuffle"
+    bl_label = "Shuffle"
+    bl_options = set()
+
+    def execute(self, context):
+        if S.wishes(context.scene, self.sid) is None:
+            return {"CANCELLED"}
+        return put_many(self, context, {}, self.sid, True)
+
+
+class FRESING_OT_veh_set_select(_Set, bpy.types.Operator):
+    """Selects every vehicle of this set: then change them all at once, or set their lamps"""
+    bl_idname = "fresing.veh_set_select"
+    bl_label = "Select them"
+    bl_options = {"UNDO"}
+
+    def execute(self, context):
+        got = S.members(context.scene, self.sid)
+        for o in list(context.selected_objects):
+            o.select_set(False)
+        for o in got:
+            if o.visible_get():
+                o.select_set(True)
+        if got:
+            context.view_layer.objects.active = got[0]
+        return {"FINISHED"}
+
+
+class FRESING_OT_veh_set_remove(_Set, bpy.types.Operator):
+    """Takes all vehicles of this set out of the project, also those you changed yourself"""
+    bl_idname = "fresing.veh_set_remove"
+    bl_label = "Remove them"
+    bl_options = {"UNDO"}
+
+    def execute(self, context):
+        self.report({"INFO"}, f"{plural(S.remove_set(context.scene, self.sid), 'vehicle')} removed")
+        return {"FINISHED"}
+
+
+# ---------------------------------------------------------------------------
+# for tests, the tour and the PC check
+# ---------------------------------------------------------------------------
+
+def set_up_test(scene) -> dict:
+    """The tour's and the PC check's vehicles: a queue on a level floor, one of them made another by hand, and one put down alone."""
+    groups = tuple(g for g in M.groups() if g != "trailer") or ("trailer",)
+    sid, n, _w = S.make(scene, M.ask(way="QUEUE", seed=7, number=4, only=groups, line=((-60.0, -14.0), (6.0, -14.0))))
+    one = S.members(scene, sid)[0]
+    S.change_all(scene, [(one, PG.another(B.spec(one), 11, {"group"}))])
+    d = PG.designs(groups[0])[0]
+    alone = S.put(scene, {**PG.sample(d), "state": "HAZARD"}, 4.0, 14.0, 0.4)
+    return {"set": sid, "n": n, "changed": one.name, "alone": alone.name}
+
+
+CLASSES = (FRESING_OT_veh_page, FRESING_OT_veh_pick, FRESING_OT_veh_set, FRESING_OT_veh_lock, FRESING_OT_veh_random,
+           FRESING_OT_veh_paint, FRESING_MT_veh_options, FRESING_MT_veh_colours, FRESING_MT_veh_kits, FRESING_MT_veh_lamps,
+           FRESING_OT_veh_another, FRESING_OT_veh_newest, FRESING_OT_veh_state, FRESING_OT_veh_remove, FRESING_OT_veh_swap_quay,
+           FRESING_OT_veh_many, FRESING_OT_veh_shuffle, FRESING_OT_veh_set_select, FRESING_OT_veh_set_remove)
+
+
+def register() -> None:
+    WM = bpy.types.WindowManager
+    WM.fr_v_dirt = FloatProperty(name="Dirt", min=0.0, max=100.0, subtype="PERCENTAGE", get=_dirt_get, set=_dirt_set,
+                                 description="How dirty it is: 0 = just washed, 25 = as most on the road, 100 = off a building site")
+    for i, w in enumerate(("c1", "c2", "c3")):
+        get, put, text, typed = _colour(w)
+        setattr(WM, f"fr_v_{w}", FloatVectorProperty(name=f"Colour {i + 1}", size=3, subtype="COLOR", min=0.0, max=1.0, get=get, set=put,
+                                                     description="Any colour you like. Click it to pick one"))
+        setattr(WM, f"fr_v_{w}_ral", StringProperty(name=f"RAL {i + 1}", get=text, set=typed,
+                                                    description="Type a RAL number, such as 5010, or a colour as #1A2B3C"))
+
+
+def unregister() -> None:
+    PAGE["page"] = None
+    for name in ("fr_v_dirt", *(f"fr_v_c{i}{e}" for i in (1, 2, 3) for e in ("", "_ral")), *NUMBERS):
+        try:
+            delattr(bpy.types.WindowManager, name)
+        except AttributeError:
+            pass
+    NUMBERS.clear()
+    VP.unregister()

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import threading
 from dataclasses import dataclass, field
 
 import manifold3d as m3
@@ -19,7 +20,19 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-LEVEL = ["near"]          # what the simple shapes are made for: "close", "near" or "light"
+
+class _Level(threading.local):
+    """``LEVEL[0]``, for each thread its own: the page of 0836g draws its pictures beside the app's own work."""
+    level = "near"
+
+    def __getitem__(self, _i):
+        return self.level
+
+    def __setitem__(self, _i, level):
+        self.level = level
+
+
+LEVEL = _Level()          # what the simple shapes are made for: "close", "near" or "light"
 
 
 @contextlib.contextmanager
