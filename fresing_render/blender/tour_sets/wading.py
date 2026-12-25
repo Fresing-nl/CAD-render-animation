@@ -9,7 +9,7 @@ from ...core import places
 from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 ANIM = "Into the sea"
-SECONDS = 7.0
+SECONDS = 6.0
 
 
 @tour_set("wading", "Into the sea", "test_wading.step", added="next", order=268)

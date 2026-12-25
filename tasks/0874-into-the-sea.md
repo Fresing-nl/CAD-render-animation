@@ -37,3 +37,38 @@ Merged first: 0861b, 0862b, 0873a and 0842b (the surf). No new solver and no sec
 - Settings `scene.fresing.wading` in `blender/wading.py` (`SCENE_PROPS`).
 - Files: `core/wading.py`, `blender/wading.py`, `wading_look.py`, `ops_wading.py`; hooks in `moving_water.py`, `soil.py`,
   `materials.build_nodes`, `ui_drive.py`.
+
+## Report (25 Dec 2026 – built; the clip waits for the owner's OK)
+
+**What there is now.** An invented machine (`test_wading.step`: a high deck on four track sets, a tool that digs) drives in a 20 s film
+from the dry beach into the sea and digs a trench under water.
+
+1. **Drive:** the track sets follow the ground below the water line as above it; no step.
+2. **Sea round legs and tracks:** the sea's own surface moves (no second surface, so no seam): the difference is 0 at the border of
+   the part worked out. Small waves, foam, the surf (0842b) stays. Tick: the same **Moves the water**.
+3. **Digging:** Live ground goes on through the water line, the sea stands in the trench. **The cloud round the tool is left out**: it is
+   0861c's work and was not there.
+4. **Wet and dry, sand on the tracks:** written at Build, gone with Stop.
+5. **How deep:** one line in 4 Motion > Drive along a path > In the sea, with "no stability or strength calculation". Tests at 2, 6 and 10 m.
+6. **Cut the sea open here**; cameras above, at and below the water line are in the clip.
+7. **Same film:** a jump = playing, bit for bit; the saved film opened twice gives the same water, trench and wet parts. The render queue
+   itself was not run with this film (it prepares the same way, `queue.py`).
+
+**Hooks in others' files:** `moving_water.py` (the sea as one more water, a track as one body, clean-up), `ops_moving_water.py`, `soil.py`,
+`materials.py`, `ui_drive.py`, `reimport.py`, `render.py` / `queue.py` / `instructions.py` (order: surf before moving water), `surroundings.py`
+(no standing foam ring round what drives through the sea: three lines, more than the one line the brief allows).
+
+**Independent tester** (one subagent, on the session's model) found eleven faults; ten are fixed, with tests for the main ones: film dependent on the picture it
+was first looked at, no surf with a machine that starts in the water, wet / sand ticks without effect on a built film, a typed sea level
+above the beach, a hollow the sea does not reach, a sea changed after Build (now said), slow sliders (8.5 s → 0.2 s), the place of the first
+wave 4.5 m late, things left after Stop, small ones. Left: waves over an open sea bed without the surf's maps get spiky in very shallow
+water – only in the core, the app always has the maps there.
+
+**Times (web machine, 4 cores, no graphics card), the 20 s film:** set-up 27 s · Build 7.5 – 11 s · ground and water for the whole film 62 – 97 s ·
+a picture 640 × 360, 8 samples: 7 – 20 s. Clash check of the tour film (6 s): 0 rows, most of its ~75 s goes into the sea being
+redrawn at every moment (true for every film at sea; a task for the clash lane).
+
+**Not tried:** a real graphics card, Windows by hand, other ocean types than the North Sea with a machine in them, a copy of the machine by Copy
+(a deck picked by hand falls back to the automatic one).
+**Open:** the track sets drive over the ground as it was before digging. **Runs:** GitHub ran every push in full mode by itself (the merged
+branches touch shared files); run 51698817852 all green.
