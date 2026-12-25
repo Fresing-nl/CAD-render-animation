@@ -60,13 +60,13 @@ def _check_film(scene):
     return f"the monitor reaches {far:.0f} m and hits the container; the road behind the truck: {at[X.END][1]['wet']:.0f} m² wet"
 
 
-stop("jets", LOOK, "jets", "Sprays water: a hand nozzle and a burst pipe",
+stop("jets", LOOK, "jets", "Sprays water: hose, burst pipe",
      "Before any Build: the nozzle in the stand sprays a cone, water bursts out of the pipe, the ground under both is wet and "
      "dark. Click Cone in the list: a line in the view ends in a dot where the water lands. Drag the dot: the water follows. The "
      "line at the bottom of the panel says how much water it is and how far it goes.",
      where=places.where("FRESING_PT_jets"), since="next", check=_check_jets, order=179)
 
-stop("jets_film", MOTION, "jets", "Sprays water: the monitor swings over the container",
+stop("jets_film", MOTION, "jets", "Sprays water: monitor swings",
      "The truck drives and its spray bar leaves a wet lane on the road. The monitor on its tank opens, swings over the blue "
      "container and shuts. Water that is in the air flies on where it was sent: the arc bends while the monitor turns, and "
      "after it shuts the last water still comes down.",

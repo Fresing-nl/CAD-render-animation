@@ -1592,7 +1592,7 @@
    "id": "jets",
    "group": "Look",
    "set": "jets",
-   "title": "Sprays water: a hand nozzle and a burst pipe",
+   "title": "Sprays water: hose, burst pipe",
    "see": "Before any Build: the nozzle in the stand sprays a cone, water bursts out of the pipe, the ground under both is wet and dark. Click Cone in the list: a line in the view ends in a dot where the water lands. Drag the dot: the water follows. The line at the bottom of the panel says how much water it is and how far it goes.",
    "where": "5 Scene & Render > Sprays water",
    "since": "next",
@@ -3887,7 +3887,7 @@
    "id": "jets_film",
    "group": "Motion",
    "set": "jets",
-   "title": "Sprays water: the monitor swings over the container",
+   "title": "Sprays water: monitor swings",
    "see": "The truck drives and its spray bar leaves a wet lane on the road. The monitor on its tank opens, swings over the blue container and shuts. Water that is in the air flies on where it was sent: the arc bends while the monitor turns, and after it shuts the last water still comes down.",
    "where": "5 Scene & Render > Sprays water; 6 Animation",
    "since": "next",
@@ -8656,7 +8656,7 @@
    }
   },
   "jets": {
-   "fp": "04deaf368b79a929",
+   "fp": "06174860b3e5d560",
    "added": "next",
    "changed": "",
    "models": [
@@ -8667,12 +8667,12 @@
    ],
    "stops": {
     "jets": {
-     "fp": "4cded08cf7725ac5",
+     "fp": "e1742b9b72a23386",
      "since": "next",
      "changed": ""
     },
     "jets_film": {
-     "fp": "dccd4591e488144f",
+     "fp": "d2223427c916ff18",
      "since": "next",
      "changed": ""
     }
