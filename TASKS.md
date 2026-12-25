@@ -849,7 +849,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0881a | **One part again and Split name every copy's work** (review 0865b) | worker | Sonnet · Medium | open – **can start** (brief 25 Dec) | tasks/0881-fixes-from-review-0865b.md |
 | 0881b | **Describe the looks: refusals, exact names, steel, "cover", "but also"** (review 0865b) | worker | Opus · Medium | **running** (25 Dec) – `claude/fervent-mccarthy-9j45ds` | tasks/0881-fixes-from-review-0865b.md |
 | 0881c | **The new workshop looks on the 3D page** (review 0865b) | worker | Sonnet · Medium | open – **can start** (brief 25 Dec) | tasks/0881-fixes-from-review-0865b.md |
-| 0881d | **Paste keeps the own materials of every paint scheme** (review 0865b) | worker | Sonnet · Medium | open – **can start** (brief 25 Dec) | tasks/0881-fixes-from-review-0865b.md |
+| 0881d | **Paste keeps the own materials of every paint scheme** (review 0865b) | worker | Sonnet · Medium | running (worker, 25 Dec) | tasks/0881-fixes-from-review-0865b.md |
 | 0866c | **The ocean floor makes room again** when a part or the vessel moves (0865a findings 4, 5) | worker | Opus · Medium | **running** (24 Dec, `claude/stoic-dijkstra-6ia1tl`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866d | **Saved scenes keep the sea and its floor** (0865a finding 3), templates too | worker | Opus · Medium | **running** (24 Dec, `claude/sweet-hamilton-u4z2e6`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866g | **Small ones: a missing wheel, the second end's lesson, "Vessel goes on by itself"** (0865a findings 11 – 13) | worker | Sonnet · Medium | **running** (24 Dec, `claude/great-carson-41ly7h`) | tasks/0866-fixes-from-review-0865a.md |
