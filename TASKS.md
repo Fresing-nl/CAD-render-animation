@@ -878,7 +878,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0838e | **The wake: tour, guide, lesson** | worker | Sonnet · Low | open – after 0838c, d | tasks/0838-wake-round-2.md |
 | 0839d | **Foam, wake and waves for each vessel** – pictures for his OK | worker | Opus · Medium | open – after 0838c (his pick; same files) and 0837a (`blender/surroundings.py`; 0842b, 0841 are in) | tasks/0839-vessels-that-sail.md |
 | 0839e | **Sail along a line…: the panel, the line in the view, tour, guide** | worker | Opus · Medium | open – after 0839b, d (c done) | tasks/0839-vessels-that-sail.md |
-| 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – can start | tasks/0842-waves-on-a-shore.md |
+| 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | running – 25 Dec, branch `claude/bold-davinci-h6goqs` | tasks/0842-waves-on-a-shore.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0838c (0843a is built; 0839b, 0846c, d done) | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0866a and 0852n (built, on the train; the page and Export…) | tasks/0844-sea-on-the-web-page.md |
