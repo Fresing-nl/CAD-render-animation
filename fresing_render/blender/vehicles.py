@@ -39,7 +39,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 3                         # of the materials and the node group: raise it when they change
+VERSION = 4                         # of the materials and the node group: raise it when they change
 PAINT = ("a", "b", "c", "d", "p", "q", "r")         # paint.numbers' names: the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -241,6 +241,9 @@ def material(key: str):
         m.diffuse_color = (.05, .06, .07, 1)
         fr = b.new("ShaderNodeFresnel")
         fr.inputs["IOR"].default_value = 1.52 if key in ("glass", "pane") else 1.45
+        if key == "pane":                                          # seen from inside too: Cycles turns the IOR round on a back face, which made it a mirror and the cab dark
+            back = b.new("ShaderNodeNewGeometry").outputs["Backfacing"]
+            b.put(fr.inputs["IOR"], b.m("ADD", b.m("MULTIPLY", back, 1 / 1.52 - 1.52), 1.52))
         gl = b.new("ShaderNodeBsdfAnisotropic")
         gl.inputs["Roughness"].default_value = 0.0
         t = b.new("ShaderNodeBsdfTransparent")
@@ -272,7 +275,7 @@ def material(key: str):
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None)
+        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat", "plastic", "vinyl", "solid_rubber") else None)
         m.diffuse_color = (*c, 1)
     nt.links.new(got, out)
     return m
