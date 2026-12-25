@@ -182,7 +182,7 @@ recorded dumps were older than the tour stop and PC-check line they record; writ
 
 # 0856g – More kinds on the time line (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – after 0856b (its list) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0856b's finished branch** (green, waiting for the merge train): if `main` does not have 0856b yet, merge `claude/brave-newton-wy99zo` into yours first; queue only when 0856b is on `main` · **Branch:** the session's
 **Area:** `blender/key_states.py` (adds), `ui_add_list.py` (rows), `video.py` and `callouts.py` where a label, card or music needs a time, tests, guide
 
 1. **A saved scene** = its pose, camera, exploded view, weather and sea arrive together: preview all, then drop all, one undo step. What it holds that cannot be keyed (paint scheme, light look) is named. At the film's start it becomes the start scene.
