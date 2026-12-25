@@ -134,14 +134,16 @@ def sea(scene, hull, wind=5.0, foam=1.0, speed=0.0):
     off = b.attr("GEOMETRY", "off", "Fac")
     swirl = b.v("ADD", pos, b.v("SCALE", b.v("SUBTRACT", noise(.7, 3, .6, out=1), (.5, .5, .5)), scale=1.6))
     ridge = lambda v: b.m("SUBTRACT", 1.0, b.m("ABSOLUTE", b.m("SUBTRACT", b.m("MULTIPLY", v, 2.0), 1.0)))             # noqa: E731
-    lace = b.m("MULTIPLY", b.step(ridge(noise(1.5, 3, .55, swirl)), .80, .98), b.step(noise(7.0, 4, .7), .36, .60))
+    lace = b.m("MULTIPLY", b.step(ridge(noise(1.3, 4, .62, swirl)), .78, .97), b.step(noise(7.0, 4, .7), .36, .60))
     fade = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(.35, 3, .6), 2.2)), .9, 3.2))
-    close = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(1.1, 5, .7), 1.1)), .45, .95))
-    f = b.m("MULTIPLY", b.m("MAXIMUM", b.m("MULTIPLY", close, b.step(noise(8, 5, .75), .36, .56)), b.m("MULTIPLY", b.m("MULTIPLY", lace, fade), .60)), foam, clamp=True)
-    small = b.m("ADD", b.m("MULTIPLY", noise(5.0, 5, .62), .030), b.m("MULTIPLY", noise(22.0, 3, .6), .005))
+    close = b.m("SUBTRACT", 1.0, b.step(b.m("ADD", off, b.m("MULTIPLY", noise(1.1, 5, .7), 1.1)), .42, 1.05))
+    f = b.m("MULTIPLY", b.m("MAXIMUM", b.m("MULTIPLY", close, b.step(noise(8, 6, .75), .30, .50)), b.m("MULTIPLY", b.m("MULTIPLY", lace, fade), .60)), foam, clamp=True)
+    crest = ridge(noise(1.0, 4, .60, b.v("ADD", b.v("MULTIPLY", pos, (2.6, 1.5, 1.0)), b.v("SCALE", noise(.9, 2, .5, out=1), scale=1.1))))      # short waves the wind makes: sharp tops
+    rip = ridge(noise(1.0, 3, .62, b.v("MULTIPLY", pos, (9.0, 5.0, 1.0))))
+    small = b.m("ADD", b.m("MULTIPLY", b.m("POWER", crest, 2.2), .062), b.m("ADD", b.m("MULTIPLY", b.m("POWER", rip, 1.8), .013), b.m("MULTIPLY", noise(26.0, 3, .6), .004)))
     bp = b.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 1.0, 1.0
-    b.put(bp.inputs["Height"], b.m("ADD", small, b.m("MULTIPLY", f, .012)))
+    b.put(bp.inputs["Height"], b.m("ADD", small, b.m("MULTIPLY", b.m("MULTIPLY", f, noise(14, 5, .75)), .085)))
     p = b.new("ShaderNodeBsdfPrincipled")
     col = b.new("ShaderNodeMix", data_type="RGBA")
     b.put(col.inputs[0], f)
@@ -171,23 +173,23 @@ def sky(scene, look, sun_turn):
     s.sky_type = "MULTIPLE_SCATTERING"
     s.sun_elevation = math.radians({"day": 33, "dusk": .6}.get(look, 42))
     s.sun_rotation = math.pi / 2 - sun_turn                                       # (0 = +y, clockwise)
-    s.sun_size, s.air_density, s.aerosol_density = math.radians(2.2 if look != "dusk" else 1.0), 1.0, 1.6 if look != "dusk" else 2.0
-    s.sun_intensity = .55 if look == "day" else .55 if look == "grey" else 1.0
+    s.sun_size, s.air_density, s.aerosol_density = math.radians(2.2 if look != "dusk" else 1.0), 1.0, .7 if look != "dusk" else 2.0
+    s.sun_intensity = .75 if look == "day" else .55 if look == "grey" else 1.0
     bg.inputs[1].default_value = {"day": .155, "dusk": .30, "dry": .15, "grey": .17}[look]
     last = s.outputs[0]
     if look in ("day", "dry"):                                                 # thin high cloud: a softer, paler sky
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         tc, sc, no, ra = (nt.nodes.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange"))
-        sc.inputs["Scale"].default_value = (1.6, 1.6, 6.5)
-        no.inputs["Scale"].default_value, no.inputs["Detail"].default_value, no.inputs["Roughness"].default_value = 1.5, 8, .58
-        ra.inputs["From Min"].default_value, ra.inputs["From Max"].default_value, ra.inputs["To Max"].default_value = .44, .78, .70
+        sc.inputs["Scale"].default_value = (1.0, 1.0, 3.6)
+        no.inputs["Scale"].default_value, no.inputs["Detail"].default_value, no.inputs["Roughness"].default_value = 2.1, 12, .60
+        ra.inputs["From Min"].default_value, ra.inputs["From Max"].default_value, ra.inputs["To Max"].default_value = .47, .66, .86
         nt.links.new(tc.outputs["Generated"], sc.inputs[0])
         nt.links.new(sc.outputs[0], no.inputs["Vector"])
         nt.links.new(no.outputs[0], ra.inputs[0])
         nt.links.new(ra.outputs[0], mix.inputs[0])
         nt.links.new(last, mix.inputs[6])
-        mix.inputs[7].default_value = (5.6, 5.8, 6.1, 1)
+        mix.inputs[7].default_value = (6.6, 6.7, 6.9, 1)
         last = mix.outputs[2]
     if look == "grey":
         hs = nt.nodes.new("ShaderNodeHueSaturation")

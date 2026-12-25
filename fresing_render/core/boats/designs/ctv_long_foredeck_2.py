@@ -22,7 +22,7 @@ from ...vehicles.kit import Part, part, tube
 E = np.array
 LENGTH, BEAM = 25.2, 10.2
 AFT, FORE, BOW = 1.57, 2.34, 3.60                          # the three decks over the water
-FRONT = 9.55                                               # the house's front, where the foredeck begins
+FRONT = 9.50                                               # the house's front, where the foredeck begins
 #: what she can be made with besides the kind's own ``load`` (the first = as she comes). 0890a's frame makes choices of them; till then ``sp`` may carry them.
 SETS = {"length": (25.2, 20.0, 28.0), "beam": (10.2, 8.5, 10.8), "cranes": ("auto", "none", "port", "both"), "at_work": (False, True), "fender": ("blocks", "tubes"), "mast": ("single", "short"),
         "drive": ("screws", "jets"), "seats": (12, 6, 0), "people": (True, False), "rafts": ("four", "two")}
@@ -34,14 +34,14 @@ LINES = (
     ((0, 5.02, 1.50), (3, 5.07, 1.50), (10, 5.10, 1.50), (13, 5.01, 1.63), (16, 4.84, 1.83), (20, 4.49, 2.13), (22.3, 4.27, 2.28), (25.06, 3.93, 2.50)),
     ((0, 4.97, .54), (8, 5.00, .60), (13, 4.80, .77), (16, 4.55, .93), (20, 4.12, 1.20), (23.3, 3.70, 1.43), (24.98, 3.49, 1.52)),
     ((0, 4.72, -.58), (8, 4.72, -.50), (13, 4.45, -.36), (16, 4.20, -.27), (21, 3.76, -.13), (23.6, 3.53, -.07), (24.94, 3.45, -.05)),
-    ((0, 3.55, -1.02), (3.2, 3.55, -1.04), (5.8, 3.54, -1.28), (10, 3.52, -1.36), (16, 3.48, -1.45), (22.6, 3.45, -1.43), (24.1, 3.45, -1.30), (24.70, 3.45, -.98), (24.92, 3.45, -.42)),
+    ((0, 3.55, -1.02), (3.2, 3.55, -1.04), (5.8, 3.54, -1.28), (10, 3.52, -1.41), (16, 3.48, -1.50), (22.6, 3.45, -1.43), (24.1, 3.45, -1.30), (24.70, 3.45, -.98), (24.92, 3.45, -.42)),
     ((0, 2.42, -.50), (8, 2.42, -.45), (16, 2.66, -.25), (21, 3.06, -.13), (23.6, 3.36, -.07), (24.94, 3.45, -.05)),
     ((0, 2.32, .25), (8, 2.32, .30), (16, 2.48, .70), (21, 2.80, 1.12), (23.8, 3.20, 1.46), (24.98, 3.46, 1.52)),
-    ((0, 2.20, .56), (8, 2.20, .60), (16, 2.38, 1.06), (21, 2.70, 1.44), (23, 3.04, 1.72), (25.02, 3.44, 2.10)),
-    ((0, 1.98, .82), (8, 1.98, .86), (16, 2.18, 1.36), (21, 2.50, 1.68), (23, 2.86, 1.98), (25.05, 3.36, 2.46)),
-    ((0, 1.66, 1.01), (8, 1.66, 1.05), (16, 1.90, 1.56), (21, 2.24, 1.84), (23, 2.62, 2.14), (25.07, 3.20, 2.68)),
-    ((0, 1.25, 1.13), (8, 1.25, 1.17), (16, 1.52, 1.69), (21, 1.88, 1.94), (23, 2.30, 2.26), (25.08, 2.96, 2.82)),
-    ((0, 0, 1.20), (8, 0, 1.23), (16, 0, 1.75), (21, 0, 1.98), (23, 0, 2.32), (25.10, 0, 2.88)),
+    ((0, 2.20, .56), (8, 2.20, .60), (16, 2.38, 1.06), (21, 2.70, 1.44), (23, 3.04, 1.72), (25.02, 3.60, 2.12)),
+    ((0, 1.98, .82), (8, 1.98, .86), (16, 2.18, 1.36), (21, 2.50, 1.68), (23, 2.86, 1.98), (25.05, 3.72, 2.56)),
+    ((0, 1.66, 1.01), (8, 1.66, 1.05), (16, 1.90, 1.56), (21, 2.24, 1.84), (23, 2.62, 2.14), (25.07, 3.72, 2.86)),
+    ((0, 1.25, 1.13), (8, 1.25, 1.17), (16, 1.52, 1.69), (21, 1.88, 1.94), (23, 2.30, 2.26), (25.08, 3.52, 2.98)),
+    ((0, 0, 1.20), (8, 0, 1.23), (16, 0, 1.75), (21, 0, 1.98), (23, 0, 2.32), (25.10, 0, 3.02)),
 )
 TOP = ((8.0, 1.86), (9.8, 2.85), (13, 3.02), (17, 3.22), (20.6, 3.41), (21.05, 3.43))                        # the bulwark's upper edge (f, z)
 LOW = ((8.0, 1.80), (9.55, 1.82), (9.75, 1.98), (9.95, 2.43), (20.45, 2.43), (20.65, 2.39), (20.75, 2.30), (21.05, 2.30))    # and its lower one
@@ -49,7 +49,10 @@ LOW = ((8.0, 1.80), (9.55, 1.82), (9.75, 1.98), (9.95, 2.43), (20.45, 2.43), (20
 
 #: left out of the light level, by the beginning of a part's name
 FINE = ("LADDER", "BITTS BAR", "VENT", "SHAFT BEARING", "SHAFT CLAMP", "AERIAL FOOT", "BULWARK EDGE", "LAMP BRACKET", "LAMP SHELF", "CRANE PIN", "CRANE RACK", "CRANE EYE", "MANHOLE", "STAIRS", "RUDDER STOCK", "MAST YARD", "DOOR LEAF", "STAY", "STRUT",
-        "LAMP ROUND", "CRANE HOOK", "FENDER BOLT", "GRATING")
+        "LAMP ROUND", "CRANE HOOK", "FENDER BOLT", "GRATING", "CRANE LEVER", "CRANE RING", "CRANE SHEAVE", "CRANE CRADLE", "CRANE RAM", "BITTS FOOT", "PROPELLER HUB", "RADAR BOX", "SEARCH FORK", "CRANE PEDESTAL", "RADAR SCANNER", "DOOR PANE")
+
+#: too small to be seen from 5 m on: left out at Normal too
+SMALL = ("DOOR HINGE", "RAFT STRAP", "WALL CABLE", "CRANE BOLT", "LIFEBUOY LINE", "DOOR STEP", "HATCH GRIP", "CRANE RACK CAP", "CRANE CLAMP", "WHEEL")
 
 
 class Boat:
@@ -94,10 +97,15 @@ class Boat:
         return float(np.interp(f, P[:, 0], P[:, 1]))
 
 
+def edge(q):
+    """Where the platform's round edge lies, metres from the transom, ``q`` metres beside her middle."""
+    return 19.63 + .40 * abs(q) ** 2.04
+
+
 def nose(b, d=0.0, n=17):
     """The step-over platform from above: round towards the deck, open to the bow. ``d``: its edge moved in."""
     w = np.linspace(-3.02, 3.02, by(n, 13, 7))
-    P = [(19.62 + .79 * abs(q) ** 1.36, q) for q in w]
+    P = [(edge(q), q) for q in w]
     P = [(b.X(f), b.Y(y)) for f, y in P] + [(b.X(26), b.Y(3.02)), (b.X(26), b.Y(-3.02))]
     return H.inset(P, d) if d else E(P)
 
@@ -106,7 +114,7 @@ def body(b):
     M = K.shell(b.lines)
     big = 9 + b.B
     M = M - S.box((-99, b.X(FRONT)), (-big, big), (AFT, 9))
-    well = S.box((b.X(FRONT) - .01, b.X(23.25)), (-big, big), (FORE, 9)) - H.prism(nose(b), 0, 9)
+    well = S.box((b.X(FRONT) - .01, b.X(21.98)), (-big, big), (FORE, 9)) - H.prism(nose(b), 0, 9)
     lid = H.side_prism([(b.X(20.9), 3.425), (b.X(23.25), 3.53), (b.X(23.25), 9), (b.X(20.9), 9)], -big, big) - H.prism(nose(b), 0, 9)
     M = M - lid                                                                                          # her side rises into the bow: there it is the bulwark
     e = [(b.X(f), min(b.side(f, FORE), b.on(1, f)[0]) - .05) for f in np.linspace(20.98, 23.25, 8)]
@@ -158,12 +166,12 @@ def fenders(b, parts):
     two = F.both
     f = np.linspace(.02, 22.3, by(30, 16, 8))
     parts += two(K.strip([(b.X(v), b.on(2, v)[0], b.on(2, v)[1]) for v in f], .10, .15))
-    f = np.linspace(.02, 23.6, by(26, 14, 6))
-    parts += two(K.strip([(b.X(v), b.side(v, .30), .30) for v in f], .075, .13))
+    f = np.linspace(.02, 24.8, by(26, 14, 6))
+    parts += two(K.strip([(b.X(v), b.side(v, .10), .10) for v in f], .06, .17))
     if not light():
         for a, c in ((.9, 2.0), (4.9, 6.1), (8.9, 10.1)):
             t = np.linspace(0, 1, 4)
-            z = .40 + t * (b.on(2, c)[1] - .10 - .40)
+            z = .22 + t * (b.on(2, c)[1] - .10 - .22)
             parts += two(K.strip([(b.X(a + (c - a) * k), b.side(a + (c - a) * k, q), q) for k, q in zip(t, z)], .07, .12, 9, out=(0, 1, 0), flats=None))
         for z in (2.98, 3.42):
             parts += two(K.strip([(b.X(v), b.side(v, z), z) for v in (22.2, 23.2, 24.2, 25.0)], .06, .10, 9, flats=None))
@@ -174,11 +182,12 @@ def fenders(b, parts):
     else:
         parts += K.bow_tubes(b.X(25.12), half, 3.03, 3.66)
     for s in (1, -1):                                                                                  # on the transom, with upright grooves
-        y0, y1 = s * 1.10, s * b.Y(4.98)
-        parts.append(box("STERN FENDER", "rubber", (.10, abs(y1 - y0), .46), (b.X(0) - .05, (y0 + y1) / 2, 1.24), .02))
+        y0, y1 = s * 1.10, s * b.Y(5.07)
+        parts.append(box("STERN FENDER", "fender", (.10, abs(y1 - y0), .51), (b.X(0) - .05, (y0 + y1) / 2, 1.325), .02))
+        parts.append(box("STERN FENDER", "fender", (.62, .09, .51), (b.X(0) + .21, s * (b.on(2, .2)[0] + .045), 1.325), .02))                  # round the corner
         if not light():
             n = int(abs(y1 - y0) / by(.11, .17, 1))
-            parts += [box("STERN FENDER", "rubber", (.05, abs(y1 - y0) / n * .55, .44), (b.X(0) - .115, y0 + (y1 - y0) * (k + .5) / n, 1.24), .012, seg=by(1, 0, 0)) for k in range(n)]
+            parts += [box("STERN FENDER", "fender", (.05, abs(y1 - y0) / n * .55, .49), (b.X(0) - .115, y0 + (y1 - y0) * (k + .5) / n, 1.325), .012, seg=by(1, 0, 0)) for k in range(n)]
 
 
 def decks(b, parts, moves):
@@ -187,19 +196,19 @@ def decks(b, parts, moves):
     X, Y, two = b.X, b.Y, F.both
     # the bow: grating, the yellow step, stairs, rails
     parts += K.grating(H.inset(nose(b, .115), 0) if light() else _upto(nose(b, .115), X(24.53)), Z3 - .034, .045)
-    parts.append(box("STEP OVER", "yellow", (.50, 2 * Y(1.55), .012), (X(24.83), 0, Z3 + .008), .004))
+    parts.append(box("STEP OVER", "signal", (.50, 2 * Y(1.55), .012), (X(24.83), 0, Z3 + .008), .004))
     parts += K.stairs((X(18.78), 0, Z2), (X(19.64), 0, Z3), 1.24, 4)
     for s in (1, -1):
         e = lambda v, d=.09: s * (b.on(1, v)[0] - d)                                                # noqa: E731
-        parts += K.rail([(X(24.86), s * 1.75, Z3), (X(24.86), e(24.86), Z3), (X(23.3), e(23.3), Z3)], .98, step=1.0)
-        parts += K.rail([(X(23.2), s * Y(2.96), Z3), *[(X(19.66 + .79 * abs(q) ** 1.36), s * Y(q), Z3) for q in (2.6, 2.1, 1.6, 1.15, .74)]], .98, step=.95)
+        parts += K.rail([(X(24.86), s * 1.75, Z3), (X(24.86), e(24.86), Z3), (X(23.3), e(23.3), Z3)], 1.09, step=1.0)
+        parts += K.rail([(X(23.2), s * Y(2.88), Z3), *[(X(edge(q) + .04), s * Y(q), Z3) for q in (2.6, 2.1, 1.6, 1.15, .74)]], 1.06, step=.95)
         # over the bulwark, and round the deck aft
         lo = [(X(v), s * (b.on(1, v)[0] - .01), b.top(v) + .01) for v in np.linspace(10.0, 17.8, 7)]
         parts += _over(lo, 3.36, by(1.0, 1.15, 2.2))
         parts += K.rail([(X(8.9), e(8.9, .13), Z1), (X(.12), e(.3, .13), Z1), (X(.12), s * 1.25, Z1)], 1.0, step=1.05)
         parts += K.bitts((X(1.35), e(1.35, .42), Z1), 0) + K.bitts((X(7.35), e(7.3, .42), Z1), 0) + K.bitts((X(20.0), e(20.0, .40), Z2), 0, .92)
         parts += K.fairlead((X(6.3), e(6.3, .10), Z1), 0) + K.fairlead((X(2.5), e(2.5, .10), Z1), 0)
-        parts += K.hatch((X(22.0), s * Y(3.55), Z2), .85, .72, .34, 0, "hull", "red")
+        parts += K.hatch((X(21.45), s * Y(3.52), Z2), .83, .80, .30, 0, "hull", "red")
         parts += K.manhole((X(13.5), s * Y(4.0), Z2)) + K.manhole((X(2.55), s * Y(4.0), Z1), turn=70)
         parts += K.hydrant((X(11.6), e(11.6, .30), Z2), -90 * s)
         parts += K.cabinet((X(15.35), s * (b.on(1, 15.35)[0] - .035), Z2 + .47), (0, -s, 0), .62, .62, .20)
@@ -210,9 +219,9 @@ def decks(b, parts, moves):
         for y in (-Y(2.95), 0, Y(2.95)):
             parts += K.pad((x, y, Z2))
     parts += [box("DECK EDGE BAR", "hull", (.012, 2 * Y(4.9), .04), (X(FRONT) + .008, 0, Z2 + .012), .002)] if not light() else []
-    parts += K.grating([(X(9.62), -Y(4.1)), (X(10.0), -Y(4.1)), (X(10.0), Y(4.1)), (X(9.62), Y(4.1))], Z2 + .012, .045)
+    parts += K.grating([(X(9.57), -Y(4.1)), (X(10.0), -Y(4.1)), (X(10.0), Y(4.1)), (X(9.57), Y(4.1))], Z2 + .012, .045)
     for s in (1, -1):                                                                                      # up from the side deck
-        parts += K.stairs((X(8.88), s * Y(4.56), Z1), (X(9.52), s * Y(4.56), Z2), .62, 2, rails=False)
+        parts += K.stairs((X(8.88), s * Y(4.56), Z1), (X(9.47), s * Y(4.56), Z2), .62, 2, rails=False)
     # between the sterns: a low grating platform on its frame
     parts += K.grating([(X(.04), -.98), (X(.93), -.98), (X(.93), .98), (X(.04), .98)], Z1 - .035, .045)
     parts += [box("PLATFORM BEAM", "hull", (.10, 2.0, .16), (X(q), 0, Z1 - .115), .012) for q in (.10, .88)]
@@ -239,7 +248,7 @@ def decks(b, parts, moves):
             y += l + .07
         x, z = X(10.62), Z2 + .775
         parts += K.strap([(x + .49, -Y(3.95), Z2 + .30), (x + .495, -Y(3.75), Z2 + .36), (x + .495, -Y(2.2), Z2 + .40), (x + .495, -.55, Z2 + .36), (x + .49, -.20, Z2 + .10)])
-        parts += [tube("BOAT HOOK", "alu", [(x + .1, -Y(3.6), z + .03), (x - .15, -.75, z + .04)], .016, 8), tube("BOAT HOOK", "orange", [(x - .2, -Y(3.4), z + .02), (x + .15, -.9, z + .03)], .014, 8), box("TOOL BOX", "red", (.24, .46, .22), (x - .08, Y(1.2), z + .11), .02), tube("TOOL BOX", "black", [(x - .08, Y(1.2) - .1, z + .22), (x - .08, Y(1.2) - .1, z + .26), (x - .08, Y(1.2) + .1, z + .26), (x - .08, Y(1.2) + .1, z + .22)], .010, 6)]
+        parts += [tube("BOAT HOOK", "alu", [(x + .1, -Y(3.6), z + .03), (x - .15, -.75, z + .04)], .016, 8), tube("BOAT HOOK", "orange", [(x - .2, -Y(3.4), z + .02), (x + .15, -.9, z + .03)], .014, 8), box("TOOL BOX", "red", (.24, .46, .22), (x - .08, Y(1.45), z + .11), .02), tube("TOOL BOX", "black", [(x - .08, Y(1.45) - .1, z + .22), (x - .08, Y(1.45) - .1, z + .26), (x - .08, Y(1.45) + .1, z + .26), (x - .08, Y(1.45) + .1, z + .22)], .010, 6)]
         parts += [cyl("DRUM", "crate_blue", (x + .1, Y(2.55), z), (x + .1, Y(2.55), z + .34), .13, bevel=.03), cyl("DRUM", "white", (x - .18, Y(2.75), z), (x - .18, Y(2.75), z + .30), .10, bevel=.02)] + K.coil((x, -Y(2.9), z - .01), .24, 4, .030, "rope_new", 11)
 
 
@@ -264,9 +273,9 @@ def _mob(b, moves):
     x, y = b.X(3.0), -(b.on(1, 3)[0] - .38)
     n = by(12, 8, 5)
     moves["mob"] = Move((x, y, AFT), (0, 0, 1), title="Rescue davit")
-    return [cyl("DAVIT FOOT", "hull", (x, y, AFT), (x, y, AFT + .55), .085, bevel=.01), tube("DAVIT", "yellow", F._soft([(x, y, AFT + .3), (x, y, AFT + 2.05), (x + .95, y, AFT + 2.45)], .3), .045, n, "mob"),
+    return [cyl("DAVIT FOOT", "hull", (x, y, AFT), (x, y, AFT + .55), .085, bevel=.01), tube("DAVIT", "signal", F._soft([(x, y, AFT + .3), (x, y, AFT + 2.05), (x + .95, y, AFT + 2.45)], .3), .045, n, "mob"),
             box("DAVIT WINCH", "black", (.20, .16, .20), (x - .11, y, AFT + 1.05), .03, "mob"), tube("DAVIT WIRE", "steel", [(x - .10, y, AFT + 1.1), (x + .02, y, AFT + 2.15), (x + .90, y, AFT + 2.47), (x + .93, y, AFT + 1.75)], .005, 5, "mob"),
-            cyl("DAVIT HOOK", "yellow", (x + .93, y, AFT + 1.60), (x + .93, y, AFT + 1.76), .035, None, "mob")]
+            cyl("DAVIT HOOK", "signal", (x + .93, y, AFT + 1.60), (x + .93, y, AFT + 1.76), .035, None, "mob")]
 
 
 def house(b, sp, parts, moves):
@@ -283,7 +292,7 @@ def house(b, sp, parts, moves):
         q = lambda f0_, f1_: (a(f1_), a(f0_)) if s > 0 else (side - a(f0_), side - a(f1_))          # noqa: E731
         u0, u1 = q(7.45, 9.05)
         c.pane(0, i, u0, z(2.98), u1, z(3.86), bolts=True)
-        u0, u1 = q(6.12, 6.96)
+        u0, u1 = q(6.09, 6.86)
         c.leaf(0, i, (u0 + u1) / 2, z(2.14), u1 - u0, 1.80, f"door_side_{'p' if s > 0 else 's'}", left=s > 0, title="Side door")
         u0, u1 = q(4.05, 4.92)
         c.bits += K.louvre(c.wall(0, i), u0, z(2.73), u1 - u0, 1.49)
@@ -318,7 +327,7 @@ def house(b, sp, parts, moves):
     hw_ = hw + .008
     parts += K.moulding([(X(3.70), hw_, 4.35), (X(FRONT) - .10, hw_, 4.35), (X(FRONT) + .008, hw - .10, 4.35), (X(FRONT) + .008, .10 - hw, 4.35), (X(FRONT) - .10, -hw_, 4.35), (X(3.70), -hw_, 4.35)], .024) if not light() else []
     # the edge of the deck above, its gutter, and the name board of the stripe
-    P = K.ring_out([(X(5.02), hw), (X(3.70), hw), (X(3.70), Y(2.13)), (X(1.90), Y(2.13)), (X(1.90), -Y(2.13)), (X(3.70), -Y(2.13)), (X(3.70), -hw), (X(5.02), -hw)], .05)
+    P = K.ring_out([(X(5.12), hw), (X(3.70), hw), (X(3.70), Y(2.13)), (X(1.90), Y(2.13)), (X(1.90), -Y(2.13)), (X(3.70), -Y(2.13)), (X(3.70), -hw), (X(5.12), -hw)], .05)
     parts.append(part("HOUSE EDGE", "house", *H.arrays(H.prism(P, 4.33, 4.40)), 30))
     parts.append(part("HOUSE DECK", "deck", *H.arrays(H.prism(H.inset(P, .09), 4.39, 4.412)), 30))
     if light():
@@ -339,21 +348,21 @@ def dress_house(b, c, z, sp):
     for s in (-1, 1):
         add(K.drip(f, m + s * (m + .10) / 2 - (m - .85) / 2, m + s * (m + .10) / 2 + (m - .85) / 2, z(4.055)))
         add(K.wall_lamp(f, m + s * .72, z(4.20), .085))
-        add(K.sign(f, m + s * .52, z(3.35), .16, .16, ("green", "yellow")[s > 0], "white" if s < 0 else "black"))
+        add(K.sign(f, m + s * .52, z(3.35), .16, .16, ("green", "signal")[s > 0], "white" if s < 0 else "black"))
     add(K.drip(f, m - .50, m + .50, z(4.265)))
     add(K.wall_box(f, m + .60, z(2.95), .16, .22, .09, "louvre", "red", z(2.40)))
     for w, s in zip(side, (1, -1)):
         a = lambda v: (b.X(FRONT) - .10 - b.X(v)) if s > 0 else w.w - (b.X(FRONT) - .10 - b.X(v))         # noqa: E731, B023
         add(K.drip(w, *sorted((a(9.12), a(7.38))), z(3.955)) + K.drip(w, *sorted((a(7.05), a(6.03))), z(4.04)))
         add(K.grab(w, *sorted((a(9.35), a(7.25))), z(2.70)) + K.wall_lamp(w, a(5.80), z(4.08), .085) + K.extinguisher(w, a(5.12), z(2.45)))
-        add(K.sign(w, a(7.20), z(3.55), .15, .15, "green", "white") + K.sign(w, a(5.45), z(3.30), .16, .16, "yellow", "black"))
+        add(K.sign(w, a(7.20), z(3.55), .15, .15, "green", "white") + K.sign(w, a(5.45), z(3.30), .16, .16, "signal", "black"))
     m = aft.w / 2
     add(K.drip(aft, m - 1.08, m - .16, z(3.76)) + K.drip(aft, m + .04, m + .88, z(3.68)) + K.wall_lamp(aft, m - .06, z(4.06), .095))
-    add(K.wall_box(aft, m + 1.25, z(3.25), .34, .46, .16, "louvre", "yellow", z(4.30)) + K.wall_box(aft, m + 1.68, z(3.36), .20, .26, .11, "white", None, z(4.30)) + K.wall_box(aft, m - 1.42, z(3.12), .22, .30, .11, "black", "red", z(4.30)))
-    add(K.hose_reel(aft, m + 1.50, z(2.55)) + K.extinguisher(aft, m - 1.62, z(2.05)) + K.sign(aft, m - .10, z(3.30), .14, .20, "white", "red") + K.sign(aft, m + .50, z(2.80), .30, .20, "white", "crate_blue") + K.sign(aft, m - 1.42, z(3.62), .16, .16, "green", "white"))
+    add(K.wall_box(aft, m + 1.25, z(3.25), .34, .46, .16, "louvre", "signal", z(4.30)) + K.wall_box(aft, m - 1.42, z(3.12), .22, .30, .11, "black", "red", z(4.30)))
+    add(K.hose_reel(aft, m + 1.36, z(2.42)) + K.extinguisher(aft, m - 1.62, z(2.05)) + K.sign(aft, m - .10, z(3.30), .14, .20, "white", "red") + K.sign(aft, m + .50, z(2.80), .30, .20, "white", "crate_blue") + K.sign(aft, m - 1.42, z(3.62), .16, .16, "green", "white"))
     for i, s in ((2, 1), (6, -1)):
         w = c.wall(0, i)
-        add(K.wall_lamp(w, w.w / 2, z(4.10), .085) + K.sign(w, w.w / 2 + s * .72, z(2.55), .15, .15, "yellow", "black"))
+        add(K.wall_lamp(w, w.w / 2, z(4.10), .085) + K.sign(w, w.w / 2 + s * .72, z(2.55), .15, .15, "signal", "black"))
     # her name on a board on either side
     if not light():
         for w in side:
@@ -366,10 +375,10 @@ def wheelhouse(b, parts, moves):
     """The wheelhouse: its band of leaning glass, the roof, what stands inside."""
     X, Y = b.X, b.Y
     m = lambda *q: tuple(K.mirrored([(X(f), Y(y)) for f, y in q]))                                    # noqa: E731
-    c = K.House([Ring(4.35, m((9.55, 4.07), (9.45, 4.17), (5.00, 4.17), (5.00, 2.13), (3.05, 2.13))), Ring(5.16, m((9.15, 2.93), (7.80, 3.92), (5.06, 3.92), (5.06, 2.10), (3.05, 2.10))),
-                 Ring(6.42, m((9.85, 3.05), (8.24, 4.14), (4.72, 4.14), (4.72, 2.34), (2.70, 2.34)))], .05, .07, bands={1: "frame"})
+    c = K.House([Ring(4.35, m((9.50, 4.07), (9.40, 4.17), (5.10, 4.17), (5.10, 2.13), (3.06, 2.13))), Ring(5.10, m((9.12, 2.92), (7.91, 3.92), (5.18, 3.92), (5.18, 2.10), (3.06, 2.10))),
+                 Ring(6.42, m((9.86, 3.09), (8.44, 4.14), (4.87, 4.14), (4.87, 2.34), (2.62, 2.34)))], .05, .07, bands={1: "frame"})
     c.drop = .16
-    lo, hi = .10, 1.21
+    lo, hi = .10, 1.27
     kw = dict(rim=.045, r=.10, stand=.018)
     n = max(3, int(round(c.wall(1, 9).w / 1.95)))
     c.panes(1, 9, n, lo, hi, .07, .115, **kw)
@@ -377,11 +386,11 @@ def wheelhouse(b, parts, moves):
         c.panes(1, i, 1, lo, hi, .08, **kw)
     n = max(2, int(round(c.wall(1, 1).w / 1.5)))
     for i in (1, 7):
-        c.panes(1, i, n, lo + .14, hi, .08, .115, **kw)
+        c.panes(1, i, n, lo + .22, hi, .08, .115, post=.075 if i == 1 else -.075, **kw)
     for i in (2, 3, 5, 6):
-        c.panes(1, i, 1, lo + .14, hi, .10, **kw)
+        c.panes(1, i, 1, lo + .22, hi, .10, **kw)
     # the way out aft: a door in its own upright casing
-    x = X(2.66)
+    x = X(2.60)
     c.extra.append(S.box((x, X(3.6)), (-.52, .52), (4.36, 6.41)))
     q = K.face((x, .52, 4.36), (0, -1, 0), (0, 0, 1), 1.04, 2.05)
     c.leaf(q, None, .52, .14, .70, 1.76, "door_bridge", title="Wheelhouse door", low=True)
@@ -389,12 +398,12 @@ def wheelhouse(b, parts, moves):
     for s in (-1, 1):
         a = w.w / 2 + s * (.62 + (w.w / 2 - .62) / 2)
         d = (w.w / 2 - .62) / 2 - .10
-        c.pane(1, 4, a - d, lo + .14, a + d, hi, **kw)
+        c.pane(1, 4, a - d, lo + .22, a + d, hi, **kw)
     if not light():                                                                                          # white plate up to the side windows' sill, with a drip edge
         for i in (1, 7, 2, 6, 3, 5):
             w = c.wall(1, i)
-            c.bits.append(wall_plate("HOUSE SILL", "house", w, w_strip(w, -.01, .165), -.002, .010))
-            c.bits.append(wall_plate("HOUSE SILL", "house", w, w_strip(w, .150, .172), .0, .034))
+            c.bits.append(wall_plate("HOUSE SILL", "house", w, w_strip(w, -.01, .262), -.002, .010))
+            c.bits.append(wall_plate("HOUSE SILL", "house", w, w_strip(w, .250, .272), .0, .034))
         w = c.wall(1, 9)
         c.bits.append(wall_plate("HOUSE SILL", "house", w, w_strip(w, -.004, .018), .0, .030))
         g = w.w
@@ -420,7 +429,7 @@ def wheelhouse(b, parts, moves):
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     z = V[t].mean(1)[:, 2]
     edge = (z > 6.44) & (z < 6.66) & (np.abs(n[:, 2]) < .8)
-    parts += [Part("ROOF EDGE", "funnel", *kit.auto_smooth(V, t[edge], 24)), Part("ROOF", "house", *kit.auto_smooth(V, t[~edge], 24))]
+    parts += [Part("ROOF EDGE", "trim", *kit.auto_smooth(V, t[edge], 24)), Part("ROOF", "house", *kit.auto_smooth(V, t[~edge], 24))]
     crown = K.House([Ring(6.67, tuple(K.ring_out(T, .02))), Ring(6.80, tuple(K.ring_out(T, -.95)))], .3)
     parts.append(part("ROOF", "house", *H.arrays(crown._solid()), 12))
     if light():
@@ -521,10 +530,10 @@ def deck_load(b, parts, moves):
         parts += got + c.cradle()
         moves.update(mv)
         if not light():
-            bar_ = lambda q: tube("CRANE GUARD", "yellow", F._soft([(X(16.45) + u, s * Y(w), FORE + h) for u, w, h in q], .08), .038, by(14, 9, 5))       # noqa: E731
+            bar_ = lambda q: tube("CRANE GUARD", "signal", F._soft([(X(16.45) + u, s * Y(w), FORE + h) for u, w, h in q], .08), .038, by(14, 9, 5))       # noqa: E731
             parts += [bar_(((0, 2.55, 0), (0, 2.55, .62), (.80, 2.55, .62), (.80, 2.55, 0))), bar_(((0, 2.55, .62), (0, 3.15, .62), (0, 3.15, 0))), bar_(((.40, 2.55, 0), (.40, 2.55, .62)))]
     if b.load in ("container", "both"):
-        parts += F.container((X(13.0), 0, FORE + .05), turn=180, mat="box")
+        parts += K.blocky(F.container((X(13.0), 0, FORE + .05), turn=180, mat="box"), "CONTAINER CASTING", "CONTAINER POST")
         if not light():
             parts += [box("CONTAINER FOOT", "steel", (.18, .18, .05), (X(13.0) + u * 1.40, v * 1.13, FORE + .025), .004) for u in (-1, 1) for v in (-1, 1)]
 
@@ -564,7 +573,7 @@ def marks(b, sp, parts, tree):
     X = b.X
     for s in (1, -1):
         zone = lambda f, z: F.on_side(tree, X(f), z, s)                                               # noqa: E731
-        parts += K.hazard(zone(3.55, .98), 1.30, .84, .16) + K.patch(zone(3.55, .98), [(-.58, -.17), (.58, -.17), (.58, .17), (-.58, .17)], "yellow", .008) + K.letters("RESCUE ZONE", .10, zone(3.55, .93), "black", off=.012)
+        parts += K.hazard(zone(3.55, .98), 1.30, .84, .16) + K.patch(zone(3.55, .98), [(-.58, -.17), (.58, -.17), (.58, .17), (-.58, .17)], "signal", .008) + K.letters("RESCUE ZONE", .13, zone(3.55, .92), "black", off=.012)
         parts += K.letters(sp["name"], .40, zone(18.6, 2.70), "mark", "NAME")
         parts += F.draught_marks(tree, X(23.6), -1.45, 1.2, s) + F.draught_marks(tree, X(.6), -1.45, .9, s)
         ring = [(.15 * math.cos(a), .15 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]       # the mark over a thruster
@@ -583,7 +592,7 @@ def people(b, parts):
     parts += K.person((X(21.9), Y(.55), BOW), 8, "STANDING", "OFFSHORE", 1.82, 0)
     parts += K.person((X(15.6), -Y(1.7), FORE), 70, "WALKING", "OFFSHORE", 1.76, 2)
     parts += K.person((X(12.1), Y(2.2), FORE), -25, "POINTING" if b.get("at_work") else "OPERATOR", "OFFSHORE", 1.84, 1)
-    parts += K.person((X(.95), Y(1.7), AFT), 160, "STANDING", "WORKSHOP", 1.75, 3)
+    parts += K.person((X(.95), Y(1.7), AFT), 160, "STANDING", "OFFSHORE", 1.75, 3)
 
 
 def make(sp, level="near"):
@@ -605,6 +614,8 @@ def make(sp, level="near"):
     X, Y = b.X, b.Y
     if light():                                                                       # from a few hundred metres nobody sees these
         parts = [p for p in parts if not p.name.startswith(FINE)]
+    elif not K.close():
+        parts = [p for p in parts if not p.name.startswith(SMALL)]
     return Model(K.dressed(parts), (V, T), lamps, moves, logo=[((X(8.2), s * (Y(4.17) + .01), 4.12), (0, s, 0), 1.6, .30) for s in (1, -1)], deck=(X(10.2), X(18.6), -Y(3.0), Y(3.0), FORE))
 
 
@@ -625,7 +636,7 @@ def far(sp):
     parts = S.hull_parts(M, .9, 24)
     for s in (1, -1):
         parts.append(box("BULWARK", "hull", (X(21.5) - X(9.5), .05, .8), ((X(21.5) + X(9.5)) / 2, s * Y(4.75), FORE + .4), 0))
-    parts += [box("HOUSE", "house", (X(9.55) - X(3.7), 2 * Y(4.17), 2.8), ((X(9.55) + X(3.7)) / 2, 0, 2.95), 0), box("HOUSE", "house", (X(9.3) - X(5), 2 * Y(3.9), .85), ((X(9.3) + X(5)) / 2, 0, 4.75), 0),
+    parts += [box("HOUSE", "house", (X(9.50) - X(3.7), 2 * Y(4.17), 2.8), ((X(9.50) + X(3.7)) / 2, 0, 2.95), 0), box("HOUSE", "house", (X(9.3) - X(5), 2 * Y(3.9), .85), ((X(9.3) + X(5)) / 2, 0, 4.75), 0),
               box("GLASS BAND", "frame", (X(9.45) - X(3), 2 * Y(3.9), 1.25), ((X(9.45) + X(3)) / 2, 0, 5.78), 0), box("ROOF", "funnel", (X(10.0) - X(2.5), 2 * Y(4.3), .28), ((X(10.0) + X(2.5)) / 2, 0, 6.55), 0),
               box("BOW FENDER", "rubber", (.62, 2 * Y(4.3), .63), (X(25.45), 0, 3.34), 0), box("MAST", "house", (.3, .2, 3.4), (X(5.3), 0, 8.4), 0)]
     parts += [box("CRANE", "crane", (.4, .35, 2.6), (X(18.0), s * Y(3.42), FORE + 1.3), 0) for s in b.cranes]
@@ -643,5 +654,5 @@ def floats(sp):
     return replace(BY_KEY["CTV"], length=b.L + .9, beam=b.B + .2, depth=5.05, lwl=b.L - .1, bwl=b.B - .5, demi=2.12, draught=1.30, weight=73.5 * k)
 
 
-DESIGN = Design("ctv_long_foredeck_2", "Long foredeck, house aft", "ctv", size, make, floats, weight=3, scheme="SKY_BLUE",
+DESIGN = Design("ctv_long_foredeck_2", "Long foredeck, house aft", "ctv", size, make, floats, weight=3, scheme="BLUE",
                 about="Technicians and gear on a long foredeck, a raised platform at the bow to step over from, the wheelhouse on top of the cabin aft.")
