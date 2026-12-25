@@ -155,7 +155,7 @@ meanwhile (the flat end of a shaft, a cylinder that waited for a third click); t
 
 # 0859d – Steel, stairs, ladders, handrails, gratings (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** `claude/gallant-lamport-jnn63w`
 **Area:** `core/parts/steel.py` (yours alone; today's beam kind stays as it is), new `core/parts/access.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. Angles, channels, flat bars, square and round tube beside today's beams, cut at an angle; end plates and base plates with their holes.
@@ -164,6 +164,46 @@ meanwhile (the flat end of a shaft, a cylinder that waited for a third click); t
 4. A walkway from these: grating between two beams with rails on the open sides, as one kind.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/d/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (0859d, 24 Dec 2026)
+
+**What there is now.** Fourteen new kinds, ready for the panel of 0859b (nothing to see in the app before that):
+
+- **Steel** (`steel.py`; the beam is as it was): angle, channel, flat bar, square / rectangular tube, round tube, all but the round one cut at an
+  angle; column with foot and end plate and anchors; plate with holes. "50 x 50 x 1500" is read as a length of 1,500, not a wall of 1,500.
+- **Access** (`access.py`): handrail along a line (corners round, slopes up to 45°), stairs, ladder with cage, grating, walkway.
+- **Routes** (`routes.py`, one file more than the brief named: one file would have been 1,085 lines): cable tray with supports and cables (also
+  straight up a wall), safety fence with a door that is a joint (0 … 110°).
+
+**The rules are worked out, and said when they do not hold.** Stairs from 300 to 15,000 mm high, every 37 mm at four slopes: each step inside the rule,
+above 4 m several flights with landings. Ladders up to 10 m, a cage from 3 m; higher is refused in words. Rails: posts at most 1,500 apart on a run, a
+second knee rail when a gap would pass 500. A line that crosses itself or turns too tightly for a tray or a toe board is cut off there, and said.
+
+**Pictures:** `tasks/0859/d/` – every kind small, usual, large, and beside a person at 1 m and 10 m. **Sources:** `tasks/0859/d/SOURCES.md`.
+
+**Measured (web machine, 4 cores).** `check --step` right for all new kinds. Triangles at the usual size: 12 (flat bar) … 11,600 (stairs); fence 10,216,
+handrail 5,592, cable tray 5,572, walkway 3,300, ladder 2,444. Long gratings, walkways, trays and fences draw themselves light and say so. Twelve
+sections weigh what the lists say within 2.5 %. The library's own check never bends a line: 25 random lines for each of handrail, tray and fence are
+in the tests; before that was tried, 4 of 60 trays came out broken.
+
+**Left open / to know**
+- **The numbers of EN ISO 14122-3 and -4, gratings, trays, fence and flat-bar widths come from web-search summaries; the pages could not be opened
+  from here** and the standards are sold. Right for a picture; hold them against the standard before something is built by them. The angle, channel
+  and tube tables were opened and read.
+- **Out as STEP is slow for what has many openings:** about 15 s for the walkway's floor, 48 s for a 5 m stair (four other programs running). Cause: `step.py` cuts each opening by
+  itself; one face with all its holes, made solid once, should take a fraction (not tried; `step.py` is shared). "Drawn: light" is quick.
+- **`step.py` stops with an error** when OpenCascade gives an empty shape back (seen with two tubes of the same thickness crossing on a slope): `_box` in
+  `_melted` should sit inside the `try`. Avoided here: posts are 6 % thinner than the rail.
+- **What the contract cannot do:** a round tube cut at an angle; round corners on a tube or angle with a cut end (drawn sharp there). Both need a new
+  piece in `shapes.py` + `step.py`.
+- A walkway is straight and level; a fence and a tray with corners are level; the cross bars of a grating are as high as its bearing bars.
+- Not tried: Windows, the app's window (no button yet), undo, a model update under a part.
+- No independent tester (the brief asks none): the second AI's review after the merge.
+
+**Runs:** one full run, 51655360053 (176 jobs). One piece was red, the timing check of the real-app test `liftdrawing` (33 ms for the drawing on the
+ground), which uses none of these files; only that job was run again and was green.
+
+**Work:** Opus · Medium, right for it.
 
 ---
 

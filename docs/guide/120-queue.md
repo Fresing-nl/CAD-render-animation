@@ -40,10 +40,10 @@ anyway**, or **Later** to close other programs or render tonight with the app cl
 **Room on the disk.** Before a long render the app looks at the room where the video goes: "The videos may not fit on D: –
 about 3 GB needed, 1.2 GB free". It is an estimate and never stops you: the queue starts all the same. When the disk
 does get full, the job stops and says so – "Stopped: the disk is full (D:)". The frames made so far are kept: make room,
-click **Start queue**, and it goes on where it stopped. Every frame is opened again after it is saved, and a job that goes
+click **Render again** on its row, and it goes on where it stopped. Every frame is opened again after it is saved, and a job that goes
 on looks at the frames that are there: one that is cut off is rendered again, also in a job started before this version. A
-video that did not come out whole is never called made; the job says **Failed** with the reason, and **Start queue** makes
-it again from the frames.
+video that did not come out whole is never called made; the job says **Failed** with the reason, and **Render
+again** makes it again from the frames.
 
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
@@ -66,11 +66,22 @@ it again from the frames.
   end ("crane_Boom_up_Blue_1920x1080_final_….mp4", a picture "crane_Camera_1920x1080_Blue.png"). The scheme is only set inside the background render: your
   project keeps the colours it has. Then **Start queue**, or **Start later** for the night. A scheme deleted before
   its job renders makes that job **Failed** (never a video in the wrong colours).
-- **Start queue** starts rendering. While it runs: **Stop after this frame** (the button then reads "Stopping after
-  this frame…" and the panel's title "stopping…"), or **Stop now** (the frame being rendered is lost). **Start
-  queue** while the queue already runs says "The queue is running – 3 jobs left". **Start queue** later continues a video where it stopped. If you changed
+- **Start queue** starts rendering every job that waits. While a film's first picture renders, its row says how far
+  that picture is ("picture 1 · 40 %"), and the box "Rendering picture 1 of 240, 40 %"; from then on the row counts
+  the film. **Start queue** while the queue already runs says "The queue is running – 3 jobs left".
+- <a id="queue-stop"></a>**Stopping, and Render again.** **Stop now** stops only the job that renders (the frame being
+  rendered is lost); **Stop after this frame** finishes the frame first (the button then reads "Stopping after
+  this frame…" and the panel's title "stopping…"). The queue ends there and the other jobs stay **waiting** for the
+  next **Start queue**. A stopped or failed job stays so until you start it yourself: click the round arrow in its row,
+  or **Render again** in its box. It then renders at once, only that job; while another job renders it waits for the
+  next **Start queue**. **Start queue** leaves stopped and failed jobs out, and the panel says so: "2 stopped jobs are
+  left out". **Render again** continues a video where it stopped. If you changed
   the animation or its settings in between, the video starts again from the first frame, so a video never
   mixes old and new frames (the job's message says so).
+- **When it is ready.** After a [Time test](#queue-time-test) of a film, every waiting row of that film says how long
+  it takes ("Final 1080p · 2nd · 17 min"), and under **Start queue** stands "Ready about 05:40" – all waiting jobs
+  together, with the rests of the graphics card. Before you start it says "if started now". A job whose time nobody
+  measured yet is not in it, and the line says how many: "without 1 job whose time is not known".
 - **Start later** (under the list): pick **In …** and set hours and minutes (0–12 h), or **At …** and a clock
   time (today, or tomorrow when it has passed), then click **Start later**. The panel shows "Starts in 2 h 14 min –
   at 18:30" with **Start now** (starts at once) and **Cancel**. **The PC must stay on** until the time comes.

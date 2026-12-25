@@ -1,9 +1,9 @@
 # 0890 – Big ships you put together (0890a – g, p)
 
-**Started by:** owner, 25 Dec 2026: "I also want more ships, like heavy transport vessels, semi-submersibles, car carriers and more." · **Goes on from:** `tasks/0837-ships-lights-and-paint.md` (boats and work ships up to about 100 m; its frame `tasks/0837/BOAT-API.md` holds here too)
+**Started by:** owner, 25 Dec 2026: "I also want more ships, like heavy transport vessels, semi-submersibles, car carriers and more." · **Goes on from:** `tasks/0837-ships-lights-and-paint.md` (round 1 of the boats, now `tasks/0892-boats-you-put-together.md`, up to about 100 m; its frame `tasks/0837/BOAT-API.md` holds here too)
 **Order:** **p** now · **a** when p's part 1 is on `main` · **b** when a's note `tasks/0890/SHIP-API.md` is on `main` · **c, d, e** after his OK on b · **f** after b, and 0840b, 0889c · **g** last
 **Private vessel:** no. **No cable-lay equipment on any of them, in no form** (CLAUDE.md, section 6). Nothing of the owner's employer or its clients.
-**Not:** tugs, multicats, pilot boats, supply vessels, coasters, barges and plain jack-ups (0837c2 – c4) · the ship's cranes' charts (0807, 0858)
+**Not:** tugs, multicats, pilot boats, supply vessels, coasters, barges and plain jack-ups (0892c – f) · the ship's cranes' charts (0807, 0858)
 
 **What he wants of every vehicle holds for ships:** like the real ones, detail and depth, freely put together, sizes, a logical random, own set-ups saved, simple and detailed versions.
 
@@ -11,13 +11,13 @@
 
 | | Family | Kinds | Lengths, about |
 | --- | --- | --- | --- |
-| 1 | **Heavy transport** | **semi-submersible heavy transport ship** (open deck, sinks under its load), house at the bow or on one side, with loose buoyancy towers aft · deck carrier · heavy-lift ship with two or three cranes | 120 – 275 m |
-| 2 | **Car carriers and roll-on ships** | **car carrier**, small and large, slab-sided, ramp on the stern quarter and at the side · roll-on ship with open deck · ferry | 100 – 230 m |
+| 1 | **Heavy transport** | **semi-submersible heavy transport ship** (open deck, sinks under its load), house at the bow or on one side, with loose buoyancy towers aft · deck carrier · heavy-lift ship with two or three cranes | 147 – 275 m |
+| 2 | **Car carriers and roll-on ships** | **car carrier**, small and large, slab-sided, ramp on the stern quarter and at the side · roll-on ship with open deck · ferry | 129 – 265 m, a sea ferry 195 – 240 |
 | 3 | **Semi-submersible platforms** | **crane vessel on two pontoons** with one or two large cranes · drilling platform · living quarters with gangway | 80 – 220 m |
 | 4 | **Cargo** | container ship, feeder and large · bulk carrier with and without cranes · tanker · gas carrier with domes or a flat deck · general cargo · inland barge, motor ship and pushed | 60 – 400 m |
 | 5 | **Offshore and harbour work** | wind-turbine installation ship on legs · service ship with a gangway that holds still · construction ship with one large crane · dredger: hopper with pipes, cutter, backhoe · production ship with its plant on deck | 80 – 330 m |
 
-Kinds and lengths are a start from general knowledge, **not read at a source**; p corrects them.
+Families 1 and 2 are corrected by p's part 1 (25 Dec); the others are a start from general knowledge, **not read at a source**: p corrects them.
 
 ## Rules for every part
 
@@ -30,7 +30,7 @@ Kinds and lengths are a start from general knowledge, **not read at a source**; 
 | Part | What | Model · effort | Starts when | His OK |
 | --- | --- | --- | --- | --- |
 | **p** | Which real ships there are: sizes, shapes, what moves | Opus · Medium | **now** | – |
-| **a** | The frame: a big ship from modules, and what fits | Opus · High | p's part 1 on `main` | – |
+| **a** | The frame: a boat or a big ship from modules, and what fits | Opus · High | **now** (p is done) | – |
 | **b** | The look, proven on two: heavy transport ship, car carrier | Opus · High | a's note | **pictures** |
 | **c** | Semi-submersible platforms | Opus · High | his OK on b | pictures |
 | **d** | Cargo ships and inland ships | Opus · High | his OK on b | pictures |
@@ -42,7 +42,7 @@ Kinds and lengths are a start from general knowledge, **not read at a source**; 
 
 # 0890p – Which real ships there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0890/REF-ships.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Area:** `tasks/0890/REF-ships.md` only (findings, `[skip ci]` pushes to `main`)
 
 Per kind two or three real ones of different size and age. For each number: opened at the source (link), from a search only, or an estimate. **Push family by family; part 1 = families 1 and 2, a and b wait for it.**
 
@@ -55,16 +55,33 @@ Per kind two or three real ones of different size and age. For each number: open
 
 **Not:** cable-laying ships, pictures in the repository, designs, code.
 
+<<<<<<< HEAD
+**Report (25 Dec 2026).** `tasks/0890/REF-ships.md`: all five families, lights and marks, what one sees, what is weak.
+- **Opened at the source:** owners' and builders' sheets for heavy transport, car carriers, crane vessels, small and large general cargo, feeder, ships on legs, service ships, crane ships, hoppers, a small cutter; COLREG 1972 at the United Nations; the load line marks in the US text. Six drawings measured.
+- **From searches or estimates:** drilling and living platforms, most bulk, tanker and gas sizes, large cutters, backhoes, production ships; column places, braces, lashing bridges, derrick and flare heights. Inland light rules were not read.
+- **Lengths in the kinds table:** cargo starts at 87 m, inland at 110 m; small cutters are 38 m, so family 5 starts lower than 80 m.
+- **For the lead:** d and e are each too much for one session; proposed split d1 / d2 / e1 / e2 in "What one sees". Kinds missing: supply ship, flat cargo barge, rock ship.
+- **Hosts:** the owner allowed 17 more in this session; five helped little or not (one refuses, two block programs). No tests run: documents only.
+- Opus · Medium was right; the reading took most of the time.
+
 # 0890a – The frame: a big ship from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for p's part 1
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p is on `main`)
 **Starts from:** `main`; as long as 0837c1 is not on `main`, merge `claude/busy-thompson-jz88r7` first (its `core/boats/`), and queue only after it
+=======
+# 0890a – The frame: a boat or a big ship from modules, and what fits
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (p's part 1 is on `main`: `tasks/0890/REF-ships.md`)
+**Starts from:** `main`; as long as 0837c1 is not on `main`, merge `claude/busy-thompson-jz88r7` first (its `core/boats/`): **its session has ended, this task lands its frame**, the seven boats `offered=False`. For fields and shared parts merge `claude/gracious-mccarthy-qlbccp` (0883a) as long as it is not on `main`, and queue after it
+>>>>>>> 5dd9ba41 (Lead: machines (0891) and boats (0892) briefed, 0836f1 and 0837c1 closed with round 1, what can start [skip ci])
 **Area:** new `core/boats/ships.py`, `ship_frame.py`, folder `ship_parts/`; `core/boats/` otherwise only by new functions; tests; `tasks/0890/SHIP-API.md` (**early on `main`**)
 
 1. **The hull from numbers:** length, beam, depth, draught, fullness, length of the straight middle, bow (bulb, straight, axe, turned back, spoon), stern (transom, cruiser, with pods), sheer, deck steps. One closed hull that 0839c weighs; smooth from the side at every size: check with the grey picture, light along the hull. **And a second kind of hull:** pontoons, columns and braces.
 2. **Modules on it:** house (place, floors, width, bridge kind, wings) · funnel · deck kind (open, hatches, tanks, car box, cells) · ramps · cranes · towers · legs · helideck · mooring gear, anchors, boats, masts · propellers, pods, thrusters, rudders · load.
 3. **What fits:** draught, stability as a plain check (0839c's numbers), cranes and house do not meet, air under a bridge as a number to read; what does not fit is not offered, with its sentence. Sizes are numbers with real ranges per kind (p).
-4. Fields, "several at once", what gives way and shared parts as in 0883a's `modular.py`, used and not copied. Today's boats of 0837c1 stay as they are.
+4. Fields, "several at once", what gives way and shared parts as in 0883a's `modular.py`, used and not copied.
+5. **One frame from 5 to 400 m** (owner, 25 Dec: the boats get the same treatment; `tasks/0892-…` builds on this note): hull families one hull, two hulls, rubber tube, pontoons with columns. The seven boats of 0837c1 come out of it as **starts**, sizes within 20 mm and the same weight within 5 %, then freely changed. The note says for boats and for big ships how a house, a deck thing and a hull are written. `BOAT-API.md` gets one line at its top that sends readers there.
+6. The light level of the crew boats is over its 8,000 triangles (11,400 – 21,200): the frame's thinning brings it under.
 
 **Independent tester (yes, saved projects are touched):** 3,000 random ships: none crashes, each floats upright at the draught it says (within 5 %), nothing inside another part, each refusal a sentence. **Measure:** a 230 m ship at each level: time, project size, a frame.
 
@@ -74,7 +91,7 @@ Per kind two or three real ones of different size and age. For each number: open
 **Where it runs:** where pictures can be looked at
 
 **The semi-submersible heavy transport ship** first (all structure and open deck), then **the car carrier** (all large side, where a smooth box looks false at once). The way of 0883b points 1 and 6: a camera fitted to photos, ours beside it, ten largest differences, three rounds, the last by a subagent that did not build it.
-- Heavy transport ship: bow house with bridge above a clear deck, deck plating with marks and lashing points, loose towers aft, side tanks, boot-top; empty, and with a load of ours (a jack-up of 0837c4 if there, else a plain jacket) on cribbing with sea fastenings. Two lengths, house at the bow and on the side.
+- Heavy transport ship: bow house with bridge above a clear deck, deck plating with marks and lashing points, loose towers aft, side tanks, boot-top; empty, and with a load of ours (a jack-up of 0892e if there, else a plain jacket) on cribbing with sea fastenings. Two lengths, house at the bow and on the side.
 - Car carrier: side of plates with weld lines and slight waves, vents and fan housings in rows on top, pilot doors, the quarter ramp folded up and down with its hinges and wires, side ramp, one look into the lit car deck with 0836's cars, small windows of the bridge across the whole beam. Two sizes.
 
 **After the first ship stop once: "WAITING FOR YOU:"** page: bow quarter from the quay, side, stern quarter, from above, close at the bridge, the anchor and the deck, out of the water, the grey picture, at sea by day and at dusk, a person and a truck beside her for scale, links to the real ones, a tick, a remark, a Copy bar; tables as HTML, checked at 390 px.

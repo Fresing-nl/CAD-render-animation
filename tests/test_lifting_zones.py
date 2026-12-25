@@ -78,20 +78,33 @@ def test_amber_from_the_crane_limit():
     assert c.row({"J": 2.0 - 0.9}).status == lifting.RED
 
 
-def test_what_the_load_stands_on_does_not_count_for_it():
+def test_what_carries_the_load_does_not_count_while_it_is_above_it():
+    """Task 0852l: a floor is no obstacle to what is above its level and one to what is lowered past it; a wall beside
+    the load counts from the start (before: only once the load had moved the distance needed)."""
     floor = _obst(("FLOOR", (-5, -5, -1), (5, 5, 0)))
     load = _body("SKID", (0, 0, 0.0), (1, 1, 1), kind="load")
     boom = _body("BOOM", (0, 0, 0.0), (1, 1, 1), kind="crane", joint="K")
-    c = Z.Clearance([load, boom], floor, lambda j, v: _slide("J" if j == "J" else "K", v), required=1.0)
-    c.leave_out_touching([{"J": 0.0, "K": 5.0}])
-    wall = Z.Clearance([load], _obst(("WALL", (1.5, 0, 0), (2, 1, 1))), _slide, required=2.0)
-    wall.leave_out_touching([{"J": 0.0}])
-    assert wall.ignore == {} and wall.ends[0][0][1] == {0}   # near, not touching: only near the pick
-    assert wall.nearest({"J": 0.0}).distance >= Z.FAR / 2
-    assert wall.nearest({"J": -1.9}).distance >= Z.FAR / 2              # still within 2 m of the pick
-    assert wall.nearest({"J": -2.1}).distance == pytest.approx(2.6, abs=1e-6)   # moved away: it counts again
-    assert c.ignore == {0: {0}}                                    # the skid on the floor; the boom: it still counts
-    assert c.nearest({"J": 0.0, "K": 5.0}).body == "BOOM"
+
+    def mot(j, v):
+        M = np.eye(4)
+        M[0, 3], M[2, 3] = v.get(j, (0.0, 0.0))
+        return M
+    c = Z.Clearance([load, boom], floor, mot, required=1.0, carried={0: (0.0, 0.05)})
+    assert c.nearest({}).distance >= Z.FAR / 2                                       # both stand on it
+    assert c.nearest({"J": (5.5, -0.5)}).distance == pytest.approx(0.5, abs=1e-6)     # over the edge, past its level
+    assert c.nearest({"K": (5.5, -0.5)}).body == "BOOM"
+    wall = Z.Clearance([load], _obst(("WALL", (1.5, 0, 0), (2, 1, 1))), mot, required=2.0)
+    assert wall.nearest({}).distance == pytest.approx(0.5, abs=1e-6)
+
+
+def test_a_part_deep_inside_an_obstacle_is_at_no_distance_not_far_from_everything():
+    """Found by task 0852l: a small part wholly inside a big obstacle – every point more than a millimetre from its
+    faces – read "nothing within ..." (green); a boom through a hall's roof did so."""
+    c = Z.Clearance([_body("HOOK", (0, 0, 0), (0.2, 0.2, 0.2))], _obst(("BLOCK", (-3, -3, -3), (3, 3, 3))), _slide,
+                    required=1.0)
+    n = c.nearest({"J": 0.0})
+    assert n.distance == 0.0 and n.obstacle == "BLOCK"
+    assert c.row({"J": 0.0}).status == lifting.RED
 
 
 def test_reach_of_a_chart():
