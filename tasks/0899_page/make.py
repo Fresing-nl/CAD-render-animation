@@ -371,7 +371,7 @@ def page():
             f'<nav class="nav">{nav}</nav></div></header><main class="band"><div class="in">{"".join(out)}</div></main>'
             '<div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else"><button id="copy" type="button">Copy my answer</button></div></div>'
             '<dialog id="big"><img alt=""><p></p></dialog>'
-            '<script>{const d=document.getElementById("big");document.querySelectorAll(".d a").forEach(a=>a.onclick=e=>{e.preventDefault();d.querySelector("img").src=a.href;d.querySelector("p").textContent=a.innerText+" (click to close)";d.showModal()});d.onclick=()=>d.close()}</script>'
+            '<script>{const d=document.getElementById("big");document.querySelectorAll(".d a").forEach(a=>a.onclick=e=>{e.preventDefault();d.querySelector("img").src=a.querySelector("img").src;d.querySelector("p").textContent=a.innerText+" (click to close)";d.showModal()});d.onclick=()=>d.close()}</script>'
             f'<script>{SCRIPT.replace("__TASK__", chr(34) + "0899a" + chr(34)).replace("Copy my picks", "Copy my answer").replace(" pick: ", " good: ")}</script></body></html>\n')
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
         f.write(text)

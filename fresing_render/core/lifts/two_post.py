@@ -302,8 +302,9 @@ class TwoPost(Lift):
                     b.tube("FOOT GUARD", "yellow", [(x, y, z0 + .02) for x, y in K.rounded(p, [0, .05, .06, 0], 3)], .008)
                 else:
                     b.box("ARM", "paint", -.04, lo, -w, w, z0, z0 + ah)
-                    with b.on(f"arm_{i}.{st}"):
-                        b.box("ARM STAGE", "steel_worn", .07, lo, -w * .7, w * .7, z0 + .01, z0 + ah - .01)
+                    for k in range(2, st + 1):
+                        with b.on(f"arm_{i}.{k}"):
+                            b.box("ARM STAGE", "steel_worn", .13, lo, -w * .7, w * .7, z0 + .01, z0 + ah - .01)
             wk, hk = w, ah
             for k in range(2, st + 1) if b.near else ():
                 wk, hk = wk - .0095, hk - .019
