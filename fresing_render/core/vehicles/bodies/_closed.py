@@ -249,7 +249,10 @@ def side_door(b: Closed, d, z1, mat="body", node="side_door_l", share=0.0, wide=
     b.across("SIDE DOOR FRAME", "alu", fr, y - .040, y + .008, both=True, holes=(rect(d, z0, e, z1, .02, 3),))
     b.across("SIDE DOOR SEAL", "black", rect(d - .002, z0 - .002, e + .002, z1 + .002, .02, 3), y - .036, y - .004, both=True, holes=(rect(d + .016, z0 + .016, e - .016, z1 - .016, .016, 3),))
     bowl = rect(d + .06, z0 + .86, d + .20, z0 + 1.02, .02, 3)
-    b.across("SIDE DOOR", mat, rect(d + .008, z0 + .008, e - .008, z1 - .008, .018, 3), y - .034, y + .006, both=True, node=node, holes=(bowl,) if handle else (), bevel=.003 if b.v.close else 0)
+    if b.near:
+        b.across("SIDE DOOR", mat, rect(d + .008, z0 + .008, e - .008, z1 - .008, .018, 3), y - .034, y + .006, both=True, node=node, holes=(bowl,) if handle else (), bevel=.003 if b.v.close else 0)
+    else:
+        b.box("SIDE DOOR", mat, (d + .008, e - .008), (y - .034, y + .006), (z0 + .008, z1 - .008), 0, both=True, node=node, seg=0)
     if b.near:                                                               # its inside, seen when it stands open
         b.across("SIDE DOOR LINING", "plate_white", rect(d + .040, z0 + .040, e - .040, z1 - .040, .018, 1), y - .038, y - .033, both=True, node=node)
         b.box("DOOR RIB", "alu", (d + .06, e - .06), (y - .050, y - .037), ((z0 + z1) / 2 - .035, (z0 + z1) / 2 + .035), .005, both=True, node=node)

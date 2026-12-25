@@ -350,13 +350,18 @@ class Board:
             if any(a - 2e-3 <= at <= e + 2e-3 for a, e in spans):
                 it.step = self._step(it, w, own)
                 return it, ""
+            if self._any_height(s, own):                                    # its usual height is taken there: another one
+                two = self._near2(s, w, wide, high, hinge, at, up, others, fixed=True)
+                if two is not None:
+                    it.up = two[1]
+                    return it, ""
             return it, self._why_there(s, w, it, others)
         A, E, *_ = w.span
         want = snapped(A + s.want * max(0.0, E - A - wide))
         if s.id == "door":
             want = .40
         got = _nearest(want, spans)
-        if got is None and own.get("up") is None and s.layer == "wall" and s.id != "awning":        # not at its usual height: anywhere on the wall
+        if got is None and self._any_height(s, own):                         # not at its usual height: anywhere on the wall
             two = self._near2(s, w, wide, high, hinge, want, up, others)
             if two is not None:
                 got, it.up = two
@@ -366,8 +371,13 @@ class Board:
         it.step = self._step(it, w, own)
         return it, ""
 
-    def _near2(self, s, w, wide, high, hinge, at, up, others) -> Optional[tuple]:
-        """The free place (at, up) nearest to the one wanted."""
+    @staticmethod
+    def _any_height(s: Sort, own: dict) -> bool:
+        """May its height above the floor be worked out? (A door's stays at the floor.)"""
+        return own.get("up") is None and "up" not in s.fixed and s.up[2] > 0
+
+    def _near2(self, s, w, wide, high, hinge, at, up, others, fixed=False) -> Optional[tuple]:
+        """The free place (at, up) nearest to the one wanted; ``fixed``: only right above or below it."""
         _a0, _e0, lo, hi = margins(s, wide, hinge)
         _A, _E, Z0, Z1 = w.span
         most = min(s.up[1], (w.high - high) if w.id != "roof" else Z1 - hi - high)
@@ -386,7 +396,8 @@ class Board:
             tries |= {round(u, 4), snapped(u), round(math.ceil(u / SNAP - 1e-6) * SNAP, 4), round(math.floor(u / SNAP + 1e-6) * SNAP, 4)}
         best = None
         for u in sorted(t for t in tries if least - EPS <= t <= most + EPS):
-            x = _nearest(at, self._free_at(s, w, wide, high, u, hinge, others))
+            spans = self._free_at(s, w, wide, high, u, hinge, others)
+            x = at if fixed and any(a - 2e-3 <= at <= e + 2e-3 for a, e in spans) else None if fixed else _nearest(at, spans)
             if x is not None:
                 far = math.hypot(x - at, u - up)
                 if best is None or far < best[0] - 1e-6:
@@ -472,6 +483,9 @@ class Board:
         return f"{s.label}: {m2(wide + a + e)} are needed with its frame, {WHERE[w.id]} there is no such place left"
 
     # ------------------------------------------------------------------ asking
+    def on(self, wall: str) -> list:
+        return [i for i in self.items if i.wall == wall]
+
     def item(self, k: int) -> Optional[Item]:
         return next((i for i in self.items if i.number == k), None)
 
@@ -551,7 +565,7 @@ class Board:
         else:
             x = _nearest(at, self._free_at(s, w, wide, high, u, hinge, others))
             two = None if x is None else (x, u)
-            if two is None and s.layer == "wall" and "up" not in s.fixed:
+            if two is None and self._any_height(s, own):
                 two = self._near2(s, w, wide, high, hinge, at, u, others)
         if two is None:
             return None, self._why_none(s, w, wide, high)

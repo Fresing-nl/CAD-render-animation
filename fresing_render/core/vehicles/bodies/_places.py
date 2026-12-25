@@ -196,7 +196,7 @@ def side_wall(b, style, holes, n=None, mat="body", trim="alu", thick=.030, d0=.0
     if style == "ribbed":
         at = h - .006
         k = len(b.out)
-        pressed(b, d0, d1, at, z0, z1, .232, .032, mat)
+        pressed(b, d0, d1, at, z0, z1, .232 if b.near else .464, .032, mat)
         if b.near and holes:                                                 # one sheet with its ribs, the holes cut through it
             sheet = b.out.pop(k)
             M = kit.manifold(sheet)
@@ -294,9 +294,9 @@ def leaf(b, d, e, z0, z1, node, front=False, grip=True, mat="body", y=None, seal
     hand = z0 + min(.94, tall * .5)
     bowl = rect(u(d + .06, d + .20)[0], hand - .08, u(d + .06, d + .20)[1], hand + .08, .02, 3)
     grip = grip and tall > .5 and e - d > .40
-    b.across("SIDE DOOR", mat, rect(d + .008, z0 + .008, e - .008, z1 - .008, .018, 3), y - .034, y + .006, node=node, holes=(bowl,) if grip else (), bevel=.003 if b.v.close else 0)
     if not b.near:
-        return
+        return b.box("SIDE DOOR", mat, (d + .008, e - .008), (y - .034, y + .006), (z0 + .008, z1 - .008), 0, node=node, seg=0)
+    b.across("SIDE DOOR", mat, rect(d + .008, z0 + .008, e - .008, z1 - .008, .018, 3), y - .034, y + .006, node=node, holes=(bowl,) if grip else (), bevel=.003 if b.v.close else 0)
     b.across("SIDE DOOR LINING", "plate_white", rect(d + .040, z0 + .040, e - .040, z1 - .040, .018, 1), y - .038, y - .033, node=node)
     if tall > 1.2:
         b.box("DOOR RIB", "alu", (d + .06, e - .06), (y - .050, y - .037), ((z0 + z1) / 2 - .035, (z0 + z1) / 2 + .035), .005, node=node)
@@ -343,6 +343,9 @@ def sliding(b, i, z0, z1, k, node):
     grip = i.high > .8
     hand = z0 + min(.94, i.high * .5)
     bowl = rect(d + .05, hand - .09, d + .17, hand + .09, .02, 3)
+    if not b.near:
+        b.box("SLIDING LEAF", "body", (a, c), (y + .012, y + .044), (z0 - .025, z1 + .015), 0, node=node, seg=0)
+        return b.hinge(node, (d, y, 0), "slide", (-w, 0, 0), k)
     b.across("SLIDING LEAF", "body", rect(a, z0 - .025, c, z1 + .015, .012, 2), y + .012, y + .044, node=node, holes=(bowl,) if grip else (), bevel=.003 if b.v.close else 0)
     if b.near:
         for q0, q1 in ((a, a + .035), (c - .035, c)):
@@ -355,8 +358,6 @@ def sliding(b, i, z0, z1, k, node):
         for q in (.25, .5, .75) if w > 1.2 else (.5,):
             b.box("DOOR EDGING", "alu", (a + (c - a) * q - .012, a + (c - a) * q + .012), (y + .040, y + .047), (z0 + .02, z1 - .02), .003, node=node)
         b.box("SLIDE STOP", "rubber", (c + w + .010, c + w + .035), (y - .002, y + .040), (z0 - .040, z0 + .02), .005)
-    if not b.near:
-        return b.hinge(node, (d, y, 0), "slide", (-w, 0, 0), k)
     b.run("SLIDE RAIL", "alu", [(y - .002, z1 + .030), (y + .006, z1 + .030), (y + .006, z1 + .052), (y + .044, z1 + .052), (y + .044, z1 + .035), (y + .052, z1 + .035), (y + .052, z1 + .066), (y - .002, z1 + .066)], a - .01, c + w + .035)
     b.run("SLIDE RAIL", "alu", [(y - .002, z0 - .056), (y + .040, z0 - .056), (y + .040, z0 - .030), (y + .032, z0 - .030), (y + .032, z0 - .046), (y - .002, z0 - .046)], a - .01, c + w + .035)
     b.hinge(node, (d, y, 0), "slide", (-w, 0, 0), k)
@@ -387,9 +388,10 @@ def shutter(b, i, z0, z1, k, node):
 def flat_leaf(b, i, z0, z1, node, mat="body"):
     """The leaf of a hatch or flap: a panel in a thin rim."""
     d, e, y = i.at, i.end, b.h - FLAT
+    if not b.near:
+        return b.box("SIDE FLAP", mat, (d + .006, e - .006), (y - .026, y + .005), (z0 + .006, z1 - .006), 0, node=node, seg=0)
     b.across("SIDE FLAP", mat, rect(d + .006, z0 + .006, e - .006, z1 - .006, .015, 3), y - .026, y + .005, node=node, bevel=.003 if b.v.close else 0)
-    if b.near:
-        b.across("SIDE FLAP RIM", "alu", rect(d + .006, z0 + .006, e - .006, z1 - .006, .015, 3), y - .034, y - .025, node=node, holes=(rect(d + .046, z0 + .046, e - .046, z1 - .046, .01, 2),))
+    b.across("SIDE FLAP RIM", "alu", rect(d + .006, z0 + .006, e - .006, z1 - .006, .015, 3), y - .034, y - .025, node=node, holes=(rect(d + .046, z0 + .046, e - .046, z1 - .046, .01, 2),))
 
 
 def turned_about(top: bool, y, z, a, py, pz) -> tuple:

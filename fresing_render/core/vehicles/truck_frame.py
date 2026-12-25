@@ -291,6 +291,12 @@ class TruckFrame(Frame):
             choices = {**choices, "body_places": None}                 # a short choice again
         return super().change(sp, choices)
 
+    def give_way(self, sp, keep, fresh=None) -> tuple:
+        for c in self.faults(sp):                                      # only what was just said is in it: nothing else can give way for it
+            if c.fields and all(n in keep and n.startswith("body_") for n in c.fields):
+                raise ValueError(c.text)
+        return super().give_way(sp, keep, fresh)
+
     def _lost(self, sp, t, choices, other) -> list:
         """(A short choice that things set by hand took over from is not lost.)"""
         b = body_of(sp)
