@@ -937,7 +937,7 @@ class Layout:
             on = "dolly" if self.C.turns and not self.semi and k < self.nf else "body"      # (everything on this line turns with the drawbar)
             for y0 in rows:
                 add(self.A, self.vals(self.A, {}, **f), (X(d), y0, up), node=on, kind="axles" if many else "axle")
-            v = self.vals(shape("wheel"), {}, **f)
+            v = self.vals(shape("wheel"), {}, **{**f, "many": 4 if crowd == 2 and len(self.at.axles) * len(rows) > 20 else crowd})
             for s, turn, n in ((1, (1, 1), "l"), (-1, (1, -1), "r")):
                 add(shape("wheel"), v, (X(d), s * (y + rows[-1]), t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
             for y0 in rows[1:]:                                       # modules side by side: the wheels between them

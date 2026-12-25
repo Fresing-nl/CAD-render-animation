@@ -90,16 +90,16 @@ def wheel(v):
 
 
 def _crowd(s, v, t):
-    r, q, b = t.r, t.rim, t.w / 2
-    if not v.near or v.many > 2:                                      # (a twin from afar, or between two rows of modules: one wide tyre)
-        s.add(revolve("TYRE", "rubber", [(r * .6, -b - v.twin_gap), (r, -b * .85 - v.twin_gap), (r, b * .85), (q, b * .9)] if v.twin else [(r * .6, -b), (r, -b * .85), (r, b * .85), (q, b * .9)], 14 if v.near else 7 if v.many < 3 else 5, angle=50), revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q, b * .8), (0, b * .3)], 9 if v.near else 5, angle=50))
+    r, q, b, n = t.r, t.rim, t.w / 2, 16 if v.many > 3 else 28
+    if not v.near or v.many == 3:                                     # (a twin from afar, or between two rows of modules: one wide tyre)
+        s.add(revolve("TYRE", "rubber", [(r * .6, -b - v.twin_gap), (r, -b * .85 - v.twin_gap), (r, b * .85), (q, b * .9)] if v.twin else [(r * .6, -b), (r, -b * .85), (r, b * .85), (q, b * .9)], 14 if v.near else 5 if v.many == 3 else 7, angle=50), revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q, b * .8), (0, b * .3)], 9 if v.near else 5, angle=50))
         return s.ready()
-    s.add(revolve("TYRE", "rubber", [(q, b * .80), (q + .02, b * .95), ((q + r) / 2, b), (r - .012, b * .86), (r, b * .70), (r, -b * .85), (q, -b * .85)], 16, angle=40))
+    s.add(revolve("TYRE", "rubber", [(q, b * .80), (q + .02, b * .95), ((q + r) / 2, b), (r - .012, b * .86), (r, b * .70), (r, -b * .85), (q, -b * .85)], n, angle=40))
     deep = -b * .30 if v.twin else b * .55
-    s.add(revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q + .004, b * .82), (q - .012, b * .80), (q - .030, deep), (q * .50, deep + .05), (q * .42, deep + .03)], 12, angle=40))
+    s.add(revolve("RIM", "alu" if v.rim == "alu" else "rim", [(q + .004, b * .82), (q - .012, b * .80), (q - .030, deep), (q * .50, deep + .05), (q * .42, deep + .03)], n * 3 // 4, angle=40))
     s.add(revolve("HUB", "castiron", [(q * .45, deep), (q * .40, deep + .10), (q * .28, deep + .14), (0, deep + .14)], 9, angle=40))
     if v.twin:
-        s.add(revolve("TYRE", "rubber", [(q, -b * .9), (r, -b * .8), (r, b * .8), (q, b * .9)], 12, angle=40).moved(t=(0, -v.twin_gap, 0)))
+        s.add(revolve("TYRE", "rubber", [(q, -b * .9), (r, -b * .8), (r, b * .8), (q, b * .9)], n, angle=40).moved(t=(0, -v.twin_gap, 0)))
     return s.ready()
 
 

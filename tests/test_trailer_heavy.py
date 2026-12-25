@@ -207,10 +207,22 @@ def test_the_ramps_reach_the_road_and_fold(i):
     assert h1 == pytest.approx(h2, abs=.02)                           # and folded up again
 
 
+def test_the_rams_of_the_ramps_go_along():
+    """Up and down their heads sit on the ramp: a ram that stays behind stands in the air."""
+    from fresing_render.core.vehicles.parts import opened
+    p = next(p for p in lay(trailer("semi_low_wells", ramps="up")).pieces() if p.module.id == "ramps_wide")
+    s = modular.model_of(p, "near", False, F.BUDGET)
+    for share in ({}, {"ramps": 1.0, "ramp_rams": 1.0, "ramp_ends": 1.0}):
+        parts = opened(s.parts, s.doors, share)
+        rod = min((q for q in parts if q.name == "RAMP RAM" and q.mat == "chrome" and q.V[:, 1].mean() > 0), key=lambda q: 0)
+        pin = next(q for q in parts if q.name == "RAMP HINGE" and q.node == "ramps" and q.V[:, 1].mean() > 0)
+        assert np.linalg.norm(rod.V - pin.V.mean(0), axis=1).min() < .05
+
+
 # --------------------------------------------------------------------------------------------- a load's size
-@pytest.mark.parametrize("load, start, sizes", (("drums", "semi_drum_three", ({"load_across": 1.4, "load_wide": .8}, {"load_across": 3.0, "load_count": "2", "load_build": "steel"}, {"load_full": "empty"})),
-                                                ("pipes", "semi_long_pipes", ({"load_thick": .2, "load_layers": "3"}, {"load_what": "piles", "load_thick": .4}, {"load_thick": 1.2, "load_layers": "1"})),
-                                                ("tank", "semi_heavy_vessel", ({"load_across": 2.0}, {"load_length": 6.0})), ("transformer", "semi_low_jeep", ({"load_length": 4.0}, {"load_height": 2.0}))))
+@pytest.mark.parametrize("load, start, sizes", (("cable_drums", "semi_drum_three", ({"load_across": 1.4, "load_wide": .8}, {"load_across": 3.0, "load_count": "2", "load_build": "steel"}, {"load_full": "empty"})),
+                                                ("heavy_pipes", "semi_long_pipes", ({"load_thick": .2, "load_layers": "3"}, {"load_what": "piles", "load_thick": .4}, {"load_thick": 1.2, "load_layers": "1"})),
+                                                ("heavy_tank", "semi_heavy_vessel", ({"load_across": 2.0}, {"load_length": 6.0})), ("heavy_transformer", "semi_low_jeep", ({"load_length": 4.0}, {"load_height": 2.0}))))
 def test_a_load_is_as_large_as_it_says(load, start, sizes):
     for more in ({}, *sizes):
         sp = trailer(start, **more)

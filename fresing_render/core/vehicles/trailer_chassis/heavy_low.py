@@ -232,7 +232,7 @@ _FLAT = Field("boom", "Between the wheels", (Option("flat", "Closed", 2), Option
 _KIND = Field("kind", "The deep bed", (Option("flat", "Flat, with a floor", 3), Option("digger", "For tracks: open at the sides", 1), Option("vessel", "Two beams, open in the middle, for a tank", .5)))
 _ASKS = ("neck", "rear", "floor", "wide", "axles", "tyre_r", "tyre_w", "pull", "joint", "laid")
 _USUAL = {"body": "open", "guards": "none", "lamps": "small", "frame_paint": "body", "permit": "yes", "steering": "led"}
-_NECK = {"neck": 2.80, "legs_at": 2.30, "neck_z": 1.33, "overhang": 1.05}
+_NECK = {"neck": 2.90, "legs_at": 2.38, "neck_z": 1.33, "overhang": 1.05}
 _LOW_MARKS = lambda q, d: ((q.deck_at(d).z - (.115 if q.deck_at(d).name == "neck" or d < q.at.axles[0] - q.tyre.r - .35 else .025), 0.0) if q.deck_at(d) else (q.floor - .20, .52) if q.pull and d > q.at.split[0] else (q.floor - .10, 0.0))      # noqa: E731,E501
 
 MODULES = (
@@ -247,5 +247,5 @@ MODULES = (
     Chassis("deep_pull", "Deep bed that pulls out, axles before it too", deep, weight=1, asks=("neck", "bed", "floor", "wide", "rear", "bogie_z", "axles", "front_lines", "tyre_r", "tyre_w", "pull", "joint", "laid"), fields=(_KIND, LOOK, TUBES2), lay=lay_deep,
             numbers={"bed": (4.0, 13.0, .05, 7.5), "floor": (.24, .65, .005, .40)}, fronts=("goose_off", "goose", "heavy"), axle=("low_arm", "beam"), tyres=SMALL, lines=(2, 6), front_lines=(0, 4), over=.18, pull=(6.0, 5.0, .5), widens=.60, legs=lambda q: 1.05,
             girder=.51, under=lambda q: .12, out=.04, nose=NOSE, marks=_marks_deep, gives=("floor", "bed", "boards", "deep", "pulls", "front_steers"),
-            usual={**_USUAL, "stand": "ram", "width": 2.75, "ahead": 1.15, "axles": 3, "spacing": 1.36, "floor": .40}, tare=lambda q, n: 5.0 + .75 * q.bed + 2.0 * (n + q.nf)),
+            usual={**_USUAL, "stand": "ram", "neck": 3.40, "legs_at": 2.42, "width": 2.75, "ahead": 1.15, "axles": 3, "spacing": 1.36, "floor": .40}, tare=lambda q, n: 5.0 + .75 * q.bed + 2.0 * (n + q.nf)),
 )
