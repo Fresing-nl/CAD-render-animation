@@ -203,6 +203,22 @@ def test_the_setup_installs_web_setups_packages(monkeypatch):
     assert 'if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main; fi' in sh     # sourcing it runs nothing
 
 
+def test_the_setup_asks_xdotool_on_a_screen(monkeypatch):
+    """0876a: even "xdotool version" wants a screen; without one --setup said "NOT ready" on every machine without a monitor."""
+    asked = []
+    real = LR.subprocess.run
+
+    def run(cmd, *a, **k):
+        if "xdotool" in cmd and "version" in cmd:
+            asked.append(cmd)
+        return real([sys.executable, "-c", ""], capture_output=True, text=True)
+    monkeypatch.setattr(LR.subprocess, "run", run)
+    monkeypatch.setattr(LR.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(LR, "yardstick", lambda py: 1.0)
+    LR.setup()
+    assert asked == [["xvfb-run", "-a", "xdotool", "version"]], asked
+
+
 def _fake_plan():
     def g(n, m, xd=True, st=False):
         return {"name": str(n), "label": str(n), "files": f"tests/test_{n}.py", "shards": "", "xdist": xd,

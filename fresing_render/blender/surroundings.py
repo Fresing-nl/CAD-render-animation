@@ -41,6 +41,7 @@ from . import floor_looks
 from . import ocean_floor
 from . import outdoor_looks
 from . import sea_view_cut as view_cut
+from . import underwater
 from . import showroom_looks
 
 COLLECTION = "FR Surroundings"
@@ -386,7 +387,8 @@ def far_clip(scene) -> float:
 def ensure(scene, s, replace: bool = False) -> None:
     """Make the surroundings match the settings. Cheap when nothing changed.
 
-    ``replace``: read the model's size and position again (button 'Fit surroundings to the model')."""
+    ``replace``: read the model's size and position again (button 'Fit surroundings to the model'). Without it a
+    background that stands is made again where it is, wherever the model went since (task 0866b, ``_stands``)."""
     kind = wanted(s)
     root = root_object()
     if not kind:
@@ -411,7 +413,7 @@ def ensure(scene, s, replace: bool = False) -> None:
     if kind in SHIP_KINDS and not stale and _ship().paint_needs_build(scene, s, root):
         stale = True                             # task 0837b: her materials are from before they read a colour
     if stale:
-        _build(scene, s, kind, key, models)
+        _build(scene, s, kind, key, models, replace)
         root = root_object()
     _update_live(scene, s, root)
     _vessel().after_surroundings(scene)              # task 0085: the deck (maybe new) moves with the vessel
@@ -713,7 +715,102 @@ def _model_box(scene) -> tuple[np.ndarray, np.ndarray]:
     if not parts:
         scene.fresing.bounds_valid = False
         return logic.cached_bounds(scene)
-    return build.world_bounds(parts)
+    return _box_on_lowest(parts)
+
+
+LOW_TOL = 1e-5             # m: a box this close to its part's lowest point is taken for it
+
+
+def _box_on_lowest(parts) -> tuple[np.ndarray, np.ndarray]:
+    """Task 0866b: ``build.world_bounds(parts)`` whose lowest z is that of the parts' own points. The box of a turned part
+    reaches below the part (a rolled wheel's by up to 0.41 x its radius: a driven car stood 8 – 22 cm above the ground),
+    so the points of a turned part are read – only where its box reaches below the lowest point found so far. (One pass
+    for both: each part read twice cost 0.1 s more at 11,000 parts.)"""
+    from . import build
+    boxes: dict = {}
+    points: dict = {}
+    obs, boxed, mats = [], [], []
+    for ob in build.without_scenery(parts):
+        me = ob.data
+        if ob.type != "MESH" or me is None:
+            continue
+        cad = bool(ob.get(build.BOUNDS_CAD)) and len(me.vertices) > 0
+        key = (me.as_pointer(), cad) if cad or not ob.modifiers else None
+        box = boxes.get(key) if key is not None else None
+        if box is None:
+            co = _mesh_points(me) if cad else np.array(ob.bound_box, dtype=np.float64).reshape(-1, 3)
+            box = (co.min(axis=0), co.max(axis=0))
+            if key is not None:
+                boxes[key] = box
+        obs.append((ob, key))
+        boxed.append(box)
+        mats.append(ob.matrix_world)
+    if not obs:
+        return np.zeros(3), np.ones(3)
+    m = np.array(mats, dtype=np.float64).reshape(-1, 4, 4)
+    b = np.array(boxed)
+    centre = np.einsum("nij,nj->ni", m[:, :3, :3], b.sum(axis=1) / 2) + m[:, :3, 3]
+    reach = np.abs(m[:, :3, :3]) * ((b[:, 1] - b[:, 0]) / 2)[:, None, :]
+    half = reach.sum(axis=2)
+    mn, mx = (centre - half).min(axis=0), (centre + half).max(axis=0)
+    if not (np.isfinite(mn).all() and np.isfinite(mx).all()):
+        return np.zeros(3), np.ones(3)
+    low = centre[:, 2] - half[:, 2]
+    # the face of the box that points down most holds a point of the part: it lies at most this much above the corner
+    loose = 2.0 * (half[:, 2] - reach[:, 2].max(axis=1))
+    found = float((low + loose).min())
+    for i in np.argsort(low):
+        if low[i] >= found - LOW_TOL:
+            break
+        z = float(low[i])
+        if loose[i] > LOW_TOL:
+            ob, key = obs[i]
+            co = points.get(key) if key is not None else None
+            if co is None:
+                co = _drawn_points(ob) if key is None else _mesh_points(ob.data)
+                if key is not None:
+                    points[key] = co
+            if co is not None and len(co):
+                z = float((co @ m[i, 2, :3]).min() + m[i, 2, 3])
+        found = min(found, z)
+    mn[2] = max(float(mn[2]), found)
+    return mn, mx
+
+
+def _mesh_points(me) -> np.ndarray:
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3).astype(np.float64)
+
+
+def _drawn_points(ob) -> np.ndarray | None:
+    """The points of an object with modifiers as it is drawn; None when they are not all of it (copies made by nodes)."""
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ev.to_mesh()
+    try:
+        co = _mesh_points(me) if me is not None and len(me.vertices) else None
+    finally:
+        ev.to_mesh_clear()
+    if co is None:
+        return None
+    box = np.array(ob.bound_box, dtype=np.float64).reshape(-1, 3)
+    same = np.allclose(co.min(axis=0), box.min(axis=0), atol=1e-4) and np.allclose(co.max(axis=0), box.max(axis=0), atol=1e-4)
+    return co if same else None
+
+
+def _stands(root, kind: str, models: str) -> tuple | None:
+    """Task 0866b: the model's box the standing background of this kind was laid for. A change of a setting makes it
+    again at that place, also when the model drove away since; it is worked out anew when a background is picked, when a
+    model was changed or removed, and by 'Fit surroundings to the model'. None: work it out."""
+    if root is None or root.get("fr_kind") != kind or root.get("fr_min") is None or root.get("fr_max") is None:
+        return None
+    try:
+        old, new = json.loads(root.get("fr_models", "[]")), json.loads(models)
+    except (TypeError, ValueError):
+        return None
+    if not old or any(o not in new for o in old):
+        return None
+    return np.array(root["fr_min"], float), np.array(root["fr_max"], float)
 
 
 def _is_crane(root) -> bool:
@@ -721,11 +818,15 @@ def _is_crane(root) -> bool:
     return root is not None and (bool(root.get("fr_lifting")) or _of_the_workshop(root))
 
 
-def _build(scene, s, kind: str, key: str, models: str) -> None:
+def _build(scene, s, kind: str, key: str, models: str, replace: bool = False) -> None:
+    root = root_object()
+    stood = None if replace else _stands(root, kind, models)
+    came = stood is not None and root.get("fr_models") != models          # (a model came in with this change)
+    misfit_was = bool(stood is not None and root.get("fr_misfit"))
     clear(scene, kind)
     outline = None
     with _vessel().at_rest(scene):                  # task 0085: measured where it stands on a still sea
-        mn, mx = _model_box(scene)
+        mn, mx = stood or _model_box(scene)
         size = np.maximum(mx - mn, 0.05)
         root = _root(scene)
         root["fr_min"] = [float(v) for v in mn]
@@ -805,6 +906,10 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
     root["fr_key"] = json.dumps(_settings_key(s, kind), sort_keys=True) if root.get(BOW_KEY) is not None else key
     root["fr_models"] = models
     root["fr_far"] = far
+    if came:
+        _note_misfit(scene, root, models)
+    elif misfit_was:
+        root["fr_misfit"] = True
     _show_in_view(scene, s)
 
 
@@ -2729,6 +2834,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
         _make("water", mat, nt)
         if cut:                                    # task 0081: see-through inside the cut-away box
             _add_box_cut(mat, from_below=True, nt=nt)
+    underwater.detach(mat)                         # task 0841: its look from inside is put back by underwater.sync
     mat["fr_replayed"] = _build_tree(mat, mat.node_tree, build)
     mat["fr_env_version"] = MAT_VERSION
     mat["fr_env"] = "water"

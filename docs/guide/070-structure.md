@@ -374,6 +374,69 @@ the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put
   mesh exports, and they are not copied to another project. Those places say so: use working copies there.
 - **Each on the ground** puts every copy on the floor height; it does not follow hills yet.
 
+<a id="parts-library"></a>
+### Parts library: parts you can resize
+
+<img src="img/panel_parts.png" alt="2 Structure > Parts library with a beam selected: its size as text, all its sizes, what it stands on">
+
+Beams, bolts, pipes, wheels, gears, bearings, motors, belts and more, made by the app in any size that exists. A part of
+the library is an ordinary part: looks, groups, joints, the clash check and the web 3D model treat it like one of your CAD.
+
+**Put one on your machine**
+
+1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in
+   English, Dutch and German ("bout", "Schraube", "bolt").
+2. Double-click a picture. The window closes and the part hangs on your mouse. (The pictures under the button are the ones you
+   used last: one click takes them.)
+3. Move over the machine and **click where it goes**:
+   - on a **face** it stands on that face;
+   - in a **hole** a bolt or a bearing takes the hole's size, and a bolt the length the hole wants;
+   - on a **shaft** (its round side or its flat end) a wheel, a gear or a coupling takes the shaft's size, and it turns with the shaft when the shaft has a joint;
+   - next to a **part of the library** with a shaft – a motor, a gearbox – it goes on that shaft.
+
+While it hangs on the mouse:
+
+| Key | What it does |
+| --- | --- |
+| type a size: `HEB 200`, `M16 x 60`, `DN 100` | the part takes it after a short pause, or at once with **Enter** |
+| **R** | turns it 15° |
+| **L** | beams, pipes, shafts and cylinders: from point to point. Click where it starts and where it ends; a pipe takes a third point and gets its bend. The line catches the X, Y and Z directions (hold **Ctrl** for a free one); type `2400` for an exact length |
+| **Backspace** | takes back a letter, or the last point |
+| **Esc** or the right button | stops, nothing is left behind |
+
+It is one step back with **Ctrl+Z**. On a big machine (25,000 parts) putting one in takes some 3 to 6 seconds; the text by
+the mouse says how long before it starts.
+
+<a id="parts-size"></a>
+#### Change its size
+
+<img src="img/view_parts.png" alt="A beam on the test crane with its green arrows; the text by the mouse names the size">
+
+Click the part. Then either
+
+- **type its size** in the box: `HEB 220 x 900` and Enter. Only what you type changes; or
+- **pull a green arrow** in the 3D view. The size jumps to the next one that exists, the new shape shows as an outline, and
+  letting go makes it. Esc leaves it as it was; or
+- open **All sizes** and change one number.
+
+When a size does not exist, the app takes the nearest one and says so (*"HEB 210 does not exist: HEB 200 is the nearest"*).
+**Make it … anyway** under it makes exactly what you typed. The i beside the text shows all of it.
+
+**Take the new shape** shows when a newer version of the app draws this kind better: your part keeps its old shape until you
+click it.
+
+<a id="parts-turn"></a>
+#### Make it turn, let it go
+
+- **Make it turn** gives a wheel, gears, a belt or a chain its joints. Gears and belts turn together at the right ratio. You find
+  the joints in [4 Motion > Joints](#move-joints). The same button takes them away again.
+- **Let go** frees a part from what it stands on; it stays where it is. **Fix it to…** and a click on a part make it go along again.
+- **Let it push…** (hydraulic cylinder): first draw the cylinder from pin to pin – a click on each pin. Then press the button, click the
+  part its foot sits on and the part its rod pushes: it grows and shrinks as the machine moves.
+- The bin removes the part with its joints.
+
+The parts library is not there in the Client view.
+
 <a id="paste-across"></a>
 ### Paste in another project
 

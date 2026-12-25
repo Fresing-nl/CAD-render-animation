@@ -325,7 +325,7 @@ then waiting (0835c, 0835b, 0835a, 0803a) built in 24 s. Not through GitHub: a d
 
 # 0835k – Small ones
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** 29 (rest) · **Waits:** c, d, f, i and 0798 merged
+**Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** 29 (rest) · **Waits:** c, d, f, i and 0798 merged · **Status:** open – can start: **starts from 0835f's finished branch** (green, waiting for the merge train): if `main` does not have 0835f yet, merge `claude/friendly-cray-gwfpb4` into yours first; queue only when 0835f is on `main` (the others are in)
 **Area:** `tests/test_list_items_rule.py` and the places it names, `blender/cameras.py`, tests
 
 1. The list rule looks through every call level (32 places today, 5 found); mend what it names.

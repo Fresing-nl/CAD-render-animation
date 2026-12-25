@@ -336,7 +336,7 @@ def losses(scene, ob, split: bool) -> list[str]:
 # ---- everything that names a body (task 0835e) -----------------------------------------------------------------------
 
 WORDS = {                           # a list's row in the window: "<word> "<name>""; a list not here shows its own name
-    "joints": "Joint", "cylinders": "Cylinder", "mechanisms": "Mechanism", "cables": "Cable", "flex": "Hose",
+    "joints": "Joint", "cylinders": "Cylinder", "mechanisms": "Mechanism", "loops": "Closed ring", "cables": "Cable", "flex": "Hose",
     "spools": "Drum", "tracks": "Track", "waycovers": "Way cover", "trails": "Trail line", "drives": "Drive", "cuts": "Cut-away",
     "patterns": "Pattern", "exploded_views": "Exploded view", "visibility_sets": "Visibility set",
     "shots": "Saved scene", "loads": "Lifting load", "cranes": "Crane", "items": "Measurement", "bits": "Milling bit",
@@ -490,6 +490,7 @@ def _uid_uses(scene, uids: dict) -> list:
     """What names a body by its ID outside the part's rows (``part_rows`` has no rows for them): a pose's own move of
     the body, a camera step aiming at it. ``uids``: {uid: name}."""
     out = []
+    from . import steps
     s = scene.fresing
     for pose in getattr(s, "poses", ()):
         for q in pose.places:
@@ -497,7 +498,7 @@ def _uid_uses(scene, uids: dict) -> list:
                 out.append(f"Pose \"{pose.name}\": its move of {uids[q.uid]}")
     for anim in getattr(s, "animations", ()):
         for b in anim.blocks:
-            if b.kind == "CAMERA" and getattr(b, "aim_uid", "") in uids:
+            if steps.camera_mode(b) and getattr(b, "aim_uid", "") in uids:
                 out.append(f"Camera step in \"{anim.name}\": it aims at {uids[b.aim_uid]} (aim it again)")
     return out
 
