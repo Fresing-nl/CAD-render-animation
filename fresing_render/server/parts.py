@@ -39,11 +39,11 @@ COMES_BACK = (".png", ".jpg", ".jpeg", ".exr", ".tif", ".tiff", ".webp", ".mp4",
 
 def core(name: str):
     """A module of ``fresing_render/core`` in a program that has no Blender (the package itself needs one)."""
-    if "fr_core" not in sys.modules:
-        pkg = types.ModuleType("fr_core")
+    if "_fresing_core" not in sys.modules:
+        pkg = types.ModuleType("_fresing_core")
         pkg.__path__ = [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "core")]
-        sys.modules["fr_core"] = pkg
-    return importlib.import_module("fr_core." + name)
+        sys.modules["_fresing_core"] = pkg
+    return importlib.import_module("_fresing_core." + name)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
