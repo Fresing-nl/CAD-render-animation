@@ -9,20 +9,31 @@ def label(b) -> str:
     return f"To pose {b.pose}" if b.pose else "To pose"
 
 
+def _joints(k, b, values: dict, f0, f1) -> None:
+    from .. import joints, loops
+    for j in k.s.joints:
+        if j.follows or loops.is_worked(j):     # (a pose saved before it followed another joint or came into a ring)
+            continue
+        if j.name in values and abs(values[j.name] - k.jstate[j.name]) > 1e-9:
+            k.joint_move(j, k.jstate[j.name], joints.clamp(j, values[j.name]), f0, f1, b.easing)
+
+
+def walk(k, b, f0, f1) -> None:
+    pose = k.s.poses.get(b.pose)
+    if pose is not None:
+        _joints(k, b, {v.joint: v.value for v in pose.joints}, f0, f1)
+
+
 def bake(k, b, f0, f1) -> None:
-    from .. import animation, joints, loops, states
+    from .. import animation, states
     s = k.s
     pose = s.poses.get(b.pose)
     if pose is None:
         k.warnings.append(f"'{animation.block_label(b)}': pose '{b.pose}' not found")
         return
     values, deltas = states.pose_targets(k.scene, pose)
-    jstate, ostate, ident = k.jstate, k.ostate, k.ident
-    for j in s.joints:
-        if j.follows or loops.is_worked(j):     # (a pose saved before it followed another joint or came into a ring)
-            continue
-        if j.name in values and abs(values[j.name] - jstate[j.name]) > 1e-9:
-            k.joint_move(j, jstate[j.name], joints.clamp(j, values[j.name]), f0, f1, b.easing)
+    ostate, ident = k.ostate, k.ident
+    _joints(k, b, values, f0, f1)
     for name in (() if pose.joints_only else set(ostate) | set(deltas)):   # a crane's pose: joints only
         d_from, d_to = ostate.get(name, ident), deltas.get(name, ident)
         if any(abs(d_from[r][c] - d_to[r][c]) > 1e-9 for r in range(4) for c in range(4)):
@@ -54,4 +65,4 @@ def _check(scene, b) -> str:
 TIME_LINE = OnTimeLine(STATE, ("motion",), covers=_covers, check=_check, name_of=lambda b: b.pose)
 
 KINDS = (Kind("POSE", 1, "Go to pose", "Moves every joint and moved subassembly to a saved pose (e.g. an exploded view)",
-              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              "ARMATURE_DATA", motion=True, label_of=label, bake=bake, walk=walk, draw=draw, add=add, time_line=TIME_LINE),)

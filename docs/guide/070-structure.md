@@ -382,6 +382,10 @@ the pattern** (it becomes a machine of its own) or **Leave this one out**. **Put
 Beams, bolts, pipes, wheels, gears, bearings, motors, belts and more, made by the app in any size that exists. A part of
 the library is an ordinary part: looks, groups, joints, the clash check and the web 3D model treat it like one of your CAD.
 
+**Controls and handling** are among them: control cabinet, button box, signal lamp, hand wheel, handle, knob, clamping
+lever, castor, pressure gauge, sensor and light fitting. A button box and a signal lamp take their colours as words
+(*stop green red*), in the box or in the field **Colours** under **All sizes**.
+
 **Put one on your machine**
 
 1. **2 Structure > Parts library > Add a part…** opens the [Assets window](#assets-window) on its tab **Parts**. Find works in
@@ -488,8 +492,8 @@ the deck machine, the hull – in projects of their own and put them together he
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
   other project is not changed and need not stay where it is.
 - **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
-  a group of their own ("Yellow paint (2)") – the window says so. Own materials and the paint schemes that name its
-  groups come along.
+  a group of their own ("Yellow paint (2)") – the window says so. The paint schemes that name its groups come along,
+  with your own materials of every scheme, not only of the one on screen.
 - **Model updates:** a brought whole model follows **its own STEP file** with **Update to new revision…**, as an
   imported one. A brought subassembly is a model of its own with its own parts and does not follow updates.
 - **Left out**, as for a copy: what reaches outside what you brought, drawn cables, cables into the sea, tracks,
