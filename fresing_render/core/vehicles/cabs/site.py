@@ -119,7 +119,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
 def front(c, B):
     """Below the screen: the hatch with its black mask on the cab; on the frame the steel bumper in three, the lamps behind their bars, the skid plate, the tow eye, the steps."""
     P = B.piece(1.205, 1.868, 1.06, HATCH, wide=.004, rt=.014, rl=.012)
-    dish, edge = shield(1.02, .98, 1.10, 1.95, .010, P.nose, ends=(1.222, 1.850))
+    dish, edge = shield(1.02, .98, 1.10, 1.95, .010, P.nose, ends=(1.215, 1.862), fade=(.16, .20))
     h = c.shell(P, height=dish, scores=edge, light=.95)
     bars = [(-.052, -.010), (-.010, -.012), (.004, -.006), (.004, .006), (-.010, .012), (-.052, .010)]
     for n, o in (("GRILLE UPPER", UPPER), ("GRILLE LOWER", LOWER)):
@@ -131,6 +131,7 @@ def front(c, B):
     h.panel("GRILLE MASK", MASK, mat="gloss", deep=P.nose - 1.05, gap=.006, r=.006, depth=.03, lift=.012)
     h.panel("HATCH", sym([(0, 1.0), (1.5, 1.0), (1.5, 2.2), (0, 2.2)]), deep=P.nose - 1.0605, gap=0, r=.004, depth=.05)
     h.badge(1.780, .115)
+    h.seal("HATCH SEAL", 1.100, 1.245, .030, 1.100)
     # ---- the bumper: a steel middle, two corners round the lamps, the plate under it
     Q = B.piece(.37, 1.170, .88, BUMPER, wide=.010, rt=.012, rl=.045, rows=(.46,), corner=.05)
     b = c.shell(Q, fixed=True)

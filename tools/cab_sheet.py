@@ -71,6 +71,21 @@ def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", 
     return ob
 
 
+def bare_cab(scene, kind, size="", level="close"):
+    """The cab without its truck, for the pictures in one look: made in the time of the cab itself."""
+    import bpy
+    import numpy as np
+    from fresing_render.blender import build
+    from fresing_render.core.vehicles import cab_kit
+    ps = [p for p in cab_kit.cab(kind, size, level).parts if p.mat not in ("clear", "lens_glass")]
+    n = np.cumsum([0] + [len(p.V) for p in ps])
+    me = build._new_mesh("cab", *(np.concatenate(q).astype(t) for q, t in (([p.V for p in ps], "f4"), ([p.N for p in ps], "f4"), ([p.T + k for p, k in zip(ps, n)], "i4"))))
+    me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+    ob = bpy.data.objects.new("cab", me)
+    scene.collection.objects.link(ob)
+    return ob
+
+
 def aim(cam, at, to, lens):
     from mathutils import Matrix, Vector
     at, to = Vector(at), Vector(to)
@@ -166,6 +181,65 @@ def grey(scene, on=True):
     scene.view_layers[0].material_override = m if on else None
 
 
+def stripes(scene, on=True):
+    """Everything mirrors a sky of stripes: they run on without a kink where the surface is even, and wave where it is not."""
+    import bpy
+    m = bpy.data.materials.get("stripes")
+    if m is None:
+        m = bpy.data.materials.new("stripes")
+        nt = m.node_tree
+        nt.nodes.clear()
+        n = nt.nodes.new
+        out, em, co, sep, add, sin, ramp, mix, geo, dot = (n("ShaderNode" + k) for k in ("OutputMaterial", "Emission", "TexCoord", "SeparateXYZ", "Math", "Math", "ValToRGB", "Mix", "NewGeometry", "VectorMath"))
+        L = nt.links.new
+        L(co.outputs["Reflection"], sep.inputs[0])
+        add.operation = "MULTIPLY_ADD"                                               # (stripes a little askew: upright and lying edges both cut them)
+        L(sep.outputs[2], add.inputs[0]), L(sep.outputs[1], add.inputs[2])
+        add.inputs[1].default_value = 1.6
+        sin.operation = "MULTIPLY"
+        L(add.outputs[0], sin.inputs[0])
+        sin.inputs[1].default_value = 38.0
+        wave = n("ShaderNodeMath")
+        wave.operation = "SINE"
+        L(sin.outputs[0], wave.inputs[0])
+        L(wave.outputs[0], ramp.inputs[0])
+        e = ramp.color_ramp.elements
+        e[0].position, e[0].color, e[1].position, e[1].color = .0, (.03, .03, .03, 1), .06, (.75, .75, .75, 1)
+        dot.operation = "DOT_PRODUCT"                                                # darker towards the edge of what one sees, so that pieces are told apart
+        L(geo.outputs["Normal"], dot.inputs[0]), L(geo.outputs["Incoming"], dot.inputs[1])
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        mix.inputs[0].default_value = .7
+        L(ramp.outputs[0], mix.inputs[6]), L(dot.outputs["Value"], mix.inputs[7])
+        L(mix.outputs[2], em.inputs[0]), L(em.outputs[0], out.inputs[0])
+    scene.view_layers[0].material_override = m if on else None
+
+
+# all round from about 1.5 m: (what, camera, aim, lens)
+ROUND = [("nose", (3.1, 0, 1.45), (1.4, 0, 1.45), 24), ("face", (2.85, 1.0, 1.55), (1.4, .55, 1.55), 26), ("lamp", (2.7, 1.55, 1.0), (1.35, .85, .95), 32), ("hatch", (2.75, .75, 1.9), (1.45, .55, 1.65), 32),
+         ("corner", (2.45, 2.35, 1.5), (1.15, 1.05, 1.45), 28), ("screen", (2.7, 1.6, 2.7), (1.0, .7, 2.6), 26), ("door", (.75, 2.75, 1.6), (.45, 1.2, 1.7), 22), ("low", (1.0, 2.5, .75), (.75, 1.1, .95), 28),
+         ("behind", (-.9, 2.8, 1.9), (-.35, 1.1, 2.0), 22), ("rear", (-2.4, 1.6, 2.3), (-.7, .2, 2.3), 22), ("roof", (1.9, 2.2, 4.2), (.2, .2, 3.1), 26), ("top", (2.7, .9, 3.4), (.9, .1, 2.95), 28)]
+
+
+def round_about(scene, cam, sun, stem, places, width, looks=("grey", "stripes")):
+    """Each place in grey and under stripes, side by side on sheets of four places."""
+    from PIL import Image
+    paths = []
+    for n, at, to, lens in places:
+        for look in looks:
+            stripes(scene, False), (stripes if look == "stripes" else grey)(scene)
+            scene.cycles.samples = 6 if look == "stripes" else 12
+            f = f"{stem}_{n}_{look}.jpg"
+            shoot(scene, cam, sun, f, at, to, lens, .75, width, look == "grey")
+            paths.append(f)
+    for k in range(0, len(paths), 4 * len(looks)):
+        im = [Image.open(f) for f in paths[k:k + 4 * len(looks)]]
+        w, h = im[0].size
+        out = Image.new("RGB", (w * 2 * len(looks), h * 2))
+        for i, q in enumerate(im):
+            out.paste(q, (w * (i % (2 * len(looks))), h * (i // (2 * len(looks)))))
+        out.save(f"{stem}_round{k // (4 * len(looks)) + 1}.jpg", quality=88)
+
+
 def shoot(scene, cam, sun, path, at, to, lens, shape, width, low=False):
     import bpy
     from mathutils import Matrix, Vector
@@ -186,10 +260,10 @@ def cam_text(t):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("shots", "page"))
+    p.add_argument("what", choices=("shots", "round", "page"))
     p.add_argument("kind", nargs="?", default="long_round")
     p.add_argument("--size", default="")
-    p.add_argument("--shots", default="corner")
+    p.add_argument("--shots", default="")
     p.add_argument("--cam", action="append", default=[])
     p.add_argument("--out", required=True)
     p.add_argument("--width", type=int, default=640)
@@ -210,11 +284,16 @@ def main(argv=None):
     t = time.time()
     scene = ready(a.samples)
     cam, sun = stage(scene, a.dusk, .42 if a.grey else 1.0, a.bare)
+    if a.what == "round":
+        bare_cab(scene, a.kind, a.size, a.level)
+        round_about(scene, cam, sun, os.path.join(a.out, "_".join(q for q in (a.kind, a.size, a.level) if q)), [q for q in ROUND if not a.shots or q[0] in a.shots.split(",")], a.width)
+        print(round(time.time() - t, 1), "s", flush=True)
+        return 0
     pose = {k: float(v) for k, v in (q.split("=") for q in a.pose.split(","))} if a.pose else None
     grey(scene, a.grey)
     put(scene, a.kind, a.size, a.old, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare, **dict(w.split("=", 1) for w in a.more))
     print("ready", round(time.time() - t, 1), "s", flush=True)
-    todo = [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
+    todo = [(n, *SHOTS[n]) for n in (a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
         if a.kind == "site" and n in ("low", "beside"):                                # its back wall stands further forward
             at, to = ((q[0] + .42, *q[1:]) for q in (at, to))

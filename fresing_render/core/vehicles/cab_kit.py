@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from . import cabs as _cabs
-from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Part, Skin, auto_smooth, bar, both, box_cage, circle, cross, cutter, loops, m3, part, plate, prism, rbox, rect, rect_sd,
+from .kit import (FRONT, LEVEL, SIDE, TOP, Door, Part, Skin, add_lips, auto_smooth, bar, both, box_cage, circle, cross, cutter, loops, m3, part, plate, prism, rbox, rect, rect_sd,
                   revolve, rounded, smooth, smoothstep, solid, tris, tube, vertex_normals, weld)
 from .parts import (Lamp, both_sides, bowl, dress, fr_badge, front_line, inset_loop, lamp_box, lamp_over, light_bar, linings, number_plate, on_line, opened, resample, round_lamp,
                     seat, side_line, split_doors, steering, tagged)
@@ -29,6 +29,37 @@ __all__ = ["Body", "Cab", "CabModel", "CabType", "Shell", "arc", "cab", "cabs", 
 
 # --------------------------------------------------------------------------------------------- curves and outlines
 def curve(table):
+    """[(at, value), …] -> a smooth function along the points that does not overshoot them, whose bend changes evenly too: a mirror image runs on over it
+    without a kink. Off a point by a millimetre at most where the table bends sharply. Straight on for a while outside, then flat."""
+    a, b = np.array(sorted(table), float).T
+    if len(a) == 1:
+        return lambda q: np.full(np.shape(q), b[0])
+    f, ext = _through(table), min(.12, .5 * (a[-1] - a[0]))
+    s0, s1 = (b[1] - b[0]) / (a[1] - a[0]), (b[-1] - b[-2]) / (a[-1] - a[-2])
+
+    def raw(q):
+        return f(q) + s0 * np.clip(q - a[0], -ext, 0) + s1 * np.clip(q - a[-1], 0, ext)
+    grid = np.unique(np.concatenate([np.linspace(a[0] - 2 * ext, a[-1] + 2 * ext, 700)]))
+    h = np.diff(a)
+    near = np.minimum(np.concatenate([[h[0]], h]), np.concatenate([h, [h[-1]]]))                   # how close the points lie: how far it may be evened out
+    for _ in range(2):
+        near = np.minimum(near, .5 * near + .5 * np.minimum(np.concatenate([[near[0]], near[:-1]]), np.concatenate([near[1:], [near[-1]]])) + 1e-4)
+    sg = np.interp(grid, a, np.minimum(.36 * near, .09))
+    t = np.linspace(-3, 3, 41)
+    w = np.exp(-t * t / 2)
+    y = (raw(grid[:, None] + sg[:, None] * t) * w).sum(1) / w.sum()
+    d = grid[1] - grid[0]
+    m = np.gradient(y, d)
+
+    def at(q):
+        u = np.clip((np.asarray(q, float) - grid[0]) / d, 0, len(grid) - 1.000001)
+        i = u.astype(int)
+        t = u - i
+        return y[i] * (1 + 2 * t) * (1 - t) ** 2 + d * m[i] * t * (1 - t) ** 2 + y[i + 1] * t * t * (3 - 2 * t) + d * m[i + 1] * t * t * (t - 1)
+    return at
+
+
+def _through(table):
     """[(at, value), …] -> a smooth function through the points that never overshoots them (Fritsch-Carlson); flat outside."""
     a, b = np.array(sorted(table), float).T
     if len(a) == 1:
@@ -83,9 +114,21 @@ def span(o, v):
 
 
 # --------------------------------------------------------------------------------------------- the body
+_EVEN = 2.5
+_WIDER = (1 - 2 ** -.5) / (1 - 2 ** (-1 / _EVEN))                              # so that the corner itself lies where a circle has it
+
+
 def _round(p, q, r):
-    """Both conditions with the edge between them rounded to ``r``."""
-    return np.maximum(np.maximum(p, q), np.hypot(np.maximum(p + r, 0), np.maximum(q + r, 0)) - r)
+    """Both conditions with the edge between them rounded like a circle of ``r``, but running into the faces without a jump in its bend."""
+    r = _WIDER * r
+    p, q, r = np.broadcast_arrays(p, q, r)
+    out = np.maximum(p, q)
+    k = np.minimum(p, q) > -r
+    if k.any():
+        r = r[k]
+        a, b = p[k] + r, q[k] + r
+        out[k] = (a * a * np.sqrt(a) + b * b * np.sqrt(b)) ** (1 / _EVEN) - r           # (to the power of _EVEN)
+    return out
 
 
 @dataclass
@@ -202,19 +245,149 @@ class Body:
 
 
 # --------------------------------------------------------------------------------------------- a skin and its words
-def onto(body, V, e=1e-4):
+def _edges(T):
+    """The edges inside a mesh -> (their two ends, the two triangles, the corner across in each)."""
+    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    k = np.sort(E, 1)
+    o = np.lexsort((k[:, 1], k[:, 0]))
+    same = (k[o[1:]] == k[o[:-1]]).all(1)
+    a, b = o[:-1][same], o[1:][same]
+    n = len(T)
+    far = np.concatenate([T[:, 2], T[:, 0], T[:, 1]])
+    return E[a], a % n, b % n, far[a], far[b]
+
+
+def _apart(V, N, i, j, true):
+    """How far (as an angle) the shine halfway between two points is off the surface's own – and more, where the straight line between them cuts deep through a bend.
+    Also the surface's point and normal there."""
+    P = (V[i] + V[j]) / 2
+    Q, M = true(P)
+    n1, n2 = N[i], N[j]
+    tilt = 4 * np.linalg.norm(P - Q, axis=1) / np.maximum(np.linalg.norm(V[i] - V[j], axis=1), 1e-6)
+    m = n1 + n2
+    m = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+    return np.linalg.norm(m - M, axis=1) + .2 * np.maximum(tilt - .12, 0), Q, M
+
+
+def evened(V, T, N, true, most=.006, rounds=5, limit=1.9):
+    """The triangles laid the way the surface bends, and more of them where the shine between two points would be off by more than ``most`` (an angle):
+    a mirror image then runs on without a kink. ``true(P)`` -> (points on the surface, their normals). ``limit`` = at most so many times the triangles."""
+    n0, cos = len(T), lambda t: _flat(V, t)
+    for k in range(rounds):
+        for _ in range(3 if k else 4):                                              # the other way across two triangles, where that follows the shape better
+            E, t1, t2, c, d = _edges(T)
+            now, new = np.split(_apart(V, N, np.r_[E[:, 0], c], np.r_[E[:, 1], d], true)[0], 2)
+            A, B = np.stack([c, E[:, 0], d], 1), np.stack([d, E[:, 1], c], 1)
+            old = np.minimum(cos(T[t1]), cos(T[t2]))
+            fine = np.minimum(cos(A), cos(B))
+            nt = np.cross(V[T[t1, 1]] - V[T[t1, 0]], V[T[t1, 2]] - V[T[t1, 0]]) + np.cross(V[T[t2, 1]] - V[T[t2, 0]], V[T[t2, 2]] - V[T[t2, 0]])
+            nt /= np.maximum(np.linalg.norm(nt, axis=1, keepdims=True), 1e-15)
+            ok = np.ones(len(E), bool)
+            for q in (A, B):
+                m = np.cross(V[q[:, 1]] - V[q[:, 0]], V[q[:, 2]] - V[q[:, 0]])
+                ok &= np.einsum("ij,ij->i", m, nt) > .85 * np.linalg.norm(m, axis=1) + 1e-12
+                ok &= np.einsum("ij,ij->i", m, N[q].sum(1)) > 1.2 * np.linalg.norm(m, axis=1)
+            gain = np.where(np.maximum(now, new) < .3 * most, .1 * most * (fine - old) / .1, now - new)
+            ok &= (gain > .08 * most) & (fine > min(.03, 1) * 1) | ok & (fine > 2 * old) & (new < np.maximum(now, .5 * most))
+            i = np.nonzero(ok)[0]
+            if not len(i):
+                break
+            i = i[np.argsort(-gain[i], kind="stable")]
+            used, take = np.zeros(len(T), bool), []
+            for e, p, q in zip(i.tolist(), t1[i].tolist(), t2[i].tolist()):
+                if not used[p] and not used[q]:
+                    used[p] = used[q] = True
+                    take.append(e)
+            T = T.copy()
+            T[t1[take]], T[t2[take]] = A[take], B[take]
+        if k == rounds - 1 or len(T) > limit * n0:
+            break
+        E, *_r = _edges(T)
+        E = np.sort(E, 1)
+        off, P, M = _apart(V, N, E[:, 0], E[:, 1], true)
+        cut = off > most * np.maximum(1, .05 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 1e-6))         # (a small thing need not be so even)
+        if not cut.any():
+            break
+        at = {tuple(e): len(V) + i for i, e in enumerate(E[cut].tolist())}
+        V, N = np.concatenate([V, P[cut]]), np.concatenate([N, M[cut]])
+        out = []
+        for a, b, c in T.tolist():
+            x, y, z = at.get((min(a, b), max(a, b))), at.get((min(b, c), max(b, c))), at.get((min(c, a), max(c, a)))
+            if x is None and y is None and z is None:
+                out.append((a, b, c))
+                continue
+            while x is None or z is not None and y is None:                          # turned until the first side is one that is cut (and the second, when two are)
+                a, b, c, x, y, z = b, c, a, y, z, x
+            if y is None:
+                out += [(a, x, c), (x, b, c)]
+            elif z is None:
+                out += [(x, b, y), (a, x, y), (a, y, c)]
+            else:
+                out += [(a, x, z), (x, b, y), (z, y, c), (x, y, z)]
+        T = np.array(out, int)
+    return V, T, N
+
+
+def _flat(V, T):
+    """A triangle's shape: 0 = a needle, 1 = all sides equal."""
+    a, b, c = V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 1]], V[T[:, 0]] - V[T[:, 2]]
+    s = (a * a).sum(1) + (b * b).sum(1) + (c * c).sum(1)
+    return 2 * math.sqrt(3) * np.linalg.norm(np.cross(a, -c), axis=1) / np.maximum(s, 1e-15)
+
+
+def slope(body, V, e=2e-4):
+    """The field at points and its steepest way up."""
+    n = len(V)
+    f = body.field(np.concatenate([V, V + [e, 0, 0], V - [e, 0, 0], V + [0, e, 0], V - [0, e, 0], V + [0, 0, e], V - [0, 0, e]]))
+    return f[:n], np.stack([f[n:2 * n] - f[2 * n:3 * n], f[3 * n:4 * n] - f[4 * n:5 * n], f[5 * n:6 * n] - f[6 * n:]], 1) / (2 * e)
+
+
+def onto(body, V, steps=4):
     """Points moved the shortest way onto the body's true surface."""
-    for _ in range(4):
-        g = np.stack([(body.field(V + d) - body.field(V - d)) / (2 * e) for d in np.eye(3) * e], 1)
-        V = V - g * np.clip(body.field(V) / np.maximum((g * g).sum(1), .2), -.03, .03)[:, None]
+    V = np.asarray(V, float)
+    for _ in range(steps):
+        f, g = slope(body, V)
+        V = V - g * np.clip(f / np.maximum((g * g).sum(1), .2), -.03, .03)[:, None]
+        if not len(f) or np.abs(f).max() < 2e-5:
+            break
     return V
 
 
-def _true(body, height):
-    def h(P):
-        off = -np.clip(body.field(P), -.03, .03)
-        return off if height is None else off + height(P)
-    return h
+class TrueSkin(Skin):
+    """A skin that knows its body: every point lies on the true surface and has its true normal, however few points there are."""
+    def __init__(self, body, *a, even=0.0, rim=2, **kw):
+        self.body, self.even, self.rim = body, even, rim
+        super().__init__(*a, **kw)
+
+    def normals(self, P):
+        g = slope(self.body, onto(self.body, np.asarray(P, float).reshape(-1, 3)), 4e-4)[1]
+        return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12)
+
+    def shape(self, P, N):
+        P = onto(self.body, P)
+        return super().shape(P, N)
+
+    def finish(self, name, M, mat, r=0.0022, depth=0.012, node="body", lift=0.0, lip=True):
+        keep, lips, self.lips = self.keep, self.lips, False
+        up = np.array([1, 1, 0.0 if self.body.block else 1]) * lift                   # a block's top and foot stay at their height, so that the slots beside them stay even
+        out = super().finish(name, M, mat, r, depth, node, 0.0, lip)
+        out.V = out.V + out.N * up
+        self.keep, self.lips = keep, lips
+        if self.keep < 1 and len(out.T) > 40 or self.even and len(out.T) > 1:
+            Q = onto(self.body, out.V)                                                # (thinning moves points: back they go)
+            if self.even:                                                             # laid out on the skin itself, before anything is pressed or lifted
+                def true(P):
+                    Q = onto(self.body, P)
+                    g = slope(self.body, Q, 4e-4)[1]
+                    return Q, self.lean(Q, g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12))
+                Q, N = true(Q)
+                Q, out.T, N = evened(Q, out.T, N, true, self.even)
+            out.V, out.N = self.shape(Q, self.normals(Q))
+        out.V = out.V + out.N * up
+        if lip and self.lips:
+            add_lips(out, r, depth, self.rim)
+        out.even = bool(self.even)                                                    # (thinned already, as the surface wants it)
+        return out
 
 
 def _outside(V, T, least=-.30):
@@ -260,12 +433,11 @@ class Shell:
         near = cab.near
         V, F = body.cage(step if near else .16, 2 if not near else 7 if body.block else 5)
         fine = near and body.block
-        if fine:                                                                      # smoothing takes a tight edge away unevenly: once smoothed, then back onto the true shape
+        if near:                                                                      # smoothing takes a tight edge away unevenly: once smoothed, then back onto the true shape
             V, F = smooth(V, F, 1)
             V = onto(body, V)
-            height = _true(body, height)
-        self.S = Skin(V, F, solid=int(near and not fine), master=2 if near and not fine else 1, tol=(.0003 if fine else tol) if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
-                      keep=keep if cab.close else .62 * keep if near else light, lips=near)
+        self.S = TrueSkin(body, V, F, solid=0, master=0, even=.006 if cab.close else .018 if near else 0, rim=2 if cab.close else 1, tol=(.0003 if fine else tol) if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
+                      keep=.55 * keep if cab.close else .30 * keep if near else light, lips=near)
         if body.block:                                                                # a piece before the cab: its back is never seen, and is where the next piece is
             whole, self.S.surface = self.S.surface, lambda M: _outside(*whole(M))
         self.fixed = fixed                                                            # stays on the frame when the cab moves
@@ -301,6 +473,26 @@ class Shell:
         p = self.S.cut(name, cutter_, mat, gap=gap, r=r, depth=depth, lift=lift)
         del self.S.taken[n:]
         return p
+
+    def seal(self, name, z0, z1, back, x0, mat="rubber", node="body"):
+        """The rubber skirt behind the lower edge of this block, from corner to corner: nobody looks through the slot under it. ``back`` = how far behind the front;
+        ``x0`` = where its ends lie."""
+        z, a = self.B.low + .25, np.radians(np.linspace(-90, 90, 73 if self.cab.close else 25))
+        D = np.stack([np.cos(a), np.sin(a), 0 * a], 1)
+        lo, hi = np.zeros(len(a)), np.full(len(a), 2.0)
+        for _ in range(22):
+            m = (lo + hi) / 2
+            inside = self.B.field([x0, 0, z] + D * m[:, None]) < -back
+            lo, hi = np.where(inside, m, lo), np.where(inside, hi, m)
+        P = [x0, 0, 0] + D * lo[:, None]
+        P[:, 0] += (float(self.B.front_at(0, self.B.low + .03)) - float(self.B.front_at(0, z))) * D[:, 0]
+        end = self.B.rear + .004                                                    # and on along the sides, to the back of the block
+        P = np.concatenate([[[end, P[0, 1], 0]], P, [[end, P[-1, 1], 0]]])
+        V = np.concatenate([P + [0, 0, z0], P + [0, 0, z1]])
+        n = len(P)
+        i = np.arange(n - 1)
+        T = np.concatenate([np.stack([i, i + 1, i + 1 + n], 1), np.stack([i, i + 1 + n, i + n], 1)])
+        self.out.append(part(name, mat, np.concatenate([V, V]), np.concatenate([T, T[:, ::-1] + len(V)]), 40, node))
 
     def backing(self, off=.05, mat="dark", keep=None):
         """The dark inside of this piece: what one sees through its joints. ``keep`` = a cutter for the part wanted."""
@@ -461,7 +653,8 @@ class Shell:
         else:
             (w, h), o = cell, np.asarray(outline, float)
             if not self.cab.close:                                                  # from further off: fewer, larger holes, the same share of dark
-                w, h, web = 1.9 * w, 1.6 * h, 1.45 * web
+                a, b = (2.4, 1.9) if name.startswith("INTAKE") else (1.8, 1.5)
+                w, h, web = a * w, b * h, .87 * a * web
             z0, z1, y0, y1 = o[:, 1].min(), o[:, 1].max(), o[:, 0].min(), o[:, 0].max()
             a, b, s = (w - web) / 2, (h - web) / 2, slant * (h - web) / 2
             holes = []
@@ -852,6 +1045,8 @@ SMALL = ("DOOR SEAL", "MIRROR RIM", "CAB SPRING", "CAB LOCK HOOK", "TUNNEL RIB",
          "VISOR FOOT", "FAIRING STAY", "FAIRING SEAL", "INTAKE RIB", "INTAKE TRIM", "ANTENNA", "STEP LIGHT", "CURTAIN", "BUNK BASE", "ROOF SHELF", "CAB DAMPER ROD", "WIPER FOOT")
 FAR = ("LOUVRE BLADE", "GRILLE SLAT", "GRILLE FRAME", "INTAKE FRAME", "INTAKE MESH", "CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "LOOM", "DAMPER", "LAMP GUARD",
        "TOW", "LOW STEP STRAP", "MARKER LAMP", "MIRROR FOOT", "INNER SHELL", "DOOR HANDLE", "COOLER", "GUTTER", "ROOF GUTTER", "BADGE", "FOG LAMP GLASS", "WIPER")     # … and nobody from 25
+SEEN = ("BADGE", "HEAD LAMP", "LETTERS", "MIRROR", "GRILLE EDGE", "GRILLE FRAME")                                                   # what the eye goes to first: never too rough at Normal
+UNDER = ("CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "INNER SHELL", "SEAT", "STEERING WHEEL", "WHEEL HOUSE")      # in the shade, under or in the cab: thinned most
 SHEET = ("CAB", "PANEL", "BUMPER", "ROOF", "DOOR", "PANE", "WINDOW", "GLASS", "WINDSCREEN", "HEADER", "COWL", "FAIRING", "VISOR", "FLAP", "HOUSING")     # paint and glass: thinned last
 
 
@@ -861,18 +1056,20 @@ def fewer(parts, limit, level, tag):
     from .kit import thinned, triangles
     parts = [p for p in parts if not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith(" RUBBER") or p.lamp]
     tags = [tag[id(p)] for p in parts]
-    sheet = [any(w in p.name for w in SHEET) for p in parts]
+    sheet = [any(w in p.name for w in SHEET) and not p.name.startswith(UNDER) for p in parts]
     n = triangles(parts)
     if n <= limit:
         return list(zip(parts, tags))
-    still = [p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")) for p in parts]                  # these stay as they were drawn
+    still = [p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")) or getattr(p, "even", False) for p in parts]                  # these stay as they were drawn
     n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
     limit = limit - n0
     a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
+    under = sum(len(p.T) for p, z in zip(parts, still) if not z and p.name.startswith(UNDER))
     fs = min(1.0, max(.45 if level == "near" else .3, .60 * limit / max(a, 1)))
-    fo = max(.10, (limit - fs * a) / max(b, 1))
+    fo = max(.10, (limit - fs * a) / max(b - .6 * under, 1))
     for _ in range(3):
-        out = [thinned(p, fs if q else fo) if len(p.T) > 14 and (fs if q else fo) < .98 and not z else p for p, q, z in zip(parts, sheet, still)]
+        part_of = [1.0 if z else fs if q else .4 * fo if p.name.startswith(UNDER) else max(fo, .24) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
+        out = [thinned(p, k) if len(p.T) > 14 and k < .98 else p for p, k in zip(parts, part_of)]
         n = triangles(out) - n0
         if n <= limit:
             break
@@ -1225,15 +1422,15 @@ class Cab:
         return CabModel(out, self.fixed, self.links, self.lamps, self.doors, self.steer, s.S, B.rear, under, B.top, float(V[:, 2].max()), float(V[:, 0].max()), float(2 * np.abs(V[:, 1]).max()), self.mounts, list(logo), close=self.near, ties=ties, **more)
 
 
-def shield(low, high, z0, z1, depth, nose, soft=.030, ends=None, to=9.0):
+def shield(low, high, z0, z1, depth, nose, soft=.030, ends=None, to=9.0, fade=(.11, .05)):
     """The middle of the front pressed in between two leaning edges (|y| at z0 and at z1) -> (bump, scores). ``ends`` = where it runs
-    out, below and above: a pressing over a tight edge would fold it;
+    out, below and above, over ``fade``: a pressing over a tight edge would fold it;
     ``to`` = the |y| where it stops."""
     e0, e1 = ends or (z0, z1)
     def bump(P):
         q = np.clip((P[:, 2] - z0) / (z1 - z0), 0, 1)
         d = low + (high - low) * q - np.abs(P[:, 1])
-        return -depth * smoothstep(d / soft + .5) * np.clip((P[:, 0] - nose + .55) / .05, 0, 1) * smoothstep((P[:, 2] - e0) / .11) * smoothstep((e1 - P[:, 2]) / .05) * smoothstep((to - np.abs(P[:, 1])) / .022)
+        return -depth * smoothstep(d / soft + .5) * np.clip((P[:, 0] - nose + .55) / .05, 0, 1) * smoothstep((P[:, 2] - e0) / fade[0]) * smoothstep((e1 - P[:, 2]) / fade[1]) * smoothstep((to - np.abs(P[:, 1])) / .022)
     scores = []
     for k in (-.5, -.2, .2, .5):
         a, b = low + k * soft, high + k * soft

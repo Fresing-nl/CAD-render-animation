@@ -128,17 +128,17 @@ def front(c, B):
     the steps are bolted to the frame."""
     # ---- the hatch, a block of its own before the front wall; the tray in it, the pressed plate in the tray, the slit under it, the cooler behind both
     P = B.piece(1.13, 2.045, 1.118, HATCH, wide=.004, rt=.014, rl=.016, rows=(2.02,))
-    dish, edge = shield(1.526, .36, 1.05, 2.12, .013, P.nose, ends=(1.175, 2.028), to=1.008)
+    dish, edge = shield(1.526, .36, 1.05, 2.12, .013, P.nose, ends=(1.350, 2.028), to=.905)
     h = c.shell(P, height=dish, scores=edge, light=.95)
-    h.over("CORNER VANE", h.f2(rounded([(1.010, 1.24), (1.5, 1.20), (1.5, 1.960), (1.050, 1.935)], [.03, 0, 0, .05], 5), P.nose - 1.124), "body", lift=.034, r=.005, depth=.014)
-    h.sunk("VANE CHANNEL", rounded([(.972, 1.265), (1.5, 1.265), (1.5, 1.930), (1.012, 1.930)], [.04, 0, 0, .04], 5), "pair", .040, "dark", "dark", (-.8, -.6, 0), P.nose - 1.05, hole=False, r=.005)
+    h.over("CORNER VANE", h.f2(rounded([(1.012, 1.215), (1.5, 1.215), (1.5, 1.950), (1.052, 1.950)], [.03, 0, 0, .05], 5), P.nose - 1.120), "body", lift=.028, r=.005, depth=.040)
+    h.sunk("VANE CHANNEL", rounded([(.976, 1.240), (1.5, 1.240), (1.5, 1.925), (1.014, 1.925)], [.04, 0, 0, .04], 5), "pair", .040, "dark", "dark", (-.8, -.6, 0), P.nose - 1.05, hole=False, r=.005)
     h.sunk("GRILLE", SLOT, "front", .072, "body", "dark", shrink=.955, r=.008, hole=False)
     h.panel("HATCH", sym(rounded([(0, 1.0), (1.5, 1.0), (1.5, 2.2), (1.02, 2.2), (.99, 2.020), (.56, 1.900), (0, 1.895)], [0, 0, 0, 0, .05, .20, 0], 6)), deep=P.nose - 1.1185, gap=0, r=.004, depth=.05)
     h.mesh("GRILLE MESH", "gloss", PLATE, .044, (.046, .038), .009, .45, thick=.010)
     h.frame("GRILLE FRAME", "gloss", PLATE, [(-.076, -.004), (-.026, -.004), (-.020, .002), (-.026, .012), (-.076, .012)])
     h.mesh("GRILLE SLIT", "black", SLIT, .056, (.044, .024), .007, 0, thick=.012)
     h.frame("GRILLE EDGE", "chrome", SLIT, [(-.076, -.003), (-.032, -.003), (-.027, .003), (-.032, .010), (-.076, .010)])
-    c.pair([rbox("VANE STAY", "black", (.030, .012, .050), (1.17, 1.206, z), .004, 0) for z in (1.32, 1.58, 1.84)])
+    h.seal("HATCH SEAL", 1.040, 1.175, .085, 1.215)
     # ---- the bumper: a middle and two corners that stand out from it, each with its edges turned in
     Q = B.piece(.245, 1.094, .98, BUMPER, wide=.004, rt=.018, rl=.045, rows=(.35,))
     b = c.shell(Q, fixed=True)
