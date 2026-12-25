@@ -150,6 +150,15 @@ def test_a_lift_of_the_whole_mixer_does_not_turn_its_drum(sc):
     assert "needs a joint that turns it" in got.said, got.said
 
 
+def test_digs_switches_an_empty_live_ground_on(sc):
+    """Found on GitHub: with Live ground switched off before (and nothing in it), a bucket that digs took nothing."""
+    sc.fresing.soil.show = False
+    it = ops_carried.add(sc, named(sc, "BUCKET"), full=0.0)
+    it.digs = True
+    soil.refresh(sc)
+    assert sc.fresing.soil.show and not soil.run_of(sc).said and soil.run_of(sc).hold.bodies[0].tool == 0
+
+
 def test_a_part_without_an_inside_is_refused_in_words(sc):
     with pytest.raises(ValueError, match="no inside"):
         ops_carried.add(sc, named(sc, "TAILGATE"), what="BED")

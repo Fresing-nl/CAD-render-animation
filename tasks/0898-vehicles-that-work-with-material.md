@@ -144,5 +144,11 @@ a chute must be marked by its maker, a user's own is not known · Empty on a dru
 no joint moves is opened by Empty, whatever "How much" says · when the floor is moved or the live ground goes on, what lies in the parts stays, the
 heaps beside them are gone · a grab of two moving shells on a user's model, real CAD shapes and a very big model (25,000 parts) are untried.
 
-**Model:** Opus · High, right for this (geometry, live updates, undo). Runs on GitHub: see below.
+**Runs on GitHub:** the first `[full run]` was red in 4 of its pieces, 3 causes: a bucket set to Digs took nothing when Live ground had been
+switched off before (a real fault, mended: ticking Digs switches an empty Live ground on), and two tests with fixed lists that did not know the new
+steps and the new list. So a second `[full run]`.
+
+**Clip for his OK:** https://claude.ai/artifact/GKiSZYhAghMExf5DUDGNaj (private page).
+
+**Model:** Opus · High, right for this (geometry, live updates, undo).
 

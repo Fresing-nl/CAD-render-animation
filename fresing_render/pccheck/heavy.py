@@ -2353,6 +2353,7 @@ def heavy_soil(ctx):
         while len(scene.fresing.animations) > n0:
             scene.fresing.animations.remove(len(scene.fresing.animations) - 1)
         remove.remove(scene, [root])                # the lines after this one see the machine as it was
+        scene.fresing.soil.show = True
         soil.refresh(scene)
         _update()
     ctx.metric("drag step, the ground's work", float(np.median(steps)), "ms")

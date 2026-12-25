@@ -100,6 +100,9 @@ def digs_changed(scene, row) -> None:
     from . import ops_soil, soil
     if row.digs and soil.alive(scene, row.part) and soil.row_of(scene, row.part) is None:
         row["digs_ticked"] = bool(ops_soil.tick(scene, [row.part]))
+        s = soil.settings(scene)
+        if not s.show and row.digs_ticked and len(s.parts) == 1:
+            s.show = True                                      # (it was off with nothing in it: digging needs a ground)
     elif not row.digs and row.digs_ticked:                     # (only what this tick put there goes with it)
         row["digs_ticked"] = False
         ops_soil.tick(scene, [row.part], on=False)
