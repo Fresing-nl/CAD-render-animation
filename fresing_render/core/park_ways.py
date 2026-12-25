@@ -20,6 +20,7 @@ import numpy as np
 PI, TAU = math.pi, 2.0 * math.pi
 CHANGE = 5.0                      # m of way a change between forwards and backwards is worth
 BACK = 1.35                       # a metre backwards is worth this many forwards
+REVERSED = 8.0                    # m driven backwards without a look at whether there is something better
 IN, OUT = (1.0, BACK), (BACK, 1.0)    # what a metre (forwards, backwards) is worth: a way out is planned from its end, time running back
 WHEEL = 0.03                      # m: a wheel rolls over anything lower
 SLICE = 0.35                      # m: a vehicle's slices on a deck
@@ -501,7 +502,7 @@ class _Grid:
 
     def __init__(self, world: World, starts, goal, margin, cell: float = 0.5):
         v = world.v
-        r = min(v.width / 2, *v.model.ends) + 0.8 * margin
+        r = max(min(v.width / 2, *v.model.ends) + 0.8 * margin - 0.5 * cell, 0.2)     # rather too wide a gap than one that is not seen
         self.cell = cell
         sets = [e for e, _w in world._arrays()[:1]]
         wheel = world._arrays()[-1][0]
@@ -614,7 +615,8 @@ def find(world: World, starts, goal, radius: float, margin: float, extra=None, b
         q = _shots(starts, extra, goal, world, f * radius, margin, most if best is None else best[0] - 2.0, 24, per, (), last)
         if q is not None and (best is None or q[0] < best[0] - 2.0):
             best = q
-    if best is not None and changes(best[2]) == 0:
+    dear = -1.0 if per[1] > per[0] else 1.0                       # 30 m backwards in one go is no way yet
+    if best is not None and changes(best[2]) == 0 and sum(abs(d) for _k, d in best[2] if d * dear > 0) < REVERSED:
         return Found(int(index[best[1]]), best[2], best[0])
     if best is None and most <= CHANGE:                           # not straight there: at least one change more
         return Found(why="worse")
@@ -635,11 +637,11 @@ def _search(world, starts, extra, goal, r, margin, grid, budget, best, per, most
     nodes = [(goal[0], goal[1], goal[2], 0, 0.0, -1, 0.0, 0.0)]   # x, y, heading, gear, worth so far, parent, bend, metres
     heap, seen, count = [(0.0, 0, 0)], {}, 0
     sub = 4
-    since = 0
+    since, low = 0, float(grid.far(np.array([goal[0]]), np.array([goal[1]]))[0] + extra.min()) + 2.0 * CHANGE
     while heap and count < budget:
         f, _o, i = heapq.heappop(heap)
         x, y, h, gear, g, _p, kb, _d = nodes[i]
-        if f >= most or best is not None and (f >= best[0] - 0.5 or since > 150):
+        if f >= most or best is not None and (f >= best[0] - 0.5 or since > (150 if best[0] < 1.4 * low else budget)):
             break
         key = (int(math.floor(x / cell)), int(math.floor(y / cell)), int(math.floor((h % TAU) / turn)), gear)
         if key in seen and seen[key] <= g + 1e-9:
