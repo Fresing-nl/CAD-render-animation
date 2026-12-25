@@ -42,6 +42,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground, border between grounds, edge, photo ground, Poly Haven, ambientCG | #terrain-paint, #terrain-photo |
 | contour lines, height lines, top view map | #terrain-map |
+| beach, coast, dunes, sandbank, sand bar, tide, low tide, high tide, shoreline, seaside, strand, duin, duinen, eb, vloed, küste, landfall | #outdoor-beach |
 | road, street, kerb, pavement, sidewalk, path, lane, track, driveway, junction | #outdoor-roads, #roads-join, #roads-pin |
 | crossroads, intersection, stop line, roads cross | #roads-crossings |
 | rotary, traffic circle, ring road, splitter island, give way, rotonde, kreisverkehr | #roads-roundabouts |
@@ -96,6 +97,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
 | upgrade, new version, newer version | #updates |
 | tutorial, tutorials, lesson, course, training, exercises, which lessons first, learn in order, where to start | #learn, #learn-basics, #learn-practice-path |
+| lesson sea cable, cable lesson, lesson cable into the sea | #learn-into-sea |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
 | float, floating, buoy, bob, sink, sinks, afloat, buoyancy, thrown overboard, let go in the water, drijven, schwimmen | #let-it-float |

@@ -2979,6 +2979,46 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "next",
+      what="Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
+           "water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, "
+           "saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach "
+           "with grassy dunes, the coast going on at both sides", order=2597)
+def maker_beach(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_coast as M, render
+    from ...core import coast as C
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "coast_make"), "the Outdoor tab's Beach button is missing")
+    t0 = _time.perf_counter()
+    M.make(scene, C.Coast(**M.TEST))
+    ctx.metric("beach.make", _time.perf_counter() - t0, "s")
+    t0 = _time.perf_counter()
+    M.put_machine(scene, "IN_WATER")
+    ctx.metric("beach.put_machine", _time.perf_counter() - t0, "s")
+    low = M.set_water(scene, "LOW")
+    t0 = _time.perf_counter()
+    z = M.set_water(scene, "MIDDLE")
+    ctx.metric("beach.water_level", _time.perf_counter() - t0, "s")
+    _check(abs(z - low - 0.7) < 1e-6, f"middle tide lies {z - low:.2f} m over low tide, not 0.7 m")
+    note = M.check_test(scene)
+    path = os.path.join(ctx.work, "beach.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    size = os.path.getsize(path) / 1e6
+    ctx.metric("beach.project", size, "MB")
+    scene.camera = M.test_camera(scene, "PC check beach")
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "maker_beach.png")
+    info = render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "maker_beach", "The crane in the sea before the beach (processor, draft)", model_check=False)
+    return f"{note}; project {size:.1f} MB; render {info['seconds']} s"
+
+
 @line("maker.buildings", "Surroundings maker: buildings and a yard on the ground, one moved", "0.2.626",
       what="Fresing > Surroundings maker…, Outdoor > 8 Buildings: a hall round the test crane on hilly ground, an "
            "office and a store fitted to the hill, an asphalt yard; the store dragged 24 steps as the mouse does (only "

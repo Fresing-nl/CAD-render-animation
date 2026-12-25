@@ -75,6 +75,8 @@ _DRAWN: dict = {}                # terrain collection pointer -> {body id: the `
 _WETS: dict = {}                 # terrain collection pointer -> {tile id: the wetness last written (float32, flat)}
 _SHORE: dict = {}                # terrain collection pointer -> (key, Shore | None)
 _PENDING: set = set()            # terrain collection pointers: a stroke's dab met water – drawn at the stroke's end
+WET_ALSO: list = []              # task 0873a: hooks fn(scene, t) -> None or 0 … 1 per point: wet for another reason (a beach
+#                                  the tide has just left)
 _EMPTIED: list = []              # scene names whose water save_pre emptied
 _WAITING: set = set()            # scene names whose water could not be written (a read while the page draws)
 
@@ -430,6 +432,10 @@ def refresh(scene, new: bool = True) -> int:
                 for bid in list(obs):
                     drawn.pop(bid, None)
         wet = wetness(t, w, shore(scene, t))
+        for fn in list(WET_ALSO):
+            more = fn(scene, t)
+            if more is not None:
+                wet = np.maximum(wet, more).astype(np.float32)
         STATS["tiles"] = _write_wet(scene, t, wet)
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read
         _WAITING.add(scene.name)                    # while the page draws): a timer writes it
