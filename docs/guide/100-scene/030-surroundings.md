@@ -281,8 +281,11 @@ seaweed: what you see in the cut-away looks like a real one. New projects have i
 
 <img src="img/view_ocean_floor.jpg" alt="Stones and boulders on the seabed under a cable" width="700">
 
-You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, and so does
-the ground round every part that stands on the seabed. A pile gets the hollow the current digs round it. While a ship
+You don't have to clear anything away: a strip under a cable stays free and flat, as wide as the cable needs, also when the
+ship moves on the waves. So does the ground under every part that stands on the seabed or hangs just above it. Put a part
+down or move it and the floor makes room a moment after you let go; where it stood, the same stones come back. In a built
+animation the whole way of a part that goes over the seabed is free from the first frame on (after **Build & play**).
+A pile gets the hollow the current digs round it. While a ship
 lays cable, new ground keeps coming in ahead; it never repeats, and the same film looks the same every time you render it.
 
 The ground changes every few metres: tongues of smooth sand, ripples that fade out, gravel, shell banks, dark patches and

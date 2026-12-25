@@ -21,6 +21,42 @@
 
 On a machine of 64 cores the longest single file decides how long a run takes. Cut by subject, one shared set-up per process where the set-up is what costs. Every check of today is still made: a list before and after. **Done when:** no file over 5 minutes on GitHub · one green `[full run]`, its times recorded · report, queued (`--no-version`).
 
+## Report 0877a (24 Dec 2026)
+
+**Done:** the longest test files are cut into pieces. The longest was about 30 minutes; now the longest is under 6.
+No app code changed. Full run 51676843222 green: 12.7 min, 174 jobs.
+
+**One point of "Done when" not fully met:** three files were over 5 minutes in that run – `test_lifting_make_app_kb_d_long`
+346 s (one single crane build, cannot be cut; 192 s on an earlier runner), `test_site_turbine_standin_project` 335 s,
+`test_site_thor_loop_8` 312 s. GitHub's machines differ by 1.4 x and more; on a typical one they stay under.
+
+**What changed**
+- 21 test files cut; a new piece says `SPLIT_FROM = "test_x"`, and a lane run that picks `test_x` picks it too
+  (`ci_groups.with_pieces`).
+- `ci_status.py --record` now adds up a file's seconds over its jobs (it kept only the last job's).
+- `tools/site_projects/fetch.py` (a tool, not the app): the clone goes into place in one step, as test files now fetch
+  at the same time.
+- Tour build: a piece is now a tenth of the tour, so it gets at least the 55 s of slack a quarter had before (run
+  51673999577 was red on 127 s against 85 recorded). **This loosens the time limit of one piece.**
+
+**Checks, before and after:** every test collected on `main` in the 21 cut files is still collected (1059 → 1085, none
+gone). Added: "every set is in a piece" checks, more tour build and Thor pieces, and the KB-200 fixed-hook motion as
+two halves (every move still checked).
+
+**Times recorded:** from lane run 51664484935; the five pieces cut last are estimates. The final run's times were not
+recorded: that commit would need another full run before the queue takes the branch.
+
+**Real-app tests:** `tourui` builds three fixed sets (57–72 s) and `startupdate` only the newest changed ones
+(32–79 s): neither grows with 40 more tour sets, so no cut.
+
+**Open**
+- `modalundo` (about 451 s) and `undo0683` (about 405 s), real-app tests, are over 5 minutes; outside this task.
+- `lessons` failed once on "side panel closed: Show me still does the step" (run 51669104284, not touched here) and
+  passed when re-run.
+
+**Runs:** one lane run, three full runs (one with the flaky lessons check, one red on the tour time limit, one green).
+Sonnet · Medium, no subagents: right for the work; most of the time was waiting for runs.
+
 ---
 
 # 0877b – The skipping, on trial
