@@ -739,7 +739,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0834h | **A photo ground takes over the whole material** (0829b F7) | worker | Sonnet · Medium | running (24 Dec, branch `claude/eager-clarke-fotntl`) | tasks/0834-places-keep-together.md |
 | 0834i | **No ground through a road beside a building** (0829b F8) | worker | Opus · Medium | open – after 0629e (same file `core/roads.py`) | tasks/0834-places-keep-together.md |
 | 0835f | **The motion check walks the film as Build does** (0829c C6; **owner 22 Dec: a joint's name alone gives only a yellow "look"**) | worker | Opus · Medium | **running** – branch `claude/friendly-cray-gwfpb4` | tasks/0835-app-and-motion-fixes.md |
-| 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – after 0835f (d and i are done) | tasks/0835-app-and-motion-fixes.md |
+| 0835k | **Small ones: the list rule, framing small parts** (0829c C11) | worker | Sonnet · Medium | open – **can start**: **starts from 0835f's finished branch** | tasks/0835-app-and-motion-fixes.md |
 | 0836c1 | **Truck cabs and tractors, made again: six designs to choose from** (owner 23 Dec) – choice sheet first, then his picks finished | worker | Opus · High | **running – round 1 done, waits for the owner's picks** (24 Dec; page `tasks/0836_page/c1/index.html` on branch `claude/brave-fermi-bcgoau`) | tasks/0836-vehicles-build.md |
 | 0836c2 | **Truck bodies: two or three designs each** | worker | Opus · High | open – after 0836c1 | tasks/0836-vehicles-build.md |
 | 0836d1 | **Semi-trailers: two designs per kind** | worker | Opus · Medium | **waits for the owner's picks** (25 Dec) – 20 designs on the choice sheet `tasks/0836_page/d1/index.html`, branch `claude/dreamy-pasteur-ejw2ug` | tasks/0836-vehicles-build.md |
@@ -770,7 +770,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | running (24 Dec, branch `claude/bold-goodall-sp4vwm`) | tasks/0843-driving-a-vessel.md |
 | 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
-| 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0866a and 0852n (the page and Export…) | tasks/0844-sea-on-the-web-page.md |
+| 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – **can start**: **starts from 0852n's finished branch** | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
 | 0846e | **Game controller, Xbox type** (V8) – the owner tries it on his PC | worker + owner | Opus · High | running (24 Dec, branch `claude/funny-babbage-tgwvwd`) | tasks/0846-the-drive-tool.md |
 | 0846f | **Steering wheel and pedals** (owner's note: a Logitech G920) – a small test on his PC first | owner + worker | Opus · High | later – after 0846e | tasks/0846-the-drive-tool.md |
@@ -782,7 +782,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0850a | **Falling water: waterfall and weir made of drops** (owner 22 Dec: way 1 of 0631e) – thicker ropes and holes, a foot that boils, quicker; pictures and a clip for his OK | worker | Opus · High | running, third round (**owner 23 Dec: river and fall must fit each other, by itself**); then his OK, `[full run]`, queue (branch `claude/elegant-hypatia-8rd6o6`) | tasks/0850-falling-water.md |
 | 0850b | **Falling water in the Water step** – Nothing · Rapid · Waterfall · Weir, tour, guide | worker | Opus · Medium | open – after 0850a | tasks/0850-falling-water.md |
 | 0850c | **Study: water that reacts to wheels, legs and piles** (owner 21 and 22 Dec) | worker | Opus · High | brief later (lead) – after 0850a, 0846a, 0847a | tasks/0850-falling-water.md |
-| 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | open – after 0835d, 0870b (same file `paths.py`; brief 23 Dec evening) | tasks/0851-from-file-to-film-fixes.md |
+| 0851e | **From file to film: drawing the wire says the right thing** (0830c C3) | worker | Opus · Medium | open – **can start**: **starts from 0870b's finished branch** | tasks/0851-from-file-to-film-fixes.md |
 | 0852d | **A film to send: clash check, cards and 3D page in the right workspaces** | worker | Sonnet · Medium | **running** (24 Dec, `claude/festive-gauss-is4pya`) | tasks/0852-a-film-to-send.md |
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | **running** (24 Dec, `claude/laughing-bell-mi4wpa`) | tasks/0852-a-film-to-send.md |
 | 0852g | **A film to send: the queue does what you think** | worker | Opus · Medium | **running** (24 Dec, branch `claude/intelligent-johnson-esfys5`) | tasks/0852-a-film-to-send.md |
@@ -814,6 +814,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | **running** (24 Dec, `claude/wonderful-goldberg-30fi66`) | tasks/0859-parts-you-can-resize.md |
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | **running** (24 Dec, `claude/gallant-lamport-jnn63w`) | tasks/0859-parts-you-can-resize.md |
+| 0882 | **Two tests that stop the merge train** – goes before everything else | worker | Sonnet · Medium | open – **can start** (claim path; brief 25 Dec) | tasks/0882-two-tests-that-stop-the-train.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | **running** (24 Dec, branch `claude/trusting-ride-75jitb`) | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | **running** (24 Dec, `claude/keen-lovelace-h6t945`) | tasks/0859-parts-you-can-resize.md |
 | 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | running (branch claude/stoic-dijkstra-xz83ep) | tasks/0859-parts-you-can-resize.md |
