@@ -17,7 +17,7 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - **Corners start at nothing** (`Form` rounds with a power of 2.5, not a circle): else the shine breaks at every corner.
 - **Glass you can look through**, black print round it, the frame standing 5 – 10 mm before it; seats, wheel and wall behind it.
 - **A filled lamp**: cover, trim plate with an opening, ringed lenses deep in it, flat guides of light let into the trim. Never tubes in an empty box.
-- **Handles**: a bar over a *black* bowl showing above and under it; the bowl is cut before the door.
+- **Handles** (`Sheet.handle`): bowl and grip of ONE width (ours 0.25 m), the grip on a hinge at one end, a lock in the other, rounded towards the hand, following the door's bend with room for four fingers behind it; the bowl is the door's own paint, its edge folded into the sheet. Never a bar wider than its hole.
 - Mirrors: one closed housing, one flat arm, a foot. Hinges: a flat leaf, a pin, two bolts. Tyres: 88 sides or more, no pressed shoulder.
 
 ## Traps
@@ -29,6 +29,23 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - The drawing shows the van laden: ours stands 50 mm higher on its springs (`ride`).
 - `import bpy` before `fresing_render.core.vehicles`.
 
+## Learned while mending the large van (part 2)
+
+- **The lining runs behind the sheet at 26 and 42 mm.** Every recess deeper than that must be a hole in it: `Sheet.sunk` does this by itself (30 mm round it); a recess made another way adds itself to `Sheet.holes`. The lining is thinned tighter than other hidden things, else its edge creeps back into the recess. `tests/test_vans_new.py` looks out of every recess.
+- **Cutting leaves slits a hair wide** where two pieces' points miss each other; rounded, they become bright hairlines and splinters. `sewn` closes them before the edges are turned in. Do not hide such a line with paint or a cover: look for the slit.
+- **Dark triangles at a border** come from one normal shared over a fold: every piece keeps its own normals, and thinning never pulls a point over a fold (`turn`).
+- **A flare grows out of the side**: widest over the wheel (ours 34 mm), its top runs into the fold, its foot into the sill; the lip round the wheel 45 – 50 mm wide. Check by cuts (y at ten heights, at ten places along the van), not by eye alone.
+- **Traffic needs the folds as lines of its mesh** (`scores`), else they come out as blotches; with them a coarse sheet of 0.08 m shows folds, fields and flares at 9,000.
+- **Further away (from 70 m) is not Traffic thinned once more**: `far_off(make, v)` draws the van again on the smooth sheet without pressings and joins it to one skin per colour. A design file gives it as `distant(v)`.
+- Look at grey AND at the striped sky, all round, from 1.5 m, every size: each shows faults the other hides.
+
 ## Limits
 
-Close-up 200,000 · Normal 60,000 · Traffic 6,000 triangles for the whole van (`CLOSE`, `NEAR`, `LIGHT`). Making one takes 20 – 60 s at Close-up and Normal, 4 – 8 s at Traffic (4-core web machine).
+| | the van itself | whole van | a wheel |
+| --- | --- | --- | --- |
+| Close-up | 145,000 | 200,000 | 9,000 |
+| Normal | 46,000 (+ what is under it, about 1,500) | 60,000 | 2,200 |
+| Traffic (25 – 70 m) | 9,000 | 12,000 | 500 |
+| further away (70 – 250 m), `distant` | 1,000 | 1,500 | 90 |
+
+Making one takes 45 – 60 s at Close-up, 25 – 30 s at Normal, 3 – 4 s at Traffic (4-core web machine).

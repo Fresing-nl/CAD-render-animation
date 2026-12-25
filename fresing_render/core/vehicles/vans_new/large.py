@@ -357,7 +357,7 @@ def face(s, v):
     s.cooler(GRILLE, .095)
     P, N = s.line([(0, .908)], "front")
     n = np.array([1.0, 0, .10])
-    out.extend(fr_badge(P[0] + [.006, 0, 0], n / np.linalg.norm(n), .132, near) if near else [replace(p, name="FRONT MARK") for p in fr_badge(P[0] + [.006, 0, 0], n / np.linalg.norm(n), .132, near)])
+    out.extend(fr_badge(P[0] + [.006, 0, 0], n / np.linalg.norm(n), .132, v.close) if near else [replace(p, name="FRONT MARK") for p in fr_badge(P[0] + [.006, 0, 0], n / np.linalg.norm(n), .132, near)])
     if near:
         out.append(revolve("BADGE FOOT", "black", [(0, .052), (.050, .052), (.050, 0)], 20, "x").moved([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], P[0] + [.004, 0, 0]))
     # the lower face
@@ -536,7 +536,7 @@ def rear(s, v, t, dz):
     out.append(p), v.lamps.append(lamp_over("stop_high", "stop", [p], (-1, 0, 0)))
     if near:
         P, N = s.line([(-.50, 1.245)], "back")
-        out.extend(fr_badge(P[0], N[0], .085, near))
+        out.extend(fr_badge(P[0], N[0], .085, v.close))
 
 
 def wipers(s, v):

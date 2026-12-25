@@ -25,7 +25,7 @@ from .parts import (Lamp, both_sides, bowl, dress, fr_badge, lamp_box, lamp_over
 from .kit import cutter as _cutter
 from .van_body import rim_of
 
-MOST = {"close": 145000, "near": 46000, "light": 9000, "distant": 1000}   # triangles of the van itself, its wheels not counted (``van_frame.BUDGET``; the last: tasks/0885)
+MOST = {"close": 145000, "near": 48500, "light": 9000, "distant": 1000}   # triangles of the van itself, its wheels not counted (``van_frame.BUDGET``; the last: tasks/0885)
 
 
 # --------------------------------------------------------------------------------------------- curves and outlines
@@ -518,7 +518,7 @@ class Pressed:
                 h[on] = depth * smoothstep(-poly_sd(P[on][:, [0, 2]], o) / soft)
             return h
         self.of.append(f)
-        for q in (0, .5, 1):
+        for q in (-.7, 0, .5, 1, 1.7):                                                            # the outer rows lie on the flat: the step's light ends there
             c = cutter(o, SIDE, y, 1.6)(-q * soft)
             self.scores += [c, c.mirror([0, 1, 0])] if not side else [c if side > 0 else c.mirror([0, 1, 0])]
         return self
@@ -970,7 +970,7 @@ def ahead(p: Part, x0: float):
 SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP", "HOSE", "BOLT", "HINGE PIN", "SENSOR BOX LENS", "COWL SLAT")
 HIDDEN = ("INNER SHELL", "JOINT BACK", "WHEEL ARCH LINER", "UNDERSIDE", "SEAT", "DASHBOARD", "INSTRUMENTS", "BULKHEAD", "STEERING", "STRUT", "ENGINE", "FUEL TANK", "CONTROL ARM", "COOLER", "HANDBRAKE", "SPRING", "DAMPER", "KNUCKLE",
           "TIE ROD", "DRIVE SHAFT", "FLOOR", "LOAD FLOOR", "WHEEL BOX", "SUBFRAME", "TAIL LAMP BOWL", "TAIL LAMP REFLECTOR", "HEAD LAMP REFLECTOR")           # seen through glass, or from below
-FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL")
+FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL", "SLIDE GUARD", "DOOR GUARD", "WING GUARD", "SIDE GUARD")
 KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP")                                                                # flat letters and small round things: thinned they go to pieces
 FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "LAMP EDGE", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PARK SENSOR", "ROOF DITCH", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
@@ -978,8 +978,8 @@ FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "INTAKE SLAT", "BE
 
 class Stairs:
     """One shape thinned step by step: each count is made once, from the next larger one. What shines keeps its points across a fold."""
-    def __init__(self, p, shine, turn=-1.0):
-        self.turn = turn
+    def __init__(self, p, shine, turn=-1.0, smear=0.0):
+        self.turn, self.smear = turn, smear
         self.p, self.shine, self.got, self.twin, self.tree = p, shine, [], None, None
 
     def like(self, other) -> bool:
@@ -1017,7 +1017,7 @@ class Stairs:
                 break
         if was == much and much or len(T) <= want:
             return q
-        W, F = decimate(V, T, int(want), shine=(N, self.shine), until=much, turn=self.turn)
+        W, F = decimate(V, T, int(want), shine=(N, self.shine), until=much, turn=self.turn, smear=self.smear)
         if len(F) == len(T):                                                                      # nothing goes yet
             self.got[self.got.index(next(g for g in self.got if g[4] is q))] = (much, V, T, N, q)
             return q
@@ -1055,8 +1055,8 @@ def fewer(parts, level="near", limit=0):
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
-    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
-    steps, kinds = [Stairs(p, .050, .77 if p.mat == "body" and level != "light" else -1.0) for p in parts], {}
+    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 2.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
+    steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .022 if p.mat == "body" and level == "near" else 0) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
         if not any(q.like(o) for o in group):

@@ -12,7 +12,7 @@ For 0887b – i. The code is on branch `claude/quirky-euler-9v0vp1` until 0887a 
 | Folder in `core/vehicles/` | What | Class | Whose |
 | --- | --- | --- | --- |
 | `vans_new/` | a van type (= a design of the kind "van", `van_<id>`) | `Van` | b, c, d, i |
-| `vans_first/` | the six of 0836e1 as they were. A van of the same id in `vans_new/` takes its place; delete the old file then | `Van` | – |
+| `vans_first/` | the six of 0836e1 as they were (`large` is replaced and gone). A van of the same id in `vans_new/` takes its place; delete the old file then | `Van` | – |
 | `van_base/` | `below.py`: wheel, axle, exhaust, battery, frame | `Shape` | a |
 | `van_bodies/` | what is built on a chassis | `Body` | e |
 | `van_fit/` | in the load space, on the roof, front, rear, outside | `Thing` | f |
@@ -22,11 +22,11 @@ For 0887b – i. The code is on branch `claude/quirky-euler-9v0vp1` until 0887a 
 
 | Triangles | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
-| the van itself | 120,000 | 38,000 | 4,200 | 120 |
-| a wheel | 9,000 | 2,200 | 150 | 28 |
+| the van itself | 145,000 | 46,000 | 9,000 | 120 |
+| a wheel | 9,000 | 2,200 | 500 | 28 |
 | body | 50,000 | 9,000 | 700 | 48 |
 | a thing | 12,000 | 1,200 | 190 | 12 |
-| **whole van** | 200,000 | 60,000 | 6,000 | 300 |
+| **whole van** | 200,000 | 60,000 | 12,000 (0885's table; 6,000 before 0887b) | 300 |
 
 `BUDGET` and `FAR` in `van_frame.py`. A thing in traffic should have about 60; what stands inside a closed van can be left out there.
 

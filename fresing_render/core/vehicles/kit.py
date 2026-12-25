@@ -519,13 +519,15 @@ def _normals(V, T):
     return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 
 
-def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0):
+def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
     border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved.
     ``shine`` = (normal of every point, metres): how far the normals turn away from the full shape's counts too, as that many metres a radian (quadrics of
     the attributes, after Hoppe): along a fold points go, across it they stay, and none is drawn from a fold far into the flat, which shows as a scratch. ``until`` = stop where the next
     edge would cost more: metres off, squared, over the square root of the area round it, so that a small thing and a large one lose their shape together.
-    ``turn`` = a point never goes onto one whose normal is further away than this cosine (the sheet beside its rolled edge), and one beside such a turn stays beside it."""
+    ``turn`` = a point never goes onto one whose normal is further away than this cosine (the sheet beside its rolled edge), and one beside such a turn stays beside it.
+    ``smear`` = metres: no triangle whose corner leans away from it (radians) times its size (root of its area) is more: a corner on a pressed edge would
+    draw its light far into the flat field beside it."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
     fn = _normals(V, T)
@@ -631,6 +633,12 @@ def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0):
         long = lambda F: np.stack([np.linalg.norm(V[F[:, c]] - V[F[:, c - 1]], axis=1) for c in range(3)], 1).max(1) ** 2     # noqa: E731
         thin = l1 / long(W[touched]) < np.minimum(.03, .8 * l0 / long(T[touched]))
         turned = (np.einsum("ij,ij->i", a0, a1) < .5 * l0 * l1) | thin
+        if smear and shine is not None:
+            def lean(F, a, l):
+                c = np.einsum("tkj,tj->tk", NN[F], a / np.maximum(l, 1e-15)[:, None]).min(1)
+                return np.arccos(np.clip(c, -1, 1)) * np.sqrt(l / 2)
+            new = lean(W[touched], a1, l1)
+            turned |= (new > smear) & (new > 1.02 * lean(T[touched], a0, l0))
         bad[who[T[touched[turned]]].max(1)] = True
         gone = (len(T) - want) // 2 + 1
         refused = np.concatenate([refused, code[pick[bad]]])
