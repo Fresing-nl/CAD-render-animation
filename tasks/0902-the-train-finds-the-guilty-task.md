@@ -43,12 +43,12 @@ and a wrong send-back is expensive).
    workflow "Merge train search": one job for `main`, one per rider with only that rider merged, only those tests. The task that
    fails alone goes back with the test's own first error line; the others ride again at once, together. Nobody is named on one
    failure: with the rider red, on plain main on the same machine green, with the rider red again. Red on main alone, red with
-   nobody alone, red with everybody alone, now green now red, no answer in 12 minutes: the old way.
+   nobody alone, red with everyone who answered, now green now red, no answer in 12 minutes: the old way.
 
 **Tested and measured**
 
-- **The replay (GitHub's runners, the real commits):** 23 red trains on 24 and 25 Dec; 5 had only a real-app test (old way), the other
-  18 were searched again: 96 jobs, all answered, each train's search 2 – 3 minutes (longest job 3 min 6 s).
+- **The replay (GitHub's runners, the real commits):** 24 red trains on 24 and 25 Dec; 5 had only a real-app test (old way), the other
+  19 were searched again: 96 jobs, all answered, each train's search 2 – 3 minutes (longest job 3 min 6 s).
 
   | Red trains (UTC) | Named by the search | What it would have saved |
   | --- | --- | --- |
@@ -59,8 +59,8 @@ and a wrong send-back is expensive).
   | 25 Dec 00:38 | 0859e, 0859d | 01:23, 02:29, 03:03, 03:33, 04:11, 04:48 and the stop of 04:48 – 14:38 |
   | 25 Dec 17:21 | 0859g | 17:53 |
 
-  **11 of 23 red trains saved, 5½ hours of train time, and most likely the ten hours the train stood still.** The searches of one
-  chain always named the same tasks (0859g in both, 0859d in all six it rode in, 0859e in all five).
+  **11 of 24 red trains saved, 5½ hours of train time, and most likely the ten hours the train stood still.** The searches of one
+  chain always named the same tasks (0859g in both, once its test was on main 0859d in all six it rode in, 0859e in all five).
 - **One to know:** 0852j and 0868a failed the guide-search tests alone on that evening's main and passed half an hour later, unchanged,
   when 0870c and 0859f had landed: those tests rank the whole guide, so another task's text can turn them. The search would have sent
   them back although waiting would have done too.
@@ -69,8 +69,16 @@ and a wrong send-back is expensive).
   (~20 s a job) → 9002 back with "AssertionError: assert ('7 subassemblies!' == …", 9001 and 9003 in front together.
 - **The hang:** 0884a's merge again in a shallow clone (web machine, 4 cores): before, both files still ran when stopped at 25 s; now
   0.13 s and 0.23 s, one ordinary conflict each.
-- **Tests:** `tests/test_merge_train_0902.py` (43); 18 of its 25 test functions fail or hang on the old tools (four test the new tool
-  itself, three keep what was right). @TESTER@
+- **Tests:** `tests/test_merge_train_0902.py` (44); 18 of its first 25 test functions fail or hang on the old tools (four test the new tool
+  itself, three keep what was right). 
+- **The independent tester** (a subagent that did not write the code, 21 tests in `tests/test_merge_train_breaker_0902.py`) found ten
+  faults, all fixed: a test red on main alone still sent the last halved task back (now nobody, and the second time NO NEW TRAIN);
+  the old rule sent back a task the search had just cleared; one silent job made two innocent tasks guilty; main's comparison had no
+  stamped entry; a document new on both sides lost main's text; a stopped merge left files that reached the CHANGELOG; the lock file
+  gone between look and remove; one task's slow file said of the next; `merge_lines` without a limit; the search ran without four
+  settings of the test suite. What held: 1,500 – 2,000 random merges against the old code, 289 merges stopped at random moments, 12 random
+  whole trains (no task lost or doubled, only the guilty one back). By calculation a test that fails by chance 10 – 50 % of the time
+  still names an innocent task in 0.5 – 3.6 % of its searches.
 
 **Runs:** @RUNS@
 
@@ -82,4 +90,4 @@ and a wrong send-back is expensive).
 - A web session starts with a shallow clone; `git fetch --unshallow origin` (6 s) in `tools/web_setup.sh` or before every merge of
   `main` would take the cause away. Not done here: outside this task's files.
 - Two tasks that break a test only together are still found by halving.
-- A real-app or PC-check failure is not searched (5 of the 23).
+- A real-app or PC-check failure is not searched (5 of the 24).

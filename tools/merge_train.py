@@ -193,8 +193,8 @@ def _version_hunk(o: list[str], a: list[str], b: list[str]) -> list[str] | None:
 MARK = re.compile(r"(?m)^(<{7,}|\|{7,}|={7,}|>{7,})")
 #: token pairs a hunk may ask ``difflib`` to look at (task 0902): above it, no small hunk – git's conflict stands
 PAIRS = 3_000_000
-#: … and pairs looked at in one comparison, over all its steps (about 3 s of work): above it the files are not compared
-WORK = 30_000_000
+#: … and pairs looked at in one comparison, over all its steps (about 5 s of work): above it the files are not compared
+WORK = 60_000_000
 
 
 def git_hunks(base: str, ours: str, theirs: str) -> tuple[str, int, bool]:
@@ -1392,6 +1392,8 @@ class Env:
     def start_search(self, key: str, main_sha: str, tests: list[str], riders: dict[str, str]) -> bool:
         """Task 0902: start the workflow that tries the failing tests on main and with each rider alone."""
         import train_search
+        if not all(train_search.SHA.match(x) for x in (main_sha, *riders.values())):
+            return False
         fields = [x for k, v in train_search.inputs(key, main_sha, tests, riders).items() for x in ("-f", f"inputs[{k}]={v}")]
         return self._post(f"workflows/{train_search.WORKFLOW}/dispatches", "-f", "ref=main", *fields)
 

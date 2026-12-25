@@ -67,6 +67,8 @@ class Sim(mt.Env):
     push_main_ff = lambda self, sha: (True, "")
     claim_expired = lambda self, c: ""
     worktree = lambda self: contextlib.nullcontext("/nowhere")
+    search_of = lambda self, key: None                 # task 0902: no search here, and never the real GitHub
+    start_search = lambda self, *a: False
 
     def rerun_failed(self, run):
         run["run_attempt"] += 1
