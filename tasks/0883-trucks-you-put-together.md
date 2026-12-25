@@ -202,7 +202,7 @@ A loader crane behind the cab, in the middle or at the rear, in five sizes, fold
 **Area:** `core/vehicles/paint.py`, the paint group in `blender/vehicles.py` (agree with a: after its part is pushed)
 
 Colours apart for cab, lower cab and bumper, frame, wheels, body, body's edges, tarpaulin, crane. Schemes that run on from the cab over body and trailer: plain · two-tone with a line · broad and fine stripes · swoosh and diagonal · fading · large lettering and number · old style with lines and shaded letters (type 6) · contractor · municipal orange with red-white · rescue and utility · heavy haulage · rental white · **the user's company** (brand kit, logo in several places and sizes). Metallic, matt, pearl. Reflecting contour tape by the rules, warning boards, company name and telephone number as invented text. Primer and unpainted for a new body. Each part's wear: washed, dusty, muddy from the site, salted in winter, faded and rusty for old ones.
-No real company's livery. Weights by type of use, so a street does not look like a paint box. Pictures: one truck in all schemes, twelve different trucks.
+**Vans too (0887):** the same schemes on closed vans, minibuses and van bodies, with places for lettering on doors, sides and rear. No real company's livery. Weights by type of use, so a street does not look like a paint box. Pictures: one truck in all schemes, twelve different trucks.
 
 # 0883l – The randomizer
 
@@ -212,6 +212,7 @@ No real company's livery. Weights by type of use, so a street does not look like
 Random starts from **what the truck is for**, not from single choices. A use is a row: types and ages, cab sizes, axles, bodies or trailers with their lengths, things, paint, dirt, load, lamps, how often it is seen and where.
 
 - About 25 uses: international curtain side, refrigerated, parcel, supermarket in town, furniture, container to the port, builder's merchant with crane, sand and asphalt, concrete, refuse, fuel, milk, timber, cars, machines on a low loader, wind turbine parts, heavy haulage 8×4, cable drums, road works, gritting, recovery, municipal, driving school, showman, a restored old one.
+- **Vans come later as rows of this table (0887h):** let a use name any kind, not only trucks.
 - **Places** hold uses: motorway, town, industrial estate, port, quay, building site, wind farm site, farm road. A port road gets container tractors, a site gets tippers and mixers.
 - Hold anything, let the rest fall: "only type 4", "with a crane", "our colours", "three axles or more", "length up to 9 m". **Lock** single choices and shuffle on. A seed gives the same truck again, also in a later version (tables carry a version, as 0860a's).
 - Neighbours differ: no two equal trucks within ten, but a fleet on wish ("five of ours, all different set-ups").
