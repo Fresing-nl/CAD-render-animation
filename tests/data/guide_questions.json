@@ -346,6 +346,7 @@
 ["pick another look under water", ["under-water"]],
 ["make the water bluer", ["under-water-sliders"]],
 ["stronger sunbeams under water", ["under-water-sliders"]],
+ ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
  ["make a trencher chain with teeth", ["make-digging-chain"]]
