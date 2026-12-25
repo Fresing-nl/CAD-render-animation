@@ -133,7 +133,7 @@ REAL = (("Volvo 13 l engine (PDF with photo)", "https://stpi.it.volvo.com/STPIFi
         ("Volvo's automatic gearbox (PDF with photo)", "https://stpi.it.volvo.com/STPIFiles/Volvo/FactSheet/AL306_Eng_08_306012346.pdf"), ("Scania's electric motors with gearbox (PDF with photos)", "https://www.scania.com/content/dam/www/market/no/scania-winter/scania-winter-2025/EV%20transmissions%202025-01-16_Ove.pdf"))
 
 
-CLOSER = ("box_", "on_", "motor", "axle_motors", "grey_box", "state_box", "treatment", "six_", "v8_", "four_", "gas_", "old_", "colour_", "state_clean", "state_used", "state_oily", "power", "fuel_cell", "grey_six", "grey_v8", "grey_power")
+CLOSER = ("with_", "electric_all", "box_", "on_", "motor", "axle_motors", "grey_box", "state_box", "treatment", "six_", "v8_", "four_", "gas_", "old_", "colour_", "state_clean", "state_used", "state_oily", "power", "fuel_cell", "grey_six", "grey_v8", "grey_power")
 
 
 def draw(names, fast=False):
