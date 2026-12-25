@@ -17,10 +17,11 @@ BOTH = (1, -1)
 MID = .21                               # the middle between the two pins, metres at scale 1: what it turns about
 LUG, WING, AHEAD = .13, .45, .10         # where the tilt cylinders are pinned: behind the tilt axis; out on the turning gear's housing, and that far ahead of the axis
 HOSES = (.13, .33)                      # where the hoses from the stick end: along the stick and sideways
-LOW = .22                               # how far the low coupler brings the tool out
+LOW = .17                               # how far the low coupler brings the tool out
 
-# (id, from t, to t, its weight in t, its own scale, seconds for one turn): start values, tasks/0908/REF-excavators.md part 4 checks them
-SIZES = (("4", 1.5, 4.5, .13, .42, 6.0), ("9", 4.0, 9.5, .28, .64, 6.5), ("14", 9.0, 15.0, .48, .80, 7.0), ("21", 14.0, 21.5, .66, .93, 7.0), ("27", 19.0, 28.0, .90, 1.02, 7.5), ("34", 27.0, 35.0, 1.15, 1.13, 8.0))
+# (id, from t, to t, its weight in t, its own scale, seconds for one turn): real ones, tasks/0908/REF-excavators.md part 4; the scale makes them as high
+SIZES = (("2", 1.0, 2.5, .09, .33, 6.0), ("4", 2.0, 4.0, .13, .42, 6.0), ("6", 4.0, 6.0, .20, .48, 6.5), ("9", 6.0, 9.0, .33, .57, 7.0), ("14", 9.0, 14.0, .44, .62, 7.0), ("19", 14.0, 19.0, .54, .68, 7.5),
+         ("26", 19.0, 26.0, .79, .75, 8.0), ("33", 24.0, 33.0, 1.00, .85, 8.0))
 MADE_FOR = Field("size", "Made for machines", (Option("fit", "Of this size", 8), *(Option(i, f"{a:g} to {b:g} t", 0) for i, a, b, *_r in SIZES)))
 
 
@@ -67,7 +68,7 @@ def rig(kind: str, turns: bool = True):
         for k, side in enumerate({"two": BOTH, "one": (1,)}.get(kind, ())):
             z = side * .13 * c
             rams.append(Ram(f"tilt_{k + 1}", "Tilt cylinder" + (", left" if side > 0 else ", right") * (kind == "two"), (base, T.plus(C, -LUG * c, 0, z)), ("tilt_head", T.plus(C, AHEAD * c, side * WING * c, z)), round(r, 4), (0.0, 0.0, 1.0)))
-        node, moves, group = "tilt_head", [TILTS[kind]], ["tilt_head"]
+        node, moves, group = "tilt_head", [TILTS[kind] if turns else TILT_ONLY], ["tilt_head"]
         if turns:
             node = "rotor"
             N.append(Node("rotor", "Tool, turning", "tilt_head", T.plus(at, q["ring"], 0, q["mid"]), "x", lambda p, _a: p["rotor"]))
@@ -85,6 +86,7 @@ def rig(kind: str, turns: bool = True):
 
 
 TILTS = {"two": Move("tilt_head", "Tool tilted", -45.0, 45.0), "one": Move("tilt_head", "Tool tilted", -40.0, 40.0), "none": Move("tilt_head", "Tool tilted", -50.0, 50.0)}
+TILT_ONLY = Move("tilt_head", "Tool tilted", -60.0, 60.0)
 ROTOR = Move("rotor", "Tool turned round", -180.0, 180.0)
 GRIP = Move("grip", "Gripper opened", 0.0, 40.0, "°", 1.0, 0.0)
 THUMB = Move("thumb", "Thumb out", 0.0, 110.0, "°", 1.0, 0.0)
@@ -179,7 +181,7 @@ def d_tongue(v):
     b, (s, c, kind) = Bench(v), v.sizes
     q = places(s, c)
     x, z = q["plate"] - q["tilt"], q["mid"]
-    b.add(rbox("TILT BODY", "castiron", (x - .058 * c, .34 * c, .46 * c), ((x + .058 * c) / 2, 0, 0), .02 * c, 2))
+    b.add(plate("TILT BODY", "castiron", rounded([(.066 * c, -.12 * c), (.13 * c, -.17 * c), (x, -.17 * c), (x, .17 * c), (.13 * c, .17 * c), (.066 * c, .12 * c)], .015 * c, v.pick(4, 2, 1)), TOP, -.23 * c, .23 * c, .004 if v.near else 0))
     for e in BOTH:
         z0 = e * .205 * c
         b.add(plate("TILT EAR", "castiron", rounded([(-.05 * c, -.05 * c), (.02 * c, -.07 * c), (.10 * c, -.12 * c), (.10 * c, .12 * c), (.02 * c, .07 * c), (-.05 * c, .05 * c)], .035 * c, v.pick(5, 3, 1)), TOP, z0 - .020 * c, z0 + .020 * c, 0))
@@ -288,7 +290,7 @@ def head(i: str, label: str, kind: str, name: str, turns: bool = True, often: fl
 WHY = "A thumb closes against a bucket on the stick itself: it does not go with a tool that tilts or turns there"
 MODULES = (
     head("rotor_two", "Tiltrotator, two cylinders", "two", "A tiltrotator", often=4), head("rotor_one", "Tiltrotator, one cylinder", "one", "A tiltrotator"), head("rotor_none", "Tiltrotator without cylinders", "none", "A tiltrotator"),
-    head("tilt_only", "Tilting coupler", "two", "A tilting coupler", False, 1),
+    head("tilt_only", "Tilting coupler", "none", "A tilting coupler", False, 1, moves=(TILT_ONLY,)),
     Under("low", "Quick coupler", low_hitch, 3, asks=("n", "lifts"), ahead=low_ahead, heads=("pins",), needs=(("tilts", "The low coupler goes under something that tilts or turns: this machine has a quick coupler of its own"),), mass=lambda v: .009 * v.lifts),
     Under("gripper", "Quick coupler with a gripper", None, 2, asks=("n", "lifts"), rig=r_gripper, moves=(GRIP,), heads=("pins",), needs=(("tilts", "The gripper sits under something that tilts or turns: choose a tiltrotator too"),), mass=lambda v: .017 * v.lifts),
     Thumb("thumb", "Thumb", None, asks=("n", "lifts"), rig=r_thumb, moves=(THUMB,), needs=(("-tilts", WHY),), mass=lambda v: .010 * v.lifts),

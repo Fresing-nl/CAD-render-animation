@@ -20,6 +20,7 @@ from .modular import Clash, Piece, Posed, first, small, strange, values
 from .spec import Size, entry
 
 LOAD = .50                              # metres from the forks' heel to the middle of the load (VDI 2198)
+HANGS = 45.0                            # degrees a boom may be turned about its length with something that hangs from it
 SPARE = .02                             # metres that stay free under a door
 FRONT = (*F.CHAIN, "tool", "thumb")      # what hangs on the arm's head
 LOOSE = ("things", "doors", "stand")     # choices that change no cylinder's or hose's length
@@ -253,7 +254,11 @@ class Layout:
             if tool is None:
                 pass
             elif tool.rig is not None:
-                rig = rig.add(tool.rig(self.v("tool"), node, at))
+                part = tool.rig(self.v("tool"), node, at)
+                if self.rolls(rig) and part.nodes.get("tool_hang") is not None and part.nodes["tool_hang"].how == "y":      # held on its side: it needs a cross to hang by
+                    from .machine_tools._kit import plumb
+                    part = Rig(part.moves, [x for q in part.nodes.values() for x in (plumb(q.id, q.name, q.on, q.at) if q.id == "tool_hang" else [q])], part.puts, part.rams, part.lines, part.head, part.marks, part.feels, part.groups)
+                rig = rig.add(part)
             else:
                 rig.puts.append(Put("tool/" + tool.id, self.small or f, node, at, "tool"))
         legs = self.has.get("legs")
@@ -488,6 +493,10 @@ class Layout:
             self.pose["float"] = round(min(q.hi, max(q.lo, z)), 3)
             self.auto["to_float"] = self.pose["float"]
 
+    @staticmethod
+    def rolls(rig) -> bool:
+        return any(q.id == "roll" for q in rig.moves)
+
     def corners(self) -> np.ndarray:
         """The tool's box now: its eight corners in the world."""
         tool = self.has.get("tool")
@@ -515,6 +524,8 @@ class Layout:
             low = min(self.state.at(n, a)[2] for n, a in [*self.rig.marks, *([self.rig.head] if self.rig.head else [])])
             if low < -.03:
                 self.clash(f"The end of the {small(self.has['arm'].label)} would be {m2(-low)} in the ground", *moves, "stand")
+        if abs(self.pose.get("roll", 0.0)) > HANGS + 1e-6 and "tool_hang" in self.rig.nodes:
+            self.clash(f"{tool.label}: with the boom turned {abs(self.pose['roll']):.0f}° about its length it would lie against it; it hangs free up to {HANGS:.0f}°", "to_roll", "tool")
         if not len(C):
             return
         if not tool.digs and C[:, 2].min() < -.03:

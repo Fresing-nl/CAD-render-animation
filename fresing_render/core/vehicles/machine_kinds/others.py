@@ -19,14 +19,15 @@ def digger(g) -> Plan:
     ring = (-wb / 2, 0.0, g.floor)
     k = g.boom / 5.7
     floor = g.floor + .12
-    hw = .44 * k * (1 if g.arm == "digger" else 1.4)
+    hw = .44 * k * (1 if g.arm.startswith("digger") else 1.4)
     room = (min(1.75, 1.45 * max(k, .85)), min(1.0, W * .48 - .20 * hw))
     seat = (ring[0] + .50 * k + .32, W * .48 - room[1] / 2)
     deck = g.floor + .55 + .55 * k
     mounts = {"back": Mount((g.rear - .002, 0.0, g.floor + .5 * (deck - g.floor)), (-1, 0, 0), W * .22), "hood": Mount((g.rear + 1.0 * k, 0.0, deck - .004), (0, 0, 1), W * .28)}
     xh = min(seat[0] - room[0] / 2 - .06, ring[0] + .16 * k - .78 * hw)
     x0 = g.rear + .9
-    return Plan(g.rear, r, r * .9, floor, deck, seat, room, (ring[0] + .16 * k, seat[1] - room[1] / 2 - 1.14 * hw - .02, g.pin), hw, 0.0, ring=ring, mounts=mounts, flap=(x0, max(xh - .05, x0 + .3), W * .48, floor + .10, deck - .06), exhaust=(g.rear + 1.0 * k, -.30 * W, deck),
+    foot = ring[0] + .16 * k if g.arm != "digger_swing" else seat[0] + room[0] / 2 - .62 * hw - .30      # one that swings stands before the machine
+    return Plan(g.rear, r, r * .9, floor, deck, seat, room, (foot, seat[1] - room[1] / 2 - 1.14 * hw - .02, g.pin), hw, 0.0, ring=ring, mounts=mounts, flap=(x0, max(xh - .05, x0 + .3), W * .48, floor + .10, deck - .06), exhaust=(g.rear + 1.0 * k, -.30 * W, deck),
                 solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (g.rear, seat[0] + room[0] / 2, W / 2, g.floor, deck, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, W / 2, floor, g.top, True)))
 
 
@@ -69,7 +70,7 @@ def scissor(g) -> Plan:
 
 MODULES = (
     Machine("digger", "Digger on tracks", None, kind=("digger", "Digger"), sizes=DIGGERS, plan=digger, gives=("turns",), steers=("skid",),
-            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("tracks",), "place": ("cabin", "canopy"), "arm": ("digger",), "coupler": ("", "hitch"), "tilt": ("", "rotor_two", "rotor_one", "rotor_none", "tilt_only"), "under": ("", "low", "gripper"), "thumb": ("", "thumb"), "tool": ("digging", "ditch", "sorting", "hammer", "auger", "compactor", "shears", "magnet", "grab_sort", "grab_timber", "grab_clam", "grab_peel", "")},
+            has={"body": ("house",), "weight": ("block",), "drive": ("diesel", "electric"), "run": ("tracks",), "place": ("cabin", "canopy"), "arm": ("digger", "digger_swing", "digger_three", "digger_long", "digger_high", "digger_slide", "digger_tele", "digger_shovel"), "coupler": ("", "hitch"), "tilt": ("", "rotor_two", "rotor_one", "rotor_none", "tilt_only"), "under": ("", "low", "gripper"), "thumb": ("", "thumb"), "tool": ("digging", "ditch", "sorting", "hammer", "auger", "compactor", "shears", "magnet", "grab_sort", "grab_timber", "grab_clam", "grab_peel", "")},
             usual={"size": "22", "things": ("work_front", "mirror_l")}, colour="RAL 1003", about="Digs with a bucket on a boom and a stick; everything above the tracks turns.", starts={"digger_22t": ("Digger, 22 t", {})}),
     Machine("rope_crawler", "Crawler with a boom on ropes", None, kind=("rope_crawler", "Crawler with a boom on ropes"), sizes=(Klass("50", "50 t", 50.0, {**d(4.40, 3.35, 3.40, -5.35, .56, .70, 18.0, 1.40, 2.05), "k": 1.0}),), plan=lambda g: digger(_like(g)), gives=("turns",), steers=("skid",),
             has={"body": ("house",), "weight": ("block",), "drive": ("diesel",), "run": ("tracks",), "place": ("cabin",), "arm": ("lattice",)}, usual={"things": ("work_front",)}, colour="RAL 1007", about="A boom of lattice on ropes, for a grab or a hook.",

@@ -272,7 +272,8 @@ FACTS = {
     # shapes: what ``Put.v`` may say
     "long": "a shape's length", "high": "its height", "wide": "its width", "thick": "its wall", "r": "its radius", "bore": "a tube's inner radius", "foot": "a cylinder's barrel: it has the lower eye",
     "eye": "a rod's eye", "points": "a hose's or chain's way", "part": "which of several", "drop": "how far it reaches down", "bend": "how far it is bent", "count": "how many", "steered": "is the axle steered",
-    "driven": "is it driven", "track": "metres between the middle and the wheel", "side": "1 left, -1 right", "sizes": "more numbers, in the order the shape says"}
+    "driven": "is it driven", "track": "metres between the middle and the wheel", "side": "1 left, -1 right", "sizes": "more numbers, in the order the shape says",
+    "fork": "how wide the fork at its end is", "scale": "1 = drawn for a 22 t digger", "back": "how far along something sits", "up": "how far above", "ahead": "how far before", "lever": "the length of an arm on it"}
 
 SHELF = Shelf(("machine_parts", "machine_tools", "machine_kinds"), FACTS)
 module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
