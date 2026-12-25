@@ -404,7 +404,7 @@ class Records:
         diff = bytearray((len(self.meta["keys"]) + 7) // 8)
         for i, (k, v) in enumerate(zip(self.meta["keys"], self.meta["vals"])):
             if not (k[0] in "WPE" and k[1] in same) and now.value(tuple(k)) != v or \
-                    other and k[0] == "P" and f"{k[1]}:{k[2].lstrip('=')}" in other:
+                    other and k[0] in "PE" and f"{k[1]}:{k[2].lstrip('=')}" in other:
                 diff[i >> 3] |= 1 << (i & 7)
         return int.from_bytes(diff, "little")
 
@@ -471,7 +471,7 @@ def make_records(units: dict, state: pick.State, meta: dict, start=None, n: int 
                 b[i >> 3] |= 1 << (i & 7)
             bits[(u, lv)] = int.from_bytes(b, "little")
     used = {k[1] for k in table if k[0] in "WPE"}
-    names = {f"{k[1]}:{k[2].lstrip('=')}" for k in table if k[0] == "P"}
+    names = {f"{k[1]}:{k[2].lstrip('=')}" for k in table if k[0] in "PE"}
     meta = {**meta, "data": {k: v for k, v in (meta.get("data") or {}).items() if k in names}}
     meta = {"v": VERSION, "py": sys.version.split()[0], **meta, "keys": table, "vals": [state.value(k) for k in table],
             "files": {f: c[:12] for f, c in state.files.items() if f in used}, "blind": blind,
@@ -563,6 +563,7 @@ def start_check(root: str = ROOT) -> tuple[list[str], list[str], dict]:
     """Does the app still start? Always runs: every module loads, every name a function uses exists in its file, the
     extension switches on and off. -> (what is wrong, the functions Blender calls, in its order, what
     the app's modules hold once it is on: {"file:NAME": hash})."""
+    root = os.path.abspath(root)
     code = "import sys; sys.path[:0] = [sys.argv[1], sys.argv[2]]; import test_reach_start as s; s.main(sys.argv[2])"
 
     def once(seed):

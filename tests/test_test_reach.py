@@ -220,6 +220,16 @@ def test_a_table_another_file_changes_counts(app):
     assert not d["T:tests/test_volume.py"]["own"] and d["T:tests/test_files.py"]["own"]
 
 
+def test_the_load_check_sees_the_real_app():
+    """What it compares is really there: the app's tables, its lists of functions, what it puts into Blender's menus."""
+    pytest.importorskip("bpy")
+    bad, handlers, data = tr.start_check(ROOT + os.sep)
+    assert not bad and len(handlers) > 100 and len(data) > 5000
+    for k in ("core/units.py:KINDS", "blender/maker_workshop.py:AFTER", "blender/ops_import.py:menu_import"):
+        assert "fresing_render/" + k in data, k
+    assert not set(data) & start.LEFT_OUT
+
+
 def test_values_as_text_hold_no_address_and_no_folder():
     class Thing:
         __module__ = "fresing_render.x"
