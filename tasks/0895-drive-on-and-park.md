@@ -92,7 +92,7 @@ The normal test run looks at 120 small yards (about 1 min on one core); `FRESING
 
 # 0895c – Car parks, garages, slots on the user's own model
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note · **Area:** new `core/car_parks.py`, `blender/maker_car_park.py`, a row in the outdoor pieces of 0860g, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec), waits for the train · **Area:** new `core/car_parks.py`, `blender/maker_car_park.py`, a row in the outdoor pieces of 0860g, tour, PC check, guide
 
 1. **Car park:** outline drawn or by size · bays at 90°, 60°, 45°, along a kerb; for cars, vans, trucks, buses, wheelchairs, charging · lanes one or two ways, islands with trees, lamps, barriers, marks and arrows. Real bay sizes from the Dutch and German rules, links.
 2. **Multi-storey:** two to six floors, ramps straight or round, columns between the bays, height bar, lamps.
@@ -100,6 +100,32 @@ The normal test run looks at 120 small yards (about 1 min on one core); `FRESING
 4. Every bay is a slot of a, so b fills it, by itself or one by one; standing cars at random from 0883l's and 0836e3's rows, near ones detailed, far ones simple.
 
 **Pictures for his OK:** a yard with trucks, a car park half full, a multi-storey from inside.
+
+## Report 0895c
+
+**Chat / date:** Claude Code on the web, 25 Dec 2026 · Opus · Medium
+
+**What there is now** – Fresing > Surroundings maker…, Outdoor, new step **9 Car parks** (also without a terrain):
+- **Add car park ▾** Car park, Lorry yard, Multi-storey; **Draw…** an outline; size, place, turn, bays 90° / 60° / 45° / along, for cars, vans, lorries, buses, Filled 0 – 100 %, Shuffle; with More wheelchair and charging bays, trees, lamps, barriers, arrows, asphalt or concrete, Move the way in. Square bays have lanes both ways, slanted ones one way.
+- **Multi-storey:** 2 – 6 floors, 1 – 4 lanes side by side, straight or round ramps, columns, height bar 2.1 m, lamps that give light.
+- **Slots here…:** click a flat surface of the model, then where one comes in. Bays go round what stands there, ride along with the part, and lie on the new part after a model update (part gone: they stay, and it is said).
+- Every bay is a slot of 0895a: `maker_car_park.site(scene, id)`; hand-over note `tasks/0895/CARPARK-API.md`.
+
+**Pictures for your OK:** `tasks/0895/c_car_park.jpg` (half full), `c_lorries.jpg`, `c_multi_storey.jpg` (inside).
+
+**Tested:** 75 checks without Blender (bays on nothing else, the planner drives cars into far bays, up straight and round ramps to the roof, a lorry into its bay; 40 random outlines give a car park or a sentence), 10 in Blender (moved machine, model update, save and reopen, terrain given back), 13 in the real app (`tools/ui_test_maker_car_park.py`) with clicks and Ctrl+Z / redo; tour set "car_parks", PC check `scene.car_parks`.
+**Measured** (4-core web machine, no graphics card): the example (deck, 77-bay car park, 215-bay multi-storey) made in 5.4 s, most of it the first time the tree shapes are grown; one alone 1.1 – 1.2 s without that.
+
+**To know – not as the brief says, or open:**
+1. **The vehicles are simple stand-ins of no make.** 0883l's and 0836e3's designs are not on `main`. They plug in at two named places (hand-over note). Near ones have ~1,500 faces, far ones ~500.
+2. **The bay sizes were read only in a search engine's summaries;** the pages did not open from the test machine. Links and what is not certain are at the top of `core/car_parks.py`. CROW's tables and NEN 2443 are not free and were not read. No rule was found for van, lorry and bus bays: those sizes are the app's own choice. The guide says it is for a picture, not a design.
+3. **Slots here… takes the flat piece of one part.** A deck of several plates is several surfaces. Bays are not hidden together with their part.
+4. Vehicles and trees do not go along to the web 3D page (Export says so); the ground, lines and building do.
+5. **Changed in 0895a's `core/park_plan.py`:** leaving the painted lanes over open ground costs more. Before, far bays of a large car park were refused or reached across islands. 0895a's own tests pass.
+6. 0895b takes over the driving: `take(scene, id, [bays])` keeps bays free for driven vehicles.
+
+**Runs:** two full runs. The first (51853012162) was red on two mistakes of mine – the tour title longer than 32 letters, the guide text in a file of its own under a level-4 heading –, and one Windows piece hung in GitHub's own fetch. The second (51859147649) is green: 182 jobs, 19.4 min.
+**Model and effort:** right for this task. No subagent; the independent check is the second AI's after the merge.
 
 # 0895d – Ships: car carrier and ferry
 
