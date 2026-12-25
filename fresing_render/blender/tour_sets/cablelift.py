@@ -7,7 +7,7 @@ check's motion.cable_lift)."""
 from __future__ import annotations
 
 from ...core import places
-from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
+from ..tour import ALL, Build, MOTION, _camera, _check, _shot, _update, stop, tour_set
 
 
 @tour_set("cablelift", "Cables lifted over a machine", "test_ground_cables.step", added="next", order=269)
@@ -48,4 +48,4 @@ stop("cable_lift", MOTION, "cablelift", "A crane lifts three cables over",
      "over the farthest quadrant; then the second and the third. A cable that lies stays. After the last one the machine drives off under "
      "them and they go down its guide. In 6 Animation the step 'Lift 3 cables over' has the list, the heights and the times.",
      where=places.where("FRESING_PT_animation"), animation="Three cables over the machine", play=True, since="next",
-     check=_check_cable_lift, auto="clip", order=678)
+     check=_check_cable_lift, auto="clip", models=ALL, order=678)

@@ -114,7 +114,7 @@ def test_screen_is_kind_17_at_the_end_and_the_old_numbers_stay():
     now = {k: n for k, _l, _d, _i, n in props.BLOCK_KINDS}
     assert {k: now[k] for k in frozen} == frozen
     assert now["SCREEN"] == 17 and now["DRIVE"] == 18            # (task 0846c)
-    assert max(now.values()) == 19 == now["CAMERA_MOVE"]           # (task 0854b)
+    assert max(now.values()) == 21 == now["CABLE_LIFT"] and now["CAMERA_MOVE"] == 19           # (tasks 0854b, 0870d; 20 is kept free)
     items = props.FRAnimBlock.bl_rna.properties["scr_do"].enum_items
     assert [(e.identifier, e.value) for e in items] == [("PLAY", 0), ("PAUSE", 1), ("GO_ON", 2), ("PICTURE", 3),
                                                        ("STANDBY", 4), ("OFF", 5)]

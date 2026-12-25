@@ -8734,7 +8734,7 @@
    }
   },
   "cablelift": {
-   "fp": "81fd0e7bee572651",
+   "fp": "64fe9e093e020b3c",
    "added": "next",
    "changed": "",
    "models": [
@@ -8745,7 +8745,7 @@
    ],
    "stops": {
     "cable_lift": {
-     "fp": "6c7f476baf8e99bc",
+     "fp": "045caff8ac579dce",
      "since": "next",
      "changed": ""
     }
