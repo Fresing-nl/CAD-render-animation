@@ -9,12 +9,7 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0866d · claude/sweet-hamilton-u4z2e6 · e85f5efd15a047ab357e08d1c800c5a7dcd750f2 · run 51692437802 · queued 25 Dec 01:56
-task 0861b · claude/peaceful-ptolemy-3kq2eg · d47747b74553fcb462fc1f5393ba82d7f173a3b4 · run 51695208980 · queued 25 Dec 02:05
-task 0840c · claude/beautiful-ramanujan-ypzk3m · 676c2b1c28b8d4a7a2541167579c5e5fb0dfad6c · run 51698318727 · queued 25 Dec 02:22
-task 0847g · claude/zen-maxwell-q59zfg · 9e8e803e1bcbaa4e5370df2278e5bf66685ea58a · run 51699233925 · queued 25 Dec 02:26
 task 0870b · claude/relaxed-planck-5qsglf · 6d6c73dad0cbea6c6b6de9390dbee9c91517081d · run 51700392550 · queued 25 Dec 02:40
-task 0852n · claude/epic-feynman-b3s55x · ecf4881d2451e7e3663be465068645a8d3af08f3 · run 51697075173 · queued 25 Dec 02:41
 task 0807e · claude/optimistic-pasteur-sgz4aj · d908afb7df75ef471a49c5fa8c9dadc3035e3467 · run 51706945390 · queued 25 Dec 03:21
 task 0877b · claude/compassionate-ride-oj6fu0 · 0f0fcbd9c90d0c640b6f056a6b5732c07d0ff623 · run 51715746033 · no version · queued 25 Dec 04:57
 task 0881a · claude/dreamy-heisenberg-op5nez · 5e17c13506a77f1248a9794bee29daea80ad9f4f · run 51764166716 · queued 25 Dec 11:02
@@ -34,11 +29,18 @@ task 0856e · claude/gracious-cerf-kczixn · 3bf598418ed1af6b14431843315b75192ed
 task 0856g · claude/zealous-archimedes-jpfliz · 33efa90baccf672c39068dda46cd0af08aeeec47 · run 51826572565 · queued 25 Dec 19:32
 task 0902 · claude/amazing-franklin-s3dnbz · d34db16ce1c379645d8aee65b78ca0cd616d23e4 · run 51832406615 · no version · queued 25 Dec 20:31
 task 0898a · claude/awesome-carson-k4htxs · fcd2bba4654a92006a294d64b904a004ba3cb477 · run 51837340262 · no version · queued 25 Dec 21:05
+task 0895a · claude/friendly-turing-btk9kg · cfd55b7368f800dc5fad0b7777240e2a9153c005 · run 51841386764 · no version · queued 25 Dec 21:36
+
+## On the train
+
+train 0.2.676 · train/0.2.676 · 85fbbebbc80a75e8967b7ce49821d8b2ac78fdf8 · tasks 0866d, 0861b, 0840c, 0852n · started 25 Dec 21:19
+task 0866d · claude/sweet-hamilton-u4z2e6 · e85f5efd15a047ab357e08d1c800c5a7dcd750f2 · run 51692437802 · queued 25 Dec 01:56
+task 0861b · claude/peaceful-ptolemy-3kq2eg · d47747b74553fcb462fc1f5393ba82d7f173a3b4 · run 51695208980 · queued 25 Dec 02:05
+task 0840c · claude/beautiful-ramanujan-ypzk3m · 676c2b1c28b8d4a7a2541167579c5e5fb0dfad6c · run 51698318727 · queued 25 Dec 02:22
+task 0852n · claude/epic-feynman-b3s55x · ecf4881d2451e7e3663be465068645a8d3af08f3 · run 51697075173 · queued 25 Dec 02:41
 
 ## Left the train
 
-- 24 Dec 22:11 train 0.2.667 landed on main: tasks 0819, 0879a, 0846d, 0866b (b6cc8f1)
-- 24 Dec 22:50 train 0.2.668 landed on main: tasks 0875a, 0876b, 0866f, 0854d, 0866e, 0834e (b873316)
 - 24 Dec 23:33 train 0.2.669 (tasks 0859b, 0876a, 0859e, 0859d, 0852g, 0866c) red in run 51673971643 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
 - 25 Dec 00:11 train 0.2.669 (tasks 0859b, 0876a, 0859e) red in run 51679854910 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
 - 25 Dec 00:44 train 0.2.669 landed on main: tasks 0859b (23f6d03)
@@ -67,3 +69,5 @@ task 0898a · claude/awesome-carson-k4htxs · fcd2bba4654a92006a294d64b904a004ba
 - 25 Dec 20:42 task 0846e sent back: a conflict with main in tests/test_workspaces_independent.py – merge main into your branch, push, queue again
 - 25 Dec 20:42 task 0847b sent back: a conflict with main in fresing_render/core/drive_car.py, tools/guide_screens.py – merge main into your branch, push, queue again
 - 25 Dec 21:14 train 0.2.675 landed on main: tasks 0868b, 0858g, 0835f (d19b68c)
+- 25 Dec 21:19 task 0847g sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
+- 25 Dec 21:19 task 0870b waits for the next train: a conflict with task(s) 0866d, 0861b, 0840c in tests/data/compat/fields.json, which are not on main yet
