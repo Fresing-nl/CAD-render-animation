@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 FORMAT = 1
-GROUPS = {"van": "Vans", "truck": "Trucks", "trailer": "Trailers", "car": "Cars", "machine": "Machines on wheels"}
+GROUPS = {"van": "Vans", "truck": "Trucks", "bus": "Buses", "trailer": "Trailers", "car": "Cars", "machine": "Machines on wheels"}
 STATES = ("AUTO", "OFF", "PARKED", "DRIVING", "BRAKING", "TURN_LEFT", "TURN_RIGHT", "HAZARD", "WORKING", "REVERSING")
 
 # Directive 96/53/EC, Annex I (weights and sizes in the EU), read on 23 Dec 2026 in the version of 31 Dec 2020:

@@ -158,6 +158,9 @@ class Piece:
     node: str = "body"
     kind: str = ""
     mirrored: bool = False              # a shape of its own for the other side: it has an indicator, left and right differ in more than place
+    tag: str = ""                       # added to the names of what moves in it: the same door shape twice on one bus is "leaf_a_1" and "leaf_a_2"
+    hinge: Optional[kit.Door] = None    # ``node`` is a body of its own that turns about this (the rear half of a bus that bends)
+    on: str = ""                        # what ``node`` goes along with (a wheel of that half)
 
     @property
     def key(self) -> str:
@@ -178,7 +181,7 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
         m = p.module.make(p.v.at(level, split))
         most = budget[p.kind][LEVELS.index(level)]
         m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
-    return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body")) if p.mirrored else m
+    return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body", tag="", hinge=None)) if p.mirrored else m
 
 
 def swapped(name: str) -> str:
@@ -188,6 +191,12 @@ def swapped(name: str) -> str:
 def on(p: Piece, a, move=True) -> tuple:
     """A point (or a direction) of the module on the vehicle."""
     return tuple(float(c) * s + (t if move else 0.0) for c, s, t in zip(a, (*p.turn, 1), p.at))
+
+
+def hung(p: Piece, d: kit.Door, there=()) -> kit.Door:
+    """A hinge of the module on the vehicle: on the other side it opens the other way."""
+    far = tuple(c * s for c, s in zip(d.far, (*p.turn, 1))) if d.how == "slide" else d.far * p.turn[0] * p.turn[1] if d.how == "z" else d.far * p.turn[0] if d.how == "y" else d.far * p.turn[1] if d.how == "x" else d.far
+    return replace(d, pivot=on(p, d.pivot), far=far, on=d.on + p.tag if d.on in there else d.on or ("" if p.node == "body" else p.node))
 
 
 def placed_lamps(lamps, p: Piece) -> list:
@@ -205,14 +214,16 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
     out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
     for q in m.parts:
-        r = q.moved(R, t, node=p.node if q.node == "body" else q.node)
+        r = q.moved(R, t, node=p.node if q.node == "body" else q.node + p.tag)
         if flip and r.lamp:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
     out.boxes = [(size, on(p, a)) for size, a in m.boxes]
-    out.doors = {k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
+    out.doors = {k + p.tag: hung(p, d, m.doors) for k, d in m.doors.items()}
+    if p.hinge is not None:
+        out.doors[p.node] = p.hinge
     out.steer = (on(p, m.steer[0]), on(p, m.steer[1], False)) if m.steer else ()
     return out
 
