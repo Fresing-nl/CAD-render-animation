@@ -1,6 +1,6 @@
 # 0911 – Study: the app's assets, motions, maps and buildings in a game engine (findings only)
 
-**Started by:** owner, 26 Dec 2026 · **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start
+**Started by:** owner, 26 Dec 2026 · **Who:** worker · **Model:** Opus · effort Medium · **Status:** running
 **Area:** `tasks/0911-*.md`, `tasks/0911/` on `main` (`[skip ci]`); prototype on its own branch, never merged
 **Builds on, does not repeat:** 0679 (glTF + "machine file" for joints and functions, `tasks/0679/FORMAT-NOTES.md`) · 0793 (Godot 4.8 runs on the web machine; its kit for the owner's PC waits for his run) · 0680 (real time, controls)
 
