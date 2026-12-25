@@ -44,7 +44,7 @@ task 0856e · claude/gracious-cerf-kczixn · 3bf598418ed1af6b14431843315b75192ed
 
 ## On the train
 
-train 0.2.673 · train/0.2.673 · d898d862fc3b851b64417e02d09d3be862d4c3ff · tasks 0639c, 0859c, 0859g · started 25 Dec 19:00
+train 0.2.673 · train/0.2.673 · d898d862fc3b851b64417e02d09d3be862d4c3ff · tasks 0639c, 0859c, 0859g · started 25 Dec 19:00 · re-runs 1
 task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
 task 0859c · claude/wonderful-goldberg-30fi66 · 632ecb0e4f3931658cd032e2c77dfbce3300dd4b · run 51684268545 · no version · queued 25 Dec 00:07
 task 0859g · claude/keen-lovelace-h6t945 · a8fb6111e656c8207e01f947c928de347bc9a35b · run 51681557266 · no version · queued 25 Dec 00:14
