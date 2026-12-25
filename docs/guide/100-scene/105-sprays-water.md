@@ -1,5 +1,5 @@
 <a id="sprays-water"></a>
-### Sprays water
+#### Sprays water
 
 <img class="panel" src="img/panel_5_sprays_water.png" alt="Sprays water">
 
