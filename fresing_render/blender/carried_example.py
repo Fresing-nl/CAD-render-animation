@@ -22,7 +22,7 @@ WHEELS = ("WHEEL RL", "WHEEL RR", "WHEEL FL", "WHEEL FR")
 # (joint, seconds from, seconds long, to in degrees – m for the dumper)
 FILM = (("Boom", 0.0, 1.1, 16.0), ("Arm", 0.0, 1.1, -55.0), ("Bucket", 0.0, 1.1, -35.0),
         ("Boom", 1.1, 0.6, 28.0), ("Arm", 1.7, 2.2, 5.0), ("Bucket", 1.7, 2.2, 40.0), ("Boom", 1.7, 2.2, 22.0),
-        ("Bucket", 3.9, 0.7, 88.0), ("Boom", 3.9, 1.3, -18.0), ("Slew", 4.7, 1.6, 90.0),
+        ("Bucket", 3.9, 0.7, 88.0), ("Boom", 3.9, 1.5, -32.0), ("Arm", 4.4, 1.2, -20.0), ("Slew", 4.8, 1.6, 90.0),
         ("Bucket", 6.4, 1.2, -25.0), ("Slew", 8.2, 1.4, 20.0),
         ("Dumper", 8.4, 3.2, WAY), ("Tip", 12.0, 2.6, TIPS), ("Tailgate", 11.9, 0.9, -55.0))
 
@@ -82,7 +82,7 @@ def add_parts(scene, ground: bool = True) -> list:
     from . import soil
     from ..core import carried_marks as CM
     named(scene, "CHUTE")[CM.MARK] = chute_mark()
-    out = [O.add(scene, named(scene, "BED"), kind="WET_SAND", full=25.0, gate=named(scene, "TAILGATE")).uid,
+    out = [O.add(scene, named(scene, "BED"), kind="WET_SAND", full=25.0).uid,
            O.add(scene, named(scene, "DRUM"), kind="CONCRETE", full=48.0).uid,
            O.add(scene, named(scene, "CHUTE"), kind="CONCRETE", full=0.0).uid,
            O.add(scene, named(scene, "FORMWORK"), kind="CONCRETE", full=0.0).uid,

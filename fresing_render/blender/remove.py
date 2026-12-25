@@ -246,6 +246,7 @@ def plan(scene, objs) -> dict:
     labels = [i for i, c in enumerate(s.callouts) if c.part is not None and c.part.name in names]
     out["_labels"], out["labels"] = labels, len(labels)
     out["_soil"] = [i for i, it in enumerate(s.soil.parts) if it.part is not None and it.part.name in names]   # task 0861b
+    out["_carried"] = [i for i, it in enumerate(s.carried.parts) if it.part is not None and it.part.name in names]     # task 0898b
     decals = [o.name for o in scene.objects if o.get(build.PROP_KIND) in ("decal", "screen") and o.parent is not None
               and o.parent.name in names]
     out["_decals"], out["decals"] = decals, len(decals)
@@ -368,6 +369,11 @@ def _take_off_items(scene, p: dict) -> None:
     if p.get("_soil"):
         from . import soil
         soil.changed(scene)
+    if p.get("_carried"):                                    # task 0898b: it no longer carries anything
+        from . import ops_carried
+        for i in sorted(p["_carried"], reverse=True):
+            if i < len(s.carried.parts):
+                ops_carried.take_off(scene, i)
     decals = [bpy.data.objects[n] for n in p.get("_decals", ()) if n in bpy.data.objects]
     if decals:
         bpy.data.batch_remove(decals)

@@ -279,6 +279,7 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     out["_labels"] = [i for i, c in enumerate(s.callouts) if c.part is not None and c.part.name in names]
     soil = getattr(s, "soil", None)              # task 0861b: a copy of a part that moves the ground does so too
     out["_soil"] = [i for i, it in enumerate(soil.parts if soil is not None else ()) if it.part is not None and it.part.name in names]
+    out["_carried"] = [i for i, it in enumerate(s.carried.parts) if it.part is not None and it.part.name in names]     # task 0898b
     from . import welds                     # task 0320: welds whose two parts are both in the copy
     out["_welds"], weld_left = welds.for_copy(scene, names)
     left += weld_left
@@ -649,6 +650,7 @@ def _snapshot(scene, p) -> dict:
             "collections": {c.name for c in bpy.data.collections if c.library is None},
             "joints": [j.name for j in s.joints], "cylinders": [c.name for c in s.cylinders],
             "loops": [t.name for t in s.loops], "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts), "soil": len(s.soil.parts),
+            "carried": len(s.carried.parts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
             "machines": len(s.track_rides), "platforms": len(s.platforms),
@@ -678,6 +680,7 @@ def _roll_back(scene, before: dict, local=None) -> None:
     for i in reversed(range(before["flex"], len(s.flex))):
         flex.remove(scene, i)
     for coll, n in ((s.callouts, before["callouts"]), (s.soil.parts, before.get("soil", len(s.soil.parts))), (s.waycovers, before["waycovers"]),
+                    (s.carried.parts, before.get("carried", len(s.carried.parts))),
                     (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
                     (s.track_rides, before.get("machines", len(s.track_rides))),
                     (s.platforms, before.get("platforms", len(s.platforms)))):
@@ -858,6 +861,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             one["copy_root"] = top.name
             one["name"] = name
             _soil(scene, one, copies, src)
+            _carried(scene, one, copies, src)
             one["_map"] = {n: c.name for n, c in copies.items()}
             one["_held"] = parts.hold_of(root) if one["whole"] else None      # task 0859a: fixed to a part of a machine
             one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
@@ -1184,6 +1188,28 @@ def _soil(scene, one, copies, from_scene=None) -> None:
         if first:
             s["level"] = soil.measured_level(scene)
         soil.changed(scene)
+
+
+def _carried(scene, one, copies, from_scene=None) -> None:
+    """Task 0898b: the copies of parts that carry material carry the same."""
+    import uuid
+
+    from . import carried, soil
+    s, ss = scene.fresing.carried, (from_scene or scene).fresing.carried
+    first = not len(s.parts)
+    for i in one.get("_carried", ()):
+        dst = s.parts.add()                      # (an item held across add() is no longer valid)
+        src = ss.parts[i]
+        _copy_raw(src, dst)
+        dst.uid = uuid.uuid4().hex[:8]           # (the steps of the first one stay the first one's)
+        dst.part = copies[src.part.name]
+        dst.gate = copies.get(src.gate.name) if src.gate is not None else None
+        dst.name = soil.shown_name(dst.part)
+    if one.get("_carried"):
+        if first:
+            from .carried_alone import measured_level
+            s["level"] = measured_level(scene)
+        carried.changed(scene)
 
 
 def _decals(copies) -> None:

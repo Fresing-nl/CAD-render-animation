@@ -47,7 +47,7 @@ def dumper() -> G.Asm:
     a = G.Asm("DUMPER.ASM")
     length, width, high, z = BED
     t = 40.0
-    a.add(G.Part("CHASSIS", G.fuse(G.box(-20.0, -420.0, 520.0, 3900.0, 840.0, 230.0), G.box(2760.0, -800.0, 520.0, 1120.0, 1600.0, 260.0)),
+    a.add(G.Part("CHASSIS", G.fuse(G.box(-20.0, -420.0, 520.0, 3900.0, 840.0, 220.0), G.box(2760.0, -800.0, 520.0, 1120.0, 1600.0, 260.0)),
                  GREY))
     a.add(G.Part("CAB", G.fuse(G.box(2860.0, -700.0, 780.0, 900.0, 1400.0, 700.0), G.box(2900.0, -640.0, 1480.0, 760.0, 1280.0, 650.0)),
                  YELLOW))

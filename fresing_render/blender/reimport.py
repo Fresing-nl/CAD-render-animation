@@ -1668,6 +1668,8 @@ def _carry_over(context, st) -> dict:
         ground_drag.carry_over(ob_old, ob_new)
         from . import soil                       # task 0861b: what moves the ground still does
         soil.carry_over(scene, ob_old, ob_new)
+        from . import carried                    # task 0898b: what carries material still does
+        carried.carry_over(scene, ob_old, ob_new)
         from . import drive                      # task 0846c: what drives along a path drives on in the new revision
         drive.carry_over(scene, ob_old, ob_new)
         from . import moving_water               # task 0862b: what moves the water goes on moving it

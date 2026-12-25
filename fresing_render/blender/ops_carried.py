@@ -25,9 +25,17 @@ def choices(scene, ob, what=None) -> SimpleNamespace:
     d = carried.CM.read(got[1]) if got is not None else None
     what = d["kind"] if d is not None else what or carried.guess(scene, ob)
     usual = d["usual"] if d is not None else carried.CM.KINDS[what][1]
-    gate = carried.flap_of(scene, ob) if d is None and what not in ("DRUM", "BUCKET") else None
-    return SimpleNamespace(part=ob, uid=uuid.uuid4().hex[:8], what=what, kind=ID_OF.get(usual, "WET_SAND"),
-                           full=0.0 if what in ("BUCKET", "GRAB") else 100.0, digs=False, gate=gate, opens="AUTO", turns="PLUS")
+    c = SimpleNamespace(part=ob, uid=uuid.uuid4().hex[:8], what=what, kind=ID_OF.get(usual, "WET_SAND"),
+                           full=0.0 if what in ("BUCKET", "GRAB") else 100.0, digs=False, gate=None, opens="AUTO", turns="PLUS")
+    if d is None and what in ("BED", "HOPPER", "TANK"):
+        most = 1.1 * look(scene, c).level
+        for flap in carried.flaps_of(scene, ob)[:4]:
+            c.gate = flap
+            got = look(scene, c)
+            if not got.said and got.level > most:
+                return c
+        c.gate = None
+    return c
 
 
 def look(scene, c) -> SimpleNamespace:
@@ -273,23 +281,35 @@ class FRESING_OT_carry_gate(bpy.types.Operator):
     bl_label = "The clicked part shuts it"
     bl_options = {"UNDO", "INTERNAL"}
 
+    @staticmethod
+    def of(scene):
+        """What it is for: the part that is looked at, else the picked row."""
+        got = trying(scene)
+        if got is not None:
+            return got.choices
+        s = carried.settings(scene)
+        return s.parts[s.parts_index] if s is not None and 0 <= s.parts_index < len(s.parts) else None
+
     @classmethod
     def poll(cls, context):
-        s = carried.settings(context.scene)
-        if s is None or not 0 <= s.parts_index < len(s.parts):
+        it = cls.of(context.scene)
+        if it is None:
             return False
-        if s.parts[s.parts_index].gate is not None:
+        if it.gate is not None:
             return True
         ob = context.object
-        if ob is None or not ob.select_get() or not pickable(context.scene, ob) or ob == s.parts[s.parts_index].part:
+        if ob is None or not ob.select_get() or not pickable(context.scene, ob) or ob == it.part:
             cls.poll_message_set("Click the flap in the view first")
             return False
         return True
 
     def execute(self, context):
         scene = context.scene
-        s = carried.settings(scene)
-        it = s.parts[s.parts_index]
+        it = self.of(scene)
+        if trying(scene) is not None:
+            it.gate = context.object if it.gate is None else None
+            try_on(scene, it)
+            return {"FINISHED"}
         if it.gate is not None:
             it.gate = None
         else:

@@ -20,6 +20,7 @@ HELD = {
     "FRCnc": "fresing.cnc",
     "FRCoolant": "fresing.coolant",
     "FRSoilSettings": "fresing.soil",
+    "FRCarried": "fresing.carried",
     "FRAnimation": "fresing.animations[]",
     "FRLeadMotion": "fresing.lead_motions[]",
     "FRLeadRow": "fresing.lead_motions[].rows[]",

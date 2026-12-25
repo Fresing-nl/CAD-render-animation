@@ -112,7 +112,7 @@ def guess(scene, ob) -> str:
 
 class Body:
     """One container as the project says it: the mover it rides on, where its own axes lie on that, its inside, its flaps."""
-    __slots__ = ("row", "mover", "on", "shape", "gates", "drum", "flaps", "kind", "full", "tool", "key", "name", "up", "made")
+    __slots__ = ("row", "mover", "on", "shape", "gates", "drum", "flaps", "kind", "full", "tool", "key", "name", "up", "made", "what")
 
     @property
     def kind_name(self) -> str:
@@ -272,16 +272,42 @@ def _parts_of(scene, row):
     return own, flap, None
 
 
-def flap_of(scene, ob):
-    """The part of a sub-assembly that looks like its flap and moves by itself: guessed when it is ticked."""
+def _named_flap(o) -> bool:
+    return any(w in FLAPS or w.rstrip("SN") in FLAPS for w in words_of(o))
+
+
+def flaps_of(scene, ob) -> list:
+    """The parts that may shut ``ob``, the likeliest first: at it, called a gate or moving on it by a joint of their own. Whether one
+    really does is seen in the inside it leaves (``ops_carried.choices``)."""
+    from . import logic, soil
+    from .ops_soil import FRESING_OT_soil_group
     groups = _groups(scene, ob)
-    own = groups.get(ob.name) or (max(groups.values(), key=lambda g: sum(len(o.data.polygons) for o, _r in g[1])) if groups else None)
-    for top, obs in groups.values():
-        if own is not None and top != own[0]:
-            for o, _r in obs:
-                if any(w in FLAPS or w.rstrip("SN") in FLAPS for w in words_of(o)):
-                    return o
-    return None
+    if not groups:
+        return []
+    own = groups.get(ob.name) or max(groups.values(), key=lambda g: sum(len(o.data.polygons) for o, _r in g[1]))
+    mine = {o.name for o, _r in own[1]}
+    up = FRESING_OT_soil_group.above(ob)
+    near = [o for _t, obs in groups.values() for o, _r in obs]
+    near += [o for o in (logic.cached_tree(scene).descendants(up) if up is not None else ()) if o.type == "MESH"]
+    lo, hi = _box([o for o, _r in own[1]])
+    slack = 0.06 * float((hi - lo).max()) + 0.02
+    got = {}
+    for o in near:
+        if o.name in mine or o.name in got or not len(o.data.polygons) or not soil.alive(scene, o):
+            continue
+        a, z = _box([o])
+        if (a > hi + slack).any() or (z < lo - slack).any():
+            continue
+        top, _r = soil._chain(o, None)
+        rides = top != own[0] and top.parent is not None and soil._chain(top.parent, None)[0] == own[0]
+        if _named_flap(o) or rides:
+            got[o.name] = (not _named_flap(o), not rides, -float(np.prod(np.sort(z - a)[1:])), o)
+    return [g[3] for g in sorted(got.values(), key=lambda g: g[:3])]
+
+
+def _box(obs) -> tuple:
+    p = np.concatenate([np.array(o.bound_box) @ np.array(o.matrix_world)[:3, :3].T + np.array(o.matrix_world)[:3, 3] for o in obs])
+    return p.min(0), p.max(0)
 
 
 def body(scene, row, n: int) -> tuple:
@@ -290,7 +316,7 @@ def body(scene, row, n: int) -> tuple:
     (top, obs), flap, text = _parts_of(scene, row)
     b = Body()
     b.row, b.name, b.flaps, b.drum, b.tool = row.uid, soil.shown_name(row.part), [], None, None
-    b.kind, b.full = row.kind, float(row.full) / 100.0
+    b.kind, b.full, b.what = row.kind, float(row.full) / 100.0, row.what
     b.mover = _mover(top, obs, n, b.name)
     b.made = None
     b.on = np.eye(4)
@@ -552,7 +578,7 @@ def hold(scene, tools: list, old: Hold | None):
             continue
         much = q["much"] / 100.0 * (b.shape.heaped if NAME_OF[q["kind"]] != "Water" else b.shape.level)
         q["m3"], q["source"] = (much if q["do"] == "FILL" else -much), len(h.sources)
-        into = n if q["do"] == "EMPTY" or q["way"] == "IN" or b.drum is not None else None
+        into = n if q["do"] == "EMPTY" or q["way"] == "IN" or b.what in ("DRUM", "TANK") else None
         kind = NAME_OF[q["kind"]] if q["do"] == "FILL" else b.kind_name
         width = min(max(0.4 * math.sqrt(max(b.shape.open, 1e-4)), 0.1), 1.2)
         h.sources.append((n, K.Source(kind, width=width, speed=0.0, into=into)))
@@ -804,6 +830,18 @@ def state(scene) -> dict:
     p = run.sim.world.parts()
     return {"in": {b.name: c.volume for b, c in zip(run.hold.bodies, run.sim.world.containers)}, **p,
             "lost": abs(run.sim.world.error()), "pictures": run.pictures(), "done": run.done, "worked": run.worked}
+
+
+def carry_over(scene, ob_old, ob_new) -> None:
+    """A model update: the new part carries what the old one did."""
+    if ob_old is ob_new:
+        return
+    s = settings(scene)
+    for it in s.parts if s is not None else ():
+        for name in ("part", "gate"):
+            if getattr(it, name) == ob_old:
+                setattr(it, name, ob_new)
+                changed(scene)
 
 
 def web_left_out(scene) -> list:
