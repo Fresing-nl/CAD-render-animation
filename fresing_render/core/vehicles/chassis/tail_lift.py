@@ -33,19 +33,21 @@ def platform(b, node, z, deep, wide, x):
     b.pair([rbox("LIFT FLAG", "lens_red", (.004, .20, .16), (x - deep - .006, wide / 2 - .12, max(z - .085, -b.v.frame_z + .09)), 0, 0, node)])
 
 
-def lift(v):
-    """The arms swing in a parallelogram from the frame to the platform's hinge; ``at`` = the platform's height."""
+def lift(v, wide=2.42, deep=DEEP, half=1.21):
+    """The arms swing in a parallelogram from the frame to the platform's hinge; ``at`` = the platform's height. ``wide``, ``deep``, ``half``
+    the body's width: a van's are smaller (task 0887e)."""
     b = Bench(v)
     ground, floor = -v.frame_z + THICK + .02, v.floor + .012
     under = v.kind == "under"
-    wide, deep = (2.10, 1.30) if under else (2.42, DEEP)
+    wide, deep = (min(wide, 2.10), min(deep, 1.30)) if under else (wide, deep)
+    beam = min(2.30, 2 * half)                            # (the bar under it is no wider than the body)
     pose = v.pose
     if pose == "auto":
         pose = "level" if v.rear_open and not under else "stowed"
     y, reach = .56, .62
     root = (reach - .04, -AXIS)                           # the arms' pin on the frame
     z = {"ground": ground, "level": floor}.get(pose, floor if not under else -.40)
-    b.block("LIFT BEAM", "chassis", (.13, 1.90, .13), (root[0] + .02, 0, root[1]), .012, 1)
+    b.block("LIFT BEAM", "chassis", (.13, min(1.90, 2 * half - .30), .13), (root[0] + .02, 0, root[1]), .012, 1)
     if v.near:
         b.pair([plate("LIFT BRACKET", "chassis", rect(root[0] - .10, root[1] - .08, root[0] + .16, -.04, .03, 3), SIDE, .44, .458)])
     x = -OFF
@@ -74,9 +76,9 @@ def lift(v):
         b.boxes = [((THICK, wide, deep), (x - .06, 0, z + deep / 2 - .06))] if shut else [((deep, wide, THICK), (x - deep / 2, 0, z - THICK / 2))]
         if v.near:
             b.pair([rbox("LIFT PUMP", "chassis", (.34, .22, .20), (root[0] + .32, .60, -.36), .012, 1 if v.close else 0)])
-    b.block("UNDERRUN BAR", "chassis", (.10, 2.30, .11), (.10 if not under else -.0, 0, -v.frame_z + .47), .015, 1)
+    b.block("UNDERRUN BAR", "chassis", (.10, beam, .11), (.10 if not under else -.0, 0, -v.frame_z + .47), .015, 1)
     if v.near:
-        b.add(tube("LIFT SWITCH", "yellow_hose", [(-.005, -1.10, -.02), (-.020, -1.10, -.14), (-.005, -1.08, -.24)], .008, 6), rbox("LIFT SWITCH", "black", (.035, .11, .15), (-.012, -.98, -.10), .010, 1))
+        b.add(tube("LIFT SWITCH", "yellow_hose", [(-.005, -half + .11, -.02), (-.020, -half + .11, -.14), (-.005, -half + .13, -.24)], .008, 6), rbox("LIFT SWITCH", "black", (.035, .11, .15), (-.012, -half + .23, -.10), .010, 1))
     return b.done()
 
 

@@ -429,8 +429,10 @@ def cloth_roof(b: Closed, mat="tarp", w=None):
 
 
 # --------------------------------------------------------------------------------------------- what is inside
-def pallets(b: Closed, d0, d1, high=1.75, kind="cartons", inside=2.40, rows=2):
-    """Euro pallets (1.20 x 0.80 x 0.144 m) from front to rear, two beside each other, their loads of different heights."""
+def pallets(b: Closed, d0, d1, high=1.75, kind="cartons", inside=2.40, rows=None):
+    """Euro pallets (1.20 x 0.80 x 0.144 m) from front to rear, two beside each other where there is room, their loads of different heights."""
+    rows = rows or (2 if b.w > 2.5 else 1)                                   # (a van's box takes one row of them)
+    inside = min(inside, 1.20 * rows + .02)
     n = int((d1 - d0) / .82)
     if not b.near:                                                           # traffic: one block, one step in it
         e, mat = d0 + .82 * n, "carton" if kind == "cartons" else CRATES[0]

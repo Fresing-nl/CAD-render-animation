@@ -58,7 +58,7 @@ def legs(s, L, z0, down, ground):
         s.pin("LEG PIN", d, (y - .085, y + .085), k, .022, both=True)
         n0 = s.count
         s.tube("SWAP LEG", "galv", [(d, y, k), (d, y, k - long + .02)], .040, 16 if s.close else 8, both=True)
-        s.box("SWAP LEG FOOT", "galv", (d - .10, d + .10), (y - .09, y + .09), (k - long, k - long + .014), .004, both=True)
+        s.box("SWAP LEG FOOT", "galv", (d - .10, d + .10), (y - .07, y + .09), (k - long, k - long + .014), .004, both=True)
         s.tube("SWAP LEG STAY", "galv", [(d, y, k - long * .62), (d + q * .55, y, k - .05)], .018, 6, both=True) if down else None
         if not down:
             s.turned(n0, "y", (d, k), 90.0 * -q)

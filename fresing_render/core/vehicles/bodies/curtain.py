@@ -36,8 +36,9 @@ def drop_sides(b, h=BOARD, down=False):
         b.box("STANCHION", "galv", (d - .040, d + .040), (y - .034, y - .002), (FLOOR - .05, b.top - .12), .006, both=True)
 
 
-def make(v):
-    b = Closed(v, high(v))
+def make(v, w=W, board=BOARD, more=None):
+    """``w``, ``board``: a van's; ``more(b)`` draws what stands before it -> its boxes for the far shape (task 0887e)."""
+    b = Closed(v, high(v), w)
     behind, sides = v.open in ("rear", "all"), {"left": (1,), "both": (1, -1), "all": (1, -1)}.get(v.open, ())
     base(b)
     front(b, mat="body")
@@ -45,11 +46,11 @@ def make(v):
     b.run("CANT RAIL", "alu", [(b.h - .10, b.top - .008), *arc, (b.h - .002, b.top - .155), (b.h - .014, b.top - .155), (b.h - .014, b.top - .045), (b.h - .10, b.top - .030)], .05, b.L - .09, both=True)
     cloth_roof(b)
     fr = rear(b, "double", behind, head=.18)
-    low = FLOOR + BOARD + .02 if v.look == "boards" else .080
+    low = FLOOR + board + .02 if v.look == "boards" else .080
     for s in (1, -1):
         with b.only(s):
             if v.look == "boards":
-                drop_sides(b, down=s in sides)
+                drop_sides(b, board, s in sides)
             if s in sides:
                 bunch(b, .10, b.h - .020, low, b.top - .13, min(.75, .10 * b.L))
                 if v.look != "boards":
@@ -67,7 +68,8 @@ def make(v):
         p, q = lamp_box("CONTOUR TAPE", "tape_rear.L", "tape_red", (.002, fr[0] - .10, .05), (-b.L - .010, fr[0] / 2, FLOOR + .10), (-1, 0, 0), 0, "lens_red")
         b.pair([p], [q])
     loading(b, v, .16, b.L - .2, behind or bool(sides))
-    return b.finish(logo=.006 if not sides else False)
+    boxes = [((0, b.L), (-b.h, b.h), (.04, b.top)), *more(b)] if more else ()
+    return b.finish(boxes, logo=.006 if not sides else False)
 
 
 FIELDS = (Field("look", "Sides", (Option("straps", "Curtain with straps", 5), Option("boards", "Curtain over drop sides", 2), Option("smooth", "Smooth, tight curtain", 1.5))),

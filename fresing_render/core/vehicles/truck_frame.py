@@ -11,7 +11,7 @@ from functools import lru_cache
 from typing import Callable, Optional
 
 from . import kit
-from .modular import Frame, Module, Shelf, joined
+from .modular import Frame, Module, Shelf, Values, joined
 from .spec import Design, Field, Number, Option, Several
 
 SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
@@ -122,14 +122,20 @@ class Body(Module):
     conditioned: bool = False           # refrigerated: 2.60 m
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
     usual: object = field(default_factory=dict)     # {"left": ("side_guard",), …}: on every truck with this body; or usual(its own choices) -> that
-    floor: float = .255                 # its loading floor above the frame (a tail lift comes up to it)
     bearing: Callable = lambda v: {}    # its floor as data: {"x": (front, rear), "width", "strong_x", "strong_y"} (``Layout.floors``)
     check: Callable = lambda v, lay: ()             # what does not go with this truck (``truck_space.Layout``): ((a sentence, (choices that may give way, …)), …)
     couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
     standing: Callable = lambda v: False            # drawn as it stands at work (tipped, ramps down): the sizes for the road do not count
     reach: Callable = lambda v: 0.0     # metres it reaches behind its own length (a tailgate hanging out, ramps, a container on the ground)
-    floor: Callable = lambda v: None    # where a load, or the user's own machine, stands on it -> Floor
+    floor: object = .255                # its loading floor: metres above the frame (a tail lift comes up to it), or a function of v -> Floor: where a load, or the user's own machine, stands
     role = "body"
+
+    def floor_high(self, own: dict, length: float) -> float:
+        """Its loading floor above the frame, from its own choices."""
+        if not callable(self.floor):
+            return self.floor
+        got = self.floor(Values(self, {**own, "length": length}))
+        return got.z if got is not None else .255
 
 
 @dataclass(frozen=True)

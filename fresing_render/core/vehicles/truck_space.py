@@ -137,7 +137,7 @@ class Layout:
         r, w, rim = self.tyre
         got = {"frame_z": self.frame_z, "axle_z": self.axle_z, "tyre_r": r, "tyre_w": w, "rim_r": rim, "rim": self.one("rim"), "tread": self.one("tread"),
                "springs": self.one("springs"), "doors": self.one("doors"), "cab_size": self.one("cab")}
-        got.update(floor=self.body.floor, rear_open=self.own("body", self.body).get("open") in ("rear", "all"))
+        got.update(floor=self.body.floor_high(self.own("body", self.body), getattr(self, "bed", 0.0) or 6.0), rear_open=self.own("body", self.body).get("open") in ("rear", "all"))
         if hasattr(self, "seam"):
             got.update(cab_back=self.seam.back, cab_roof=self.seam.roof + self.drop, cab_width=self.seam.width)
         for n in ("gap", "wide", "bed"):
@@ -545,7 +545,7 @@ class Layout:
 
     def floor(self):
         """The body's floor on the truck (``truck_frame.Floor``; front axle x = 0, road z = 0), None = it has none."""
-        f = None if self.tractor else self.body.floor(self.body_values())
+        f = self.body.floor(self.body_values()) if not self.tractor and callable(self.body.floor) else None
         if f is None:
             return None
         x, z = self.body_front, self.frame_z
@@ -602,7 +602,7 @@ class Layout:
         got = self.body.bearing(self.body_values())
         if got:
             x0 = self.body_front
-            out.append({"z": round(self.frame_z + self.body.floor, 4), "x": tuple(round(x0 + x, 4) for x in got["x"]), "width": got["width"],
+            out.append({"z": round(self.frame_z + self.body.floor_high(self.own("body", self.body), self.bed), 4), "x": tuple(round(x0 + x, 4) for x in got["x"]), "width": got["width"],
                         "strong": tuple((round(x0 + x, 4), y) for x in got["strong_x"] for y in got["strong_y"])})
         return out
 

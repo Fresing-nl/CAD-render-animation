@@ -26,6 +26,13 @@ def truck(shot: dict) -> dict:
     from fresing_render.core import vehicles as V
     sp = V.new("truck", design="truck_" + shot.get("cab", "long_round"), dirt=0.0, seed=3)
     want = dict(shot["sp"])
+    if "van" in shot:                                                     # (task 0887e: {"van": "chassis"} = its form; every choice at once, the frame settles them)
+        sp = V.new("van", design="van_large", dirt=0.0, seed=3, form=shot["van"], **{k: x for k, x in want.items() if not k.startswith("body_")})
+        sp = V.change(sp, **{k: x for k, x in want.items() if k.startswith("body_")}) if any(k.startswith("body_") for k in want) else sp
+        bad = V.problems(sp)
+        if bad:
+            raise SystemExit(f"{shot['name']}: {bad[0]}")
+        return sp
     sp = V.change(sp, body=want.pop("body"))
     for k in sorted(want, key=lambda k: k != "body_length"):
         sp = V.change(sp, **{k: want[k]})
@@ -39,8 +46,8 @@ def still(scene, sp, level):
     """The truck as one mesh without its lamps' light. (The app does not show Close-up yet, so it is made here.)"""
     import bpy
     from fresing_render.blender import vehicles as B
-    from fresing_render.core.vehicles import bake, truck_frame
-    m = truck_frame.make(sp, level)
+    from fresing_render.core.vehicles import bake, truck_frame, van_frame
+    m = (van_frame if sp["kind"] == "van" else truck_frame).make(sp, level)
     a, names = bake._arrays(m.parts, m, {})
     ob = bpy.data.objects.new("still", B._mesh("still", a, names, bake.clear_of_nose(m)))
     scene.collection.objects.link(ob)

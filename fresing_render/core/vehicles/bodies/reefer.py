@@ -42,8 +42,9 @@ def unit(b, d1, z1, wide=UNIT[0], deep=UNIT[1], tall=UNIT[2]):
     b.zone = 1
 
 
-def make(v):
-    b = Closed(v, high(v), WIDE)
+def make(v, w=WIDE, size=UNIT):
+    """``w``, ``size``: a van's body and its cooling unit are smaller (task 0887e)."""
+    b = Closed(v, high(v), w)
     behind, beside = v.open in ("rear", "all"), v.open in ("side", "all")
     metal = "stainless" if v.look == "steel" else "alu"
     base(b, floor="alu", sill=metal)
@@ -63,8 +64,8 @@ def make(v):
     tape(b, b.h - .0085, .190, (b.L + .010, fr[0], FLOOR + .10) if not behind and v.rear == "double" else None)
     boxes = [((0, b.L), (-b.h, b.h), (.04, b.top))]
     if v.unit == "front":
-        unit(b, .006, b.top - .06)
-        boxes.append(((-UNIT[1], 0), (-UNIT[0] / 2, UNIT[0] / 2), (b.top - .06 - UNIT[2], b.top - .06)))
+        unit(b, .006, b.top - .06, *size)
+        boxes.append(((-size[1], 0), (-size[0] / 2, size[0] / 2), (b.top - .06 - size[2], b.top - .06)))
     if b.near and (behind or beside):                                        # the evaporator under the roof
         b.box("EVAPORATOR", "plate_white", (.08, .62), (-.80, .80), (b.top - .34, b.top - .09), .03)
         b.box("EVAPORATOR FAN", "dark", (.61, .626), (-.70, .70), (b.top - .30, b.top - .14), .01)

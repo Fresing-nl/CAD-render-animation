@@ -127,7 +127,7 @@ class Thing(TF.Thing):
 
 # what a module may ask for beside its own choices: name -> what it is
 FACTS = {
-    **{n: TF.FACTS[n] for n in ("frame_z", "axle_z", "tyre_r", "tyre_w", "rim_r", "rim", "driven", "steered", "twin", "track", "length", "wide", "bed", "load", "side", "cab_back", "cab_roof", "cab_width", "gap")},
+    **{n: TF.FACTS[n] for n in ("frame_z", "axle_z", "tyre_r", "tyre_w", "rim_r", "rim", "driven", "steered", "twin", "track", "length", "wide", "bed", "load", "side", "cab_back", "cab_roof", "cab_width", "gap", "floor", "rear_open")},
     "wheelbase": "metres", "rear": "x of its rear end", "front": "x of its nose", "floor_z": "the load floor above the road", "roof_z": "the roof above the road", "van_width": "its width",
     "inside_high": "from the load floor to the roof", "roof_half": "half the width of the roof where things may stand", "form": "closed … platform", "roof": "low … extra_high", "side_door": "right, both, none",
     "rear_doors": "doors, glass, wide, gate", "drive": "front, rear, twin, four", "power": "engine, battery, engine_rear", "door_from": "x where the side door's opening begins", "door_to": "… and ends",

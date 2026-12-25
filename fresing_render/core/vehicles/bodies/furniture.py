@@ -16,9 +16,9 @@ def high(v):
     return v.height or USUAL
 
 
-def nose(b, z0):
+def nose(b, z0, reach=REACH):
     """The part over the cab: its front rounded from the roof down, its underside a hand above the cab."""
-    h, t, r = b.h, b.top, min(.42, b.top - z0 - .12)
+    h, t, r, REACH = b.h, b.top, min(.42, b.top - z0 - .12), reach
     arc = [(-REACH + r - r * math.cos(a), t - .02 - r + r * math.sin(a)) for a in np.linspace(0, math.pi / 2, b.v.pick(14, 9, 4))]
     o = [(.02, z0), (-REACH + .10, z0), (-REACH, z0 + .09), *arc, (.02, t - .02)]
     b.put(plate("NOSE PANEL", "body", [(-d, z) for d, z in o], SIDE, -h + .016, h - .016))
