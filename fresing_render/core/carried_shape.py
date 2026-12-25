@@ -168,7 +168,34 @@ class _Grid:
                 h = self.pieces(h)
             if solid is False or h.sum() > 0.1 * self.solid.sum():
                 return h, False
+        if solid is None and self.plates():
+            return np.zeros(self.n, bool), True
         return (self.pieces(self.solid) if self.solid.any() else self.solid), True
+
+    def plates(self):
+        """The body is no closed tank but plates: a ring one looks through from above (a bed without its floor), a thin sheet, or
+        a few plates that fill little of their box."""
+        k = [np.flatnonzero(self.solid.any(tuple(q for q in range(3) if q != ax))) for ax in range(3)]
+        if not len(k[0]):
+            return False
+        n = np.array([q[-1] - q[0] + 1 for q in k])
+        size = n * self.d
+        if size.min() < 0.025 * size.max() or self.solid.sum() < 0.2 * n.prod():
+            return True
+        free = np.pad(~self.solid.any(2), 1, constant_values=True)      # seen from above
+        out = np.zeros(free.shape, bool)
+        out[0], out[-1], out[:, 0], out[:, -1] = True, True, True, True
+        for _ in range(sum(free.shape) * 4):
+            new = out.copy()
+            new[1:] |= out[:-1]
+            new[:-1] |= out[1:]
+            new[:, 1:] |= out[:, :-1]
+            new[:, :-1] |= out[:, 1:]
+            new &= free
+            if (new == out).all():
+                break
+            out = new
+        return int((free & ~out).sum()) > 0.02 * n[0] * n[1]
 
     def bounds(self, K):
         """The box round the inside, to the faces that bound it."""
