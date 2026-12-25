@@ -50,7 +50,7 @@ Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
 
 - **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`; k uses it).
-- **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates.
+- **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates. `how`: `"z"` upright hinge, `"y"` across (+ lifts what lies ahead), `"x"` along (+ lifts what lies left; 0883h), `"slide"`.
 - **Lamps:** `core/lamps.py` kinds and names; left ones end in `.L`. Two modules may use the same name: a second one gets a number.
   Behind a 2.55 m wide body the outer edge of the low beam and of the roof marker lamps stands at |y| ≥ 0.875 (R48: at most 400 mm from the vehicle's side), also on a narrow cab.
 - **`boxes`** = (size, middle) of the far shape's boxes. **`logo`** = where a sticker may go.
@@ -169,6 +169,7 @@ MODULE = Thing("tank_example", "Fuel tank", tank, where="side", room=room, mass=
 ## A body
 
 Own zero: its front wall x = 0 (it reaches back to −`v.length`), the frame's upper edge z = 0. Its own subframe is part of it.
+Since 0883g a `Body` may also say: `floor` (its loading floor above the frame; a tail lift comes up to it) · `bearing(v)` (that floor as data, read by `Layout.floors()`) · `check(v, layout)` = `(("why not, one sentence", ("choice that gives way", …)), …)` · `usual` as a function of its own choices · `kit.Door(…, "x", …)` = swings up about a hinge along the vehicle.
 
 ```python
 # bodies/box_smooth.py
@@ -194,6 +195,9 @@ MODULE = Body("box_smooth", "Box, smooth", make, weight=3, length=(3.6, 9.6, .05
 
 - `length` = least, most, step, usual; `None` = a fifth wheel. The user's choice is `body_length`; wheelbase and frame follow it.
 - `v.length` is always the whole length it is drawn at; `v.bed` (asked) the same for `mass` and `least`. `least(v)` = tonnes it must be able to carry to make sense: more axles are asked for when they are not left.
+- (0883h) `standing(v)` = True when it is drawn at work (tipped, ramps down): the law's sizes then do not count. `reach(v)` = metres it reaches behind its length. `floor(v)` = `Floor(z, front, rear, width, strong, each, lash)`: where a load stands – height, free area, the strongest places and the tonnes each carries, the lashing rings; on the truck `layout.floor()` gives it in the truck's coordinates (`None` = nothing to stand on).
+- (0883h) The state a body has on the road is called `rest`, `closed`, `up` or `folded`, a state at work has a name no other body uses: a choice with the same id goes along when the body is changed.
+- (0883h) One piece, or works over the rear: `needs=ONE_PIECE` / `OVER_THE_REAR` from `bodies/_open.py`. That file and `bodies/_loads.py` have the parts bodies share: bed, sides, posts, rams, rings, props, and loads (heaps, pallets, drums, logs, pipes, beams).
 - `conditioned=True`: may be 2.60 m wide. `usual`: things every truck with it has.
 
 ## A crane
