@@ -124,6 +124,10 @@ tests, the two PC-check lines. Frozen lists updated for the new group, picture, 
 **GitHub.** One `[full run]` (51635364920). One piece failed and was green when re-run: real app "Set up a crane –
 AT-40", the Set-up window had not opened (not a part of this change).
 
+**Sent back once (24 Dec, 21:30):** a conflict with main (task 0825a's drawn shackles) in `lifting_inhook.py` and
+`lifting_wrap.py`; main's new drawing kept, placed below the heave unit. A second `[full run]` (51689062276): one piece
+hung while installing Ubuntu packages and hit the 15-minute limit; green when re-run.
+
 **Model / effort.** Run as Claude Sonnet; the effort level is not visible from inside the session. It was enough.
 
 **Left open.** No guide picture of the unit. No independent check by a second agent (the second AI's review after the
