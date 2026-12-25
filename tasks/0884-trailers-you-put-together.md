@@ -267,7 +267,8 @@ bed within 2 mm; the tipping ram's head stays within 20 mm of its pin over the w
   `rams.draw(…)` keeps it; 0883h draws the rams of its truck bodies in a way of its own; whether they follow in
   Ready moves was not looked at (its branch is not in this one).
 - `trailer_extras/things.py`: the tail lift has arms that carry the plate down (it floated). `bake.CODE` 2 → 4: shapes kept on disk are made again once.
-- `vehicle_combos.py` (0884c): a trailer put down where a path ends followed the truck when the truck's next path began at once; repaired, with a test.
+- `vehicle_combos.py` (0884c): a trailer put down where a path ends followed the truck when the truck's next path began at once; repaired, with a test. Two faults GitHub's full run
+  found there are put right too: the tour title "Trailer round a tight corner" (was 54 letters, 32 fit) and a line `tests/test_idprops.py` refuses. **0884c's own branch still has both.**
 - `tests/test_trailers.py`: the list of what moves takes rams and arms as parts that follow another part.
 - `drive.GROUNDS`, `combo_back_in(then=)`: `tasks/0884/MOVES-API.md`.
 
@@ -279,6 +280,7 @@ bed within 2 mm; the tipping ram's head stays within 20 mm of its pin over the w
 - The neck slides along the bed, which leans 0.2°: 11 m ahead it is 4 cm higher than on the truck.
 - When a machine is wider than the bed the app says so, but goes on.
 
-**Tests:** `tests/test_vehicle_moves.py` (33), the tour set `vehicle_moves` with three stops, PC check `motion.vehicle_moves`. No subagent; the second AI's review after the merge is the
+**Tests:** a full run of the branch before his OK (51844166884): 172 jobs green, two red (`test_tour`, `test_idprops`), both repaired and green here since: 0884c's two faults above, and
+`tests/test_tour.py` now knows that the sets `trailers` and `vehicle_moves` are made of the app's own vehicles, without a STEP file. `tests/test_vehicle_moves.py` (33), the tour set `vehicle_moves` with three stops, PC check `motion.vehicle_moves`. No subagent; the second AI's review after the merge is the
 independent check. **Model and effort:** Opus · Medium, right.
 

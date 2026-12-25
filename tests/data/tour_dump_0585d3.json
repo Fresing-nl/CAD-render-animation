@@ -4049,7 +4049,7 @@
    "id": "trailers_corner",
    "group": "Motion",
    "set": "trailers",
-   "title": "A long trailer round a tight corner, stiff and steered",
+   "title": "Trailer round a tight corner",
    "see": "Press Build & play. Two trucks pull the same pole trailer round the same corner. On the left its axles are held straight: the rear cuts the corner, and the strip on the ground is red where it runs into a post. On the right the axles steer by themselves and it gets round. Blue is where the wheels go, orange what hangs over them. In the fold Trailer, Its axles says which is which.",
    "where": "4 Motion > Drive along a path, fold Trailer",
    "since": "next",
@@ -9208,7 +9208,7 @@
    }
   },
   "trailers": {
-   "fp": "09dfcf4bc57cf1e5",
+   "fp": "c520d04ebd8096fc",
    "added": "next",
    "changed": "",
    "models": [],
@@ -9222,7 +9222,7 @@
    ],
    "stops": {
     "trailers_corner": {
-     "fp": "301ff9c7a6b3e3a5",
+     "fp": "8efd1869c2c1fcd5",
      "since": "next",
      "changed": ""
     },

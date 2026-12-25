@@ -238,7 +238,7 @@ def check_fetch(scene) -> str:
 
 _WHERE = places.where("FRESING_PT_drive") + ", fold Trailer"
 
-stop("trailers_corner", MOTION, "trailers", "A long trailer round a tight corner, stiff and steered",
+stop("trailers_corner", MOTION, "trailers", "Trailer round a tight corner",
      "Press Build & play. Two trucks pull the same pole trailer round the same corner. On the left its axles are held straight: the rear cuts the corner, and the strip on "
      "the ground is red where it runs into a post. On the right the axles steer by themselves and it gets round. Blue is where the wheels go, orange what "
      "hangs over them. In the fold Trailer, Its axles says which is which.",
