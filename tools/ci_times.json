@@ -1097,7 +1097,12 @@
   "tests/test_module_props.py": 15.6,
   "tests/test_site_turbine_standin_project.py": 270,
   "tests/test_lifting_make_app_cc_b_long.py": 130,
-  "tests/test_site_thor_loop_11.py": 260
+  "tests/test_site_thor_loop_11.py": 260,
+  "tests/test_ship_frame.py": 276.2,
+  "tests/test_ship_setup.py": 23.2,
+  "tests/test_ship_note.py": 3.5,
+  "tests/test_ship_scene.py": 47.7,
+  "tests/test_boat_kit.py": 190.0
  },
  "jobs": {
   "Precheck (version, counts, groups; picks the mode)": 0.9,
@@ -6599,6 +6604,21 @@
   ],
   "tests/test_site_thor_loop_11.py": [
    260
+  ],
+  "tests/test_ship_frame.py": [
+   276.2
+  ],
+  "tests/test_ship_setup.py": [
+   23.2
+  ],
+  "tests/test_ship_note.py": [
+   3.5
+  ],
+  "tests/test_ship_scene.py": [
+   47.7
+  ],
+  "tests/test_boat_kit.py": [
+   190.0
   ]
  }
 }
