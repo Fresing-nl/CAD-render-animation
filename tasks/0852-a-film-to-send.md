@@ -368,7 +368,7 @@ Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
 
 # 0852n + 0738 – The quay, the ship and the surroundings on the 3D page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0407 is merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `blender/web3d_env.py`, `core/web3d_env.py`, `blender/ui_web3d.py`, `props.py` (adds), tests, guide
 
 Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
@@ -378,3 +378,49 @@ Report 0830b, rows 3 and 10; answer 5; and 0738 (study 0678 B3, choice 4 ★).
 4. **An honest time:** "about 2 min" took 22. Worked out from this PC's own last export; without one, a range.
 5. The page stays within its size (say the limit) and draws at 30 pictures a second on a plain laptop's number of triangles; far things in their light form.
 6. A page without these ticks stays the same, byte for byte.
+
+## Report 0852n (25 Dec 2026)
+
+**What changed**
+- **The fault, repeated:** a crane on the Quayside came out standing on open sea. Now the quay, the ship, the van, the gangway
+  and the land behind go along with the tick Sea, as the vessel deck does (`test_the_quay_and_its_ship_go_along_without_a_tick`).
+- **Three ticks, off at the start** (also after Take from the project): Ground, Hall, People and props. Each says its MB and
+  its time; grey with "none here" when the project has nothing of it.
+- **Before Export** two lines under the button: "Export takes …" and "Not on the page: …".
+- **The time** comes from this PC's last export from the window (`fresing_web3d_times.json` in the settings folder, light bake
+  and the rest apart, processor and graphics card apart). Without one: a range from as worked out to ten times that. The case
+  of the report ("about 2 min" that took 22) reads "2 – 22 min". The light bake's line and Export's question say it the same way.
+- **The limit:** 400,000 triangles round the machine; the furthest things and plants stay behind first and the result says so.
+  The 20 MB is what that comes to, not a separate stop. Trees go in their far form, a big terrain at 1 or 2 m, a wide ground as
+  one picture that is fine at the machine. Grass stays behind.
+- **Pages without the ticks and without a quay:** compared with `main` in four cases (sky, plain, vessel deck, hall): page and
+  model file the same, byte for byte.
+
+**Measured** (web machine, 4 cores, no graphics card, small test crane, Live only, Texture size 1024; some ran side by side)
+
+| What | Triangles | Page | Export |
+| --- | --- | --- | --- |
+| nothing round it | 7,046 | 1.4 MB | 6 s |
+| quay and ship | 56,432 | 2.8 MB | 46 – 56 s |
+| open ground | 37,154 | 2.1 MB | 16 s |
+| terrain with trees | 214,784 | 4.9 MB | 40 s |
+| terrain with roads | 182,544 | 5.4 MB | 56 s |
+| showroom / CNC hall | 9,776 / 8,138 | 1.6 / 1.7 MB | 7 / 32 s |
+
+**Not measured:** 30 pictures a second on a plain laptop – no machine here has a graphics card; the limit is an expectation.
+The owner can see it on his PC in the page's settings (pictures a second).
+
+**Tests:** all `test_web3d*` files, the new `test_web3d_around*.py`, one PC-check line (`web3d.around`), one tour stop
+(`web3d_quay`). `test_web3d_film_blender.py::test_the_page_shows_blenders_camera` fails on the web machine, on `main` with the
+same number (0.996° at frame 13); GitHub skips it (no browser there). Not this task's; needs its own look (web lane).
+
+**Left open**
+- The ground, quay and hall get the page's live light only: the soft baked light is on the machine, not round it.
+- For 0844a: the page's lines for this are marked `// [around]`; the ticks sit in `ui_web3d.draw_around`.
+
+**Runs on GitHub:** two full runs. The first (178 jobs) was red on one thing: the new tour stop's title was longer than its
+32 characters. The second is the green one, after one job was
+run again: GitHub stopped test suite 80 at its 15 minutes while it was working in `test_studio_cameras.py` (a slow runner,
+not this change; the file passes here, 112 tests in 140 s).
+
+**Model and effort:** Opus · Medium, right. No subagents.

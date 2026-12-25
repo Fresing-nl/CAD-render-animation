@@ -3006,6 +3006,22 @@
    "code": "49fff5eae022eed4"
   },
   {
+   "id": "web3d.around",
+   "title": "Web 3D model: the quay and its ship, people and props on the page",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane on the quayside with a person beside it, exported with the tick People and props: the quay, the ship and the person must be on the page, the project must be as it was, and the page opened in Edge or Chrome when the PC has one must report no error",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_around",
+   "code": "eb464045eacf3d48"
+  },
+  {
    "id": "scene.vessel_motion",
    "title": "Vessel motion at sea",
    "since": "0.2.65",
@@ -7866,6 +7882,7 @@
   "weather_sunset",
   "weather_thunderstorm",
   "weather_time",
+  "web3d_around",
   "web3d_bake",
   "web3d_explode",
   "web3d_export",
@@ -8075,6 +8092,7 @@
    "web3d.welds",
    "web3d.bake",
    "web3d.surroundings",
+   "web3d.around",
    "scene.vessel_motion",
    "web3d.sea",
    "scene.vessel_on_type",
@@ -8644,6 +8662,7 @@
     "web3d.welds",
     "web3d.bake",
     "web3d.surroundings",
+    "web3d.around",
     "scene.vessel_motion",
     "web3d.sea",
     "scene.vessel_on_type",
@@ -9124,6 +9143,7 @@
     "tour.web3d",
     "tour.web3d_env",
     "tour.web3d_sea",
+    "tour.web3d_quay",
     "tour.web3d_light",
     "tour.house",
     "tour.house_toolbox",
@@ -9353,6 +9373,7 @@
    "web3d.welds",
    "web3d.bake",
    "web3d.surroundings",
+   "web3d.around",
    "scene.vessel_motion",
    "web3d.sea",
    "scene.vessel_on_type",

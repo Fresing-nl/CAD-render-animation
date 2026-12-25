@@ -9033,6 +9033,30 @@
 "short": ""
 },
 {
+"id": "web.around",
+"title": "Web 3D model: the quay and its ship, the ground, the hall, people and props on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_ground",
+"guide": "web3d-around",
+"tour": [
+"web3d_quay"
+],
+"pccheck": [
+"web3d.around"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Round it on page"
+},
+{
 "id": "web.sea_type",
 "title": "Web 3D model: the project's own ocean type on the page",
 "family": "web",

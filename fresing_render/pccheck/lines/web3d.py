@@ -1016,6 +1016,51 @@ def web3d_surroundings(ctx):
     return f"{out['text']}; on the page: {out.get('env_items', '')}; {note}"
 
 
+@line("web3d.around", "Web 3D model: the quay and its ship, people and props on the page", "next",
+      what="The crane on the quayside with a person beside it, exported with the tick People and props: the quay, the "
+           "ship and the person must be on the page, the project must be as it was, and the page opened in Edge or "
+           "Chrome when the PC has one must report no error", order=1425)
+def web3d_around(ctx):
+    import bpy
+
+    from ...blender import surroundings, web3d, web3d_env, world
+    from ...blender import web3d_around as around
+    from ...core import web3d as core
+    from ...core import web3d_env as env
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background = "QUAY"
+    world.apply(scene, s)
+    surroundings.add_prop(scene, "PERSON")
+    w = s.web3d
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    _check(not (w.env_ground or w.env_hall or w.env_people), "a tick that must start off is on")
+    est = around.estimate(scene)
+    _check(est["people"] is not None and est["hall"] is None, "the ticks do not match what the project has")
+    w.env_people = True
+    before = (len(scene.objects), len(bpy.data.meshes), len(bpy.data.materials))
+    out = web3d.export(scene, os.path.join(ctx.work, "web3d", "Crane on the quay web 3D.glb"), size=256,
+                       surroundings=web3d_env.choice(scene), light="LIVE")
+    _check(before == (len(scene.objects), len(bpy.data.meshes), len(bpy.data.materials)),
+           "the export left something behind in the project")
+    with open(out["path"], "rb") as fh:
+        data = fh.read()
+    bad = core.problems(data)
+    _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
+    pieces = sum("fr_ar" in n.get("extras", {}) for n in core.read_glb(data)[0]["nodes"])
+    _check(pieces >= 3, f"only {pieces} pieces of the quay and its ship are on the page")
+    ctx.metric("export", out["seconds"], "s")
+    ctx.metric("page", os.path.getsize(out["html"]) / 1e6, "MB")
+    note = "no Edge or Chrome on this PC: the page itself was not opened"
+    browser = env.find_browser()
+    if browser:
+        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        _check(got["state"].startswith("ready"), f"the page did not get ready: {got['state'][:80]}")
+        note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
+    return f"{out['text']}; on the page: {out['env_items']}; {pieces} pieces; {note}"
+
+
 @line("web3d.sea", "Web 3D model: the project's own ocean type on the page", "0.2.646",
       what="Task 0407: the crane on the open sea of type Storm with vessel motion, saved as a web 3D page: the page "
            "holds the type's 64 waves with its colours and white caps, its water is as high as the app's own sea "
