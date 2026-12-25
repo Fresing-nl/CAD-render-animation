@@ -15838,6 +15838,7 @@
   "fr_anim_hide": {
    "files": [
     "blender/animation.py",
+    "blender/floor_ways.py",
     "blender/logic.py",
     "blender/states.py"
    ],
@@ -17361,7 +17362,8 @@
   },
   "fr_floor_centre": {
    "files": [
-    "blender/ocean_floor.py"
+    "blender/ocean_floor.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -17379,7 +17381,8 @@
   },
   "fr_floor_parts": {
    "files": [
-    "blender/ocean_floor.py"
+    "blender/ocean_floor.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
