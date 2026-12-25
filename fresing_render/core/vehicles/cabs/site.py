@@ -120,7 +120,7 @@ def front(c, B):
     """Below the screen: the hatch with its black mask on the cab; on the frame the steel bumper in three, the lamps behind their bars, the skid plate, the tow eye, the steps."""
     P = B.piece(1.205, 1.868, 1.06, HATCH, wide=.004, rt=.014, rl=.012)
     dish, edge = shield(1.02, .98, 1.10, 1.95, .010, P.nose, ends=(1.215, 1.862), fade=(.16, .20))
-    h = c.shell(P, height=dish, scores=edge, light=.95)
+    h = c.shell(P, height=dish, scores=edge)
     bars = [(-.052, -.010), (-.010, -.012), (.004, -.006), (.004, .006), (-.010, .012), (-.052, .010)]
     for n, o in (("GRILLE UPPER", UPPER), ("GRILLE LOWER", LOWER)):
         h.sunk(n, o, "front", .085, "black", "dark", r=.007, gap=.003)

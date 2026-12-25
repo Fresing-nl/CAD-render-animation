@@ -1,0 +1,223 @@
+"""Shapes for traffic (task 0883b): as few triangles as a shape needs to stay within so many millimetres of itself, instead of a share of them.
+
+``coarser(V, T, tol)`` takes points away (it never moves one) as long as what is left lies within ``tol`` of every face the point stood on. A line between
+two labels (paint against glass, one panel against the next) and an open edge are lines of their own: they stay where they are, within ``line``, and both
+neighbours keep the same points along them, so nothing opens between them. No triangle turns over. No Blender.
+"""
+from __future__ import annotations
+
+import heapq
+
+import numpy as np
+
+
+def coarser(V, T, tol, label=None, line=None, want=0):
+    """-> (points kept: places in V, triangles, their labels). ``want`` = stop at so many triangles."""
+    V, T = np.asarray(V, float), np.asarray(T, np.int64)
+    label = np.zeros(len(T), int) if label is None else np.asarray(label, int)
+    line = tol if line is None else line
+    fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    ar = np.linalg.norm(fn, axis=1)
+    ok = ar > 1e-12
+    T, label, fn, ar = T[ok], label[ok], fn[ok] / ar[ok, None], ar[ok]
+    n, m = len(V), len(T)
+    planes = [[] for _ in range(n)]                                                   # per point: (a, b, c, d, scale), the faces and lines it answers for
+    L = np.concatenate([fn, -np.einsum("ij,ij->i", fn, V[T[:, 0]])[:, None]], 1) / tol
+    for t, (a, b, c) in enumerate(T.tolist()):
+        for q in (a, b, c):
+            planes[q].append(np.append(L[t], ar[t]))
+    # the lines: open edges, edges with two labels, edges where more than two faces meet
+    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    of = np.tile(np.arange(m), 3)
+    K = np.sort(E, 1)
+    o = np.lexsort((K[:, 1], K[:, 0]))
+    K, of, E = K[o], of[o], E[o]
+    new = np.concatenate([[True], (K[1:] != K[:-1]).any(1), [True]])
+    at = np.flatnonzero(new)
+    lines = [set() for _ in range(n)]
+    for i, j in zip(at[:-1].tolist(), at[1:].tolist()):
+        if j - i == 2 and label[of[i]] == label[of[i + 1]]:
+            continue
+        a, b = K[i].tolist()
+        lines[a].add(b), lines[b].add(a)
+        d = V[b] - V[a]
+        for f in of[i:j].tolist():
+            w = np.cross(d, fn[f])
+            w /= max(np.linalg.norm(w), 1e-15)
+            p = np.append(np.append(w, -w @ V[a]) / (.5 * line), d @ d)
+            planes[a].append(p), planes[b].append(p)
+    planes = [np.array(p).reshape(-1, 5) for p in planes]
+    faces = [set() for _ in range(n)]
+    tri = T.tolist()
+    for t, q in enumerate(tri):
+        for a in q:
+            faces[a].add(t)
+    alive, left, stamp = [True] * m, m, [0] * n
+    H = np.concatenate([V, np.ones((n, 1))], 1)
+    X = V.tolist()
+
+    def near(a):
+        return {q for t in faces[a] for q in tri[t]} - {a}
+
+    def cost(u, v):
+        """How far ``u`` would be off when it goes onto ``v`` (1 = as far as it may), with a little for the length."""
+        k = lines[u]
+        if k and (v not in k or len(k) != 2):
+            return None
+        p = planes[u]
+        d = np.abs(p[:, :4] @ H[v])
+        e = float(.5 * ((d * d * p[:, 4]).sum() / p[:, 4].sum()) ** .5 + .25 * d.max())       # on a round face the farthest plane says four times what the shape is really off
+        return e + .02 * float(((V[u] - V[v]) ** 2).sum()) ** .5 if e <= 1 else None
+
+    heap = []
+
+    def ask(u):
+        best = None
+        for v in near(u):
+            c = cost(u, v)
+            if c is not None and (best is None or c < best[0]):
+                best = (c, v) if best is None or c < best[0] else best
+                heapq.heappush(heap, (c, u, v, stamp[u], stamp[v]))
+
+    for u in range(n):
+        if faces[u]:
+            ask(u)
+
+    def normal(a, b, c):
+        ax, ay, az = X[a]
+        ux, uy, uz = X[b][0] - ax, X[b][1] - ay, X[b][2] - az
+        vx, vy, vz = X[c][0] - ax, X[c][1] - ay, X[c][2] - az
+        return uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx, max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2)
+
+    def turns(u, v):
+        for t in faces[u]:
+            q = tri[t]
+            if v in q:
+                continue
+            a = normal(*q)
+            b = normal(*[v if i == u else i for i in q])
+            la, lb = (a[0] ** 2 + a[1] ** 2 + a[2] ** 2) ** .5, (b[0] ** 2 + b[1] ** 2 + b[2] ** 2) ** .5
+            f = fn[t]                                                                 # against what this face was at first, so that it cannot creep round
+            if a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < .55 * la * lb or f[0] * b[0] + f[1] * b[1] + f[2] * b[2] < .35 * lb or lb / b[3] < min(.04, .8 * la / a[3]):
+                return True
+        return False
+    while heap and left > want:
+        c, u, v, su, sv = heapq.heappop(heap)
+        if stamp[u] != su or stamp[v] != sv or not faces[u]:
+            continue
+        both = faces[u] & faces[v]
+        third = {q for t in both for q in tri[t]} - {u, v}
+        if not both or len(near(u) & near(v)) != len(third) or turns(u, v):
+            continue
+        if lines[u]:                                                                  # the line goes on past the point that goes
+            w = next(iter(lines[u] - {v}))
+            if w == v or w in lines[v]:
+                continue
+            lines[w].discard(u), lines[v].discard(u), lines[w].add(v), lines[v].add(w)
+            lines[u] = set()
+        for t in both:
+            alive[t] = False
+            for q in tri[t]:
+                faces[q].discard(t)
+        left -= len(both)
+        for t in faces[u]:
+            tri[t] = [v if i == u else i for i in tri[t]]
+            faces[v].add(t)
+        faces[u] = set()
+        planes[v] = np.concatenate([planes[v], planes[u]])
+        if len(planes[v]) > 60:
+            planes[v] = _few(planes[v])
+        stamp[u] += 1
+        stamp[v] += 1
+        ask(v)
+        for q in near(v):
+            c = cost(q, v)
+            if c is not None:
+                heapq.heappush(heap, (c, q, v, stamp[q], stamp[v]))
+            c = cost(v, q)
+            if c is not None:
+                heapq.heappush(heap, (c, v, q, stamp[v], stamp[q]))
+    keep = [t for t in range(m) if alive[t]]
+    T, label = np.array([tri[t] for t in keep], int).reshape(-1, 3), label[keep]
+    used, inv = np.unique(T, return_inverse=True)
+    return used, inv.reshape(-1, 3), label
+
+
+def _few(p):
+    """Planes that say the same said once."""
+    s = np.linalg.norm(p[:, :3], axis=1, keepdims=True)
+    k = np.concatenate([np.round(p[:, :3] / s, 1), np.round(p[:, 3:4], 1), np.round(np.log(s), 1)], 1)
+    _k, at, inv = np.unique(k, axis=0, return_index=True, return_inverse=True)
+    q = p[at].copy()
+    q[:, 4] = np.bincount(inv.reshape(-1), p[:, 4], len(at))
+    return q
+
+
+def settled(V, used, F, rounds=3, most=.03):
+    """The places of the kept points moved in or out a little, so that the coarse faces lie half inside and half outside the full shape: flat faces over a round
+    shape all lie inside it otherwise. ``V`` = all points of the full shape."""
+    from mathutils.bvhtree import BVHTree
+    P = np.asarray(V, float)[used].copy()
+    for _ in range(rounds):
+        n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+        N = np.zeros_like(P)
+        for c in range(3):
+            np.add.at(N, F[:, c], n)
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-15)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-15)
+        near = BVHTree.FromPolygons(P.tolist(), F.tolist()).find_nearest
+        got = [near(p) for p in np.asarray(V, float).tolist()]
+        t, at = np.array([g[2] for g in got]), np.array([g[0] for g in got])
+        r = np.einsum("ij,ij->i", V - at, n[t])
+        a, b, c = P[F[t, 0]], P[F[t, 1]], P[F[t, 2]]
+        full = np.maximum(np.linalg.norm(np.cross(b - a, c - a), axis=1), 1e-15)
+        w = np.stack([np.linalg.norm(np.cross(y - at, z - at), axis=1) / full for y, z in ((b, c), (c, a), (a, b))], 1)
+        up, down = np.zeros(len(P)), np.full(len(P), 1e-9)
+        for c in range(3):
+            np.add.at(up, F[t, c], w[:, c] * r)
+            np.add.at(down, F[t, c], w[:, c])
+        P += N * np.clip(up / down, -most, most)[:, None]
+    return P
+
+
+def really_off(V, W, P, F):
+    """How far the coarse shape (``P``, ``F``) and the full one (``V``, ``W``) are apart, metres: the farthest point of each from the other."""
+    from mathutils.bvhtree import BVHTree
+    if not len(F):
+        return 9.0
+    near = BVHTree.FromPolygons(P.tolist(), F.tolist()).find_nearest
+    a = max(near(p)[3] for p in V[np.unique(W)].tolist())
+    near = BVHTree.FromPolygons(V.tolist(), W.tolist()).find_nearest
+    q = P[F]
+    return max(a, max(near(p)[3] for p in np.concatenate([q.mean(1), (q + np.roll(q, 1, 1)).reshape(-1, 3) / 2]).tolist()))
+
+
+def ladder(V, W, label, fine, top, sheet=False, box=False):
+    """Ever coarser versions of one shape -> [(how far it is really off, points, triangles, labels, which of ``V`` each point is)], each made from the one before.
+    ``fine`` … ``top`` = the first and the last step (metres). ``box`` = a plain box round it is one of them."""
+    V = np.asarray(V, float)
+    used, F, lab = np.unique(W, return_inverse=True)[0], np.unique(W, return_inverse=True)[1].reshape(-1, 3), np.asarray(label)
+    whole, W0 = V[used], F
+    out = [(0.0, whole, F, lab, used)]
+    t = fine
+    while t < top * 1.001:
+        u, F, lab = coarser(V[used], F, t, lab)
+        used = used[u]
+        if not len(F):
+            break
+        if len(F) < .97 * len(out[-1][2]):
+            P = settled(whole, np.searchsorted(np.unique(W), used), F, most=.4 * t) if sheet else V[used]
+            out.append((really_off(whole, W0, P, F), P, F, lab, used))
+        t *= 1.22
+    if box:
+        lo, hi = whole.min(0), whole.max(0)
+        P = np.array([[(lo, hi)[i >> k & 1][k] for k in range(3)] for i in range(8)])
+        F = np.array([(0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3), (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5)])
+        out.append((really_off(whole, W0, P, F), P, F, np.zeros(12, int), np.zeros(8, int)))
+    return out
+
+
+def pick(steps, far):
+    """The version with the fewest triangles that is no more than ``far`` off; when there is none, the best of the coarse ones."""
+    coarse = steps[1:] or steps
+    return min((s for s in coarse if s[0] <= far), key=lambda s: (len(s[2]), s[0]), default=None) or min(coarse, key=lambda s: s[0])

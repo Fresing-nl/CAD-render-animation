@@ -129,7 +129,7 @@ def front(c, B):
     # ---- the hatch, a block of its own before the front wall; the tray in it, the pressed plate in the tray, the slit under it, the cooler behind both
     P = B.piece(1.13, 2.045, 1.118, HATCH, wide=.004, rt=.014, rl=.016, rows=(2.02,))
     dish, edge = shield(1.526, .36, 1.05, 2.12, .013, P.nose, ends=(1.350, 2.028), to=.905)
-    h = c.shell(P, height=dish, scores=edge, light=.95)
+    h = c.shell(P, height=dish, scores=edge)
     h.over("CORNER VANE", h.f2(rounded([(1.012, 1.215), (1.5, 1.215), (1.5, 1.950), (1.052, 1.950)], [.03, 0, 0, .05], 5), P.nose - 1.120), "body", lift=.028, r=.005, depth=.040)
     h.sunk("VANE CHANNEL", rounded([(.976, 1.240), (1.5, 1.240), (1.5, 1.925), (1.014, 1.925)], [.04, 0, 0, .04], 5), "pair", .040, "dark", "dark", (-.8, -.6, 0), P.nose - 1.05, hole=False, r=.005)
     h.sunk("GRILLE", SLOT, "front", .072, "body", "dark", shrink=.955, r=.008, hole=False)

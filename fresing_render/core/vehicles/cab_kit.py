@@ -269,7 +269,7 @@ def _apart(V, N, i, j, true):
     return np.linalg.norm(m - M, axis=1) + .2 * np.maximum(tilt - .12, 0), Q, M
 
 
-def evened(V, T, N, true, most=.006, rounds=5, limit=1.9):
+def evened(V, T, N, true, most=.006, rounds=5, limit=1.6):
     """The triangles laid the way the surface bends, and more of them where the shine between two points would be off by more than ``most`` (an angle):
     a mirror image then runs on without a kink. ``true(P)`` -> (points on the surface, their normals). ``limit`` = at most so many times the triangles."""
     n0, cos = len(T), lambda t: _flat(V, t)
@@ -278,6 +278,8 @@ def evened(V, T, N, true, most=.006, rounds=5, limit=1.9):
             E, t1, t2, c, d = _edges(T)
             now, new = np.split(_apart(V, N, np.r_[E[:, 0], c], np.r_[E[:, 1], d], true)[0], 2)
             A, B = np.stack([c, E[:, 0], d], 1), np.stack([d, E[:, 1], c], 1)
+            now = now + .2 * np.maximum(np.maximum(_leaning(V, N, T[t1]), _leaning(V, N, T[t2])) - .08, 0)
+            new = new + .2 * np.maximum(np.maximum(_leaning(V, N, A), _leaning(V, N, B)) - .08, 0)
             old = np.minimum(cos(T[t1]), cos(T[t2]))
             fine = np.minimum(cos(A), cos(B))
             nt = np.cross(V[T[t1, 1]] - V[T[t1, 0]], V[T[t1, 2]] - V[T[t1, 0]]) + np.cross(V[T[t2, 1]] - V[T[t2, 0]], V[T[t2, 2]] - V[T[t2, 0]])
@@ -305,7 +307,7 @@ def evened(V, T, N, true, most=.006, rounds=5, limit=1.9):
         E, *_r = _edges(T)
         E = np.sort(E, 1)
         off, P, M = _apart(V, N, E[:, 0], E[:, 1], true)
-        cut = off > most * np.maximum(1, .05 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 1e-6))         # (a small thing need not be so even)
+        cut = (M[:, 2] > -.75) & (off > most * np.maximum(1, .05 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 1e-6)))     # (a small thing need not be so even, nor one that looks at the road)
         if not cut.any():
             break
         at = {tuple(e): len(V) + i for i, e in enumerate(E[cut].tolist())}
@@ -326,6 +328,13 @@ def evened(V, T, N, true, most=.006, rounds=5, limit=1.9):
                 out += [(a, x, z), (x, b, y), (z, y, c), (x, y, z)]
         T = np.array(out, int)
     return V, T, N
+
+
+def _leaning(V, N, T):
+    """How far (as an angle) a triangle leans off the shine its corners have: a needle across a bend does, and shows as a scratch."""
+    g, n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), N[T].sum(1)
+    c = np.einsum("ij,ij->i", g, n) / np.maximum(np.linalg.norm(g, axis=1) * np.linalg.norm(n, axis=1), 1e-15)
+    return np.arccos(np.clip(c, -1, 1))
 
 
 def _flat(V, T):
@@ -355,8 +364,8 @@ def onto(body, V, steps=4):
 
 class TrueSkin(Skin):
     """A skin that knows its body: every point lies on the true surface and has its true normal, however few points there are."""
-    def __init__(self, body, *a, even=0.0, rim=2, **kw):
-        self.body, self.even, self.rim = body, even, rim
+    def __init__(self, body, *a, even=0.0, rim=2, whole=False, **kw):
+        self.body, self.even, self.rim, self.whole = body, even, rim, whole
         super().__init__(*a, **kw)
 
     def normals(self, P):
@@ -367,26 +376,35 @@ class TrueSkin(Skin):
         P = onto(self.body, P)
         return super().shape(P, N)
 
+    def cut(self, name, cutter, mat, gap=0.004, r=0.0022, depth=0.012, node="body", lift=0.0, keep=True, minus=(), lip=True, take=None):
+        if not self.whole:
+            return super().cut(name, cutter, mat, gap, r, depth, node, lift, keep, minus, lip, take)
+        more = .003 if keep and not take else 0.0                                     # no joints: every piece a little larger, so that no strip stays between two that were drawn a joint apart
+        c, M = cutter(more), self.solid
+        M = M ^ c
+        for q in self.taken + list(minus):
+            M = M - q
+        self.taken.append(take(0.0) if take else c)
+        return self.finish(name, M, mat, r, depth, node, lift, lip) if keep else None
+
     def finish(self, name, M, mat, r=0.0022, depth=0.012, node="body", lift=0.0, lip=True):
         keep, lips, self.lips = self.keep, self.lips, False
         up = np.array([1, 1, 0.0 if self.body.block else 1]) * lift                   # a block's top and foot stay at their height, so that the slots beside them stay even
         out = super().finish(name, M, mat, r, depth, node, 0.0, lip)
-        out.V = out.V + out.N * up
         self.keep, self.lips = keep, lips
         if self.keep < 1 and len(out.T) > 40 or self.even and len(out.T) > 1:
-            Q = onto(self.body, out.V)                                                # (thinning moves points: back they go)
-            if self.even:                                                             # laid out on the skin itself, before anything is pressed or lifted
-                def true(P):
-                    Q = onto(self.body, P)
-                    g = slope(self.body, Q, 4e-4)[1]
-                    return Q, self.lean(Q, g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12))
-                Q, N = true(Q)
-                Q, out.T, N = evened(Q, out.T, N, true, self.even)
-            out.V, out.N = self.shape(Q, self.normals(Q))
+            def true(P):
+                Q = onto(self.body, P)
+                g = slope(self.body, Q, 4e-4)[1]
+                return Skin.shape(self, Q, g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12))
+            out.V, out.N = true(out.V)                                                # (thinning moves points: back they go)
+            if self.even:                                                             # laid out before anything is lifted
+                out.V, out.T, out.N = evened(out.V, out.T, out.N, true, self.even)
         out.V = out.V + out.N * up
         if lip and self.lips:
             add_lips(out, r, depth, self.rim)
         out.even = bool(self.even)                                                    # (thinned already, as the surface wants it)
+        out.skin = (id(self), lift) if self.whole else None                           # what is one sheet with its neighbours: thinned together (``far_off``)
         return out
 
 
@@ -428,21 +446,19 @@ def pressing(fields=(), lines=(), bumps=()):
 
 
 class Shell:
-    """One body as a skin. ``near`` skins are cut from the fine surface, the light one from the cage itself."""
-    def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005, light=.5):
-        near = cab.near
-        V, F = body.cage(step if near else .16, 2 if not near else 7 if body.block else 5)
-        fine = near and body.block
-        if near:                                                                      # smoothing takes a tight edge away unevenly: once smoothed, then back onto the true shape
-            V, F = smooth(V, F, 1)
-            V = onto(body, V)
-        self.S = TrueSkin(body, V, F, solid=0, master=0, even=.006 if cab.close else .018 if near else 0, rim=2 if cab.close else 1, tol=(.0003 if fine else tol) if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
-                      keep=.55 * keep if cab.close else .30 * keep if near else light, lips=near)
+    """One body as a skin. For traffic it is cut without joints, whole, and thinned at the end (``far_off``)."""
+    def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005):
+        near = not cab.away
+        V, F = body.cage(step, 7 if body.block else 5)
+        V, F = smooth(V, F, 1)                                                        # smoothing takes a tight edge away unevenly: once smoothed, then back onto the true shape
+        V, fine = onto(body, V), cab.close and body.block
+        self.S = TrueSkin(body, V, F, solid=0, master=0, even=.0075 if cab.close else .036 if near else 0, rim=2 if cab.close else 1, tol=(.0003 if fine else tol) if cab.close else .0015, height=height, scores=scores, whole=not near,
+                      keep=.55 * keep if cab.close else .27 * keep if near else 1.0, lips=near)
         if body.block:                                                                # a piece before the cab: its back is never seen, and is where the next piece is
             whole, self.S.surface = self.S.surface, lambda M: _outside(*whole(M))
         self.fixed = fixed                                                            # stays on the frame when the cab moves
         self.S.parts = cab.fixed if fixed else cab.out
-        self.cab, self.B, self.out, self.near = cab, body, self.S.parts, near
+        self.cab, self.B, self.out, self.near = cab, body, self.S.parts, True
         self.holes = []                                                              # where one looks through the inner shell
 
     # -- outlines through the skin
@@ -648,12 +664,12 @@ class Shell:
     def mesh(self, name, mat, outline, back=.05, cell=(.080, .030), web=.007, slant=.4, thick=.012, pair=False):
         """A pressed grille: rows of slots, each row half a cell on, their ends slanted, bent with the front."""
         c = cross(outline)
-        if not self.near:
+        if self.cab.away:
             M, back = c.simplify(.01), .3 * back
         else:
             (w, h), o = cell, np.asarray(outline, float)
             if not self.cab.close:                                                  # from further off: fewer, larger holes, the same share of dark
-                a, b = (2.4, 1.9) if name.startswith("INTAKE") else (1.8, 1.5)
+                a, b = (3.0, 2.4) if name.startswith("INTAKE") else (1.8, 1.5)
                 w, h, web = a * w, b * h, .87 * a * web
             z0, z1, y0, y1 = o[:, 1].min(), o[:, 1].max(), o[:, 0].min(), o[:, 0].max()
             a, b, s = (w - web) / 2, (h - web) / 2, slant * (h - web) / 2
@@ -1014,27 +1030,31 @@ def cabs() -> dict:
     return out
 
 
-CLOSE, NEAR, LIGHT = 120000, 25000, 2500                                             # the most triangles of a cab at each level (task 0885's table)
+LEVELS = ("close", "near", "light", "distant")                                         # 1 – 5 m, 5 – 25, 25 – 70, 70 – 250 (task 0885's table)
+CLOSE, NEAR, LIGHT, DISTANT = 120000, 25000, 6500, 900                                # the most triangles of a cab at each
 
 
 def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
     """One cab at one level: ``close`` (1 – 5 m), ``near`` (5 – 25 m, the same drawing thinned), ``light`` (25 – 120 m); ``size`` = one of its
     ``sizes``, else its first."""
     from .kit import at_level, thinned
-    if level not in ("close", "near", "light"):
-        raise ValueError(f"no level '{level}': close, near or light")
+    if level not in LEVELS:
+        raise ValueError(f"no level '{level}': one of {', '.join(LEVELS)}")
     c = cabs()[kind]
     size = size or c.sizes[0].id
     if size not in [s.id for s in c.sizes]:
         raise ValueError(f"{c.title} has no size '{size}': one of {', '.join(s.id for s in c.sizes)}")
-    with at_level("light" if level == "light" else "near"):                          # the kit's simple shapes know these two
+    with at_level("near"):                          # the kit's simple shapes know these two
         m = c.make(size, level, **choices)
     if level == "close":                                                              # what one only sees dark, through a gap or a pane, needs no fine skin
         m.cab, m.fixed = ([thinned(p, .35) if p.name in BEHIND and len(p.T) > 200 else p for p in q] for q in (m.cab, m.fixed))
     else:
         n, k = len(m.cab), len(m.cab) + len(m.fixed)
         tag = {id(p): 0 if i < n else 1 if i < k else 2 for i, p in enumerate(m.parts)}
-        got = fewer(m.parts, NEAR if level == "near" else LIGHT, level, tag)
+        if level == "near":
+            got = fewer(m.parts, NEAR, level, tag)
+        else:
+            got, m.off = far_off(m.parts, level, tag)
         m.cab, m.fixed, m.ties = ([p for p, t in got if t == q] for q in (0, 1, 2))
     return m
 
@@ -1045,9 +1065,92 @@ SMALL = ("DOOR SEAL", "MIRROR RIM", "CAB SPRING", "CAB LOCK HOOK", "TUNNEL RIB",
          "VISOR FOOT", "FAIRING STAY", "FAIRING SEAL", "INTAKE RIB", "INTAKE TRIM", "ANTENNA", "STEP LIGHT", "CURTAIN", "BUNK BASE", "ROOF SHELF", "CAB DAMPER ROD", "WIPER FOOT")
 FAR = ("LOUVRE BLADE", "GRILLE SLAT", "GRILLE FRAME", "INTAKE FRAME", "INTAKE MESH", "CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "LOOM", "DAMPER", "LAMP GUARD",
        "TOW", "LOW STEP STRAP", "MARKER LAMP", "MIRROR FOOT", "INNER SHELL", "DOOR HANDLE", "COOLER", "GUTTER", "ROOF GUTTER", "BADGE", "FOG LAMP GLASS", "WIPER")     # … and nobody from 25
-SEEN = ("BADGE", "HEAD LAMP", "LETTERS", "MIRROR", "GRILLE EDGE", "GRILLE FRAME")                                                   # what the eye goes to first: never too rough at Normal
-UNDER = ("CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "INNER SHELL", "SEAT", "STEERING WHEEL", "WHEEL HOUSE")      # in the shade, under or in the cab: thinned most
+SEEN = ("BADGE", "HEAD LAMP", "LETTERS", "MIRROR", "GRILLE", "VANE", "WHEEL HOUSE")                                                   # what the eye goes to first: never too rough at Normal
+UNDER = ("CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "INNER SHELL", "SEAT", "STEERING WHEEL")      # in the shade, under or in the cab: thinned most
 SHEET = ("CAB", "PANEL", "BUMPER", "ROOF", "DOOR", "PANE", "WINDOW", "GLASS", "WINDSCREEN", "HEADER", "COWL", "FAIRING", "VISOR", "FLAP", "HOUSING")     # paint and glass: thinned last
+
+
+# traffic: how far (metres) a shape may be off, and the most triangles of all; what is left out, by the start of its name
+OFF = {"light": (.008, LIGHT), "distant": (.022, DISTANT)}
+UNSEEN = ("CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "CAB SPRING", "LOOM", "DAMPER", "COOLER", "ENGINE", "FOG LAMP GLASS", "FLAP CATCH", "FAIRING ST",
+          "FAIRING SEAL", "MIRROR RIM", "STEP GRIP", "STEP LIGHT", "VISOR FOOT", "NUMBER PLATE EDGE", "TOW PIN", "SKID BOLT", "WIPER BLADE", "WIPER FOOT", "BELT STRIP",
+          "HEAD LAMP FIN", "HEAD LAMP RING", "HEAD LAMP MASK", "HEAD LAMP REFLECTOR", "HEAD LAMP SOURCE", "GRILLE SLAT", "INTAKE RIB", "INTAKE TRIM", "BOLT", "DOOR SEAL", "JOINT BACK", "TUNNEL",
+          "HANDLE POCKET", "SIDE MARKER", "CAB BACK FIELD", "DOOR HANDLE FOOT")
+FAR_UNSEEN = UNSEEN + ("BADGE", "PLATE RECESS", "FOG LAMP BLADE", "HATCH SEAL", "MIRROR FRAME", "GRILLE BAR", "LOUVRE", "SIDE LOUVRE", "FOG LAMP", "TOW", "WIPER", "DOOR HANDLE", "ROOF LAMP", "ROOF GUTTER", "INTAKE SLAT", "GRILLE EDGE",
+                       "MIRROR GLASS", "MIRROR FOOT", "SEAT", "ANTENNA", "LOW STEP STRAP", "STEP WELL", "NAME BOARD", "GRILLE FRAME", "INTAKE FRAME", "INNER SHELL", "COWL LIP", "VANE CHANNEL", "FAIRING EDGE", "WHEEL HOUSE", "ROOF HATCH FRAME", "HEAD LAMP LENS",
+                       "PILLAR", "DASHBOARD", "INSTRUMENTS", "STEERING", "BUNK", "FLOOR", "CURTAIN", "PILLOW", "ROOF SHELF", "GRILLE SLIT", "GRILLE MESH", "INTAKE MESH", "HEAD LAMP COVER", "FRONT WALL",
+                       "NUMBER PLATE HOLDER", "SIDE MARKER")
+KEPT = ("BEACON", "AIR INTAKE", "ROOF HATCH", "ARCH FLARE", "BADGE", "LETTERS")                                     # small, but seen: kept closer to their shape
+THIN = ("SIDE FAIRING", "SUN VISOR", "ROOF DEFLECTOR", "ARCH FLARE", "ARCH REAR", "MUD FLAP")
+SHADE = ("INNER SHELL", "STEP WELL", "FOG LAMP POCKET", "ROOF LAMP POCKET", "TOW EYE POCKET", "INTAKE FRAME", "AIR INTAKE")       # dark, or behind something: may be off more
+LAMPS_UNSEEN = ("HEAD LAMP REFLECTOR", "HEAD LAMP RING", "HEAD LAMP COVER", "SIDE MARKER", "HEAD LAMP MASK", "HEAD LAMP SOURCE", "FOG LAMP", "ROOF LAMP")
+
+
+def _one(P, eps=1e-4):
+    """Points that lie on each other -> for every point, which one it is."""
+    of = np.arange(len(P))
+    for shift in (0.0, .5):
+        _u, at, inv = np.unique(np.floor(P[of] / eps + shift), axis=0, return_index=True, return_inverse=True)
+        of = of[at[inv.reshape(-1)]]
+    return of
+
+
+def far_off(parts, level, tag):
+    """The cab for traffic -> ([(part, tag), …], how far off it may be). Small things left out, every shape with as few triangles as keep it within ``OFF`` of itself. The
+    panels of one sheet go together, so that no joint opens, and keep the shine of the true surface. From 70 metres on a sheet has one line per colour only."""
+    from .coarse import ladder, pick
+    off, limit = OFF[level]
+    away = level == "distant"
+    lamp_unseen, plain_unseen = (*LAMPS_UNSEEN, *SMALL), (*FAR_UNSEEN, *SMALL) if away else (*UNSEEN, *SMALL)
+    if not away:
+        lamp_unseen = ("HEAD LAMP MASK", "HEAD LAMP RING", "HEAD LAMP REFLECTOR", *SMALL)
+    parts = [p for p in parts if not p.name.startswith(lamp_unseen if p.lamp else plain_unseen) and not p.name.endswith((" RUBBER", " RIM"))]
+    sheets, alone = {}, []
+    for p in parts:
+        tag_of = tag[id(p)]
+        if away and any(w in p.name for w in ("WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")):
+            p.mat = "gloss"                                                           # a window is a dark, shining field from here, with its edge
+        if getattr(p, "skin", None):
+            sheets.setdefault((p.skin[0], 0 if away else p.skin[1], tag[id(p)]), []).append(p)
+        else:
+            if away and p.name.startswith(THIN):                                      # a bent plate: its outer side is enough from here
+                a, b, c = (p.V[p.T[:, k]] for k in range(3))
+                out = np.einsum("ij,ij->i", np.cross(b - a, c - a), (a + b + c) / 3 - [.2, 0, 1.8]) > 0
+                p = Part(p.name, p.mat, p.V, p.T[out], p.N, p.node)
+                tag[id(p)] = tag_of
+            alone.append(p)
+    todo = []
+    for ps in [*sheets.values(), *([p] for p in alone)]:
+        V, N, at = np.concatenate([p.V for p in ps]), np.concatenate([p.N for p in ps]), np.cumsum([0] + [len(p.V) for p in ps])
+        names = [p.mat if away else i for i, p in enumerate(ps)]                      # what has a line of its own
+        lead = {n: p for n, p in reversed(list(zip(names, ps)))}
+        which = np.repeat([list(lead).index(n) for n in names], [len(p.T) for p in ps])
+        W = _one(V)[np.concatenate([p.T + a for p, a in zip(ps, at)])]
+        ok = (W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2])
+        todo.append((list(lead.values()), getattr(ps[0], "skin", None), V, N, W[ok], which[ok], tag[id(ps[0])]))
+    steps = []
+    for lead, sheet, V, N, W, which, t in todo:
+        shade = 2.0 if lead[0].name.startswith(SHADE) else (.4 if away else .7) if sheet else .4 if lead[0].name.startswith(KEPT) else 1.0      # the bodywork first: a bent edge of it is seen before a rough mirror foot
+        steps.append((shade, ladder(V, W, which, .5 * off * min(1, shade), (6 if away else 4) * off, sheet is not None, away and sheet is None)))
+    while sum(len(pick(k, off * f)[2]) for f, k in steps) > limit and off < 1:
+        off *= 1.03
+    out = []
+    for (lead, sheet, V, N, W, which, t), (shade, k) in zip(todo, steps):
+        _e, P, F, lab, used = pick(k, off * shade)
+        for i, p in enumerate(lead):
+            own, f = np.unique(F[lab == i], return_inverse=True)
+            if not len(own):
+                continue
+            f = f.reshape(-1, 3)
+            if p.uv is not None:                                                      # a picture on it: as it is
+                q = p
+            elif sheet:
+                q = Part(p.name, p.mat, P[own], f, N[used[own]], p.node)
+            else:
+                q = part(p.name, p.mat, P[own], f, 40, p.node)
+            q.lamp, q.zone = p.lamp, p.zone
+            out.append((q, t))
+    return out, off
 
 
 def fewer(parts, limit, level, tag):
@@ -1060,7 +1163,7 @@ def fewer(parts, limit, level, tag):
     n = triangles(parts)
     if n <= limit:
         return list(zip(parts, tags))
-    still = [p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW")) or getattr(p, "even", False) for p in parts]                  # these stay as they were drawn
+    still = [p.name.endswith((" MESH", " SLAT", "PANE", "WINDSCREEN", "DOOR GLASS", "QUARTER WINDOW", "WHEEL HOUSE")) or getattr(p, "even", False) for p in parts]                  # these stay as they were drawn
     n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
     limit = limit - n0
     a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
@@ -1068,7 +1171,7 @@ def fewer(parts, limit, level, tag):
     fs = min(1.0, max(.45 if level == "near" else .3, .60 * limit / max(a, 1)))
     fo = max(.10, (limit - fs * a) / max(b - .6 * under, 1))
     for _ in range(3):
-        part_of = [1.0 if z else fs if q else .4 * fo if p.name.startswith(UNDER) else max(fo, .24) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
+        part_of = [1.0 if z else fs if q else .4 * fo if p.name.startswith(UNDER) else max(fo, .20) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
         out = [thinned(p, k) if len(p.T) > 14 and k < .98 else p for p, k in zip(parts, part_of)]
         n = triangles(out) - n0
         if n <= limit:
@@ -1079,7 +1182,8 @@ def fewer(parts, limit, level, tag):
 
 class Cab:
     def __init__(self, level="close"):
-        self.near, self.close = level != "light", level == "close"
+        self.away, self.close = level not in ("close", "near"), level == "close"      # for traffic: drawn as at Normal, thinned as a whole at the end
+        self.near, self.far = True, level == "distant"
         self.out, self.fixed, self.lamps, self.doors, self.with_, self.links = [], [], [], {}, {}, []
         self.shells, self.mounts, self.steer, self.door_line = [], {}, (), None
 
@@ -1171,7 +1275,7 @@ class Cab:
             zz = z - sag * (y / half) ** 2
             x = B.nose_at(y, zz) + off * (1 - e * .8) + reach * (np.sin(v * math.pi / 2) * .55 + v * .45) * (1 - .55 * e) - .12 * e
             return np.stack([x, y, zz + up - drop * v ** 1.25], 0)
-        self.out.append(sheet("SUN VISOR", mat, lambda u, v: fn(1 - u, 1 - v), 25, 7, .006, self.near))
+        self.out.append(sheet("SUN VISOR", mat, lambda u, v: fn(1 - u, 1 - v), 25, 7, .006, not self.away))
         for y in [q * k for q in feet for k in (1, -1)]:
             P, _N = front_line(s.S, [(y, z)])
             self.out.append(rbox("VISOR FOOT", "black", (off + .05, .03, .03), P[0] + [off / 2, 0, .006], .008, 1))
@@ -1244,7 +1348,7 @@ class Cab:
             return at
         share = 1 - edge / long
         rev = lambda g: (lambda u, v: g(1 - u, v))                                                                      # noqa: E731
-        self.pair([sheet("SIDE FAIRING", mat, rev(fn(0, share)), 9, 20, .022, self.near), sheet("FAIRING EDGE", "rubber", rev(fn(share + .012, 1, -.003)), 4, 20, .016, self.near),
+        self.pair([sheet("SIDE FAIRING", mat, rev(fn(0, 1 if self.far else share)), 9, 20, .022, self.near), sheet("FAIRING EDGE", "rubber", rev(fn(share + .012, 1, -.003)), 4, 20, .016, self.near),
                    sheet("FAIRING SEAL", "rubber", rev(fn(-.13, .05, -.011)), 4, 20, .008, self.near)])                     # the soft strip that shuts the gap to the cab
         if self.near:
             for z in np.linspace(z0 + .25, z1 - .25, 3):
@@ -1319,7 +1423,7 @@ class Cab:
     # ------------------------------------------------------------------ inside
     def inside(self, s: Shell, floor, sill, dash=.92, seats=(.22, .62), wheel=.66, bunk=False, curtain=False, low=None, split_z=None, seat_z=None, upper=False, shelf=None, up=.0):
         """What one sees through the windows by day: light above the belt line, a dark two-level dashboard, seats, wheel, bunk, curtains, a shelf."""
-        S, out, B, near = s.S, self.out, s.B, self.near
+        S, out, B, near = s.S, self.out, s.B, not self.away
         C = S.coarse(.010 if near else .02)
         M = C.solid
         for w in s.holes:
