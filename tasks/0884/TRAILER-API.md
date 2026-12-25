@@ -213,3 +213,16 @@ What gives way first is `TrailerFrame.order`. A tyre, a length or a thing never 
 ## Before you push
 
 `~/venv/bin/python -m pytest -q tests/test_trailer_frame.py tests/test_trailer_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or stands inside something else.
+
+## Wind turbine parts (0884n)
+
+Kind `semi_wind`; starts `semi_wind_flat`, `_dollies`, `_lifter`, `_tower`, `_nacelle`, `_base`, `_hub`. Loads from numbers: `core/vehicles/wind_loads.py`.
+
+- **`wind_loads.Blade(long, root, chord, bend)` / `Tower(long, low, high)`**: `ring(d, n)`, `skin(places, n, hold)`, `tonnes`, `middle`, `ends`. For 0890e (ships) and 0889 as they are: metres, `d` behind the round end, whose axis is y = 0, z = 0. A blade lies leading edge down, turned straight between its root and its rest (`REST` = 0.72 of its length).
+- **The user's own:** `find(points, triangles)` → `Found` (`what`, `matrix`: its mesh to the load's coordinates); a `ValueError` in words when it is no blade or tube. `choices(found.what)` = what to give `V.change`. The load `wind_own_blade` / `wind_own_tower` draws nothing: the user's mesh goes there, at `lay.load_at`. **The window for it is not built** (0884c / the page).
+- **A body that holds a load by its round end** says `hold(q)` (where), `carries` (which moving part takes it along), `moved(q, own)` (how it stands now, innermost first), `poses` (its numbers and the hinge each one turns). The load gets it as the fact `stands` and says `on="held"`.
+- **Two ends the load itself holds together:** the frame says `rests(q)`; the weight on truck, front dolly and rear dolly follows from it. **A load that reaches behind the axles:** the body says `steady(q)` (its ballast, where); too far = refused with a sentence.
+- **For j:** `lay.moves()` = the hinges, `lay.slides()` = what goes by a number: `body_raise` 0–60°, `body_turn` ±180°, `body_lean` ±10°, `body_up`, `body_grip`, `pull`. `how` may now also be `"x"` (about the trailer's length: + lifts its left side).
+- **For c:** the lifter is made with z = 0 as the deck it stands on, so 0889a's self-propelled modules can carry the same body. Not joined yet: those modules were not on `main`.
+- **A whole transport:** `wind_convoy.transport("blade", load_length=74)`, `day(Turbine(...))` → `[Placed(spec, x, name, role, y)]`; `blender/wind_convoy.add(scene, row, at, heading)`. A truck that cannot carry the king pin's tonnes gets other axles by itself (`8x4_tractor`, new). A permit of the trailer now counts for the truck in front of it too.
+- **Not calculated:** how a blade bends, the wind on a raised one (`wind_loads.SAID`: every page that offers these says it).

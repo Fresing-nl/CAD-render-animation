@@ -51,15 +51,15 @@ def shots():
     out["dollies-tip"] = {"cars": one("semi_wind_dollies"), "eye": (-67, -7.5, 2.6), "aim": (-58, 0, 1.7), "lens": 35, "shape": .62}
     out["lifter-root"] = {"cars": one("semi_wind_lifter"), "eye": (-4, -9.5, 3.2), "aim": (-8.8, 0, 2.6), "lens": 35, "shape": .62}
     for deg, high in ((0, 6), (30, 17), (60, 30)):
-        out[f"lifter-{deg}"] = {"row": lambda deg=deg: W.transport("blade_lifter", body_raise=float(deg), **alone), "eye": (30, -92, 1.7), "aim": (-38, 0, 26), "lens": 28, "shape": .70}
+        out[f"lifter-{deg}"] = {"row": lambda deg=deg: W.transport("blade_lifter", body_raise=float(deg), **alone), "eye": (16, -92, 1.7), "aim": (-34, 0, 31), "lens": 34, "shape": .84}
     out["lifter-raised-close"] = {"cars": one("semi_wind_lifter", body_raise=45.0, body_turn=40.0), "eye": (-15.5, -9.5, 3.2), "aim": (-9.2, 0, 2.6), "lens": 30, "shape": .62}
     out["tower-front-close"] = {"cars": one("semi_wind_tower"), "eye": (3.5, -8, 2.6), "aim": (-5.8, 0, 2.1), "lens": 35, "shape": .62}
     out["tower-rear-close"] = {"cars": one("semi_wind_tower"), "eye": (-47, -8.5, 2.8), "aim": (-38.0, 0, 2.1), "lens": 33, "shape": .62}
     for n, load in (("generator", "generator"), ("transformer", "transformer"), ("ring", "foundation_ring"), ("counterweights", "counterweights"), ("boom", "boom_part")):
         out[n] = {"row": lambda load=load: W.transport(load, **alone), "eye": (-6, -13.5, 3.2), "aim": (-12.5, 0, 1.6), "lens": 32, "shape": .56}
-    out["convoy"] = {"row": lambda: W.transport("blade_dollies"), "eye": (14, -9, 3.0), "aim": (-30, 6, 2.0), "lens": 30, "shape": .42}
-    out["convoy-above"] = {"row": lambda: W.transport("blade_dollies"), "eye": (12, -52, 24), "aim": (-62, 0, 0), "lens": 30, "shape": .42}
-    out["day"] = {"row": lambda: lanes(W), "eye": (52, -48, 34), "aim": (-50, 14, 0), "lens": 32, "shape": .50, "level": "NEAR"}
+    out["convoy"] = {"row": lambda: W.transport("blade_dollies"), "eye": (62, -21, 4.2), "aim": (-40, 2.0, 2.0), "lens": 85, "shape": .42}
+    out["convoy-above"] = {"row": lambda: W.transport("blade_dollies"), "eye": (8, -62, 40), "aim": (-78, 6, 0), "lens": 38, "shape": .42}
+    out["day"] = {"row": lambda: lanes(W), "eye": (44, -42, 42), "aim": (-48, 18, 0), "lens": 34, "shape": .52}
     out["grey-flat"] = {"cars": one("semi_wind_flat"), "eye": (4, -8, 2.2), "aim": (-6.5, 0, 1.8), "lens": 32, "shape": .56, "grey": True}
     out["grey-lifter"] = {"cars": one("semi_wind_lifter", body_raise=30.0), "eye": (-1, -11, 3.0), "aim": (-8.6, 0, 2.6), "lens": 32, "shape": .56, "grey": True}
     out["grey-tower"] = {"cars": one("semi_wind_tower"), "eye": (4, -8, 2.4), "aim": (-5.8, 0, 2.0), "lens": 32, "shape": .56, "grey": True}
@@ -93,6 +93,8 @@ def main():
     B.FOLDER[0] = ""
     scene = bpy.context.scene
     cam, sun = vehicle_sheet._stage(scene)
+    scene.objects["floor"].scale = (10, 10, 1)                        # (seen from above, its edge stays out of the picture)
+    cam.data.clip_end = 9000
     r, c = scene.render, scene.cycles
     r.engine, c.samples, c.use_denoising = "CYCLES", a.samples, True
     r.image_settings.file_format, r.image_settings.quality = "JPEG", 90
@@ -126,6 +128,9 @@ def main():
             b = next(n for n in m.node_tree.nodes if n.bl_idname == "ShaderNodeBsdfPrincipled")
             b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (.30, .30, .30, 1), .75
             scene.view_layers[0].material_override = m
+            for o in scene.objects:                                   # (a lamp's glow is a see-through shape: grey it would be a lump)
+                if "lamp glow" in o.name:
+                    o.hide_render = True
         shape = s.get("shape", .56)
         r.resolution_x, r.resolution_y = a.width, round(a.width * shape)
         lens = s.get("lens", 50)
