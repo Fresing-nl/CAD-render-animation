@@ -146,7 +146,7 @@ def clean(rec, ref):
         else:
             asked.add(f)
     asked |= {f[:-3] + "/__init__.py" for f in mods if not f.endswith("__init__.py")}
-    blind = "it asks git" if rec["G"] else "it starts a program that is not recorded" if rec["B"] else ""
+    blind = "it asks git" if rec["G"] else "its record is cut off" if "cut off" in rec["B"] else "it starts a program that is not recorded" if rec["B"] else ""
     return {"asked": asked, "mods": mods, "whole": whole, "dirs": dirs, "trees": trees, "blind": blind}
 
 

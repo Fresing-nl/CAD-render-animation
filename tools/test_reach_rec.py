@@ -26,6 +26,8 @@ OUT = os.environ.get("FR_REACH_OUT", "")
 ROOT = os.environ.get("FR_REACH_ROOT", "")
 TOOL = 4
 _fd, _pid, _cur, _seen = None, None, None, set()
+_file, _late = "", []                                 # this process' file; what could not be written yet
+LOST = ".lost"                                        # beside the file, while it lacks something
 _paths: dict = {}
 # finders: they read source files at the start only to see what is declared there (which modules register classes, which
 # tour sets and asset ids there are) – kept apart (D a file, E a folder), unless a test calls them itself
@@ -71,23 +73,55 @@ def rel(path):
     return got
 
 
+def _write(data):
+    """Never raises: a test may fill the disk on purpose (a limit on every file's size). What cannot be written waits;
+    a mark beside the file says so until it is written – a process that ends with it has no whole record."""
+    try:
+        if _late:
+            _late.append(data)
+            while _late:
+                n = os.write(_fd, _late[0])
+                if n < len(_late[0]):
+                    _late[0] = _late[0][n:]
+                else:
+                    del _late[0]
+            os.unlink(_file + LOST)
+        else:
+            n = os.write(_fd, data)
+            if n < len(data):
+                _late.append(data[n:])
+                os.close(os.open(_file + LOST, os.O_WRONLY | os.O_CREAT))
+    except Exception:  # noqa: BLE001
+        try:
+            if not _late:
+                _late.append(data)
+            os.close(os.open(_file + LOST, os.O_WRONLY | os.O_CREAT))        # an empty file always fits
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def put(line):
-    global _fd, _pid
+    global _fd, _pid, _file
     pid = os.getpid()
     if _pid != pid:                                   # the start, or a forked child: a file of its own
         _pid = pid
-        _fd = os.open(os.path.join(OUT, f"{pid}-{os.urandom(3).hex()}.txt"), os.O_WRONLY | os.O_CREAT | os.O_APPEND)
+        _file = os.path.join(OUT, f"{pid}-{os.urandom(3).hex()}.txt")
+        _fd = os.open(_file, os.O_WRONLY | os.O_CREAT | os.O_APPEND)
         _seen.clear()
-        os.write(_fd, f"T {_cur}\n".encode())
+        _late.clear()
+        _write(f"T {_cur}\n".encode())
     if line not in _seen:
         _seen.add(line)
-        os.write(_fd, (line.replace("\n", "?") + "\n").encode("utf-8", "replace"))
+        _write((line.replace("\n", "?") + "\n").encode("utf-8", "replace"))
 
 
 def _start(code, _off):
-    r = rel(code.co_filename)
-    if r:
-        put(f"F {r}:{0 if code.co_name == '<module>' else code.co_firstlineno}")     # line 0: the module's own body ran
+    try:
+        r = rel(code.co_filename)
+        if r:
+            put(f"F {r}:{0 if code.co_name == '<module>' else code.co_firstlineno}")     # line 0: the module's own body ran
+    except Exception:  # noqa: BLE001 – a recorder never breaks a test
+        pass
     return sys.monitoring.DISABLE
 
 
@@ -187,6 +221,8 @@ def begin():
         for have in (os.supports_dir_fd, os.supports_follow_symlinks, os.supports_fd):
             have.add(_asked)
         os.stat = _asked
+        import atexit
+        atexit.register(lambda: _late and _write(b""))
         put("T " + _cur)                              # a process that did nothing of ours is in the record too
     except Exception as e:  # noqa: BLE001
         sys.stderr.write(f"test_reach: not recording ({type(e).__name__})\n")

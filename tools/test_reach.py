@@ -116,6 +116,9 @@ def read_all(s: pick.State, n: int = 4) -> None:
     todo = [p for p in s.files if p.endswith(".py") and s.files[p] not in s.cache]
     with ThreadPoolExecutor(8) as th:
         texts = list(th.map(s.read, todo))
+    if n < 2 or len(todo) < 60:
+        s.cache.update((s.files[p], _pieces(b)) for p, b in zip(todo, texts))
+        return
     with ProcessPoolExecutor(n) as ex:                # after the threads have ended: it forks
         for p, got in zip(todo, ex.map(_pieces, texts, chunksize=20)):
             s.cache[s.files[p]] = got
@@ -130,6 +133,8 @@ def _empty() -> dict:
 def pack(folder: str) -> dict:
     """The recorder's process files -> {test: {"F": {file: lines}, "O": files, …, "G": 0 | 1}}"""
     out: dict = {}
+    if glob.glob(os.path.join(folder, "*" + rec.LOST)):              # a process that could not write all of it down
+        out["-"] = {**_empty(), "B": {"cut off"}}
     for p in glob.glob(os.path.join(folder, "*.txt")):
         cur = "-"
         with open(p, encoding="utf-8", errors="replace") as fh:

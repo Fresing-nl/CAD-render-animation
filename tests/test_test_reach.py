@@ -199,6 +199,26 @@ def test_each_says_what_went_wrong(tmp_path, capfd):
     assert units["T:tests/test_stop.py"]["red"] == ["tests.test_stop::test_b"]
 
 
+FULL = ("import os, resource, sys\nsys.path.insert(0, {root!r})\nfrom fresing_render.core import units\n"
+        "def test_full():\n    old = resource.getrlimit(resource.RLIMIT_FSIZE)\n    resource.setrlimit(resource.RLIMIT_FSIZE, (1, old[1]))\n"
+        "    try:\n        units.metres(1)\n    finally:\n        {back}\n    {after}\n")
+
+
+@pytest.mark.parametrize("ends", ["room again", "stopped"])
+def test_a_full_disk_is_no_error_of_the_recorder(tmp_path, ends):
+    """The first full run at GitHub: tests that limit the size of every file got the recorder's own error."""
+    text = FULL.format(root=str(tmp_path), back="resource.setrlimit(resource.RLIMIT_FSIZE, old)" if ends == "room again" else "pass",
+                       after="units.feet(1)" if ends == "room again" else "os._exit(0)")
+    _write(tmp_path, {**{k: v for k, v in APP.items() if k.startswith("fresing_render")}, "tests/test_full.py": text})
+    tr.each(["tests/test_full.py"], ["-q"], 1, out=str(tmp_path / "out"), job="s", root=str(tmp_path))
+    with lzma.open(next((tmp_path / "out").glob("part-*.xz")), "rt") as fh:
+        u = json.load(fh)["units"]["T:tests/test_full.py"]
+    if ends == "room again":
+        assert u["ok"] and not u["rec"]["B"] and len(u["rec"]["F"][UNITS]) == 3          # the module, metres, feet
+    else:
+        assert u["rec"] is None or u["rec"]["B"] == ["cut off"]
+
+
 # ---------------------------------------------------------------------------------------------- after the run
 
 def _part(job, attempt, **units):
