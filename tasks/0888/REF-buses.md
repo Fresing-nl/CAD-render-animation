@@ -275,3 +275,166 @@ what makes a coach a coach from the side.
 | Double-deck coach | two panes above each other, a dark band with the sign between | two window strips, the lower one short |
 | City bus of the 1980s and 90s | **two flat panes with a rubber down the middle, or one nearly flat one**, rubber 25 – 35 all round | separate windows in rubber, radius 80 – 120, body-colour posts 60 – 100, upper quarter slides |
 | Coach before 1970 | two small panes, lean 10 – 20°, round corners 100+ | many small windows with chrome edges, glass in the roof edge |
+
+# 3 – What moves (for f)
+
+"Law" = [Directive 2001/85/EC](https://www.legislation.gov.uk/eudr/2001/85/pdfs/eudr_20010085_2013-07-01_en.pdf), the bus rules as kept by the British government [O]. It has since been followed by UN Regulation 107, which
+could not be opened; its figures may differ in places.
+
+## Doors
+
+| Kind | How it goes | Where | Time one way | Src |
+| --- | --- | --- | --- | --- |
+| **Swing in** (each leaf turns on a post at the door's edge and folds flat against the inside of the opening) | nothing comes outside; the leaf's inner edge sweeps about its own width (500 – 650) into the bus | city bus, the standard: eCitaro | 2 – 3 s E | [O](https://www.mercedes-benz-bus.com/int/en/models/ecitaro/facts-ecitaro.pdf), motion E |
+| **Swing out, parallel** (one leaf on arms) | out by about 100 – 200, then forward or back along the side by its width + ~50; stands parallel to the side | coach and Intouro; Volvo 9700's doors, which also lift and lock | 3 – 5 s | [O](https://www.mercedes-benz-bus.com/int/en/models/tourismo-rhd/facts-tourismo-rhd.pdf), [O](https://www.volvobuses.com/en/coaches/coaches/volvo-9700/specifications.html); time [S](http://www.ltautoparts.com/20-pneumatic-rotary-bus-door-system.html), travel E |
+| **Plug / sliding out** (two leaves out, then apart) | about 100 out, then each leaf 600 – 700 along the outside; shut it lies flush with the side | city, second and third door; option on the eCitaro | 2.5 – 3 s | [S: Wabtec](https://www.wabteccorp.com/transit-bus/doors-access/actuators/ossp-bus-door-system), clear 1,200 – 1,420 |
+| **Folding** (leaf in two halves) | the halves fold to 90° against the doorpost | old buses, small ones | 1.5 – 2.5 s | E |
+| **Driver's door**, hinged | 70 – 80° | some coaches and old ones; new city buses have none | by hand | E |
+
+- Smallest clear opening by law: 1,800 high in a city bus, 1,650 in a regional bus or coach; 650 wide for one leaf, 1,200 for two; 100 less at the handles.
+- Order at a stop: brake, lamps and hazard lights as used, kneel, doors open, ramp; back in the opposite order (E).
+
+## Kneeling, step, ramp
+
+| | Number | Src |
+| --- | --- | --- |
+| Drop at the door side | 60 – 80; 50 at least in one tender | S (tender texts of BHEL, New South Wales, Duluth) |
+| Which side | normally the **door side only**, so the body leans about 1.5 – 2° (70 over a track of 2,100); some also only in front, or all round | lean worked out; rest E |
+| Time | down 2 – 3 s, up 2 – 5 s | S; up "in 2 s to driving height, 5 s in full" (Duluth) |
+| First step after it | 320 → about 250; the law asks 250 at most in a city bus, 320 in the others, at one door (or 270 at two) | O, law |
+| Is it fitted | **on order** on the eCitaro, Intouro and Volvo 9700, not standard; nearly every Dutch city bus has it | O; last part E |
+| Ramp, by hand | folds out of the floor at the second door like a page: plate **819 x 1,004** (at least 800 wide by law) | [O: Hübner](https://www.hubner-group.com/fileadmin/user_upload/Busworld_2025/Downloads/HUBNER_Bus-Ramp_Lifts.pdf) |
+| Ramp, electric | slides out of a flat case under the floor: plate 679 x 917, about 8 s, carries 350 kg; the case 1,058 x 870 x 110 – 144 | O, same |
+| Slope | should not be over 12 % onto a kerb of 150 | O, law |
+
+## The coach
+
+| Thing | What it does | Src |
+| --- | --- | --- |
+| Luggage flaps | go **out and up, staying upright** (parallel) in front of the windows; about 1,450 – 535 = 915 high, 820 – 1,590 long (part 2's joints), 3 or 4 a side; out by about 300 – 500, 600 – 900 up | parallel: O (Volvo); size P; travel E |
+| – older coach | hinged at the top, 90 – 110° up | E |
+| Wheelchair lift | its case lies in the luggage hold under the middle door or behind its own door in the side; out, down to the ground, up to the floor at 1,370. Plate about 720 – 820 x 1,040 – 1,210, 350 kg | place O (Volvo); plate S ([bus-news](https://bus-news.com/download/ks8-wheelchair-under-floor-lift), [Autolift](https://www.archiexpo.com/prod/autolift-srl/product-189903-2312157.html)) |
+| Roof hatches | two, by hand or electric; lift at one edge by 100 – 150, or whole; opening at least 500 x 700 as a way out | two: O (Volvo); 500 x 700: O (law); lift E |
+| Mirrors | hang on arms from the roof edge, forward and down: about 360 ahead of the front (Tourismo 12,656 with, 12,295 without); fold in | O |
+| Cameras in their place | small arms at the roof edge, about 250 – 350 long, screens on the pillars inside: on order on eCitaro and Intouro, standard on the Ebusco 3.0 | O; size E |
+| Wipers | two big arms, blades 900 – 1,000, lying one over the other at the lower edge; on city buses often from the outside to the middle | E, seen on the photos of part 2 |
+
+## Articulated
+
+| | Number | Src |
+| --- | --- | --- |
+| Bend sideways, at most | **54°** (Citaro Ü G); 45 – 48° in a patent for the joint | [O](https://www.mercedes-benz-bus.com/en_DE/models/citaro-ue/versions.html); S |
+| Tip up and down | 8 – 10°; roll between the halves 2 – 3° | S; roll E |
+| Bellows | about 1,300 – 1,600 long between the halves, 15 – 20 folds, a ring in the middle that takes half the angle; a round turntable in the floor, Ø about 1,200 – 1,400 | E |
+| What drives | the **3rd** axle (pusher: eCitaro G, Volvo) or the **2nd and 3rd** (VDL LF-181, Urbino 24) | R, O |
+| What steers | only the first; the 24 m one also its last axle | first O; last E |
+| Backwards | the joint brakes itself; the bus warns and stops before its limit: use 45 – 50° | E |
+
+## Charging
+
+| Way | What moves | Src |
+| --- | --- | --- |
+| **Plug** (CCS), in the depot | small flap about 200 x 300 at the front corner or over a front wheel, cable by hand | plug O (eCitaro, Ebusco); place E |
+| **Arm from the mast** down to rails on the roof | arm works over a height of about 2,300 (S), touches in **5 s**, up to 600 kW, four contacts, bus may stand 5° askew or be knelt | [O: Schunk](https://www.schunk-group.com/transit-systems/en/applications/electric-buses/inverted-pantograph-sls-201~p6405) |
+| – the bus's part | two pairs of rails, about 1,000 – 1,500 long, along the roof above or just behind the front axle | E |
+| **Arm from the roof** up to a hood on the mast | scissor or half-arm, about 1,000 – 1,500 up, ~5 s | on order at both makers O; size E |
+| The mast | one leg, arm over the lane, contact at about 4,500 above the road | E |
+
+# 4 – Inside (for e)
+
+## Seats and aisle
+
+| | City | Regional | Coach | Src |
+| --- | --- | --- | --- | --- |
+| Law: room from a back to the next seat's front, at least | 650 | 680 | 680 | O |
+| **Row to row, as built** (that room + a back ~60 – 100) | 720 – 760 | 750 – 790 | **790** from the window bays; by stars 680 · 740 · 810 as room | room by stars [S](https://dewiki.de/Lexikon/Reisebus); 790 P; rest E |
+| Facing seats, front to front of the backs, at least | 1,300 | 1,300 | 1,300 (with a table 1,500 – 1,700 E) | O |
+| Seat cushion wide, at least | 400 | 400 | 450 | O |
+| Seat cushion deep, at least | 350 | 400 | 400 | O |
+| Cushion above its floor | 400 – 500; 350 over a wheel arch | same | same | O |
+| Aisle at floor level, at least | 450 | 350 | 300 | O |
+| – at shoulder height | 550 | 550 | 450 | O |
+| Standing height in the aisle, at least | 1,900 | 1,900 | 1,900; upper deck less | O |
+| Seat back, height from its floor | 900 – 1,000, shell | 1,050 – 1,150 | 1,150 – 1,250 with headrest | E |
+
+- Seats across the bus: 2 + 2; in a low-floor bus often 2 + 1 between the first doors, single seats over the front wheel arches, a last row of 5. Coach 2 + 2, last row 5 (4 in the best class), luxury 2 + 1.
+  In a low-floor bus seats stand on platforms over the wheels and batteries (part 1: + 280), reached by one step in between (E).
+- Two rows fit one coach window bay of 1,580 (part 2): make one bay = two rows.
+
+## City and regional
+
+| Thing | Number | Src |
+| --- | --- | --- |
+| **Wheelchair and pram place** | at least **750 x 1,300**, opposite the second door, with a backrest against driving direction, folding seats, a rail, a call button | size O; rest E |
+| – how many on real plates | none on 4,587 buses, **one on 5,553**, two on 426, 5 – 15 on about 120 (special transport) | R |
+| Poles | Ø 30 – 35, yellow or steel, floor to ceiling at every door, at every second or third seat at the aisle; never more than ~2 m apart | E |
+| Rails | hand height 800 – 1,900 above the floor; one within 1,500 for everyone standing; along bare walls at 800 – 1,500 | O |
+| Straps | from the roof rail, end at 1,700 – 1,800 | E |
+| Stop buttons, at most above the floor | about 1,200 – 1,500 | E |
+| Steps inside | at most 250 in a city bus, 350 in others, at least 120; 200 deep | O |
+| Driver's place | behind a half-high wall and a door with glass, about 900 – 1,000 wide, 1,400 long; floor 310 (step up from the aisle's level is small); a card reader at the door side | floor O; rest E |
+| Screens | two of 19 – 29" side by side on the ceiling behind the driver, again at the second door | E |
+| Light | two rows of white strips along the ceiling edge, door lamps, blue light behind the driver at night | E |
+
+## Coach
+
+| Thing | Number | Src |
+| --- | --- | --- |
+| Stairs, front | 3 or 4 steps from 355 to 1,370, turning a quarter; the driver lower, at 910 | heights O, steps E |
+| Stairs, second door | 4 or 5 steep steps, straight in | E |
+| Sunken aisle | 150 below the seats' platform (at most 350 by law) | O |
+| Toilet | **beside the second door, below seat level**, about 800 x 900, with a tank of 123 l | tank O (Volvo); rest E |
+| Kitchen | by the second door: coffee machine, sink, fridge of 54 l | O (Volvo); place E |
+| Racks | both sides over the seats, 1.6 – 2.2 m³ together, closed flaps or open with a rail, reading lamps and air nozzles under them | volume, lamps O (Volvo); rest E |
+| Tables | fold from the back in front; club corner with 4 seats and a table at the rear or on the lower deck | E |
+| Driver's bunk | 1.7 – 3.0 m³, beside or under the stairs, reached by a small flap in the side | volume O; place E |
+| Glass | side and rear dark and double, curtains or blinds between | O |
+| Light | white, and blue at night | O |
+| Guide's seat | folds down beside the driver, faces forward | E |
+
+Double-decker: two stairs, one behind the driver, one in the middle or rear, 600 – 700 wide, 8 – 9 steps; lower deck about 16 – 20 seats and the toilet, the rest above (E).
+
+# 5 – Uses (for g)
+
+| Use | Types and lengths | What it has that others do not | Inside | Where, how often |
+| --- | --- | --- | --- | --- |
+| **City** | low floor 10.6 – 12.2 m; 18 m on busy lines | 2 – 4 wide doors, big sign, poles, charging rails, own colour of the region | many standing | town, station; very often |
+| **Region** | low entry 12 – 13.5 m, 15 m with three axles | two doors, more seats, step up at the rear | half full | roads between towns; very often |
+| **Express** (fast regional) | the same or a high regional; double-deck coach in some countries | belts, higher backs, racks, own bright colour, line number large | seated only | motorway, station; often |
+| **School** | older or plain high regional (Intouro), 12 – 13 m | sign "school" with two children (black on orange or yellow), belts, no advertising | children | mornings; often |
+| **Holiday coach** | 12.3 – 14 m, double-decker 14 m | large lettering, flaps, toilet, dark glass, ski box or bicycle carrier at the rear | seated, bags | motorway, hotel, port, ferry; often |
+| **Airport apron** | its own body: **about 14 m x 3.0 m**, too wide for the road, three very wide doors on **both** sides, front-wheel drive, flat floor from end to end | flashing yellow lamp, no plates, very few seats | about 110 people, only 10 – 14 seats | airport only |
+| **Crew bus** to a yard, quay or wind farm | coach or high regional, 8 – 13 m, often 5 – 10 years old; 4 x 4 one for rough ground | plain white, yellow lamp, company board behind the screen, extra mirrors, mud | workers in vests and helmets | gate of a yard, quay, site road; often there |
+| **Replacement for trains** | any coach or bus, mixed makes and ages | a sheet or display with a train sign behind the screen, several in a row | full | station forecourt; often in works |
+| **Driving school** | older city bus or coach | "L" plate front and rear, second mirrors, seat and pedals for the teacher | 1 – 3 people | town, yard; seldom |
+| **Mobile library or shop** | mostly a truck body of about 8.5 m; sometimes a bus 10 – 12 m | closed sides with few windows, one wide door, awning, steps, roof lights, bright pictures | shelves on both sides, a desk | village square; seldom |
+| **Camper from a bus** | old coach or city bus, 8 – 12 m | windows closed up or with curtains, stove pipe, awning, solar panels, roof rack, odd paint | bed, kitchen, wood | camping, field, festival; seldom |
+| **Museum bus** | the old one of type 6 | shining paint, old advertising | few | town, event; seldom |
+
+Read where: apron size and seats [S](https://yuz.uz/en/news/aeroport-tashkent-popolnilsya-novmi-perronnmi-avtobusami?strict=1), 110 people [S](https://cobus-industries.com/produkte/cobus-3000), three doors a side [S](https://assets.new.siemens.com/siemens/assets/api/uuid:52495109232b1176df25668b35daa19243bf8b58/electric-bus-for-airports-en.pdf); library of 8,540 x 2,400 on a 7.5 t truck [S](https://www.contractsfinder.service.gov.uk/Notice/Attachment/14e6ff23-fed2-4d2e-a26f-aeb4a3c9c634);
+rough-ground crew bus on a MAN truck chassis: 35 seats, about 390 under the axles [S](https://www.thedrive.com/news/42897/lifted-torsus-off-road-bus-comes-with-nine-speed-manual-seating-for-35); camper: a bus made into one may not be longer than 12 m here [S, a forum: do not rely on it](https://camperforum.nl/viewtopic.php?p=2206687). **How often and what it has: E, from general knowledge, not counted.**
+
+# 6 – What is missing, and what to leave out
+
+**Missing above and often seen – worth making**
+
+| What | Why | How |
+| --- | --- | --- |
+| **Small bus, 6 – 9 m** (on a Sprinter-like van: front of the van, bus body behind) | village lines, wheelchair transport, hotel; the register's many small ones | belongs to 0887g (people vans); a longer body there, not a bus here |
+| **Three-axle regional, 15 m** | 219 of one type alone in the Netherlands | a length of type 3 |
+| **High regional (Intouro)** | school, crew, works traffic | a floor choice of type 3 |
+| **Bicycle carrier or ski box at the rear** | on coaches all year | a thing; counts in the length |
+| **Bus trailer for luggage or bicycles** | behind coaches; together 18.75 m at most | a trailer of 0884, two axles in the middle |
+| **Hydrogen and gas bus** | 61 and 180 on the road | only the roof changes: a long hood over the bottles |
+| **Bus stop, shelter, charging mast** | no bus stands alone | props, already in f |
+| **Articulated trolleybus** (Arnhem) | two poles on the roof; well known, few | later, as a roof unit |
+
+**Too rare, or not wanted – leave out**
+
+- **24.7 m with two joints** (38 in the country) and 21 m with four axles (19): only as a last length of type 4, if the frame gives it for nothing.
+- **British city double-decker** 4.2 – 4.3 m high: not allowed here; only with traffic on the left.
+- Open-top bus (48 here): later, from the old one or the double-decker.
+- Half-coach, half-truck; sleeper bus for bands; prison bus; police bus: a paint scheme at most.
+- American school bus: another world, only if he asks.
+
+**For the lead:** the apron bus needs its own body (3.0 m wide). Suggestion: not in 0888; a small task of its own when an airport scene is wanted.
