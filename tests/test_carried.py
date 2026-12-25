@@ -173,7 +173,7 @@ def test_a_tipper_empties_onto_a_floor(kind):
 
 def test_a_shut_tailgate_holds_and_its_opening_sets_how_much_runs():
     left = []
-    for o in (0.0, 0.15, 1.0):
+    for o in (0.0, 0.05, 1.0):
         c = carried.Container(BED, "Grain", m3=4.0)
         w = run(carried.World([c]), [carried.Frame([at(z=1.2, pitch=-min(k, 40))], [[o]]) for k in range(110)])
         ok(w)
