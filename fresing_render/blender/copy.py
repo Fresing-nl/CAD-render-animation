@@ -1298,6 +1298,18 @@ class _Linked:
         return [i for k, coll in _kinds() if kinds is None or k in kinds for i in coll
                 if i.library is not None and i.library in libs]
 
+    def link_materials(self, names) -> dict:
+        """{name: the material of that name of the linked project} – linked too when nothing in the scene used it."""
+        if not names or not self.libs:
+            return {}
+        with bpy.data.libraries.load(self.path, link=True) as (data_from, data_to):
+            data_to.materials = [n for n in data_from.materials if n in set(names)]
+        got = [m for m in data_to.materials if m is not None]
+        for m in got:
+            if m.library not in self.libs:
+                self.libs.append(m.library)
+        return {m.name: m for m in got}
+
     def localize(self, also=()) -> list:
         """Local copies of the link's datablocks that this project's own data uses now (the copies' meshes,
         materials, pictures, node groups …) and of ``also`` (with what they use), every use here moved onto the copy.
@@ -1638,7 +1650,8 @@ def _set_raw(dst, raw: dict) -> None:
 
 def _looks_of(src, p) -> dict:
     """What ``_keep_looks`` needs of the other project, as plain values: every brought part with the group it was in
-    there, those groups' looks, their own materials' entries, the paint schemes naming them."""
+    there, those groups' looks, the paint schemes naming them, and the own materials' entries of the groups and of
+    **every** scheme (task 0881d: not only of the one that shows)."""
     ss = src.fresing
     pairs, names = [], set()
     for one in p["copies"]:
@@ -1655,18 +1668,20 @@ def _looks_of(src, p) -> dict:
     for gs in names:
         sg = ss.groups[gs]
         groups[gs] = {"key": _look_key(sg), "raw": _raw(sg), "mat_key": sg.mat_key}
-    mats = {}
-    for g in groups.values():
-        pm = ss.project_materials.get(g["mat_key"]) if g["mat_key"] else None
-        if pm is not None:
-            mats[pm.name] = {"raw": _raw(pm), "blend_mat": pm.blend_mat}
     schemes = []
     for sch in ss.schemes:
         looks = [{"group": lk.group, "material": lk.material, "color": lk.color, "key": lk.key}
                  for lk in sch.looks if lk.group in names]
         if looks:
             schemes.append({"name": sch.name, "queue_on": bool(sch.queue_on), "looks": looks})
-    return {"pairs": pairs, "groups": groups, "materials": mats, "schemes": schemes}
+    used = [("", gs, g["mat_key"]) for gs, g in groups.items()]
+    used += [(sch["name"], lk["group"], lk["key"]) for sch in schemes for lk in sch["looks"]]
+    mats = {}
+    for _scheme, _group, key in used:
+        pm = ss.project_materials.get(key) if key else None
+        if pm is not None:
+            mats[pm.name] = {"raw": _raw(pm), "blend_mat": pm.blend_mat, "title": pm.title}
+    return {"pairs": pairs, "groups": groups, "materials": mats, "schemes": schemes, "used": used}
 
 
 def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = False, at=None, label: str = "",
@@ -1735,14 +1750,20 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
 
         def take_away(p):                    # once the copies are made: what they use made local, the link taken away
             looks = _looks_of(src, p)
-            lib_path = got.libs[0].filepath if got.libs else ""
-            own = []                         # the groups' own Blender materials ("FRM …": found by their names)
-            for m in looks["materials"].values():
-                if m["blend_mat"]:
-                    mat = bpy.data.materials.get((m["blend_mat"], lib_path))
-                    if mat is not None:
-                        own.append(mat)
-                        m["_mat"] = mat
+            # the own Blender materials ("FRM …": kept by name only, so the scene's link does not hold them) – those
+            # whose entry this project lacks (its own of the same key stays, and a second bring makes no copy)
+            wanted = {k: m for k, m in looks["materials"].items()
+                      if m["blend_mat"] and scene.fresing.project_materials.get(k) is None}
+            linked = got.link_materials([m["blend_mat"] for m in wanted.values()])
+            own = []
+            for k, m in wanted.items():
+                mat = linked.get(m["blend_mat"])
+                if mat is None:              # an entry without its Blender material could not be used: left out
+                    looks["materials"].pop(k)
+                    looks.setdefault("titles", {})[k] = m["title"]
+                else:
+                    own.append(mat)
+                    m["_mat"] = mat
             p["_local"] = got.localize(also=own)
             made = getattr(got, "made", {})
             for m in looks["materials"].values():
@@ -1750,6 +1771,7 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
                 if mat is not None:
                     c = made.get(mat.as_pointer())
                     if c is not None:
+                        c.use_fake_user = True          # (no object uses it: kept as the picker keeps it)
                         m["raw"]["blend_mat"] = c.name
             p["_looks"] = looks
             for one in p["copies"]:          # (the other project's objects: gone in a moment)
@@ -1826,16 +1848,15 @@ def _keep_looks(scene, p, parts) -> None:
                 _set_raw(g, sg["raw"])
                 g["name"] = target
                 g["_old_name"] = target
-                _bring_material(s, looks, sg["mat_key"])
                 if not new_here:
                     p.setdefault("looks", []).append(
                         f"Group '{gs}' looks different here: its parts went to '{target}' with their own look")
             made[gs] = target
         c["fr_group_manual"] = target
-    for gs in used_src:
-        if s.groups.get(made.get(gs, gs)) is not None:
-            _bring_material(s, looks, looks["groups"][gs]["mat_key"])
+    for key in looks["materials"]:
+        _bring_material(s, looks, key)
     _bring_schemes(s, looks, used_src, made)
+    _say_lost(scene, p, looks, used_src)
 
 
 def _sorted_into(scene, parts) -> dict:
@@ -1866,8 +1887,24 @@ def _sorted_into(scene, parts) -> dict:
     return out
 
 
+def _say_lost(scene, p, looks: dict, groups: set) -> None:
+    """Task 0881d: name the own materials that could not come along – not in this project (nor its folders) now."""
+    from . import material_picker
+    lost: dict = {}                          # key -> [where it was used]
+    for scheme, group, key in looks["used"]:
+        if group in groups and key.startswith("own:") and material_picker.find(scene, key) is None:
+            where = f"paint scheme '{scheme}'" if scheme else f"group '{group}'"
+            lost.setdefault(key, {})[where] = None
+    for key, where in lost.items():
+        title = looks["materials"].get(key, {}).get("title") or looks.get("titles", {}).get(key, "")
+        what = f"The material '{title}'" if title else "A material of your own"
+        p.setdefault("looks", []).append(f"{what} of {', '.join(where)} could not come along: the other project has "
+                                         "no copy of it")
+
+
 def _bring_material(s, looks: dict, key: str) -> None:
-    """An own material a brought group uses (``project_materials``, task 0273): its entry comes along when missing."""
+    """An own material a brought group or paint scheme uses (``project_materials``, task 0273): its entry comes along
+    when missing."""
     if not key or s.project_materials.get(key) is not None:
         return
     src = looks["materials"].get(key)
