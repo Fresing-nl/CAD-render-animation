@@ -107,3 +107,42 @@ Rows in 0884j's and 0891i's lists of ready moves: tip and drive on · side and t
 # 0898e – Other machines
 
 Later (lead): dredger, conveyor belts, crusher, silo; a trencher's soil into barges or trucks.
+
+## Report 0898b (25 Dec 2026)
+
+**Built:** 4 Motion > **Carries material**. Click a bed, bucket, hopper, drum or tank; the room found in it is drawn green, with the flap that shuts
+it; **Use it** takes it. Then one of 13 materials and how full. It lies there, rides along and runs out by itself when the part tips, its
+flap opens or its drum turns; it falls into the next part that carries, or heaps up on the live ground, the terrain, the seabed or a floor.
+**Digs**: a bucket takes its load from the live ground. Steps **Fill** and **Empty** in 6 Animation. By hand while a joint is dragged; in a film worked
+out in a timer with its progress, after that any picture at once. Saved are only the choices. Notes: `tasks/0898/CARRIED-APP-API.md`,
+`tasks/layout/0898b.md`. Test model: `test_earthworks.step` (invented excavator, dumper, mixer, formwork); tour set "carried" (2 stops), PC check
+`motion.carried`, Heavy `heavy.carried`, guide section, 2 pictures.
+
+**Measured (4-core web machine, no graphics card):**
+
+| What | Is |
+| --- | --- |
+| The example film: 401 pictures, 5 containers and a live ground | worked out in about 10 s |
+| A drag step of a full bed that tips | 20 ms |
+| A picture while playing, the busiest 60 pictures (all five at work) | 47 ms, 2 – 3 ms without the material |
+| Material lost over the film | 0 (below 1e-5 m3) |
+| The project | 0.6 MB |
+
+On the owner's graphics card: not measured.
+
+**Independent tester** (one subagent, did not write the code; 36 tests, now `tests/test_carried_app_breaks.py`): 12 faults. The worst: a bed clicked or
+worked out again while its tailgate stood open had "no inside" (a film saved half-way came back empty) – the new real-app test found the same;
+adding a part beside a live ground stopped with an error; one part that could not be used stopped the whole ground; what was tipped by hand came
+back; a drum took the joint that turns the truck. All mended or said in words. One of its tests was changed: it wanted another material to leave an
+emptied bed empty; on purpose it fills the bed again.
+
+**Changed in 0861b's live ground:** a film begins at picture 1 also when Start is moved. Until now a render of pictures 50 to 80 began with ground that
+was not dug yet. 0861b's test `test_other_frames_or_speed_after_build` asked for the old way and now asks for the new one.
+
+**Known limits:** no dust (0861c is not on `main`; its looks and 0862c's come in when they land) · concrete that falls on the live ground becomes its soil ·
+a chute must be marked by its maker, a user's own is not known · Empty on a drum lets it sink away: turn the drum to pour (the step says so) · a lid
+no joint moves is opened by Empty, whatever "How much" says · when the floor is moved or the live ground goes on, what lies in the parts stays, the
+heaps beside them are gone · a grab of two moving shells on a user's model, real CAD shapes and a very big model (25,000 parts) are untried.
+
+**Model:** Opus · High, right for this (geometry, live updates, undo). Runs on GitHub: see below.
+
