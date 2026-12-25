@@ -22,6 +22,7 @@ FORMAT = 1
 MOST = 400                              # cars in one train
 OVERLAP = .05                           # metres two buffers' heads must still cover each other in a bend; less = they can lock behind one another
 STANDING = 5.0                          # kg a tonne that a standing train takes to get going on the level [estimate]
+UP, DOWN = .23, .16                      # metres a door's floor may stand above and below the platform's edge (REF-trains.md, gap to the step)
 OTHER = {"front": "rear", "rear": "front"}
 
 
@@ -99,7 +100,7 @@ def cars_of(item) -> list:
     if isinstance(item, tuple) and item[:1] == ("unit",) and len(item) in (2, 3):
         return unit(item[1], **(item[2] if len(item) == 3 else {}))
     if isinstance(item, list):
-        return copy.deepcopy(item)
+        return [c for it in item for c in ([copy.deepcopy(it)] if isinstance(it, dict) and "v" in it else cars_of(it))]
     return [{"v": vehicle(item), "turned": False, "set": 0}]
 
 
@@ -112,7 +113,7 @@ def add(t: dict, item, at: Optional[int] = None, turned: bool = False) -> dict:
     """The train with this in it, ``at`` = before which car (None = at the rear). Within a unit nothing goes."""
     cars, more = list(t["cars"]), cars_of(item)
     at = len(cars) if at is None else at
-    if not 0 <= at <= len(cars):
+    if not _whole(at) or not 0 <= at <= len(cars):
         raise ValueError(f"The train has {len(cars)} vehicles")
     _between(cars, at)
     if len(cars) + len(more) > MOST:
@@ -120,6 +121,10 @@ def add(t: dict, item, at: Optional[int] = None, turned: bool = False) -> dict:
     top = max((c["set"] for c in cars), default=0)
     more = [{**c, "set": c["set"] + top if c["set"] else 0} for c in (backwards(more) if turned else more)]
     return {**t, "cars": cars[:at] + more + cars[at:]}
+
+
+def _whole(k) -> bool:
+    return isinstance(k, int) and not isinstance(k, bool)
 
 
 def _between(cars, at) -> None:
@@ -130,7 +135,7 @@ def _between(cars, at) -> None:
 def together(t: dict, k: int) -> tuple:
     """(first, behind the last) of the cars that stay together with car ``k``."""
     cars = t["cars"]
-    if not 0 <= k < len(cars):
+    if not _whole(k) or not 0 <= k < len(cars):
         raise ValueError(f"The train has {len(cars)} vehicles")
     a, b, s = k, k + 1, cars[k]["set"]
     while s and a > 0 and cars[a - 1]["set"] == s:
@@ -171,7 +176,7 @@ def replaced(t: dict, k: int, sp: dict) -> dict:
 
 def split(t: dict, at: int) -> tuple:
     """Uncoupled before car ``at``: (the front part, the rear part)."""
-    if not 0 < at < len(t["cars"]):
+    if not _whole(at) or not 0 < at < len(t["cars"]):
         raise ValueError("There is nothing to uncouple there")
     _between(t["cars"], at)
     return {**t, "cars": t["cars"][:at]}, {**t, "cars": t["cars"][at:]}
@@ -213,7 +218,7 @@ def read(text: str) -> Optional[dict]:
             return None
         sp = SP.read(json.dumps(c["v"]))
         n, s = c.get("n", 1), c.get("set", 0)
-        if sp is None or not all(isinstance(q, int) and not isinstance(q, bool) for q in (n, s)) or not 1 <= n <= MOST or s < 0:
+        if sp is None or not all(isinstance(q, int) and not isinstance(q, bool) for q in (n, s)) or not 1 <= n <= MOST or s < 0 or not isinstance(c.get("turned", False), bool):
             return None
         cars += [{"v": sp if k == 0 else copy.deepcopy(sp), "turned": c.get("turned") is True, "set": s} for k in range(n)]
     return {**d, "fmt": FORMAT, "cars": cars} if len(cars) <= MOST else None
@@ -293,7 +298,7 @@ class Row:
                 got.append(axles)
                 for e, t in push.items():
                     j = i - 1 if c.end("front") == e else i + 1
-                    if 0 <= j < len(cars):
+                    if 0 <= j < len(cars) and abs(cars[j].k - c.k) == 1:
                         now[j][cars[j].end("rear" if j < i else "front")] = t
             if now == given:
                 break
@@ -331,7 +336,7 @@ class Row:
     @property
     def bend(self) -> float:
         """The smallest radius: each vehicle by itself, and neighbours whose buffers must not lock."""
-        return max([c.lay.bend for c in self.cars] + [self.locks(i) for i in range(len(self.cars) - 1)] + [0.0])
+        return max([c.lay.bend for c in self.cars] + [self.locks(i) for i in range(len(self.joints()))] + [0.0])
 
     def needed(self, grade: float = 0.0) -> float:
         """kN to get going on a climb of ``grade`` metres a kilometre (an estimate: ``STANDING``)."""
@@ -346,7 +351,7 @@ class Row:
                 mate = None
                 if s.shared:
                     j = i - 1 if c.end("front") == s.shared else i + 1
-                    mate = self.cars[j].k if 0 <= j < len(self.cars) else None
+                    mate = self.cars[j].k if 0 <= j < len(self.cars) and abs(self.cars[j].k - c.k) == 1 else None
                 out.append(Runs(c.k, s.name, s.kind, round(c.behind(s.x), 4), tuple(sorted(round(c.behind(s.x + a), 4) for a in s.axles)), c.lay.wheel_r, s.on, mate))
         return sorted(out, key=lambda r: (r.at, r.kind))
 
@@ -362,10 +367,10 @@ class Row:
     # ---- what does not go together
     def joints(self) -> list:
         """(front car, its end there, rear car, its end there) of every coupling."""
-        return [(a, a.end("rear"), b, b.end("front")) for a, b in zip(self.cars, self.cars[1:])]
+        return [(a, a.end("rear"), b, b.end("front")) for a, b in zip(self.cars, self.cars[1:]) if b.k == a.k + 1]
 
     def locks(self, i: int) -> float:
-        """The radius under which the buffers between car i and the next can lock: their heads slide off each other. 0 = never."""
+        """The radius under which the buffers at coupling i (0 = the first) can lock: their heads slide off each other. 0 = never."""
         a, ea, b, eb = self.joints()[i]
         ma, mb = a.lay.mod[ea], b.lay.mod[eb]
         if not (ma.heads and mb.heads):
@@ -382,8 +387,8 @@ class Row:
             why = couples(a.lay, ea, b.lay, eb)
             if why:
                 out.append(Say(f"Between {a.name} and {b.name}: {why}", (a.k, b.k)))
-        for c, e in ((self.cars[0], self.cars[0].end("front")), (self.cars[-1], self.cars[-1].end("rear"))) if self.cars else ():
-            if c.lay.mod[e].support != "own":
+        for c, e, k in ((self.cars[0], self.cars[0].end("front"), 0), (self.cars[-1], self.cars[-1].end("rear"), len(self.t["cars"]) - 1)) if self.cars else ():
+            if c.k == k and c.lay.mod[e].support != "own":
                 out.append(Say(f"The train ends at {c.name}: this end is made for a neighbour", (c.k,)))
         for c in self.cars:
             most, less = max(c.axles.values(), default=0.0), min(c.axles.values(), default=0.0)
@@ -395,11 +400,11 @@ class Row:
 
     def lamps(self, forward: bool = True) -> list:
         """Which lamps are on, a dict {function: 1.0} for each car: white at the end that goes first, red at the last one."""
-        out = [{} for _ in self.cars]
+        out = [{} for _ in self.t["cars"]]                            # (also for one that this app does not know)
         if self.cars:
             for i, end in ((0, "front"), (-1, "rear")):
                 e = self.cars[i].end(end)
-                out[i][F.LAMPS[e, "white" if (end == "front") == forward else "red"]] = 1.0
+                out[self.cars[i].k][F.LAMPS[e, "white" if (end == "front") == forward else "red"]] = 1.0
         return out
 
     def title(self) -> str:
@@ -445,7 +450,7 @@ def fits(row: Row, track: Track) -> list:
         if track.axle is not None and most > track.axle + .05:
             out.append(Say(f"{c.name}: {most:.1f} t on an axle, this track carries {track.axle:g} t", (c.k,)))
         if track.outline is not None:
-            w, h = lay.outline()
+            w, h = lay.outline(raised=False)
             if w > track.outline[0] + 1e-6:
                 out.append(Say(f"{c.name}: {w:.2f} m wide, this track has room for {track.outline[0]:.2f} m", (c.k,)))
             if h > track.outline[1] + 1e-6:
@@ -453,7 +458,7 @@ def fits(row: Row, track: Track) -> list:
         if track.wire is False and lay.power > 0 and only_wire(lay):
             out.append(Say(f"{c.name}: it needs a wire, there is none above this track", (c.k,)))
         steps = {z for _x, _w, z in lay.doors()}
-        if track.edge is not None and steps and max(abs(z - track.edge) for z in steps) > .23:
+        if track.edge is not None and steps and any(z - track.edge > UP or track.edge - z > DOWN for z in steps):
             z = max(steps, key=lambda z: abs(z - track.edge))
             out.append(Say(f"{c.name}: its floor is {abs(z - track.edge) * 100:.0f} cm {'above' if z > track.edge else 'below'} the platform", (c.k,)))
     if track.radius is not None:

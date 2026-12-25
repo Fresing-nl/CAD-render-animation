@@ -75,4 +75,4 @@ def sized(asks, **own):
     """Width, floor and height as choices of a body – ``body_across``, ``body_bed``, ``body_top`` – and what the frame wants to know from them.
     Their usual numbers stand in ``usual``. ``across=(least, most)`` … sets the ranges, ``fields`` = its other choices."""
     n = [Number("across", "Width", *own.pop("across", (1.8, 3.4)), .01), Number("bed", "Floor above the rail", *own.pop("bed", (.8, 2.0)), .01), Number("top", "Height above the rail", *own.pop("top", (2.6, 4.95)), .01)]
-    return {"asks": asks, "fields": (*n, *own.pop("fields", ())), "width": lambda v: v.across, "floor": lambda v: v.bed, "high": lambda v: v.top, "close": False, **own}
+    return {"asks": asks, "fields": (*n, *own.pop("fields", ())), "width": lambda v: v.across, "floor": lambda v: v.bed, "high": lambda v: max(v.top, v.bed), "close": False, **own}

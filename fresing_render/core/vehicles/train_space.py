@@ -177,6 +177,8 @@ class Layout:
             x = shift if shift is not None else self.usual("shift") or 0.0
             self.pivot = {"middle": x, **self.rests}
             put.append((x, n, False, ""))
+            if n == 1 and len(self.offsets) == 1 and not self.rests:
+                self.clash("On one axle it would tip over", "under", "gear")
             if abs(x) + reach > L / 2 + 1e-6:
                 self.clash(f"Too short for what is under it: {m2(abs(x) + reach - L / 2)} beyond the coupling", "shift", "length", "gear_base", "under", "gear")
         else:
@@ -246,7 +248,10 @@ class Layout:
         if need > self.facts["low"] + .02:
             self.clash(f"Its low part is {m2(need)} long, between the wheels there are {m2(self.facts['low'])}", "body_sunk", "pivots", "length", "under", "gear")
         if b.clear is not None and self.bogies() and float(b.clear(self.body_v)) < self.gear.high - 1e-6:
-            self.clash(f"The {small(self.gear.label)} reaches {m2(self.gear.high)} above the rail, the frame is only {m2(float(b.clear(self.body_v)))} above it", "gear", "body_bed", "body")
+            self.clash(f"The {small(self.gear.label)} reaches {m2(self.gear.high)} above the rail, what is above it begins at {m2(float(b.clear(self.body_v)))}", "gear", "body_bed", "body_tank", "body_top", "body")
+        need, there = float(b.room(self.body_v)), self.high - self.floor
+        if there < need - 1e-6:
+            self.clash(f"Too low: {m2(there)} from its floor to its top, it needs {m2(need)}", "body_top", "body_bed", "body")
         if self.gauge not in self.gear.gauges:
             names = dict(F.GAUGES)
             self.clash(f"The {small(self.gear.label)} is not made for this track ({small(names[self.gauge])})", "gear", "gauge")
@@ -314,7 +319,12 @@ class Layout:
     def loaded(self) -> None:
         self.stands = []
         bays = [replace(b, x0=b.x0 + self.body_x, x1=b.x1 + self.body_x, pin=b.pin + self.body_x if b.pin else 0.0) for b in self.body.bays(self.body_v)]
-        self.bays = bays
+        self.bays, self.pins = bays, []
+        bodies = [(k, e) for k, e in enumerate(self.listed("carries")) if not self.f["carries"].wrong(e)] if "carries" in self.f else []
+        for k, e in bodies:                                           # first what has a place of its own
+            if e.get("at") is not None:
+                self._carry(bays, None, None, k, e)
+        bays = self._free(bays)
         left = [b.x0 for b in bays]
         mine = [[] for _ in bays]                                     # per bay: (length, "loads" | "carries", …)
         if "loads" in self.f:
@@ -322,12 +332,11 @@ class Layout:
                 i, own = entry(e)
                 m = F.module("load", i)
                 v = values(m, with_usual(m, own), self.facts)
-                lx, ly, _lz = m.size(v)
-                self._in(bays, left, mine, m.on, lx, ly, m.gap, (k, m, v, own.get("tonnes")), "loads", m.label)
-            for k, e in enumerate(self.listed("carries")):
-                if self.f["carries"].wrong(e):
-                    continue
-                self._carry(bays, left, mine, k, e)
+                lx, ly, lz = m.size(v)
+                self._in(bays, left, mine, m.on, lx, ly, m.gap, (k, m, v, own.get("tonnes")), "loads", m.label, lz)
+            for k, e in bodies:
+                if e.get("at") is None:
+                    self._carry(bays, left, mine, k, e)
         fixed = [p for p in self.stands]
         for b, got in zip(bays, mine):
             total = sum(q[0] for q in got) + sum(q[1] for q in got[:-1])
@@ -341,12 +350,31 @@ class Layout:
                 x -= lx + gap
         self.stands = sorted(fixed, key=lambda s: s.k)
 
-    def _in(self, bays, left, mine, tag, lx, ly, gap, more, what, label) -> None:
+    def _free(self, bays) -> list:
+        """What is left of the bays beside the things that have a place of their own, 0.30 m between."""
+        out = []
+        for b in bays:
+            x = b.x0
+            for s in sorted((s for s in self.stands if s.at[2] == b.z), key=lambda s: -s.mid):
+                if x - (s.mid + s.length / 2 + .3) > .05:
+                    out.append(replace(b, x0=x, x1=s.mid + s.length / 2 + .3))
+                x = min(x, s.mid - s.length / 2 - .3)
+            if x - b.x1 > .05:
+                out.append(replace(b, x0=x))
+        return out
+
+    def _in(self, bays, left, mine, tag, lx, ly, gap, more, what, label, lz) -> None:
         fits = [i for i, b in enumerate(bays) if tag in b.takes]
         k = more[0]
         if not fits:
-            self.clash(f"{label}: this wagon has no place for it", what, "body", entry=(what, k))
+            some = any(tag in b.takes for b in self.bays)
+            self.clash(f"{label}: no room, something else stands there" if some else f"{label}: this wagon has no place for it", what, "body", entry=(what, k))
             return
+        under = [i for i in fits if not bays[i].high or lz <= bays[i].high + 1e-6]
+        if not under:
+            self.clash(f"{label}: {m2(lz)} high, there is {m2(max(bays[i].high for i in fits))} above the deck", what, "body", entry=(what, k))
+            return
+        fits = under
         slim = [i for i in fits if not bays[i].strict or ly <= bays[i].width + 1e-6]
         if not slim:
             self.clash(f"{label}: {m2(ly)} wide, between the sides there are {m2(max(bays[i].width for i in fits))}", what, "body", entry=(what, k))
@@ -377,24 +405,35 @@ class Layout:
             zero, pin = -(s.front + s.rear) / 2, hitch[1] if tag == "semi" else None       # its zero from its middle
         more = (k, e, zero, (lx, ly, lz), t, pin)
         if e.get("at") is None:
-            self._in(bays, left, mine, tag, lx, ly, .3, more, "carries", name)
+            if tag == "semi" and e.get("turned") and any(b.pin for b in bays):
+                self.clash(f"{name}: its king pin stands at the front of this wagon: turn the wagon", "carries", entry=("carries", k))
+                return
+            self._in(bays, left, mine, tag, lx, ly, .3, more, "carries", name, lz)
             return
         x = float(e["at"])
-        ok = [b for b in bays if tag in b.takes and b.x0 >= x + lx / 2 - 1e-6 and b.x1 <= x - lx / 2 + 1e-6 and (not b.strict or ly <= b.width + 1e-6)]
+        ok = [b for b in bays if tag in b.takes and b.x0 >= x + lx / 2 - 1e-6 and b.x1 <= x - lx / 2 + 1e-6 and (not b.strict or ly <= b.width + 1e-6) and (not b.high or lz <= b.high + 1e-6)]
         if not ok:
-            self.clash(f"{name}: it does not fit there, {m2(lx)} long and {m2(ly)} wide", "carries", entry=("carries", k))
-        elif any(abs(q.mid - x) < (q.length + lx) / 2 - 1e-6 for q in self.stands):
+            self.clash(f"{name}: it does not fit there, {m2(lx)} long, {m2(ly)} wide and {m2(lz)} high", "carries", entry=("carries", k))
+        elif any(abs(q.mid - x) < (q.length + lx) / 2 - 1e-6 and q.at[2] == ok[0].z for q in self.stands):
             self.clash(f"{name}: something else stands there", "carries", entry=("carries", k))
         else:
-            self.stands.append(self._stand(*more, x, ok[0]))
-            i = bays.index(ok[0])
-            left[i] = min(left[i], x - lx / 2 - .3)
+            self.stands.append(self._stand(*more, x, ok[0], False))
 
-    def _stand(self, k, e, zero, size, t, pin, x, bay) -> Stands:
+    def _stand(self, k, e, zero, size, t, pin, x, bay, free=True) -> Stands:
         turned = bool(e.get("turned", False))
         if pin is not None and bay.pin:
-            self.facts["stand_z"] = round(float(pin[2]), 3)
+            way = -1 if turned else 1
+            if free:                                                  # its pin where the stand usually is, as far as the bay lets it
+                x = max(bay.x1 + size[0] / 2, min(bay.x0 - size[0] / 2, bay.pin - way * (pin[0] + zero)))
+            at = x + way * (pin[0] + zero)
+            on = bay.z if self._sunk(at) else self.floor
+            self.pins.append((round(at, 3), on))
+            self.facts["stand_z"] = round(bay.z + float(pin[2]) - on, 3)
         return Stands(k, e, (x + (-zero if turned else zero), 0.0, bay.z), turned, *size, t, x)
+
+    def _sunk(self, x) -> bool:
+        """Is the body's low part there."""
+        return abs(x - self.body_x - (self.facts["front_x"] + self.facts["rear_x"]) / 2) < float(self.body.low(self.body_v)) / 2
 
     # ---- tags
     def needs(self) -> None:
@@ -565,15 +604,15 @@ class Layout:
         n = self.length / 2 - at[0] if end == "front" else at[-1] + self.length / 2
         return n * (n + a) / (2 * radius) - p * p / (8 * radius)
 
-    def outline(self) -> tuple:
-        """(widest, highest) with what stands on it, metres."""
-        wide, high = self.wide, self.high
+    def outline(self, raised: bool = True) -> tuple:
+        """(widest, highest) with what stands on it, metres. ``raised=False``: with its pantographs down."""
+        wide, high = self.wide, max(self.high, self.floor)
         for p in self.puts:
             if p.field == "loads":
                 _l, w, h = p.module.size(p.v)
                 wide, high = max(wide, w), max(high, p.z + h)
             elif p.field == "roof":
-                high = max(high, p.z + p.module.high(p.v))
+                high = max(high, p.z + (p.module.high(p.v) if raised or not p.module.power else min(.45, p.module.high(p.v))))
         for s in self.stands:
             wide, high = max(wide, s.width), max(high, s.at[2] + s.height)
         return wide, high
@@ -599,7 +638,7 @@ class Layout:
     def pieces(self) -> list:
         """Every shape in its place."""
         many = "s" if len(self.bogies()) > F.MANY else ""
-        self.facts["stand_x"] = next((round(b.pin - self.body_x, 3) for b in self.bays if b.pin and any(s.at[2] == b.z and "vehicle" in s.what and SP.get(s.what["vehicle"]["kind"]).hitch for s in self.stands)), 0.0)
+        self.facts["stand_x"] = round(self.pins[0][0] - self.body_x, 3) if self.pins else 0.0
         out = [Piece(self.body, self.val("body", self.body), (self.body_x, 0.0, 0.0), kind="body")]
         for n, e, s in (("head", "front", 1), ("tail", "rear", -1)):
             m = self.mod[n]
@@ -621,10 +660,9 @@ class Layout:
         for p in self.puts:
             s = -1 if p.field == "rear_on" else 1
             out.append(Piece(p.module, p.v, (p.x, 0.0, p.z), (s, s), kind="load" if p.field == "loads" else "thing"))
-        if self.facts["stand_x"]:
+        for x, z in self.pins:
             m = F.module("shape", "stand")
-            bay = next(b for b in self.bays if b.pin)
-            out.append(Piece(m, values(m, {}, self.facts), (bay.pin, 0.0, bay.z), kind="stand"))
+            out.append(Piece(m, values(m, {}, self.facts), (x, 0.0, z), kind="stand"))
         return out
 
 

@@ -75,7 +75,7 @@ def power(v):
 def carriage(kinds, **own):
     lengths, over, usual, ranges = own["length"], own["over"], own["usual"], own.get("ranges", {})
     return dict(kinds=kinds, length=lengths, over=over, doors=doors, waist=lambda v: v.bed + .75, gives=("car",), usual={"body_door_wide": 1.3, "body_entry": None, **usual},
-                roof=lambda v: ((v.length / 2 - .2, -v.length / 2 + .2),), belly=lambda v: 0.0,
+                roof=lambda v: ((v.length / 2 - .2, -v.length / 2 + .2),), belly=lambda v: 0.0, room=lambda v: 3.0 if v.decks == "two" else 2.1,
                 **sized((*ASKS,), **ranges, fields=(
                     Field("doors", "Doors on each side", tuple(Option(str(n), str(n)) for n in (2, 1, 3, 4, 6, 0))), Field("doors_at", "Where the doors are", (Option("even", "Evenly"), Option("ends", "At the ends"))),
                     Number("door_wide", "Doors' width", .7, 2.0, .05), Number("entry", "Floor at the doors", .25, 1.4, .01), Field("decks", "Decks", (Option("one", "One"), Option("two", "Two"))))))

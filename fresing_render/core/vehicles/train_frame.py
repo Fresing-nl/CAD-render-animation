@@ -57,7 +57,8 @@ class Bay:
     width: float
     takes: tuple                        # container | flat | vehicle | semi | coil | model
     strict: bool = False                # nothing wider than ``width`` goes in
-    pin: float = 0.0                    # x of the stand for a trailer's king pin; 0 = none
+    pin: float = 0.0                    # x where a trailer's king pin stands when it can; the stand is put under the pin; 0 = none
+    high: float = 0.0                   # metres free above ``z`` (the lower one of two decks); 0 = open to the sky
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,7 @@ class Body(Module):
     floor: Callable = lambda v: 1.2     # the floor's height above the rail
     high: Callable = lambda v: 3.6      # the highest point above the rail, without what stands on it
     clear: Optional[Callable] = None    # the lowest part of it above the running gear; None = it has boxes over the wheels
+    room: Callable = lambda v: 0.0      # metres it needs at least from its floor to its highest point (a door, a seat)
     low: Callable = lambda v: 0.0       # metres in its middle that hang lower than the wheels are high
     belly: Callable = lambda v: 0.0     # metres of height free under the floor between the bogies
     roof: Callable = lambda v: ()       # where something can stand on the roof: ((from, to), …) front to back
@@ -192,6 +194,8 @@ class Carried:
             return "Its place is not known"
         if "vehicle" in e:
             t = e["vehicle"]
+            if isinstance(t, dict) and t.get("trailer"):
+                return "Take its trailer off first: each of the two stands on the wagon by itself"
             d = design_of(t) if isinstance(t, dict) and isinstance(t.get("kind"), str) else None
             return "This app does not know the vehicle on it" if d is None else "A rail vehicle does not go on a wagon" if t["kind"].startswith("rail_") else ""
         s = e.get("size")
@@ -383,7 +387,16 @@ class TrainFrame(Frame):
                 raise ValueError(wrong)
         return super().change(sp, choices)
 
+    def _lost(self, sp, t, choices, other) -> list:
+        """(What stood on it is no word of a list: said by itself.)"""
+        c = sp.get("carries")
+        out = super()._lost({n: v for n, v in sp.items() if n != "carries"} if c else sp, t, choices, other)
+        return [*out, "What stood on it went: this one has no place for it"] if c and "carries" not in choices and self.field(t, "carries") is None else out
+
     def _ways(self, sp, name, why, keep, fresh) -> list:
+        f = self.field(sp, name)
+        if name == "body" and f is not None and sp.get(name) is not None and f.takes(sp[name]):
+            return []                                                 # a length or a bogie never makes another vehicle of it: that is refused
         if name == "carries":
             v = sp.get(name)
             if name in keep or not v:

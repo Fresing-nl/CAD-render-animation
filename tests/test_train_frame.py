@@ -208,6 +208,123 @@ def test_every_pair_of_body_and_running_gear_is_drawn():
             assert sum(len(p.T) for p in F.make(sp, "light").parts) > 0
 
 
+# --------------------------------------------------------------------------------------------- found by the independent tester
+def crate(long, high=2, **more):
+    return {"model": "Crate", "size": [long, 2, high], "tonnes": 5, **more}
+
+
+def said(sp, name, value):
+    return V.why_not(sp, name, value)
+
+
+def test_another_body_takes_what_stood_on_it_away_and_says_so():
+    sp = V.change(new("flat_stakes"), loads=(), carries=[crate(3)])
+    got, words = V.change_said(sp, body="hopper")
+    assert got["body"] == "hopper" and any("What stood on it went" in w for w in words) and V.problems(got) == []
+
+
+def rooms(q):
+    """(from, to, height it stands on) of everything on it."""
+    out = [(s.mid - s.length / 2, s.mid + s.length / 2, s.at[2]) for s in q.stands]
+    for p in q.puts:
+        if p.field == "loads":
+            long = p.module.size(p.v)[0]
+            out.append((p.x - long / 2, p.x + long / 2, p.z))
+    return sorted(out, key=lambda r: (r[2], r[0]))
+
+
+@pytest.mark.parametrize("loads, carries", [((), [crate(4), crate(4, at=0)]), (("machine",), [crate(4, at=0)]), ((["c20", {"tonnes": 10}],), [crate(3, at=0)]), ((), [crate(3, at=-5), crate(4)]), ((), [crate(3, at=5), crate(3, at=-5), crate(3), crate(3)])])
+def test_nothing_stands_in_another_thing(loads, carries):
+    q = lay(V.change(new("flat_stakes"), loads=loads, carries=carries))
+    got = rooms(q)
+    assert q.clashes == [] and len(got) == len(loads) + len(carries)
+    assert all(a[1] <= b[0] + 1e-6 for a, b in zip(got, got[1:]) if a[2] == b[2]), got
+
+
+def test_two_things_at_one_place_are_refused():
+    sp = V.change(new("flat_stakes"), loads=())
+    assert "something else stands there" in said(sp, "carries", [crate(4, at=0), crate(4, at=1)])
+
+
+@pytest.mark.parametrize("kind", ["semi_curtain", "semi_tipper", "semi_container", "semi_box"])
+def test_a_trailer_s_king_pin_is_on_its_stand(kind):
+    from fresing_render.core.vehicles import spec
+    trailer = V.new(kind)
+    q = lay(V.change(new("pocket"), carries=[{"vehicle": trailer}]))
+    s = q.stands[0]
+    pin = spec.trait(trailer, "hitch")[1]
+    stand = [p for p in q.pieces() if p.kind == "stand"]
+    assert len(stand) == 1 and stand[0].at[0] == pytest.approx(s.at[0] + pin[0], abs=.002)
+    assert stand[0].at[2] + stand[0].v.stand_z == pytest.approx(s.at[2] + pin[2], abs=.002)
+    assert "turn the wagon" in said(new("pocket"), "carries", [{"vehicle": trailer, "turned": True}])
+
+
+def test_no_wagon_balances_on_one_axle():
+    assert "tip over" in said(new("box_short"), "under", "middle")
+    with pytest.raises(ValueError):
+        V.change(new("box_short"), shift=3.59)
+
+
+@pytest.mark.parametrize("start, own", [("tank", {"body_top": 2.8}), ("silo", {"body_top": 2.8}), ("tank", {"body_tank": 3.4, "body_top": 3.5}), ("us_tank", {"body_top": 3.7}), ("coach", {"body_top": 2.6})])
+def test_no_body_goes_through_its_wheels_or_is_too_low_for_a_door(start, own):
+    with pytest.raises(ValueError):
+        V.change(new(start), **own)
+
+
+def test_the_outline_counts_everything_that_is_drawn():
+    assert lay(new("timber", loads=(), body_stake_high=3.0)).outline()[1] > 4.2
+    assert lay(new("container_60", loads=(), body_top=.7)).outline()[1] >= 1.155
+
+
+def test_a_raised_pantograph_is_under_its_wire():
+    row = C.Row(C.new(new("electric", roof=[["pantograph", {"up": "yes"}]])))
+    assert C.fits(row, C.Track(outline=(3.15, 4.65), wire=True)) == []
+    assert row.cars[0].lay.outline()[1] > 5
+
+
+def test_no_truck_on_the_lower_deck_and_no_trailer_behind_it():
+    truck = V.new("truck")
+    sp = V.change(new("cars_half"), carries=[{"vehicle": truck}])
+    assert lay(sp).stands[0].at[2] > 3, "it goes on the upper deck"
+    assert "above the deck" in said(new("cars_half"), "carries", [{"vehicle": truck}, {"vehicle": truck}, crate(6)]) or said(new("cars_half"), "carries", [{"vehicle": truck}] * 3)
+    pulls = {**truck, "trailer": V.new("semi_curtain")}
+    with pytest.raises(ValueError, match="Take its trailer off"):
+        V.change(new("flat_stakes", loads=()), carries=[{"vehicle": pulls}])
+
+
+def test_nothing_wider_than_between_the_stakes():
+    assert "wide" in said(new("timber"), "loads", [["machine", {"across": 4.5}]])
+
+
+def test_an_unknown_vehicle_does_not_couple_its_neighbours():
+    t = C.new("electric", "open", "us_six")
+    t["cars"][1]["v"]["design"] = "rail_from_later"
+    row = C.Row(t)
+    assert [s.cars for s in row.faults()] == [(1,)] and len(row.lamps()) == 3 and row.lamps()[2] and row.joints() == []
+
+
+def test_the_step_down_to_the_platform_counts_too():
+    row = C.Row(C.new("double_mid"))
+    assert any("below the platform" in s.text for s in C.fits(row, C.Track(edge=.9))) and C.fits(row, C.Track(edge=.7)) == []
+
+
+def test_a_wrong_place_is_a_sentence():
+    t = C.new("open", "tank")
+    for wrong in (lambda: C.add(t, "open", at="x"), lambda: C.turn(t, None), lambda: C.split(t, None), lambda: C.add(t, 5)):
+        with pytest.raises(ValueError):
+            wrong()
+    assert len(C.new(["open", "tank"])["cars"]) == 2
+    assert C.read('{"cars":[{"v":{"kind":"rail_wagon","design":"rail_open"},"turned":"yes"}]}') is None
+
+
+def test_a_length_or_a_bogie_never_makes_another_vehicle():
+    for start, own in (("tank_gas", {"length": 10}), ("electric", {"gear": "us_four"}), ("container_60", {"length": 13})):
+        try:
+            assert V.change(new(start), **own)["body"] == new(start)["body"]
+        except ValueError as e:
+            assert str(e)
+
+
 # --------------------------------------------------------------------------------------------- the train's text
 def test_equal_wagons_are_written_once():
     t = C.new("diesel_hood", ("container_60", 40))

@@ -314,7 +314,8 @@ TANK = Number("tank", "Tank across", 1.6, 3.4, .01)
 
 
 def bed(v, z=None, end=.15, takes=OPEN):
-    return (Bay(v.length / 2 - end, -v.length / 2 + end, v.bed if z is None else z, v.across, takes),)
+    up = v.stakes != "none"                                           # nothing wider goes between stakes
+    return (Bay(v.length / 2 - end, -v.length / 2 + end, v.bed if z is None else z, v.across - .12 if up else v.across, takes, up),)
 
 
 def dense(tonnes_a_metre):
@@ -337,7 +338,7 @@ MODULES = (
          **sized(ASKS, top=(.5, 1.6), bed=(1.0, 1.4), fields=(Number("sunk", "Pocket's length", 6.0, 13.0, .05), Field("set", "Set for", (Option("trailer", "A trailer"), Option("containers", "Containers")))))),
     Body("flat", "Flat", flat, weight=4, length=(5.0, 27.0, .01, 22.35), over=2.7, belly=lambda v: v.bed - .8, bays=lambda v: bed(v, takes=(*OPEN, "coil")), gives=("bays",), mass=lambda v: .7 * v.length,
          usual={**W, "body_across": 2.8, "body_bed": 1.25, "body_top": 1.25, "body_stake_high": 1.3}, **OVER,
-         **sized(ASKS, top=(.3, 1.8), bed=(.4, 1.6), fields=(Field("stakes", "Stakes", (Option("none", "Down"), Option("up", "Up"))), Number("stake_high", "Stakes' height", .4, 3.0, .05), Field("ends", "End walls", (Option("no", "Down"), Option("yes", "Up")))))),
+         **sized(ASKS, top=(.3, 1.8), bed=(.4, 1.6), fields=(Field("stakes", "Stakes", (Option("none", "Down"), Option("up", "Up"))), Number("stake_high", "Stakes' height", .4, 3.0, .05), Field("ends", "End walls", (Option("no", "Down"), Option("yes", "Up"))))) | {"high": lambda v: max(v.top, v.bed + (v.stake_high if v.stakes != "none" else 0), v.bed + (.5 if v.ends == "yes" else 0))}),
     Body("closed", "Closed", closed, weight=4, length=(7.0, 25.0, .01, 23.9), over=2.6, belly=lambda v: v.bed - .8, holds=dense(.35), mass=lambda v: .8 * v.length,
          usual={**W, "body_across": 2.9, "body_bed": 1.2, "body_top": 4.25}, **OVER,
          **sized(FULL[:-1], fields=(Field("door", "Doors", (Option("walls", "Sliding walls"), Option("one", "One door a side"), Option("none", "None"))), ROOF))),
@@ -348,11 +349,11 @@ MODULES = (
     Body("tipping", "Tipping tubs", tipping, weight=2, length=(9.0, 16.0, .01, 12.54), over=2.52, holds=dense(.8), mass=lambda v: 1.3 * v.length, usual={**W, "body_across": 3.05, "body_bed": 1.5, "body_top": 3.45}, clear=lambda v: v.bed - .42,
          **sized(FULL, fields=(Field("tubs", "Tubs", (Option("2", "Two"), Option("1", "One"), Option("3", "Three"))),))),
     Body("tank", "Tank", tank, weight=5, length=(8.0, 20.0, .01, 17.0), over=2.77, holds=lambda v: round((v.length - 1.6) * .785 * (v.tank - .02) ** 2 * .85, 1), mass=lambda v: .9 * v.length,
-         usual={**W, "body_across": 2.7, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.75}, **OVER, **sized(FULL[:-1], fields=(TANK, Field("band", "Orange band", (Option("no", "No"), Option("yes", "Yes"))))) | {"width": lambda v: max(v.across, v.tank)}),
+         usual={**W, "body_across": 2.7, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.75}, **sized(FULL[:-1], fields=(TANK, Field("band", "Orange band", (Option("no", "No"), Option("yes", "Yes"))))) | {"width": lambda v: max(v.across, v.tank), "clear": lambda v: min(v.bed - .22, v.top - v.tank - .25)}),
     Body("silo", "Silo for powder", silo, weight=2, length=(8.0, 20.0, .01, 16.24), over=2.52, low=lambda v: 0.0, holds=lambda v: round((v.length - 1.8) * .785 * v.tank ** 2 * 1.0, 1), mass=lambda v: .7 * v.length,
-         usual={**W, "body_across": 2.9, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.8}, **OVER, **sized(FULL[:-1], fields=(TANK,))),
+         usual={**W, "body_across": 2.9, "body_bed": 1.2, "body_top": 4.28, "body_tank": 2.8}, clear=lambda v: min(v.bed - .22, v.top - v.tank - .2), **sized(FULL[:-1], fields=(TANK,))),
     Body("cars", "Two decks for cars", cars, weight=2, length=(12.0, 20.0, .01, 15.5), over=2.6, mass=lambda v: .75 * v.length, gives=("bays",),
-         bays=lambda v: (Bay(v.length / 2 - .1, -v.length / 2 + .1, v.bed, 2.9, ("vehicle", "model")), Bay(v.length / 2 - .1, -v.length / 2 + .1, v.bed + v.upper, 2.9, ("vehicle", "model"))),
+         bays=lambda v: (Bay(v.length / 2 - .1, -v.length / 2 + .1, v.bed, 2.9, ("vehicle", "model"), high=v.upper - .05), Bay(v.length / 2 - .1, -v.length / 2 + .1, v.bed + v.upper, 2.9, ("vehicle", "model"))),
          usual={**W, "gear": "single", "body_across": 3.0, "body_bed": 1.17, "body_top": 3.2, "body_upper": 2.0}, **OVER, **sized(ASKS, top=(1.0, 4.0), bed=(.9, 1.4), fields=(Number("upper", "Upper deck above the lower one", 1.4, 2.4, .05),))),
     Body("well", "Low bed", well, weight=.6, length=(14.0, 45.0, .01, 24.78), over=3.79, low=lambda v: v.sunk, gives=("bays",), mass=lambda v: .75 * v.length,
          bays=lambda v: (Bay((v.front_x + v.rear_x + v.sunk) / 2 - .05, (v.front_x + v.rear_x - v.sunk) / 2 + .05, v.bed_low, 3.0, ("flat", "vehicle", "model", "coil")),), clear=lambda v: v.bed - .35,
