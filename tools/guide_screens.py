@@ -800,6 +800,7 @@ if MODE == "panels":
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
         ("panel_5_ship", [("FRESING_PT_scene", False, True)]),
         ("panel_5_showroom", [("FRESING_PT_scene", False, True)]),                  # task 0643: the exhibition stand
+        ("panel_5_bg_workshop", [("FRESING_PT_scene", False, True)]),             # task 0639c: the crane hall
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_proposed_shots", [("FRESING_PT_camera", False, True)]),           # task 0784: a proposed shot picked
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
@@ -991,6 +992,8 @@ if MODE == "panels":
                 sc.fresing.env_look = "REAL"
                 sc.fresing.ship.scheme = "GREEN"
                 mod("blender.ui").fold_set("fr_ship", True)
+            elif name == "panel_5_bg_workshop":         # task 0639c: the workshop with its crane
+                sc.fresing.background = "WORKSHOP_CRANE"
             elif name == "panel_5_showroom":            # task 0643: the exhibition stand, dark, the shipped kit
                 sc.fresing.env_stand_style = "DARK"
                 sc.fresing.env_stand_things = True
