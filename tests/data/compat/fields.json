@@ -18465,6 +18465,12 @@
    ],
    "kind": "derived"
   },
+  "fr_holds": {
+   "files": [
+    "core/carried_marks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_hole": {
    "files": [
     "blender/outdoor_looks.py"
