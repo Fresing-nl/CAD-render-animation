@@ -1,0 +1,198 @@
+"""Pictures of the truck cabs (task 0883b), each cab standing on 0836c1's chassis, and the page the owner ticks.
+
+    ~/venv/bin/python tools/cab_sheet.py shots long_round --shots front,corner --out /tmp/look --width 640 --samples 12      (a quick look)
+    ~/venv/bin/python tools/cab_sheet.py shots long_round --cam "6.1,-3.9,1.6 0.6,0,1.75 50" --out /tmp/look               (from any place: at, aim, mm)
+    ~/venv/bin/python tools/cab_sheet.py page --out tasks/0883_page/b                                                      (all of its pictures and the page)
+
+About 7 s a cab and 6 – 15 s a picture on 4 cores.
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+OLD = {"long_round": "truck_long_round", "site": "truck_site"}                          # whose chassis a cab stands on
+CHASSIS = ("FRONT AXLE", "TYRE", "RIM", "HUB", "WHEEL NUTS", "BRAKE DRUM", "CHASSIS RAIL", "CROSS MEMBER", "ENGINE", "REAR AXLE", "DIFFERENTIAL", "DRIVE SHAFT", "AIR SPRING", "SPRING BEAM",
+           "SHOCK", "MUDGUARD", "MUDGUARD ARM", "FUEL TANK", "TANK STRAP", "TANK CAP", "SKIRT PANEL", "SKIRT FOOT", "CATWALK", "CATWALK RIB", "AIR HOSE", "HOSE PANEL", "HOSE POST",
+           "FIFTH WHEEL", "FIFTH WHEEL STAND", "MOUNTING PLATE", "AIR TANK", "REAR BEAM", "REAR LAMP", "REAR REFLECTOR", "REAR FOG LAMP", "PLATE LAMP", "TOW COUPLING", "BATTERY BOX",
+           "BATTERY BOX RIB", "TOOL BOX", "TOOL BOX CATCH", "EXHAUST", "EXHAUST SHIELD")
+# a shot: the camera's place, what it looks at, lens in mm, picture's height by its width
+SHOTS = {
+    "corner": ((6.9, -4.7, 1.65), (.15, 0, 1.78), 50, .80), "front": ((13.0, 0, 1.75), (0, 0, 1.80), 85, 1.0), "side": ((.1, -13.5, 1.75), (.1, 0, 1.80), 85, 1.0),
+    "rear": ((-6.6, -5.2, 2.5), (-.35, 0, 1.85), 50, .80), "door": ((1.9, -4.3, 1.75), (.62, -1.1, 1.62), 50, .80), "lamp": ((3.7, -2.0, 1.35), (1.42, -.72, .98), 50, .66),
+    "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
+
+
+def assembled(kind: str, size: str = "", level: str = "near", old: bool = False, **more):
+    """(parts, lamps, model, the vehicle's text) of a cab on its chassis, or of the old truck."""
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import cab_kit
+    sp = V.new("truck", design=OLD[kind], dirt=0.0, seed=3)
+    m = V.design_of(sp).make(sp, level)
+    if old:
+        return m.parts, m.lamps, m, sp
+    c = cab_kit.cab(kind, size, level, **more)
+    rest = [p for p in m.parts if p.name in CHASSIS or p.name == "MUD FLAP" and p.V[:, 0].max() < -1.5]
+    m.cab, theirs = c, {p.lamp.rpartition(":")[0] for p in rest if p.lamp}
+    return rest + c.parts, [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
+
+
+def put(scene, kind, size="", old=False, colour="", state="OFF", at=(0, 0, 0), **more):
+    """The truck in the scene -> its object."""
+    import bpy
+    from fresing_render.blender import vehicles as B, lamps as L
+    from fresing_render.core.vehicles import bake, cab_kit, looks, paint
+    parts, lamps, m, sp = assembled(kind, size, old=old, **more)
+    a, names = bake._arrays(parts, m, {})
+    me = B._mesh(f"{kind} {size}", a, names, lamps)
+    ob = bpy.data.objects.new(me.name, me)
+    scene.collection.objects.link(ob)
+    ob.location = at
+    sp["paint"] = {**sp["paint"], "scheme": "one", "c1": colour or cab_kit.cabs()[kind].colour}
+    for k, v in B.numbers(sp).items():
+        ob[k] = v
+    ob["fr_far"] = 0
+    L.add(scene, ob, state, lights=state != "OFF")
+    return ob
+
+
+def aim(cam, at, to, lens):
+    from mathutils import Matrix, Vector
+    at, to = Vector(at), Vector(to)
+    cam.data.lens = lens
+    cam.matrix_world = Matrix.Translation(at) @ (at - to).to_track_quat("Z", "Y").to_matrix().to_4x4()
+
+
+def stage(scene, dusk=False):
+    """A yard under an open sky, the sun over the camera's shoulder: a horizon to mirror in the panes and the paint."""
+    import bpy
+    w = bpy.data.worlds.new("yard")
+    scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    n = nt.nodes.new
+    out, bg, ramp, sep, co = n("ShaderNodeOutputWorld"), n("ShaderNodeBackground"), n("ShaderNodeValToRGB"), n("ShaderNodeSeparateXYZ"), n("ShaderNodeTexCoord")
+    noise, mix, add = n("ShaderNodeTexNoise"), n("ShaderNodeMix"), n("ShaderNodeMath")
+    nt.links.new(co.outputs["Generated"], sep.inputs[0])
+    # the horizon: trees and sheds as an uneven dark band
+    noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 7.0, 4.0
+    nt.links.new(co.outputs["Generated"], noise.inputs[0])
+    add.operation = "MULTIPLY_ADD"
+    nt.links.new(noise.outputs[0], add.inputs[0])
+    add.inputs[1].default_value = -.10
+    nt.links.new(sep.outputs[2], add.inputs[2])
+    nt.links.new(add.outputs[0], ramp.inputs[0])
+    e = ramp.color_ramp.elements
+    day = [(0, (.10, .105, .09, 1)), (.012, (.12, .13, .11, 1)), (.03, (.92, .95, 1.0, 1)), (.30, (.50, .68, .95, 1)), (1, (.16, .33, .72, 1))]
+    eve = [(0, (.010, .010, .013, 1)), (.012, (.012, .012, .016, 1)), (.03, (.62, .33, .20, 1)), (.18, (.17, .20, .36, 1)), (1, (.02, .035, .10, 1))]
+    rows = eve if dusk else day
+    for i, (p, c) in enumerate(rows):
+        q = e[i] if i < 2 else e.new(p)
+        q.position, q.color = p, c
+    nt.links.new(ramp.outputs[0], bg.inputs[0])
+    bg.inputs[1].default_value = .16 if dusk else .85
+    nt.links.new(bg.outputs[0], out.inputs[0])
+    nt.nodes.remove(mix)
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.0, math.radians(1.5)
+    scene.collection.objects.link(sun)
+    me = bpy.data.meshes.new("floor")
+    me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
+    m = bpy.data.materials.new("floor")
+    m.use_nodes = True
+    b = next(q for q in m.node_tree.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled")
+    b.inputs["Roughness"].default_value = .85
+    t, r2, c2 = m.node_tree.nodes.new("ShaderNodeTexNoise"), m.node_tree.nodes.new("ShaderNodeValToRGB"), m.node_tree.nodes.new("ShaderNodeTexCoord")
+    t.inputs["Scale"].default_value, t.inputs["Detail"].default_value = .9, 8.0
+    r2.color_ramp.elements[0].color, r2.color_ramp.elements[1].color = (.16, .16, .155, 1), (.27, .27, .26, 1)
+    m.node_tree.links.new(c2.outputs["Object"], t.inputs[0])
+    m.node_tree.links.new(t.outputs[0], r2.inputs[0])
+    m.node_tree.links.new(r2.outputs[0], b.inputs["Base Color"])
+    me.materials.append(m)
+    scene.collection.objects.link(bpy.data.objects.new("floor", me))
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.sensor_width, cam.data.clip_end = 36.0, 1000
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    return cam, sun
+
+
+def ready(samples=24):
+    """An empty project that renders with Cycles."""
+    import bpy
+    import addon_utils
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    import fresing_render
+    fresing_render.register()
+    scene = bpy.context.scene
+    r = scene.render
+    r.engine, scene.cycles.samples, scene.cycles.use_denoising = "CYCLES", samples, True
+    scene.cycles.transparent_max_bounces = 24
+    r.resolution_percentage = 100
+    r.image_settings.file_format, r.image_settings.quality = "JPEG", 90
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    return scene
+
+
+def shoot(scene, cam, sun, path, at, to, lens, shape, width):
+    import bpy
+    from mathutils import Matrix, Vector
+    aim(cam, at, to, lens)
+    side = (Vector((at[0], at[1], 0)) - Vector((to[0], to[1], 0))).normalized()
+    sun.matrix_world = (Matrix.Rotation(math.radians(42), 3, "Z") @ side + Vector((0, 0, .95))).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    r = scene.render
+    r.resolution_x, r.resolution_y = width, round(width * shape)
+    r.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def cam_text(t):
+    at, to, *lens = t.split()
+    lens = lens or ["50"]
+    return tuple(map(float, at.split(","))), tuple(map(float, to.split(","))), float(lens[0]), float(lens[1]) if len(lens) > 1 else .75
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("what", choices=("shots", "page"))
+    p.add_argument("kind", nargs="?", default="long_round")
+    p.add_argument("--size", default="")
+    p.add_argument("--shots", default="corner")
+    p.add_argument("--cam", action="append", default=[])
+    p.add_argument("--out", required=True)
+    p.add_argument("--width", type=int, default=640)
+    p.add_argument("--samples", type=int, default=12)
+    p.add_argument("--old", action="store_true")
+    p.add_argument("--dusk", action="store_true")
+    p.add_argument("--colour", default="")
+    p.add_argument("--with", dest="more", nargs="*", default=[], metavar="CHOICE=VALUE")
+    a = p.parse_args(argv)
+    os.makedirs(a.out, exist_ok=True)
+    if a.what == "page":
+        import cab_page
+        return cab_page.make(a.out, a.width, a.samples)
+    t = time.time()
+    scene = ready(a.samples)
+    cam, sun = stage(scene, a.dusk)
+    put(scene, a.kind, a.size, a.old, a.colour, "DRIVING" if a.dusk else "OFF", **dict(w.split("=", 1) for w in a.more))
+    print("ready", round(time.time() - t, 1), "s", flush=True)
+    todo = [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
+    for n, at, to, lens, shape in todo:
+        t = time.time()
+        f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_old' if a.old else ''}{'_dusk' if a.dusk else ''}_{n}.jpg")
+        shoot(scene, cam, sun, f, at, to, lens, shape, a.width)
+        print(f, round(time.time() - t, 1), "s", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
