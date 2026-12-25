@@ -14,7 +14,7 @@ import pytest
 bpy = pytest.importorskip("bpy")
 
 from fresing_render.core import lamps as L, vehicles as V                                  # noqa: E402
-from fresing_render.core.vehicles import assembly, bake, far, looks, modular, spec as S, truck_frame as F, truck_space   # noqa: E402
+from fresing_render.core.vehicles import assembly, bake, drivelines_alone, far, looks, modular, spec as S, truck_drive, truck_frame as F, truck_space   # noqa: E402
 
 CABS = ["truck_" + c.id for c in F.modules("cab")]
 
@@ -92,15 +92,21 @@ def sizes_of(m):
                 yield {**base, f.id: x}
 
 
+PORTS = tuple(q for q in truck_drive.ports(F.module("engine", "six_13")) if q[0][:3] not in ("foo", "eye"))
 FACT = {"frame_z": 1.06, "axle_z": .52, "tyre_r": .506, "tyre_w": .315, "rim_r": .2858, "rim": "steel", "tread": "road", "cab_back": -.58, "cab_roof": 3.4, "cab_width": 2.5, "cab_size": "day",
         "bonnet": "", "doors": "closed", "length": 1.0, "gap": .6, "front": 1.2, "axles_x": (0.0, -3.8), "driven": True, "steered": False, "twin": True, "springs": "air", "track": 1.08,
-        "to_axle": 0.0, "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34,
-        "lead": False, "first": False, "partner": 0.0, "lifts": False, "pusher": False, "guards": "three", "hubs": "plain", "motor": "diesel"}
-OTHERS = [(r, m.id) for r in ("body", "crane", "thing", "shape") for m in F.modules(r)]
+        "wide": 2.55, "bed": 6.2, "load": 0.0, "side": 1, "half": .95, "deep": .34,
+        "lead": False, "first": False, "partner": 0.0, "lifts": False, "pusher": False, "guards": "three", "hubs": "plain",
+        "tilt": 3.0, "rail": .417, "under": True, "open": False, "lever": False, "condition": "oily", "colour": "blue", "pump": True, "transfer": True, "shafts_from": (-1.5, -.30), "shafts_to": ((-3.8, -.52), (-5.17, -.52)),
+        "shaft_front": (-1.4, -.27, -.51, -.32, -.20, -.50), "ports": PORTS, "fan_r": .36, "cooler_w": .68, "cooler_z": (-.08, .8), "cooler_x": 1.5, "posts": ((.1, .36, .5), (.1, -.36, .5), (1.1, .36, .5), (1.1, -.36, .5)),
+        "lifts": ((.2, 0.0, 1.3), (1.0, 0.0, 1.3)), "eyes": True, "reach": (0.0, 1.5, .6)}
+ROLES = ("body", "crane", "thing", "shape", "engine", "gearbox")
+OTHERS = [(r, m.id) for r in ROLES for m in F.modules(r)]
+BUDGET = {**F.BUDGET, **{k: b for k, b in drivelines_alone.BUDGET.items() if k not in F.BUDGET}}
 
 
 def test_there_are_modules_of_every_sort():
-    assert {r for r, _i in OTHERS} == {"body", "crane", "thing", "shape"} and len(F.modules("axles")) >= 11 and len(CABS) >= 6
+    assert {r for r, _i in OTHERS} == set(ROLES) and len(F.modules("axles")) >= 11 and len(CABS) >= 6
     assert set(FACT) == set(F.FACTS)
 
 
@@ -115,8 +121,8 @@ def test_a_module_keeps_its_limits_in_every_size(role, i):
             v = modular.values(m, own, facts)
             if role == "body":
                 v = modular.Values(m, {**v._got, "length": facts["length"]})
-            got[level] = q = modular.model_of(modular.Piece(m, v, (0.0, 0.0, 0.0), kind=kind), level, False, F.BUDGET)
-            most = F.BUDGET[kind][("close", "near", "light").index(level)] * (1 if level != "light" else 3) + 60 * len(q.lamps)       # (a lamp's own shape is not thinned)
+            got[level] = q = modular.model_of(modular.Piece(m, v, (0.0, 0.0, 0.0), kind=kind), level, False, BUDGET)
+            most = BUDGET[kind][("close", "near", "light").index(level)] * (1 if level != "light" else 3) + 60 * len(q.lamps)       # (a lamp's own shape is not thinned)
             assert sum(len(p.T) for p in q.parts) <= most, (i, own, level)
             assert {p.mat for p in q.parts} <= set(looks.KEYS) and all(np.isfinite(p.V).all() for p in q.parts)
             assert L.check(q.lamps) == []

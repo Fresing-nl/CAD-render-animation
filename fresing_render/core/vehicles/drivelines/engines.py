@@ -19,7 +19,7 @@ MODULES = (
     _in_line("four_5", boxes=("automatic", "auto_12", "manual")), _in_line("six_9"), _in_line("six_11", .43), _in_line("six_13", .43, HEAVY + ("automatic",)), _in_line("six_16", .46, HEAVY),
     Engine("v8_16", vee.V8.label, vee.vee, weight=0, asks=ASKS, mass=vee.V8.mass, top=.62, fan_r=vee.V8.fan, half=.44, deep=vee.V8.pan, long=vee.V8.L, boxes=HEAVY, tyre=.46, up=.045),
     _in_line("gas_13", .43, HEAVY + ("automatic",)), _in_line("old_12", .43, ("manual", "automatic")),
-    Engine("electric", "Electric motor in the frame", electric.power, weight=0, asks=ASKS, mass=.62, sort="electric", top=.30, half=.36, deep=.23, long=1.17, unit="motor"),
-    Engine("electric_axle", "Electric motors at the axle", electric.power, weight=0, asks=ASKS, mass=.70, sort="electric", top=.30, half=.36, deep=.23, long=1.17, unit="axle_motors"),
-    Engine("fuel_cell", "Fuel cell with an electric motor", electric.fuel_cell, weight=0, asks=ASKS, mass=.80, sort="fuel_cell", top=.38, half=.36, deep=.23, long=1.21, unit="motor"),
+    Engine("electric", "Electric motor in the frame", electric.power, weight=0, asks=ASKS, mass=.62, sort="electric", top=.30, fan_r=.235, half=.36, deep=.23, long=1.17, unit="motor"),
+    Engine("electric_axle", "Electric motors at the axle", electric.power, weight=0, asks=ASKS, mass=.70, sort="electric", top=.30, half=.36, deep=.23, long=1.17, fan_r=.235, unit="axle_motors"),
+    Engine("fuel_cell", "Fuel cell with an electric motor", electric.fuel_cell, weight=0, asks=ASKS, mass=.80, sort="fuel_cell", top=.38, fan_r=.235, half=.36, deep=.23, long=1.21, unit="motor"),
 )

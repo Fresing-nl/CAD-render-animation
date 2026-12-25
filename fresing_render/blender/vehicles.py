@@ -620,7 +620,9 @@ def _add_parts(scene, sp, lib, col, name):
         _show(ob, near, light or near, light or near)
         if at.get(node) and node in doors:                                             # legs up, body tipped: turned or moved, the shape is at rest
             how, far = doors[node]["how"], doors[node]["far"]
-            if how == "slide":
+            if how == "spin":
+                ob.rotation_euler = Matrix.Rotation(2 * math.pi * far[0] * at[node], 3, Vector(far[1:])).to_euler()
+            elif how == "slide":
                 ob.location = Vector(pivots[node]) + Vector(far) * at[node]
             else:
                 ob.rotation_euler = (0.0, -math.radians(far) * at[node], 0.0) if how == "y" else (0.0, 0.0, math.radians(far) * at[node])

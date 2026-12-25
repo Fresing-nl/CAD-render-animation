@@ -30,7 +30,7 @@ DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are abou
 
 
 def new(kind, **kw):
-    return V.new(kind, **{"design": kind + "_draft" if kind in ("van", "truck") else V.designs_of(kind)[0].id, **kw})
+    return V.new(kind, **{"design": kind + "_draft" if kind in ("van", "truck") else (V.designs_of(kind) or V.designs_of(kind, offered=False))[0].id, **kw})
 
 
 def drawn(seed, hold=None):
@@ -340,6 +340,9 @@ def test_doors_open_outwards_and_the_parts_add_up(kind, design):
                 assert np.abs(opened[:, 1]).max() > half + .5, (kind, node)
             elif d.how == "z":
                 assert opened[:, 0].min() < shut[:, 0].min() - .5, (kind, node)
+            elif d.how == "spin":                                     # it turns where it is
+                far = lambda P: np.linalg.norm(np.cross(P - d.pivot, d.far[1:]), axis=1)                      # noqa: E731
+                assert abs(np.linalg.norm(d.far[1:]) - 1) < 1e-6 and np.allclose(far(shut), far(opened), atol=1e-6)
             else:
                 assert opened[:, 0].min() < shut[:, 0].min() - 1
 

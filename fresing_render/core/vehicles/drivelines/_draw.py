@@ -389,6 +389,7 @@ def foot(b, name, x, s, y0) -> None:
     c, P = b.c, "castiron"
     z = .036 - x * math.sin(math.radians(b.tilt))                 # the block's upper face (``truck_drive.AT``: the joint lies .235 below the frame's upper edge)
     y1, n = .358, 14 if c else 8
+    b.ports[f"foot_{1 + sum(k.startswith('foot') for k in b.ports)}"] = (x, s * y1, z - .060)
     R = lambda hx, hz, q: S.ring(hx, hz, 5, n, x, q)                                                   # noqa: E731
     b.add(S.loft(name + " FOOT", P, [(s * y0, R(.058, .060, z + .030)), (s * (y0 + .03), R(.048, .046, z + .028)), (s * (y1 - .040), R(.043, .020, z + .020)), (s * (y1 + .046), R(.043, .014, z + .014))], "y", 36))
     if b.near:

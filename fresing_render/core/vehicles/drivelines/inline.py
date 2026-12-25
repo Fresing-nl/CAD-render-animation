@@ -453,6 +453,20 @@ def mounts(b, k):
             D.foot(b, "ENGINE", x, s, k.wide - .02 if x > .3 else .20)
 
 
+def below(b, k):
+    """Normal, under a closed cab: what one sees of an engine from the road and through the wheel arch, and no more."""
+    P, w, z = b.paint, k.wide, k.deck + (.0 if k.n == 8 else k.head)
+    sec = [(w, -w * .92), (w * 1.04, .05), (w * .8, z * .9), (-w * .8, z * .9), (-w * 1.04, .05), (-w, -w * .92)]
+    pan(b, k)
+    b.add(S.loft("ENGINE BLOCK", P, [(.0, np.array(sec)), (k.L, np.array(sec))], "x", 30))
+    b.add(rbox("STARTER", "castiron", (.26, .10, .11), (.27, -(w + .05), .0), 0, 0), rbox("COMPRESSOR", "cast_alu", (.16, .13, .26), (.23, w + .05, .12), 0, 0), rbox("CONTROL UNIT", "black", (.24, .05, .14), (.56, w + .03, .04), 0, 0))
+    for x in (k.L - .40, k.L - .28):
+        b.add(S.turned("OIL FILTER", "plate_white" if k.cover == "tall" else "mark_blue", [(0, 0), (.054, 0), (.054, .20), (0, .20)], (x, -(w + .05), -.05), (x, -(w + .05), -9), 6))
+    y = -.560
+    b.add(tube("EXHAUST PIPE", "hot", [(.40, y, .30), (.16, y, .30), (.09, y, .20), (.09, y, .0)], .056, 6))
+    b.boxes.append(((k.L, 2 * w, z + k.pan), (k.L / 2, 0, (z - k.pan) / 2)))
+
+
 def engine(kind):
     k = KINDS[kind]
 
@@ -464,6 +478,9 @@ def engine(kind):
                 b.add(rbox("ENGINE", "black" if k.cover == "low" else "cast_alu" if k.cover == "tall" else b.paint, (k.L - .18, 2 * k.wide * .8, k.top - k.deck), (k.L / 2 + .07, 0, (k.top + k.deck) / 2), 0, 0),
                       S.turned("ENGINE", "fan", [(0, 0), (k.fan, 0), (k.fan, .06), (0, .06)], (k.L + .12, 0, .365 * k.deck / .41), (9, 0, .365 * k.deck / .41), 8), rbox("ENGINE", "hot", (.36, .16, .16), (k.L * .5, -(k.wide + .10), k.deck * .85), 0, 0))
             b.boxes.append(((k.L, 2 * k.wide, k.top + k.pan), (k.L / 2, 0, (k.top - k.pan) / 2)))
+            return b.done()
+        if v._got.get("under", False) and not b.c:
+            below(b, k)
             return b.done()
         block(b, k)
         housing(b, k)

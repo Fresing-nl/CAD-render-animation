@@ -20,9 +20,9 @@ GROUPS = ("Cab", "Axles and length", "Drive", "On the frame", "Body", "Crane", "
 
 # triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
 BUDGET = {"cab": (120000, 25000, 2500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
-          "axle": (25000, 3300, 80), "rails": (30000, 2700, 70),
-          "engine": (60000, 4000, 150), "gearbox": (18000, 1400, 40), "cooling": (15000, 900, 24), "shafts": (12000, 900, 40)}
-FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12, "engine": 0, "gearbox": 0, "cooling": 0, "shafts": 0}
+          "axle": (25000, 3300, 80), "rails": (30000, 1920, 70),
+          "engine": (60000, 4000, 150), "engine_below": (60000, 520, 60), "cooling_below": (15000, 90, 24), "gearbox": (18000, 540, 40), "cooling": (15000, 900, 24), "shafts": (12000, 440, 40)}
+FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12, "engine": 0, "engine_below": 0, "cooling_below": 0, "gearbox": 0, "cooling": 0, "shafts": 0}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -149,7 +149,7 @@ FACTS = {
     "tilt": "drive: how far it leans, degrees", "rail": "drive: half the clear width between the rails", "under": "drive: a closed cab stands over it", "open": "drive: nothing is bolted to its joint",
     "condition": "drive: clean, used, oily", "colour": "drive: its paint", "pump": "gearbox: a power take-off with a pump", "transfer": "gearbox: a transfer box for the front axle",
     "shafts_from": "propeller shafts: the gearbox' flange", "shafts_to": "… the driven rear axles", "shaft_front": "… the one to the front axle", "ports": "coolers: where the engine's pipes end",
-    "fan_r": "coolers: the fan's radius", "cooler_w": "… their width", "cooler_z": "… from where to where they reach", "cooler_x": "… how far forward they stand at least", "posts": "stands: where it rests", "lifts": "… its lifting eyes", "reach": "… its length and half its width",
+    "fan_r": "coolers: the fan's radius", "cooler_w": "… their width", "cooler_z": "… from where to where they reach", "cooler_x": "… how far forward they stand at least", "posts": "stands: where it rests", "lifts": "… its lifting eyes", "reach": "… its length and half its width", "eyes": "… rings are screwed in for the hook", "lever": "gearbox: with its lever, not hung in a frame",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 

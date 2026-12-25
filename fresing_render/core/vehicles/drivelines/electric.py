@@ -70,6 +70,7 @@ def motor(v):
     b.add(rbox("INVERTER", "alu", (.47, .43, .085), (-.335, 0, zi + .010), .016, 2 if c else 0), rbox("INVERTER LID", "alu", (.45, .41, .012), (-.335, 0, zi + .056), .004, 1), rbox("COOLING PUMP", "black", (.13, .10, .10), (-.045, .13, .10), .02, 1))
     if not c:
         _feet(_lower(b))
+        motor.ports = b.ports
         return b.done()
     b.add(*[rbox("INVERTER RIB", "alu", (.40, .007, .014), (-.335, y, zi + .066), 0, 0) for y in np.linspace(-.17, .17, 11)], S.bolts("INVERTER BOLT", "steel", [(-.335 + u, w, zi + .050) for u, w in D.along(rounded([(-.218, -.198), (.218, -.198), (.218, .198), (-.218, .198)], .01, 2), .11)], (0, 0, 1), .012, .010),
           *[rbox("INVERTER FOOT", "cast_alu", (.040, .035, .075), (x, s * .150, .190), .006, 1) for x in (-.16, -.50) for s in (1, -1)],
@@ -86,6 +87,7 @@ def motor(v):
         D.pipe(b, "COOLANT HOSE", "rubber", [(-.45, y + .03, z + .04), (-.45, y - .035, z + .04), (-.42, y - .065, z + .02), (-.25, y - .075, z), (-.08, y - .07, z - .03), (.02, -.17, .02)], .014, 10, 4, True)
     D.loom(b, [(-.560, -.12, zi + .03), (-.62, -.14, zi + .02), (-.67, -.18, .18), (-.64, -.19, .10)], .008)
     _feet(_lower(b))
+    motor.ports = b.ports
     return b.done()
 
 
@@ -114,6 +116,17 @@ def box(b, name, size, at, mat="alu", ribs=0, bolts=True):
         b.add(S.bolts(name + " BOLT", "steel", [(x + u, y + w, z + sz / 2 + .006) for u, w in D.along(rounded([(-sx / 2 + .016, -sy / 2 + .016), (sx / 2 - .016, -sy / 2 + .016), (sx / 2 - .016, sy / 2 - .016), (-sx / 2 + .016, sy / 2 - .016)], .004, 1), .14)], (0, 0, 1), .010, .007))
 
 
+def _radiator(b):
+    """The fan of the cooling rounds, driven by a motor of its own, and where their hoses end."""
+    x, y, z = FAN
+    D.fan(b, "fan", x, y, z, .235, 7, False, 1.0, hub=.075)
+    b.add(S.turned("FAN MOTOR", "black", [(0, 0), (.055, 0), (.060, .006), (.060, .075), (.040, .085), (0, .085)], (x - .125, y, z), (9, y, z), 24 if b.c else 8), *[tube("FAN MOTOR ARM", "black", [(x - .075, .05 * math.cos(t), z + .05 * math.sin(t)), (x - .055, .262 * math.cos(t), z + .262 * math.sin(t))], .009, 6 if b.c else 4) for t in np.radians((30, 150, 270))])
+    b.ports.update(fan=FAN, water_in=(1.13, -.205, -.08), water_out=(1.13, -.225, .10))
+
+
+FAN = (1.27, 0.0, .075)
+
+
 def power(v):
     """What stands in the engine's place on an electric truck: a frame with the boxes that charge, share out and turn the current, the air
     compressor, the pumps with the hoses of three cooling rounds, a fan before its radiator."""
@@ -131,7 +144,7 @@ def power(v):
     for q, x in enumerate((.70, .84, .98)):
         b.add(S.turned("COOLING PUMP", "black", [(0, 0), (.036, 0), (.040, .006), (.040, .075), (.030, .085), (0, .085)], (x, -.20, .040), (x, -.20, 9), 18 if c else 7), S.turned("COOLING PUMP", "cast_alu", [(.030, 0), (.048, .002), (.048, .030), (.030, .034), (0, .034)], (x, -.20, .122), (x, -.20, 9), 18 if c else 7))
         if c:
-            D.pipe(b, "COOLANT HOSE", "rubber", [(x, -.20, .15), (x, -.20, .20), (x + .02, -.235, .225 + .012 * q), (x + .10, -.245, .215), (1.17, -.255 + .022 * q, .15 - .05 * q)], .015, 10, 5, True)
+            D.pipe(b, "COOLANT HOSE", "rubber", [(x, -.20, .15), (x, -.20, .20), (x + .02, -.235, .225 + .012 * q), (x + .10, -.245, .215), (1.12, -.250 + .012 * q, .15 - .05 * q)], .015, 10, 5, True)
             D.plug(b, (x - .03, -.225, .09), (0, -1, 0), (.022, .026, .018))
     if c:
         for q, y in enumerate((.02, .08, .16, .22)):
@@ -145,6 +158,8 @@ def power(v):
         D.loom(b, [(.60, -.262, .03), (.45, -.264, .035), (.30, -.264, .035), (.12, -.262, .0)], .009)
         for x in (.86, 1.0):
             D.plug(b, (x, -.2515, -.05), (0, -1, 0), (.040, .034, .028)), D.loom(b, [(x, -.283, -.05), (x - .02, -.292, -.03), (x - .06, -.275, .03), (.60, -.264, .030)], .007, clip=False)
+    _radiator(b)
+    power.ports = b.ports
     return b.done()
 
 
@@ -190,6 +205,8 @@ def fuel_cell(v):
             warning(b, .68, -.01, .2545, s, .042)
         warning(b, .60, .19, .2545)
         D.badge(b, .68, .06, .2545, -1, .20, .036, "dark")
+    _radiator(b)
+    fuel_cell.ports = b.ports
     return b.done()
 
 
@@ -227,6 +244,6 @@ def axle_motors(v):
               *[rbox("INVERTER RIB", "alu", (.25, .006, .012), (-.205, y + .03, .356), 0, 0) for y in np.linspace(-.18, .08, 9)], S.turned("GEAR PLUG", "zinc", [(0, 0), (.018, 0), (.018, .010), (0, .012)], (.12, .270, -.09), (.12, 9, -.09), 10))
         warning(b, -.205, .300, .151), warning(b, -.205, .300, .191, -1)
         for y in (.02, .07):
-            cable(b, [(-.26 + y, .150, .30), (-.26 + y, .20, .30), (-.20 + y, .235 + y * .5, .30), (-.10, .245 + y * .5, .30), (.45, .25 + y * .5, .295), (.80, .25 + y * .5, .295)])
+            cable(b, [(-.26 + y, .150, .30), (-.26 + y, .20, .30), (-.20 + y, .235 + y * .5, .30), (-.10, .245 + y * .5, .30), *(() if b.v._got.get("open") else ((.45, .25 + y * .5, .295), (.80, .25 + y * .5, .295)))])
     return b.done()
 

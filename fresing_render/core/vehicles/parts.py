@@ -290,6 +290,11 @@ def opened(parts, doors, share):
 
 
 def _swung(p, d, f):
+    if d.how == "spin":                                             # a share of one turn of what drives it
+        a, u = 2 * math.pi * d.far[0] * f, np.asarray(d.far[1:], float)
+        K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
+        R, c = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K, np.asarray(d.pivot, float)
+        return p.moved(R, c - R @ c)
     if d.how not in ("z", "y"):
         return p.moved(t=np.asarray(d.far, float) * f)
     a = math.radians(d.far) * f

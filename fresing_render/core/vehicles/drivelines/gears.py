@@ -178,7 +178,7 @@ def manual(b):
             b.add(S.bolts("GEARBOX BOLT", "steel", [(a - .015, u, w) for u, w in D.along(sec(.002, h), .080)], (-1, 0, 0), .014, .010))
             for s in (1, -1):
                 b.add(*D.ribs_x("GEARBOX RIB", P if q < 2 else "cast_alu", np.linspace(a - .050, e + .045, 4), y - .007, s, low + .055 + h, top - .045 - h, .009, .008))
-    held = bool(b.v._got.get("rail"))
+    held = not b.v._got.get("lever")
     h = .042 if held else .085
     b.add(rbox("SHIFTING HOUSING", "cast_alu", (.26, .20, .050), (-.36, 0, top + .016), .012, 2 if c else 0), S.turned("SHIFTING TOWER", "cast_alu", [(0, 0), (.062, 0), (.062, .012), (.046, .016), (.040, h - .010), (0, h)], (-.33, 0, top + .038), (-.33, 0, 9), 20 if c else 8))
     # the lever: a rod runs forward over the bell to a joint, the lever stands there
@@ -252,6 +252,7 @@ def gearbox(kind):
             transfer(b, L)
         if got.get("pump"):
             take_off(b, L, 1 if got.get("transfer") else -1)
+        make.ports = b.ports
         b.boxes.append(((L, .40, .42), (-L / 2, 0, -.02)))
         return b.done()
     return make

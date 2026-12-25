@@ -36,6 +36,10 @@ def cooling(v):
     if not v.near:
         b.add(rbox("RADIATOR", "black", (.13, W, H), (xr + .03, 0, zc), 0, 0))
         return b.done()
+    if v.under and not c:                                             # Normal, under a closed cab: what shows through the grille and from below
+        b.add(rbox("RADIATOR", "black", (.055, W, H), (xr, 0, zc), 0, 0), rbox("CHARGE AIR COOLER", "alu", (.048, W - .10, H - .16), (xc, 0, zc), 0, 0), rbox("CONDENSER", "black", (.018, W - .16, H * .62), (xc + .048, 0, zc - H * .06), 0, 0),
+              rbox("COOLER FRAME", "chassis", (.13, W - .04, .030), (xr + .03, 0, zc - H / 2 + .012), 0, 0), S.turned("FAN SHROUD", "fan", [(r + .02, 0), (r + .02, xr - fan[0] - .03), (.05, xr - fan[0] - .03)], (fan[0], 0, fan[2]), (9, 0, fan[2]), 10))
+        return b.done()
     n = 48 if c else 14
     # the shroud: a ring close round the blades, a hood that widens to the radiator
     ring = S.ring(r + .030, r + .030, 2, n, 0, fan[2])
@@ -52,7 +56,9 @@ def cooling(v):
             b.add(*[rbox("RADIATOR TANK RIB", "black", (.080, .060, .006), (xr, s * (W / 2 - .030), z), 0, 0) for z in np.linspace(zc - H / 2 + .07, zc + H / 2 - .07, 9)],
                   *[rbox("CHARGE AIR COOLER RIB", "cast_alu", (.076, .080, .006), (xc, s * (W / 2 - .040), z), .002, 1) for z in np.linspace(zc - H / 2 + .16, zc + H / 2 - .16, 5)],
                   S.turned("COOLER MOUNT", "rubber", [(0, 0), (.032, 0), (.036, .008), (.036, .026), (.032, .034), (0, .034)], (xr, s * W * .32, zc - H / 2 + .012), (xr, s * W * .32, -9), 14))
-    core(b, "CHARGE AIR COOLER", "alu", xc, W - .15, H - .16, zc, .048, 34)
+    if "charge_in" not in P:                                          # an electric truck: a second radiator for the batteries instead
+        xc = xr + .070
+    core(b, "CHARGE AIR COOLER" if "charge_in" in P else "RADIATOR", "alu", xc, W - .15, H - .16, zc, .048, 34)
     b.add(rbox("CONDENSER", "black", (.018, W - .16, H * .62), (xc + .048, 0, zc - H * .06), .003, 1))
     if c:
         b.add(*[tube("CONDENSER TUBE", "alu", [(xc + .058, -W / 2 + .09, z), (xc + .058, W / 2 - .09, z)], .004, 5) for z in np.linspace(zc - H * .35, zc + H * .23, 16)],
@@ -68,14 +74,18 @@ def cooling(v):
     # the hoses: water above and below on the right, charge air in silicone sleeves
     n1 = lambda *q: [tuple(float(i) for i in a) for a in q]                                            # noqa: E731
     y1 = W / 2 - .030
-    if "water_out" in P and not v.under:
+    if "charge_in" not in P:                                          # the small fan of an electric truck: both pass beside it
+        for a, z in ((P["water_out"], top - .14), (P["water_in"], zc - H / 2 + .20)):
+            e = np.array([xr - .030, -y1 + .035, z])
+            D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.05, -.02, 0], [(a[0] + e[0]) / 2, -.268, a[2] * .6 + z * .4], [e[0] - .06, -.272, z], e), .024, 14, 5, True)
+    elif "water_out" in P and not v.under:
         a, e = P["water_out"], np.array([xr - .030, -y1, top - .12])
         D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.020, 0, .050], [fan[0] - .080, -.24, fan[2] + r - .01], [fan[0] + .03, -.23, fan[2] + r + .065], e + [-.09, .03, .02], e), .030, 14, 5, True)
-    if "water_in" in P:
+    if "water_in" in P and "charge_in" in P:
         a, e = P["water_in"], np.array([xr - .030, -y1, zc - H / 2 + .13])
         D.pipe(b, "WATER HOSE", "rubber", n1(a, a + [.012, -.010, -.05], [fan[0] - .085, -W / 2 + .035, min(a[2] - .15, fan[2] - r + .02)], [(fan[0] + xr) / 2, -W / 2 + .022, e[2] + .01], e), .030, 14, 5, True)
     if not v.under:
-        for k, s, z in (("charge_in", 1, .30), ("charge_out", -1, .30)):
+        for k, s, z in (("charge_in", 1, .30), ("charge_out", -1, .30)) if "charge_in" in P else ():
             a, e = P[k], np.array([xc - .02, s * (W / 2 - .042), zc + H * z])
             rr = .044 if v.fan_r < .37 else .048
             y = s * (W / 2 + .050)

@@ -73,6 +73,11 @@ def vee(v):
             b.add(rbox("ENGINE", "cast_alu", (.52, .30, .16), (.60, 0, .48), 0, 0))
         b.boxes.append(((k.L, 1.0, .95), (k.L / 2, 0, .12)))
         return b.done()
+    if under and not c:
+        I.below(b, k)
+        for s in (1, -1):                                             # the heads over the rails, the exhaust along them
+            b.add(tube("EXHAUST MANIFOLD", "hot", [(.95, s * .470, .258), (.27, s * .470, .258), (.10, s * .30, .33)], .035, 5), rbox("CYLINDER HEAD", P, (.76, .20, .11), (.60, 0, DECK + .05), 0, 0).moved(LEAN if s > 0 else LEAN.T))
+        return b.done()
     # the crankcase: straight sides below, shoulders the banks stand on, a floor in the V
     w, r = k.wide, -k.wide * .92
     sec = [(w, r), (w, -.03), (w * .985, .055), (.30, .115), (.215, .215), (.075, .115)]

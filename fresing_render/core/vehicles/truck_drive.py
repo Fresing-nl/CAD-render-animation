@@ -63,15 +63,22 @@ class Support(Module):
 
 # ------------------------------------------------------------------ what the engine's pipes and eyes are
 @lru_cache(None)
-def ports(engine: Engine) -> tuple:
-    """((name, x, y, z), …) of an engine: charge_in, charge_out, water_in, water_out, air, exhaust, fan, eye_1, eye_2 – in its own coordinates, upright."""
+def ports(engine: Module) -> tuple:
+    """((name, x, y, z), …) of an engine or a gearbox in its own coordinates, upright: charge_in, charge_out, water_in, water_out, air, exhaust, fan,
+    foot_1 …, eye_1 …"""
     from . import kit
     with kit.at_level("near"):
-        engine.make(values(engine, {}, {"colour": "grey", "condition": "clean"}).at("near", False))
+        engine.make(values(engine, {}, {"colour": "grey", "condition": "clean", "rail": RAIL, "lever": True}).at("near", False))
     return tuple((k, *(round(float(q), 4) for q in p)) for k, p in sorted(getattr(engine.make, "ports", {}).items()))
 
 
+def pipes(ps: tuple) -> tuple:
+    """What the coolers ask of them: where the pipes end, and the fan."""
+    return tuple(q for q in ps if not q[0].startswith(("foot", "eye")))
+
+
 def leaned(ps: tuple) -> tuple:
+    """The same on a truck, where the engine leans."""
     c, s = math.cos(math.radians(TILT)), math.sin(math.radians(TILT))
     return tuple((k, round(x * c - z * s, 4), y, round(x * s + z * c, 4)) for k, x, y, z in ps)
 
@@ -189,9 +196,9 @@ class Drive:
 
     def pieces(self) -> list:
         lay, e, g, z = self.lay, self.engine, self.gearbox, self.lay.frame_z
-        own = {"colour": lay.one("engine_colour"), "condition": lay.one("engine_state"), "rail": RAIL, "open": False, "under": lay.one("engine_seen") != "whole", "tilt": 0.0 if e.unit else TILT}
+        own = {"colour": lay.one("engine_colour"), "condition": lay.one("engine_state"), "rail": RAIL, "lever": False, "open": False, "under": lay.one("engine_seen") != "whole", "tilt": 0.0 if e.unit else TILT}
         at = (self.joint(), 0.0, round(z + AT[2] + e.up, 4))
-        out = [Piece(e, values(e, {}, {**own, "transfer": self.transfer}), at, kind="engine")]
+        out = [Piece(e, values(e, {}, {**own, "transfer": self.transfer}), at, kind="engine_below" if own["under"] else "engine")]
         driven = [(x, lay.wheel_z(k)) for k, (x, _s, d, _t, _l) in enumerate(lay.xs) if d and k >= len(lay.axles.front)]
         if g.id == "axle_motors":
             return out + [Piece(g, values(g, {}, own), (x, 0.0, wz), kind="gearbox", prefix=f"motor{k + 1}.") for k, (x, wz) in enumerate(driven)]
@@ -208,5 +215,5 @@ class Drive:
         if e.fan_r:
             m = self.shelf.get("shape", "cooling")
             top = min(lay.cab.engine_room - .03, 2 * e.fan_r + .10 + LOWEST) if own["under"] else 2 * e.fan_r + .12 + LOWEST
-            out.append(Piece(m, values(m, {}, {**own, "ports": leaned(ports(e)), "fan_r": e.fan_r, "cooler_w": .68, "cooler_x": round(.93 - at[0], 4), "cooler_z": (round(LOWEST - AT[2] - e.up, 4), round(top - AT[2] - e.up, 4))}), at, kind="cooling"))
+            out.append(Piece(m, values(m, {}, {**own, "ports": pipes(ports(e)) if e.unit else leaned(pipes(ports(e))), "fan_r": e.fan_r, "cooler_w": .68, "cooler_x": round(.93 - at[0], 4), "cooler_z": (round(LOWEST - AT[2] - e.up, 4), round(top - AT[2] - e.up, 4))}), at, kind="cooling_below" if own["under"] else "cooling"))
         return out

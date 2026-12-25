@@ -9,12 +9,12 @@ import numpy as np
 
 from ..chassis import _steel as S
 from ..chassis._steel import rbox
-from ..kit import circle, plate, tube
+from ..kit import join, tube
 from ..truck_drive import Support
 from . import _draw as D
 
 HOOK = 1.05                                                           # the hook above the highest eye
-ASKS = ("posts", "lifts", "reach")
+ASKS = ("posts", "lifts", "reach", "eyes")
 
 
 def stand(v):
@@ -80,6 +80,8 @@ def hook(v):
     b.add(tube("HOOK", "red_paint", [(top[0], top[1] + y, top[2] + z + .115) for y, z in h], [.020, .020, .024, .028, .030, .030, .026, .019, .012] if not c else .025, 12 if c else 6, spline=5 if c else 0),
           S.turned("HOOK BLOCK", "red_paint", [(0, 0), (.055, 0), (.062, .01), (.062, .10), (.03, .13), (0, .13)], (top[0], top[1], top[2] + .33), (top[0], top[1], 99), n))
     for p in P:
+        if v.eyes:                                                    # it has none of its own there: a ring screwed in for the lift
+            D.lifting_eye(b, p[0], p[1], p[2] - .055, "zinc")
         e = top + [0, 0, -.095]
         d = e - p
         L = float(np.linalg.norm(d))
@@ -99,11 +101,9 @@ def hook(v):
             m = p + d * (.055 + (L - .055) * (q + .5) / k)
             u, w = (R[:, 0], R[:, 1]) if q % 2 else (R[:, 2], R[:, 1])
             out.append(tube("CHAIN", "steel", [m + u * .0115 * math.cos(x) + w * .0245 * math.sin(x) for x in t], .0048, 5, closed=True))
-        from .. import kit
-        b.add(kit.join(out))
+        b.add(join(out))
     return b.done()
 
 
 MODULES = (Support("stand", "On a stand", stand, asks=ASKS, weight=3, height=.62), Support("pallet", "On a pallet", pallet, asks=ASKS, weight=2, height=.24), Support("hook", "In the hook", hook, asks=ASKS, weight=1, height=.95),
            Support("none", "Nothing", None, weight=0, height=0.0))
-_ = (circle, plate)
