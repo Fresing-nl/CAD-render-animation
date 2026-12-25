@@ -235,8 +235,7 @@ def _step_parts(path):
     return sorted(out)
 
 
-@pytest.mark.parametrize("name", list(C.CLASSES))
-def test_made_from_class_numbers_matches_the_shipped_class(name, tmp_path):
+def check_made_from_class_numbers(name, tmp_path):
     M = _ocp()
     kind = C.CLASSES[name].kind
     spec = {"kind": kind, "name": name, "start": name, "values": P.of_class(name)}
@@ -250,22 +249,6 @@ def test_made_from_class_numbers_matches_the_shipped_class(name, tmp_path):
     assert made["sample"] is True and made["derived_from"] == LL.chart_hash(made)
     assert made["made_from"]["class"] == name
     assert _step_parts(str(tmp_path / f"{name}.step")) == _step_parts(packed.copy(os.path.join(BUILTIN, name, f"{name}.step"), str(tmp_path / "shipped.step")))
-
-
-@pytest.mark.parametrize("kind", P.KINDS)
-def test_random_sets_are_made(kind, tmp_path):
-    """The OpenCascade makers on random valid numbers: every set made, one solid per part, a readable item."""
-    M = _ocp()
-    rng = random.Random({"AT": 21, "CC": 22, "KB": 23}[kind])
-    for i in range(8):
-        v = P.random_values(kind, rng)
-        out = tmp_path / f"r{i}"
-        info = M.make_crane({"kind": kind, "name": f"Random {i}", "start": P.nearest_class(kind, v), "values": v},
-                            str(out), picture=(i == 0))
-        it = LL.read_item(str(out))
-        assert it.ok, it.problems
-        assert it.sample and it.model and info["parts"] > 40
-        assert LL.charts_of(it)
 
 
 def test_refused_numbers_write_nothing(tmp_path):

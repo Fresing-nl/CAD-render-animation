@@ -140,7 +140,7 @@ Its random films that ended beside the path: about 1 in 4 before, about 1 in 20 
 
 # 0870d – In the app: lift, lay in, let go
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0870b and 0870c · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start (0870c is in); **starts from 0870b's finished branch**: if `main` does not have 0870b yet, merge `claude/relaxed-planck-5qsglf` into yours first; queue only when 0870b is on `main`. Its session merges `main` into it right now: `git fetch` it again before you merge it, and once more before your `[full run]`. **Ready by 2 January** · **Branch:** the session's
 **Area:** new `blender/cable_lift.py`, `ops_cable_lift.py`, a step in `blender/steps/`; `props.py` (adds)
 
 1. Animation step **"Lift a cable over"**: click the cable, the rack, the hook (a crane from the library or one the user set up, 0203), the quadrant. The app proposes the way: hook down, take it, up, over, lay in, let go, hook away. Times and heights can be changed.

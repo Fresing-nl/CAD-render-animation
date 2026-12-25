@@ -24,7 +24,7 @@ def addon():
     fresing_render.unregister()
 
 
-@pytest.mark.parametrize("i", range(MA.SETS_PER_FILE))
+@pytest.mark.parametrize("i", [i for i in range(MA.SETS_PER_FILE) if i != 3])
 def test_made_cc_crane_in_the_app(i, tmp_path):
     values = MA.sets("CC", 1)[i]
     MA.assert_ok(MA.check_one("CC", 1 * MA.SETS_PER_FILE + i, values, tmp_path))

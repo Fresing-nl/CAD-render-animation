@@ -276,6 +276,20 @@ def _sources(root: str) -> dict[str, str]:
     return out
 
 
+SPLIT_MARK = re.compile(r'(?m)^SPLIT_FROM = "(test_\w+)"')
+
+
+def with_pieces(picked: set, texts: dict) -> set:
+    """``picked`` and every test file cut from one of them (task 0877a: a long file in pieces, each names its origin in
+    ``SPLIT_FROM``): what picked the whole file picks all of it."""
+    got = set(picked)
+    for f, txt in texts.items():
+        m = SPLIT_MARK.search(txt)
+        if m and f"tests/{m.group(1)}.py" in picked:
+            got.add(f)
+    return got
+
+
 def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, extra: list[str] = (),
               catchup: bool = False, diff_of=None) -> dict:
     """What a lane run of these changed files needs.
@@ -409,6 +423,10 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
         real |= set(CATCHUP_ALWAYS)
         if new:
             why.append(f"every merge runs the PC check and the test tour: real app {', '.join(sorted(new))}")
+    whole = with_pieces(picked, texts)
+    if whole - picked:
+        why.append(f"{len(whole - picked)} more pieces of files picked above (task 0877a)")
+    picked = whole
     import ci_layout                                   # task 0583a: packed into jobs like the full run
     p = ci_layout.plan(times=times, root=root, pick={"pytest": sorted(picked), "real": sorted(real),
                                                      "windows": LANE_WINDOWS if windows else (), "selftest": selftest})

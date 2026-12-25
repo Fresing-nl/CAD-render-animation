@@ -315,6 +315,13 @@ def _machine(scene, it, i) -> dict:
     return {"main": [o for o in obs if TR._uid(o) in mine], "riders": [o for o in obs if TR._uid(o) not in mine]}
 
 
+def _platform(scene, it, i) -> dict:
+    """Task 0857e: a platform on cylinders; its cylinders as what goes along."""
+    from . import cylinders, platforms
+    return {"main": platforms.moved_objs(scene, it),
+            "riders": [o for c in platforms.cylinders_of(scene, it) for o in cylinders.members(c)]}
+
+
 def _track_set(scene, it, i) -> list:
     from . import track_ride as TR
     rig, k = TR.row_of(it)
@@ -464,6 +471,7 @@ ROWS = (
     Row("wheels", "FRTrack", "wheels", "wheels_index", "cables", _wheel),
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
     Row("track_rides", "FRSceneSettings", "track_rides", "track_rides_index", "cables", _machine),
+    Row("platforms", "FRSceneSettings", "platforms", "platforms_index", "joints", _platform),
     Row("track_sets", "FRTrackRide", "sets", "sets_index", "cables", _track_set),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
@@ -538,9 +546,10 @@ def _address(owner):
     """Where ``owner`` lives, as names: (bpy.data list, ID name, path inside the ID). A Python reference to an item
     of a collection property is freed with no warning when that collection changes (a cable's contacts removed or
     added) – reading it then crashes Blender (exit 139 in ui_test_paths.py) – so the picture keeps names only."""
+    from . import item_path
     idb = owner.id_data
     try:
-        path = owner.path_from_id()
+        path = item_path.path_of(owner)          # (never Blender's search over every row of the scene: task 0875a)
     except (ValueError, AttributeError):
         path = ""
     return _ID_LISTS.get(getattr(idb, "id_type", ""), ""), idb.name, path
@@ -916,6 +925,10 @@ def _list_rows(scene, P: _Part):
         for k, one in enumerate(track_ride.draft(tr)["sets"][:len(tr.sets)]):
             if P.holds(*[obs[u] for u in one["parts"] if u in obs]):
                 found.append(([("track_rides", i), ("track_sets", k)], f"{_label(tr, i)}{_SEP}{one['name']}"))
+    from . import logic, platforms                          # task 0857e
+    for i, pf in each(s.platforms):
+        if P.holds(*[o for t in platforms.moved_objs(scene, pf) for o in [t, *logic.descendants(t)]]):
+            hit([("platforms", i)], pf, i)
     for i, wc in each(s.waycovers):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):

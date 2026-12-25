@@ -9,7 +9,7 @@
 | **c** | The ocean floor makes room again | 4, 5 | Opus · Medium | **now** |
 | **d** | Saved scenes keep the sea and its floor | 3, the pose of 0847a | Opus · Medium | **now** |
 | **e** | Vessel kinds: legs, skegs, save and load, small boats | 9, 10, 14 | Opus · Medium | **now**; before 0839e and 0843a |
-| **f** | Floating things: a ship's waves in a current | 8 | Opus · Medium | after 0840b (same file) |
+| **f** | Floating things: a ship's waves in a current | 8 | Opus · Medium | **done** (24 Dec) |
 | **g** | Small ones: a missing wheel, the lesson's sentence, "Vessel goes on by itself" | 11, 12, 13 | Sonnet · Medium | **now** |
 
 Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites that function and waits for the owner's OK.
@@ -68,6 +68,54 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 ---
 
+## Report 0866c (24 Dec 2026)
+
+**What the owner sees now.** Put a part, a model or a prop down on the seabed, or move it there: a moment after you let go the
+stones and weed in it are gone. Move it away and the same stones stand there again. In a built animation the whole way of what
+goes over the seabed is free from the first frame on. The free strip under a cable fits the cable as Build laid it, also with
+the ship moving.
+
+**The review's scripts and random placings, before → after:**
+
+| Case | `main` before | now |
+| --- | --- | --- |
+| `o4` a crane put down in 4 places | in 3 of 4: 10 – 19 rocks (up to 1.66 m), kelp, bushes in it | nothing, 4 of 4; also in the picture a render makes |
+| `o2` ship still, 4 Shuffle numbers | free strip 6.17 m | 3.93 m; the cable strays 1.12 m from its middle; nothing through it |
+| `o2` ship moving, 4 Shuffle numbers | free strip 2.05 m, the cable strays 2.04 m; 2 rocks through it at Shuffle 3 | 3.85 m, strays 1.09 m; nothing through it, 4 of 4 |
+| `o1` second end over the quadrant, 9 moments | – | nothing through the cable or in the quadrant |
+| 100 random placings (4 sets of floor and depths, on the bed or up to 0.6 m over it) | – | 0 with a stone or weed in the part |
+
+The random placings check the parts; the cable is checked by `o1`, `o2` and a test with a moving ship.
+
+**What it costs** (4-core web machine, no graphics card, copies of a small model):
+- A drag: nothing while it moves. After the last move the floor is worked out once: 14 – 23 ms on a small model, 31 ms with
+  11,000 parts.
+- **A long film:** Build reads where everything is at 60 moments, more only where something comes near the bed, never over 240.
+  A 160 s film (4,026 frames): 0.5 s of Build on the small model, 2.7 s (of 3.8 s) with 11,000 parts. The film's length hardly
+  counts; the number of parts does.
+
+**Also found and fixed:** parts were looked at only up to 0.3 m above the bed, while rocks there stand up to 0.9 m and kelp
+2.2 m: a part hanging just above the bed had them in it.
+
+**How:** `blender/floor_ways.py` (tasks/layout/0866c.md). Nothing new is saved in a project.
+
+**Tested:** `tests/test_floor_ways.py` (18; the scripts' cases are in it), `tests/test_ocean_floor.py` (32), Place, Drag over the
+ground, Build and re-bake tests; new real-app test `floorfollows` (8 checks: once after the last of 21 moves, Ctrl+Z and
+redo take the free place along); the PC-check line `scene.ocean_floor` also puts a pallet down and takes it away.
+
+**Edits beyond the brief's files:** one call each in `ground_drag.py` (props), `animation.py` (Build, Stop) and `rebake.py`.
+
+**Open:**
+- Vessel motion switched on after a model was put on the bed makes the sea new and measures its depth from the lowest model:
+  the seabed went from −7.5 to −13.0 m in a test. It was so before; it belongs to 0866b.
+- A project built before this keeps its old free places until the next Build.
+- Between two moments of a film a part is taken to go straight; a wide swing close to the bed is read finer, not exactly.
+- Track links that ride round their wheels are read where their part stands, not link by link.
+- The ground under a part that hangs just over the bed is smoothed too.
+
+**Model and effort:** Opus · Medium fitted. No subagents. **GitHub runs:** two `[full run]`s: 51653115718 (red in one of
+~170 jobs: the recorded list of PC-check lines still had the old `scene.ocean_floor`; written again) and 51658619111 (green).
+
 # 0866d – Saved scenes keep the sea and its floor
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
@@ -88,7 +136,7 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 # 0866e – Vessel kinds: legs, skegs, save and load, small boats
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (24 Dec) · **Branch:** the session's
 **Area:** `core/hull_read.py` (`at_draught`), `core/vessel_kinds.py`, `tasks/0839/KINDS-API.md`, tests. Nothing in `blender/`; no version (`--no-version`)
 
 1. **A jack-up with her legs down** (134 × 40 m, legs 30 m under her) gets a waterline 24.8 m below her bottom and 340 t instead of 30,302 t, and `problems()` says nothing. The hull's draught counts from the hull's own bottom; what hangs `below` is found and left out of it. Two answers possible = it says so and names both.
@@ -103,7 +151,7 @@ Finding 7 (the foam belt of a turned hull) goes with **0838c**: 0838b rewrites t
 
 # 0866f – Floating things: a ship's waves in a current
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (lead, 24 Dec) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done, queued for the train (no version) · **Branch:** `claude/cad-render-task-0866f-dp7dxl`
 **Area:** `core/floaters.py` (`Sea._other`), `tasks/0840/FLOAT-API.md`, tests
 
 A thing that drifts in a current feels a passing ship's waves as if it stood still: at 1 m/s the water's upward speed is 0.10 m/s off, of at most 0.45; a container's pitch range drops from 15.5° to 9.9°. The change with time must be taken **going along with the water**, as the sea's own waves already are.
@@ -111,6 +159,47 @@ A thing that drifts in a current feels a passing ship's waves as if it stood sti
 1. Repeat with `cores/again.txt` 1 and `float_more_current.txt`. The same wave given as the ship's and as the sea's own must move the box the same, at 0, 0.5, 1 and 1.5 m/s, along, against and across.
 2. No cost worth naming: before and after, 50 boxes.
 3. What 0840b made of it in the app: its clip again, with and without current.
+
+### Report 0866f (24 Dec 2026)
+
+**The fault repeated** on `main`: `again.txt` 1 gave 0.104 m/s off, `float_more_current` a pitch range of 9.9° at 1 m/s where
+the same wave as the sea's own gives 15.5°.
+
+**What changed** (`core/floaters.py`; only what is done with the waves of `more`)
+1. The change with time is taken going along with the current (`Sea._other`). This is the finding.
+2. Two older, smaller differences that were there without a current too, found by comparing at 0 m/s: these waves are now averaged
+   over a cell as the sea's own are (`wide`), and the term for how a wave bends is no longer left out (`Sea.along`).
+
+**The same wave given as the sea's own / as a ship's** (20 ft container, 12.3 t; wave 12 m long, 0.2 m amplitude; 60 s; no current)
+
+| | Roll | Pitch | Went |
+| --- | --- | --- | --- |
+| The sea's own | 8.6° | 15.50° | 7.72 m |
+| A ship's, before | 8.1° | 14.7° | 7.7 m (two faults that cancelled) |
+| A ship's, now | 8.7° | 15.49° | 7.91 m |
+
+In a current, tested at 0, 0.5, 1, 1.5 m/s along, 1.5 against and 1.5 across (40 s each): heave, roll and pitch ranges within 4 %, the way within
+0.5 m. The water itself at 200 points: within 0.002 (m, m/s, m/s²), also slantwise. `again.txt` 1 now gives 0.000 m/s off.
+Before the repair 10 of the 11 new tests fail (all but the still water's surface).
+
+The review's tug passing a container at 30 m (`float_ship.py`): the box moves 0.16 m up and down, no jump, the speed guard never needed.
+
+**Cost:** 50 boxes, web machine, one core: 33.7 ms a frame before, 33.5 after with a ship's wave; 31.8 and 31.6 without.
+
+**0840b's clip** (the example at Beaufort 5, 10 s, built in the app without a current and with 1 m/s): every place the same as before, to the
+bit. The app hands no ship's waves to the floating things yet, so nothing in it changes: no version, no What's new, no guide text.
+
+**For 0840c:** the waves are given in scene coordinates, the speed without the current (`tasks/0840/FLOAT-API.md`, "In a current"); `k`
+now also sets the averaging and the bend, so give the wave's own.
+
+**Left open**
+- A wave of `more` drifts a body by a value that swings about the right mean (`other_drift`), the sea's own by a steady one: up to
+  0.6 m apart after 60 s in a 30 m wave of 0.5 m, with and without a current.
+- The review's own output files in `tasks/0865/a/cores/` are left as they were.
+
+**Tested:** `test_floaters.py` (75, 11 of them new), `test_float_body.py` (12), `test_float_blender.py` (15). **Runs:** one full run (51651009882): one red piece, `ui_test_lift_drawing.py` ("a few ms a step", 25.9 ms on a runner that
+takes 624 ms to draw a step; it does not use this code); that piece run again: green.
+**Model:** Opus · Medium asked – right for this.
 
 ---
 
@@ -124,6 +213,25 @@ A thing that drifts in a current feels a passing ship's waves as if it stood sti
 3. **"Vessel goes on by itself"** stays ticked and does nothing when the cable's Vessel speed comes from Weather & time. The tick goes grey with the reason beside it, on its own row (the panel stays still).
 4. A warning can read "is 0.00 m too short": below 1 cm it is not a warning; else two digits that say something.
 5. **`from_rig` keeps the preset's fifth wheel** also for another wheelbase (the review's suspicion): repeat it first; if true, take the rig's own coupling, else a place worked out from the axles.
+
+### Report 0866g (24 Dec 2026, Sonnet · Medium; right for this)
+
+All four findings and the suspicion (5) were repeated or read in today's code first; all were true.
+
+1. **Missing wheel:** the model keeps the wheel's own name ("2L") and place; `rig_drive.py` runs through. **The app does
+   not call `from_rig` yet** (only the core and its tests), so the owner could not run into this.
+2. **Lesson:** "lies down flat in the bend it had".
+3. **Vessel goes on by itself:** grey with **Weather & time** beside it, on its own row, when that speed sails the seabed
+   (looked at in the real app).
+4. **"0.00 m too short":** no warning, in the notes or the panel, below 1 cm; up to 10 cm three decimals.
+5. **Fifth wheel:** true. The preset's place was kept: 1.9 m ahead of the rear axle at a 5 m wheelbase (preset 0.6 m),
+   behind it at 3 m. Now the rig's own coupling, else as far ahead of the rear axles as the preset's.
+
+Outside the named files: `paths_sea.py` (the warning is made there), `props.py` (the tooltip).
+
+**Open:** the tick also does nothing when another cable decides the seabed's way; not greyed (not in the finding).
+
+**GitHub:** one `[full run]`, 51671453234, green at the first try.
 
 ---
 
@@ -234,3 +342,44 @@ under a standing sea and now fits the sea to it, as a user must.
 
 **Runs:** two full runs, the second (51635037241) green. The first (51625722629) was red in the PC check's `scene.sea_ground`: it puts a pile under a standing
 sea and counted on the next setting to move the sea down; it now fits the sea first. (Also one Windows piece: a download lost.)
+
+### 0866e – Vessel kinds (24 Dec 2026, branch `claude/practical-meitner-3lvdwb`, no version)
+
+All three findings repeated first: the review's scripts gave its recorded output, line for line.
+
+| Case | Before | Now |
+| --- | --- | --- |
+| Jack-up 134 x 40 m, legs 30 m down, tops at 12 / 20 / 30 / 40 / 60 m | water 24.8 m under her bottom, 340 t (four of five) | 5.16 m, 30,302 t in all five; `below` 30 m |
+| Pontoon with a skeg, saved and loaded | fullness 1.002 -> 0.90, 1,971 t pushes away 1,771 t | the same numbers back, no note |
+| The jack-up saved and loaded | legs 30 m -> 0 | the same numbers back |
+| A kind of 520 m | loaded as 130 m | refused at saving: "Length: 520 m cannot be used, it must lie between 2 m and 500 m." |
+| RIB 4.5 - 7.5 m, crew boat 14 m by `scaled()` | refused by the checker | pass; the circle grows in ship lengths |
+
+**What changed**
+- `hull_read.at_draught` looks for every waterline the draught fits and takes the one that carries most; another that
+  carries at least a tenth of it is in `Water.others`, and `from_model` names both. The body ends where her plan steps to
+  something with at most a quarter of it that hangs on down. A semi-submersible is no longer read as a hollow hull;
+  legs under a hollow hull are not filled up.
+- `vessel_kinds.limits` is the one list for `problems`, `save` and `read`. Two limits were too tight for real vessels:
+  fullness up to 3 (legs and pontoons count in it), what hangs below up to 150 m.
+- `scaled` keeps a small boat's circle and stopping way within the grip of the water; `sizes` = her smallest and largest.
+- `Thruster.diameter`, a guess from the power. `KINDS-API.md` put right about 0840b's boxes.
+
+**Tested:** 500 random box hulls with legs, skegs, a house, one or two hulls against hand sums (in the suite, 5 pieces of
+~4 s), 1,000 more by hand; semi-submersible, moonpool, catamaran with skegs, thrusters, legs with feet, lattice legs under a
+hull of plates, an open barge; every kind at 25 sizes from smallest to largest, checked, saved and loaded; 300 random kinds
+saved and loaded. The public ship's own tests are unchanged and pass.
+
+**What is not certain**
+- **The turning circle comes from a limit, not from measured circles.** The one source that could be opened, MAIB's trials of an
+  8 m RIB, gives angles: 25 - 30° of bank in tight turns, grip lost at 35 - 40°. That supports the 0.7 g the checker had, so the
+  limit stays and the circle follows. The pages with measured circles are blocked for this environment.
+- **Propeller sizes** rest on six published pairs read from search results; a waterjet's has no source.
+- **A hull of plates whose pontoons are hollow too** (a semi-submersible drawn that way) is still filled up from her
+  pontoons to the water, so she reads too heavy. Not built: no such model to try it on.
+- Legs or pontoons of about a tenth to a quarter of the hull's plan give two answers; typing her weight settles it.
+
+**For the lead:** 0843a can start when this has landed. 0838c runs now and can take `Thruster.diameter` after merging `main`.
+No independent tester (the brief asks for none); 0865a's scripts and the random hulls stand in for one. The review's own
+recorded outputs in `tasks/0865/a` are unchanged; `kind_big.py` now stops at the refusal, as it should.
+One GitHub run: `[full run]` 51651837636, green the first time (174 jobs, 28 min). Opus · Medium was right.
