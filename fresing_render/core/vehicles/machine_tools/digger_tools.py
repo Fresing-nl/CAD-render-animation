@@ -30,7 +30,7 @@ def d_turnhead(v):
     ears(b, s, HEAD * s)
     ring(b, (HEAD + .02) * s, MID * s, r, x - (HEAD + .02) * s)
     if v.near:
-        b.add(tube("TURN MOTOR", "castiron", [((HEAD + .04) * s, r * .75, MID * s + r * .85), (.03 * s, r * .75, MID * s + r * .85)], .05 * s, v.pick(16, 10, 5)))
+        b.add(tube("TURN MOTOR", "castiron", [((HEAD + .04) * s, r * .75, MID * s + r * .85), (.055 * s, r * .75, MID * s + r * .85)], .05 * s, v.pick(16, 10, 5)))
     b.boxes.append(((.35 * s, .5 * s, .6 * s), (.1 * s, 0, MID * s)))
     return b.done()
 
