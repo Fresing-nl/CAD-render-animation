@@ -256,6 +256,12 @@ PLACES = {
                             "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
     B + "ui_soil.py": row("Why no ground could be made, in 4 Motion > Live ground (task 0861b)", "panel", "no", FINE,
                           "Blender's own alert red."),
+    B + "carried_draw.py": row("Task 0898b: the pictures of carried material hold numbers (heights, slopes); its materials are the "
+                               "material's own look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
+    B + "ops_carried.py": row("The inside that was found, drawn see-through before it is taken (4 Motion > Carries material, task 0898b)",
+                              "on the 3D view", "no", ASKS, "pick(ground, green, dark green), asked once per draw."),
+    B + "ui_carried.py": row("Why a part has no inside, in 4 Motion > Carries material (task 0898b)", "panel", "no", FINE,
+                             "Blender's own alert red."),
     B + "web3d_film.py": row("Web 3D film", "n/a", "no", OUT_, "Web 3D page."),
     B + "video.py": row("Video strips: labels, cards, text strips and image pixels for the render", "n/a", "no", OUT_, "Videos: brand look."),
     B + "render.py": row("Render setup (image pixels read for speed tests, gpu settings)", "n/a", "no", OUT_, "Renders."),

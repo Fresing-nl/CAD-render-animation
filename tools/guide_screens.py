@@ -1531,7 +1531,7 @@ elif MODE == "update":
 
 elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "flex_panels", "flex_chains_panel", "cables_panel",
               "spools_panel", "tracks_panel", "sea_panel", "vessel_work_panel", "welds_panel", "weld_cad_panel",
-              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel"):
+              "second_end_panel", "drive_panel", "vehicle_panel", "float_panel", "parts_panel", "soil_panel", "carried_panel"):
     # task 0044: panels that had no picture yet. Each run uses its own generic test model.
     #   waycover: Way covers panel with two covers + the covers in the view (test_waycover_c.step, task 0035)
     #   air:      CNC machine with Air blast open, and the G-code step with "Blow the part clean" (test_gantry.step)
@@ -1549,6 +1549,7 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
                 "soil_panel": os.path.join(DATA, "test_soil.step"),
+                "carried_panel": os.path.join(DATA, "test_earthworks.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,
@@ -1876,6 +1877,25 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
             return 2.0
         step(_soil_setup)
         _grab("panel_soil", [("FRESING_PT_soil", False, True)])
+
+    elif MODE == "carried_panel":
+        # task 0898b: 4 Motion > Carries material on the invented dumper, its film worked out, the bed clicked
+        def _carried_setup():
+            sc = bpy.context.scene
+            X = mod("blender.carried_example")
+            with override():
+                X.set_up_test(sc)
+                mod("blender.animation").bake(sc, sc.fresing.animations[0])
+                mod("blender.soil").prepare(sc)
+                sc.fresing.last_message = ""
+                bed = X.named(sc, "BED")
+                for ob in sc.objects:
+                    ob.select_set(ob == bed)
+                bpy.context.view_layer.objects.active = bed
+                sc.fresing.carried.parts_index = 0
+            return 2.0
+        step(_carried_setup)
+        _grab("panel_carried", [("FRESING_PT_carried", False, True)])
 
     elif MODE == "vehicle_panel":
 

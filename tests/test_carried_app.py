@@ -102,6 +102,45 @@ def test_the_inside_is_found_and_the_tailgate_too(sc):
     assert np.allclose(p.min(0), lo, atol=0.06) and len(t) > 100
 
 
+@pytest.mark.parametrize("pose", [{"Tailgate": -40}, {"Tip": 48, "Tailgate": -55}, {"Tip": 20}, {"Dumper": 3.0, "Drum": 77}])
+def test_the_inside_is_the_same_whatever_the_joints_do(sc, pose):
+    """The real-app test found it: ticked (or worked out anew) with its tailgate open, the bed had no inside."""
+    def seen():
+        carried._SHAPES.clear()
+        out = []
+        for n in ("BED", "DRUM", "BUCKET"):
+            c = ops_carried.choices(sc, named(sc, n))
+            got = ops_carried.look(sc, c)
+            out.append((got.said, round(got.heaped, 3), c.gate and c.gate.name))
+        return out
+    want = seen()
+    assert all(w[0] == "" for w in want)
+    for name, v in pose.items():
+        joints.set_value(sc.fresing.joints[name], v if name == "Dumper" else math.radians(v))
+    bpy.context.view_layer.update()
+    got = seen()
+    assert [g[0::2] for g in got] == [w[0::2] for w in want] and all(abs(g[1] - w[1]) < 0.02 for g, w in zip(got, want))
+
+
+def test_a_tipped_bed_comes_to_rest(sc):
+    """The last handful crept out of the open tailgate for the whole 20 s: the real app went on working all that time."""
+    ops_carried.add(sc, named(sc, "BED"))
+    soil.refresh(sc)
+    joints.set_value(sc.fresing.joints["Tip"], math.radians(36))
+    joints.set_value(sc.fresing.joints["Tailgate"], math.radians(-55))
+    bpy.context.view_layer.update()
+    soil.refresh(sc)
+    run = soil.run_of(sc)
+    got = carried.state(sc)
+    assert not run.sim.awake and run.rest < 400 and got["air"] == 0        # (nothing hangs in the air)
+    assert got["in"]["BED"] < 1.5 and got["heaps"] > 1.0 and got["lost"] < 1e-5
+    # tipped further it slides on, put back what is left lies in it
+    joints.set_value(sc.fresing.joints["Tip"], math.radians(48))
+    bpy.context.view_layer.update()
+    soil.refresh(sc)
+    assert carried.state(sc)["in"]["BED"] < 0.8 * got["in"]["BED"]
+
+
 def test_a_part_without_an_inside_is_refused_in_words(sc):
     with pytest.raises(ValueError, match="no inside"):
         ops_carried.add(sc, named(sc, "TAILGATE"), what="BED")

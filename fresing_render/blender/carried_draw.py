@@ -26,11 +26,11 @@ from . import soil_draw as D
 
 MOD = "FR carried"
 FOLLOW = "FR carried"
-VERSION = 1
+VERSION = 2
 ROUND, LONG = 13, 400               # points round a stream's ribbon; rows for all streams of a kind together
 BITS = 64                           # 64 x 64 pieces of a kind in the air
 BLOCK = 4                           # tiles along a heap sheet's side
-DRUM_IN = 0.05                      # m a drum's sheet stays off its shell
+DRUM_IN = 0.09                      # m a drum's sheet stays off its shell
 FALL = 3.0                          # the pattern of a stream: so many m of it a second
 
 
@@ -171,6 +171,8 @@ def _sheet_nodes(b) -> None:
     b.links.new(D._named(b, "fr_full"), soft_.inputs["Value"])
     soft_.inputs["Iterations"].default_value = 4
     in_ = b.math("MULTIPLY_ADD", soft_.outputs[0], 3.0, -2.0, clamp=True)
+    thick = b.math("DIVIDE", D._named(b, "fr_deep"), b.math("ADD", gi.outputs["Size"], 0.001))       # (nor through its floor)
+    in_ = b.math("MULTIPLY", in_, b.math("GREATER_THAN", thick, 0.8))
     geo = _store(b, base, "fr_in", in_)
     share = b.math("MULTIPLY", gi.outputs["Share"], b.math("GREATER_THAN", D._named(b, "fr_in"), 0.15))
     bits = _pieces(b, gi, geo, share, b.math("MULTIPLY", gi.outputs["Size"], D._named(b, "fr_in")), True)
@@ -530,6 +532,8 @@ def pieces(world, kind: str, look, h: float) -> np.ndarray:
         n = len(a)
         i = np.floor(a[:, K.BORN] * 1000 + 0.5).astype(np.int64)
         j = np.arange(n) - np.maximum.accumulate(np.where(np.r_[True, i[1:] != i[:-1]], np.arange(n), 0))
+        much = a[:, K.MUCH] * world._names[names.index(kind)].swell / (0.4 * look.bit ** 3)      # as many as there is material for
+        much = much + C.noise(i, j, 39)
         for e in range(each):
             r = [C.noise(i, j * 8 + e, 40 + q).astype(np.float64) for q in range(4)]
             wide = np.maximum(a[:, K.WIDE], 0.08)
@@ -537,7 +541,8 @@ def pieces(world, kind: str, look, h: float) -> np.ndarray:
             loose = 0.5 + 0.5 * np.minimum(old / 0.5, 1.0)               # it comes apart while it falls
             p = a[:, K.X:K.VX] + (np.stack(r[:3], 1) - 0.5) * (wide * loose * 0.95)[:, None]
             m = slice(e * n, (e + 1) * n)
-            out[m, :3], out[m, 3] = p - (h, h, 0), 200.0 + 0.35 + r[3]
+            out[m, :3] = p - (h, h, 0)
+            out[m, 3] = np.where(much > e + 1, 200.35 + r[3], 0)
     if world.wet and kind == "Water":
         w = np.concatenate(world.wet, 1)
         old = world.t - w[4]

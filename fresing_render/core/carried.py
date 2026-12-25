@@ -193,6 +193,7 @@ class Container:
         self.turning = 0.0                  # turns this picture (a drum)
         self.gate = tuple(1.0 if g.always else 0.0 for g in self.gates)
         self._still = False
+        self.calm = False                   # by hand (task 0898b): it lies still although a flap is open; what moves or falls in wakes it
         self._shake = 0.0
         self.shown = False                  # hidden: it catches nothing and nothing in it moves
 
@@ -221,6 +222,7 @@ class Container:
     def back(self, s):
         (self.kind, self.side, self.M, coats, self.vx, self.vy, self.loose, self.place, self._before, self._speed,
          self.push, self._up, self._angle, self.turning, self.gate, self._still, self._shake, self.shown) = s
+        self.calm = False
         self.coats = dict(coats)
 
     # ---- where it stands
@@ -513,6 +515,9 @@ class Container:
         if self.drum is not None and self.turning * self.drum.out > 0:
             out += self._screw(total)
         ways, holes, open_ = self._ways(dam)
+        if self.calm and self._still and not turned_:
+            return out
+        self.calm = False
         if self._still and not turned_ and not open_ and self.vx is None:
             return out
         if kind.sticks and self.leftovers:

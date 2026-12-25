@@ -2364,3 +2364,78 @@ def heavy_soil(ctx):
     _memory(ctx)
     return (f"a drag step costs the ground {np.median(steps):.0f} ms; {got['pictures']} pictures worked out in {made:.1f} s; "
             f"a picture {on:.0f} ms with it, {off:.0f} ms without")
+
+
+@line("heavy.carried", "Big machine: material dug, loaded, tipped and poured beside it", "next", (H,),
+      requires=("heavy.import",), expected=60,
+      what="Task 0898b: the invented excavator, dumper and mixer imported beside the 3,000-part machine; the full bed tipped in 40 "
+           "steps by hand; then their film worked out and played, with the material and the ground and without them",
+      shows="Whether carried material stays quick with a big model in the project: a drag step and a played picture with it, against "
+            "the same picture without it, and how long the film takes to be worked out",
+      not_shown="What the graphics card draws (the check runs without a window)")
+def heavy_carried(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import animation, build, carried, carried_example, joints, live_made, remove, soil
+    scene = ctx.scene_of("heavy.import")
+    res = bpy.ops.fresing.import_step(filepath=os.path.join(DATA, carried_example.MODEL), quality="draft")
+    _check(res == {"FINISHED"}, f"the import returned {res}: {scene.fresing.last_message}")
+    _update()
+    root = build.model_root_of(carried_example.named(scene, "BED"))
+    n0 = len(scene.fresing.animations)
+    try:
+        carried_example.add_joints(scene)
+        carried_example.roll(scene)
+        carried_example.add_parts(scene)
+        soil.refresh(scene)
+        joints.set_value(scene.fresing.joints["Tailgate"], np.radians(-55.0))
+        steps = []
+        for k in range(1, 41):
+            joints.set_value(scene.fresing.joints["Tip"], np.radians(1.2 * k))
+            _update()
+            t0 = time.perf_counter()
+            with live_made.updating():
+                soil.sync(scene, soil.BUDGET)
+            steps.append(1000.0 * (time.perf_counter() - t0))
+        for name in ("Tip", "Tailgate"):
+            joints.set_value(scene.fresing.joints[name], 0.0)
+        a = carried_example.add_animation(scene)
+        animation.bake(scene, a)
+        t0 = time.perf_counter()
+        soil.prepare(scene)
+        made = time.perf_counter() - t0
+        got = carried_example.result(scene)
+
+        def play():
+            out = []
+            for f in range(scene.frame_start + 150, scene.frame_start + 210):
+                t0 = time.perf_counter()
+                scene.frame_set(f)
+                out.append(1000.0 * (time.perf_counter() - t0))
+            return float(np.median(out))
+        play()
+        on = play()
+        scene.fresing.soil.show = False
+        scene.fresing.carried.show = False
+        soil.refresh(scene)
+        off = play()
+    finally:
+        animation.clear_keys(scene)
+        while len(scene.fresing.animations) > n0:
+            scene.fresing.animations.remove(len(scene.fresing.animations) - 1)
+        remove.remove(scene, [root])                # the lines after this one see the machine as it was
+        scene.fresing.soil.show = scene.fresing.carried.show = True
+        soil.refresh(scene)
+        _update()
+    ctx.metric("drag step, the material's work", float(np.median(steps)), "ms")
+    ctx.metric("film worked out", made, "s")
+    ctx.metric("picture with the material", on, "ms")
+    ctx.metric("picture without it", off, "ms")
+    said = carried_example.wrong(got)
+    _check(not said, said)
+    _check(not len(scene.fresing.carried.parts), "the containers stayed in the list after their machines were removed")
+    _check(on < off + 200.0, f"a picture takes {on:.0f} ms with the material, {off:.0f} ms without: too slow")
+    _memory(ctx)
+    return (f"a drag step costs the material {np.median(steps):.0f} ms; the film worked out in {made:.1f} s; "
+            f"a picture {on:.0f} ms with it, {off:.0f} ms without")

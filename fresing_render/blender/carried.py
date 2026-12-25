@@ -32,6 +32,7 @@ from .carried_settings import NAME_OF
 
 SAY = "It looks right, but it is no calculation of weight, forces or flow"
 GROUND = 14                        # so many things ``soil.Sim.keep`` gives; ours come after them
+CALM, CREEP = 25, 0.003            # … it is at rest when in 25 ticks less than 0.3 % of its room moved
 REST = 500                         # ticks of 0.04 s: a bed that is tipped by hand runs out for so long at most
 HAND_SPEED = 2.0                   # m/s: a part dragged by hand counts as moved no faster (nothing is thrown out by a quick drag)
 PLAN = "fr_carry_plan"             # on the scene while an animation is built: what its steps Fill and Empty do, in frames
@@ -176,10 +177,16 @@ def _points(sh) -> None:
         sh.verts, sh.tris = np.concatenate(vs), np.concatenate(ts)
 
 
+def _drawn(ob) -> np.ndarray:
+    """Where it stands as the model was drawn, every joint at 0 – whatever the machine does now (0898b: with the joints as they are, a
+    bed whose tailgate stood open had no inside)."""
+    from . import paths
+    return paths._cad(ob, {})
+
+
 def _rest(sh) -> np.ndarray:
     """A mover's place in the CAD pose, without its size."""
-    from . import soil
-    M = soil._cad(sh.top)
+    M = _drawn(sh.top)
     B = np.eye(4)
     B[:3, :3], B[:3, 3] = M[:3, :3] / sh.size, M[:3, 3]
     return B
@@ -233,7 +240,7 @@ def _how(scene, flap_top, B, corners, up) -> tuple:
     if j is None:
         return "bottom", False, WIDE
     from . import soil
-    A = np.linalg.inv(B) @ soil._cad(j.motion)
+    A = np.linalg.inv(B) @ _drawn(j.motion)
     axis, at = A[:3, 2] / np.linalg.norm(A[:3, 2]), A[:3, 3]
     if j.kind == "SLIDE":
         lo, hi = (float(j.slide_min), float(j.slide_max)) if j.use_limits else (0.0, 0.0)
@@ -306,7 +313,11 @@ def flaps_of(scene, ob) -> list:
 
 
 def _box(obs) -> tuple:
-    p = np.concatenate([np.array(o.bound_box) @ np.array(o.matrix_world)[:3, :3].T + np.array(o.matrix_world)[:3, 3] for o in obs])
+    p = []
+    for o in obs:
+        M = _drawn(o)
+        p.append(np.array(o.bound_box) @ M[:3, :3].T + M[:3, 3])
+    p = np.concatenate(p)
     return p.min(0), p.max(0)
 
 
@@ -329,7 +340,7 @@ def body(scene, row, n: int) -> tuple:
         if j is None or j.kind == "SLIDE":
             raise ValueError(f"{b.name} needs a joint that turns it: make one in 4 Motion > Joints first")
         sign = 1 if row.turns == "PLUS" else -1
-        A = np.linalg.inv(B) @ soil._cad(j.motion)
+        A = np.linalg.inv(B) @ _drawn(j.motion)
         turns = tuple(np.round(A[:3, 2] / np.linalg.norm(A[:3, 2]), 6))
         at = tuple(np.round(A[:3, 3], 5))
 
@@ -515,7 +526,7 @@ class Hold:
         now = time.perf_counter()
         if now < self.clock:
             return False
-        self.clock = max(self.clock + dt, now - 0.1)
+        self.clock = max(self.clock + dt, now - 0.25)     # (a slow picture: it catches up)
         return True
 
     # ---- drawing
@@ -598,6 +609,7 @@ class Both:
 
     def __init__(self, hold: Hold, field, tools, ground: bool = True, floor=0.0, cell: float = 0.1):
         self.hold, self.hand, self.shown = hold, True, None
+        self.lay = None                                        # [ticks since, what lay in each then]
         self.n = len(tools)
         self.g = K.Ground(field, tools, crumbs=False) if ground else C.Sim(field, (), crumbs=False)
         self.world = K.World([b.container(() if b.tool is None or not ground else (b.tool,)) for b in hold.bodies],
@@ -635,7 +647,25 @@ class Both:
                     far = max(far, float(np.linalg.norm(way)) if np.linalg.norm(way) < K.JUMP else 0.0)
                 c._speed, c.push = None, np.zeros(3)
             dt = min(max(dt, far / HAND_SPEED), 0.25)
-        return self.world.step(frame, dt)
+        out = self.world.step(frame, dt)
+        if self.hand and dt > 0:
+            self._creep(far)
+        return out
+
+    def _creep(self, far: float) -> None:
+        """By hand: the last bit creeps out of a tipped bed for half a minute; it is called still before."""
+        cs = self.world.containers
+        if far > 1e-6 or self.lay is None or len(self.lay[1]) != len(cs):
+            self.lay = [0, [c.M for c in cs]]
+            return
+        self.lay[0] += 1
+        if self.lay[0] < CALM:
+            return
+        for c, was in zip(cs, self.lay[1]):
+            if c.drum is None and c.M.shape == was.shape and float(np.abs(c.M - was).sum()) * c.loose < CREEP * c.holds:
+                c.calm = c._still = True
+                c.vx = c.vy = None
+        self.lay = [0, [c.M for c in cs]]
 
     # ---- states: the ground's own things first (``soil.Run`` and ``soil.Film`` look at those), then ours
     def keep(self) -> tuple:

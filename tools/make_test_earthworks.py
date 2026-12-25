@@ -26,7 +26,7 @@ sys.path.insert(0, HERE)
 from fresing_render.demo_model import geom as G  # noqa: E402
 from make_test_soil import DARK, STEEL, YELLOW, excavator, side  # noqa: E402
 
-DUMPER = (-1300.0, 3400.0)                              # x, y of its origin: the bed's rear edge, its middle
+DUMPER = (-1300.0, 3050.0)                              # x, y of its origin: the bed's rear edge, its middle
 MIXER = (1500.0, 7400.0)                                # x, y of its origin: its rear end (turned round: forward = -X)
 TIP, HANG = (150.0, 860.0), (-25.0, 1490.0)             # x, z in the dumper
 BED = (2600.0, 1700.0, 560.0, 900.0)                    # inside: length, width, height, its floor's height

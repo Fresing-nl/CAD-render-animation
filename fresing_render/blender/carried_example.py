@@ -12,7 +12,7 @@ from .soil_example import PINS, named
 
 MODEL = "test_earthworks.step"
 ANIMATION = "Dig, load, tip and pour"
-DUMPER, MIXER = (-1.3, 3.4), (1.5, 7.4)                          # m, as in the model's maker
+DUMPER, MIXER = (-1.3, 3.05), (1.5, 7.4)                          # m, as in the model's maker
 TIP, HANG = (0.15, 0.86), (-0.025, 1.49)
 SLOPE = math.radians(12.0)
 DRUM_AT = (3.4, 0.0, 1.9)                                        # in the mixer, which stands turned round

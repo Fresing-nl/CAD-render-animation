@@ -151,7 +151,7 @@ def _draw() -> None:
     from gpu_extras.batch import batch_for_shader
     p, t = got.drawn
     shader = gpu.shader.from_builtin("UNIFORM_COLOR")
-    batch = batch_for_shader(shader, "TRIS", {"pos": p.astype(np.float32)}, indices=t.astype(np.int32))
+    batch = batch_for_shader(shader, "TRIS", {"pos": np.ascontiguousarray(p, np.float32)}, indices=np.ascontiguousarray(t, np.int32))
     shader.bind()
     gpu.state.blend_set("ALPHA")
     from ..core import ui_colours as U
