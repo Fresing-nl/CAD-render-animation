@@ -93,6 +93,9 @@ fn(id="machines.vehicle_ride", order=1036, task_ws=('animator', 'builder'), titl
 fn(id="machines.track_sets", order=1037, short="Track sets", task_ws=('animator', 'builder'),
    title="Set up a tracked machine: track sets that tilt with the ground", family="machines", panel="FRESING_PT_track_sets",
    button="fresing.trackset_setup", guide="track-sets", tour=("track_sets",), pccheck=("motion.track_sets",), since="0.2.662")
+fn(id="machines.vehicle_loads", order=1038, short="On a trailer", task_ws=('animator', 'sales'), title="Put your own machine on a trailer: which trailer, stood on its bed, tied down",
+   family="machines", panel="FRESING_PT_vehicle_loads", button="fresing.load_which", guide="on-a-trailer", tour=("vehicle_load",),
+   pccheck=("motion.vehicle_loads",), since="next")
 fn(id="machines.track_drive", order=1040, title="A track that follows a joint (a motor, a cable)", family="machines",
    panel="FRESING_PT_tracks", prop="drive", text="Follows", guide="track-drive", tour=("track_drive",),
    pccheck=("motion.track_drive",), since="0.2.374")

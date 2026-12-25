@@ -109,6 +109,9 @@ SHEETS = {                                                         # sheet: (col
     "loads": (4, {k: f"{_FLAT}{v}@front" for k, v in _WHAT.items()}),
     "close": (3, {"straps, ratchets, corner guards": f"{_FLAT}load=crates@near:3.2,2.0,3.6", "over pallets": f"{_FLAT}load=pallets+load_goods=drums@near:4,1.9,4", "chains to the rings": f"{_LOW}load=pump_set@near:5,1.7,4.2",
                   "a net": f"{_FLAT}load=big_bags+lashing=net@near:4,2,4.5", "a cover": f"{_FLAT}load=crates+lashing=cover@near:4,2.2,5.5", "round the coil": f"{_FLAT}load=steel_coils@near:7,2.1,4"}),
+    "more": (3, {"full": f"{_FLAT}load=drum_pallets@front".replace("load=drum_pallets", "load=pallets+load_goods=drums"), "half full": f"{_FLAT}load=pallets+load_goods=drums+load_fill=half@front", "a few": f"{_FLAT}load=pallets+load_goods=drums+load_fill=few@front",
+                 "on a low bed with ramps": f"{_LOW}load=crates+lashing=net@front", "on a deep bed": "semi_low_deep:load=pump_set@front", "on a small trailer": f"{_CAR}load=crates@front",
+                 "grey": f"#{_FLAT}load=crates@front", "grey, a cover": f"#{_FLAT}load=crates+lashing=cover@front", "grey, chains": f"#{_LOW}load=pump_set@front"}),
 }
 SHOTS = {f"{sheet}--{k}--{name}": shot for sheet, (_c, row) in SHEETS.items() for k, (name, shot) in enumerate(row.items())}
 if __name__ == "__main__":

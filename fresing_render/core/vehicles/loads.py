@@ -120,6 +120,11 @@ def places(blocks, every=EVERY) -> list:
     return [spots[round(k)] for k in np.linspace(0, len(spots) - 1, want)]
 
 
+def room_for_chains(blocks, wide, bed, rings=(), **_more) -> bool:
+    """Can a chain go from each corner to a ring beside the load? (Else straps over it do less harm.)"""
+    return chains(blocks, wide, bed, rings, 1.0)[1]
+
+
 def chains(blocks, wide, bed, rings, tonnes) -> tuple:
     """(chains as paths [(d, y, z)], were there places for them): at each end of the load one a side, running away from it to a ring; more for a heavy one."""
     left = [g for b in blocks for g in b.grips]
@@ -185,7 +190,7 @@ def lash(blocks, how="straps", wide=2.55, bed=(-1.0, 14.0), rings=(), busy=(), g
         S = _merged(blocks, whole)
         n = max(2, math.ceil((d1 - d0) / (2.4 if how == "net" else 1.6)))
         for k in range(n):
-            string(d0 + (d1 - d0) * (k + .5) / n, "strap", _grown(hull(S), .035))
+            string(d0 + (d1 - d0) * (k + .5) / n, "strap", _grown(hull(S), .048))
     elif how == "straps":
         for d in places(blocks, every):
             string(d, "strap")
@@ -202,14 +207,14 @@ def _merged(blocks, whole=None) -> np.ndarray:
     S = np.concatenate([np.asarray(b.section, float).reshape(-1, 2) for b in blocks])
     if whole:
         top = S[:, 1].max()
-        S = np.concatenate([S, S[S[:, 1] > top - .01] * (1, 0) + (0, max(top, whole[2])), [(q * whole[1] / 2, .06) for q in (-1, 1)]])
+        S = np.concatenate([S, S[S[:, 1] > top - .13] * (1, 0) + (0, max(top, whole[2])), [(q * whole[1] / 2, .06) for q in (-1, 1)]])
     return S
 
 
 def _skin(blocks, whole=None) -> tuple:
     """A net's or a cover's outline [(y, z)] over the whole load, first (from, to) along the trailer."""
     S = _merged(blocks, whole)
-    H = _grown(hull(np.concatenate([S, S * (1, 0) + (0, .06)])), .022)
+    H = _grown(hull(np.concatenate([S, S * (1, 0) + (0, .06)])), .035)
     H = hull(np.maximum(H, (-99, .06)))
     d0, d1 = (0.0, whole[0]) if whole else (blocks[0].d0, max(b.d1 for b in blocks))
     return (round(d0 - .025, 4), round(d1 + .025, 4)), *((round(float(y), 4), round(float(z), 4)) for y, z in _calm(np.concatenate([H, H[:1]]))[:-1])
@@ -539,8 +544,21 @@ def _try(V, design, choices):
                 except ValueError:
                     continue
                 if all(got.get(n) == base.get(n) for n in ("frame", "body", "coupling")) and got["load"] == "own" and not V.problems(got):
-                    return got
+                    return on_the_road(V, got, {"ramps": "up"})
     return None
+
+
+def on_the_road(V, sp, wish) -> dict:
+    """The trailer ready to drive: its ramps up, behind a truck its legs too – as far as it can."""
+    for k, v in wish.items():
+        if k in sp and sp[k] != v:
+            try:
+                got = V.change(sp, **{k: v})
+            except ValueError:
+                continue
+            if not V.problems(got) and all(got.get(n) == sp.get(n) for n in sp if n not in (k, "permit")):
+                sp = got
+    return sp
 
 
 def which(length, width, height, tonnes, most=3) -> list:
@@ -573,17 +591,17 @@ def _offer(V, SP, lay, t, truck, why, design, choices):
     n, free = choices["load_length"], lay.lies_on().length
     over = []
     if wide > L["width"] + 1e-4:
-        over.append(f"{wide:.2f} m wide, {L['width']:.2f} m is allowed")
+        over.append(f"{wide:.2f} m wide (limit {L['width']:.2f} m)")
     if high > L["height"] + 1e-4:
-        over.append(f"{high:.2f} m high, {L['height']:.2f} m is allowed")
+        over.append(f"{high:.2f} m high (limit {L['height']:.2f} m)")
     legal = L["articulated"] if lay.semi else L["road_train"]
     if truck and long > legal + 1e-4:
-        over.append(f"{long:.1f} m long, {legal:.2f} m is allowed")
+        over.append(f"{long:.1f} m long (limit {legal:.2f} m)")
     lines = f"{lay.n + lay.nf} axles" if lay.n + lay.nf > 1 else "one axle"
     if gross > 40.05:
-        over.append(f"{gross:.0f} t altogether, 40 t is the usual limit")
+        over.append(f"{gross:.0f} t altogether (usual limit 40 t)")
     if lay.permit and not over:
-        over.append(f"it needs a permit for its axles: {lines}")
+        over.append(f"such a trailer needs one by itself ({lines})")
     told = [why[0].upper() + why[1:], f"The bed is {free:.1f} m long, {lay.lies_on().z:.2f} m above the road; the load needs {n:.1f} m",
             f"{lines} can carry {lay.most:.0f} t here, the load weighs {choices['load_tonnes']:.1f} t".capitalize()]
     if lay.pull:
@@ -591,11 +609,11 @@ def _offer(V, SP, lay, t, truck, why, design, choices):
     if lay.behind > .05:
         told.append(f"The load stands out {lay.behind:.1f} m behind the bed")
     if truck is None and lay.semi:
-        told.append("No truck in the app is strong enough for it: the size is the trailer's alone")
+        told.append("No truck in the app can pull it: the size is the trailer's alone")
     # the plainest that does it: under bridges first, then the least that is out of the ordinary, then the least spare room and tonnes
     bad = (5 + 15 * (high - L["height"]) if high > L["height"] + 1e-4 else 0) + (2 + .5 * (long - legal) if truck and long > legal + 1e-4 else 0) + (3 if lay.permit else 0)
-    score = bad + .35 * (free - n) + .06 * max(0, lay.most - choices["load_tonnes"]) + 2.5 * lay.behind + (2 if truck is None and lay.semi else 0) + PLAIN.get(design, 0)
-    return Offer(t, V.title(t), told, (round(long, 2), round(wide, 2), round(high, 2)), round(gross, 1), over, truck, score)
+    score = bad + .35 * (free - n) + .06 * max(0, lay.most - choices["load_tonnes"]) + 2.5 * lay.behind + 6 * max(0.0, choices["load_width"] - lay.width - 1.0) + (2 if truck is None and lay.semi else 0) + PLAIN.get(design, 0)
+    return Offer(t, V.title({**t, "load": "none"}), told, (round(long, 2), round(wide, 2), round(high, 2)), round(gross, 1), over, truck, score)
 
 
 def pulled(V, t) -> dict | None:

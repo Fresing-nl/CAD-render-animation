@@ -543,7 +543,7 @@ class Layout:
             self.body_h = self.auto("body_height", min(usual, room))
             if self.num("body_height") is None and self.body_h > room + 1e-6:
                 self.body_h = self.said["body_height"] = round(max(lo, math.floor(room * 100 + 1e-6) / 100), 3)
-        self.load_at, self.behind = None, 0.0
+        self.load_at, self.behind, self.slack = None, 0.0, (0.0, 0.0)        # (slack: how far the load could go forward and back on its bed)
         self.free = self.free_for()
         if L.make is None:
             return
@@ -577,6 +577,7 @@ class Layout:
             a = q.d0 + max(.10, (q.length - n) / 2 - .05 * q.length) if q.length - n > .3 else q.d0 + max(0.0, q.length - n) / 2
             head = next((p.thing.room(self.vals(p.thing, p.own, long=0.0)) for p in self.puts if p.field == "front_things"), 0.0) if q.d0 <= self.at.decks[0].d0 + 1e-6 else 0.0
             a = max(a, q.d0 + head + .02) if n < q.length - head - .04 else a
+            self.slack = (max(0.0, a - q.d0 - head - .02), max(0.0, q.d1 - a - n))
             self.load_at = (round(a, 4), round(q.z, 4))
             if head and a < q.d0 + head - 1e-6:
                 self.clash(f"{L.label} and what stands at the front of the bed need {m2(n + head)}, the bed has {m2(q.length)}", "load", "load_length", "front_things", "length")

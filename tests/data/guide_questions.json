@@ -349,5 +349,8 @@
  ["passive heave compensator on the hook", ["lifting-heave-unit"]],
  ["make crawler tracks for my machine", ["make-track"]],
  ["replace a block with a track", ["make-track"]],
- ["make a trencher chain with teeth", ["make-digging-chain"]]
+ ["make a trencher chain with teeth", ["make-digging-chain"]],
+ ["put my machine on a trailer", ["on-a-trailer"]],
+ ["which trailer for my machine", ["on-a-trailer"]],
+ ["tie a machine down with chains", ["on-a-trailer"]]
 ]

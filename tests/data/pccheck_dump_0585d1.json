@@ -1658,6 +1658,22 @@
    "code": "2684d0f9a3613e2b"
   },
   {
+   "id": "motion.vehicle_loads",
+   "title": "Your own machine on a trailer: three trailers, put on, tied down, taken off",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The test truck (8 t) asks which trailer: three that can carry it. It is put on the first: wheels on the bed, straps or chains round it, a truck in front; turned round and taken off it stands where it stood; rendered small (processor, draft): judge how it stands",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_vehicle_loads",
+   "code": "e01b42f68d3739c7"
+  },
+  {
    "id": "motion.track_drive",
    "title": "A belt that follows a motor",
    "since": "0.2.374",
@@ -7902,6 +7918,7 @@
   "motion_track_drive",
   "motion_track_sets",
   "motion_tracks",
+  "motion_vehicle_loads",
   "motion_vehicle_ride",
   "motion_vehicles",
   "online_allow",
@@ -8166,6 +8183,7 @@
    "motion.made_chains",
    "motion.track_sets",
    "motion.vehicle_ride",
+   "motion.vehicle_loads",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",
@@ -8751,6 +8769,7 @@
     "motion.made_chains",
     "motion.track_sets",
     "motion.vehicle_ride",
+    "motion.vehicle_loads",
     "motion.track_drive",
     "motion.hose_clash",
     "motion.gcode",
@@ -9111,6 +9130,7 @@
     "tour.wx_heat",
     "tour.real_sun",
     "tour.vehicle_lamps",
+    "tour.vehicle_load",
     "tour.props",
     "tour.under_water",
     "tour.under_water_looks",
@@ -9478,6 +9498,7 @@
    "motion.made_chains",
    "motion.track_sets",
    "motion.vehicle_ride",
+   "motion.vehicle_loads",
    "motion.track_drive",
    "motion.hose_clash",
    "motion.gcode",

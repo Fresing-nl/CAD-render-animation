@@ -292,6 +292,7 @@
 "looks.scheme_from_ral",
 "looks.schemes",
 "looks.words",
+"machines.vehicle_loads",
 "make.instructions",
 "make.parts_list",
 "motion.lead_motions",
@@ -547,6 +548,7 @@
 "machines.platform_still",
 "machines.track_make",
 "machines.track_sets",
+"machines.vehicle_loads",
 "machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
@@ -4597,6 +4599,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Track sets"
+},
+{
+"id": "machines.vehicle_loads",
+"title": "Put your own machine on a trailer: which trailer, stood on its bed, tied down",
+"family": "machines",
+"panel": "FRESING_PT_vehicle_loads",
+"fold": "",
+"button": "fresing.load_which",
+"text": "",
+"prop": "",
+"guide": "on-a-trailer",
+"tour": [
+"vehicle_load"
+],
+"pccheck": [
+"motion.vehicle_loads"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "On a trailer"
 },
 {
 "id": "machines.track_drive",

@@ -190,7 +190,7 @@ def _bag_blocks(v):
 
 def _bag_block(d, w, top):
     from ..loads import Block
-    return Block(d, d + BAG[0], ((-w, .45), (w, .45), (w, .60), (w - .07, top - .06), (w - .20, top + .10), (.20 - w, top + .10), (.07 - w, top - .06), (-w, .60)))
+    return Block(d, d + BAG[0], ((-w, .45), (w, .45), (w, .60), (w - .04, top - .04), (w - .16, top + .10), (.16 - w, top + .10), (.04 - w, top - .04), (-w, .60)))
 
 
 # ---- crates

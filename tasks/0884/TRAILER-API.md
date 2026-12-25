@@ -54,6 +54,7 @@ Every module is drawn in its own coordinates; its zero:
 | thing | 12,000 | 2,600 | 190 | 12 |
 | edge | 900 | 330 | 50 | 0 |
 | lamps | 14,000 | 4,200 | 520 | 12 |
+| lashing | 30,000 | 9,000 | 700 | 0 |
 
 The whole trailer 200,000 · 60,000 · 6,000 · 300. With more than four lines the wheels and axles take a plainer limit of their own (`wheels`, `axles`; `v.many`). `BUDGET` and `FAR` in `trailer_frame.py`. **Repeat, do not enlarge:** one wheel, one axle, one stake stand many times; a trailer twice as long costs hardly more. Today every module is `close=False`: whoever draws it in detail adds the Close-up.
 
@@ -132,6 +133,8 @@ MODULE = Load("pallet_rows", "Pallets, two side by side", make, fields=(Number("
 ```
 
 `on`: `bed` (in the middle of the longest bed that takes it), `locks` (a container), `ends` (**the load is the beam**: it reaches from one support to the other; blade, tower section, long tube). `size(v)` decides; too long or too heavy is a sentence.
+
+**A load that suits the bed and is tied down (0884k).** `asks=NEEDS` of `trailer_loads/_goods.py`, then `room(v)` = the bed's free length, width, height and tonnes; the choice `FILL` = full, half, a few. `blocks=lambda v: (loads.box(0, 1.2, .5, 1.1), …)` says where straps go: each `Block` is from … to along the load, its outline across (y, z) and, for a machine, its `grips` for chains. Straps, chains, net, cover, corner guards then come by themselves (`Layout.tied()`), clear of stakes and of the gap in a pulled-out bed. `tie="chains"` for a machine, `every` = metres between straps, `spans=True` = stiff enough to lie over that gap.
 
 ## A frame
 

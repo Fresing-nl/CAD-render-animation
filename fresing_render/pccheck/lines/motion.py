@@ -2850,6 +2850,42 @@ def proposals(ctx):
     return "accepted, skipped, read back; a joint on a cylinder's barrel is refused in words"
 
 
+@line("motion.vehicle_loads", "Your own machine on a trailer: three trailers, put on, tied down, taken off", "next",
+      what="The test truck (8 t) asks which trailer: three that can carry it. It is put on the first: wheels on the bed, straps or chains round "
+           "it, a truck in front; turned round and taken off it stands where it stood; rendered small (processor, draft): judge how it stands",
+      order=719)
+def motion_vehicle_loads(ctx):
+    import bpy
+
+    from ...blender import build, cameras, render, vehicle_loads as VL
+    scene = ctx.fresh(os.path.join(DATA, "test_truck.step"))
+    s = scene.fresing
+    root = build.model_roots(scene)[0]
+    home = root.matrix_world.copy()
+    s.vehicle_load.tonnes = VL.TEST_TONNES
+    t0 = time.time()
+    got = VL.which(scene, root)
+    ctx.metric("which trailer", time.time() - t0, "s")
+    _check(len(got) == 3 and len({o.title for o in got}) == 3, f"{len(got)} trailers proposed, not three")
+    t0 = time.time()
+    VL.put_on(scene, root, got[0])
+    ctx.metric("put on a trailer", time.time() - t0, "s")
+    said = VL.test_check(scene)
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Machine view")
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "vehicle_loads.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "vehicle_loads", "The test truck on a trailer (processor, draft)")
+    VL.turn(scene, root)
+    VL.test_check(scene)
+    VL.take_off(scene, root)
+    bpy.context.view_layer.update()
+    off = max(abs(a - b) for p, q in zip(root.matrix_world, home) for a, b in zip(p, q))
+    _check(off < 1e-4 and not VL.vehicles.vehicles(scene), f"taken off it stands {off * 1000:.2f} mm from where it stood")
+    return said
+
+
 @line("motion.vehicle_ride", "A car over a rough deck, a truck that brakes: wheels on the ground, bodies on springs", "0.2.664",
       what="The test car drives up a ramp, over a deck of planks that do not lie level and down again; the test truck speeds up "
            "and brakes. Every wheel is measured against the ground at every third picture, the body must dip and come to rest, "
