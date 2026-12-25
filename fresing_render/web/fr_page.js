@@ -573,6 +573,7 @@
   // ---------------------------------------------------------------- the sea
   var sea = null, seaUniforms = null, rippleTex = null;
   var ocean = null;                      // [sea] task 0407: the project's own ocean type (fr_sea.js)
+  var trail = null;                      // [wake] task 0844a: the water behind the vessel (fr_wake.js)
   function rippleTexture(n) {
     // tileable ripples: sums of sines with whole wave numbers (so the picture wraps); xy = slope, a = foam noise
     var rnd = mulberry(7), waves = [], foamW = [];
@@ -720,6 +721,7 @@
           'normal = normalize(normal + (viewMatrix * vec4(-dr.x * kR, 0.0, -dr.y * kR, 0.0)).xyz);'].join('\n'));
     };
     ocean = window.FRSea.setup({ T: T, sea: S, material: seaMat, uniforms: seaUniforms });   // [sea]
+    trail = window.FRWake.setup({ T: T, wake: ST.wake, sea: S, material: seaMat });                // [wake]
     var seaBelow = null;
     if (UW) {                              // task 0143: open inside the cut-away box; seen from below too
       seaUniforms.uCutOn = { value: 0 };
@@ -2663,6 +2665,7 @@
   var on = {};
   page.items = [];
   if (hasSea) page.items.push('sea');
+  page.items.push('wake');                                                                         // [wake]
   if (ST.vessel && !ST.vessel.keep) page.items.push('vessel');   // task 0189: kept on when a sea cable hangs from it
   if (!plain) page.items.push('sky');
   if (ST.haze) page.items.push('haze');
@@ -2699,6 +2702,7 @@
   }
   function applyItems(first) {
     if (sea) sea.visible = on.sea !== false;
+    if (trail.show(on.wake !== false && on.sea !== false) && !first) warm(2500);                   // [wake]
     if (rain) rain.visible = on.rain !== false;
     if (spray) spray.visible = on.rain !== false && on.sea !== false;
     wet.forEach(function (m) {
@@ -3142,6 +3146,10 @@
     var tSea = hasSea && ST.sea.moving ? tScene : 0;
     if (sea) seaUniforms.uTime.value = tSea;
     ocean.time(tSea);                                                                          // [sea]
+    var tw = leadOn ? LEAD.t : ST.animated ? t : 0;       // the film's own moment, as the parts   // [wake]
+    if (!ST.animated && !leadOn && ST.wake.plays) tw = t % ST.wake.plays;      // (no part moves in the film: the water does) // [wake]
+    if (page.duration > 0) tw = tw % page.duration;                                                // [wake]
+    trail.time(ST.time.start + tw, tSea, 2 * Math.tan(camera.fov * Math.PI / 360) / renderer.domElement.height); // [wake]
     if (UW) {                              // task 0143: the seabed's drift; the water round a camera under it
       var tb2 = ST.animated ? t : 0;
       if (page.duration > 0) tb2 = tb2 % page.duration;
@@ -3359,6 +3367,14 @@
   loader.setMeshoptDecoder(T.MeshoptDecoder);
   // task 0175: in a packed page the model is unpacked by the browser's own gzip (DecompressionStream). (A data:
   // address read the 40 MB demo page's text in 0.8-1.3 s, atob and a loop in 0.15 s: the loop stays.)
+  page.wakeState = function () { return { kind: trail.kind, on: trail.on, ready: trail.ready, points: trail.points }; }; // [wake]
+  // the fields at places of the sea [[x, y], …], by the shader itself (fr_wake.js probe): tests, the PC check // [wake]
+  page.wakeProbe = function (places) { return trail.probe(renderer, places); };                    // [wake]
+  (function () {                                                                                   // [wake]
+    var el = document.getElementById('fr-pic-wake');                                               // [wake]
+    var said = function (e) { page.errors.push('wake: ' + (e && e.message || e)); mark(); };       // [wake]
+    if (el) trail.load(textBytes(el.textContent.trim())).then(function () { warm(1500); wake(); mark(); }).catch(said); // [wake]
+  })();                                                                                            // [wake]
   function textBytes(text) {
     var s = atob(text), a = new Uint8Array(s.length);
     for (var k = 0; k < s.length; k++) a[k] = s.charCodeAt(k);

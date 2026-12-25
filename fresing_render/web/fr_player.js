@@ -37,6 +37,7 @@
   var LEVELS = ['AUTO', 'PHONE', 'BALANCED', 'BEST'];
   var NAMES = { sea: 'Sea', vessel: 'Vessel motion', sky: 'Sky', haze: 'Haze', rain: 'Rain', shadows: 'Sun shadows',
                 under: 'Under the sea', dive: 'Camera under water' };     // task 0143: the seabed, the cut-away
+  NAMES.wake = 'Wake';                       // [wake] task 0844a: the water behind the vessel
   if (page.settings.rain && page.settings.rain.spray) NAMES.rain = 'Rain and spray';
   var FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
   var BTN = 40, GAP = 6;                      // tool buttons: touch targets of 40 px, 6 px apart

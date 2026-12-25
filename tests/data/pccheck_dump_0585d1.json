@@ -3454,6 +3454,22 @@
    "code": "40d41424fdbaef52"
   },
   {
+   "id": "web3d.wake",
+   "title": "Web 3D model: the wake on the page, and none of it without the tick",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0844a: a workboat (test model) sails ahead at 8 knots, then stops in a film: saved as a web 3D page with the tick Wake and without. The page with it must hold her trail and add at most 0.5 MB, the one without nothing of it; opened in Edge or Chrome when the PC has one, the page must draw the water with no error and have a button Wake beside Sea",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_wake_line",
+   "code": "f5bedbb2766c7c5e"
+  },
+  {
    "id": "camera.curve",
    "title": "The camera path as a curve you drag",
    "since": "0.2.388",
@@ -7898,6 +7914,7 @@
   "web3d_surroundings",
   "web3d_under",
   "web3d_units",
+  "web3d_wake_line",
   "web3d_welds",
   "web3d_workshop",
   "workspace_essentials",
@@ -8120,6 +8137,7 @@
    "scene.turntable",
    "camera.path",
    "camera.moves",
+   "web3d.wake",
    "camera.curve",
    "video.finishing",
    "milling.cut",
@@ -8690,6 +8708,7 @@
     "scene.turntable",
     "camera.path",
     "camera.moves",
+    "web3d.wake",
     "camera.curve",
     "video.finishing",
     "milling.cut",
@@ -9143,6 +9162,7 @@
     "tour.web3d",
     "tour.web3d_env",
     "tour.web3d_sea",
+    "tour.web3d_wake",
     "tour.web3d_quay",
     "tour.web3d_light",
     "tour.house",
@@ -9401,6 +9421,7 @@
    "scene.turntable",
    "camera.path",
    "camera.moves",
+   "web3d.wake",
    "camera.curve",
    "video.finishing",
    "milling.cut",

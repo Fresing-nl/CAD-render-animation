@@ -15156,6 +15156,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRWeb3D.env_wake": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRWeb3D.film_captions": {
    "default": false,
    "file": "blender/props.py",
@@ -16033,6 +16039,7 @@
     "blender/ops_paths.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/paths.py",
     "blender/round_parts.py",
     "blender/setup_crane.py",
@@ -16073,6 +16080,7 @@
     "blender/measure.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -20980,6 +20988,12 @@
   "fr_tour_web3d_light_": {
    "files": [
     "blender/tour_sets/crane.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tour_web3d_wake_": {
+   "files": [
+    "blender/tour_sets/vessel_work.py"
    ],
    "kind": "derived"
   },

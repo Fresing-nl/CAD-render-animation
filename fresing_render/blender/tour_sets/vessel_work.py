@@ -6,8 +6,12 @@ each stop at their place in the tour."""
 from __future__ import annotations
 
 import math
+import os
 
-from ..tour import Build, MOTION, VESSEL_ANIM, _animation, _camera, _check, _look, _shot, _update, stop, tour_set
+from ..tour import (
+    Build, MOTION, OUT, VESSEL_ANIM, _animation, _camera, _check, _look, _shot, _update, files_dir, stop, tour_of_file,
+    tour_set,
+)
 
 
 @tour_set("vessel_work", "Vessel at work", "test_thrusters.step", added="0.2.127", changed="0.2.196", order=230)
@@ -27,6 +31,10 @@ def build_vessel_work(b: Build):
     cam.matrix_world = Matrix.Translation(at) @ (look - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
     cam.data.clip_end = 5000.0
     shot = _shot(b, "Tour: vessel at work")
+    w3 = sc.fresing.web3d                                 # task 0844a: the 3D page with her wake
+    w3.texture_size, w3.env_mode = "512", "PROJECT"
+    from .. import web3d_env
+    web3d_env.fill_from_project(sc)
     a = _animation(b, VESSEL_ANIM, shot.name)
     blk = a.blocks.add()
     blk.kind, blk.start, blk.duration, blk.easing = "VESSEL", 3.0, 3.0, "SMOOTH"
@@ -70,3 +78,46 @@ stop("vessel_work", MOTION, "vessel_work", "Vessel at work: wake and jets",
      "jets stream out from the port side – the bow thruster's and the azimuths' – while the propellers turn.",
      where="5 Scene & Render > Vessel at work; 6 Animation: Vessel at work step", animation=VESSEL_ANIM, play=True,
      since="0.2.127", check=_check_vessel_work, auto="clip", changed="0.2.196", order=690)
+
+
+def _wake_page(scene):
+    """Task 0844a: the film's water on the page: the tick Wake on, with the animation."""
+    from .. import web3d_env
+    web3d_env.fill_from_project(scene)
+    scene.fresing.web3d.env_wake = True
+    scene.fresing.web3d.animation_shown = True
+
+
+def _check_web3d_wake(scene):
+    """The workboat saved as a page twice: with the wake (its picture read back) and without (nothing of it in the file)."""
+    import tempfile
+
+    from ...core import web3d_env as env
+    from .. import web3d, web3d_env, web3d_wake
+    folder, version = tour_of_file(scene)
+    out_dir = files_dir(folder, version) if folder else tempfile.mkdtemp(prefix="fr_tour_web3d_wake_")
+    os.makedirs(out_dir, exist_ok=True)
+    _check(web3d_wake.has(scene), "the project's water shows no wake")
+    size, page = {}, {}
+    for on in (False, True):
+        out = web3d.export(scene, os.path.join(out_dir, "Workboat web 3D.glb"), size=256, light="LIVE",
+                           surroundings=dict(web3d_env.choice(scene), wake=on))
+        with open(out["html"], encoding="utf-8") as fh:
+            page[on] = fh.read()
+        size[on] = os.path.getsize(out["html"])
+    _check("FRWake" not in page[False] and "wake" not in env.page_settings(page[False]), "unticked, the page still holds the wake")
+    wk = env.page_settings(page[True]).get("wake")
+    _check(wk and wk["kind"] == "MAP" and 'id="fr-pic-wake"' in page[True], "the film's wake is not on the page")
+    more = (size[True] - size[False]) / 1e6
+    _check(more < 0.5, f"the wake adds {more:.2f} MB (at most 0.5)")
+    return f"{out['text']}; the wake adds {more * 1000:.0f} kB (Open page in the panel)"
+
+
+stop("web3d_wake", OUT, "vessel_work", "The wake on the 3D page",
+     "Go saves the workboat with its film as a web 3D model (a few seconds). Press Open page in 5 Scene & Render > Web 3D "
+     "model: the boat sails ahead with the wake of your project behind it – white behind the stern, turquoise further back, "
+     "her waves fanning out from the bow, two thin white lines beside it. After 3 s she slows down, the white fades and the "
+     "trail stops growing. In the page's settings (the gear) Wake stands beside Sea: switch it off and on. In Surroundings on the page "
+     "the tick Wake decides whether it goes into the file.",
+     where="5 Scene & Render > Web 3D model > Surroundings on the page", animation=VESSEL_ANIM, since="next",
+     check=_check_web3d_wake, setup=_wake_page, order=1486)

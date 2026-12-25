@@ -86,6 +86,7 @@
  ["web page 3d model", ["web3d"]],
  ["storm sea on the web page", ["web3d-sea", "web3d-surroundings"]],
  ["quay and ship on the 3d page", ["web3d-around"]],
+ ["wake of the ship on the 3d page", ["web3d-wake"]],
  ["how long does a 3d page export take", ["web3d-around", "web3d", "web3d-light"]],
  ["section view", ["slice"]],
  ["boat rolling", ["vessel-motion"]],

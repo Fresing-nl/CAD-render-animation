@@ -11,8 +11,8 @@ import os
 import re
 import time
 
-from ..checks import (CRANE_A, F, line, MILL, SEA_CABLE, SPOOL, WELDMENT, _check, _mill_scene, _ob,  # noqa: F401
-                      _tandem_beam)
+from ..checks import (CRANE_A, DATA, F, line, MILL, SEA_CABLE, SPOOL, WELDMENT, _check, _mill_scene,  # noqa: F401
+                      _ob, _tandem_beam)
 
 
 def _web_page(path: str, browser: str, query: str, seconds: float = 90.0) -> dict:
@@ -1128,6 +1128,51 @@ def web3d_sea_type(ctx):
         note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
     return (f"{out['text']}; on the page: {out.get('env_items', '')}; its water within {worst * 1000:.1f} mm of the "
             f"app's; {note}")
+
+
+@line("web3d.wake", "Web 3D model: the wake on the page, and none of it without the tick", "next",
+      what="Task 0844a: a workboat (test model) sails ahead at 8 knots, then stops in a film: saved as a web 3D page with "
+           "the tick Wake and without. The page with it must hold her trail and add at most 0.5 MB, the one without "
+           "nothing of it; opened in Edge or Chrome when the PC has one, the page must draw the water with no error and "
+           "have a button Wake beside Sea", order=1565)
+def web3d_wake_line(ctx):
+    from ...blender import animation, vessel_work, web3d, web3d_env, web3d_wake
+    from ...core import web3d_env as env
+    scene = ctx.fresh(os.path.join(DATA, "test_thrusters.step"))
+    vessel_work.set_up_test_model(scene)
+    w = scene.fresing.web3d
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(scene)
+    _check(web3d_wake.has(scene) and w.env_wake, "the panel has no tick Wake although the boat sails")
+
+    def save(name, on):
+        out = web3d.export(scene, os.path.join(ctx.work, "web3d", f"{name}.glb"), size=256, light="LIVE",
+                           surroundings=dict(web3d_env.choice(scene), wake=on, sea_detail=False))
+        with open(out["html"], encoding="utf-8") as fh:
+            return out, fh.read(), os.path.getsize(out["html"])
+    live = env.page_settings(save("Workboat straight web 3D", True)[1])["wake"]
+    _check(live["kind"] == "STRAIGHT", "one course at one speed must need no picture")
+    anim = scene.fresing.animations.add()
+    anim.name, anim.tail = "PC check wake page", 4.0
+    blk = anim.blocks.add()
+    blk.kind, blk.start, blk.duration, blk.vw_mode = "VESSEL", 4.0, 4.0, "STILL"
+    animation.bake(scene, anim)
+    w.animation_shown = True
+    _out, bare, least = save("Workboat without wake web 3D", False)
+    _check("FRWake" not in bare and "wake" not in env.page_settings(bare), "unticked, the page still holds the wake")
+    out, page, size = save("Workboat web 3D", True)
+    _check(env.page_settings(page)["wake"]["kind"] == "MAP", "the film with a stop has no trail on the page")
+    more = (size - least) / 1e3
+    _check(more < 500.0, f"the wake adds {more:.0f} kB to the page (at most 500)")
+    ctx.metric("the wake in the page", more, "kB")
+    note = "no Edge or Chrome on this PC: the page itself was not opened"
+    browser = env.find_browser()
+    if browser:
+        got = _web_page(out["html"], browser, "auto=0&frames=3", seconds=45)
+        _check(got["state"].startswith("ready"), f"the page did not get ready: {got['state'][:200]}")
+        _check((got["player"] or {}).get("items", [])[:2] == ["sea", "wake"], "the page has no Wake beside Sea")
+        note = f"opened without a window in {os.path.basename(browser)}: {got['state']}" + env.tries_note(got)
+    return f"the wake adds {more:.0f} kB; unticked nothing of it; {note}"
 
 
 @line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.441",

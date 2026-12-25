@@ -5560,6 +5560,10 @@ class FRWeb3D(bpy.types.PropertyGroup):
         name="Fine waves", default=True,
         description="Adds the short waves between the big ones to the page (about 1 MB), loaded after the page opens "
                     "and only on bigger screens. Untick it for a smaller page; phones always show plain ripples")
+    env_wake: BoolProperty(
+        name="Wake", default=True,
+        description="The water behind the vessel goes along: white, turquoise, the calm lane and her waves (up to about "
+                    "0.4 MB). Visitors can switch it off beside Sea. Untick it and nothing of it is in the file")
     env_vessel: BoolProperty(
         name="Vessel motion", default=False,
         description="The model (and the vessel deck) heave, pitch and roll on the page with the app's numbers, in "

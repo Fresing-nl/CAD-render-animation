@@ -9081,6 +9081,30 @@
 "short": "Sea on 3D page"
 },
 {
+"id": "web.wake",
+"title": "Web 3D model: the water behind the vessel on the page, with a tick at Export and a button on the page",
+"family": "web",
+"panel": "FRESING_PT_web3d",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_wake",
+"guide": "web3d-wake",
+"tour": [
+"web3d_wake"
+],
+"pccheck": [
+"web3d.wake"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Wake on 3D page"
+},
+{
 "id": "web.marine_detail",
 "title": "Web 3D model: Marine detail Normal / Fine",
 "family": "web",
