@@ -1,7 +1,7 @@
 # The way to a boat that looks real (0892b, for 0892c – f)
 
 **Start from branch `claude/focused-volta-1xodbn`** (commit `39aaed31` or newer: merge it first; everything is in it: the frame of 0890a, the kit, the pictures tool, the crew vessel he likes).
-Read `tasks/0890/SHIP-API.md` for the frame, this page for the look. Example of all of it: `core/boats/designs/ctv_long_foredeck_2.py`; page: `tasks/0892_page/b/index.html`.
+Read `tasks/0890/SHIP-API.md` for the frame, this page for the look. Example of all of it, as modules of the frame: `ship_parts/boat_crew_foredeck.py` (hull, house), `boat_work_gear.py` (crane, crates, container, shafts: use them), the type `designs/ctv_long_foredeck_2.py`; page: `tasks/0892_page/b/index.html`.
 
 ## 1. Look first, build second
 1. **Two or three real ones of the type**, from the makers' sheets and brokers' folios (`REF-boats.md`): one gives the outline, another the house front, a third the bow. So nobody can name her. Photos stay in the scratchpad, never in the repository; links go on the page.
@@ -21,6 +21,8 @@ Read `tasks/0890/SHIP-API.md` for the frame, this page for the look. Example of 
 | Crane | `Crane(at, k=size, slew, boom, jib, out)`: rams on their pins in every pose; `REST`, `WORK`; `cradle()` |
 | People | `person(at, turn, pose, outfit, height, look)`: one coverall with folds and tape. Four on board, nobody under a hook |
 | Levels | `close()` `light()` `by(close, normal, light)`; inside a module they follow `v`. `boxed(parts)` joins, `blocky(parts, names…)` makes small castings plain boxes at Normal, `dressed(parts)` gives hull, house and roof the paints that show plate |
+
+**In the frame:** draw her whole at one size first. Then her hull with all that is fixed to it = one `Hull` with its own `Form`, the house with its roof gear = one `House`, the rest = things. Each says `limits=(close, near, light)` = what it has + 5 % (`BUDGET` is for ships) and `distant(v)` = its boxes from far away; the type says `whole=(200000, 80000, 8000)`. Compare the parts with the whole drawing point by point (it came to 5 mm).
 
 Looks to use (`looks.py`): `plating walls floor trim lift` = paint on plate with seams, streaks, rust, wear · `fender rubber signal grating frame railing coverall jacket`.
 
