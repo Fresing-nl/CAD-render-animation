@@ -251,6 +251,10 @@ class Layout:
             self.clash("A tractor carries its crane behind the cab", "crane_at", "crane", "body")
         self.wb, self.ov, self.end = round(wb, 4), round(ov, 4), round(end, 4)
         self.xs = [(x, True, A.front_driven, False, False) for x in A.front] + [(round(-wb + x, 4), st, dr, tw, li) for x, dr, st, tw, li in A.rear]
+        if crane:                                                      # what it sees of the truck it stands on
+            q = self.crane_x
+            self.crane_v = values(crane, self.own("crane", crane), self.facts(to_front=round(s.front - q, 4), to_rear=round(self.end - q, 4), to_wheel=round(self.xs[-1][0] - self.tyre[0] - self.end, 4),
+                                                                              wheels_at=tuple(round(x[0] - q, 4) for x in self.xs)))
         self.said.update(wheelbase=round(wb, 2), overhang=round(ov, 2), body_length=self.bed)
 
     def rear_room(self) -> float:
@@ -426,6 +430,8 @@ class Layout:
             n = self.crane.axles(self.crane_v)
             if n > self.axles.count:
                 self.clash(f"This crane needs a truck with at least {n} axles", "axles", "crane", "crane_size")
+            for why, own in self.crane.wrong(self.crane_v):
+                self.clash(why, *(o if o in ("crane_at", "axles", "front", "rear", "body_length") else "crane_" + o for o in own))
 
     # ------------------------------------------------------------------ what it weighs
     def allowed(self) -> float:
@@ -530,7 +536,7 @@ class Layout:
             top, wide = max(top, self.frame_z + self.body.high(v)), max(wide, self.body.width(v))
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
-        front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
+        front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"] + ([self.crane.ahead(self.crane_v)] if self.crane else []))
         return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, self.one("permit") == "yes")
 
     def value(self, name: str):

@@ -9,7 +9,7 @@ The booms lie in one upright plane through the slewing axis: ``u`` = away from t
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -26,32 +26,68 @@ class Size:
     usual: int                          # extensions
     pushed: int                         # how many of them have a cylinder; more are pulled out by hand
     spread: float                       # between the legs, pulled out
+    gap: float = 0.0                    # how much further the outer boom folds up beside the main boom (a grab hangs there)
+    link: float = .43                   # the linkage's largest size, as a share of the main boom
+    foot: float = -1.651                # where the knuckle's cylinder stands under the main boom, before the knuckle (times the linkage's size): nearer = clear of the lifting one
+    deep: float = -.321                 # and how far under the boom's middle (times the thickness)
+    pin: float = .30                    # how far before the slewing axis the lifting cylinder stands on the column (times the thickness)
+    broad: float = 1.0                  # how much wider its booms are than they are high: a big one is folded no wider than the truck, it takes more of the truck's length
+
+    @property
+    def j(self) -> float:
+        """How large the linkage is: as thick as everything else, but never longer than the main boom has room for (nothing folded is wider than the truck)."""
+        return min(self.s, self.link * self.main)
 
 
+BIG = dict(foot=-1.3, deep=-.20)      # folded, a crane is never wider than the truck: from 45 tm on it grows along the truck (``broad``), not in thickness
 SIZES = {
+    "t1": Size("Tiny, 1 tm", .40, .165, 1.30, 2, .32, 1.12, 1.00, .95, 1, 1, 2.6),
+    "t2": Size("Tiny, 2 tm", .40, .205, 1.62, 2, .40, 1.36, 1.30, 1.15, 2, 2, 2.8),
+    "t4": Size("Small, 4 tm", .53, .49, 1.75, 2, .50, 1.62, 1.65, 1.45, 3, 4, 2.9),
     "xs": Size("Very small, 6 tm", .57, .71, 1.75, 2, .58, 1.95, 2.00, 1.45, 2, 4, 3.4),
     "s": Size("Small, 10 tm", .70, 1.03, 2.00, 2, .68, 2.15, 2.30, 1.70, 3, 5, 4.4),
+    "t14": Size("Small, 14 tm", .78, 1.63, 2.15, 2, .77, 2.20, 2.38, 1.85, 4, 5, 4.6),
     "m": Size("Medium, 18 tm", .88, 2.12, 2.25, 2, .85, 2.25, 2.45, 1.95, 4, 6, 5.6),
-    "l": Size("Large, 32 tm", .97, 3.13, 2.35, 3, 1.0, 2.38, 2.55, 2.00, 5, 8, 6.0),
-    "xl": Size("Very large, 70 tm", 1.64, 6.44, 2.65, 4, 1.36, 2.35, 2.48, 2.10, 6, 8, 7.4),
+    "t25": Size("Medium, 25 tm", .95, 2.51, 2.30, 2, .92, 2.32, 2.50, 2.00, 5, 7, 5.6, foot=-1.4),
+    "l": Size("Large, 32 tm", .97, 3.13, 2.35, 3, 1.0, 2.35, 2.52, 2.00, 5, 8, 6.0, foot=-1.3, deep=-.28),
+    "t45": Size("Large, 45 tm", 1.31, 3.97, 2.50, 3, 1.08, 2.35, 2.50, 2.05, 6, 8, 7.4, **BIG, broad=1.12),
+    "xl": Size("Very large, 70 tm", 1.64, 6.44, 2.50, 4, 1.08, 2.35, 2.50, 2.10, 6, 8, 7.4, **BIG, broad=1.45),
+    "t100": Size("Very large, 100 tm", 1.72, 7.48, 2.50, 4, 1.08, 2.35, 2.50, 2.15, 7, 8, 8.8, **BIG, broad=1.65),
+    "t150": Size("Largest, 150 tm", 2.70, 11.61, 2.50, 5, 1.08, 2.35, 2.50, 2.15, 7, 8, 10.0, **BIG, broad=2.0),
 }
+TIMBER = {
+    "z12": Size("12 tm", 1.25, 2.31, 2.55, 2, .80, 2.72, 2.12, 1.70, 2, 2, 4.2, .20),
+    "z17": Size("17 tm", 1.35, 2.60, 2.60, 3, .92, 2.74, 2.16, 1.75, 2, 2, 5.0, .20),
+}
+EVERY = {**SIZES, **TIMBER}
+ON_TRUCKS = tuple(i for i in SIZES if i not in ("t1", "t2", "t4"))
 WIDE = 2.50                             # nothing folded stands outside this
 # the knuckle: a cylinder under the main boom turns the outer boom by two pairs of links, so it folds flat (metres from the knuckle's pin, size "l")
-K1, L1, L2, R2, F2, FOOT = (-.158, .074), .494, .393, .165, math.radians(67.7), (-1.651, -.321)
+K1, L1, L2, R2, F2 = (-.158, .074), .494, .393, .165, math.radians(67.7)
 FOLD, OPEN = -171.0, 12.0               # how far the outer boom turns against the main boom
-TOOLS = {"hook": .42, "grab": 1.45, "fork": 2.05, "clamshell": 1.35, "winch": .75}        # how deep each hangs under the boom's end, on a 32 tm crane
+TOOLS = {"hook": .42, "grab": 1.45, "fork": 2.05, "clamshell": 1.35, "winch": .75, "brick": 1.75, "pipe": 1.38, "basket": 1.20, "magnet": 1.45, "auger": 2.35, "timber": 1.42}        # how deep each hangs under the boom's end, on a 32 tm crane
 
 
-UPWARD = {"hook": 45.0, "winch": 42.0}   # degrees the last boom points up at most, so that what hangs on it stays clear of its lower side
+TURNED = ("grab", "fork", "clamshell", "brick", "pipe", "auger", "timber")       # these hang on a rotator; folded for the road they ride on the bed
+UPWARD = {"hook": 45.0, "winch": 42.0, "magnet": 42.0}   # degrees the last boom points up at most, so that what hangs on it stays clear of its lower side
 UPWARD_TOOL = 30.0
 
 
+def asked(v, name: str, usual=None):
+    """A choice that not every crane has."""
+    got = v._got.get(name)
+    return usual if got is None else got
+
+
 def of(v) -> Size:
-    return SIZES[v.size]
+    """Its size; ``by_hand`` = how many of its extensions are pulled out by hand."""
+    S = EVERY[v.size]
+    hand = asked(v, "by_hand")
+    return S if hand is None else replace(S, pushed=max(1, count(v) - int(round(hand))))
 
 
 def count(v) -> int:
-    return int(round(v.extensions or of(v).usual))
+    return int(round(asked(v, "extensions") or EVERY[v.size].usual))
 
 
 def tool_scale(S: Size) -> float:
@@ -126,7 +162,7 @@ def jib_long(S: Size) -> tuple:
 def lifting(S: Size, a: float) -> tuple:
     """The lifting cylinder's two pins with the main boom at an angle: on the column's foot and under the boom."""
     k = S.s
-    return (.30 * k, .05 + .60 * k), along(pins(S), a, .47 * k, -.205 * k)
+    return (S.pin * k, .05 + .60 * k), along(pins(S), a, .47 * S.j, -.205 * k)
 
 
 def steepest(S: Size) -> float:
@@ -166,7 +202,7 @@ def reached(S: Size, n: int, to: tuple, upward: float = 90.0) -> tuple | None:
 
 
 def plan(v) -> Plan:
-    S, n, jib = of(v), count(v), v.jib == "jib"
+    S, n, jib = of(v), count(v), asked(v, "jib") == "jib"
     p1 = pins(S)
     back = 0.0 if v.crane_at == "rear" else math.pi                    # over the bed: a crane at the rear lies forward
     legs = v.legs if v.legs != "auto" else "down" if v.pose == "work" else "up"

@@ -122,6 +122,8 @@ class Crane(Module):
     high: Callable = lambda v: 2.4      # above the frame, as it stands (folded or at work)
     width: Callable = lambda v: 2.5
     axles: Callable = lambda v: 2       # the least number of axles
+    ahead: Callable = lambda v: 0.0     # what of it stands before the truck's bumper
+    wrong: Callable = lambda v: ()      # which of its own choices do not go together here: ((a sentence, (choices)), …)
     role = "crane"
 
 
@@ -139,7 +141,7 @@ FACTS = {
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
-    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "crane_at": "behind_cab, middle or rear", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "crane_at": "behind_cab, middle or rear", "to_front": "crane: x of the truck's nose, as the crane sees it", "to_rear": "crane: x of the frame's end", "to_wheel": "crane: the frame's end to the last wheels", "wheels_at": "crane: x of every axle", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
     "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 

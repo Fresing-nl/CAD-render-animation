@@ -1,4 +1,4 @@
-"""What hangs on a loader crane (task 0883j): hook, rope block, grab, clamshell, pallet fork. The pin at the boom's end is the origin, z = up; every
+"""What hangs on a loader crane (tasks 0883j, 0897a): hook, rope block, grab, clamshell, pallet fork, brick clamp, timber and pipe grab, auger, basket, magnet. The pin at the boom's end is the origin, z = up; every
 tool is drawn hanging straight down, the hook and the rotator in two links so they can be laid along the boom for the road (``Work.stowed``). Sizes from a maker's list of crane tools (``tasks/0883/REF-cranes.md``)."""
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def bow(w, big=False) -> tuple:
 
 def pin_out(w) -> float:
     """How far the pin at the boom's end sticks out to each side: through the shackle's eyes."""
-    r, t = bow(w, w.v.tool in ("grab", "fork", "clamshell"))
+    r, t = bow(w, w.v.tool in N.TURNED)
     return r + t + .012
 
 
@@ -228,5 +228,154 @@ def fork(w):
     return out
 
 
+def brick(w):
+    """A clamp for a pack of bricks: a beam, an arm at each end that a cylinder pulls in, a rail with rubber along each (1.00 m, opens to 1.40 m)."""
+    v, f = w.v, N.tool_scale(w.S)
+    out, z0 = whole(rotator(w)), under(w)
+    L, H, x = 1.00 * f, 1.12 * f, .56 * f
+    n = v.pick(3, 1, 0)
+    top = z0 - .10 * f
+    out.append(rbox("CLAMP BEAM", "body", (2 * x + .16 * f, .15 * f, .15 * f), (0, 0, top), .012, n))
+    if v.near:
+        out += [rbox("CLAMP HEAD", "chassis", (.26 * f, .22 * f, .10 * f), (0, 0, z0 - .02 * f), .012, n)]
+        out += ram3(w, (-.42 * f, 0, top - .15 * f), (.46 * f, 0, top - .15 * f), .036 * f)
+    for s in (1, -1):
+        arm = rounded([(s * (x - .05 * f), top + .10 * f), (s * (x + .09 * f), top + .10 * f), (s * (x + .09 * f), top - H * .5), (s * (x + .03 * f), top - H), (s * (x - .03 * f), top - H), (s * (x - .05 * f), top - H * .5)][::s], .02 * f, v.pick(4, 1, 1))
+        for y in (.09, -.09) if v.near else (0.0,):
+            out.append(plate("CLAMP ARM", "body", arm, SIDE, y * f - .010, y * f + .010, .003 if v.close else 0))
+        out.append(rbox("CLAMP RAIL", "chassis", (.05 * f, L, .12 * f), (s * (x - .02 * f), 0, top - H), .008, n))
+        out.append(rbox("CLAMP RUBBER", "black", (.022, L - .02, .10 * f), (s * (x - .045 * f - .010), 0, top - H), .004, 1 if v.near else 0))
+        if v.near:
+            out += [tube("CLAMP GUARD", "chassis", [(s * (x + .02 * f), q * L * .44, top - H + .05 * f), (s * (x + .02 * f), q * L * .44, top - H * .55), (s * (x + .02 * f), q * .09 * f, top - H * .40)], .014, v.pick(10, 5, 4), spline=0) for q in (1, -1)]
+    return out
+
+
+def jaws(w, name, R, ys, wide, shut, mat="body"):
+    """Two sides of bent arms about two shafts under a box, each side with its cylinder. ``ys`` = where the arms stand (one list per side), ``shut`` = how far
+    they close, in degrees from hanging straight down."""
+    v, f = w.v, N.tool_scale(w.S)
+    out, z0 = whole(rotator(w)), under(w)
+    out.append(rbox("GRAB HEAD", "chassis", (.34 * f, wide * f, .20 * f), (0, 0, z0 - .08 * f), .02, v.pick(3, 1, 0)))
+    zp, n = z0 - .24 * f, v.pick(22, 10, 5)
+    for s, at in zip((1, -1), ys):
+        c = (s * .13 * f, zp)
+        a = np.radians(np.linspace(52, -90 - shut, n))
+        mid = np.array([(c[0] + s * (R * f * (.10 + .92 * math.cos(q))), c[1] - R * f * .92 + R * f * math.sin(q)) for q in a])       # the arm's middle line, from the shaft out, down and in
+        mid = np.concatenate([[(c[0], c[1])], mid[1:]])
+        d = np.gradient(mid, axis=0)
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        t = np.interp(np.linspace(0, 1, len(mid)), [0, .25, .7, 1], [.055, .062, .045, .012])[:, None] * f
+        side = np.stack([-d[:, 1], d[:, 0]], 1)
+        P = np.concatenate([mid + side * t, (mid - side * t)[::-1]])
+        for y in at:
+            out.append(plate(name, mat, P, SIDE, y * f - .016 * f - .004, y * f + .016 * f + .004, .003 if v.close else 0))
+        if not v.near:
+            continue
+        out.append(tube("GRAB SHAFT", "steel", [(c[0], -wide * f * .5 - .02, c[1]), (c[0], wide * f * .5 + .02, c[1])], .034 * f, v.pick(24, 10, 6)))
+        out += [plate("GRAB HANGER", "chassis", [(-.15 * f, z0 - .12 * f), (.15 * f, z0 - .12 * f), (.19 * f, zp - .05 * f), (-.19 * f, zp - .05 * f)], SIDE, y * wide * f * .40 - .009, y * wide * f * .40 + .009) for y in (1, -1)] if s > 0 else []
+        i = len(mid) // 4
+        out.append(tube("GRAB SHAFT", "steel", [(mid[i][0], min(at) * f - .02, mid[i][1]), (mid[i][0], max(at) * f + .02, mid[i][1])], .026 * f, v.pick(20, 8, 5)))
+    if v.near:                                                         # one cylinder across, over the shafts, that pushes both sides together
+        i = len(mid) // 4
+        out += ram3(w, (-abs(mid[i][0]), 0, mid[i][1]), (abs(mid[i][0]), 0, mid[i][1]), .042 * f)
+    return out
+
+
+def timber(w):
+    """A grab for logs: two arms on one side, three on the other, that pass each other when it shuts (0.39 m2 of wood)."""
+    return jaws(w, "TIMBER ARM", .47, ((-.12, .12), (-.21, 0.0, .21)), .46, 18)
+
+
+def pipe(w):
+    """A grab for pipes: two round arms to a side, nearly shut round what they hold."""
+    return jaws(w, "PIPE ARM", .44, ((-.20, .26), (-.26, .20)), .56, -8, "yellow_hose")
+
+
+def auger(w):
+    """An earth auger under its motor (0.35 m across; with an extension for a deeper hole)."""
+    v, f = w.v, N.tool_scale(w.S)
+    out, z0 = whole(rotator(w)), under(w)
+    r, H, n = .175 * f, 1.35 * f, v.pick(28, 12, 6)
+    z1 = z0 - .48 * f
+    out.append(revolve("AUGER DRIVE", "chassis", [(0, z1), (.10 * f, z1), (.13 * f, z1 + .06 * f), (.13 * f, z0 - .16 * f), (.09 * f, z0 - .10 * f), (.09 * f, z0), (0, z0)], n, "z", 30))
+    out.append(tube("AUGER SHAFT", "steel", [(0, 0, z1), (0, 0, z1 - H)], .034 * f, v.pick(16, 6, 4)))
+    if not v.near:
+        out.append(tube("AUGER", "steel", [(0, 0, z1 - .25 * f), (0, 0, z1 - H)], r * .8, 5, caps=False))
+        return out
+    m, turns = v.pick(20, 10, 6), 5
+    a = np.linspace(0, 2 * math.pi * turns, m * turns + 1)
+    z = z1 - .22 * f - (H - .28 * f) * a / a[-1]
+    wide = r * np.interp(a / a[-1], [0, .04, .97, 1], [.4, 1, 1, .75])
+    rim = lambda q, dz: np.stack([q * np.cos(a), q * np.sin(a), z + dz], 1)                                                # noqa: E731
+    V = np.concatenate([rim(.03 * f, 0), rim(wide, 0), rim(wide, -.010), rim(.03 * f, -.010)])
+    k, T = len(a), []
+    for i in range(k - 1):
+        for p, q in ((0, 1), (1, 2), (2, 3), (3, 0)):
+            T += [(p * k + i, q * k + i, q * k + i + 1), (p * k + i, q * k + i + 1, p * k + i + 1)]
+    T += [(0, 2 * k, k), (0, 3 * k, 2 * k), (k - 1, 2 * k - 1, 3 * k - 1), (k - 1, 3 * k - 1, 4 * k - 1)]
+    out.append(part("AUGER FLIGHT", "steel", V, np.array(T), 30))
+    out += [rbox("AUGER TOOTH", "steel", (.03 * f, .05 * f, .10 * f), (s * r * .62, 0, z1 - H - .03 * f), .004, 1) for s in (1, -1)]
+    out.append(revolve("AUGER POINT", "steel", [(0, z1 - H - .10 * f), (.036 * f, z1 - H + .01), (0, z1 - H + .01)], v.pick(12, 6, 4), "z", 60))
+    return out
+
+
+def basket(w):
+    """A basket for two people (1.40 x 0.70 m, 1.10 m high) on a bracket before the boom's end, always level."""
+    v, f = w.v, N.tool_scale(w.S)
+    n = v.pick(12, 6, 4)
+    x0, L, W = .16 * f + .06, .70, 1.40
+    z0, H = -1.20 * f, 1.10
+    out = [rbox("BASKET BRACKET", "chassis", (.09 * f, .10 * f, 1.0 * f), (x0 - .06 * f, 0, z0 + .62 * f), .012, v.pick(3, 1, 0)),
+           rbox("BASKET BRACKET", "chassis", (x0 + .02, .09 * f, .09 * f), (x0 / 2 - .03 * f, 0, -.10 * f), .010, v.pick(2, 1, 0)),
+           rbox("BASKET FLOOR", "alu", (L, W, .035), (x0 + L / 2, 0, z0 + .018), .004, 1)]
+    if v.near:                                                         # two plates hold it on the boom's pin
+        out += [plate("BASKET HANGER", "chassis", rounded([(-.05 * f, .055 * f), (.05 * f, .055 * f), (.09 * f, -.14 * f), (-.09 * f, -.14 * f)], .02 * f, v.pick(5, 2, 1)), SIDE, s * (.030 + .024 * w.k) - .006, s * (.030 + .024 * w.k) + .006) for s in (1, -1)]
+    for z in (H, H * .55) if v.near else (H,):
+        out.append(tube("BASKET RAIL", "alu", [(x0, -W / 2, z0 + z), (x0 + L, -W / 2, z0 + z), (x0 + L, W / 2, z0 + z), (x0, W / 2, z0 + z), (x0, -W / 2 + .001, z0 + z)], .018, n))
+    for x, y in [(x0 + a * L, b * W / 2) for a in (0, 1) for b in (-1, 0, 1)]:
+        out.append(tube("BASKET POST", "alu", [(x, y, z0 + .02), (x, y, z0 + H)], .016, n))
+    for x in (x0, x0 + L):
+        out.append(rbox("BASKET BOARD", "alu", (.012, W, .15), (x, 0, z0 + .10), .003, 1))
+    for s in (1, -1):
+        out.append(rbox("BASKET BOARD", "alu", (L, .012, .15), (x0 + L / 2, s * W / 2, z0 + .10), .003, 1))
+    out.append(rbox("BASKET SIGN", "yellow_hose", (.006, .46, .26), (x0 + L + .020, W * .24, z0 + .78), .002, 1))
+    if v.near:
+        out.append(rbox("BASKET CONTROL", "black", (.14, .30, .16), (x0 + L - .08, -W * .24, z0 + H + .05), .015, v.pick(3, 1, 0)))
+    return out
+
+
+def magnet(w):
+    """A round lifting magnet on three chains in the hook (0.90 m across), its cable up one of them."""
+    v, f = w.v, N.tool_scale(w.S)
+    out = whole(hook(w))
+    low = min(float(p.V[:, 2].min()) for p in out)
+    ring = low + .07 * w.k + .02                                        # the ring lies in the hook's bend
+    R, h, n = .45 * f, .24 * f, v.pick(40, 16, 8)
+    top = ring - .55 * f
+    out.append(revolve("MAGNET", "chassis", [(0, top - h), (R * .94, top - h), (R, top - h + .02), (R, top - h * .30), (R * .90, top - h * .22), (R * .55, top - h * .10), (R * .30, top), (0, top)] if v.near else [(0, top - h), (R, top - h), (R, top - h * .3), (R * .3, top), (0, top)], n, "z", 30))
+    for q in range(3):
+        a = math.radians(120 * q + 90)
+        c, s = math.cos(a), math.sin(a)
+        foot = (R * .72 * c, R * .72 * s, top - h * .10)
+        if v.close:                                                    # links, each a quarter turn from the one before
+            A, B = np.array([.02 * c, .02 * s, ring - .02]), np.array(foot)
+            m = max(4, round(np.linalg.norm(B - A) / .075))
+            d = (B - A) / np.linalg.norm(B - A)
+            across = np.array([-s, c, 0.0])
+            up = np.cross(d, across)
+            for i in range(m):
+                o, e = A + (B - A) * (i + .5) / m, across if i % 2 else up
+                t = np.linspace(0, 2 * math.pi, 9)
+                out.append(tube("MAGNET CHAIN", "galv", [tuple(o + d * .048 * math.cos(x) + e * .022 * math.sin(x)) for x in t], .007, 5))
+        else:
+            out.append(tube("MAGNET CHAIN", "galv", [(.02 * c, .02 * s, ring - .02), foot], .012, v.pick(6, 4, 3)))
+        if v.near:
+            out.append(rbox("MAGNET LUG", "chassis", (.05 * f, .05 * f, .08 * f), foot, .008, 1))
+    if v.near:
+        out.append(revolve("MAGNET RING", "steel", [(.030, ring - .012), (.052, ring - .012), (.052, ring + .010), (.030, ring + .010)], v.pick(20, 8, 6), "z", 40, closed=True).moved(t=(0, 0, -.02)))
+        out.append(tube("MAGNET CABLE", "dark", [(R * .2, -R * .1, top + .01), (R * .35, -R * .30, top + .25 * f), (.05, -.07, ring + .02), (.03, -.05, -.06)], .011, v.pick(8, 5, 3), spline=v.pick(5, 2, 0)))
+    return out
+
+
 LINKS = {"hook": hook, "winch": winch, "rotator": rotator}
-TOOLS = {"clamshell": clamshell, "grab": grab, "fork": fork}
+TOOLS = {"clamshell": clamshell, "grab": grab, "fork": fork, "brick": brick, "pipe": pipe, "auger": auger, "timber": timber, "basket": basket, "magnet": magnet}
