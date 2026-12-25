@@ -864,7 +864,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0900a | **Boat lifts, slipways, ship lift, docks** – pictures for his OK (owner 25 Dec) | worker | Opus · Medium | **running** (25 Dec) – `claude/zen-planck-9rkuq3` | tasks/0900-boat-lifts-and-launching.md |
 | 0900b | **Launched and hauled out, lengthwise and sideways** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after his OK on 0900a; 0892g or 0890a, 0889e | tasks/0900-boat-lifts-and-launching.md |
 | 0901 | **Vehicles, the last round: paint, random, details and realism** (owner 25 Dec) | worker | Opus | later – after the vehicles have his OK | tasks/0901-vehicles-last-round.md |
-| 0902 | **The merge train finds the guilty task, and never hangs in a merge** (lead 25 Dec) | worker | Opus · High | **running** (25 Dec) – `claude/amazing-franklin-s3dnbz` | tasks/0902-the-train-finds-the-guilty-task.md |
 | 0903a | **Change any part, the way: slots for bumper, lamps, grille, mirrors … on trucks and vans** (owner 25 Dec) | worker | Opus · High | open – **can start** (start from `claude/nice-davinci-nob6wi` and `claude/quirky-euler-9v0vp1`); its note comes first, eight tasks wait for it | tasks/0903-change-any-part.md |
 | 0903b | **The parts for the two truck cabs** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after 0903a's note and 0883b part 2's green run | tasks/0903-change-any-part.md |
 | 0903c | **The parts for the large van** – pictures for his OK (owner 25 Dec) | worker | Opus · High | open – after 0903a's note and 0887b part 2's green run | tasks/0903-change-any-part.md |
@@ -975,6 +974,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0902 | **The merge train finds the guilty task, and never hangs in a merge** – a red train's quick failing tests run on main alone and with each task alone (~3 min): the one that fails goes back with the test's own words, the others ride on; every merge has a clock. Replayed on 24 – 25 Dec: 11 of 24 red trains saved; tasks/0902-the-train-finds-the-guilty-task.md | train |
 | 0877a | **Shorter test pieces**: the longest files cut into pieces of about 5 minutes; three were 312–346 s on one run | no version |
 | 0852f | **A film to send: small stops at the start** – the Learning hub's time left counts down from what is made (first guess 12 min, measured 743 s); the workspace question fits the search window; a lesson says "Not yet:" once and its mark leaves a + a +; "Import your first STEP…" not repeated; tasks/0852-a-film-to-send.md | 0.2.672 |
 | 0834h | **A photo ground keeps the whole material** – typed values and colours, curves, ramps, switched-off nodes and node groups come along; what cannot is named under the swatch; a ground picked earlier changes only when picked again; tasks/0834-places-keep-together.md | 0.2.672 |

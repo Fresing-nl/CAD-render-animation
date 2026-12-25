@@ -43,7 +43,8 @@ and a wrong send-back is expensive).
    workflow "Merge train search": one job for `main`, one per rider with only that rider merged, only those tests. The task that
    fails alone goes back with the test's own first error line; the others ride again at once, together. Nobody is named on one
    failure: with the rider red, on plain main on the same machine green, with the rider red again. Red on main alone, red with
-   nobody alone, red with everyone who answered, now green now red, no answer in 12 minutes: the old way.
+   nobody alone, red with everyone who answered, now green now red, no answer in 12 minutes: the old way (red on main alone
+   with the same tasks a second time: NO NEW TRAIN, main first).
 
 **Tested and measured**
 
@@ -80,7 +81,9 @@ and a wrong send-back is expensive).
   whole trains (no task lost or doubled, only the guilty one back). By calculation a test that fails by chance 10 – 50 % of the time
   still names an innocent task in 0.5 – 3.6 % of its searches.
 
-**Runs:** @RUNS@
+**Runs:** one `[full run]` (51832406615: 171 jobs; one was stopped at its 15 minutes because GitHub's own checkout hung before any
+test, that job alone was run again). Three tries of the search workflow by push (51828117961 did not start: a fault in the try's text;
+51828182547; 51828675471 = the replay); the lane runs those pushes started were stopped. No branch left over.
 
 **Open points**
 
