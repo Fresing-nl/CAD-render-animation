@@ -230,3 +230,20 @@ def test_the_exhaust_goes_on_to_what_is_there():
         P = np.concatenate([q.V for p, m in g if p.kind == "exhaust" for q in m.parts if q.name == "EXHAUST PIPE"])
         E = np.concatenate([q.V for p, m in g if p.kind == "thing" for q in m.parts if q.name == "EXHAUST"])
         assert min(np.linalg.norm(E - q, axis=1).min() for q in P[-40:]) < .05         # its end meets the other's pipe
+
+
+def test_the_page_shows_every_choice():
+    import os
+    import sys
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(here, "tools"))
+    try:
+        import driveline_sheet as D
+    finally:
+        sys.path.pop(0)
+    shown = [n for _t, _k, names in D.GROUPS for n in names.split()]
+    assert sorted(shown) == sorted(D.P) and len(shown) == len(set(shown))
+    k = V.get("driveline")
+    for name, first in (("on_box", "on"), ("with_it", "with"), ("support", "support"), ("engine_colour", "colour"), ("engine_state", "state")):
+        assert all(f"{first}_{o.id}" in D.P for o in k.field(name).options if o.id != "none" or name == "support")
+    assert all(any(n.startswith(m.id) or n.endswith(m.id) for n in D.P) for m in (*ENGINES, *BOXES) if m.id not in ("electric",))
