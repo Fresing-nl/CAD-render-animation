@@ -290,6 +290,86 @@ class Form:
 
 
 # --------------------------------------------------------------------------------------------- the skin
+def sewn(V, T, near=2e-4):
+    """The slits closed that cutting leaves: where a border has a point between the two ends of the border across, the triangle there gets that point too.
+    (Open, each slit would be given a rolled edge of its own: a hairline in the paint.) Edges shorter than ``near`` go first, crumbs last."""
+    if not len(T):
+        return T
+    to = np.arange(len(V))
+    E = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0)
+    for a, b in E[np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) < near].tolist():
+        while to[a] != a:
+            a = to[a]
+        while to[b] != b:
+            b = to[b]
+        to[max(a, b)] = min(a, b)
+    while not np.array_equal(to, to[to]):
+        to = to[to]
+
+    def whole(T):
+        """No triangle without a surface, and of two that lie over each other (they run along one border the same way) only the larger."""
+        T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+        area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1)
+        T = T[np.argsort(-area, kind="stable")]
+        while True:
+            E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+            _, first, inv = np.unique(E[:, 0] * 2 ** 31 + E[:, 1], return_index=True, return_inverse=True)
+            low = np.full(len(first), len(T))
+            np.minimum.at(low, inv.reshape(-1), np.tile(np.arange(len(T)), 3))
+            over = (low[inv.reshape(-1)] < np.tile(np.arange(len(T)), 3)).reshape(3, -1).any(0)
+            if not over.any():
+                return T
+            T = np.delete(T, np.flatnonzero(over)[-1], 0)
+    T = whole(to[T])
+    for _ in range(4):
+        E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+        code = E[:, 0] * 2 ** 31 + E[:, 1]
+        open_ = np.flatnonzero(~np.isin(E[:, 1] * 2 ** 31 + E[:, 0], code))
+        if not len(open_):
+            break
+        rim, new, gone = np.unique(E[open_]), [], set()
+        R = V[rim]
+        for e in open_:
+            a, b, t, k = E[e, 0], E[e, 1], int(e % len(T)), int(e // len(T))
+            if t in gone:
+                continue
+            d = V[b] - V[a]
+            long = math.sqrt(d @ d)
+            if long < 2 * near:
+                continue
+            q = (R - V[a]) @ d / long
+            on = np.flatnonzero((q > near) & (q < long - near))
+            on = on[np.linalg.norm(R[on] - V[a] - q[on, None] * d / long, axis=1) < 1.5 * near]
+            on = on[rim[on] != T[t, (k + 2) % 3]]
+            if len(on):
+                row = [a, *rim[on[np.argsort(q[on])]], b]
+                gone.add(t)
+                new += [(i, j, T[t, (k + 2) % 3]) for i, j in zip(row[:-1], row[1:])]
+        if not new:
+            break
+        T = whole(np.concatenate([np.delete(T, list(gone), 0), np.array(new, T.dtype)]))
+    own = np.arange(len(V))                                                                       # which triangles hang together
+    while True:
+        low = own[T].min(1)
+        new = own.copy()
+        for k in range(3):
+            np.minimum.at(new, T[:, k], low)
+        if np.array_equal(new, own):
+            break
+        own = new
+    of = own[T[:, 0]]
+    big = np.bincount(of, np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) / 2, len(V))
+    T = T[big[of] > min(3e-4, .02 * big.sum())]
+    fill = []
+    for ring in loops(T):
+        Q = V[ring]
+        c = Q.mean(0)
+        round_ = np.linalg.norm(Q - np.roll(Q, 1, 0), axis=1).sum()
+        if len(ring) < 16 and np.linalg.norm(np.cross(Q - c, np.roll(Q, -1, 0) - c).sum(0)) < .004 * round_:
+            fill += [(ring[0], j, i) for i, j in zip(ring[1:-1], ring[2:])]
+    return np.concatenate([T, np.array(fill, T.dtype)]) if fill else T
+
+
 class Shape(Skin):
     """The kit's ``Skin`` on a :class:`Form`: every point of a piece lies on the form itself and takes its normal from it."""
     def __init__(self, form: Form, h=.035, tol=.0004, height=None, scores=(), keep=1.0, lips=True, fine=None, end=None):
@@ -321,6 +401,7 @@ class Shape(Skin):
             V, T = weld(np.concatenate(V), np.concatenate(T))
         else:
             V, T = super().surface(M)
+        T = sewn(V, T)
         return self.finer(self.form.onto(V, 2), T) if len(V) else (V, T)
 
     def finer(self, V, T):
@@ -886,6 +967,7 @@ def ahead(p: Part, x0: float):
 SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP", "HOSE", "BOLT", "HINGE PIN", "SENSOR BOX LENS", "COWL SLAT")
 HIDDEN = ("INNER SHELL", "JOINT BACK", "WHEEL ARCH LINER", "UNDERSIDE", "SEAT", "DASHBOARD", "INSTRUMENTS", "BULKHEAD", "STEERING", "STRUT", "ENGINE", "FUEL TANK", "CONTROL ARM", "COOLER", "HANDBRAKE", "SPRING", "DAMPER", "KNUCKLE",
           "TIE ROD", "DRIVE SHAFT", "FLOOR", "LOAD FLOOR", "WHEEL BOX", "SUBFRAME", "TAIL LAMP BOWL", "TAIL LAMP REFLECTOR", "HEAD LAMP REFLECTOR")           # seen through glass, or from below
+FINE = ("HEAD LAMP MASK", "MIRROR", "WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS", "SIDE GLASS", "HANDLE BOWL")
 KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP")                                                                # flat letters and small round things: thinned they go to pieces
 FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "WHEEL ARCH LINER", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PLATE LAMP", "PARK SENSOR", "ROOF DITCH", "STOP LAMP HOUSING", "PLATE PANEL", "HEAD LAMP MASK", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
@@ -946,32 +1028,30 @@ class Stairs:
         p = self.p
         q = part(p.name, p.mat, V, T, 35, p.node)
         q.lamp, q.zone = p.lamp, p.zone
-        if self.tree is None:
-            self.tree = BVHTree.FromPolygons(p.V.tolist(), p.T.tolist())
-        near = self.tree.find_nearest
-        # a hair towards the middle of its own triangle: at a rolled edge the right one of two faces
-        mid, cnt = np.zeros_like(q.V), np.zeros(len(q.V))
-        for c in range(3):
-            np.add.at(mid, q.T[:, c], q.V[q.T].mean(1))
-            np.add.at(cnt, q.T[:, c], 1)
-        aim = q.V + .02 * (mid / np.maximum(cnt, 1)[:, None] - q.V)
-        t = p.T[[near(v)[2] for v in aim.tolist()]]
-        w = 1 / (np.linalg.norm(p.V[t] - q.V[:, None], axis=2) + 1e-6) * (np.einsum("ijk,ik->ij", p.N[t], q.N) > .5)
-        m = (p.N[t] * w[:, :, None]).sum(1)
-        k = np.linalg.norm(m, axis=1)
-        q.N[k > .1] = (m / np.maximum(k, 1e-9)[:, None])[k > .1]
+        if self.tree is None:                                                                   # (thinning keeps points where they were: each has its own shine)
+            key = np.round(p.V / 1e-6).astype(np.int64)
+            self.tree = {}
+            for k, n in zip(map(tuple, key.tolist()), p.N):
+                self.tree.setdefault(k, []).append(n)
+        for i, k in enumerate(map(tuple, np.round(q.V / 1e-6).astype(np.int64).tolist())):
+            had = self.tree.get(k, ())
+            if len(had):
+                d = [float(n @ q.N[i]) for n in had]
+                j = int(np.argmax(d))
+                if d[j] > .3:
+                    q.N[i] = had[j]
         return q
 
 
 def fewer(parts, level="near", limit=0):
     """The same van with at most ``limit`` triangles (0 = ``MOST``): small things left out, then every piece thinned until all are the same little bit off,
-    what lies inside or below four times as much. Outline, lamps and places stay."""
+    twice as much on what is no paint, four times inside or below. Outline, lamps and places stay."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
-    ease = [0 if p.name in KEEP or len(p.T) <= 12 else 16 if p.name.startswith(HIDDEN) else 1 for p in parts]
+    ease = [0 if p.name in KEEP or len(p.T) <= 12 else 16 if p.name.startswith(HIDDEN) else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
     steps, kinds = [Stairs(p, .050) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
@@ -1006,9 +1086,11 @@ def wheel(v):
     if v.twin:
         turn, inner = np.diag([-1., -1., 1.]), (0, -w - .03, 0)
         got += [wheels.tyre(r, w, rim + .012, 24, False).moved(turn, inner), got[1].moved(turn, inner)]
-    if not v.close:                                                    # the tread thinned, the round edges kept
-        most, n = 2150, triangles(got)
-        got = [Stairs(p, .02).to(1.0, max(40, int(len(p.T) * most / n))) if n > most and len(p.T) > 200 else p for p in got]
+    if not v.close:                                                    # a round tyre without its grooves; of the steel only the disc with the holes is thinned
+        h = r - rim - .012
+        side = [(rim + .008, b * .74), (rim + .012 + .16 * h, b * .93), (rim + .012 + .45 * h, b), (r - .085 * h, b * .895), (r, b * .78)]
+        got[0] = revolve("TYRE", "rubber", side + [(q, -y) for q, y in side[::-1]], 40, angle=50)
+        got = [Stairs(p, .02).to(1.0, 640 if p.name == "RIM" else 60) if p.name == "RIM" and len(p.T) > 640 or p.name == "BRAKE DISC" else p for p in got]
     return got
 
 
@@ -1037,8 +1119,8 @@ class Van:
         n = 34 if self.near else 9
         a = np.radians(np.linspace(-14, 194, n))
         y0, y1 = liner
-        ring = lambda rr, y: np.stack([x + rr * np.cos(a), np.full(n, y), z + rr * np.sin(a)], 1)                                                   # noqa: E731
-        A, B_ = ring(r + .012, y1), ring(r + .012, y0)
+        ring = lambda rr, y: np.stack([x + rr * np.cos(a), np.broadcast_to(y, n), z + rr * np.sin(a)], 1)                                                   # noqa: E731
+        A, B_ = ring(r + .012, y1 + .045 * np.clip(1.6 * np.sin(a), 0, 1)), ring(r + .012, y0)                      # above the wheel up to the sheet, below it the sheet runs in
         i = np.arange(n - 1)
         shell = np.concatenate([np.stack([i, i + 1, n + i], 1), np.stack([i + 1, n + i + 1, n + i], 1)])
         L = [part("WHEEL ARCH LINER", "black", np.concatenate([A, B_]), shell, 40)]

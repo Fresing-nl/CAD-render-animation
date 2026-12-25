@@ -415,7 +415,7 @@ def rear_lamps(s, v, lamp, side, t):
             m = (z0 + z1) / 2
             P, N = s.line([(.905, m)], "back")
             n = np.array([-1.0, .55, 0]) / math.hypot(1, .55)
-            glow.append(tagged(dress(s.S, "TAIL LAMP REFLECTOR", "reflector", P[0] - n * .030, n, (.095, (z1 - z0) * .74, .012), .010), nm + ".L", "reflector"))
+            glow.append(tagged(dress(s.S, "TAIL LAMP REFLECTOR", "reflector", P[0] - n * .036, n, (.070, (z1 - z0) * .74, .012), .010), nm + ".L", "reflector"))
             if nm == "tail":
                 g = [(.868, z1 - .018), (.868, z0 + .020), (.925, z0 + .020)]
                 q = s.line(through(g, .012), "back")
