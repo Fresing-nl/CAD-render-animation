@@ -5,7 +5,7 @@ import numpy as np
 
 from ..spec import Design
 from ..trailer_bodies import ladder, loft, manhole, orange_plate, ring_on, suitcase, tank
-from ..trailer_parts import SINGLE, Semi, hitch, size as _size
+from ..trailer_parts import SINGLE, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, REAR, Z0, Z1, W = 6.10, 1.25, 10.0, 1.22, 3.24, 2.50
 AX = (6.10, 7.41, 8.72)
@@ -16,6 +16,7 @@ def outline(k=1.0, low=0.0, n=44):
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near")
     n = 44 if s.near else 16
     a, b = -FRONT + .16, REAR - .30

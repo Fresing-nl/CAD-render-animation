@@ -8,6 +8,7 @@ import pytest
 from fresing_render.core import lamps as L
 from fresing_render.core import vehicles as V
 from fresing_render.core.vehicles import bake, far, kit, looks, spec
+from fresing_render.core.vehicles.parts import opened
 
 KINDS = [k for k in V.kinds("trailer") if k.id.startswith("semi_")]
 DESIGNS = [d.id for k in KINDS for d in V.designs_of(k.id)]
@@ -101,3 +102,58 @@ def test_the_containers_have_their_own_sizes():
 def test_a_special_load_may_be_larger_than_the_directive():
     wide = V.new("semi_heavy")
     assert V.design_of(wide).size(wide).width == 3.0 and spec.legal(wide) == []
+
+
+# -- the parts that move, each about its own hinge
+
+MOVING = {"semi_reefer_town": {"door_rl", "door_rr", "door_side", "tail_lift"}, "semi_tipper_round": {"tip", "tailgate"}, "semi_tipper_box": {"tip", "door_rl", "door_rr"},
+          "semi_low_ramps": {"ramps"}, "semi_long_pole": {"bolster_f", "bolster_r"},
+          **{i: {"door_rl", "door_rr"} for i in ("semi_curtain_long", "semi_curtain_boards", "semi_box_long", "semi_box_ribbed", "semi_reefer_long")}}
+RAMS = {"RAM", "RAM STAGE", "RAM PIN", "RAM FRAME", "RAMP RAM"}                                            # drawn for the state: no parts of their own yet
+
+
+@pytest.mark.parametrize("i", DESIGNS)
+def test_in_parts_it_is_the_same_trailer(i):
+    """Made in parts and each part put where the choices have it = the whole one; every part that moves has a hinge, every hinge a part."""
+    d = V.design(i)
+    for sp in states(d):
+        m, whole = bake.model(sp, "light", split=True), bake.model(sp, "light")
+        nodes = {p.node for p in m.parts}
+        legs = {"legs"} if d.kind != "semi_heavy" else set()
+        assert set(m.doors) == MOVING.get(i, set()) | legs and set(m.doors) <= nodes, (V.title(sp), set(m.doors), nodes)
+        assert {n for n in nodes if not n.startswith("wheel_")} - {"body"} == set(m.doors) | (nodes & {"legs"})
+        assert all(e.on in ("", *m.doors) for e in m.doors.values())
+        there = opened(m.parts, m.doors, V.get(d.kind).pose(sp))
+        own = lambda ps: np.concatenate([p.V for p in ps if p.node in {*m.doors, "body"} and p.name not in RAMS and "MARKER BOARD" not in p.name])       # noqa: E731
+        a, b = own(there), own(whole.parts)
+        assert a.shape == b.shape and np.abs(a - b).max() < 1e-4, V.title(sp)
+
+
+@pytest.mark.parametrize("i", [i for i in MOVING if "door_rl" in MOVING[i]])
+def test_the_rear_doors_open_round_to_the_sides(i):
+    m = bake.model(V.new(V.design(i).kind, design=i), "light", split=True)
+    size = V.design(i).size(V.new(V.design(i).kind, design=i))
+    pts = lambda ps, n: np.concatenate([p.V for p in ps if p.node == n])                                    # noqa: E731
+    for n, s in (("door_rl", 1), ("door_rr", -1)):
+        shut = pts(m.parts, n)
+        assert (shut[:, 1] * s).max() > 0 and np.ptp(shut[:, 0]) < .15, n                                     # flat across the rear, its own half
+        for share in (.3, .5, .75, 1.0):
+            P = pts(opened(m.parts, m.doors, {n: share}), n)
+            ahead = P[P[:, 0] > size.rear + .20]                                                              # what has come round beside the body
+            assert len(ahead) == 0 or (ahead[:, 1] * s).min() > size.width / 2 - .02, (n, share)              # … is beside it, not in it
+        assert P[:, 0].max() > size.rear + .8
+
+
+def test_the_tailgate_hangs_upright_when_the_body_is_tipped():
+    m = bake.model(V.new("semi_tipper", design="semi_tipper_round"), "light", split=True)
+    P = np.concatenate([p.V for p in opened(m.parts, m.doors, {"tip": 1.0, "tailgate": 1.0}) if p.node == "tailgate"])
+    Q = np.concatenate([p.V for p in m.parts if p.node == "tailgate"])
+    assert np.allclose(np.ptp(P, 0), np.ptp(Q, 0), atol=2e-3) and P[:, 2].max() > Q[:, 2].min()
+
+
+def test_the_tail_lift_and_the_side_door_open_outwards():
+    m = bake.model(V.new("semi_reefer", design="semi_reefer_town"), "light", split=True)
+    a = {n: np.concatenate([p.V for p in opened(m.parts, m.doors, {n: 1.0}) if p.node == n]) for n in ("tail_lift", "door_side")}
+    rear = V.design("semi_reefer_town").size(V.new("semi_reefer", design="semi_reefer_town")).rear
+    assert a["tail_lift"][:, 0].min() < rear - 1.5 and np.ptp(a["tail_lift"][:, 2]) < .15
+    assert a["door_side"][:, 1].min() < -2.0 and a["door_side"][:, 1].max() < -1.2

@@ -5,13 +5,14 @@ import numpy as np
 
 from ..spec import Design
 from ..trailer_bodies import headboard, lashing
-from ..trailer_parts import SINGLE, Semi, hitch, size as _size
+from ..trailer_parts import SINGLE, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, REAR, FLOOR, HIGH = 6.30, 1.60, 12.0, 1.26, 1.25
 AX = (6.30, 7.61, 8.92)
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near", "body")
     s.chassis(FRONT, REAR, FLOOR, rail="body", rail_h=.17)
     s.axles(AX, SINGLE, "steel")
