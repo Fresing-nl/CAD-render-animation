@@ -87,7 +87,7 @@ def weight(m, pose):
     w = less(w, ext(rect(-.046, -.106, .046, .106, .020, 5), FLAT, -.024, .2, .01).at(at, F).both(), .005)
     for x in (-2.12,):                                                                                  # the eyes it was lifted by
         w = less(w, rod((x, .52, 1.0), (x, .52, 1.4), .021).both(), .004)
-    m.parts.append(cast("COUNTERWEIGHT", "body", w, .0048, tol=1.5))
+    m.parts.append(cast("COUNTERWEIGHT", "body", w, .0045, tol=1.1))
     F, at, L = slope((-1.955, 1.2925), (-2.330, 1.195), 1)
     F = F if F[2, 2] > 0 else F * [-1, 1, -1]
     lid = ext(rounded([(-.470, .02), (.470, .02), (.470, L * .40), (.310, L), (-.310, L), (-.470, L * .40)], [.05, .05, .15, .08, .08, .15], 8), FLAT, -.05, .024, .012)
@@ -116,11 +116,11 @@ def covers(m, pose):
     g = .005
     o = rounded([(-1.627, 1.228), (-1.594, .962), (-1.488, .505), (-.835, .505), (-.875, .800), (-.985, 1.035), (-1.180, 1.172)], [.012, .3, .02, .035, .16, .20, .30], 10)
     side = meet(h, ext(o, SIDE, .56, .9, .012), .010)
-    lou = [rounded([(-1.50 + .012 * k, .985 - .034 * k), (-1.29 + .012 * k, .985 - .034 * k), (-1.285 + .012 * k, .999 - .034 * k), (-1.495 + .012 * k, .999 - .034 * k)], .0065, 3) for k in range(5)]
+    lou = [rounded([(-1.50 + .012 * k, .940 - .034 * k), (-1.29 + .012 * k, .940 - .034 * k), (-1.285 + .012 * k, .954 - .034 * k), (-1.495 + .012 * k, .954 - .034 * k)], .0065, 3) for k in range(5)]
     slots = many(join, ext(lou[0], SIDE, .655, .9, .003), [ext(q, SIDE, .655, .9, .003) for q in lou[1:]], 0)
     side = less(side, slots, .003)
     side = less(side, ext(rounded([(-1.03, .70), (-.93, .70), (-.93, .755), (-1.03, .755)], .02, 5), SIDE, .672, .9, .006), .004)
-    left = [cast("SIDE COVER", "body", side, .008, tol=1.6), slab("VENT", "dark", rect(-1.515, .835, -1.22, 1.01, .01, 2), SIDE, .650, .6565, 0)]
+    left = [cast("SIDE COVER", "body", side, .008, tol=1.6), slab("VENT", "dark", rect(-1.515, .790, -1.22, .965, .01, 2), SIDE, .650, .6565, 0)]
     left += [rbox("COVER LATCH", "plastic", (.062, .012, .030), (-.980, .677, .729), .005, 2), *few(revolve("LOCK", "zinc", [(0, .004), (.007, .004), (.009, .002), (.009, -.004), (0, -.004)], 14).moved(t=(-.945, .681, .7275)))]
     m.parts += both(left)
     # ---- the frame: sill with its bumper strip, the block between the axles, the hood under the seat
@@ -616,7 +616,7 @@ def rest(m, pose):
         q, nn = hit(h, (-1.23, s * 1.2, .640), (0, -s, 0))
         name = letters("FR 35D", .068, "white", .19, .0012, .18)
         m.parts += stuck([p_.moved(t=(-wide("FR 35D", .068) / 2, -.034, 0)) for p_ in name], h, against(q, nn))
-        for (x, z), kind, sz in (((-.93, .895), "warn", .046), ((-1.36, .815), "hook", .040)):
+        for (x, z), kind, sz in (((-.93, .895), "warn", .046), ((-1.36, .765), "hook", .040)):
             q, nn = hit(h, (x, s * 1.2, z), (0, -s, 0))
             m.parts += few(stuck(sticker(kind, sz), h, against(q, nn)))
     ps = []

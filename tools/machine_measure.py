@@ -163,7 +163,7 @@ def depth(m):
             ["Radiator behind the fins", "50 or more", b(.030, .99, "RADIATOR") - b(.0, .99, "FIN BODY")],
             ["Pocket for the tow pin, deep", "80 or more", b(.06, .60, "COUNTERWEIGHT") - b(.20, .60, "COUNTERWEIGHT")],
             ["Tail lamp's glass behind the casting", "0–12", lamp],
-            ["Vents in the side cover, deep", "15 or more", y(-1.40, .992, "VENT") - y(-1.40, .975, "SIDE COVER")],
+            ["Vents in the side cover, deep", "15 or more", y(-1.40, .947, "VENT") - y(-1.40, .930, "SIDE COVER")],
             ["Inner mast rail before the outer one", "30–60", f(.358, 1.5, "MAST RAIL") - f(.358, 1.5, "INNER RAIL")],
             ["Forks before the carriage's bars", "40–60", f(.12, .13, "CARRIAGE BAR") - f(.30, .13, "FORK")],
             ["Fender beyond the tyre, outwards", "0–30", 1000 * (max(fender[:2]) - max(fender[2:]))]]

@@ -337,7 +337,7 @@ def stuck(ps, f, where, h=0.0):
 FINE = {"close": (1.0, .00045), "near": (1.3, .0011), "light": (3.0, .008)}              # the grid's size times, how far a point may be left out
 
 
-def evened(f: Sd, V, T, off=4.0, rounds=2):
+def evened(f: Sd, V, T, off=2.2, rounds=3):
     """Points added where the light would run in streaks: on a long edge from a rounding into a flat, whose normals say something else half way than the body does."""
     for _ in range(rounds):
         N = _grad(f, V)[0]
@@ -351,7 +351,7 @@ def evened(f: Sd, V, T, off=4.0, rounds=2):
         g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
         n = N[E[:, 0]] + N[E[:, 1]]
         n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-        bad = (L > .030) & (np.einsum("ij,ij->i", n, g) < math.cos(math.radians(off))) & (np.abs(v) < .002)
+        bad = (L > .018) & (np.einsum("ij,ij->i", n, g) < math.cos(math.radians(off))) & (np.abs(v) < .002)
         if not bad.any():
             break
         da, db = 1 - np.einsum("ij,ij->i", N[E[:, 0]], g), 1 - np.einsum("ij,ij->i", N[E[:, 1]], g)
