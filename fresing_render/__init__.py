@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.669"
+__version__ = "0.2.677"
 
 _modules = []
 
@@ -37,7 +37,7 @@ def _all_classes():
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
     left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_lesson",
-                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_review",
+                  "FRESING_PT_workspace", "FRESING_PT_hub", "FRESING_PT_tour", "FRESING_PT_review", "FRESING_PT_add_list",
                   "FRESING_PT_favourites", "FRESING_PT_next"]
     left = sorted((c for c in classes if panels.is_left(c)),
                   key=lambda c: left_order.index(c.__name__) if c.__name__ in left_order else len(left_order))
@@ -193,6 +193,9 @@ def register():
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
+    from .blender import ops_key_states, ui_add_list
+    ops_key_states.register()                # task 0856b: the place of a right click on the time line
+    ui_add_list.register()                   # … Add in its header, Add here in its right-click menu
     from .blender import areas, page_fit
     areas.register()                         # task 0821: when an editor's panels were last drawn (nothing sliding is closed)
     page_fit.register()                      # task 0821: the pages of the app's windows follow a resize
@@ -291,14 +294,22 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_water
     maker_water.register()                   # task 0631b: the water's save / load / undo handlers, its hooks
+    from .blender import moving_water
+    moving_water.register()                  # task 0862b: water that moves round parts, after the water's own handlers
     from .blender import surroundings
     surroundings.register()                  # task 0638: the open ground follows the terrain and the workshop
+    from .blender import shore_maps
+    shore_maps.register()                    # task 0842b: the waves on the terrain's own coast, made in the background
+    from .blender import maker_coast
+    maker_coast.register()                   # task 0873a: the beach beyond the terrain, its save / load, its hooks
     from .blender import maker_roads
     maker_roads.register()                   # task 0629b: the roads' ribbons, holes in the ground, save / load / undo
     from .blender import maker_scatter
     from .blender import ocean_floor
     ocean_floor.register()                   # task 0805: the floor's shapes are not saved, made again at opening
     maker_scatter.register()                 # task 0628b: the plants' save / load / undo handlers, after the terrain's
+    from .blender import soil
+    soil.register()                          # task 0861b: the live ground's timer and handlers, after the terrain's
     from .blender import maker_scatter_view
     maker_scatter_view.register()            # task 0819: big woods, after the plants
     from .blender import maker_looks
@@ -312,6 +323,8 @@ def register():
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
+    from .blender import ops_maker_generate
+    ops_maker_generate.register_props()      # task 0860b: the Generate… page's form (window manager)
     from .blender import place_fetch
     place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
     from .blender import auto_joints
@@ -459,8 +472,12 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import moving_water
+    moving_water.unregister()
     from .blender import maker_water
     maker_water.unregister()
+    from .blender import shore_maps
+    shore_maps.unregister()
     from .blender import surroundings
     surroundings.unregister()
     from .blender import maker_terrain, maker_map, maker_scatter
@@ -486,6 +503,8 @@ def unregister():
     ops_review.unregister()                  # task 0779
     from .blender import review_motions
     review_motions.unregister()              # task 0778
+    from .blender import maker_coast
+    maker_coast.unregister()
     from .blender import maker_roads
     maker_roads.unregister()
     from .blender import ocean_floor
@@ -506,6 +525,8 @@ def unregister():
     maker_looks.unregister()
     from .blender import maker_simple
     maker_simple.unregister_props()
+    from .blender import ops_maker_generate
+    ops_maker_generate.unregister_props()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane
@@ -582,6 +603,8 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import ops_ground_drag
     ops_ground_drag.unregister()             # task 0797
+    from .blender import soil
+    soil.unregister()                        # task 0861b
     from .blender import ops_parts, parts_arrows
     parts_arrows.unregister()                # task 0859b
     ops_parts.unregister()
@@ -601,6 +624,9 @@ def unregister():
     xview_trails.unregister()                # task 0480h
     from .blender import xview_client
     xview_client.unregister()                # task 0480g
+    from .blender import ops_key_states, ui_add_list
+    ui_add_list.unregister()                 # task 0856b
+    ops_key_states.unregister()
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
     from .blender import areas, ops_lead_strip, page_fit

@@ -508,7 +508,7 @@ def _bake(scene, anim, blocks, frame_of, ease, jkeys: dict, jstate: dict, f_end:
         scene[STEP_TAG] = True
     # ---- joints
     if not rs:
-        if steps:
+        if any(core.effective_mode(block_setting(b)) != "STILL" for b, _f0, _f1 in steps):   # (lying still turns none)
             warnings.append("Vessel at work: no thrusters in 5 Scene & Render > Vessel at work, so no propeller turns "
                             "(Find thrusters)")
         return warnings
