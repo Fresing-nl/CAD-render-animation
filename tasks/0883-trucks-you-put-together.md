@@ -186,7 +186,7 @@ piece), `modular.py` + `assembly.py` (`Piece.prefix`), `kit.py` + `bake.py` (`Ax
 **Checked** (on the 4-core web machine): `test_truck_chassis.py` (30, new: no rod ends in the air, nothing floats, lengths, litres, lifted axle, side guard, the page), `test_truck_frame.py` (81), `test_truck_pieces.py`, `test_truck_note.py`, `test_vehicles_core.py`, `test_vehicles.py`, `test_vehicle_rig.py`, `test_vehicle_sheet.py`, `test_compat_fields.py`: green. No `[full run]` yet: after his OK.
 
 **Open:** the fifth wheel's plate does not rock yet; springs and bellows do not change length with the load, only the rig moves the axle; sizes of brakes, dampers and couplings are by eye from photographs; the tail lift is 0883g's.
-**Model:** Opus · High; right for the shapes and the tie to the vehicle rig. On GitHub no run has finished yet. 0883a's finished branch (f1296c5ed) is newer than the one this stands on: it is merged in after the owner's OK, before the `[full run]`.
+**Model:** Opus · High; right for the shapes and the tie to the vehicle rig. On GitHub: one full run (51806769794, started by itself because shared files changed) red with two of this task's own tests, both mended since, and one job that hung while GitHub fetched the repository; the next run is 51810732480. 0883a's finished branch (f1296c5ed) is newer than the one this stands on: it is merged in after the owner's OK, before the `[full run]`.
 
 # 0883f – Things on the truck
 
