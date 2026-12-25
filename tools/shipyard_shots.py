@@ -25,7 +25,7 @@ KINDS = (
      [("ashore", "Swung ashore, in blue", {"colour": "blue"}, {"swing": -150, "hook": .4}), ("yacht", "A sailing yacht with her deep keel", {}, {}, "yacht")]),
     ("boat_forklift", "Forklift for boats and its rack", "Its forks reach below the quay. It puts her on any level of the rack.", "motor", {"cam": (130, 20)}, {"forks": "lo"},
      {"box": ((-7.5, -2, -1.5), (6, 2, 4)), "cam": (150, 12)}, [(A, 4, 4, 0, 60)],
-     [("rack", "Four levels, some boats in it: she goes in on the third", {}, {"drive": "hi", "turn": 90, "ahead": "hi", "forks": 6.45}, None, {"berths": (0, 1, 3, 4, 6, 7, 12, 13, 15), "cam": (60, 14)}),
+     [("rack", "Four levels, some boats in it: she goes in on the third", {}, {"drive": "hi", "turn": 90, "ahead": "hi", "forks": 6.45}, None, {"berths": (0, 1, 3, 4, 6, 7, 12, 13, 15), "cam": (-150, 16)}),
       ("three", "Three levels", {"levels": "3"}, {"drive": "hi", "turn": 60}), ("five", "Five levels", {"levels": "5"}, {"drive": "hi", "turn": 60})]),
     ("stands", "Blocks and stands", "Keel blocks carry her. Stands with pads, a cradle or bilge blocks keep her upright.", "yacht", {"cam": (130, 6)}, None,
      {"box": ((-3, -2.4, 0), (3, 2.4, 2.4)), "cam": (125, 4)}, [(A, 3, -4, 0, 60)],
@@ -46,7 +46,7 @@ KINDS = (
      {"box": ((-70, -15, -9), (-40, 15, 0)), "cam": (32, 24), "on": False}, [(A, -52, -17.5, 1, 60)],
      [("flap", "The gate hinged at its foot, half open", {"gate": "flap"}, {"water": "hi", "gate": .16}, "ship 60", {"on": False, "box": ((-48, -12, -5), (-22, 12, 3)), "cam": (150, 24)}), ("leaves", "A gate of two leaves, straight walls, one crane; half full", {"gate": "leaves", "walls": "plain", "crane": "one"}, {"water": -5.5}, "ship 60", {"on": False, "box": ((-46, -12, -7), (30, 12, 2)), "cam": (150, 28)})]),
     ("ways_end", "Launching ways, lengthwise", "She slides stern first down two greased ways. Heaps of chain slow her down.", "ship 60", {"cam": (140, 13)}, {"launch": "float", "zoom": .98},
-     {"box": ((-26, -8, -2), (0, 8, 6)), "cam": (50, 7)}, [(A, -4, -13, 0, 60)], [("blocks", "Still on her building blocks", {"blocks": "on"}, {})]),
+     {"box": ((-26, -8, -2), (0, 8, 6)), "cam": (50, 7)}, [(A, -4, -13, 0, 60)], [("blocks", "With the building blocks between the ways", {"blocks": "on"}, {}, None, {"on": False, "box": ((-50, -9, -2), (0, 9, 3))})]),
     ("ways_side", "Launching ways, sideways", "She slides over the quay's edge on many short ways and drops in.", "ship 60", {"cam": (-140, 13)}, {"launch": "far"},
      {"box": ((-20, -18, 0), (20, 1, 5)), "cam": (-120, 10), "on": False}, [(A, 24, -3, 0, 60)], [("mid", "On her way", {}, {"launch": 13})]),
     ("airbags", "Airbags on a beach", "Rubber bags roll under her flat bottom. A winch lets her go.", "ship 60", {"cam": (140, 10)}, {"launch": "float", "zoom": .98},
@@ -121,7 +121,7 @@ def page(width, facts):
             each[-1] = each[-1].replace('<input type="text"', f"<h2>Three sizes of ship</h2><div class=\"six\">{rows}</div><input type=\"text\"", 1)
     title = "Boat lifts, slipways, docks and launching"
     script = V.SCRIPT.replace("__TASK__", json.dumps("0900a")).replace("' pick: '", "' good: '").replace("Copy my picks", "Copy my answer")
-    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{V.STYLE}</style></head>'
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(title)}</title><meta name="claude:search" content="Pictures of 16 kinds of boat lifts, slipways, docks and ways to launch a ship, each with a boat, empty, in the water and in grey. Tick what is good, write what should change and copy the answer."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{V.STYLE}:root[data-theme=light]{{color-scheme:light}}:root[data-theme=dark]{{color-scheme:dark}}</style></head>'
             f'<body><header class="band top"><div class="in"><h1>{e(title)}</h1><p>16 ways to take a boat or ship out of the water, or to launch her. The app works out each one from her hull and weight. '
             "The person is 1.75 m tall. Tick what is good, write what should change, then press Copy my answer and paste the line in the chat. Click a picture to see it large.</p></div></header>"
             f'<section class="band"><div class="in"><h2>All 16</h2><div class="all">{"".join(all_)}</div></div></section><main class="band"><div class="in">{"".join(each)}</div></main>'

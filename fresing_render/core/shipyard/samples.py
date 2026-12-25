@@ -146,6 +146,7 @@ def dressed(name):
             out += [rbox("OUTBOARD", "black", (.52, .36, .62), (-L / 2 - .30, 0, H + .32), .10, 3), rbox("LEG", "black", (.24, .13, 1.05), (-L / 2 - .24, 0, H - .42), .04, 2)]
         else:
             out += [rbox("FLY", "gel_white", (L * .22, B * .5, .10), (0, 0, H + .95 * k), .04, 2)]
+            out += [tube("ROOF POST", "gel_white", [(x * L, s * B * .21, H + .36 * k), (x * L * .92, s * B * .21, H + .93 * k)], .05, 10) for x in (-.09, .08) for s in (1, -1)]
         rail = [(L * (.10 + .36 * t), s * B * .43 * (1 - t ** 3.2), H + .42 * k + .25 * t) for s in (1, -1) for t in np.linspace(0, 1, 9)]
         out += [tube("PULPIT", "steel", rail[:9] + rail[:8:-1], .014 * k, 8)]
         out += [tube("STANCHION", "steel", [p, (p[0], p[1] * .98, H + .1)], .011 * k, 6) for p in rail[::3]]
