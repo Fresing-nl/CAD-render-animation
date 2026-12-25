@@ -65,12 +65,66 @@ Every part ends the usual way: tests, PC-check line, function entry and guide wh
 
 # 0825c – Spreader beams, frames, beam clamps and hoists
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Branch:** `task/0825c-gear-beams`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/great-newton-7e487b`
 **Area:** new `core/gear_beams.py`, `spreader`, `beam_clamp`, `hoist`, `crane_hook_block` in `lifting_shapes.py`, tests
 **Not:** the user's own lifting tools (their STEP model stays as it is) · the cranes' hook blocks (0807)
 
 1. Beam and frame as a welded steel section with end plates, stiffeners, padeyes with welds, rated-load plate, warning stripes at the ends; a believable section for the load and the span.
 2. Beam clamp with jaws and spindle; chain hoist and lever hoist with housing, hand wheel or lever, load chain and chain bag.
+
+### Report 0825c (25 Dec 2026)
+
+**What changed.** `core/gear_beams.py` holds the shapes; the functions in `lifting_shapes.py` keep their names, arguments and named
+points (new, optional: `lv`, `rated`).
+- **Spreader beam:** a steel H section picked for its load and span, end plates in warning stripes, stiffeners, welded padeyes, its WLL in
+  letters and a rated-load plate. **Frame:** two such beams with bolted cross beams under the padeyes that stand between them (before,
+  the LF-20's top shackles hung beside the frame in the air). No WLL known: no letters, no plate.
+- **Beam clamp** with two jaw pairs, spindle and handle; **chain hoist** with hood, hand wheel, load chain and bag; **lever hoist** with
+  lever and knob; **hook block** with grooved sheaves, plates and trunnion.
+- Two forms (near, light) in one object. The gear pictures are drawn again (`SHAPES_VERSION` 7), letters and stripes dark.
+
+**Pictures, before beside after:** `tasks/0825/c/` – `beam.jpg` (SB-10 on the AT-40), `frame.jpg` (LF-20 on the AT-100), both at eye height, 3 m
+and close; `hoists.jpg`, `hook-block-and-clamp.jpg`.
+
+**Sizes and sources:** `tasks/0825/SIZES.md`. Numbers were read as quoted in search results, not on the pages.
+
+**Sums:** none changed. Holes, weights, lengths and forces come from the library and the plan as before.
+**Reported, not changed:** the library's LF-20 weighs 1,400 kg; a frame strong enough for its 30 t is drawn at about 2,040 kg. SB-10, 25 and 50 fit
+within 6 % (361 / 350, 1,072 / 1,100, 2,446 / 2,600 kg).
+
+**Measured** on the 4-core web machine, no graphics card (hang: best of 8; drag: median of 40):
+
+| | Before | Now |
+| --- | --- | --- |
+| Hang with SB-10 | 251 ms | 252 ms |
+| Hang with LF-20 | 352 ms | 359 ms |
+| One drag step, SB-10 / LF-20 | 3.5 / 4.6 ms | 2.9 / 4.7 ms |
+| Making a new spreader, once per size and session | 11 – 13 ms | 80 – 90 ms |
+
+| Triangles | Before | Now, near | Now, light |
+| --- | --- | --- | --- |
+| SB-10 / LF-20 on a lift | 8,644 / 12,972 | 12,692 / 21,284 | 1,348 / 2,516 |
+| Chain hoist CH-5 / lever hoist LH-3 | 612 / 740 | 10,880 / 8,728 | about 950 / 820 |
+| Hook block 20 t | 3,712 | 7,340 | 882 |
+| Beam clamp, 150 mm flange | 488 | 4,616 | 508 |
+
+Draw time on a graphics card was not measured: no test machine has one.
+
+**Tests.** `tests/test_gear_beams.py` (new, 78). 0813's "nothing more than 1 mm in another piece" passes with its limits unchanged. In
+`tests/test_lifting_shapes.py` the triangle counts are new and the limit per piece is 6,000 for the clamp and 12,000 for the hoists (was 3,000).
+PC-check line `lifting.beams_real` (26 kinds and sizes).
+
+**Independent tester** (a subagent that did not write it; 470 random frames, every kind, smallest to largest): it found cross beams higher
+than their side beams (also in the gear window's default frame), padeyes beside their flange when holes are 1 cm out of line, padeye feet
+past the beam's end, stripes under the letters, too weak a section above about 100 t, a 5 t beam for 0.5 t over 20 m, cross beams in each
+other, a hoist hood fixed to nothing, sunken bolt heads. All mended and tested. Its own sweep with new seeds afterwards: 850 frames, 5 left, all
+100 t with padeyes so close that a shackle at 45° stands in its neighbour (up to 29 mm); the same at 500 t with
+top eyes 0.7 m apart (up to 33 mm). Those are left: the holes are where the user put them.
+
+**Open:** hoists show only in the gear pictures, and the beam clamp nowhere in the app yet. Tour, guide pictures: 0825d.
+A beam between holes only a few cm apart is drawn as strong as fits, which can be too weak; the plan's checks do not use the drawn beam.
+
+**Runs:** one full run (51697945292), still going when this was written. Model Opus · effort Medium: right for it.
 
 # 0825d – What the user sees
 
