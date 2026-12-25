@@ -67,3 +67,6 @@ the sheets, so that nothing folded is wider than the truck.
 
 **Tests:** new `test_cranes_through.py`, `_kinds.py`, `test_cranes_on_vehicles.py`; `test_truck_cranes.py` cut in three. About 2 minutes for the new ones on 4 cores.
 **Environment:** the owner allowed `www.maxilift.it` and `www.kennis.nl` for this task. Neither helped (a parked address; a certificate of another name): **both can be taken off the list again.**
+**Runs:** one `[full run]`, 51848478500: green. One of its jobs hung while it fetched the code from GitHub, before any test; only that job was run again. Runs while building were lane runs, the last of them replaced by the full run.
+**Model:** Opus · High was right (linkages in eight kinds, clearances on drawn shapes). No subagent did part of the work; the second AI looks after the merge.
+**State:** not in the merge train yet: it stands on 0883a, 0883j and 0887a, which are not on `main`. When they are: merge `main` into this branch, see what the tests say, then `--queue --task 0897a`. The owner's OK on the page is asked.
