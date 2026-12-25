@@ -223,7 +223,10 @@ def time_line(scene, a) -> tuple[str, str]:
     """(text, icon) of the line under Render animation. Task 0703 (the owner's 0559 line, 0663 S-a row 2): after the
     click the window says that it started and how far it is – "Rendering now: 23 % · 6 min left – said: about 14 min"
     – or where it waits; else the last time said, or what the button does first."""
-    from . import estimate, queue, ui
+    from . import estimate, film_check, queue, ui
+    checking = film_check.line(scene)                    # task 0852h
+    if checking:
+        return checking, "VIEWZOOM"
     words = estimate.last_words("VIDEO:" + a.name)
     place = ui.where("FRESING_PT_queue")
     said = f" – said: {words}" if words else ""

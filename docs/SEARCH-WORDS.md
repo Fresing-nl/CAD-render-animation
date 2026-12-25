@@ -23,6 +23,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
+| render without the check, render anyway, clashes in my video, collision in the film, check before the render | #clash-before-render |
 | good camera, best camera, best angle, camera angle, suggest a camera, camera suggestion, composition, automatic camera | #propose-shots |
 | cut between cameras, camera cuts, change camera in the film, several cameras in one film, close shot in the film | #shots-in-film |
 | way back, there and back, backwards, reverse the film, go back, return movement, close again, undo the movement | #there-and-back |

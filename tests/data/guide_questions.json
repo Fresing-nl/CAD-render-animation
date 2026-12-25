@@ -334,5 +334,7 @@
  ["look at the ship from under water", ["under-water"]],
 ["pick another look under water", ["under-water"]],
 ["make the water bluer", ["under-water-sliders"]],
-["stronger sunbeams under water", ["under-water-sliders"]]
+["stronger sunbeams under water", ["under-water-sliders"]],
+["does the app check my film for clashes before it renders", ["clash-before-render"]],
+["render anyway with clashes", ["clash-before-render"]]
 ]

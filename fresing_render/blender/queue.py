@@ -2241,8 +2241,9 @@ def busy_job(scene) -> str:
                        ("quick_look", "Quick look"), ("review_marks", "Check of the motions")):
         try:
             module = importlib.import_module(f"{__package__}.{mod}")
-            if module.runtime(scene).get("running"):
-                return label
+            rt = module.runtime(scene)
+            if rt.get("running") and not rt.get("beside"):    # (task 0852h: the check beside a render changes nothing
+                return label                                 # between two of its steps)
         except Exception:                            # noqa: BLE001 - a module that cannot load runs nothing
             continue
     return ""

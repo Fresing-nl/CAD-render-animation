@@ -37,6 +37,9 @@ again empty.
 (about five times the project's saved file, as measured): when the PC has less free, it asks first – **Start
 anyway**, or **Later** to close other programs or render tonight with the app closed.
 
+**Clashes first.** A film that was not checked for clashes since you last changed it is checked before the queue
+starts; the render goes on by itself when there are none ([Clashes before the render](#clash-before-render)).
+
 **Room on the disk.** Before a long render the app looks at the room where the video goes: "The videos may not fit on D: –
 about 3 GB needed, 1.2 GB free". It is an estimate and never stops you: the queue starts all the same. When the disk
 does get full, the job stops and says so – "Stopped: the disk is full (D:)". The frames made so far are kept: make room,

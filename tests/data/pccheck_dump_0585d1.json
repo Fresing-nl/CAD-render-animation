@@ -1786,6 +1786,22 @@
    "code": "09c9cfa00ff0713f"
   },
   {
+   "id": "animation.film_check",
+   "title": "Clashes are seen before the render",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Before a film renders it is checked: the two arms' film asks (1 clash, 6.0 mm), accepted it does not ask again, a changed step is checked anew; a film without clashes goes on by itself. Nothing renders here",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "animation_film_check",
+   "code": "9fc8b42082df0a3f"
+  },
+  {
    "id": "animation.clash_model",
    "title": "Clash check: overlaps in the model itself",
    "since": "0.2.285",
@@ -7530,6 +7546,7 @@
   "animation_clash",
   "animation_clash_helpers",
   "animation_clash_model",
+  "animation_film_check",
   "animation_product_video",
   "animation_sequence",
   "animation_sequence_frame",
@@ -8018,6 +8035,7 @@
    "machining.waycover",
    "machining.waycover_two",
    "animation.clash",
+   "animation.film_check",
    "animation.clash_model",
    "animation.clash_helpers",
    "animation.sequence",
@@ -8591,6 +8609,7 @@
     "machining.waycover",
     "machining.waycover_two",
     "animation.clash",
+    "animation.film_check",
     "animation.clash_model",
     "animation.clash_helpers",
     "animation.sequence",
@@ -9060,6 +9079,7 @@
     "tour.lifting_make",
     "tour.condition",
     "tour.clash",
+    "tour.film_check",
     "tour.sequence",
     "tour.exploded_stack",
     "tour.exploded_realistic",
@@ -9301,6 +9321,7 @@
    "machining.waycover",
    "machining.waycover_two",
    "animation.clash",
+   "animation.film_check",
    "animation.clash_model",
    "animation.clash_helpers",
    "animation.sequence",

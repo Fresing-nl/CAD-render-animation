@@ -814,6 +814,7 @@ class FRESING_OT_key_render(bpy.types.Operator):
     bl_options = {"INTERNAL"}
 
     animation: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})
+    film_ok: BoolProperty(options={"SKIP_SAVE", "HIDDEN"})        # task 0852h: the film was checked for clashes
 
     @classmethod
     def poll(cls, context):
@@ -829,6 +830,12 @@ class FRESING_OT_key_render(bpy.types.Operator):
         """Ctrl+F12 asks first when another project's queue of this session still renders (one graphics card)."""
         from . import queue
         if self.animation and not queue.is_running(context.scene):
+            s = context.scene.fresing
+            if len(s.animations):                            # task 0852h: clashes are seen before the render
+                from . import film_check
+                a = s.animations[min(s.animations_index, len(s.animations) - 1)]
+                if not film_check.before(self, context, [(a.name, queue.piece_of(a))], {"animation": True}):
+                    return {"CANCELLED"}
             note = queue.describe_others(context.scene)
             if note:
                 return context.window_manager.invoke_confirm(self, event, title="Start a second render queue?",

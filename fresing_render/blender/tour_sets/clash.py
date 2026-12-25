@@ -68,3 +68,34 @@ stop("clash", MOTION, "clash", "Clash check: two arms meet",
      "under 'In the model itself' (no such list shows).", where="6 Animation > Clash check",
      since="0.2.53", changed="0.2.285", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_clash,
      setup=_clash_setup, order=870)
+
+
+def _film_check_setup(scene):
+    """Go: the check Render animation makes by itself, then Look (nothing renders)."""
+    from .. import clash, film_check
+    a = scene.fresing.animations["Arms meet"]
+    job = film_check.Job(scene, [(a.name, (0, 0))], "", {})
+    for _p in film_check.work(scene, job):
+        pass
+    if len(clash.settings(scene).rows):
+        clash.settings(scene).rows_index = 0
+
+
+def _check_film_check(scene):
+    from .. import film_check
+    rec = film_check.record_of(scene, "Arms meet")
+    if rec is None:
+        _film_check_setup(scene)
+        rec = film_check.record_of(scene, "Arms meet")
+    _check(rec is not None, "the film's check was not kept")
+    _check(rec["n"] == 1 and abs(rec["worst"] * 1000 - CLASH_DEPTH) < 0.2,
+           f"{rec['n']} clashes, worst {rec['worst'] * 1000:.2f} mm, not 1 of 6.0 mm")
+    return f"{rec['a']} in {rec['b']}, {rec['worst'] * 1000:.1f} mm"
+
+
+stop("film_check", MOTION, "clash", "Clashes are seen before the render",
+     "Press Render animation at the bottom of 6 Animation: in its place you see how far the clash check is, then the "
+     "question '1 clash, 6.0 mm: ARM.A in ARM.B' with Look and Render anyway. Look goes to the moment the arms are "
+     "deepest in each other, both red. Press Cancel to render nothing.", where="6 Animation > Render animation",
+     since="next", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_film_check,
+     setup=_film_check_setup, order=875)
