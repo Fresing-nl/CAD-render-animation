@@ -829,7 +829,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0858h | **Cranes on a ship's deck: Foundation tools** | worker | Opus · High | open – after 0858e; brief later (lead) | tasks/0858-cranes-on-ships.md |
 | 0859c | **A library of parts you can resize: Bolts, nuts, holes** | worker | Opus · Medium | **running** (24 Dec, `claude/wonderful-goldberg-30fi66`) | tasks/0859-parts-you-can-resize.md |
 | 0859d | **A library of parts you can resize: Steel, stairs, ladders, handrails, gratings** | worker | Opus · Medium | **running** (24 Dec, `claude/gallant-lamport-jnn63w`) | tasks/0859-parts-you-can-resize.md |
-| 0882 | **Two tests that stop the merge train** – goes before everything else | worker | Sonnet · Medium | open – **can start** (claim path; brief 25 Dec) | tasks/0882-two-tests-that-stop-the-train.md |
+| 0882 | **Two tests that stop the merge train** – goes before everything else | worker | Sonnet · Medium | running (claim path; 25 Dec) | tasks/0882-two-tests-that-stop-the-train.md |
 | 0859e | **A library of parts you can resize: Pipes, bends, flanges** | worker | Opus · Medium | **running** (24 Dec, branch `claude/trusting-ride-75jitb`) | tasks/0859-parts-you-can-resize.md |
 | 0859g | **A library of parts you can resize: Controls and handling** | worker | Sonnet · Medium | **running** (24 Dec, `claude/keen-lovelace-h6t945`) | tasks/0859-parts-you-can-resize.md |
 | 0859h | **A library of parts you can resize: Ship and quay** | worker | Sonnet · Medium | running (branch claude/stoic-dijkstra-xz83ep) | tasks/0859-parts-you-can-resize.md |
