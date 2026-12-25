@@ -272,6 +272,24 @@ def test_a_loose_end_does_not_jerk(lifted):
     assert jerk(calm) <= jerk(raw)
 
 
+def test_a_softened_end_goes_round_a_corner_as_the_film_does():
+    """The film goes up beside a post and then over it: spreading the jerk must not lead the cable through its corner."""
+    class Post:
+        s, radius, supports = np.linspace(0.0, 2.0, 5), 0.05, [None]
+
+        def _ask(self, _i, pts, within=None):               # a wall that fills y > 0 below z = 1
+            over = pts[:, 2] - 1.0 > -pts[:, 1]
+            return np.where(over, pts[:, 2] - 1.0, -pts[:, 1]), np.where(over[:, None], (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))
+
+        def all(self):
+            way = [(-0.05, 0.4)] * 4 + [(-0.05, 1.06), (0.4, 1.06)] + [(0.8, 1.06)] * 4
+            return np.array([[(x, y, z) for x in self.s] for y, z in way])
+    f = Post()
+    calm = LO.Lifted(f, 0, 10, None, 5, 1.5).all()
+    d = f._ask(0, calm.reshape(-1, 3))[0]
+    assert (d > f.radius - 0.002).all()
+
+
 def test_only_what_lasts_is_said():
     """A kink of a picture or two in a loose end is no warning; the same kink for 0.2 s is one."""
     assert LO._lasting([3.0, 0.5, 3.0, 3.0], 2, max) == [3.0, 3.0, 3.0]

@@ -28,6 +28,7 @@ from .flex_avoid import Body
 MOST = 8                                # cables in one step
 SLEW = 26.0                             # degrees a second: no crane turns faster than this with the times the app proposes
 CALM = 0.06                             # s: a loose end that jumps off an edge does it softly
+BESIDE = 0.5                            # m: so far along the cable it gives way where it is pushed out of something
 BRIEF = 0.2                             # s: a loose end that drops off a rack may kink for a picture or two; nobody sees it
 CHAMFER = 2.0                           # how much a rack's upright side leads up (2: as a slope of about 60 degrees)
 LANE = 10.0                             # m of its lane on the ground before the S that are worked out with it
@@ -489,8 +490,29 @@ class Lifted:
             raw, n = self.film.all(), max(int(math.ceil(2.5 * self.calm)), 1)
             w = np.exp(-0.5 * (np.arange(-n, n + 1) / max(self.calm, 1e-6)) ** 2)
             padded = np.concatenate([np.repeat(raw[:1], n, axis=0), raw, np.repeat(raw[-1:], n, axis=0)])
-            self._all = sum(x * padded[i:i + len(raw)] for i, x in enumerate(w / w.sum()))
+            self._all = self._clear(raw, sum(x * padded[i:i + len(raw)] for i, x in enumerate(w / w.sum())))
         return self._all
+
+    def _clear(self, raw, soft):
+        """``soft`` pushed out of what the film itself stays out of (a softened end cuts the corners it went round)."""
+        f, at_, own = self.film, soft.reshape(-1, 3), raw.reshape(-1, 3)
+        need = np.zeros((len(at_), 3))
+        for i in range(len(f.supports)):
+            d, u = f._ask(i, at_, f.radius)
+            k = np.flatnonzero(d < f.radius)
+            if len(k):
+                more = (f.radius - d[k]) - np.maximum(f.radius - f._ask(i, own[k], f.radius)[0], 0.0)
+                k, more, u = k[more > 5e-4], more[more > 5e-4], u[k[more > 5e-4]]
+                big = more > np.linalg.norm(need[k], axis=1)
+                need[k[big]] = u[big] * more[big, None]
+        need = need.reshape(soft.shape)
+        size = np.linalg.norm(need, axis=2)
+        for k in np.flatnonzero(size.max(axis=1) > 0.0):
+            j = np.flatnonzero(size[k])
+            share = np.exp(-((f.s[:, None] - f.s[j][None]) / BESIDE) ** 2)        # the cable beside such a place goes with it
+            best = (share * size[k, j]).argmax(axis=1)
+            soft[k] += share[np.arange(len(share)), best][:, None] * need[k, j[best]]
+        return soft
 
     @property
     def held(self) -> list:
