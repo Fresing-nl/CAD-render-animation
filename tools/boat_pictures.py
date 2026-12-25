@@ -248,8 +248,11 @@ def render(a):
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
     d = C.design(a.design)
-    base = C.change(C.new(d.kind, design=a.design, load=a.load), paint={"scheme": a.scheme or d.scheme}, dirt=a.dirt, **({"name": a.boat} if a.boat else {}))
-    base.update(json.loads(a.set))
+    base = C.change(C.new(d.kind, design=a.design, **({"load": a.load} if a.load else {})), paint={"scheme": a.scheme or d.scheme}, dirt=a.dirt, **({"name": a.boat} if a.boat else {}))
+    if getattr(d, "frame", None):                                                      # put together from parts (0890a): what does not fit is refused in a sentence
+        base = C.change(base, **json.loads(a.set))
+    else:
+        base.update(json.loads(a.set))
     s = d.size(base)
     todo = shots(s)
     if a.cam:
@@ -310,7 +313,7 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--shots", default="bow,side,stern,above")
     p.add_argument("--level", default="close")
-    p.add_argument("--load", default="crane")
+    p.add_argument("--load", default="", help="empty: what she usually carries")
     p.add_argument("--scheme", default="")
     p.add_argument("--boat", default="")
     p.add_argument("--dirt", type=float, default=.35)
