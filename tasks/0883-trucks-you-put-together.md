@@ -2,7 +2,7 @@
 
 **Started by:** owner, 25 Dec 2026, his answer to 0836c1's six trucks · **Replaces:** 0836c1 round 2 and 0836c2
 **Order:** **a** and **b** now, side by side · **e, g, h, i, j, k, l** as soon as `tasks/0883/TRUCK-API.md` (from a) is on `main` · **c, d, f** after his OK on b · **m** last
-**Not:** trailers' own shapes (0836d1, d2) · vans, cars, machines (0836e, f) · driving (0846, 0847) · the lifting cranes' charts (0807)
+**Not:** trailers' own shapes (0884) · vans, cars, machines (0836e, f) · driving (0846, 0847) · the lifting cranes' charts (0807)
 
 ## What the owner said
 
@@ -17,7 +17,7 @@
 | Length, axles, wheels, frames | a (rules), e (shapes) |
 | Built-on bodies, resizable | g, h, i |
 | Cranes on the back | j |
-| Trailers | 0836d1, d2; what fits which truck: a |
+| Trailers | 0884; what fits which truck: a |
 | Additional visual parts | f |
 | Paint schemes | k |
 | Randomizer that is logical | l |
@@ -52,8 +52,9 @@
 2. **"Like the real one" means:** proportions, windscreen, pillars, door lines, wheel arches, steps, joints, how things are mounted. **Our own stay** badge, name, grille pattern and lamp signature. No reference picture in a repository or on a page he gets, only links.
 3. **Everything is a module** and says what it needs (a). No module knows another one by name.
 4. **A size is a number with a range and a step,** never a stretched mesh: a longer box gets more posts, a longer frame more cross members, a longer curtain more straps.
-5. One owner per file. `truck_kit.py` is not edited by anyone: a takes its chassis half, b its cab half into new files; the last of c and d removes it.
-6. The second AI reviews after the merge. An independent tester only where a part says so.
+5. **Depth** (owner, 25 Dec): built from pieces in front of and behind each other, by the rule in `tasks/0885-simple-and-detailed-vehicles.md`; the grey picture is on every page.
+6. One owner per file. `truck_kit.py` is not edited by anyone: a takes its chassis half, b its cab half into new files; the last of c and d removes it.
+7. The second AI reviews after the merge. An independent tester only where a part says so.
 
 ## Who waits for what
 
@@ -108,12 +109,12 @@
 4. **Sizes that belong together:** the wheelbase follows the body's length, the rear overhang stays within what real ones have, the axles follow the use and the load, a heavy crane asks for a third or fourth axle. Real ranges, from makers' body-builder sheets, with links. Legal sizes as today; over them only with "Wide or long load", which brings its marks and beacons. The rule for five axles and for weights is read at the source (RDW and Directive 96/53), not from memory.
 5. **Which trailer fits:** height of the fifth wheel, swing of the trailer's front round the cab, drawbar length, total length.
 6. **Shared parts.** A truck is put together from shared meshes: cab, wheel, frame piece, body. To the outside nothing changes: `vehicles.add / change / spec / of_hit / set_level / rig` work as before, one vehicle is still picked, moved and painted as one thing, with parts (`parts=True`) for driving, and from points on a road.
-7. **Triangles counted per module.** Starting figures, to be measured and put right in the note: cab ≤ 120,000, wheel ≤ 10,000 (one mesh for all), frame with its things ≤ 80,000, body ≤ 80,000 near; the whole truck light ≤ 6,000, far ≤ 300 as today.
+7. **Four levels, triangles counted per module** (changed 25 Dec, owner: "simple and detailed versions"; table in `tasks/0885-simple-and-detailed-vehicles.md`). Today's `near`, `light` and `far` stay as they are for the whole truck (≤ 60,000 / 6,000 / 300); **a level `close` is added above them:** cab ≤ 120,000, wheel ≤ 10,000 (one mesh for all), frame with its things ≤ 80,000, body ≤ 80,000, whole truck ≤ 300,000. A module draws `close` once; `near` comes from it by leaving out and thinning. Here only the level itself and its place in the note; choosing it in the app and by the camera is 0885.
 8. The six trucks of 0836c1 are taken apart into this frame as they are, `offered=False` until a cab has his OK. `truck_draft` and the vans still work; a project with them opens unchanged.
 
 **Measure** (web machine): the first truck, the second one that shares its cab, 50 and 200 all different: time, project file, memory, a frame. Aim: a new combination of known modules within 0.5 s, 50 different ones within 60 s; say what was reached.
 **Independent tester (yes, saved projects are touched):** 10,000 random texts of choices: none crashes, none has two things in one place, each refusal is a sentence; older texts read as before.
-**Queue** only after the owner's picks on 0836d1's sheet: designs he does not take must not get into a release.
+**Queue** when 0836d1 is on `main` (the owner took all twenty trailers on 25 Dec, so none has to come out). Trailers get the same frame in 0884a: keep what is true for every vehicle (fields, space, shared parts, levels) apart from what is true for trucks only.
 
 # 0883b – The look, proven on two cabs
 
@@ -129,7 +130,14 @@
 4. **Cab sizes from one body:** type 1 sleeper, high, extra high; type 4 short day, day, sleeper low. Made by the shape's own rows of numbers, not by scaling: doors, screen and lamps stay as they are.
 5. **The seam to the chassis** (fixed here, so a and b can run side by side): front axle's middle at x = 0, road z = 0. The cab owns everything ahead of its back wall and above the frame, with bumper, front wheel arches and steps. Frame, front axle and wheels are a's. The cab says: back wall x, underside z, roof height, and its **mount points** (roof front, roof rear, over the screen, bumper, grille, door side, back wall) as place + direction, for f.
 6. **Compare and repeat, at least three rounds:** ours and the real one from the same camera side by side on the work machine; write the ten largest differences, mend them, again. The last round is done by a subagent that did not build it: it gets the two pictures and names what gives ours away. Its list stands in the report.
-7. Near ≤ 120,000 triangles a cab.
+7. Level `close` ≤ 120,000 triangles a cab; from it `near` (about 25,000) and `light` (about 2,500) for traffic, same outline (0885's table). The page shows the cab at each from the distance it is meant for.
+
+**Owner, 25 Dec, on the first pictures of the blue cab (15:2x): more depth, as the Volvo has; and the cab's suspension.** The depth rule in `tasks/0885-simple-and-detailed-vehicles.md` is now the first thing his OK hangs on. For this cab:
+- **More than one shell.** The front below the screen is one `Shell` today. Make it from the pieces in rule 1, each with its own surface in front of or behind the next. What `Shell` cuts well (panes, doors, recesses) stays.
+- **Seen in the pictures, to mend:** the creases on door and side break up into dark dashes · the paint reflects in waves, so the surface is not even · the handle is a bar stuck on flat paint · the lower vents and the flap are only cut in · the roof goes over into the front without visor, deflectors or a joint · the mirrors are plain blocks · large plain paint between screen and grille.
+- **The cab stands on springs (new, yours: everything above the frame).** Four points: front mounts with the tilting hinge, anti-roll bar and springs; rear cross member with air bellows or coil springs, dampers and the two cab locks; the tilt cylinder; hoses and cables in a loop from frame to cab. Long distance: air or coil on four points; building site: as its real one has. The gap between cab, frame and wheel housing is open and one sees the springs in it from the side and from behind.
+- **Ready to move:** the cab is one part with its pivot and travel written down (up and down, nodding, leaning, and tilting forward for the engine), springs and dampers named so they can follow. The movement itself is 0886.
+- Pictures for his OK: the grey one of rule 5 for both types, one from behind and below at the cab's springs, one with the cab tilted. Do not go on to the second cab before the first one passes rule 5 in your own comparison.
 
 **Then stop: "WAITING FOR YOU:"** page `tasks/0883_page/b/index.html`: both types, before and after, front corner, front, side, rear corner, close at the door and at the lamp, every cab size, by day and at dusk; links to the real ones beside them; a tick, a remark, a Copy bar. For the page the cab stands on 0836c1's chassis.
 **Hand-over for c and d:** `tasks/0883/CAB-WAY.md`, one page: how to go from drawing to cab, what fooled the eye, the tools.
@@ -155,7 +163,7 @@ Type 6: flat screens, often in two halves with a middle bar, and its body is muc
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
 **Area:** `core/vehicles/chassis/` (one file per axle set and part), `wheels.py`
 
-Every axle set and frame size of a, drawn as real ones are built: channel frame with cross members, bolts and holes, that follows wheelbase and overhang; leaf springs or air bellows with arms and dampers; axle housings, hubs, propeller shaft; brake cylinders, pipes and cables along the frame. Lifting axle up and down, steered axles turn. Tanks from 200 to 1,000 l in aluminium, steel and plastic; AdBlue, battery and air tanks; battery packs and hydrogen or gas bottles for type 5; exhaust low or upright; spare wheel carriers; side guards that follow the free length; mudguards in three makes. Tyres for road, site and winter; six rims (steel, polished, painted, covers), hub caps, nut pointers. The fifth wheel with its jaw, plate and slide; drawbar couplings, high and low.
+Every axle set and frame size of a, drawn as real ones are built: channel frame with cross members, bolts and holes, that follows wheelbase and overhang; leaf springs or air bellows with arms and dampers; axle housings, hubs, propeller shaft; brake cylinders, pipes and cables along the frame. Lifting axle up and down, steered axles turn. Tanks from 200 to 1,000 l in aluminium, steel and plastic; AdBlue, battery and air tanks; battery packs and hydrogen or gas bottles for type 5; exhaust low or upright; spare wheel carriers; side guards that follow the free length; mudguards in three makes. Tyres for road, site and winter; six rims (steel, polished, painted, covers), hub caps, nut pointers. The fifth wheel with its jaw, plate and slide; drawbar couplings, high and low. The brackets on the frame that carry the cab's springs, dampers and tilt cylinder (their upper half is b's).
 Every moving part is one 0847's rig can use (`tasks/0847/RIG-API.md`). Pictures: one frame at three lengths, every axle set from the side, one from below.
 
 # 0883f – Things on the truck
