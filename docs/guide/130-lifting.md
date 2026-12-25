@@ -236,6 +236,8 @@ checks below it, green / amber / red against your rigging limit (amber from 90 %
 - **A double hook**: the legs are shared over both horns, and the hook stays the way it stands. One leg hangs from a
   shackle through the hole in its middle.
 - **At the load**: every leg ends round the bow of its shackle; the shackle's pin goes through the lift point.
+- **A box load** (Load > a box) has no lifting eyes of its own: a point on its face gets a **lug** welded there, and the
+  shackle's pin goes through the lug's hole. The leg ends at that hole, so the box hangs a few centimetres lower.
 
 A link or an eye too small for the hook's steel is shown in the next size that fits, and the box says that this hook needs
 a longer link or a shackle. Close to the camera you see every chain link and strand, further away a light shape.
@@ -673,7 +675,9 @@ left carries 31.3 t: 213 kPa on its 1.2 × 1.2 m mat, 85 % of the 250 kPa entere
 
 When the path, the crane's set-up, the load or the ground change, the line above the table says **Changed since it
 was checked**: check again. **Now (the pose shown)** lists the same checks for the pose you see, live as you move a
-joint or the load; the 3D view shows a small **use bar** beside the hook (the crane use, coloured by the worst check
+joint or the load. When a number is missing, the title
+says **missing** and the line under **Check along the path** names it, for example *"Not entered: ground pressure."*
+The 3D view shows a small **use bar** beside the hook (the crane use, coloured by the worst check
 now; the white tick is your 75 % limit). It is worked out at most five times a second while you drag, so the drag is
 not slower (measured on the test crane: 9.6 → 9.7 ms per mouse move).
 
@@ -693,9 +697,14 @@ against the real crane or ground: the lift must be checked and approved by a com
 8 Lifting plan > **Clearance & zones** adds four things to the lift:
 
 - **Clearance.** How close the **boom**, the **load** and the **rigging** come to everything else in the project –
-  other models, a second crane as it stands, props, a hall's walls, a mast. Not counted: the crane's own parts, its
-  rigging, the load, and the ground it stands on – a floor, the sea, the whole **Quayside**, and the crane's own mats
-  (what lies below the crane's base, under its carrier and outriggers).
+  other models, a second crane as it stands, props, the **quay**, the **ship** with her hull, rails, house and deck
+  cargo, a hall's or workshop's walls and roof, fences, vehicles, trees, a mast.
+  **What carries the lift is no obstacle.** The ground, a floor or a ship's deck does not count for what is above it.
+  Lower the load past the quay's edge, and the quay's wall and the ship's side count. A pallet or a cradle the load
+  stands on does not count for the load. What stands **beside** the load counts from the start, also where it is
+  picked up and set down. Never counted: the crane's own parts, its mats, its rigging and the load.
+  **What the app does not look at is named**, in the Clearance row and on the plan sheet: the water, grass and small
+  stones, parts that are hidden. Another machine that moves in the same film counts as it stands now, and the row says so.
   <a id="lifting-clearance-kinds"></a>
   **Clearance needed** has three numbers, one per **kind of obstacle**:
   - **Power lines** – default **3.05 m**, OSHA 29 CFR 1926.1408 Table A's 10 ft for lines up to 50 kV. The grey line
@@ -715,8 +724,8 @@ against the real crane or ground: the lift must be checked and approved by a com
   amber up to the clearance needed divided by your 75 % limit (4.07 m for 3.05 m), green beyond – each obstacle
   against the number of its kind; the row shows the one that comes nearest to its limit – for example
   *"Clearance 0.82 m: the load (SKID FRAME) to CONTAINER SHELL – red: 3.05 m needed."* or *"Clearance 3.60 m: BOOM
-  2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* What the load stands on where the lift starts and
-  ends does not count for it. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
+  2 to SITE MAST – amber: 3.05 m needed, amber below 4.07 m."* A plan checked with an older version of the app says
+  **Check again: ship and quay count now.** once: the older check left them out. The distance is measured from points 5 cm apart on the moving parts to the obstacles'
   exact faces: the true gap, or up to about 3 cm more.
 - **Reach rings.** Two rings on the ground round the slew axis: **red** – how far out the crane's chart (for its
   set-up now) still carries the load; **amber** – how far it carries it within your 75 % limit.
@@ -768,13 +777,14 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   hung** (each leg's force in t and kN, its angle from vertical, its length and the force its check is planned for –
   to check by hand; a leg more than 60° from vertical is marked "not rated", and its check row says so: "red: the leg
   is 66° from vertical, above 60° it is not rated"), the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
-  measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
+  measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes, with **Not checked for clearance:** and what the app did not look at. The
   **pick** is page 1 of the path; the steps are counted from 1 (a long luff or telescope in pieces is one step), the
   same number the panel says after **Propose steps**. Then **one page per step**: a **plan view** (north up) and a **side view** (in the boom's
   plane) drawn to scale – 1:N under each, with a scale bar – and measured like a CAD drawing: the **working radius**,
   the **hook height** and the **tip height** above the crane's ground, the **tail swing radius**, the **outrigger
   spread** (or the track gauge and length) with every pad's load, the **clearance** to the nearest obstacle (marked
-  "(3D)" where the view shows the gap at a slant), the exclusion zone, the reach rings and the hook's path; under the
+  "(3D)" where the view shows the gap at a slant), what stands round the lift – the **quay's edge**, the **ship**, her
+  deck and rails, halls; the side view cuts through them where the boom points, so you see what the load stands on –, the exclusion zone, the reach rings and the hook's path; under the
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
   lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
   name. A SAMPLE chart prints its mark on every page.
@@ -816,7 +826,7 @@ since, it draws the **pose shown** only, and page 1 says so.
 The drawings are made from the model each time – nothing of them is kept in the project. The outlines are the parts as
 seen from above and from the side, one per joint (a boom section, the counterweight …).
 
-<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid, measured, with the title block">
+<img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid beside a ship at the quay, measured, with the title block">
 
 <img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
 
@@ -842,6 +852,7 @@ per crane + the combined sheet, and the drawings at each event."
   multi-crane lift is a planned, directed lift: name the person who directs it." and **Lift directed by: ____**, and
   the sign-off boxes. Then **one page per event**: a plan view (north up) and a side view along the line between the
   cranes, drawn to scale, with each crane's radius and hook height and the nearest distance between the two cranes.
+  These sheets do not check the clearance to what stands round the lift, and say so.
 - **Drawings (DXF)…** writes the same two views per event as DXF files ("multi-lift <lift> – 01 <event> – plan
   view.dxf" …) into the lift drawings folder, with the single lift's layers.
 

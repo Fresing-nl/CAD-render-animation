@@ -437,7 +437,7 @@ def test_heavy_has_a_weld_speed_line_with_its_own_maker(tmp_path, monkeypatch):
     import json
     import subprocess
     import sys
-    from fresing_render.pccheck import heavy
+    from fresing_render.pccheck import checks, heavy  # noqa: F401 - checks first: it loads heavy itself
     ln = next(ln for ln in _checks().LINES if ln.id == "heavy.welds")
     assert ln.modes == ("heavy",) and ln.what and ln.shows and ln.not_shown
     monkeypatch.delenv(heavy.SMALL_ENV, raising=False)
@@ -483,7 +483,7 @@ def test_playback_milliseconds_are_flagged_when_they_jump():
 
 
 def test_heavy_scaled_down_sizes(monkeypatch):
-    from fresing_render.pccheck import heavy
+    from fresing_render.pccheck import checks, heavy  # noqa: F401 - checks first: it loads heavy itself
     monkeypatch.delenv(heavy.SMALL_ENV, raising=False)
     big = heavy.sizes()
     monkeypatch.setenv(heavy.SMALL_ENV, "1")
@@ -494,7 +494,7 @@ def test_heavy_scaled_down_sizes(monkeypatch):
 
 
 def test_peak_memory_is_read():
-    from fresing_render.pccheck import heavy
+    from fresing_render.pccheck import checks, heavy  # noqa: F401 - checks first: it loads heavy itself
     assert heavy.peak_memory_mb() > 10          # this test program itself
 
 
@@ -595,3 +595,27 @@ def test_cancel_operator_needs_a_running_check(blender, tmp_path):
             pass
 
 
+
+
+@pytest.mark.parametrize("small, seen", [("1", "8"), ("", None)])
+def test_only_the_scaled_down_heavy_check_renders_eevee_with_few_samples(monkeypatch, small, seen):
+    """Task 0882: the owner's full check keeps the app's 64 samples; the number is taken away again, also when the
+    render fails."""
+    from types import SimpleNamespace
+
+    from fresing_render.blender import queue
+    from fresing_render.pccheck import checks, heavy  # noqa: F401 - checks first: it loads heavy itself
+
+    def job(*_a, **_k):
+        got.append(os.environ.get(queue.EEVEE_SAMPLES_ENV))
+        raise RuntimeError("stopped here")
+
+    got = []
+    monkeypatch.setenv(heavy.SMALL_ENV, small)
+    monkeypatch.delenv(queue.EEVEE_SAMPLES_ENV, raising=False)
+    monkeypatch.setattr(heavy, "_queue_job", job)
+    block = SimpleNamespace(blocks=[1])
+    scene = SimpleNamespace(fresing=SimpleNamespace(joints={"Heavy turn": object()}, animations={"eevee_hd": block}))
+    with pytest.raises(RuntimeError):
+        heavy._eevee_test(SimpleNamespace(gpu_optional=lambda exc: None), scene, "preview", "square", "eevee_hd", "t")
+    assert got == [seen] and queue.EEVEE_SAMPLES_ENV not in os.environ

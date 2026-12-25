@@ -96,6 +96,18 @@ fn(id="structure.copy", order=480, task_ws=('builder',), short="Copy", title="Co
    panel="FRESING_PT_place", button="fresing.paste", guide="copy-paste", tour=("copy",),
    pccheck=("place.copy", "place.copy_cable"),
    since="0.2.227", changed="0.2.271", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0859b: parts made by the app that take any size
+fn(id="structure.parts", order=484, task_ws=('builder',), short="Parts library", title="Add a part… – beams, bolts, pipes, wheels, gears and more "
+   "that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow", family="import",
+   panel="FRESING_PT_parts", button="fresing.part_use", guide="parts-library", tour=("parts_library",),
+   pccheck=("structure.parts",), since="0.2.669", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.parts_size", order=486, task_ws=('builder',), short="Resize a part", title="Give a part of the library another size: type it, pull its "
+   "green arrow or change one number; Make it … anyway for a size that does not exist", family="import", panel="FRESING_PT_parts",
+   button="fresing.part_anyway", guide="parts-size", tour=("parts_library",), pccheck=("structure.parts",), since="0.2.669",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="structure.parts_turn", order=487, task_ws=('builder',), short="Make it turn", title="Make it turn – a wheel, gears, a belt or a chain of the parts "
+   "library gets its joints in one click", family="import", panel="FRESING_PT_parts", button="fresing.part_turn", guide="parts-turn",
+   tour=("parts_library",), pccheck=("structure.parts",), since="0.2.669", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="structure.use_setup_on", order=482, task_ws=('builder',), short="Same set-up",
    title="Use this set-up on… – one winch or roller set up by hand, its joints, mechanisms, cables, drums and rollers "
    "put on every one that is the same (right-click > Use this set-up on…, 2 Structure > Place)", family="import",
@@ -130,3 +142,8 @@ fn(id="import.export_mesh", order=2350, short="Export mesh", title="Export mesh:
    guide="export-mesh", tour=("size_export",), pccheck=("view.size_export",), since="0.2.291",
    workspaces=_WORK + ("lifting",),
    manual_estimate=("use", 300, "open the model in another program and export it from there"))
+fn(id="import.print_model", order=2355, short="3D print model", title="Model for 3D printing: a scale model that moves, "
+   "as files for your slicer", family="import", panel="TOPBAR_MT_file", button="fresing.print_model",
+   text="Model for 3D printing…", guide="print-model", tour=("print_model",), pccheck=("view.print_model",), since="0.2.666",
+   workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 14400, "split the model, thicken it and draw hinges for a 3D printer in CAD"))

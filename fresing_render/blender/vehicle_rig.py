@@ -114,7 +114,7 @@ def is_made(rig) -> bool:
 
 def _core(text: str) -> dict:
     d = _load(text)
-    for k in ("round", "sig", "left_out", "name", "joints"):
+    for k in ("round", "sig", "left_out", "name", "joints", "ride"):
         d.pop(k, None)
     return d
 
@@ -350,7 +350,8 @@ def find(scene, rig, forward=None) -> None:
     parts, trees, T = read(rig.top)
     found = F.look(parts, trees, forward)
     _keep(rig, found)
-    write(rig, _spec_of(rig, found, T))
+    ride = draft(rig).get("ride")
+    write(rig, dict(_spec_of(rig, found, T), **({"ride": ride} if ride else {})))
 
 
 def _top_place(rig, sp, found) -> np.ndarray:
@@ -434,7 +435,8 @@ def set_axle(rig, i: int, **values) -> None:
 
 def axle_of(item) -> tuple:
     """(rig, number) of a row of ``rig.axles``: where it stands in the project."""
-    path = item.path_from_id()                          # fresing.vehicle_rigs[0].axles[1]
+    from . import item_path
+    path = item_path.path_of(item)                      # fresing.vehicle_rigs[0].axles[1]
     a, b = path.split("vehicle_rigs[", 1)[1].split("].axles[", 1)
     return item.id_data.fresing.vehicle_rigs[int(a)], int(b.rstrip("]"))
 

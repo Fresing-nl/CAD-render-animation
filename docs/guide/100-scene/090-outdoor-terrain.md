@@ -104,6 +104,10 @@ It never changes by itself. **App look** gives the swatch its own look and name 
 
 Only textures can be a ground. The app's own part looks (painted steel, concrete …) are not offered here – the app's
 ground looks are the swatches' kinds. A photo ground costs about 1.3 × the render time of the app's own ground looks.
+
+The ground takes the material's settings as they are: values, colours, curves, colour ramps, switched-off nodes and
+node groups. A ground has one colour, roughness and relief, so anything else (metal, a second shader mixed in) stays
+behind; a line in red under the swatch names what could not come along. Changed the material afterwards? Pick it again.
 The project keeps its own copy of the pictures, so it opens on another PC, and the check before a project copy or a
 web page leaves your PC names it like any other library item.
 
@@ -131,6 +135,13 @@ their shadows), far trees are drawn as simple shapes in the 3D view, and grass i
 out from about 15 m and is gone beyond about 45 m, so a far meadow is the ground's own grass colour. A picture always
 renders the full plants. A plant layer may also scatter one of your own props from the asset picker; the travel check
 lists it like any other picked item.
+
+**Big woods stay quick by themselves.** On a site wider than 500 m with more than about 60,000 plants, a tree that is only a
+few picture points wide far away is no longer drawn one by one: a few stand for many, each a little wider, so the wood
+keeps its height, its colours and its speckle up to the horizon – in the 3D view and in pictures. Walk closer and every
+tree is back in its own place; while you walk the 3D view follows a few squares of ground at a time. There is nothing to
+set, nothing of it is stored in the project, and a smaller site is drawn as before. To see every plant whole in the 3D
+view all the same, tick **Full plants in the view**.
 
 **What grows:** three broadleaf trees (oak, birch, alder), two conifers (spruce and Scots pine), three bushes
 (hawthorn, dogwood, grey willow) and tufts of grass, each in several shapes. Every leaf sits on a twig, light shines

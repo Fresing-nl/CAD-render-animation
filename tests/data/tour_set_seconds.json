@@ -11,6 +11,7 @@
  "cylinder": 3.5,
  "ball_ends": 3.5,
  "cams": 3.5,
+ "ring_lift": 3.0,
  "linkage": 4.1,
  "waycover": 4.0,
  "waycover2": 4.1,
@@ -26,8 +27,10 @@
  "moving_cable": 10.3,
  "swivel": 3.7,
  "tracks": 4.7,
+ "platforms": 6.0,
  "tracksets": 6.0,
  "vehicles": 5.0,
+ "vehicle_ride": 6.0,
  "copies": 2.0,
  "update": 3.1,
  "clash": 3.3,
@@ -84,6 +87,7 @@
  "findjoints": 1.5,
  "free_way": 3.0,
  "maker_presets": 4.0,
+ "maker_generate": 6.0,
  "outdoor_buildings": 4.0,
  "road_junctions": 3.0,
  "film_shots": 4.0,
@@ -92,5 +96,8 @@
  "lamps": 6.0,
  "lifting_two_hooks": 5.0,
  "stand": 3.0,
- "float": 9.0
+ "float": 9.0,
+ "print_model": 5.0,
+ "under_water": 6.0,
+ "parts": 3.0
 }

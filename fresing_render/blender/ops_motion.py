@@ -593,7 +593,8 @@ class FRESING_OT_joint_value(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return _valid_joint(context) and not _active_joint(context).follows
+        from . import loops
+        return _valid_joint(context) and not _active_joint(context).follows and not loops.is_worked(_active_joint(context))
 
     @classmethod
     def description(cls, context, properties):
@@ -993,9 +994,9 @@ class FRESING_OT_anim_remove(bpy.types.Operator):
 def first_free_joint(scene, anim):
     """Task 0480b (0305 point 4): the first joint in 4 Motion's order that no step of ``anim`` moves yet (a joint that
     follows another is left out: a step on it moves nothing), or None when every joint has a step."""
-    from . import paths
+    from . import loops, paths
     used = {b.joint for b in anim.blocks if b.joint and getattr(steps.get(b.kind), "picks_joint", False)}
-    return next((j for j in scene.fresing.joints if not j.follows and j.name not in used
+    return next((j for j in scene.fresing.joints if not j.follows and not loops.is_worked(j) and j.name not in used
                  and not paths.is_cable_joint(scene, j)), None)        # (a cable's speed is a Run motor step)
 
 
@@ -1093,13 +1094,15 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
         src = a.blocks_index
         nb = a.blocks.add()
         b = a.blocks[src]                       # task 0809: add() may move the list, the step is taken again
-        for key in b.bl_rna.properties.keys():
-            if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
-                continue                                                 # one switches the rule it follows (0809)
-            try:
-                setattr(nb, key, getattr(b, key))
-            except (AttributeError, TypeError):
-                pass
+        from . import camera_moves
+        with camera_moves.quiet():              # task 0854b: a ready-made move's options key nothing half-way
+            for key in b.bl_rna.properties.keys():
+                if key in ("rna_type", "start_typed", "duration_typed"):    # other views of start / duration: setting
+                    continue                                                 # one switches the rule it follows (0809)
+                try:
+                    setattr(nb, key, getattr(b, key))
+                except (AttributeError, TypeError):
+                    pass
         nb.start_rule = "AT"                    # it starts where the original ends, not after the last step
         nb.start = animation.block_end(b)
         kind = steps.get(nb.kind)
@@ -1878,7 +1881,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             except (RuntimeError, OSError) as exc:
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
-            others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+            others = sum(1 for j in s.queue if j.job_id not in new and j.status == "WAITING")
             room = queue.room_words(scene, new)         # task 0849: a warning, never a block
             msg = "Rendering this job only, in the background"      # task 0559: never a path in the strip
             if queue.delay_pending():
@@ -1956,8 +1959,9 @@ class FRESING_OT_queue_start(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, properties):
-        return ("Starts rendering the jobs of the list in the background – every project's, from the top; it keeps "
-                "going when you close the app. While a delayed start waits, this starts them now and cancels the wait")
+        return ("Starts rendering the waiting jobs of the list in the background – every project's, from the top; it "
+                "keeps going when you close the app. Stopped and failed jobs are left out until you press Render again "
+                "on their row. While a delayed start waits, this starts them now and cancels the wait")
 
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
     memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
@@ -1992,6 +1996,9 @@ class FRESING_OT_queue_start(bpy.types.Operator):
             msg = f"Queue started now; the delayed start is cancelled"
         if took:
             msg += f" – {took}"
+        for more in (queue.ready_words(context.scene), queue.left_out_words(context.scene)):   # task 0852g
+            if more:
+                msg += f". {more}"
         note = queue.describe_others(context.scene)
         if note:
             self.report({"WARNING"}, note)
@@ -2107,16 +2114,19 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
     @classmethod
     def description(cls, context, properties):
         if properties.now:
-            return ("Stops the render at once; the frame being rendered is lost. Start queue continues an animation "
-                    "where it stopped")
-        return "Stops when the current frame or picture is done. Start queue continues an animation where it stopped"
+            return ("Stops the job that renders, at once; the frame being rendered is lost. The other jobs stay "
+                    "waiting for Start queue. Render again on the stopped job's row goes on where a film stopped")
+        return ("Stops the job that renders when its frame or picture is done. The other jobs stay waiting for Start "
+                "queue. Render again on the stopped job's row goes on where a film stopped")
 
     def execute(self, context):
         if queue.stop_own(context.scene):              # task 0551a: the Client view stops its own jobs only
             msg = queue.OWN_STOP_WORDS
         elif self.now:
             queue.kill(context.scene)
-            msg = "Queue stopped"
+            n = sum(1 for j in context.scene.fresing.queue if j.status == "WAITING")
+            msg = "Stopped" + (f" – {plural(n, 'other job')} still {'waits' if n == 1 else 'wait'} for Start queue"
+                               if n else "")
         else:
             queue.stop(context.scene)
             msg = "Stopping after this frame…"           # B4 row 18: the panel says so until it has stopped

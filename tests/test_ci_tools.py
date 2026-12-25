@@ -2208,6 +2208,15 @@ def test_the_start_and_surroundings_tests_are_two_tests_each_and_clean_up():
     assert 'if key in ("start", "startupdate"):' in runner and '"fresing_start.json"' in runner
 
 
+def test_the_locations_test_starts_with_the_first_starts_own_folders():
+    """Task 0819: "liftingmake" makes its test folder the user's own; packed before "locations" in one job, that test
+    found it instead of the ready-made folders and failed on every run (51620925012, twice)."""
+    with open(os.path.join(ROOT, "tools", "ci_real_app.py"), encoding="utf-8") as fh:
+        runner = fh.read()
+    at = runner.index('if key == "locations":')
+    assert '"fresing_locations.json"' in runner[at:runner.index("if key ==", at + 10)]
+
+
 def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
     tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""
@@ -2783,3 +2792,27 @@ def test_0752_usage_report_tells_held_back_from_waiting():
     buf = io.StringIO()
     U.jobs_at_once_report([run("claude/x", wip), run("main", main)], buf)
     assert "| Held back by us then |" in buf.getvalue() and "| 15 Dec 21h | 40 | 0 | 0 | 21:30 |" in buf.getvalue()
+
+
+def test_0877a_the_pieces_of_a_cut_file_run_with_it():
+    """Task 0877a: a long test file is cut into several; each names its origin (``SPLIT_FROM``), so a lane run that
+    picks the file picks the pieces too – and every marker names a file that is there."""
+    G = _groups()
+    texts = {"tests/test_a.py": "", "tests/test_a_b.py": 'SPLIT_FROM = "test_a"  # x\n', "tests/test_c.py": ""}
+    assert G.with_pieces({"tests/test_a.py"}, texts) == {"tests/test_a.py", "tests/test_a_b.py"}
+    assert G.with_pieces({"tests/test_c.py"}, texts) == {"tests/test_c.py"}
+    assert G.with_pieces({"tests/test_a_b.py"}, texts) == {"tests/test_a_b.py"}
+    real = {f: G._read(ROOT, f) for f in G.test_files()}
+    named = {m.group(1) for m in (G.SPLIT_MARK.search(t) for t in real.values()) if m}
+    assert named and [n for n in sorted(named) if f"tests/{n}.py" not in real] == []
+    lane = G.lane_plan(["fresing_render/blender/ops_tour.py"])
+    assert {f"tests/test_tour_go_{i}.py" for i in range(1, 11)} <= _plan_files(lane)
+
+
+def test_0877a_a_file_cut_into_jobs_records_the_sum():
+    """Task 0877a: a file that ran in several jobs took the sum of their seconds, not the last job's."""
+    import ci_status
+    files: dict = {}
+    ci_status.add_file_times(files, {"tests/test_a.py": 100.0})
+    ci_status.add_file_times(files, {"tests/test_a.py": 50.25, "tests/test_b.py": 1.0})
+    assert files == {"tests/test_a.py": 150.2, "tests/test_b.py": 1.0}

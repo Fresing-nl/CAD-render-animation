@@ -13,8 +13,9 @@ import bpy
 from . import animation, ball_pick, build, cylinders, joint_show, joints, linkages, ops_free_way, queue, ui, workspaces
 from . import steps as step_kinds  # task 0585g (``steps`` here is ui's how-to list)
 from . import render_pace  # task 0567
-from ..core import ball_ends, units
+from ..core import ball_ends, queue_words, units
 from ..core.words import plural
+from . import loops  # task 0857f
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
                  primary, split_props, steps, use_button, where, wrap)
 
@@ -37,7 +38,7 @@ def _value_row(layout, j, label: str):
     for a follower. While an animation is built its keys set the joint (task 0422): the field shows the keyed value,
     and a value dragged there is kept only by a key of your own – Key next to it, or I over it (task 0527); without
     one it is gone at the next frame."""
-    if j.follows:
+    if j.follows or loops.is_worked(j):              # (task 0857f: a closed ring works it out)
         row = layout.row(align=True)
         row.enabled = False
         row.label(text=value_text(j, label))
@@ -55,7 +56,7 @@ def key_row(layout, context, j) -> None:
     here = any(abs(f - scene.frame_current) < 1e-6 for f, _v in mine)
     row = layout.row(align=True)
     sub = row.row(align=True)
-    sub.enabled = not j.follows
+    sub.enabled = not j.follows and not loops.is_worked(j)
     op = sub.operator("fresing.joint_key", text=f"Key at {scene.frame_current}" if built else "Key (I)",
                       icon="DECORATE_KEYFRAME" if here else "DECORATE_ANIMATE")
     op.joint = j.name
@@ -209,11 +210,12 @@ class FRESING_UL_joints(bpy.types.UIList):
         if d:
             row.separator(factor=1.2 * d)
         row.prop(item, "name", text="", emboss=False, icon=joint_icon(item))
-        if item.follows:
-            row.label(text="", icon="LINKED")
+        worked = loops.is_worked(item)              # task 0857f: a closed ring works it out
+        if item.follows or worked:
+            row.label(text="", icon="LINKED" if item.follows else "CON_FOLLOWPATH")
         sub = row.row(align=True)
         sub.ui_units_x = 5.0                   # room for "-1234 mm" (4.2 cut "20 mm" to "20 m", 0550); the name the rest
-        if item.motion is not None and item.follows:
+        if item.motion is not None and (item.follows or worked):
             sub.enabled = False
             sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind
         elif item.motion is not None:
@@ -346,6 +348,9 @@ def _draw_move_only(context, layout, s):
         wrap(box, context, f"Follows {joints.leader_words(j)}: move that joint" if not j.follows2 else
              f"Follows {joints.leader_words(j)}: move one of those", icon="LINKED", inset=12)
         return
+    if loops.is_worked(j):
+        wrap(box, context, loops.why_not(context.scene, j), icon="LINKED", inset=12)
+        return
     row = box.row(align=True)
     row.scale_y = BIG
     _value_row(row, j, "Angle" if j.kind == "ROTATE" else "Distance")
@@ -425,7 +430,11 @@ def _draw_joints(context, layout, s):
                 _plus_note(row, scene, j)           # task 0694: which way + is ("+ = up"), on the value row
         if joints.is_motor(j):
             box.label(text=f"= {joints.get_value(j) / joints.TURN:.2f} turns", icon="FORCE_VORTEX")
-        if not j.follows:
+        if loops.is_worked(j):                       # (in place of the CAD / Min / Max row: the box stays as high)
+            row = box.row(align=True)
+            row.label(text="Worked out by its closed ring", icon="CON_FOLLOWPATH")
+            row.operator("fresing.loop_show", text="Show ring")
+        elif not j.follows:
             row = box.row(align=True)
             for t, label in (("ZERO", "CAD (0)"), ("MIN", "Min"), ("MAX", "Max")):
                 sub = row.row(align=True)
@@ -1069,6 +1078,9 @@ def _beyond_limits(j, b) -> str:
 
 def _follower_note(context, box, scene, j) -> bool:
     """A step cannot move a joint that follows another one: say which one to move instead."""
+    if loops.is_worked(j):                           # task 0857f
+        wrap(box, context, loops.why_not(scene, j), icon="ERROR", alert=True, inset=12)
+        return True
     if j is None or not j.follows:
         return False
     top = joints.driver_of(scene, j)
@@ -1112,7 +1124,7 @@ class FRESING_UL_blocks(bpy.types.UIList):
         kind = step_kinds.get(item.kind)
         if kind is not None and kind.picks_joint and item.joint:
             j = context.scene.fresing.joints.get(item.joint)
-            row.alert = j is not None and bool(j.follows)          # it would do nothing: the details say why
+            row.alert = j is not None and (bool(j.follows) or loops.is_worked(j))          # it would do nothing: the details say why
         row.prop(item, "enabled", text="")
         row.label(text=animation.block_label(item), icon=_kind_icon(item.kind))
         sub = row.row()
@@ -1156,6 +1168,15 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
     ui_video.draw_output_time_test(layout, context, a, "PRODUCT", None)
 
 
+def _essentials_hint(layout, context) -> None:
+    """Task 0852d: Essentials stays short – one line says where the film's other things are."""
+    if workspaces.current(context.scene).key != "essentials" or workspaces.shows(context.scene, "animation.clash"):
+        return
+    gap(layout)
+    hint(layout, context, "Title card, logo and clash check are in the Animator workspace")
+    layout.operator("fresing.workspace_pick", text="Switch to Animator", icon="RENDER_ANIMATION").name = "Animator"
+
+
 class FRESING_PT_animation(_Panel, bpy.types.Panel):
     bl_label = "6  Animation"
     bl_order = 5
@@ -1193,6 +1214,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.operator("fresing.anim_remove", text="", icon="REMOVE")
         a = animation.active(scene)
         if a is None:
+            _essentials_hint(layout, context)
             return
         col = split_props(layout)
         col.prop(a, "start_shot_pick", text="Start scene", icon="SCENE_DATA")     # task 0480b: the newest first
@@ -1304,6 +1326,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         from . import ui_video                                          # task 0514 (V5): the short clip
         gap(box, size=0.5)
         ui_video.draw_email_clip(box, context)
+        _essentials_hint(layout, context)
 
 
 # =============================================================================
@@ -1334,8 +1357,11 @@ class FRESING_UL_queue(bpy.types.UIList):
         sub.alignment = "RIGHT"
         # task 0445 (B4 row 15): quality, size and the time left on every row – "Draft · 480 × 270 · 23 % · 6 min left"
         # task 0703 (0663 row 13): shorter words when the job's name would be cut ("E-mai…")
-        room = ui._chars_per_line(context, QUEUE_ROW_INSET) - len(text) - 3
+        again = item.status in ("STOPPED", "FAILED") and queue.may_change(context.scene, item)
+        room = ui._chars_per_line(context, QUEUE_ROW_INSET + (20 if again else 0)) - len(text) - 3
         sub.label(text=queue.row_words(context.scene, item, room=room))
+        if again:                                    # task 0852g: Start queue leaves it out until this is pressed
+            row.operator("fresing.queue_again", text="", icon="FILE_REFRESH", emboss=False).job_id = item.job_id
 
 
 def _queue_status(scene) -> tuple[str, str, bool]:
@@ -1346,13 +1372,17 @@ def _queue_status(scene) -> tuple[str, str, bool]:
     if run:
         if queue.stopping(scene):
             return "stopping…", "NONE", False
-        return f"{run[0].progress:.0f}% done", "NONE", False
-    wait = sum(1 for j in s.queue if j.status in ("WAITING", "STOPPED", "RUNNING"))   # RUNNING here: none renders
+        first = queue_words.picture_state(run[0].message, run[0].progress)      # task 0852g
+        return first or f"{run[0].progress:.0f}% done", "NONE", False
+    wait = sum(1 for j in s.queue if j.status in ("WAITING", "RUNNING"))   # RUNNING here: none renders
     failed = sum(1 for j in s.queue if j.status == "FAILED")
     if failed:
         return f"{failed} failed", "NONE", True
     if wait:
         return f"{wait} waiting", "NONE", False
+    stopped = sum(1 for j in s.queue if j.status == "STOPPED")
+    if stopped:
+        return f"{stopped} stopped", "NONE", False
     if s.queue:
         return "all done", "NONE", False
     return "empty", "NONE", False
@@ -1460,10 +1490,16 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                      icon="INFO", inset=12)
             render_pace.draw_queue_job(box, context, scene, job)    # task 0567: the graphics card's limits
             if job.status == "RUNNING":
-                left = queue.state_words(scene, job)
-                box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
+                box.progress(factor=job.progress / 100.0, text=queue.left_words(scene, job))
             if job.status == "WAITING":
                 wrap(box, context, queue.waiting_words(scene, job), icon="TIME", inset=12)
+                took = queue.expected_words(scene, job)         # task 0852g
+                if took:
+                    wrap(box, context, took, icon="SORTTIME", inset=12)
+            if job.status in ("STOPPED", "FAILED") and queue.may_change(scene, job):
+                row = box.row(align=True)
+                row.scale_y = MEDIUM
+                row.operator("fresing.queue_again", text="Render again", icon="FILE_REFRESH").job_id = job.job_id
             if job.message and not (job.status == "WAITING" and job.message == "Waiting"):
                 text = job.message
                 film = s.animations.get(job.animation) if job.kind == "TEST" else None
@@ -1493,11 +1529,17 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             wrap(layout, context, "Keeps going if you close the app", icon="INFO")
         elif queue.delay_pending():
             pass                                 # Start now in the box below does it (0068 row 5)
-        elif any(j.status in ("WAITING", "STOPPED", "FAILED") for j in s.queue):
+        elif any(j.status == "WAITING" for j in s.queue):
             primary(layout, "fresing.queue_start", "Start queue", "PLAY")
         else:
             row = big_row(layout)
             row.operator("fresing.queue_start", text="Start queue", icon="PLAY")
+        if any(j.status in ("WAITING", "RUNNING") for j in s.queue):             # task 0852g
+            wrap(layout, context, queue.ready_words(scene) or "Ready at: not known yet – a film's Time test says it",
+                 icon="TIME")
+        out = queue.left_out_words(scene)
+        if out:
+            wrap(layout, context, out, icon="INFO")
         if queue.delay_pending():
             box = layout.box()
             if queue.delay_waits_for_run(scene):
@@ -1512,7 +1554,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             row.operator("fresing.queue_start_cancel", text="Cancel", icon="CANCEL")
             wrap(box, context, "Keep the PC on until then. Opening another project keeps the start; closing the app "
                  "asks whether to keep it", icon="INFO", inset=12)
-        elif not running and any(j.status in ("WAITING", "STOPPED", "FAILED") for j in s.queue):
+        elif not running and any(j.status == "WAITING" for j in s.queue):
             box = layout.box()
             row = box.row(align=True)
             row.prop(s, "queue_delay_mode", expand=True)

@@ -33,7 +33,7 @@ from mathutils import Matrix
 
 from ..core import drive as D
 from ..core import drive_edit as E
-from ..core import drive_models, drive_plan
+from ..core import drive_models, drive_plan, drive_take
 from . import build
 
 LEAN, UPRIGHT, LEVEL = "LEAN", "UPRIGHT", "LEVEL"
@@ -91,6 +91,11 @@ def _glide(item, drive):
 
 
 MODELS["glide"] = _glide
+
+
+def says_kind(scene, ob) -> str:
+    """The kind of a thing that says itself how it drives (task 0868a: a machine on track sets), or ""."""
+    return next((q["kind"] for q in (fn(scene, None, ob) for fn in MEASURES) if q and q.get("kind")), "")
 
 
 def model_of(item, drive=None):
@@ -637,7 +642,30 @@ def bake(k, b, f0, _f1) -> None:
     k.last_key = max(k.last_key, last)
     for fn in (*BAKE_HOOKS.get("*", ()), *BAKE_HOOKS.get(read(item).kind, ())):
         fn(k, b, item, ob, track, f0)
+    _bake_leads(k, item, label, track, f0)
     STATS.update(keys=len(keys), frames=len(track))
+
+
+def _bake_leads(k, item, label: str, track, f0: int) -> None:
+    """The lead motions moved while it was driven (``Drive.extra["leads"]``): their joints' values at every frame."""
+    from ..core import lead_motions as core
+    from . import lead_motions as LM
+    for name, rows in drive_take.rows_of(read(item).extra).items():
+        lm = LM.find(k.scene, name)
+        if lm is None:
+            k.warnings.append(f"'{label}': the lead motion '{name}' that was moved on the way is gone")
+            continue
+        lib = LM.lib_of(k.scene)
+        c, seen = LM.to_core(lm), {}
+        vals = []
+        for p in np.round(drive_take.at(rows, track.t - track.t[0]), 4).tolist():
+            if p not in seen:
+                seen[p] = core.values(c, p, lib)
+            vals.append(seen[p])
+        for j in LM.usable(k.scene, lm, lib):
+            if j.name in vals[0]:
+                joint_keys(k, j, label, f0, [v[j.name] for v in vals])
+        k.lead_pos[name] = float(drive_take.at(rows, float(track.t[-1] - track.t[0])))
 
 
 def _as_keyed(ob, rest, delta) -> np.ndarray:
@@ -749,8 +777,8 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     why = check_thing(scene, ob)
     if why:
         raise RuntimeError(why)
-    if kind == "glide" and not preset:                       # task 0868a: a thing that says how it drives
-        kind = next((q["kind"] for q in (fn(scene, None, ob) for fn in MEASURES) if q and q.get("kind")), kind)
+    if kind == "glide" and not preset:
+        kind = says_kind(scene, ob) or kind
     drive = D.drawn(kind, points, preset, closed=closed)
     if z is not None:
         drive.extra["z"] = round(float(z), 4)
@@ -772,11 +800,87 @@ def add(scene, ob, points, z: float | None = None, kind: str = "glide", preset: 
     return it
 
 
-def look(scene, item, front=None) -> None:
+def add_driven(scene, ob, drive: D.Drive, own) -> object:
+    """A new drive for ``ob`` from its first take; ``own`` holds what was measured for it (``drive_live``). ValueError in words."""
+    it = items(scene).add()
+    try:
+        it.name, it.thing = free_name(scene, shown_name(ob)), ob
+        it.data = json.dumps(D.to_data(drive), separators=(",", ":"))
+        it.speed, it.radius, it.ride, it.front, it.measured = own.speed, own.radius, own.ride, own.front, own.measured
+        it.takes.add().name = drive_take.next_name(())
+        track_of(scene, it)
+    except (ValueError, RuntimeError):
+        items(scene).remove(len(items(scene)) - 1)
+        raise
+    scene.fresing.drives_index = len(items(scene)) - 1
+    PICK.update(drive="", id=None)
+    return it
+
+
+# ---- takes: the one that counts lies in ``item.data``, its row in ``item.takes`` is empty meanwhile
+
+def take_index(item) -> int:
+    return min(max(int(item.get("take", 0)), 0), max(len(item.takes) - 1, 0))
+
+
+def pick_take(scene, item, i: int) -> None:
+    """Another take is the drive now: its steps get its length."""
+    was = take_index(item)
+    if not 0 <= i < len(item.takes) or i == was:
+        return
+    data = item.takes[i].data
+    if not data:
+        return
+    item.takes[was].data, item.takes[i].data = item.data, ""
+    item["take"] = i
+    item.data = data
+    PICK.update(drive="", id=None)
+    changed(scene, item)
+
+
+def add_take(scene, item, drive: D.Drive, name: str = "") -> str:
+    """Keep ``drive`` as a take of its own and pick it. A path without takes yet stays as the first one."""
+    if not len(item.takes):
+        item.takes.add().name = "Drawn path" if read(item).made != "driven" else drive_take.next_name(())
+        item["take"] = 0
+    text = json.dumps(D.to_data(drive), separators=(",", ":"))
+    t = item.takes.add()
+    t.name, t.data = name or drive_take.next_name(q.name for q in item.takes), text
+    pick_take(scene, item, len(item.takes) - 1)
+    return item.takes[len(item.takes) - 1].name
+
+
+def remove_take(scene, item, i: int) -> None:
+    """One take less; the last one stays (then the drive itself is removed)."""
+    n = len(item.takes)
+    if n < 2 or not 0 <= i < n:
+        return
+    if i == take_index(item):
+        pick_take(scene, item, i - 1 if i else 1)
+    at = take_index(item)
+    item.takes.remove(i)
+    item["take"] = at - (i < at)
+
+
+def lead_renamed(scene, old: str, new: str) -> None:
+    """A lead motion got another name: the takes that moved it know it."""
+    for it in items(scene):
+        for own in (it, *it.takes):
+            if own.data and '"leads"' in own.data:
+                try:
+                    data = json.loads(own.data)
+                except ValueError:
+                    continue
+                extra = drive_take.renamed(data.get("extra"), old, new) if isinstance(data, dict) else None
+                if extra is not None:
+                    own.data = json.dumps({**data, "extra": extra}, separators=(",", ":"))
+
+
+def look(scene, item, front=None, ground=None) -> None:
     """A thing taken for a drive: measured, its turning circle and how it follows the ground set to what suits it."""
     from . import vessel_motion
     with vessel_motion.at_rest(scene):
-        measure(scene, item, front)
+        measure(scene, item, front, ground)
     m = measured(item)
     item.radius = max(round(0.75 * m["size"][0], 1), 0.3)
     item.ride = LEVEL if m["gap"] >= FLOATS else LEAN
@@ -877,12 +981,15 @@ def summary(scene, item) -> str:
 
 def unit_of(item) -> tuple:
     """(m/s of one, its name) of the speeds the panel shows: km/h or mph on land, knots at sea."""
-    from ..core import units
     try:
-        sea = model_of(item).speed_unit == "kn"
+        return unit_for(model_of(item))
     except ValueError:
-        sea = False
-    if sea:
+        return unit_for(None)
+
+
+def unit_for(model) -> tuple:
+    from ..core import units
+    if getattr(model, "speed_unit", "") == "kn":
         return 1852.0 / 3600.0, "knots"
     if units.current()._units["speed"].key in units.IMPERIAL_KEYS:
         return 1609.344 / 3600.0, "mph"

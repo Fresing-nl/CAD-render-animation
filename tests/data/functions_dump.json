@@ -112,7 +112,8 @@
 "web": [
 "cnc",
 "offshore",
-"product"
+"product",
+"lifting"
 ],
 "house": [],
 "lifting": [
@@ -138,6 +139,7 @@
 "task_workspaces": {
 "essentials": [
 "animation.add",
+"animation.add_list",
 "animation.build",
 "animation.joint_step",
 "help.about",
@@ -235,6 +237,7 @@
 "sales": [
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.email_clip",
 "animation.finish_in_view",
 "animation.finishing",
@@ -453,11 +456,14 @@
 ],
 "animator": [
 "animation.add",
+"animation.add_list",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.clash",
 "animation.email_clip",
 "animation.fade",
 "animation.finish_in_view",
@@ -534,12 +540,18 @@
 "looks.light_look",
 "machines.ball_ends",
 "machines.cylinder",
+"machines.loops",
 "machines.mechanism",
+"machines.platform",
+"machines.platform_still",
 "machines.track_sets",
+"machines.vehicle_ride",
 "machines.vehicles",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -561,6 +573,7 @@
 "poses.explode",
 "poses.exploded_views",
 "poses.pose",
+"queue.again",
 "queue.schemes",
 "queue.start_later",
 "queue.still",
@@ -795,8 +808,12 @@
 ],
 "builder": [
 "animation.add",
+"animation.add_list",
+"animation.brand",
 "animation.build",
 "animation.clash",
+"animation.finish_in_view",
+"animation.finishing",
 "animation.joint_step",
 "animation.motor",
 "flex.avoid",
@@ -873,16 +890,22 @@
 "machines.chains",
 "machines.cylinder",
 "machines.hoses",
+"machines.loops",
 "machines.mechanism",
+"machines.platform",
+"machines.platform_still",
 "machines.track_sets",
 "machines.tracks",
+"machines.vehicle_ride",
 "machines.vehicles",
 "machines.waycover",
 "machines.waycover_two",
 "make.instructions",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "motion.proposals",
 "motion.review",
@@ -918,6 +941,9 @@
 "structure.copy",
 "structure.ground_drag",
 "structure.move",
+"structure.parts",
+"structure.parts_size",
+"structure.parts_turn",
 "structure.paste_across",
 "structure.pattern",
 "structure.place",
@@ -936,11 +962,14 @@
 ],
 "video": [
 "animation.add",
+"animation.add_list",
 "animation.back_to_cad",
 "animation.brand",
 "animation.build",
+"animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.clash",
 "animation.email_clip",
 "animation.fade",
 "animation.finish_in_view",
@@ -1004,7 +1033,9 @@
 "looks.light_look",
 "make.parts_list",
 "motion.drive",
+"motion.drive_live",
 "motion.drive_step",
+"motion.drive_takes",
 "motion.lead_motions",
 "panel.client_view",
 "panel.colleague_workspace",
@@ -1020,6 +1051,7 @@
 "panel.workspace",
 "panel.workspace_stars",
 "poses.pose",
+"queue.again",
 "queue.schemes",
 "queue.start_later",
 "queue.still",
@@ -1255,6 +1287,11 @@
 "navigate",
 "own-gear-use",
 "panel-gone",
+"print-base",
+"print-gap",
+"print-joints",
+"print-pieces",
+"print-window",
 "remove",
 "render-problems",
 "renders-folder",
@@ -2682,6 +2719,36 @@
 "short": "Pattern"
 },
 {
+"id": "structure.parts",
+"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_use",
+"text": "",
+"prop": "",
+"guide": "parts-library",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Parts library"
+},
+{
 "id": "structure.split_bodies",
 "title": "Split a part of several bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); One part again puts it back",
 "family": "import",
@@ -2710,6 +2777,66 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Split bodies"
+},
+{
+"id": "structure.parts_size",
+"title": "Give a part of the library another size: type it, pull its green arrow or change one number; Make it … anyway for a size that does not exist",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_anyway",
+"text": "",
+"prop": "",
+"guide": "parts-size",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Resize a part"
+},
+{
+"id": "structure.parts_turn",
+"title": "Make it turn – a wheel, gears, a belt or a chain of the parts library gets its joints in one click",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_turn",
+"text": "",
+"prop": "",
+"guide": "parts-turn",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Make it turn"
 },
 {
 "id": "structure.paste_across",
@@ -3748,7 +3875,7 @@
 "pccheck": [
 "motion.exploded_views"
 ],
-"lesson": "crane:12",
+"lesson": "crane:13",
 "since": "0.2.380",
 "changed": "0.2.540",
 "workspaces": [
@@ -3882,6 +4009,58 @@
 "short": "Ball ends"
 },
 {
+"id": "machines.platform",
+"title": "Platform on cylinders: tilting tables, gangways kept still at sea",
+"family": "machines",
+"panel": "FRESING_PT_platforms",
+"fold": "",
+"button": "fresing.platform_setup",
+"text": "",
+"prop": "",
+"guide": "platforms",
+"tour": [
+"platform"
+],
+"pccheck": [
+"motion.platform"
+],
+"lesson": "",
+"since": "0.2.671",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"six cylinders with ball ends, six joints and a check of every stroke"
+],
+"headline": false,
+"short": "Platforms"
+},
+{
+"id": "machines.platform_still",
+"title": "Keep a platform still at sea",
+"family": "machines",
+"panel": "FRESING_PT_platforms",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "still",
+"guide": "platform-still",
+"tour": [
+"platform"
+],
+"pccheck": [
+"motion.platform"
+],
+"lesson": "",
+"since": "0.2.671",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Still at sea"
+},
+{
 "id": "machines.mechanism",
 "title": "Mechanisms: scissor lift, crank",
 "family": "machines",
@@ -3904,6 +4083,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "machines.loops",
+"title": "Closed rings: the app works out the joints that follow",
+"family": "machines",
+"panel": "FRESING_PT_loops",
+"fold": "",
+"button": "fresing.loop_hold",
+"text": "",
+"prop": "",
+"guide": "closed-rings",
+"tour": [
+"ring_lift"
+],
+"pccheck": [
+"joints.closed_ring"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+3600,
+"bones and inverse kinematics, or every joint keyed by hand, frame by frame"
+],
+"headline": false,
+"short": "Closed rings"
 },
 {
 "id": "machines.waycover",
@@ -4289,6 +4496,31 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Vehicles"
+},
+{
+"id": "machines.vehicle_ride",
+"title": "A vehicle rides over the ground on its springs",
+"family": "machines",
+"panel": "FRESING_PT_vehicles",
+"fold": "",
+"button": "",
+"text": "Soft – Firm",
+"prop": "ride_firm",
+"guide": "vehicle-ride",
+"tour": [
+"vehicle_ride_car",
+"vehicle_ride_truck"
+],
+"pccheck": [
+"motion.vehicle_ride"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
 },
 {
 "id": "machines.track_sets",
@@ -6015,6 +6247,40 @@
 "short": "Save workshop"
 },
 {
+"id": "scene.maker_generate",
+"title": "Workshop: Generate… makes a whole workshop of a kind; Again makes another one",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.ws_generate",
+"text": "",
+"prop": "",
+"guide": "workshop-generate",
+"tour": [
+"maker_generate"
+],
+"pccheck": [
+"maker.generate"
+],
+"lesson": "",
+"since": "0.2.671",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a hall with its doors, windows, crane, lamps and looks round the machine"
+],
+"headline": false,
+"short": "Generate hall"
+},
+{
 "id": "scene.screens",
 "title": "Screens: a video playing on a flat face of the model",
 "family": "scene",
@@ -6358,7 +6624,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6420,7 +6686,7 @@
 ],
 "lesson": "",
 "since": "0.2.633",
-"changed": "",
+"changed": "0.2.668",
 "workspaces": [
 "cnc",
 "offshore",
@@ -6727,7 +6993,7 @@
 ],
 "lesson": "",
 "since": "0.2.569",
-"changed": "0.2.629",
+"changed": "0.2.667",
 "workspaces": [
 "cnc",
 "offshore",
@@ -7211,6 +7477,63 @@
 "short": "Fine sea"
 },
 {
+"id": "scene.under_water",
+"title": "The camera under water: the water from inside, by itself",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "sea_under_look",
+"guide": "under-water",
+"tour": [
+"under_water",
+"half_in_water"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Under water"
+},
+{
+"id": "scene.under_water_sliders",
+"title": "Adjust the look under water with sliders",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "fr_sea_under",
+"button": "fresing.under_look_reset",
+"text": "",
+"prop": "",
+"guide": "under-water-sliders",
+"tour": [
+"under_water_looks"
+],
+"pccheck": [
+"scene.under_water"
+],
+"lesson": "",
+"since": "0.2.665",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Underwater look"
+},
+{
 "id": "scene.sea_ground",
 "title": "Sea cut-away shows the ground",
 "family": "scene",
@@ -7255,7 +7578,7 @@
 ],
 "lesson": "",
 "since": "0.2.645",
-"changed": "",
+"changed": "0.2.670",
 "workspaces": [
 "offshore",
 "education"
@@ -7263,6 +7586,34 @@
 "manual_estimate": [],
 "headline": false,
 "short": ""
+},
+{
+"id": "scene.real_sun",
+"title": "The real sun for a place and a date",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "real_sun",
+"guide": "real-sun",
+"tour": [
+"real_sun"
+],
+"pccheck": [
+"weather.real_sun"
+],
+"lesson": "",
+"since": "0.2.666",
+"changed": "",
+"workspaces": [
+"offshore",
+"education",
+"product"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Real sun"
 },
 {
 "id": "scene.weather",
@@ -8025,11 +8376,12 @@
 "pccheck": [
 "lifting.hang",
 "lifting.ground",
-"lifting.in_hook"
+"lifting.in_hook",
+"lifting.gear_real"
 ],
 "lesson": "",
 "since": "0.2.192",
-"changed": "0.2.650",
+"changed": "0.2.665",
 "workspaces": [
 "lifting"
 ],
@@ -8343,7 +8695,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.325",
+"changed": "0.2.671",
 "workspaces": [
 "lifting"
 ],
@@ -8396,7 +8748,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "0.2.548",
+"changed": "0.2.671",
 "workspaces": [
 "lifting"
 ],
@@ -9375,6 +9727,30 @@
 "short": "Time line keys"
 },
 {
+"id": "animation.add_list",
+"title": "Poses, cameras and views on the time line with one click",
+"family": "animation",
+"panel": "FRESING_PT_add_list",
+"fold": "",
+"button": "fresing.key_add",
+"text": "",
+"prop": "",
+"guide": "add-to-the-animation",
+"tour": [
+"add_list"
+],
+"pccheck": [
+"anim.add_list"
+],
+"lesson": "crane:12",
+"since": "0.2.671",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Add to film"
+},
+{
 "id": "animation.motor",
 "title": "Run motor step",
 "family": "animation",
@@ -9422,6 +9798,30 @@
 "short": "Camera path"
 },
 {
+"id": "animation.camera_moves",
+"title": "Ready-made camera moves that fit the machine: Orbit, Loop, Push in, Crane up …",
+"family": "animation",
+"panel": "FRESING_PT_animation",
+"fold": "",
+"button": "fresing.camera_ready_made",
+"text": "",
+"prop": "",
+"guide": "camera-moves",
+"tour": [
+"camera_moves"
+],
+"pccheck": [
+"camera.moves"
+],
+"lesson": "",
+"since": "0.2.664",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Camera moves"
+},
+{
 "id": "animation.camera_curve",
 "title": "Edit the camera path as a curve",
 "family": "animation",
@@ -9439,7 +9839,7 @@
 ],
 "lesson": "",
 "since": "0.2.388",
-"changed": "0.2.413",
+"changed": "0.2.668",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -9704,7 +10104,7 @@
 "motion.lead_motion",
 "lifting.multi_slider"
 ],
-"lesson": "crane:14",
+"lesson": "crane:15",
 "since": "0.2.236",
 "changed": "0.2.544",
 "workspaces": [
@@ -9940,6 +10340,58 @@
 "short": "Drive step"
 },
 {
+"id": "motion.drive_live",
+"title": "Drive it yourself: a machine or a vehicle driven with the arrow keys, kept as a take that plays exactly as driven",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive it yourself…",
+"prop": "",
+"guide": "drive-live",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "0.2.667",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+420,
+"draw the way, set every speed and stop, and correct them until it looks driven"
+],
+"headline": true,
+"short": "Drive yourself"
+},
+{
+"id": "motion.drive_takes",
+"title": "Takes of a drive: keep several, pick one, drive a stretch again from any place on the line",
+"family": "motion",
+"panel": "FRESING_PT_drive",
+"fold": "",
+"button": "fresing.drive_live",
+"text": "Drive again from this dot…",
+"prop": "",
+"guide": "drive-takes",
+"tour": [
+"drive_live"
+],
+"pccheck": [
+"motion.drive_live"
+],
+"lesson": "",
+"since": "0.2.667",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Drive takes"
+},
+{
 "id": "view.measure",
 "title": "Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
 "family": "scene",
@@ -10042,6 +10494,40 @@
 ],
 "headline": false,
 "short": "Export mesh"
+},
+{
+"id": "import.print_model",
+"title": "Model for 3D printing: a scale model that moves, as files for your slicer",
+"family": "import",
+"panel": "TOPBAR_MT_file",
+"fold": "",
+"button": "fresing.print_model",
+"text": "Model for 3D printing…",
+"prop": "",
+"guide": "print-model",
+"tour": [
+"print_model"
+],
+"pccheck": [
+"view.print_model"
+],
+"lesson": "",
+"since": "0.2.666",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+14400,
+"split the model, thicken it and draw hinges for a 3D printer in CAD"
+],
+"headline": false,
+"short": "3D print model"
 },
 {
 "id": "animation.lead_motion_step",
@@ -10237,11 +10723,12 @@
 "finishing"
 ],
 "pccheck": [
-"video.finishing"
+"video.finishing",
+"video.cards"
 ],
 "lesson": "lay_film:9",
 "since": "0.2.23",
-"changed": "",
+"changed": "0.2.671",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10413,7 +10900,7 @@
 "pccheck": [
 "queue.frame_shown"
 ],
-"lesson": "crane:13",
+"lesson": "crane:14",
 "since": "0.2.12",
 "changed": "0.2.322",
 "workspaces": [],
@@ -10442,7 +10929,7 @@
 ],
 "lesson": "film:12",
 "since": "0.2.0",
-"changed": "0.2.652",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10464,7 +10951,7 @@
 ],
 "lesson": "",
 "since": "0.2.4",
-"changed": "0.2.411",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10740,6 +11227,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "One queue"
+},
+{
+"id": "queue.again",
+"title": "Render again: a stopped or failed job, when you say so",
+"family": "queue",
+"panel": "FRESING_PT_queue",
+"fold": "",
+"button": "fresing.queue_again",
+"text": "",
+"prop": "",
+"guide": "queue-stop",
+"tour": [
+"queue"
+],
+"pccheck": [
+"queue.stop_one"
+],
+"lesson": "",
+"since": "0.2.670",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Render again"
 },
 {
 "id": "render.pace",

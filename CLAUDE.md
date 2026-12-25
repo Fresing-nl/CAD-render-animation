@@ -413,6 +413,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   run, and that run has already held runners other tasks were waiting for (28 Nov: 0347 pushed 7× in an hour). A
   run that fails in `precheck` is a version / changelog / list problem (its message says what to change): fix that
   and push.
+- **A long test file** (task 0877a: no file over 5 minutes of recorded time) is cut into files that import its set-up
+  and name it in `SPLIT_FROM = "test_x"` (a lane run that picks `test_x` picks them too).
 - **A new test:** a new `tests/test_*.py` file joins a pytest piece by itself; a new real-app script
   `tools/ui_test_<name>.py` declares itself at its top with `META = {"key": "<name>", "checks": <the number it reports>,
   "run": "app", "about": "Real app: …"}` (task 0585a; `"run"`: `app` / `background` / `driver`, `"checks_quick"` for
@@ -692,6 +694,9 @@ fresing_render/            the Blender extension (Python package)
                            geo.py / sun.py (task 0801: a real place – ``read_place`` (a pasted link / typed coordinates → ok,
                            "ask" or a refusal, never a guess), ``Local`` = lat / lon ↔ the scene's metres (+y true north);
                            the sun for a date, clock time and place; tasks/0801/PLACE-API.md)
+                           place_sun.py (task 0863e: the real sun by the clock there – ``RealSun`` (place, date, zone: UTC moment, height
+                           and side of the sun at an hour), ``zone_for`` = the clock a place most likely has, ``Run`` = the clock along
+                           a film, ``read_clock``, the words; on geo.py + sun.py, no network)
                            mapdata.py + real_place.py (task 0863a: a real place from map data – ``mapdata.read`` = Overpass JSON /
                            ``.osm`` → ``Thing``s, ``MapError`` in words; ``real_place.make(map, lat, lon, width, ground=, cover=)`` →
                            ``Place``: the Outdoor tab's OWN data (terrain with road / water / building stamps, scatter, workshop),
@@ -919,6 +924,10 @@ fresing_render/            the Blender extension (Python package)
                            materials worn parts use (``wire``, from ``materials.build_nodes``; a part without the numbers looks as before),
                            places as the machine was drawn (nothing runs per frame), the drawn hoist rope by its metres; raise ``VERSION`` when
                            the nodes change; ``web3d.py`` bakes the look under it (``before``) and tones each part (``web_tone``)
+    place_sun.py           task 0863e: **Real sun for this place** (Background & surroundings; ``scene.fresing.weather.real_…``) – Weather &
+                           time's sky lit by ``core/place_sun.RealSun`` (``weather.state().real``): ask ``weather.sun_of(state)`` /
+                           the ``fr_wx_*`` channels, never ``w.hour``; ``set_place(scene, lat, lon)`` for 0863c; the north arrow = a
+                           ``drive_view`` Source; unticked = the weather and sun of before
     ops_looks_words.py     task 0785: "Describe the looks" in 3 Looks and in the import settings window (preview, Apply,
                            the last words in <config>/fresing_look_words.json)
     finishes.py            task 0274: the finishes' shader nodes (``apply`` from ``materials.build_nodes`` for a library
@@ -1513,6 +1522,11 @@ fresing_render/            the Blender extension (Python package)
                            itself (`_FR_DOOR` per point; formula in core/web3d_doors.py, its twin web/fr_doors.js – change both);
                            fr_page.js lines marked `// [hall]` / `// [bent]` go only into a page that needs them
                            (`web3d_env.page_script`), so any other page stays byte for byte; `page` / `worst` = the check of tour + PC check
+                           web3d_ride.py (task 0866a): **what the page moves with the ship** – the one rule at its top: a thing, and every
+                           point of a wire, cable, hose or chain, goes with what carries it in the app (``carried``, ``added``; never asked
+                           from its kind); one between two that move apart takes its shares along (``rw``); core/web3d_ride.py = the
+                           sums without Blender, its twin web/fr_ride.js (change both); fr_page.js lines marked `// [ride]` go only into a
+                           page with ``st["ride"]``; tests/ride_page.py = where the page has a line, against the app
                            web3d_rope.py (task 0613c): the **hoist rope** – "FR rope <crane>"'s line split by its vertex groups
                            (drum / head / block), each point in the coordinates of a page node that rides on the same joint (`_best`;
                            none shown = left out, the result says so) -> `ST.ropes`; core/web3d_rope.py = the entry + `points`, the
@@ -1697,7 +1711,7 @@ then `~/venv/bin/python -m pytest tests/ -q` (about 6 minutes, all must pass).
 | User guide page | `~/venv/bin/python tools/build_guide.py`, open `dist/guide/user_guide.html` | guide or pictures changed |
 | Tooltip check | `~/venv/bin/python tools/tooltip_report.py` (`--all`, `--markdown`) | buttons or settings added or changed |
 | PC check Heavy, scaled down (`FRESING_PCCHECK_HEAVY_SMALL=1`: ~300 parts, 14 frames, 540 px; real Blender under xvfb) | `FRESING_PCCHECK_HEAVY_SMALL=1 ~/venv/bin/python tools/ci_real_app.py --only pccheckheavy …` | you changed `pccheck/heavy.py` |
-| Test tour: build, Go + check of every stop, buttons, the automatic run for a few stops | `~/venv/bin/python -m pytest tests/test_tour.py -q` (about 2 min); the whole automatic run: `--only tour,tourui` of `ci_real_app.py` | you added or changed a tour stop or a function a stop shows |
+| Test tour: build, Go + check of every stop, buttons, the automatic run for a few stops | `~/venv/bin/python -m pytest tests/test_tour.py tests/test_tour_go_*.py -q` (several minutes); the whole automatic run: `--only tour,tourui` of `ci_real_app.py` | you added or changed a tour stop or a function a stop shows |
 | PC check, your lines (bpy module, no graphics card) | `FRESING_SELFTEST_NO_GPU=1 FRESING_PCCHECK_DIR=/tmp/pc FRESING_PCCHECK_ONLY=<line ids> ~/venv/bin/python -c "…runner.run('full', '/tmp/pc', open_report=False)"` (see `tests/test_pccheck.py` for the set-up) | you added or changed a PC-check line |
 | Help menu opens the guide (real app, guide inside the installed extension) | `xvfb-run -a -s "-screen 0 1920x1200x24" blender -p 0 0 1920 1200 --app-template fresing_render --enable-event-simulate --python tools/guide_test_app.py` | app template, packaging |
 
@@ -1931,6 +1945,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   on the landing page shows only a basic interior. Never put the Fresing 400 or any part of it on the site, in a web 3D
   model, a test model, a guide picture or a report, unless the owner releases it explicitly.
 - New behaviour gets a test. A bug fix gets a test that failed before.
+- **A new setting of the project, the maker, a joint or a step goes in the feature's own module, never in `props.py`** (task
+  0880b): `SCENE_PROPS` / `MAKER_PROPS` / `JOINT_PROPS` / `STEP_PROPS = {"name": …Property(…)}`; how: `blender/module_props.py`.
 - Speed claims are measured, with the model and machine named. Before/after numbers in the
   task report.
 - **Windows-only code** (ctypes calls, subprocess flags, PowerShell installer, paths) cannot
@@ -2069,8 +2085,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   `order=` a free number between the stops it goes between – task 0585d3), set up in that set's build function
   (another test model: a new `@tour_set(..., order=)` in a new file `tour_sets/<set>.py`; a helper two sets use goes
   into the framework `fresing_render/blender/tour.py`). No count to raise (task 0585a); a stop taken out goes into
-  `tools/pccheck_removed.txt` as `tour.<stop id>`; `tests/test_tour.py` runs its Go and check.
-  **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash.py` (one test per set, task 0127)
+  `tools/pccheck_removed.txt` as `tour.<stop id>`; `tests/test_tour_go_*.py` run its Go and check.
+  **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash*.py` (one test per set, task 0127)
   builds and checks every animation of every set by itself (only the clash model keeps its 6.0 mm). A new set that
   fails it has a fault in its test model or its set-up (a part left standing that the motion runs through, a shape
   in the way): fix that, do not loosen the test.

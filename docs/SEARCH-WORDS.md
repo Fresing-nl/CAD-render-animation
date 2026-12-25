@@ -15,6 +15,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 
 | people type | it means |
 | --- | --- |
+| 3d print, 3d printer, 3d printed, print the machine, printed model, scale model, maquette, slicer, Bambu, Bambu Studio, 3mf, filament, resin | #print-model |
+| gap test, which gap, gap of my printer, clearance, tolerance for printing, play in the joint | #print-gap |
+| hinge in the print, pin, M2 screw, printed joint | #print-joints |
+| too thin to print, wall thickness, glue the pieces | #print-pieces |
+| name plate, logo on the plate, ground plate | #print-base |
 | lay a cable, cable-lay lesson, cable laying lesson, lay from a carousel | #learn-lay |
 | monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | play the video on the screen, pause the video on the screen, stop the video, switch the screen off, screen off, standby, go on, play from, video starts at, screen step, control the screen in the film | #screen-step |
@@ -24,7 +29,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | arrow, arrows, pointer, callout, callouts, leader line, annotation, text arrows, text arrows pointing at parts, pointing at parts, text on the parts | #labels |
 | label with a line, label with a line to a part, a line from a label to a part | #how-labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
-| colour, color, recolour, change colour, colour of a part, paint, repaint, type the colours, colours in words | #looks, #material-picker, #faces, #looks-words |
+| colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces, #looks-words |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
 | fixed hook, boom hook, hook without rope, second hook, two hooks on one crane, which hook | #lifting-two-hooks |
@@ -57,7 +62,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
 | tie rod, track rod, drag link, stabiliser, ball joint, rod end, spherical bearing, hexapod | #ball-ends |
+| gangway, walk to work, motion compensation, motion compensated, stewart platform, tilting table, six cylinders, three cylinders | #platforms |
+| compensated, heave compensation, stays level, stays still on a ship | #platform-still |
 | linkage, scissor, four bar, lever | #mechanisms |
+| closed loop, closed chain, swashplate, inverse kinematics, IK, parallel, loop closure, mate | #closed-rings |
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |
@@ -67,11 +75,11 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | mbr, minimum bend radius, bend radius, tightest bend, tension, line pull, back tension, pull at each station, tension at each station | #along |
 | touchdown in view, camera sees the touchdown, cut away, cutaway too small | #cut-camera |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
-| waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| waves, sea waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sea waves | #ocean-types |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
-| polyhaven, ambientcg, ambient cg, free hdri, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
+| polyhaven, ambientcg, ambient cg, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
 | pbr, albedo, normal map, roughness map, texture set, diffuse map | #texture-folder |
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
 | find a function, where is the button, look up, lookup, find a button | #app-search |
@@ -119,6 +127,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
 | add a crane to my workshop, crane runway, crane rail height, crane span, overhead travelling crane, crane brackets, two cranes on one runway, crane follows the hall, crane in the way of a door | #maker-cranes |
 | crane background, workshop background, fabrication shop, welding shop, welding bays, welding curtains, steel rack, gas bottles, machine in a workshop | #bg-workshop-crane |
+| random workshop, random hall, workshop generator, generated hall, another workshop, workshop number, seed | #workshop-generate |
 | template hall, standard hall, our hall, ready-made hall, save my workshop, company workshop, workshop as environment | #workshop-presets |
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |
 | step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
@@ -130,6 +139,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | disappear, vanish, hide a cover, hide the cover, see through, transparent cover | #fade, #how-fade-cover |
 | collide, collision, hit, hits, hitting, interference, touch each other, crash into, botsing, kollision, aanvaring | #clash, #how-clash-check |
 | rotate, rotation, turn a part, swing, move the arm, pivot, make the arm rotate, rotate the arm | #move-joints, #how-move-a-part |
+| orbit, loop, push in, zoom in, pull out, crane shot, hero shot, slide past, top down, camera preset, ready made camera, endless video, repeats without a jump, camera goes round the machine | #camera-moves |
 | camera flying around the machine, fly, flying, fly around, camera flight, drone shot, camera move, camera moving | #camera-path, #how-camera-move |
 | where is my video, where did my video go, output folder, my renders, finished video, saved video, output | #renders-folder |
 | new version, revision, new revision of the step, changed step file, new version of the step file, new step file | #update-model, #how-new-revision |
@@ -149,6 +159,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | without a model, no model yet, before the machine, place first, empty project, hall first, machine later, render the place | #surroundings-first |
 | door in the wall, window in the wall, opening in the wall, roller door in the wall | #workshop-doors |
 | seabed, sea floor, sea bottom, stones, boulders, gravel, mud, rock, seaweed, shells, scour | #ocean-floor |
+| beam, HEB, IPE, bolt, screw, nut, flange, bearing, sprocket, pulley, standard part, content center, toolbox, profile, H-beam, coupling, electric motor, gearbox | #parts-library |
+| make it longer, other size, resize a part, wrong size | #parts-size |
 | on a slope, on a hill, stand on the ground, drag the machine, stand level, uneven ground, place on the terrain | #ground-drag |
 | find joints, automatic joints, joints by itself, detect joints, recognise joints, gelenke finden, scharnieren zoeken, auto rig | #find-joints |
 | find limits, joint limits, min and max, end stop, how far, free way, travel of an axis, anschlag, eindstop, slaglengte | #joint-limits |
@@ -163,10 +175,28 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | array, row of machines, several machines in a row, grid of pallets, copies in a circle, duplicate along a line, many copies, multiple copies, repeat | #pattern |
 | car, truck, lorry, trailer, van, tyre, tire, wheels, steering, steer, axle, suspension, wishbone, strut, leaf spring, kingpin, Ackermann, drive a car, rolling wheels | #vehicles-on-wheels |
 | crawler, crawler machine, bogie, bogies, track frame, tracked vehicle, trencher, tilting tracks, tracks follow the ground, uneven ground, beach, machine on tracks | #track-sets |
+| springs, suspension on a drive, bumps, bumpy ground, rough deck, ramp, nose down, braking, leaning in a bend, body roll, bouncing, load on the truck, soft springs, stabiliser, crest | #vehicle-ride |
 | disk full, no room, not enough space, hard drive full, video does not play, video broken, broken video, cut off frame, corrupt video | #queue |
 | path, route, drive over, let a truck drive, vehicle, forklift, moves along a line, follow a path, waypoints | #drive-path |
+| drive myself, arrow keys, keyboard, steer it, at the wheel, game, chase camera, drive with the keys, record a drive | #drive-live |
+| take, takes, second try, drive again, do it again, redo a stretch, re-drive | #drive-takes |
 | drive step, how long does the drive take, length of the drive, play the drive | #drive-step |
 | headlights, headlamps, indicators, blinkers, beacon, flashing light, brake lights, navigation lights, side lights, truck lights, car lights at night | #vehicle-lamps |
 | keyframe, keyframes, diamond, diamonds, key pose, pose to pose, drag a key, States, move a pose in time | #keys-on-the-time-line |
 | cam, camshaft, follower, tappet, valve, dwell, Geneva wheel, Maltese cross, indexing, latch, planetary gear, epicyclic, planet carrier, sun gear, ring gear, differential, end stop, two inputs | #follow-curve |
 | a joint that stops at its limit | #follow-curve |
+| sun position, sun path, real sun, coordinates, latitude, longitude, map link, google maps, time zone, summer time, daylight saving, north, compass, shadow study, sunrise time, sunset time | #real-sun |
+| underwater, under the sea, below the surface, thrusters from below, hull from below, diving, submerged camera, god rays, sun beams in the water, caustics, murky water, half in half out, split shot, look under water, underwater style, deep blue, turquoise water, clear water, harbour water | #under-water |
+| under water sliders, more sunbeams, water colour greener or bluer, make the water bluer, make the water greener, less murky, brighter water, floating particles, reset the look under water | #under-water-sliders |
+| light theme | #look |
+| length on the reel | #lay-window |
+| how do I make a lifting plan | #how-lifting-plan |
+| a joint that stops at its limit while the other goes on | #follow-curve |
+| wire rope drum | #drums |
+| crane in the hall | #overhead-crane |
+| type the colours, colours in words | #looks-words |
+| label arrow | #labels |
+| free hdri | #poly-haven |
+| render the place before the machine is imported | #surroundings-first |
+| make hills | #terrain-brushes |
+| add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |

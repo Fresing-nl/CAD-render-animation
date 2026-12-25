@@ -9,8 +9,9 @@ import bpy
 from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core import sea_types as T
+from ..core import underwater as under
 from ..core import weather as weather_core
-from . import sea_settings
+from . import sea_settings, shore_maps
 
 
 def draw(layout, col, context, s, bg: str) -> None:
@@ -53,6 +54,10 @@ def draw(layout, col, context, s, bg: str) -> None:
             col.prop(s, "sea_floor_shuffle", text="Shuffle")
             col.prop(s, "sea_floor_left", text="Things people left behind")
     UF.prop(col, s, "sea_clarity", text="Water clarity")
+    col.prop(s, "sea_under_look", text="Look under water")
+    r = col.row()                                  # task 0841: always there
+    r.active = False
+    r.label(text=clarity_words(s))
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
         from .ui import _shows
@@ -63,15 +68,39 @@ def draw(layout, col, context, s, bg: str) -> None:
     r = col.row(heading="Waves")
     r.prop(s, "sea_foam", text="Foam")
     r.prop(s, "sea_moving", text="Moving")
+    _draw_under(layout, context, s)
     if custom:
         return
-    hint(layout, context, T.words(sea_settings.values(context.scene)))     # wraps: never cut off
+    hint(layout, context, shore_maps.words(context.scene) or T.words(sea_settings.values(context.scene)))     # wraps: never cut off
     _draw_more(layout, context, s)
     lines = T.warnings(sea_settings.values(context.scene))
     if lines:
         wrap(layout, context, lines[0], icon="ERROR")
     else:
         hint(layout, context, "Every number is one a real sea can have.")
+
+
+def _draw_under(layout, context, s) -> None:
+    """Task 0841: the sliders of the look under water; a look puts them where it wants them."""
+    from . import underwater as BU
+    from .ops_scene import draw_start_scene
+    from .ui import fold, split_props
+    changed = under.changed(s.sea_under_look, BU.values(s))
+    body = fold(layout, "fr_sea_under", "Adjust the look under water", "OPTIONS", state="changed" if changed else "")
+    if body:
+        col = split_props(body)
+        for k in under.SLIDERS:
+            col.prop(s, k.prop, text=k.name, slider=True)
+        r = body.row()
+        r.enabled = changed
+        r.operator("fresing.under_look_reset", icon="LOOP_BACK")
+    draw_start_scene(layout, context, ["sea_under_look", *(k.prop for k in under.SLIDERS)])
+
+
+def clarity_words(s) -> str:
+    """Task 0841: how far one sees a hull through this water – the clarity is where a thing has faded away."""
+    from . import underwater as BU
+    return f"A hull shows up to {U.show('depth', under.seen_to(BU.clarity(s)))} away"
 
 
 def cable_depth_words(scene) -> str:

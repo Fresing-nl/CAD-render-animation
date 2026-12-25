@@ -214,6 +214,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     out["_rigs"] = vehicle_rig.for_copy(scene, names, j_in, left, onto)
     from . import track_ride                # task 0868a: a machine on track sets whose parts are all in the copy
     out["_machines"] = track_ride.for_copy(scene, names, j_in, left, onto)
+    from . import platforms                 # task 0857e: a platform on cylinders, its base, its cylinders all in the copy
+    out["_platforms"] = platforms.for_copy(scene, names, j_in, left)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
@@ -246,6 +248,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
         elif any(o.name in names for o in objs):
             left.append(f"Mechanism '{m.name}' has links outside the copy: not copied")
     out["_mechanisms"] = mech
+    from . import loops                     # task 0857f: a ring's places whose two parts are both in the copy
+    out["_loops"] = loops.for_copy(scene, names, cyl, left)
     covers = []
     for i, w in enumerate(getattr(s, "waycovers", ())):
         secs = [sec.joint for sec in w.sections if sec.joint]
@@ -642,18 +646,20 @@ def _snapshot(scene, p) -> dict:
     return {"objects": {o.name for o in bpy.data.objects if o.library is None},
             "collections": {c.name for c in bpy.data.collections if c.library is None},
             "joints": [j.name for j in s.joints], "cylinders": [c.name for c in s.cylinders],
-            "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
+            "loops": [t.name for t in s.loops], "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
-            "machines": len(s.track_rides),
+            "machines": len(s.track_rides), "platforms": len(s.platforms),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
 def _roll_back(scene, before: dict, local=None) -> None:
     """A paste failed half-way: everything it made goes again (an operator that fails pushes no undo step).
     ``local``: the datablocks a bring made of the other project's (task 0551c)."""
-    from . import cylinders, flex, linkages
+    from . import cylinders, flex, linkages, loops
     s = scene.fresing
+    for i in reversed([i for i, t in enumerate(s.loops) if t.name not in before.get("loops", ())]):
+        loops.remove(scene, i)
     for c in [c for c in s.cylinders if c.name not in before["cylinders"]]:
         cylinders.remove(scene, cylinders.find(scene, c.name))
     for m in [m.name for m in s.mechanisms if m.name not in before["mechanisms"]]:
@@ -671,7 +677,8 @@ def _roll_back(scene, before: dict, local=None) -> None:
         flex.remove(scene, i)
     for coll, n in ((s.callouts, before["callouts"]), (s.waycovers, before["waycovers"]),
                     (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
-                    (s.track_rides, before.get("machines", len(s.track_rides)))):
+                    (s.track_rides, before.get("machines", len(s.track_rides))),
+                    (s.platforms, before.get("platforms", len(s.platforms)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -759,7 +766,8 @@ def _cylinder_specs(one, taken: set) -> list:
     uids = one["_uids"]
     for sp in one["_cspecs"]:
         sp = dict(sp)
-        sp["name"] = _free_name(one, sp["name"], taken)
+        was = sp["name"]
+        sp["name"] = one.setdefault("names_c", {})[was] = _free_name(one, was, taken)
         taken.add(sp["name"])
         for k in ("barrel", "rod", "stages"):
             sp[k] = [uids.get(u, "@-") for u in sp.get(k, [])]
@@ -779,7 +787,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
 
     Task 0551c, the big-model rule: everything after step 1 works on the copied objects only – one map from the
     originals to their copies, the sorting into groups and the looks on the copies' parts alone."""
-    from . import animation, cylinders, flex, linkages, parts, sequence, vessel_motion, welds
+    from . import animation, cylinders, flex, linkages, loops, parts, sequence, vessel_motion, welds
     src = scene if src is None else src
     s = scene.fresing
     sequence.end_preview(scene)
@@ -804,6 +812,7 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                     one["_jspecs"] = joints.to_specs(src, values, only=set(one["_joints"]))
                     for sp in one["_cspecs"] + one["_mspecs"] + one["_jspecs"]:
                         sp.pop("id", None)      # task 0776: a pasted joint / cylinder / mechanism is another one
+                    one["_lspecs"] = loops.specs_of(src, only=set(one["_loops"])) if one["_loops"] else None
         if src is not scene:
             logic.drop_tree_cache()         # (a part tree kept while reading was the other project's)
         batch = _replicate(p)               # task 0798: one ``one`` per place, all read above only once
@@ -874,6 +883,8 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             notes += linkages.rebuild_from_specs(scene, mspecs, by_uid)
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
             for one in lot:
+                if one.get("_lspecs"):      # task 0857f
+                    notes += loops.copy_to(scene, one["_lspecs"], one["_uids"], one["_by_uid"], one["names_j"], one.get("names_c", {}))
                 hoses = hoses or bool(one["_flex"])
                 if one.get("_rigs"):        # task 0847a
                     from . import vehicle_rig
@@ -881,6 +892,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if one.get("_machines"):    # task 0868a
                     from . import track_ride
                     track_ride.copy_to(scene, one["_machines"], one["_uids"], one["_by_uid"], one["names_j"])
+                if one.get("_platforms"):   # task 0857e
+                    from . import platforms
+                    platforms.copy_to(scene, one["_platforms"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:

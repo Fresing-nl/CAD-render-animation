@@ -1,0 +1,16 @@
+Fresing Render: reading test_loads.step (draft)
+check s 2.9
+base {'C1': ('amber', 0.889, '6.53 t'), 'C10': ('ok', 0.162, '0.73 t'), 'SETUP': ('ok', None, '6.00 m'), 'C5': ('ok', 0.555, '139 kPa (20.4 t)'), 'BACK': ('not_checked', None, ''), 'CLR': ('red', 2.153, '1.42 m'), 'C3': ('ok', 0.692, '69 %'), 'C4': ('ok', 0.773, '77 %')}
+stale after check: False hang stale False
+mass 9 t: check out of date=True, hang out of date=True; a new check differs: {'C1': (('amber', 0.889, '6.53 t'), ('red', 1.298, '9.53 t')), 'C5': (('ok', 0.555, '139 kPa (20.4 t)'), ('ok', 0.674, '169 kPa (24.7 t)')), 'C10': (('ok', 0.162, '0.73 t'), ('ok', 0.236, '1.06 t'))}
+contingency 1.5: check out of date=True, hang out of date=True; a new check differs: {'C1': (('amber', 0.889, '6.53 t'), ('red', 1.298, '9.53 t')), 'C5': (('ok', 0.555, '139 kPa (20.4 t)'), ('ok', 0.674, '169 kPa (24.7 t)')), 'C10': (('ok', 0.162, '0.73 t'), ('ok', 0.236, '1.06 t'))}
+leg length of the load 2 m: check out of date=True, hang out of date=True; a new check differs: {'C1': (('amber', 0.889, '6.53 t'), ('amber', 0.885, '6.50 t')), 'C5': (('ok', 0.555, '139 kPa (20.4 t)'), ('ok', 0.554, '139 kPa (20.3 t)')), 'C10': (('ok', 0.162, '0.73 t'), ('ok', 0.161, '0.72 t'))}
+leg length of point 1: check out of date=False, hang out of date=True; a new check differs: {'C1': (('amber', 0.889, '6.53 t'), ('amber', 0.889, '6.52 t'))}
+leg mode: check out of date=False, hang out of date=True; a new check differs: {'C1': (('amber', 0.889, '6.53 t'), ('amber', 0.889, '6.52 t'))}
+counterweight: check out of date=True, hang out of date=False; a new check differs: {'C1': (('amber', 0.889, '6.53 t'), ('red', 1.431, '6.53 t')), 'C5': (('ok', 0.555, '139 kPa (20.4 t)'), ('ok', 0.553, '138 kPa (20.3 t)'))}
+allowable ground: check out of date=True, hang out of date=False; a new check differs: {'C5': (('ok', 0.555, '139 kPa (20.4 t)'), ('red', 6.939, '139 kPa (20.4 t)'))}
+[('AT-40 2 · Slew', 'ROTATE'), ('AT-40 2 · Luff', 'ROTATE'), ('AT-40 2 · Telescope', 'SLIDE'), ('AT-40 2 · Telescope 3', 'SLIDE'), ('AT-40 2 · Telescope 4', 'SLIDE'), ('AT-40 2 · Hook swing', 'ROTATE'), ('AT-40 2 · Hoist', 'SLIDE'), ('AT-40 2 · Outriggers', 'SLIDE'), ('AT-40 2 · Outrigger FL 2', 'SLIDE'), ('AT-40 2 · Jacks', 'SLIDE'), ('AT-40 2 · Outrigger FR', 'SLIDE'), ('AT-40 2 · Outrigger FR 2', 'SLIDE'), ('AT-40 2 · Jack FR', 'SLIDE'), ('AT-40 2 · Outrigger RL', 'SLIDE'), ('AT-40 2 · Outrigger RL 2', 'SLIDE'), ('AT-40 2 · Jack RL', 'SLIDE'), ('AT-40 2 · Outrigger RR', 'SLIDE'), ('AT-40 2 · Outrigger RR 2', 'SLIDE'), ('AT-40 2 · Jack RR', 'SLIDE'), ('AT-40 2 · Hoist drum', 'ROTATE')]
+the other crane's boom swung round: check out of date=False, hang out of date=False; a new check differs: {}
+the other crane's boom 90: check out of date=False, hang out of date=False; a new check differs: {}
+CoG 0.5 m: check out of date=False, hang out of date=False; a new check differs: {}
+Error: Not freed memory blocks: 45, total unfreed memory 17.869934 MB

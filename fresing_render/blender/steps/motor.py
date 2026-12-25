@@ -96,14 +96,14 @@ def draw_motion(col, b) -> None:
 
 
 def add(context, a, b) -> None:
-    from .. import joints
+    from .. import joints, loops
     from ..ops_motion import _active_joint
     s = context.scene.fresing
     # the selected joint when it is a motor, else the first motor, else the selected joint
     j = _active_joint(context)
-    if j is None or not joints.is_motor(j) or j.follows:
-        motor = next((x for x in s.joints if joints.is_motor(x) and not x.follows), None)
-        j = motor or (j if j is not None and not j.follows else None)
+    if j is None or not joints.is_motor(j) or j.follows or loops.is_worked(j):
+        motor = next((x for x in s.joints if joints.is_motor(x) and not x.follows and not loops.is_worked(x)), None)
+        j = motor or (j if j is not None and not j.follows and not loops.is_worked(j) else None)
     if j is not None:
         b.joint = j.name
     b.duration = 5.0

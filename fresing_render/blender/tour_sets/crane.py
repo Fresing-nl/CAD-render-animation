@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.660", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.671", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -95,8 +95,10 @@ def build_crane(b: Build):
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
     step_bars(sc, _animation(b, BARS_ANIM, "Tour view"))         # task 0480d
     key_bars(sc, _animation(b, KEYS_ANIM, "Tour view"))          # task 0856c
+    clicked(sc, _animation(b, CLICK_ANIM, "Tour view"))          # task 0856b
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
+    camera_moves_film(sc, _animation(b, MOVES_ANIM, "Tour view"))   # task 0854b: three ready-made moves in a row
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
     lead_bars_set_up(sc)                                       # task 0572c: "Set up" = Boom up, then Trolley out
     _shot(b, "@lead_bars")
@@ -536,6 +538,52 @@ def key_bars(scene, a) -> None:
     a.blocks_index = 1
 
 
+CLICK_ANIM = "A film with six clicks"
+CLICKS = (("POSE", "Lifted", 3.0), ("POSE", "Reached out", 5.0), ("POSE", "At rest", 8.0), ("HOME", "", 10.0))
+
+
+def _two_cameras(scene) -> list:
+    from ..steps import camera
+    first = CRANE_CAMERAS["view"]
+    return [first, next(c.name for c in camera._cameras(scene) if c.name != first)]
+
+
+def clicked(scene, a) -> None:
+    """Task 0856b: three poses, the CAD place and two cameras put on the time line by the rows of Add to the animation."""
+    from .. import animation, ops_key_states
+    s, cams = scene.fresing, _two_cameras(scene)
+    was, s.animations_index = s.animations_index, list(s.animations).index(a)
+    for kind, name, t in (*CLICKS, ("CAMERA", cams[0], 0.0), ("CAMERA", cams[1], 5.0)):
+        ok, text = ops_key_states.add(scene, kind, name, at=t)
+        _check(ok, f"'{name or kind}' did not go on the time line: {text}")
+    animation.clear_keys(scene)                  # the tour's project opens unbuilt
+    ops_key_states.forget()
+    s.animations[CLICK_ANIM].blocks_index = 0
+    s.animations_index = was
+
+
+def _check_clicked(scene):
+    """The list has the project's poses and cameras; the film has the six; one more row clicked where nothing is free
+    is refused in words, one at 9 s goes in and is taken out again."""
+    from .. import animation, key_states, ops_key_states as K
+    a = scene.fresing.animations.get(CLICK_ANIM) or animation.active(scene)
+    listed = {g.key: [r.text for r in g.rows] for g in K.groups(scene)}
+    _check({"As in the CAD file", "Lifted", "Reached out", "At rest"} <= set(listed["pose"]),
+           f"the poses listed are {listed['pose']}")
+    _check(set(_two_cameras(scene)) <= set(listed["camera"]), f"the cameras listed are {listed['camera']}")
+
+    def keys():
+        return sorted((b.kind, round(b.start + b.duration, 2)) for b in a.blocks)
+    want = [("CAD", 10.0), ("CAMERA", 0.0), ("CAMERA", 5.0), ("POSE", 3.0), ("POSE", 5.0), ("POSE", 8.0)]
+    _check(keys() == want, f"the film is {keys()}")
+    got = key_states.preview(scene, a, K.thing_of(scene, "POSE", "Lifted"), 9.0)
+    _check(got.ok and got.end == 9.0 and keys() == want, f"a pose at 9 s: {got.refused or got.end}")
+    ok, text = K.add(scene, "POSE", "Gone")
+    _check(not ok and "not in the project" in text and keys() == want, f"a pose that is gone: {text!r}")
+    K.forget()
+    return f"{len(listed['pose'])} poses and {len(listed['camera'])} cameras listed; six keys, each at its moment"
+
+
 def _as_states(scene) -> None:
     scene.fresing.bars_view = "STATES"
 
@@ -600,6 +648,73 @@ def _check_ride_whole(scene):
     _check(ride_mm < 0.01, f"the riding camera is {ride_mm:.3f} mm off the boom")
     return f"camera {ride.start:.1f}–{ride.start + ride.duration:.1f} s with the lift, keyed to frame {last:.0f}, " \
            f"{ride_mm:.4f} mm off the boom"
+
+
+MOVES_ANIM = "Three ready-made camera moves"
+
+
+def camera_moves_film(scene, a):
+    """Task 0854b: the boom goes up while the camera makes three ready-made moves in a row – it pushes in on the trolley,
+    goes round the crane, and rises over it. Also used by the PC check line camera.moves. Returns the three steps."""
+    from .. import animation, camera_moves
+    from ...core import camera_moves as cm
+    _joint_step(a, "Boom", 0.0, 6.0, math.radians(25), label="The boom goes up")
+    first = len(a.blocks)
+    for move, part, options in (("PUSH_IN", "TROLLEY", {}), ("ORBIT", None, {"height": "HIGH"}), ("CRANE_UP", None, {})):
+        b = a.blocks.add()
+        b.kind, b.camera_mode, b.start = "CAMERA", "CUT", (animation.block_end(a.blocks[-2])
+                                                               if len(a.blocks) > first + 1 else 0.0)
+        camera_moves.choose(scene, a, b, move, part=_ob(scene, part) if part else None)
+        b.mv_pace = "QUICK"
+        for k, v in options.items():
+            setattr(b, "mv_" + k, v)
+        b.name = f"{cm.KINDS[move].label}: the camera " + {"PUSH_IN": "goes in on the trolley", "ORBIT": "goes round",
+                                                           "CRANE_UP": "rises over the crane"}[move]
+    a.blocks_index = len(a.blocks) - 1
+    return [x for x in a.blocks if x.kind == camera_moves.KIND]
+
+
+def _check_camera_moves(scene):
+    """The crane stays in the picture and the camera above the floor in all three; an option keys the camera at once."""
+    import bpy
+    import numpy as np
+
+    from .. import animation, camera_moves, camera_path, cameras, logic
+    a = scene.fresing.animations[MOVES_ANIM]
+    moves = [b for b in a.blocks if b.kind == camera_moves.KIND]
+    _check([b.mv_kind for b in moves] == ["PUSH_IN", "ORBIT", "CRANE_UP"], "the film has not its three ready-made moves")
+    cam = scene.camera
+    _check(cam is not None and cam.get("fr_anim_camera"), "the animation has no Animation camera")
+    asp = camera_moves.aspect_of(a)
+    floor = float(logic.cached_bounds(scene)[0][2])
+
+    def look(b, share):
+        f0, f1 = animation.frame_of(a, b.start), animation.frame_of(a, animation.block_end(b))
+        scene.frame_set(round(f0 + (f1 - 1 - f0) * share))
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = cam.evaluated_get(dg)
+        m, p = np.array(ev.matrix_world), np.array(ev.calc_matrix_camera(dg, x=round(900 * asp), y=900))
+        pts = camera_path.corners_of(_ob(scene, "TROLLEY")) if b.mv_kind == "PUSH_IN" else cameras._points(scene)
+        v = np.c_[pts, np.ones(len(pts))] @ np.linalg.inv(m).T @ p.T
+        return m[:3, 3], float(np.abs(v[:, :2] / v[:, 3:]).max())
+    reach, low = 0.0, 1e9
+    for b in moves:
+        for share in ((1.0,) if b.mv_kind == "PUSH_IN" else (0.0, 0.5, 1.0)):
+            pos, most = look(b, share)
+            reach, low = max(reach, most), min(low, float(pos[2]) - floor)
+    _check(reach < 1.03, f"the machine reaches {reach * 100:.0f} % of the way to the picture's edge")
+    _check(low > 0.0, f"the camera is {-low:.2f} m under the floor")
+    orbit = moves[1]
+    before = look(orbit, 0.5)[0]
+    orbit.mv_height = "MIDDLE"                       # one option: the camera's keys only, no Build
+    after = look(orbit, 0.5)[0]
+    orbit.mv_height = "HIGH"
+    back = look(orbit, 0.5)[0]
+    _check(before[2] - after[2] > 0.5, "Height did not move the built camera")
+    _check(float(np.abs(back - before).max()) < 1e-3 and not animation.is_stale(scene),
+           "Height put back did not put the camera back without a Build")
+    return f"three moves, the machine within {reach * 100:.0f} % of the picture, the camera {low:.1f} m and more above the " \
+           f"floor, Height moved it by {before[2] - after[2]:.1f} m at once"
 
 
 CURVE_ANIM = "The camera flies a curve"
@@ -1282,6 +1397,15 @@ stop("key_bars", MOTION, HUB_SET, "Drag a pose on the time line",
      where="the time line (6 Animation > Steps on the time line, Drawn as: States)", since="0.2.660", animation=KEYS_ANIM,
      play=True, setup=_as_states, check=_check_key_bars, auto="clip", order=435)
 
+stop("add_list", MOTION, HUB_SET, "A film from plain clicks",
+     "The boom goes up, the trolley runs out, both go back, while the camera flies to another place. Every one of the six "
+     "was one click in Add to the animation in the left panel, no number was typed. Try it: open Add to the animation, "
+     "click in the frame numbers of the time line at 9 seconds (frame 226), then click the pose Lifted in the list – it "
+     "stands on the time line at 9 s and the film is built again at once; Ctrl+Z takes it off. A right click on the time "
+     "line, Add here, puts it at the mouse. Behind the end of the film there is free room for what comes next.",
+     where="the left panel > Add to the animation; Add in the time line's header", since="0.2.671", animation=CLICK_ANIM,
+     play=True, setup=_as_states, check=_check_clicked, auto="clip", order=437)
+
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
      "jump: a key of your own. In 4 Motion > Joints pick Boom: Key sets one at the playhead with the value you dragged "
@@ -1298,6 +1422,13 @@ stop("camera_curve", MOTION, HUB_SET, "The camera flies a curve",
      "the line to add a point, X over a dot to remove it, Enter when done, Esc to put it back.",
      where="6 Animation (Camera step: Fly a path > Edit in the view)", since="0.2.388", animation=CURVE_ANIM,
      play=True, check=_check_camera_curve, auto="clip", order=450)
+
+stop("camera_moves", MOTION, HUB_SET, "Three ready-made camera moves",
+     "The boom goes up while the camera makes three moves you can pick by name: it pushes in on the trolley, goes round "
+     "the crane, then rises over it. Each fits itself to the machine. Try it: in 6 Animation pick the step 'Orbit: the "
+     "camera goes round' and change Height or Way – the camera follows at once, without a new Build. Ready-made on top of "
+     "the step's box has all ten moves.", where="6 Animation (Ready-made move step)", since="0.2.664",
+     animation=MOVES_ANIM, play=True, check=_check_camera_moves, auto="clip", order=455)
 
 stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and "
@@ -1370,8 +1501,9 @@ stop("labels", OUT, HUB_SET, "Labels with lines",
 stop("queue", OUT, HUB_SET, "Render queue: picture + video",
      "7 Render queue holds a picture and a short video, both waiting. Start queue renders them in the background "
      "while you keep working; the finished files open from the list. It is one queue for the whole PC: jobs you "
-     "added in other projects wait in the same list, each row named after its project.", where="7 Render queue",
-     check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.378", order=1360)
+     "added in other projects wait in the same list, each row named after its project. Stop now stops only the job that "
+     "renders: its row gets a round arrow, Render again, and Start queue leaves it out until you press it.",
+     where="7 Render queue", check=_check_queue, setup=_queue_jobs, since="0.2.47", changed="0.2.670", order=1360)
 
 stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "Under the queue's list, Start later with 'In …' (hours and minutes) or 'At …' (a clock time). Click it: the panel "
