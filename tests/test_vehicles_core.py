@@ -22,8 +22,9 @@ def baked(**kw):
 
 TRUCKS = ("truck_long_round", "truck_long_square", "truck_town", "truck_site", "truck_electric", "truck_old_bonnet")           # task 0836c1
 SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"}, *({"kind": "truck", "design": d} for d in TRUCKS),
-          {"kind": "semi_curtain"}, {"kind": "semi_tank"}, {"kind": "semi_heavy"})             # one with walls, a round one, many axles (0836d1)
-OLD = ("truck_old_bonnet",)                       # from before daytime running lights (new types since 2011)
+          {"kind": "semi_curtain"}, {"kind": "semi_tank"}, {"kind": "semi_heavy"},
+          *({"kind": "van", "design": i} for i in ("van_city", "van_medium", "van_large", "van_large_old", "van_electric", "van_old")))             # 0836e1; one with walls, a round one, many axles (0836d1)
+OLD = ("truck_old_bonnet", "van_old")                       # from before daytime running lights (new types since 2011)
 
 
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
@@ -301,6 +302,9 @@ def test_a_shape(kw):
         paintwork = np.isin(a["mat"], [looks.KEYS.index("body")])
         P = a["V"][np.unique(a["T"][paintwork])]
         P = P[np.abs(P[:, 1]) < 1.29]
+        for d in m["lamps"]:                                                                            # (mirrors are no width: a painted cap)
+            if d["name"].startswith("turn_mirror"):
+                P = P[np.linalg.norm(P - d["at"], axis=1) > .30]
         assert abs(P[:, 1]).max() * 2 <= size.width + .01
         every = a["V"]
         front = every[(np.abs(every[:, 1]) < 1.0) & (every[:, 2] < 2.5)][:, 0].max()                   # (a sun visor is no length)

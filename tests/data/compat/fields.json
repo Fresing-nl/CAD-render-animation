@@ -18640,7 +18640,7 @@
     "blender/lamps.py",
     "blender/vehicle_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_lamp_o": {
    "files": [
@@ -21564,13 +21564,13 @@
    "files": [
     "blender/vehicle_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_v_sg": {
    "files": [
     "blender/vehicle_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_v_t": {
    "files": [
@@ -21582,13 +21582,13 @@
    "files": [
     "blender/vehicles.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_v_w2": {
    "files": [
     "blender/vehicles.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_value": {
    "files": [
@@ -21636,7 +21636,7 @@
    "files": [
     "blender/vehicle_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_vehicle_part": {
    "files": [
@@ -21648,19 +21648,19 @@
    "files": [
     "blender/vehicle_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_vehicle_piece": {
    "files": [
     "blender/vehicle_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_vehicle_rows": {
    "files": [
     "blender/vehicle_pieces.py"
    ],
-   "kind": "guess:derived"
+   "kind": "derived"
   },
   "fr_vehicle_shape": {
    "files": [
