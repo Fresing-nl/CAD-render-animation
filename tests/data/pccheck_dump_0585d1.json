@@ -6104,6 +6104,22 @@
    "code": "2a1bc86e0f470d45"
   },
   {
+   "id": "scene.beach_waves",
+   "title": "Waves on a beach and the wet sand",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, no hard line in the sand or in the water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_beach_waves",
+   "code": "4370e8e50d7764fb"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -8041,6 +8057,7 @@
   "roads_edit_line",
   "roads_line",
   "rules_switch",
+  "scene_beach_waves",
   "scene_bg_workshop",
   "scene_blur",
   "scene_camera_names",
@@ -8524,6 +8541,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -9117,6 +9135,7 @@
     "scene.water",
     "maker.generate",
     "maker.beach",
+    "scene.beach_waves",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -9229,6 +9248,7 @@
     "tour.water_edge",
     "tour.moving_water",
     "tour.outdoor_beach",
+    "tour.beach_waves",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -9853,6 +9873,7 @@
    "scene.water",
    "maker.generate",
    "maker.beach",
+   "scene.beach_waves",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

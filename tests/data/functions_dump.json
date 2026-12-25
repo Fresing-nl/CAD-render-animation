@@ -6919,6 +6919,34 @@
 "short": "Beach"
 },
 {
+"id": "scene.beach_waves",
+"title": "Waves on your beach: they break, run up and leave the ground wet",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "type",
+"guide": "beach-waves",
+"tour": [
+"beach_waves"
+],
+"pccheck": [
+"scene.beach_waves"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Waves on a beach"
+},
+{
 "id": "scene.terrain_brushes",
 "title": "Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
 "family": "scene",
