@@ -45,6 +45,32 @@ def _points(pts, n: int, what: str, least: int) -> tuple:
     return out
 
 
+def _numbers(q, words: dict) -> None:
+    """The fields of ``q`` that are numbers: {name: (what it is, at least, may be None)}."""
+    for n, (what, lo, none) in words.items():
+        v = getattr(q, n)
+        if not (none and v is None):
+            _num(v, what, lo)
+
+
+def _ids(v, what: str) -> tuple:
+    v = (v,) if isinstance(v, str) else v
+    if not isinstance(v, (tuple, list)) or any(not isinstance(q, str) for q in v):
+        raise ValueError(f"{what} needs a list of names.")
+    return tuple(v)
+
+
+def _needs(v, what: str) -> dict:
+    if not isinstance(v, dict) or any(not isinstance(q, str) for kv in v.items() for q in kv):
+        raise ValueError(f"What {what} needs is said as deck and how it stands.")
+    return dict(v)
+
+
+def _flat(outline) -> bool:
+    x, y = np.array(outline).T
+    return abs(float(x @ np.roll(y, -1) - y @ np.roll(x, -1))) < 2e-4
+
+
 # =====================================================================================================================
 # the words
 # =====================================================================================================================
@@ -56,6 +82,9 @@ class At:
     lift: float = 0.0
     tilt: float = 0.0
     ahead: float = 0.0
+
+
+AT = ("lift", "tilt", "ahead")
 
 
 @dataclass(frozen=True)
@@ -72,16 +101,24 @@ class Deck:
 
     def __post_init__(self):
         st = {}
-        for k, v in dict(self.states).items():
-            q = v if isinstance(v, At) else At(**v) if isinstance(v, dict) else At(*v)
-            st[str(k)] = At(*(_num(getattr(q, n), f"How the deck {self.id} stands") for n in ("lift", "tilt", "ahead")))
+        what = f"How the deck {self.id} stands"
+        if not isinstance(self.states, dict):
+            raise ValueError(f"{what} is a list of names, each with how far up, tilted and ahead.")
+        for k, v in self.states.items():
+            v = tuple(getattr(v, n) for n in AT) if isinstance(v, At) else v
+            if isinstance(v, dict) and set(v) <= set(AT):
+                v = tuple(v.get(n, 0.0) for n in AT)
+            if not isinstance(v, (tuple, list)) or len(v) > 3:
+                raise ValueError(f"{what} as {k!r} is said as lift, tilt and ahead.")
+            st[str(k)] = At(*(_num(q, what) for q in v))
         object.__setattr__(self, "states", st)
         object.__setattr__(self, "hinge", _points([self.hinge], 3, f"The hinge of the deck {self.id}", 1)[0])
         if self.road not in st:
             raise ValueError(f"The deck {self.id} does not say how it stands on the road ({self.road!r}).")
         if self.now and self.now not in st:
             raise ValueError(f"The deck {self.id} stands in no way called {self.now!r}.")
-        _num(self.seconds, f"The time the deck {self.id} takes", 0.0)
+        _numbers(self, {"seconds": (f"The time the deck {self.id} takes", 0.0, False), "heading": (f"The heading of the deck {self.id}", None, False),
+                        "weight": (f"The weight the deck {self.id} may carry", 0.0, True)})
 
 
 @dataclass(frozen=True)
@@ -93,6 +130,9 @@ class Floor:
 
     def __post_init__(self):
         object.__setattr__(self, "outline", _points(self.outline, 2, f"The floor {self.id}", 3))
+        _num(self.z, f"The height of the floor {self.id}")
+        if _flat(self.outline):
+            raise ValueError(f"The points of the floor {self.id} lie on one line.")
 
 
 @dataclass(frozen=True)
@@ -106,6 +146,8 @@ class Block:
 
     def __post_init__(self):
         object.__setattr__(self, "outline", _points(self.outline, 2, f"The thing {self.id}", 3))
+        if _flat(self.outline):
+            raise ValueError(f"The points of {self.id} lie on one line.")
         if not _num(self.z1, f"The height of {self.id}") > _num(self.z0, f"The height of {self.id}"):
             raise ValueError(f"The top of {self.id} lies above its underside.")
 
@@ -124,7 +166,8 @@ class Lane:
 
     def __post_init__(self):
         object.__setattr__(self, "points", _points(self.points, 3, f"The lane {self.id}", 2))
-        _num(self.width, f"The width of the lane {self.id}", 0.1)
+        object.__setattr__(self, "needs", _needs(self.needs, f"the lane {self.id}"))
+        _numbers(self, {"width": (f"The width of the lane {self.id}", 0.1, False), "height": (f"The height of the lane {self.id}", 0.1, True)})
         p = np.array(self.points)
         if np.hypot(*np.diff(p[:, :2], axis=0).T).min() < 1e-6:
             raise ValueError(f"Two points of the lane {self.id} lie on each other.")
@@ -153,17 +196,19 @@ class Slot:
 
     def __post_init__(self):
         object.__setattr__(self, "at", _points([self.at], 3, f"The place {self.id}", 1)[0])
-        e = (self.enter,) if isinstance(self.enter, str) else tuple(self.enter)
+        e = _ids(self.enter, f"How the place {self.id} is entered")
         if not e or any(q not in BOTH for q in e):
             raise ValueError(f"The place {self.id} is entered forwards, backwards or both ways.")
         object.__setattr__(self, "enter", e)
         for n in ("after", "free"):
-            v = getattr(self, n)
-            object.__setattr__(self, n, (v,) if isinstance(v, str) else tuple(v))
+            object.__setattr__(self, n, _ids(getattr(self, n), f"The place {self.id} ({n})"))
+        object.__setattr__(self, "needs", _needs(self.needs, f"the place {self.id}"))
         if self.stand not in ("middle", "front", "rear"):
             raise ValueError(f"A vehicle stands in the middle, at the front or at the rear of the place {self.id}.")
-        for n in ("length", "width"):
-            _num(getattr(self, n), f"The {n} of the place {self.id}", 0.1)
+        of = f"of the place {self.id}"
+        _numbers(self, {"length": (f"The length {of}", 0.1, False), "width": (f"The width {of}", 0.1, False), "height": (f"The height {of}", 0.1, True),
+                        "weight": (f"The weight {of}", 0.0, True), "heading": (f"The heading {of}", None, False),
+                        "slope": (f"The slope {of}", -1.0, False), "prefer": (f"How much one likes the place {self.id}", None, False)})
 
     @property
     def name(self) -> str:
@@ -211,6 +256,17 @@ class Vehicle:
             object.__setattr__(self, "at", _points([self.at], 3, f"Where {self.name} stands", 1)[0])
         for n, lo in (("height", 0.2), ("weight", 0.0), ("clear", 0.02), ("nose", 0.02), ("tail", 0.02)):
             _num(getattr(self, n), f"The {n} of {self.name}", lo)
+        try:
+            if self.mirrors is not None:
+                object.__setattr__(self, "mirrors", tuple(_num(q, "") for q in self.mirrors) or None)
+                if self.mirrors and (len(self.mirrors) != 4 or self.mirrors[1] < 0 or self.mirrors[3] <= self.mirrors[2]):
+                    raise ValueError
+        except (TypeError, ValueError):
+            raise ValueError(f"The mirrors of {self.name} are said as ahead of the front axle, beyond the body, from and to which height.") from None
+        roof = _points(self.roof, 2, f"The roof line of {self.name}", 1)
+        if any(b[0] < a[0] for a, b in zip(roof, roof[1:])):
+            raise ValueError(f"The roof line of {self.name} goes from its front to its rear.")
+        object.__setattr__(self, "roof", roof)
         m = self.model
         if not hasattr(m, "ends") or not hasattr(m, "width") or m.follows != "exact":
             raise ValueError(f"{self.name} does not drive on wheels or tracks: it cannot be parked.")
@@ -278,12 +334,18 @@ class Vehicle:
                 self.tail, self.mirrors, tuple(self.roof))
 
 
+def _first(names) -> str:
+    return repr(sorted(names, key=str)[0])
+
+
 def vehicle(name: str, kind: str = "car", preset: str = "", at=None, **own) -> Vehicle:
     """A vehicle of the list with the height, weight, clearance and mirrors usual for it; ``own`` = words of ``Vehicle`` to change."""
     m = drive_models.make(kind, preset)
     u = USUAL.get(m.name) or USUAL.get(kind)
     if u is None:
         raise ValueError(f"The app does not know how high a {kind} is: use Vehicle with your own numbers.")
+    if set(own) - {f.name for f in fields(Vehicle)}:
+        raise ValueError(f"A vehicle has no {_first(set(own) - {f.name for f in fields(Vehicle)})}.")
     q = dict(zip(("height", "weight", "clear", "nose", "tail", "mirrors", "roof"), u))
     return Vehicle(name, m, at, **{**q, "title": m.name, **own})
 
@@ -314,8 +376,13 @@ class Site:
     weight: float | None = None   # the most all vehicles together may weigh
 
     def __post_init__(self):
-        for n in PARTS:
-            object.__setattr__(self, n, tuple(getattr(self, n)))
+        for n, cls in KIND.items():
+            v = getattr(self, n)
+            v = tuple(v) if hasattr(v, "__iter__") else (None,)
+            if any(not isinstance(q, cls) for q in v):
+                raise ValueError(f"The {n} of {self.name or 'these places'} are a list of {cls.__name__}s.")
+            object.__setattr__(self, n, v)
+        _numbers(self, {"margin": ("The distance to keep", 0.0, False), "weight": ("The weight of all together", 0.0, True)})
 
     # ---- finding things
 
@@ -505,8 +572,10 @@ def site_from(data: dict) -> Site:
         known = {f.name for f in fields(cls)}
         try:
             return cls(**{k: v for k, v in q.items() if k in known})
-        except TypeError:
+        except (TypeError, AttributeError):
             raise ValueError("A place, lane or deck misses a part of its description.") from None
+    if any(not isinstance(data.get(n, ()), (list, tuple)) for n in KIND):
+        raise ValueError("These places cannot be read.")
     return Site(name=str(data.get("name", "")), margin=_num(data.get("margin", MARGIN), "The distance to keep", 0.0),
                 weight=data.get("weight"), **{n: tuple(one(c, q) for q in data.get(n, ())) for n, c in KIND.items()})
 
@@ -614,9 +683,11 @@ def in_lane(lane: Lane, lengths, gap: float = 0.3, prefix: str = "", width: floa
     d = np.hypot(*np.diff(p[:, :2], axis=0).T)
     way, s = np.r_[0.0, np.cumsum(d)], float(d.sum()) - end
     if not hasattr(lengths, "__len__"):
+        _num(lengths, f"The length of the places in the lane {lane.id}", 0.1)
         lengths = [float(lengths)] * int((s + gap + 1e-9) // (float(lengths) + gap))
     out = []
     for k, n in enumerate(lengths):
+        _num(n, f"The length of the places in the lane {lane.id}", 0.1)
         if s - n < -1e-9:
             break
         m = s - 0.5 * n

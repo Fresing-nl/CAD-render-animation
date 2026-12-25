@@ -14,13 +14,13 @@ from __future__ import annotations
 import heapq
 import itertools
 import math
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 
 import numpy as np
 
 from . import drive as D, drive_plan, park_ways as W
 from .drive import length_text, wrap
-from .park_slots import JOINS, Site, Vehicle, along, fits
+from .park_slots import JOINS, Site, Vehicle, _points, along, fits
 
 TIGHTEST = 1.12                   # x its smallest circle: the drawn line bends 13 % tighter where an arc begins
 OPEN, DECK, REVERSE = 3.0, 1.2, 1.2   # m/s on open ground, on decks and ramps, backwards
@@ -30,6 +30,8 @@ ON_DECK = 0.03                    # m kept beside a lane with edges
 UNDER = 0.02                      # m kept under nose, belly and tail
 WIDER = 1.15                      # x that, when the line drawn through left and right bends would still be too tight
 QUICK = 700                       # steps looked for a way while others could go first
+STEPS = {True: 1200, False: 3000}  # steps one vehicle's looking may take in all: while others could go first, and else
+FAR = 1000.0                      # m: further away than this nobody is fetched from
 GAP = 2.0                         # s between two vehicles
 SOON = -1e6                       # as a gap: each sets off as soon as it stays clear of those that still drive
 NEAR = 25.0                       # m: from so near a place may be reached across the ground, past its painted lane
@@ -61,6 +63,7 @@ class Way:
     via: tuple = ()
     worth: float = 0.0
     knot: float = 0.5                                             # m between the points of the drive in a bend
+    turned: bool = False                                          # those points are counted from its end: the same line as the other way round
 
     @property
     def length(self) -> float:
@@ -75,7 +78,7 @@ class Way:
         r = self.rows[::-1].copy()
         r[:, 5] = -r[:, 5]
         r[:, 4] = self.rows[-1, 4] - r[:, 4]
-        return replace(self, rows=r)
+        return replace(self, rows=r, turned=not self.turned)
 
 
 @dataclass
@@ -220,7 +223,7 @@ class Scene:
             lo, hi = [(*p, b.z0) for p in b.outline], [(*p, b.z1) for p in b.outline]
             if f is not None:
                 lo, hi = f(lo), f(hi)
-            t.add(np.asarray(lo)[:, :2], _plane(lo), _plane(hi), b.id)
+            t.add(np.asarray(lo)[:, :2], _plane(lo), _plane(hi), b.id, True)
         if k is not None:
             self._blocks[k] = t
         return t
@@ -276,7 +279,7 @@ class Router:
     against their points then, so that the vehicle drives along them."""
 
     def __init__(self, scene: Scene, states: dict, out: bool):
-        self.scene, self.states, self.out = scene, states, out
+        self.scene, self.states, self.out, self.both = scene, states, out, False
         self.lanes = {ln.id: ln for ln in scene.site.lanes}
         self.p = {i: scene.lane(i, states) for i in self.lanes}
         self.long = {i: float(_lengths(p)[-1]) for i, p in self.p.items()}
@@ -304,8 +307,10 @@ class Router:
         ln = self.lanes[i]
         if any(self.states.get(d) != q for d, q in ln.needs.items()):
             return ()
+        if self.both or self.out and not ln.open:
+            return (-1, 1)
         if self.out:
-            return (-1, 1) if not ln.open or not ln.one_way else (-1,)
+            return (-1,) if ln.one_way else (-1, 1)
         return (1,) if ln.one_way else (1, -1)
 
     def heading(self, i, s, way) -> float:
@@ -315,6 +320,19 @@ class Router:
         return h if way > 0 else h + math.pi
 
     def route(self, start, slot, level) -> list:
+        """As ``_route``. Nothing found: out goes back the way it came, against a painted one-way lane; to a place beside a painted lane that is
+        passed already it goes over the ground."""
+        found = self._route(start, slot, level)
+        if not found and self.out:
+            self.both = True
+            found = self._route(start, slot, level)
+            self.both = False
+        z = slot[2]
+        if not found and slot[3] and self.lanes[slot[3]].open and abs(level(z) - z) < JOINS and abs(level(start[2]) - level(z)) < 1e-6:
+            found = [[]]
+        return found
+
+    def _route(self, start, slot, level) -> list:
         """The best routes from ``start`` (x, y, z) to a place: lists of (lane, from s, to s); [] = free over the ground. Best first."""
         tx, ty, tz = slot[:3]
         lane, found = slot[3], []
@@ -431,6 +449,7 @@ class Finder:
         self.margin = self.site.margin
         self.radius, self.last = self.least, None                 # the bends looked for; how it must arrive
         self.quick, self.again = quick, False
+        self.steps = STEPS[quick]
         self.most = math.inf                                      # a way worth more is of no use
         self._worlds = {}
         k = (scene.key(states), out)
@@ -443,7 +462,13 @@ class Finder:
 
     def most_steps(self, n: int) -> int:
         """How long is looked: not so long while somebody else could go first, nor when a way was found and only its line did not fit."""
-        return min(n, QUICK if self.quick or self.again else n)
+        return max(min(n, self.steps, QUICK if self.quick or self.again else n), 60)
+
+    def _look(self, *a, budget: int, **kw) -> W.Found:
+        """``park_ways.find``, all of one vehicle's looking counted together: a crowded yard does not take minutes."""
+        f = W.find(*a, budget=self.most_steps(budget), **kw)
+        self.steps -= f.steps
+        return f
 
     def world(self, z: float) -> W.World:
         z = self.level(z)
@@ -457,6 +482,9 @@ class Finder:
         """From ``start`` (x, y, z, heading …) into ``slot``. ``No`` when there is none."""
         back = enter == "backwards"
         goal = self.site.stand(slot, self.v, back, self.states)
+        for q, what in ((start, "it stands"), *((q, "a point of its way lies") for q in via)):
+            if math.hypot(q[0] - goal[0], q[1] - goal[1]) > FAR:
+                raise No(f"{what} {math.hypot(q[0] - goal[0], q[1] - goal[1]) / 1000.0:,.0f} km away: more than {FAR / 1000.0:.0f} km is too far", "far")
         world = self.world(start[2])
         hit = world.names(np.array([(start[0], start[1], start[3])]), 0.0)
         if hit:
@@ -467,6 +495,10 @@ class Finder:
         best, why = None, None
         for r in routes:
             try:
+                for i in dict.fromkeys([q[0] for q in r] + [slot.lane] * bool(slot.lane)):
+                    ln = self.site.lane(i)
+                    if ln.open and ln.height is not None and self.v.height > ln.height - UNDER:
+                        raise No(f"its roof touches: {_lane(i)} has {length_text(ln.height)} of room, it is {length_text(self.v.height)} high", "roof")
                 w = self._along(start, goal, slot, back, r, tuple(via))
             except No as e:
                 why = why or e
@@ -671,7 +703,7 @@ class Finder:
         return m
 
     def _search(self, world, here, goal, z, painted, via, margin) -> list:
-        kw = {"per": self.per, "most": self.most, "last": self.last, "budget": self.most_steps(2500)}
+        kw = {"per": self.per, "most": self.most, "last": self.last, "budget": 2500}
         points = [(float(q[0]), float(q[1])) for q in via]
         if points:
             return self._via(world, here, goal, points, margin, kw)
@@ -679,7 +711,7 @@ class Finder:
             segs = self._painted(world, here, goal, painted, margin, kw)
             if segs is not None:
                 return segs
-        f = W.find(world, [here], goal, self.radius, margin, **kw)
+        f = self._look(world, [here], goal, self.radius, margin, **kw)
         if not f and self.most < math.inf:
             raise No("another way is better", "worse")
         if not f:
@@ -742,7 +774,7 @@ class Finder:
                 if joins:
                     break
         for q in () if joins else sorted({min(j + n, len(s) - 1) for n in (32, 60, 100)}):      # further off, or in a corner
-            f = W.find(world, [here], poses[q], self.radius, margin, budget=self.most_steps(900), per=self.per)
+            f = self._look(world, [here], poses[q], self.radius, margin, budget=900, per=self.per)
             if f:
                 joins.append((float(s[q]), f.segs))
                 break
@@ -762,7 +794,7 @@ class Finder:
             if not pick:
                 hit = world.names(poses[[q for q in range(len(s)) if s[q] >= at]], margin)[:1]
                 raise No(f"{_and(hit)} stands in its way on the lane", "others", hit)
-        f = W.find(world, poses[pick], goal, self.radius, margin, extra=s[pick] - at, **{**kw, "budget": self.most_steps(900), "most": self.most - W.cost(onto, self.per)})
+        f = self._look(world, poses[pick], goal, self.radius, margin, extra=s[pick] - at, **{**kw, "budget": 900, "most": self.most - W.cost(onto, self.per)})
         if not f:
             if self.most < math.inf:
                 raise No("another way is better", "worse")
@@ -773,7 +805,7 @@ class Finder:
         run = [(k * usual, d * usual) for k, d in W.cut_to(lane, at, leave)]
         segs = [*onto, *run, *f.segs]
         if W.changes(segs) > 1 and direct < NEAR:                 # close by: perhaps simpler without the lane
-            g = W.find(world, [here], goal, self.radius, margin, **{**kw, "budget": 300})
+            g = self._look(world, [here], goal, self.radius, margin, **{**kw, "budget": 300})
             if g and g.worth < W.cost(segs, self.per) - 3.0:
                 return g.segs
         return segs
@@ -800,18 +832,18 @@ class Finder:
                     c += float(W.worth(W.words(r[0] / self.least, r[1] / self.least, r[2]), self.least, self.per).min())
                 tries.append((c, a, tuple(pose[0])))
             if not tries:
-                raise No(f"it cannot stand at the point ({q[0]:.1f}, {q[1]:.1f}) of its way without touching something", "via")
+                raise No(f"it cannot stand at point {k + 1} of its way without touching something", "via")
             for _c, _a, pose in sorted(tries)[:4]:
-                f = W.find(world, [at], pose, self.radius, margin, **{**kw, "budget": self.most_steps(700), "last": None})
+                f = self._look(world, [at], pose, self.radius, margin, **{**kw, "budget": 700, "last": None})
                 if not f:
                     continue
-                g = W.find(world, [pose], goal, self.radius, margin, **{**kw, "budget": self.most_steps(700)}) if k == len(points) - 1 else None
+                g = self._look(world, [pose], goal, self.radius, margin, **{**kw, "budget": 700}) if k == len(points) - 1 else None
                 if g is None or g:
                     segs += f.segs + (g.segs if g else [])
                     at = pose
                     break
             else:
-                raise No(f"no way was found through the point ({q[0]:.1f}, {q[1]:.1f})", "via")
+                raise No(f"no way was found through point {k + 1} of its way", "via")
         return segs
 
     def _no(self, world, here, goal, f, margin) -> No:
@@ -820,7 +852,7 @@ class Finder:
         others = sorted({w for t in self.things[2:] for w in t.who})
         if others:
             free = W.World(self.v, only, world.z)
-            q = W.find(free, [here], goal, self.radius, margin, budget=self.most_steps(900), per=self.per, last=self.last)
+            q = self._look(free, [here], goal, self.radius, margin, budget=900, per=self.per, last=self.last)
             if q:
                 hit = world.names(W.trace(here, q.segs, 0.2)[:, :3], margin)
                 return No(f"{_and(hit)} {'stands' if len(hit) == 1 else 'stand'} in its way", "others", hit)
@@ -830,8 +862,9 @@ class Finder:
         last = self.last
 
         def better():
+            self.steps = max(self.steps, 800)
             for less in (0.10, 0.2, 0.4, 0.8):
-                if W.find(world, [here], goal, self.radius, margin - less / 2.0, budget=500, per=self.per, last=last):
+                if self._look(world, [here], goal, self.radius, margin - less / 2.0, budget=500, per=self.per, last=last):
                     return f"the way to it is too narrow: {length_text(less)} more room beside it would do"
             return no
         no.better = better
@@ -859,14 +892,16 @@ class Finder:
     def _line(self, world, pose, part, z, margin):
         """One stretch in one gear: with its bends drawn in as softly as the room allows."""
         gear = 1.0 if part[0][1] > 0 else -1.0
+        if sum(abs(d) for _k, d in part) < 0.05:
+            return None
         rate = getattr(self.v.model, "rate", 0.0) or 0.3
         r = self.v.model.limits(0.0).r_min / 1.02
-        for speed in (2.0, 1.0, 0.5, 0.0):
+        for speed in (2.0, 1.0, 0.5, 0.25, 0.0):
             if speed:
                 q = W.ease(pose, part, speed / rate)
                 if q is None:
                     continue
-                if np.abs(q[:, 3]).max() > 1.001 / self.least:
+                if np.abs(q[:, 3]).max() > 0.99 / r:              # drawn in steadily it may use what the arcs left over
                     continue
             else:
                 t = W.trace(pose, part, 0.05)
@@ -944,7 +979,7 @@ def _knots(r, knot: float) -> np.ndarray:
     return np.array([*out, len(s) - 1])
 
 
-def pieces(rows, model, speed: float | None = None, knot: float = 0.5) -> list:
+def pieces(rows, model, speed: float | None = None, knot: float = 0.5, turned: bool = False) -> list:
     """The rows as pieces of a drive: one per gear, with speeds and the time to turn the wheels over while it stands."""
     out, before = [], None
     rate = getattr(model, "rate", 0.0)
@@ -954,6 +989,10 @@ def pieces(rows, model, speed: float | None = None, knot: float = 0.5) -> list:
         if len(r) < 2:
             continue
         gear, idx = r[0, 5], _knots(r, knot)
+        if turned:
+            q = r[::-1].copy()
+            q[:, 4] = r[-1, 4] - q[:, 4]
+            idx = len(r) - 1 - _knots(q, knot)[::-1]
         flip = 0.0 if gear > 0 else math.pi
         d0, d1 = r[0, 2] + flip, r[-1, 2] + flip
         want = np.where(r[:, 8] > 0.5, DECK, OPEN if gear > 0 else REVERSE)
@@ -987,7 +1026,7 @@ def driven(rows, model, r_min: float, knot: float = 0.5) -> tuple:
 
 def drive_of(way: Way, v: Vehicle, speed: float | None = None) -> D.Drive:
     m = v.model
-    d = D.Drive(m.kind, m.name, pieces(way.rows, m, speed, way.knot), heading=float(way.rows[0, 2]))
+    d = D.Drive(m.kind, m.name, pieces(way.rows, m, speed, way.knot, way.turned), heading=float(way.rows[0, 2]))
     D.check(d, m)
     return d
 
@@ -1467,33 +1506,155 @@ def unload(plan: Plan, only=None, to: dict | None = None, gap: float = GAP, wish
 
 def parked(site: Site, standing: dict) -> Plan:
     """A ``Plan`` of vehicles that just stand there ({name: (Vehicle, place id, "forwards" / "backwards")}) – for ``unload``."""
-    for n, (v, i, e) in standing.items():
-        why = fits(site.slot(i), v)
-        if why:
-            raise ValueError(f"{n} does not fit into {site.slot(i).name}: {why}")
+    Scene(site)
+    standing = _inside(site, standing)
     return Plan(site, {n: v for n, (v, _i, _e) in standing.items()}, standing={n: (i, e) for n, (_v, i, e) in standing.items()},
                 states=site.states(True))
 
 
+def _inside(site: Site, standing) -> dict:
+    """Those that stand in there already, checked."""
+    if not isinstance(standing, dict):
+        raise ValueError("Those that stand there already are said as name, then vehicle, place and how it drove in.")
+    full = {}
+    for n, q in standing.items():
+        if not isinstance(q, (tuple, list)) or len(q) != 3 or not isinstance(q[0], Vehicle):
+            raise ValueError(f"{n} stands there already: say the vehicle, its place and how it drove in.")
+        v, i, e = q
+        slot = site.slot(i)
+        why = fits(slot, v)
+        if why:
+            raise ValueError(f"{n} does not fit into {slot.name}: {why}")
+        if i in full:
+            raise ValueError(f"{n} and {full[i]} cannot both stand in {slot.name}.")
+        if e not in ("forwards", "backwards"):
+            raise ValueError(f"{n} drives in forwards or backwards.")
+        full[i] = n
+    return {n: tuple(q) for n, q in standing.items()}
+
+
 def _wishes(site, wishes, names) -> dict:
     out = {}
+    if not isinstance(wishes or {}, dict):
+        raise ValueError("What the user set is said per vehicle, by its name.")
+    words = {f.name for f in fields(Wish)}
     for n, w in (wishes or {}).items():
         if n not in names:
             continue                                              # of a vehicle that is no longer there
         if not isinstance(w, Wish):
+            if not isinstance(w, dict) or set(w) - words:
+                raise ValueError(f"What the user set for {n} is not understood.")
             w = Wish(**w)
         if w.enter and w.enter not in ("forwards", "backwards"):
             raise ValueError(f"{n} drives in forwards or backwards.")
-        if w.turn is not None and (isinstance(w.turn, bool) or int(w.turn) != w.turn or w.turn < 1):
-            raise ValueError(f"The turn of {n} is a number from 1.")
+        if w.turn is not None:
+            t = D.number(w.turn, f"The turn of {n} is a number from 1.", 1.0)
+            if isinstance(w.turn, bool) or int(t) != t:
+                raise ValueError(f"The turn of {n} is a number from 1.")
         if w.speed is not None:
             D.number(w.speed, f"The speed of {n} is a number above 0.", 0.05)
         if w.gap is not None:
             D.number(w.gap, f"The time before {n} sets off is a number of seconds.")
         if w.slot:
             site.slot(w.slot)
-        out[n] = w
+        out[n] = replace(w, via=_points(w.via, 2, f"The way of {n}", 0))
     return out
+
+
+# ---- worked out round the first place, so that nothing depends on where a site lies ----------------------------------
+
+class _Home:
+    """A site written round its first place and rounded (1 µm): the same numbers wherever it lies and however it is turned."""
+
+    def __init__(self, site: Site):
+        q = site.slots[0] if site.slots else None
+        self.x, self.y, self.h = (q.at[0], q.at[1], q.heading) if q else (0.0, 0.0, 0.0)
+        self.c, self.s = math.cos(self.h), math.sin(self.h)
+        c = site.moved(-self.c * self.x - self.s * self.y, self.s * self.x - self.c * self.y, -self.h)
+
+        def r(q):
+            words = {n: v for n, v in (("at", lambda: _round(q.at)), ("points", lambda: tuple(map(_round, q.points))), ("hinge", lambda: _round(q.hinge)),
+                                       ("outline", lambda: tuple(map(_round, q.outline))), ("heading", lambda: _turned(q.heading))) if hasattr(q, n)}
+            return replace(q, **{n: v() for n, v in words.items()})
+        self.site = replace(c, **{n: tuple(r(q) for q in getattr(c, n)) for n in ("slots", "lanes", "decks", "blocks", "floors")})
+
+    def to(self, p) -> tuple:
+        """A point, or a point and a heading, as written round the first place."""
+        x, y = p[0] - self.x, p[1] - self.y
+        return (*_round((self.c * x + self.s * y, self.c * y - self.s * x)), *(_turned(h - self.h) for h in p[2:3]))
+
+    def vehicle(self, v: Vehicle) -> Vehicle:
+        return v if v.at is None else replace(v, at=self.to(v.at))
+
+    def wishes(self, wishes: dict) -> dict:
+        return {n: replace(w, via=tuple(map(self.to, w.via))) for n, w in wishes.items()}
+
+    def _out(self, xy) -> np.ndarray:
+        return np.asarray(xy, float) @ np.array([[self.c, self.s], [-self.s, self.c]])
+
+    def back(self, plan: Plan, site: Site, vehicles: dict, wishes: dict) -> Plan:
+        """The finished plan where the site really lies."""
+        for q in plan.steps:
+            if q.way is None:
+                continue
+            rows = q.way.rows.copy()
+            rows[:, :2] = self._out(rows[:, :2]) + (self.x, self.y)
+            rows[:, 2] += self.h
+            q.way = replace(q.way, rows=rows, via=wishes[q.who].via if q.way.via and q.who in wishes else ())
+            q.drive = replace(q.drive, heading=q.drive.heading + self.h, pieces=[
+                replace(p, points=self._out(p.points) + (self.x, self.y), start_dir=tuple(self._out(p.start_dir)), end_dir=tuple(self._out(p.end_dir)))
+                for p in q.drive.pieces])
+        plan.site, plan.vehicles, plan.wishes = site, vehicles, wishes
+        return plan
+
+
+def _round(p) -> tuple:
+    return tuple(round(v, 6) + 0.0 for v in p)
+
+
+def _turned(h: float) -> float:
+    h = round(wrap(h), 9)
+    return h + 0.0 if h > -3.14159265 else 3.141592654
+
+
+def _load(job, site: Site, vehicles, wishes=None, gap=GAP, before=None, standing=None):
+    Scene(site)
+    cars = {}
+    if not hasattr(vehicles, "__iter__"):
+        raise ValueError("Say which vehicles drive in: a list.")
+    inside = _inside(site, standing or {})
+    for v in vehicles:
+        if not isinstance(v, Vehicle):
+            raise ValueError("Say which vehicles drive in: a list of vehicles.")
+        if v.name in cars or v.name in inside:
+            raise ValueError(f"Two vehicles are called {v.name}.")
+        cars[v.name] = v
+        _ground_pose(v)
+    wishes = _wishes(site, wishes, cars)
+    home = _Home(site)
+    memo = before.memo if isinstance(before, Plan) and before.site == site else {}
+    plan = yield from _load_here(job, home.site, {n: home.vehicle(v) for n, v in cars.items()}, home.wishes(wishes), gap, memo,
+                                 {n: (home.vehicle(v), i, e) for n, (v, i, e) in inside.items()})
+    return home.back(plan, site, {**cars, **{n: q[0] for n, q in inside.items()}}, wishes)
+
+
+def _unload(job, was: Plan, only=None, to=None, gap=GAP, wishes=None, before=None):
+    if not isinstance(was, Plan):
+        raise ValueError("Say which plan is driven out again.")
+    site, home = was.site, _Home(was.site)
+    if not isinstance(to or {}, dict) or isinstance(only, str):
+        raise ValueError("Say by name who drives out, and where to.")
+    if any(p is not None and (not hasattr(p, "__len__") or len(p) != 3) for p in (to or {}).values()):
+        raise ValueError("Where somebody drives to is said as x, y and heading.")
+    goals = {n: home.to(_points([p], 3, f"Where {n} drives to", 1)[0]) for n, p in (to or {}).items() if p is not None}
+    for n in was.standing if only is None else only:
+        if n not in was.standing:
+            raise ValueError(f"{n} does not stand in there.")
+    wishes = _wishes(site, wishes, was.standing)
+    memo = before.memo if isinstance(before, Plan) and before.site == site else dict(was.memo)
+    here = replace(was, site=home.site, vehicles={n: home.vehicle(v) for n, v in was.vehicles.items()}, memo={**was.memo, **memo})
+    plan = yield from _unload_here(job, here, only, goals, gap, home.wishes(wishes))
+    return home.back(plan, site, dict(was.vehicles), wishes)
 
 
 def _ways_key(v, start, slot, enter, via, states, out) -> tuple:
@@ -1521,6 +1682,11 @@ def _find(scene: Scene, memo: dict, v: Vehicle, start, slot, enters, via, states
             best = w
         if slot.lane and not scene.site.lane(slot.lane).open:
             break
+    if best is None and out and not via:                          # the way it drove in is a way out, too
+        for k, w in memo.items():
+            if k[:4] == _ways_key(v, start, slot.id, w.enter, via, states, False)[:4] and k[2] == slot.id and k[3] in enters and k[5:] == (
+                    Scene.key(states), False) and still_clear(f, w):
+                return w
     if best is None:
         raise why
     return best
@@ -1537,19 +1703,10 @@ def still_clear(f: Finder, w: Way) -> bool:
     return not len(d) or not W.hits_high(W.slices(f.v), _some(d), f.high, ON_DECK)
 
 
-def _load(job, site: Site, vehicles, wishes=None, gap=GAP, before=None, standing=None):
+def _load_here(job, site: Site, cars: dict, wishes: dict, gap, memo: dict, inside: dict):
     scene = Scene(site)
-    cars = {}
-    for v in vehicles:
-        if v.name in cars or v.name in (standing or {}):
-            raise ValueError(f"Two vehicles are called {v.name}.")
-        cars[v.name] = v
-        _ground_pose(v)
     gap = D.number(gap, "The time between two vehicles is a number of seconds.")
-    wishes = _wishes(site, wishes, cars)
-    inside = {n: (v, i, e) for n, (v, i, e) in (standing or {}).items()}
     every = {**cars, **{n: q[0] for n, q in inside.items()}}
-    memo = before.memo if before is not None and before.site == site else {}
     plan = Plan(site, every, wishes=wishes, memo=memo, states=site.states())
     taken = {n: q[1] for n, q in inside.items()}
     at, no = assign(site, every, {n: w.slot for n, w in wishes.items() if w.slot}, taken) if cars else ({}, {})
@@ -1588,14 +1745,18 @@ def _load(job, site: Site, vehicles, wishes=None, gap=GAP, before=None, standing
                                        plan.notes, lambda a, t: arrange(scene, cars, a, taken, t, plan.states, can_move, True))
     # one after another, everybody else where they stand at that moment
     wait = {n: _ground_pose(cars[n], scene.level(0.0)) for n in cars}
-    left, tried = list(order), {}
+    left, tried, before = list(order), {}, {}
     while left:
         n = left[0]
         slot, w = site.slot(at[n]), wishes.get(n, Wish())
+        quick = any(q not in tried for q in left[1:])
         try:
-            way, moves, states = _next(scene, plan, every, n, slot, w, wait, quick=any(q not in tried for q in left[1:]))
+            _same_as_before(before.get(n), plan, quick)
+            way, moves, states = _next(scene, plan, every, n, slot, w, wait, quick=quick,
+                                       coming={q: at[q] for q in left[1:]})
         except No as e:
             tried[n] = e
+            before[n] = (e, _where(plan, e.who), Scene.key(plan.states))
             others = [q for q in left[1:] if q not in tried]
             if others and turns.get(n) is None:                   # somebody else first; then it is tried again
                 left.remove(n)
@@ -1624,6 +1785,16 @@ def _load(job, site: Site, vehicles, wishes=None, gap=GAP, before=None, standing
     return plan
 
 
+def _where(plan: Plan, who) -> dict:
+    return {q: plan.standing.get(q) for q in who}
+
+
+def _same_as_before(was, plan: Plan, quick: bool) -> None:
+    """While others can go first, somebody who found no way is not looked at again before those in its way have moved."""
+    if was and quick and was[1] == _where(plan, was[0].who) and was[2] == Scene.key(plan.states):
+        raise was[0]
+
+
 def _held(plan: Plan, turns: dict) -> None:
     """Somebody the user gave a turn has it – or it is said."""
     order = plan.order
@@ -1643,9 +1814,17 @@ def _others(scene: Scene, plan: Plan, every, states, wait, but) -> list:
     return out
 
 
-def _next(scene, plan, every, n, slot, wish, wait, start=None, out=False, quick=False) -> tuple:
+def _next(scene, plan, every, n, slot, wish, wait, start=None, out=False, quick=False, coming=None) -> tuple:
     """(way, deck moves before it, how the decks stand then) for the next vehicle."""
     site, v = scene.site, every[n]
+    full = {i: m for m, (i, _e) in plan.standing.items() if m != n}
+    hit = [full[i] for i in slot.free if i in full]
+    if hit:
+        raise No(f"{_and([site.slot(i).name for i in slot.free if i in full])} must be empty while it drives, and {_and(hit)} "
+                 f"{'stands' if len(hit) == 1 else 'stand'} there", "others", hit)
+    hit = [] if out else [m for m, i in (coming or {}).items() if i in slot.after and m != n]
+    if hit:
+        raise No(f"{_and([site.slot(i).name for i in slot.after if i in coming.values()])} must be filled before it", "others", hit)
     states = _reach(scene, slot, plan.states)[1]
     stand = [(every[m], i, e == "backwards") for m, (i, e) in plan.standing.items()] if site.decks else []
     who = []
@@ -1675,20 +1854,16 @@ def _to_road(scene, plan, every) -> None:
 
 # ---- out again -------------------------------------------------------------------------------------------------------
 
-def _unload(job, was: Plan, only=None, to=None, gap=GAP, wishes=None, before=None):
+def _unload_here(job, was: Plan, only, to: dict, gap, wishes: dict):
     site, scene = was.site, Scene(was.site)
     every = dict(was.vehicles)
     gap = D.number(gap, "The time between two vehicles is a number of seconds.")
     names = list(was.standing) if only is None else list(only)
-    for n in names:
-        if n not in was.standing:
-            raise ValueError(f"{n} does not stand in there.")
-    wishes = _wishes(site, wishes, was.standing)
     plan = Plan(site, every, standing=dict(was.standing), states=dict(was.states or site.states(True)), wishes=wishes,
-                memo=before.memo if before is not None and before.site == site else dict(was.memo))
+                memo=was.memo)
     goal = {}
     for n in was.standing:
-        p = (to or {}).get(n, every[n].at)
+        p = to.get(n, every[n].at)
         goal[n] = None if p is None else _ground_pose(replace(every[n], at=(*p[:2], p[2])), scene.level(0.0))
         if goal[n] is None and n in names:
             raise ValueError(f"Say where {n} drives to.")
@@ -1702,15 +1877,18 @@ def _unload(job, was: Plan, only=None, to=None, gap=GAP, wishes=None, before=Non
     held = {n for _t, n in turn}
     yield
     # out one after another; whoever stands in the way goes first
-    left, aside, gone, tried = list(order), [], {}, {}
+    left, aside, gone, tried, before = list(order), [], {}, {}, {}
     total = len(left)
     while left:
         n = left[0]
+        quick = any(q not in tried for q in left[1:])
         try:
+            _same_as_before(before.get(n), plan, quick)
             way, moves, states = _next(scene, plan, every, n, site.slot(plan.standing[n][0]), Wish(enter=plan.standing[n][1],
-                                       via=wishes.get(n, Wish()).via[::-1]), gone, goal[n], True, any(q not in tried for q in left[1:]))
+                                       via=wishes.get(n, Wish()).via[::-1]), gone, goal[n], True, quick)
         except No as e:
             tried[n] = e
+            before[n] = (e, _where(plan, e.who), Scene.key(plan.states))
             block = [q for q in e.who if q in plan.standing and q != n]
             first = [q for q in block if q not in tried and goal[q] is not None]
             if n not in held or all(q not in names for q in block):
@@ -1808,15 +1986,18 @@ def _times(plan: Plan, every, gap, wishes):
 
 
 def _meet(a: Vehicle, pa, ta: float, b: Vehicle, pb, tb: float, room: float = 1.0) -> bool:
-    """Whether two that drive at the same time come within ``room`` of each other (10 places a second)."""
-    t = np.arange(max(ta, tb), min(ta + (len(pa) - 1) / 10.0, tb + (len(pb) - 1) / 10.0) + 1e-9, 0.2)
+    """Whether ``a``, which sets off after ``b``, comes within ``room`` of it while both drive, or stands in its way once it is in its place
+    (10 places a second)."""
+    t = np.arange(max(ta, tb), tb + (len(pb) - 1) / 10.0 + 1e-9, 0.2)
     if not len(t):
         return False
-    i, j = np.clip(np.round((t - ta) * 10).astype(int), 0, len(pa) - 1), np.clip(np.round((t - tb) * 10).astype(int), 0, len(pb) - 1)
-    A, B = pa[i], pb[j]
+    i, j = np.round((t - ta) * 10).astype(int), np.clip(np.round((t - tb) * 10).astype(int), 0, len(pb) - 1)
+    A, B = pa[np.minimum(i, len(pa) - 1)], pb[j]
+    room = np.where(i < len(pa), room, 0.1)
     close = np.hypot(A[:, 0] - B[:, 0], A[:, 1] - B[:, 1]) < a.length + b.length + room
-    for p, q in zip(A[close], B[close]):
-        e = W.edges_of(W.rect(q, -b.model.ends[1], b.model.ends[0], b.width / 2))
-        if W.overlap(p[None], e, -a.model.ends[1], a.model.ends[0], a.width / 2, room).any():
+    wide = [max(v.width / 2, (v.mirror_box() or (0, 0, 0))[2]) for v in (a, b)]
+    for p, q, r in zip(A[close], B[close], room[close]):
+        e = W.edges_of(W.rect(q, -b.model.ends[1], b.model.ends[0], wide[1]))
+        if W.overlap(p[None], e, -a.model.ends[1], a.model.ends[0], wide[0], float(r)).any():
             return True
     return False

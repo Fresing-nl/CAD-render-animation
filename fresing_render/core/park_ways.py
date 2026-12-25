@@ -238,6 +238,24 @@ def edges_of(outline) -> np.ndarray:
     return np.hstack([p, np.roll(p, -1, axis=0)])
 
 
+def ribs(outline, apart: float = 1.0) -> np.ndarray:
+    """Lines across the inside of an outline, so that what lies wholly inside it touches one."""
+    p = np.asarray(outline, float)[:, :2]
+    d = np.roll(p, -1, axis=0) - p
+    k = int(np.argmax(np.hypot(d[:, 0], d[:, 1])))
+    u = d[k] / math.hypot(*d[k])
+    a, b = p @ u, p @ np.array([-u[1], u[0]])                     # along its longest side, and across that
+    lo, hi = float(b.min()), float(b.max())
+    n = max(1, math.ceil((hi - lo) / apart) - 1)
+    out = []
+    for y in lo + (hi - lo) * (np.arange(1, n + 1) / (n + 1)):
+        a2, b2 = np.roll(a, -1), np.roll(b, -1)
+        on = (b > y) != (b2 > y)
+        x = np.sort(a[on] + (y - b[on]) / (b2[on] - b[on]) * (a2[on] - a[on]))
+        out += [(x0 * u[0] - y * u[1], x0 * u[1] + y * u[0], x1 * u[0] - y * u[1], x1 * u[1] + y * u[0]) for x0, x1 in zip(x[::2], x[1::2])]
+    return np.array(out).reshape(-1, 4)
+
+
 def rect(pose, x0, x1, w) -> np.ndarray:
     """The corners of a rectangle on a vehicle: from ``x0`` to ``x1`` ahead, ``w`` to each side."""
     c, s = math.cos(pose[2]), math.sin(pose[2])
@@ -310,9 +328,11 @@ class Things:
         self.e, self.lo, self.hi, self.who = [], [], [], []
         self._done = None
 
-    def add(self, corners, lo, hi, who: str) -> None:
-        """An outline (n x 2); ``lo``, ``hi`` = (height at (0, 0), per metre x, per metre y)."""
+    def add(self, corners, lo, hi, who: str, full: bool = False) -> None:
+        """An outline (n x 2); ``lo``, ``hi`` = (height at (0, 0), per metre x, per metre y). ``full``: big enough for a vehicle to lie inside it."""
         e = edges_of(corners)
+        if full:
+            e = np.vstack([e, ribs(corners)])
         self.e.append(e)
         self.lo.append(np.tile(lo, (len(e), 1)))
         self.hi.append(np.tile(hi, (len(e), 1)))
@@ -501,11 +521,12 @@ class _Grid:
 
     def __init__(self, world: World, starts, goal, margin, cell: float = 0.5):
         v = world.v
+        pts = np.vstack([np.asarray(starts)[:, :2], [goal[:2]]])
+        cell = max(cell, float(np.ptp(pts, axis=0).max()) / 300.0)    # far away: coarser
         r = max(min(v.width / 2, *v.model.ends) + 0.8 * margin - 0.5 * cell, 0.2)     # rather too wide a gap than one that is not seen
         self.cell = cell
         sets = [e for e, _w in world._arrays()[:1]]
         wheel = world._arrays()[-1][0]
-        pts = np.vstack([np.asarray(starts)[:, :2], [goal[:2]]])
         x0, y0 = pts.min(0) - 25.0
         x1, y1 = pts.max(0) + 25.0
         self.x0, self.y0 = x0, y0
@@ -575,6 +596,18 @@ def lands(segs, last) -> bool:
     return run >= last[1] - 1e-6
 
 
+def jerky(segs) -> bool:
+    """Whether it goes to and fro over less than 15 cm somewhere."""
+    run = 0.0
+    for _k, d in segs:
+        if run * d < 0:
+            if abs(run) < 0.15:
+                return True
+            run = 0.0
+        run += d
+    return abs(run) < 0.15
+
+
 def _shots(starts, extra, node, world, r, margin, bound, most: int, per=IN, tail=(), last=None):
     """The best direct way from any start to ``node`` that is clear: (worth, start, segs) or None. ``tail`` = the way on from there."""
     n = len(starts)
@@ -586,7 +619,7 @@ def _shots(starts, extra, node, world, r, margin, bound, most: int, per=IN, tail
         if not c[f, i] < bound:
             return None
         segs = segments(w[f, i], f, r)
-        if not lands([*segs, *tail], last):
+        if not lands([*segs, *tail], last) or jerky([*segs, *tail]):
             continue
         if world.clear(trace(starts[i], segs, 0.2)[:, :3], margin):
             return float(c[f, i]), i, segs
@@ -784,17 +817,27 @@ def _walk(pose, S, K, gear, ds: float = 0.05) -> np.ndarray:
 
 
 def ease(pose, segs, over: float) -> np.ndarray | None:
-    """One stretch in one gear with its bends drawn in over ``over`` metres per 1/m, ending where the arcs end; None: it cannot be."""
+    """One stretch in one gear with its bends drawn in over ``over`` metres per 1/m, ending where the arcs end; None: it cannot be. First by the
+    lengths of its parts alone, else (a left bend straight after a right one) by how tight they are too."""
+    q = _eased(pose, segs, over, 0.0)
+    return q if q is not None else _eased(pose, segs, over, 0.05)
+
+
+def _eased(pose, segs, over: float, bends: float) -> np.ndarray | None:
     segs = [q for q in segs if abs(q[1]) > 1e-6]
     if len(segs) < 2:
         return None
     gear = 1.0 if segs[0][1] > 0 else -1.0
     goal = np.array(end_of(pose, segs))
     L = np.array([abs(q[1]) for q in segs])
-    ks = [q[0] for q in segs]
+    ks = np.array([q[0] for q in segs])
+    n = len(L)
+    if bends:                                                     # each bend's tightness as well, counted so that 1 is ``bends`` 1/m
+        L = np.r_[L, np.zeros(n)]
 
     def end(L):
-        q = _walk(pose, *_ramps([(k, max(a, 1e-3)) for k, a in zip(ks, L)], over), gear)
+        k = ks + bends * L[n:] if bends else ks
+        q = _walk(pose, *_ramps([(b, max(a, 1e-3)) for b, a in zip(k, L)], over), gear)
         return q, q[-1, :3] - goal
     for _ in range(12):
         q, e = end(L)
@@ -806,7 +849,7 @@ def ease(pose, segs, over: float) -> np.ndarray | None:
         except np.linalg.LinAlgError:
             return None
         L = L + np.clip(dL, -1.0, 1.0)
-        if (L < 0.02).any() or not np.isfinite(L).all():
+        if (L[:n] < 0.02).any() or not np.isfinite(L).all():
             return None
     return None
 
