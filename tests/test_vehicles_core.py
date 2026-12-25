@@ -20,7 +20,11 @@ def baked(**kw):
     return sp, BAKED[k]
 
 
-SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"})
+TRUCKS = ("truck_long_round", "truck_long_square", "truck_town", "truck_site", "truck_electric", "truck_old_bonnet")           # task 0836c1
+SETUPS = ({"kind": "van"}, {"kind": "truck"}, {"kind": "truck", "body": "box", "cab": "day", "extra": "beacons"}, *({"kind": "truck", "design": d} for d in TRUCKS),
+          {"kind": "semi_curtain"}, {"kind": "semi_tank"}, {"kind": "semi_heavy"},
+          *({"kind": "van", "design": i} for i in ("van_city", "van_medium", "van_large", "van_large_old", "van_electric", "van_old")))             # 0836e1; one with walls, a round one, many axles (0836d1)
+OLD = ("truck_old_bonnet", "van_old")                       # from before daytime running lights (new types since 2011)
 
 
 DRAFTS = ("van_draft", "truck_draft")          # the shapes these tests are about, whatever designs are offered later
@@ -70,7 +74,7 @@ def three_faces(more_kinds):
 def test_the_kinds_are_found_by_name():
     assert {"van", "truck"} <= {k.id for k in V.kinds()}
     assert {"trucks", "vans"} <= set(V.found()) and set(DRAFTS) <= set(V.found("DESIGN"))
-    assert {d.id for d in V.designs_of(offered=False)} == set(V.found("DESIGN"))
+    assert {d.id for d in V.designs_of(offered=False) if d.frame is None} == set(V.found("DESIGN"))         # the others are cabs: tests/test_truck_frame.py
     assert all(V.designs_of(k.id, offered=False) for k in V.kinds())                      # no kind without a design
     with pytest.raises(ValueError):
         S.register(V.get("van"))
@@ -130,7 +134,7 @@ def test_every_pair_of_choices_ends_in_a_vehicle_that_is_all_right(more_kinds):
 
 def test_a_trailer_fits_the_coupling_and_the_legal_length(more_kinds):
     tractor, flat = new("t_truck", body="tractor"), new("t_truck")
-    assert {d.kind for d in V.trailers(tractor)} == {"t_semi", "t_semi_long"}
+    assert {d.kind for d in V.trailers(tractor) if d.kind.startswith("t_")} == {"t_semi", "t_semi_long"}
     assert {d.kind for d in V.trailers(flat)} == {"t_draw", "t_draw_long"}
     ok = {**tractor, "trailer": new("t_semi")}
     # front 1.4 … fifth wheel -3.2 - king pin 1.6 - 10.4 = -15.2 : 16.6 m is too long, by the king pin's place 12.0 all right
@@ -298,31 +302,41 @@ def test_a_shape(kw):
         paintwork = np.isin(a["mat"], [looks.KEYS.index("body")])
         P = a["V"][np.unique(a["T"][paintwork])]
         P = P[np.abs(P[:, 1]) < 1.29]
+        for d in m["lamps"]:                                                                            # (mirrors are no width: a painted cap)
+            if d["name"].startswith("turn_mirror"):
+                P = P[np.linalg.norm(P - d["at"], axis=1) > .30]
         assert abs(P[:, 1]).max() * 2 <= size.width + .01
         every = a["V"]
         front = every[(np.abs(every[:, 1]) < 1.0) & (every[:, 2] < 2.5)][:, 0].max()                   # (a sun visor is no length)
-        assert abs(every[:, 0].min() - size.rear) < .05 and abs(front - size.front) < .05
+        give = .13 if V.get(sp["kind"]).group == "trailer" else .05                                     # (rubber blocks and hose heads are no length)
+        assert abs(every[:, 0].min() - size.rear) < give and abs(front - size.front) < give
         assert every[:, 2].max() < size.height + .12 and every[:, 2].min() > -.02            # (an aerial is no height)
         assert {looks.KEYS[i] for i in set(a["mat"].tolist())} <= set(looks.KEYS)
     lamps = [L.Lamp(**{n: tuple(v) if isinstance(v, list) else v for n, v in d.items()}) for d in m["lamps"]]
     assert L.check(lamps) == []
-    assert L.places([p for p in lamps if p.name != "stop_high"], size.width / 2) == []         # (a third stop lamp has a place of its own)
-    kinds = {p.kind for p in lamps}
-    assert {"dipped", "main", "daytime", "front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate"} <= kinds
+    own = ("stop_high", "reflex_front.L", "reflex_front.R")                      # (a third stop lamp has a place of its own; so has a trailer's front reflector)
+    assert L.places([p for p in lamps if p.name not in own], size.width / 2) == []
+    kinds = {p.kind for p in lamps} | ({"daytime"} if sp["design"] in OLD else set())
+    assert {"front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate"} <= kinds
+    trailer = V.get(sp["kind"]).group == "trailer"
+    assert {"side_marker", "reflector_red", "reflector_white"} <= kinds if trailer else {"dipped", "main", "daytime"} <= kinds
     for level in ("near", "light"):
         names = {n.rpartition(":")[0] for n in m["names"][level]}
         for p in lamps:
             if p.kind in ("dipped", "main", "indicator", "tail", "stop", "daytime"):
                 assert p.name in names, (level, p.name)                    # a lamp without a face stays dark
-    assert {n.split(":")[1] for n in m["names"]["near"] if n.startswith("dipped.L")} == {"reflector", "lens", "source"}
+    if not trailer:                                                    # (the second: no projector)
+        assert {n.split(":")[1] for n in m["names"]["near"] if n.startswith("dipped.L")} in ({"reflector", "lens", "source"}, {"reflector", "source"})
 
 
-@pytest.mark.parametrize("kind", ["van", "truck"])
-def test_doors_open_outwards_and_the_parts_add_up(kind):
+@pytest.mark.parametrize("kind,design", [("van", None), ("truck", None), *(("truck", d) for d in TRUCKS)])
+def test_doors_open_outwards_and_the_parts_add_up(kind, design):
+    one = {"design": design} if design else {}
     for level in ("light",):
-        m = bake.model(new(kind), level, split=True)
+        m = bake.model(new(kind, **one), level, split=True)
         assert set(m.doors) <= {p.node for p in m.parts} and {w for a in m.axles for w in a.wheels.values()} <= {p.node for p in m.parts}
-        half = V.design_of(new(kind)).size(new(kind)).width / 2
+        assert m.doors
+        half = V.design_of(new(kind, **one)).size(new(kind, **one)).width / 2
         for node, d in m.doors.items():
             shut = np.concatenate([p.V for p in m.parts if p.node == node])
             opened = np.concatenate([p.V for p in kit_opened(m, node)])

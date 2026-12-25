@@ -28,7 +28,7 @@ from mathutils.bvhtree import BVHTree
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp
 from ..core.vehicles import bake, looks, paint, spec as SP
-from . import build, lamps
+from . import build, lamps, vehicle_pieces as pieces
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -39,7 +39,7 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 1                         # of the materials and the node group: raise it when they change
+VERSION = 3                         # of the materials and the node group: raise it when they change
 PAINT = ("a", "b", "c", "d", "p", "q", "r")         # paint.numbers' names: the properties fr_v_a …
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
@@ -60,6 +60,27 @@ def _own(b, name):
     return b.attr("INSTANCER", "fr_v_" + name, "Vector")
 
 
+def _rest(b):
+    """Where a point is on the whole vehicle, however it moves: its shape's own place, set where the shape stands (``vehicle_pieces.py``)."""
+    turned = b.v("MULTIPLY", b.attr("GEOMETRY", "rest", "Vector"), b.v("ADD", (1.0, 1.0, 1.0), _own(b, "sg")))
+    return b.v("ADD", turned, _own(b, "at"))
+
+
+def _fans(b, rest):
+    """The road's water behind the wheels of a vehicle put together: ``fr_v_w1`` = 100 + x of three axles (0 = none), ``fr_v_w2`` = the tyre's radius.
+    The shapes of ``designs/`` carry it in themselves (``bake._spray``)."""
+    x, _y, z = b.split(rest)
+    r = b.m("MAXIMUM", b.split(_own(b, "w2"))[0], .1)
+    out = 0.0
+    for a in b.split(_own(b, "w1")):
+        d = b.m("SUBTRACT", b.m("SUBTRACT", a, 100.0), x)
+        back = b.m("MINIMUM", b.m("MAXIMUM", d, 0.0), 9.0)
+        low = b.m("SUBTRACT", 1.0, b.m("DIVIDE", z, b.m("ADD", b.m("MULTIPLY", r, 1.1), b.m("MULTIPLY", back, .55))), clamp=True)
+        on = b.m("MULTIPLY", b.m("GREATER_THAN", a, .5), b.m("GREATER_THAN", d, b.m("MULTIPLY", r, -.6)))
+        out = b.m("ADD", out, b.m("MULTIPLY", on, b.m("MULTIPLY", b.m("POWER", 2.71828, b.m("DIVIDE", back, -.75)), low)))
+    return out
+
+
 def _paint_group():
     """The node group "FR vehicle paint": Zone -> Color, Metallic. ``core/vehicles/paint.numbers`` says what each number is."""
     name = "FR vehicle paint"
@@ -75,7 +96,7 @@ def _paint_group():
     ng["fr_v"] = VERSION
     b = _N(ng)
     zone = b.new("NodeGroupInput").outputs[0]
-    x, y, z = b.split(b.attr("GEOMETRY", "rest", "Vector"))
+    x, y, z = b.split(_rest(b))
     line, half, hatch = b.split(_own(b, "p"))
     s0, slope, wide = b.split(_own(b, "q"))
     wide = b.m("MULTIPLY", wide, b.m("LESS_THAN", b.m("ABSOLUTE", y), 1.29))            # (not over the mirrors)
@@ -110,7 +131,7 @@ def _dirt_group():
     ng.nodes.clear()
     ng["fr_v"] = VERSION
     b = _N(ng)
-    rest = b.attr("GEOMETRY", "rest", "Vector")
+    rest = _rest(b)
 
     def noise(scale, detail, rough, vec=rest):
         nd = b.new("ShaderNodeTexNoise")
@@ -120,7 +141,7 @@ def _dirt_group():
     z = b.split(rest)[2]
     low = b.m("POWER", b.m("SUBTRACT", 1.0, b.m("DIVIDE", z, 1.35), clamp=True), 2.2)
     streak = noise(2.2, 6.0, .7, b.v("MULTIPLY", rest, (2.0, 14.0, 1.1)))
-    fan = b.attr("GEOMETRY", "spray")
+    fan = b.m("ADD", b.attr("GEOMETRY", "spray"), _fans(b, rest), clamp=True)
     m = b.m("ADD", b.m("MULTIPLY", low, 1.25), b.m("MULTIPLY", fan, .8))
     m = b.m("MULTIPLY", m, b.m("ADD", .25, b.m("MULTIPLY", b.m("ADD", noise(2.6, 5.0, .62), streak), .8)))
     m = b.m("MULTIPLY", b.m("ADD", m, .06), b.m("ADD", .55, b.m("MULTIPLY", noise(85.0, 3.0, .7), .9)))
@@ -219,13 +240,13 @@ def material(key: str):
     if key in looks.GLASS:
         m.diffuse_color = (.05, .06, .07, 1)
         fr = b.new("ShaderNodeFresnel")
-        fr.inputs["IOR"].default_value = 1.52 if key == "glass" else 1.45
+        fr.inputs["IOR"].default_value = 1.52 if key in ("glass", "pane") else 1.45
         gl = b.new("ShaderNodeBsdfAnisotropic")
         gl.inputs["Roughness"].default_value = 0.0
         t = b.new("ShaderNodeBsdfTransparent")
         b.put(t.inputs["Color"], looks.GLASS[key])
         mx = b.new("ShaderNodeMixShader")                           # both faces of a pane mirror: more than one face's share
-        b.put(mx.inputs[0], b.m("MULTIPLY", fr.outputs[0], 1.7 if key == "glass" else 1.25, clamp=True))
+        b.put(mx.inputs[0], b.m("MULTIPLY", fr.outputs[0], 1.7 if key in ("glass", "pane") else 1.25, clamp=True))
         nt.links.new(t.outputs[0], mx.inputs[1])
         nt.links.new(gl.outputs[0], mx.inputs[2])
         nt.links.new(mx.outputs[0], out)
@@ -237,6 +258,11 @@ def material(key: str):
         g = _grouped(b, _paint_group())
         b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
         got = _surface(b, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
+        m.diffuse_color = (.8, .8, .8, 1)
+    elif key == "tarp":                                          # a curtain: the paint's colours on coated cloth
+        g = _grouped(b, _paint_group())
+        b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
+        got = _surface(b, g.outputs["Color"], .46, 0.0, .12, 1.0, normal=_grain(b, 9.0, .05, .004, 3.0))
         m.diffuse_color = (.8, .8, .8, 1)
     elif key == "plate":
         got = _surface(b, _plate(b), .32, 0.0, .3, .35)
@@ -352,6 +378,8 @@ def _library(sp, split=False) -> dict:
     got = {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
     if got:
         return got
+    if SP.design_of(sp).frame is not None:
+        return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
     meta, title = data["meta"], SP.design_of(sp).title
     every = _lamps(meta)
@@ -377,7 +405,7 @@ def meta_of(lib: dict) -> dict:
 
 
 def shapes() -> list:
-    """The keys of the shapes in this project."""
+    """The keys of the shapes in this project: one per combination of choices."""
     return sorted({o[SHAPE] for o in bpy.data.objects if SHAPE in o and o.library is None})
 
 
@@ -395,6 +423,7 @@ def tidy() -> int:
         images = {nd.image for m in mats if m.users == 0 for nd in m.node_tree.nodes if nd.bl_idname == "ShaderNodeTexImage"}
         bpy.data.batch_remove([m for m in mats if m.users == 0])
         bpy.data.batch_remove([i for i in images if i is not None and i.users == 0])
+        pieces.tidy()
     return n
 
 
@@ -498,9 +527,18 @@ def of(ob):
 
 def of_hit(scene, ob, matrix):
     """The vehicle a ray met: ``scene.ray_cast`` answers with the shared shape and where it stands."""
-    if ob is None or SHAPE not in ob:
+    if ob is None or SHAPE not in ob and pieces.PIECE not in ob:
         return of(ob)
     at = np.array(matrix)
+    if pieces.PIECE in ob:
+        lib = [o for o in bpy.data.objects if pieces.ROWS in o and f'"{ob[pieces.PIECE]}"' in o[pieces.ROWS]]
+        keys = {(o[SHAPE], o[PART + "_level"].partition(":")[2]): o for o in lib}
+        for v in vehicles(scene):
+            for o in _own_objects(v):
+                c = keys.get((o.data.get(SHAPE), o.get(PART, "")))
+                if c is not None and pieces.stands_at(ob, at, c, o):
+                    return v
+        return None
     for v in vehicles(scene):
         for o in _own_objects(v):
             if o.data is not None and o.data.get(SHAPE) == ob[SHAPE] and np.allclose(np.array(o.matrix_world), at, atol=1e-3):
@@ -548,7 +586,7 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
     if parts:
         root = _add_parts(scene, sp, lib, col, name)
     else:
-        root = bpy.data.objects.new(name, lib["light"].data)
+        root = bpy.data.objects.new(name, _own_mesh(lib))
         col.objects.link(root)
         _show(root, lib["near"], lib["light"], lib["far"])
     root.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(heading, 4, "Z")
@@ -559,12 +597,18 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
     return root
 
 
+def _own_mesh(lib):
+    """The mesh the vehicle's object carries itself: the light shape, or the far one of a vehicle put together."""
+    return lib["far" if pieces.ROWS in lib["near"] else "light"].data
+
+
 def _add_parts(scene, sp, lib, col, name):
     root = bpy.data.objects.new(name, None)
     root.empty_display_size = .5
     col.objects.link(root)
     root[build.PROP_KIND], root[build.PROP_UID] = "assembly", f"vehicle {root.name}"
-    pivots = meta_of(lib)["pivots"]
+    meta, obs = meta_of(lib), {}
+    pivots, doors, at = meta["pivots"], meta["doors"], SP.get(sp["kind"]).pose(sp)
     for level in sorted(k for k in lib if k.startswith("near:")):
         node = level[5:]
         near, light = lib[level], lib.get("light:" + node)
@@ -572,8 +616,18 @@ def _add_parts(scene, sp, lib, col, name):
         ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
         col.objects.link(ob)
         ob.parent = root
-        ob.location = pivots[node]
+        ob.location, obs[node] = pivots[node], ob
         _show(ob, near, light or near, light or near)
+        if at.get(node) and node in doors:                                             # legs up, body tipped: turned or moved, the shape is at rest
+            how, far = doors[node]["how"], doors[node]["far"]
+            if how == "slide":
+                ob.location = Vector(pivots[node]) + Vector(far) * at[node]
+            else:
+                ob.rotation_euler = (0.0, -math.radians(far) * at[node], 0.0) if how == "y" else (0.0, 0.0, math.radians(far) * at[node])
+    for node, d in doors.items():                                                      # a tailgate goes along with the body it hangs on
+        if d.get("on") in obs and node in obs:
+            obs[node].parent = obs[d["on"]]
+            obs[node].location = Vector(pivots[node]) - Vector(pivots[d["on"]])
     return root
 
 
@@ -585,14 +639,14 @@ def change(scene, root, **choices) -> dict:
     if k is None or not (SP.design_of(old) or "design" in choices):
         raise ValueError(SP.problems(old)[0])
     sp = SP.change(old, **choices)
-    if "design" in choices or any(k.field(n) is not None and k.field(n).shape for n in choices) or not choices:
-        sp["made"] = SP.design_of(sp).version
+    if "design" in choices or any(f.shape for f in map(lambda n: SP.field_of(sp, n), choices) if f is not None) or not choices:
+        sp["made"] = SP.version_now(sp)
     _check(sp)
     same = SP.shape_key(sp) == SP.shape_key(old)
     if not same and root.type == "MESH":
         lib = _library(sp)
         level = _slot(root.modifiers[GROUP], "Level").value
-        root.data = lib["light"].data
+        root.data = _own_mesh(lib)
         _show(root, lib["near"], lib["light"], lib["far"])
         _slot(root.modifiers[GROUP], "Level").value = level
     elif not same:
@@ -601,8 +655,8 @@ def change(scene, root, **choices) -> dict:
         bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
         lib = _library(sp, True)
         got = _add_parts(scene, sp, lib, _collection(scene), root.name)
-        for o in [o for o in bpy.data.objects if o.parent == got]:
-            o.parent = root
+        for o in [o for o in lamps._family(got) if o != got]:
+            o.parent = root if o.parent == got else o.parent
             o[build.PROP_UID] = f"vehicle {root.name} {o[PART]}"
         bpy.data.objects.remove(got)
     _paint(root, sp)
@@ -634,6 +688,11 @@ def numbers(sp: dict) -> dict:
     """{property: value} of the paint, the dirt and the number plate: what a vehicle – or a point that puts one down – carries."""
     out = {"fr_v_" + k: tuple(float(c) for c in v) for k, v in paint.numbers(sp).items()}
     t = paint.plate_codes(sp.get("plate", ""))
+    d = SP.design_of(sp)
+    if d is not None and d.frame is not None:                          # the wheels that throw up dirt: the first, the first driven, the last
+        axles = d.frame.layout(sp).axle_list()
+        xs = sorted({axles[0].x, next((a.x for a in axles[1:] if a.driven), axles[0].x), axles[-1].x}, reverse=True)
+        out["fr_v_w1"], out["fr_v_w2"] = tuple(100.0 + x for x in xs) + (0.0,) * (3 - len(xs)), (axles[0].r, 0.0, 0.0)
     return {**out, **{f"fr_v_t{i + 1}": tuple(t[3 * i:3 * i + 3]) for i in range(3)}}
 
 
@@ -669,17 +728,26 @@ def _logo(scene, root, sp, lib) -> None:
         img.pack()
     aspect = img.size[0] / max(1, img.size[1])
     carrier = next(iter(o for o in _own_objects(root) if o.get(PART, "body") == "body"))
-    for i, (side, x, z, w, h, y) in enumerate(meta_of(lib)["logo"]):
-        me = _logo_mesh(lib.get("near") or lib["near:body"], img, side, x, z, min(w, h * aspect), min(h, w / aspect), y)
+    places = meta_of(lib)["logo"]
+    shape = lib.get("near") or lib["near:body"]
+    if pieces.ROWS in shape:                                          # on the body when it has a place for one, else on the cab
+        places = [q for q in places if q[6].startswith("body/")] or places
+    for i, (side, x, z, w, h, y, *where) in enumerate(places):
+        at = (0.0, 0.0, 0.0)
+        if where:
+            shape, at = pieces.of_key(where[0]), where[1]
+        me = _logo_mesh(shape, img, side, x - at[0], z - at[2], min(w, h * aspect), min(h, w / aspect), y)
+        if me is None:
+            continue
         ob = bpy.data.objects.new(f"{root.name} logo", me)
         ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
         _collection(scene).objects.link(ob)
-        ob.parent = carrier
+        ob.parent, ob.location = carrier, at
 
 
 def _logo_mesh(near, img, side, x, z, w, h, y):
     """A grid laid on the vehicle's side, 2 mm off its skin. Equal ones are shared."""
-    name = f"FR vehicle logo {img.name} {near[SHAPE]} {side} {w:.3f}"
+    name = f"FR vehicle logo {img.name} {near.get(SHAPE) or near[pieces.PIECE]} {side} {w:.3f}"
     key = f"{name} {x} {z}"
     for me in bpy.data.meshes:
         if me.get(LOGO) == key:
@@ -697,7 +765,9 @@ def _logo_mesh(near, img, side, x, z, w, h, y):
         T = T.reshape(-1, 3)[slot == me.materials.find("FR vehicle body")]
         cast = BVHTree.FromPolygons(V.reshape(-1, 3).tolist(), T.tolist()).ray_cast
         hit = [cast(Vector((p[0], 3.0 * side, p[2])), Vector((0, -side, 0)))[0] for p in P.tolist()]
-        ys = np.array([q.y if q is not None else np.nan for q in hit])
+        ys = np.array([q.y if q is not None and q.y * side > .5 else np.nan for q in hit])
+        if np.isfinite(ys).mean() < .5:                                  # its door stands open: there is no side to put it on
+            return None
         mid = np.nanmedian(ys)
         ys = np.where(np.isfinite(ys) & (np.abs(ys - mid) < .12), ys, mid)
         P[:, 1] = ys + .002 * side
