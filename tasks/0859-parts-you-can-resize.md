@@ -327,12 +327,46 @@ green when only those were run again (run 51458088182).
 
 # 0859g – Controls and handling (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** `claude/keen-lovelace-h6t945`
 **Area:** new `core/parts/controls.py`, tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 Control cabinet with doors that open, box with buttons and emergency stop (how many, which colours), signal lamp with its colours, hand wheel, handle, knob, lever, castor (swivel or fixed; its fork turns, the wheel rides on it), gauge, sensor, light fitting. No maker's name, logo or colours.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/g/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (0859g, 24 Dec 2026)
+
+**Built:** eleven kinds in `core/parts/controls.py` – control cabinet, button box, signal lamp, hand wheel, U handle, knob
+(star or ball), clamping lever, castor (swivel or fixed), pressure gauge, sensor, light fitting. Doors, hand wheel and
+its handle, lever, castor and gauge needle turn. Nothing to see in the app before 0859b, so no version.
+
+**Checked** (on the web machine): `core.parts.check --step` right for all eleven; `tests/test_parts_controls.py` with
+`tests/test_parts_kinds.py` 160 passed (clash check over each turning joint: 0 rows); all far below 20,000 triangles
+(largest about 10,600, the 500 mm hand wheel). Picture sheets in `tasks/0859/g/` (small, usual, large, a person at 1 m
+and 10 m).
+
+**Sizes** (`tasks/0859/g/SOURCES.md`, row by row). Read on the maker's sheet: hand wheels 80 – 250, star knobs, levers,
+U handles, the 100 mm castor. Seen only in a web search's text: ball knobs, other castors, button boxes, signal lamps,
+gauges, sensors, cabinets. No source: hand wheels 315 – 500, light fittings, and the single numbers listed there.
+Reading the sheets corrected the hand wheel, the star knob (four lobes, not five), the handle, the lever and the
+100 mm castor. For this the owner allowed `docs.rs-online.com` on the card (environment "CAD-render-animation").
+
+**Left open, in a shared file (not edited, as the brief says):** `blender/parts.py` line 642 writes a turning joint's
+limits to `angle_min` / `angle_max`; the fields are `rot_min` / `rot_max`, so a kind with limits on a turning joint
+stops with an error. Until it is fixed the cabinet's doors and the gauge's needle have no limits
+(`tasks/0859/CONTROLS-API.md` says what to give them then).
+
+**Not tried:** Windows; the parts in the real app's window (put, resize by arrow, undo, model update) – 0859b's part.
+
+**Work:** Sonnet · Medium, right. Two web-fetch subagents tried the makers' pages before the network allowed them and
+got nothing. One `[full run]`.
+
+**25 Dec, after the merge train went red with this task on board:** 0859b (on `main` meanwhile) asks a field for every
+setting of a kind (`test_every_setting_of_every_kind_has_a_field`); `buttons` and `colours` are texts and had none.
+`blender/ops_parts._field` now makes a text field for a text setting (shared file, on the owner's request), with a test;
+the guide's parts-library section names the controls. Checked: `test_parts_app.py`, `test_parts_controls.py`,
+`test_parts_kinds.py` 232 passed, guide tests 24 passed, `[full run]` 51827097657 green – after re-running two jobs that
+hung while GitHub fetched the code. Still no version. Two `[full run]`s in all.
 
 ---
 
