@@ -12,15 +12,24 @@ from fresing_render.core import boats as B
 from fresing_render.core.boats import ship_frame as F
 
 
-@pytest.fixture(autouse=True)
-def scene(tmp_path_factory):
+@pytest.fixture(scope="module")
+def app(tmp_path_factory):
     import fresing_render
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    if not hasattr(bpy.types.Scene, "fresing"):
+    mine = not hasattr(bpy.types.Scene, "fresing")
+    if mine:
         fresing_render.register()
-    BB.FOLDER[0] = str(tmp_path_factory.getbasetemp() / "boats")
-    yield bpy.context.scene
+    BB.FOLDER[0] = str(tmp_path_factory.mktemp("boats"))
+    yield
     BB.FOLDER[0] = None
+    if mine:                                                           # the next test file of this Blender starts clean
+        fresing_render.unregister()
+
+
+@pytest.fixture(autouse=True)
+def scene(app):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    return bpy.context.scene
 
 
 def new(design, **own):

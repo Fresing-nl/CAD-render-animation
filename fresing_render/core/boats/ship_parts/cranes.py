@@ -148,7 +148,7 @@ def _big(v):
     up = [K.slab("CRANE BED", "crane", -1.55 * r, 1.05 * r, -.85 * r, .85 * r, z, z + 1.2 * k, .1), K.slab("CRANE HOUSE", "crane", -1.7 * r, -.1 * r, -.95 * r, .95 * r, z + 1.2 * k, z + 6.2 * k, .15), K.slab("CRANE CAB", "crane", .35 * r, 1.0 * r, -1.0 * r, -.55 * r, z + 1.2 * k, z + 1.2 * k + 3.0, .1),
           K.slab("CRANE CAB GLASS", "glass", .5 * r, 1.0 * r + .03, -1.0 * r - .02, -.56 * r, z + 1.2 * k + 1.2, z + 1.2 * k + 2.5, .05)]
     H = z + .55 * L * .75
-    # the A-frame behind the boom
+    # the two legs behind the boom that hold its wires
     for s in (-1, 1):
         up += [tube("CRANE FRAME", "crane", [(.4 * r, s * .6 * r, z + 1.2 * k), (-1.0 * r, s * .3 * r, H)], .38 * k, 6 if K.light() else 12), tube("CRANE FRAME", "crane", [(-1.5 * r, s * .6 * r, z + 6.2 * k), (-1.0 * r, s * .3 * r, H)], .30 * k, 6 if K.light() else 12)]
     up += [tube("CRANE FRAME", "crane", [(-1.0 * r, -.3 * r, H), (-1.0 * r, .3 * r, H)], .4 * k, 6 if K.light() else 12)]
