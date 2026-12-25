@@ -15,7 +15,7 @@
 
 # 0878a – Send, receive, share
 
-**Who:** worker · **Model:** Opus · effort High (projects leave the PC) · **Status:** open – after 0837b and 0852g · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort High (projects leave the PC) · **Status:** open – can start: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
 **Area:** new `fresing_render/server/`, small hook in `blender/queue.py`, tests, `docs/COMPANY-USE.md`, `tasks/0878/SERVER-API.md`. **Not:** the panel (b). The prototype on `claude/friendly-euler-1lknrc` is the start: take what is good, write it clean, never merge it
 
 1. **Sender on the PC, receiver on the server, one Blender per card, any number of cards:** they work on one film, one frame each. A faster card simply does more frames. A card added later needs no change in the app.

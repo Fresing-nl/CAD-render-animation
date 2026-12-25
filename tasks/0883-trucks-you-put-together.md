@@ -1,0 +1,227 @@
+# 0883 – Trucks you put together (0883a – m)
+
+**Started by:** owner, 25 Dec 2026, his answer to 0836c1's six trucks · **Replaces:** 0836c1 round 2 and 0836c2
+**Order:** **a** and **b** now, side by side · **e, g, h, i, j, k, l** as soon as `tasks/0883/TRUCK-API.md` (from a) is on `main` · **c, d, f** after his OK on b · **m** last
+**Not:** trailers' own shapes (0884) · vans, cars, machines (0836e, f) · driving (0846, 0847) · the lifting cranes' charts (0807)
+
+## What the owner said
+
+> "I think the different 6 truck categories / types are OK. But still not a fan of the looks. They should look more like the real-life counterparts. And the windshield shape of some of them needs a redo. And trucks are normally very configurable: length, amount of wheels / axles, frames, trailer or built-on accessories, cranes on the back. Each should get different ones, resizable, and all kinds of configurations, and additional visual parts and paint schemes. And the parts more detailed and realistic. This should be multiple tasks. Everything should work with a truck randomizer and be logical, and let the user make their own configurations and also save them. And also different cab sizes and all."
+
+(Spelling put right by the lead, nothing else.)
+
+| Wish | Part |
+| --- | --- |
+| The six types stay; look like the real ones; windscreens again | b, c, d |
+| Different cab sizes | b, c, d |
+| Length, axles, wheels, frames | a (rules), e (shapes) |
+| Built-on bodies, resizable | g, h, i |
+| Cranes on the back | j |
+| Trailers | 0884; what fits which truck: a |
+| Additional visual parts | f |
+| Paint schemes | k |
+| Randomizer that is logical | l |
+| Own configurations, saved | m, with 0836g |
+
+## What is wrong today (lead, from the 36 pictures and the code of `claude/brave-fermi-bcgoau`)
+
+**1. A truck is one block.** Every design file writes cab, axles, tanks, boxes and fifth wheel at fixed places for one length. Another wheelbase or a fourth axle means another file. The choice `extra` holds one thing at a time. Each different truck is a mesh of its own: 4 – 8 s to make, nothing shared with its neighbour.
+
+**2. The windscreens** (numbers from the design files, metres):
+
+| Type | Height in the middle | What is wrong |
+| --- | --- | --- |
+| 1 round nose | 1.21 | 2.2 wide below but only about 1.7 between the top corners; the lower edge hangs down in the middle by 0.13: a bus or a toy |
+| 2 square | 0.91 | shape right in kind; a flat pane in a flat wall |
+| 3 town | 0.94 | tapers upwards, large round corners, lower edge hangs down |
+| 4 site | 0.77 | a letterbox: low, with much paint above and beside it |
+| 5 electric | 1.07 | as 1: about 1.6 between the top corners; the black frame has kinks |
+| 6 old | 0.53 | one low slit |
+
+**3. The rest of the cab:** wide smooth paint with hardly a joint; grilles shallow and small in a large plain face; lamps too small; the door ends as a drawn line, no door frame, no seal, no lower door part; the steps are a black hole; the back wall is a smooth pillow; mirrors are two blocks.
+**4. The chassis:** nearly empty between the axles, the same wheels, mudguards, tank and rear lamps on almost all of them. The box is a plain block.
+**5. 60,000 triangles for the whole truck** is used up already (59,000 – 60,000). More detail needs another way of counting, see a.
+
+## His taste (owner, 25 Dec 2026)
+
+**"I normally like Volvo and Scania."** So these two come first as the real ones to look at, for every type; other makes only for a size or a detail that no Volvo or Scania sheet gives. Rule 2 below stays: their proportions, screens, door lines and build, never their badge, name, grille pattern or lamp signature.
+
+## Rules for every part
+
+1. The house rules of `tasks/0836-vehicles-build.md` hold: sizes from real ones, three levels, lamps by 0836a, moving parts with their hinge, pictures for his OK, one `[full run]`.
+2. **"Like the real one" means:** proportions, windscreen, pillars, door lines, wheel arches, steps, joints, how things are mounted. **Our own stay** badge, name, grille pattern and lamp signature. No reference picture in a repository or on a page he gets, only links.
+3. **Everything is a module** and says what it needs (a). No module knows another one by name.
+4. **A size is a number with a range and a step,** never a stretched mesh: a longer box gets more posts, a longer frame more cross members, a longer curtain more straps.
+5. One owner per file. `truck_kit.py` is not edited by anyone: a takes its chassis half, b its cab half into new files; the last of c and d removes it.
+6. The second AI reviews after the merge. An independent tester only where a part says so.
+
+## Who waits for what
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **a** | The frame: a truck from modules, what fits | Opus · High | **now** | – |
+| **b** | The look, proven on two cabs: round nose and building site | Opus · High | **now** | **pictures** |
+| **c** | Cabs: square long distance, town | Opus · High | his OK on b | pictures |
+| **d** | Cabs: electric, old with bonnet | Opus · High | his OK on b | pictures |
+| **e** | Chassis, axles, wheels | Opus · High | a's note on `main` | pictures |
+| **f** | Things on the truck | Opus · Medium | a's note, his OK on b | pictures |
+| **g** | Bodies 1: closed | Opus · Medium | a's note | pictures |
+| **h** | Bodies 2: open and tipping | Opus · Medium | a's note | pictures |
+| **i** | Bodies 3: tank, mixer, special | Opus · Medium | a's note | pictures |
+| **j** | Cranes on the truck | Opus · High | a's note | pictures |
+| **k** | Paint schemes | Opus · Medium | a's note | pictures |
+| **l** | The randomizer | Opus · Medium | a's note; lands after g and h | line-up |
+| **m** | The truck page: put together, save as mine | Opus · Medium | 0836g and a on `main` | screenshots |
+
+"a's note on `main`": the worker merges a's branch into its own first and queues only when a is on `main`.
+
+---
+
+# 0883a – The frame: a truck from modules, and what fits
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start
+**Starts from:** `main`, then merge `claude/brave-fermi-bcgoau` (0836c1) and `claude/dreamy-pasteur-ejw2ug` (0836d1, it changed `kit.py`, `spec.py`, `parts.py`, `far.py`)
+**Area:** `core/vehicles/spec.py`, `kit.py`, `bake.py`, `far.py`, `trucks.py`, new `truck_frame.py`, `truck_space.py`, `blender/vehicles.py`, tests, `tasks/0883/TRUCK-API.md`
+**Not:** `cab_kit.py`, `cabs/` (b, runs beside this) · nice shapes: plain ones that are the right size will do
+
+**Goal:** any sensible truck can be described, checked and drawn from parts, and a second truck that shares parts with the first costs almost nothing.
+
+**First, within the first third of the work: `TRUCK-API.md` on `main` (`[skip ci]`).** Eight parts here and 0836g wait for it. It says how to write a cab, an axle set, a thing on the frame, a body and a crane, each with one short example.
+
+1. **The modules of a truck**, each one file found by its name, like the designs today:
+
+   | Module | Choices |
+   | --- | --- |
+   | Cab | the six types × their sizes (short day, day, sleeper, high roof, extra high, crew; bonnet short / long) |
+   | Axles | 4×2, 4×4, 6×2 (tag, steered tag, lifting pusher), 6×4, 6×6, 8×2, 8×4 with two steered axles, 8×4 with three at the rear, 10×4 |
+   | Frame | wheelbase, rear overhang, height (low, normal, high), air or steel springs |
+   | Wheels | tyre size and tread, rim style, single, twin, wide single |
+   | On the frame, left and right | tanks, battery box, exhaust, air tanks, tool boxes, spare wheel, side guard, skirts |
+   | Behind the cab | nothing, crane, deflectors, spare wheel, rack, exhaust stack |
+   | On the frame | fifth wheel, or a body with its own length, height and doors |
+   | At the rear | underrun bar, drawbar coupling, tail lift, crane, lamps |
+   | On the cab | roof, front and side things, several at once |
+   | Trailer | as today |
+
+2. **Two new sorts of field:** a **number** (from, to, step, unit) and **several at once**. A page draws them without knowing trucks (0836g, m).
+3. **Space, so it is logical.** Every module says how much room it takes and where: metres along the frame per side, behind the cab, on the roof, under the body, at the rear. The frame hands out places from front to back round the wheels. What does not fit is not offered, with a sentence why ("A 600 l tank needs 1.5 m; between the axles 0.9 m are free"). A change keeps the newest choice, moves or shrinks what can give way and says what went.
+4. **Sizes that belong together:** the wheelbase follows the body's length, the rear overhang stays within what real ones have, the axles follow the use and the load, a heavy crane asks for a third or fourth axle. Real ranges, from makers' body-builder sheets, with links. Legal sizes as today; over them only with "Wide or long load", which brings its marks and beacons. The rule for five axles and for weights is read at the source (RDW and Directive 96/53), not from memory.
+5. **Which trailer fits:** height of the fifth wheel, swing of the trailer's front round the cab, drawbar length, total length.
+6. **Shared parts.** A truck is put together from shared meshes: cab, wheel, frame piece, body. To the outside nothing changes: `vehicles.add / change / spec / of_hit / set_level / rig` work as before, one vehicle is still picked, moved and painted as one thing, with parts (`parts=True`) for driving, and from points on a road.
+7. **Four levels, triangles counted per module** (changed 25 Dec, owner: "simple and detailed versions"; table in `tasks/0885-simple-and-detailed-vehicles.md`). Today's `near`, `light` and `far` stay as they are for the whole truck (≤ 60,000 / 6,000 / 300); **a level `close` is added above them:** cab ≤ 120,000, wheel ≤ 10,000 (one mesh for all), frame with its things ≤ 80,000, body ≤ 80,000, whole truck ≤ 300,000. A module draws `close` once; `near` comes from it by leaving out and thinning. Here only the level itself and its place in the note; choosing it in the app and by the camera is 0885.
+8. The six trucks of 0836c1 are taken apart into this frame as they are, `offered=False` until a cab has his OK. `truck_draft` and the vans still work; a project with them opens unchanged.
+
+**Measure** (web machine): the first truck, the second one that shares its cab, 50 and 200 all different: time, project file, memory, a frame. Aim: a new combination of known modules within 0.5 s, 50 different ones within 60 s; say what was reached.
+**Independent tester (yes, saved projects are touched):** 10,000 random texts of choices: none crashes, none has two things in one place, each refusal is a sentence; older texts read as before.
+**Queue** when 0836d1 is on `main` (the owner took all twenty trailers on 25 Dec, so none has to come out). Trailers get the same frame in 0884a: keep what is true for every vehicle (fields, space, shared parts, levels) apart from what is true for trucks only.
+
+# 0883b – The look, proven on two cabs
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main` + `claude/brave-fermi-bcgoau`
+**Area:** new `core/vehicles/cab_kit.py`, `core/vehicles/cabs/long_round.py`, `cabs/site.py`, `tasks/0883/REF-cabs.md`, `tasks/0883_page/b/`
+**Where it runs:** where pictures can be looked at (as 0836c1)
+
+**Goal:** two cabs, type **1 (long distance, round nose)** and type **4 (building site)**, that he takes for real ones from 5 metres. He was not happy with the look twice (0836b, 0836c1). So the look is settled on two, one round and one angular, before the other four are made.
+
+1. **Look first, build second.** Per type two or three real trucks of today, with the makers' front and side drawings and photos from the same corners as our cameras (`tasks/0826/FROM-PICTURES.md`: scale from the wheelbase, a camera fitted to each photo). **Volvo and Scania first (his taste):** for 1 the Volvo FH Aero and Scania S; for 4 the Volvo FMX and Scania's XT building-site cabs (G, R). `REF-cabs.md` holds sizes and links.
+2. **The windscreen is measured, not judged:** lower edge, height in the middle and near the pillar, width at the top and bottom, corner radius, how far it bends round the corner, slope, width of the pillar seen from the front. Table real / ours / difference; within 30 mm. The same for the side window, door outline, wheel arch, bumper, lamp places and the outline from front and side.
+3. **What makes it real close by:** screen in a black printed border with a rubber edge, wipers that lie on it, a bent pane with the right reflection; door with frame, seal, handle in its recess, lower part down to the steps; panel joints of even width with a dark depth; grille with a second layer behind it; lamps as large as real ones with housing, lens and reflector; steps with grip plate and light; mirrors with housing, glass and hinge; wind deflectors at the corners; roof with gutter, hatch, marker lamps; back wall with ribs, window or engine tunnel, dampers and lock of the tilting cab; inside: dashboard, seats, wheel, curtains, bunk.
+4. **Cab sizes from one body:** type 1 sleeper, high, extra high; type 4 short day, day, sleeper low. Made by the shape's own rows of numbers, not by scaling: doors, screen and lamps stay as they are.
+5. **The seam to the chassis** (fixed here, so a and b can run side by side): front axle's middle at x = 0, road z = 0. The cab owns everything ahead of its back wall and above the frame, with bumper, front wheel arches and steps. Frame, front axle and wheels are a's. The cab says: back wall x, underside z, roof height, and its **mount points** (roof front, roof rear, over the screen, bumper, grille, door side, back wall) as place + direction, for f.
+6. **Compare and repeat, at least three rounds:** ours and the real one from the same camera side by side on the work machine; write the ten largest differences, mend them, again. The last round is done by a subagent that did not build it: it gets the two pictures and names what gives ours away. Its list stands in the report.
+7. Level `close` ≤ 120,000 triangles a cab; from it `near` (about 25,000) and `light` (about 2,500) for traffic, same outline (0885's table). The page shows the cab at each from the distance it is meant for.
+
+**Then stop: "WAITING FOR YOU:"** page `tasks/0883_page/b/index.html`: both types, before and after, front corner, front, side, rear corner, close at the door and at the lamp, every cab size, by day and at dusk; links to the real ones beside them; a tick, a remark, a Copy bar. For the page the cab stands on 0836c1's chassis.
+**Hand-over for c and d:** `tasks/0883/CAB-WAY.md`, one page: how to go from drawing to cab, what fooled the eye, the tools.
+
+# 0883c – Cabs: square long distance, town and region · 0883d – Cabs: electric, old with a bonnet
+
+**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
+**Area:** c `cabs/long_square.py`, `cabs/town.py` · d `cabs/electric.py`, `cabs/old_bonnet.py`; `cab_kit.py` only by additions at the end
+
+The same way, points 1 – 7 of b, with `CAB-WAY.md`.
+
+| Type | Look at, for example | Sizes |
+| --- | --- | --- |
+| 2 square long distance, 10 – 20 years old | Volvo FH (first shapes), Scania 4 series / R | day, sleeper, high |
+| 3 town and region | Volvo FL, Scania P | day, long day, sleeper, crew with four doors |
+| 5 electric | Volvo FM Electric, Scania's battery-electric R / S, Scania L (low entry) | low entry, day, sleeper, high |
+| 6 old with a bonnet | Volvo N, Scania-Vabis and Scania with a bonnet | day, sleeper; bonnet short, long |
+
+Type 6: flat screens, often in two halves with a middle bar, and its body is much narrower than its wings.
+
+# 0883e – Chassis, axles, wheels
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
+**Area:** `core/vehicles/chassis/` (one file per axle set and part), `wheels.py`
+
+Every axle set and frame size of a, drawn as real ones are built: channel frame with cross members, bolts and holes, that follows wheelbase and overhang; leaf springs or air bellows with arms and dampers; axle housings, hubs, propeller shaft; brake cylinders, pipes and cables along the frame. Lifting axle up and down, steered axles turn. Tanks from 200 to 1,000 l in aluminium, steel and plastic; AdBlue, battery and air tanks; battery packs and hydrogen or gas bottles for type 5; exhaust low or upright; spare wheel carriers; side guards that follow the free length; mudguards in three makes. Tyres for road, site and winter; six rims (steel, polished, painted, covers), hub caps, nut pointers. The fifth wheel with its jaw, plate and slide; drawbar couplings, high and low.
+Every moving part is one 0847's rig can use (`tasks/0847/RIG-API.md`). Pictures: one frame at three lengths, every axle set from the side, one from below.
+
+# 0883f – Things on the truck
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and his OK on b
+**Area:** `core/vehicles/extras/`
+
+Many at once, each on a mount point of the cab or a place on the frame: light bars on roof, grille and bumper (they shine: 0836a) · beacons, long amber bars · sun visors, three shapes · horns · roof and side deflectors · bull bar, stone guard, plough plate · camera mirrors · name board, lit or plain · aerials, air conditioner · side skirts · chequer-plate deck, ladder, headboard with chains and straps on it · tool boxes, broom and shovel holder, wheel chocks, fire extinguisher, cones, water can · mud flaps, plain or with a print · number and warning plates, orange plates, "Wide load" boards and flags · flags on the roof · curtains and little things behind the screen. Each says which types and uses it is seen on, so random does not hang a long-distance light bar on a dustcart.
+
+# 0883g, h, i – Bodies
+
+**Who:** one worker each · **Model:** Opus · effort Medium · **Status:** wait for a's note · **Area:** `core/vehicles/bodies/<name>.py`, one file per body, found by itself
+
+Every body has its length, height and width in the real steps, two or three looks, its own things (locks, hinges, lamps, marker boards, number of posts by length), moving parts with their hinge, and an inside when it can open.
+
+| Part | Bodies |
+| --- | --- |
+| **g** closed | box plain / ribbed / with side door · refrigerated with unit over the cab · curtain side, also open · furniture and high-volume box, also over the cab · beverage body · livestock · doors, roller door, tail lift down, up, folded under |
+| **h** open and tipping | flat bed · drop side with stakes · tipper to the rear: square, half round, insulated · three-way tipper · hook lift with open and closed containers · skip loader with skips · container carrier 20 ft and swap bodies on their legs · timber with stakes · beaver tail with ramps for machines · steel and pipe carrier |
+| **i** special | tank for fuel, milk, water, silo · concrete mixer (the drum turns), concrete pump folded · refuse collector · vacuum and sewer truck · road sweeper · road works with arrow board and crash cushion · gritter with plough · recovery truck, car transporter · cherry picker · workshop and service truck · **cable-drum carrier** and mobile winch, for his own trade |
+
+- A body that carries something gives its floor's height, size and strongest places as data: the user's own machine can be set on it, as on 0836d1's trailers. Loads that suit it (pallets, pipes, sand, containers, drums) as a choice, also empty.
+- Bodies of one part share a file of tools (`bodies/_closed.py`, `_open.py`, `_special.py`). Pictures: every body once on the truck that suits it, one of them at three lengths, everything that opens open.
+
+# 0883j – Cranes on the truck
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note
+**Area:** `core/vehicles/cranes/`; reads 0807d's shapes (KB-20 – 200), changes nothing in `lifting_library.py`
+
+A loader crane behind the cab, in the middle or at the rear, in five sizes, folded for the road, over the bed, or at work; extensions 2 – 8; jib; remote control or high seat; hook, grab, pallet fork, clamshell, winch. Outriggers in, out, down on plates. Crane tractor with fifth wheel; flat bed with crane; tipper with crane. The size decides the room behind the cab, the axles and the frame (a's rules), from makers' sheets with links.
+**One crane, two uses:** for a street the plain posed one; **"Make it a working crane"** hands over to the app's own KB crane with joints, chart and checks at the same place, so lifting plans stay with the one that has a chart. Say plainly on the page which one it is.
+
+# 0883k – Paint schemes
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note
+**Area:** `core/vehicles/paint.py`, the paint group in `blender/vehicles.py` (agree with a: after its part is pushed)
+
+Colours apart for cab, lower cab and bumper, frame, wheels, body, body's edges, tarpaulin, crane. Schemes that run on from the cab over body and trailer: plain · two-tone with a line · broad and fine stripes · swoosh and diagonal · fading · large lettering and number · old style with lines and shaded letters (type 6) · contractor · municipal orange with red-white · rescue and utility · heavy haulage · rental white · **the user's company** (brand kit, logo in several places and sizes). Metallic, matt, pearl. Reflecting contour tape by the rules, warning boards, company name and telephone number as invented text. Primer and unpainted for a new body. Each part's wear: washed, dusty, muddy from the site, salted in winter, faded and rusty for old ones.
+No real company's livery. Weights by type of use, so a street does not look like a paint box. Pictures: one truck in all schemes, twelve different trucks.
+
+# 0883l – The randomizer
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note; lands after g and h
+**Area:** new `core/vehicles/truck_uses.py`, `spec.random_spec`
+
+Random starts from **what the truck is for**, not from single choices. A use is a row: types and ages, cab sizes, axles, bodies or trailers with their lengths, things, paint, dirt, load, lamps, how often it is seen and where.
+
+- About 25 uses: international curtain side, refrigerated, parcel, supermarket in town, furniture, container to the port, builder's merchant with crane, sand and asphalt, concrete, refuse, fuel, milk, timber, cars, machines on a low loader, wind turbine parts, heavy haulage 8×4, cable drums, road works, gritting, recovery, municipal, driving school, showman, a restored old one.
+- **Places** hold uses: motorway, town, industrial estate, port, quay, building site, wind farm site, farm road. A port road gets container tractors, a site gets tippers and mixers.
+- Hold anything, let the rest fall: "only type 4", "with a crane", "our colours", "three axles or more", "length up to 9 m". **Lock** single choices and shuffle on. A seed gives the same truck again, also in a later version (tables carry a version, as 0860a's).
+- Neighbours differ: no two equal trucks within ten, but a fleet on wish ("five of ours, all different set-ups").
+
+**Prove it:** 10,000 random trucks over all uses: every one passes a's checks; a table of how often each module came; 60 pictures on one sheet, looked at one by one, and the odd ones named and mended. An independent subagent looks at the sheet for trucks that nobody would build.
+
+# 0883m – The truck page: put it together, save it as mine
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0836g and a on `main`
+**Area:** `blender/ui_truck_page.py`, `ops_truck_page.py`, `core/locations.py` (one new kind), tour, PC check, guide
+
+1. **Page:** large live picture on one side; on the other the groups Type · Cab · Axles and length · On the frame · Body or trailer · Crane · Things · Wheels · Paint · Condition. Choices as pictures, sizes as sliders with metres. What does not fit is grey with its sentence.
+2. **Random** for everything or for one group, a lock on each row, Back through the last ten. "What is it for?" and "Where?" from l.
+3. **Save as mine…**: a name, a picture made by itself, a place (Mine / Department / Company, as every library of the app). The own ones stand first on the page and in the Assets window, can be placed, changed, saved over, copied, renamed, deleted, sent as one file (`.frvehicle`) and used by Random ("only mine", "half mine"). A file from a newer app says so. **Works for every type of vehicle,** not only trucks.
+4. A placed truck: Change… opens the page with its choices; save it from there. Several selected: change one group for all.
+5. One undo per step; Client view: look only. A choice shows within 0.5 s, a new body within 2 s (measured on the web machine; what the owner sees on his PC he tells us).
+6. Starter set: twelve ready trucks, two of each type, chosen from the line-up he approves.
+
+## At the end
+
+0836h (line-up, guide, lesson) takes trucks in: "Build your own truck" as a lesson, and a quay and a building site filled by l.
