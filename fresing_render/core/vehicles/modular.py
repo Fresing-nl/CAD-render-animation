@@ -6,9 +6,10 @@ A **module** is one part to choose: a cab, a body, a tank. Its file has a line `
 ``Shelf`` = the folders of one kind of vehicle. A module draws itself in **its own coordinates**, from the values it asked for (``Values``)
 and nothing else, so equal values are one shape: vehicles that share a wheel or a cab share its mesh. ``Piece`` = a shape and where it stands.
 
-**Four levels** (``tasks/0885-simple-and-detailed-vehicles.md``): ``close`` 1 – 5 m, ``near`` 5 – 25 m, ``light`` 25 – 120 m, ``far`` beyond. A
-module draws once, for ``close``; for ``near`` it leaves out what stands behind ``if v.close:`` and is thinned to its limit; ``light`` is the outline
-(``if v.near:`` is what both better ones have).
+**Five levels** (``tasks/0885-simple-and-detailed-vehicles.md``): ``close`` 1 – 5 m, ``near`` 5 – 25 m, ``light`` 25 – 70 m, ``distant`` 70 – 250 m,
+``far`` beyond. A module draws once, for ``close``; for ``near`` it leaves out what stands behind ``if v.close:`` and is thinned to its limit. The
+two after that are worked out from ``near`` with the outline kept (``thin.py``): a module has nothing to draw for them. One that knows better
+says ``light=`` or ``distant=``, a function like ``make``.
 
 ``Frame`` answers ``spec.py`` for a design put together: which choices there are, what fits, what gives way when something new is chosen.
 """
@@ -24,10 +25,12 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from . import kit, spec as SP
+from . import kit, spec as SP, thin
 from .spec import entry
 
-LEVELS = ("close", "near", "light", "far")
+LEVELS = ("close", "near", "light", "distant", "far")
+OFF = {"light": .010, "distant": .027}            # metres its outline may be off: one pixel of a film picture where the level begins (25 m, 70 m)
+ROUNDER = {"wheel": .5}                           # one sees that a wheel has corners before its outline is a pixel off
 _LINE = re.compile(r"^MODULES?\s*[:=]", re.M)
 
 
@@ -45,6 +48,8 @@ class Module:
     gives: tuple = ()                   # the tags it brings
     mass: object = 0.0                  # tonnes, or mass(v)
     close: bool = True                  # False: it has no Close-up yet, the level above ``light`` is then ``near``
+    light: Optional[Callable] = None    # draws the level itself, like ``make``; None = worked out from ``near`` (``thin.py``)
+    distant: Optional[Callable] = None  # the same; None = worked out from ``light``
     role = "thing"
 
     def tonnes(self, v) -> float:
@@ -57,7 +62,7 @@ class Values:
     def __init__(self, module: Module, got: dict, level="near", split=False):
         self.__dict__.update(got)
         self._module, self._got = module, got
-        self.level, self.split, self.close, self.near = level, split, level == "close", level != "light"
+        self.level, self.split, self.close, self.near = level, split, level == "close", level in ("close", "near")
 
     def __getattr__(self, name):
         if name.startswith("__"):
@@ -171,14 +176,24 @@ class Piece:
         return M
 
 
-def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
-    """The module's shape in its own coordinates, thinned to its limit. ``budget`` = {kind: (close, near, light)}."""
+def most_of(budget: dict, kind: str, level: str) -> int:
+    """The limit of triangles. ``budget`` = {kind: (close, near, light, distant)}; without a fourth number ``distant`` gets a sixth of ``light``."""
+    b, i = budget[kind], LEVELS.index(level)
+    return b[i] if i < len(b) else max(24, b[2] // 6)
+
+
+def model_of(p: Piece, level: str, split: bool, budget: dict, better: Optional[kit.Model] = None) -> kit.Model:
+    """The module's shape in its own coordinates, within its limit. ``better`` = the level before it, when that is made already."""
     if level == "close" and not p.module.close:
         level = "near"
-    with kit.at_level(level):
-        m = p.module.make(p.v.at(level, split))
-        most = budget[p.kind][LEVELS.index(level)]
-        m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
+    most = most_of(budget, p.kind, level)
+    make = p.module.make if level in ("close", "near") else getattr(p.module, level)
+    if make is None:
+        m = better or model_of(p, LEVELS[LEVELS.index(level) - 1], split, budget)
+        return replace(m, parts=thin.fewer(m.parts, most, OFF[level] * ROUNDER.get(p.kind, 1.0), OFF[level]))
+    with kit.at_level("light" if level == "distant" else level):
+        m = make(p.v.at(level, split))
+        m.parts = kit.within(m.parts, most)
     return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body")) if p.mirrored else m
 
 
@@ -312,7 +327,7 @@ class Frame:
     """The answers for vehicles put together from modules. A kind of vehicle says ``fields(sp)``, ``work_out(sp)`` (an object with ``clashes``,
     ``value(name)``, ``pieces()``, ``axle_list()``, ``size()``, ``coupling()``), ``title(sp)`` and the four lists below."""
     shelf: Shelf = None
-    limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
+    limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light, distant)}, {kind: far}
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
     lead: tuple = ()                    # what is chosen first at random, the rest round it

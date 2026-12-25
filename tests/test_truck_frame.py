@@ -111,12 +111,12 @@ def test_a_module_keeps_its_limits_in_every_size(role, i):
     for own in sizes_of(m):
         facts = {**FACT, "length": own.get("length") or (m.length[3] if role == "body" and m.length else 1.0)}
         got = {}
-        for level in ("close", "near", "light"):
+        for level in ("close", "near", "light", "distant"):
             v = modular.values(m, own, facts)
             if role == "body":
                 v = modular.Values(m, {**v._got, "length": facts["length"]})
             got[level] = q = modular.model_of(modular.Piece(m, v, (0.0, 0.0, 0.0), kind=kind), level, False, F.BUDGET)
-            most = F.BUDGET[kind][("close", "near", "light").index(level)] * (1 if level != "light" else 3) + 60 * len(q.lamps)       # (a lamp's own shape is not thinned)
+            most = modular.most_of(F.BUDGET, kind, level) + (60 * len(q.lamps) if level in ("close", "near") else 0)       # (a lamp's own shape is not thinned)
             assert sum(len(p.T) for p in q.parts) <= most, (i, own, level)
             assert {p.mat for p in q.parts} <= set(looks.KEYS) and all(np.isfinite(p.V).all() for p in q.parts)
             assert L.check(q.lamps) == []
@@ -151,7 +151,7 @@ def test_a_whole_truck_keeps_the_rules(cab, choices, tmp_path):
     lay, size = layout(sp), V.design_of(sp).size(sp)
     w = assembly.put_together(lay.pieces(), lay.axle_list(), lay.size(), F.BUDGET, F.FAR, str(tmp_path))
     more = max(0, len(lay.axle_list()) - 3)                           # (a truck with four or five axles has the wheels of a small one more: 0883e)
-    for level, most in (("near", 60000 + 4000 * more), ("light", 6000)):
+    for level, most in (("near", 60000 + 4000 * more), ("light", 15000), ("distant", 5000)):
         assert sum(len(w.shapes[r.shape].data[level]["T"]) for r in w.rows["body"] if level in w.shapes[r.shape].data) <= most
     assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and np.isfinite(w.far["V"]).all()
     lamps = w.lamps["body"]
@@ -179,7 +179,7 @@ def test_a_truck_in_parts_is_the_same_truck(tmp_path):
     whole, parts = assembly.put_together(*args), assembly.put_together(*args, split=True)
     assert set(parts.rows) >= {"body", "door_fl", "door_fr", "steer", *(w for a in lay.axle_list() for w in a.wheels.values())}
     assert set(parts.rows) == set(parts.meta["pivots"])
-    for level in ("near", "light"):
+    for level in bake.SHAPES:
         n = sum(len(whole.shapes[r.shape].data[level]["T"]) for r in whole.rows["body"] if level in whole.shapes[r.shape].data)
         k = 0
         for rows in parts.rows.values():

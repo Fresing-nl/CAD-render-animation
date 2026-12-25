@@ -22,21 +22,26 @@ The examples below are run by `tests/test_truck_note.py`. Metres and tonnes ever
 
 The files there now are plain shapes of the right size. **Replace them, keep their `id`:** saved trucks name it.
 
-## Four levels (`tasks/0885-simple-and-detailed-vehicles.md`)
+## Five levels (`tasks/0885-simple-and-detailed-vehicles.md`)
 
-Write `make(v)` once. `v.close` = Close-up · `v.near` = Close-up **and** Normal · neither = Traffic. `v.pick(48, 24, 8)` = a number for each.
-`if v.close:` stands before what one sees only from under 5 m (bolts, seals, small letters); `if v.near:` before what traffic does without (hoses, inside).
-What is still over the limit is thinned by itself; planned thinning looks better. No Close-up yet: say `close=False`, Normal is then the best level.
+Write `make(v)` once, for Close-up and Normal. `v.close` = Close-up · `v.near` = Close-up **and** Normal. `v.pick(48, 24, 8)` = a number for each.
+`if v.close:` stands before what one sees only from under 5 m (bolts, seals, small letters).
+**Traffic and Distant are worked out from Normal (0885a, `thin.py`): there is nothing to draw for them.** What nobody sees goes, what is thinner than a pixel
+goes, thin plates become sheets, everything else loses points as long as its outline stays within 10 mm (Traffic) or 27 mm (Distant); only past the limit it gets coarser.
+So: **closed, solid shapes** thin best; a plate is a plate and not three; keep small lamps few. A module that knows better says `light=` or `distant=`, a function like `make`
+(`v.near` is then False, `v.level` says which). `if v.near:` in a `make` without it changes nothing any more.
+What is over Normal's limit is thinned by itself; planned thinning looks better. No Close-up yet: say `close=False`, Normal is then the best level.
+**Look at it:** `python tools/vehicle_levels.py --out <folder> --kinds truck` (25 – 400 m, at film-picture size); `outline.off(near, light, "side")` = metres off.
 
-| Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
-| --- | --- | --- | --- | --- |
-| cab | 120,000 | 25,000 | 2,500 | 76 |
-| a wheel (all of a truck share one or two meshes) | 15,000 | 3,100 | 130 | 22 |
-| body | 80,000 | 9,000 | 900 | 44 |
-| crane | 60,000 | 6,000 | 450 | 24 |
-| a thing | 20,000 | 1,800 | 80 | 12 |
-| an axle · the rails | 25,000 · 30,000 | 3,300 · 2,700 | 80 · 70 | 0 · 12 |
-| **whole truck** | 300,000 | 60,000 | 6,000 | 300 |
+| Triangles | Close-up | Normal | Traffic | Distant | Far (part of the whole's 300) |
+| --- | --- | --- | --- | --- | --- |
+| cab | 120,000 | 25,000 | 6,500 | 2,000 | 76 |
+| a wheel (all of a truck share one or two meshes) | 15,000 | 3,100 | 650 | 220 | 22 |
+| body | 80,000 | 9,000 | 2,200 | 700 | 44 |
+| crane | 60,000 | 6,000 | 1,500 | 350 | 24 |
+| a thing | 20,000 | 1,800 | 450 | 90 | 12 |
+| an axle · the rails | 25,000 · 30,000 | 3,300 · 2,700 | 420 · 400 | 60 · 60 | 0 · 12 |
+| **whole truck** | 300,000 | 60,000 | 15,000 | 5,000 | 300 |
 
 `BUDGET` in `truck_frame.py`; the whole truck counts, so a thing at its limit should be the exception. With four or five axles 4,000 more Normal an axle (0883e: an 8x4 with crane has 64,000). Tractor today: 50,000 – 58,000 Normal.
 **All levels have the same size, wheels, lamps and hinges.**

@@ -60,12 +60,12 @@ def test_equal_vehicles_share_and_each_keeps_its_own_colour(scene):
 
 def test_the_shape_follows_the_size_in_the_picture(scene):
     v = B.add(scene, new("van"))
-    for d, level in ((10, "near"), (60, "light"), (300, "far")):
+    for d, level in ((10, "near"), (60, "light"), (100, "distant"), (240, "distant"), (300, "far")):
         scene.camera.location = (d, 0, 1.5)
         assert shown(scene, v) == {f"FR Large van {level}"}
     scene.camera.data.lens = 350                                            # ten times nearer
     assert shown(scene, v) == {"FR Large van light"}
-    for level in ("NEAR", "LIGHT", "FAR"):
+    for level in ("NEAR", "LIGHT", "DISTANT", "FAR"):
         B.set_level(v, level)
         assert shown(scene, v) == {f"FR Large van {level.lower()}"}
     B.set_level(v, "AUTO")

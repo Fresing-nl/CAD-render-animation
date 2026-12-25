@@ -62,8 +62,9 @@ that form. Not found there: the forms of Germany, Austria, Switzerland, Turkey a
 
 ## 4. Many of them
 
-- Equal choices share one set of meshes: near ≤ 60,000, light ≤ 6,000, far ≤ 300 triangles. Paint, dirt, plate and lamps are numbers on the vehicle,
-  so colours do not cost a new mesh. `vehicles.set_level(ob, "AUTO" | "NEAR" | "LIGHT" | "FAR")`; Auto: near to 25 m, light to 120 m from a 35 mm camera.
+- Equal choices share one set of meshes: near ≤ 60,000, light ≤ 15,000 (a truck; else 12,000), distant ≤ 5,000 (else 3,500), far ≤ 300 triangles. Paint, dirt, plate and lamps are numbers on the vehicle,
+  so colours do not cost a new mesh. `vehicles.set_level(ob, "AUTO" | "NEAR" | "LIGHT" | "DISTANT" | "FAR")`; Auto: near to 25 m, light to 70 m, distant to 250 m
+  from a 35 mm camera (0885a; a vehicle from before it has no distant shape: light to 120 m, as it was).
 - **From points** (a car park, a road): one `add`ed vehicle as the instance, and the numbers as point attributes –
   `vehicles.numbers(sp)` gives them (`fr_v_a` … `fr_v_r`, `fr_v_t1` – `t3`, vectors), plus 0836a's `fr_lamp_…`. The materials ask the point first, then the vehicle.
 - A ray (`scene.ray_cast`) meets the shared shape: `vehicles.of_hit(scene, hit_object, hit_matrix)` → the vehicle. `vehicles.of(child)` for a child.

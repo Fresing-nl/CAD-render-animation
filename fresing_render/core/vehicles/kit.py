@@ -523,6 +523,15 @@ def _normals(V, T):
 def decimate(V, T, want, rounds=60):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
     border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved."""
+    T = next(collapsed(V, T, [math.inf], want, rounds))
+    u, inv = np.unique(T, return_inverse=True)
+    return np.asarray(V, float)[u], inv.reshape(-1, 3)
+
+
+def collapsed(V, T, mosts, want=1, rounds=120, hem=None):
+    """``decimate`` step by step: for each of ``mosts`` (rising) the triangles that are left when the surface may go that many metres from where it
+    was, as numbers of the points given. Shapes that do not hang together may go in at once.
+    ``hem`` = how far each point's own border may go, however coarse the surface gets (between two skins it would be a crack)."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
     fn = _normals(V, T)
@@ -545,72 +554,101 @@ def decimate(V, T, want, rounds=60):
         K = np.einsum("ij,ik,i->ijk", pl, pl, 3 * np.einsum("ij,ij->i", d, d)).reshape(-1, 16)
         for c in (0, 1):
             np.add.at(Q, E[b, c], K)
-    refused, idle = np.zeros(0, np.int64), 0                          # edges that turned a triangle over; asked again later
-    for _ in range(rounds):
-        if len(T) <= want:
-            break
-        E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
-        E.sort(1)
-        code, cnt = np.unique(E[:, 0] * n + E[:, 1], return_counts=True)
-        E = np.stack([code // n, code % n], 1)
-        rim = np.bincount(E[cnt == 1].ravel(), minlength=n)
-        rim[E[cnt > 2].ravel()] = 9
-        S = (Q[E[:, 0]] + Q[E[:, 1]]).reshape(-1, 4, 4)
-        cost = np.stack([np.einsum("ij,ijk,ik->i", H[E[:, b]], S, H[E[:, b]]) for b in (1, 0)], 1)     # 0 onto 1, 1 onto 0
-        cost += 1e-9 * np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)[:, None]
-        cost[(rim[E] > 0) & ~((cnt == 1)[:, None] & (rim[E] == 2))] = np.inf          # a border point only along its border
-        way = cost.argmin(1)
-        cost = cost.min(1)
-        ok = np.isfinite(cost) & ~np.isin(code, refused)
-        if not ok.any():
-            if idle or not len(refused):
+    hemmed = hem is not None and len(b) > 0
+    if hemmed:
+        B, D = np.zeros((n, 16)), np.zeros(n)                           # how far from the border's own lines, by their length
+        w = np.linalg.norm(d, axis=1)
+        M = np.eye(3) - np.einsum("ij,ik->ijk", d, d) / np.maximum(w * w, 1e-18)[:, None, None]
+        K, q = np.zeros((len(b), 4, 4)), np.einsum("ijk,ik->ij", M, V[E[b, 0]])
+        K[:, :3, :3], K[:, :3, 3], K[:, 3, :3], K[:, 3, 3] = M, -q, -q, np.einsum("ij,ij->i", q, V[E[b, 0]])
+        K = (K * w[:, None, None]).reshape(-1, 16)
+        for c in (0, 1):
+            np.add.at(B, E[b, c], K)
+            np.add.at(D, E[b, c], w)
+    A = np.zeros(n)                                                    # how much area each point's planes stand for
+    for c in range(3):
+        np.add.at(A, T[:, c], ar / 2)
+    for most in mosts:
+        few = 0
+        refused, idle = np.zeros(0, np.int64), 0                          # edges that turned a triangle over; asked again later
+        for _ in range(rounds):
+            if len(T) <= want:
                 break
-            refused, idle = refused[:0], 1
-            continue
-        k = min(int(ok.sum()) - 1, max(8, int(ok.sum() * .35)))
-        ok &= cost <= np.partition(cost[ok], k)[k]
-        rank = np.full(len(E), len(E))
-        rank[np.argsort(cost, kind="stable")] = np.arange(len(E))
-        rank[~ok] = len(E)
-        low = np.full(n, len(E))
-        for _twice in range(2):                                    # the best edge within two steps of a point
-            got = low.copy()
-            for c in (0, 1):
-                np.minimum.at(got, E[:, c], np.minimum(rank, low[E[:, 1 - c]]))
-            low = got
-        pick = np.flatnonzero(ok & (low[E[:, 0]] == rank) & (low[E[:, 1]] == rank))
-        if not len(pick):
-            break
-        u, v = E[pick, way[pick]], E[pick, 1 - way[pick]]
-        to, who = np.arange(n), np.full(n, -1)
-        to[u], who[u] = v, np.arange(len(u))
-        both_ = np.concatenate([E, E[:, ::-1]])                      # the two ends may share exactly two neighbours
-        b = both_[who[both_[:, 0]] >= 0]
-        w = who[b[:, 0]]
-        lo, hi = np.minimum(v[w], b[:, 1]), np.maximum(v[w], b[:, 1])
-        at = np.minimum(np.searchsorted(code, lo * n + hi), len(code) - 1)
-        bad = np.bincount(w, code[at] == lo * n + hi, len(u)) != cnt[pick]
-        W = to[T]
-        touched = np.flatnonzero((who[T] >= 0).any(1) & (W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2]))
-        a0, a1 = _normals(V, T[touched]), _normals(V, W[touched])
-        l0, l1 = np.linalg.norm(a0, axis=1), np.linalg.norm(a1, axis=1)
-        long = lambda F: np.stack([np.linalg.norm(V[F[:, c]] - V[F[:, c - 1]], axis=1) for c in range(3)], 1).max(1) ** 2     # noqa: E731
-        thin = l1 / long(W[touched]) < np.minimum(.03, .8 * l0 / long(T[touched]))
-        turned = (np.einsum("ij,ij->i", a0, a1) < .5 * l0 * l1) | thin
-        bad[who[T[touched[turned]]].max(1)] = True
-        gone = (len(T) - want) // 2 + 1
-        refused = np.concatenate([refused, code[pick[bad]]])
-        good = np.flatnonzero(~bad)
-        good = good[np.argsort(rank[pick[good]])][:gone]
-        if not len(good):
-            continue
-        idle, to = 0, np.arange(n)
-        to[u[good]] = v[good]
-        np.add.at(Q, v[good], Q[u[good]])
-        T = to[T]
-        T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
-    u, inv = np.unique(T, return_inverse=True)
-    return V[u], inv.reshape(-1, 3)
+            E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+            E.sort(1)
+            code, cnt = np.unique(E[:, 0] * n + E[:, 1], return_counts=True)
+            E = np.stack([code // n, code % n], 1)
+            rim = np.bincount(E[cnt == 1].ravel(), minlength=n)
+            rim[E[cnt > 2].ravel()] = 9
+            S = (Q[E[:, 0]] + Q[E[:, 1]]).reshape(-1, 4, 4)
+            cost = np.stack([np.einsum("ij,ijk,ik->i", H[E[:, b]], S, H[E[:, b]]) for b in (1, 0)], 1)     # 0 onto 1, 1 onto 0
+            cost += 1e-9 * np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)[:, None]
+            cost[(rim[E] > 0) & ~((cnt == 1)[:, None] & (rim[E] == 2))] = np.inf          # a border point only along its border
+            if hemmed:
+                k = np.flatnonzero((rim[E] > 0).all(1) & (cnt == 1))
+                S, far = (B[E[k, 0]] + B[E[k, 1]]).reshape(-1, 4, 4), (D[E[k, 0]] + D[E[k, 1]]) * hem[E[k, 0]] ** 2
+                for c in (0, 1):
+                    cost[k[np.einsum("ij,ijk,ik->i", H[E[k, 1 - c]], S, H[E[k, 1 - c]]) > far], c] = np.inf
+            way = cost.argmin(1)
+            cost = cost.min(1)
+            if most < math.inf:
+                cost[cost > most * most * np.maximum(np.minimum(A[E[:, 0]], A[E[:, 1]]), 1e-12)] = np.inf
+            ok = np.isfinite(cost) & ~np.isin(code, refused)
+            if not ok.any():
+                if idle or not len(refused):
+                    break
+                refused, idle = refused[:0], 1
+                continue
+            k = min(int(ok.sum()) - 1, max(8, int(ok.sum() * .35)))
+            ok &= cost <= np.partition(cost[ok], k)[k]
+            rank = np.full(len(E), len(E))
+            rank[np.argsort(cost, kind="stable")] = np.arange(len(E))
+            rank[~ok] = len(E)
+            low = np.full(n, len(E))
+            for _twice in range(2):                                    # the best edge within two steps of a point
+                got = low.copy()
+                for c in (0, 1):
+                    np.minimum.at(got, E[:, c], np.minimum(rank, low[E[:, 1 - c]]))
+                low = got
+            pick = np.flatnonzero(ok & (low[E[:, 0]] == rank) & (low[E[:, 1]] == rank))
+            if not len(pick):
+                break
+            u, v = E[pick, way[pick]], E[pick, 1 - way[pick]]
+            to, who = np.arange(n), np.full(n, -1)
+            to[u], who[u] = v, np.arange(len(u))
+            both_ = np.concatenate([E, E[:, ::-1]])                      # the two ends may share exactly two neighbours
+            b = both_[who[both_[:, 0]] >= 0]
+            w = who[b[:, 0]]
+            lo, hi = np.minimum(v[w], b[:, 1]), np.maximum(v[w], b[:, 1])
+            at = np.minimum(np.searchsorted(code, lo * n + hi), len(code) - 1)
+            bad = np.bincount(w, code[at] == lo * n + hi, len(u)) != cnt[pick]
+            W = to[T]
+            touched = np.flatnonzero((who[T] >= 0).any(1) & (W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2]))
+            a0, a1 = _normals(V, T[touched]), _normals(V, W[touched])
+            l0, l1 = np.linalg.norm(a0, axis=1), np.linalg.norm(a1, axis=1)
+            long = lambda F: np.stack([np.linalg.norm(V[F[:, c]] - V[F[:, c - 1]], axis=1) for c in range(3)], 1).max(1) ** 2     # noqa: E731
+            thin = l1 / long(W[touched]) < np.minimum(.03, .8 * l0 / long(T[touched]))
+            turned = (np.einsum("ij,ij->i", a0, a1) < .5 * l0 * l1) | thin
+            bad[who[T[touched[turned]]].max(1)] = True
+            gone = (len(T) - want) // 2 + 1
+            refused = np.concatenate([refused, code[pick[bad]]])
+            good = np.flatnonzero(~bad)
+            good = good[np.argsort(rank[pick[good]])][:gone]
+            if not len(good):
+                continue
+            few += most < math.inf and len(good) * 300 < len(E)         # the last few edges are not worth a round each
+            if few > 3:
+                break
+            idle, to = 0, np.arange(n)
+            to[u[good]] = v[good]
+            np.add.at(Q, v[good], Q[u[good]])
+            np.add.at(A, v[good], A[u[good]])
+            if hemmed:
+                np.add.at(B, v[good], B[u[good]])
+                np.add.at(D, v[good], D[u[good]])
+            T = to[T]
+            T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+        yield T
 
 
 def smoothstep(x):

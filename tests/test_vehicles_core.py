@@ -291,7 +291,7 @@ def test_a_shape(kw):
     """Triangles per level, sizes, lamps and what belongs to which material – the rules every kind of 0836 has to keep."""
     sp, g = baked(**kw)
     m = g["meta"]
-    assert len(g["near"]["T"]) <= bake.NEAR and len(g["light"]["T"]) <= bake.LIGHT
+    assert len(g["near"]["T"]) <= bake.NEAR and len(g["light"]["T"]) <= bake.LIGHT and len(g["distant"]["T"]) <= bake.DISTANT
     assert len(g["far"]["V"]) // 3 + len(g["far"]["lamp_T"]) <= far.LIMIT
     size = V.design_of(sp).size(sp)
     for level in ("near", "light"):
@@ -316,7 +316,7 @@ def test_a_shape(kw):
     assert {"front_position", "indicator", "tail", "stop", "reversing", "rear_fog", "plate"} <= kinds
     trailer = V.get(sp["kind"]).group == "trailer"
     assert {"side_marker", "reflector_red", "reflector_white"} <= kinds if trailer else {"dipped", "main", "daytime"} <= kinds
-    for level in ("near", "light"):
+    for level in bake.SHAPES:
         names = {n.rpartition(":")[0] for n in m["names"][level]}
         for p in lamps:
             if p.kind in ("dipped", "main", "indicator", "tail", "stop", "daytime"):

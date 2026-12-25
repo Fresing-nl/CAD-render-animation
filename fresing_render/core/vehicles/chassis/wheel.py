@@ -241,4 +241,59 @@ def wheel(v):
     return Model(out)
 
 
-MODULE = Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "rim_r", "rim", "tread", "twin", "driven", "hubs"))
+def wheel_further(v):
+    """Traffic and Distant (0885a): thinning cannot close the disc's holes, so here they are dark spots on a closed one. As round and as large as
+    the one for close by; brake and nuts are not seen."""
+    light = v.level == "light"
+    R, rim, style, dish, k = v.tyre_r, v.rim_r, v.rim, v.twin, v.rim_r / .2858
+    b, bead, n = v.tyre_w / 2, rim + .016, 20 if light else 14
+    h, w, mat = R - bead, b * .82, PAINT.get(style, "rim")
+    tread = R - (.006 if v.driven or v.tread in ("site", "winter") else 0.0)                  # (between the blocks and the grooves)
+    side = [(bead, b * .80), (bead + .30 * h, b * .97), (bead + .62 * h, b), (R - .085 * h, b * .895)] if light else [(bead, b * .80), (bead + .5 * h, b)]
+    walls = [*side, (tread, b * (.80 if light else .84)), (tread, -b * .82), (bead + .5 * h, -b)]
+    out = [_round("TYRE", "rubber", walls[::-1], n)]
+    if style == "cover" and not dish:
+        face = [(rim + .010, w), (rim * .80, w + .012), (0, w + .028)]
+        out += [_round("WHEEL COVER", LID, face, n - 4), _round("WHEEL COVER CAP", "black", [(.060, w + .030), (0, w + .042)], 7)]
+    else:
+        d0, d1 = (w - .070, w - .168) if dish else (w - .085, w - .010)
+        r1 = .196 * k
+        slope = [(rim - .034, d0), (rim - .070, d0 - .030 if dish else d1 - .012), (r1, d1)] if light else [(rim - .040, d0), (r1, d1)]
+        out.append(_round("RIM", mat, [(rim + .016, w), *([(rim - .012, w - .016)] if light else []), *slope, (.10 * k, d1)], n - 4))
+        rr, count = rim - .064 * (1 if k > .9 else .92), {"old": 6, "site": 8}.get(style, 10)
+        r, y = np.array(slope[::-1]).T
+        a = 2 * math.pi * (np.arange(count) + .5) / count
+        wide, long = {"old": (.055, .028), "site": (.028, .025)}.get(style, (.024 * k, .024 * k))
+        c = np.array([(-1, -.6), (1, -.6), (1, .6), (-1, .6)] if light else [(-1, -.9), (1, 0), (-1, .9)]) * (long, wide)
+        q = np.array([(rr + u, np.interp(rr + u, r, y) + .007, t) for u, t in c])
+        hole = part("RIM HOLES", "black", q, np.array([(0, i + 1, i) for i in range(1, len(c) - 1)]), 60)
+        out.append(turns(hole, count, a[0]))
+        r = .1405 * k
+        L = (.150 if style != "site" else .175) if dish else .058
+        bright = v.hubs == "caps"
+        prof = [(r, d1 - .01), (r * .96, d1 + .02), (r * .60, d1 + L)] if light else [(r, d1), (r * .60, d1 + L)]
+        out.append(_round("HUB CAP" if bright else "HUB", "chrome" if bright else "castiron", [*prof, (0, d1 + L)], 9 if light else 6))
+    out.append(_round("BRAKE HUB", "dark", [(0, -b * .5), (bead, -b * .72)], 10 if light else 7))              # its inner side, closed
+    if dish:                                                          # the inner one of the pair: its tread and the wall one sees under the lorry
+        out.append(_round("TYRE", "rubber", [(bead, -b), (tread, -b * .82), (tread, b * .82)], 14 if light else 9).moved(t=(0, -v.tyre_w - .03, 0)))
+    return Model(out)
+
+
+def _round(name, mat, prof, n) -> Part:
+    """``prof`` = [(radius, along)] turned round the axle with exactly ``n`` corners. A line towards the axle looks to the outside (+y), one
+    away from it to the inside, one that goes outwards (+y) away from the axle."""
+    a = 2 * math.pi * (np.arange(n) + .5) / n
+    V, rows = [], []
+    for r, y in prof:
+        rows.append(np.arange(n) + len(V) if r > 0 else np.full(n, len(V)))
+        V += [(r * math.cos(t), y, r * math.sin(t)) for t in a] if r > 0 else [(0.0, y, 0.0)]
+    T = []
+    for p, q in zip(rows, rows[1:]):
+        i, j = np.arange(n), (np.arange(n) + 1) % n
+        T += [np.stack([p[i], q[i], q[j]], 1), np.stack([p[i], q[j], p[j]], 1)]
+    T = np.concatenate(T)
+    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+    return part(name, mat, np.array(V, float), T, 42)
+
+
+MODULE = Shape("wheel", "Wheel", wheel, light=wheel_further, distant=wheel_further, asks=("tyre_r", "tyre_w", "rim_r", "rim", "tread", "twin", "driven", "hubs"))

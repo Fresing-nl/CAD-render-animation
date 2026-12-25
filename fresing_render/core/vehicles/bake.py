@@ -1,4 +1,4 @@
-"""A vehicle's shape as plain arrays, near, light and far, kept on disk (task 0836b; no Blender).
+"""A vehicle's shape as plain arrays, near, light, distant and far, kept on disk (task 0836b; no Blender).
 
 ``bake(sp)`` makes it (a few seconds), ``cached(sp, folder)`` takes it from ``folder`` when it was made before. The file's name holds the
 shape's choices and ``CODE``: raise that number when the tools change what every shape looks like.
@@ -13,11 +13,13 @@ from dataclasses import asdict, replace
 
 import numpy as np
 
-from . import kit, looks, spec
+from . import kit, looks, spec, thin
 from .far import LIMIT, far
+from .modular import OFF
 
-CODE = 2
-NEAR, LIGHT = 60000, 6000
+CODE = 3
+NEAR, LIGHT, DISTANT = 60000, 12000, 3500
+SHAPES = ("near", "light", "distant")                                          # what is baked as meshes; ``far`` has a way of its own
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 
 
@@ -55,25 +57,30 @@ def _arrays(parts, m, rest):
     return out, names
 
 
-def model(sp: dict, level: str, split: bool = False) -> kit.Model:
-    """The design's shape at a level, within its limit of triangles."""
-    with kit.at_level(level):
-        m = spec.design_of(sp).make(sp, level, split)
-        m.parts = kit.within(m.parts, NEAR) if level == "near" else kit.within(kit.light_only(m.parts), LIGHT)
-    return m
+def model(sp: dict, level: str, split: bool = False, better=None) -> kit.Model:
+    """The design's shape at a level, within its limit of triangles; ``light`` and ``distant`` are worked out from the level before (``better``, when
+    that is there already)."""
+    if level == "near":
+        with kit.at_level(level):
+            m = spec.design_of(sp).make(sp, level, split)
+            m.parts = kit.within(m.parts, NEAR)
+        return m
+    m = better or model(sp, SHAPES[SHAPES.index(level) - 1], split)
+    return replace(m, parts=thin.fewer(m.parts, {"light": LIGHT, "distant": DISTANT}[level], OFF[level], OFF[level]))
 
 
 def bake(sp: dict, split: bool = False) -> dict:
-    """{"meta": {...}, "near": {...}, "light": {...}, "far": {...}}. ``split``: near and light per part that moves (``"near:door_fl"``),
+    """{"meta": {...}, "near": {...}, "light": {...}, "distant": {...}, "far": {...}}. ``split``: each per part that moves (``"near:door_fl"``),
     each about its own hinge, no far shape."""
-    near, light = model(sp, "near", split), model(sp, "light", split)
+    near = model(sp, "near", split)
+    light = model(sp, "light", split, near)
     lamps = clear_of_nose(near)
     size = spec.design_of(sp).size(sp)
     out = {}
     meta = {"lamps": [asdict(p) for p in lamps], "names": {}, "size": asdict(size), "pivots": {},
             "axles": [asdict(a) for a in near.axles], "doors": {k: asdict(d) for k, d in near.doors.items()},
             "logo": near.logo, "steer": near.steer}
-    for name, m in (("near", near), ("light", light)):
+    for name, m in (("near", near), ("light", light), ("distant", model(sp, "distant", split, light))):
         if not split:
             out[name], meta["names"][name] = _arrays(m.parts, m, {})
             continue
@@ -133,12 +140,14 @@ def pivot(m, node) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------------------------- one piece of a vehicle put together (modular.py)
-def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("near", "light")) -> dict:
+def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=SHAPES) -> dict:
     """The arrays of one ``modular.Piece`` in its own coordinates, as ``bake`` gives them for a whole vehicle: each level (``split``: per part
     that moves, about its own hinge, ``"near:door_fl"``) and ``far`` with at most ``far_limit`` triangles. The dirt the wheels throw is worked
     out from the vehicle's axles by the material."""
     from .modular import model_of
-    made = {level: model_of(p, level, split, budget) for level in levels}
+    made, m = {}, None
+    for level in levels:
+        made[level] = m = model_of(p, level, split, budget, m)
     best = made[levels[0]]
     lamps = clear_of_nose(best) if best.lamps else []
     out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {}}
@@ -150,7 +159,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
                 if not split or q.node == node:
                     ps.append(q.moved(t=-at))
                     rest[id(ps[-1])] = q.V
-            if not ps:                                                # (an axle in traffic: nothing of it shows)
+            if not ps:                                                # (an axle from far away: nothing of it shows)
                 continue
             tag = f"{name}:{node}" if split else name
             out[tag], meta["names"][tag] = _arrays(ps, m, rest)
@@ -165,7 +174,7 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
     return out
 
 
-def cached_piece(p, budget: dict, far_limit: int, folder: str = "", split: bool = False, levels=("near", "light")) -> dict:
+def cached_piece(p, budget: dict, far_limit: int, folder: str = "", split: bool = False, levels=SHAPES) -> dict:
     from .modular import piece_file
     return _kept(os.path.join(folder, piece_file(p, "+".join(levels), split, CODE, "part")) if folder else "", lambda: bake_piece(p, budget, far_limit, split, levels))
 

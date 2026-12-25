@@ -81,7 +81,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
                 at = p.at
             mine = here
             if split:                                                  # the lamps a part carries, from its own hinge
-                names = {n.rpartition(":")[0] for level in ("near", "light") for n in m["names"].get(f"{level}:{part}", ())}
+                names = {n.rpartition(":")[0] for level in bake.SHAPES for n in m["names"].get(f"{level}:{part}", ())}
                 mine = [replace(q, at=tuple(a - b for a, b in zip(q.at, pivots[node]))) if node != "body" else q for q, o in zip(here, own) if o.name in names]
             row = rows.setdefault(node, [])
             row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, []))))
@@ -101,7 +101,7 @@ def _shape(shapes, p, budget, far_budget, folder, split):
 
 def lamps_in(shape: Shape, part: str) -> list:
     """The lamps the arrays of ``part`` have, in the order a ``Row`` counts them."""
-    names = {n.rpartition(":")[0] for level in ("near", "light") for n in shape.data["meta"]["names"].get(f"{level}:{part}" if part else level, ())}
+    names = {n.rpartition(":")[0] for level in bake.SHAPES for n in shape.data["meta"]["names"].get(f"{level}:{part}" if part else level, ())}
     every = _lamps_of(shape.data)
     return [q for q in every if q.name in names] if part else every
 

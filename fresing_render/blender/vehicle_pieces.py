@@ -14,7 +14,7 @@ import json
 import bpy
 import numpy as np
 
-from ..core.vehicles import assembly, spec as SP
+from ..core.vehicles import assembly, bake, spec as SP
 from . import lamps
 
 PIECE = "fr_vehicle_piece"          # on a shared shape: its letters
@@ -60,7 +60,7 @@ def node_group():
 
 
 def library(sp, key: str, split: bool) -> dict:
-    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "far"}, in parts {"near:<part>", "light:<part>", …}."""
+    """What ``vehicles._library`` answers for a vehicle put together: {"near", "light", "distant", "far"}, in parts {"near:<part>", "light:<part>", …}."""
     from . import vehicles as B
     d = SP.design_of(sp)
     lay = d.frame.layout(sp)
@@ -68,7 +68,7 @@ def library(sp, key: str, split: bool) -> dict:
     have = {(o[PIECE], o[B.PART + "_level"]): o for o in bpy.data.objects if PIECE in o and o.library is None}
     out, title = {}, d.title
     for node, rows in w.rows.items():
-        for level in ("near", "light"):
+        for level in bake.SHAPES:
             got = []
             for r in rows:
                 s = w.shapes[r.shape]

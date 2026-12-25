@@ -41,7 +41,7 @@ def stack(v):
         return b.done()
     n = 24 if c else 12
     b.add(S.turned("SILENCER", "steel", [(0, 0), (.10, 0), (.138, .02), (.145, .03), (.145, .66), (.138, .67), (.10, .70), (0, .70)], (x, y, .06), (x, y, 9), n),
-          S.hose("EXHAUST", "steel", [(x, y, .10), (x, y, -.06), (x + .01, -.80, -.14), (x + .02, -.62, -.16), (x + .02, -.45, -.18)], .055, 14 if c else 7, 3 if c else 1),
+          S.hose("EXHAUST", "steel", [(x, y, .16), (x - .02, -.72, .125), (x - .03, -.60, .085), (x - .03, -.40, .085), (x - .03, -.31, .05), (x - .03, -.30, -.045)], .055, 14 if c else 7, 3 if c else 1),       # over what hangs on the frame's side, down inside it
           tube("EXHAUST", "stainless", [(x, y, .74), (x, y, top - .20), (x - .010, y, top - .12), (x - .045, y, top - .05), (x - .11, y, top - .010), (x - .16, y, top)], .058, n))
     b.add(revolve("EXHAUST END", "dark", [(0, 0), (.050, 0)], 16).moved(S.turn_to((-.98, 0, .19)), (x - .1605, y, top + .0002)))
     z0, z1, r = .82, top - .32, .088                                  # the shield: half a tube round the pipe, 2 mm, with rows of holes
@@ -82,7 +82,7 @@ def intake(v):
         b.add(*[rbox("AIR INTAKE SLAT", "black", (.165, .022, .006), (0, 0, 0), .002, 1).moved([[1, 0, 0], [0, .8, .6], [0, -.6, .8]], (-.135, y + .209, z)) for z in np.linspace(h * .96, h * 1.13, 9)],
               *[rbox("INTAKE RIB", "black", (.194, .284, .010), (-.135, y, z), .012, 1) for z in np.linspace(.16, h * .40, 4)], S.turned("DUST VALVE", "rubber", [(.022, 0), (.016, .05), (0, .052)], (-.135, y, .05), (-.135, y, -9), 10),
               *[rbox("INTAKE HOLDER", "chassis", (.05, .20, .03), (-.035, y - .16, z), .004, 1) for z in (h * .20, h * .70)])
-    b.add(S.hose("INTAKE HOSE", "rubber", [(-.135, y - .06, .10), (-.12, .62, .06), (-.10, .44, .03), (-.05, .30, .00)], .075, 16 if c else 8, 3 if c else 1))
+    b.add(S.hose("INTAKE HOSE", "rubber", [(-.135, y - .06, .10), (-.12, .62, .075), (-.10, .44, .065), (-.05, .30, .035)], .075, 16 if c else 8, 3 if c else 1))
     return b.done()
 
 

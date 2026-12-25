@@ -44,8 +44,8 @@ def test_the_example_works(n):
         assert m.role == "axles" or any(p.module is m for p in F.FRAME.layout(sp).pieces())
         for p in F.FRAME.layout(sp).pieces():
             if p.module is m:
-                count = [sum(len(q.T) for q in modular.model_of(p, level, False, F.BUDGET).parts) for level in ("close", "near", "light")]
-                assert count[0] >= count[1] >= count[2] > 0
+                count = [sum(len(q.T) for q in modular.model_of(p, level, False, F.BUDGET).parts) for level in ("close", "near", "light", "distant")]
+                assert count[0] >= count[1] >= count[2] >= count[3] > 0
     finally:
         F.drop(m.role, m.id)
         F.add(old) if old else None
@@ -54,4 +54,4 @@ def test_the_example_works(n):
 def test_the_table_of_limits_is_the_code_s():
     for word, kind in (("| cab |", "cab"), ("| body |", "body"), ("| crane |", "crane"), ("| a thing |", "thing")):
         row = next(r for r in TEXT.splitlines() if r.startswith(word))
-        assert [int(c.replace(",", "")) for c in row.split("|")[2:6]] == [*F.BUDGET[kind], F.FAR[kind]]
+        assert [int(c.replace(",", "")) for c in row.split("|")[2:7]] == [*F.BUDGET[kind], F.FAR[kind]]
