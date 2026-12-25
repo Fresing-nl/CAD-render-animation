@@ -83,13 +83,13 @@ def set_up_test(scene, machine, rack, crane, short: bool = False) -> dict:
         for i, r in enumerate(cable_lift.get(scene, name).rows):
             r.fetch, r.lift = QUICK[min(i, 1)], QUICK[2]
     x, y, _z = ground_drag.Thing(scene, [machine]).now()
-    item = drive.add(scene, machine, [(x, y), *((x + dx, y + dy) for dx, dy in (WAY[:2] if short else WAY))])
+    item = drive.add(scene, machine, [(x, y), *((x + dx, y + dy) for dx, dy in (WAY[:1] if short else WAY))])
     item.speed = SPEED
     a, _b = drive.add_step(scene, item)
     a.name, a.tail, a.fps = ANIMATION, 0.0, "25"
     b = a.blocks.add()
     b.kind, b.joint, b.start_rule, b.duration = "JOINT", G.GUIDE, "WITH", 5.0
-    b.use_from, b.to_dist, b.easing = True, DOWN, "SMOOTH"
+    b.use_from, b.to_dist, b.easing = True, 0.6 * DOWN if short else DOWN, "SMOOTH"      # (6 m of way only)
     return {"lift": name, "animation": a}
 
 
