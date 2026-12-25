@@ -335,5 +335,7 @@
 ["make the water bluer", ["under-water-sliders"]],
 ["stronger sunbeams under water", ["under-water-sliders"]],
  ["cables from the ground into the ground", ["ground-cables"]],
- ["bury a cable in a trench", ["ground-cables"]]
+ ["bury a cable in a trench", ["ground-cables"]],
+ ["cable passes the sheave on the wrong side", ["draw-cable", "cables"]],
+ ["the wire does not reach its load", ["cables"]]
 ]

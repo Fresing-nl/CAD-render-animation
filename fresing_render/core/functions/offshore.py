@@ -14,11 +14,12 @@ from . import fn
 # ----- 4 Motion: cables, drums; the sea -----
 fn(id="offshore.cables", order=1050, title="Cables and paths", family="offshore", panel="FRESING_PT_cables",
    button="fresing.cable_add", guide="cables", tour=("cables",), pccheck=("motion.paths",), lesson="winch:9", since="0.2.80",
-   changed="0.2.607",
+   changed="next",
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable route by clicking: drum, sheaves, end", family="offshore",
    panel="FRESING_PT_cables", button="fresing.cable_draw", guide="draw-cable", tour=("drawn_cable", "winch"), lesson="winch:4",
-   pccheck=("motion.drawn", "cables.lay_route", "cables.big_part"), since="0.2.180", changed="0.2.600",
+   pccheck=("motion.drawn", "cables.lay_route", "cables.wheel_side", "cables.big_part"), since="0.2.180",
+   changed="next",
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.ground", order=1065, short="Into the ground", title="Cables from the ground, over a machine, into the ground",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_ground", button="fresing.ground_cable", guide="ground-cables",

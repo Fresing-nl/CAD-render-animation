@@ -530,6 +530,7 @@ class Hover:
     point: Vector | None = None     # point pickers: where the click lands (world)
     member: int = -1                # task 0475: a merged object (0341) – the part inside it under the mouse
     member_name: str = ""
+    at: tuple = ()                  # task 0851e: where the ray meets the part (world), for words that depend on the place
 
 
 def member_at(ob, index: int) -> tuple:
@@ -687,7 +688,7 @@ def look(scene, depsgraph, origin, direction, refuse=None) -> Hover:
         kind = "flat"
         what = "Flat face – axis at right angles to it"
     h = Hover(part=ob.name, face=face, tris=tris, origin=o, direction=d, kind=kind, diameter=dia,
-              text=f"{name}: {what}", member=member, member_name=name if member >= 0 else "")
+              text=f"{name}: {what}", member=member, member_name=name if member >= 0 else "", at=tuple(loc))
     if refuse is not None:
         try:
             why = refuse(ob, o, d) or ""

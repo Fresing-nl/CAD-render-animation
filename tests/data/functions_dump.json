@@ -4520,7 +4520,7 @@
 ],
 "lesson": "winch:9",
 "since": "0.2.80",
-"changed": "0.2.607",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "use",
@@ -4547,11 +4547,12 @@
 "pccheck": [
 "motion.drawn",
 "cables.lay_route",
+"cables.wheel_side",
 "cables.big_part"
 ],
 "lesson": "winch:4",
 "since": "0.2.180",
-"changed": "0.2.600",
+"changed": "next",
 "workspaces": [],
 "manual_estimate": [
 "use",

@@ -57,7 +57,7 @@ def short_status(scene, item) -> tuple[str, bool]:
     if level == "ERROR":
         return "no path", True
     if level == "WARN":
-        for start, word in (("bends tighter", "tight bend"), ("no longer touches", "lifted off"),
+        for start, word in (("does not reach its load", "check end"), ("bends tighter", "tight bend"), ("no longer touches", "lifted off"),
                             ("goes ", "check side"), ("cannot go round", "no path"), ("has no path", "no path"),
                             ("its speed joint", "no speed"), ("cannot be kept tight", "not tight"),
                             ("is not kept tight", "not tight")):
@@ -395,6 +395,8 @@ def _contact_details(layout, context, cb, index: int) -> None:
         col.label(text="Has no joint: it does not turn")
     else:
         col.label(text="Does not turn")
+        if ct.kind == "CHUTE" and cb.a_kind != "GROUND":                 # (task 0851e: taken for a chute, but it is a wheel)
+            box.operator("fresing.cable_contact_turns", text="It is a sheave: it turns", icon="FILE_REFRESH")
     if ct.kind in paths.LATER_KINDS and cb.a_kind != "GROUND":           # (task 0762: a wheel the cable reaches only later)
         on = paths.reaches_later(ct)
         box.operator("fresing.cable_contact_later", text="Only when the cable reaches it",
@@ -627,6 +629,11 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         if refused:                             # task 0715: the whole refusal, at the bottom (the panel stays still)
             gap(self.layout)
             wrap(self.layout, context, "Draw cable route – " + refused, icon="ERROR", alert=True)
+            on, fix = ops_drawn.way_out(context.scene)
+            if fix is not None:                 # task 0851e: one click puts it right
+                self.layout.operator("fresing.cable_draw_other_side", text=f"Other side of {fix['name']}", icon="ARROW_LEFTRIGHT")
+            elif on:
+                self.layout.operator("fresing.lay_window", text="Find stations…", icon="VIEWZOOM")
 
     def _body(self, context):
         layout = self.layout
@@ -749,6 +756,8 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         row.operator("fresing.cable_contact_add", text="Add", icon="ADD")
         row.operator("fresing.cable_contact_remove", text="Remove", icon="REMOVE")
         row.operator("fresing.cable_contact_flip", text="Flip side")
+        row.operator("fresing.cable_contact_up", text="", icon="TRIA_UP")           # (task 0851e: the order it runs in)
+        row.operator("fresing.cable_contact_down", text="", icon="TRIA_DOWN")
         if cb.a_off_at >= 0.0 and cb.a_kind == "SPOOL":     # (task 0532g: the quadrant)
             layout.operator("fresing.cable_wheel_later", text="Add a wheel it reaches later", icon="ADD")
         _item, index = ops_paths.chosen_contact(context)

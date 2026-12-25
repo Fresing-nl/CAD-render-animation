@@ -18,7 +18,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProp
 
 from ..core import units_text as ut
 from ..core.words import plural
-from . import animation, flex, hover, joints, paths, second_end
+from . import animation, flex, hover, joints, paths, route_help, second_end
 from . import units_fields as UF
 from .ops_flex import _name, _say, _select, clicked, selected_parts
 
@@ -208,7 +208,8 @@ class _Pick:
         if res is None:
             hover.prompt(context, "Missed the model. " + self.prompt + "  Esc: cancel")
             return {"RUNNING_MODAL"}
-        ob, _index, loc, _normal = res
+        ob, index, loc, normal = res
+        self._face = (int(index), tuple(normal))        # (what ``picked`` may ask: the face clicked, task 0851e)
         self._end(context)
         result = self.picked(context, ob, tuple(loc))
         _redraw(context)
@@ -499,6 +500,73 @@ class FRESING_OT_cable_contact_flip(_NeedsContact, bpy.types.Operator):
         return {"FINISHED"}
 
 
+class _MoveBase(_NeedsContact):
+    step = 1
+
+    @classmethod
+    def poll(cls, context):
+        if not super().poll(context):
+            return False
+        item, index = chosen_contact(context)
+        why = route_help.can_move(item, index, cls.step)
+        if why:
+            cls.poll_message_set(why)
+        return not why
+
+    def execute(self, context):
+        item, index = chosen_contact(context)
+        name = item.contacts[index].name
+        try:
+            at = route_help.move_contact(context.scene, item, index, self.step)
+        except paths.PathError as exc:
+            return _refuse(context, self, exc)
+        item = _item(context)
+        _say(context, self, f"'{name}' is number {at + 1} of {len(item.contacts)} along '{paths.label(item)}' now")
+        return {"FINISHED"}
+
+
+class FRESING_OT_cable_contact_up(_MoveBase, bpy.types.Operator):
+    """The cable runs over the chosen sheave, chute or bend earlier: it goes one wheel up in the list, nearer the
+    cable's start. Use it when the cable goes to and fro between two wheels because their order is wrong"""
+
+    bl_idname = "fresing.cable_contact_up"
+    bl_label = "Earlier along the cable"
+    step = -1
+
+
+class FRESING_OT_cable_contact_down(_MoveBase, bpy.types.Operator):
+    """The cable runs over the chosen sheave, chute or bend later: it goes one wheel down in the list, nearer the
+    cable's end. Use it when the cable goes to and fro between two wheels because their order is wrong"""
+
+    bl_idname = "fresing.cable_contact_down"
+    bl_label = "Later along the cable"
+    step = 1
+
+
+class FRESING_OT_cable_contact_turns(_NeedsContact, bpy.types.Operator):
+    """Takes this chute as a sheave: it gets a joint and turns with the cable. When you clicked the frame a sheave sits in,
+    the sheave takes its place in the list. For a real chute, which the cable slides over, leave it as it is"""
+
+    bl_idname = "fresing.cable_contact_turns"
+    bl_label = "It is a sheave: it turns"
+
+    @classmethod
+    def poll(cls, context):
+        if not super().poll(context):
+            return False
+        item, index = chosen_contact(context)
+        return item.contacts[index].kind == "CHUTE" and item.a_kind != "GROUND"
+
+    def execute(self, context):
+        item, index = chosen_contact(context)
+        try:
+            name = route_help.as_sheave(context.scene, item, index)
+        except paths.PathError as exc:
+            return _refuse(context, self, exc)
+        _say(context, self, f"'{name}' is a sheave of cable '{paths.label(_item(context))}' now: it turns with it")
+        return {"FINISHED"}
+
+
 class FRESING_OT_cable_contact_later(_NeedsContact, bpy.types.Operator):
     """Tick it for a sheave or chute the cable does not touch in the CAD pose but reaches later (a pulley on a frame
     that tilts up into the cable): the cable then runs straight past it until it meets it, and bends round it from
@@ -558,8 +626,8 @@ def end_word(end: str) -> str:
 
 
 class FRESING_OT_cable_end(_Pick, _NeedsOn, bpy.types.Operator):
-    """Fixes this end of the cable to a part: press this, then click the part in the 3D view. From then on the
-    end moves with that part; it stays where it is now. Esc cancels"""
+    """Fixes this end of the cable to a part: press this, then click the part in the 3D view where the end sits. The end
+    goes there and moves with that part from then on. Esc cancels"""
 
     bl_idname = "fresing.cable_end"
     bl_label = "End on a part"
@@ -580,12 +648,12 @@ class FRESING_OT_cable_end(_Pick, _NeedsOn, bpy.types.Operator):
         if properties.free:
             return (f"Makes the cable's {word} a free end again: it touches no part and runs straight on from the "
                     f"nearest thing the cable bends round. Set how far it runs on under More, Free at {word}")
-        return (f"Fixes the cable's {word} to a part: press this, then click the part in the 3D view. From then on "
-                f"the {word} moves with that part; it stays where it is now. Esc cancels")
+        return (f"Fixes the cable's {word} to a part: press this, then click the part in the 3D view where the {word} sits. "
+                f"The {word} goes there and moves with that part from then on. Esc cancels")
 
     @property
     def prompt(self):
-        return f"Click the part the cable's {end_word(self.end)} is fixed to."
+        return f"Click the part the cable's {end_word(self.end)} is fixed to, where it sits."
 
     def note(self, context, ob, name):
         return f"The {end_word(self.end)} moves with {name}"
@@ -608,11 +676,19 @@ class FRESING_OT_cable_end(_Pick, _NeedsOn, bpy.types.Operator):
             return {"CANCELLED"}
         return self.picked(context, ob, None)
 
-    def picked(self, context, ob, _point):
+    def picked(self, context, ob, point):
         scene = context.scene
         word = end_word(self.end)
         try:
-            paths.set_end(scene, _item(context), self.end, ob)
+            spot = None
+            if ob is not None and point is not None:        # task 0851e: the end goes where it was clicked
+                from . import drawn
+                index, normal = self._face
+                try:
+                    spot = drawn.spot(ob, index, point, normal)
+                except drawn.DrawError as exc:
+                    raise paths.PathError(str(exc)) from None
+            paths.set_end(scene, _item(context), self.end, ob, spot=spot)
         except paths.PathError as exc:
             return _refuse(context, self, exc)
         name = paths.label(_item(context))
@@ -979,6 +1055,7 @@ class FRESING_OT_cable_tightest_frame(_NeedsItem, bpy.types.Operator):
 CLASSES = (FRESING_OT_cable_tightest_frame, FRESING_OT_cable_add, FRESING_OT_cable_add_all, FRESING_OT_cable_remove, FRESING_OT_cable_read,
            FRESING_OT_cable_select, FRESING_OT_cable_motor_step, FRESING_OT_cable_contact_add,
            FRESING_OT_cable_contact_remove, FRESING_OT_cable_contact_flip, FRESING_OT_cable_contact_later,
+           FRESING_OT_cable_contact_up, FRESING_OT_cable_contact_down, FRESING_OT_cable_contact_turns,
            FRESING_OT_cable_grip_closes,
            FRESING_OT_cable_end,
            FRESING_OT_cable_let_go, FRESING_OT_rebake, FRESING_OT_rebake_cancel,
