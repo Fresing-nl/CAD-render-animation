@@ -8692,7 +8692,7 @@
   },
   "FRMovingWater.cells": {
    "default": "AUTO",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "items": {
     "AUTO": 0,
     "CM10": 1,
@@ -8704,7 +8704,7 @@
   },
   "FRMovingWater.down": {
    "default": "AUTO",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "items": {
     "AUTO": 0,
     "M10": 2,
@@ -8716,36 +8716,36 @@
   },
   "FRMovingWater.foam": {
    "default": 1.0,
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "type": "FLOAT"
   },
   "FRMovingWater.laid": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "derived",
    "type": "STRING"
   },
   "FRMovingWater.name": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "type": "STRING"
   },
   "FRMovingWater.parts": {
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "of": "FRMovingWaterPart",
    "type": "COLLECTION"
   },
   "FRMovingWaterPart.name": {
    "default": "",
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "type": "STRING"
   },
   "FRMovingWaterPart.part": {
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
@@ -11260,7 +11260,7 @@
    "type": "INT"
   },
   "FRSceneSettings.moving_water": {
-   "file": "blender/props.py",
+   "file": "blender/moving_water_settings.py",
    "kind": "choice",
    "of": "FRMovingWater",
    "type": "POINTER"
@@ -19013,7 +19013,6 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
-    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
