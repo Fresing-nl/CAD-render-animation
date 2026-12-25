@@ -26,7 +26,7 @@ Hub reduction and springs change what fits (height, weight, clearance): sizes fr
 
 # 0896a – Engines, gearboxes, electric drives
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0883e's green run
+**Who:** worker · **Model:** Opus · effort High · **Status:** built; pictures wait for the owner's OK
 **Starts from:** `claude/nice-davinci-nob6wi` · **Area:** new folder `core/vehicles/drivelines/`; in `chassis/rails.py` only the engine and gearbox drawn there today go out; tests; `tasks/0896/DRIVE-API.md`, `REF-engines.md`; `tasks/0896_page/a/`
 
 1. **Engines:** in-line six of 9, 11, 13 and 16 l, **V8 of 16 l**, four cylinders of 5 l; gas version; an older one. Block with ribs, head cover, oil pan, filters, fuel rail and pipes, turbo and manifold, belts with pulleys, fan with its ring, starter, alternator, compressor, wiring in its clips, mounts. In front cooler, charge-air cooler and hoses; behind exhaust treatment and silencer.
@@ -37,6 +37,48 @@ Hub reduction and springs change what fits (height, weight, clearance): sizes fr
 6. Which one belongs in which truck is a rule with a standard; the user may choose another that fits.
 
 **Way:** 0883b points 1 and 6. **Page for his OK:** the six on stands; one in the truck with the cab tilted, from below, through the wheel arch; the grey picture; one engine at all four levels from the distance it is meant for; all options.
+
+## Report 0896a (25 Dec 2026)
+
+**There now.** Pictures for the owner: `tasks/0896_page/a/index.html` (68, tick, remark, Copy bar; links to the real ones; the measured table). Sizes and sources: `tasks/0896/REF-engines.md`. For the next tasks: `tasks/0896/DRIVE-API.md`; where what is: `tasks/layout/0896a.md`.
+
+- **Engines:** in line 5 l (four cylinders), 9, 11, 13, 16 l, one on gas, an older one; V8 16 l. Block, head, covers, pan, manifold, turbo, filters, fuel rail and pipes, belts and pulleys, fan, starter, alternator, compressor, control unit, wiring in clips, mounts. In front radiator, charge-air cooler, hoses, tank; behind the exhaust treatment.
+- **Gearboxes:** twelve-speed with or without its retarder, automatic, manual with its lever; clutch, power take-off with a pump, transfer box. **Shafts** from the gearbox to every driven axle of every axle set, with joints and centre bearings, also to a driven front axle.
+- **Electric:** motor with gears in the frame, motors at the axle, inverters, orange cables, cooling pipes, fuel cell.
+- **It turns:** crank, pulleys, fan, flanges and shafts are parts by name with their own ratio (`kit.Door` "spin"); belts are drawn still.
+- **By itself:** kind "driveline": any engine or gearbox on a stand, a pallet, in the hook; clean, used, oily; four colours.
+- **Which belongs where** is worked out from the truck; another can be chosen, one that does not fit is refused with a sentence.
+
+**Limits:** engine 60,000 Close-up / 4,000 Normal / 150 Traffic / nothing Far, kept by a test for each. Under a closed cab at Normal only what shows from below, from the front and through the wheel arch is there (520), so the whole trucks keep 60,000 (64,000 with four axles).
+
+**Compared with the real ones, three rounds.** Rounds 1 and 2 by me against the makers' sheets and photos; round 3 by a helper that did not build it. Its ten largest differences, all mended:
+1. Rear of both engines: no open bell, the flywheel lay buried in the casting → a real opening 60 mm deep with flywheel, toothed ring, bolts (new pictures from behind).
+2. Twelve-speed: its right side was bare → cast crossed ribs on both sides.
+3. Electric: orange cables, hoses and inverter ran through the cast feet → clear of them, clipped; the feet lower.
+4. V8: two fuel filters inside each other, through foot and head → one fuel and one oil filter on a head in front of the block.
+5. Twelve-speed: the clutch came through its housing, the ribs were loose splinters → housing deeper, ribs follow the casting.
+6. V8: the wide water pipe low round the front and the ribbed cooler on the right were missing → both there, with red sleeves; the air compressor became a smaller one that fits under the bank.
+7. Open pipe ends were closed discs → one looks into them (standing by itself, Close-up).
+8. A black wedge at the blocks' front corner (the end of a hollow outline was closed wrongly) → mended in `chassis/_steel.py` `loft` (0883e's file).
+9. The six's sides were too empty → heavier wiring with clips, exhaust-gas pipe, brackets; the alternator stands clear of the foot.
+10. The automatic was a smooth balloon → ringed case between two bolted flanges, ribbed rear cover, valve housing, side cover.
+
+Of its smaller ones mended: clutch lining, rivets and springs; motor's connection box, couplings on cables and hoses; the condenser's fine tubes; the water tank's bracket; dipstick, separator, steering pump, fuel filters and compressor of the six and the V8; wiring on the twelve-speed; flat faces of the six's pan.
+**Still different:** the V8's exhaust is 1,017 mm wide (real 1,106) and has one filter housing beside the block where the real one has two; the fan stands 79 mm behind the radiator (real 120 – 200); the six's pan is still ~100 mm shallower than the deepest real ones.
+
+**Changed in others' files (small; for their workers and the lead):** `truck_frame.py` (fields, facts, limits; the frame's own went from 2,700 to 1,920 at Normal, as engine and gearbox left it; `Cab.engine_room`), `truck_space.py` (6 lines), `chassis/rails.py` (engine and gearbox out; the front cross tube hangs 13 cm lower),
+`chassis/_steel.py` (`loft` closes hollow outlines rightly), `chassis/axle.py` (0896b's: the propeller shaft went out, it is now `drivelines/shafts.py`), `on_frame.py` / `behind_cab.py` (gas and hydrogen say what they are), four cabs' files (`engine_room`), `looks.py` (materials), `kit.py`, `parts.py`, `blender/vehicles.py` ("spin").
+
+**Open:**
+- 0896b: a driven front axle stands in the oil pan; the frame of a 4x4 and 6x6 must be 80 – 100 mm higher (in the note).
+- 0883b – d: the usual road trucks carry no exhaust box: their pipe ends beside the frame. With "Exhaust box" on the right or "Upright exhaust" the pipe goes on to it. The new cabs' usual sets should have one.
+- 0886: before a cab tilts, "Under the cab" must be "The whole engine".
+- Not found on a sheet, drawn by eye: gearbox lengths, transfer box, fuel cell, electric motors, coolers.
+- No button, tour stop, PC-check line or guide text: nothing of the trucks is on offer yet (0883m's page brings them), as with 0883a and e.
+
+**Tests.** `tests/test_truck_drive.py` (69 new: every engine, gearbox and electric drive, the limits at each level, nothing cuts into frame, axles, tanks or body, what turns, the exhaust, the page); all vehicle tests green on the 4-core web machine. GitHub: one `[full run]`, https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51848834976. No time or graphics-card number was measured: only the count of triangles.
+**Subagents:** one, for round 3. **Second opinion** of another company's AI: after the merge (`AGENTS.md`).
+**Model:** Opus · High, right for this: some 2,400 lines of new shapes that must fit each other. The session was long.
 
 # 0896b – Hub reduction, all-wheel drive, kinds of springs
 
