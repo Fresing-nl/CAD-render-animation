@@ -65,6 +65,8 @@ def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
         ok = [s for s in ok if s in ("one", "cab", "line", "stripes")]
     scheme = SP.pick(seed, "scheme", [(s, SCHEMES[s][1] or (1 if held else 0)) for s in ok]) or "one"
     road = ROAD.get(k.group, ROAD["van"])
+    if k.group == "machine" and scheme == "white" and held is None:   # a machine wears its owner's one colour (0889a)
+        scheme = "one"
 
     def one(what, table, without=()):
         t = {c: table.get(c, 1) for c in colours} if colours else table

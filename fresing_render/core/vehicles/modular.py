@@ -235,7 +235,7 @@ def joined(pieces: list, axles: list, level: str, split: bool, budget: dict) -> 
     """The whole vehicle as one model: for tests and tools; the scene shows its pieces (``blender/vehicles.py``)."""
     out = kit.Model([], None, axles=axles)
     for p in pieces:
-        m = placed(model_of(p, level, split, budget), p)
+        m = spun(model_of(p, level, split, budget), p)
         new = renamed([q.name for q in out.lamps], [q.name for q in m.lamps])
         for q in m.parts:
             a, _, b = q.lamp.rpartition(":")
@@ -575,3 +575,49 @@ class Frame:
             if h is not None:
                 keep.add(i)
         return self.give_way(t, keep)[0]
+
+
+# --------------------------------------------------------------------------------------------- shapes that stand turned (task 0889a)
+@dataclass
+class Turned(Piece):
+    """A piece turned about the upright axis through ``at``: a wheel pair that steers. ``spin`` = radians to the left. What moves inside it
+    (``kit.Model.doors``: "arm") is called after its own node on the vehicle, "pair_3L.arm", because there are many of it."""
+    spin: float = 0.0
+
+    @property
+    def matrix(self) -> np.ndarray:
+        c, s = np.cos(self.spin), np.sin(self.spin)
+        M = np.eye(4)
+        M[:3, :3] = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ np.diag([*self.turn, 1.0])
+        M[:3, 3] = self.at
+        return M
+
+    def inner(self, name: str) -> str:
+        return self.node if name in ("", "itself") else f"{self.node}.{name}"
+
+
+def inner_name(p: Piece, name: str) -> str:
+    """What a moving part of a piece is called on the vehicle."""
+    return p.inner(name) if name and isinstance(p, Turned) and p.node != "body" else name
+
+
+def inner_on(p: Piece, name: str, on_: str) -> str:
+    """What a moving part of a piece goes along with: another one of the same piece, or the piece; the piece itself (the door "itself") with the body."""
+    if inner_name(p, name) == name:
+        return on_
+    return "body" if name == "itself" else inner_name(p, on_) if on_ else p.node
+
+
+def spun(m: kit.Model, p: Piece) -> kit.Model:
+    """``placed`` for every piece, also a turned one."""
+    out = placed(m, p)
+    if not isinstance(p, Turned):
+        return out
+    c, s = np.cos(p.spin), np.sin(p.spin)
+    R, at = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]), np.array(p.at, float)
+    out.parts = [q.moved(R, at - R @ at) if p.spin else q for q in out.parts]
+    for q, o in zip(out.parts, m.parts):
+        q.node = p.node if o.node == "body" else inner_name(p, o.node)
+    out.doors = {inner_name(p, k): replace(d, pivot=tuple((R @ (np.array(d.pivot) - at) + at).tolist()), on=inner_on(p, k, d.on)) for k, d in out.doors.items()}
+    out.lamps = [replace(q, at=tuple((R @ (np.array(q.at) - at) + at).tolist()), aim=tuple((R @ np.array(q.aim)).tolist())) for q in out.lamps] if p.spin else out.lamps
+    return out

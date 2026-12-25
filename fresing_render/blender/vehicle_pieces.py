@@ -13,14 +13,15 @@ import json
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 from ..core.vehicles import assembly, spec as SP
 from . import lamps
 
 PIECE = "fr_vehicle_piece"          # on a shared shape: its letters
-ROWS = "fr_vehicle_rows"            # on a combination: [[letters, at, turn, first lamp], …]
+ROWS = "fr_vehicle_rows"            # on a combination: [[letters, at, turn, first lamp, (radians it is spun)], …]
 GROUP = "FR vehicle pieces"
-VERSION = 1
+VERSION = 2
 
 
 def letters(key: str, split: bool, part: str) -> str:
@@ -52,6 +53,11 @@ def node_group():
         a.data_type = kind
         a.inputs["Name"].default_value = name
         L.new(a.outputs["Attribute"], on.inputs[to])
+    spin, up = N.new("GeometryNodeInputNamedAttribute"), N.new("ShaderNodeCombineXYZ")          # a wheel pair that steers: turned about its own upright axis
+    spin.data_type = "FLOAT"
+    spin.inputs["Name"].default_value = "spin"
+    L.new(spin.outputs["Attribute"], up.inputs["Z"])
+    L.new(up.outputs[0], on.inputs["Rotation"])
     L.new(on.outputs[0], N.new("NodeGroupOutput").inputs[0])
     for i, nd in enumerate(N):
         nd.location = (200 * i, 0)
@@ -113,10 +119,12 @@ def _combination(name, got):
     turn = np.array([(*r.turn, 1) for _k, r, _o in got], "f4")
     for n, a in (("turn", turn), ("fr_v_sg", turn - 1), ("fr_v_at", np.array([r.rest_at for _k, r, _o in got], "f4"))):
         me.attributes.new(n, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", a.ravel())
+    if any(r.spin for _k, r, _o in got):
+        me.attributes.new("spin", "FLOAT", "POINT").data.foreach_set("value", np.array([r.spin for _k, r, _o in got], "f4"))
     me.attributes.new("fr_lamp_n0", "FLOAT", "POINT").data.foreach_set("value", np.array([r.first for _k, r, _o in got], "f4"))
     me.update()
     ob = bpy.data.objects.new(name, me)
-    ob[ROWS] = json.dumps([[k, r.at, r.turn, r.first] for k, r, _o in got])
+    ob[ROWS] = json.dumps([[k, r.at, r.turn, r.first, *((r.spin,) if r.spin else ())] for k, r, _o in got])
     letter = "".join(sorted({k for k, _r, _o in got}))
     cname = "FR shapes " + hashlib.sha256(f"{letter}|{got[0][2]['fr_vehicle_part_level']}".encode()).hexdigest()[:16]
     col = bpy.data.collections.get(cname)
@@ -158,9 +166,11 @@ def _far(name, w):
 def stands_at(ob, matrix, combination, root) -> bool:
     """Is the shared shape ``ob``, met at ``matrix``, one of those of ``combination`` where ``root`` stands?"""
     M = np.array(root.matrix_world)
-    for key, at, turn, _first in json.loads(combination.get(ROWS, "[]")):
+    for key, at, turn, _first, *spin in json.loads(combination.get(ROWS, "[]")):
         if key == ob[PIECE]:
             P = np.diag([turn[0], turn[1], 1.0, 1.0])
+            if spin:
+                P = np.array(Matrix.Rotation(spin[0], 4, "Z")) @ P
             P[:3, 3] = at
             if np.allclose(M @ P, matrix, atol=1e-3):
                 return True

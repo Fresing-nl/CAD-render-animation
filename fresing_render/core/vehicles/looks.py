@@ -19,5 +19,7 @@ KEYS = (*SPECIAL, *PLAIN)
 # added at the end (0836d1): a kept shape names its materials by their number in KEYS
 LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
+LATER["panel_grey"] = ((.30, .315, .33), .42, 0, .25, 1.0)          # covers of a power pack (0889a)
+LATER["frame_grey"] = ((.058, .064, .070), .46, 0, .25, 1.3)        # what hangs under a transporter's bed
 PLAIN.update(LATER)
 KEYS = (*KEYS, *LATER, "tarp")
