@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, less, pressing, ribs, shield, sym
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, less, pressing, shield, sym
 from ..kit import FRONT, SIDE, cutter, rbox, rect, revolve, rounded, tube
 from ..wheels import fender_liner
 
@@ -45,9 +45,8 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     c.swing = bool(split or open_doors)
     B = body(size)
     long = size == "sleeper_low"
-    rib, more = ribs((-.90, -.54, .54, .90) if not long else (-.90, -.60, -.30, .30, .60, .90), 1.36, B.top - .26, .12, .024, B.rear)
-    height, scores = pressing(lines=FOLDS, bumps=(rib,))
-    s = c.shell(B, height=height, scores=scores + more, keep=.70, tol=.0011)
+    height, scores = pressing(lines=FOLDS)
+    s = c.shell(B, height=height, scores=scores, keep=.70, tol=.0011)
     s.under = UNDER
     over = [(ARCH - .04, .20), (ARCH - .04, .52)] + arc(-.02, .52, ARCH, 4, 118, 30) + [(-.40, UNDER), (-1.5, UNDER)]
     s.arch(over, trim=0)
@@ -81,6 +80,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     s.panel("PILLAR TRIM", rect(.9, 1.992, 1.5, 2.668, 0), "pair", "black", B.nose - 1.080, r=.004, lift=.004)
     s.panel("COWL", sym([(0, 1.70), (1.5, 1.70), (1.5, 1.988), (1.12, 1.988), (0, 1.958)]), mat="black", deep=B.nose - 1.105, r=.004)
     s.panel("FRONT WALL", sym([(0, .1), (1.5, .1), (1.5, 1.70), (0, 1.70)]), mat="dark", deep=B.nose - 1.105, r=.002)
+    c.back_fields(s, UNDER + .36, (2.762 if not long else 2.752) - .10)
     s.cut("ROOF", cutter(rect(-1.5, 2.762 if not long else 2.752, .980, 4.6, 0), SIDE, -1.7, 1.7), "body", gap=.008, r=.006, depth=.026, lift=.004)
     s.rest()
     s.strip("COWL LIP", "black", [(y, 1.966 + .02 * (abs(y) / 1.06) ** 3) for y in np.linspace(-1.02, 1.02, 21)], [(0, -.034), (.016, -.030), (.020, -.014), (.006, -.004), (0, -.004)])

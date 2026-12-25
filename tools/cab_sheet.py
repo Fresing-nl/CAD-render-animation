@@ -43,8 +43,7 @@ def assembled(kind: str, size: str = "", level: str = "close", old: bool = False
     rest = [p for p in m.parts if p.name in CHASSIS or p.name == "MUD FLAP" and p.V[:, 0].max() < -1.5]
     if bare:                                                                         # to see what is between cab and frame
         rest = [p for p in rest if not p.name.startswith(("SKIRT", "CATWALK", "AIR HOSE", "HOSE", "FUEL TANK", "TANK"))]
-    if pose:                                                                         # its hose panel hangs on the old cab's back wall
-        rest = [p for p in rest if p.name not in ("AIR HOSE", "HOSE PANEL")]
+    rest = [p for p in rest if p.name not in ("AIR HOSE", "HOSE PANEL")]             # its hose panel hangs on the old cab's back wall
     m.cab, theirs = c, {p.lamp.rpartition(":")[0] for p in rest if p.lamp}
     return rest + (c.posed(**pose) if pose else c.parts), [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
 

@@ -998,6 +998,14 @@ class Cab:
                 x0 = float(B.back_at(z))
                 self.pair([tube("FAIRING STAY", "chassis", [(x0 + .01, .80, z), (x0 - long * .55, float(B.side_at(x0, z)) - .05, z)], .012, 6)])
 
+    def back_fields(self, s: Shell, z0, z1, half=1.02, n=4, gap=.085, lift=.012):
+        """Fields stamped outwards into the back wall, as the real sheet has them to keep it stiff. Before the rest of the skin is cut."""
+        if self.near:
+            w = 2 * half / n
+            for k in range(n):
+                a = -half + k * w
+                s.over("CAB BACK FIELD", s.by("back", rect(a + gap / 2, z0, a + w - gap / 2, z1, .055, 6)), lift=lift, gap=0, r=.008, depth=.022)
+
     def back_wall(self, s: Shell, tunnel=(.46, .46), intake=None):
         """What one sees from behind: the window or none, the engine's tunnel, two dampers and the lock of the tilting cab, the air intake."""
         B, out = s.B, self.out

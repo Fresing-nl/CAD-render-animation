@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, ribs, shield, sym
+from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, shield, sym
 from ..kit import FRONT, SIDE, cutter, rbox, rect, revolve, rounded
 from ..wheels import fender_liner
 
@@ -47,9 +47,8 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     c.pivot = (1.36, 0.0, 1.0)
     c.swing = bool(split or open_doors)
     B = body(size)
-    rib, more = ribs((-.92, -.60, -.28, .28, .60, .92), 1.34, B.top - .30, .13, .026, B.rear)
-    height, scores = pressing(lines=FOLDS, bumps=(rib,))
-    s = c.shell(B, height=height, scores=scores + more, keep=.70, tol=.0011)
+    height, scores = pressing(lines=FOLDS)
+    s = c.shell(B, height=height, scores=scores, keep=.70, tol=.0011)
     s.under, top = UNDER, ROOFS[size][2]
     over = [(ARCH - .02, .20), (ARCH - .02, .50)] + arc(-.02, .50, ARCH, 4, 116, 30) + [(-.36, UNDER), (-1.5, UNDER)]
     s.arch(over, trim=0)
@@ -86,6 +85,7 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     s.panel("COWL", sym([(0, 1.80), (1.5, 1.80), (1.5, 2.268), (1.148, 2.268), (0, 2.225)]), mat="gloss", deep=B.nose - 1.115, r=.004)
     s.panel("FRONT WALL", sym([(0, .1), (1.5, .1), (1.5, 1.80), (0, 1.80)]), mat="dark", deep=B.nose - 1.115, r=.002)
     # ---- the roof: a cap of its own over the sides, a gutter under its edge
+    c.back_fields(s, UNDER + .40, 3.052 - .10)
     s.cut("ROOF", cutter(rect(-1.5, 3.052, .983, 4.6, 0), SIDE, -1.7, 1.7), "body", gap=.008, r=.006, depth=.026, lift=.004)
     s.rest()
     s.badge(2.022, .150)
