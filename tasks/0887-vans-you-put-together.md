@@ -138,6 +138,28 @@
 6. **Into the frame:** merge 0887a's branch (`claude/quirky-euler-9v0vp1`); the van as `MODULE = Van(…)` by `VAN-API.md`. `VAN-WAY.md` gets what was learned.
 7. **Land the large van alone:** `[full run]` green → report, page brought up to date, queue when 0887a is on `main`. **No second OK needed;** what he still finds goes into 0903c. **Then** the small city van in a new session ("continue task 0887b from its branch, part 3"), with 0903a's slots, handles and arches as mended here; it stops for his OK.
 
+## Report of 0887b, part 1: the large van (25 Dec 2026) – waits for his answer
+
+**There is:** the large van drawn after the Crafter of today, new from the first line (`vans_new/large.py` on `van_kit.py`), in six sizes: 3.64 m and 4.49 m between the axles, 5.99 / 6.84 / 7.39 m long, normal and high roof. Page: `tasks/0887_page/b/index.html`. The way: `VAN-WAY.md`. Van 1 (after the Caddy Cargo) follows after his answer.
+
+**Measured** (`tools/van_measure.py`; the real numbers from the lines of the maker's four-view drawing; table and outlines on the page):
+- Windscreen, door window, belt line: all within 30 mm and 2°. Windscreen widths within 7 mm, bend within 5 mm, the door window's whole outline within 11 mm; the largest are the door glass's upper and rear edge 17 mm, the head lamp's outline 21 mm, the width without mirrors 29 mm (one number for the whole width; the half widths at six heights are within 5 mm).
+- 0887p's numbers for the same van, read independently, agree within about 15 mm.
+- Depth between pieces: 19 steps, all inside their aim (page, last table).
+- Triangles: Close-up up to 200,000, Normal up to 60,000, Traffic up to 6,000. Making one takes 40 – 50 s at Close-up and Normal, 4 – 8 s at Traffic (4-core web machine).
+- Height: the drawing shows the van fully loaded (2.488 m); ours stands 50 mm higher on its springs. The maker's empty height is 2.59 m, ours 2.53 m.
+
+**Rounds:** two by the builder against photos from a fitted camera; the third by a subagent that did not build it: "from 5 m, no", ten faults, all worked on. Its second look: "from the front corner yes at a glance, no on a steady look; from the side no" – the empty cab, bright wheels, soft upper fold, a step wider than the body, the mirror's lens, the empty outer third of the lamp. All six worked on since; it has not judged the very last pictures.
+
+**Tests:** `tests/test_vans_new.py` (13).
+
+**For later:**
+- The large van has a small `Van` type of its own for now. 0887a's frame (`vans_new/<id>.py`, `MODULE = Van(…)`, chassis with wheels and axles drawn apart, its share of the triangles) is not on `main` yet: large and city go into it after his answer.
+- To share with 0883b's `cab_kit.py`: clear glass seen from both sides (`pane` in `blender/vehicles.py`; that branch has the same key without the fix), the fold with its hollow (`crease`), flares and fold as one line (`kick`), corners that start at nothing (`Form`), the trim plate behind a lamp's cover (`inset`).
+- The six vans of round 1: 0887a's branch moves them to `vans_first/`; not touched here.
+
+**Model · effort:** Opus · High was right (curved bodies, many rounds).
+
 # 0887a – The frame: a van from modules, and what fits
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** done · **Starts from:** `main`, then merge `claude/gracious-mccarthy-qlbccp` (0883a) and `claude/happy-planck-gw3q4g` (0836e1); queues when 0883a is on `main`

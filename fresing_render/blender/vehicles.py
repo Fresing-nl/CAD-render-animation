@@ -241,6 +241,9 @@ def material(key: str):
         m.diffuse_color = (.05, .06, .07, 1)
         fr = b.new("ShaderNodeFresnel")
         fr.inputs["IOR"].default_value = 1.52 if key in ("glass", "pane") else 1.45
+        if key == "pane":                                          # seen from inside too: Cycles turns the IOR round on a back face, which made it a mirror and the cab dark
+            back = b.new("ShaderNodeNewGeometry").outputs["Backfacing"]
+            b.put(fr.inputs["IOR"], b.m("ADD", b.m("MULTIPLY", back, 1 / 1.52 - 1.52), 1.52))
         gl = b.new("ShaderNodeBsdfAnisotropic")
         gl.inputs["Roughness"].default_value = 0.0
         t = b.new("ShaderNodeBsdfTransparent")

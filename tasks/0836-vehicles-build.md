@@ -304,7 +304,7 @@ Two- and three-axle, curtain side, tipper, flat. Small open box, twin-axle flat 
 
 **Closed with round 1 (owner, 25 Dec 2026):** the types stay, looks, glass and depth do not → `tasks/0887-vans-you-put-together.md`, whose b starts from `claude/happy-planck-gw3q4g`.
 
-**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** running (24 Dec) · **Branch:** `claude/happy-planck-gw3q4g` · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
+**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** round 1 done (24 Dec), waits for the owner's picks · **Branch:** `claude/happy-planck-gw3q4g` · **Area:** `core/vehicles/designs/van_*.py`, `vans.py`
 
 Six designs over three sizes: small city van · medium van, low · large van with a high roof, today's · the same class ten years older and squarer · electric van with a closed face · an old working van. Two lengths and two heights where they exist; closed, with windows, crew, chassis with box / tipper / flat bed. Workshop fit-out behind open doors, roof rack, ladder. Seats and wheel seen through the glass.
 

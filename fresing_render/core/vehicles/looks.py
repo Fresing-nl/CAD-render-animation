@@ -21,6 +21,8 @@ LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
 VANS = {"van_trim": ((.17, .17, .175), .8, 0, 0, 0), "cloth": ((.20, .21, .235), .9, 0, 0, 0), "alu_paint": ((.50, .51, .53), .30, .6, .5, .9),
         "bumper": ((.42, .42, .41), .38, 0, .3, 1.0)}                                                                    # (0836e1)
+LARGE = {"rim_satin": ((.40, .41, .42), .47, .35, 0, .8), "bumper_black": ((.040, .042, .045), .52, 0, 0, .6)}           # (0887b)
 PLAIN.update(LATER)
 PLAIN.update(VANS)
-KEYS = (*KEYS, *LATER, "tarp", *VANS)
+PLAIN.update(LARGE)
+KEYS = (*KEYS, *LATER, "tarp", *VANS, *LARGE)
