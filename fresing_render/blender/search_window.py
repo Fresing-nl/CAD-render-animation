@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import os
+import textwrap
 import time
 
 import bpy
@@ -38,6 +39,7 @@ from . import form_window, ui
 IDNAME = "fresing.search"
 INDEX_FILE = "guide_index.json"      # tools/build_guide.py writes it beside user_guide.html
 WIDTH, HEIGHT = 600, 640
+ASK_WIDTH, ASK_LETTERS = 420, 58  # the question inside that window (px, letters a line)
 ICONS = {"function": "TOOL_SETTINGS", "guide": "HELP", "lesson": "PLAY"}
 
 _IDX: dict = {"idx": None, "source": "", "ms": 0.0}
@@ -370,6 +372,8 @@ class FRESING_OT_search_do(bpy.types.Operator):
     """A search row's button"""
 
     bl_idname = "fresing.search_do"
+    # a question about the row just clicked: it opens in the search window, so it must be narrower than that window
+    fr_form = "popup"
     bl_label = "Search result"
     bl_options = {"UNDO", "INTERNAL"}
 
@@ -380,6 +384,7 @@ class FRESING_OT_search_do(bpy.types.Operator):
     lesson: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
     switch: bpy.props.BoolProperty(options={"HIDDEN", "SKIP_SAVE"},
                                    description="Switch the project to a workspace that shows it first")
+    ask: StringProperty(options={"HIDDEN", "SKIP_SAVE"})       # the question's words
 
     @classmethod
     def description(cls, context, props):
@@ -420,17 +425,27 @@ class FRESING_OT_search_do(bpy.types.Operator):
                 and not locked(context)):
             f, ws, to = F.FUNCTIONS[self.fid], workspace_of(context) or "this", switch_to(self.fid)
             self.switch = True
-            return context.window_manager.invoke_confirm(
-                self, event, title=f"Switch to the workspace “{to}”?", confirm_text="Switch and go there",
-                message=f"“{f.title[:60]}” is not shown in the workspace “{ws}”. “{to}” shows every function; you "
-                        "can switch back with Workspace at the top of the left panel.")
+            return self._ask(context, f"Switch to the workspace “{to}”?", "Switch and go there",
+                             f"“{f.title[:60]}” is not shown in the workspace “{ws}”. “{to}” shows every function; "
+                             "you can switch back with Workspace at the top of the left panel.")
         if self.how == "SHOW" and bpy.data.is_dirty and not locked(context):
             from . import tour
             if not (not self.lesson and tour.is_tour(context.scene)):
-                return context.window_manager.invoke_confirm(
-                    self, event, title="Open it in another project?", confirm_text="Show me",
-                    message="This project has changes that are not saved: they are lost. Save it first to keep them.")
+                return self._ask(context, "Open it in another project?", "Show me",
+                                 "This project has changes that are not saved: they are lost. Save it first to keep "
+                                 "them.")
         return self.execute(context)
+
+    def _ask(self, context, title: str, yes: str, text: str):
+        """Ask before going on. Not ``invoke_confirm``: its one long line was wider than the search window, which cut
+        it off (task 0852f)."""
+        self.ask = text
+        return context.window_manager.invoke_props_dialog(self, width=ASK_WIDTH, title=title, confirm_text=yes)
+
+    def draw(self, context):
+        col = self.layout.column(align=True)
+        for line in textwrap.wrap(self.ask, ASK_LETTERS):
+            col.label(text=line)
 
     def execute(self, context):
         _STATE["note"] = ""
