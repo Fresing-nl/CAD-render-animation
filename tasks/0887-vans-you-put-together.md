@@ -1,0 +1,188 @@
+# 0887 – Vans you put together (0887a – i, p)
+
+**Started by:** owner, 25 Dec 2026, his answer to 0836e1's six vans · **Sister of:** `tasks/0883-trucks-you-put-together.md` and `tasks/0884-trailers-you-put-together.md` (same frame, same page, same rules) · **Replaces:** round 2 of 0836e1
+**Order:** **a, b** and **p** now, side by side (0883a's note `tasks/0883/TRUCK-API.md` came on `main` on 25 Dec) · **c, d, i** after his OK on b · **e, f, g** when a's note `tasks/0887/VAN-API.md` is on `main` · **h** last
+**Not:** pickups, SUVs, cars (0836e2, e3) · full-size buses and coaches, from about 23 seats (0888) · driving (0846, 0847)
+
+## What the owner said
+
+> "The same goes pretty much for these as for the trucks and trailers I said to the previous lead. Closer to the real-life counterparts, more details and such. Configurations, customization. Think of work trucks, transportation, shipping, people transporter and more (also, where it fits, different frame lengths and heights). And also more 3D depth into each vehicle. And take a closer look at the window and windshield shapes."
+
+(Spelling put right by the lead, nothing else. He ticked none and turned none down: the six stay as **types**, as with the trucks.)
+
+| Wish | Part |
+| --- | --- |
+| Like the real ones, more detail, more depth | b, then c and d |
+| Windows and windscreens | b (the way), c, d |
+| Lengths, wheelbases, roof heights | a (rules), b – d (shapes) |
+| Work vans | e, f |
+| Transport and shipping | e, f |
+| People transporters | g |
+| Which exist, and what is missing | p |
+| Paint, random, own set-ups saved | 0883k, 0883l, 0883m take vans along; h |
+| Simple and detailed | 0885 |
+
+## His taste (owner, 25 Dec 2026)
+
+**"Volkswagen: Caddy, Transporter, Crafter and ID. Buzz vans. And probably some other types."** (Spelling put right by the lead.) So Volkswagen is the real one to look at first, for every type; another make only for a size or a detail that Volkswagen does not have, or as a second face later. Rule 1 stays: proportions, glass, pillars, doors and build, never the badge, name, grille pattern or lamp signature.
+
+| Type of round 1 | Look at now | In round 1 it was |
+| --- | --- | --- |
+| 1 small city | **Caddy Cargo**, short and Maxi | Caddy: stays |
+| 2 medium | **Transporter 6.1**, short and long; the newest Transporter (shown 2024) beside it: p says how far they differ | Transporter 6.1: stays |
+| 3 large | **Crafter** of today | Crafter: stays |
+| 4 large, ten years older | **Crafter of the first shape** (about 2006 – 2016) | Fiat Ducato: comes later as a second face |
+| 5 electric | **ID. Buzz Cargo**, normal and long | Kia PV5, estimated: replaced |
+| 6 old | **LT** | LT 28: stays |
+| **7 classic small bus (new)** | **the old Transporter, the "Bulli"** (owner, 25 Dec: yes, as a seventh van) → part **i** | – |
+
+**The other types, by p at the source:** Caddy, Caravelle, Multivan, California, Grand California and Crafter minibus (people, for g) · Transporter with flat bed, single and double cab · Crafter chassis, single and double cab, twin rear wheels (for e) · with four-wheel drive.
+
+## What is wrong today (lead, from the pictures and the code of `claude/happy-planck-gw3q4g`)
+
+**1. The windscreens.** All six are the same drawing: four corners and **one point in the middle of the top and bottom edge**, joined by straight lines (`WS` in every design file, corner radius 0 at that point). So the top edge comes to a point like a roof, plain to see on 1, 2 and 5. A real edge is one even curve. In the front view, metres:
+
+| Van | Height in the middle | Width at the lower / upper corners | Middle of the top edge above its corners |
+| --- | --- | --- | --- |
+| 1 small city | 0.47 | 1.60 / 1.33 | 47 mm |
+| 2 medium | 0.46 | 1.67 / 1.47 | 56 mm |
+| 3 large | 0.63 | 1.77 / 1.46 | 40 mm |
+| 4 large, older | 0.60 | 1.83 / 1.60 | 35 mm |
+| 5 electric | 0.63 | 1.66 / 1.49 | 90 mm |
+| 6 old | 0.58 | 1.77 / 1.66 | 35 mm |
+
+`REFERENCES-VANS.md` has only side views, and three of the six were estimated: **no windscreen was ever compared with a real one from the front.**
+
+**2. The panes lie in the skin.** Screen and door glass are cut out of the one body surface (`B.pane`), so glass, pillar, roof and bonnet are level. No pillar as a piece, no rubber, no step to the roof, no cowl with depth under the wipers, no belt line under the side window.
+**3. The side windows:** one plain outline with a thin black rim. No door frame, no guide for the sliding pane, no small front window or mirror triangle (only 6 has a quarter window), and on 5 the mirror stands in front of the glass. The lower edge is nearly straight on all; real ones often drop towards the mirror.
+**4. The rest:** one smooth skin with thin lines, as the blue truck cab was: doors, bonnet and bumper have no thickness; the bumper of 4 is a block; the lamps of 1 bulge; the sliding-door rail is a black stripe.
+**5. One length, one height, one body each.** Nothing can be chosen: `only=` in every design allows closed doors, no load and no extras.
+
+## Rules for every part
+
+1. **All "Rules for every part" of 0883 hold:** like the real one in proportions, screens, pillars, door lines and build; our own badge, name, grille pattern and lamp signature; links but no pictures of a make in the repository or on a page; a module per file; a size is a number with a range and a step, never a stretched mesh; one owner per file.
+2. **Depth and the four levels:** `tasks/0885-simple-and-detailed-vehicles.md`. The grey picture beside the real one's outline is on every page he gets.
+3. **Glass by the table in b,** for every van and every later size.
+4. Real ones to look at first: **Volkswagen**, by the table under "His taste". Mercedes-Benz, Ford, Renault and the Fiat Ducato family only where Volkswagen has no such size or body.
+5. Whatever moves in reality is a part with its hinge, its limits and a plain name (0847's rig, 0884j's moves).
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **p** | Which real vans there are: sizes, glass, uses | Opus · Medium | **now** | – |
+| **b** | The look, proven on two vans: large and small city | Opus · High | **now** | **pictures** |
+| **a** | The frame: a van from modules, and what fits | Opus · High | **now** | – |
+| **c** | The look: medium, electric | Opus · High | his OK on b | pictures |
+| **d** | The look: large ten years older, old working van | Opus · High | his OK on b | pictures |
+| **i** | The look: the classic "Bulli", a seventh type | Opus · High | his OK on b | pictures |
+| **e** | Chassis vans and what is built on them | Opus · Medium | a's note, his OK on b; p's table | pictures |
+| **f** | Work and delivery: on the roof, inside, behind the doors | Opus · Medium | a's note, his OK on b; p's table | pictures |
+| **g** | People: minibus, shuttle, crew, wheelchair, ambulance, camper | Opus · Medium | a's note, his OK on b; p's table | pictures |
+| **h** | Random by use, on the page, starter set | Opus · Medium | 0883l, 0883m; two of e – g | line-up |
+
+---
+
+# 0887p – Which real vans there are
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0887/REF-vans.md` only (findings, `[skip ci]` pushes to `main`)
+
+1. **Per type (the six) the Volkswagen named under "His taste", then one or two others,** with a link to the maker's sheet: length, wheelbase, overhangs, width, roof height, sill and floor height, door openings, wheels, **and every length × height × wheelbase it is sold in,** as one table with the steps.
+2. **Glass, early, because b waits for it: large and small city first.** Windscreen from the front and from the side: width at the lower edge, half way and at the top, height in the middle and at the pillar, rise of the upper and lower edge, corner radius, slope, how far it bends round the corner; width of the pillar; side window: outline, belt line, small front window; rear windows. Say for each number: drawing, photo (how scaled) or estimate.
+3. **What is built on and in them:** chassis and platform vans with body sizes; roof racks, fit-outs, cooling, lifts; minibuses by number of seats and rows; wheelchair and rescue vans; campers; walk-in parcel vans; small electric delivery vehicles. What each needs in length, height and wheelbase.
+4. **What sets the uses apart on the road:** marks, lights, plates, load limits. Rules (3.5 t, driving licence, seats, speed) read at the source, with the link.
+5. **Volkswagen's "other types"** (list under "His taste"): what each is, its years, sizes, and to which of our six types it belongs or whether it needs its own; how the newest Transporter differs from the 6.1; what the old Transporter would need as a seventh type.
+6. What is missing in e – g that one sees often in Europe on roads, quays, yards and building sites; what is too rare to make.
+**Not:** pictures in the repository, designs, code.
+
+# 0887b – The look, proven on two vans
+
+**Who:** worker · **Model:** Opus · effort High (curved bodies) · **Status:** open – can start · **Starts from:** `main` + 0836e1's finished round 1, `claude/happy-planck-gw3q4g`
+**Area:** new `core/vehicles/van_kit.py`, `core/vehicles/vans_new/large.py`, `city.py` (or the place a's note gives), `tasks/0887/VAN-WAY.md`, `tasks/0887_page/b/`. `van_body.py` and the six designs stay as they are, `offered=False`
+**Reads, does not change:** `cab_kit.py` on `claude/jolly-lovelace-vwrc7h` (0883b makes the truck cab from pieces at the same time): take over what works, say in the report what could be shared later
+**Where it runs:** where pictures can be looked at (as 0836e1)
+
+**Goal:** van **3 (large, high roof)** first, then van **1 (small city)**, that he takes for real ones from 5 metres, glass above all. The large one is the base of most work vans; the small one has most wrong.
+
+1. **Look first, build second,** the way of 0883b points 1 and 6: **van 3 the Crafter of today, van 1 the Caddy Cargo** (his taste), one other make beside each at most, a camera fitted to each photo, ours beside it from the same camera, ten largest differences, mend, at least three rounds, the last by a subagent that did not build it.
+2. **The glass is measured, not judged.** Table real / ours / difference, within 30 mm, slope within 2°:
+
+   | Windscreen | Side window |
+   | --- | --- |
+   | width at the lower edge, half way, at the top | outline by at least 12 points |
+   | height in the middle and at the pillar | belt line: height at the front, middle, rear |
+   | upper and lower edge as an **even curve**: rise in the middle, no point, no straight halves | front corner: small fixed window or mirror triangle, as the real one |
+   | corner radii, each of the four | how far it leans in, and its bend |
+   | slope from the side; bend from pillar to pillar | width of the pillars, seen from the front and the side |
+
+   And the outline of roof, bonnet, wheel arches, doors, bumper and lamps from the front, the side and the rear.
+3. **A pane is a piece in a frame:** pane with its own bend, black printed border with dots fading inwards, rubber or bonded edge, gap to the pillar; pillar and roof edge stand in front of the glass; at its foot a cowl with depth, grille, wipers that lie on the glass; behind the mirror the sensor box. Door glass in its frame with a guide and a seal along the belt line. Glass clear enough to see seats, wheel and bulkhead by day.
+4. **Built from pieces** by 0885's depth rule: bonnet, wings, bumper in its real pieces, grille with a second layer, lamps deep in their housing, doors with frame, seal, hinges and recessed handle, sliding door with its rail as a real channel, rear doors with outer hinges, wheel arch with liner, sill, pressed fields in the side as real steps; below: axles, springs, exhaust or battery box, spare wheel.
+5. **Sizes from the shape's own rows of numbers:** the large van in two wheelbases, three lengths and two roof heights; the small one in two lengths. Doors, screen and lamps stay as they are. This proves the way for a.
+6. Levels Close-up ≤ 200,000 triangles, Normal ≤ 60,000, Traffic ≤ 6,000, same outline.
+
+**After van 3 stop once: "WAITING FOR YOU:"** page `tasks/0887_page/b/index.html`: before and after, front corner, front, side, rear corner; close at the windscreen, at the door window and at the lamp; the grey picture; the glass table with an outline drawing real / ours; lengths and heights in a row; by day and at dusk; links to the real ones; a tick, a remark, a Copy bar; every list and table as HTML, checked at 390 px. Van 1 goes on the same page after his answer.
+**Hand-over for c and d:** `VAN-WAY.md`, one page.
+
+# 0887a – The frame: a van from modules, and what fits
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main`, then merge `claude/gracious-mccarthy-qlbccp` (0883a) and `claude/happy-planck-gw3q4g` (0836e1); queues when 0883a is on `main`
+**Area:** `core/vehicles/vans.py`, new `van_frame.py`, by additions `modular.py` (0884a adds to it at the same time: only at the end, merge its pushes), `truck_*.py` not at all, tests, `tasks/0887/VAN-API.md` (early on `main`)
+
+1. **Modules:** type and age · body (closed, half glazed, glazed all round, crew cab, chassis cab single / crew, platform) · wheelbase and overhang · roof (low, medium, high, extra high) · side doors (none, right, both) · rear (two doors, two with windows, 270°, tailgate) · front- or rear-wheel drive, twin rear wheels, four-wheel drive with a higher body · engine or battery · inside · on the roof · at the rear (step, tow bar, lift) · things. A van's length and height are steps as sold (p), not a free slider; a built-on body's are.
+2. **What fits:** which length goes with which height and wheelbase, per type; where the twin wheels are; what a raised roof does to racks and garages; what a tow bar or lift takes at the rear. A choice that does not fit is not offered, with its sentence.
+3. Fields, space, shared parts and levels are 0883a's; nothing is written twice. A trailer behind a van comes from 0884i.
+4. Older projects with `van_draft` open unchanged.
+
+**Independent tester (yes, saved projects are touched):** 5,000 random vans: none crashes, none has two things in one place, each refusal is a sentence.
+
+# 0887c – The look: medium, electric · 0887d – The look: large ten years older, old working van
+
+**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
+**Area:** one file per van; `van_kit.py` only by additions at the end
+
+The way of b, points 1 – 6, with `VAN-WAY.md`, and the real ones of "His taste". Medium (Transporter 6.1): two lengths, low and raised roof. Electric (ID. Buzz Cargo): closed face, short nose, wheels far out, two lengths, one roof height; also in two colours. Ten years older (Crafter of the first shape): squarer, upright, tired paint. Old (LT): flat screen in its rubber, drip rail round the roof, chrome or painted bumpers, seat over the front wheels; also as pick-up and with windows.
+
+# 0887i – The look: the classic "Bulli", a seventh type
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on b
+**Area:** `core/vehicles/vans_new/classic.py` (or the place a's note gives) and its own modules; `van_kit.py` only by additions at the end
+
+The owner wants the old Volkswagen Transporter in. The way of b, points 1 – 6, with `VAN-WAY.md`; sizes and glass first, measured from the maker's sheets and photos of the real one (p's point 5 gives the start; what it does not have is measured here).
+
+1. **Two faces, one type:** the first one with the **screen in two halves** (built until 1967) and the one after it with **one curved screen** (1967 to 1979). The years are from general knowledge: check them. The later, square one only if p finds it is seen more often.
+2. **What it is built like, unlike the other six:** engine at the rear with its flap and air slots in the rear corners, no bonnet, the driver over the front wheels, a flat front, narrow wheels far in, drip rail round the roof, screen and windows in thick rubber, round lamps, chrome or painted bumpers, small rear window. If a's frame cannot say "engine at the rear, no bonnet", add it there as one more choice, agreed with a's session or after a is on `main`.
+3. **Bodies:** closed van · windows all round, also with the small roof windows · crew with a bed, single and double cab · **camper** with a raised or lifting roof, awning, curtains.
+4. **Paint:** two colours with a dividing line, one colour, faded and rusty, restored and shining. **Our own** badge, lamp rings and dividing line, as rule 1 says: no maker's sign on the front.
+5. Random gives it seldom (old private one, camper, food van, a show van at an event), never as a parcel or building van of today.
+
+Pictures for his OK: both faces from the front corner, front, side and rear corner, the camper with its roof up, the grey picture, the glass table.
+
+# 0887e – Chassis vans and what is built on them
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and his OK on b
+**Area:** `core/vehicles/van_bodies/`; takes over 0883g – i's bodies in van size where they exist, never a second copy
+
+Single and crew cab with an open frame behind it, twin wheels where they belong. **On it:** flat bed with sides · tipper to the rear and three ways · box with rear doors or roller door, with a lift · refrigerated box · low box that starts right behind the cab · **walk-in parcel van** · curtain side · glass carrier with frames at the side · service body with shutters · small crane behind the cab · cherry picker · recovery bed with winch · beaver tail for a mini digger · road works with arrow board · small refuse tipper · gritter · market and food van with its flap. Each in its real lengths and heights, with its moving parts.
+
+# 0887f – Work and delivery: on the roof, inside, behind the doors
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and his OK on b
+**Area:** `core/vehicles/van_fit/`
+
+- **On the roof:** rack, bars, ladders, pipe tube, walkway, cooling unit, beacons, light bar, aerials, solar panel.
+- **Inside, seen through open doors and windows:** bulkhead, wood or plastic lining, lashing rails; **workshop** (shelves, drawers, vice, bench) for electrician, plumber, welder, wind-turbine and cable crews; **parcels** (shelves, roll cages, sacks); pallets, cooled crates, tools, cable reels, gas bottles in their holder; empty, half, full.
+- **Outside:** tow bar, rear step, parking sensors, roof ventilator, side bars, window grilles, mud flaps, red-yellow and orange marks for road works, hatched rear, number and warning plates. Company lettering comes from 0883k.
+- **A look per trade** as one click, made of the above: parcel service, builder, electrician, plumber, painter, gardener, cleaner, port service, offshore crew van, road works. No real company.
+
+# 0887g – People
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and his OK on b
+**Area:** `core/vehicles/van_people/`
+
+The people versions of Volkswagen first (Caddy, Caravelle, Multivan, California, Grand California, Crafter minibus). Windows all round as real panes in their frames (fixed, sliding, tinted), by the glass rules of b, for each length. Minibus with 8 and with up to 22 seats · hotel or airport shuttle with luggage rack · taxi · crew van (two rows, load behind a bulkhead) · wheelchair van with ramp or lift · school bus of van size · ambulance and rescue van with a raised roof and blue lights (0836a's lamps, off unless asked) · camper, plain and with a raised roof, awning and side windows. Seats in rows by the length, belts, headrests, grab handles, floor, lit inside at dusk; step that comes out, sliding door, electric or by hand. People in it: the app's own persons (0155) as a choice, driver alone, half full, full.
+
+# 0887h – Random by use, on the page
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l and 0883m, and two of e – g
+**Area:** rows for vans in 0883l's use table, the van groups on 0883m's page, starter set, tour, PC check, guide
+
+Uses as rows (each trade of f, parcel, food, rental, building firm, port, wind farm crew, road works, minibus, taxi, camper, a private old one): types and ages, lengths and heights, body, things, paint, dirt, load, how often and where. Places of 0883l get their vans: town, port, building site, wind farm, farm road. Own set-ups are saved by 0883m as for trucks. Twelve ready vans. **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.

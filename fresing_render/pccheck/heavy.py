@@ -25,6 +25,7 @@ from .checks import (CRANE_A, DATA, H, MILL, _boom_joint, _check, _mill_scene, _
                      _queue_job, _update, line)
 
 SMALL_ENV = "FRESING_PCCHECK_HEAVY_SMALL"
+SMALL_EEVEE_SAMPLES = 8                          # the app's own renders use 64 (queue._setup_animation)
 
 
 def small() -> bool:
@@ -658,11 +659,17 @@ def _eevee_test(ctx, scene, res: str, fmt: str, key: str, title: str):
     if not len(a.blocks):
         b = a.blocks.add()
         b.kind, b.joint, b.duration, b.use_from, b.to_angle = "JOINT", j.name, 2.0, False, math.radians(30)
+    from ..blender import queue
+    if small():                                  # task 0882: 64 EEVEE samples are a minute without a graphics card
+        os.environ[queue.EEVEE_SAMPLES_ENV] = str(SMALL_EEVEE_SAMPLES)     # read by the background renderer
     try:
         job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=30)
     except RuntimeError as exc:
         ctx.gpu_optional(exc)
         raise
+    finally:
+        if small():
+            os.environ.pop(queue.EEVEE_SAMPLES_ENV, None)
     ctx.metric(key.replace("_", " "), _per_frame(job.message), "s/frame")
     ctx.picture(job.output, key, title, model_check=False, gpu_optional=True, width=760,
                 settings=f"{res.upper()} EEVEE, a middle frame of the time test")
