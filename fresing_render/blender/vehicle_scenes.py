@@ -115,31 +115,31 @@ def _Bed(scene, skip, rig):                                              # noqa:
 
 # ------------------------------------------------------------------------------------------------------------------- Build
 
-def _before(k, b, item, ob, track, f0: int) -> None:
-    """The truck goes with the neck alone: its trailer stands where it is while this path lasts."""
-    top = _object(k.scene, said(item).get("neck"))
-    if top is None:
-        return
-    on = k.__dict__.setdefault("combos_on", {c.name: c.on for c in VC.living(k.scene)})
-    c = VC.of_trailer(k.scene, top)
-    if c is not None and on.get(c.name):
-        k.__dict__["moves_neck"] = c.name
-        on[c.name] = False
-
-
-def _after(k, b, item, ob, track, f0: int) -> None:
+def _hook(k, b, item, ob, track, f0: int) -> None:
+    """After what hangs behind the truck was noted for this path: a truck that goes with the neck alone leaves its trailer; what stands on one is noted too."""
     from . import animation
     d, label, scene = said(item), animation.block_label(b), k.scene
-    name = k.__dict__.pop("moves_neck", "")
-    if name:
-        k.combos_on[name] = True
-        _neck(k, item, ob, _object(scene, d["neck"]), track, f0, label)
-    for thing, trailer in d.get("carries") or ():
-        load, top = _object(scene, thing), _object(scene, trailer)
-        if load is None or top is None:
-            k.warnings.append(f"'{label}': '{thing if load is None else trailer}', which goes along, is gone")
-            continue
-        _carry(k, load, top, f0, label)
+    if isinstance(d.get("neck"), str):
+        jobs, top = k.__dict__.get("combos_jobs", []), _object(scene, d["neck"])
+        jobs[:] = [q for q in jobs if not (q[1] == item and q[-1] == f0)]
+        if top is None:
+            k.warnings.append(f"'{label}': '{d['neck']}', whose neck it takes away, is gone")
+        else:
+            _neck(k, item, ob, top, track, f0, label)
+    if d.get("carries"):
+        k.__dict__.setdefault("moves_loads", []).append((f0, label, d["carries"]))
+
+
+def _loads(k) -> None:
+    """For ``drive.BAKED``, after the trailers have their keys: what stands on one goes along, from that path on until it drives itself again."""
+    for f0, label, rows in sorted(k.__dict__.pop("moves_loads", []), key=lambda q: q[0]):
+        for q in rows if isinstance(rows, (list, tuple)) else ():
+            thing, trailer = (*q, None, None)[:2] if isinstance(q, (list, tuple)) else (None, None)
+            load, top = _object(k.scene, thing), _object(k.scene, trailer)
+            if load is None or top is None:
+                k.warnings.append(f"'{label}': '{thing if load is None else trailer}', which goes along, is gone")
+                continue
+            _carry(k, load, top, f0, label)
 
 
 def _neck(k, item, ob, top, track, f0: int, label: str) -> None:
@@ -160,39 +160,38 @@ def _carry(k, load, top, f0: int, label: str) -> None:
     rig = VM.rig_of(k.scene, top)
     if rig is None or top.name not in k.okeys:
         return
-    last = int(k.okeys[top.name][-1][0])
+    keys = k.okeys.setdefault(load.name, [])
+    later = [q for q in keys if q[0] > f0]                                 # (it drives again: from there on it goes by itself)
+    last = min(int(k.okeys[top.name][-1][0]), int(later[0][0]) - 1 if later else 1 << 30)
     if last <= f0:
         return
     frames = np.arange(f0, last + 1)
     G = VD._places(k, top, rig, frames)
     P, rest = drive._parent_world(load), np.array(_build.rest_basis(load), float)
-    keys = k.okeys.setdefault(load.name, [])
-    now = np.array(keys[-1][1], float) if keys else np.array(k.place_now(load), float)
-    W0 = P @ rest @ now
-    rows = [Matrix(q) for q in (np.linalg.inv(P @ rest) @ G @ (np.linalg.inv(G[0]) @ W0)).tolist()]
-    keys[:] = [q for q in keys if q[0] < f0] or [(1, Matrix(now.tolist()), "CONSTANT", "AUTO")]
-    keys += [(int(f), q, "LINEAR", "AUTO") for f, q in zip(frames, rows) if f > 1]
-    keys[-1] = (last, rows[-1], "CONSTANT", "AUTO")
+    before = [q for q in keys if q[0] <= f0]
+    now = np.array(before[-1][1], float) if before else np.array(k.place_now(load), float)
+    rows = [Matrix(q) for q in (np.linalg.inv(P @ rest) @ G @ (np.linalg.inv(G[0]) @ P @ rest @ now)).tolist()]
+    before = [q for q in before if q[0] < f0] or [(1, Matrix(now.tolist()), "CONSTANT", "AUTO")]
+    mine = [(int(f), q, "LINEAR", "AUTO") for f, q in zip(frames, rows) if f > before[-1][0]]
+    mine[-1] = (last, rows[-1], "CONSTANT", "AUTO")
+    keys[:] = before + mine + later
     k.driven.setdefault(load.name, []).append((f0, last, label, np.array(rows[-1])[:3, 3], G[-1, :2, 0]))
 
 
 def register() -> None:
     for kind in VD.KINDS:
         fns = drive.BAKE_HOOKS.setdefault(kind, [])
-        if _before not in fns:
-            fns.insert(0, _before)
-            fns.append(_after)
-    if _ground not in drive.GROUNDS:
-        drive.GROUNDS.append(_ground)
+        if _hook not in fns:
+            fns.append(_hook)                                              # (after ``vehicle_combos.bake_train``)
+    for fn, where in ((_loads, drive.BAKED), (_ground, drive.GROUNDS)):    # (after ``vehicle_combos.bake_trains``)
+        if fn not in where:
+            where.append(fn)
 
 
 def unregister() -> None:
-    for kind in VD.KINDS:
-        for fn in (_before, _after):
-            if fn in drive.BAKE_HOOKS.get(kind, ()):
-                drive.BAKE_HOOKS[kind].remove(fn)
-    if _ground in drive.GROUNDS:
-        drive.GROUNDS.remove(_ground)
+    for fn, where in ((_loads, drive.BAKED), (_ground, drive.GROUNDS), *((_hook, drive.BAKE_HOOKS.get(kind, [])) for kind in VD.KINDS)):
+        if fn in where:
+            where.remove(fn)
 
 
 # -------------------------------------------------------------------------------------------------------------- the scenes

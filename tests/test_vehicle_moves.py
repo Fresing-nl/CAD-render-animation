@@ -260,3 +260,20 @@ def test_what_cannot_be_is_said_and_leaves_nothing_behind(scene):
     DR.add_step(scene, item)
     with pytest.raises(RuntimeError, match="drives in this film already"):
         VS.build(scene, "load_low", low, other=long)
+
+
+def test_a_trailer_put_down_stays_when_the_truck_goes_on_at_once(scene):
+    """The next path begins where this one ends, without a step in between: its keys are not the trailer's."""
+    truck, box = S._pair(scene, (0.0, 0.0), "semi_box")
+    for pts, put in (([(0, 0), (20, 0)], True), ([(16.5, 0), (50, 0)], False)):
+        item = DR.add(scene, truck, pts)
+        DR.add_step(scene, item)
+        if put:
+            VC.at_end(scene, item, "PUT")
+    a = animation.active(scene)
+    animation.bake(scene, a)
+    f = int(1 + (a.blocks[0].start + a.blocks[0].duration) * 25)
+    scene.frame_set(f + 2)
+    there = np.array(box.matrix_world)
+    scene.frame_set(scene.frame_end)
+    assert np.abs(np.array(box.matrix_world) - there).max() < 1e-4 and truck.matrix_world.translation.x > 40.0

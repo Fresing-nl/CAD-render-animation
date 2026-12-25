@@ -869,6 +869,7 @@ def bake_trains(k) -> None:
         return
     t0, fps, frames, todo = time.perf_counter(), animation.fps_of(k.anim), 0, []
     on = {c.name: c.on for c in mine}
+    k.__dict__["combos_starts"] = sorted((f0, ob.name) for _b, _i, ob, _t, f0 in jobs)
     for job in jobs:
         _b, item, _ob, track, f0 = job
         done, n = [0], len(track)                                   # the picture its trailers have keys up to
@@ -962,6 +963,8 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
     n = e - a + 1
     first = f0 + a
     more = max(int(k.okeys[ob.name][-1][0]) - (f0 + e), 0) if end and f0 + e >= f0 + len(track) - 1 else 0
+    after = next((f for f, name in k.__dict__.get("combos_starts", ()) if name == ob.name and f > f0), None)       # (only while it comes to rest: its next path is
+    more = more if after is None else min(more, max(after - 1 - (f0 + e), 0))                                      # not this one's, a trailer put down stays there)
     frames = np.arange(first, first + n + more)
     off = k.__dict__.setdefault("combos_off", {})
     pull, pull_rig = ob, rig_of(scene, ob)

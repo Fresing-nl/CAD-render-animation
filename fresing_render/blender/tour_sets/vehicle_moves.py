@@ -117,8 +117,8 @@ def build_vehicle_moves(b: Build):
     yard(sc)
     made = {"tip": tips(sc), "load": loads(sc), "deliver": delivers(sc)}
     _update()
-    for key, (x, y), eye, at, lens in (("tip", TIP_AT, (-17.0, -21.0, 5.0), (-7.0, 0.0, 2.6), 27.0), ("load", LOAD_AT, (-27.0, -13.0, 5.5), (-11.0, 0.5, 1.2), 27.0),
-                                       ("deliver", HALL, (17.0, -17.0, 6.0), (9.0, 0.5, 1.6), 25.0)):
+    for key, (x, y), eye, at, lens in (("tip", TIP_AT, (-21.0, -20.0, 3.6), (-3.5, 0.0, 3.4), 32.0), ("load", LOAD_AT, (-31.0, -14.0, 5.0), (-13.0, 0.8, 1.2), 27.0),
+                                       ("deliver", HALL, (1.6, -14.5, 3.6), (10.0, 0.5, 1.9), 25.0)):
         side_camera(b, f"Moves {key}", (x + eye[0], y + eye[1], eye[2]), (x + at[0], y + at[1], at[2]), lens)
         made[key].start_shot = _shot(b, f"@moves_{key}").name
 

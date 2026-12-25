@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 which, out = sys.argv[1], sys.argv[2]
 WORDS = {"tip": "Tip and drive on", "load": "Ramps down, a digger drives on", "deliver": "Back in, unload, drive away"}
-VIEW = {"tip": ((-21.0, -23.0, 4.2), (-6.5, 0.0, 2.7), 30.0), "load": ((-31.0, -14.0, 5.0), (-13.0, 0.8, 1.2), 27.0), "deliver": ((15.0, -15.0, 5.2), (7.5, 0.5, 1.7), 25.0)}
+VIEW = {"tip": ((-21.0, -20.0, 3.6), (-3.5, 0.0, 3.4), 32.0), "load": ((-31.0, -14.0, 5.0), (-13.0, 0.8, 1.2), 27.0), "deliver": ((1.6, -14.5, 3.6), (10.0, 0.5, 1.9), 25.0)}
 
 
 def frames():
