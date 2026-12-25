@@ -5,6 +5,9 @@ the shape, says which of the kind's choices it is made with and how she floats (
 dict: the kind, the design, one choice per field, plus paint, wear, lamps' state, name, home port and seed; ``write`` / ``read`` turn
 it into the text a project stores. What this app does not know (a newer app's words) is kept as it is.
 
+A design may be **put together from modules** (``Design.frame``: ``ship_frame.py``, task 0890a): then the frame says which choices there are, what
+fits and what gives way – ``fields``, ``value``, ``listed``, ``change_said``, the words of ``core/vehicles/spec.py``.
+
 ``random_spec(seed, hold)``: the same seed gives the same boat; every choice draws its own number, so holding one leaves the others.
 """
 from __future__ import annotations
@@ -18,7 +21,7 @@ from ..lamps import SEA_STATES
 from ..ship_setup import COMPANY, NAMES, OWN, PAINT_KEYS, PORT, SCHEME, clean_name
 
 FORMAT = 1
-GROUPS = {"wind": "Offshore wind", "small": "Small boats", "harbour": "Tugs and harbour", "cargo": "Supply and cargo", "flat": "Barges and jack-ups"}
+GROUPS = {"wind": "Offshore wind", "small": "Small boats", "harbour": "Tugs and harbour", "cargo": "Supply and cargo", "flat": "Barges and jack-ups", "big": "Big ships"}
 STATES = ("AUTO", *SEA_STATES)
 WORDS = {"fmt", "kind", "design", "made", "paint", "dirt", "state", "name", "port", "seed", "group", "scheme"}     # no field may be called so
 
@@ -97,6 +100,7 @@ class Design:
     rules: tuple = ()
     scheme: str = "BLUE"                # a paint that suits it (``ship_setup.SCHEMES``): its picture, the choice sheet, a new boat
     about: str = ""                     # one plain sentence for the page
+    frame: Optional[object] = None      # put together from modules: this answers what there is and what fits (ship_frame.ShipFrame)
 
 
 _KINDS: dict = {}
@@ -153,8 +157,41 @@ def designs_of(kind: str = "", offered: bool = True) -> list:
 
 def design_of(sp: dict) -> Optional[Design]:
     """The boat's design; None when this app does not know it."""
-    d = _DESIGNS.get(sp.get("design", ""))
+    i = sp.get("design")
+    d = _DESIGNS.get(i) if isinstance(i, str) else None
     return d if d is not None and d.kind == sp.get("kind") else None
+
+
+def _framed(sp: dict):
+    d = design_of(sp)
+    return d.frame if d is not None else None
+
+
+def legal(_sp: dict) -> list:
+    """(No law says how large a ship may be: ``modular.Frame`` asks.)"""
+    return []
+
+
+def fields(sp: dict) -> tuple:
+    """The choices this boat has now, in the page's order; put together: ``vehicles.spec``'s ``Field``, ``Number``, ``Several``, each with its ``group``."""
+    fr, k = _framed(sp), get(sp.get("kind", ""))
+    return fr.fields(sp) if fr is not None else k.fields if k else ()
+
+
+def field_of(sp: dict, name: str):
+    return next((f for f in fields(sp) if f.id == name), None)
+
+
+def value(sp: dict, name: str):
+    """What a choice comes to: an automatic number worked out, the usual things listed; else what was chosen."""
+    fr = _framed(sp)
+    return fr.value(sp, name) if fr is not None else sp.get(name)
+
+
+def listed(sp: dict, name: str) -> list:
+    """The things in a ``Several`` as they were chosen, or the usual ones: add one or take one out, and hand the list to ``change``."""
+    fr = _framed(sp)
+    return fr.layout(sp).listed(name) if fr is not None and field_of(sp, name) is not None else []
 
 
 def get(kind_id: str) -> Optional[Kind]:
@@ -186,6 +223,8 @@ def why_not(sp: dict, name: str, option: str) -> str:
     f = k.field(name) if k else None
     t = {**sp, name: option}
     d = design_of(t)
+    if d is not None and d.frame is not None:
+        return d.frame.why_not(sp, name, option)
     if d is None or name != "design" and (f is None or option not in f.ids()):
         return "This boat does not have that choice"
     for g in k.fields if name == "design" else (f,):
@@ -198,19 +237,41 @@ def options(sp: dict, name: str) -> list:
     """The options of a field that fit the boat's other choices; ``"design"``: the designs offered that fit them as they are."""
     if name == "design":
         return [Option(d.id, d.title, d.weight) for d in designs_of(sp.get("kind", "-")) if not why_not(sp, "design", d.id)]
-    k = get(sp.get("kind", ""))
-    f = k.field(name) if k else None
-    return [o for o in f.options if not why_not(sp, name, o.id)] if f else []
+    f = field_of(sp, name)
+    return [o for o in f.options if not why_not(sp, name, o.id)] if f and getattr(f, "sort", "one") != "number" else []
+
+
+def _common_faults(sp: dict) -> list:
+    """What is wrong with what every boat has: lights, wear, paint, names."""
+    def number(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf")
+    out = [f"{label}: '{str(sp[n])[:40]}' is not a number" for n, label in (("dirt", "Wear"), ("seed", "Her number")) if n in sp and not number(sp[n])]
+    out += [f"{label}: '{str(sp[n])[:40]}' is not a text" for n, label in (("name", "Name"), ("port", "Home port")) if n in sp and not isinstance(sp[n], str)]
+    if "state" in sp and not (isinstance(sp["state"], str) and sp["state"] in STATES):
+        out.append(f"This app does not know the state '{str(sp['state'])[:40]}' of a ship's lights")
+    p = sp.get("paint", {"scheme": COMPANY})
+    if not isinstance(p, dict):
+        return [*out, f"Paint: '{str(p)[:40]}' is not a paint"]
+    s = p.get("scheme")
+    if not isinstance(s, str) or s not in SCHEME and s not in (COMPANY, OWN):
+        out.append(f"This app does not know the paint '{str(s)[:40]}'" if s else "Her paint has no name")
+    bad = [c for c in PAINT_KEYS if c in p and not (isinstance(p[c], (list, tuple)) and len(p[c]) == 3 and all(number(v) for v in p[c]))]
+    return out + ["Her own colours are three numbers each: red, green and blue"] * bool(bad)
 
 
 def problems(sp: dict) -> list:
     """What is wrong with a spec, in plain words ([] = all right)."""
-    k = get(sp.get("kind", ""))
+    bad = _common_faults(sp)
+    if bad:
+        return bad
+    k = get(sp.get("kind", "")) if isinstance(sp.get("kind", ""), str) else None
     if k is None:
         return [f"This app does not know the boat '{sp.get('kind', '')}'"]
     d = design_of(sp)
     if d is None:
         return [f"This app does not know the design '{sp.get('design', '')}'"]
+    if d.frame is not None:
+        return d.frame.problems(sp)
     out = [f"{f.label}: '{sp.get(f.id, '')}' is not known" for f in k.fields if sp.get(f.id) not in f.ids()]
     out = out or [why_not(sp, f.id, sp[f.id]) for f in k.fields if sp[f.id] not in _ids(d, f)]
     return out or [r.why for r in (*k.rules, *d.rules) if r.broken(sp)]
@@ -233,6 +294,8 @@ def _fit(sp: dict, keep: tuple = ()) -> dict:
 
 # --------------------------------------------------------------------------------------------- the text
 DEFAULTS = {"dirt": .25, "state": "AUTO", "seed": 0}
+_FREE = ("design", "paint", "dirt", "state", "name", "port", "seed", "made")            # what every boat has beside its fields
+_COMMON = (*_FREE, "fmt", "kind")
 
 
 def new(kind: str, **choices) -> dict:
@@ -245,15 +308,54 @@ def new(kind: str, **choices) -> dict:
         raise ValueError(f"The boat kind '{kind}' has no design")
     d = design(choices.get("design", got[0].id))
     if d is None or d.kind != kind:
-        raise ValueError(f"'{kind}' has no design '{choices.get('design')}'")
+        raise ValueError(f"{k.title} has no design '{str(choices.get('design'))[:40]}'")
     seed = int(choices.get("seed", 0))
     sp = {"fmt": FORMAT, "kind": kind, "design": d.id, "made": d.version, **DEFAULTS, "paint": {"scheme": d.scheme},
-          "name": pick(seed, "name", [(n, 1) for n in NAMES]), "port": PORT, **{f.id: _ids(d, f)[0] for f in k.fields}}
+          "name": pick(seed, "name", [(n, 1) for n in NAMES]), "port": PORT, **({f.id: _ids(d, f)[0] for f in k.fields} if d.frame is None else {})}
+    if d.frame is not None:
+        sp = _dated(d.frame.read(sp))
     return change(sp, **{n: v for n, v in choices.items() if n != "design"}) if choices else sp
+
+
+def _dated(sp: dict) -> dict:
+    """``made`` says which of its modules' shapes a boat put together has."""
+    fr = _framed(sp)
+    return sp if fr is None else {**sp, "made": fr.version(sp)}
 
 
 def change(sp: dict, **choices) -> dict:
     """The spec with other choices; what no longer fits beside them gives way. A wrong value is refused in words."""
+    return change_said(sp, **choices)[0]
+
+
+def change_said(sp: dict, **choices) -> tuple:
+    """``change``, and what gave way in plain words: (spec, ["The helideck went: …"]). Refused (``ValueError``, a sentence): what cannot be however the
+    rest gives way."""
+    bad = _common_faults({**sp, **choices})
+    if bad:
+        raise ValueError(bad[0])
+    d = design_of({**sp, **choices})
+    if d is None:
+        raise ValueError(f"This app does not know the design '{str({**sp, **choices}.get('design', ''))[:40]}'")
+    if d.frame is None:
+        if _framed(sp) is not None:                                   # (from one put together to one that is not: what only that one has goes)
+            sp = {n: v for n, v in sp.items() if n in _COMMON}
+        return _change(sp, choices), []
+    got, said = d.frame.change(sp, choices)
+    if d.id != sp.get("design"):
+        got = _dated(got)
+    return _common(got), said
+
+
+def _common(out: dict) -> dict:
+    if out["state"] not in STATES:
+        raise ValueError(f"no state '{out['state']}' of a ship's lights")
+    out["dirt"] = min(1.0, max(0.0, float(out["dirt"])))
+    out["name"], out["port"], out["paint"] = clean_name(out["name"]), clean_name(out["port"]), clean_paint(out["paint"])
+    return out
+
+
+def _change(sp: dict, choices: dict) -> dict:
     k, out = get(sp["kind"]), {**sp}
     for n, v in choices.items():
         f = k.field(n)
@@ -265,11 +367,8 @@ def change(sp: dict, **choices) -> dict:
     d = design_of(out)
     if d is None:
         raise ValueError(f"'{k.id}' has no design '{out.get('design')}'")
-    if out["state"] not in STATES:
-        raise ValueError(f"no state '{out['state']}' of a ship's lights")
-    out["made"], out["dirt"] = d.version, min(1.0, max(0.0, float(out["dirt"])))
-    out["name"], out["port"], out["paint"] = clean_name(out["name"]), clean_name(out["port"]), clean_paint(out["paint"])
-    return _fit(out, tuple(n for n in choices if k.field(n)))
+    out["made"] = d.version
+    return _fit(_common(out), tuple(n for n in choices if k.field(n)))
 
 
 def clean_paint(p: dict) -> dict:
@@ -292,10 +391,12 @@ def colours(sp: dict) -> dict:
 
 def title(sp: dict) -> str:
     d = design_of(sp)
-    return d.title if d else str(sp.get("design", ""))
+    return d.frame.title(sp) if d is not None and d.frame is not None else d.title if d else str(sp.get("design", ""))
 
 
 def write(sp: dict) -> str:
+    if _framed(sp) is not None:                                       # (None = automatic: not written)
+        sp = {k: v for k, v in sp.items() if v is not None}
     return json.dumps(sp, separators=(",", ":"), sort_keys=True, ensure_ascii=False)
 
 
@@ -305,12 +406,18 @@ def read(text: str) -> dict:
         sp = json.loads(text)
     except (TypeError, ValueError):
         return {}
-    return {**DEFAULTS, **sp} if isinstance(sp, dict) and "kind" in sp and "design" in sp else {}
+    if not isinstance(sp, dict) or "kind" not in sp or "design" not in sp:
+        return {}
+    sp = {**DEFAULTS, **sp}
+    fr = _framed(sp)
+    return sp if fr is None else fr.read({"fmt": FORMAT, "made": 1, "name": NAMES[0], "port": PORT, "paint": {"scheme": design_of(sp).scheme}, **sp})
 
 
 def shape_key(sp: dict) -> str:
     """What the mesh depends on: design, version, the fields that change it, the name and port painted on her."""
     k = get(sp["kind"])
+    if _framed(sp) is not None:
+        return "|".join([sp["design"], str(sp["made"]), sp["name"], sp["port"], json.dumps({f.id: sp[f.id] for f in fields(sp) if f.shape and sp.get(f.id) is not None}, separators=(",", ":"), sort_keys=True)])
     return "|".join([sp["design"], str(sp["made"]), sp["name"], sp["port"], *(f"{f.id}={sp[f.id]}" for f in k.fields if f.shape)])
 
 
@@ -347,7 +454,10 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     if did is None:
         raise ValueError("No boat fits what is held")
     sp = new(kind, design=did, seed=int(seed))
-    for f in get(kind).fields:
+    fr = design(did).frame
+    if fr is not None:
+        sp = _dated(fr.random(sp, int(seed), lambda n: None if hold.get(n) is None else tuple(hold[n]) if isinstance(hold[n], (tuple, list, set)) else (hold[n],)))
+    for f in get(kind).fields if fr is None else ():
         got = pick(seed, f.id, table(f.id, [(o.id, o.weight) for o in options(sp, f.id)]))
         if got is not None:
             sp = change(sp, **{f.id: got})

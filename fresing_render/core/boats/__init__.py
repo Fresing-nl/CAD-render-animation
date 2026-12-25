@@ -19,7 +19,8 @@ import os
 import re
 
 from . import spec                                                                   # noqa: F401
-from .spec import change, design, design_of, designs_of, floats, get, kinds, new, options, problems, random_spec, read, title, why_not, write    # noqa: F401
+from .spec import (change, change_said, design, design_of, designs_of, fields, floats, get, kinds, listed, new, options, problems, random_spec, read,  # noqa: F401
+                   title, value, why_not, write)
 
 _LINE = {what: re.compile(rf"^{what}\s*[:=]", re.M) for what in ("KINDS", "DESIGN")}
 _HERE = os.path.dirname(os.path.abspath(__file__))

@@ -7,17 +7,24 @@ colour share the materials, and a new colour builds nothing again.
 """
 from __future__ import annotations
 
+import os
+from contextlib import contextmanager
+
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import boats as core
 from ..core.boats import bake, looks, spec as SP
-from . import build, lamps
+from . import boat_pieces as pieces, build, lamps
 from .lamps import _N
 
 TEXT = "fr_boat"                    # on a boat's empty: her choices
 PART = "fr_boat_part"               # on an object of a boat: which part
+REST = "fr_boat_rest"               # on an object of a boat: where it stands at rest on the part it rides on
+LEVEL = "fr_boat_level"             # on her empty: the level she shows
+LEVELS = ("close", "near", "light", "far")
+FOLDER = [None]                     # where shapes are kept; None = in the import cache's folder (tests: "")
 COLLECTION = "FR Boats"
 PAINT, WEAR = "fr_ship_", "fr_ship_wear"
 UNDER_TO, BOOT_TO = .06, .24        # m over the water: the underwater paint ends, the boot-top ends
@@ -212,8 +219,12 @@ def material(key: str):
 
 def mesh(name, parts, all_lamps, at=(0, 0, 0)):
     """One mesh of the parts, its points counted from ``at``; ``rest`` = where they are on the boat."""
+    return mesh_of(name, *bake.arrays(parts), all_lamps, at)
+
+
+def mesh_of(name, a, names, all_lamps, at=(0, 0, 0)):
+    """The same from ``bake.arrays``."""
     from dataclasses import replace
-    a, names = bake.arrays(parts)
     me = build._new_mesh(name, a["V"] - np.asarray(at, "f4"), a["N"], a["T"])
     me.materials.clear()
     have, slot = np.unique(a["mat"], return_inverse=True)
@@ -228,10 +239,53 @@ def mesh(name, parts, all_lamps, at=(0, 0, 0)):
     return me
 
 
+def _helps(o) -> bool:
+    return any(k in o for k in (lamps.GLOW, lamps.LIGHT, lamps.BEAM))
+
+
+def _own(root) -> tuple:
+    """(her parts, her lamps' glows and lights, what others hung on her or her parts): another boat on her deck, a truck, a machine is not hers."""
+    parts, lights, others, todo = [], [], [], [root]
+    while todo:
+        for o in todo.pop().children:
+            if PART in o and TEXT not in o:
+                parts.append(o)
+                todo.append(o)
+            elif _helps(o):
+                lights += lamps._family(o)
+            else:
+                others.append(o)
+    return parts, lights, others
+
+
+@contextmanager
+def _alone(root):
+    """While it lasts nothing of others hangs on her: her lamps' state is hers only."""
+    held = [(o, o.parent, o.matrix_parent_inverse.copy(), o.matrix_basis.copy()) for o in _own(root)[2]]
+    for o, *_ in held:
+        o.parent = None
+    try:
+        yield
+    finally:
+        for o, up, inv, basis in held:
+            o.parent = up
+            o.matrix_parent_inverse, o.matrix_basis = inv, basis
+
+
+def _clear(obs) -> None:
+    """Objects out of the project, with their meshes and lights when nobody else uses them."""
+    data = {o.data for o in obs if o.data is not None}
+    if obs:
+        bpy.data.batch_remove(list(obs))
+    data = [d for d in data if d.users == 0]
+    if data:
+        bpy.data.batch_remove(data)
+
+
 def paint(root) -> None:
     """Her colours and wear on all her objects: no new mesh."""
     sp = spec(root)
-    for ob in [o for o in root.children_recursive if PART in o]:
+    for ob in _own(root)[0]:
         for k, c in SP.colours(sp).items():
             ob[PAINT + k] = tuple(c)
         ob[WEAR] = float(sp["dirt"])
@@ -250,41 +304,171 @@ def _collection(scene):
     return col
 
 
+def _folder() -> str:
+    """Where shapes are kept between projects; "" = not at all."""
+    if FOLDER[0] is not None:
+        return FOLDER[0]
+    from . import ops_import
+    return os.path.join(ops_import.cache_root(), "boats")
+
+
+def _whole(sp, level) -> list:
+    """The objects of a design that is drawn whole, without modules."""
+    m = bake.model(sp, level)
+    title = core.title(sp)
+    out, todo = [], {n: m.moves[n].on if n in m.moves else "" for n in sorted({p.node for p in m.parts} | set(m.moves) | {"body"}, key=lambda n: n != "body")}
+    while todo:
+        for n in [n for n, on in todo.items() if on not in todo or on == n]:
+            on = todo.pop(n)
+            parts = [p for p in m.parts if p.node == n]
+            at = tuple(m.moves[n].at) if n in m.moves else (0.0, 0.0, 0.0)
+            out.append(pieces.Want(n, mesh(f"{title} {n}", parts, m.lamps, at) if parts else None, at, on if on in m.moves or on == "body" else "body" if n != "body" else ""))
+    return out
+
+
+def _put(scene, root, sp, level) -> None:
+    """Her objects for these choices at this level. An object whose part is still there stays the same object – with what the user hung on it, and
+    turned or moved as far from its rest as before."""
+    d = SP.design_of(sp)
+    want = pieces.wanted(d.frame.layout(sp), level, _folder()) if d.frame is not None else _whole(sp, level)
+    title, col = core.title(sp), _collection(scene)
+    have = {o[PART]: o for o in _own(root)[0]}
+    here, made, old = {w.part for w in want}, {}, set()
+    if level == "far":                                                     # what moves keeps its object, with nothing to see
+        here |= set(have)
+        for n, o in have.items():
+            if n != "body" and o.type == "MESH":
+                old.add(o.data)
+                o.data = _nothing()
+    for n in [n for n in have if n not in here]:
+        _let_go(root, have.pop(n), old)
+    place = {w.part: Vector(w.at) for w in want}
+    for w in want:
+        ob = have.get(w.part)
+        if ob is not None and (ob.type == "MESH") != (w.mesh is not None):
+            _let_go(root, ob, old)
+            ob = None
+        up = made.get(w.on, root) if w.on else root
+        rest = place[w.part] - (place[w.on] if w.on in place else Vector())
+        if ob is None:
+            ob = bpy.data.objects.new(f"{title} {w.part}", w.mesh)
+            ob[PART] = w.part
+            col.objects.link(ob)
+            ob.parent = up
+            ob.location = rest
+        else:
+            old.add(ob.data)
+            if ob.type == "MESH" and ob.data != w.mesh:
+                ob.data = w.mesh
+            shift = rest - Vector(ob.get(REST, rest))
+            if shift.length > 1e-6:
+                ob.matrix_basis = Matrix.Translation(shift) @ ob.matrix_basis
+            if (ob.parent is None or PART in ob.parent or ob.parent == root) and ob.parent != up:
+                ob.parent = up
+                ob.matrix_parent_inverse = Matrix.Identity(4)
+        ob[REST] = tuple(rest)
+        if w.unit is not None:
+            pieces.show(ob, w.unit)
+        made[w.part] = ob
+    root[LEVEL] = level
+    gone = [m for m in old if isinstance(m, bpy.types.Mesh) and m.users == 0]
+    if gone:
+        bpy.data.batch_remove(gone)
+    pieces.tidy()
+
+
+def _nothing():
+    return bpy.data.meshes.get("FR boat nothing") or bpy.data.meshes.new("FR boat nothing")
+
+
+def _let_go(root, ob, old) -> None:
+    """Take a part away; what the user hung on it stays where it is, on the boat."""
+    for c in list(ob.children):
+        if PART in c and TEXT not in c:
+            c.parent = root
+        elif not _helps(c):
+            W = c.matrix_world.copy()
+            c.parent = root
+            c.matrix_world = W
+    if ob.data is not None:
+        old.add(ob.data)
+    _clear([o for c in ob.children for o in lamps._family(c)])
+    bpy.data.objects.remove(ob)
+
+
+def _light_up(scene, root, sp, state="", lights=True) -> None:
+    _clear(_own(root)[1])
+    with _alone(root):
+        lamps.add(scene, root, state or (sp["state"] if sp["state"] != "AUTO" else "UNDER_WAY"), sea=True, seed=(sp["seed"] % 97) / 97, lights=lights)
+
+
+def set_state(root, state: str) -> None:
+    """Her lamps: under way, at anchor … (``core/lamps.SEA_STATES``)."""
+    with _alone(root):
+        lamps.set_state(root, state if state != "AUTO" else "UNDER_WAY", sea=True)
+
+
 def add(scene, sp: dict, at=(0, 0, 0), heading=0.0, level="near", lights=True):
     """Put a boat there: ``at`` = the middle of her length on the water, ``heading`` in radians from +X. -> her empty"""
     bad = core.problems(sp)
     if bad:
         raise ValueError(bad[0])
-    m = bake.model(sp, level)
-    col = _collection(scene)
-    title = core.title(sp)
-    root = bpy.data.objects.new(title, None)
+    root = bpy.data.objects.new(core.title(sp), None)
     root.empty_display_size = 1.0
     root[TEXT] = SP.write(sp)
     root.matrix_world = Matrix.Translation(Vector(at)) @ Matrix.Rotation(heading, 4, "Z")
-    col.objects.link(root)
-    made, place = {}, {}
-    nodes = sorted({p.node for p in m.parts} | set(m.moves), key=lambda n: n != "body")
-    for n in nodes:
-        parts = [p for p in m.parts if p.node == n]
-        at_ = m.moves[n].at if n in m.moves else (0, 0, 0)
-        ob = bpy.data.objects.new(f"{title} {n}", mesh(f"{title} {n}", parts, m.lamps, at_) if parts else None)
-        ob[PART] = n
-        col.objects.link(ob)
-        made[n], place[n] = ob, Vector(at_)
-    for n, ob in made.items():
-        on = m.moves[n].on if n in m.moves else "body"
-        up = made.get(on) if n != "body" else root
-        ob.parent = up
-        ob.location = place[n] - (place[on] if up is not root else Vector())
-    paint(root)
-    lamps.add(scene, root, sp["state"] if sp["state"] != "AUTO" else "UNDER_WAY", sea=True, seed=(sp["seed"] % 97) / 97, lights=lights)
+    _collection(scene).objects.link(root)
+    try:
+        _put(scene, root, sp, level)
+        paint(root)
+        _light_up(scene, root, sp, lights=lights)
+    except Exception:                                                      # never half a ship
+        remove(scene, root)
+        raise
     return root
 
 
+def change(scene, root, lights=True, **choices) -> list:
+    """The boat with these choices (``core.boats.change_said``) where she is: her parts keep what was hung on them and how far they are turned.
+    -> what gave way, in sentences. ``ValueError`` with a sentence when it cannot be: she is as she was."""
+    old = spec(root)
+    sp, said = core.change_said(old, **choices)
+    bad = core.problems(sp)
+    if bad:
+        raise ValueError(bad[0])
+    plain = {**sp, "paint": 0, "dirt": 0, "state": 0} == {**old, "paint": 0, "dirt": 0, "state": 0}
+    if not plain:
+        _put(scene, root, sp, root.get(LEVEL, "near"))
+    if core.title(sp) != core.title(old) and root.name.startswith(core.title(old)):
+        root.name = core.title(sp)
+    root[TEXT] = SP.write(sp)
+    paint(root)
+    if not plain:
+        _light_up(scene, root, sp, "" if sp["state"] != old["state"] else lamps.state_of(root), lights)
+    elif sp["state"] != old["state"]:
+        set_state(root, sp["state"])
+    return said
+
+
+def set_level(scene, root, level: str, lights=True) -> None:
+    """Show her as "close", "near", "light" or "far"; her place, her parts and their pose stay."""
+    if level not in LEVELS:
+        raise ValueError(f"no level '{level}'")
+    if level == root.get(LEVEL):
+        return
+    sp = spec(root)
+    state = lamps.state_of(root)
+    _put(scene, root, sp, level)
+    paint(root)
+    _light_up(scene, root, sp, state, lights)
+
+
 def remove(scene, root) -> None:
-    for ob in [*root.children_recursive, root]:
-        me = ob.data
-        bpy.data.objects.remove(ob)
-        if isinstance(me, bpy.types.Mesh) and not me.users:
-            bpy.data.meshes.remove(me)
+    """Take her out of the project. What others hung on her – a machine on deck, a boat – stays where it is."""
+    parts, lights, others = _own(root)
+    for o in others:
+        W = o.matrix_world.copy()
+        o.parent = root.parent
+        o.matrix_world = W
+    _clear([*lights, *parts, root])
+    pieces.tidy()

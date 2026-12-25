@@ -16303,6 +16303,7 @@
     "blender/props.py",
     "blender/queue.py",
     "blender/rebake.py",
+    "blender/review_proposals.py",
     "blender/states.py",
     "blender/steps/camera.py",
     "blender/tour_sets/basics.py",
@@ -16342,6 +16343,7 @@
   "fr_anim_hide": {
    "files": [
     "blender/animation.py",
+    "blender/floor_ways.py",
     "blender/logic.py",
     "blender/states.py"
    ],
@@ -16531,6 +16533,7 @@
     "blender/ops_paths.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/paths.py",
     "blender/platforms.py",
     "blender/round_parts.py",
@@ -16572,6 +16575,7 @@
     "blender/measure.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -16704,9 +16708,27 @@
    ],
    "kind": "choice"
   },
+  "fr_boat_level": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "choice"
+  },
   "fr_boat_part": {
    "files": [
     "blender/boats.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_boat_rest": {
+   "files": [
+    "blender/boats.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_boat_shape": {
+   "files": [
+    "blender/boat_pieces.py"
    ],
    "kind": "derived"
   },
@@ -17564,7 +17586,7 @@
     "blender/float_hits.py",
     "blender/ground_drag.py",
     "blender/lay_window.py",
-    "blender/lifting_zones.py",
+    "blender/lifting_around.py",
     "blender/maker_water.py",
     "blender/ocean_floor.py",
     "blender/paths_sea.py",
@@ -17940,7 +17962,8 @@
   },
   "fr_floor_centre": {
    "files": [
-    "blender/ocean_floor.py"
+    "blender/ocean_floor.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -17958,7 +17981,8 @@
   },
   "fr_floor_parts": {
    "files": [
-    "blender/ocean_floor.py"
+    "blender/ocean_floor.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -18507,6 +18531,7 @@
     "blender/cameras.py",
     "blender/ground_drag.py",
     "blender/house_import.py",
+    "blender/lifting_around.py",
     "blender/toolbox_inbox.py"
    ],
    "kind": "derived"
@@ -18988,6 +19013,7 @@
    "files": [
     "blender/assets_scene.py",
     "blender/bg_workshop.py",
+    "blender/boats.py",
     "blender/build.py",
     "blender/camera_moves.py",
     "blender/draught.py",
@@ -18995,6 +19021,7 @@
     "blender/ground_drag.py",
     "blender/lamps.py",
     "blender/lamps_bench.py",
+    "blender/lifting_around.py",
     "blender/lock.py",
     "blender/models_listing.py",
     "blender/place.py",
@@ -19088,6 +19115,13 @@
   "fr_lamp_light": {
    "files": [
     "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_n0": {
+   "files": [
+    "blender/lamps.py",
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
@@ -20228,7 +20262,7 @@
     "blender/float_hits.py",
     "blender/floaters.py",
     "blender/ground_drag.py",
-    "blender/lifting_zones.py",
+    "blender/lifting_around.py",
     "blender/props.py",
     "blender/surroundings.py",
     "blender/ui_floaters.py"
@@ -20505,6 +20539,7 @@
   "fr_road": {
    "files": [
     "blender/ground_drag.py",
+    "blender/lifting_around.py",
     "blender/maker_roads.py"
    ],
    "kind": "derived"
@@ -20705,6 +20740,7 @@
   "fr_scale": {
    "files": [
     "blender/chips.py",
+    "blender/lifting_around.py",
     "blender/maker_scatter.py"
    ],
    "kind": "derived"
@@ -20720,6 +20756,8 @@
   "fr_scatter_layer": {
    "files": [
     "blender/ground_drag.py",
+    "blender/lifting_around.py",
+    "blender/lifting_zones.py",
     "blender/maker_scatter.py"
    ],
    "kind": "name"
@@ -21557,6 +21595,7 @@
   },
   "fr_terrain_tile": {
    "files": [
+    "blender/lifting_around.py",
     "blender/maker_terrain.py",
     "blender/weather_look.py"
    ],
@@ -21964,6 +22003,7 @@
   },
   "fr_up": {
    "files": [
+    "blender/lifting_around.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"
    ],
@@ -22099,7 +22139,31 @@
    ],
    "kind": "derived"
   },
+  "fr_v_at": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_sg": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
   "fr_v_t": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_w1": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_w2": {
    "files": [
     "blender/vehicles.py"
    ],
@@ -22118,6 +22182,7 @@
   },
   "fr_var": {
    "files": [
+    "blender/lifting_around.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"
    ],
@@ -22143,13 +22208,38 @@
   },
   "fr_vehicle_meta": {
    "files": [
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_of": {
+   "files": [
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
   "fr_vehicle_part": {
    "files": [
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_part_level": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_piece": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_rows": {
+   "files": [
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
@@ -22161,6 +22251,7 @@
   },
   "fr_version": {
    "files": [
+    "blender/boat_pieces.py",
     "blender/condition.py",
     "blender/fade.py",
     "blender/float_wet.py",
@@ -22168,6 +22259,7 @@
     "blender/maker_scatter_view.py",
     "blender/props_scale.py",
     "blender/showroom_looks.py",
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
    ],
    "kind": "stamp"
@@ -22377,6 +22469,7 @@
   "fr_weather": {
    "files": [
     "blender/house_bake.py",
+    "blender/lifting_around.py",
     "blender/toolbox_inbox.py",
     "blender/tour_sets/weather.py",
     "blender/weather.py",
@@ -22590,6 +22683,7 @@
   },
   "fr_wide": {
    "files": [
+    "blender/lifting_around.py",
     "blender/maker_scatter.py"
    ],
    "kind": "derived"
@@ -22861,6 +22955,7 @@
    "files": [
     "blender/cameras.py",
     "blender/ground_drag.py",
+    "blender/lifting_around.py",
     "blender/maker_workshop.py",
     "blender/soil_draw.py"
    ],
@@ -22936,6 +23031,7 @@
   },
   "fr_yaw": {
    "files": [
+    "blender/lifting_around.py",
     "blender/maker_scatter.py",
     "blender/maker_scatter_view.py"
    ],

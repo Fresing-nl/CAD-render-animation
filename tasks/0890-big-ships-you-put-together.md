@@ -65,7 +65,7 @@ Per kind two or three real ones of different size and age. For each number: open
 
 # 0890a – The frame: a boat or a big ship from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec 2026) · **Branch:** `claude/wizardly-fermi-vznbwe`
+**Who:** worker · **Model:** Opus · effort High · **Status:** built (25 Dec 2026) · **Branch:** `claude/wizardly-fermi-vznbwe`
 **Starts from:** `main`; as long as 0837c1 is not on `main`, merge `claude/busy-thompson-jz88r7` first (its `core/boats/`): **its session has ended, this task lands its frame**, the seven boats `offered=False`. For fields and shared parts merge `claude/gracious-mccarthy-qlbccp` (0883a) as long as it is not on `main`, and queue after it
 **Area:** new `core/boats/ships.py`, `ship_frame.py`, folder `ship_parts/`; `core/boats/` otherwise only by new functions; tests; `tasks/0890/SHIP-API.md` (**early on `main`**)
 
@@ -77,6 +77,38 @@ Per kind two or three real ones of different size and age. For each number: open
 6. The light level of the crew boats is over its 8,000 triangles (11,400 – 21,200): the frame's thinning brings it under.
 
 **Independent tester (yes, saved projects are touched):** 3,000 random ships: none crashes, each floats upright at the draught it says (within 5 %), nothing inside another part, each refusal a sentence. **Measure:** a 230 m ship at each level: time, project size, a frame.
+
+## Report 0890a (25 Dec 2026)
+
+**Built.** One frame puts boats and big ships from 5 to 400 m together from modules. 24 types are there as **starts**: the seven boats of 0837c1 and 17 ships. A module is one entry in a file of its own in `core/boats/ship_parts/`, found by its name; how to write one: `tasks/0890/SHIP-API.md`.
+- **Hull from numbers** (bow, stern, sheer, fullness, steps in the deck), closed; second kind on pontoons, columns and braces. Weight, draught and stability come from 0839c's sums on that very hull.
+- **Modules:** houses, funnels, decks (open, hatches, cells, tanker pipes, gas tanks, box for cars), ramps, cranes, towers, legs, helideck, mooring gear, anchors, boats, masts, propellers, pods, thrusters, jets, loads. **They look plain on purpose**: the real looks are 0890b – e and 0892b – f.
+- **What fits:** room on deck and in the hull, weight, stability, leaning to one side (ballast levels her as far as she can still carry it), view from the bridge, height over the water. What does not fit is not offered and says why; what gives way is said. Uses `modular.py` of 0883a, not a copy of it.
+- **In Blender** (`blender/boat_pieces.py`, `boats.py`): one mesh per shape, repeated things once. No button yet.
+
+**Measured** (container ship of 230 m, 4-core web machine without a graphics card, four measurements side by side):
+
+| Level | New | From disk | One more like her | Project, per ship | Move her one frame | Picture 960 x 540 | Triangles in the picture |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Close-up | 4.2 s | 0.2 s | 0.04 s | 11.3 MB | 0.7 ms | 4.0 s | 1,867,000 |
+| Normal | 8.9 s | 0.1 s | 0.05 s | 7.1 MB | 0.7 ms | 2.5 s | 495,000 |
+| Light | 5.9 s | 0.1 s | 0.05 s | 3.8 MB | 0.7 ms | 4.2 s | 9,800 |
+| Far | 0.1 s | 0.03 s | 0.03 s | 0.4 MB | 0.2 ms | 3.7 s | 400 |
+
+The last column counts every container, rail and window. Without the repeated things she stays within the limits (Normal 80,000, Light 8,000), which a test checks for Light and Far with as much on every type as she takes. The crew boats at Light: 3,900 – 7,100. The seven boats against 0837c1 at Normal: size within 20 mm, weight within 0.5 %.
+
+**Tested.** New: `test_ship_frame.py`, `test_ship_note.py` (the note's examples run), `test_ship_scene.py`. Beside them 628 random ships after the last change of the frame (and 719 just before it): no crash, no fault.
+
+**An independent tester** (a subagent that did not write the code) found 13 kinds of faults while all my tests passed. Mended, most with a test: names torn over gaps in the plating · usual things that vanished without a word · types without a house or load at lengths they allow · **a boat or machine of the user's own on her deck was damaged or deleted when she changed or was removed** · lamps left behind · too many triangles at Light and Far · bollards inside crane posts, rails through houses · things hanging in the air · no check of leaning · sentences with names from the code, or that contradicted themselves by rounding · fractions taken for whole numbers.
+**Left as it is:** the work boat's raised foredeck runs through the floor of its wheelhouse, and the house of "wheelhouse forward" stands 0.44 m in the hull (both as 0837c1 drew them; not to be seen from outside) · small lashing eyes stand 0.14 m in the feet of cargo · at a few places of the hull four triangles meet in one edge (7 of 1,500 hulls) · at Light the mast is 4 – 6 % lower or higher.
+
+**Open.**
+- Whether she lies level fore and aft is not checked. It is a picture, not a stability calculation: the page has to say so once.
+- Floating, sailing and wake with these ships: 0892g and 0890f.
+- The first ship of a type takes 4 – 9 s, later ones come from disk. The pages (0892g, 0890g) should show progress.
+- 0884a changes `modular.py` too: merging the two gave no conflict on 25 Dec.
+
+**Runs:** one `[full run]`, 51833839457, green (179 jobs, 26.5 min; the merge train ran beside it). **Subagent:** the tester, once. **Opus · High** was right: the hulls and "what fits" are new geometry.
 
 # 0890b – The look, proven on two
 

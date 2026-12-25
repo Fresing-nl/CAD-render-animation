@@ -27,3 +27,4 @@ class Model:
     moves: dict = field(default_factory=dict)               # node -> Move
     logo: list = field(default_factory=list)                # places for the company's logo: (point, normal, width, height)
     deck: tuple = ()                                        # the free deck for cargo: (x0, x1, y0, y1, z)
+    many: list = field(default_factory=list)                # shapes that are repeated: (unit's id, its choices, [(x, y, z, turn about z in radians), …]) – ship_frame.Unit
