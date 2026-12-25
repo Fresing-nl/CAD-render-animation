@@ -2,7 +2,7 @@
 
 No Blender. ``shape(kind, near)`` → a ``car_park_shapes.Mesh``: metres, nose at +x, x = 0 the middle of its length, on z = 0. A car's body
 is lines drawn from the side (belt, roof) swept over its width, with real wheel arches; ``near`` = seen from a few metres, else a far
-one of about a tenth of its faces. The paint is the material "paint": its colour comes from each standing vehicle (``COLOURS``).
+one of about a third of its faces. The paint is the material "paint": its colour comes from each standing vehicle (``COLOURS``).
 """
 
 from __future__ import annotations

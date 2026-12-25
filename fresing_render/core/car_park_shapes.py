@@ -15,7 +15,7 @@ from . import car_parks as C
 KINDS = ("surface", "kerb", "soil", "white", "blue", "green", "steel", "dark", "red", "concrete", "deck", "fin", "glow",
          "paint", "panel", "glass", "tyre", "rim", "lamp", "plate")
 SKIRT = 0.35                      # m the slab goes down at its edge
-PAINT = 0.004                     # m the paint lies over the surface
+PAINT = 0.010                     # m the paint lies over the surface
 
 
 class Mesh:

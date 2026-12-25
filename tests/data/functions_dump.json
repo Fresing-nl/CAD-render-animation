@@ -7521,6 +7521,74 @@
 "short": "Buildings"
 },
 {
+"id": "scene.car_parks",
+"title": "Car parks: bays, lanes, trees, lamps and barriers, multi-storeys with ramps, filled with vehicles",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.car_park_add",
+"text": "",
+"prop": "",
+"guide": "car-parks",
+"tour": [
+"car_parks"
+],
+"pccheck": [
+"scene.car_parks"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+7200,
+"look up bay sizes, model the ground, lines and lamps and place every car"
+],
+"headline": false,
+"short": "Car parks"
+},
+{
+"id": "scene.slots_here",
+"title": "Slots here: parking bays and lanes on a deck, floor or yard of your own model",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.car_park_draw",
+"text": "",
+"prop": "",
+"guide": "slots-here",
+"tour": [
+"car_parks"
+],
+"pccheck": [
+"scene.car_parks"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+3600,
+"draw bays and lanes on the surface round everything that stands on it"
+],
+"headline": false,
+"short": "Slots here"
+},
+{
 "id": "scene.moving_water",
 "title": "Moves the water: a river, pond or lake moves round a part, also while it moves",
 "family": "scene",
