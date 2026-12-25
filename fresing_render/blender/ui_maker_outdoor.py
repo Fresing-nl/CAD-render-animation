@@ -118,6 +118,8 @@ def draw_area(col, context, t, more: bool) -> None:
         row.operator("fresing.terrain_make", text="Make terrain", icon="WORLD", depress=True)
     else:
         row.operator("fresing.terrain_make", text="Make it again (replaces it)", icon="FILE_REFRESH")
+    from . import ops_maker_coast
+    ops_maker_coast.draw_buttons(col, context)    # task 0873a: a beach instead of a flat ground
     if more and t is not None:
         row = col.row(align=True)
         row.operator("fresing.terrain_grow", icon="FULLSCREEN_ENTER")

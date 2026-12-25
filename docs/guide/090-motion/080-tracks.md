@@ -14,7 +14,59 @@ between them (see [A tensioner that grips the cable](#grip)).
 
 <img class="wide" src="img/view_tracks.jpg" alt="The test model: the cable between the bottom track and the top track, which is lifted a little; on the right a belt over three pulleys">
 
-**Add a track**
+There are three ways to a track. Which one depends on what your model has there:
+
+| In your model | Press |
+| --- | --- |
+| only wheels or discs, or one plain block that stands for a crawler track | [Make a track](#make-track) |
+| a boom with a wheel at both ends | [Make a digging chain](#make-digging-chain) |
+| the links themselves, drawn one by one | **Add track**, below |
+
+<a id="make-track"></a>
+**Make a track: the app makes the shoes**
+
+For a simple concept model. The app makes the shoes, links, rollers and sprocket teeth, so that they fit.
+
+1. In 4 Motion > **Tracks and belts**, press **Make a track**.
+2. **Wheels in the model:** click the drive wheel (the one that gets the sprocket teeth), then the wheel at the other
+   end, and press **Enter**. Click only the wheels at the ends of the loop: the rollers between them come by themselves.
+   **A plain block:** click the block. That is all: the track is as long and as wide as the block and stands on the
+   same ground, and the block itself is no longer drawn.
+3. Set how it looks under the list:
+   - **Shoes**: single, double or triple grouser, flat pads, or a rubber track.
+   - **Width**, **Shoe length** and **Grousers** (their height). The app takes the shoe length nearest to yours that
+     gives whole shoes round the loop and whole teeth on the sprocket; the line above says how many and how long.
+   - **Rollers** and **Sprocket teeth**: untick them when your model has its own. **Sprocket at the other end** is for a
+     block.
+4. Set **Runs at** (metres per second) and press **Add a Run motor step**, then **Build & play**.
+
+<img class="wide" src="img/view_made_chains.jpg" alt="A concept machine: tracks with three-bar shoes in place of its plain blocks, a rubber track round two discs, and a digging chain with teeth round the boom">
+
+<a id="make-digging-chain"></a>
+**Make a digging chain**
+
+1. Press **Make a digging chain**, click the drive wheel at the head of the boom, then the wheel at its nose, and press
+   **Enter**.
+2. Under the list, **Teeth** says where the teeth stand: left, middle, right (one after the other), one by one, a V shape,
+   or all across. **Scraper every** 6 puts a bar over the whole width on every sixth link; 0 = none. **Width**, **Link
+   length** and **Tooth height** are the sizes.
+3. The teeth lean the way the chain runs: tick **Runs the other way** and they turn round.
+
+**The boom may tilt and get longer.** Its joint carries both wheels, so the chain goes along. When a **slide joint** moves
+the nose wheel outwards, the chain gets more links, each as long as before. The new ones come out at the drive wheel. At
+most lengths the last link there is not a whole one; the panel says at which lengths the chain closes exactly ("Boom +230
+mm: 66 links, closes exactly at +177 mm and +266 mm"). Stop the boom there for a close-up of the drive wheel.
+
+**Good to know about made tracks and chains**
+
+- The links are steel with worn edges; where they rub they are bright. The rust goes round with each link.
+- A made chain is one object, not hundreds of parts, so it plays fast. It is not in 2 Structure and the clash check leaves
+  it out.
+- File > Export mesh takes it along as it stands. On a web 3D page it stands still.
+- Put the boom on another joint later? **Read the wheels again** (Build & play does it by itself).
+- **−** takes it off the list: the block it stood for is back.
+
+**Add a track that is in the CAD file**
 
 1. In 4 Motion > **Tracks and belts**, press **Add track**. A wheel must be round all the way: a click through a pulley's hole that lands on the plate behind it is refused. A new Run motor step starts together with the other motor steps.
 2. Click the wheels round the loop in the 3D view, one by one: the sprockets, the idlers and the support rollers.

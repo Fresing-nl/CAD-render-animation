@@ -2822,8 +2822,9 @@ def run_job(scene, job: dict, progress, should_stop):
         _apply_job_scheme(scene, job, progress)  # after the saved scene: its own colours give way (task 0074)
         if should_stop():
             raise Stopped()
-        from . import machining                  # milling (task 0027): the cut at this frame
+        from . import machining, moving_water    # milling (task 0027): the cut at this frame
         machining.prepare(scene, progress)
+        moving_water.prepare(scene, progress)    # task 0862b: the water round the parts at this frame
         pacer = pacer_for(job, progress, should_stop)        # task 0567: one frame – the temperature guard only
         if pacer is not None:
             _note(pacer, 5, "Before the picture")
@@ -2879,6 +2880,8 @@ def _setup_animation(scene, job: dict, progress) -> dict:
     from . import machining, section             # milling (task 0027): read the bits' motion of this animation
     machining.prepare(scene, progress)
     section.sync_for_render(scene)               # cut-away in step on the main thread (bug hunt 0118 row 15)
+    from . import moving_water                       # task 0862b: the water that moves round parts, frame by frame from here
+    moving_water.prepare(scene, progress)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
     from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
