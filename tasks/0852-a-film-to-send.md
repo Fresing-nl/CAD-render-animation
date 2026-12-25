@@ -136,7 +136,7 @@ Opus · Medium was right.
 
 # 0852d – Everything for a film in the right workspace
 
-**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Sonnet · effort Medium · **Status:** done (24 Dec 2026) · **Branch:** the session's
 **Area:** `core/functions/animation.py`, `video.py`, `web.py`, `core/functions/__init__.py`'s workspace tables, one line in `ui_motion.py`, tests, guide
 
 1. *Animator* and *Video producer* have title card and logo but no **clash check**; *Machine builder* has the check but not the cards. Each of the three gets both.
@@ -144,6 +144,31 @@ Opus · Medium was right.
 3. *Lifting plans* gets the **3D page**, in Make and in 5.
 4. Look with the same question at the other workspaces: which function does a film for a customer need that is missing there? A list in the report; build only 1 – 3.
 5. Own workspaces he saved do not change.
+
+## Report (0852d, 24 Dec 2026)
+
+**Done, 1 – 3 and 5.**
+- **Clash check** is now in *Animator* and *Video producer*; **title card and logo** (with their preview in the camera view) are now in *Machine builder*; *Lifting plans* has the **3D page**, in Make and in 5 (with all the page's options).
+- **Essentials:** a grey line at the bottom of 6 Animation, "Title card, logo and clash check are in the Animator workspace", with **Switch to Animator**. It shows only in the built-in Essentials.
+- Own saved workspaces are as they were (not changed in code). The workspace descriptions and the guide's table follow.
+
+**4. What else a film for a customer lacks (not built).** Judged from each workspace's function list; Render animation, Quick look and the e-mail clip buttons are drawn in 6 Animation whatever the list says.
+
+| Workspace | Not in its list |
+| --- | --- |
+| Lifting plans | title card, logo, music, labels – **the biggest gap: a lift film for a customer needs all four** |
+| Sales | clash check, labels |
+| Machine builder | labels, music, ready-made camera moves, product video, 3D page |
+| Reviewer | title card, logo, music, camera moves |
+| Education | 3D page |
+| CNC, Offshore, Product design, Animator, Video producer | nothing |
+| Quick render, Welding, Houses, Client view | no animation at all, on purpose (Houses has no title card or logo) |
+
+My advice: give Lifting plans the four video functions as a next small task.
+
+**Tests:** `tests/test_workspaces_0852d.py` (6; the workspace checks fail without the change). Panel looked at in the app under a virtual screen. `tests/data/functions_dump.json` written again. No new tour stop or PC-check line: nothing new to run, only where existing things show. No guide picture changes.
+**GitHub:** one `[full run]` (51670553908). Real-app piece r33 stopped at the 15-minute limit in the track-set test with every check passed up to then; that job alone was run again and is green.
+**Also:** I marked the task "running" late, after building instead of before. Sonnet · Medium was right. No subagents.
 
 ---
 
