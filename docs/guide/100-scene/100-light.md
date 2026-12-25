@@ -3,10 +3,10 @@
 
 <img class="panel" src="img/light_panel.png" alt="The Light section of 5 Scene & Render: Light, Turn light, Brightness, Exposure, Floor, Gap">
 
-- **Light**, with a solid colour, no background or a hall: **Product studio**, **White studio**,
-  **Dark studio**, **Soft studio** (the soft studio light of earlier versions; old projects keep it),
-  **360° photo** or **Sky**. A 360° photo background gives its own light; Sky and offshore are lit by
-  the sky.
+- **Light**, with a solid colour, no background or a hall (not the workshop with overhead crane): **Product
+  studio**, **White studio**, **Dark studio**, **Soft studio** (the soft studio light of earlier versions; old
+  projects keep it), **360° photo** or **Sky**. A 360° photo background gives its own light; Sky, offshore and the
+  workshop with overhead crane are lit by the sky.
 - **Weather** (wherever the sky gives the light): **Sun** or **Overcast**. With sun: **Sun height**
   (low = long shadows and warm light).
 - **Turn light** (or **Turn sun**, **Turn photo**) turns the light around the machine. **Brightness**

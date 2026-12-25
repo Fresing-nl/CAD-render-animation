@@ -315,6 +315,13 @@ def _machine(scene, it, i) -> dict:
     return {"main": [o for o in obs if TR._uid(o) in mine], "riders": [o for o in obs if TR._uid(o) not in mine]}
 
 
+def _platform(scene, it, i) -> dict:
+    """Task 0857e: a platform on cylinders; its cylinders as what goes along."""
+    from . import cylinders, platforms
+    return {"main": platforms.moved_objs(scene, it),
+            "riders": [o for c in platforms.cylinders_of(scene, it) for o in cylinders.members(c)]}
+
+
 def _track_set(scene, it, i) -> list:
     from . import track_ride as TR
     rig, k = TR.row_of(it)
@@ -464,10 +471,12 @@ ROWS = (
     Row("wheels", "FRTrack", "wheels", "wheels_index", "cables", _wheel),
     Row("vehicles", "FRSceneSettings", "vehicle_rigs", "vehicle_rigs_index", "cables", _vehicle),
     Row("track_rides", "FRSceneSettings", "track_rides", "track_rides_index", "cables", _machine),
+    Row("platforms", "FRSceneSettings", "platforms", "platforms_index", "joints", _platform),
     Row("track_sets", "FRTrackRide", "sets", "sets_index", "cables", _track_set),
     Row("waycovers", "FRSceneSettings", "waycovers", "waycovers_index", "cables", _waycover),
     Row("sections", "FRWayCover", "sections", "sections_index", "cables", _section),
     Row("drives", "FRSceneSettings", "drives", "drives_index", "lead", _drive),
+    Row("soil", "FRSoilSettings", "parts", "parts_index", "single", _part),       # task 0861b
     Row("cuts", "FRSceneSettings", "cuts", "cuts_index", "cuts", _cut),
     Row("cranes", "FRLifting", "cranes", "crane_index", "lifting", _crane,
         lambda it, i: it.item_name or f"Crane {i + 1}"),
@@ -917,6 +926,10 @@ def _list_rows(scene, P: _Part):
         for k, one in enumerate(track_ride.draft(tr)["sets"][:len(tr.sets)]):
             if P.holds(*[obs[u] for u in one["parts"] if u in obs]):
                 found.append(([("track_rides", i), ("track_sets", k)], f"{_label(tr, i)}{_SEP}{one['name']}"))
+    from . import logic, platforms                          # task 0857e
+    for i, pf in each(s.platforms):
+        if P.holds(*[o for t in platforms.moved_objs(scene, pf) for o in [t, *logic.descendants(t)]]):
+            hit([("platforms", i)], pf, i)
     for i, wc in each(s.waycovers):
         for k, sec in each(wc.sections):
             if P.holds(*waycover.parts_of(scene, sec)):
@@ -956,7 +969,7 @@ def _list_rows(scene, P: _Part):
             hit([("thrusters", i)], th, i)
     # labels, trail lines, milling bits, CNC tools, pockets, coolant nozzles
     for key, coll, attr in (("callouts", s.callouts, "part"), ("trails", s.trails, "part"),
-                            ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
+                            ("soil", s.soil.parts, "part"), ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
                             ("pockets", s.cnc.pockets, "obj"), ("nozzles", s.coolant.nozzles, "obj")):
         for i, it in each(coll):
             if P.holds(getattr(it, attr, None)):

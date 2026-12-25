@@ -142,3 +142,30 @@ of who owns the hall were the hard part).
 - The AI helper's "put the machine somewhere" list (`helper_tools._WHERE`) does not offer this background yet.
 - Picking it beside a very big model stays at ~10 s: new looks, the doors' joints and Blender's own scene updates.
 
+
+## Report – 0639c
+
+**Done 24 Dec 2026.** Under *Background: Workshop with overhead crane* there is now: Detail, Floor (Used / Clean), a line
+saying what stands ("A … hall, 20 t crane." / your workshop or your changes stay), and **Change in the Surroundings
+maker…**. The hall is lit by the sky as well as its lamps, so the sky shows through the open door; Weather, Sun height and
+Turn sun are under Light. The guide section has two pictures (the hall through the open door; the panel).
+
+**Changes beyond the brief's Area (one or two lines each):** the web 3D page lights the hall by the sky too
+(`web3d_env.light_kind`); Propose three shots offers sky lights there (`shot_rules.py`, `core/surroundings.SKY_LIT`).
+
+**Different from DESIGN §7:** Detail does **not** switch the workshop to Shell. Rendered: Shell has no lamps and the hall
+goes dark, and Simple is the start value. Detail keeps doing what it did (what stands in the hall).
+
+**Measured / looked at:** renders on the web machine, no graphics card (studio light vs sky: the inside looks the same,
+the open door shows sky instead of grey). Panel picture from the real app.
+**Tested:** `test_bg_workshop_app.py` (one new test), guide, search, function list, surroundings and web-light tests,
+real app `ui_test_bg_workshop.py` (13/13), tooltip report unchanged.
+**GitHub runs:** one full run; one of 170 pieces (test suite 80) stopped at its 15 minutes while waiting on a queued
+turntable video in `test_studio_cameras.py` – the job was run again.
+**Subagents:** none. **Model:** Sonnet was right.
+
+**Open**
+- The name "Workshop with overhead crane" is cut off in the Background drop-down at the default width.
+- The light-look buttons *Outdoor sun* / *Overcast* still leave the hall for the plain sky (as in the other halls), also
+  though the crane hall now has a sky of its own.
+- The pictures show the plain paint of the welding bays and steel; 0639b's looks replace them.

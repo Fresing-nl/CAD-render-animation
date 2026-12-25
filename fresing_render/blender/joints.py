@@ -2714,7 +2714,8 @@ def remove_many(scene, names, gone=(), keep=()) -> list[str]:
         idx = next(i for i, x in enumerate(s.joints) if x == j)
         s.joints.remove(idx)
     if empties:
-        bpy.data.batch_remove(empties)             # one call (one by one: ~25 ms an object beside 25,000)
+        from . import maker_workshop
+        maker_workshop.throw_away(empties)         # one call (one by one: ~25 ms an object beside 25,000)
     for n in slow:
         j = find(scene, n)
         if j is not None:
@@ -3026,7 +3027,7 @@ def spec_key(ob, root=None):
 
 
 SPEC_TAGS = ("fr_atc", "fr_cable", "fr_track", "fr_place_frame", "fr_rig", "fr_rig_own", "fr_rig_seat",
-             "fr_tset", "fr_tset_old", "fr_tset_seat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
+             "fr_tset", "fr_tset_old", "fr_tset_seat", "fr_plat")   # task 0292: Place moved the frame   # tags on a joint's motion empty that a model update keeps (task 0071: the double arm's)
 
 
 def to_specs(scene, values: dict | None = None, only=None, root=None) -> list[dict]:

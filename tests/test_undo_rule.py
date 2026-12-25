@@ -76,6 +76,8 @@ EXCEPTIONS: dict[str, str] = {
                     "id is stamped, and an undo keeps that on purpose (review_things._after_undo, task 0835h)",
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
                            "Ctrl+Z takes them back one by one (task 0780)",
+    "moving_water_work": "It stops the working-out of the moving water or lets it go on: the water is worked out from the "
+                         "choices, never saved and put back by itself after an undo; no choice is changed (task 0862b)",
     "presence":
         "Task 0822: saves a finished picture whose timer did not come; the scene that puts the logo on it is made and "
         "removed before it ends, nothing of the model changes",
@@ -132,6 +134,8 @@ EXCEPTIONS: dict[str, str] = {
         "Writes the texture's material file: the material and its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
     "library_add_texture_size":
         "Writes the texture's material file: the material and its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
+    "lifting_plan_dxf":
+        "Writes the DXF drawings: a thing round the lift with modifiers is read from Blender's own temporary shape, which never is in the project and is freed in the same call: the project is left as its last undo step says",
     "lifting_plan_sheet":
         "Writes the PDF sheet: its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
     "print_model":

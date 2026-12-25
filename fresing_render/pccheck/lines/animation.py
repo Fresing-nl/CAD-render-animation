@@ -589,6 +589,36 @@ def video_finishing(ctx):
     return "logo, watermark words and the Fresing logo watermark on the picture"
 
 
+@line("video.cards", "Title and end card read on their ground", "0.2.671",
+      what="A logo with dark letters gets a light end card by itself; a colour you chose stays", order=1585)
+def video_cards(ctx):
+    import numpy as np
+
+    from ...blender import video
+    from ...core import brand, finish_layout
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    logo = os.path.join(ctx.work, "PC check dark logo.png")
+    px = np.zeros((60, 200, 4), np.uint8)                       # see-through, dark letters
+    px[10:50, 10:160] = (21, 42, 80, 255)
+    brand.write_png(logo, px)
+    s.property_unset("brand_color1")
+    s.property_unset("brand_color2")
+    s.brand_logo, s.brand_contact = logo, "www.example.com"
+    _check(video.card_colours(s).ground == brand.CARD_LIGHT, "a dark logo did not get a light card")
+    s.brand_color1 = brand.rgb_linear(brand.CARD_DARK)
+    card = video.card_colours(s)
+    _check(card.ground == brand.CARD_DARK and card.logo_bad, "the chosen card colour did not stay, or no warning")
+    s.property_unset("brand_color1")
+    card = video.card_colours(s)
+    fin = brand.Finishing(end_on=True, end_text=s.brand_contact, logo_file=logo, end_seconds=1.0,
+                          card1=card.ground, card2=card.text)
+    end = finish_layout.picture(fin, (640, 360), "END", logo_wh=(200, 60))
+    _check(end.of("rect")[0].rgb == (1.0, 1.0, 1.0), "the end card is not white")
+    _check(os.path.isfile(video.app_font()), "the app's font is not where the film looks for it")
+    return "dark logo on a light card; a chosen colour stays and is warned about"
+
+
 def _crane_still_scene(ctx):
     """The crane with the Product studio look and a fresh camera."""
     import bpy
@@ -1082,7 +1112,12 @@ def queue_time_test(ctx):
     job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=10)
     _check("s per frame" in job.message, f"no time per frame: {job.message}")
     ctx.metric("per frame", _per_frame(job.message), "s/frame")
-    return job.message
+    from ...blender import queue                          # task 0852g: a rough time first, from tiny pictures
+    with open(os.path.join(queue.current(scene)[1], "log.txt"), encoding="utf-8", errors="replace") as fh:
+        rough = [ln.strip() for ln in fh if ln.startswith("Rough: about ") and "measured in" in ln]
+    _check(rough, "the Time test said no rough time first")
+    ctx.metric("rough time after", float(rough[0].split("measured in ")[1].split(" s")[0]), "s")
+    return f"{job.message}; first {rough[0]}"
 
 
 @line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
@@ -1233,6 +1268,55 @@ def queue_words(ctx):
     queue.sync(scene)
     _check(len(s.queue) == n, "− did not take the job out")
     return f"{len(s.queue)} jobs, row: {row}"
+
+
+@line("queue.stop_one", "Stop now stops only the running job; its first picture says how far it is", "0.2.670",
+      requires=("import.crane",),
+      what="Task 0852g: a film and a picture wait; Start queue, and while the film's first picture renders its row says "
+           "'picture 1'; Stop now stops the film, the picture stays waiting; Start queue renders the picture and leaves "
+           "the film out; Render again makes the film wait once more", order=1845)
+def queue_stop_one(ctx):
+    import time
+
+    import bpy
+
+    from ...blender import queue
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    _small_output(s)
+    a = _short_animation(scene, "PC check stop", _boom_joint(scene).name, seconds=2.0, quality="draft")
+    s.queue.clear()
+    queue.add_job(scene, "ANIMATION", animation=a.name, quality="draft")
+    queue.add_job(scene, "STILL", quality="draft")
+    film, still = (j.job_id for j in s.queue)
+
+    def job(jid):
+        return next(j for j in s.queue if j.job_id == jid)
+
+    time.sleep(1.05)                                      # (a run's folder is named by the second)
+    queue.start(bpy.context)
+    t0, row = time.monotonic(), ""
+    while time.monotonic() - t0 < 300 and queue.is_running(scene):
+        queue.sync(scene)
+        row = queue.state_words(scene, job(film))
+        if job(film).status == "RUNNING" and row != "starting":
+            break
+        time.sleep(0.1)
+    ctx.metric("to the first picture", time.monotonic() - t0, "s")
+    _check(row.startswith("picture 1") or job(film).progress > 0, f"the film's row says '{row}': {job(film).message}")
+    queue.kill(scene)
+    got = (job(film).status, job(still).status)
+    _check(got == ("STOPPED", "WAITING"), f"after Stop now the film and the picture are {got}")
+    _check("1 stopped job is left out" in queue.left_out_words(scene), f"no word: '{queue.left_out_words(scene)}'")
+    time.sleep(1.05)
+    queue.start(bpy.context)
+    _wait_queue(scene, 10)
+    got = (job(film).status, job(still).status)
+    _check(got == ("STOPPED", "DONE"), f"after Start queue the film and the picture are {got}: {job(still).message}")
+    _check(queue.again(scene, film) and job(film).status == "WAITING", "Render again did not take the film back")
+    s.queue.clear()
+    return f"row while it rendered: {row}"
 
 
 @line("render.pace", "Graphics card while rendering: rests, quiet hours, temperature", "0.2.435",
@@ -1573,3 +1657,42 @@ def anim_key_bars(ctx):
     _check(len(lay.placed) == 60 and best < 0.004, f"{len(lay.placed)} keys laid out in {best * 1000:.2f} ms")
     ctx.metric("60 keys laid out", best * 1000, "ms")
     return f"three poses dragged, copied and taken off, each reached at its key; 60 keys laid out in {best * 1000:.2f} ms"
+
+
+@line("anim.add_list", "Add to the animation: a film from plain clicks", "0.2.671",
+      what="Task 0856b: four poses and two cameras put on the time line by the rows of the list in the left panel, no "
+           "animation made before; built by itself, the crane stands in each pose at its moment; a refusal in words; the "
+           "time line shows free room after the film", order=2517)
+def anim_add_list(ctx):
+    from ...blender import animation, cameras, joints, ops_key_states as K, states
+    scene = ctx.fresh(CRANE_A)
+    j = _boom_joint(scene)
+    poses = {"Down": 0.0, "Half": 0.25, "Up": 0.5, "Low": 0.1}
+    for name, v in poses.items():
+        joints.set_value(j, v)
+        states.save_pose(scene, name)
+    joints.set_value(j, 0.0)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    rows = {(r.kind, r.name): r for g in K.groups(scene) for r in g.rows}
+    clicks = (("POSE", "Up", 2.0), ("POSE", "Half", 4.0), ("POSE", "Low", 6.0), ("POSE", "Down", 8.0),
+              ("CAMERA", "Front", 0.0), ("CAMERA", "Side", 4.0))
+    for kind, name, t in clicks:
+        _check((kind, name) in rows, f"'{name}' is not in the list")
+        scene.frame_set(1 + round(t * 25))
+        ok, text = K.add(scene, kind, name)
+        _check(ok, f"'{name}' at {t:g} s: {text}")
+    a = animation.active(scene)
+    _check(len(scene.fresing.animations) == 1 and scene.fresing.anim_baked == a.name and not animation.is_stale(scene),
+           "the film was not built by the clicks")
+    for kind, name, t in clicks[:4]:
+        scene.frame_set(animation.frame_of(a, t))
+        v = joints.get_value(joints.find(scene, "Boom"))
+        _check(abs(v - poses[name]) < 1e-4, f"at {t:g} s the boom stands at {v:.4f} rad, not {poses[name]}")
+    ok, text = K.add(scene, "POSE", "Gone")
+    a = animation.active(scene)
+    _check(not ok and "not in the project" in text and len(a.blocks) == 6, f"a pose that is gone: {text!r}")
+    first, last = animation.view_wanted((0, 0), scene.frame_start, scene.frame_end, False, 25)
+    _check(last >= scene.frame_end * 1.2, f"the time line shows up to frame {last:.0f} of {scene.frame_end}: no free room")
+    K.forget()
+    return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"

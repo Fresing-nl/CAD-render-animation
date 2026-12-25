@@ -450,8 +450,7 @@ KNOWN = {
 }
 
 
-@pytest.mark.parametrize("set_id", sorted(tour.SETS))
-def test_no_false_alarm_on_the_tour_sets(set_id, tmp_path):
+def check_no_false_alarm(set_id, tmp_path):
     scene = make(set_id, tmp_path)
     if not len(scene.fresing.joints) and not len(scene.fresing.animations):
         return

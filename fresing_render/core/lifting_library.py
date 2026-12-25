@@ -59,7 +59,7 @@ MAJOR = 1
 # other file stays 1.0 (so an older app reads it without a note). This app reads up to READS.
 READS = "1.1"
 KINDS_1_1 = ("rigging_set", "lever_hoist", "beam_clamp", "eye_bolt", "swivel_point", "hook", "master_link",
-             "quad_set")
+             "quad_set", "heave_unit")
 
 MODEL_EXTS = (".step", ".stp", ".glb", ".obj", ".fbx")
 PICTURE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
