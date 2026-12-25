@@ -314,8 +314,7 @@ def layout(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None)
     turned = 2 * (foot * ux + 1.25 * s * uy) + 0.9 * s
 
     got = _frame(L, F, x0, x1, s, room, push, across, turned, foot * uy + 1.25 * s * ux + 0.3 * s)
-    beams = []                                                       # one line of holes: one beam, its flange as wide as they need
-    if got is None:
+    if got is None:                                                  # one line of holes: one beam, its flange as wide as they need
         y0, y1 = L[:, 1].min(), L[:, 1].max()
         sec = section_for(_bending(list(zip(L[:, 0], F))), push, x1 - x0, room, across + y1 - y0)
         on = [sec] * len(L)
@@ -353,7 +352,8 @@ def layout(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None)
             most = max(most, half)
         eyes.append((float(x), float(y), face, float(eye), ways[i], float(half)))
 
-    half = (x1 - x0) / 2 + max(most * ux + 1.25 * s * uy + 0.5 * sec.h, 0.08)
+    beams = []
+    half = float(x1 - x0) / 2 + max(most * ux + 1.25 * s * uy + 0.5 * sec.h, 0.08)
     xm = (x0 + x1) / 2
     for k, (y, row) in enumerate(zip(lines, rows)):
         beams.append(Beam(tuple(mid + u * xm + n * y), tuple(u), 2 * half, sec, zc, _places(L[row, 0] - xm),
@@ -361,7 +361,7 @@ def layout(bottom, wll_t: float = 10.0, top=None, padeye_t: float | None = None)
     if bars:
         ym = sum(lines) / 2
         for x, c, mine in bars:
-            beams.append(Beam(tuple(mid + u * x + n * ym), tuple(n), lines[1] - lines[0] - sec.b, c, zc,
+            beams.append(Beam(tuple(mid + u * x + n * ym), tuple(n), float(lines[1] - lines[0]) - sec.b, c, zc,
                               _places(L[mine, 1] - ym) if mine else (), (), "cross"))
     want = float(SH._wll_scale(wll_t * 0.6)) * 3.0                   # ("top" / "bottom" say where a hole lies: this far from it)
     hole = [np.mean([e[2] + e[4] * e[3] for e in eyes if e[4] == q]) for q in (1, -1)]
@@ -379,7 +379,7 @@ def _frame(L, F, x0, x1, s, room, push, across, turned, along):
     y = L[:, 1]
     if np.ptp(y) <= max(0.25 * s, 0.02):
         return None
-    lo, hi = float(y.min()), float(y.max())                          # a row: the holes from the outermost one inwards to here
+    lo, hi = float(y.min()), float(y.max())                          # (a row: the holes from the outermost one inwards to lo / hi)
     for _ in range(2 * len(y) + 2):
         rows = [y <= lo + 1e-9, y >= hi - 1e-9]
         lines = [(y.min() + lo) / 2, (y.max() + hi) / 2]
