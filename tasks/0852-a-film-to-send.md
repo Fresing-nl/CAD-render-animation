@@ -225,7 +225,7 @@ the same moment on one machine, so rough; most of it was there before).
 
 # 0852h – Clashes are seen before the render
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0851b (0852c is merged; answer 1: ★) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0852g's finished branch** (green, waiting for the merge train): if `main` does not have 0852g yet, merge `claude/intelligent-johnson-esfys5` into yours first; queue only when 0852g is on `main` · **Branch:** the session's
 **Area:** `blender/estimate.py`, `clash.py` (called, not changed), `ui_video.py`
 
 1. **★ Render animation and Start queue / Start later check by themselves** when the film was not checked since the last change, with progress and "Render without the check". Clashes: "3 clashes, worst 38 mm: tool in the workpiece – Look / Render anyway". None: it goes on without a click.
