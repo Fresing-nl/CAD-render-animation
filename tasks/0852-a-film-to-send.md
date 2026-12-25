@@ -295,6 +295,21 @@ the same moment on one machine, so rough; most of it was there before).
 2. **One font:** without a brand font the preview takes the app's font and the film Blender's typewriter letters. Both take the app's.
 3. Pictures: a dark, a light and a two-coloured logo, preview beside film.
 
+## Report 0852i (24 Dec 2026)
+
+**Done.**
+- **Cards:** the title and end card pick a white or dark ground (and dark or white words) from the logo's own solid pixels, unless the colour was chosen. A chosen colour stays; the line under Contact in *Brand kit & logo* says "Logo will not read" (or Text) and **Auto** hands the colours back. A saved kit remembers that no colour was chosen. A logo without see-through (a JPG box) gets the ground nearest its border.
+- **Font:** without a brand font the film now uses the app's font (Inter), as the camera view does; this also covers captions, labels, watermark and picture captions in the video.
+- **Unchanged:** a kit saved before keeps its colours; without a logo the cards are as before; labels, picture cards and the exhibition stand use the colour boxes as they did.
+
+**Pictures** (`img/0852i_cards.jpg`, real Blender 5.2.3 on the web machine, left the camera view's drawing, right the film's frame): dark-lettered logo → white card, light-lettered → dark, green and red → white.
+
+**Tested:** `tests/test_cards_0852i.py` (11 tests), the video and finishing tests, PC check line `video.cards` (new), guide text and `img/panel_6_brand.png`.
+
+**Open:** the colour box still shows the dark default while the app has picked white; the line below says what is drawn. Limits used to judge "reads": contrast 1.8 for the logo, at most 12 % of it lost, 3.0 for the words.
+
+**Model:** Sonnet, effort as given – right for the task.
+
 ---
 
 # 0852k – More words for looks

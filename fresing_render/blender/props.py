@@ -8942,14 +8942,17 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     brand_color1: FloatVectorProperty(name="Card colour", update=_stand_brand_changed, subtype="COLOR",
                                       size=3, min=0.0, max=1.0,
                                       default=(0.0075, 0.0144, 0.0273),
-                                      description="The background of the title card and the end card")
+                                      description="The background of the title card and the end card. Left as "
+                                                  "it is, the app makes the card light or dark by itself so that "
+                                                  "the logo reads")
     brand_color2: FloatVectorProperty(name="Text colour", update=_stand_brand_changed, subtype="COLOR",
                                       size=3, min=0.0, max=1.0,
                                       default=(1.0, 1.0, 1.0),
-                                      description="The colour of the text on the title card and the end card")
+                                      description="The colour of the text on the title card and the end card. "
+                                                  "Left as it is, it is white on a dark card and dark on a light one")
     brand_font: StringProperty(name="Font", update=_stand_brand_changed, subtype="FILE_PATH",
                                description="A font file (.ttf or .otf) for the cards, captions and watermark. "
-                                           "Empty: Blender's own font")
+                                           "Empty: the app's own font")
     brand_contact: StringProperty(name="Contact line", update=_stand_brand_changed,
                                   description="The line under the logo on the end card, e.g. the website and e-mail "
                                               "address")

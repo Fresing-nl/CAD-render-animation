@@ -585,6 +585,36 @@ def video_finishing(ctx):
     return "logo, watermark words and the Fresing logo watermark on the picture"
 
 
+@line("video.cards", "Title and end card read on their ground", "next",
+      what="A logo with dark letters gets a light end card by itself; a colour you chose stays", order=1585)
+def video_cards(ctx):
+    import numpy as np
+
+    from ...blender import video
+    from ...core import brand, finish_layout
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    logo = os.path.join(ctx.work, "PC check dark logo.png")
+    px = np.zeros((60, 200, 4), np.uint8)                       # see-through, dark letters
+    px[10:50, 10:160] = (21, 42, 80, 255)
+    brand.write_png(logo, px)
+    s.property_unset("brand_color1")
+    s.property_unset("brand_color2")
+    s.brand_logo, s.brand_contact = logo, "www.example.com"
+    _check(video.card_colours(s).ground == brand.CARD_LIGHT, "a dark logo did not get a light card")
+    s.brand_color1 = brand.rgb_linear(brand.CARD_DARK)
+    card = video.card_colours(s)
+    _check(card.ground == brand.CARD_DARK and card.logo_bad, "the chosen card colour did not stay, or no warning")
+    s.property_unset("brand_color1")
+    card = video.card_colours(s)
+    fin = brand.Finishing(end_on=True, end_text=s.brand_contact, logo_file=logo, end_seconds=1.0,
+                          card1=card.ground, card2=card.text)
+    end = finish_layout.picture(fin, (640, 360), "END", logo_wh=(200, 60))
+    _check(end.of("rect")[0].rgb == (1.0, 1.0, 1.0), "the end card is not white")
+    _check(os.path.isfile(video.app_font()), "the app's font is not where the film looks for it")
+    return "dark logo on a light card; a chosen colour stays and is warned about"
+
+
 def _crane_still_scene(ctx):
     """The crane with the Product studio look and a fresh camera."""
     import bpy
