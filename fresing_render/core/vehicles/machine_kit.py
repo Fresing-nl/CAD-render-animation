@@ -41,13 +41,28 @@ def light() -> bool:
 
 
 # --------------------------------------------------------------------------------------------- bodies as a function
+FAR = .10                                                      # beyond this only roughly how far
+
+
 class Sd:
     """How far points lie outside a body (− inside), and the box it lies in."""
     def __init__(self, f, lo, hi):
         self.f, self.lo, self.hi = f, np.asarray(lo, float), np.asarray(hi, float)
+        self.was = (None, None)
 
     def __call__(self, P):
-        return self.f(P)
+        if self.was[0] is not P:                                                                 # asked twice by what is made from it
+            self.was = (P, self.f(P))
+        return self.was[1]
+
+    def by(self, P):
+        """The same, but far from its box only how far the box is: cheap for a small thing in a large body."""
+        d = np.linalg.norm(np.maximum(np.maximum(self.lo - P, P - self.hi), 0), axis=1)
+        k = d < FAR
+        if k.all():
+            return self(P)
+        d[k] = self.f(P[k])
+        return d
 
     def mirrored(self):
         return Sd(lambda P: self.f(P * [1, -1, 1]), [self.lo[0], -self.hi[1], self.lo[2]], [self.hi[0], -self.lo[1], self.hi[2]])
@@ -65,10 +80,10 @@ class Sd:
 
     def shell(self, thick, r=.002):
         """Only its skin, ``thick`` deep."""
-        return less(self, Sd(lambda P: self.f(P) + thick, self.lo, self.hi), r)
+        return less(self, Sd(lambda P: self(P) + thick, self.lo, self.hi), r)
 
     def grown(self, d):
-        return Sd(lambda P: self.f(P) - d, self.lo - d, self.hi + d)
+        return Sd(lambda P: self(P) - d, self.lo - d, self.hi + d)
 
     def warped(self, back, pad=.1):
         """The body bent: ``back(P)`` = where a point of the bent one was before."""
@@ -85,36 +100,60 @@ class _Outline:
         self.d = self.b - self.a
         self.q = np.maximum((self.d ** 2).sum(1), 1e-12)
         self.few = None
-        if len(a) > keep + 3:
+        if len(a) > 4:
+            keep = min(keep, len(a) - 1)
             pad = .10
             self.lo, hi = a.min(0) - pad, a.max(0) + pad
-            self.g = max((hi - self.lo).max() / 90, .004)
+            self.g = max((hi - self.lo).max() / 160, .003)
             n = np.ceil((hi - self.lo) / self.g).astype(int) + 1
             G = self.lo + np.stack(np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing="ij"), 2).reshape(-1, 2) * self.g
-            out = [np.argpartition(self._to(G[i:i + 3000], None), keep, 1)[:, :keep] for i in range(0, len(G), 3000)]
+            out, d = [], []
+            for i in range(0, len(G), 3000):
+                q = self._to(G[i:i + 3000], None)
+                out.append(np.argpartition(q, keep, 1)[:, :keep]), d.append(q.min(1))
             self.few, self.n = np.concatenate(out), n
+            self.field = np.where(self._in(G), -1, 1) * np.sqrt(np.concatenate(d))
 
     def _to(self, P, k):
         a, d, q = (self.a[None], self.d[None], self.q[None]) if k is None else (self.a[k], self.d[k], self.q[k])
-        w = P[:, None] - a
-        t = np.clip((w * d).sum(2) / q, 0, 1)
-        w = w - t[..., None] * d
-        return (w * w).sum(2)
+        x, y = P[:, :1] - a[..., 0], P[:, 1:] - a[..., 1]
+        t = np.clip((x * d[..., 0] + y * d[..., 1]) / q, 0, 1)
+        x, y = x - t * d[..., 0], y - t * d[..., 1]
+        return x * x + y * y
+
+    def _in(self, p):
+        out = np.empty(len(p), bool)
+        s = self.d[:, 0] / np.where(np.abs(self.d[:, 1]) < 1e-12, 1e-12, self.d[:, 1])
+        for i in range(0, len(p), 20000):
+            q = p[i:i + 20000]
+            y = q[:, 1:2]
+            up = (self.a[None, :, 1] > y) != (self.b[None, :, 1] > y)
+            out[i:i + 20000] = (up & (q[:, :1] < s * (y - self.a[None, :, 1]) + self.a[None, :, 0])).sum(1) % 2 == 1
+        return out
 
     def __call__(self, P):
-        out = np.empty(len(P))
-        for i in range(0, len(P), 60000):
-            p = P[i:i + 60000]
-            k = None
-            if self.few is not None:
-                c = np.clip(((p - self.lo) / self.g + .5).astype(int), 0, self.n - 1)
-                k = self.few[c[:, 0] * self.n[1] + c[:, 1]]
-            r = np.sqrt(self._to(p, k).min(1))
-            y = p[:, 1:2]
-            up = (self.a[None, :, 1] > y) != (self.b[None, :, 1] > y)
-            s = self.d[:, 0] / np.where(np.abs(self.d[:, 1]) < 1e-12, 1e-12, self.d[:, 1])
-            inside = (up & (p[:, :1] < s * (y - self.a[None, :, 1]) + self.a[None, :, 0])).sum(1) % 2 == 1
-            out[i:i + 60000] = np.where(inside, -r, r)
+        if self.few is None:
+            r = np.sqrt(self._to(P, None).min(1))
+            return np.where(self._in(P), -r, r)
+        n = self.n
+        q = np.clip((P - self.lo) / self.g, 0, n - 1.001)
+        beyond = np.linalg.norm(np.maximum(np.maximum(self.lo - P, P - self.lo - (n - 1) * self.g), 0), axis=1)
+        c = q.astype(int)
+        t = q - c
+        i = c[:, 0] * n[1] + c[:, 1]
+        F = self.field
+        out = (F[i] * (1 - t[:, 1]) + F[i + 1] * t[:, 1]) * (1 - t[:, 0]) + (F[i + n[1]] * (1 - t[:, 1]) + F[i + n[1] + 1] * t[:, 1]) * t[:, 0]          # far from the line: read from the field
+        out = np.hypot(np.maximum(out, 0), beyond) + np.minimum(out, 0)
+        k = np.flatnonzero(np.abs(out) < 4 * self.g)
+        if len(k):                                                                                    # near it: exactly
+            p = P[k]
+            m = np.minimum((q[k] + .5).astype(int), n - 1)
+            r = np.sqrt(self._to(p, self.few[m[:, 0] * n[1] + m[:, 1]]).min(1))
+            s = out[k] > 0
+            w = np.abs(out[k]) < 1.5 * self.g
+            if w.any():
+                s[w] = ~self._in(p[w])
+            out[k] = np.where(s, r, -r)
         return out
 
 
@@ -171,17 +210,26 @@ def rod(a, b, r, edge=.003):
 
 def meet(a, b, r=.004):
     """What lies in both, the new edge round with ``r``."""
-    return Sd(lambda P: _round(a(P), b(P), r), np.maximum(a.lo, b.lo), np.minimum(a.hi, b.hi))
+    
+    def f(P):
+        v = a(P)
+        k = v < FAR
+        if k.all():
+            return _round(v, b(P), r)
+        v = v.copy()
+        v[k] = _round(v[k], b.f(P[k]), r)
+        return v
+    return Sd(f, np.maximum(a.lo, b.lo), np.minimum(a.hi, b.hi))
 
 
 def less(a, b, r=.004):
     """``a`` without ``b``."""
-    return Sd(lambda P: _round(a(P), -b(P), r), a.lo, a.hi)
+    return Sd(lambda P: _round(a(P), -b.by(P), r), a.lo, a.hi)
 
 
 def join(a, b, r=.004):
     """Both, the hollow between them filled with ``r`` (a weld, a cast fillet)."""
-    return Sd(lambda P: -_round(-a(P), -b(P), r), np.minimum(a.lo, b.lo) - r * .3, np.maximum(a.hi, b.hi) + r * .3)
+    return Sd(lambda P: -_round(-a(P), -b.by(P), r), np.minimum(a.lo, b.lo) - r * .3, np.maximum(a.hi, b.hi) + r * .3)
 
 
 def many(op, first, others, r=.004):
@@ -253,6 +301,37 @@ def nets(f: Sd, h):
         gr, v = _grad(f, P)
         P = P - np.clip(v / np.maximum((gr * gr).sum(1), .2), -h, h)[:, None] * gr
     return P, tris(np.concatenate(Q))
+
+
+def hit(f: Sd, at, way, far=3.0):
+    """Where a line from ``at`` along ``way`` meets the body -> (place, the way out there)."""
+    p, w = np.asarray(at, float).copy(), unit(*way)
+    for _ in range(400):
+        d = float(f(p[None])[0])
+        if abs(d) < 1e-5 or np.linalg.norm(p - at) > far:
+            break
+        p += w * d * .8
+    g, _v = _grad(f, p[None])
+    return p, unit(*g[0])
+
+
+def against(at, out_, up=(0, 0, 1)):
+    """The plane that lies against a surface: u to the right of who looks at it, v up -> what ``laid`` and ``Sd.at`` want: (frame, at)."""
+    n = unit(*out_)
+    u = unit(*np.cross(up, n))
+    return np.stack([u, np.cross(n, u), n], 1), np.asarray(at, float)
+
+
+def stuck(ps, f, where, h=0.0):
+    """Flat pieces (drawn in the plane z = 0) laid on a body's own, bent surface."""
+    out = []
+    for p in [ps] if isinstance(ps, Part) else ps:
+        q = laid(p, where)
+        n = where[0][:, 2]
+        for _ in range(3):
+            q.V = q.V - (f(q.V) - p.V[:, 2] - h)[:, None] * n
+        out.append(q)
+    return out
 
 
 FINE = {"close": (1.0, .00022), "near": (1.3, .0011), "light": (3.0, .008)}              # the grid's size times, how far a point may be left out
@@ -578,17 +657,19 @@ def pane_in(name, outline, where=None, thick=.006, band=.022, rubber=.013, deep=
         V2 = np.concatenate(q)
         V = np.concatenate([V2, np.zeros((len(V2), 1))], 1)
     else:                                                                                        # an even net of points, so the bend is even
-        g = max(.03, np.ptp(o, 0).max() / 26)
-        M = c.extrude(.01)
-        lo, hi = o.min(0), o.max(0)
-        for x in np.arange(lo[0] + g, hi[0], g):
-            a, b = M.split_by_plane([1, 0, 0], x)
-            M = a + b
-        me = M.refine_to_length(g).to_mesh64()
-        V, T = np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts, int)
-        keep = (V[T][:, :, 2] < 1e-6).all(1)
-        V, T = weld(V, T[keep], 1e-7)
-        V = V * [1, 1, 0]
+        k = 18 if close() else 8 if not light() else 3
+        lo, hi = inner.min(0), inner.max(0)
+        xs, zs = np.linspace(lo[0], hi[0], k + 1), np.linspace(lo[1], hi[1], k + 1)
+        Vs, Ts, n = [], [], 0
+        for a, b in zip(xs[:-1], xs[1:]):
+            col = c ^ m3.CrossSection([[(a, lo[1] - 1), (b, lo[1] - 1), (b, hi[1] + 1), (a, hi[1] + 1)]])
+            for d, e in zip(zs[:-1], zs[1:]):
+                q = (col ^ m3.CrossSection([[(a - 1, d), (b + 1, d), (b + 1, e), (a - 1, e)]])).to_polygons()
+                if q:
+                    Ts.append(np.asarray(m3.triangulate(q), int) + n), Vs.append(np.concatenate(q))
+                    n += len(Vs[-1])
+        V = np.concatenate(Vs)
+        V, T = weld(np.concatenate([V, np.zeros((len(V), 1))], 1), np.concatenate(Ts), 1e-6)
     n = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])[:, 2].sum()
     if n * out < 0:
         T = T[:, ::-1]
