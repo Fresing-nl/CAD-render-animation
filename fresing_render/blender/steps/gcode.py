@@ -20,6 +20,22 @@ def bake(k, b, f0, f1) -> None:
                                                  k.warnings, k.merge))
 
 
+def walk(k, b, f0, f1) -> None:
+    """The axes' travel and where the program leaves them, read from the program (its tool copies, chips and air belong
+    to a Build); ``k.lines`` = {joint name: (line of its lowest value, line of its highest)}."""
+    from .. import film_walk
+    got = film_walk.program(k.scene, k.anim, b, k.jstate)
+    if got is None:
+        return
+    ends, last = got
+    for name, (lo, lo_line, hi, hi_line) in ends.items():
+        if name not in k.jstate:                # an axis that follows another joint: no step moves it
+            continue
+        k.jkeys[name] = [(f0, k.jstate[name]), (f0, lo), (f0, hi), (f1, last[name])]
+        k.lines[name] = (lo_line, hi_line)
+    k.jstate.update((n, v) for n, v in last.items() if n in k.jstate)
+
+
 def draw(context, box, col, scene, a, b) -> None:
     from ..ui_gcode import draw_step
     draw_step(context, box, scene, a, b)
@@ -67,4 +83,4 @@ TIME_LINE = OnTimeLine(PLAY, ("motion",), check=_check, read=_read)
 
 KINDS = (Kind("GCODE", 8, "Run G-code program", "Moves the CNC machine's X, Y and Z joints (and its spindle) exactly as a "
               "CNC program would (set the machine up in 4 Motion > CNC machine)", "FILE_SCRIPT", motion=True,
-              length="PROGRAM", label_of=label, bake=bake, draw=draw, add=add, time_line=TIME_LINE),)
+              length="PROGRAM", label_of=label, bake=bake, walk=walk, draw=draw, add=add, time_line=TIME_LINE),)

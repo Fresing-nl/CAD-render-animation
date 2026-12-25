@@ -938,7 +938,7 @@ def _give(kind_id: str, key: str, value) -> None:
 
 
 def _field(kind, f):
-    """The Blender property of one setting, or None when it is no number, choice or tick."""
+    """The Blender property of one setting, or None when it is no number, choice, tick or text."""
     tip = f.tip or f"{f.label} of the {kind.label.lower()}"
     if f.lo is not None:
         u = {"mm": " (mm)", "deg": " (°)"}.get(f.unit, "")
@@ -958,6 +958,9 @@ def _field(kind, f):
                             get=lambda _s: keys.index(_value(kind.id, f.key)), set=lambda _s, i: _give(kind.id, f.key, keys[i]))
     if isinstance(kind.start[f.key], bool) and f.key != "apart":         # (a chain's loose links: "Make it turn" sets it)
         return BoolProperty(name=f.label, description=tip, get=lambda _s: bool(_value(kind.id, f.key)), set=lambda _s, v: _give(kind.id, f.key, bool(v)))
+    if isinstance(kind.start[f.key], str):                              # words the kind reads itself: colours from the top
+        return StringProperty(name=f.label, description=tip + ". Type the words and press Enter",
+                              get=lambda _s: str(_value(kind.id, f.key)), set=lambda _s, v: _give(kind.id, f.key, v))
     return None
 
 
