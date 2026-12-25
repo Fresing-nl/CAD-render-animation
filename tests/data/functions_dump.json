@@ -112,7 +112,8 @@
 "web": [
 "cnc",
 "offshore",
-"product"
+"product",
+"lifting"
 ],
 "house": [],
 "lifting": [
@@ -462,6 +463,7 @@
 "animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.clash",
 "animation.email_clip",
 "animation.fade",
 "animation.finish_in_view",
@@ -807,8 +809,11 @@
 "builder": [
 "animation.add",
 "animation.add_list",
+"animation.brand",
 "animation.build",
 "animation.clash",
+"animation.finish_in_view",
+"animation.finishing",
 "animation.joint_step",
 "animation.motor",
 "flex.avoid",
@@ -964,6 +969,7 @@
 "animation.camera_moves",
 "animation.camera_path",
 "animation.cards",
+"animation.clash",
 "animation.email_clip",
 "animation.fade",
 "animation.finish_in_view",
@@ -4019,7 +4025,7 @@
 "motion.platform"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.671",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [
@@ -4047,7 +4053,7 @@
 "motion.platform"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.671",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -6257,7 +6263,7 @@
 "maker.generate"
 ],
 "lesson": "",
-"since": "next",
+"since": "0.2.671",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8689,7 +8695,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "next",
+"changed": "0.2.671",
 "workspaces": [
 "lifting"
 ],
@@ -8742,7 +8748,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "next",
+"changed": "0.2.671",
 "workspaces": [
 "lifting"
 ],
@@ -9737,7 +9743,7 @@
 "anim.add_list"
 ],
 "lesson": "crane:12",
-"since": "next",
+"since": "0.2.671",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -10722,7 +10728,7 @@
 ],
 "lesson": "lay_film:9",
 "since": "0.2.23",
-"changed": "next",
+"changed": "0.2.671",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

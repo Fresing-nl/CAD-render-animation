@@ -8,7 +8,7 @@ from ..tour import Build, MOTION, _camera, _check, _shot, _update, stop, tour_se
 ANIM = "Still at sea"
 
 
-@tour_set("platforms", "Platforms on cylinders", "test_platforms_a.step", added="next", order=117)
+@tour_set("platforms", "Platforms on cylinders", "test_platforms_a.step", added="0.2.671", order=117)
 def build_platforms(b: Build):
     from mathutils import Vector
 
@@ -41,5 +41,5 @@ stop("platform", MOTION, "platforms", "A gangway kept still at sea",
      "Press Build & play. The boat rolls in a rough sea. The gangway platform stays level at its height, and its six cylinders work "
      "all the time to keep it there. The table beside it stands on three cylinders: it goes up and tilts all round, and moves "
      "with the boat. 4 Motion > Platforms on cylinders has their sliders and says how much stroke is left.",
-     where=places.where("FRESING_PT_platforms"), animation=ANIM, play=True, since="next", check=_check_platform,
+     where=places.where("FRESING_PT_platforms"), animation=ANIM, play=True, since="0.2.671", check=_check_platform,
      auto="clip", order=497)

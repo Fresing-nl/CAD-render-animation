@@ -585,7 +585,7 @@ def video_finishing(ctx):
     return "logo, watermark words and the Fresing logo watermark on the picture"
 
 
-@line("video.cards", "Title and end card read on their ground", "next",
+@line("video.cards", "Title and end card read on their ground", "0.2.671",
       what="A logo with dark letters gets a light end card by itself; a colour you chose stays", order=1585)
 def video_cards(ctx):
     import numpy as np
@@ -1654,7 +1654,7 @@ def anim_key_bars(ctx):
     return f"three poses dragged, copied and taken off, each reached at its key; 60 keys laid out in {best * 1000:.2f} ms"
 
 
-@line("anim.add_list", "Add to the animation: a film from plain clicks", "next",
+@line("anim.add_list", "Add to the animation: a film from plain clicks", "0.2.671",
       what="Task 0856b: four poses and two cameras put on the time line by the rows of the list in the left panel, no "
            "animation made before; built by itself, the crane stands in each pose at its moment; a refusal in words; the "
            "time line shows free room after the film", order=2517)

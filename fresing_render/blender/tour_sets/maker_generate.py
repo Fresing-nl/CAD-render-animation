@@ -9,7 +9,7 @@ from __future__ import annotations
 from ..tour import ALL, Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("maker_generate", "A generated workshop round the mill", "test_mill.step", added="next", order=496.7)
+@tour_set("maker_generate", "A generated workshop round the mill", "test_mill.step", added="0.2.671", order=496.7)
 def build_maker_generate(b: Build):
     """The mill's import, the machine shop with number 217 round it, seen at eye height."""
     from .. import maker_workshop, ops_maker_generate
@@ -30,5 +30,5 @@ stop("maker_generate", LOOK, "maker_generate", "A generated workshop",
      "picture, a size, and the number 217. Press Again a few times: each time another machine shop stands round the mill "
      "and the mill stays where it is; Back brings the one before. Type 217 and press Generate: this workshop is back. "
      "Ctrl+Z takes one step back at a time.",
-     where="Fresing > Surroundings maker… (Workshop, Simple, Generate…)", since="next", check=_check_generated, models=ALL,
+     where="Fresing > Surroundings maker… (Workshop, Simple, Generate…)", since="0.2.671", check=_check_generated, models=ALL,
      order=298.7)

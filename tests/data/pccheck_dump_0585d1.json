@@ -1180,7 +1180,7 @@
   {
    "id": "motion.platform",
    "title": "A platform on six cylinders, kept still at sea",
-   "since": "next",
+   "since": "0.2.671",
    "modes": [
     "full"
    ],
@@ -3488,7 +3488,7 @@
   {
    "id": "video.cards",
    "title": "Title and end card read on their ground",
-   "since": "next",
+   "since": "0.2.671",
    "modes": [
     "full"
    ],
@@ -5402,7 +5402,7 @@
   {
    "id": "anim.add_list",
    "title": "Add to the animation: a film from plain clicks",
-   "since": "next",
+   "since": "0.2.671",
    "modes": [
     "full"
    ],
@@ -5978,7 +5978,7 @@
   {
    "id": "maker.generate",
    "title": "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
-   "since": "next",
+   "since": "0.2.671",
    "modes": [
     "full"
    ],
@@ -6808,7 +6808,7 @@
   {
    "id": "heavy.generate",
    "title": "Big machine: a generated workshop round it, Again ten times",
-   "since": "next",
+   "since": "0.2.671",
    "modes": [
     "heavy"
    ],

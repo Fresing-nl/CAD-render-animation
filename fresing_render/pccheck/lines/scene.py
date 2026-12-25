@@ -2586,7 +2586,7 @@ def maker_presets(ctx):
 
 
 @line("maker.generate", "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
-      "next",
+      "0.2.671",
       what="Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a "
            "machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the "
            "same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with "

@@ -22,11 +22,11 @@ fn(id="machines.ball_ends", order=885, task_ws=('animator', 'builder'), short="B
    manual_estimate=("use", 900, "an aim constraint per rod and a check that it keeps its length"))
 fn(id="machines.platform", order=887, task_ws=('animator', 'builder'), short="Platforms", family="machines",
    title="Platform on cylinders: tilting tables, gangways kept still at sea", panel="FRESING_PT_platforms",
-   button="fresing.platform_setup", guide="platforms", tour=("platform",), pccheck=("motion.platform",), since="next",
+   button="fresing.platform_setup", guide="platforms", tour=("platform",), pccheck=("motion.platform",), since="0.2.671",
    manual_estimate=("use", 3600, "six cylinders with ball ends, six joints and a check of every stroke"))
 fn(id="machines.platform_still", order=888, task_ws=('animator', 'builder'), short="Still at sea", family="machines",
    title="Keep a platform still at sea", panel="FRESING_PT_platforms", prop="still", guide="platform-still", tour=("platform",),
-   pccheck=("motion.platform",), since="next")
+   pccheck=("motion.platform",), since="0.2.671")
 fn(id="machines.mechanism", order=890, task_ws=('animator', 'builder'), title="Mechanisms: scissor lift, crank", family="machines",
    panel="FRESING_PT_mechanisms", button="fresing.mechanism_add", guide="mechanisms", tour=("mechanism",),
    pccheck=("joints.mechanism",), since="0.2.26", changed="0.2.597")

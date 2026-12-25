@@ -284,7 +284,7 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
-@line("motion.platform", "A platform on six cylinders, kept still at sea", "next",
+@line("motion.platform", "A platform on six cylinders, kept still at sea", "0.2.671",
       what="A gangway platform is set up from two clicks: its six cylinders are found and follow its sliders; in a rough sea it "
            "stays in its place while the ship moves, every ball stays in its socket, and a stroke that is too short is said "
            "with its time. A table on three cylinders beside it (one telescopic)", order=586)

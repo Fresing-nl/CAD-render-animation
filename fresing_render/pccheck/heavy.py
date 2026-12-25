@@ -2015,7 +2015,7 @@ def heavy_move_building(ctx):
             f"{max(downs):.2f} s (slowest of 5)")
 
 
-@line("heavy.generate", "Big machine: a generated workshop round it, Again ten times", "next", (H,),
+@line("heavy.generate", "Big machine: a generated workshop round it, Again ten times", "0.2.671", (H,),
       requires=("heavy.import",), expected=60,
       what="A machine shop generated round the 3,000-part machine, then Again ten times, Only the looks and Only the things",
       shows="Whether trying one workshop after the other stays quick with a big model in the project (the aim: at most 2 s "
