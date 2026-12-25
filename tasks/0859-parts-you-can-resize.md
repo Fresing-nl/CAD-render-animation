@@ -169,7 +169,7 @@ meanwhile (the flat end of a shaft, a cylinder that waited for a third click); t
 
 # 0859e – Pipes, bends, flanges, valves (brief 23 Dec, lead)
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** `claude/trusting-ride-75jitb`
 **Area:** `core/parts/pipes.py` (yours alone; today's pipe kind stays as it is), tests. **Edit no shared file:** `tasks/0859/PARTS-API.md` part 1 is the contract; what it cannot do goes in the report
 
 1. **A pipe along a line with any number of bends:** cut lengths worked out, a bend that does not fit between two corners is said with the millimetres.
@@ -178,6 +178,43 @@ meanwhile (the flat end of a shaft, a cylinder that waited for a third click); t
 4. What 0859a's tester doubted for this part (`SOURCES.md`): walls and most weld-neck rows were from memory.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/e/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (24 Dec 2026)
+
+**Made:** twelve new kinds in the set "Pipes", no Blender in them: `pipe_line` (`pipes.py`); tee, reducer (even, flat on one side), cap, flange (welding neck,
+loose on a collar, blind), flanged joint, gasket, clamp (two halves, U-bolt), support (`fittings.py`); gate, ball and butterfly valve (`valves.py`). For 0859b / i / j:
+`tasks/0859/PIPES-API.md`. Pictures: `tasks/0859/e/*.jpg`, sources: `tasks/0859/e/SOURCES.md`.
+
+- **Pipe along a line:** up to 40 corners in any direction, also from clicked points. It says what to saw ("Pipe to cut: 796, 896, 596 mm") and where a bend does not
+  fit ("Between corner 1 and 2: two bends do not fit, 115 mm too short").
+- **Flanged joint:** the bolts' thread and length are worked out and said ("12 bolts M20 x 80, clamping 50 mm"); "Is there already" gives gasket, bolts and
+  the other flange for a pipe that stands there.
+- **Valves:** the gate valve's hand wheel turns; the ball valve's lever and its ball, the butterfly's lever (or gearbox with hand wheel, 40 : 1) and its disc turn together.
+- **0859a's doubts:** its tester was right on the raised faces, the heights at DN 450 – 600 and the bend of DN 15; also wrong were the thicknesses at DN 450 – 600.
+  All put right in the table, so today's `pipe` is drawn a few mm different there (its `version` is 2).
+
+**Measured (web machine, 4 cores).** `check --step` right for all 13 kinds. Triangles at the usual size 576 (gasket) … 19,872 (flanged joint); the older `pipe` kind stays at
+33,408. Every valve at every size opened and shut: no part cuts another; so do flanged joints, clamps and supports at every DN from 15 to 600. Every kind goes through
+the scene and out as STEP and in again with the same sizes.
+
+**Left open / to know**
+- **Pipe walls have one source only** (`dodo`): no second table of EN walls could be opened. DN 65 has 8 holes; 4 are in use too.
+- **Makers' sites were blocked** for this machine. Gasket, clamp, EN 558 lengths, the gate valve's height and four butterfly heights were seen in web search results,
+  not on the page itself; hand wheels and ball valve levers are an American valve's. All named in `SOURCES.md`.
+- **STEP files:** a tee's bores meet in fine steps and a flat reducer is 32 thin cones; in the app both are exact. A cut hole and a slanted cone as pieces of
+  `shapes.py` + `step.py` would cure it.
+- **A fault in `step.py` (0859a's, shared, not touched):** `_melted` does not catch OpenCascade's own error (`Standard_Failure`), so a hard shape stops the STEP export
+  instead of trying the next way. My kinds stay clear of it at every size tried; one line cures it.
+- The gate valve is drawn open only. PN 16 only. No click yet that puts a fitting on a pipe's end (0859b / i; the frame is worked out by `pipes.meet`).
+- Not tried: Windows, the real app's window (there is no button yet). No independent tester (the brief asked for none).
+- `THIRD-PARTY-NOTICES.md` has a new entry (and its copy in the app): the flange and fitting tables are CC BY 4.0 and want their maker named.
+
+**Runs:** one full run (51654402798, 174 jobs, 37 min). One job red: the speed check of the lifting plan's drawing (`tools/ui_test_lift_drawing.py`, 27.4 and 20.2 ms against 20), which this task does
+not touch. It swings with GitHub's machine (0.04 – 16 ms in three other tasks' green runs) and is already mended on `main` (d9a3ac17d, 0860g), after this branch began. Run
+again alone twice: red, then green.
+
+**Work:** Opus · Medium, right for it; the OpenCascade faults took the most time. Subagents: four tried to open makers' pages and got nothing. No version: nothing to see
+in the app before 0859b.
 
 ---
 
