@@ -274,6 +274,14 @@ def material(key: str):
         c, rough, metal, coat, takes = looks.PLAIN[key]
         got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None)
         m.diffuse_color = (*c, 1)
+        if key == "milk":                                        # a sheet has two faces: each lets two thirds on, half of it scattered
+            for shader, share in (("ShaderNodeBsdfTranslucent", .33), ("ShaderNodeBsdfTransparent", .50)):
+                s, mx = b.new(shader), b.new("ShaderNodeMixShader")
+                b.put(s.inputs["Color"], tuple(min(1.0, q * 1.2) for q in c))
+                b.put(mx.inputs[0], share)
+                nt.links.new(got, mx.inputs[1])
+                nt.links.new(s.outputs[0], mx.inputs[2])
+                got = mx.outputs[0]
     nt.links.new(got, out)
     return m
 

@@ -28,6 +28,10 @@ def shoot(shots, folder, width=960, samples=16, level="NEAR", shape=.625, say=pr
     from mathutils import Matrix, Vector
     from fresing_render.blender import vehicles as B
     from fresing_render.core import vehicles as V
+    if any("lit" in q[3] for q in shots):                             # real lights need the app's scene settings
+        import fresing_render
+        if not hasattr(bpy.types.Scene, "fresing"):
+            fresing_render.register()
     B.FOLDER[0] = ""
     scene = bpy.context.scene
     for o in list(scene.objects):
@@ -43,7 +47,10 @@ def shoot(shots, folder, width=960, samples=16, level="NEAR", shape=.625, say=pr
         sp = V.change(sp, paint={"scheme": "one", "c1": opt.get("colour", WHITE)})
         size = V.design_of(sp).size(sp)
         mid = (size.front + size.rear) / 2
-        ob = B.add(scene, sp, (-mid, 0, 0), lights=False)
+        ob = B.add(scene, sp, (-mid, 0, 0), lights="lit" in opt)
+        if "lit" in opt:                                             # the function of a lamp that is on
+            ob["fr_lamp_" + opt["lit"]] = 1.0
+            ob.update_tag()
         B.set_level(ob, opt.get("level", level))
         a = math.radians(turn)
         if "near" in opt:

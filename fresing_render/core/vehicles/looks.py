@@ -21,5 +21,5 @@ LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
 PLAIN.update(LATER)
 KEYS = (*KEYS, *LATER, "tarp")
-GLASS["milk"] = (.66, .68, .58)                       # a roof that lets light in (0893a)
+PLAIN["milk"] = ((.80, .81, .74), .38, 0, .15, .5)      # a roof that lets light in (0893a): this, and more than half of the light goes through
 KEYS = (*KEYS, "milk")

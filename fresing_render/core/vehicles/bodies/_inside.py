@@ -109,13 +109,14 @@ def inside(b, v, wall, front, holes, y1, z1):
         b.box("LASHING POINT", "galv", (d - .055, d + .055), (y - .26, y - .15), (FLOOR + .001, FLOOR + .007), .002, both=True)
         b.box("LASHING POINT", "dark", (d - .038, d + .038), (y - .243, y - .167), (FLOOR + .006, FLOOR + .009), 0, both=True, seg=0)
         b.rod("LASHING RING", "steel", [(d - .028, y - .205, FLOOR + .014), (d - .020, y - .180, FLOOR + .020), (d + .020, y - .180, FLOOR + .020), (d + .028, y - .205, FLOOR + .014)], .006, 6, both=True)
-    if v.lights == "round":
-        for d in np.linspace(.7, L - .7, max(2, round(L / 2.0))):
+    if v.lights == "round":                                                  # they go on with the cab light
+        for k, d in enumerate(np.linspace(.7, L - .7, max(2, round(L / 2.0)))):
             b.box("INSIDE LAMP", "plate_white", (d - .075, d + .075), (-.075, .075), (b.top - .110, b.top - .085), .008)
-            b.box("INSIDE LAMP", "white_lamp", (d - .055, d + .055), (-.055, .055), (b.top - .118, b.top - .108), .004)
+            b.lamp("INSIDE LAMP", f"inside_{k + 1}", "cab", (.11, .11, .010), (-d, 0, b.top - .113), (0, 0, -1), .004, "lens_white")
     elif v.lights == "strip":
         b.box("INSIDE LAMP", "plate_white", (front + .15, L - .25), (.76, .84), (b.top - .110, b.top - .085), .004, both=True)
-        b.box("INSIDE LAMP", "white_lamp", (front + .17, L - .27), (.775, .825), (b.top - .118, b.top - .108), .003, both=True)
+        for s, q in ((1, "L"), (-1, "R")):
+            b.lamp("INSIDE LAMP", f"inside.{q}", "cab", (L - .44 - front, .05, .010), (-(front + L - .10) / 2, s * .80, b.top - .113), (0, 0, -1), .003, "lens_white")
 
 
 def partition(b, d, y, has_door):
