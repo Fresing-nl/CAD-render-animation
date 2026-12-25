@@ -6,9 +6,9 @@ Python with NumPy, no Blender.
   project's other parts and props), at any joint values. Each moving part is points on its surface (5 cm apart) in its
   joint's frame at zero, the obstacles one set of triangles (``Triangles``; the app: Blender's BVH tree): the distance
   is from those points to the nearest triangle (the true gap, or up to ~3 cm more), looked for only where a part's
-  box comes near an obstacle's box. What the load or its rigging touch where the lift starts and ends (what it stands
-  on) does not count for them; what they are nearer to than the clearance needed there counts again once they have
-  moved that far. The row joins ``lifting_path.Checks.at`` (id
+  box comes near an obstacle's box. What carries – the ground, a floor, a deck UNDER the load or the crane – is no
+  obstacle to what is above it; what stands on it or beside it is, also at the pick and the set-down (task 0852l,
+  ``core/lifting_around``). The row joins ``lifting_path.Checks.at`` (id
   ``CLR``): use = the clearance needed / the distance, colours like C1 (amber from the crane limit, red under the
   clearance needed).
 * **Reach envelope** (``reach``, ``range_curve``): the radius out to which the chart that applies carries the gross
@@ -36,6 +36,7 @@ import numpy as np
 
 from . import clash
 from . import lifting
+from . import lifting_around as A
 from . import lifting_path as P
 from . import lifting_reach as LR
 from . import units as U
@@ -134,7 +135,8 @@ FACING = 0.999                     # a point straight below an obstacle's face, 
 GROUP = 0.15                       # m: a moving part's points are looked at in cubes this big first …
 TOP_GROUP = 1.0                    # … and those cubes in cubes this big before
 FAR = 1e9
-TOUCH = 0.05                       # m: the load "stands on" what is this close at the lift's start or end
+TOUCHING = 0.0005                  # m: this near is touching – no nearer one is looked for
+HUNG = ("load", "rigging")         # the bodies that hang on the hook
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -307,6 +309,11 @@ def body(name: str, kind: str, joint, verts, tris) -> Body:
     return Body(name, kind, joint, pts, pts.min(axis=0), pts.max(axis=0), spacing=sp)
 
 
+def part_closed(part) -> bool:
+    _name, v, t = part
+    return A.closed(np.asarray(v, float)[np.asarray(t, np.int64).reshape(-1, 3)])
+
+
 class Triangles:
     """The obstacles as triangles (world, m) with their names: ``nearest(points, need)`` -> (distance, obstacle index;
     -1 when none is within ``need``), worked out exactly (closest point on every triangle near the point) in plain
@@ -345,6 +352,10 @@ class Triangles:
                 d[i], who[i] = (0.0 if behind(p - q[k], n) else dd[k]), self.owner[near[k]]
         return d, who
 
+    def closed(self, k: int) -> bool:
+        """Obstacle ``k`` has an inside (a wall or a backdrop drawn as a sheet has none)."""
+        return part_closed(self.parts[k])
+
     def without(self, drop):
         """The same obstacles less those with the indices ``drop``: (``Triangles``, their indices here)."""
         keep = [k for k in range(len(self.parts)) if k not in drop]
@@ -376,14 +387,20 @@ class Clearance:
     ``SPACING`` apart, so it is the true gap or up to about half that more."""
 
     def __init__(self, bodies, obstacles, motion, required: float = REQUIRED_DEFAULT,
-                 limits: lifting.Limits = lifting.DEFAULT_LIMITS):
+                 limits: lifting.Limits = lifting.DEFAULT_LIMITS, carried=None, stand=()):
         self.bodies = list(bodies)
         self.obstacles = obstacles
         self.motion = motion
         self.required = max(float(required), 1e-3)
         self.limits = limits
-        self.ignore: dict = {}             # body index -> {obstacle indices} (what the load stands on: always)
-        self.ends: dict = {}               # body index -> [(where it was, {obstacle indices})] (near the pick, set-down)
+        # task 0852l: what carries (``core/lifting_around``). ``carried`` {obstacle index: (level m, slack m)}: a floor,
+        # a deck, the ground – no obstacle to what is above it, one to what is lower than its level less the slack;
+        # ``stand`` {obstacle index: the load's lowest point as it stood on it} (or just the indices): the small things
+        # the load stands on – no obstacle to it or its rigging while it is that high, one when it is lowered further
+        self.carried = dict(carried or {})
+        self.stand = dict(stand) if isinstance(stand, dict) else {k: -math.inf for k in stand}
+        self._levels = sorted({(lv, sl) for lv, sl in self.carried.values()}, key=lambda x: x[0] - x[1])
+        self._mid = None                   # every body's box: its middle, half its size (``_where``)
         self._subs: dict = {}              # frozenset of left-out obstacle indices -> (obstacles without them, indices)
         self.need = NEED * self.required / max(limits.crane, 1e-3)
         self.kind = ""                     # task 0533: the obstacles' kind when they are of one kind ("" = any)
@@ -394,17 +411,6 @@ class Clearance:
             if b.joint not in out:
                 out[b.joint] = np.eye(4) if b.joint is None else np.asarray(self.motion(b.joint, values), float)
         return out
-
-    @staticmethod
-    def _boxes_near(ob, pts, reach, near):
-        """Which of ``pts`` come within ``reach`` (a number or one per point) of an obstacle box in ``near``."""
-        olo, ohi = ob.lo[near], ob.hi[near]
-        r2 = np.asarray(reach, float) ** 2
-        keep = np.zeros(len(pts), bool)
-        for k in range(len(olo)):
-            gp = np.maximum(0.0, np.maximum(olo[k] - pts, pts - ohi[k]))
-            keep |= np.einsum("ij,ij->i", gp, gp) <= r2
-        return keep
 
     def _without(self, skip):
         """(the obstacles less ``skip`` – a nearer left-out one must not hide the rest –, their original indices)."""
@@ -429,44 +435,72 @@ class Clearance:
         if self.obstacles is None or not len(self.obstacles.names):
             return []
         mats = self._mats(values)
+        centre, low = self._where(mats)
+        skips = self._skips(mats, low)
         import heapq
         heap: list = []                                  # (lower bound, level, body number, group)
         bodies: list = []
         top = need                                       # the nearest found so far (group points are surface points)
-        for i, b in enumerate(self.bodies):
-            M = mats[b.joint]
-            ob, back = self._without(self._skip(i, M))
+        found: dict = {}                                 # body number -> (distance, obstacle index, point)
+
+        def note(n, back, d, who, pts):
+            """The nearest of these points. The group points too (task 0852l): a part deep inside an obstacle is at 0 m, and
+            the finer search within a millimetre round it finds no face – "nothing near" for a boom through a roof."""
+            i = int(np.argmin(d)) if len(d) else 0
+            if len(d) and math.isfinite(d[i]) and d[i] <= need and (n not in found or d[i] < found[n][0]):
+                found[n] = (float(d[i]), int(who[i]) if back is None else int(back[who[i]]), pts[i])
+        # one look per body first, at the middle of its box: every point of it is at least that distance less its half
+        # diagonal away. Nearest bodies first; one that cannot come nearer than what was found is not looked at
+        groups: dict = {}
+        for i, sk in enumerate(skips):
+            groups.setdefault(sk, []).append(i)
+        order = []
+        for sk, idx in groups.items():
+            ob, back = self._without(sk)
             if not len(ob.names):
                 continue
-            blo, bhi = _moved_box(M, b.lo, b.hi)
-            g = np.maximum(0.0, np.maximum(ob.lo - bhi, blo - ob.hi))
-            near = np.einsum("ij,ij->i", g, g) <= need * need
-            if not near.any():
-                continue
+            rad = self._size[idx]
+            d, _w = ob.nearest(centre[idx], need + float(rad.max(initial=0.0)))
+            order += [(float(x), i, float(dc), ob, back) for x, i, dc in zip(d - rad, idx, d) if x <= need]
+            deep = [i for i, dc in zip(idx, d) if not math.isfinite(dc)
+                    and np.any(np.all((ob.lo <= centre[i]) & (ob.hi >= centre[i]), axis=1))]
+            if deep:                                     # no face near: outside everything, or deep inside something
+                p = np.array([mats[self.bodies[i].joint][:3, :3] @ self.bodies[i].reps[0]
+                              + mats[self.bodies[i].joint][:3, 3] for i in deep])
+                dd, ww = ob.nearest(p, FAR)
+                for i, x, w, q in zip(deep, dd, ww, p):
+                    if x == 0.0 and ob.closed(int(w)):
+                        bodies.append((self.bodies[i], None, ob, back))
+                        note(len(bodies) - 1, back, np.zeros(1), [w], [q])
+                        top = 0.0
+        for lb, i, dc, ob, back in sorted(order, key=lambda x: x[:2]):
+            if lb > top or top <= TOUCHING:
+                break
+            b, M = self.bodies[i], mats[self.bodies[i].joint]
             treps, trad, _members, _st = b.top
             tw = treps @ M[:3, :3].T + M[:3, 3]
-            keep = np.flatnonzero(self._boxes_near(ob, tw, need + trad, near))
-            if not len(keep):
-                continue
-            d, _who = ob.nearest(tw[keep], need + float(trad[keep].max()))
             n = len(bodies)
             bodies.append((b, M, ob, back))
-            if len(d) and np.isfinite(d).any():
-                top = min(top, float(np.nanmin(np.where(np.isfinite(d), d, np.inf))))
-            for k, lb in zip(keep, d - trad[keep]):
-                if lb <= top:
-                    heapq.heappush(heap, (float(lb), 1, n, int(k)))
-        found: dict = {}                                 # body number -> (distance, obstacle index, point)
+            d, who = ob.nearest(tw, top + float(trad.max(initial=0.0)))
+            if dc == 0.0 and not np.isfinite(d).any():
+                d[0], who[0] = (x[0] for x in ob.nearest(tw[:1], FAR))
+                d[0] = 0.0 if d[0] == 0.0 and ob.closed(int(who[0])) else np.inf
+            note(n, back, d, who, tw)
+            top = min(top, float(d.min(initial=np.inf)))
+            for k, x in enumerate(d - trad):
+                if x <= top:
+                    heapq.heappush(heap, (float(x), 1, n, k))
         while heap:
             lb, level, n, k = heapq.heappop(heap)
-            if lb > top:
+            if lb > top or top <= TOUCHING:
                 break
             b, M, ob, back = bodies[n]
             if level == 1:                               # a bigger group: its groups
                 _tr, _trad, members, st = b.top
                 grp = members[st[k]:st[k + 1]]
                 gw = b.reps[grp] @ M[:3, :3].T + M[:3, 3]
-                d, _w = ob.nearest(gw, top + float(b.radius[grp].max()) + 1e-3)
+                d, who = ob.nearest(gw, top + float(b.radius[grp].max()) + 1e-3)
+                note(n, back, d, who, gw)
                 if np.isfinite(d).any():
                     top = min(top, float(np.min(d)))
                 for gk, g_lb in zip(grp, d - b.radius[grp]):
@@ -475,12 +509,8 @@ class Clearance:
                 continue
             pts = b.points[b.start[k]:b.start[k + 1]] @ M[:3, :3].T + M[:3, 3]
             dd, ww = ob.nearest(pts, top + 1e-3)
-            i = int(np.argmin(dd))
-            if math.isfinite(dd[i]) and dd[i] <= need:
-                w = int(ww[i]) if back is None else int(back[ww[i]])
-                if n not in found or dd[i] < found[n][0]:
-                    found[n] = (float(dd[i]), w, pts[i])
-                top = min(top, float(dd[i]))
+            note(n, back, dd, ww, pts)
+            top = min([top, *(x[0] for x in (found.get(n),) if x)])
         return [(dist, bodies[n][0], w, p) for n, (dist, w, p) in found.items()]
 
     def nearest(self, values) -> Nearest:
@@ -490,56 +520,42 @@ class Clearance:
         d, b, k, p = min(got, key=lambda x: x[0])
         return Nearest(d, b.name, self.obstacles.names[k], b.kind, (tuple(map(float, p)),), b.spacing)
 
-    def _skip(self, i: int, M) -> set:
-        """The obstacles (indices) that do not count for body ``i`` where ``M`` puts it: what it stands on, and what it
-        was nearer than the clearance needed at the pick or the set-down while it is still within that distance of
-        where it was there."""
-        out = set(self.ignore.get(i, ()))
-        for where, ks in self.ends.get(i, ()):
-            if float(np.linalg.norm(M[:3, 3] - where)) < self.required:
-                out |= ks
-        return out
+    def _where(self, mats) -> tuple:
+        """(the middle of every body's box in the world, its lowest z – of its box: at or under its lowest point)."""
+        if self._mid is None or len(self._mid) != len(self.bodies):
+            lo = np.array([b.lo for b in self.bodies], float).reshape(-1, 3)
+            hi = np.array([b.hi for b in self.bodies], float).reshape(-1, 3)
+            self._mid, self._half = (lo + hi) / 2.0, (hi - lo) / 2.0
+            self._size = np.linalg.norm(self._half, axis=1)
+        if not self.bodies:
+            return np.zeros((0, 3)), np.zeros(0)
+        M = np.array([mats[b.joint] for b in self.bodies])
+        c = np.einsum("nij,nj->ni", M[:, :3, :3], self._mid) + M[:, :3, 3]
+        return c, c[:, 2] - np.einsum("nj,nj->n", np.abs(M[:, 2, :3]), self._half)
 
-    def leave_out_touching(self, moments, kinds=("load", "rigging")) -> None:
-        """The ends of the lift (``moments``: joint values at the pick and the set-down): what the load and its
-        rigging touch there does not count for them; what they are nearer to than the clearance needed (the wall
-        beside the pick) counts again once they have moved that far from there. By obstacle, not by name (names
-        repeat: two pallets)."""
-        ob = self.obstacles
-        if ob is None or not len(ob.names):
-            return
-        for values in moments:
-            mats = self._mats(values)
-            for i, b in enumerate(self.bodies):
-                if b.kind not in kinds:
-                    continue
-                M = mats[b.joint]
-                reps = b.reps @ M[:3, :3].T + M[:3, 3]           # only the groups that can come that near
-                dr, _w = ob.nearest(reps, self.required + float(b.radius.max(initial=0.0)))
-                grp = np.flatnonzero(dr - b.radius < self.required)
-                if not len(grp):
-                    continue
-                idx = np.concatenate([np.arange(b.start[k], b.start[k + 1]) for k in grp])
-                pts = b.points[idx] @ M[:3, :3].T + M[:3, 3]
-                near: set = set()
-                touch: set = set()
-                left = set()
-                for _round in range(len(ob.names)):          # every obstacle near it, not only the nearest one
-                    sub, back = self._without(left)
-                    if not len(sub.names):
-                        break
-                    d, who = sub.nearest(pts, self.required)
-                    hit = who[d < self.required]
-                    if not len(hit):
-                        break
-                    ks = {int(w) if back is None else int(back[w]) for w in hit}
-                    near |= ks
-                    touch |= {int(w) if back is None else int(back[w]) for w in who[d <= TOUCH]}
-                    left |= ks
-                if touch:
-                    self.ignore.setdefault(i, set()).update(touch)
-                if near - touch:
-                    self.ends.setdefault(i, []).append((M[:3, 3].copy(), near - touch))
+    def _skips(self, mats, low=None) -> list:
+        """Per body the obstacles (indices) that do not count for it where it is: the ground, the floors and the decks
+        below it, and – for the load and its rigging – the small things the load stands on. The load and its rigging
+        are one here: a shackle above the deck does not see the deck until the load itself is below it."""
+        if not self.carried and not self.stand:
+            return [frozenset()] * len(self.bodies)
+        top = max([lv - sl for lv, sl in self._levels] + [z for z in self.stand.values()])
+        low = list(self._where(mats)[1] if low is None else low)
+        for i in np.flatnonzero(np.array(low) < top):    # its box reaches lower than a level: its true lowest point
+            b, M = self.bodies[i], mats[self.bodies[i].joint]
+            low[i] = float((b.points @ M[2, :3]).min()) + float(M[2, 3])
+        hung = min([z for z, b in zip(low, self.bodies) if b.kind in HUNG], default=math.inf)
+        stand = frozenset(k for k, z in self.stand.items() if hung >= z - A.TOUCH)
+        by: dict = {}
+        out = []
+        for z, b in zip(low, self.bodies):
+            z = hung if b.kind in HUNG else z
+            n = sum(1 for lv, sl in self._levels if z >= lv - sl)
+            if n not in by:
+                under = set(self._levels[:n])
+                by[n] = frozenset(k for k, x in self.carried.items() if x in under)
+            out.append(by[n] | stand if b.kind in HUNG else by[n])
+        return out
 
     @staticmethod
     def who(n) -> str:
@@ -587,7 +603,13 @@ class Clearances:
     kind on that kind's obstacles (``kinds``: one per obstacle, ``KINDS``; ``required``: kind -> m). The same methods
     as ``Clearance``; a moment's row is the kind whose use (distance needed / distance) is the highest."""
 
-    def __init__(self, bodies, obstacles, motion, required: dict, kinds, limits: lifting.Limits = lifting.DEFAULT_LIMITS):
+    def __init__(self, bodies, obstacles, motion, required: dict, kinds, limits: lifting.Limits = lifting.DEFAULT_LIMITS,
+                 carried=None, stand=(), unseen=()):
+        """``carried`` / ``stand``: ``Clearance``'s, by obstacle; ``unseen``: the names of what is there and was not
+        looked at – every row says them (task 0852l: never green for something not looked at)."""
+        carried = dict(carried or {})
+        stand = stand if isinstance(stand, dict) else {k: -math.inf for k in stand}
+        self.unseen = list(unseen)
         self.obstacles = obstacles
         self.bodies = list(bodies)
         self.motion = motion
@@ -603,7 +625,10 @@ class Clearances:
                 continue
             others = set(range(len(self.kinds))) - set(mine)
             sub_ob, back = obstacles.without(others) if others else (obstacles, None)
-            c = Clearance(self.bodies, sub_ob, motion, self.required_of[k], limits)
+            at = {x: n for n, x in enumerate(mine)}
+            c = Clearance(self.bodies, sub_ob, motion, self.required_of[k], limits,
+                          {at[x]: v for x, v in carried.items() if x in at},
+                          {at[x]: stand[x] for x in stand if x in at})
             c.kind = k
             self.subs.append((k, c, back))
         self.required = max([c.required for _k, c, _b in self.subs] or [self.required_of["structure"]])
@@ -611,10 +636,6 @@ class Clearances:
 
     def counts(self) -> dict:
         return {k: self.kinds.count(k) for k in KINDS}
-
-    def leave_out_touching(self, moments, kinds=("load", "rigging")) -> None:
-        for _k, c, _b in self.subs:
-            c.leave_out_touching(moments, kinds)
 
     def _worst(self, values):
         best, key = None, None
@@ -647,6 +668,12 @@ class Clearances:
         return Clearance.who(n)
 
     def row(self, values) -> P.Row:
+        r = self._row(values)
+        if self.unseen:
+            r.words += " " + A.left_out_words(self.unseen)
+        return r
+
+    def _row(self, values) -> P.Row:
         if not self.subs:
             return Clearance(self.bodies, self.obstacles, self.motion, self.required, self.limits).row(values)
         rows = [(k, c.row(values)) for k, c, _b in self.subs]

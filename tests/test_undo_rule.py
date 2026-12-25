@@ -60,6 +60,10 @@ READ_ONLY_ARGS = {"make", "create", "ensure"}
 NOT_FOLLOWED = {
     "blender.ui.where", "core.places.where", "blender.prefs.get",
 }
+# A step kind's hook called through the registry: the reader cannot see which file it is in, so it follows the function of
+# that name in every file of blender/steps/ (task 0835f: a program step's walk reads its file into the project's texts).
+STEP_HOOKS = {"blender.film_walk.kind.walk": "walk"}
+HOOK = "step hook: "
 
 # ── Exceptions: operators without UNDO that reach a change, and why that is right ─────────────────────────────────────
 # Each reason in words a reader understands. A line whose operator is gone, has UNDO now or no longer reaches a change
@@ -72,6 +76,8 @@ EXCEPTIONS: dict[str, str] = {
                     "id is stamped, and an undo keeps that on purpose (review_things._after_undo, task 0835h)",
     "proposal_accept_all": "accepts the cards one by one: each card pushes its own step (review_proposals.accept), so "
                            "Ctrl+Z takes them back one by one (task 0780)",
+    "moving_water_work": "It stops the working-out of the moving water or lets it go on: the water is worked out from the "
+                         "choices, never saved and put back by itself after an undo; no choice is changed (task 0862b)",
     "presence":
         "Task 0822: saves a finished picture whose timer did not come; the scene that puts the logo on it is made and "
         "removed before it ends, nothing of the model changes",
@@ -128,6 +134,8 @@ EXCEPTIONS: dict[str, str] = {
         "Writes the texture's material file: the material and its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
     "library_add_texture_size":
         "Writes the texture's material file: the material and its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
+    "lifting_plan_dxf":
+        "Writes the DXF drawings: a thing round the lift with modifiers is read from Blender's own temporary shape, which never is in the project and is freed in the same call: the project is left as its last undo step says",
     "lifting_plan_sheet":
         "Writes the PDF sheet: its pictures are made for a moment and removed again in the same call: the project is left as its last undo step says",
     "print_model":
@@ -478,6 +486,11 @@ class Code:
         sinks, calls = self._sinks_and_calls(m, fn, cls, top)
         label = f"{m.name}.{getattr(fn, 'name', 'lambda')}" + (" (later, from a timer / job)" if top else "")
         res = [label, sinks[0]] if sinks else []
+        for _kind, what, later in list(calls):
+            hook = STEP_HOOKS.get(f"{m.name}.{what}") if isinstance(what, str) else None
+            if hook:
+                calls = list(calls) + [("name", f"{HOOK}{n}.{hook}", later) for n, sm in sorted(self.mods.items())
+                                       if n.startswith("blender.steps.") and hook in sm.funcs]
         for kind, what, later in ([] if sinks else calls):
             run_top = top or later
             r, step = [], None
@@ -490,6 +503,9 @@ class Code:
                 step = f"bpy.ops.fresing.{what}" + ("" if run_top else " (nested: no step of its own)")
             elif kind == "def":
                 r = self.reach(m, what, cls, depth + 1, stack, top=run_top)
+            elif what.startswith(HOOK):
+                hm, fname = what[len(HOOK):].rsplit(".", 1)
+                r = self.reach(self.mods[hm], self.mods[hm].funcs[fname], None, depth + 1, stack, top=run_top)
             elif what.startswith(("self.", "cls.")):
                 parts = what.split(".")
                 got = self.method(m, cls, parts[1]) if cls is not None and len(parts) == 2 else None

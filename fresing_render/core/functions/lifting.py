@@ -57,6 +57,11 @@ fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear 
    pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.557",
    workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"; task 0689: 3 / 4 legs as the plan's C3
 
+fn(id="lifting.heave_unit", order=1821, short="Heave unit", title="A passive heave unit (a gas spring) between the hook "
+   "and the load: three sample sizes or your own numbers, drawn as far out as the load pulls it",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-heave-unit",
+   tour=("lifting_heave",), pccheck=("lifting.heave_unit",), since="0.2.675", workspaces=_LIFT)   # task 0858g
+
 fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
    "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",
    panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap", tour=("lifting_wrap",),
@@ -100,7 +105,7 @@ fn(id="lifting.data_box", order=1840, short="Lift data box", title="Lift data bo
 
 fn(id="lifting.clearance", order=1850, short="Clearance", title="Clearance along the lift: the boom, the load and the rigging kept "
    "clear of everything else", family="lifting", panel="FRESING_PT_lifting_zones", prop="clearance_m",
-   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.325",
+   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.671",
    workspaces=_LIFT)
 fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
@@ -108,7 +113,7 @@ fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclu
 fn(id="lifting.sheet", order=1870, short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
    "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
-   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.548", workspaces=_LIFT)
+   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.671", workspaces=_LIFT)
 fn(id="lifting.multi_sheet", order=1875, short="Tandem sheets", title="Multi-crane lift: one plan sheet per crane, the "
    "combined sheet and the drawings at each event (PDF, DXF)", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-multi-sheets", pccheck=("lifting.multi_sheet",),

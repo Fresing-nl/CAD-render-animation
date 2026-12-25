@@ -577,7 +577,8 @@ def stop(forget: bool = False) -> None:
     if scene is not None:
         _note_jobs(scene)
         _take_jobs_out(scene)
-    _S.update(lesson=None, phase="", card=None, failed="", note="", hold=False, jobs_before=None)
+    _S.update(lesson=None, phase="", card=None, failed="", note="", hold=False, jobs_before=None,
+              job_ids=None)
     _remove_handlers()
     if was:
         try:
@@ -754,6 +755,15 @@ WHY_POINTS = (
 )
 
 
+def why_of(st, scene) -> str:
+    """Why the step is not done yet, without "Not yet:" – the card and the panel say that themselves (task 0852f: it
+    stood there twice)."""
+    try:
+        return (st.why(scene) or "").removeprefix("Not yet: ")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def why_target(why: str) -> dict | None:
     """The button a step's hint names (``WHY_POINTS``), or None."""
     for words, target in WHY_POINTS:
@@ -812,10 +822,7 @@ def tick(scene=None, now: float | None = None) -> None:
             _S["note"] = f"nudge: {e}"
         ok = is_done(scene, st)
         if not ok and st.why is not None:
-            try:
-                why = st.why(scene) or ""
-            except Exception:  # noqa: BLE001
-                why = ""
+            why = why_of(st, scene)
             if why != _S["why"]:
                 _S["why"] = why
                 _repoint(scene, st, why)
@@ -1267,7 +1274,7 @@ def _before_load(_dummy=None):
     if scene is not None:
         _note_jobs(scene)
         _take_jobs_out(scene)
-    _S["jobs_before"] = None
+    _S["jobs_before"] = _S["job_ids"] = None
     _S.update(lesson=None, phase="", card=None)
     for h, region in _S["handles"]:
         try:
@@ -1355,9 +1362,18 @@ def _note_jobs(scene, before=None) -> None:
     try:
         new = _own_ids(scene) - before
         if new:
-            scene[KEY_JOBS] = ";".join(sorted(new | set(str(scene.get(KEY_JOBS, "")).split(";")) - {""}))
+            ids = new | set(str(scene.get(KEY_JOBS, "")).split(";")) - {""}
+            scene[KEY_JOBS] = ";".join(sorted(ids))
+            _S["job_ids"] = ids
     except Exception:  # noqa: BLE001 - a scene that cannot be read or written: nothing is taken out later
         pass
+
+
+def jobs_at_exit() -> set:
+    """The running lesson's jobs when the app closes (task 0852g; no bpy: ``queue.lesson_jobs_out``)."""
+    from . import queue
+    before = _S.get("jobs_before")
+    return set(_S.get("job_ids") or ()) | (set() if before is None else set(queue._ADDED) - before)
 
 
 def _take_jobs_out(scene) -> int:

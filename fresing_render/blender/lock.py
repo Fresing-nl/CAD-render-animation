@@ -948,7 +948,7 @@ def render_animation(op, context) -> set:
         except (RuntimeError, OSError) as exc:
             op.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
+        others = sum(1 for j in s.queue if j.job_id not in new and j.status == "WAITING")
         msg = f"Rendering {a.name} in the background"
         if others:
             from ..core.words import plural

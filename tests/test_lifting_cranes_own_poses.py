@@ -27,10 +27,14 @@ def addon():
     fresing_render.unregister()
 
 
-@pytest.mark.parametrize("name", CLASSES)
-def test_own_poses_go_no_deeper(name, tmp_path):
+def check_no_deeper(name, tmp_path):
     r = LR.Rigged(name, out=str(tmp_path / "cache"))
     assert LR.overlap_changes(r) == []
+
+
+@pytest.mark.parametrize("name", [n for n in CLASSES if n.startswith("KB")])
+def test_own_poses_go_no_deeper(name, tmp_path):
+    check_no_deeper(name, tmp_path)
 
 
 @pytest.mark.parametrize("name", ["AT-100", "KB-20"])

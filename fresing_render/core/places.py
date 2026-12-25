@@ -40,6 +40,7 @@ PLACES = {
     # 4 Motion
     "FRESING_PT_joints": ("FRESING_PT_motion", "Joints"),       # task 0290: a fold of its own, first
     "FRESING_PT_cylinders": ("FRESING_PT_motion", "Cylinders"),
+    "FRESING_PT_platforms": ("FRESING_PT_motion", "Platforms on cylinders"),       # task 0857e
     "FRESING_PT_mechanisms": ("FRESING_PT_motion", "Mechanisms"),
     "FRESING_PT_loops": ("FRESING_PT_motion", "Closed rings"),       # task 0857f
     "FRESING_PT_poses": ("FRESING_PT_motion", "Poses & exploded views"),
@@ -59,10 +60,12 @@ PLACES = {
     "FRESING_PT_vehicles": ("FRESING_PT_motion", "Vehicles on their wheels"),
     "FRESING_PT_track_sets": ("FRESING_PT_motion", "Machines on track sets"),       # task 0868a
     "FRESING_PT_drive": ("FRESING_PT_motion", "Drive along a path"),       # task 0846c
+    "FRESING_PT_soil": ("FRESING_PT_motion", "Live ground"),               # task 0861b
     # 5 Scene & Render, in the order the work goes (0062): surroundings, camera, saved scenes, outputs
     "FRESING_PT_weather": ("FRESING_PT_scene", "Weather & time"),
     "FRESING_PT_vessel_motion": ("FRESING_PT_scene", "Vessel motion"),
     "FRESING_PT_vessel_work": ("FRESING_PT_scene", "Vessel at work"),
+    "FRESING_PT_moving_water": ("FRESING_PT_scene", "Moving water"),       # task 0862b
     "FRESING_PT_floaters": ("FRESING_PT_scene", "Let it float"),          # task 0840b
     "FRESING_PT_props": ("FRESING_PT_scene", "Props for scale"),
     "FRESING_PT_screens": ("FRESING_PT_scene", "Screens"),                # task 0579b1
@@ -99,6 +102,7 @@ OTHER = {
     "FRESING_PT_tour": "Learning hub stops",
     "FRESING_PT_lesson": "Lesson",
     "FRESING_PT_review": "Review",
+    "FRESING_PT_add_list": "Add to the animation",                # task 0856b
     "FRESING_PT_workspace": "Workspace",
     "FRESING_PT_favourites": "Favourites",
     "FRESING_PT_next": "What's next",

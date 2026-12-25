@@ -57,6 +57,7 @@ Everything in the five kinds on `main` was read, nothing is from memory; each fi
 45; DN 250: 325 / 320; DN 600: 730 / 725), whole flange height at DN 450 – 600 (87 / 90 / 95, it knows 83 / 84 / 88), the bend of DN 15
 (no row in the source: drawn 22 mm, it knows 28), M14 across flats (22 in the source for ISO 4014 and 4017 alike, it knows 21 for ISO).
 0859c and 0859e hold these against a maker's table.
+**M14 settled by 0859c (24 Dec 2026): 21 mm for ISO**, 22 is the old DIN size (`tasks/0859/c/SOURCES.md`).
 
 **Still open for the sets:** DN 65 PN 16 (8 holes in this table, 4 also in use): EN 1092-1 decides (0859e). For 0859d: UPN and angles in
 `structuralcodes` (`_upn.py` – its flange slope is disputed –, `_l.py`); tubes in PyPI `eurocodepy` (`rhs_`, `shs_`, `chs_profiles_euro.json`).

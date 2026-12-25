@@ -58,8 +58,8 @@ BUILTIN = {
     "education": ("Education & training", "Learning the app on the test models: every kind of motion, the animation "
                                           "steps, camera. Hides the web 3D model", False, False),
     "lifting": ("Lifting plans", "Lifting plans with ready-rigged cranes from the library: place, load and CoG, "
-                                 "hook to here, crane use. Also import, structure, looks, scene, animation and the "
-                                 "render queue. Hides CNC, milling, cables and the sea", False, False),
+                                 "hook to here, crane use. Also import, structure, looks, scene, animation, the "
+                                 "3D page and the render queue. Hides CNC, milling, cables and the sea", False, False),
     "sales": ("Sales", "Make outputs from a finished project: saved scenes, looks and paint schemes, logos, "
                        "surroundings and weather, pictures, turntable, product video, 3D page; move the joints and "
                        "poses to show the machine working. The model's import, structure and adding joints are not "
@@ -68,17 +68,19 @@ BUILTIN = {
     "quick": ("Quick render", "Import a STEP, sort into groups and looks, surroundings, light and camera, then one "
                               "picture or a turntable. Nothing else", False, False),
     "animator": ("Animator", "Motion and video: joints, cylinders, mechanisms, poses, animation steps, cameras and "
-                             "camera paths, labels, video finishing, render queue", False, False),
+                             "camera paths, labels, video finishing, clash check, render queue", False, False),
     "reviewer": ("Reviewer", "Look at a finished model: saved scenes, slice, X-ray, poses and exploded views, labels, "
                              "visibility sets, play the animation, clash check", False, False),
     "welding": ("Welding", "Welds on a model and pictures of them: import, the parts' looks, Welds (placement, "
                            "types, looks, finish, rust), surroundings, light, camera, picture and Render this view. "
                            "Motion, CNC, cables and video are not shown", False, False),
     "builder": ("Machine builder", "Make a machine move: import, structure, place, joints, cylinders, mechanisms, way "
-                                   "covers, hoses and drag chains, tracks, the Set-up window, a first animation and "
-                                   "the clash check. Looks, video and outputs are not shown", False, False),
+                                   "covers, hoses and drag chains, tracks, the Set-up window, a first animation, "
+                                   "the clash check, title card and logo. Looks, the rest of video and outputs are "
+                                   "not shown", False, False),
     "video": ("Video producer", "The video of a model that already moves: animation steps, camera paths, labels, "
-                                "picture cards, music, brand kit, watermark, title and captions, render queue. "
+                                "picture cards, music, brand kit, watermark, title and captions, clash check, "
+                               "render queue. "
                                 "Import, structure and making joints are not shown", False, False),
     "houses": ("Houses", "A house from House Planner in its place: surroundings, weather and time of day, light, "
                          "camera, picture, turntable and the 3D page. Machine motion, CNC and cables are not shown",
