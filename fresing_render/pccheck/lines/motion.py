@@ -284,6 +284,41 @@ def joints_ball_ends(ctx):
     return f"balls in their sockets to {worst:.4f} mm; {said.split(':')[0]} when it cannot fit"
 
 
+@line("motion.platform", "A platform on six cylinders, kept still at sea", "0.2.671",
+      what="A gangway platform is set up from two clicks: its six cylinders are found and follow its sliders; in a rough sea it "
+           "stays in its place while the ship moves, every ball stays in its socket, and a stroke that is too short is said "
+           "with its time. A table on three cylinders beside it (one telescopic)", order=586)
+def motion_platform(ctx):
+    import time
+
+    from ...blender import animation, cylinders, joints, platforms
+    from ..checks import PLATFORMS
+    scene = ctx.fresh(PLATFORMS)
+    t0 = time.time()
+    a = platforms.set_up_test(scene)
+    ctx.metric("find and set up two platforms", time.time() - t0, "s")
+    gang, table = list(platforms.platforms(scene))
+    _check([len(platforms.cylinders_of(scene, i)) for i in (gang, table)] == [6, 3], "not six and three cylinders found")
+    table.tilt_x = 1.4                                    # further than any cylinder reaches: it stops by itself
+    _update()
+    said = platforms.state_words(scene, table)[0]
+    _check(said.startswith("Stops here") and platforms.margin(scene, table)[0] > -1e-4, f"the slider did not stop: {said}")
+    platforms.back_to_start(scene, table)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    got = platforms.test_check(scene)
+    _check(got["ball"] < 0.01, f"a ball is {got['ball']:.3f} mm out of its socket")
+    _check(got["still"] < 0.05, f"the platform moves {got['still']:.3f} mm while it is kept still")
+    _check(got["ship"] > 100, f"the ship moved only {got['ship']:.0f} mm")
+    c = platforms.cylinders_of(scene, gang)[0]
+    name = c.name
+    c.full_stroke = c.full_stroke * 0.55
+    animation.bake(scene, a)
+    lines = platforms.film_words(platforms.platforms(scene)[0])[0]
+    _check(len(lines) == 1 and f"'{name}' runs out of stroke at" in lines[0], f"a stroke too short is not said: {lines}")
+    return (f"ship {got['ship']:.0f} mm, platform {got['still']:.4f} mm, balls to {got['ball']:.4f} mm; {lines[0]}")
+
+
 @line("joints.closed_ring", "Closed rings: the app works out what follows", "0.2.665",
       what="A scissor lift pushed by a lever and a rod: the lever moves arms and platform, and out of reach is said in mm. "
            "A helicopter's swashplate: the rotor turns while the plate tilts, built and read between the frames too",
@@ -1649,6 +1684,41 @@ def motion_vehicles(ctx):
         render.render_still(scene, s, "draft", filepath=path)
         ctx.picture(path, model.replace(".step", ""), f"{name}: steered left, a wheel up, a wheel down (processor, draft)")
     return "; ".join(notes)
+
+
+@line("motion.made_chains", "Made tracks and digging chains, a boom that gets longer", "0.2.675",
+      what="Task 0868b: a concept machine with plain blocks and discs gets two tracks in place of its blocks, a rubber track "
+           "round two discs and two digging chains; built, they run, the boom tilts and slides 1 m out and its chain gets "
+           "more links; every link is where the formula says at three frames; the time of a picture", order=715)
+def motion_made_chains(ctx):
+    from ...blender import animation, chain_make, joints, ops_tracks, tracks
+    from ...blender.tour_sets import made_chains
+    from ..checks import CHAINS
+    scene = ctx.fresh(CHAINS)
+    s = scene.fresing
+    t0 = time.time()
+    chain_make.set_up_test_model(scene)
+    ctx.metric("make 3 tracks and 2 digging chains", time.time() - t0, "s")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = chain_make.TEST_ANIMATION, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    for name in chain_make.TEST_MADE:
+        a, b = ops_tracks.add_motor_step(scene, tracks.find(scene, name))
+        b.start, b.duration = 0.0, 2.0
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.use_from, b.to_dist = "JOINT", chain_make.TEST_LENGTH, 0.0, 2.0, True, 1.0
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    made_chains._check_made(scene, ("Track left", "Track right", "Spare track", "Arm chain"))
+    said = made_chains._check_made(scene, ("Boom chain",), longer=True)
+    t0 = time.time()
+    frames = range(1, scene.frame_end + 1)
+    for f in frames:
+        scene.frame_set(f)
+    ctx.metric("a picture's work with 5 made chains", (time.time() - t0) / len(frames) * 1000.0, "ms")
+    animation.clear_keys(scene)
+    joints.set_value(joints.find(scene, chain_make.TEST_LENGTH), 0.0)
+    return said
 
 
 @line("motion.track_drive", "A belt that follows a motor", "0.2.374",

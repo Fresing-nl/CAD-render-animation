@@ -6,7 +6,8 @@ window becomes a terrain slot's node group.
 "FR ground photo <name>" with the outputs every ground's group has (task 0800, ``ground_looks.OUTS``: Color, Roughness,
 Height, Normal) – what ``blender/ground_looks.material`` mixes into its one shader:
 
-- **every node before the shader is copied as it is** (its settings, its inputs' values, its links), so any material
+- **every node before the shader is copied as it is** (its settings, the values typed into its inputs and its
+  Value / Colour outputs, colour ramps, curves, muted or not, its node group, its links – task 0834h), so any material
   works – a Poly Haven / ambientCG texture made by ``texture_material.build``, a texture folder of Mine, a hand-made one;
 - the **Texture Coordinate** node's Object / Generated / UV outputs are replaced by the world position (Geometry >
   Position): every tile is an object of its own standing at its corner, so object coordinates would start the
@@ -22,6 +23,10 @@ Height, Normal) – what ``blender/ground_looks.material`` mixes into its one sh
   (``core/ground_photo.break_numbers``);
 - the group carries the material's ``fr_lib`` stamp (0507) – the travel check (0512) lists it as ONE row with the
   material's own name, and its grey stand-in keeps the outputs (``travel_check._grey_outputs``).
+
+A node that cannot come along (it needs the shader itself, it mixes two shaders, a repeat zone …) is named in
+``problem``; the rest of the ground is drawn. A group made by an older version is left as it is until the photo is
+picked again (``refresh``).
 
 A look id whose material is not in the project (the copy was removed by hand) draws its kind's app look and says so
 (``problem``). Nothing here runs per frame or per brush dab: the group is made when a slot's look changes.
@@ -39,6 +44,8 @@ LOOK_TAG = "fr_ground_look"       # the same tag as the app's looks' groups (``g
 KEY = "fr_ground_photo_key"       # ``GP.group_key`` of what the group was made from
 SWATCH = "fr_ground_swatch"       # the colour picture's mean (linear RGB)
 SIZE = "fr_ground_size"           # the picture's real size (m), from the material's ``fr_texture``
+LEFT_OUT = "fr_ground_left_out"   # the names of the nodes that could not come along ("" or absent: all did)
+PICKED = "fr_ground_picked"       # on the material copy: how often it was picked again (part of the group's key)
 BREAKER = True                    # the owner's Q2 answer: the repeat breaker always on, on the colour picture only
 TEXCOORD_OUTS = ("Object", "Generated", "UV")
 _SKIP_PROPS = {"rna_type", "name", "label", "location", "width", "height", "dimensions", "type", "bl_idname",
@@ -46,6 +53,10 @@ _SKIP_PROPS = {"rna_type", "name", "label", "location", "width", "height", "dime
                "bl_width_max", "bl_height_default", "bl_height_min", "bl_height_max", "inputs", "outputs",
                "internal_links", "parent", "select", "show_options", "show_preview", "hide", "mute",
                "show_texture", "use_custom_color", "color", "warning_propagation", "location_absolute", "color_tag"}
+_SKIP_PROPS.discard("mute")       # a muted node passes its input through: that is part of what is seen
+# settings a node keeps in a structure of its own (read-only as a property, writable inside)
+_STRUCTS = ("texture_mapping", "color_mapping", "image_user")
+_ZONES = ("Repeat", "Simulation", "ForEach", "Closure")          # nodes that only work in pairs
 
 
 # ---------------------------------------------------------------------------------------------------- finding
@@ -60,24 +71,43 @@ def material_of(scene, look_id: str):
     return bpy.data.materials.get(pm.blend_mat)
 
 
+def _group_of(look_id: str):
+    return next((g for g in bpy.data.node_groups if g.get(LOOK_TAG) == look_id and g.bl_idname == "ShaderNodeTree"
+                 and g.library is None), None)
+
+
 def problem(scene, look_id: str) -> str:
     if not GP.is_photo(look_id):
         return ""
     if material_of(scene, look_id) is None:
         return "Its material is no longer in this project – the slot shows its kind's own look. Pick it again."
+    ng = _group_of(look_id)
+    left = ng.get(LEFT_OUT, "") if ng is not None else ""
+    if left:
+        return f"Not all of this material can be a ground – left out: {left}."
     return ""
+
+
+def refresh(scene, look_id: str) -> None:
+    """The photo was picked again (a click): its group is made anew from the material as it is now – also one an older
+    version made, or one whose values were changed since. Nothing else ever does that to an existing group."""
+    mat = material_of(scene, look_id)
+    if mat is not None and _group_of(look_id) is not None:
+        mat[PICKED] = int(mat.get(PICKED, 0)) + 1
 
 
 def _stamp_of(mat) -> str:
     """A fingerprint of the material copy: its name, the pictures it reads and their sizes."""
     imgs = sorted(f"{n.image.name}:{n.image.size[0]}x{n.image.size[1]}" for n in mat.node_tree.nodes
                   if getattr(n, "image", None) is not None)
-    return f"{mat.name}|{mat.get('fr_own_stamp', '')}|{'|'.join(imgs)}"
+    again = f"|picked {mat[PICKED]}" if PICKED in mat else ""
+    return f"{mat.name}|{mat.get('fr_own_stamp', '')}|{'|'.join(imgs)}{again}"
 
 
 # ---------------------------------------------------------------------------------------------------- copying
 
 def _copy_props(src, dst) -> None:
+    """Every setting of the node ``src`` on ``dst``, a new node of the same type."""
     for p in src.bl_rna.properties:
         k = p.identifier
         if k in _SKIP_PROPS or p.is_readonly:
@@ -86,19 +116,38 @@ def _copy_props(src, dst) -> None:
             setattr(dst, k, getattr(src, k))
         except (AttributeError, TypeError, ValueError, RuntimeError):
             pass
-    if src.bl_idname == "ShaderNodeValToRGB":
-        _copy_ramp(src.color_ramp, dst.color_ramp)
-    for i, s in enumerate(src.inputs):
-        if i < len(dst.inputs) and hasattr(s, "default_value") and hasattr(dst.inputs[i], "default_value"):
+    ramp = getattr(src, "color_ramp", None)
+    if ramp is not None:
+        _copy_ramp(ramp, dst.color_ramp)
+    mapping = getattr(src, "mapping", None)
+    if isinstance(mapping, bpy.types.CurveMapping):
+        _copy_curves(mapping, dst.mapping)
+    for name in _STRUCTS:
+        a = getattr(src, name, None)
+        if a is not None:
+            _copy_struct(a, getattr(dst, name))
+    # (after the settings: they decide which sockets there are). The outputs' values too: a Value or Colour node
+    # keeps what was typed there.
+    for mine, theirs in ((src.inputs, dst.inputs), (src.outputs, dst.outputs)):
+        for i, s in enumerate(mine):
+            if i < len(theirs) and hasattr(s, "default_value") and hasattr(theirs[i], "default_value"):
+                try:
+                    theirs[i].default_value = s.default_value
+                except (TypeError, ValueError, AttributeError):
+                    pass
+
+
+def _copy_struct(a, b) -> None:
+    for p in a.bl_rna.properties:
+        if p.identifier != "rna_type" and not p.is_readonly:
             try:
-                dst.inputs[i].default_value = s.default_value
-            except (TypeError, ValueError, AttributeError):
+                setattr(b, p.identifier, getattr(a, p.identifier))
+            except (AttributeError, TypeError, ValueError, RuntimeError):
                 pass
 
 
 def _copy_ramp(a, b) -> None:
-    b.interpolation = a.interpolation
-    b.color_mode = a.color_mode
+    _copy_struct(a, b)
     while len(b.elements) > 1:
         b.elements.remove(b.elements[-1])
     b.elements[0].position = a.elements[0].position
@@ -106,6 +155,66 @@ def _copy_ramp(a, b) -> None:
     for e in a.elements[1:]:
         n = b.elements.new(e.position)
         n.color = e.color
+
+
+def _copy_curves(a, b) -> None:
+    """A curve mapping (RGB, Float and Vector Curves): its settings and every curve's points."""
+    _copy_struct(a, b)
+    for from_curve, to_curve in zip(a.curves, b.curves):
+        while len(to_curve.points) < len(from_curve.points):
+            to_curve.points.new(1.0, 1.0)
+        while len(to_curve.points) > len(from_curve.points):
+            to_curve.points.remove(to_curve.points[-1])
+        for p, q in zip(from_curve.points, to_curve.points):
+            q.location = p.location
+            q.handle_type = p.handle_type
+    b.update()
+
+
+def _title(node) -> str:
+    return node.label or node.name
+
+
+def _upstream(node) -> list:
+    """The nodes ``node`` reads, directly or through others."""
+    todo, seen = [node], {node.name: node}
+    while todo:
+        for s in todo.pop().inputs:
+            for lk in s.links:
+                if lk.from_node.name not in seen:
+                    seen[lk.from_node.name] = lk.from_node
+                    todo.append(lk.from_node)
+    return [n for k, n in seen.items() if k != node.name]
+
+
+def _own_coordinates(tree, seen=None) -> bool:
+    """A node group that reads where it is by the object (not by the world): each tile would start the picture again."""
+    seen = set() if seen is None else seen
+    if tree is None or tree.name in seen:
+        return False
+    seen.add(tree.name)
+    return any((n.bl_idname == "ShaderNodeTexCoord" and any(n.outputs[k].is_linked for k in TEXCOORD_OUTS))
+               or (n.bl_idname == "ShaderNodeGroup" and _own_coordinates(n.node_tree, seen))
+               for n in tree.nodes)
+
+
+def _copy_node(nodes, n):
+    """``n`` made again in ``nodes`` (None: it cannot be – a type a group does not take, a zone, sockets that do not
+    come out the same)."""
+    if any(z in n.bl_idname for z in _ZONES):
+        return None
+    try:
+        m = nodes.new(n.bl_idname)
+    except RuntimeError:
+        return None
+    m.location = n.location
+    m.label = n.label
+    _copy_props(n, m)
+    if [s.identifier for s in n.inputs] != [s.identifier for s in m.inputs] \
+            or [s.identifier for s in n.outputs] != [s.identifier for s in m.outputs]:
+        nodes.remove(m)
+        return None
+    return m
 
 
 def _sock_index(sockets, s) -> int:
@@ -167,10 +276,10 @@ def _shader(surface):
 
 def _behind(sock, kind: str):
     """The node of ``kind`` a linked input reads, reroutes passed over (None: another node, or no link)."""
-    while sock is not None and sock.is_linked:
+    while sock is not None and sock.is_linked and not sock.links[0].is_muted:
         n = sock.links[0].from_node
         if n.bl_idname != "NodeReroute":
-            return n if n.bl_idname == kind else None
+            return n if n.bl_idname == kind and not n.mute else None
         sock = n.inputs[0]
     return None
 
@@ -195,12 +304,22 @@ def build(ng, mat, look_id: str, breaker: bool) -> None:
         if n.bl_idname in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "NodeFrame") \
                 or any(o.type == "SHADER" for o in n.outputs):
             continue                                      # (the shader itself: the terrain's material has the one)
-        m = nodes.new(n.bl_idname)
-        m.location = n.location
-        m.label = n.label
-        _copy_props(n, m)
-        made[n.name] = m
+        m = _copy_node(nodes, n)
+        if m is not None:
+            made[n.name] = m
     out.location = ((surface.location.x if surface else max(xs)) + 200, 0)
+    lost = {}                                             # (nodes that could not come along, in the order met)
+    used = _upstream(surface) if surface is not None else []
+    if surface is not None and surface.inputs["Surface"].is_linked and shader is None:
+        lost[_title(surface.inputs["Surface"].links[0].from_node)] = True
+    for n in used:
+        if n.bl_idname in ("ShaderNodeMixShader", "ShaderNodeAddShader"):
+            lost[_title(n)] = True                        # (only one of its shaders gives the ground its colour)
+        elif n.bl_idname == "ShaderNodeGroup" and _own_coordinates(n.node_tree):
+            lost[f"{_title(n)} (its own coordinates: the picture may start again at each tile)"] = True
+        elif n.name not in made and n.bl_idname not in ("ShaderNodeTexCoord", "NodeFrame") \
+                and not any(o.type == "SHADER" for o in n.outputs):
+            lost[_title(n)] = True
     for lk in src.links:
         a, b = lk.from_node, lk.to_node
         if b.name not in made:
@@ -208,15 +327,18 @@ def build(ng, mat, look_id: str, breaker: bool) -> None:
         dst = made[b.name].inputs[_sock_index(b.inputs, lk.to_socket)]
         if a.bl_idname == "ShaderNodeTexCoord":
             if lk.from_socket.name in TEXCOORD_OUTS:
-                links.new(pos.outputs["Position"], dst)
+                links.new(pos.outputs["Position"], dst).is_muted = lk.is_muted
             else:                                     # Normal, Window, Reflection … – a geometry output of its own
                 tc = made.get("__tc") or nodes.new("ShaderNodeTexCoord")
                 made["__tc"] = tc
-                links.new(tc.outputs[lk.from_socket.name], dst)
+                links.new(tc.outputs[lk.from_socket.name], dst).is_muted = lk.is_muted
             continue
         if a.name not in made:
+            if b in used:                                 # (it read something only the whole shader has)
+                lost[_title(a)] = True
             continue
-        links.new(made[a.name].outputs[_sock_index(a.outputs, lk.from_socket)], dst)
+        new = links.new(made[a.name].outputs[_sock_index(a.outputs, lk.from_socket)], dst)
+        new.is_muted = lk.is_muted
     # an image whose Vector is not linked reads UVs: give it the world position (scaled by the picture's size)
     size = size_of(mat)
     for m in list(made.values()):
@@ -228,7 +350,7 @@ def build(ng, mat, look_id: str, breaker: bool) -> None:
             links.new(pos.outputs["Position"], sc.inputs[0])
             links.new(sc.outputs["Vector"], m.inputs["Vector"])
     colour = next((m for m in made.values() if m.bl_idname == "ShaderNodeTexImage" and m.image is not None
-                   and m.image.colorspace_settings.name != "Non-Color"), None)
+                   and not m.mute and m.image.colorspace_settings.name != "Non-Color"), None)
     mean, spread = _numbers(colour.image) if colour is not None else (tuple(mat.diffuse_color[:3]), 0.15)
     ng[SWATCH] = GP.swatch(mean)
     _outputs(ng, out, made, shader, bump, size, (sum(c * f for c, f in zip(mean, LUMA)), spread))
@@ -237,6 +359,7 @@ def build(ng, mat, look_id: str, breaker: bool) -> None:
                 and m.image.colorspace_settings.name != "Non-Color"]
         _break_repeats(ng, imgs, size)
     ng[SIZE] = size
+    ng[LEFT_OUT] = ", ".join(lost)
     ng[LOOK_TAG] = look_id
     ng[KEY] = GP.group_key(look_id, _stamp_of(mat), breaker)
     st = LB.read_stamp(mat) if LB.STAMP in mat else None
@@ -261,7 +384,8 @@ def _outputs(ng, out, made: dict, shader, bump, size: float, bright: tuple) -> N
                  (*ng[SWATCH], 1.0))
     b.put(out.inputs["Color"], colour)
     b.put(out.inputs["Roughness"], got("Roughness", 0.85))
-    normal = _copied(ng, made, shader.inputs["Normal"]) if shader is not None and "Normal" in shader.inputs else None
+    n_in = shader.inputs.get("Normal") if shader is not None else None
+    normal = _copied(ng, made, n_in) if n_in is not None and _reads_something(n_in) else None
     raw = _copied(ng, made, bump.inputs["Height"]) if bump is not None else None
     mid, spread, sign = 0.5, 0.15, 1.0
     if raw is not None:
@@ -294,14 +418,33 @@ def _outputs(ng, out, made: dict, shader, bump, size: float, bright: tuple) -> N
 def _copied(ng, made: dict, sock):
     """The socket in the group that stands for what ``sock`` (an input of the material's own tree) reads, by the copied
     node; None when it is not linked."""
-    if not sock.is_linked:
+    if not sock.is_linked or sock.links[0].is_muted:
         return None
     a, s = sock.links[0].from_node, sock.links[0].from_socket
     i = _sock_index(a.outputs, s)
     if a.name in made:
         return made[a.name].outputs[i]
+    if a.bl_idname != "ShaderNodeTexCoord":
+        return None                                            # (a node that could not come along: the typed value)
     pos = next(n for n in ng.nodes if n.bl_idname == "ShaderNodeNewGeometry")
     return pos.outputs["Position"]                             # (a Texture Coordinate straight into the shader)
+
+
+def _reads_something(sock) -> bool:
+    """A Normal input that is really fed: through muted nodes and reroutes, something not muted is behind it. (A muted
+    Bump with nothing in its Normal passes the surface's own normal in a material, and black in a group.)"""
+    while sock.is_linked and not sock.links[0].is_muted:
+        link = sock.links[0]
+        node = link.from_node
+        if node.bl_idname == "NodeReroute":
+            sock = node.inputs[0]
+        elif node.mute:
+            sock = next((i.from_socket for i in node.internal_links if i.to_socket == link.from_socket), None)
+            if sock is None:
+                return False
+        else:
+            return True
+    return False
 
 
 def size_of(mat) -> float:
@@ -374,8 +517,7 @@ def group(scene, look_id: str):
         return None
     breaker = bool(BREAKER)
     want = GP.group_key(look_id, _stamp_of(mat), breaker)
-    ng = next((g for g in bpy.data.node_groups if g.get(LOOK_TAG) == look_id and g.bl_idname == "ShaderNodeTree"
-               and g.library is None), None)
+    ng = _group_of(look_id)
     if ng is None:
         ng = bpy.data.node_groups.new(GROUP_PREFIX + mat.name.removeprefix("FRM "), "ShaderNodeTree")
     if ng.get(KEY) != want:

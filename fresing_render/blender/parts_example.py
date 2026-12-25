@@ -1,0 +1,90 @@
+"""The parts library shown on the test crane (task 0859b): the five first kinds put on by the hand of ``ops_parts`` – the same rays,
+typed sizes and clicks as the mouse gives. The tour's set "parts", the PC check's ``structure.parts`` and the guide's picture share it."""
+from __future__ import annotations
+
+import math
+
+import bpy
+from mathutils import Matrix, Vector
+
+from . import build, joints, ops_parts as O, parts
+
+SCREW = (0.1, 0.975, 0.56)                # m: the screw taken out: its hole gets the bolt
+TURN = math.radians(35)
+
+
+def named(scene, name: str):
+    return next(o for o in scene.objects if o.get(build.PROP_NAME) == name)
+
+
+def put(scene, kind: str, text: str, *rays):
+    """Pick ``kind``, type ``text``, click at every (eye, point) of ``rays`` (more than one = a line)."""
+    h = O.Hold(scene, kind)
+    if len(rays) > 1:
+        h.type("L")
+    for c in text:
+        h.type(c)
+    h.take()
+    ready = False
+    for eye, at in rays:
+        bpy.context.view_layer.update()
+        o = Vector(eye)
+        h.aim(scene, bpy.context.evaluated_depsgraph_get(), o, (Vector(at) - o).normalized())
+        ready = h.click()
+    if not ready and not h.enough():
+        raise RuntimeError(f"the {kind} was not put down")
+    return O.put_down(bpy.context, h)[0]
+
+
+def set_up_test(scene) -> dict:
+    """-> {kind: its root}. The boom's pin turns by hand (joint "Pin", at 35°) and the wheel with it."""
+    from . import logic
+    screw = min((o for o in build.iter_parts(scene) if o.get(build.PROP_NAME, "").startswith("ISO 4762 M24")),
+                key=lambda o: (o.matrix_world.translation - Vector(SCREW)).length)
+    logic.set_hidden_many([screw], True)
+    pin = named(scene, "BOOM.PIN")
+    joints.create(scene, "ROTATE", [pin], pin.matrix_world.translation, Vector((0, 1, 0)), name="Pin")
+    out = {"beam": put(scene, "beam", "HEB 160 x 1200", ((3.0, -3.0, 4.0), (1.9, 0.35, 0.5))),
+           "bolt": put(scene, "bolt", "", ((0.05, 0.975, 2.5), (0.1125, 0.975, 0.53))),
+           "wheel": put(scene, "wheel", "400 x 60", ((0.3, 0.6, 4.0), (0.465, 1.09, 2.435))),
+           "pipe": put(scene, "pipe", "DN 100", *(((-1.0, -6.0, 3.0), p) for p in ((0.0, -1.2, 0.0), (2.0, -1.2, 0.0), (2.0, -0.2, 0.0)))),
+           "gears": put(scene, "gears", "", ((-1.0, -6.0, 3.0), (3.2, -1.0, 0.0)))}
+    O.select(bpy.context, out["gears"])
+    if "FINISHED" not in bpy.ops.fresing.part_turn():
+        raise RuntimeError("Make it turn did nothing")
+    joints.set_value(joints.find(scene, "Pin"), TURN)
+    bpy.context.view_layer.update()
+    return out
+
+
+def test_camera(scene, name: str):
+    """From the front, all five in the picture."""
+    from . import cameras
+    at, look = Vector((-0.4, -6.2, 3.6)), Vector((1.6, 0.4, 0.95))
+    cam = cameras.add_camera(scene, "FRONT", 35.0, name)
+    cam.matrix_world = Matrix.LocRotScale(at, (look - at).to_track_quat("-Z", "Y"), None)
+    return cam
+
+
+def faults(scene) -> list:
+    """What is not as ``set_up_test`` left it, in words (the tour's and the PC check's look)."""
+    out, got = [], {parts.data(r)["kind"]: r for r in parts.roots(scene)}
+    if set(got) != {"beam", "bolt", "wheel", "pipe", "gears"}:
+        return [f"the scene holds {', '.join(sorted(got)) or 'no part'} instead of the five kinds"]
+    s = {k: parts.settings(r) for k, r in got.items()}
+    on = {k: getattr(parts.host(r), "name", "") for k, r in got.items()}
+    if s["bolt"]["d"] != 24 or on["bolt"] != named(scene, "PEDESTAL").name:
+        out.append(f"the bolt is M{s['bolt']['d']} on '{on['bolt']}', not the M24 its hole wants")
+    away = got["wheel"].matrix_world.translation - named(scene, "BOOM.PIN").matrix_world.translation
+    if s["wheel"]["bore"] != 100 or math.hypot(away.x, away.z) > 1e-3:
+        out.append(f"the wheel's bore is {s['wheel']['bore']} mm, {1000 * math.hypot(away.x, away.z):.1f} mm beside the pin of 100")
+    turn = parts.turns(scene, got["wheel"])
+    if not turn or joints.find(scene, turn[0]).follows != "Pin":
+        out.append("the wheel does not turn with the pin")
+    if s["beam"]["length"] != 1200 or on["beam"] != named(scene, "BASE").name:
+        out.append("the beam does not stand on the base with its 1200 mm")
+    if s["pipe"]["dn"] != 100 or s["pipe"]["run"] == "straight":
+        out.append("the pipe has no bend or not DN 100")
+    if len(parts.turns(scene, got["gears"])) != 2:
+        out.append("the gears do not turn")
+    return out

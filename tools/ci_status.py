@@ -405,6 +405,13 @@ def merge_layout_times(lt: dict, new: dict, ran_files=None) -> None:
         hist[kind] = dict(sorted(h.items()))
 
 
+def add_file_times(files: dict, got: dict) -> None:
+    """Add one job's seconds per file: a file cut into several jobs (tools/ci_shard.py) took the sum of them (task 0877a:
+    the last job's time overwrote the others)."""
+    for name, secs in got.items():
+        files[name] = round(files.get(name, 0.0) + secs, 1)
+
+
 def merge_file_times(times: dict, files: dict) -> None:
     """Add one run's seconds per test file. `pytest_history` keeps the last HISTORY values per file and
     `pytest_files` (what tools/ci_groups.py balances by) is the slowest of them, so one fast run (or a runner that
@@ -446,7 +453,7 @@ def record(run, fresh=()) -> int:
             for line in text.splitlines():
                 if line.startswith("PYTEST_FILE_SECS "):
                     got = json.loads(line[len("PYTEST_FILE_SECS "):])
-                    files.update({k: round(_one_core(v), 1) if xd else v for k, v in got.items()})
+                    add_file_times(files, {k: _one_core(v) if xd else v for k, v in got.items()})
             if j["name"].endswith("packaged self-test"):
                 steps = [s for s in j["steps"] if s["name"].startswith("Packaged self-test")]
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None

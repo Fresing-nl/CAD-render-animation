@@ -341,6 +341,11 @@ def _work():
     return vessel_work
 
 
+def _shore():
+    from . import shore
+    return shore
+
+
 def _wake():
     from . import wake
     return wake
@@ -419,11 +424,14 @@ def ensure(scene, s, replace: bool = False) -> None:
     _vessel().after_surroundings(scene)              # task 0085: the deck (maybe new) moves with the vessel
     from . import marine_looks
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
+    from . import shore_maps
+    shore_maps.after_surroundings(scene)             # task 0842b: a sea that meets the terrain's ground
 
 
 SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
                  "fine", "fade", "wcur", "bed", "wk")
-SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways")
+SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways",
+             "shore_net")
 
 
 def _sea_only(root, key: str, models: str, scene) -> bool:
@@ -546,7 +554,7 @@ def _sea_values(scene, s, kind: str, root, key: str) -> bool:
         want.add("hull_foam")
     if _spray_wind(s) is not None:
         want.add("spray")
-    if set(have) - set(UNDER_ROLES) != want:
+    if set(have) - set(UNDER_ROLES) - {"shore_net"} != want:
         return False
     if kind == "SEA" and "seabed" not in have:
         return False
@@ -1420,10 +1428,18 @@ class _Replay:
     the n-th node of the last build (of the same kind, else ``_Mismatch``), and only the numbers the build writes
     into it change. The links are compared at the end (``finish``): the same links, no more, no fewer – else
     ``_Mismatch``, and the caller makes the tree new. Making ~700 shader nodes took ~4 s (the sea's water); writing
-    their numbers takes a few hundredths of that."""
+    their numbers takes a few hundredths of that.
 
-    def __init__(self, nt, order=None):
+    **Extra nodes** (``extra``, task 0842b): a part of the build that is there or not (the surf in the sea's water). Its
+    nodes go in between the others of the last build, or out again, and only the links that differ are written."""
+
+    def __init__(self, nt, order=None, extras=()):
         self.tree = nt
+        self.old_extras = set(extras)        # names: the last build's extra nodes
+        self.extras = []                     # this build's
+        self.at = 0                          # how far ``order`` is used up
+        self.unused = []                     # the last build's extra nodes this one has not
+        self.changed = False
         self.made = []
         self.wanted = {}                     # input socket (pointer) -> (output socket, input socket): links asked for
         self.order = None
@@ -1452,11 +1468,41 @@ class _Replay:
             return got[0] if got else None
         return sock.links[0].from_socket if sock.links else None
 
+    def take(self, kind, extra: bool = False):
+        """The node for the next ``nodes.new(kind)`` of a replay."""
+        if not extra:
+            while self.at < len(self.order) and self.order[self.at].name in self.old_extras:
+                self.unused.append(self.order[self.at])
+                self.at += 1
+        n = self.order[self.at] if self.at < len(self.order) else None
+        if n is not None and n.bl_idname == kind and (n.name in self.old_extras) == extra:
+            self.at += 1
+            self.made.append(n)
+            return _ReplayNode(n)
+        if not extra:
+            raise _Mismatch(f"node {len(self.made)} is not a {kind}")
+        n = self.tree.nodes.new(kind)
+        self.made.append(n)
+        self.changed = True
+        return n
+
     def finish(self) -> None:
         if self.order is None:
             return
-        if len(self.made) != len(self.order):
+        rest = self.order[self.at:]
+        if any(n.name not in self.old_extras for n in rest):
             raise _Mismatch("fewer nodes than the last build")
+        if self.changed or self.unused or rest:
+            for n in self.unused + rest:
+                self.tree.nodes.remove(n)
+            have = {link.to_socket.as_pointer(): link for link in self.tree.links}
+            for k in [k for k in have if k not in self.wanted]:
+                self.tree.links.remove(have[k])
+            have = {link.to_socket.as_pointer(): link.from_socket.as_pointer() for link in self.tree.links}
+            for k, (a, b) in self.wanted.items():
+                if have.get(k) != a.as_pointer():
+                    self.tree.links.new(a, b)
+            return
         have = {}
         for link in self.tree.links:
             have[link.to_socket.as_pointer()] = link.from_socket.as_pointer()
@@ -1479,11 +1525,7 @@ class _ReplayNodes:
             n = rp.tree.nodes.new(kind)
             rp.made.append(n)
             return n
-        i = len(rp.made)
-        if i >= len(rp.order) or rp.order[i].bl_idname != kind:
-            raise _Mismatch(f"node {i} is not a {kind}")
-        rp.made.append(rp.order[i])
-        return _ReplayNode(rp.order[i])
+        return rp.take(kind)
 
     def clear(self):
         if self.rp.order is None:
@@ -1494,6 +1536,26 @@ class _ReplayNodes:
 
     def __iter__(self):
         return iter(self.rp.tree.nodes)
+
+
+class _ExtraNodes:
+    """``nt`` for the nodes of a part that is there or not (``_Replay``)."""
+
+    def __init__(self, rp: _Replay):
+        self.rp, self.nodes, self.links = rp, self, rp.links
+
+    def new(self, kind):
+        rp = self.rp
+        if rp.order is not None:
+            n = rp.take(kind, True)
+        else:
+            n = rp.tree.nodes.new(kind)
+            rp.made.append(n)
+        rp.extras.append(n.name)
+        return n
+
+    def linked_from(self, sock):
+        return self.rp.linked_from(sock)
 
 
 class _ReplayLinks:
@@ -1511,6 +1573,7 @@ class _ReplayLinks:
         return getattr(self.rp.tree.links, k)
 
 
+EXTRA_KEY = "fr_extra"              # … and the names of those of a part that is there or not (``_Replay``)
 ORDER_KEY = "fr_order"              # on a material / node group: its nodes' names in the order the build made them
 
 
@@ -1521,9 +1584,12 @@ def _build_tree(owner, nt, build) -> bool:
     order = owner.get(ORDER_KEY)
     if order is not None and len(nt.nodes):
         try:
-            rp = _Replay(nt, list(order))
+            rp = _Replay(nt, list(order), list(owner.get(EXTRA_KEY) or ()))
             build(rp)
             rp.finish()
+            if rp.names != list(order):
+                owner[ORDER_KEY] = rp.names
+                _keep_extras(owner, rp)
             return True
         except _Mismatch:
             pass
@@ -1531,7 +1597,15 @@ def _build_tree(owner, nt, build) -> bool:
     rp = _Replay(nt)
     build(rp)
     owner[ORDER_KEY] = rp.names
+    _keep_extras(owner, rp)
     return False
+
+
+def _keep_extras(owner, rp: _Replay) -> None:
+    if rp.extras:
+        owner[EXTRA_KEY] = rp.extras
+    elif EXTRA_KEY in owner:
+        del owner[EXTRA_KEY]
 
 
 class _NT:
@@ -2624,12 +2698,15 @@ def _water_shader(t: _NT, mat):
     field = sea_core.foam_field(own, bft, toward) if (foam_on and own) else None
     height, F = None, None
     damp = _wake().damping(own + swell) if wk else [(0, 0.0)] * len(rows)
+    sh = _shore().Shade(_NB(_ExtraNodes(t.nt)), json.loads(mat["fr_shore"]), rows) if mat.get("fr_shore") else None       # task 0842b: the surf
     grads, strain = {}, None          # (task 0838b: one sum per group of rows: the calm lane damps the short waves)
     for i, row in enumerate(own + swell):
         a, dx, dy, k, ph = row[:5]
         p = _row_phase(b, P, row)
         c = b.math("COSINE", p)
         f = fade(2 * math.pi / k)
+        if sh is not None:
+            f = sh.slope(i, f)
         g = b.vec("MULTIPLY", (a * k * dx, a * k * dy, 0.0), b.math("MULTIPLY", c, f))
         grp = damp[i][0]
         grads[grp] = g if grp not in grads else b.vec("ADD", grads[grp], g)
@@ -2660,6 +2737,8 @@ def _water_shader(t: _NT, mat):
         normal = b.vec("NORMALIZE", b.vec("CROSS_PRODUCT", tx, ty))
     else:
         normal = b.vec("NORMALIZE", b.vec("SUBTRACT", (0.0, 0.0, 1.0), grad)) if grad is not None else None
+    if sh is not None and normal is not None:
+        normal = sh.normal(normal)
     tile_foam = None
     if fine:
         # task 0404: the short waves are the FFT tiles' (their heights as a bump; the noise ripples are not drawn)
@@ -2699,6 +2778,8 @@ def _water_shader(t: _NT, mat):
     # light through the thin top of a crest
     sig = math.sqrt(sum(r[0] ** 2 for r in own) / 2.0) if own else 1.0
     crest = b.ramp(height, 1.0 * sig, 3.0 * sig, 0.0, 0.55, smooth=True) if height is not None else 0.0
+    if sh is not None:
+        crest = sh.b.math("MULTIPLY", crest, sh.open)
     deep = tuple(mat.get("fr_deep", sea_core.DEEP))          # task 0402: an ocean type's water colour
     glow = tuple(mat.get("fr_scatter", sea_core.SCATTER))
     lit = tuple(d + s for d, s in zip(deep, glow))
@@ -2726,6 +2807,10 @@ def _water_shader(t: _NT, mat):
             b.put(n.inputs["Vector"], co)
             b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
+    if sh is not None:                   # task 0842b: white caps out at sea, breakers on the shore
+        surf = sh.foam(co, time)
+        foam = surf if foam is None else sh.b.math("MAXIMUM", sh.b.math("MULTIPLY", foam, sh.open), surf)
+        col, normal = sh.colour(col, lit), sh.lumpy(normal)
     if wk:
         foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
     if work and foam_on:                 # task 0154: the thrusters' jets
@@ -2742,9 +2827,11 @@ def _water_shader(t: _NT, mat):
     if wk:
         rough = b.math("MULTIPLY", rough, lie(_wake().CALM["gloss"]))
     if foam is not None:
-        col = _mix_color(t, foam, col, sea_core.FOAM)
+        col = _mix_color(t, foam, col, sea_core.FOAM if sh is None else sh.white(sea_core.FOAM))
         rough = b.ramp(foam, 0.0, 1.0, rough, 0.6)
     p = _principled(t, col, rough, normal=normal, IOR=1.333)
+    if sh is not None:
+        p = sh.clear(p, foam)
     return p
 
 
@@ -2774,7 +2861,7 @@ def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool,
 def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swell=(), weather: bool = False,
                     wake: bool = False, cut: bool = False, work: dict | None = None, own=None, chop: float = 0.0,
                     spec_key: str = "", spec=None, fine: dict | None = None,
-                    foam_fade: float = WAKE_FADE) -> bpy.types.Material:
+                    foam_fade: float = WAKE_FADE, shore: str = "") -> bpy.types.Material:
     """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's.
     ``spec`` (task 0402): its colours, ripples and its own white caps' threshold. ``fine`` (task 0404, ``_fine``): the
     FFT tiles' bake; ``foam_fade``: the sea's Foam fade (s; the wake's foam fades with it)."""
@@ -2787,7 +2874,8 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
             f"{' wake2' if wake else ''}{' swell ' + _rows_hash(swell) if swell else ''}"
             f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
-            f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
+            f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}"
+            f"{' shore ' + _rows_hash(shore) if shore else ''}")
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and _kept("water", mat):
         return mat
@@ -2795,7 +2883,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     if taken is not None:
         mat = taken
     elif mat is None:
-        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
+        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
         mat = _spare_water(foam, moving, weather, wake, cut, bool(work), sig)
         if mat is not None:
             mat.name = name
@@ -2812,7 +2900,11 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     mat["fr_n_own"] = len(own)
     mat["fr_chop"] = float(chop)
     mat["fr_moving"] = bool(moving)
-    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
+    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
+    if shore:
+        mat["fr_shore"] = shore                                 # task 0842b
+    elif "fr_shore" in mat:
+        del mat["fr_shore"]
     mat["fr_fine"] = json.dumps(fine) if fine else ""           # task 0404
     mat["fr_foam_fade"] = float(foam_fade)
     for k in ("fr_deep", "fr_scatter", "fr_ripples", "fr_foam_th"):      # task 0402: an ocean type's look
@@ -3773,7 +3865,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
                           and outline is not None,
                           cut=cut,
                           work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
-                          fine=fine, foam_fade=fade)
+                          fine=fine, foam_fade=fade, shore=_shore().about(scene) if detailed else "")
     if into:
         ob = into["sea"]
         if me.materials[0] != mat:
@@ -3802,6 +3894,8 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
         ng = _waves_group(label, own + swell_rows, chop, moving, near, fine)
         if mod.node_group != ng:
             mod.node_group = ng
+    _shore().put_on(scene, ob, col, root, {"rows": own + swell_rows, "near": near, "chop": chop, "moving": moving,
+                                           "fine": fine, "detailed": detailed})      # task 0842b
     if outline is None:
         for k in ("fr_wake", "fr_wake_flip", "fr_wake_v"):
             if k in ob:
