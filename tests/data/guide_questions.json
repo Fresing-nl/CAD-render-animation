@@ -315,6 +315,8 @@
  ["how many lamps light the ground", ["vehicle-lamps"]],
  ["put a saved pose on the time line with one click", ["add-to-the-animation"]],
  ["make a film without typing numbers", ["add-to-the-animation"]],
+ ["put a saved scene on the time line", ["scenes-and-music-on-the-time-line"]],
+ ["drag the music to another moment", ["scenes-and-music-on-the-time-line"]],
  ["move a pose to another time on the time line", ["keys-on-the-time-line"]],
  ["what are the diamonds on the time line", ["keys-on-the-time-line"]],
  ["make the wake behind the ship shorter", ["vessel-work-trail", "vessel-work"]],

@@ -43,6 +43,10 @@ fn(id="animation.add_list", order=2197, task_ws=('essentials', 'animator', 'buil
    title="Poses, cameras and views on the time line with one click", family="animation", panel="FRESING_PT_add_list",
    button="fresing.key_add", guide="add-to-the-animation", tour=("add_list",), pccheck=("anim.add_list",),
    lesson="crane:12", since="next")     # task 0856b
+fn(id="animation.add_scenes", order=2198, task_ws=('animator', 'builder', 'video'), short="Scenes to film",
+   title="Saved scenes, visibility sets, labels, cards and music on the time line", family="animation",
+   panel="FRESING_PT_add_list", button="fresing.key_add", guide="scenes-and-music-on-the-time-line", tour=("film_things",),
+   pccheck=("anim.film_things",), since="next")     # task 0856g
 fn(id="animation.motor", order=2200, task_ws=('animator', 'builder', 'video'), title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), lesson="lay:6", since="0.2.18")
 fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",

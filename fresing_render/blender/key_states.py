@@ -8,6 +8,7 @@ tasks/0856/KEYS-API.md).
     key_states.move(scene, anim, index, 4.2)        # drag its key
     key_states.remove(scene, anim, index)
     key_states.keys(scene, anim)                    # every step as the bars draw it
+    key_states.preview_all / drop_all(scene, anim, things, t)     # several at one moment (a saved scene: scene_keys.py)
 
 Each answers a ``Result``; a refusal writes nothing and says why in plain words. **No undo step is made here**: the
 button (an operator with ``UNDO``) or the drag's release makes the one step. Nothing new is saved: a key state is an
@@ -650,6 +651,53 @@ def drop(scene, anim, thing: Thing, t: float, mode: str | None = None) -> Result
 def preview(scene, anim, thing: Thing, t: float, mode: str | None = None) -> Result:
     """What ``drop`` would do; writes nothing. Give a program or a sequence with its length (``sized``)."""
     return _drop(scene, anim, thing, t, mode, False)
+
+
+# -- several things at one moment (task 0856g: a saved scene) ----------------
+
+def preview_all(scene, anim, things, t: float) -> str:
+    """Would every one of ``things`` go to ``t``, dropped one after another? "" = yes, else why not, in words. Writes
+    nothing: the drops are played through on the steps as they were read. (States and marks: what has to be read from a
+    file first – a program, a sequence – is not in a saved scene.)"""
+    why = _no_time(t, anim)
+    if why:
+        return why
+    r = _Read(scene, anim)
+    frame = core.nearest_frame(t, r.fps)
+    spans, names = dict(r.spans), {}
+    for n, thing in enumerate(things):
+        _checked(thing)
+        k, b = steps.get(thing.kind), _New(thing)
+        why = _check(scene, b)
+        if why:
+            return why
+        me = _span(scene, core.NEW, b)
+        if thing.first_cuts:
+            old = core.key_at(spans.values(), me.track, frame)
+            me = replace(me, instant=old.instant if old is not None else frame == core.FIRST)
+        own = me.role == core.STATE and not (k.time_line.fills and thing.seconds is None)
+        seconds = thing.seconds if thing.seconds is not None else k.new_duration
+        plan = core.drop(spans.values(), me, frame, max(1, int(round(seconds * r.fps))) if own else 0, OWN if own else FILL)
+        if plan.refused:
+            return _why(r, plan) if plan.by is None or plan.by in r.spans else \
+                f"'{names[plan.by]}' arrives at that very moment too: put it a little later"
+        i = plan.onto if plan.onto is not None else len(r.blocks) + n
+        names[i] = k.label_of(b) if k.label_of is not None else k.label
+        for j, (f0, f1) in plan.spans.items():
+            spans[j] = replace(spans[j], f0=f0, f1=f1)
+        spans[i] = replace(me, index=i, f0=plan.f0, f1=plan.f1)
+    return ""
+
+
+def drop_all(scene, anim, things, t: float) -> list:
+    """Every one of ``things`` at ``t``, in this order, after ``preview_all`` said yes: a ``Result`` each. It stops at
+    one that is refused all the same (the last ``Result`` says why)."""
+    out = []
+    for thing in things:
+        out.append(drop(scene, anim, thing, t))
+        if not out[-1].ok:
+            break
+    return out
 
 
 def _known(scene, anim, index: int):

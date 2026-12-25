@@ -250,3 +250,11 @@ def test_the_poses_hint_and_the_crane_lesson_say_the_same(addon):
     assert '"fresing.explode"' not in src
     step = next(x for x in lesson.LESSONS["crane"].steps if x.function == "poses.exploded_views")
     assert "Exploded views…" in step.say and step.point["button"] == "fresing.xv_window"
+
+
+def test_to_the_end_of_the_film_from_exactly_its_end():
+    """Task 0856g: stored in 32 bits the film's end read 0.01 ms after the step's start: the step got length 0."""
+    from fresing_render.core import step_times as T
+    steps = [T.Step(1.0, 4.00001, "AT", "OWN"), T.Step(5.0, 1.5, "AT", "WHOLE")]
+    got = T.work_out(steps)[1]
+    assert got.duration == 1.5 and got.problem == T.AFTER_END

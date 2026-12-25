@@ -1607,3 +1607,68 @@ def anim_add_list(ctx):
     _check(last >= scene.frame_end * 1.2, f"the time line shows up to frame {last:.0f} of {scene.frame_end}: no free room")
     K.forget()
     return f"six clicks, no number typed: a film of {a.blocks[-1].start + a.blocks[-1].duration:g} s, each pose exact"
+
+
+@line("anim.film_things", "Saved scenes, visibility sets, labels, cards and music on the time line", "next",
+      what="Task 0856g: a saved scene put on the time line with one click – at its moment the crane stands in its pose, the "
+           "camera at its place, the trolley hidden –, everything shown again, a label during one step, a picture card moved "
+           "by a drag, the title card and music; a scene that cannot go there changes nothing", order=2518)
+def anim_film_things(ctx):
+    from ...blender import (anim_bars, animation, callouts, cameras, film_extras as X, joints, key_states, logic,
+                            ops_key_states as K, states)
+    from ...blender.tour_sets import crane as made
+    from ...core import anim_bars as core
+    scene = ctx.fresh(CRANE_A)
+    s, j = scene.fresing, _boom_joint(scene)
+    for name, way in (("Front", "ISO"), ("Side", "ISO_BACK")):
+        cameras.add_camera(scene, way, name=name)
+    trolley = next(o for o in scene.objects if o.name.startswith("TROLLEY.ASM"))
+    joints.set_value(j, 0.4)
+    logic.set_hidden_many([trolley], True)
+    states.save_shot(scene, "Open")
+    states.show_all(scene)
+    joints.set_value(j, 0.0)
+    scene.camera = scene.objects["Front"]
+    for kind, name, t in (("SCENE", "Open", 3.0), ("SHOWN", "", 5.0), ("HOME", "", 7.0)):
+        ok, text = K.add(scene, kind, name, at=t)
+        _check(ok, f"{name or kind} at {t:g} s: {text}")
+    a = animation.active(scene)
+    parts = [o for o in trolley.children_recursive if o.type == "MESH"]
+    side = scene.objects["Side"].matrix_world.translation.copy()
+    for t, gone in ((2.9, False), (3.0, True), (5.0, False)):
+        scene.frame_set(animation.frame_of(a, t))
+        _check(all(o.hide_render == gone for o in parts), f"at {t:g} s the trolley is {'there' if gone else 'gone'}")
+        if t == 3.0:
+            v = joints.get_value(joints.find(scene, "Boom"))
+            _check(abs(v - 0.4) < 1e-4, f"the boom stands at {v:.4f} rad, not 0.4")
+            off = (scene.camera.matrix_world.translation - side).length
+            _check(off < 1e-3, f"the camera is {off * 1000:.1f} mm beside the scene's")
+    before = [(b.kind, b.start, b.duration) for b in a.blocks]
+    _check(key_states.drop(scene, a, key_states.orbit(1.0, 2.0), 8.0).ok, "no orbit at 8 s")
+    n = len(a.blocks)
+    ok, text = K.add(scene, "SCENE", "Open", at=9.0)
+    _check(not ok and "plays from" in text and len(a.blocks) == n, f"a scene inside an orbit: {text!r}")
+    key_states.remove(scene, a, a.blocks_index)
+    _check(sorted(before) == sorted((b.kind, b.start, b.duration) for b in a.blocks), "the film changed")
+
+    callouts.add(scene, parts[0], parts[0].matrix_world.translation.copy(), "Trolley")
+    ok, text = K.add(scene, "LABEL", "Trolley", "0", at=6.0)
+    _check(ok and callouts.window_for(a, s.callouts[0]) is not None, f"a label during one step: {text}")
+    c = a.cards.add()
+    c.path, c.name = made._logo(os.path.join(ctx.work, "film_things.png")), "card"
+    a.music_file = made._music(os.path.join(ctx.work, "film_things.wav"))
+    for kind, more, t in (("CARD", "0", 1.0), ("TITLE", "", 0.0), ("MUSIC", "", 2.0)):
+        ok, text = K.add(scene, kind, "", more, at=t)
+        _check(ok, f"{kind}: {text}")
+    steps = anim_bars.state_bars(scene, a)
+    seen = {b.kind: b for b in X.bars(scene, a, steps)}
+    _check(set(seen) == {X.CARD, X.TITLE, X.MUSIC, X.LABEL}, f"beside the steps the time line has {sorted(seen)}")
+    long = seen[X.MUSIC].duration
+    _check(abs(long - 4.0) < 0.05, f"the 4 s of sound read as {long:.2f} s")
+    drag = X.ExtraDrag(scene, a, core.Placed(seen[X.CARD], 0, 0, 1, 0, 1), core.BODY, 0.0, 50.0, 1.0, steps, {})
+    drag.to(1.5)
+    _check(c.start == 1.0, "the drag wrote before it was let go")
+    drag.finish()
+    _check(abs(c.start - 2.52) < 0.03, f"the card starts at {c.start:.2f} s, not 2.5")
+    K.forget()
+    return f"a scene, a set, a label, a card and music on a film of {animation.length_seconds(a):g} s; the scene whole or not at all"

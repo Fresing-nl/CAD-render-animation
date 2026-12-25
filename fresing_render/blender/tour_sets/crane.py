@@ -96,6 +96,7 @@ def build_crane(b: Build):
     step_bars(sc, _animation(b, BARS_ANIM, "Tour view"))         # task 0480d
     key_bars(sc, _animation(b, KEYS_ANIM, "Tour view"))          # task 0856c
     clicked(sc, _animation(b, CLICK_ANIM, "Tour view"))          # task 0856b
+    from_scenes(b, _animation(b, SCENES_ANIM, "Tour view"))      # task 0856g
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     camera_moves_film(sc, _animation(b, MOVES_ANIM, "Tour view"))   # task 0854b: three ready-made moves in a row
@@ -582,6 +583,65 @@ def _check_clicked(scene):
     _check(not ok and "not in the project" in text and keys() == want, f"a pose that is gone: {text!r}")
     K.forget()
     return f"{len(listed['pose'])} poses and {len(listed['camera'])} cameras listed; six keys, each at its moment"
+
+
+SCENES_ANIM = "A film from saved scenes"
+SCENE_UP = "Arm up, trolley taken off"
+
+
+def from_scenes(b: Build, a) -> None:
+    """Task 0856g: a saved scene (its own pose and camera, the trolley hidden) and "Everything shown" put on the time line
+    by the rows of Add to the animation, and a title card."""
+    from .. import animation, joints, logic, ops_key_states as K, states
+    sc, s = b.scene, b.s
+    was, keep, view = s.animations_index, sc.camera, _two_cameras(sc)
+    joints.set_value(joints.find(sc, "Boom"), math.radians(20))
+    logic.set_hidden_many([_ob(sc, "TROLLEY.ASM")], True)
+    sc.camera = sc.objects[view[1]]
+    _shot(b, SCENE_UP)
+    states.show_all(sc)
+    states.reset_pose(sc)
+    sc.camera = keep
+    s.animations_index = list(s.animations).index(a)
+    for kind, name, t in (("SCENE", SCENE_UP, 3.0), ("SHOWN", "", 5.0), ("HOME", "", 7.0), ("TITLE", "", 0.0)):
+        ok, text = K.add(sc, kind, name, at=t)
+        _check(ok, f"'{name or kind}' did not go on the time line: {text}")
+    animation.clear_keys(sc)
+    K.forget()
+    s.animations[SCENES_ANIM].blocks_index = 0
+    s.animations_index = was
+
+
+def _check_from_scenes(scene):
+    """The saved scene arrived whole at 3 s: pose, camera, the trolley hidden; everything is there again from 5 s; a label
+    put on a step and taken off again; a scene that is gone is refused."""
+    from .. import animation, film_extras, joints, ops_key_states as K
+    a = scene.fresing.animations.get(SCENES_ANIM) or animation.active(scene)
+
+    def keys():
+        return sorted((b.kind, round(b.start + b.duration, 2)) for b in a.blocks)
+    want = [("CAD", 7.0), ("CAMERA", 3.0), ("HIDE", 3.0), ("POSE", 3.0), ("SHOW", 5.0)]
+    _check(keys() == want, f"the film is {keys()}")
+    _check(a.fin_title_on, "the title card is not on")
+    if scene.fresing.anim_baked == a.name:
+        was, part = scene.frame_current, _ob(scene, "TROLLEY")
+        for t, gone, boom in ((2.9, False, None), (3.0, True, 20.0), (5.0, False, None), (7.0, False, 0.0)):
+            scene.frame_set(animation.frame_of(a, t))
+            _check(part.hide_render == gone, f"at {t:g} s the trolley is {'there' if gone else 'gone'}")
+            v = math.degrees(joints.get_value(joints.find(scene, "Boom")))
+            _check(boom is None or abs(v - boom) < 0.01, f"at {t:g} s the boom stands at {v:.2f}°, not {boom}")
+        scene.frame_set(was)
+    label, step, on = scene.fresing.callouts[0], scene.fresing.callouts[0].step, scene.fresing.callouts_on
+    names = [b.name for b in a.blocks]
+    ok, text = film_extras.put_label(scene, a, 0, 2.0)
+    _check(ok and label.step, f"a label during one step: {text}")
+    label.step, scene.fresing.callouts_on = step, on
+    for b, name in zip(a.blocks, names):
+        b.name = name
+    ok, text = K.add(scene, "SCENE", "Gone")
+    _check(not ok and "not in the project" in text and keys() == want, f"a scene that is gone: {text!r}")
+    K.forget()
+    return "a saved scene at 3 s: pose, camera and what is shown; everything again at 5 s; a title card"
 
 
 def _as_states(scene) -> None:
@@ -1405,6 +1465,15 @@ stop("add_list", MOTION, HUB_SET, "A film from plain clicks",
      "line, Add here, puts it at the mouse. Behind the end of the film there is free room for what comes next.",
      where="the left panel > Add to the animation; Add in the time line's header", since="next", animation=CLICK_ANIM,
      play=True, setup=_as_states, check=_check_clicked, auto="clip", order=437)
+
+stop("film_things", MOTION, HUB_SET, "A film from saved scenes",
+     "Two clicks: the saved scene 'Arm up, trolley taken off' arrives whole at 3 seconds – the boom goes up, the camera flies "
+     "to its place, and there the trolley is gone; 'Everything shown' brings it back at 5 seconds. Try it: open Add to the "
+     "animation in the left panel, then Cards and music, and click Title card – with the time line pulled taller, it stands "
+     "there as a bar before 0 s, in a row under the keys. Picture cards, music and labels stand there too: drag "
+     "one, or press X over it to switch it off.",
+     where="the left panel > Add to the animation: Saved scenes, Visibility sets, Labels, Cards and music", since="next",
+     animation=SCENES_ANIM, play=True, setup=_as_states, check=_check_from_scenes, auto="clip", order=438)
 
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "

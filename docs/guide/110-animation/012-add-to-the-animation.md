@@ -21,6 +21,8 @@ What is in the list:
 - **Lead motions** – the whole motion as it plays, and every stop as a place to arrive at.
 - **Selected part** – click a part in the 3D view first: its joints stand here, each with the value it has now.
 - **Weather** – the film has that weather from the moment on.
+- **Saved scenes**, **Visibility sets**, **Labels**, **Cards and music** – folded: click the title to open one
+  ([more](#scenes-and-music-on-the-time-line)).
 
 An empty group says how to get its first one. Above ten rows a search field shortens the list.
 

@@ -29,6 +29,9 @@ opens with Moves.
   this one started.
 - **Play only one step:** drag the small light handle in its bar, as with Moves.
 
+Labels, picture cards, the title and end card and the music stand under the keys and are dragged the same way
+([more](#scenes-and-music-on-the-time-line)).
+
 Nothing changes before you let go: until then you see where everything would stand. **Esc** or the right mouse button
 gives up, **Ctrl+Z** undoes a drag. Hold a key at the left or right end of the time line and the time line moves on. A
 built animation is built again at once.

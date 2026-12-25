@@ -197,3 +197,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | render the place before the machine is imported | #surroundings-first |
 | make hills | #terrain-brushes |
 | add to the animation, film without typing numbers, make a film with clicks, pose on the time line, Add here | #add-to-the-animation |
+| saved scene in a film, visibility set in a film, label during one step, move the music, picture on the time line, title card on the time line | #scenes-and-music-on-the-time-line |

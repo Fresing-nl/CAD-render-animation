@@ -45,6 +45,7 @@ TRACK_DARK = {"motion": (0.22, 0.44, 0.66), "camera": (0.52, 0.36, 0.66), "apart
               "rest": (0.42, 0.46, 0.48)}
 TRACK_LIGHT = {"motion": (0.10, 0.27, 0.45), "camera": (0.34, 0.18, 0.47), "apart": (0.45, 0.26, 0.05),
                "rest": (0.25, 0.28, 0.30)}
+EXTRA_TRACK = {"LABEL": "camera", "MUSIC": "apart"}      # what is no step (``film_extras``); the cards: the calm "rest"
 TRACK_OF = {"motion": "motion", "motor": "motion", "drive": "motion", "camera": "camera", "xview": "apart",
             "parts": "apart"}
 MOVE_A, PLAY_A, HOLD_A, GHOST_A = 0.55, 0.90, 0.95, 0.40      # how solid: a move, what plays, a hold's line, a ghost
@@ -71,10 +72,11 @@ def ink(g=None) -> dict:
 KIND_SIGN = {"JOINT": "↻", "MOTOR": "⟳", "CYLINDER": "⇔", "MECHANISM": "⇕", "POSE": "◆", "CAMERA": "◉",
              "SHOW": "●", "HIDE": "○", "FADE_OUT": "◐", "FADE_IN": "◑", "GCODE": "≡", "SEQUENCE": "✣",
              "WEATHER": "☁", "CAD": "↺", "VESSEL": "≈", "LEAD": "▸", "DRIVE": "➔",
-             "CAMERA_MOVE": "◉"}
+             "CAMERA_MOVE": "◉", "LABEL": "¶", "CARD": "▣", "TITLE": "▣", "ENDCARD": "▣", "MUSIC": "♪"}
 
 GREY = (0.52, 0.52, 0.52, 0.50)
 HINT = "Drag the time line's top edge up to see all {n} steps"
+HINT_EXTRAS = "Labels, cards, music: drag the time line's top edge up"     # (task 0856g)
 _DRAW = [None]
 _SHADER = [None]
 
@@ -204,29 +206,38 @@ def cached_bars(scene, a) -> list:
     return _BARS["bars"]
 
 
-def _rows(bars, view, height: float, s: float) -> list:
-    """The rows of the kept bars, worked out again when the time line's height or zoom changed."""
-    key = (round(view.px_per_s, 3), height, s)
+def _rows(bars, view, height: float, s: float, extra_rows: int = 0) -> tuple:
+    """(the rows of the kept bars, the rows there are for what is no step), worked out again when the time line's
+    height or zoom changed."""
+    key = (round(view.px_per_s, 3), height, s, extra_rows)
     if _BARS["rows_key"] != key:
-        _BARS.update(rows_key=key, rows=core.state_rows(bars, height - (core.TOP + core.BOTTOM) * s, view.px_per_s, s))
+        _BARS.update(rows_key=key, rows=core.rows_with(bars, extra_rows, height - (core.TOP + core.BOTTOM) * s,
+                                                       view.px_per_s, s))
     return _BARS["rows"]
 
 
-def layout(region, scene, a, bars=None, rows=None, hold=None):
+def _extras(scene, a, bars) -> list:
+    from . import film_extras
+    return film_extras.bars(scene, a, bars)
+
+
+def layout(region, scene, a, bars=None, rows=None, hold=None, extras=None):
     """(Layout, View, bars) of ``a``'s bars in a time line region. ``rows``: {step's row in the list: its row here} a
-    drag began with (States)."""
+    drag began with (States). ``extras``: the bars that are no steps as a drag shows them (None: as they are)."""
     view = View(region, int(a.fps))
     s = scale()
     kept = bars is None
     bars = cached_bars(scene, a) if kept else bars
     if not is_states(scene):
         return core.lay_out(bars, view.x_of, region.height, s), view, bars
+    if extras is None:
+        extras = _extras(scene, a, bars)
     if kept:
-        lay = core.lay_out_states(bars, view.x_of, region.height, s, _rows(bars, view, region.height, s) if bars else None,
-                                  _BARS["hold"])
+        got = _rows(bars, view, region.height, s, max(core.rows_of(extras), default=-1) + 1) if bars else (None, 0)
+        lay = core.lay_out_states(bars, view.x_of, region.height, s, got[0], _BARS["hold"], extras, got[1])
     else:
         rows = [rows[b.index] for b in bars] if rows is not None and all(b.index in rows for b in bars) else None
-        lay = core.lay_out_states(bars, view.x_of, region.height, s, rows, hold)
+        lay = core.lay_out_states(bars, view.x_of, region.height, s, rows, hold, extras)
     return lay, view, bars
 
 
@@ -368,7 +379,7 @@ def _draw_bars(area, region, scene, a) -> None:
     else:
         if ghost.hold is None and is_states(scene):         # (kept with the ghost: a redraw between two mouse moves)
             ghost.hold = core.holds(ghost.bars, max((b.end for b in ghost.bars), default=0.0))
-        lay, view, bars = layout(region, scene, a, ghost.bars, ghost.rows, ghost.hold)
+        lay, view, bars = layout(region, scene, a, ghost.bars, ghost.rows, ghost.hold, ghost.extras)
     if lay.states:
         _draw_states(area, region, scene, a, lay, view, bars, ghost)
         return
@@ -421,8 +432,8 @@ def _draw_bars(area, region, scene, a) -> None:
 
 def _under_and_beside(region, lay, view, bars, scene, a, s, inks, show, ghost) -> None:
     """What both ways of drawing end with: the hint that rows are left out, the ghost's line, the words at the mouse."""
-    if lay.hidden:
-        msg = HINT.format(n=len(bars))
+    if lay.hidden or lay.unseen:
+        msg = HINT.format(n=len(bars)) if lay.hidden else HINT_EXTRAS
         _text(region.width - 340 * s, 6 * s, msg, 10 * s, colour=inks["hint"])
     if ghost is not None:
         if not lay.states:
@@ -532,6 +543,14 @@ def _draw_states(area, region, scene, a, lay, view, bars, ghost) -> None:
             big = r + (1.0 * s if lit == b.index or g else 0.0)
             keys.append((_diamond(p.key, y, big + 1.2 * s), KEY_EDGE))
             keys.append((_diamond(p.key, y, big), (*app, 1.0) if b.selected or g else KEY_INK))
+    extras = [p for p in lay.extras if p.x1 >= 0 and p.x0 <= w]
+    for p in extras:                                       # what is no step: a bar; its ends that can be taken hold of
+        c = tracks[EXTRA_TRACK.get(p.bar.kind, "rest")]
+        g = ghost is not None and p.bar.index == ghost.index
+        moves.append(((p.x0, p.y0, p.x1, p.y1), (*c, GHOST_A if g else MOVE_A)))
+        if lit == p.bar.index:
+            moves += [((x0, p.y0, x1, p.y1), inks["outline"]) for grip, x0, x1 in (
+                (core.START, p.x0, p.x0 + 2 * s), (core.END, p.x1 - 3 * s, p.x1)) if grip in p.bar.grips]
     gpu.state.blend_set("ALPHA")
     if ghost is not None:
         keys.append(_ghost_line(region, view, ghost, s, inks))
@@ -546,7 +565,7 @@ def _draw_states(area, region, scene, a, lay, view, bars, ghost) -> None:
     if lay.text:
         size = max(7.0, min(11.0, lay.row_h / s - 2.0)) * s
         names = []
-        for p in shown:
+        for p in [*shown, *extras]:
             text = p.bar.label
             if p.key is None and not p.bar.instant:
                 text = f"{KIND_SIGN[p.bar.kind]} {text}" if p.bar.kind in KIND_SIGN else text
@@ -566,6 +585,7 @@ class Ghost:
 
     def __init__(self, bars, index, at: float, words: str, ok: bool = True, rows: dict | None = None):
         self.bars, self.index, self.at, self.words, self.ok, self.rows = bars, index, at, words, ok, rows
+        self.extras = None                                 # the bars that are no steps, when one of them is dragged
         self.hold = None                                   # ``core.holds`` of its bars, worked out when it is drawn
 
 
@@ -608,7 +628,10 @@ def rows_now(region, scene, a) -> dict:
     if not is_states(scene):
         return {}
     lay, view, bars = layout(region, scene, a)
-    return {b.index: r for b, r in zip(bars, _rows(bars, view, region.height, scale()))} if bars else {}
+    if not bars:
+        return {}
+    more = max(core.rows_of(_extras(scene, a, bars)), default=-1) + 1
+    return {b.index: r for b, r in zip(bars, _rows(bars, view, region.height, scale(), more)[0])}
 
 
 def show_ghost(area, ghost: Ghost | None, mouse: tuple | None = None) -> None:
@@ -654,10 +677,15 @@ def _words(region, mx: float, y: float, text: str, s: float) -> None:
     _text(x, y, text, size)
 
 
+def _extra_words(a, bar) -> str:
+    from . import film_extras
+    return film_extras.words(a, bar)
+
+
 def _tip(region, lay, index, scene, a, s) -> None:
     """The hover line (name, start, duration) beside the mouse, on a dark box."""
     from . import animation
-    p = next((p for p in lay.placed if p.bar.index == index), None)
+    p = next((p for p in (*lay.placed, *lay.extras) if p.bar.index == index), None)
     if p is None:
         return
     b = a.blocks[index] if 0 <= index < len(a.blocks) else None
@@ -665,6 +693,7 @@ def _tip(region, lay, index, scene, a, s) -> None:
     if not text and lay.states:
         q = p.bar
         text = " · ".join(x for x in (
+            _extra_words(a, q) if q.index <= core.EXTRA else
             core.key_words(q.label, q.role, q.start, q.end, q.instant) if q.role else core.tip(q),
             animation.time_problem(a, b) if b is not None else "", STATE["why"]) if x)
     text = text or core.tip(p.bar, animation.time_problem(a, b) if b is not None else "")

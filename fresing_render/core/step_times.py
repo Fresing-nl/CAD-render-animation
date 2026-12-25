@@ -108,7 +108,7 @@ def work_out(steps: list[Step]) -> list[Times]:
         s = start_of(i)
         if last_end is None:
             out[i] = Times(s, max(0.0, float(st.duration)), NO_OTHER)
-        elif last_end <= s + 1e-9:
+        elif last_end <= s + 1e-3:                # (stored in 32 bits: the same moment may read a hair later, task 0856g)
             out[i] = Times(s, max(0.0, float(st.duration)), AFTER_END)
         else:
             out[i] = Times(s, last_end - s)
