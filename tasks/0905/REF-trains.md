@@ -171,6 +171,78 @@ Bogies on them come in pairs or fours under a bridge beam, and those under anoth
 
 Container well car: well 12,192 / 14,630 / 16,150 (40 / 48 / 53 ft), two containers on top of each other [O Well_car] · car carrier 27,130 (89 ft) in 2 or 3 closed decks [O Autorack] · covered hopper 16.8–19.8 m, 4.6–4.7 m high [S CSX] · box car inside 18.5 m [S].
 
+# Family 3 – Passenger trains, metro, trams
+
+All [O] (English Wikipedia, the name in brackets) unless marked. "Low share" = where one walks in without a step. A set's length is over its couplers.
+
+## Intercity and express sets
+
+| Real one | Set length m | Cars; one car | Width × height | Floor | Wheel; bogie | Empty | Power MW | km/h | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Dutch, single deck, 1977–94, cab above the gangway** (NS_Intercity_Materieel) | 80.6 / 107.1 [E] | 3 / 4; ~26.5 [C] | – | – | – | – | 1.25 / 1.87 | 160 (runs 140) | 144 built |
+| **Dutch, single deck, 2023 on** (NS_Intercity_Nieuwe_Generatie) | 110 / 164.9 | 5 / 8 | – | low cars 810 | – | 199 / 286 | 2.5 / 3.4 | 200 | – |
+| **Dutch double deck** (NS_VIRM) | 108.6 / 162.0 [S] | 4 / 6; ~27 [C] | 3,020 × 4,670 [S] | – | – | 237 / 352 [S] | 1.6 / 2.4 | 160 (140) | two short middle doors a car, near the bogies |
+| Double deck, big power (Stadler_KISS) | ~150 (6 cars) [C] | 25 each | 2,800 × 4,595 | **440** | – | 296 | 6 | 160–200 | speeds up 1.1 m/s² |
+| British, 2017 (British_Rail_Class_800) | 129.7 / 233.7 | 5 / 9; 26.0 | 2,700 × – | – | – | – | electric + diesel | 200 | 0.7 m/s² |
+| German long (ICE_4) | 202 / 346 / 374 | 7 / 12 / 13; end 29,106, middle 28,750 | 2,852 × 4,111 | – | driven 920 / 840, others 825 / 750 | 470–890 | – | 250–265 | the longest cars in the table |
+
+## High speed
+
+| Real one | Set length m | Cars | Width × height | Pivots / bogie | Wheel | Empty | Power MW | km/h |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **No locomotive, all along the train** (ICE_3) | 200.8 | 8; end 25,835, middle 24,775 | 2,950 × 3,890 | 17,375 / 2,500 | 920 / 830 | 409–435 | 8 | 320–330 |
+| **Two power cars + double deck, shared bogies** (TGV_Duplex) | 200 | 2 + 8 | 2,896 × 4,303 | 18,700 / 3,000 [E] | 920 [E] | 380 | 8.8–9.3 | 320 |
+| Channel tunnel (British_Rail_Class_374) | 400 | 16; 25.7 and 24.2 | – | – | – | – | 16 | 320 |
+
+## Regional
+
+| Real one | Set length m | Car length | Width × height | Floor | Wheel; bogie end / shared | Empty | km/h | m/s² up / down |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Dutch stopping train, 2007 on** (Sprinter_Lighttrain) | 69.36 / 100.54 | 4 / 6 cars | 2,840 × 4,210 | 1,055 | 850 | 129 / 176 | 160 (140) | – ; 12 / 20 doors |
+| **Dutch stopping train, 2018 on** (NS_SNG) | 59.56 / 75.76 | end 21.68, middle 16.2; 3 / 4 cars | 2,880 × 4,300 | **760** | 850 | 110 / 138 | 160 | **1.3 / 1.1** |
+| **The type all over Europe** (Stadler_FLIRT) | 2–8 cars | 15.7 / 17.5 | 2,820–2,880 × 4,120–4,380 | – | – | – | 160–200 | 0.6–1.3 |
+| German, 2020 (Siemens_Mireo) | 69.86 / 89.66 | 3 / 4 cars | 2,808 × 4,208 | – | 880 / 810; 2,300 / 2,600 | 112 (3) | – | 1.2 |
+| German, 2010s (Bombardier_Talent_2) | – | end 20.05, middle 16.1 | 2,925 × 4,260 | – | 840 / 770; 2,300 / 2,800 | – | 160 | – |
+| **Light, engine module in the middle, side lines** (Stadler_GTW) | 30–39; ~53 | two bodies hang on a short power box | 3,000–3,100 × – | – | – | 37–62; 72 | 115–140 | diesel or electric |
+| **Diesel, one or two bodies** (Alstom_Coradia_LINT) | 27.26 / 41.89 | – | – | – | – | – | 140 | – |
+| Mixed single and double deck (Regio_2N) | 80.9–135.4 | short single, long double | 2,990–3,050 × 4,320 | 600; decks 340 and 2,264 | – | – | 160–200 | 0.78 / 1.0 |
+
+## Coaches behind a locomotive, night train
+
+| Kind | Length | Pivots | Width × height | Notes | Src |
+| --- | --- | --- | --- | --- | --- |
+| **European standard coach** | 26,400 | 19,000 | 2,825 × 4,050 | bogie 2,500–2,560, wheel 920; two doors at the ends, 12 windows; ~40–50 t | E, common standard, not confirmed |
+| Modern fixed set | ~26,500 | – | – | 7 coaches, 230 km/h, last one with a cab | O Railjet (speed), rest E |
+| **Night train, 2023 on** | ~186 the set [E] | – | – | **7 coaches: 2 seats, 3 couchette, 2 sleeping**, 230 km/h, a cab at the end, low entrance in one coach | [S](https://seat61.com/trains-and-routes/nightjet-new-generation.htm) |
+| Night train, older | 26,400 each | 19,000 | as above | sleeping coach: small windows on the corridor side, one per cabin on the other | E |
+| USA, double deck (Superliner) | 25,910 | – | 3,100 × 4,930 | 69–79 t | O |
+| USA, single (Amfleet) | 26,010 | – | 3,200 × 3,860 | floor 1,310; 48–51 t | O |
+
+## Metro
+
+| Real one | Set length m | Cars | Width × height | Floor | Wheel; bogie | Doors a side | Empty | km/h; m/s² |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Amsterdam, long** (M5_(Amsterdam_Metro)) | 116.2 | 6; end 20,296, middle 18,890 | 3,005 × 3,770 | 1,100 | 840 / 760 | 24 | 190 | 90; 1.2 |
+| **Amsterdam, short** (M7_(Amsterdam_Metro)) | 59.6 | 3 | – × 3,800 | – | – | 12 | 95 | 80; 1.2 up, 1.3 down |
+| **Rotterdam, third rail and overhead wire** (Rotterdam_Metro) | 30.5 / 42 | 2 / 3 bodies | – | – | – | – | – | – |
+| London, large profile (S7 and S8 stock) | 117.4 / 133.7 | 7 / 8 | 2,920 × – | 1,005 | 770 / 710; 2,080 | – | – | 100; 1.3 |
+| London, small round tube (2009 stock) | 133.3 | 8 | 2,680 × 2,883 | – | 740; 2,050 | – | 197 | – |
+| Berlin, walk-through (BVG_Class_H) | 98.7 | 6 | 2,650 × – | 950 | – | – | 227 | – |
+| Paris, rubber tyres (MP_89, MP_05) | 75–90 | 5 / 6 | 2,450 × 3,470 | – | tyres on steel or concrete strips, guide wheels lying | – | – | – |
+| New York (R160) | 18.35 a car | 8–10 | 2,979 × 3,665 | 1,146 | – | 4 a car [E] | 38.6 a car | – |
+
+## Tram and light rail
+
+| Real one | Length m | Width × height | Floor | Wheel; bogie | Empty | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Rotterdam** (Alstom_Citadis) | 30–31.6 | 2,400 × – | low all over | – | – | short bodies on bogies carry long ones hanging between |
+| **The Hague – Zoetermeer** (same page) | 36.8 | 2,650 × – | mostly low | – | – | also on railway track |
+| Amsterdam, The Hague new ones | ~30; ~35 [E] | 2,400; 2,550 [E] | low | – | – | the family (CAF_Urbos) 18–56 m, 2,300–2,650 wide, floor 356 |
+| **Low all over, many cities** (Stadler_Tramlink) | 32–45.4 | 2,300–2,650 × 3,510–3,600 | 290–320 | 600 | – | 80 km/h |
+| High at the ends (Stadler_Tango) | 28.2 / 45 | 2,650 / 2,300 × 3,650 / 3,510 | – | 740 or 680 / 580 | 35.7 / 57 | – |
+| USA (Siemens_S700_and_S70) | ~25–29 [E] | 2,650 [E] | low in the middle | 660 / 580; 1,900 / 1,800 | – | long trains of 2–4 |
+| **Old, one body, round nose** (PCC_streetcar) | 14.0–15.4 | 2,540–2,740 × – | high, steps | – | 16–19 | The Hague had them too |
+
 # Family 4 – Under it and between
 
 ## Goods bogie (all wagons above but the marked ones)
@@ -250,6 +322,88 @@ A body on two bogies: a = pivots, p = axles in a bogie, n = from pivot to the en
 
 - Smallest bend: all vehicles of the law must take **150 m** [O]; shunters 50–100 m [O]; tank and grain wagons 75 m, new container wagons 75 m [S]; trams 18–25 m [E].
 - Buffers in a bend press together on the inside: below ~150 m long and short vehicles next to each other can lock buffers [E] – a's "bend too tight".
+
+# Family 5 – Doors, glass, lamps, weight, driving
+
+## Floors, platforms and doors
+
+| What | Number | Src |
+| --- | --- | --- |
+| Platform heights of the EU | **550 and 760** | O [EU 1300/2014](https://eur-lex.europa.eu/eli/reg/2014/1300/oj) |
+| Elsewhere | NL 760, old ones ~840; UK 915; USA 203 low, 1,219 high; metro = floor height | E |
+| Gap to the step on straight track | up to 200 across, 230 up, 160 down; 290 across in a bend of 300 m | O |
+| Doorway, clear | **≥ 800**; the one for wheelchairs ≥ 1,000 | O |
+| Usual on regional trains and metro | **1,300** wide, two leaves, ~1,950–2,000 high | E |
+| Steps | ≥ 240 deep, ≤ 200 high | O |
+| Door buttons | 800–1,100 above the floor or platform | O |
+| Door colour | must contrast with the side beside it | O |
+
+How they move: **plug doors** (come out 50–100, slide along the outside; regional, intercity, tram, high speed – one leaf there), **pocket doors** (slide into the wall; many metros, British trains), **outside sliding** (metros), folding doors (old coaches). A step slides out 200–300 below on many regional trains. Movement numbers [E].
+
+## Glass [E, to be judged on a picture]
+
+- Cab, locomotive: one or two panes, ~2,000–2,400 wide together, ~700–900 high, leaning back 15–30°; small side window that drops, a door behind the cab.
+- Train sides: ~1,200–1,800 × 800–950, lower edge ~700–800 above the floor; dark band between them so they look like one strip. Double deck: two rows, the upper ones curved into the roof.
+- High speed: smaller, ~1,400 × 650, set flush.
+- Metro: large, one between each pair of doors. Tram: from ~800 above the street to the roof edge.
+
+## Lamps
+
+By law in the EU for new vehicles [O, EU 1302/2014, 4.2.7.1; EU 321/2013]:
+
+| Where | Lamps | Place |
+| --- | --- | --- |
+| **Front, driving** | **three white**: two low, one above | low ones 1,500–2,000 above rail, ≥ 1,000 apart, equal left and right; the third in the middle, ≥ 600 higher |
+| Front, head lamps | two white, dimmed and full | same places as the low ones; may be the same lamp |
+| **Rear of a passenger train or lone locomotive** | **two red** | same heights and distance |
+| **Rear of a goods train** | two red lamps **or two reflecting plates** | ≤ 2,000 above rail; plate ≥ 150 × 200, white triangles at the sides, red above and below |
+
+- Front and rear change with the direction: a locomotive in front of a train shows no red behind. Shunting: one white low lamp at each end [E].
+- UK: no triangle needed for old stock, often one strong lamp on one side; **yellow front** on older ones [E]. A steady or blinking red lamp hangs on the last wagon.
+- USA: one double lamp high in the middle + **two "ditch" lamps low**, together a triangle; ≥ 36 in (914) apart when they are ≥ 60 in (1,524) below the head lamp, else ≥ 60 in apart; both may blink in turn at a crossing [S [49 CFR 229.125](https://www.law.cornell.edu/cfr/text/49/229.125); blinking E].
+- Trams have road lamps: head, tail, brake, orange indicators along the side [E].
+- Also seen: destination in yellow or white dots above the cab window and beside the doors; a light strip over each door that goes green or red [E].
+
+## On the roof and under the frame
+
+- **Pantograph** [O law, Pantograph_(transport)]: head **1,600 or 1,950** wide by law (Dutch 1.5 kV: 1,950 [E]); must reach over ≥ 2,000 of height; one arm since 1955, a diamond before. Folded ~300–400 above the roof [E]. Electric locomotives have two (many-country ones **four**: one kind per current), use the rear one; two on 1.5 kV when standing or pulling hard [E].
+- Beside it: insulators, main switch, a bare bar along the roof, lightning arrester, brake resistor under a grille; on trains boxes for cooling with round fans [E].
+- **Third rail**: a shoe beside the wheel, on a wooden or plastic beam [E].
+- Under a locomotive: transformer or tank between the bogies, battery, sand boxes and pipes at the wheels; track guard 30–130 above rail [O].
+- **Gangway**: folded rubber bellows. Clear width 700–1,400 in use, distance between the bodies 650–900 [S, an [Indian railway paper](https://rskr.irimee.in/sites/default/files/Flexible%20Gangway%20and%20Coupler%20of%20Trainset.pdf)]; metro 1,064–1,400 [S]. Older coaches: a rubber tyre round the door that presses on the next one [E].
+
+## Marks and boards, in general words
+
+Wagon: a 12-figure number in groups, with the class letters under it; a grid with the load limits by line class (A–D) and speed (S, 120); empty weight; length over buffers with arrows; a yellow or white date grid for inspections; lifting points; orange danger board 400 × 300 on tanks; a warning arrow at the overhead wire on ladders. Passenger: class 1 / 2, wheelchair, bicycle, quiet, no smoking; a yellow stripe over first class. Locomotive: number, "wire above" sign, brake weight. No name or logo in our looks; the grids as made-up text.
+
+## Weight and driving
+
+| Train | Moving mass | Starts | Stops | Src |
+| --- | --- | --- | --- | --- |
+| **Container train, one electric locomotive** | 1,000–1,600 t | ~0.15 m/s² at first, 0 → 100 km/h in about 3 min | 0.6–0.9 m/s² at most, usually ~0.3 | C from 300 kN and 6.4 MW; braking law below; usual E |
+| **Loaded ore train, two electric** | up to 5,400 t [O] | ~0.1 m/s², over 6 min to 80–100 km/h | usually ~0.2 | C; E |
+| Diesel, 3,000 t | – | ~0.1 m/s² | – | C from 409 kN |
+| Intercity | 200–700 t | 0.5–0.7 m/s² | ~0.6–0.9 | O / E |
+| Regional, metro | 100–200 t | **1.0–1.3** m/s² | 0.8–1.2 | O |
+| Tram | 40–60 t | 1.0–1.3 | 1.2; in danger up to 2.5–3 | E |
+| Shunting | – | ~0.2; 5–25 km/h, 3–5 when coupling | ~0.3 | E |
+
+- Brakes by law for wagons [O, EU 321/2013 table C.3]: from 100 km/h an empty one stops in 390–480 m, a loaded one in ≤ 700 m; from 120 km/h empty 580–700 m.
+- **Axle load 22.5 t** on main lines in Europe: a 4-axle wagon weighs at most 90 t.
+
+## How many behind it
+
+| Train | Wagons | Src |
+| --- | --- | --- |
+| **Average Dutch goods train, 2025** | **496 m**; most 500–600 m; a third longer than 600 m; few over 700 m | O [ProRail 2025](https://zoek.officielebekendmakingen.nl/dossier/blg-1245355.pdf) |
+| Weight | most 1,001–1,600 t (container trains, also empty coal and ore trains); over 3,000 t only loaded coal and ore | O same |
+| Containers, 600 m | ~29 of 60 ft, ~22 of 80 ft or ~19 of 90 ft | C, with one locomotive |
+| Coal, ore | 44–58 hoppers, two locomotives | C, 4,000–5,400 t |
+| Steel, tank | 15–25, shorter than 500 m [O]; the number | C / E |
+| Cars | ~18 of 31 m | C |
+| One locomotive's coaches | 5–12 | E |
+| Works train | 1 locomotive, 5–20 ballast or flat wagons | E |
+| USA | 100–150 cars, 2–3 km, 2–4 locomotives, one of them at the end or in the middle | E |
 
 # What 0905a can take from this
 
