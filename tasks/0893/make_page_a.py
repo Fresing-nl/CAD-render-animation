@@ -176,7 +176,7 @@ def page():
                    "dialog{border:0;padding:0;background:none;max-width:96vw;width:1400px}dialog::backdrop{background:#0009}")
     js = SCRIPT.replace("__TASK__", '"0893a"') + ('\nconst dlg=document.getElementById("large"),pic=document.getElementById("pic");$("main .big").forEach(b=>b.onclick=()=>{pic.src=b.firstChild.src;pic.alt=b.firstChild.alt;dlg.showModal()});'
                                                 'dlg.onclick=()=>dlg.close();')
-    text = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Doors where you want them</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{css}</style></head><body>'
+    text = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Doors where you want them</title><meta name="claude:search" content="A picture sheet of closed truck bodies with doors, windows, hatches and other things set freely in their walls, and every option of the three bodies. Tick what is good, write what should change, and copy one line."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{css}</style></head><body>'
             '<header class="band top"><div class="in"><h1>Doors, windows and hatches where you want them</h1><p>Tick what is good. Write what should change. Then press Copy my picks and paste the line in the chat. A click on a picture shows it large.</p>'
             '<p>The cab is a first draft of another task: only the bodies are asked about here.</p></div></header>'
             f'<main class="band"><div class="in">{main_}</div></main><dialog id="large"><button type="button" class="big" aria-label="Close"><img id="pic" src="img/one.jpg" alt=""></button></dialog>'
