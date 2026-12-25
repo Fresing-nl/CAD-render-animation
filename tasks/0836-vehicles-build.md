@@ -202,7 +202,7 @@ The house rules above stay: sizes from real ones, our own design, no make's badg
 | **f1** | Forklifts and telehandlers | 4 forklifts from 2 to 16 t, 3 telehandlers | Opus · Medium | 0836b |
 | **f2** | Port machines: reach stacker, terminal tractor, empty-container handler | 2 – 3 each | Opus · Medium | f1 |
 | **f3** | Building site: wheel loader, excavator on tracks and on wheels, dumper, aerial platform | 2 – 3 each | Opus · High | f1 |
-| **f4** | Heavy transport: self-propelled modular trailers, any number of axles, coupled side by side | 2 | Opus · Medium | d1 |
+| **f4** | replaced by **0889** (25 Dec): `tasks/0889-heavy-transporters-you-put-together.md` | – | – | – |
 
 **First: c1 and e1,** the two he saw. One owner per file; parts of the same table row's file wait for each other.
 
