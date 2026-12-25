@@ -1,4 +1,4 @@
-"""Pictures of the truck cabs (task 0883b), each cab standing on 0836c1's chassis, and the page the owner ticks.
+"""Pictures of the truck cabs (task 0883b), each cab standing on its truck, and the page the owner ticks.
 
     ~/venv/bin/python tools/cab_sheet.py shots long_round --shots front,corner --out /tmp/look --width 640 --samples 12      (a quick look)
     ~/venv/bin/python tools/cab_sheet.py shots long_round --cam "6.1,-3.9,1.6 0.6,0,1.75 50" --out /tmp/look               (from any place: at, aim, mm)
@@ -9,6 +9,7 @@ About 7 s a cab and 6 – 15 s a picture on 4 cores.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import math
 import os
 import sys
@@ -17,11 +18,6 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-OLD = {"long_round": "truck_long_round", "site": "truck_site"}                          # whose chassis a cab stands on
-CHASSIS = ("FRONT AXLE", "TYRE", "RIM", "HUB", "WHEEL NUTS", "BRAKE DRUM", "CHASSIS RAIL", "CROSS MEMBER", "ENGINE", "REAR AXLE", "DIFFERENTIAL", "DRIVE SHAFT", "AIR SPRING", "SPRING BEAM",
-           "SHOCK", "MUDGUARD", "MUDGUARD ARM", "FUEL TANK", "TANK STRAP", "TANK CAP", "SKIRT PANEL", "SKIRT FOOT", "CATWALK", "CATWALK RIB", "AIR HOSE", "HOSE PANEL", "HOSE POST",
-           "FIFTH WHEEL", "FIFTH WHEEL STAND", "MOUNTING PLATE", "AIR TANK", "REAR BEAM", "REAR LAMP", "REAR REFLECTOR", "REAR FOG LAMP", "PLATE LAMP", "TOW COUPLING", "BATTERY BOX",
-           "BATTERY BOX RIB", "TOOL BOX", "TOOL BOX CATCH", "EXHAUST", "EXHAUST SHIELD")
 # a shot: the camera's place, what it looks at, lens in mm, picture's height by its width
 SHOTS = {
     "corner": ((6.9, -4.7, 1.65), (.15, 0, 1.78), 50, .80), "front": ((13.0, 0, 1.75), (0, 0, 1.80), 85, 1.0), "side": ((.1, -13.5, 1.75), (.1, 0, 1.80), 85, 1.0),
@@ -31,30 +27,29 @@ SHOTS = {
          "backwall": ((-4.6, 2.6, 1.6), (-.7, .1, 1.75), 45, .90), "below": ((3.4, -2.6, .28), (.9, -.3, .55), 40, .60), "photo4": ((11.6, 5.6, 2.55), (-2.0, -.1, 1.45), 62, .45), "whole": ((8.6, -8.2, 1.65), (-1.9, 0, 1.55), 50, .56), "screen": ((4.4, -1.0, 2.0), (1.2, -.25, 2.35), 50, .66)}
 
 
-def assembled(kind: str, size: str = "", level: str = "close", old: bool = False, pose=None, bare=False, **more):
-    """(parts, lamps, model, the vehicle's text) of a cab on its chassis, or of the old truck."""
+def assembled(kind: str, size: str = "", level: str = "close", pose=None, bare=False, choices=(), **more):
+    """(parts, lamps, model, the vehicle's text) of a cab on its truck: ``choices`` = the truck's own (body, axles …). ``distant`` stands on Traffic's chassis."""
     from fresing_render.core import vehicles as V
-    from fresing_render.core.vehicles import cab_kit
-    sp = V.new("truck", design=OLD[kind], dirt=0.0, seed=3)
-    m = V.design_of(sp).make(sp, "light" if level == "light" else "near")
-    if old:
-        return m.parts, m.lamps, m, sp
+    from fresing_render.core.vehicles import cab_kit, modular, truck_frame as F
+    sp = V.new("truck", design="truck_" + kind, dirt=0.0, seed=3)
     c = cab_kit.cab(kind, size, level, **more)
-    rest = [p for p in m.parts if p.name in CHASSIS or p.name == "MUD FLAP" and p.V[:, 0].max() < -1.5]
-    if bare:                                                                         # to see what is between cab and frame
-        rest = [p for p in rest if not p.name.startswith(("SKIRT", "CATWALK", "AIR HOSE", "HOSE", "FUEL TANK", "TANK", "TOOL BOX", "BATTERY BOX", "AIR TANK"))]
-    rest = [p for p in rest if p.name not in ("AIR HOSE", "HOSE PANEL")]             # its hose panel hangs on the old cab's back wall
-    m.cab, theirs = c, {p.lamp.rpartition(":")[0] for p in rest if p.lamp}
-    mine = [p for p in (c.posed(**pose) if pose else c.parts) if not (bare and p.name.startswith(("ARCH REAR", "WHEEL HOUSE", "MUD FLAP", "SIDE FAIRING", "FAIRING")))]
-    return rest + mine, [p for p in m.lamps if p.name in theirs] + c.lamps, m, sp
+    size = {"sleeper_low": "sleeper"}.get(size, size)
+    sp, _said = V.change_said(sp, **{**({"cab": size} if size else {}), "roof": [], **dict(choices)})
+    lay = F.FRAME.layout(sp)
+    rest = [p for p in lay.pieces() if p.kind != "cab" and not (bare and p.kind in ("thing", "body"))]            # bare: to see what is between cab and frame
+    m = modular.joined(rest, lay.axle_list(), "light" if level == "distant" else level, False, F.BUDGET)
+    up = (0.0, 0.0, lay.drop)
+    mine = [p.moved(t=up) for p in (c.posed(**pose) if pose else c.parts) if not (bare and p.name.startswith(("ARCH REAR", "WHEEL HOUSE", "MUD FLAP", "SIDE FAIRING", "FAIRING")))]
+    m.cab = c
+    return m.parts + mine, m.lamps + [dataclasses.replace(q, at=(q.at[0], q.at[1], q.at[2] + lay.drop)) for q in c.lamps], m, sp
 
 
-def put(scene, kind, size="", old=False, level="close", colour="", state="OFF", at=(0, 0, 0), pose=None, bare=False, **more):
+def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0), pose=None, bare=False, choices=(), **more):
     """The truck in the scene -> its object."""
     import bpy
     from fresing_render.blender import vehicles as B, lamps as L
     from fresing_render.core.vehicles import bake, cab_kit, looks, paint
-    parts, lamps, m, sp = assembled(kind, size, level, old, pose, bare, **more)
+    parts, lamps, m, sp = assembled(kind, size, level, pose, bare, choices, **more)
     if state is None:                                                                # the grey picture: a clear cover would hide what is behind it
         parts = [p for p in parts if p.mat not in ("clear", "lens_glass")]
     a, names = bake._arrays(parts, m, {})
@@ -272,7 +267,6 @@ def main(argv=None):
     p.add_argument("--grey", action="store_true", help="one mid-grey, a low sun from the side")
     p.add_argument("--bare", action="store_true", help="without skirts, tanks and catwalk")
     p.add_argument("--pose", default="", help="tilt=1,hatch=1,up=.05,nod=2,lean=1")
-    p.add_argument("--old", action="store_true")
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--colour", default="")
     p.add_argument("--with", dest="more", nargs="*", default=[], metavar="CHOICE=VALUE")
@@ -291,14 +285,14 @@ def main(argv=None):
         return 0
     pose = {k: float(v) for k, v in (q.split("=") for q in a.pose.split(","))} if a.pose else None
     grey(scene, a.grey)
-    put(scene, a.kind, a.size, a.old, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare, **dict(w.split("=", 1) for w in a.more))
+    put(scene, a.kind, a.size, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare, **dict(w.split("=", 1) for w in a.more))
     print("ready", round(time.time() - t, 1), "s", flush=True)
     todo = [(n, *SHOTS[n]) for n in (a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:
         if a.kind == "site" and n in ("low", "beside"):                                # its back wall stands further forward
             at, to = ((q[0] + .42, *q[1:]) for q in (at, to))
         t = time.time()
-        f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_old' if a.old else ''}{'_dusk' if a.dusk else ''}{'_grey' if a.grey else ''}{'_pose' if a.pose else ''}{'_' + a.level if a.level != 'close' else ''}_{n}.jpg")
+        f = os.path.join(a.out, f"{a.kind}{'_' + a.size if a.size else ''}{'_dusk' if a.dusk else ''}{'_grey' if a.grey else ''}{'_pose' if a.pose else ''}{'_' + a.level if a.level != 'close' else ''}_{n}.jpg")
         shoot(scene, cam, sun, f, at, to, lens, shape, a.width, a.grey)
         print(f, round(time.time() - t, 1), "s", flush=True)
     return 0

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import cab_kit
 from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, less, pressing, shield, sym
 from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded
+from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
 
 # the front in the middle, piece by piece (z, x): the bumper; the hatch, whose lower edge overhangs it; what stands behind the hatch
@@ -42,7 +44,7 @@ def body(size) -> Body:
         rows=(2.04, 2.085, 2.12, 2.145, 2.17, 2.195, 2.22, 2.25))
 
 
-def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="glass"):
+def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="glass", free=9.0):
     c = Cab(level)
     c.pivot = (1.395, 0.0, 1.0)
     c.swing = bool(split or open_doors)
@@ -112,8 +114,9 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     c.hatch(s, .12 if size != "sleeper" else .40)
     c.antenna(s, .70, .98), c.antenna(s, .65, -.98, .16)
     if size == "sleeper":
-        c.roof_deflector(s, (.10, -.74), 3.97, 1.02)
-    c.deflectors(s, UNDER - .03, B.top - .10, .46)
+        c.roof_deflector(s, (.10, -.74), 3.90, 1.02)
+    if (long := min(.46, free - .17)) > .15:                                            # as long as there is room before the body or the crane
+        c.deflectors(s, UNDER - .03, B.top - .10, long)
     c.back_wall(s, tunnel=(.48, .30), intake=(-.93, 2.0, B.top - .12, .20, .34))
     c.suspension(s)
     c.inside(s, 1.62, 2.02, .92, seats=(.24, .64), wheel=.70, bunk=True, curtain=True, low=2.02, split_z=2.12, seat_z=1.50, upper=size != "sleeper", shelf=3.05, up=.10)
@@ -192,3 +195,23 @@ def liner(c):
 
 CAB = CabType("long_round", "Long distance, round nose",
               (CabSize("sleeper", "Sleeper"), CabSize("high", "High roof"), CabSize("extra_high", "Extra high roof")), make, "RAL 5005", 1.02, AZ, .507)
+
+
+# --------------------------------------------------------------------------------------------- in the frame of a truck (tasks/0883/TRUCK-API.md)
+FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+
+
+def seam(v):
+    x, z = zip(*ROOFS[v.cab_size][1])
+    on = lambda at: float(np.interp(at, x, z)) - .012                                                                # noqa: E731
+    mounts = {"roof_front": Mount((.42, 0.0, on(.42)), half=.80, deep=.10), "roof_rear": Mount((-.50, 0.0, on(-.50)), half=1.0, deep=.28),
+              "screen": Mount((1.25, 0.0, 3.08), FORE, 1.05, .09), "bumper": Mount((1.60, 0.0, .78), FORE, 1.05, .32), "grille": Mount((1.60, 0.0, 1.40), FORE, 1.05, .23),
+              "door": Mount((-.55, 1.225, 2.0), LEFT, .18, .60), "back": Mount((-.845, 0.0, 1.8), (-1.0, 0.0, 0.0), 1.0, .6)}
+    if v.cab_size == "sleeper":                                                        # its own roof deflector stands there
+        del mounts["roof_rear"]
+    return Seam(back=-.845, roof=3.92 if v.cab_size == "sleeper" else max(z) + .05, front=1.62, width=2.51, frame=1.02, side=-.95, behind=.21, mounts=mounts)
+
+
+MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.as_module("long_round", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
+                tyre=(.46, .54), gives=("side_fairings", "air_intake"), tonnes=.35, colour="RAL 5005", often=5, waist=lambda v: 1.17, about="Today's long-distance truck with the longer nose", offered=True,
+                usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts")})

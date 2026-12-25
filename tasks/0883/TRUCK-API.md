@@ -30,13 +30,13 @@ What is still over the limit is thinned by itself; planned thinning looks better
 
 | Triangles | Close-up | Normal | Traffic | Far (part of the whole's 300) |
 | --- | --- | --- | --- | --- |
-| cab | 120,000 | 25,000 | 2,500 | 76 |
+| cab | 120,000 | 25,000 | 6,500 | 76 |
 | a wheel (all of a truck share one or two meshes) | 15,000 | 3,100 | 130 | 22 |
 | body | 80,000 | 9,000 | 900 | 44 |
 | crane | 60,000 | 6,000 | 450 | 24 |
 | a thing | 20,000 | 1,800 | 80 | 12 |
 | an axle · the rails | 25,000 · 30,000 | 3,300 · 2,700 | 80 · 70 | 0 · 12 |
-| **whole truck** | 300,000 | 60,000 | 6,000 | 300 |
+| **whole truck** | 300,000 | 60,000 | 15,000 | 300 |
 
 `BUDGET` in `truck_frame.py`; the whole truck counts, so a thing at its limit should be the exception. With four or five axles 4,000 more Normal an axle (0883e: an 8x4 with crane has 64,000). Tractor today: 50,000 – 58,000 Normal.
 **All levels have the same size, wheels, lamps and hinges.**

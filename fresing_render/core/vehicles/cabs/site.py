@@ -8,6 +8,7 @@ import numpy as np
 from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, less, pressing, shield, sym
 from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded, tube
 from ..parts import dress
+from ..truck_frame import Cab as Module, Mount, Seam
 from ..wheels import fender_liner
 
 # the front in the middle, piece by piece (z, x)
@@ -40,7 +41,7 @@ def body(size) -> Body:
         rows=(1.84, 1.87, 1.90, 1.925, 1.95, 1.98))
 
 
-def make(size="day", level="close", split=False, open_doors=(), mirrors="glass"):
+def make(size="day", level="close", split=False, open_doors=(), mirrors="glass", beacons=True):
     c = Cab(level)
     c.pivot = (1.25, 0.0, 1.085)
     c.swing = bool(split or open_doors)
@@ -103,10 +104,14 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass")
     for y in (.35, .85):
         s.roof_marker(.76, y)
     c.hatch(s, .28)
-    c.beacons(s, B.rear + .16, .84)
+    if beacons:
+        c.beacons(s, B.rear + .16, .84)
     c.antenna(s, .66, .92)
     c.back_wall(s, tunnel=(.46, .28), intake=(-.90, 1.85, B.top - .10, .22, .36))
-    c.suspension(s, zf=1.064, x0=B.rear + .115, front=.86, kind="coil")
+    if long:
+        c.suspension(s, zf=1.064, x0=B.rear + .115, front=.86, kind="coil")
+    else:                                                                               # the cab ends over the wheel
+        c.suspension(s, zf=1.064, x0=min(B.rear - .10, -.44), front=.86, kind="coil", y=.495, wall=B.rear)
     c.inside(s, 1.33, 1.72, .92, seats=(max(B.rear + .57, .12), .60), wheel=.70, bunk=long, curtain=False, low=1.74, split_z=1.86, seat_z=1.28, upper=False, up=.10)
     liner(c)
     c.usual_mounts(s, bumper=.70, grille=None, over=2.73, roof=(.62, B.rear + .22))
@@ -200,3 +205,23 @@ def liner(c):
 
 
 CAB = CabType("site", "Building site", (CabSize("day", "Day cab"), CabSize("short_day", "Short day cab"), CabSize("sleeper_low", "Low sleeper")), make, "RAL 1021", 1.064, AZ, .538)
+
+
+# --------------------------------------------------------------------------------------------- in the frame of a truck (tasks/0883/TRUCK-API.md)
+FORE, LEFT = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)
+SIZE = {"day": "day", "short_day": "short_day", "sleeper": "sleeper_low"}
+
+
+def seam(v):
+    B = body(SIZE[v.cab_size])
+    mounts = {"roof_front": Mount((.66, 0.0, B.top - .025), half=.80, deep=.09), "roof_rear": Mount((B.rear + .22, 0.0, B.top - .012), half=1.0, deep=.15),
+              "screen": Mount((1.25, 0.0, 2.74), FORE, 1.05, .09), "bumper": Mount((1.54, 0.0, .80), FORE, 1.05, .32), "grille": Mount((1.42, 0.0, 1.50), FORE, 1.05, .23),
+              "back": Mount((B.rear, 0.0, 1.8), (-1.0, 0.0, 0.0), 1.0, .5)}
+    if v.cab_size != "short_day":                                                      # there is nothing behind its door
+        mounts["door"] = Mount((B.rear + .21, 1.225, 1.95), LEFT, .18, .60)
+    return Seam(back=B.rear, roof=B.top + .05, front=1.56, width=2.51, frame=1.064, side=-.93, behind=.32 if v.cab_size == "short_day" else .22, mounts=mounts)
+
+
+MODULE = Module("site", "Building site", lambda v: cab_kit.as_module("site", v, SIZE[v.cab_size], beacons=False), version=2, asks=("doors",), seam=seam, sizes=("day", "short_day", "sleeper"),
+                tyre=(.49, .56), gives=("air_intake",), tonnes=.10, colour="RAL 1021", often=3, waist=lambda v: 1.45, about="Building-site truck, high on its wheels", offered=True,
+                usual={"axles": "6x4", "body": "tipper", "tyre": "315/80R22.5", "tread": "site", "rim": "site", "springs": "steel", "left": ("battery", "toolbox"), "right": ("tank",), "behind": ("stack",), "roof": ("beacons",)})

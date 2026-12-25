@@ -458,7 +458,7 @@ class Shell:
             whole, self.S.surface = self.S.surface, lambda M: _outside(*whole(M))
         self.fixed = fixed                                                            # stays on the frame when the cab moves
         self.S.parts = cab.fixed if fixed else cab.out
-        self.cab, self.B, self.out, self.near = cab, body, self.S.parts, True
+        self.cab, self.B, self.out, self.near, self.clear = cab, body, self.S.parts, True, None
         self.holes = []                                                              # where one looks through the inner shell
 
     # -- outlines through the skin
@@ -820,6 +820,7 @@ class Shell:
         self.gone = cutter(o, SIDE, -1.7, 1.7)
         self.cut("ARCH", self.gone, "body", gap=0, keep=False, lip=False)
         self.holes.append(self.gone(.0))
+        self.clear = cutter(np.asarray(_largest(gone.offset(.09, m3.JoinType.Round, 2.0, 24)), float), SIDE, -1.7, 1.7)     # what lines the cab stays off the wheel
         if trim:
             band = (gone.offset(trim, m3.JoinType.Round, 2.0, 32) - gone.offset(-.02, m3.JoinType.Miter, 2.0)) ^ cross(rect(to, self.B.low - .1, over[0][0] + trim + .1, 3, 0))
             self.cut("ARCH TRIM", both(_largest(band), SIDE, .55, 1.6), mat, gap=.004, r=.008, depth=.055, lift=lift)
@@ -1059,10 +1060,17 @@ def cab(kind: str, size: str = "", level: str = "near", **choices) -> CabModel:
     return m
 
 
+def as_module(kind: str, v, size: str = "", **more):
+    """The cab as the frame of a truck wants it (``tasks/0883/TRUCK-API.md``): ``make(v)`` of a file in ``cabs/`` -> kit.Model."""
+    from .kit import Model
+    c = cab(kind, size or v.cab_size, v.level, split=v.split, open_doors=("door_fl",) if v.doors == "driver" else (), **more)
+    return Model(c.parts, skin=c.skin, lamps=c.lamps, doors=c.doors, logo=c.logo, steer=c.steer, made=True)
+
+
 BEHIND = ("FRONT WALL", "JOINT BACK", "INNER SHELL", "INTAKE", "FOG LAMP POCKET", "WHEEL HOUSE", "CURTAIN", "BUNK", "STEP WELL")
 # what nobody sees from 5 metres, by the start of its name
 SMALL = ("DOOR SEAL", "MIRROR RIM", "CAB SPRING", "CAB LOCK HOOK", "TUNNEL RIB", "COOLER TUBE", "STEP GRIP", "HEAD LAMP FIN", "HEAD LAMP RING", "INSTRUMENTS", "PILLOW", "STEERING COLUMN",
-         "VISOR FOOT", "FAIRING STAY", "FAIRING SEAL", "INTAKE RIB", "INTAKE TRIM", "ANTENNA", "STEP LIGHT", "CURTAIN", "BUNK BASE", "ROOF SHELF", "CAB DAMPER ROD", "WIPER FOOT")
+         "VISOR FOOT", "FAIRING STAY", "INTAKE RIB", "INTAKE TRIM", "ANTENNA", "STEP LIGHT", "CURTAIN", "BUNK BASE", "ROOF SHELF", "CAB DAMPER ROD", "WIPER FOOT")
 FAR = ("LOUVRE BLADE", "GRILLE SLAT", "GRILLE FRAME", "INTAKE FRAME", "INTAKE MESH", "CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HINGE", "CAB TILT", "LOOM", "DAMPER", "LAMP GUARD",
        "TOW", "LOW STEP STRAP", "MARKER LAMP", "MIRROR FOOT", "INNER SHELL", "DOOR HANDLE", "COOLER", "GUTTER", "ROOF GUTTER", "BADGE", "FOG LAMP GLASS", "WIPER")     # … and nobody from 25
 SEEN = ("BADGE", "HEAD LAMP", "LETTERS", "MIRROR", "GRILLE", "VANE", "WHEEL HOUSE")                                                   # what the eye goes to first: never too rough at Normal
@@ -1170,8 +1178,8 @@ def fewer(parts, limit, level, tag):
     under = sum(len(p.T) for p, z in zip(parts, still) if not z and p.name.startswith(UNDER))
     fs = min(1.0, max(.45 if level == "near" else .3, .60 * limit / max(a, 1)))
     fo = max(.10, (limit - fs * a) / max(b - .6 * under, 1))
-    for _ in range(3):
-        part_of = [1.0 if z else fs if q else .4 * fo if p.name.startswith(UNDER) else max(fo, .20) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
+    for _ in range(6):
+        part_of = [1.0 if z else fs if q else max(.4 * fo, .5) if p.name in ("INNER SHELL", "JOINT BACK") else .4 * fo if p.name.startswith(UNDER) else max(fo, .20) if p.name.startswith(SEEN) and level == "near" else fo for p, q, z in zip(parts, sheet, still)]
         out = [thinned(p, k) if len(p.T) > 14 and k < .98 else p for p, k in zip(parts, part_of)]
         n = triangles(out) - n0
         if n <= limit:
@@ -1380,23 +1388,27 @@ class Cab:
             if self.near:
                 out += [rbox("INTAKE RIB", "chassis", (d * .8, .010, .012), (x0 - d / 2 - .015, y + math.copysign(w / 2 + .001, y), z), .002, 1) for z in np.linspace(z1 - .42, z1 - .06, 9)]
 
-    def suspension(self, s: Shell, zf=1.02, rail=.425, x0=-.735, front=.92, kind="bellows", under=None):
+    def suspension(self, s: Shell, zf=1.02, rail=.425, x0=-.735, front=.92, kind="bellows", under=None, y=None, wall=None):
         """The cab on four springs. Rear: a cross member hung under the rails on two brackets, two springs, two dampers, two locks. Front: a bracket on each rail
-        with the hinge the cab tilts about, a spring, an anti-roll bar from side to side. The tilt cylinder, a loom of hoses and cables in a loop."""
+        with the hinge the cab tilts about, a spring, an anti-roll bar from side to side. The tilt cylinder, a loom of hoses and cables in a loop. A cab that ends over
+        the wheel has its rear springs behind its back wall (``wall`` = its x) and close to the rails (``y``): there the steered wheel comes."""
         u, near, F, K = under or s.under, self.near, self.fixed, self.links
-        P, y = self.out, rail + .175
+        P, y = self.out, y or rail + .175
+        yd = y + (.055 if wall is None else 0)
+        arm = (x0 - .065, max(x0 + .065, -9 if wall is None else wall + .14))
         zb = zf - .185                                                                           # the cross member's upper edge
-        F += [rbox("CAB SPRING BEAM", "alu", (.15, y + .09 - rail, .05), (x0, k * (y + .11 + rail) / 2, zb - .025), .012, 1) for k in (1, -1)]
+        a, b, deep = (rail + .010, y + .100, .15) if wall is None else (rail, y + .058, .11)
+        F += [rbox("CAB SPRING BEAM", "alu", (deep, b - a, .05), (x0, k * (a + b) / 2, zb - .025), .012, 1) for k in (1, -1)]
         for k in (1, -1):
             F += [rbox("CAB SPRING BRACKET", "chassis", (.17, .014, .24), (x0, k * (rail + .008), zf - .15), .004, 0),
                   prismed("CAB SPRING BRACKET", "castiron", [(rail + .015, zb), (y + .06, zb), (rail + .015, zb + .13)], x0 - .008, x0 + .008, k)]
-            P += [rbox("CAB SPRING ARM", "alu", (.13, .20, .035), (x0, k * y, u + .012), .010, 1), rbox("CAB SPRING ARM", "chassis", (.10, .07, .10), (x0, k * (y - .13), u + .05), .012, 1)]
+            P += [rbox("CAB SPRING ARM", "alu", (arm[1] - arm[0], .20 if wall is None else .13, .035), (sum(arm) / 2, k * y, u + .012), .010, 1), rbox("CAB SPRING ARM", "chassis", (.10, .07, .10), (x0, k * (y - .13), u + .05), .012, 1)]
             K.append(Link("CAB REAR SPRING", kind, (x0, k * y, zb), (x0, k * y, u - .005), .082 if kind == "bellows" else .062))
-            K.append(Link("CAB REAR DAMPER", "damper", (x0 - .10, k * (y + .055), zb - .11), (x0 - .10, k * (y + .055), u + .09), .029))
+            K.append(Link("CAB REAR DAMPER", "damper", (x0 - .10, k * yd, zb - .11), (x0 - .10, k * yd, u + .09), .029))
             K.append(Link("CAB LOCK", "lock", (x0 - .085, k * (rail - .11), zf - .02), (x0 - .085, k * (rail - .11), u - .01), .013))
             if near:
-                F += [rbox("DAMPER LUG", "chassis", (.09, .05, .12), (x0 - .06, k * (y + .055), zb - .09), .010, 1)]
-                P += [rbox("DAMPER LUG", "chassis", (.10, .05, .07), (x0 - .06, k * (y + .055), u + .075), .010, 1)]
+                F += [rbox("DAMPER LUG", "chassis", (.09, .05, .12), (x0 - .06, k * yd, zb - .09), .010, 1)]
+                P += [rbox("DAMPER LUG", "chassis", (.10, .05, .07), (x0 - .06, k * yd, u + .075), .010, 1)]
                 F += [revolve("BOLT", "steel", [(0, .010), (.013, .010), (.015, 0)], 6, "y").moved(np.diag([1.0, k, 1.0]) if k > 0 else np.diag([-1.0, -1.0, 1.0]), (x0 + dx, k * (rail + .016), zf - .15 + dz)) for dx in (-.055, .055) for dz in (-.08, 0, .08)]
         P += [rbox("CAB REAR BEAM", "chassis", (.09, 2 * rail + .30, .07), (x0 - .06, 0, u + .045), .012, 1)]
         # the front: brackets on the rails' ends, the hinge, springs, the bar that keeps it level
@@ -1428,6 +1440,8 @@ class Cab:
         M = C.solid
         for w in s.holes:
             M = M - w
+        if s.clear is not None:
+            M = M - s.clear(.0)
         out_ = M                                                                    # the outside of it, black: what shows in the joints
         V, T = C.surface(out_)
         N = S.normals(V)

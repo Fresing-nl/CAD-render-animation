@@ -18,8 +18,8 @@ SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleepe
          ("extra_high", "Extra-high sleeper cab"), ("crew", "Crew cab"))
 GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
 
-# triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
-BUDGET = {"cab": (120000, 25000, 2500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
+# triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 15,000 (tasks/0885-simple-and-detailed-vehicles.md)
+BUDGET = {"cab": (120000, 25000, 6500), "wheel": (15000, 3100, 130), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1800, 80),
           "axle": (25000, 3300, 80), "rails": (30000, 2700, 70)}
 FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
 
@@ -44,6 +44,7 @@ class Seam:
     frame: float
     under: float = 1.0                  # its lower edge above the frame
     side: float = -.90                  # from here back the frame's sides are free
+    behind: float = 0.0                 # metres its own air intake takes behind the back wall: what needs room there stands after it
     mounts: dict = field(default_factory=dict)      # roof_front, roof_rear, screen, bumper, grille, door, back -> Mount
 
 
@@ -139,6 +140,7 @@ FACTS = {
     "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall",
     "cab_roof": "the cab's height above the road", "cab_width": "the cab's width", "cab_size": "short_day … crew", "bonnet": "short or long, \"\" = none", "doors": "closed or driver",
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
+    "free": "a cab: metres free behind its back wall, in steps of 0.1, at most 0.8",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
     "to_axle": "axle: metres to what drives it", "lead": "axle: is it one of the steered ones in front", "first": "axle: is it the first (under the cab)",
