@@ -23,7 +23,8 @@ ob[cm.MARK] = cm.mark("BED", lids=[tailgate], usual="Wet sand")
   - every opening that a flap, slide or door shuts has a `lid` (below). An open top needs none.
 - When you know the inside as numbers it is quicker and exact: `inside=("bed", dict(length=5.4, width=2.3, height=1.2))`.
   Makers: `bed` (x = 0 at the tailgate, forward to `length`, floor at z = 0, middle at y = 0; `front`, `rear`, `gate`), `trough` (an
-  open line of x, z points and a width: bucket, skip), `hopper` (`top`, `bottom`, `height`, `box`), `turned` (x, radius points: drum, round tank;
+  open line of x, z points and a width: bucket, skip), `hopper` (`top`, `bottom`, `height`, `box`), `turned` (x, radius points: drum,
+  round tank;
   `close`). They must lie in the part's own axes.
 
 | Kind | Also say |
@@ -57,9 +58,11 @@ film = carried.Film(world, path)                                         # path[
 film.work(k)                                                             # or work(k, 0.03): stops after 30 ms, False = call it again
 ```
 
-`Frame(bodies, gates, tools, sources)`: a 4 x 4 world matrix (no scale) per container, `None` = hidden (it stays as it was and catches nothing); per container
+`Frame(bodies, gates, tools, sources)`: a 4 x 4 world matrix (no scale) per container, `None` = hidden (it stays as it was and catches
+nothing); per container
 how far each lid is open, 0 … 1; the tools' matrices; per source `(matrix or point, loose m3 a second)`, `None` = off. A source throws
-along its matrix's x. `Source(into=n)` fills container n without falling (a hose in a tank; a rate under 0 sucks it empty; a closed tank takes
+along its matrix's x. `Source(into=n)` fills container n without falling (a hose in a tank; a rate under 0 sucks it empty; a closed tank
+takes
 no more than goes in). From above, water also goes in through an open lid in the roof, and runs over there when it is full.
 
 - **Played, jumped to, gone back to: the same to the last bit.** `film.change(path)` keeps what comes before the first changed
@@ -73,8 +76,10 @@ no more than goes in). From above, water also goes in through an open lid in the
 
 ## 3. How much
 
-The books are kept in **firm** m3 (soil before it was dug), as in `soil.py`; what one sees is **loose**: `container.volume` (it swells 10 – 30 %
-when dug, shakes down again a little when carried). `container.holds` = what goes in, heaped; `world.parts()` = where it all is, firm; `world.error()` =
+The books are kept in **firm** m3 (soil before it was dug), as in `soil.py`; what one sees is **loose**: `container.volume` (it swells
+10 – 30 %
+when dug, shakes down again a little when carried). `container.holds` = what goes in, heaped; `world.parts()` = where it all is, firm;
+`world.error()` =
 lost or won so far, 0 but for rounding.
 
 ## 4. What to draw
@@ -102,5 +107,6 @@ lost or won so far, 0 but for rounding.
 
 ## 6. The inside by itself
 
-`carried_shape.Shape(verts, tris, up=(0, 0, 1), lids=[(verts, tris), …], cell=None, name=…)`: `.level`, `.heaped` (m3, sides 1 : 2), `.volume(slope)`, `.mouth`,
+`carried_shape.Shape(verts, tris, up=(0, 0, 1), lids=[(verts, tris), …], cell=None, name=…)`: `.level`, `.heaped` (m3, sides 1 : 2),
+`.volume(slope)`, `.mouth`,
 `.lids` (boxes). Finding one takes 0.02 – 0.2 s (web machine): once per part, not per picture; copies share it.
