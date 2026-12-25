@@ -88,8 +88,12 @@ same wave given either way moves a box the same. So `k` counts for more than the
   outlines no longer fit.
 - An obstacle moves as its path says, nothing pushes it back. Between bodies momentum is kept to rounding, with the water
   that moves along (`state.water`).
-- A hit comes back with 0.2 of its speed, friction is 0.4. A body lies at most a few mm in another; where there is no room, the
-  overlap is shared by both sides and nobody gets faster than the fastest there was.
+- A hit comes back with 0.2 of its speed, friction is 0.4. A body lies at most a few mm in another (up to
+  4 cm for a light or long thing hit at 20 knots); where there is no room, the overlap is shared by both sides and nobody gets
+  faster than the fastest there was. `held` there: a yes / no per body, or numbers of bodies.
+- Bodies in each other push face on face; a fast hit is looked at once more where the bodies come to lie a step on.
+- An open plate thinner than ~2 cm lets a body through that is thrown at it at more than 6 m/s. A closed hull is filled.
+- Her waves drawn change over at once where she comes back over her own way; for the push on the water that is spread over 2 s.
 - `flow`: as `fn.flow` above, for a sea whose vessel sails on the spot.
 
 **A ship's waves** (`core/floater_waves.py`): `Sea(more=ShipWaves(wake.track(…), wake.Hull(length, hb)).parts)` – the waves
