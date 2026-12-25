@@ -211,7 +211,7 @@ class Layout:
         if self.turns:
             rig = rig.add(Rig([F.SLEW], [Node("upper", "Upper part", "body", p.ring, "z", lambda q, at: q["slew"])]))
         self.steer_move = None
-        if not run.tracks and self.steer != "skid":
+        if not run.tracks and self.steer not in ("skid", "each"):
             most = run.angle.get(self.steer, 35.0)
             self.steer_move = replace(F.STEER, lo=-most, hi=most)
             rig.moves.append(self.steer_move)
@@ -429,6 +429,9 @@ class Layout:
                 v = min(q.hi, max(q.lo, v))
             self.pose[q.id] = v
             self.auto["to_" + q.id] = round(v, 3)
+        if "legs" in self.has:
+            for text, about in self.has["legs"].poses(self.v("legs"), self.pose):
+                self.clash(text, *about, "stand")
         self.lifted(way)
         self.state = self.rig.solve(self.pose)
         self.touches()

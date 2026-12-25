@@ -23,7 +23,7 @@ ROLES = {  # what a machine is made of: role -> (name of the choice, its group),
     "under": ("Coupler under that", "In front"), "tool": ("In front", "In front"), "thumb": ("Thumb", "In front"), "legs": ("Legs", "Legs")}
 CHAIN = ("coupler", "tilt", "under")    # what may sit between the arm's head and the tool, in this order (task 0908a)
 TYRES = (("air", "Air", 5), ("solid", "Solid rubber", 5), ("foam", "Filled with foam", 1))
-STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other"}
+STEERS = {"rear": "Rear wheels", "front": "Front wheels", "all": "All wheels", "bent": "Bent in the middle", "skid": "One side faster than the other", "each": "Every wheel by itself"}
 STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0), ("out", "Up and out", 0))
 
 # triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
@@ -216,6 +216,8 @@ class Tool(Module):
     moves: tuple = ()
     rig: Optional[Callable] = None      # rig(v, base, at) -> Rig of its own moving parts, standing on ``base`` at the point ``at``; its ``make`` is then not used
     tip: Optional[Callable] = None      # tip(v) -> the point it works with (a bucket: the middle of its edge); None = the middle of its box's far side
+    tip_on: str = ""                    # the node of its own that point sits on; "" = the one the tool hangs on
+    points: tuple = (1.0, 0.0, 0.0)     # the way it works, in the same frame: a hammer along the stick, a bucket's teeth down
     role = "tool"
 
 
@@ -230,6 +232,7 @@ class Legs(Module):
     moves: tuple = ()
     feet: Optional[Callable] = None     # feet(v) -> [``machine_stand.Leg``, …]
     axles: Callable = lambda v: ()      # -> [kit.Axle, …]
+    poses: Callable = lambda v, pose: ()    # what of a pose does not go: [(a sentence, the choices it is about), …]
     role = "legs"
 
 
@@ -380,7 +383,7 @@ def fields(sp: dict) -> tuple:
     out.append(Field("stand", "Stands", tuple(Option(*s) for s in STANDS), True, "How it stands"))
     out += _pose(tuple(ids))
     run = part_of(sp, "run")
-    if run is not None and not run.tracks and (sp.get("steer") or "") != "skid":
+    if run is not None and not run.tracks and (sp.get("steer") or "") != "skid" and m.steers != ("each",):
         out.append(_number(STEER))
     if "turns" in m.gives:
         out.append(_number(SLEW))
