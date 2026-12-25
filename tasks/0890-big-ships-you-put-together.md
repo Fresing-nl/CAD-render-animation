@@ -80,7 +80,7 @@ Per kind two or three real ones of different size and age. For each number: open
 
 # 0890b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/boats/designs/` and `ship_parts/` own files, `tasks/0890_page/b/`, `tasks/0890/SHIP-WAY.md`
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (25 Dec 2026) · **Branch:** `claude/zen-fermi-65v24t` · **Area:** `core/boats/designs/` and `ship_parts/` own files, `tasks/0890_page/b/`, `tasks/0890/SHIP-WAY.md`
 **Where it runs:** where pictures can be looked at
 
 **The semi-submersible heavy transport ship** first (all structure and open deck), then **the car carrier** (all large side, where a smooth box looks false at once). The way of 0883b points 1 and 6: a camera fitted to photos, ours beside it, ten largest differences, three rounds, the last by a subagent that did not build it.
