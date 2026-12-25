@@ -21,5 +21,6 @@ LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
 LATER["panel_grey"] = ((.30, .315, .33), .42, 0, .25, 1.0)          # covers of a power pack (0889a)
 LATER["frame_grey"] = ((.058, .064, .070), .46, 0, .25, 1.3)        # what hangs under a transporter's bed
+LATER["end_steel"] = ((.17, .175, .18), .42, .55, 0, 1.0)          # a bed's bare, worn end faces
 PLAIN.update(LATER)
 KEYS = (*KEYS, *LATER, "tarp")

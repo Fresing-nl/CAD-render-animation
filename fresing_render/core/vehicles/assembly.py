@@ -113,7 +113,7 @@ def _far(placed, axles, lamps, most: int = LIMIT) -> dict:
     P, N, U, slot, keys = [], [], [], [], []
     lamp_V, lamp_T, own, names = bake.far_lamps(lamps, lambda p: .05 + p.ahead if p.ahead else .06, LAMPS)
     room = most - len(lamp_T)
-    axles = [] if any(p.kind == "pair" for p, _s in placed) else axles     # (its wheels come with the pairs)
+    axles = [] if any(p.kind.startswith("pair") for p, _s in placed) else axles     # (its wheels come with the pairs)
 
     def take(p, s, V=None, n=None):
         nonlocal room

@@ -10,6 +10,7 @@ import math
 import numpy as np
 
 from ..spmt_frame import Bed
+from ..wheels import nut
 from ._kit import BED, CAPS, FRAME, FRONT, SIDE, TOP, TYPES, Bench, bolts, circle, end_free, hollow, plate, prism, cross, rbox, rect, revolve, rounded, slab, solid, tube, web_half
 
 SKIN = .022                                                     # the deck plate
@@ -41,7 +42,7 @@ def girder(b, t, L):
         for h in holes:                                         # a rim round every opening
             c = h.mean(0)
             for y in (1, -1):
-                q = slab("GIRDER RIM", FRAME, c + (h - c) * 1.10, SIDE, 0, .010, holes=(h,))
+                q = plate("GIRDER RIM", FRAME, c + (h - c) * 1.10, SIDE, 0, .010, holes=(h,))
                 z = -c[1]
                 lean = (web_half(t.id, z + .1) - web_half(t.id, max(t.edge, z - .1))) / -.2
                 y0 = web_half(t.id, z) + .001
@@ -75,7 +76,7 @@ def deck(b, t, L):
         b.add(revolve("DECK LID", FRAME, [(0, -.010), (.142, -.010), (.142, -.03)], v.pick(24, 8, 8), "z"))
         b.out[-1].V += (x, y, 0)
         if v.close:
-            b.add(bolts("DECK LID BOLTS", [(x + .118 * math.cos(a * math.pi / 4), y + .118 * math.sin(a * math.pi / 4), -.010) for a in range(0, 8, 2)], "z", .008, .007))
+            b.add(bolts("DECK LID BOLTS", [(x + .118 * math.cos(a * math.pi / 4), y + .118 * math.sin(a * math.pi / 4), -.010) for a in range(0, 8, 4)], "z", .008, .007))
             b.add(tube("DECK LID EYE", "steel", [(x - .03, y, -.012), (x - .03, y, .004), (x + .03, y, .004), (x + .03, y, -.012)], .005, 6))
     down = -t.edge + .006
     for k in range(n + 1):                                      # cross beams between the lines: two walls and a foot
@@ -89,7 +90,7 @@ def deck(b, t, L):
     for k in range(n):                                          # the thick plate a turntable hangs under, and the ribs that carry it
         c = -(k + .5) * s
         for side in (1, -1):
-            b.add(revolve("TURNTABLE SEAT", BED, [(.355, down + .080), (.355, down + .035), (.29, down + .035)], v.pick(26, 10, 8), "z"))
+            b.add(revolve("TURNTABLE SEAT", BED, [(.355, down + .080), (.355, down + .035), (.29, down + .035)], v.pick(20, 10, 8), "z"))
             b.out[-1].V += (c, side * t.pair, 0)
             for x in (c + lid, c - lid) if v.close else ():
                 b.block("DECK RIB", BED, (.012, y1 - y0 + .10, -SKIN - down - .02), (x, side * (y0 + y1) / 2, (down + .02 - SKIN) / 2), 0, 0)
@@ -108,7 +109,7 @@ def flank(b, t, L):
         b.block("SIDE BEAM", BED, (L - .004, .02, e - SKIN), (-L / 2, w - .03, -(e + SKIN) / 2), 0, 0)
         b.block("SIDE BEAM", BED, (L - .004, .02, e - SKIN), (-L / 2, -w + .03, -(e + SKIN) / 2), 0, 0)
     else:
-        out.append(rbox("SIDE BEAM", BED, (L - .006, .016, e - SKIN - .002), (-L / 2, w - .068, -(e + SKIN) / 2), 0, 0))
+        out.append(rbox("SIDE BEAM", BED, (L - .006, .016, e - SKIN - .002), (-L / 2, w - .036, -(e + SKIN) / 2), 0, 0))
         out.append(rbox("SIDE LIP", BED, (L - .006, .070, .014), (-L / 2, w - .045, -e + .007), 0, 0))
         out.append(rbox("SIDE LIP", BED, (L - .006, .066, .012), (-L / 2, w - .045, -SKIN - .006), 0, 0))
     eye = min(.034, (e - .05) / 3)
@@ -121,7 +122,7 @@ def flank(b, t, L):
         if v.near:
             out.append(slab("SIDE BLOCK", BED, o, SIDE, w - .062, w, .004 if v.close else 0, holes=(hole,)))
         if v.close:
-            r = revolve("LASHING EYE", FRAME, [(eye - .002, -.004), (eye - .002, .006), (eye + .012, .006), (eye + .012, -.004)], 14, "y", closed=True)
+            r = revolve("LASHING EYE", FRAME, [(eye - .002, -.004), (eye - .002, .006), (eye + .012, .006), (eye + .012, -.004)], 12, "y", closed=True)
             r.V = r.V * [1, 1, 1] + [x, w - .001, -e / 2 - .006]
             out.append(r)
     for k in range(n) if v.near else ():                        # in the middle of each line a narrower one with a slot, and a plate with ribs
@@ -130,7 +131,7 @@ def flank(b, t, L):
                          holes=(rect(x - .055, -e / 2 - .024, x + .055, -e / 2 + .014, .018, 3),) if v.close else ()))
         if v.close:
             for dx in (-.27, .27):
-                out.append(rbox("SIDE RIB", BED, (.012, .05, e - SKIN - .03), (x + dx, w - .040, -(e + SKIN) / 2), 0, 0))
+                out.append(rbox("SIDE RIB", BED, (.012, .028, e - SKIN - .03), (x + dx, w - .025, -(e + SKIN) / 2), 0, 0))
     y = w - .032
     for k in range(1, n):                                       # brackets between the wheels: they carry the valves and a lamp
         x = -k * s
@@ -143,7 +144,7 @@ def flank(b, t, L):
         hs = (rounded([(x - .045, -e - .10), (x + .045, -e - .10), (x + .03, -e - .19), (x - .03, -e - .19)], .015, 2),) if v.close else ()
         out.append(slab("BRACKET", FRAME, o, SIDE, y + .002, y + .016, .003 if v.close else 0, holes=hs))
         if v.close:
-            valves(out, x, y, e, k)
+            valves(out, x + .105, y + .012, e, k)
         else:
             out.append(rbox("VALVE BLOCK", "castiron", (.10, .05, .15), (x, y - .025, -e - .15), 0, 0))
         out.append(rbox("SIDE REFLECTOR", "reflex_amber", (.085, .008, .036), (x, y + .020, -e - .305), 0, 0))
@@ -156,7 +157,7 @@ def valves(out, x, y, e, k):
     for i, (dx, mat) in enumerate(((-.034, "red_hose"), (0, "yellow_hose"), (.034, "black"))):
         out.append(tube("VALVE HANDLE", "steel", [(x + dx, y - .01, -e - .225), (x + dx, y + .006, -e - .255), (x + dx, y + .012, -e - .285)], .0045, 5))
         out.append(rbox("VALVE KNOB", mat, (.017, .017, .024), (x + dx, y + .013, -e - .292), 0, 0))
-        out.append(tube("VALVE HOSE", "rubber", [(x + dx, y - .035, -e - .10), (x + dx, y - .04, -e - .05), (x + dx * 1.6, y - .07, -e - .02), (x + dx * 2 + .03 * (1 if k % 2 else -1), y - .17, -e + .02)], .009, 4, spline=2))
+        out.append(tube("VALVE HOSE", "rubber", [(x + dx, y - .035, -e - .10), (x + dx, y - .04, -e - .05), (x + dx * 1.6, y - .07, -e - .02), (x + dx * 2 + .03 * (1 if k % 2 else -1), y - .17, -e + .02)], .009, 4, spline=1))
         out.append(rbox("VALVE UNION", "steel", (.022, .022, .026), (x + dx, y - .035, -e - .103), 0, 0))
 
 
@@ -175,10 +176,9 @@ def pipes(b, t, L):
             for dx in (-.30, .30):
                 out.append(rbox("PIPE CLAMP", "black", (.03, .15, .034), (c + dx, y + .051, -e + .030), 0, 0))
             for i, dx in enumerate((-.05, 0, .05)):
-                out.append(tube("TURNTABLE HOSE", "rubber", [(c + dx + .10, y + .02 + .034 * i, -e + .03), (c + dx + .06, y + .10, -e + .075), (c + dx, t.pair - .10, -e + .085), (c + dx * .6, t.pair, -e + .02)], .011, 5, spline=2))
+                out.append(tube("TURNTABLE HOSE", "rubber", [(c + dx + .10, y + .02 + .034 * i, -e + .03), (c + dx + .06, y + .10, -e + .075), (c + dx, t.pair - .10, -e + .085), (c + dx * .6, t.pair, -e + .02)], .011, 4, spline=1))
             out.append(tube("TURN MOTOR", "castiron", [(c + .315, t.pair - .30, -e + .075), (c + .315, t.pair - .02, -e + .075)], .042, 12))
             out.append(tube("TURN MOTOR", FRAME, [(c + .315, t.pair - .02, -e + .075), (c + .315, t.pair + .14, -e + .075)], .050, 14))
-            out.append(bolts("TURN MOTOR BOLTS", [(c + .315 + .036 * math.cos(a), t.pair + .14, -e + .075 + .036 * math.sin(a)) for a in (.8, 2.4, 3.9, 5.5)], "y", .006, .006))
     b.pair(out)
 
 
@@ -190,8 +190,8 @@ def end(b, t, x, look, plates):
     if v.near:
         o = rect(-w + .010, -e + .002, w - .010, -.004, .006, 1)
         rod = min(.052, e * .30)
-        hs = [circle(s * y, -e / 2, r, v.pick(16, 7, 6)) for s in (1, -1) for y, r in ((.13, rod * .7), (.37, rod), (.62, rod), (w - .36, rod), (w - .12, rod))]
-        b.add(slab("END FACE", BED, o, FRONT, X(.020), X(.004), .003 if v.close else 0, holes=hs if v.close else hs[2:4] + hs[7:9]))
+        hs = [circle(s * y, -e / 2, r, v.pick(12, 7, 6)) for s in (1, -1) for y, r in ((.13, rod * .7), (.37, rod), (.62, rod), (w - .36, rod), (w - .12, rod))]
+        b.add(slab("END FACE", "end_steel", o, FRONT, X(.020), X(.004), .003 if v.close else 0, holes=hs if v.close else hs[2:4] + hs[7:9]))
         low = t.eye - .02                                       # the wedge: wide under the bed, narrow where the first pair turns
         steps = [e + (low - e) * q for q in ((0, .22, 1.0) if v.close else (0, .3, 1.0))]
         half = [min(w - .30, end_free(t.id, d)[0] - .012) for d in steps]
@@ -215,7 +215,7 @@ def end(b, t, x, look, plates):
             b.add(slab("COUPLING PLATE", FRAME, o, SIDE, y - .024, y + .024, .004 if v.close else 0, holes=(circle(ex, ez, .062, v.pick(18, 7, 6)),), sides=2))
             if v.close:
                 for d in (.0245, -.0305):
-                    b.add(revolve("COUPLING BOSS", FRAME, [(.062, 0), (.062, .006), (.094, .006), (.094, 0)] if d > 0 else [(.094, .006), (.094, 0), (.062, 0), (.062, .006)], 16, "y").moved(t=(ex, y + d, ez)))
+                    b.add(revolve("COUPLING BOSS", FRAME, [(.062, 0), (.062, .006), (.094, .006), (.094, 0)] if d > 0 else [(.094, .006), (.094, 0), (.062, 0), (.062, .006)], 10, "y").moved(t=(ex, y + d, ez)))
         else:
             b.block("COUPLING PLATE", FRAME, (.27, .30, .30), (ex - look * .06, 0, ez), 0, 0)
             break
@@ -255,24 +255,27 @@ def couplings(b, t, X, look):
             z -= 2 * r + .022
             k += 1
         side = s * look < 0                                     # the couplings on the left at the back, on the right in front
-        b.add(slab("COUPLING PANEL", "galv" if side else FRAME, [(s * y, z) for y, z in o], FRONT, X(.040), X(.032), .002, holes=() if side else [circle(s * y, z, r * .92, 12) for y, z, r in hs]))
+        b.add(slab("COUPLING PANEL", "galv" if side else FRAME, [(s * y, z) for y, z in o], FRONT, X(.040), X(.032), 0, holes=() if side else [circle(s * y, z, r * .92, 10) for y, z, r in hs]))
         for i, (y, z, r) in enumerate(hs) if side else ():
-            b.add(tube("QUICK COUPLING", "steel", [(X(.075), s * y, z), (X(.028), s * y, z)], r * .74, 10))
+            b.add(tube("QUICK COUPLING", "steel", [(X(.075), s * y, z), (X(.028), s * y, z)], r * .74, 8))
             if i % 4 == 3:                                      # one without its cap: a dark mouth
                 b.add(tube("QUICK COUPLING", "castiron", [(X(.030), s * y, z), (X(.012), s * y, z)], r * .86, 12), tube("QUICK COUPLING MOUTH", "dark", [(X(.013), s * y, z), (X(.0110), s * y, z)], r * .58, 10))
             else:
-                b.add(tube("QUICK COUPLING CAP", CAPS[i % len(CAPS)], [(X(.030), s * y, z), (X(.030) + way * .6, s * y, z)], r * .95, 12))
+                b.add(tube("QUICK COUPLING CAP", CAPS[i % len(CAPS)], [(X(.030), s * y, z), (X(.030) + way * .6, s * y, z)], r * .95, 10))
             if i < 4:
-                b.add(tube("END HOSE", "rubber", [(X(.07), s * y, z), (X(.15), s * y, z + .01), (X(.24), s * (y - .10), -e + .03), (X(.34), s * (y - .16), -e + .05)], r * .42, 6, spline=2))
+                b.add(tube("END HOSE", "rubber", [(X(.07), s * y, z), (X(.15), s * y, z + .01), (X(.24), s * (y - .10), -e + .03), (X(.34), s * (y - .16), -e + .05)], r * .42, 5, spline=1))
     b.block("SOCKET BOX", "black", (.05, .16, .07), (X(.050), 0, -e - .052), .006, 1)
     for k in range(3):
         b.add(tube("SOCKET", "alu", [(X(.030), .05 - .05 * k, -e - .052), (X(-.006), .05 - .05 * k, -e - .052)], .016, 10))
     if look > 0:                                               # the pin with the small cylinder that pushes it in
-        far = max(.30, min(.44, end_free(t.id, t.eye, 0.0)[0]))
-        b.add(tube("COUPLING PIN", "chrome", [(X(0), -.200, -t.eye), (X(0), .200, -t.eye)], .058, 18), tube("PIN CYLINDER", "steel", [(X(0), .200, -t.eye), (X(0), far - .03, -t.eye)], .040, 14),
-              tube("PIN CYLINDER", FRAME, [(X(0), far - .03, -t.eye), (X(0), far, -t.eye)], .054, 14))
-        for d in (.060, -.060):
-            b.block("PIN GUIDE", FRAME, (.014, far - .18, .060), (X(d), (far + .18) / 2, -t.eye), .003, 1)
+        far = min(.64, end_free(t.id, t.eye, .09)[0] - .05)
+        far, r = max(far, .36), .052 if far > .5 else .040
+        b.add(tube("COUPLING PIN", "chrome", [(X(0), -.200, -t.eye), (X(0), .215, -t.eye)], .058, 18), tube("PIN CYLINDER", "steel", [(X(0), .205, -t.eye), (X(0), far - .05, -t.eye)], r, 16),
+              tube("PIN CYLINDER", FRAME, [(X(0), far - .10, -t.eye), (X(0), far - .045, -t.eye)], r + .008, 16), tube("PIN CYLINDER", FRAME, [(X(0), .205, -t.eye), (X(0), .245, -t.eye)], r + .008, 16))
+        for d in (r + .016, -r - .016):                         # the frame it lies in: over and under it, you see the cylinder between
+            b.block("PIN YOKE", FRAME, (.085, far - .19, .012), (X(0), (far + .19) / 2, -t.eye + d), .002, 1)
+        b.block("PIN YOKE", FRAME, (.085, .016, 2 * r + .044), (X(0), far - .008, -t.eye), .002, 1)
+        b.add(nut(.022, .02, "steel").moved(t=(X(0), far, -t.eye)))
 
 
 def marks(b, t, L):
@@ -281,15 +284,19 @@ def marks(b, t, L):
     v, w, e, s = b.v, t.width / 2, t.edge, t.spacing
     if v.close:
         for side in (1, -1):
-            b.add(*fr_badge((-(.75 * s), side * (w - .058), -e / 2 - .004), (0, side, 0), min(.09, e * .55)))
+            b.add(*fr_badge((-(.75 * s), side * (w - .026), -e / 2 - .004), (0, side, 0), min(.09, e * .55), near=False))
         for side in (1, -1):
             for k in range(round(L / s)):
                 for i, m in enumerate(("yellow_hose", "white_lamp", "mark_green")):
-                    b.block("SMALL SIGN", m, (.045, .002, .016), (-(k + .5) * s - .16 - .055 * i, side * (w - .059), -e + .03), 0, 0)
+                    b.block("SMALL SIGN", m, (.045, .002, .016), (-(k + .5) * s - .16 - .055 * i, side * (w - .027), -e + .03), 0, 0)
+        for x, on in ((.004, 1), (-L - .004, -1)):                # on the end's plates: keep-hands-off signs
+            for y in (-.62, .62):
+                if t.width > 2:
+                    b.add(revolve("SIGN", "white_lamp", [(0, .0015), (.045, .0015)], 16, "x").moved(np.diag([on, 1, 1]), (x, y, -e - .10)), revolve("SIGN", "red_hose", [(.036, .002), (.045, .002)], 16, "x").moved(np.diag([on, 1, 1]), (x, y, -e - .10)))
     if v.wear == "new" or not v.near:
         return
     import random
-    dice, n = random.Random(f"{t.id}{round(L, 2)}{v.wear}"), round(L * (5 if v.wear == "used" else 14))
+    dice, n = random.Random(f"{t.id}{round(L, 2)}{v.wear}"), round(L * (4 if v.wear == "used" else 8))
     for _k in range(n if v.close else n // 3):                  # bare steel where stools and chains stood: on the deck's edges and its closed parts
         c = -(dice.randrange(round(L / s)) + .5) * s
         x, y, a = c + dice.uniform(-.24, .24), dice.choice((1, -1)) * (t.pair + dice.choice((1, -1)) * dice.uniform(.17, .27)), dice.uniform(-.5, .5)
@@ -324,7 +331,7 @@ def spacer(v):
         cut = [circle(-L * (k + .5) / n, -(e + deep) / 2 - .02, min(.17, (deep - e) * .36), v.pick(20, 8, 6)) for k in range(n)] if v.near else ()
         b.add(slab("SPACER WEB", BED, rect(-L + .02, -deep, -.02, -SKIN, .004, 1), SIDE, s * .29 - .010, s * .29 + .010, holes=cut))
         b.block("SPACER FLANGE", BED, (L - .04, .16, .02), (-L / 2, s * .29, -deep), 0, 0)
-        b.block("SIDE BEAM", BED, (L - .006, .016, e - SKIN), (-L / 2, s * (w - .068), -(e + SKIN) / 2), 0, 0)
+        b.block("SIDE BEAM", BED, (L - .006, .016, e - SKIN), (-L / 2, s * (w - .036), -(e + SKIN) / 2), 0, 0)
         if v.near:
             b.block("SIDE LIP", BED, (L - .006, .070, .014), (-L / 2, s * (w - .045), -e + .007), 0, 0)
     for k in range(n + 1) if v.near else ():
@@ -353,14 +360,14 @@ def half(v):
         holes += [rect(a, -w + .17, z, w - .17, .045, v.pick(4, 1, 1)) for a, z in ((c + lid + .03, c + room), (c - room, c - lid - .03)) if z - a > .08]
     b.add(slab("DECK", BED, rect(-L + .002, -w + .008, -.002, w - .008, .004, 1), TOP, -SKIN, 0, .004 if v.close else 0, holes=holes if v.near else ()))
     for y in (1, -1):
-        b.block("SIDE BEAM", BED, (L - .006, .016, e - SKIN), (-L / 2, y * (w - .068), -(e + SKIN) / 2), 0, 0)
+        b.block("SIDE BEAM", BED, (L - .006, .016, e - SKIN), (-L / 2, y * (w - .036), -(e + SKIN) / 2), 0, 0)
         b.block("SIDE LIP", BED, (L - .006, .070, .014), (-L / 2, y * (w - .045), -e + .007), 0, 0)
         for k in range(n + 1) if v.near else ():
             x = min(-.077, max(-L + .077, -k * s))
             b.add(slab("SIDE BLOCK", BED, rect(x - (.15 if 0 < k < n else .075), -e, x + (.15 if 0 < k < n else .075), -.003, .008, 1), SIDE, y * (w - .062), y * w,
                         .003 if v.close else 0, holes=(circle(x, -e / 2, min(.03, e / 5), v.pick(16, 8, 6)),)))
     for k in range(n + 1) if v.near else ():
-        x = min(-.062, max(-L + .062, -k * s))
+        x = min(-.130, max(-L + .130, -k * s))
         b.block("CROSS BEAM", BED, (.10, 2 * w - .13, e - SKIN - .01), (x, 0, -(e + SKIN) / 2), 0, 0)
     for k in range(n):
         c = -(k + .5) * s
@@ -369,7 +376,7 @@ def half(v):
             b.add(revolve("DECK LID", FRAME, [(0, .002), (.142, .002), (.142, -.006)], v.pick(24, 10, 8), "z").moved(t=(c, BESIDE, 0)))
     for x, s in ((-.020, 1), (-L + .020, -1)):
         hs = [circle(y, -e / 2, min(.045, e * .28), 12) for y in (-w + .16, -.2, .2, w - .16)] if v.close else ()
-        b.add(slab("END FACE", BED, rect(-w + .010, -e + .003, w - .010, -.003, 0), FRONT, x, x + s * .016, .003 if v.close else 0, holes=hs))
+        b.add(slab("END FACE", "end_steel", rect(-w + .010, -e + .003, w - .010, -.003, 0), FRONT, x, x + s * .016, .003 if v.close else 0, holes=hs))
     b.boxes = [((L - .01, 2 * w, e), (-L / 2, 0, -e / 2))]
     return b.done()
 

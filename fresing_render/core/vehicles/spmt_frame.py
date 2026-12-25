@@ -15,9 +15,9 @@ from .spec import Design, Field, Number, Option, Several, Size, entry
 from .spmt import MODULES, SAID, TYPES
 
 # triangles: close, near, light. A line = its share of the bed + two wheel pairs: 25,000 / 4,000 / 300
-BUDGET = {**{f"bed{n}": (7000 + 5900 * n, 700 + 1100 * n, 60 + 40 * n) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 40 + 20 * n) for n in MODULES},
-          "pair": (9000, 1450, 140), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
-FAR = {**{f"bed{n}": 24 for n in MODULES}, **{f"half{n}": 12 for n in MODULES}, "pair": 12, "spacer": 24, "pack": 12, "mark": 0, "most": 20000}
+BUDGET = {**{f"bed{n}": (1900 + 6700 * n, 700 + 1100 * n, 60 + 40 * n) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 40 + 20 * n) for n in MODULES},
+          "pair": (8900, 1450, 140), "pair4": (11500, 1850, 140), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
+FAR = {**{f"bed{n}": 24 for n in MODULES}, **{f"half{n}": 12 for n in MODULES}, "pair": 12, "pair4": 12, "spacer": 24, "pack": 12, "mark": 0, "most": 20000}
 PACKS = {"big": ("Large, for 25 lines", 4.73, 25, 7.9), "small": ("Small, for 12 lines", 3.23, 12, 4.6)}      # label, length, lines it drives, tonnes
 GROUPS = ("Lines", "Side by side", "Power", "How it stands", "Look")
 PACK_HIGH, ON_BED, PLATES = 1.10, .05, .17
@@ -342,8 +342,9 @@ class Layout:
             for kind, q, x in self.row:
                 if kind == "module":
                     put("bed", "half", f"half{q}", (x, self.half_y, H), (1, -1), lines=q)
+        twin = "pair4" if t.twin else "pair"           # (four tyres on a pair: a limit of its own)
         for q in self.lines:
-            put("pair", "pair", "pair", (q.x, q.y, H), (1, q.side), q.node, q.turn, driven=q.driven)
+            put("pair", "pair", twin, (q.x, q.y, H), (1, q.side), q.node, q.turn, driven=q.driven)
         for where, x, k in self.packs:
             at = (x, self.ys[k], H + (ON_BED + PACK_HIGH if where == "bed" else 0))
             put("pack", "pack", "pack", at, (-1, -1) if where == "front" else (1, 1), size=self.pack_size, stands="bed" if where == "bed" else "end")
@@ -392,7 +393,7 @@ class Layout:
         """On the knee arm of every pair, turning with it – a piece per figure, so that no arm is a shape of its own."""
         for q in self.lines:
             text = str(q.number)
-            step = min(.095, (self.t.gap - .10) / len(text))
+            step = min(.115, (self.t.gap - .08) / len(text))
             for k, n in enumerate(text):
                 put("mark", "digit", "mark", (q.x, q.y, self.height), (1, 1), q.node, q.turn, n=int(n), off=round((k - (len(text) - 1) / 2) * step, 4))
 

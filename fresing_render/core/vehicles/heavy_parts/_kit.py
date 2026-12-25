@@ -69,6 +69,8 @@ def figure(n: str, h: float) -> list:
     x0, x1, y0, y1, e, c = -w / 2, w / 2, -h / 2, h / 2, h * .025, h * .11
     on, sharp = _STROKES[n], {"a": "bf", "d": "ce"}
     lean = np.array([[1, 0], [.12, 1]])
+    if n == "1":
+        return [np.array([(-s * .1, y0), (s * .9, y0), (s * .9, y1), (s * .1, y1), (-s * 1.5, y1 - h * .17), (-s * 1.5, y1 - h * .34), (-s * .1, y1 - h * .22)]) @ lean]
     for k in on:
         if k in "ad":                                               # top or bottom: its corners are cut where a stroke goes on round them
             y, i, d = (y1, y1 - s, -c) if k == "a" else (y0, y0 + s, c)

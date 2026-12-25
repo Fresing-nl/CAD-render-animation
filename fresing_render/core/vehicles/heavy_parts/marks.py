@@ -17,8 +17,8 @@ def digit(v):
     b, t = Bench(v), TYPES[v.type]
     a, c = np.array(knee(t)[2]), np.array(knee(t)[3])           # the slanted front plate: from its bend down to the hinge
     down = (c - a) / np.linalg.norm(c - a)
-    m = a + (c - a) * .40 + np.array([-down[1], down[0]]) * .001
-    for o in figure(str(v.n), .15):
+    m = a + (c - a) * .44 + np.array([-down[1], down[0]]) * .001
+    for o in figure(str(v.n), .18):
         q = plate("LINE NUMBER", "white_lamp", np.stack([o[:, 0], o[:, 1]], 1), TOP, 0.0, .0015)
         X, Z = np.array([0, 1.0, 0]), np.array([-down[0], 0, -down[1]])           # reads from ahead: across = +y, up the plate
         q = q.moved(np.stack([X, Z, np.cross(X, Z)], 1), (m[0], v.off, m[1]))

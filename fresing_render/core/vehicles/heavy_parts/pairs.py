@@ -137,7 +137,7 @@ def make(v):
             q = plate("WARNING SIGN", "yellow_hose", rounded([(-.036, -.030), (.036, -.030), (0, .034)], .006, 3), SIDE, *sorted((y * aw / 2, y * (aw / 2 + .0015))))
             b.add(q.moved(t=(px * .5 + .10, 0, (top + pz) / 2 + .03)))
             b.add(tube("BRAKE LINE", "steel", [(.18, y * (aw / 2 + .012), top - .02), (.24, y * (aw / 2 + .012), top - .10), (px * .5 + .10, y * (aw / 2 + .012), (top + pz) / 2 + .11), (px - .06, y * (aw / 2 + .012), pz + .15)], .005, 5, spline=2))
-        b.add(bolts("TURNTABLE BOLTS", [(.309 * math.cos(a), .309 * math.sin(a), top + .001) for a in np.arange(18) * 2 * math.pi / 18 if not (abs(math.sin(a)) * .309 < aw / 2 + .02 and math.cos(a) > -.7)], "-z", .010, .010))
+        b.add(bolts("TURNTABLE BOLTS", [(.309 * math.cos(a), .309 * math.sin(a), top + .001) for a in np.arange(12) * 2 * math.pi / 12 if not (abs(math.sin(a)) * .309 < aw / 2 + .02 and math.cos(a) > -.7)], "-z", .010, .010))
         b.add(rbox("GREASE BOX", "castiron", (.10, .05, .07), (-.13, aw / 2 + .04, top - .036), .008, 1))
     # --- the swinging arm
     n = len(b.out)
@@ -186,7 +186,7 @@ def make(v):
         drum = .152 if v.driven else .098
         prof = [(0, yw - .02), (drum * .8, yw - .02), (drum, yw - .05), (drum, inner + .02), (drum * .82, inner - .005), (.075, inner - .025), (.075, 0)] if v.close else [(drum, yw - .03), (drum, inner), (.075, inner - .02)]
         for y in (1, -1):
-            b.add(revolve("HUB MOTOR" if v.driven else "BRAKE DRUM", "castiron", prof, v.pick(18, 9, 6), angle=35).moved(np.diag([1, y, 1]), A))
+            b.add(revolve("HUB MOTOR" if v.driven else "BRAKE DRUM", "castiron", prof, v.pick(14, 9, 6), angle=35).moved(np.diag([1, y, 1]), A))
         b.add(rbox("AXLE HOUSING", FRAME, (.19, max(.09, gap - .10), .17), A, .03 if v.close else 0, v.pick(1, 1, 0)))
         b.add(tube("LEAN PIN", "steel", [A - u * .165, A + u * .125], .034, v.pick(14, 6, 5)))
         if v.close:
