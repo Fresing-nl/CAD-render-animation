@@ -13,7 +13,8 @@ PLAIN = {
     "lens_amber": ((.8, .25, .02), .15, 0, .8, .3), "lens_white": ((.7, .7, .7), .15, 0, .8, .3), "lens_glass": ((.7, .72, .75), .05, 0, 1, 0),
     # task 0836e1, at the end: a baked shape counts the materials by their place in this list
     "trim": ((.17, .17, .175), .8, 0, 0, 0), "cloth": ((.20, .21, .235), .9, 0, 0, 0), "alu_paint": ((.50, .51, .53), .30, .6, .5, .9), "bumper": ((.42, .42, .41), .38, 0, .3, 1.0),
+    "bumper_black": ((.040, .042, .045), .52, 0, 0, .6),
 }
-GLASS = {"glass": (.80, .85, .82), "clear": (.96, .97, .98), "smoke": (.10, .11, .12)}
+GLASS = {"glass": (.80, .85, .82), "clear": (.96, .97, .98), "smoke": (.10, .11, .12), "pane": (.88, .92, .90)}
 SPECIAL = ("body", "plate", "rubber", "mirror", *GLASS)
 KEYS = (*SPECIAL, *PLAIN)

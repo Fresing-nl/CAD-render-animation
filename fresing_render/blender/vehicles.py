@@ -219,13 +219,16 @@ def material(key: str):
     if key in looks.GLASS:
         m.diffuse_color = (.05, .06, .07, 1)
         fr = b.new("ShaderNodeFresnel")
-        fr.inputs["IOR"].default_value = 1.52 if key == "glass" else 1.45
+        fr.inputs["IOR"].default_value = 1.52 if key in ("glass", "pane") else 1.45
+        if key == "pane":                                          # seen from inside too: Cycles turns the IOR round on a back face, which made it a mirror and the cab dark
+            back = b.new("ShaderNodeNewGeometry").outputs["Backfacing"]
+            b.put(fr.inputs["IOR"], b.m("ADD", b.m("MULTIPLY", back, 1 / 1.52 - 1.52), 1.52))
         gl = b.new("ShaderNodeBsdfAnisotropic")
         gl.inputs["Roughness"].default_value = 0.0
         t = b.new("ShaderNodeBsdfTransparent")
         b.put(t.inputs["Color"], looks.GLASS[key])
         mx = b.new("ShaderNodeMixShader")                           # both faces of a pane mirror: more than one face's share
-        b.put(mx.inputs[0], b.m("MULTIPLY", fr.outputs[0], 1.7 if key == "glass" else 1.25, clamp=True))
+        b.put(mx.inputs[0], b.m("MULTIPLY", fr.outputs[0], 1.7 if key in ("glass", "pane") else 1.25, clamp=True))
         nt.links.new(t.outputs[0], mx.inputs[1])
         nt.links.new(gl.outputs[0], mx.inputs[2])
         nt.links.new(mx.outputs[0], out)
