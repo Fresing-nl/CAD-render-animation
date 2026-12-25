@@ -15,15 +15,26 @@ from .vehicle_ride import side_camera
 CORNER, DOCK, FETCH = "Two pole trailers round a corner", "Backed to a dock", "A trailer is fetched"
 BESIDE = (34.0, -34.0)                  # the second corner lies there
 BEND = 11.0                             # m: the bend's radius at the truck
+EASE = 5.0                              # m: from straight on to that radius
 DOCK_AT = (0.0, 90.0)                   # the dock's wall, its way out is +x
 FETCH_AT = (0.0, -90.0)
 
 
 def way(at=(0.0, 0.0), run: float = 34.0, off: float = 34.0) -> list:
-    """East, a tight bend to the left, north."""
+    """East, a tight bend to the left, north: the steering wheel is turned within ``EASE`` metres, so it need not brake for it."""
     x, y = at
-    arc = [(x + run + BEND * math.sin(q), y + BEND - BEND * math.cos(q)) for q in (math.pi / 2 * i / 6 for i in range(7))]
-    return [(x, y), (x + run * 0.6, y), *arc, (x + run + BEND, y + BEND + off * 0.4), (x + run + BEND, y + BEND + off)]
+    n, k = 240, 1.0 / BEND
+    step = (math.pi / 2 * BEND + EASE) / n
+    bend, px, py, turn = [(0.0, 0.0)], 0.0, 0.0, 0.0
+    for i in range(n):
+        s = (i + 0.5) * step
+        turn += k * min(s / EASE, 1.0, (n * step - s) / EASE) * step
+        px, py = px + math.cos(turn) * step, py + math.sin(turn) * step
+        bend.append((px, py))
+    x0 = x + run + BEND - px
+    y1 = y + bend[-1][1]
+    return [(x, y), (x + run * 0.5, y), (x0 - 4.0, y), (x0 - 1.5, y), *((x0 + u, y + v) for u, v in bend[::20]), (x + run + BEND, y1 + 1.5), (x + run + BEND, y1 + 4.0),
+            (x + run + BEND, y + BEND + off * 0.7), (x + run + BEND, y + BEND + off)]
 
 
 def mesh(scene, name, verts, faces, colour, rough: float = 0.85):

@@ -64,7 +64,7 @@ class Towed:
         self.live, self.scene, self.rig = live, live.scene, rig
         item = drive.get(live.scene, live.item_name) if live.item_name else None
         self.item, self.again = item, live.again is not None
-        self.pairs = VC.chain(live.scene, live.ob, VC.coupled_at(live.scene, item) if item is not None else None)
+        self.pairs, there = self._now(item)
         self.names = [c.name for c in self.pairs]
         self.shown: dict = {}
         self.events: list = []
@@ -77,22 +77,32 @@ class Towed:
         self.near: dict = {}
         st, angles = live.rec.state, None
         if self.pairs:
-            angles = self._angles(item)
+            angles = there if there is not None else [v for c in self.pairs for v in C.read(c.data)["angles"]]
         self.start = angles
         self.f = None
         self._train(st, angles)
-        self.waits = [(ob, F, h) for ob, F, h in VC.hitches(live.scene) if not C.meets(VC.coupling(rig), h, "", "")]
+        i = self.steerable
+        if i >= 0 and item is not None and self.again:
+            self.steer = math.radians(C.points_at(VC.hand_rows(item, self.pairs[i]), live.t0)[0])
+        behind = {c.trailer.name for c in self.pairs}
+        on = VC.coupled_at(live.scene, item) if item is not None else {c.name: c.on for c in VC.living(live.scene)}
+        self.waits = [(ob, F, h) for ob, F, h in VC.hitches(live.scene) if ob.name not in behind and not C.meets(VC.coupling(rig), h, "", "")
+                      and not VC._elsewhere(live.scene, ob, live.ob, on)]
+        self._no_ground()
         self.history = [(0.0, self._state())]
         ACTIVE[0] = self
 
     # ---- the train
-    def _angles(self, item) -> list:
-        if item is not None and self.again:
-            got = VC.train(self.scene, item, 50.0)
-            if got is not None:
-                return got[1].angles[min(int(round(self.live.t0 * 50.0)), len(got[1].angles) - 1)].tolist()
-        got = VC.start_angles(self.scene, item) if item is not None else None
-        return got if got is not None else [v for c in self.pairs for v in C.read(c.data)["angles"]]
+    def _now(self, item) -> tuple:
+        """(the pairs behind it where this drive starts, their angles or None)."""
+        if item is None:
+            return VC.chain(self.scene, self.live.ob), None
+        if self.again:
+            t0, got = self.live.t0, VC.stretches(self.scene, item, 50.0)
+            if got:
+                a, _b, cs, B = next((q for q in got if q[1] >= t0 * 50.0), got[-1])
+                return cs, B.angles[min(max(int(round(t0 * 50.0)) - a, 0), len(B.angles) - 1)].tolist() if B is not None else None
+        return VC.chain(self.scene, self.live.ob, VC.coupled_at(self.scene, item)), VC.start_angles(self.scene, item)
 
     def _train(self, st, angles) -> None:
         if not self.pairs:
@@ -126,7 +136,7 @@ class Towed:
         hand = None
         t = self.live.rec.seconds
         if i >= 0:
-            c = self.keys.tick(held, pressed, device, dt)
+            c, was = self.keys.tick(held, pressed, device, dt), self.steer
             if "Q" in held and "E" in held:
                 self.steer -= math.copysign(min(RATE * dt, abs(self.steer)), self.steer)
             else:
@@ -136,7 +146,7 @@ class Towed:
             rows = self.rows.setdefault(self.names[i], [])
             if self.steer or rows:
                 if not rows:
-                    rows.append([max(t - dt, 0.0), 0.0])
+                    rows.append([max(t - dt, 0.0), math.degrees(was)])
                 rows.append([t, math.degrees(self.steer)])
         if self.f is not None:
             self.f.step(st.x, st.y, st.heading, math.hypot(st.u, st.v), hand)
@@ -167,6 +177,15 @@ class Towed:
                 self._train(self.live.rec.state, [a, 0.0])
                 self.said = f"{c.name} is coupled"
                 return
+
+    def _no_ground(self) -> None:
+        """A trailer it can couple is no ground: it backs under it, not up onto it, and has it behind after that."""
+        from . import ground_drag as GD
+        from . import vessel_motion
+        if self.waits:
+            with vessel_motion.at_rest(self.scene):
+                self.live.ground = GD.Ground(self.scene, drive.moving(self.scene) | set(self.live.members)
+                                             | set(GD.members(self.scene, [ob for ob, _F, _h in self.waits])))
 
     def let_go(self) -> str:
         """The last trailer stays where it stands. -> what to say."""
@@ -243,25 +262,13 @@ class Towed:
         return said, False
 
     # ---- the end
-    def take(self, d, old: dict) -> None:
-        """What the trailers did, into the drive's own text."""
-        t0 = self.live.t0 if self.again else 0.0
-        x = dict(old) if self.again else {}
-        x.pop("lands", None)
-        hands = {k: [q for q in C.points(v) if q[0] < t0] for k, v in (x.get("hand") or {}).items()}
-        for name, rows in self.rows.items():
-            more = [[t0 + t, a] for t, a in C.fewer(rows)]
-            hands[name] = hands.get(name, []) + more
-        hands = {k: v for k, v in hands.items() if v}
-        ev = [q for q in x.get("events") or () if q[0] != "END" and q[0] < t0] + [[t0 + t, w, n] for t, w, n in self.events]
-        x.pop("events", None)
-        x.pop("hand", None)
-        if not self.again and self.start:
-            x["angles"] = [float(a) for a in self.start]
-        if hands:
-            x["hand"] = hands
-        if ev:
-            x["events"] = ev
+    def take(self, d, old: dict, taken: float = 0.0, shift: float | None = None) -> None:
+        """What the trailers did, into the drive's own text. Driven again: ``taken`` s of it are new, the rest of the old path comes ``shift`` s later."""
+        hands = {name: C.fewer(rows) for name, rows in self.rows.items()}
+        if self.again:
+            x = C.spliced(old, hands, self.events, self.live.t0, taken, shift)
+        else:
+            x = C.path_text({"angles": self.start, "hand": hands, "events": self.events})
         d.extra.pop("combo", None)
         if x:
             d.extra["combo"] = x

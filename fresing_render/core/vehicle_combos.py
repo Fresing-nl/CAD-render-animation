@@ -47,10 +47,48 @@ def read(text: str) -> dict:
     except ValueError:
         d = {}
     d = d if isinstance(d, dict) else {}
-    angles = [float(a) for a in d.get("angles") or () if isinstance(a, (int, float)) and math.isfinite(a)]
-    rel = d.get("rel")
-    rel = [float(v) for v in rel] if isinstance(rel, list) and len(rel) == 16 and all(isinstance(v, (int, float)) for v in rel) else None
-    return {"angles": angles, "rel": rel}
+    rel = numbers(d.get("rel"))
+    return {"angles": numbers(d.get("angles")) or [], "rel": rel if rel is not None and len(rel) == 16 else None}
+
+
+def number(v) -> float | None:
+    """A stored value as a finite number, else None."""
+    try:
+        v = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else math.nan
+    except OverflowError:
+        return None
+    return v if math.isfinite(v) else None
+
+
+def numbers(rows) -> list | None:
+    """A stored list of numbers; None when it is something else."""
+    got = [number(v) for v in rows] if isinstance(rows, (list, tuple)) else [None]
+    return None if any(v is None for v in got) else got
+
+
+def path_text(d) -> dict:
+    """What a path keeps of its trailers (``Drive.extra["combo"]``) with only what can be read: ``angles``, ``lands`` [[s, angles]], ``events``
+    [[s or "END", PICK | PUT, the pair]], ``hand`` {pair: points}."""
+    d = dict(d) if isinstance(d, dict) else {}
+    out = {k: v for k, v in d.items() if k not in ("angles", "lands", "events", "hand")}
+    angles = numbers(d.get("angles"))
+    if angles:
+        out["angles"] = angles
+    rows = [[number(q[0]), numbers(q[1])] for q in _rows(d.get("lands"), 2)]
+    if any(q[0] is not None and q[1] for q in rows):
+        out["lands"] = [q for q in rows if q[0] is not None and q[1]]
+    rows = [["END" if q[0] == "END" else number(q[0]), q[1], q[2]] for q in _rows(d.get("events"), 3) if q[1] in (PICK, PUT) and isinstance(q[2], str) and q[2]]
+    if any(q[0] is not None for q in rows):
+        out["events"] = [q for q in rows if q[0] is not None]
+    if isinstance(d.get("hand"), dict):
+        hand_ = {k: points(v) for k, v in d["hand"].items() if points(v)}
+        if hand_:
+            out["hand"] = hand_
+    return out
+
+
+def _rows(v, n: int) -> list:
+    return [q for q in v if isinstance(q, (list, tuple)) and len(q) == n] if isinstance(v, (list, tuple)) else []
 
 
 def write(d: dict) -> str:
@@ -66,9 +104,56 @@ def points(rows) -> list:
     """What is stored of a steering by hand ([seconds of the drive, degrees, crab degrees]), checked and in order."""
     out = []
     for q in rows if isinstance(rows, (list, tuple)) else ():
-        if isinstance(q, (list, tuple)) and 2 <= len(q) <= 3 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in q):
-            out.append([round(float(v), 3) for v in q] + [0.0] * (3 - len(q)))
+        q = numbers(q)
+        if q is not None and 2 <= len(q) <= 3:
+            out.append([round(v, 3) for v in q] + [0.0] * (3 - len(q)))
     return sorted(out)
+
+
+def points_at(rows, t: float) -> list:
+    """[degrees, crab degrees] of the points at ``t``: softly from one to the next, as ``hand`` has them."""
+    rows = points(rows)
+    if not rows:
+        return [0.0, 0.0]
+    if t <= rows[0][0]:
+        return rows[0][1:]
+    for a, b in zip(rows, rows[1:]):
+        if t <= b[0]:
+            f = (t - a[0]) / max(b[0] - a[0], 1e-9)
+            w = f * f * (3.0 - 2.0 * f)
+            return [a[1] + w * (b[1] - a[1]), a[2] + w * (b[2] - a[2])]
+    return rows[-1][1:]
+
+
+def spliced(old: dict, hands: dict, events: list, t0: float, taken: float, shift: float | None) -> dict:
+    """What a path keeps of its trailers when a stretch of it was driven again: the old up to ``t0`` s, the take's (its times from 0, ``taken`` s long),
+    and – back on the old path – what came after on the old one, ``shift`` s later (None: the drive ends with the take)."""
+    old, end, out = path_text(old), t0 + taken, {}
+    if old.get("angles"):
+        out["angles"] = old["angles"]
+    was, hand_ = old.get("hand") or {}, {}
+    for name in {**was, **hands}:
+        a, b = was.get(name) or [], points(hands.get(name))
+        rows = [q for q in a if q[0] < t0]
+        if a:
+            rows.append([t0, *points_at(a, t0)])
+        rows += [[t0 + q[0], *q[1:]] for q in b if q[0] > 0.0 or not a]
+        if a and shift is not None:
+            left = [[q[0] + shift, *q[1:]] for q in a if q[0] + shift > end]
+            rows.append([end, *(rows[-1][1:] if b else points_at(a, end - shift))])
+            rows += left
+        if any(q[1] or q[2] for q in rows):
+            hand_[name] = points(rows)
+    if hand_:
+        out["hand"] = hand_
+    ev = [q for q in old.get("events") or () if q[0] != "END" and q[0] < t0] + [[t0 + t, w, n] for t, w, n in events]
+    if shift is not None:
+        let_go = {n for _t, w, n in events if w == PUT}                # (what was let go on the way is not put down at the end once more)
+        ev += [[q[0] if q[0] == "END" else q[0] + shift, *q[1:]] for q in old.get("events") or ()
+               if (q[0] == "END" or q[0] + shift > end) and not (q[1] == PUT and q[2] in let_go)]
+    if ev:
+        out["events"] = ev
+    return out
 
 
 def rear(q: T.Trailer, angle: float, crab: float = 0.0) -> tuple:

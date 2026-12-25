@@ -56,6 +56,30 @@ def sweep(scene) -> None:
         remove(scene, type("Gone", (), {"name": name}))
 
 
+def seen(scene) -> None:
+    """Hoses are shown while the two vehicles are: hidden or deleted, theirs are not seen either. Only the switches of what is there (a live update)."""
+    from . import vehicle_combos as VC
+    mine = _own(scene)
+    alive = {c.name: c for c in VC.living(scene)} if mine else {}
+    for ob in mine:
+        if ob.animation_data is not None and ob.animation_data.action is not None:      # a film shows and hides them
+            continue
+        c = alive.get(ob.get(TAG))
+        there = c is not None and c.on
+        view = there and not any(o.hide_viewport or o.hide_get() for o in (c.puller, c.trailer))
+        render = there and not any(o.hide_render for o in (c.puller, c.trailer))
+        if ob.hide_viewport == view:
+            ob.hide_viewport = not view
+        if ob.hide_render == render:
+            ob.hide_render = not render
+
+
+def _own(scene) -> list:
+    """The scene's hoses: looked up in the collection's few names, never through every object."""
+    names = [f"FR hoses {c.name}" for c in scene.fresing.combos]
+    return [o for o in (scene.objects.get(n) for n in names) if o is not None and o.type == "MESH" and TAG in o]
+
+
 def show(ob, on: bool) -> None:
     if ob is not None:
         ob.hide_viewport = ob.hide_render = not on

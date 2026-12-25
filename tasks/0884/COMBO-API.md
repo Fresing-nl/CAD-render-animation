@@ -31,11 +31,20 @@ The app's own vehicles (0836b) carry it by themselves; for an imported model the
 ## Hooks in `drive.py` this task added
 
 `drive.MOVES` (fn(scene) → names of objects that move with a drive and are no ground), `drive.CLEARED` (fn(scene): after Stop put everything back), `drive.GONE`
-(fn(scene, item): before a drive is taken out).
+(fn(scene, item): before a drive is taken out), `drive.BAKED` (fn(k): every drive of the running Build has its keys).
+
+## Several paths, several trucks
+
+What is coupled when is asked of the **film's time**, never of which path began first: `coupled_at(scene, item, end=False)`, `end_on(scene)`, and
+`stretches(scene, item)` = one path cut where a trailer is coupled or let go → [(first picture, last, pairs, `Behind` or None)]. Build works the trailers out in
+`bake_trains`, after every drive has its keys.
 
 ## What to know
 
+- Never hold a rig or a pair (a row of a list) across a call that makes one: `ready` moves the list in memory. Keep its `.top` (an object) or its name.
+
 - A trailer has no parent and no constraint: Build keys it, a depsgraph handler puts it behind a truck moved by hand. So whatever stands ON a trailer has to be its
-  child (a load: 0885).
+  child (a load: 0885); a vehicle that is made into moving parts keeps what the user put on it.
+- A vehicle copied with Shift+D alone has no wheels of its own: coupling it is refused in words.
 - `core/vehicle_combos.rear(q, angle, crab)`: a trailer on which every line steers turns about its king pin when its rear is steered by hand.
 - An app vehicle's mesh is empty (it is drawn): ask `vehicles.solid(ob)` for its shapes, `VC.corners` for its size; never `bound_box`.

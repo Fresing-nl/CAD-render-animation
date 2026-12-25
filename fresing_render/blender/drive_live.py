@@ -574,7 +574,7 @@ class Live:
             if both:
                 d.extra["leads"] = both
         if self.towed is not None:
-            self.towed.take(d, (self.old.extra.get("combo") or {}) if self.again is not None else {})
+            self.towed.take(d, (self.old.extra.get("combo") or {}) if self.again is not None else {}, *((taken, shift) if self.again is not None else ()))
         D.check(d, self.model)
         return d, said
 
