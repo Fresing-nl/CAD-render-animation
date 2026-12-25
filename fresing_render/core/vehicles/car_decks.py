@@ -100,7 +100,9 @@ def measured(points, label="Your own car", id="own", weight=None) -> Car:
     if b - a < .4 * L:
         a, b = .19 * L, .81 * L
     body = lambda q0, q1, d: float(np.clip(z[(u * L > q0) & (u * L < q1) & (z > .06)].min(), .08, .6)) if ((u * L > q0) & (u * L < q1) & (z > .06)).any() else d       # noqa: E731
-    return Car(id, label, float(L), float(hi[1] - lo[1]), float(H), a, b - a, weight or round(95 * L * (hi[1] - lo[1]) * H + 350, -1), tuple(line),
+    side = np.array([np.abs(P[k == q, 1] - (lo[1] + hi[1]) / 2).max() if (k == q).any() else 0.0 for q in range(n)])
+    wide = 2 * float(side[side <= np.median(side) + .06].max())            # (its mirrors are folded in for the journey)
+    return Car(id, label, float(L), wide, float(H), a, b - a, weight or round(95 * L * wide * H + 350, -1), tuple(line),
                (body(0, max(.1, a - .45), .21), body(a + .5, b - .5, .15), body(b + .45, L, .27)), .32)
 
 
@@ -120,8 +122,9 @@ class Carrier:
     rear_z: float = .62
     top: float = TOP
     decks: int = 2
-    room: float = 2.33                  # between the posts
+    room: float = 2.24                  # between the posts
     weight: float = 0.0                 # kg it may carry; 0 = not said
+    lifted: bool = False                # cars are put on by a crane: how steep the deck lies while loading does not matter
 
     @property
     def ends(self) -> tuple:
@@ -188,7 +191,7 @@ class Stand:
 
     def ends(self) -> tuple:
         lo, _hi, _low = outline(self.car, self.way, self.pitch)
-        return self.d + lo[0] * STEP, self.d + (lo[0] + lo[1]) * STEP
+        return self.d + lo[0] * STEP, self.d + (lo[0] + lo[1] - 1) * STEP
 
     def matrix(self, frame=0.0, x0=0.0) -> np.ndarray:
         """Puts a vehicle (its own zero: the front axle's middle on the ground, x forward, z up) there; ``frame`` = where z = 0 is above the road, ``x0`` =
@@ -387,7 +390,7 @@ def _shape(car: Car, way: str, pitch: float) -> tuple:
 def _upper(c: Carrier, env, cars, calm: float) -> list | None:
     """The cars of the upper deck, from the front: for every angle and both ways round each as far forward as the one before lets it; the best line kept."""
     front, rear = c.ends
-    last_cell = _cell(rear)
+    first_cell, last_cell = math.ceil((front - D0) / STEP - 1e-6), math.floor((rear - D0) / STEP + 1e-6)
     lines, costs, start = [()], np.zeros(1), np.zeros(1, int)              # the stands so far, what they cost, where the last one begins
     over = under = None                                                    # … and its upper and lower line on the grid, a cell wider each way
     view = np.lib.stride_tricks.sliding_window_view
@@ -396,7 +399,7 @@ def _upper(c: Carrier, env, cars, calm: float) -> list | None:
         for pitch, way in itertools.product(PITCHES, ("forwards", "reversed")):
             k0, top, bot, _half = _shape(car, way, pitch)
             n = len(top)
-            i0 = np.arange(max(_cell(front), int(start.min())), last_cell - n + 2)
+            i0 = np.arange(max(first_cell, int(start.min())), last_cell - n + 2)
             if not len(i0):
                 continue
             least = (view(env, n)[i0] - bot).max(1)
@@ -462,7 +465,7 @@ def arrange(c: Carrier, cars: tuple, keep_order: bool = False) -> Load:
                 break
         left.remove(q)
         out.append(q)
-    return replace(got, words=(_why(c, cars, got, out),))
+    return replace(got, words=(_why(c, cars, got, out, keep_order),))
 
 
 @lru_cache(512)
@@ -503,7 +506,8 @@ def _try(c, floor, high, under, calm) -> Load | None:
     if above is None:
         return None
     stands = tuple(replace(s, place=str(k + 1)) for k, s in enumerate((*above, *under)))
-    return Load(c, stands, tuple(_pan(s) for s in stands[:len(above)]), floor)
+    got = Load(c, stands, tuple(_pan(s) for s in stands[:len(above)]), floor)
+    return None if not c.lifted and drives_up(got) else got
 
 
 def _names(cars) -> str:
@@ -519,7 +523,7 @@ def _names(cars) -> str:
 COUNT = ("no", "one", "two", "three", "four", "five", "six")
 
 
-def _why(c, cars, got, out) -> str:
+def _why(c, cars, got, out, keep) -> str:
     """Why not all of them fit, in one sentence."""
     n, k = len(cars), len(got.stands)
     who = f"{_names(out)[:1].upper()}{_names(out)[1:]} {'finds' if len(out) == 1 else 'find'} no place"
@@ -529,11 +533,15 @@ def _why(c, cars, got, out) -> str:
     if not k:
         q = min(out, key=lambda q: q.height)
         return f"{who}: {q.height:.2f} m high on a deck of {c.frame:.2f} m; {c.top:.2f} m is allowed" if q.height + c.frame > c.top else f"{who}: the deck is too short"
-    longer = _fit(replace(c, rear=c.ends[1] + 2.5), cars, False) if n < 5 else None
+    if keep and _fit(c, cars, False):
+        return f"{who} in this order; in another one there is room for all {COUNT[min(n, 6)]}"
+    if not c.lifted and _fit(replace(c, lifted=True), cars, keep):
+        return f"{who}: this deck lies too steep for so low a nose while it is loaded; a longer one would do"
+    longer = _fit(replace(c, rear=c.ends[1] + 2.5), cars, keep) if n < 5 else None
     if longer:
         return f"{who}: with {_names(cars)} the load would reach {longer.rear - c.ends[1]:.2f} m further back than it may"
     for top in (.10, .20, .40):
-        if _fit(replace(c, top=c.top + top), cars, False):
+        if _fit(replace(c, top=c.top + top), cars, keep):
             return f"{who}: with {_names(cars)} it would be {c.top + top:.2f} m high; {c.top:.2f} m is allowed"
     return f"{who}: there is room for {COUNT[k]} of these {COUNT[min(n, 6)]}"
 
@@ -564,9 +572,9 @@ def touching(c: Carrier, stands, room=.03) -> list:
     for k, (s, (i, up, lo)) in enumerate(zip(stands, got)):
         if _top(s) > c.top + .001:
             out.append((s.place, "top"))
-        if s.ends()[0] < front - .001:
+        if s.ends()[0] < front - STEP / 2:
             out.append((s.place, "front"))
-        if s.ends()[1] > rear + STEP:
+        if s.ends()[1] > rear + STEP / 2:
             out.append((s.place, "rear"))
         if c.cab and s.upper:
             a, b = max(i, _cell(c.cab[0])), min(i + len(up), _cell(c.cab[1]) + 1)
@@ -621,8 +629,8 @@ class Rig:
 
     @property
     def last(self) -> float:
-        """Where the upper deck ends while it is loaded: the last piece is pulled out as far."""
-        return max([self.end] + [f + h for f, h in zip(self.flat, self.halves)])
+        """Where the upper deck ends while it is loaded: pulled out over the lower deck's rear end, so that the ramps lie flat."""
+        return max([self.end, self.load.carrier.length - .10] + [f + h for f, h in zip(self.flat, self.halves)])
 
     def moves(self) -> tuple:
         """For every piece (ahead, lift, tilt in degrees) from lying flat in the beams to how it stands on the road."""
@@ -657,9 +665,11 @@ def rig(load: Load) -> Rig | None:
     slope = float(np.polyfit(X, Z, 1)[0]) if np.ptp(X) > .5 else 0.0
     pitch = round(max(-6.0, min(7.0, math.degrees(math.atan(-slope)))), 2)
     a = (POST, round(float((Z + (X - POST) * math.tan(math.radians(pitch))).mean()), 4))
-    end = round(L - .10, 3)
+    if c.cab and pans[0].d0 < c.cab[1]:                                    # the piece over the cab stays above it when it lies flat in the beams
+        a = (POST, max(a[1], round(c.cab[2] + .10, 4)))
     behind = max([d + r for d, r in c.wheels if d < L], default=.5 * L)
-    bd = round(min(max(behind + .30, .66 * L), end - .35, L - .75), 3)
+    bd = round(min(max(behind + .30, .66 * L), L - .75), 3)
+    end = round(min(max(bd + .30, pans[-1].d1 + .04), L - .10), 3)          # no longer than its last piece: the car below at the rear stands free
     line = lambda d: a[1] - (d - a[0]) * math.tan(math.radians(pitch))        # noqa: E731
     foot = (round(min(bd + .10, L - .55), 3), round(float(np.interp(bd, [p[0] for p in floor], [p[1] for p in floor])) - .22, 3))
     halves = tuple((p.d1 - p.d0) / 2 for p in pans)
@@ -667,24 +677,47 @@ def rig(load: Load) -> Rig | None:
     for s, p in zip(load.upper, pans):                                     # lying flat no car reaches under the next one: the pieces slide apart
         lead = (s.car.axle if s.way == "forwards" else s.car.length - s.car.axle - s.car.base) + s.car.base / 2
         d = (p.d0 + p.d1) / 2
-        d = d if at is None else max(d, at + .14 + lead)
+        d = d if at is None else max(d, at + .20 + lead)
         flat.append(round(d, 3))
         at = d + s.car.length - lead
     e = floor[-1]
-    down = math.degrees(math.atan((a[1] - e[1] - .12) / (L - a[0])))
-    return Rig(load, a, pitch, end, (bd, round(line(bd), 4)), foot, tuple(flat), halves, round(down, 3), round(min(0.0, pans[0].d0), 3))
+    down = math.degrees(math.atan((a[1] - e[1] - .08) / (L - a[0])))
+    r = Rig(load, a, pitch, end, (bd, round(line(bd), 4)), foot, tuple(flat), halves, round(down, 3), round(min(0.0, pans[0].d0), 3))
+    for _ in range(12):                                                    # its end stays so high that the shortest ramp still lies half as steep
+        down = min(down, math.degrees(math.atan((a[1] - RAMP[0] * math.sin(math.radians(down / 2))) / (r.last - a[0]))))
+    return replace(r, down=round(down, 3))
 
 
-RAMP = 4.0                               # two pieces that slide out of each other
+def climbs(car: Car, bend: float) -> bool:
+    """Whether a car gets over a bend of ``bend`` degrees with its nose and its tail clear of the ground."""
+    k, n = math.tan(math.radians(bend)), car.length - car.axle - car.base
+    return car.axle * k < car.under[0] - .015 and n * k < car.under[2] - .015
+
+
+def drives_up(load: Load) -> tuple:
+    """The places above whose car cannot drive up: too low a nose for how steep the deck lies while it is loaded."""
+    r = rig(load)
+    return tuple(s.place for s in load.upper if not climbs(s.car, r.down / 2)) if r else ()
+
+
+RAMP = (2.8, 5.4)                        # two pieces that slide out of each other: as short and as long as they get
 HIGH = .32                               # the upper deck is lifted so much while cars drive in below
 
 
 ENTER = {"forwards": ("forwards",), "reversed": ("backwards",)}
 
 
-def ramp_foot(d, z) -> float:
-    """Where a ramp that begins at ``(d, z)`` meets the road."""
-    return d + math.sqrt(max(.2, RAMP ** 2 - z ** 2))
+def ramp_foot(d, z, beyond=0.0) -> float:
+    """Where a ramp that begins at ``(d, z)`` meets the road: drawn out until it lies half as steep as the deck ``beyond`` it (degrees), so that a low
+    nose has the same small bend at both of its ends."""
+    n = min(RAMP[1], max(RAMP[0], z / math.sin(math.radians(max(beyond / 2, 1.0)))))
+    return d + math.sqrt(max(.2, n ** 2 - z ** 2))
+
+
+def tail_slope(load: Load) -> float:
+    """How steep the lower deck's rear end lies (degrees)."""
+    (d0, z0), (d1, z1) = load.floor[-2:]
+    return math.degrees(math.atan2(z0 - z1, max(d1 - d0, .01)))
 
 
 def places(load: Load, x0: float = 0.0, name: str = "Car transporter", weight: float = 2600.0):
@@ -693,9 +726,9 @@ def places(load: Load, x0: float = 0.0, name: str = "Car transporter", weight: f
     c, r, floor = load.carrier, rig(load), load.floor
     L, out = c.length, {"ramps": "out"}
     fits_, box = room_for(load), lambda a, b, w: ((x0 - b, -w), (x0 - a, -w), (x0 - a, w), (x0 - b, w))
-    ramps = P.Deck("ramps", {"road": P.At(ahead=RAMP), "out": P.At()}, (x0 - L, 0, floor[-1][1]), 0.0, seconds=8)
+    ramps = P.Deck("ramps", {"road": P.At(ahead=RAMP[1]), "out": P.At()}, (x0 - L, 0, floor[-1][1]), 0.0, seconds=8)
     decks, slots, need = [], [], out
-    lanes = [P.Lane("ramps", [(x0 - ramp_foot(*floor[-1]), 0, 0), (x0 - L, 0, floor[-1][1])], 2.26, needs=out)]
+    lanes = [P.Lane("ramps", [(x0 - ramp_foot(*floor[-1], tail_slope(load)), 0, 0), (x0 - L, 0, floor[-1][1])], 2.26, needs=out)]
     blocks = [P.Block(f"lower deck {k + 1}", box(a[0], b[0], 1.12), min(a[1], b[1]) - .08, min(a[1], b[1]) - .005) for k, (a, b) in enumerate(zip(floor, floor[1:])) if b[0] - a[0] > .05]
     if c.cab:
         blocks.append(P.Block("cab", box(c.cab[0], c.cab[1], 1.2), .4, c.cab[2]))
@@ -714,7 +747,7 @@ def places(load: Load, x0: float = 0.0, name: str = "Car transporter", weight: f
             blocks.append(P.Block(f"{i}, its tracks", box(f - h, f + h, 1.1), level - .06, level - .005, on=i))
             slots.append(P.Slot(s.place, (x0 - f - s.middle, 0, level), 0.0, fits_[k][0], 2.02, fits_[k][1], weight, enter=ENTER[s.way], lane="upper deck", on=i, needs=up, title=f"Place {s.place}, upper deck"))
         decks.append(P.Deck("upper deck", {"road": P.At(tilt=math.radians(r.pitch)), "load": P.At(tilt=d), "high": P.At(HIGH, math.radians(r.pitch))}, (x0 - r.a[0], 0, level), 0.0, seconds=25))
-        lanes += [P.Lane("ramps to the upper deck", [(x0 - ramp_foot(*lip), 0, 0), (x0 - lip[0], 0, lip[1])], 2.26, needs=up),
+        lanes += [P.Lane("ramps to the upper deck", [(x0 - ramp_foot(*lip, r.down), 0, 0), (x0 - lip[0], 0, lip[1])], 2.26, needs=up),
                   P.Lane("upper deck", [(x0 - e, 0, level), (x0 - along(min(r.front, load.front)), 0, level)], 2.26, on="upper deck", needs=up)]
         blocks += [P.post(f"front post {s}", x0 - r.a[0], y, .12, 3.3, .8) for s, y in (("left", 1.235), ("right", -1.235))]
     lanes.append(P.Lane("lower deck", [(x0 - d, 0, z) for d, z in floor[::-1]], 2.26, needs=need))

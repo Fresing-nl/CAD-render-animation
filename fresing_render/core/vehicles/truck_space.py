@@ -105,6 +105,9 @@ class Layout:
         if v is not None and f.takes(v):
             return [entry(e) for e in v], True
         got = [entry(e) for src in (self.cab.usual, self.body.usual) for e in src.get(i, ())]
+        fill = [e[0] for e in map(entry, self.body.usual.get(i, ())) if getattr(F.module("thing", e[0]), "fills", False)]
+        if fill:                                                           # what closes the side: the body's own way instead of the cab's
+            got = [e for e in got if e[0] in fill or not getattr(F.module("thing", e[0]), "fills", False)]
         known = [e for e in got if f.option(e[0])]
         return [e for k, e in enumerate(known) if e[0] not in [x[0] for x in known[:k]]], False
 

@@ -1737,7 +1737,8 @@ def _load_here(job, site: Site, cars: dict, wishes: dict, gap, memo: dict, insid
     yield
 
     def stand_list(full):
-        return [(every[n], i, plan.standing.get(n, ("", ""))[1] == "backwards") for n, i in full.items()]
+        # (one that is still to come stands as its place lets it in: a place entered only backwards holds it backwards)
+        return [(every[n], i, (plan.standing[n][1] if n in plan.standing else (wishes[n].enter if n in wishes and wishes[n].enter else site.slot(i).enter[0])) == "backwards") for n, i in full.items()]
 
     def can_move(full, a, b):
         return _deck_moves(scene, a, b, stand_list(full)) is not None
