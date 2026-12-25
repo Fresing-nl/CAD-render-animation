@@ -1,4 +1,5 @@
 """Vehicle lifts and garage things (task 0899a): every kind, size and choice by itself."""
+import functools
 import math
 import os
 import re
@@ -27,6 +28,16 @@ def every():
     return out
 
 
+@functools.lru_cache(400)
+def _near(text):
+    return L.build(L.read(text), "near")
+
+
+def near(sp):
+    """The Normal shapes, made once for all tests here."""
+    return _near(L.write(sp))
+
+
 ALL = every()
 KINDS = [k.id for k in L.kinds()]
 
@@ -52,7 +63,7 @@ def test_limits_nodes_and_looks_at_every_level(kind):
         it = L.lift(sp)
         nodes = it.nodes(it.low)
         for level, most in K.LEVELS.items():
-            b = L.build(sp, level)
+            b = near(sp) if level == "near" else L.build(sp, level)
             assert 0 < b.triangles() <= most * it.share, (sp, level, b.triangles())
             assert {p.node for p in b.parts} <= {"body", *nodes}, sp
             assert {p.mat for p in b.posed(it.high)} <= looks.KEYS, sp
@@ -100,7 +111,7 @@ def test_moves_whole(kind):
 def test_rods_stay_in_their_barrels(kind):
     """A cylinder's rod never leaves the barrel and never sticks out of its foot."""
     for sp in of(kind):
-        b = L.build(sp, "near")
+        b = near(sp)
         it = b.lift
         bar = {p.node[:-7]: p for p in b.parts if p.name == "BARREL" and p.node.endswith(".barrel")}
         rod = {p.node[:-4]: p for p in b.parts if p.name == "ROD" and p.node.endswith(".rod")}
@@ -120,7 +131,7 @@ def test_rods_stay_in_their_barrels(kind):
 def test_nothing_is_drawn_twice_and_both_sides_are_there(kind):
     """The right post's carriage was once drawn on the left one: twice there (black), none on the right."""
     for sp in of(kind):
-        b = L.build(sp, "near")
+        b = near(sp)
         parts = b.posed(b.lift.high)
         C = np.concatenate([np.concatenate([p.V[p.T].mean(1), np.ptp(p.V[p.T], axis=1)], 1) for p in parts]).round(4) + 0.0
         big = C[C[:, 3:].max(1) > .01]
@@ -144,7 +155,7 @@ def _top(b, h, names):
                                               ("gearbox_jack", ("ARM TIP",), 0), ("oil_drain", ("BOWL",), 0), ("car_elevator", ("PLATFORM PLATE",), 0)])
 def test_the_number_is_the_height(kind, names, off):
     for sp in of(kind):
-        b = L.build(sp, "near")
+        b = near(sp)
         for h in heights(b.lift, 3):
             h = b.lift.clamp(h)
             assert abs(_top(b, h, names) - h) < .004 + off, (sp, h, _top(b, h, names))
@@ -152,7 +163,7 @@ def test_the_number_is_the_height(kind, names, off):
 
 def test_nothing_goes_through_the_floor():
     for sp in ALL:
-        b = L.build(sp, "near")
+        b = near(sp)
         holes = b.lift.holes()
         for h in heights(b.lift, 3):
             for p in b.posed(h):
@@ -173,19 +184,20 @@ def test_arms_reach_the_points():
     assert "reach" in L.fits(sp, 5, 2, 2, 2000, points=[(3, .7), (3, -.7), (-3, .7), (-3, -.7)])
 
 
-def test_arms_hold_together_at_their_longest():
+@pytest.mark.parametrize("level", ["near", "light"])
+def test_arms_hold_together_at_their_longest(level):
     """Each pull of an arm still sits at least 4 cm in the one before it (0899a: a pad once floated beside its arm)."""
     for size in L.get("two_post").sizes:
         sp = L.new("two_post", size=size, arms={i: (40, 1.0) for i in ("lf", "rf", "lr", "rr")})
-        b = L.build(sp, "near")
+        b = L.build(sp, level)
         M = b.lift.nodes(1.5)
         for i in ("lf", "rr"):
             back = np.linalg.inv(M["arm_" + i])
             ends = []
-            for n in ["arm_" + i, *sorted(k for k in M if k.startswith(f"arm_{i}.")), "pad_" + i]:
+            for n in ["arm_" + i, *sorted({p.node for p in b.parts if p.node.startswith(f"arm_{i}.")}), "pad_" + i]:
                 x = np.concatenate([p.V @ (back @ M[n])[:3, :3].T + (back @ M[n])[:3, 3] for p in b.parts if p.node == n and p.name != "FOOT GUARD"])[:, 0]
                 ends.append((x.min(), x.max()))
-            assert all(q[0] < p[1] - .04 for p, q in zip(ends, ends[1:])), (size, i, ends)
+            assert len(ends) > 2 and all(q[0] < p[1] - .04 for p, q in zip(ends, ends[1:])), (size, i, ends)
 
 
 def test_fits_says_why_not():

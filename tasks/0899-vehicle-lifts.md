@@ -17,6 +17,22 @@
 
 **Page for his OK ("WAITING FOR YOU:"):** each kind down and up with a vehicle of the app on it (vans and trucks of `main`, plain ones will do), close at a post, an arm and a scissor, the grey picture, all options, a person for scale. After his OK: `[full run]`, `--queue --no-version`.
 
+## Report (0899a)
+
+**What there is:** `core/lifts/`: 10 kinds of lifts in 43 sizes and 13 garage things, each a file found by itself, drawn with `core/vehicles/kit.py` as it is. One number, the height, moves
+everything: arms, locks, ropes, chains, screws, cylinders, scissors, ramps; every hose and rope keeps its length (only the exhaust hose's balancer rope winds up). Where a lift takes a vehicle is
+data, also in the words of 0895's planner (`lifts.places`). Hand-over note `LIFTS-API.md` (on `main` since 25 Dec), sizes with their sources `REF-lifts.md`, pictures `tasks/0899_page/a/`.
+
+**Checked** (`tests/test_lifts.py`, every kind, size and option by itself): triangle limits at the three levels, same size at every level, nothing jumps or bends that is stiff, hoses keep their length, rods stay
+in their barrels, the number is the measured height, nothing through the floor but in its own opening, arms hold together at full reach, nothing drawn twice, both sides there, the note's example runs, no make's
+name. The tests found: rods that left their barrels, hoses through the floor, the right post without its carriage (drawn on the left one), arms too short for their reach.
+
+**Sizes:** 17 of the makers' sheets opened after the owner allowed five sites, the rest from search extracts or estimates; every number is marked. Estimates: two posts of 6.5 and 8 t, posts and tracks of the four-post lifts from
+7 t, low scissors, platform tracks, car pit, bottle jack, stands, gearbox jack, engine stand, balancer.
+
+**Limits:** more than four mobile columns are more machines and may have the limits × columns / 4. The app has no car, motorcycle or quad: the page draws plain stand-ins of its own (`tasks/0899_page/make.py`). The tool trolley and
+workbench are 0860d's. The upper floor of the lift between floors is the building's, not the lift's.
+
 # 0899b – In the app: a vehicle on the lift, a garage in one click
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for his OK on a, 0860d and 0860e on `main`, 0895a's note · **Area:** new `blender/lifts.py`, `ops_lifts.py`; entries in the Workshop tab's things; two kinds in the workshop generator; tour, PC check, guide
