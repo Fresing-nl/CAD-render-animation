@@ -142,8 +142,9 @@ FACTS = {
     "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
     "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
     "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
-    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it",
-    "floor": "the body's loading floor above the frame", "rear_open": "does the body stand open at the rear (its own choice ``open`` is \"rear\" or \"all\")", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
+    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "floor": "the body's loading floor above the frame", "rear_open": "does the body stand open at the rear (its own choice ``open`` is \"rear\" or \"all\")",
+    "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
 
 
 SHELF = Shelf(("chassis", "extras", "bodies", "cranes", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one
@@ -253,6 +254,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 
 class TruckFrame(Frame):
     shelf = SHELF
+    limits = (BUDGET, FAR)
     order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
              "axles", "crane", "bonnet", "cab", "body", "permit")
     size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")

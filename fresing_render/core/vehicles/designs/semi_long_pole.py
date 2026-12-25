@@ -1,9 +1,10 @@
 """Extendable pole trailer: a front turntable, a telescopic beam, a steered bogie with a bolster – masts, blades, tubes (task 0836d1)."""
 from __future__ import annotations
 
+from ..kit import Door
 from ..spec import Design
 from ..trailer_bodies import lashing
-from ..trailer_parts import SMALL, Semi, hitch, revolve, size as _size
+from ..trailer_parts import SMALL, Semi, hitch, revolve, rest, size as _size
 from .semi_flat_step import deck
 
 FRONT, NECK, REAR, OUT = 1.45, 1.36, 12.2, 12.0
@@ -15,18 +16,20 @@ def pulled(sp):
     return OUT if sp["length"] == "out" else 0.0
 
 
-def bolster(s, d, z, turn=True):
+def bolster(s, node, d, z):
     """A turning beam with uprights that hold a tube."""
     s.add(revolve("TURNTABLE", "steel", [(0, 0), (.52, 0), (.52, .05), (.46, .07), (0, .07)], 32, "z").moved(t=(s.x(d), 0, z)))
-    s.box("BOLSTER", "body", (d - .16, d + .16), (-1.22, 1.22), (z + .07, z + .26), .02, 2)
-    s.box("BOLSTER PAD", "rubber", (d - .13, d + .13), (-.95, .95), (z + .26, z + .29), .008)
+    s.box("BOLSTER", "body", (d - .16, d + .16), (-1.22, 1.22), (z + .07, z + .26), .02, 2, node=node)
+    s.box("BOLSTER PAD", "rubber", (d - .13, d + .13), (-.95, .95), (z + .26, z + .29), .008, node=node)
     for y in (1.10, -1.10):
-        s.box("BOLSTER POST", "body", (d - .07, d + .07), (y - .05, y + .05), (z + .2, z + .98), .015, 2)
-        s.box("BOLSTER POST PAD", "rubber", (d - .06, d + .06), (y - (.07 if y > 0 else -.05), y - (.05 if y > 0 else -.07)), (z + .32, z + .92), .004)
-        s.tube("BOLSTER BRACE", "body", [(d, y * .78, z + .22), (d, y * .965, z + .55)], .025, 8)
+        s.box("BOLSTER POST", "body", (d - .07, d + .07), (y - .05, y + .05), (z + .2, z + .98), .015, 2, node=node)
+        s.box("BOLSTER POST PAD", "rubber", (d - .06, d + .06), (y - (.07 if y > 0 else -.05), y - (.05 if y > 0 else -.07)), (z + .32, z + .92), .004, node=node)
+        s.tube("BOLSTER BRACE", "body", [(d, y * .78, z + .22), (d, y * .965, z + .55)], .025, 8, node=node)
+    s.m.doors[node] = Door((s.x(d), 0.0, z), "z", 90.0)
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     e = pulled(sp)
     first, rear, ax = AX[0] + e, REAR + e, tuple(a + e for a in AX)
     s = Semi(first, level == "near", "body")
@@ -35,7 +38,7 @@ def make(sp, level="near", split=False):
     s.bearers(-1.2, P1 - .2, NECK - .05, 2.40, .6, .08)
     deck(s, -FRONT, P1, NECK, floor="alu")
     s.king_pin(1.15, -FRONT + .15, 1.0)
-    bolster(s, .35, NECK)
+    bolster(s, "bolster_f", .35, NECK)
     s.side_plate("NECK", "body", [(1.2, 1.17), (1.8, 1.17), (2.35, .98), (3.2, .98), (3.2, .52), (2.35, .52)], (-.26, .26), both=False, bevel=.008)
     # three tubes, one in the other: (from, to, half width, z)
     a0, end = 2.9, ax[0] - .9
@@ -51,7 +54,7 @@ def make(sp, level="near", split=False):
     s.box("BOGIE SIDE", "body", (ax[0] - .65, rear), (1.20, 1.275), (.82, .962), .010, both=True)
     s.box("BOGIE END", "body", (ax[0] - .65, ax[0] - .59), (-1.199, 1.199), (.82, .962), .008)
     s.box("BOGIE END", "body", (rear - .06, rear), (-1.199, 1.199), (.82, .962), .008)
-    bolster(s, ax[1], .955)
+    bolster(s, "bolster_r", ax[1], .955)
     s.axles(ax, SMALL, "deep", hang=.80, beam_y=.58, steered=(0, 1, 2))
     s.box("POWER PACK", "black", (rear - .70, rear - .15), (-1.05, -.35), (.955, 1.50), .03, 2)
     s.legs(2.15, 1.12, y=.80, up=sp["legs"] == "up")

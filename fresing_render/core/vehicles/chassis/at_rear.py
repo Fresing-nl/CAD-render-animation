@@ -40,15 +40,16 @@ def lights(style):
 def underrun(v):
     b, d = Bench(v), -v.frame_z
     b.block("UNDERRUN BAR", "chassis", (.10, 2.36, .12), (.12, 0, .50 + d), .015, 1)
-    b.pair([rbox("UNDERRUN ARM", "chassis", (.08, .06, .45), (.16, .48, .72 + d), .006, 1)])
+    b.pair([rbox("UNDERRUN ARM", "chassis", (.08, .06, .38), (.16, .48, .69 + d), .006, 1)])
     b.boxes = [((.10, 2.36, .12), (.12, 0, .50 + d))]
     return b.done()
 
 
 def drawbar(v):
     b = Bench(v)
-    b.block("DRAWBAR PLATE", "chassis", (.04, .80, .26), (-.03, 0, -.12), .01, 1)
-    b.block("TOW COUPLING", "castiron", (.24, .24, .20), (-.14, 0, -.10), .04, 2)
+    h = min(.26, v.frame_z - .78)                                      # it ends above the lamps' beam
+    b.block("DRAWBAR PLATE", "chassis", (.04, .80, h), (-.03, 0, .01 - h / 2), .01, 1)
+    b.block("TOW COUPLING", "castiron", (.24, .24, min(.20, h)), (-.14, 0, -min(.20, h) / 2), .04, 2)
     return b.done()
 
 
@@ -67,6 +68,6 @@ MODULES = (
     Thing("lamps", "Lamps, flat", lights("long"), weight=6, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .13),
     Thing("lamps_round", "Lamps, round", lights("round"), weight=1, where="rear", asks=low, slots=("lamps",), gives=("lamps",), room=lambda v: .08),
     Thing("underrun", "Underrun bar", underrun, weight=5, where="rear", asks=low, slots=("low",), mass=.05, needs=(("rigid", "A tractor's rear stays free for the trailer"),)),
-    Thing("drawbar", "Drawbar coupling", drawbar, weight=2, where="rear", slots=("middle",), gives=("drawbar",), room=lambda v: .26, mass=.15, needs=(("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"),)),
+    Thing("drawbar", "Drawbar coupling", drawbar, weight=2, where="rear", asks=low, slots=("middle",), gives=("drawbar",), room=lambda v: .26, mass=.15, needs=(("rigid", "A tractor pulls a semi-trailer, not one with a drawbar"),)),
     Thing("boards_rear", "Marker boards", boards, weight=0, where="rear", slots=("boards",), gives=("marks",), room=lambda v: .15),
 )

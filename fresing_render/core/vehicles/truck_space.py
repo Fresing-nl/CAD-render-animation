@@ -7,7 +7,10 @@ on the cab, and what it weighs. ``Layout.clashes`` = what does not go together, 
 What gives way to a new choice: ``modular.Frame.give_way``. Metres and tonnes.
 
 Sizes read at their source on 25 Dec 2026: Volvo Trucks' model range sheets (wheelbases, frame behind the last axle, own weights, where a
-body begins; ``chassis/axle_sets.py`` names each) and Directive 96/53/EC, Annex I (weights by axles).
+body begins; ``chassis/axle_sets.py`` names each), Directive 96/53/EC, Annex I (weights by axles) and, for five axles, RDW's "Overzicht maten en gewichten in
+Nederland", version 2025-01, pages 7 to 9 (www.rdw.nl). In the Netherlands two to four axles may carry more than the directive's numbers, too, as
+far as the axle loads go; the directive's are used here, they hold in every member state. (Its 32 t on four axles ask for the same
+tyres or springs as the 26 t on three; for a truck without them it has no number, and 32 is kept: the Dutch axle loads allow more.)
 """
 from __future__ import annotations
 
@@ -17,7 +20,7 @@ from typing import Optional
 
 from . import spec as SP, truck_frame as F
 from .kit import Axle
-from .modular import Clash, Piece, Values, first, pack, small, values
+from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
 
 GAP = .05                               # metres between the cab's back wall and a body (the Volvo sheets' "front clearance of 50 mm")
@@ -30,7 +33,8 @@ FIFTH = .175                            # the fifth wheel's plate above the fram
 TURN = 2.04                             # metres from the king pin to the farthest point of a trailer's front (Directive 96/53/EC, Annex I 4.4)
 FRONT_AXLE = 9.0                        # tonnes on a steered front axle (Volvo FMX 8 x 4 tridem: 9 t by design, 8 t on the road)
 ALLOWED = {2: 18.0, 3: 26.0, 4: 32.0}   # tonnes by the number of axles (Directive 96/53/EC, Annex I 2.3)
-FIVE = None                             # five axles: the directive says nothing; None = what the axles are built for
+FIVE = 50.0                             # tonnes of one truck in the Netherlands (RDW, page 7): the directive says nothing about five axles. It is less when
+ONE, THREE = 10.0, {True: 27.0, False: 24.0}     # its axles may not carry it: tonnes on one axle not driven; on three close ones, two driven, with twin tyres or without (pages 8, 9)
 
 @dataclass
 class Put:
@@ -45,11 +49,15 @@ class Put:
 
 
 def already(t, there) -> str:
-    return f"{t.label}: one is enough" if t is there else f"{t.label}: {small(there.label)} {'are' if there.label.endswith('s') else 'is'} in that place already"
+    return f"{t.label}: one is enough" if t is there else f"{t.label}: that place is taken ({small(there.label)})"
 
 
 def m2(x: float) -> str:
     return f"{x:.2f} m"
+
+
+def behind(x: float) -> str:
+    return f"{abs(x):.2f} m {'before' if x < -.005 else 'behind'}"
 
 
 class Layout:
@@ -63,7 +71,7 @@ class Layout:
             if v is None and f.sort != "one":
                 continue
             if v is not None and not f.takes(v):
-                self.clash(f"{f.label}: '{v}' is not known" if f.sort != "number" else f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {v}", f.id)
+                self.clash(f"{f.label}: '{strange(f, v)}' is not known" if f.sort != "number" else f"{f.label}: from {f.lo:g} to {f.hi:g} {f.unit}, not {v}", f.id)
         self.f = {f.id: f for f in fs}
         self.cab, self.body, self.crane = F.cab_of(sp), F.body_of(sp), F.crane_of(sp)
         self.axles = F.module("axles", self.one("axles")) or F.modules("axles")[0]
@@ -147,11 +155,20 @@ class Layout:
         A, s = self.axles, self.seam
         if s.frame + self.cab.lift[0] - 1e-6 > self.frame_z or self.frame_z > s.frame + self.cab.lift[1] + 1e-6:
             self.clash(f"This cab does not stand on a frame {m2(self.frame_z)} high: from {m2(s.frame + self.cab.lift[0])} to {m2(s.frame + self.cab.lift[1])}", "height", "tyre", "cab")
+        if len(A.front) > 1 and A.front[1] + self.tyre[0] > s.back + .02:
+            self.clash(f"{A.label}: the second axle's wheels stand under this cab", "axles", "cab")
         # behind the cab
         x, self.behind = s.back, []
         got, chosen = self.many("behind")
-        for k, (i, own) in enumerate(got):
+        flat = lambda i, own: F.module("thing", i).room(values(F.module("thing", i), own, self.facts(gap=0.0))) > 0        # noqa: E731
+        there = {}
+        for k, (i, own) in sorted(enumerate(got), key=lambda q: flat(*q[1])):       # what stands beside the cab's back wall first
             t = F.module("thing", i)
+            there[i] = there.get(i, 0) + 1
+            if there[i] > t.most:
+                if chosen:
+                    self.clash(f"{t.label}: one is enough", "behind", entry=("behind", k))
+                continue
             v = values(t, own, self.facts(gap=0.0))
             room = t.room(v)
             if not chosen and self.tractor is False and room > 0:      # (what is usual behind a tractor's cab stands in a body's way)
@@ -211,7 +228,7 @@ class Layout:
                         wb = min(hi, math.ceil(need / (1 + share) / .05 - 1e-6) * .05)
                 ov2 = need - wb
                 if ov is not None and abs(ov2 - ov) > .051:
-                    self.clash(f"A {small(self.body.label)} of {m2(L)} ends {m2(max(0, ov2))} behind the last axle, the frame {m2(ov)}", "overhang", "body_length", "wheelbase", "axles")
+                    self.clash(f"A {small(self.body.label)} of {m2(L)} ends {behind(ov2)} the last axle, the frame {m2(ov)} behind it", "overhang", "body_length", "wheelbase", "axles")
                 ov = ov2
             else:
                 ov = ov if ov is not None else max(least, min(most, SHARE * wb))
@@ -220,7 +237,7 @@ class Layout:
             end = -wb + last - ov
             self.bed, self.gap, self.fifth_x = round(L, 4), round(s.back - front, 4), None
             if ov < least - 1e-6 or ov > min(most, share * wb) + .02:
-                self.clash(f"With a body of {m2(L)} the frame ends {m2(ov)} behind the last axle; at a wheelbase of {m2(wb)} from {m2(least)} to {m2(min(most, share * wb))}",
+                self.clash(f"With a body of {m2(L)} the frame ends {behind(ov)} the last axle; at a wheelbase of {m2(wb)} from {m2(least)} to {m2(min(most, share * wb))} behind it",
                            "body_length", "wheelbase", "overhang", "axles", "body", "crane", "crane_at", "behind")
             if place == "middle":
                 a = round(max(1.0, L * .5) / step) * step
@@ -245,6 +262,14 @@ class Layout:
 
     # ------------------------------------------------------------------ the frame's sides
     def stretches(self) -> list:
+        """The free stretches of the frame's sides; a crane has its own piece of the truck to itself, its support legs hang there."""
+        free = self.between_wheels()
+        if self.crane:
+            a, b = self.crane_x + BESIDE, self.crane_x - self.crane.room(self.crane_v) - BESIDE
+            free = [q for x0, x1 in free for q in ((x0, max(x1, min(x0, a))), (min(x0, max(x1, b)), x1)) if q[0] - q[1] > .05]
+        return free
+
+    def between_wheels(self) -> list:
         """The free pieces of the frame's side: [(from, to)] front to back."""
         r = self.tyre[0] + ROUND
         cuts = sorted(((x + r, x - r) for x, *_ in self.xs), reverse=True)
@@ -281,7 +306,7 @@ class Layout:
                 if chosen:
                     where = "between the axles" if len(self.xs) > 1 else "on the frame"
                     size = f"{t.label} of {own[t.grow]:g} {next(f.unit for f in t.fields if f.id == t.grow)}" if t.grow and own.get(t.grow) else t.label
-                    self.clash(f"{size} needs {m2(r)}; {where} {m2(room)} are free {'on the ' + side}", side, "axles", "wheelbase", "body_length", "body", entry=(side, k))
+                    self.clash(f"{size}: {m2(r)} needed, {m2(room)} free {where} on the {side}", side, "axles", "wheelbase", "body_length", "body", entry=(side, k))
             for it in items:                                           # and what may be larger grows into the room left
                 k, t, own, r = it
                 f = next((f for f in t.fields if f.id == t.grow), None)
@@ -334,7 +359,14 @@ class Layout:
                     if chosen:
                         self.clash(f"This cab has no place for this: {small(t.label)}", name, "cab", entry=(name, k))
                     continue
-                v = values(t, own, self.facts())
+                facts = self.facts(half=M.half, deep=M.deep)
+                f = next((f for f in t.fields if f.id == t.grow), None)
+                if f is not None and own.get(f.id) is None:            # as high as it likes to be, and the truck stays under the law's height
+                    fits = lambda x: at[2] + t.high(values(t, {**own, f.id: x}, facts)) <= SP.LEGAL["height"] + 1e-6        # noqa: E731
+                    at = (M.at[0], M.at[1], M.at[2] + self.drop)
+                    n = int(round((min(t.likes or f.hi, f.hi) - f.lo) / f.step))
+                    own = {**own, f.id: next((x for q in range(n, 0, -1) if fits(x := round(f.lo + q * f.step, 4))), f.lo)}
+                v = values(t, own, facts)
                 rects = [(t.mount, *r) for r in t.area(v)]
                 out = next((r for r in rects if max(-r[1], r[2]) > M.half + 1e-6 or max(-r[3], r[4]) > M.deep + 1e-6), None)
                 hit = next((o for o, qs in taken for q in qs for r in rects if q[0] == r[0] and q[1] < r[2] - 1e-6 and r[1] < q[2] - 1e-6 and q[3] < r[4] - 1e-6 and r[3] < q[4] - 1e-6), None)
@@ -405,12 +437,12 @@ class Layout:
         A, n = self.axles, self.axles.count
         if self.one("permit") == "yes":
             return A.rated
-        most = ALLOWED.get(n, FIVE or A.rated)
-        if n == 3 and not (self.one("twins") == "twin" and self.one("springs") == "air") and sum(a[1] for a in A.rear) < 2:
-            most = 25.0                                                # Annex I 2.3.2: 26 t with twin tyres and air springs on the driven axle
+        most = ALLOWED[n] if n in ALLOWED else min(FIVE, ONE * len(A.front) + THREE[self.one("twins") == "twin"])
+        if n == 3 and not (self.one("twins") == "twin" and (self.one("springs") == "air" or sum(a[1] for a in A.rear) > 1 and not A.front_driven)):
+            most = 25.0                                                # Annex I 2.3.2: 26 t with twin tyres and air springs, or twin tyres on each driven axle
         if n == 4:
             most = min(most, 5.0 * abs(self.xs[0][0] - self.xs[-1][0]))  # Annex I 4.3
-        return round(most, 2)
+        return round(min(most, A.rated), 2)
 
     def weigh(self) -> None:
         A = self.axles
@@ -518,6 +550,14 @@ class Layout:
             return out
         return self.sp.get(name)
 
+    def listed(self, name: str) -> list:
+        """The things of a list as they were chosen, the usual ones that found a place when nobody chose: to choose one more, or one less."""
+        got, chosen = self.many(name)
+        if chosen:
+            return list(self.sp[name])
+        there = {p.number for p in self.puts if p.field == name}
+        return [[i, own] if own else i for k, (i, own) in enumerate(got) if k in there]
+
     def places(self) -> list:
         """What hangs on the frame's sides, for whoever asks: [(id, "left" / "right", from x, to x)]."""
         return [(p.thing.id, p.field, p.at[0], round(p.at[0] - p.length, 4)) for p in self.puts if p.field in ("left", "right")]
@@ -579,7 +619,8 @@ class Layout:
         for p in self.puts:
             if p.field == "rear":
                 continue
-            v = values(p.thing, p.own, self.facts(length=round(p.length, 3)))
+            M = self.seam.mounts.get(p.thing.mount)
+            v = values(p.thing, p.own, self.facts(length=round(p.length, 3), **({"half": M.half, "deep": M.deep} if M else {})))
             out.append(P(p.thing, v, p.at, (1, p.side), kind="thing"))
         if self.crane:
             out.append(P(self.crane, self.crane_v, (round(self.crane_x, 4), 0.0, z), kind="crane"))

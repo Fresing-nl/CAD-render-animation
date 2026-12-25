@@ -276,30 +276,31 @@ def split_doors(parts, doors):
 
 
 def opened(parts, doors, share):
-    """The doors' parts put where they are when open; ``share`` = {node: 0 … 1}."""
+    """The doors' parts put where they are when open; ``share`` = {node: 0 … 1}. A part that sits on another one goes along with it."""
     out = []
     for p in parts:
-        d, f = doors.get(p.node), share.get(p.node, 0)
-        if d is None or not f:
-            out.append(p)
-        elif d.how == "z":
-            a = math.radians(d.far) * f
-            R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
-            c = np.asarray(d.pivot, float)
-            out.append(p.moved(R, c - R @ c))
-        elif d.how == "y":                                          # tips up about a hinge across the vehicle: + lifts what lies ahead of it
-            a = math.radians(d.far) * f
-            R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
-            c = np.asarray(d.pivot, float)
-            out.append(p.moved(R, c - R @ c))
-        elif d.how == "x":                                          # swings out and up about a hinge along the vehicle: + = what hangs on the left
-            a = math.radians(d.far) * f
-            R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
-            c = np.asarray(d.pivot, float)
-            out.append(p.moved(R, c - R @ c))
-        else:
-            out.append(p.moved(t=np.asarray(d.far, float) * f))
+        node = p.node
+        while node in doors:
+            d, f = doors[node], share.get(node, 0)
+            if f:
+                p = _swung(p, d, f)
+            node = d.on
+        out.append(p)
     return out
+
+
+def _swung(p, d, f):
+    if d.how not in ("x", "y", "z"):
+        return p.moved(t=np.asarray(d.far, float) * f)
+    a = math.radians(d.far) * f
+    if d.how == "z":
+        R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    elif d.how == "x":                                              # swings out and up about a hinge along the vehicle: + = what hangs on the left
+        R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+    else:                                                           # tips up about a hinge across the vehicle: + lifts what lies ahead of it
+        R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
+    c = np.asarray(d.pivot, float)
+    return p.moved(R, c - R @ c)
 
 
 def piece(p, T, node):
