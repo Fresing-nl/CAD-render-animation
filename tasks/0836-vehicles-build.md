@@ -222,12 +222,16 @@ Then merge `main`, `[full run]`, report, queue. No new pictures for his OK.
 
 # 0836c1 – Truck cabs and tractors, made again
 
+> **Closed with round 1 (owner, 25 Dec 2026):** the six types are right, the looks and the windscreens are not, and trucks must be put together freely. **It goes on as `tasks/0883-trucks-you-put-together.md`**, which starts from this task's branch `claude/brave-fermi-bcgoau`. Its session has nothing more to do.
+
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0836b · **Area:** `core/vehicles/designs/truck_*.py`, `trucks.py`
 
 Six designs, for example: long distance of today with a rounded nose · long distance of ten years ago, squarer · distribution truck, low and narrow with large side windows · building-site truck, high, steel bumper, small lamps behind grids · electric truck with a closed face · an old working truck. Per design the cabs that fit it (day, sleeper, high roof, crew). Chassis 4×2, 6×2 with lifting axle, 6×4, 8×4; side guards, tanks, spare wheel, mudguards. Extras: roof bar with lamps, beacon, sun visor, air deflector, tool boxes.
 **Close by it must hold at 5 m:** door joints, steps, handles, wipers, mirrors with arms, lamps with depth, a cab one can look into by day.
 
 # 0836c2 – Truck bodies
+
+> **Replaced by 0883g, h, i (bodies) and 0883j (cranes)**, 25 Dec 2026.
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** open – after 0836c1 · **Area:** new `core/vehicles/truck_bodies.py`
 
@@ -267,7 +271,7 @@ Everything that moves is a part with its hinge where it really is: mast, forks, 
 
 # 0836g – In the app: choose, random, change
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits: 0836b; merges after 0836c1 or 0836e1, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for `tasks/0883/TRUCK-API.md` (0883a: number fields and several things at once, which this page must draw); merges after 0836e1 or 0883c, whichever is first · **Area:** new `blender/ops_vehicles.py`, `ui_vehicles.py`; the picker's list (`ops_asset_picker.py`, additive), 0815's "Things around", functions, tour, PC check, guide
 
 1. **Placing:** Add vehicle opens a page: first the type (truck, van, trailer, car, machine), then **a picture of every design of that type side by side** (owner, 23 Dec: "multiple of each type of vehicle to choose from which one to add to the project"); pick one, set its choices with a live picture, or press **Random**; then click where it goes. It stands on the ground, leaning with the slope (0797).
 2. **Changing later:** select it → **Change…** opens the same page with its choices. Place, direction and lamps' state stay. **Another at random** changes it in place. Locks hold what must stay ("keep the colour"). Several selected at once: change them all, or each its own.
@@ -275,6 +279,7 @@ Everything that moves is a part with its hinge where it really is: mast, forks, 
 4. Vehicles of older projects and the simple ones of 0815 can be changed to new ones, never by themselves.
 5. 500 vehicles: placing, shuffling and opening the project, with times; also in a model of 25,000 parts.
 6. Every step one undo. Client view: look only.
+7. **For 0883m (25 Dec):** the page draws every field by its sort (choice, number, several at once), knows no type by name, and leaves room for groups; 0883m adds the truck groups and "Save as mine…" for every type.
 
 # 0836h – Line-up, guide, lessons
 
