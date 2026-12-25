@@ -68,8 +68,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.665",
-   "fp": "ce6bc4136827e02b"
+   "changed": "0.2.671",
+   "fp": "be8182c3dbfd9564"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -218,8 +218,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.663",
-   "fp": "0478ca54a9ee1ab8"
+   "changed": "0.2.671",
+   "fp": "6fd8e8bdf0440e84"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -286,6 +286,11 @@
    "changed": "0.2.640",
    "fp": "13bb85c9b352945d"
   },
+  "maker_generate": {
+   "added": "0.2.671",
+   "changed": "",
+   "fp": "464c1b864134a27c"
+  },
   "maker_presets": {
    "added": "0.2.625",
    "changed": "",
@@ -321,6 +326,11 @@
    "changed": "0.2.381",
    "fp": "d69dd3230b999a78"
   },
+  "moving_water": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "d9dd375f6f224028"
+  },
   "multi_lift": {
    "added": "0.2.575",
    "changed": "0.2.656",
@@ -341,6 +351,11 @@
    "changed": "0.2.654",
    "fp": "295a07473e38e677"
   },
+  "outdoor_beach": {
+   "added": "0.2.674",
+   "changed": "",
+   "fp": "32488c607427ba51"
+  },
   "outdoor_buildings": {
    "added": "0.2.626",
    "changed": "",
@@ -350,6 +365,11 @@
    "added": "0.2.305",
    "changed": "0.2.305",
    "fp": "6cbb20d35eeb93b0"
+  },
+  "parts": {
+   "added": "0.2.669",
+   "changed": "",
+   "fp": "147d632e1a7e5cc9"
   },
   "paste_across": {
    "added": "0.2.391",
@@ -370,6 +390,11 @@
    "added": "0.2.219",
    "changed": "0.2.349",
    "fp": "c40f2e5481d95746"
+  },
+  "platforms": {
+   "added": "0.2.671",
+   "changed": "",
+   "fp": "d476e6cb7622a0cf"
   },
   "print_model": {
    "added": "0.2.666",

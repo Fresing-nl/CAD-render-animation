@@ -39,6 +39,7 @@ COMPOSITE = os.path.join(DATA, "test_composite.step")  # task 0759: supplier fil
 BODIES_A = os.path.join(DATA, "test_bodies_a.step")    # task 0760: a supplier's unit as ONE part of many bodies
 BODIES_B = os.path.join(DATA, "test_bodies_b.step")    # (its next revision: a bolt less, two bodies more)
 CHAINS = os.path.join(DATA, "test_chains.step")  # task 0868b: a concept machine with plain blocks and discs
+PLATFORMS = os.path.join(DATA, "test_platforms_a.step")  # task 0857e: a gangway on six cylinders, a table on three
 RING_LIFT = os.path.join(DATA, "test_ring_lift.step")   # task 0857f: a scissor lift pushed by a lever and a rod
 SWASHPLATE = os.path.join(DATA, "test_swashplate.step")  # … and a helicopter's swashplate
 BALL_ENDS = os.path.join(DATA, "test_ball_ends_a.step")  # task 0857a: a platform on ball cylinders, a steering

@@ -413,6 +413,8 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   run, and that run has already held runners other tasks were waiting for (28 Nov: 0347 pushed 7× in an hour). A
   run that fails in `precheck` is a version / changelog / list problem (its message says what to change): fix that
   and push.
+- **A long test file** (task 0877a: no file over 5 minutes of recorded time) is cut into files that import its set-up
+  and name it in `SPLIT_FROM = "test_x"` (a lane run that picks `test_x` picks them too).
 - **A new test:** a new `tests/test_*.py` file joins a pytest piece by itself; a new real-app script
   `tools/ui_test_<name>.py` declares itself at its top with `META = {"key": "<name>", "checks": <the number it reports>,
   "run": "app", "about": "Real app: …"}` (task 0585a; `"run"`: `app` / `background` / `driver`, `"checks_quick"` for
@@ -1719,7 +1721,7 @@ then `~/venv/bin/python -m pytest tests/ -q` (about 6 minutes, all must pass).
 | User guide page | `~/venv/bin/python tools/build_guide.py`, open `dist/guide/user_guide.html` | guide or pictures changed |
 | Tooltip check | `~/venv/bin/python tools/tooltip_report.py` (`--all`, `--markdown`) | buttons or settings added or changed |
 | PC check Heavy, scaled down (`FRESING_PCCHECK_HEAVY_SMALL=1`: ~300 parts, 14 frames, 540 px; real Blender under xvfb) | `FRESING_PCCHECK_HEAVY_SMALL=1 ~/venv/bin/python tools/ci_real_app.py --only pccheckheavy …` | you changed `pccheck/heavy.py` |
-| Test tour: build, Go + check of every stop, buttons, the automatic run for a few stops | `~/venv/bin/python -m pytest tests/test_tour.py -q` (about 2 min); the whole automatic run: `--only tour,tourui` of `ci_real_app.py` | you added or changed a tour stop or a function a stop shows |
+| Test tour: build, Go + check of every stop, buttons, the automatic run for a few stops | `~/venv/bin/python -m pytest tests/test_tour.py tests/test_tour_go_*.py -q` (several minutes); the whole automatic run: `--only tour,tourui` of `ci_real_app.py` | you added or changed a tour stop or a function a stop shows |
 | PC check, your lines (bpy module, no graphics card) | `FRESING_SELFTEST_NO_GPU=1 FRESING_PCCHECK_DIR=/tmp/pc FRESING_PCCHECK_ONLY=<line ids> ~/venv/bin/python -c "…runner.run('full', '/tmp/pc', open_report=False)"` (see `tests/test_pccheck.py` for the set-up) | you added or changed a PC-check line |
 | Help menu opens the guide (real app, guide inside the installed extension) | `xvfb-run -a -s "-screen 0 1920x1200x24" blender -p 0 0 1920 1200 --app-template fresing_render --enable-event-simulate --python tools/guide_test_app.py` | app template, packaging |
 
@@ -2093,8 +2095,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   `order=` a free number between the stops it goes between – task 0585d3), set up in that set's build function
   (another test model: a new `@tour_set(..., order=)` in a new file `tour_sets/<set>.py`; a helper two sets use goes
   into the framework `fresing_render/blender/tour.py`). No count to raise (task 0585a); a stop taken out goes into
-  `tools/pccheck_removed.txt` as `tour.<stop id>`; `tests/test_tour.py` runs its Go and check.
-  **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash.py` (one test per set, task 0127)
+  `tools/pccheck_removed.txt` as `tour.<stop id>`; `tests/test_tour_go_*.py` run its Go and check.
+  **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash*.py` (one test per set, task 0127)
   builds and checks every animation of every set by itself (only the clash model keeps its 6.0 mm). A new set that
   fails it has a fault in its test model or its set-up (a part left standing that the motion runs through, a shape
   in the way): fix that, do not loosen the test.
@@ -2945,6 +2947,11 @@ the release → Delete); the next run on `main` publishes it again.
   rounds on one site; the tour's terrain showed a black spot at once. Two grounds' borders, each pushed by its own noise,
   can both draw back at one point and leave nothing there: `core/ground_looks.levels` lifts them alike. And a Principled
   BSDF inside eight mixed shaders came past Cycles' 64 closures although only one of them is used at a time.
+- **Writing a mesh at every frame: only `vertices.foreach_set("co")` and UV layers** (task 0862b, Blender 5.2.3, measured): a
+  write to any other attribute (`attributes[…].data.foreach_set`), also "position", or `mesh.update()` tags the mesh as changed
+  in every way and Blender goes over all objects of the scene: 11,500 objects = 95 – 125 ms a picture, "co" and
+  `uv_layers[…].uv` 25 – 31 ms (as moving one object). Put a material's numbers on a UV layer, two a layer, and read it with an
+  Attribute node's Vector.
 - **Never make objects or node trees in a `render_init` handler** (task 0800): Blender 5.2.3 has not taken them in yet when
   its render reads the scene, and stops (segfault; only in a render started by Blender itself on the main thread, so in a
   background run: `tests/test_compat_projects.py`). Make them before the render is started, as `section.sync_for_render`'s
