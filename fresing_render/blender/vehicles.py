@@ -372,12 +372,18 @@ def _far_mesh(name, a, names, all_lamps):
     return me
 
 
+def _made(sp, split=False) -> dict:
+    """``_library`` as far as it is there: only looks (a mouse move, a drag)."""
+    key = SP.shape_key(sp) + (" parts" if split else "")
+    return {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
+
+
 def _library(sp, split=False) -> dict:
     """The shape's objects, made once a project and in no scene: {"near", "light", "far"} – in parts {"near:<part>", …}."""
-    key = SP.shape_key(sp) + (" parts" if split else "")
-    got = {o[PART + "_level"]: o for o in bpy.data.objects if o.get(SHAPE) == key and o.library is None}
+    got = _made(sp, split)
     if got:
         return got
+    key = SP.shape_key(sp) + (" parts" if split else "")
     if SP.design_of(sp).frame is not None:
         return pieces.library(sp, key, split)
     data = bake.cached(sp, _folder(), split)
@@ -567,7 +573,7 @@ def solid(ob, levels=("light", "near")) -> list | None:
     if ob.type != "MESH" or ob.data is None or not ob.data.get(SHAPE) or ob.modifiers.get(GROUP) is None:
         return None
     sp = spec(of(ob))
-    lib, part = _library(sp, PART in ob), ob.get(PART, "")
+    lib, part = _made(sp, PART in ob), ob.get(PART, "")
     c = next((lib[k] for k in (f"{n}:{part}" if part else n for n in levels) if k in lib), None)
     if c is None:
         return []
