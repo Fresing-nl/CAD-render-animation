@@ -635,11 +635,10 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     """The vehicle of this number. ``hold`` = what is held, one id or several: ``{"group": "truck"}``, ``{"kind": "van", "scheme":
     "white"}``, ``{"colours": ["RAL 5010", "RAL 3020", "RAL 9016"]}``, ``{"dirt": 0.1}``, ``{"cab": ("day", "sleeper")}``. One design, several, or how often each:
     ``{"design": "van_a"}``, ``("van_a", "van_b")``, ``{"van_a": 3, "van_b": 1}`` (kinds and fields take such numbers too). Only designs on
-    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``."""
-    from . import paint, truck_uses
+    offer are drawn, unless one is held by its id. Trucks start from what they are for: ``use``, ``place`` and more to hold – ``truck_uses.Hold``;
+    trailers too, when a trailer is asked for (its group, kind or design): ``trailer_uses.Hold``. One behind a truck: ``trailer_uses.random_combination``."""
+    from . import paint, trailer_uses, truck_uses
     hold = dict(hold or {})
-    if {"use", "place"} & set(hold):
-        return truck_uses.random_truck(seed, hold)
 
     def held(n):
         v = hold.get(n)
@@ -657,11 +656,18 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     def fitting(k):
         return [d for d in designs_of(k.id, offered=not held("design")) if d.id in allowed("design", [d.id])
                 and all(set(held(f.id)) & set(_ids(d, f)) for f in (d.fields or k.fields) if held(f.id) is not None and d.frame is None)]
+    groups = {get(design(i).kind).group for i in held("design") or () if design(i)} or {get(i).group for i in held("kind") or () if get(i)} or set(held("group") or ())
+    if {"use", "place"} & set(hold):
+        return (trailer_uses.random_trailer if groups == {"trailer"} else truck_uses.random_truck)(seed, hold)
     unknown = set(held("design") or ()) - set(_DESIGNS)
     ks = {k.id: fitting(k) for k in kinds() if (k.group != "trailer" or any(held(n) for n in ("group", "kind", "design"))) and (held("group") is None or k.group in held("group")) and k.id in allowed("kind", [k.id])}
     kid = pick(seed, "kind", [(i, weight("kind", i, get(i).weight or (1e-6 if held("design") else 0))) for i, ds in ks.items() if ds])
     if unknown or kid is None:
         raise ValueError("No vehicle fits what is held")
+    if get(kid).group == "trailer":                                          # (a start the table has no way for is drawn from its own choices)
+        only = {d.id for i, ds in ks.items() if get(i).group == "trailer" for d in ds}
+        if only & trailer_uses.designs() and set(held("design") or ()) <= trailer_uses.designs():
+            return trailer_uses.random_trailer(seed, hold, tuple(sorted(only)))
     if truck_uses.has(kid) and all(d.frame is not None for d in ks[kid]):
         return truck_uses.random_truck(seed, hold, tuple(d.id for d in ks[kid]))
     k = get(kid)

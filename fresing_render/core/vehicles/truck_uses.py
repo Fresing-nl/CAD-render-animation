@@ -74,6 +74,9 @@ WARN = {"roof": {**OPEN, "beacons": 1.0, "light_bar": .35}, "front": {"bull_bar"
 STEEL = {"springs": {"steel": 7, "air": 3}, "tread": {"site": 8, "road": 2}, "rim": {"site": 5, "steel": 4}, "height": {"normal": 5, "high": 3}}
 CLOSED = {"body_look": {"smooth": 5, "posts": 2, "ribbed": 1}, "body_side_door": {"none": 6, "right": 2, "left": .5}}
 STEERED = {"4x2": 5, "6x2": 2, "6x2_steered": 4}
+# A tractor with three axles reaches 2.1 m behind the king pin: short behind its last axle, and the trailer's neck and legs stand further back
+BEHIND_THREE = {"permit": "yes", "overhang": (.7, .7)}
+NECK = {"neck": (3.2, 4.0), "legs_at": (2.25, 2.45)}
 HEAP = {"gravel": 4, "sand": 3}
 SMOOTH = {"springs": "air", "tread": "road", "height": {"normal": 1}}
 
@@ -128,7 +131,8 @@ USES = (
         Way(2, {"truck_site": 6, "truck_long_square": 2}, "tipper_three", {"6x4": 5, "4x2": 2, "4x4": 1, "8x4": 2}, choose={**STEEL, "body_length": (4.4, 5.6), "body_height": (.7, 1.0), "body_look": {"steel": 3, "alu": 2}, "crane": {"none": 3, "loader": 1},
             "crane_at": {"behind_cab": 1}, "crane_size": {"s": 2, "m": 3}, "body_cargo": {**HEAP, "soil": 3}}, things={**SITE, "rear": {"drawbar": .4}}),
         Way(1.5, {"truck_site": 8, "truck_long_square": 1}, "tipper", {"8x4": 5, "6x4": 3}, choose={**STEEL, "body_length": (4.8, 5.8), "body_height": (1.0, 1.4), "body_shape": "insulated", "body_cover": "tarp", "body_cargo": {"asphalt": 1}}, things=SITE),
-        _tractor(4, {"semi_tipper_round": 6, "semi_tipper_box": 1}, {"truck_site": 3, "truck_long_round": 3, "truck_long_square": 3}, {"4x2": 6, "6x4": 2}, {"roof": {**OPEN, "beacons": .5}, "behind": LOW}))),
+        _tractor(4, {"semi_tipper_round": 6, "semi_tipper_box": 1}, {"truck_site": 3, "truck_long_round": 3, "truck_long_square": 3}, {"4x2": 6, "6x4": 2}, {"roof": {**OPEN, "beacons": .5}, "behind": LOW},
+                 choose={**SMOOTH, "overhang": (.7, .7)}, load={"legs_at": (2.15, 2.3)}))),
     Use("skips", "Skips and roll-off containers", {"site": 9, "town": 4, "industry": 7, "motorway": 1.5, "farm": 1}, weight=4, schemes=BUILD, dirt=(.25, .8), ways=(
         Way(5, {"truck_site": 3, "truck_town": 3, "truck_long_square": 2}, "skip_loader", {"4x2": 8, "6x2_steered": 1}, choose={"body_kind": {"open": 5, "lid": 1, "stack": 1.5}, "body_cargo": {"rubble": 4, "soil": 3, "sand": 1}}, things={"roof": {**OPEN, "beacons": .8}}),
         Way(5, {"truck_site": 4, "truck_long_square": 4, "truck_long_round": 1}, "hook_lift", {"6x2_steered": 5, "6x4": 4, "8x4": 2}, choose={"body_length": (5.6, 6.6), "body_kind": {"open": 5, "closed": 1}, "body_height": (.9, 2.0),
@@ -161,17 +165,17 @@ USES = (
     Use("cars", "New cars", {"motorway": 4, "port": 5, "industry": 1}, weight=2, schemes=FIRM),
     # ---- heavy and special
     Use("machines", "Machines on a low loader", {"motorway": 3, "site": 9, "wind": 9, "quay": 5, "industry": 2, "farm": 2}, weight=4, schemes=BUILD, dirt=(.15, .6), same=.4, ways=(
-        _tractor(6, {"semi_low_ramps": 5, "semi_low_deep": 2}, {"truck_long_round": 4, "truck_site": 3, "truck_long_square": 2}, {"6x4": 6, "6x2": 3}, WARN, choose={"permit": "yes"}),
+        _tractor(6, {"semi_low_ramps": 5, "semi_low_deep": 2}, {"truck_long_round": 4, "truck_site": 3, "truck_long_square": 2}, {"6x4": 6, "6x2": 3}, WARN, choose=BEHIND_THREE, load=NECK),
         Way(4, {"truck_site": 4, "truck_long_square": 3, "truck_town": 1}, "beavertail", {"4x2": 2, "6x2_steered": 5, "6x4": 3, "8x4": 2}, choose={"height": {"normal": 1}, "body_length": (6.6, 8.8), "body_look": {"wood": 3, "steel": 1}}, things={"roof": {**OPEN, "beacons": 1.0, "light_bar": .2}}))),
     Use("wind_parts", "Wind turbine parts", {"wind": 22, "quay": 12, "port": 5, "motorway": 1}, weight=1.5, schemes=FIRM, dirt=(.1, .45), lamps="WORKING", same=.5, ways=(
-        _tractor(6, {"semi_long_pole": 5, "semi_heavy_bridge": 1}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}, load={"length": {"out": 1}}),)),
+        _tractor(6, {"semi_long_pole": 5, "semi_heavy_bridge": 1}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose=BEHIND_THREE, load={"pull": (8.0, 12.0), **NECK}),)),
     # (real ones have four axles: 8 x 4 with a fifth wheel. ``chassis/axle_sets.py`` has none yet)
     Use("heavy", "Heavy haulage", {"port": 5, "quay": 11, "wind": 7, "motorway": 1, "industry": 2}, weight=1.5, schemes=FIRM, dirt=(.05, .4), lamps="WORKING", same=.4, ways=(
-        _tractor(6, {"semi_heavy_flat": 4, "semi_heavy_bridge": 2}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}),)),
+        _tractor(6, {"semi_heavy_flat": 4, "semi_heavy_bridge": 2}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose=BEHIND_THREE, load=NECK),)),
     Use("cable", "Cable drums", {"quay": 9, "wind": 10, "industry": 3, "site": 3, "port": 3}, weight=2, schemes=FIRM, dirt=(.1, .5), ways=(
         Way(4, {"truck_site": 4, "truck_long_square": 3, "truck_long_round": 2}, "flat", {"6x2_steered": 3, "6x4": 4, "8x4": 4}, choose={"height": {"normal": 1}, "crane": "loader", "crane_at": {"behind_cab": 6, "rear": 1}, "crane_size": {"m": 4, "l": 4, "xl": 1},
             "body_length": (5.6, 7.4), "body_look": {"wood": 3, "steel": 2}, "body_head": {"boards": 2, "mesh": 1, "low": 1}, "body_cargo": {"drums": 1}}, things={"roof": {**OPEN, "beacons": .8}}),
-        _tractor(3, {"semi_low_deep": 2, "semi_flat_step": 3}, {"truck_long_round": 4, "truck_long_square": 2}, {"6x4": 3, "6x2": 3}, WARN, choose={"permit": "yes"}))),
+        _tractor(3, {"semi_low_deep": 2, "semi_flat_step": 3}, {"truck_long_round": 4, "truck_long_square": 2}, {"6x4": 3, "6x2": 3}, WARN, choose=BEHIND_THREE, load=NECK))),
     # ---- people with a truck
     Use("school", "Driving school", {"town": 2, "motorway": 1, "industry": 2}, weight=1, schemes={"white": 5, "line": 3, "one": 2}, dirt=(.02, .15), empty=1.0, ways=(
         Way(6, {"truck_town": 1}, "curtain", {"4x2": 1}, choose={"body_length": (5.6, 7.0), "body_height": (2.2, 2.4), "body_look": {"smooth": 2, "straps": 1}}, things={"rear": {"drawbar": .7}}),
@@ -379,7 +383,7 @@ def _throw(s, k: int, u: Use, w: Way, H: Hold, ok: set) -> Optional[dict]:
     if w.axles and H.of("axles") is None and H.axle_count == (0, 99) and t["axles"] not in w.axles:
         return None
     t = _things(s, t, frame, w, H)
-    if t.get("load") is None and draw(s, "load") < u.empty and "load" not in H.h:
+    if t["body"] != "tractor" and t.get("load") is None and draw(s, "load") < u.empty and "load" not in H.h:      # (a tractor carries what its trailer rests on it)
         t["load"] = 0.0
         if "body_cargo" not in H.h and (f := frame.field(t, "body_cargo")) is not None:            # … and nothing lies on it
             t["body_cargo"] = next((i for i in ("none", "empty") if i in f.ids()), t["body_cargo"])
@@ -414,6 +418,10 @@ def _hitch(s, t: dict, w: Way, H: Hold, u: Use) -> Optional[dict]:
     tr = SP.new(kind.id, design=did)
     for name, x in {"legs": {"up": 1}, **w.load}.items():
         f = SP.field_of(tr, name)
+        if f and f.sort == "number":                                  # (a pair, as in ``choose``; what this trailer cannot be stays as it was)
+            got = f.on_step(x[0] + (x[1] - x[0]) * draw(s, "trailer " + name))
+            tr = SP.change(tr, **{name: got}) if not SP.why_not(tr, name, got) else tr
+            continue
         got = f and pick(s, "trailer " + name, [(i, q) for i, q in table(x, H.version).items() if i in f.ids() and not SP.why_not(tr, name, i)])
         if got:
             tr = SP.change(tr, **{name: got})
