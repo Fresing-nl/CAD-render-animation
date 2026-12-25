@@ -930,6 +930,9 @@
 "structure.copy",
 "structure.ground_drag",
 "structure.move",
+"structure.parts",
+"structure.parts_size",
+"structure.parts_turn",
 "structure.paste_across",
 "structure.pattern",
 "structure.place",
@@ -2702,6 +2705,36 @@
 "short": "Pattern"
 },
 {
+"id": "structure.parts",
+"title": "Add a part… – beams, bolts, pipes, wheels, gears and more that take any size: on a face, a shaft, in a hole or along a line; change it later by typing, or by pulling a green arrow",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_use",
+"text": "",
+"prop": "",
+"guide": "parts-library",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Parts library"
+},
+{
 "id": "structure.split_bodies",
 "title": "Split a part of several bodies into a sub-assembly of one part per body (right-click > Split into its bodies…, the tick at the import); One part again puts it back",
 "family": "import",
@@ -2730,6 +2763,66 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Split bodies"
+},
+{
+"id": "structure.parts_size",
+"title": "Give a part of the library another size: type it, pull its green arrow or change one number; Make it … anyway for a size that does not exist",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_anyway",
+"text": "",
+"prop": "",
+"guide": "parts-size",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Resize a part"
+},
+{
+"id": "structure.parts_turn",
+"title": "Make it turn – a wheel, gears, a belt or a chain of the parts library gets its joints in one click",
+"family": "import",
+"panel": "FRESING_PT_parts",
+"fold": "",
+"button": "fresing.part_turn",
+"text": "",
+"prop": "",
+"guide": "parts-turn",
+"tour": [
+"parts_library"
+],
+"pccheck": [
+"structure.parts"
+],
+"lesson": "",
+"since": "0.2.669",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Make it turn"
 },
 {
 "id": "structure.paste_across",
