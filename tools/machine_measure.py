@@ -82,12 +82,13 @@ def forklift():
     # ---- the sheet's own sizes
     S = R["sheet"]
     body, fork = of("COUNTERWEIGHT", "SIDE COVER", "SILL", "FIN BODY", "TOP COVER"), of("FORK", "FORK TIP")
-    face = span(of("CARRIAGE BAR"), 0)[1] + .048
+    shank = at_height(outline(left(of("FORK")), [0, 2])[0], .35)
+    face = shank.max()
     tyres = [p for p in m.parts if p.name in ("TYRE", "TYRE BLOCK")]
     ours = {"Length to the fork face": face - span(body, 0)[0], "Wheelbase": m.axles[0].x - m.axles[1].x, "Width over the front tyres": np.ptp(span([p for p in tyres if p.node.startswith("wheel_f")], 1)),
             "Width over the body": np.ptp(span(body, 1)), "Height of the guard": span(of("GUARD", "GUARD BEAM", "ROOF BOX"), 2)[1], "Mast lowered": span(of("MAST RAIL", "INNER RAIL"), 2)[1],
             "Mast raised (3.1 m lift)": span([p for p in up.parts if p.name == "INNER RAIL"], 2)[1], "Front track": 2 * m.axles[0].y, "Rear track": 2 * m.axles[1].y, "Fork: length": span(fork, 0)[1] - face,
-            "Fork: width": np.ptp(span(left(of("FORK")), 1)), "Fork: thickness": .048, "Clearance under the mast": span(of("MAST RAIL", "MAST TIE"), 2)[0], "Tyre: diameter": 2 * m.axles[0].r}
+            "Fork: width": np.ptp(span(left(of("FORK")), 1)), "Fork: thickness": np.ptp(shank), "Clearance under the mast": span(of("MAST RAIL", "MAST TIE"), 2)[0], "Tyre: diameter": 2 * m.axles[0].r}
     for k, v in S.items():
         sizes.append([k, v, round(1000 * float(ours[k])), round(1000 * float(ours[k]) - v), "mm"])
     # ---- the guard, the door and its panes from the side
@@ -118,7 +119,7 @@ def forklift():
     lines["Cover and counterweight, from the side"] = [R["rear"], C.tolist()]
     e = 1000 * far(dense(R["rear"]), C)
     add("Counterweight, line of its back: largest distance", 0, e.max()), add("Counterweight, line of its back: distance on average", 0, e.mean())
-    skin = [replace(p, T=p.T[(p.V[p.T][:, :, 1] > .50).all(1)]) for p in of("COUNTERWEIGHT")]
+    skin = [replace(p, T=p.T[(p.V[p.T][:, :, 1] > .365).all(1)]) for p in of("COUNTERWEIGHT")]
     A = outline(skin, [0, 2])[0]
     lines["The wheel arch, from the side"] = [R["arch"], A.tolist()]
     e = 1000 * far(dense(R["arch"]), A)

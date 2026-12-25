@@ -21,7 +21,7 @@ SPLIT = [(-1.632, 1.42), (-1.600, .96), (-1.452, .10)]         # between side co
 
 # --------------------------------------------------------------------------------------------- the body
 def _plan():
-    half = [(.60, .688), (-.40, .692), (-1.50, HALF), (-2.13, HALF), (-2.305, .618), (-2.440, .420), (REAR, .15)]
+    half = [(.60, .688), (-.40, .692), (-1.50, HALF), (-2.13, HALF), (-2.300, .604), (-2.432, .400), (REAR, .085)]
     o = half + [(x, -y) for x, y in half[::-1]]
     r = [.01, .3, .5, .20, .24, .26, .20]
     return rounded(o, r + r[::-1], 10)
@@ -33,11 +33,11 @@ def tuck(P):
     s = smoothstep((-2.05 - x) / .36)
     up = .046 * smoothstep((z - .955) / .075) + .085 * np.maximum(z - 1.03, 0)
     low = .018 * smoothstep((.40 - z) / .16)
-    back = s * (.060 * smoothstep((z - .84) / .05) * smoothstep((1.30 - z) / .1) * .55 + .09 * np.maximum(.62 - z, 0) + 1.15 * np.maximum(.375 - z, 0))
+    back = s * (.060 * smoothstep((z - .84) / .05) * smoothstep((1.30 - z) / .1) * .55 + .11 * np.maximum(.62 - z, 0) + 1.15 * np.maximum(.375 - z, 0))
     return up + low + back
 
 
-ARCH = through([(-1.630, .02), (-1.614, .46), (-1.680, .630), (-1.800, .738), (-1.960, .785), (-2.132, .790), (-2.290, .752), (-2.392, .672), (-2.432, .52), (-2.435, .02)], .03)
+ARCH = through([(-1.650, .02), (-1.617, .455), (-1.677, .625), (-1.790, .725), (-1.956, .774), (-2.132, .785), (-2.290, .752), (-2.392, .672), (-2.432, .52), (-2.435, .02)], .03)
 
 
 def hull():
@@ -156,7 +156,7 @@ def covers(m, pose):
     skin = ext(np.concatenate([way, (way - nn * .020)[::-1]]), SIDE, .40, .728, .009)
     lip = ext(np.concatenate([way, (way - nn * .046)[::-1]]), SIDE, .704, .728, .009)
     soft_ = ext(rounded([(-.60, .38), (.31, .38), (.31, .735), (-.60, .735)], [0, .05, .11, 0], 10), TOP, .2, 1, 0)
-    m.parts += both(cast("FENDER", "plastic", meet(join(skin, lip, .012), soft_, .008), .0085, tol=2.5))
+    m.parts += both(cast("FENDER", "plastic", meet(join(skin, lip, .012), soft_, .008), .0085, tol=1.2))
     m.parts += few(both([q for x, z in ((-.418, .640), (-.468, .330)) for q in bolt((x + .012, .718, z), (0, 1, 0), .009, "zinc")]))
 
 
@@ -371,7 +371,7 @@ def forks(m, pose):
     """The carriage with its two bars and their notches, the forks hooked over them with their heels and worn tips."""
     up = float(pose.get("lift", 0)) * LIFT
     n, ps = "forks", []
-    B0, B1 = FACE - .080, FACE - .048                                                                        # the bars, back and front
+    B0, B1 = FACE - .082, FACE - .050                                                                        # the bars, back and front
     notch = [q for y in np.arange(-.57, .60, .076) for q in ((y - .008, .588), (y - .008, .572), (y + .008, .572), (y + .008, .588))] if close() else []
     top = np.array([(-.655, .470), (.655, .470), (.655, .588), *notch[::-1], (-.655, .588)])
     ps.append(slab("CARRIAGE BAR", "blackpaint", top, FRONT, B0, B1, .003, n))
@@ -394,9 +394,9 @@ def forks(m, pose):
     left.append(cast("CARRIAGE END", "blackpaint", end, .007, n) if not light() else rbox("CARRIAGE END", "blackpaint", (.05, .024, .50), (B0 + .02, .652, .333), 0, 0, n))
     left += [q for z in (.135, .530) for q in bolt((B0 + .014, .664, z), (0, 1, 0), .014, node=n)]
     # ---- a fork
-    F0, F1, y, w, z0 = FACE - .048, FACE, .300, .061, .010
-    prof = rounded([(F0, .640), (F1, .640), (F1, z0 + .050), (FACE + 1.200, z0 + .048), (FACE + 1.200, z0 + .034), (FACE + .62, z0), (F0, z0)], [.010, .008, .026, .003, .005, .5, .052], 8)
-    plan = rounded([(F0 - .1, y - w), (FACE + 1.10, y - w), (FACE + 1.200, y - .036), (FACE + 1.200, y + .036), (FACE + 1.10, y + w), (F0 - .1, y + w)], [0, .10, .022, .022, .10, 0], 8)
+    F0, F1, y, w, z0 = FACE - .050, FACE, .300, .061, .010
+    prof = rounded([(F0, .640), (F1, .640), (F1, z0 + .050), (FACE + 1.202, z0 + .048), (FACE + 1.202, z0 + .034), (FACE + .62, z0), (F0, z0)], [.010, .008, .026, .003, .005, .5, .052], 8)
+    plan = rounded([(F0 - .1, y - w), (FACE + 1.10, y - w), (FACE + 1.202, y - .036), (FACE + 1.202, y + .036), (FACE + 1.10, y + w), (F0 - .1, y + w)], [0, .10, .022, .022, .10, 0], 8)
     f = meet(ext(prof, SIDE, y - w, y + w, 0), ext(plan, TOP, -1, 2, 0), .0055)
     hook = join(ball_box((B0 - .022, y - w + .004, .592), (F0 + .01, y + w - .004, .636), .006), ball_box((B0 - .022, y - w + .004, .545), (B0 - .003, y + w - .004, .636), .006), .006)
     hook = join(hook, ball_box((B0 - .018, y - w + .004, .035), (F0 + .01, y + w - .004, .072), .006), .004)

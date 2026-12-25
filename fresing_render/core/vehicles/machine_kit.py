@@ -821,7 +821,7 @@ def tyre(R, w, rim, blocks, count, deep=.014, sidewall=1.0, crown=.05, text="", 
         for ph in (0,):
             for p in letters(text, H * .15, "rubber", .2, .0015, name="TYRE LETTERS"):
                 rr = rim + .52 * H
-                a, r = ph + math.pi / 2 - (p.V[:, 0] - wide(text, H * .15) / 2) / rr, rr + p.V[:, 1]
+                a, r = ph + math.pi / 2 + (p.V[:, 0] - wide(text, H * .15) / 2) / rr, rr + p.V[:, 1]
                 V = np.stack([r * np.cos(a), b * (1 + bulge) * 1.0 + p.V[:, 2] - .001, r * np.sin(a)], 1)
                 out.append(part("TYRE LETTERS", mat, V, p.T, 30))
                 if np.einsum("ij,ij->", out[-1].N, [[0, 1, 0]] * len(out[-1].N)) < 0:
@@ -986,7 +986,7 @@ def machine(id_: str, level: str = "close", **pose) -> MachineModel:
 
 
 KEEP = ("GLASS", "PRINT", "SEAL", "LETTERS", "STICKER", "BOLT")
-SKIN = ("COUNTERWEIGHT", "COVER", "GUARD", "DOOR", "FENDER", "HOOD", "SEAT", "MIRROR", "TYRE", "BODY", "CAB", "BOOM", "FORK")           # what one looks at: thinned last
+SKIN = ("COUNTERWEIGHT", "COVER", "GUARD", "DOOR", "FENDER", "HOOD", "SEAT", "MIRROR", "TYRE", "RIM", "BODY", "CAB", "BOOM", "FORK")           # what one looks at: thinned last
 
 
 def fewer(parts, limit):
