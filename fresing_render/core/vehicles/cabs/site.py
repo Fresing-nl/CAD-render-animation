@@ -128,7 +128,7 @@ def front(c, B):
     h.panel("HATCH", sym([(0, 1.0), (1.5, 1.0), (1.5, 2.2), (0, 2.2)]), deep=P.nose - 1.0605, gap=0, r=.004, depth=.05)
     h.badge(1.780, .115)
     # ---- the bumper: a steel middle, two corners round the lamps, the plate under it
-    Q = B.piece(.37, 1.192, .88, BUMPER, wide=.022, rt=.030, rl=.050, rows=(.46,), corner=.17)
+    Q = B.piece(.37, 1.192, .88, BUMPER, wide=.010, rt=.018, rl=.045, rows=(.46,), corner=.14)
     b = c.shell(Q, fixed=True)
     b.headlamp("HEAD LAMP", LAMP, depth=.15, tilt=.02, lift=-.012,
                modules=[("dipped.L", "dipped", .868, .965, .058, True, .075), ("main.L", "main", 1.030, .965, .058, True, .085)],
@@ -136,18 +136,20 @@ def front(c, B):
                       ("turn_front.L", "indicator", [(.835, .800), (.95, .800), (1.060, .800)], .013, .028), ("position.L", "front_position", [(.805, 1.055), (.805, .96), (.805, .87)], .007, .026)],
                fins=[([(.949, .84), (.949, .96), (.949, 1.08)], .09, .009), ([(.80, .842), (.95, .842), (1.10, .842)], .08, .007)])
     b.sunk("INTAKE", MOUTH, "front", .20, "black", "dark")
-    b.sunk("FOG LAMP POCKET", rounded(rect(.800, .575, 1.040, .690, 0), .022, 4), "pair", .080, "black", "black", way=(-1, 0, 0), lift=.018)
+    b.sunk("FOG LAMP POCKET", rounded(rect(.800, .575, 1.040, .690, 0), .022, 4), "pair", .080, "black", "black", way=(-1, 0, 0), lift=.026)
     b.sunk("TOW EYE POCKET", rounded(rect(-.095, .640, .095, .775, 0), .03, 4), "front", .070, "black", "dark", lift=0)
     b.panel("SKID PLATE", sym(rounded([(0, .1), (.70, .1), (.70, .400), (.610, .560), (0, .560)], [0, 0, .03, .04, 0], 4)), mat="alu", deep=Q.nose - .90, gap=.010, r=.006, depth=.05, lift=.012)
-    corner = rounded([(.755, .20), (1.5, .20), (1.5, 1.4), (.755, 1.4), (.755, .80), (.715, .72), (.715, .40)], [0, 0, 0, 0, .03, .03, 0], 4)
-    b.panel("BUMPER CORNER", corner, "pair", "black", deep=Q.nose - .885, gap=.012, r=.010, depth=.045, lift=.022)
+    # each corner in two: the steel foot, which stands out most, and over it the lamp's surround in the cab's colour
+    foot = rounded([(.755, .20), (1.5, .20), (1.5, .735), (.800, .735), (.715, .66), (.715, .40)], [0, 0, 0, .02, .03, 0], 4)
+    b.panel("BUMPER CORNER", foot, "pair", "black", deep=Q.nose - .930, gap=.010, r=.010, depth=.045, lift=.030)
+    b.panel("BUMPER LAMP PANEL", rounded([(.745, .735), (1.5, .735), (1.5, 1.4), (.715, 1.4), (.715, .80)], [.01, 0, 0, 0, .03], 4), "pair", deep=Q.nose - .930, gap=.010, r=.007, depth=.045, lift=.006)
     b.sunk("PLATE RECESS", rounded(rect(.140, .600, .640, .735, 0), .015, 4), "front", .008, "black", "black", hole=False, r=.004)
-    b.panel("BUMPER", sym([(0, .1), (1.5, .1), (1.5, 1.5), (0, 1.5)]), mat="body", deep=Q.nose - .89, r=.005, depth=.05)
+    b.panel("BUMPER", sym([(0, .1), (1.5, .1), (1.5, 1.5), (0, 1.5)]), mat="black", deep=Q.nose - .89, r=.005, depth=.05)
     b.backing(.060)
-    b.mesh("INTAKE MESH", "black", MOUTH, .085, (.075, .050), .009, 0)
-    b.across("INTAKE SLAT", "black", MOUTH, (.940, 1.040), [(-.070, -.016), (-.004, -.020), (.006, -.012), (.006, .012), (-.004, .020), (-.070, .016)], .016)
-    b.frame("INTAKE FRAME", "black", MOUTH, [(-.05, -.005), (.006, -.005), (.014, .003), (.010, .022), (-.05, .026)])
-    b.radiator(MOUTH, .16)
+    b.mesh("INTAKE MESH", "black", MOUTH, .120, (.075, .050), .009, 0)
+    b.across("INTAKE SLAT", "black", MOUTH, (.940, 1.040), [(-.090, -.012), (-.004, -.022), (.006, -.014), (.006, .012), (-.004, .020), (-.090, .012)], .030)
+    b.frame("INTAKE FRAME", "black", MOUTH, [(-.05, -.005), (.012, -.005), (.024, .004), (.018, .030), (-.05, .034)])
+    b.radiator(MOUTH, .185)
     # the guard bars before the lamps, on two feet each
     bars = []
     for z in (.875, 1.030):
