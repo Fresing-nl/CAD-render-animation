@@ -53,7 +53,7 @@ def light_kind(s) -> str:
     kind = s.lighting
     if s.background == "HDRI":
         kind = "HDRI"
-    elif s.background == "SKY" or s.background in S.SEA_KINDS:
+    elif s.background == "SKY" or s.background in S.SKY_LIT:
         kind = "SKY"
     if kind == "SKY" and s.sky_weather == "OVERCAST":
         kind = "OVERCAST"

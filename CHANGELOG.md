@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.673 – 25 Dec 2026 – Workshop with overhead crane: its settings in the panel (task 0639c)
+
+- Under Background: Detail, Floor (Used / Clean), a line that says how big the hall and its crane are, and the button
+  Change in the Surroundings maker…
+- The hall is now also lit by the sky, and you see the sky through its open door. Weather, Sun height and Turn sun
+  are under Light.
+- The user guide has a picture of the workshop and of its settings.
+
 ## 0.2.672 – 25 Dec 2026 – Photo grounds keep the material as it is (0834h) · Waves break on your own beach (0842b) · Small stops at the start (0852f) · Small fixes: the second end and the cable's words (0866g)
 
 ### Photo grounds keep the material as it is (task 0834h)

@@ -38,13 +38,26 @@ All seven stay as **types**. The looks are made again: like the real ones, more 
 
 # 0892p – Which real boats there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0892/REF-boats.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Area:** `tasks/0892/REF-boats.md` only (findings, `[skip ci]` pushes to `main`)
 
 As 0890p, for the types under c – f: per type two or three real ones of different size, links to a general arrangement drawing and to photos (bow quarter, side, stern quarter, above) with one known size each for the scale; length, beam, draught, weight, height of decks and wheelhouse roof above the water, speed, engines, seats. **b's two first:** wheelhouse glass (number of panes, size, lean, frame width), window rows, fenders, rails, deck gear and what stands on the roof, with sizes. Then what moves (cranes, winches, bow door, ramps, legs, masts), lights and marks per type at the source, uses and places (wind farm, harbour, river, lake, beach), what is missing, what is too rare.
 
+**Report (25 Dec).** Findings: `tasks/0892/REF-boats.md`, every number marked opened / measured / from a search / estimate.
+- **b's two first:** wheelhouse panes, posts, lean, windows, fenders, deck and roof measured on four crew vessels of 25 – 27 m and
+  four work boats of 11 – 17 m. Front glass leans out 19 – 20° (31° on the axe-bow boat), 14° on the steel work boat.
+- **c – f:** sizes from about 90 makers' sheets, mostly of one builder, each with a drawing to scale from. Heights of deck, roof and
+  mast measured for about 30 of them.
+- **Lights:** the sea rules (text of 1972) and the Rhine rules (1 Dec 2026) read at the source; the Dutch BPR not (bot check).
+- **Weak, no drawing opened:** SWATH, tractor tug, Rhine pusher, yachts, sloop, houseboat, canal boat, fire boat, beam trawler, RIB with
+  cabin, free-fall lifeboat. Measure one before building it. The photos on Commons are linked, not looked through.
+- **For the lead:** missing on the list – the inland cargo barge with its own engine (38 – 110 m). Three hulls serve several types
+  (crew / pilot / patrol / rescue; three fishing boats): cheaper to build once.
+- The owner allowed 7 more hosts for this environment. Two of the sheets show boats that can carry cable gear: left out.
+- No code, no pictures, no test runs. Model and effort (Opus · Medium): right.
+
 # 0892b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main` + `claude/busy-thompson-jz88r7`
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (branch `claude/focused-volta-1xodbn`) · **Starts from:** `main` + `claude/busy-thompson-jz88r7`
 **Area:** new `core/boats/boat_kit.py`, own new files in `core/boats/designs/` (`ctv_long_foredeck_2.py`, `work_boat_2.py`), `tasks/0892/BOAT-WAY.md`, `tasks/0892_page/b/`; the seven of round 1 stay as they are, `offered=False`
 **Where it runs:** where pictures can be looked at
 
