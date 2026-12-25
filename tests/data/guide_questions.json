@@ -333,5 +333,8 @@
  ["look at the ship from under water", ["under-water"]],
 ["pick another look under water", ["under-water"]],
 ["make the water bluer", ["under-water-sliders"]],
-["stronger sunbeams under water", ["under-water-sliders"]]
+["stronger sunbeams under water", ["under-water-sliders"]],
+ ["put a truck beside the machine", ["add-vehicles"]],
+ ["traffic on the road", ["many-vehicles"]],
+ ["parking bays with vans", ["many-vehicles"]]
 ]

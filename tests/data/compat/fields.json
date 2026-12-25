@@ -11205,6 +11205,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.quay_cars": {
+   "default": true,
+   "file": "blender/vehicle_sets.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRSceneSettings.queue": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -15788,6 +15794,7 @@
     "blender/cameras.py",
     "blender/logic.py",
     "blender/ops_scene.py",
+    "blender/panel_cache.py",
     "blender/product_video.py",
     "blender/props.py",
     "blender/queue.py",
@@ -15797,7 +15804,7 @@
     "blender/tour_sets/basics.py",
     "blender/tour_sets/crane.py",
     "blender/web3d.py",
-    "blender/web3d_film.py"
+    "pccheck/stress.py"
    ],
    "kind": "derived"
   },
@@ -16006,6 +16013,7 @@
     "blender/ops_paths.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/paths.py",
     "blender/round_parts.py",
     "blender/setup_crane.py",
@@ -16046,6 +16054,7 @@
     "blender/measure.py",
     "blender/own_gear.py",
     "blender/parts.py",
+    "blender/parts_put.py",
     "blender/tools.py",
     "blender/web3d.py",
     "blender/xviews.py",
@@ -16999,6 +17008,7 @@
     "blender/tagged.py",
     "blender/tour_sets/vessel.py",
     "blender/underwater.py",
+    "blender/vehicle_sets.py",
     "blender/vessel_work.py",
     "blender/wake.py",
     "blender/weather_fx.py",
@@ -18160,7 +18170,8 @@
   },
   "fr_how_vehicles": {
    "files": [
-    "blender/ui_vehicle_rig.py"
+    "blender/ui_vehicle_rig.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "name"
   },
@@ -18367,6 +18378,7 @@
     "blender/tour_sets/stand.py",
     "blender/tour_sets/welds.py",
     "blender/ui_flex.py",
+    "blender/vehicle_sets.py",
     "blender/vehicles.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
@@ -18436,6 +18448,7 @@
   },
   "fr_lamp_glow": {
    "files": [
+    "blender/ground_drag.py",
     "blender/lamps.py"
    ],
    "kind": "derived"
@@ -18449,6 +18462,13 @@
   "fr_lamp_light": {
    "files": [
     "blender/lamps.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_lamp_n0": {
+   "files": [
+    "blender/lamps.py",
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
@@ -18725,6 +18745,7 @@
   },
   "fr_load_box": {
    "files": [
+    "blender/gear_lug.py",
     "blender/lifting.py",
     "blender/tour_sets/multi_lift.py",
     "blender/vessel_motion.py"
@@ -19590,6 +19611,13 @@
    ],
    "kind": "derived"
   },
+  "fr_quay_cars": {
+   "files": [
+    "blender/surroundings.py",
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "derived"
+  },
   "fr_queue_films": {
    "files": [
     "blender/queue.py"
@@ -19651,7 +19679,7 @@
   },
   "fr_real_sun_more": {
    "files": [
-    "blender/place_sun.py"
+    "blender/ui_place_sun.py"
    ],
    "kind": "name"
   },
@@ -19737,7 +19765,8 @@
   },
   "fr_ride": {
    "files": [
-    "blender/paths_riders.py"
+    "blender/paths_riders.py",
+    "blender/web3d.py"
    ],
    "kind": "derived"
   },
@@ -21294,13 +21323,59 @@
   },
   "fr_v_": {
    "files": [
+    "blender/ops_vehicles.py",
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_at": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_c": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_dirt": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_sg": {
+   "files": [
+    "blender/vehicle_pieces.py"
    ],
    "kind": "derived"
   },
   "fr_v_t": {
    "files": [
     "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_w1": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_v_w2": {
+   "files": [
+    "blender/vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vact": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },
@@ -21322,15 +21397,28 @@
   },
   "fr_vehicle": {
    "files": [
+    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "choice"
+  },
+  "fr_vehicle_": {
+   "files": [
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "name"
   },
   "fr_vehicle_axle_": {
    "files": [
     "blender/ui_vehicle_rig.py"
    ],
    "kind": "name"
+  },
+  "fr_vehicle_by": {
+   "files": [
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "choice"
   },
   "fr_vehicle_logo": {
    "files": [
@@ -21340,21 +21428,65 @@
   },
   "fr_vehicle_meta": {
    "files": [
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
   },
+  "fr_vehicle_of": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_paint": {
+   "files": [
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "name"
+  },
   "fr_vehicle_part": {
    "files": [
+    "blender/ground_drag.py",
     "blender/vehicles.py"
    ],
    "kind": "derived"
+  },
+  "fr_vehicle_part_level": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_piece": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_rows": {
+   "files": [
+    "blender/vehicle_pieces.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vehicle_sets": {
+   "files": [
+    "blender/vehicle_sets.py"
+   ],
+   "kind": "choice"
   },
   "fr_vehicle_shape": {
    "files": [
     "blender/vehicles.py"
    ],
    "kind": "derived"
+  },
+  "fr_vehicle_use": {
+   "files": [
+    "blender/ui_vehicles.py"
+   ],
+   "kind": "name"
   },
   "fr_version": {
    "files": [
@@ -21365,6 +21497,7 @@
     "blender/maker_scatter_view.py",
     "blender/props_scale.py",
     "blender/showroom_looks.py",
+    "blender/vehicle_pieces.py",
     "blender/vehicles.py"
    ],
    "kind": "stamp"
@@ -21441,6 +21574,19 @@
   "fr_vm": {
    "files": [
     "blender/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vn_": {
+   "files": [
+    "blender/ops_vehicles.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_vpath": {
+   "files": [
+    "blender/ops_vehicles.py",
+    "blender/ui_vehicles.py"
    ],
    "kind": "derived"
   },

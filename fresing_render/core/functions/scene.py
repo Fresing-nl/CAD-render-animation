@@ -48,6 +48,13 @@ fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'anima
 fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
    guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.vehicles", order=1472, title="Vehicles: vans, trucks and trailers chosen from pictures, or at random", short="Vehicles",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_page", guide="add-vehicles", tour=("road_vehicles",),
+   pccheck=("scene.vehicles",), since="next", workspaces=("offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "model a real-looking van or truck with its lamps, plates and lettering and stand it on the ground"))
+fn(id="scene.vehicles_many", order=1474, title="Many vehicles at once: on a road, in a queue, in parking bays, on the quay", short="Many vehicles",
+   family="scene", panel="FRESING_PT_road_vehicles", button="fresing.veh_many", guide="many-vehicles", tour=("road_vehicles",),
+   pccheck=("scene.vehicles",), since="next", workspaces=("offshore", "product", "education", "lifting"))
 fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))

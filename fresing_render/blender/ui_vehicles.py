@@ -97,15 +97,15 @@ def draw_types(layout) -> None:
 def draw_designs(layout, width: int) -> None:
     """A picture of every design of the type, side by side."""
     p = O.page()
-    grid = layout.grid_flow(row_major=True, columns=max(2, min(6, int(width / 130))), even_columns=True, even_rows=True, align=True)
+    grid = layout.grid_flow(row_major=True, columns=max(2, min(6, int(width / 128))), even_columns=True, even_rows=True, align=True)
     for d in PG.designs(p.group, p.sp["design"]):
         box = grid.box().column(align=True)
         icon = VP.icon_id(PG.sample(d))
         if icon:
-            box.template_icon(icon_value=icon, scale=5.0)
+            box.template_icon(icon_value=icon, scale=3.7)
         else:
             c = box.column()
-            c.scale_y = 5.0
+            c.scale_y = 3.7
             c.label(text="No picture" if VP.failed(PG.sample(d)) else "Drawing…", icon="IMAGE_DATA")
         lines = (textwrap.wrap(d.title, 18) + [""])[:2]
         for i, t in enumerate(lines):
@@ -121,9 +121,9 @@ def draw_paint(layout, context) -> None:
         if name == "company":
             _menu(grid, "", f"Company: {pt['kit']}" if s == name and pt.get("kit") else "Company colours", menu="FRESING_MT_veh_kits")
         else:
-            grid.operator("fresing.veh_paint", text=paint.SCHEMES[name][0].partition(",")[0], depress=s == name).scheme = name
+            grid.operator("fresing.veh_paint", text=PG.scheme_label(p.sp, name), depress=s == name).scheme = name
     n = PG.SCHEME_COLOURS.get(s, 0)
-    words = {"cab": ("Cab", "Body"), "line": ("Colour", "Below", "Line")}.get(s, ("Colour", "Second", "Third"))
+    words = {"cab": ("Frame" if p.group == "trailer" else "Cab", "Body"), "line": ("Colour", "Below", "Line")}.get(s, ("Colour", "Second", "Third"))
     for i in range(3):                                                  # (always three rows: what is under them stays where it is)
         row = layout.split(factor=.34, align=True)
         row.enabled = i < n
@@ -143,22 +143,28 @@ def draw_page(op, context) -> None:
     O.declare_numbers(p.sp)
     sp, region = p.sp, context.region
     scale = context.preferences.system.ui_scale
+    width = region.width / max(.5, scale)
     draw_types(layout)
     layout.separator(factor=.5)
-    draw_designs(layout, region.width / max(.5, scale))
-    gap(layout)
+    if width > 820:                                                     # wide: the designs on the left, the vehicle and its choices beside them
+        page = layout.split(factor=.50)
+        draw_designs(page.column(), width * .5)
+        layout, width = page.column(), width * .5
+    else:
+        draw_designs(layout, width)
+        gap(layout)
     split = layout.split(factor=.40)
     left, right = split.column(), split.column()
     icon = VP.icon_id(sp, live=True)
     if icon:
         S_["last"] = icon
     if S_["last"]:
-        left.template_icon(icon_value=S_["last"], scale=11.0)
+        left.template_icon(icon_value=S_["last"], scale=9.5)
     else:
         c = left.column()
-        c.scale_y = 11.0
+        c.scale_y = 9.5
         c.label(text="Drawing…", icon="IMAGE_DATA")
-    chars = max(24, int(region.width / max(.5, scale) * .40 / 7.5))
+    chars = max(22, int(width * .40 / 7.0))
     for t in (textwrap.wrap(SP.title(sp), chars) + ["", ""])[:2]:
         left.label(text=t)
     left.label(text=PG.size_words(sp))
@@ -169,7 +175,7 @@ def draw_page(op, context) -> None:
     row.scale_y = 1.5
     row.operator("fresing.veh_random", icon="FILE_REFRESH")
     row = left.row(align=True)
-    row.label(text="Random keeps:")
+    row.label(text="Keep:")
     for name, text in (("group", "Type"), ("design", "Design")):
         row.operator("fresing.veh_lock", text=text, icon="LOCKED" if name in p.locks else "UNLOCKED", depress=name in p.locks).name = name
     if len(p.change) > 1:
@@ -181,7 +187,7 @@ def draw_page(op, context) -> None:
             col = body.column(align=True)
             for f in fs:
                 field_row(col, sp, f)
-    body = fold(right, "fr_vehicle_paint", "Paint", closed=False, state=paint.SCHEMES.get((sp.get("paint") or {}).get("scheme", "white"), ("",))[0])
+    body = fold(right, "fr_vehicle_paint", "Paint", closed=False, state=PG.scheme_label(sp, (sp.get("paint") or {}).get("scheme", "white")))
     if body is not None:
         col = body.column(align=True)
         draw_paint(col, context)
@@ -296,11 +302,14 @@ class FRESING_PT_road_vehicles(_Panel, bpy.types.Panel):
         if S.quay_has_cars(scene):
             gap(layout)
             layout.operator("fresing.veh_swap_quay", icon="AUTO")
+        elif not scene.fresing.quay_cars:
+            gap(layout)
+            layout.prop(scene.fresing, "quay_cars", text="Plain vehicles on the quay")
 
 
 def _objects(scene) -> list:
     col = bpy.data.collections.get("FR Vehicles")
-    return [o for o in (col.objects if col is not None else ()) if B.TEXT in o]
+    return [o for o in (col.all_objects if col is not None else ()) if B.TEXT in o]
 
 
 def count(scene) -> int:

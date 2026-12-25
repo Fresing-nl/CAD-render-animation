@@ -1,0 +1,231 @@
+"""Task 0836g in Blender: placing, changing in place, sets, the quay's plain vehicles, the page's buttons, the drag, undo-free helpers."""
+import json
+import math
+
+import bpy
+import numpy as np
+import pytest
+from mathutils import Vector
+
+import fresing_render
+from fresing_render.blender import ground_drag, lamps, ops_vehicles as O, vehicle_hold as H, vehicle_pictures as VP, vehicle_sets as T, vehicles as B
+from fresing_render.core import vehicles as V
+from fresing_render.core.vehicles import many as M, page as PG, spec as S
+
+ops = bpy.ops.fresing
+
+
+@pytest.fixture(scope="module")
+def shapes(tmp_path_factory):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    fresing_render.register()
+    B.FOLDER[0] = str(tmp_path_factory.mktemp("vehicles"))
+    yield
+    B.FOLDER[0] = None
+    fresing_render.unregister()
+
+
+@pytest.fixture
+def scene(shapes):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    O.PAGE.update(page=None, many="")
+    O.PAGE.pop("turn", None)
+    return bpy.context.scene
+
+
+def curtain(**kw):
+    return {**PG.sample(V.design("semi_curtain_long")), **kw}
+
+
+def slab(scene, x, y, z, size=60.0, tilt=0.0):
+    bpy.ops.mesh.primitive_plane_add(size=size, location=(x, y, z), rotation=(0, -tilt, 0))
+    return bpy.context.object
+
+
+def queue(scene, n=3, seed=2, **kw):
+    return T.make(scene, M.ask(way="QUEUE", seed=seed, number=n, only=("trailer",), line=((-100.0 * n, 0.0), (0.0, 0.0)), **kw))
+
+
+def lowest(root):
+    bpy.context.view_layer.update()
+    return [root.matrix_world @ Vector((*p, 0.0)) for p in T.feet(B.spec(root))]
+
+
+def test_it_stands_on_a_slope_with_its_wheels(scene):
+    slab(scene, 0, 0, 2.0, 200, math.radians(4))
+    r = T.put(scene, curtain(), 5, 0, 0.5, 2.3)
+    for p in lowest(r):
+        assert p.z == pytest.approx(2.0 + p.x * math.tan(math.radians(4)), abs=.03)
+
+
+def test_change_keeps_place_direction_lamps_and_plate(scene):
+    slab(scene, 0, 0, 1.0, 100)
+    r = T.put(scene, curtain(state="PARKED"), 4, 3, 0.8, 1.0)
+    bpy.context.view_layer.update()
+    was, sp = r.matrix_world.copy(), B.spec(r)
+    n, words = T.change_all(scene, [(r, PG.sample(V.design("semi_tank_silo")))])
+    bpy.context.view_layer.update()
+    assert (n, words) == (1, []) and B.spec(r)["design"] == "semi_tank_silo"
+    assert max(abs(a - b) for u, v in zip(was, r.matrix_world) for a, b in zip(u, v)) < .02
+    assert lamps.state_of(r) == "PARKED" and B.spec(r).get("plate") == sp.get("plate")
+    assert "Silo" in r.name
+    r.name = "Our tanker"
+    T.change_all(scene, [(r, curtain())])
+    assert r.name == "Our tanker"
+
+
+def test_only_the_changed_vehicle_gets_new_lights(scene):
+    a, b = T.put(scene, curtain(), 0, 0), T.put(scene, curtain(), 0, 20)
+    lights = {o.name for o in b.children if lamps.LIGHT in o}
+    T.change_all(scene, [(a, PG.sample(V.design("semi_box_long")))])
+    assert lights and lights == {o.name for o in b.children if lamps.LIGHT in o}
+    assert any(lamps.LIGHT in o for o in a.children)
+
+
+def test_shuffle_leaves_what_was_changed_moved_or_deleted(scene):
+    sid, n, _w = queue(scene, 5)
+    got = T.members(scene, sid)
+    assert n == len(got) == 5
+    changed, moved, dead, *rest = got
+    T.change_all(scene, [(changed, PG.sample(V.design("semi_tank_fuel")))])
+    moved.location.y += 3.0
+    text, where, i = changed[B.TEXT], tuple(moved.location), T.by(dead)[1]
+    B.remove(scene, dead)
+    before = {o.name: o[B.TEXT] for o in rest}
+    T.shuffle(scene, sid)
+    left = T.members(scene, sid)
+    assert changed in left and changed[B.TEXT] == text and moved in left and tuple(moved.location) == where
+    assert i not in [T.by(o)[1] for o in left]
+    assert {o[B.TEXT] for o in left if o not in (changed, moved)} != set(before.values())
+    assert T.remove_set(scene, sid) == len(left) and not B.vehicles(scene) and not T.sets(scene)
+    assert not [o for o in bpy.data.objects if lamps.LIGHT in o or lamps.GLOW in o]
+
+
+def test_a_set_never_stands_in_something(scene):
+    bpy.ops.mesh.primitive_cube_add(size=3, location=(8.75, 5, 1.5))
+    a = M.ask(way="BAYS", seed=1, filled=1.0, only=("trailer",), line=((0.0, 0.0), (35.0, 0.0)))
+    _sid, n, words = T.make(scene, a)
+    assert n < 10 and "something stands there" in " ".join(words)
+    for r in B.vehicles(scene):
+        q = T._outline(r)
+        assert not M.touch(q, np.array([(7.25, 3.5), (10.25, 3.5), (10.25, 6.5), (7.25, 6.5)]))
+
+
+def test_the_ways_that_are_not_there_say_so(scene):
+    assert "road" in T.why_not(scene, "ROAD") and "quay" in T.why_not(scene, "QUAY") and not T.why_not(scene, "QUEUE")
+    with pytest.raises(RuntimeError, match="road"):
+        ops.veh_many(way="ROAD", only={"trailer"})
+    with pytest.raises(ValueError):
+        T.swap_quay(scene)
+
+
+# ---- the page's buttons
+def test_the_page_as_the_buttons_use_it(scene):
+    O.open_page(group="trailer")
+    assert ops.veh_pick(design="semi_flat_long") == {"FINISHED"}
+    assert ops.veh_paint(which="c1", colour="RAL 2004") == {"FINISHED"}
+    assert O.page().sp["paint"]["c1"] == "RAL 2004"
+    wm = bpy.context.window_manager
+    wm.fr_v_c1_ral = "5010"
+    assert O.page().sp["paint"]["c1"] == "RAL 5010"
+    wm.fr_v_c1_ral = "nonsense"
+    assert "no colour" in O.page().said[0]
+    wm.fr_v_dirt = 60
+    assert O.page().sp["dirt"] == .6
+    ops.veh_lock(name="paint")
+    ops.veh_random()
+    assert O.page().sp["paint"]["c1"] == "RAL 5010"
+    assert not B.vehicles(scene)                                        # nothing in the project before the click
+
+
+def test_numbers_of_a_truck_are_sliders(scene):
+    O.PAGE["page"] = PG.Page(PG.sample(V.design("truck_long_round")))
+    O.ready()
+    wm = bpy.context.window_manager
+    f = S.field_of(O.page().sp, "wheelbase")
+    auto = wm.fr_vn_wheelbase
+    assert f.lo < auto < f.hi                                            # automatic: the slider says what it is
+    wm.fr_vn_wheelbase = auto + 2 * f.step
+    assert O.page().sp["wheelbase"] == pytest.approx(auto + 2 * f.step)
+    ops.veh_set(path="wheelbase", act="AUTO")
+    assert O.page().sp.get("wheelbase") is None
+
+
+def test_change_several_only_what_was_chosen(scene):
+    a, b = T.put(scene, curtain(), 0, 0), T.put(scene, PG.sample(V.design("semi_box_long")), 0, 10)
+    O.open_page([a, b])
+    ops.veh_paint(scheme="one")
+    ops.veh_paint(which="c1", colour="RAL 6018")
+    assert ops.veh_page(change=True) == {"FINISHED"}
+    assert [B.spec(r)["design"] for r in (a, b)] == ["semi_curtain_long", "semi_box_long"]
+    assert {B.spec(r)["paint"]["c1"] for r in (a, b)} == {"RAL 6018"}
+    O.open_page([a, b])
+    ops.veh_page(change=True, each=True)
+    assert B.spec(a) != B.spec(b)
+
+
+def test_a_click_puts_it_on_the_ground_and_beside_a_road_on_its_lane(scene):
+    slab(scene, 0, 0, 0.5, 100)
+    h = H.Hold(scene, curtain())
+    h.aim((0, -30, 30.5), (0, 1, -1))
+    assert h.at == pytest.approx((0, 0, .5), abs=1e-3)
+    h.rotate(15)
+    h.aim((0, -30, 30.5), (0, 1, -1))
+    r = h.put(scene)
+    bpy.context.view_layer.update()
+    assert T.heading_of(r) == pytest.approx(math.radians(15), abs=1e-4) and r.matrix_world.translation.z == pytest.approx(.5, abs=1e-3)
+    h.turned, h.lanes = False, [("r", M.Line([(-50, 1), (50, 1)]))]
+    h.aim((0, -30, 30.5), (0, 1, -1))
+    assert h.heading == pytest.approx(0, abs=1e-6) and h.place[1] == pytest.approx(1)
+    h.aim((0, 0, 5), (0, 0, 1))                                         # the sky
+    assert h.frame is None
+
+
+def test_two_clicks_make_bays(scene):
+    h = H.LineHold(scene, M.ask(way="BAYS", only=("trailer",), filled=1.0))
+    h.aim((0, 0, 30), (0, 0, -1))
+    assert not h.click() and not h.click()                              # the same place twice is no line
+    h.aim((21, 0, 30), (0, 0, -1))
+    assert len(h.outlines()) == 6 and h.click()
+    _sid, n, _w = T.make(scene, h.wishes(scene))
+    assert 0 < n <= 6
+
+
+def test_a_vehicle_is_dragged_as_a_prop_and_stands_on_its_wheels(scene):
+    r = T.put(scene, curtain(), 0, 0)
+    slab(scene, 60, 0, 1.0, 40)
+    bpy.context.view_layer.update()
+    r.select_set(True)
+    bpy.context.view_layer.objects.active = r
+    assert ground_drag.what_moves(bpy.context)[0] == [r]
+    ground_drag.drag_to(scene, [r], 60, 0, "", 5.0)
+    assert r.matrix_world.translation.z == pytest.approx(1.0, abs=.01)
+
+
+def test_the_newest_shape_only_when_asked(scene):
+    r = T.put(scene, curtain(), 0, 0)
+    sp = B.spec(r)
+    r[B.TEXT] = S.write({**sp, "made": sp["made"] + "x" if isinstance(sp["made"], str) else -1})
+    assert O.is_old(B.spec(r))
+    r.select_set(True)
+    bpy.context.view_layer.objects.active = r
+    assert ops.veh_newest() == {"FINISHED"} and not O.is_old(B.spec(r))
+    with pytest.raises(RuntimeError):
+        r.select_set(False)
+        ops.veh_state(state="HAZARD")
+
+
+def test_pictures_are_made_and_kept(scene, tmp_path):
+    was, VP.FOLDER[0] = VP.FOLDER[0], str(tmp_path)
+    try:
+        sp = curtain()
+        VP.ask(sp)
+        VP.work_all(30)
+        assert len(list(tmp_path.glob("**/*.png"))) == 1 and not VP.failed(sp)
+    finally:
+        VP.FOLDER[0] = was
+
+
+def test_the_tours_vehicles(scene):
+    got = O.set_up_test(scene)
+    assert not O.faults(scene) and got["n"] == 4 and json.loads(scene.objects[got["changed"]][T.BY])[0] == got["set"]

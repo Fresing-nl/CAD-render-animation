@@ -23,6 +23,7 @@ from . import lamps, vehicles as B
 SETS = "fr_vehicle_sets"            # on the scene: {id: {"ask": text, "gone": [places], "said": words}}
 BY = "fr_vehicle_by"                # on a vehicle of a set: [set, place, how it was put there]
 CARS = "fr_quay_cars"               # on the surroundings' root: where the quay's plain vehicles stand
+SLOPE = 0.2                          # as steep as a road or a ramp gets
 STEP = .4                           # m: what a wheel climbs onto when a vehicle is put down
 KEEP = ("state", "plate")
 
@@ -56,6 +57,11 @@ def stand(ground, pts: np.ndarray, x: float, y: float, heading: float, start: fl
     c, s = math.cos(heading), math.sin(heading)
     q = np.stack([x + c * pts[:, 0] - s * pts[:, 1], y + s * pts[:, 0] + c * pts[:, 1]], 1)
     z, _who = ground.under(q, start + STEP)
+    up = SLOPE * np.hypot(*(q - (x, y)).T)                              # up a slope the far wheel's ground lies above that: looked at once more
+    for i in np.nonzero(z < start - up - STEP)[0]:
+        higher, _w = ground.under(q[i:i + 1], start + STEP + up[i])
+        if higher[0] > start - STEP:
+            z[i] = higher[0]
     A = np.c_[np.ones(len(q)), q - (x, y)]
     (a, b, d), *_ = np.linalg.lstsq(A, z, rcond=None)
     n = Vector((-b, -d, 1.0)).normalized()
@@ -136,6 +142,15 @@ def turn_into(scene, root, sp: dict, ground=None, last: bool = True) -> dict:
     return out
 
 
+def _lights(scene, roots) -> None:
+    """The real lights of these vehicles anew; everybody else keeps theirs."""
+    from . import tree_maps
+    with tree_maps.operation(reads=True):
+        got = [o for r in roots for o in lamps.carriers(r)]
+    if got:
+        lamps.refresh(scene, got)
+
+
 def change_all(scene, jobs: list) -> tuple:
     """``jobs`` = [(root, spec)], one go. Returns (how many, words about those that would not)."""
     ground, n, words = ground_of(scene), 0, []
@@ -146,7 +161,7 @@ def change_all(scene, jobs: list) -> tuple:
         except ValueError as exc:
             words.append(f"{root.name}: {exc}")
     B.tidy()
-    lamps.refresh(scene)
+    _lights(scene, [r for r, _sp in jobs])
     return n, words
 
 
@@ -309,24 +324,26 @@ def make(scene, a: dict, sid: str = "", progress=None) -> tuple:
     puts, words = M.plan(a, _ways(scene, a), busy, {*kept, *gone})
     if not sid:
         sid = next(f"v{i}" for i in range(1, 10000) if f"v{i}" not in all_sets)
-    done, blocked = [], 0
+    done, new, blocked = [], [], 0
     z0 = a["z"] if a["way"] in ("QUEUE", "BAYS") else None
-    for n, p in enumerate(puts):
-        if progress is not None:
-            progress(n / len(puts))
-        z = start_at(ground, p.x, p.y, z0)
-        if a["way"] in ("BAYS", "QUAY") and not _free(ground, p, z):
-            blocked += 1
-            continue
-        root = put(scene, p.spec, p.x, p.y, p.heading, z, ground, lights=False)
-        root[BY] = json.dumps([sid, p.i, _mark(root)])
-        done.append(p.i)
+    with B.apart(scene, sid):
+        for n, p in enumerate(puts):
+            if progress is not None:
+                progress(n / len(puts))
+            z = start_at(ground, p.x, p.y, z0)
+            if a["way"] in ("BAYS", "QUAY") and not _free(ground, p, z):
+                blocked += 1
+                continue
+            root = put(scene, p.spec, p.x, p.y, p.heading, z, ground, lights=False)
+            root[BY] = json.dumps([sid, p.i, _mark(root)])
+            done.append(p.i)
+            new.append(root)
+        _lights(scene, new)
     if blocked:
         words.append(f"{blocked} left out: something stands there already")
     if kept:
         words.append(f"{len(kept)} you changed yourself stayed as they are")
     B.tidy()
-    lamps.refresh(scene)
     n = len(done) + len(kept)
     if n:
         all_sets[sid] = {"ask": M.write(a), "put": sorted([*done, *kept]), "gone": sorted(gone), "said": ". ".join(words)}
@@ -360,14 +377,12 @@ def remove_set(scene, sid: str) -> int:
     d = sets(scene)
     d.pop(sid, None)
     _write_sets(scene, d)
-    lamps.refresh(scene)
     return len(got)
 
 
 def set_state(scene, roots, state: str) -> None:
     for r in roots:
         B.set_state(r, state)
-    lamps.refresh(scene)
 
 
 # ---------------------------------------------------------------------------
@@ -418,7 +433,7 @@ def swap_quay(scene, seed: int = 1) -> tuple:
     scene.fresing.quay_cars = False                                    # (its update makes the quay again, with live updates off this does)
     world.apply(scene, scene.fresing)
     spots = _spots(_quay_root(scene)) or []
-    ground, n = ground_of(scene), 0
+    ground, n, new = ground_of(scene), 0, []
     busy = [q for q in (_outline(o) for o in B.vehicles(scene)) if q is not None]
     have = M.groups()
     for i, (x, y, turn, what) in enumerate(spots):
@@ -433,7 +448,7 @@ def swap_quay(scene, seed: int = 1) -> tuple:
         if not M.clear([p], busy)[0]:
             continue
         busy.append(M.outline(p.x, p.y, p.heading, size))
-        put(scene, sp, p.x, p.y, turn, None, ground, lights=False)
+        new.append(put(scene, sp, p.x, p.y, turn, None, ground, lights=False))
         n += 1
-    lamps.refresh(scene)
+    _lights(scene, new)
     return n, [] if n == len(spots) else [f"{len(spots) - n} had no room"]

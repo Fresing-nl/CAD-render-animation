@@ -53,6 +53,12 @@ def said_of(sp: dict, name: str) -> str:
     return ", ".join(got) if got else "nothing"
 
 
+def scheme_label(sp: dict, s: str) -> str:
+    """The name of a paint scheme on this vehicle: a trailer has no cab, there it is the frame."""
+    t = paint.SCHEMES[s][0].partition(",")[0]
+    return t.replace("Cab", "Frame") if s == "cab" and spec.get(sp["kind"]).group == "trailer" else t
+
+
 def colour_of(text: str) -> str:
     """"5010" -> "RAL 5010", "1a2b3c" -> "#1A2B3C"; "" = no colour the app knows."""
     got = ral.lookup(text)

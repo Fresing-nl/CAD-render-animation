@@ -5963,6 +5963,68 @@
 "short": ""
 },
 {
+"id": "scene.vehicles",
+"title": "Vehicles: vans, trucks and trailers chosen from pictures, or at random",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_page",
+"text": "",
+"prop": "",
+"guide": "add-vehicles",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+5400,
+"model a real-looking van or truck with its lamps, plates and lettering and stand it on the ground"
+],
+"headline": false,
+"short": "Vehicles"
+},
+{
+"id": "scene.vehicles_many",
+"title": "Many vehicles at once: on a road, in a queue, in parking bays, on the quay",
+"family": "scene",
+"panel": "FRESING_PT_road_vehicles",
+"fold": "",
+"button": "fresing.veh_many",
+"text": "",
+"prop": "",
+"guide": "many-vehicles",
+"tour": [
+"road_vehicles"
+],
+"pccheck": [
+"scene.vehicles"
+],
+"lesson": "",
+"since": "next",
+"changed": "",
+"workspaces": [
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Many vehicles"
+},
+{
 "id": "animation.people",
 "title": "People walk, carry and meet",
 "family": "animation",

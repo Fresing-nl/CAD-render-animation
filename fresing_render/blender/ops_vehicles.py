@@ -217,7 +217,7 @@ class FRESING_OT_veh_page(_Base, bpy.types.Operator):
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
         n = len(roots)
-        return form_window.open(self, context, width=760, height=900, min_width=560, icon="AUTO",
+        return form_window.open(self, context, width=1180, height=850, min_width=560, icon="AUTO",
                                 title=f"Change {plural(n, 'vehicle')}" if n > 1 else "Change this vehicle" if n else "Add vehicle",
                                 confirm=(f"Change {plural(n, 'vehicle')}" if n > 1 else "Change") if n else "Place it: click where it goes")
 
@@ -532,10 +532,8 @@ class FRESING_OT_veh_remove(_Selected, bpy.types.Operator):
 
 
 def remove_selected(context) -> int:
-    from . import lamps
     roots = selected(context)
     B.remove(context.scene, *roots)
-    lamps.refresh(context.scene)
     return len(roots)
 
 
@@ -755,6 +753,43 @@ def set_up_test(scene) -> dict:
     return {"set": sid, "n": n, "changed": one.name, "alone": alone.name}
 
 
+
+def test_camera(scene, name: str):
+    """A camera at the height of a person's eyes a few steps up, over the whole of ``set_up_test``."""
+    from mathutils import Matrix, Vector
+    from . import cameras
+    bpy.context.view_layer.update()
+    cam = cameras.add_camera(scene, name)
+    at, to = Vector((30.0, 34.0, 9.0)), Vector((-10.0, -6.0, 1.0))
+    cam.matrix_world = Matrix.Translation(at) @ (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.data.lens = 32.0
+    cam.data.clip_end = max(cam.data.clip_end, 500.0)
+    scene.camera = cam
+    return cam
+
+
+def faults(scene) -> list:
+    """What is wrong with ``set_up_test``'s vehicles (tour, PC check)."""
+    out = []
+    there = S.sets(scene)
+    sid = next(iter(there), "")
+    got = S.members(scene, sid) if sid else []
+    if len(got) != 4:
+        out.append(f"{len(got)} vehicles in the queue instead of 4")
+    alone = [r for r in B.vehicles(scene) if r not in got]
+    if len(alone) != 1 or B.spec(alone[0]).get("state") != "HAZARD":
+        out.append("the vehicle that stands alone is gone, or its hazard lamps are off")
+    if got and sum(1 for r in got if S.by_hand(r)) != 1:
+        out.append("the one changed by hand is not known as such")
+    for r in (*got, *alone):
+        if abs(r.matrix_world.translation.z) > .02:
+            out.append(f"{r.name} does not stand on the floor")
+    return out
+
+
+def told(scene) -> str:
+    return f"{plural(len(B.vehicles(scene)), 'vehicle')}, one with its hazard lamps on, one changed by hand"
+
 CLASSES = (FRESING_OT_veh_page, FRESING_OT_veh_pick, FRESING_OT_veh_set, FRESING_OT_veh_lock, FRESING_OT_veh_random,
            FRESING_OT_veh_paint, FRESING_MT_veh_options, FRESING_MT_veh_colours, FRESING_MT_veh_kits, FRESING_MT_veh_lamps,
            FRESING_OT_veh_another, FRESING_OT_veh_newest, FRESING_OT_veh_state, FRESING_OT_veh_remove, FRESING_OT_veh_swap_quay,
@@ -763,7 +798,7 @@ CLASSES = (FRESING_OT_veh_page, FRESING_OT_veh_pick, FRESING_OT_veh_set, FRESING
 
 def register() -> None:
     WM = bpy.types.WindowManager
-    WM.fr_v_dirt = FloatProperty(name="Dirt", min=0.0, max=100.0, subtype="PERCENTAGE", get=_dirt_get, set=_dirt_set,
+    WM.fr_v_dirt = FloatProperty(name="Dirt", min=0.0, max=100.0, precision=0, subtype="PERCENTAGE", get=_dirt_get, set=_dirt_set,
                                  description="How dirty it is: 0 = just washed, 25 = as most on the road, 100 = off a building site")
     for i, w in enumerate(("c1", "c2", "c3")):
         get, put, text, typed = _colour(w)

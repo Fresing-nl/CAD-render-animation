@@ -1,0 +1,25 @@
+# The vehicles' page – for who adds to it (task 0836g; 0883m, 0887b, 0883c …)
+
+**A new design or kind: nothing to do here.** The page asks `spec.kinds(group, offered=True)` and `PG.designs(group)`; a design with `offered=True` has its picture among the others, a type
+without one is greyed.
+
+**A new choice of a kind: nothing to do here either.** `ui_vehicles.draw_page` draws `vehicles.fields(sp)`: every `Field.group` is a fold with that heading (order: as the fields
+come), every field by its sort –
+
+| sort | drawn as |
+| --- | --- |
+| `one` | up to 4 short options: buttons side by side; more: a menu. An option that does not fit is greyed, `spec.why_not` is its tooltip |
+| `number` | a slider with its unit + **Auto** (None = automatic, `spec.value` says what it is then) |
+| `several` | **Add…** + one row per thing with its own fields and an X |
+
+A new **sort** = a branch in `ui_vehicles.field_row`, its change in `page.Page` (a method that ends in `_set`) and a small operator like `FRESING_OT_veh_set`.
+
+**Groups of trucks (0883m):** put them between `draw_types` and `draw_designs` in `draw_page` as one more row of buttons; keep the choice in `Page`; `PG.designs(group)` is the only place that
+lists designs, so a filter goes there. **Save as mine…:** a button in the left column under Random; `Page.sp` is the whole vehicle as plain JSON (`spec.write`). A saved one goes in
+with `Page._set` or `ops_vehicles.PAGE["page"] = Page(sp)`, then `ops_vehicles.ready()`.
+
+**Rules.** Buttons of the page change no project (no undo step; `_Page`). Place and Change do, one step each. The page keeps working for a vehicle whose design is no longer offered.
+`Page.locks` holds names of fields, `group`, `design`, `paint`, `dirt`; Random (`PG.another`) leaves them as they are.
+After every change of `PAGE["page"].sp` call `ready()`: it declares the sliders, asks for the picture, draws the windows again.
+
+**Many:** `many.ask(...)` = the wishes as JSON; a new way of standing = a function that returns `Put`s, a name in `many.WAYS`, a branch in `many.plan` and in `vehicle_sets._ways`.
