@@ -769,7 +769,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0883k | **Paint schemes for trucks, bodies and trailers together** (owner 25 Dec) | worker | Opus · Medium | open – after 0883a's note | tasks/0883-trucks-you-put-together.md |
 | 0883l | **The truck randomizer: starts from what the truck is for** (owner 25 Dec) | worker | Opus · Medium | open – after 0883a's note; lands after 0883g and h | tasks/0883-trucks-you-put-together.md |
 | 0883m | **The truck page: put together, Random with locks, save as mine** (owner 25 Dec) | worker | Opus · Medium | open – after 0836g and 0883a | tasks/0883-trucks-you-put-together.md |
-| 0884p | **Which real trailers there are: sizes, ranges, steering** (findings only) (owner 25 Dec) | worker | Opus · Medium | open – **can start** | tasks/0884-trailers-you-put-together.md |
+| 0884p | **Which real trailers there are: sizes, ranges, steering** (findings only) (owner 25 Dec) | worker | Opus · Medium | **running** (25 Dec) | tasks/0884-trailers-you-put-together.md |
 | 0884a | **The frame of a trailer: put together from modules, and what fits** (owner 25 Dec) | worker | Opus · High | open – after 0883a's note `tasks/0883/TRUCK-API.md` is on `main` | tasks/0884-trailers-you-put-together.md |
 | 0884b | **Trailer steering, the core** – led by the king pin, by itself, turning bogie, every line, by hand; reversing to a dock (owner 25 Dec) | worker | Opus · High | open – **can start** | tasks/0884-trailers-you-put-together.md |
 | 0884c | **Trailers in the app: couple, drive, steer, reverse; the room a transport needs** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after 0884b | tasks/0884-trailers-you-put-together.md |
