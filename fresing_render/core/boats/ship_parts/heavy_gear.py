@@ -159,7 +159,7 @@ def _foredeck(v):
             parts += S.cabinet((.9 * k, s * 6.2 * k, 0), (.9, .35, 1.1), 180, "white") + [K.slab("ROPE BOX", "band", (.2 + g) * k, (1.2 + g) * k, *sorted((s * 7.0 * k, s * 8.0 * k)), 0, .7 * k, .04) for g in (-1.6, 0)]
         # the spare anchor on its feet, a small davit, a stowed fender, stores in crates
         from .heavy_hull import anchor
-        parts += [q.moved(t=(-3.1 * k, 7.6 * k, 2.5 * k), node="body") for q in _black(anchor(.95 * k))] + [rbox("ANCHOR CRADLE", "winch", (.3, 3.2 * k, .5 * k), (-2.6 * k + g, 8.0 * k, .25 * k), .03, 1) for g in (-.7, .4)]
+        parts += [q.moved(t=(-3.1 * k, 7.6 * k, 1.72 * k), node="body") for q in _black(anchor(.95 * k))] + [rbox("ANCHOR CRADLE", "winch", (.3, 3.2 * k, .5 * k), (-2.6 * k + g, 8.0 * k, .25 * k), .03, 1) for g in (-.7, .4)]
         parts += [tube("DAVIT", "winch", [(.2 * k, -5.9 * k, 0), (.2 * k, -5.9 * k, 2.3), (1.6, -5.4 * k, 3.6)], .10, 10), F.cyl("DAVIT RAM", "chrome", (.3 * k, -5.8 * k, 1.2), (1.0, -5.65 * k, 2.8), .05, 8)]
         parts += [rbox("CRATE", "timber", (1.1, .9, .7), (-3.4 * k, 4.9 * k, .35), .02, 1), rbox("CRATE", "yellow", (.8, 1.1, .8), (-1.0 * k, -7.4 * k, .4), .04, 1)]
         coil = [(math.cos(a) * r - 3.0 * k, math.sin(a) * r + -4.6 * k, .07 + .10 * i) for i in range(4) for r in (.55 * k,) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]

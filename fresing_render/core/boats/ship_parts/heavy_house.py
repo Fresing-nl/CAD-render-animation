@@ -37,7 +37,7 @@ def main(v) -> tuple:
 
 def _pipe(v) -> float:
     """The funnel's length."""
-    return min(6.0, .26 * v.long)
+    return min(6.0, .24 * v.long)
 
 
 def bridge(v) -> tuple:
@@ -48,6 +48,9 @@ def bridge(v) -> tuple:
 
 def _windows(W, v, k0):
     n = len(W.P)
+    b, w, _step, _r = main(v)
+    l = v.long / 2
+    hung = [(l, -.30 * w), (l, .66 * w), (l, -.62 * w), *((x, s * y) for s in (-1, 1) for x, y in ((-l + 4.4, b), (-l + 6.6, b), (-l + 7.9, b), (l - 3.2, w)))]
     for i in range(n):
         o, u, nn, L = W.edge(i)
         aft = nn[0] < -.9
@@ -55,7 +58,7 @@ def _windows(W, v, k0):
             z = q * FLOOR + S.SILL + S.HIGH / 2
             if aft and q == 0:
                 continue
-            W.row(i, z, k0 + 31 * i + 7 * q, step=3.1 if not aft else 3.8)
+            W.row(i, z, k0 + 31 * i + 7 * q, hung if q == 0 else (), step=3.1 if not aft else 3.8)
         if nn[0] < .5 and L > 3 and q >= 0:
             for q in range(min(3, int(v.floors) - 1)):
                 if aft or q < 2:
@@ -327,6 +330,7 @@ def _crane(v, parts, moves):
 
 def _make(v):
     parts, many, moves, lamps = [], [], {}, []
+    lamps.append(S.rooms_lit(parts, (0, 0, 4)))
     _block(v, parts, many)
     _boat_decks(v, parts, many, moves, lamps)
     _wings(v, parts, many, lamps)
@@ -369,6 +373,7 @@ def _side(v):
     q, off = _high(v)
     l, w, foot = v.long / 2, v.foot / 2, v.foot
     parts, many, moves, lamps = [], [], {}, []
+    lamps.append(S.rooms_lit(parts, (0, 0, 4)))
     _block(q, parts, many)
     _wings(q, parts, many, lamps)
     _bridge(q, parts, many, lamps, moves)

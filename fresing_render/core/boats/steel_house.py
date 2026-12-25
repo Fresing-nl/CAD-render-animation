@@ -10,6 +10,7 @@ import math
 import manifold3d as m3
 import numpy as np
 
+from .. import lamps as LA
 from ..vehicles.kit import Part, part, rounded, tube
 from . import fit as F, ship_kit as K
 from .cabin import ccw
@@ -104,9 +105,12 @@ class Walls:
             e = w * (.25 + q)
             self._flat("CURTAIN", "white" if q < .2 else "canvas", A, [(-w / 2, -h / 2), (-w / 2 + e, -h / 2), (-w / 2 + e, h / 2), (-w / 2, h / 2)], -.24, -.22)
 
-    def row(self, i, z, seed, **kw):
-        for s in rows(self.edge(i)[3], seed, **kw):
-            self.window(i, s, z)
+    def row(self, i, z, seed, shut=(), **kw):
+        """One floor's windows along a wall; none within a metre of ``shut`` = [(x, y)], where something hangs on it."""
+        o, u, _n, L = self.edge(i)
+        for s in rows(L, seed, **kw):
+            if all(np.hypot(*(o + u * s)[:2] - q) > 1.0 for q in shut):
+                self.window(i, s, z)
 
     def door(self, i, s, z, deep=0.0):
         """A steel door on its sill, in a nook when ``deep``."""
@@ -175,6 +179,13 @@ def _joined(parts) -> list:
     for p in parts:
         out.setdefault((p.name, p.mat, p.node, p.lamp), []).append(p)
     return [join(ps) if len(ps) > 1 else ps[0] for ps in out.values()]
+
+
+def rooms_lit(parts, at):
+    """The lamp that says whether the rooms behind the windows are lit (``ship_looks.lit`` reads its state): a speck inside the house, seen by nobody."""
+    parts.append(K.slab("ROOM LAMP", "dark", at[0] - .05, at[0] + .05, at[1] - .05, at[1] + .05, at[2] - .05, at[2] + .05, 0))
+    parts[-1].lamp = "rooms:lens"
+    return LA.Lamp("rooms", "window", tuple(at), (0, 0, 1), w=.1, h=.1)
 
 
 # ------------------------------------------------------------------------------------------------- what is fixed to it

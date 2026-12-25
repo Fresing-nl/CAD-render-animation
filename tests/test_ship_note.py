@@ -92,4 +92,4 @@ def test_the_table_of_limits_is_the_code_s():
 
 def test_every_unit_the_note_names_is_there():
     line = next(r for r in TEXT.splitlines() if "The ready ones:" in r)
-    assert sorted(re.search(r"The ready ones: `([a-z ]+)`", line)[1].split()) == sorted(m.id for m in F.modules("unit"))
+    assert sorted(re.search(r"The ready ones: `([a-z_ ]+)`", line)[1].split()) == sorted(m.id for m in F.modules("unit"))

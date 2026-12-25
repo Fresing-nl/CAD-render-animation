@@ -86,18 +86,28 @@ def sea(scene, hull, foam=1.0):
     G = G - [G[..., 0].mean(), G[..., 1].mean(), np.median(G[..., 2])]
     V_, F_, n = [], [], 0
     sx, sy = (G[0, -1] - G[0, 0])[:2], (G[-1, 0] - G[0, 0])[:2]
+    steps = (1, 1, 2, 2, 4, 4, 8, 8)
+
+    def ring(q):
+        return np.unique(np.r_[np.arange(0, m, steps[q]), m - 1])
     for i_ in range(-6, 7):
         for j_ in range(-6, 7):
-            r = max(abs(i_), abs(j_))
-            step = (1, 1, 2, 4, 4, 8, 8)[r]
-            k = np.unique(np.r_[np.arange(0, m, step), m - 1])
-            g = G[np.ix_(k, k)] + [0, 0, -.02 * (step - 1)] + np.r_[i_ * sx + j_ * sy, 0]
+            k = ring(max(abs(i_), abs(j_)))
+            g = G[np.ix_(k, k)] + np.r_[i_ * sx + j_ * sy, 0]
+            for edge, i, j in (((0, slice(None)), i_, j_ - 1), ((-1, slice(None)), i_, j_ + 1), ((slice(None), 0), i_ - 1, j_), ((slice(None), -1), i_ + 1, j_)):
+                kk = ring(max(abs(i), abs(j)))                                   # a finer tile's edge lies on its coarser neighbour's: no gap
+                if len(kk) < len(k):
+                    row = g[edge][np.searchsorted(k, kk)]
+                    g[edge] = np.stack([np.interp(k, kk, row[:, q]) for q in range(3)], -1)
             c = len(k)
             i, j = np.meshgrid(np.arange(c - 1), np.arange(c - 1), indexing="ij")
             q = n + i * c + j
             V_.append(g.reshape(-1, 3))
             F_.append(np.stack([q, q + 1, q + c + 1, q + c], -1).reshape(-1, 4))
             n += c * c
+    P = np.concatenate(V_)                                                       # one water: tiles share their edges, so the shading runs on
+    _u, first, same = np.unique(np.round(P / .02).astype("i8"), axis=0, return_index=True, return_inverse=True)
+    V_, F_, n = [P[first]], [same.ravel()[np.concatenate(F_)]], len(first)
     far = 30000.0
     V_.append(np.array([(-far, -far, -.9), (far, -far, -.9), (far, far, -.9), (-far, far, -.9)]))
     F_.append(np.array([(n, n + 1, n + 2, n + 3)]))

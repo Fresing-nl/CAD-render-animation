@@ -66,6 +66,7 @@ def _jacket(v):
                             side /= max(1e-6, np.linalg.norm(side))
                             up = np.cross(side, d) * (.46 * r + .20)
                             parts.append(tube("JACKET ANODE", "anode", [c + up - d * .8, c + up + d * .8], .11, 4))
+                            parts += [tube("ANODE FOOT", "anode", [c + d * g_ + up * .6, c + d * g_ + up], .035, 5) for g_ in (-.55, .55)]
     if not K.light():                                                   # pile sleeves at its foot, plates it will stand on
         for s, t in corner:
             c = leg(-L / 2 + 2.6, s, t)
