@@ -18,6 +18,20 @@ Four small tasks that touch no file of each other. Each starts from `main`. **Ev
 
 **Done when:** the proof script says what goes, both ways round · one Ctrl+Z brings all models back.
 
+### Report – 0881a
+
+**Status:** done. Sonnet · Medium, right for this. No subagents. One `[full run]` (51764166716):
+one job ("real app r63") hung while fetching the repository and stopped at 15 minutes, its re-run was green.
+
+- **Changed:** the window (One part again, Split into its bodies) now looks at the model and all its copies, as the button does.
+  With more than one model every loss names it ("Swing 0 (ARM in TEST.BODIES)"). "Nothing of your work is lost" only when true for
+  all. The message after OK names the same things, as a warning. Guide: one sentence.
+- **Checked** (web machine): both proof scripts now name the joint and the group, pressed on either model. Tests: joint, material
+  group, hidden, pose on the original / the copy / both, pressed on either; paint, logos and labels of every copy come back;
+  Split names a copy's milling workpiece before and after. These fail without the change. In the real Blender one Ctrl+Z brought
+  the split back on both models.
+- **Open:** nothing.
+
 ---
 
 # 0881b – Describe the looks: refusals, exact names, steel, "cover", "but also"
