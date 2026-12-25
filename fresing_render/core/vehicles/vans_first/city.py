@@ -139,8 +139,8 @@ _T = ("van", "now", "small")
 
 
 def _back(x):
-    """What stands at the rear end moves with it."""
-    return lambda v: {"at": (round(x[0] + v.rear - FIRST.rear, 4), *x[1:])}
+    """What stands at the rear end moves with it (measured at 4.50 m)."""
+    return lambda v: {"at": (round(x[0] + v.rear + 3.60, 4), *x[1:])}
 
 
 # measured from its own drawing (``slots.measured``, ``slots.surface``)
@@ -151,12 +151,12 @@ SLOTS = (
     Slot("headlamps", (.763, .706, .832), about((0, .706, .832), ((.53, .775), (.68, .728), (.885, .738), (.885, .935), (.78, .935), (.57, .893))), drawn=("HEAD LAMP", "INDICATOR", "DAY LIGHT", "POSITION LAMP"), pair=True, room=(.45, .06), form="van_city",
          tags=_T, bow=((-.179, 0), (-.06, -.044), (.06, -.10), (.18, -.25)), lean=((-.108, 0), (0, -.02), (.108, -.11))),
     Slot("grille", (.837, 0, .834), about((0, 0, .834), BAND), drawn=("GRILLE",), room=(.15, .05), tags=_T, bow=((-.505, -.045), (-.327, -.01), (.327, -.01), (.505, -.045)), lean=((-.044, 0), (.044, -.05))),
-    Slot("mirrors", (-.60, .896, 1.18), corners(-.10, -.12, .16, .12), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.10, .30), tags=_T, lean=((-.12, 0), (.12, -.06))),
+    Slot("mirrors", (-.60, .896, 1.18), corners(-.10, -.12, .16, .12), look="side", drawn=("MIRROR",), pair=True, open=False, room=(.10, .36), tags=_T, lean=((-.12, 0), (.12, -.06))),
     Slot("handles", (-1.49, .926, .94), corners(-.10, -.035, .10, .035), look="side", drawn=("DOOR HANDLE@side", "HANDLE POCKET@side"), pair=True, open=False, room=(.02, .08), tags=_T),
     Slot("steps", (-1.38, .909, .27), corners(-.88, -.04, .88, .04), look="side", pair=True, open=False, room=(.05, .18), tags=_T, label="Side step", lean=((-.04, -.035), (.04, -.015)),
          sized=lambda v: {"at": (round(-v.wheelbase / 2, 4), .909, .27), "outline": corners(-v.wheelbase / 2 + .48, -.04, v.wheelbase / 2 - .48, .04)}),
-    Slot("arches", (0, .92, .326), arch(.388, .432, -.08), look="side", pair=True, open=False, room=(.03, .06), tags=_T, sized=lambda v: {"also": (Also((-v.wheelbase, .92, .326)),)}),
-    Slot("railcover", (-2.915, .885, 1.10), corners(-.36, -.025, .36, .025), look="side", drawn=("DOOR RAIL",), pair="right", open=False, room=(.07, .05), tags=_T, only={"side_door": ("right", "both")}),
+    Slot("arches", (0, .92, .326), arch(.388, .432, -.08), look="side", pair=True, room=(.03, .06), tags=_T, sized=lambda v: {"also": (Also((-v.wheelbase, .92, .326)),)}),
+    Slot("railcover", (-2.915, .885, 1.10), corners(-.36, -.025, .36, .025), look="side", drawn=("DOOR RAIL",), pair="right", room=(.07, .05), tags=_T, only={"side_door": ("right", "both")}),
     Slot("rearbumper", (-3.585, 0, .40), about((0, 0, .40), ((-.895, .21), (.895, .21), (.895, .595), (.80, .595), (.74, .505), (-.74, .505), (-.80, .595), (-.895, .595))), "rear", drawn=("REAR BUMPER", "REAR REFLECTOR", "REAR FOG LAMP"),
          room=(.30, .28), tags=_T, sized=_back((-3.585, 0, .40)), bow=((-.895, -.10), (-.8, -.02), (0, 0), (.8, -.02), (.895, -.10)), lean=((-.19, -.03), (0, 0), (.2, -.05))),
     Slot("taillamps", (-3.488, .811, 1.03), corners(-.07, -.325, .07, .325), "rear", drawn=("TAIL", "REVERSING LAMP"), pair=True, room=(.14, .06), form="van_city", tags=_T, sized=_back((-3.488, .811, 1.03)), lean=((-.325, 0), (.325, -.08))),

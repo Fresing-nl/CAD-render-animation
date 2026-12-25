@@ -94,9 +94,9 @@ SLOTS = (
          bow=((-1.056, -.15), (-.792, -.045), (-.528, -.016), (0, 0), (.528, -.016), (.792, -.045), (1.056, -.15)), lean=((-.334, 0), (0, -.013), (.335, -.046))),
     Slot("grille", (1.53, 0, 1.369), corners(-.83, -.095, .83, .095), drawn=("GRILLE",), inside="hatch", room=(.18, .06), tags=_T, bow=((-.83, -.062), (-.554, -.016), (.554, -.016), (.83, -.062))),
     Slot("visor", (1.186, 0, 3.04), corners(-.98, -.11, .98, .11), drawn=("SUN VISOR", "VISOR FOOT"), open=False, room=(.12, .28), bare=True, tags=_T, bow=((-1, -.081), (-.5, -.017), (0, 0), (.5, -.017), (1, -.08)), lean=((-.12, 0), (.12, -.104))),
-    Slot("mirrors", (1.05, 1.229, 2.355), corners(-.15, -.42, .30, .42), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .42), tags=_T, lean=((-.405, 0), (0, -.012), (.405, -.038))),
+    Slot("mirrors", (1.05, 1.205, 2.355), corners(-.15, -.42, .30, .42), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .45), tags=_T, lean=((-.405, 0), (0, -.012), (.405, -.038))),
     Slot("steps", (.914, 1.242, .652), about((.914, 1.242, .652), ((.70, .40), (1.20, .40), (1.20, .905), (.63, .905)), "side"), look="side", drawn=("STEP",), pair=True, on="frame", room=(.40, .05), tags=_T),
-    Slot("arches", (0, 1.25, .50), arch(.605, .665, -.20, 107, -.86), look="side", drawn=("ARCH TRIM",), pair=True, open=False, room=(.08, .06), tags=_T),
+    Slot("arches", (0, 1.25, .50), arch(.605, .665, -.20, 107, -.86), look="side", drawn=("ARCH TRIM",), pair=True, room=(.08, .06), tags=_T),
     Slot("deflectors", (1.37, 1.125, 1.64), corners(-.055, -.28, .055, .28), pair=True, open=False, room=(.03, .10), tags=_T, bow=((-.055, 0), (0, -.033), (.027, -.072), (.055, -.142)), lean=((-.36, 0), (.36, -.045))),
     Slot("markers", (-.62, 1.25, 1.17), corners(-.08, -.03, .08, .03), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T),
 )

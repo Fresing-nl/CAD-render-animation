@@ -93,10 +93,10 @@ SLOTS = (
     Slot("hatch", (1.43, 0, 1.55), corners(-.997, -.417, .997, .417), drawn=("FRONT PANEL", "BADGE"), room=(.12, .06), tags=_T, bow=((-.997, -.06), (-.747, -.012), (-.5, 0), (.5, 0), (.747, -.012), (.997, -.06)), lean=((-.417, 0), (0, -.02), (.417, -.052))),
     Slot("grille", (1.427, 0, 1.498), corners(-.874, -.315, .874, .315), drawn=("GRILLE",), inside="hatch", room=(.20, .05), tags=_T, bow=((-.874, -.025), (-.582, -.006), (.582, -.006), (.874, -.025)), lean=((-.315, 0), (.315, -.035))),
     Slot("visor", (1.278, 0, 2.75), corners(-1.08, -.09, 1.08, .09), drawn=("SUN VISOR", "VISOR FOOT"), open=False, room=(.10, .28), bare=True, tags=_T, bow=((-1.08, -.05), (-.5, -.005), (.5, -.005), (1.08, -.05)), lean=((-.09, 0), (.09, -.044))),
-    Slot("mirrors", (1.04, 1.233, 2.62), corners(-.12, -.16, .30, .16), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .42), tags=_T, lean=((-.16, 0), (.16, -.02))),
+    Slot("mirrors", (1.04, 1.20, 2.62), corners(-.12, -.16, .30, .16), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .42), tags=_T, lean=((-.16, 0), (.16, -.02))),
     Slot("steps", (.876, 1.245, .945), about((.876, 1.245, .945), ((.76, .60), (1.17, .60), (1.17, 1.285), (.60, 1.285), (.76, 1.06)), "side"), look="side", drawn=("STEP",), pair=True, on="frame", room=(.40, .05), tags=_T),
     Slot("arches", (0, 1.25, .52), about((0, 1.25, .52), ((.72, .45), (.72, .895), (.44, 1.25), (-.38, 1.25), (-.48, 1.215), (-.58, 1.215), (-.58, 1.14), (-.46, 1.14), (-.36, 1.17), (.40, 1.17), (.64, .86), (.64, .45)), "side"), look="side", drawn=("ARCH TRIM",),
-         pair=True, open=False, room=(.08, .06), tags=_T),
+         pair=True, room=(.08, .06), tags=_T),
     Slot("markers", (-.50, 1.25, 1.27), corners(-.07, -.025, .07, .025), look="side", drawn=("SIDE MARKER",), pair=True, open=False, room=(.03, .05), tags=_T),
 )
 MODULE = Cab("site", "Building site", make, asks=("doors",), seam=lambda v: SEAM, sizes=("day",), tyre=(.49, .56),

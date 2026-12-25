@@ -587,21 +587,29 @@ def measured(parts, look="front", n=9) -> dict:
     return {"at": tuple(at), "outline": ((a0, b0), (a1, b0), (a1, b1), (a0, b1)), "bow": line(A, mid), "lean": line(B, z)}
 
 
-def surface(parts, look, a0, b0, a1, b1, n=7) -> dict:
-    """The same of a place on closed bodywork: ``parts`` = the type without what stands there; from (across, up) to (across, up) in its coordinates."""
+def _tree(parts):
     from mathutils.bvhtree import BVHTree
     V, T, m = [], [], 0
     for p in parts:
         V.append(p.V), T.append(p.T + m)
         m += len(p.V)
-    tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist())
-    A, B, D = np.linspace(a0, a1, n), np.linspace(b0, b1, n), np.full((n, n), np.nan)
-    for i, a in enumerate(A):
-        for j, b in enumerate(B):
-            start, way = {"front": ((9, a, b), (-1, 0, 0)), "rear": ((-19, a, b), (1, 0, 0)), "side": ((a, 9, b), (0, -1, 0))}[look]
-            hit = tree.ray_cast(start, way, 30)[0]
-            if hit is not None:
-                D[i, j] = {"front": hit[0], "rear": -hit[0], "side": hit[1]}[look]
+    return BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist())
+
+
+def _hit(tree, look, Q) -> np.ndarray:
+    """How far out the first thing stands that is met from outside at points (across, up); nan = nothing."""
+    out = []
+    for a, b in Q:
+        start, way = {"front": ((9, a, b), (-1, 0, 0)), "rear": ((-19, a, b), (1, 0, 0)), "side": ((a, 9, b), (0, -1, 0))}[look]
+        hit = tree.ray_cast(start, way, 30)[0]
+        out.append(np.nan if hit is None else {"front": hit[0], "rear": -hit[0], "side": hit[1]}[look])
+    return np.array(out, float)
+
+
+def surface(parts, look, a0, b0, a1, b1, n=7) -> dict:
+    """The same of a place on closed bodywork: ``parts`` = the type without what stands there; from (across, up) to (across, up) in its coordinates."""
+    A, B = np.linspace(a0, a1, n), np.linspace(b0, b1, n)
+    D = _hit(_tree(parts), look, [(a, b) for a in A for b in B]).reshape(n, n)
     far = float(np.nanmax(D))
     am, bm = round((a0 + a1) / 2, 3), round((b0 + b1) / 2, 3)
     at = {"front": (round(far, 3), am, bm), "rear": (round(-far, 3), am, bm), "side": (am, round(far, 3), bm)}[look]
@@ -626,9 +634,29 @@ def check_type(t, v, parts=()) -> list:
         for name, at, half in _names(s):
             if not any(p.name.startswith(name) for p in names[s.id]):
                 out.append(f"{s.id}: the type draws no part whose name begins with {name}{at}{half}")
+        P = np.concatenate([p.V for p in names[s.id]] or [np.zeros((0, 3))])
+        Q, d = _depths(s, P * [1, -1, 1] if s.pair == "right" else P)
+        d = d[_beyond(s.outline, Q) < 0]
+        if len(P) and (not len(d) or not -.012 <= d.max() <= s.room[1] + .02):
+            out.append(f"{s.id}: its own drawing " + ("does not lie in its outline" if not len(d) else f"comes to {d.max():.3f} m out of its surface: at, bow or lean is wrong"))
         if s.id in MUST and s.drawn:
             lit = {p.lamp.rpartition(":")[0] for p in names[s.id]}
             out += [f"{s.id}: its own drawing has no {k} lamp" for k in MUST[s.id] if not any(q.kind == k and q.name in lit for q in m.lamps)]
+    core = [p for p in m.parts if not owner(t.slots, p)]
+    trees = {}
+    for s in slots:
+        if s.open:
+            continue
+        right = s.pair == "right"
+        tree = trees[right] = trees.get(right) or _tree([p.mirrored() for p in core] if right else core)
+        (a0, a1), (b0, b1) = box(s)
+        Q = np.array([(a, b) for a in np.linspace(a0, a1, 11) for b in np.linspace(b0, b1, 11)])
+        Q = Q[_beyond(s.outline, Q) < -.002]
+        k = 0 if s.look == "side" else 1
+        d = _hit(tree, s.look, Q + [s.at[k], s.at[2]]) - (s.at[1 - k] * (-1 if s.look == "rear" else 1) + out_at(s, Q[:, 0], Q[:, 1]))
+        d = d[np.abs(d) < s.room[0] + .15]
+        if not len(d) or abs(np.median(d)) > .02:
+            out.append(f"{s.id}: the bodywork there lies " + (f"{np.median(d):.3f} m further out than the slot says" if len(d) else "nowhere near the slot"))
     where = {}
     for p in m.parts:
         if p.lamp:
