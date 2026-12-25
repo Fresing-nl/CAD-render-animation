@@ -63,7 +63,7 @@ USES = {
 }
 ACCESSIBLE = 3.5
 DEFAULT = {
-    "id": "", "name": "", "kind": "yard", "use": "car", "angle": 90, "length": 64.0, "width": 35.0, "outline": None, "gate": None, "holes": [],
+    "id": "", "name": "", "kind": "yard", "use": "car", "angle": 90, "length": 64.0, "width": 35.0, "outline": None, "gate": None, "holes": [], "taken": [],
     "accessible": 2, "charging": 4, "trees": True, "lamps": True, "barriers": True, "arrows": True, "surface": "asphalt",
     "floors": 3, "ramp": "straight", "modules": 2, "fill": 0.5, "seed": 1,
     "x": 0.0, "y": 0.0, "z": None, "turn": 0.0,
@@ -165,13 +165,14 @@ def clean(spec: dict | None = None, **more) -> dict:
         except (TypeError, ValueError):
             raise ParkError("The car park's outline cannot be read.") from None
         ol = [p for k, p in enumerate(ol) if math.dist(p, ol[k - 1]) > 0.01]
+        if len(ol) > 3 and crosses(ol):
+            raise ParkError("The outline crosses itself.")
         if len(ol) < 3 or abs(area(ol)) < 4:
             raise ParkError("A car park needs an outline with room inside.")
-        if crosses(ol):
-            raise ParkError("The outline crosses itself.")
         s["outline"] = [list(p) for p in (ol if area(ol) > 0 else ol[::-1])]
     if s["gate"] is not None:
         s["gate"] = [float(v) for v in s["gate"][:2]]
+    s["taken"] = [str(q) for q in s["taken"]]
     s["holes"] = [[[float(a), float(b)] for a, b in h] for h in s["holes"]]
     return s
 
@@ -432,6 +433,30 @@ def _reach(p, n, lines) -> tuple | None:
     return best
 
 
+def _aim(poly, holes, p, n, lines):
+    """(worth, the way in, (metres, which lane)) from p to the nearest place on a lane, turned at most 70 degrees from straight in."""
+    best = None
+    p = np.asarray(p, float)
+    for i, a, b in lines:
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        m = max(int(np.hypot(*(b - a)) / 1.0), 1)
+        for k in range(m + 1):
+            q = a + (b - a) * k / m
+            d = float(np.hypot(*(q - p)))
+            if d < 1.0:
+                continue
+            u = (q - p) / d
+            c = float(u @ np.asarray(n))
+            g = d * (1.6 - 0.6 * c)
+            if c < 0.34 or best is not None and g >= best[0] - 1e-6:
+                continue
+            on = p + u * np.linspace(0.3, d, max(int(d / 0.5), 2))[:, None]
+            if not inside(poly, on).all() or any(overlap(band(p + u * 0.1, q, 1.2), h) for h in holes):
+                continue
+            best = (g, (float(u[0]), float(u[1])), (d, i))
+    return best
+
+
 def yard(spec: dict) -> Plan:
     s = clean(spec)
     own = s["kind"] == "own"
@@ -522,9 +547,18 @@ def yard(spec: dict) -> Plan:
         met = (abs((ln["from"] if inn[0] > 0 else ln["to"]) - p[0]) + 0.02, ln["id"])
         if one_way and len(lanes) == 1:
             ln["way"] = 1 if inn[0] > 0 else -1
+    if met is None:                                        # not straight ahead: at an angle, to the nearest lane one can get to
+        tries = [(p, inn)]
+        if s["gate"] is None:
+            tries += [((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f), _gate_point(poly, (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))[1])
+                      for a, b in zip(poly, poly[1:] + poly[:1]) for f in (0.25, 0.5, 0.75)]
+        got = [(q[0], a, q[1], q[2]) for a, n_ in tries for q in [_aim(poly, room.holes, a, n_, lines)] if q]
+        if got:
+            _g, p, inn, met = min(got, key=lambda q: round(q[0], 6))
     if met is None:
         raise ParkError("No way in from there: the lanes cannot be reached straight from that place on the edge.")
-    barriers = s["barriers"] and not own and s["use"] in ("car", "van") and met[0] > 6.0 and not along_it
+    square = max(abs(inn[0]), abs(inn[1])) > 0.98
+    barriers = s["barriers"] and not own and s["use"] in ("car", "van") and met[0] > 6.0 and not along_it and square
     half = (c + 1.6) / 2 if barriers else max(c / 2, w / 2) if not along_it else w / 2
     hit = (p[0] + inn[0] * met[0], p[1] + inn[1] * met[0])
     far = (p[0] - inn[0] * OUT, p[1] - inn[1] * OUT)
@@ -695,7 +729,7 @@ def _row_ends(by_row, room, s) -> list:
 
 
 def _plant(plan: Plan, islands: list, s: dict) -> None:
-    rng = random.Random(f"{s['seed']} islands")
+    rng = random.Random(f"{s['id']} islands")
     n_lamp = 0
     for k, q in enumerate(sorted(islands, key=lambda q: (round(q[0][0], 2), round(q[0][1], 2)))):
         p = np.array(q)
@@ -783,7 +817,11 @@ def arrows(plan, i, p, q, wide, one, s) -> None:
     side = np.array([d[1], -d[0], 0.0])
     m = max(1, int(n // 22))
     for k in range(m):
-        at = p + d * n * (k + 0.5) / m
+        at = p + d * n * (k + 0.5) / m if not i.startswith("way") else np.array([*plan.gate["at"], 0.0]) + 1.9 * np.array([*plan.gate["in"], 0.0])
+        if i.startswith("way"):                            # one, just inside
+            if not one or "on" in i or k:
+                continue
+            at = p + d * float((at - p) @ d)
         size = 1.0 if s["use"] in ("car", "van") else 1.7
         if one:
             plan.paint.append(("arrow", (tuple(at[:2]), float(math.atan2(d[1], d[0])), size), float(at[2])))
@@ -1114,13 +1152,169 @@ def standing(p: Plan, share: float | None = None, seed: int | None = None) -> li
     not change with the others."""
     s = p.spec
     share, seed = s["fill"] if share is None else share, s["seed"] if seed is None else seed
-    ranks = sorted(p.bays, key=lambda b: random.Random(f"{seed} {b.slot.id} there").random() + (0.35 if b.what == "accessible" else 0.0))
-    n = int(round(share * len(ranks)))
+    ranks = sorted((b for b in p.bays if b.slot.id not in set(s["taken"])), key=lambda b: random.Random(f"{seed} {b.slot.id} there").random() + (0.35 if b.what == "accessible" else 0.0))
+    n = min(int(round(share * len(p.bays))), len(ranks))
     out = []
     for b in ranks[:n]:
         r = random.Random(f"{seed} {b.slot.id}")
         out.append((b, r.random(), "backwards" in b.slot.enter and r.random() < 0.28))
     return sorted(out, key=lambda q: q[0].slot.id)
+
+
+def footprint(p: Plan) -> list:
+    """The ground it stands on, in its own frame: its outline, and round ramps beside it."""
+    if p.spec["kind"] != "storeys" or p.spec["ramp"] != "round":
+        return [tuple(q) for q in p.outline]
+    far = p.build["half_u"] + 1.0 + MODULE / 2 + TURN_W / 2 + 0.8
+    y = [q[1] for q in p.outline]
+    return [(-far, min(y)), (far, min(y)), (far, max(y)), (-far, max(y))]
+
+
+# ---- a surface of a model ----------------------------------------------------------------------------------------------
+
+def surface(points, tris, face: int, tilt: float = 1.0, step: float = 0.003) -> tuple:
+    """The flat piece a face lies in: (its frame 4 x 4, outline, holes – both in that frame's x, y). ``points`` V x 3 (metres, z up), ``tris``
+    T x 3. Faces count that hang together, lie within ``tilt`` degrees and ``step`` metres of the plane."""
+    P, F = np.asarray(points, float), np.asarray(tris, int)
+    key, back = np.unique(np.round(P, 4), axis=0, return_inverse=True)
+    G = back.reshape(-1)[F]
+    N = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    ln = np.linalg.norm(N, axis=1)
+    N = N / np.maximum(ln, 1e-12)[:, None]
+    n = N[face]
+    if n[2] < 0:
+        n, N = -n, -N
+    if n[2] < math.cos(rad(20)):
+        raise ParkError("This surface is too steep to park on.")
+    o = P[F[face]].mean(0)
+    off = np.abs((P[F] - o) @ n).max(1)
+    ok = (off < step) & (N @ n > math.cos(rad(tilt))) | (off < step) & (ln < 1e-10)
+    ok[face] = True
+    idx = np.flatnonzero(ok)
+    E = np.concatenate([np.sort(G[idx][:, q], 1) for q in ((0, 1), (1, 2), (2, 0))])
+    own = np.tile(idx, 3)
+    _e, eid = np.unique(E, axis=0, return_inverse=True)
+    group = np.arange(len(F))                              # faces over shared edges
+    order = np.argsort(eid.reshape(-1), kind="stable")
+    ee, oo = eid.reshape(-1)[order], own[order]
+    a, b = oo[:-1][ee[1:] == ee[:-1]], oo[1:][ee[1:] == ee[:-1]]
+    for _ in range(10000):
+        lo = np.minimum(group[a], group[b])
+        was = group.copy()
+        np.minimum.at(group, a, lo), np.minimum.at(group, b, lo)
+        group = group[group]
+        if (group == was).all():
+            break
+    keep = idx[group[idx] == group[face]]
+    half = {}
+    for t in G[keep]:                                      # edges with one face only: the borders, walked round
+        for i in range(3):
+            e = (int(t[i]), int(t[(i + 1) % 3]))
+            if (e[1], e[0]) in half:
+                del half[e[1], e[0]]
+            else:
+                half[e] = True
+    nxt = {}
+    for p, q in half:
+        nxt.setdefault(p, []).append(q)
+    x = np.array([1.0, 0, 0]) - n[0] * n
+    x = x / np.linalg.norm(x)
+    y = np.cross(n, x)
+    M = np.eye(4)
+    M[:3, 0], M[:3, 1], M[:3, 2], M[:3, 3] = x, y, n, o
+    loops = []
+    while nxt:
+        p = start = next(iter(nxt))
+        loop = []
+        while p in nxt:
+            q = nxt[p].pop()
+            if not nxt[p]:
+                del nxt[p]
+            loop.append(key[p])
+            p = q
+            if p == start:
+                break
+        q = (np.array(loop) - o) @ np.column_stack([x, y])
+        q = _straight(q)
+        if len(q) > 2 and abs(area(q)) > 1e-3:
+            loops.append(q)
+    if not loops:
+        raise ParkError("No outline was found round this surface.")
+    loops.sort(key=lambda q: -abs(area(q)))
+    out = loops[0] if area(loops[0]) > 0 else loops[0][::-1]
+    return M, [tuple(map(float, q)) for q in out], [[tuple(map(float, q)) for q in h] for h in loops[1:]]
+
+
+def _straight(q, by: float = 0.002) -> np.ndarray:
+    """An outline without the points that lie on the line of their neighbours."""
+    q = np.asarray(q, float)
+    while len(q) > 3:
+        a, c = np.roll(q, 1, 0), np.roll(q, -1, 0)
+        d = c - a
+        h = np.abs(d[:, 0] * (q[:, 1] - a[:, 1]) - d[:, 1] * (q[:, 0] - a[:, 0])) / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)
+        k = np.flatnonzero(h < by)
+        if not len(k):
+            break
+        q = np.delete(q, k[np.r_[True, np.diff(k) > 1]][:1] if len(k) > len(q) - 3 else k[np.r_[True, np.diff(k) > 1]], 0)
+    return q
+
+
+def standing_on(M, outline, things, low: float = 0.06, high: float = 2.2, turn: float = 0.0, cell: float = 0.2) -> list:
+    """What stands on a surface, as rectangles in its frame: ``things`` = [(points V x 3 in the world, triangles)]. ``turn`` = the direction the
+    lanes will have (rectangles along it). What lies lower than ``low`` is driven over, higher than ``high`` under."""
+    ol = np.asarray(outline, float)
+    c, s = math.cos(turn), math.sin(turn)
+    R = np.array([[c, s], [-s, c]])
+    q = ol @ R.T
+    lo, hi = q.min(0), q.max(0)
+    nx, ny = (int(v) for v in np.ceil((hi - lo) / cell) + 1)
+    if nx * ny > 4e6:
+        raise ParkError("This surface is too large.")
+    grid = np.zeros((nx, ny), bool)
+    I = np.linalg.inv(np.asarray(M, float))
+    for P, F in things:
+        P = np.asarray(P, float) @ I[:3, :3].T + I[:3, 3]
+        P = np.column_stack([P[:, :2] @ R.T, P[:, 2]])
+        T = P[np.asarray(F, int)]
+        a, b = T.min(1), T.max(1)
+        T = T[(b[:, 2] > low) & (a[:, 2] < high) & (b[:, :2] > lo).all(1) & (a[:, :2] < hi).all(1)]
+        if not len(T):
+            continue
+        size = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(1)
+        for m in np.unique(np.ceil(np.log2(np.maximum(size / (0.45 * cell), 1.0)))):      # points close enough on every triangle
+            k = int(2 ** min(m, 9))
+            t = T[np.ceil(np.log2(np.maximum(size / (0.45 * cell), 1.0))) == m]
+            u, v = (w.ravel() for w in np.meshgrid(np.arange(k + 1), np.arange(k + 1), indexing="ij"))
+            w = u + v <= k
+            u, v = u[w] / k, v[w] / k
+            for part in np.array_split(t, max(1, len(t) * len(u) // 400000)):
+                p = part[:, None, 0] * (1 - u - v)[None, :, None] + part[:, None, 1] * u[None, :, None] + part[:, None, 2] * v[None, :, None]
+                p = p.reshape(-1, 3)
+                p = p[(p[:, 2] > low) & (p[:, 2] < high)]
+                g = np.floor((p[:, :2] - lo) / cell).astype(int)
+                g = g[(g >= 0).all(1) & (g[:, 0] < nx) & (g[:, 1] < ny)]
+                grid[g[:, 0], g[:, 1]] = True
+    out = []
+    left = grid.copy()
+    for j in range(ny):                                    # rectangles: a run along the lanes, as far across as it goes
+        i = 0
+        while i < nx:
+            if not left[i, j]:
+                i += 1
+                continue
+            e = i
+            while e < nx and left[e, j]:
+                e += 1
+            k = j + 1
+            while k < ny and left[i:e, k].all():
+                k += 1
+            left[i:e, j:k] = False
+            box = np.array([(i, j), (e, j), (e, k), (i, k)], float) * cell + lo
+            out.append([tuple(map(float, v)) for v in box @ R])
+            i = e
+    mid = [np.mean(h, 0) for h in out]
+    ok = inside(ol, mid) | (edge_dist(ol, mid) < 0.5) if mid else []
+    return [h for h, k in zip(out, ok) if k]
 
 
 def write(specs: list) -> str:

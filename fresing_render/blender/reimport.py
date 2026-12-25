@@ -1306,6 +1306,8 @@ def _put_together(scene, st, by_uid, mapping) -> list[str]:
     notes += track_ride.after_model_update(scene, by_uid, mapping)           # machines on track sets (task 0868a)
     from . import platforms
     notes += platforms.after_model_update(scene, by_uid, mapping)            # platforms on cylinders (task 0857e)
+    from . import maker_car_park
+    notes += maker_car_park.after_model_update(scene, by_uid, mapping)       # bays on a part (task 0895c)
     return notes
 
 
@@ -1347,6 +1349,8 @@ def _roll_back(scene, st) -> None:
         screens.sync([ob for ob in old if ob.type == "MESH" and ob.get(build.PROP_KIND) == "part"])
     if st.welds_undo is not None:
         st.welds_undo()
+    from . import maker_car_park
+    maker_car_park.put_back(scene)                   # task 0895c
     logic.rebuild_tree(scene)
 
 
