@@ -82,10 +82,9 @@ your branch once before merging" → the train does it; when a second `[full run
 **Open points**
 - At 17:00 seven unmerged branches add lines to the old file: 0857f, 0866a, 0863e, 0868b and 0834c (on a train then), and
   `jolly-ride`, `intelligent-turing` (0825a). Any that is not on `main` before this one conflicts once and moves its lines.
-- **0877a is ahead in the queue and still adds a line and two changed facts to the old `CLAUDE.md`:** if it lands first, this
-  branch conflicts once more. Then: merge `main`, keep this branch's `CLAUDE.md`, "a long test file is cut into files with
-  `SPLIT_FROM`" into section 2 at "A new test", and `test_tour_go_*.py` / `test_tour_clash*.py` in section 5 and
-  `docs/dev/new-function.md`; push (a catch-up run), queue again.
+- **0868b is ahead in the queue and still adds 10 lines to the old `CLAUDE.md`** (they are here already, `tasks/layout/0868b.md`,
+  compared on 25 Dec): when it lands first, this branch conflicts once more. Then: merge `main`, `git checkout --ours CLAUDE.md`,
+  push (a catch-up run), queue again – a task that is still in the queue keeps its place. No other waiting task touches the file.
 - `app` is the largest area (27 KB): `notes.py <word>` rather than the whole file.
 - Model and effort: Opus · Medium was right.
 
@@ -99,6 +98,13 @@ your branch once before merging" → the train does it; when a second `[full run
   `tests/test_notes.py`), and each of the files has its `Area:` line.
 - Tests on the web machine: 68 + 174 + 2 passed. GitHub: a second `[full run]`, 51682595825 (the owner's instruction), green
   at the first try, 178 jobs, 39.6 min
+
+**Sent back a second time (25 Dec 17:47, `CLAUDE.md`), third round**
+- 0877a landed first, as foreseen. Its rule on long test files is in section 2, the new names of the tour tests in section 5,
+  `docs/dev/new-function.md` and `testing.md`. The ten note files that landed since got their `Area:` line; `notes.py` finds the
+  modules of all of them.
+- Tests on the web machine: 246 passed. GitHub: `[full run]` 51823922596 (the owner's instruction), still running when this was
+  written.
 
 ---
 
