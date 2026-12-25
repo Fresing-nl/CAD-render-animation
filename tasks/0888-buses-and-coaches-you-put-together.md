@@ -1,0 +1,113 @@
+# 0888 – Buses and coaches you put together (0888a – g, p)
+
+**Started by:** owner, 25 Dec 2026: asked whether full-size buses and coaches are wanted too, he said **yes** · **Sister of:** `tasks/0883-trucks-you-put-together.md`, `0884-…`, `0887-vans-you-put-together.md` (same frame, same page, same rules)
+**Order:** **p** now · **a** when p's size table is on `main` · **b** after his OK on 0887b's first van (the way for glass and pieces is settled there, not a third time here) · **c, d** after his OK on b · **e, f** when a's note `tasks/0888/BUS-API.md` is on `main` · **g** last
+**Not:** minibuses made from a van, up to 22 seats (0887g) · trams, trolleybuses, trains · driving (0846, 0847) · timetables
+
+**What he wants of every vehicle** (his answers of 25 Dec on trucks, trailers and vans): like the real ones, more detail and depth, windscreens and windows that are right, freely put together, sizes, a logical random, own set-ups saved, simple and detailed versions. He has not named makes for buses. Until he does: **VDL first** (Dutch, and by far the most seen among the electric buses here), **Volvo and Scania** (his taste in trucks; both make buses and coaches), Mercedes-Benz for what these do not give.
+
+## The six types
+
+| | Type | Look at, for example (p checks which are really seen) | Lengths |
+| --- | --- | --- | --- |
+| 1 | City bus of today, low floor, electric | VDL Citea (new), Mercedes-Benz eCitaro, Ebusco | about 9 – 15 m |
+| 2 | Touring coach, high floor, luggage below | VDL Futura, Volvo 9700, Scania Touring, Mercedes-Benz Tourismo | about 10 – 15 m, two or three axles |
+| 3 | Regional bus, low at the front, higher at the rear | VDL Citea LLE, Volvo 8900, Scania Citywide LE | about 10 – 15 m |
+| 4 | Articulated city bus | VDL Citea, Mercedes-Benz eCitaro G, Volvo 7900 | about 18 m; longer ones: p |
+| 5 | Double-decker, as coach and as city bus | VDL Futura double-deck, Scania and Volvo double-deckers | about 11 – 14 m |
+| 6 | One of 20 – 30 years old, as city bus and as coach | Den Oudsten, Berkhof, old Volvo and DAF | about 12 m |
+
+Makes and lengths are a start from general knowledge, **not read at a source**; p corrects them.
+
+## Rules for every part
+
+1. **"Rules for every part" of 0883 and 0887 hold:** proportions, screens, pillars, doors and build of real ones; our own badge, name, front pattern and lamp signature; links but no picture of a make in the repository or on a page; a module per file; a size is a number or a step, never a stretched mesh; one owner per file.
+2. **Depth and the four levels:** `tasks/0885-simple-and-detailed-vehicles.md`. Whole bus: Close-up ≤ 300,000 triangles (articulated and double-deck ≤ 400,000), Normal ≤ 60,000, Traffic ≤ 6,000, Far ≤ 300. The grey picture is on every page he gets.
+3. **A bus is mostly glass, so glass comes first:** measured from the front and the side by 0887b's table. Side windows are large panes bonded over the pillars, with narrow black joints; one looks through them **into the bus and out at the other side.** So the inside is there at Normal too, only simpler; at Traffic one sees seat rows as dark shapes, never an empty box.
+4. A longer bus gets **more window bays and seat rows,** not wider ones; doors stay as they are.
+5. What moves is a part with its hinge, its limits and a plain name (0847's rig, f).
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **p** | Which real buses there are: sizes, glass, doors, what moves | Opus · Medium | **now** | – |
+| **a** | The frame: a bus from modules, and what fits | Opus · High | p's size table on `main` | – |
+| **b** | The look, proven on two: electric city bus, touring coach | Opus · High | his OK on 0887b's first van; p's glass table | **pictures** |
+| **c** | The look: regional, articulated | Opus · High | his OK on b | pictures |
+| **d** | The look: double-decker, old one | Opus · High | his OK on b | pictures |
+| **e** | Inside: seats, poles, driver's place, lights, people | Opus · Medium | a's note, p | pictures |
+| **f** | What moves: doors, kneeling, ramp, flaps, bend in the middle, charging | Opus · Medium | a's note; 0884b on `main` | clip |
+| **g** | Uses, paint, destination sign, random, on the page, starter set | Opus · Medium | 0883k, 0883l, 0883m; b and one of c, d | line-up |
+
+---
+
+# 0888p – Which real buses there are
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0888/REF-buses.md` only (findings, `[skip ci]` pushes to `main`)
+
+For each number say: opened at the source (link), from a search only, or an estimate. **Push part by part: 1 and 2 first,** a and b wait for them.
+
+1. **Sizes (for a):** per type two or three real ones seen in the Netherlands and its neighbours, with the maker's sheet: every length it is sold in with its wheelbase, overhangs, axles, doors (how many, where, how wide), width, height with and without roof units, floor and step heights, wheels and tyres, seats and standing places, own weight. Legal length, width, height and weight read at the source (Directive 96/53/EC and the RDW), with the rule for two axles, three axles and articulated.
+2. **Glass (for b): city bus and touring coach first.** Windscreen from the front and the side as in 0887b's table; one pane or two; the destination sign behind glass above it; side windows: length of a bay, joint, lower edge, how far they lean in; door glass; the driver's side window; rear window or none. Say how each photo was scaled.
+3. **What moves (for f):** kinds of door (swing in, swing out, plug, sliding) with travel and time; kneeling: how far, one side or all; ramp; coach: luggage flaps, lift, roof hatches, mirrors or cameras; articulated: how far it bends and tips, which axle drives and which steers; charging: plug, arm from the roof, arm from the mast.
+4. **Inside (for e):** seat spacing, rows, poles, places for wheelchairs, driver's cab, stairs, toilet, tables, luggage racks, light.
+5. **Uses (for g):** city, region, express, school, holiday coach, airport apron, crew bus to a yard, quay or wind farm site, replacement for trains, driving school, mobile shop or library, camper made from a bus. What each has that others do not.
+6. What is missing above that one sees often; what is too rare to make.
+
+**Not:** pictures in the repository, designs, code.
+
+# 0888a – The frame: a bus from modules, and what fits
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for p's size table · **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, and queue only after it
+**Area:** new `core/vehicles/buses.py`, `bus_frame.py`, folders `buses/` and `bus_parts/`; `modular.py` only by additions at the end (0884a and 0887a add there too: merge their pushes); tests; `tasks/0888/BUS-API.md` (early on `main`, in the style of `tasks/0883/TRUCK-API.md`)
+
+1. **Modules:** type and age · length (steps as sold) · front · window bays (glazed, closed, with a door, with an emergency window) · doors: number, place, kind · rear · axles (two, three, third one steered, articulated) · floor (low, low at the front, high) · deck (one, two) · drive (diesel, gas, hybrid, battery, hydrogen) with what it puts on the roof or in the rear · on the roof (batteries, cooling, charging rails, bottles, hatches) · inside (e) · things (bicycle rack, ski box, tow bar, cameras or mirrors, advertising frames) · traffic on the left: doors on the other side.
+2. **What fits:** length = overhangs + bays + doors, worked out so that no bay is cut; wheel arches and doors never meet; batteries and cooling share the roof; over the legal length or height it is not offered, with its sentence.
+3. Fields, space, shared parts and levels are 0883a's. **A window bay, a seat row and a door are each one shared mesh:** twenty equal buses, or one of twice the length, cost almost nothing more.
+4. The articulated bus is **two bodies and a bellows** with one coupling; its two halves are given to the drive as front and trailer (`core/drive_trailer.py`, 0884b), not solved again here.
+
+**Independent tester (yes):** 5,000 random buses: none crashes, none has two things in one place, each refusal is a sentence. Measure: the first bus, the second, 50 different ones, project size.
+
+# 0888b – The look, proven on two
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on 0887b's first van, and p's glass table
+**Area:** `core/vehicles/buses/city.py`, `coach.py`, new `bus_kit.py`, `tasks/0888_page/b/`, `tasks/0888/BUS-WAY.md`; takes the pane, frame and lamp tools of 0887b and 0883b, never a second copy
+**Where it runs:** where pictures can be looked at (as 0887b)
+
+Type **1 (city bus)** first, then type **2 (touring coach)**: together they have all that is hard, large flat glass and large curved glass, low floor and high floor.
+
+1. The way of 0887b, points 1 – 3 (look first, build second; camera fitted to photos; glass measured, within 30 mm and 2°; ten largest differences, at least three rounds, the last by a subagent that did not build it), with `VAN-WAY.md`.
+2. **What makes a bus real:** the pane line that runs on from the screen over the first door into the side; glass with its black edge and joints; doors as frames with glass, seals and arms; panels along the sill with their joints and flaps; wheel arches with depth and large, flush wheels; bumper in pieces; lamps in housings; wipers, large and standing or lying as on the real one; mirrors on arms, or cameras; the sign behind the glass; vents and flaps at the rear; roof units with their covers. Coach: high belt line, luggage flaps with handles, a screen that bends round the corner, two-part lower front.
+3. A simple inside is part of b (rows, poles, driver's place), so the glass can be judged; e makes it good.
+4. Each at two lengths.
+
+**After the city bus stop once: "WAITING FOR YOU:"** page `tasks/0888_page/b/index.html`: front corner, front, side with doors shut and open, rear corner; close at the screen, a door and a lamp; the grey picture; the glass table with outlines real / ours; two lengths; by day and at dusk with the inside lit; links to the real ones; a tick, a remark, a Copy bar; every table as HTML, checked at 390 px. The coach goes on the same page after his answer.
+
+# 0888c – The look: regional, articulated · 0888d – The look: double-decker, old one
+
+**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
+**Area:** one file per type; `bus_kit.py` only by additions at the end
+
+The way of b with `BUS-WAY.md`. **c:** regional with the step up in floor and window line behind the second door; articulated with a bellows of real folds that bends and tips, and its turntable below. **d:** double-decker as coach and as city bus, stairs seen through the glass, upper screen; the old one with flat or two-part screen in rubber, windows in frames with sliding tops, riveted or ribbed sides, tired paint, as city bus and as coach.
+
+# 0888e – Inside
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and p · **Area:** `core/vehicles/bus_inside/`
+
+Seats in four kinds (city shell, regional, coach with belts and headrests, old bench) in rows by length and doors; poles, straps and buttons; places for wheelchairs and prams; driver's place with dashboard, wheel, screen and cab door; ticket reader; screens for the next stop; coach: racks, tables, toilet, kitchen, stairs, curtains; floor, ceiling and light strips, lit at dusk. **People:** the app's own persons (0155), empty, some, half, full, seated and standing, driver alone. Everything by the four levels; one seat is one mesh.
+
+# 0888f – What moves
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and 0884b on `main` · **Area:** `core/vehicles/bus_moves.py`, additions to 0884j's list of ready moves, tour, PC check, guide
+
+**"Stop here"** as one ready move: brake, kneel, doors open, ramp out, wait, and all back; each also alone. Every kind of door as it really goes; luggage flaps; coach lift; charging arm up to the mast (the mast and a bus stop with shelter as props); hatches; wipers; indicators and door lamps by 0836a. The articulated bus driven through a bend and round a roundabout: the bellows follows, the rear neither cuts nor slides; reversing with its limit in words. If 0884j is not on `main` yet, write the moves by its brief and let the second one join them. **Clip for his OK.**
+
+# 0888g – Uses, paint, sign, random, on the page
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883k, 0883l, 0883m on `main`, b, and one of c, d
+**Area:** rows for buses in 0883l's use table, groups on 0883m's page, bus schemes for 0883k, starter set, tour, PC check, guide
+
+- **Destination sign** that shines, front, side and rear: line number and text typed by the user, amber or white; invented lines when random.
+- **Paint:** one colour, two colours with a band, large sweep, coach with lettering, pale for a school or a yard, old style, your own company. No real company's livery.
+- **Uses as rows** (from p's point 5): types and ages, lengths, doors, inside, people, paint, lamps, how often and where. Places of 0883l get theirs: town, station, port, airport, building site, wind farm road.
+- Random, locks and own set-ups come from 0883l and 0883m. Twelve ready buses.
+- **Prove it** as 0883l: 5,000 random ones pass a's checks; 48 pictures on one sheet, looked at one by one.
