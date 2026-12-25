@@ -158,10 +158,11 @@ class Piece:
     turn: tuple = (1, 1)
     node: str = "body"
     kind: str = ""
+    mirrored: bool = False              # a shape of its own for the other side: it has an indicator, left and right differ in more than place
 
     @property
     def key(self) -> str:
-        return f"{self.kind}/{self.module.id}.{self.module.version} {self.v.key()}"
+        return f"{self.kind}/{self.module.id}.{self.module.version}{'m' if self.mirrored else ''} {self.v.key()}"
 
     @property
     def matrix(self) -> np.ndarray:
@@ -178,19 +179,31 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
         m = p.module.make(p.v.at(level, split))
         most = budget[p.kind][LEVELS.index(level)]
         m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
-    return m
+    return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body")) if p.mirrored else m
 
 
 def swapped(name: str) -> str:
     return name[:-2] + {".L": ".R", ".R": ".L"}[name[-2:]] if name[-2:] in (".L", ".R") else name
 
 
+def on(p: Piece, a, move=True) -> tuple:
+    """A point (or a direction) of the module on the vehicle."""
+    return tuple(float(c) * s + (t if move else 0.0) for c, s, t in zip(a, (*p.turn, 1), p.at))
+
+
+def placed_lamps(lamps, p: Piece) -> list:
+    flip = p.turn[0] * p.turn[1] < 0
+    other = {"left": "right", "right": "left"} if flip else {}
+    return [replace(q, name=swapped(q.name) if flip else q.name, at=on(p, q.at), aim=on(p, q.aim, False), function=other.get(q.function, q.function)) for q in lamps]
+
+
+def placed_logo(logo, p: Piece) -> list:
+    return [(s * p.turn[1], x * p.turn[0] + p.at[0], z + p.at[2], w, h, y) for s, x, z, w, h, y in logo]
+
+
 def placed(m: kit.Model, p: Piece) -> kit.Model:
     """The model where the piece stands on the vehicle."""
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
-
-    def pt(a, move=True):
-        return tuple((R @ np.asarray(a, float) + (t if move else 0)).tolist())
     out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
     for q in m.parts:
         r = q.moved(R, t, node=p.node if q.node == "body" else q.node)
@@ -198,12 +211,10 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
         out.parts.append(r)
-    other = {"left": "right", "right": "left"} if flip else {}
-    out.lamps = [replace(q, name=swapped(q.name) if flip else q.name, at=pt(q.at), aim=pt(q.aim, False), function=other.get(q.function, q.function)) for q in m.lamps]
-    out.boxes = [(s, pt(a)) for s, a in m.boxes]
-    out.doors = {k: replace(d, pivot=pt(d.pivot)) for k, d in m.doors.items()}
-    out.logo = [(s * p.turn[1], x * p.turn[0] + p.at[0], z + p.at[2], w, h, y) for s, x, z, w, h, y in m.logo]
-    out.steer = (pt(m.steer[0]), pt(m.steer[1], False)) if m.steer else ()
+    out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
+    out.boxes = [(size, on(p, a)) for size, a in m.boxes]
+    out.doors = {k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
+    out.steer = (on(p, m.steer[0]), on(p, m.steer[1], False)) if m.steer else ()
     return out
 
 
@@ -282,6 +293,7 @@ class Frame:
     """The answers for vehicles put together from modules. A kind of vehicle says ``fields(sp)``, ``work_out(sp)`` (an object with ``clashes``,
     ``value(name)``, ``pieces()``, ``axle_list()``, ``size()``, ``coupling()``), ``title(sp)`` and the four lists below."""
     shelf: Shelf = None
+    limits: tuple = ({}, {})            # triangles per ``Piece.kind``: {kind: (close, near, light)}, {kind: far}
     order: tuple = ()                   # the choices in the order in which they give way; what is not named goes first
     size_fields: tuple = ()             # what may give way when the vehicle is larger than the law allows
     lead: tuple = ()                    # what is chosen first at random, the rest round it
@@ -341,8 +353,8 @@ class Frame:
         return out
 
     def version(self, sp):
-        """1, or which modules are newer than their first shape: "box.2 long_round.3"."""
-        got = sorted({f"{p.module.id}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
+        """1, or which modules are newer than their first shape: "body/box.2 cab/long_round.3"."""
+        got = sorted({f"{p.module.role}/{p.module.id}.{p.module.version}" for p in self.layout(sp).pieces() if p.module.version > 1})
         return " ".join(got) or 1
 
     def why_not(self, sp, name, option) -> str:

@@ -35,7 +35,8 @@
 2. **Four levels of detail** by 0885's table: Close-up, Normal, Traffic, Far.
 3. Whatever moves in reality is a part with its hinge, its limits and a plain name, so j can move it and the user can too.
 4. Over the legal size only with "Wide or long load", which brings its boards, flags and beacons.
-5. Pictures for his OK before the `[full run]`: each kind once on a truck that suits it, once alone on its legs, one at three lengths, one close-up under the bed.
+5. **Depth** (owner, 25 Dec) by the rule in `tasks/0885-simple-and-detailed-vehicles.md`: posts, rails, frames, locks, boards and lamps are pieces with their own thickness in front of and behind each other; under the bed one sees springs, axles, tanks and pipes.
+6. Pictures for his OK before the `[full run]`: each kind once on a truck that suits it, once alone on its legs, one at three lengths, one close-up under the bed.
 
 | Part | What | Model · effort | Starts when | His OK |
 | --- | --- | --- | --- | --- |
@@ -133,7 +134,7 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note; lands after two of e – h · **Area:** new `core/vehicle_moves.py`, `blender/vehicle_moves.py`, a step in 6 Animation
 
-1. **A list of what this vehicle can do,** read from its moving parts, each a button and a slider (a lead motion): curtain open, doors, tail lift, ramps, stakes, legs, air springs up and down, lifting axle, tip, neck off and on, pull out, widen, arms and pads, blade up, drum turns, container on and off, hook lift, skip loader, mixer drum, crane of 0883j, outriggers.
+1. **A list of what this vehicle can do,** read from its moving parts, each a button and a slider (a lead motion): curtain open, doors, tail lift, ramps, stakes, legs, air springs up and down, lifting axle, tip, neck off and on, pull out, widen, arms and pads, blade up, drum turns, container on and off, hook lift, skip loader, mixer drum, crane of 0883j, outriggers; for vans (0887): sliding door, rear doors to 180° and 270°, tailgate, step, wheelchair ramp and lift.
 2. **Ready sequences** made of ordinary steps that can be changed afterwards: couple and drive off · back in, uncouple, drive away · tip and drive on (the heap from 0861's soil where it is on) · open the curtain, unload pallets · low loader: neck off, machine drives on, neck on · container set down by the side loader · **boat: yard trailer drives under, lifts, takes it away; slipway trailer goes into the water until the boat floats (0840b)** · blade round a corner with the root lifted.
 3. Drops onto the time line as every step (`steps.OnTimeLine`), stops at limits, says what is in the way (a ramp into the ground, a door into a wall).
 4. Works for a street too: "delivery" on a chosen trailer only, the rest stand or drive. Clip for his OK: three sequences.
