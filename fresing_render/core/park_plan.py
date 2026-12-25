@@ -344,18 +344,23 @@ class Router:
             """From open ground at (x, y): onto painted lanes, to the foot of ramps, or straight to the place."""
             if not lane and site_floor and abs(level(z) - level(tz)) < 1e-6:
                 heapq.heappush(heap, (g + 1.2 * math.hypot(tx - x, ty - y), next(tie), None, 0.0, 0, legs))
+            at = {i: along(self.p[i], x, y) for i, ln in self.lanes.items() if ln.open}
+            near = min((abs(q[1]) for q in at.values() if abs(q[2] - z) < JOINS), default=0.0)
+
+            def far(d):                                           # past a lane close by, right through a car park's rows: only if nothing else is
+                return 1.5 * d + (1000.0 if near < JOINS else 2.0) * max(d - near - 10.0, 0.0)
             for i, ln in self.lanes.items():
                 p = self.p[i]
                 if ln.open:
-                    s, off, zz, _d = along(p, x, y)
+                    s, off, zz, _d = at[i]
                     if abs(zz - z) < JOINS:
                         for w in self.ways(i):
-                            heapq.heappush(heap, (g + 1.5 * abs(off), next(tie), i, s, w, legs + [(i, s)]))
+                            heapq.heappush(heap, (g + far(abs(off)), next(tie), i, s, w, legs + [(i, s)]))
                 else:
                     for w in self.ways(i):
                         e = p[0] if w > 0 else p[-1]
                         if abs(e[2] - z) < JOINS and abs(level(e[2]) - e[2]) < JOINS:
-                            heapq.heappush(heap, (g + 1.5 * math.hypot(e[0] - x, e[1] - y) + 2.0, next(tie), i, 0.0 if w > 0 else self.long[i], w,
+                            heapq.heappush(heap, (g + far(math.hypot(e[0] - x, e[1] - y)) + 2.0, next(tie), i, 0.0 if w > 0 else self.long[i], w,
                                                   legs + [(i, 0.0 if w > 0 else self.long[i])]))
         free(*start, 0.0, [])
         ts = along(self.p[lane], tx, ty)[0] if lane else 0.0
@@ -391,13 +396,14 @@ class Router:
                 continue
             e = self.long[i] if w > 0 else 0.0
             x, y, z = self.p[i][-1 if w > 0 else 0]
+            goes_on = any(abs(a - e) < JOINS for a, _j, _b in self.joins[i])
             if i != lane:                                         # a painted lane ends: over the ground to the foot of a ramp
                 for j, ln in self.lanes.items():
                     for w2 in (self.ways(j) if not ln.open else ()):
                         f = self.p[j][0 if w2 > 0 else -1]
                         if abs(f[2] - z) < JOINS and abs(level(f[2]) - f[2]) < JOINS:
-                            b = 0.0 if w2 > 0 else self.long[j]
-                            heapq.heappush(heap, (g + abs(e - s) + 1.5 * math.hypot(f[0] - x, f[1] - y) + 2.0, next(tie), j, b, w2,
+                            b, d = 0.0 if w2 > 0 else self.long[j], math.hypot(f[0] - x, f[1] - y)
+                            heapq.heappush(heap, (g + abs(e - s) + 1.5 * d + 1000.0 * goes_on * max(d - 10.0, 0.0) + 2.0, next(tie), j, b, w2,
                                                   legs + [(i, e, "leave"), (j, b)]))
             if not lane and site_floor and abs(level(self.p[i][0][2]) - level(tz)) < 1e-6:
                 e = along(self.p[i], tx, ty)
