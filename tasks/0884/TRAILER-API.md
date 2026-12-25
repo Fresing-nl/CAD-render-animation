@@ -1,0 +1,211 @@
+# How to write a part of a trailer (task 0884a)
+
+For 0884c – m and 0885. The code is on branch `claude/gifted-ride-orfbwk` until 0884a is on `main`: **start from it** (merge it first; 0883a's is in it).
+**Read `tasks/0883/TRUCK-API.md` first:** the levels, the three sorts of choice, tags, paint, lamps and nodes are the same here and are not said again. The examples below are run by `tests/test_trailer_note.py`.
+
+## In one minute
+
+- A trailer is one short text of choices. Each choice that has a shape is a **module** in a file of its own, found by its line `MODULE =` or `MODULES =`.
+- A module says **how much room it takes, what it needs, how it is drawn**. Places, axles, weights, refusals and what gives way are worked out for it (`trailer_space.py`).
+- The twenty of 0836d1 are **starts**: sets of choices in `designs/semi_*.py`. A new trailer is usually a start and one or two new modules.
+
+| Folder in `core/vehicles/` | What | Class | Whose |
+| --- | --- | --- | --- |
+| `trailer_chassis/couplings.py` · `fronts.py` | king pin, drawbars, ball · straight, neck, goose neck | `Coupling` · `Front` | d; g adds fronts |
+| `trailer_chassis/frames.py` | where decks, axles and free sides lie, and the beams | `Chassis` | d (looks), f – i add |
+| `trailer_chassis/axles.py` · `stands.py` · `lamps.py` | axle, wheel, guards · legs · rear bar, markers, boards | `Axle`, `Shape` · `Stand` · `Lamps`, `Shape` | d |
+| `trailer_extras/things.py` | side guard, boxes, spare wheel, tail lift, ramps, stakes … | `Thing` | d, e, f |
+| `trailer_bodies/<name>.py` | one file per body | `Body` | e, f, g, h, i |
+| `trailer_loads/<name>.py` | one file per load | `Load` | k, h |
+| `designs/<id>.py` | a start | `start(…)` | all |
+
+The files there now are plain shapes of the right size. **Replace them, keep their `id`:** saved trailers name it. Drawing tools of 0836d1 for bodies (curtain, ribbed walls, doors, tank, container …): `trailer_walls.py`; for the frame: `trailer_parts.py`.
+Kinds (`semis.py`): `semi_curtain`, `_box`, `_reefer`, `_flat`, `_container`, `_tipper`, `_tank`, `_low`, `_long`, `_heavy`, `trailer_drawbar`, `trailer_car`, `trailer_link`. A new kind is one line there.
+
+## Places
+
+**`d` = metres behind the coupling** (king pin or eye), to the rear; what stands ahead of a king pin is negative. y to the left, z up from the road. The vehicle's own x is 0 at its first axle: x = first axle's d − d.
+
+Every module is drawn in its own coordinates; its zero:
+
+| | d = 0 | z = 0 |
+| --- | --- | --- |
+| coupling, front, frame | king pin or eye | road |
+| axle, legs, rear lamps | its middle; the lamp bar's outer face | road |
+| **body** | front edge of the bed | the bed's top (without a bed: the frame's `floor`) |
+| **load** | the load's front | what it stands on |
+| thing: `side`, `under`, `neck` | its front end | the bed's top |
+| thing: `front`, `rear` | the bed's front edge, its rear edge | the bed's top |
+| thing: `edge` | its middle; it is repeated along the bed | the bed's top |
+
+`_kit.Bench(v)` takes places as (d, y, z): `box(name, material, (d0, d1), (y0, y1), (z0, z1), rounding, steps, both=, node=)`, `tube`, `side_plate`, `lamp`, `add`; `both=True` = also on the other side; `ready(boxes, far, shares)` gives the model, `boxes` = blocks for far away `(d0, d1, half width, z0, z1)`. `s.near` and `v.near`, `v.close`, `v.pick(…)` as on a truck. `s.frame` = the frame's paint.
+
+## Limits
+
+| Triangles | Close-up | Normal | Traffic | Far |
+| --- | --- | --- | --- | --- |
+| wheel | 9,000 | 2,600 | 130 | 22 |
+| axle | 6,000 | 1,300 | 40 | 0 |
+| frame | 40,000 | 12,000 | 1,300 | 60 |
+| front | 16,000 | 4,200 | 400 | 30 |
+| legs | 12,000 | 2,600 | 160 | 12 |
+| body | 90,000 | 24,000 | 2,300 | 90 |
+| load | 50,000 | 13,000 | 1,500 | 60 |
+| thing | 12,000 | 2,600 | 170 | 12 |
+| edge | 900 | 330 | 24 | 0 |
+| lamps | 14,000 | 4,200 | 520 | 12 |
+
+The whole trailer 200,000 · 60,000 · 6,000 · 300. With more than four lines the wheels and axles take a plainer limit of their own (`wheels`, `axles`; `v.many`). `BUDGET` and `FAR` in `trailer_frame.py`. **Repeat, do not enlarge:** one wheel, one axle, one stake stand many times; a trailer twice as long costs hardly more. Today every module is `close=False`: whoever draws it in detail adds the Close-up.
+
+## A body
+
+```python
+# trailer_bodies/tarp_low.py
+from ..trailer_chassis._kit import Bench
+from ..trailer_frame import Body, Field, Option
+
+
+def make(v):
+    s = Bench(v, zone=1)                                             # zone 1 = the body's paint
+    s.box("TARP WALL", "tarp", (0, v.long), (-v.wide / 2 + .02, v.wide / 2 - .02), (.01, v.height), .03, 2)
+    if v.bows == "seen":
+        for k in range(1, int(v.long / 1.2)):
+            s.box("TARP BOW", "alu", (1.2 * k - .02, 1.2 * k + .02), (-v.wide / 2 + .05, v.wide / 2 - .05), (v.height, v.height + .015), .004)
+    return s.ready([(0, v.long, v.wide / 2, 0, v.height)])
+
+
+MODULE = Body("tarp_low", "Low tarpaulin", make, weight=1, asks=("long", "wide", "height"), high=lambda v: v.height + .015, height=(.6, 2.7, .05, 1.2), dense=1.6, mass=.9,
+              needs=(("level", "It needs a level bed from front to rear"),), fields=(Field("bows", "Bows", (Option("hidden", "Hidden"), Option("seen", "Seen"))),),
+              usual={"left": ("side_guard",), "right": ("side_guard",), "under": ("air_tanks",)}, close=False)
+```
+
+- `v.long` = the bed's length, always known. `height=(least, most, step, usual)` makes the choice `body_height`; `v.height` is always a number. Usual height: what is left under 4.00 m, at most the usual one.
+- `width=` over all when it is not the bed's · `conditioned=True` up to 2.60 m · `closed=False` = something can stand on the bed · `edge` = the floor's edge under it (`alu`, `steel`, `painted`, `box`) · `out(v)`, `back(v)` = how far it stands out in front and behind · `dense` = tonnes on a metre when nobody says a weight.
+- `usual` = what a trailer with it has; any choice may be named there. `states=(Field("tip", …),)` = a choice under its own name on the trailer (0884j moves it); `special(v)` = it is at work, not on the road.
+- A body for one frame only: the frame `gives=("mine",)`, the body `needs=(("mine", "It needs …"),)`; a frame without a bed is closed to `open` by itself.
+
+## A thing
+
+```python
+# trailer_extras/example_box.py
+from ..trailer_chassis._kit import Bench
+from ..trailer_frame import Number, Thing
+
+
+def make(v):
+    s = Bench(v)
+    y = v.wide / 2
+    s.box("CHAIN BOX", "plastic", (0, v.length), (y - .55, y - .04), (v.hang - .52, v.hang - .02), .03, v.pick(3, 2, 0))
+    return s.ready([(0, v.length, y, v.hang - .52, v.hang - .02)])
+
+
+MODULE = Thing("chain_box", "Chain box", make, where="side", asks=("wide", "hang"), fields=(Number("length", "Length", .5, 1.5, .05, "m"),), room=lambda v: v.length, grow="length", likes=1.0, tall=.54, mass=.05, close=False)
+```
+
+- `where` = `side` (lists `left` and `right`), `under`, `front` (`front_things`), `neck` (`neck_things`), `rear`, `edge`. Draw side things for the **left**; the right one is mirrored.
+- `room(v)` = metres it takes along the trailer. `grow` = the number made to fit when it is automatic, up to `likes`. `fills=True` = along what is left. `lanes`: `side` beside the beams, `middle` between them. `behind=True` = behind the wheels when there is room.
+- For `side` and `under` z = 0 is the road and `v.hang` is the height it hangs from; `tall` = how far it hangs down.
+- `edge`: `step` = about every how many metres. `rear`: `slots` = what it takes (`floor`, `low`, `hook`), `room` = how far it stands out. `couplings=lambda v: {"drawbar": (x, z)}` = a second trailer can hang on it.
+
+## A load
+
+```python
+# trailer_loads/pallets.py
+from ..trailer_chassis._kit import Bench
+from ..trailer_frame import Load, Number
+
+
+def rows(v):
+    return int(v.rows or 6)
+
+
+def make(v):
+    s = Bench(v)
+    for k in range(rows(v)):
+        s.box("PALLET LOAD", "wood", (.82 * k, .82 * k + .80), (-1.2, 1.2), (.15, 1.5), .01, both=False)
+        s.box("PALLET", "wood", (.82 * k, .82 * k + .80), (-1.2, 1.2), (0, .144), .004)
+    return s.ready([(0, .82 * rows(v), 1.2, 0, 1.5)])
+
+
+MODULE = Load("pallet_rows", "Pallets, two side by side", make, fields=(Number("rows", "Rows", 1, 16, 1),), size=lambda v: (.82 * rows(v) - .02, 2.4, 1.5), mass=lambda v: 1.0 * rows(v),
+              needs=(("open", "It needs an open bed"),), close=False)
+```
+
+`on`: `bed` (in the middle of the longest bed that takes it), `locks` (a container), `ends` (**the load is the beam**: it reaches from one support to the other; blade, tower section, long tube). `size(v)` decides; too long or too heavy is a sentence.
+
+## A frame
+
+```python
+# trailer_chassis/frame_example.py
+from ._kit import Bench, deck
+from ..trailer_frame import Chassis, Deck, Lay
+
+
+def lay(q):
+    rear = q.whole - q.ahead                                         # q = trailer_space.Layout, its numbers worked out
+    return Lay((Deck(q.front_d, rear, q.floor),), rear, q.group(rear), ((q.front_d + .05, rear - .3),))
+
+
+def make(v):
+    s = Bench(v, v.paint)
+    s.girder([(-v.ahead, v.floor - .04), (v.rear - .05, v.floor - .04)], [(-v.ahead, v.floor - .14), (1.6, v.floor - .14), (2.6, v.floor - .5), (v.rear - .05, v.floor - .3)], .6)
+    deck(s, -v.ahead, v.rear, v.floor, v.wide)
+    return s.ready([(-v.ahead, v.rear, v.wide / 2, v.floor - .3, v.floor)])
+
+
+MODULE = Chassis("plain_beams", "Two plain beams", make, lay=lay, asks=("ahead", "rear", "floor", "wide", "paint"), numbers={"length": (7.0, 14.0, .01, 12.0), "floor": (1.1, 1.5, .01, 1.3)},
+                 fronts=("straight", "level"), lines=(1, 4), over=.2, girder=.6, under=lambda q: q.floor - .5, gives=("floor", "level"), usual={"body": "open"}, close=False)
+```
+
+- `lay(q)` says where decks, axles and the free length for things lie. `q` has `whole` (its length), `front_d` (= −`ahead`), `floor`, `bed`, `neck`, `n` and `nf` (lines at the rear, at the front), `pitch`, `pull`, `tyre`; `q.group(rear)` = the axles with their overhang. `frames.py` shows two decks, wells and lines before the bed.
+- `numbers` = what can be sized: `length`, or `bed` when the length follows from the axles; `floor`. `pull=(first, each further one, step)` with a choice `tubes`. `widens`. `lines`, `front_lines`, `tyres`, `axle`, `fronts` = what it goes with, the first is what it gets.
+- Tags of frames: `floor` (a bed), `level` (from front to rear, for closed bodies), `locks`, `saddles` (tanks), `tips`, `beam` (two supports), `second` (a trailer behind it), `light` (behind a car), `boards`.
+
+## A coupling, a front, an axle, legs, lamps
+
+One of each class in `trailer_chassis/` shows how: `couplings.py` (`how`, `height`, `ahead`, `wide`, `turns`, `fold`), `fronts.py` (`length`, `deck`, `clear`), `axles.py` (`track`), `stands.py` (`at`, `y`, `couples`), `lamps.py`. What each says is written beside it in `trailer_frame.py`.
+
+## A start
+
+```python
+# designs/semi_example.py
+from ..trailer_frame import start
+
+DESIGN = start("semi_example", "Flat bed, short", "semi_flat", {"frame": "ladder", "body": "open", "length": 10.2, "axles": 2, "left": ("tool_box", "side_guard"), "lamps": "round"},
+               weight=1, colour="RAL 3003", about="Two axles, for work in town.", offered=False)
+```
+
+Say only what differs from what the frame and the body usually have. `offered=False` until the owner has seen it. A number holds as long as the part it belongs to is the start's.
+
+## What there is to ask
+
+`V` = `fresing_render.core.vehicles`; `V.fields`, `V.value`, `V.options`, `V.why_not`, `V.change_said` as for a truck. `lay = trailer_frame.FRAME.layout(sp)`:
+
+| | Gives |
+| --- | --- |
+| `lay.size()`, `lay.places()`, `lay.pieces()`, `lay.axle_list()` | size, what hangs where, the shapes, the axles |
+| `lay.empty`, `lay.most`, `lay.weight`, `lay.on_pin` | tonnes: the trailer, what it may carry, its load, on the king pin |
+| `lay.hitch()`, `lay.couplings()` | what it is pulled by, what can hang behind it: `{"drawbar": (x, y, z)}` |
+| **`lay.drive()`** (c) | the numbers `core/drive_trailer.Trailer` takes: axles with their steering, hitch, fold, a second trailer's coupling. Angles in degrees |
+| **`lay.moves()`** (j) | every part that moves: `node`, `name` in plain words, `pivot`, `how`, `far`, `carries` |
+| `spec.train(sp)` | the vehicle and all trailers behind it, each with its x |
+
+**Names that never change with the length:** `wheel_1l`, `wheel_1r`, `wheel_2l` … front to rear, `legs`, `dolly` (what turns with the drawbar), `ramps`, `tail_lift`, `tip`, `pull`. A new moving part: `node="…"`, a `Door` in `model.doors`, and `moving={"node": "Its name in plain words"}` on the module.
+
+**Steering** (`steering`, `steered`): `stiff`, `self`, `led`, `bogie`, `lines`, `hand`: the names of `core/drive_trailer.KINDS`. For 0847's rig (RIG-API, section 5): the leader of the front axle is the coupling, the second leader for the rear is the bed; `drive()["steering"]["lines"]` says which lines turn (0 = the first).
+
+**Second trailer:** the thing `hook`, or the frames `link` and `dolly` (a fifth wheel). `sp["trailer"]` may itself have a `trailer`.
+
+## Rules worked out for you, and where they come from
+
+- **On the road** (Directive 96/53/EC, Annex I): 2.55 m wide, 2.60 refrigerated, 4.00 high, 12.00 from king pin to rear, 2.04 from king pin to a front corner, 16.50 and 18.75 m together, tonnes by axle group (`group_road`).
+- **Turning:** from the king pin to the middle of the stiff axles at most 8.13 m at 2.55 m wide, worked out from the 12.50 / 5.30 m ring; axles that steer do not count. So a long low flat bed gets steered axles by itself, or is refused.
+- **Larger only with `permit="yes"`** ("Wide or long load"); boards come by themselves. Not for a closed body.
+- **`long_set="yes"`** = a long combination up to 25.25 m, 60 t, three vehicles (the Netherlands). **Not read at the source:** RDW's and the Staatscourant's pages could not be opened from the sessions; the numbers come from a web search's extracts ([RDW](https://www.rdw.nl/zakelijke-partners/exceptioneel-transport/ontheffing-aanvragen-voor-exceptioneel-transport/aanvragen-jaarontheffing-lzv), [Staatscourant 2012, 26634](https://zoek.officielebekendmakingen.nl/stcrt-2012-26634.pdf)). Which axles and couplings are allowed in it is not checked.
+- Behind a truck (`trailer_space.together`): the truck's rear end must clear legs and neck in a bend; the weight on the king pin must suit the truck. The trailer's front against the cab, heights and the drawbar's gap: 0883a's `truck_space`.
+
+What gives way first is `TrailerFrame.order`. A tyre, a length or a thing never changes the frame, the coupling or the body: it is refused with a sentence instead.
+
+## Before you push
+
+`~/venv/bin/python -m pytest -q tests/test_trailer_frame.py tests/test_trailer_note.py`: it takes every module that is there and says what is over its limit, larger than it says, or stands inside something else.

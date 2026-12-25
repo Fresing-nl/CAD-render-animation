@@ -202,7 +202,7 @@ The house rules above stay: sizes from real ones, our own design, no make's badg
 | **f1** | Forklifts and telehandlers | 4 forklifts from 2 to 16 t, 3 telehandlers | Opus · Medium | 0836b |
 | **f2** | Port machines: reach stacker, terminal tractor, empty-container handler | 2 – 3 each | Opus · Medium | f1 |
 | **f3** | Building site: wheel loader, excavator on tracks and on wheels, dumper, aerial platform | 2 – 3 each | Opus · High | f1 |
-| **f4** | Heavy transport: self-propelled modular trailers, any number of axles, coupled side by side | 2 | Opus · Medium | d1 |
+| **f4** | replaced by **0889** (25 Dec): `tasks/0889-heavy-transporters-you-put-together.md` | – | – | – |
 
 **First: c1 and e1,** the two he saw. One owner per file; parts of the same table row's file wait for each other.
 
@@ -291,6 +291,8 @@ subagents: right for the bodies.
 e2: single and crew cab, work and leisure, bed open, covered or with a tool box; SUV small and large. e3: small car, hatchback, estate, saloon, small electric, large electric without a grille, taxi set-up, an older one.
 
 # 0836f1 – Forklifts, telehandlers · f2 – Port machines · f3 – Building site · f4 – Heavy transport
+
+> **Closed on 25 Dec 2026 with round 1 of f1.** The owner wants all seven types and more, with the same treatment as trucks, trailers and vans. It goes on as **`tasks/0891-machines-you-put-together.md`**, whose a and b start from `claude/confident-fermi-7seozl`. f1's session has nothing more to do; f2 and f3 are 0891e – g, f4 is 0889.
 
 **Who:** worker each · **Model and waits:** the table above · **Area:** one file each: `forklifts.py`, `port.py`, `site.py`, `spmt.py`
 

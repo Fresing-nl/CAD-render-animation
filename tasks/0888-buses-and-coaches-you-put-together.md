@@ -4,7 +4,7 @@
 **Order:** **p** now · **a** when p's size table is on `main` · **b** after his OK on 0887b's first van (the way for glass and pieces is settled there, not a third time here) · **c, d** after his OK on b · **e, f** when a's note `tasks/0888/BUS-API.md` is on `main` · **g** last
 **Not:** minibuses made from a van, up to 22 seats (0887g) · trams, trolleybuses, trains · driving (0846, 0847) · timetables
 
-**What he wants of every vehicle** (his answers of 25 Dec on trucks, trailers and vans): like the real ones, more detail and depth, windscreens and windows that are right, freely put together, sizes, a logical random, own set-ups saved, simple and detailed versions. He has not named makes for buses. Until he does: **VDL first** (Dutch, and by far the most seen among the electric buses here), **Volvo and Scania** (his taste in trucks; both make buses and coaches), Mercedes-Benz for what these do not give.
+**What he wants of every vehicle** (his answers of 25 Dec on trucks, trailers and vans): like the real ones, more detail and depth, windscreens and windows that are right, freely put together, sizes, a logical random, own set-ups saved, simple and detailed versions. **Makes: he leaves it to us** (25 Dec: "I don't know much about buses"). **VDL first** (Dutch, and by far the most seen among the electric buses here), then **Volvo and Scania** (his taste in trucks; both make buses and coaches), Mercedes-Benz for what these do not give. Because he does not know buses, a page for his OK says in one plain line per picture what it is and where one sees it; he judges whether it looks real, not whether it is the right type.
 
 ## The six types
 
@@ -42,7 +42,7 @@ Makes and lengths are a start from general knowledge, **not read at a source**; 
 
 # 0888p – Which real buses there are
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0888/REF-buses.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec), findings · **Area:** `tasks/0888/REF-buses.md` only (findings, `[skip ci]` pushes to `main`)
 
 For each number say: opened at the source (link), from a search only, or an estimate. **Push part by part: 1 and 2 first,** a and b wait for them.
 
@@ -55,9 +55,17 @@ For each number say: opened at the source (link), from a search only, or an esti
 
 **Not:** pictures in the repository, designs, code.
 
+**Report (25 Dec 2026).** All six parts are in `tasks/0888/REF-buses.md`. Documents only, no test run.
+- **Sizes:** the Dutch vehicle register (open data) for what really drives and its sizes, makers' sheets of Mercedes, Volvo and Ebusco, Directive 96/53/EC. Changes to the brief: Yutong and Iveco are far more common than Scania; city double-deckers are nearly unknown here; all lengths of one bus share nose and tail, only the wheelbase grows.
+- **Glass:** measured on photos with a fitted camera: city buses to about ± 25 – 70 mm, **the coach only to ± 60 – 190 mm**. So b's goal "within 30 mm and 2°" cannot be judged against this table alone: b fits its own camera to closer photos, above all a straight front of the coach.
+- **Moves, inside, uses:** the law's smallest sizes were read at the source; many everyday sizes (poles, bellows, driver's place, travel of flaps, how often) are estimates and marked E.
+- **Not read:** the RDW's page with sizes, UN Regulation 107, Cobus, the German star rules, VDL's own sheets (its old address `www.vdlbuscoach.com` is a shop for baby goods now).
+- **Model:** Opus, Medium: right for the search; the glass took the most time.
+- **For the lead:** apron bus = its own small task or not at all; small buses of 6 – 9 m belong to 0887g.
+
 # 0888a – The frame: a bus from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for p's size table · **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, and queue only after it
+**Who:** worker · **Model:** Opus · effort High · **Status:** can start (p's size table is on `main`) · **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, and queue only after it
 **Area:** new `core/vehicles/buses.py`, `bus_frame.py`, folders `buses/` and `bus_parts/`; `modular.py` only by additions at the end (0884a and 0887a add there too: merge their pushes); tests; `tasks/0888/BUS-API.md` (early on `main`, in the style of `tasks/0883/TRUCK-API.md`)
 
 1. **Modules:** type and age · length (steps as sold) · front · window bays (glazed, closed, with a door, with an emergency window) · doors: number, place, kind · rear · axles (two, three, third one steered, articulated) · floor (low, low at the front, high) · deck (one, two) · drive (diesel, gas, hybrid, battery, hydrogen) with what it puts on the roof or in the rear · on the roof (batteries, cooling, charging rails, bottles, hatches) · inside (e) · things (bicycle rack, ski box, tow bar, cameras or mirrors, advertising frames) · traffic on the left: doors on the other side.
@@ -69,7 +77,7 @@ For each number say: opened at the source (link), from a search only, or an esti
 
 # 0888b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on 0887b's first van, and p's glass table
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for his OK on 0887b's first van, (p's glass table is there)
 **Area:** `core/vehicles/buses/city.py`, `coach.py`, new `bus_kit.py`, `tasks/0888_page/b/`, `tasks/0888/BUS-WAY.md`; takes the pane, frame and lamp tools of 0887b and 0883b, never a second copy
 **Where it runs:** where pictures can be looked at (as 0887b)
 

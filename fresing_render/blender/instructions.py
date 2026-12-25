@@ -407,6 +407,8 @@ def _setup(scene, quality: str, size: tuple) -> None:
     section.sync_for_render(scene)
     from . import ground_pieces                      # task 0800: the terrain's tufts, stones, clods near the camera
     ground_pieces.sync_for_render(scene)
+    from . import shore_maps                         # task 0842b: the waves on the terrain's own coast
+    shore_maps.sync_for_render(scene)
     im = r.image_settings
     try:
         im.media_type = "IMAGE"
