@@ -21,7 +21,7 @@ rides along, and runs out by itself when the part tips or its flap opens.
 
 <img class="wide" src="img/render_carried.jpg" alt="An invented excavator lets sand go over a dumper's bed, beside it a mixer pours concrete down its chute into a formwork">
 
-As many parts as you like carry something at the same time. What runs out of one falls into the next when that one is in the list
+Up to 50 parts carry something at the same time. What runs out of one falls into the next when that one is in the list
 too: a bucket into a bed, a drum into a formwork. What falls beside lies on the ground: on the live ground, the terrain, the
 seabed or the floor. **Floor's height** says where the floor is when your scene has none of these; the arrow beside it measures it
 under the machine.
@@ -29,7 +29,8 @@ under the machine.
 A part says what it needs when something is missing. A drum needs a joint that turns it. A flap opens when its own joint moves it.
 
 **By hand or in a film.** What you tip by hand stays until you close the project, and **Ctrl+Z** puts it back. **Fill again** fills
-every part as set in the list. For a render from the render queue, make it an animation.
+every part as set in the list; another **Material** or **Full** fills that part again. Move the floor or switch the live ground on, and
+what lies in the parts stays, but the heaps beside them are gone. For a render from the render queue, make it an animation.
 
 <a id="carries-material-kinds"></a>
 **The materials**
@@ -54,7 +55,7 @@ every part as set in the list. For a render from the render queue, make it an an
 
 In 6 Animation, press **+** and pick **Fill with material** or **Empty of material**. Pick the part, how much, and for Fill the
 material and how it comes: **From above** falls into it, **By itself** rises in it. A tipping bed and a turning drum need no Empty step:
-move their joints.
+move their joints. A lid that no joint moves is opened by the Empty step: what runs out of it, runs out, whatever **How much** says.
 
 **When you render.** Nothing of the material is stored, so the project stays small. The render queue works it out again before the
 first picture; the panel says about how long that takes. The same film gives the same material every time.

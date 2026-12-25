@@ -42,7 +42,8 @@ FALLS = 1.2                        # m over the edge: from there a Fill step pou
 WORDS = (("BUCKET", ("BUCKET", "SCOOP", "SHOVEL", "BAK", "LOEFFEL", "LÖFFEL", "SCHAUFEL")),
          ("GRAB", ("GRAB", "CLAMSHELL", "GRIJPER", "GREIFER")), ("HOPPER", ("HOPPER", "SILO", "TRECHTER", "TRICHTER", "BUNKER")),
          ("DRUM", ("DRUM", "MIXER", "TROMMEL")), ("TANK", ("TANK", "CISTERN", "BOILER", "KESSEL")))
-FLAPS = ("GATE", "TAILGATE", "FLAP", "DOOR", "SLIDE", "SHUTTER", "KLEP", "LAADKLEP", "SCHUIF", "KLAPPE", "SCHIEBER", "HECKKLAPPE")
+NOT_ONE = ("CYLINDER", "CILINDER", "ZYLINDER", "PIN", "PEN", "BOLZEN", "ROD", "STANG", "STANGE", "LINK", "ARM", "FRAME", "MOTOR")
+FLAPS = ("GATE", "TAILGATE", "FLAP", "DOOR", "SLIDE", "SHUTTER", "KLEP", "LAADKLEP", "ACHTERKLEP", "ZIJKLEP", "SCHUIF", "KLAPPE", "SCHIEBER", "HECKKLAPPE")
 
 _SHAPES: dict = {}                 # geometry -> ("Shape" …) or the words why there is none (found once: 0.02 – 0.2 s)
 
@@ -72,6 +73,23 @@ def by_uid(scene, uid: str):
     return next((it for it in s.parts if it.uid == uid), None) if s is not None and uid else None
 
 
+def movers_in(key) -> tuple:
+    """The movers behind a ``Hold.key``, in the order of ``Hold.movers``."""
+    return () if key is None else (*(b[1] for b in key[0]), *(f[0] for b in key[0] for f in b[6]))
+
+
+def without_heaps(state) -> tuple:
+    """A kept state for another floor: only what lies in the containers."""
+    return (*state[:GROUND], (*state[GROUND][:2], None)) if len(state) > GROUND else state
+
+
+def loads_of(run) -> dict | None:
+    """{a container's key: what lies in it} of an engine that gives way to another one."""
+    if run is None or run.film is not None or not isinstance(run.sim, Both):
+        return None
+    return {k[:-1]: c.keep() for k, c in zip(run.sim.names, run.sim.world.containers)}
+
+
 def changed(scene) -> None:
     from . import soil
     soil.changed(scene)
@@ -81,7 +99,10 @@ def digs_changed(scene, row) -> None:
     """A part that digs is ticked in the live ground too."""
     from . import ops_soil, soil
     if row.digs and soil.alive(scene, row.part) and soil.row_of(scene, row.part) is None:
-        ops_soil.tick(scene, [row.part])
+        row["digs_ticked"] = bool(ops_soil.tick(scene, [row.part]))
+    elif not row.digs and row.digs_ticked:                     # (only what this tick put there goes with it)
+        row["digs_ticked"] = False
+        ops_soil.tick(scene, [row.part], on=False)
     changed(scene)
 
 
@@ -108,6 +129,8 @@ def guess(scene, ob) -> str:
     if got is not None:
         return CM.read(got[1])["kind"]
     names = words_of(ob)
+    if any(w in NOT_ONE for w in names):                       # (a BUCKET CYLINDER is no bucket)
+        return "BED"
     return next((k for k, ws in WORDS if any(w in ws or w.rstrip("SN") in ws for w in names)), "BED")
 
 
@@ -321,6 +344,35 @@ def _box(obs) -> tuple:
     return p.min(0), p.max(0)
 
 
+def _upright(ob) -> np.ndarray:
+    """"Up" for a part's inside, in the world: as its machine stands now – a model drawn lying and turned upright with Place is
+    filled from above – but not a little off when it drives up a slope or rolls on a ship: the nearest axis of the machine."""
+    from . import logic
+    root = build.model_root_of(ob) or ob
+    while root.parent is not None and build.model_root_of(ob) is None:
+        root = root.parent
+    R = np.array(logic.world(root), np.float64)[:3, :3]
+    R = R / np.linalg.norm(R, axis=0)
+    u = R.T @ (0.0, 0.0, 1.0)
+    k = int(np.argmax(np.abs(u)))
+    if abs(u[k]) > 0.85:
+        u = np.sign(u[k]) * np.eye(3)[k]
+    return R @ (u / np.linalg.norm(u))
+
+
+def _round_about(v, axis, at) -> bool:
+    """Is it a round thing about this axis? Its farthest points all round lie about equally far (a drum, not the truck under it)."""
+    d = v - at
+    d = d - np.outer(d @ axis, axis)
+    e = np.cross(axis, np.eye(3)[int(np.argmin(np.abs(axis)))])
+    e /= np.linalg.norm(e)
+    r = np.linalg.norm(d, axis=1)
+    k = (np.floor(np.arctan2(d @ np.cross(axis, e), d @ e) / (2 * math.pi) * 6).astype(int)) % 6
+    far = np.zeros(6)
+    np.maximum.at(far, k, r)
+    return bool(far.min() > 0.7 * far.max())
+
+
 def body(scene, row, n: int) -> tuple:
     """(``Body``, its flaps' movers). Raises ``ValueError`` (``K.NoInside`` too) in plain words."""
     from . import soil
@@ -332,7 +384,7 @@ def body(scene, row, n: int) -> tuple:
     b.made = None
     b.on = np.eye(4)
     B = _rest(b.mover)
-    b.up = up = B[:3, :3].T @ (0.0, 0.0, 1.0)
+    b.up = up = B[:3, :3].T @ _upright(row.part)
     if text is not None:
         _marked_body(scene, b, obs[0], text)
     elif row.what == "DRUM":
@@ -346,6 +398,8 @@ def body(scene, row, n: int) -> tuple:
 
         def make():
             _points(b.mover)
+            if not _round_about(b.mover.verts, np.array(turns), np.array(at)):
+                raise ValueError(f"{b.name} needs a joint that turns it: {j.name} moves it, but not round its own middle")
             shape, axis = K.drum_of(b.mover.verts, b.mover.tris, turns, at, None, b.name)
             return shape, None, K.Drum(tuple(axis), at, sign if float(np.dot(axis, turns)) > 0 else -sign), None
         b.shape, b.gates, b.drum, _l = _kept((b.mover.key, "DRUM", sign, turns, at), make)
@@ -355,7 +409,7 @@ def body(scene, row, n: int) -> tuple:
         if flap is not None:
             fm = _mover(flap[0], flap[1], n, soil.shown_name(row.gate))
             rest = np.linalg.inv(B) @ _rest(fm)
-        key = (b.mover.key, row.what, row.opens, None if fm is None else (fm.key, np.round(rest, 6).tobytes()))
+        key = (b.mover.key, row.what, row.opens, tuple(np.round(up, 4) + 0.0), None if fm is None else (fm.key, np.round(rest, 6).tobytes()))
 
         def make():
             nonlocal lids, how
@@ -511,10 +565,13 @@ class Hold:
     def steps_at(self, scene, frame: int) -> list:
         """The steps Fill and Empty in one picture: m3 a second per source, how far each body's lids are opened."""
         rates, opens = np.zeros(max(len(self.sources), 1)), np.zeros(max(len(self.bodies), 1))
+        from .soil import first_frame
         fps = scene.render.fps / scene.render.fps_base
         for k, (n, q) in enumerate((n, q) for n, q in self.plan if q.get("source") is not None):
-            if q["f0"] <= frame < q["f1"]:
-                rates[k] = q["m3"] * fps / (q["f1"] - q["f0"])
+            a = max(q["f0"], first_frame(scene) + 1)               # (no time goes by in the film's first picture)
+            z = max(q["f1"], a + 1)
+            if a <= frame < z:
+                rates[k] = q["m3"] * fps / (z - a)
         for n, q in self.plan:
             if q.get("source") is None and q["f0"] <= frame < q["f1"]:
                 t = (frame - q["f0"]) / fps
@@ -571,6 +628,8 @@ def hold(scene, tools: list, old: Hold | None):
             b.tool = next((k for k, sh in enumerate(tools) if sh.top == b.mover.top and k not in digs), None)
             if b.tool is not None:
                 digs.append(b.tool)
+            else:
+                h.said.append(f"{b.name} digs nothing: the live ground is off, or {b.name} is not ticked there")
         b.key = (*b.key, b.tool)
         h.bodies.append(b)
     if not h.bodies:
@@ -651,6 +710,20 @@ class Both:
         if self.hand and dt > 0:
             self._creep(far)
         return out
+
+    def take(self, had: dict) -> bool:
+        """``loads_of`` the engine before: the same containers hold the same."""
+        if not any(k[:-1] in had for k in self.names):
+            return False
+        for k, c in zip(self.names, self.world.containers):
+            c._clear()
+            if k[:-1] in had:
+                c.back(had[k[:-1]])
+            elif c.full * c.holds > 0:
+                c.lay(c.full * c.holds / c.kind.swell)
+        self.world._begun = True                             # (nothing is filled at the first step)
+        self.settle_books()
+        return True
 
     def _creep(self, far: float) -> None:
         """By hand: the last bit creeps out of a tipped bed for half a minute; it is called still before."""

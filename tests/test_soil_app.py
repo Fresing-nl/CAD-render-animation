@@ -755,9 +755,19 @@ def test_a_long_move_in_one_go_leaves_one_trench(sc):
 def test_other_frames_or_speed_after_build(sc):
     r = ready(sc)
     n = r.pictures()
-    sc.frame_start += 5
+
+    def ground(frame):
+        sc.frame_set(frame)
+        return {q: t[0].copy() for q, t in soil.run_of(sc).sim.f.tiles.items()}
+    want = ground(sc.frame_end)
+    sc.frame_start += 5                                        # (task 0898b: a render from there on shows what the whole film shows,
+    soil.refresh(sc)                                           # also what was dug before; until then the film began there, undug)
+    got = ground(sc.frame_end)
+    assert r.pictures() == n and r.first == 1
+    assert got.keys() == want.keys() and all(np.array_equal(got[q], want[q]) for q in got)
+    sc.frame_end -= 5
     soil.refresh(sc)
-    assert r.pictures() == n - 5 and r.first == sc.frame_start
+    assert r.pictures() == n - 5
     sc.render.fps = 50
     soil.refresh(sc)
     assert r.film.fps == 50

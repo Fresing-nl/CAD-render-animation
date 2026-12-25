@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tools"))
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import (animation, build, carried, carried_draw, carried_look, copy, joints,  # noqa: E402
+from fresing_render.blender import (live_made, animation, build, carried, carried_draw, carried_look, copy, joints,  # noqa: E402
                                     maker_terrain, ops_carried, ops_soil, place, reimport, soil, soil_draw)
 from fresing_render.blender import carried_example as X  # noqa: E402
 
@@ -232,6 +232,7 @@ def test_undo_and_redo_of_a_second_part(sc):
     got = []
     for way in ("undo", "undo", "redo", "redo"):
         getattr(bpy.ops.ed, way)()
+        live_made._draw_again()                                # (the app's timer: there are none in the background)
         got.append(set(inside(bpy.context.scene)))
     assert got == [{"BED", "FORMWORK"}, {"BED"}, {"BED", "FORMWORK"}, {"BED", "FORMWORK"}]
 
@@ -292,8 +293,8 @@ def test_tipped_by_hand_stays_when_a_wheel_is_ticked_in_live_ground(sc):
 
 def test_tipped_by_hand_stays_on_the_terrain(sc):
     maker_terrain.set_up_test(sc)
-    it = bed(sc)
-    _stays(sc, lambda s: setattr(it, "kind", "CLAY"))
+    bed(sc)
+    _stays(sc, lambda s: formwork(s, 50.0, "CONCRETE"))        # (another material for the bed itself fills it again, as on a floor)
 
 
 # ---- films ------------------------------------------------------------------------------------------------------------------

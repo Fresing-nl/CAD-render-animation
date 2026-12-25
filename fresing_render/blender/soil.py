@@ -351,8 +351,13 @@ def _mark() -> int:
     return _STATE["mark"]
 
 
+def first_frame(scene) -> int:
+    """Where the film of a built animation begins (Build writes 1): a render of its pictures 50 to 80 shows what the whole film shows."""
+    return min(int(scene.frame_start), 1)
+
+
 def _span(scene) -> tuple:
-    return int(scene.frame_start), int(scene.frame_end), int(scene.render.fps), round(float(scene.render.fps_base), 6)
+    return first_frame(scene), int(scene.frame_end), int(scene.render.fps), round(float(scene.render.fps_base), 6)
 
 
 class Run:
@@ -386,6 +391,7 @@ class Run:
         self.rest = 0                     # steps since a part moved
         self.h0 = None                    # the terrain's heights it was worked out for
         self.film_rect = None
+        self.loads_of = None              # what lay in the containers of the engine before this one
 
     # ---- set-up ----------------------------------------------------------------------------------------------------
     def shift(self) -> float:
@@ -435,6 +441,8 @@ class Run:
                   round(s.falls_time, 2))
         hold = carried.hold(scene, good, self.hold)
         self.said += hold.said if hold is not None else []
+        if hold is not None and not hold.bodies:
+            hold = None                                    # (none of them can be used: the ground does not wait for them)
         key = (ground, tuple(sh.key for sh in good), hold.key if hold is not None else None)
         same_t = t is None or (self.look is not None and self.look.t is t)
         if key == self.key and self.sim is not None and same_t:
@@ -445,7 +453,7 @@ class Run:
         old, before, same_tools = None, self.key, False   # what was dug by hand stays when another part is ticked, or the soil
         if self.key is not None and self.sim is not None and self.film is None and same_t and hand:       # or height is changed
             if _fits(self.key, key):
-                old, same_tools = self.sim.keep(), self.key[1] == key[1]
+                old, same_tools = self.sim.keep(), _movers_in(self.key) == _movers_in(key)
         self.shapes, self.key, self.kind, self.level, self.hold = good, key, kind, level, hold
         c = cell
         h = 0.5 * c
@@ -476,7 +484,16 @@ class Run:
         self.drawing(scene, t)
         if old is None and hand:
             self.recall(scene)
+        self.take_loads(hand)
         return True
+
+    def take_loads(self, hand: bool) -> None:
+        """What lay in the beds stays in them when the ground becomes a live one, or no longer is (task 0898b)."""
+        had, self.loads_of = self.loads_of, None
+        if self.last_places is not None:                     # (Ctrl+Z brought back a moment of its own)
+            return
+        if had and hand and self.hold is not None and self.sim.take(had):
+            self.moved, self.rest = True, 0
 
     def drawing(self, scene, t) -> None:
         """The objects that draw this ground (found again after an undo or a load)."""
@@ -670,7 +687,7 @@ class Run:
             got = next((w for w in there if w.mark == mark), None)
             if got is not None:
                 self.bring(got.state, got.key)
-                self.last_places = got.places if got.key[1] == self.key[1] else None
+                self.last_places = got.places if _movers_in(got.key) == _movers_in(self.key) else None
                 self.moved = True
                 return
         if got is None:                                       # nothing was dug yet at that moment
@@ -716,7 +733,7 @@ class Run:
             return
         t0 = time.perf_counter()
         path = read_path(scene, self)
-        self.first = int(scene.frame_start)
+        self.first = first_frame(scene)
         fps = scene.render.fps / scene.render.fps_base
         if self.film is not None and abs(self.film.fps - fps) < 1e-9:
             k = self.film.change(path)
@@ -947,6 +964,12 @@ def _show(ob, on: bool) -> None:
         ob.hide_render = not on
 
 
+def _movers_in(key) -> tuple:
+    """Whose places ``Run.places`` lists for this set-up: kept places fit only the same ones (0898b's tester: a bed added beside a
+    dug ground was read with one place too few)."""
+    return key[1], carried.movers_in(key[2])
+
+
 def _hops(p, q) -> int:
     far = max((float(np.linalg.norm(a[:3, 3] - b[:3, 3])) for a, b in zip(p, q) if a is not None and b is not None), default=0.0)
     n = max(min(int(math.ceil(far / HOP)), 12), int(math.ceil(far / LEAP)), 1)
@@ -985,7 +1008,7 @@ def _motion_sig(scene, shs) -> str:
     """Changes when the movement of a ticked part may have changed."""
     from . import flex, machining
     h = hashlib.blake2b(digest_size=16)
-    h.update(f"{scene.frame_start}:{scene.frame_end}:{scene.render.fps}:{scene.render.fps_base}".encode())
+    h.update(f"{first_frame(scene)}:{scene.frame_end}:{scene.render.fps}:{scene.render.fps_base}".encode())
     names = flex.depends_on([sh.top for sh in shs] + [sh.hide for sh in shs if sh.hide is not None] + [_ride(scene)])
     for n in sorted(names):
         ob = bpy.data.objects.get(n)
@@ -1037,7 +1060,8 @@ def read_path(scene, run: Run) -> list:
     """The tools' places in every picture of the animation: from the joints' keys, else one pass through the frames (or
     what Build read)."""
     from . import flex
-    first, n = int(scene.frame_start), max(int(scene.frame_end) - int(scene.frame_start) + 1, 1)
+    first = first_frame(scene)
+    n = max(int(scene.frame_end) - first + 1, 1)
     ride = _ride(scene)
     movers = run.movers()
     tops = list(dict.fromkeys([sh.top for sh in movers] + ([ride] if ride is not None else [])))
@@ -1065,16 +1089,18 @@ def run_of(scene, new: bool = True):
     run = _RUNS.get(scene.session_uid)
     if run is not None and new and run.alone == ticked(scene):           # (the first or last part that digs: another engine)
         was, run = run, None
+        loads = carried.loads_of(was)                        # (before its drawing goes)
         try:
             was.stop_drawing(scene)
         except ReferenceError:
             pass
         history = was.history
     else:
-        history = []
+        loads, history = None, []
     if run is None and new:
         run = _RUNS[scene.session_uid] = (Run if ticked(scene) else carried.Alone)(scene)
         run.history = history
+        run.loads_of = loads
     return run
 
 

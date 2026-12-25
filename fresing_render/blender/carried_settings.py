@@ -72,6 +72,7 @@ class FRCarrier(bpy.types.PropertyGroup):
     digs: BoolProperty(name="Digs", default=False, update=_digs_changed,
                        description="It takes soil out of the live ground where it cuts mouth first, and carries it away. The part "
                                    "is ticked in Live ground as well")
+    digs_ticked: BoolProperty()                          # "Digs" ticked it in the live ground too: that goes with it
     gate: PointerProperty(type=bpy.types.Object)         # the part that shuts its opening
     opens: EnumProperty(name="Opens", default="AUTO", update=_changed,
                         items=[("AUTO", "Found by itself", "From how its joint lies", 0),
@@ -131,7 +132,7 @@ STEP_PROPS = {
     "carry_much": FloatProperty(name="How much", default=100.0, min=1.0, max=200.0, precision=0, subtype="PERCENTAGE",
                                 update=_step_changed,
                                 description="How much goes in or comes out during the step. 100 % is what fits in it, heaped up; what "
-                                            "is too much runs over"),
+                                            "is too much runs over. A lid that no joint moves is opened instead: what runs out, runs out"),
     "carry_way": EnumProperty(name="Comes", default="ABOVE", update=_step_changed,
                               items=[("ABOVE", "From above", "It falls into it, as from a belt or a silo", 0),
                                      ("IN", "By itself", "It rises in it and nothing falls, as from a hose at the bottom", 1)],

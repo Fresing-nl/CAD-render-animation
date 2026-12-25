@@ -16,7 +16,7 @@ def _row(scene, b):
 def _name(b) -> str:
     from .. import soil
     it = _row(b.id_data, b)
-    return soil.shown_name(it.part) if it is not None and it.part is not None else "?"
+    return soil.shown_name(it.part) if it is not None and it.part is not None else "a part that is gone"
 
 
 def label(b) -> str:

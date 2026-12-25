@@ -76,8 +76,10 @@ class Alone(soil.Run):
         old, before = None, self.key
         self.hold = hold
         if (self.key is not None and self.sim is not None and self.film is None and not self.filming(scene)
-                and self.key[0] == key[0] and t is None):
-            old = self.sim.keep()
+                and (t is not None) == (self.level is None)):
+            old = self.sim.keep()                           # (on another floor the heaps begin anew, what lies in the beds stays)
+            if self.key[0] != key[0] or (t is not None and not np.array_equal(self.h0, t.h)):
+                old = carried.without_heaps(old)
         self.shapes, self.key, self.kind, self.level = [], key, "ALONE", level
         self.h0 = None if t is None else t.h.copy()
         h = 0.5 * cell
@@ -99,6 +101,7 @@ class Alone(soil.Run):
         self.drawing(scene, t)
         if old is None and not self.filming(scene):
             self.recall(scene)
+        self.take_loads(not self.filming(scene))
         return True
 
     def fresh(self, cell: float | None = None) -> None:

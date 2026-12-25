@@ -2339,6 +2339,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRCarrier.digs_ticked": {
+   "default": false,
+   "file": "blender/carried_settings.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRCarrier.full": {
    "default": 100.0,
    "file": "blender/carried_settings.py",

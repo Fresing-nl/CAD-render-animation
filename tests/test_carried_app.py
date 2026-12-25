@@ -141,6 +141,15 @@ def test_a_tipped_bed_comes_to_rest(sc):
     assert carried.state(sc)["in"]["BED"] < 0.8 * got["in"]["BED"]
 
 
+def test_a_lift_of_the_whole_mixer_does_not_turn_its_drum(sc):
+    """The tester's sixth: without its own joint the drum took the one that turns the machine, and "held" 291 m3."""
+    joints.remove(sc, sc.fresing.joints["Drum"])
+    joints.create(sc, "ROTATE", [named(sc, "MIXER.ASM")], (-1.0, 6.0, 0.0), (0, 0, 1), name="Slew mixer")
+    bpy.context.view_layer.update()
+    got = ops_carried.look(sc, ops_carried.choices(sc, named(sc, "DRUM")))
+    assert "needs a joint that turns it" in got.said, got.said
+
+
 def test_a_part_without_an_inside_is_refused_in_words(sc):
     with pytest.raises(ValueError, match="no inside"):
         ops_carried.add(sc, named(sc, "TAILGATE"), what="BED")
