@@ -64,7 +64,7 @@ def animation_clash(ctx):
     return f"{clash.core.row_text(r)}; post found at frame {post[0].t_deep:.2f}; {run.stats['seconds']:.1f} s"
 
 
-@line("animation.film_check", "Clashes are seen before the render", "next",
+@line("animation.film_check", "Clashes are seen before the render", "0.2.680",
       what="Before a film renders it is checked: the two arms' film asks (1 clash, 6.0 mm), accepted it does not ask "
            "again, a changed step is checked anew; a film without clashes goes on by itself. Nothing renders here",
       order=825)

@@ -1836,7 +1836,7 @@
   {
    "id": "animation.film_check",
    "title": "Clashes are seen before the render",
-   "since": "next",
+   "since": "0.2.680",
    "modes": [
     "full"
    ],

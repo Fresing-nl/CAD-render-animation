@@ -26,7 +26,7 @@ def clash_arms(scene, a, seconds: float = 1.0) -> None:
         _joint_step(a, name, k * seconds, seconds, math.radians(deg))
 
 
-@tour_set("clash", "Clash check", "test_clash.step", added="0.2.53", changed="0.2.285", order=290)
+@tour_set("clash", "Clash check", "test_clash.step", added="0.2.53", changed="0.2.680", order=290)
 def build_clash(b: Build):
     sc = b.scene
     _look("PRODUCT")
@@ -97,5 +97,5 @@ stop("film_check", MOTION, "clash", "Clashes seen before the render",
      "Press Render animation at the bottom of 6 Animation: in its place you see how far the clash check is, then the "
      "question '1 clash, 6.0 mm: ARM.A in ARM.B' with Look and Render anyway. Look goes to the moment the arms are "
      "deepest in each other, both red. Press Cancel to render nothing.", where="6 Animation > Render animation",
-     since="next", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_film_check,
+     since="0.2.680", animation="Arms meet", at=1.0, select=("ARM.A", "ARM.B"), check=_check_film_check,
      setup=_film_check_setup, order=875)
