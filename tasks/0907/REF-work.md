@@ -436,3 +436,91 @@ Titles found by search, **not watched**: [renewal train, 1](https://www.youtube.
 no scale is printed on them: use wheel Ø 920 as the measure.
 
 ---
+
+## Part 4 – Close by: colours, lights, warning gear
+
+### 4.1 Colours, in general words
+
+| Thing | Look | Mark |
+| --- | --- | --- |
+| Track machines | one strong warm colour all over (yellow most, also orange, red, white), roof edge or cab in a second dark colour; frame and bogies dark grey-brown with dust | [O, photos] / [E] |
+| Moving arms, corners, steps | **black-yellow slanted stripes** on the edges | [O, photos] |
+| Rollers and rail clamps | bare or red steel, greased, bright where the rail runs | [O, photos] |
+| Hoses | black, bundles in yellow or black sleeves; cylinders in body colour with bright rods | [O, photos] |
+| Handrails, ladders | yellow; walkways of open grating | [E] |
+| Excavators, trucks | plain body colour, red-white slanted reflective stripes on the corners, orange beacons | [E] |
+| Old rail / new rail | dark rust-brown with a bright top / even light rust, no bright top | [O, photos] / [E] |
+| Old sleepers | grey-brown, dirty, stone dust; timber black and split | [E] |
+| New sleepers | light grey, clean edges, dark pads and clips already in place | [O, photos] |
+| Dust | light grey film on everything below the deck, worst near the gap | [E] |
+
+Our makes: own colours, no yellow-with-blue pair, no lettering except number and warning signs.
+
+### 4.2 Lights
+
+| Where | Light | Mark |
+| --- | --- | --- |
+| Machine that travels as a train | three white in front (triangle), two red behind | [E]; 0905p decides per country |
+| Road-rail vehicles on rail | white ahead, red behind, change with the direction | [O] Liebherr (white / red present) |
+| Working | amber beacon on the roof; white work lamps down on every work place; at night the train is an island of light | [E] |
+| Gantry | lamp + short tone while it drives | [E] |
+
+### 4.3 What one sees within two metres, per family
+
+- **Rail gear:** hinge pins with grease nipples, cylinder with two hoses, lock bolt with a red ring, brake disc behind the wheel, flange bright, rail sweeper
+  of rubber or steel, derailing bar, sticker with the gauge.
+- **Tamper:** tines with hard-metal feet, worn round and bright to a hand's width above; a row of them in thick holders; eccentric shaft with flywheel
+  between; two columns; lining rollers; a wire from front trolley to back; stone chips on every ledge.
+- **Regulator:** blades with bright scratched edges and bolted wear strips, brush of thick rubber or plastic hoses, belts with ribs.
+- **Cleaner:** chain with fingers like a hand, trunk polished by stone, screens shaking in a box, belts with side skirts.
+- **Grinder:** motors in rows, tilted, curtains black from sparks, water pipe.
+- **Laying train:** six roller clamps a side one behind the other, each on its own small arm with two cylinders; sleeper belt with cams; sleeper hanging in
+  its clamps just above the smoothed stone; side plates; mist; the crawler with plain steel or rubber pads; people looking down into the gap.
+- **Sleeper wagon:** flat wagon with a rail on brackets along each edge, timbers between the layers, end stop at the last wagon.
+
+### 4.4 Warning gear beside the track
+
+Orange or yellow vests (1.6), helmet with chin strap, ear muffs; barrier with orange bars or net along the open track; horn and lamp on a tripod every so
+many metres [E]; red board or lamp between the rails at both ends of the closed piece [E]; earthing poles with a cable from the wire to the rail [E]; signs for speed on the next track.
+
+**Too rare or too much for a first set:** C (renewal + cleaning), single-sleeper changer, slab-track layers, tunnel gantries, narrow-gauge kinds, steam cranes.
+
+---
+
+## Part 5 – The same thing beyond railways
+
+0907d's core is "something appears behind a machine by metres driven". What it would serve:
+
+| Machine | What stays behind it | Pace | Mark |
+| --- | --- | --- | --- |
+| **Cable plough** (winch vehicle ahead, plough on the rope) | closed slot, cable or pipe to Ø 620 in it, 2–2.5 m deep | to 1 km/h | [S] |
+| **Trencher that lays cable** | slot, cable, slot shut | 400 m a day hard ground, 2,500 soft | [S] |
+| **Sea plough** | the same in the sea bed | 0.6–1 km/h | [S] |
+| Pipe laying with side cranes | pipe on the trench floor, S-curve like the rail's | joint by joint | [E] |
+| **Kerb or barrier paver** | an endless profile | 1–10 m/min, mostly 3–5 | [S] |
+| Road paver + rollers | a band of asphalt or concrete | about 1.5 m/min for concrete | [S] |
+| Paving-stone layer | squares of stones, one clamp-full at a time | – | [E] |
+| Drain plough | pipe + gravel | – | [E] |
+| Mats: temporary road, geotextile, turf | a roll that unrolls, or plates one by one from a stack | walking pace | [E] |
+| Fence, posts, guard rail, solar piles | a post each so many metres, then a rail along them | – | [E] |
+| Sleepers without a train | sleepers only, to 1,000 an hour | – | [S] |
+| Factory: conveyor that puts down boxes, tiles, bottles | things at a fixed distance | – | [E] |
+
+**Four kinds of "thing left behind" cover all of it** (a suggestion, the design is 0907d's):
+
+1. **One by one** at a distance (sleepers, posts, plates, stones) – each has a path from the stack to its place and is still from then on.
+2. **Endless** (rail, cable, pipe, kerb, mat) – a fixed line behind, a free curve in the machine, the stock before it.
+3. **Ground that changes** (bed smoothed, slot open and shut, ballast between) – the app has "shuts behind it by metres" already in the soil and trencher work (0861, 0868, 0870).
+4. **Stock that shrinks** and the shuttle that brings it (stacks, drums, rolls).
+
+All four read **metres driven** only: at metre *s* everything whose place is behind *s* − (distance from the machine's front to its laying point) is down.
+So backwards, faster and a jump into the middle come out right by themselves.
+
+---
+
+## What is not known
+
+Not found, so [E] everywhere above: the times of one tamping dive, tine amplitude and depth; speed of most machines while they work (regulator,
+stabiliser, overhead-line train); sizes of a measuring train and of vans with guide wheels; what stands on service trucks; the clip spacing the train
+itself puts on; the number of people. **Sites that could not be opened** from this environment (their numbers are [S]): the small-truck
+maker's, Gmeinder, Atlas, Kirow, Robel, Kinshofer, Zaugg, Geismar, Eiffage, Spitzke, VolkerRail; Vossloh and Goldschmidt gave a web page in place of their data sheets.

@@ -4,7 +4,7 @@
 
 | Part | What | Model · effort | Starts when | His OK |
 | --- | --- | --- | --- | --- |
-| **p** | Which real track vehicles and machines there are, and how they work step by step | Opus · Medium | **now** | – |
+| **p** | Which real track vehicles and machines there are, and how they work step by step | Opus · Medium | **done** – `tasks/0907/REF-work.md` | – |
 | **a** | Vehicles for road and rail: truck, van, excavator, platform | Opus · High | p's part 1; 0883a and 0905e on `main` | **clip** |
 | **b** | Machines that look after the track | Opus · High | his OK on 0905b, p's part 2 | pictures |
 | **c** | **The train that builds track, the look** | Opus · High | his OK on 0905b, p's part 3 | **pictures** |
@@ -14,7 +14,7 @@
 
 # 0907p – Which real ones there are, and how they work
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start · **Area:** `tasks/0907/REF-work.md` only (findings, `[skip ci]` pushes to `main`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec 2026) · **Area:** `tasks/0907/REF-work.md` only (findings, `[skip ci]` pushes to `main`)
 
 Each number opened (link) / from a search / estimate. **Push part by part.**
 
@@ -25,6 +25,22 @@ Each number opened (link) / from a search / estimate. **Push part by part.**
 5. What he could use it for beyond railways: machines that lay something behind them while they drive (cable, pipe, mats).
 
 **Not:** designs, code, pictures in the repository.
+
+## Report 0907p (25 Dec 2026)
+
+**Result:** `tasks/0907/REF-work.md`, five parts, pushed one by one. Findings only: no code, no pictures, no test run.
+
+- **For a:** four ways to drive on rails and what turns in each; a wheeled and a tracked excavator in numbers from the maker's sheets (the machine rises 190 mm on its rail
+  gear); "Get on the rails" in 8 steps, one axle at a time.
+- **For b:** 14 machines and wagons with sizes, how each works, an order to make them (tamper first).
+- **For c and d:** two trains step by step as tables. Advice: **new track first** (nothing before it, track behind it), renewal as the second setting of the same train. Pace to
+  draw: **one sleeper every 5–6 s**, about 350 m/h. Gantry: 0–18 km/h, own rails 2,806–2,930 apart, 18–30 sleepers a trip. The Indian train's numbers add up: 24 wagons = 1.5 km = 104 sleepers a wagon.
+- **Beyond railways:** four kinds of "thing left behind", 12 uses.
+- **Opened and read:** the two makers' pages and brochures on renewal and laying trains, used-machine pages, two excavator sheets, the Dutch safety rules, Wikipedia. **Search only:** small
+  road-rail trucks, platforms, rail cranes, grinders, panels, turnouts, part 5. **Films: titles only, none watched.**
+- **Open:** the times of one tamping dive, crew numbers, working speeds of some machines are estimates (list at the end of the file); the Dutch rules read are the 2013 edition.
+- **Environment:** five makers' sites were added to its allowed list with the owner's OK; two larger lists were refused by the service.
+- Opus · Medium was right. No helper agents, no GitHub runs (`[skip ci]`).
 
 # 0907a – For road and rail
 
