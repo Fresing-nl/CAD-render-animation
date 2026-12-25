@@ -35,16 +35,8 @@ task 0856g · claude/zealous-archimedes-jpfliz · 33efa90baccf672c39068dda46cd0a
 task 0902 · claude/amazing-franklin-s3dnbz · d34db16ce1c379645d8aee65b78ca0cd616d23e4 · run 51832406615 · no version · queued 25 Dec 20:31
 task 0898a · claude/awesome-carson-k4htxs · fcd2bba4654a92006a294d64b904a004ba3cb477 · run 51837340262 · no version · queued 25 Dec 21:05
 
-## On the train
-
-train 0.2.675 · train/0.2.675 · f58fcfca99c4690021689b0a4b6e9bcf3a27a58d · tasks 0868b, 0858g, 0835f · started 25 Dec 20:42 · re-runs 1
-task 0868b · claude/beautiful-volta-u51gl6 · ad4da92336cfc630d0bf0c22c5536b0f5c84790b · run 51682430079 · queued 25 Dec 01:30
-task 0858g · claude/pensive-meitner-ymkqn6 · f16b4dc2599c91fd63017143401f6f1d24713949 · run 51689062276 · queued 25 Dec 01:31
-task 0835f · claude/friendly-cray-gwfpb4 · 4b51dcb07f542895c80837aaf12d9af2a8f2db74 · run 51689302647 · queued 25 Dec 01:39
-
 ## Left the train
 
-- 24 Dec 21:30 task 0870b sent back: a conflict with main in tools/guide_screens.py – merge main into your branch, push, queue again
 - 24 Dec 22:11 train 0.2.667 landed on main: tasks 0819, 0879a, 0846d, 0866b (b6cc8f1)
 - 24 Dec 22:50 train 0.2.668 landed on main: tasks 0875a, 0876b, 0866f, 0854d, 0866e, 0834e (b873316)
 - 24 Dec 23:33 train 0.2.669 (tasks 0859b, 0876a, 0859e, 0859d, 0852g, 0866c) red in run 51673971643 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
@@ -74,3 +66,4 @@ task 0835f · claude/friendly-cray-gwfpb4 · 4b51dcb07f542895c80837aaf12d9af2a8f
 - 25 Dec 20:42 task 0834b sent back: a conflict with main in fresing_render/blender/maker_cranes.py, fresing_render/blender/place.py – merge main into your branch, push, queue again
 - 25 Dec 20:42 task 0846e sent back: a conflict with main in tests/test_workspaces_independent.py – merge main into your branch, push, queue again
 - 25 Dec 20:42 task 0847b sent back: a conflict with main in fresing_render/core/drive_car.py, tools/guide_screens.py – merge main into your branch, push, queue again
+- 25 Dec 21:14 train 0.2.675 landed on main: tasks 0868b, 0858g, 0835f (d19b68c)
