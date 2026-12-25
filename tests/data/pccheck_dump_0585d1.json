@@ -8319,6 +8319,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.soil",
+   "motion.carried",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -8572,8 +8573,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water",
-   "motion.carried"
+   "scene.moving_water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8917,6 +8917,7 @@
     "animation.user_keys",
     "motion.drive_live",
     "motion.soil",
+    "motion.carried",
     "animation.hand_keys",
     "animation.together",
     "animation.edits_kept",
@@ -9170,8 +9171,7 @@
     "scene.vehicle_lamps",
     "lifting.truck_cranes",
     "structure.parts",
-    "scene.moving_water",
-    "motion.carried"
+    "scene.moving_water"
    ],
    "heavy": [
     "heavy.scene",
@@ -9657,6 +9657,7 @@
    "animation.user_keys",
    "motion.drive_live",
    "motion.soil",
+   "motion.carried",
    "animation.hand_keys",
    "animation.together",
    "animation.edits_kept",
@@ -9910,8 +9911,7 @@
    "scene.vehicle_lamps",
    "lifting.truck_cranes",
    "structure.parts",
-   "scene.moving_water",
-   "motion.carried"
+   "scene.moving_water"
   ]
  }
 }

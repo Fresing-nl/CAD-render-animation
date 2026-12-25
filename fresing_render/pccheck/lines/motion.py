@@ -3097,7 +3097,7 @@ CARRIED = os.path.join(DATA, "test_earthworks.step")
       what="The invented excavator, dumper and mixer: the insides of bed, bucket, drum, chute and formwork are found; the bed is "
            "tipped by hand (with the time a drag step takes); the film is worked out ahead and jumps to any picture; no material is "
            "lost; the saved project stays small; rendered small (processor, draft): judge the sand in the bed and the concrete",
-      order=932.5)
+      order=934)
 def motion_carried(ctx):
     import bpy
     import numpy as np
