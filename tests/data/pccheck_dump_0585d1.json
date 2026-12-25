@@ -425,7 +425,7 @@
   {
    "id": "lifting.heave_unit",
    "title": "Lifting gear: a passive heave unit under the hook, the box hung on the crane",
-   "since": "next",
+   "since": "0.2.675",
    "modes": [
     "full"
    ],
@@ -1194,6 +1194,22 @@
    "code": "f183af1d06be79e0"
   },
   {
+   "id": "motion.platform",
+   "title": "A platform on six cylinders, kept still at sea",
+   "since": "0.2.671",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A gangway platform is set up from two clicks: its six cylinders are found and follow its sliders; in a rough sea it stays in its place while the ship moves, every ball stays in its socket, and a stroke that is too short is said with its time. A table on three cylinders beside it (one telescopic)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_platform",
+   "code": "3ed556ac641dca2f"
+  },
+  {
    "id": "joints.follow_curve",
    "title": "Follow by a curve, by two joints, and stop at a limit",
    "since": "0.2.659",
@@ -1596,7 +1612,7 @@
   {
    "id": "motion.made_chains",
    "title": "Made tracks and digging chains, a boom that gets longer",
-   "since": "next",
+   "since": "0.2.675",
    "modes": [
     "full"
    ],
@@ -2533,13 +2549,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another picture, no glowing sand, and how much longer it takes (task 0805)",
+   "what": "The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies on the cable's way; a pallet put on the seabed clears its place and gives it back; Stones and boulders rendered small (processor, draft) next to the plain sand: another picture, no glowing sand, and how much longer it takes (task 0805)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "scene_ocean_floor",
-   "code": "3b6ce22c0dc4b8bb"
+   "code": "b40c09f5a285be5f"
   },
   {
    "id": "weather.time",
@@ -3502,6 +3518,22 @@
    "code": "850ac9e2dc9f5011"
   },
   {
+   "id": "video.cards",
+   "title": "Title and end card read on their ground",
+   "since": "0.2.671",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A logo with dark letters gets a light end card by itself; a colour you chose stays",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "video_cards",
+   "code": "8b823078d0072921"
+  },
+  {
    "id": "milling.cut",
    "title": "Milling: material disappears where the bit cuts",
    "since": "0.2.19",
@@ -3919,7 +3951,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "queue_time_test",
-   "code": "e192a64618a16a4c"
+   "code": "81e7e581558d19cc"
   },
   {
    "id": "video.quick_look",
@@ -3992,6 +4024,24 @@
    "limit": 0.0,
    "fn": "queue_words",
    "code": "bfc454567504d71a"
+  },
+  {
+   "id": "queue.stop_one",
+   "title": "Stop now stops only the running job; its first picture says how far it is",
+   "since": "0.2.670",
+   "modes": [
+    "full"
+   ],
+   "requires": [
+    "import.crane"
+   ],
+   "what": "Task 0852g: a film and a picture wait; Start queue, and while the film's first picture renders its row says 'picture 1'; Stop now stops the film, the picture stays waiting; Start queue renders the picture and leaves the film out; Render again makes the film wait once more",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "queue_stop_one",
+   "code": "cac30fc15253ebae"
   },
   {
    "id": "render.pace",
@@ -4413,7 +4463,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "place_remove",
-   "code": "27f855699b2487bb"
+   "code": "5d6d1e5bf2c57866"
   },
   {
    "id": "app.start_here",
@@ -4717,7 +4767,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "62c304036b583d5c"
+   "code": "f2e0c6cb575835a0"
   },
   {
    "id": "app.lesson_lay",
@@ -5382,6 +5432,22 @@
    "code": "48b877cc9f62eff1"
   },
   {
+   "id": "anim.add_list",
+   "title": "Add to the animation: a film from plain clicks",
+   "since": "0.2.671",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0856b: four poses and two cameras put on the time line by the rows of the list in the left panel, no animation made before; built by itself, the crane stands in each pose at its moment; a refusal in words; the time line shows free room after the film",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "anim_add_list",
+   "code": "27f1d6c8a47bd930"
+  },
+  {
    "id": "assets.picker",
    "title": "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
    "since": "0.2.425",
@@ -5942,6 +6008,38 @@
    "code": "94c290b7d834c7c9"
   },
   {
+   "id": "maker.generate",
+   "title": "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
+   "since": "0.2.671",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with the mill on its free floor",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_generate",
+   "code": "1104bc173de93f41"
+  },
+  {
+   "id": "maker.beach",
+   "title": "Surroundings maker: a beach with dunes and the sea, the crane half in the water",
+   "since": "0.2.674",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, saved size; rendered small (processor, draft): judge the crane standing in the sea before a wet and a dry beach with grassy dunes, the coast going on at both sides",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_beach",
+   "code": "2a1bc86e0f470d45"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -6116,6 +6214,38 @@
    "limit": 0.0,
    "fn": "lifting_truck_cranes",
    "code": "64723ed13d0a3054"
+  },
+  {
+   "id": "structure.parts",
+   "title": "Parts library: a beam, a bolt in a hole, a wheel on a turning pin, a pipe with a bend and gears put on the crane; a new size",
+   "since": "0.2.669",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Five parts of the library put on the test crane as the mouse does it: the bolt takes its hole's size, the wheel its pin's and turns with it, the gears get their joints; a beam gets a size typed and an odd one with Make it anyway; the time of a size; saved and opened again all still there; rendered small (processor, draft): judge the five parts, the wheel on the pin's end",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "structure_parts",
+   "code": "40b0e9bedac12b22"
+  },
+  {
+   "id": "scene.moving_water",
+   "title": "Water that moves round parts",
+   "since": "0.2.674",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A river with a pile and a rock in it and a wheel that drives through, all with Moves the water ticked, built and worked out: how high the water moves, how well it meets the river at its edge, the time per picture on the processor and – with a graphics card – on the card, and how far the two differ; rendered small (processor, draft): judge foam and drops at the wheel and no line round the moving water",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_moving_water",
+   "code": "21853e589e7a9873"
   },
   {
    "id": "heavy.scene",
@@ -6738,6 +6868,24 @@
    "limit": 0.0,
    "fn": "heavy_move_building",
    "code": "b6829c69c29a8784"
+  },
+  {
+   "id": "heavy.generate",
+   "title": "Big machine: a generated workshop round it, Again ten times",
+   "since": "0.2.671",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A machine shop generated round the 3,000-part machine, then Again ten times, Only the looks and Only the things",
+   "expected": 60,
+   "shows": "Whether trying one workshop after the other stays quick with a big model in the project (the aim: at most 2 s each), and whether the machine stays where it stands",
+   "not_shown": "The window's own redraw (what the graphics card draws), the shaders it makes for a new look",
+   "limit": 0.0,
+   "fn": "heavy_generate",
+   "code": "8255741b8919c8ac"
   },
   {
    "id": "heavy.float",
@@ -7452,6 +7600,7 @@
   "OWN",
   "PAINTED",
   "PATHS",
+  "PLATFORMS",
   "Q",
   "RING_LIFT",
   "SAME_PARTS",
@@ -7521,6 +7670,7 @@
   "_wx",
   "_xv_drag_from_window",
   "_yard_ground",
+  "anim_add_list",
   "anim_bars",
   "anim_key_bars",
   "anim_presets",
@@ -7690,9 +7840,11 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_beach",
   "maker_buildings",
   "maker_crane",
   "maker_doors",
+  "maker_generate",
   "maker_ground_edges",
   "maker_kept",
   "maker_looks",
@@ -7739,6 +7891,7 @@
   "motion_made_chains",
   "motion_moving_cable",
   "motion_paths",
+  "motion_platform",
   "motion_realistic",
   "motion_sea_bends",
   "motion_sea_cable",
@@ -7788,6 +7941,7 @@
   "queue_one_queue",
   "queue_safe_end",
   "queue_schemes",
+  "queue_stop_one",
   "queue_time_test",
   "queue_video",
   "queue_video_whole",
@@ -7811,6 +7965,7 @@
   "scene_hall",
   "scene_hall_floor",
   "scene_looks",
+  "scene_moving_water",
   "scene_ocean_floor",
   "scene_ocean_types",
   "scene_outdoor_look",
@@ -7849,6 +8004,7 @@
   "states_all",
   "steps_together",
   "structure_move",
+  "structure_parts",
   "structure_unlock_popup",
   "there_and_back",
   "toolchange_person",
@@ -7863,6 +8019,7 @@
   "updates_safe",
   "updates_window",
   "user_keys",
+  "video_cards",
   "video_email_clip",
   "video_finishing",
   "video_labels",
@@ -7980,6 +8137,7 @@
    "view.find_in",
    "joints.cylinder",
    "joints.ball_ends",
+   "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
    "joints.mechanism",
@@ -8124,6 +8282,7 @@
    "camera.moves",
    "camera.curve",
    "video.finishing",
+   "video.cards",
    "milling.cut",
    "web3d.milling",
    "milling.cut_look",
@@ -8153,6 +8312,7 @@
    "video.email_clip",
    "scene.sales",
    "queue.words",
+   "queue.stop_one",
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
@@ -8235,6 +8395,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.add_list",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -8270,6 +8431,8 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.generate",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8280,7 +8443,9 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "structure.parts",
+   "scene.moving_water"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -8317,6 +8482,7 @@
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
+   "heavy.generate",
    "heavy.float",
    "heavy.maker_crane",
    "heavy.bg_workshop",
@@ -8372,6 +8538,9 @@
     "import.crane"
    ],
    "queue.words": [
+    "import.crane"
+   ],
+   "queue.stop_one": [
     "import.crane"
    ],
    "queue.one_queue": [
@@ -8459,6 +8628,9 @@
     "heavy.import"
    ],
    "heavy.move_building": [
+    "heavy.import"
+   ],
+   "heavy.generate": [
     "heavy.import"
    ],
    "heavy.float": [
@@ -8550,6 +8722,7 @@
     "view.find_in",
     "joints.cylinder",
     "joints.ball_ends",
+    "motion.platform",
     "joints.follow_curve",
     "joints.closed_ring",
     "joints.mechanism",
@@ -8694,6 +8867,7 @@
     "camera.moves",
     "camera.curve",
     "video.finishing",
+    "video.cards",
     "milling.cut",
     "web3d.milling",
     "milling.cut_look",
@@ -8723,6 +8897,7 @@
     "video.email_clip",
     "scene.sales",
     "queue.words",
+    "queue.stop_one",
     "render.pace",
     "queue.safe_end",
     "queue.one_queue",
@@ -8805,6 +8980,7 @@
     "libraries.blendkit",
     "anim.bars",
     "anim.key_bars",
+    "anim.add_list",
     "assets.picker",
     "assets.poly_haven",
     "assets.ambientcg",
@@ -8840,6 +9016,8 @@
     "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
+    "maker.generate",
+    "maker.beach",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -8850,7 +9028,9 @@
     "lifting.crawlers",
     "looks.condition",
     "scene.vehicle_lamps",
-    "lifting.truck_cranes"
+    "lifting.truck_cranes",
+    "structure.parts",
+    "scene.moving_water"
    ],
    "heavy": [
     "heavy.scene",
@@ -8887,6 +9067,7 @@
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",
+    "heavy.generate",
     "heavy.float",
     "heavy.maker_crane",
     "heavy.bg_workshop",
@@ -8946,6 +9127,8 @@
     "tour.water_bodies",
     "tour.outdoor_buildings",
     "tour.water_edge",
+    "tour.moving_water",
+    "tour.outdoor_beach",
     "tour.maker_workshop_inside",
     "tour.maker_workshop_looks",
     "tour.maker_sawtooth",
@@ -8953,6 +9136,7 @@
     "tour.maker_hall",
     "tour.maker_mezzanine",
     "tour.bg_workshop",
+    "tour.maker_generate",
     "tour.maker_markings",
     "tour.showroom",
     "tour.looks",
@@ -8974,6 +9158,7 @@
     "tour.ride_whole",
     "tour.step_bars",
     "tour.key_bars",
+    "tour.add_list",
     "tour.hand_key",
     "tour.camera_curve",
     "tour.camera_moves",
@@ -8987,6 +9172,7 @@
     "tour.ball_ends",
     "tour.cams",
     "tour.track_make",
+    "tour.platform",
     "tour.digging_chain_make",
     "tour.mechanism",
     "tour.ring_lift",
@@ -9076,6 +9262,7 @@
     "tour.ground_upright",
     "tour.drive",
     "tour.drive_dots",
+    "tour.parts_library",
     "tour.drive_live",
     "tour.remove",
     "tour.copy",
@@ -9262,6 +9449,7 @@
    "view.find_in",
    "joints.cylinder",
    "joints.ball_ends",
+   "motion.platform",
    "joints.follow_curve",
    "joints.closed_ring",
    "joints.mechanism",
@@ -9406,6 +9594,7 @@
    "camera.moves",
    "camera.curve",
    "video.finishing",
+   "video.cards",
    "milling.cut",
    "web3d.milling",
    "milling.cut_look",
@@ -9435,6 +9624,7 @@
    "video.email_clip",
    "scene.sales",
    "queue.words",
+   "queue.stop_one",
    "render.pace",
    "queue.safe_end",
    "queue.one_queue",
@@ -9517,6 +9707,7 @@
    "libraries.blendkit",
    "anim.bars",
    "anim.key_bars",
+   "anim.add_list",
    "assets.picker",
    "assets.poly_haven",
    "assets.ambientcg",
@@ -9552,6 +9743,8 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.generate",
+   "maker.beach",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -9562,7 +9755,9 @@
    "lifting.crawlers",
    "looks.condition",
    "scene.vehicle_lamps",
-   "lifting.truck_cranes"
+   "lifting.truck_cranes",
+   "structure.parts",
+   "scene.moving_water"
   ]
  }
 }

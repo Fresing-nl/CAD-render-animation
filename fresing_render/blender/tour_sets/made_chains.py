@@ -10,7 +10,7 @@ import math
 from ..tour import Build, MOTION, _animation, _camera, _check, _look, _shot, _surround, _update, stop, tour_set
 
 
-@tour_set("made_chains", "Made tracks and digging chains", "test_chains.step", added="next", order=117)
+@tour_set("made_chains", "Made tracks and digging chains", "test_chains.step", added="0.2.675", order=117)
 def build_made_chains(b: Build):
     from .. import chain_make, joints, ops_tracks, tracks
     sc = b.scene
@@ -60,7 +60,7 @@ stop("track_make", MOTION, "made_chains", "Make a track",
      "rollers, a sprocket whose teeth fit between the links. Beside it a frame with two discs got a rubber track. All "
      "three run round; none of it is in the STEP file.",
      where="4 Motion > Tracks and belts", animation="Drive and dig", play=True,
-     check=lambda scene: _check_made(scene, ("Track left", "Track right", "Spare track")), auto="clip", since="next",
+     check=lambda scene: _check_made(scene, ("Track left", "Track right", "Spare track")), auto="clip", since="0.2.675",
      order=497)
 
 stop("digging_chain_make", MOTION, "made_chains", "Make a digging chain",
@@ -68,4 +68,4 @@ stop("digging_chain_make", MOTION, "made_chains", "Make a digging chain",
      "boom. The boom tilts down and slides 1 m out: the chain stays on both wheels and gets more links, each as long as "
      "before. At the back a second chain with one tooth a link.",
      where="4 Motion > Tracks and belts", animation="Drive and dig", play=True,
-     check=lambda scene: _check_made(scene, ("Boom chain",), longer=True), auto="clip", since="next", order=498)
+     check=lambda scene: _check_made(scene, ("Boom chain",), longer=True), auto="clip", since="0.2.675", order=498)

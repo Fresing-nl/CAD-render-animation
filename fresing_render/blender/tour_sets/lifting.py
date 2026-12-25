@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.671", order=580)
+          changed="0.2.675", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -593,7 +593,7 @@ stop("lifting_heave", MOTION, "lifting", "Lifting: passive heave unit",
      "crane's hook and the four chains: a cylinder with its rod and two gas bottles, drawn as far out as the load "
      "pulls it. 8 Lifting plan > Rigging lists the unit's mass with the gear and its row 'Heave unit: not checked' – "
      "on land it is only a heavy link; how much it softens a ship's motion is not said here.",
-     where="8 Lifting plan > Rigging", since="next", check=_check_lifting_heave, setup=_lift_heave,
+     where="8 Lifting plan > Rigging", since="0.2.675", check=_check_lifting_heave, setup=_lift_heave,
      models=ALL, order=812)
 
 stop("lifting_own_gear", MOTION, "lifting", "Lifting: Make lifting gear",

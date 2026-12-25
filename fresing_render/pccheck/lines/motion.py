@@ -1686,7 +1686,7 @@ def motion_vehicles(ctx):
     return "; ".join(notes)
 
 
-@line("motion.made_chains", "Made tracks and digging chains, a boom that gets longer", "next",
+@line("motion.made_chains", "Made tracks and digging chains, a boom that gets longer", "0.2.675",
       what="Task 0868b: a concept machine with plain blocks and discs gets two tracks in place of its blocks, a rubber track "
            "round two discs and two digging chains; built, they run, the boom tilts and slides 1 m out and its chain gets "
            "more links; every link is where the formula says at three frames; the time of a picture", order=715)

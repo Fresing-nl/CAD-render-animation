@@ -234,7 +234,7 @@ def lifting_own_gear(ctx):
     return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
 
 
-@line("lifting.heave_unit", "Lifting gear: a passive heave unit under the hook, the box hung on the crane", "next",
+@line("lifting.heave_unit", "Lifting gear: a passive heave unit under the hook, the box hung on the crane", "0.2.675",
       what="The AT-40 on the yard of test_loads.step; a 5 t box on a set with the sample heave unit HU-10 (the card "
            "'4 legs'), hung on the hook: the unit drawn, its mass with the gear, the plan's row 'Heave unit' saying "
            "not checked", order=241)

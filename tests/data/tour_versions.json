@@ -218,8 +218,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.671",
-   "fp": "6fd8e8bdf0440e84"
+   "changed": "0.2.675",
+   "fp": "fef42fb3ea94877c"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -275,6 +275,11 @@
    "added": "0.2.47",
    "changed": "0.2.614",
    "fp": "36774e1524345a90"
+  },
+  "made_chains": {
+   "added": "0.2.675",
+   "changed": "",
+   "fp": "28dcb0c77fc27b79"
   },
   "maker": {
    "added": "0.2.458",

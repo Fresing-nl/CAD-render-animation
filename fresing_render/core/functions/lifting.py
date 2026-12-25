@@ -60,7 +60,7 @@ fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear 
 fn(id="lifting.heave_unit", order=1821, short="Heave unit", title="A passive heave unit (a gas spring) between the hook "
    "and the load: three sample sizes or your own numbers, drawn as far out as the load pulls it",
    family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-heave-unit",
-   tour=("lifting_heave",), pccheck=("lifting.heave_unit",), since="next", workspaces=_LIFT)   # task 0858g
+   tour=("lifting_heave",), pccheck=("lifting.heave_unit",), since="0.2.675", workspaces=_LIFT)   # task 0858g
 
 fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
    "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",

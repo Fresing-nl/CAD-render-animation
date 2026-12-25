@@ -5,6 +5,35 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.675 – 25 Dec 2026 – The motion check follows the film (0835f) · A passive heave unit as lifting gear (0858g) · Make a track or a digging chain (0868b)
+
+### The motion check follows the film (task 0835f)
+
+- **Review** (left panel): a step is checked from where the film has brought the joint – a saved pose, a lead motion, a
+  lift, a cylinder or a program before it, the start scene, or where it stands now. "Boom goes down" after a pose with the
+  boom up is no longer called the wrong way round.
+- It now names what it called fine before: a **Go to pose** step that takes a joint past its limit, that moves a joint
+  while another step moves it too, or whose pose is gone.
+- The name of a joint alone is only something to look at (orange), never red; a step's name still can be red. Dutch and
+  German words count too (omhoog, omlaag, hoch, runter …), and "Hold down lever", "Pick up arm" or "Set up slide" are read as
+  names.
+- A clash found while the film has other joints elsewhere, or moves them at the same time, is orange and says so.
+
+### A passive heave unit as lifting gear (task 0858g)
+
+- **Lifting gear window**: a new group **Heave units** – a gas spring that hangs between the hook and the load (three
+  made-up sample sizes for up to 10, 30 and 80 t, or your own numbers). It is drawn as far out as the load pulls it,
+  weighs with the rest of the gear on the crane, and says when the load is outside its range.
+- On land it is only a heavy link: how much it softens a ship's motion is **not checked** (that comes with the lift at
+  sea).
+
+### Make a track or a digging chain (task 0868b)
+
+- 4 Motion > Tracks and belts has two new buttons. **Make a track** puts a crawler track round two wheels you click, or in place of a plain block: shoes with one, two or three bars, flat pads or a rubber track, with links, rollers and sprocket teeth that fit.
+- **Make a digging chain** puts a chain with teeth and scraper bars round a boom: click the wheel at the head and the one at the nose. Teeth left, middle, right, one by one, in a V or all across.
+- The boom may tilt and slide out while it digs: the chain stays on it and gets more links.
+- Width, shoe length, height, pattern and speed (in metres per second) can be changed afterwards; the chain is drawn again at once.
+
 ## 0.2.674 – 25 Dec 2026 – Water that moves round your parts (0862b) · A beach that runs into the sea (0873a)
 
 ### Water that moves round your parts (task 0862b)
