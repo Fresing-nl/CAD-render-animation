@@ -11,8 +11,12 @@ from ..van_frame import Shape
 
 
 def wheel(v):
-    out = [wheels.tyre(v.tyre_r, v.tyre_w, v.rim_r + .012, 32 if v.near else 12, v.near), *van_body.rim_of(v.rim, v.rim_r, v.tyre_w, v.near)]
-    if v.twin and v.near:
+    if not v.near:                                                     # in traffic: a tyre and a disc in it
+        r, w, q = v.tyre_r, v.tyre_w / 2, v.rim_r
+        deep = w - (.10 if v.twin else .03)
+        return Model([revolve("TYRE", "rubber", [(q, -w), (r * .97, -w), (r, 0), (r * .97, w), (q, w), (q, deep)], 12, angle=50), revolve("RIM", "rim", [(q, deep), (0, deep + .02)], 12, angle=50)])
+    out = [wheels.tyre(v.tyre_r, v.tyre_w, v.rim_r + .012, 32, True), *van_body.rim_of(v.rim, v.rim_r, v.tyre_w, True)]
+    if v.twin:
         turn, inner = np.diag([-1., -1., 1.]), (0, -v.tyre_w - .03, 0)
         out += [wheels.tyre(v.tyre_r, v.tyre_w, v.rim_r + .012, 24, False).moved(turn, inner), out[1].moved(turn, inner)]
     return Model(out)
@@ -48,9 +52,19 @@ def battery(v):
     return b.done()
 
 
+def light_rails(b, L):
+    for y in (.38, -.38):
+        b.block("FRAME RAIL", "chassis", (L, .06, .15), (-L / 2, y, -.075), 0, 0)
+    b.block("FUEL TANK", "dark", (.75, .42, .26), (-.75, .60, -.24), 0, 0)
+    b.boxes = [((L, .90, .16), (-L / 2, 0, -.075))]
+    return b.done()
+
+
 def rails(v):
     b, L, h, y = Bench(v), v.length, .075, .38
     C = [(0, -h), (.06, -h), (.06, -h + .006), (.006, -h + .006), (.006, h - .006), (.06, h - .006), (.06, h), (0, h)]
+    if not v.near:
+        return light_rails(b, L)
     for s in (1, -1):
         b.add(bar("FRAME RAIL", "chassis", [(.35, s * y, -h), (-L + .03, s * y, -h)], [(-p, q) for p, q in C], [0, float(s), 0]))
     for x in np.linspace(-.3, -L + .25, max(2, round(L / .8))):

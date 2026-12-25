@@ -11,7 +11,7 @@ bpy = pytest.importorskip("bpy")
 import numpy as np                                                   # noqa: E402
 
 from fresing_render.core import lamps as L, vehicles as V             # noqa: E402
-from fresing_render.core.vehicles import bake, far, kit, modular, spec as S, van_frame as F  # noqa: E402
+from fresing_render.core.vehicles import assembly, bake, far, kit, modular, spec as S, van_frame as F  # noqa: E402
 
 TYPES = tuple(t.id for t in F.modules("van"))
 LISTS = ("left", "right", "floor", "on_roof", "at_rear", "at_front", "outside")
@@ -119,6 +119,11 @@ def test_what_stands_too_high_waits_for_a_higher_roof():
     assert sp["roof"] == "high" and sp["length"] == "l2" and said
 
 
+def test_the_floor_lies_higher_with_rear_wheel_drive():
+    a, b = lay(van("large")), lay(van("large", drive="rear"))
+    assert round(b.floor - a.floor, 3) == .10 and round(a.high_inside() - b.high_inside(), 3) == .10 and a.size().height == b.size().height
+
+
 def test_twin_tyres_make_the_floor_narrower():
     one, two = lay(van("large")), lay(van("large", drive="twin"))
     assert one.box()[2] > two.box()[2]
@@ -184,7 +189,7 @@ def test_what_it_may_weigh():
 def test_four_wheel_drive_stands_higher():
     a, b = lay(van("large", drive="rear")), lay(van("large", drive="four"))
     assert round(b.size().height - a.size().height, 3) == .05
-    assert [p.key for p in a.pieces() if p.kind == "shell"] == [p.key for p in b.pieces() if p.kind == "shell"]
+    assert b.pieces()[0].at == (0, 0, .05) and b.axle_z == a.axle_z
     assert V.why_not(van("large", power="battery"), "drive", "rear") == "With a battery it has front-wheel drive"
 
 
@@ -209,14 +214,14 @@ def test_a_body_s_length_is_free_within_the_wheelbase(body):
 
 
 def test_the_cab_is_one_mesh_for_every_length():
-    keys = {p.key for s in ("l3", "l4") for body in ("flat", "box") for p in lay(van("large", form="chassis", length=s, body=body)).pieces() if p.kind == "shell"}
+    keys = {p.key for s in ("l3", "l4") for body in ("flat", "box") for p in lay(van("large", form="chassis", length=s, body=body)).pieces() if p.kind == "cab"}
     assert len(keys) == 1
     assert "made as a chassis cab" in V.why_not(van("large", form="chassis"), "length", "l5")
 
 
 def test_same_choices_share_their_shapes():
-    a, b = van("large", load=.3, at_rear=["step"]), van("large", drive="rear", under=3.0)
-    ka, kb = ({p.key for p in lay(s).pieces() if p.kind in ("shell", "wheel", "under")} for s in (a, b))
+    a, b = van("large", load=.3, at_rear=["step"]), van("large", under=3.0, outside=[])
+    ka, kb = ({p.key for p in lay(s).pieces() if p.kind in ("cab", "wheel", "under")} for s in (a, b))
     assert ka == kb
 
 
@@ -246,6 +251,8 @@ def test_a_module_keeps_its_limits_and_its_room(role, i):
         for level in ("close", "near", "light"):
             m = modular.model_of(p, level, False, F.BUDGET)
             count.append(kit.triangles(m.parts))
+            if not m.parts:                                                    # (an axle in traffic: nothing of it shows)
+                continue
             v = np.concatenate([q.V for q in m.parts])
             v = np.stack([v.min(0), v.max(0)]) - .035 * np.array([[-1], [1]])      # (handles, foot plates)
             if role == "body":
@@ -256,19 +263,19 @@ def test_a_module_keeps_its_limits_and_its_room(role, i):
                 assert v[0, 0] >= -p.module.room(p.v) and v[1, 0] <= 0 and np.abs(v[:, 1]).max() <= p.module.wide(p.v) / 2 and v[1, 2] <= p.module.high(p.v)
             elif role == "thing" and p.module.where == "roof":
                 assert v[1, 2] <= p.module.high(p.v)
-                r = p.module.area(p.v)
-                assert v[0, 1] >= min(q[0] for q in r) and v[1, 1] <= max(q[1] for q in r) and v[0, 0] >= min(q[2] for q in r) and v[1, 0] <= max(q[3] for q in r)
+                r = np.array(p.module.area(p.v))
+                assert v[0, 1] >= r[:, 0].min() and v[1, 1] <= r[:, 1].max() and v[0, 0] >= r[:, 2].min() and v[1, 0] <= r[:, 3].max(), (v, r)
             elif role == "thing" and p.module.where == "rear":
                 assert v[0, 0] >= -p.module.room(p.v)
         most = F.BUDGET[p.kind]
-        assert all(c <= m for c, m in zip(count, most)) and count[0] >= count[1] >= count[2] > 0
+        assert all(c <= m for c, m in zip(count, most)) and count[0] >= count[1] >= count[2]
 
 
 EXTREMES = ({"design": "van_large", "length": "l5", "on_roof": ["rack", "ladder", "beacon"], "left": ["shelves"], "right": ["shelves"], "at_rear": ["step", "towbar"], "roof": "high"},
             {"design": "van_large_old", "length": "l3", "form": "glazed", "wall": "none", "floor": ["seats", "seats", "seats"], "drive": "twin"},
             {"design": "van_large", "form": "chassis_crew", "body": "tipper", "drive": "twin", "at_rear": ["lamps", "towbar"], "on_roof": ["beacon"]},
-            {"design": "van_old", "length": "l3", "form": "crew", "roof": "high"}, {"design": "van_medium", "length": "l2", "roof": "high", "side_door": "both", "drive": "four"},
-            {"design": "van_electric", "length": "l2", "form": "glazed"}, {"design": "van_city", "length": "l2", "rear_doors": "glass"}, {"design": "van_medium", "form": "platform", "body": "box"})
+            {"design": "van_old", "length": "l2", "form": "crew", "roof": "high"}, {"design": "van_medium", "length": "l2", "roof": "high", "side_door": "both", "drive": "four"},
+            {"design": "van_electric", "length": "l2", "form": "glazed"}, {"design": "van_city", "length": "l2", "rear_doors": "glass"}, {"design": "van_medium", "length": "l2", "form": "platform", "body": "flat"})
 
 
 @pytest.mark.parametrize("kw", EXTREMES, ids=lambda kw: " ".join(str(v) for v in kw.values() if isinstance(v, str)))
@@ -276,6 +283,9 @@ def test_a_whole_van(kw):
     """Triangles, size, lamps and hinges of a finished one at every level."""
     sp = V.new("van", **kw)
     assert V.problems(sp) == []
+    l = lay(sp)
+    w = assembly.put_together(l.pieces(), l.axle_list(), l.size(), *F.FRAME.limits)                       # as the scene shows it
+    assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and sum(len(s.data["far"]["V"]) // 3 for s in w.shapes.values() if s.kind == "cab") <= F.FAR["cab"]
     g = bake.bake(sp)
     size = V.design_of(sp).size(sp)
     assert len(g["near"]["T"]) <= 60000 and len(g["light"]["T"]) <= 6000 and len(g["far"]["V"]) // 3 + len(g["far"]["lamp_T"]) <= far.LIMIT

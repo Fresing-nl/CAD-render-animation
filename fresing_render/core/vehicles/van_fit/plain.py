@@ -63,11 +63,11 @@ def ladder(v):
 
 def beacon(v):
     b, n = Bench(v), 20 if v.near else 8
-    b.add(revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)][::-1], n, "z"),
-          tagged(revolve("BEACON", "lens_amber", [(0, .15), (.05, .145), (.066, .12), (.07, .035)], n, "z"), "beacon", "lens" if v.near else "face"))
+    b.add(revolve("BEACON", "black", [(0, 0), (.075, 0), (.075, .035), (0, .035)][::-1], n, "z").moved(t=(-.10, 0, 0)),
+          tagged(revolve("BEACON", "lens_amber", [(0, .15), (.05, .145), (.066, .12), (.07, .035)], n, "z").moved(t=(-.10, 0, 0)), "beacon", "lens" if v.near else "face"))
     if v.near:
-        b.add(tagged(revolve("BEACON", "white_lamp", [(0, .11), (.022, .11), (.022, .04)], 10, "z"), "beacon", "source"))
-    b.lamps.append(Lamp("beacon", "beacon", (0.0, 0.0, .09), (1.0, 0.0, 0.0), .14, .12))
+        b.add(tagged(revolve("BEACON", "white_lamp", [(0, .11), (.022, .11), (.022, .04)], 10, "z").moved(t=(-.10, 0, 0)), "beacon", "source"))
+    b.lamps.append(Lamp("beacon", "beacon", (-.10, 0.0, .09), (1.0, 0.0, 0.0), .14, .12))
     return b.done()
 
 

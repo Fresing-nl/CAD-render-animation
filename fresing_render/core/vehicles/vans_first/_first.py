@@ -15,7 +15,7 @@ from ..parts import back_line, seat, side_line
 from ..van_frame import OPEN, Mount, VanSeam
 
 BELOW = ("REAR AXLE", "FRONT AXLE", "EXHAUST", "SILENCER")       # the frame's own (``van_base/below.py``)
-ROW = .85                                                        # metres a second row takes
+ROW, ROW_CAB = .90, .80                                          # metres a second row takes: in a van, on a chassis
 
 
 @dataclass(frozen=True)
@@ -36,9 +36,12 @@ class First:
 
 
 class Cut:
-    """A skin that ends at the cab's back: for the far shape."""
+    """A skin that ends at the cab's back: for the far shape (made simple first, then cut: a cut one does not get simple)."""
     def __init__(self, skin, x):
-        self.solid, self.normals = skin.solid.trim_by_plane((1.0, 0.0, 0.0), x), skin.normals
+        self.skin, self.x, self.normals, self.solid = skin, x, skin.normals, self
+
+    def simplify(self, tol):
+        return self.skin.solid.simplify(tol).trim_by_plane((1.0, 0.0, 0.0), self.x)
 
 
 def ahead(p: Part, x0: float):
@@ -110,24 +113,26 @@ def shape(f: First, v) -> Model:
     if v.wall == "none":
         m.parts = [p for p in m.parts if p.name != "BULKHEAD"]
     if v.form in ("crew", "chassis_crew"):
-        move_back(f, m)
+        move_back(f, m, ROW if v.form == "crew" else ROW_CAB)
         if v.near:
             m.parts += [p.moved(t=(f.back + .02 - .32, y, f.sill[0] + .22)) for y in (-.5, 0, .5) for p in seat(w=.42, near=False)]
     if chassis:
         cab_only(f, v, m, S)
+    if v.floor_up:
+        m.parts = [p.moved(t=(0, 0, v.floor_up)) if p.name == "FLOOR" else p for p in m.parts]
     longer(f, v, m, S, chassis)
     return m
 
 
-def move_back(f, m):
+def move_back(f, m, row):
     """The wall behind the second row, the floor up to it."""
     out = []
     for p in m.parts:
         if p.name == "BULKHEAD":
-            p = p.moved(t=(-ROW, 0, 0))
+            p = p.moved(t=(-row, 0, 0))
         elif p.name == "FLOOR":
             V = p.V.copy()
-            V[V[:, 0] < f.back + .1, 0] -= ROW
+            V[V[:, 0] < f.back + .1, 0] -= row
             p = replace(p, V=V)
         out.append(p)
     m.parts = out
@@ -159,7 +164,7 @@ def windows(f, v, m, S):
 
 
 def cab_only(f, v, m, S):
-    x = f.back - .03 - (ROW if v.form == "chassis_crew" else 0)
+    x = f.back - .03 - (ROW_CAB if v.form == "chassis_crew" else 0)
     m.parts = [q for q in (ahead(p, x) for p in m.parts if p.name not in ("SLIDING DOOR EDGE",)) if q is not None]
     if v.form == "chassis_crew":
         m.parts += on_side(S, "SIDE GLASS", "frit", f.back - .10, x + .08, *f.pane, .010, v.near)
@@ -200,7 +205,7 @@ def longer(f, v, m, S, chassis):
         return tuple(place(np.array([q]))[0].tolist())
     m.lamps = [replace(q, at=one(q.at)) for q in m.lamps]
     m.logo = [(s, one((x, 0, z))[0], z, w, h, y) for s, x, z, w, h, y in m.logo]
-    m.skin.warp = place
+    m.skin.warp = m.warp = place
 
 
 
@@ -209,7 +214,7 @@ def seam_of(f: First, front, width, floor, frame, half, half_top, roof, roof_hal
     """``seam(v)`` of a type drawn like this. ``frame`` = a chassis' upper edge; ``roof`` = x from where back the roof is flat."""
     def seam(v):
         chassis = v.form in OPEN
-        back = f.back - .03 - (ROW if v.form in ("crew", "chassis_crew") else 0)
+        back = f.back - .03 - {"crew": ROW, "chassis_crew": ROW_CAB}.get(v.form, 0)
         end = v.rear if not chassis else back - .20
         return VanSeam(front=front, width=width, back=round(back, 4), floor=frame - (.12 if v.form == "platform" else 0) if chassis else floor, half=half, half_top=half_top, tail=round(end + .13, 4),
                        ceiling=ceiling, side=f.door, boxes=boxes, arch=arch, top=(roof, round(end + .30, 4) if not chassis else round(back + .05, 4), roof_half),

@@ -127,7 +127,7 @@ def face(S, m, near):
 
 
 FIRST = First(make, 2.995, -3.92, 1.91, wheel=(-2.30, -2.54), tail=(-3.45, -3.70), above=(1.78, 1.88), back=-1.42, door=(-1.312, -2.42), sill=(.35, 1.775), pane=(1.02, 1.66), glass=(.08, .62, 1.12, 1.58))
-# volkswagen-newsroom.com, parkers.co.uk (ID. Buzz Cargo); the long one's length: electrek.co says "about 5 m", 4.962 to be read at the maker (0887p)
+# sizes: tasks/0887/REF-vans.md, type 5; empty weights are estimates
 MODULE = Van("electric", "Electric van", lambda v: shape(FIRST, v), seam=seam_of(FIRST, .80, 1.90, .62, .64, .82, .74, -1.30, .60, (.61, .50), .44, .07), waist=lambda v: .95,
-             steps=(Step("l1", 2.989, 4.712), Step("l2", 3.239, 4.962)), roofs={"low": Roof(1.937, .10)}, forms={"closed": 7, "crew": 1, "glazed": 4}, rears=("gate", "doors", "glass"), drives=("rear", "four"), powers=("battery",),
+             steps=(Step("l1", 2.989, 4.712), Step("l2", 3.238, 4.962)), roofs={"low": Roof(1.940, .10)}, forms={"closed": 7, "crew": 1, "glazed": 4}, rears=("gate", "doors", "glass"), drives=("rear", "four"), powers=("battery",),
              tyre=(.343, .215, .2163), track=(.80, .80), rims=("aero",), gross={"rear": 3.0, "four": 3.0}, kerb=1.80, battery=.35, usual={"length": "l1"}, colour="RAL 6027", often=1.5, about="An electric van, two lengths", close=False)

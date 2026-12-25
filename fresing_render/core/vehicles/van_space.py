@@ -40,6 +40,7 @@ class Layout(TS.Layout):
         self.chassis = self.form in F.OPEN
         self.steps()
         self.seam = self.van.seam(self.shell_values())
+        self.floor = round(self.seam.floor + self.floor_up + self.up, 4)      # above the road: the load floor, or a chassis' frame
         self.wheels()
         if self.chassis:
             self.behind_cab()
@@ -65,7 +66,8 @@ class Layout(TS.Layout):
         if not self.chassis and self.roof_id not in s.roofs:
             self.clash(f"The {m2(s.length)} long van with a wheelbase of {m2(s.wheelbase)} is not made with {small(dict(F.ROOFS)[self.roof_id])}", "roof", "length")
         self.wb = s.wheelbase
-        self.up = t.raised if self.one("drive") == "four" else 0.0     # the body stands higher, the axles do not
+        self.up = t.raised.get(self.one("drive"), 0.0)                 # the body stands higher, the axles do not
+        self.floor_up = 0.0 if self.chassis else t.floors.get(self.one("drive"), 0.0)
 
     @property
     def rear(self) -> float:
@@ -74,7 +76,7 @@ class Layout(TS.Layout):
     def shell_values(self, rear=None):
         """What the type draws from. A chassis cab does not know its wheelbase: one mesh for every length."""
         t = self.van
-        got = {"form": self.form, "wheelbase": 0.0, "rear": 0.0, "roof": self.roof_id, "high": self.roof.high, "side_door": "none", "rear_doors": "none", "wall": "solid",
+        got = {"form": self.form, "wheelbase": 0.0, "rear": 0.0, "roof": self.roof_id, "high": self.roof.high, "floor_up": self.floor_up, "side_door": "none", "rear_doors": "none", "wall": "solid",
                "doors": self.one("doors") or "closed", "power": self.one("power")}
         if not self.chassis:
             got.update(wheelbase=self.wb, side_door=self.one("side_door"), rear_doors=self.one("rear_doors"), wall=self.one("wall"), rear=self.rear if rear is None else rear)
@@ -94,7 +96,7 @@ class Layout(TS.Layout):
                "drive": self.one("drive"), "power": self.one("power"), "wheelbase": self.wb, "load": self.num("load") or 0.0}
         if hasattr(self, "axle_z"):
             s = self.seam
-            got.update(axle_z=self.axle_z, front=s.front, van_width=s.width, cab_width=s.width, cab_back=s.back, bulkhead=s.back, floor_z=round(s.floor + self.up, 4), frame_z=round(s.floor + self.up, 4),
+            got.update(axle_z=self.axle_z, front=s.front, van_width=s.width, cab_width=s.width, cab_back=s.back, bulkhead=s.back, floor_z=self.floor, frame_z=self.floor,
                        roof_z=round(self.roof.high + self.up, 4), cab_roof=round(self.roof.high + self.up, 4), roof_half=s.top[2], inside_high=self.high_inside(), door_from=s.side[0], door_to=s.side[1])
         if hasattr(self, "end"):
             got["rear"] = self.end
@@ -104,7 +106,7 @@ class Layout(TS.Layout):
         return {**got, **more}
 
     def high_inside(self) -> float:
-        return round(self.roof.high - self.seam.floor - self.seam.ceiling, 4)
+        return round(self.roof.high - self.seam.floor - self.floor_up - self.seam.ceiling, 4)
 
     # ------------------------------------------------------------------ inside
     def room_at(self, z: float) -> float:
@@ -154,7 +156,7 @@ class Layout(TS.Layout):
         for (k, t, own, r), x in zip(items, at):
             v = values(t, own, facts)
             y = min(self.room_at(0), self.room_at(t.high(v)))
-            self.puts.append(Put(t, name, k, own, (round(x, 4), round(sign * y, 4), round(self.seam.floor + self.up, 4)), sign, r))
+            self.puts.append(Put(t, name, k, own, (round(x, 4), round(sign * y, 4), self.floor), sign, r))
             out.append((t, x, x - r, self.seam.half - y + t.deep(v), t.high(v)))
         return out
 
@@ -229,7 +231,7 @@ class Layout(TS.Layout):
                     else:
                         self.clash(f"{t.label} is {m2(wide)} wide; on the floor {m2(best)} are free across", "floor", "right", "left", "drive", "length", entry=("floor", k))
                 continue
-            self.puts.append(Put(t, "floor", k, dict(own), (round(hit[0], 4), round(hit[1], 4), round(self.seam.floor + self.up, 4)), 1, room))
+            self.puts.append(Put(t, "floor", k, dict(own), (round(hit[0], 4), round(hit[1], 4), self.floor), 1, room))
             x = hit[0] - room - BESIDE
 
     # ------------------------------------------------------------------ on the roof
@@ -261,10 +263,12 @@ class Layout(TS.Layout):
             at = {"front": x0, "middle": (x0 + x1) / 2, "rear": x1}[t.mount]
             rects = [(p + at, q + at, y0, y1) for y0, y1, p, q in t.area(v)]
             out = t.fills and long < 1.0 or any(p < x1 - 1e-3 or q > x0 + 1e-3 or -c > half + 1e-6 or d > half + 1e-6 for p, q, c, d in rects)
-            hit = next((o for o, on, qs in taken for e in qs for r in rects if bool(on) == bool(t.on) and r[0] < e[1] - 1e-3 and e[0] < r[1] - 1e-3 and r[2] < e[3] - 1e-6 and e[2] < r[3] - 1e-6), None)
-            if out or hit is not None:
-                if chosen:
-                    self.clash(f"{t.label}: on {'the rack' if t.on else 'this roof'} {m2(long)} by {m2(2 * half)} are free, that is not enough" if out else already(t, hit), "on_roof", *(("length",) if out else ()), entry=("on_roof", k))
+            hits = [o for o, on, qs in taken if bool(on) == bool(t.on) and any(r[0] < e[1] - 1e-3 and e[0] < r[1] - 1e-3 and r[2] < e[3] - 1e-6 and e[2] < r[3] - 1e-6 for e in qs for r in rects)]
+            if out or hits:
+                if chosen and out:
+                    self.clash(f"{t.label}: on {'the rack' if t.on else 'this roof'} {m2(long)} by {m2(2 * half)} are free, that is not enough", "on_roof", "length", entry=("on_roof", k))
+                for o in hits if chosen and not out else ():
+                    self.clash(already(t, o), "on_roof", entry=("on_roof", k))
                 continue
             taken.append((t, t.on, rects))
             w = t.tonnes(v)
@@ -313,11 +317,11 @@ class Layout(TS.Layout):
             taken: dict = {}
             for k, (i, own) in enumerate(got):
                 t = F.module("thing", i)
-                bad = next((q for q in t.slots if q in taken), None)
+                bad = list({taken[q].id: taken[q] for q in t.slots if q in taken}.values())
                 M = self.seam.mounts.get(t.mount) if name == "at_front" else None
                 if bad or name == "at_front" and M is None:
-                    if chosen:
-                        self.clash(already(t, taken[bad]) if bad else f"This van has no place for this: {small(t.label)}", name, entry=(name, k))
+                    for why in ([already(t, o) for o in bad] or [f"This van has no place for this: {small(t.label)}"]) if chosen else ():
+                        self.clash(why, name, entry=(name, k))
                     continue
                 taken.update({q: t for q in t.slots})
                 at = {"at_rear": (self.end, 0.0, 0.0), "outside": (0.0, 0.0, 0.0)}.get(name) or (M.at[0], M.at[1], round(M.at[2] + self.up, 4))
@@ -380,7 +384,7 @@ class Layout(TS.Layout):
 
     def height(self) -> None:
         if self.body is not NONE:
-            self.top = max(self.top, self.seam.floor + self.up + self.body.high(self.body_values()))
+            self.top = max(self.top, self.floor + self.body.high(self.body_values()))
         most = self.num("under")
         if most is not None and self.top > most + 1e-6:
             self.clash(f"It is {m2(self.top)} high and must fit under {m2(most)}", "under", "on_roof", "roof", "body_height", "body", "drive", "length")
@@ -450,21 +454,23 @@ class Layout(TS.Layout):
     def pieces(self) -> list:
         """The shapes and their places: the van first, its body and what stands on it last."""
         P, t = Piece, self.van
-        out = [P(t, self.shell_values(), (0.0, 0.0, self.up), kind="shell")]
+        out = [P(t, self.shell_values(), (0.0, 0.0, self.up), kind="cab")]
         shape = {m.id: m for m in F.modules("shape")}
         for k, a in enumerate(self.axle_list()):
             w, y, two = self.wheel_at(k)
-            f = self.facts(driven=a.driven, steered=k == 0, twin=two, track=round(abs(a.y), 4), frame_z=round(self.seam.floor + self.up, 4) if self.chassis else 0.0)
+            f = self.facts(driven=a.driven, steered=k == 0, twin=two, track=round(abs(a.y), 4), frame_z=self.floor if self.chassis else 0.0)
             out.append(P(shape["axle"], values(shape["axle"], {}, f), (a.x, 0.0, 0.0), kind="axle"))
             v = values(shape["wheel"], {}, f)
             out.append(P(shape["wheel"], v, (a.x, y, self.axle_z), node=a.wheels["L"], kind="wheel"))
             out.append(P(shape["wheel"], v, (a.x, -y, self.axle_z), (-1, -1), node=a.wheels["R"], kind="wheel"))
-        out.append(P(shape["battery" if self.one("power") == "battery" else "exhaust"], values(shape["battery" if self.one("power") == "battery" else "exhaust"], {}, self.facts()), (0.0, 0.0, self.up), kind="under"))
+        below = {"battery": "battery", "engine": "exhaust"}.get(self.one("power"))             # (an engine at the rear is the type's own)
+        if below:
+            out.append(P(shape[below], values(shape[below], {}, self.facts()), (0.0, 0.0, self.up), kind="under"))
         if self.chassis:
             r = shape["rails"]
-            out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4))), (self.seam.back, 0.0, round(self.seam.floor + self.up, 4)), kind="under"))
+            out.append(P(r, values(r, {}, self.facts(length=round(self.seam.back - self.end, 4))), (self.seam.back, 0.0, self.floor), kind="under"))
         if self.body is not NONE:
-            out.append(P(self.body, self.body_values(), (self.body_front, 0.0, round(self.seam.floor + self.up, 4)), kind="body"))
+            out.append(P(self.body, self.body_values(), (self.body_front, 0.0, self.floor), kind="body"))
         for p in self.puts:
             out.append(P(p.thing, values(p.thing, p.own, self.facts(length=round(p.length, 3), side=p.side)), p.at, (1, p.side), kind="thing"))
         return out

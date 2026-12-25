@@ -137,9 +137,9 @@ def face(S, m, near):
 
 FIRST = First(make, 3.0, -4.01, 2.00, wheel=(-2.26, -2.50), tail=(-3.49, -3.78), above=(1.86, 1.97), back=-1.43, door=(-1.360, -2.45), sill=(.35, 1.885), pane=(1.26, 1.80), glass=(.0, .0, .0, .0))
 ALL, BARE = ("closed", "crew", "half", "glazed"), ("chassis", "chassis_crew", "platform")
-# en.wikipedia.org (Volkswagen Transporter T6), parkers.co.uk: the high roof only with the long wheelbase; the chassis' lengths are estimates (0887p)
+# sizes: tasks/0887/REF-vans.md, type 2; a chassis cab is sold with the long wheelbase; empty weights are estimates
 MODULE = Van("medium", "Medium van", lambda v: shape(FIRST, v), seam=seam_of(FIRST, .91, 1.91, .57, .66, .85, .76, -1.20, .62, (.62, .50), .44, .07), waist=lambda v: 1.02,
-             steps=(Step("l1", 3.000, 4.904, ("low", "medium"), (*ALL, "chassis", "platform"), 5.10), Step("l2", 3.400, 5.304, ("low", "medium", "high"), (*ALL, *BARE), 5.50)),
-             roofs={"low": Roof(1.990, .15), "medium": Roof(2.176, .10), "high": Roof(2.477, .05)}, forms={"closed": 7, "crew": 3, "half": 1, "glazed": 3, "chassis": 1, "chassis_crew": .8, "platform": .3},
+             steps=(Step("l1", 3.000, 4.904, ("low", "medium"), ALL), Step("l2", 3.400, 5.304, ("low", "medium", "high"), (*ALL, *BARE), 5.50)),
+             roofs={"low": Roof(1.990, .10), "medium": Roof(2.176, .10), "high": Roof(2.476, .05)}, forms={"closed": 7, "crew": 3, "half": 1, "glazed": 3, "chassis": 1, "chassis_crew": .8, "platform": .3},
              rears=("gate", "doors", "glass", "wide"), drives=("front", "four"), tyre=(.337, .215, .2032), track=(.815, .815), rims=("slots", "steel", "cover"), gross={"front": 3.0, "four": 3.08}, kerb=1.80,
              rules=(Rule({"form": "platform"}, {"drive": "four"}, "A platform cab has front-wheel drive: its floor is low"),), usual={"length": "l1", "roof": "low"}, colour="RAL 7016", often=3, about="A medium van, two lengths and three roofs", close=False)
