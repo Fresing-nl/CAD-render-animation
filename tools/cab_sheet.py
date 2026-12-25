@@ -247,6 +247,28 @@ def shoot(scene, cam, sun, path, at, to, lens, shape, width, low=False):
     bpy.ops.render.render(write_still=True)
 
 
+def film(scene, cam, sun, kind, size, what, out, wide=False):
+    """The truck as a film of 1920 x 1080 shows it from far away (40 degree lens), enlarged so its size on the page is the same: ``what`` = ``light:25,light:60,distant:70``. ``wide`` = the same shape from close by instead."""
+    import bpy
+    from PIL import Image
+    ob, last = None, None
+    for q in what.split(","):
+        level, d = q.split(":")
+        d = float(d)
+        if level != last:
+            if ob:
+                bpy.data.objects.remove(ob)
+            ob, last = put(scene, kind, size, level), level
+        a, w = math.radians(-34), 420
+        n = w if wide else 340
+        lens = 36 / (2 * math.tan(math.radians(20))) * 1920 / n * (d / 9.0 if wide else 1)
+        f = os.path.join(out, f"{kind}_film_{'near_by' if wide else 'after'}_{int(d)}.jpg")
+        shoot(scene, cam, sun, f, (d * math.cos(a), d * math.sin(a), 2.0), (0, 0, 1.75), lens, 1.0, n)
+        if not wide:
+            c = int(n / 2 * 25 / d)
+            Image.open(f).convert("RGB").crop((n // 2 - c, n // 2 - c, n // 2 + c, n // 2 + c)).resize((w, w), Image.NEAREST).save(f, quality=90)
+
+
 def cam_text(t):
     at, to, *lens = t.split()
     lens = lens or ["50"]
@@ -255,7 +277,7 @@ def cam_text(t):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("shots", "round", "page"))
+    p.add_argument("what", choices=("shots", "round", "film", "page"))
     p.add_argument("kind", nargs="?", default="long_round")
     p.add_argument("--size", default="")
     p.add_argument("--shots", default="")
@@ -263,13 +285,15 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--width", type=int, default=640)
     p.add_argument("--samples", type=int, default=12)
-    p.add_argument("--level", default="close")
+    p.add_argument("--level", default="close", help="film: light:25,distant:70")
+    p.add_argument("--wide", action="store_true", help="film: the same shape from close by")
     p.add_argument("--grey", action="store_true", help="one mid-grey, a low sun from the side")
     p.add_argument("--bare", action="store_true", help="without skirts, tanks and catwalk")
     p.add_argument("--pose", default="", help="tilt=1,hatch=1,up=.05,nod=2,lean=1")
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--colour", default="")
-    p.add_argument("--with", dest="more", nargs="*", default=[], metavar="CHOICE=VALUE")
+    p.add_argument("--with", dest="more", nargs="*", default=[], metavar="CHOICE=VALUE", help="of the cab: mirrors=camera, open_doors=door_fl")
+    p.add_argument("--choice", nargs="*", default=[], metavar="CHOICE=VALUE", help="of the truck, as in the app: axles=8x4 body=flat")
     a = p.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     if a.what == "page":
@@ -283,9 +307,13 @@ def main(argv=None):
         round_about(scene, cam, sun, os.path.join(a.out, "_".join(q for q in (a.kind, a.size, a.level) if q)), [q for q in ROUND if not a.shots or q[0] in a.shots.split(",")], a.width)
         print(round(time.time() - t, 1), "s", flush=True)
         return 0
+    if a.what == "film":
+        film(scene, cam, sun, a.kind, a.size, a.level, a.out, a.wide)
+        return 0
     pose = {k: float(v) for k, v in (q.split("=") for q in a.pose.split(","))} if a.pose else None
     grey(scene, a.grey)
-    put(scene, a.kind, a.size, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare, **dict(w.split("=", 1) for w in a.more))
+    put(scene, a.kind, a.size, a.level, a.colour, None if a.grey else "DRIVING" if a.dusk else "OFF", pose=pose, bare=a.bare,
+        choices=dict(w.split("=", 1) for w in a.choice), **{k: tuple(v.split(",")) if k == "open_doors" else v for k, v in (w.split("=", 1) for w in a.more)})
     print("ready", round(time.time() - t, 1), "s", flush=True)
     todo = [(n, *SHOTS[n]) for n in (a.shots or "corner").split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]
     for n, at, to, lens, shape in todo:

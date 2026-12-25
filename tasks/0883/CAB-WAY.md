@@ -25,10 +25,31 @@ Read `cabs/long_round.py`, then `cabs/site.py`: the second took a tenth of the t
 - `s2` cutters reach only the outer 0.55 m of each side; for something right through use `cutter(..., SIDE, -1.7, 1.7)`.
 - `sheet()` functions return `(3, u, v)`.
 - A clear cover hides everything in a grey picture: the tool leaves it out.
-- Light level: whatever is long and thin (blades, frames, hoses) goes on the list `FAR`, else it eats the 2,500 triangles.
 
-**Numbers**: a cab takes 4 – 7 s to make at Close-up, 12 – 18 s at Normal (thinning), 5 s at Traffic. Baked once by 0883a.
+**Numbers**: a cab takes 5 – 8 s to make at Close-up, 10 – 13 s at Normal, Traffic and Distant each (thinning). Made once, then read from the disk by 0883a's frame.
 
-**The tools**: `cab_sheet.py shots` (any place, `--grey --bare --pose tilt=1,hatch=1 --level --dusk`), `cab_measure.py` (tables, cuts), `cab_sheet.py page --out …` (all pictures and the page; only what is missing).
+**The tools**: `cab_sheet.py shots` (any place, `--grey --bare --pose tilt=1,hatch=1 --level --dusk --choice axles=8x4`), `cab_sheet.py round` (grey and a striped sky from 1.5 m), `cab_sheet.py film` (as large as a film shows it), `cab_outline.py kind:size` (how far the far levels are off), `cab_measure.py` (tables, cuts), `cab_sheet.py page --out …` (all pictures and the page; only what is missing).
 - An edge rounded to less than ~20 mm must lie on the true shape (`onto`, `_true` in `cab_kit.py`); smoothing alone leaves it wavy. A pressing never runs over such an edge: it folds (`shield(ends=, to=)`).
 - Let `test_nothing_of_the_cab_goes_through_the_frames_parts` run after every change of bumper, hatch or pivot: tilting and springing find what no picture shows.
+
+## Part 2: edges, and the cab from far away
+
+**Looking for rough places.** Grey pictures hide a bump, a striped sky shows it: `cab_sheet.py round <kind> --size … --level close|near`, twelve places all round. A kink in a stripe = a bump; a wedge of another
+stripe = a wrong triangle; a stripe that jumps at a joint is right. Look at **every size and at Normal too**: most faults were made by the thinning, not by the drawing.
+- Smoothness is in the **normals**: they are worked out from the shape, evened over the sheet, and only a real crease of 20 – 35 degrees stays (`even`, `evened`, `shaded`).
+- **Thin by how far the shape is really off, never by a share of its triangles.** A share takes corners from small parts (a seat of 12 triangles, a pane without its corner, step wells of splinters).
+  `coarse.ladder` makes ever coarser versions and measures each; `pick` takes the one that is within the tolerance; `cab_kit.fewer` (Normal) and `far_off` (Traffic, Distant) look for the ONE tolerance at which the whole cab fits its limit.
+- The exception: a painted sheet with pressed lines keeps `decimate` + `evened`; the measured way put dents beside the lines, because a dent of 2 mm is within tolerance and still shows in the paint.
+- Left and right are worked out once (`coarse.once`): draw the left, mirror it.
+
+**From far away.** Limits: Traffic (`light`) 6,500 triangles, Distant 900. Nothing to draw for it: the same parts are thinned, and what nobody sees is dropped (`UNDER`, `HIDDEN`, `DISTANT`).
+- What shows at 25 – 70 m is the outline and the horizon in the paint, in that order. Crooked reflections on a door give Traffic away before any corner does: `shaded` spreads the normals evenly over a sheet of few triangles.
+- A dark joint needs its dark seal behind it (`FAIRING SEAL`), else a slit of sky shows.
+- What stands out by itself (air intake, mirrors) keeps its corners whatever the others need: `far_off`, `most`.
+
+**Checks that found what no picture showed** (all in `tests/test_vehicle_cabs*.py`; a new cab gets them by itself, by its `CAB =` line):
+- `cab_outline.worst`: how far the outline of a far level is off, per side, and which part.
+- `cab_outline.slits`: rays past the edge of a pane that land inside the cab.
+- The steered wheel, 50 degrees each way, with the widest tyre of the truck, against steps, bumper, springs and linings. The step box and the springs behind the day cab had to move for it.
+
+**Into the frame:** `MODULE = Cab("<id>", …, lambda v: cab_kit.as_module("<id>", v, size), seam=…, gives=…)`, see the ends of both files. Roof markers and position lamps must stand within 400 mm of the vehicle's side (UN R48); the frame's test says so.

@@ -113,6 +113,11 @@ MODULE = Cab("long_round", "Long distance, round nose", make, seam=seam, asks=("
 - `side` = from where back the frame's sides are free. `lift` = how far it may stand below and above `Seam.frame` (−0.10 … +0.12): the cab goes up and down with the frame.
 - `tyre` = the smallest and largest tyre radius under its arches. `tonnes` = heavier than a day cab. `usual` = what a new one has; anything the user may change.
 - `offered=False` until the owner has seen it.
+- `gives` = what the cab itself brings: `"side_fairings"` (the deflectors behind it leave theirs out), `"air_intake"` (the intake behind the cab leaves its pipe out).
+- `longer` = metres its nose is longer than the old rules allowed (Directive 96/53/EC, article 9a: an aerodynamic cab): the length limits of truck, tractor with trailer and road train give way by so much.
+- `asks=("free",)` → `v.free` = metres free behind the back wall (steps of 0.1, at most 0.8); `Seam.behind` = room the cab's own springs need there: what stands behind the cab starts after it.
+- A `Model(..., made=True)` has its levels already: the frame does not thin it again (`cab_kit.as_module`).
+- The sleeper of the round nose has its own deflector on the roof and so **no `roof_rear` mount**: what wants to stand there is refused in words.
 
 ## An axle set
 

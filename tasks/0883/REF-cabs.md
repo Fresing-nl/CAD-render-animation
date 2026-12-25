@@ -20,3 +20,7 @@ Each row of the table says which. `tools/cab_measure.py` holds all numbers besid
 40 mm; nodding and leaning about 1 degree) is our assumption. The Volvo sheets give the tilt mechanism but no angle; 60 and 55 degrees are assumptions too.
 
 **The short day cab** has no Volvo drawing: Scania's short cab (1.73 m) gave its length, the rest is the day cab's.
+
+**The roof deflector of the round nose's sleeper** ends at 3.90 m: with the chassis of 0883e and its tyres the truck then stays under 4.00 m.
+
+**Part 2** (opened 25 Dec 2026): how long a nose may be: Directive 96/53/EC article 9a and Decision (EU) 2019/984 (from 1 Sep 2020), <https://eur-lex.europa.eu/eli/dec/2019/984>. Both cabs' lamps are placed by UN R48 as 0836a read it.
