@@ -104,6 +104,10 @@ It never changes by itself. **App look** gives the swatch its own look and name 
 
 Only textures can be a ground. The app's own part looks (painted steel, concrete …) are not offered here – the app's
 ground looks are the swatches' kinds. A photo ground costs about 1.3 × the render time of the app's own ground looks.
+
+The ground takes the material's settings as they are: values, colours, curves, colour ramps, switched-off nodes and
+node groups. A ground has one colour, roughness and relief, so anything else (metal, a second shader mixed in) stays
+behind; a line in red under the swatch names what could not come along. Changed the material afterwards? Pick it again.
 The project keeps its own copy of the pictures, so it opens on another PC, and the check before a project copy or a
 web page leaves your PC names it like any other library item.
 
