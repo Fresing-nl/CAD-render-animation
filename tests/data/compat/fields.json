@@ -20891,13 +20891,13 @@
    "files": [
     "blender/straddle_moves.py"
    ],
-   "kind": "name"
+   "kind": "choice"
   },
   "fr_straddle_load": {
    "files": [
     "blender/straddle_moves.py"
    ],
-   "kind": "name"
+   "kind": "choice"
   },
   "fr_strength": {
    "files": [

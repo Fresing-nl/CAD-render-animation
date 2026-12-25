@@ -9,7 +9,7 @@ import numpy as np
 
 from ..chassis._kit import Bench                                                              # noqa: F401
 from ..kit import FRONT, SIDE, TOP, bar, circle, cross, join, part, plate, prism, rbox, rect, revolve, rounded, solid, tube      # noqa: F401
-from ..spmt import TYPES, end_free, swing, web_half                                                     # noqa: F401
+from ..spmt import TYPES, end_free, reach, swing, web_half                                                     # noqa: F401
 from ..wheels import nut, ring_of                                                             # noqa: F401
 
 BED, FRAME, STEEL = "body", "frame_grey", "steel"              # the bed's paint, what hangs under it, bare metal
@@ -60,26 +60,63 @@ def slab(name, mat, outline, frame, w0, w1, bevel=0.0, holes=(), sides=1, node="
 
 
 
-_STROKES = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}
+_FIGURES = {"0": [[(1, 1), (1, 1.75), (.78, 2), (.22, 2), (0, 1.75), (0, .25), (.22, 0), (.78, 0), (1, .25), (1, 1)]], "1": [[(.12, 1.55), (.58, 1.92), (.58, 0)]],
+            "2": [[(0, 1.5), (0, 1.75), (.22, 2), (.78, 2), (1, 1.75), (1, 1.3), (.04, .25), (.04, 0), (1, 0)]], "4": [[(.72, 0), (.72, 2)], [(.55, 2), (0, .72), (0, .52), (1.12, .52)]],
+            "3": [[(0, 1.6), (0, 1.78), (.22, 2), (.78, 2), (1, 1.78), (1, 1.24), (.8, 1.04), (.36, 1.04)], [(.8, 1.04), (1, .84), (1, .25), (.78, 0), (.22, 0), (0, .25), (0, .44)]],
+            "5": [[(.96, 2), (.04, 2), (.04, 1.16), (.78, 1.16), (1, .92), (1, .25), (.78, 0), (.22, 0), (0, .25), (0, .44)]], "7": [[(0, 2), (1, 2), (.98, 1.8), (.36, 0)]],
+            "6": [[(1, 1.56), (1, 1.75), (.78, 2), (.22, 2), (0, 1.75), (0, .25), (.22, 0), (.78, 0), (1, .25), (1, .9), (.78, 1.14), (.02, 1.14)]],
+            "8": [[(.5, 1.05), (.8, 1.05), (.96, 1.25), (.96, 1.8), (.76, 2), (.24, 2), (.04, 1.8), (.04, 1.25), (.2, 1.05), (.5, 1.05)], [(.5, 1.05), (.8, 1.05), (1, .82), (1, .24), (.78, 0), (.22, 0), (0, .24), (0, .82), (.2, 1.05), (.5, 1.05)]]}
 
 
 def figure(n: str, h: float) -> list:
-    """The outlines of one stencilled figure, its middle at 0: slanted strokes with cut corners and the stencil's bridges."""
-    w, s, out = h * .56, h * .17, []
-    x0, x1, y0, y1, e, c = -w / 2, w / 2, -h / 2, h / 2, h * .025, h * .11
-    on, sharp = _STROKES[n], {"a": "bf", "d": "ce"}
-    lean = np.array([[1, 0], [.12, 1]])
-    for k in on:
-        if k in "ad":                                               # top or bottom: its corners are cut where a stroke goes on round them
-            y, i, d = (y1, y1 - s, -c) if k == "a" else (y0, y0 + s, c)
-            r, l = (q in on for q in sharp[k])
-            o = [(x0, i), *(((x0, y + d), (x0 + c, y)) if l else ((x0, y),)), *(((x1 - c, y), (x1, y + d)) if r else ((x1, y),)), (x1, i)]
-        else:
-            o = {"g": [(x0 + s + e, -s / 2), (x1 - s - e, -s / 2), (x1 - s - e, s / 2), (x0 + s + e, s / 2)], "b": [(x1 - s, e), (x1, e), (x1, y1 - s - e), (x1 - s, y1 - s - e)],
-                 "c": [(x1 - s, y0 + s + e), (x1, y0 + s + e), (x1, -e), (x1 - s, -e)], "f": [(x0, e), (x0 + s, e), (x0 + s, y1 - s - e), (x0, y1 - s - e)],
-                 "e": [(x0, y0 + s + e), (x0 + s, y0 + s + e), (x0 + s, -e), (x0, -e)]}[k]
-        out.append(np.array(o) @ lean)
+    """One bold slanted figure as bands, its middle at 0: [(outer points, inner points)], a quad between each two."""
+    turn = n == "9"
+    lean, out = np.array([[1, 0], [.12, 1]]), []
+    thick, w = h * .17, h * .56
+    for line in _FIGURES["6" if turn else n]:
+        P = (np.array(line, float) - [.5, 1]) * [w - thick, (h - thick) / 2] * (-1 if turn else 1)
+        d = np.diff(P, axis=0)
+        u = np.stack([-d[:, 1], d[:, 0]], 1) / np.linalg.norm(d, axis=1, keepdims=True)
+        ring_ = np.allclose(P[0], P[-1])
+        a, c = np.vstack([u[-1:] if ring_ else u[:1], u]), np.vstack([u, u[:1] if ring_ else u[-1:]])
+        m = (a + c) / np.maximum(.6, ((a + c) * a).sum(1, keepdims=True))
+        out.append(((P + m * thick / 2) @ lean, (P - m * thick / 2) @ lean))
     return out
+
+
+def clipped(P, x0, y0, x1, y1):
+    """A convex outline cut to a rectangle ([] = nothing of it lies inside)."""
+    P = [tuple(q) for q in P]
+    for ax, at, s in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []
+        for a, b in zip(P, P[1:] + P[:1]):
+            da, db = s * (a[ax] - at), s * (b[ax] - at)
+            if da >= 0:
+                out.append(a)
+            if da * db < 0:
+                f = da / (da - db)
+                out.append((a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])))
+        P = out
+        if len(P) < 3:
+            return []
+    return P
+
+
+def slats(name, mat, box, slant, n, frame, w, lean=.55):
+    """Slanting slats that fill a rectangle ``(x0, y0, x1, y1)`` to its edges, each leaning like a blind's; ``slant`` = how far they rise over its width."""
+    x0, y0, x1, y1 = box
+    step, V, T = (y1 - y0) / n, [], []
+    k0 = math.floor(-abs(slant) / step) - 1
+    for k in range(k0, n - k0):
+        y = y0 + step * k + (0 if slant > 0 else 0)
+        P = clipped([(x0, y), (x1, y + slant), (x1, y + slant + step * .86), (x0, y + step * .86)], x0, y0, x1, y1)
+        if len(P) < 3:
+            continue
+        o = len(V)
+        for x, z in P:
+            V.append((x, z, w - lean * (z - (y + slant * (x - x0) / (x1 - x0)))))
+        T += [(o, o + i, o + i + 1) for i in range(1, len(P) - 1)] + [(o, o + i + 1, o + i) for i in range(1, len(P) - 1)]
+    return part(name, mat, np.array(V) @ np.asarray(frame).T, np.array(T), 20)
 
 
 def hollow(name, mat, outline, holes=(), wall=.016, x0=0.0, x1=1.0, side=()):

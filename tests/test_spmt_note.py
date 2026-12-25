@@ -41,5 +41,5 @@ def test_the_choices_are_all_named():
 def test_the_limits():
     n = 6
     line = [2 * a + b / n for a, b in zip(F.BUDGET["pair"], F.BUDGET["bed6"])]
-    assert line[0] <= 25500 and line[1] <= 4000 and line[2] <= 335
+    assert line[0] <= 25000 and line[1] <= 4000 and line[2] <= 300
     assert [int(x.replace(",", "")) for x in re.search(r"\| a pair \|(.*)", TEXT).group(1).strip(" |").split("|")] == [*F.BUDGET["pair"], F.FAR["pair"]]

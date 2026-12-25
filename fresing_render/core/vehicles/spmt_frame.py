@@ -15,9 +15,9 @@ from .spec import Design, Field, Number, Option, Several, Size, entry
 from .spmt import MODULES, SAID, TYPES
 
 # triangles: close, near, light. A line = its share of the bed + two wheel pairs: 25,000 / 4,000 / 300
-BUDGET = {**{f"bed{n}": (7000 + 5900 * n, 700 + 1100 * n, 60 + 40 * n) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 40 + 20 * n) for n in MODULES},
-          "pair": (9000, 1450, 140), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 700), "mark": (3000, 320, 160)}
-FAR = {**{f"bed{n}": 24 for n in MODULES}, **{f"half{n}": 12 for n in MODULES}, "pair": 12, "spacer": 24, "pack": 12, "mark": 0, "most": 20000}
+BUDGET = {**{f"bed{n}": (2400 + 6700 * n, 500 + 1100 * n, 130) for n in MODULES}, **{f"half{n}": (3000 + 3000 * n, 400 + 500 * n, 44 + 20 * n) for n in MODULES},
+          "pair": (8950, 1350, 138), "pair4": (11500, 1850, 138), "spacer": (16000, 2400, 160), "pack": (30000, 7000, 800), "mark": (3000, 320, 160)}
+FAR = {**{f"bed{n}": 24 for n in MODULES}, **{f"half{n}": 12 for n in MODULES}, "pair": 12, "pair4": 12, "spacer": 24, "pack": 12, "mark": 0, "most": 20000}
 PACKS = {"big": ("Large, for 25 lines", 4.73, 25, 7.9), "small": ("Small, for 12 lines", 3.23, 12, 4.6)}      # label, length, lines it drives, tonnes
 GROUPS = ("Lines", "Side by side", "Power", "How it stands", "Look")
 PACK_HIGH, ON_BED, PLATES = 1.10, .05, .17
@@ -47,7 +47,7 @@ class Mark(Module):
 
 
 FACTS = {"type": "which row of spmt.TYPES", "lines": "how many lines the module has", "long": "a spacer's metres", "wear": "new, used, worn", "height": "the bed's top above the ground",
-         "driven": "do these wheels drive", "arms": "dark, or same as the bed", "size": "power pack: big or small", "stands": "power pack: at an end, or on the bed", "n": "a figure 0 … 9", "off": "how far beside the arm's middle it stands", "wide": "metres between two trains"}
+         "driven": "do these wheels drive", "arms": "dark, or same as the bed", "size": "power pack: big or small", "stands": "power pack: at an end, or on the bed", "lit": "power pack: do its lamps work (yes), or are they only drawn (a shape has at most 72)", "n": "a figure 0 … 9", "off": "how far beside the arm's middle it stands", "wide": "metres between two trains"}
 SHELF = Shelf(("heavy_parts",), FACTS)
 
 
@@ -60,9 +60,9 @@ _MODULES = Several("modules", "Modules", (*(Option(str(n), f"{n} lines") for n i
 _HEAD = (_one("type", "Kind of module", "Lines", *((i, TYPES[i].label, w) for i, w in USUAL.items())),
          Number("lines", "Lines in a row", 2, 100, 1, "lines", True, "Lines"), _MODULES)
 _BESIDE = _one("trains", "Trains side by side", "Side by side", ("one", "One", 8), ("two", "Two", 4), ("one_half", "One and a half wide", 1), ("three", "Three", 1), ("four", "Four", .5))
-_COUPLED = _one("beside", "They are", "Side by side", ("coupled", "Coupled", 3), ("apart", "Apart, not coupled", 2))
+_COUPLED = _one("beside", "Coupled or apart", "Side by side", ("coupled", "Coupled", 3), ("apart", "Apart, not coupled", 2))
 _GAP = Number("gap", "Between them", .2, 12.0, .1, "m", True, "Side by side")
-_POWER = (_one("pack_size", "Power packs", "Power", ("big", PACKS["big"][0], 4), ("small", PACKS["small"][0], 1)), Number("packs", "How many for each train", 1, 6, 1, "", True, "Power"),
+_POWER = (_one("pack_size", "Size of a power pack", "Power", ("big", PACKS["big"][0], 4), ("small", PACKS["small"][0], 1)), Number("packs", "Power packs for each train", 1, 6, 1, "", True, "Power"),
           _one("pack_at", "Where", "Power", ("rear", "At the rear end", 5), ("front", "At the front end", 2), ("ends", "At both ends", 2), ("bed", "On the bed", 1)))
 _WHEELS = _one("wheels", "Wheels", "How it stands", ("straight", "Straight ahead", 6), ("left", "A bend to the left", 1), ("right", "A bend to the right", 1), ("crab", "Slanting, it goes sideways and ahead", 1),
                ("cross", "Crosswise", 1), ("spot", "Turning on the spot", 1))
@@ -119,6 +119,11 @@ class Line:
         return f"pair_{self.train + 1}_{self.number}{'h' if self.half else ''}{'L' if self.side > 0 else 'R'}"
 
 
+def pack_high(kind: str, stands: str = "end") -> float:
+    """How high a power pack is: one that hangs at a bed's end stays off the ground when that bed is down."""
+    return PACK_HIGH if stands == "bed" else min(PACK_HIGH, round(TYPES[kind].low - .12, 2))
+
+
 class Layout:
     """One transporter worked out. x = 0 the first line, y = 0 its middle, the ground z = 0."""
     def __init__(self, sp):
@@ -136,7 +141,7 @@ class Layout:
         self._packs(got), self._stand(got, t)
         self.marks = [entry(e)[0] for e in got["marks"]] if got["marks"] is not None else ["numbers"]
         self.empty = round(self.count * t.own + len(self.packs) * PACKS[self.pack_size][3] + sum(r[1] * 1.1 for r in self.row if r[0] == "spacer") * self.many, 1)
-        self.most = round(self.count * t.tonnes - self.empty, 0)
+        self.most = math.floor(self.count * t.tonnes - self.empty)
 
     def clash(self, text, *fields_):
         self.clashes.append(Clash(text, fields_))
@@ -196,14 +201,14 @@ class Layout:
         if n < need:
             self.clash(f"{n} power pack{'s' if n > 1 else ''} of this size drive{'s' if n == 1 else ''} {n * drives} lines; {each:g} lines need {need}", "packs", "lines", "pack_size", "modules")
         if got["pack_at"] == "ends" and n < 2:
-            self.clash("A power pack at both ends: that takes two", "pack_at", "packs")
+            self.clash("Power packs at both ends: that takes at least two for each train", "pack_at", "packs")
         where = {"rear": ["rear"], "front": ["front"], "ends": ["rear", "front"], "bed": []}[got["pack_at"]]
         if n > len(where) and where and got["pack_at"] != "ends":
             where = [*where, "front" if where == ["rear"] else "rear"]
         where, on = where[:n], max(0, n - len(where))
         room = self.x1 - self.x0
         if on * (long + .3) > room + 1e-6:
-            self.clash(f"{on} power pack{'s' if on > 1 else ''} on the bed need{'s' if on == 1 else ''} {on * (long + .3):.1f} m; the bed is {room:.1f} m long", "packs", "pack_at", "pack_size", "lines", "modules")
+            self.clash(f"{f'Of the {n} power packs {len(where)} can hang at the ends; ' if where else ''}{on} power pack{'s' if on > 1 else ''} on the bed need{'s' if on == 1 else ''} {on * (long + .3):.1f} m; the bed is {room:.1f} m long", "packs", "pack_at", "pack_size", "lines", "modules")
             on = int(room / (long + .3))
         self.packs = []                                                                   # (where, x of its coupled end, train)
         for k in range(self.many):
@@ -227,9 +232,9 @@ class Layout:
         self.radius = got.get("radius") if got.get("radius") is not None else round(max(self.wide / 2 + 4.0, .9 * (self.x1 - self.x0)), 1)
         self.crab = got.get("crab") if got.get("crab") is not None else 30.0
         self.middle = mid
-        for line, d in zip(self.lines, spmt.angles(spots, self.wheels, self.radius, self.crab, mid)):
+        for line, d in zip(self.lines, spmt.angles(spots, self.wheels, self.radius, self.crab, mid, self.many > 1 and self.gap < 1.2)):
             line.turn = round(d, 3)
-        if self.wheels in ("left", "right", "spot"):
+        if self.wheels != "straight":
             self._room_to_turn(t)
 
     def _room_to_turn(self, t):
@@ -244,6 +249,10 @@ class Layout:
                         who = f"lines {a} and {b}" if a != b else f"line {a}"
                         if self.wheels == "spot":
                             self.clash(f"Turning on the spot the wheels of {who} touch at this bed height", "height", "wheels", "trains", "gap", "beside", "lines")
+                        elif self.wheels == "crab":
+                            self.clash(f"Slanting by {abs(self.crab):g} degrees the wheels of {who} touch at this bed height", "crab", "height", "beside", "gap", "wheels", "trains")
+                        elif self.wheels == "cross":
+                            self.clash(f"Crosswise the wheels of {who} touch at this bed height", "height", "beside", "gap", "wheels", "trains")
                         else:
                             self.clash(f"In a bend of {self.radius:g} m the wheels of {who} touch: make it wider", "radius", "height", "wheels")
                         return
@@ -261,8 +270,13 @@ class Layout:
     def size(self) -> Size:
         long = [self.pack_long if any(w == e for w, _x, _k in self.packs) else 0.0 for e in ("rear", "front")]
         long = [a or PLATES for a in long]                                       # (the coupling plates stand out)
-        high = self.height + (ON_BED + PACK_HIGH + .35 if self.on_bed else .35 if self.packs else .96 if {"flags", "boards", "beacons"} & set(self.marks) else 0)
-        return Size(self.x0 - long[0], self.x1 + long[1], self.wide + 2 * .13, high, special=True)
+        roof, tall = ON_BED + PACK_HIGH if self.on_bed else 0.0, .96 if {"flags", "boards"} & set(self.marks) else .35 if self.packs or "beacons" in self.marks else 0.0
+        high = self.height + (roof + max(.35, tall) if roof else tall)
+        back, half = spmt.swing(self.t, self.height)[1], self.wide / 2 + .13
+        for q in self.lines:                                                    # wheels turned across stand out beside the bed
+            c, s = math.cos(math.radians(q.turn)), math.sin(math.radians(q.turn))
+            half = max(half, abs(q.y + back * s) + self.t.r * abs(s) + self.t.over / 2 * abs(c), abs(q.y + self.t.ahead * s) + .14 * abs(s))
+        return Size(self.x0 - long[0], self.x1 + long[1], round(2 * half, 3), high, special=True)
 
     def waist(self) -> float:
         return -9.0
@@ -273,8 +287,13 @@ class Layout:
     def per_line(self, load: float) -> tuple:
         """(tonnes on each line with this load spread evenly, a sentence that says what that is worth)."""
         got = (self.empty + load) / self.count
-        more = "" if got <= self.t.tonnes else f"; more than the {self.t.tonnes:g} t of one line: {math.ceil((load + len(self.packs) * PACKS[self.pack_size][3]) / (self.t.tonnes - self.t.own))} lines carry it"
-        return round(got, 1), f"About {got:.0f} t on each line{more}. {SAID}"
+        if got <= self.t.tonnes + 1e-6:
+            return round(got, 1), f"About {got:.0f} t on each line. {SAID}"
+        _l, _m, drives, heavy = PACKS[self.pack_size]
+        n = math.ceil(load / (self.t.tonnes - self.t.own))
+        while n * (self.t.tonnes - self.t.own) - math.ceil(n / drives) * heavy < load:
+            n += 1
+        return round(got, 1), f"About {got:.1f} t on each line; more than the {self.t.tonnes:g} t of one line: {n} lines carry it. {SAID}"
 
     def grid(self) -> list:
         """Where a load may stand: one square per turntable and one per cross beam, {line, train, side, x, y, z, half size, strong}. ``strong`` = right over
@@ -287,13 +306,18 @@ class Layout:
                 for i in range(1, n) if kind == "module" else ():
                     for s in (1, -1):
                         out.append({"line": self._line_at(x - i * t.spacing), "train": k, "side": s, "x": round(x - i * t.spacing, 4), "y": round(y + s * .7, 4), "z": self.height, "half": .06, "strong": True, "over": "cross beam"})
-        return out
+        if self.has_half:
+            for kind, n, x in self.row:
+                for i in range(1, n) if kind == "module" else ():
+                    out.append({"line": self._line_at(x - i * t.spacing), "train": 0, "side": -1, "x": round(x - i * t.spacing, 4), "y": self.half_y, "z": self.height, "half": .06, "strong": True, "over": "cross beam"})
+        return [s for s in out if s["x"] - s["half"] >= self.x0 + self.on_bed - 1e-6]
 
     def _line_at(self, x):
         return 1 + sum(1 for a, _i, _q in self.xs if a > x + 1e-6)
 
     def eyes(self) -> list:
-        """The eyes for chains in the side blocks: (x, y, z, side, train); a chain leaves it outwards and up."""
+        """The eyes for chains in the side blocks: (x, y, z, side, train); a chain leaves it outwards and up. One and a half wide: the full bed's on
+        the left, the half one's on the right; none beside a power pack on the bed."""
         t, out = self.t, []
         z = round(self.height - t.edge / 2 - .006, 4)
         for k, y in enumerate(self.ys):
@@ -301,8 +325,8 @@ class Layout:
                 if kind == "module":
                     for i in range(n + 1):
                         at = x - .077 if i == 0 else x - n * t.spacing + .077 if i == n else x - i * t.spacing
-                        out += [(round(at, 4), round(y + s * t.width / 2, 4), z, s, k) for s in (1, -1)]
-        return out
+                        out += [(round(at, 4), round(y + s * t.width / 2 if not (self.has_half and s < 0) else -self.wide / 2, 4), z, s, k) for s in (1, -1)]
+        return [e for e in out if e[0] >= self.x0 + self.on_bed - 1e-6]
 
     def free(self) -> tuple:
         """The part of the bed that is free for a load: (x from, x to, half its width, its height)."""
@@ -342,11 +366,17 @@ class Layout:
             for kind, q, x in self.row:
                 if kind == "module":
                     put("bed", "half", f"half{q}", (x, self.half_y, H), (1, -1), lines=q)
+        twin = "pair4" if t.twin else "pair"           # (four tyres on a pair: a limit of its own)
         for q in self.lines:
-            put("pair", "pair", "pair", (q.x, q.y, H), (1, q.side), q.node, q.turn, driven=q.driven)
-        for where, x, k in self.packs:
+            put("pair", "pair", twin, (q.x, q.y, H), (1, q.side), q.node, q.turn, driven=q.driven)
+        lit = (72 - (26 if {"night", "beacons"} & set(self.marks) else 0)) // 7                           # (a shape has at most 72 lamps, a pack 7)
+        for i, (where, x, k) in enumerate(self.packs):
             at = (x, self.ys[k], H + (ON_BED + PACK_HIGH if where == "bed" else 0))
-            put("pack", "pack", "pack", at, (-1, -1) if where == "front" else (1, 1), size=self.pack_size, stands="bed" if where == "bed" else "end")
+            put("pack", "pack", "pack", at, (-1, -1) if where == "front" else (1, 1), size=self.pack_size, stands="bed" if where == "bed" else "end", lit="yes" if i < lit else "no")
+        for y in self.ys:
+            for a, c in zip(self.row, self.row[1:]):
+                if a[0] == c[0] == "module":
+                    put("mark", "joint", "mark", (c[2], y, H))
         self._bars(put), self._marks(put)
         return out
 
@@ -369,19 +399,22 @@ class Layout:
         ends = [(self.x1 - .25, 1), (self.x0 + .25, -1)]
         out_l, out_r = max(self.ys) + t.width / 2, -self.wide / 2
         corners = [(x, y, a, s) for x, a in ends for y, s in ((out_l, 1), (out_r, -1))]
+        def on(x, y, s, more=0.0):                                        # where a power pack stands on the bed, on its roof
+            pack = self.on_bed and x < self.x0 + self.on_bed and not (self.has_half and s < 0)
+            return (x + more, min(abs(y), max(abs(c) for c in self.ys) + 1.17) * s, H + ON_BED + PACK_HIGH) if pack else (x, y, H)
         if "flags" in self.marks:
-            for x, y, _a, s in corners:
-                put("mark", "flags", "mark", (x, y, H), (1, s))
+            for x, y, a, s in corners:
+                put("mark", "flags", "mark", on(x, y, s, .45), (1, s))
         if "boards" in self.marks:
             for x, y, a, s in corners:
                 put("mark", "boards", "mark", (x + a * .22, y, H), (a, s))
         if "beacons" in self.marks:
             for x, y, a, s in corners:
                 if a * s > 0:
-                    put("mark", "beacons", "mark", (x - a * .55, y, H), (1, s))
+                    put("mark", "beacons", "mark", on(x - a * .55, y, s, .25), (1, s))
         if "night" in self.marks:                                                          # (a shape has at most 72 lamps: every so many modules)
             mods = [(x, n) for kind, n, x in self.row if kind == "module"]
-            step = math.ceil(len(mods) / 12)
+            step = max(1, math.ceil(len(mods) / 12))
             for x, n in mods[::step]:
                 for y, s in ((out_l, 1), (out_r, -1)):
                     put("mark", "night", "mark", (x - n * t.spacing / 2 + .32, y, H), (1, s))
@@ -392,7 +425,7 @@ class Layout:
         """On the knee arm of every pair, turning with it – a piece per figure, so that no arm is a shape of its own."""
         for q in self.lines:
             text = str(q.number)
-            step = min(.095, (self.t.gap - .10) / len(text))
+            step = min(.115, (self.t.gap - .08) / len(text))
             for k, n in enumerate(text):
                 put("mark", "digit", "mark", (q.x, q.y, self.height), (1, 1), q.node, q.turn, n=int(n), off=round((k - (len(text) - 1) / 2) * step, 4))
 
@@ -416,6 +449,44 @@ class SpmtFrame(Frame):
 
     def fields(self, sp) -> tuple:
         return fields(sp)
+
+    WHEN = {"gap": "How far the trains stand apart is chosen when they are not coupled: choose two or more trains, apart", "beside": "Coupled or apart is chosen with two or more trains side by side",
+            "radius": "The point the wheels turn round is chosen with a bend to the left or to the right", "crab": "How far the wheels slant is chosen with the wheels that go sideways and ahead"}
+
+    def change(self, sp, choices) -> tuple:
+        """As every vehicle's; what is refused says when a choice exists and what a row of modules may hold."""
+        t = {**sp, **choices}
+        there = {f.id for f in fields(t)}
+        for n in choices:
+            if n in self.WHEN and n not in there:
+                raise ValueError(self.WHEN[n])
+        for e in choices.get("modules") or () if isinstance(choices.get("modules"), (list, tuple)) else ():
+            if _MODULES.takes([e]):
+                continue
+            i, own = entry(e) if entry(e) else (e, {})
+            if i == "spacer":
+                raise ValueError(f"A spacer is 3 to 9 m long, in steps of 0.5 m, not {own.get('length')}")
+            raise ValueError(f"There is no module of {str(i)[:20]} lines: a module has 2, 3, 4, 5, 6 or 8, or it is a spacer")
+        if isinstance(choices.get("modules"), (list, tuple)) and len(choices["modules"]) > _MODULES.most:
+            raise ValueError(f"At most {_MODULES.most} modules in a row, not {len(choices['modules'])}")
+        for n, what in (("lines", "lines"), ("packs", "power packs")):
+            if isinstance(choices.get(n), float) and choices[n] % 1:
+                raise ValueError(f"A whole number of {what}, not {choices[n]:g}")
+        try:
+            return super().change(sp, choices)
+        except ValueError as e:
+            raise ValueError(str(e).strip()) from None
+
+    def _ways(self, sp, name, why, keep, fresh) -> list:
+        from .modular import small
+        out = super()._ways(sp, name, why, keep, fresh)
+        f = self.field(sp, name)
+        if f is None or f.sort != "number":
+            return out
+        if name == "height":
+            why = small(why).replace("bed height: from", "this kind stands from")
+            return [(None, f"The bed went to the middle of its height, {type_of(sp).mid:g} m: {why}") for _v, _s in out]
+        return [(None if v is None else v, s.replace("follows the rest again", "is the usual one again")) for v, s in out]
 
     def work_out(self, sp):
         return Layout(sp)

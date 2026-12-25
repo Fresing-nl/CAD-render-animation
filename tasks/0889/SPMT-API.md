@@ -48,14 +48,14 @@ What does not go together is refused with a sentence, or gives way (`V.change_sa
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `normal` | 2.43 | 1.40 | 1.15 – 1.50 – 1.85 | 0.18 | 0.75 | 48.8 t | 4.23 t | 0.47 |
 | `light` | 2.43 | 1.40 | 1.175 – 1.50 – 1.825 | 0.26 | 0.755 | 40 t | 4.15 t | 0.47 |
-| `heavy` | 2.43 | 1.60 | 1.165 – 1.515 – 1.865 | 0.15 | 0.72 | 60 t | 5.15 t | 0.47 |
+| `heavy` | 2.43 | 1.60 | 1.165 – 1.515 – 1.865 | 0.15 | 0.74 | 60 t | 5.15 t | 0.47 |
 | `wide` | 3.00 | 1.50 | 0.92 – 1.22 – 1.52 | 0.135 | 0.90 | 45 t | 4.28 t | 0.30 |
 | `wide_single` | 3.00 | 1.50 | 1.125 – 1.45 – 1.775 | 0.21 | 1.04 | 48.4 t | 4.6 t | 0.30 |
 
 ## The bed: where things may stand, where chains go (0889d)
 
 ```python
-xs, xe, half, z = lay.free()            # the bed that is free for a load: from x to x, half the width of all trains, its height. Packs on the bed are left out.
+xs, xe, half, z = lay.free()            # the bed that is free for a load: from x to x, half the width over all trains (the gaps between them included), its height. Packs on the bed are left out.
 spots = lay.grid()                      # where a stool or a beam's end may stand
 eyes = lay.eyes()                       # (x, y, z, side, train): the eyes for chains in the side blocks, side 1 = left
 turn = [s for s in spots if s["over"] == "turntable"]
@@ -65,13 +65,13 @@ assert turn[0]["line"] == 1 and turn[0]["half"] == .34 and eyes[0][3] in (1, -1)
 - `grid()` → `{"line", "train", "side", "x", "y", "z", "half", "strong", "over"}`. **Over a turntable** the deck is closed and carried by a ring and ribs: 0.68 x 0.68 m, the place for a stool.
   **Over a cross beam** (between two lines) a beam of 0.12 m finds steel. Everywhere else the deck is 22 mm with openings: put a beam or a plate under the load.
 - A beam **across** all trains lies on the cross beams between two lines, or on the turntables of one line. A beam **along** lies over the turntables: y = train ± `TYPES[…].pair`.
-- `eyes()`: one at every end and every boundary between two lines, both sides of every train; the hole lies in the side block's outer face. Use the outer ones (y = ± `half`); between coupled trains nobody can reach.
+- `eyes()`: one at every end and every boundary between two lines, both sides of every train (one and a half wide: the full bed's left and the half one's right); the hole lies in the side block's outer face. Use the outer ones (y = ± `half`); between coupled trains nobody can reach. `grid()` and `eyes()` leave out what lies under a power pack on the bed.
 - `lay.per_line(load)` → (tonnes on each line, a sentence). The load is spread evenly; the sentence ends in `spmt.SAID`: **"An estimate that looks right; it is no transport plan"**. Every number of tonnes the user sees carries it.
 - `lay.empty`, `lay.most` = own weight, the most it carries. `lay.count` = lines, all trains together (one and a half wide: 1.5 a line).
 
 ## What turns and rises (0889c)
 
-`lay.lines` = every pair: `Line(number, train, side, x, y, turn, driven, half)`, `.node` = its name: `"pair_1_14L"` = first train (from the left), line 14, left.
+`lay.lines` = every pair: `Line(number, train, side, x, y, turn, driven, half)`, `.node` = its name: `"pair_1_14L"` = first train (from the left), line 14, left; `"pair_1_14hR"` = the half module's pair in that line.
 
 In parts (`blender.vehicles.add(scene, sp, parts=True)`) every pair is seven parts, each on the one before:
 
@@ -79,7 +79,7 @@ In parts (`blender.vehicles.add(scene, sp, parts=True)`) every pair is seven par
 | --- | --- | --- | --- |
 | `pair_1_14L` | upright (z) | ± 135° | `body` |
 | `pair_1_14L.arm` | the hinge (y) | what the stroke needs | the pair |
-| `pair_1_14L.axle` | leans along the arm (x) | ± 12° | the arm |
+| `pair_1_14L.axle` | leans along the arm (x) | ± `TYPES[…].lean`: 10° (`heavy` 7°, `wide` 8°), then a tyre meets the cylinder | the arm |
 | `pair_1_14L.wheel_l` `.wheel_r` | rolls (y) | all the way | the axle |
 | `pair_1_14L.barrel` · `.rod` | follow the cylinder's eyes (y) | – | the pair · the arm |
 
@@ -92,10 +92,10 @@ turns = spmt.angles([(q.x, q.y, q.side) for q in lay.lines], "left", 60.0, 0.0, 
 assert abs(turns[0] - lay.lines[0].turn) < 1e-3
 ```
 
-- **Bed height:** the shape is drawn at `height`; from there the arm's joint is `swing(t, h)[0] − swing(t, height)[0]` degrees. Uneven ground: `h` = the bed's height above the ground *under that pair*; outside `t.low` … `t.high` it runs out of stroke.
+- **Bed height:** the shape is drawn at `height`; from there the arm swings `swing(t, h)[0] − swing(t, height)[0]` degrees **down**. In Blender that is a turn of **minus** as many degrees about +Y (0.0 mm off the ground; with a plus the wheels stand 0.7 m too high or too low), and the axle turns back by the same amount. Uneven ground: `h` = the bed's height above the ground *under that pair*; outside `t.low` … `t.high` it runs out of stroke.
 - **Steering:** every pair stands square to the line from its turntable to **one point of the ground**. `angles(places, wheels, radius, crab, middle)` for the six ordinary ways; any point `(cx, cy)`: `folded(degrees(atan2(x − cx, cy − y)), side)`.
   `folded` keeps an angle within ± 90°: a wheel rolls backwards rather than turn right round. While it drives an angle must not jump: take the one of the two nearest to the frame before, inside ± 135°.
-- **Do two pairs touch?** `spmt.touch(t, height, (x, y, degrees), (x, y, degrees))`. Crosswise and driving round never do in the middle of the stroke; on the spot they may near the highest bed.
+- **Do two pairs touch?** `spmt.touch(t, height, (x, y, degrees), (x, y, degrees))`. A layout asks it for every pair and its neighbours, those of the train beside it too, and says which lines meet. Within one train crosswise and driving round never do in the middle of the stroke; on the spot they may, and 3 m wide modules with large tyres coupled side by side may when they stand slanting. Crosswise in coupled trains all arms point the same way (`angles(…, close=True)`).
 - A long one in parts is many objects (7 a pair). For 40 lines and more key the whole one instead: it is one point cloud (`"FR vehicle pieces"`), a pair's angle is its point's `spin` (radians). The bed's height then needs another `height`: a mesh of its own per step.
 
 ## The same wheel pair under other machines (0889b, 0889e)
@@ -111,14 +111,14 @@ def pair(kind, height, x, y, side, node, degrees=0.0, driven=True):
     v = values(m, {}, {"type": kind, "height": height, "driven": driven, "arms": "dark"})
     return Turned(m, v, (x, y, height), (1, side), node, "pair", spin=math.radians(degrees))
 
-p = pair("heavy", 1.5, 0.0, .72, 1, "pair_1_1L", 20)
-assert p.key == pair("heavy", 1.5, 9.0, .72, 1, "pair_1_7L").key                # one mesh
+p = pair("heavy", 1.5, 0.0, .74, 1, "pair_1_1L", 20)
+assert p.key == pair("heavy", 1.5, 9.0, .74, 1, "pair_1_7L").key                # one mesh
 ```
 
 - **A pair's own zero:** the turntable's middle **on the bed's top**, wheels straight ahead; the ground lies `height` below. It hangs under a flat plate at z = −`TYPES[…].edge` (its ring: Ø 0.68 m). `side` −1 = the right one: the same mesh mirrored.
 - **Room for it:** keep clear a round post of `spmt.reach(kind, below)` metres round the turntable's middle, `below` metres under the bed's top. A girder between two pairs: half `web_half(kind, below)` wide.
 - Another size of wheel or stroke: add a row to `TYPES` from your own file (`spmt.TYPES["agv"] = spmt.Type(…)`). It does not come into the list of modules the user sees: that list is written out in `spmt_frame.USUAL`.
-- Other machines are kinds and designs of their own in `heavy_kinds/<name>.py` with a frame of their own (`modular.Frame`; `SpmtFrame` is the shortest example). Their limits need `"pair"` in `BUDGET` and `FAR`.
+- Other machines are kinds and designs of their own in `heavy_kinds/<name>.py` with a frame of their own (`modular.Frame`; `SpmtFrame` is the shortest example). Their limits need the kinds they use (`"pair"`; `"pair4"` for the four-tyre one) in `BUDGET` and `FAR`.
 - **A bed's own zero:** the middle of its front end, on its top; it reaches back to −lines x spacing. **A power pack's:** the middle of the end that is coupled, on its top; `turn=(-1, -1)` at the front.
 - Modules are coupled by a pin at `TYPES[…].eye` below the top, over the bed's end; three plates at the front end, two at the rear.
 
@@ -128,10 +128,11 @@ A line = its share of the bed + two pairs.
 
 | | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
-| a pair | 9,000 | 1,450 | 140 | 12 |
-| a module of n lines | 7,000 + 5,900 n | 700 + 1,100 n | 60 + 40 n | 24 |
-| a power pack | 30,000 | 7,000 | 700 | 12 |
-| **a line** (module of six) | **25,000** | **4,000** | **330** | 28 |
+| a pair | 8,950 | 1,350 | 138 | 12 |
+| a pair with four tyres (`wide`), kind `"pair4"` | 11,500 | 1,850 | 138 | 12 |
+| a module of n lines | 2,400 + 6,700 n | 500 + 1,100 n | 130 | 24 |
+| a power pack | 30,000 | 7,000 | 800 | 12 |
+| **a line** (module of six, two tyres a pair) | **25,000** | **3,900** | **300** | 28 |
 
 ## What a random one obeys (0889f)
 
