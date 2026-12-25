@@ -443,7 +443,12 @@ def new(kind: str, **choices) -> dict:
     sp = change(sp, **{"design": _usual(kind), **choices})
     if k.plates and "plate" not in sp:
         sp["plate"] = paint.plate_text(sp["seed"])
-    return sp
+    return _dated(sp)
+
+
+def _dated(sp: dict) -> dict:
+    """A new vehicle put together: ``made`` says which of its modules' shapes it has."""
+    return {**sp, "made": version_now(sp)} if _framed(sp) is not None else sp
 
 
 def change(sp: dict, **choices) -> dict:
@@ -599,4 +604,4 @@ def random_spec(seed: int, hold: dict | None = None) -> dict:
     sp["state"] = st[0] if st else "AUTO"
     if k.plates:
         sp["plate"] = paint.plate_text(seed)
-    return sp if d.frame is not None else _fit(sp, tuple(n for n in hold if any(f.id == n for f in own)))
+    return _dated(sp) if d.frame is not None else _fit(sp, tuple(n for n in hold if any(f.id == n for f in own)))
