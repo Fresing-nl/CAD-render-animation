@@ -54,6 +54,7 @@ PLACES: list = []                   # [fn(item, track, surface, z) -> (places, n
 MEASURES: list = []                 # [fn(scene, item, ob) -> {"front", "ref", "foot"} in its own coordinates, or None]
 
 MOVES: list = []                    # [fn(scene) -> names]: what goes along with a thing that drives, so it is no ground (task 0884c)
+GONE: list = []                     # [fn(scene, item)]: this drive is about to be removed (task 0884c: the strip of the room it needs)
 CLEARED: list = []                  # [fn(scene)]: a built animation came off (task 0884c: trailers go back too)
 PICK: dict = {"drive": "", "id": None}     # the picked dot: ("point", piece, point) | ("speed" / "heading", piece, dot)
 _PLANS: dict = {}                   # name -> (what it was made from, Track)
@@ -938,6 +939,8 @@ def remove(scene, item) -> None:
     s = scene.fresing
     i = s.drives.find(item.name)
     _PLANS.pop(item.name, None)
+    for fn in GONE:
+        fn(scene, item)
     s.drives.remove(i)
     s.drives_index = max(0, min(s.drives_index, len(s.drives) - 1))
     PICK.update(drive="", id=None)

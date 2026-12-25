@@ -793,6 +793,8 @@ def _renamer(kind: str):
                 for b in a.blocks:
                     if b.kind == "DRIVE" and b.drive == old:
                         b.drive = new
+            from . import combo_room                 # task 0884c: the strip of the room it needs is its own
+            combo_room.renamed(context.scene, old, new)
         elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
             for a in s.animations:
                 for b in a.blocks:

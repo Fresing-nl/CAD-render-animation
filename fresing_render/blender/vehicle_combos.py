@@ -276,6 +276,12 @@ def _ends(scene, rig) -> tuple:
     return got
 
 
+def trailers(scene, cs) -> list:
+    """The trailers of these pairs for the sums, front to rear. A dolly with nothing on it is a small trailer like any other."""
+    qs = [trailer_of(scene, c) for c in cs]
+    return [*qs[:-1], replace(qs[-1], dolly=False)] if qs and qs[-1].dolly else qs
+
+
 def trailer_of(scene, c) -> T.Trailer:
     """The trailer of a pair as the sums want it. ValueError in words."""
     from . import vehicles
@@ -484,7 +490,7 @@ def couple(scene, puller, trailer, angle: float | None = None):
     try:
         q = trailer_of(scene, c)
         lead = lead_of(scene, puller)
-        T._train(_model(scene, lead), [trailer_of(scene, x) for x in chain(scene, lead)])
+        T._train(_model(scene, lead), trailers(scene, chain(scene, lead)))
         if angle is None:
             angle = angle_now(scene, a, b)
             angle = angle if abs(angle) < min(q.fold, math.radians(60.0)) else 0.0
@@ -649,7 +655,7 @@ def train(scene, item, fps: float = 25.0, track=None):
     if not hasattr(m, "hitch"):
         raise ValueError(f"'{drive.shown_name(ob)}' goes as something without a coupling: pick a truck or a car under Drives as")
     track = drive.track_of(scene, item, fps) if track is None else track
-    qs = [trailer_of(scene, c) for c in cs]
+    qs = trailers(scene, cs)
     x = extra(item)
     return m, T.behind(m, track, qs, _fit(qs, start_angles(scene, item)), _hands(item, cs, qs), _lands(x, qs)), cs
 
@@ -767,7 +773,7 @@ def _run(k, item, ob, track, f0: int, a: int, e: int, cs: list, label: str, end:
                           "under Drives as")
         return
     try:
-        qs = [trailer_of(scene, c) for c in cs]
+        qs = trailers(scene, cs)
         for c in cs:
             why = why_not(scene, rig_of(scene, c.puller), rig_of(scene, c.trailer))
             if why:

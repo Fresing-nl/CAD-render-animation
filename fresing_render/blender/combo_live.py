@@ -98,7 +98,7 @@ class Towed:
         if not self.pairs:
             self.f, self.qs = None, []
             return
-        self.qs = [VC.trailer_of(self.scene, c) for c in self.pairs]
+        self.qs = VC.trailers(self.scene, self.pairs)
         self.f = T.Follower(self.live.model, self.qs, st.x, st.y, st.heading, VC._fit(self.qs, angles or []))
         for c in self.pairs:
             if c.name not in self.shown:

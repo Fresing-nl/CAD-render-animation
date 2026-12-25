@@ -28,6 +28,12 @@ def of(scene, item):
     return next((o for o in scene.objects if o.get(TAG) == item.name), None) if item is not None else None
 
 
+def renamed(scene, old: str, new: str) -> None:
+    for ob in scene.objects:
+        if ob.get(TAG) == old:
+            ob[TAG] = new
+
+
 def remove(scene, item) -> bool:
     ob = of(scene, item)
     if ob is None:
@@ -117,6 +123,9 @@ def make(scene, item):
         raise RuntimeError("This path goes nowhere: there is no room to show")
     _meet(scene, mine, marks, high, names)
     P, Q = np.concatenate(V3), np.concatenate(F)
+    c = P[Q][..., :2]                                               # every face looks up, also where the strip folds in a tight bend
+    down = np.cross(np.pad(c[:, 2] - c[:, 0], ((0, 0), (0, 1))), np.pad(c[:, 3] - c[:, 1], ((0, 0), (0, 1))))[:, 2] < 0.0
+    Q[down] = Q[down][:, ::-1]
     look = np.concatenate([np.where(marks[j][0].hit[i] | marks[j][0].hit[i + 1], 2, q) for q, j, i in M])
     me = bpy.data.meshes.new(f"FR room {item.name}")
     me.vertices.add(len(P))
@@ -129,6 +138,7 @@ def make(scene, item):
         me.materials.append(_material(name, rgb, alpha))
     me.polygons.foreach_set("material_index", look.astype(np.int32))
     me.update(calc_edges=True)
+    me.shade_flat()
     ob = bpy.data.objects.new(f"FR room {item.name}", me)
     ob[TAG], ob[build.PROP_KIND], ob[MADE] = item.name, HELPER_KIND, _key(scene, item)
     ob.hide_select = True
@@ -212,8 +222,12 @@ def words_wide(ob) -> str:
 def register() -> None:
     if moves not in drive.MOVES:
         drive.MOVES.append(moves)
+    if remove not in drive.GONE:
+        drive.GONE.append(remove)
 
 
 def unregister() -> None:
     if moves in drive.MOVES:
         drive.MOVES.remove(moves)
+    if remove in drive.GONE:
+        drive.GONE.remove(remove)
