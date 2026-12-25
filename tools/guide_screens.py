@@ -1543,6 +1543,7 @@ elif MODE in ("moving_water_panel", "waycover", "air", "labels", "coolant", "fle
                 "spools_panel": os.path.join(DATA, "test_spool.step"),
                 "welds_panel": os.path.join(DATA, "test_weldment.step"),
                 "weld_cad_panel": os.path.join(DATA, "test_weldment_cad_inventor.step"),
+                "soil_panel": os.path.join(DATA, "test_soil.step"),
                 "tracks_panel": os.path.join(DATA, "test_tracks.step"),
                 "sea_panel": os.path.join(DATA, "test_sea.step"),
                 "second_end_panel": os.path.join(DATA, "test_lay.step"), "drive_panel": CRANE, "parts_panel": CRANE,

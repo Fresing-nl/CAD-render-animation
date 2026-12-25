@@ -1232,16 +1232,6 @@ def _ways_mesh(me, ways, centre) -> None:
     me.update()
 
 
-def _soil_ways(scene) -> list:
-    """Task 0861b: the live ground's bed on the seabed: flat there, nothing stands on it."""
-    from . import soil_draw
-    got = soil_draw.bed_rect(scene)
-    if got is None:
-        return []
-    x0, y0, x1, y1 = got
-    return [F.Way(((x0 - 0.5, y0 - 0.5), (x1 + 0.5, y0 - 0.5), (x1 + 0.5, y1 + 0.5), (x0 - 0.5, y1 + 0.5)))]
-
-
 def refresh_ways(scene) -> bool:
     """The clear ways read again (a cable placed or built since the sea was made); True when they changed."""
     ob = next((o for o in _objects() if o.name == WAYS), None)
@@ -1249,8 +1239,12 @@ def refresh_ways(scene) -> bool:
         return False
     parts = [F.Way(tuple(map(tuple, p)), s, r) for p, s, r in json.loads(ob["fr_floor_parts"])]
     centre = np.array(ob["fr_floor_centre"], float)[:2]
-    ways = _cable_ways(scene, float(ob["fr_floor_length"]), float(ob["fr_floor_centre"][2])) + _soil_ways(scene) + parts
+    ways = _cable_ways(scene, float(ob["fr_floor_length"]), float(ob["fr_floor_centre"][2])) + parts
     sig = json.dumps([[np.round(w.points, 3).tolist(), round(w.scour, 3), round(w.reach, 3)] for w in ways])
+    from . import soil_draw
+    own = soil_draw.floor_ways(scene, F.Way)     # task 0861b: the live ground's bed keeps free too
+    if own:
+        ways, sig = ways + own, sig + json.dumps([np.round(w.points, 3).tolist() for w in own])
     if ob.get("fr_floor_sig") == sig:
         return False
     _ways_mesh(ob.data, ways, centre)

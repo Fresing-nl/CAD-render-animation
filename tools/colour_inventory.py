@@ -249,6 +249,12 @@ PLACES = {
     B + "web3d.py": row("Web 3D export: bakes, glTF colours", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_size.py": row("Web 3D export: looks baked at their own size", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_env.py": row("Web page environment", "n/a", "no", OUT_, "Web 3D page."),
+    B + "soil.py": row("Task 0861b: the live ground's numbers written into its tiles' pictures (heights, slopes)", "n/a", "no", OUT_,
+                       "numbers, no colour of the app's own"),
+    B + "soil_draw.py": row("Task 0861b: the live ground's pictures hold numbers (heights, slopes); its materials are the soil's own "
+                            "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
+    B + "ui_soil.py": row("Why no ground could be made, in 4 Motion > Live ground (task 0861b)", "panel", "no", FINE,
+                          "Blender's own alert red."),
     B + "web3d_film.py": row("Web 3D film", "n/a", "no", OUT_, "Web 3D page."),
     B + "video.py": row("Video strips: labels, cards, text strips and image pixels for the render", "n/a", "no", OUT_, "Videos: brand look."),
     B + "render.py": row("Render setup (image pixels read for speed tests, gpu settings)", "n/a", "no", OUT_, "Renders."),
@@ -285,12 +291,6 @@ PLACES = {
     B + "ops_ground_drag.py": row("Drag over the ground (task 0797): outline and contact dots in the highlight's line colour, "
         "the box beside the mouse in the app's line colour, both over ui_colours' dark under-line", "on the 3D view", "no",
         ASKS, "Asks ui_colours.palette() at every draw; the hover pick's dark box."),
-    B + "soil.py": row("Task 0861b: the live ground's numbers written into its tiles' pictures (heights, slopes)", "n/a", "no", OUT_,
-                       "numbers, no colour of the app's own"),
-    B + "soil_draw.py": row("Task 0861b: the live ground's pictures hold numbers (heights, slopes); its materials are the soil's own "
-                            "look in the scene", "n/a", "no", OUT_, "numbers and a scene material, nothing of the window"),
-    B + "ui_soil.py": row("Why no ground could be made, in 4 Motion > Live ground (task 0861b)", "panel", "no", FINE,
-                          "Blender's own alert red."),
     B + "ops_parts.py": row("A library part on the mouse (task 0859b): its shape see-through in the app's line colour, shaded by its own light, "
         "with its edges", "on the 3D view", "no", FINE, "Takes its colour from drive_view._c (ui_colours) at every draw."),
     B + "parts_arrows.py": row("The green arrows of a library part (task 0859b): the app's line colour with a black under-line, the highlight's "

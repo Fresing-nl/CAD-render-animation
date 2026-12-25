@@ -451,6 +451,12 @@ def test_on_the_seabed(sc, detailed):
     co = co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
     x0, y0, x1, y1 = soil_draw.bed_rect(sc)
     assert len(co) and not ((co[:, 0] > x0 + 1) & (co[:, 0] < x1 - 1) & (co[:, 1] > y0 + 1) & (co[:, 1] < y1 - 1)).any()
+    if detailed:                                                              # and no stone or plant stands on the bed
+        from fresing_render.blender import ocean_floor
+        ways = next(ob for ob in ocean_floor._objects() if ob.name == ocean_floor.WAYS)
+        P = np.array([v.co[:2] for v in ways.data.vertices]) + np.array(ways["fr_floor_centre"], float)[:2]
+        for corner in ((x0 - 0.5, y0 - 0.5), (x1 + 0.5, y1 + 0.5)):
+            assert np.abs(P - corner).max(1).min() < 0.01
 
 
 def test_a_floor_makes_room(sc):

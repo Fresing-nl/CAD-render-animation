@@ -849,12 +849,12 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             _covers(scene, one, one["names_j"], copies, uids, src)
             _flex(scene, one, copies, uids, by_uid, src, build_now=False)
             _labels(scene, one, copies, src)
-            _soil(scene, one, copies, src)
             from . import moving_water                       # task 0862b: a copy moves the water as its original does
             moving_water.add(scene, [copies[o.name] for o in moving_water.names_in(src, copies)])
             one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src, rebuild_now=False)
             one["copy_root"] = top.name
             one["name"] = name
+            _soil(scene, one, copies, src)
             one["_map"] = {n: c.name for n, c in copies.items()}
             one["_held"] = parts.hold_of(root) if one["whole"] else None      # task 0859a: fixed to a part of a machine
             one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
