@@ -42,11 +42,11 @@ def deck(v):
 def axle(v):
     b, z = Bench(v), v.axle_z
     if v.twin or v.driven:                                             # a portal axle: its beam lies below the wheels' middle
-        b.add(tube("REAR AXLE", "castiron", [(0, -.62, z), (0, -.52, z - .16), (0, .52, z - .16), (0, .62, z)], .08, 14 if v.near else 6))
+        b.add(tube("REAR AXLE", "castiron", [(0, -.62, z), (0, -.50, z - .20), (0, .50, z - .20), (0, .62, z)], .06, 14 if v.near else 6))
         if v.driven:
-            b.add(revolve("DIFFERENTIAL", "castiron", [(0, -.17), (.10, -.16), (.17, -.05), (.17, .05), (.12, .17), (0, .19)], 12 if v.near else 6).moved(t=(0, -.35, z - .15)))
+            b.add(revolve("DIFFERENTIAL", "castiron", [(0, -.09), (.10, -.085), (.17, -.04), (.17, .04), (.12, .085), (0, .09)], 12 if v.near else 6).moved(t=(0, -.52, z - .15)))
     else:
-        b.add(tube("FRONT AXLE", "castiron", [(0, -v.track + .2, z), (0, -.6, z - .16), (0, .6, z - .16), (0, v.track - .2, z)], .055, 10))
+        b.add(tube("FRONT AXLE", "castiron", [(0, -v.track + .2, z), (0, -.6, z - .20), (0, .6, z - .20), (0, v.track - .2, z)], .055, 10))
     return b.done()
 
 

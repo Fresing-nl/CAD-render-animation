@@ -35,7 +35,7 @@ def door(kind):
             hinge = a if node == "leaf_a" else c                       # it turns about its outer edge, or goes out and along the side
             way = 1 if node == "leaf_a" else -1
             if kind in ("swing_out", "plug"):
-                b.doors[node] = Hinge((hinge, v.half, z0), "slide", (way * (a - c - .02), .11, 0.0), "")
+                b.doors[node] = Hinge((hinge, v.half, z0), "slide", ((way if v.leaves == 2 else -1) * (a - c - .02), .11, 0.0), "")       # (one leaf goes back: before it hangs the mirror)
             else:
                 b.doors[node] = Hinge((hinge, v.half - .02, z0), "z", (85.0 if kind == "swing_in" else 78.0) * way, "")
         if v.open:

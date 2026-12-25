@@ -28,7 +28,7 @@ def panel(flap):
             for x in (-.12, -L + .12):
                 b.wall("FLAP HANDLE", "black", x + .06, x - .06, v.z0 + .10, v.z0 + .13, .002, .01)
         if L > .9:
-            b.lamp("SIDE MARKER", "side.L", "side_marker", (.11, .016, .035), (-L / 2, v.half, v.z0 + .22), (0, 1, 0), .005, "reflex_amber")
+            b.lamp("SIDE MARKER", "side.L", "side_marker", (.11, .016, .035), (-L / 2, v.half, v.z0 + .07), (0, 1, 0), .005, "reflex_amber")
         floor(b, v)
         return b.done()
     return make
@@ -77,22 +77,24 @@ def post(v):
 
 def arch(v):
     b, L, r = Wall(v), v.length, v.arch_r - .03
-    a = np.radians(np.linspace(180, 0, v.pick(28, 14, 6)))
+    a = np.radians(np.linspace(180, 0, v.pick(28, 14, 5)))
     c = -L / 2
     low = max(-.98, (v.z0 - v.axle_z) / r)
     s = np.arcsin(np.clip(low, -1, 1))
     ring = [(c + r * np.cos(t), v.axle_z + r * np.sin(t)) for t in np.linspace(np.pi - s, s, len(a))]
     out = [(0, v.z0), (0, v.z1), (-L, v.z1), (-L, v.z0), *ring]
     b.add(plate("WHEEL ARCH PANEL", "body", out[::-1], SIDE, v.half - SKIN, v.half))
-    n, r = v.pick(18, 12, 4), r + .015
+    n, r = v.pick(18, 12, 3), r + .015
     path = [(c + r * np.cos(t), v.half - .32, v.axle_z + r * np.sin(t)) for t in np.linspace(np.pi, 0, n)]
     up = [(np.cos(t), 0, np.sin(t)) for t in np.linspace(np.pi, 0, n)]
     b.add(bar("WHEEL HOUSING", "black", path, [(0, -.32), (0, .28), (.012, .28), (.012, -.32)], up, angle=30))
-    if v.floor_z > v.axle_z + r:
+    if not v.box:
         floor(b, v)
     elif b.near:                                                       # inside, a box over the wheel
-        h = v.axle_z + r + .03
-        b.add(rbox("WHEEL BOX", "trim", (L, .03, h - v.floor_z), (c, .60, (h + v.floor_z) / 2), 0, 0), flat("WHEEL BOX", "trim", [(0, .60, h), (0, v.half - .03, h), (-L, v.half - .03, h), (-L, .60, h)]))
+        h, y = v.axle_z + r + .03, v.box
+        b.add(rbox("WHEEL BOX", "trim", (L, .03, h - v.floor_z), (c, y + .015, (h + v.floor_z) / 2), 0, 0), flat("WHEEL BOX", "trim", [(0, y, h), (0, v.half - .03, h), (-L, v.half - .03, h), (-L, y, h)]))
+        for x, k in ((-.002, 1), (-L + .002, -1)):                     # … shut at both ends
+            b.add(flat("WHEEL BOX", "trim", [(x, y, v.floor_z), (x, v.half - .03, v.floor_z), (x, v.half - .03, h), (x, y, h)][::k]))
         b.inner("LINING", "interior", 0, -L, h, v.z1)
     return b.done()
 
@@ -117,5 +119,5 @@ PANE = ("length", "z0", "z1", "half", "glass", "pane")
 MODULES = (
     Side("panel", "Panel", panel(False), asks=BAY), Side("flap", "Luggage flap", panel(True), asks=BAY),
     Window("fixed", "Fixed panes", window("fixed"), asks=PANE, weight=3), Window("flap", "Small windows that tip in", window("flap"), asks=PANE, not_for=("coach",), weight=2), Window("slider", "Small sliding windows", window("slider"), asks=PANE, not_for=("coach",)),
-    Shape("post", "Post", post, asks=BAY), Shape("arch", "Wheel arch", arch, asks=(*BAY, "axle_z", "arch_r")), Shape("driver_side", "Driver's window", driver_side, asks=(*BAY, "driver_z")),
+    Shape("post", "Post", post, asks=BAY), Shape("arch", "Wheel arch", arch, asks=(*BAY, "axle_z", "arch_r", "box")), Shape("driver_side", "Driver's window", driver_side, asks=(*BAY, "driver_z")),
 )

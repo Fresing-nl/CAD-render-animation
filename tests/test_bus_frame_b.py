@@ -133,7 +133,7 @@ def faults(sp) -> dict:
            "things inside in each other": meet(things, things + stairs + chair), "seats in seats": meet(seats, seats, .02),
            "roof things in each other": meet(roof, roof), "a roof thing over the joint": meet(roof, joint),
            "the driver in a floor": meet(chair, floors), "an open door in a mirror": meet(doors, mirrors)}
-    axles = [(q, mid) for q in of(lambda q: q.role == "shape" and q.id == "axle") if len(mid := q.V[abs(q.V[:, 1]) < .5])]       # (further out it lies in the wheel boxes)
+    axles = [(q, mid) for q in of(lambda q: q.role == "shape" and q.id == "axle") if len(mid := q.V[abs(q.V[:, 1]) < .39])]      # (the gangway between the boxes over the wheels: further out it lies in them)
     got["an axle above the floor"] = [("axle", q.name, round(float(mid[:, 2].max() - f.hi[2]), 3)) for q, mid in axles for f in floors
                                       if f.id == "floor" and f.lo[0] < q.lo[0] and q.hi[0] < f.hi[0] and mid[:, 2].max() > f.hi[2] + .005]
     lamps, frames = of(lambda q: q.name == "SIDE MARKER"), of(lambda q: q.id == "advert")

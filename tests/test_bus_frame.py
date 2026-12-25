@@ -140,7 +140,7 @@ def test_random_buses(part):
 # --------------------------------------------------------------------------------------------- the shapes
 FACT = {"length": 1.0, "z0": .30, "z1": 1.12, "glass": (1.16, 2.56), "pane": "glazed", "place": "middle", "half": 1.275, "skirt": .30, "edge": 2.80, "roof_z": 2.95, "bands": ((.3, 1.12, 0.0, 0.0), (1.12, 2.8, 1.16, 2.56)), "leaves": 2, "step": .32,
         "clear": 2.52, "open": False, "floor_z": .37, "ceiling": 2.3, "under": .3, "decks": 1, "upper_z": 0.0, "driver_z": .35, "power": "diesel", "energy_at": "", "side": 1, "tyre_r": .48, "tyre_w": .275, "rim_r": .2858, "rim": "steel", "tread": "road",
-        "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
+        "box": .40, "stand": .28, "twin": True, "driven": True, "steered": False, "track": .925, "axle_z": .47, "arch_r": .62, "outline": ((-1.0, -2.0, 1.1, 2.8, "glass"),), "wheels": ((-2.8, .48, .286),), "ends": (True, True)}
 KIND = {"front": "front", "rear": "rear", "panel": "side", "window": "side", "door": "door", "seat": "seat", "mirror": "thing"}
 SHAPES = {"roof": "roof", "floor": "floor", "deck": "floor", "arch": "side", "post": "side", "driver_side": "side", "driver": "inside", "aisle": "inside", "stairs": "inside", "axle": "axle", "wheel": "wheel", "bellows": "joint", "turntable": "joint", "hull": "hull"}
 PARTS = [(r, m.id) for r in (*KIND, "thing", "shape") for m in F.modules(r)]
@@ -225,6 +225,8 @@ def test_a_part_stays_in_the_place_it_was_given():
                 continue
             a, b = span(p)
             long = getattr(p.v, "length", None) or (lay.said["pitch"] if p.kind == "seat" else 9)
+            if p.turn[0] < 0:                                        # facing back: its room lies the other way
+                a, b = [2 * p.at[0] - b[0], *a[1:]], [2 * p.at[0] - a[0], *b[1:]]
             assert b[0] <= p.at[0] + .012 and a[0] >= p.at[0] - long - .012, (t, p.module.id, p.at[0], a[0], b[0], long)
             assert max(-a[1], b[1]) <= lay.bus.width / 2 + .03
 
@@ -266,8 +268,20 @@ def test_a_longer_bus_has_more_bays_and_rows_not_other_ones():
     small = layout(bus("city", length="l3"))
     new = {p.key for p in two.pieces()} - {p.key for p in small.pieces()}
     assert len(two.pieces()) > 1.3 * len(small.pieces()) and len(new) <= 22
-    assert len({p.key for p in two.pieces() if p.kind == "seat"}) == 1 == len({p.key for p in two.pieces() if p.kind == "door"})
+    assert len({p.key for p in two.pieces() if p.kind == "seat"}) == 2 and 1 == len({p.key for p in two.pieces() if p.kind == "door"})
     assert len([p for p in two.pieces() if p.kind == "seat"]) == (two.seats - 1 - two.bus.back_row) // 2
+
+
+def test_what_went_is_said():
+    q, said = V.change_said(bus("city"), on_roof=["hatch"])
+    assert [e[0] for e in map(S.entry, q["on_roof"])] == ["batteries", "hatch"] and len(said) == 1 and sentence(said[0])
+    q, said = V.change_said(bus("city", at_side=["advert", "advert", "advert"]), design="bus_coach")
+    assert any("3 x advertising frame do not go" in t for t in said)
+    q, said = V.change_said(bus("regional", length="l5", third="fixed"), length="l2")
+    assert "third" not in q and any(t.startswith("Third axle") for t in said)
+    with pytest.raises(ValueError, match="This bus does not have that choice"):
+        V.change(bus("coach"), energy_at="rear")
+    assert layout(V.change(bus("double_coach"), power="battery")).seats > 60
 
 
 def test_doors_stay_as_they_are():

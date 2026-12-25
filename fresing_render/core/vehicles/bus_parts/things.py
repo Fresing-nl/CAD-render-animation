@@ -24,10 +24,15 @@ def box(i, label, name, long, w, h, mat="body", ribs=0, **kw):
     return Thing(i, label, lambda v: draw(v, w, h), asks=("length",), room=lambda v: long, high=lambda v: h, wide=lambda v: w, **kw)
 
 
+def whole(n) -> int:
+    """A number of packs from a text: it may be 3.0."""
+    return int(round(n or 1))
+
+
 def packs(v):
     b, L = Bench(v), v.length
     b.block("BATTERY COVER", "body", (L, 2.05, .30), (-L / 2, 0, .15), .05 if b.near else 0, v.pick(3, 1, 0), far=True)
-    for k in range(1, v.packs or 1) if v.close else ():
+    for k in range(1, whole(v.packs)) if v.close else ():
         b.block("BATTERY JOINT", "black", (.012, 2.0, .004), (-.05 - PACK * k, 0, .3005), 0, 0)
     return b.done()
 
@@ -69,6 +74,7 @@ def rack(v):
         b.rail("RACK FRAME", "galv", [(0, y, .62), (-.52, y, .62), (-.52, y, .80)], .022, 8)
     for x in (-.18, -.40):
         b.block("RACK RAIL", "alu", (.09, 1.55, .03), (x, 0, .64), 0, 0)
+    b.boxes = [((.55, 1.55, .20), (-.275, 0, .71))]
     return b.done()
 
 
@@ -104,14 +110,14 @@ def mirrors(v):
 
 
 def cameras(v):
-    b, z = Bench(v), min(v.edge, v.upper_z or 9.0, 3.1) - .06
+    b, z = Bench(v), min(v.edge - .06, v.upper_z + .03 if v.upper_z else 9.0, 3.04)
     b.pair([rbox("MIRROR CAMERA", "black", (.26, .34, .07), (-.02, v.half + .10, z), .02 if b.near else 0, 2 if b.near else 0)])
     return b.done()
 
 
 HELD = ("energy_roof", "The batteries are not on the roof here: say so under Drive")
 MODULES = (
-    Thing("batteries", "Batteries", packs, asks=("length",), room=lambda v: .10 + PACK * (v.packs or 1), high=lambda v: .30, wide=lambda v: 2.05, mass=lambda v: .52 * (v.packs or 1), most=1, each=True, grow="packs", likes=5, mount="rear",
+    Thing("batteries", "Batteries", packs, asks=("length",), room=lambda v: .10 + PACK * whole(v.packs), high=lambda v: .30, wide=lambda v: 2.05, mass=lambda v: .52 * whole(v.packs), most=1, each=True, grow="packs", likes=5, mount="rear",
           fields=(Number("packs", "Packs", 2, 9, 1, ""),), needs=(("battery", "Batteries on the roof belong to a battery bus"), HELD), weight=2),
     box("battery_small", "Hybrid battery", "BATTERY COVER", 1.2, 1.7, .26, mass=.35, needs=(("hybrid", "This battery belongs to a hybrid bus"), HELD)),
     Thing("gas_bottles", "Gas bottles", bottles(5, .18, "GAS BOTTLE", "white_lamp"), asks=("length",), room=lambda v: 3.4, high=lambda v: .42, wide=lambda v: 2.0, mass=.75, most=2, needs=(("gas", "Gas bottles belong to a gas bus"),)),
@@ -121,8 +127,8 @@ MODULES = (
     Thing("arm", "Charging arm", arm, asks=("length",), room=lambda v: 1.7, high=lambda v: .28, wide=lambda v: 1.1, mass=.12, mount="front", gives=("arm",), weight=.4, needs=(("battery", "A charging arm belongs to a battery bus"), ("-rails", "The bus has charging rails, the arm is on the pole"))),
     box("hatch", "Roof hatch", "ROOF HATCH", .90, .80, .06, most=3, mass=.01, weight=2),
     box("antenna", "Antenna", "ANTENNA", .22, .10, .07, "black", mount="front", weight=2),
-    Thing("bike_rack", "Bicycle rack", rack, where="rear", room=lambda v: .55, slots=("back",), mass=.06, weight=.3, needs=(("-double", "Behind a bus with two decks a bicycle rack covers the engine's flap"),)),
-    Thing("ski_box", "Ski box", ski, where="rear", room=lambda v: .575, slots=("back",), mass=.18, weight=.5, fits=("coach",), needs=(("-old", "Its tow bar does not carry a ski box"),)),
+    Thing("bike_rack", "Bicycle rack", rack, where="rear", room=lambda v: .55, slots=("back",), mass=.06, weight=.3, needs=(("-double", "Behind a bus with two decks a bicycle rack covers the flap of the engine"),)),
+    Thing("ski_box", "Ski box", ski, where="rear", room=lambda v: .575, slots=("back",), mass=.18, weight=.5, fits=("coach",), not_for=("old",)),
     Thing("tow_bar", "Tow bar", ball, where="rear", room=lambda v: .12, slots=("low",), mass=.04, weight=.3, gives=("ball",), fits=("coach", "regional")),
     Thing("advert", "Advertising frame", advert, where="side", asks=("length",), room=lambda v: v.metres or 2.0, tall=lambda v: .62, most=4, mass=.02, grow="", fields=(Number("metres", "Length", .8, 4.0, .1),), fits=("service", "old_city")),
     Mirror("mirrors", "Mirrors", mirrors, asks=("half", "edge", "upper_z"), weight=3), Mirror("cameras", "Cameras", cameras, asks=("half", "edge", "upper_z"), not_for=("old",)),

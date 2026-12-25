@@ -12,12 +12,11 @@ def bench(high):
         b, back = Bench(v), .86 if high else .62
         if v.close:
             for y in (.525, .975):
-                b.add(*(p.moved(t=(-.38, y, -.02 if high else -.05)) for p in chair("SEAT", .43, True)[:3 if high else 2]))
-            b.block("SEAT RAIL", "dark", (.30, .84, .06), (-.38, .75, .24), .01, 1)
+                b.add(*(p.moved(t=(-.38, y, .148 if v.stand < 0 else .045)) for p in chair("SEAT", .43, True)[:3 if high else 2]))
         else:
             b.add(rbox("BENCH", "seat", (.44, .88, .10), (-.36, .75, .42), .02 if b.near else 0, 1 if b.near else 0), rbox("BENCH", "seat", (.09, .88, back), (-.62, .75, .42 + back / 2), .02 if b.near else 0, 1 if b.near else 0))
-        if b.near:
-            b.add(rbox("SEAT LEG", "dark", (.10, .06, .30), (-.38, .42, .12), 0, 0), rbox("SEAT LEG", "dark", (.10, .06, .30), (-.38, 1.08, .12), 0, 0))
+        if b.near and v.stand >= 0:                                    # one leg at the aisle, the other end hangs on the side
+            b.add(rbox("SEAT LEG", "dark", (.10, .06, .24 + v.stand), (-.38, .42, .12 - v.stand / 2), 0, 0), rbox("SEAT HOLDER", "dark", (.10, v.half - .05 - 1.05, .06), (-.38, (v.half - .05 + 1.05) / 2, .335), 0, 0))
         if v.close:
             b.rail("GRAB BAR", "alu", [(-.60, .36, .50), (-.60, .36, .42 + back + .10), (-.60, .60, .42 + back + .10)], .015, 8)
         return b.done()
@@ -48,10 +47,11 @@ def driver(v):
 def aisle(v):
     """Grab rails and the lights along the ceiling."""
     b, L, z = Bench(v), v.length, v.floor_z + v.ceiling
+    bar = min(z - .20, v.floor_z + 1.95)
     for s in (1, -1):
         b.add(rbox("CEILING LIGHT", "white_lamp", (L, .10, .02), (-L / 2, s * .62, z - .012), 0, 0) if b.near else flat("CEILING LIGHT", "white_lamp", [(0, s * .62 - .05, z - .02), (-L, s * .62 - .05, z - .02), (-L, s * .62 + .05, z - .02), (0, s * .62 + .05, z - .02)]))
         if b.near:
-            b.rail("GRAB BAR", "alu", [(0, s * .40, z - .28), (-L, s * .40, z - .28)], .016, 10)
+            b.rail("GRAB BAR", "alu", [(0, s * .40, bar), (-L, s * .40, bar)], .016, 10)
     return b.done()
 
 
@@ -60,7 +60,7 @@ def stairs(v):
     n = v.pick(8, 8, 4)
     for k in range(n):
         h = up * (k + 1) / n
-        b.block("STAIR", "trim", (L / n, .75, .04 if b.near else h), (-L * (k + .5) / n, .85, v.floor_z + (h - .02 if b.near else h / 2)), 0, 0)
+        b.block("STAIR", "trim", (L / n, .72, .04 if b.near else up / n), (-L * (k + .5) / n, .84, v.floor_z + h - (.02 if b.near else up / n / 2)), 0, 0)
     if b.near:
         b.rail("GRAB BAR", "alu", [(-.05, .46, v.floor_z + .95), (-L, .46, v.upper_z + .85)], .018, 10)
     return b.done()
@@ -100,7 +100,7 @@ def kitchen(v):
 
 IN = ("length", "floor_z")
 MODULES = (
-    Seat("city", "City seats", bench(False), asks=(), fits=("service", "old_city"), weight=3), Seat("travel", "Coach seats", bench(True), asks=(), weight=2),
+    Seat("city", "City seats", bench(False), asks=("half", "stand"), fits=("service", "old_city"), weight=3), Seat("travel", "Coach seats", bench(True), asks=("half", "stand"), weight=2),
     Shape("driver", "Driver's place", driver, asks=("driver_z", "floor_z")), Shape("aisle", "Aisle", aisle, asks=("length", "floor_z", "ceiling")), Shape("stairs", "Stairs", stairs, asks=("length", "floor_z", "upper_z")),
     Thing("wheelchair", "Wheelchair place", place, where="inside", mount="door", asks=IN, room=lambda v: 1.35, high=lambda v: 1.4, most=2, gives=("wheelchair",), needs=(("-old", "This bus has steps at every door"),), weight=4),
     Thing("luggage", "Luggage rack", shelves, where="inside", mount="front", asks=IN, room=lambda v: .85, high=lambda v: 1.5, most=2, mass=.03),

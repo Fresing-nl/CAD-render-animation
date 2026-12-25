@@ -9,14 +9,15 @@ is two or three **bodies** with a bellows between them.
 """
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable
 
 from . import kit, spec as SP, truck_frame as TF
-from .modular import Frame, Module, Shelf, first, joined, small
-from .spec import Design, Field, Number, Option, Several
+from .modular import Frame, Module, Shelf, first, joined, shown, small
+from .spec import entry, Design, Field, Number, Option, Several
 
 SLOTS = ("front", "middle", "second", "rear")           # where a door can be: before the first axle, between the axles, in the rear half before its axle, behind the last axle
 DOORS = (("front", "Front only", ("front",)), ("front_middle", "Front and middle", ("front", "middle")), ("front_rear", "Front and behind the rear axle", ("front", "rear")),
@@ -212,7 +213,7 @@ FACTS = {
     "length": "metres along the bus: a bay, a door, a section of roof or floor, a bellows; front and rear: how deep they are", "z0": "a bay's lower edge above the road", "z1": "… its upper edge",
     "glass": "the pane's lower and upper edge, () = none", "pane": "glazed, closed, emergency", "place": "front (before the first axle), middle (between the axles), rear (behind the last)",
     "half": "half the bus's width", "skirt": "the side's lower edge", "edge": "the side's upper edge: here the roof begins", "roof_z": "the roof above the road", "bands": "((from, to, glass from, glass to), …) of the side it meets",
-    "leaves": "a door's leaves: 1 or 2", "step": "the first step above the road", "clear": "a door's upper edge", "open": "is this door open", "floor_z": "the floor under it", "ceiling": "the ceiling above that floor", "under": "the lower edge of the floor's box",
+    "leaves": "a door's leaves: 1 or 2", "step": "the first step above the road", "clear": "a door's upper edge", "open": "is this door open", "floor_z": "the floor under it", "box": "a wheel arch: the box over the wheel inside begins this far from the middle, 0 = the floor lies above it", "stand": "a seat: how far below its platform the floor is, -1 = the bench sits on the box over a wheel", "ceiling": "the ceiling above that floor", "under": "the lower edge of the floor's box",
     "decks": "1 or 2", "upper_z": "the upper deck's floor, 0 = none", "driver_z": "the driver's floor", "power": "diesel, gas, hybrid, battery, hydrogen", "energy_at": "roof, rear, floor, \"\" = in a tank", "side": "1 left, -1 right",
     "tyre_r": "the tyre's outer radius", "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "twin": "two tyres on each side", "driven": "is this axle driven",
     "steered": "… steered", "track": "the middle of the wheel", "axle_z": "the wheels' middle above the road", "arch_r": "the wheel arch's radius", "outline": "hull: ((from x, to x, from z, to z, material), …) of the door side", "wheels": "hull: ((x, tyre's radius, rim's radius), …)", "ends": "hull: has it the bus's front, has it a rear window"}
@@ -340,8 +341,8 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 class BusFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
-    order = ("at_side", "at_front", "at_rear", "inside", "open", "rim", "mirror", "pitch", "way_out", "window", "panes", "on_roof", "door_2_at", "door", "door_more", "door_1", "third", "driven", "seat", "energy_at",
-             "rear", "front", "doors", "power", "permit", "floor", "length", "traffic")
+    order = ("at_side", "at_front", "at_rear", "inside", "open", "rim", "mirror", "way_out", "window", "panes", "on_roof", "door_2_at", "door", "door_more", "door_1", "third", "driven", "energy_at",
+             "rear", "front", "doors", "power", "permit", "floor", "length", "pitch", "seat", "traffic")
     size_fields = ("at_rear", "at_front", "on_roof", "length", "floor")
     lead = ("length", "floor", "power")
     prefixes = ("front", "rear", "power", "seat")
@@ -362,6 +363,59 @@ class BusFrame(Frame):
             return abs(n.get(a, 0) - n.get(b, 0)) + .1 * (n.get(b, 0) > n.get(a, 0))
         return 0.0
 
+    def settle(self, sp, before) -> dict:
+        """What the drive brings onto the roof is there, also in a list made by hand."""
+        out = super().settle(sp, before)
+        v, power, energy = out.get("on_roof"), part_of(out, "power"), out.get("energy_at") if self.field(out, "energy_at") is not None else ""
+        f = self.field(out, "on_roof")
+        if f is not None and power is not None and energy in ("roof", "") and isinstance(v, (list, tuple)) and f.takes(v):
+            more = [i for i in power.brings if f.option(i) is not None and i not in [entry(e)[0] for e in v]]
+            if more and f.takes([*more, *v]):
+                out["on_roof"] = [*more, *v]
+        return out
+
+    def _ways(self, sp, name, why, keep, fresh) -> list:
+        """Too heavy: fewer rows of seats before no seats at all."""
+        out = super()._ways(sp, name, why, keep, fresh)
+        f = self.field(sp, name)
+        if name == "pitch" and f is not None and name not in keep:
+            now = sp.get("pitch") or bus_of(sp).pitch
+            out += [(v, f"{f.label}: {v:g} {f.unit} instead of {now:g} {f.unit}, so fewer seats: {small(why)}") for k in range(1, 40) if f.takes(v := round(now + .05 * k, 2))]
+        return out
+
+    def _lost(self, sp, t, choices, other) -> list:
+        out = super()._lost(sp, t, choices, other)
+        for f in self.fields(sp):                                     # (three frames: "3 x advertising frame do not go")
+            v = sp.get(f.id)
+            now = [json.dumps(entry(e)) for e in t.get(f.id) or ()] if f.sort == "several" and isinstance(t.get(f.id), (list, tuple)) else []
+            if f.sort == "several" and v and f.takes(v) and all(json.dumps(entry(e)) in now for e in v):
+                out = [q for q in out if not q.startswith(f"{f.label}: {shown(f, v)} ")]              # (there is more now, nothing went)
+            elif f.sort == "several" and v and f.takes(v) and len(v) > 1:
+                names = [small(f.option(entry(e)[0]).label) for e in v]
+                said = " and ".join(f"{names.count(n)} x {n}" if names.count(n) > 1 else n for n in dict.fromkeys(names))
+                for a, b in ((" does not go", " do not go"), (" is not kept", " are not kept")):
+                    out = [q.replace(shown(f, v) + a, said + b) for q in out]
+        return out
+
+    def _quiet(self, sp, out, choices, said) -> list:
+        """What was chosen by hand and is another now, when no sentence names it yet."""
+        now, more = {f.id: f for f in self.fields(out)}, []
+        for f in self.fields(sp):
+            a, b, g = sp.get(f.id), out.get(f.id), now.get(f.id)
+            if f.id in choices or a is None or a == b or a == first(f) or not f.takes(a) or any(q.startswith((f.label + ":", f.label + " follows")) for q in said):
+                continue
+            if f.sort == "several" and g is not None:
+                left = [json.dumps(entry(e)) for e in b] if isinstance(b, (list, tuple)) else []
+                gone = [o.label for o in (f.option(entry(e)[0]) for e in a if json.dumps(entry(e)) not in left) if not any(q.startswith((o.label + " went", o.label + ":")) for q in said)]
+                more += [f"{f.label}: {small(n)} went" for n in dict.fromkeys(gone)]
+            elif f.sort == "number" and b is None:
+                more.append(f"{f.label}: not {shown(f, a)} any more")
+            elif g is None or b is None:
+                more.append(f"{f.label}: this bus does not have that choice")
+            elif shown(f, a) != shown(g, b):
+                more.append(f"{f.label}: {shown(g, b)} instead of {shown(f, a)}")
+        return more
+
     def with_design(self, sp, design_id, chosen) -> dict:
         """Another type has other steps: the nearest length stays when it was chosen by hand."""
         out = super().with_design(sp, design_id, chosen)
@@ -376,16 +430,28 @@ class BusFrame(Frame):
         return {n: v for n, v in out.items() if n in SP._COMMON or n in there}
 
     def change(self, sp, choices) -> tuple:
+        asked = [e[0] for e in map(entry, choices.get("on_roof") or ()) if e] if isinstance(choices.get("on_roof"), (list, tuple)) else None
+        if asked is not None and SP._framed(sp) is self and "design" not in choices:
+            choices = {**choices, "on_roof": self.settle({**sp, **choices}, sp).get("on_roof")}
         try:
             out, said = super().change(sp, choices)
         except ValueError as e:
-            f = next((self.field(sp, n) for n in choices if str(e).endswith(f"has no choice '{n}'")), None) if SP._framed(sp) is self else None
+            if SP._framed(sp) is self and any(str(e).endswith(f"has no choice '{n}'") and self.field(sp, n) is None for n in choices):
+                raise ValueError("This bus does not have that choice") from None
+            f = next((self.field(sp, n) for n in choices if str(e).endswith(f"has no choice '{n}'") or str(e).startswith(f"Bus: {getattr(self.field(sp, n), 'label', None)}: '") and str(e).endswith("is not known")), None) if SP._framed(sp) is self else None
             if f is None:
                 raise
             raise ValueError(f"{f.label}: with the other choices made now this bus does not have that") from None
         if SP._framed(out) is not self:
             return out, said
         there = {f.id for f in self.fields(out)}
+        if SP._framed(sp) is self:
+            said = [*said, *self._quiet(sp, out, choices, said)]
+        if asked is None and SP._framed(sp) is self and isinstance(sp.get("on_roof"), (list, tuple)):
+            asked = [e[0] for e in map(entry, sp["on_roof"]) if e]
+        if asked is not None:                                         # what the drive needs there came along
+            there_now = [entry(e)[0] for e in out.get("on_roof") or ()]
+            said = [*said, *(f"{module('thing', i).label}: on the roof as well, this drive needs that" for i in part_of(out, "power").brings if i not in asked and i in there_now)]
         return {k: v for k, v in out.items() if k in there or k not in _every()}, said
 
     def title(self, sp) -> str:
@@ -394,7 +460,8 @@ class BusFrame(Frame):
             f = self.field(sp, n)
             if f is not None and sp.get(n) not in (None, f.options[0].id):
                 words += [small(o.label) for o in f.options if o.id == sp[n]]
-        return ", ".join([*words, f"{self.layout(sp).size().length:.1f} m"])
+        long = f"{self.layout(sp).size().length:.2f}"
+        return ", ".join([*words, f"{long[:-1] if long.endswith('0') else long} m"])
 
 
 @lru_cache(None)
@@ -420,7 +487,7 @@ SHELF.changed.append(_clear)
 
 # --------------------------------------------------------------------------------------------- how it drives (0846b, 0884b)
 def for_drive(sp: dict, name: str = "") -> tuple:
-    """(the front body as a ``drive_car.Wheeled``, the bodies behind it as ``drive_trailer.Trailer``s) – () when it does not bend. The drive tool
+    """(the front body as a ``drive_car.Wheeled``, the bodies behind it as ``drive_trailer.Trailer``s), none when it does not bend. The drive tool
     does the rest: ``drive_trailer.behind(model, track, trailers)`` = the way of each body, its angle at each joint."""
     from .. import drive_car as C, drive_trailer as T
     lay = FRAME.layout(sp)

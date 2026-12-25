@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from typing import NamedTuple
 from itertools import product
 
 from . import bus_frame as F, spec as SP, truck_space as TS
@@ -28,6 +29,8 @@ BESIDE = .06                            # metres between two things on the roof
 POST = .002                             # what is shorter than this is no gap
 CAB = 1.60                              # metres the driver's place takes from where the sides begin
 STAIR = 1.9                             # metres of a staircase between two decks
+FEET = .30                              # metres of floor before a bench that stands on the box over a wheel
+ON_BOX = .36                            # a bench's lower edge above the platform of its row
 HITCH = .40                             # the tow ball above the road (ISO 1103: 350 – 420 mm with a load)
 
 
@@ -115,6 +118,17 @@ class Put:
     body: int = 0
 
 
+class Row(NamedTuple):
+    """Two seats on one side. ``way`` 1 = facing forward, ``x`` the front end of the row; -1 = facing back, ``x`` its rear end."""
+    x: float
+    side: int
+    z: float                            # its platform
+    body: int
+    deck: int = 0
+    way: int = 1
+    stand: float = 0.0                  # how far below the platform the floor is; -1 = it sits on the box over a wheel
+
+
 class Layout(TS.Layout):
     """One bus worked out. (From the truck's: how a choice and a size are read, the smallest room of a thing.)"""
     def __init__(self, sp: dict):
@@ -157,6 +171,7 @@ class Layout(TS.Layout):
         self.x_front, self.x_rear = t.ahead, round(t.ahead - s.length, 4)
         r = t.tyre[0]
         self.arch, self.axle_z = round(r + F.ARCH, 4), round(r * .978, 4)
+        self.box_z = round(self.axle_z + self.arch + .015, 4)           # the top of the box over a wheel (``bus_parts/sides.py``)
         n = len(s.axles)
         both = self.one("driven") == "both"
         self.xs = [(0.0, "front")]                                    # (x, what it is: front, driven, twin, third)
@@ -215,6 +230,8 @@ class Layout(TS.Layout):
         elif self.num("door_2_at") is not None:
             self.clash("This bus has no second door between its axles", "door_2_at", "doors")
         rises = self.level.up or self.level.floor_rear                 # from here back the floor is higher
+        self.driver_x = self.bodies[0].x0                              # the dash stands here, the driver's place reaches CAB back
+        self.x_cab = round(self.driver_x - CAB, 4) if self.level.driver < self.level.floor - .10 else None
         self.x_step = None if not rises else two.x1 if two else round(self.xs[1][0] + self.arch, 4)
 
     def door_place(self, slot, w, hi, lo) -> float:
@@ -374,16 +391,29 @@ class Layout(TS.Layout):
 
     # ------------------------------------------------------------------ inside
     def floor_at(self, x: float) -> float:
+        """The floor here. Where all of it is high, the driver sits lower, and the front door leads up to his floor first."""
+        return self.level.driver if self.x_cab is not None and x > self.x_cab + 1e-6 else self.seat_floor(x)
+
+    def seat_floor(self, x: float) -> float:
         L = self.level
         return L.floor_rear if L.floor_rear and self.x_step is not None and x < self.x_step - 1e-6 else L.floor
+
+    def boxes(self) -> list:
+        """The boxes over the wheels that stand above the floor: [(from x, to x, body, do the benches stand on it)]."""
+        out = []
+        for x, _kind in self.xs:
+            floor = self.floor_at(x)
+            if floor < self.box_z - .03:
+                out.append((round(x + self.arch, 4), round(x - self.arch, 4), self.body_at(x), floor + self.level.seats + ON_BOX < self.box_z + .005))
+        return out
 
     def indoors(self) -> None:
         """The rows of seats on both sides and both decks, stairs, and what stands inside."""
         L, t = self.level, self.bus
         front = next((g.x1 for g in self.gaps if g.slot == "front"), self.bodies[0].x0 - .9)
         two = next((g for g in self.gaps if g.slot == "middle"), None)
-        self.driver_x = self.bodies[0].x0                              # the dash stands here, the driver's place reaches CAB back
         self.rows, self.stairs, free = [], [], {}
+        boxes = self.boxes()
         deep = .55 if self.energy == "rear" else .08
         for n, b in enumerate(self.bodies):
             x0 = b.x0 - .25 if n else None
@@ -395,17 +425,26 @@ class Layout(TS.Layout):
                     if g.body == n and side == self.s and g.slot != "front":
                         got = without(got, g.x0 + .08, g.x1 - .08)
                 free[0, n, side] = got
-        if L.upper:
+        if L.upper:                                                    # the front stairs climb forward over the wheel, the rear ones back
             d, b = -self.s, self.bodies[0]
-            a = free[0, 0, d][0][0]
-            c = min(a - STAIR - 1.5, (two.x0 if two else (b.x0 + b.x1) / 2) + .1)
+            low = -self.arch - STAIR * (self.box_z - L.floor + .10) / (L.upper - L.floor)
+            a = min(free[0, 0, d][0][0], low + STAIR)
+            hi, lo = a - STAIR - .04, self.xs[1][0] + self.arch + STAIR + .01
+            c = max(lo, min(hi, (two.x0 if two else (b.x0 + b.x1) / 2) + .1))
+            c = c if max(hi - c, c - lo) > 1.42 else max(lo, min(hi, lo))
             self.stairs = [round(a, 4), round(c, 4)]
             for side in (1, -1):
                 free[1, 0, side] = [(round(b.x0 - .55, 4), round(b.x1 + .10, 4))]
             for x in self.stairs:
                 for deck in (0, 1):
                     free[deck, 0, d] = without(free[deck, 0, d], x + .02, x - STAIR - .02)
-        self.things_inside(free, two)
+        flat = {k: list(v) for k, v in free.items()}
+        for x0, x1, n, _on in boxes:
+            for side in (1, -1):
+                flat[0, n, side] = without(flat[0, n, side], x0, x1)
+        for n, side, a, c in self.things_inside(flat, two):
+            free[0, n, side] = without(free[0, n, side], a, c)
+        self.on_boxes(free, boxes)
         pitch = self.num("pitch") or t.pitch
         self.said["pitch"] = pitch
         self.seats = 1                                                 # the driver's
@@ -414,15 +453,36 @@ class Layout(TS.Layout):
                 k = int((a - c) / pitch + 1e-6)
                 for q in range(k):
                     x = round(a - q * pitch, 4)
-                    z = L.upper + .10 if deck else self.floor_at(x - pitch) + L.seats
-                    self.rows.append((x, side, round(z, 4), n, deck))
-                    self.seats += self.seat.people
+                    z = L.upper + .10 if deck else self.seat_floor(x - pitch) + L.seats
+                    self.rows.append(Row(x, side, round(z, 4), n, deck, 1, round(z - (L.upper if deck else self.floor_at(x - .38)), 3)))
+        self.seats += len(self.rows) * (self.seat.people if self.seat else 0)
         if self.rows:
             self.seats += t.back_row * (2 if L.upper else 1)
         inside = sum(b.x0 - b.x1 for b in self.bodies)
         self.standing = int(L.standing * inside * (1.6 if self.seat is None else 1.0))
 
-    def things_inside(self, free, two) -> None:
+    def on_boxes(self, free, boxes) -> None:
+        """Where the floor is low, two benches stand back to back on the box over a wheel, feet on the floor before and behind it."""
+        for x0, x1, n, on in boxes:
+            for side in (1, -1) if on else ():
+                was = free[0, n, side]
+                others = [q for q in boxes if q[2] == n and q[0] != x0]
+
+                def room(a, b):
+                    return any(p >= a - 1e-6 and q <= b + 1e-6 for p, q in was) and not any(p > b + 1e-6 and q < a - 1e-6 for p, q, _n, _o in others)                # noqa: B023
+                z = round(self.box_z - ON_BOX, 4)
+                got = without(was, x0, x1)
+                if room(x0 + FEET, x0 - .57):
+                    self.seat and self.rows.append(Row(round(x0 + .14, 4), side, z, n, 0, 1, -1.0))
+                    got = without(got, x0 + FEET, x0) if self.seat else got
+                if room(x1 + .57, x1 - FEET):
+                    self.seat and self.rows.append(Row(round(x1 - .14, 4), side, z, n, 0, -1, -1.0))
+                    got = without(got, x1, x1 - FEET) if self.seat else got
+                free[0, n, side] = got
+
+    def things_inside(self, free, two) -> list:
+        """Each thing in its place on the flat floor -> [(body, side, from x, to x)] what they take."""
+        took = []
         got, chosen = self.many("inside") if "inside" in self.f else ([], False)
         facts, count, d, last = self.facts(), {}, -self.s, len(self.bodies) - 1
         for k, (i, own) in enumerate(got):
@@ -450,7 +510,9 @@ class Layout(TS.Layout):
                 continue
             _far, x, n = best
             free[0, n, d] = without(free[0, n, d], x + .01, x - room - .01)
+            took.append((n, d, x + .01, x - room - .01))
             self.puts.append(Put(t, "inside", k, dict(own), (round(x, 4), 0.0, round(self.floor_at(x - room / 2), 4)), d, room, n))
+        return took
 
     # ------------------------------------------------------------------ at the rear, the front, along the sides
     def around(self) -> None:
@@ -605,8 +667,9 @@ class Layout(TS.Layout):
             elif p.field == "at_side":
                 out.append((t.id, p.field, x, x - p.length, *sorted((p.side * half, p.side * (half + .03))), z - t.tall(v) / 2, z + t.tall(v) / 2))
         pitch = self.said["pitch"]
-        for x, side, z, _n, deck in self.rows:
-            out.append(("seat", f"deck_{deck}", x, x - pitch, *sorted((side * .3, side * (half - .10))), z, z + 1.1))
+        for r in self.rows:
+            a, c = (r.x, r.x - pitch) if r.stand >= 0 else sorted((r.x - .14 * r.way, r.x - .66 * r.way), reverse=True)
+            out.append(("seat", f"deck_{r.deck}", a, c, *sorted((r.side * .3, r.side * (half - .10))), r.z, r.z + 1.1))
         for x in self.stairs:
             out.append(("stairs", "deck_0", x, x - STAIR, *sorted((-self.s * .3, -self.s * (half - .10))), L.floor, L.upper))
         return out
@@ -618,18 +681,19 @@ class Layout(TS.Layout):
         base = self.facts()
         hinge = {n: Door((b.joint, 0.0, L.floor), "z", F.BEND, self.bodies[n - 1].node) for n, b in enumerate(self.bodies) if n}
 
-        def put(m, more, at, side=1, n=0, kind="side", own=None, node="", tag=""):
+        def put(m, more, at, side=1, n=0, kind="side", own=None, node="", tag="", way=1):
             at = tuple(round(float(c), 4) for c in at)
-            out.append(P(m, values(m, own or {}, {**base, **more}), at, (1, side), node or self.bodies[n].node, kind, tag=tag, hinge=None if node else hinge.get(n), on=self.bodies[n].node if node and n else ""))
+            out.append(P(m, values(m, own or {}, {**base, **more}), at, (way, side), node or self.bodies[n].node, kind, tag=tag, hinge=None if node else hinge.get(n), on=self.bodies[n].node if node and n else ""))
 
         def seam(x):                                                   # the side it meets: every band's edges, and the pane in it
             e = self.edges(x)
             return tuple((e[k], e[k + 1], *((round(b.glass[0] + e[k] - b.z0, 4), b.glass[1]) if b.glass else (0.0, 0.0))) for k, b in enumerate(L.bands))
+        boxes = self.boxes()
         s, last = -self.s, len(self.bodies) - 1                        # (all of it is drawn with the driver on the left)
         put(self.front, {"length": self.front.deep, "bands": seam(self.bodies[0].x0 - .01)}, (self.bodies[0].x0, 0, 0), s, 0, "front", self.own("front", self.front))
         put(self.rear, {"length": self.rear.deep, "bands": seam(self.bodies[-1].x1 + .01)}, (self.bodies[-1].x1, 0, 0), s, last, "rear", self.own("rear", self.rear))
         for c in self.cells:
-            f = {"length": round(c.x0 - c.x1, 4), "z0": c.z0, "z1": c.z1, "place": c.more.get("place", ""), "floor_z": self.floor_at((c.x0 + c.x1) / 2), "glass": c.more.get("glass", ()), "pane": c.more.get("pane", "")}
+            f = {"length": round(c.x0 - c.x1, 4), "z0": c.z0, "z1": c.z1, "place": c.more.get("place", ""), "floor_z": self.floor_at((c.x0 + c.x1) / 2), "box": next((.40 if on else .60 for x0, x1, _n, on in boxes if x1 < (c.x0 + c.x1) / 2 < x0), 0.0) if c.what == "arch" else 0.0, "glass": c.more.get("glass", ()), "pane": c.more.get("pane", "")}
             at = (c.x0, 0, 0)
             if c.what == "door":
                 g = c.more["gap"]
@@ -645,17 +709,17 @@ class Layout(TS.Layout):
                 put(shape[c.what], f, at, c.side, c.body)
         for n, b in enumerate(self.bodies):
             self.in_sections(b.x0, b.x1, lambda x, d: put(shape["roof"], {"length": d}, (x, 0, 0), 1, n, "roof"))
-            cut = [b.x0, *((self.x_step,) if self.x_step is not None and L.floor_rear and b.x1 < self.x_step < b.x0 else ()), b.x1]
+            cut = [b.x0, *(q for q in (self.x_cab, self.x_step if L.floor_rear else None) if q is not None and b.x1 < q < b.x0), b.x1]
             for a, c in zip(cut, cut[1:]):
                 self.in_sections(a, c, lambda x, d: put(shape["floor"], {"length": d, "floor_z": self.floor_at(x - d / 2)}, (x, 0, 0), 1, n, "floor"))
-                self.in_sections(a, c, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": self.floor_at(x - d / 2)}, (x, 0, 0), 1, n, "inside"))
+                self.in_sections(a, c, lambda x, d: put(shape["aisle"], {"length": d, "floor_z": self.floor_at(x - d / 2), "ceiling": round((L.upper - .06 if L.upper else L.edge) - .004 - self.floor_at(x - d / 2), 3)}, (x, 0, 0), 1, n, "inside"))
             if L.upper:
                 self.in_sections(b.x0, b.x1, lambda x, d: put(shape["deck"], {"length": d}, (x, 0, 0), 1, n, "floor"))
         put(shape["driver"], {}, (self.driver_x, 0, 0), s, 0, "inside")
-        for x in self.stairs:
-            put(shape["stairs"], {"length": STAIR}, (x, 0, 0), s, 0, "inside")
-        for x, side, z, n, _deck in self.rows:
-            put(self.seat, {}, (x, 0, z), side, n, "seat", self.own("seat", self.seat))
+        for k, x in enumerate(self.stairs):
+            put(shape["stairs"], {"length": STAIR}, (x if k else x - STAIR, 0, 0), s, 0, "inside", way=1 if k else -1)
+        for r in self.rows:
+            put(self.seat, {"stand": r.stand}, (r.x, 0, r.z), r.side, r.body, "seat", self.own("seat", self.seat), way=r.way)
         for k, a in enumerate(self.axle_list()):
             n = self.body_at(a.x)
             f = {"driven": a.driven, "steered": a.steered, "twin": a.twin, "track": a.y}
@@ -701,4 +765,6 @@ def unknown(f, v) -> str:
         return f"{f.label}: at most {f.most}"
     if f.sort == "several":
         return f"{f.label}: something is chosen here that this version of the app does not have for this bus"
-    return f"{f.label}: what is chosen here is not made for this bus"
+    name = F.ENERGY.get(v) if f.id == "energy_at" and isinstance(v, str) else None
+    m = F.module(f.id, v)
+    return f"{f.label}: {small(name or m.label)} is not made for this bus" if name or m else f"{f.label}: this version of the app does not know what is chosen here"
