@@ -56,7 +56,7 @@ def board(v):
         if not s.is_empty():
             for a in (-.0055, .004):
                 b.add(solid("MARKER BOARD", "lens_red", prism(s, FRONT, a, a + .0015)))
-    b.block("BOARD POST", "galv", (.03, .03, .10), (-.02, -.23, .02), 0, 0)
+    b.block("BOARD POST", "galv", (.03, .03, .10), (-.02, -.23, .052), 0, 0)
     return b.done()
 
 
@@ -80,12 +80,12 @@ def bars(v):
     b, t = Bench(v), TYPES[v.type]
     g, e = v.wide / 2, t.edge
     for z in (-.05, -e + .035):
-        b.add(tube("SIDE BAR", FRAME, [(0, -g - .02, z), (0, g + .02, z)], .028, v.pick(16, 7, 4)))
-        for y in (g - .03, -g + .03) if v.close else ():
+        b.add(tube("SIDE BAR", FRAME, [(0, -g + .010, z), (0, g - .010, z)], .028, v.pick(16, 7, 4)))
+        for y in (g - .042, -g + .042) if v.close else ():
             b.add(tube("SIDE BAR NUT", "steel", [(0, y - .014, z), (0, y + .014, z)], .042, 6))
     if v.near:
-        b.block("SIDE BAR PLATE", FRAME, (.10, .02, e - .02), (0, g - .008, -e / 2), .003, 1)
-        b.block("SIDE BAR PLATE", FRAME, (.10, .02, e - .02), (0, -g + .008, -e / 2), .003, 1)
+        b.block("SIDE BAR PLATE", FRAME, (.10, .016, e - .02), (0, g - .018, -e / 2), .003, 1)
+        b.block("SIDE BAR PLATE", FRAME, (.10, .016, e - .02), (0, -g + .018, -e / 2), .003, 1)
     return b.done()
 
 

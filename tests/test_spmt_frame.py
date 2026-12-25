@@ -40,7 +40,7 @@ def test_what_is_ordinary_fits(kw):
 
 
 @pytest.mark.parametrize("kw,says", [({"lines": 60, "packs": 1}, "power pack"), ({"lines": 7, "modules": ["6"]}, "together, not 7"), ({"modules": ["spacer", "4"]}, "between two modules"),
-                                     ({"lines": 200}, "from 2 to 100"), ({"height": 9.0}, "from"), ({"wheels": "spot", "height": 1.85, "lines": 12}, "touch at this bed height"), ({"pack_at": "ends", "packs": 1}, "takes two")])
+                                     ({"lines": 200}, "from 2 to 100"), ({"height": 9.0}, "from"), ({"wheels": "spot", "height": 1.85, "lines": 12}, "touch at this bed height"), ({"pack_at": "ends", "packs": 1}, "takes at least two")])
 def test_what_does_not_fit_is_said(kw, says):
     with pytest.raises(ValueError) as e:
         new(**kw)

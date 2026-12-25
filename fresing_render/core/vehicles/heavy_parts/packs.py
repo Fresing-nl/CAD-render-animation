@@ -183,8 +183,12 @@ def make(v):
     else:
         for x in (-.5, -L + .5):
             b.block("PACK FOOT", FRAME, (.16, 2 * W - .1, .05), (x, 0, zb - .024), .004, 1)
+    if getattr(v, "lit", "yes") == "no":                                           # the lamps of the other packs are drawn, they do not shine
+        b.lamps.clear()
+        for q in b.out:
+            q.lamp = ""
     b.boxes = [((L - g - .02, 2 * W, H - .02), (-(L + g) / 2, 0, -H / 2))]
     return b.done()
 
 
-MODULES = (Pack("pack", "Power pack", make, asks=("type", "size", "stands")),)
+MODULES = (Pack("pack", "Power pack", make, asks=("type", "size", "stands", "lit")),)

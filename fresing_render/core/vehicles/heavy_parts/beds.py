@@ -24,7 +24,8 @@ def girder(b, t, L):
     half = [web_half(t.id, z) for z in zs]
     for k in range(1, len(half)):
         half[k] = min(half[k], half[k - 1])
-    right = [(h, -z) for h, z in zip(half, zs)]
+    own = [half[0], *(max(.018, h - .018) for h in half[1:])]    # (the flange below and the rims round its openings are wider than the web)
+    right, g = [(h, -z) for h, z in zip(own, zs)], .20            # its ends stay clear of the next module's coupling plates
     o = [(-y, z) for y, z in right] + right[::-1] + [(.26, -SKIN), (-.26, -SKIN)]
     n, s, z0, z1 = round(L / t.spacing), t.spacing, -t.edge - .10, -lo + .09
     holes = []
@@ -33,19 +34,19 @@ def girder(b, t, L):
             for x in (-(k + .5) * s,):
                 holes.append(rounded([(x - .24, z1), (x + .24, z1), (x + .17, z0), (x - .17, z0)], min(.07, (z0 - z1) * .45), v.pick(5, 2, 1)))
     if v.near:
-        b.add(hollow("GIRDER", FRAME, o, wall=.016, x0=-L + .03, x1=-.03, side=holes))
+        b.add(hollow("GIRDER", FRAME, o, wall=.016, x0=-L + g, x1=-g, side=holes))
     else:
-        b.add(solid("GIRDER", FRAME, prism(cross(o), FRONT, -L + .03, -.03), 30))
+        b.add(solid("GIRDER", FRAME, prism(cross(o), FRONT, -L + g, -g), 30))
     if v.close:                                                 # a lower flange, wider than the web: the edge that catches the light
-        w = half[-1] + .022
-        b.block("GIRDER FLANGE", FRAME, (L - .06, 2 * w, .022), (-L / 2, 0, -lo - .009), .003, 1)
+        w = half[-1]
+        b.block("GIRDER FLANGE", FRAME, (L - 2 * g, 2 * w, .022), (-L / 2, 0, -lo - .009), .003, 1)
         for h in holes:                                         # a rim round every opening
             c = h.mean(0)
             for y in (1, -1):
                 q = plate("GIRDER RIM", FRAME, c + (h - c) * 1.10, SIDE, 0, .010, holes=(h,))
                 z = -c[1]
                 lean = (web_half(t.id, z + .1) - web_half(t.id, max(t.edge, z - .1))) / -.2
-                y0 = web_half(t.id, z) + .001
+                y0 = web_half(t.id, z) - .017
                 q.V[:, 1] = y * (q.V[:, 1] + y0 + (q.V[:, 2] - c[1]) * lean)
                 if y < 0:
                     q.T, q.N = q.T[:, ::-1], q.N * [1, -1, 1]
@@ -81,7 +82,7 @@ def deck(b, t, L):
         b.out[-1].V += (x, y, 0)
         if v.close:
             b.add(bolts("DECK LID BOLTS", [(x + .118 * math.cos(a * math.pi / 4), y + .118 * math.sin(a * math.pi / 4), -.010) for a in range(0, 8, 4)], "z", .008, .007))
-            b.add(tube("DECK LID EYE", "steel", [(x - .03, y, -.012), (x - .03, y, .004), (x + .03, y, .004), (x + .03, y, -.012)], .005, 6))
+            b.add(tube("DECK LID EYE", "steel", [(x - .03, y, -.012), (x - .03, y, -.005), (x + .03, y, -.005), (x + .03, y, -.012)], .005, 6))
     down = -t.edge + .006
     for k in range(n + 1):                                      # cross beams between the lines: two walls and a foot
         x = min(-.062, max(-L + .062, -k * s))
@@ -90,7 +91,7 @@ def deck(b, t, L):
             for dx in ([d_ for d_ in (-.050, .050) if not (k == 0 and d_ > 0 or k == n and d_ < 0)] if v.close else (0,)):
                 b.block("CROSS BEAM", BED, (.014 if v.close else .10, d, -SKIN - down), (x + dx, m, (down - SKIN) / 2), 0, 0)
             if v.close:
-                b.block("CROSS BEAM FOOT", BED, (.13, d, .012), (x, m, down), 0, 0)
+                b.block("CROSS BEAM FOOT", BED, (.13 if 0 < k < n else .12, d, .012), (x, m, down), 0, 0)
     for k in range(n):                                          # the thick plate a turntable hangs under, and the ribs that carry it
         c = -(k + .5) * s
         for side in (1, -1):
@@ -207,20 +208,25 @@ def end(b, t, x, look, plates):
         hs = [circle(s * y, -e / 2, r, v.pick(12, 7, 6)) for s in (1, -1) for y, r in ((.13, rod * .7), (.37, rod), (.62, rod), (w - .36, rod), (w - .12, rod))]
         b.add(slab("END FACE", "end_steel", o, FRONT, X(.020), X(.004), .003 if v.close else 0, holes=hs if v.close else hs[2:4] + hs[7:9]))
         low = t.eye - min(.10, (t.eye - e) * .3)                                       # the wedge: wide under the bed, narrow where the first pair turns
+        while low > e + .06 and end_free(t.id, low)[0] < .262:       # … and not where the first pair would meet it
+            low -= .01
         steps = [e + (low - e) * q for q in ((0, .22, 1.0) if v.close else (0, .3, 1.0))]
         half = [min(w - .30, end_free(t.id, d)[0] - .012) for d in steps]
         half = [min(h, (w - .30) + (.25 - w + .30) * max(0.0, (d - e - .05) / (low - e - .05))) for h, d in zip(half, steps)]
-        half = [max(min(half[:k + 1]), web_half(t.id, t.eye) + .10) for k in range(len(half))]
+        half = [max(min(half[:k + 1]), .235) for k in range(len(half))]
         right = [(y, -d) for y, d in zip(half, steps)]
-        o = [(-y, z) for y, z in right] + right[::-1]
-        hs = [circle(s * .17, -e - (t.eye - e) * .32, .032, 12) for s in (1, -1)] if v.close and t.eye - e > .22 else ()
-        b.add(slab("END WEDGE", BED, o, FRONT, X(.022), X(.002), .004 if v.close else 0, holes=hs))
+        R, slot = min(.17, t.hinge - t.eye + .01), .205             # the middle is open: there the other module's plates come in
+        z0, x1, z1 = -e - .06, R * .259, -t.eye + R * .966          # (that plate's upper edge: ``_tongue``)
+        top = min(-e - .004, z0 + (z1 - z0) * (.016 + R * .5) / (x1 + R * .5) + .050)
+        o = [(-y, z) for y, z in right] + [(-slot, -low), (-slot, top), (slot, top), (slot, -low)] + right[::-1]
+        hs = [circle(s * .32, -e - (t.eye - e) * .32, .032, 12) for s in (1, -1)] if v.close and t.eye - e > .22 else ()
+        b.add(slab("END WEDGE", BED, o, FRONT, X(.036), X(.018), .004 if v.close else 0, holes=hs))
         if v.close:
-            b.add(bolts("END BOLTS", [(X(.002), s * y, -e - .030) for s in (1, -1) for y in (.13, .28, half[0] - .06)], "x" if look > 0 else "-x", .013, .010))
+            b.add(bolts("END BOLTS", [(X(.018), s * y, -e - .030) for s in (1, -1) for y in (.13, .28, half[0] - .06)], "x" if look > 0 else "-x", .013, .010))
             for s in (1, -1):                                   # ribs on the wedge down to the plates, and the push rods that wait beside them
-                b.add(slab("END RIB", BED, [(s * .235, -e - .004), (s * .255, -e - .004), (s * .160, -low + .04), (s * .140, -low + .04)], FRONT, X(.004), X(-.014)))
+                b.add(slab("END RIB", BED, [(s * .262, -e - .004), (s * .282, -e - .004), (s * .234, -low + .02), (s * .214, -low + .02)], FRONT, X(.018), X(.004)))
                 if half[0] > .62:
-                    b.add(revolve("PUSH ROD", "castiron", [(0, .004), (.030, .004), (.036, -.004), (.036, -.10)], 16, "x").moved(np.diag([look, 1, 1]), (X(.0), s * (half[0] - .19), -e - .052)))
+                    b.add(revolve("PUSH ROD", "castiron", [(0, .004), (.030, .004), (.036, -.004), (.036, -.10)], 16, "x").moved(np.diag([look, 1, 1]), (X(.008), s * (half[0] - .19), -e - .052)))
     R = min(.17, t.hinge - t.eye + .01)
     for y in plates:                                           # the coupling plates, their round end just over the bed's end
         ex, ez = x, -t.eye
@@ -280,7 +286,7 @@ def couplings(b, t, X, look):
                 b.add(tube("END HOSE", "rubber", [(X(.07), s * y, z), (X(.15), s * y, z + .01), (X(.24), s * (y - .10), -e + .03), (X(.34), s * (y - .16), -e + .05)], r * .42, 5, spline=1))
     b.block("SOCKET BOX", "black", (.05, .16, .07), (X(.050), 0, -e - .052), .006, 1)
     for k in range(3):
-        b.add(tube("SOCKET", "alu", [(X(.030), .05 - .05 * k, -e - .052), (X(-.006), .05 - .05 * k, -e - .052)], .016, 6))
+        b.add(tube("SOCKET", "alu", [(X(.030), .05 - .05 * k, -e - .052), (X(.004), .05 - .05 * k, -e - .052)], .016, 6))
     if look > 0:                                               # the pin with the small cylinder that pushes it in
         far = min(.64, end_free(t.id, t.eye, .09)[0] - .05)
         far, r = max(far, .36), .052 if far > .5 else .040
@@ -303,7 +309,7 @@ def marks(b, t, L):
             for k in range(round(L / s)):
                 for i, m in enumerate(("yellow_hose", "white_lamp", "mark_green")):
                     b.block("SMALL SIGN", m, (.045, .002, .016), (-(k + .5) * s - .16 - .055 * i, side * (w - .027), -e + .03), 0, 0)
-        for x, on in ((.004, 1), (-L - .004, -1)):                # on the end's plates: keep-hands-off signs
+        for x, on in ((-.018, 1), (-L + .018, -1)):                # on the end's plates: keep-hands-off signs
             for y in (-.62, .62):
                 if t.width > 2:
                     b.add(revolve("SIGN", "white_lamp", [(0, .0015), (.045, .0015)], 16, "x").moved(np.diag([on, 1, 1]), (x, y, -e - .10)), revolve("SIGN", "red_hose", [(.036, .002), (.045, .002)], 16, "x").moved(np.diag([on, 1, 1]), (x, y, -e - .10)))
@@ -343,8 +349,8 @@ def spacer(v):
     deep = t.web - .06
     for s in (1, -1):
         cut = [circle(-L * (k + .5) / n, -(e + deep) / 2 - .02, min(.17, (deep - e) * .36), v.pick(20, 8, 6)) for k in range(n)] if v.near else ()
-        b.add(slab("SPACER WEB", BED, rect(-L + .02, -deep, -.02, -SKIN, .004, 1), SIDE, s * .29 - .010, s * .29 + .010, holes=cut))
-        b.block("SPACER FLANGE", BED, (L - .04, .16, .02), (-L / 2, s * .29, -deep), 0, 0)
+        b.add(slab("SPACER WEB", BED, rect(-L + .07, -deep, -.07, -SKIN, .004, 1), SIDE, s * .29 - .010, s * .29 + .010, holes=cut))
+        b.block("SPACER FLANGE", BED, (L - .14, .16, .02), (-L / 2, s * .29, -deep), 0, 0)
         b.block("SIDE BEAM", BED, (L - .006, .016, e - SKIN), (-L / 2, s * (w - .036), -(e + SKIN) / 2), 0, 0)
         if v.near:
             b.block("SIDE LIP", BED, (L - .006, .070, .014), (-L / 2, s * (w - .045), -e + .007), 0, 0)

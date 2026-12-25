@@ -37,6 +37,7 @@ class Type:
     beside: float = .47                 # gap between two trains coupled side by side
     half: bool = False                  # there is a half module: one and a half wide
     ahead: float = .60                  # the arm's hinge before the turntable's middle
+    lean: float = 10.0                  # degrees an axle can lean on its arm before a tyre meets the cylinder
 
     @property
     def low(self):
@@ -80,8 +81,8 @@ class Type:
 TYPES = {t.id: t for t in (
     Type("normal", "Normal, 2.43 m wide", 2.43, 1.40, 1.500, .350, .75, .475, .315, .930, 48.8, 4.23),
     Type("light", "Light, 2.43 m wide", 2.43, 1.40, 1.500, .325, .755, .4475, .285, .925, 40.0, 4.15),
-    Type("heavy", "Heavy, lines 1.6 m apart", 2.43, 1.60, 1.515, .350, .72, .4975, .385, .985, 60.0, 5.15),
-    Type("wide", "Wide and low, 3 m, small twin tyres", 3.00, 1.50, 1.220, .300, .90, .3825, .215, 1.160, 45.0, 4.28, twin=True, beside=.30, half=True, ahead=.56),
+    Type("heavy", "Heavy, lines 1.6 m apart", 2.43, 1.60, 1.515, .350, .74, .4975, .385, .975, 60.0, 5.15, lean=7.0),
+    Type("wide", "Wide and low, 3 m, small twin tyres", 3.00, 1.50, 1.220, .300, .90, .3825, .215, 1.160, 45.0, 4.28, twin=True, beside=.30, half=True, ahead=.56, lean=8.0),
     Type("wide_single", "Wide, 3 m, large tyres", 3.00, 1.50, 1.450, .325, 1.04, .4475, .285, .925, 48.4, 4.60, beside=.30, half=True))}
 
 
@@ -93,15 +94,18 @@ def swing(t: Type, height: float) -> tuple:
 
 @lru_cache(None)
 def web_half(kind: str, below: float) -> float:
-    """Half the width the middle girder may have so far below the bed's top: no tyre reaches it, at any height and angle."""
-    t, out = TYPES[kind], .26
+    """Half the width the middle girder may have so far below the bed's top: no tyre and no bent arm reaches it, at any height and angle."""
+    t = TYPES[kind]
+    zs, xs = (t.edge + .05, (t.edge + t.hinge) / 2 - .10, t.hinge - .13), (.318, t.ahead * .5 + .186, t.ahead + .055)       # the arm's front, as it is drawn
+    x = xs[0] + (xs[1] - xs[0]) * (below - zs[0]) / (zs[1] - zs[0]) if below < zs[1] else xs[1] + (xs[2] - xs[1]) * (below - zs[1]) / (zs[2] - zs[1])
+    out = min(.26, t.pair - math.hypot(max(xs[0], x), min(.25, t.gap - .055) / 2) - .012)
     for k in range(29):
         h = t.low + 2 * t.stroke * k / 28
         _a, x, z = swing(t, h)
         up = -below - z
         if abs(up) < t.r:
-            out = min(out, t.pair - math.hypot(t.over / 2 - .025, math.sqrt(t.r ** 2 - up ** 2) - .012 + abs(x)) - .015)
-    return max(out, .055)
+            out = min(out, t.pair - math.hypot(t.over / 2 - .004, math.sqrt(t.r ** 2 - up ** 2) + abs(x)) - .008)
+    return max(out, .022)
 
 
 @lru_cache(None)
@@ -115,7 +119,7 @@ def reach(kind: str, below: float) -> float:
         _a, x, z = swing(t, t.low + 2 * t.stroke * k / 28)
         up = -below - z
         if abs(up) < t.r:
-            out = max(out, math.hypot(t.over / 2 - .025, math.sqrt(t.r ** 2 - up ** 2) - .012 + abs(x)))
+            out = max(out, math.hypot(t.over / 2 - .004, math.sqrt(t.r ** 2 - up ** 2) + abs(x)))
     return out
 
 
@@ -137,12 +141,13 @@ def folded(deg: float, side: int) -> float:
     return 90.0 * side if abs(abs(d) - 90.0) < 1e-6 else d
 
 
-def angles(places: list, wheels: str, radius: float, crab: float, middle: tuple) -> list:
+def angles(places: list, wheels: str, radius: float, crab: float, middle: tuple, close: bool = False) -> list:
     """Every pair square to the line to one point of the ground: [(x, y, side)] -> degrees from straight ahead, + = to the left.
-    ``wheels``: straight, left, right (a bend of ``radius`` round a point beside ``middle``), crab, cross, spot (round ``middle`` itself)."""
+    ``wheels``: straight, left, right (a bend of ``radius`` round a point beside ``middle``), crab, cross, spot (round ``middle`` itself).
+    ``close``: trains coupled side by side – crosswise all arms point the same way, or those of two neighbours would meet."""
     if wheels in ("straight", "crab", "cross"):
         a = {"straight": 0.0, "crab": crab, "cross": 90.0}[wheels]
-        return [folded(a, s) for _x, _y, s in places]
+        return [90.0 if close and wheels == "cross" else folded(a, s) for _x, _y, s in places]
     cx, cy = middle[0], middle[1] + {"left": radius, "right": -radius, "spot": 0.0}[wheels]
     out = []
     for x, y, s in places:
@@ -152,9 +157,9 @@ def angles(places: list, wheels: str, radius: float, crab: float, middle: tuple)
 
 
 def outline(t: Type, height: float) -> list:
-    """What a pair covers on the ground, from its turntable's middle: rectangles (x0, x1, half width): its tyres, its hinge."""
+    """What a pair covers on the ground, from its turntable's middle: rectangles (x0, x1, half width): its tyres, its arm with the hinge."""
     _a, x, _z = swing(t, height)
-    return [(x - t.r, x + t.r, t.over / 2), (t.ahead - .10, t.ahead + .10, min(.18, t.gap / 2 - .012))]
+    return [(x - t.r, x + t.r, t.over / 2), (min(0.0, x), t.ahead + .115, min(.18, t.gap / 2 + .004))]
 
 
 def touch(t: Type, height: float, a: tuple, b: tuple) -> bool:
@@ -165,7 +170,7 @@ def touch(t: Type, height: float, a: tuple, b: tuple) -> bool:
     for x, y, d in (a, b):
         c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
         boxes.append([[(x + u * c - v * s, y + u * s + v * c) for u, v in ((x0, -h), (x1, -h), (x1, h), (x0, h))] for x0, x1, h in outline(t, height)])
-    return any(_cross(p, q) for i, p in enumerate(boxes[0]) for j, q in enumerate(boxes[1]) if i + j < 2)
+    return any(_cross(p, q) for i, p in enumerate(boxes[0]) for j, q in enumerate(boxes[1]))
 
 
 def _cross(p, q) -> bool:

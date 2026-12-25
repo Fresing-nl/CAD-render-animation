@@ -14,8 +14,6 @@ from ..spmt_frame import PAIR_TURN, Pair
 from ..wheels import nut, ring_of
 from ._kit import FRAME, SIDE, TYPES, Bench, bolts, circle, knee, plate, rbox, revolve, rounded, slab, swing, tube
 
-LEAN = 12.0                                                     # degrees an axle leans to follow the road
-
 
 def tyre(b, t, node, at):
     """An industrial tyre: two rows of high blocks with zigzag edges, half a block apart, that go on round the shoulder; a flat side with a rib."""
@@ -209,7 +207,7 @@ def make(v):
         p.node = "axle"
     for p in b.out[k:]:
         p.V = p.V + A
-    b.doors = {"itself": Door((0.0, 0.0, 0.0), "z", PAIR_TURN), "arm": Door(tuple(H), "y", 40.0), "axle": Door(tuple(A), "x", LEAN, "arm"), "wheel_l": Door((A[0], yw, A[2]), "y", 360.0, "axle"), "wheel_r": Door((A[0], -yw, A[2]), "y", 360.0, "axle"),
+    b.doors = {"itself": Door((0.0, 0.0, 0.0), "z", PAIR_TURN), "arm": Door(tuple(H), "y", 40.0), "axle": Door(tuple(A), "x", t.lean, "arm"), "wheel_l": Door((A[0], yw, A[2]), "y", 360.0, "axle"), "wheel_r": Door((A[0], -yw, A[2]), "y", 360.0, "axle"),
                "barrel": Door(tuple(up), "y", 40.0), "rod": Door(tuple(lo), "y", 40.0, "arm")}
     b.boxes = [((2 * t.r, t.over, 2 * t.r), tuple(A))]
     return b.done()
