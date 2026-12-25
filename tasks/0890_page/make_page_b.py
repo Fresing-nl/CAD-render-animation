@@ -95,7 +95,7 @@ def main():
 <h3>Someone who did not build her looked at the pictures</h3>{REVIEW}
 <h3>Triangles</h3>{tri}<p>Rails, doors, bollards and the like are drawn once and repeated up to {extra:,} times; they are not in this table.</p>
 <h3>The real ones</h3><ul>{links}</ul></section>"""
-    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Big ships: the look, proven on two</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
+    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Big ships: the look, proven on two</title><meta name="claude:search" content="Pictures of an invented heavy transport ship for approval: at sea, on the quay, with a load, at dusk, out of the water and in grey, with her measured sizes beside a real one. Tick the box if she is good enough or write a remark, then copy the answer line."><meta name="viewport" content="width=device-width,initial-scale=1"><style>{STYLE}{MORE}</style></head><body>'
             '<header class="band top"><div class="in"><h1>Big ships: the look, proven on two</h1><p>First the heavy transport ship. The car carrier comes on this page after your answer. All pictures are made with the web machine’s processor; sea, sky and quay are only for these pictures. Click a picture to see it large.</p></div></header>'
             f'<main class="band"><div class="in">{body}</div></main><div id="bar"><div class="in"><div id="out" role="status"></div><input id="note" type="text" placeholder="Anything else? (optional)" aria-label="Anything else">'
             f'<button id="copy" type="button">Copy my picks</button></div></div><script>{SCRIPT.replace("__TASK__", json.dumps("0890b"))}</script></body></html>\n')

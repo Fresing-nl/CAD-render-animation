@@ -123,7 +123,7 @@ The last column counts every container, rail and window. Without the repeated th
 
 ## Report 0890b, first half (25 Dec 2026): the heavy transport ship – waits for the owner's answer
 
-**Where it stands.** Built on `claude/zen-fermi-65v24t` (from 0890a's branch). Page: `tasks/0890_page/b/index.html`. Still to do: the car carrier in two sizes, `changes/0890b.md`, merge `main`, `[full run]`, queue
+**Where it stands.** Built on `claude/zen-fermi-65v24t` (from 0890a's branch). Page: `tasks/0890_page/b/index.html` (https://claude.ai/artifact/SxRDdDzff1xR9eeB1Ssb54). Still to do: the car carrier in two sizes, `changes/0890b.md`, merge `main`, `[full run]`, queue
 (0883a and 0890a have to be on `main` first). To go on in a new session: "continue task 0890b from its branch"; `SHIP-WAY.md` has the way and the tools.
 
 **Built.** Two starts: `heavy_transport` (140 – 290 m, house at the bow) and `heavy_transport_open` (220 – 300 m, open from end to end, house outside the side, four towers); a jacket as load on timber and steel beams with sea
