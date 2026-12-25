@@ -1,18 +1,40 @@
-"""A vehicle's paint and number plate (task 0836b; no Blender): schemes, colours as seen on the road, an invented plate.
+"""A vehicle's paint and number plate (tasks 0836b, 0883k; no Blender): schemes, a colour for each part, finishes, wear, lettering, an
+invented plate. ``tasks/0883/PAINT-API.md`` is the note for whoever draws or places vehicles.
 
-``numbers(sp)`` turns a spec's paint into the few numbers the one paint material reads from each vehicle, so vehicles of
-every colour share their meshes and the material.
+``numbers(sp, places)`` turns a spec's paint into the few numbers the one paint material reads from each vehicle, so vehicles of every
+colour share their meshes and the material. ``colour_at`` works the same numbers out without Blender (``blender/vehicle_paint.py`` = its twin:
+change both). A scheme runs on from the cab over body and trailer: it counts from the front of the whole train (``on_trailer``).
 """
 from __future__ import annotations
 
 import numpy as np
 
 from .. import ral
-from . import spec as SP
+from . import lettering, spec as SP
 
-SCHEMES = {                 # id: (words, how often at random)
+SCHEMES = {                 # id: (words, how often at random when nothing is said about its use)
     "white": ("Plain white", 40), "one": ("One colour", 26), "line": ("Two colours with a line", 8), "cab": ("Cab in one colour, body in another", 14),
-    "stripes": ("Stripes", 6), "company": ("Company colours and logo", 0), "contractor": ("Contractor yellow or orange, hatched rear", 6)}
+    "stripes": ("Stripes, slanting", 3), "company": ("Company colours and logo", 0), "contractor": ("Contractor yellow or orange, hatched rear", 4),
+    "broad": ("Broad stripe with fine lines", 4), "fine": ("Fine stripes", 3), "swoosh": ("Swoosh to the rear", 4), "diagonal": ("Diagonal bands", 3),
+    "fade": ("One colour fades into another", 2), "letters": ("Large lettering and number", 5), "old": ("Old style: lines and shaded letters", 0),
+    "municipal": ("Municipal orange, red and white", 1), "rescue": ("Rescue: yellow with squares", 0), "utility": ("Utility: a band and warning strips", 1),
+    "heavy": ("Heavy haulage", 1), "rental": ("Rental white, name and number", 5), "primer": ("New body, in primer", 0), "bare": ("New body, bare aluminium", 0)}
+
+# How often each scheme is seen, by what the vehicle is for. Estimates, no counts: only white vans were counted (see ROAD). Most of every row is
+# plain, so a street does not look like a paint box. 0883l's uses name one of these rows.
+USES = {
+    "motorway": {"white": 20, "one": 24, "cab": 26, "line": 6, "broad": 4, "fine": 3, "swoosh": 7, "diagonal": 3, "fade": 2, "stripes": 2, "letters": 6, "rental": 3},
+    "town": {"white": 34, "one": 16, "cab": 22, "line": 3, "broad": 5, "fine": 2, "swoosh": 5, "diagonal": 2, "letters": 7, "rental": 6},
+    "site": {"white": 14, "one": 34, "cab": 14, "contractor": 18, "line": 8, "broad": 5, "stripes": 3, "diagonal": 2, "letters": 4, "primer": 1},
+    "municipal": {"municipal": 62, "white": 14, "one": 10, "contractor": 8, "utility": 6},
+    "rescue": {"rescue": 70, "contractor": 14, "one": 10, "white": 6},
+    "utility": {"utility": 34, "white": 34, "one": 18, "contractor": 8, "rental": 6},
+    "heavy": {"heavy": 46, "one": 20, "line": 18, "broad": 8, "cab": 8},
+    "rental": {"rental": 62, "white": 38},
+    "old": {"old": 74, "line": 14, "one": 12},
+    "new": {"primer": 50, "bare": 30, "white": 20},
+    "van": {"white": 52, "one": 32, "letters": 3, "rental": 4, "broad": 2, "fine": 1, "swoosh": 2, "diagonal": 1, "line": 1, "utility": 1, "stripes": 1}}
+NAMED = {"motorway": .75, "town": .8, "site": .7, "municipal": .5, "rescue": .8, "utility": .8, "heavy": .9, "rental": 1.0, "old": .9, "new": 0.0, "van": .45}      # share with a name on it
 
 # How often a colour is seen, by group. White vans: 57 % in a British count of 2012, silver 11 %
 # (https://www.fleetnews.co.uk/news/2012/11/29/white-still-most-popular-van-colour/45587, as quoted in a search result); the
@@ -27,7 +49,21 @@ ROAD["trailer"] = ROAD["truck"]
 BODIES = {"RAL 9010": 60, "RAL 9016": 25, "RAL 9006": 6, "RAL 7035": 5, "RAL 5010": 3, "RAL 1021": 1}        # the body behind a coloured cab
 CONTRACTOR = {"RAL 1007": 30, "RAL 1023": 25, "RAL 2004": 20, "RAL 2011": 15, "RAL 1003": 10}
 SECOND = {"RAL 5010": 20, "RAL 3020": 18, "RAL 7016": 16, "RAL 6018": 9, "RAL 2004": 9, "RAL 5015": 9, "RAL 9006": 8, "RAL 9005": 6, "RAL 1021": 5}
+OLD = {"RAL 3004": 24, "RAL 6005": 24, "RAL 5011": 18, "RAL 3003": 12, "RAL 5001": 10, "RAL 8016": 6, "RAL 1014": 6}
 METALLIC = ("RAL 9006", "RAL 9007")
+SETS = (                    # colours of a livery with a pattern, that look chosen together: ground, first, second
+    ("RAL 9016", "RAL 5010", "RAL 5015"), ("RAL 9016", "RAL 3020", "RAL 7016"), ("RAL 9016", "RAL 6029", "RAL 6018"), ("RAL 9016", "RAL 7016", "RAL 2004"), ("RAL 9016", "RAL 5002", "RAL 1021"),
+    ("RAL 5002", "RAL 9016", "RAL 5015"), ("RAL 5011", "RAL 9006", "RAL 2004"), ("RAL 3003", "RAL 9010", "RAL 7016"), ("RAL 7016", "RAL 6018", "RAL 9006"), ("RAL 6005", "RAL 1015", "RAL 9010"),
+    ("RAL 1021", "RAL 5002", "RAL 9016"), ("RAL 9006", "RAL 5010", "RAL 7016"), ("RAL 2004", "RAL 9016", "RAL 7016"), ("RAL 9005", "RAL 3020", "RAL 9006"))
+
+PARTS = {                   # what has a colour of its own: the paint's word -> what the user reads
+    "low": "Lower cab and bumper", "frame": "Frame", "wheels": "Wheels", "edges": "Body's edges", "tarp": "Tarpaulin", "crane": "Crane"}
+FINISHES = {"gloss": "Gloss", "metallic": "Metallic", "pearl": "Pearl", "matt": "Matt"}                       # the cab's (``finish``) and, but pearl, the body's (``body_finish``)
+BODY_ONLY = {"primer": "Primer", "bare": "Bare metal"}
+WEAR = {                    # id: (words, dirt, mud, salt, age): what one word stands for
+    "washed": ("Washed", .04, 0.0, 0.0, 0.0), "dusty": ("Dusty", .50, 0.0, 0.0, 0.0), "muddy": ("Muddy from the site", .85, 1.0, 0.0, 0.0),
+    "salted": ("Salted in winter", .70, 0.0, 1.0, 0.0), "faded": ("Faded and rusty", .45, .25, 0.0, 1.0)}
+HAZARD = {1: ((.80, .80, .78), (.52, .012, .012)), 2: ((.80, .52, .02), (.52, .012, .012)), 3: ((.80, .52, .02), (.012, .012, .013))}        # red-white, red-yellow, black-yellow
 
 GLYPH = {  # strokes on a 0 … 1 (wide) x 0 … 1 (high) field
     "A": ["0,0 .5,1 1,0", ".2,.38 .8,.38"], "B": ["0,0 0,1 .7,1 .95,.78 .7,.53 0,.53", ".7,.53 1,.28 .7,0 0,0"], "C": ["1,.85 .75,1 .25,1 0,.75 0,.25 .25,0 .75,0 1,.15"],
@@ -52,65 +88,292 @@ def linear(colour: str) -> tuple:
     return tuple(ral.srgb_to_linear(c) for c in got[1])
 
 
+def light(rgb) -> float:
+    """How light a colour looks, 0 … 1."""
+    return float(.2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2])
+
+
+def ink(ground, *wish) -> tuple:
+    """A colour one can read on this ground: the first of ``wish`` that stands out, else white or near black."""
+    g = light(ground) + .05
+
+    def apart(c):
+        k = light(c) + .05
+        return max(g, k) / min(g, k)
+    for w in wish:
+        if apart(w) >= 3.5:
+            return tuple(w)
+    return max(((.80, .80, .79), (.010, .011, .013)), key=apart)
+
+
 def schemes(sp: dict) -> list:
     """The schemes that fit this vehicle."""
-    return [s for s in SCHEMES if s != "cab" or SP.trait(sp, "zones")]
+    behind = SP.trait(sp, "zones") or isinstance(sp.get("trailer"), dict)
+    return [s for s in SCHEMES if behind or s not in ("cab", "primer", "bare")]
 
 
-def random_paint(seed, sp: dict, held=None, colours=None, kit=None) -> dict:
-    """The paint of this number. ``held`` = schemes, ``colours`` = the only colours, ``kit`` = (name, colour 1, colour 2) of a brand kit."""
+def use_of(sp: dict) -> str:
+    """The row of ``USES`` that fits when nobody says what the vehicle is for."""
+    k = SP.get(sp["kind"])
+    if "old" in str(sp.get("design", "")):
+        return "old"
+    if k.group == "van":
+        return "van"
+    body = str(sp.get("body", ""))
+    if any(w in body for w in ("tipper", "mixer", "crane", "skip")) or str(sp.get("design", "")).endswith("site"):
+        return "site"
+    return "heavy" if sp.get("permit") == "yes" else "town" if "town" in str(sp.get("design", "")) else "motorway"
+
+
+def random_paint(seed, sp: dict, held=None, colours=None, kit=None, use: str = "") -> dict:
+    """The paint of this number. ``held`` = schemes, ``colours`` = the only colours, ``kit`` = (name, colour 1, colour 2) of a brand kit,
+    ``use`` = a row of ``USES`` ("" = worked out from the vehicle)."""
     k = SP.get(sp["kind"])
     ok = [s for s in schemes(sp) if held is None or s in held]
     if colours and held is None:                                  # "these three colours": the schemes that show nothing else
         ok = [s for s in ok if s in ("one", "cab", "line", "stripes")]
-    scheme = SP.pick(seed, "scheme", [(s, SCHEMES[s][1] or (1 if held else 0)) for s in ok]) or "one"
+    use = use if use in USES else use_of(sp)
+    often = USES[use] if held is None and not colours else {s: SCHEMES[s][1] or 1 for s in ok}
+    scheme = SP.pick(seed, "scheme", [(s, often.get(s, 0)) for s in ok]) or "one"
     road = ROAD.get(k.group, ROAD["van"])
 
     def one(what, table, without=()):
         t = {c: table.get(c, 1) for c in colours} if colours else table
         return SP.pick(seed, what, [(c, w) for c, w in t.items() if c not in without]) or next(iter(t))
-    if scheme == "white":
-        return {"scheme": "white"}
-    if scheme == "contractor":
-        return {"scheme": scheme, "c1": one("contractor", CONTRACTOR)}
+
+    def roll(what):
+        return SP.draw(seed, "paint", what)
     if scheme == "company":
         name, a, b = (tuple(kit) + ("", "", ""))[:3] if kit else ("", "RAL 9016", "RAL 5010")
         return {"scheme": scheme, "c1": a or "RAL 9016", "c2": b or "RAL 5010", "kit": name}
+    out = {"scheme": scheme}
     whites = () if colours else ("RAL 9010", "RAL 9016")
-    if scheme == "cab":
-        c1 = one("colour", road, whites)
-        return {"scheme": scheme, "c1": c1, "c2": one("body", BODIES, (c1,))}
-    c1 = one("colour", road, whites if scheme == "one" else ())
-    if scheme == "one":
-        return {"scheme": scheme, "c1": c1}
-    c2 = one("second", SECOND, (c1,))
-    return {"scheme": scheme, "c1": c1, "c2": c2, "c3": one("third", SECOND if not colours else road, (c1, c2))}
+    if scheme == "contractor":
+        out["c1"] = one("contractor", CONTRACTOR)
+    elif scheme == "cab":
+        out["c1"] = one("colour", road, whites)
+        out["c2"] = one("body", BODIES, (out["c1"],))
+    elif scheme in ("one", "letters"):
+        out["c1"] = one("colour", road, whites if scheme == "one" else ())
+    elif scheme in ("line", "stripes"):
+        out["c1"] = one("colour", road)
+        out["c2"] = one("second", SECOND, (out["c1"],))
+        out["c3"] = one("third", SECOND if not colours else road, (out["c1"], out["c2"]))
+    elif scheme in ("broad", "fine", "swoosh", "diagonal", "fade", "heavy", "utility") and colours:
+        out.update(zip(("c1", "c2", "c3"), (list(colours) * 3)[:3]))
+    elif scheme in ("broad", "fine", "swoosh", "diagonal", "fade", "heavy"):
+        n = SP.pick(seed, "set", [(i, 1) for i in range(len(SETS)) if scheme != "heavy" or SETS[i][0] not in ("RAL 9016", "RAL 9006")])
+        out.update(zip(("c1", "c2", "c3"), SETS[n]))
+    elif scheme == "old":
+        out["c1"] = one("old", OLD)
+        out["c2"] = one("old low", {"RAL 9005": 5, "RAL 3004": 2, "RAL 6005": 2, "RAL 5011": 2, "RAL 1015": 3}, (out["c1"],))
+    elif scheme == "rescue":
+        out["c2"] = one("rescue", {"RAL 5010": 4, "RAL 3020": 4, "RAL 6024": 2})
+    elif scheme == "utility":
+        out["c2"] = one("utility", {"RAL 5010": 4, "RAL 6029": 3, "RAL 2004": 2})
+    elif scheme == "rental":
+        out["c2"] = one("rental", {"RAL 2004": 3, "RAL 6018": 3, "RAL 5015": 3, "RAL 3020": 3, "RAL 4006": 1})
+    elif scheme == "primer":
+        out["c1"], out["c2"] = one("colour", road), one("primer", {"RAL 7035": 5, "RAL 3009": 3, "RAL 7032": 2})
+    elif scheme == "bare":
+        out["c1"] = one("colour", road)
+    if colours:
+        return out
+    if roll("named") < (1.0 if scheme in ("letters", "rental", "old") else NAMED[use]):
+        out["name"] = lettering.pick_name(seed, use, scheme)
+    if scheme in ("letters", "rental", "municipal", "rescue") or roll("number") < .12 and use not in ("van", "old"):
+        out["number"] = str(1 + int(roll("which") * 98))
+    if out.get("c1") in METALLIC or scheme in ("one", "cab", "swoosh", "fade") and roll("metal") < .16 and light(linear(out["c1"])) < .5:
+        out["finish"] = "pearl" if roll("pearl") < .1 else "metallic"
+    if scheme in ("one", "line", "cab", "broad") and k.group == "truck" and roll("frame") < .22 and use != "van":
+        out["frame"] = SP.pick(seed, "frame colour", [("RAL 3000", 5), ("RAL 7037", 4), ("RAL 9006", 3), (out["c1"], 2)])
+    return out
 
 
-def numbers(sp: dict) -> dict:
-    """What the paint material reads from the vehicle: colours ``a`` (cab), ``b`` (body), ``c``, ``d``; ``p`` = height of the two-colour
-    line, its half width, hatched rear 0 / 1; ``q`` = stripes: height at the front axle, slope, width; ``r`` = dirt, metallic, 0."""
+def on_trailer(truck: dict, trailer: dict) -> dict:
+    """The trailer's text in the truck's paint: the scheme runs on, one line and one curve from the bumper to the trailer's rear."""
+    how, pin = SP.trait(trailer, "hitch")
+    eye = SP.trait(truck, "couplings")[how]
+    pt = {k: v for k, v in (truck.get("paint") or {}).items() if k not in ("low", "crane", "on")}
+    front, length = span(truck)
+    pt["on"] = [round(eye[0] - pin[0], 4), round(front, 4), round(length, 4), round(float(SP.trait(truck, "waist")), 4)]
+    return {**trailer, "paint": pt, "dirt": truck.get("dirt", .25)}
+
+
+def span(sp: dict) -> tuple:
+    """(x of the front, length) of the whole train, in the vehicle's own coordinates."""
+    on = (sp.get("paint") or {}).get("on")
+    if on:
+        return on[1] - on[0], on[2]
+    s = SP.design_of(sp).size(sp)
+    rear, t = s.rear, sp.get("trailer")
+    if isinstance(t, dict) and SP.design_of(t) is not None and SP.trait(t, "hitch") is not None:
+        how, pin = SP.trait(t, "hitch")
+        eye = SP.trait(sp, "couplings").get(how)
+        if eye is not None:
+            rear = min(rear, SP.design_of(t).size(t).rear - pin[0] + eye[0])
+    return s.front, s.front - rear
+
+
+NONE = (0.0, 0.0, 0.0)
+NAMES = ("a", "b", "c", "d", "p", "q", "r", "cl", "cf", "cw", "ce", "ct", "cr", "g", "x", "s", "w", "n", "f", "k", "h", "e1", "e2",
+         "l0", "l1", "l2", "l3", "l4", "l5", "n0", "n1", "n2", "i1", "i2", "i3", "i4")
+
+
+def said(colour) -> tuple:
+    """A colour that may be left out, as numbers: 1 + each, so that three zeros (a vehicle from before, too) = not said."""
+    return tuple(1.0 + c for c in (linear(colour) if isinstance(colour, str) else colour)) if colour else NONE
+
+
+def numbers(sp: dict, places=()) -> dict:
+    """What the paint material reads from the vehicle, three numbers each (a word left out = 0 = as if there were none):
+
+    ``a`` cab · ``b`` body · ``c`` ``d`` the scheme's other two · ``p`` height of the two-colour line, its half width, hatched rear (1 – 3 of ``HAZARD``)
+    · ``q`` slanting stripes: height at the front axle, slope, width · ``r`` dirt, metallic, fine lines' half width · ``cl cf cw ce ct cr`` lower cab,
+    frame, wheels, edges, tarpaulin, crane (``said``) · ``g`` height of the lower cab, finish of cab and of body (0 gloss, 1 matt, 2 primer, 3 bare,
+    4 metallic) · ``x`` front, 1 / length, pearl · ``s`` a curve over the train: z = s0 + s1 T + s2 T² with T = 0 at the front, 1 at the rear · ``w`` a band on it:
+    width at the front, how much wider at the rear, 0 = a band, 1 = all below the curve · ``n`` fine lines: lowest, distance, how many · ``f`` fading from T to T
+    · ``k`` squares: lowest, size, rows · ``h`` warning strip: lowest, height, which (+ 10: on the bumper too) · ``e1`` mud, salt, age · ``e2`` 1 + how
+    much of the wear cab, body, frame get · lettering (``lettering.py``): ``l0`` … ``n2``, ``i1`` … ``i4`` inks.
+    ``places`` = the free places for letters its shape found (``meta["places"]``); without them there are none."""
     pt = sp.get("paint") or {}
     s = pt.get("scheme", "white")
     c1, c2 = pt.get("c1") or "RAL 9010", pt.get("c2") or pt.get("c1") or "RAL 5010"
     c3 = pt.get("c3") or "RAL 9010"
+    out = {k: NONE for k in NAMES}
     a, b, c, d, p, q = c1, c1, c2, c3, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    w = float(SP.trait(sp, "waist"))
+    on = pt.get("on")
+    w = float(on[3] if on else SP.trait(sp, "waist"))
+    front, length = span(sp)
+    part = {n: pt.get(n) for n in PARTS}
+    finish, body_finish = pt.get("finish", ""), pt.get("body_finish") or ("" if pt.get("finish") == "pearl" else pt.get("finish", ""))
+    half = .011
     if s == "white":
         a = b = "RAL 9010"
     elif s == "cab":
         b = c2
     elif s == "line":
         p = [w, .018, 0.0]
-    elif s == "stripes":
+    elif s == "stripes" and length < 7.5:
         q = [w + .55, .42, .20]
+    elif s == "stripes":                                                # (on a long one they climb from the cab to the rear's upper edge)
+        out["s"], out["w"] = (.45, 1.0, 1.5), (.26, .10, 0.0)
     elif s == "company":
         p, d = [w * .72, .0, 0.0], c2
     elif s == "contractor":
-        a = b = c1
         p[2] = 1.0
-    return {"a": linear(a), "b": linear(b), "c": linear(c), "d": linear(d), "p": tuple(p), "q": tuple(q),
-            "r": (float(sp.get("dirt", .25)), .55 if a in METALLIC else 0.0, 0.0)}
+    elif s == "broad":
+        out["s"], out["w"], out["n"] = (w + .10, 0.0, 0.0), (.42, 0.0, 0.0), (w + .62, .075, 3.0)
+        d = pt.get("c3") or c2
+    elif s == "fine":
+        out["n"], half, d = (w + .12, .12, 5.0), .022, c2
+    elif s == "swoosh":
+        out["s"], out["w"] = (.35, .25, 3.6), (.10, .32, 1.0)
+    elif s == "diagonal":
+        slope = 1.6
+        out["s"], out["w"] = (1.6 - slope * .52 * length, slope * length, 0.0), (1.9, 0.0, 0.0)
+    elif s == "fade":
+        out["f"] = (.12, .80, 0.0)
+    elif s == "old":
+        p, d = [w, 0.0, 0.0], pt.get("c3") or "RAL 1015"
+        out["n"], half = (w + .035, .05, 2.0), .007
+        part = {**part, "frame": part["frame"] or c2, "wheels": part["wheels"] or d, "low": part["low"] or c2}
+        a = b = c1
+    elif s == "municipal":
+        a = b = pt.get("c1") or "RAL 2011"
+        p[2], out["h"] = 1.0, (w + .02, .141, 11.0)
+        c, d = "RAL 9016", "RAL 9016"
+        part["frame"] = part["frame"] or "RAL 7043"
+    elif s == "rescue":
+        a = b = pt.get("c1") or "RAL 1026"
+        p[2], out["k"], d = 2.0, (w + .06, .30, 2.0), a
+        out["h"] = (0.0, 0.0, 10.0 + 2)
+    elif s == "utility":
+        a = b = pt.get("c1") or "RAL 9016"
+        out["s"], out["w"], out["h"], p[2] = (w + .28, 0.0, 0.0), (.34, 0.0, 0.0), (w + .08, .141, 2.0), 2.0
+        d = c2
+    elif s == "heavy":
+        p, d = [w, .03, 0.0], c3
+        out["s"], out["w"] = (w + .30, .10 * length / 10, 0.0), (.20, .25, 0.0)
+        part["frame"], out["h"] = part["frame"] or c2, (0.0, 0.0, 11.0)
+    elif s == "rental":
+        a = b = pt.get("c1") or "RAL 9016"
+        out["s"], out["w"], d = (w - .10, 0.0, 0.0), (.11, 0.0, 0.0), c2
+    elif s in BODY_ONLY:
+        b, body_finish = pt.get("c2") or "RAL 7035" if s == "primer" else "#C9CCCF", s
+    if on:                                                          # behind a truck: everything is its body
+        a = b
+        q[0] += q[1] * on[0]
+    code = {"matt": 1.0, "primer": 2.0, "bare": 3.0, "metallic": 4.0}
+    grade = (code.get(finish, 0.0) if finish != "metallic" else 0.0, code.get(body_finish, 0.0))
+    if on:
+        grade = (grade[1], grade[1])
+    shiny = .55 if (linear(a) in [linear(m) for m in METALLIC] and finish in ("", "metallic") and not on) or finish == "metallic" and not on else 0.0
+    wear = WEAR.get(pt.get("wear"))
+    out.update(a=linear(a), b=linear(b), c=linear(c), d=linear(d), p=tuple(p), q=tuple(q), r=(float(sp.get("dirt", .25)), shiny, half),
+               cl=said(part["low"]), cf=said(part["frame"]), cw=said(part["wheels"]), ce=said(part["edges"]), ct=said(part["tarp"]), cr=said(part["crane"]),
+               g=(w * .98 if part["low"] and s == "old" else w * .80 if part["low"] else 0.0, *grade), x=(front, 1 / max(length, 1.0), 1.0 if finish == "pearl" else 0.0),
+               e1=tuple(wear[2:]) if wear else NONE, e2=tuple(1.0 + float(pt[f"wear_{n}"]) if f"wear_{n}" in pt else 0.0 for n in ("cab", "body", "frame")))
+    lettering.lay(out, pt, places, s == "letters", s == "old", s in ("rental", "municipal"))
+    return out
+
+
+def worn(wear: str, sp: dict) -> dict:
+    """The vehicle with this wear: "washed", "dusty", "muddy", "salted", "faded" (``WEAR``)."""
+    return {**sp, "dirt": WEAR[wear][1], "paint": {**(sp.get("paint") or {}), "wear": wear}}
+
+
+def colour_at(n: dict, x, y, z, zone=0, cloth=False, face=(0.0, 1.0, 0.0)) -> np.ndarray:
+    """The paint's colour at a place of the vehicle, without letters, dirt and age: what the material's nodes draw."""
+    def mix(on, u, v):
+        return tuple(p + (q - p) * float(on) for p, q in zip(u, v))
+    given = lambda c: c[0] > .5                                                                      # noqa: E731
+    col = n["a"] if zone < .4 else n["b"]
+    if cloth and given(n["ct"]):
+        col = tuple(c - 1 for c in n["ct"])
+    t = (n["x"][0] - x) * n["x"][1]
+    if n["f"][1] > 0:
+        f = min(1.0, max(0.0, (t - n["f"][0]) / (n["f"][1] - n["f"][0])))
+        col = mix(f * f * (3 - 2 * f), col, n["c"])
+    if zone < .4 and given(n["cl"]) and z < n["g"][0]:
+        col = tuple(c - 1 for c in n["cl"])
+    line, half, hatch = n["p"]
+    flat = abs(y) < (1.29 if zone < .4 else 1.40)
+    if z < line and not (zone < .4 and given(n["cl"]) and z < n["g"][0]):
+        col = n["c"]
+    if half > 0 and abs(z - line) < half:
+        col = n["d"]
+    wide = n["q"][2] if flat else 0.0
+    up = z - (n["q"][0] + n["q"][1] * x)
+    if wide > 0 and abs(up) < wide * .5:
+        col = n["c"]
+    if wide > 0 and abs(up - wide * .85) < wide * .15:
+        col = n["d"]
+    if n["w"][0] > 0 and flat:
+        up, band = z - (n["s"][0] + t * (n["s"][1] + t * n["s"][2])), n["w"][0] + n["w"][1] * t
+        if n["w"][2] > .5:
+            col = n["c"] if up < 0 else n["d"] if band * .35 < up < band else col
+        else:
+            col = n["c"] if 0 < up < band else n["d"] if band * 1.15 < up < band * 1.42 else col
+    if n["n"][2] > 0 and flat:
+        i = round((z - n["n"][0]) / n["n"][1])
+        if 0 <= i < n["n"][2] and abs(z - n["n"][0] - i * n["n"][1]) < n["r"][2]:
+            col = n["d"]
+    z0, size, rows = n["k"]
+    if rows > 0 and flat and z0 <= z < z0 + size * rows:
+        col = n["c"] if (np.floor((z - z0) / size) + np.floor(x / size)) % 2 < .5 else n["d"]
+    z0, high, which = n["h"]
+    two = HAZARD.get(int(which) % 10, HAZARD[1])
+    side, ahead = abs(face[1]) > .7, face[0] > .7
+    if side and z0 <= z < z0 + high or ahead and which > 9.5 and zone < .4 and .48 < z < .92:
+        along = (z - x if side else z + abs(y)) / .28
+        col = two[1] if along % 1 < .5 else two[0]
+    if hatch > .5 and zone > 1.5 and z < 1.95:
+        two = HAZARD[int(round(hatch))]
+        col = two[1] if ((abs(y) + z) / .40) % 1 < .5 else two[0]
+    if zone > 2.5:
+        col = tuple(c - 1 for c in n["cr"]) if given(n["cr"]) else n["a"]
+    return np.array(col, float)
 
 
 def plate_text(seed) -> str:

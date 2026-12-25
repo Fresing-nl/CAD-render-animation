@@ -28,7 +28,7 @@ Vehicle coordinates: **x forward, y left, z up, metres; the front axle at x = 0,
 | `kind` | van, truck … |
 | `design`, `made` | which look of that kind (section 6), and the version of its shape the vehicle was made with |
 | the kind's fields | `V.get(kind).fields`: van `doors` `load` `extra`; truck `body` `cab` `extra` `doors` |
-| `paint` | `{"scheme", "c1", "c2", "c3", "kit"}`; schemes `core.vehicles.paint.SCHEMES`; colours "RAL 5010" or "#1A2B3C" |
+| `paint` | `{"scheme", "c1", "c2", "c3", "kit"}`; schemes `core.vehicles.paint.SCHEMES`; colours "RAL 5010" or "#1A2B3C"; colours per part, finish, wear, names: `tasks/0883/PAINT-API.md` |
 | `dirt` | 0 … 1 |
 | `state` | one of 0836a's `core.lamps.STATES` |
 | `plate` | up to nine signs: A B D E F G H K L M N P R S T U V X Y Z, 0 – 9, "-" |

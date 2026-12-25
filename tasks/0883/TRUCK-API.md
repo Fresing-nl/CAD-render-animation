@@ -49,7 +49,7 @@ Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `
 
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
 
-- **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`; k uses it).
+- **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`), 3 = a crane (set for you). All about paint, letters and contour tape: `PAINT-API.md`.
 - **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates.
 - **Lamps:** `core/lamps.py` kinds and names; left ones end in `.L`. Two modules may use the same name: a second one gets a number.
   Behind a 2.55 m wide body the outer edge of the low beam and of the roof marker lamps stands at |y| ≥ 0.875 (R48: at most 400 mm from the vehicle's side), also on a narrow cab.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import contour
 from ..chassis._kit import Bench, markers
 from ..kit import rbox, tube
 from ..parts import lamp_box
@@ -29,7 +30,7 @@ def box_make(v):
         b.add(rbox("CROSS BEARER", "chassis", (.05, w - .15, .09), (float(x), 0, z0 - .05), .004, 1))
     corners(b, L, w, top)
     markers(b, np.linspace(-.5, -L + .6, max(2, int(np.ceil(L / 3)))), w / 2 + .002, z0 + .035, 4)
-    tapes(b, L, w, z0)
+    tapes(b, L, w, z0, top)
     b.boxes = [((L, w, h), (-L / 2, 0, z0 + h / 2))]
     b.logo = [(s, -L / 2, z0 + h / 2 + .1, min(4.6, .72 * L), min(1.5, .55 * h), w / 2 - .0085) for s in (1, -1)]
     return b.done(1)
@@ -40,10 +41,12 @@ def corners(b, L, w, top):
         b.lamp("END MARKER", nm + ".L", kind, (.03, .05, .10), (x, w / 2 - .05, top - .05), (a, 0, 0), .008, mat, both=True)
 
 
-def tapes(b, L, w, z0):
-    for nm, kind, size, at, aim in (("tape_side", "tape_white", (L - .3, .002, .05), (-L / 2, w / 2 - .009, z0 + .16), (0, 1, 0)),
-                                    ("tape_rear", "tape_red", (.002, w / 2 - .25, .05), (-L - .0225, w / 4 - .03, z0 + .13), (-1, 0, 0))):
-        p, q = lamp_box("CONTOUR TAPE", nm + ".L", kind, size, at, aim, 0, "lens_white")
+def tapes(b, L, w, z0, top):
+    """Contour tape: a line and two corners on the sides, all round at the rear (``contour.py``)."""
+    how = [("tape_side", "tape_white", (dx, .002, dz), (x, w / 2 - .009, z), (0, 1, 0)) for x, z, dx, dz in contour.side(-L + .15, -.15, z0 + .16, top - .12)]
+    how += [("tape_rear", "tape_red", (.002, dy, dz), (-L - .0225, y, z), (-1, 0, 0)) for y, z, dy, dz in contour.rear(w / 2 - .125, z0 + .13, top - .10)]
+    for k, (nm, kind, size, at, aim) in enumerate(how):
+        p, q = lamp_box("CONTOUR TAPE", f"{nm}{k or ''}.L", kind, size, at, aim, 0, "lens_white" if kind == "tape_white" else "lens_red")
         b.pair([p], [q])
 
 

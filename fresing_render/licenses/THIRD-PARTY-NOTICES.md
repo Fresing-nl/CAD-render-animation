@@ -104,6 +104,10 @@ Source: https://storage.googleapis.com/teow2016/Ecoregions2017.zip; the licence 
 LICENSE says "CC-BY 4.0" in all 847 records) on 22 Dec 2026. Changed by us: the outlines are turned into fields of
 0.05°, lakes get the land round them (`tools/make_plant_regions.py`). The plants themselves are grown by our own code.
 
+**The letters on vehicles** (task 0883k): `fresing_render/data/vehicle_letters.png` is a picture of invented names drawn with the fonts **Inter Display** (© 2016
+The Inter Project Authors), **Carlito** (© 2013 The Carlito Project Authors) and **Caladea** (© 2012 The Caladea Project Authors), all under the **SIL Open Font
+License 1.1** (read in the font files themselves on 25 Dec 2026). The fonts are not in the app, only the drawn letters (`tools/make_vehicle_letters.py`).
+
 No pictures, HDRIs, sounds or music of others ship with the app. (360° photos and music are the user's own, chosen in
 the app; `docs/SURROUNDINGS.md` only links to where free ones can be found.)
 

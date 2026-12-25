@@ -28,7 +28,7 @@ def make(sp, level="near", split=False):
     rear_doors(s, REAR, 2.55, FLOOR, TOP, bars=2, frame="alu", head=.14)
     s.zone = 0
     s.markers((-1.1, 1.5, 4.2, 6.9, 9.4, 11.7), FLOOR - .10, 1.281, (.10, .014, .034))
-    s.tape(-FRONT + .2, REAR - .2, FLOOR - .055, 1.2775, (REAR + .011, 1.25, FLOOR - .055))
+    s.tape(-FRONT + .2, REAR - .2, FLOOR - .055, 1.2775, (REAR + .011, 1.25, FLOOR - .055, TOP - .06), TOP - .16)
     s.front_lamps(-FRONT, FLOOR + .10, 1.12, TOP - .07)
     s.head(-FRONT + .02, 1.36)
     s.rear(REAR, .60, "strip")
@@ -42,5 +42,5 @@ def size(sp):
     return _size(FIRST, FRONT, REAR, 2.55, TOP)
 
 
-DESIGN = Design("semi_curtain_long", "Curtain side, smooth", "semi_curtain", size, make, weight=3, colour="RAL 5017", hitch=hitch(FIRST),
+DESIGN = Design("semi_curtain_long", "Curtain side, smooth", "semi_curtain", size, make, weight=3, version=2, colour="RAL 5017", hitch=hitch(FIRST),
                 about="Today's motorway trailer: skirts along the sides, forged wheels, strip lamps.")

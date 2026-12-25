@@ -13,10 +13,10 @@ from dataclasses import asdict, replace
 
 import numpy as np
 
-from . import kit, looks, spec
+from . import kit, lettering, looks, spec
 from .far import LIMIT, far
 
-CODE = 2
+CODE = 3
 NEAR, LIGHT = 60000, 6000
 FAR_LAMPS = ("dipped", "daytime", "indicator", "stop", "tail", "beacon")       # what still shows from far away
 
@@ -72,7 +72,7 @@ def bake(sp: dict, split: bool = False) -> dict:
     out = {}
     meta = {"lamps": [asdict(p) for p in lamps], "names": {}, "size": asdict(size), "pivots": {},
             "axles": [asdict(a) for a in near.axles], "doors": {k: asdict(d) for k, d in near.doors.items()},
-            "logo": near.logo, "steer": near.steer}
+            "logo": near.logo, "steer": near.steer, "places": lettering.free(near.parts, _what(sp), near.doors["door_fl"].pivot[0] if "door_fl" in near.doors else None)}
     for name, m in (("near", near), ("light", light)):
         if not split:
             out[name], meta["names"][name] = _arrays(m.parts, m, {})
@@ -94,6 +94,11 @@ def bake(sp: dict, split: bool = False) -> dict:
         meta["names"]["far"] = [f"{x}:face" for x in names]
     out["meta"] = meta
     return out
+
+
+def _what(sp) -> str:
+    """What ``lettering.free`` looks at: a van, a truck with a body, or something pulled."""
+    return "body" if spec.get(sp["kind"]).group == "trailer" else "truck" if spec.trait(sp, "zones") else "van" if spec.get(sp["kind"]).group != "truck" else "cab"
 
 
 def clear_of_nose(m) -> list:
@@ -141,7 +146,8 @@ def bake_piece(p, budget: dict, far_limit: int, split: bool = False, levels=("ne
     made = {level: model_of(p, level, split, budget) for level in levels}
     best = made[levels[0]]
     lamps = clear_of_nose(best) if best.lamps else []
-    out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {}}
+    out, meta = {}, {"lamps": [asdict(q) for q in lamps], "names": {}, "doors": {k: asdict(d) for k, d in best.doors.items()}, "logo": best.logo, "steer": best.steer, "pivots": {},
+                 "places": lettering.free(best.parts, p.kind) if p.kind in ("cab", "body") else []}
     for name, m in made.items():
         for node in sorted({q.node for q in m.parts}) if split else ("",):
             at = pivot(best, node) if split and node != "body" else np.zeros(3)

@@ -26,7 +26,7 @@ def make(sp, level="near", split=False):
     cooler(s, FRONT, style="tall", deep=DEEP)
     s.zone = 0
     s.markers((-1.1, 1.5, 4.2, 6.9, 9.4, 11.7), FLOOR - .11, 1.307, (.10, .014, .034))
-    s.tape(-FRONT + .2, REAR - .2, FLOOR + .32, 1.2985, (REAR + .011, 1.27, FLOOR - .10))
+    s.tape(-FRONT + .2, REAR - .2, FLOOR + .32, 1.2985, (REAR + .011, 1.27, FLOOR - .10, TOP - .06), TOP - .20)
     s.front_lamps(-FRONT, FLOOR + .10, 1.12, TOP - .08)
     s.head(-FRONT, 1.42)
     s.rear(REAR, .60, "strip")
@@ -39,5 +39,5 @@ def size(sp):
     return _size(FIRST, FRONT + DEEP + .02, REAR, 2.60, TOP, conditioned=True)
 
 
-DESIGN = Design("semi_reefer_long", "Refrigerated, long distance", "semi_reefer", size, make, weight=3, colour="RAL 9016", hitch=hitch(FIRST),
+DESIGN = Design("semi_reefer_long", "Refrigerated, long distance", "semi_reefer", size, make, weight=3, version=2, colour="RAL 9016", hitch=hitch(FIRST),
                 about="Thick smooth walls 2.60 m wide, a tall cooling machine, stainless rear, pallet box and fuel tank.")

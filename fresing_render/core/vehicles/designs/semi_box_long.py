@@ -23,7 +23,7 @@ def make(sp, level="near", split=False):
     rear_doors(s, REAR, 2.55, FLOOR, TOP, frame="alu", head=.12, hinges=5)
     s.zone = 0
     s.markers((-1.1, 1.5, 4.2, 6.9, 9.4, 11.7), FLOOR - .11, 1.282, (.10, .014, .034))
-    s.tape(-FRONT + .2, REAR - .2, FLOOR + .02, 1.2735, (REAR + .011, 1.25, FLOOR - .055))
+    s.tape(-FRONT + .2, REAR - .2, FLOOR + .02, 1.2735, (REAR + .011, 1.25, FLOOR - .055, TOP - .06), TOP - .20)
     s.front_lamps(-FRONT, FLOOR + .10, 1.10, TOP - .16)
     s.head(-FRONT, 1.40)
     s.rear(REAR, .60, "strip")
@@ -36,5 +36,5 @@ def size(sp):
     return _size(FIRST, FRONT, REAR, 2.55, TOP)
 
 
-DESIGN = Design("semi_box_long", "Box, smooth, three axles", "semi_box", size, make, weight=3, colour="RAL 3020", hitch=hitch(FIRST),
+DESIGN = Design("semi_box_long", "Box, smooth, three axles", "semi_box", size, make, weight=3, version=2, colour="RAL 3020", hitch=hitch(FIRST),
                 about="Smooth sandwich walls with rounded aluminium corners, a pallet box under the floor.")

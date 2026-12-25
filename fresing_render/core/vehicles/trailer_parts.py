@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from . import wheels
+from . import contour, wheels
 from .kit import *  # noqa: F401,F403
 from . import kit
 from .kit import Axle, Door, Model, Part, m3
@@ -272,11 +272,16 @@ class Semi:
             d, z = d if isinstance(d, tuple) else (d, high)
             self.lamp("SIDE MARKER", f"side_{k + 1}.L", "side_marker", size, (d, y, z), (0, 1, 0), .005, "reflex_amber", both=True)
 
-    def tape(self, d0, d1, z, y, rear=None):
-        """Contour tape along the sides; ``rear`` = (d, half width, z)."""
-        self.lamp("CONTOUR TAPE", "tape_side.L", "tape_white", (d1 - d0, .002, .05), ((d0 + d1) / 2, y, z), (0, 1, 0), 0, "lens_white", both=True)
-        if rear:
-            self.lamp("CONTOUR TAPE", "tape_rear.L", "tape_red", (.002, rear[1] - .06, .05), (rear[0], rear[1] / 2, rear[2]), (-1, 0, 0), 0, "lens_red", both=True)
+    def tape(self, d0, d1, z, y, rear=None, top=None):
+        """Contour tape along the sides; ``rear`` = (d, half width, z), or with the height of its upper edge as a fourth number: all round. ``top`` = the
+        upper edge of the sides' corners; None = a line only (open and low trailers)."""
+        n = 0
+        for d, u, dx, dz in contour.side(d0, d1, z, top or 0.0, "contour" if top else "line"):
+            self.lamp("CONTOUR TAPE", f"tape_side{n or ''}.L", "tape_white", (dx, .002, dz), (d, y, u), (0, 1, 0), 0, "lens_white", both=True)
+            n += 1
+        for v, u, dy, dz in contour.rear(rear[1] - .03, rear[2], rear[3] if len(rear) > 3 else 0.0, "contour" if len(rear) > 3 else "line", .03) if rear else ():
+            self.lamp("CONTOUR TAPE", f"tape_rear{n}.L", "tape_red", (.002, dy, dz), (rear[0], v, u), (-1, 0, 0), 0, "lens_red", both=True)
+            n += 1
 
     def front_lamps(self, d, z=1.42, y=1.14, high=None):
         self.lamp("FRONT MARKER", "position.L", "front_position", (.02, .09, .045), (d - .006, y, z), (1, 0, 0), .008, "lens_white", both=True)

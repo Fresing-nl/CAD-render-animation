@@ -28,7 +28,7 @@ from mathutils.bvhtree import BVHTree
 from ..core import brand, vehicles as core
 from ..core.lamps import Lamp
 from ..core.vehicles import bake, looks, paint, spec as SP
-from . import build, lamps, vehicle_pieces as pieces
+from . import build, lamps, vehicle_paint, vehicle_pieces as pieces
 from .lamps import _N
 
 TEXT = "fr_vehicle"                 # on a vehicle: its choices
@@ -39,8 +39,10 @@ COLLECTION = "FR Vehicles"
 GROUP = "FR vehicle detail"
 LEVELS = {"AUTO": 0, "NEAR": 1, "LIGHT": 2, "FAR": 3}
 NEAR_TO, LIGHT_TO = 25.0, 120.0     # metres from a 35 mm camera up to which the near and the light shape are shown
-VERSION = 3                         # of the materials and the node group: raise it when they change
-PAINT = ("a", "b", "c", "d", "p", "q", "r")         # paint.numbers' names: the properties fr_v_a …
+VERSION = 4                         # of the materials and the node group: raise it when they change
+PAINT = paint.NAMES                 # the properties fr_v_a …
+OWN_COLOUR = {"chassis": "cf", "rim": "cw", "alu": "ce", "galv": "ce"}      # plain materials with a colour of their own when the vehicle has one
+UNDER = ("chassis", "rim", "steel", "castiron", "disc", "galv")             # what lies under a vehicle: ``wear_frame``
 FOLDER = [None]                     # where shapes are kept; None = the import cache's folder (tests: "" = nowhere)
 
 
@@ -81,90 +83,32 @@ def _fans(b, rest):
     return out
 
 
-def _paint_group():
-    """The node group "FR vehicle paint": Zone -> Color, Metallic. ``core/vehicles/paint.numbers`` says what each number is."""
-    name = "FR vehicle paint"
-    ng = bpy.data.node_groups.get(name)
-    if ng is not None and ng.get("fr_v") == VERSION:
-        return ng
-    if ng is None:
-        ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
-        ng.interface.new_socket("Zone", in_out="INPUT", socket_type="NodeSocketFloat")
-        ng.interface.new_socket("Color", in_out="OUTPUT", socket_type="NodeSocketColor")
-        ng.interface.new_socket("Metallic", in_out="OUTPUT", socket_type="NodeSocketFloat")
-    ng.nodes.clear()
-    ng["fr_v"] = VERSION
-    b = _N(ng)
-    zone = b.new("NodeGroupInput").outputs[0]
-    x, y, z = b.split(_rest(b))
-    line, half, hatch = b.split(_own(b, "p"))
-    s0, slope, wide = b.split(_own(b, "q"))
-    wide = b.m("MULTIPLY", wide, b.m("LESS_THAN", b.m("ABSOLUTE", y), 1.29))            # (not over the mirrors)
-    body = b.m("GREATER_THAN", zone, .4)
-    col = _mix(b, body, _own(b, "a"), _own(b, "b"))
-    col = _mix(b, b.m("LESS_THAN", z, line), col, _own(b, "c"))
-    col = _mix(b, b.m("MULTIPLY", b.m("LESS_THAN", b.m("ABSOLUTE", b.m("SUBTRACT", z, line)), half), b.m("GREATER_THAN", half, 0.0)), col, _own(b, "d"))
-    up = b.m("SUBTRACT", z, b.m("ADD", s0, b.m("MULTIPLY", x, slope)))          # two slanting stripes, a wide one and a narrow one above
-    on = b.m("GREATER_THAN", wide, 0.0)
-    col = _mix(b, b.m("MULTIPLY", on, b.m("LESS_THAN", b.m("ABSOLUTE", up), b.m("MULTIPLY", wide, .5))), col, _own(b, "c"))
-    col = _mix(b, b.m("MULTIPLY", on, b.m("LESS_THAN", b.m("ABSOLUTE", b.m("SUBTRACT", up, b.m("MULTIPLY", wide, .85))), b.m("MULTIPLY", wide, .15))), col, _own(b, "d"))
-    # the hatched rear: red and white bands, 45 degrees, down towards the outside
-    f = b.m("FRACT", b.m("DIVIDE", b.m("ADD", b.m("ABSOLUTE", y), z), .40))
-    bands = _mix(b, b.m("LESS_THAN", f, .5), (.80, .80, .78), (.52, .012, .012))
-    rear = b.m("MULTIPLY", b.m("MULTIPLY", hatch, b.m("GREATER_THAN", zone, 1.5)), b.m("LESS_THAN", z, 1.95))
-    col = _mix(b, rear, col, bands)
-    out = b.new("NodeGroupOutput")
-    b.put(out.inputs["Color"], col)
-    b.put(out.inputs["Metallic"], b.m("MULTIPLY", b.split(_own(b, "r"))[1], b.m("SUBTRACT", 1.0, body)))
-    return ng
-
-
-def _dirt_group():
-    """"FR vehicle dirt": 0 … 1 by the vehicle's own amount – thick low down, fans behind the wheels, dust on the back; broken up by noise."""
-    name = "FR vehicle dirt"
-    ng = bpy.data.node_groups.get(name)
-    if ng is not None and ng.get("fr_v") == VERSION:
-        return ng
-    if ng is None:
-        ng = bpy.data.node_groups.new(name, "ShaderNodeTree")
-        ng.interface.new_socket("Dirt", in_out="OUTPUT", socket_type="NodeSocketFloat")
-    ng.nodes.clear()
-    ng["fr_v"] = VERSION
-    b = _N(ng)
-    rest = _rest(b)
-
-    def noise(scale, detail, rough, vec=rest):
-        nd = b.new("ShaderNodeTexNoise")
-        for k, v in (("Vector", vec), ("Scale", scale), ("Detail", detail), ("Roughness", rough)):
-            b.put(nd.inputs[k], v)
-        return nd.outputs[0]
-    z = b.split(rest)[2]
-    low = b.m("POWER", b.m("SUBTRACT", 1.0, b.m("DIVIDE", z, 1.35), clamp=True), 2.2)
-    streak = noise(2.2, 6.0, .7, b.v("MULTIPLY", rest, (2.0, 14.0, 1.1)))
-    fan = b.m("ADD", b.attr("GEOMETRY", "spray"), _fans(b, rest), clamp=True)
-    m = b.m("ADD", b.m("MULTIPLY", low, 1.25), b.m("MULTIPLY", fan, .8))
-    m = b.m("MULTIPLY", m, b.m("ADD", .25, b.m("MULTIPLY", b.m("ADD", noise(2.6, 5.0, .62), streak), .8)))
-    m = b.m("MULTIPLY", b.m("ADD", m, .06), b.m("ADD", .55, b.m("MULTIPLY", noise(85.0, 3.0, .7), .9)))
-    out = b.new("NodeGroupOutput")
-    b.put(out.inputs[0], b.m("MULTIPLY", m, b.m("MULTIPLY", b.split(_own(b, "r"))[0], 1.9), clamp=True))
-    return ng
-
-
 def _grouped(b, ng):
     nd = b.new("ShaderNodeGroup")
     nd.node_tree = ng
     return nd
 
 
-def _surface(b, col, rough, metal, coat, takes, normal=None, coat_normal=None):
-    """A Principled surface under the vehicle's dirt."""
+def _surface(b, col, rough, metal, coat, takes, normal=None, coat_normal=None, under=0.0, rusts=True):
+    """A Principled surface under the vehicle's age and dirt. ``under`` = 1: what is under the vehicle (its frame, wheels, axles);
+    ``rusts``: steel, painted or not."""
     if takes:
-        d = b.m("MULTIPLY", _grouped(b, _dirt_group()).outputs[0], takes, clamp=True)
-        col = _mix(b, d, col, (.20, .165, .125))
-        clean = b.m("SUBTRACT", 1.0, d)
-        rough = b.m("ADD", b.m("MULTIPLY", clean, rough), b.m("MULTIPLY", d, .92))
+        g = _grouped(b, vehicle_paint.dirt_group())
+        g.inputs["Frame"].default_value = under
+        b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
+        age, rust = g.outputs["Age"], g.outputs["Rust"] if rusts else 0.0
+        grey = b.new("ShaderNodeHueSaturation")
+        grey.inputs["Saturation"].default_value, grey.inputs["Value"].default_value = .55, 1.12
+        b.put(grey.inputs["Color"], col)
+        col = _mix(b, b.m("MULTIPLY", age, .75, clamp=True), col, _mix(b, .16, grey.outputs[0], (.55, .54, .50)))
+        col = _mix(b, rust, col, (.115, .040, .014))
+        d = b.m("MULTIPLY", g.outputs["Dirt"], takes, clamp=True)
+        col = _mix(b, d, col, g.outputs["Tone"])
+        clean = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, d), b.m("SUBTRACT", 1.0, rust))
+        rough = b.m("ADD", b.m("MULTIPLY", clean, b.m("ADD", rough, b.m("MULTIPLY", age, .15))), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, clean), .92))
         metal = b.m("MULTIPLY", clean, metal) if metal else 0.0
-        coat = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, b.m("MULTIPLY", d, 1.8), clamp=True), coat) if coat else 0.0
+        lost = b.m("ADD", b.m("MULTIPLY", b.m("SUBTRACT", 1.0, clean), 1.8), b.m("MULTIPLY", age, .75))
+        coat = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, lost, clamp=True), coat) if coat else 0.0
     kw = {"Base Color": col, "Roughness": rough, "Metallic": metal, "Coat Weight": coat, "Coat Roughness": .03}
     if normal is not None:
         kw["Normal"] = normal
@@ -174,6 +118,14 @@ def _surface(b, col, rough, metal, coat, takes, normal=None, coat_normal=None):
     for k, v in kw.items():
         b.put(p.inputs[k], v)
     return p.outputs[0]
+
+
+def _painted(b, cloth=0.0):
+    """The vehicle's paint at a part's own place in it."""
+    g = _grouped(b, vehicle_paint.paint_group())
+    b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
+    g.inputs["Cloth"].default_value = cloth
+    return g.outputs
 
 
 def _grain(b, scale, strength, distance, detail=1.0):
@@ -255,25 +207,30 @@ def material(key: str):
         got = _surface(b, (.82, .85, .86), .0, 1.0, 0.0, 0.0)
         m.diffuse_color = (.6, .65, .7, 1)
     elif key == "body":
-        g = _grouped(b, _paint_group())
-        b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
-        got = _surface(b, g.outputs["Color"], .38, g.outputs["Metallic"], 1.0, 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
+        g = _painted(b)
+        got = _surface(b, g["Color"], g["Rough"], g["Metallic"], g["Coat"], 1.0, coat_normal=_grain(b, 210.0, .035, .0015))
         m.diffuse_color = (.8, .8, .8, 1)
     elif key == "tarp":                                          # a curtain: the paint's colours on coated cloth
-        g = _grouped(b, _paint_group())
-        b.put(g.inputs["Zone"], b.attr("GEOMETRY", "zone"))
-        got = _surface(b, g.outputs["Color"], .46, 0.0, .12, 1.0, normal=_grain(b, 9.0, .05, .004, 3.0))
+        g = _painted(b, 1.0)
+        got = _surface(b, g["Color"], .46, 0.0, .12, 1.0, normal=_grain(b, 9.0, .05, .004, 3.0), rusts=False)
         m.diffuse_color = (.8, .8, .8, 1)
     elif key == "plate":
         got = _surface(b, _plate(b), .32, 0.0, .3, .35)
         m.diffuse_color = (.8, .8, .78, 1)
     elif key == "rubber":
-        got = _surface(b, (.018, .018, .019), .72, 0.0, 0.0, .5, normal=_grain(b, 60.0, .10, .001, 4.0))
+        got = _surface(b, (.018, .018, .019), .72, 0.0, 0.0, .5, normal=_grain(b, 60.0, .10, .001, 4.0), under=1.0, rusts=False)
         m.diffuse_color = (.02, .02, .02, 1)
     else:
         c, rough, metal, coat, takes = looks.PLAIN[key]
-        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None)
         m.diffuse_color = (*c, 1)
+        own = OWN_COLOUR.get(key)
+        if own:                                                   # the frame, the wheels, the body's edges: painted when the vehicle says so
+            on, tone = vehicle_paint._tell(b, own)
+            if own == "ce":
+                on = b.m("MULTIPLY", on, b.m("COMPARE", b.attr("GEOMETRY", "zone"), 1.5, 1.0))
+            c, metal = _mix(b, on, c, tone), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(metal))
+            coat = b.m("ADD", b.m("MULTIPLY", on, .6), b.m("MULTIPLY", b.m("SUBTRACT", 1.0, on), float(coat)))
+        got = _surface(b, c, rough, metal, coat, takes, normal=_grain(b, 700.0, .18, .0008) if key in ("black", "interior", "seat") else None, under=float(key in UNDER), rusts=key in UNDER)
     nt.links.new(got, out)
     return m
 
@@ -301,8 +258,8 @@ def _far_material(name, col, msk):
     sep = b.new("ShaderNodeSeparateColor")
     b.put(sep.inputs[0], px[1])
     painted, gloss, zone = sep.outputs
-    g = _grouped(b, _paint_group())
-    b.put(g.inputs["Zone"], b.m("MULTIPLY", zone, 2.0))
+    g = _grouped(b, vehicle_paint.paint_group())
+    b.put(g.inputs["Zone"], b.m("MULTIPLY", zone, 4.0))
     got = _surface(b, _mix(b, painted, px[0], g.outputs["Color"]), .45, 0.0, b.m("MULTIPLY", gloss, .8), 1.0)
     nt.links.new(got, out)
     m.diffuse_color = (.5, .5, .5, 1)
@@ -590,7 +547,7 @@ def add(scene, sp: dict, at=(0.0, 0.0, 0.0), heading: float = 0.0, name: str = "
         col.objects.link(root)
         _show(root, lib["near"], lib["light"], lib["far"])
     root.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(heading, 4, "Z")
-    _paint(root, sp)
+    _paint(root, sp, lib)
     lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", name), lights=lights)
     _logo(scene, root, sp, lib)
     root[TEXT] = SP.write(sp)
@@ -648,7 +605,7 @@ def change(scene, root, **choices) -> dict:
             o.parent = root
             o[build.PROP_UID] = f"vehicle {root.name} {o[PART]}"
         bpy.data.objects.remove(got)
-    _paint(root, sp)
+    _paint(root, sp, _library(sp, root.type != "MESH"))
     if not same:
         bpy.data.batch_remove([o for o in lamps._family(root) if lamps.GLOW in o or lamps.LIGHT in o or lamps.BEAM in o])
         lamps.add(scene, root, sp["state"], seed=SP.draw(sp["seed"], "flash", root.name))
@@ -673,9 +630,10 @@ def set_state(root, state: str) -> None:
     root[TEXT] = SP.write({**spec(root), "state": state})
 
 
-def numbers(sp: dict) -> dict:
-    """{property: value} of the paint, the dirt and the number plate: what a vehicle – or a point that puts one down – carries."""
-    out = {"fr_v_" + k: tuple(float(c) for c in v) for k, v in paint.numbers(sp).items()}
+def numbers(sp: dict, lib: dict | None = None) -> dict:
+    """{property: value} of the paint, the letters, the dirt and the number plate: what a vehicle – or a point that puts one down – carries.
+    ``lib`` = its shape (``_library``), which knows where letters have room; without it there are none."""
+    out = {"fr_v_" + k: tuple(float(c) for c in v) for k, v in paint.numbers(sp, meta_of(lib).get("places", ()) if lib else ()).items()}
     t = paint.plate_codes(sp.get("plate", ""))
     d = SP.design_of(sp)
     if d is not None and d.frame is not None:                          # the wheels that throw up dirt: the first, the first driven, the last
@@ -685,8 +643,8 @@ def numbers(sp: dict) -> dict:
     return {**out, **{f"fr_v_t{i + 1}": tuple(t[3 * i:3 * i + 3]) for i in range(3)}}
 
 
-def _paint(root, sp) -> None:
-    vals = numbers(sp)
+def _paint(root, sp, lib) -> None:
+    vals = numbers(sp, lib)
     for ob in _own_objects(root):
         for k, v in vals.items():
             ob[k] = v
@@ -698,42 +656,74 @@ def _paint(root, sp) -> None:
 # ---------------------------------------------------------------------------
 
 def _logo(scene, root, sp, lib) -> None:
-    """The brand kit's logo on both sides of a vehicle in company colours."""
+    """The user's own company: the brand kit's logo – without one its name in letters – on a vehicle in company colours. ``paint["logo_at"]`` = one or more
+    of "side", "cab", "rear" ("side"), ``paint["logo_size"]`` = 1 as large as suits the place, up to 2."""
     bpy.data.batch_remove([o for o in lamps._family(root) if LOGO in o])
     pt = sp.get("paint") or {}
     if pt.get("scheme") != "company" or not pt.get("kit"):
         return
-    from . import locations
-    path = ""
-    for folder in locations.paths("brand_kits"):
-        kit = brand.load_kit(folder, pt["kit"])
-        path = brand.logo_path(folder, kit) if kit is not None else ""
-        if path:
-            break
-    if not path or not os.path.isfile(path):
+    img = _company_picture(str(pt["kit"]), pt.get("c2") or "RAL 5010")
+    if img is None:
         return
-    img = bpy.data.images.load(path, check_existing=True)
-    if not img.packed_file:
-        img.pack()
-    aspect = img.size[0] / max(1, img.size[1])
+    aspect, size = img.size[0] / max(1, img.size[1]), min(2.0, max(.2, float(pt.get("logo_size", 1.0))))
     carrier = next(iter(o for o in _own_objects(root) if o.get(PART, "body") == "body"))
-    places = meta_of(lib)["logo"]
-    shape = lib.get("near") or lib["near:body"]
-    if pieces.ROWS in shape:                                          # on the body when it has a place for one, else on the cab
-        places = [q for q in places if q[6].startswith("body/")] or places
-    for i, (side, x, z, w, h, y, *where) in enumerate(places):
-        at = (0.0, 0.0, 0.0)
+    meta, whole = meta_of(lib), lib.get("near") or lib["near:body"]
+    on = {"body/": "side", "cab/": "cab"}
+    rows = [(on[q[6].partition("/")[0] + "/"] if len(q) > 6 else "side", *q) for q in meta["logo"]]                 # where the shape's maker thought of one
+    if not any(q[0] == "side" for q in rows):                         # nothing behind the cab to stick it on
+        rows = [("side", *q[1:]) for q in rows]
+    for what, a0, a1, z0, z1, x, *where in meta.get("places", ()):     # and where there turned out to be room
+        what = "side" if what == "curtain" else what
+        if what == "rear" or not any(q[0] == what for q in rows):
+            rows += [(what, s, (a0 + a1) / 2, (z0 + z1) / 2, .8 * (a1 - a0), .6 * (z1 - z0), x if s is None else None, *where) for s in ((None,) if what == "rear" else (1, -1))]
+    want = pt.get("logo_at") or ("side",)
+    for what, side, x, z, w, h, y, *where in rows:
+        if what not in ((want,) if isinstance(want, str) else want):
+            continue
+        at, shape = (0.0, 0.0, 0.0), whole
         if where:
             shape, at = pieces.of_key(where[0]), where[1]
-        me = _logo_mesh(shape, img, side, x - at[0], z - at[2], min(w, h * aspect), min(h, w / aspect), y)
+        fit = min(w, h * aspect) * min(size, 1.25) if side is not None and y is not None or side is None else min(w, h * aspect) * size
+        me = _logo_mesh(shape, img, side, x - (at[0] if side is not None else 0), z - at[2], fit, fit / aspect, y if side is not None else y - at[0])
         ob = bpy.data.objects.new(f"{root.name} logo", me)
         ob[LOGO], ob["fr_kind"], ob.hide_select = 1, lamps.HELPER_KIND, True
         _collection(scene).objects.link(ob)
         ob.parent, ob.location = carrier, at
 
 
+def _company_picture(kit_name: str, colour: str):
+    """The logo of the user's brand kit; no kit or no logo in it: the name in letters of this colour, drawn as the text decals are."""
+    from . import locations
+    path = ""
+    for folder in locations.paths("brand_kits"):
+        kit = brand.load_kit(folder, kit_name)
+        path = brand.logo_path(folder, kit) if kit is not None else ""
+        if path:
+            break
+    if path and os.path.isfile(path):
+        img = bpy.data.images.load(path, check_existing=True)
+        if not img.packed_file:
+            img.pack()
+        return img
+    name = f"FR vehicle name {kit_name} {colour}"
+    img = bpy.data.images.get(name[:63])
+    if img is None:
+        from ..core import decal_art, ral
+        from .decals import glyph_source
+        ink = decal_art.text_art(glyph_source(), kit_name, 160, 2048).masks[..., decal_art.INK].astype(np.float32)
+        ink = ink / 255.0 if ink.max() > 1.5 else ink
+        h, w = ink.shape
+        rgb = ral.parse_colour(colour) or ral.parse_colour("RAL 5010")
+        img = bpy.data.images.new(name[:63], w, h, alpha=True)
+        px = np.dstack([np.broadcast_to(np.array(rgb[1], np.float32), (h, w, 3)), ink])[::-1]
+        img.pixels.foreach_set(px.astype(np.float32).ravel())
+        img.update()
+        img.pack()
+    return img
+
+
 def _logo_mesh(near, img, side, x, z, w, h, y):
-    """A grid laid on the vehicle's side, 2 mm off its skin. Equal ones are shared."""
+    """A grid laid on the vehicle's side, 2 mm off its skin; ``side`` None: a flat one at the rear, its middle at y = ``x``, at x = ``y``. Equal ones are shared."""
     name = f"FR vehicle logo {img.name} {near.get(SHAPE) or near[pieces.PIECE]} {side} {w:.3f}"
     key = f"{name} {x} {z}"
     for me in bpy.data.meshes:
@@ -741,15 +731,18 @@ def _logo_mesh(near, img, side, x, z, w, h, y):
             return me
     nx, nz = (24, 8) if y is None else (1, 1)
     u, v = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, nx + 1), np.linspace(0, 1, nz + 1)))
-    P = np.stack([x + (u - .5) * w * -side, np.full(len(u), (y or 0) * side + .002 * side), z + (v - .5) * h], 1)
-    if y is None:
+    if side is None:
+        P = np.stack([np.full(len(u), y - .004), x + (.5 - u) * w, z + (v - .5) * h], 1)
+    else:
+        P = np.stack([x + (u - .5) * w * -side, np.full(len(u), (y or 0) * side + .002 * side), z + (v - .5) * h], 1)
+    if side is not None and y is None:
         me = near.data
         V, T = np.empty(3 * len(me.vertices), np.float32), np.empty(3 * len(me.polygons), np.int32)
         me.vertices.foreach_get("co", V)
         me.loops.foreach_get("vertex_index", T)
         slot = np.empty(len(me.polygons), np.int32)                      # on the paintwork, not over a handle or a grab bar
         me.polygons.foreach_get("material_index", slot)
-        T = T.reshape(-1, 3)[slot == me.materials.find("FR vehicle body")]
+        T = T.reshape(-1, 3)[np.isin(slot, [me.materials.find("FR vehicle body"), me.materials.find("FR vehicle tarp")])]
         cast = BVHTree.FromPolygons(V.reshape(-1, 3).tolist(), T.tolist()).ray_cast
         hit = [cast(Vector((p[0], 3.0 * side, p[2])), Vector((0, -side, 0)))[0] for p in P.tolist()]
         ys = np.array([q.y if q is not None else np.nan for q in hit])

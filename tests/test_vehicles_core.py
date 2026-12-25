@@ -238,7 +238,7 @@ def test_holding_a_choice_leaves_the_others():
         assert {k: v for k, v in free.items() if k != "dirt"} == {k: v for k, v in held.items() if k != "dirt"} and held["dirt"] == .1
         assert drawn(i, {"group": "truck"})["kind"] == "truck"
         w = drawn(i, {"kind": "van", "scheme": "white"})
-        assert w["kind"] == "van" and w["paint"] == {"scheme": "white"}
+        assert w["kind"] == "van" and {k: v for k, v in w["paint"].items() if k not in ("name", "number")} == {"scheme": "white"}
         three = {"RAL 5010", "RAL 3020", "RAL 9016"}
         p = drawn(i, {"colours": sorted(three)})["paint"]
         assert {v for k, v in p.items() if k.startswith("c")} <= three and p["scheme"] in ("one", "cab", "line", "stripes")
@@ -252,7 +252,7 @@ def test_random_follows_the_weights():
     n = 3000
     got = [drawn(i, {"kind": "van"}) for i in range(n)]
     white = sum(1 for g in got if g["paint"]["scheme"] == "white") / n
-    want = paint.SCHEMES["white"][1] / sum(w for s, (_t, w) in paint.SCHEMES.items() if s != "cab")
+    want = paint.USES["van"]["white"] / sum(paint.USES["van"].values())
     assert abs(white - want) < .03
     assert all(g["doors"] == "closed" for g in got)                       # nobody drives with open doors
     assert .02 < sum(g["extra"] == "beacons" for g in got) / n < .12

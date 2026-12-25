@@ -55,7 +55,7 @@ def _lamps_of(data) -> list:
 
 
 def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: str = "", split: bool = False) -> Whole:
-    shapes, rows, lamps, seen, doors, pivots, steer, logo, placed = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], []
+    shapes, rows, lamps, seen, doors, pivots, steer, logo, places, placed = {}, {"body": []}, {"body": []}, set(), {}, {"body": [0.0, 0.0, 0.0]}, (), [], [], []
     for p in pieces:
         s, own = _shape(shapes, p, budget, far_budget, folder, split)
         if own and p.turn[0] * p.turn[1] < 0 and any(q.function in ("left", "right") for q in own):
@@ -68,6 +68,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
         seen |= set(new.values())
         here = [replace(q, name=new[q.name]) for q in here]
         logo += [[*q, s.key, list(p.at)] for q in placed_logo(m["logo"], p)]
+        places += [[*_moved(q, p), s.key, list(p.at)] for q in m.get("places", ())]
         doors.update({k: {**d, "pivot": list(on(p, d["pivot"]))} for k, d in m["doors"].items()})
         steer = steer or ([list(on(p, m["steer"][0])), list(on(p, m["steer"][1], False))] if m["steer"] else ())
         for part in ([k.partition(":")[2] for k in s.data if k.startswith("near:")] if split else [""]):
@@ -86,7 +87,7 @@ def put_together(pieces, axles, size, budget: dict, far_budget: dict, folder: st
             row = rows.setdefault(node, [])
             row.append(Row(s.key, part, tuple(at), tuple(p.turn), tuple(p.at), len(lamps.setdefault(node, []))))
             lamps[node] += mine
-    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo})
+    out = Whole(shapes, rows, lamps, meta={"size": asdict(size), "axles": [asdict(a) for a in axles], "doors": doors, "pivots": pivots, "steer": steer, "logo": logo, "places": places})
     if not split:
         out.far = _far(placed, axles, lamps["body"])
     return out
@@ -97,6 +98,13 @@ def _shape(shapes, p, budget, far_budget, folder, split):
     if s is None:
         s = shapes[p.key] = Shape(p.key, p.kind, p.module.label, bake.cached_piece(p, budget, 0 if split else far_budget.get(p.kind, 0), folder, split))
     return s, _lamps_of(s.data)
+
+
+def _moved(place, p) -> list:
+    """A place for letters (``lettering.free``) where the piece stands."""
+    k = 1 if place[0] == "rear" else 0
+    ends = sorted(a * p.turn[k] + p.at[k] for a in place[1:3])
+    return [place[0], *(round(float(v), 4) for v in (*ends, place[3] + p.at[2], place[4] + p.at[2], place[5] + p.at[0] if k else 0.0))]
 
 
 def lamps_in(shape: Shape, part: str) -> list:

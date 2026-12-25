@@ -176,6 +176,9 @@ def model_of(p: Piece, level: str, split: bool, budget: dict) -> kit.Model:
         level = "near"
     with kit.at_level(level):
         m = p.module.make(p.v.at(level, split))
+        if p.kind == "crane":                                         # (painted by itself: ``paint.numbers``' ``cr``)
+            for q in m.parts:
+                q.zone = 3
         most = budget[p.kind][LEVELS.index(level)]
         m.parts = kit.within(kit.light_only(m.parts) if level == "light" else m.parts, most)
     return placed(m, replace(p, at=(0.0, 0.0, 0.0), turn=(1, -1), node="body")) if p.mirrored else m
