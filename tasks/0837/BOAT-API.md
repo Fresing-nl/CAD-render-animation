@@ -97,8 +97,8 @@ Look at her: `~/venv/bin/python tools/boat_sheet.py --out <folder> --kind <kind>
 | Now | |
 | --- | --- |
 | `boats.add(scene, sp, at, heading, level, lights)` → her empty; `boats.remove(scene, root)`; `boats.spec(root)`; `boats.paint(root)` | |
-| *(round 2)* `boats.change(scene, root, **choices)` | keeps her place, joints and the parts' values |
-| *(round 2)* `boats.set_level(root, "near / light / far")` | one mesh per shape and level, shared |
+| `boats.change(scene, root, **choices)` | keeps her place, her parts' values and what hangs on them |
+| `boats.set_level(scene, root, "close / near / light / far")` | one mesh per shape and level, shared |
 | *(round 2)* `boats.afloat(scene, root)` / `boats.sail(scene, root, …)` | hands her to 0840b (floats and moves in the sea) or 0839b (sails a line) with `floats(sp)` |
 
 Paint and wear are object properties the shared materials read (`fr_ship_<key>`, `fr_ship_wear`): a new paint makes no new material and no new mesh.

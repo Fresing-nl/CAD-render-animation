@@ -9,9 +9,8 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
 task 0859c · claude/wonderful-goldberg-30fi66 · 632ecb0e4f3931658cd032e2c77dfbce3300dd4b · run 51684268545 · no version · queued 25 Dec 00:07
-task 0859g · claude/keen-lovelace-h6t945 · a8fb6111e656c8207e01f947c928de347bc9a35b · run 51681557266 · no version · queued 25 Dec 00:14
+task 0859g · claude/keen-lovelace-h6t945 · 9c42c4b7911311ba9c95ec7d772cccca8fb08dca · run 51827097657 · no version · queued 25 Dec 00:14
 task 0873a · claude/blissful-galileo-iauq7y · 7a9f04a0314492ca6dbfbe8dc85355c1c5105c16 · run 51682404611 · queued 25 Dec 00:30
 task 0862b · claude/jolly-ride-zmcm7u · 855447a6b1f18812faeb01f3d2cc946ccb668a4f · run 51683411789 · queued 25 Dec 01:01
 task 0859h · claude/stoic-dijkstra-xz83ep · e787980877291268336d894b91d3a903b38ab69b · run 51685672999 · no version · queued 25 Dec 01:01
@@ -48,7 +47,8 @@ task 0856g · claude/zealous-archimedes-jpfliz · 33efa90baccf672c39068dda46cd0a
 
 ## On the train
 
-next train: at most 1 task (a red train named no task)
+train 0.2.673 · train/0.2.673 · 66753f7bf0b9858745066a44129b3696b6788040 · tasks 0639c · started 25 Dec 19:42 · re-runs 1
+task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
 
 ## Left the train
 
