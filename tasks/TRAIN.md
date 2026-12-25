@@ -31,6 +31,10 @@ task 0846e · claude/funny-babbage-tgwvwd · 24377138e1370e7e35d7c205e088ec22b13
 task 0847g · claude/zen-maxwell-q59zfg · 8395a5898c174aaa2266b0936785192216584fcf · run 51851729604 · queued 25 Dec 23:43
 task 0807e · claude/optimistic-pasteur-sgz4aj · c5b7913e349bee72639551b1776cb41249813dea · run 51854342064 · queued 25 Dec 23:45
 
+## On the train
+
+next train: at most 3 tasks (a red train named no task)
+
 ## Left the train
 
 - 25 Dec 02:47 train no version landed on main: tasks 0876a (e89b9a1)
