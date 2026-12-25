@@ -844,8 +844,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0894e | **Special trucks: tanks and cleaning** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0894b (0894p is done: `tasks/0894/REF-special.md`) | tasks/0894-special-trucks-made-again.md |
 | 0894f | **Special trucks: booms, recovery, road works** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0894b (0894p is done: `tasks/0894/REF-special.md`) | tasks/0894-special-trucks-made-again.md |
 | 0894g | **Special trucks: workshop, cable drums, winch, the other new kinds** (owner 25 Dec) | worker | Opus · High | open – after his OK on 0894b (0894p is done: `tasks/0894/REF-special.md`) | tasks/0894-special-trucks-made-again.md |
-| 0895a | **Drive on and park, the planner: slots, way in, order** (no Blender) (owner 25 Dec) | worker | Opus · High | running (25 Dec) – `claude/friendly-turing-btk9kg` | tasks/0895-drive-on-and-park.md |
-| 0895b | **Load vehicles… in three clicks, way and order by themselves and adjustable** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – after 0895a's note `tasks/0895/SLOTS-API.md`; 0847g, 0894c on `main` | tasks/0895-drive-on-and-park.md |
+| 0895b | **Load vehicles… in three clicks, way and order by themselves and adjustable** – clip for his OK (owner 25 Dec) | worker | Opus · High | open – 0895a's note is on `main`; waits for 0847g, 0894c on `main` | tasks/0895-drive-on-and-park.md |
 | 0895c | **Car parks, multi-storeys, slots on the user's own model** (owner 25 Dec) | worker | Opus · Medium | open – **can start: 0895a's note `tasks/0895/SLOTS-API.md` is on `main`** (start from `claude/friendly-turing-btk9kg` until 0895a is on `main`) | tasks/0895-drive-on-and-park.md |
 | 0895d | **Cars onto ships: car carrier and ferry, deck by deck** (owner 25 Dec) | worker | Opus · High | later – after 0895b, c and his OK on 0890b | tasks/0895-drive-on-and-park.md |
 | 0896a | **Engines, gearboxes, electric drives, at every level of detail** (owner 25 Dec) | worker | Opus · High | open – **can start: 0883e is green** (start from `claude/nice-davinci-nob6wi`) | tasks/0896-engines-gearboxes-off-road.md |
@@ -974,6 +973,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0895a | **Drive on and park, the planner** (no Blender, nothing in the app yet) – places as data for a truck, bay, ship or lift; the way in, the order, deck moves and unloading by themselves, what the user set held, a sentence when it cannot be; 8 cars onto truck and trailer 1.1 s, 40 bays 6 s, 200 cars onto a ship 18 – 28 s; 2,000 random yards judged by an independent tester's code: 0 faults; tasks/0895-drive-on-and-park.md | train |
 | 0877a | **Shorter test pieces**: the longest files cut into pieces of about 5 minutes; three were 312–346 s on one run | no version |
 | 0852f | **A film to send: small stops at the start** – the Learning hub's time left counts down from what is made (first guess 12 min, measured 743 s); the workspace question fits the search window; a lesson says "Not yet:" once and its mark leaves a + a +; "Import your first STEP…" not repeated; tasks/0852-a-film-to-send.md | 0.2.672 |
 | 0834h | **A photo ground keeps the whole material** – typed values and colours, curves, ramps, switched-off nodes and node groups come along; what cannot is named under the swatch; a ground picked earlier changes only when picked again; tasks/0834-places-keep-together.md | 0.2.672 |
