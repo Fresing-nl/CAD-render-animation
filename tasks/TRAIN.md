@@ -31,14 +31,8 @@ task 0846e · claude/funny-babbage-tgwvwd · 24377138e1370e7e35d7c205e088ec22b13
 task 0847g · claude/zen-maxwell-q59zfg · 8395a5898c174aaa2266b0936785192216584fcf · run 51851729604 · queued 25 Dec 23:43
 task 0807e · claude/optimistic-pasteur-sgz4aj · c5b7913e349bee72639551b1776cb41249813dea · run 51854342064 · queued 25 Dec 23:45
 
-## On the train
-
-train 0.2.678 · train/0.2.678 · ef0567f4819668d05fb7f240ea37840cebb491f0 · tasks 0881c · started 25 Dec 23:02 · re-runs 2
-task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b761846f956258 · run 51770771992 · queued 25 Dec 11:47
-
 ## Left the train
 
-- 25 Dec 02:22 train no version (tasks 0876a, 0859e, 0859d) red in run 51696055044 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
 - 25 Dec 02:47 train no version landed on main: tasks 0876a (e89b9a1)
 - 25 Dec 03:26 train 0.2.670 (tasks 0859e, 0859d, 0852g, 0866c, 0856b, 0860b) red in run 51705055957 (realapp:pccheck, tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 3
 - 25 Dec 04:01 train 0.2.670 (tasks 0859e, 0859d, 0852g) red in run 51710076033 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field), no single task named: the next train takes at most 1
@@ -68,3 +62,4 @@ task 0881c · claude/clever-heisenberg-v9p1a3 · 33341628d55920427d2467cbf6b7618
 - 25 Dec 21:57 task 0870b sent back: a conflict with main in tests/data/compat/fields.json – merge main into your branch, push, queue again
 - 25 Dec 21:57 task 0807e sent back: a conflict with main in tests/test_tour_clash.py – merge main into your branch, push, queue again
 - 25 Dec 22:42 train 0.2.677 landed on main: tasks 0877b, 0881a, 0881b, 0881d (7d5b3a2)
+- 26 Dec 00:11 train 0.2.678 landed on main: tasks 0881c (bee03e3)
