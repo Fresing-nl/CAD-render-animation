@@ -10,8 +10,13 @@ from .spec import Field, Kind, Option
 LEGS = Field("legs", "Landing legs", (Option("down", "Down, parked alone", 1), Option("up", "Up, behind a truck", 1)))
 
 
+def pose(sp: dict) -> dict:
+    """Landing legs up, body tipped, ramps down = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
+    return {n: 1.0 for n, there in (("legs", "up"), ("tip", "up"), ("ramps", "down")) if sp.get(n) == there}
+
+
 def _kind(i, title, weight, *fields, zones=False):
-    return Kind(i, title, "trailer", (*fields, LEGS), weight=weight, zones=lambda sp: zones, waist=lambda sp: 1.6)
+    return Kind(i, title, "trailer", (*fields, LEGS), weight=weight, zones=lambda sp: zones, waist=lambda sp: 1.6, pose=pose)
 
 
 KINDS = (

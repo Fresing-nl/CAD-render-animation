@@ -6,7 +6,7 @@ import numpy as np
 from ..kit import SIDE, plate
 from ..spec import Design
 from ..trailer_bodies import headboard, lashing
-from ..trailer_parts import SMALL, Semi, hitch, size as _size
+from ..trailer_parts import SMALL, Semi, hitch, rest, size as _size
 
 FIRST, FRONT, STEP, REAR, NECK, FLOOR = 7.90, 1.50, 2.62, 11.97, 1.36, .92
 AX = (7.90, 9.21, 10.52)
@@ -23,6 +23,7 @@ def deck(s, d0, d1, z, mat="body", floor="wood", h=.16):
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near", "body")
     t, b = NECK - .04, FLOOR - .04
     s.girder([(-FRONT + .03, t), (STEP + .02, t)], [(-FRONT + .03, 1.165), (1.75, 1.165), (STEP + .02, 1.0)], .55)

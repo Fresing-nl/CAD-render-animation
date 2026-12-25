@@ -6,7 +6,7 @@ import math
 from ..kit import FRONT, Door, cross, plate, prism, solid
 from ..spec import Design
 from ..trailer_bodies import half_pipe, tarp_roof
-from ..trailer_parts import SINGLE, Semi, hitch, size as _size
+from ..trailer_parts import SINGLE, Semi, hitch, rest, size as _size
 
 FIRST, FRONT_, REAR, Z0, Z1 = 3.35, 1.05, 6.85, 1.27, 2.765
 AX = (3.35, 4.66, 5.97)
@@ -33,6 +33,7 @@ def tipped(p, hinge, deg):
 
 
 def make(sp, level="near", split=False):
+    sp = rest(sp, split)
     s = Semi(FIRST, level == "near")
     up = sp["tip"] == "up"
     s.girder([(-FRONT_, 1.235), (REAR - .30, 1.235)], [(-FRONT_, 1.165), (.95, 1.165), (1.75, .86), (REAR - 1.0, .86), (REAR - .30, 1.0)], .44, .15)
@@ -64,14 +65,15 @@ def make(sp, level="near", split=False):
     # the tailgate: hangs from pins above, thicker frame round it
     q = REAR - .18
     g = [(y * .99, z if z < Z1 else Z1 + .10) for y, z in out]
-    s.add(plate("TAILGATE", "body", g, FRONT, s.x(q + .055), s.x(q + .008), .004, "tip"))
+    s.add(plate("TAILGATE", "body", g, FRONT, s.x(q + .055), s.x(q + .008), .004, "tailgate"))
     for z in (Z0 + .62, Z1 - .30):
-        s.box("TAILGATE RIB", "body", (q + .045, q + .115), (-W / 2 + .10, W / 2 - .10), (z - .05, z + .05), .012, node="tip")
+        s.box("TAILGATE RIB", "body", (q + .045, q + .115), (-W / 2 + .10, W / 2 - .10), (z - .05, z + .05), .012, node="tailgate")
     for y in (.80, 0, -.80):
-        s.box("TAILGATE RIB", "body", (q + .045, q + .10), (y - .045, y + .045), (Z0 + (.12 if y == 0 else .36), Z1 + .06), .010, node="tip")
+        s.box("TAILGATE RIB", "body", (q + .045, q + .10), (y - .045, y + .045), (Z0 + (.12 if y == 0 else .36), Z1 + .06), .010, node="tailgate")
     s.box("TAILGATE PIN", "steel", (q - .16, q + .09), (W / 2 - .01, W / 2 + .045), (Z1 + .05, Z1 + .15), .015, 2, both=True, node="tip")
     tarp_roof(s, -(D0 - .20), q, Z1 + .03, W + .04, .10, node="tip", mat="black")
     s.m.doors["tip"] = Door((s.x(HINGE[0]), 0.0, HINGE[1]), "y", TILT)
+    s.m.doors["tailgate"] = Door((s.x(q + .03), 0.0, Z1 + .10), "y", -TILT, "tip")          # opened it hangs upright while the body is tipped
     s.zone = 0
     shares = {"tip": 1.0} if up else None
     head = (D0 - .29, Z1 - .26)

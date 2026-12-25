@@ -71,7 +71,7 @@ def make(v):
     t.marker(-.50, 1.24)
     t.roof_marker(1.0, 1.0)
     t.inside(1.48, 1.95, 1.02, seats=(.26, .62), wheel=.72, low=1.92)
-    t.out.append(rbox("CAB FRAME", "chassis", (.08, 1.7, .10), (-.76, 0, 1.18), .01, 1))
+    t.out.append(rbox("CAB FRAME", "chassis", (.08, 1.7, .10), (-.54, 0, 1.18), .01, 1))
     return t.done(logo=[(s, .48, 1.65, .72, .22, None) for s in (1, -1)])
 
 

@@ -53,22 +53,29 @@ def ribbed(s: Semi, name, mat, a, b, y, z0, z1, pitch=.278, deep=.036, end=False
 
 
 def rear_doors(s: Semi, d, w, z0, z1, mat="body", frame="alu", bars=2, post=.09, sill=.13, head=.10, hinges=4, zone=2, leaf=.035):
-    """Two door leaves in their frame, hinges, lock bars with handles."""
+    """Two door leaves in their frame, hinges, lock bars with handles. Each leaf turns about the rear corner until it lies along the side."""
     H = z1 - z0
     s.box("REAR SILL", frame, (d - .10, d), (-w / 2 + post, w / 2 - post), (z0 - sill, z0 + .02), .010)
     s.box("REAR HEAD", frame, (d - .10, d), (-w / 2 + post, w / 2 - post), (z1 - head, z1), .010)
     s.box("REAR POST", frame, (d - .10, d), (w / 2 - post, w / 2), (z0 - sill, z1), .012, both=True)
     y1 = w / 2 - post
-    s.box("BOX DOOR", mat, (d - leaf + .008, d + .008), (.004, y1 - .004), (z0 + .024, z1 - head - .004), .006, both=True, zone=zone)
-    s.box("DOOR SEAL", "black", (d - .02, d + .011), (-.012, .012), (z0 + .024, z1 - head - .004), .002)
+    s.box("BOX DOOR", mat, (d - leaf + .008, d + .008), (.004, y1 - .004), (z0 + .024, z1 - head - .004), .006, both=True, zone=zone, node="door_rl")
+    s.box("DOOR SEAL", "black", (d - .02, d + .011), (-.012, .012), (z0 + .024, z1 - head - .004), .002, node="door_rl")
     for z in np.linspace(z0 + .25, z1 - head - .22, hinges):
         s.box("BOX HINGE", "steel", (d - .01, d + .022), (y1 - .11, y1 + .045), (z - .032, z + .032), .006, both=True)
     ys = [y1 * f for f in ((.16, .60) if bars == 2 else (.30,))]
     for y in ys:
-        s.tube("LOCK BAR", "galv", [(d + .030, y, z0 - .03), (d + .030, y, z1 - .04)], .0145, 8, both=True)
-        s.box("LOCK HANDLE", "galv", (d + .040, d + .056), (y - .02, y + .30), (z0 + .50 + (y == ys[0]) * .10 - .017, z0 + .50 + (y == ys[0]) * .10 + .017), .006, both=True)
+        s.tube("LOCK BAR", "galv", [(d + .030, y, z0 - .03), (d + .030, y, z1 - .04)], .0145, 8, both=True, node="door_rl")
+        s.box("LOCK HANDLE", "galv", (d + .040, d + .056), (y - .02, y + .30), (z0 + .50 + (y == ys[0]) * .10 - .017, z0 + .50 + (y == ys[0]) * .10 + .017), .006, both=True, node="door_rl")
         for z in (z0 + .06, z0 + .28 * H, z0 + .55 * H, z0 + .8 * H, z1 - head - .05):
-            s.box("LOCK GUIDE", "galv", (d + .008, d + .034), (y - .036, y + .036), (z - .022, z + .022), .005, both=True)
+            s.box("LOCK GUIDE", "galv", (d + .008, d + .034), (y - .036, y + .036), (z - .022, z + .022), .005, both=True, node="door_rl")
+    leaves(s, d + .030, w / 2 - .010)
+
+
+def leaves(s: Semi, d, y, far=250.0, on=""):
+    """The hinges of two rear doors (parts ``door_rl`` and ``door_rr``)."""
+    s.m.doors["door_rl"] = Door((s.x(d), y, 0.0), "z", -far, on)
+    s.m.doors["door_rr"] = Door((s.x(d), -y, 0.0), "z", far, on)
 
 
 def buffers(s: Semi, d, w, z, tall=.30):

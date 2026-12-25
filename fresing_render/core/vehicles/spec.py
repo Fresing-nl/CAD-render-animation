@@ -172,6 +172,7 @@ class Kind:
     couplings: Callable = lambda sp: {}     # what it can pull: {"fifth_wheel" | "drawbar" | "ball": (x, y, z)}
     hitch: Optional[Callable] = None    # a trailer: hitch(sp) -> (type, (x, y, z) of its king pin or eye)
     plates: bool = True
+    pose: Callable = lambda sp: {}      # where its choices put the parts that move: {part: share 0 … 1 of its ``kit.Door``}; not named = at rest
 
     def field(self, name: str) -> Optional[Field]:
         return next((f for f in self.fields if f.id == name), None)
@@ -257,7 +258,8 @@ def designs_of(kind: str = "", offered: bool = True) -> list:
 
 def design_of(sp: dict) -> Optional[Design]:
     """The vehicle's design; None when this app does not know it."""
-    d = _DESIGNS.get(sp.get("design", ""))
+    i = sp.get("design")
+    d = _DESIGNS.get(i) if isinstance(i, str) else None
     return d if d is not None and d.kind == sp.get("kind") else None
 
 
@@ -297,6 +299,13 @@ def value(sp: dict, name: str):
     """What a choice comes to: an automatic number worked out, the usual things listed; else what was chosen."""
     d = design_of(sp)
     return d.frame.value(sp, name) if d is not None and d.frame is not None else sp.get(name)
+
+
+def listed(sp: dict, name: str) -> list:
+    """The things in a ``Several`` as they were chosen, or the usual ones: add one or take one out, and hand the list to ``change``. (In
+    ``value`` an automatic size has become a number: handed back, it is a chosen one and leaves no room for the next.)"""
+    d = design_of(sp)
+    return d.frame.layout(sp).listed(name) if d is not None and d.frame is not None and field_of(sp, name) is not None else []
 
 
 def _framed(sp: dict):
@@ -501,10 +510,11 @@ def read(text: str) -> Optional[dict]:
     if not isinstance(d, dict) or not isinstance(d.get("kind"), str):
         return None
     out = {**DEFAULTS, "fmt": FORMAT, **d}
-    out["dirt"] = min(1.0, max(0.0, float(out["dirt"]))) if isinstance(out["dirt"], (int, float)) else DEFAULTS["dirt"]
+    out["dirt"] = float(min(1, max(0, out["dirt"]))) if isinstance(out["dirt"], (int, float)) else DEFAULTS["dirt"]
     k = get(out["kind"])
     if k is not None:
-        out.setdefault("design", _usual(k.id))
+        if "design" not in out:                                       # (the first texts had none, and none of them was put together)
+            out["design"] = next((d.id for d in designs_of(k.id, False) if d.frame is None), None) or _usual(k.id)
         d = design_of(out)
         out.setdefault("made", d.version if d else 1)
         if d is not None and d.frame is not None:
