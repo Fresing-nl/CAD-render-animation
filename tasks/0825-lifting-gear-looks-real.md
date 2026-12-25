@@ -186,4 +186,5 @@ each other when a long box hangs turned (now they turn away; no room = no claws)
 
 **Model:** Opus · High, right for this one. **Runs:** one lane run (green), two `[full run]`s: the first
 ([51693545234](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51693545234)) had one red test – the rounder chain links had also
-reached the chains round a part; they are for straight legs only now.
+reached the chains round a part; they are for straight legs only now. The second
+([51696226043](https://github.com/Fresing-nl/CAD-render-animation/actions/runs/51696226043)) is green.
