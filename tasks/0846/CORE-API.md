@@ -178,6 +178,63 @@ kept = f.state(); f.restore(kept)                             # "go back 5 s": k
   after a stop); a note says so. Untouched, every take plays as driven.
 - Hooks a model of your own may have (all optional): `cruise`, `bend_speed(bend)`, `controls_at(u, v, r, bend)` → {row name: values}.
 
+# Trailers that steer, the room they need, reversing to a dock (task 0884b)
+
+`core/drive_trailer.py` (steering), `core/drive_swept.py`, `core/drive_back.py`; for **0884a, c, g**, **0836f4**, **0885**. No Blender. A trailer
+without a `Steering` gives the same tracks as before, to the bit.
+
+```python
+S, T = drive_trailer.Steering, drive_trailer
+q = T.steered(T.TRAILERS["Semi-trailer"], "led", math.radians(43))      # all axles; or Trailer(axles=…, steering=S("led", …)) by hand:
+#   Axle.steer > 0 says which axles steer and how far their inner wheel turns
+b = T.behind(model, track, [q], hand=[T.Hand(at=(0, 20, 30), steer=(0, 0.2, 0))])   # by hand on top, over the way (m) or by="time"
+steer, roll = drive_car.wheels(b.units[0], b.tracks[0]).of("3L")        # as before, now with an angle
+b.units[0].stands                                                       # frames x axles: how each axle's middle stands
+b.of, b.ends, b.notes                                                   # whose unit; when axles first stand at their end; sentences
+T.ratios(q)                                                             # [(axle, share of the angle at the king pin)]: rods, cylinders
+
+r = drive_swept.swept(model, track, b)                                  # b may be None: the vehicle alone
+r.width, r.wheels, r.tails, r.notes                                     # widest strip; under the wheels alone; per trailer (m, s)
+leg = r.legs[0]; leg.line(leg.left), leg.line(leg.right)                # the band on the ground; leg.wheel_left / _right
+
+k = drive_back.back_in(model, q, x, y, heading, angle, dock=(X, Y, H))  # or way=[(x, y), …] for the middle of the rear
+if k.ok:                                                                # H = the trailer's heading there: away from the dock
+    t = drive_plan.plan(k.drive, model, fps)
+    b = T.behind(model, t, [q], k.angles, lands=k.lands)                # always with angles and lands
+else: show(k.why); k.ahead                                              # metres straight ahead first: back_in(…, first=k.ahead)
+```
+
+| `Steering.kind` | Which axles | In reverse |
+| --- | --- | --- |
+| none ("stiff") | none | – |
+| "self" | follow like a castor, out of the sum until they reach their end | locked straight, and above `lock_speed` (40 km/h) |
+| "led" | by the angle at the hitch: a semi's king pin, a drawbar trailer's front axle | the same |
+| "bogie" | the group turns under the load up to `turn`; the load has no wheels of its own (`chassis` None), the bogie is a unit | the same |
+| "lines" | every line about one point; `crab` = made to stand all the same way | the same |
+| "hand" | only by hand; `by_hand=True` = the others too, on top (not "self") | the same |
+
+- **The line.** A trailer that steers turns about the line at `x0` (its unit's `line`, so its reference point): the middle of its stiff axles;
+  none stiff: "lines" the middle of all, else where the last axle takes `share` of the king pin's angle; or `line=`. Every axle stands
+  at atan((x − x0) k), k = sin β / (L cos β − e): β = the angle at the hitch, L = hitch to line, e = the hitch ahead of the
+  puller's own point. That makes all wheels roll about one point in a steady bend, also with the fifth wheel ahead of the rear axle. On the
+  way into and out of a bend they slide up to 1 – 3°, as rods do. k stops where the first wheel reaches its end.
+- **By hand**: the angle at which the *last* axle (the bogie) would stand if nothing else steered it, + = its wheels to the left (the rear
+  goes left going ahead). The others go along in their ratio.
+- **"bar"** (`Trailer.kind`): heavy modules on a bar without wheels, hinged at the front (x = 0): two units, bar and trailer.
+- **Dollies**: `Trailer(…, fifth=…, dolly=True)`, a jeep dolly ("semi") or one on a stiff bar ("centre"), before a semi-trailer; not counted as a
+  trailer: `[jeep, low_loader]`, `[semi, dolly, semi]`.
+- **`angles`** has one column per unit: at every hitch; for a bogie its angle to the load. A trailer with a bogie or a bar is two units.
+- **While driving:** `f.step(x, y, heading, speed, hand=[angle or (angle, crab) or None])`; `f.stands`, `f.at_end`. Keep `f.angles` at the end
+  of every stretch in reverse and hand them to `behind` as `lands=[(seconds, angles)]`.
+- **Why `lands`:** pushed, a trailer runs away from any difference (e^(way / L): 400-fold over 50 m for a semi, a millionfold for a car
+  trailer), so rounding in the track decides where it ends. Worked out from its end, that stretch is as steady as driving ahead.
+  When the drive before it was changed and it no longer fits (3°), a note says so and it is worked out forwards.
+- **Swept:** measured square to the way of the vehicle's own point, every 0.25 m, per stretch in one direction. *Tail swing* = how far the part
+  behind a trailer's line comes out of what everything ahead of it swept there. Steady rings agree with the sum on corner radii within 3 cm.
+- **Reversing:** one semi-trailer or one centre-axle trailer, stiff or steered (one that follows by itself is locked), at 0.8 m/s. The truck is
+  really driven, with its own steering, so the drive is a recording. Two trailers, a drawbar trailer: refused in a sentence. The way
+  must need no change of direction; "start N m further back" is tried up to 40 m. 0.05 – 0.4 s to work out.
+
 ## Where the numbers come from
 
 Published data of vehicles of the class. The app names no make. **A** = read in the maker's own data sheet, **B** = from a search

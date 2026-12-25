@@ -472,6 +472,7 @@ class Follower:
         self.jammed, self.at_end = [False] * n, [False] * n
         self.stands = [None if u.law is None else [0.0] * len(u.law.x) for u in self.units]
         self._steers = any(q is not None for q in self.stands)
+        self.fast, self.locked = 0.0, False
         self._set()
         self._put()
 
@@ -646,7 +647,7 @@ class Follower:
         """An axle that follows by itself, its hitch going ``d`` at the angle ``q`` to the trailer: (the middle of the axles that hold, their mean
         tangent). Going ahead it takes no part until it is at its end; locked it holds, once it has swung back to straight."""
         stands, vx, vy = self.stands[i], math.cos(q), math.sin(q)
-        locked = vx < 0.0 or self.fast > law.st.lock_speed
+        locked = self.locked or vx < 0.0 or self.fast > law.st.lock_speed
         self.at_end[i] = False
         held = {} if not locked else {j: math.tan(stands[j]) for j, o in enumerate(law.on) if o}
         for _ in range(len(law.x) + 1):
@@ -763,9 +764,14 @@ class Behind:
     ends: list = field(default_factory=list)
 
 
-def behind(model, track: Track, trailers, angles=None, hand=None) -> Behind:
+def behind(model, track: Track, trailers, angles=None, hand=None, lands=None) -> Behind:
     """Every part of one or two ``trailers`` behind ``track`` (a plan of ``model``). ``angles`` = how it stands at first (None: in line).
-    ``hand`` = per trailer a ``Hand`` or None."""
+    ``hand`` = per trailer a ``Hand`` or None.
+
+    ``lands`` = [(seconds, angles at the hitches), …]: how it is known to stand at the end of a stretch in reverse (``drive_back``, or
+    ``Follower.angles`` while somebody drove). Pushed, a trailer runs away from any difference, a millionfold over 50 m with a short one: a
+    thousandth of a millimetre in the track decides whether it lands or folds. Worked out from its end that same stretch is as steady
+    as driving ahead."""
     us, _at, of = _train(model, trailers)
     listed = [trailers] if isinstance(trailers, Trailer) else list(trailers)
     if hand is not None:
@@ -787,7 +793,23 @@ def behind(model, track: Track, trailers, angles=None, hand=None) -> Behind:
         f._put()
     rows, ang, folds, seen, astern, lost = [f.places], [f.angles], [], set(), 0.0, None
     stands, ends, bad = [[list(q) if q is not None else None for q in f.stands]], [], None
+    landing, upto, more = _stretches(track, lands, len(us)), 0, []
     for i in range(1, n):
+        if i - 1 in landing and i > upto:                         # this stretch is known by its end
+            end, how = landing[i - 1]
+            got = _landed(model, trailers, f, (X, Y, H), i - 1, end, how, by_hand)
+            if got is None:
+                more.append(f"From {T[i - 1]:.1f} s it does not come to where it was reversed to: the drive before it was changed. Work the reversing "
+                            f"out again.")
+            else:
+                for st in got:
+                    f.restore(st)
+                    rows.append(f.places)
+                    ang.append(f.angles)
+                    stands.append(f.stands)
+                upto = end
+        if i <= upto:
+            continue
         way = math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1])
         back = U[i] + U[i - 1] < 0.0
         astern = astern + way if back else 0.0 if way > 1e-6 else astern
@@ -831,7 +853,63 @@ def behind(model, track: Track, trailers, angles=None, hand=None) -> Behind:
             most = us[k].law.st.turn if us[k].law.kind == "bogie" else max(q.steer for q in us[k].law.chassis.axles)
             notes.append(f"From {t:.1f} s {_called(listed, of[k])}'s steered axles stand at their end ({math.degrees(most):.0f}°): in that bend "
                          f"they slide a little.")
-    return Behind(us, out, np.array(ang), folds, notes, of, ends)
+    return Behind(us, out, np.array(ang), folds, notes + more, of, ends)
+
+
+def _stretches(track, lands, n: int) -> dict:
+    """{first frame of a stretch in reverse: (its last frame, the angles there)}."""
+    out = {}
+    for t, how in lands or ():
+        t, how = D.number(t, "When a trailer lands is a time."), [D.number(a, "How a trailer stands is an angle.") for a in how]
+        if len(how) != n:
+            raise ValueError(f"This train has {n} hitches: give an angle for each.")
+        end = min(int(np.searchsorted(track.t, t - 1e-6)), len(track) - 1)
+        way = np.hypot(np.diff(track.x[:end + 1]), np.diff(track.y[:end + 1]))
+        h = track.heading[:end + 1]
+        along = np.diff(track.x[:end + 1]) * np.cos(h[1:]) + np.diff(track.y[:end + 1]) * np.sin(h[1:])
+        ahead = np.nonzero((along > 0.0) & (way > 1e-6))[0]
+        start = int(ahead[-1]) + 1 if len(ahead) else 0
+        if end > start:
+            out[start] = (end, how)
+    return out
+
+
+def _landed(model, trailers, f: Follower, places, a: int, b: int, how, by_hand) -> list | None:
+    """The states of the train at the frames a + 1 … b, worked out from b; None: from where it stands at a it does not come there."""
+    X, Y, H = places
+    g = Follower(model, trailers, X[b], Y[b], H[b], how)
+    g.locked = True
+    if by_hand is not None:
+        g.step(X[b], Y[b], H[b], hand=by_hand[b])
+    out = [(g.angles, g.state())]
+    for i in range(b - 1, a - 1, -1):
+        g.step(X[i], Y[i], H[i], hand=None if by_hand is None else by_hand[i])
+        if any(g.jammed):
+            return None
+        out.append((g.angles, g.state()))
+    out.reverse()
+    off = [D.wrap(p - q) for p, q in zip(f.angles, out[0][0])]
+    if max(abs(q) for q in off) > math.radians(3.0):
+        return None
+    done, way, L, last = [], 0.0, 1.5 * max(g._pull), f.stands
+    for i, (angles, st) in enumerate(out[1:], a + 1):             # what is left of the difference is let go over the first metres
+        d = math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1])
+        way += d
+        w = max(1.0 - way / L, 0.0)
+        w = w * w * (3.0 - 2.0 * w)
+        g.restore(st)
+        h = g.heading
+        for k, (u, p, q) in enumerate(zip(g.units, angles, off)):
+            g.h[k] = h + p + q * w
+            h = h if u.on == "bogie" else g.h[k]
+        for k, u in enumerate(g.units):                           # an axle that followed swings back to straight
+            if u.law is not None and u.law.kind == "self":
+                g.stands[k] = [v - max(-CASTOR * d, min(CASTOR * d, v)) for v in last[k]]
+        g._set()
+        g._put()
+        last = g.stands
+        done.append(g.state())
+    return done
 
 
 def _unlocked(f: Follower, t: float):
