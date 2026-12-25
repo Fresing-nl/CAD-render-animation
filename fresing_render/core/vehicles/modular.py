@@ -159,6 +159,7 @@ class Piece:
     turn: tuple = (1, 1)
     node: str = "body"
     kind: str = ""
+    prefix: str = ""                    # before the names of its own moving parts, when a vehicle has several of it: "axle2." + "beam"
     mirrored: bool = False              # a shape of its own for the other side: it has an indicator, left and right differ in more than place
 
     @property
@@ -207,14 +208,14 @@ def placed(m: kit.Model, p: Piece) -> kit.Model:
     R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
     out = replace(m, parts=[], far=[q.moved(R, t) for q in m.far], axles=[])
     for q in m.parts:
-        r = q.moved(R, t, node=p.node if q.node == "body" else q.node)
+        r = q.moved(R, t, node=p.node if q.node == "body" else p.prefix + q.node)
         if flip and r.lamp:
             a, _, b = r.lamp.rpartition(":")
             r.lamp = f"{swapped(a)}:{b}"
         out.parts.append(r)
     out.lamps, out.logo = placed_lamps(m.lamps, p), placed_logo(m.logo, p)
     out.boxes = [(size, on(p, a)) for size, a in m.boxes]
-    out.doors = {k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
+    out.doors = {p.prefix + k: replace(d, pivot=on(p, d.pivot)) for k, d in m.doors.items()}
     out.steer = (on(p, m.steer[0]), on(p, m.steer[1], False)) if m.steer else ()
     return out
 
