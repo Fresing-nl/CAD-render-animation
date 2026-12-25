@@ -219,7 +219,7 @@ class Layout:
             if L is None and wb is None:
                 L = min(max(usual, l0, ends(lo, least)), l1, ends(hi, min(top, share * hi)))
                 if self.sp.get("permit") != "yes":
-                    L = min(L, SP.LEGAL["length"] - (s.front - fixed) - self.rear_room())
+                    L = min(L, SP.LEGAL["length"] + self.cab.longer - (s.front - fixed) - self.rear_room())
                 n = max(0, math.floor((L - l0) / step + 1e-6), math.ceil((min(l1, ends(lo, least)) - l0) / step - 1e-6))
                 L = l0 + n * step
             if L is not None:
@@ -541,7 +541,7 @@ class Layout:
         if self.crane:
             top, wide = max(top, self.frame_z + self.crane.high(self.crane_v)), max(wide, self.crane.width(self.crane_v))
         front = self.seam.front + max([0.0] + [p.thing.room(values(p.thing, p.own, self.facts())) for p in self.puts if p.field == "front"])
-        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, self.one("permit") == "yes")
+        return Size(round(rear, 4), round(front, 4), round(wide, 4), round(top, 4), self.body.conditioned, longer=self.cab.longer, special=self.one("permit") == "yes")
 
     def value(self, name: str):
         if name in self.said and self.num(name) is None:

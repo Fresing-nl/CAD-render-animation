@@ -109,8 +109,7 @@ def make(size="sleeper", level="close", split=False, open_doors=(), mirrors="gla
     c.front_mirror(s, -.98, 3.03)
     # ---- over the screen, on the roof, behind
     c.visor(s, 3.075, 1.10, reach=.17, drop=.10, sag=.02, off=.055, feet=(.22, .68, 1.02))
-    for y in (.50, .92):
-        s.roof_marker(.62 if size == "sleeper" else .80, y)
+    s.roof_marker(.62 if size == "sleeper" else .80, .92)                               # (R48: within 400 mm of the vehicle's side, so one pair)
     c.hatch(s, .12 if size != "sleeper" else .40)
     c.antenna(s, .70, .98), c.antenna(s, .65, -.98, .16)
     if size == "sleeper":
@@ -213,5 +212,5 @@ def seam(v):
 
 
 MODULE = Module("long_round", "Long distance, round nose", lambda v: cab_kit.as_module("long_round", v, free=v.free), version=2, asks=("doors", "free"), seam=seam, sizes=("high", "sleeper", "extra_high"),
-                tyre=(.46, .54), gives=("side_fairings", "air_intake"), tonnes=.35, colour="RAL 5005", often=5, waist=lambda v: 1.17, about="Today's long-distance truck with the longer nose", offered=True,
+                tyre=(.46, .54), gives=("side_fairings", "air_intake"), tonnes=.35, longer=.25, colour="RAL 5005", often=5, waist=lambda v: 1.17, about="Today's long-distance truck with the longer nose", offered=True,
                 usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "alloy", "left": (["tank", {"style": "alu"}], "skirts"), "right": (["tank", {"style": "alu"}], "battery", "skirts")})

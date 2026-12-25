@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import cab_kit
 from ..cab_kit import Body, Cab, CabSize, CabType, arc, cross, front_line, less, pressing, shield, sym
 from ..kit import FRONT, SIDE, TOP, cutter, rbox, rect, revolve, rounded, tube
 from ..parts import dress
@@ -101,8 +102,7 @@ def make(size="day", level="close", split=False, open_doors=(), mirrors="glass",
                   [(bow, .017)], [((.10, .07, .09), (1.02, 1.145, 2.600)), ((.11, .07, .09), (1.05, 1.180, 1.950))])
     c.front_mirror(s, -.94, 2.72)
     c.visor(s, 2.755, 1.06, reach=.19, drop=.10, sag=.015, off=.055, feet=(.25, .66, .98), mat="smoke")
-    for y in (.35, .85):
-        s.roof_marker(.76, y)
+    s.roof_marker(.76, .90)
     c.hatch(s, .28)
     if beacons:
         c.beacons(s, B.rear + .16, .84)
@@ -145,7 +145,7 @@ def front(c, B):
     b.headlamp("HEAD LAMP", LAMP, depth=.15, tilt=.02, lift=-.012, way=(-1, -.5, 0), bezel="chassis", floor="dark",
                modules=[("dipped.L", "dipped", .862, .965, .058, True, .075), ("main.L", "main", 1.036, .965, .058, True, .085)],
                lines=[("drl.L", "daytime", [(.790, 1.108), (.95, 1.108), (1.112, 1.108), (1.146, 1.076), (1.148, .97), (1.148, .86)], .014, .020),
-                      ("turn_front.L", "indicator", [(.825, .795), (.95, .795), (1.085, .795)], .013, .028), ("position.L", "front_position", [(.792, 1.055), (.792, .96), (.792, .87)], .007, .026)],
+                      ("turn_front.L", "indicator", [(.825, .795), (.95, .795), (1.085, .795)], .013, .028), ("position.L", "front_position", [(.949, 1.040), (.949, .965), (.949, .890)], .007, .026)],
                fins=[([(.949, .84), (.949, .96), (.949, 1.08)], .09, .009), ([(.79, .842), (.95, .842), (1.13, .842)], .08, .007)])
     b.sunk("INTAKE", MOUTH, "front", .155, "black", "dark")
     b.sunk("FOG LAMP POCKET", rounded(rect(.800, .575, 1.040, .690, 0), .022, 4), "pair", .080, "black", "black", way=(-1, 0, 0), lift=.026)

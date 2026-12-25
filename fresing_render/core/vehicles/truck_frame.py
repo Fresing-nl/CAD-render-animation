@@ -58,6 +58,7 @@ class Cab(Module):
     lift: tuple = (-.10, .12)           # how far the frame may stand below and above ``Seam.frame``
     usual: dict = field(default_factory=dict)       # what a new one has: {"axles": "4x2", "left": ("tank",), …}
     tonnes: float = 0.0                 # heavier than a day cab
+    longer: float = 0.0                 # metres its nose may be over the law's length: an elongated aerodynamic cab (Directive 96/53/EC, article 9a)
     offered: bool = False
     colour: str = "RAL 9010"
     about: str = ""
