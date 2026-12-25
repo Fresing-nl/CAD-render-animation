@@ -36,6 +36,7 @@ def _hull(s, kind, L, B, colour, drop=0.0, water=.05, stripe=True, node="body", 
         return R, w
     for a, b, half, deep in wells:                                    # a cockpit, a working deck: sunk into it
         e = min(_at(R, a * L)[1], _at(R, b * L)[1])
+        half = _within(R, L, a, b, half, e - deep)
         k = m3.Manifold.cube(((b - a) * L, 2 * half, 2.0)).translate((s.x(b * L), -half, e - deep))
         M = M - k
     top, low = M.split_by_plane((0, 0, 1), w)
@@ -46,6 +47,15 @@ def _hull(s, kind, L, B, colour, drop=0.0, water=.05, stripe=True, node="body", 
     if band is not None:
         s.add(solid("HULL STRIPE", "gloss" if colour != "dark" else "plate_white", band, 32, node))
     return R, w
+
+
+def _within(R, L, a, b, half, z):
+    """Half the width of a well whose floor is at ``z``, so that the hull keeps its wall all along it."""
+    for q in R:
+        if a * L - .15 <= q[0][0] <= b * L + .15:
+            o = np.argsort(q[:, 2], kind="stable")
+            half = min(half, float(np.interp(z, q[o, 2], q[o, 1])) - .05)
+    return round(max(half, .15), 3)
 
 
 def _edge(R, f0=0.0, f1=1.0, off=0.0, up=0.0):
@@ -175,7 +185,7 @@ def _cleats(s, R, ds):
 
 def _low(R, L, look):
     """The floor of a work boat's deck, behind its bulwark."""
-    a, b = (.57, .97) if look != "rear" else (.12, .53)
+    a, b = (.57, .97) if look != "rear" else (.20, .53)
     return min(_at(R, a * L)[1], _at(R, b * L)[1]) - .38
 
 
@@ -319,7 +329,7 @@ def rib(v):
         for q in np.linspace(.12, .95, 7):
             y, z = _at(R, q * L)
             s.tube("TUBE BAND", "black", [(q * L - .015, y + .14, z + .08), (q * L + .015, y + .14, z + .08)], r + .006, n, both=True)
-        s.tube("GRAB LINE", "black", [(d, y + .14 + r * .93, z + .16 - (.05 if k % 2 else 0)) for k, (d, y, z) in enumerate(_edge(R, .15, .97))], .010, 5, both=True)
+        s.tube("GRAB LINE", "black", [(d, y + .14 + math.sqrt((r + .012) ** 2 - (.03 if k % 2 else .08) ** 2), z + (.11 if k % 2 else .16)) for k, (d, y, z) in enumerate(_edge(R, .15, .97))], .010, 5, both=True)
     zd = min(_at(R, .20 * L)[1], _at(R, .97 * L)[1]) - .30
     s.box("DECK", "grey", (.201 * L, .969 * L), (-(B - .82) * .398, (B - .82) * .398), (zd, zd + .008), 0, 0) if s.near else None
     s.add(_house(s, "CONSOLE", "plate_white", [(.40 * L, .28, .22, zd, zd + .70), (.44 * L, .38, .34, zd, zd + 1.02), (.52 * L, .38, .34, zd, zd + 1.06)], .08))
@@ -344,7 +354,7 @@ def rib(v):
 def work(v):
     s = Bench(v)
     L, B = _long(v, 9.0), _wide(v, "work")
-    R, w = _hull(s, "work", L, B, v.colour, water=.055, wells=((.57, .97, B / 2 * .84, .38),) if v.look != "rear" else ((.12, .53, B / 2 * .72, .38),))
+    R, w = _hull(s, "work", L, B, v.colour, water=.055, wells=((.57, .97, B / 2 * .84, .38),) if v.look != "rear" else ((.20, .53, B / 2 * .72, .38),))
     e = lambda f: _at(R, f * L)                                       # noqa: E731
     zd = e(.65)[1] - .30
     s.tube("FENDER", "rubber", _edge(R, 0, 1, .03, -.06), .095, v.pick(16, 10, 5), both=True)
@@ -359,7 +369,9 @@ def work(v):
     p = _house(s, "HOUSE", "plate_white", [(d0, y * .86, y * .80, z0, z1 - .85), (d0 + .12, y, y * .90, z0, z1 - .04), (d0 + .30, y, y * .90, z0, z1), (d1, y, y * .90, z0, z1)], .10)
     _glazed(s, p, z1 - .84, z1 - .20, (d0 + .20, (d0 + d1) / 2, d1 - .12))
     s.box("HOUSE ROOF", "plate_white", (d0 - .05, d1 + .10), (-y * .98, y * .98), (z1 - .02, z1 + .05), .02, 1)
-    s.box("DECK", "grey", (.571 * L, .969 * L) if v.look != "rear" else (.121 * L, .529 * L), (-B * (.418 if v.look != "rear" else .358), B * (.418 if v.look != "rear" else .358)), (_low(R, L, v.look), _low(R, L, v.look) + .008), 0, 0)
+    f0, f1, k, f = (.57, .97, .84, _low(R, L, v.look)) if v.look != "rear" else (.20, .53, .72, _low(R, L, v.look))
+    k = _within(R, L, f0, f1, B / 2 * k, f) - .003
+    s.box("DECK", "grey", (f0 * L + .01, f1 * L - .01), (-k, k), (f, f + .008), 0, 0)
     m = (d0 + d1) / 2
     s.tube("MAST", "plate_white", [(m, 0, z1), (m + .10, 0, z1 + .85)], .04, v.pick(14, 8, 5))
     if s.near:

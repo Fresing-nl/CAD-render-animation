@@ -263,3 +263,28 @@ def test_no_car_stands_through_the_roof_or_the_sides_of_the_closed_one():
             shell = tree([q for q in m.parts if q.name in ("SIDE WALL", "ROOF", "FRONT WALL")])
             cars = [q for q in m.parts if q.name.startswith(("CAR", "BODY", "TYRE"))]
             assert cars and not tree(cars).overlap(shell), more
+
+
+@pytest.mark.parametrize("start, choices", [("semi_boat_motor", {"load_look": k, "load_length": n}) for k in ("open", "cabin", "fly") for n in (7.0, 12.0)] + [("semi_boat_sail", {}), ("trailer_boat_rib", {"load_length": 6.0}), ("trailer_boat_rib", {})]
+                         + [("trailer_boat_slip", {"load_look": k, "load_length": n}) for k in ("rear", "wheelhouse") for n in (7.0, 10.0)])
+def test_a_deck_sunk_into_a_boat_never_breaks_through_its_side(start, choices, monkeypatch):
+    """Seen from the side the hull is the same as the one with nothing sunk into it, up to a little below its edge."""
+    sp = trailer(start, permit="yes", **choices)
+    piece = next(p for p in layout(sp).pieces() if p.kind == "load")
+
+    def hull():
+        return [q for q in piece.module.make(piece.v.at("near", False)).parts if q.name in ("HULL", "HULL BOTTOM", "HULL STRIPE")]
+    skin = tree(hull())
+    with monkeypatch.context() as m:
+        m.setattr(boats, "_within", lambda *a: .002)
+        whole = hull()
+    solid, P = tree(whole), np.vstack([q.V for q in whole])
+    seen = 0
+    for x in np.linspace(P[:, 0].min() + .05, P[:, 0].max() - .05, 60):
+        for z in np.linspace(P[:, 2].min() + .1, P[:, 2].max(), 24):
+            a, b = (t.ray_cast(Vector((x, 9.0, z)), Vector((0, -1, 0)))[0] for t in (skin, solid))
+            if b is None or b.y < .1 or solid.ray_cast(Vector((x, 9.0, z + .12)), Vector((0, -1, 0)))[0] is None:
+                continue                                               # (beside the boat, at its stem, at its edge)
+            seen += 1
+            assert a is not None and abs(a.y - b.y) < .01, (round(x, 2), round(z, 2))
+    assert seen > 200
