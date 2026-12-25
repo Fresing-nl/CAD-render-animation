@@ -23,6 +23,7 @@ import numpy as np
 
 from ..core import soil as C
 from ..core import terrain as T
+from ..core.wet_sand import ATTR as SHORE
 from . import ground_looks as GL
 from . import live_made
 
@@ -35,8 +36,8 @@ MOD = "FR live ground"
 HOLE = "FR live ground hole"
 CUT = "FR live ground cut"
 NUDGE = 2.4e-7
-VERSION = 1
-BLOCKS = 6                         # of a look picture: fr_tz0, fr_tz1, fr_tt, fr_tv, wet, the faces' materials
+VERSION = 2
+BLOCKS = 7                         # of a look picture: fr_tz0, fr_tz1, fr_tt, fr_tv, wet, the faces' materials, fr_sw
 LOOSE = 0.10                       # m of loose soil that looks loose all through
 
 COLOURS = {                        # firm, loose (linear), roughness, grain per metre, bump
@@ -207,7 +208,7 @@ def _tile_nodes(look: bool):
                             b.math("DIVIDE", b.math("ADD", b.math("DIVIDE", b.math("ADD", y, 0.5), wide), float(block)),
                                    float(BLOCKS)), 0.0)
             x, y = b.math("MULTIPLY", at.outputs[0], k), b.math("MULTIPLY", at.outputs[1], k)
-            for n, name in enumerate((*GL.LEVELS, GL.TINT, GL.VARY)):
+            for n, name in (*enumerate((*GL.LEVELS, GL.TINT, GL.VARY)), (6, SHORE)):
                 p = _picture(b, pic, spot(x, y, n), "Linear")
                 rest = b.new("FunctionNodeSeparateColor")
                 b.links.new(p.outputs["Color"], rest.inputs[0])
@@ -609,7 +610,8 @@ class Look:
             me, n = ob.data, T.TILE + 1
             got = {}
             for name, prop, wide in ((GL.LEVELS[0], "color", 4), (GL.LEVELS[1], "color", 4), (GL.TINT, "color", 4),
-                                     (GL.VARY, "color", 4), (GL.WET, "value", 1), ("custom_normal", "vector", 3)):
+                                     (GL.VARY, "color", 4), (GL.WET, "value", 1), (SHORE, "color", 4),
+                                     ("custom_normal", "vector", 3)):
                 a = me.attributes.get(name)
                 v = np.zeros(n * n * wide, np.float32)
                 if a is not None and len(a.data) == n * n:
@@ -662,12 +664,14 @@ class Look:
         out = np.zeros((BLOCKS * (k + 1), k + 1, 4), np.float32)
         a = np.arange(k + 1) * self.size / k
         x, y = np.meshgrid(a + tile[0] * self.size, a + tile[1] * self.size)
-        got = self.read(x, y, (*GL.LEVELS, GL.TINT, GL.VARY, GL.WET))
+        got = self.read(x, y, (*GL.LEVELS, GL.TINT, GL.VARY, GL.WET, SHORE))
         for n, name in enumerate((*GL.LEVELS, GL.TINT, GL.VARY)):
             if name in got:
                 out[n * (k + 1):(n + 1) * (k + 1)] = got[name]
         if GL.WET in got:
             out[4 * (k + 1):5 * (k + 1), :, 3] = got[GL.WET][..., 0]
+        if SHORE in got:
+            out[6 * (k + 1):] = got[SHORE]
         half = 0.5 * self.size / k
         f = self.read(x[:-1, :-1] + half, y[:-1, :-1] + half, ("face",)).get("face")
         if f is not None:

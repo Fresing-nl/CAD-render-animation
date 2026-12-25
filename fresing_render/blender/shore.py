@@ -145,15 +145,31 @@ def cache_dir() -> str:
     return os.path.join(cache_root(), CACHE)
 
 
-def ground_picture(t, level: float, m: Q.Maps) -> dict:
+def _wider(m: Q.Maps, t, beyond, h, x0: float, st: float) -> tuple:
+    """(heights, x0) of a coast that goes on to the left and right of the terrain (``maker_coast``), as far as the maps."""
+    ny, nx = h.shape
+    left = max(0, int(math.ceil((x0 - m.x0) / st)))
+    right = max(0, int(math.ceil((m.x0 + (m.fade.shape[1] - 1) * m.step - x0 - (nx - 1) * st) / st)))
+    ys = t.origin[1] + np.arange(ny) * st
+
+    def side(i):
+        X, Y = np.meshgrid(x0 + i * st, ys)
+        return beyond(X.ravel(), Y.ravel()).reshape(X.shape)
+    return np.hstack([side(np.arange(-left, 0)), h, side(nx + np.arange(right))]), x0 - left * st
+
+
+def ground_picture(t, level: float, m: Q.Maps, beyond=None) -> dict:
     """The ground as the net reads it: ``a`` [y, x, 4] = (metres above the still level, how far into the surf and the wet
-    beach: 0.5 at their edge, 0 ``SOFT`` m outside and 1 as far inside, 0, 1)."""
+    beach: 0.5 at their edge, 0 ``SOFT`` m outside and 1 as far inside, 0, 1). ``beyond``: heights (x, y) of a coast that
+    goes on past the terrain's sides."""
     ny, nx = t.shape
     f = max(1, int(math.ceil(max(nx, ny) / GROUND_MAX)))
-    h = np.asarray(t.h, float)[::f, ::f] - level
-    st = t.step * f
+    h, st, x0 = np.asarray(t.h, float)[::f, ::f], t.step * f, float(t.origin[0])
+    if beyond is not None:
+        h, x0 = _wider(m, t, beyond, h, x0, st)
+    h = h - level
     gy, gx = h.shape
-    X, Y = np.meshgrid(t.origin[0] + np.arange(gx) * st, t.origin[1] + np.arange(gy) * st)
+    X, Y = np.meshgrid(x0 + np.arange(gx) * st, t.origin[1] + np.arange(gy) * st)
     top = float(np.max(m.r2)) + 0.8
     hs = m.read(m.hs, X, Y)
     surf = (h < top) & ((m.read(m.white, X, Y) > 0.04) | (hs > 0.35 * np.maximum(-h, 0.0))) & (h > -14.0)
@@ -163,7 +179,7 @@ def ground_picture(t, level: float, m: Q.Maps) -> dict:
         return Q._box(a.astype(float), r) > 1e-6
     a = np.zeros((gy, gx, 4), np.float32)
     a[..., 0], a[..., 1], a[..., 3] = h, Q._box(wide(surf, 12.0).astype(float), max(1, int(round(SOFT / st)))), 1.0
-    return {"a": a, "x0": float(t.origin[0]), "y0": float(t.origin[1]), "step": st, "top": top}
+    return {"a": a, "x0": x0, "y0": float(t.origin[1]), "step": st, "top": top}
 
 
 def _picture(layer: str, path: str = "") -> bpy.types.Image:
@@ -186,10 +202,10 @@ def _picture(layer: str, path: str = "") -> bpy.types.Image:
     return im
 
 
-def write(m: Q.Maps, t, level: float, folder: str) -> dict:
+def write(m: Q.Maps, t, level: float, folder: str, beyond=None) -> dict:
     """The two pictures in ``folder``; returns what the nodes need to know (``info``). No bpy: any thread."""
     at = U.pack(m)
-    gr = ground_picture(t, level, m)
+    gr = ground_picture(t, level, m, beyond)
     os.makedirs(folder, exist_ok=True)
     own = hashlib.sha1(gr["a"].tobytes()).hexdigest()[:8]         # (the maps' key leaves out what the waves never feel)
     n, ny, nx, four = at.tiles.shape
@@ -609,6 +625,7 @@ class Shade:
         a, f, p = (b.sep(attr(n)) for n in ATTRS[:3])
         self.here = attr("fr_shore", "Fac")
         self.fade, self.deep = a["X"], a["Z"]
+        self.rim = b.math("MULTIPLY", self.here, a["X"])          # goes out where the open sea takes over
         self.keep = b.math("SUBTRACT", 1.0, b.math("MULTIPLY", a["X"], a["Y"]))        # of the short waves
         self.open = b.math("SUBTRACT", 1.0, a["X"])
         self.roller, self.trail, self.on = f["X"], f["Y"], f["Z"]
@@ -656,7 +673,7 @@ class Shade:
         self.lumps = b.math("MULTIPLY_ADD", front, roll, b.math("MULTIPLY", left, b.math("MULTIPLY", lace, 0.35)))
         rim = b.math("MULTIPLY", b.ramp(self.deep, 0.008, 0.035, 0.9, 0.0), b.ramp(self.on, 0.5, 0.95))
         rim = b.math("MULTIPLY", rim, b.ramp(lace, 0.45, 0.75, 0.05, 1.0))
-        return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MAXIMUM", front, left), rim), self.here)
+        return b.math("MULTIPLY", b.math("MAXIMUM", b.math("MAXIMUM", front, left), rim), self.rim)
 
     def _mix(self, fac, a, c):
         n = self.b.new("ShaderNodeMix", data_type="RGBA")
@@ -684,7 +701,7 @@ class Shade:
         b = self.b
         n = b.sep(self.normal_at)
         steep = b.math("MULTIPLY", b.ramp(n["Z"], 0.96, 0.6, 0.0, 0.55, smooth=True), self.fade)
-        col = self._mix(b.math("MULTIPLY", self.here, b.math("EXPONENT", b.math("DIVIDE", self.deep, -1.6))), col, SAND_WATER)
+        col = self._mix(b.math("MULTIPLY", self.rim, b.math("EXPONENT", b.math("DIVIDE", self.deep, -1.6))), col, SAND_WATER)
         return self._mix(steep, col, glow)
 
     def clear(self, shader, foam):

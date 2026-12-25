@@ -6,7 +6,8 @@ to the next: any frame of a film can be worked out alone.
 
 * ``values`` – per point of the ground four numbers that change only with the maps or the ground (``ATTR`` on the terrain's
   tiles): how high it lies over the set-up in **half swashes** (−1 … 1 = the reach of an even wave), the cosine and the
-  sine of the swash's phase there, and 1 + how wet it is for another reason (a pond, the tide); 0 = no shore here.
+  sine of the swash's phase there, and 1 + how wet it is for another reason (a pond, the tide); 0 = no shore here, 0 … 1 at the
+  rim of the maps, where the open sea takes over.
 * ``wet`` – from those four and the time: ``damp`` (dark, 0 … 1) and ``film`` (the water still standing on it, which
   mirrors the sky, 0 … 1). Written once for NumPy (the tests) and for shader nodes (``blender/shore_sand.py``).
 * ``KINDS`` – how each kind of ground takes it: sand goes dark and shines until the film has sunk in; gravel lets the water
@@ -69,10 +70,11 @@ def values(atlas: U.Atlas, x, y, high, other=0.0) -> np.ndarray:
     x, y, high = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float), np.asarray(high, float))
     a = U.Arrays(atlas)
     setup, half, c, s = a.tile(atlas.groups + 2, x, y)
+    fade = np.clip(a.tile(atlas.groups, x, y)[0], 0.0, 1.0)
     there = half > 0.004                                  # (0 where the maps know no swash)
     b = np.clip((high - setup) / np.maximum(half, 0.004), -HIGH, HIGH)
     n = np.maximum(np.hypot(c, s), 1e-6)
-    out = np.stack([b, c / n, s / n, np.broadcast_to(1.0 + np.clip(other, 0.0, 1.0), b.shape)], -1)
+    out = np.stack([b, c / n, s / n, fade * (1.0 + np.clip(other, 0.0, 1.0))], -1)
     return np.where(there[..., None], out, 0.0).astype(np.float32)
 
 

@@ -1342,6 +1342,19 @@ def _blocked() -> bool:
         return False
 
 
+def look_again(scene) -> None:
+    """The ground round it looks otherwise, its heights are the same (task 0842c: the wet sand of new waves)."""
+    run = run_of(scene, new=False)
+    if (run is None or run.kind != "TERRAIN" or run.look is None or run.sim is None or run.stale
+            or run.look.t is not run.terrain(scene)):
+        return
+    run.look.forget()
+    with live_made.updating():
+        _again(run, scene)
+        for q in run.pool.of:
+            run.pool.nudge(run.pool.of[q])
+
+
 def on_terrain(scene, ids) -> None:
     """``maker_terrain.AFTER_UPDATE``: the terrain was changed (or only painted) – or made, or taken away."""
     run = run_of(scene, new=False)

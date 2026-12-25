@@ -185,6 +185,14 @@ def write(scene, t=None) -> int:
         me.update()
         n += 1
     STATS["tiles"] = n
+    now = info["stamp"] if info is not None else ""
+    if n or kept.get("beyond", "") != now:         # a Beach…'s coast goes on past the terrain
+        from . import maker_coast
+        maker_coast.write_shore(scene)
+        kept["beyond"] = now
+    if n:
+        from . import soil
+        soil.look_again(scene)
     return n
 
 

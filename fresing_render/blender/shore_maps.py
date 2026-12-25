@@ -76,8 +76,9 @@ def _signature(scene):
 class Job:
     """The maps for one signature, made in a thread. ``result``: ``shore.write``'s, or None (no coast, stopped)."""
 
-    def __init__(self, sig, t, sh, level: float, spec, folder: str, old=None):
+    def __init__(self, sig, t, sh, level: float, spec, folder: str, old=None, beyond=None):
         self.sig, self.sh, self.level, self.spec, self.folder, self.old = sig, sh, level, spec, folder, old
+        self.beyond = beyond                        # heights of a coast that goes on past the terrain
         self.t = copy.copy(t)
         self.t.h = t.h.copy()                       # (the user goes on brushing)
         self.done, self.result, self.error, self._stop = 0.0, None, "", False
@@ -123,7 +124,7 @@ class Job:
             m.save(path)
         elif os.path.isfile(path):
             os.utime(path)
-        got = shore.write(m, self.t, self.level, self.folder)
+        got = shore.write(m, self.t, self.level, self.folder, self.beyond)
         tidy(self.folder, name)
         return got
 
@@ -156,7 +157,8 @@ def tidy(folder: str, keep: str = "", n: int = KEEP) -> int:
 
 def _job(scene, sig, t, sh, level, spec) -> Job:
     old = shore.INFO.get(scene.name)
-    return Job(sig, t, sh, level, spec, shore.cache_dir(), old["maps"] if old else None)
+    from . import maker_coast
+    return Job(sig, t, sh, level, spec, shore.cache_dir(), old["maps"] if old else None, maker_coast.goes_on(scene))
 
 
 # ---------------------------------------------------------------------------------------------------- putting them on

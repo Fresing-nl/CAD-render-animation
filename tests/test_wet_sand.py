@@ -76,6 +76,9 @@ def test_the_numbers_a_point_carries():
     assert v.dtype == np.float32 and v.shape == (3, 4)
     assert np.allclose(v[:, 0], (0.0, 1.0, WS.HIGH), atol=1e-6)
     assert np.allclose(v[:, 1:3], (math.cos(0.7), math.sin(0.7)), atol=1e-6) and np.allclose(v[:, 3], (1.0, 1.5, 2.0))
+    rim = atlas()
+    rim.tiles[rim.groups][..., 0] = 0.25
+    assert np.allclose(WS.values(rim, 5.0, 20.0, 0.2)[..., 3], 0.25), "at the maps' rim the shore goes out"
     assert not WS.values(atlas(half=0.0), 5.0, 5.0, 0.0).any(), "no swash known here: no shore"
 
 

@@ -291,6 +291,12 @@ def beyond_object(scene):
     return next((ob for ob in c.objects if ob.get(TAG)), None) if c is not None else None
 
 
+def goes_on(scene):
+    """The heights (x, y) of the coast beyond the terrain, or None when it does not go on (``shore.write`` asks)."""
+    c = current(scene)
+    return c.height if c is not None and c.beyond and beyond_object(scene) is not None else None
+
+
 def _drop(scene) -> None:
     c = _collection(scene)
     if c is None:
@@ -391,6 +397,32 @@ def _write_wet(scene, me, c: C.Coast, t: T.Terrain) -> None:
         wet = np.clip((band + MW.FADE - (co[2::3] - level)) / MW.FADE, 0.0, 1.0)
         wet = np.maximum(wet, c.wet_at(co[0::3], co[1::3], co[2::3])).astype(np.float32)
     MT._attr(me, MW.WET, "FLOAT").data.foreach_set("value", wet)
+    write_shore(scene, me, c)
+    me.update()
+
+
+def write_shore(scene, me=None, c=None) -> None:
+    """Where the last waves were, beyond the terrain (task 0842c; ``shore_sand.write``)."""
+    from . import shore, shore_sand
+    ob = beyond_object(scene) if me is None else None
+    me = ob.data if ob is not None else me
+    if me is None or not len(me.vertices):
+        return
+    info = None if shore_sand.OPENING[0] else shore.INFO.get(scene.name)
+    a = None
+    if info is not None:
+        c = c or current(scene)
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.attributes["position"].data.foreach_get("vector", co)
+        x, y, z = co[0::3], co[1::3], co[2::3]
+        a = shore_sand.WS.values(info["atlas"], x, y, z - info["maps"].level, c.wet_at(x, y, z) if c is not None else 0.0)
+    if a is None or not a.any():
+        at = me.attributes.get(shore_sand.ATTR)
+        if at is None:
+            return
+        me.attributes.remove(at)
+    else:
+        MT._attr(me, shore_sand.ATTR, "FLOAT_COLOR").data.foreach_set("color", a.ravel())
     me.update()
 
 

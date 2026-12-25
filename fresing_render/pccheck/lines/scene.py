@@ -3063,6 +3063,51 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
+@line("scene.beach_waves", "Waves on a beach and the wet sand", "next",
+      what="A beach of sand, gravel and rock under a North Sea: the waves worked out, the ground wet where the last ones were "
+           "and dry above, each ground in its own way; a brush stroke on dry land leaves the waves alone, one in the water works "
+           "them out again; rendered small (processor, draft): judge dark, shining sand beside the foam, pale sand higher up, "
+           "no hard line in the sand or in the water", order=2598)
+def scene_beach_waves(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import maker_coast, ops_maker_terrain as OT, render, shore, shore_example as X, shore_maps
+    scene = ctx.fresh(CRANE_A)
+    t0 = _time.perf_counter()
+    X.set_up(scene)
+    ctx.metric("beach_waves.set_up", _time.perf_counter() - t0, "s")
+    said = X.check(scene)
+    c = maker_coast.current(scene)
+    was = shore.INFO[scene.name]["maps"]
+    x, y = c.place("INLAND")
+    _check(OT.brush_stroke(scene, [(x, y), (x + 4.0, y)], "RAISE", 3.0, 0.3) > 0, "the stroke on dry land did nothing")
+    shore_maps.sync(scene)
+    _check(shore.INFO[scene.name]["maps"].key == was.key, "a stroke on dry land worked the waves out again")
+    x, y = c.place("IN_WATER")
+    OT.brush_stroke(scene, [(x - 6.0, y), (x + 6.0, y)], "RAISE", 6.0, 0.6)
+    t0 = _time.perf_counter()
+    shore_maps.sync(scene)
+    ctx.metric("beach_waves.again", _time.perf_counter() - t0, "s")
+    _check(shore.INFO[scene.name]["maps"].key != was.key, "a stroke in the water left the waves as they were")
+    X.check(scene)
+    t0 = _time.perf_counter()
+    for f in range(2, 8):
+        scene.frame_set(f)
+    ctx.metric("beach_waves.frame", 1000.0 * (_time.perf_counter() - t0) / 6, "ms")
+    scene.camera = X.camera(scene, "PC check beach waves")
+    scene.frame_set(110)
+    bpy.context.view_layer.update()
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    pic = os.path.join(ctx.work, "beach_waves.png")
+    info = render.render_still(scene, s, "draft", filepath=pic)
+    ctx.picture(pic, "beach_waves", "Waves on sand, gravel and rock (processor, draft)", model_check=False)
+    return f"{said}; render {info['seconds']} s"
+
+
 @line("maker.beach", "Surroundings maker: a beach with dunes and the sea, the crane half in the water", "0.2.674",
       what="Fresing > Surroundings maker…, Outdoor > Beach…: a beach made round the test crane, the crane put in about 1 m of "
            "water and stood on the sand there, the sea at low and at middle tide, the sea bed meeting the beach's edge, "

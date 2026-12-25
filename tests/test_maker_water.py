@@ -242,8 +242,12 @@ def test_the_wet_band_is_in_every_ground_of_the_terrains_material():
            if n.inputs[i].is_linked and n.inputs[i].links[0].from_node.bl_idname == "ShaderNodeMix"]
     assert len(wet) == 2                                                      # the dark soil and the smooth film
     for src in wet:
-        fac = next(i for i in src.inputs if i.name == "Factor" and i.is_linked).links[0].from_node
-        assert fac.name == GL.WET_NODE
+        seen, todo = set(), [src]                                             # (task 0842c: on a coast the waves' own instead)
+        while todo:
+            n = todo.pop()
+            seen.add(n.name)
+            todo += [lk.from_node for i in n.inputs for lk in i.links if lk.from_node.name not in seen]
+        assert GL.WET_NODE in seen
     dist = next(t for t in trees if t.get(GL.DIST_KEY))
     assert any(n.name == GL.WET_NODE for n in dist.nodes)
 

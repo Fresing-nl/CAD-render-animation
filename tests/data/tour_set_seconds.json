@@ -90,6 +90,7 @@
  "maker_generate": 6.0,
  "outdoor_buildings": 4.0,
  "outdoor_beach": 9.0,
+ "beach_waves": 30.0,
  "road_junctions": 3.0,
  "film_shots": 4.0,
  "drive": 5.0,
