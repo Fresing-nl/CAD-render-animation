@@ -333,6 +333,8 @@ def apply(scene, settings) -> None:
 
     scene.view_settings.exposure = s.exposure
     _surroundings_and_after(scene, s)
+    from . import soil
+    soil.after_world(scene)                 # task 0861b: a floor just made makes room for the live ground's bed
 
 
 def apply_sea(scene, settings) -> None:

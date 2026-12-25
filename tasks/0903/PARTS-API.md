@@ -15,22 +15,23 @@ For 0903b, c, 0883c, d, f, 0887c, d, i, later cars and buses. The code is on bra
 | --- | --- | --- | --- | --- |
 | `bumper` | Bumper | yes | yes | open |
 | `hatch` | Front hatch (bonnet) | yes | – | open |
-| `headlamps` | Headlamps, both sides one choice | yes | yes | open, cut into `bumper` or `hatch` |
-| `grille`, `intake` | Upper grille, Lower grille | yes | `grille` | open |
+| `headlamps` | Headlamps, both sides one choice | yes | yes | open, cut into `bumper` or `hatch`, or by themselves |
+| `grille` | Upper grille | yes, cut into `hatch` | yes (its lower one belongs to the bumper) | open |
+| `intake` | Lower grille | yes, cut into `bumper` | – | open |
 | `foglamps` | Fog lamps | yes | yes | open, cut into `bumper` |
 | `visor` | Sun visor | yes | – | closed |
 | `mirrors` | Mirrors | yes | yes | closed |
 | `steps` | Steps (vans: `label="Side step"`) | yes | yes | trucks open, vans closed |
-| `arches` | Wheel arch edges | yes | yes | closed |
+| `arches` | Wheel arch edges | yes | yes, front and rear | open (a groove) |
 | `deflectors` | Air deflectors | yes | – | closed |
 | `markers` | Side marker lamps | yes | yes | closed |
-| `strips`, `railcover` | Side strips, Sliding door rail | – | yes | closed |
+| `strips`, `railcover` | Side strips, Sliding door rail | – | yes | open (a groove) |
 | `handles` | Door handles | – | yes | closed |
 | `rearbumper`, `taillamps`, `plateholder` | Rear bumper, Rear lamps, Number plate holder | – (`chassis/`) | yes | open, open, closed |
 
 Another place? Add a line to `SLOTS`: no `_` in its id, no id another choice has (`left`, `side`, `front`, `plate` … are used).
 
-**Triangles of a part:** 12,000 close-up · 1,800 normal · 180 traffic · 0 far (`slots.LIMIT`; the far shape stays the type's). A pair counts twice. What a slot's standard uses is gone when another part stands there.
+**Triangles of a part:** 12,000 close-up · 1,800 normal · 240 traffic · 0 far (`slots.LIMIT`; the far shape stays the type's). A pair counts twice. What a slot's standard uses is gone when another part stands there.
 
 ## A type says its slots
 
@@ -67,7 +68,7 @@ SEAM = Seam(back=-.62, roof=3.66, front=1.56, width=2.5, frame=1.02, mounts={"ro
 SLOTS = (
     Slot("bumper", (1.55, 0, .80), ((-1.25, -.30), (1.25, -.30), (1.25, .30), (-1.25, .30)), drawn=("BUMPER", "NUMBER PLATE@front"), on="frame", room=(.35, .20), tags=("truck",)),
     Slot("headlamps", (1.55, .90, .90), ((-.26, -.08), (.26, -.08), (.26, .08), (-.26, .08)), drawn=("HEAD LAMP",), pair=True, on="frame", inside="bumper", form="note_slot", tags=("truck",)),
-    Slot("mirrors", (1.10, 1.26, 2.35), ((-.05, -.40), (.45, -.40), (.45, .40), (-.05, .40)), drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.45, .30), tags=("truck",)),
+    Slot("mirrors", (1.10, 1.26, 2.35), ((-.05, -.40), (.45, -.40), (.45, .40), (-.05, .40)), look="side", drawn=("MIRROR",), pair=True, on="door_fl", open=False, room=(.10, .40), tags=("truck",)),
 )
 MODULE = Cab("note_cab", "Cab of the note", make, asks=("doors",), seam=lambda v: SEAM, slots=SLOTS, hinges={"door_fl": Door((1.06, 1.24, 0), "z", -62)}, close=False)
 ```
@@ -76,21 +77,22 @@ MODULE = Cab("note_cab", "Cab of the note", make, asks=("doors",), seam=lambda v
 | --- | --- |
 | `id`, `at`, `outline` | the slot; its zero on the surface, in the type's coordinates; its corners from that zero as seen from outside: (y, z) at the front and rear, (x, z) at a side |
 | `look` | `front` · `side` (the left one) · `rear`: which way is out |
-| `drawn` | the type's own parts there: names begin so, the longest name wins (`"HEAD LAMP"` takes `HEAD LAMP COVER` too). `@front` / `@rear`: only those in that half. **A lamp's glass, bowl and source lie in one slot** |
-| `pair` | the same on the right: you describe and draw the left one |
+| `drawn` | the type's own parts there: names begin so, the longest name wins (`"HEAD LAMP"` takes `HEAD LAMP COVER` too). `@front` / `@rear`: only those before / behind the front axle; `@side`: only those beside the middle. `()` = nothing stands there (a van without a side step): its first choice is called "None". **A lamp's glass, bowl and source lie in one slot** |
+| `pair` | the same on the right: you describe and draw the left one. `"right"` = only on the right, still described as if on the left (the sliding door's rail) |
+| `also` | `(Also(at),)`: the same part stands there once more (the rear wheel arches). `Also(at, pair, on)` when those differ |
 | `on` | what it moves with, below |
-| `open` | True: a hole is behind it, a part must cover the outline. False: closed bodywork, a part may be smaller |
+| `open` | True: a hole or a groove is behind it, a part must cover the outline. False: closed bodywork, a part may be smaller |
 | `room` | metres a part may reach behind the surface and out of it. **Rooms of two slots never overlap**, so two parts never stand in one place |
 | `bow`, `lean` | the surface: metres out by the way across, and by the way up (a round nose is `bow=((-1.2, -.3), (0, 0), (1.2, -.3))`) |
 | `form` | the name of its opening, for lamps made for one opening only |
-| `inside` | cut into which slot: `"bumper"` or `"hatch"` |
+| `inside` | cut into which slot: `"bumper"`, `"hatch"`, or `"arches"` for a marker lamp in the edge |
 | `tags` | what parts ask for with `fits`: `truck` / `van`, `old` / `now` / `new`, `site`, `round_nose` … Add your own when a part needs it |
 | `standard` | a part of the shelf stands there from the start; then the type does not draw that place (`drawn=()`) |
 | `bare` | may be left away: the page also offers "None" (a visor, deflectors). Never lamps |
 | `only` | `{"form": ("closed", "crew")}`: a chassis cab has no rear bumper |
 | `sized` | `sized(v)` → `{"at": …}`: what differs with the type's size, a van's rear with its length |
 
-**Measure, do not guess:** `slots.measured(parts, look)` gives `at`, `outline`, `bow`, `lean` of parts you have drawn. **Is it right?** `slots.check_type(type, v, parts)` says every fault in a sentence: names that draw nothing, slots that overlap, a lamp in two slots, a hinge that is not where the drawing has it. `tests/test_slots.py` runs it for every type on the shelf, and `check_part` for every part in every slot it is offered in. You add no test.
+**Measure, do not guess:** `slots.measured(parts, look)` gives `at`, `outline`, `bow`, `lean` of parts you have drawn; `slots.surface(parts, look, from, to)` the same of closed bodywork (give it the type without what stands there). `corners`, `about`, `arch` write an outline. Ready to copy: `SLOTS` in `cabs_first/site.py` and `vans_first/large.py`. **Is it right?** `slots.check_type(type, v, parts)` says every fault in a sentence: names that draw nothing, slots that reach into each other, a slot that does not lie on the bodywork, a lamp in two slots, a hinge that is not where the drawing has it. `tests/test_slots.py` runs it for every type on the shelf, and `check_part` for every part in every slot it is offered in. You add no test.
 
 ## A part
 
@@ -160,7 +162,7 @@ A part draws from the slot's zero: x forward, y left, z up. **Of a pair it draws
 | `forms` | lamps: the openings they are made for. `()` = drawn to any outline they are given |
 | `openings` | its own openings for other slots, below |
 | `mounts` | where other things go on it, below |
-| `takes` | what it takes beside its slot: a slot (`"intake"`: a one-piece front), a mount (`"roof_rear"`), a place at a van's rear (`"step"`, `"tow"`, `"low"`, `"lamps"`) |
+| `takes` | what it takes beside its slot: a slot (`"intake"`: a one-piece front), a mount (`"roof_rear"`), a place at a van's rear (`"step"`, `"tow"`, `"low"`, `"lamps"`). Taking a slot does not take what is cut into it: name those too. **Taking `headlamps`, `taillamps` or a rear bumper: draw their lamps and say `gives=("headlamps",)`**, else it is refused |
 | `ahead` | metres the vehicle gets longer with it, at the front or at the rear. The legal length counts it |
 | `beside`, `above` | metres it stands out at each side; its top above the slot's zero when that may be the vehicle's highest point |
 | `couplings` | `{"ball": (x, y, z)}` from its zero |
@@ -179,7 +181,7 @@ A part draws from the slot's zero: x forward, y left, z up. **Of a pair it draws
 1. The opening belongs to what it is cut into: `headlamps` has `inside="bumper"` (or `"hatch"`).
 2. **A bumper that says nothing about a slot keeps the type's opening there:** same place, same outline. It gets it in `v.holes` and leaves it free. The type's own lamps stay, and so does another lamp that was chosen.
 3. **A bumper with another opening says it: `Opening(at, outline, fill, form)`** and always brings its own lamps, `fill` = the id of a part. "Standard" then means that part. The type's own lamps do not fit there any more and are not drawn.
-4. **A closed opening: `None`.** Nothing stands there. Headlamps and rear lamps can never be closed (UN R48).
+4. **A closed opening: `None`.** Nothing stands there. Headlamps and rear lamps can never be closed (UN R48): such a part is refused, with a sentence.
 5. **Refused, each with one sentence:** lamps whose `forms` do not have the opening's `form` ("Round lamps: made for another shape of opening than the one in this bumper"), lamps for a closed opening ("… has no opening for fog lamps"), an outline larger or smaller than `wide` / `high`, two parts in one place through `takes`, a thing on a mount that is taken or gone. On the page such a choice is grey and shows the sentence. When the bumper is chosen last, the lamps give way: back to "Standard", and that is said.
 
 ## What it moves with
@@ -198,6 +200,17 @@ What 0883f and 0887f put on a cab asks for a **mount**, never for a number: `Thi
 
 ## What must be true of a part (tested)
 
-- It covers an open slot's outline, but for `holes`; it stays within the outline and `room`.
-- It keeps its triangles; its materials are in `looks.KEYS`; headlamps bring dipped, main, position and indicator, rear lamps tail, stop, indicator and reversing.
+- It covers an open slot's outline, but for `holes`; it stays within the outline and `room`; it says with `ahead` and `beside` how far it stands out.
+- It keeps its triangles; its materials are in `looks.KEYS`; headlamps bring dipped, main, position and indicator, rear lamps tail, stop, indicator and reversing, a rear bumper its reflectors and the rear fog lamp.
 - Nothing of a real maker: no badge, name, grille pattern or lamp signature.
+
+## What it costs (measured on the 4-core web machine, 0903a)
+
+| 50 vehicles in a scene | shapes of cab and parts | time | meshes |
+| --- | --- | --- | --- |
+| site truck, all alike | 1 | 9 s | 4.2 MB |
+| site truck, 49 different sets of parts | 26 | 11 s | 7.6 MB |
+| large van, all alike | 1 | 12 s | 3.7 MB |
+| large van, 50 different sets | 27 | 13 s | 6.6 MB |
+
+Most of the time is the first one: the type is drawn once. The plain parts (`cab_parts/_plain.py`, `van_parts/plain.py`, never at random) only prove the way: 0903b and 0903c take them out when theirs are there.
