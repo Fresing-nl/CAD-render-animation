@@ -379,7 +379,7 @@ kind of line (`stamps.CALLS`).
 
 # 0852l – The clearance check sees the ship
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – **can start** (0813 merged) · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done · **Branch:** the session's
 **Area:** `blender/lifting_zones.py`, the plan and side views of the sheet, `core/lifting_drawing.py`, tests, guide
 
 Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
@@ -389,6 +389,35 @@ Report 0830b, rows 1 and 13; answer 4: ship and deck cargo count.
 4. "worst: grey" becomes what is missing: "not entered: ground pressure".
 5. Older plans: "check again" once, with the reason.
 **An independent tester** places 100 random containers and compares the distance by hand.
+
+## Report (0852l, 24 Dec 2026)
+
+**What changed**
+- **Everything that stands round the lift counts:** quay, hull, rails, house, deck cargo, vessel deck, workshop, yards, fences, vehicles, trees, placed library props, pipes. New: `core/lifting_around.py`, `blender/lifting_around.py`.
+- **The rule** (guide, row and sheet): the ground, a floor or a deck is no obstacle to what is above it. What stands beside the load counts from the start, also at the pick and the set-down. A pallet or cradle does not count for the load as long as the load is not lowered into it.
+- **Not looked at is named** in the row and on the sheet: water, grass and small stones, hidden parts, other machines that move in the same film. The tandem sheets say that they do not check the clearance.
+- **Plan and side views** draw the quay's edge, the ship, her deck and rails, halls; the side view cuts them in the boom's plane.
+- **"worst: grey" is gone:** the panel's title says "missing" (longer words were cut off there), the line under Check along the path says "Not entered: ground pressure."
+- **Older plans** say once "Check again: ship and quay count now."
+
+**The fault, before and after** (AT-40 with the 6 t pump skid on Quayside): before amber, 3.45 m to a container, the ship's rail not seen; now red, 0.52 m from the counterweight to the rail.
+
+**Tested** (4-core web machine; nothing on the owner's PC)
+- Independent tester (a subagent that did not write the code): 125 random containers on open ground, quay and deck, one crane pose; 125 agreed with its own exact distance. Largest excess 0.9 cm, on large parts 6.1 cm.
+- It also found 16 failing cases (wrong green or amber, old answers, false reds, things not named). All 16 are mended and stay as tests: `tests/test_lifting_around_indep.py`.
+- Found on the way: a part deep inside a roof read green; it reads 0 m, red.
+- Speed: check along the path on Quayside 2.4 s (before this task 5.0 s), in a workshop 3.5 s; plan sheet 20 s (before 22 s).
+
+**For the owner to know:** more lifts will read red. The default "Hoist clear" is 2 m and 3.05 m is needed from a structure, so passing over a rail or a neighbour at the pick can be red. Set the distance needed under Clearance & zones.
+
+**Left open**
+- An obstacle that moves in the same film counts as it stands now, not along its way (it is named).
+- A user's own object whose name starts with "FR " is taken for one of the app's drawings and is not seen or named.
+- Changed settings of a modifier (more copies in a row) do not ask for a new check.
+- Tandem lifts have no clearance check.
+- Not tried: a driving vehicle, a sailing ship as an obstacle, random containers at several crane poses.
+
+**Runs:** three full runs, no lane run. The first was red on two tests (the undo rule: a new temporary shape needed its reason; the tour dump not written again). I read only the first of the two, so the second run was red on the other one. The third is green (`db203218a`). **Model:** Opus · Medium, right for this part. **Subagents:** one, the tester.
 
 ---
 

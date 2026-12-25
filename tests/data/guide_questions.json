@@ -68,6 +68,7 @@
  ["render a stopped job again", ["queue-stop", "queue"]],
  ["sling", ["lifting-rigging"]],
  ["lift plan pdf", ["lifting-plan"]],
+ ["does the clearance count the ship and the quay", ["lifting-zones", "lifting-clearance-kinds"]],
  ["turn off the exclusion zone", ["lifting-ground-button", "lifting-zones"]],
  ["tandem lift plan sheet", ["lifting-multi-sheets"]],
  ["test tour", ["tour", "tour-test"]],

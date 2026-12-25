@@ -853,10 +853,9 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0852f | **A film to send: small stops at the start** | worker | Sonnet · Medium | **running** (24 Dec, `claude/laughing-bell-mi4wpa`) | tasks/0852-a-film-to-send.md |
 | 0852h | **A film to send: clashes are seen before the render** | worker | Opus · Medium | open – **can start** once 0852g is on `main` (answer 1: ★) | tasks/0852-a-film-to-send.md |
 | 0852i | **A film to send: cards that read, one font** | worker | Sonnet · Medium | **running** (24 Dec, branch `claude/wonderful-ritchie-o3f36w`) | tasks/0852-a-film-to-send.md |
-| 0852l | **A film to send: the clearance check sees the ship** | worker | Opus · Medium | **running** (24 Dec, `claude/relaxed-fermat-q4t2c4`) | tasks/0852-a-film-to-send.md |
 | 0852m | **A film to send: the lift starts on the ground and ends level** | worker | Opus · High | brief later (lead) – after 0813, 0656a (answer 6: ★) | tasks/0852-a-film-to-send.md |
 | 0852n | **A film to send: the quay and the ship on the 3D page** | worker | Opus · Medium | running (25 Dec, `claude/epic-feynman-b3s55x`) | tasks/0852-a-film-to-send.md |
-| 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – after 0852l | tasks/0852-a-film-to-send.md |
+| 0852o | **A film to send: placing a crane with numbers beside the mouse** | worker | Sonnet · Medium | brief later (lead) – 0852l is built | tasks/0852-a-film-to-send.md |
 | 0854c | **Ready-made camera moves: Three doors and the tile pictures** | worker | Sonnet · Medium | **running** (25 Dec, `claude/pensive-noether-firbaz`) | tasks/0854-ready-camera-moves.md |
 | 0854e | **Ready-made camera moves: Fly-over, follow with lag, focus pull, shake on any move** | worker | Opus · Medium | open – after 0854b, 0854c; brief later (lead) | tasks/0854-ready-camera-moves.md |
 | 0855a | **Pictures that look real with no set-up: Colours, main light and sky exposure** | worker | Opus · Medium | running (24 Dec) – `claude/blissful-faraday-p2qj9g` | tasks/0855-looks-with-no-set-up.md |
@@ -932,6 +931,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0852l | **A film to send: the clearance check sees the ship** – quay, ship, deck cargo, halls, fences and trees count; what is not looked at is named; the sheet draws the quay's edge, the ship and her deck; "worst: grey" says what is missing; tasks/0852-a-film-to-send.md | train |
 | 0860b | **A generator for workshops and yards: Generate… in the Workshop tab** – seven kinds with a picture, a size and a number make a whole workshop round the machine; Again, Back, Only the looks, Only the things, Hold what matters; it asks before it replaces changes made by hand and names them; outdoors several on one site; Again beside 11,500 parts 2.3 – 4.4 s on the 4-core web machine (was 3.0 – 6.8 s; the 2 s asked for are not reached there: open point 1); tasks/0860-workshop-generator.md | train |
 | 0866c | **The ocean floor makes room again** – a part, model or prop put down or moved on the seabed clears its place a moment after you let go, and the same stones come back where it stood; in a built animation its whole way is free; the free strip under a cable fits the cable as laid, also with a moving ship; 100 random placings clean; a 160 s film costs Build 0.5 s (2.7 s with 11,000 parts); tasks/0866-fixes-from-review-0865a.md | 0.2.670 |
 | 0852g | **A film to send: the queue does what you think** – Stop now stops only the running job; a stopped or failed one waits for **Render again**, Start queue leaves it out and says so; the first picture says "picture 1 · 40 %"; a rough time first in the Time test; every tested film's row says how long it takes, the queue "Ready about 05:40"; tasks/0852-a-film-to-send.md | 0.2.670 |
