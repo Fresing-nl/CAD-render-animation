@@ -254,7 +254,7 @@ Single and crew cab with an open frame behind it, twin wheels where they belong.
 
 # 0887g – People
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (his OK on b, 25 Dec; a's note) · **Starts from:** `main`, then merge `claude/quirky-euler-9v0vp1` (0887a) and `claude/cool-gauss-s9znki` (b's large van); queues when 0887b's large van is on `main`
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** built, `[full run]` green (25 Dec), not queued: waits for 0887b's large van on `main` · **Starts from:** `main`, then merge `claude/quirky-euler-9v0vp1` (0887a) and `claude/cool-gauss-s9znki` (b's large van); queues when 0887b's large van is on `main`
 **Area:** `core/vehicles/van_people/`
 
 The people versions of Volkswagen first (Caddy, Caravelle, Multivan, California, Grand California, Crafter minibus). Windows all round as real panes in their frames (fixed, sliding, tinted), by the glass rules of b, for each length. Minibus with 8 and with up to 22 seats · hotel or airport shuttle with luggage rack · taxi · crew van (two rows, load behind a bulkhead) · wheelchair van with ramp or lift · school bus of van size · ambulance and rescue van with a raised roof and blue lights (0836a's lamps, off unless asked) · camper, plain and with a raised roof, awning and side windows. Seats in rows by the length, belts, headrests, grab handles, floor, lit inside at dusk; step that comes out, sliding door, electric or by hand. People in it: the app's own persons (0155) as a choice, driver alone, half full, full.
@@ -272,9 +272,12 @@ bed, table, lifting roof, high roof, awning, entry step, taxi and school signs, 
 
 **Not there:** a sliding door that opens is the van type's own (b, c, d); the ramp and the lift at work can be chosen as soon as a type says its rear doors open. Vans are not offered in the app yet, so no tour stop, PC-check line or guide text: they come with 0887h.
 **For b:** its large van has no place in the frame yet; the pictures dress it as one for the moment (`tools/van_people_sheet.py`). `van_kit.py` and `large.py` still use the material `trim`; `van_trim` is the darker one meant for vans.
+**Found on the way and mended in the frame:** deep things on the left and the right wall could stand inside each other; a van that got windows by itself had no choice of glass. (Adding one more thing beside a grown shelf has to be done one way: said in the note.)
+**For the lead:** `tests/test_parts_kinds.py` (0859) now takes about 13 minutes of computing time (5 on 3 cores), `tools/ci_times.json` still says 45 seconds: its piece will be stopped again and again until it is split or its time is recorded.
+**To queue, once 0883a, 0887a and 0887b's large van are on `main`:** merge `main`, wait for green, `python3 tools/merge_train.py --queue --task 0887g --no-version` (nothing the user sees yet).
 **Changed in others' files:** `van_body.py` (the steering wheel leaned the wrong way), `van_frame.py` / `van_space.py` (seats in front, things at the rear doors, weight of people), `core/lamps.py` (two functions, one kind), `looks.py`.
 
-**Tests:** `tests/test_van_people.py` (37), `tests/test_van_frame.py` takes every new part at every level. No subagent. @RUNS@
+**Tests:** `tests/test_van_people.py` (39), `tests/test_van_frame.py` takes every new part at every level. No subagent. One `[full run]` (51845129974, green): four of its 173 jobs were stopped at their 15 minutes and run again once; three had hung on GitHub while fetching the code, the fourth is `test_parts_kinds.py` of the parts library.
 **Model and effort:** Opus, Medium: right.
 
 # 0887h – Random by use, on the page
