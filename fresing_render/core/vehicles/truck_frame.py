@@ -1,0 +1,290 @@
+"""What the modules of a truck say (task 0883a; no Blender). How to write one: ``tasks/0883/TRUCK-API.md``.
+
+A cab, an axle set, a thing on the frame, a body, a crane: one file (or a few in one file) in ``cabs/``, ``chassis/``, ``extras/``, ``bodies/`` or
+``cranes/``, found by its name. No module knows another. Each says how much room it takes and where; ``truck_space.py`` hands out the places and
+says in a sentence what does not fit. What holds for every vehicle put together (modules, pieces, levels, giving way) is in ``modular.py``.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
+from typing import Callable, Optional
+
+from . import kit
+from .modular import Frame, Module, Shelf, joined
+from .spec import Design, Field, Number, Option, Several
+
+SIZES = (("short_day", "Short day cab"), ("day", "Day cab"), ("sleeper", "Sleeper cab"), ("high", "High-roof sleeper cab"),
+         ("extra_high", "Extra-high sleeper cab"), ("crew", "Crew cab"))
+GROUPS = ("Cab", "Axles and length", "On the frame", "Body", "Crane", "Things", "Wheels", "Condition")
+
+# triangles: close, near, light. More is thinned out. The whole truck: 300,000, 60,000, 6,000 (tasks/0885-simple-and-detailed-vehicles.md)
+BUDGET = {"cab": (120000, 25000, 2500), "wheel": (10000, 1800, 120), "body": (80000, 9000, 900), "crane": (60000, 6000, 450), "thing": (20000, 1200, 80),
+          "axle": (12000, 1200, 60), "rails": (8000, 1000, 70)}
+FAR = {"cab": 76, "wheel": 22, "body": 44, "crane": 24, "thing": 12, "axle": 0, "rails": 12}
+
+
+# --------------------------------------------------------------------------------------------- what a module says
+@dataclass(frozen=True)
+class Mount:
+    """A place on the cab: its middle, which way is out, half its width across and half its other size (along the roof, or upright)."""
+    at: tuple
+    look: tuple = (0.0, 0.0, 1.0)
+    half: float = .9
+    deep: float = .3
+
+
+@dataclass(frozen=True)
+class Seam:
+    """Where a cab ends (metres; front axle x = 0, road z = 0). ``frame`` = the frame's upper edge it was drawn on."""
+    back: float                         # its back wall
+    roof: float
+    front: float
+    width: float
+    frame: float
+    under: float = 1.0                  # its lower edge above the frame
+    side: float = -.90                  # from here back the frame's sides are free
+    mounts: dict = field(default_factory=dict)      # roof_front, roof_rear, screen, bumper, grille, door, back -> Mount
+
+
+@dataclass(frozen=True)
+class Cab(Module):
+    """A cab type = a design of the kind "truck". ``seam(v)`` -> Seam."""
+    seam: Callable = None
+    sizes: tuple = ("day",)             # of SIZES; the first = what a new one has
+    bonnets: tuple = ()                 # ("short", "long")
+    tyre: tuple = (.36, .56)            # the smallest and the largest tyre radius under its arches
+    lift: tuple = (-.10, .12)           # how far the frame may stand below and above ``Seam.frame``
+    usual: dict = field(default_factory=dict)       # what a new one has: {"axles": "4x2", "left": ("tank",), …}
+    tonnes: float = 0.0                 # heavier than a day cab
+    offered: bool = False
+    colour: str = "RAL 9010"
+    about: str = ""
+    often: float = 1.0                  # how often this type is seen
+    waist: Callable = lambda v: 1.2     # the height of a two-colour line
+    role = "cab"
+
+
+@dataclass(frozen=True)
+class Axles(Module):
+    """An axle set. ``front`` = the steered axles from the first back; ``rear`` = ((x from the first driven rear axle, driven, steered,
+    twin, lifts), …)."""
+    front: tuple = (0.0,)
+    front_driven: bool = False
+    rear: tuple = ((0.0, True, False, True, False),)
+    wheelbase: tuple = (3.4, 6.7)       # first front axle to first driven rear axle: rigid trucks
+    tractor: tuple = ()                 # the same for a truck with a fifth wheel; () = there is none
+    overhang: tuple = (.80, .55, 3.75)  # behind the last axle: least, most as a share of the wheelbase, most
+    kerb: tuple = (4.7, 2.0)            # tonnes on the front and the rear axles, cab and frame without a body
+    rated: float = 20.5                 # tonnes it is built for (above the law's: only with a permit)
+    source: str = ""
+    role = "axles"
+
+    @property
+    def count(self) -> int:
+        return len(self.front) + len(self.rear)
+
+
+@dataclass(frozen=True)
+class Thing(Module):
+    """Something on the frame, behind the cab, at the rear or on the cab."""
+    where: str = "side"                 # side (left or right) | under | behind | rear | roof | front | door
+    room: Callable = lambda v: 0.0      # metres it takes along the frame (side, under, behind)
+    grow: str = ""                      # its own Number that is made to fit when it is automatic
+    likes: float = 0.0                  # … up to this
+    fills: bool = False                 # along the whole free side, over the other things (skirts, side guard): v.length says how long
+    slots: tuple = ()                   # at the rear: what it takes – "low" (under the frame), "middle", "floor" (the body's edge), "lamps"
+    mount: str = ""                     # on the cab: which mount
+    area: Callable = lambda v: ((-.3, .3, -.15, .15),)      # … and which part of it: across from, to, along from, to (metres from the middle)
+    high: Callable = lambda v: 0.0      # how far it stands above the frame (behind), above its mount (roof)
+    most: int = 1                       # how many of it in one list
+    role = "thing"
+
+
+@dataclass(frozen=True)
+class Body(Module):
+    """What stands on the frame. ``length``: least, most, step, usual – None = none (a fifth wheel). x = 0 its front wall, z = 0 the frame."""
+    length: Optional[tuple] = (3.0, 9.6, .05, 6.2)
+    high: Callable = lambda v: 1.0      # above the frame
+    width: Callable = lambda v: 2.55
+    conditioned: bool = False           # refrigerated: 2.60 m
+    least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
+    usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), …}: on every truck with this body
+    couplings: Callable = lambda v: {}  # {"fifth_wheel": (x, y, z)} in its own coordinates
+    role = "body"
+
+
+@dataclass(frozen=True)
+class Crane(Module):
+    """A loader crane. ``places``: behind_cab, middle, rear. x = 0 its front, z = 0 the frame."""
+    places: tuple = ("behind_cab", "middle", "rear")     # (in the middle: between two beds)
+    room: Callable = lambda v: .8       # metres along the frame
+    high: Callable = lambda v: 2.4      # above the frame, as it stands (folded or at work)
+    width: Callable = lambda v: 2.5
+    axles: Callable = lambda v: 2       # the least number of axles
+    role = "crane"
+
+
+@dataclass(frozen=True)
+class Shape(Module):
+    """A shape every truck has: ``rails``, ``axle``, ``wheel``. There is one of each."""
+    role = "shape"
+
+
+# what a module may ask for beside its own choices: name -> what it is
+FACTS = {
+    "frame_z": "the frame's upper edge above the road", "axle_z": "the wheels' middle above the road", "tyre_r": "the tyre's outer radius",
+    "tyre_w": "its width", "rim_r": "the rim's radius", "rim": "the rim's style", "tread": "the tyre's tread", "cab_back": "x of the cab's back wall",
+    "cab_roof": "the cab's height above the road", "cab_width": "the cab's width", "cab_size": "short_day … crew", "bonnet": "short or long, \"\" = none", "doors": "closed or driver",
+    "length": "how long to make it (things that fill a side; the rails)", "gap": "metres between the cab's back and the body or the fifth wheel",
+    "front": "rails: how far they reach before the front axle", "axles_x": "rails: where the axles are", "driven": "axle, wheel: is it driven",
+    "steered": "axle, wheel: is it steered", "twin": "axle, wheel: twin tyres", "springs": "air or steel", "track": "axle: the middle of the outer wheel",
+    "to_axle": "axle: metres to what drives it", "wide": "how wide the body is", "bed": "the body's length", "load": "tonnes on it", "half": "a thing on the cab: half its mount's width", "deep": "… and half its size along",
+    "side": "1 on the left, -1 on the right (only when the two differ in more than their side)"}
+
+
+SHELF = Shelf(("chassis", "extras", "bodies", "cranes", "cabs", "cabs_first"), FACTS, once=("cabs_first",))    # a cab in ``cabs`` replaces the first one
+module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
+
+
+def cab_of(sp: dict) -> Cab:
+    return module("cab", sp["design"][len("truck_"):])
+
+
+def designs() -> list:
+    """The cabs as designs of the kind "truck"."""
+    out = []
+    for c in sorted(modules("cab"), key=lambda c: c.id):
+        out.append(Design("truck_" + c.id, c.label, "truck", lambda sp: FRAME.layout(sp).size(), make, version=c.version, weight=c.often, offered=c.offered, colour=c.colour, about=c.about,
+                          zones=lambda sp: "fifth" not in body_of(sp).gives, waist=lambda sp: FRAME.layout(sp).waist(), couplings=lambda sp: FRAME.layout(sp).coupling(), fields=(), frame=FRAME))
+    return out
+
+
+# --------------------------------------------------------------------------------------------- the choices of a truck
+TYRES = {  # id: (label, outer radius, width, rim radius, for): r = rim / 2 + width x its series (ETRTO: 315/80 R 22.5 = 22.5 in rim, 315 mm wide, 80 % high)
+    "315/70R22.5": (.5063, .315, .2858), "315/80R22.5": (.5378, .315, .2858), "295/80R22.5": (.5218, .295, .2858), "295/60R22.5": (.4628, .295, .2858),
+    "385/65R22.5": (.5360, .385, .2858), "385/55R22.5": (.4975, .385, .2858), "285/70R19.5": (.4472, .285, .2477), "245/70R17.5": (.3938, .245, .2223)}
+RIMS = (("steel", "Steel, painted"), ("alloy", "Aluminium"), ("cover", "Smooth covers"), ("site", "Building site"), ("old", "Old, large holes"))
+
+
+@lru_cache(None)
+def _options(role: str) -> tuple:
+    return tuple(Option(m.id, m.label, m.weight) for m in modules(role))
+
+
+@lru_cache(None)
+def _things(where: str) -> tuple:
+    return tuple(Option(m.id, m.label, m.weight, m.fields) for m in modules("thing") if m.where == where)
+
+
+@lru_cache(None)
+def _fixed(cab_id: str) -> tuple:
+    """The choices that do not depend on others, the cab's usual one first."""
+    c = module("cab", cab_id)
+
+    def one(i, label, options, group, shape=True):
+        opts = [o if isinstance(o, Option) else Option(*o) for o in options]
+        lead = c.usual.get(i)
+        return Field(i, label, tuple(sorted(opts, key=lambda o: o.id != lead)), shape, group)
+
+    def some(i, label, where, group):
+        return Several(i, label, _things(where), True, group)
+    names = dict(SIZES)
+    head = [one("cab", "Cab", [(s, names[s]) for s in c.sizes], "Cab")]
+    if c.bonnets:
+        head.append(one("bonnet", "Bonnet", [(b, {"short": "Short", "long": "Long"}[b]) for b in c.bonnets], "Cab"))
+    head += [replace(f, id="cab_" + f.id, group="Cab") for f in c.fields]
+    frame = [one("axles", "Axles", _options("axles"), "Axles and length"),
+             Number("wheelbase", "Wheelbase", 2.8, 7.0, .05, "m", True, "Axles and length"),
+             Number("overhang", "Frame behind the last axle", .7, 4.0, .05, "m", True, "Axles and length"),
+             one("height", "Frame height", (("normal", "Normal", 6), ("low", "Low", 2), ("high", "High", 2)), "Axles and length"),
+             one("springs", "Springs", (("air", "Air", 5), ("steel", "Steel", 2)), "Axles and length"),
+             Number("load", "Load", 0.0, 30.0, .5, "t", False, "Axles and length"),
+             one("permit", "Wide or long load", (("no", "No", 1), ("yes", "Yes, with a permit", 0)), "Axles and length")]
+    on = [some("left", "On the left", "side", "On the frame"), some("right", "On the right", "side", "On the frame"),
+          some("behind", "Behind the cab", "behind", "On the frame"), some("rear", "At the rear", "rear", "On the frame")]
+    body = [one("body", "Body", _options("body"), "Body")]
+    crane = [one("crane", "Crane", (("none", "None", 9), *_options("crane")), "Crane")]
+    things = [some("roof", "On the roof", "roof", "Things"), some("front", "At the front", "front", "Things"), some("side", "On the cab's sides", "door", "Things")]
+    wheels = [one("tyre", "Tyres", [(t, t) for t in TYRES], "Wheels"), one("tread", "Tread", (("road", "Road"), ("site", "Building site", .3)), "Wheels"),
+              one("rim", "Rims", RIMS, "Wheels"), one("twins", "Rear tyres", (("twin", "Twin", 9), ("single", "Single", .3), ("wide", "Wide single", .6)), "Wheels")]
+    last = [one("doors", "Doors", (("closed", "Closed", 1), ("driver", "Driver's door open", 0)), "Condition")]
+    return tuple(head), tuple(frame), tuple(on), tuple(body), tuple(crane), tuple(things), tuple(wheels), tuple(last)
+
+
+def body_of(sp: dict) -> Body:
+    return module("body", sp.get("body")) or modules("body")[0]
+
+
+def crane_of(sp: dict) -> Optional[Crane]:
+    return module("crane", sp.get("crane"))
+
+
+@lru_cache(None)
+def _of_body(i: str) -> tuple:
+    m = module("body", i)
+    out = [replace(f, id="body_" + f.id, group="Body") for f in m.fields]
+    if m.length:
+        out.insert(0, Number("body_length", "Body length", m.length[0], m.length[1], m.length[2], "m", True, "Body"))
+    return tuple(out)
+
+
+@lru_cache(None)
+def _of_crane(i: str) -> tuple:
+    m = module("crane", i)
+    names = {"behind_cab": "Behind the cab", "middle": "In the middle", "rear": "At the rear"}
+    return (Field("crane_at", "Crane's place", tuple(Option(p, names[p], 1) for p in m.places), True, "Crane"), *(replace(f, id="crane_" + f.id, group="Crane") for f in m.fields))
+
+
+def fields(sp: dict) -> tuple:
+    head, frame, on, body, crane, things, wheels, last = _fixed(sp["design"][len("truck_"):])
+    c = crane_of(sp)
+    return (*head, *frame, *on, *body, *_of_body(body_of(sp).id), *crane, *(_of_crane(c.id) if c else ()), *things, *wheels, *last)
+
+
+def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
+    """The whole truck as one model."""
+    lay = FRAME.layout(sp)
+    return joined(lay.pieces(), lay.axle_list(), level, split, BUDGET)
+
+
+class TruckFrame(Frame):
+    shelf = SHELF
+    limits = (BUDGET, FAR)
+    order = ("side", "front", "roof", "rear", "behind", "right", "left", "load", "overhang", "wheelbase", "height", "springs", "tyre", "twins", "body_length", "crane_at",
+             "axles", "crane", "bonnet", "cab", "body", "permit")
+    size_fields = ("body_length", "body_height", "wheelbase", "overhang", "body_width", "roof", "crane", "cab", "body", "rear", "crane_at", "behind", "axles", "front")
+    lead = ("body", "crane", "cab", "axles")
+    keep_long = ("axles", "wheelbase", "body")
+    prefixes = ("body", "crane")
+
+    def fields(self, sp) -> tuple:
+        return fields(sp)
+
+    def work_out(self, sp):
+        from .truck_space import Layout
+        return Layout(sp)
+
+    def unlike(self, sp, name, a, b) -> float:
+        x, y = module(name, a), module(name, b)
+        if x is None or y is None:
+            return 9.0 if name == "crane" else 0.0                    # no crane at all comes last
+        if name == "axles":                                           # more axles before fewer
+            return abs(y.count - x.count) * 2 + (y.count < x.count) + (x.front_driven != y.front_driven) + 1 / (1 + y.weight)
+        return len(set(x.gives) ^ set(y.gives)) if name == "body" else 0.0
+
+    def title(self, sp) -> str:
+        more = [next((o.label for o in f.options if o.id == sp.get(f.id)), "") for f in fields(sp) if f.sort == "one" and f.id in ("cab", "axles", "body", "crane") and sp.get(f.id) != "none"]
+        return ", ".join([cab_of(sp).label] + [m if m[:1].isdigit() else m[:1].lower() + m[1:] for m in more if m])
+
+
+FRAME = TruckFrame()
+
+
+def _clear():
+    for f in (_options, _things, _fixed, _of_body, _of_crane):
+        f.cache_clear()
+    FRAME.forget()
+
+
+SHELF.changed.append(_clear)
