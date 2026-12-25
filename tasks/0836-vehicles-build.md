@@ -242,16 +242,23 @@ Box with tail lift · curtain side · refrigerated · flat bed and drop side · 
 > **His picks, 25 Dec 2026: all twenty.** He also wants more kinds, free sizes, steering, moves, a randomizer and own set-ups: that is `tasks/0884-trailers-you-put-together.md`, not this task.
 > **Round 2 is therefore short:** the twenty go in as they are (`offered=True`), moving parts named with their hinge, tests, `changes/0836d1.md`, `[full run]`, report, queue. **Soon: 0883a and 0884a build on it.** Not here any more: hoses, "Put a machine on it", moves in the app, close-up pictures, tour stop, guide (0884c, d, j, k, m). No new pictures for his OK.
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** running (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** `core/vehicles/semis.py`, `trailer_parts.py`, `trailer_bodies.py`, `designs/semi_*.py` (a file `trailers.py` would hide `vehicles.trailers()`)
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Branch:** `claude/dreamy-pasteur-ejw2ug` · **Area:** `core/vehicles/semis.py`, `trailer_parts.py`, `trailer_bodies.py`, `designs/semi_*.py` (a file `trailers.py` would hide `vehicles.trailers()`)
 
 Curtain side, box, refrigerated, flat bed, container (20 / 40 / 45 ft), tipper, tank, low loader with ramps, extendable for long parts, modular with many axles for heavy loads. Landing legs down when parked alone; hoses between truck and trailer hang and turn with it. **Put a machine on it:** the bed's height and place are known, so the user's model can be set on it.
 
-**Round 1** (`tasks/0836_page/d1/index.html`):
-- 20 designs, two of each of the ten kinds, in one file each (`designs/semi_*.py`), choices in `semis.py`; sizes and their sources: `tasks/0836/REF-d1.md`.
-- Made already, more than a sheet needs, because the sheet shows it: landing legs down / up, containers 20 / 40 / 45 ft, both tippers tipped, ramps down,
-  both extendable ones pulled out, lamps by the rules, near / light / far shape within the limits.
-- Tests: `tests/test_trailers.py` (every design in every state), three set-ups in `test_a_shape`, the sheet tool's new options.
-- The near shape of the two heavy ones is thinned from ~80,000 triangles to 60,000 by `kit.within`.
+**Report** (done 25 Dec 2026)
+
+- **What is there:** twenty semi-trailers, two of each of ten kinds, one file each (`designs/semi_*.py`); kinds and choices in `semis.py`, tools in `trailer_parts.py` and
+  `trailer_bodies.py`; choice sheet `tasks/0836_page/d1/index.html`. A file `trailers.py` would hide the function `vehicles.trailers()`, so it is `semis.py`.
+- **Exactly as picked:** all 98 states (every design, every choice, near and light) compared with the choice sheet's code: the same points.
+- **Moving parts with their hinge:** landing legs, tipping body, tailgate, rear doors (seven designs), side door, tail lift, ramps, the pole trailer's two turning beams, every
+  wheel. Table for 0883a, 0884a and j in `tasks/0836/VEHICLE-API.md`. New for all vehicles: a part on another moving part (`Door.on`), `Kind.pose`.
+- **Not parts of their own yet:** rams of tipper and ramps, curtains, container doors, pulling out. Steering axles are only marked.
+- **Sizes:** `tasks/0836/REF-d1.md`. Smooth box, deep bed and heavy modules compared with the makers' own sheets, most others from search results, some estimated (named there).
+- **Tests:** `tests/test_trailers.py` (every design in every state: triangles, sizes, lamps and side markers by R48, king pin, legs, hinges; in parts = in one piece),
+  `test_vehicles.py` (a tipper in parts in Blender, its rig), three set-ups in `test_a_shape`. The two heavy ones are thinned from ~80,000 to 60,000 triangles.
+- **GitHub:** the `[full run]` 51799903438 green the first time (172 jobs, 15.9 min). Round 1's run 51687743638 had one red test, `test_backups_0706.py` "a newer autosave after a sudden stop"; it was green now, cause not looked for.
+- **Not looked at by a second AI or a subagent.** Opus · Medium was right.
 
 # 0836d2 – Drawbar trailers, and trailers behind cars and vans
 
