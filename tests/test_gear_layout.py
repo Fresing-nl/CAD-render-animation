@@ -305,7 +305,7 @@ def test_words():
 def test_the_strip_groups_and_my_items():
     groups = TD.strip_items()
     assert [t for t, _ in groups] == ["Hooks and fixed points", "Links and shackles", "Legs and slings",
-                                      "Hoists and swivels", "Spreaders", "Ends"]
+                                      "Hoists and swivels", "Heave units", "Spreaders", "Ends"]
     kinds = {k for _t, its in groups for k, _l, _n in its}
     assert kinds == set(LS.KINDS) - {"group"}
 
