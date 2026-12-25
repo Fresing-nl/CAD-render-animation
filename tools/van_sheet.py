@@ -25,22 +25,46 @@ SHOTS = {
     "low": ((4.6, 3.2, .55), (-.6, 0, .62), 40, .56), "behind": ((-7.6, -1.6, 1.35), (-4.6, -.35, 1.05), 45, .66), "wheel": ((.9, 3.0, .75), (-.10, .9, .52), 45, .62)}
 
 
+def spec_of(kind, size="", **more):
+    """The van's text: ``size`` = "l4 high", "l3 low crew", "chassis twin body=box" … (what it is called tells which choice it is)."""
+    from fresing_render.core import vehicles as V
+    from fresing_render.core.vehicles import van_frame as F
+    where = {**{i: "roof" for i, _l in F.ROOFS}, **{i: "form" for i, _l in F.FORMS}, **{i: "drive" for i, _l in F.DRIVES}, "battery": "power"}
+    for t in size.split():
+        k, _, v = t.rpartition("=")
+        more[k or where.get(t, "length")] = v
+    sp = V.new("van", design="van_" + kind, dirt=0.0, seed=3)
+    return V.change(sp, **more) if more else sp
+
+
 def made(kind, size, level, keep="", **more):
-    """The van; ``keep`` = a folder where it stays until its code changes (making one takes half a minute)."""
-    from fresing_render.core.vehicles import van_kit
+    """The van from the frame, as the app shows it; ``keep`` = a folder where it stays until its code changes (making one takes half a minute)."""
+    from fresing_render.core.vehicles import kit, modular, van_frame as F
+    sp = spec_of(kind, size, **more)
+    layout = F.FRAME.layout(sp)
+
+    def make():
+        """Every module once, then put in its places."""
+        shapes, parts, lamps = {}, [], []
+        for p in layout.pieces():
+            if p.key not in shapes:
+                shapes[p.key] = modular.model_of(p, level, False, F.BUDGET)
+            m = modular.placed(shapes[p.key], p)
+            parts += m.parts
+            lamps += m.lamps
+        return kit.Model(parts, lamps=lamps, axles=layout.axle_list())
     if not keep:
-        return van_kit.van(kind, size, level, **more)
+        return make()
     import glob
     import hashlib
     import pickle
-    h = hashlib.sha256(repr((kind, size, level, sorted(more.items()))).encode())
+    h = hashlib.sha256(repr((level, sorted(sp.items(), key=str))).encode())
     for f in sorted(glob.glob(os.path.join(ROOT, "fresing_render", "core", "vehicles", "**", "*.py"), recursive=True)):
         with open(f, "rb") as q:
             h.update(q.read())
     f = os.path.join(keep, h.hexdigest()[:20] + ".pickle")
     if not os.path.isfile(f):
-        m = van_kit.van(kind, size, level, **more)
-        m.skin, m.warp, m.rows = None, None, None
+        m = make()
         os.makedirs(keep, exist_ok=True)
         with open(f + ".new", "wb") as q:
             pickle.dump(m, q)
@@ -145,15 +169,15 @@ def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0
     import bpy
     from fresing_render.blender import lamps as L, vehicles as B
     from fresing_render.core import vehicles as V
-    from fresing_render.core.vehicles import bake, van_kit
-    sp = V.new("van", design=old or "van_large", dirt=0.0, seed=3)
+    from fresing_render.core.vehicles import bake
+    sp = V.new("van", design=old, dirt=0.0, seed=3) if old else spec_of(kind, size)
     m = V.design_of(sp).make(sp, "light" if level == "light" else "near") if old else made(kind, size, level, keep, **more)
     a, names = bake._arrays(m.parts, m, {})
     me = B._mesh(f"{old or kind} {size} {level}", a, names, m.lamps)
     ob = bpy.data.objects.new(me.name, me)
     scene.collection.objects.link(ob)
     ob.location = at
-    sp["paint"] = {**sp["paint"], "scheme": "one", "c1": colour or (V.design_of(sp).colour if old else van_kit.vans()[kind].colour)}
+    sp["paint"] = {**sp["paint"], "scheme": "one", "c1": colour or V.design_of(sp).colour}
     for k, v in B.numbers(sp).items():
         ob[k] = v
     ob["fr_far"] = 0
@@ -207,7 +231,7 @@ def cam_text(t):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("kind", nargs="?", default="large")
-    p.add_argument("--size", default="")
+    p.add_argument("--size", default="", help="what it is: 'l4 high', 'l3 low crew', 'chassis twin body=box'")
     p.add_argument("--shots", default="")
     p.add_argument("--cam", action="append", default=[])
     p.add_argument("--out", required=True)
@@ -221,7 +245,7 @@ def main(argv=None):
     p.add_argument("--keep", default="", help="a folder where the made van stays until its code changes")
     p.add_argument("--colour", default="")
     p.add_argument("--tag", default="")
-    p.add_argument("--row", default="", help="sizes side by side, each with its level: long:near,medium:light")
+    p.add_argument("--row", default="", help="several side by side, each with its level: 'l4 high:near,l3 low:light'")
     p.add_argument("--apart", type=float, default=2.9)
     a = p.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
@@ -237,7 +261,7 @@ def main(argv=None):
     else:
         put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey, stripes=a.stripes, keep=a.keep)
     print("ready", round(time.time() - t, 1), "s", flush=True)
-    stem = "_".join(q for q in (a.old or a.kind, a.size, "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", "stripes" if a.stripes else "", a.tag) if q)
+    stem = "_".join(q for q in (a.old or a.kind, a.size.replace(" ", "_").replace("=", "-"), "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", "stripes" if a.stripes else "", a.tag) if q)
     for n, at, to, lens, shape in [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:
         t = time.time()
         f = os.path.join(a.out, f"{stem}_{n}.jpg")

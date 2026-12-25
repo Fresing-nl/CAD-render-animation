@@ -33,8 +33,8 @@ RIMS = (("cover", "Wheel covers"), ("steel", "Steel"), ("slots", "Steel, silver"
 DOORS = (("closed", "Closed"), ("driver", "Driver's door open"), ("slide", "Sliding door open"), ("rear", "Rear doors open"), ("work", "Sliding and rear doors open"))
 GROUPS = ("Van", "Doors", "Drive", "Inside", "On the roof", "Outside", "Body", "Wheels", "Condition")
 
-# triangles: close, near, light ("cab" = the van itself). The whole van: 200,000, 60,000, 6,000 (tasks/0887-vans-you-put-together.md)
-BUDGET = {"cab": (120000, 38000, 4200), "wheel": (9000, 2200, 150), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "thing": (12000, 1200, 190)}
+# triangles: close, near, light ("cab" = the van itself). The whole van: 200,000, 60,000, 12,000 (tasks/0885, "Triangles"; the first shapes stay far below)
+BUDGET = {"cab": (145000, 46000, 9000), "wheel": (9000, 2200, 150), "axle": (4000, 700, 40), "under": (8000, 900, 100), "body": (50000, 9000, 700), "thing": (12000, 1200, 190)}
 FAR = {"cab": 120, "wheel": 28, "axle": 0, "under": 0, "body": 48, "thing": 12}
 
 
@@ -253,6 +253,7 @@ def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:
 class VanFrame(Frame):
     shelf = SHELF
     limits = (BUDGET, FAR)
+    whole = (60000, 12000)                                  # normal, traffic: ``bake.model``
     order = ("at_front", "outside", "at_rear", "on_roof", "floor", "right", "left", "load", "under", "rim", "wall", "doors", "rear_doors", "side_door", "body_length", "power", "drive", "roof", "length", "body", "form")
     size_fields = ("body_length", "body_height", "body_width", "on_roof", "at_rear", "length", "roof", "body")
     lead = ("form", "body", "length", "roof", "drive")

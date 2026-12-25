@@ -519,11 +519,12 @@ def _normals(V, T):
     return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 
 
-def decimate(V, T, want, rounds=60, shine=None):
+def decimate(V, T, want, rounds=60, shine=None, until=0.0):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
     border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved.
     ``shine`` = (normal of every point, metres): how far the normals turn away from the full shape's counts too, as that many metres a radian (quadrics of
-    the attributes, after Hoppe): along a fold points go, across it they stay, and none is drawn from a fold far into the flat, which shows as a scratch."""
+    the attributes, after Hoppe): along a fold points go, across it they stay, and none is drawn from a fold far into the flat, which shows as a scratch. ``until`` = stop where the next
+    edge would cost more: metres off, squared, over the square root of the area round it, so that a small thing and a large one lose their shape together."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
     fn = _normals(V, T)
@@ -534,6 +535,7 @@ def decimate(V, T, want, rounds=60, shine=None):
     for c in range(3):
         np.add.at(Q, T[:, c], K)
     H = np.concatenate([V, np.ones((n, 1))], 1)
+    area = np.bincount(T.ravel(), np.repeat(ar / 6, 3), n)
     if shine is not None:                                              # each normal as a plane over its triangle: Q takes the squares, L and W the rest
         NN, much = shine
         e1, e2, m = V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]], pl[:, :3]
@@ -580,10 +582,14 @@ def decimate(V, T, want, rounds=60, shine=None):
         if shine is not None:
             l, w = (L[E[:, 0]] + L[E[:, 1]]).reshape(-1, 3, 4), W_[E[:, 0]] + W_[E[:, 1]]
             cost += np.stack([w * (NN[E[:, b]] ** 2).sum(1) - 2 * np.einsum("ek,ekj,ej->e", NN[E[:, b]], l, H[E[:, b]]) for b in (1, 0)], 1)
+        if until:
+            cost /= np.sqrt(area[E[:, 0]] + area[E[:, 1]] + 1e-9)[:, None]
         cost[(rim[E] > 0) & ~((cnt == 1)[:, None] & (rim[E] == 2))] = np.inf          # a border point only along its border
         way = cost.argmin(1)
         cost = cost.min(1)
         ok = np.isfinite(cost) & ~np.isin(code, refused)
+        if until:
+            ok &= cost <= until
         if not ok.any():
             if idle or not len(refused):
                 break
@@ -629,6 +635,7 @@ def decimate(V, T, want, rounds=60, shine=None):
         idle, to = 0, np.arange(n)
         to[u[good]] = v[good]
         np.add.at(Q, v[good], Q[u[good]])
+        np.add.at(area, v[good], area[u[good]])
         if shine is not None:
             np.add.at(L, v[good], L[u[good]])
             np.add.at(W_, v[good], W_[u[good]])

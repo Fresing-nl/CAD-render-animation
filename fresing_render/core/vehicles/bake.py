@@ -58,8 +58,10 @@ def _arrays(parts, m, rest):
 def model(sp: dict, level: str, split: bool = False) -> kit.Model:
     """The design's shape at a level, within its limit of triangles."""
     with kit.at_level(level):
-        m = spec.design_of(sp).make(sp, level, split)
-        m.parts = kit.within(m.parts, NEAR) if level == "near" else kit.within(kit.light_only(m.parts), LIGHT)
+        d = spec.design_of(sp)
+        near, light = getattr(d.frame, "whole", (NEAR, LIGHT))
+        m = d.make(sp, level, split)
+        m.parts = kit.within(m.parts, near) if level == "near" else kit.within(kit.light_only(m.parts), light)
     return m
 
 
