@@ -38,6 +38,12 @@
 Vehicles that dig, carry, empty and spray: **0898**. Lifts for garages: **0899**. Boat lifts and launching: **0900**, 0889e.
 **From now on every page he gets shows every option of every choice** at least as a small picture, named as in the app (owner).
 
+## His answer to the page of b, the two cabs (owner, 25 Dec 2026, evening): he likes both
+
+> "I like the two. I want more configurability and accessories … Traffic, seen from 60 m, needs to be better for both. And there could possibly be one for traffic even further away. And some edges could have some clean-up to look more round / straight; in some places there are some strange bumps, rough places."
+
+(Shortened, spelling put right by the lead.) **The look is his OK:** c, d, f, 0886 and 0896c are open by it, each with its other waits. What is to be mended: **"0883b, part 2"** below; he sees it again but it lands without waiting. Other bumpers, lamps, grilles, presets and random over them: **`tasks/0903-change-any-part.md`**. Bull bars and lights all round: **f**, made larger. Levels: **0885a**.
+
 ## What is wrong today (lead, from the 36 pictures and the code of `claude/brave-fermi-bcgoau`)
 
 **1. A truck is one block.** Every design file writes cab, axles, tanks, boxes and fifth wheel at fixed places for one length. Another wheelbase or a fourth axle means another file. The choice `extra` holds one thing at a time. Each different truck is a mesh of its own: 4 – 8 s to make, nothing shared with its neighbour.
@@ -206,9 +212,19 @@ It holds 0836d1's finished branch. Its What's new is `changes/0883a.md`. **Model
 **Then stop: "WAITING FOR YOU:"** page `tasks/0883_page/b/index.html`: both types, before and after, front corner, front, side, rear corner, close at the door and at the lamp, every cab size, by day and at dusk; links to the real ones beside them; a tick, a remark, a Copy bar. For the page the cab stands on 0836c1's chassis.
 **Hand-over for c and d:** `tasks/0883/CAB-WAY.md`, one page: how to go from drawing to cab, what fooled the eye, the tools.
 
+# 0883b, part 2 – Mend, then land (same session, branch `claude/jolly-lovelace-vwrc7h`)
+
+1. **Edges and rough places, both cabs, all sizes, Close-up and Normal.** Find them all, not only these: render grey and with a striped sky (the stripes must run on without a kink) all round from 1.5 m, list every place, mend, same pictures again. The lead sees in the page's pictures: *long distance* – the fold from hatch corner to grille ends in a dent; the corner vane stands off the body like a loose sheet, its lower edge does not meet the hatch; light bits show through the slot between hatch and bumper; the lower door reflects in waves · *site* – the upper edge of the hatch waves left and right of the badge; the slot between hatch and bumper is uneven, with a lump in the middle. Straight things straight, round things in one even curve; slots of even width.
+2. **Traffic, new limit: 6,500 triangles a cab** (was 2,500; table in 0885). By outline, not by number: nowhere more than 10 mm off Normal's outline, no hole, no spike, no bent edge. Seen now: the side deflector of the long-distance cab is a split spike with daylight behind it; roof, wheel arch, grille and lamp corners are bent; both side window outlines have lost corners; the site cab's wheel arches are angular.
+3. **Traffic, further away: 900 triangles a cab,** nowhere more than 27 mm off (0885's fifth level `distant`; until 0885a has it in the frame, as a level of `cab_kit`). Far as it is.
+4. **Pictures from 25, 60, 70 and 150 m,** at the size a film shows them, and the same from close by; before and after.
+5. **Into the frame:** merge 0883e's branch (`claude/nice-davinci-nob6wi`, holds 0883a); both cabs as `MODULE = Cab(…)` by `TRUCK-API.md`, on e's chassis; steered wheels checked against bumper and steps. `CAB-WAY.md` gets what was learned on edges and on Traffic: c and d work by it.
+6. `[full run]` green → report, the page brought up to date in `tasks/0883_page/b/`, queue when 0883a and 0883e are on `main`. **No second OK needed;** what he still finds goes into 0903b.
+
 # 0883c – Cabs: square long distance, town and region · 0883d – Cabs: electric, old with a bonnet
 
-**Who:** worker each · **Model:** Opus · effort High · **Status:** wait for his OK on b
+**Who:** worker each · **Model:** Opus · effort High · **Status:** his OK on b is there (25 Dec); start after 0883b part 2's green run (from its branch) and 0903a's note `tasks/0903/PARTS-API.md`
+**With slots from the start:** the front, lamps, grilles, mirrors and visor are parts by that note, at least two choices for bumper, headlamps and grille per cab. Traffic and Distant traffic by 0883b part 2, points 2 and 3.
 **Area:** c `cabs/long_square.py`, `cabs/town.py` · d `cabs/electric.py`, `cabs/old_bonnet.py`; `cab_kit.py` only by additions at the end
 
 The same way, points 1 – 7 of b, with `CAB-WAY.md`.
@@ -232,8 +248,16 @@ Every moving part is one 0847's rig can use (`tasks/0847/RIG-API.md`). Pictures:
 
 # 0883f – Things on the truck
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for a's note and his OK on b
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start (a's note and his OK on b are there)
+**Starts from:** `main`, then merge `claude/nice-davinci-nob6wi` (0883e, holds 0883a) and `claude/jolly-lovelace-vwrc7h` (b's cabs, for the pictures; merge its part 2 when it is there); queues when 0883b is on `main`
 **Area:** `core/vehicles/extras/`
+
+**Owner, 25 Dec: "different bumper types, bull bars, headlights, lights around the truck, able to change many kinds of parts".** Bumpers, headlamps and grilles are 0903; **the rest is here, and it is what he asks for most:**
+- **Bull bars and guards, at least eight:** low tube under the bumper, tube with lamps, two- and three-tube bar, full front guard, moose guard for the north, building-site beam, plough plate, stone guard before screen and lamps; polished, black, body colour; each with 0, 2, 4 or 6 lamps.
+- **Lights all round, each a choice:** roof bar in three heights with round, square or LED lamps · row in the visor · grille and bumper lamps · marker rows along roof, cab side, skirts and frame · step and door lights · lights in the wheel arches and under the skirts · work lamps rear, sides and behind the cab · beacons, long amber bars, flashing lamps in the grille · lit name board · reversing lamps. They shine (0836a); what R48 does not allow on the road is offered as "show" and said in its sentence.
+- Each choice as a picture on the page, plus eight whole trucks that show them together, by day and at dusk.
+
+The list as written before:
 
 Many at once, each on a mount point of the cab or a place on the frame: light bars on roof, grille and bumper (they shine: 0836a) · beacons, long amber bars · sun visors, three shapes · horns · roof and side deflectors · bull bar, stone guard, plough plate · camera mirrors · name board, lit or plain · aerials, air conditioner · side skirts · chequer-plate deck, ladder, headboard with chains and straps on it · tool boxes, broom and shovel holder, wheel chocks, fire extinguisher, cones, water can · mud flaps, plain or with a print · number and warning plates, orange plates, "Wide load" boards and flags · flags on the roof · curtains and little things behind the screen. Each says which types and uses it is seen on, so random does not hang a long-distance light bar on a dustcart.
 
