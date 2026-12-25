@@ -27,6 +27,8 @@ def _cabinet(s, L, w, z0, z1, deep, pipes=2):
         s.box("CABINET DOOR", "stainless", (L - .02, L), f(.003, y - .004), (z0 + .004, z1 - .024), .005, node=n)
         s.box("CABINET LATCH", "steel", (L - .002, L + .014), f(.04, .09), ((z0 + z1) / 2 - .06, (z0 + z1) / 2 + .06), .005, node=n)
         s.m.doors[n] = Door((s.x(L), q * (y + .004), 0.0), "z", -q * 118.0)
+    for d in (a + .06, L - .10):                                          # it stands on the frame
+        s.side_plate("CABINET FOOT", "chassis", [(d - .04, -.12), (d + .04, -.12), (d + .04, z0 + .002), (d - .04, z0 + .002)], (.40, .46))
     if s.near:
         zc = z0 + (z1 - z0) * .42
         for k in range(pipes):
@@ -125,7 +127,7 @@ def tipping_silo(v):
     for d in np.linspace(a + .5, b, max(3, round((b - a) / 2.2))):
         s.side_plate("SADDLE", "body", [(d - .10, .10), (d + .10, .10), (d + .05, .42), (d - .05, .42)], (.46, .49), node="tip")
         s.side_plate("SADDLE", "body", [(d - .05, .10), (d + .05, .10), (d + .05, .46), (d - .05, .46)], (.80, .83), node="tip")
-        s.box("SADDLE FOOT", "body", (d - .05, d + .05), (.44, .83), (.06, .12), .004, both=True, node="tip")
+        s.box("SADDLE FOOT", "body", (d - .05, d + .05), (.50, .83), (.09, .145), .004, both=True, node="tip")
     z = zc - r + .30
     s.tube("POWDER VALVE", "steel", [(L - .34, 0, z), (L - .12, 0, z)], .20, v.pick(28, 18, 8), node="tip")
     s.tube("OUTLET CAP", "stainless", [(L - .12, 0, z), (L - .02, 0, z)], .13, v.pick(24, 14, 8), node="tip")

@@ -162,6 +162,15 @@ MODULE = Chassis("plain_beams", "Two plain beams", make, lay=lay, asks=("ahead",
 - `numbers` = what can be sized: `length`, or `bed` when the length follows from the axles; `floor`. `pull=(first, each further one, step)` with a choice `tubes`. `widens`. `lines`, `front_lines`, `tyres`, `axle`, `fronts` = what it goes with, the first is what it gets.
 - Tags of frames: `floor` (a bed), `level` (from front to rear, for closed bodies), `locks`, `saddles` (tanks), `tips`, `beam` (two supports), `second` (a trailer behind it), `light` (behind a car), `boards`.
 
+## Since 0884f: what opens, and what one load asks of its bed
+
+- **What opens:** a body's or a load's `states` = choices whose first option is "at rest"; `away = {(state, option): {node: share 0 … 1}}` says which part goes how far. `pose()` reads it, 0884j moves the same parts. Every node has a `Door` in `s.m.doors` and a name in `moves`.
+- **Hinges:** `Door(how=…)` "z" (a door), "y" (a tailgate), **"x"** (along the vehicle: drop boards, tipping to the side), "slide".
+- `aside` = room a movement needs beside the body; `within` = a load stands between the boards; `room`, `bays` = a tank's compartments, the bunks a timber load lies on.
+- **A load on a "seat"** (`on="seat"`) stands on what its frame gives it: the coil trough, the glass rack's ledges. `special` = the kind of bed it asks for; another bed refuses it in a sentence.
+- A frame's `pulls(sp …)` = how far it pulls out for the load that is on it (45 ft container: 1.524 m); `well` = the body starts at the frame's floor.
+- Containers: `trailer_loads/containers.py`; their castings stand on `GRID` (5.853 m, ISO 668).
+
 ## A coupling, a front, an axle, legs, lamps
 
 One of each class in `trailer_chassis/` shows how: `couplings.py` (`how`, `height`, `ahead`, `wide`, `turns`, `fold`), `fronts.py` (`length`, `deck`, `clear`), `axles.py` (`track`), `stands.py` (`at`, `y`, `couples`), `lamps.py`. What each says is written beside it in `trailer_frame.py`.
