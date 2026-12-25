@@ -55,7 +55,7 @@ def render(job, out, width=STEP, samples=64):
     name, kind, (more, shot, _w) = job
     tmp = os.path.join(out, "tmp_" + name)
     os.makedirs(tmp, exist_ok=True)
-    subprocess.run([sys.executable, os.path.join(HERE, "cab_sheet.py"), "shots", kind, *more, *(["--shots", shot] if shot else []), "--out", tmp, "--width", str(width), "--samples", str(samples)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run([sys.executable, os.path.join(HERE, "cab_sheet.py"), "shots", kind, *more, "--shots", shot, "--out", tmp, "--width", str(width), "--samples", str(samples)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     f, = os.listdir(tmp)
     os.replace(os.path.join(tmp, f), os.path.join(out, name + ".jpg"))
     os.rmdir(tmp)

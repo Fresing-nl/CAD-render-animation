@@ -228,11 +228,11 @@ def pressing(fields=(), lines=(), bumps=()):
 
 class Shell:
     """One body as a skin. ``near`` skins are cut from the fine surface, the light one from the cage itself."""
-    def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005):
+    def __init__(self, cab, body: Body, height=None, scores=(), keep=.74, step=.085, fixed=False, tol=.0005, light=.5):
         near = cab.near
         V, F = body.cage(step if near else .16, 5 if near else 2)
         self.S = Skin(V, F, solid=1 if near else 0, master=2 if near else 1, tol=tol if cab.close else .0015 if near else .012, height=height if near else None, scores=scores if near else (),
-                      keep=keep if cab.close else .62 * keep if near else .5, lips=near)
+                      keep=keep if cab.close else .62 * keep if near else light, lips=near)
         self.fixed = fixed                                                            # stays on the frame when the cab moves
         self.S.parts = cab.fixed if fixed else cab.out
         self.cab, self.B, self.out, self.near = cab, body, self.S.parts, near
@@ -292,6 +292,9 @@ class Shell:
         S = self.S
         c = self.f(outline, deep) if look in ("front", "pair") else self.s2(outline, 1) if look == "side" else self.by(look, outline)
         V, T = S.surface(S.solid ^ c(grow))
+        n, y = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), np.sign(V[T].mean(1)[:, 1])
+        out = {"side": y * n[:, 1], "back": -n[:, 0], "roof": n[:, 2]}.get(look, n[:, 0] + .5 * y * n[:, 1])
+        V, T = weld(V, T[out > 0])                                                   # only the outside: a block before the cab has a back too
         if not self.near and len(T) > 60:
             from .kit import decimate
             V, T = decimate(V, T, 40)

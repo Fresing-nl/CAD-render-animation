@@ -127,10 +127,10 @@ def front(c, B):
     # ---- the hatch, a block of its own before the front wall; the tray in it, the pressed plate in the tray, the slit under it, the cooler behind both
     P = B.piece(1.13, 2.045, 1.118, HATCH, wide=.004, rt=.030, rl=.020)
     dish, edge = shield(.97, .62, 1.05, 2.12, .010, P.nose)
-    h = c.shell(P, height=dish, scores=edge)
+    h = c.shell(P, height=dish, scores=edge, light=.95)
     h.over("CORNER VANE", h.f2(rounded([(1.010, 1.24), (1.5, 1.20), (1.5, 1.960), (1.050, 1.935)], [.03, 0, 0, .05], 5), P.nose - 1.150), "body", lift=.030, r=.005, depth=.014)
     h.cut("VANE CHANNEL", h.f2(rounded([(1.075, 1.275), (1.5, 1.275), (1.5, 1.925), (1.100, 1.925)], [.04, 0, 0, .04], 5), P.nose - 1.05), gap=0, r=.006, depth=.02, keep=False)
-    h.sunk("GRILLE", SLOT, "front", .072, "body", "body", shrink=.955, r=.008, hole=False)
+    h.sunk("GRILLE", SLOT, "front", .072, "body", "dark", shrink=.955, r=.008, hole=False)
     h.panel("HATCH", sym(rounded([(0, 1.0), (1.5, 1.0), (1.5, 2.2), (1.02, 2.2), (.99, 2.020), (.56, 1.900), (0, 1.895)], [0, 0, 0, 0, .05, .20, 0], 6)), deep=P.nose - 1.1185, gap=0, r=.004, depth=.05)
     h.mesh("GRILLE MESH", "gloss", PLATE, .044, (.046, .038), .009, .45, thick=.010)
     h.frame("GRILLE FRAME", "gloss", PLATE, [(-.076, -.004), (-.026, -.004), (-.020, .002), (-.026, .012), (-.076, .012)])
