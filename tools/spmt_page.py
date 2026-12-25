@@ -19,22 +19,22 @@ sys.path.insert(0, HERE)
 from vehicle_sheet import SCRIPT, STYLE                                                       # noqa: E402
 
 SHEET, PROOF = os.path.join(HERE, "spmt_sheet.py"), os.path.join(HERE, "spmt_proof.py")
-TOP = "-3.0,-.01,17 -3.0,0,0 36 .42"
 # (name, what to put together, cameras by name or as text, more arguments): one run each
 JOBS = [
     ("module", "lines=6,wear=used", ["corner", "side", "pair", "coupling", "under", "top", "pack"], []),
-    ("grey", "lines=6", ["corner", "pair", "coupling", "pack"], ["--grey"]),
+    ("grey", "lines=6", ["pair", "coupling", "pack"], ["--grey"]),
     ("near", "lines=6", ["corner", "pair"], ["--level", "near"]),
     ("four", "lines=4", ["corner"], []),
-    *[(f"wheels_{w}", f"lines=6,wheels={w}" + x, [TOP, "4.6,-5.2,1.3 -2.6,.1,.75 36 .6"], []) for w, x in (("straight", ""), ("left", ",radius=14"), ("cross", ""), ("spot", ""))],
+    *[(f"wheels_{w}", f"lines=6,wheels={w}" + x, ["4.6,-5.2,1.3 -2.6,.1,.75 36 .6"], []) for w, x in (("straight", ""), ("left", ",radius=14"), ("cross", ""), ("spot", ""))],
+    *[(f"under_{w}", f"lines=6,wheels={w}" + x, ["-3.5,-.01,15 -3.5,0,0 36 .42"], ["--wheels"]) for w, x in (("straight", ""), ("left", ",radius=14"), ("cross", ""), ("spot", ""))],
     ("low", "lines=6,height=1.15", ["4.4,-5.0,1.1 -1.6,.2,.72 40 .6"], []), ("high", "lines=6,height=1.85", ["4.4,-5.0,1.1 -1.6,.2,.72 40 .6"], []),
-    ("row4", "lines=4", ["9,-9.5,3.0 -2.4,0,.7 40 .42"], []), ("row20", "lines=20", ["14,-13,4.2 -12,0,.2 40 .42"], []), ("row60", "lines=60,packs=3,pack_at=ends", ["16,-15,6.0 -22,0,-.5 40 .42"], []),
+    ("row4", "lines=4", ["9,-9.5,3.0 -2.4,0,.7 40 .42"], []), ("row20", "lines=20", ["14,-13,4.2 -12,0,.2 40 .42"], []), ("row60", "lines=60,packs=3,pack_at=ends", ["24,-20,8.5 -13,0,-.8 46 .42"], []),
     *[(f"kind_{k}", f"lines=4,type={k}", ["4.4,-5.0,1.35 -1.5,.2,.70 40 .6"], []) for k in ("normal", "light", "heavy", "wide", "wide_single")],
     ("half", "lines=6,type=wide,trains=one_half", ["6.0,-7.2,3.8 -2.6,.3,.5 36 .6"], []), ("two", "lines=8,trains=two", ["6.4,-7.4,3.8 -3.6,.4,.4 36 .6"], []),
     ("spacer", "modules=4+spacer+4", ["7.5,-9.4,3.4 -6.5,.2,.5 40 .6"], []), ("marks", "lines=8,marks=numbers+flags+boards+beacons+night", ["6.0,-6.6,2.2 -3.2,.2,.9 36 .6"], []),
     ("worn", "lines=6,wear=worn", ["3.6,-4.4,2.6 -1.6,.1,.9 36 .6"], ["--dirt", ".7"]), ("onbed", "lines=10,pack_at=bed", ["6.4,-7.4,3.2 -5.0,.4,1.0 36 .6"], []),
 ]
-PROOFS = ["13,-14.5,1.7 -8.5,1.5,6.2 27 .72", "4,-11,2.4 -5,-1,2.0 32 .6", "-33,-17,4.5 -15,0,4.6 30 .6", "7,-6.6,1.6 1.2,-2.0,1.0 40 .6"]
+PROOFS = ["13,-14.5,1.7 -8.5,1.5,6.2 27 .72", "4,-11,2.4 -5,-1,2.0 32 .6", "7,-6.6,1.6 1.2,-2.0,1.0 40 .6"]
 
 
 def e(t):

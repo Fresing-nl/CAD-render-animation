@@ -176,12 +176,17 @@ def main(argv=None):
     p.add_argument("--samples", type=int, default=12)
     p.add_argument("--level", default="close")
     p.add_argument("--grey", action="store_true")
+    p.add_argument("--wheels", action="store_true", help="only the wheel pairs, without the bed over them")
     p.add_argument("--dirt", type=float, default=.12)
     p.add_argument("--colour", default="")
     a = p.parse_args(argv)
     scene, cam, sun = ready(a.samples)
     from fresing_render.core import vehicles as V
     t = time.time()
+    if a.wheels:
+        from fresing_render.core.vehicles.spmt_frame import Layout
+        every = Layout.pieces
+        Layout.pieces = lambda self: [q for q in every(self) if q.node != "body"]
     put(scene, V.new("spmt", dirt=a.dirt, **wish(a.set)), a.level, colour=a.colour)
     print(f"made in {time.time() - t:.1f} s", flush=True)
     grey(scene, a.grey)
