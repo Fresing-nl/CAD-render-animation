@@ -97,7 +97,7 @@ sinks 13–35 mm into the end carriage – the overhead crane has the same and h
 
 ## Report – 0626b
 
-**State:** built and tested; the full run on GitHub is going, not queued yet (0834b is not on `main`).
+**State:** done – built and tested, full run green (25 Dec). It queues for the merge train as soon as 0834b is on `main` (this branch holds 0834b's work).
 
 **What was made:** step 6 Cranes of the Workshop tab has a list beside **Add crane** with four new kinds.
 - **Put down by clicks:** a pillar jib on the floor, a wall jib on a wall (inside, outside, a wall by itself) or a column, a gantry by
@@ -121,7 +121,7 @@ clicks, `tools/ui_test_maker_stands.py`, 14 of 14 · tour stop **maker_jibs** (s
 Blender-module test puts the settings back by hand.
 Measured there: eight cranes planned in ~28 ms, four cranes made in 2.5–3.1 s, one moved in 0.08–0.12 s.
 
-**GitHub:** two full runs. 51799975935 was red with three faults of this task: the tour title too long, the PC-check record not written again, and the example's pillar jib swung its low hook into the mill (now a longer arm, past the mill). Second run: see below.
+**GitHub:** two full runs. 51799975935 was red with three faults of this task: the tour title too long, the PC-check record not written again, and the example's pillar jib swung its low hook into the mill (now a longer arm, past the mill). The second, 51802862538, was green on 180 jobs after one job was run again: `test_local_run.py::test_the_sampler_counts_the_whole_process_tree` (the test tools' own; it counted 4 helper programs instead of 7 or more; not touched here, passes on the web machine).
 
 **Not made as the brief says:** point 4, "the kinds show in its crane list": the Simple page has no crane list, only the tick
 Overhead crane. Nothing was added there; the kinds are on the More page.
