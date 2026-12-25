@@ -519,7 +519,7 @@ def _normals(V, T):
     return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 
 
-def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0):
+def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0, rim_least=0.0):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
     border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved.
     ``shine`` = (normal of every point, metres): how far the normals turn away from the full shape's counts too, as that many metres a radian (quadrics of
@@ -527,7 +527,7 @@ def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0)
     edge would cost more: metres off, squared, over the square root of the area round it, so that a small thing and a large one lose their shape together.
     ``turn`` = a point never goes onto one whose normal is further away than this cosine (the sheet beside its rolled edge), and one beside such a turn stays beside it.
     ``smear`` = metres: no triangle whose corner leans away from it (radians) times its size (root of its area) is more: a corner on a pressed edge would
-    draw its light far into the flat field beside it."""
+    draw its light far into the flat field beside it. ``rim_least`` = metres: a border's pieces weigh as if they were at least this long."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
     fn = _normals(V, T)
@@ -565,7 +565,8 @@ def decimate(V, T, want, rounds=60, shine=None, until=0.0, turn=-1.0, smear=0.0)
         w = np.cross(d, fn[b % len(T)])
         w /= np.maximum(np.linalg.norm(w, axis=1, keepdims=True), 1e-15)
         pl = np.concatenate([w, -np.einsum("ij,ij->i", w, V[E[b, 0]])[:, None]], 1)
-        K = np.einsum("ij,ik,i->ijk", pl, pl, 3 * np.einsum("ij,ij->i", d, d)).reshape(-1, 16)
+        d = np.linalg.norm(d, axis=1)                                  # (a round corner of short pieces weighs as much as a straight one)
+        K = np.einsum("ij,ik,i->ijk", pl, pl, 3 * d * np.maximum(d, rim_least)).reshape(-1, 16)
         for c in (0, 1):
             np.add.at(Q, E[b, c], K)
     refused, idle = np.zeros(0, np.int64), 0                          # edges that turned a triangle over; asked again later

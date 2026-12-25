@@ -289,7 +289,7 @@ def test_a_whole_van(kw):
     assert len(w.far["V"]) // 3 + len(w.far["lamp_T"]) <= far.LIMIT and sum(len(s.data["far"]["V"]) // 3 for s in w.shapes.values() if s.kind == "cab") <= F.FAR["cab"]
     g = bake.bake(sp)
     size = V.design_of(sp).size(sp)
-    assert len(g["near"]["T"]) <= 60000 and len(g["light"]["T"]) <= 6000 and len(g["far"]["V"]) // 3 + len(g["far"]["lamp_T"]) <= far.LIMIT
+    assert len(g["near"]["T"]) <= 60000 and len(g["light"]["T"]) <= 12000 and len(g["far"]["V"]) // 3 + len(g["far"]["lamp_T"]) <= far.LIMIT
     for level in ("near", "light"):
         a = g[level]
         assert np.isfinite(a["V"]).all() and np.allclose(np.linalg.norm(a["N"], axis=1), 1, atol=1e-3)

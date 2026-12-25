@@ -60,7 +60,7 @@ def test_the_pieces_stand_before_and_behind_each_other(measured):
         assert got >= float(low) and (not high or got <= float(high)), (what, want, got)
 
 
-@pytest.mark.parametrize("level,most,whole", (("close", 145000, 200000), ("near", 48000, 60000), ("light", 9000, 12000), ("distant", 1000, 1500)))
+@pytest.mark.parametrize("level,most,whole", (("close", 145000, 200000), ("near", 50500, 60000), ("light", 9000, 12000), ("distant", 1000, 1500)))
 def test_a_level_keeps_its_limit_and_the_size(measured, level, most, whole):
     m = van(level=level)
     assert .7 * most < itself(m) <= most and K.triangles(m.parts) <= whole
@@ -101,6 +101,16 @@ def test_every_build_is_made(more):
     assert 3000 < K.triangles(m.parts) <= 12000
     if "chassis" in more:
         assert body(van(more)).min() > -9
+
+
+@pytest.mark.parametrize("level", ("near", "light"))
+def test_a_pane_keeps_its_corners(measured, level):
+    """Thinning cut a corner of the rear windows: a black triangle."""
+    def area(m, name):
+        return sum(np.linalg.norm(np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]]), axis=1).sum() / 2 for p in m.parts if p.name == name)
+    for name in ("WINDSCREEN", "DOOR GLASS", "QUARTER GLASS", "REAR GLASS"):
+        full = area(van(level="close"), name)
+        assert abs(area(van(level=level), name) / full - 1) < (.02 if level == "near" else .06), (name, full)
 
 
 def test_nothing_runs_through_a_recess():

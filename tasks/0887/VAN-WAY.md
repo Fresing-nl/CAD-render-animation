@@ -37,6 +37,7 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 - **A flare grows out of the side**: widest over the wheel (ours 34 mm), its top runs into the fold, its foot into the sill; the lip round the wheel 45 – 50 mm wide. Check by cuts (y at ten heights, at ten places along the van), not by eye alone.
 - **Traffic needs the folds as lines of its mesh** (`scores`), else they come out as blotches; with them a coarse sheet of 0.08 m shows folds, fields and flares at 9,000.
 - **Further away (from 70 m) is not Traffic thinned once more**: `far_off(make, v)` draws the van again on the smooth sheet without pressings and joins it to one skin per colour. A design file gives it as `distant(v)`.
+- **A light smudge beside a pressed edge** means there is no row of points on the flat beside it: the step's slope then colours a triangle a metre long. `field` puts one on each side of its edge; a pressing of your own needs the same. `smear` in `decimate` keeps the thinning from doing it again.
 - Look at grey AND at the striped sky, all round, from 1.5 m, every size: each shows faults the other hides.
 
 ## Limits
@@ -44,7 +45,7 @@ Worked example: `fresing_render/core/vehicles/vans_new/large.py`. Tools: `core/v
 | | the van itself | whole van | a wheel |
 | --- | --- | --- | --- |
 | Close-up | 145,000 | 200,000 | 9,000 |
-| Normal | 46,000 (+ what is under it, about 1,500) | 60,000 | 2,200 |
+| Normal | 48,500 (+ what is under it, about 1,500) | 60,000 | 2,200 |
 | Traffic (25 – 70 m) | 9,000 | 12,000 | 500 |
 | further away (70 – 250 m), `distant` | 1,000 | 1,500 | 90 |
 

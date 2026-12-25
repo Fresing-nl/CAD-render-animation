@@ -22,7 +22,7 @@ For 0887b – i. The code is on branch `claude/quirky-euler-9v0vp1` until 0887a 
 
 | Triangles | Close-up | Normal | Traffic | Far |
 | --- | --- | --- | --- | --- |
-| the van itself | 145,000 | 46,000 | 9,000 | 120 |
+| the van itself | 145,000 | 48,500 | 9,000 | 120 |
 | a wheel | 9,000 | 2,200 | 500 | 28 |
 | body | 50,000 | 9,000 | 700 | 48 |
 | a thing | 12,000 | 1,200 | 190 | 12 |

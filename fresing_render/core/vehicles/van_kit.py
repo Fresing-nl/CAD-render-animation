@@ -1017,7 +1017,7 @@ class Stairs:
                 break
         if was == much and much or len(T) <= want:
             return q
-        W, F = decimate(V, T, int(want), shine=(N, self.shine), until=much, turn=self.turn, smear=self.smear)
+        W, F = decimate(V, T, int(want), shine=(N, self.shine), until=much, turn=self.turn, smear=self.smear, rim_least=.04)
         if len(F) == len(T):                                                                      # nothing goes yet
             self.got[self.got.index(next(g for g in self.got if g[4] is q))] = (much, V, T, N, q)
             return q
@@ -1055,8 +1055,8 @@ def fewer(parts, level="near", limit=0):
     limit = limit or MOST[level]
     if triangles(parts) <= limit:
         return parts
-    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 2.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
-    steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .022 if p.mat == "body" and level == "near" else 0) for p in parts], {}
+    ease = [0 if p.name in KEEP or len(p.T) <= 12 else .1 if p.name in ("JOINT BACK", "INNER SHELL") and level != "light" else 16 if p.name.startswith(HIDDEN) else .35 if p.name in ("SIDE PANEL", "BODY") and level == "near" else 1.5 if p.name == "ROOF" and level == "near" else 1 if p.mat == "body" or p.name.startswith(FINE) else 4 for p in parts]
+    steps, kinds = [Stairs(p, .12 if (p.mat == "body" or "GUARD" in p.name) and level == "near" else .050, .77 if p.mat == "body" and level != "light" else -1.0, .012 if p.mat == "body" and level == "near" else 0) for p in parts], {}
     for q in steps:
         group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
         if not any(q.like(o) for o in group):
