@@ -44,7 +44,7 @@ As 0890p, for the types under c – f: per type two or three real ones of differ
 
 # 0892b – The look, proven on two
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** open – can start · **Starts from:** `main` + `claude/busy-thompson-jz88r7`
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (branch `claude/focused-volta-1xodbn`) · **Starts from:** `main` + `claude/busy-thompson-jz88r7`
 **Area:** new `core/boats/boat_kit.py`, own new files in `core/boats/designs/` (`ctv_long_foredeck_2.py`, `work_boat_2.py`), `tasks/0892/BOAT-WAY.md`, `tasks/0892_page/b/`; the seven of round 1 stay as they are, `offered=False`
 **Where it runs:** where pictures can be looked at
 
