@@ -602,6 +602,12 @@ def _own_mesh(lib):
     return lib["far" if pieces.ROWS in lib["near"] else "light"].data
 
 
+def turned(how: str, far: float, share: float) -> tuple:
+    """The angles of a part that is ``share`` open about its hinge, as ``core/vehicles/parts.opened`` turns it."""
+    a = math.radians(far) * share
+    return {"x": (a, 0.0, 0.0), "y": (0.0, -a, 0.0)}.get(how, (0.0, 0.0, a))
+
+
 def _add_parts(scene, sp, lib, col, name):
     root = bpy.data.objects.new(name, None)
     root.empty_display_size = .5
@@ -623,7 +629,7 @@ def _add_parts(scene, sp, lib, col, name):
             if how == "slide":
                 ob.location = Vector(pivots[node]) + Vector(far) * at[node]
             else:
-                ob.rotation_euler = (0.0, -math.radians(far) * at[node], 0.0) if how == "y" else (0.0, 0.0, math.radians(far) * at[node])
+                ob.rotation_euler = turned(how, far, at[node])
     for node, d in doors.items():                                                      # a tailgate goes along with the body it hangs on
         if d.get("on") in obs and node in obs:
             obs[node].parent = obs[d["on"]]
