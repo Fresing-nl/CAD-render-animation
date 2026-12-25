@@ -52,8 +52,9 @@ def test_its_size_is_what_it_says(i):
             v, mo = draw(m, own, L, "near")
             a, b = span(mo)
             say = f"{i} {own} {L}"
-            assert -a[0] <= L + .32 and -a[0] >= L - .33, say                      # a step or a lamp may stand out behind, never a wall
-            assert b[0] <= (1.75 if i == "car_transporter" else .06), say
+            back, front = m.behind(v) or 0, m.ahead(v) or 0                        # what it says its load reaches further (cars on a car transporter)
+            assert -a[0] <= L + max(.32, back + .03) and -a[0] >= L - .33, say       # a step or a lamp may stand out behind, never a wall
+            assert b[0] <= front + .06, say
             assert max(b[1], -a[1]) <= m.width(v) / 2 + .06, say
             assert m.width(v) <= 2.55 + 1e-6, say
             assert m.high(v) - .30 <= b[2] <= m.high(v) + .02, f"{say}: says {m.high(v):.2f}, is {b[2]:.2f}"

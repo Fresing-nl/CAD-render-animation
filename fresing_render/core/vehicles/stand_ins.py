@@ -10,7 +10,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from .kit import FRONT, SIDE, Part, Skin, box_cage, both, cutter, light_only, rbox, rect, revolve, rounded, smooth, smoothstep
+from .kit import FRONT, SIDE, Part, Skin, box_cage, both, cutter, rbox, rect, revolve, rounded, smooth, smoothstep
 
 YF = (0.0, .46, .84, 1.0)
 
@@ -84,6 +84,33 @@ def _arch(x, z, r, n=30):
     return np.concatenate([np.stack([x + r * np.cos(t), z + r * np.sin(t)], 1), [(x - r, -.1), (x + r, -.1)]])
 
 
+def _far(c, skin) -> list:
+    """From far off: six sections with flat sides between them, the front one of the roof's slopes is glass."""
+    L, H, a, top, r0, r1, foot, tail, belt = _shape(c)
+    low, W = max(.17, c.under[1] + .03), c.width / 2
+    rows = []
+    for s in (0.0, foot, r0, r1, tail, 1.0):
+        z = min(H, float(top(min(max(s, .015), .985))))
+        w = W * (.86 if s in (0.0, 1.0) else 1.0)
+        zb = min(belt, z * .94)
+        rows.append([(a - s * L, y, q) for y, q in ((w, low), (w, zb), (w * (.76 if z > belt + .05 else .9), z), (-w * (.76 if z > belt + .05 else .9), z), (-w, zb), (-w, low))])
+    faces = {"skin": [], "glass": []}
+    for k, (p, q) in enumerate(zip(rows, rows[1:])):
+        for i in range(5):
+            faces["glass" if k == 1 and i == 2 else "skin"].append([p[i], q[i], q[i + 1], p[i + 1]])
+    for r, turn in ((rows[0], 1), (rows[-1], -1)):
+        for i in ((0, 1, 4, 5), (1, 2, 3, 4)):
+            faces["skin"].append([r[k] for k in i][::turn])
+    out = []
+    for name, mat, Q in (("CAR BODY", skin, faces["skin"]), ("CAR WINDSCREEN", "frit", faces["glass"])):
+        Q = np.array(Q, float)
+        n = np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        T = np.concatenate([np.array([(0, 1, 2), (0, 2, 3)]) + 4 * k for k in range(len(Q))])
+        out.append(Part(name, mat, Q.reshape(-1, 3), T, np.repeat(n, 4, 0)))
+    return out
+
+
 @lru_cache(64)
 def _car(c, level, cover, paint) -> tuple:
     close, near = level == "close", level != "light"
@@ -92,23 +119,25 @@ def _car(c, level, cover, paint) -> tuple:
     V, F = _cage(c)
     R, W = c.tyre, c.width
     skin = "plate_white" if cover else paint
+    if not near:
+        return tuple(_far(c, skin))
 
     def folds(P):
         """A cover hangs in shallow folds between its hem and the car's edges."""
         q = np.sin(P[:, 0] * 9.1 + 3.1 * np.sin(P[:, 2] * 5.3)) * np.sin(P[:, 0] * 23.0 + P[:, 2] * 6.0)
         return .006 * q * smoothstep((belt + .15 - P[:, 2]) / .5) + .003 * np.sin(P[:, 2] * 31 + 2.6 * np.sin(P[:, 0] * 3.7)) * smoothstep((np.abs(P[:, 1]) - .5) / .2)
 
-    S = Skin(V, F, solid=3 if close else 2 if near else 1, master=3, tol=.004 if close else .012 if near else .05, height=folds if cover and close else None, keep=.36 if close else .40 if near else .18, lips=close)
+    S = Skin(V, F, solid=3 if close else 2, master=3, tol=.004 if close else .012, height=folds if cover and close else None, keep=.36 if close else .24, lips=close)
     out = S.parts
     for x in (0.0, -c.base):
         S.cut("CAR ARCH", both(_arch(x, R, R + (.075 if cover else .055)), SIDE, W * .24, W), "black", gap=0, keep=False, lip=False)
-    pane = "frit" if not near else "smoke"
+    pane = "smoke"
     ys = float(np.interp(belt / H, [.6, .75], [.79, .76])) * W / 2
     z0, z1, yr = belt + .035, H * .955, W / 2 * .60
     xf, xb = X(foot - .02), X(r0) - .02
     screen = rounded([(-ys, z0), (ys, z0), (yr, z1), (-yr, z1)], .06, 5 if close else 2)
     ends = (min(xb - .10, xf - .3), xf + .35)
-    if cover:                                                              # the driver looks out of it: a window left free
+    if cover:                                                                # the driver looks out of it: a window left free
         S.cut("CAR WINDSCREEN", cutter(rounded([(-.10, z0 + .04), (ys * .93, z0 + .04), (yr * .95, z1 - .09), (-.10, z1 - .09)], .05, 3), FRONT, *ends), pane, gap=.004, lip=False, lift=-.012)
     else:
         S.cut("CAR WINDSCREEN", cutter(screen, FRONT, *ends), pane, gap=.003, lip=False, lift=-.004)
@@ -145,7 +174,7 @@ def _car(c, level, cover, paint) -> tuple:
     S.rest("CAR BODY", skin, lip=False)
     rest = []
     if near:
-        n = 18 if close else 8
+        n = 18 if close else 7
         for x in (0.0, -c.base):
             for s in (1, -1):
                 y = s * (W / 2 - .115)
@@ -153,7 +182,7 @@ def _car(c, level, cover, paint) -> tuple:
                 rest.append(revolve("CAR TYRE", "rubber", [(R * .64, -.10), (R * .93, -.105), (R, -.085), (R, .085), (R * .93, .105), (R * .64, .10)] if close else [(R, -.10), (R, .10), (R * .64, .10)], 20 if close else n).moved(flip, (x, y, R)))
                 rest.append(revolve("CAR RIM", "rim", [(0, .035), (R * .16, .04), (R * .20, .02), (R * .54, .055), (R * .60, .09), (R * .655, .098), (R * .655, -.02)] if close else [(0, .03), (R * .50, .05), (R * .65, .098)], n, angle=40).moved(flip, (x, y, R)))
                 if close:
-                    t = np.linspace(0, 2 * math.pi, 11)[:-1]
+                    t = np.linspace(0, 2 * math.pi, 9)[:-1]
                     for q in t:                                            # the dark between the spokes
                         rest.append(rbox("CAR RIM GAP", "dark", (R * .10, .004, R * .24), (0, 0, 0), .0, 0).moved([[math.cos(q), 0, math.sin(q)], [0, 1, 0], [-math.sin(q), 0, math.cos(q)]], (x + math.sin(q) * R * .37, y + s * .052, R + math.cos(q) * R * .37)))
         rest.append(rbox("CAR UNDERSIDE", "black", (L * .86, W * .74, .16), (X(.5), 0, c.under[1] + .10), 0, 0))
@@ -170,4 +199,4 @@ def _car(c, level, cover, paint) -> tuple:
 
 def car(c, level="near", cover=False, paint="plate_white") -> list:
     got = _car(c, level, cover, paint)
-    return [Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy()) for p in (light_only(got) if level == "light" else got)]
+    return [Part(p.name, p.mat, p.V.copy(), p.T.copy(), p.N.copy()) for p in got]

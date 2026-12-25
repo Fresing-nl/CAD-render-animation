@@ -264,12 +264,19 @@ class Pan:
 @dataclass(frozen=True)
 class Load:
     """What ``arrange`` came to. ``stands`` = the cars in their places, 1 at the front above; ``pans`` = the pieces they stand on; ``floor`` = the lower deck;
-    ``front`` / ``rear`` = as far as cars reach; ``top`` = the highest roof; ``words`` = what does not fit, () = all is well."""
+    ``front`` / ``rear`` = as far as cars reach; ``top`` = the highest roof; ``left`` = the cars that find no place, out of ``asked``; ``words`` = why
+    (worked out when somebody asks), () = all is well."""
     carrier: Carrier
     stands: tuple
     pans: tuple
     floor: tuple
-    words: tuple = ()
+    left: tuple = ()
+    asked: tuple = ()
+    in_order: bool = False
+
+    @property
+    def words(self) -> tuple:
+        return (_why(self.carrier, self.asked, len(self.stands), self.left, self.in_order),) if self.left else ()
 
     @property
     def upper(self) -> tuple:
@@ -281,7 +288,7 @@ class Load:
 
     @property
     def ok(self) -> bool:
-        return not self.words
+        return not self.left
 
     @property
     def front(self) -> float:
@@ -465,7 +472,7 @@ def arrange(c: Carrier, cars: tuple, keep_order: bool = False) -> Load:
                 break
         left.remove(q)
         out.append(q)
-    return replace(got, words=(_why(c, cars, got, out, keep_order),))
+    return replace(got, left=tuple(out), asked=cars, in_order=keep_order)
 
 
 @lru_cache(512)
@@ -523,9 +530,10 @@ def _names(cars) -> str:
 COUNT = ("no", "one", "two", "three", "four", "five", "six")
 
 
-def _why(c, cars, got, out, keep) -> str:
+@lru_cache(256)
+def _why(c, cars, k, out, keep) -> str:
     """Why not all of them fit, in one sentence."""
-    n, k = len(cars), len(got.stands)
+    n = len(cars)
     who = f"{_names(out)[:1].upper()}{_names(out)[1:]} {'finds' if len(out) == 1 else 'find'} no place"
     wide = [q for q in out if q.width > c.room]
     if wide:

@@ -89,6 +89,11 @@ def shown(v, load) -> tuple:
     return tuple(n)
 
 
+class _Shop(Shop):
+    def lamp(self, name, lamp, kind, size, at, aim, r=.008, mat="lens_red", both=False, **kw):
+        super().lamp(name, lamp, kind, size, at, aim, r if self.close else 0, mat, both, **kw)
+
+
 def works(b, v) -> Works:
     load = load_of(v)
     work = v.pose == "loading"
@@ -96,7 +101,7 @@ def works(b, v) -> Works:
 
 
 def make(v):
-    b, L = Shop(v), v.length
+    b, L = _Shop(v), v.length
     w = works(b, v)
     load, two = w.load, bool(w.load.upper)
     w.lower()
@@ -151,7 +156,8 @@ def rear(w, v):
     b.add(*number_plate(np.array([-(d + .008), 0.0, zc]), np.array([-1.0, 0, 0])))
     if b.near:
         b.box("PLATE LAMP", "black", (d, d + .040), (-.10, .10), (zc + .058, zc + .075), .004)
-        b.lamp("PLATE LAMP", "plate", "plate", (.012, .09, .006), (-(d + .028), 0, zc + .055), (0, 0, -1), .001, "white_lamp")
+    b.lamp("PLATE LAMP", "plate", "plate", (.012, .09, .006), (-(d + .028), 0, zc + .055), (0, 0, -1), .001, "white_lamp")
+    if b.near:
         b.box("UNDERRUN END", "black", (L - .15, L - .02), (1.237, 1.250), (z0 + .005, z1 - .005), .006, both=True)
     X, Z = np.array(w.load.floor).T
     zs = lambda q: float(np.interp(q, X, Z)) - .02 - w.frame               # noqa: E731
@@ -251,7 +257,7 @@ def _ends(load: C.Load, frame, flat, look, carries, top, length) -> tuple:
     for k in shown(v, load) if look != "yours" else ():
         M = w.car_matrix(k)
         c = load.stands[k].car
-        P = np.array([(c.axle - u * c.length, 0, z) for u, z in c.line]) @ M[:3, :3].T + M[:3, 3]
+        P = np.array([(c.axle - u * c.length, 0, z) for u, z in ((0, c.under[0]), *c.line, (1, c.under[2]))]) @ M[:3, :3].T + M[:3, 3]
         high.append(P[:, 2].max() + frame), ahead.append(P[:, 0].max()), behind.append(-P[:, 0].min() - length)
     if top == "cover":
         high = [C.TOP]

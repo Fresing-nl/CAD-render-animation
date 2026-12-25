@@ -27,7 +27,7 @@ def tilt(pitch) -> np.ndarray:
     return np.array([[math.cos(t), 0, -math.sin(t)], [0, 1, 0], [math.sin(t), 0, math.cos(t)]])
 
 
-def punched(name, mat, length, y0, y1, pitch=.135, rows=4, r=.027, deep=.007, plain=False) -> Part:
+def punched(name, mat, length, y0, y1, pitch=.155, rows=4, r=.027, deep=.007, plain=False) -> Part:
     """A plate from x = 0 back to -length with rows of round holes, their edges pressed down; upper face z = 0. ``plain`` = the holes are only dark."""
     n = max(1, round(length / pitch))
     px, py = length / n, (y1 - y0) / rows
@@ -111,7 +111,7 @@ class Works:
         else:
             b.pair([rbox(name, self.metal, (length, W - .02, .012), (-length / 2, (Y0 + y1) / 2, -.006), 0, 0)])
             if b.near:
-                b.pair([spots(name + " HOLE", "dark", length, Y0 + .012, y1 - .012, .21, 3, .040)])
+                b.pair([spots(name + " HOLE", "dark", length, Y0 + .012, y1 - .012, .29, 2, .042)])
         if edge and b.near:
             lip = [(0, .035), (.006, .035), (.012, .002), (.012, -.052), (.040, -.052), (.040, -.058), (.006, -.058), (.006, -.003), (0, .002)]
             for y, s in ((Y0, 1), (y1, -1)):
@@ -166,11 +166,11 @@ class Works:
                     b.beam("SILL FLANGE", self.metal, self.p(d0, (y0 + y1) / 2, top(d0) + z0 - .005), self.p(d1, (y0 + y1) / 2, top(d1) + z0 - .005), y1 - y0, .010, 0, both=True)
             for d in np.arange(.35, L - .15, .92):
                 z = top(d) - .075
-                if all(abs(d - q) > r + .05 for q, r in self.c.wheels) or z > self.frame - .02:
+                if all(abs(d - q) > r + .05 for q, r in self.c.wheels) or z - .035 > max(2 * r for _q, r in self.c.wheels) + .02:
                     b.box("DECK BEARER", "chassis", (d - .03, d + .03), (-y1 + .014, y1 - .014), (z - .035 - self.frame, z + .012 - self.frame), 0)
         # the frame that carries the rear by itself
         e = max(top(L - .05) - .075, .30)
-        for s in (1, -1):
+        for s in (1, -1) if b.near else ():
             pts = [(tail - .35, top(tail - .35) - .10), (tail + .20, min(top(tail + .2) - .115, self.frame - .10)), (L - .10, e - .055)]
             for a, q in zip(pts, pts[1:]):
                 b.beam("REAR RAIL", "chassis", self.p(a[0], s * .62, a[1]), self.p(q[0], s * .62, q[1]), .07, .13, .006)
@@ -205,7 +205,7 @@ class Works:
             b.sheet("FRONT POST", self.metal, [(d + a, q) for a, q in sec], "top", z0 - self.frame, top - self.frame, 0, both=True)
             b.lathe("SPINDLE", "steel", [(0, z0 + .12 - self.frame), (.018, z0 + .12 - self.frame), (.018, top - .03 - self.frame), (0, top - .03 - self.frame)], (d, (y0 + y1) / 2, 0), "z", 8, both=True)
             if b.close:                                                    # its thread, greased
-                z = np.arange(z0 + .16, top - .06, .055)
+                z = np.arange(z0 + .16, top - .06, .085)
                 ring = [revolve("SPINDLE THREAD", "steel", [(.018, -.012), (.0245, 0), (.018, .012)], 6, "z").moved(t=(-d, (y0 + y1) / 2, q - self.frame)) for q in z]
                 b.pair(ring)
         else:
@@ -249,7 +249,7 @@ class Works:
         else:
             b.box("UPPER BEAM", self.metal, (0, n), (y0, y1 - .01), (-c, c), 0, both=True)
         b.out[n0:] = [s.moved(R, t) for s in b.out[n0:]]
-        for q, h in self.cross():                                          # cross tubes that keep the two apart
+        for q, h in self.cross() if b.near else ():                                          # cross tubes that keep the two apart
             m = self.on_beam(q, h)
             b.pipe("UPPER CROSS TUBE", self.metal, [self.p(m[0], -y1 + .01, m[1]), self.p(m[0], y1 - .01, m[1])], .034, 12)
         for k in range(len(load.pans)):
@@ -309,7 +309,8 @@ class Works:
         stand = load.upper[k]
         self.tracks("DECK TRACK", n, at(-n / 2), pitch, wheels=[n / 2 - stand.half, n / 2 + stand.half])
         a, e = at(-n / 2, -.035), at(n / 2, -.035)
-        b.beam("TRAY EDGE", self.metal, self.p(a[0], Y1 + .018, a[1]), self.p(e[0], Y1 + .018, e[1]), .034, .085, .004, both=True)
+        if b.near:
+            b.beam("TRAY EDGE", self.metal, self.p(a[0], Y1 + .018, a[1]), self.p(e[0], Y1 + .018, e[1]), .034, .085, .004, both=True)
         if b.close:                                                        # eyes for the straps
             for u in np.arange(-n / 2 + .20, n / 2 - .1, .55):
                 m = at(u, .002)
@@ -349,6 +350,8 @@ class Works:
         b, r = self.b, self.rig
         y = sum(ARM) / 2 + .005
         top = (r.a[0], self.post_top - .06)
+        if not b.near:
+            return
         b.pipe("DECK STAY", "steel", [self.p(at[0], y, at[1]), self.p(*((top[0], y, top[1])))], .013, 8, both=True)
         if b.near:
             for q in (at, top):
@@ -378,10 +381,10 @@ class Works:
         tops = self.rope_tops(high)
         for a in [(d, lo, t) for d, t, lo in tops] if b.near else ():
             t = a[2]
-            b.pipe("ROPE POST", self.metal, [self.p(a[0], y, a[1]), self.p(a[0], y, t)], .0125, 8, both=True)
+            b.pipe("ROPE POST", self.metal, [self.p(a[0], y, a[1]), self.p(a[0], y, t)], .0125, 5, both=True)
             if b.near:
-                b.box("ROPE POST SOCKET", self.metal, (a[0] - .022, a[0] + .022), (y - .02, y + .02), (a[1] - .06 - self.frame, a[1] + .05 - self.frame), .003, both=True)
-        for share in (1.0, .52) if b.near else ():
+                b.box("ROPE POST SOCKET", self.metal, (a[0] - .022, a[0] + .022), (y - .02, y + .02), (a[1] - .06 - self.frame, a[1] + .05 - self.frame), 0, both=True)
+        for share in (1.0, .52) if b.close else (1.0,) if b.near else ():
             line = [self.p(a, y, lo + (t - lo) * share - .012) for a, t, lo in tops]
             b.pipe("WIRE ROPE", "steel", line, .005 if b.near else .008, 5, both=True)
 
@@ -429,7 +432,7 @@ class Works:
         n = np.linalg.norm(e - a)
         u = (e - a) / n
         v = np.array([-u[1], u[0]])
-        side = [(0, .055), (n * .25, w / 2), (n * .70, w / 2 * .92), (n, .050), (n, -.050), (n * .70, -w / 2 * .92), (n * .25, -w / 2), (0, -.055)]
+        side = [(0, .055), (n * .5, w / 2), (n, -.05), (n * .5, -w / 2)] if not b.near else [(0, .055), (n * .25, w / 2), (n * .70, w / 2 * .92), (n, .050), (n, -.050), (n * .70, -w / 2 * .92), (n * .25, -w / 2), (0, -.055)]
         o = [tuple(a + u * s + v * h - (0, self.frame)) for s, h in side]
         b.sheet("LIFTING ARM", self.metal, o, "side", y - .022, y + .022, .004, both=True)
         if b.near:
@@ -457,8 +460,8 @@ class Works:
         b, L = self.b, self.L
         z = self.load.floor[-1][1]
         if not self.out_:
-            n = min(RAMP[1] / 2 + .10, L - self.c.tail() - .25)
-            if n < .5:
+            n = min(RAMP[1] / 2 + .10, L - .22 - max([d + r for d, r in self.c.wheels if d < L], default=0.0))
+            if n < .5 or not b.near:
                 return
             q = self.load.floor[-2]
             slope = (q[1] - z) / max(.3, L - q[0]) if L - q[0] > n * .6 else 0.0
