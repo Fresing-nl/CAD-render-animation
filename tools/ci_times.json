@@ -949,6 +949,7 @@
   "tests/test_shore.py": 59.3,
   "tests/test_video_file.py": 0.7,
   "tests/test_camera_moves.py": 4.0,
+  "tests/test_truck_closed.py": 60.0,
   "tests/test_truck_frame.py": 95.0,
   "tests/test_truck_note.py": 4.0,
   "tests/test_truck_pieces.py": 60.0,
