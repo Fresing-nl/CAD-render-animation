@@ -43,28 +43,32 @@ ones of our own; `CARS["hatch"].sized(length=4.1)`; `measured(points)` reads one
 
 `arrange(c, cars, keep_order=False)` tries which cars go below, in which order and which way round, and tilts each piece above in steps of 3° up to
 15°: the calmest answer wins. Kept free: 100 mm above a roof, 70 mm to the next car, 35 mm above the cab; no cell of the comparing grid (80 mm) may
-touch. With `keep_order` the first car stands at the front above. A car whose nose is too low for the deck as it lies while loading is not put above
-(`climbs`, `drives_up`). `touching(c, stands)` checks it again from the outlines alone.
+touch. The drawn stand-ins stay inside their outline (`line`, `under`) to 1 cm, a test says so; a real model does when it was read with `measured`.
+With `keep_order` the first car stands at the front above. A car whose nose is too low for the ramps or the deck as they lie while loading gets no place
+(`climbs`, `drives_up`). What stays behind: first who is too wide or too high for any place, then the one without whom the rest fits, else the highest.
+`touching(c, stands)` checks it again from the outlines alone.
 
 ## 3. The machine under it: `rig(load)`
 
 One straight pair of side beams from the hinge `a` in the front posts to `end`, held at `b` by the arms that stand on `foot`. Each car has a piece of
 its own between them; `moves()` = how each piece is moved from lying flat in the beams to its place on the road. While loading all pieces lie flat, the
-rear end is down by `down` degrees and the deck is pulled out to `last`; the ramps (2.80 – 5.40 m) come out until they lie half as steep as the deck,
-so a low nose has the same small bend twice. `Works.car_matrix(k)` = where the vehicle of place `k` stands now, for **any** model whose zero is the
+rear end is down by `down` degrees and the deck is pulled out to `last`; the ramps (`RAMP`, 2.80 – 6.60 m, two pieces or three) come out until they lie
+half as steep as the deck, so a low nose has the same small bend twice. While cars drive in below it is raised by `lifted_by(load)` (0.32 – 0.80 m). `Works.car_matrix(k)` = where the vehicle of place `k` stands now, for **any** model whose zero is the
 front axle's middle on the ground.
 
 ## 4. `places(load, x0)` for the planner
 
-Decks `upper deck` (road, load, high), `piece 1` … (road, load) riding on it, `ramps` (road, out, up); lanes `ramps`, `lower deck`, `ramps to the upper
-deck`, `upper deck`; slots `"1"` … as in `load.stands`, each with the largest car that goes there (length, width, height, weight) and the only way in
+Decks `upper deck` (road, load, high), `piece 1` … (road, tilted, load) riding on it, `ramps` (road, out, up); lanes `ramps`, `lower deck`, `ramps to the upper
+deck`, `upper deck`; slots `"1"` … as in `load.stands`, each with the largest car that goes there (length **or** height as far as it says with the other as it is, not both at once; width; weight) and the only way in
 that fits (`forwards` / `backwards`). `vehicle(car, name, at=(x, y, heading))` = a car as the planner knows it. For the places the app worked out, give each
 car its own: `park_plan.load(site, cars, {name: park_plan.Wish(place)})`.
 
 ## 5. For 0884h: what is not here
 
 - **The bridge from truck to trailer** (loose plates between the two upper decks): neither drawn nor a lane. Join the two sites with a lane of your own.
-- **A semi-trailer's upper deck in two halves.** `arrange` places 3 + 4 cars on 13.60 m (tried: 7 of 8, 1 s), but `rig` has one pair of beams with one
+- **A semi-trailer's upper deck in two halves.** `arrange` places 3 + 4 cars on 13.60 m (tried: 6 – 7 of 8, 1 s), but `rig` has one pair of beams with one
   hinge: 13 m long is more than a real one. Two loads on two `Carrier`s one behind the other is the short way.
+- **1 truck in 100 of all kinds and lengths** the planner says of that the decks cannot go to how they stand on the road, or that a piece is in the way, though
+  the outlines are clear: it compares in slices of 10 cm.
 - Real trailers put car noses over each other's bonnets more tightly than the 70 mm kept here.
 - Rubber marks where tyres turn and the threads of the spindles are drawn; dirt and rust come from Condition (`core/condition.py`), not from here.
