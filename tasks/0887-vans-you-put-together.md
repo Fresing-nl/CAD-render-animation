@@ -128,6 +128,28 @@
 **After van 3 stop once: "WAITING FOR YOU:"** page `tasks/0887_page/b/index.html`: before and after, front corner, front, side, rear corner; close at the windscreen, at the door window and at the lamp; the grey picture; the glass table with an outline drawing real / ours; lengths and heights in a row; by day and at dusk; links to the real ones; a tick, a remark, a Copy bar; every list and table as HTML, checked at 390 px. Van 1 goes on the same page after his answer.
 **Hand-over for c and d:** `VAN-WAY.md`, one page.
 
+## Report of 0887b, part 1: the large van (25 Dec 2026) – waits for his answer
+
+**There is:** the large van drawn after the Crafter of today, new from the first line (`vans_new/large.py` on `van_kit.py`), in six sizes: 3.64 m and 4.49 m between the axles, 5.99 / 6.84 / 7.39 m long, normal and high roof. Page: `tasks/0887_page/b/index.html`. The way: `VAN-WAY.md`. Van 1 (after the Caddy Cargo) follows after his answer.
+
+**Measured** (`tools/van_measure.py`; the real numbers from the lines of the maker's four-view drawing; table and outlines on the page):
+- Windscreen, door window, belt line: all within 30 mm and 2°. Windscreen widths within 7 mm, bend within 5 mm, the door window's whole outline within 11 mm; the largest are the door glass's upper and rear edge 17 mm, the head lamp's outline 21 mm, the width without mirrors 29 mm (one number for the whole width; the half widths at six heights are within 5 mm).
+- 0887p's numbers for the same van, read independently, agree within about 15 mm.
+- Depth between pieces: 19 steps, all inside their aim (page, last table).
+- Triangles: Close-up up to 200,000, Normal up to 60,000, Traffic up to 6,000. Making one takes 40 – 50 s at Close-up and Normal, 4 – 8 s at Traffic (4-core web machine).
+- Height: the drawing shows the van fully loaded (2.488 m); ours stands 50 mm higher on its springs. The maker's empty height is 2.59 m, ours 2.53 m.
+
+**Rounds:** two by the builder against photos from a fitted camera; the third by a subagent that did not build it: "from 5 m, no", ten faults, all worked on. Its second look: "from the front corner yes at a glance, no on a steady look; from the side no" – the empty cab, bright wheels, soft upper fold, a step wider than the body, the mirror's lens, the empty outer third of the lamp. All six worked on since; it has not judged the very last pictures.
+
+**Tests:** `tests/test_vans_new.py` (13).
+
+**For later:**
+- The large van has a small `Van` type of its own for now. 0887a's frame (`vans_new/<id>.py`, `MODULE = Van(…)`, chassis with wheels and axles drawn apart, its share of the triangles) is not on `main` yet: large and city go into it after his answer.
+- To share with 0883b's `cab_kit.py`: clear glass seen from both sides (`pane` in `blender/vehicles.py`; that branch has the same key without the fix), the fold with its hollow (`crease`), flares and fold as one line (`kick`), corners that start at nothing (`Form`), the trim plate behind a lamp's cover (`inset`).
+- The six vans of round 1: 0887a's branch moves them to `vans_first/`; not touched here.
+
+**Model · effort:** Opus · High was right (curved bodies, many rounds).
+
 # 0887b, part 2 – Mend the large van, land it, then the small one (same session, branch `claude/cool-gauss-s9znki`)
 
 1. **Door handles, made again,** all three places (front door, sliding door, rear). Now: a flat bar lying across an oval black hole, wider than the hole, so it looks like a letter-box flap. After the real one: bowl and grip of one width, the grip hinged at one end and rounded towards the hand, following the door's bend, room for the fingers behind it, a lock beside or in it, the bowl's edge folded into the sheet. Measured on a photo; a close picture beside it.
