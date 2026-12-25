@@ -569,7 +569,8 @@ def _add_parts(scene, sp, lib, col, name):
     root.empty_display_size = .5
     col.objects.link(root)
     root[build.PROP_KIND], root[build.PROP_UID] = "assembly", f"vehicle {root.name}"
-    pivots = meta_of(lib)["pivots"]
+    meta, obs = meta_of(lib), {}
+    pivots, doors, at = meta["pivots"], meta["doors"], SP.get(sp["kind"]).pose(sp)
     for level in sorted(k for k in lib if k.startswith("near:")):
         node = level[5:]
         near, light = lib[level], lib.get("light:" + node)
@@ -577,8 +578,18 @@ def _add_parts(scene, sp, lib, col, name):
         ob[PART], ob[build.PROP_KIND], ob[build.PROP_UID] = node, "part", f"vehicle {root.name} {node}"
         col.objects.link(ob)
         ob.parent = root
-        ob.location = pivots[node]
+        ob.location, obs[node] = pivots[node], ob
         _show(ob, near, light or near, light or near)
+        if at.get(node) and node in doors:                                             # legs up, body tipped: turned or moved, the shape is at rest
+            how, far = doors[node]["how"], doors[node]["far"]
+            if how == "slide":
+                ob.location = Vector(pivots[node]) + Vector(far) * at[node]
+            else:
+                ob.rotation_euler = (0.0, -math.radians(far) * at[node], 0.0) if how == "y" else (0.0, 0.0, math.radians(far) * at[node])
+    for node, d in doors.items():                                                      # a tailgate goes along with the body it hangs on
+        if d.get("on") in obs and node in obs:
+            obs[node].parent = obs[d["on"]]
+            obs[node].location = Vector(pivots[node]) - Vector(pivots[d["on"]])
     return root
 
 
@@ -606,8 +617,8 @@ def change(scene, root, **choices) -> dict:
         bpy.data.batch_remove([o for o in lamps._family(root) if o != root])
         lib = _library(sp, True)
         got = _add_parts(scene, sp, lib, _collection(scene), root.name)
-        for o in [o for o in bpy.data.objects if o.parent == got]:
-            o.parent = root
+        for o in [o for o in lamps._family(got) if o != got]:
+            o.parent = root if o.parent == got else o.parent
             o[build.PROP_UID] = f"vehicle {root.name} {o[PART]}"
         bpy.data.objects.remove(got)
     _paint(root, sp)
