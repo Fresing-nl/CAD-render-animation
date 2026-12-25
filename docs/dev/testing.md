@@ -40,7 +40,7 @@ One note: `python3 tools/notes.py <file or word>`. New modules: a file of your o
 - The STEP writer is not byte-stable (time stamp, entity order): re-running a maker changes the file; copy it to both
   `tests/data/` and `fresing_render/data/` every time (the copy check is byte for byte).
 - A test that is near its time box on a 4-core machine times out on a busy GitHub runner: give each piece its own box
-  (`tests/test_tour_clash.py`: one test per tour set, each builds only its own project, task 0127).
+  (`tests/test_tour_clash*.py`: one test per tour set, each builds only its own project, task 0127).
 - **Why tests failed at random (task 0791, 914 runs of 11–21 Dec 2026).** (1) A real-app test's step timer counts from
   the step's START: a slow screenshot ate the whole wait and the check ran before the window was drawn. Wait for the
   thing itself: the step returns "again" while `ui_wait.more("what", ready)` (`tools/ui_wait.py`; a wait

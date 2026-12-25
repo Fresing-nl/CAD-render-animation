@@ -90,8 +90,8 @@ Settings row, a step kind; then PC check line, tour stop, function entry, lesson
   `order=` a free number between the stops it goes between – task 0585d3), set up in that set's build function
   (another test model: a new `@tour_set(..., order=)` in a new file `tour_sets/<set>.py`; a helper two sets use goes
   into the framework `fresing_render/blender/tour.py`). No count to raise (task 0585a); a stop taken out goes into
-  `tools/pccheck_removed.txt` as `tour.<stop id>`; `tests/test_tour.py` runs its Go and check.
-  **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash.py` (one test per set, task 0127)
+  `tools/pccheck_removed.txt` as `tour.<stop id>`; `tests/test_tour_go_*.py` run its Go and check.
+  **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash*.py` (one test per set, task 0127)
   builds and checks every animation of every set by itself (only the clash model keeps its 6.0 mm). A new set that
   fails it has a fault in its test model or its set-up (a part left standing that the motion runs through, a shape
   in the way): fix that, do not loosen the test.

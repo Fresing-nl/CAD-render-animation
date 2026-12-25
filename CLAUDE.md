@@ -264,6 +264,8 @@ wasted full run costs every other task's waiting time. How a run works, job by j
   brief that says "claim path" in so many words. Its steps (`tasks/QUEUE.md`, `ci_status.py --claim --when-free`,
   `stamps.py --land`, `ci_status.py --check`, `--unclaim`) are in **`docs/dev/merge-train.md`: read them before the first one**.
   A worker never ends its turn while it holds the version claim, unless its last line starts **"WAITING FOR YOU:"**.
+- **A long test file** (task 0877a: no file over 5 minutes of recorded time) is cut into files that import its set-up
+  and name it in `SPLIT_FROM = "test_x"` (a lane run that picks `test_x` picks them too).
 - **A new test:** a new `tests/test_*.py` file joins a pytest piece by itself; a new real-app script
   `tools/ui_test_<name>.py` declares itself at its top with `META = {"key": "<name>", "checks": <the number it reports>,
   "run": "app", "about": "Real app: …"}` – nothing else to edit. Traps: `docs/dev/testing.md`.
@@ -431,7 +433,7 @@ then `~/venv/bin/python -m pytest tests/ -q` (about 6 minutes, all must pass).
 | User guide page | `~/venv/bin/python tools/build_guide.py`, open `dist/guide/user_guide.html` | guide or pictures changed |
 | Tooltip check | `~/venv/bin/python tools/tooltip_report.py` (`--all`, `--markdown`) | buttons or settings added or changed |
 | PC check Heavy, scaled down (`FRESING_PCCHECK_HEAVY_SMALL=1`: ~300 parts, 14 frames, 540 px; real Blender under xvfb) | `FRESING_PCCHECK_HEAVY_SMALL=1 ~/venv/bin/python tools/ci_real_app.py --only pccheckheavy …` | you changed `pccheck/heavy.py` |
-| Test tour: build, Go + check of every stop, buttons, the automatic run for a few stops | `~/venv/bin/python -m pytest tests/test_tour.py -q` (about 2 min); the whole automatic run: `--only tour,tourui` of `ci_real_app.py` | you added or changed a tour stop or a function a stop shows |
+| Test tour: build, Go + check of every stop, buttons, the automatic run for a few stops | `~/venv/bin/python -m pytest tests/test_tour.py tests/test_tour_go_*.py -q` (several minutes); the whole automatic run: `--only tour,tourui` of `ci_real_app.py` | you added or changed a tour stop or a function a stop shows |
 | PC check, your lines (bpy module, no graphics card) | `FRESING_SELFTEST_NO_GPU=1 FRESING_PCCHECK_DIR=/tmp/pc FRESING_PCCHECK_ONLY=<line ids> ~/venv/bin/python -c "…runner.run('full', '/tmp/pc', open_report=False)"` (see `tests/test_pccheck.py` for the set-up) | you added or changed a PC-check line |
 | Help menu opens the guide (real app, guide inside the installed extension) | `xvfb-run -a -s "-screen 0 1920x1200x24" blender -p 0 0 1920 1200 --app-template fresing_render --enable-event-simulate --python tools/guide_test_app.py` | app template, packaging |
 
