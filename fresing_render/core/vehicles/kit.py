@@ -519,9 +519,11 @@ def _normals(V, T):
     return np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 
 
-def decimate(V, T, want, rounds=60):
+def decimate(V, T, want, rounds=60, shine=None):
     """About ``want`` triangles, the flat places thinned first (quadric edge collapse, many far-apart edges at once). A
-    border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved."""
+    border keeps its line (points on a straight stretch of it go); no triangle turns over; points are left out, never moved.
+    ``shine`` = (normal of every point, metres): how far the normals turn away from the full shape's counts too, as that many metres a radian (quadrics of
+    the attributes, after Hoppe): along a fold points go, across it they stay, and none is drawn from a fold far into the flat, which shows as a scratch."""
     V, T = np.asarray(V, float), np.asarray(T, np.int64).copy()
     n = len(V)
     fn = _normals(V, T)
@@ -532,6 +534,23 @@ def decimate(V, T, want, rounds=60):
     for c in range(3):
         np.add.at(Q, T[:, c], K)
     H = np.concatenate([V, np.ones((n, 1))], 1)
+    if shine is not None:                                              # each normal as a plane over its triangle: Q takes the squares, L and W the rest
+        NN, much = shine
+        e1, e2, m = V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]], pl[:, :3]
+        d1, d2 = NN[T[:, 1]] - NN[T[:, 0]], NN[T[:, 2]] - NN[T[:, 0]]
+        g1, g2 = np.cross(e2, m), np.cross(m, e1)
+        slim = ar < .02 * np.maximum((e1 * e1).sum(1), (e2 * e2).sum(1))
+        G = (d1[:, :, None] * g1[:, None] + d2[:, :, None] * g2[:, None]) / np.maximum(ar, 1e-12)[:, None, None]      # (triangle, which normal, x y z)
+        G[slim] = 0
+        mid = V[T].mean(1)
+        G = np.concatenate([G, (NN[T].mean(1) - np.einsum("tkj,tj->tk", G, mid))[:, :, None]], 2)
+        w = ar / 2 * much ** 2
+        K, Lk = np.einsum("tki,tkj,t->tij", G, G, w).reshape(-1, 16), (G * w[:, None, None]).reshape(-1, 12)
+        L, W_ = np.zeros((n, 12)), np.zeros(n)
+        for c in range(3):
+            np.add.at(Q, T[:, c], K)
+            np.add.at(L, T[:, c], Lk)
+            np.add.at(W_, T[:, c], w)
     # a border: a plane through it, upright on its triangle, holds its line
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     code, first, cnt = np.unique(np.minimum(E[:, 0], E[:, 1]) * n + np.maximum(E[:, 0], E[:, 1]), return_index=True, return_counts=True)
@@ -556,7 +575,11 @@ def decimate(V, T, want, rounds=60):
         rim[E[cnt > 2].ravel()] = 9
         S = (Q[E[:, 0]] + Q[E[:, 1]]).reshape(-1, 4, 4)
         cost = np.stack([np.einsum("ij,ijk,ik->i", H[E[:, b]], S, H[E[:, b]]) for b in (1, 0)], 1)     # 0 onto 1, 1 onto 0
-        cost += 1e-9 * np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1)[:, None]
+        long2 = ((V[E[:, 0]] - V[E[:, 1]]) ** 2).sum(1)
+        cost += 1e-9 * np.sqrt(long2)[:, None]
+        if shine is not None:
+            l, w = (L[E[:, 0]] + L[E[:, 1]]).reshape(-1, 3, 4), W_[E[:, 0]] + W_[E[:, 1]]
+            cost += np.stack([w * (NN[E[:, b]] ** 2).sum(1) - 2 * np.einsum("ek,ekj,ej->e", NN[E[:, b]], l, H[E[:, b]]) for b in (1, 0)], 1)
         cost[(rim[E] > 0) & ~((cnt == 1)[:, None] & (rim[E] == 2))] = np.inf          # a border point only along its border
         way = cost.argmin(1)
         cost = cost.min(1)
@@ -606,6 +629,9 @@ def decimate(V, T, want, rounds=60):
         idle, to = 0, np.arange(n)
         to[u[good]] = v[good]
         np.add.at(Q, v[good], Q[u[good]])
+        if shine is not None:
+            np.add.at(L, v[good], L[u[good]])
+            np.add.at(W_, v[good], W_[u[good]])
         T = to[T]
         T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
     u, inv = np.unique(T, return_inverse=True)

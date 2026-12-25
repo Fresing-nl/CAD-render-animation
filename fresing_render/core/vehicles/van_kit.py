@@ -295,7 +295,8 @@ class Form:
 class Shape(Skin):
     """The kit's ``Skin`` on a :class:`Form`: every point of a piece lies on the form itself and takes its normal from it."""
     def __init__(self, form: Form, h=.035, tol=.0004, height=None, scores=(), keep=1.0, lips=True):
-        self.form, self.height, self.scores, self.keep, self.lips = form, height, list(scores), keep, lips
+        self.form, self.height, self.keep, self.lips, self.bits = form, height, keep, lips, None
+        self.scores = [(c, np.array(c.bounding_box())) for c in scores]
         V, F = form.mesh(h)
         self.Vm, self.Tm = V, tris(F)
         self.Nm = form.normals(V)
@@ -310,7 +311,15 @@ class Shape(Skin):
         return self.form.normals(P)
 
     def surface(self, M):
-        V, T = super().surface(M)
+        if self.bits:                                                                # (what ``finish`` cut along the scores)
+            got, n, self.bits = [super(Shape, self).surface(q) for q in self.bits], 0, None
+            V, T = [], []
+            for v, t in got:
+                V.append(v), T.append(t + n)
+                n += len(v)
+            V, T = weld(np.concatenate(V), np.concatenate(T))
+        else:
+            V, T = super().surface(M)
         return (self.form.onto(V, 2) if len(V) else V), T
 
     def on(self, origin, direction):
@@ -331,16 +340,21 @@ class Shape(Skin):
         return self.shape(P, self.normals(P))
 
     def finish(self, name, M, mat, *a, **kw):
-        """Only the scores that lie on this piece cut it."""
-        all_ = self.scores
-        if all_ and not M.is_empty():
-            b = np.array(M.bounding_box())
-            near = lambda c: (lambda q: (q[:3] < b[3:]).all() and (q[3:] > b[:3]).all())(np.array(c.bounding_box()))                                    # noqa: E731
-            self.scores = [c for c in all_ if near(c)]
+        """Cut along the scores that lie on this piece; each cuts only the bits it touches (what most of the time went to)."""
+        bits = [(q, np.array(q.bounding_box())) for q in ([] if M.is_empty() else [M])]
+        for c, k in self.scores:
+            new = []
+            for q, b in bits:
+                if (k[:3] < b[3:]).all() and (k[3:] > b[:3]).all():
+                    new += [(w, np.array(w.bounding_box())) for w in q.split(c) if not w.is_empty()]
+                else:
+                    new.append((q, b))
+            bits = new
+        self.bits, all_, self.scores = [q for q, _b in bits], self.scores, []
         try:
             return super().finish(name, M, mat, *a, **kw)
         finally:
-            self.scores = all_
+            self.scores, self.bits = all_, None
 
 
 # what is pressed into the sheet ------------------------------------------------------------------------------
@@ -408,42 +422,39 @@ class Pressed:
             self.scores += [c, c.mirror([0, 1, 0])]
         return self
 
-    def flare(self, x, z, r, out, soft=.03, y=.70, wide=.05, low=.0):
-        """A wheel arch that stands ``out`` metres from the side within ``r`` of the wheel's middle (straight down under it)."""
-        def f(P):
-            d = np.where(P[:, 2] > z, np.hypot(P[:, 0] - x, P[:, 2] - z), np.abs(P[:, 0] - x))
-            return (np.abs(P[:, 1]) > y) * out * smoothstep((r + soft - d) / soft) * (P[:, 2] > low)
-        self.of.append(f)
-        for q in (0, .5, 1):
-            a = np.radians(np.linspace(0, 180, 40))
-            o = np.concatenate([[(x + r + q * soft, -.2)], np.stack([x + (r + q * soft) * np.cos(a), z + (r + q * soft) * np.sin(a)], 1), [(x - r - q * soft, -.2)]])
-            c = cutter(o, SIDE, y, 1.6)(0)
-            self.scores += [c, c.mirror([0, 1, 0])]
-        return self
-
-    def kick(self, outline, out, wheels, rear, soft=.024, fade=(.045, .15), y=.70):
-        """Everything of the sides inside ``outline`` (x, z) stands ``out`` further out, with a sharp foot along the outline: the flares over the wheels and the
-        fold between them are one line; it runs out before the rear corner at x = ``rear``. Between ``wheels`` = [(x, z, r)] it runs back into the side: from ``fade``[0] to ``fade``[1] metres inside the line."""
+    def waist(self, outline, arches, top, pit, out, wide=.10, flare=.017, lip=(.045, .009), below=-.008, hollow=.012, ahead=9.0, ends=(-9, 9), y=.70):
+        """The lower half of the sides, as cuts through a real one show it: from ``top`` (a height) the sheet leans in, ``pit`` deep at ``outline`` (x, z);
+        from there it comes out again over ``wide`` metres, to ``below`` between the wheels and to ``out`` at a wheel opening. So a flare grows out of the
+        side by itself: widest over the wheel, gone where it meets the doors. ``arches`` = outlines of the openings; the last ``lip`` metres before one bend
+        in again. ``hollow`` = the dip right above the line where the side is still upright (over a wheel); ahead of x = ``ahead`` the lean is less. ``ends`` = (x rear, x front): it runs out before them."""
         o = np.asarray(outline, float)
+        low = float(np.median(o[o[:, 1] > .3][:, 1]))
+
+        def away(q):
+            return np.min([poly_sd(q, np.asarray(a, float)) for a in arches], axis=0)
 
         def f(P):
-            on = np.abs(P[:, 1]) > y
+            on = (np.abs(P[:, 1]) > y) & (P[:, 2] < top + .16)
             h = np.zeros(len(P))
             if on.any():
                 q = P[on][:, [0, 2]]
-                d = -poly_sd(q, o)
-                near = np.max([1 - smoothstep((np.hypot(q[:, 0] - x, np.maximum(q[:, 1] - z, 0)) - r) / .16) for x, z, r in wheels], axis=0)
-                a = np.clip(d / soft, 0, 1)
-                h[on] = out * smoothstep((q[:, 0] - rear) / .10) * (1 - (1 - a) ** 2) * (1 - smoothstep((d - fade[0]) / (fade[1] - fade[0])) * (1 - near))         # rises at once, then rounds over
+                lean = np.clip((top - q[:, 1]) / (top - low), 0, 1)
+                lean = np.where(lean < .25, 2 * lean * lean, lean - .125) / .875                                           # bends in softly, then straight
+                d, e = -poly_sd(q, o), np.maximum(away(q), 0)
+                lean = (-pit * lean - hollow * (1 - lean) * np.exp(-np.maximum(-d, 0) / .035)) * (1 - .8 * smoothstep((q[:, 0] - ahead) / .30))
+                to = np.maximum(out - flare * (e / .20) ** 1.3, below) - lip[1] * np.clip(1 - e / lip[0], 0, 1)
+                a = np.clip(d / wide, 0, 1)
+                h[on] = (lean + (to - lean) * (1 - (1 - a) ** 2.6)) * smoothstep((q[:, 0] - ends[0]) / .14) * smoothstep((ends[1] - q[:, 0]) / .32)
             return h
         self.of.append(f)
-        for q in (-.12, 0, .12, .5, 1, 2.2):
-            c = cutter(o, SIDE, y, 1.6)(-q * soft)
+        lines = [(o, -q) for q in (-.090, -.045, -.018, -.004, 0, .004, .014, .032, .060, wide)]
+        for a in arches:
+            lines += [(a, lip[0] + q) for q in (-.004, 0, .004)] + [(a, .10), (a, .15)]
+        lines += [(rect(o[:, 0].min() - 9, z, 9, 5, 0, 1), 0) for z in (top, top - .25 * (top - low), (top + low) / 2)]
+        lines += [(rect(x - 9, -1, x, top, 0, 1), 0) for e, s in zip(ends, (.14, -.32)) for x in (e, e + s / 2, e + s) if abs(e) < 8]
+        for w, off in lines:
+            c = cutter(np.asarray(w, float), SIDE, y, 1.6)(off)
             self.scores += [c, c.mirror([0, 1, 0])]
-        for x, z, r in wheels:                                                                             # points where it changes along the side, so that no long facet bridges a bend
-            for q in (.04, .08, .12, .16, .22):
-                c = cutter(rect(x - r - q, .30, x + r + q, z + r + .16, 0, 1), SIDE, y, 1.6)(0)
-                self.scores += [c, c.mirror([0, 1, 0])]
         return self
 
     def ribs(self, ys, x0, x1, w, out, z, soft=.02, r=.03):
@@ -529,8 +540,9 @@ class Sheet:
             self.holes.append(c(0))
 
     # -- recesses
-    def sunk(self, name, c, depth=.08, wall="black", floor="dark", way=(-1, 0, 0), shrink=1.0, cut=True, gap=.004, r=.004, hole=True, grow=0.0):
-        """A recess: the skin's own piece set ``depth`` back along ``way``, with walls: its floor follows the surface."""
+    def sunk(self, name, c, depth=.08, wall="black", floor="dark", way=(-1, 0, 0), shrink=1.0, cut=True, gap=.004, r=.004, grow=0.0):
+        """A recess: the skin's own piece set ``depth`` back along ``way``, with walls: its floor follows the surface. What lies behind the sheet (the black
+        behind the joints 26 mm, the lining) is open there: a recess deeper than that would have it run through."""
         S = self.S
         if cut:
             self.cut(name, c, gap=gap, r=r, keep=False)
@@ -550,8 +562,7 @@ class Sheet:
             X += [np.stack([i, j, k + i], 1) + n, np.stack([j, k + j, k + i], 1) + n]
             n += 2 * k
         P.append(part(name, wall, np.concatenate(A), np.concatenate(X), 40))
-        if hole:
-            self.holes.append(c(.008))
+        self.holes.append(c(.008))
         P += [p.mirrored() for p in P] if c.two else []
         self.out += P
         return P
@@ -686,30 +697,88 @@ class Sheet:
             self.out += [rbox("COOLER TUBE", "castiron", (.012, 2 * y1 - .02, .006), (x, 0, z), 0, 0) for z in np.arange(z0 + .015, z1 - .01, .021)]
 
     # -- things on the sheet
-    def handle_bowl(self, x, z, look="side", mat="black", size=(.170, .122)):
-        """The bowl behind a handle; to be cut before the door it is in."""
-        way = (0, 1, 0) if look == "right" else (1, 0, 0) if look == "back" else (0, -1, 0)
-        self.sunk("HANDLE BOWL", self.by(look, rect(x - size[0] / 2, z - size[1] / 2, x + size[0] / 2, z + size[1] / 2, .040, 6)), .036, mat, mat, way, shrink=.74, gap=.0015, r=.004, hole=False)
+    def handle(self, x, z, look="side", w=.250, high=.118, deep=.034, hinge=1, mat="black"):
+        """A door handle; to be called before the door it is in. A bowl as wide as the grip is pressed into the sheet (the sheet's own colour, its edge folded
+        in); in it the grip: its foot at the end ``hinge`` (1: towards +x, or +y at the rear), bent out and rounded for the hand, 35 mm and more free behind it; at
+        the other end the fixed cap with the lock."""
+        a, b, two = w / 2 + .004, high / 2, look in ("side", "pair", "backs")
+        t = np.linspace(0, 2 * math.pi, 64 if self.near else 20, endpoint=False)
+        ring = np.stack([a * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** (2 / 2.7), b * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** (2 / 2.7)], 1)
+        ring = resample(ring, len(t))
+        k, out = len(ring), []
+        S, press = self.S, self.S.height
+        if self.near:
+            c = self.by(look, ring + [x, z])
+            self.cut("HANDLE BOWL", c, gap=0, keep=False, lip=False)
+            self.holes.append(c(.012))
+            rows = [(1.004, .0012), (1.0, .0), (.985, .0010), (.965, .0040), (.93, .0095), (.86, .0185), (.76, .0265), (.62, .0315), (.44, .0335), (.22, .034)]
+            S.height = None
+            pts = [np.array([x, z]) + ring * q for q, _d in rows] + [np.array([[x, z]])]
+            got = [self.line(p, look) for p in pts]
+            S.height = press
+            edge = press(got[1][0]) if press else np.zeros(k)
+            V = []
+            for (q, d), (P, N) in zip(rows + [(0, .034)], got):
+                h = np.interp(q, [.70, 1.0], [0, 1]) * edge[:len(P)] if len(P) == k else np.zeros(1)                      # a fold in the sheet runs out within the bowl
+                V.append(P + N * (h - d * deep / .034)[:, None])
+            i, j, T = np.arange(k), (np.arange(k) + 1) % k, []
+            for r in range(len(rows) - 1):
+                T += [np.stack([r * k + i, r * k + j, (r + 1) * k + j], 1), np.stack([r * k + i, (r + 1) * k + j, (r + 1) * k + i], 1)]
+            T.append(np.stack([(len(rows) - 1) * k + i, (len(rows) - 1) * k + j, np.full(k, len(rows) * k)], 1))
+            V, T = np.concatenate(V), np.concatenate(T)
+            m = got[-1][1][0]
+            if np.einsum("ij,j->i", np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), m).sum() < 0:
+                T = T[:, ::-1]
+            out.append(part("HANDLE BOWL", "body", V, T, 60))
+        # the grip: from its foot to the gap before the cap
+        S.height = None
+        span = w - .052
 
-    def handle(self, x, z, w=.265, look="side", mat="black"):
-        """A bar over its bowl, which shows above and under it: a hand goes behind it."""
-        u = np.linspace(-.5, .5, 15)
-        P, N = self.line([(x + w * q, z) for q in u], look)
-        P = P + N * np.interp(np.abs(u), [0, .36, .44, .5], [.026, .024, .019, .012])[:, None]
-        t = np.interp(np.abs(u), [0, .40, .47, .5], [1, .96, .80, .50])
-        ring = np.array([(-.012, -.017), (.003, -.0215), (.010, -.017), (.012, 0), (.010, .017), (.003, .0215), (-.012, .017)])
-        p = bar("DOOR HANDLE", mat, P, ring, N)
-        k = len(ring)
-        for q in range(len(P)):
-            m = p.V[q * k:q * k + k]
-            m[:] = P[q] + (m - P[q]) * t[q]
-        got = [p]
-        if self.near:                                                                                      # its two feet on the sheet
-            for q in (-.40, .40):
-                g, n = self.line([(x + w * q, z)], look)
-                got.append(dress(self.S, "DOOR HANDLE FOOT", mat, g[0] + n[0] * .006, n[0], (.045, .036, .024), .008))
-        self.out += got + ([g.mirrored() for g in got] if look in ("side", "pair", "backs") else [])
-        return p
+        def lying(u0, u1, n, away, thick, tall):
+            """A bar with round ends from u0 to u1 (metres from the middle, the hinge at +): ``away`` = its inner side above the sheet, ``thick``, ``tall`` along it."""
+            u = (1 - np.cos(np.linspace(0, math.pi, n))) / 2
+            at = u0 + (u1 - u0) * u
+            P, N = self.line(np.stack([x + hinge * at, np.full(n, z)], 1), look)
+            side = np.gradient(P, axis=0)
+            side /= np.linalg.norm(side, axis=1, keepdims=True)
+            up = np.cross(N, side)
+            up *= np.sign(up[:, 2:3])
+            m = 16 if self.near else 6
+            g = np.linspace(0, 2 * math.pi, m, endpoint=False) + (0 if self.near else math.pi / 6)
+            sec = np.stack([np.sign(np.cos(g)) * np.abs(np.cos(g)) ** .72, np.sign(np.sin(g)) * np.abs(np.sin(g)) ** .8], 1)
+            round_ = np.sqrt(np.clip(1 - (np.maximum(np.abs(at - (u0 + u1) / 2) - (abs(u1 - u0) / 2 - .013), 0) / .013) ** 2, .02, 1))
+            V = [P[i] + N[i] * (away(at[i]) + thick(at[i]) / 2) + np.outer(sec[:, 0] * thick(at[i]) / 2 * (.35 + .65 * round_[i]), N[i]) + np.outer(sec[:, 1] * tall(at[i]) / 2 * round_[i], up[i]) for i in range(n)]
+            i, j, T = np.arange(m), (np.arange(m) + 1) % m, []
+            for r in range(n - 1):
+                T += [np.stack([r * m + i, r * m + j, (r + 1) * m + j], 1), np.stack([r * m + i, (r + 1) * m + j, (r + 1) * m + i], 1)]
+            for r, f in ((0, 1), (n - 1, -1)):
+                e = np.stack([np.zeros(m - 2, int), np.arange(1, m - 1), np.arange(2, m)], 1) + r * m
+                T.append(e[:, ::-1] if f > 0 else e)
+            V, T = np.concatenate(V), np.concatenate(T)
+            if np.einsum("ij,ij->i", V[T[:, 0]], np.cross(V[T[:, 1]], V[T[:, 2]])).sum() < 0:
+                T = T[:, ::-1]
+            return part("DOOR HANDLE", mat, V, T, 50)
+        h0, h1 = span - w / 2 - .006, w / 2 - .002                                                           # (both counted towards the hinge)
+        h0 = -w / 2 + .052
+        bend = lambda q: .004 + .013 * smoothstep((h1 - q) / .075) + .003 * math.sin(math.pi * np.clip((q - h0) / (h1 - h0), 0, 1))                      # noqa: E731
+        out.append(lying(h0, h1, 22 if self.near else 6, bend, lambda q: .0165 - .004 * smoothstep((q - h1 + .05) / .05), lambda q: .034 - .005 * smoothstep((q - h1 + .07) / .07)))
+        out.append(lying(-w / 2 + .002, h0 - .0015, 12 if self.near else 4, lambda q: .001, lambda q: .031, lambda q: .034))
+        if self.near:
+            P, N = self.line([(x + hinge * (-w / 2 + .026), z), (x + hinge * (h1 - .022), z)], look)
+            u = np.cross([0, 0, 1.0], N[0])
+            u /= np.linalg.norm(u)
+            M = np.stack([N[0], u, np.cross(N[0], u)], 1)
+            out += [revolve("DOOR LOCK", "alu", [(0, .0012), (.0072, .0012), (.0086, .0004), (.0086, -.004)], 20, "x").moved(M, P[0] + N[0] * .0322),
+                    rbox("DOOR LOCK", "dark", (.0012, .0022, .0085), (0, 0, 0), 0, 0).moved(M, P[0] + N[0] * .0335)]
+            u = np.cross([0, 0, 1.0], N[1])
+            u /= np.linalg.norm(u)
+            for q, (tall, wide) in enumerate(((.024, .026),)):                                                        # the hinge's foot down into the bowl
+                out.append(rbox("DOOR HANDLE", mat, (.030, wide, tall), (0, 0, 0), .005, 1).moved(np.stack([N[1], u, np.cross(N[1], u)], 1), P[1] - N[1] * .008))
+        S.height = press
+        if two:
+            out += [q.mirrored() for q in out]
+        self.out += out
+        return out
 
     def rest(self, name="BODY", mat="body"):
         self.S.rest(name, mat, r=.003, depth=.024)
@@ -784,43 +853,102 @@ SMALL = ("COOLER TUBE", "INSTRUMENTS", "WIPER FOOT", "RAIL ROLLER", "LEAF CLIP",
 SHEET = ("BODY", "PANEL", "BUMPER", "ROOF", "DOOR", "WINDSCREEN", "GLASS", "PILLAR", "COWL", "BONNET", "WING", "FLAP", "GUARD", "ARCH", "MIRROR")   # paint and glass: thinned last
 
 
-MILD = {"BODY": .55, "BONNET": .70, "FRONT DOOR": .72, "TYRE": .80, "RIM": .85}                 # what the flat parts of these can give without a fold losing a point
-PRESSED = ("BODY", "WING", "BONNET", "REAR DOOR", "FRONT DOOR", "SLIDING DOOR", "DOOR GUARD", "SLIDE GUARD", "SIDE GUARD", "GRILLE FRAME", "BADGE", "SEAT")                          # their folds shine: at Close-up they keep every point
-FAR = ("VENT SLAT", "HANDLE BOWL", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "WHEEL ARCH LINER", "DOOR HANDLE FOOT", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
+SHARE = {"close": .9, "near": .6, "light": .6}                                                            # what of the paint stays before the limit is asked, against a third of it for the rest
+KEEP = ("NUMBER PLATE", "BADGE", "HUB CAP")                                                                # flat letters and small round things: thinned they go to pieces
+FAR = ("VENT SLAT", "HANDLE BOWL", "DOOR LOCK", "GRILLE FIN", "TAIL LAMP BOWL", "INTAKE SLAT", "BELT SEAL", "WINDOW GUIDE", "BADGE", "WHEEL ARCH LINER", "LAMP EDGE", "MIRROR ARM", "WIPER", "HINGE", "AERIAL",
        "REAR DOOR HINGE", "DOOR RAIL BAR", "PLATE LAMP", "PARK SENSOR", "ROOF DITCH", "STOP LAMP HOUSING", "PLATE PANEL", "HEAD LAMP MASK", "COWL SLAT", "MIRROR GLASS", "REAR STEP TREAD")             # not seen from where Traffic is used
+
+
+class Stairs:
+    """One shape thinned step by step: each count is made once, from the next larger one. What shines keeps its points across a fold."""
+    def __init__(self, p, shine):
+        self.p, self.shine, self.got, self.twin = p, shine, [], None
+
+    def like(self, other) -> bool:
+        """The same shape elsewhere, or on the other side: it takes the other's triangles."""
+        a, b = self.p, other.p
+        if a.name != b.name or a.V.shape != b.V.shape or a.T.shape != b.T.shape or a.lamp and not b.lamp:
+            return False
+        for flip in (1, -1):
+            T, V = b.T[:, ::flip], b.V * [1, flip, 1]
+            if np.array_equal(a.T, T) and np.abs(np.ptp(a.V - V, axis=0)).max() < 1e-7:
+                self.twin = (other, flip, (a.V - V)[0])
+                return True
+        return False
+
+    def to(self, want):
+        """The shape with about ``want`` triangles."""
+        p = self.p
+        if want >= .97 * len(p.T):
+            return p
+        if self.twin:
+            o, flip, t = self.twin
+            q = o.to(want).moved(np.diag([1, flip, 1]), t, node=p.node)
+            q.mat, q.lamp, q.zone = p.mat, p.lamp, p.zone
+            return q
+        if not self.got:
+            key = np.round(p.V / 1e-6).astype(np.int64)
+            _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+            inv = inv.reshape(-1)
+            N = np.zeros((len(first), 3))
+            np.add.at(N, inv, p.N)
+            N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+            T = inv[p.T]
+            T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+            self.got.append((len(T), p.V[first], T, N))
+        have = [g for g in self.got if g[0] >= want]
+        n, V, T, N = min(have or self.got[:1], key=lambda g: g[0])
+        if n > 1.02 * want:
+            W, F = decimate(V, T, int(want), shine=(N, self.shine))
+            at = {tuple(q): i for i, q in enumerate(V.tolist())}
+            N = N[[at[tuple(q)] for q in W.tolist()]]
+            V, T = W, F
+            self.got.append((len(T), V, T, N))
+        q = part(p.name, p.mat, V, T, 35, p.node)
+        q.lamp, q.zone = p.lamp, p.zone
+        if p.T.size:                                                                      # its shine from the full shape
+            near = BVHTree.FromPolygons(p.V.tolist(), p.T.tolist()).find_nearest
+            # a hair towards the middle of its own triangle: at a rolled edge the right one of two faces
+            mid, cnt = np.zeros_like(q.V), np.zeros(len(q.V))
+            for c in range(3):
+                np.add.at(mid, q.T[:, c], q.V[q.T].mean(1))
+                np.add.at(cnt, q.T[:, c], 1)
+            aim = q.V + .02 * (mid / np.maximum(cnt, 1)[:, None] - q.V)
+            t = p.T[[near(v)[2] for v in aim.tolist()]]
+            w = 1 / (np.linalg.norm(p.V[t] - q.V[:, None], axis=2) + 1e-6) * (np.einsum("ijk,ik->ij", p.N[t], q.N) > .5)
+            m = (p.N[t] * w[:, :, None]).sum(1)
+            k = np.linalg.norm(m, axis=1)
+            q.N[k > .1] = (m / np.maximum(k, 1e-9)[:, None])[k > .1]
+        return q
 
 
 def fewer(parts, limit, level="near"):
     """The same van with at most ``limit`` triangles: small things left out, the rest thinned, paint and glass least. Outline, lamps and places stay."""
     if level != "close":
         parts = [p for p in parts if p.lamp or not p.name.startswith(SMALL if level == "near" else SMALL + FAR) and not p.name.endswith((" RUBBER", " DOTS"))]
-    n = triangles(parts)
-    if n <= limit:
+    if triangles(parts) <= limit:
         return parts
-    sheet = [any(w in p.name for w in SHEET) for p in parts]
-    if level == "close":                                                                                     # only the painted sheet shines so much that a long facet shows; black frames and prints give theirs
-        sheet = [k and p.mat in ("body", "bumper_black") for p, k in zip(parts, sheet)]
-        parts = [thinned(p, MILD[p.name]) if p.name in MILD else p for p in parts]
-    small = {"close": 420, "near": 120}.get(level, 24)                                                        # a bar thinned gets ripples in its shine, and saves next to nothing
-    still = [level != "light" and p.name.endswith((" MESH", "WINDSCREEN", " GLASS")) or p.name in ("NUMBER PLATE", "TYRE", "RIM") or level == "close" and p.name in PRESSED or level == "light" and p.name in ("GRILLE BLADE", "MIRROR INDICATOR") or len(p.T) <= small and (level == "close" or not p.name.startswith("BADGE")) for p in parts]
-    n0 = sum(len(p.T) for p, k in zip(parts, still) if k)
-    limit = limit - n0
-    a, b = (sum(len(p.T) for p, q, z in zip(parts, sheet, still) if q == k and not z) for k in (True, False))
-    fs = min(1.0, max(.45 if level == "close" else .12, {"light": .72, "near": .60}.get(level, .68) * limit / max(a, 1)))
-    fo = max(.06, (limit - fs * a) / max(b, 1))
-    if level == "close":
-        fo = limit / max(1.5 * a + b, 1)
-        fs = min(1.0, 1.5 * fo)
-    best = None
-    for _ in range(5):                                                                             # close under the limit: what is left over goes to the sheet, where a coarse triangle shows
-        out = [thinned(p, fs if q else fo) if len(p.T) > 14 and (fs if q else fo) < .98 and not z else p for p, q, z in zip(parts, sheet, still)]
-        n = triangles(out) - n0
-        if n <= limit and (best is None or n > best[0]):
-            best = n, out
-        if .955 * limit < n <= limit:
+    paint = lambda p: any(w in p.name for w in SHEET) and p.mat in ("body", "bumper_black", "black", "clear", "gloss")                                      # noqa: E731
+    share = [1.0 if len(p.T) <= {"close": 420, "near": 120}.get(level, 24) or p.name in KEEP or p.node.startswith("wheel") and level != "light" or level == "light" and p.name in ("GRILLE BLADE", "MIRROR INDICATOR") else SHARE[level] if paint(p) else 1.0 / 3 * SHARE[level]
+             for p in parts]
+    steps = [Stairs(p, .030 if paint(p) else .010) for p in parts]
+    kinds = {}
+    for q in steps:
+        group = kinds.setdefault((q.p.name, len(q.p.T), len(q.p.V)), [])
+        if not any(q.like(o) for o in group):
+            group.append(q)
+    free = [k < 1 for k in share]
+    fixed = sum(len(p.T) for p, q in zip(parts, free) if not q)
+    f = 1.0
+    for _ in range(6):
+        n = sum(min(1.0, f * k) * len(p.T) for p, k, q in zip(parts, share, free) if q)
+        f *= (.985 * limit - fixed) / max(n, 1)
+    for _ in range(4):
+        out = [s.to(max(10, f * k * len(p.T))) if q else p for p, s, k, q in zip(parts, steps, share, free)]
+        n = triangles(out)
+        if n <= limit:
             break
-        fo, fs = (fo * .9 * limit / n, fs * .97 * limit / n) if n > limit else (fo, min(1.0, fs * (1 + 1.4 * (.985 * limit / n - 1))))
-    out = best[1] if best else out
+        f *= .97 * (limit - fixed) / max(n - fixed, 1)
     return out
 
 

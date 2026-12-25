@@ -25,6 +25,31 @@ SHOTS = {
     "low": ((4.6, 3.2, .55), (-.6, 0, .62), 40, .56), "behind": ((-7.6, -1.6, 1.35), (-4.6, -.35, 1.05), 45, .66), "wheel": ((.9, 3.0, .75), (-.10, .9, .52), 45, .62)}
 
 
+def made(kind, size, level, keep="", **more):
+    """The van; ``keep`` = a folder where it stays until its code changes (making one takes half a minute)."""
+    from fresing_render.core.vehicles import van_kit
+    if not keep:
+        return van_kit.van(kind, size, level, **more)
+    import glob
+    import hashlib
+    import pickle
+    h = hashlib.sha256(repr((kind, size, level, sorted(more.items()))).encode())
+    for f in sorted(glob.glob(os.path.join(ROOT, "fresing_render", "core", "vehicles", "**", "*.py"), recursive=True)):
+        with open(f, "rb") as q:
+            h.update(q.read())
+    f = os.path.join(keep, h.hexdigest()[:20] + ".pickle")
+    if not os.path.isfile(f):
+        m = van_kit.van(kind, size, level, **more)
+        m.skin, m.warp, m.rows = None, None, None
+        os.makedirs(keep, exist_ok=True)
+        with open(f + ".new", "wb") as q:
+            pickle.dump(m, q)
+        os.replace(f + ".new", f)
+        return m
+    with open(f, "rb") as q:
+        return pickle.load(q)
+
+
 def ready(samples=24):
     """An empty project that renders with Cycles."""
     import bpy
@@ -43,7 +68,7 @@ def ready(samples=24):
     return scene
 
 
-def stage(scene, dusk=False, grey=False):
+def stage(scene, dusk=False, grey=False, stripes=False):
     """A yard under an open sky with a dark horizon to mirror; ``grey`` = a plain light sky, the low sun does the drawing."""
     import bpy
     w = bpy.data.worlds.new("yard")
@@ -74,12 +99,22 @@ def stage(scene, dusk=False, grey=False):
             q.position, q.color = p, c
         link(ramp.outputs[0], bg.inputs[0])
         bg.inputs[1].default_value = .42 if dusk else .85
+    if stripes:                                                                                      # bright and dark bands from the ground up: every dent bends one
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        r.color_ramp.interpolation = "CONSTANT"
+        m, fr = nt.nodes.new("ShaderNodeMath"), nt.nodes.new("ShaderNodeMath")
+        m.operation, m.inputs[1].default_value, fr.operation = "MULTIPLY", 11.0, "FRACT"
+        for a, b in ((co.outputs["Generated"], None), (sep.outputs[2], m.inputs[0]), (m.outputs[0], fr.inputs[0]), (fr.outputs[0], r.inputs[0]), (r.outputs[0], bg.inputs[0])):
+            if b:
+                link(a, b)
+        r.color_ramp.elements[0].color, r.color_ramp.elements[1].position, r.color_ramp.elements[1].color = (.03, .03, .035, 1), .5, (.9, .9, .9, 1)
+        bg.inputs[1].default_value = 1.0
     if dusk:                                                                                         # what the lamps ask: the weather's sun is down
         from fresing_render.core import weather
         for k, v in (("sun_el", -3.0), ("night", .75)):
             scene[weather.prop(k)] = v
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.angle = 0.0 if dusk else 3.2 if grey else 3.6, math.radians(1.5)
+    sun.data.energy, sun.data.angle = 0.0 if dusk or stripes else 3.2 if grey else 3.6, math.radians(1.5)
     scene.collection.objects.link(sun)
     me = bpy.data.meshes.new("floor")
     me.from_pydata([(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [], [(0, 1, 2, 3)])
@@ -105,14 +140,14 @@ def stage(scene, dusk=False, grey=False):
     return cam, sun
 
 
-def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0), old="", grey=False, **more):
+def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0), old="", grey=False, stripes=False, keep="", **more):
     """The van in the scene -> its object. ``old`` = a design of round 1 in its place; ``grey`` = all of it in one mid grey, the panes dark."""
     import bpy
     from fresing_render.blender import lamps as L, vehicles as B
     from fresing_render.core import vehicles as V
     from fresing_render.core.vehicles import bake, van_kit
     sp = V.new("van", design=old or "van_large", dirt=0.0, seed=3)
-    m = V.design_of(sp).make(sp, "light" if level == "light" else "near") if old else van_kit.van(kind, size, level, **more)
+    m = V.design_of(sp).make(sp, "light" if level == "light" else "near") if old else made(kind, size, level, keep, **more)
     a, names = bake._arrays(m.parts, m, {})
     me = B._mesh(f"{old or kind} {size} {level}", a, names, m.lamps)
     ob = bpy.data.objects.new(me.name, me)
@@ -136,6 +171,14 @@ def put(scene, kind, size="", level="close", colour="", state="OFF", at=(0, 0, 0
         for i, s in enumerate(me.materials):
             key = s.name.removeprefix("FR vehicle ") if s else ""
             me.materials[i] = away if key == "clear" else d if key in looks.GLASS else g                  # the lamps' covers left out: one looks into the lamp
+    elif stripes:                                                                                    # the paint as a mirror
+        g = bpy.data.materials.new("mirror")
+        g.use_nodes = True
+        b = next(x for x in g.node_tree.nodes if x.bl_idname == "ShaderNodeBsdfPrincipled")
+        b.inputs["Base Color"].default_value, b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value = (.8, .8, .8, 1), 1.0, .06
+        for i, s in enumerate(me.materials):
+            if s and s.name.removeprefix("FR vehicle ") in ("body", "bumper_black"):
+                me.materials[i] = g
     else:
         L.add(scene, ob, state, lights=state != "OFF")
     return ob
@@ -174,6 +217,8 @@ def main(argv=None):
     p.add_argument("--old", default="")
     p.add_argument("--dusk", action="store_true")
     p.add_argument("--grey", action="store_true")
+    p.add_argument("--stripes", action="store_true", help="the paint a mirror under a striped sky")
+    p.add_argument("--keep", default="", help="a folder where the made van stays until its code changes")
     p.add_argument("--colour", default="")
     p.add_argument("--tag", default="")
     p.add_argument("--row", default="", help="sizes side by side, each with its level: long:near,medium:light")
@@ -182,17 +227,17 @@ def main(argv=None):
     os.makedirs(a.out, exist_ok=True)
     t = time.time()
     scene = ready(a.samples)
-    cam, sun = stage(scene, a.dusk, a.grey)
+    cam, sun = stage(scene, a.dusk, a.grey, a.stripes)
     if a.row:                                                                                        # several sizes or levels side by side: "long:close@-3.2,medium:near"
         y = 0.0
         for q in a.row.split(","):
             size, _, level = q.partition(":")
-            put(scene, a.kind, size, level or a.level, a.colour, "OFF", (0, -y, 0), grey=a.grey)
+            put(scene, a.kind, size, level or a.level, a.colour, "OFF", (0, -y, 0), grey=a.grey, stripes=a.stripes, keep=a.keep)
             y += a.apart
     else:
-        put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey)
+        put(scene, a.kind, a.size, a.level, a.colour, "DRIVING" if a.dusk else "OFF", old=a.old, grey=a.grey, stripes=a.stripes, keep=a.keep)
     print("ready", round(time.time() - t, 1), "s", flush=True)
-    stem = "_".join(q for q in (a.old or a.kind, a.size, "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", a.tag) if q)
+    stem = "_".join(q for q in (a.old or a.kind, a.size, "" if a.level == "close" else a.level, "dusk" if a.dusk else "", "grey" if a.grey else "", "stripes" if a.stripes else "", a.tag) if q)
     for n, at, to, lens, shape in [(n, *SHOTS[n]) for n in a.shots.split(",") if n] + [(f"cam{i}", *cam_text(c)) for i, c in enumerate(a.cam)]:
         t = time.time()
         f = os.path.join(a.out, f"{stem}_{n}.jpg")

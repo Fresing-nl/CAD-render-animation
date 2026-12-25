@@ -72,7 +72,7 @@ REAR_GLASS = rounded([(.085, 1.372), (.752, 1.372), (.735, 1.760), (.700, 1.998)
 _FOOT = curve([(0, 0), (.15, .002), (.30, .010), (.50, .038), (.60, .060), (.70, .090), (.783, .125), (.851, .168), (.897, .210), (.95, .29)])
 
 
-HANDLES = ((-1.225, 1.152, "side"), (-1.655, 1.158, "right"), (-.172, 1.000, "back"))                     # where a door is opened: (x or y, z, seen from)
+HANDLES = ((-1.225, 1.152, "side", 1), (-1.655, 1.158, "right", -1), (-.172, 1.152, "back", -1))              # where a door is opened: (x or y, z, seen from, its hinge's end)
 
 
 def foot(y):
@@ -81,18 +81,23 @@ def foot(y):
 
 
 def low_fold(q: Rows):
-    """The line under which the side stands out: over the front wheel, along the doors, over the rear wheel, to the rear corner (drawing, x and z)."""
-    a = np.radians(np.linspace(-20, 118, 26))
-    front = np.stack([.595 * np.cos(a), .356 + .595 * np.sin(a)], 1)
+    """The fold low in the side: along the bumper, over the front wheel, along the doors, over the rear wheel, to the rear corner (drawing, x and z)."""
+    a = np.radians(np.linspace(38, 118, 20))
+    front = through(np.concatenate([[(1.05, .652), (.80, .682), (.62, .702), (.535, .708), (.487, .724)], np.stack([.595 * np.cos(a), .356 + .595 * np.sin(a)], 1)]), .02)
     rear = np.array([(.529, .766), (.484, .780), (.409, .857), (.348, .897), (.269, .935), (.121, .977), (.064, .985), (-.053, .986), (-.158, .970), (-.286, .928), (-.382, .872), (-.469, .802), (-.514, .784)]) - [q.wb, 0]
     line = np.concatenate([front, through([(-.356, .842), (-.414, .797), (-.469, .752), (-.530, .739)], .02), through(rear, .03), [(q.tail - .30, .786)]])
-    return np.concatenate([line, [(q.tail - .30, -.3), (.56, -.3)]])
+    return np.concatenate([line, [(q.tail - .30, -.3), (1.05, -.3)]])
+
+
+def opening(x):
+    """A wheel's opening in the side."""
+    return np.concatenate([[ARCH[0]], through(ARCH[1:-1], .03), [ARCH[-1]]]) + [x, 0]
 
 
 def pressed(q: Rows) -> Pressed:
     """The side's fields, folds and flares, the bonnet's two folds, the ribs of the roof."""
     t, p = q.tail, Pressed()
-    p.kick(low_fold(q), .028, [(0, .356, .60), (-q.wb, .356, .63)], t + .09, fade=(.028, .092))
+    p.waist(low_fold(q), [opening(0), opening(-q.wb)], .992, .026, .012, ahead=.30, ends=(t + .06, .80))
     door = -3.043
     p.field(rounded([(-1.600, 1.352), (-1.592, 2.050), (door + .050, 2.054), (door + .050, 1.352)], .055, 5), -.012, .014)
     p.field(rounded([(door - .050, 1.352), (door - .050, 2.054), (t + .345, 2.028), (t + .330, 1.374)], [.055, .055, .06, .06], 5), -.012, .014)
@@ -131,8 +136,7 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     dz = 0 if q.high else -.225
     # ---- the wheels' room
     for x in (0, -wb):
-        o = through(ARCH[1:-1], .03)
-        v.arch(s, np.concatenate([[ARCH[0]], o, [ARCH[-1]]]) + [x, 0], x, .356, .445, (.52, .93), trim=0)
+        v.arch(s, opening(x), x, .356, .445, (.52, .93), trim=0)
     # ---- glass
     clear = less(grown(WS, -.034), [(-1, 1.39), (1, 1.39), (1, 1.448), (-1, 1.448)], [(-1, 2.022), (1, 2.022), (1, 2.2), (-1, 2.2)], r=.030)
     clear = less(clear, [(-.175, 2.10), (-.165, 2.0), (-.105, 1.952), (.105, 1.952), (.165, 2.0), (.175, 2.10)], r=.018)                     # the print's tongue in front of the sensors
@@ -145,7 +149,7 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     # ---- the shelf in front of the screen
     y = np.linspace(-.905, .905, 41)
     cowl = np.concatenate([np.stack([.240 - foot(y) * 1.02, y], 1), np.stack([.146 - foot(y), y], 1)[::-1]])
-    s.sunk("COWL", s.by("roof", cowl, f.top - 1.20), .062, "black", "black", (-.25, 0, -1), gap=.004, r=.004, hole=False)
+    s.sunk("COWL", s.by("roof", cowl, f.top - 1.20), .062, "black", "black", (-.25, 0, -1), gap=.004, r=.004)
     if near:
         for k, x in enumerate((.222, .198, .174)):
             yy = np.linspace(-.80, .80, 31)
@@ -172,17 +176,20 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     s.cut("BUMPER", full([(1.3, .620), (1.3, 1.10), (.775, 1.10), (.775, .84), (.500, .912), (.222, .700), (.300, .637), (.956, .614)]), "body", gap=.005, r=.005, depth=.030, lift=.007)
     s.cut("BUMPER LOWER", full([(1.3, .1), (1.3, .614), (.956, .614), (.300, .637), (.20, .60), (.44, .1)]), "bumper_black", gap=.005, r=.007, depth=.030, lift=.018)
     # ---- the sides
-    guard = lambda x0, x1, z0=.418, z1=.640: rounded([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], [.008] * 4, 2)                          # noqa: E731
-    s.cut("DOOR GUARD", s.by("side", rounded([(-1.452, .418), (-.565, .418), (-.543, .530), (-.497, .634), (-1.452, .645)], .006, 2)), "black", gap=.002, r=.006, depth=.018, lift=.013)
-    s.cut("SLIDE GUARD", s.by("side", guard(-3.033, -1.478, .418, .652)), "black", gap=.002, r=.006, depth=.018, lift=.013)
-    if -wb + .44 < -3.08:
-        s.cut("SIDE GUARD", s.by("side", guard(-wb + .30, -3.054, .418, .660)), "black", gap=.002, r=.006, depth=.018, lift=.013)
-    s.cut("SIDE GUARD", s.by("side", guard(t + .345, -wb - .30, .425, .680)), "black", gap=.002, r=.006, depth=.018, lift=.013)
-    for x, z, look in HANDLES:
-        s.handle_bowl(x, z, look)
+    lips = [grown(opening(x), .047) for x in (0, -wb)]                                                                                    # the strip ends before the lip round the wheel
+    guard = lambda x0, x1, z0=.418, z1=.640: rounded(less(rect(x0, z0, x1, z1, 0, 1), *lips, r=.0005), .008, 2)                             # noqa: E731
+    low = dict(gap=.002, r=.005, depth=.018, lift=.009)
+    s.cut("DOOR GUARD", s.by("side", rounded([(-1.452, .418), (-.565, .418), (-.543, .530), (-.497, .634), (-1.452, .645)], .006, 2)), "black", **low)
+    s.cut("WING GUARD", s.by("side", less([(-.545, .418), (-.523, .530), (-.478, .632), (-.30, .632), (-.30, .418)], lips[0], r=.0005)), "black", **low)
+    s.cut("SLIDE GUARD", s.by("side", guard(-3.033, -1.478, .418, .652)), "black", **low)
+    if -wb + .50 < -3.08:
+        s.cut("SIDE GUARD", s.by("side", guard(-wb + .30, -3.054, .418, .660)), "black", **low)
+    s.cut("SIDE GUARD", s.by("side", guard(t + .345, -wb - .30, .425, .680)), "black", **low)
+    for x, z, look, hinge in HANDLES:
+        s.handle(x, z, look, hinge=hinge)
     s.panel("FRONT DOOR", "side", DOOR, deep=.45, gap=.0065, r=.0045, depth=.030)
     slide = rounded([(-1.470, .300), (-1.470, 2.096), (-3.043, 2.107), (-3.043, .300)], .03, 4)
-    s.sunk("DOOR RAIL", s.by("right", rounded([(-3.056, 1.296), (-3.056, 1.342), (t + .34, 1.362), (t + .34, 1.316)], .006, 2)), .046, "black", "black", (0, 1, 0), gap=.002, r=.004, hole=False)
+    s.sunk("DOOR RAIL", s.by("right", rounded([(-3.056, 1.296), (-3.056, 1.342), (t + .34, 1.362), (t + .34, 1.316)], .006, 2)), .046, "black", "black", (0, 1, 0), gap=.002, r=.004)
     s.panel("SLIDING DOOR", "right", slide, gap=.0065, r=.0045, depth=.030)
     s.panel("FUEL FLAP", "left", rect(-1.735, .925, -1.555, 1.090, .028, 5), gap=.0045, r=.003, depth=.014)
     if near:
@@ -194,9 +201,9 @@ def make(size="medium_high", level="close", glazed=True, split=False, open_doors
     door = np.asarray(REAR_DOOR[q.high], float)
     if glazed:
         s.pane("REAR GLASS", "backs", REAR_GLASS + [0, 0], band=.045, back=.006, gap=.007, mat="pane", dots=((.006, .0032), (.015, .0022)))
-    s.sunk("PLATE BOWL", s.by("back", rounded([(.085, .525), (.665, .525), (.665, .760), (.085, .760)], .03, 4)), .030, "body", "body", (1, 0, 0), .97, gap=.002, r=.006, hole=False)
+    s.sunk("PLATE BOWL", s.by("back", rounded([(.085, .525), (.665, .525), (.665, .760), (.085, .760)], .03, 4)), .030, "body", "body", (1, 0, 0), .97, gap=.002, r=.006)
     s.panel("REAR DOOR", "backs", rounded(door, [.004, .03, .02, 0, 0, 0, 0, 0, 0, .02, .03, .03, 0, .004], 4), gap=.0065, r=.0045, depth=.030)
-    s.cut("REAR BUMPER", Cut(cutter(np.array([(-1.3, .1), (1.3, .1), (1.3, .744), (.826, .744), (.826, .488), (-.826, .488), (-.826, .744), (-1.3, .744)]), FRONT, f.rear - .4, t + .335)),
+    s.cut("REAR BUMPER", Cut(cutter(np.array([(-1.3, .1), (1.3, .1), (1.3, .744), (.826, .744), (.826, .560), (.790, .506), (-.790, .506), (-.826, .560), (-.826, .744), (-1.3, .744)]), FRONT, f.rear - .4, t + .335)),
           "bumper_black", gap=.005, r=.006, depth=.024, lift=.012)
     # ---- the joints of the sheet itself
     if near:
@@ -323,7 +330,7 @@ def rear_lamps(s, v, lamp, side, t):
         lens.append((p, nm, kind))
     if v.near:
         s.cut("TAIL LAMP FRAME", c, "gloss", gap=.005, r=.002, depth=.014)
-    s.sunk("TAIL LAMP BOWL", grown_cut(c, -.008), .060, "bezel", "bezel", (1, -.55, 0), .90, cut=False, hole=False)
+    s.sunk("TAIL LAMP BOWL", grown_cut(c, -.008), .060, "bezel", "bezel", (1, -.55, 0), .90, cut=False)
     for p, nm, kind in lens:
         v.out.remove(p)
         z0, z1 = next(r[:2] for r in rows if r[2] == nm)
@@ -349,8 +356,6 @@ def dressed(s, v, q):
     """What sits on the sheet: handles, hinges, rail, mirrors, wipers, markers, step, plate, aerial, high stop lamp."""
     out, near, t, wb = v.out, v.near, q.tail, q.wb
     dz = 0 if q.high else -.225
-    for x, z, look in HANDLES:
-        s.handle(x, z, look=look)
     s.strip("BELT SEAL", "black", [(x, np.interp(x, [-1.30, -.45], [1.3465, 1.3225])) for x in np.linspace(-1.268, -.528, 12)], [(-.010, -.010), (.004, -.009), (.007, 0), (.004, .009), (-.010, .010)], "side")
     s.strip("WINDOW GUIDE", "black", [(-.765, 1.345), (-.794, 1.65), (-.824, 1.955)], [(-.012, -.013), (.001, -.012), (.003, 0), (.001, .012), (-.012, .013)], "side")
     # rail and hinges
