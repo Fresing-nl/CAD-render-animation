@@ -28,8 +28,7 @@ CHECK = 0.05                      # m between the poses of the last check
 
 
 def m2pi(a):
-    a = np.remainder(a + PI, TAU) - PI
-    return np.where(a <= -PI + 1e-12, PI, a)
+    return PI - np.remainder(PI - a, TAU)
 
 
 # =====================================================================================================================
