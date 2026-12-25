@@ -283,6 +283,20 @@ Random starts from **what the truck is for**, not from single choices. A use is 
 
 **Prove it:** 10,000 random trucks over all uses: every one passes a's checks; a table of how often each module came; 60 pictures on one sheet, looked at one by one, and the odd ones named and mended. An independent subagent looks at the sheet for trucks that nobody would build.
 
+## Report 0883l (25 Dec 2026)
+
+Branch `claude/laughing-wozniak-b39u8v`, with `main` and the finished branches of 0883a, g and h merged in. **The owner's OK on the line-up: 25 Dec** (`tasks/0883_page/l/index.html`; round two: 0901b).
+Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, `tools/truck_line_up.py`, `tests/test_truck_uses.py`. Nothing the owner can click yet (0883m), so no tour stop, PC-check line or guide.
+
+- **30 uses, 24 drawn.** With g's and h's bodies: rigid curtain side, refrigerated, swap body, beverage, furniture, 20 ft container, steel with posts, drop sides, three-way and insulated tipper, skip loader, hook lift, timber, livestock, beaver tail;
+  drinks, farm animals and skips are new uses. Off until 0894: concrete, refuse, milk, cars, gritting, recovery.
+- **10,000 random trucks: 0 break a rule** (13 s for 5,000, 4 processes, web machine). Each of the 46 ways to build one was thrown 40 times: none fell back on another.
+- **Looked at:** 60 pictures before the owner's page (an independent subagent: 5 wrong, about 14 doubtful of 57, mended in the table), and 60 of the uses that changed with the new bodies, by me only.
+- **Mended on the way in others' files:** `random_spec` crashed (a name used twice); g's and h's `Body.floor` meant two things → `floor(v)`, else `floor_at`; `with_design` kept a body's choices on a truck without that body;
+  a swap body's legs stood in the traction batteries. **Whoever of g and h lands second gets the same five conflicts** (`bodies/plain.py`, `chassis/at_rear.py`, `kit.py`, `parts.py`, `truck_frame.py`): commit `e91d92456` has them settled.
+- **Open:** an 8 x 4 with a fifth wheel for heavy haulage (0883e, 0896); trailers behind a drawbar are not drawn in random trucks yet, only the coupling (0884). The scene does not place a truck's `trailer` by itself yet (0836g, 0884m).
+- Model and effort: Opus, Medium: right.
+
 # 0883m – The truck page: put it together, save it as mine
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0836g and a on `main`
@@ -299,15 +313,3 @@ Random starts from **what the truck is for**, not from single choices. A use is 
 ## At the end
 
 0836h (line-up, guide, lesson) takes trucks in: "Build your own truck" as a lesson, and a quay and a building site filled by l.
-
-
-## Report 0883l (in work, 25 Dec 2026)
-
-Branch `claude/laughing-wozniak-b39u8v`, on 0883a's branch. Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, tests, line-up `tasks/0883_page/l/index.html`. **Waits for the owner's OK on the line-up.**
-
-- 27 uses, 20 of them drawn today; seven wait for their body (concrete, refuse, milk, timber, cars, gritting, recovery): rows are there, without `ways`.
-- 10,000 random trucks: all pass 0883a's checks (14 s on 4 cores of the web machine).
-- 60 pictures looked at one by one; mended: colours that clash, roof and air deflectors before low trailers, a box lower than its cab. An independent subagent then named 5 wrong and about 14 doubtful of 57; mended in the table
-  (crane sizes, cabs for builder and road works, more 8 x 4 tippers, tank colours, no side guards on the old one …).
-- **Open, for 0883e:** there is no 8 x 4 with a fifth wheel; heavy haulage has 6 x 4 until then. **For 0883g, h:** refrigerated, curtain and wooden bodies go into the table when they land.
-- After his OK: rows for the bodies of g and h, `[full run]`, queue when both are on `main`.

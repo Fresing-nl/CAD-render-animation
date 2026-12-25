@@ -34,7 +34,8 @@ One row `Use(id, label, {place: how often}, ways=(Way(…),))`. A `Way` = one wa
 (a table, a pair from – to for a number, or one value) and things with their chance; `"-spoiler": .9` = the usual spoiler stays away.
 Only what the table names is ever drawn, with the table's weights – a module's own `weight` does not count here.
 
-**Waiting for their body** (rows without `ways`, never drawn): `concrete`, `refuse`, `milk`, `timber`, `cars`, `gritting`, `recovery`. Give the row its `ways` when the body is there.
+**Waiting for their body** (rows without `ways`, never drawn): `concrete`, `refuse`, `milk`, `cars`, `gritting`, `recovery`. Give the row its `ways` when the body is there and has the owner's OK (0883i's bodies: 0894).
+**A body's own choices** go into `choose` as `body_…` (`"body_cargo": {"sand": 3}`): what is not named there stays at its first option. A truck that runs empty gets no cargo by itself.
 
 **The rule of versions:** once a version is on `main` nothing in it changes. Something new gets the next number: `VERSION` + 1, and `since=` on the
 new `Use` or `Way`, or `(weight, since)` instead of a weight in a table. Then `~/venv/bin/python tests/test_truck_uses.py --record`.
