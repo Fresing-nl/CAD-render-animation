@@ -304,14 +304,14 @@ def test_crane_saved_scene_alone_does_not_pass_the_explode_step(les):
     from fresing_render.blender import joints, states
     from fresing_render.blender.lessons import crane
     sc = lesson.new_project("crane")
-    lesson.run(sc, "crane", until=11)
+    lesson.run(sc, "crane", until=12)
     j = crane.joint_on(sc, "BOOM.ASM", "ROTATE")
     joints.set_value(j, math.radians(20))
     t = crane.joint_on(sc, "TROLLEY.ASM", "SLIDE")
     joints.set_value(t, 0.2)
     bpy.context.view_layer.update()
     states.save_shot(sc, "Boom up a bit")
-    assert not lesson.is_done(sc, lesson.LESSONS["crane"].steps[11])
+    assert not lesson.is_done(sc, lesson.LESSONS["crane"].steps[12])
 
 
 def test_play_on_goes_on_by_itself_and_off_waits(les, monkeypatch):

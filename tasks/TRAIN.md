@@ -9,26 +9,6 @@ Waiting: `task NNNN · <branch> · <green commit> · run <id> · queued <dd Mon 
 
 ## Waiting
 
-task 0856b · claude/brave-newton-wy99zo · 4bf2611df527311c84e3c8ee4d1a9f388482a0fe · run 51660525029 · queued 24 Dec 21:50
-task 0860b · claude/peaceful-lovelace-b2va87 · faa2d143a59aea9753cfb6afe0314d75e1672f05 · run 51658550151 · queued 24 Dec 21:58
-task 0857e · claude/pensive-babbage-093bhy · 8b13f503f9f71a141ca5ec6fabf8fb6ac75893ec · run 51663514755 · queued 24 Dec 22:11
-task 0852l · claude/relaxed-fermat-q4t2c4 · db203218ad69c84b7864c56308945f45ef67c95d · run 51669092575 · queued 24 Dec 22:43
-task 0852d · claude/festive-gauss-is4pya · 0ef41b209d4ce18b22b7239b66f576d20be28bd1 · run 51670553908 · queued 24 Dec 23:00
-task 0852i · claude/wonderful-ritchie-o3f36w · 5b032a07ccc2168ec2c67d30695dd0e1e18fb78c · run 51672168284 · queued 24 Dec 23:04
-task 0842b · claude/cad-render-task-0842b-jcjldj · 8b6bb87a0e67d8a57a478ed25429b1e3fe876c6b · run 51670604852 · queued 24 Dec 23:04
-task 0858b · claude/funny-mccarthy-1nwp28 · 3aeba3f6fa6ca665d893c4aa59f16cacbcb57a11 · run 51670980630 · queued 24 Dec 23:04
-task 0834h · claude/eager-clarke-fotntl · c414c3d9cb55212c6d5b04ea92e1b7619e3a8a2f · run 51673115195 · queued 24 Dec 23:05
-task 0852f · claude/laughing-bell-mi4wpa · c8bbcd6942870e8fdb9355b455ffdd16a8fad0e7 · run 51675944855 · queued 24 Dec 23:27
-task 0866g · claude/great-carson-41ly7h · 3d1b5bfabaca129a4c8058c9895f9dd481d3aa47 · run 51673762933 · queued 24 Dec 23:29
-task 0877a · claude/busy-knuth-liquap · 18525e1015a6760ba378585cb0194e28b175d328 · run 51676843222 · no version · queued 24 Dec 23:41
-task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
-task 0859c · claude/wonderful-goldberg-30fi66 · 632ecb0e4f3931658cd032e2c77dfbce3300dd4b · run 51684268545 · no version · queued 25 Dec 00:07
-task 0859g · claude/keen-lovelace-h6t945 · a8fb6111e656c8207e01f947c928de347bc9a35b · run 51681557266 · no version · queued 25 Dec 00:14
-task 0873a · claude/blissful-galileo-iauq7y · 7a9f04a0314492ca6dbfbe8dc85355c1c5105c16 · run 51682404611 · queued 25 Dec 00:30
-task 0880a · claude/festive-wright-2sq5mi · 38aa2d603b562e452370a9d4ae0b89afdf6505a1 · run 51682595825 · no version · queued 25 Dec 00:41
-task 0856e · claude/gracious-cerf-kczixn · 8ef09e55bea6ac609fb9173629b16c30dd9174e5 · run 51683736407 · queued 25 Dec 00:45
-task 0862b · claude/jolly-ride-zmcm7u · 855447a6b1f18812faeb01f3d2cc946ccb668a4f · run 51683411789 · queued 25 Dec 01:01
-task 0859h · claude/stoic-dijkstra-xz83ep · e787980877291268336d894b91d3a903b38ab69b · run 51685672999 · no version · queued 25 Dec 01:01
 task 0843a · claude/bold-goodall-sp4vwm · 333eab376bffaeb21900837cc7993cc6534df576 · run 51686896605 · no version · queued 25 Dec 01:25
 task 0868b · claude/beautiful-volta-u51gl6 · ad4da92336cfc630d0bf0c22c5536b0f5c84790b · run 51682430079 · queued 25 Dec 01:30
 task 0858g · claude/pensive-meitner-ymkqn6 · f16b4dc2599c91fd63017143401f6f1d24713949 · run 51689062276 · queued 25 Dec 01:31
@@ -52,23 +32,21 @@ task 0854c · claude/pensive-noether-firbaz · bd0f14696c3c1a329e9f454fc3925f5e1
 task 0875b · claude/exciting-brown-z7yfb1 · eddc8bf2f3b92069f4995e73b99451bbcc369c67 · run 51784502884 · queued 25 Dec 14:16
 task 0836d1 · claude/dreamy-pasteur-ejw2ug · 7b1f13ba611b2ba8968fe05a911c936e1e4aa76e · run 51799903438 · queued 25 Dec 15:47
 task 0859e · claude/trusting-ride-75jitb · aa127d9e4a216698ec0f621534bcd18be83b30b5 · run 51803202607 · no version · queued 25 Dec 16:41
+task 0884b · claude/sleepy-euler-7igbbb · 47d1aa194c4d919cb41a617d3f7a317a04d87972 · run 51807243986 · no version · queued 25 Dec 17:11
+task 0878a · claude/sleepy-newton-m22how · 796b8f42049dfc6fef3dd08706da7d7999e23470 · run 51786457071 · queued 25 Dec 18:00
 
 ## On the train
 
-train 0.2.670 · train/0.2.670 · 93baf81012a916fd2b4ef51c89a26369763858f9 · tasks 0859d, 0852g, 0866c · started 25 Dec 16:15 · re-runs 1
-task 0859d · claude/gallant-lamport-jnn63w · 7bcda20abe885f204ae6ffc61918506524c2572c · run 51655360053 · no version · queued 24 Dec 21:38
-task 0852g · claude/intelligent-johnson-esfys5 · 35b3f1df5233eb6c270d4ab8d72088f4af4e4c96 · run 51659009566 · queued 24 Dec 21:46
-task 0866c · claude/stoic-dijkstra-6ia1tl · 5dbf8a0874e4e2521bae9e1ef908672335fe18e5 · run 51658619111 · queued 24 Dec 21:48
+train 0.2.673 · train/0.2.673 · dcbd48e5834833903274aeec997a079ca8ccc3d5 · tasks 0639c, 0859c, 0859g, 0873a, 0862b, 0859h · started 25 Dec 18:22
+task 0639c · claude/eager-lovelace-rw1ny3 · bccb7413281ea589ed7665113f1abcdb18381fe1 · run 51677580569 · queued 25 Dec 00:01
+task 0859c · claude/wonderful-goldberg-30fi66 · 632ecb0e4f3931658cd032e2c77dfbce3300dd4b · run 51684268545 · no version · queued 25 Dec 00:07
+task 0859g · claude/keen-lovelace-h6t945 · a8fb6111e656c8207e01f947c928de347bc9a35b · run 51681557266 · no version · queued 25 Dec 00:14
+task 0873a · claude/blissful-galileo-iauq7y · 7a9f04a0314492ca6dbfbe8dc85355c1c5105c16 · run 51682404611 · queued 25 Dec 00:30
+task 0862b · claude/jolly-ride-zmcm7u · 855447a6b1f18812faeb01f3d2cc946ccb668a4f · run 51683411789 · queued 25 Dec 01:01
+task 0859h · claude/stoic-dijkstra-xz83ep · e787980877291268336d894b91d3a903b38ab69b · run 51685672999 · no version · queued 25 Dec 01:01
 
 ## Left the train
 
-- 24 Dec 17:33 train 0.2.663 (tasks 0868b, 0834c) red in run 51619280369 (realapp:locations, tools/ui_test_locations.py), no single task named: the next train takes at most 1
-- 24 Dec 18:34 task 0868b sent back: train 0.2.663 (tasks 0868b) red in run 51627219437 (realapp:locations, tools/ui_test_locations.py) – fix, push, wait for green, queue again
-- 24 Dec 18:39 task 0856e waits for the next train: a conflict with task(s) 0834c, 0833e in fresing_render/blender/lifting_path.py, which are not on main yet
-- 24 Dec 19:22 train 0.2.663 (tasks 0834c, 0833e, 0847c, 0854b, 0866a) red in run 51636775886 (realapp:liftdrawing), no single task named: the next train takes at most 2
-- 24 Dec 19:51 train 0.2.663 landed on main: tasks 0834c, 0833e (47367d4)
-- 24 Dec 19:52 task 0856e sent back: a conflict with main in fresing_render/blender/lifting_path.py – merge main into your branch, push, queue again
-- 24 Dec 19:52 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
 - 24 Dec 20:19 train 0.2.664 landed on main: tasks 0847c, 0854b, 0866a, 0836b (5862a1b)
 - 24 Dec 20:21 task 0873a sent back: a conflict with main in fresing_render/blender/maker_terrain.py – merge main into your branch, push, queue again
 - 24 Dec 20:52 train 0.2.665 landed on main: tasks 0825a, 0880c, 0860g, 0841, 0857f (e24cead)
@@ -92,3 +70,10 @@ task 0866c · claude/stoic-dijkstra-6ia1tl · 5dbf8a0874e4e2521bae9e1ef908672335
 - 25 Dec 05:46 train 0.2.670 (tasks 0859d, 0852g, 0866c) red in run 51722928927 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field): looks like main or the test, not the tasks (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field failed with task(s) 0856b, 0857e, 0859b, 0859e, 0860b, 0876a on board too) – tasks 0859d, 0852g, 0866c wait again in front – NO NEW TRAIN until main has new code (the fix goes in by the claim path) or a step is started by hand
 - 25 Dec 15:38 main has new code (fresing_render/blender/queue.py, fresing_render/pccheck/heavy.py, tests/test_parts_app.py): the train goes on
 - 25 Dec 16:11 train 0.2.670 (tasks 0859d, 0852g, 0866c, 0856b, 0860b, 0857e) red in run 51801502803 (realapp:lessoni), no single task named: the next train takes at most 3
+- 25 Dec 16:53 train 0.2.670 landed on main: tasks 0859d, 0852g, 0866c (a09b87f)
+- 25 Dec 17:25 train 0.2.671 landed on main: tasks 0856b, 0860b, 0857e, 0852l, 0852d, 0852i (18c4fda)
+- 25 Dec 17:26 task 0858b sent back: a conflict with main in fresing_render/blender/lifting_zones.py, fresing_render/blender/props.py, fresing_render/blender/ui_setup.py – merge main into your branch, push, queue again
+- 25 Dec 17:46 train 0.2.672 landed on main: tasks 0842b, 0834h, 0852f, 0866g, 0877a (44a9519)
+- 25 Dec 17:47 task 0880a sent back: a conflict with main in CLAUDE.md – merge main into your branch, push, queue again
+- 25 Dec 17:47 task 0856e sent back: a conflict with main in docs/guide/030-learn.md, fresing_render/blender/tour_sets/crane.py, fresing_render/blender/ui_motion.py – merge main into your branch, push, queue again
+- 25 Dec 18:20 train 0.2.673 (tasks 0639c, 0859c, 0859g, 0873a) red in run 51817468240 (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field): looks like main or the test, not the tasks (tests/test_parts_app.py::test_every_setting_of_every_kind_has_a_field failed with task(s) 0852g, 0856b, 0857e, 0859b, 0859d, 0859e on board too) – tasks 0639c, 0859c, 0859g, 0873a wait again in front

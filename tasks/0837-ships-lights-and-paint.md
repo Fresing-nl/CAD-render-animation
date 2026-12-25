@@ -72,6 +72,8 @@ Queued with `--as-merged`: the check names 26 rows, all this task's own changes 
 | **c3** | **Platform supply vessels, coasters** | 3 + 3 | Opus · High | c1 on `main` |
 | **c4** | **Flat barges, jack-ups** (the car carrier went to 0890b on 25 Dec: a full ship, not only for the distance) | 3 + 2 | Opus · High | c1 on `main` |
 
+> **Closed on 25 Dec 2026 with round 1 of c1.** The owner: "I want the types it shows and even more", with the same treatment as trucks, trailers and vans. It goes on as **`tasks/0892-boats-you-put-together.md`** (boats up to about 100 m) and **`tasks/0890-big-ships-you-put-together.md`**; the frame of c1 lands with 0890a, which starts from `claude/busy-thompson-jz88r7`. c1's session has nothing more to do; c2 – c4 are not started.
+
 **Depth (owner, 25 Dec):** the rule in `tasks/0885-simple-and-detailed-vehicles.md` holds for boats and ships too, with the grey picture on every page. **Big ships are 0890.**
 
 **Rules for every part**
