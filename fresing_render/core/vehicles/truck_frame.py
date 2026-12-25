@@ -112,6 +112,7 @@ class Body(Module):
     width: Callable = lambda v: 2.55
     hangs: float = 0.0                  # metres at its rear end where it hangs down beside the frame: no wheel and nothing on the frame's sides stands there
     over: float = 0.0                   # metres it reaches behind the frame's end (a mixer's hopper and chute): the frame ends just behind the last wheel
+    clear: float = 0.0                    # more air than usual between the cab and the body, metres
     conditioned: bool = False           # refrigerated: 2.60 m
     least: Callable = lambda v: 2.0     # tonnes it must be able to carry to make sense
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), …}: on every truck with this body

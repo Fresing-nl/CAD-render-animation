@@ -106,7 +106,7 @@ def clipped(poly, f):
     out = []
     for a, b in zip(poly, poly[1:] + poly[:1]):
         u, v = f(a), f(b)
-        if u >= 0:
+        if u >= -1e-12:
             out.append(a)
         if (u > 1e-12 and v < -1e-12) or (u < -1e-12 and v > 1e-12):
             t = u / (u - v)
@@ -316,25 +316,26 @@ class Works(Shop):
                 self.pipe("U-BOLT", "steel", [(d + a, y - .052, z0), (d + a, y + .052, z0)], .009, 6, both)
 
     # ------------------------------------------------------------------ what work leaves behind
-    def crust(self, G, N, amount=.35, thick=.009, seed=1, size=.12, where=None, mat="concrete", node="body", name="DRIED CONCRETE", near=False):
+    def crust(self, G, N, amount=.35, thick=.009, seed=1, size=.12, where=None, mat="concrete", node="body", name="DRIED CONCRETE", near=False, run=1.0):
         """Dried concrete (or mud) on a surface: patches of uneven thickness that run out to nothing. ``amount`` 0 … 1 = how much of it is covered, ``size`` = metres
-        of a patch, ``where(u, v)`` 0 … 1 = where it collects (u along the rows, v along the columns)."""
+        of a patch, ``where(u, v)`` 0 … 1 = where it collects (u along the rows, v along the columns), ``run`` = how many times longer than wide its streaks
+        are, along the rows."""
         if not self.near or not self.close and not near:
             return
         G, N = np.asarray(G, float), np.asarray(N, float)
         a, c = np.linalg.norm(np.diff(G, axis=0), axis=2).sum(0).max(), np.linalg.norm(np.diff(G, axis=1), axis=2).sum(1).max()
         step = size / (4.0 if self.close else 1.5)
-        m, n = max(4, min(60, round(a / step))), max(4, min(90, round(c / step)))
+        m, n = max(4, min(60, round(a / step / run ** .6))), max(4, min(90, round(c / step)))
         P, M = finer(G, m, n), finer(N, m, n)
         u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n), indexing="ij")
-        f = noise(u * a / size, v * c / size, seed)
+        f = noise(u * a / size / run, v * c / size, seed)
         w = np.ones_like(u) if where is None else np.clip(where(u, v), 0, 1)
         h = f - (1 - amount * w) * .85 - .05
         h = np.where(w <= .01, -1, h)
         keep = np.maximum.reduce([h[:-1, :-1], h[1:, :-1], h[:-1, 1:], h[1:, 1:]]) > 0
         if not keep.any():
             return
-        lumps = .55 + .9 * noise(u * a / size * 4, v * c / size * 4, seed + 5, 2)
+        lumps = .30 + 1.4 * noise(u * a / size * 4, v * c / size * 4, seed + 5, 2)
         H = np.where(h > 0, np.clip(h / .16, 0, 1) ** .6 * thick * lumps, np.maximum(-.004, h * .05))
         V = (P + M * H[..., None]).reshape(-1, 3)
         T = facing(V, faces(m, n, keep), M.reshape(-1, 3))

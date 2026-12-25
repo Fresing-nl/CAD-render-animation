@@ -184,7 +184,7 @@ class Layout:
             x -= room + .04
         tail = room + .04 if place == "rear" else 0.0
         middle = room + .04 if place == "middle" else 0.0
-        front = self.body_front = round(x - GAP, 4)
+        front = self.body_front = round(x - GAP - (0.0 if self.tractor else self.body.clear), 4)
         last = A.rear[-1][0]
         lo, hi = A.wheelbase
         if self.body.over and A.short and not self.tractor:

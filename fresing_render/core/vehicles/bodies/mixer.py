@@ -56,18 +56,12 @@ def drum(b, v, g):
         b.long_seams("WELD SEAM", lines, g.at, g.e, cuts=24 if second else 1)
         if second and b.close:
             b.in_two_colours(n0, "WELD SEAM", second, g.at, tuple(g.e))
-        # the running ring on its blocks, turned bright where the rollers run
+        # the running ring, welded round the drum, turned bright where the rollers run
         r = g.r(g.ring) + .062
-        b.lathe("RUNNING RING", "steel", [(r - .036, g.ring - .042), (r - .004, g.ring - .042), (r, g.ring - .036), (r, g.ring + .036), (r - .004, g.ring + .042), (r - .036, g.ring + .042), (r - .036, g.ring - .042)], g.at, tuple(g.e), 48, angle=30)
+        i = [(g.r(g.ring + k) - .010, g.ring + k) for k in (-.042, .042)]
+        b.lathe("RUNNING RING", "steel", [i[0], (r - .004, g.ring - .042), (r, g.ring - .036), (r, g.ring + .036), (r - .004, g.ring + .042), i[1]], g.at, tuple(g.e), 96 if b.close else 48, angle=30)
         Q = onto(g.e)
         o = np.array([-g.at[0], 0, g.at[2]])
-        for k in range(18 if b.close else 0):
-            a = 2 * math.pi * k / 18
-            up = Q[:, 1] * math.sin(a) + Q[:, 2] * math.cos(a)
-            F = np.column_stack([g.e, np.cross(up, g.e), up])
-            with b.set_at((0, 0, 0)):
-                b.block("RING BLOCK", "body", (.06, .10, .05), (0, 0, 0), .004)
-            b.out[-1] = b.out[-1].moved(F, o + g.e * g.ring + up * (r - .055))
         # the mouth's own edge, the inside, the two spirals
         b.lathe("DRUM MOUTH", "worn_steel", [(.625, g.T - .05), (.634, g.T - .05), (.634, g.T + .004), (.612, g.T + .004), (.612, g.T - .05), (.625, g.T - .05)], g.at, tuple(g.e), 40, angle=30)
         deep, r1 = (g.s[2] - .5, g.R) if b.near else (g.T - .05, .63)
@@ -91,17 +85,17 @@ def drum(b, v, g):
             up = Q[:, 1] * math.sin(a) + Q[:, 2] * math.cos(a)
             F = np.column_stack([g.e, np.cross(up, g.e), up])
             n0 = len(b.out)
-            b.sheet("HATCH FRAME", "body", [(q, w) for q, w in _oval(.30, .23, 28 if b.close else 12)], "top", -.03, .012, .003)
-            b.sheet("HATCH LID", "body", [(q, w) for q, w in _oval(.255, .185, 28 if b.close else 12)], "top", .012, .024, .003)
+            b.sheet("HATCH FRAME", "body", [(q, w) for q, w in _oval(.255, .200, 28 if b.close else 12)], "top", -.03, .005, .002)
+            b.sheet("HATCH LID", "body", [(q, w) for q, w in _oval(.215, .160, 28 if b.close else 12)], "top", .005, .014, .002)
             for k in range(8 if b.close else 0):
                 q = 2 * math.pi * (k + .5) / 8
-                b.pipe("HATCH BOLT", "steel", [(.222 * math.cos(q), .155 * math.sin(q), .02), (.222 * math.cos(q), .155 * math.sin(q), .042)], .013, 6)
+                b.pipe("HATCH BOLT", "steel", [(.190 * math.cos(q), .135 * math.sin(q), .01), (.190 * math.cos(q), .135 * math.sin(q), .026)], .010, 6)
             b.out[n0:] = [p.moved(F, o + g.e * s + up * (g.R - .004)) for p in b.out[n0:]]
         # concrete that splashed over the neck and dried
         n = b.turned([(g.s[3] + .10, g.r(g.s[3] + .10)), (g.T - .055, g.r(g.T - .055))], g.at, g.e, 0, 2 * math.pi, 60)
         up = b.turned([(g.s[3] + .10, 9.0), (g.T - .055, 9.0)], g.at, g.e, 0, 2 * math.pi, 60) - n
         if v.used != "new":
-            b.crust(n, up / np.linalg.norm(up, axis=2, keepdims=True), .30 if v.used == "worked" else .62, .005, 3, .075, where=lambda u, w: .2 + .8 * u * u)
+            b.crust(n, up / np.linalg.norm(up, axis=2, keepdims=True), .24 if v.used == "worked" else .62, .004, 3, .045 if v.used == "worked" else .075, where=lambda u, w: .05 + .95 * u ** 3)
 
 
 def _oval(a, c, n):
@@ -146,6 +140,12 @@ def drive(b, v, g):
         for y, t1 in ((.045, .30), (-.045, .20)):
             b.hose([(-mo[0], y, mo[2] - .11), (-mo[0] - .02, y * 2, mo[2] - .30), (.20, y * 4 + .06, t1), (.32, .30, .10), (.62, .31, -.02), (.98, .31, -.05)], .021)
         b.hose([(-mo[0], .0, mo[2] - .11), (-mo[0], -.12, mo[2] - .26), (.13, -.42, .34), (.20, -.62, .30)], .013)
+        # the return filter and the pump's lines on the stand's side
+        b.lathe("OIL FILTER", "black", [(0, .24), (.055, .24), (.062, .225), (.062, .03), (.050, .0), (0, 0)], (.50, .50, .22), "z", 16)
+        b.lathe("FILTER HEAD", "castiron", [(0, .30), (.045, .30), (.070, .285), (.070, .235), (0, .235)], (.50, .50, .22), "z", 16)
+        b.box("FILTER STAY", v.stand, (.46, .54), (.42, .50), (.46, .50), .004)
+        b.hose([(.50, .57, .49), (.36, .66, .52), (.24, .56, .40), (.20, .40, .16), (.45, .36, .0)], .019)
+        b.hose([(-mo[0] + .02, .10, mo[2] - .02), (-mo[0] - .10, .26, mo[2] + .06), (.26, .44, .66), (.42, .50, .54), (.47, .50, .50)], .019)
         # the oil cooler with its fan
         b.box("OIL COOLER", "alu", (.17, .27), (-1.08, -.52), (.16, .66), .010)
         for k in range(12 if b.close else 0):
@@ -206,7 +206,7 @@ def water(b, v, g):
     b.box("WATER BOARD", "plate_white", (p[0] - .20, p[0] + .20), (p[1] - .10, p[1]), (p[2] - .13, p[2] + .13), .010, 2)
     b.beam("BOARD STAY", v.stand, (p[0], .43, .14), (p[0], p[1] - .02, .14), .06, .06)
     b.beam("BOARD STAY", v.stand, (p[0], p[1] - .05, .12), (p[0], p[1] - .05, .21), .05, .05)
-    b.lathe("PRESSURE BOTTLE", "red_hose", [(0, .30), (.05, .29), (.078, .25), (.080, .20), (.080, .14), (.075, .10), (.045, .06), (.02, .05), (.02, 0), (0, 0)], (p[0] + .10, p[1] - .06, p[2] + .13), "z", 16)
+    b.lathe("PRESSURE BOTTLE", "red_hose", [(0, .23), (.042, .225), (.062, .20), (.066, .16), (.066, .10), (.060, .07), (.036, .045), (.02, .04), (.02, 0), (0, 0)], (p[0] + .10, p[1] - .06, p[2] + .13), "z", 16)
     b.hose([out, (out[0] + .06, out[1] + .06, out[2] - .16), (p[0] - .10, p[1] - .08, p[2] + .36), (p[0] - .10, p[1] - .05, p[2] + .12)], .030, n=10)
     b.dial((p[0] - .10, p[1] + .012, p[2] + .045), (0, 1, 0), .052, .4)
     b.dial((p[0] + .02, p[1] + .012, p[2] + .055), (0, 1, 0), .034, .65)
@@ -245,33 +245,40 @@ def rear(b, v, g):
                 b.add(up_lathe("BEARING CAP", "steel", [(0, .036), (.036, .034), (.045, .025), (0, .025)], 14).moved(None if k > 0 else np.diag([-1., -1, 1])))
             b.out[n0:] = [p.moved(turn("y", math.degrees(g.t)), (-w[0], w[1], w[2])) for p in b.out[n0:]]
         b.box("ROLLER TABLE", st, (-g.on(c, 0)[0] * 0 + q[0] - .22, q[0] + .20), tuple(sorted((s * .36, s * .80))), (q[2] - .24, q[2] - .20), .006)
+        b.sheet("TABLE GUSSET", st, [(q[0] - .20, q[2] - .235), (q[0] + .14, q[2] - .235), (p0 + .16, max(.09, q[2] - .46))], "side", *sorted((s * .55, s * .565)))
+    # behind: a bolted lid in each cheek's back, the block the hydraulic lines come together in
+    for y in (.60, -.60):
+        b.sheet("STAND LID", st, rounded([(y - .13, .16), (y + .13, .16), (y + .13, Z(.52)), (y - .13, Z(.52))], .03, 3), "front", p1 - .002, p1 + .006, .002)
     # the arms: a box beam each side, up beside the ring and level under the hopper
-    arm = [(D(5.12), Z(.62)), (D(5.46), Z(.62)), (D(5.46), Z(1.00)), (D(5.90), Z(1.55)), (D(6.02), Z(1.60)), (D(6.52), Z(1.68)), (D(6.52), Z(1.86)), (D(5.78), Z(1.77)), (D(5.60), Z(1.62)), (D(5.14), Z(1.00))]
-    b.box_beam("HOPPER ARM", st, rounded(arm, [.02, .02, .06, .05, .05, .02, .02, .08, .08, .06], 3), .70, .83, .014, .009, both=True)
-    b.sheet("ARM LID", st, rounded([(D(5.17), Z(.70)), (D(5.41), Z(.70)), (D(5.41), Z(.95)), (D(5.17), Z(.95))], .02, 3), "side", .816, .826, .002, both=True)
-    b.bolts([(d, .826, z) for d in (D(5.20), D(5.38)) for z in (Z(.73), Z(.92))], both=True)
-    b.warning(D(5.45), .817, Z(1.16), size=.045)
+    arm = [(D(5.12), Z(.62)), (D(5.46), Z(.62)), (D(5.46), Z(1.00)), (D(5.90), Z(1.55)), (D(6.02), Z(1.60)), (D(6.50), Z(1.72)), (D(6.50), Z(1.82)), (D(5.78), Z(1.77)), (D(5.60), Z(1.62)), (D(5.14), Z(1.00))]
+    b.box_beam("HOPPER ARM", st, rounded(arm, [.02, .02, .06, .05, .05, .02, .02, .08, .08, .06], 3), .665, .796, .014, .009, both=True)
+    b.sheet("ARM LID", st, rounded([(D(5.17), Z(.70)), (D(5.41), Z(.70)), (D(5.41), Z(.95)), (D(5.17), Z(.95))], .02, 3), "side", .782, .792, .002, both=True)
+    b.bolts([(d, .792, z) for d in (D(5.20), D(5.38)) for z in (Z(.73), Z(.92))], both=True)
+    b.warning(D(5.45), .783, Z(1.16), size=.045)
     if b.near:                                                                                     # the eye it is lifted by
         for y in (.735, .795):
             b.sheet("LIFTING EYE", st, [(D(5.44) + .05 * math.cos(t), Z(1.50) + .05 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)[:-1]], "side", y - .008, y + .008, both=True, holes=[circle(D(5.44), Z(1.50), .024, 10)])
-    # the discharge hood: a bent plate round the mouth's lower half, down to the outlet
-    n = v.pick(29, 13, 7)
+    # the discharge hood, folded from flat plates: upright cheeks beside the mouth, below them plates that run together to the narrow outlet, open to the drum
+    lip = lambda z, more: 5.856 + (1.806 - z) * math.tan(g.t) + more                                # noqa: E731  behind the mouth's plane, clear of its edge
+    folds = [(1.88, ((lip(1.88, -.04), .660), (6.28, .660), (6.50, .50)), 1.76), (1.60, ((lip(1.60, .02), .650), (6.31, .650), (6.54, .47)), 1.58), (1.18, ((lip(1.18, .02), .29), (6.44, .245), (6.59, .15)), 1.18)]
     rows = []
-    for z, w, back in zip((1.88, 1.66, 1.44, 1.28, 1.18), (.680, .640, .530, .405, .300), (6.52, 6.545, 6.57, 6.585, 6.59)):
-        lip = 5.856 + (1.806 - z) * math.tan(g.t) + (.02 if z < 1.6 else -.04)                      # behind the mouth's plane, clear of its edge
-        a = np.linspace(-math.pi / 2, math.pi / 2, n)
-        rows.append([(-(D(lip) + (back - lip) * abs(math.cos(t)) ** .88), w * math.copysign(abs(math.sin(t)) ** .88, math.sin(t)), Z(z)) for t in a])
-    I, N = b.bent_plate("DISCHARGE HOOD", rows, .006, "body", "worn_steel", away=(-D(6.15), 0, Z(1.5)))
+    for z, side, zr in folds:
+        half = [(side[0], z), (side[1], z), ((side[2][0], side[2][1]), zr)]
+        rows.append([(-D(d), y, Z(q)) for (d, y), q in half] + [(-D(d), -y, Z(q)) for (d, y), q in half[::-1]])
+    I, N = b.bent_plate("DISCHARGE HOOD", rows, .006, "body", "worn_steel", away=(-D(6.15), 0, Z(1.5)), angle=12)
     if v.used != "new":
-        b.crust(I, N, .8, .012, 11, .11, where=lambda u, w: .35 + .65 * u)
-        b.crust(np.asarray(rows)[1:], -N[1:], .30 if v.used == "worked" else .62, .005, 12, .07, where=lambda u, w: .2 + .8 * u * u)
+        b.crust(I, N, .9, .010, 11, .07, where=lambda u, w: .15 + .85 * u, run=3)
+        b.crust(np.asarray(rows)[1:], -N[1:], .24 if v.used == "worked" else .62, .004, 12, .035 if v.used == "worked" else .07, where=lambda u, w: .05 + .95 * u ** 3)
     if b.near:
         b.rolled_edges("HOOD EDGE", "body", np.asarray(rows).transpose(1, 0, 2), .011, (0, -1))
-        b.pipe("HOOD BAND", "body", [(-q[0], q[1] * 1.012, q[2]) for q in np.asarray(rows)[0]], .013, 8)
+        b.pipe("HOOD BAND", "body", [(-q[0], q[1], q[2]) for q in np.asarray(rows)[0]], .013, 8)
+        b.pipe("HOOD BRACE", "body", [(D(6.28), -.655, Z(1.87)), (D(6.28), .655, Z(1.87))], .022, 12)
         low = np.asarray(rows)[-1]
-        mid = low.mean(0)
-        b.bent_plate("RUBBER LIP", [low + (low - mid) * [.04, .04, 0] + [0, 0, .05], low + (low - mid) * [.03, .03, 0] - [0, 0, .11]], .010, "rubber")
-        b.sheet("HOOD FLANGE", "body", rounded([(D(6.02), Z(1.70)), (D(6.44), Z(1.75)), (D(6.44), Z(1.83)), (D(6.02), Z(1.76))], .012, 2), "side", .664, .702, both=True)
+        up = low + (np.asarray(rows)[-2] - low) * (.030 / (Z(1.60) - Z(1.18)))                      # the hood 30 mm above its edge
+        out = lambda G, q: G + (G - G.mean(0)) / np.linalg.norm((G - G.mean(0))[:, :2], axis=1)[:, None] * [q, q, 0]          # noqa: E731
+        b.bent_plate("RUBBER LIP", [out(up, .022), out(low, .020), out(low, .012) - [0, 0, .075]], .009, "rubber")
+        b.bent_plate("LIP CLAMP", [out(up, .029) + [0, 0, .004], out(up, .029) - [0, 0, .026]], .005, "galv")
+        b.sheet("HOOD FLANGE", "body", rounded([(D(6.00), Z(1.66)), (D(6.26), Z(1.70)), (D(6.26), Z(1.78)), (D(6.00), Z(1.72))], .012, 2), "side", .650, .672, both=True)
     hopper(b, v, g, D, Z)
     return D, Z
 
@@ -291,17 +298,17 @@ def hopper(b, v, g, D, Z):
         I, N = b.bent_plate("HOPPER", G, .006, "body", "worn_steel")
         b.pipe("HOPPER RIM", "body", [(-q[0], q[1], q[2]) for q in G[-1][:-1]], .014, 8, closed=True)
         if v.used != "new":
-            b.crust(I[1:-1], N[1:-1], .70 if v.used == "worked" else 1.0, .011, 21, .12, where=lambda u, w: 1 - .6 * u)
-            b.crust(G[1:-1], -N[1:-1], .18 if v.used == "worked" else .5, .005, 22, .07, where=lambda u, w: .3 + .7 * u)
+            b.crust(I[1:-1], N[1:-1], .95 if v.used == "worked" else 1.2, .009, 21, .10, where=lambda u, w: 1 - .7 * u ** 1.5, run=3)
+            b.crust(G[1:-1], -N[1:-1], .17 if v.used == "worked" else .5, .004, 22, .035 if v.used == "worked" else .07, where=lambda u, w: .05 + .95 * u ** 3)
         # the rubber apron that keeps the fall in, held by a flat bar
         t = np.linspace(-.62, .62, v.pick(17, 9, 5)) * math.pi / 2
-        A = np.array([[(-(D(5.86) + .34 * (1 - math.cos(q)) * 1.0), (.585 + .02 * k) * math.sin(q) / math.sin(.62 * math.pi / 2), Z(2.42 + .24 * k + .04 * k * math.cos(q))) for q in t] for k in (0, 1)])
+        A = np.array([[(-(D(5.825) + .34 * (1 - math.cos(q)) * 1.0), (.585 + .02 * k) * math.sin(q) / math.sin(.62 * math.pi / 2), Z(2.42 + .24 * k + .04 * k * math.cos(q))) for q in t] for k in (0, 1)])
         b.bent_plate("RUBBER APRON", A, .008, "rubber", away=(-D(6.6), 0, Z(2.5)))
         for s in (1, -1):
-            b.box_beam("HOPPER BRACKET", "body", rounded([(D(5.86), Z(2.10)), (D(6.02), Z(2.06)), (D(6.30), Z(2.36)), (D(6.30), Z(2.43)), (D(5.84), Z(2.43))], .02, 2), *sorted((s * .56, s * .60)), .008, .008)
+            b.box_beam("HOPPER BRACKET", "body", rounded([(D(5.86), Z(2.10)), (D(6.02), Z(2.06)), (D(6.30), Z(2.36)), (D(6.30), Z(2.43)), (D(5.84), Z(2.43))], .02, 2), *sorted((s * .598, s * .626)), .008, .008)
     # its two posts on the arms, the pipe between them
     b.box_beam("HOPPER POST", st, rounded([(D(5.80), Z(1.74)), (D(5.98), Z(1.76)), (D(5.96), Z(2.44)), (D(5.84), Z(2.44))], .02, 2), .705, .765, .010, .008, both=True)
-    b.pipe("HOPPER PIVOT", "steel", [(D(5.90), -.78, Z(2.40)), (D(5.90), .78, Z(2.40))], .022, 12)
+    b.pipe("HOPPER PIVOT", "steel", [(D(5.90), .585, Z(2.40)), (D(5.90), .782, Z(2.40))], .022, 12, both=True)
     if v.hopper == "tips":
         up = turn("y", now) @ np.array([-(D(6.28) - D(5.90)), 0, Z(2.34) - Z(2.40)])
         b.ram((D(6.32), .735, Z(1.84)), (D(5.90) - up[0], .600, Z(2.40) + up[2]), .024, .5, "black")
@@ -337,10 +344,10 @@ def chutes(b, v, g, D, Z):
     """The arm that swings, the chute that tips on it, its hinged end; loose ones lie on the rack, or hang on the end at work."""
     st, work = v.stand, v.pose == "work"
     c = (D(6.02), Z(.45))
-    b.box_beam("CHUTE BRACKET", st, rounded([(D(5.46), Z(.30)), (c[0] - .06, Z(.30)), (c[0] - .06, Z(.60)), (D(5.46), Z(.64))], .02, 2), -.13, .13, .02, .010)
-    b.lathe("CHUTE COLUMN", st, [(0, -.24), (.055, -.24), (.075, -.20), (.075, .20), (.055, .24), (0, .24)], (*c[:1], 0, c[1]), "z", 18)
+    b.box_beam("CHUTE BRACKET", st, rounded([(D(5.46), Z(.29)), (c[0] - .05, Z(.33)), (c[0] - .05, Z(.57)), (D(5.46), Z(.61))], .02, 2), -.10, .10, .02, .010)
+    b.lathe("CHUTE COLUMN", st, [(0, -.24), (.050, -.24), (.062, -.21), (.062, .21), (.050, .24), (0, .24)], (*c[:1], 0, c[1]), "z", 18)
     for z in (-.19, .17):
-        b.lathe("COLUMN COLLAR", "steel", [(.074, z), (.088, z), (.088, z + .025), (.074, z + .025)], (c[0], 0, c[1]), "z", 18)
+        b.lathe("COLUMN COLLAR", "steel", [(.061, z), (.076, z), (.076, z + .025), (.061, z + .025)], (c[0], 0, c[1]), "z", 18)
     yaw, slope = (0.0, 24.0) if work else (90.0, 68.0)
     look, inside = "body", "worn_steel"
     top = (D(6.28), 0, Z(1.02))
@@ -353,26 +360,27 @@ def chutes(b, v, g, D, Z):
         I, N = b.bent_plate(name, G, .005, mat, inn, away=None)
         b.rolled_edges(name + " EDGE", mat, G, .012)
         if much:
-            b.crust(I, N, much, .010, seed, .13, where=lambda u, w: 1 - .5 * np.abs(2 * w - 1))
-            b.crust(G[-2:], -N[-2:], much * .5, .006, seed + 1, .10, where=lambda u, w: u)
+            b.crust(I, N, much * 1.5, .009 if v.used == "worked" else .016, seed, .055, where=lambda u, w: .10 + .90 * np.abs(2 * w - 1) ** 1.5, run=4)
+            b.crust(G[-2:], -N[-2:], much * .45, .004, seed + 1, .045, where=lambda u, w: u)
         return G
 
     with b.move("chute", (c[0], 0, c[1]), "z", 100.0, yaw):
         # the arm on the column, the ram (or the crank) that tips the chute
-        b.lathe("CHUTE ARM HUB", st, [(.078, -.10), (.100, -.10), (.100, .12), (.078, .12)], (c[0], 0, c[1]), "z", 18)
-        b.box_beam("CHUTE ARM", st, rounded([(c[0] + .07, c[1] - .09), (c[0] + .16, c[1] - .09), (top[0] - .10, top[2] - .30), (top[0] - .10, top[2] - .10), (top[0] - .22, top[2] - .10), (c[0] + .07, c[1] + .10)], .02, 2), -.10, .10, .014, .008)
+        b.lathe("CHUTE ARM HUB", st, [(.064, -.10), (.086, -.10), (.086, .12), (.064, .12)], (c[0], 0, c[1]), "z", 18)
+        b.box_beam("CHUTE ARM", st, rounded([(c[0] + .07, c[1] - .06), (c[0] + .14, c[1] - .04), (top[0] - .10, top[2] - .24), (top[0] - .10, top[2] - .10), (top[0] - .22, top[2] - .10), (c[0] + .07, c[1] + .10)], .02, 2), -.075, .075, .014, .008)
         with b.move("chute_tilt", (top[0] - .16, 0, top[2] - .16), "y", -46.0, -slope):
             with b.set_at(top):
-                one("CHUTE", [(-.14, .50, .05, .02), (-.06, .535, .20, .0), (.10, .50, .26, 0), (.33, .37, .25, 0), (.54, .275, .22, 0), (main, .235, .205, 0)], 31)
+                one("CHUTE", [(-.13, .50, .06, .02), (-.08, .53, .20, .0), (.04, .515, .30, 0), (.12, .485, .305, 0), (main, .235, .215, 0)], 31)
                 if b.near:                                                                         # bands round it, the three-cornered plate it hangs on, the grip
-                    for l, w, h in ((.36, .375, .255), (main - .03, .241, .211)):
+                    for l, w, h in ((.40, .485 - .25 * .28 / (main - .12) + .006, .305 - .09 * .28 / (main - .12) + .006), (main - .03, .247, .225)):
                         b.pipe("CHUTE BAND", look, [(l, w * math.copysign(abs(math.cos(t)) ** .87, math.cos(t)), -h * abs(math.sin(t)) ** .87) for t in np.linspace(math.pi, 2 * math.pi, 13 if b.close else 7)], .009, 6)
-                    b.box_beam("CHUTE PLATE", look, rounded([(-.02, -.18), (.40, -.22), (.18, -.42), (.06, -.42)], .02, 2), -.11, .11, .012, .008)
+                    b.box_beam("CHUTE PLATE", look, rounded([(.05, -.314), (.38, -.284), (.20, -.45), (.09, -.45)], .02, 2), -.11, .11, .012, .008)
                     for s in (1, -1):
-                        b.pipe("CHUTE GRIP", "black", [(.50, s * .30, -.01), (.50, s * .36, -.03), (.66, s * .33, -.03), (.66, s * .255, -.01)], .010, 7, bend=.03)
+                        w = [.485 - .25 * (l - .12) / (main - .12) + .008 for l in (.50, .64)]
+                        b.pipe("CHUTE GRIP", "black", [(.50, s * w[0], -.015), (.50, s * (w[0] + .065), -.03), (.64, s * (w[1] + .065), -.03), (.64, s * w[1], -.015)], .010, 7, bend=.03)
                 # the end piece turns on its upper edge: stretched out at work, laid back into the chute on the road
-                with b.move("chute_end", (main + .012, 0, .010), "y", 180.0, 0.0 if work else 180.0):
-                    with b.set_at((main + .024, 0, 0)):
+                with b.move("chute_end", (main + .006, 0, .010), "y", 180.0, 0.0 if work else 180.0):
+                    with b.set_at((main + .010, 0, 0)):
                         one("CHUTE END", [(0, .245, .212, 0), (.03, .240, .208, 0), (end, .205, .185, 0)], 37)
                         if b.near:
                             b.pipe("CHUTE BAND", look, [(end - .03, .209 * math.copysign(abs(math.cos(t)) ** .87, math.cos(t)), -.189 * abs(math.sin(t)) ** .87) for t in np.linspace(math.pi, 2 * math.pi, 13 if b.close else 7)], .009, 6)
@@ -381,33 +389,40 @@ def chutes(b, v, g, D, Z):
                         if work and v.loose != "none":
                             with b.set_at((end - .05, 0, -.015)):
                                 loose(b, v, 41, much)
-        tip = turn("y", -slope) @ np.array([-(top[0] - (top[0] - .16)) - .20, 0, .16 - .30])
+        tip = turn("y", -slope) @ np.array([-.16 - .145, 0, .16 - .41])
         head = (top[0] - .16 - tip[0], 0, top[2] - .16 + tip[2])
         if v.drive == "hydraulic":
-            b.ram((c[0] + .14, 0, c[1] - .02), head, .032, .55, "black")
+            b.block("RAM LUG", st, (.10, .05, .07), (-(c[0] + .10), 0, c[1] - .17), .010)
+            b.ram((c[0] + .14, 0, c[1] - .17), head, .032, .55, "black")
         else:
             b.pipe("CHUTE SPINDLE", "steel", [(c[0] + .14, 0, c[1] - .02), head], .018, 10)
             b.pipe("CHUTE CRANK", "steel", [(c[0] + .14, 0, c[1] - .02), (c[0] + .11, 0, c[1] - .14), (c[0] + .11, .13, c[1] - .14), (c[0] + .11, .13, c[1] - .26)], .011, 8, bend=.02)
             b.pipe("CRANK GRIP", "black", [(c[0] + .11, .13, c[1] - .17), (c[0] + .11, .13, c[1] - .27)], .017, 8)
     if v.drive == "hydraulic" and b.near:
-        b.hose([(D(5.50), .06, Z(.52)), (c[0] - .02, .18, Z(.72)), (c[0] + .16, .10, Z(.60))], .010)
-        b.hose([(D(5.50), .10, Z(.50)), (c[0] - .02, .24, Z(.68)), (c[0] + .20, .10, Z(.52))], .010)
+        z = Z(.59)
+        b.box("VALVE BLOCK", "castiron", (D(5.62), D(5.78)), (-.06, .06), (z - .03, z + .07), .006)
+        F = turn("z", yaw)
+        for k in (-.035, .035):                                                                    # from the block round the column to the ram, which swings with the chute
+            q = F @ np.array([-.24, k, 0])
+            m = F @ np.array([-.10, k * 3, 0])
+            b.hose([(D(5.77), k, z + .03), (D(5.86), k * 2, z + .10), (c[0] - m[0], m[1], c[1] + .10), (c[0] - q[0], q[1], c[1] - .13)], .009)
+            b.pipe("HOSE END", "steel", [(D(5.76), k, z + .025), (D(5.81), k * 1.3, z + .055)], .013, 8)
 
 
 def loose(b, v, seed, much, bands=True):
     """One loose chute along −x from 0."""
     mat, inn = ("black", "black") if v.chute_look == "plastic" else ("body", "worn_steel")
-    G = b.trough([(0, .235, .205, 0), (.10, .232, .203, 0), (LOOSE, .195, .180, 0)], p=2.3)
+    G = b.trough([(0, .235, .245, 0), (.10, .232, .243, 0), (LOOSE, .195, .215, 0)], p=2.3)
     I, N = b.bent_plate("LOOSE CHUTE", G, .009 if v.chute_look == "plastic" else .005, mat, inn)
     b.rolled_edges("LOOSE CHUTE EDGE", mat, G, .012)
     if b.near and bands:
         for l in (.12, .52, LOOSE - .05):
             w = .232 - .037 * l / LOOSE + .003
-            b.pipe("CHUTE RIB", mat, [(l, w * math.copysign(abs(math.cos(t)) ** .87, math.cos(t)), -w * .885 * abs(math.sin(t)) ** .87) for t in np.linspace(math.pi, 2 * math.pi, 13 if b.close else 7)], .010, 2)
+            b.pipe("CHUTE RIB", mat, [(l, w * math.copysign(abs(math.cos(t)) ** .87, math.cos(t)), -w * 1.06 * abs(math.sin(t)) ** .87) for t in np.linspace(math.pi, 2 * math.pi, 13 if b.close else 7)], .010, 2)
         for s in (1, -1):
-            b.box("CHUTE HOOK", "steel", (-.03, .06), (s * .240 - .006, s * .240 + .006), (-.03, .035), .004)
+            b.box("CHUTE HOOK", "steel", (-.02, .04), (s * .240 - .006, s * .240 + .006), (-.018, .022), .004)
     if much:
-        b.crust(I, N, much * (.6 if v.chute_look == "plastic" else .9), .008, seed, .09, where=lambda u, w: 1 - .5 * np.abs(2 * w - 1))
+        b.crust(I, N, much * (.6 if v.chute_look == "plastic" else .9), .007, seed, .05, where=lambda u, w: .10 + .90 * np.abs(2 * w - 1) ** 1.5, run=4)
 
 
 def rack(b, v, g, D):
@@ -454,10 +469,10 @@ def way_up(b, v, g, D, Z):
     b.box("PLATFORM", "alu", (a - .036, e - .004), (y0 + .004, y1 - .066), (zp - .008, zp), 0)
     b.box("PLATFORM", "alu", (c + .018, e - .004), (y1 - .067, y1 - .004), (zp - .008, zp), 0)
     b.chequer((a - .02, e - .02), (y0 + .01, y1 - .07), zp, "alu", .040)
-    b.box("PLATFORM EDGE", st, (a - .04, e), (y0, y0 + .006), (zp - .06, zp + .008), 0)
-    b.box("PLATFORM EDGE", st, (c + .015, e), (y1 - .006, y1), (zp - .06, zp + .10), 0)
-    b.box("PLATFORM EDGE", st, (e - .006, e), (y0, y1), (zp - .06, zp + .10), 0)
-    b.box("PLATFORM EDGE", st, (a - .04, a - .034), (y0, y1 - .062), (zp - .06, zp + .008), 0)
+    b.box("PLATFORM EDGE", st, (a - .034, e - .006), (y0, y0 + .006), (zp - .045, zp + .006), 0)
+    b.box("PLATFORM EDGE", st, (c + .015, e - .006), (y1 - .006, y1), (zp - .045, zp + .055), 0)
+    b.box("PLATFORM EDGE", st, (e - .006, e), (y0, y1), (zp - .045, zp + .055), 0)
+    b.box("PLATFORM EDGE", st, (a - .04, a - .034), (y0, y1 - .062), (zp - .045, zp + .006), 0)
     for d in (a + .04, c + .12, e - .06):                                                          # its beams out of the arm
         b.beam("PLATFORM BEAM", v.stand, (d, .80, zp - .030), (d, y1 - .065, zp - .030), .045, .045)
     b.box_beam("PLATFORM HANGER", v.stand, [(D(5.66), zp - .05), (D(5.80), zp - .05), (D(5.98), Z(1.62)), (D(5.84), Z(1.62))], .80, .845, .010, .008)
@@ -478,8 +493,9 @@ def way_up(b, v, g, D, Z):
     d = D(5.50)
     b.push_buttons(d - .13, .845, Z(.50), "y", 4, 2, "grey", .040)
     b.dial((d - .30, .812, Z(.56)), (0, 1, 0), .040, .55)
-    b.hose([(d - .13, .80, Z(.34)), (d + .02, .80, Z(.22)), (d + .05, .60, Z(.18)), (d - .06, .40, .20)], .009)
-    b.hose([(D(5.58), .84, Z(1.52)), (D(5.52), .88, Z(1.20)), (D(5.60), .87, Z(.80)), (D(5.56), .84, Z(.42)), (D(5.44), .82, .16)], .022, n=10)
+    b.hose([(d - .13, .80, Z(.34)), (d + .02, .80, Z(.22)), (d + .05, .60, Z(.18)), (d + .03, .47, .20), (d - .05, .34, .20)], .009)
+    b.hose([(D(5.58), .84, Z(1.52)), (D(5.52), .88, Z(1.20)), (D(5.60), .87, Z(.80)), (D(5.58), .80, Z(.34)), (D(5.62), .60, .21), (D(5.62), .40, .20), (D(5.55), .355, .20), (D(5.48), .355, .20)], .022, n=10)
+    b.pipe("HOSE END", "steel", [(D(5.55), .355, .20), (D(5.49), .355, .20)], .028, 12)
     if v.additive == "yes":                                                                        # the plasticiser: a white barrel on the platform's rear
         q = (e + .11, y0 + .16, zp + .34)
         b.lathe("ADDITIVE TANK", "plate_white", [(0, .44), (.05, .435), (.055, .40), (.12, .375), (.155, .33), (.160, .20), (.157, .19), (.160, .18), (.155, .04), (.13, .0), (0, 0)], q, "z", 26)
@@ -543,7 +559,7 @@ def holds(v):
 
 
 O = Option
-MODULE = Body("mixer", "Concrete mixer", make, weight=0, version=2, length=(5.75, 7.25, .05, 6.8), over=OVER, high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun")}, gives=("closed", "mixer"), least=lambda v: 12.0,
+MODULE = Body("mixer", "Concrete mixer", make, weight=0, version=2, length=(5.75, 7.25, .05, 6.8), over=OVER, clear=.15, high=high, width=lambda v: 2.50, usual={"rear": ("lamps", "underrun")}, gives=("closed", "mixer"), least=lambda v: 12.0,
               fields=(Field("pose", "Chute", (O("road", "Folded away", 9), O("work", "At work", 0))),
                       Field("drum_look", "Drum's paint", (O("plain", "One colour", 5), O("bands", "Slanting bands in the cab's colour", 4), O("ring", "Two rings in the cab's colour", 2), O("fields", "Fields in the cab's colour", 1))),
                       Field("stand", "Stands and arms", (O("body", "The drum's colour", 6), O("grey", "Grey", 2), O("chassis", "The frame's colour", 2))),
