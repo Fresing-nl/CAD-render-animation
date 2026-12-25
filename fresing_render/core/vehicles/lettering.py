@@ -239,7 +239,7 @@ def lay(n: dict, pt: dict, places, large: bool = False, old: bool = False, quiet
     if row >= 0:
         w, h = W["name"][row]
         lw, _lh = W["line"][row]
-        wide, below = max(w * A, lw * WIDE / LINE * SMALL), SMALL * 1.05
+        wide, below = max(w * A, lw * WIDE / LINE * SMALL), SMALL * 1.30
         tall = h + below
         used = None
         if "side" in by:
