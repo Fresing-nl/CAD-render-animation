@@ -1,0 +1,107 @@
+# 0892 – Boats and small ships you put together (0892b – h, p)
+
+**Started by:** owner, 25 Dec 2026, his answer to 0837c1's seven: "I want the types it shows and even more … the same treatment as the other vehicles." · **Replaces:** round 2 of 0837c1, and 0837c2, c3, c4 · **Sister of:** `tasks/0890-big-ships-you-put-together.md` (from about 100 m up; **one frame for both: 0890a**)
+**Order:** **p, b** now · **c, d, e, f** after his OK on b, with `tasks/0890/SHIP-API.md` on `main` · **g** when 0890a is built · **h** last
+**Private vessel:** no. **No cable-lay equipment on any of them, in no form** (CLAUDE.md, section 6).
+
+All seven stay as **types**. The looks are made again: like the real ones, more detail, real depth, glass right, sizes and set-ups to choose freely, a logical random, own set-ups saved, simple and detailed versions.
+
+## What is wrong today (lead, from the pictures of `claude/busy-thompson-jz88r7`)
+
+- **Good, stays:** hulls that float at the weight they say, the parts below water, the frame with a file per design, the RIB.
+- **The houses are white boxes:** flat walls, windows cut in as equal round-cornered holes in a row, decks as thin plates. Real ones have corners with a radius, frames round each window, wipers, doors with sills and handles, vents, pipes, ladders, cable trays, brackets under every overhang, a mast that carries something.
+- **The wheelhouse** is where one looks first: panes lean out, stand in heavy frames, close together, with consoles, chairs and people behind them. Ours show pale, empty panes.
+- **Hulls** are perfectly smooth: no plate lines, no welded rubbing strips with ends, no slight waves; fenders are smooth black bars; the bow fender is one block with grooves.
+- **The deck crane** is a bent stick; the owner turned the same one down on the work vessel (0837b). Take that task's second crane, or 0807's.
+- **The deck is empty:** no hatches with coamings, lashing points, hoses, boxes, lines, lifebuoys on brackets, wet and worn walking paths.
+- One length per design; four are over the triangles for the light level.
+
+## Rules for every part
+
+1. The rules of 0837c and of 0890 hold (real drawings first, several mixed, no names or badges, closed hull that floats, moving parts of their own, lights by the rules).
+2. **Depth:** `tasks/0885-simple-and-detailed-vehicles.md`; the grey picture on every page. Close-up ≤ 200,000 triangles, Normal ≤ 80,000, Light ≤ 8,000, Far ≤ 400.
+3. **Sizes are numbers:** length and beam in real ranges per type; a longer boat gets more frames, windows, seats and fenders, people-sized things keep their size.
+4. Set-ups: house place and height, deck load, cranes, seats, engines, fenders, masts, colours, wear, with and without people.
+
+| Part | What | Model · effort | Starts when | His OK |
+| --- | --- | --- | --- | --- |
+| **p** | Which real boats there are: sizes, shapes, what moves | Opus · Medium | **now** | – |
+| **b** | The look, proven on two: crew transfer vessel, steel work boat | Opus · High | **now** | **pictures** |
+| **c** | Crew and fast boats | Opus · High | his OK on b, 0890a's note | pictures |
+| **d** | Harbour and towing | Opus · High | his OK on b, 0890a's note | pictures |
+| **e** | Offshore supply, coasters, barges, jack-ups | Opus · High | his OK on b, 0890a's note | pictures |
+| **f** | Fishing, leisure, inland small craft | Opus · Medium | his OK on b, 0890a's note | pictures |
+| **g** | In the app: put on the water, sail, change; what they do | Opus · High | 0890a built; b | clip |
+| **h** | Random by use, on the page, starter set | Opus · Medium | 0890g's page or 0883m; two of c – f | line-up |
+
+---
+
+# 0892p – Which real boats there are
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** done (25 Dec) · **Area:** `tasks/0892/REF-boats.md` only (findings, `[skip ci]` pushes to `main`)
+
+As 0890p, for the types under c – f: per type two or three real ones of different size, links to a general arrangement drawing and to photos (bow quarter, side, stern quarter, above) with one known size each for the scale; length, beam, draught, weight, height of decks and wheelhouse roof above the water, speed, engines, seats. **b's two first:** wheelhouse glass (number of panes, size, lean, frame width), window rows, fenders, rails, deck gear and what stands on the roof, with sizes. Then what moves (cranes, winches, bow door, ramps, legs, masts), lights and marks per type at the source, uses and places (wind farm, harbour, river, lake, beach), what is missing, what is too rare.
+
+**Report (25 Dec).** Findings: `tasks/0892/REF-boats.md`, every number marked opened / measured / from a search / estimate.
+- **b's two first:** wheelhouse panes, posts, lean, windows, fenders, deck and roof measured on four crew vessels of 25 – 27 m and
+  four work boats of 11 – 17 m. Front glass leans out 19 – 20° (31° on the axe-bow boat), 14° on the steel work boat.
+- **c – f:** sizes from about 90 makers' sheets, mostly of one builder, each with a drawing to scale from. Heights of deck, roof and
+  mast measured for about 30 of them.
+- **Lights:** the sea rules (text of 1972) and the Rhine rules (1 Dec 2026) read at the source; the Dutch BPR not (bot check).
+- **Weak, no drawing opened:** SWATH, tractor tug, Rhine pusher, yachts, sloop, houseboat, canal boat, fire boat, beam trawler, RIB with
+  cabin, free-fall lifeboat. Measure one before building it. The photos on Commons are linked, not looked through.
+- **For the lead:** missing on the list – the inland cargo barge with its own engine (38 – 110 m). Three hulls serve several types
+  (crew / pilot / patrol / rescue; three fishing boats): cheaper to build once.
+- The owner allowed 7 more hosts for this environment. Two of the sheets show boats that can carry cable gear: left out.
+- No code, no pictures, no test runs. Model and effort (Opus · Medium): right.
+
+# 0892b – The look, proven on two
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** running (branch `claude/focused-volta-1xodbn`) · **Starts from:** `main` + `claude/busy-thompson-jz88r7`
+**Area:** new `core/boats/boat_kit.py`, own new files in `core/boats/designs/` (`ctv_long_foredeck_2.py`, `work_boat_2.py`), `tasks/0892/BOAT-WAY.md`, `tasks/0892_page/b/`; the seven of round 1 stay as they are, `offered=False`
+**Where it runs:** where pictures can be looked at
+
+**Goal:** the **crew transfer vessel with the long foredeck** (25 m) first, then the **steel work boat** (15 m), taken for real ones from 10 metres.
+1. **Look first, build second,** the way of 0883b points 1 and 6: a camera fitted to photos, ours beside it, ten largest differences, at least three rounds, the last by a subagent that did not build it.
+2. **Measured:** outline from bow, side and above within 50 mm; wheelhouse glass and window rows as a table real / ours, within 30 mm and 2°.
+3. **Houses from pieces:** walls with rounded corners, frames, panes with rubber, wipers, doors with sill and handles, brackets, gutters, vents, ladders, rails with real joints, mast with radar, aerials, lamps and their cables. Wheelhouse with consoles, screens, chairs and a skipper; passenger cabin with its seats.
+4. **Hull and deck:** plate or panel lines as the material asks (aluminium, steel, glass fibre), rubbing strips, fenders with their fixing, the bow fender from its real blocks, bollards, hatches, lashing points, lines, hoses, wet and worn paths, draught marks; below water jets, shafts, rudders.
+5. A deck crane that would pass the owner's look: folded and at work.
+6. Afloat with foam at the hull by day and at dusk, people on deck for scale.
+
+**After the crew vessel stop once: "WAITING FOR YOU:"** page `tasks/0892_page/b/index.html`: before and after; bow quarter, side, stern quarter, above; close at the wheelhouse, the bow fender and the crane; out of the water; the grey picture; the tables; links to the real ones; a tick, a remark, a Copy bar; tables as HTML, checked at 390 px. The work boat goes on the same page after his answer.
+**Hand-over for c – f:** `BOAT-WAY.md`, one page.
+
+# 0892b, part 2 – The way for the others, land the crew vessel, then the work boat (same session, branch `claude/focused-volta-1xodbn`)
+
+**Owner, 25 Dec 2026, late evening:** "And I like the crew vessel." **The look is his OK,** no remarks.
+1. **First of all, early on `main` (`[skip ci]`): `tasks/0892/BOAT-WAY.md`,** one page; which commit c – f start from. **They wait only for this.**
+2. **The crew vessel into 0890a's frame** (merge `claude/wizardly-fermi-vznbwe`; `tasks/0890/SHIP-API.md`), `[full run]` green, report, queue when 0890a is on `main`. No second OK needed.
+3. **Smooth where a real one is smooth:** when `tasks/0885/SMOOTH.md` is on `main` (0891b part 2 makes the check), run it over hull, house, fenders and crane. Small dents between the frames of a welded hull are meant and stay, named with their reason. Do not wait for it.
+4. **Then the steel work boat** on the same page; it stops for his OK.
+
+# 0892c – f – All the types
+
+**Who:** one worker each · **Status:** his OK on b's crew vessel is there (25 Dec), 0890a's note and p's table too; start when `tasks/0892/BOAT-WAY.md` is on `main`, from b's branch · smooth check (`tasks/0885/SMOOTH.md`) before he sees a boat, when it is there · **Area:** own files in `core/boats/`; `boat_kit.py` only by additions at the end
+
+The way of b with `BOAT-WAY.md`, each type in two or three sizes, its set-ups, empty and at work. **Bold = shown on 0837c1's page.**
+
+| Part | Types |
+| --- | --- |
+| **c** crew and fast | **long foredeck · wheelhouse forward · axe bows · large with bridge on top · RIB with console · landing craft** · crew boat on two torpedoes (small waterplane) · RIB with cabin · daughter craft and fast rescue boat with their davits · lifeboat, closed and free-fall · pilot boat · patrol and rescue boats, without any service's signs · survey boat |
+| **d** harbour and towing | **steel work boat** · harbour tug: old with one screw, two pods, tractor · sea tug · pusher · multicat in three sizes with cranes · mooring boat · line boat · small dredger and workpontoon with spuds · bunker barge · floating crane, small |
+| **e** offshore and small cargo | platform supply vessel (3 looks) · anchor handler · standby ship · coaster (3 looks) · flat barge, also with ramp and with walls · jack-up barge and self-propelled jack-up, legs that move |
+| **f** fishing, leisure, inland | beam trawler, cutter, small open boat · motor yacht, sailing yacht with furled and set sails, sloop, launch · canal and tour boat, houseboat, ferry for a river, fire boat · rowing boat, dinghy, paddle and jet craft |
+
+# 0892g – In the app
+
+**Who:** worker · **Model:** Opus · effort High · **Status:** waits for 0890a built, and b · **Area:** `blender/boats.py`, one entry where vessels and props are picked, `core/ship_moves.py` beside 0890f, tour, PC check, guide
+
+What round 2 of 0837c1 was to do: put a boat on the sea at the clicked place, afloat at her own draught (0840b), in the waves; let her sail a line (0839b) with her own wake (0838); change type, size, paint and set-up afterwards. **And ready moves:** crew vessel pushes her bow on a turbine's landing and people step over · RIB into the water by davit · landing craft lets its door down and a vehicle drives off · tug on a line · multicat's crane · jack-up goes up on its legs.
+**Independent tester (yes, saved projects are touched):** every type and size, weight against draught, clicked in the real app beside another ship, saved, copied, undone. **Clip for his OK:** the crew vessel at the turbine.
+
+# 0892h – Random by use, on the page
+
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0890g's page or 0883m, and two of c – f · **Area:** rows in 0890g's use table for ships, starter set, tour, PC check, guide
+
+Uses and places: wind farm, harbour, marina, river, beach, open sea. Logical random with locks, own set-ups saved. Moored boats along a quay and in a marina by number. 3,000 random ones float upright and pass the checks; 48 pictures on one sheet, looked at one by one. Sixteen ready boats.

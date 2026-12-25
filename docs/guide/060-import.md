@@ -188,7 +188,8 @@ other part. A part of more than 1,000 bodies asks first: the 1,000 biggest becom
 What hangs on the part moves with it: its **joint, cylinder, cable, pose and animation steps** stay on the new
 sub-assembly; **labels, decals and painted faces** go to the body they sit on, and so does a group you picked for a CAD
 colour. What cannot be carried (a weld bead on the part; a part that is a milling bit, the workpiece or a CNC tool –
-pick one of its bodies again) is named in the window **before** you click OK, for every copy.
+pick one of its bodies again) is named in the window **before** you click OK, for every copy. When you copied the
+whole model, its copies change with it: the window and the message after OK name what is lost on each, with the model.
 
 **One part again…** (same places) puts the bodies back together. Painted faces (also those painted on one copy only),
 logos and labels go back onto the part. The part gets a **material group** you gave its bodies only when all bodies have

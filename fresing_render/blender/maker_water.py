@@ -67,6 +67,9 @@ CALM_WIND = 2.0                  # Beaufort of the small waters' waves when the 
 SHALLOW = 0.6                    # m: water shallower than this shows the bed's brown-green (the depth layer)
 BED = (0.11, 0.10, 0.06)         # the shallow water's colour over its bed (linear)
 
+HOLES: list = []                 # task 0862b: fn(scene, body) -> rects its mesh leaves out (moving water lies there)
+CHANGED: list = []               # task 0862b: fn(scene, ids): these bodies were written again, changed or gone
+
 TIMES: dict = {}                 # the last operations' times (s) – tests and the measurements read them
 STATS = {"bodies": 0, "tiles": 0, "materials": 0}     # what the last ``refresh`` wrote (tests)
 
@@ -75,6 +78,8 @@ _DRAWN: dict = {}                # terrain collection pointer -> {body id: the `
 _WETS: dict = {}                 # terrain collection pointer -> {tile id: the wetness last written (float32, flat)}
 _SHORE: dict = {}                # terrain collection pointer -> (key, Shore | None)
 _PENDING: set = set()            # terrain collection pointers: a stroke's dab met water – drawn at the stroke's end
+WET_ALSO: list = []              # task 0873a: hooks fn(scene, t) -> None or 0 … 1 per point: wet for another reason (a beach
+#                                  the tide has just left)
 _EMPTIED: list = []              # scene names whose water save_pre emptied
 _WAITING: set = set()            # scene names whose water could not be written (a read while the page draws)
 
@@ -180,6 +185,28 @@ def _write_mesh(me, V: np.ndarray, F: np.ndarray, attrs: dict) -> None:
             at = me.attributes.new(name, kind, "POINT")
         at.data.foreach_set("value" if kind == "FLOAT" else "vector", a.reshape(-1))
     me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+
+
+def _write_body(scene, t, b, ob) -> None:
+    """The body's mesh, without what moving water covers (asked every time it is written: a river changed later has its
+    hole again)."""
+    V, F, A = W.surface_mesh(t, b)
+    rects = [r for fn in HOLES for r in fn(scene, b)]
+    if rects:
+        from ..core import moving_water
+        F = moving_water.without(V, F, rects)
+    _write_mesh(ob.data, V, F, A)
+
+
+def cut(scene, bid: str) -> bool:
+    """One body's mesh written again as it is, because its holes changed (task 0862b). False: it is not drawn now."""
+    w, ob = water(scene), objects(scene).get(bid)
+    b = w.body(bid) if w is not None else None
+    if b is None or ob is None:
+        return False
+    _write_body(scene, MT.current(scene), b, ob)
+    _DRAWN.setdefault(_key(MT.collection(scene)), {})[bid] = b
+    return True
 
 
 def _new_object(coll, bid: str):
@@ -395,6 +422,8 @@ def refresh(scene, new: bool = True) -> int:
     t = MT.current(scene)
     if t is None:
         clear(scene)
+        for fn in CHANGED:
+            fn(scene, [])
         return 0
     tc = MT.collection(scene)
     key = _key(tc)
@@ -403,7 +432,7 @@ def refresh(scene, new: bool = True) -> int:
     drawn = _DRAWN.setdefault(key, {})
     coll = collection(scene, make=new and bool(w.bodies))
     obs = objects(scene)
-    n = 0
+    n, wrote = 0, []
     try:
         if coll is not None:
             for b in w.bodies:
@@ -416,8 +445,8 @@ def refresh(scene, new: bool = True) -> int:
                 if drawn.get(b.id) is b and len(ob.data.vertices):
                     continue
                 st = t.stamp(b.id)
-                V, F, A = W.surface_mesh(t, b)
-                _write_mesh(ob.data, V, F, A)
+                _write_body(scene, t, b, ob)
+                wrote.append(b.id)
                 mat = ob.data.materials[0] if len(ob.data.materials) else None
                 if new and st is not None:
                     spec, rows, bft, toward = _rows(b, st, scene, t.step)
@@ -429,12 +458,20 @@ def refresh(scene, new: bool = True) -> int:
                 _remove(list(obs.values()))
                 for bid in list(obs):
                     drawn.pop(bid, None)
+                    wrote.append(bid)
         wet = wetness(t, w, shore(scene, t))
+        for fn in list(WET_ALSO):
+            more = fn(scene, t)
+            if more is not None:
+                wet = np.maximum(wet, more).astype(np.float32)
         STATS["tiles"] = _write_wet(scene, t, wet)
     except (AttributeError, RuntimeError):         # "Writing to ID classes in this context is not allowed" (a read
         _WAITING.add(scene.name)                    # while the page draws): a timer writes it
         _later()
         return n
+    if wrote:
+        for fn in CHANGED:
+            fn(scene, wrote)
     STATS["bodies"] = n
     TIMES["refresh"] = time.perf_counter() - t0
     return n
@@ -465,6 +502,10 @@ def clear(scene=None) -> int:
         n += len(obs)
         if obs:
             _remove(obs)
+        rest = list(c.objects)                          # (what else was drawn over this water: moving_water's, task 0862b)
+        if rest:
+            from . import moving_water
+            moving_water.take_away(rest)
         bpy.data.collections.remove(c)
     return n
 

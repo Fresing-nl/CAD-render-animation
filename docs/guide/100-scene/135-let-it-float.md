@@ -32,5 +32,28 @@ weight or the moment it is let go after a Build, it says so: press **Build & pla
 same film. **Take it out of the water** (the cross beside the list, or the right-click menu) puts the thing back where it
 stood.
 
-Good to know: the waves move the thing, but the thing does not change the waves, and things do not bump into
-each other or into a ship yet: keep them apart. A person cannot float.
+Good to know: the waves move the thing, but the thing does not change the waves. A person cannot float.
+
+<a id="float-hits"></a>
+#### Bumped and rocked by ships
+
+When you **Build & play**, what floats bumps into what is in its way: a ship that sails past, a quay, a pile, a platform's
+legs, the other things that float. It is pushed away and turns as its weight and shape make it; it does not sink into a
+hull. A container let go over a quay lands on it. Nothing to set up: every part and prop that shows counts.
+
+- **Bumps into things**: untick it, and everything floats through everything.
+- **Rocked by passing ships**: the waves a sailing vessel makes lift and rock what lies beside her way. The closer and the
+  faster she passes, the more. Untick it, and only the sea's own waves move things.
+
+Try it: put a container in the water, give a vessel a line past it (**Vessel motion**), **Build & play**.
+
+The Build tells you when something is not right:
+
+- *"lie in each other at the start"*: the thing was put inside a ship or another thing. They pass through each other until
+  they are clear. Move one of them.
+- *"is squeezed"*: a ship leaves less room beside the quay than the thing needs. It stays there and lies in the ship's side
+  for that moment; it is not flung away. Give the ship another line.
+
+Good to know: a ship is never pushed back or slowed down, however heavy the thing is. Hoses, cables and tracks are not
+bumped into, nor is a part that tilts more than 20° in the film, such as a boom. The things that float are taken as full
+shapes: nothing falls into an open boat.

@@ -6,7 +6,7 @@ import bpy
 
 from ..core import clash as core
 from . import clash
-from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, list_rows, missing, split_props,
+from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status, hint, list_rows, missing, split_props,
                  steps, wrap)
 
 

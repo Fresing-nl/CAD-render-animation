@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import dxf as D
+from . import lifting_around as A
 from . import lifting
 from . import units as U
 from . import units_text as UT
@@ -65,6 +66,9 @@ EXT_GAP = 1.0        # an extension line starts this far from the point it measu
 EXT_OVER = 1.5       # … and runs this far past the dimension line
 MARGIN = 6.0         # round a drawing in its box
 DIRECTIONS = 1440    # outlines: the furthest point in this many directions (every 0.25°)
+EDGE_DOWN = 0.25     # m: the quay's edge is where a level cut this far under the ground meets its wall
+OVERHEAD = 2.5       # m: an obstacle higher than this above the ground is drawn as an outline, not filled
+DEPTH = 3.0          # m: the side view shows what stands lower than the ground down to this far under the lowest part
 LABELS = 8           # obstacles named in the plan view at most (the nearest one always)
 
 
@@ -81,6 +85,15 @@ class Group:
 
 
 @dataclass
+class Cut:
+    """Something that stands round the lift, as triangles (world m): drawn where a plane cuts it (task 0852l)."""
+
+    name: str
+    tris: object                       # (n, 3, 3)
+    role: str = ""                     # "ground", "carrier" (a deck, a floor that carries), "" = it stands there
+
+
+@dataclass
 class Step:
     """One moment of the lift, everything in world metres (z up)."""
 
@@ -93,6 +106,7 @@ class Step:
     heading: tuple | None = None       # the boom's heading on the ground (unit x, y); None: from the hook / the boom
     groups: list = field(default_factory=list)
     obstacles: list = field(default_factory=list)
+    surround: list = field(default_factory=list)   # [Cut]
     nearest: dict | None = None        # {"distance", "a" (moving part's point), "b" (obstacle's point), "body", "obstacle"}
     required: float | None = None      # the clearance needed, m
     searched: float | None = None      # m: obstacles were looked for out to this far (no nearest = none within it)
@@ -548,10 +562,27 @@ def _plan(step: Step, scale: int, units: str) -> Drawing:
 
     near_name = (step.nearest or {}).get("obstacle")
     labelled = set()
+    window = _window(step, s)
+    round_it = {c.name for c in step.surround}
+    for c in step.surround:                              # the quay's edge: its wall, cut a little below the ground
+        if c.role == "ground" and c.name == A.QUAY:
+            lines = [_clipped(xy(a), xy(b), *window)
+                     for a, b in A.section(c.tris, (0.0, 0.0, step.ground - EDGE_DOWN), (0.0, 0.0, 1.0))]
+            lines = [ln for ln in lines if ln]
+            E += [Ent("line", "OBSTACLES", ln, name="quay edge") for ln in lines]
+            if lines:
+                far = max((p for ln in lines for p in ln), key=lambda p: (round(p[0], 1), p[1]))
+                E.append(Ent("text", "OBSTACLES", ((far[0] - 1.0 * k, far[1] + 0.8 * k),), text="Quay edge", h=TEXT * k,
+                             align="right", name="quay edge"))
     for g in step.obstacles:
-        o = outline(_pts(g)[:, :2] - s)
+        if getattr(g, "seen", None) is None:                 # it stands still: worked out once for every step
+            g.seen = outline(_pts(g)[:, :2])
+        o = [(x - float(s[0]), y - float(s[1])) for x, y in g.seen]
+        if g.name in round_it:                               # the ship and the hall run on past the lift
+            o = _between(_between(o, *window[0]), *window[1], axis=1)
         if len(o) >= 3:
-            E.append(Ent("poly", "OBSTACLES", tuple(o), fill=True, name=f"obstacle {g.name}"))
+            over = float(_pts(g)[:, 2].min()) > step.ground + OVERHEAD          # a roof: its outline only
+            E.append(Ent("poly", "OBSTACLES", tuple(o), fill=not over and g.name != A.HULL, name=f"obstacle {g.name}"))
             span = np.ptp(np.asarray(o), axis=0)
             big = min(span) > 3 * TEXT * k and max(span) > 0.5 * TEXT * k * len(g.name)
             if g.name in labelled or not (g.name == near_name or big) or len(labelled) >= LABELS:
@@ -710,6 +741,70 @@ def _north(dr: Drawing, k: float) -> None:
                 Ent("text", "NOTES", ((x, y + 11 * k),), text="N", h=TITLE * k, align="center", name="north")]
 
 
+def _window(step: Step, s) -> tuple:
+    """((x low, high), (y low, high)) of the plan view: the crane, the load, its path, the rings, the zone and the
+    clearance looked for round them – what stands round the lift is drawn as far as that."""
+    pts = [_pts(g)[:, :2] - s for g in step.groups if len(_pts(g))]
+    pts += [np.array([(-r, -r), (r, r)], float) for r, _st in step.rings]
+    pts += [np.asarray(p, float).reshape(len(p), -1)[:, :2] - s for p in (step.zone, step.path) if len(p)]
+    p = np.vstack(pts) if pts else np.zeros((1, 2))
+    more = float(step.required or 0.0) + 2.0
+    (x0, y0), (x1, y1) = p.min(axis=0) - more, p.max(axis=0) + more
+    return (float(x0), float(x1)), (float(y0), float(y1))
+
+
+def _clipped(a, b, xs: tuple, ys: tuple) -> tuple | None:
+    """The part of the line a – b inside the box ``xs`` x ``ys``, None: none."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    t0, t1 = 0.0, 1.0
+    for v0, v1, lo, hi in ((a[0], b[0], *xs), (a[1], b[1], *ys)):
+        d = v1 - v0
+        if abs(d) < 1e-12:
+            if not lo <= v0 <= hi:
+                return None
+            continue
+        q = sorted(((lo - v0) / d, (hi - v0) / d))
+        t0, t1 = max(t0, q[0]), min(t1, q[1])
+    return (tuple(map(float, a + (b - a) * t0)), tuple(map(float, a + (b - a) * t1))) if t1 > t0 else None
+
+
+def _between(poly, lo: float, hi: float, axis: int = 0) -> list:
+    """The part of a convex outline with x (``axis`` 1: y) from ``lo`` to ``hi``."""
+    for keep, x in ((1.0, lo), (-1.0, hi)):
+        out = []
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            da, db = keep * (a[axis] - x), keep * (b[axis] - x)
+            if da >= 0:
+                out.append(a)
+            if (da < 0) != (db < 0):
+                t = da / (da - db)
+                out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        poly = out
+    return poly
+
+
+def _cuts(step: Step, s, h, g0: float, xs: tuple, bottom: float) -> list:
+    """[(role, name, [((x, z), (x, z))])]: where the boom's upright plane cuts what stands round the lift, in the side
+    view's own coordinates, between ``xs`` and above ``bottom``."""
+    out = []
+    for c in step.surround:
+        seg = A.section(c.tris, (s[0], s[1], 0.0), (-h[1], h[0], 0.0))
+        if not len(seg):
+            continue
+        p = np.stack([(seg[:, :, :2] - s) @ h, seg[:, :, 2] - g0], axis=2)
+        lines = [ln for ln in (_clipped(a, b, xs, (bottom, np.inf)) for a, b in p) if ln]
+        if lines:
+            out.append((c.role, c.name, lines))
+    return out
+
+
+def _height(lines, x: float) -> float | None:
+    """The highest ground at ``x`` of a section's lines, None where there is none."""
+    z = [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in lines
+         if min(a[0], b[0]) <= x <= max(a[0], b[0]) and abs(b[0] - a[0]) > 1e-9]
+    return max(z) if z else None
+
+
 def _side(step: Step, scale: int, units: str) -> Drawing:
     k = scale / 1000.0
     s = np.asarray(step.slew, float)[:2]
@@ -723,12 +818,19 @@ def _side(step: Step, scale: int, units: str) -> Drawing:
         p = np.asarray(p, float).reshape(-1, 3)
         return np.stack([(p[:, :2] - s) @ h, p[:, 2] - g0], axis=1)
 
-    allx = [0.0]
+    allx, low = [0.0], 0.0
+    for g in step.groups:
+        q = sz(_pts(g))
+        if len(q):
+            allx += [float(q[:, 0].min()), float(q[:, 0].max())]
+            low = min(low, float(q[:, 1].min()))
+    room = float(step.required or 0.0) + 2.0
+    span = (min(allx) - room, max(allx) + room)              # a rail as long as the ship: the piece beside the lift
     near_name = (step.nearest or {}).get("obstacle")
     for g in step.obstacles:
         if g.name != near_name:
             continue
-        o = outline(sz(_pts(g)))
+        o = _between(outline(sz(_pts(g))), *span)
         if len(o) >= 3:
             E.append(Ent("poly", "OBSTACLES", tuple(o), fill=True, name=f"obstacle {g.name}"))
             c = np.mean(np.asarray(o), axis=0)
@@ -747,10 +849,19 @@ def _side(step: Step, scale: int, units: str) -> Drawing:
         E.append(Ent("line", "LOAD", (tuple(map(float, sz(step.sheave)[0])), hk), name="hoist rope"))
     E.append(Ent("circle", "LOAD", (hk,), r=1.0 * k, name="hook"))
     lo_x, hi_x = min(allx) - 8 * k, max(allx) + 8 * k
-    E.append(Ent("line", "NOTES", ((lo_x, 0.0), (hi_x, 0.0)), name="ground"))
+    cuts = _cuts(step, s, h, g0, (lo_x, hi_x), low - DEPTH)
+    ground = [ln for role, _n, lines in cuts if role == "ground" for ln in lines]
+    known = any(c.role == "ground" or c.name.startswith(A.DECK) for c in step.surround)      # else flat ground
+    for role, name, lines in cuts:                           # the quay, the ship, the deck under the load, where the boom
+        E += [Ent("line", "NOTES" if role == "ground" else "OBSTACLES", ln,          # points: task 0852l
+                  name="ground" if role == "ground" else f"section {name}") for ln in lines]
+    if not known:
+        E.append(Ent("line", "NOTES", ((lo_x, 0.0), (hi_x, 0.0)), name="ground"))
     for i in range(int((hi_x - lo_x) / (4 * k))):            # hatch under the ground line
         x = lo_x + (i + 0.5) * 4 * k
-        E.append(Ent("line", "NOTES", ((x, 0.0), (x - 2 * k, -2 * k)), name="ground"))
+        z = _height(ground, x) if known else 0.0
+        if z is not None:
+            E.append(Ent("line", "NOTES", ((x, z), (x - 2 * k, z - 2 * k)), name="ground"))
     top = max([m["tip_height"] or 0.0, hk[1]]) + 6 * k
     E.append(Ent("line", "NOTES", ((0.0, -4 * k), (0.0, top)), ltype="CENTER", name="slew axis"))
 

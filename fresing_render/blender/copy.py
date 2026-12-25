@@ -214,6 +214,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     out["_rigs"] = vehicle_rig.for_copy(scene, names, j_in, left, onto)
     from . import track_ride                # task 0868a: a machine on track sets whose parts are all in the copy
     out["_machines"] = track_ride.for_copy(scene, names, j_in, left, onto)
+    from . import platforms                 # task 0857e: a platform on cylinders, its base, its cylinders all in the copy
+    out["_platforms"] = platforms.for_copy(scene, names, j_in, left)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
@@ -275,6 +277,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
                         + ("drawn in the app – not copied" if it.drawn else "an end is outside the copy – not copied"))
     out["_flex"] = flex
     out["_labels"] = [i for i, c in enumerate(s.callouts) if c.part is not None and c.part.name in names]
+    soil = getattr(s, "soil", None)              # task 0861b: a copy of a part that moves the ground does so too
+    out["_soil"] = [i for i, it in enumerate(soil.parts if soil is not None else ()) if it.part is not None and it.part.name in names]
     from . import welds                     # task 0320: welds whose two parts are both in the copy
     out["_welds"], weld_left = welds.for_copy(scene, names)
     left += weld_left
@@ -644,10 +648,10 @@ def _snapshot(scene, p) -> dict:
     return {"objects": {o.name for o in bpy.data.objects if o.library is None},
             "collections": {c.name for c in bpy.data.collections if c.library is None},
             "joints": [j.name for j in s.joints], "cylinders": [c.name for c in s.cylinders],
-            "loops": [t.name for t in s.loops], "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
+            "loops": [t.name for t in s.loops], "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts), "soil": len(s.soil.parts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
-            "machines": len(s.track_rides),
+            "machines": len(s.track_rides), "platforms": len(s.platforms),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
@@ -673,9 +677,10 @@ def _roll_back(scene, before: dict, local=None) -> None:
         paths.remove(scene, i)
     for i in reversed(range(before["flex"], len(s.flex))):
         flex.remove(scene, i)
-    for coll, n in ((s.callouts, before["callouts"]), (s.waycovers, before["waycovers"]),
+    for coll, n in ((s.callouts, before["callouts"]), (s.soil.parts, before.get("soil", len(s.soil.parts))), (s.waycovers, before["waycovers"]),
                     (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
-                    (s.track_rides, before.get("machines", len(s.track_rides)))):
+                    (s.track_rides, before.get("machines", len(s.track_rides))),
+                    (s.platforms, before.get("platforms", len(s.platforms)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -847,9 +852,12 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             _covers(scene, one, one["names_j"], copies, uids, src)
             _flex(scene, one, copies, uids, by_uid, src, build_now=False)
             _labels(scene, one, copies, src)
+            from . import moving_water                       # task 0862b: a copy moves the water as its original does
+            moving_water.add(scene, [copies[o.name] for o in moving_water.names_in(src, copies)])
             one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src, rebuild_now=False)
             one["copy_root"] = top.name
             one["name"] = name
+            _soil(scene, one, copies, src)
             one["_map"] = {n: c.name for n, c in copies.items()}
             one["_held"] = parts.hold_of(root) if one["whole"] else None      # task 0859a: fixed to a part of a machine
             one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
@@ -889,6 +897,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if one.get("_machines"):    # task 0868a
                     from . import track_ride
                     track_ride.copy_to(scene, one["_machines"], one["_uids"], one["_by_uid"], one["names_j"])
+                if one.get("_platforms"):   # task 0857e
+                    from . import platforms
+                    platforms.copy_to(scene, one["_platforms"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:
@@ -1158,6 +1169,23 @@ def _labels(scene, one, copies, from_scene=None) -> None:
         dst.part = copies[src.part.name]
 
 
+def _soil(scene, one, copies, from_scene=None) -> None:
+    """Task 0861b: the copies of parts that move the ground."""
+    from . import soil
+    s, ss = scene.fresing.soil, (from_scene or scene).fresing.soil
+    first = not len(s.parts)
+    for i in one.get("_soil", ()):
+        dst = s.parts.add()                      # (an item held across add() is no longer valid)
+        src = ss.parts[i]
+        _copy_raw(src, dst)
+        dst.part = copies[src.part.name]
+        dst.name = soil.shown_name(dst.part)
+    if one.get("_soil"):
+        if first:
+            s["level"] = soil.measured_level(scene)
+        soil.changed(scene)
+
+
 def _decals(copies) -> None:
     from . import decals
     parts = [c for c in copies if c.type == "MESH" and c.get(build.PROP_KIND) == "part"]
@@ -1297,6 +1325,18 @@ class _Linked:
         libs = set(self.libs)
         return [i for k, coll in _kinds() if kinds is None or k in kinds for i in coll
                 if i.library is not None and i.library in libs]
+
+    def link_materials(self, names) -> dict:
+        """{name: the material of that name of the linked project} – linked too when nothing in the scene used it."""
+        if not names or not self.libs:
+            return {}
+        with bpy.data.libraries.load(self.path, link=True) as (data_from, data_to):
+            data_to.materials = [n for n in data_from.materials if n in set(names)]
+        got = [m for m in data_to.materials if m is not None]
+        for m in got:
+            if m.library not in self.libs:
+                self.libs.append(m.library)
+        return {m.name: m for m in got}
 
     def localize(self, also=()) -> list:
         """Local copies of the link's datablocks that this project's own data uses now (the copies' meshes,
@@ -1638,7 +1678,8 @@ def _set_raw(dst, raw: dict) -> None:
 
 def _looks_of(src, p) -> dict:
     """What ``_keep_looks`` needs of the other project, as plain values: every brought part with the group it was in
-    there, those groups' looks, their own materials' entries, the paint schemes naming them."""
+    there, those groups' looks, the paint schemes naming them, and the own materials' entries of the groups and of
+    **every** scheme (task 0881d: not only of the one that shows)."""
     ss = src.fresing
     pairs, names = [], set()
     for one in p["copies"]:
@@ -1655,18 +1696,20 @@ def _looks_of(src, p) -> dict:
     for gs in names:
         sg = ss.groups[gs]
         groups[gs] = {"key": _look_key(sg), "raw": _raw(sg), "mat_key": sg.mat_key}
-    mats = {}
-    for g in groups.values():
-        pm = ss.project_materials.get(g["mat_key"]) if g["mat_key"] else None
-        if pm is not None:
-            mats[pm.name] = {"raw": _raw(pm), "blend_mat": pm.blend_mat}
     schemes = []
     for sch in ss.schemes:
         looks = [{"group": lk.group, "material": lk.material, "color": lk.color, "key": lk.key}
                  for lk in sch.looks if lk.group in names]
         if looks:
             schemes.append({"name": sch.name, "queue_on": bool(sch.queue_on), "looks": looks})
-    return {"pairs": pairs, "groups": groups, "materials": mats, "schemes": schemes}
+    used = [("", gs, g["mat_key"]) for gs, g in groups.items()]
+    used += [(sch["name"], lk["group"], lk["key"]) for sch in schemes for lk in sch["looks"]]
+    mats = {}
+    for _scheme, _group, key in used:
+        pm = ss.project_materials.get(key) if key else None
+        if pm is not None:
+            mats[pm.name] = {"raw": _raw(pm), "blend_mat": pm.blend_mat, "title": pm.title}
+    return {"pairs": pairs, "groups": groups, "materials": mats, "schemes": schemes, "used": used}
 
 
 def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = False, at=None, label: str = "",
@@ -1735,14 +1778,20 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
 
         def take_away(p):                    # once the copies are made: what they use made local, the link taken away
             looks = _looks_of(src, p)
-            lib_path = got.libs[0].filepath if got.libs else ""
-            own = []                         # the groups' own Blender materials ("FRM …": found by their names)
-            for m in looks["materials"].values():
-                if m["blend_mat"]:
-                    mat = bpy.data.materials.get((m["blend_mat"], lib_path))
-                    if mat is not None:
-                        own.append(mat)
-                        m["_mat"] = mat
+            # the own Blender materials ("FRM …": kept by name only, so the scene's link does not hold them) – those
+            # whose entry this project lacks (its own of the same key stays, and a second bring makes no copy)
+            wanted = {k: m for k, m in looks["materials"].items()
+                      if m["blend_mat"] and scene.fresing.project_materials.get(k) is None}
+            linked = got.link_materials([m["blend_mat"] for m in wanted.values()])
+            own = []
+            for k, m in wanted.items():
+                mat = linked.get(m["blend_mat"])
+                if mat is None:              # an entry without its Blender material could not be used: left out
+                    looks["materials"].pop(k)
+                    looks.setdefault("titles", {})[k] = m["title"]
+                else:
+                    own.append(mat)
+                    m["_mat"] = mat
             p["_local"] = got.localize(also=own)
             made = getattr(got, "made", {})
             for m in looks["materials"].values():
@@ -1750,6 +1799,7 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
                 if mat is not None:
                     c = made.get(mat.as_pointer())
                     if c is not None:
+                        c.use_fake_user = True          # (no object uses it: kept as the picker keeps it)
                         m["raw"]["blend_mat"] = c.name
             p["_looks"] = looks
             for one in p["copies"]:          # (the other project's objects: gone in a moment)
@@ -1826,16 +1876,15 @@ def _keep_looks(scene, p, parts) -> None:
                 _set_raw(g, sg["raw"])
                 g["name"] = target
                 g["_old_name"] = target
-                _bring_material(s, looks, sg["mat_key"])
                 if not new_here:
                     p.setdefault("looks", []).append(
                         f"Group '{gs}' looks different here: its parts went to '{target}' with their own look")
             made[gs] = target
         c["fr_group_manual"] = target
-    for gs in used_src:
-        if s.groups.get(made.get(gs, gs)) is not None:
-            _bring_material(s, looks, looks["groups"][gs]["mat_key"])
+    for key in looks["materials"]:
+        _bring_material(s, looks, key)
     _bring_schemes(s, looks, used_src, made)
+    _say_lost(scene, p, looks, used_src)
 
 
 def _sorted_into(scene, parts) -> dict:
@@ -1866,8 +1915,24 @@ def _sorted_into(scene, parts) -> dict:
     return out
 
 
+def _say_lost(scene, p, looks: dict, groups: set) -> None:
+    """Task 0881d: name the own materials that could not come along – not in this project (nor its folders) now."""
+    from . import material_picker
+    lost: dict = {}                          # key -> [where it was used]
+    for scheme, group, key in looks["used"]:
+        if group in groups and key.startswith("own:") and material_picker.find(scene, key) is None:
+            where = f"paint scheme '{scheme}'" if scheme else f"group '{group}'"
+            lost.setdefault(key, {})[where] = None
+    for key, where in lost.items():
+        title = looks["materials"].get(key, {}).get("title") or looks.get("titles", {}).get(key, "")
+        what = f"The material '{title}'" if title else "A material of your own"
+        p.setdefault("looks", []).append(f"{what} of {', '.join(where)} could not come along: the other project has "
+                                         "no copy of it")
+
+
 def _bring_material(s, looks: dict, key: str) -> None:
-    """An own material a brought group uses (``project_materials``, task 0273): its entry comes along when missing."""
+    """An own material a brought group or paint scheme uses (``project_materials``, task 0273): its entry comes along
+    when missing."""
     if not key or s.project_materials.get(key) is not None:
         return
     src = looks["materials"].get(key)
