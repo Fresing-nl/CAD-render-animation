@@ -37,17 +37,17 @@ def _goose_more(s, v, out, node):
     """What is on the arms of a goose neck: ears and pins of the ram, lids with bolts, hoses along the arm, a sheet of tread plate, steps."""
     c, n, p, k = s.close, v.neck, v.pin + .025, v.neck - 2.60
     turned, X = U.S.turned, U.X
-    for d, z, m in ((-.5, p + .495, "body"), (1.75 + k, p - .095, "body")):
+    for d, z, m in ((-.5, p + .495, s.frame), (1.75 + k, p - .095, s.frame)):
         s.add(turned("NECK PIN", "steel", [(0, 0), (.045, 0), (.045, .32), (0, .32)], X(d, -.16, z), X(d, 9, z), 18 if c else 8, node=node))
         for q in (-.135, .115):
             s.side_plate("NECK EAR", m, [(d - .11, z - .13), (d + .11, z - .13), (d + .08, z + .08), (d - .08, z + .08)], (q, q + .02), both=False, node=node)
     for d in (.70, 1.72 + k):                                         # the deck lies on two bars from arm to arm, the boxes on brackets
-        s.box("DECK BAR", "body", (d - .04, d + .04), (-.48, .48), (p + .400, p + .446), .003, node=node)
+        s.box("DECK BAR", s.frame, (d - .04, d + .04), (-.48, .48), (p + .400, p + .446), .003, node=node)
     for d in (.55, 1.25):
-        s.box("BOX BRACKET", "body", (d - .05, d + .05), (.76, .81), (p + .12, p + .20), .003, both=True, node=node)
+        s.box("BOX BRACKET", s.frame, (d - .05, d + .05), (.76, .81), (p + .12, p + .20), .003, both=True, node=node)
     for y in (.77, -.77):                                             # lids over the openings in the arms
         for d in (2.02 + k + .16, n - .16):
-            s.side_plate("NECK LID", "body", U.rounded([(d - .10, .20), (d + .10, .20), (d + .10, .37), (d - .10, .37)], .03, 3 if c else 1), sorted((y, y * 1.008)), both=False, node=node)
+            s.side_plate("NECK LID", s.frame, U.rounded([(d - .10, .20), (d + .10, .20), (d + .10, .37), (d - .10, .37)], .03, 3 if c else 1), sorted((y, y * 1.008)), both=False, node=node)
             if c:
                 s.add(U.S.bolts("NECK BOLT", "steel", [X(d + a, y * 1.008, z) for a in (-.08, .08) for z in (.22, .35)], (0, y, 0), .018, .010, node))
     for y, z0, z1 in ((-1.18, p + .045, p + .525), (1.18, p + .045, p + .445)):         # a door on each box, its catches
@@ -62,13 +62,13 @@ def _goose_more(s, v, out, node):
 
 def _goose(v, node="body"):
     """Two deep arms that lie over the truck and come down in front of a low bed."""
-    s = Bench(v, "body")
+    s = Bench(v)
     n, p, k = v.neck, v.pin + .025, v.neck - 2.60
     out = [(-v.ahead, p), (1.55 + k, p), (2.02 + k, .62), (2.02 + k, .13), (n, .13), (n, .62), (n - .08, p + .105), (2.05 + k, p + .445), (.3, p + .445), (-v.ahead + .1, p + .245)]
     for y in (.62, -.62):
-        s.side_plate("NECK ARM", "body", out, (y - .15, y + .15), both=False, bevel=.012, node=node)
+        s.side_plate("NECK ARM", s.frame, out, (y - .15, y + .15), both=False, bevel=.012, node=node)
     for d, z0, z1 in ((-v.ahead + .20, p + .005, p + .185), (.7, p + .125, p + .405), (n - .30, .20, 1.15)):
-        s.box("NECK BEAM", "body", (d - .16, d + .16), (-.62, .62), (z0, z1), .015, node=node)
+        s.box("NECK BEAM", s.frame, (d - .16, d + .16), (-.62, .62), (z0, z1), .015, node=node)
     s.tube("NECK RAM", "chrome", [(.3, .0, p + .285), (1.75 + k, .0, p - .095)], .075, 16, node=node)
     s.tube("NECK RAM", "black", [(-.5, .0, p + .495), (.55, .0, p + .225)], .105, 16, node=node)
     s.box("NECK DECK", "alu", (.64 if s.near else -v.ahead + .15, 1.9 + k), (-.46, .46), (p + .445, p + .465), .002, 0, node=node)
@@ -76,8 +76,8 @@ def _goose(v, node="body"):
         _goose_more(s, v, out, node)
     s.box("HYDRAULIC BOX", "black", (.35, 1.45), (-1.18, -.80), (p + .045, p + .525), .03, 2, node=node)
     s.box("TOOL BOX", "black", (.35, 1.45), (.80, 1.18), (p + .045, p + .445), .03, 2, node=node)
-    s.box("NECK STEP", "body", (2.02 + k, n), (.77, 1.25), (.40, .50), .008, both=True, node=node)
-    return s, [plate("w", "body", [(-d, z) for d, z in out], SIDE, -.77, .77)]
+    s.box("NECK STEP", s.frame, (2.02 + k, n), (.77, 1.25), (.40, .50), .008, both=True, node=node)
+    return s, [plate("w", s.frame, [(-d, z) for d, z in out], SIDE, -.77, .77)]
 
 
 def goose(v):
@@ -93,7 +93,7 @@ def goose_off(v):
     for y in (.62, -.62):
         s.side_plate("NECK HOOK", "steel", [(n - .14, .66), (n + .10, .66), (n + .12, .58), (n + .06, .50), (n + .02, .56), (n - .14, .54)], (y - .17, y - .155) if y < 0 else (y + .155, y + .17), both=False, node="neck")
     s.tube("HOOK SHAFT", "steel", [(n + .045, -.80, .54), (n + .045, .80, .54)], .035, 12)
-    s.box("SHAFT HOLDER", "body", (n + .02, n + .08), (.80, .86), (.38, .60), .006, both=True)
+    s.box("SHAFT HOLDER", s.frame, (n + .02, n + .08), (.80, .86), (.38, .60), .006, both=True)
     s.tube("NECK STAND", "chassis", [(1.75, .62, p_low(v)), (1.75, .62, .55)], .045, 10, both=True, node="neck")
     return s.ready((), far)
 
@@ -116,7 +116,7 @@ def _heavy_more(s, v):
         for d, z in ((1.05, 1.60), (n - .40, 1.10)):
             s.add(turned("NECK PIN", "steel", [(0, 0), (.040, 0), (.040, .27), (0, .27)], X(d, y - .135, z), X(d, 9, z), 16 if c else 8))
             for q in (y - .125, y + .105):
-                s.side_plate("NECK EAR", "body", [(d - .10, z - .12), (d + .10, z - .12), (d + .07, z + .08), (d - .07, z + .08)], (q, q + .02), both=False)
+                s.side_plate("NECK EAR", s.frame, [(d - .10, z - .12), (d + .10, z - .12), (d + .07, z + .08), (d - .07, z + .08)], (q, q + .02), both=False)
         if c:
             U.hose(s, "OIL HOSE", "black", [(1.95, y, 1.46), (1.75, y + .02, 1.62), (1.30, y * .7, 1.70), (.60, y * .6, 1.66)], .012)
     if c:
@@ -126,13 +126,13 @@ def _heavy_more(s, v):
 
 def heavy(v):
     """The neck of heavy modules: over the truck and down to the first module, with the power pack on it."""
-    s = Bench(v, "body")
+    s = Bench(v)
     n, a, deck_z = v.neck, v.ahead, v.bogie_z
     out = [(-a, 1.18), (1.75, 1.18), (2.35, .82), (2.55, .60), (n, .60), (n, deck_z), (n - .40, 1.62), (n - .80, 1.78), (.2, 1.78), (-a, 1.50)]
     for y in (.56, -.56):
-        s.side_plate("NECK ARM", "body", out, (y - .16, y + .16), both=False, bevel=.014)
+        s.side_plate("NECK ARM", s.frame, out, (y - .16, y + .16), both=False, bevel=.014)
     for d, z0, z1 in ((-a + .18, 1.18, 1.46), (.9, 1.45, 1.74), (2.2, 1.35, 1.72), (n - .12, .62, 1.12)):
-        s.box("NECK BEAM", "body", (d - .12, d + .12), (-.5, .5), (z0, z1), .015)
+        s.box("NECK BEAM", s.frame, (d - .12, d + .12), (-.5, .5), (z0, z1), .015)
     for y in (.22, -.22):
         s.tube("NECK RAM", "black", [(1.05, y, 1.60), (2.0, y, 1.36)], .10, 16)
         s.tube("NECK RAM", "chrome", [(2.0, y, 1.36), (n - .40, y, 1.10)], .07, 16)
@@ -140,17 +140,17 @@ def heavy(v):
     s.box("POWER PACK GRILLE", "dark", (-.40, .40), (.395, .407), (1.62, 2.0), .004, both=True)
     if s.near:
         _heavy_more(s, v)
-    return s.ready([(-.55, .55, .40, 1.78, 2.12)], [plate("w", "body", [(-d, z) for d, z in out], SIDE, -.72, .72)])
+    return s.ready([(-.55, .55, .40, 1.78, 2.12)], [plate("w", s.frame, [(-d, z) for d, z in out], SIDE, -.72, .72)])
 
 
 def platform(v):
     """The front of a pole trailer: a short deck over the truck, a box below it that the beam comes out of."""
-    s = Bench(v, "body")
+    s = Bench(v)
     n, z, p = v.neck, v.neck_z, v.pin + .015
     s.girder([(-v.ahead + .04, z - .04), (n, z - .04)], [(-v.ahead + .04, p), (n - 1.0, p), (n, z - .38)], .55)
     bearers(s, -v.ahead + .25, n - .2, z - .05, v.wide - .15)
     deck(s, -v.ahead, n, z, v.wide, floor="alu")
-    s.side_plate("NECK", "body", [(n - 1.4, p + .005), (n - .8, p + .005), (n - .25, .98), (n + .6, .98), (n + .6, .52), (n - .25, .52)], (-.26, .26), both=False, bevel=.008)
+    s.side_plate("NECK", s.frame, [(n - 1.4, p + .005), (n - .8, p + .005), (n - .25, .98), (n + .6, .98), (n + .6, .52), (n - .25, .52)], (-.26, .26), both=False, bevel=.008)
     return s.ready([(-v.ahead, n, v.wide / 2, z - .16, z), (n - .5, n + .6, .26, .52, .98)])
 
 

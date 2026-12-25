@@ -170,15 +170,15 @@ def lift(s, y, low, zp, z, c, mat):
 
 def swing(v):
     """Heavy modules: on each side a turntable under the deck, a bent arm, its ram, a short axle through two wheels."""
-    s = Bench(v, "body")
+    s = Bench(v)
     c, y, z, r = s.close, v.inner - v.tyre_w / 2 - .085, v.bogie_z, v.tyre_r - .012
     o = [(-.16, z - .22), (.16, z - .22), (.34, .70), (.10, .38), (-.03, .30), (-.08, .40), (.10, .72)]
     if not v.near:
-        s.side_plate("SWING ARM", "body", o, (y - .065, y + .065), bevel=.006)
+        s.side_plate("SWING ARM", s.frame, o, (y - .065, y + .065), bevel=.006)
         return s.ready()
     n = v.pick(28, 14, 8)
-    s.add(S.turned("SWIVEL", "body", [(0, 0), (.20, 0), (.20, .030), (.17, .036), (.17, .080), (.205, .086), (.205, .175), (0, .175)] if c else [(0, 0), (.20, 0), (.20, .175), (0, .175)], X(0, y, z - .225), X(0, y, 9), n), both=True)
-    s.side_plate("SWING ARM", "body", rounded(o, [.02, .02, .09, .05, .02, .04, .10], 4 if c else 1), (y - .065, y + .065), bevel=.008 if c else 0)
+    s.add(S.turned("SWIVEL", s.frame, [(0, 0), (.20, 0), (.20, .030), (.17, .036), (.17, .080), (.205, .086), (.205, .175), (0, .175)] if c else [(0, 0), (.20, 0), (.20, .175), (0, .175)], X(0, y, z - .225), X(0, y, 9), n), both=True)
+    s.side_plate("SWING ARM", s.frame, rounded(o, [.02, .02, .09, .05, .02, .04, .10], 4 if c else 1), (y - .065, y + .065), bevel=.008 if c else 0)
     s.add(S.turned("ARM PIN", "steel", [(0, 0), (.038, 0), (.044, .006), (.044, .170), (.038, .176), (0, .176)], X(.255, y - .088, .66), X(.255, 9, .66), 14 if c else 6), both=True)
     s.tube("AXLE", "castiron", [(0, v.inner - v.tyre_w / 2 - .02, r), (0, v.track - .1, r)], .055, 14 if c else 6, both=True)
     s.add(S.turned("SWING RAM", "black", [(0, 0), (.052, 0), (.058, .008), (.058, .17), (.048, .18), (0, .18)], X(-.10, y, z - .24), X(.04, y, .52), 16 if c else 8), both=True)
@@ -377,7 +377,7 @@ def _track(t, w):
 _TYRE = ("tyre_r", "tyre_w", "twin")
 MODULES = (
     Axle("beam", "Air-sprung axles", beam, weight=9, asks=(*_TYRE, "rim_r", "track", "inner", "hang", "many", "paint", "girder", "steered", "way", "lifted"), track=_track),
-    Axle("swing", "Swinging axles of heavy modules", swing, weight=.3, asks=(*_TYRE, "track", "inner", "bogie_z"), track=lambda t, w: (round(w / 2 - .25, 4), round(w / 2 - .50, 4)), guards=False),
+    Axle("swing", "Swinging axles of heavy modules", swing, weight=.3, asks=(*_TYRE, "track", "inner", "bogie_z", "paint"), track=lambda t, w: (round(w / 2 - .25, 4), round(w / 2 - .50, 4)), guards=False),
     Axle("torsion", "Rubber-sprung axle under the bed", torsion, weight=.5, asks=(*_TYRE, "rim_r", "track", "floor", "beside"), track=lambda t, w: (round(w / 2 - t.w / 2 - .03, 4), 0.0)),
     Axle("beside", "Rubber-sprung axle, wheels beside the bed", torsion, weight=.5, asks=(*_TYRE, "rim_r", "track", "floor", "beside"), track=lambda t, w: (round(w / 2 + t.w / 2 + .05, 4), 0.0)),
     Shape("wheel", "Wheel", wheel, asks=(*_TYRE, "rim_r", "rim", "twin_gap", "many")),

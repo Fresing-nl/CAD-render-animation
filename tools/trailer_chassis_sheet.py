@@ -81,7 +81,7 @@ def train():
     link, semi = trailer("trailer_link_box", legs="up"), trailer("semi_curtain_long", legs="up")
     ps = hung(link)
     x = layout(link).couplings()["fifth_wheel"][0] + _shift(ps, link)
-    return ps + parts(semi, x=x - layout(semi).hitch()[1][0])
+    return ps + parts(semi, skip=(), x=x - layout(semi).hitch()[1][0])
 
 
 # --------------------------------------------------------------------------------------------- where the camera stands
@@ -103,7 +103,7 @@ def fit(ps, look, lens, w, h, room=1.06):
     return aim + d * far, aim
 
 
-SMALL = (640, 400)
+SMALL = (600, 375)
 SIDE_LOW, FRONT, BELOW, REAR = (.35, 1.0, .10), (1.0, .75, .38), (.45, .85, -.62), (-1.0, .55, .30)
 
 
@@ -147,7 +147,7 @@ def tyre_names():
 
 
 BIG = {                                                                 # name -> (parts, from, to, lens, grey, caption)
-    "low_flat": (lambda: hung(trailer("semi_flat_long", legs="up")), "semi_flat_long", (2.9, .95, .30), (8.4, -.42, .86), 24, False, "Flat bed behind a truck, the camera 34 cm above the road: beams with holes, cross bearers, spare wheel in its basket, air tanks, axles"),
+    "low_flat": (lambda: hung(trailer("semi_flat_long", legs="up")), "semi_flat_long", (4.3, .95, .36), (8.6, -.50, .84), 22, False, "Flat bed behind a truck, the camera 34 cm above the road: beams with holes, cross bearers, spare wheel in its basket, air tanks, axles"),
     "low_container": (lambda: hung(trailer("semi_container_long", legs="up", load="none"), truck="truck_long_round"), "semi_container_long", (3.4, 1.05, .30), (8.8, -.40, .80), 25, False, "Container chassis: the narrow frame with its twist locks, pipes along the beam, a round mudguard for each wheel"),
     "low_deep": (lambda: hung(trailer("semi_low_deep", legs="up")), "semi_low_deep", (16.6, 1.5, .28), (12.6, -.30, .70), 24, False, "Deep bed, from behind: twin tyres on axles that steer, the knuckles with their rods, the beams of the bogie"),
     "below_axles": (lambda: parts(trailer("semi_flat_long")), "semi_flat_long", (5.2, 1.2, -1.6), (7.2, .1, .7), 26, False, "Straight up from below: trailing arms on their brackets, air bellows, dampers, brake cylinders, hoses with slack, members between the beams"),
@@ -162,8 +162,8 @@ BIG = {                                                                 # name -
     "car": (lambda: parts(trailer("trailer_car_flat")), "trailer_car_flat", (-.9, 1.8, 1.15), (1.3, 0, .42), 34, False, "Behind a car: ball head with its handle, rubber bellow, hand brake, jockey wheel"),
 }
 GREY = {
-    "grey_low_close": ("close", "semi_flat_long", (2.9, .95, .30), (8.4, -.42, .86), 24, "Close-up"),
-    "grey_low_normal": ("near", "semi_flat_long", (2.9, .95, .30), (8.4, -.42, .86), 24, "Normal"),
+    "grey_low_close": ("close", "semi_flat_long", (4.3, .95, .36), (8.6, -.50, .84), 22, "Close-up"),
+    "grey_low_normal": ("near", "semi_flat_long", (4.3, .95, .36), (8.6, -.50, .84), 22, "Normal"),
     "grey_below_close": ("close", "semi_flat_long", (5.2, 1.2, -1.6), (7.2, .1, .7), 26, "Close-up, from below"),
     "grey_below_normal": ("near", "semi_flat_long", (5.2, 1.2, -1.6), (7.2, .1, .7), 26, "Normal, from below"),
     "grey_side_close": ("close", "semi_low_ramps", (3.4, 6.2, 1.15), (6.0, 0, .70), 27, "Close-up, low bed"),
@@ -174,7 +174,7 @@ BIG["colour_normal"] = (lambda: parts(trailer("semi_flat_long"), "near"), "semi_
 BIG["colour_light"] = (lambda: parts(trailer("semi_flat_long"), "light"), "semi_flat_long", (-14.0, 24.0, 4.0), (5.6, 0, .75), 60, False, "Traffic, from 30 m (it is meant for 25 to 120 m)")
 
 KINDS = (("semi_box_long", "truck_long_round"), ("semi_curtain_long", "truck_long_round"), ("semi_flat_long", "truck_long_round"), ("semi_container_long", "truck_long_round"), ("semi_low_ramps", "truck_long_round"), ("semi_low_deep", "truck_long_round"),
-         ("semi_tank_fuel", "truck_long_round"), ("semi_tipper_box", "truck_long_round"), ("semi_long_flat", "truck_long_round"), ("semi_heavy_flat", "truck_long_round"))
+         ("semi_tank_fuel", "truck_long_round"), ("semi_tipper_box", "truck_long_round"), ("semi_long_flat", "truck_long_round"), ("semi_heavy_flat", "truck_long_round"), ("semi_heavy_bridge", "truck_long_round"), ("semi_long_pole", "truck_long_round"))
 
 
 def label(role, i):
@@ -205,7 +205,7 @@ def _options():
     for o in options("steering"):
         put(f"steering_{o.id}", lambda i=o.id: first(find(("semi_low_ramps",), steering=i), ("axle", "axles"), i != "stiff"), (1.0, .38, -.30), o.label)
     for o in options("lift"):
-        put(f"lift_{o.id}", lambda i=o.id: parts(find(("semi_curtain_long",), lift=i), kinds=("wheel", "axle", "shape"), only={"wheel", "beam", "guard", "guard_wide", "flap"}), (.10, 1, .10), "Lifted: " + o.label[0].lower() + o.label[1:])
+        put(f"lift_{o.id}", lambda i=o.id: parts(find(("semi_curtain_long",), lift=i), kinds=("wheel", "axle", "shape"), only={"wheel", "beam", "guard", "guard_wide", "flap"}), (.10, 1, .10), "Lifted: " + o.label[0].lower() + o.label[1:] + (" (3 cm off the road)" if o.id != "none" else ""))
     for o in options("guards"):
         put(f"guards_{o.id}", lambda i=o.id: parts(find(("semi_curtain_long",), guards=i), kinds=("wheel", "shape"), only={"wheel", "guard", "guard_wide", "flap"}), (.5, 1, .40), "Mudguards: " + o.label[0].lower() + o.label[1:])
     for m in F.modules("stand"):
@@ -264,7 +264,11 @@ GROUPS = (("A low camera under three trailers", "low", ["low_flat", "low_contain
           ("What it stands on: every option", "stands", [n for n in OPTIONS if n.startswith("stand_")]), ("Boxes, tanks, guards, along the bed: every option", "things", [n for n in OPTIONS if n.startswith(("thing_", "bars_", "tanks_"))]),
           ("Lamps and boards: every option", "lamps", [n for n in OPTIONS if n.startswith(("lamps_", "shape_"))]), ("The grey test and the levels", "grey", [*GREY, "colour_normal", "colour_light"]))
 SMALLS = {"kinds", "frames", "axles", "stands", "things", "lamps"}
-REAL = (("SAF-Holland, axles with air springs and disc brakes", "https://safholland.com/"), ("BPW, running gear for trailers", "https://www.bpw.de/"), ("JOST, landing legs, king pins and turning rings", "https://www.jost-world.com/"))
+REAL = (("Goldhofer, low loaders and heavy modules (PDF)", "https://www.goldhofer.com/fileadmin/downloads/BRO_TT/EN/BRO_SEMITRAILER_EN.pdf"),
+        ("Goldhofer, trailers with a turning drawbar (PDF)", "https://www.goldhofer.com/fileadmin/downloads/BRO_TT/EN/BRO_TRAILSTAR_EN.pdf"),
+        ("Krone Profi Liner, semi-trailer with curtain sides", "https://www.krone-trailer.com/produkte/planensattelauflieger/profi-liner/"),
+        ("BPW, an axle that follows by itself", "https://www.bpw.de/en/products/components-systems/bpw-active-reverse-control"))
+
 
 
 def text(n):
@@ -281,7 +285,9 @@ def draw(names):
         if n in BIG:
             make, d, at, aim, lens, grey, _text = BIG[n]
             ps = make()
-            s = C.scene(1300, 730)
+            s = C.scene(1200, 680)
+            s.cycles.samples = 12
+            s.view_settings.exposure = 1.0 if n in ("low_flat", "grey_low_close", "grey_low_normal") else .45 if n.startswith("low_") else 0
             if d:                                                     # places are metres behind the king pin; behind a truck the trailer moved
                 sp = trailer(d)
                 x = layout(sp).first
@@ -291,12 +297,12 @@ def draw(names):
         else:
             make, look = (TRUCKED.get(n) or WIDE.get(n) or OPTIONS[n])[:2]
             ps, lens, grey = make(), 50 if n in OPTIONS else 60, False
-            size = SMALL if n in OPTIONS else (1300, 330) if n in WIDE else (1000, 330)
+            size = SMALL if n in OPTIONS else (1300, 330) if n in WIDE else (1000, 300)
             at, aim = fit(ps, look, lens, *size)
             if look[2] >= 0:
                 at[2] = max(at[2], .12)
             s = C.scene(*size)
-            s.cycles.samples = 16
+            s.cycles.samples = 10
         C.show(s, ps, grey)
         C.shoot(s, path, tuple(map(float, at)), tuple(map(float, aim)), lens, grey)
 
@@ -326,21 +332,21 @@ def depth() -> list:
     lamp, bar = pts(f, layout(trailer(f)).R.id, "REAR LAMP"), pts(f, layout(trailer(f)).R.id, "UNDERRUN BAR")
     leg, inner, foot = left(pts(f, "square", "LEG")), left(pts(f, "square", "LEG INNER")), left(pts(f, "square", "LEG FOOT"))
     return [
-        ("Beam, width of its flange", "–", "120 – 150", "photo", mm(fl[:, 1].max() - fl[:, 1].min())),
-        ("Beam's flange", "in front of the web", "55 – 70", "photo", mm(fl[:, 1].max() - web[:, 1].max())),
-        ("Beam, web", "–", "4 – 8", "photo", mm(web[:, 1].max() - web[:, 1].min())),
+        ("Beam, width of its flange", "–", "120 – 150", "estimate", mm(fl[:, 1].max() - fl[:, 1].min())),
+        ("Beam's flange", "in front of the web", "55 – 70", "estimate", mm(fl[:, 1].max() - web[:, 1].max())),
+        ("Beam, web", "–", "4 – 8", "estimate", mm(web[:, 1].max() - web[:, 1].min())),
         ("King pin, neck", "–", "50.8 (2 inch)", "ISO 337", mm(2 * np.hypot(*pin[np.abs(pin[:, 2] - pin[:, 2].min() - .030) < .02][:, :2].T).min()) if len(pin) else 0),
         ("King pin", "below its plate", "84", "ISO 337", mm(plate[plate[:, 2] < plate[:, 2].min() + .002][:, 2].min() - pin[:, 2].min())),
-        ("Leg, inner tube", "inside the outer one, each side", "8 – 16", "photo", mm((leg[:, 1].max() - leg[:, 1].min() - inner[:, 1].max() + inner[:, 1].min()) / 2)),
-        ("Leg's foot", "wider than the leg, each side", "50 – 90", "photo", mm((foot[:, 1].max() - foot[:, 1].min() - leg[:, 1].max() + leg[:, 1].min()) / 2)),
-        ("Hub", "in front of the rim's edge", "60 – 100", "worked out: rim with 120 offset, hub cap", mm(hub[:, 1].max() - rim[:, 1].max())),
-        ("Rim's edge", "behind the tyre's wall", "15 – 40", "photo", mm(tyre[:, 1].max() - rim[:, 1].max())),
-        ("Side guard, bar", "–", "100 high, 25 – 30 deep", "photo", f"{mm(np.ptp(guard[guard[:, 2] > np.median(guard[:, 2])][:, 2]))} high, {mm(np.ptp(guard[:, 1]))} deep"),
+        ("Leg, inner tube", "inside the outer one, each side", "8 – 16", "estimate", mm((leg[:, 1].max() - leg[:, 1].min() - inner[:, 1].max() + inner[:, 1].min()) / 2)),
+        ("Leg's foot", "wider than the leg, each side", "50 – 90", "estimate", mm((foot[:, 1].max() - foot[:, 1].min() - leg[:, 1].max() + leg[:, 1].min()) / 2)),
+        ("Hub", "in front of the rim's edge", "60 – 100", "estimate: rim with 120 offset", mm(hub[:, 1].max() - rim[:, 1].max())),
+        ("Rim's edge", "behind the tyre's wall", "15 – 40", "estimate", mm(tyre[:, 1].max() - rim[:, 1].max())),
+        ("Side guard, bar", "–", "100 high, 25 – 30 deep", "estimate", f"{mm(np.ptp(guard[guard[:, 2] > np.median(guard[:, 2])][:, 2]))} high, {mm(np.ptp(guard[:, 1]))} deep"),
         ("Side guard", "behind the bed's side", "at most 120", "UN R73", mm(1.275 - guard[:, 1].max())),
-        ("Tool box's door", "in front of the box", "8 – 20", "photo", mm(box["TOOL BOX LID"] - box["TOOL BOX"])),
-        ("Tool box's catch", "in front of the door", "8 – 20", "photo", mm(box["TOOL BOX CATCH"] - box["TOOL BOX LID"])),
-        ("Lashing ring", "in front of its plate", "8 – 20", "photo", mm(ring["LASHING RING"] - ring["LASHING PLATE"])),
-        ("Rear lamp's glass", "in front of the lamp bar", "20 – 50", "photo", mm(bar[:, 0].min() - lamp[:, 0].min())),
+        ("Tool box's door", "in front of the box", "8 – 20", "estimate", mm(box["TOOL BOX LID"] - box["TOOL BOX"])),
+        ("Tool box's catch", "in front of the door", "8 – 20", "estimate", mm(box["TOOL BOX CATCH"] - box["TOOL BOX LID"])),
+        ("Lashing ring", "in front of its plate", "8 – 20", "estimate", mm(ring["LASHING RING"] - ring["LASHING PLATE"])),
+        ("Rear lamp's glass", "in front of the lamp bar", "20 – 50", "estimate", mm(bar[:, 0].min() - lamp[:, 0].min())),
     ]
 
 
@@ -371,7 +377,7 @@ def page(one=False) -> str:
 <p>Bodies are left out in most pictures: they come from their own tasks. So do headboard, ramps, tail lift, power unit and winch.</p></div></header>
 <main class="band"><div class="in">{"".join(body)}
 <section class="d"><h2>The real ones beside it</h2><p>Links only. Badge and name on ours are our own.</p><ul>{real}</ul></section>
-<section class="d"><h2>Steps in depth, measured</h2><p>"Ours" is measured on the shape. "Photo" is an estimate by eye from photographs, not a maker's number.</p><div class="t"><table><thead><tr><th>Piece</th><th>Where</th><th>Real, mm</th><th>From</th><th>Ours, mm</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="d"><h2>Steps in depth, measured</h2><p>"Ours" is measured on the shape. "Estimate" is Claude's own, not a maker's number.</p><div class="t"><table><thead><tr><th>Piece</th><th>Where</th><th>Real, mm</th><th>From</th><th>Ours, mm</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 </div></main>
 <div id="bar"><div class="in"><input type="text" id="note" aria-label="Note" placeholder="Anything else?"><button id="copy" type="button">Copy my picks</button><div id="out"></div></div></div>
 <script>{SCRIPT.replace("__TASK__", "'0884d'")}</script></body></html>

@@ -137,3 +137,18 @@ def test_a_truck_s_rig_does_not_trip_over_the_axles():
         sp = V.new("truck", design=d)
         got = truck_rig.suspension(sp, {})
         assert len(got) == len(V.design_of(sp).frame.layout(sp).xs)
+
+
+@pytest.mark.parametrize("frame", [m.id for m in F.modules("frame") if m.id not in ("tray", "dolly")])
+def test_a_dark_frame_is_dark(frame):
+    """Container and heavy frames kept the body's paint whatever was chosen (task 0884a)."""
+    for d in [d.id for d in spec.designs_of("", False) if spec.get(d.kind).group == "trailer"]:
+        try:
+            sp = trailer(d, frame=frame, frame_paint="dark")
+        except ValueError:
+            continue
+        if sp.get("frame") == frame:
+            left = {q.name for k in ("frame", "axles") for _p, m in shapes(sp, "near", k) for q in m.parts if q.mat == "body"}
+            assert left <= {"SIDE RAIL", "END RAIL"}, frame               # (the rail round a painted bed is the bed's)
+            return
+    pytest.fail(f"no trailer takes {frame}")

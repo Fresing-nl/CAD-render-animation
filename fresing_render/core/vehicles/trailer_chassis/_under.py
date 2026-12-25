@@ -53,7 +53,7 @@ def weld(s, name, mat, line, y, side, up, r=.008):
 # --------------------------------------------------------------------------------------------- the beams
 def girder(s, top, bottom, y, flange, t, mat):
     """A welded I-beam on each side: a web with round holes, their pressed rims, a flange above and below, stiffeners where it bends."""
-    c, w = s.close, .005
+    c, w = s.close, .004
     a, b = top[0][0], top[-1][0]
     holes = []
     n = int((b - a - .9) / 1.15) if b - a > 2 else 0
