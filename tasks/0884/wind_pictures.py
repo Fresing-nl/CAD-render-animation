@@ -15,28 +15,55 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 GREY = "#808080"
 
 
+def lanes(W):
+    """A day's parts for one turbine, parked in five lanes."""
+    row, out, lane, x = W.day(), [], 0, None
+    units = []
+    for q in row:                                                     # (truck and trailer stay together)
+        units[-1].append(q) if q.role == "trailer" else units.append([q])
+    units = [u for u in units if u[0].role == "truck"]
+    ends = [0.0] * 5
+    for u in units:
+        k = max(range(5), key=lambda i: ends[i])
+        front, rear = u[0].x + W.SP.design_of(u[0].spec).size(u[0].spec).front, min(q.x + W.SP.design_of(q.spec).size(q.spec).rear for q in u)
+        out += [W.Placed(q.spec, q.x - front + ends[k], q.name, q.role, 11.0 * k) for q in u]
+        ends[k] -= front - rear + 6
+    return out
+
+
 def shots():
-    """{name: {"cars": [(kind, choices, x, y, turn)], "eye", "aim", "lens", "shape", "grey"}}; x = its foremost point, forward."""
-    flat = ("semi_wind", {"design": "semi_wind_flat"})
-    dollies = ("semi_wind", {"design": "semi_wind_dollies"})
-    lifter = ("semi_wind", {"design": "semi_wind_lifter"})
-    tower = ("semi_wind", {"design": "semi_wind_tower"})
+    """{name: {"cars": [(kind, choices, x = its foremost point, y, turn)] or "row": what ``wind_convoy`` gives, "eye", "aim", "lens", "shape", "grey"}}."""
+    import bpy  # noqa: F401  (Blender first: the app reads mathutils)
+    from fresing_render.core.vehicles import wind_convoy as W
+
+    def one(design, **choices):
+        return [("semi_wind", {"design": design, **choices}, 0, 0, 0)]
+    alone = {"escorts": (0, 0)}
     out = {}
-    for n, car, long in (("flat", flat, 66), ("dollies", dollies, 78), ("lifter", lifter, 82), ("tower", tower, 48)):
-        out[n + "-side"] = {"cars": [(*car, 0, 0, 0)], "side": 1.0, "shape": .20 if n != "lifter" else .24}
-        out[n + "-front"] = {"cars": [(*car, 0, 0, 0)], "eye": (16, -13, 2.2), "aim": (-7, 0, 2.2), "lens": 35, "shape": .56}
-    out["flat-root"] = {"cars": [(*flat, 0, 0, 0)], "eye": (-2, -8.5, 2.4), "aim": (-6.0, 0, 2.0), "lens": 35, "shape": .62}
-    out["flat-bogie"] = {"cars": [(*flat, 0, 0, 0)], "eye": (-60, -9, 2.4), "aim": (-51.5, 0, 1.6), "lens": 40, "shape": .62}
-    out["flat-under"] = {"cars": [(*flat, 0, 0, 0)], "eye": (-31, -5, 1.0), "aim": (-24, 0, 1.0), "lens": 30, "shape": .62}
-    out["dollies-root"] = {"cars": [(*dollies, 0, 0, 0)], "eye": (4.5, -7, 2.5), "aim": (-2.8, 0, 2.2), "lens": 35, "shape": .62}
-    out["dollies-tip"] = {"cars": [(*dollies, 0, 0, 0)], "eye": (-67, -7.5, 2.6), "aim": (-58, 0, 1.7), "lens": 35, "shape": .62}
-    out["lifter-root"] = {"cars": [(*lifter, 0, 0, 0)], "eye": (-4, -9.5, 3.2), "aim": (-8.6, 0, 2.6), "lens": 35, "shape": .62}
-    for deg in (30, 60):
-        up = ("semi_wind", {"design": "semi_wind_lifter", "body_raise": deg})
-        out[f"lifter-{deg}"] = {"cars": [(*up, 0, 0, 0)], "eye": (18, -70, 1.7), "aim": (-32, 0, 14 if deg < 45 else 26), "lens": 30, "shape": .75}
-    out["lifter-raised-close"] = {"cars": [("semi_wind", {"design": "semi_wind_lifter", "body_raise": 45, "body_turn": 40}, 0, 0, 0)], "eye": (-15, -9.5, 3.2), "aim": (-8.6, 0, 2.6), "lens": 30, "shape": .62}
-    out["tower-front-close"] = {"cars": [(*tower, 0, 0, 0)], "eye": (3.5, -8, 2.6), "aim": (-5.5, 0, 2.1), "lens": 35, "shape": .62}
-    out["tower-rear-close"] = {"cars": [(*tower, 0, 0, 0)], "eye": (-46, -8.5, 2.8), "aim": (-37.5, 0, 2.1), "lens": 33, "shape": .62}
+    for n, job, shape in (("flat", "blade", .17), ("dollies", "blade_dollies", .17), ("lifter", "blade_lifter", .17), ("tower", "tower", .19), ("foot", "tower_foot", .22), ("nacelle", "nacelle", .36), ("hub", "hub", .32)):
+        out[n + "-side"] = {"row": lambda job=job: W.transport(job, **alone), "side": 1.0, "shape": shape}
+        out[n + "-front"] = {"row": lambda job=job: W.transport(job, **alone), "eye": (7, -15.5, 3.2), "aim": (-11.5, 0, 2.4), "lens": 32, "shape": .56}
+    for n in (40, 62, 85):
+        out[f"length-{n}"] = {"row": lambda n=n: W.transport("blade", load_length=n, **alone), "span": 97.0, "shape": .085}
+    out["flat-root"] = {"cars": one("semi_wind_flat"), "eye": (-2, -8.5, 2.4), "aim": (-6.0, 0, 2.0), "lens": 35, "shape": .62}
+    out["flat-under"] = {"cars": one("semi_wind_flat"), "eye": (-31, -5, 1.0), "aim": (-24, 0, 1.0), "lens": 30, "shape": .62}
+    out["dollies-root"] = {"cars": one("semi_wind_dollies"), "eye": (4.5, -7, 2.5), "aim": (-3.4, 0, 2.2), "lens": 35, "shape": .62}
+    out["dollies-tip"] = {"cars": one("semi_wind_dollies"), "eye": (-67, -7.5, 2.6), "aim": (-58, 0, 1.7), "lens": 35, "shape": .62}
+    out["lifter-root"] = {"cars": one("semi_wind_lifter"), "eye": (-4, -9.5, 3.2), "aim": (-8.8, 0, 2.6), "lens": 35, "shape": .62}
+    for deg, high in ((0, 6), (30, 17), (60, 30)):
+        out[f"lifter-{deg}"] = {"row": lambda deg=deg: W.transport("blade_lifter", body_raise=float(deg), **alone), "eye": (30, -92, 1.7), "aim": (-38, 0, 26), "lens": 28, "shape": .70}
+    out["lifter-raised-close"] = {"cars": one("semi_wind_lifter", body_raise=45.0, body_turn=40.0), "eye": (-15.5, -9.5, 3.2), "aim": (-9.2, 0, 2.6), "lens": 30, "shape": .62}
+    out["tower-front-close"] = {"cars": one("semi_wind_tower"), "eye": (3.5, -8, 2.6), "aim": (-5.8, 0, 2.1), "lens": 35, "shape": .62}
+    out["tower-rear-close"] = {"cars": one("semi_wind_tower"), "eye": (-47, -8.5, 2.8), "aim": (-38.0, 0, 2.1), "lens": 33, "shape": .62}
+    for n, load in (("generator", "generator"), ("transformer", "transformer"), ("ring", "foundation_ring"), ("counterweights", "counterweights"), ("boom", "boom_part")):
+        out[n] = {"row": lambda load=load: W.transport(load, **alone), "eye": (-6, -13.5, 3.2), "aim": (-12.5, 0, 1.6), "lens": 32, "shape": .56}
+    out["convoy"] = {"row": lambda: W.transport("blade_dollies"), "eye": (14, -9, 3.0), "aim": (-30, 6, 2.0), "lens": 30, "shape": .42}
+    out["convoy-above"] = {"row": lambda: W.transport("blade_dollies"), "eye": (12, -52, 24), "aim": (-62, 0, 0), "lens": 30, "shape": .42}
+    out["day"] = {"row": lambda: lanes(W), "eye": (52, -48, 34), "aim": (-50, 14, 0), "lens": 32, "shape": .50, "level": "NEAR"}
+    out["grey-flat"] = {"cars": one("semi_wind_flat"), "eye": (4, -8, 2.2), "aim": (-6.5, 0, 1.8), "lens": 32, "shape": .56, "grey": True}
+    out["grey-lifter"] = {"cars": one("semi_wind_lifter", body_raise=30.0), "eye": (-1, -11, 3.0), "aim": (-8.6, 0, 2.6), "lens": 32, "shape": .56, "grey": True}
+    out["grey-tower"] = {"cars": one("semi_wind_tower"), "eye": (4, -8, 2.4), "aim": (-5.8, 0, 2.0), "lens": 32, "shape": .56, "grey": True}
+    out["grey-nacelle"] = {"cars": one("semi_wind_nacelle"), "eye": (6, -12, 2.6), "aim": (-8.0, 0, 2.6), "lens": 32, "shape": .56, "grey": True}
     return out
 
 
@@ -73,7 +100,13 @@ def main():
     for name in a.only or S:
         t, s = time.time(), S[name]
         obs, sizes = [], []
-        for kind, choices, x, y, turn in s["cars"]:
+        for q in s["row"]() if "row" in s else ():
+            sp = V.change(q.spec, dirt=0.0)
+            obs.append(B.add(scene, sp, (q.x, q.y, 0), lights=False))
+            B.set_level(obs[-1], s.get("level", "NEAR"))
+            z = V.design_of(sp).size(sp)
+            sizes.append((q.x + z.rear, q.x + z.front, q.y, z.height))
+        for kind, choices, x, y, turn in s.get("cars", ()):
             choices = dict(choices)
             sp = V.new(kind, **{"design": choices.pop("design"), "dirt": 0.0}) if "design" in choices else V.new(kind, dirt=0.0)
             sp = V.change(sp, **choices) if choices else sp
@@ -86,6 +119,7 @@ def main():
             B.set_level(ob, s.get("level", "NEAR"))
             obs.append(ob)
             sizes.append((x + q.rear, x + q.front, y, q.height))
+        grey = s.get("grey") or a.grey
         if grey:
             m = bpy.data.materials.new("grey")
             m.use_nodes = True
@@ -95,12 +129,13 @@ def main():
         shape = s.get("shape", .56)
         r.resolution_x, r.resolution_y = a.width, round(a.width * shape)
         lens = s.get("lens", 50)
-        if "side" in s:
+        if "side" in s or "span" in s:
             x0, x1 = min(q[0] for q in sizes), max(q[1] for q in sizes)
+            x0 = x1 - s["span"] if "span" in s else x0                # (the same scale for each)
             lens = 85
             away = (x1 - x0) / 2 * 1.04 / (18 / lens)
             aim = Vector(((x0 + x1) / 2, 0, max(q[3] for q in sizes) * .46))
-            eye = Vector((aim.x, -away * s["side"], aim.z * 1.02 + .4))
+            eye = Vector((aim.x, -away, aim.z * 1.02 + .4))
         else:
             eye, aim = Vector(s["eye"]), Vector(s["aim"])
         cam.data.lens = lens

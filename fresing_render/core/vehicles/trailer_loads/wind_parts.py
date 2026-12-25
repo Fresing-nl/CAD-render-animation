@@ -27,6 +27,10 @@ def _frame(s, long, half, high, beams=(), mat="body", wide=.12):
         s.box("TRANSPORT BEAM", mat, (d - wide, d + wide), (-half + 2 * wide, half - 2 * wide), (.012, high - .012), .008)
     for d in (.35, long - .35) if s.near else ():
         s.box("FRAME EYE", "galv", (d - .07, d + .07), (half, half + .03), (high * .25, high * .85), .004, both=True)
+        k = 1 if d < long / 2 else -1                                 # a chain from each corner to the bed's edge, with its tensioner
+        a, b = np.array([d, half + .045, high * .55]), np.array([d + k * min(1.1, long * .4), max(half + .06, 1.16), .02])
+        s.tube("LOAD CHAIN", "galv", [a, b], .013, 6, both=True)
+        s.tube("CHAIN TENSIONER", "black", [a + (b - a) * .35, a + (b - a) * .62], .026, 8, both=True)
 
 
 def _ring_of(w, h, z, r, n, y=0.0):
@@ -192,9 +196,8 @@ def foundation(v):
     w = min(1.15, r * .6)
     for d in (c - r * .80, c, c + r * .80):
         s.box("LOAD BLOCK", "wood", (d - .10, d + .10), (-w - (.0 if d != c else 0), w), (0, B - .002), .008)
-    for d in (c - r * .55, c + r * .55):                              # chains from the top flange to the bed
-        y = math.sqrt(max(0, r * r - (d - c) ** 2))
-        s.tube("LOAD CHAIN", "galv", [(d, y + .05, B + h - .1), (d + (d - c) * .35, min(y + .15, 1.2) if y > 1.2 else y + .1, .02)], .014, 6, both=True)
+    for k in (-1, 1):                                                 # chains inside, from the top flange down to the bed
+        s.tube("LOAD CHAIN", "galv", [(c + k * .60 * r, .60 * r, B + h - .08), (c + k * .30 * r, min(1.1, .5 * r), .02)], .014, 6, both=True)
     return s.ready([(c - r, c + r, r * .7, B, B + h)])
 
 
@@ -210,6 +213,8 @@ def counterweights(v):
             z = .372 + i * .272
             s.box("COUNTERWEIGHT", "body", (d + .06, d + 2.04), (-1.16, 1.16), (z, z + .26), .024, 2)
             s.box("COUNTERWEIGHT NOTCH", "dark", (d + .058, d + .064), (-.28, .28), (z + .04, z + .22), 0, 0)
+        for q in (d + .55, d + 1.55) if s.near else ():               # belts over each stack
+            K.belt(s, "BELT", "yellow_hose", [(q, -1.215, .02), (q, -1.215, 1.185), (q, 1.215, 1.185), (q, 1.215, .02)], .05)
         for y in (.80, -.80):
             s.tube("COUNTERWEIGHT POST", "steel", [(d + 1.05, y, 1.18), (d + 1.05, y, 1.30)], .070, v.pick(20, 14, 6))
             s.box("COUNTERWEIGHT EYE", "galv", (d + 1.0, d + 1.10), (y - .015, y + .015), (1.28, 1.44), .006)
@@ -244,6 +249,8 @@ def boom(v):
             s.tube("BOOM BRACE", "body", [(d, y, z0 + r), (d, y, z0 + h)], q * 1.2, thin)
     for d in (L * .2, L * .8):
         s.box("LOAD BLOCK", "wood", (d - .10, d + .10), (-1.2, 1.2), (0, z0 - .002), .008)
+        if s.near:
+            K.belt(s, "BELT", "yellow_hose", [(d + .2, -1.21, .02), (d + .2, -w - .07, z0 + h + .075), (d + .2, w + .07, z0 + h + .075), (d + .2, 1.21, .02)], .05)
     return s.ready([(.1, L - .1, w, z0, z0 + h)][:0], [plate("w", "body", [(-.1, z0), (-L + .1, z0), (-L + .1, z0 + .2), (-.1, z0 + .2)], SIDE, -w, w), plate("w", "body", [(-.1, z0 + h - .2), (-L + .1, z0 + h - .2), (-L + .1, z0 + h), (-.1, z0 + h)], SIDE, -w, w)])
 
 

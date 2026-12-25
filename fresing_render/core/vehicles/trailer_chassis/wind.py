@@ -178,7 +178,7 @@ def _front_end(q):
         return (), 1.10
     if not q.nf:
         q.clash("A dolly under the front end needs axles: one line at least", "axles_front", "front")
-    ax = tuple(round(3.45 + k * 1.36, 4) for k in range(q.nf))
+    ax = tuple(round(4.10 + k * 1.36, 4) for k in range(q.nf))
     return ax, round((ax[-1] if ax else 3.0) + .72, 4)
 
 
@@ -290,24 +290,24 @@ def jeep(v):
     """A small dolly with a neck over the truck: it takes half of what the front end weighs."""
     s = Bench(v, "body")
     a, p, z, w = v.ahead, v.pin + .014, v.floor, v.wide / 2
-    ax = v.axles[:v.front_lines] or (3.45,)
+    ax = v.axles[:v.front_lines] or (4.10,)
     e = ax[-1] + .72
     hi = p + .30
-    out = [(-a, p), (1.05, p), (1.60, z - .46), (e - .45, z - .46), (e - .02, z - .28), (e - .02, z - .035), (1.75, z - .035), (1.45, hi), (-a + .25, hi), (-a, hi - .12)]
+    out = [(-a, p), (1.70, p), (2.25, z - .46), (e - .45, z - .46), (e - .02, z - .28), (e - .02, z - .035), (2.40, z - .035), (2.10, hi), (-a + .25, hi), (-a, hi - .12)]
     for y in (.52, -.52):
         s.side_plate("NECK ARM", "body", out, (y - .11, y + .11), both=False, bevel=.012)
-    for d, z0, z1 in ((-a + .18, p + .002, hi - .04), (.80, p + .02, hi - .03), (1.95, z - .42, z - .06)):
+    for d, z0, z1 in ((-a + .18, p + .002, hi - .04), (.80, p + .02, hi - .03), (2.60, z - .42, z - .06)):
         s.box("NECK BEAM", "body", (d - .13, d + .13), (-.42, .42), (z0, z1), .014)
     for d in ax:
         s.box("AXLE BEAM", "body", (d - .17, d + .17), (-w + .16, w - .16), (z - .240, z - .040), .012)
-    s.box("DOLLY DECK", "alu", (1.80, e - .05), (-w + .075, w - .075), (z - .030, z), .003)
-    s.box("DECK EDGE", "body", (1.75, e), (w - .075, w), (z - .150, z + .008), .010, both=True)
-    for d in (1.75, e - .06):
+    s.box("DOLLY DECK", "alu", (2.45, e - .05), (-w + .075, w - .075), (z - .030, z), .003)
+    s.box("DECK EDGE", "body", (2.40, e), (w - .075, w), (z - .150, z + .008), .010, both=True)
+    for d in (2.40, e - .06):
         s.box("DECK END", "body", (d, d + .06), (-w + .076, w - .076), (z - .150, z + .006), .008)
     s.box("HYDRAULIC BOX", "black", (-.35, .55), (-.34, .34), (hi - .05, hi + .30), .03, 2)
     if s.near:
-        s.tube("HOSE", "black", [(.55, .1, hi + .10), (.95, .1, hi + .12), (1.35, .14, hi + .03), (1.8, .16, z + .02)], .018, 8)
-    return s.ready([(1.75, e, w, z - .15, z)], [plate("w", "body", [(-d, h) for d, h in out], SIDE, -.63, .63)])
+        s.tube("HOSE", "black", [(.55, .1, hi + .10), (.95, .1, hi + .12), (2.0, .14, hi + .03), (2.45, .16, z + .02)], .018, 8)
+    return s.ready([(2.40, e, w, z - .15, z)], [plate("w", "body", [(-d, h) for d, h in out], SIDE, -.63, .63)])
 
 
 def on_truck(v):
@@ -345,8 +345,8 @@ _USUAL = {"permit": "yes", "guards": "none", "lamps": "small", "frame_paint": "b
 MODULES = (
     Front("wind_low", "A low neck that lifts, for a flat bed", neck_low, weight=.1, asks=("ahead", "neck", "floor", "pin", "paint"), length=(3.30, 4.20, .01, 3.45), clear=lambda q: q.neck - 1.0, stands=("prop", "none"), legs_to=.40,
           high=lambda q: q.pin + 1.15, gives=("goose",), close=False),
-    Front("wind_jeep", "A small dolly behind the truck", jeep, weight=.1, asks=("ahead", "axles", "front_lines", "floor", "pin", "wide", "paint"), clear=lambda q: 1.60, stands=("none",), high=lambda q: q.pin + .62, gives=("goose",), close=False),
-    Front("wind_on_truck", "On the truck itself, on a turntable", on_truck, weight=.1, asks=("ahead", "floor", "pin", "paint"), clear=lambda q: 1.9, stands=("none",), high=lambda q: q.floor, floor_over=.09, close=False),
+    Front("wind_jeep", "A small dolly behind the truck", jeep, weight=.1, asks=("ahead", "axles", "front_lines", "floor", "pin", "wide", "paint"), clear=lambda q: 2.25, stands=("none",), high=lambda q: q.pin + .62, gives=("goose",), close=False),
+    Front("wind_on_truck", "On the truck itself, on a turntable", on_truck, weight=.1, asks=("ahead", "floor", "pin", "paint"), clear=lambda q: 2.4, stands=("none",), high=lambda q: q.floor, floor_over=.09, close=False),
     Chassis("wind_flat", "Flat bed that pulls out four or five times, for blades", flat, weight=.1, asks=("neck", "floor", "wide", "rear", "axles", "pull", "tyre_r"), fields=(_PULLS,), lay=lay_flat, follows=follow_flat,
             numbers={"length": (19.5, 24.0, .01, 22.6), "floor": (1.10, 1.45, .005, 1.24)}, fronts=("wind_low",), axle=("swing",), tyres=_SMALL, lines=(3, 5), over=.20, over_pin=-.40, pull=(9.5, 9.5, .5), top=lambda q: q.floor + .57, legs=lambda q: .72, girder=.55, under=lambda q: .5,
             out=.04, nose=_LAMPS, marks=_marks_flat, gives=("blade_bed", "boards", "pulls"), tare=lambda q, n: 17.5 + 2.1 * n,
