@@ -683,9 +683,11 @@ def scene_sea_ground(ctx):
 
 @line("scene.ocean_floor", "The detailed ocean floor under a cable", "0.2.645",
       what="The sea cable test model over the five ocean floors: each one makes its ground and its stones, nothing lies "
-           "on the cable's way; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
+           "on the cable's way; a pallet put on the seabed clears its place and gives it back; Stones and boulders rendered small (processor, draft) next to the plain sand: another "
            "picture, no glowing sand, and how much longer it takes (task 0805)", order=1175)
 def scene_ocean_floor(ctx):
+    import bpy
+
     from ...blender import ocean_floor, paths, paths_sea
     from ...blender import tour
     from ...core.ocean_floor import FLOORS
@@ -711,6 +713,18 @@ def scene_ocean_floor(ctx):
         _check(bed.data.materials[0].name.startswith(ocean_floor.ground_material(kind).name), f"{kind}: not its ground")
     check.setup(scene)
     said = check.check(scene)
+    from ...blender import surroundings              # task 0866c: something put down there clears its place
+    ways = bpy.data.objects[ocean_floor.WAYS]
+    was = ways["fr_floor_parts"]
+    prop = surroundings.add_prop(scene, "PALLET")
+    x, y, z = ways["fr_floor_centre"]
+    prop.location = (x, y, z)
+    bpy.context.view_layer.update()
+    _check(ocean_floor.refresh_ways(scene) and ways["fr_floor_parts"] != was, "the floor made no room for a pallet on it")
+    bpy.data.objects.remove(prop)
+    bpy.context.view_layer.update()
+    ocean_floor.refresh_ways(scene)
+    _check(ways["fr_floor_parts"] == was, "the pallet's place was not given back")
     info = _cpu_still(ctx, scene, "ocean_floor", "Stones and boulders on the detailed ocean floor (processor, draft)",
                       model_check=False)
     a, b = (read_pixels(os.path.join(ctx.work, f"{k}.png"))[..., :3] for k in ("ocean_floor_off", "ocean_floor"))

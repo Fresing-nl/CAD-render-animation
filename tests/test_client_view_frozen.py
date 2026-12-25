@@ -55,7 +55,7 @@ FROZEN_ALLOWED = [
     "fresing.pick_from_list",                                       # task 0553c: a row tells Measure the part
     "fresing.pick_hdri", "fresing.pick_step",
     "fresing.polyhaven_resolution",                                 # task 0704: size, as Use 360° photo
-    "fresing.preview", "fresing.queue_add", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
+    "fresing.preview", "fresing.queue_add", "fresing.queue_again", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
     "fresing.queue_move", "fresing.queue_open", "fresing.queue_pace", "fresing.queue_remove", "fresing.queue_schemes",
     "fresing.queue_schemes_tick", "fresing.queue_start", "fresing.queue_start_cancel", "fresing.queue_start_later",
     "fresing.queue_start_now", "fresing.queue_stop", "fresing.rebake", "fresing.rebake_cancel",

@@ -1176,6 +1176,8 @@ def move(scene, objs, D: Matrix) -> None:
             o.matrix_world = D @ o.matrix_world
     bpy.context.view_layer.update()
     scene.fresing.bounds_valid = False
+    from . import floor_ways
+    floor_ways.touch(scene)                      # task 0866c: a prop put on the seabed too (a release, never a mouse move)
 
 
 # ------------------------------------------------------------------------------------- what a thing remembers

@@ -567,6 +567,7 @@
 "poses.explode",
 "poses.exploded_views",
 "poses.pose",
+"queue.again",
 "queue.schemes",
 "queue.start_later",
 "queue.still",
@@ -1036,6 +1037,7 @@
 "panel.workspace",
 "panel.workspace_stars",
 "poses.pose",
+"queue.again",
 "queue.schemes",
 "queue.start_later",
 "queue.still",
@@ -7538,7 +7540,7 @@
 ],
 "lesson": "",
 "since": "0.2.645",
-"changed": "",
+"changed": "0.2.670",
 "workspaces": [
 "offshore",
 "education"
@@ -10864,7 +10866,7 @@
 ],
 "lesson": "film:12",
 "since": "0.2.0",
-"changed": "0.2.652",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -10886,7 +10888,7 @@
 ],
 "lesson": "",
 "since": "0.2.4",
-"changed": "0.2.411",
+"changed": "0.2.670",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -11162,6 +11164,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "One queue"
+},
+{
+"id": "queue.again",
+"title": "Render again: a stopped or failed job, when you say so",
+"family": "queue",
+"panel": "FRESING_PT_queue",
+"fold": "",
+"button": "fresing.queue_again",
+"text": "",
+"prop": "",
+"guide": "queue-stop",
+"tour": [
+"queue"
+],
+"pccheck": [
+"queue.stop_one"
+],
+"lesson": "",
+"since": "0.2.670",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Render again"
 },
 {
 "id": "render.pace",
