@@ -214,14 +214,14 @@ def yard():
     n, ids, _p = M.yard(n, "a", 110.0, 10, 200.0, "right")
     n, *_ = M.crossover(n, "b", "a", 8.0, 1)
     w = N.work(n)
-    fig, ax = plt.subplots(2, 1, figsize=(17, 5.4), facecolor="white", gridspec_kw=dict(height_ratios=(1.0, 1.9), hspace=0.12))
+    fig, ax = plt.subplots(2, 1, figsize=(17, 4.2), facecolor="white", gridspec_kw=dict(height_ratios=(1.0, 1.15), hspace=0.2))
     draw(ax[0], w, (0, -56, 760, 12), fine=False)
     way = w.route(N.Place("b", 0, 1), N.Place(ids[6], w.tracks[ids[6]].length - 40, 0))
     p = way.at(np.linspace(0, way.length, 600)).mid
     ax[0].plot(p[:, 0], p[:, 1], color=BLADE, lw=2.6, zorder=8)
     said = f"{len(way.sets)} turnouts passed, {sum(1 for s in way.sets if s[3])} set to the side"
     title(ax[0], "A yard of ten tracks, 4.50 m apart, made with one call; red = the way into its seventh track", said)
-    draw(ax[1], w, (0, -20, 160, 8))
+    draw(ax[1], w, (0, -10, 160, 7))
     title(ax[1], "Where it begins, near by", f"{len(w.problems)} problems found")
     fig.savefig(HERE / "3_yard.png", dpi=110, bbox_inches="tight")
 
