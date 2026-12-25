@@ -426,3 +426,27 @@ def test_the_clash_check_reads_no_hook_block_inside_its_own_trolley():
         v, t = mesh([q for q in parts["trolley"] if q.name == "Trolley frame"])
         for tris in (t, np.vstack((t[:400], t[400:, ::-1]))):                   # pieces drawn inside out are still turned
             assert clash_pairs.Mesh(v, tris).depths(mesh(parts["hook"])[0])[0].max() < 1e-4, kind
+
+
+def test_a_generated_hall_keeps_its_own_cranes_when_it_is_lifted_out_and_put_back():
+    from fresing_render.core import workshop_gen as G
+    from fresing_render.core import workshop_halls as H
+    ws, _h = H.put(W.Workshop(), G.make("machine", "S", 3).ws)
+    ws, second = H.put(ws, PR.placed(G.make("machine", "S", 4).ws, (60.0, 0.0), 0.0))
+    for i, b in enumerate(WS.buildings(ws)):
+        pts = [ws.nodes[n] for n in ws.room(b.rooms[0]).nodes]
+        wall = next(w for w in ws.walls if w.id in b.walls)
+        x, y = (sum(p[k] for p in pts) / len(pts) for k in (0, 1))
+        ws.cranes.append(S.new_entry(ws, "JIB_PILLAR", {"x": x, "y": y, "turn": 0.0}))
+        ws.cranes.append(S.new_entry(ws, "JIB_WALL", {"room": b.rooms[0], "wall": wall.id, "at": 2.0}))
+        ws.cranes.append(S.new_entry(ws, "SEMI_GANTRY", {"room": b.rooms[0], "wall": wall.id, "rail_z": None}))
+    stands = lambda q: {p.id: p.matrix for p in R.plan(q) if p.made and p.crane.kind in S.KINDS}  # noqa: E731
+    was = stands(ws)
+    b = next(q for q in WS.buildings(ws) if q.id == second.id)
+    sub, rest = H.pull(ws, H.hall_of(ws, second.id))
+    assert len(stands(rest)) == len(stands(sub)) == len(was) // 2 == 3
+    back, _h = H.put(rest, sub, keep=H.hall_of(ws, second.id).ids)
+    got = sorted(np.round(np.array(m), 4).tolist() for m in stands(back).values())
+    assert np.allclose(got, sorted(np.round(np.array(m), 4).tolist() for m in was.values()), atol=1e-3)
+    H.remove(ws, b)
+    assert len(stands(ws)) == 3 and len([c for c in ws.cranes if S.is_stand(c)]) == 3

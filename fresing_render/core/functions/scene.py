@@ -177,6 +177,11 @@ fn(id="scene.maker_ws_save", order=1493.4, title="Workshop: Save as my workshop�
    tour=("maker_hall",), pccheck=("maker.presets",), since="0.2.625", short="Save workshop",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 900, "build the same hall again in the next project"))                             # task 0625d
+fn(id="scene.maker_generate", order=1493.6, title="Workshop: Generate… makes a whole workshop of a kind; Again makes another one",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_generate", guide="workshop-generate",
+   tour=("maker_generate",), pccheck=("maker.generate",), since="0.2.671", short="Generate hall",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 5400, "model a hall with its doors, windows, crane, lamps and looks round the machine"))   # task 0860b
 fn(id="scene.ocean_types", short="Ocean types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
@@ -262,7 +267,7 @@ fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", fam
    prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
    workspaces=("offshore", "education"))
 fn(id="scene.ocean_floor", order=1555, title="Detailed ocean floor", family="scene", panel="FRESING_PT_scene",
-   prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645",
+   prop="sea_floor", guide="ocean-floor", tour=("sea_floor",), pccheck=("scene.ocean_floor",), since="0.2.645", changed="0.2.670",
    workspaces=("offshore", "education"))
 fn(id="scene.real_sun", order=1557, title="The real sun for a place and a date", short="Real sun", family="scene",
    panel="FRESING_PT_scene", prop="real_sun", guide="real-sun", tour=("real_sun",), pccheck=("weather.real_sun",),

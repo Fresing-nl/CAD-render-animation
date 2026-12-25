@@ -123,6 +123,11 @@ Measured there: eight cranes planned in ~28 ms, four cranes made in 2.5–3.1 s,
 
 **GitHub:** two full runs. 51799975935 was red with three faults of this task: the tour title too long, the PC-check record not written again, and the example's pillar jib swung its low hook into the mill (now a longer arm, past the mill). The second, 51802862538, was green on 180 jobs after one job was run again: `test_local_run.py::test_the_sampler_counts_the_whole_process_tree` (the test tools' own; it counted 4 helper programs instead of 7 or more; not touched here, passes on the web machine).
 
+**Merged with `main` once more (25 Dec evening):** 0860b's generated halls, 0866c and others had changed the same places. Main's order of
+the crane hook and its way to remove a building stay; a generated hall now also takes its jibs and gantries along when it is
+lifted out, put back or removed (`core/workshop_halls.py`, with a test). 0834b has the same conflicts with `main` in
+`maker_cranes.py` and `place.py`; they are settled here.
+
 **Not made as the brief says:** point 4, "the kinds show in its crane list": the Simple page has no crane list, only the tick
 Overhead crane. Nothing was added there; the kinds are on the More page.
 

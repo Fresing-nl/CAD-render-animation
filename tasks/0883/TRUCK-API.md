@@ -44,7 +44,7 @@ What is still over the limit is thinned by itself; planned thinning looks better
 ## What a module draws with
 
 `make(v) -> kit.Model`. `v` holds the module's own choices and the facts it lists in `asks`; asking for anything else is an error, on purpose.
-Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side` …
+Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `rim`, `tread`, `cab_back`, `cab_roof`, `cab_width`, `cab_size`, `bonnet`, `doors`, `length`, `gap`, `bed`, `load`, `springs`, `side`, `half`, `deep` (a cab's mount, for what stands on it) …
 **Ask for as little as you can:** every fact more is one more reason for a mesh of its own. A new fact: one line in `FACTS` and one in `Layout.facts`, agreed with whoever has 0883a's files.
 
 `chassis/_kit.py` `Bench(v)` collects parts: `add`, `block` (`far=True`: also in the far shape), `rail`, `pair` (left → both sides), `lamp`, `done(zone)`; everything of `kit.py` and `parts.py` works too.
@@ -52,6 +52,7 @@ Facts (`truck_frame.FACTS`): `frame_z`, `axle_z`, `tyre_r`, `tyre_w`, `rim_r`, `
 - **Paint:** material `body` = the truck's paint. `zone` 0 = the cab, 1 = the body behind it, 2 = its rear (`done(1)`; k uses it).
 - **What moves** is a part with `node="…"` and a `kit.Door(pivot, how, far)` in `model.doors`, in the module's coordinates.
 - **Lamps:** `core/lamps.py` kinds and names; left ones end in `.L`. Two modules may use the same name: a second one gets a number.
+  Behind a 2.55 m wide body the outer edge of the low beam and of the roof marker lamps stands at |y| ≥ 0.875 (R48: at most 400 mm from the vehicle's side), also on a narrow cab.
 - **`boxes`** = (size, middle) of the far shape's boxes. **`logo`** = where a sticker may go.
 
 ## What it says about itself (every class)
@@ -219,6 +220,9 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 ```
 
 `crane_at` says where: behind the cab, in the middle (the bed is split in two), at the rear. `v.pose` changes `high` and `width` too when it does so in reality.
+**In its `room` the crane has the truck to itself, the frame's sides too** (support legs); a wheel may be there: folded legs end above z = 0.
+
+**Body and cab:** nothing of a body stands before its front wall (x = 0) lower than the cab's roof. A canopy over the cab asks for `cab_roof` and `frame_z` and is drawn only when it clears it.
 
 ## What there is to ask (pages, randomizer, paint)
 
@@ -228,6 +232,7 @@ MODULE = Crane("knuckle", "Loader crane", make, places=("behind_cab", "middle", 
 | --- | --- |
 | `V.fields(sp)` | the choices this truck has **now**, each with `sort`, `label`, `group` (`truck_frame.GROUPS`) – never `kind.fields` |
 | `V.value(sp, "wheelbase")` | what an automatic one comes to; of a `Several` what is really there |
+| `V.listed(sp, "left")` | the things of a `Several` as they were chosen, or the usual ones: add one or take one out and hand it to `change`. **Not `value`'s:** there an automatic tank has its litres, and handed back it keeps them |
 | `V.options(sp, name)` | what fits beside the rest; of a `Several` what can be added |
 | `V.why_not(sp, name, option)` | the sentence for a grey row; "" = fits |
 | `V.change_said(sp, axles="6x4", …)` | (the new truck, [what gave way, in sentences]); `ValueError` with a sentence when it cannot be |
@@ -240,12 +245,19 @@ Order of a truck, front to back: cab, things behind it, crane, body. What gives 
 ## Automatic sizes, and where they come from
 
 `truck_space.py` says each rule beside its source. Wheelbase + frame behind = the body's length; the frame behind the last axle is 0.42 × the wheelbase when it is free to choose, never outside the axle set's range.
-Weights: Directive 96/53/EC, Annex I (18 t on two axles, 26 on three – 25 without twin tyres and air springs –, 32 on four, and 5 t for each metre between the first and the last). Five axles: the directive says nothing; the Dutch rule follows before 0883a lands.
+Weights: Directive 96/53/EC, Annex I (18 t on two axles, 26 on three – 25 without twin tyres and air springs –, 32 on four (the directive asks for the same tyres and springs there; without them it has no number, and the Dutch axle loads allow more), and 5 t for each metre between the first and the last). Five axles: the directive says nothing; RDW's overview (version 2025-01): 50 t for one truck, 10 t on an axle, 27 t on three close ones with twin tyres (24 without), and never more than the maker's own 43.
 Over the legal size only with `permit="yes"`; that brings beacons and marker boards by itself.
+
+## In Blender (k, m, 0884a, 0885)
+
+`core/vehicles/assembly.py` `put_together(pieces, …)` says which shared shape stands where; `blender/vehicle_pieces.py` shows it. Each module's shape is one hidden object per level; a combination is a few points that carry them, plus its own far shape. `vehicles.add / change / spec / of_hit / set_level / rig` do not notice.
+A shape is made once and kept on disk (`bake.cached_piece`), so a new combination of known modules costs hundredths of a second.
+**Materials (k):** a shape does not know its truck. Where a point is on the whole truck: `vehicles._rest(b)`, never the attribute `rest` by itself. The wheels' spray: `vehicles._fans`, from `fr_v_w1` / `fr_v_w2`. A lamp's number: `lamps._number`. Raise `vehicles.VERSION` / `lamps.VERSION` when the nodes change.
+**Close-up (0885):** `bake_piece(p, budget, 0, split, levels=("close",))` makes it, in a file of its own; nothing asks for it yet.
 
 ## For trailers (0884a)
 
-True for every vehicle and in `modular.py`: `Module`, `Values`, `Shelf` (finding the files), `Piece`, the levels, `pack` (places along a line), `Clash`, and `Frame` = why not, change, give way, random. A trailer's file says its own classes, `FACTS`, a `Shelf` of its folders, a `Frame` with `fields` and `work_out`, and a layout with `clashes`, `value`, `pieces`, `axle_list`, `size`, `coupling`, `waist`. `truck_frame.py` + `truck_space.py` are the example.
+True for every vehicle and in `modular.py`: `Module`, `Values`, `Shelf` (finding the files), `Piece`, the levels, `pack` (places along a line), `Clash`, and `Frame` = why not, change, give way, random. A trailer's file says its own classes, `FACTS`, a `Shelf` of its folders, a `Frame` with `fields` and `work_out`, and a layout with `clashes`, `value`, `pieces`, `axle_list`, `size`, `coupling`, `waist`; `Frame.limits` = its triangles per kind of piece. `truck_frame.py` + `truck_space.py` are the example.
 
 ## Before you push
 
