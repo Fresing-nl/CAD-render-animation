@@ -23,7 +23,8 @@ At the bottom of the drive's panel is the fold **In the sea**:
   many minutes that takes once it is out.
 - **Sand on the tracks**: how much sand sticks to what stands on the ground.
 
-Wet parts and sand show after **Build**. **Stop** takes them off.
+Wet parts and sand show after **Build**. **Stop** takes them off. Picked another sea after Build? A line at the bottom of the fold
+asks you to build again, so the parts get wet as high as the new waves come.
 
 <a id="drive-into-sea-cut"></a>
 **Look under water.** Put the camera at the water line or below it; [Look under water](#under-water) sets how far you see. Or go to the
