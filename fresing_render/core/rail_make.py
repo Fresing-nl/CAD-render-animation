@@ -51,6 +51,8 @@ def branch(net, on: str, m: float, points, row: str = "", way: int = 0, use: str
 
 def _other(w: N.Worked, a: str, b: str, m: float) -> tuple:
     """Track ``b`` seen from metre ``m`` of ``a``: (its metre there, how far to the left, whether it runs the same way)."""
+    if a == b:
+        raise RailError("This needs two different tracks")
     la, lb = w.tracks[a].line, w.tracks[b].line
     p, t, _k = la.at(m)
     s, o, past = lb.locate(p[0], p[1])
@@ -68,7 +70,7 @@ def crossover(net, a: str, b: str, m: float, way: int = 1, row: str = "", **sett
     net = w.net
     ta = net.track(a)
     row = row or RT.usual_points(ta.use, net.country)
-    R = RT.POINTS[row]
+    R = RT.need(RT.POINTS, row, "turnout")
     s0, o0, same = _other(w, a, b, m)
     hand = 1 if o0 * way > 0 else -1
     alpha = RP.angle(R)
@@ -142,7 +144,7 @@ def passing(net, on: str, m0: float, m1: float, side: str = "left", apart: float
     o = hand * (apart or RT.USES[use].apart)
     ln = w.tracks[on].line
     m0, m1 = sorted((float(m0), float(m1)))
-    R = RT.POINTS[row]
+    R = RT.need(RT.POINTS, row, "turnout")
     s, c = L.sc(RP.angle(R))
     t0, _long, _r = RP.sizes(R, w.tracks[on].gauge)
     out = abs(o) * c / s + t0                              # where the loop's middle line has reached its distance
@@ -236,9 +238,9 @@ def yard(net, on: str, m: float, tracks: int, length: float, side: str = "left",
         raise RailError("A yard's tracks need a length")
     w = _worked(net)
     net = w.net
-    U = RT.USES[use]
+    U = RT.need(RT.USES, use, "use")
     row = row or RT.usual_points(use, net.country)
-    R = RT.POINTS[row]
+    R = RT.need(RT.POINTS, row, "turnout")
     apart = float(apart or U.apart)
     ln = w.tracks[on].line
     hand = 1 if side == "left" else -1

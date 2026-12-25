@@ -461,6 +461,17 @@ def rule_for(use: RT.Use, speed: float):
     return rule
 
 
+class _Known(dict):
+    """An id that is not there is said in words."""
+
+    def __init__(self, what):
+        super().__init__()
+        self.what = what
+
+    def __missing__(self, key):
+        raise RailError(f"There is no {self.what} '{key}'")
+
+
 class Worked:
     """A net worked out (``work``). ``tracks``: id -> ``Laid`` (a slip's own ways and a turntable's places are tracks too:
     "x1/1", "d1/0"); ``nodes``: id -> ``Node``; ``problems``."""
@@ -468,8 +479,8 @@ class Worked:
     def __init__(self, net: Net):
         check(net)
         self.net = net
-        self.tracks: dict[str, Laid] = {}
-        self.nodes: dict[str, Node] = {}
+        self.tracks: dict[str, Laid] = _Known("track")
+        self.nodes: dict[str, Node] = _Known("turnout")
         self.exits: dict = {}
         self._said: list = []
         self._gear: dict = {}

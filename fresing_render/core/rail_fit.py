@@ -15,7 +15,7 @@ The same points give the same line, on every computer (plain arithmetic only, th
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -43,7 +43,7 @@ class Fit:
     off: float
     mean: float
     ok: bool
-    line: L.Line
+    line: L.Line = field(compare=False)
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -248,10 +248,12 @@ def _corners(D: _Data, seq) -> tuple:
                 K.append(None)
             continue
         c, r, side, _off = D.arc(i, j)
-        a, b = D.P[i] - c, D.P[j] - c
-        h0, h1 = L.direction(*a), L.direction(*b)
-        turn = side * (h1 - h0)
-        turn -= 2.0 * math.pi * math.floor(turn / (2.0 * math.pi))
+        h0 = L.direction(*(D.P[i] - c))
+        turn, h = 0.0, h0                                  # (added up: it may go round more than once)
+        for p in D.P[i + 1:j + 1]:
+            h1 = L.direction(*(p - c))
+            turn, h = turn + side * float(L.wrap(h1 - h)), h1
+        turn = max(turn, 1e-3)
         m = max(1, math.ceil(turn / ARC_TURN))
         s, w = L.sc(0.5 * turn / m)
         for n in range(m):
@@ -579,9 +581,10 @@ def fit(points, within: float = 1.5, use: str = "side", speed: float = 0.0, clos
     D = _Data(P, within)
     tight = 1.0 / max(R_LEAST, 0.5 * U.r_min)
     best = None
-    for start in (lambda: _corners(D, _pieces(D, within)), lambda: _simple(D, 0.7 * within), lambda: _simple(D, 0.2 * within)):
+    for start, k in ((lambda: _corners(D, _pieces(D, within)), tight), (lambda: _simple(D, 0.7 * within), tight),
+                     (lambda: _simple(D, 0.3 * within), 1.0 / R_LEAST)):       # (at last also bends too tight for the use)
         try:
-            got = _found(D, *_in_order(D, *start()), rule, tight, hold)
+            got = _found(D, *_in_order(D, *start()), rule, k, hold)
         except L.RailError:
             continue
         if best is None or got[0] <= within or got[0] < 0.5 * best[0]:      # (more bends only for much nearer)
@@ -621,7 +624,7 @@ def _found(D: _Data, C, K, rule, tight: float, hold) -> tuple:
     ends[0], ends[-1] = not hold[0], not hold[1]
     S, line, m, o = _seen(_settle(S, D, ends)[0], D)
     cost = _cost(S, o, D)
-    for _ in range(4 + len(D.P) // 3):                       # a bend more where it does not reach
+    for _ in range(4 + min(len(D.P) // 3, int(line.length / 80.0))):                       # a bend more where it does not reach
         if _worst(o, D) <= within:
             break
         for q in _far_off(D, m, o, within):
@@ -639,6 +642,10 @@ def _found(D: _Data, C, K, rule, tight: float, hold) -> tuple:
             break
         q = min(left, key=lambda i: (abs(turn[i]), i))
         tried.add((len(S.k), q))
+        legs = np.diff(S.P[q:q + 3], axis=0)
+        legs = np.sqrt((legs * legs).sum(1))
+        if 0.04 * abs(turn[q]) * float(legs.min()) > within:       # (its neighbours cannot turn that much for it)
+            continue
         try:
             T = S.copy()
             T.P, T.k, T.trans = np.delete(S.P, q + 1, 0), np.delete(S.k, q), None

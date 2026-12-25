@@ -168,15 +168,18 @@ class Use:
     source: str = ESTIMATE
 
 
+# (radii, slopes and cant: REF-track.md part 4, what lies there; the turnouts, rounding and straights are estimates.
+# A works-railway rule asks a wagon's length – 20 m – of straight between two bends in sidings; the usual ladder of 1:9
+# turnouts has less, so in yards only what is under 6 m is said.)
 USES = {u.id: u for u in (
-    Use("high_speed", "High-speed line", 300.0, 3000.0, 5000.0, 0.035, 20000.0, True, 60.0, 4.50, "1:18.5"),
-    Use("main", "Main line", 140.0, 500.0, 1500.0, 0.0125, 8000.0, True, 30.0, 4.00, "1:14"),
-    Use("side", "Side line", 80.0, 250.0, 500.0, 0.020, 3000.0, True, 15.0, 4.00, "1:9"),
-    Use("yard", "Yard", 40.0, 180.0, 300.0, 0.0025, 2000.0, False, 6.0, 4.50, "1:9"),
-    Use("port", "Port track", 25.0, 150.0, 200.0, 0.005, 2000.0, False, 6.0, 4.50, "1:9"),
-    Use("industry", "Factory track", 15.0, 100.0, 150.0, 0.010, 1000.0, False, 6.0, 4.50, "1:7"),
-    Use("metro", "Metro", 80.0, 200.0, 400.0, 0.035, 2000.0, True, 10.0, 3.70, "1:9"),
-    Use("tram", "Tram", 50.0, 25.0, 50.0, 0.060, 500.0, False, 0.0, 3.00, "tram 50"),
+    Use("high_speed", "High-speed line", 300.0, 4000.0, 5500.0, 0.035, 20000.0, True, 60.0, 4.50, "1:18.5", OPENED),
+    Use("main", "Main line", 140.0, 1000.0, 1500.0, 0.010, 8000.0, True, 30.0, 4.00, "1:14", OPENED),
+    Use("side", "Side line", 80.0, 300.0, 500.0, 0.012, 3000.0, True, 20.0, 4.00, "1:9", OPENED),
+    Use("yard", "Yard", 40.0, 180.0, 300.0, 0.0025, 2000.0, False, 6.0, 4.50, "1:9", OPENED),
+    Use("port", "Port track", 25.0, 150.0, 200.0, 0.005, 2000.0, False, 6.0, 4.50, "1:9", OPENED),
+    Use("industry", "Factory track", 15.0, 100.0, 150.0, 0.005, 1000.0, False, 6.0, 4.50, "1:7"),
+    Use("metro", "Metro", 80.0, 150.0, 300.0, 0.040, 2000.0, True, 10.0, 3.70, "1:9"),
+    Use("tram", "Tram", 50.0, 18.0, 50.0, 0.080, 500.0, False, 0.0, 3.00, "tram 50"),
 )}
 CANT_MAX = 150              # mm
 CANT_SHORT = 100            # mm of cant that may be missing at the line's speed before it is said
