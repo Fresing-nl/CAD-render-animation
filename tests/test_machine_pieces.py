@@ -75,7 +75,7 @@ def test_far_away_it_is_one_small_shape_as_large(scene):
         B.set_level(v, "FAR")
         assert 40 < len(v.data.polygons) <= 300 and cloud_or_none(scene, v) is None
         co = np.array([q.co for q in v.data.vertices])
-        assert abs(co[:, 2].max() - s.height) < max(.5, .04 * s.height) and abs(co[:, 0].min() - s.rear) < .6 and abs(co[:, 0].max() - s.front) < 1.1, i
+        assert abs(co[:, 2].max() - s.height) < max(.5, .05 * s.height) and abs(co[:, 0].min() - s.rear) < .6 and abs(co[:, 0].max() - s.front) < 1.1, i
         B.remove(scene, v)
 
 

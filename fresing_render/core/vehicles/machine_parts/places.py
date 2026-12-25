@@ -7,7 +7,7 @@ from ..machines import levers, pane, post, rail
 from ..parts import steering
 from ._kit import SIDE, TOP, Bench, Mount, Place, bar, frame_of, math, np, plate, rbox, rounded, tube  # noqa: F401
 
-ASKS = ("seat", "room", "floor", "deck", "top", "width", "under")
+ASKS = ("seat", "room", "floor", "deck", "top", "width", "under", "tyre_r")
 
 
 def driver(b, x, z, floor, wx, wz, y=0.0, w=.48):
@@ -32,8 +32,9 @@ def finish(b) -> Model:
 def lines_of(v) -> dict:
     """The side view of a guard: where its posts stand and its roof lies."""
     x0, x1, w, y = frame_of(v)
-    h = v.top - v.deck
-    return {"x0": x0, "x1": x1, "w": w - .03, "zr": v.top - .035, "front": [(x1, v.floor + .12), (x1 - .05, v.deck + .10), (x1 - .05 - .34 * h * .75, v.top - .035)],
+    h, R = v.top - v.deck, v.tyre_r + .09                             # (its front foot stands on the fender where the wheel is under it)
+    foot = max(v.floor + .12, v.tyre_r + math.sqrt(max(R * R - x1 * x1, 0.0))) if x1 > -R else v.floor + .12
+    return {"x0": x0, "x1": x1, "w": w - .03, "zr": v.top - .035, "front": [(x1, min(foot, v.deck)), (x1 - .05, v.deck + .10), (x1 - .05 - .34 * h * .75, v.top - .035)],
             "rear": [(x0, v.deck - .04), (x0 + .02, v.deck + .30 * h), (x0 + .28 * h, v.top - .035)]}
 
 
@@ -230,7 +231,7 @@ def cabin_mounts(v) -> dict:
     x0, x1, w, y = frame_of(v)
     h = v.top - v.floor
     return {"roof_front": Mount((x1 - .16 * h - .04, y, v.top - .002), (0, 0, 1), w - .06), "roof_rear": Mount((x0 + .10, y, v.top - .002), (0, 0, 1), w - .06),
-            "post_l": Mount((x1 - .05, y + w, v.floor + .62 * h), (0, 1, 0), .10), "post_rear": Mount((x0 + .10, y + w, v.floor + .35 * h), (0, 1, 0), .14)}
+            "post_l": Mount((x1 - .16 * h * (.32 - .05 / h) / (.70 - .05 / h) - .04, y + w - .006, v.floor + .62 * h), (0, 1, 0), .10), "post_rear": Mount((x0 + .05, y + w - .006, v.floor + .35 * h), (0, 1, 0), .14)}
 
 
 def canopy_mounts(v) -> dict:

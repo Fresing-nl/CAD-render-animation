@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from ..kit import Model
-from ._kit import SIDE, back_of, Arm, Bench, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
+from ._kit import SIDE, back_of, hooks_at, Arm, Bench, Field, Move, Node, Number, Option, Put, Ram, Rig, Shape, angle_xz, hose, linked, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
 
 
 def pin(v) -> tuple:
@@ -20,7 +20,7 @@ def reach(v) -> tuple:
     x, _y, z = v.arm
     px, pz, _o = pin(v)
     L = math.hypot(px - x, z - pz)
-    return L, -math.degrees(math.asin((z - .16) / L)), math.degrees(math.asin(min(.95, (v.height - z) / L))), -math.degrees(math.asin((z - pz) / L))
+    return L, -math.degrees(math.asin((z - .22) / L)), math.degrees(math.asin(min(.95, (v.height - z) / L))), -math.degrees(math.asin((z - pz) / L))
 
 
 def work(v):
@@ -45,13 +45,13 @@ def rig(v, base) -> Rig:
     m = (x + .56 * L, 0.0, z + .20 * s)
     low, high = (m[0] + .02 * s, 0.0, m[2] - .42 * s), (m[0] - .02 * s, 0.0, m[2] + .48 * s)
     ear = (tip[0] - .16 * s, 0.0, tip[2] + .38 * s)
-    bar = math.hypot(ear[0] - low[0] - .10 * s, ear[2] - low[2])
+    bar = math.hypot(ear[0] - low[0] - .04 * s, ear[2] - low[2])
     nodes.append(Node("rocker", "Rocker", "arms", m, "y", lambda p, at: linked(m, low, at("bucket", ear, "arms"), bar, -1)))
     nodes.append(Node("bar", "Link", "rocker", low, "y", lambda p, at: angle_xz(at("bucket", ear, "rocker") - np.array(low))))
     puts = [Put("loader_arms", {"long": round(L, 3), "wide": round(2 * w, 3), "high": round(.34 * s, 3), "thick": round(.07 * s, 3)}, "arms", (x, 0.0, z), "arm"),
             Put("z_rocker", {"sizes": (round(low[2] - m[2], 4), round(high[2] - m[2], 4), round(low[0] - m[0], 4), round(high[0] - m[0], 4)), "wide": round(.16 * s, 3), "r": round(.055 * s, 3)}, "rocker", m, "arm"),
             Put("z_bar", {"long": round(bar, 4), "wide": round(.09 * s, 3), "r": round(.05 * s, 3)}, "bar", low, "arm"),
-            Put("bucket_ears", {"wide": round(2 * w, 3), "sizes": (round(ear[0] - tip[0], 4), round(ear[2] - tip[2], 4)), "r": round(.055 * s, 3), "long": round(out - back_of(v), 3)}, "bucket", tip, "arm")]
+            Put("bucket_ears", {"wide": round(2 * w, 3), "sizes": (round(ear[0] - tip[0], 4), round(ear[2] - tip[2], 4)), "r": round(.055 * s, 3), "long": round(out - back_of(v), 3), "bend": round(hooks_at(v)[0] + .06, 3), "high": round(hooks_at(v)[2] + .06 - .15, 3)}, "bucket", tip, "arm")]
     rams = [Ram(f"raise_{t}", f"Lifting cylinder, {t}", (base, (x + .02 * s, q * (w - .045 * s - .15 * s), z - .62 * s)), ("arms", (x + .52 * L, q * (w - .045 * s - .15 * s), z - .05 * s)), .065 * s) for q, t in ((1, "left"), (-1, "right"))]
     rams.append(Ram("tip", "Tipping cylinder", (base, (x - .02 * s, 0.0, z + .12 * s)), ("rocker", high), .075 * s))
     lines = [hose(f"arm_hose_{k + 1}", "Hose to the arms", base, (base, (x - .06, .14 * (1 - 2 * k) * s, z + .05 * s)), (0, 0, 1), ("arms", (x + .22 * L, .14 * (1 - 2 * k) * s, z + .02 * s)), (-1, 0, .3), .014, 1.12) for k in range(2)]
@@ -95,7 +95,7 @@ def bucket_ears(v):
     for y, up in ((w - 2.0 * r, 0), (-w + 2.0 * r, 0), (1.6 * r, 1), (-1.6 * r, 1)):
         o = [(-r, -r), (v.long - .02, -2 * r), (v.long - .02, z * .8), (x + r, z + r), (x - r, z + r)] if up else [(-r, -r), (v.long - .02, -2 * r), (v.long - .02, 3 * r), (-r, r)]
         b.add(plate("BUCKET EAR", "castiron", rounded(o, r * .8, v.pick(6, 4, 1)), SIDE, y - .3 * r, y + .3 * r, .003 if v.near else 0))
-    b.add(pinned(v, "BUCKET PIN", (x, 0, z), 2.0 * r, .5 * r), rbox("EAR PLATE", "castiron", (.03, 2 * w - 2 * r, 4 * r + .12), (v.long - .015, 0, r - .06), .004, 1))
+    b.add(pinned(v, "BUCKET PIN", (x, 0, z), 2.0 * r, .5 * r), rbox("EAR PLATE", "castiron", (.03, 2 * max(w - r, v.bend), v.high + r + .12), (v.long - .015, 0, (v.high - r - .12) / 2), .004, 1))
     return b.done()
 
 
@@ -103,4 +103,4 @@ MODULES = (
     Arm("loader", "Loader arms", None, asks=("arm", "arm_wide", "face", "tyre_r", "lifts"), work=work, rig=rig, moves=MOVES, head="coupler", gives=("scoops",),
         stands={"half": {"raise": .5}, "up": {"raise": 1.0}, "out": {"raise": .8, "tip": (-30.0,)}}, fields=(Number("height", "Bucket's pin up to", 1.5, 7.0, .05),)),
     Shape("loader_arms", "Lifting arms", arms, asks=("long", "wide", "high", "thick")), Shape("z_rocker", "Rocker", z_rocker, asks=("sizes", "wide", "r")),
-    Shape("z_bar", "Link", z_bar, asks=("long", "wide", "r")), Shape("bucket_ears", "Bucket ears", bucket_ears, asks=("sizes", "wide", "r", "long")))
+    Shape("z_bar", "Link", z_bar, asks=("long", "wide", "r")), Shape("bucket_ears", "Bucket ears", bucket_ears, asks=("sizes", "wide", "r", "long", "bend", "high")))

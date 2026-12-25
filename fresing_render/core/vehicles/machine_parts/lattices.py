@@ -18,17 +18,17 @@ def rig(v, base) -> Rig:
     h = round(.95 * s, 2)
     nodes = [Node("boom", "Boom", base, (x, y, z), "y", lambda p, at: p["raise"]), Node("hook_line", "Hoist rope", "boom", (x + L + .16 * s, y, z - .10 * s), "y", lambda p, at: -p["raise"]),
              Node("hook", "Hook", "hook_line", (x + L + .16 * s + .22 * s, y, z - .10 * s), "slide", lambda p, at: p["drop"], (0.0, 0.0, -1.0))]
-    puts = [Put("lattice_boom", {"long": round(L, 2), "high": h}, "boom", (x, y, z), "arm"), Put("rope_wheel", {"r": round(.22 * s, 3), "wide": round(.09 * s, 3)}, "hook_line", (x + L + .16 * s, y, z - .10 * s), "arm"),
+    puts = [Put("lattice_boom", {"long": round(L, 2), "high": h, "wide": round(v.arm_wide + .16, 3)}, "boom", (x, y, z), "arm"), Put("rope_wheel", {"r": round(.22 * s, 3), "wide": round(.09 * s, 3)}, "hook_line", (x + L + .16 * s, y, z - .10 * s), "arm"),
             Put("hook_block", {"r": round(.17 * s, 3)}, "hook", (x + L + .38 * s, y, z - .10 * s - .90 * s), "arm")]
     mx, mz = x - 1.9 * s, z + 3.1 * s                                 # the mast's head behind the boom's foot, on the upper part
-    puts.append(Put("gantry", {"sizes": (round(mx - x, 3), round(mz - z, 3)), "wide": round(h * .9, 3), "r": round(.05 * s, 3)}, base, (x, y, z), "arm"))
+    puts.append(Put("gantry", {"sizes": (round(mx - x, 3), round(mz - z, 3)), "wide": round(h * .9, 3), "r": round(.05 * s, 3), "drop": round(z - v.ring[2] - .08, 3)}, base, (x, y, z), "arm"))
     head = (x + L - .3 * s, z + .42 * h)
     lines = [Line(f"pendant_{k + 1}", "Pendant rope", base, lambda at, p, q=q: [(mx, y + q, mz), tuple(at("boom", (head[0], y + q, head[1]), base))], "rope", {"r": round(.014 * s, 4)}, False) for k, q in enumerate((h * .36, -h * .36))]
     lines.append(Line("hoist_rope", "Hoist rope", base, lambda at, p: [(x - 1.0 * s, y, v.deck + .02), tuple(at("boom", (x + L * .5, y, z + h * .62), base)), tuple(at("boom", (x + L + .10 * s, y, z + h * .30), base)), tuple(at("hook_line", (x + L + .16 * s + .05 * s, y, z - .10 * s + .21 * s), base))], "rope", {"r": round(.011 * s, 4)}, False))
     lines.append(Line("hook_rope", "Hoist rope to the hook", "hook_line", lambda at, p: [(x + L + .38 * s, y, z - .10 * s), tuple(at("hook", (x + L + .38 * s, y, z - .10 * s - .74 * s), "hook_line"))], "rope", {"r": round(.011 * s, 4)}, False))
     low = z + L * math.sin(math.radians(MOVES[0].rest)) - 2.2 * s
     moves = [MOVES[0], Move("drop", "Hook down", 0.0, round(max(low - .4, 1.0), 1), "m", .1, 1.0)]
-    return Rig(moves, nodes, puts, [], lines, ("hook", (x + L + .38 * s, y, z - .10 * s - 1.16 * s)), [("boom", (x + L, y, z + h / 2)), (base, (mx, y, mz))])
+    return Rig(moves, nodes, puts, [], lines, ("hook", (x + L + .38 * s, y, z - .10 * s - 1.16 * s)), [*(("boom", (x + L * .97, y + q * (v.arm_wide / 2 + .08), z + d * h / 2)) for q in (1, -1) for d in (1, -1)), ("boom", (x + L, y, z + h / 2)), ("hook_line", (x + L + .40 * s, y, z - .10 * s)), ("hook_line", (x + L + .16 * s, y, z + .14 * s)), *((base, (mx, y + q * h * .45, mz + .06 * s)) for q in (1, -1)), *((base, (x + (mx - x) * 1.75 - .05 * s, y + q * (h * .45 + .05 * s), z)) for q in (1, -1)), *(("hook", (x + L + .38 * s + d * .17 * s, y + e * .06 * s, z - .10 * s - .90 * s)) for d in (1, -1) for e in (1, -1))])
 
 
 MOVES = (Move("raise", "Boom at", 30.0, 78.0, "°", 1.0, 55.0), Move("drop", "Hook down", 0.0, 40.0, "m", .1, 1.0))
@@ -52,7 +52,7 @@ def lattice(v):
                 b.add(tube("LACING", "body", [C[a][i], C[c][i + 1]], r * .5, v.pick(8, 4, 3), caps=False))
     else:
         b.add(rbox("LACING", "body", (L - 2 * f, .02, 1.4 * h), (L / 2, 0, 0), 0, 0))
-    b.add(pinned(v, "BOOM PIN", (0, 0, 0), h * .5, r * 1.3), rbox("BOOM HEAD", "body", (.36 * h, h * .8, h * .8), (L + .05 * h, 0, 0), .02, 1))
+    b.add(pinned(v, "BOOM PIN", (0, 0, 0), v.wide / 2, r * 1.3), *(rbox("BOOM HEAD", "body", (.50 * h, .05 * h, h * .5), (L + .05 * h, s * .20 * h, 0), .006, 1) for s in (1, -1)), rbox("BOOM HEAD", "body", (.08 * h, .44 * h, h * .5), (L - .20 * h, 0, 0), .006, 1))
     b.boxes = [((L * .92, 2 * r, 2 * r), (L / 2, a * h * .9, c * h * .9)) for a in (1, -1) for c in (1, -1)]
     return b.done()
 
@@ -76,13 +76,13 @@ def gantry(v):
     """The frame that holds the pendants: its head at ``sizes`` from the boom's pin."""
     b, (x, z), w = Bench(v), v.sizes, v.wide / 2
     for s in (1, -1):
-        b.add(tube("GANTRY", "body", [(x * .25, s * w, -.05), (x, s * w, z)], v.r, v.pick(12, 8, 4)), tube("GANTRY", "body", [(x * 1.75, s * w, -.05), (x, s * w, z)], v.r * .8, v.pick(12, 8, 4)))
+        b.add(tube("GANTRY", "body", [(x * .25, s * w, -v.drop), (x, s * w, z)], v.r, v.pick(12, 8, 4)), tube("GANTRY", "body", [(x * 1.75, s * w, -v.drop), (x, s * w, z)], v.r * .8, v.pick(12, 8, 4)))
     b.add(tube("GANTRY", "body", [(x, -w, z), (x, w, z)], v.r * 1.3, v.pick(14, 8, 4)))
     b.boxes = [((.12, 2 * w, z), (x, 0, z / 2))]
     return b.done()
 
 
-MODULES = (Arm("lattice", "Lattice boom", None, asks=("n", "arm", "deck"), work=work, rig=rig, moves=MOVES, head="hook", gives=("on_ropes",), stands={"half": {"drop": .4}, "up": {"raise": 1.0, "drop": .1}, "out": {"raise": (35.0,), "drop": .3}},
+MODULES = (Arm("lattice", "Lattice boom", None, asks=("n", "arm", "deck", "arm_wide", "ring"), work=work, rig=rig, moves=MOVES, head="hook", gives=("on_ropes",), stands={"half": {"drop": .4}, "up": {"raise": 1.0, "drop": .1}, "out": {"raise": (35.0,), "drop": .3}},
                fields=(Number("long", "Boom", 9.0, 36.0, 1.0),)),
-           Shape("lattice_boom", "Lattice boom", lattice, asks=("long", "high")), Shape("rope_wheel", "Rope wheel", rope_wheel, asks=("r", "wide")), Shape("hook_block", "Hook block", hook_block, asks=("r",)),
-           Shape("gantry", "Gantry", gantry, asks=("sizes", "wide", "r")))
+           Shape("lattice_boom", "Lattice boom", lattice, asks=("long", "high", "wide")), Shape("rope_wheel", "Rope wheel", rope_wheel, asks=("r", "wide")), Shape("hook_block", "Hook block", hook_block, asks=("r",)),
+           Shape("gantry", "Gantry", gantry, asks=("sizes", "wide", "r", "drop")))

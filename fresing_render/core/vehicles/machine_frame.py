@@ -26,7 +26,7 @@ STANDS = (("drive", "As it drives", 4), ("half", "Half up", 0), ("up", "Up", 0),
 
 # triangles: close, near, light (tasks/0885-simple-and-detailed-vehicles.md: the whole machine at most 200,000, 60,000, 6,000)
 BUDGET = {"body": (40000, 9000, 850), "weight": (20000, 4500, 350), "drive": (12000, 2200, 150), "cab": (40000, 10000, 900), "wheel": (8000, 1500, 110), "tyre": (8000, 1500, 90),
-          "axle": (6000, 700, 50), "arm": (10000, 1500, 130), "ram": (1200, 330, 36), "line": (2600, 420, 32), "tool": (26000, 4500, 420), "leg": (7000, 900, 80), "thing": (6000, 700, 60)}
+          "axle": (6000, 700, 50), "arm": (10000, 1500, 280), "ram": (1200, 330, 36), "line": (2600, 420, 40), "tool": (26000, 4500, 420), "leg": (7000, 900, 100), "thing": (6000, 700, 60)}
 FAR = {"body": 50, "cab": 50, "wheel": 22, "weight": 14, "drive": 0, "tyre": 0, "axle": 0, "arm": 48, "ram": 0, "line": 0, "tool": 14, "leg": 24, "thing": 0}
 
 
@@ -183,6 +183,7 @@ class Tool(Module):
     ahead: Callable = lambda v: 0.0     # metres it pushes the load forward
     least: Callable = lambda v: 0.0     # tonnes that must be left to carry for it to make sense
     digs: bool = False                  # it may go below the ground
+    fits: Callable = lambda v: ()       # [(why its own numbers do not suit this machine, the choices it is about), …], as ``Arm.work``
     moves: tuple = ()
     rig: Optional[Callable] = None      # rig(v, base, at) -> Rig of its own moving parts, standing on ``base`` at the point ``at``; its ``make`` is then not used
     role = "tool"
@@ -194,6 +195,7 @@ class Legs(Module):
     room: Callable = lambda v: .3
     pairs: int = 1
     rig: Callable = None
+    fits: Callable = lambda v: ()       # as ``Tool.fits``
     moves: tuple = ()
     role = "legs"
 
@@ -230,6 +232,7 @@ FACTS = {
     "deck": "height of the hood or chassis", "seat": "x, y of the driver's place", "room": "its length and width", "arm": "x, y, z where the arm is hung on", "arm_wide": "how wide it may be there",
     "face": "x of the front face of what it carries, as it drives", "ring": "x, y, z of the ring it turns on, () = none", "waist": "x where it bends", "legs": "free stretches for legs", "leg_z": "the height of their beams",
     "tyre_r": "the (front) tyre's radius", "tyre_w": "its width", "rear_r": "the rear tyre's radius", "rear_w": "its width", "tyre": "air, solid or foam", "run": "the wheels' module", "steer": "which wheels steer",
+    "swing": "degrees the steered wheels turn at most, the inner one", "clear": "half the width that stays free between the wheels, turned too",
     "drive": "the drive's module", "place": "the driver's place's module", "weight": "the counterweight's module", "tool": "the tool's module", "doors": "closed or open", "n": "the size class's other numbers, as ((name, number), …)",
     "exhaust": "x, y, z where an exhaust comes out", "bottle": "x, y, z of a gas bottle's cradle", "flap": "x from, x to, y, z from, z to of the engine's or battery's cover",
     "half": "a small thing: half the length of the edge it sits on",
@@ -273,7 +276,7 @@ def _fixed(machine_id: str) -> tuple:
         return Field(i, label, tuple(sorted(opts, key=lambda o: o.id != lead)), True, group)
     head = [one("size", "Size", [(k.id, k.label, k.often) for k in m.sizes], "Machine"),
             *(Number(i, label, *_range(m, i), .01, "m", True, "Machine") for i, label in (("wheelbase", "Wheelbase"), ("width", "Width"), ("top", "Height of the roof"))),
-            Number("door", "Goes through a door of", 1.8, 5.0, .05, "m", True, "Machine")]
+            Number("door", "Goes through a door (arm lowered) of", 1.8, 5.0, .05, "m", True, "Machine")]
     things = [t for t in modules("thing")]
     last = [Several("things", "Lamps and small things", tuple(Option(t.id, t.label, t.weight, t.fields) for t in things), True, "Things"),
             Field("doors", "Doors", (Option("closed", "Closed", 1), Option("open", "Driver's door open", 0)), True, "Condition")]
@@ -395,7 +398,8 @@ class MachineFrame(Frame):
     def title(self, sp) -> str:
         m, lay = machine_of(sp), self.layout(sp)
         words = [p.label for r in ("drive", "place", "tool") if (p := lay.has.get(r)) is not None]
-        return ", ".join([m.label, lay.klass.label, *(w[:1].lower() + w[1:] for w in words)])
+        high = [f"to {lay.value('arm_height'):g} m"] if "arm_height" in lay.f and lay.value("arm_height") else []
+        return ", ".join([m.label, lay.klass.label.split(",")[0], *high, *(w[:1].lower() + w[1:] for w in words)])
 
     def mechanism(self, sp) -> dict:
         """What moves, as plain data: ``machine_space.Layout.mechanism``."""

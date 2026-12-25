@@ -22,7 +22,7 @@ def folding(v, base) -> Rig:
         nodes += [Node(f"leg_{i}", f"Leg, {t}", base, (x, s * y, z), "x", lambda p, at, s=s: s * (up + (down - up) * p["legs"] / 100)), Node(f"foot_{i}", f"Foot, {t}", f"leg_{i}", (x, s * (y + L), z), "x", lambda p, at, s=s: -s * (up + (down - up) * p["legs"] / 100))]
         puts += [Put("fold_leg", {"long": L, "wide": .16}, f"leg_{i}", (x, s * y, z), "leg", (1, s)), Put("foot_plate", {"long": .40, "wide": .30}, f"foot_{i}", (x, s * (y + L), z), "leg", (1, s))]
         rams.append(Ram(f"leg_{i}", f"Leg cylinder, {t}", (base, (x, s * (y - q[0]), z + q[1])), (f"leg_{i}", (x, s * (y + q[2] * L), z + .03)), .042, (1.0, 0.0, 0.0)))
-    return Rig(MOVES, nodes, puts, rams, marks=[(f"foot_{i}", (x + .2, s * (y + L + .15), z - .085)) for s, i in ((1, "l"), (-1, "r"))])
+    return Rig(MOVES, nodes, puts, rams, marks=[(f"foot_{i}", (x + d, s * (y + L + .15), z - .085)) for s, i in ((1, "l"), (-1, "r")) for d in (.2, -.2)])
 
 
 def fold_pins(L, down, up, room) -> tuple:
@@ -61,8 +61,14 @@ def sliding(v, base) -> Rig:
             nodes += [Node(f"beam_{i}", f"Outrigger, {e} {t}", base, (x + dx, s * tuck, z), "slide", lambda p, at: out * min(1.0, p["legs"] / 60), (0.0, float(s), 0.0)),
                       Node(f"leg_{i}", f"Leg, {e} {t}", f"beam_{i}", (x + dx, s * tuck, z), "slide", lambda p, at: foot * max(0.0, (p["legs"] - 60) / 40), (0.0, 0.0, -1.0))]
             puts += [Put("leg_beam", {"long": round(min(out + .35, 2 * tuck - .10), 3)}, f"beam_{i}", (x + dx, s * tuck, z), "leg", (1, s)), Put("push_leg", {"high": round(z, 3), "drop": round(z - foot, 3)}, f"leg_{i}", (x + dx, s * tuck, z), "leg", (1, s))]
-            marks.append((f"leg_{i}", (x + dx, s * (tuck + .17), .3)))
+            marks += [(f"leg_{i}", (x + dx + d, s * (tuck + .03 + e), .3)) for d, e in ((.17, 0), (-.17, 0), (0, .17))]
     return Rig(MOVES, nodes, puts, marks=marks)
+
+
+def in_the_box(v) -> list:
+    """How far a beam comes out and still has 35 cm in the other end of its box."""
+    most = math.floor((2 * (v.width / 2 - .20) - .45) * 20) / 20
+    return [(f"On a machine {v.width:.2f} m wide the outriggers slide out at most {most:g} m, not {v.out:g}", ("out",))] if v.out is not None and v.out > most + 1e-6 else []
 
 
 def fold_leg(v):
@@ -119,6 +125,6 @@ def push_leg(v):
 
 MODULES = (
     Legs("fold", "Two legs in front", None, asks=("legs", "leg_z", "width"), room=lambda v: .42, pairs=1, rig=folding, moves=MOVES, gives=("legs",)),
-    Legs("slide", "Four outriggers", None, asks=("legs", "leg_z", "width"), room=lambda v: .30, pairs=2, rig=sliding, moves=MOVES, gives=("legs",), fields=(Number("out", "Slide out", .6, 2.5, .05),)),
+    Legs("slide", "Four outriggers", None, asks=("legs", "leg_z", "width"), room=lambda v: .30, pairs=2, rig=sliding, fits=in_the_box, moves=MOVES, gives=("legs",), fields=(Number("out", "Slide out", .6, 2.5, .05),)),
     Shape("fold_leg", "Leg", fold_leg, asks=("long", "wide")), Shape("leg_post", "Leg post", leg_post, asks=("high", "wide")), Shape("foot_plate", "Foot", foot_plate, asks=("long", "wide")), Shape("leg_box", "Outrigger box", leg_box, asks=("wide",)),
     Shape("leg_beam", "Outrigger beam", leg_beam, asks=("long",)), Shape("push_leg", "Outrigger leg", push_leg, asks=("high", "drop")))

@@ -61,6 +61,12 @@ def back_of(v) -> float:
     return .03 + .045 * tool_scale(v)
 
 
+def hooks_at(v) -> tuple:
+    """Where a tool's hooks grip what holds it: (to each side of the middle, the lower one's height, the upper one's)."""
+    s = tool_scale(v)
+    return .28 * s, .12 * s, .42 * s
+
+
 def tool_scale(v) -> float:
     return max(.75, min(2.6, (v.lifts / 3.5) ** .45))
 

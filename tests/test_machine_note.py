@@ -38,7 +38,7 @@ def shelf(monkeypatch):
 
 
 def test_the_examples_make_a_machine_that_works(shelf):
-    assert set(shelf) == {"strobe", "carpet_pole", "tilt_arm", "tilt_beam", "yard_hauler"}
+    assert set(shelf) == {"strobe", "carpet_pole", "tilt_arm", "tilt_beam", "yard_hauler", "tipping_bin", "bin_frame", "bin_box"}
     sp = V.new("forklift", design="machine_yard_hauler", things=["strobe", "beacon"])
     assert V.problems(sp) == [] and F.FRAME.title(sp).startswith("Yard hauler, 3 t")
     for more in ({}, {"to_raise": 35.0}, {"to_raise": 62.0, "size": "5", "to_steer": 30.0}, {"arm_long": 2.6}):
@@ -65,7 +65,22 @@ def test_the_pole_goes_on_a_forklift_of_its_size(shelf):
         F.add(m)
 
 
+def test_the_bin_tips_with_its_cylinder(shelf):
+    from dataclasses import replace
+    m = F.module("machine", "forklift")
+    F.drop("machine", "forklift")
+    F.add(replace(m, has={**m.has, "tool": ("forks", "tipping_bin")}))
+    try:
+        for size in ("2", "5"):
+            for tip in (0.0, 25.0, 50.0):
+                q = F.FRAME.layout(V.new("forklift", design="machine_forklift", size=size, tool="tipping_bin", to_tip_bin=tip, to_lift=1.0))
+                assert q.clashes == [] and H.hits(q) == [] and q.state.value["bin"] == -tip
+    finally:
+        F.drop("machine", "forklift")
+        F.add(m)
+
+
 def test_the_table_of_limits_is_the_code_s():
-    for word, kind in (("| body |", "body"), ("| cab |", "cab"), ("| weight |", "weight"), ("| tool |", "tool"), ("| drive |", "drive"), ("| arm (", "arm"), ("| wheel |", "wheel"), ("| leg (", "leg"), ("| thing |", "thing")):
+    for word, kind in (("| body |", "body"), ("| cab |", "cab"), ("| weight |", "weight"), ("| tool |", "tool"), ("| drive |", "drive"), ("| arm (", "arm"), ("| wheel |", "wheel"), ("| leg (", "leg"), ("| cylinder (", "ram"), ("| chain, ", "line"), ("| axle |", "axle"), ("| thing |", "thing")):
         row = next(r for r in TEXT.splitlines() if r.startswith(word))
         assert [int(c.replace(",", "")) for c in row.split("|")[2:6]] == [*F.BUDGET[kind], F.FAR[kind]], word

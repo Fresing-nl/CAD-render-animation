@@ -262,3 +262,105 @@ def test_equal_machines_share_their_shapes():
     keys = lambda q: {p.key for p in q.pieces() if p.kind not in ("line", "cab")}                     # noqa: E731
     assert len(keys(a) ^ keys(b)) <= 2                                    # lifted: the same rails, only the chains are laid anew
     assert isinstance(next(p for p in b.pieces() if p.node == "mast_2"), M.Posed) or True
+
+
+# ------------------------------------------------------------------------------- what an independent tester found (each failed before)
+def kinks(P):
+    """The sharpest corner of a hose, degrees."""
+    d = np.diff(np.array(P), axis=0)
+    d = d[np.linalg.norm(d, axis=1) > 1e-6]
+    u = d / np.linalg.norm(d, axis=1)[:, None]
+    return float(np.degrees(np.arccos(np.clip((u[1:] * u[:-1]).sum(1), -1, 1))).max())
+
+
+@pytest.mark.parametrize("i, pose", [("telehandler", {"to_raise": 54.0, "to_extend": 1.0, "to_tip": -74.0}), ("telehandler_turning", {"to_raise": 62.0, "to_tip": -50.0}), ("digger", {"to_raise": 53.0, "to_stick": -97.0, "to_curl": -67.0}),
+                                     ("wheel_loader", {"to_raise": 40.0, "to_tip": -30.0}), ("forklift", {"to_tilt": 5.0})])
+def test_hoses_hang_without_a_kink(i, pose):
+    q = lay({**new(i), **pose})
+    q.rig.measured()                                                      # (as when it is drawn: how long each hose is)
+    P = {c.id: kinks(c.path(q.state.at, q.state.p)) for c in q.rig.lines if c.shape == "hose" and "mast" not in c.id and "free" not in c.id}
+    assert P and max(P.values()) < 70, P
+
+
+def test_every_thing_can_be_put_on_every_machine_that_offers_it():
+    n = 0
+    for design in TYPES:
+        sp = V.new(V.design(design).kind, design=design)
+        f = next((f for f in F.fields(sp) if f.id == "things"), None)
+        for o in f.options if f else ():
+            if F.FRAME.why_not(sp, "things", [o.id]) or lay({**sp, "things": [o.id]}).clashes:
+                continue
+            for level in ("near", "light"):
+                drawn = [p for p in lay({**sp, "things": [o.id]}).pieces() if p.kind == "thing"]
+                assert drawn and (all([M.model_of(p, level, False, F.BUDGET).parts for p in drawn]) or o.id == "number"), o.id       # (a fleet number is a sign, no part)
+            n += 1
+    assert n > 40
+
+
+def test_a_cylinder_that_cannot_be_built_is_a_sentence():
+    from fresing_render.core.vehicles.machine_arm import Rig
+    r = type("R", (), {"r": .05})()
+    assert Rig.rods(r, 1.0, 1.6) >= 1 and Rig.rods(r, .10, 3.0) == 0
+    for size in ("2_5", "4"):                                             # every length a boom may be asked for: right, or refused in words
+        for h in np.arange(4.0, 18.1, 1.0):
+            q = lay({**new("telehandler", size=size), "arm_height": float(h)})
+            assert all(H.sentence(c.text) for c in q.clashes)
+            assert q.clashes or q.pieces()
+
+
+@pytest.mark.parametrize("i", ["forklift", "telehandler", "scissor", "wheel_loader"])
+def test_turned_wheels_clear_the_machine(i):
+    for size in F.module("machine", i).sizes:
+        q = lay(new(i, size=size.id))
+        mv = next((m for m in q.rig.moves if m.id == "steer"), None)
+        for x in (mv.lo, mv.hi) if mv else ():
+            assert H.hits(lay({**new(i, size=size.id), "to_steer": mv.on_step(x)})) == [], (size.id, x)
+
+
+def test_a_door_counts_the_arm_as_it_drives():
+    sp = V.change(new("forklift", size="3_5"), door=2.4)
+    q = lay(sp)
+    assert q.clashes == [] and max(q.size().height, q.low) <= 2.4
+    assert any("door" in c.text for c in lay({**new("telehandler", size="4"), "door": 1.9}).clashes)
+
+
+def test_the_size_said_is_the_size_drawn():
+    rng, n = random.Random(12), 0
+    while n < 16:
+        q = lay(H.anyone(rng))
+        if q.clashes:
+            continue
+        n += 1
+        s, P = q.size(), np.concatenate([p.V for pc in q.pieces() for p in M.placed(M.model_of(pc, "light", False, F.BUDGET), pc).parts if "MIRROR" not in p.name and len(p.V)])
+        assert P[:, 0].min() > s.rear - .15 and P[:, 0].max() < s.front + .15 and P[:, 2].max() < s.height + .15 and np.abs(P[:, 1]).max() < s.width / 2 + .15, (q.sp["design"], q.pose)
+
+
+@pytest.mark.parametrize("i", STARTS)
+def test_nothing_hangs_in_the_air(i):
+    fine = {"BEACON FOOT / BEACON", "MAST CROSS / CHAIN WHEEL", "MAST RAIL / CHAIN WHEEL", "MAST CROSS / CYLINDER PORT"}         # a lamp in its dome; the wheels of a mast of three or four are 0891c's
+    got = {n: d for n, d in H.loose(lay(STARTS[i][1])) if n not in fine}
+    assert got == {}
+
+
+@pytest.mark.parametrize("size", ["5", "12", "20"])
+def test_a_loader_s_link_never_grows(size):
+    q = lay(new("wheel_loader", size=size))
+    L, moves = [], {m.id: m for m in q.rig.moves}
+    bar = next(p.v["long"] for p in q.rig.puts if p.on == "bar")
+    for r in np.linspace(moves["raise"].lo, moves["raise"].hi, 7):
+        for t in np.linspace(moves["tip"].lo, moves["tip"].hi, 7):
+            s = q.rig.solve({**q.pose, "raise": float(r), "tip": float(t)})
+            L.append((np.linalg.inv(s.M["bucket"]) @ [*s.at("bar", np.add(q.rig.nodes["bar"].at, (bar, 0, 0))), 1.0])[:3])
+    assert np.ptp(np.array(L), axis=0).max() < .002
+
+
+def test_an_arm_without_a_tool_does_not_go_into_the_ground():
+    sp = {**new("telehandler", size="4"), "tool": "none"}
+    low = next(m for m in lay(sp).rig.moves if m.id == "raise").lo
+    q = lay({**sp, "to_raise": low, "to_extend": next(m for m in lay(sp).rig.moves if m.id == "extend").hi})
+    assert any("ground" in c.text for c in q.clashes)
+
+
+def test_a_bucket_too_wide_and_a_boom_too_short_are_refused():
+    assert any(H.sentence(c.text) and "wide" in c.text for c in lay({**new("digger", size="8"), "tool_wide": 1.9}).clashes)
+    assert lay({**new("telehandler", size="4"), "arm_height": 4.0}).clashes

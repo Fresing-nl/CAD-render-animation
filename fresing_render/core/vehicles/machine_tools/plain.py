@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..kit import Model
 from ..machines import fork, post
-from ..machine_parts._kit import FRONT, SIDE, back_of, tool_scale, Bench, Coupler, Field, Number, Option, Tool, cast, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
+from ..machine_parts._kit import FRONT, SIDE, back_of, hooks_at, tool_scale, Bench, Coupler, Field, Number, Option, Tool, cast, math, np, pinned, plate, rbox, rounded, tube  # noqa: F401
 
 
 def fork_size(v) -> tuple:
@@ -12,10 +12,17 @@ def fork_size(v) -> tuple:
     return (v.long if v.long is not None else 1.2 if v.lifts < 5 else 1.5 if v.lifts < 9 else 2.4), .12 * s ** 1.2, .045 * s, .46 * s, .56 * s, min(v.width * .92, 2.4), 1.05 * s ** .7
 
 
+def hooked(v, b, name, x=.008, mat="body"):
+    """The four hooks a tool hangs on, from ``x`` back to where its holder ends (``back_of``)."""
+    s, d, (y, *zs) = tool_scale(v), back_of(v), hooks_at(v)
+    b.add(*(rbox(name, mat, (d + x, .06 * s, .10 * s), ((x - d) / 2, q * y, z), .006, 1) for q in (1, -1) for z in zs))
+
+
 def forks(v):
     b = Bench(v)
     L, w, t, h, gap, wide, high = fork_size(v)
     b.add(*(fork(L, w, t, h, (0, s * gap / 2, 0), "body") for s in (1, -1)))
+    hooked(v, b, "FORK HOOK", -t * .8)
     if v.guard == "yes":
         x, W = -.022, wide * .96
         b.add(post("LOAD GUARD", "black", [(x, -W / 2, h - .05), (x, -W / 2, high), (x, W / 2, high), (x, W / 2, h - .05)], .022, .05, (1, 0, 0), .004, .05))
@@ -57,8 +64,8 @@ def bucket(v):
     r = .34 * H
     o = [(D * .80, H), (.02, H * .98), *[(.02 + r + r * math.cos(q), .01 + r + r * math.sin(q)) for q in a[::-1]], (D, .01)]
     b, _P = scoop(v, "BUCKET", W, o, t)
-    d = back_of(v)                                                    # its hooks, behind the back plate
-    b.add(*(rbox("BUCKET HOOK", "body", (d, .05 * tool_scale(v), .62 * H), (-d / 2 + .01, s * .22 * min(W, 2.4), .42 * H), .008, 1) for s in (1, -1)))
+    hooked(v, b, "BUCKET HOOK", .03)
+    b.add(*(rbox("BUCKET HOOK", "body", (.05, .05 * tool_scale(v), .46 * H), (.005, s * hooks_at(v)[0], .36 * H), .006, 1) for s in (1, -1)))
     b.add(rbox("BUCKET EDGE", "steel", (.16, W + .02, .022), (D - .04, 0, .011), .004, 1))
     if v.near and v.teeth == "yes":
         n = max(5, round(W / .28))
@@ -110,6 +117,8 @@ def hook(v):
     """A hook hanging from its frame on the coupler."""
     b, s = Bench(v), tool_scale(v)
     b.add(rbox("HOOK FRAME", "body", (.55 * s, .16 * s, .16 * s), (.27 * s, 0, .40 * s), .02, 2), *(plate("HOOK FRAME", "body", rounded([(0, .05), (.05, .05), (.36 * s, .33 * s), (.30 * s, .40 * s), (0, .60 * s)], .02, 3), SIDE, q * .20 * s - .012, q * .20 * s + .012, 0) for q in (1, -1)))
+    hooked(v, b, "HOOK FRAME", .02)
+    b.add(rbox("HOOK FRAME", "body", (.04, .64 * s, .10 * s), (.018, 0, .42 * s), .008, 1), rbox("HOOK FRAME", "body", (.04, .64 * s, .10 * s), (.018, 0, .12 * s), .008, 1))
     x, z = .46 * s, .30 * s
     a = np.radians(np.linspace(100, -160, v.pick(20, 12, 6)))
     b.add(tube("HOOK SHANK", "castiron", [(x, 0, z + .04), (x, 0, z - .07 * s)], .022 * s, 10), tube("HOOK", "castiron", [(x + .058 * s * math.cos(t), 0, z - .13 * s + .058 * s * math.sin(t)) for t in a], .018 * s, v.pick(12, 8, 4)))
@@ -120,14 +129,24 @@ def quick(v):
     """A quick coupler: a frame with two hooks and a lock."""
     b, s = Bench(v), tool_scale(v)
     w = min(.95 * s, v.width * .8)
-    b.add(*(rbox("COUPLER", "black", (.045, w, .09 * s), (.030, 0, z), .008, 1) for z in (.10 * s, .42 * s)), *(rbox("COUPLER SIDE", "black", (.07, .035, .44 * s), (.042, q * w * .42, .26 * s), .006, 1) for q in (1, -1)), tube("COUPLER LOCK", "chrome", [(.055, -w * .48, .10 * s), (.055, w * .48, .10 * s)], .016 * s, 10))
+    hooked(v, b, "COUPLER HOOK", .012, "black")
+    b.add(*(rbox("COUPLER", "black", (.075, w, .09 * s), (.045, 0, z), .008, 1) for z in (.10 * s, .42 * s)), *(rbox("COUPLER SIDE", "black", (.07, .035, .44 * s), (.042, q * w * .42, .26 * s), .006, 1) for q in (1, -1)), tube("COUPLER LOCK", "chrome", [(.055, -w * .48, .10 * s), (.055, w * .48, .10 * s)], .016 * s, 10))
     return b.done()
 
 
 BIG = ("lifts", "width")
+
+
+def _too_wide(v, wide, most=None, least=0.0) -> list:
+    if wide < least - 1e-6:
+        return [(f"A bucket of {wide:g} m is too narrow for this arm: at least {least:g} m", ("wide",))]
+    most = round(1.35 * v.width + .2, 1) if most is None else most
+    return [(f"A bucket of {wide:g} m is too wide for this machine: at most {most:g} m", ("wide",))] if wide > most + 1e-6 else []
+
+
 MODULES = (
     Tool("forks", "Forks", forks, weight=6, asks=BIG, heads=("carriage", "coupler"), box=forks_box, mass=lambda v: 0.0, least=lambda v: .85 * v.lifts, fields=(Number("long", "Length of the forks", .8, 2.4, .05), Field("guard", "Load guard", (Option("yes", "Yes", 4), Option("no", "No", 1))))),
-    Tool("bucket", "Loading bucket", bucket, weight=2, asks=BIG, heads=("coupler",), box=bucket_box, takes=(1.0, 30.0), mass=lambda v: .10 * v.lifts, least=lambda v: .5 * v.lifts, digs=False, fields=(Number("wide", "Width of the bucket", 1.0, 4.2, .05), Field("teeth", "Teeth", (Option("no", "No", 2), Option("yes", "Yes", 1))))),
-    Tool("digging", "Digging bucket", digging, weight=5, asks=("n", "lifts"), heads=("pins",), box=digging_box, digs=True, fields=(Number("wide", "Width of the bucket", .2, 2.0, .05),)),
+    Tool("bucket", "Loading bucket", bucket, weight=2, asks=BIG, heads=("coupler",), box=bucket_box, takes=(1.0, 30.0), fits=lambda v: _too_wide(v, bucket_size(v)[0]), mass=lambda v: .10 * v.lifts, least=lambda v: .5 * v.lifts, digs=False, fields=(Number("wide", "Width of the bucket", 1.0, 4.2, .05), Field("teeth", "Teeth", (Option("no", "No", 2), Option("yes", "Yes", 1))))),
+    Tool("digging", "Digging bucket", digging, weight=5, asks=("n", "lifts"), heads=("pins",), box=digging_box, digs=True, fits=lambda v: _too_wide(v, dig_size(v)[0], round(2.1 * dig_size(v)[1], 1), math.ceil(.51 * dig_size(v)[1] * 20) / 20), fields=(Number("wide", "Width of the bucket", .2, 2.0, .05),)),
     Tool("hook", "Hook", hook, weight=1, asks=("lifts",), heads=("coupler",), box=lambda v: ((0.0, -.22 * tool_scale(v), .05), (.56 * tool_scale(v), .22 * tool_scale(v), .6 * tool_scale(v))), mass=.15, least=lambda v: .5 * v.lifts),
     Coupler("quick", "Quick coupler", quick, asks=BIG, ahead=lambda v: .085 + back_of(v), heads=("coupler",), mass=.12))

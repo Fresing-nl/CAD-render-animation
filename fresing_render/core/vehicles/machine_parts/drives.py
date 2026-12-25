@@ -9,6 +9,8 @@ def flap(v, b, name="ENGINE COVER"):
     if not v.flap or not v.near:
         return
     x0, x1, y, z0, z1 = v.flap
+    if x1 - x0 < .22 or z1 - z0 < .22:                                # no room for one
+        return
     for s in ((1, -1) if y > 0 else (-1,)):
         o = rounded([(x0 + .04, z0 + .05), (x1 - .04, z0 + .05), (x1 - .04, z1 - .05), (x0 + .04, z1 - .05)], .04, v.pick(6, 3, 1))
         yy = s * abs(y)
@@ -19,7 +21,7 @@ def exhaust(v, b, r=.030):
     if not v.exhaust:
         return
     x, y, z = v.exhaust
-    b.add(tube("EXHAUST", "steel", bent([(x, y, z - .06), (x, y, z + .42), (x - .10, y, z + .50)], .06), r, v.pick(18, 12, 5)), revolve("EXHAUST FOOT", "black", [(0, 0), (r * 1.7, 0), (r * 1.7, .015), (0, .015)], 18, "z").moved(t=(x, y, z)))
+    b.add(tube("EXHAUST", "steel", bent([(x, y, z - .32), (x, y, z + .42), (x - .10, y, z + .50)], .06), r, v.pick(18, 12, 5)), revolve("EXHAUST FOOT", "black", [(0, 0), (r * 1.7, 0), (r * 1.7, .015), (0, .015)], 18, "z").moved(t=(x, y, z)))
     if v.near:
         b.add(tube("HEAT SHIELD", "black", [(x, y, z + .06), (x, y, z + .34)], r * 1.45, v.pick(18, 12, 5)))
 
@@ -39,19 +41,19 @@ def gas(v):
     prof = [(0, -h - .06), (r * .6, -h - .05), (r, -h + .02), (r, h - .04), (r * .72, h + .03), (.045, h + .06), (.045, h + .09), (0, h + .09)]
     b.add(revolve("GAS BOTTLE", "alu", prof, v.pick(40, 24, 8)).moved(t=(x, y, zc)))
     for s in (-.16, .14):
-        b.add(rbox("BOTTLE CRADLE", "black", (.32, .05, .12), (x, y + s, z + .045), .008, 1))
+        b.add(rbox("BOTTLE CRADLE", "black", (.32, .05, .34), (x, y + s, z - .065), .008, 1))
         if v.near:
             b.add(revolve("BOTTLE STRAP", "steel", [(r + .001, s - .02), (r + .006, s - .02), (r + .006, s + .02), (r + .001, s + .02)], 28, closed=True).moved(t=(x, y, zc)))
     if v.near:
         b.add(revolve("BOTTLE COLLAR", "steel", [(.095, h + .02), (.100, h + .12), (.094, h + .12), (.089, h + .02)], 20, closed=True).moved(t=(x, y, zc)), rbox("BOTTLE VALVE", "steel", (.03, .07, .05), (x, y + h + .10, zc), .008, 1),
-              tube("GAS HOSE", "red_hose", [(x, y + h + .13, zc), (x + .08, y + h + .15, zc), (x + .16, y + h + .08, zc - .08), (x + .20, y + h - .02, z + .004)], .008, 8, spline=v.pick(6, 4, 0)))
+              tube("GAS HOSE", "red_hose", [(x, y + h + .13, zc), (x + .08, y + h + .15, zc), (x + .16, y + h + .08, zc - .08), (x + .20, y + h - .02, z - .12)], .008, 8, spline=v.pick(6, 4, 0)))
     return b.done()
 
 
 def electric(v):
     b = Bench(v)
     flap(v, b, "BATTERY COVER")
-    if v.flap and v.near:
+    if v.flap and v.near and v.flap[1] - v.flap[0] > .32:
         x0, x1, y, z0, z1 = v.flap
         s = 1 if y > 0 else -1
         b.add(rbox("CHARGING PLUG", "black", (.12, .016, .10), (x1 - .16, y + s * .010, z0 + .16), .012, 2), rbox("CHARGE LAMP", "mark_green", (.05, .006, .012), (x1 - .16, y + s * .019, z0 + .235), .002, 1))

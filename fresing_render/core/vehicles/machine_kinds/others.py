@@ -24,7 +24,7 @@ def digger(g) -> Plan:
     seat = (ring[0] + .50 * k + .32, W * .48 - room[1] / 2)
     deck = g.floor + .55 + .55 * k
     mounts = {"back": Mount((g.rear - .002, 0.0, g.floor + .5 * (deck - g.floor)), (-1, 0, 0), W * .22), "hood": Mount((g.rear + 1.0 * k, 0.0, deck - .004), (0, 0, 1), W * .28)}
-    xh = seat[0] - room[0] / 2 - .06
+    xh = min(seat[0] - room[0] / 2 - .06, ring[0] + .16 * k - .78 * hw)
     x0 = g.rear + .9
     return Plan(g.rear, r, r * .9, floor, deck, seat, room, (ring[0] + .16 * k, seat[1] - room[1] / 2 - 1.14 * hw - .02, g.pin), hw, 0.0, ring=ring, mounts=mounts, flap=(x0, max(xh - .05, x0 + .3), W * .48, floor + .10, deck - .06), exhaust=(g.rear + 1.0 * k, -.30 * W, deck),
                 solids=((-wb - r, r, W / 2, 0.0, 2 * r, False), (g.rear, seat[0] + room[0] / 2, W / 2, g.floor, deck, True), (seat[0] - room[0] / 2, seat[0] + room[0] / 2, W / 2, floor, g.top, True)))

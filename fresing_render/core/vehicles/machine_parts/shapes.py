@@ -35,10 +35,15 @@ def axle(v):
     b.add(rbox("AXLE", "castiron", (1.7 * r, 2 * t, 1.6 * r), (0, 0, 0), r * .3 if v.near else 0, 2 if v.near else 0))
     if v.driven and v.near:
         b.add(revolve("DIFFERENTIAL", "castiron", [(0, -1.5 * r), (.8 * r, -1.4 * r), (1.5 * r, -.5 * r), (1.5 * r, .5 * r), (.8 * r, 1.4 * r), (0, 1.5 * r)], v.pick(28, 16, 6)))
-    if v.near:
+    if v.near:                                                        # (a steered wheel has its own piece: ``spindle``)
         for s in (1, -1):
-            b.add(tube("STEERING PIN" if v.steered else "HUB", "castiron", [(0, s * (t - r * .5), -r * 1.1), (0, s * (t - r * .5), r * 1.1)] if v.steered else [(0, s * (t - .02), 0), (0, s * (t + .02), 0)], r * (.5 if v.steered else 1.0), v.pick(18, 12, 6)))
+            b.add(tube("STEERING PIN" if v.steered else "HUB", "castiron", [(0, s * (t - r * .5), -r * 1.1), (0, s * (t - r * .5), r * 1.1)] if v.steered else [(0, s * (t - .02), 0), (0, s * (t + v.wide), 0)], r * (.5 if v.steered else .62), v.pick(18, 12, 6)))
     return b.done()
+
+
+def spindle(v):
+    """What a steered wheel turns on: from its disc, ``wide`` outside its middle (0), in to the axle's end, ``long`` further in; it turns with the wheel."""
+    return Model([tube("HUB", "castiron", [(0, -v.long, 0), (0, v.wide, 0)], v.r, v.pick(18, 12, 4))])
 
 
 def bogie(v):
@@ -109,6 +114,6 @@ def rope(v):
 
 MODULES = (
     Shape("wheel", "Wheel", wheel, asks=("tyre_r", "tyre_w", "tyre", "driven")), Shape("tyre", "Second tyre", twin, asks=("tyre_r", "tyre_w", "tyre")),
-    Shape("axle", "Axle", axle, asks=("track", "r", "driven", "steered")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
+    Shape("axle", "Axle", axle, asks=("track", "r", "driven", "steered", "wide")), Shape("spindle", "Steered hub", spindle, asks=("long", "wide", "r")), Shape("bogie", "Steered pair", bogie, asks=("tyre_r", "track", "high")),
     Shape("ram_tube", "Cylinder", ram_tube, asks=("long", "r", "bore", "foot")), Shape("ram_rod", "Cylinder rod", ram_rod, asks=("long", "r", "eye")),
     Shape("hose", "Hose", hose, asks=("points", "r")), Shape("chain", "Chain", chain, asks=("points", "wide", "thick")), Shape("rope", "Rope", rope, asks=("points", "r")))

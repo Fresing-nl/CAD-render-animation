@@ -150,6 +150,13 @@ def length(P) -> float:
     return float(np.linalg.norm(np.diff(np.asarray(P, float), axis=0), axis=1).sum())
 
 
+def hung(a, da, b, db, long: float, r: float, down, n: int = 17) -> list:
+    """A hose as it really hangs between its ends: ``core/flex.py``, the app's own hoses, its belly held in the plane of a plain ``bow``."""
+    from ..flex import solve_hose
+    got = solve_hose(a, da, b, -np.asarray(db, float), long, 9 * r + .06, .12, 5 * r, tuple(down), n, guide=bow(a, da, b, db, long, 9))
+    return got.points[0].tolist() if np.isfinite(got.points).all() else bow(a, da, b, db, long, n)
+
+
 def _bow(a, da, b, db, h, t):
     return (1 - t) ** 3 * a + 3 * t * (1 - t) ** 2 * (a + da * h) + 3 * t * t * (1 - t) * (b + db * h) + t ** 3 * b
 
@@ -175,7 +182,8 @@ def hose(id_, name, on, a, da, b, db, r=.012, slack=1.06, kind="hose") -> Line:
 
     def path(at, p):
         A, dA, B, dB = ends(at)
-        return bow(A, dA, B, dB, kept["long"])
+        down = at("body", (0, 0, -1), on) - at("body", (0, 0, 0), on)
+        return hung(A, dA, B, dB, kept["long"], r, down)
 
     def measure(at):                                                  # ``at`` answers for all poses tried at once
         A, dA, B, dB = ends(at)
@@ -290,19 +298,34 @@ class Rig:
         """{node: (least, most)} of its joint over every pose tried."""
         return self.measured()[1]
 
+    def impossible(self) -> list:
+        """[(cylinder, shortest, longest)] of those no cylinder can do; a quick look at the ends of every number."""
+        S = [self.solve({})] + [self.solve({m.id: x}) for m in self.moves for x in (m.lo, (m.lo + m.hi) / 2, m.hi) if m.hi > m.lo]
+        out = []
+        for r in self.rams:
+            L = [float(np.linalg.norm(s.at(*r.b) - s.at(*r.a))) for s in S]
+            if not self.rods(r, min(L) - .004, max(L) + .004):
+                out.append((r, min(L), max(L)))
+        return out
+
+    @staticmethod
+    def rods(r: Ram, lo: float, hi: float) -> int:
+        """How many tubes come out of a cylinder that goes from ``lo`` to ``hi``; 0 = there is none."""
+        for n in range(1, 7):
+            barrel, way = lo - r.r * 1.7 - (n - 1) * .02, (hi - lo) / n
+            if way + max(.10 * barrel, 1.2 * r.r) + .02 <= barrel - r.r * .6:
+                return n
+        return 0
+
     def tubes(self, r: Ram) -> list:
         """The tubes of a cylinder, barrel first: [(length, radius, how far its front end stands from pin ``a`` when it is in, … when it is out)]; the last is
         the rod, its front end is pin ``b``."""
         lo, hi = self.sizes()[r.id]
         eye, lip = r.r * 1.7, .02
-        for n in range(1, 7):                                         # tubes that come out
-            barrel = lo - eye - (n - 1) * lip
-            way = (hi - lo) / n
-            hold = max(.10 * barrel, 1.2 * r.r)                       # what stays inside
-            if way + hold + lip <= barrel - r.r * .6:
-                break
-        else:
-            raise ValueError(f"the cylinder '{r.id}' goes from {lo:.2f} to {hi:.2f} m: move one of its pins")
+        n = self.rods(r, lo, hi) or 6                                 # tubes that come out (0: ``impossible``, the machine says so; drawn as well as it goes)
+        barrel = max(lo - eye - (n - 1) * lip, 3 * r.r)
+        way = (hi - lo) / n
+        hold = max(.10 * barrel, 1.2 * r.r)                           # what stays inside
         out = [(barrel, r.r, barrel, barrel)]
         for k in range(1, n + 1):
             rad = r.r * (1 - .44 * k / n) if n > 1 else r.r * .56

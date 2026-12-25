@@ -7,7 +7,7 @@ far as the one before it. ``lowered`` = the table of the maker's sheet as a rule
 from __future__ import annotations
 
 from ..kit import Model
-from ._kit import back_of, TOP, Arm, Bench, Field, Line, Move, Node, Number, Option, Put, Ram, Rig, Shape, hose, np, over, plate, rbox, revolve, rounded
+from ._kit import SIDE, back_of, TOP, Arm, Bench, Field, Line, Move, Node, Number, Option, Put, Ram, Rig, Shape, hose, np, over, plate, rbox, revolve, rounded
 
 FOOT = .07                              # the rails' lower end above the ground
 CARRIAGE = .785                         # the carriage with its load guard: what the sections stand above it, full free lift, 3.5 t
@@ -56,7 +56,14 @@ def sizes(v):
     s = scale(v)
     deep = min(.135 * s, .24)
     wide = min(v.arm_wide, 1.6)
-    return s, deep, .06 * s ** .7, wide
+    return s, deep, .06 * s ** .7 * (.85 if int(v.stages) == 4 else 1.0), wide
+
+
+def beside_front(v) -> tuple:
+    """How far from the middle its tilting cylinders lie, inside the lifting cylinders, and what they leave for the machine's front between them."""
+    s, wide = scale(v), min(v.arm_wide, 1.6)
+    y = wide / 2 - (.033 * s ** .7 + .028 * s + .036 * s + .010)
+    return y, y - .045 * s - .010
 
 
 def shape(v):
@@ -98,13 +105,17 @@ def rig(v, base) -> Rig:
     nodes += [Node("carriage", "Fork carriage", last, (v.face, 0.0, FOOT), "slide", lambda p, at: up(p)[1]), Node("side", "Side shift", "carriage", (v.face, 0.0, FOOT + .2), "slide", lambda p, at: p["side"], (0.0, 1.0, 0.0))]
     puts += [Put("carriage", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "long": round(v.face - x0 - deep * .35, 3), "thick": round(.05 * s, 3), "bend": round(inner, 3)}, "carriage", (v.face - back_of(v), 0.0, .05), "arm"),
              Put("shift_plate", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "thick": round(.05 * s, 3)}, "side", (v.face - back_of(v), 0.0, .05), "arm")]
+    yt = beside_front(v)[0]
+    puts += [Put("mast_eye", {"long": round(x0, 3), "wide": round(wide - 2 * (.55 * wall + .035 * s + .008 + .18 * wall), 3), "r": round(min(v.tyre_r * .24, .14) * 1.5, 3), "thick": round(wall * .18, 3), "bend": round(wide, 3), "sizes": (round(yt, 4), round(.34 * s, 4), round(x0 - .022 - .027 * s, 4), round(.030 * s, 4))}, "mast", (0.0, 0.0, v.tyre_r), "arm"),
+             Put("tilt_foot", {"wide": round(yt, 3), "long": round(.10 * s + .06, 3), "r": round(.030 * s, 4), "bend": round(max(.036 * s, v.nose - .051 * s - .05 - (x0 - .36 * s - .10)) if v.tyre_r + .28 * s > v.floor - .04 else .036 * s, 3)}, base, (x0 - .36 * s - .10, 0.0, v.tyre_r + .30 * s), "arm")]
     r = .028 * s                                                      # the lifting cylinders behind the rails
     y = wide / 2 - wall * .55
-    xc = x0 - r * 1.35
+    xc = x0 - r - .026                                                # clear of the cross members
     for q, t in ((1, "left"), (-1, "right")):
         rams.append(Ram(f"lift_{t}", f"Lifting cylinder, {t}", ("mast", (xc, q * y, FOOT + .05)), ("mast_2", (xc, q * y, FOOT + L - .06)), r))
         puts.append(Put("ram_head", {"long": round(x0 - xc + .03, 3), "r": round(r, 4)}, "mast_2", (xc, q * y, FOOT + L - .06), "arm"))
-        rams.append(Ram(f"tilt_{t}", f"Tilting cylinder, {t}", (base, (x0 - .36 * s - .10, q * (wide / 2 - .055 * s), v.tyre_r + .30 * s)), ("mast", (x0 - .015, q * (wide / 2 - .055 * s), v.tyre_r + .34 * s)), .030 * s))
+        puts.append(Put("ram_head", {"long": round(x0 - xc + .03, 3), "r": round(r, 4)}, "mast", (xc, q * y, FOOT + .05 - 2.05 * r), "arm"))
+        rams.append(Ram(f"tilt_{t}", f"Tilting cylinder, {t}", (base, (x0 - .36 * s - .10, q * yt, v.tyre_r + .30 * s)), ("mast", (x0 - .022 - .027 * s, q * yt, v.tyre_r + .34 * s)), .030 * s))
     # chains and hoses: over the wheel on a section, from the one before it to the one after it
     rc = deep * .27
     xw = x0 + deep * .55
@@ -131,10 +142,11 @@ def rig(v, base) -> Rig:
         nodes.append(Node("free", "Free lift", last, (xw, 0.0, zt), "slide", lambda p, at: up(p)[1] / 2))
         rams.append(Ram("free_lift", "Free lift cylinder", (last, (xw, 0.0, FOOT + .04)), ("free", (xw, 0.0, FOOT + f / 2 + .42 * s)), .034 * s))
         zw = FOOT + f / 2 + .42 * s + rc + .01
-        puts.append(Put("chain_wheel", {"r": round(rc, 4), "wide": round(.22 * s, 4)}, "free", (xw, 0.0, zw), "arm"))
-        for y_, kind, more, nm in ((.055 * s, "chain", link, "free_chain_l"), (-.055 * s, "chain", link, "free_chain_r"), (.088 * s, "hose", {"r": .008}, "free_hose")):
+        c = s * min(1.0, max(.35, (ys - (n - 3) * .045 * s - .022 * s) / (.108 * s)))   # as wide as fits between the others
+        puts.append(Put("chain_wheel", {"r": round(rc, 4), "wide": round(.20 * c, 4)}, "free", (xw, 0.0, zw), "arm"))
+        for y_, kind, more, nm in ((.055 * c, "chain", link, "free_chain_l"), (-.055 * c, "chain", link, "free_chain_r"), (.088 * c, "hose", {"r": .008}, "free_hose")):
             lines.append(Line(nm, "Chain" if kind == "chain" else "Hose", last, lambda at, p, y_=y_: over((xw - rc, y_, FOOT + .10), [(tuple(at("free", (xw, y_, zw), last)[[0, 2]]), rc, 1)], tuple(at("carriage", (xw + rc, y_, .05 + .36 * s), last))), kind, more))
-    lines.append(hose("tilt_hose", "Hose to the mast", base, (base, (x0 - .30 * s - .10, wide / 2 - .055 * s, v.tyre_r + .12 * s)), (1, 0, -.4), ("mast", (x0 - .03, wide / 2 - .055 * s, v.tyre_r + .14 * s)), (-1, 0, -.4), .011, 1.12))
+    lines.append(hose("tilt_hose", "Hose to the mast", base, (base, (x0 - .30 * s - .10, yt, v.tyre_r + .12 * s)), (1, 0, -.4), ("mast", (x0 - .03, yt, v.tyre_r + .14 * s)), (-1, 0, -.4), .011, 1.12))
     moves = [Move("lift", "Forks at", 0.0, lift, "m", .01, .10), MOVES[1], MOVES[2]]
     return Rig(moves, nodes, puts, rams, lines, ("side", (v.face, 0.0, 0.0)), marks)
 
@@ -151,8 +163,8 @@ def rails(v):
     p = plate("MAST RAIL", "black", np.array(o) + [0, w / 2], TOP, 0, h, .0025 if v.close else 0)
     b.add(p, p.mirrored())
     inner = w - 2 * t - .004
-    for z, high in ((h - .05, .08), *(((.10, .12),) if v.part else ((.10, .14), (h * .55, .07)))):
-        b.add(rbox("MAST CROSS", "black", (.022 if v.part == 0 else .010, w - .01 if v.part == 0 else inner + 2 * t * .7, high), (-.012 if v.part == 0 else .011 * v.part - .005, 0, z), .004, 1))     # (each section's own a little further in: they pass each other)
+    for z, high in ((h - (.15 if v.part == 0 else .05), .08), *(((.10, .12),) if v.part else ((.10, .14), (h * .55, .07)))):
+        b.add(rbox("MAST CROSS", "black", (.022 if v.part == 0 else .008, w - .01 if v.part == 0 else inner + 2 * t * .7, high), (-.012 if v.part == 0 else .011 * v.part - .005, 0, z), .004, 1))     # (each section's own a little further in: they pass each other)
     if v.near:
         for s in (1, -1):                                             # a roller at the top, the wear strips
             b.add(revolve("MAST ROLLER", "steel", [(0, 0), (d * .32, 0), (d * .32, web * 1.2), (0, web * 1.2)], v.pick(24, 12, 6)).moved(t=(d * .5, s * (w / 2 - web * 1.6) - (web * 1.2 if s < 0 else 0) + (0 if s < 0 else -web * .4), h - .12)))
@@ -166,7 +178,7 @@ def carriage(v):
     w = min(v.bend * .92, v.wide * .8)
     b.add(rbox("CARRIAGE", "black", (.03, w, z * .9), (-.045, 0, z * .55), .006, 1))
     for s in (1, -1):
-        b.add(rbox("CARRIAGE ARM", "black", (max(v.long - .09, .03), .024, z * .8), (-.05 - max(v.long - .09, .03) / 2, s * (v.bend / 2 - .014), z * .55), .005, 1))
+        b.add(rbox("CARRIAGE ARM", "black", (max(v.long - .09, .03), .024, z * .8), (-.05 - max(v.long - .09, .03) / 2, s * (v.bend / 2 - .014), z * .55), .005, 1), rbox("CARRIAGE ARM", "black", (.03, max(v.bend / 2 - w / 2, .02) + .03, z * .8), (-.052, s * (v.bend / 2 + w / 2) / 2, z * .55), .004, 1))
     b.boxes = [((.03, w, z * .9), (-.045, 0, z * .55))]
     return b.done()
 
@@ -181,6 +193,25 @@ def shift_plate(v):
     return b.done()
 
 
+def mast_eye(v):
+    """What the mast hangs on: an ear on each side round the front axle (0), forward to the rails' back at ``long``."""
+    b, r = Bench(v), v.r
+    for s in (1, -1):
+        b.add(plate("MAST EYE", "black", rounded([(-r, -r), (v.long - .005, -r), (v.long - .005, r), (-r, r)], r * .9, v.pick(8, 5, 1)), SIDE, s * v.wide / 2 - v.thick, s * v.wide / 2 + v.thick, .003 if v.near else 0))
+    yt, zt, xt, a = v.sizes                                           # the ears of the tilting cylinders
+    b.add(*(rbox("MAST LUG", "black", (v.long + .01 - xt + a, .4 * a, 2 * a), ((v.long + .01 + xt - a) / 2, s * yt + q * 1.25 * a, zt), .002, 1) for s in (1, -1) for q in (1, -1)), rbox("MAST CROSS", "black", (.018, v.bend - .01, .10), (v.long - .010, 0, zt), .004, 1))
+    b.add(rbox("MAST CROSS", "black", (.018, v.bend - .01, 1.6 * r), (v.long - .010, 0, 0), .004, 1))
+    return b.done()
+
+
+def tilt_foot(v):
+    """The ears the tilting cylinders stand on, their pins at 0, ``wide`` from the middle; they reach ``long`` in to the machine's front."""
+    b, r = Bench(v), v.r
+    for s in (1, -1):
+        b.add(rbox("CYLINDER FOOT", "black", (v.bend + 1.2 * r + .08, v.long, .4 * r), ((v.bend - 1.2 * r - .08) / 2, s * (v.wide - v.long / 2 + r), -1.35 * r), .003, 1), *(plate("CYLINDER FOOT", "black", rounded([(-r, -1.5 * r), (r, -1.5 * r), (r, r * .7), (-r, r * .7)], r * .5, 3), SIDE, s * v.wide + q * 1.25 * r - .16 * r, s * v.wide + q * 1.25 * r + .16 * r, 0) for q in (1, -1)))
+    return b.done()
+
+
 def chain_wheel(v):
     r, w = v.r, v.wide / 2 + .006
     return Model([revolve("CHAIN WHEEL", "castiron", [(0, -w), (r * 1.12, -w), (r * 1.12, -w + .005), (r * .92, -w + .007), (r * .92, w - .007), (r * 1.12, w - .005), (r * 1.12, w), (0, w)], v.pick(32, 16, 6))])
@@ -192,9 +223,9 @@ def ram_head(v):
 
 
 MODULES = (
-    Arm("mast", "Mast", None, asks=("lifts", "top", "door", "width", "arm_wide", "face", "tyre_r"), work=work, rig=rig, moves=MOVES, head="carriage", high=high, wide=.48, gives=("lifts_forks",),
+    Arm("mast", "Mast", None, asks=("lifts", "top", "door", "width", "arm_wide", "face", "tyre_r", "nose", "floor"), work=work, rig=rig, moves=MOVES, head="carriage", high=high, wide=.48, gives=("lifts_forks",),
         stands={"half": {"lift": .5}, "up": {"lift": 1.0}, "out": {"lift": 1.0}},
         fields=(Field("stages", "Sections", (Option("2", "Two", 5), Option("3", "Three", 4), Option("4", "Four", .6))), Number("height", "Lifts to", 2.0, 9.0, .05),
                 Field("free", "Lifts without growing", (Option("small", "A little", 4), Option("full", "Full free lift", 2))))),
     Shape("mast_rails", "Mast section", rails, asks=("high", "wide", "long", "thick", "part", "count")), Shape("carriage", "Fork carriage", carriage, asks=("high", "wide", "long", "bend")),
-    Shape("shift_plate", "Side shift", shift_plate, asks=("high", "wide")), Shape("chain_wheel", "Chain wheel", chain_wheel, asks=("r", "wide")), Shape("ram_head", "Cylinder bracket", ram_head, asks=("long", "r")))
+    Shape("shift_plate", "Side shift", shift_plate, asks=("high", "wide")), Shape("chain_wheel", "Chain wheel", chain_wheel, asks=("r", "wide")), Shape("mast_eye", "Mast's ears", mast_eye, asks=("long", "wide", "r", "thick", "bend", "sizes")), Shape("tilt_foot", "Cylinder ears", tilt_foot, asks=("long", "wide", "r", "bend")), Shape("ram_head", "Cylinder bracket", ram_head, asks=("long", "r")))
