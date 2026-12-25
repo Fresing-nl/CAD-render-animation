@@ -31,7 +31,7 @@ task 0859h · claude/stoic-dijkstra-xz83ep · e787980877291268336d894b91d3a903b3
 
 ## On the train
 
-train 0.2.670 · train/0.2.670 · c2459ceb2bef19d94999ca278cf45b130df9f43a · tasks 0876a, 0859e, 0859d, 0852g, 0866c, 0856b · started 25 Dec 00:47
+train 0.2.670 · train/0.2.670 · c2459ceb2bef19d94999ca278cf45b130df9f43a · tasks 0876a, 0859e, 0859d, 0852g, 0866c, 0856b · started 25 Dec 00:47 · re-runs 1
 task 0876a · claude/affectionate-fermat-uj4pm3 · 03e3826dce8221960e1a4ab4b493f1bac34a3a2b · run 51655521186 · no version · queued 24 Dec 21:32
 task 0859e · claude/trusting-ride-75jitb · 0f37a62253fd669d4883fe83695270a6217e939b · run 51654402798 · no version · queued 24 Dec 21:36
 task 0859d · claude/gallant-lamport-jnn63w · 7bcda20abe885f204ae6ffc61918506524c2572c · run 51655360053 · no version · queued 24 Dec 21:38
