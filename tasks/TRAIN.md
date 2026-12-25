@@ -37,7 +37,7 @@ task 0898a · claude/awesome-carson-k4htxs · fcd2bba4654a92006a294d64b904a004ba
 
 ## On the train
 
-train 0.2.675 · train/0.2.675 · f58fcfca99c4690021689b0a4b6e9bcf3a27a58d · tasks 0868b, 0858g, 0835f · started 25 Dec 20:42
+train 0.2.675 · train/0.2.675 · f58fcfca99c4690021689b0a4b6e9bcf3a27a58d · tasks 0868b, 0858g, 0835f · started 25 Dec 20:42 · re-runs 1
 task 0868b · claude/beautiful-volta-u51gl6 · ad4da92336cfc630d0bf0c22c5536b0f5c84790b · run 51682430079 · queued 25 Dec 01:30
 task 0858g · claude/pensive-meitner-ymkqn6 · f16b4dc2599c91fd63017143401f6f1d24713949 · run 51689062276 · queued 25 Dec 01:31
 task 0835f · claude/friendly-cray-gwfpb4 · 4b51dcb07f542895c80837aaf12d9af2a8f2db74 · run 51689302647 · queued 25 Dec 01:39
