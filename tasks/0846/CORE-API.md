@@ -232,6 +232,8 @@ else: show(k.why); k.ahead                                              # metres
   When the drive before it was changed and it no longer fits (3°), a note says so and it is worked out forwards.
 - **Swept:** measured square to the way of the vehicle's own point, every 0.25 m, per stretch in one direction. *Tail swing* = how far the part
   behind a trailer's line comes out of what everything ahead of it swept there. Steady rings agree with the sum on corner radii within 3 cm.
+  Against published numbers: next to the sources below. A bogie that turns freely (not led by the king pin) would swing its tail less
+  than ours (published 0.68 m, ours 1.2 m); round a bend that goes on they are the same.
 - **Reversing:** one semi-trailer or one centre-axle trailer, stiff or steered (one that follows by itself is locked), at 0.8 m/s. The truck is
   really driven, with its own steering, so the drive is a recording. Two trailers, a drawbar trailer: refused in a sentence. The way
   must need no change of direction; "start N m further back" is tried up to 40 m. 0.05 – 0.4 s to work out.
@@ -255,6 +257,7 @@ result's excerpt of the page only (the page itself could not be opened from the 
 | Semi-trailer | B: 96/53/EC: with its tractor inside a ring of 12.50 / 5.30 m ([13](https://legislation.gov.uk/eudr/1996/53/annex/I/data.pdf)) – a test drives it: 5.34 m inside | lengths (13.6 m, 7.70 m to the axles) |
 | Other trailers; every largest angle at a hitch | – | all |
 | Semi-trailer, last axle follows | B: such axles turn 8 – 27° and are rigid in reverse ([14](https://bpw.de/en/products/axle-running-gears/steering-axles)); one maker ±15°, locked above 15 km/h or in reverse ([15](https://joskin.com/en/equipment/quadra/steering-axles)); often locked above 40 km/h ([16](https://www.kfz-tech.de/Engl/NachlaufachseL.htm)) | 40 km/h, which axle, how fast it swings back |
+| (check, no preset) swept width and tail swing of a stiff, self-steering, king-pin-led and turning-bogie semi-trailer | A: 3.7 m wheelbase, axles at 6.4 / 7.7 / 9.0 m, 11.25 m radius: 5.2 / 4.9 / 4.6 / 3.8 m in a corner, 6.3 / 5.9 / 5.0 / 3.8 m on a circle ([19](https://hvttforum.org/wp-content/uploads/2019/11/Comparative-Performance-Of-Semi-Trailer-Steering-Systems-Jujnovich.pdf)); a real 40 t truck measured: 5.45 m led, 7.23 m locked ([20](https://hvttforum.org/wp-content/uploads/2019/11/IMPLEMENTATION-OF-ACTIVE-REAR-STEERING-OF-A-TRACTOR-SEMI-TRAILER-Jujnovich.pdf)) – tests drive both: ours 5.3 / 5.0 / 4.7, 6.4 / 5.8 / 5.2 / 3.8, and 5.48 m | – |
 | Semi-trailer, axles led | B: three axles led by the king pin, 43° ([17](https://www.directindustry.com/prod/broshuis-bv/product-201391-2296070.html)) | share 0.5 of the king pin's angle at the last axle, lengths |
 | Turning bogie, heavy modules, every line steers, dollies | B: lines that steer up to 45° ([18](https://www.faymonville.com/md/technology/axles-and-steering/knuckle-steering-with-hydraulic-suspension/)) | all else |
 

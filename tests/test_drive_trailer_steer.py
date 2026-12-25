@@ -360,6 +360,81 @@ def test_the_turning_circle_of_the_european_rule_stiff_and_steered():
     assert width[0] > 7.1 and width[0] - width[2] > 1.5 and width[2] < width[1] < width[0]
 
 
+def steer_axle_along(R, turn, base=3.70, before=40.0, after=30.0, u=2.0, fps=20.0):
+    """The track of a truck whose steering axle's middle follows a straight, an arc and a straight, as such trucks are judged."""
+    ds = u / fps / 4
+    s = np.arange(0.0, before + R * turn + after, ds)
+    a, e = np.clip((s - before) / R, 0.0, turn), np.maximum(s - before - R * turn, 0.0)
+    fx = np.minimum(s - before, 0.0) + R * np.sin(a) + e * math.cos(turn)
+    fy = R * (1.0 - np.cos(a)) + e * math.sin(turn)
+    h, rows = 0.0, [(fx[0] - base, 0.0, 0.0)]
+    for dx, dy, x, y in zip(np.diff(fx), np.diff(fy), fx[1:], fy[1:]):
+        way = math.atan2(dy, dx)
+        q = 0.5 * D.wrap(h - way)
+        h += D.wrap(way + 2.0 * math.atan2(math.sin(q) * math.exp(-math.hypot(dx, dy) / base), math.cos(q)) - h)
+        rows.append((x - base * math.cos(h), y - base * math.sin(h), h))
+    x, y, h = np.array(rows[::4]).T
+    z = np.zeros(len(x))
+    return P.Track(np.arange(len(x)) / fps, x, y, h, np.hypot(np.gradient(x), np.gradient(y)) * fps, z, np.gradient(h) * fps, *([z] * 13), fps=fps)
+
+
+# (how, swept in a corner of 90 deg, on a full circle, tail swing where the bend begins), m
+PUBLISHED = {"fixed": (5.2, 6.3, 0.08), "self-steer": (4.9, 5.9, 0.11), "command steer": (4.6, 5.0, 0.27), "pivotal bogie": (3.8, 3.8, 0.68)}
+
+
+@pytest.mark.parametrize("how", PUBLISHED)
+def test_the_published_swept_paths_of_steered_semi_trailers(how):
+    """Jujnovich and Cebon, "Comparative performance of semi-trailer steering systems", 7th Int. Symposium on Heavy Vehicle Weights and
+    Dimensions, 2002, figure 4 (the truck: 3.7 m wheelbase, fifth wheel 0.6 m ahead of the rear axle, axles at 6.4 / 7.7 / 9.0 m, 3.0 m
+    behind the middle one) and table 2 (the steering axle's middle round 11.25 m radius at 10 km/h):
+    https://hvttforum.org/wp-content/uploads/2019/11/Comparative-Performance-Of-Semi-Trailer-Steering-Systems-Jujnovich.pdf
+    Its sums have tyres that slip and a castor held to the middle, ours roll; it leaves the nose ahead of the steering axle out."""
+    m = C.Wheeled(replace(drive_models.make("truck", "Tractor unit").spec, front=0.0, width=2.50), "truck")
+    q = T.Trailer("Tanker", "semi", tuple(C.Axle(-x, 2.04, r=0.52) for x in (6.4, 7.7, 9.0)), 1.40, 1.70, width=2.50)
+    q = {"fixed": q, "self-steer": T.steered(q, "self", rad(30.0)), "command steer": T.steered(q, "led", line=-6.4),
+         "pivotal bogie": T.steered(q, "bogie", share=1.0)}[how]
+    corner, full, tail = PUBLISHED[how]
+    for turn, want in ((math.pi / 2, corner), (2.0 * math.pi, full)):
+        t = steer_axle_along(11.25, turn)
+        b = T.behind(m, t, q)
+        s = W.swept(m, t, b)
+        if how != "pivotal bogie":                                # its bogie turns freely and lags; ours is led by the king pin at once
+            assert s.tails[0][0] == pytest.approx(tail, abs=0.08)
+        if how != "pivotal bogie":
+            assert s.width == pytest.approx(want, abs=0.25)
+        elif turn > 3.0:                                          # its 3.8 m does not count the tail outside the front wheels' path
+            i, k = int((40.0 + 11.25 * 5.5) / 2.0 * 20.0), b.tracks[0]
+            near = min(math.hypot(k.x[i] + a * math.cos(k.heading[i]) - b.units[0].width / 2 * math.sin(k.heading[i]),
+                                  k.y[i] + a * math.sin(k.heading[i]) + b.units[0].width / 2 * math.cos(k.heading[i]) - 11.25)
+                       for a in np.linspace(-b.units[0].ends[1], b.units[0].ends[0], 400))
+            far = math.hypot(math.sqrt(11.25 ** 2 - 3.70 ** 2) + 1.25, 3.70)
+            assert far - near == pytest.approx(want, abs=0.10)
+
+
+def test_a_steered_trailer_measured_on_the_road():
+    """Jujnovich, Roebuck, Odhams and Cebon, "Implementation of active rear steering of a tractor semi-trailer", HVTT10, 2008: a real 40 t truck
+    in the 12.5 / 5.3 m ring, measured from the ring's middle while it stood: 5.45 m wide with its three axles led by the king pin ("command
+    steer"), 7.23 m with them locked. Given: led, it turns about a line 6.0 m behind the king pin; axles 1.43 m apart; 11.5 m from the
+    king pin to its rear; the king pin runs 1.15 m inside the middle of the truck's front. Not given: the truck's own sizes (from that
+    1.15 m: 5.0 m from its front to its rear axle), and where the middle axle is (7.87 m, from the locked width: only the led one is a check).
+    https://hvttforum.org/wp-content/uploads/2019/11/IMPLEMENTATION-OF-ACTIVE-REAR-STEERING-OF-A-TRACTOR-SEMI-TRAILER-Jujnovich.pdf"""
+    m = C.Wheeled(replace(drive_models.make("truck", "Tractor unit").spec, front=1.315, width=2.50), "truck")
+    q = T.Trailer("Test trailer", "semi", tuple(C.Axle(-x, 2.04, r=0.52) for x in (6.44, 7.87, 9.30)), 1.40, 2.20, width=2.50)
+    R = 10.20                                                     # the rear axle, with the outer front corner on 12.5 m
+    front = math.hypot(R, 5.015)
+    assert math.hypot(R + 1.25, 5.015) == pytest.approx(12.50, abs=0.01) and front - math.hypot(R, 0.6) == pytest.approx(1.15, abs=0.01)
+    got = {}
+    for how, p in (("led", T.steered(q, "led", rad(45.0), line=-6.0)), ("locked", q)):
+        t = circle(m, 1 / R, seconds=100.0, u=2.0, fps=20.0)
+        b = T.behind(m, t, p)
+        far, near = ring(m, t, b, R)
+        k, back = b.tracks[0], b.units[0].ends[1]
+        rear = math.hypot(k.x[-1] - back * math.cos(k.heading[-1]) + math.sin(0.3) * R, k.y[-1] - back * math.sin(k.heading[-1]) - math.cos(0.3) * R)
+        got[how] = far - near, front - rear
+    assert got["led"][0] == pytest.approx(5.45, abs=0.06) and got["locked"][0] == pytest.approx(7.23, abs=0.03)
+    assert got["led"][1] == pytest.approx(1.55, abs=0.15)         # its rear cuts in: 1.60 m in the table, "approximately 1.5 m" in the text
+
+
 def test_a_straight_drive_needs_its_own_width_and_no_tail_swings():
     m, q = drive_models.make("truck", "Tractor unit"), T.TRAILERS["Semi-trailer, axles led"]
     t = circle(m, 0.0, seconds=30.0)

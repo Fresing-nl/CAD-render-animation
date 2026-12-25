@@ -35,7 +35,8 @@ FAR = 200.0
 @dataclass
 class Backing:
     """``ok``: it gets there. ``why`` = the sentence for the panel. ``drive`` = the truck's ``Drive`` (as driven; None when it cannot), ``samples`` its
-    recording, ``angles`` and ``lands`` = what ``drive_trailer.behind`` needs beside its track so the trailer lands there too. ``rear`` = where the trailer's rear ends (x, y, heading of the trailer), ``miss`` = (metres,
+    recording, ``angles`` and ``lands`` = what ``drive_trailer.behind`` needs beside its track so the trailer lands there too.
+    ``rear`` = where the trailer's rear ends (x, y, heading of the trailer), ``miss`` = (metres,
     rad) from where it should. ``way`` = the way of the rear, n x 2. ``ahead`` = metres to drive straight ahead first, when that helps."""
     ok: bool
     why: str
@@ -389,8 +390,8 @@ def _once(rig: _Rig, state: tuple, angle: float, dock, way, first: float, gain, 
 def back_in(model, trailer, x: float, y: float, heading: float, angle: float = 0.0, dock=None, way=None, first: float = 0.0) -> Backing:
     """The truck (its own point at (x, y), as in a track) puts the trailer's rear at ``dock`` = (x, y, the trailer's heading there: away from
     the dock), or drives it along ``way`` = points on the ground for the middle of the trailer's rear, the last one the dock.
-    ``angle`` = how the trailer stands to the truck now, as ``Behind.angles`` has it (its heading less the truck's). ``first`` = metres straight ahead before it goes back (``Backing.ahead``
-    of an earlier answer)."""
+    ``angle`` = how the trailer stands to the truck now, as ``Behind.angles`` has it (its heading less the truck's).
+    ``first`` = metres straight ahead before it goes back (``Backing.ahead`` of an earlier answer)."""
     rig = _Rig(model, trailer)
     state = tuple(D.number(v, "Where the truck stands are numbers.") for v in (x, y, heading))
     angle = D.wrap(D.number(angle, "How a trailer stands is an angle."))
