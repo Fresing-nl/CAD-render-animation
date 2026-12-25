@@ -81,7 +81,7 @@ second (51203002490) was green after one re-run of piece r26: `crashstart`, red 
 
 # 0844a – The wake on the page
 
-**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – waits: 0838b · **Branch:** the session's
+**Who:** worker · **Model:** Opus · effort Medium · **Status:** open – can start: **starts from 0852n's finished branch** (green, waiting for the merge train): if `main` does not have 0852n yet, merge `claude/epic-feynman-b3s55x` into yours first; queue only when 0852n is on `main` (0838b and 0866a are in) · **Branch:** the session's
 **Area:** new `core/web3d_wake.py`, `blender/web3d_wake.py`, `web/fr_wake.js` (goes only into a page that needs it), `fr_page.js` (the hook, the button), Export…'s ticks
 
 `tasks/0597/wake/NOTES.md` section 8 and `tasks/0838/WAKE-API.md`: the map as one picture of 512 points, 32-bit, the formulas in the page; a straight course needs no picture. White, turquoise, calm lane, waves along the curve, the narrow V. Not the rooster tail's shape and spray. At most 0.5 MB more. The switches above. Plays in the Film.

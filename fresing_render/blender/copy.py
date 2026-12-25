@@ -214,6 +214,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
     out["_rigs"] = vehicle_rig.for_copy(scene, names, j_in, left, onto)
     from . import track_ride                # task 0868a: a machine on track sets whose parts are all in the copy
     out["_machines"] = track_ride.for_copy(scene, names, j_in, left, onto)
+    from . import platforms                 # task 0857e: a platform on cylinders, its base, its cylinders all in the copy
+    out["_platforms"] = platforms.for_copy(scene, names, j_in, left)
     out["_joints"] = [j.name for j in s.joints if j.name in j_in]          # in the list's order
     for name in out["_joints"]:
         j = joints.find(scene, name)
@@ -275,6 +277,8 @@ def _select(scene, objs_in, names, out: dict, onto: bool = False) -> None:
                         + ("drawn in the app – not copied" if it.drawn else "an end is outside the copy – not copied"))
     out["_flex"] = flex
     out["_labels"] = [i for i, c in enumerate(s.callouts) if c.part is not None and c.part.name in names]
+    soil = getattr(s, "soil", None)              # task 0861b: a copy of a part that moves the ground does so too
+    out["_soil"] = [i for i, it in enumerate(soil.parts if soil is not None else ()) if it.part is not None and it.part.name in names]
     from . import welds                     # task 0320: welds whose two parts are both in the copy
     out["_welds"], weld_left = welds.for_copy(scene, names)
     left += weld_left
@@ -644,10 +648,10 @@ def _snapshot(scene, p) -> dict:
     return {"objects": {o.name for o in bpy.data.objects if o.library is None},
             "collections": {c.name for c in bpy.data.collections if c.library is None},
             "joints": [j.name for j in s.joints], "cylinders": [c.name for c in s.cylinders],
-            "loops": [t.name for t in s.loops], "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
+            "loops": [t.name for t in s.loops], "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts), "soil": len(s.soil.parts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools), "rigs": len(s.vehicle_rigs),
-            "machines": len(s.track_rides),
+            "machines": len(s.track_rides), "platforms": len(s.platforms),
             "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
@@ -673,9 +677,10 @@ def _roll_back(scene, before: dict, local=None) -> None:
         paths.remove(scene, i)
     for i in reversed(range(before["flex"], len(s.flex))):
         flex.remove(scene, i)
-    for coll, n in ((s.callouts, before["callouts"]), (s.waycovers, before["waycovers"]),
+    for coll, n in ((s.callouts, before["callouts"]), (s.soil.parts, before.get("soil", len(s.soil.parts))), (s.waycovers, before["waycovers"]),
                     (s.vehicle_rigs, before.get("rigs", len(s.vehicle_rigs))),
-                    (s.track_rides, before.get("machines", len(s.track_rides)))):
+                    (s.track_rides, before.get("machines", len(s.track_rides))),
+                    (s.platforms, before.get("platforms", len(s.platforms)))):
         for i in reversed(range(n, len(coll))):
             coll.remove(i)
     from . import welds
@@ -847,9 +852,12 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             _covers(scene, one, one["names_j"], copies, uids, src)
             _flex(scene, one, copies, uids, by_uid, src, build_now=False)
             _labels(scene, one, copies, src)
+            from . import moving_water                       # task 0862b: a copy moves the water as its original does
+            moving_water.add(scene, [copies[o.name] for o in moving_water.names_in(src, copies)])
             one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src, rebuild_now=False)
             one["copy_root"] = top.name
             one["name"] = name
+            _soil(scene, one, copies, src)
             one["_map"] = {n: c.name for n, c in copies.items()}
             one["_held"] = parts.hold_of(root) if one["whole"] else None      # task 0859a: fixed to a part of a machine
             one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
@@ -889,6 +897,9 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if one.get("_machines"):    # task 0868a
                     from . import track_ride
                     track_ride.copy_to(scene, one["_machines"], one["_uids"], one["_by_uid"], one["names_j"])
+                if one.get("_platforms"):   # task 0857e
+                    from . import platforms
+                    platforms.copy_to(scene, one["_platforms"], one["_uids"], one["_by_uid"], one["names_j"])
             _decals([c for one in lot for c in one["_copies"].values()])     # (each pass walks the whole file: one a lot)
             welds.rebuild_copied(scene, [k for one in lot for k in one["weld_keys"]])   # task 0320: the welds on the copied parts
         if hoses:
@@ -1156,6 +1167,23 @@ def _labels(scene, one, copies, from_scene=None) -> None:
         if "fr_id" in dst:                      # task 0776: a pasted label is another label – its own id later
             del dst["fr_id"]
         dst.part = copies[src.part.name]
+
+
+def _soil(scene, one, copies, from_scene=None) -> None:
+    """Task 0861b: the copies of parts that move the ground."""
+    from . import soil
+    s, ss = scene.fresing.soil, (from_scene or scene).fresing.soil
+    first = not len(s.parts)
+    for i in one.get("_soil", ()):
+        dst = s.parts.add()                      # (an item held across add() is no longer valid)
+        src = ss.parts[i]
+        _copy_raw(src, dst)
+        dst.part = copies[src.part.name]
+        dst.name = soil.shown_name(dst.part)
+    if one.get("_soil"):
+        if first:
+            s["level"] = soil.measured_level(scene)
+        soil.changed(scene)
 
 
 def _decals(copies) -> None:
