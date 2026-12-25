@@ -18,11 +18,26 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 import shipyard_shots as LIST                                                       # noqa: E402
 
 
+def boat_of(name, hulls, kept):
+    """The hull of a boat: from ``--hulls``, else one of the invented ones."""
+    import numpy as np
+    from fresing_render.core import shipyard as Y
+    from fresing_render.core.shipyard import samples
+    if name not in kept:
+        f = os.path.join(hulls or "", f"lib_{name}.npz")
+        if hulls and os.path.isfile(f):
+            d = np.load(f)
+            kept[name] = Y.Boat(d["V"], d["T"], 0.0, wide=LIST.WIDE.get(name))
+        else:
+            kept[name] = Y.Boat(*samples.hull(name))
+    return kept[name]
+
+
 class Stage:
     def __init__(self, width, samples, libs, hulls):
         import bpy
         self.bpy, self.sc, self.hulls = bpy, bpy.context.scene, hulls
-        self.kept, self.objects = {}, []
+        self.kept = {}
         for lib in libs:
             with bpy.data.libraries.load(lib) as (a, b):
                 b.collections = [c for c in a.collections if c.startswith("LIB ")]
@@ -44,25 +59,12 @@ class Stage:
         r.engine, c.samples, c.use_denoising, c.transparent_max_bounces = "CYCLES", samples, True, 24
         r.resolution_x, r.resolution_y, r.resolution_percentage = width, round(width * .625), 100
         r.image_settings.file_format, r.image_settings.quality = "JPEG", 88
-        sc.view_settings.view_transform = "AgX"
+        sc.view_settings.view_transform, sc.view_settings.exposure = "AgX", .5
 
     def _ob(self, name, data):
         ob = self.bpy.data.objects.new(name, data)
         self.sc.collection.objects.link(ob)
         return ob
-
-    def boat(self, name):
-        import numpy as np
-        from fresing_render.core import shipyard as Y
-        from fresing_render.core.shipyard import samples
-        if name not in self.kept:
-            f = os.path.join(self.hulls or "", f"lib_{name}.npz")
-            if self.hulls and os.path.isfile(f):
-                d = np.load(f)
-                self.kept[name] = Y.Boat(d["V"], d["T"], 0.0, wide=LIST.WIDE.get(name))
-            else:
-                self.kept[name] = Y.Boat(*samples.hull(name))
-        return self.kept[name]
 
     def dress(self, name, col):
         """The boat's objects, new ones each time: [top objects]."""
@@ -111,20 +113,28 @@ class Stage:
         from fresing_render.core import shipyard as Y
         t = time.time()
         bpy, sc = self.bpy, self.sc
-        boat = self.boat(shot["boat"])
+        boat = boat_of(shot["boat"], self.hulls, self.kept)
         m = Y.make(shot["kind"], boat, "near", **shot.get("with", {}))
         yard = B.Yard(sc, m)
         own = []
         if shot.get("on", True):
             own = self.dress(shot["boat"], yard.col)
             yard.carry(*own)
+        for i in shot.get("berths", ()):                                              # other boats of her kind
+            for ob in self.dress(shot["boat"], yard.col):
+                ob.matrix_basis = Matrix(m.berths[i].tolist()) @ ob.matrix_basis
+                for q in (ob, *ob.children_recursive):
+                    q[B.WATER] = -1e4
+        people = []
         for p in shot.get("people", ()):
-            for ob in self.dress(p[0], yard.col):
+            people.append((p, self.dress(p[0], yard.col)))
+            for ob in people[-1][1]:
                 ob.location, ob.rotation_euler.z = p[1:4], math.radians(p[4] if len(p) > 4 else 0)
                 for q in (ob, *ob.children_recursive):
                     q[B.WATER] = -1e4
         self.murky()
-        v = {k: (c := m.controls[k]).lo + (c.hi - c.lo) * (.5 if w == "mid" else 1 if w == "hi" else 0) if isinstance(w, str) else w for k, w in shot.get("pose", {}).items()}
+        afloat = lambda k: next(q for q in np.linspace(m.controls[k].lo, m.controls[k].hi, 121) if m.boat_at({k: float(q)})[1])      # noqa: E731
+        v = {k: float(afloat(k)) if w == "float" else (c := m.controls[k]).lo + (c.hi - c.lo) * {"lo": 0, "mid": .5, "far": .8, "hi": 1}[w] if isinstance(w, str) else w for k, w in shot.get("pose", {}).items()}
         yard.pose(v)
         lay = bpy.context.view_layer
         lay.material_override = None
@@ -139,6 +149,23 @@ class Stage:
         # the camera: from a side (degrees round the boat, 0 = ahead of her), so high, as far as the subject needs
         turn, high, zoom = shot.get("cam", (145, 14, 1.0))
         lay.update()
+        for p, obs in people:                                                       # their feet on whatever is under them
+            for ob in obs:
+                ob.hide_viewport = True
+        lay.update()
+        for p, obs in people:
+            hit, where, *_ = sc.ray_cast(lay.depsgraph, Vector((p[1], p[2], p[3] + 1.4)), Vector((0, 0, -1)))
+            for ob in obs:
+                ob.hide_viewport = False
+                ob.location.z = where.z if hit else p[3]
+        lay.update()
+        if m.water is None or yard.water is None:                                   # a yard far from the water: its floor goes on
+            me = bpy.data.meshes.new("floor")
+            me.from_pydata([(-900, -900, -.06), (900, -900, -.06), (900, 900, -.06), (-900, 900, -.06)], [], [(0, 1, 2, 3)])
+            me.materials.append(B.material("concrete"))
+            floor = bpy.data.objects.new("floor", me)
+            floor[B.WATER] = -1e4
+            yard.col.objects.link(floor)
         P = []
         skip = {yard.water, yard.basin}
         for ob in yard.objects:
@@ -172,12 +199,24 @@ class Stage:
         print(f"{os.path.basename(file)}: {time.time() - t:.0f} s, {m.triangles():,} triangles, {m.facts}", flush=True)
 
 
+def facts(hulls):
+    """{picture: (the boat, what the yard worked out for it, its triangles)}"""
+    from fresing_render.core import shipyard as Y
+    kept, out = {}, {}
+    for s in LIST.shots():
+        if s["name"].endswith("_1") or s["name"].startswith("size_"):
+            b = boat_of(s["boat"], hulls, kept)
+            m = Y.make(s["kind"], b, "near", **s.get("with", {}))
+            out[s["name"]] = b, m.facts, m.triangles()
+    return out
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", required=True)
     p.add_argument("--only", default="", help="kinds or picture names, by commas")
-    p.add_argument("--width", type=int, default=960)
-    p.add_argument("--samples", type=int, default=24)
+    p.add_argument("--width", type=int, default=800)
+    p.add_argument("--samples", type=int, default=14)
     p.add_argument("--boats", default="")
     p.add_argument("--hulls", default="")
     p.add_argument("--page-only", action="store_true")
@@ -205,7 +244,7 @@ def main(argv=None) -> int:
             fresing_render.unregister()
     if not a.only and not a.part or a.page_only:
         with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(LIST.page(a.width))
+            f.write(LIST.page(a.width, facts(a.hulls)))
         print(os.path.join(a.out, "index.html"))
     return 0
 
