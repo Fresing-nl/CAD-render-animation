@@ -5944,6 +5944,22 @@
    "code": "94c290b7d834c7c9"
   },
   {
+   "id": "maker.generate",
+   "title": "Surroundings maker: Generate… makes a workshop of each kind round the mill; Again, Back, a number",
+   "since": "next",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, Simple, Generate…: each of the seven kinds round the test mill, then a machine shop with number 217, Again five times, Only the looks, Only the things, Back, and 217 typed again: the same workshop, the mill never moved; rendered small from inside (processor, draft): judge a machine shop with the mill on its free floor",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_generate",
+   "code": "1104bc173de93f41"
+  },
+  {
    "id": "app.client_pin",
    "title": "Client view with a PIN: set, a wrong PIN stays locked, the right PIN leaves, none after leaving",
    "since": "0.2.585",
@@ -6756,6 +6772,24 @@
    "limit": 0.0,
    "fn": "heavy_move_building",
    "code": "b6829c69c29a8784"
+  },
+  {
+   "id": "heavy.generate",
+   "title": "Big machine: a generated workshop round it, Again ten times",
+   "since": "next",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "A machine shop generated round the 3,000-part machine, then Again ten times, Only the looks and Only the things",
+   "expected": 60,
+   "shows": "Whether trying one workshop after the other stays quick with a big model in the project (the aim: at most 2 s each), and whether the machine stays where it stands",
+   "not_shown": "The window's own redraw (what the graphics card draws), the shaders it makes for a new look",
+   "limit": 0.0,
+   "fn": "heavy_generate",
+   "code": "8255741b8919c8ac"
   },
   {
    "id": "heavy.float",
@@ -7710,6 +7744,7 @@
   "maker_buildings",
   "maker_crane",
   "maker_doors",
+  "maker_generate",
   "maker_ground_edges",
   "maker_kept",
   "maker_looks",
@@ -8288,6 +8323,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.generate",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",
@@ -8336,6 +8372,7 @@
    "heavy.welds",
    "heavy.maker_workshop",
    "heavy.move_building",
+   "heavy.generate",
    "heavy.float",
    "heavy.maker_crane",
    "heavy.bg_workshop",
@@ -8481,6 +8518,9 @@
     "heavy.import"
    ],
    "heavy.move_building": [
+    "heavy.import"
+   ],
+   "heavy.generate": [
     "heavy.import"
    ],
    "heavy.float": [
@@ -8862,6 +8902,7 @@
     "scene.road_junctions",
     "scene.screens_ready",
     "scene.water",
+    "maker.generate",
     "app.client_pin",
     "lifting.sling_table",
     "looks.words",
@@ -8910,6 +8951,7 @@
     "heavy.welds",
     "heavy.maker_workshop",
     "heavy.move_building",
+    "heavy.generate",
     "heavy.float",
     "heavy.maker_crane",
     "heavy.bg_workshop",
@@ -8976,6 +9018,7 @@
     "tour.maker_hall",
     "tour.maker_mezzanine",
     "tour.bg_workshop",
+    "tour.maker_generate",
     "tour.maker_markings",
     "tour.showroom",
     "tour.looks",
@@ -9574,6 +9617,7 @@
    "scene.road_junctions",
    "scene.screens_ready",
    "scene.water",
+   "maker.generate",
    "app.client_pin",
    "lifting.sling_table",
    "looks.words",

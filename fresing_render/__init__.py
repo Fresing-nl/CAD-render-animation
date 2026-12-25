@@ -315,6 +315,8 @@ def register():
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
+    from .blender import ops_maker_generate
+    ops_maker_generate.register_props()      # task 0860b: the Generate… page's form (window manager)
     from .blender import place_fetch
     place_fetch.register()                   # task 0863b: a real place's folder goes along at Save As; a load ends a fetch
     from .blender import auto_joints
@@ -509,6 +511,8 @@ def unregister():
     maker_looks.unregister()
     from .blender import maker_simple
     maker_simple.unregister_props()
+    from .blender import ops_maker_generate
+    ops_maker_generate.unregister_props()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane

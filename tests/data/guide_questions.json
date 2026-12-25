@@ -278,6 +278,8 @@
  ["type the colours", ["looks-words"]],
  ["use a ready-made hall", ["workshop-presets"]],
  ["save my workshop for another project", ["workshop-presets"]],
+ ["generate a workshop", ["workshop-generate"]],
+ ["make a random hall", ["workshop-generate"]],
  ["move a building", ["outdoor-buildings"]],
  ["draw a yard", ["outdoor-buildings"]],
  ["put the machine on a slope", ["ground-drag"]],

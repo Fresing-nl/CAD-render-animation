@@ -2713,7 +2713,8 @@ def remove_many(scene, names, gone=(), keep=()) -> list[str]:
         idx = next(i for i, x in enumerate(s.joints) if x == j)
         s.joints.remove(idx)
     if empties:
-        bpy.data.batch_remove(empties)             # one call (one by one: ~25 ms an object beside 25,000)
+        from . import maker_workshop
+        maker_workshop.throw_away(empties)         # one call (one by one: ~25 ms an object beside 25,000)
     for n in slow:
         j = find(scene, n)
         if j is not None:
