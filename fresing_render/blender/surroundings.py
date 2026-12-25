@@ -311,6 +311,8 @@ def _settings_key(s, kind: str) -> dict:
         if s.sea_foam and (work.get("ahead") or cur.get("trail") or sea_spec(s) is not None):
             key["wk"] = _wake().VERSION          # task 0838b: the water has the wake's group node (a sea of before:
             #                                      only its sea is made again)
+        if _edge().wanted(s):
+            key["edge"] = _edge().VERSION        # task 0864a (only when on: an older project keeps its sea)
         swell = _vessel().swell_key(s)        # vessel motion (task 0085): its swell; nothing when it is off
         if swell:
             key["swell"] = swell
@@ -344,6 +346,11 @@ def _work():
 def _shore():
     from . import shore
     return shore
+
+
+def _edge():
+    from . import water_edge              # the wet band and the foam round what stands in the sea (task 0864a)
+    return water_edge
 
 
 def _wake():
@@ -400,6 +407,7 @@ def ensure(scene, s, replace: bool = False) -> None:
         if root is not None and root.get("fr_kind"):
             clear(scene)
         _vessel().after_surroundings(scene)          # task 0085: no sea, no vessel motion
+        _edge().sync(scene)
         return
     key = json.dumps(_settings_key(s, kind), sort_keys=True)
     models = json.dumps(_models_key(scene))
@@ -426,10 +434,11 @@ def ensure(scene, s, replace: bool = False) -> None:
     marine_looks.sync(scene)                         # task 0136: marine growth follows the sea (water level, deck)
     from . import shore_maps
     shore_maps.after_surroundings(scene)             # task 0842b: a sea that meets the terrain's ground
+    _edge().sync(scene)                              # task 0864a: last, everything stands where it stands
 
 
 SEA_ONLY_KEYS = ("belt", "sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
-                 "fine", "fade", "wcur", "bed", "wk")
+                 "fine", "fade", "wcur", "bed", "wk", "edge")
 SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut", "floor_ways",
              "shore_net")
 
@@ -2811,6 +2820,9 @@ def _water_shader(t: _NT, mat):
         surf = sh.foam(co, time)
         foam = surf if foam is None else sh.b.math("MAXIMUM", sh.b.math("MULTIPLY", foam, sh.open), surf)
         col, normal = sh.colour(col, lit), sh.lumpy(normal)
+    if mat.get("fr_edge"):               # task 0864a: the lace round what stands in the water
+        lace = _edge().foam(_NB(_ExtraNodes(t.nt)), mat["fr_edge"], x, y, time, height, sig)
+        foam = lace if foam is None else b.math("MAXIMUM", foam, lace)
     if wk:
         foam = wk["White"] if foam is None else b.math("MAXIMUM", foam, wk["White"])
     if work and foam_on:                 # task 0154: the thrusters' jets
@@ -2861,7 +2873,7 @@ def _spare_water(foam: bool, moving: bool, weather: bool, wake: bool, cut: bool,
 def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swell=(), weather: bool = False,
                     wake: bool = False, cut: bool = False, work: dict | None = None, own=None, chop: float = 0.0,
                     spec_key: str = "", spec=None, fine: dict | None = None,
-                    foam_fade: float = WAKE_FADE, shore: str = "") -> bpy.types.Material:
+                    foam_fade: float = WAKE_FADE, shore: str = "", edge: str = "") -> bpy.types.Material:
     """``own`` / ``chop`` / ``spec_key`` (task 0401): a Spec's rows, crest push and hash; None = the sea state's.
     ``spec`` (task 0402): its colours, ripples and its own white caps' threshold. ``fine`` (task 0404, ``_fine``): the
     FFT tiles' bake; ``foam_fade``: the sea's Foam fade (s; the wake's foam fades with it)."""
@@ -2875,7 +2887,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
             f"{' work ' + _rows_hash(_work().layout_json(work)) if work else ''}{' cut' if cut else ''}"
             f"{' fine ' + fine['key'] if fine else ''}"
             f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}"
-            f"{' shore ' + _rows_hash(shore) if shore else ''}")
+            f"{' shore ' + _rows_hash(shore) if shore else ''}{' edge ' + _rows_hash(edge) if edge else ''}")
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION and _kept("water", mat):
         return mat
@@ -2883,7 +2895,7 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     if taken is not None:
         mat = taken
     elif mat is None:
-        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
+        sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "") + (" edge" if edge else "")
         mat = _spare_water(foam, moving, weather, wake, cut, bool(work), sig)
         if mat is not None:
             mat.name = name
@@ -2900,7 +2912,12 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
     mat["fr_n_own"] = len(own)
     mat["fr_chop"] = float(chop)
     mat["fr_moving"] = bool(moving)
-    mat["fr_sig"] = _water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
+    mat["fr_sig"] = (_water_sig(own, swell, bft, toward, foam, chop, bool(fine)) + (" shore" if shore else "")
+                     + (" edge" if edge else ""))
+    if edge:
+        mat["fr_edge"] = edge                                   # task 0864a
+    elif "fr_edge" in mat:
+        del mat["fr_edge"]
     if shore:
         mat["fr_shore"] = shore                                 # task 0842b
     elif "fr_shore" in mat:
@@ -3478,6 +3495,8 @@ def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, nea
         else:
             ob = _new_object("FR Sea: hull foam", me, "hull_foam", col, root)
     ob["fr_foam_k"] = sea_core.hull_foam_strength(bft, 0.0)    # task 0154: the speed's share is a channel
+    if _edge().wanted(s):
+        ob["fr_foam_k"] = 0.0                                   # task 0864a: the lace takes a still hull's place
     ob["fr_foam_w"] = float(width)
     ob["fr_foam_w0"] = float(sea_core.hull_foam_width(bft, 0.0))
     if tuple(ob.location) != tuple(sea_ob.location):
@@ -3865,7 +3884,8 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
                           and outline is not None,
                           cut=cut,
                           work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
-                          fine=fine, foam_fade=fade, shore=_shore().about(scene) if detailed else "")
+                          fine=fine, foam_fade=fade, shore=_shore().about(scene) if detailed else "",
+                          edge=_edge().about(s))
     if into:
         ob = into["sea"]
         if me.materials[0] != mat:

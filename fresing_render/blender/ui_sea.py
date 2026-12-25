@@ -68,6 +68,7 @@ def draw(layout, col, context, s, bg: str) -> None:
     r = col.row(heading="Waves")
     r.prop(s, "sea_foam", text="Foam")
     r.prop(s, "sea_moving", text="Moving")
+    col.prop(s, "water_edge", text="Wet edges and foam")
     _draw_under(layout, context, s)
     if custom:
         return

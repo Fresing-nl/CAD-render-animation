@@ -1903,6 +1903,8 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     platforms.after_clear(scene)                   # what the film asked of a platform's cylinders (task 0857e)
     from . import floaters
     floaters.after_clear(scene)                    # what floats lies on the water of the frame shown (task 0840b)
+    from . import water_edge
+    water_edge.after_clear(scene)                  # nothing has just come up out of the sea (task 0864a)
     gcode.after_clear(scene)                       # tool copies shown at tool changes (task 0026)
     from . import flex
     flex.after_clear(scene)                        # hoses and drag chains follow the parts live again (task 0058)
@@ -2810,6 +2812,8 @@ def _bake(scene, anim) -> dict:
     if refined:                                    # … and what was worked out on them before, again
         swing.again(scene, f_end)
         floaters.again(scene, f_end)
+    from . import water_edge
+    warnings += water_edge.bake(scene, f_end)      # task 0864a: parts that dip into the sea come out wet
 
     for b in blocks:
         scene.timeline_markers.new("▸ " + block_label(b), frame=frame_of(anim, b.start))

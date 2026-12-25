@@ -281,7 +281,7 @@ WORLD_KEYS = ("background", "background_color", "lighting", "hdri_path", "light_
               "env_detail", "sea_state", "sea_foam", "sea_moving", "water_level", "sea_under_look", "sea_uw_sight", "sea_uw_bright", "sea_uw_contrast",
               "sea_uw_hue", "sea_uw_strong", "sea_uw_deep", "sea_uw_glow", "sea_uw_beams", "sea_uw_dance", "sea_uw_bits",
               "photo_ground", "photo_height",
-              "props_visible", "operator_visible",
+              "props_visible", "operator_visible", "water_edge",
               # weather of the sky (task 0017)
               "sky_weather",
               # weather and time of day (task 0109): the whole Weather & time panel

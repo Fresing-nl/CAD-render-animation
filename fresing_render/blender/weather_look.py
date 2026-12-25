@@ -313,7 +313,7 @@ def _is(node, name: str) -> bool:
 
 def _outer_groups() -> tuple:
     from . import fade, section
-    return fade.GROUP, section.GROUP
+    return fade.GROUP, section.GROUP, "FR water edge"           # (task 0864a: ``water_edge.GROUP``)
 
 
 def porous(mat) -> float:
