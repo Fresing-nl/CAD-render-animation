@@ -1089,13 +1089,14 @@ UNSEEN = ("CAB REAR", "CAB FRONT", "CAB LOOM", "CAB LOCK", "CAB ROLL", "CAB HING
           "MIRROR RIM", "STEP GRIP", "STEP LIGHT", "VISOR FOOT", "NUMBER PLATE EDGE", "TOW PIN", "SKID BOLT", "WIPER BLADE", "WIPER FOOT", "BELT STRIP",
           "HEAD LAMP FIN", "HEAD LAMP RING", "HEAD LAMP MASK", "HEAD LAMP REFLECTOR", "HEAD LAMP SOURCE", "GRILLE SLAT", "INTAKE RIB", "INTAKE TRIM", "BOLT", "DOOR SEAL", "JOINT BACK", "TUNNEL",
           "HANDLE POCKET", "SIDE MARKER", "CAB BACK FIELD", "DOOR HANDLE FOOT")
-FAR_UNSEEN = UNSEEN + ("FAIRING SEAL", "BADGE", "PLATE RECESS", "FOG LAMP BLADE", "HATCH SEAL", "MIRROR FRAME", "GRILLE BAR", "LOUVRE", "SIDE LOUVRE", "FOG LAMP", "TOW", "WIPER", "DOOR HANDLE", "ROOF LAMP", "ROOF GUTTER", "INTAKE SLAT", "GRILLE EDGE",
+FAR_UNSEEN = UNSEEN + ("FAIRING SEAL", "LAMP GUARD", "BADGE", "PLATE RECESS", "FOG LAMP BLADE", "HATCH SEAL", "MIRROR FRAME", "GRILLE BAR", "LOUVRE", "SIDE LOUVRE", "FOG LAMP", "TOW", "WIPER", "DOOR HANDLE", "ROOF LAMP", "ROOF GUTTER", "INTAKE SLAT", "GRILLE EDGE",
                        "MIRROR GLASS", "MIRROR FOOT", "SEAT", "ANTENNA", "LOW STEP STRAP", "STEP WELL", "NAME BOARD", "GRILLE FRAME", "INTAKE FRAME", "INNER SHELL", "COWL LIP", "VANE CHANNEL", "FAIRING EDGE", "WHEEL HOUSE", "ROOF HATCH FRAME", "HEAD LAMP LENS",
                        "PILLAR", "DASHBOARD", "INSTRUMENTS", "STEERING", "BUNK", "FLOOR", "CURTAIN", "PILLOW", "ROOF SHELF", "GRILLE SLIT", "GRILLE MESH", "INTAKE MESH", "HEAD LAMP COVER", "FRONT WALL",
                        "NUMBER PLATE HOLDER", "SIDE MARKER")
 KEPT = ("BEACON", "AIR INTAKE", "ROOF HATCH", "ARCH FLARE", "BADGE", "LETTERS")                                     # small, but seen: kept closer to their shape
 THIN = ("SIDE FAIRING", "SUN VISOR", "ROOF DEFLECTOR", "ARCH FLARE", "ARCH REAR", "MUD FLAP")
 SHADE = ("INNER SHELL", "STEP WELL", "FOG LAMP POCKET", "ROOF LAMP POCKET", "TOW EYE POCKET", "INTAKE FRAME", "AIR INTAKE")       # dark, or behind something: may be off more
+COARSE = {"STEP HOUSING": 2.0, "STEP": 2.0, "ARCH REAR": 2.0, "MUD FLAP": 2.0, "DAY LIGHT": 5.0, "MIRROR FOOT": 2.0, "MIRROR ARM": 1.6, "BEACON": 1.0}       # distant: how much more than the bodywork these may be off
 LAMPS_UNSEEN = ("HEAD LAMP REFLECTOR", "HEAD LAMP RING", "HEAD LAMP COVER", "SIDE MARKER", "HEAD LAMP MASK", "HEAD LAMP SOURCE", "FOG LAMP", "ROOF LAMP")
 
 
@@ -1108,10 +1109,32 @@ def _one(P, eps=1e-4):
     return of
 
 
+def _stubs(p, all_, tag):
+    """A mirror's bent arm for the distance: what of it stands between cab and mirror, as two plain bars (the rest hides behind the mirror)."""
+    glass = [q for q in all_ if q.name == "MIRROR" and q.V[:, 1].mean() * p.V[:, 1].mean() > 0]
+    if p.name != "MIRROR ARM" or not glass or np.ptp(p.V[:, 2]) < .5:
+        return [p]
+    y, z = np.abs(p.V[:, 1]), p.V[:, 2]
+    near, out = min(np.abs(q.V[:, 1]).min() for q in glass) + .03, []
+    for half in (z > z.mean(), z <= z.mean()):
+        v = p.V[half & (y < near)]
+        if len(v) < 4:
+            continue
+        lo, hi = v.min(0), v.max(0)
+        w = np.minimum(hi - lo, [.04, 9, .04]) / 2                                  # a round arm of about 40 mm
+        c = (lo + hi) / 2
+        P = np.array([c + w * (i, j, k) for j in (-1, 1) for i, k in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        F = np.array([t for i in range(4) for t in ((i, (i + 1) % 4 + 4, (i + 1) % 4), (i, i + 4, (i + 1) % 4 + 4))])
+        q = part(p.name, p.mat, P, F, 40, p.node)
+        tag[id(q)] = tag[id(p)]
+        out.append(q)
+    return out or [p]
+
+
 def far_off(parts, level, tag):
     """The cab for traffic -> ([(part, tag), …], how far off it may be). Small things left out, every shape with as few triangles as keep it within ``OFF`` of itself. The
     panels of one sheet go together, so that no joint opens, and keep the shine of the true surface. From 70 metres on a sheet has one line per colour only."""
-    from .coarse import once, pick, shaded
+    from .coarse import closed, once, pick, shaded
     off, limit = OFF[level]
     away = level == "distant"
     lamp_unseen, plain_unseen = (*LAMPS_UNSEEN, *SMALL), (*FAR_UNSEEN, *SMALL) if away else (*UNSEEN, *SMALL)
@@ -1132,6 +1155,8 @@ def far_off(parts, level, tag):
                 p = Part(p.name, p.mat, p.V, p.T[out], p.N, p.node)
                 tag[id(p)] = tag_of
             alone.append(p)
+    if away:
+        alone = [q for p in alone for q in _stubs(p, alone, tag)]
     todo = []
     for ps in [*sheets.values(), *([p] for p in alone)]:
         V, N, at = np.concatenate([p.V for p in ps]), np.concatenate([p.N for p in ps]), np.cumsum([0] + [len(p.V) for p in ps])
@@ -1140,11 +1165,15 @@ def far_off(parts, level, tag):
         which = np.repeat([list(lead).index(n) for n in names], [len(p.T) for p in ps])
         W = _one(V)[np.concatenate([p.T + a for p, a in zip(ps, at)])]
         ok = (W[:, 0] != W[:, 1]) & (W[:, 1] != W[:, 2]) & (W[:, 0] != W[:, 2])
-        todo.append((list(lead.values()), getattr(ps[0], "skin", None), V, N, W[ok], which[ok], tag[id(ps[0])]))
+        W, which = W[ok], which[ok]
+        if away and getattr(ps[0], "skin", None) and np.ptp(V[:, 2]) > 1.8:        # the cab itself; lamps and intakes stand behind the holes of the bumper
+            W, which = closed(V, W, which, list(lead).index("gloss") if "gloss" in lead else 0)
+        todo.append((list(lead.values()), getattr(ps[0], "skin", None), V, N, W, which, tag[id(ps[0])]))
     steps, seen = [], {}
     for lead, sheet, V, N, W, which, t in todo:
-        shade = 2.0 if lead[0].name.startswith(SHADE) else (.4 if away else .7) if sheet else .4 if lead[0].name.startswith(KEPT) else 1.0      # the bodywork first: a bent edge of it is seen before a rough mirror foot
-        most = .03 if lead[0].name == "AIR INTAKE" else .06 if lead[0].name == "MIRROR" else 9.0                           # what stands out by itself keeps its corners whatever the others need
+        n = next((k for k in COARSE if away and lead[0].name.startswith(k)), "")
+        shade = COARSE[n] if n else 2.0 if lead[0].name.startswith(SHADE) else ((.25 if np.ptp(V[:, 2]) > 1.8 else .4) if away else .7) if sheet else .4 if lead[0].name.startswith(KEPT) else 1.0      # the bodywork first: a bent edge of it is seen before a rough mirror foot
+        most = .03 if lead[0].name == "AIR INTAKE" else .06 if lead[0].name in ("MIRROR", "BEACON", "ARCH REAR", "LOWER LIP") else 9.0                           # what stands out by itself keeps its corners whatever the others need
         steps.append((shade, most, once(seen, V, W, which, .5 * off * min(1, shade), (6 if away else 4) * off, sheet is not None, away and sheet is None, 1.3)))
     while sum(len(pick(k, min(off * f, most))[2]) for f, most, k in steps) > limit and off < 1:
         off *= 1.03
@@ -1159,7 +1188,7 @@ def far_off(parts, level, tag):
             if p.uv is not None:                                                      # a picture on it: as it is
                 q = p
             elif sheet:
-                q = Part(p.name, p.mat, P[own], f, shaded(V, N, W[which == i], P[own], f, N[used[own]]), p.node)
+                q = Part(p.name, p.mat, P[own], f, shaded(V, N, W[which == i], P[own], f, N[used[own]], around=.9 if away else 0), p.node)
             else:
                 q = part(p.name, p.mat, P[own], f, 40, p.node)
             q.lamp, q.zone = p.lamp, p.zone

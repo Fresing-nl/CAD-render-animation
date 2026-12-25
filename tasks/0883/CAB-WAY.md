@@ -45,7 +45,10 @@ stripe = a wrong triangle; a stripe that jumps at a joint is right. Look at **ev
 **From far away.** Limits: Traffic (`light`) 6,500 triangles, Distant 900. Nothing to draw for it: the same parts are thinned, and what nobody sees is dropped (`UNDER`, `HIDDEN`, `DISTANT`).
 - What shows at 25 – 70 m is the outline and the horizon in the paint, in that order. Crooked reflections on a door give Traffic away before any corner does: `shaded` spreads the normals evenly over a sheet of few triangles.
 - A dark joint needs its dark seal behind it (`FAIRING SEAL`), else a slit of sky shows.
-- What stands out by itself (air intake, mirrors) keeps its corners whatever the others need: `far_off`, `most`.
+- What stands out by itself (air intake, mirrors, beacons) keeps its corners whatever the others need: `far_off`, `most`. What is black or thin may be off more (`COARSE`), so that doors and windows get the triangles.
+- Distant only: the cab's sheet has no holes any more (`coarse.closed`): a window is a dark field of the side itself, one line round it instead of two rims; flaps are gone, handle and louvres are dark fields. That halved the
+  triangles of a side and took the bent window corners away. Its reflections are made even near each point (`shaded(around=)`), because there the sheet goes round the whole cab.
+- **Look at 70 m beside Normal at 70 m,** not beside the old one, and once at 14 m from both sides: what is wrong there shows as a kink at 70.
 
 **Checks that found what no picture showed** (all in `tests/test_vehicle_cabs*.py`; a new cab gets them by itself, by its `CAB =` line):
 - `cab_outline.worst`: how far the outline of a far level is off, per side, and which part.

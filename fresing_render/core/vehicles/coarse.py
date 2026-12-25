@@ -217,6 +217,69 @@ def ladder(V, W, label, fine, top, sheet=False, box=False, grow=1.22):
     return out
 
 
+def rims(W):
+    """The open edges of a shape as closed lines -> [points in order]."""
+    E = np.concatenate([W[:, [0, 1]], W[:, [1, 2]], W[:, [2, 0]]])
+    _k, inv, n = np.unique(np.sort(E, 1), axis=0, return_inverse=True, return_counts=True)
+    on, out = {}, []
+    for a, b in E[n[inv.reshape(-1)] == 1].tolist():
+        on.setdefault(a, []).append(b)
+    while on:
+        line = [next(iter(on))]
+        while line[-1] in on:
+            b = on[line[-1]].pop()
+            if not on[line[-1]]:
+                del on[line[-1]]
+            if b == line[0]:
+                break
+            line.append(b)
+        out.append(line)
+    return out
+
+
+def closed(V, W, label, dark, most=3.6, small=.09):
+    """A sheet without its holes, for the distance: a window becomes a field of the sheet itself (one line round it instead of two), a flap becomes part of it, any other
+    hole (a handle, a louvre) is ``dark``. ``most`` = the longest rim that is a hole, ``small`` = loose strips below so many square metres go. -> (W, label)."""
+    from mathutils import Vector
+    from mathutils.geometry import tessellate_polygon
+    label, up = np.asarray(label, int).copy(), np.arange(len(V))
+
+    def top(a):
+        while up[a] != a:
+            up[a] = up[up[a]]
+            a = up[a]
+        return a
+
+    for a, b, c in W.tolist():
+        up[top(a)] = top(b)
+        up[top(b)] = top(c)
+    of = np.array([top(a) for a in W[:, 0].tolist()])
+    n = np.cross(V[W[:, 1]] - V[W[:, 0]], V[W[:, 2]] - V[W[:, 0]])
+    area = {k: np.linalg.norm(n[of == k], axis=1).sum() / 2 for k in np.unique(of).tolist()}
+    length = lambda q: float(np.linalg.norm(V[q] - np.roll(V[q], 1, 0), axis=1).sum())                        # noqa: E731
+    by = {}
+    for q in sorted(rims(W), key=length, reverse=True):
+        by.setdefault(top(q[0]), []).append(q)
+    gone, more, names = {k for k, a in area.items() if a < small}, [], []
+    for k, (_outer, *holes) in by.items():
+        for q in holes:
+            if len(q) < 3 or length(q) > most or k in gone:
+                continue
+            mine = [j for j, r in by.items() if j != k and abs(length(r[0]) - length(q)) < .12 and np.linalg.norm(V[r[0]].mean(0) - V[q].mean(0)) < .05]
+            gone.update(mine)
+            t = np.array(tessellate_polygon([[Vector(p) for p in V[q].tolist()]]), int).reshape(-1, 3)
+            if not len(t):
+                continue
+            t = np.array(q)[t]
+            m = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]).sum(0)
+            if m @ n[np.isin(W, q).any(1)].sum(0) < 0:
+                t = t[:, ::-1]
+            more.append(t)
+            names += [int(np.bincount(label[of == mine[0]]).argmax()) if mine else dark] * len(t)
+    keep = ~np.isin(of, list(gone))
+    return np.concatenate([W[keep], *more]), np.concatenate([label[keep], np.array(names, int)])
+
+
 def once(seen, V, W, label, *how, **more):
     """:func:`ladder`, worked out once for shapes that are the same but for their place, or each other's mirror image (left and right). ``seen`` = a dict to keep them in."""
     o = V.min(0)
@@ -235,10 +298,10 @@ def once(seen, V, W, label, *how, **more):
     return [(e, q + o, F, lab, used) for e, q, F, lab, used in seen[k]]
 
 
-def shaded(V, N, W, P, F, first, hold=.02):
+def shaded(V, N, W, P, F, first, hold=.02, around=0.0):
     """The normals of the coarse points with which the coarse shape shines most like the full one -> (len(P), 3): fitted over all of it (least squares), because a
     point that keeps its own normal smears the crease it happens to stand on over every long face that ends there. ``first`` = the normals it starts from and is
-    held to a little, ``W`` = the full shape's triangles."""
+    held to a little, ``W`` = the full shape's triangles. ``around`` = metres: the sheet goes round corners, so every point is made even with what faces the same way near it."""
     from mathutils.bvhtree import BVHTree
     a, b, c = (V[W[:, k]] for k in range(3))
     ar = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
@@ -266,6 +329,20 @@ def shaded(V, N, W, P, F, first, hold=.02):
         return out
     # An even field: normals that change in proportion to the place shine the same whatever triangles lie under them (a flat, a barrel and a ball are all like that),
     # any other does not: in a panel that is nearly flat one degree moves the horizon by a hand. So what is not a real crease goes back to it.
+    if around:
+        for i, (p, m) in enumerate(zip(P, out.copy())):
+            u = w * (M @ m > .7) * np.exp(-((Q - p) ** 2).sum(1) / around ** 2)
+            if u.sum() < 1e-3:
+                continue
+            on = u > 1e-4 * u.max()
+            X, Y, u0 = np.concatenate([Q[on] - p, np.ones((on.sum(), 1))], 1), M[on], u[on]
+            u = u0.copy()
+            for _ in range(4):
+                C = np.linalg.solve((X * u[:, None]).T @ X + 1e-3 * np.diag([1, 1, 1, 0]) * u0.sum(), (X * u[:, None]).T @ Y)
+                u = u0 / (1 + (np.linalg.norm(X @ C - Y, axis=1) / .06) ** 2)
+            if np.linalg.norm(C[3]) > .5:
+                out[i] = C[3] / np.linalg.norm(C[3])
+        return out
     mid = np.average(Q, axis=0, weights=w)
     X, u = np.concatenate([Q - mid, np.ones((len(Q), 1))], 1), w.copy()
     for _ in range(6):

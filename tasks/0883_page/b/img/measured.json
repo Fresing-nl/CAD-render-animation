@@ -28,8 +28,8 @@
 [
 "Windscreen: width at the top",
 2220,
-2203,
--17
+2204,
+-16
 ],
 [
 "Windscreen: slope, forward at the bottom less at the top",
@@ -40,8 +40,8 @@
 [
 "Windscreen: how far it bends back to the corner",
 86,
-110,
-24
+108,
+22
 ],
 [
 "Door: rear joint, from the axle",
@@ -58,8 +58,8 @@
 [
 "Door: upper edge",
 3030,
-3009,
--21
+3010,
+-20
 ],
 [
 "Door: lower edge ahead of the wheel",
@@ -70,14 +70,14 @@
 [
 "Side window: sill, rear",
 2330,
-2313,
--17
+2326,
+-4
 ],
 [
 "Side window: sill, front",
 2130,
-2106,
--24
+2107,
+-23
 ],
 [
 "Wheel arch: height over the road",
@@ -88,8 +88,8 @@
 [
 "Bumper: foremost point",
 1610,
-1605,
--5
+1604,
+-6
 ],
 [
 "Hatch: lower edge over the road",
@@ -125,7 +125,7 @@
 [
 "Hatch before the band under the screen",
 "15 \u2013 40 (photograph)",
-40
+39
 ],
 [
 "Upper grille behind the hatch",
@@ -150,22 +150,22 @@
 [
 "Lamp glass to reflector",
 "50 or more (rule)",
-162
+160
 ],
 [
 "Lip behind the bumper",
 "20 \u2013 40 (drawing)",
-44
+39
 ],
 [
 "Corner deflector before the hatch",
 "20 \u2013 35 (photograph)",
-29
+21
 ],
 [
 "Wheel arch before the side",
 "25 \u2013 35 (drawing)",
-34
+33
 ],
 [
 "Door handle's bowl",
@@ -175,7 +175,7 @@
 [
 "Pane behind the door's skin",
 "8 \u2013 14 (photograph)",
-19
+20
 ]
 ],
 [
@@ -207,14 +207,14 @@
 [
 "Windscreen: width at the bottom",
 2230,
-2217,
--13
+2218,
+-12
 ],
 [
 "Windscreen: width at the top",
 2168,
-2157,
--11
+2155,
+-13
 ],
 [
 "Windscreen: slope, forward at the bottom less at the top",
@@ -231,8 +231,8 @@
 [
 "Door: front edge",
 1080,
-1085,
-5
+1086,
+6
 ],
 [
 "Door: upper edge",
@@ -243,8 +243,8 @@
 [
 "Door: lower edge ahead of the wheel",
 780,
-796,
-16
+797,
+17
 ],
 [
 "Wheel arch: height over the road",
@@ -267,8 +267,8 @@
 [
 "Lamp: upper edge",
 1160,
-1134,
--26
+1135,
+-25
 ],
 [
 "Back wall, day cab",
@@ -292,12 +292,12 @@
 [
 "Hatch before the band under the screen",
 "25 \u2013 40 (drawing)",
-47
+49
 ],
 [
 "Mask before the hatch",
 "10 \u2013 20 (photograph)",
-15
+14
 ],
 [
 "Grille slats behind the bars",
@@ -312,12 +312,12 @@
 [
 "Steel foot before the lamp's surround",
 "20 \u2013 30 (photograph)",
-25
+24
 ],
 [
 "Lamp glass to reflector",
 "50 or more (rule)",
-134
+136
 ],
 [
 "Guard bars before the lamp",
@@ -332,7 +332,7 @@
 [
 "Pane behind the door's skin",
 "8 \u2013 14 (photograph)",
-20
+19
 ]
 ],
 [
