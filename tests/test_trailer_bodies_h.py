@@ -14,7 +14,7 @@ from fresing_render.core.vehicles.trailer_loads import boats
 
 BOATS = ("semi_boat_motor", "semi_boat_sail", "semi_boat_long", "trailer_boat_yard", "trailer_boat_slip", "trailer_boat_rib")
 CARS = ("semi_cars_open", "semi_cars_closed", "trailer_cars_open")
-MACHINES = ("trailer_machine_two", "trailer_machine_four", "semi_trucks_open")
+MACHINES = ("trailer_machine_three", "trailer_machine_five", "semi_trucks_open")
 NEW = (*BOATS, *CARS, *MACHINES)
 
 
@@ -143,7 +143,7 @@ def test_the_way_in_is_free_when_the_yard_trailer_is_open():
 
 # --------------------------------------------------------------------------------------------- what opens
 STATES = [(i, n, o) for i, n in (("semi_boat_motor", "arms"), ("semi_boat_sail", "arms"), ("trailer_boat_yard", "arms"), ("trailer_boat_yard", "keel_beams"), ("trailer_boat_yard", "set_down"), ("semi_cars_closed", "car_doors"),
-                                 ("trailer_machine_two", "ramps"), ("semi_trucks_open", "ramps")) for o in V.field_of(trailer(i), n).ids()[1:]]
+                                 ("trailer_machine_three", "ramps"), ("semi_trucks_open", "ramps")) for o in V.field_of(trailer(i), n).ids()[1:]]
 
 
 @pytest.mark.parametrize("i,name,option", STATES)
@@ -203,7 +203,7 @@ def test_the_closed_one_is_shut_all_round_and_as_high_as_the_law_lets_it():
 # --------------------------------------------------------------------------------------------- machines, trucks, buses
 def test_an_excavator_lies_on_the_low_bed_with_its_arm_over_the_step():
     for t in (6.0, 14.0, 22.0):
-        sp = trailer("trailer_machine_four", load_tonnes=t)
+        sp = trailer("trailer_machine_five", load_tonnes=t)
         lay = layout(sp)
         bed = lay.bearing
         tracks = parts(sp, "load", "TRACK")
@@ -288,3 +288,15 @@ def test_a_deck_sunk_into_a_boat_never_breaks_through_its_side(start, choices, m
             seen += 1
             assert a is not None and abs(a.y - b.y) < .01, (round(x, 2), round(z, 2))
     assert seen > 200
+
+
+def test_a_fin_keel_rests_on_its_middle():
+    """The blocks lie under the bulb where it is lowest, and touch it."""
+    sp = trailer("semi_boat_sail")
+    keel = np.vstack([q.V for q in parts(sp, "load")])
+    low = keel[keel[:, 2] < keel[:, 2].min() + .035]
+    pads = parts(sp, "body", "KEEL PAD")
+    assert len(pads) >= 2
+    for q in pads:
+        assert low[:, 0].min() - .12 < q.V[:, 0].mean() < low[:, 0].max() + .12
+        assert abs(q.V[:, 2].max() - keel[:, 2].min()) < .035

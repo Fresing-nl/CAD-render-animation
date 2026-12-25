@@ -124,6 +124,8 @@ def _blocks(s, v, every=1.15):
     ds = np.linspace(a, b, max(2, round((b - a) / every) + 1))
     if key is not None:
         k0, k1 = BF.hull(key).stands(.32)
+        if k1 - k0 < .45 * BF.hull(key).long:                         # a fin with a bulb: under its flat middle, not under its tips
+            k0, k1 = BF.hull(key).stands(.03)
         lo, hi = max(a, k0 + at + .06), min(b, k1 + at - .06)
         ds = np.linspace(lo, hi, max(2, round((hi - lo) / every) + 1)) if hi > lo else ds[:0]
     for d in ds:

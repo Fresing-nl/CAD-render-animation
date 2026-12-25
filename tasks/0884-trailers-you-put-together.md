@@ -165,7 +165,7 @@ Each kind: the lengths, heights and widths it is sold in, two or three looks (ne
 
 ### Report (0884h, in progress – waits for the owner's OK on the pictures)
 
-**Built, on `claude/magical-brahmagupta-ktdvtw`:** 12 starts (all `offered=False`): boats – motor, sailing, large yacht that pulls out (semi-trailers), yard, slipway, inflatables; cars – open and closed semi-trailer, open behind a truck; machines – two and four axles; trucks and buses in wheel troughs. Tests `tests/test_trailer_bodies_h.py`, notes `tasks/layout/0884h.md` and TRAILER-API "Since 0884h".
+**Built, on `claude/magical-brahmagupta-ktdvtw`:** 12 starts (all `offered=False`): boats – motor, sailing, large yacht that pulls out (semi-trailers), yard, slipway, inflatables; cars – open and closed semi-trailer, open behind a truck; machines – three and five axles; trucks and buses in wheel troughs. Tests `tests/test_trailer_bodies_h.py`, notes `tasks/layout/0884h.md` and TRAILER-API "Since 0884h".
 
 **Design:** one file finds the places on a hull (`boat_fit.py`: under side, keel, pairs of arms, pads square to the skin) and works for any hull given as points and triangles, so 0837c's boats and an imported hull go the same way. The boat stands on keel blocks; pads carry the sides. The yard trailer is a U that sinks on its wheel arms, its cross beams swing out so that it drives under the boat. The car transporters are 0894c's deck kit, handed the trailer as if it were a truck.
 

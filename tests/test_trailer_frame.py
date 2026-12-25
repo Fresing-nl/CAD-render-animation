@@ -129,7 +129,7 @@ def test_each_module_is_seen_and_keeps_its_limits(role):
     """Every module of the shelf stands on some trailer, at every level within its limit, and has a far shape when it should."""
     left = {m.id: m for m in F.modules(role) if m.make}
     slow = sorted(STARTS, key=lambda d: "_cars_" in d.id)                     # (standing cars on decks takes a second: those last)
-    ways = {"load": [("semi_container_long", {}), ("semi_flat_long", {}), ("semi_long_pole", {}), ("semi_boat_motor", {}), ("trailer_machine_four", {}), ("semi_trucks_open", {})], "frame": [(d.id, {}) for d in STARTS], "front": [(d.id, {}) for d in STARTS]}
+    ways = {"load": [("semi_container_long", {}), ("semi_flat_long", {}), ("semi_long_pole", {}), ("semi_boat_motor", {}), ("trailer_machine_five", {}), ("semi_trucks_open", {})], "frame": [(d.id, {}) for d in STARTS], "front": [(d.id, {}) for d in STARTS]}
     places = {"side": "left", "under": "under", "front": "front_things", "neck": "neck_things", "rear": "rear", "edge": "edge"}
     for i in list(left):
         m = left[i]
