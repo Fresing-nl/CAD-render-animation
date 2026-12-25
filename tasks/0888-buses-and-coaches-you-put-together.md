@@ -65,7 +65,7 @@ For each number say: opened at the source (link), from a search only, or an esti
 
 # 0888a – The frame: a bus from modules, and what fits
 
-**Who:** worker · **Model:** Opus · effort High · **Status:** can start (p's size table is on `main`) · **Starts from:** `main`; as long as 0883a is not on `main`, merge `claude/gracious-mccarthy-qlbccp` first, and queue only after it
+**Who:** worker · **Model:** Opus · effort High · **Status:** built, `[full run]` going (25 Dec, run 51847023931); queues when 0883a is on `main` · **Branch:** `claude/admiring-feynman-jct30p` (holds 0883a's finished branch)
 **Area:** new `core/vehicles/buses.py`, `bus_frame.py`, folders `buses/` and `bus_parts/`; `modular.py` only by additions at the end (0884a and 0887a add there too: merge their pushes); tests; `tasks/0888/BUS-API.md` (early on `main`, in the style of `tasks/0883/TRUCK-API.md`)
 
 1. **Modules:** type and age · length (steps as sold) · front · window bays (glazed, closed, with a door, with an emergency window) · doors: number, place, kind · rear · axles (two, three, third one steered, articulated) · floor (low, low at the front, high) · deck (one, two) · drive (diesel, gas, hybrid, battery, hydrogen) with what it puts on the roof or in the rear · on the roof (batteries, cooling, charging rails, bottles, hatches) · inside (e) · things (bicycle rack, ski box, tow bar, cameras or mirrors, advertising frames) · traffic on the left: doors on the other side.
@@ -74,6 +74,50 @@ For each number say: opened at the source (link), from a search only, or an esti
 4. The articulated bus is **two bodies and a bellows** with one coupling; its two halves are given to the drive as front and trailer (`core/drive_trailer.py`, 0884b), not solved again here.
 
 **Independent tester (yes):** 5,000 random buses: none crashes, none has two things in one place, each refusal is a sentence. Measure: the first bus, the second, 50 different ones, project size.
+
+## Report 0888a (25 Dec 2026)
+
+**What there is now.** A bus is put together from modules: eight types (city, articulated, regional, coach, double-deck city and coach, an older city bus and an older coach) with lengths, wheelbases and heights from
+`REF-buses.md`; floor, doors (one to four, single or double), windows, drive with what it brings onto the roof, seats, things on the roof, inside, at the rear and along the sides, traffic on the left. Longer = more window bays and more
+rows, nothing is stretched, no bay is cut. What does not fit is refused with a sentence; what gives way is said. An articulated bus is two bodies (24.7 m: three) with a bellows; its rear half turns with its wheels and doors, and
+`bus_frame.for_drive` gives the halves to `drive_trailer.py`. Nothing is on offer yet (`offered=False`): the shapes are plain ones of the right size; b – g draw the real ones. What they need: `tasks/0888/BUS-API.md` (its examples are
+run by a test; on `main` since 25 Dec).
+
+**Files:** `bus.py` (the kind; not `buses.py` as the brief said, because the folder `buses/` has that name), `bus_frame.py`, `bus_space.py`, `buses/`, `bus_parts/`, `bus_inside/`, all in `core/vehicles/`. Shared code: `modular.py`
+`Piece` got three fields and one function (the same door several times, a body on a hinge), small additions in `assembly.py`, `far.py`, `kit.py`, `spec.py`, `paint.py` and `blender/vehicles.py`. In `assembly.py` 0884a's change is taken over
+word for word, so the two merge.
+
+**Measured** (4-core web machine, no graphics card):
+
+| What | Time | Project |
+| --- | --- | --- |
+| first bus | 2.7 s | 1.1 MB |
+| the second, equal | 0.002 s | |
+| 20 equal | 0.001 s each | 1.12 MB |
+| the same type, longer | 0.29 s | |
+| 50 different, full of things | 19 s (0.31 s as a rule) | 5.0 MB, 431 shapes |
+
+Triangles: at most 118,000 Close-up, 38,000 Normal, 4,300 Traffic, 158 Far (56 random buses).
+
+**The independent tester** (one subagent that had not seen the code; 5,000 random buses measured on their drawn shapes, about 30,000 changes, 3,494 damaged texts) found 13 faults my 80 tests had not. All are mended, and its checks are
+`tests/test_bus_frame_b.py`; after it 5,000 random buses again: no crash, nothing in one place, every refusal a sentence.
+
+- Seats stood in the wheels on six of the eight types as they come, things inside too, and the front stairs of the double-deckers went through the tyre;
+- the driver sat in a floor (coach, double-deck coach), the open front door in the mirror, the differential 12 cm above the low floor, advertising frames over the side lamps;
+- a coach that got a battery lost all its seats (now: a third axle, or fewer rows), and one click could put every other choice back without naming it;
+- a saved number written as 3.0 stopped the drawing; the bicycle rack was missing from far away; four sentences held code words or said nothing.
+
+**Tests:** 141 for the buses (three of my files and the tester's), all vehicle and truck tests run again. **Runs:** one `[full run]` (51847023931), still going when this was written.
+
+**Open:**
+
+- **Coaches have about 7 seats fewer than real ones** (12.3 m: 44 against 51): 0.79 m from row to row and a toilet as usual. For e.
+- The 18.75 m, 14.9 m and 13.5 m buses need a ring of 12.6 – 12.7 m, the law asks 12.5 m. The 24.7 m one steers its last axle in reality; here that axle follows, so it needs a wider bend.
+- Mirror arms reach into the windscreen (plain shapes; b). The bellows does not bend yet (c). The upper deck has no hole where the stairs arrive (d).
+- Gas bottles on a coach are always too high where traffic drives on the right (4.04 m); that is refused with its sentence, not hidden.
+- Weights empty and per person, the bellows' length and how far a joint bends in reverse are estimates (named in the code).
+
+**Model:** Opus · High was right: most thought went into what gives way and the room round the wheels. One subagent, the tester.
 
 # 0888b – The look, proven on two
 
