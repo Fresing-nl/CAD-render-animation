@@ -1,0 +1,468 @@
+"""What the modules of a boat or a ship say (task 0890a; no Blender), from 5 to 400 m. How to write one: ``tasks/0890/SHIP-API.md``.
+
+A hull, a house, a funnel, what covers the deck, a crane, a tower, what drives her, a load: one file (or a few in one file) in ``ship_parts/``, found
+by its line ``MODULE =`` / ``MODULES =``. No module knows another: each says how much room it takes, ``ship_space.py`` hands out the places and says in
+a sentence what does not fit. A **type** (``Type``: "heavy transport ship") says which of them she usually has and how large she is; everything can be
+changed from there. What holds for everything put together – modules, pieces, choices, giving way – is ``core/vehicles/modular.py``.
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
+from typing import Callable, Optional
+
+import numpy as np
+
+from ..vehicles import kit
+from ..vehicles.modular import LEVELS, Frame, Module, Piece, Shelf, first, small, values
+from ..vehicles.spec import Field, Number, Option, Several, entry
+from . import spec as SP
+from .model import Model, Move
+from .spec import Design
+
+GROUPS = ("Size", "Hull", "House", "Deck", "Cranes", "On deck", "Bow and stern", "On the house", "Drive", "Load")
+
+# triangles of one shape: close, near, light; more is thinned out. The whole ship: 400,000, 80,000, 8,000, and 400 far away. A ship of few parts gives each of them more (``share``).
+BUDGET = {"hull": (90000, 15000, 1700), "house": (110000, 17000, 1700), "funnel": (14000, 1800, 160), "deck": (40000, 7000, 600), "crane": (30000, 5000, 420),
+          "thing": (12000, 1800, 170), "drive": (16000, 3000, 220), "load": (40000, 5000, 420), "unit": (3000, 700, 60)}
+WHOLE = (400000, 80000, 8000, 400)
+FAR_HULL = 230
+
+# what a module may ask for beside its own choices: name -> what it is
+FACTS = {
+    "length": "her length over all", "beam": "her breadth", "depth": "from her bottom to the main deck", "draught": "how deep she lies", "name": "her name", "port": "her home port",
+    "holes": "hull: openings cut out of it, ((x0, x1, y0, y1, z0, z1), …)", "rails": "hull: stretches of the main deck's edge with a rail, ((x0, x1, side), …)",
+    "house_from": "hull: where the house begins …", "house_to": "… and ends, seen from the stern", "bed": "metres along the ship it may take", "wide": "metres across it may take",
+    "place": "house: aft, fore, middle or side", "tall": "how high above the water it stands", "side": "1 to port, -1 to starboard, 0 in the middle",
+    "eye": "load: (x, height) of the bridge windows and x of her bow, from where the load stands: what must stay in sight; () = no bridge", "gap": "crane: metres to the next thing its boom would meet",
+    "spots": "drive: (x, y, z, radius, height of the hull over it) of each", "stern": "x of her stern", "roof": "thing on the house: how wide the roof is", "up": "how high the house is"}
+
+
+# --------------------------------------------------------------------------------------------- what a module says
+@dataclass(frozen=True)
+class Part(Module):
+    """What every module of a ship says. Its own coordinates: x forward, y to port, z up; (0, 0, 0) = the middle of its foot."""
+    ships: tuple = (0.0, 500.0)         # the lengths of ship it is made for
+    auto: dict = field(default_factory=dict)    # {its own number: f(facts) -> value} when it is automatic
+    size: Callable = lambda v: (1.0, 1.0, 1.0)  # length, breadth, height
+    rooms: Optional[Callable] = None    # rooms(v) -> ((x0, x1, y0, y1, z0, z1), …): what it takes, when that is not one box
+    far: str = "house"                  # the paint of its box from far away
+    high: Callable = lambda v: 0.0      # its middle of weight above its foot; 0 = half its height
+    holes: Callable = lambda v: ()      # what it needs cut out of the hull, boxes as ``rooms``
+
+
+@dataclass(frozen=True)
+class Hull(Part):
+    """``form(v)`` -> ``ship_form.Form``, from length, beam, depth, draught and its own choices. It draws in the ship's coordinates."""
+    form: Callable = None
+    family: str = "one"                 # one, two, tube, pontoons
+    asks: tuple = ("length", "beam", "depth", "draught", "name", "port", "holes", "rails", "house_from", "house_to")
+    role = "hull"
+
+
+@dataclass(frozen=True)
+class House(Part):
+    places: tuple = ("aft", "fore", "middle")
+    share: float = .8                   # how much of the deck's breadth it usually takes
+    roof: Callable = lambda v: (-1.0, 1.0, 1.0, 3.0)    # its free roof: from, to, half its breadth, height
+    eye: Callable = lambda v: (1.0, 5.0)        # x and height of the bridge windows
+    role = "house"
+
+
+@dataclass(frozen=True)
+class Funnel(Part):
+    role = "funnel"
+
+
+@dataclass(frozen=True)
+class Deck(Part):
+    """What lies on the main deck between house and bow: hatches, pipes, tanks. One piece for each free stretch of at least ``least`` metres."""
+    least: float = 6.0
+    posts: Callable = lambda v: ()      # x of the places where a crane can stand in the middle
+    floor: Callable = lambda v: (-v.bed / 2, v.bed / 2, v.wide / 2, 0.0)        # where a load stands: from, to, half its breadth, height; None = nowhere
+    role = "deck"
+
+
+@dataclass(frozen=True)
+class Thing(Part):
+    """Something of which there can be several. ``where``: ``fore`` / ``aft`` (on the deck's ends, in the middle), ``edge`` (at the side), ``crane``, ``top`` (the house's roof),
+    ``beside`` (at the house's sides), ``stern`` (over the transom), ``bow`` (over the bow), ``through`` (its foot goes through the hull)."""
+    where: str = "edge"
+    pair: bool = False                  # one on each side
+    most: int = 1
+    likes: float = .5                   # where along the free deck, 0 = aft
+    spots: Optional[Callable] = None    # spots(v, room) -> ((x, y, turn), …) when it stands in several places; room = (from, to, half breadth)
+    over: bool = False                  # may stand out over the side
+    grow: str = ""
+    role = "thing"
+
+
+@dataclass(frozen=True)
+class Drive(Part):
+    what: str = "prop"                  # which ``Form.spots`` it takes
+    count: Callable = lambda v: 1       # how many of them
+    knots: float = 14.0
+    role = "drive"
+
+
+@dataclass(frozen=True)
+class Load(Part):
+    role = "load"
+
+
+@dataclass(frozen=True)
+class Unit(Part):
+    """A shape that is repeated: a rail, a container, a car. A module names it in ``Model.many``: one mesh, however many there are."""
+    role = "unit"
+
+
+SHELF = Shelf(("ship_parts",), FACTS, package=__package__)
+module, modules, add, drop = SHELF.get, SHELF.list, SHELF.add, SHELF.drop
+
+
+# --------------------------------------------------------------------------------------------- a type
+@dataclass(frozen=True)
+class Type:
+    """What a new one of a type is like. ``sizes`` = real ones, ((length, beam, depth, draught), …): between them the numbers are read off a line, with one of them they grow
+    with her length. ``usual`` = {choice: value, or f(length) -> value}; ``often`` = {choice: {option: how often}} for Random, what is not named is not drawn; ``sets`` = {list:
+    ((entries, how often), …)}: which cranes, which things."""
+    id: str
+    label: str
+    kind: str
+    length: tuple                       # least, most, usual
+    sizes: tuple
+    usual: dict = field(default_factory=dict)
+    often: dict = field(default_factory=dict)
+    sets: dict = field(default_factory=dict)
+    slim: tuple = (4.0, 9.5)            # length : beam, least and most
+    flat: tuple = (1.6, 6.5)            # beam : draught
+    free: float = .08                   # freeboard as a share of her depth, at least
+    vessel: str = "PSV"                 # the nearest of ``core/vessel_kinds``: how she moves
+    knots: float = 14.0
+    weight: float = 1.0
+    offered: bool = False
+    scheme: str = "BLUE"
+    about: str = ""
+    version: int = 1
+
+    def numbers(self, L: float) -> tuple:
+        """Beam, depth and draught that go with this length."""
+        S = np.array(sorted(self.sizes), float)
+        if len(S) == 1 or not S[0, 0] <= L <= S[-1, 0]:
+            q = S[0] if L <= S[0, 0] else S[-1]
+            k = L / q[0]
+            return tuple(float(a * k ** e) for a, e in zip(q[1:], (.75, .6, .6)))
+        return tuple(float(np.interp(L, S[:, 0], S[:, k])) for k in (1, 2, 3))
+
+
+_TYPES: dict = {}
+
+
+def start(t: Type) -> Design:
+    """A type as a design of its kind: ``DESIGN = start(Type(…))`` in ``designs/<id>.py``."""
+    _TYPES[t.id] = t
+    _fixed.cache_clear()
+    return Design(t.id, t.label, t.kind, lambda sp: FRAME.layout(sp).size(), make, lambda sp: FRAME.layout(sp).floats(), version=t.version, weight=t.weight, offered=t.offered, scheme=t.scheme,
+                  about=t.about, frame=FRAME)
+
+
+def type_of(sp: dict) -> Type:
+    return _TYPES[sp["design"]]
+
+
+def said(t: Type, name: str, L: float):
+    """What this type usually has here at this length; None = it says nothing."""
+    v = t.usual.get(name)
+    return v(L) if callable(v) else v
+
+
+# --------------------------------------------------------------------------------------------- the choices
+LISTS = (("cranes", "Cranes", ("crane",), "Cranes"), ("stands", "On the deck", ("edge", "through"), "On deck"), ("ends", "At the bow and the stern", ("fore", "aft", "bow", "stern"), "Bow and stern"),
+         ("top", "On the house", ("top", "beside"), "On the house"))
+PLACES = {"aft": "Aft", "fore": "At the bow", "middle": "In the middle"}
+
+
+@lru_cache(None)
+def _fixed(design: str) -> dict:
+    """The choices that are always there, the type's usual option first."""
+    t = _TYPES[design]
+    n = SP.get(t.kind)
+
+    def one(i, label, options, group):
+        lead, seen = t.usual.get(i), t.often.get(i)
+        lead = lead(t.length[2]) if callable(lead) else lead
+        out = [replace(o, weight=float(seen.get(o.id, 0)) if seen else float(o.id == lead) if lead is not None else o.weight) for o in options]
+        return Field(i, label, tuple(sorted(out, key=lambda o: o.id != lead)), True, group)
+    lo, hi, _ = t.length
+    B, D, T = np.array(t.numbers(lo)), np.array(t.numbers(hi)), 0
+    least, most = np.floor(np.minimum(B, D) * 6) / 10, np.ceil(np.maximum(B, D) * 16) / 10
+    del T, n
+    step = .05 if hi < 60 else .1
+    none = Option("none", "None", 1.0)
+    out = {"size": (Number("length", "Length", lo, hi, step, "m", True, "Size"), Number("beam", "Beam", float(least[0]), float(most[0]), step, "m", True, "Size"),
+                    Number("depth", "Depth to the main deck", float(least[1]), float(most[1]), step, "m", True, "Size"), Number("draught", "Draught", float(least[2]), float(most[2]), step, "m", True, "Size")),
+           "hull": one("hull", "Hull", _options("hull"), "Hull"), "house": one("house", "House", (none, *_options("house")), "House"),
+           "funnel": one("funnel", "Funnel", (none, *_options("funnel")), "House"), "deck": one("deck", "Main deck", (none, *_options("deck")), "Deck"),
+           "drive": one("drive", "Propulsion", (none, *_options("drive")), "Drive"), "load": one("load", "Load", (none, *_options("load")), "Load"),
+           "lists": {i: Several(i, label, tuple(Option(m.id, m.label, m.weight, m.fields) for m in modules("thing") if m.where in where), True, group) for i, label, where, group in LISTS}}
+    out["house_at"] = tuple((p, one("house_at", "Place", [Option(q, PLACES[q]) for q in p], "House")) for p in {m.places for m in modules("house")})
+    return out
+
+
+@lru_cache(None)
+def _options(role: str) -> tuple:
+    return tuple(Option(m.id, m.label, m.weight) for m in modules(role))
+
+
+GROUP_OF = {"hull": "Hull", "house": "House", "funnel": "House", "deck": "Deck", "drive": "Drive", "load": "Load"}
+
+
+@lru_cache(None)
+def _own(role: str, i: str, design: str) -> tuple:
+    """A module's own choices as the ship's: ``house_floors``; the type's usual option first."""
+    m, t = module(role, i), _TYPES[design]
+    out = []
+    for f in m.fields if m else ():
+        n = f"{role}_{f.id}"
+        if f.sort == "one" and n in t.usual and not callable(t.usual[n]):
+            f = replace(f, options=tuple(sorted(f.options, key=lambda o: o.id != t.usual[n])))
+        out.append(replace(f, id=n, group=GROUP_OF[role]))
+    return tuple(out)
+
+
+def chosen(sp: dict, role: str) -> Optional[Part]:
+    """The module chosen for a role; None = none of it."""
+    i = sp.get(role)
+    if i is None:
+        i = _fixed(sp["design"])[role].options[0].id
+    return module(role, i)
+
+
+def fields(sp: dict) -> tuple:
+    k, d = _fixed(sp["design"]), sp["design"]
+
+    def of(role):
+        m = chosen(sp, role)
+        return (k[role], *(_own(role, m.id, d) if m else ()))
+    h = chosen(sp, "house")
+    house = (*of("house"), *(dict(k["house_at"])[h.places], HOUSE_X) if h else ())
+    L = k["lists"]
+    return (*k["size"], *of("hull"), *house, *of("funnel"), *((FUNNEL_AT,) if chosen(sp, "funnel") else ()), *of("deck"), L["cranes"], L["stands"], L["ends"], L["top"], *of("drive"), *of("load"))
+
+
+HOUSE_X = Number("house_x", "From the middle of the ship", -200, 200, .1, "m", True, "House")
+FUNNEL_AT = Field("funnel_at", "Funnel's place", (Option("house", "Behind the house"), Option("aft", "On its own, aft", 0)), True, "House")
+
+
+# --------------------------------------------------------------------------------------------- hulls
+@lru_cache(4000)
+def _form(i: str, version: int, key: str):
+    m = module("hull", i)
+    from ..vehicles.modular import Values
+    return m.form(Values(m, json.loads(key)))
+
+
+def form(v):
+    """The hull's lines of these values: worked out once."""
+    m = v._module
+    got = {n: x for n, x in v._got.items() if n in ("length", "beam", "depth", "draught") or any(f.id == n for f in m.fields)}
+    return _form(m.id, m.version, json.dumps(got, sort_keys=True))
+
+
+# --------------------------------------------------------------------------------------------- shapes
+def slim(parts, most: int) -> list:
+    """Parts within ``most`` triangles: the largest are thinned, then the smallest details go."""
+    for _ in range(3):
+        if kit.triangles(parts) <= most:
+            return parts
+        parts = kit.within(parts, most, keep=("LETTERS", "NAME"), skin=())
+    if kit.triangles(parts) > 1.6 * most:                             # what is smallest goes first
+        size = [float(np.linalg.norm(np.ptp(p.V, 0))) * (4 if p.lamp or p.mat in ("glass", "hull", "house") else 1) for p in parts]
+        n, gone = kit.triangles(parts), set()
+        for k in np.argsort(size):
+            if n <= 1.6 * most:
+                break
+            if not parts[k].lamp:
+                gone.add(int(k))
+                n -= len(parts[k].T)
+        parts = [p for k, p in enumerate(parts) if k not in gone]
+    n = kit.triangles(parts)
+    if n > most:
+        f = most / n
+        parts = [p if p.lamp or len(p.T) < 16 else kit.thinned(p, max(.12, f * .96)) for p in parts]
+    return parts
+
+
+def share(pieces: list, level: str) -> float:
+    """How much more than its limit each shape may have: a ship of few parts has triangles to spare. In halves, so that shapes stay shared."""
+    k = LEVELS.index(level)
+    used = sum(BUDGET[p.kind][k] for p in {p.key: p for p in pieces}.values())
+    return max(1, math.floor(2 * WHOLE[k] * .97 / max(used, 1))) / 2
+
+
+def model_of(p: Piece, level: str, more: float = 1.0) -> Model:
+    """The module's shape in its own coordinates, within its limit."""
+    if level == "close" and not p.module.close:
+        level = "near"
+    with kit.at_level(level):
+        m = p.module.make(p.v.at(level, False))
+        m.parts = slim(m.parts, int(BUDGET[p.kind][LEVELS.index(level)] * more))
+    return m
+
+
+def turned(a, p: Piece, move=True) -> tuple:
+    return tuple(float(c) * s + (t if move else 0.0) for c, s, t in zip(a, (*p.turn, 1), p.at))
+
+
+def new_names(names, taken: set) -> dict:
+    """{name: its name on this ship}: the second "crane_slew" is "crane_slew_2"."""
+    out = {}
+    for n in names:
+        k, q = 1, n
+        while q in taken:
+            k += 1
+            q = f"{n}_{k}"
+        taken.add(q)
+        out[n] = q
+    return out
+
+
+def placed(m: Model, p: Piece, taken: set, lamps: set) -> Model:
+    """The shape where it stands, its moving parts and lamps with names of their own."""
+    R, t, flip = np.diag([*p.turn, 1.0]), np.array(p.at, float), p.turn[0] * p.turn[1] < 0
+    node, lamp = new_names(sorted(m.moves), taken), new_names([q.name for q in m.lamps], lamps)
+    parts = []
+    for q in m.parts:
+        r = q.moved(R, t, node=node.get(q.node, q.node))
+        a, _, b = r.lamp.rpartition(":")
+        r.lamp = f"{lamp[a]}:{b}" if a else r.lamp
+        parts.append(r)
+    moves = {}
+    for n, q in m.moves.items():
+        ax = np.array(turned(q.axis, p, False))
+        lo, hi = q.lo, q.hi
+        if flip and q.how == "turn":                                   # mirrored: a turn goes the other way about the mirrored axis
+            ax = -ax
+        moves[node[n]] = replace(q, at=turned(q.at, p), axis=tuple(ax), lo=lo, hi=hi, on=node.get(q.on, q.on))
+    many = []
+    for i, own, P in m.many:
+        Q = np.array(P, float).reshape(-1, 4).copy()
+        a = Q[:, 3].copy()
+        Q[:, :3] = Q[:, :3] @ R.T + t
+        Q[:, 3] = np.arctan2(np.sin(a) * p.turn[1], np.cos(a) * p.turn[0])
+        many.append((i, own, Q))
+    return Model(parts, m.hull, [replace(q, name=lamp[q.name], at=turned(q.at, p), aim=turned(q.aim, p, False)) for q in m.lamps], moves,
+                 [(turned(a, p), turned(n, p, False), w, h) for a, n, w, h in m.logo], (), many)
+
+
+def unit(i: str, own: dict) -> Piece:
+    m = module("unit", i)
+    return Piece(m, values(m, own, {}), (0, 0, 0), kind="unit")
+
+
+def joined(lay, level: str, units: bool = False) -> Model:
+    """The whole ship as one model. ``units``: the repeated shapes drawn too, each of them (tests, pictures); else they stay in ``many``."""
+    if level == "far":
+        return far(lay)
+    out, taken, lamps = Model([]), set(), set()
+    pieces = lay.pieces()
+    more = share(pieces, level)
+    kept = {}
+    for p in pieces:
+        if p.key not in kept:
+            kept[p.key] = model_of(p, level, more)
+        m = placed(kept[p.key], p, taken, lamps)
+        out.parts += m.parts
+        out.lamps += m.lamps
+        out.moves.update(m.moves)
+        out.logo += m.logo
+        out.many += m.many
+        out.hull = out.hull or m.hull
+    out.deck = lay.free_deck()
+    if units:
+        for i, own, P in out.many:
+            shape = model_of(unit(i, own), level).parts
+            for x, y, z, a in P:
+                c, s = math.cos(a), math.sin(a)
+                out.parts += [q.moved(np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]]), (x, y, z)) for q in shape]
+        out.many = []
+    return out
+
+
+def far(lay) -> Model:
+    """Her from far away: the hull and a box for each thing, at most 400 triangles."""
+    f = lay.form
+    parts = f.skin(f.solid((5, 13)), 40.0)
+    if kit.triangles(parts) > FAR_HULL:
+        parts = [kit.thinned(p, FAR_HULL / kit.triangles(parts), 40.0) if len(p.T) > 30 else p for p in parts]
+    room = (WHOLE[3] - kit.triangles(parts)) // 12
+    boxes = sorted(((b, q.module.far) for q in lay.puts for b in q.boxes if q.module.role not in ("hull", "drive")), key=lambda q: -(q[0][1] - q[0][0] + q[0][3] - q[0][2]) * (q[0][5] - q[0][4]))
+    for b, mat in boxes[:room]:
+        parts.append(kit.rbox("FAR", mat, (b[1] - b[0], b[3] - b[2], b[5] - b[4]), ((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2), 0, 0))
+    return Model(parts, (), [], {}, [], lay.free_deck())
+
+
+def make(sp: dict, level: str = "near") -> Model:
+    return joined(FRAME.layout(sp), level)
+
+
+def shifted(m: Model, d) -> Model:
+    """A model drawn elsewhere, moved: for a module that was drawn in a ship's coordinates."""
+    d = np.array(d, float)
+
+    def on(a):
+        return tuple(float(x) for x in np.array(a, float) + d)
+    return Model([p.moved(np.eye(3), d, node=p.node) for p in m.parts], m.hull, [replace(q, at=on(q.at)) for q in m.lamps], {n: replace(q, at=on(q.at)) for n, q in m.moves.items()},
+                 [(on(a), n, w, h) for a, n, w, h in m.logo], m.deck, [(i, own, np.array(P, float) + [*d, 0]) for i, own, P in m.many])
+
+
+# --------------------------------------------------------------------------------------------- what fits
+class ShipFrame(Frame):
+    shelf = SHELF
+    words = SP
+    noun = "ship"
+    limits = (BUDGET, {})
+    order = ("top", "ends", "load", "stands", "cranes", "funnel_at", "funnel", "house_x", "house_at", "deck", "draught", "depth", "beam", "drive", "house", "length", "hull")
+    lead = ("hull", "deck", "house", "house_at", "funnel")
+    prefixes = ("hull", "house", "funnel", "deck", "drive", "load")
+
+    def fields(self, sp) -> tuple:
+        return fields(sp)
+
+    def work_out(self, sp):
+        from .ship_space import Layout
+        return Layout(sp)
+
+    def title(self, sp) -> str:
+        return f"{type_of(sp).label}, {self.layout(sp).length:.0f} m"
+
+    def random(self, sp, seed, held) -> dict:
+        """First how long she is, then the rest among what fits a ship of that length; the lists from the type's ``sets``."""
+        t = type_of(sp)
+        lo, hi, usual = t.length
+        sp = self.read(sp)
+        if held("length") is None:
+            u = SP.number(seed, "length")
+            L = usual + (hi - usual) * (2 * u - 1) ** 1.5 if u > .5 else usual - (usual - lo) * (1 - 2 * u) ** 1.5
+            sp["length"] = round(L, 1)
+        for n, options in t.sets.items():
+            if held(n) is None:
+                k = SP.pick(seed, n, [(i, w) for i, (_e, w) in enumerate(options)])
+                sp[n] = [e if isinstance(e, str) else list(e) for e in options[k][0]]
+        out = super().random(sp, seed, held)
+        return out
+
+
+FRAME = ShipFrame()
+
+
+def _clear():
+    for f in (_options, _fixed, _own, _form):
+        f.cache_clear()
+    FRAME.forget()
+
+
+SHELF.changed.append(_clear)
+__all__ = ["Deck", "Design", "Drive", "Funnel", "Hull", "House", "Load", "Move", "Model", "Thing", "Type", "Unit", "entry", "first", "small", "start"]
