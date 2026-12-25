@@ -216,3 +216,7 @@ So a close view of moving water takes 30 – 55 % longer in Cycles: ripples (abo
 **In EEVEE** the ripples stand out harder than in Cycles, and the wet band is grainy at few samples (seen at 8).
 **No soil is stirred while a part is dragged by hand**, only in a film.
 **Independent check:** the second AI's review after the merge. **Model:** Opus · Medium.
+
+**State, 25 Dec:** first push = a full run by itself (it touches the handlers): every job green but one style test in
+`moving_water.py` (put right after it). Waiting for the owner's OK of the clip; then merge `main` + 0862b, `[full run]`, report push, and
+queue once 0862b is on `main`.
