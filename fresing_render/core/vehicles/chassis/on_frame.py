@@ -48,7 +48,7 @@ def box(name, mat, h, w, ribs=0):
 def exhaust(v):
     b = Bench(v)
     b.block("SILENCER", "steel", (.62, .60, .56), (-.31, .86, -.32), .06, 3, far=True)
-    b.rail("EXHAUST", "steel", [(-.31, 1.10, -.46), (-.31, 1.17, -.52)], .06)
+    b.rail("EXHAUST", "steel", [(-.31, 1.02, -.46), (-.31, 1.08, -.54)], .06)
     return b.done()
 
 

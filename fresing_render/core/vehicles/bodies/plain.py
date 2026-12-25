@@ -26,7 +26,7 @@ def box_make(v):
         p.zone = 2 if p.name == "BOX DOOR" else 1
     b.add(rbox("UNDERRUN", "chassis", (.05, w - .3, .09), (-L + .2, 0, z0 - .05), .004, 1))
     for x in np.arange(-L + .4, -.3, .62) if v.near else ():
-        b.add(rbox("CROSS BEARER", "chassis", (.05, w - .15, .09), (float(x), 0, z0 - .05), .004, 1))
+        b.add(rbox("CROSS BEARER", "chassis", (.05, 1.06, .09), (float(x), 0, z0 - .05), .004, 1))
     corners(b, L, w, top)
     markers(b, np.linspace(-.5, -L + .6, max(2, int(np.ceil(L / 3)))), w / 2 + .002, z0 + .035, 4)
     tapes(b, L, w, z0)
@@ -72,7 +72,7 @@ def tip_make(v):
     b.pair([rbox("TIPPER SIDE", "body", (L, .06, h), (-L / 2, w / 2 - .03, z + h / 2), .015, 1)] + [rbox("TIPPER RIB", "body", (.09, .05, h), (float(x), w / 2, z + h / 2), .01, 1) for x in np.linspace(-.3, -L + .3, max(3, round(L)))])
     b.block("TIPPER FRONT", "body", (.06, w, h + .2), (-.03, 0, z + h / 2 + .1), .015, 1)
     b.block("TIPPER TAILGATE", "body", (.06, w, h), (-L + .03, 0, z + h / 2), .015, 1)
-    b.rail("TIPPER RAM", "steel", [(-.35, 0, -.25), (-.30, 0, z)], .10, 14)
+    b.rail("TIPPER RAM", "steel", [(-.35, 0, -.02), (-.30, 0, z)], .10, 14)
     markers(b, np.linspace(-.5, -L + .6, max(2, int(np.ceil(L / 3)))), w / 2 + .03, z + .06, 4)
     b.boxes = [((L, w, h), (-L / 2, 0, z + h / 2))]
     return b.done(1)
