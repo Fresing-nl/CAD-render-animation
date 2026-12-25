@@ -767,8 +767,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0840c | **Hits and a passing ship's waves** | worker | Opus · High | open – **can start** (0866f done) | tasks/0840-things-that-float.md |
 | 0842b | **The sea draws the surf** – pictures and a clip for his OK, one still early | worker | Opus · High | **running** (24 Dec, branch `claude/cad-render-task-0842b-jcjldj`) | tasks/0842-waves-on-a-shore.md |
 | 0842c | **Wet sand, and a coast that changes** | worker | Opus · Medium | open – after 0842b, 0800 | tasks/0842-waves-on-a-shore.md |
-| 0843a | **The ship behind the drive tool** (0597 C) | worker | Opus · High | running (24 Dec, branch `claude/bold-goodall-sp4vwm`) | tasks/0843-driving-a-vessel.md |
-| 0843b | **From drive to film** | worker | Opus · Medium | open – after 0843a, 0839b, 0838c, 0846c, d | tasks/0843-driving-a-vessel.md |
+| 0843b | **From drive to film** | worker | Opus · Medium | open – after 0838c (0843a is built; 0839b, 0846c, d done) | tasks/0843-driving-a-vessel.md |
 | 0843c | **Ready manoeuvres** – alongside, push on at a turbine, turn, tow | worker | Opus · Medium | open – after 0843b | tasks/0843-driving-a-vessel.md |
 | 0844a | **The wake on the 3D page, can be switched off** (0597 G, the owner's note) – at Export… and on the page | worker | Opus · Medium | open – after 0866a and 0852n (the page and Export…) | tasks/0844-sea-on-the-web-page.md |
 | 0844b | **Sailing vessels and floating things on the 3D page, can be switched off** | worker | Opus · Medium | open – after 0844a, 0839b | tasks/0844-sea-on-the-web-page.md |
@@ -869,6 +868,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0843a | **The ship behind the drive tool, no Blender** – 8 kinds of vessel with a lever that stays, a helm that returns, sideways and spin; Space stops her and, with DP, holds her place within 1 cm in 1 m/s of current; a pilot for lines ahead, astern and sideways in current and wind; every propeller gets its real load; nothing to see in the app before 0843b; for 0843b, c: tasks/0843/VESSEL-API.md; tasks/0843-driving-a-vessel.md | train (no version) |
 | 0866e | **Vessel kinds put right, no Blender** – a jack-up with her legs down floats on her hull (30,302 t, was 340 t); skegs, thrusters, moonpool, catamaran and semi-submersible too; where two waterlines could be meant both are named; what is fine comes back from its file as it was saved, a number outside the limits is refused at saving in words; small boats made from a kind turn in a circle the water allows; a usual propeller size, a guess, for 0838c; nothing to see in the app yet; tasks/0839/KINDS-API.md, tasks/0866-fixes-from-review-0865a.md | no version |
 | 0854d | **Ready-made camera moves: Round arcs as curves** – an Orbit (or a ride on a swinging boom) made a curve stays round: 0.17 % for 90 – 360° (was 0.8 – 3.1 %), a point every 30°, ends along the arc; curves made before stay as they were; a copied path keeps its zoom and roll; a ready-made move as a curve is left for 0854e; tasks/0854-ready-camera-moves.md | 0.2.668 |
 | 0866f | **Floating things: a ship's waves in a current** – a passing ship's waves move a floating box as the sea's own waves do, at 0 – 1.5 m/s along, against and across; a sea without a ship gives the same film bit for bit, no extra cost; nothing changes in the app yet (0840c is the first to use these waves); tasks/0866-fixes-from-review-0865a.md | 0.2.668 |
