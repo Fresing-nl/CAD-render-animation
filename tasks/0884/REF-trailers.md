@@ -6,7 +6,7 @@ Read on 25 Dec 2026. **Each worker reads "How to read this" and his own part.** 
 
 - **[O]** = the maker's own page or sheet was opened and the number read there. **[S]** = the number came through a web search's extract; the page itself was not opened.
 - **[E]** = no source found: our estimate, to be judged on a picture. Everything in mm unless said otherwise. "–" = not found.
-- Most makers' sites are closed to our web sessions; Goldhofer and Krone open. That is why Goldhofer appears so often: not because it is the only maker.
+- Most makers' sites are closed to our web sessions; Goldhofer, Krone, Langendorf and Doll open. That is why they appear so often: not because they are the only makers.
 - **Swing radius** = from the king pin to the back of the neck or the front corner: what must clear the truck's cab and frame when it turns.
 - Sizes of 0836d1's twenty: `tasks/0836/REF-d1.md` on branch `claude/dreamy-pasteur-ejw2ug` until it lands. Not repeated here.
 
@@ -119,7 +119,7 @@ Almost all through a search: these makers' sites are closed to us. The best numb
 
 ## Rules every road trailer keeps, and how axles steer (e, f, i and b)
 
-**EU sizes** ([96/53/EC, Annex I](https://www.legislation.gov.uk/eudr/1996/53/annex/I), the United Kingdom's copy, [O]): width 2,550, refrigerated 2,600 · height 4,000 · trailer 12,000 long · truck + semi-trailer 16,500 · truck + trailer 18,750 · **king pin to the rear end at most 12,000** · king pin to any front corner at most 2,040 · truck + trailer: load beds without the gap 15,650, with it 16,400 · two-axle trailer 18 t, three-axle 24 t · must turn between circles of 12,500 outside and 5,300 inside. So on a semi-trailer of 13,620 inside the king pin sits about 1,600 behind the front wall and the rear end 12,000 behind the king pin [E].
+**EU sizes** ([96/53/EC, Annex I](https://www.legislation.gov.uk/eudr/1996/53/annex/I), the United Kingdom's copy, [O]): width 2,550, refrigerated 2,600 · height 4,000 · trailer 12,000 long · truck + semi-trailer 16,500 · truck + trailer 18,750 · **king pin to the rear end at most 12,000** · king pin to any front corner at most 2,040 · truck + trailer: load beds without the gap 15,650, with it 16,400 · two-axle trailer 18 t, three-axle 24 t · must turn between circles of 12,500 outside and 5,300 inside. So on a semi-trailer of 13,620 inside the king pin sits about 1,600 behind the front wall and the rear end 12,000 behind the king pin [E]; a real one of 13,850 has 1,850 and 12,000 (part f, glass, [O]).
 **Longer sets:** Netherlands 25,250 and 60 t, load length 18,000–21,820, at most 3 vehicles ([Staatscourant](https://zoek.officielebekendmakingen.nl/stcrt-2012-26634.pdf), [S]); Germany 25,250, one kind = truck + steered dolly + semi-trailer, 53 instead of 34 pallets ([Krone](https://www.krone-trailer.com/produkte/lang-lkw/), [O]).
 
 | Steering | How it moves | Largest angle | On | Src |
@@ -127,9 +127,10 @@ Almost all through a search: these makers' sites are closed to us. The best numb
 | None | the wheels scrub in a bend; first or last axle often lifts when empty | 0° | nearly all of e and f | E |
 | By itself (trailing axle) | the last axle turns through its own drag going forwards; **locks straight when reversing starts** | 27° ([BPW](https://www.bpw.de/en/products/components-systems/bpw-active-reverse-control)) | city, tipper, timber, coil | S |
 | – with a cylinder for reversing | also steers in reverse, up to 10 km/h; by remote forwards up to 10 km/h | 27° | same | S |
-| Led by the king pin (cylinders, or rods) | a turntable at the neck turns the rear axles the other way | 40° ([Tridec HF](https://www.scribd.com/document/507791410/TRIDEC-SI-HF-EN-20181206), one steered axle); 45° and 60° on low loaders (part g, [O]) | city, inloaders, long flats, low loaders | S |
+| Led by the king pin (cylinders, or rods) | a turntable at the neck turns the rear axles the other way | 40° ([Tridec HF](https://www.scribd.com/document/507791410/TRIDEC-SI-HF-EN-20181206), one steered axle); 45° and 60° on low loaders (part g, [O]) | city (the two-deck box, [O]), long flats, low loaders | S |
 | Turntable or bogie under the load | the whole bogie turns | pole trailer ±100° (part g, [O]) | timber, poles, blades | O |
-| Drawbar turns the front axle | the whole front axle with its turntable follows the drawbar | about 90° [E] | two- and three-axle drawbar trailers | E |
+| Drawbar turns the front axle | the whole front axle with its turntable follows the drawbar | 90° [E] | two- and three-axle drawbar trailers | E |
+| Centre axle | nothing steers; the trailer turns about the eye | 90° against the truck with a slim drawbar ([Doll](https://www.doll.eu/files/doll/pdf/TimTech/DE/DOLL-Holztransport-2025-WEB.pdf)) | centre-axle trailers | O |
 
 ## e – Closed semi-trailers
 
@@ -145,6 +146,7 @@ Axles: **3, 1,310 apart, 27 t on them and 12 t on the king pin**, tyres 385/65 R
 | **– coil well** – [Coil Liner](https://www.krone-trailer.com/produkte/planensattelauflieger/coil-liner/) | 13,620 x 2,480 x 2,000–2,800; **well 7,230 or 8,590 long, coils to Ø 2,100** | 1,070–1,250 | 152 | 6.8 t | axles 1,410 / 1,310; short one 10,068 inside, well 6,300, neck 180, king pin 14 t | O |
 | **Box, smooth or ribbed** – [Dry Liner](https://www.krone-trailer.com/produkte/trockenfracht-sattelauflieger/dry-liner/) | 13,620 x 2,480 x 2,715; door 2,650 high | 1,150 | 100 | 7.9 t | one version here; [Kässbohrer](https://kaessbohrer.com/uploads/2025/1/box-refeer-de-v5-2025-01-30-231443.pdf) 2,460 / 2,500 wide, 2,650–2,900 high [S] | O |
 | **– double deck** (Great Britain) | whole **4,920 high**; lower deck 2,400 high x 9,200 long, upper 1,800 high | about 1,250 | – | – | only where there is no 4 m limit ([article](https://www.transportengineer.org.uk/content/features/low-height-trailers)) | S |
+| **– two decks, low between the wheels** – [Langendorf Flexliner](https://www.langendorf.de/wp-content/uploads/2026/07/BW_Flexliner_D.pdf) | outside 13,700 x 2,600 x **4,000**; upper deck 13,220 x 2,460, lower deck **10,050** x 2,460 (**1,610 between the wheels**), both 1,810 high | – | – | – | 2 axles, both led by the king pin (city; also a short one, whole set 11,000–11,500), or 3 axles; lift platform 3,800 long at the rear | O |
 | **– furniture** | 13,600 x 2,480 x 3,000, floor stepped down behind the neck to 700–800, side doors | 950 | 80 | – | nothing found on a real one | E |
 | **Refrigerated** – [Cool Liner](https://www.krone-trailer.com/produkte/kuehlsattelauflieger/cool-liner/) | 13,310 x 2,460 x 2,630 | 1,150 | – | 7.6 t | two decks 7.8 t; two rooms same sizes; for hanging meat 2,600 high, 8.6 t | O |
 | **– city, 1 axle** – Krone City Liner | 11,025 long | 1,130–1,200 | – | – | **king pin to axle 7,400** (from 0836d1's sheet) | O |
@@ -163,6 +165,7 @@ Axles: **3, 1,310 apart, 27 t on them and 12 t on the king pin**, tyres 385/65 R
 | Drop boards | hinge down 180° at floor height; 600–800 high, about 4 a side | E |
 | Rear doors | 2, each 270° flat against the side; 4 lock bars | E |
 | Coil well covers | lift out by hand, one by one | E |
+| Platform lift of the two-deck box | whole platform, 3,800 long, goes from the ground to the upper deck; lifts 2.5–4 t | O |
 | Tail lift | folded up behind the doors or slid under the floor; lowers to the ground, tilts about 10° | E |
 | Room wall (two rooms) | hinges up to the roof or slides along it | E |
 | Livestock decks and roof | decks rise as one between the corner posts; roof lifts when loaded high; rear is one tail lift | S |
@@ -176,13 +179,13 @@ Axles: **3, 1,310 apart, 27 t on them and 12 t on the king pin**, tyres 385/65 R
 
 ## f – Flat, containers, tippers, tanks
 
-Three axles 1,310 apart, 27 t, king pin 12 t, 4x2 tractor, unless said. Building-site tippers, inloaders and timber are often behind a three-axle tractor (6x4) [E].
+Three axles 1,310 apart, 27 t, king pin 12 t, 4x2 tractor, unless said. The Transloader row below also shows where legs and king pin sit on any 13,600 trailer. Building-site tippers, inloaders and timber are often behind a three-axle tractor (6x4) [E].
 
 ### Flat, containers, swap bodies
 
 | Kind, real one | Sizes | Coupling; neck; king pin to rear | Moves, steers | Src |
 | --- | --- | --- | --- | --- |
-| **Flat bed with stakes** | 13,600 x 2,550, floor 1,150–1,300; stakes 8–10 a side in pockets, head wall 1,200 or 1,600 | 1,150–1,250 | stakes lift out; container locks fold | E |
+| **Flat bed with stakes** – [Langendorf](https://www.langendorf.de/plateausattel/) | 13,600 x 2,540; head wall 1,000 / 1,600 / 2,200; 9.55 t empty. Floor 1,150–1,300, stakes 8–10 a side in pockets [E] | 1,150–1,250 [E] | **pulls out 6,000**; stakes lift out, container locks fold [E]; 3 axles | O |
 | – with low deck (step) – Nooteboom | neck 4,150 + deck 9,350 (0836d1) ; long stepped one: deck about 1,200 | – | pulls out: part g | S |
 | **Container 20 ft** – [Krone eL20](https://www.krone-trailer.com/produkte/container-chassis/) | 2 or 3 axles, 1,310 apart | 1,150; 147; **6,620** | – | O |
 | **– 40 / 45 ft, flat frame** – eL40 | axles 1,410 / 1,310 | 1,150; 200; **11,275**; 16 t | – | O |
@@ -200,7 +203,7 @@ Container lengths: 20 ft = 6,058, 40 ft = 12,192, 45 ft = 13,716; locks on a swa
 
 | Kind, real one | Sizes | Moves | Src |
 | --- | --- | --- | --- |
-| **Tipper, round steel, or box, aluminium** – [Schmitz](https://www.cargobull.com/-/media/project/scb-sites/scb-global-site/media-center-en/brochure-ski-tipper-semi-trailer.pdf) | **frame lengths 7,200 / 8,200 / 9,600 / 10,500**; steel 22–35 m³, aluminium 23–42 m³, volume ones to 60 m³; 2 axles on the shortest [E] | front cylinder, 45–50° [E]; rear flap swings at the top, or two doors; cover rolls over | S |
+| **Tipper, round steel, or box, aluminium** – [Schmitz](https://www.cargobull.com/-/media/project/scb-sites/scb-global-site/media-center-en/brochure-ski-tipper-semi-trailer.pdf); [Langendorf](https://www.langendorf.de/wp-content/uploads/2026/07/Broschuere_180703_LD_Kipper_Gesamt_D.pdf) | **frame lengths 7,200 / 8,200 / 9,600 / 10,500** [S]; steel 22–35 m³, aluminium 23–42 m³ [S], volume ones to 65 m³ [O]; 2,300 wide inside, 2,440 for pallets [O]; 2 or 3 axles | front cylinder, **over 50°** [O]; first axle lifts when empty, air springs let down while tipping [O]; rear wall swings at the top; rear bumper folds [O]; cover rolls over | O, S |
 | **Three-way tipper** (drawbar trailer) – [Humbaur HTK](https://fr.humbaur.com/fileadmin/content/downloads/Datenblaetter_Schwerlast/HTK/Angebotsblatt-HTK-185524_-_DEU_-_10558-2.pdf) | inside 5,030 / 5,530 x 2,420; whole 7,500 x 2,550 x 1,750; 18 t, 2 axles together | **48° to the rear, 45° to the side**; boards swing at top or bottom | S |
 | **Tank, food** – [Sespel](https://en.sespel.com/catalog/food_tank/polupritsep_dlya_perevozki_pishchevykh_zhidkostey_sf3030/) | 30,000 l: 11,900 x 2,550 x 3,600 | lids, hoses, ladder and rail fold | S |
 | **– chemicals** – listings of Van Hool, LAG, Magyar ([plantandequipment.com](https://www.plantandequipment.com)) | 30,000 l: 11,650–11,800 x 2,500–2,550 x 3,350–3,600 · 34,000 l: 13,500 x 2,550 x 3,500; 1 or 3 rooms | same | S |
@@ -213,37 +216,41 @@ Container lengths: 20 ft = 6,058, 40 ft = 12,192, 45 ft = 13,716; locks on a swa
 
 | Kind, real one | Sizes | Moves, steers | Src |
 | --- | --- | --- | --- |
-| **Timber** – [Doll](https://doll.eu/files/doll/pdf/Holz-Forst-Transport/DOLL-Holztransport-2025-WEB.pdf) | wood 2,000–22,000 long; fixed one for 2,000–14,000, telescopic 2,000–21,000; short wood on a drawbar trailer 2,000–6,000 | bolsters slide along; stakes lengthen by hand or hydraulics; 3 ways of steering; rear dolly of 2–3 axles steers by itself | S |
+| **Timber, semi-trailer** – [Doll](https://www.doll.eu/files/doll/pdf/TimTech/DE/DOLL-Holztransport-2025-WEB.pdf) | wood 2,000–6,000 and to 15,000 on the plain ones (models 10–14); 2,000–22,000 on the steered ones (16–22) | plain: fixed or trailing axles. Steered: turntable bogie, hydraulic, **2–4 axles**; fixed, or pulls out by hand or hydraulics | O |
+| – long wood, dolly under the rear end | 2–3 axles; no beam: **the load steers** the bolster, the bolster the axles | 3 systems: 2 cylinders, 4 cylinders, or electronic (follows the truck's track, also in reverse); stakes lengthen, bolster can slide sideways | O |
+| – short wood, centre axle | bed as low as 1,000; from 2.6 t empty; bends to 90° against the truck | – | O |
 | **Steel coils** | part e, coil well; open one = flat bed + the same well | covers | O |
-| **Glass, upright inside** – [Faymonville FloatMAX](https://www.faymonville.com/products/inloader/floatmax/) | sheets to 12,000 on the longest, others 6,000; racks like an A or an L; 5.8–9.6 t empty; 3 axles | **wheels each on its own arm at the side, open well between them down to the road**; lowers onto the ground, drives out from under the rack | S |
-| **Concrete walls, upright** – [Faymonville PrefaMAX](https://www.faymonville.com/products/inloader/prefamax/), [Langendorf](https://transport-online.de/news/nordbau-neuer-innenlader-von-langendorf-10298.html) | walls 9,500 long, **3,700 high**; 8.3 t empty; 2 or 3 axles, 385/65 R 22.5; also extendable | same; side clamps press the wall | S |
+| **Glass, upright inside, closed** – [Langendorf Transloader](https://www.langendorf.de/wp-content/uploads/2026/10/Prospekt_Transloader_DE_EN.pdf), a real one in full | whole **13,850** x 3,915 high; king pin **1,850** behind the front, **8,130** to the middle axle, **12,000** to the rear; axles **1,405 / 1,400**; legs 2,000 behind the king pin; coupling 1,245 loaded; well floor 300 above the road | well **lowers 260** onto the ground, wheels spring +80 / −85; swinging arm lifts the front; roof and curtains slide; a folding floor makes it a normal curtain trailer at 1,260, 2,470 high inside; up to 28 t | O |
+| – [Langendorf Floatliner](https://www.langendorf.de/floatliner/); [Faymonville FloatMAX](https://www.faymonville.com/products/inloader/floatmax/) | Floatliner well 7,700, longest 9,700 [O]; FloatMAX sheets to 12,000, racks like an A or an L, 5.8–9.6 t empty, 3 axles [S] | same; **wheels each on its own arm, open well between them** [O] | O, S |
+| **Concrete walls, upright, open** – [Langendorf Flatliner](https://www.langendorf.de/wp-content/uploads/2026/07/Broschuere_180731_Flatliner_D.pdf); [Faymonville PrefaMAX](https://www.faymonville.com/products/inloader/prefamax/) | well **6,500 / 9,500 / 10,250** long, 1,394–1,616 wide, starts **300–350** above the road; 3 axles [O]; walls to 3,700 high, 8.3 t empty, also extendable [S] | same; **a gate closes the rear, opens to drive over the rack**; clamps on top slide and press the wall | O, S |
 
 **For the worker**
 1. **Tippers have real steps:** 7,200 / 8,200 / 9,600 / 10,500. Offer those four, not a slider.
 2. **Containers:** the pull-out is 1,524 between 40 and 45 ft. Three neck heights: 130 (high boxes), 147, 200.
-3. **Inloaders have no axle across**: the well is open to the rear between the wheels. They cannot share the ordinary axle part; ask 0884d for a wheel on an arm.
+3. **Inloaders have no axle across**: the well is open to the rear between the wheels, behind a gate. Draw the first one from the Transloader row: every number is there. The two-deck box of part e stands on the same wheels. They cannot share the ordinary axle part; ask 0884d for a wheel on an arm.
 4. **Weakest here** ([E]): fuel tank, lying silo, plain flat bed, whole length of a side loader. Common shapes, so judge them on pictures.
 
 ## i – Drawbar trailers, and small ones behind cars and vans
 
 ### Behind a truck
 
-All from [Krone's catalogue](https://www.krone-trailer.com/fileadmin/media/downloads/DE/Anhaenger_und_Aufbauten/Sammelkatalog/KRONE_Anhaenger_und_Aufbauten_de.pdf) (tables near its end) unless said. "Drawbar" = its length to the middle of the eye; "whole" is measured to the eye. Eye 50 mm.
+All from [Krone's catalogue](https://www.krone-trailer.com/fileadmin/media/downloads/DE/Anhaenger_und_Aufbauten/Sammelkatalog/KRONE_Anhaenger_und_Aufbauten_de.pdf) (tables near its end) unless said. "Drawbar" = its length to the middle of the eye; "whole" is measured to the eye. Eye 50 mm, on centre-axle ones **about 400 above the road**, 365–370 loaded; some eyes sit under the truck's body, 1,500 in from its rear [O].
 
 | Kind | Inside length | Height inside | Side opening | Height when driving, empty | Axles, wheelbase | Drawbar | Whole | Weight: empty / full | Src |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Centre axle, curtain** ZZP 18 eL4 | **7,300 / 7,700 / 8,200** | 2,740–2,840 | 2,650–2,750 | 1,210 | 2 together, 1,810 | 2,250 | **9,620 / 10,020 / 10,520** | 4.8–5.2 / 18 t | O |
+| **Centre axle, curtain** ZZP 18 eL4 | **7,300 / 7,700 / 8,200** | 2,740 | 2,650 | 1,210 | 2 together, 1,810 | 2,250 | **9,620 / 10,020 / 10,520** | 4.8–5.2 / 18 t | O |
 | – high volume ZZP 18 zLT4 / eLT4 | 7,700 | 3,050 / 3,000 | 2,910 / 2,860 | **915 / 1,030** | same | 2,250 | – | 4.9 / 18 t | O |
-| **Two axles, turning drawbar, curtain** AZP 18 eL4 | 7,100 | – | 2,600 | 1,300 | 1 + 1, **4,870** | 2,200 | 9,035 | 4.2 / 18 t | O |
+| **Two axles, turning drawbar, curtain** AZP 18 eL4 | 7,100 | 2,690 | 2,600 | 1,300 | 1 + 1, **4,870** | 2,200 | 9,035 | 4.2 / 18 t | O |
+| – higher inside, AZP 18 eLN4 | 7,100 | 2,790–2,840 | 2,700–2,750 | 1,160–1,220 | same | 2,200 | 9,035 | 4.3 / 18 t | O |
 | – open with boards, eL41-BS | 7,100 | open | – | 1,290 | same | 2,200 | 9,020 | 3.7 / 18 t | O |
 | – high volume AZP 18 zLNT4 | 8,200 | 3,015 | 2,925 | 955 | 1 + 1, 5,385 | 2,200 | 10,135 | 5.0 / 18 t | O |
-| **Three axles, turning drawbar** ADP 27 eL4 | 8,200 | 2,790 | 2,700–2,750 | 1,160–1,220 | 1 + 2, 5,235 | 1,850 | 10,370 | 5.2 / 24 t | O |
+| **Three axles, turning drawbar** ADP 27 eL4 / eLN4 | 8,200 | 2,690 / 2,790–2,840 | 2,600 / 2,700–2,750 | 1,300 / 1,160–1,220 | 1 + 2, 5,235 / 5,135 | 1,850 | 10,370 / 10,230 | 5.2–5.4 / 24 t | O |
 | – high volume ADP 27 zLNT4 | 8,200 | 3,040 | 2,950 | 935 | 1 + 2, 5,135 | 2,000 | 10,370 | 5.5 / 24 t | O |
 | **Swap bodies, two axles** [AZW 18](https://www.krone-trailer.com/produkte/wechselsysteme/wechselanhaenger/) | body 7,450 | – | – | frame 1,190–1,370, driving 1,255 | 1 + 1, 5,170 | 2,200 | 9,045 | – / 18 t | O |
 | **Swap bodies, centre axle** [ZZW 18](https://www.krone-trailer.com/fileadmin/media/downloads/DE/Wechselsysteme/Datenblaetter/Box_Carrier/zpbc_elb9_de.pdf) | body to 7,820 | – | – | 1,190–1,370; low one 1,010–1,400 | 2 together, 1,810 | 2,250 | 9,720–10,070 | 3.3 / 18 t | O |
 | **Tipper, centre axle** [Schmitz Z.KI 18](https://www.cargobull.com/at/-/media/project/scb-sites/scb-global-site/media-center-de/kurzinformation-zki.pdf) | 4,900 | – | – | – | 2 together | – | 7,065 | – / 18 t | S |
 
-**What moves:** drawbar slides in and out by air and lets the gap to the truck close to about 370–400 (its drawings show 400 / 365–370 [O]); a plate bridges truck and trailer so a fork truck drives through [O]; two folding legs at the rear and one crank leg at the front [O]. **Steering:** centre axle none, turns about the eye like a car trailer. Turning-drawbar kinds: the whole front axle turns with the drawbar, so there are **two hinges** when reversing.
+**What moves:** on some the drawbar slides in and out, locked by air [O]; a plate bridges truck and trailer so a fork truck drives through [O]; two folding legs at the rear and one crank leg at the front [O]. **Steering:** centre axle none, turns about the eye like a car trailer. Turning-drawbar kinds: the whole front axle turns with the drawbar, so there are **two hinges** when reversing.
 **Which truck:** 2- or 3-axle truck with a body of the same length; low trailers behind low trucks. Whole set 18,750 at most.
 **Other bodies on these frames** (box, cooled, tank, timber, flat with stakes): same chassis sizes, body as in e and f [E].
 
@@ -314,14 +321,14 @@ Judged by us from the work above, not counted anywhere [E].
 | **Small cable-pulling winch on a trailer** | cable sites | i, beside the drum trailer | – |
 | **Traffic: car trailer with a cover, bicycle-size box** | roads | i, a tarpaulin on the open box | – |
 
-**Too rare to make now:** girder frame over 100 t (part g; one still model at most) · British double deck of 4,920 (not allowed on the mainland) · livestock with 4 decks (2 and 3 are enough) · glass sheets of 12,000 (6,000 is enough) · side loader that stacks two high · extendable at front and rear (the rear pull is enough) · tipping silo of 60 m³ (lying first) · second gas tank size.
+**Too rare to make now:** girder frame over 100 t (part g; one still model at most) · British double deck of 4,920 (not allowed on the mainland; the 4,000 high two-deck box in part e is) · livestock with 4 decks (2 and 3 are enough) · glass sheets of 12,000 (a well of 6,500 – 9,500 is enough) · side loader that stacks two high · extendable at front and rear (the rear pull is enough) · tipping silo of 60 m³ (lying first) · second gas tank size.
 
 **First, if there is not time for all:** curtain standard and high volume, box, refrigerated, flat bed, container 20 and 40/45, tipper round and box, fuel tank, centre-axle curtain, open box, small excavator, compressor, light tower, caravan.
 
 ## Report
 
 - **Done:** e, f, g, h, i, one part each; steering; EU sizes; missing and too rare. Findings only: no pictures, designs or code.
-- **Opened at the maker's:** about 10 Goldhofer sheets, Krone's product pages, two data sheets and catalogue tables; the EU size rules. **Everything else is [S] or [E]**: other makers' sites are closed to our sessions, and a few listings are second-hand.
-- **Weakest:** road trailers for yachts, furniture, fuel tank, lying silo, side loader's length, slurry tank, motorcycle, drum trailer, site hut.
+- **Opened at the maker's:** about 10 Goldhofer sheets, Krone's product pages, data sheets and catalogue tables; Langendorf's inloaders, two-deck box, tippers and flat bed (the owner opened that site and Doll's to our sessions during this task); Doll's timber brochure; the EU size rules. **Everything else is [S] or [E]**: a few of those are second-hand listings. Schwarzmüller and Wielton send visitors on to an address without `www.` that is still closed, Meusburger did not answer, and nauticexpo shows a robot check.
+- **Weakest:** road trailers for yachts, furniture, fuel tank, lying silo, side loader's length, gas and food tanks (listings only), slurry tank, motorcycle, drum trailer, site hut.
 - **Not answered by any sheet:** the step between locking holes of an extendable frame (500 used, [E]).
 - **Model:** Opus · Medium, right for this.
