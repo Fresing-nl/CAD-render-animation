@@ -234,6 +234,11 @@ def place_on(ob, kind: str) -> tuple:
     k = J.KINDS[kind]
     pts = np.asarray(machining._mesh_points(ob), float) if ob.type == "MESH" and len(ob.data.vertices) else np.zeros((1, 3))
     P = pts @ np.array(M, float)[:3, :3].T + np.array(M, float)[:3, 3]
+    if len(pts) < 8 and ob.type == "MESH":                       # (one of the app's vehicles: drawn from shared shapes)
+        from . import jets_world
+        got = jets_world.pieces(bpy.context.scene, only=ob).get(ob, ())
+        if got:
+            P = np.concatenate([np.array([tuple(T @ v.co) for v in me.vertices]) for me, T in got])
     c = (P.min(0) + P.max(0)) / 2
     Q = P - P.mean(0)
     val, vec = np.linalg.eigh(Q.T @ Q / max(len(Q), 1))

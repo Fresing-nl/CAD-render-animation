@@ -248,3 +248,22 @@ def test_hidden_without_a_film_it_does_not_spray():
     logic.set_visible_flags(it.part, True)
     F.sync(scene)
     assert not len(water(scene, it.key)[0])
+
+
+def test_the_apps_own_vehicles_stop_the_water_and_carry_a_nozzle():
+    """They are drawn as copies of shared shapes: the object itself holds next to nothing (found on 0883i's water truck)."""
+    from fresing_render.blender import jets_world, vehicles
+    from fresing_render.core.vehicles import spec as SP
+    scene = T._new()
+    T._box("FLOOR", (-60, -60, -0.2), (60, 60, 0))
+    root = vehicles.add(scene, SP.new("truck"), lights=False)
+    bpy.context.view_layer.update()
+    got = jets_world.pieces(scene)[root]
+    lo, hi = (np.array([jets_world._box(*p)[i] for p in got]) for i in (0, 1))
+    assert hi.max(0)[2] - lo.min(0)[2] > 2.0
+    at, way, _across, _w = F.place_on(root, "MONITOR")
+    assert (at > lo.min(0) - 0.1).all() and (at < hi.max(0) + 0.1).all() and np.linalg.norm(way) == pytest.approx(1.0)
+    side = float(hi.max(0)[1])
+    it = nozzle(scene, "HOSE", at=(-1.0, side + 6.0, 1.0), way=(0, -1, 0.02))
+    run = F.run_of(scene, it.key)
+    assert np.median(run.hits.at[0][:, 1]) > 0.3                 # (a wheel, or the rail between two)

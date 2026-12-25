@@ -222,7 +222,7 @@ def _unit(a):
 
 # how a full jet is held back by the air: drag length = A x opening^B while whole, x TORN once it is drops, whole for
 # WHOLE openings. Fitted to the published reach of monitors and hand nozzles (tests/test_jets.py: the makers' figures, with
-# links; within 10 %)
+# links; within 15 %)
 JET_A, JET_B, TORN, WHOLE = 1200.0, 0.80, 0.20, 800.0
 LOOKS = 260.0                    # openings: from here on one sees it open into ropes and drops
 
@@ -619,7 +619,7 @@ def lumps(paths: Paths) -> dict:
     big = min(max((s.flow / 400.0) ** 0.33, 0.45), 2.0)
     T = max(min(paths.span, 5.0), 0.8)
     if k.shape == JET:
-        return {"body": 3000 * big / T, "fine": 2100 * big * (0.4 + k.mist) / T, "puff": 36 * k.mist * big, "splash": 650 * big}
+        return {"body": 2800 * big / T, "fine": 1900 * big * (0.4 + k.mist) / T, "puff": 36 * k.mist * big, "splash": 650 * big}
     fine = k.drop < 0.5
     return {"body": (2600 if fine else 5200) * big / T, "fine": 900 * big * k.mist / T, "puff": (90 if fine else 20) * k.mist * big,
             "splash": 200 * big if fine else 900 * big}
@@ -640,7 +640,8 @@ def picture(paths: Paths, hits: Hits, ground, t: float, amount: float = 1.0) -> 
     paths.air = min(paths.last, float(done.max()) + 0.05) if len(done) and (hits.age < NONE / 2).all() else paths.last
     parts = [_body(paths, hits, ground, t, n["body"]), _fine(paths, hits, ground, t, n["fine"]), _splash(paths, hits, ground, t, n["splash"])]
     P, V, size, tone, key = (np.concatenate([p[c] for p in parts]) for c in range(5))
-    return Picture(P, V, size, tone, key, _puffs(paths, hits, ground, t, n["puff"]), _tube(paths, hits, t) if k.shape == JET else ())
+    puffs = tuple(np.concatenate(p) for p in zip(parts[0][5], _puffs(paths, hits, ground, t, n["puff"])))
+    return Picture(P, V, size, tone, key, puffs, _tube(paths, hits, t) if k.shape == JET else ())
 
 
 def _sent(paths, rate, t, last, salt: int):
@@ -732,7 +733,8 @@ def _body(paths, hits, ground, t, rate):
         long = np.maximum(long, (0.35 + 0.4 * U[:, 6]) * 22 / max(rate, 1) * np.sqrt((V * V).sum(1)))      # (the next lump of its rope begins there)
         long = np.minimum(long, 0.02 + 1.6 * gone)
         rad = np.clip(s.opening * 0.085, 0.0012, 0.006) * (0.5 + U[:, 5]) * (1.5 if k.foam else 1.0 - 0.5 * broke)
-        there = np.where(keep, 1.0, 0.0) * (0.35 + 0.65 * _smooth(gone, 0, paths.r.opens[ray] * 0.5))
+        there = np.where(keep, 1.0, 0.0) * (0.35 + 0.65 * _smooth(gone, 0, paths.r.opens[ray] * 0.5)) * (1 - 0.6 * broke * U[:, 1])
+        fog = np.where(U[:, 0] < 0.22, 0.42 * k.mist * broke * there, 0.0)       # torn water is half fine water
     else:
         clot = _slow(ray + 5, tau * 16.0) * 0.5 + _slow(ray + 30, tau * 45.0) * 0.5
         P = P + a * (_GAUSS[q, 0] * wide * 0.55)[:, None] + b * (_GAUSS[q, 1] * wide * 0.55)[:, None]
@@ -742,11 +744,17 @@ def _body(paths, hits, ground, t, rate):
         long = np.minimum(long, 0.02 + 1.1 * gone)              # (nothing behind the nozzle)
         rad = np.clip((k.drop or 1.5) * 0.5e-3, 0.0004, 0.003) * (0.6 + 0.8 * U[:, 5])
         there = np.clip(0.75 + 0.5 * clot, 0.12, 1.0) * _smooth(age, 0, 0.02)
+        fog = np.where(U[:, 0] < (0.16 if soft else 0.08), (1.3 if soft else 0.25) * there, 0.0)
+        if soft:                                                 # (mist is fog with a few drops in it)
+            there = there * 0.12
+            fog = fog * (1 + 1.2 * np.exp(-gone / 1.5))           # (thick where it comes out)
     there = there * (1 - _smooth(age, 0.86 * paths.last, paths.last))
     ok = (there > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]) - 0.05) & ~_through(paths, hits, tau, ray, P, wide)
     n = int(ok.sum())
+    q = np.flatnonzero(ok & (fog > 0.02) & (P[:, 2] > ground(P[:, 0], P[:, 1]) + 0.3 * wide))
+    fog = P[q].astype(F), np.stack([wide[q] * 0.75 + 0.03, fog[q] * (1 - _smooth(age[q], 0.6 * paths.air, paths.air)), U[q, 7]], 1).astype(F)
     return P[ok].astype(F), V[ok].astype(F), np.stack([np.broadcast_to(rad, ok.shape)[ok], lump[ok], long[ok]], 1).astype(F), \
-        np.stack([np.zeros(n), there[ok], U[ok, 7]], 1).astype(F), (i[ok] % (1 << 22)).astype(np.int32)
+        np.stack([np.zeros(n), there[ok], U[ok, 7]], 1).astype(F), (i[ok] % (1 << 22)).astype(np.int32), fog
 
 
 def _drift(P, V, age, slow, g, wind):
@@ -809,7 +817,7 @@ def _splash(paths, hits, ground, t, rate):
     out = _GAUSS[q]
     out = out - N * (out * N).sum(1)[:, None]
     P = P + out * (wide * 0.75)[:, None] + N * 0.01
-    lift = 0.35 if not k.foam else 0.12
+    lift = 0.12 if k.foam else 0.35 if k.shape == JET else 0.18
     v = along * (0.10 + 0.25 * U[:, 3])[:, None] + out * (np.minimum(fast, 25) * 0.10)[:, None] \
         + N * (np.minimum(np.abs(into) + 0.25 * fast, 30) * lift * U[:, 4] ** 1.7)[:, None]
     slow = 0.25 + 0.5 * U[:, 5]
@@ -819,7 +827,7 @@ def _splash(paths, hits, ground, t, rate):
     there = 1 - _smooth(b, live * 0.5, live)
     ok = (there > 0.02) & (((P2 - P) * N).sum(1) > -0.03) & (P2[:, 2] > ground(P2[:, 0], P2[:, 1]) - 0.02)
     n = int(ok.sum())
-    rad = (0.0009 + 0.0022 * U[:, 5]) * min(max((s.flow / 400) ** 0.2, 0.6), 1.5)
+    rad = (0.0006 + 0.0016 * U[:, 5] ** 2) * min(max((s.flow / 400) ** 0.2, 0.6), 1.5)
     lump = 0.05 + 0.10 * wide + 0.25 * b
     return P2[ok].astype(F), V2[ok].astype(F), np.stack([rad, lump, lump], 1)[ok].astype(F), \
         np.stack([np.full(n, 2.0), there[ok], U[ok, 7]], 1).astype(F), (i[ok] % (1 << 22) + (1 << 23)).astype(np.int32)
@@ -884,8 +892,8 @@ def _tube(paths, hits, t):
     phi = np.arange(SIDES) * 2 * math.pi / SIDES
     rough = _smooth(gone, 0, whole * 0.8)
     # each side bulges on its own, more the farther it is
-    bump = np.stack([_slow(c * 3 + 1, n * 0.55 + c * 7.7) for c in range(SIDES)], 1) * 0.5 \
-        + np.stack([_slow(c * 5 + 2, n * 0.17 + c * 3.1) for c in range(SIDES)], 1) * 0.5
+    c = np.arange(SIDES)
+    bump = _slow(c * 3 + 1, n[:, None] * 0.55 + c * 7.7) * 0.5 + _slow(c * 5 + 2, n[:, None] * 0.17 + c * 3.1) * 0.5
     slowed = np.sqrt(v / np.maximum(np.sqrt((V * V).sum(1)), 1.0))
     rad = s.opening * 0.5 * slowed * (0.35 + 0.65 * np.sqrt(on)) * (1 + 1.5 * rough)
     Q = rad[:, None] * (1 + bump * (0.06 + 0.42 * rough[:, None]))

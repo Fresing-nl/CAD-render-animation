@@ -18,7 +18,8 @@ Click a nozzle in the list to see its settings below it:
 - **Water**, **Pressure**, **Angle**: litres a minute, bar and how wide it opens. Each kind comes with numbers that fit it; more
   pressure throws farther.
 - **Left / right**, **Up / down**: where it points. About 35° up throws a full jet the farthest.
-- The small ▶ in the list: it sprays from the first picture on. Switch it off when a step turns it on.
+- The small ▶ in the list: it sprays from the first picture on. When its first step in a film is **Turn on**, it waits
+  for that.
 - **Pattern**: another number puts the drops in other places, so two jets side by side differ.
 
 **Wet ground and pools** (for all nozzles): the ground gets wet, water runs down walls and stands in low places; foam stays
@@ -31,6 +32,9 @@ Press **Build & play**; when you change a nozzle afterwards, the panel says so a
 the same film.
 
 A vehicle that comes with its own nozzles offers **Its own nozzles** in the list of kinds: they are put in the list, shut.
+
+A nozzle on a part that is hidden does not spray, also after a **Hide** step; a part that is hidden does not stop the water.
+Put a spray bar just clear of the bumper and the frame, or the water runs down them.
 
 Good to know: it looks right, it is no calculation. The full jets were set by the published reach of real monitors (3,000 l/min
 throws about 70 m), but do not plan a fire hose with it. Jets do not push things, do not fill a tank and do not put a fire out.

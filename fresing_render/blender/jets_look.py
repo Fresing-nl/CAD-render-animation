@@ -14,13 +14,14 @@ from __future__ import annotations
 
 import bpy
 
-VERSION = 4                          # raise it when a tree or a material here changes
+VERSION = 8                          # raise it when a tree or a material here changes
 DROPS, PUFFS = "FR jet drops", "FR jet puffs"
 MATS = {"drops": "FR jet water", "puffs": "FR jet mist", "tube": "FR jet core", "wet": "FR jet wet"}
 VER_KEY = "fr_jets_ver"
-FINER = 240                           # drops a lump becomes in a render, close by
-FINEST = 0.0004                      # m a drop is thick at least, per metre from the camera: about half a pixel of a 1080p picture
-STREAK = 1 / 300.0                   # s a drop is drawn along its way
+FINER = 300                           # drops a lump becomes in a render, close by
+FINEST = 0.00022                     # m a drop is thick at least, per metre from the camera: about half a pixel of a 1080p picture
+COVER = 0.35                         # how much of its outline a lump covers at most, by itself
+STREAK = 1 / 600.0                   # s a drop is drawn along its way
 
 
 class N:
@@ -136,15 +137,20 @@ def drops_tree():
     cam = n.node("GeometryNodeObjectInfo", n("GeometryNodeInputActiveCamera"), transform_space="ORIGINAL")
     dist = n.v("DISTANCE", n("GeometryNodeInputPosition"), cam.outputs["Location"])
     # far away: fewer, thicker drops, about the same white
-    share = n.m("MINIMUM", n.m("POWER", n.m("DIVIDE", 9.0, n.m("MAXIMUM", dist, 1.0)), 0.40), 1.0)
+    share = n.m("MINIMUM", n.m("POWER", n.m("DIVIDE", 9.0, n.m("MAXIMUM", dist, 1.0)), 0.22), 1.0)
     many = n.m("MULTIPLY", n.m("MULTIPLY", there, FINER), share)
+    # … and never so many that a lump fills up: far away its drops are as thick as a pixel, and it would be a white slab
+    mean = n.m("MAXIMUM", n.m("MULTIPLY", rad, n.m("MULTIPLY", n.m("POWER", share, -0.55), 0.8)), n.m("MULTIPLY", dist, FINEST))
+    one = n.m("MULTIPLY", mean, n.m("ADD", n.m("MULTIPLY", n.v("LENGTH", vel), STREAK * 2), n.m("MULTIPLY", mean, 4.0)))
+    most = n.m("DIVIDE", n.m("MULTIPLY", n.m("MULTIPLY", wide, long), COVER * 3.0), n.m("MAXIMUM", one, 1e-9))
+    many = n.m("MINIMUM", many, n.m("MAXIMUM", most, 1.0))
     many = n.switch(view, many, n.m("MULTIPLY", there, 7.0))
     pts = n("GeometryNodeMeshToPoints", gi.outputs[0], None, n("GeometryNodeInputPosition"), 0.01)
     dup = n.node("GeometryNodeDuplicateElements", domain="POINT", ins={"Geometry": pts, "Amount": n.m("MULTIPLY", n.m("MAXIMUM", n.m("ADD", many, 0.5), 1.0), n.m("GREATER_THAN", there, 0.0))})
     geo, idx = dup.outputs[0], dup.outputs[1]
     own = n.m("ADD", n.m("MULTIPLY", key, 61.0), idx)
-    a, b = n.chance(1, own, (-1, -1, -1), (1, 1, 1)), n.chance(2, own, (-1, -1, -1), (1, 1, 1))
-    ball = n.scale(n.v("ADD", a, b), 0.62)                                  # denser in its middle
+    a, b, c = (n.chance(q, own, (-1, -1, -1), (1, 1, 1)) for q in (1, 2, 4))
+    ball = n.scale(n.v("ADD", n.v("ADD", a, b), c), 0.55)                   # round, and denser in its middle (two chances make a box)
     way = n.v("NORMALIZE", vel)
     along = n.v("DOT_PRODUCT", ball, way)
     off = n.v("ADD", n.scale(ball, wide), n.scale(way, n.m("MULTIPLY", along, n.m("SUBTRACT", long, wide))))
@@ -240,7 +246,7 @@ def puffs():
         return m
     uv, rnd, fade = n.attr("fr_card", vector=True), n.attr("fr_rnd"), n.attr("fr_fade")
     tex = n.noise(n.v("ADD", uv, n.vec(n.m("MULTIPLY", rnd, 91.0), n.m("MULTIPLY", rnd, 37.0), n.m("MULTIPLY", fade, 0.6))), 1.4, 2, 0.6)
-    a = n.m("MULTIPLY", n.ramp(n.v("LENGTH", uv), 1.0, 0.0), n.ramp(tex, 0.36, 0.78))
+    a = n.m("MULTIPLY", n.ramp(n.v("LENGTH", uv), 1.0, 0.0), n.m("ADD", 0.12, n.m("MULTIPLY", n.ramp(tex, 0.28, 0.80), 0.88)))
     a = n.m("MULTIPLY", n.m("MULTIPLY", a, fade), 0.38)
     s = _spray(n, 1.8)
     n.put(out.inputs[0], n("ShaderNodeMixShader", a, n("ShaderNodeBsdfTransparent"), s))

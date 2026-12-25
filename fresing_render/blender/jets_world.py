@@ -7,6 +7,7 @@ Rays go to Blender's own trees (``ground_drag._Solid``), boxes first in NumPy: `
 
 from __future__ import annotations
 
+import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
@@ -15,6 +16,7 @@ from ..core import jets as J
 NEAR = 0.3                        # m of its way in which the water passes its own part …
 PIPE = 0.12                       # … and the wall of another one it comes out of
 TINY = 1e-9
+SHARED = "FR vehicle detail"       # the modifier of blender/vehicles.py
 SEA_ROLES = ("sea", "sea_cut")
 ROWS = 8                          # rows of landings a second
 
@@ -27,6 +29,12 @@ class World:
         self.scene, self.skip = scene, set(skip)
         self.g = G.Ground(scene, skip=skip)
         self.lo, self.hi, self.objs = self.g.lo, self.g.hi, self.g.objs
+        more = [(ob, piece) for ob, got in pieces(scene, self.g.dg).items() if ob.name not in self.skip and ob.visible_get() for piece in got]
+        if more:                                                  # (the app's vehicles)
+            box = [_box(me, M) for _ob, (me, M) in more]
+            self.objs = self.g.objs = [*self.objs, *more]
+            self.lo = np.concatenate([self.lo.reshape(-1, 3), [b[0] for b in box]])
+            self.hi = np.concatenate([self.hi.reshape(-1, 3), [b[1] for b in box]])
         self.mw = [ob.matrix_world.copy() if inst is None else None for ob, inst in self.objs]
         flat = [i for i, m in enumerate(self.mw) if m is not None and abs(m.to_3x3().determinant()) < TINY]
         self.body = np.zeros(len(self.objs), np.int64)            # 0 = stands still, -9 = not there (it has no size)
@@ -42,7 +50,9 @@ class World:
     # ---- what comes and goes ----
     def comes(self, frames: int) -> None:
         """What a film shows and hides (Show, Hide and Fade steps) stops the water only while it is there."""
-        num = {ob.name: i for i, (ob, inst) in enumerate(self.objs) if inst is None}
+        num: dict = {}
+        for i, (ob, _inst) in enumerate(self.objs):
+            num.setdefault(ob.name, []).append(i)
         from . import ground_drag as G
         from . import logic
         for o in self.scene.objects:
@@ -56,8 +66,8 @@ class World:
                 if not there.any() or not len(o.data.polygons):
                     continue
                 M = logic.world(o).copy()
-                i = self._more(o, M)
-            self.pres[i] = there
+                i = [self._more(o, M)]
+            self.pres.update(dict.fromkeys(i, there))
 
     def _more(self, o, M) -> int:
         c = np.array([tuple(M @ Vector(v)) for v in o.bound_box])
@@ -403,6 +413,30 @@ def _lowest(P, a, cell, nx, ny):
         near = np.stack([w[:-2, 1:-1], w[2:, 1:-1], w[1:-1, :-2], w[1:-1, 2:]])
         top = np.where(gap, near.min(0), top)
     return top
+
+
+def pieces(scene, dg=None, only=None) -> dict:
+    """{object: [(mesh, its place)]} of what is drawn as copies of shared shapes – the app's vehicles: the object itself
+    holds next to nothing. ``only`` = one object."""
+    want = {o.name: o for o in ([only] if only is not None else scene.objects) if SHARED in o.modifiers}
+    out: dict = {}
+    if not want:
+        return out
+    dg = dg or bpy.context.evaluated_depsgraph_get()
+    for i in dg.object_instances:
+        if i.is_instance and i.parent is not None and i.parent.name in want and i.object.type == "MESH":
+            me = i.object.original.data
+            if len(me.polygons):
+                out.setdefault(want[i.parent.name], []).append((me, i.matrix_world.copy()))
+    return out
+
+
+def _box(me, M):
+    P = np.empty(3 * len(me.vertices), np.float32)
+    me.vertices.foreach_get("co", P)
+    M = np.array(M, float)
+    P = P.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+    return P.min(0), P.max(0)
 
 
 def shown(ob, frames: int):
