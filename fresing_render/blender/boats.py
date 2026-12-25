@@ -50,9 +50,9 @@ def _bump(b, height, strength, distance):
     return bp.outputs[0]
 
 
-def _surface(b, col, rough, metal=0.0, coat=0.0, normal=None):
+def _surface(b, col, rough, metal=0.0, coat=0.0, normal=None, shine=.5):
     p = b.new("ShaderNodeBsdfPrincipled")
-    for k, v in {"Base Color": col, "Roughness": rough, "Metallic": metal, "Coat Weight": coat, "Coat Roughness": .05}.items():
+    for k, v in {"Base Color": col, "Roughness": rough, "Metallic": metal, "Coat Weight": coat, "Coat Roughness": .05, "Specular IOR Level": shine}.items():
         b.put(p.inputs[k], v)
     if normal is not None:
         b.put(p.inputs["Normal"], normal)
@@ -114,6 +114,12 @@ def _plate(b, key, rest, col, wear, streak, mid, big):
         rough = b.m("ADD", .27, b.m("ADD", b.m("MULTIPLY", under, .35), b.m("MULTIPLY", b.m("MAXIMUM", rub, salt), .30)))
     rust = b.m("MULTIPLY", b.step(b.m("ADD", b.m("MULTIPLY", streak, .74), b.m("MULTIPLY", mid, .26)), .625, .71), wear)
     col = _mix(b, b.m("MULTIPLY", wear, b.m("MULTIPLY", b.step(streak, .42, .72), {"plating": .38, "trim": .15}.get(key, .62))), col, b.v("ADD", b.v("SCALE", col, scale=.62), (.03, .027, .02)))      # water runs
+    if key == "walls":                                                                    # soot and salt in long runs, dirt along the foot of the house and round its low corners
+        foot = b.m("MULTIPLY", b.m("SUBTRACT", 1.0, b.step(b.m("SUBTRACT", z, b.m("MULTIPLY", streak, 1.4)), 1.25, 2.35)), b.m("MULTIPLY", wear, 1.7, clamp=True))
+        col = _mix(b, b.m("MULTIPLY", foot, 1.1, clamp=True), col, (.24, .225, .19))
+        run = b.m("MULTIPLY", b.step(_noise(b, b.v("MULTIPLY", rest, (9.0, 9.0, .22)), 1.0, 5.0, .7), .49, .62), b.m("MULTIPLY", wear, 1.9, clamp=True))
+        col = _mix(b, b.m("MULTIPLY", run, .75), col, (.34, .31, .25))
+        rust = b.m("MAXIMUM", rust, b.m("MULTIPLY", b.step(_noise(b, b.v("MULTIPLY", rest, (13.0, 13.0, .9)), 1.0, 4.0, .7), .625, .68), b.m("MULTIPLY", wear, 2.2, clamp=True)))
     col = _mix(b, b.m("MULTIPLY", rust, .78), col, _mix(b, b.step(fine, .4, .6), (.12, .04, .014), (.30, .13, .045)))
     col = _mix(b, b.m("MULTIPLY", seams, .16), col, b.v("SCALE", col, scale=.5))
     return col, b.m("ADD", rough, b.m("MULTIPLY", rust, .4)), normal
@@ -160,14 +166,14 @@ def material(key: str):
         if key == "rubber":                                                               # sun and salt make it grey, scuffs rub it dull
             c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 2.4, 5.0, .7), .42, .68), .75), c, (.060, .060, .061))
         if key == "fender":                                                               # rubbed grey on its edges, smears of other boats' paint
-            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 3.2, 6.0, .72), .50, .60), .55), c, (.050, .051, .053))
-            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, b.v("MULTIPLY", rest, (2.0, .5, 5.0)), 2.6, 5.0, .7), .665, .69), .5), c, (.20, .20, .18))
+            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 3.2, 6.0, .72), .50, .60), .55), c, (.026, .027, .028))
+            c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, b.v("MULTIPLY", rest, (2.0, .5, 5.0)), 2.6, 5.0, .7), .680, .705), .40), c, (.11, .11, .105))
             normal = _bump(b, b.m("ADD", _noise(b, rest, 3.0, 2.0), b.m("MULTIPLY", _noise(b, rest, 40.0, 3.0), .10)), .5, .022)
         if key == "signal":                                                               # paint that is walked on and knocked: chips to the grey under it, rust in them
             chip = b.step(_noise(b, rest, 13.0, 5.0, .68), .600, .612)
             c = _mix(b, b.m("MULTIPLY", b.step(_noise(b, rest, 2.2, 4.0, .65), .42, .68), .45), c, (.26, .17, .03))
             c = _mix(b, chip, c, _mix(b, b.step(_noise(b, rest, 30.0), .45, .6), (.10, .10, .10), (.16, .055, .018)))
-        nt.links.new(_surface(b, c, rough, metal, coat, normal), out)
+        nt.links.new(_surface(b, c, rough, metal, coat, normal, .15 if key in ("fender", "rubber") else .5), out)
         return m
     # paint, with its wear: a dull film, rust that runs down, scuffs; all by the boat's own amount
     rest = b.attr("GEOMETRY", "rest", "Vector")
@@ -178,7 +184,7 @@ def material(key: str):
     streak = _noise(b, b.v("MULTIPLY", rest, (5.5, 5.5, .32)), 1.0, 4.0, .65)
     if key in looks.PLATED:
         col, rough, normal = _plate(b, key, rest, col, wear, streak, mid, big)
-        nt.links.new(_surface(b, col, rough, 0.0, {"floor": 0.0, "trim": 0.0, "lift": .12}.get(key, .30), normal), out)
+        nt.links.new(_surface(b, col, rough, 0.0, {"floor": 0.0, "trim": 0.0, "lift": .12, "plating": .12}.get(key, .30), normal), out)
         return m
     rough = .34
     if key == "hull":

@@ -1,0 +1,540 @@
+{
+"out": [
+[
+"From the side",
+"Aft deck over the water",
+1.58,
+1.57,
+0.05,
+"m"
+],
+[
+"From the side",
+"Foredeck over the water",
+2.34,
+2.34,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bow platform over the water, at the bow",
+3.63,
+3.6,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bulwark's upper edge, 9.8 m from the stern",
+2.83,
+2.868,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bulwark's upper edge, 12.2 m from the stern",
+2.97,
+2.996,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bulwark's upper edge, 15.8 m from the stern",
+3.17,
+3.178,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bulwark's upper edge, 19.56 m from the stern",
+3.4,
+3.373,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bulwark's lower edge, 15 m from the stern",
+2.43,
+2.415,
+0.05,
+"m"
+],
+[
+"From the side",
+"Stem",
+24.94,
+24.914,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bow fender's front",
+25.93,
+25.965,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bow fender's lower edge",
+3.07,
+3.03,
+0.05,
+"m"
+],
+[
+"From the side",
+"Bow fender's upper edge",
+3.67,
+3.66,
+0.05,
+"m"
+],
+[
+"From the side",
+"Roof's front edge",
+10.02,
+10.06,
+0.05,
+"m"
+],
+[
+"From the side",
+"Roof's after edge",
+2.46,
+2.42,
+0.05,
+"m"
+],
+[
+"From the side",
+"Roof's lower edge",
+6.44,
+6.455,
+0.05,
+"m"
+],
+[
+"From the side",
+"Roof's upper edge",
+6.64,
+6.655,
+0.05,
+"m"
+],
+[
+"From the side",
+"Roof's crown",
+6.84,
+6.8,
+0.05,
+"m"
+],
+[
+"From the side",
+"House's front wall",
+9.47,
+9.5,
+0.05,
+"m"
+],
+[
+"From the side",
+"House's after wall",
+1.94,
+1.9,
+0.05,
+"m"
+],
+[
+"From the side",
+"House's upper edge",
+4.39,
+4.4,
+0.05,
+"m"
+],
+[
+"From the side",
+"Side door's after edge",
+6.06,
+6.062,
+0.05,
+"m"
+],
+[
+"From the side",
+"Side door's front edge",
+6.88,
+6.888,
+0.05,
+"m"
+],
+[
+"From the side",
+"Side door's sill",
+2.13,
+2.112,
+0.05,
+"m"
+],
+[
+"From the side",
+"Side door's upper edge",
+3.97,
+3.968,
+0.05,
+"m"
+],
+[
+"From the side",
+"Top of the mast",
+10.2,
+10.2,
+0.05,
+"m"
+],
+[
+"From the side",
+"Rail round the platform, at the bow",
+4.72,
+4.713,
+0.05,
+"m"
+],
+[
+"From the side",
+"Rail over the bulwark",
+3.36,
+3.38,
+0.05,
+"m"
+],
+[
+"From the side",
+"Stern fender's lower edge",
+1.07,
+1.07,
+0.05,
+"m"
+],
+[
+"From the side",
+"Stern fender's upper edge",
+1.58,
+1.58,
+0.05,
+"m"
+],
+[
+"From the side",
+"Stern fender's front end on the side",
+0.52,
+0.52,
+0.05,
+"m"
+],
+[
+"From the side",
+"Keel, 2 m from the stern",
+-1.03,
+-1.027,
+0.05,
+"m"
+],
+[
+"From the side",
+"Keel, 14 m from the stern",
+-1.48,
+-1.477,
+0.05,
+"m"
+],
+[
+"From above",
+"Half her breadth, 3 m from the stern",
+5.05,
+5.065,
+0.05,
+"m"
+],
+[
+"From above",
+"Half her breadth, 10 m from the stern",
+5.1,
+5.091,
+0.05,
+"m"
+],
+[
+"From above",
+"Half her breadth, 16 m from the stern",
+4.84,
+4.83,
+0.05,
+"m"
+],
+[
+"From above",
+"Half her breadth, 20 m from the stern",
+4.5,
+4.478,
+0.05,
+"m"
+],
+[
+"From above",
+"Half her breadth, 22.1 m from the stern",
+4.27,
+4.291,
+0.05,
+"m"
+],
+[
+"From above",
+"Half the bow fender",
+4.32,
+4.311,
+0.05,
+"m"
+],
+[
+"From above",
+"Side blocks' front",
+25.8,
+25.765,
+0.05,
+"m"
+],
+[
+"From above",
+"Middle block's front",
+25.97,
+25.965,
+0.05,
+"m"
+],
+[
+"From above",
+"Platform's round edge, 0 m beside the middle",
+19.63,
+19.633,
+0.05,
+"m"
+],
+[
+"From above",
+"Platform's round edge, 1.24 m beside the middle",
+20.25,
+20.263,
+0.05,
+"m"
+],
+[
+"From above",
+"Platform's round edge, 2.39 m beside the middle",
+22.0,
+21.98,
+0.05,
+"m"
+],
+[
+"From above",
+"Half the house",
+4.17,
+4.17,
+0.05,
+"m"
+],
+[
+"From above",
+"Bow hatch: its middle from the stern",
+21.46,
+21.45,
+0.05,
+"m"
+]
+],
+"glass": [
+[
+"Front windows: lean",
+28.6,
+29.276,
+2,
+"\u00b0"
+],
+[
+"Front windows: lower edge of the glass band, from the stern",
+9.13,
+9.109,
+0.03,
+"m"
+],
+[
+"Front windows: lower edge of the glass band, over the water",
+5.09,
+5.082,
+0.03,
+"m"
+],
+[
+"Front windows: upper edge of the glass band, from the stern",
+9.86,
+9.849,
+0.03,
+"m"
+],
+[
+"After windows: lean",
+20.7,
+19.037,
+2,
+"\u00b0"
+],
+[
+"After windows: lower edge, from the stern",
+2.98,
+2.981,
+0.03,
+"m"
+],
+[
+"Side windows: lower edge of the glass band",
+5.37,
+5.368,
+0.03,
+"m"
+],
+[
+"Front windows: number (photo)",
+3,
+3.0,
+0,
+""
+],
+[
+"Side windows: number on a side",
+2,
+2.0,
+0,
+""
+],
+[
+"Side windows: post between them, from the stern",
+6.53,
+6.517,
+0.03,
+"m"
+],
+[
+"Side windows: front corner at mid height, from the stern",
+8.215,
+8.219,
+0.03,
+"m"
+],
+[
+"Side windows: after corner at mid height, from the stern",
+5.015,
+5.017,
+0.03,
+"m"
+],
+[
+"Front windows: half their breadth at the sill",
+2.91,
+2.935,
+0.03,
+"m"
+],
+[
+"Side windows: half the wheelhouse at the sill",
+3.91,
+3.92,
+0.03,
+"m"
+],
+[
+"Side door's window: lower edge",
+3.16,
+3.152,
+0.03,
+"m"
+],
+[
+"Side door's window: upper edge",
+3.72,
+3.72,
+0.03,
+"m"
+]
+],
+"depth": [
+[
+"Roof edge in front of the glass under it",
+160,
+211
+],
+[
+"House front in front of the foot of the wheelhouse glass",
+340,
+391
+],
+[
+"Cabin window: frame in front of the wall",
+null,
+14
+],
+[
+"Cabin window: glass behind its frame",
+null,
+24
+],
+[
+"Front door: leaf in front of the wall",
+null,
+66
+],
+[
+"Front door: its frame in front of the wall",
+null,
+38
+],
+[
+"Bow fender in front of the stem",
+990,
+1051
+],
+[
+"Middle block in front of the others",
+170,
+200
+],
+[
+"Rubbing strip out of the hull's side",
+null,
+117
+],
+[
+"Stern fender behind the transom",
+110,
+140
+],
+[
+"Roof edge out over the side windows",
+null,
+200
+],
+[
+"Bulwark: open slot under its plate, height",
+null,
+75
+]
+]
+}

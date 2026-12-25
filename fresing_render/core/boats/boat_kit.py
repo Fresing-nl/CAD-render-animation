@@ -868,8 +868,11 @@ class Crane:
         if not light():                                                                                  # doublers round the pins and a web low down
             post += [self._slab("CRANE HEAD", [(-.52, 2.56), (-.18, 2.50), (-.20, 2.86), (-.45, 2.90)], s * .211, .016, .09) for s in (-1, 1)]
             post += [self._slab("CRANE HEAD", [(-.02, .84), (.23, .82), (.24, 1.0), (.06, 1.12), (-.03, 1.02)], s * .211, .016, .05) for s in (-1, 1)]
-            post += [tube("CRANE HOSE", "rubber", [(-.30 * k, (-.055 + .022 * q) * k, .86 * k), (-.42 * k, (-.055 + .022 * q) * k, 1.35 * k), (-.555 * k, (-.055 + .022 * q) * k, 1.95 * k), (-.61 * k, (-.055 + .022 * q) * k, 2.60 * k), (-.56 * k, (-.055 + .022 * q) * k, 2.86 * k), (-.42 * k, (-.055 + .022 * q) * k, 2.96 * k)],
-                          .012, by(5, 4, 4), spline=by(3, 1, 0)) for q in range(by(6, 2, 0))] + [box("CRANE CLAMP", "black", (.05 * k, .22 * k, .04 * k), (x * k, 0, z * k), .006) for x, z in ((-.43, 1.35), (-.57, 1.95), (-.61, 2.5))]
+            for q in range(by(5, 2, 0)):                                                               # hoses up its back, each hanging its own way, over the pin into the boom
+                y, o = (-.064 + .032 * q) * k, (.0, .035, .012, .045, .02)[q]
+                P = [(-.30, .86), (-.42 - o, 1.15), (-.415, 1.40), (-.53 - o, 1.72), (-.60 - o, 2.15), (-.605, 2.52), (-.60 - o, 2.80), (-.44, 3.00 + o), (-.24, 2.985 + o), (-.10, 2.86)]
+                post.append(tube("CRANE HOSE", "rubber", [(u * k, y + (.012 * k if i % 3 == 1 else 0) * (-1) ** q, v * k) for i, (u, v) in enumerate(P)], .0105 if q % 2 else .013, by(5, 4, 4), spline=by(2, 1, 0)))
+            post += [box("CRANE CLAMP", "steel", (.045 * k, .19 * k, .03 * k), (x * k, 0, z * k), .006) for x, z in ((-.41, 1.40), (-.60, 2.52))]
         post += self._pin(self.A, .235, .055) + self._pin(self.B, .235, .040)
         # the boom, along x from its pin
         S = [(-.15, .10), (-.05, .15), (.55, .205), (1.5, .185), (2.20, .15), (2.60, .125), (2.64, 0), (2.58, -.115), (2.20, -.15), (.95, -.235), (.66, -.345), (.46, -.355), (.30, -.24), (-.10, -.13)]
@@ -911,7 +914,7 @@ class Crane:
             j += [cyl("CRANE TELESCOPE RAM", m, (.22 * k, u, -.200 * k), (1.62 * k, u, -.185 * k), .058 * k, by(20, 12, 6), bevel=.008), cyl("CRANE TELESCOPE RAM", m, (1.52 * k, u, -.186 * k), (1.62 * k, u, -.185 * k), .070 * k, by(20, 12, 6), bevel=.008),
                   cyl("CRANE ROD", "chrome", (1.62 * k, u, -.185 * k), (2.02 * k, u, -.182 * k), .032 * k)]
             j += [cyl("CRANE REEL", "white", (1.02 * k, side, .02 * k), (1.02 * k, side + sd * .085 * k, .02 * k), .15 * k, by(30, 18, 8), bevel=.014), cyl("CRANE REEL", "black", (1.02 * k, side + sd * .08 * k, .02 * k), (1.02 * k, side + sd * .095 * k, .02 * k), .055 * k)]
-            j += [box("CRANE WINCH", "black", (.30 * k, .20 * k, .22 * k), (.58 * k, side + sd * .10 * k, .10 * k), .075), cyl("CRANE WINCH", "steel", (.58 * k, side + sd * .20 * k, .10 * k), (.58 * k, side + sd * .23 * k, .10 * k), .06 * k)]
+            j += [cyl("CRANE WINCH", "black", (.58 * k, side, .10 * k), (.58 * k, side + sd * .20 * k, .10 * k), .125 * k, by(28, 16, 8), bevel=.02), cyl("CRANE WINCH", "steel", (.58 * k, side + sd * .20 * k, .10 * k), (.58 * k, side + sd * .23 * k, .10 * k), .06 * k)]
             j += [tube("CRANE HOSE", "rubber", [(-.12 * k, dy * .4, .10 * k), (.02 * k, dy + (y - .02) * k, .215 * k), (.30 * k, dy + y * k, .165 * k), (.95 * k, dy + y * k, .155 * k), (1.75 * k, dy + y * k, .150 * k)], .010, by(5, 4, 4), spline=by(3, 1, 0)) for y in np.linspace(-.04, .04, by(4, 2, 0))]
             j += [tube("CRANE PIPE", "steel", [(1.20 * k, side + sd * .012, (z + .02) * k), (1.90 * k, side + sd * .012, z * k)], .008, 6) for z in (-.02, -.05, .06)[:by(3, 2, 0)]]
             j += [box("CRANE LAMP", "black", (.09 * k, .10 * k, .08 * k), (self.L2 - .16 * k, side + sd * .06 * k, .06 * k), .012)]

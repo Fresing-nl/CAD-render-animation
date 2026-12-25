@@ -333,7 +333,7 @@ def house(b, sp, parts, moves):
     if light():
         return
     # inside: floor, ceiling, rows of seats, a table
-    parts += [box("CABIN FLOOR", "lining", (X(9.4) - X(3.9), 2 * hw - .2, .05), ((X(9.4) + X(3.9)) / 2, 0, 2.05), 0), box("CABIN CEILING", "ceiling", (X(9.4) - X(2.0), 2 * hw - .2, .03), ((X(9.4) + X(2.0)) / 2, 0, 4.22), 0)]
+    parts += [box("CABIN FLOOR", "lining", (X(9.4) - X(3.9), 2 * hw - .2, .05), ((X(9.4) + X(3.9)) / 2, 0, 2.05), 0), part("CABIN CEILING", "ceiling", *H.arrays(H.prism(H.inset(c.rings[0].outline, .16), 4.205, 4.235)), 30)]
     for s in (1, -1):
         for x in (8.7, 7.7):
             parts += [q for y in (3.35, 2.65, 1.75) for q in K.chair((X(x), s * Y(y), 2.08), 180 if x > 8 else 0, base=False)]
@@ -416,13 +416,15 @@ def wheelhouse(b, parts, moves):
             c.bits += K.wiper(v, (v.w * .5, .045), (v.w * .5 + sgn * .15, .28), (v.w * .5 + sgn * .42, .86))
         for i, sgn in ((1, 1), (7, -1)):                                                                         # a rail to hold on to under the side windows
             v = c.wall(0, i)
-            L = [v.space(E([t, .62]), d) for t, d in ((.8, 0), (.8, .08), (v.w - .3, .08), (v.w - .3, 0))]
+            L = [v.space(E([t, .62]), d) for t, d in ((.8, 0), (.8, .08), (v.w - .85, .08), (v.w - .85, 0))]
             c.bits += [tube("GRAB RAIL", "railing", F._soft(L, .04), .015, by(8, 6, 4))]
     c.corner_beads(0)
     parts += c.parts()
     moves.update(c.moves)
     # the roof: a slanting fascia, a crowned top, a gutter under its edge
     T = c.rings[2].outline
+    if not light():                                                                                    # inside, a floor and a ceiling in the house's own shape
+        parts += [part(n, m, *H.arrays(H.prism(H.inset(c.rings[k].outline, .14), z0, z0 + .03)), 30) for n, m, k, z0 in (("BRIDGE FLOOR", "lining", 0, 4.42), ("BRIDGE CEILING", "ceiling", 2, 6.345))]
     roof = K.House([Ring(6.415, tuple(K.ring_out(T, .03))), Ring(6.455, tuple(K.ring_out(T, .20))), Ring(6.655, tuple(K.ring_out(T, .11))), Ring(6.675, tuple(K.ring_out(T, .07)))], .05)
     V, t = H.arrays(roof._solid())
     n = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]])
@@ -446,7 +448,6 @@ def w_strip(w, z0, z1):
 
 def inside(b, parts):
     X, Y, z = b.X, b.Y, 4.45
-    parts += [box("BRIDGE FLOOR", "lining", (X(9.2) - X(3.2), 2 * Y(3.9), .05), ((X(9.2) + X(3.2)) / 2, 0, z - .025), 0), box("BRIDGE CEILING", "ceiling", (X(9.3) - X(3.0), 2 * Y(3.75), .03), ((X(9.3) + X(3.0)) / 2, 0, 6.36), 0)]
     parts += K.console(X(8.98), 0, z, 2.95, .62, 6, .86)
     for s in (1, -1):
         parts.append(box("CONSOLE", "console", (.42, 1.15, .74), (X(8.82), s * Y(2.12), z + .37), .03))
