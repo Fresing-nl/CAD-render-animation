@@ -60,3 +60,29 @@ Four small tasks that touch no file of each other. Each starts from `main`. **Ev
 3. A scheme's material that cannot come along is named in the message.
 
 **Done when:** the proof's "Night" comes back with wear 0.8 and rust 0.9 · three schemes, two of them hidden, from a project of two models.
+
+## Report 0881d (worker, 25 Dec)
+
+**Fixed.** Paste from another project and Add model from project take the own materials of every paint scheme. The
+proof's "Night" comes back with wear 0.8 and rust 0.9 (it came back plain: 0 and 0).
+
+**A second fault found and fixed:** a material made in Blender's shader editor was not brought at all, also not for the
+scheme on screen. The project keeps it by name only, so the link to the other project and the Copy file left it out. It
+now comes with its pictures, once (a second bring makes no second copy).
+
+- `blender/copy.py`: `_looks_of` gathers the entries of every scheme; `_Linked.link_materials` links the shader-editor
+  materials; `_say_lost` names what cannot come (material, scheme) in the message.
+- `blender/clip_file.py` (outside the brief's area, needed for Paste): the Copy file now holds those materials.
+- A material of the same key already here stays as it is, as before.
+- A scheme's own material that is brought is added to the project also when this project's scheme of that name
+  already had a look for the group (unused, not listed).
+- Not looked at: groups that only painted faces use (their scheme looks were not brought before either).
+- Guide: one sentence in 2 Structure. No tour stop or PC-check line (a fix, no new function).
+
+**Tests** (web machine): 4 new in `tests/test_from_project.py` (three schemes, two hidden, a project of two models;
+Add and Paste; same key here; material lost), 3 of them failed before. That file 27/27; with paste, copy, clips,
+saved-field and stamp tests 176/176; guide tests 24/24.
+
+**Runs:** 2 pushes: the first got a lane run only (its head was the merge of main, without `[full run]`), replaced by
+the full run of `cd670ef`. In it two test pieces were stopped at
+15 minutes, no test failing (piece 29 stuck in the checkout, piece 80 the known overfull one); those two re-run: green. Sonnet 5.6 (session's setting); right for this task. No subagents.

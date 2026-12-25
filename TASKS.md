@@ -849,7 +849,6 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0881a | **One part again and Split name every copy's work** (review 0865b) | worker | Sonnet · Medium | open – **can start** (brief 25 Dec) | tasks/0881-fixes-from-review-0865b.md |
 | 0881b | **Describe the looks: refusals, exact names, steel, "cover", "but also"** (review 0865b) | worker | Opus · Medium | **running** (25 Dec) – `claude/fervent-mccarthy-9j45ds` | tasks/0881-fixes-from-review-0865b.md |
 | 0881c | **The new workshop looks on the 3D page** (review 0865b) | worker | Sonnet · Medium | **running** (25 Dec) – `claude/clever-heisenberg-v9p1a3` | tasks/0881-fixes-from-review-0865b.md |
-| 0881d | **Paste keeps the own materials of every paint scheme** (review 0865b) | worker | Sonnet · Medium | running (worker, 25 Dec) | tasks/0881-fixes-from-review-0865b.md |
 | 0866c | **The ocean floor makes room again** when a part or the vessel moves (0865a findings 4, 5) | worker | Opus · Medium | **running** (24 Dec, `claude/stoic-dijkstra-6ia1tl`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866d | **Saved scenes keep the sea and its floor** (0865a finding 3), templates too | worker | Opus · Medium | **running** (24 Dec, `claude/sweet-hamilton-u4z2e6`) | tasks/0866-fixes-from-review-0865a.md |
 | 0866g | **Small ones: a missing wheel, the second end's lesson, "Vessel goes on by itself"** (0865a findings 11 – 13) | worker | Sonnet · Medium | **running** (24 Dec, `claude/great-carson-41ly7h`) | tasks/0866-fixes-from-review-0865a.md |
@@ -872,6 +871,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0881d | **Paste keeps the own materials of every paint scheme** (review 0865b) – also materials made in Blender's shader editor, which were not brought at all; one that cannot come is named; tasks/0881-fixes-from-review-0865b.md | train |
 | 0876a | **Test and render machine: the rented day, prepared** – scripts, prices of today, the owner's sheet; nothing is rented or bought; tasks/0876-test-and-render-machine-next.md | no version |
 | 0866e | **Vessel kinds put right, no Blender** – a jack-up with her legs down floats on her hull (30,302 t, was 340 t); skegs, thrusters, moonpool, catamaran and semi-submersible too; where two waterlines could be meant both are named; what is fine comes back from its file as it was saved, a number outside the limits is refused at saving in words; small boats made from a kind turn in a circle the water allows; a usual propeller size, a guess, for 0838c; nothing to see in the app yet; tasks/0839/KINDS-API.md, tasks/0866-fixes-from-review-0865a.md | no version |
 | 0854d | **Ready-made camera moves: Round arcs as curves** – an Orbit (or a ride on a swinging boom) made a curve stays round: 0.17 % for 90 – 360° (was 0.8 – 3.1 %), a point every 30°, ends along the arc; curves made before stay as they were; a copied path keeps its zoom and roll; a ready-made move as a curve is left for 0854e; tasks/0854-ready-camera-moves.md | 0.2.668 |
