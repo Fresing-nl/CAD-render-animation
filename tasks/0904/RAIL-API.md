@@ -34,7 +34,11 @@ in words; something that only does not fit is a `Problem`.
 
 `Track`: `points` corners (x, y) · `radii`, `transitions` ((before, after) or one number), `cants` per corner, 0 / None = the
 app chooses · `use` (a row of `USES`) · `type` ("" = the country's usual one: a guess) · `speed` (0 = the use's) · `start` / `end`
-· `closed` · `beside` = (track, metres to its left[, from, to]) · `heights` ((metre, z), …) of the lower rail's top · `name`.
+· `closed` · `beside` = (track, metres to its left[, from, to]; from > to = it runs the other way) · `heights` ((metre, z), …) of the lower
+rail's top, one per metre · `name`.
+
+**A ring** (`closed`, or `beside` a whole ring) has no ends: any metre is right, below 0 or past its length it goes on round;
+`w.tracks[id].closed`. A turnout may lie over the place where it begins.
 
 `start` / `end`: "" free · `"w1"` a turnout (`"w1:left"` / `"w1:right"` at a wye or three-way) · `"d1"` a turntable · `"t2.end"`,
 `"t2.start"` goes on from another track. **With a joined end the first point is not that end**: a track from a turnout begins
@@ -58,13 +62,17 @@ buffer), `RT.usual_points(use, country)`; `RT.LATER` = what has no row yet. A bu
   .up`. A leaning track turns about its lower rail.
 - **Ids with "/" are the app's own short tracks**: `"x1/1"`, `"x1/2"` a slip's inner bends, `"d1/0"` … a turntable's bridge as it
   stands for each track. A train drives over them; 0904b draws no sleepers for them, `gear` has a slip's rails.
+- A turntable's tracks must end at one height; else it is said ("height").
 - `w.problems` → `Problem(kind, track, m, x, y, value, limit, words)`; kinds: bend, room, slope, rounding, turnout, overlap,
   close, under, cross, height, cant, s_bend, end.
 - `w.nodes[id]` → `Node`: `.shape .row .track .m .m2` (where it begins and ends on its track) `.way .time` (s its drives take).
-- `w.gear(id)` → `Gear`: `ways` name → (track, metre where it begins, ±1, its line) – "main", "left" / "right", at a crossing "a",
-  "b", "1", "2" –, `blades`, `frogs`, `checks`, `sleepers` (x, y, direction, length: **they replace the tracks' own** between the
-  first and the last), `machine` (x, y, direction). `RP.blade_line(gear, blade, position, gauge)` = the running edge of a
+- `w.gear(id)` → `Gear`: `ways` name → (track, metre where it begins, ±1, its line, …) – "main", "left" / "right", at a crossing "a",
+  "b", "1", "2" –, `blades`, `frogs`, `checks`, `sleepers` (x, y, direction, length: until the ways lie a sleeper's length apart),
+  `machine` (x, y, direction). `RP.blade_line(gear, blade, position, gauge)` = the running edge of a
   blade at any position 0 … 1, `RP.blade_open(blade, metres, position)` = how far it stands off there.
+
+- **`w.own_sleepers(id)` = the metres of a track where its own sleepers lie**, those of its turnouts left out: draw these and
+  every gear's, and each track has one under it everywhere.
 
 **Which drive does what** (`needs`, `sets`): simple: drive 0 at 1 = to the branch. Three-way: drive 0 = left, 1 = right. Slip:
 drive 0 = the blades where `on` begins, 1 = where it ends; both 0 = straight across, both 1 = change over.
@@ -75,7 +83,7 @@ drive 0 = the blades where `on` begins, 1 = where it ends; both 0 = straight acr
   backwards, still looking the same way. A turnout entered from its rear standing wrong is driven through and named.
   `stand` = {(turnout, drive): position}, `w.stands()` = as saved.
 - `w.route(a, b, turn_back=None, avoid=())` → `Route` or None. `turn_back` = metres to run past a turnout before the train may
-  change direction (its length); None = it never does. `b.way` 0 = either.
+  change direction (its length); None = it never does. `b.way` 0 = either. A place past a track's end: None.
 - `Route`: `.length .legs .sets .stops` ((metre, turntable, from, to): stand still there) `.turns` (metres where it changes
   direction) `.stand()` · `.at(s)` for any metres, also below 0 and past the end (where the train's rear stands before it
   starts) · `.places(s)`. **A wagon = two or more `at` on one route**; a film is a list of `s` per frame: a jump needs nothing.
@@ -86,17 +94,27 @@ drive 0 = the blades where `on` begins, 1 = where it ends; both 0 = straight acr
 `rail_make`: `branch(net, on, m, points, row="", way=0, use="")` · `crossover(net, a, b, m, way)` · `scissors(net, a, b, m)` ·
 `passing(net, on, m0, m1, side)` = a loop · `yard(net, on, m, tracks, length, side, both=)` · `edit(net, id, points=…)` keeps the turnouts
 on it where they lay in the world · `fit_heights(net, ground, only)`: `ground(x, y)` → heights; the heights become choices.
+A branch begins with the height and slope of the track it leaves, tracks within 6 m of each other get the same heights; each
+change of slope has room for its rounding. What stays too steep then (a yard off a main track that climbs) is said.
 Each gives (new net, the ids it made). Pass a `Worked` instead of a `Net` where you have one: it saves the work.
 
-`rail_fit.fit(points, use=…)` → a map's points as corners, radii and transitions for a `Track` (for 0906).
+`rail_fit.fit(points, within=1.5, use="side", speed=0, closed=None)` → `Fit`: `.points .radii .transitions .closed` for a `Track`
+(for 0906), `.off .mean` (m, how far the map's points lie from it), `.ok` (none farther than `within`), `.line`. The fewest bends
+it finds; the same points give the same line. **1 – 1.5 s per km: run it in a thread or a helper program**, one call per track; `stop=` a function that says True ends it
+(`rail_fit.Stopped`).
+A map drawn far more wildly than `within` gives its best line with `ok` False.
 
 ## In the ground
 
 `rail_bed.put(terrain, net)` lays all tracks into the terrain as ONE stamp ("rails"): dam or cutting, the ballast's shape, gravel
 painted, plants kept off; again after a change – only the changed tracks' boxes are worked out again. The ballast's own mesh
-near the camera is 0904b's. `rail_make.lift(laid)` = from the ground to the rails' top.
+near the camera is 0904b's. `rail_make.lift(laid)` = from the ground to the rails' top. `rail_bed.take_out(terrain)`. Settings:
+`sink` how much lower the ballast is made (room for its own mesh), `fill` / `cut` the slopes, `open` = ((track, from, to), …)
+metres that touch no ground (a bridge, a tunnel; where a track runs 5.5 m or more over another it opens by itself). The stamp
+comes after roads and rivers (order 36): **a level crossing needs a stamp of its own above it** (0904f). A turntable's pit is not made.
 
 ## Not there yet
 
 Gauntlet track, two gauges parting, expansion joints, moving frogs (`RT.LATER`); the gauge widened in tight bends; the long
-sleepers of a scissors crossing are each turnout's own, so in its middle they lie double: draw one of two nearer than 0.3 m.
+sleepers of a crossover and a scissors crossing are each turnout's own, so in the middle some lie over each other: draw one of
+two nearer than 0.3 m. Two tracks do not move apart in tight bends (0.1 – 0.3 m really).
