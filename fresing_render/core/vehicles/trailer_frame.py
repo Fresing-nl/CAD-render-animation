@@ -15,7 +15,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable, Optional
 
-from . import kit
+from . import kit, loads
 from .modular import Frame, Module, Shelf, joined
 from .spec import Design, Field, Number, Option, Several, entry
 
@@ -25,9 +25,9 @@ GROUPS = ("Coupling and front", "Frame", "Axles", "On the frame", "Body", "Load"
 # trailer with more than four lines
 BUDGET = {"wheel": (9000, 2600, 130), "wheels": (4000, 1100, 70), "axle": (6000, 1300, 60), "axles": (3000, 700, 50), "frame": (40000, 12000, 1300), "front": (16000, 4200, 400),
           "coupling": (8000, 1400, 180), "legs": (12000, 2600, 200), "body": (90000, 24000, 2300), "load": (50000, 13000, 1500), "thing": (12000, 2600, 190), "edge": (900, 330, 50),
-          "lamps": (14000, 4200, 520), "shape": (4000, 1100, 180)}
+          "lamps": (14000, 4200, 520), "shape": (4000, 1100, 180), "lashing": (30000, 9000, 700)}
 REAR_DOORS = {"door_rl": "Rear door, left", "door_rr": "Rear door, right"}         # ``moving`` of a body with two rear doors
-FAR = {"wheel": 22, "wheels": 12, "axle": 0, "axles": 0, "frame": 60, "front": 30, "coupling": 0, "legs": 12, "body": 90, "load": 60, "thing": 12, "edge": 0, "lamps": 12, "shape": 0}
+FAR = {"wheel": 22, "wheels": 12, "axle": 0, "axles": 0, "frame": 60, "front": 30, "coupling": 0, "legs": 12, "body": 90, "load": 60, "thing": 12, "edge": 0, "lamps": 12, "shape": 0, "lashing": 0}
 
 
 # --------------------------------------------------------------------------------------------- what a module says
@@ -178,6 +178,11 @@ class Load(Module):
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
     on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck
     places: tuple = ()                  # (nothing said: in the middle)
+    blocks: Optional[Callable] = None   # blocks(v) -> (loads.Block, …): what it looks like from the front; None = nothing ties it down
+    tie: str = "straps"                 # how it is usually tied down (loads.HOWS_SEEN)
+    every: float = loads.EVERY          # metres between two straps
+    spans: bool = False                 # it is stiff: on a bed that is pulled apart it may lie over the gap
+    unseen: bool = False                # it takes room and weighs, and is not drawn: the user's own machine stands there
     role = "load"
 
 
@@ -207,7 +212,8 @@ FACTS = {
     "head_z": "the front: height of the hose heads", "lamp_z": "… of the lamps", "lamp_y": "… their middle", "bar": "… is there a beam for them", "arm": "where a marker's arm begins (0: none)",
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
-    "special": "a wide or long load"}
+    "special": "a wide or long load", "load_long": "how long a load may be: what is free of the bed", "load_wide": "… how wide: the bed", "load_high": "… how high: up to 4 m above the road",
+    "load_tonnes": "… and how heavy", "ties": "how the load is tied down: core/vehicles/loads.lash"}
 
 
 class TrailerShelf(Shelf):
@@ -369,7 +375,7 @@ def fields(sp: dict) -> tuple:
     out += [_several("left", "On the left", "side"), _several("right", "On the right", "side"), _several("under", "Under the bed", "under"), _several("front_things", "At the front of the bed", "front"),
             _several("neck_things", "On the neck", "neck"), _several("rear", "At the rear", "rear"), _several("edge", "Along the bed", "edge")]
     out += [one("body", "Body", _options("body"), g5), *_own("body", B.id, g5, d)]
-    out += [one("load", "Load", _options("load"), g6), *_own("load", L.id, g6, d), Number("weight", "Weight of the load", 0.0, 800.0, .5, "t", False, g6)]
+    out += [one("load", "Load", _options("load"), g6), *_own("load", L.id, g6, d), *([one("lashing", "Tied down with", loads.HOWS_SEEN, g6)] if L.blocks or L.unseen else []), Number("weight", "Weight of the load", 0.0, 800.0, .5, "t", False, g6)]
     out.append(one("lamps", "Lamps at the rear", _options("lamps"), g7))
     out.append(one("legs", "Landing legs", (("down", "Down, parked alone", 1), ("up", "Up, behind a truck", 1)), g8))
     seen = {f.id for f in out}

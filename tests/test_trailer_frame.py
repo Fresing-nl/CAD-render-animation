@@ -127,7 +127,7 @@ def test_nothing_of_a_random_one_stands_inside_another_part(part):
 @pytest.mark.parametrize("role", ("coupling", "front", "frame", "axle", "stand", "body", "load", "thing", "lamps", "shape"))
 def test_each_module_is_seen_and_keeps_its_limits(role):
     """Every module of the shelf stands on some trailer, at every level within its limit, and has a far shape when it should."""
-    left = {m.id: m for m in F.modules(role) if m.make}
+    left = {m.id: m for m in F.modules(role) if m.make and not getattr(m, "unseen", False)}
     ways = {"load": [("semi_container_long", {}), ("semi_flat_long", {}), ("semi_long_pole", {})], "frame": [(d.id, {}) for d in STARTS], "front": [(d.id, {}) for d in STARTS]}
     places = {"side": "left", "under": "under", "front": "front_things", "neck": "neck_things", "rear": "rear", "edge": "edge"}
     for i in list(left):
@@ -135,7 +135,7 @@ def test_each_module_is_seen_and_keeps_its_limits(role):
         for start, more in [*ways.get(role, []), *((d.id, {}) for d in STARTS)]:
             sp = trailer(start, **more)
             if role in ("shape",):
-                sp = trailer(start, permit="yes", widen=.3) if i == "bracket" and "widen" in {f.id for f in V.fields(sp)} else sp
+                sp = trailer(start, permit="yes", widen=.3) if i == "bracket" and "widen" in {f.id for f in V.fields(sp)} else trailer("semi_flat_long", load="steel_coils") if i == "lashing" else sp
             else:
                 name = places[m.where] if role == "thing" else role
                 try:

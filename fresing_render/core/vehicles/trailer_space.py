@@ -13,12 +13,13 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from . import spec as SP, trailer_frame as F, trailer_walls as TW
+from . import loads as LD, spec as SP, trailer_frame as F, trailer_walls as TW
 from .kit import Axle
 from .modular import Clash, Piece, Values, first, pack, small, strange, values
 from .spec import Size, entry
 
 PIN_ROAD, PIN_BUILT = 12.0, 36.0        # tonnes on a king pin: the usual semi-trailer (Krone sheets, REF-trailers.md e); a heavy one with a dolly under it
+BEHIND = 3.0                            # metres a load may stand out behind the bed, with a permit
 BESIDE = .06                            # metres between two things beside the frame
 LIFT = .030                             # a lifted axle: metres off the road (a mudguard stands .06 over the tyre)
 LEGS_FREE = .30                         # what the legs' braces and crank need behind them
@@ -542,11 +543,12 @@ class Layout:
             self.body_h = self.auto("body_height", min(usual, room))
             if self.num("body_height") is None and self.body_h > room + 1e-6:
                 self.body_h = self.said["body_height"] = round(max(lo, math.floor(room * 100 + 1e-6) / 100), 3)
-        self.load_at = None
+        self.load_at, self.behind = None, 0.0
+        self.free = self.free_for()
         if L.make is None:
             return
         n, w, h = L.size(self.load_v())
-        q = self.bearing
+        q = self.lies_on()
         if L.on == "locks":
             if not self.at.seat:
                 return                                                # (said by needs)
@@ -566,12 +568,14 @@ class Layout:
             if n < b - a + .6:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long; it must reach over both ends, {m2(b - a + .6)}", "load", "load_length", "pull", "length")
         elif q is not None:
-            if n > q.length + 1e-6:
+            if L.unseen and self.permit and 0 < n - q.length <= min(BEHIND, .25 * n) and q.d1 >= self.at.decks[-1].d1 - 1e-6:      # (a long one stands out behind, with a board and a flag)
+                self.behind = round(n - q.length, 4)
+            elif n > q.length + 1e-6:
                 self.clash(f"The load ({small(L.label)}) is {m2(n)} long, the bed {m2(q.length)}", "load", "load_length", "length", "bed", "pull")
             if w > self.width + self.widen + 1e-6 and not self.permit:
                 self.clash(f"{L.label} is {m2(w)} wide, the bed {m2(self.width)}: that needs a permit", "load", "load_width", "permit", "widen")
-            a = q.d0 + max(.10, (q.length - n) / 2 - .05 * q.length) if q.length - n > .3 else q.d0 + (q.length - n) / 2
-            head = next((p.thing.room(self.vals(p.thing, p.own, long=0.0)) for p in self.puts if p.field == "front_things"), 0.0) if q is self.at.decks[0] else 0.0
+            a = q.d0 + max(.10, (q.length - n) / 2 - .05 * q.length) if q.length - n > .3 else q.d0 + max(0.0, q.length - n) / 2
+            head = next((p.thing.room(self.vals(p.thing, p.own, long=0.0)) for p in self.puts if p.field == "front_things"), 0.0) if q.d0 <= self.at.decks[0].d0 + 1e-6 else 0.0
             a = max(a, q.d0 + head + .02) if n < q.length - head - .04 else a
             self.load_at = (round(a, 4), round(q.z, 4))
             if head and a < q.d0 + head - 1e-6:
@@ -581,6 +585,41 @@ class Layout:
                 self.puts, tight = [p for p in self.puts if p not in tight], []
             for p in tight:
                 self.clash(f"{L.label} is {m2(w)} wide: between the {small(p.thing.label)} {m2(self.width - .22)} are free", "load", "load_width", "edge")
+
+    def lies_on(self):
+        """The deck a load lies on; a stiff one over both halves of a bed that is pulled apart."""
+        q, D = self.bearing, self.at.decks
+        flat = q is not None and self.L.spans and self.pull and "floor" in self.F.gives and all(p.name == q.name and abs(p.z - q.z) < .002 for p in D)
+        return F.Deck(D[0].d0, D[-1].d1, q.z, q.name) if flat else q
+
+    def free_for(self) -> tuple:
+        """What a load may be on the bed: (long, wide, high, tonnes)."""
+        q = self.lies_on()
+        if q is None or self.closed():
+            return (0.0, 0.0, 0.0, 0.0)
+        head = next((p.thing.room(self.vals(p.thing, p.own, long=0.0)) for p in self.puts if p.field == "front_things"), 0.0) if q.d0 <= self.at.decks[0].d0 + 1e-6 else 0.0
+        kept = self.L, self.sp, list(self.clashes), dict(self.said)
+        self.L, self.sp = F.module("load", "none"), {**self.sp, "weight": None}
+        self.weigh()                                                  # (what lies in the middle of the bed)
+        most = self.most
+        self.L, self.sp, self.clashes, self.said = kept
+        del self.weight
+        return (round(math.floor((q.length - head - .10) * 20 + 1e-6) / 20, 3), round(self.width, 3), round(max(.5, SP.LEGAL["height"] - q.z), 3), math.floor(most * .92 * 2) / 2)
+
+    def tied(self) -> tuple:
+        """How the load is tied down, as ``loads.lash`` works it out; () = not."""
+        L, how = self.L, self.one("lashing")
+        if not self.load_at or L.blocks is None or how == "none":
+            return ()
+        v = self.load_v()
+        return LD.lash(L.blocks(v), L.tie if how == "auto" else how, tonnes=L.tonnes(v), every=L.every, whole=L.size(v), **self.edge_for())
+
+    def edge_for(self) -> dict:
+        """What ``loads.lash`` asks of the bed, from the load's front: how wide, from where to where, its rings, what stands at its edge, its gaps."""
+        q, d, D = self.lies_on(), self.load_at[0], self.at.decks
+        edge = [(p.thing.high(self.vals(p.thing, p.own)) > .1, [round(m - d, 4) for m in p.many]) for p in self.puts if p.field == "edge"]
+        return {"wide": round(self.width, 3), "bed": (round(q.d0 - d, 4), round(q.d1 - d, 4)), "rings": [m for high, ms in edge if not high for m in ms], "busy": [m for high, ms in edge if high for m in ms],
+                "gaps": [(round(a.d1 - d, 4), round(b.d0 - d, 4)) for a, b in zip(D, D[1:]) if b.d0 > a.d1 + .05 and a.d0 >= q.d0 - 1e-6 and b.d1 <= q.d1 + 1e-6]}
 
     def closed_to(self) -> float:
         """Where a closed body ends (d); its bed's front edge when there is none."""
@@ -883,6 +922,7 @@ class Layout:
                        turns=round(sum(self.at.axles[:self.nf]) / self.nf, 4) if self.nf else 0.0)
         else:
             got.update(bogie_z=self.floor, seat=(0.0, 0.0), rear=0.0, axles=(), lines=0, many=False, joint=(), under=.8, turns=0.0)
+        got.update(zip(("load_long", "load_wide", "load_high", "load_tonnes"), getattr(self, "free", (0.0,) * 4)))
         if hasattr(self, "weight"):
             got["weight"] = self.weight
         return got
@@ -969,8 +1009,11 @@ class Layout:
                         add(shape("bracket"), self.vals(shape("bracket"), {}, long=round(self.widen / 2, 3)), (X(q.d0 + q.length * (j + .5) / n), 0, q.z), kind="edge")
         if self.B.make:
             add(self.B, self.body_v(), (X(self.body_d), 0, self.floor), kind="body")
-        if self.load_at:
+        if self.load_at and not self.L.unseen:
             add(self.L, self.load_v(), (X(self.load_at[0]), 0, self.load_at[1]), kind="load")
+            ties = self.tied()
+            if ties:
+                add(shape("lashing"), self.vals(shape("lashing"), {}, ties=ties), (X(self.load_at[0]), 0, self.load_at[1]), kind="lashing")
         return out
 
     def puts_front(self) -> bool:
