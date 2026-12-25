@@ -176,6 +176,11 @@ MODULE = Body("low_box_example", "Low box", make, length=(3.0, 4.5, .05, 4.1), h
 - **A body that stands on a frame** says `needs=(("-platform", "This body stands on a frame, a platform cab has none"),)`; a low one needs `platform`, its floor lies between the wheels.
 - The user's choice is `body_length`; it is checked against the wheelbase. Its own choices are `body_<id>`.
 - **A chassis has no rear lamps:** every body has `usual={"at_rear": ("lamps",)}` or draws its own.
+- **A body the trucks have too** (box, curtain, tipper, drop sides …) calls the truck's `make` with its width; never a second drawing. `van_bodies/_kit.py` has `Shell` (a closed body in van size, also low between the
+  wheels), `body()` (the usual needs, lamps and `asks`), `over_cab`, `shutter`, `shelves_in`; `bodies/_open.py` has the open ones' parts.
+- **It says more about itself when it moves:** `standing=` (true: it is at work, not on the road), `reach=` (metres it sticks out behind), `floor=` (a number, or a function that gives `truck_frame.Floor`: `Layout.load_floor()`),
+  `check=(v, layout) -> [(sentence, fields)]` for a rule of its own ("a box over the cab needs 0.36 m above it").
+- **Things at the rear or front** may ask for `floor` and `rear_open` (0 and False without a body): `van_fit/tail_lift.py`, `van_fit/plough.py`.
 - Before its front wall nothing stands lower than the cab's roof: a nose over the cab asks for `cab_roof` and `frame_z`.
 
 ## What there is to ask (h, 0836g)

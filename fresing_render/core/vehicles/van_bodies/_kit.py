@@ -18,7 +18,7 @@ from ..van_frame import Body, Number
 from .. import van_space as VS
 
 REAR = {"at_rear": ("lamps",)}
-WIDE = Number("width", "Width", 1.90, 2.30, .05)
+WIDE = Number("width", "Width", 2.00, 2.30, .05)
 SIDES = Number("side_height", "Drop sides", .30, .60, .10)
 ON_FRAME = (("-platform", "This body stands on a frame, a platform cab has none"),)
 NEEDS_LOW = "needs a platform cab: a frame would stand in its floor"

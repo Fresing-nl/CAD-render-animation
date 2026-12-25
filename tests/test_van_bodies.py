@@ -179,3 +179,12 @@ def test_a_truck_bodys_own_size_did_not_change():
         sp = V.change(V.new("truck", design="truck_long_round", seed=3), body=i)
         p = next(p for p in T.FRAME.layout(sp).pieces() if p.kind == "body")
         assert abs(p.module.width(p.v) - w) < .06, i
+
+
+@pytest.mark.parametrize("i,own", (("flat", {"sides": "open"}), ("tipper", {"pose": "left"}), ("tipper", {"pose": "right"})))
+def test_a_side_that_hangs_down_clears_the_twin_tyres(i, own):
+    for w in (2.0, 2.10):
+        sp = van(i, width=w, **own)
+        tyre = max((q.V[:, 1] + p.at[1]).max() for p in F.FRAME.layout(sp).pieces() if p.kind == "wheel" for q in modular.model_of(p, "near", False, F.BUDGET).parts if q.name == "TYRE")
+        side = [np.abs(q.V[:, 1]).min() for q in model(sp).parts if q.name == "DROP SIDE" and np.abs(q.V[:, 1]).min() > .5]
+        assert side and min(side) >= tyre, (w, min(side), tyre)
