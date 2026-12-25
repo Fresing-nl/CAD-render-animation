@@ -1147,8 +1147,8 @@ def _slide(scene):
 
 def _cable_ways(scene, length: float, bed_z: float) -> list:
     """A way per cable that lies on the bed: along its lay, as wide as it strays from it in any built moment."""
-    from . import paths, paths_sea, soil_draw, vessel_motion
-    out = soil_draw.floor_ways(scene, F.Way)     # task 0861b: the live ground's bed keeps free too
+    from . import paths, paths_sea, vessel_motion
+    out = []
     for it in paths_sea.sea_cables(scene):
         if not it.enabled:
             continue
@@ -1241,6 +1241,10 @@ def refresh_ways(scene) -> bool:
     centre = np.array(ob["fr_floor_centre"], float)[:2]
     ways = _cable_ways(scene, float(ob["fr_floor_length"]), float(ob["fr_floor_centre"][2])) + parts
     sig = json.dumps([[np.round(w.points, 3).tolist(), round(w.scour, 3), round(w.reach, 3)] for w in ways])
+    from . import soil_draw
+    own = soil_draw.floor_ways(scene, F.Way)     # task 0861b: the live ground's bed keeps free too
+    if own:
+        ways, sig = ways + own, sig + json.dumps([np.round(w.points, 3).tolist() for w in own])
     if ob.get("fr_floor_sig") == sig:
         return False
     _ways_mesh(ob.data, ways, centre)

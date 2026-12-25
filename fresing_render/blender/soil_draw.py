@@ -979,7 +979,7 @@ def bed_rect(scene):
 
 
 def floor_ways(scene, Way) -> list:
-    """The bed on the ocean floor (``ocean_floor._cable_ways``): flat there, nothing stands on it."""
+    """The bed on the ocean floor (``ocean_floor.refresh_ways``): flat there, nothing stands on it."""
     got = bed_rect(scene)
     if got is None:
         return []
