@@ -294,12 +294,18 @@ class VanFrame(Frame):
             return out, said
         now = {f.id for f in self.fields(out)}
         out = {k: v for k, v in out.items() if k in now or k not in _every() and not k.startswith("body_")}
-        if SP._framed(sp) is self and (form_of(base) in OPEN) != (form_of(out) in OPEN):
-            lost = [w for f in self.fields(base) if f.id not in now for w in chosen_words(f, base.get(f.id))]
-            if lost:
-                build = small(dict(FORMS)[form_of(out)]) + (" van" if form_of(out) in ("half", "glazed") else "")
-                said = [*said, f"{lost[0]}{', ' if lost[1:] else ''}{', '.join(small(w) for w in lost[1:])}: gone, a {build} has no place for {'them' if len(lost) > 1 else 'it'}"]
         return out, said
+
+    def _lost(self, sp, t, choices, other) -> list:
+        """A van that becomes a chassis, or the other way round: what the other build has no place for, in one sentence."""
+        if (form_of(sp) in OPEN) == (form_of(t) in OPEN):
+            return super()._lost(sp, t, choices, other)
+        now = {f.id for f in self.fields(t)}
+        lost = [w for f in self.fields(sp) if f.id not in now and f.id not in choices for w in chosen_words(f, sp.get(f.id))]
+        if not lost:
+            return []
+        build = small(dict(FORMS)[form_of(t)]) + (" van" if form_of(t) in ("half", "glazed") else "")
+        return [f"{lost[0]}{', ' if lost[1:] else ''}{', '.join(small(w) for w in lost[1:])}: gone, a {build} has no place for {'them' if len(lost) > 1 else 'it'}"]
 
     def whole(self, sp) -> dict:
         """The van without what no van can have: a list that is a number, a thing the app does not have any more."""

@@ -112,7 +112,7 @@ class Layout(TS.Layout):
         """What the type draws from. A chassis cab does not know its wheelbase: one mesh for every length."""
         t = self.van
         got = {"form": self.form, "wheelbase": 0.0, "rear": 0.0, "roof": self.roof_id, "high": self.roof.high, "floor_up": self.floor_up, "side_door": "none", "rear_doors": "none", "wall": "solid",
-               "doors": self.one("doors") or "closed", "power": self.one("power"), "twin": self.twin and not self.chassis}
+               "doors": self.one("doors") or "closed", "power": self.one("power"), "twin": self.one("drive") == "twin" and not self.chassis}
         if not self.chassis:
             got.update(wheelbase=self.wb, side_door=self.one("side_door"), rear_doors=self.one("rear_doors"), wall=self.one("wall"), rear=self.rear if rear is None else rear)
         return Values(t, {**{n: plain_number(x) for n, x in self.own("van", t).items()}, **got})

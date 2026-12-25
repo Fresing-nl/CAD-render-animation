@@ -172,7 +172,7 @@ def test_a_rack_leaves_the_beacon_its_place():
 def test_step_tow_bar_and_lift():
     sp = van("large", at_rear=["towbar", "step"])
     assert V.problems(sp) == [] and lay(sp).coupling()["ball"][2] == .40 and V.trait(sp, "couplings") if hasattr(V, "trait") else True
-    assert "in that place already" in V.why_not(sp, "at_rear", "lift")
+    assert "that place is taken" in V.why_not(sp, "at_rear", "lift")
     got, said = V.change_said(sp, at_rear=[*sp["at_rear"], "lift"])
     assert got["at_rear"] == ["lift"] and len(said) == 2
     assert S.trait(van("large"), "couplings") == {}

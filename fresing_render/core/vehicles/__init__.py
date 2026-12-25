@@ -8,6 +8,7 @@
 - one file per family of kinds, with the choices they have: ``vans.py``, ``trucks.py`` …
 - ``modular.py`` vehicles put together from modules; trucks: ``truck_frame.py`` ``truck_space.py`` and the modules in ``cabs/`` ``chassis/`` ``bodies/`` …
   (``tasks/0883/TRUCK-API.md``)
+  vans: ``van_frame.py`` ``van_space.py`` and ``van_base/`` ``van_bodies/`` ``van_fit/`` ``van_people/`` ``vans_new/`` ``vans_first/`` (``tasks/0887/VAN-API.md``)
 - ``designs/``  one file per design = the whole look of one vehicle: what a kind's choices are made with
 
 **A new kind is a line** ``KINDS = (Kind(...),)`` in a file of this package, **a new design a line** ``DESIGN = Design(...)`` in a file of its
@@ -48,4 +49,7 @@ for _name in found("DESIGN"):
     spec.register_design(_d)
 truck_frame.SHELF.load()
 for _d in truck_frame.designs():                    # a cab is a design of the kind "truck"
+    spec.register_design(_d)
+van_frame.SHELF.load()
+for _d in van_frame.designs():                      # a van type is a design of the kind "van"
     spec.register_design(_d)
