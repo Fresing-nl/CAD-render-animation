@@ -125,7 +125,7 @@ def main(argv):
                     print("REFUSED", name, e)
                     continue
                 shots.append((name, sp, turn, o))
-        shoot(shots, folder, (wide * 2 // 3 if draft else wide), 8 if draft else 24 if wide == 960 else 14, level="CLOSE" if wide == 560 and not draft else "NEAR")
+        shoot(shots, folder, (wide * 2 // 3 if draft else wide), 8 if draft else 24 if wide == 960 else 14, level="NEAR")
 
 
 GROUPS = (("One, two and four side doors", ("one", "two", "four", "four_open"), "Each door has its own place, width, height and hinges. Its step comes by itself where no wheel or tank is in the way."),
@@ -143,6 +143,7 @@ SAID = {
 
 
 def page():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
     from vehicle_sheet import SCRIPT, STYLE
     e = html.escape
     by = {q[0]: q for q, _w in every()}
