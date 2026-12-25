@@ -2,7 +2,7 @@
 
 `core/parts/controls.py`, found by the library like every kind; nothing to register. For the panel (0859b): nothing
 special. The settings that are texts (`buttons`, `colours`) are typed in the one box ("3 stop green red", "70 400 red
-amber") and shown there by `text(s)`; they have no number field and no arrow.
+amber") and shown there by `text(s)`; each also has a text field in the box (`ops_parts._field`), and no arrow.
 
 | id | Typed | Turns |
 | --- | --- | --- |
