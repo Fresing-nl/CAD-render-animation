@@ -399,8 +399,8 @@ class Frame:
                 v = sp.get(f.id)
                 mine = f.id in chosen or f.id in was and v != first(was[f.id])
                 out[f.id] = v if mine and f.takes(v) else first(f)
-        names = {f.id for f in self.fields(out)}                      # (what the first round's body brought and this one does not have)
-        return {n: v for n, v in out.items() if n in SP._COMMON or n in names or n == "design"}
+        own = {f.id for f in self.fields(out)}                        # (what the first round's body had and this one has not goes)
+        return {n: v for n, v in out.items() if n in own or n == "design" or n in SP._COMMON}
 
     def settle(self, sp, before) -> dict:
         """The choices that came or went with a body or a crane: a new one gets its first value, one that is not there any more goes, one that

@@ -139,3 +139,26 @@ def test_a_cooler_over_the_cab_needs_room_and_says_so():
 
 def test_a_door_that_is_not_there_does_not_open():
     assert "no door in its side" in str(V.why_not(truck(body="box", body_side_door="none"), "body_open", "side"))
+
+
+def test_a_new_truck_has_only_its_own_body_s_choices():
+    for d in ("truck_long_round", "truck_electric", "truck_town"):
+        sp = V.new("truck", design=d)
+        names = {f.id for f in V.fields(sp)}
+        assert not {n for n in sp if n.startswith("body_")} - names, d
+
+
+def test_the_swinging_wall_opens_in_the_scene_too():
+    """As moving parts (``parts=True``) every door turns about its own hinge the way ``parts.opened`` turns it."""
+    from fresing_render.blender import vehicles as B
+    from fresing_render.core.vehicles import parts
+    import bpy
+    from mathutils import Matrix, Vector
+    door = kit.Door((0.0, 1.0, 2.0), "x", 90.0)
+    p = kit.rbox("W", "body", (1, .02, 1.0), (0, 1.2, 1.5), 0, 0, "wall_l")
+    q, = parts.opened([p], {"wall_l": door}, {"wall_l": 1.0})
+    e = bpy.data.objects.new("hinge", None)
+    e.rotation_euler = B.turned("x", 90.0, 1.0)
+    M = Matrix.Translation(door.pivot) @ e.rotation_euler.to_matrix().to_4x4() @ Matrix.Translation([-c for c in door.pivot])
+    assert np.allclose(np.array([M @ Vector(v) for v in p.V.tolist()]), q.V, atol=1e-5)
+    assert q.V[:, 1].mean() > p.V[:, 1].mean()

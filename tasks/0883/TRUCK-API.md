@@ -169,6 +169,7 @@ MODULE = Thing("tank_example", "Fuel tank", tank, where="side", room=room, mass=
 ## A body
 
 Own zero: its front wall x = 0 (it reaches back to −`v.length`), the frame's upper edge z = 0. Its own subframe is part of it.
+Since 0883g a `Body` may also say: `floor` (its loading floor above the frame; a tail lift comes up to it) · `bearing(v)` (that floor as data, read by `Layout.floors()`) · `check(v, layout)` = `(("why not, one sentence", ("choice that gives way", …)), …)` · `usual` as a function of its own choices · `kit.Door(…, "x", …)` = swings up about a hinge along the vehicle.
 
 ```python
 # bodies/box_smooth.py
