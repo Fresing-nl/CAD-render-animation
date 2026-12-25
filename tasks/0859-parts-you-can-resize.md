@@ -325,6 +325,13 @@ stops with an error. Until it is fixed the cabinet's doors and the gauge's needl
 **Work:** Sonnet · Medium, right. Two web-fetch subagents tried the makers' pages before the network allowed them and
 got nothing. One `[full run]`.
 
+**25 Dec, after the merge train went red with this task on board:** 0859b (on `main` meanwhile) asks a field for every
+setting of a kind (`test_every_setting_of_every_kind_has_a_field`); `buttons` and `colours` are texts and had none.
+`blender/ops_parts._field` now makes a text field for a text setting (shared file, on the owner's request), with a test;
+the guide's parts-library section names the controls. Checked: `test_parts_app.py`, `test_parts_controls.py`,
+`test_parts_kinds.py` 232 passed, guide tests 24 passed, `[full run]` 51827097657 green – after re-running two jobs that
+hung while GitHub fetched the code. Still no version. Two `[full run]`s in all.
+
 ---
 
 # 0859h – Ship and quay (brief 23 Dec, lead)
