@@ -74,5 +74,5 @@ SEAM = Seam(back=-1.005, roof=3.01, front=1.40, width=2.51, frame=.985, side=-1.
                         grille=Mount((1.38, 0.0, 1.30), FORE, 1.05, .23),
                         door=Mount((-.60, 1.25, 1.9), LEFT, .18, .7)))
 MODULE = Cab("electric", "Electric, closed face", make, asks=("doors",), seam=lambda v: SEAM, sizes=("sleeper",), tyre=(.46, .54),
-             usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "cover", "left": ("traction", "skirts"), "right": ("traction", "skirts"), "behind": ("deflectors",)},
+             engine_room=.39, usual={"axles": "4x2", "body": "tractor", "tyre": "315/70R22.5", "rim": "cover", "left": ("traction", "skirts"), "right": ("traction", "skirts"), "behind": ("deflectors",)},
              tonnes=.90, colour="RAL 9016", often=1.5, waist=lambda v: 1.05, close=False)

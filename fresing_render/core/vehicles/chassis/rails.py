@@ -1,5 +1,5 @@
-"""The frame (task 0883e): two channel rails with their holes, the cross members, engine and gearbox (or electric motor), pipes and cables,
-the air tanks between the rails, and what carries the cab. x = 0 the front axle, z = 0 the rails' upper edge.
+"""The frame (task 0883e): two channel rails with their holes, the cross members, pipes and cables, the air tanks between the
+rails, and what carries the cab. What drives it: ``drivelines/``. x = 0 the front axle, z = 0 the rails' upper edge.
 
 Sizes: rail 8 mm thick (Volvo model range sheets: 266 or 300 mm deep, web and flange 7 or 8 mm), 850 mm wide over the rails; body holes 50 mm
 apart, 60 mm under the upper edge (Scania bodybuilder's guide). ``tasks/0883/REF-chassis.md``.
@@ -18,7 +18,6 @@ from ._kit import Bench
 
 HIGH, WIDE, WEB, FLANGE = .27, .425, .008, .080                        # the rail's depth, half the frame's width, its web and flange
 BAG, MID = .44, .685                                                  # an axle's air springs stand this far before and behind it; the middle of two axles
-SHAFT = (-1.47, -.27)                                                 # where the propeller shaft begins: the gearbox' flange (x, z)
 
 
 def members(v) -> list:
@@ -97,63 +96,6 @@ def end_member(b, x):
         b.add(S.bolts("FRAME BOLT", "chassis", [(x + .004, s * .385, z) for s in (1, -1) for z in (-.05, -.135, -.22)], (-1, 0, 0), .024, .015))
 
 
-def engine(b):
-    """Six cylinders in line with its gearbox, low between the rails: what one sees through the wheel arch and from below."""
-    v, c = b.v, b.v.close
-    n = 20 if c else 10
-    R = lambda hy, hz, z, p=6.0: S.ring(hy, hz, p, n, 0, z)                                            # noqa: E731
-    b.add(S.loft("ENGINE BLOCK", "castiron", [(.56, R(.17, .20, -.20)), (.54, R(.19, .23, -.20)), (-.52, R(.19, .23, -.20)), (-.55, R(.20, .24, -.20))]),
-          S.loft("SUMP", "castiron", [(.50, R(.13, .06, -.46)), (.48, R(.17, .09, -.46)), (.16, R(.17, .09, -.46)), (.09, R(.17, .06, -.44)), (-.10, R(.17, .06, -.44)), (-.17, R(.17, .14, -.49)), (-.50, R(.17, .14, -.49)), (-.52, R(.13, .10, -.48))]),
-          S.loft("ENGINE HEAD", "castiron", [(.53, R(.13, .06, .07)), (-.53, R(.13, .06, .07))]),
-          S.loft("VALVE COVER", "black", [(.52, R(.10, .045, .14)), (.50, R(.125, .06, .14)), (-.50, R(.125, .06, .14)), (-.52, R(.10, .045, .14))]))
-    # bell housing, gearbox, its output flange
-    G = [(-.55, .27, .27, -.21), (-.60, .27, .27, -.21), (-.74, .19, .21, -.23), (-.76, .185, .205, -.23), (-1.24, .175, .195, -.235), (-1.27, .16, .18, -.24), (-1.38, .11, .13, -.26), (-1.40, .10, .11, -.265)]
-    b.add(S.loft("GEARBOX", "alu", [(x, S.ring(y, h, 2.6 if x > -.7 else 3.6, n, 0, z)) for x, y, h, z in G]))
-    b.add(S.turned("GEARBOX FLANGE", "castiron", [(.055, 0), (.055, .03), (.080, .035), (.080, .05), (0, .05)], (-1.40, 0, SHAFT[1]), (-1.47, 0, SHAFT[1]), n))
-    if not c:
-        return
-    b.add(*[rbox("GEARBOX RIB", "alu", (.010, .37, .40), (x, 0, -.235), .05, 1) for x in (-.86, -.98, -1.10)],
-          rbox("GEAR ACTUATOR", "black", (.34, .17, .075), (-1.0, .03, -.02), .02, 1), S.turned("CLUTCH CYLINDER", "black", [(0, 0), (.05, 0), (.055, .01), (.055, .10), (0, .11)], (-.70, -.19, -.16), (-.86, -.19, -.16), 12),
-          S.turned("STARTER", "castiron", [(0, 0), (.05, 0), (.055, .01), (.055, .20), (.04, .22), (0, .22)], (-.52, .235, -.32), (-.25, .235, -.32), 12),
-          S.loft("INTAKE", "grey", [(.46, S.ring(.022, .035, 3, 12, .262, .05)), (.44, S.ring(.036, .05, 3, 12, .262, .05)), (-.44, S.ring(.036, .05, 3, 12, .262, .05)), (-.46, S.ring(.022, .035, 3, 12, .262, .05))]),
-          *[rbox("INTAKE RUNNER", "grey", (.070, .11, .050), (x, .185, .058), .010, 1) for x in np.linspace(.40, -.40, 6)], S.hose("CHARGE AIR PIPE", "grey", [(.40, .262, .06), (.52, .262, .06), (.60, .25, .02), (.64, .20, -.10)], .034, 12, 3),
-          *[rbox("VALVE COVER RIB", "black", (.012, .215, .010), (x, 0, .201), .004, 1) for x in np.linspace(.42, -.42, 7)], rbox("VALVE COVER EDGE", "castiron", (1.03, .262, .012), (0, 0, .094), .004, 1),
-          S.turned("OIL CAP", "black", [(.034, 0), (.036, .004), (.036, .024), (.028, .030), (0, .030)], (.34, .05, .198), (.34, .05, 9), 14),
-          S.bolts("VALVE COVER BOLT", "steel", [(x, s * .126, .100) for s in (1, -1) for x in np.linspace(.46, -.46, 7)], (0, 0, 1), .014, .010),
-          *[rbox("ENGINE RIB", "castiron", (.016, .398, .30), (x, 0, -.21), .004, 1) for x in np.linspace(.36, -.36, 5)],
-          rbox("CONTROL UNIT", "black", (.26, .030, .16), (-.28, .212, -.13), .008, 1), S.hose("ENGINE LOOM", "black", [(.45, .15, .115), (.10, .150, .125), (-.30, .150, .125), (-.44, .18, .02), (-.34, .235, -.05)], .012),
-          S.turned("ALTERNATOR", "alu", [(0, 0), (.05, 0), (.068, .012), (.068, .10), (.05, .115), (0, .115)], (.50, .235, -.03 - .05), (0, .235, -.08), 16),
-          tube("EXHAUST MANIFOLD", "castiron", [(.40, -.235, .02), (-.36, -.235, .02)], .035, 10),
-          S.turned("TURBO", "castiron", [(0, 0), (.04, 0), (.085, .02), (.092, .05), (.075, .08), (.045, .09), (.045, .12), (.08, .13), (.085, .17), (.04, .19), (0, .19)], (.06, -.30, -.04), (-.13, -.30, -.04), 16),
-          S.turned("OIL FILTER", "black", [(0, 0), (.045, 0), (.05, .01), (.05, .17), (.035, .185), (0, .185)], (-.10, .25, -.18), (-.10, .25, -.37), 12),
-          S.turned("OIL FILTER", "black", [(0, 0), (.045, 0), (.05, .01), (.05, .17), (.035, .185), (0, .185)], (.02, .25, -.18), (.02, .25, -.37), 12))
-    b.add(S.bolts("SUMP BOLT", "steel", [(x, s * .182, -.395) for s in (1, -1) for x in np.linspace(.42, -.46, 8)], (0, 0, -1), .013, .010),
-          S.bolts("BELL BOLT", "steel", [(-.60, .255 * math.cos(a), -.21 + .255 * math.sin(a)) for a in np.radians(np.arange(12) * 30 + 15)], (-1, 0, 0), .015, .012))
-    for r, y, z in ((.095, 0, -.22), (.06, .17, -.03), (.05, -.16, -.08), (.045, .05, -.02)):               # the belt drive before the block
-        b.add(S.turned("PULLEY", "steel", [(0, 0), (r * .4, 0), (r * .4, .02), (r, .02), (r, .045), (r * .4, .045), (0, .05)], (.565, y, z), (.70, y, z), 18))
-    b.add(tube("BELT", "rubber", [(.597, .0, -.318), (.597, -.21, -.09), (.597, -.14, -.03), (.597, .05, .026), (.597, .20, .022), (.597, .232, -.04)], .006, 5, closed=True))
-    for x in (.42, -.62):                                             # the engine's feet on the rails
-        for s in (1, -1):
-            o = [(x - .06, -.22), (x + .06, -.22), (x + .08, -.06), (x - .08, -.06)]
-            y0, y1 = sorted((s * (WIDE - WEB), s * (WIDE - WEB - .012)))
-            b.add(S.bracket("ENGINE FOOT", "castiron", o, y0, y1, bevel=0), rbox("ENGINE FOOT", "castiron", (.09, .22, .035), (x, s * .30, -.205), .01, 1),
-                  S.turned("ENGINE MOUNT", "rubber", [(0, 0), (.05, 0), (.055, .02), (.05, .045), (0, .045)], (x, s * .335, -.187), (x, s * .335, -.1), 12))
-
-
-def motor(b):
-    """An electric truck: an axle motor with its gearbox, the inverters above it, and the orange cables."""
-    n = 24 if b.v.close else 12
-    b.add(S.turned("E-MOTOR", "alu", [(0, 0), (.15, 0), (.19, .02), (.19, .45), (.175, .47), (.14, .50), (.14, .56), (.10, .62), (0, .62)], (-.78, 0, -.24), (-1.42, 0, -.24), n),
-          S.turned("GEARBOX FLANGE", "castiron", [(.055, 0), (.055, .03), (.080, .035), (.080, .05), (0, .05)], (-1.40, 0, SHAFT[1]), (-1.47, 0, SHAFT[1]), n),
-          rbox("INVERTER", "alu", (.62, .56, .16), (.10, 0, .02), .02, 1), rbox("INVERTER", "alu", (.50, .50, .14), (.10, 0, -.16), .02, 1), rbox("COOLING PUMP", "black", (.22, .20, .16), (-.40, .16, -.14), .03, 1))
-    if not b.v.close:
-        return
-    b.add(*[S.turned("E-MOTOR RIB", "alu", [(.188, 0), (.200, .002), (.200, .008), (.188, .010)], (x, 0, -.24), (x - 1, 0, -.24), n) for x in np.linspace(-.83, -1.18, 8)],
-          *[S.hose("HIGH-VOLTAGE CABLE", "orange_plate", [(-.20, y, .03), (-.42, y, .06), (-.72, y * .8, .02), (-.95, y * .6, -.035)], .013, 7) for y in (-.10, 0.0, .10)],
-          *[rbox("INVERTER RIB", "alu", (.56, .008, .014), (.10, y, .105), 0, 0) for y in np.linspace(-.24, .24, 9)],
-          S.bolts("INVERTER BOLT", "steel", [(x, y, .10) for x in (-.18, .38) for y in (-.255, .255)], (0, 0, 1), .013, .010))
-
-
 def pipes(b, end):
     """Brake pipes and cables in bundles on the inside of the rails, held every 60 cm."""
     a, e, c = -.95, end + .16, b.v.close
@@ -220,7 +162,6 @@ def rails(v):
     if not v.near:
         for s in (1, -1):
             b.add(rbox("CHASSIS RAIL", "chassis", (v.front - end, .06, HIGH), ((v.front + end) / 2, s * .40, -h), 0, 0))
-        b.add(rbox("UNDER THE CAB", "castiron", (1.9, .60, .50), (-.35, 0, -.25), 0, 0))
         return b.done()
     ms = members(v)
     holes, taken = [], [x for x, _s in ms] + [v.cab_back - .04, v.front - .14]
@@ -235,12 +176,13 @@ def rails(v):
     for x, sort in ms:
         cross_member(b, x, sort)
     end_member(b, end)
-    b.add(tube("FRONT CROSS TUBE", "chassis", [(v.front - .06, -.417, -.13), (v.front - .06, .417, -.13)], .05, 14 if v.close else 6))
-    (motor if v.motor == "electric" else engine)(b)
+    f = v.front - .06                                                 # the front cross member hangs below the rails: the coolers stand over it
+    b.add(tube("FRONT CROSS TUBE", "chassis", [(f, -.417, -.40), (f, .417, -.40)], .042, 14 if v.close else 6),
+          *[S.bracket("FRONT CROSS TUBE BRACKET", "chassis", rounded([(f - .07, -.45), (f + .05, -.45), (f + .055, -.10), (f - .09, -.10)], .02, 2), *sorted((s * WIDE, s * (WIDE + .010)))) for s in (1, -1)])
     pipes(b, end)
     tanks(b)
     cab_feet(b)
     return b.done()
 
 
-MODULE = Shape("rails", "Frame", rails, asks=("length", "front", "axles_x", "cab_back", "motor"))
+MODULE = Shape("rails", "Frame", rails, asks=("length", "front", "axles_x", "cab_back"))

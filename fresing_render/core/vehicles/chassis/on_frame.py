@@ -399,7 +399,7 @@ MODULES = (
     Thing("silencer", "Exhaust box, outlet low", exhaust, weight=2, room=lambda v: .64, mass=.12, shuts=True),
     Thing("spare", "Spare wheel", spare, weight=1, asks=("tyre_r", "tyre_w", "rim_r"), room=lambda v: 2 * v.tyre_r + .02, mass=.10),
     Thing("air_tanks", "Air tanks", air_tanks, weight=2, room=room, grow="length", likes=.80, most=2, fields=(long_(.50, 1.20, .1),), mass=.04),
-    Thing("gas", "Gas bottles", gas, weight=0, room=room, grow="length", likes=1.6, most=2, fields=(long_(.90, 2.40, .1),), mass=lambda v: .30 * v.length),
+    Thing("gas", "Gas bottles", gas, weight=0, room=room, grow="length", likes=1.6, most=2, fields=(long_(.90, 2.40, .1),), gives=("gas",), mass=lambda v: .30 * v.length),
     Thing("chocks", "Wheel chocks", chocks, weight=1.5, room=lambda v: .36, mass=.01),
     Thing("side_guard", "Side guard", guard, weight=5, asks=("length", "frame_z"), fills=True, around=True, mass=.04),
     Thing("skirts", "Side skirts", skirt, weight=2, asks=("length", "frame_z"), fills=True, mass=.05),

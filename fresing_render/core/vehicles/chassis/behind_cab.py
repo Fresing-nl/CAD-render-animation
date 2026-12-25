@@ -166,5 +166,5 @@ MODULES = (
     Thing("intake", "Raised air intake", intake, weight=2, where="behind", asks=("cab_roof", "frame_z"), room=lambda v: .28),
     Thing("rack", "Rack for chains and straps", rack, weight=1, where="behind", room=lambda v: .40, high=lambda v: 1.4, mass=.12),
     Thing("spare_up", "Spare wheel, upright", spare, weight=1, where="behind", asks=("tyre_r", "tyre_w", "rim_r"), room=lambda v: v.tyre_w + .08, high=lambda v: 2 * v.tyre_r + .05, mass=.10),
-    Thing("hydrogen", "Hydrogen bottles", hydrogen, weight=0, where="behind", room=lambda v: .74, high=lambda v: .13 + (v.bottles or 4) * .445 + .14, mass=lambda v: .15 * (v.bottles or 4) + .2, gives=("traction",), fields=(Number("bottles", "Bottles", 2, 5, 1),)),
+    Thing("hydrogen", "Hydrogen bottles", hydrogen, weight=0, where="behind", room=lambda v: .74, high=lambda v: .13 + (v.bottles or 4) * .445 + .14, mass=lambda v: .15 * (v.bottles or 4) + .2, gives=("traction", "hydrogen"), fields=(Number("bottles", "Bottles", 2, 5, 1),)),
 )

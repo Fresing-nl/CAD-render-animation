@@ -163,5 +163,5 @@ SEAM = Seam(back=-1.72, roof=2.72, front=1.25, width=2.44, frame=.985, side=-1.8
                         roof_rear=Mount((-1.10, 0.0, 2.60), half=.90, deep=.30),
                         bumper=Mount((1.24, 0.0, .50), FORE, 1.05, .32)))
 MODULE = Cab("old_bonnet", "Old, with a short bonnet", make, asks=("doors",), seam=lambda v: SEAM, sizes=("day",), tyre=(.50, .54),
-             usual={"axles": "4x2", "body": "tractor", "tyre": "295/80R22.5", "rim": "old", "springs": "steel", "left": (["tank", {"style": "drum"}],), "right": ("battery",), "rear": ("lamps_round",), "roof": ("horns",)},
+             engine_room=.95, usual={"motor": "old_12", "axles": "4x2", "body": "tractor", "tyre": "295/80R22.5", "rim": "old", "springs": "steel", "left": (["tank", {"style": "drum"}],), "right": ("battery",), "rear": ("lamps_round",), "roof": ("horns",)},
              tonnes=-.20, colour="RAL 5024", often=.4, waist=lambda v: 1.22, close=False)

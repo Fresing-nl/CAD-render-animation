@@ -20,6 +20,13 @@ KEYS = (*SPECIAL, *PLAIN)
 LATER = {"galv": ((.46, .47, .48), .48, .75, 0, 1.0), "stainless": ((.60, .60, .60), .26, 1, 0, .8), "plywood": ((.085, .050, .030), .55, 0, .1, .8),
          "orange_plate": ((.78, .20, .012), .4, 0, .2, .4)}
 LATEST = {"mark_blue": ((.012, .070, .42), .35, 0, .2, .4)}            # 0883e: the AdBlue cap; always behind "tarp"
+# 0896a: castings bare and painted, exhaust heated brown, plated bolts, copper, the fan's plastic, a clear cup; the same worn, and wet with oil (``OILY``: over what)
+DRIVE = {"cast_alu": ((.44, .445, .44), .50, .85, 0, 1.0), "cast_grey": ((.20, .205, .185), .46, 0, .15, 1.0), "cast_blue": ((.012, .055, .24), .40, 0, .25, 1.0), "cast_green": ((.030, .085, .050), .45, 0, .2, 1.0),
+         "hot": ((.23, .165, .115), .58, .75, 0, .9), "zinc": ((.52, .47, .33), .34, .95, 0, .8), "copper": ((.42, .16, .06), .35, 1, 0, .5), "fan": ((.30, .31, .31), .42, 0, 0, .9), "red_paint": ((.42, .020, .015), .42, 0, .3, 1.0), "clear_cup": ((.42, .38, .26), .10, 0, .6, .3),
+         "used_alu": ((.27, .265, .25), .66, .6, 0, 1.3), "rust": ((.115, .050, .024), .88, .15, 0, 1.0),
+         "oily_alu": ((.24, .235, .215), .55, .6, 0, 1.0), "oily_grey": ((.135, .135, .118), .5, 0, .1, 1.0), "oily_blue": ((.010, .040, .16), .45, 0, .2, 1.0), "oily_green": ((.022, .060, .036), .5, 0, .15, 1.0), "oily_iron": ((.055, .047, .040), .65, .4, 0, 1.0)}
+OILY = tuple(k for k in DRIVE if k.startswith("oily_"))
 PLAIN.update(LATER)
 PLAIN.update(LATEST)
-KEYS = (*KEYS, *LATER, "tarp", *LATEST)
+PLAIN.update(DRIVE)
+KEYS = (*KEYS, *LATER, "tarp", *LATEST, *DRIVE)

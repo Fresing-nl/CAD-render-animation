@@ -69,5 +69,5 @@ SEAM = Seam(back=-.50, roof=2.69, front=1.34, width=2.29, frame=.90, side=-.62,
                         grille=Mount((1.33, 0.0, 1.10), FORE, 1.05, .23),
                         door=Mount((-.30, 1.13, 1.7), LEFT, .18, .6)))
 MODULE = Cab("town", "Town and region, low cab", make, asks=("doors",), seam=lambda v: SEAM, sizes=("day",), tyre=(.37, .43),
-             usual={"axles": "4x2", "body": "box", "tyre": "245/70R17.5", "rim": "steel", "height": "low", "left": ("battery", "side_guard"), "right": ("tank", "side_guard")},
+             engine_room=.46, usual={"axles": "4x2", "body": "box", "tyre": "245/70R17.5", "rim": "steel", "height": "low", "left": ("battery", "side_guard"), "right": ("tank", "side_guard")},
              tonnes=-.80, colour="RAL 6018", often=4, waist=lambda v: .93, close=False)

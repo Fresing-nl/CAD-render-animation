@@ -366,35 +366,10 @@ def axle(v):
         air(b, v, z, v.lead)
         if v.lifts:
             lift(b, v, z, c)
-    if v.driven and not v.lead and v.to_axle:
-        propshaft(b, v, z, c)
-    if v.driven and v.lead:
-        b.add(*S.shaft((-1.25, -.20, zf - .42), (-.32, -.20, z + .015), .042, 14 if c else 8, c))
     if not (v.lead and v.first):
         guard(b, v)
     return b.done()
 
 
-def propshaft(b, v, z, c):
-    """From the gearbox, or from the axle before this one; a long way gets a bearing in the middle."""
-    e = np.array([.315, 0.0, z + .015])
-    a = np.array([v.to_axle, 0.0, v.frame_z - .27 if v.to_axle > 1.2 else z + .015])
-    n = 18 if c else 8
-    if a[0] - e[0] < 2.6:
-        b.add(*S.shaft(a, e, .058, n, c))
-        return
-    k = max(1, math.ceil((a[0] - e[0]) / 1.9) - 1)
-    p, zf = [a], v.frame_z
-    for q in range(1, k + 1):
-        x = a[0] + (e[0] + 1.35 - a[0]) * q / k
-        p.append(np.array([x, 0.0, zf - .29]))
-    for q, m in enumerate(p[1:]):
-        b.add(*S.shaft(p[q], m, .058, n, c))
-        if b.near:                                                    # the bearing hangs from a beam between the rails
-            b.add(S.turned("SHAFT BEARING", "rubber", [(.055, 0), (.095, 0), (.095, .045), (.055, .045)], m + [.16, 0, 0], m, n), rbox("SHAFT BEARING", "chassis", (.06, .82, .045), (m[0] + .137, 0, zf - .165), .006, 1),
-                  *[rbox("SHAFT BEARING", "chassis", (.055, .016, .13), (m[0] + .137, s * .098, zf - .235), .004, 1) for s in (1, -1)], rbox("SHAFT BEARING", "chassis", (.055, .21, .014), (m[0] + .137, 0, zf - .39), .004, 1))
-    b.add(*S.shaft(p[-1], e, .058, n, c))
-
-
-MODULE = Shape("axle", "Axle", axle, asks=("axle_z", "tyre_r", "tyre_w", "rim_r", "frame_z", "springs", "driven", "steered", "twin", "track", "to_axle", "lead", "first", "partner", "lifts", "pusher", "guards"))
+MODULE = Shape("axle", "Axle", axle, asks=("axle_z", "tyre_r", "tyre_w", "rim_r", "frame_z", "springs", "driven", "steered", "twin", "track", "lead", "first", "partner", "lifts", "pusher", "guards"))
 _ = Part
