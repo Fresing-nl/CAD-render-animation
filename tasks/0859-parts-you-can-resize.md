@@ -232,3 +232,29 @@ Control cabinet with doors that open, box with buttons and emergency stop (how m
 Bollard (ISO 13795, double and single), cleat, fairlead with rollers that turn, Panama chock, hatch cover, watertight door that opens, ventilator, manhole, ladder rungs for a hull, rubber fender (cylinder, cone, D), container corner casting and twist lock, sea-fastening plate and stopper, deck padeye drawn as steel only (rated ones are 0825a's). Sizes from standards or two makers' tables.
 
 **Every kind:** sizes read **at the source** (named in the file's head, with the day; `tasks/0827/SOURCES.md` lists what is still doubtful) · `core.parts.check --step` clean · looks right next to a person at 1 m and at 10 m: a picture sheet of every kind small, usual and large in `tasks/0859/h/` · under 20,000 triangles at the usual size, or a light form. No button yet when 0859b is not merged: `--no-version`; else its line in the guide's list.
+
+## Report (0859h, 25 Dec 2026)
+
+**Built:** `core/parts/ship.py`, the set **"Ship and quay"**, 17 kinds: bollard (double and single), cleat, chock (closed, Panama), roller
+fairlead (2 – 4 rollers that turn), hatch cover and weathertight door (both open), manhole, mushroom ventilator (cap lifts), rungs for a
+hull, fenders (cylinder, cone, D), container corner casting, twist lock (head turns), sea-fastening plate, stopper, deck padeye (steel
+only, nothing rated). No shared file edited. Nothing raises a version (0859b had not landed).
+
+**Checked on the web machine:** `core.parts.check --step` clean for every kind; `test_parts_kinds.py`, `test_parts.py`,
+`test_parts_list.py` 265 passed; 0859b's `test_parts_app.py` (its branch, with this file) 42 passed. Every usual size is under 20,000
+triangles (most under 7,000; manhole 15,900). The longest rung ladder is 30,720. Picture sheets: `tasks/0859/h/`.
+
+**Against the brief** (details and sources: `tasks/0859/h/SOURCES.md`):
+- ISO 13795 was not found: bollards are drawn after JIS F2001 (double) and JIS F2804 (single).
+- The door is **weathertight** (CB/T 3477), not watertight: no watertight table was read.
+- Most sizes rest on one maker's datasheets, not two, and the standards themselves were not opened.
+- Cleat, twist lock, sea plate, stopper, padeye and rungs have no table: ours.
+- The chock sheets do not name their letters; read as opening, outside length and height, depth.
+
+**Network:** `www.jinbomarine.com`, `therubbercompany.com`, `www.shibata-fender.team` were added to the allowed hosts of the personal
+environment "CAD-render-animation" (the owner approved the card). Before that, a web-fetch attempt on a blocked site was refused by the
+permission check; nothing was fetched another way until the hosts were allowed.
+
+**Open:** watertight door from a table; ISO 13795 sizes; a second maker for the fenders and fittings.
+
+**Model:** Sonnet · Medium – right. **Runs:** one `[full run]`. **Subagents:** web-fetch only (they got no data).
