@@ -1,5 +1,5 @@
 <a id="add-vehicles"></a>
-### Vehicles
+#### Vehicles
 
 <img class="panel" src="img/panel_5_vehicles.png" alt="Vehicles">
 

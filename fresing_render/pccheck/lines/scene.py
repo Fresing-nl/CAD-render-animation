@@ -4002,7 +4002,7 @@ def scene_vehicles(ctx):
 
     from ...blender import ops_vehicles as O, vehicle_sets as S, vehicles as B
     from ...core.vehicles import many as M
-    scene = ctx.fresh()
+    scene = ctx.fresh(CRANE_A)
     t0 = time.perf_counter()
     got = O.set_up_test(scene)
     ctx.metric("vehicles.first", time.perf_counter() - t0, "s")
@@ -4017,8 +4017,9 @@ def scene_vehicles(ctx):
     _update()
     _check(hand[B.TEXT] == text and tuple(hand.matrix_world.translation) == at, "Shuffle changed the vehicle that was changed by hand")
     _check({o[B.TEXT] for o in S.members(scene, got["set"])} != set(before.values()), "Shuffle made the same vehicles again")
-    O.test_camera(scene, "Vehicles")
     _small_output(scene.fresing)
+    _update()
+    O.test_camera(scene, "Vehicles")                                    # after the size: a new shape of the picture moves a camera
     _cpu_still(ctx, scene, "vehicles", "Vehicles of the app (processor, draft)", False)
     groups = S.wishes(scene, got["set"])["only"]
     t0 = time.perf_counter()

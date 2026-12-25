@@ -289,6 +289,12 @@ PLACES = {
         "colour under the mouse, the new size's edges in it", "on the 3D view", "no", FINE, "Takes its colours from drive_view._c (ui_colours) at every draw."),
     B + "ui_parts.py": row("The box of a library part (task 0859b): one alert line for a part of a newer app", "side panel", "no", FINE,
         "The theme's own red."),
+    B + "vehicle_hold.py": row("The vehicle on the mouse (task 0836g): its own paint, its box, the bays' outlines and its words", "on the 3D view", "no", FINE,
+        "Lines and words from drive_view (ui_colours) at every draw; the vehicle in its own paint."),
+    B + "vehicle_pictures.py": row("Pictures of vehicles made in memory (task 0836g), see-through round the vehicle", "icon/picture", "no", OUT_,
+        "Content colours: the vehicle's own paint."),
+    "fresing_render/core/vehicles/page.py": row("The words for a colour that is not known name one as an example (#1A2B3C, task 0836g)", "none", "no", OUT_,
+        "A text, nothing is drawn."),
     B + "drive_view.py": row("Paths in the view (task 0846c): the line and its points in the app's line colour, what the mouse is over in the "
         "highlight's, the real way orange, speed / turn / stop dots green / yellow / red, white texts on the hover pick's "
         "dark box", "on the 3D view", "no", ASKS, "Asks ui_colours.palette() and pick() at every draw."),

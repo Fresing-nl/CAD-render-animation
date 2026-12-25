@@ -759,10 +759,9 @@ def test_camera(scene, name: str):
     from mathutils import Matrix, Vector
     from . import cameras
     bpy.context.view_layer.update()
-    cam = cameras.add_camera(scene, name)
-    at, to = Vector((30.0, 34.0, 9.0)), Vector((-10.0, -6.0, 1.0))
+    cam = cameras.add_camera(scene, "FRONT", 32.0, name)
+    at, to = Vector((24.0, 30.0, 8.0)), Vector((-7.0, -4.0, 1.0))
     cam.matrix_world = Matrix.Translation(at) @ (to - at).to_track_quat("-Z", "Y").to_matrix().to_4x4()
-    cam.data.lens = 32.0
     cam.data.clip_end = max(cam.data.clip_end, 500.0)
     scene.camera = cam
     return cam
