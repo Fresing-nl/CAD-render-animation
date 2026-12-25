@@ -99,6 +99,8 @@ class Chassis(Module):
     couplings: Callable = lambda q: {}  # {"fifth_wheel": (x, z)}: what can be coupled to the frame itself; x from the rear edge, z above the road
     widens: float = 0.0                 # metres it can be made wider on both sides together
     legs: Callable = lambda q: q.floor - .21        # where the legs hang: their upper end
+    pulls: Callable = lambda q: 0.0     # how far it is pulled out when nobody says so (as far as its load is longer)
+    well: float = 0.0                   # an open well between its wheels: how wide a load in it can be
     girder: float = .60                 # its beams: metres from the middle
     under: Callable = lambda q: .80     # their lower edge above the road, between legs and wheels
     nose: Callable = lambda q: {}       # the lamps and hose heads at the front: head_z, lamp_z, lamp_y, bar (a beam for them), lamps_at (d, when not at the front), out
@@ -115,6 +117,7 @@ class Axle(Module):
     """One line: the axle with its arms, both sides. x = 0 its middle, z = 0 the road. The wheels are pieces of their own."""
     track: Callable = None              # track(tyre, wide) -> (middle of the outer wheel, of the inner one or 0)
     guards: bool = True                 # it has mudguards
+    apart: bool = False                 # nothing runs across: each wheel on its own arm, the bed may lie lower between them
     role = "axle"
 
 
@@ -165,6 +168,11 @@ class Body(Module):
     dense: float = 2.0                  # tonnes on a metre of bed when nothing is said
     edge: str = "steel"                 # the edge of the floor under it: alu | steel | painted | box
     rest: float = 0.0                   # how high above the bed a load lies on it (turning beams)
+    aside: Callable = lambda v: 0.0     # at work: how far it stands out on each side of the trailer
+    away: dict = field(default_factory=dict)        # {(state, its choice): {part: how far it is opened, 0 … 1}}; the first choice of a state is at rest
+    within: float = 0.0                 # what its boards take from the bed's width for a load; 0 = no boards
+    room: Callable = lambda v: 99.0     # how high a load under its roof can be
+    bays: Callable = lambda v: 1        # in how many piles, one behind the other, a load lies in it
     height: Optional[tuple] = None      # (least, most, step, usual) of its height above the bed: the choice "body_height"; None = it has one height
     usual: dict = field(default_factory=dict)       # {"left": ("side_guard",), "width": 2.60 …}: on every trailer with this body
     special: Callable = lambda v: False             # it stands at work, not on the road (tipped)
@@ -176,8 +184,12 @@ class Body(Module):
 class Load(Module):
     """What it carries. x = 0 the load's front, y = 0 its middle, z = 0 what it stands on."""
     size: Callable = lambda v: (1.0, 1.0, 1.0)      # metres: length, width, height
-    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck
+    on: str = "bed"                     # bed (the main one, else the largest) | locks | ends (held at its ends, the load is the beam) | neck | seat (between ``Lay.seat``: a well, bunks)
     places: tuple = ()                  # (nothing said: in the middle)
+    states: tuple = ()                  # choices it brings under their own name ("doors")
+    away: dict = field(default_factory=dict)        # as ``Body.away``
+    special: Callable = lambda v: False             # it stands open, not on the road
+    aside: Callable = lambda v: 0.0     # … and how far it then stands out on each side
     role = "load"
 
 
@@ -207,7 +219,8 @@ FACTS = {
     "head_z": "the front: height of the hose heads", "lamp_z": "… of the lamps", "lamp_y": "… their middle", "bar": "… is there a beam for them", "arm": "where a marker's arm begins (0: none)",
     "gap": "a mudguard: from the tyre", "group": "a mudguard over a group: from its first to its last axle", "side": "1 on the left, -1 on the right (only when the two differ in more than their side)",
     "look": "1 = looks to the front, -1 = to the rear", "bar_long": "a drawbar's length from the eye to the bed", "turns": "metres from the eye to the axle that turns with the drawbar", "weight": "tonnes on it",
-    "special": "a wide or long load"}
+    "special": "a wide or long load", "load_box": "the load: its front and rear behind the king pin, its width, its height; () = none", "body_high": "a load: how high the body's boards or stakes are (0: none)",
+    "pulled": "from where to where its frame is pulled apart, behind the bed's front; () = nowhere", "bays": "a load: in how many piles it lies"}
 
 
 class TrailerShelf(Shelf):
@@ -378,7 +391,12 @@ def fields(sp: dict) -> tuple:
 
 def pose(sp: dict) -> dict:
     """Legs up, body tipped, ramps down = the other end of their ``Door``; at rest a trailer stands on its legs, ready to load."""
-    return {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
+    out = {n: 1.0 for n, there in _AWAY if sp.get(n) == there}
+    for m in (picked(sp, "body"), picked(sp, "load")):
+        for (n, there), parts in (m.away.items() if m else ()):
+            if sp.get(n) == there:
+                out.update(parts)
+    return out
 
 
 _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
@@ -386,7 +404,8 @@ _AWAY = (("legs", "up"), ("tip", "up"), ("ramps", "down"))
 
 def rest(sp: dict) -> dict:
     """The choices the shape is made with in parts: everything stands at rest, ``pose`` says how far each part goes."""
-    return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}}
+    still = {f.id: f.options[0].id for m in (picked(sp, "body"), picked(sp, "load")) if m for f in m.states if (f.id, sp.get(f.id)) in m.away}
+    return {**sp, **{n: {"up": "down", "down": "up"}[there] for n, there in _AWAY if sp.get(n) == there}, **still}
 
 
 def make(sp: dict, level: str = "near", split: bool = False) -> kit.Model:

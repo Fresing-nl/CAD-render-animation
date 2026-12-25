@@ -21,6 +21,8 @@ KINDS = (
     _kind("semi_container", "Container semi-trailer", 2.5, zones=True),
     _kind("semi_tipper", "Tipping semi-trailer", 2.5, zones=True),
     _kind("semi_tank", "Tank semi-trailer", 1.5, zones=True),
+    _kind("semi_timber", "Timber semi-trailer", .8),
+    _kind("semi_upright", "Semi-trailer for glass and walls", .4),
     _kind("semi_low", "Low loader", 1),
     _kind("semi_long", "Extendable semi-trailer", .6),
     _kind("semi_heavy", "Modular heavy-load trailer", .3),

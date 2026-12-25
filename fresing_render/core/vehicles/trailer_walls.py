@@ -83,40 +83,6 @@ def buffers(s: Semi, d, w, z, tall=.30):
     s.box("RUBBER BUFFER", "rubber", (d, d + .085), (w / 2 - .19, w / 2 - .03), (z - tall, z), .018, both=True)
 
 
-def container(s: Semi, d0, length, z0, high=2.591, w=2.438):
-    """A freight container: corner castings, posts, corrugated walls, doors at the rear. ISO 668 sizes."""
-    d1, z1 = d0 + length, z0 + high
-    zone, s.zone = s.zone, 1
-    for d in (d0, d1):
-        a, b = (d, d + .178) if d == d0 else (d - .178, d)
-        for z in (z0, z1 - .118):
-            s.box("CORNER CASTING", "body", (a, b), (w / 2 - .162, w / 2), (z, z + .118), .012, both=True)
-            q = (a + b) / 2
-            s.box("CASTING HOLE", "dark", (q - .040, q + .040), (w / 2 - .004, w / 2 + .001), (z + .030, z + .090), .001, 0, both=True)
-        s.box("CORNER POST", "body", (a + (.01 if d == d0 else .06), b - (.06 if d == d0 else .01)), (w / 2 - .12, w / 2 - .004), (z0 + .1, z1 - .1), .010, both=True)
-    s.box("BOTTOM RAIL", "body", (d0 + .17, d1 - .17), (w / 2 - .05, w / 2 - .004), (z0 + .012, z0 + .165), .006, both=True)
-    s.box("TOP RAIL", "body", (d0 + .17, d1 - .17), (w / 2 - .06, w / 2 - .004), (z1 - .075, z1 - .008), .006, both=True)
-    ribbed(s, "CONTAINER WALL", "body", d0 + .12, d1 - .12, w / 2 - .012, z0 + .16, z1 - .07)
-    ribbed(s, "CONTAINER WALL", "body", -w / 2 + .11, w / 2 - .11, d0 + .012, z0 + .16, z1 - .07, .25, .045, end=1)
-    s.box("FRONT RAIL", "body", (d0 + .008, d0 + .07), (-w / 2 + .1, w / 2 - .1), (z0 + .012, z0 + .17), .006)
-    s.box("FRONT RAIL", "body", (d0 + .008, d0 + .07), (-w / 2 + .1, w / 2 - .1), (z1 - .08, z1 - .008), .006)
-    s.box("CONTAINER ROOF", "body", (d0 + .05, d1 - .05), (-w / 2 + .04, w / 2 - .04), (z1 - .045, z1 - .020), .004)
-    s.box("CONTAINER FLOOR", "wood", (d0 + .05, d1 - .05), (-w / 2 + .04, w / 2 - .04), (z0 + .12, z0 + .15), 0, 0)
-    y1 = w / 2 - .115
-    s.box("DOOR HEAD", "body", (d1 - .10, d1 - .008), (-w / 2 + .1, w / 2 - .1), (z1 - .11, z1 - .006), .006)
-    s.box("DOOR SILL", "body", (d1 - .10, d1 - .008), (-w / 2 + .1, w / 2 - .1), (z0 + .006, z0 + .15), .006)
-    s.box("CONTAINER DOOR", "body", (d1 - .060, d1 - .030), (.006, y1), (z0 + .155, z1 - .115), .006, both=True, zone=2)
-    if s.near:
-        for z in np.linspace(z0 + .42, z1 - .38, 5):                                        # the pressed fields of the doors
-            s.box("DOOR PANEL", "body", (d1 - .040, d1 - .022), (.09, y1 - .08), (z - .145, z + .145), .010, both=True, zone=2)
-    for y in (.13, .13 + .56 * y1):
-        s.tube("LOCK BAR", "galv", [(d1 + .004, y, z0 + .06), (d1 + .004, y, z1 - .05)], .0165, 8, both=True)
-        s.box("LOCK HANDLE", "galv", (d1 + .012, d1 + .026), (y - .02, y + .34), (z0 + 1.04, z0 + 1.075), .006, both=True)
-        for z in np.linspace(z0 + .20, z1 - .18, 4):
-            s.box("LOCK GUIDE", "galv", (d1 - .024, d1 + .008), (y - .04, y + .04), (z - .022, z + .022), .005, both=True)
-    s.zone = zone
-
-
 def twist_locks(s: Semi, places, z, y=1.13):
     for d in places:
         s.box("TWIST LOCK", "galv", (d - .075, d + .075), (y - .075, y + .075), (z - .14, z - .012), .012, both=True)

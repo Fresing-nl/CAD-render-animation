@@ -290,11 +290,13 @@ def opened(parts, doors, share):
 
 
 def _swung(p, d, f):
-    if d.how not in ("z", "y"):
+    if d.how not in ("z", "y", "x"):
         return p.moved(t=np.asarray(d.far, float) * f)
     a = math.radians(d.far) * f
     if d.how == "z":
         R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+    elif d.how == "x":                                              # tips to a side about a hinge along the vehicle: + lifts what lies left of it
+        R = np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
     else:                                                           # tips up about a hinge across the vehicle: + lifts what lies ahead of it
         R = np.array([[math.cos(a), 0, -math.sin(a)], [0, 1, 0], [math.sin(a), 0, math.cos(a)]])
     c = np.asarray(d.pivot, float)

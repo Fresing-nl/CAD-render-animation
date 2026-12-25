@@ -10,6 +10,7 @@ from ..kit import FRONT, prism, solid
 from ..spec import Field, Option
 from ..trailer_chassis._kit import Bench, Door, cross, opened, plate, rbox
 from ..trailer_frame import REAR_DOORS, Body
+from . import _tools as G
 
 TILT, BACK, LOW = 45.0, .42, -.15        # degrees; the hinge: ahead of the frame's rear edge, below its top
 
@@ -67,7 +68,24 @@ def half_round(v):
         s.box("TAILGATE RIB", "body", (q + .045, q + .10), (y - .045, y + .045), (Z0 + (.12 if y == 0 else .36), Z1 + .06), .010, node="tailgate")
     s.box("TAILGATE PIN", "steel", (q - .16, q + .09), (W / 2 - .01, W / 2 + .045), (Z1 + .05, Z1 + .15), .015, 2, both=True, node="tip")
     s.m.doors["tailgate"] = Door((s.x(q + .03), 0.0, Z1 + .10), "y", -TILT, "tip")          # opened it hangs upright while the body is tipped
-    TW.tarp_roof(s, -(D0 - .20), q, Z1 + .03, W + .04, .10, node="tip", mat="black")
+    if v.skin == "warm":                                             # boards over a layer that keeps asphalt hot
+        for k in range(6 if s.near else 1):
+            z0, z1 = Z0 + .62 + (Z1 - Z0 - .76) * k / (6 if s.near else 1), Z0 + .62 + (Z1 - Z0 - .76) * (k + 1) / (6 if s.near else 1)
+            s.box("WARM BOARD", "body", (D0 + .06, q - .16), (W / 2 + .004, W / 2 + .044), (z0 + .003, z1 - .003), .005, both=True, node="tip")
+        for d in np.linspace(D0 + .08, q - .18, max(3, round((q - D0) / 1.5))):
+            s.box("WARM RIB", "alu", (d - .025, d + .025), (W / 2, W / 2 + .052), (Z0 + .60, Z1 - .12), .004, both=True, node="tip")
+        s.tube("HEAT GAUGE", "plate_white", [(D0 + .9, W / 2 + .04, Z0 + .95), (D0 + .9, W / 2 + .058, Z0 + .95)], .055, 16, node="tip")
+    if v.filled != "none":
+        up = v.tip == "up"
+        G.heap(s, D0 + .15 if not up else D0 + (q - D0) * .45, q - .03, W / 2 - .13, Z0 + (Z1 - Z0) * (.62 if not up else .42), Z0 + (Z1 - Z0) * (1.02 if not up else .60), v.filled, "tip", 3 if not up else 1)
+    if v.cover == "on":
+        TW.tarp_roof(s, -(D0 - .20), q, Z1 + (.03 if v.filled == "none" else .08), W + .04, .10, node="tip", mat="black")
+    else:
+        s.tube("ROLLED COVER", "black", [(D0 - .2, W / 2 + .02, Z1 + .07), (q, W / 2 + .02, Z1 + .07)], .055, 12, node="tip")
+    if v.close:
+        G.bolts(s, "steel", [(q - .16 + .06 * k, W / 2 + .046, Z1 + .10) for k in range(4)], .012, "y", node="tip")
+        for d in np.linspace(D0 + .4, q - .4, round((q - D0) / .8)):
+            s.box("COVER STRAP", "black", (d - .015, d + .015), (W / 2 + .066, W / 2 + .070), (Z1 - .30, Z1 + .01), 0, 0, both=True, node="tip")
     far = [plate("w", "body", [(-W / 2, Z1 + .05), (-W / 2, Z0 + .75), (-W / 4, Z0 + .08), (W / 4, Z0 + .08), (W / 2, Z0 + .75), (W / 2, Z1 + .05)], FRONT, s.x(q), s.x(D0 - .1), node="tip")]
     return _done(s, v, (D0 - .29, Z1 - .26), (D0 - .20, .09), 5, far)
 
@@ -109,7 +127,21 @@ def planked(v):
     for y in (.62, 1.02):
         s.box("BODY STEP", "alu", (D0 - .08, D0 + .0), (y - .015, y + .015), (Z0 + .1, Z1 - .15), .004, node="tip")
     s.box("RAM BRACKET", "alu", (D0 - .26, D0), (-.22, .22), (Z1 - .60, Z1 - .20), .02, node="tip")
-    TW.tarp_roof(s, -D0, q, Z1 + .01, W - .04, .16, node="tip")
+    if v.filled != "none":
+        up = v.tip == "up"
+        G.heap(s, D0 + .05 if not up else D0 + (q - D0) * .45, q - .05, h - .055, Z0 + H * (.70 if not up else .05), Z0 + H * (.98 if not up else .45), v.filled, "tip", 4 if not up else 1)
+    if v.cover == "on":
+        TW.tarp_roof(s, -D0, q, Z1 + .01, W - .04, .16, node="tip")
+    else:
+        s.tube("ROLLED COVER", "tarp", [(D0, h - .06, Z1 + .055), (q, h - .06, Z1 + .055)], .055, 12, node="tip")
+        for d in np.linspace(D0 + .8, q - .8, max(2, round((q - D0) / 2.4))) if s.near else ():
+            s.tube("COVER BOW", "galv", [(d, -h + .05, Z1 - .01), (d, 0, Z1 + .10), (d, h - .05, Z1 - .01)], .016, 8, node="tip")
+    if v.close:
+        for d in np.linspace(D0 + .3, q - .3, round((q - D0) / .6)):
+            s.box("SILL BOLT", "steel", (d - .012, d + .012), (h - .002, h + .008), (Z0 + .02, Z0 + .044), .003, both=True, node="tip")
+        for z in np.linspace(Z0 + .3, Z1 - .3, 4):
+            for y in (.15, .62):
+                s.box("LOCK GUIDE", "galv", (q + .002, q + .050), (y - .035, y + .035), (z - .020, z + .020), .004, both=True, node="door_rl")
     for d in np.arange(D0 + .6, q, 1.7):
         s.box("COVER STRAP", "black", (d - .02, d + .02), (h + .001, h + .006), (Z1 - .75, Z1 - .02), 0, 0, both=True, node="tip")
     s.tube("COVER BAR", "alu", [(D0, h + .03, Z1 - .06), (q, h + .03, Z1 - .06)], .028, 10, node="tip")
@@ -128,10 +160,12 @@ def _behind(v, d, z):
 
 _TIP = Field("tip", "Tipping body", (Option("down", "Down", 1), Option("up", "Tipped", 0)))
 _USUAL = {"left": ("side_guard",), "right": ("side_guard",), "under": (("air_tanks", {"number": "1"}),)}
-_COMMON = {"needs": (("tips", "A tipping body needs the frame made for it"),), "states": (_TIP,), "special": lambda v: v.tip == "up", "moving": {"tip": "The tipping body", "tailgate": "Tailgate", **REAR_DOORS}, "usual": _USUAL, "close": False}
+_COMMON = {"needs": (("tips", "A tipping body needs the frame made for it"),), "states": (_TIP,), "special": lambda v: v.tip == "up", "moving": {"tip": "The tipping body", "tailgate": "Tailgate", **REAR_DOORS}, "usual": _USUAL, "close": True}
+_FILLED = Field("filled", "Loaded with", tuple(Option(*o) for o in G.FILLED))
+_COVER = Field("cover", "Cover", (Option("on", "Over the body", 1), Option("off", "Rolled to the side", 1)))
 MODULES = (
     Body("tipper_round", "Tipper, half round, steel", half_round, weight=2, asks=("long", "height", "tip"), high=lambda v: _high(v, ROUND - .56, .035 + v.height + .18) + (.02 if v.tip != "up" else 0),
-         back=lambda v: _behind(v, v.long - .06, .035 + v.height + .15), out=lambda v: .56 - ROUND if v.tip != "up" else 0.0, height=(.90, 2.10, .01, 1.495), width=2.53, dense=4.0, mass=2.6, **_COMMON),
+         back=lambda v: _behind(v, v.long - .06, .035 + v.height + .15), out=lambda v: .56 - ROUND if v.tip != "up" else 0.0, fields=(_FILLED, _COVER, Field("skin", "Its walls", (Option("steel", "Bare steel", 3), Option("warm", "Kept warm, for asphalt", 1)))), height=(.90, 2.10, .01, 1.495), width=2.53, dense=4.0, mass=2.6, **_COMMON),
     Body("tipper_box", "Tipper, a long box of aluminium", planked, weight=1.5, asks=("long", "height", "tip"), width=2.55, high=lambda v: _high(v, BOX, .15 + v.height + .02) + (.14 if v.tip != "up" else .10),
-         back=lambda v: _behind(v, v.long, .15 + v.height + .02), height=(1.20, 2.35, .01, 2.05), dense=2.8, mass=2.2, **_COMMON),
+         back=lambda v: _behind(v, v.long, .15 + v.height + .02), fields=(_FILLED, _COVER), height=(1.20, 2.35, .01, 2.05), dense=2.8, mass=2.2, **_COMMON),
 )
