@@ -139,7 +139,7 @@ in front and behind; *tipper* – ballast with a chute between the rails; *mowin
 
 ### 1.6 Beside the track: what stands on a work site
 
-[E] put together from work-site films and the Dutch rules below: container office and toilet; flat truck with crane; low
+[E], general knowledge, no source opened: container office and toilet; flat truck with crane; low
 loader that brought the excavator; tipper trucks with ballast; stacks of sleepers on timbers (4–5 high); rails lying along the track on the
 ballast shoulder; heaps of old clips in big bags; light towers or balloon lights (work is at night); generator; pick-ups
 and vans with amber beacons; fuel tank; steel road plates or mats as the way in; orange barrier along the track that is still in use.
@@ -157,5 +157,103 @@ and vans with amber beacons; fuel tank; steel road plates or mats as the way in;
 | Warning | lookout with a horn, or automatic horn + lamp units along the track |
 
 In Germany, Belgium, France and the UK the crew wears orange [E]: a choice "yellow / orange" on the people is enough.
+
+---
+
+## Part 2 – Machines that look after the track
+
+### 2.1 Sizes
+
+Links: `U/` = `https://www.plassertheurer.com/en/fleet/used-machines/detail/` (used machines with their data; read one by one).
+
+| Machine | Length over buffers | Width | Height | Weight | kW | km/h | Mark |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Tamper, small, 2 axles | 11,350 | 2,500 | 3,220 | 34 | – | 65 | [O] `U/08-275zw` |
+| Tamper, 2 axles + a frame that steps | 15,000 | 3,000 | 3,400 | 40 | 300 | 80 | [O] `U/09-16-cat-zw-1` |
+| Tamper for turnouts too | 18,400 | 2,770 | 3,820 | 67 | 370 | 95 | [O] `U/08-16-4x4-c-100rt` |
+| **Tamper, plain line, 3 sleepers at once** | **30,400** | 2,900 | 3,900 | 92 | 386 | 80 | [O] `U/09-3x` |
+| Tamper for turnouts, with its material wagon | 31,820 | 3,000 | 3,820 | 96 | 360 | 100 | [O] `U/108-475-lgv-1` |
+| Tamper for turnouts, large | 33,440 | – | – | 137 | – | – | [S] a contractor |
+| **Ballast regulator** | **19,750** | 3,000 | 3,800 | 39 | 250 | 75 | [O] `U/pbr4000-u-rs` |
+| Regulator, older | 17,230 | 3,200 | 4,250 | 35 | 210 | 80 | [O] `U/used-ballast-regulator` |
+| Regulator | 17,400 | – | 4,150 | 37 | 235 / 400 | 90 | [S] a contractor |
+| **Stabiliser** | 21,640 | 3,120 | 3,850 | 83 | 1,194 | 100 | [O] `U/dgs-62n` |
+| **Ballast cleaner** | 28,600 | 3,150 | 4,550 | 95 | 291 | 60 | [O] `U/rm79` |
+| Ballast cleaner, larger | 31,800 (bogie to bogie 23,000) | 3,130 | 4,750 | 96 | 696 | 90 | [O] maker's PDF |
+| Rail grinder, 24 stones | 26,140 | – | – | – | – | 65–80 | [S] |
+| Rail grinder, small, towed | 5,720 | – | – | 10–12 | – | 8–60 | [S] |
+| Rail crane 150 t | 15,000 | – | – | 111, 8 axles | 235 | – | [S] |
+| Rail crane 125 t (UK) | – | – | 3,900 | 108 | – | – | [S] |
+| Snow blower | – | works 6,000 wide | – | 76 | 1,640 (2,200 hp) | – | [S] |
+| Belt wagon for spoil | 22,900 (26,550 with belt) | – | – | 60 empty, 144 full | – | – | [S] |
+| Ballast hopper wagon | 15,640 | – | – | 60 m³ | – | – | [S] |
+| Wagon for turnout parts (tilting table) | 25,240–26,500 | – | 4,200 | – | – | – | [S] |
+| Measuring train | one or two coaches of ~26 m | – | – | – | – | – | [E] |
+
+So a tamper + regulator + stabiliser together = about 72 m [C] and always work in this order. Together they are called an MDZ.
+
+### 2.2 Tamper – the one to make first
+
+**What it does** ([Wikipedia](https://en.wikipedia.org/wiki/Tamping_machine) [O], maker's pages [O]): takes hold of both rails, lifts and shifts
+the track to where it should be, and packs ballast under each sleeper so that it stays.
+
+| Part | How it looks and moves | Mark |
+| --- | --- | --- |
+| Lifting and lining unit | just ahead of the tines: rollers clasp the rail head from the side, a hook under the head in turnouts; cylinders lift and push sideways; the rail stands up in a soft wave over ~10 m, by some 20–50 mm | [O] parts, [E] numbers |
+| Tamping unit | one block above each rail, slides up and down on two columns | [O] / [E] |
+| Tines | 16 per sleeper usual (4 at each crossing of rail and sleeper-side, both rails) | [O] |
+| Vibration | **35 Hz**, a few mm: to the eye the tines are only blurred | [O] / amplitude [E] |
+| Squeeze | the pairs either side of the sleeper swing towards each other under it | [O] |
+| Three-sleeper machine | three sleepers per dive, or one when it must; 30–40 % more than a two-sleeper one | [S] [maker](https://plassertheurer.com/en/machine/track-tamping-machines/09-x-series/09-3x-dynamic) |
+| Frame that steps | **the machine rolls on evenly, the frame with the tines jumps sleeper to sleeper under it** | [O] |
+| Small ones | stop at every sleeper: the whole machine jerks along; a turntable under the belly lifts them onto a lorry | [O] |
+| Measuring | wire or laser from a small trolley in front to one behind, cord across the middle | [E] |
+
+**One dive, for the move** [E: no source found for the times]: go 0.8 s · down 0.4 s · squeeze 0.8–1.0 s · open and up 0.4 s ·
+total about 2.5 s. Check against the output below: one sleeper of 0.60 m every 2.5 s = 860 m/h [C].
+
+| Output | m/h | Mark |
+| --- | --- | --- |
+| Two sleepers at a time, machine rolling on | up to 1,300 | [S] [maker](https://aktuell.plassertheurer.com/en/aktuell139/universal-travellers) |
+| Two at a time, compact | up to 1,000 | [S] |
+| Other make, two at a time (elliptical, 42 Hz) | 1,100–1,200 | [S] [maker](https://www.matisa.ch/en/matisa-line-tampers.php) |
+| One at a time, rolling on | about 800 | [S] same |
+| Turnout tamper on plain track | 250–400; a turnout about 1½ h (6 in 10 h) | [S] a contractor |
+
+**Rule for the move:** the tines dive **between** sleepers. The dive comes from metres driven and 0904's sleeper list, never
+from a clock; the step frame stands still over the ground while the tines are down.
+
+### 2.3 The others, how each works
+
+| Machine | Under it, front to back | What one sees while it works | Speed |
+| --- | --- | --- | --- |
+| **Regulator** | plough in the middle (four blades that make an X or V), a folding plough on each side for the shoulder, brushes for the clips, a wide roller brush at the back with a cross belt and a steep belt to a hopper of 4.5–5 m³ (others 10–13) [O] | side ploughs fold out like wings to the slope; ballast rolls ahead of the blades; the brush flings stones, sleepers come out clean; dust | 5–10 km/h [E] |
+| **Stabiliser** | two heavy units between the bogies, rollers gripping the rail heads [O] | nothing dives: the whole track trembles sideways and sinks 5–10 mm; dust from the ballast | 1–2.5 km/h [E] |
+| **Ballast cleaner** | endless scraper chain, up in a trunk at one side, down at the other, **under the sleepers across**; screens in a box on top; belts [O] | track hangs lifted (to 270) over a trench; clean stone falls back behind the chain, dirt leaves on a belt swinging out to the side or forward into wagons | 750–1,000 m³/h; chain cuts 3,650–5,500 wide, to 1,000 below the rail, track moved up to ±400 aside; screen 32 m² [O] [maker](https://www.matisa.ch/) brochure on cleaners |
+| **Rail grinder** | rows of grinding motors along each rail, each tilted a little differently, behind steel or cloth curtains | **sheets of orange sparks along both rails**, a glowing line on the rail, smoke, water trucks for fires; bright new stripe behind | grinds 0.5–12 km/h, US 5–32; the towed high-speed kind 80 [S] |
+| **Weed sprayer** | tank wagon, a row of nozzles behind, cameras in front | short jets only where something green is | 33–50 km/h, older ~20 [S] |
+| **Snow blower** | two big drums in front, side wings, chute that turns | plume 10–40 m to the side; 3,000–10,000 t/h | walking pace [E] |
+| **Snow plough** | wedge or one-sided blade before a wagon or locomotive | bow wave to both sides | 30–60 [E] |
+| **Overhead-line train** | motor tower car at each end, wire-laying wagon with drums on tilting tables, wagon with crane + basket (12 m above the rail, 5 m to the side), small platform cars [O, [maker](https://aktuell.plassertheurer.com/en/aktuell132)] | carrying wire and contact wire come off the drums together under 5–30 kN and rise over an arm to the masts; people on the platforms clip them on; **two passes** | 3–5 km/h [E] |
+| **Rail crane** | 2 bogies of 4 axles; outriggers; boom that telescopes; counterweight on a wagon of its own, taken up in 15 min; turns without its tail swinging out [S] | sits between two flat wagons, boom resting on one when it travels | turnout panels: part 3 |
+| **Long-rail train** | flat wagons with rollers and racks, 120–180 m rails lying through the whole length; chute at the end [S] | **rails bend in S-curves over the wagons** and slide down behind onto the sleeper ends | up to 2,700 m/h [S] |
+| **Ballast wagons** | hoppers with chutes over and beside each rail | stone runs out in four streams, dust; the regulator follows | 2–5 km/h [E]; 0898 |
+| **Belt wagons** | the floor is a belt, at the end a belt that swings; wagon hands on to wagon | spoil heap creeps along the wagons; unloads in ~5 min, 700–800 m³/h [S] | – |
+| **Measuring train** | coach with lamp boxes and cameras under the floor, arm on the wire | nothing moves outside: line of laser light across the track | line speed [E] |
+
+### 2.4 Hand machines and trolleys
+
+| Thing | Numbers | Mark |
+| --- | --- | --- |
+| Machine for sleeper bolts, on a small frame with a roller on the rail | 80–97 kg + battery 16–17.5 | [S] |
+| Rail grinder on rollers | 40–75 kg; profile grinder 21 | [S] |
+| Rail saw, drill, clip lever, jack, tamping hammers, tongs for two or four people | – | [E] |
+| Thermit weld set: mould on the rail, crucible on a tripod, white glow for half a minute | – | [E] |
+| Trolley pushed by hand: 4 small wheels, flat deck, brake that holds when the handle is let go | 1.4 × 1.8 m deck | [E] |
+| Portal frame with chain hoist for one rail; a row of them moves a whole rail sideways | – | [E] |
+
+**Too rare to make:** snow blower and plough, the towed high-speed grinder, vacuum excavator trains, ultrasonic test trains, rail milling trains.
+**Order for 0907b:** tamper → regulator → ballast wagons that empty → rail crane → grinder → overhead-line train → cleaner. The
+stabiliser is the regulator's body with other things below; the measuring train is a coach of 0905.
 
 ---
