@@ -280,7 +280,12 @@ def test_random_trucks_fit_and_are_the_same_for_a_number():
 
 
 def test_the_weights_are_the_law_s():
-    assert truck_space.ALLOWED == {2: 18.0, 3: 26.0, 4: 32.0}
+    assert truck_space.ALLOWED == {2: 18.0, 3: 26.0, 4: 32.0} and truck_space.FIVE == 50 and truck_space.THREE == {True: 27.0, False: 24.0}
+    most = lambda cab="site", **kw: layout(truck(cab, body="flat", **kw)).most                    # noqa: E731
+    assert most(axles="4x2") == 18 and most(axles="6x4") == 26 and most(axles="8x4") <= 32
+    assert most(axles="10x4") == 43 and most("long_round", axles="6x2", springs="steel") == 25
+    for a in F.modules("axles"):
+        assert layout(truck("site", axles=a.id)).most <= a.rated if not V.why_not(truck("site"), "axles", a.id) else True
 
 
 @pytest.mark.parametrize("d", [d for d in V.designs_of(offered=False) if V.get(d.kind).group == "trailer" and d.kind.startswith("semi")], ids=lambda d: d.id)
