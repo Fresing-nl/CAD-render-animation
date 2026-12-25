@@ -94,7 +94,9 @@ lost or won so far, 0 but for rounding.
 - On the live ground everything but water becomes that ground's soil (rubble tipped on clay is clay). Water runs off: no puddles.
 - Heaps of different kinds on a floor do not lift each other; the highest is what one sees.
 - Material does not push the machine, and a part that moves through the material in a bed does not stir it.
-- At most 50 containers in one world. A truck being filled takes 1.5 – 3.5 ms a picture on the web machine, ten at once about 15; the live
+- A tank in the form of a ring is refused (it looks like a bed without its floor); give it as numbers or as two halves.
+- Water is pressed out of an open hatch it stands over; sand and the like leave a tank through its hatch only when it is turned well over.
+- At most 50 containers in one world. A truck being filled takes 1.6 – 4.3 ms a picture on the web machine (0.3 – 1 m³/s); the live
   ground comes on top (`soil.py`'s own 2 – 30 ms while a bucket digs).
 - A container that jumps (more than 1.5 m or its own size in one picture) takes its material along without a jolt.
 

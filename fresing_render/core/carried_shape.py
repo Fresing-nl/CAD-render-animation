@@ -35,7 +35,7 @@ def _lines(v, t, ax, n):
     along ``ax``), a and b counted on the two other axes. The lines lie a hair beside the middles, so that none runs along
     an edge that two faces share."""
     a, b = (k for k in range(3) if k != ax)
-    P = v[:, (a, b, ax)] - (0.5 + 1.3e-5, 0.5 + 2.1e-5, 0)
+    P = v[:, (a, b, ax)] - (0.5 + 1.3e-6, 0.5 + 2.1e-6, 0)
     A, B, C = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]
     lo, hi = np.minimum(np.minimum(A, B), C)[:, :2], np.maximum(np.maximum(A, B), C)[:, :2]
     k0 = np.maximum(np.ceil(lo), 0).astype(np.int64)
@@ -52,7 +52,7 @@ def _lines(v, t, ax, n):
         p, q = k0[r, 0] + i // m[r, 1], k0[r, 1] + i % m[r, 1]
         u = ((p - A[r, 0]) * (C[r, 1] - A[r, 1]) - (q - A[r, 1]) * (C[r, 0] - A[r, 0])) / area[r]
         w = ((B[r, 0] - A[r, 0]) * (q - A[r, 1]) - (B[r, 1] - A[r, 1]) * (p - A[r, 0])) / area[r]
-        ok = (u >= 0) & (w >= 0) & (u + w <= 1)
+        ok = (u >= -1e-9) & (w >= -1e-9) & (u + w <= 1 + 1e-9)           # (rather twice on an edge than never: a hole)
         r, u, w = r[ok], u[ok], w[ok]
         out.append((p[ok], q[ok], A[r, 2] + u * (B[r, 2] - A[r, 2]) + w * (C[r, 2] - A[r, 2])))
     if not out:
@@ -87,11 +87,18 @@ class _Grid:
             self.block.append(np.moveaxis(num[..., 1:-1] > 0, 2, ax))   # between a point and the next one
             self.below.append(np.moveaxis(np.maximum.accumulate(hi, 2)[..., :-1], 2, ax))
             self.above.append(np.moveaxis(np.minimum.accumulate(lo[..., ::-1], 2)[..., ::-1][..., 1:], 2, ax))
-        self.solid = votes == 3
+        self.solid = votes >= 2                                         # (one line in three may have met an edge)
+        for ax in range(3):                                             # a point a hair from the skin: in for one line, out for another
+            a = np.moveaxis(votes, ax, 0)
+            np.moveaxis(self.block[ax], ax, 0)[...] |= (np.maximum(a[1:], a[:-1]) == 3) & (np.minimum(a[1:], a[:-1]) <= 1)
+        c = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        self.skin = float(np.linalg.norm(c, axis=1).sum()) / 2          # m2 of mesh
         if self.solid.any():                                            # what the open air gets into is no solid
-            seen = ~self.solid.reshape(-1)
+            rim = np.ones(self.n, bool)
+            rim[1:-1, 1:-1, 1:-1] = False
+            seen = (rim & (votes == 0)).reshape(-1)
             self._flood(np.flatnonzero(seen), seen, np.ones(len(seen), bool), self._links())
-            self.solid = ~seen.reshape(self.n)
+            self.solid &= ~seen.reshape(self.n)
 
     # ---- floods, on flat numbers
     def _links(self):
@@ -162,10 +169,13 @@ class _Grid:
         if len(got) > 1:                                                # the hollow between two skins goes round the real one
             box = [[(q[0], q[-1]) for q in (np.flatnonzero(g.any(tuple(k for k in range(3) if k != ax))) for ax in range(3))]
                    for g in got]
-            room = [g.sum() / np.prod([b - a + 1 for a, b in q]) for g, q in zip(got, box)]
-            got = [g for n, g in enumerate(got) if room[n] > 0.6 or not any(
-                m != n and room[m] > room[n] and all(a[0] <= b[0] + 1 and a[1] >= b[1] - 1 for a, b in zip(box[n], box[m]))
-                for m in range(len(got)))]
+            col = [g.any(2) for g in got]
+
+            def skin(n, m):                                             # n goes round m, and under it too
+                return (all(a[0] <= b[0] + 1 and a[1] >= b[1] - 1 for a, b in zip(box[n], box[m])) and box[n][2][0] < box[m][2][0]
+                        and (col[n] & col[m]).sum() > 0.5 * col[m].sum())
+
+            got = [g for n, g in enumerate(got) if not any(m != n and skin(n, m) for m in range(len(got)))]
         return np.any(got, 0)
 
     def inside(self, solid=None):
@@ -181,14 +191,13 @@ class _Grid:
         return (self.pieces(self.solid) if self.solid.any() else self.solid), True
 
     def plates(self):
-        """The body is no closed tank but plates: a ring one looks through from above (a bed without its floor), a thin sheet, or
-        a few plates that fill little of their box."""
+        """The body is no closed tank but plates: much surface for what is in it, or a ring one looks through from above (a bed
+        without its floor)."""
         k = [np.flatnonzero(self.solid.any(tuple(q for q in range(3) if q != ax))) for ax in range(3)]
         if not len(k[0]):
             return False
         n = np.array([q[-1] - q[0] + 1 for q in k])
-        size = n * self.d
-        if size.min() < 0.025 * size.max() or self.solid.sum() < 0.2 * n.prod():
+        if self.skin ** 1.5 > 60 * float(self.solid.sum() * np.prod(self.d)):       # (a round tank 18, a flat one 32, a sheet 80)
             return True
         free = np.pad(~self.solid.any(2), 1, constant_values=True)      # seen from above
         out = np.zeros(free.shape, bool)
@@ -499,6 +508,8 @@ class Shape:
         self.size = float(np.linalg.norm(size))
         self.views: dict = {}
         self._mouth()
+        if self.level < 1e-4 * float(np.prod(size)):
+            raise NoInside(f"{name} has no inside: nothing would stay in it")
 
     @staticmethod
     def _rough(w, t, most):

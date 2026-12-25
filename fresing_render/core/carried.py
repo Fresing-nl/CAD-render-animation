@@ -332,7 +332,19 @@ class Container:
         if not (self.view.what == IN).any():                            # on its head: it falls out of there in this picture
             firm, self.side, self.vx, self.vy = firm + float(self.M.sum()), (2, 1), None, None
             self.M = np.zeros((self.view.ny, self.view.nx))
-        self._mix(kind, firm)
+        V, rest = self.view, 0.0
+        inside = V.what == IN
+        if self._hatch() is None and not np.isinf(V.roof[inside]).any():        # closed: no more than there is room for
+            most = max(float((V.roof - V.floor)[inside].sum()) * V.area - self.volume, 0.0) / kind.swell
+            firm, rest = min(firm, most), max(firm - most, 0.0)
+        if firm > 0:
+            self._mix(kind, firm)
+            rest += self._put(firm)
+            self._fit()
+        return rest
+
+    def _put(self, firm):
+        """Firm m3 of what lies in it already, laid as it lies by itself. Returns what finds no room."""
         V, k = self.view, self.loose
         u = (0.0, 0.0, 1.0) if self.place is None else self._in_view(self._seen()[0])
         inside = V.what == IN
@@ -426,7 +438,7 @@ class Container:
         much = float(over.sum())
         if much > NOTHING:
             self.M = self.M - over
-            rest = self.lay(much)
+            rest = self._put(much)
             if rest > 0:                                                # (packed as full as can be: a hair over)
                 inside = V.what == IN
                 self.M = self.M + rest * inside / inside.sum()
@@ -525,8 +537,8 @@ class Container:
             f = (q + 1) / n
             w = a * (1 - f) + b * f
             M, vx, vy = s.step(M, vx, vy, w / np.linalg.norm(w), g, dt / n, got, fell)
-        if max(float(np.abs(vx).max()), float(np.abs(vy).max())) < 5e-3 and not turned_ and not open_ and (
-                float(np.abs(M - self.M).max()) * self.loose < 1e-6 * V.area):
+        if max(float(np.abs(vx).max()), float(np.abs(vy).max())) < 0.12 * dt and not turned_ and not open_ and (
+                float(np.abs(M - self.M).max()) * self.loose < 2.5e-5 * dt * V.area):
             M, vx, vy = self.M, vx * 0, vy * 0                          # less than a thousandth of a mm: it lies still
         self._still = M is self.M
         self.M = M
@@ -535,6 +547,20 @@ class Container:
             c = hatch
             over = M.reshape(-1)[c] - np.maximum((V.roof - V.floor).reshape(-1)[c] * V.area / self.loose - (
                 coat.reshape(-1)[c] if np.ndim(coat) else 0), 0)
+            if self.kind.liquid:                                        # or it stands higher elsewhere and is pressed out
+                w = self._in_view(u)
+                rise = V.x * w[0] + (V.y * w[1])[:, None]
+                have = M * self.loose / V.area
+                top, wet = V.floor + have, (V.what == IN) & (have > 1e-4)
+                open_top = wet & (top < V.roof - 0.01)
+                if wet.any():
+                    high = rise + np.where(wet, np.minimum(top, V.roof), 0) * w[2]
+                    level = float(high[open_top].mean() if open_top.any() else high[wet].max())
+                    head = level - (rise + np.where(wet, V.roof, 0) * w[2]).reshape(-1)[c]
+                    head = np.where(have.reshape(-1)[c] > 0.02, head, 0)
+                    share_ = max(a for a, q in zip(self.gate, V.lids) if len(q[5]))
+                    press = 0.6 * np.sqrt(2 * G * np.where(head > 0.01, np.maximum(head, 0.1), 0)) * share_ * dt * V.area / self.loose
+                    over = np.maximum(over, np.minimum(press, M.reshape(-1)[c] / 2))
             c, over = c[over > NOTHING], over[over > NOTHING]
             if len(c):
                 self.M = M.copy()
@@ -844,7 +870,7 @@ class _Flow:
             goes = (deep > 1e-6) & on[ax]
             a, deep = np.where(goes, a, 0.0), np.where(goes, deep, 0.0)
             if kind.liquid:
-                a = np.where(np.abs(a) < 2e-4, 0.0, a)
+                a = np.where(np.abs(a) < min(2e-4, 0.01 * dt), 0.0, a)
             f = a * deep * (wide * dt / k)
             if not kind.runs:                                           # never past the point where it lies still
                 most = (np.abs(E[ax]) * 0.22 + free_) * (d * area / k)
@@ -1351,7 +1377,7 @@ class World:
             air[fresh, EXIT] += 16                                      # (a stream of its own from now on)
             count = np.where(air[off, BORN] == self.t, 0, air[off, FALLS]) + 1
             air[off, FALLS] = count                                     # caught in a corner for good: let it through
-            air[off, NOT] += np.where(count > 60, 2.0 ** who[off], 0)
+            air[off, NOT] += np.where(count > 150, 2.0 ** who[off], 0)
         air[air[:, BORN] == self.t, FALLS] *= off[air[:, BORN] == self.t]
         self.air = air[~gone]
         if self.wet:
@@ -1453,9 +1479,11 @@ class World:
         way = np.where((x - mid) @ side >= 0, 1.0, -1.0)[:, None] * side
         fall = np.minimum(air[near, VZ], 0)
         back = go + n_ * 0.3
-        back[:, 2] = np.where(np.abs(n_[:, 2]) > 0.3, np.minimum(go[:, 2], 0), fall)
-        speed[near] = np.where(lies[:, None], go + way * 1.5, back)
-        place[near] = np.where(land[:, None], x, x + n_ * np.where(lies, 0.03, 0.005)[:, None])
+        back[:, 2] = np.where(np.abs(n_[:, 2]) > 0.3, go[:, 2], fall)
+        half = float(np.sort(S.hi - S.lo)[1]) / 2
+        speed[near] = np.where(lies[:, None], go + way * (1.5 + 0.3 * half), back)
+        free = (U[k, q] * g.d + g.o) @ T.T + c.place[:3, 3]             # (beside the wall as it stands at the picture's end)
+        place[near] = np.where(land[:, None], x, free + n_ * np.where(lies, 0.03, 0.005)[:, None])
 
     @staticmethod
     def _faces(c):

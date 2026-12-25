@@ -98,3 +98,14 @@ def test_a_lid_shuts_an_open_end():
         cs.Shape(v, t)
     gate = (np.array([(0, -1.15, 0), (0, 1.15, 0), (0, 1.15, 1.2), (0, -1.15, 1.2)]), np.array([(0, 1, 2), (0, 2, 3)]))
     assert cs.Shape(v, t, lids=[gate]).level == pytest.approx(14.9, rel=0.01)
+
+
+@pytest.mark.parametrize("n", range(12))
+def test_a_tank_or_a_bed_in_any_pose_never_has_a_hole(n):
+    """One line of the grid that slipped between two faces made a leaning tank "open" (the independent tester, 25 Dec 2026)."""
+    rng = np.random.default_rng(n)
+    q = np.linalg.qr(rng.normal(size=(3, 3)))[0]
+    v, t = cs.turned([(0, 1), (10, 1)]).own
+    assert cs.Shape(v @ q.T, t).level == pytest.approx(31.24, rel=0.03)
+    v, t = walls()
+    assert cs.Shape(v @ q.T, t, up=q[:, 2]).level == pytest.approx(8.0, rel=0.03)

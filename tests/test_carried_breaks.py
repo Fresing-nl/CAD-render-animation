@@ -489,3 +489,120 @@ def test_a_truck_filled_by_a_belt_takes_under_5_ms_a_picture():
         play(w, [frame] * 100)
         return (time.process_time() - t) * 10
     assert min(go() for _ in range(3)) * steady.Y_REF / min(steady.yard() for _ in range(3)) < 5
+
+
+# ---- second round (25 Dec 2026): what the mending of the first round brought in ------------------------------------------------------
+
+
+def sheets(*boxes):
+    """Boxes as thin sheets: (low corner, high corner, closed on top?)."""
+    f = []
+    for (x0, y0, z0), (x1, y1, z1), shut in boxes:
+        f += [[(a, b, z0), (c, d, z0), (c, d, z1), (a, b, z1)] for a, b, c, d in (
+            (x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0))]
+        f += [[(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)] for z in ((z0, z1) if shut else (z0,))]
+    return CS._sheets(f)
+
+
+def hatch_tank():
+    """3 x 2 x 1 m, a hatch of 0.6 x 0.6 in the middle of its roof."""
+    v, t = sheets(((0, 0, 0), (3, 2, 1), False))
+    a, b, c, d = 1.0, 1.6, .7, 1.3
+    w, s = CS._sheets([[(x0, y0, 1), (x1, y0, 1), (x1, y1, 1), (x0, y1, 1)] for x0, x1, y0, y1 in (
+        (0, a, 0, 2), (b, 3, 0, 2), (a, b, 0, c), (a, b, d, 2))])
+    lid = CS._sheets([[(a, c, 1), (b, c, 1), (b, d, 1), (a, d, 1)]])
+    return C.Shape(np.concatenate([v, w]), np.concatenate([t, s + len(v)]), lids=[lid])
+
+
+@pytest.mark.parametrize("way", ["ahead 2 m/s", "sideways 5 m/s", "ahead 20 m/s", "lifted 1 m/s", "tipping 90 deg/s"])
+def test_nothing_gets_into_a_closed_tank_that_moves(tank, way):
+    # FAILED: 0.9 - 1.2 m3 are in the closed tank when it drives, 5.8 tipping, 11.8 lifted (standing still: 0).
+    w = C.World([C.Container(tank, "Water", 0.0)], [C.Source("Gravel", .4, 1.0)], floor=-8.0)
+    speed = float(way.split()[1])
+
+    def place(k):
+        t = .04 * (k - 60)
+        return {"a": at(-2.7 + speed * t, 0, 2), "s": at(-2.7, speed * t, 2), "l": at(-2.7, 0, 1 + speed * t),
+                "t": at(-2.7, 0, 2, roll=speed * t)}[way[0]]
+
+    play(w, [F([place(k)], sources=[(at(0, 0, 5, pitch=90), 4.0)]) for k in range(120)])
+    assert w.given > 5
+    assert inside(w) < 1e-6
+
+
+@pytest.mark.parametrize("speed", [5, 20])
+def test_a_truck_that_drives_under_a_stream_gets_what_falls_into_it(skip_, speed):
+    # FAILED: 0.95 instead of 0.80 at 5 m/s, 0.36 instead of 0.20 at 20 m/s (what its front meets outside comes in too).
+    w = C.World([C.Container(skip_, "Gravel", 0.0)], [C.Source("Gravel", .4, 1.0)], floor=-9.0)
+    n = 30 + int(11 / (speed * .04))
+    play(w, [F([at(-5.5 + speed * .04 * max(k - 30, 0), 0, 1)], sources=[(at(0, 0, 5, pitch=90), 1.5 if k < n else 0)])
+             for k in range(n + 50)])
+    assert inside(w) == pytest.approx(3 * 1.5 / speed / C.KINDS["Gravel"].swell, rel=.12)
+
+
+@pytest.mark.parametrize("pitch,most", [(-30, 3.9), (-45, 3.3), (30, 4.7)])
+def test_water_runs_out_of_a_hatch_that_lies_under_it(pitch, most):
+    # FAILED: all 6.0 m3 stay in the leaning tank, its open hatch up to 1 m under water; from 50 - 60 deg on it runs out.
+    w = play(C.World([C.Container(hatch_tank(), "Water", 1.0)]),
+             [F([at(0, 0, 4, pitch=pitch * min(k / 20, 1))], [(1.0,)]) for k in range(400)])
+    books(w)
+    assert inside(w) < most
+
+
+def test_a_closed_tank_is_not_overfilled_by_another_kind():
+    # FAILED: 6.34 m3 loose in a tank of 6.00, 6 - 10 cm over its roof.
+    s = C.Shape(*sheets(((0, 0, 0), (3, 2, 1), True)))
+    w = play(C.World([C.Container(s, "Water", .45)], [C.Source("Rubble", into=0)]), [F([at()], sources=[(at(), 3.0)])] * 60)
+    assert w.containers[0].volume < s.level * 1.01
+
+
+@pytest.mark.parametrize("what", ["a canal round a bin", "a U round a bin"])
+def test_a_room_that_goes_round_another_one_counts(what):
+    # The canal FAILED: 7.0 of 12 m3, the outer room is taken for the hollow between two skins (12 before the mending). The U holds.
+    if what[2] == "c":
+        v, t = sheets(((0, 0, 0), (4, 3, 1), False), ((.4, .4, 0), (3.6, 2.6, 1), False))
+    else:
+        v, t = sheets(((0, 0, 0), (4, .5, 1), False), ((0, .5, 0), (.5, 3, 1), False), ((3.5, .5, 0), (4, 3, 1), False),
+                      ((.5, .5, 0), (3.5, 3, 1), False))
+        k = np.ones(len(t), bool)                                       # (no walls inside the U)
+        for n, q in enumerate(v[t]):
+            y = np.ptp(q[:, 1]) < 1e-9 and abs(q[0, 1] - .5) < 1e-9 and (q[:, 0].max() <= .5 or q[:, 0].min() >= 3.5)
+            k[n] = not y
+        t = t[k]
+    assert C.Shape(v, t).level == pytest.approx(12, rel=.05)
+
+
+@pytest.mark.parametrize("what", ["a round tank drawn leaning", "a pyramid"])
+def test_a_closed_tank_of_any_form_is_a_tank(what):
+    # FAILED: NoInside: each fills less than a fifth of its box. (A ring-shaped one is still refused: it looks like a bed without
+    # its floor, tasks/0898/MATERIAL-API.md 5.)
+    if what == "a pyramid":
+        v = np.array([(0, 0, 0), (2, 0, 0), (1, 1.7, 0), (1, .6, 1.6)], float)
+        t, true = np.array([(0, 1, 2), (0, 1, 3), (1, 2, 3), (2, 0, 3)]), 2 * 1.7 / 2 * 1.6 / 3
+    else:
+        v, t = C.turned([(0, 1), (10, 1)]).own
+        v, true = v @ at(pitch=30, yaw=30)[:3, :3].T, 10 * math.pi
+    assert C.Shape(v, t).level == pytest.approx(true, rel=.08)
+
+
+def test_a_wide_roof_holds_what_falls_on_it():
+    # FAILED: on a roof 16 m wide it is let through after 60 bounces, 0.5 m3 at once in the tank (up to 14 m wide: 0).
+    s = C.Shape(*sheets(((-10, -8, 0), (10, 8, 2), True)))
+    w, worst = C.World([C.Container(s, "Water", 0.0)], [C.Source("Gravel", .2, 1.0)], floor=-3.0), 0.0
+    for k in range(230):
+        w.step(F([at(0, 0, 1)], sources=[(at(0, .1, 5, pitch=90), 2.0 if k < 60 else 0)]), .04 if k else 0)
+        p = w.air
+        worst = max(worst, float(p[(abs(p[:, 0]) < 9.8) & (abs(p[:, 1]) < 7.8) & (p[:, 2] > 1) & (p[:, 2] < 2.9), C.MUCH].sum()))
+    assert worst < 1e-6
+
+
+def test_water_flows_in_very_slow_motion_too(skip_):
+    # FAILED: at 1000 pictures a second it stays 1 deg leaning for good (from 500 a second down it flows): "lies still" is a
+    # speed and a height per picture, not per second.
+    c = C.Container(skip_, "Water", .5)
+    w = C.World([c])
+    w.step(F([at()]), 0)
+    M = c.M.copy()
+    for _ in range(300):
+        w.step(F([at(pitch=-1)]), .001)
+    assert np.abs(c.M - M).max() * c.loose / c.view.area > .002
