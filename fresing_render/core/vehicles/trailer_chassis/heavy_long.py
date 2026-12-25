@@ -97,7 +97,7 @@ def dolly(v):
     for d in ax:
         s.box("AXLE BEAM", "body", (d - .14, d + .14), (-w + .20, w - .20), (z - .185, z - .045), .010)
     s.box("DOLLY DECK", "alu", (a + .06, r - .06), (-w + .086, w - .086), (z - .030, z), .003)
-    edge(s, a, r, z, w, "new", .13)
+    edge(s, a, r, z, w, v.build, .13)
     for d in (a, r - .06):
         s.box("DECK END", "body", (d, d + .06), (-w + .086, w - .086), (z - .13, z + .006), .008)
     for q in (1, -1):
@@ -140,7 +140,7 @@ MODULES = (
             numbers={"length": (11.0, 16.5, .01, 13.6), "floor": (1.05, 1.65, .01, 1.30)}, tyres=(*BIG, *SMALL), lines=(2, 6), over=.17, pull=(13.0, 13.0, .5), girder=.29, legs=lambda q: q.floor - .17, under=lambda q: q.floor - .64,
             marks=lambda q, d: (q.floor - .19, 0.0) if q.deck_at(d) else (q.floor - .40, .21), gives=("floor", "spine", "pulls", "rests", "boards"), tare=lambda q, n: 4.0 + .28 * q.whole + .8 * n + 1.1 * (int(q.own("frame", q.F).get("tubes") or 1) - 1),
             usual={"body": "open", "frame_paint": "body", "steering": "led", "axles": 4, "stand": "square", "overhang": 2.10}),
-    Chassis("pole_dolly", "A dolly that steers itself, the load between it and the truck", dolly, weight=.4, asks=("axles", "rear", "bogie_z", "wide", "seat"), fields=(_REACH,), lay=lay_dolly, fronts=("on_fifth",), axle=("low_arm",), tyres=SMALL,
+    Chassis("pole_dolly", "A dolly that steers itself, the load between it and the truck", dolly, weight=.4, asks=("axles", "rear", "bogie_z", "wide", "seat"), fields=(_REACH, LOOK), lay=lay_dolly, fronts=("on_fifth",), axle=("low_arm",), tyres=SMALL,
             lines=(2, 5), over=.18, girder=.55, legs=lambda q: 1.0, under=lambda q: .60, out=.04, top=lambda q: _dolly_z(q) + .84, nose=_LAMPS, marks=lambda q, d: (_dolly_z(q) - .095, 0.0) if q.deck_at(d) else None,
             gives=("beam", "rests", "bogie", "boards", "narrow_nose"), tare=lambda q, n: 1.6 + 1.75 * n, usual={**_PLAIN, "body": "saddles", "load": "pole", "stand": "none", "steering": "bogie", "axles": 3, "ahead": .62}),
 )

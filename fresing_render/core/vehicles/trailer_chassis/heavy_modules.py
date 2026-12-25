@@ -20,14 +20,21 @@ PACK = 2.4                               # a drawbar longer than this has a powe
 UNIT = 6                                 # lines of the longest unit that is drawn as one
 
 
-def unit(s, d0, d1, z, w, y0=0.0, ahead=False, behind=False):
+def unit(s, d0, d1, z, w, y0=0.0, ahead=False, behind=False, sides=(1, -1), look="new"):
     """One module, ``w`` half its width: a spine, bent cross beams, the steel deck with its slots, oil pipes, eyes to couple the next one."""
     near = s.near
     Y = lambda a, b: (y0 + a, y0 + b)                                 # noqa: E731
     s.box("SPINE", "body", (d0 + .02, d1 - .02), Y(-.40, .40), (z - .545, z - .02), .014)
     s.box("DECK", "body", (d0 + .012, d1 - .012), Y(-w + .072, w - .072), (z - .024, z), .003)
     for q in (1, -1):
-        s.box("DECK EDGE", "body", (d0 + .012, d1 - .012), Y(*sorted((q * (w - .072), q * w))), (z - .185, z + .001), .008)
+        if look == "new" or not near:
+            s.box("DECK EDGE", "body", (d0 + .012, d1 - .012), Y(*sorted((q * (w - .072), q * w))), (z - .185, z + .001), .008)
+        else:                                                         # older: an open channel with ribs
+            s.box("DECK EDGE", "body", (d0 + .012, d1 - .012), Y(*sorted((q * (w - .050), q * (w - .038)))), (z - .200, z), 0, 0)
+            for h in (z - .012, z - .200):
+                s.box("DECK EDGE", "body", (d0 + .012, d1 - .012), Y(*sorted((q * (w - .074), q * w))), (h, h + .012), 0, 0)
+            for d in spots(d0, d1, .375, .19):
+                s.box("EDGE RIB", "body", (d - .006, d + .006), Y(*sorted((q * (w - .038), q * (w - .004)))), (z - .188, z - .012), 0, 0)
         for f in (.36, .62, .86) if near else ():
             s.box("DECK SLOT", "dark", (d0 + .12, d1 - .12), Y(q * w * f - .017, q * w * f + .017), (z, z + .0015), 0, 0)
     n = max(1, round((d1 - d0) / .75))
@@ -37,7 +44,7 @@ def unit(s, d0, d1, z, w, y0=0.0, ahead=False, behind=False):
         for q in (1, -1):
             deep = .30 if k % 2 == 0 else .17                         # (over a line of wheels the beam is low)
             s.side_plate("CROSS BEAM", "body", [(a - .05, z - .024), (a + .05, z - .024), (a + .035, z - deep), (a - .035, z - deep)], sorted((y0 + q * .40, y0 + q * (w - .06))), both=False)
-            if near and k % (2 if s.v.close or len(s.v.axles) < 13 else 4) == 0:
+            if near and q in sides and k % (2 if s.v.close or len(s.v.axles) < 13 else 4) == 0:
                 s.box("LASHING PLATE", "galv", (a - .055, a + .055), Y(*sorted((q * (w - .002), q * (w + .010)))), (z - .145, z - .045), .004)
                 s.tube("LASHING RING", "steel", [(a - .03, y0 + q * (w + .012), z - .07), (a - .03, y0 + q * (w + .020), z - .135), (a + .03, y0 + q * (w + .020), z - .135), (a + .03, y0 + q * (w + .012), z - .07)], .009, 5)
     if near:
@@ -56,13 +63,13 @@ def unit(s, d0, d1, z, w, y0=0.0, ahead=False, behind=False):
                 s.box("COUPLING EYE", "steel", (d - .03 * (k > 0) - .075 * (k < 0), d + .075 * (k > 0) + .03 * (k < 0)), Y(y - .045, y + .045), (h - .07, h + .07), .012)
 
 
-def units(s, places, p, z, w, y0=0.0):
-    """The lines ``places`` as units of at most ``UNIT`` lines, coupled."""
+def units(s, places, p, z, w, y0=0.0, sides=(1, -1), look="new"):
+    """The lines ``places`` as units of at most ``UNIT`` lines, coupled. ``sides`` = those one sees: with rings."""
     n = len(places)
     k, at = -(-n // UNIT), 0
     for j in range(k):
         m = n // k + (j < n % k)
-        unit(s, places[at] - p / 2, places[at + m - 1] + p / 2, z, w, y0, j > 0, j < k - 1)
+        unit(s, places[at] - p / 2, places[at + m - 1] + p / 2, z, w, y0, j > 0, j < k - 1, sides, look)
         at += m
 
 
@@ -99,12 +106,12 @@ def rows(v):
     a = ax[0] - p / 2
     if v.side == "two":
         for y in (w / 2, -w / 2):
-            units(s, ax, p, z, w / 2 - .02, y)
+            units(s, ax, p, z, w / 2 - .02, y, (1 if y > 0 else -1,), v.build)
         for d in spots(a, r, 1.5, .4):                                # what holds the two rows together
             s.box("ROW COUPLING", "steel", (d - .10, d + .10), (-.16, .16), (z - .16, z - .06), .010)
         boxes = [(a, r, w, z - .19, z), (a, r, w * .62, z - .5, z - .19)]
     else:
-        units(s, ax, p, z, w)
+        units(s, ax, p, z, w, look=v.build)
         boxes = [(a, r, w, z - .19, z), (a, r, .42, z - .555, z - .19)]
     return s.ready(boxes)
 
@@ -150,8 +157,8 @@ def between(v):
     s, ax, p, z, f, kind = Bench(v, "body"), v.axles, v.pitch, HEAVY, v.floor, v.kind
     (e0, e1, lead), w, k = v.laid, v.wide / 2, v.front_lines
     if k:
-        units(s, ax[:k], p, z, w)
-    units(s, ax[k:], p, z, w)
+        units(s, ax[:k], p, z, w, look=v.build)
+    units(s, ax[k:], p, z, w, look=v.build)
     a, b, far = e0 + lead, e1 - lead, []
     boxes = [(ax[k] - p / 2, v.rear, w, z - .19, z), (ax[k] - p / 2, v.rear, .42, z - .55, z - .19)] + ([(ax[0] - p / 2, e0, w, z - .19, z)] if k else [])
     if kind == "spacer":
@@ -241,8 +248,8 @@ def lay_girder(q):
 def girder(v):
     s, ax, p, z, f = Bench(v, "body"), v.axles, v.pitch, HEAVY, v.floor
     (e0, e1, m0, m1), w, W, k = v.laid, v.wide / 2, (v.wide + v.widen) / 2, v.front_lines
-    units(s, ax[:k], p, z, w)
-    units(s, ax[k:], p, z, w)
+    units(s, ax[:k], p, z, w, look=v.build)
+    units(s, ax[k:], p, z, w, look=v.build)
     top, low, head = f + 2.35, f - .22, z + .95                       # the girder: its upper and lower chord in the middle, its ends over the modules
     up = [(m0 - .5, head), (m0 + .9, head + .25), (e0 + 1.4, top), (e1 - 1.4, top), (m1 - .9, head + .25), (m1 + .5, head)]
     down = [(m0 - .5, z + .42), (e0 - .1, z + .42), (e0 + 1.4, low), (e1 - 1.4, low), (e1 + .1, z + .42), (m1 + .5, z + .42)]
@@ -316,6 +323,7 @@ def _marks_between(q, d):
     return (q.floor - .10, 0.0) if kind == "flat" else (q.floor - .10, 0.0) if kind == "vessel" else (q.floor - .20, .45)
 
 
+_LOOK = Field("build", "How it is built", (Option("new", "New: closed box edges", 3), Option("old", "Older: open channel edges with ribs", 1)))
 _ONE_TWO = Field("side", "Rows", (Option("one", "One row", 3), Option("two", "Two rows side by side", 1)))
 _BED = Field("kind", "Between the modules", (Option("flat", "A flat low bed", 3), Option("vessel", "Two beams for a tank or a vessel, open in the middle", 1), Option("spacer", "A long beam that pulls out", 1), Option("drum", "A narrow beam for cable drums", .5)))
 _HEAVY_NOSE = lambda q: {"head_z": q.pin + .12, "lamp_z": q.pin + .12, "lamp_y": 1.13, "bar": True, "out": .04} if q.semi else {"lamp_z": HEAVY - .10}                    # noqa: E731
@@ -326,13 +334,13 @@ MODULES = (
     Coupling("module_bar", "Drawbar of heavy modules, it steers their lines", module_bar, weight=.2, asks=("pin", "bar_long", "wide"), how="drawbar", height=(.55, 1.05, .82), ahead=(2.0, 5.0, 3.20), fold=60.0, wide=(2.40, 6.0),
              needs=(("heavy_lines", "That drawbar is for heavy modules"),)),
     Front("bar_front", "Straight, behind the drawbar of the modules", None, weight=.2, couples=("module_bar",), stands=(), high=lambda q: HEAVY + 1.10 if -q.ahead > PACK else 0.0),
-    Chassis("module_rows", "Heavy modules, one row or two side by side", rows, asks=("floor", "wide", "axles", "pitch", "rear"), fields=(_ONE_TWO,), lay=lay_rows, numbers={"floor": (.90, 1.55, .005, HEAVY)}, lines=(2, 20), rows=_rows,
+    Chassis("module_rows", "Heavy modules, one row or two side by side", rows, asks=("floor", "wide", "axles", "pitch", "rear"), fields=(_ONE_TWO, _LOOK), lay=lay_rows, numbers={"floor": (.90, 1.55, .005, HEAVY)}, lines=(2, 20), rows=_rows,
             under=lambda q: q.floor - .555, gives=("floor", "boards", "heavy_lines"), tare=lambda q, n: 3.6 * n * len(_rows(q)) + (4.5 if q.semi else 2.5),
             usual={**_USUAL, "width": lambda q: 6.0 if _two(q) else 3.0, "axles": 8}, marks=lambda q, d: (q.pin + .12, .50) if d < q.neck else (q.floor - .10, 0.0), **_ALL),
-    Chassis("between", "Heavy modules with a bed or a beam between them", between, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "pull", "joint", "laid", "widen"), fields=(_BED, TUBES), lay=lay_between,
-            numbers={"bed": (6.0, 16.0, .1, 9.6), "floor": (.35, 1.40, .005, .55)}, lines=(2, 14), front_lines=(2, 14), pull=(12.0, 12.0, .5), widens=3.0, under=lambda q: .2, marks=_marks_between, gives=("floor", "bed", "boards", "deep", "walls", "own_wide", "pulls", "heavy_lines"),
+    Chassis("between", "Heavy modules with a bed or a beam between them", between, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "pull", "joint", "laid", "widen"), fields=(_BED, TUBES, _LOOK), lay=lay_between,
+            numbers={"bed": (6.0, 16.0, .1, 9.6), "floor": (.35, 1.40, .005, .55)}, lines=(2, 12), front_lines=(2, 12), pull=(12.0, 12.0, .5), widens=3.0, under=lambda q: .2, marks=_marks_between, gives=("floor", "bed", "boards", "deep", "walls", "own_wide", "pulls", "heavy_lines"),
             tare=lambda q, n: 3.6 * (n + q.nf) + (4.5 if q.semi else 2.5) + .85 * q.bed, usual={**_USUAL, "width": 3.0, "axles": 5, "axles_front": 3, "floor": lambda q: HEAVY if q.own("frame", q.F)["kind"] == "spacer" else .72 if q.own("frame", q.F)["kind"] == "drum" else .55}, **_ALL),
-    Chassis("girders", "Two girders between heavy modules, the load hangs in them", girder, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "laid", "widen"), lay=lay_girder, follows=follow_girder,
+    Chassis("girders", "Two girders between heavy modules, the load hangs in them", girder, asks=("floor", "wide", "axles", "front_lines", "pitch", "rear", "laid", "widen"), fields=(_LOOK,), lay=lay_girder, follows=follow_girder,
             numbers={"bed": (8.0, 17.0, .1, 11.0), "floor": (.35, 1.60, .05, .55)}, lines=(4, 14), front_lines=(4, 14), widens=3.8, under=lambda q: .2, marks=lambda q, d: (q.pin + .12, .50) if d < q.neck else (HEAVY - .10, 0.0) if q.deck_at(d) and q.deck_at(d).name == "bogie" else (q.floor - .12, 0.0),
             top=lambda q: q.floor + 2.52, gives=("floor", "bed", "boards", "deep", "walls", "own_wide", "heavy_lines"), tare=lambda q, n: 3.6 * (n + q.nf) + (4.5 if q.semi else 2.5) + 38.0,
             usual={**_USUAL, "width": 3.0, "axles": 8, "axles_front": 8}, **{**_ALL, "weight": .1}),

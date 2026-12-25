@@ -925,7 +925,7 @@ class Layout:
         add(self.C, self.vals(self.C, {}), (X(0), 0, 0), kind="coupling")
         # axles and wheels
         t, (y, inner), many = self.tyre, self.track(), len(self.at.axles) > 4
-        side, crowd = "wheels" if many else "wheel", 2 if many and len(self.at.axles) * len(self.F.rows(self)) > 16 else many          # (2: more than sixty wheels)
+        side, crowd = "wheels" if many else "wheel", 2 if many and len(self.at.axles) * len(self.F.rows(self)) > 12 else many          # (2: more than fifty wheels)
         hang, rows = self.F.legs(self), self.F.rows(self)
         for k, d in enumerate(self.at.axles):
             up = LIFT if k in self.lifted else 0.0
@@ -941,6 +941,7 @@ class Layout:
             for s, turn, n in ((1, (1, 1), "l"), (-1, (1, -1), "r")):
                 add(shape("wheel"), v, (X(d), s * (y + rows[-1]), t.r - .012 + up), turn, f"wheel_{k + 1}{n}", side)
             for y0 in rows[1:]:                                       # modules side by side: the wheels between them
+                v = self.vals(shape("wheel"), {}, **{**f, "many": 3 if crowd == 2 else crowd})
                 for s, turn, n in ((1, (1, -1), "l"), (-1, (1, 1), "r")):
                     add(shape("wheel"), v, (X(d), s * (y0 - y), t.r - .012 + up), turn, f"wheel_{k + 1}{n}2", side)
             if self.one("guards") == "each" and self.guarded(d):

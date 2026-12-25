@@ -18,7 +18,7 @@ ROLL = .20                               # a drum in its cradle: its lowest poin
 # --------------------------------------------------------------------------------------------- cable drums
 def drum(s, v, node, at, D, W, how, build, full, plain=False):
     """One drum, its shaft at ``at`` = (d, y, z); ``how`` "y": across the trailer, "x": along it. It turns as the part ``node``."""
-    n, r, hub = v.pick(56, 36, 14), D / 2, .22 * D
+    n, r, hub = v.pick(56, 28, 12), D / 2, .22 * D
     flange, axis = ("wood", "steel")[build == "steel"], how
     t = .10 if build == "wood" else .06
     m = (s.x(at[0]), at[1], at[2])
@@ -27,7 +27,7 @@ def drum(s, v, node, at, D, W, how, build, full, plain=False):
     if build == "wood" or not s.near:
         for q in (1, -1):
             a, b = sorted((q * (W / 2 - t), q * W / 2))
-            s.add(revolve("DRUM FLANGE", flange, [(.055, a), (r - .010, a), (r, a + .010), (r, b - .010), (r - .010, b), (.055, b)], n, axis, node=node, closed=True).moved(t=m))
+            s.add(revolve("DRUM FLANGE", flange, [(.055, a), (r - .010, a), (r, a + .010), (r, b - .010), (r - .010, b), (.055, b)] if s.near else [(.055, a), (r, a), (r, b), (.055, b)], n, axis, node=node, closed=True).moved(t=m))
     else:                                                             # steel: a rim, spokes, a ring round the hub
         for q in (1, -1):
             a, b = sorted((q * (W / 2 - t), q * W / 2))
@@ -40,7 +40,7 @@ def drum(s, v, node, at, D, W, how, build, full, plain=False):
                 y = (a + b) / 2 + q * .012
                 s.tube("DRUM SPOKE", "body", [_at(at, how, p0, y), _at(at, how, p1, y)], .030, 6, node=node)
     if cable > hub:
-        rows = max(2, min(26, round(core / max(.055, .035 * D)))) if s.near and not plain else 1
+        rows = max(2, min(26 if v.close else 14, round(core / max(.055, .035 * D)))) if s.near and not plain else 1
         if rows == 1:
             prof = [(hub, -core / 2), (cable, -core / 2), (cable, core / 2), (hub, core / 2)]
         else:                                                         # the outer turns, one beside the other
@@ -48,7 +48,7 @@ def drum(s, v, node, at, D, W, how, build, full, plain=False):
             prof = [(hub, -core / 2)]
             for k in range(rows):
                 mid = -core / 2 + c * (k + .5)
-                prof += [(cable - c / 2 + c / 2 * math.sin(a), mid - c / 2 * math.cos(a)) for a in (.12, .8, math.pi / 2, math.pi - .8, math.pi - .12)]
+                prof += [(cable - c / 2 + c / 2 * math.sin(a), mid - c / 2 * math.cos(a)) for a in ((.12, .8, math.pi / 2, math.pi - .8, math.pi - .12) if v.close else (.25, math.pi / 2, math.pi - .25))]
             prof.append((hub, core / 2))
         s.add(revolve("DRUM CABLE", "black", prof, n if s.near else 14, axis, node=node, closed=True).moved(t=m))
     else:
@@ -243,7 +243,7 @@ def transformer(v):
     s.box("TRANSFORMER", "grey", (.10, n - .10), (-y + .12, y - .12), (.12, h - .20), .05, 2)
     s.box("TRANSFORMER LID", "grey", (.02, n - .02), (-y + .04, y - .04), (h - .20, h - .15), .008)
     s.box("TRANSFORMER SKID", "grey", (0, n), (y * .45, y * .70), (0, .12), .012, both=True)
-    for d in spots(.10, n - .10, .75 if v.level != "light" else 1.5, .18):
+    for d in spots(.10, n - .10, .75 if v.level != "light" else 2.5, .18):
         s.box("TRANSFORMER RIB", "grey", (d - .035, d + .035), (y - .13, y), (.16, h - .21), .006, both=True)
         if v.level == "light":
             continue
