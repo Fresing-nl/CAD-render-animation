@@ -274,3 +274,11 @@ def test_the_example_of_the_note_runs():
     g = {}
     exec("\n".join(re.findall(r"```python\n(.*?)```", text, re.S)), g)
     assert g["site"].check() == [] and not g["plan"].refused and g["again"].standing["Red car"][0] == "L1" and not g["out"].standing
+
+
+def test_a_floor_that_is_hoisted_with_its_deck():
+    hoist = P.Deck("hoist", {"road": P.At(lift=2.0), "low": P.At()}, now="low")
+    site = P.Site("hoist", (P.Slot("a", (6, 3, 0), rad(90), on="hoist", needs={"hoist": "low"}),), (), (hoist,), (),
+                  (P.Floor("quay", ((-20, -8), (0, -8), (0, 8), (-20, 8))), P.Floor("deck", ((0, -8), (12, -8), (12, 8), (0, 8)), 0.0, "hoist")))
+    p = K.load(site, [P.vehicle("Car", "car", "Small car", at=(-12, 0, 0))])
+    assert not p.refused and [s.kind for s in p.steps] == ["drive", "deck"] and p.pose("Car")[2] == pytest.approx(2.0)

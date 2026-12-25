@@ -182,17 +182,29 @@ class Scene:
             raise ValueError(wrong[0])
         self.site = site
         self._blocks, self._lanes, self._solid, self.routers = {}, {}, {}, {}
-        self.floors = W.Things()
-        by_z = {}
-        for f in site.floors:
-            by_z.setdefault(round(f.z, 3), []).append(f.outline)
-        self.levels = sorted(by_z)
-        for z, outs in sorted(by_z.items()):
-            self.floors.add_edges(W.border(outs), z, z + 0.1, "the edge of the ground")
+        self._floors = {}
 
-    def level(self, z: float) -> float:
+    def floors(self, states: dict | None = None) -> tuple:
+        """(the heights one can drive at freely, the edges of the ground there) with the decks standing so; a floor that lies aslant is none."""
+        st = self.site.states() if states is None else states
+        k = self.key(st) if any(f.on for f in self.site.floors) else ()
+        if k not in self._floors:
+            by_z, t = {}, W.Things()
+            for f in self.site.floors:
+                move = self.site.transform(f.on, st)
+                q = np.array([(*p, f.z) for p in f.outline])
+                q = q if move is None else move(q)
+                if np.ptp(q[:, 2]) < 0.02:
+                    by_z.setdefault(round(float(q[:, 2].mean()), 3), []).append(q[:, :2])
+            for z, outs in sorted(by_z.items()):
+                t.add_edges(W.border(outs), z, z + 0.1, "the edge of the ground")
+            self._floors[k] = sorted(by_z), t
+        return self._floors[k]
+
+    def level(self, z: float, states: dict | None = None) -> float:
         """The height of the floor a vehicle at about ``z`` stands on."""
-        return min(self.levels, key=lambda q: (abs(q - z), q)) if self.levels else 0.0
+        at = self.floors(states)[0]
+        return min(at, key=lambda q: (abs(q - z), q)) if at else 0.0
 
     @staticmethod
     def key(states: dict) -> tuple:
@@ -412,7 +424,7 @@ class Finder:
         self.scene, self.site, self.v, self.states, self.out = scene, scene.site, v, states, out
         self.per = W.OUT if out else W.IN
         self.least = max(v.model.limits(0.0).r_min, 0.25 * v.length if v.model.kind == "tracked" else 0.0, 0.5) * TIGHTEST
-        self.things = [scene.floors, scene.blocks(states), *(scene.solid(o, p, f) for o, p, f in others)]
+        self.things = [scene.floors(states)[1], scene.blocks(states), *(scene.solid(o, p, f) for o, p, f in others)]
         self.high = W.Things()
         for t in self.things[1:]:
             _into(self.high, t)
@@ -426,12 +438,15 @@ class Finder:
             scene.routers[k] = Router(scene, states, out)
         self.router = scene.routers[k]
 
+    def level(self, z: float) -> float:
+        return self.scene.level(z, self.states)
+
     def most_steps(self, n: int) -> int:
         """How long is looked: not so long while somebody else could go first, nor when a way was found and only its line did not fit."""
         return min(n, QUICK if self.quick or self.again else n)
 
     def world(self, z: float) -> W.World:
-        z = self.scene.level(z)
+        z = self.level(z)
         if z not in self._worlds:
             self._worlds[z] = W.World(self.v, self.things, z)
         return self._worlds[z]
@@ -446,7 +461,7 @@ class Finder:
         hit = world.names(np.array([(start[0], start[1], start[3])]), 0.0)
         if hit:
             raise No(f"it stands against {_and(hit)}: move it a little", "start", hit)
-        routes = self.router.route(start[:3], (*self.site.place(slot, self.states)[:3], slot.lane), self.scene.level)
+        routes = self.router.route(start[:3], (*self.site.place(slot, self.states)[:3], slot.lane), self.level)
         if not routes:
             raise No("no lane or ramp leads there from where it stands" + (" with the decks standing so" if self.site.decks else ""), "route")
         best, why = None, None
@@ -858,7 +873,7 @@ class Finder:
                 q = np.column_stack([t[:, 0], t[:, 1], t[:, 2], t[:, 3], t[:, 5]])
                 q = q[np.r_[True, np.diff(q[:, 4]) > 1e-9]]
             n = len(q)
-            rows = np.column_stack([q, np.full(n, gear), np.full(n, self.scene.level(z)), np.zeros(n), np.zeros(n)])
+            rows = np.column_stack([q, np.full(n, gear), np.full(n, self.level(z)), np.zeros(n), np.zeros(n)])
             if not world.clear(rows[:, :3], margin):
                 continue
             line, tight = driven(rows, self.v.model, r)
