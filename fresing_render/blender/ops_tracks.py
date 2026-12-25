@@ -1,6 +1,7 @@
 """Operators for tracks and belts (4 Motion > Tracks and belts, task 0079).
 
-The work is in tracks.py; here is what a button does with clicks. **Add track** starts a click picker with the hover
+**Make a track / Make a digging chain** (task 0868b, ``_Maker``) take only the wheels at the ends, or a plain block, and
+make the rest (chain_make.py). The work is in tracks.py; here is what a button does with clicks. **Add track** starts a click picker with the hover
 highlight (hover.py) that takes three kinds of click in turn, the status bar saying which: the wheels round the loop
 (Enter when all are clicked), one link of the chain, then a pad or plate if the links carry them (Enter: done). The
 same button runs without a mouse with ``"EXEC_DEFAULT"`` and the parts' object names in ``wheels``, ``chain`` and
@@ -15,7 +16,7 @@ from bpy.props import StringProperty
 
 from ..core import units_text as ut
 from ..core.words import plural
-from . import hover, joints, tracks
+from . import chain_make, hover, joints, tracks
 from .ops_flex import _name, _say, _select
 from .ops_paths import MOTOR_SPEED, MOTOR_TIME, _redraw
 
@@ -64,14 +65,31 @@ def add_motor_step(scene, item):
     b = a.blocks.add()
     lead = tracks.lead_name(item)
     b.kind, b.joint, b.start, b.duration, b.easing = "MOTOR", lead, round(start, 2), MOTOR_TIME, "LINEAR"
-    j = joints.find(scene, lead)
-    if j is not None and j.kind == "ROTATE":            # task 0529: a followed drive turns as fast as gives 10 m/min
-        g, _why = tracks._metres_per(scene, item, j)
-        b.speed_rpm = round(MOTOR_SPEED / (joints.TURN * abs(g)), 2) if g else 12.0
-    else:
-        b.speed_mmin = MOTOR_SPEED
+    _set_speed(scene, item, b, 60.0 * item.make.speed if item.make.on else MOTOR_SPEED)
     a.blocks_index = len(a.blocks) - 1
     return a, b
+
+
+def _set_speed(scene, item, b, mmin: float) -> None:
+    """A Run motor step runs the chain ``mmin`` m/min."""
+    j = joints.find(scene, tracks.lead_name(item))
+    if j is not None and j.kind == "ROTATE":            # task 0529: a followed drive turns as fast as gives that speed
+        g, _why = tracks._metres_per(scene, item, j)
+        b.speed_rpm = round(mmin / (joints.TURN * abs(g)), 2) if g else 12.0
+    else:
+        b.speed_mmin = mmin
+
+
+def speed_to_steps(scene, item) -> int:
+    """Task 0868b: the made chain's Speed changed: the Run motor steps on its own speed joint run at it. How many."""
+    n = 0
+    if item.made_joint and not item.drive:
+        for a in scene.fresing.animations:
+            for b in a.blocks:
+                if b.kind == "MOTOR" and b.joint == item.joint:
+                    _set_speed(scene, item, b, 60.0 * item.make.speed)
+                    n += 1
+    return n
 
 
 class FRESING_OT_track_add(_Op, bpy.types.Operator):
@@ -257,8 +275,9 @@ class FRESING_OT_track_add(_Op, bpy.types.Operator):
 
 
 class FRESING_OT_track_remove(_NeedsItem, bpy.types.Operator):
-    """Takes the chosen track off the list. Its links, pads and plates show exactly as in the CAD file again and
-    the joints the app made for it go; joints you made yourself stay. Nothing is deleted from the model"""
+    """Takes the chosen track off the list. Its links, pads and plates show exactly as in the CAD file again (a track
+    or digging chain the app made is gone, the block it stood for is back) and the joints the app made for it go;
+    joints you made yourself stay. Nothing is deleted from the model"""
 
     bl_idname = "fresing.track_remove"
     bl_label = "Remove track"
@@ -281,7 +300,10 @@ class FRESING_OT_track_select(_NeedsItem, bpy.types.Operator):
 
     def execute(self, context):
         item = _item(context)
-        if not _select(context, tracks.parts_of(context.scene, item)):
+        parts = tracks.parts_of(context.scene, item)
+        if item.make.on and not parts:                     # (a made chain is no part: its wheels show which one it is)
+            parts = tracks.wheel_parts(context.scene, item)
+        if not _select(context, parts):
             _say(context, self, f"'{tracks.label(item)}' is hidden or its parts are gone: nothing to select",
                  "WARNING")
             return {"CANCELLED"}
@@ -289,7 +311,8 @@ class FRESING_OT_track_select(_NeedsItem, bpy.types.Operator):
 
 
 class FRESING_OT_track_motor_step(_NeedsItem, bpy.types.Operator):
-    """Adds a step 'Run motor' on this track's speed joint to the selected animation: 10 m/min for 5 seconds.
+    """Adds a step 'Run motor' on this track's speed joint to the selected animation: 5 seconds at 10 m/min, or at the
+    Speed of a track or digging chain the app made.
     Then set the speed and the time in 6 Animation and press Build & play: the pads run round and the wheels
     turn"""
 
@@ -308,8 +331,14 @@ class FRESING_OT_track_motor_step(_NeedsItem, bpy.types.Operator):
         item = _item(context)
         a, b = add_motor_step(context.scene, item)
         _say(context, self, f"Step 'Run motor' added to animation '{a.name}': '{tracks.lead_name(item)}' runs the "
-             f"chain at {ut.old(MOTOR_SPEED / 60.0, 'speed', 'm_min', 0)} for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
+             f"chain at {_speed_text(item)} for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
         return {"FINISHED"}
+
+
+def _speed_text(item) -> str:
+    if item.make.on:
+        return ut.old(float(item.make.speed), "speed", "m_s", 2)
+    return ut.old(MOTOR_SPEED / 60.0, "speed", "m_min", 0)
 
 
 class FRESING_OT_track_follow_cable(_NeedsItem, bpy.types.Operator):
@@ -360,5 +389,187 @@ class FRESING_OT_track_drive_radius(_NeedsItem, bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_track_add, FRESING_OT_track_remove, FRESING_OT_track_select, FRESING_OT_track_motor_step,
+# ---------------------------------------------------------------------------
+# tracks and digging chains the app makes (task 0868b)
+# ---------------------------------------------------------------------------
+
+class _Maker(_Op):
+    """The click picker of Make a track / Make a digging chain: the wheels at the ends (the first = the sprocket), Enter;
+    for a track one click on a plain block instead."""
+
+    WHAT = "TRACK"
+
+    wheels: StringProperty(name="Wheels", options={"SKIP_SAVE", "HIDDEN"},
+                           description="The wheels' object names, the drive first, separated by ';' (scripts and tests). "
+                                       "Empty: clicks in the 3D view")
+
+    def _prompt(self) -> str:
+        n = len(self._wheels)
+        if not n:
+            return ("Click the drive wheel (sprocket) at one end – or one plain block that stands for the track."
+                    if self.WHAT == "TRACK" else "Click the drive wheel of the chain.")
+        if n == 1:
+            return "Click the wheel at the other end."
+        return f"{n} wheels clicked: press Enter to make it, or click another wheel at an end of the loop."
+
+    def _block(self, ob) -> bool:
+        """A click on ``ob`` means the block."""
+        return self.WHAT == "TRACK" and not self._wheels and not self._round(ob)
+
+    @staticmethod
+    def _round(ob) -> bool:
+        return tracks.wheel_axis(ob) is not None and tracks.wheel_round(ob)
+
+    def _note(self, ob, name):
+        if self._block(ob):
+            return f"Block: a track takes the place of {name}"
+        return f"{'Drive wheel' if not self._wheels else f'Wheel {len(self._wheels) + 1}'}: {name}"
+
+    def _refuse(self, ob):
+        if ob.name in self._wheels:
+            return "was clicked already"
+        if ob.get(tracks.TAG) or any(w.part == ob for t in bpy.context.scene.fresing.tracks for w in t.wheels):
+            return "belongs to a track already"
+        if not self._block(ob) and not self._round(ob):
+            return "is not round all the way: click a wheel or disc"
+        return ""
+
+    def invoke(self, context, event):
+        if self.wheels or getattr(self, "block", ""):
+            return self.execute(context)
+        if context.area is None or context.area.type != "VIEW_3D":
+            self.report({"WARNING"}, "Use this from the 3D view")
+            return {"CANCELLED"}
+        self._wheels = []
+        context.window.cursor_modal_set("EYEDROPPER")
+        hover.start(context, self, self._prompt() + _KEYS, point=True,
+                    note=lambda ob, name, *_a: self._note(ob, name),
+                    refuse=lambda ob, *_a: self._refuse(ob))
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def _end(self, context):
+        hover.end(self, context)
+        context.window.cursor_modal_restore()
+        context.workspace.status_text_set(None)
+
+    def modal(self, context, event):
+        from .ops_motion import over_panel
+        hover.on_event(self, context, event)
+        if event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            self._end(context)
+            return {"CANCELLED"}
+        if event.type in {"RET", "NUMPAD_ENTER", "SPACE"} and event.value == "PRESS":
+            if len(self._wheels) < 2:
+                hover.prompt(context, "It needs a wheel at both ends. " + self._prompt() + _KEYS)
+                return {"RUNNING_MODAL"}
+            self._end(context)
+            self.wheels = SEP.join(self._wheels)
+            return self._done(context)
+        if event.type != "LEFTMOUSE" or event.value != "PRESS" or over_panel(context, event):
+            return {"PASS_THROUGH"}
+        res = hover.pick(context, event)
+        if res is None:
+            hover.prompt(context, "Missed the model. " + self._prompt() + _KEYS)
+            return {"RUNNING_MODAL"}
+        ob = res[0]
+        why = self._refuse(ob)
+        if why:
+            hover.prompt(context, f"'{_name(ob)}' {why}. " + self._prompt() + _KEYS)
+            return {"RUNNING_MODAL"}
+        if self._block(ob):
+            self._end(context)
+            self.block = ob.name
+            return self._done(context)
+        self._wheels.append(ob.name)
+        hover.prompt(context, self._prompt() + _KEYS)
+        _redraw(context)
+        return {"RUNNING_MODAL"}
+
+    def _done(self, context):
+        result = self.execute(context)
+        _redraw(context)
+        return result
+
+    def execute(self, context):
+        scene = context.scene
+        word = "track" if self.WHAT == "TRACK" else "digging chain"
+        names = _names(self.wheels)
+        block = getattr(self, "block", "")
+        for n in names + ([block] if block else []):
+            if bpy.data.objects.get(n) is None:
+                _say(context, self, f"There is no part '{n}'", "ERROR")
+                return {"CANCELLED"}
+        if not names and not block:
+            _say(context, self, "Press this in the 3D view, then click the wheels", "WARNING")
+            return {"CANCELLED"}
+        try:
+            item = chain_make.make(scene, self.WHAT, [bpy.data.objects[n] for n in names],
+                                   bpy.data.objects[block] if block else None)
+        except tracks.TrackError as exc:
+            _say(context, self, str(exc), "ERROR")
+            return {"CANCELLED"}
+        except Exception as exc:                      # noqa: BLE001 - a fault in the app: named, in full on the console
+            import traceback
+            traceback.print_exc()
+            _say(context, self, f"The {word} could not be made (a fault in the app: {type(exc).__name__}: {exc})", "ERROR")
+            return {"CANCELLED"}
+        round_ = f"in place of '{tracks._name(item.make.block)}'" if block else \
+            f"round {plural(len(item.wheels), 'wheel')}"
+        text = f"'{tracks.label(item)}': {plural(item.links, 'link')} of {ut.mm(item.pitch, 0)} {round_}. Change its " \
+               "sizes under the list; Add a Run motor step makes it run"
+        if item.make.boom:
+            text += f". It gets longer with '{item.make.boom}'"
+        _say(context, self, text)
+        return {"FINISHED"}
+
+
+class FRESING_OT_track_make(_Maker, bpy.types.Operator):
+    """Makes a crawler track for a machine that has only wheels or a plain block there. Press this, then click the drive
+    wheel and the wheel at the other end and press Enter – or click the block. The app makes shoes, links, rollers and
+    sprocket teeth that fit; pick the kind of shoe and the sizes below the list. Esc cancels"""
+
+    bl_idname = "fresing.track_make"
+    bl_label = "Make a track"
+
+    block: StringProperty(name="Block", options={"SKIP_SAVE", "HIDDEN"},
+                          description="The plain part the track takes the place of (its object name)")
+
+
+class FRESING_OT_digging_chain_make(_Maker, bpy.types.Operator):
+    """Makes a digging chain round a boom. Press this, then click the drive wheel at the head and the wheel at the nose
+    and press Enter. The app makes links, teeth and scraper bars; their sizes and pattern are below the list. When a
+    slide joint makes the boom longer the chain gets more links. Esc cancels"""
+
+    bl_idname = "fresing.digging_chain_make"
+    bl_label = "Make a digging chain"
+
+    WHAT = "CHAIN"
+
+
+class FRESING_OT_track_read_again(_NeedsItem, bpy.types.Operator):
+    """Reads the wheels of this made track or digging chain again: after you put a wheel or the boom on another joint.
+    Its sizes stay. Build animation does the same by itself"""
+
+    bl_idname = "fresing.track_read_again"
+    bl_label = "Read the wheels again"
+
+    @classmethod
+    def poll(cls, context):
+        return super().poll(context) and _item(context).make.on
+
+    def execute(self, context):
+        item = _item(context)
+        try:
+            chain_make.read_again(context.scene, item)
+        except tracks.TrackError as exc:
+            _say(context, self, str(exc), "ERROR")
+            return {"CANCELLED"}
+        item = _item(context)
+        _say(context, self, f"'{tracks.label(item)}' read again: {plural(item.links, 'link')}"
+             + (f", longer with '{item.make.boom}'" if item.make.boom else ""))
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_track_make, FRESING_OT_digging_chain_make, FRESING_OT_track_read_again, FRESING_OT_track_add, FRESING_OT_track_remove, FRESING_OT_track_select, FRESING_OT_track_motor_step,
            FRESING_OT_track_follow_cable, FRESING_OT_track_drive_radius)
