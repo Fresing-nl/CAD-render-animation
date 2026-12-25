@@ -29,6 +29,10 @@ APP = {
                                   "def models():\n    return sorted(os.listdir(os.path.join(HERE, '..', 'data', 'models')))\n",
     "fresing_render/core/other.py": "def nobody():\n    return 1\n",
     "fresing_render/core/worker.py": "from fresing_render.core import units\n\nif __name__ == '__main__':\n    print(units.feet(2))\n",
+    "fresing_render/blender/__init__.py": "",
+    "fresing_render/blender/drive.py": "import os\n\n\ndef _load_kinds():\n    d = os.path.join(os.path.dirname(__file__), '..', 'core')\n"
+                                       "    return [open(os.path.join(d, n)).read() for n in os.listdir(d) if n.startswith('drive_')]\n",
+    "fresing_render/core/drive_car.py": "WHEELS = 4\n",
     "fresing_render/data/sizes.txt": "1\n2\n",
     "fresing_render/data/models/a.step": "a\n",
     "fresing_render/data/loose/l.txt": "loose\n",
@@ -45,9 +49,11 @@ APP = {
     "tests/test_git.py": "import os\nimport subprocess\n\n\ndef test_git():\n    subprocess.run(['git', 'status'], cwd=os.path.dirname(__file__), capture_output=True)\n",
     "tests/test_hidden.py": "import os\nimport subprocess\nimport sys\n\n\ndef test_hidden():\n"
                             "    subprocess.run([sys.executable, '-c', 'pass', os.path.abspath(__file__)], env={'PATH': os.environ['PATH']})\n",
+    "tests/test_kinds.py": "import os\nimport sys\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
+                           "from fresing_render.blender import drive\n\n\ndef test_kinds():\n    assert drive._load_kinds()\n",
     "tests/test_red.py": "def test_red():\n    assert 0\n",
 }
-TESTS = ["tests/" + n for n in ("test_volume.py", "test_files.py", "test_program.py", "test_shell.py", "test_git.py", "test_hidden.py", "test_red.py")]
+TESTS = ["tests/" + n for n in ("test_volume.py", "test_files.py", "test_program.py", "test_shell.py", "test_git.py", "test_hidden.py", "test_red.py", "test_kinds.py")]
 
 
 def _write(root, files):
@@ -119,10 +125,11 @@ UNITS, BOX = "fresing_render/core/units.py", "fresing_render/core/box.py"
     ({"fresing_render/data/extra.txt": "x"}, {"files"}),                                # it asked, and it was not there
     ({"fresing_render/data/models/b.step": "b"}, {"files"}),                            # a new file in a folder it lists
     ({"fresing_render/data/loose/l.txt": "x"}, {"shell"}),                                # read by a program that is not Python
+    ({"fresing_render/core/drive_boat.py": "x = 1\n"}, {"kinds"}),                       # the start looks for files called that
     ({"tests/helper.py": "WANT = 8\n"}, {"volume"}),
     ({"tests/test_volume.py": ("Box(200)", "Box(100)")}, {"volume"}),
-    ({"tests/conftest.py": "import sys\n"}, {"volume", "files", "program", "shell"}),   # counts for every test
-    ({"tools/requirements-dev.txt": "numpy==1\n"}, {"volume", "files", "program", "shell"}),
+    ({"tests/conftest.py": "import sys\n"}, {"volume", "files", "program", "shell", "kinds"}),   # counts for every test
+    ({"tools/requirements-dev.txt": "numpy==1\n"}, {"volume", "files", "program", "shell", "kinds"}),
 ])
 def test_a_change_to_something_it_uses_makes_it_run(app, change, more):
     assert runs(app, change) == NEVER | more
@@ -133,6 +140,7 @@ def test_a_change_to_something_it_uses_makes_it_run(app, change, more):
     {UNITS: ("NOT_USED = 3", "NOT_USED = 4")},
     {"fresing_render/__init__.py": ('"0.2.1"', '"0.2.2"')},                             # the merge train's version number
     {"docs/guide.md": "new\n"},
+    {"fresing_render/core/new.py": "x = 1\n"},                                          # not one of the names it looks for
 ])
 def test_a_change_to_something_nobody_uses_keeps_them(app, change):
     assert runs(app, change) == NEVER
@@ -183,6 +191,20 @@ def test_another_list_of_what_blender_calls_keeps_nothing(app):
 def test_a_test_that_reads_the_apps_lists_always_runs():
     assert pick.is_guard("for f in functions.FUNCTIONS:") and pick.is_guard("x.bl_rna.properties")
     assert not pick.is_guard("assert box.volume() == 3")
+
+
+def test_the_tours_list_counts_for_a_test_that_looks_in_it():
+    """Every start of the app calls ``tour.find`` (each stop looks whether its name is free): only a test whose own code
+    leads there reads the list – else every new tour set would make every test run."""
+    src = {"fresing_render/blender/tour.py": "STOPS = []\n\n\ndef find(i):\n    return next((s for s in STOPS if s == i), None)\n\n\n"
+                                             "def stop(i):\n    find(i)\n    STOPS.append(i)\n",
+           "tests/test_a.py": "from fresing_render.blender import tour\nassert tour.find('x')\n",
+           "tests/test_b.py": "from fresing_render.blender import tour\nassert tour\n"}
+    s = pick.State({p: str(i) for i, p in enumerate(src)}, lambda p: tr._pieces(src[p].encode()))
+    start = {(pick.TOUR, "find"), (pick.TOUR, "stop")}
+    for t, reads in (("a", True), ("b", False)):
+        dep = {"mods": {pick.TOUR: {"find", "stop"}, f"tests/test_{t}.py": set()}, "whole": set(), "dirs": set(), "trees": set(), "asked": set()}
+        assert (("L", "fresing_render/blender/tour_sets", "") in pick.keys(dep, pick.Graph(s), "own", start)) is reads
 
 
 # ---------------------------------------------------------------------------------------------- each file alone

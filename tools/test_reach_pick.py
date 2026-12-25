@@ -20,6 +20,7 @@ Two **levels** are kept side by side:
 - ``careful``  as ``own``, but every function that ran counts, also the app's start, and so does what lies in a folder
                the test listed
 """
+import fnmatch
 import hashlib
 import os
 import re
@@ -36,7 +37,9 @@ LINES = APP + "pccheck/lines/"
 PROPS = APP + "blender/props"
 READERS = {APP + "core/functions/__init__.py": (APP + "core/functions/", {"Function", "_load_families", "fn", "Function.shown_in"}),
            APP + "blender/tour.py": (APP + "blender/tour_sets/", None)}      # None: only these read it:
-TOUR_READS = {"find", "apply", "build_all", "open_set"}
+TOUR_READS = {"apply", "build_all", "open_set"}
+TOUR = APP + "blender/tour.py"                         # its ``find`` runs at every start (each stop looks whether its name is free):
+#                                                        it reads the list only when the test's own code leads to it
 # what counts for every test: the packages, Blender, pytest's own settings, and how GitHub runs them
 ALWAYS = ("tools/requirements-dev.txt", "installer/Install-FresingRender.ps1", "tox.ini", "pytest.ini", ".pytest.ini",
           "setup.cfg", "pyproject.toml", "conftest.py", "tests/__init__.py", "tests/conftest.py", "tools/ci_shard.py",
@@ -96,6 +99,9 @@ class State:
             return "-" if x is None else x if kind == "P" else "there"
         if kind == "A":
             return "there" if f in self.files or f in self.dirs else "-"
+        if kind == "L" and "*" in f:                  # only the names it looks for
+            d, _, n = f.rpartition("/")
+            return h(*sorted(fnmatch.filter(self.dirs.get(d, ()), n)))
         if kind == "L":
             return h(*sorted(self.dirs.get(f, ())))
         if kind == "N":
@@ -138,7 +144,7 @@ def clean(rec, ref):
             trees.add(f.rpartition("/")[0])
     trees |= {f for f in map(norm, rec["Y"]) if f in ref.dirs}
     whole |= {f for f in map(norm, rec["Y"]) if f in ref.files}
-    dirs |= {d for d in map(norm, rec["L"]) if d in ref.dirs}
+    dirs |= {d for d in map(norm, rec["L"]) if d in ref.dirs or "*" in d}
     asked = set()
     for f in map(norm, rec["S"]):
         if f in ref.files and not f.endswith(".py"):  # it is there and somebody asked: Blender may read it without Python
@@ -313,12 +319,12 @@ def lists_read(mods):
     return lists
 
 
-def used(dep, g, start=frozenset(), register=False):
-    """-> (pieces the test's result can depend on, {(file, function) named but not run}, every word). ``start``: the start
+def used(dep, g, start=frozenset(), register=False, more=frozenset()):
+    """-> (pieces the test's result can depend on, {(file, function) named but not run}, every word, the lists it reads). ``start``: the start
     code, which counts only where the test's own code leads to it. ``register``: the package's own register() counts too
     (else the load check answers for it)."""
     mods = dep["mods"]
-    lists = lists_read(mods)
+    lists = lists_read(mods) | more
 
     def listed(f):
         return any(f.startswith(x) for x in lists)
@@ -375,7 +381,10 @@ def used(dep, g, start=frozenset(), register=False):
         for w in ws - words:
             todo += [t for t in values.get(w, ()) if t[0] in near]
         words |= ws
-    return out, there, words
+    tours = READERS[TOUR][0]
+    if (TOUR, "find") in out and tours not in lists:
+        return used(dep, g, start, register, frozenset({tours}))
+    return out, there, words, lists
 
 
 def _bare_class(f, p, g):
@@ -384,13 +393,13 @@ def _bare_class(f, p, g):
 
 def keys(dep, g, level, start, real=False):
     """Everything the test's result can depend on, as keys (see the top), worked out on the state it ran on."""
-    got, there, words = used(dep, g, start if level == "own" else frozenset(), register=level == "careful")
+    got, there, words, lists = used(dep, g, start if level == "own" else frozenset(), register=level == "careful")
     out = {("W", f, "") for f in ALWAYS + (ALWAYS_REAL if real else ())}
     out |= {("W", f, "") for f in dep["whole"]}
     out |= {("W", f, "") for f in dep["mods"] if not f.startswith(APP)}      # the test's own files and helpers: whole
     out |= {("N", w, "") for w in words if "." in w and not w.endswith(".py")}
     out |= {("A", f, "") for f in dep["asked"]}
-    out |= {("L", d, "") for d in dep["dirs"] | {x.rstrip("/") for x in lists_read(dep["mods"])}}     # a new file there too
+    out |= {("L", d, "") for d in dep["dirs"] | {x.rstrip("/") for x in lists}}     # a new file there too
     out |= {("T", d, "") for d in dep["trees"]}
     if level == "careful":
         out |= {("W", d + "/" + n, "") for d in dep["dirs"] if d != "." for n in g.s.dirs.get(d, ())

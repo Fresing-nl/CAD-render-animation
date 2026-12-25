@@ -11,7 +11,7 @@ Two sources, both built into Python: ``sys.monitoring`` PY_START, switched off p
 Every process appends lines to its own file at once (a process that is killed loses nothing):
     T <test>            what follows belongs to this test
     F <file>:<line>     a function that ran (0 = the module's own top-level code)
-    O <file>            a file opened for reading       L <folder>   a folder listed
+    O <file>            a file opened for reading       L <folder>[/<pattern>]   a folder listed
     D / E               the same, by one of the app's finders at the start (see _FINDERS)
     S <path>            it asked whether this is there
     X <path>            a path of the repository on the command line of a Python program it started
@@ -33,6 +33,9 @@ _paths: dict = {}
 # tour sets and asset ids there are) – kept apart (D a file, E a folder), unless a test calls them itself
 _FINDERS = ("/blender/registry.py", "/core/tour_files.py", "/core/assets_registry.py", "/tour_sets/__init__.py",
             "/steps/__init__.py", "/lessons/__init__.py", "/pkgutil.py")
+# a finder that looks for files of certain names only: the folder counts by those names (L <folder>/<pattern>), the files
+# it opens as a finder's {file: (function, patterns)}
+_BY_NAME = {"/blender/drive.py": ("_load_kinds", ("drive_*.py", "vehicle_*.py"))}
 # readers that open source files only to find or load modules: covered by the module's own body
 _LOADERS = ("<frozen importlib", "/_pytest/", "/importlib/", "/warnings.py", "/traceback.py", "/linecache.py",
             "<frozen zipimport")
@@ -40,7 +43,7 @@ _SHELLS = ("sh", "bash", "xvfb-run", "env", "nice", "timeout", "setsid")     # t
 
 
 def _reader(skip=2):
-    """'' = a loader (does not count), 'find' = a finder of the app, 'read' = anything else. A loader counts as one only
+    """'' = a loader (does not count), 'find' = a finder of the app (or the names it looks for), 'read' = anything else. A loader counts as one only
     when nothing of the repository stands between it and the file (0788's breaker: a test's own read was dropped)."""
     f, ours, kind = sys._getframe(skip), False, "read"
     while f is not None:
@@ -51,6 +54,10 @@ def _reader(skip=2):
             return ""
         if any(x in fn for x in _FINDERS):
             kind = "find"
+        elif kind == "read" and fn.endswith(tuple(_BY_NAME)):
+            fun, names = _BY_NAME[next(x for x in _BY_NAME if fn.endswith(x))]
+            if f.f_code.co_name == fun:
+                kind = names
         ours = ours or bool(rel(fn))
         f = f.f_back
     return kind
@@ -166,7 +173,7 @@ def _audit(event, args):
             if r:
                 kind = _reader()
                 if kind:
-                    put(("D " if kind == "find" else "O ") + r)
+                    put(("O " if kind == "read" else "D ") + r)
         elif event in ("os.listdir", "os.scandir"):
             path = args[0]
             path = os.getcwd() if path is None else path
@@ -174,7 +181,10 @@ def _audit(event, args):
                 path = os.path.abspath(os.fsdecode(path))
                 r = "." if path == ROOT else rel(path)
                 kind = _reader() if r else ""
-                if kind:
+                if isinstance(kind, tuple):
+                    for n in kind:
+                        put(f"L {r}/{n}")
+                elif kind:
                     put(("E " if kind == "find" else "L ") + r)
         elif event == "subprocess.Popen":
             _program(args[1], args[3])
