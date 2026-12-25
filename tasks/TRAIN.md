@@ -48,19 +48,8 @@ task 0836d1 · claude/dreamy-pasteur-ejw2ug · 7b1f13ba611b2ba8968fe05a911c936e1
 task 0859e · claude/trusting-ride-75jitb · aa127d9e4a216698ec0f621534bcd18be83b30b5 · run 51803202607 · no version · queued 25 Dec 16:41
 task 0884b · claude/sleepy-euler-7igbbb · 47d1aa194c4d919cb41a617d3f7a317a04d87972 · run 51807243986 · no version · queued 25 Dec 17:11
 
-## On the train
-
-train 0.2.671 · train/0.2.671 · 9682070d11406bcced5bf3c416579ad310a6fdbd · tasks 0856b, 0860b, 0857e, 0852l, 0852d, 0852i · started 25 Dec 16:57
-task 0856b · claude/brave-newton-wy99zo · 4bf2611df527311c84e3c8ee4d1a9f388482a0fe · run 51660525029 · queued 24 Dec 21:50
-task 0860b · claude/peaceful-lovelace-b2va87 · faa2d143a59aea9753cfb6afe0314d75e1672f05 · run 51658550151 · queued 24 Dec 21:58
-task 0857e · claude/pensive-babbage-093bhy · 8b13f503f9f71a141ca5ec6fabf8fb6ac75893ec · run 51663514755 · queued 24 Dec 22:11
-task 0852l · claude/relaxed-fermat-q4t2c4 · db203218ad69c84b7864c56308945f45ef67c95d · run 51669092575 · queued 24 Dec 22:43
-task 0852d · claude/festive-gauss-is4pya · 0ef41b209d4ce18b22b7239b66f576d20be28bd1 · run 51670553908 · queued 24 Dec 23:00
-task 0852i · claude/wonderful-ritchie-o3f36w · 5b032a07ccc2168ec2c67d30695dd0e1e18fb78c · run 51672168284 · queued 24 Dec 23:04
-
 ## Left the train
 
-- 24 Dec 18:34 task 0868b sent back: train 0.2.663 (tasks 0868b) red in run 51627219437 (realapp:locations, tools/ui_test_locations.py) – fix, push, wait for green, queue again
 - 24 Dec 18:39 task 0856e waits for the next train: a conflict with task(s) 0834c, 0833e in fresing_render/blender/lifting_path.py, which are not on main yet
 - 24 Dec 19:22 train 0.2.663 (tasks 0834c, 0833e, 0847c, 0854b, 0866a) red in run 51636775886 (realapp:liftdrawing), no single task named: the next train takes at most 2
 - 24 Dec 19:51 train 0.2.663 landed on main: tasks 0834c, 0833e (47367d4)
@@ -90,3 +79,4 @@ task 0852i · claude/wonderful-ritchie-o3f36w · 5b032a07ccc2168ec2c67d30695dd0e
 - 25 Dec 15:38 main has new code (fresing_render/blender/queue.py, fresing_render/pccheck/heavy.py, tests/test_parts_app.py): the train goes on
 - 25 Dec 16:11 train 0.2.670 (tasks 0859d, 0852g, 0866c, 0856b, 0860b, 0857e) red in run 51801502803 (realapp:lessoni), no single task named: the next train takes at most 3
 - 25 Dec 16:53 train 0.2.670 landed on main: tasks 0859d, 0852g, 0866c (a09b87f)
+- 25 Dec 17:25 train 0.2.671 landed on main: tasks 0856b, 0860b, 0857e, 0852l, 0852d, 0852i (18c4fda)
