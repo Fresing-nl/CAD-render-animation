@@ -20887,6 +20887,18 @@
    ],
    "kind": "derived"
   },
+  "fr_straddle": {
+   "files": [
+    "blender/straddle_moves.py"
+   ],
+   "kind": "name"
+  },
+  "fr_straddle_load": {
+   "files": [
+    "blender/straddle_moves.py"
+   ],
+   "kind": "name"
+  },
   "fr_strength": {
    "files": [
     "blender/surroundings.py"

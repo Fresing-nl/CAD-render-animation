@@ -33,12 +33,17 @@ P = {
         ("trolley", "The trolley and its cab, from below", "", "3,-2,17.5 -5,6,22 33 .72", "close", 0), ("wheel", "Wheels and engine", "", "7,19,3 -3,12,1.7 33 .72", "close", 0), ("top", "From above: trolley, rails, walkways", "", "14,-4,33 -3.6,5,20 34 .72", "close", 0),
         ("grey", "Close-up in grey", "", "corner", "close", 1), ("near", "Normal in grey", "", "corner", "near", 1), ("spot", "Five rows, one over three, turning on the spot", "wheels=spot,stack=3,rows=5,load=box20", "top", "close", 0)]),
 }
-LINKS = {}
+LINKS = {                                           # makers' own sheets (tasks/0889/REF-heavy.md); no maker's page of a boat lift could be opened
+    "straddle_container": [("Konecranes Noell, data sheet", "https://konecranes.com/system/files/2024-06/7583_konecranes_noell_straddle_carrier_technical_document_new_brand_v6.pdf")],
+    "straddle_industry": [("Combilift SC3, brochure", "https://combilift.com/wp-content/uploads/2026/05/Combi-SC-Brochure-2019-Rev1.2.2.pdf"), ("Cometto MTH", "https://www.cometto.com/products/industrial-transporters/mth-straddle-carrier-for-trans-shipment-long-loads/")],
+    "yard_gantry": [("Konecranes, data sheet", "https://konecranes.com/sites/default/files/2024-11/7681_rtg_technical_document_v7.pdf"), ("Liebherr, description", "https://www-assets.liebherr.com/media/bu-media/lhbu-mcc/downloads-and-brochures/brochures/lcc/liebherr-rtg-cranes-technical-description.pdf")]}
 
 
-def pictures(kind, width=720):
+def pictures(kind, only=(), width=720):
     os.makedirs(os.path.join(OUT, "img"), exist_ok=True)
     for name, _cap, choices, cam, level, grey in P[kind][2]:
+        if only and name not in only:
+            continue
         shot = ["--shot", cam] if "," not in cam else ["--cam", cam]
         subprocess.run([sys.executable, os.path.join(HERE, "straddle_sheet.py"), "--kind", kind, "--set", choices, *shot, "--level", level, *(["--grey"] if grey else []), "--out", os.path.join(OUT, "img"), "--name", f"{kind}_{name}",
                         "--width", str(width), "--samples", "16"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -86,9 +91,10 @@ def page():
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--pictures", default="", choices=("", *P))
+    p.add_argument("--only", default="", help="names of some of its pictures")
     p.add_argument("--page", action="store_true")
     q = p.parse_args()
     if q.pictures:
-        pictures(q.pictures)
+        pictures(q.pictures, q.only.split(",") if q.only else ())
     if q.page:
         page()

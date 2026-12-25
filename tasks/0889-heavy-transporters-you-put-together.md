@@ -94,6 +94,21 @@ With a's wheel pair and arm where the real one has them: **yard transporter** fo
 
 **Boat lift** with slings (25 – 1,000 t; the slings follow the hull of 0837's boats or the user's) · **straddle carrier** for containers, one over two and one over three, and one for beams and concrete · **gantry on tyres** for containers and for a yard. Wheels turn, spreader and slings go up and down, crab runs along. Sizes as numbers in real steps. Ready moves: boat lifted out of the water and driven off; container picked and stacked. **Pictures** and a short clip.
 
+### Report (0889e, 25 Dec 2026)
+
+**Made:** boat lift 25 – 1,000 t (motor or sailing boat, 2 – 16 slings, 4 – 32 wheels, cab or radio), straddle carrier for containers (over one, two, three), straddle carrier for
+yards (20 – 100 t, girder or container in chains, beams that rise on masts), gantry on tyres (5 – 10 rows, one over 3 – 6, spreader or hook). Each a file in `core/vehicles/heavy_kinds/`;
+note for 0889b, c, f and 0900: `tasks/0889/STRADDLE-API.md`. Pictures and clip: `tasks/0889_page/e`.
+**Slings** follow any hull (`slings.py`): checked on 40 random hulls, never more than 12 mm into the shape, no shorter way round exists. `straddle.carry` = the same on a boat of the user's.
+**Moves:** ordinary joints and joint steps; `boat_out`, `stack` (a carrier or a gantry).
+**Triangles:** Close-up 44,000 – 142,000, Normal 14,000 – 42,000, light 700 – 3,700; the 1,000 t boat lift (32 wheels, 16 slings) 270,000 / 56,000 / 6,100.
+**Found by the tests and fixed:** the container carrier's lower sheaves ran into the upper ones at the top of the lift; a container taken straight across went through the stack between
+(`over=` now, refused when it cannot be); sizes said less than the shapes took; a picked thing was read before it had a place.
+**Assumed:** boat lifts between the two sheets (35 t, 1,100 t) are worked out, not measured; number of slings by size is our estimate.
+**Left open:** not offered in the app (0889f: page, sets, tour, PC check, guide). Wheels roll right straight ahead and crosswise only; bends are 0889c's. No independent tester: the brief asked for
+none; the sling tests are written from the geometry, not from the code. The second AI's review follows after the merge.
+**Runs / effort:** RUNS. Opus · Medium was right.
+
 # 0889f – Random by use, on the page
 
 **Who:** worker · **Model:** Opus · effort Medium · **Status:** waits for 0883l, 0883m on `main`, b and d · **Area:** rows in 0883l's use table, groups on 0883m's page, starter set, tour, PC check, guide

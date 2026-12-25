@@ -245,7 +245,9 @@ def lettering(b, text, at, look, h, mat="white_lamp", node="body", board=False):
         b.add(slab("BOARD", "frame_grey", rect(-w / 2, -h * .70, w / 2, h * .70, .10 * h, 3), TOP, -.034, 0, .004 if b.v.close else 0).moved(R, at, node=node))
     for k, c in enumerate(text):
         dx = (k - (len(text) - 1) / 2) * step
-        if c.isdigit():
+        if c == "1":                                                # one bar as high as the others
+            shapes = [np.array([(-h * .085, -h / 2), (h * .085, -h / 2), (h * .085, h / 2), (-h * .085, h / 2)])]
+        elif c.isdigit():
             shapes = figure(c, h)
         elif c == "t":                                              # tonnes
             s, u = h * .17, h * .62
@@ -383,7 +385,7 @@ def cab(b, at, size, look, node="body", side=1, floor=True, roof=BED, frame=BED)
     add(rbox("SCREEN", "black", (.03, .28, .20), (.44, -.30 * k, .11 + .95 * k), .01, 1))
     add(tube("SCREEN ARM", "black", [(.24, -.36 * k, .11 + .60 * k), (.42, -.31 * k, .11 + .90 * k)], .012, 6))
     if v.close:
-        f = lambda s, y: front[0] + (front[3] - front[0]) * s + [0, y - w, 0] + nn * .02          # noqa: E731
+        f = lambda s, y: (front[0] + (front[3] - front[0]) * s) * [1, 0, 1] + [0, y, 0] + nn * .02          # noqa: E731
         add(tube("WIPER", "black", [f(.02, .18), f(.55, -.10)], .008, 6)), add(tube("WIPER", "black", [f(.30, -.22), f(.80, .02)], .010, 5))
         add(rbox("CAB COOLER", "panel_grey", (.62, W * .6, .20), (-L * .18, 0, H + .10), .03, 1))
         add(rbox("CAB COOLER GRILLE", "dark", (.02, W * .5, .12), (-L * .18 + .305, 0, H + .10), 0, 0))
