@@ -25,6 +25,7 @@ import math
 from dataclasses import asdict, dataclass, fields, replace
 
 from . import units_text as ut
+from .place_sun import RealSun
 
 # ---------------------------------------------------------------------------
 # wind: the Beaufort scale (WMO mean wind speed at 10 m, m/s, the middle of each force's band)
@@ -94,6 +95,9 @@ class State:
     mist: float = 0.0               # mist lying low over the water or the ground, 0 … 1 (1: ~120 m at the surface)
     hail: float = 0.0               # falling hail (or sleet with rain), 0 … 1
     heat: float = 0.0               # hot air: a bright haze and heat shimmer over the distance, 0 … 1
+    # task 0863e: a real place and date (core/place_sun.py). ``hour`` is then the clock time there; the date and latitude
+    # above do not count
+    real: RealSun | None = None
 
 
 # the presets of the panel: (id, label, tooltip, what differs from State())
@@ -152,7 +156,19 @@ def preset(name: str, base: State | None = None) -> State:
                 rain=0.0, drop_size=State.drop_size, wet=0.0, snow=0.0, snow_cover=0.0, wind=State.wind,
                 floodlights="AUTO", flood_strength=State.flood_strength, lightning=0.0, mist=0.0, hail=0.0, heat=0.0)
     keep.update(PRESETS[name][2])
+    if base.real is not None:
+        keep["hour"] = real_hour(name, base)
     return replace(base, **keep)
+
+
+def real_hour(name: str, base: State) -> float:
+    """Task 0863e: the clock time a preset takes at a real place and date. Sunrise and Sunset: when the sun stands as low as
+    in the preset, that day, there. Night shift: its own 23:00. Any other weather keeps the time that is set."""
+    if name in ("SUNRISE", "SUNSET"):
+        el, _az = sun_position(PRESETS[name][2]["hour"])
+        got = base.real.low_sun(el, evening=name == "SUNSET")
+        return base.hour if got is None else got
+    return PRESETS[name][2]["hour"] if name == "NIGHT_SHIFT" else base.hour
 
 
 def as_dict(st: State) -> dict:
@@ -204,6 +220,8 @@ def sun_position(hour: float, day: int = EQUINOX_DAY, latitude: float = DEFAULT_
 
 
 def sun_of(st: State) -> tuple[float, float]:
+    if st.real is not None:                 # task 0863e
+        return st.real.sun(st.hour)
     return sun_position(st.hour, st.day if st.use_date else EQUINOX_DAY, st.latitude)
 
 
@@ -328,12 +346,12 @@ def _light_parts(el: float, bearing: float) -> tuple:
 
 
 @functools.lru_cache(maxsize=512)
-def _clock_table(h0: float, h1: float, day: int, latitude: float) -> tuple:
+def _clock_table(h0: float, h1: float, day: int, latitude: float, real: RealSun | None = None) -> tuple:
     """(hours, share of the step) along the clock's way ``h0`` → ``h1`` (h1 ≥ h0): each piece of the way gets time
     by how much the light changes on it, plus an even part."""
     n = CLOCK_SAMPLES
     hours = [h0 + (h1 - h0) * i / n for i in range(n + 1)]
-    parts = [_light_parts(*sun_position(h % 24.0, day, latitude)) for h in hours]
+    parts = [_light_parts(*(real.sun(h) if real is not None else sun_position(h % 24.0, day, latitude))) for h in hours]
     work = [0.0]
     for i in range(1, n + 1):
         work.append(work[-1] + sum(abs(x - y) for x, y in zip(parts[i], parts[i - 1])))
@@ -345,7 +363,8 @@ def _clock_table(h0: float, h1: float, day: int, latitude: float) -> tuple:
     return tuple(hours), tuple(share)
 
 
-def clock_at(h0: float, h1: float, f: float, day: int = EQUINOX_DAY, latitude: float = DEFAULT_LATITUDE) -> float:
+def clock_at(h0: float, h1: float, f: float, day: int = EQUINOX_DAY, latitude: float = DEFAULT_LATITUDE,
+             real: RealSun | None = None) -> float:
     """The clock a share ``f`` (0 … 1) through a step from ``h0`` to ``h1``. It goes the shorter way round the clock
     (task 0299: 22:00 → 02:00 forward through midnight, 15:00 → 14:00 back an hour – before, every earlier time ran on
     through a whole night; 12 hours apart: forward). Not even in time: through sunrise and sunset the clock slows down
@@ -360,7 +379,7 @@ def clock_at(h0: float, h1: float, f: float, day: int = EQUINOX_DAY, latitude: f
         return a
     b = a + d
     lo, hi = (a, b) if d > 0 else (b, a)
-    hours, share = _clock_table(round(lo, 6), round(hi, 6), int(day), round(float(latitude), 4))
+    hours, share = _clock_table(round(lo, 6), round(hi, 6), int(day), round(float(latitude), 4), real)
     if d < 0:                                       # the same table, walked from its end
         f = 1.0 - f
     i = bisect.bisect_left(share, f)
@@ -397,7 +416,7 @@ def mix(a: State, b: State, f: float) -> State:
     d_day = (db - da + 183) % 366 - 183
     day = int(round(da + d_day * f - 1)) % 366 + 1
     return State(
-        hour=clock_at(a.hour, b.hour, f, da, a.latitude),
+        real=a.real, hour=clock_at(a.hour, b.hour, f, da, a.latitude, a.real),
         use_date=a.use_date or b.use_date, day=day,
         latitude=_lerp(a.latitude, b.latitude, f), north=a.north + ((b.north - a.north + 180.0) % 360.0 - 180.0) * f,
         clouds=_lerp(a.clouds, b.clouds, f), low_clouds=_lerp(a.low_clouds, b.low_clouds, f),
@@ -601,6 +620,13 @@ def part_of_day(sun_el: float, hour: float) -> str:
     return "day"
 
 
+def part_now(st: State) -> str:
+    """``part_of_day`` of a weather. At a real place the clock does not say morning or evening (the sun may stand highest at
+    14:00): the sun coming up or going down does."""
+    hour = st.hour if st.real is None else 18.0 if st.real.sinking(st.hour) else 6.0
+    return part_of_day(sun_of(st)[0], hour)
+
+
 def visibility_words(m: float) -> str:
     if m < 1000.0:
         return f"fog, {ut.m(m, 0)}"
@@ -613,10 +639,9 @@ def visibility_words(m: float) -> str:
 
 def words(st: State, place: str = "sky") -> str:
     """One line for the panel header and the tour, e.g. '13:00 day · overcast · Bft 6 · rain · haze, 8 km'."""
-    el, _ = sun_of(st)
     bits = []
     if place == "sky":
-        bits.append(f"{clock(st.hour)} {part_of_day(el, st.hour)}")
+        bits.append(f"{clock(st.hour)} {part_now(st)}")
         bits.append("overcast" if st.clouds >= 0.8 else "cloudy" if st.clouds >= 0.4 else "clear")
     if place != "indoor":
         bits.append(f"Bft {st.wind:.0f}")

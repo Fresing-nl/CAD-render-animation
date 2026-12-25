@@ -152,6 +152,47 @@ the session stood at); it was enough. No subagents. Branch `claude/sleepy-dijkst
 3. No stair flight over the app's own 3 m, for every deck height in cm.
 4. A moved building takes its loose walls' doors along (B14): `changes` names every part that differs from a fresh build (1,600 random edits).
 
+### Report 0834e
+
+**Chat / date:** Claude Code on the web, 24 Dec 2026, Opus · effort High: right for the steel (part 1); Medium would have
+done for the rest. No subagents. Branch `claude/busy-darwin-x7j9eo`.
+
+**What changed**
+1. **Roof steel (B7):** in a room that is no plain rectangle, trusses, rafters and purlins are cut to its outline. At each
+   inner corner a girder runs on to the other side and carries what ends there; a column stands under the corner when the
+   room has columns. A crane's runway stands on the rows of columns as before, not on these.
+2. **In each other's way (B8, B9):** new lines in the problem list, each with both names: steel in front of a door or in
+   its way as it opens; a deck through a deck, or too little head room between two; a deck through a wall, an inner
+   corner or a room standing in the hall; a deck across a door; a stair through or too low under another deck; a stair
+   into a wall now names the wall. Those about doors are remarks (nothing is refused because of them). Everything is still
+   built. Add stair shows a stair through another deck in red and does not put it, as with a wall.
+3. **Stairs (B21):** one lower step more where a flight came out over 3 m. All other deck heights keep their stair.
+4. **Loose walls (B14):** a moved building's loose walls take doors, windows and flashings along. The longer random run
+   found two more parts that stayed behind: a mezzanine that stands in no room, and floor markings where a floor's edge
+   passes them. Both fixed.
+
+**An older project:** a plain rectangular hall is built exactly as before (441 halls and decks compared, part by part). An L, T or U
+shaped hall with roof steel gets the new steel, and a deck whose stair had a flight over 3 m the new stair, at its next rebuild.
+
+**Tested and measured** (4-core web machine)
+- New tests: `tests/test_workshop_0834e_steel.py` (22), `_decks.py` (19), `_loose.py` (5) and one in `test_maker_site.py` (in Blender).
+  On the old code 42 of these 47 fail; all pass now. The random halls are judged by the built meshes.
+- Flights: every cm from 1.80 to 12.00 m at three widths. Before, 14 of the 205 heights in steps of 5 cm were over 3 m.
+- Random edits: 1,600 in the test and 3,600 more with other seeds: 0 parts left behind.
+- The generator's workshops (2,940 numbers): the same settings, no new line in the problem list.
+- All 73 workshop and maker test files: green but one, `test_maker_water.py`'s undo in the real Blender. It fails the same
+  way on this machine without this task's changes, and is green on GitHub.
+- One `[full run]`, green at the first try (30 min: its jobs waited for runners).
+- One picture of an L-shaped hall looked at. Not tried by hand in the app's window.
+
+**Open points**
+- **Question for the owner:** all four ready-made halls, used wider than 15 m, start with trusses (his answer of 0624), and
+  their roller door stands in the gable right in front of the first one, so the new line shows at once: 30 x 20 x 6 m:
+  4.35 of 4.50 m stays free; 60 x 40 x 7 m: 4.00 of 5.50 m. Should they start with rafters? With those the line is gone,
+  but for the 60 x 40 x 7 m hall, where the door still rolls up into the rafter: that one needs a lower door too.
+- Not checked: steel through a tall room standing in the hall; a mezzanine's post or stair in front of a door.
+- A spiral stair and a ladder have no landings, whatever their height.
+
 # 0834f – An older project keeps its background
 
 **Who:** worker · **Model:** Sonnet · effort Medium · **Branch:** the session's · **Findings:** B6, B18 and the suspected places (`house_bake`, `shot_proposals`, `sales`, `asset_use`) · **Can start** (0805, 0815 merged)

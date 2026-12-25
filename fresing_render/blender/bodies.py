@@ -336,7 +336,7 @@ def losses(scene, ob, split: bool) -> list[str]:
 # ---- everything that names a body (task 0835e) -----------------------------------------------------------------------
 
 WORDS = {                           # a list's row in the window: "<word> "<name>""; a list not here shows its own name
-    "joints": "Joint", "cylinders": "Cylinder", "mechanisms": "Mechanism", "cables": "Cable", "flex": "Hose",
+    "joints": "Joint", "cylinders": "Cylinder", "mechanisms": "Mechanism", "loops": "Closed ring", "cables": "Cable", "flex": "Hose",
     "spools": "Drum", "tracks": "Track", "waycovers": "Way cover", "trails": "Trail line", "drives": "Drive", "cuts": "Cut-away",
     "patterns": "Pattern", "exploded_views": "Exploded view", "visibility_sets": "Visibility set",
     "shots": "Saved scene", "loads": "Lifting load", "cranes": "Crane", "items": "Measurement", "bits": "Milling bit",
