@@ -34,6 +34,7 @@ LIMIT = {"steps": 1.5, "dent": 1.2, "light": 3.0, "edge": .8}   # degrees, degre
 ACROSS = .90                                                   # a cut counts only where it goes nearly straight across the surface (within 26°)
 UNIT = {"steps": "°", "dent": "°", "light": "°", "edge": "mm"}
 ROUND_ONE_CORNER = .20                                         # bends further apart than this are two corners
+STRAIGHT = .96                                                 # and what a swing is worth only where it goes straighter still (16°): on the slope of a step it swings by itself
 LONG = .008                                                    # shorter than this nobody sees what the light does
 OWN_CORNER = 10.0                                              # a bend of more degrees than this, with the next one after a flat, is a corner of its own
 # what is drawn so on purpose: word in the piece's name or material -> why
@@ -190,9 +191,10 @@ def _lines(cuts, ax):
             continue
         n = N[:, (u, v)]
         th = np.unwrap(np.arctan2(n[:, 1], n[:, 0]))
+        flat = np.minimum(np.hypot(*n[0::2].T), np.hypot(*n[1::2].T)).repeat(2)
         s1 = np.cumsum(L)
         s0 = s1 - L
-        yield k, P, s0, s1, th, Z, closed
+        yield k, P, s0, s1, th, np.where(flat > STRAIGHT, Z, 1e6), closed
 
 
 def _bend(s0, s1, th, Z):
@@ -240,7 +242,7 @@ def _faults_on(x, a, k, z):
     for (i, j, p), (m, n, q) in zip(runs[:-1], runs[1:]):
         if p * q < 0 and x[m] - x[j - 1] < .05 and x[n - 1] - x[i] < .30:
             much = min(abs(p), abs(q))
-            if along[i + int(np.argmax(np.abs(k[i:j])))] or along[m + int(np.argmax(np.abs(k[m:n])))]:
+            if along[i + int(np.argmax(np.abs(k[i:j])))] or along[m + int(np.argmax(np.abs(k[m:n])))] or z[i:n].max() > 1e5:
                 continue
             if much < 7.0:                                       # more is a step someone drew
                 out.append(("dent", (x[i] + x[n - 1]) / 2, (x[n - 1] - x[i]) / 2, much))
@@ -254,7 +256,7 @@ def _faults_on(x, a, k, z):
         for i, j in zip(hills[:-1], hills[1:]):
             if x[j] - x[i] > ROUND_ONE_CORNER:
                 continue
-            if np.any(sg * k[i:j] < -2.0) or along[i] or along[j]:
+            if np.any(sg * k[i:j] < -2.0) or along[i] or along[j] or z[i:j].max() > 1e5:
                 continue
             m = i + int(np.argmin(q[i:j + 1]))
             low = q[m] + .2 * (min(q[i], q[j]) - q[m])            # as far as it stays above this valley, it is the same bend
@@ -418,6 +420,118 @@ def parts_of(what, level="close", pose=None):
     return V.design_of(sp).make(sp, level).parts
 
 
+# --------------------------------------------------------------------------------------------- pictures
+VIEWS = {"front": (1, 0, .12), "front_left": (1, 1, .30), "left": (0, 1, .12), "rear_left": (-1, 1, .30), "rear": (-1, 0, .12), "rear_right": (-1, -1, .30), "right": (0, -1, .12),
+         "front_right": (1, -1, .30), "above": (-.35, .2, 1), "low": (-1, .8, -.10)}
+
+
+def pictures(parts, faults, folder, views=None, close=(), width=720, samples=10, kinds=("stripes", "map")):
+    """``stripes_<view>.jpg`` = the painted and plastic pieces as dark gloss under long striped lights: on a good surface the stripes run in even curves.
+    ``map_<view>.jpg`` = all grey, the faults red. ``close`` = [(name, place, the way one looks from, how wide)]. -> the files."""
+    import bpy
+    from mathutils import Vector
+    os.makedirs(folder, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    import addon_utils
+    addon_utils.enable("cycles", default_set=True)
+    sc = bpy.context.scene
+    r = sc.render
+    r.engine, sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.max_bounces = "CYCLES", samples, False, 3
+    r.image_settings.file_format, r.image_settings.quality = "JPEG", 88
+    sc.view_settings.view_transform = "Standard"
+    w = sc.world = bpy.data.worlds.new("w")
+    w.use_nodes = True
+    n, link = w.node_tree.nodes, w.node_tree.links
+    bg = next(q for q in n if q.bl_idname == "ShaderNodeBackground")
+    co, dot, mul, sin, ramp = (n.new(q) for q in ("ShaderNodeTexCoord", "ShaderNodeVectorMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMapRange"))
+    dot.operation, mul.operation, sin.operation = "DOT_PRODUCT", "MULTIPLY", "SINE"
+    link.new(co.outputs["Generated"], dot.inputs[0]), link.new(dot.outputs["Value"], mul.inputs[0]), link.new(mul.outputs[0], sin.inputs[0]), link.new(sin.outputs[0], ramp.inputs[0])
+    ramp.inputs[1].default_value, ramp.inputs[2].default_value = -.15, .15
+    mul.inputs[1].default_value = 34.0
+    lines = link.new(ramp.outputs[0], bg.inputs[0])
+
+    def material(name, base, rough, spec):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        b = next(q for q in m.node_tree.nodes if q.bl_idname == "ShaderNodeBsdfPrincipled")
+        b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value, b.inputs["Specular IOR Level"].default_value = (*base, 1), rough, spec
+        return m, b
+    gloss, _b = material("gloss", (.004, .004, .005), .02, 1.0)
+    dull, _b = material("dull", (.05, .05, .05), .9, 0.0)
+    grey, b = material("grey", (.45, .45, .45), .8, .1)
+    at = grey.node_tree.nodes.new("ShaderNodeAttribute")
+    at.attribute_name = "fault"
+    grey.node_tree.links.new(at.outputs["Color"], b.inputs["Base Color"])
+    bad = {}
+    for f in faults:
+        bad.setdefault(f.index, []).append(f)
+    glass = ("GLASS",)
+    ps = [(i, p) for i, p in enumerate(parts) if not any(q in p.name for q in glass)]
+    V = np.concatenate([p.V for _i, p in ps])
+    k = np.cumsum([0] + [len(p.V) for _i, p in ps[:-1]])
+    T = np.concatenate([p.T + j for (_i, p), j in zip(ps, k)])
+    me = bpy.data.meshes.new("m")
+    me.from_pydata(V.tolist(), [], T.tolist())
+    me.polygons.foreach_set("use_smooth", np.ones(len(T), bool))
+    me.normals_split_custom_set_from_vertices(np.concatenate([p.N for _i, p in ps]).tolist())
+    c = []
+    for i, p in ps:
+        q = np.tile([.45, .45, .45, 1.0], (len(p.V), 1))
+        for f in bad.get(i, ()):
+            d = np.linalg.norm(p.V - np.array(f.at), axis=1)
+            h = np.clip(1.3 - d / max(f.size / 2, .02), 0, 1)[:, None] * min(1, .45 + .2 * f.score)
+            q[:, :3] = np.minimum(q[:, :3], q[:, :3] * (1 - h) + np.array([.9, .02, .01]) * h) * [0, 1, 1] + np.maximum(q[:, :1], .9 * h) * [1, 0, 0]
+        c.append(q)
+    me.color_attributes.new("fault", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.concatenate(c).ravel())
+    for m in (gloss, dull, grey):
+        me.materials.append(m)
+    painted = np.concatenate([np.full(len(p.T), 0 if why(p) in ("", "too small to see") and p.mat not in ("chrome", "zinc", "dark") else 1) for _i, p in ps])
+    ob = bpy.data.objects.new("m", me)
+    sc.collection.objects.link(ob)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy = 2.6
+    for q in (cam, sun):
+        sc.collection.objects.link(q)
+    sc.camera = cam
+    cam.data.lens = 70
+    lo, hi = V.min(0), V.max(0)
+    mid, wide = (lo + hi) / 2, float(np.linalg.norm(hi - lo))
+    shots = [(v, mid, VIEWS[v], wide * .92) for v in (VIEWS if views is None else views)] + list(close)
+    out = []
+    for kind in kinds:
+        me.polygons.foreach_set("material_index", painted if kind == "stripes" else np.full(len(T), 2))
+        me.update()
+        if kind == "map":
+            w.node_tree.links.remove(lines)
+            bg.inputs[0].default_value = (.75, .8, .9, 1)
+        for name, to, way, span in shots:
+            way, to = Vector(way).normalized(), Vector(to)
+            cam.location = to + way * span * 70 / 36
+            cam.rotation_mode = "QUATERNION"
+            cam.rotation_quaternion = way.to_track_quat("Z", "Y")
+            right = way.cross(Vector((0, 0, 1))).normalized()
+            dot.inputs[1].default_value = Vector((0, 0, .8)) + right * .6
+            sun.rotation_mode = "QUATERNION"
+            sun.rotation_quaternion = (way + right * .9 + Vector((0, 0, .7))).to_track_quat("Z", "Y")
+            sun.hide_render = kind == "stripes"
+            r.resolution_x, r.resolution_y = width, round(width * .75)
+            r.filepath = os.path.join(folder, f"{kind}_{name}.jpg")
+            bpy.ops.render.render(write_still=True)
+            out.append(r.filepath)
+    return out
+
+
+def corners(faults, most=4):
+    """Close views at the worst places, no two near each other."""
+    out = []
+    for f in faults:
+        if len(out) < most and all(np.linalg.norm(np.array(f.at) - q[1]) > .35 for q in out):
+            x, y, z = f.at
+            out.append((f"close_{len(out) + 1}", np.array(f.at), (np.sign(x + .8) * .8, np.sign(y) or 1, .35), .7))
+    return out
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("what")
@@ -425,6 +539,7 @@ def main(argv=None):
     p.add_argument("--only", default="", help="pieces with this word in their name")
     p.add_argument("--most", type=int, default=20)
     p.add_argument("--pictures", default="", help="a folder: stripes from all sides, the corners close, the map")
+    p.add_argument("--views", default="", help="only these, of " + ", ".join(VIEWS))
     a = p.parse_args(argv)
     t = time.time()
     parts = parts_of(a.what, a.level)
@@ -433,6 +548,10 @@ def main(argv=None):
     print(f"{a.what}, {a.level}: {len(parts)} pieces, made in {t1 - t:.0f} s, looked at in {time.time() - t1:.0f} s: {len(faults)} places not smooth")
     for f in faults[:a.most]:
         print(f.text())
+    if a.pictures:
+        t1 = time.time()
+        n = pictures(parts, faults, a.pictures, views=[v for v in a.views.split(",") if v] or None, close=corners(faults))
+        print(f"{len(n)} pictures in {time.time() - t1:.0f} s: {a.pictures}")
     print("left out:", "; ".join(f"{k} ({v})" for k, v in sorted(out.items()) if v != "too small to see"))
     return 1 if faults else 0
 

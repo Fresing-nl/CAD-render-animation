@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import importlib
 import math
+import os
 import pkgutil
 from dataclasses import dataclass, field
 
@@ -51,9 +52,10 @@ class Sd:
         self.was = (None, None)
 
     def __call__(self, P):
-        if self.was[0] is not P:                                                                 # asked twice by what is made from it
-            self.was = (P, self.f(P))
-        return self.was[1]
+        w = self.was
+        if w[0] is not P:                                                                        # asked twice by what is made from it
+            w = self.was = (P, self.f(P))
+        return w[1]
 
     def by(self, P):
         """The same, but far from its box only how far the box is: cheap for a small thing in a large body."""
@@ -90,18 +92,37 @@ class Sd:
         return Sd(lambda P: self.f(back(P)), self.lo - pad, self.hi + pad)
 
 
+SMOOTH = 14.0                                                  # an outline that turns less than this at a point (degrees) means a curve there, not a corner
+
+
 class _Outline:
-    """Signed distance to a closed outline; every place knows the few edges that can be nearest."""
-    def __init__(self, o, keep=7):
+    """Signed distance to a closed outline; every place knows the few edges that can be nearest. The points of a round stretch are points **on a curve**:
+    between them it runs on evenly, and so does the way out - a corner drawn in 9° steps shines like a turned one."""
+    def __init__(self, o, keep=6):
         a = np.asarray(o, float)[:, :2]
         if len(a) > 3:
             a = a[np.linalg.norm(a - np.roll(a, 1, 0), axis=1) > 1e-7]
         self.a, self.b = a, np.roll(a, -1, 0)
         self.d = self.b - self.a
         self.q = np.maximum((self.d ** 2).sum(1), 1e-12)
+        L = np.sqrt(self.q)
+        e = self.d / L[:, None]
+        ccw = 1.0 if np.sum(self.a[:, 0] * self.b[:, 1] - self.b[:, 0] * self.a[:, 1]) > 0 else -1.0
+        out = np.stack([e[:, 1], -e[:, 0]], 1) * ccw                                                   # each edge's way out
+        e0, L0 = np.roll(e, 1, 0), np.roll(L, 1)
+        t = e0 * L[:, None] + e * L0[:, None]                                                          # the circle through three points
+        t = np.where((L > 2.5 * L0)[:, None], e, np.where((L0 > 2.5 * L)[:, None], e0, t))             # a long edge is straight and keeps its way
+        t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
+        n = np.stack([t[:, 1], -t[:, 0]], 1) * ccw
+        run = np.einsum("ij,ij->i", e0, e) > math.cos(math.radians(SMOOTH))
+        self.n0 = np.where(run[:, None], n, out)
+        self.n1 = np.where(np.roll(run, -1)[:, None], np.roll(n, -1, 0), out)
+        self.out, self.L, self.e, self.run = out, L, e, run
+        self.g0, self.g1 = np.einsum("ij,ij->i", self.n0, e), np.einsum("ij,ij->i", self.n1, e)        # how the way out leans along the edge at its two ends
         self.few = None
         if len(a) > 4:
             keep = min(keep, len(a) - 1)
+            before, after = ~run, ~np.roll(run, -1)                                                    # a corner at an edge's start, at its end
             pad = .10
             self.lo, hi = a.min(0) - pad, a.max(0) + pad
             self.g = max((hi - self.lo).max() / 160, .003)
@@ -110,7 +131,13 @@ class _Outline:
             out, d = [], []
             for i in range(0, len(G), 3000):
                 q = self._to(G[i:i + 3000], None)
-                out.append(np.argpartition(q, keep, 1)[:, :keep]), d.append(q.min(1))
+                m = q.min(1, keepdims=True)
+                low = (before | (q <= np.roll(q, 1, 1))) & (after | (q <= np.roll(q, -1, 1)))          # one edge for each stretch that comes near; from there one walks
+                q = np.where(low & (np.sqrt(q) <= np.sqrt(m) + 1.6 * self.g), q, np.inf)
+                k = np.argpartition(q, keep, 1)[:, :keep]
+                k = np.take_along_axis(k, np.argsort(np.take_along_axis(q, k, 1), 1), 1)
+                k = np.where(np.isfinite(np.take_along_axis(q, k, 1)), k, -1)
+                out.append(k), d.append(m[:, 0])
             self.few, self.n = np.concatenate(out), n
             self.field = np.where(self._in(G), -1, 1) * np.sqrt(np.concatenate(d))
 
@@ -120,6 +147,45 @@ class _Outline:
         t = np.clip((x * d[..., 0] + y * d[..., 1]) / q, 0, 1)
         x, y = x - t * d[..., 0], y - t * d[..., 1]
         return x * x + y * y
+
+    def _near(self, P, k):
+        """Exactly: how far from the curve, and on which side (0 = at a true corner: not known here)."""
+        if k.shape[1] > 1:                                                                             # the edge whose chord is nearest, or the one beside it
+            i = k[:, 0].copy()
+            two = np.flatnonzero(k[:, 1] >= 0)
+            if len(two):
+                best = self._to(P[two], i[two, None])[:, 0]
+                for c in range(1, k.shape[1]):
+                    q = k[two, c]
+                    m = np.flatnonzero(q >= 0)
+                    if not len(m):
+                        break
+                    d = self._to(P[two[m]], q[m, None])[:, 0]
+                    w = d < best[m]
+                    best[m[w]] = d[w]
+                    i[two[m[w]]] = q[m[w]]
+        else:
+            i = k[:, 0]
+        n = len(self.a)
+        for turn in range(9):
+            x0, y0 = P[:, 0] - self.a[i, 0], P[:, 1] - self.a[i, 1]
+            e, o, L, g0, g1 = self.e[i], self.out[i], self.L[i], self.g0[i], self.g1[i]
+            x, w = x0 * e[:, 0] + y0 * e[:, 1], x0 * o[:, 0] + y0 * o[:, 1]
+            t = (x - w * g0) / np.maximum(L + w * (g1 - g0), .2 * L)
+            if turn == 8:
+                break
+            m = ((t < 0) & self.run[i]) * -1 + ((t > 1) & self.run[(i + 1) % n]) * 1
+            if not m.any():
+                break
+            i = (i + m) % n
+        t = np.clip(t, 0, 1)
+        h = -L * (g0 * t * (1 - t) ** 2 - g1 * t * t * (1 - t))
+        u, v = x - t * L, w - h
+        m0, m1 = self.n0[i], self.n1[i]
+        nx, ny = m0[:, 0] + (m1[:, 0] - m0[:, 0]) * t, m0[:, 1] + (m1[:, 1] - m0[:, 1]) * t
+        side = u * (nx * e[:, 0] + ny * e[:, 1]) + v * (nx * o[:, 0] + ny * o[:, 1])
+        corner = ((t <= 0) & ~self.run[i]) | ((t >= 1) & ~self.run[(i + 1) % n])
+        return np.sqrt(u * u + v * v), np.where(corner, 0, np.where(side < 0, -1, 1))
 
     def _in(self, p):
         out = np.empty(len(p), bool)
@@ -133,8 +199,8 @@ class _Outline:
 
     def __call__(self, P):
         if self.few is None:
-            r = np.sqrt(self._to(P, None).min(1))
-            return np.where(self._in(P), -r, r)
+            r, s = self._near(P, self._to(P, None).argmin(1)[:, None])
+            return r * np.where(s, s, np.where(self._in(P), -1, 1))
         n = self.n
         q = np.clip((P - self.lo) / self.g, 0, n - 1.001)
         beyond = np.linalg.norm(np.maximum(np.maximum(self.lo - P, P - self.lo - (n - 1) * self.g), 0), axis=1)
@@ -148,20 +214,26 @@ class _Outline:
         if len(k):                                                                                    # near it: exactly
             p = P[k]
             m = np.minimum((q[k] + .5).astype(int), n - 1)
-            r = np.sqrt(self._to(p, self.few[m[:, 0] * n[1] + m[:, 1]]).min(1))
-            s = out[k] > 0
-            w = np.abs(out[k]) < 1.5 * self.g
+            r, s = self._near(p, self.few[m[:, 0] * n[1] + m[:, 1]])
+            w = s == 0
             if w.any():
-                s[w] = ~self._in(p[w])
-            out[k] = np.where(s, r, -r)
+                s[w] = np.where(self._in(p[w]), -1, 1)
+            out[k] = r * s
         return out
 
 
+SOFT = 2.5                                                     # 2 = a fillet is a quarter circle (its bend starts at once: a line in the shine); more: it starts from nothing
+
+
 def _round(a, b, r):
-    """Inside both, the edge between them round with ``r``."""
+    """Inside both, the edge between them round with ``r``: a fillet whose bend begins and ends at nothing, as a poured or pressed one does."""
     if r <= 0:
         return np.maximum(a, b)
-    return np.minimum(np.maximum(a, b), -r) + np.hypot(np.maximum(a + r, 0), np.maximum(b + r, 0))
+    u, v = np.maximum(a + r, 0), np.maximum(b + r, 0)
+    m, both_ = np.maximum(u, v), (u > 0) & (v > 0)
+    if both_.any():
+        m[both_] *= (1 + (np.minimum(u, v)[both_] / m[both_]) ** SOFT) ** (1 / SOFT)
+    return np.minimum(np.maximum(a, b), -r) + m
 
 
 def ext(outline, frame, w0, w1, r=.006, draft=0.0):
@@ -238,10 +310,26 @@ def many(op, first, others, r=.004):
     return first
 
 
+def _ask(f, P, piece=24000):
+    """``f`` at many points, in pieces that fit the processor's own memory, on up to four cores."""
+    if len(P) <= piece:
+        return f(P)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        return np.concatenate(list(pool.map(f, [P[i:i + piece] for i in range(0, len(P), piece)])))
+
+
 def _grad(f, P, e=4e-4):
     k = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], float)
-    v = f((P[None] + k[:, None] * e).reshape(-1, 3)).reshape(4, -1)
+    v = _ask(f, (P[None] + k[:, None] * e).reshape(-1, 3)).reshape(4, -1)
     return (v[:, :, None] * k[:, None]).sum(0) / (4 * e), v.mean(0)
+
+
+def _way(f, P):
+    """The way out at points, and how far they really are from the surface."""
+    g, v = _grad(f, P)
+    n = np.maximum(np.linalg.norm(g, axis=1), 1e-9)
+    return g / n[:, None], v / np.maximum(n, .3)
 
 
 def nets(f: Sd, h):
@@ -254,12 +342,12 @@ def nets(f: Sd, h):
     B = 8
     cn = -(-N // B)
     I = np.stack(np.meshgrid(*[np.arange(q) for q in cn], indexing="ij"), 3).reshape(-1, 3)
-    v = f(lo + (I * B + (B - 1) / 2) * h)
+    v = _ask(f, lo + (I * B + (B - 1) / 2) * h)
     F = np.repeat(np.repeat(np.repeat(v.reshape(cn).astype(np.float32), B, 0), B, 1), B, 2)
     near = np.abs(v) < .9 * B * h
     q = np.stack(np.meshgrid(*[np.arange(B)] * 3, indexing="ij"), 3).reshape(-1, 3)
     J = (I[near][:, None] * B + q[None]).reshape(-1, 3)
-    F[J[:, 0], J[:, 1], J[:, 2]] = f(lo + J * h)
+    F[J[:, 0], J[:, 1], J[:, 2]] = _ask(f, lo + J * h)
     S = F < 0
     c = np.stack([S[a:S.shape[0] - 1 + a, b:S.shape[1] - 1 + b, d:S.shape[2] - 1 + d] for a in (0, 1) for b in (0, 1) for d in (0, 1)])
     has = c.any(0) & ~c.all(0)
@@ -297,7 +385,7 @@ def nets(f: Sd, h):
         u, k = np.eye(3, dtype=int)[b], np.eye(3, dtype=int)[d]
         f4 = np.stack([idx[tuple((i - u - k).T)], idx[tuple((i - k).T)], idx[tuple(i.T)], idx[tuple((i - u).T)]], 1)
         Q.append(np.where(inside[:, None], f4, f4[:, ::-1]))
-    for _ in range(3):
+    for _ in range(2):
         gr, v = _grad(f, P)
         P = P - np.clip(v / np.maximum((gr * gr).sum(1), .2), -h, h)[:, None] * gr
     return P, tris(np.concatenate(Q))
@@ -337,44 +425,149 @@ def stuck(ps, f, where, h=0.0):
 FINE = {"close": (1.0, .00045), "near": (1.3, .0011), "light": (3.0, .008)}              # the grid's size times, how far a point may be left out
 
 
-def evened(f: Sd, V, T, off=2.2, rounds=3):
-    """Points added where the light would run in streaks: on a long edge from a rounding into a flat, whose normals say something else half way than the body does."""
+def ease(x):
+    """0 below 0, 1 above 1, and between them a step that begins and ends without a jump in its bend."""
+    x = np.clip(x, 0, 1)
+    return x ** 4 * (35 + x * (-84 + x * (70 - 20 * x)))
+
+
+def _edges(T):
+    """The edges of a closed mesh: (ends, which edge each side 01, 12, 20 of a triangle is)."""
+    E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+    n = int(T.max()) + 1
+    code, of = np.unique(E[:, 0] * n + E[:, 1], return_inverse=True)
+    return np.stack([code // n, code % n], 1), of.reshape(3, -1).T
+
+
+def _split(f, V, T, off):
+    """Points added where the light would run in streaks: on edges whose normals say something else half way than the body does, or than the edge itself."""
+    N = _way(f, V)[0]
+    E, of = _edges(T)
+    a, b = V[E[:, 0]], V[E[:, 1]]
+    L = np.linalg.norm(b - a, axis=1)
+    g, v = _way(f, (a + b) / 2)
+    n = N[E[:, 0]] + N[E[:, 1]]
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    lie = np.abs(np.einsum("ij,ij->i", n, b - a)) / np.maximum(L, 1e-9)
+    cut_ = (np.abs(v) > .0003) & (L > .004)                                                   # it cuts a rounding off: an edge like a saw
+    bad = cut_ | (L > .008) & ((np.einsum("ij,ij->i", n, g) < math.cos(math.radians(off))) & (L > .014) | (lie > math.sin(math.radians(1.5 * off))))
+    bad &= np.abs(v) < .003
+    bad &= np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]) > -.2
+    if not bad.any():
+        return V, T, 0
+    da, db = 1 - np.einsum("ij,ij->i", N[E[:, 0]], g), 1 - np.einsum("ij,ij->i", N[E[:, 1]], g)
+    s = np.clip(.012 / np.maximum(L, 1e-9), .04, .5)
+    s = np.where(cut_, .5, np.where(da > 3 * db, s, np.where(db > 3 * da, 1 - s, .5)))[bad]                       # near the end where it bends
+    P = a[bad] + (b[bad] - a[bad]) * s[:, None]
+    for _i in range(2):
+        g, v = _way(f, P)
+        P = P - g * np.clip(v, -.003, .003)[:, None]
+    new = np.full(len(E), -1)
+    new[bad] = len(V) + np.arange(bad.sum())
+    V = np.concatenate([V, P])
+    m = new[of]                                                                       # per triangle the new point on its edges 01, 12, 20
+    k = (m >= 0).sum(1)
+    out = [T[k == 0]]
+    for turn in range(3):                                                             # one edge, two edges: turned until the edge is the first
+        t, q = np.roll(T, -turn, 1), np.roll(m, -turn, 1)
+        i = (k == 1) & (q[:, 0] >= 0)
+        out += [np.stack([t[i, 0], q[i, 0], t[i, 2]], 1), np.stack([q[i, 0], t[i, 1], t[i, 2]], 1)]
+        i = (k == 2) & (q[:, 2] < 0)
+        out += [np.stack([q[i, 0], t[i, 1], q[i, 1]], 1), np.stack([t[i, 0], q[i, 0], q[i, 1]], 1), np.stack([t[i, 0], q[i, 1], t[i, 2]], 1)]
+    i = k == 3
+    out += [np.stack([T[i, 0], m[i, 0], m[i, 2]], 1), np.stack([m[i, 0], T[i, 1], m[i, 1]], 1), np.stack([m[i, 2], m[i, 1], T[i, 2]], 1), m[i]]
+    T = np.concatenate(out)
+    return V, T, int(bad.sum())
+
+
+def _flip(f, V, T, N, rounds=4):
+    """Edges turned in their two triangles where that gives better shaped ones, and lies no worse on the body."""
     for _ in range(rounds):
-        N = _grad(f, V)[0]
-        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-        E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
-        E, of = np.unique(E, axis=0, return_inverse=True)
-        of = of.reshape(3, -1).T
-        a, b = V[E[:, 0]], V[E[:, 1]]
-        L = np.linalg.norm(b - a, axis=1)
-        g, v = _grad(f, (a + b) / 2)
-        g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
-        n = N[E[:, 0]] + N[E[:, 1]]
-        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-        bad = (L > .018) & (np.einsum("ij,ij->i", n, g) < math.cos(math.radians(off))) & (np.abs(v) < .002)
-        if not bad.any():
+        E, of = _edges(T)
+        q = of.T.reshape(-1)                                                              # sides: all 01, all 12, all 20
+        order = np.argsort(q, kind="stable")
+        n = len(T)
+        if len(order) != 2 * len(E):
+            return T                                                                      # not closed: left as it is
+        i, j = order[0::2], order[1::2]
+        t0, k0, t1, k1 = i % n, i // n, j % n, j // n
+        a, b, c, d = T[t0, k0], T[t0, (k0 + 1) % 3], T[t0, (k0 + 2) % 3], T[t1, (k1 + 2) % 3]
+        A, B, C, D = V[a], V[b], V[c], V[d]
+
+        def angle(p, u, w):
+            u, w = u - p, w - p
+            return np.arccos(np.clip(np.einsum("ij,ij->i", u, w) / np.maximum(np.linalg.norm(u, axis=1) * np.linalg.norm(w, axis=1), 1e-15), -1, 1))
+        gain = angle(C, A, B) + angle(D, A, B) - math.pi
+        m = N[a] + N[b] + N[c] + N[d]
+        m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+        ok = (gain > .05) & (c != d)
+        for q_ in (a, b, c, d):
+            ok &= np.einsum("ij,ij->i", N[q_], m) > .94
+        n1, n2 = np.cross(D - C, B - C), np.cross(A - C, D - C)                           # the two new ones: c d b, c a d
+        ok &= (np.einsum("ij,ij->i", n1, m) > 1e-9) & (np.einsum("ij,ij->i", n2, m) > 1e-9)
+        w = np.flatnonzero(ok)
+        if not len(w):
             break
-        da, db = 1 - np.einsum("ij,ij->i", N[E[:, 0]], g), 1 - np.einsum("ij,ij->i", N[E[:, 1]], g)
-        s = np.clip(.012 / np.maximum(L, 1e-9), .04, .5)
-        s = np.where(da > 3 * db, s, np.where(db > 3 * da, 1 - s, .5))[bad]
-        P = a[bad] + (b[bad] - a[bad]) * s[:, None]
-        g, v = _grad(f, P)
-        P = P - g * np.clip(v, -.002, .002)[:, None]
-        new = np.full(len(E), -1)
-        new[bad] = len(V) + np.arange(bad.sum())
-        V = np.concatenate([V, P])
-        m = new[of]                                                                       # per triangle the new point on its edges 01, 12, 20
-        k = (m >= 0).sum(1)
-        out = [T[k == 0]]
-        for turn in range(3):                                                             # one edge, two edges: turned until the edge is the first
-            t, q = np.roll(T, -turn, 1), np.roll(m, -turn, 1)
-            i = (k == 1) & (q[:, 0] >= 0)
-            out += [np.stack([t[i, 0], q[i, 0], t[i, 2]], 1), np.stack([q[i, 0], t[i, 1], t[i, 2]], 1)]
-            i = (k == 2) & (q[:, 2] < 0)
-            out += [np.stack([q[i, 0], t[i, 1], q[i, 1]], 1), np.stack([t[i, 0], q[i, 0], q[i, 1]], 1), np.stack([t[i, 0], q[i, 1], t[i, 2]], 1)]
-        i = k == 3
-        out += [np.stack([T[i, 0], m[i, 0], m[i, 2]], 1), np.stack([m[i, 0], T[i, 1], m[i, 1]], 1), np.stack([m[i, 2], m[i, 1], T[i, 2]], 1), m[i]]
-        T = np.concatenate(out)
+        lie = lambda p, q_: np.abs(np.einsum("ij,ij->i", N[p] + N[q_], V[q_] - V[p])) / np.maximum(2 * np.linalg.norm(V[q_] - V[p], axis=1), 1e-12)          # noqa: E731
+        far = np.abs(_way(f, (C[w] + D[w]) / 2)[1])
+        was = np.abs(_way(f, (A[w] + B[w]) / 2)[1])
+        top = int(T.max()) + 1
+        code = np.minimum(c, d)[w] * top + np.maximum(c, d)[w]
+        w = w[(far < np.maximum(was * 1.2, 1.5e-4)) & (lie(c[w], d[w]) < np.maximum(lie(a[w], b[w]), .012)) & ~np.isin(code, E[:, 0] * top + E[:, 1])]
+        if not len(w):
+            break
+        best = np.full(n, -1.0)                                                           # a triangle takes part in one turn at a time
+        np.maximum.at(best, t0[w], gain[w]), np.maximum.at(best, t1[w], gain[w])
+        w = w[(best[t0[w]] == gain[w]) & (best[t1[w]] == gain[w])]
+        code = np.minimum(c, d)[w] * top + np.maximum(c, d)[w]
+        w = w[np.unique(code, return_index=True)[1]]
+        u, k = np.unique(np.concatenate([t0[w], t1[w]]), return_counts=True)
+        w = w[~np.isin(t0[w], u[k > 1]) & ~np.isin(t1[w], u[k > 1])]
+        T = T.copy()
+        T[t0[w]], T[t1[w]] = np.stack([c[w], d[w], b[w]], 1), np.stack([c[w], a[w], d[w]], 1)
+    return T
+
+
+def _relax(f, V, T, N, rounds=2):
+    """Points of a gently bent stretch moved along it to the middle of their neighbours; an edge or a rounding keeps its own."""
+    E, _of = _edges(T)
+    n = len(V)
+    close_ = np.einsum("ij,ij->i", N[E[:, 0]], N[E[:, 1]]) > math.cos(math.radians(9))
+    calm = np.ones(n, bool)
+    calm[E[~close_].ravel()] = False
+    count = np.bincount(E.ravel(), minlength=n)
+    for _ in range(rounds):
+        M = np.zeros((n, 3))
+        for k in range(3):
+            M[:, k] = np.bincount(E[:, 0], V[E[:, 1], k], n) + np.bincount(E[:, 1], V[E[:, 0], k], n)
+        d = (M / np.maximum(count, 1)[:, None] - V) * .6
+        d -= np.einsum("ij,ij->i", d, N)[:, None] * N
+        d[~calm] = 0
+        W = V + d
+        g, v = _way(f, W[calm])
+        W[calm] -= g * np.clip(v, -.002, .002)[:, None]
+        for _i in range(4):                                                               # nothing may turn over
+            c = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]])
+            o = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+            bad = np.einsum("ij,ij->i", c, o) < .3 * np.einsum("ij,ij->i", o, o)
+            if not bad.any():
+                break
+            W[T[bad].ravel()] = V[T[bad].ravel()]
+        V = W
+        N = _way(f, V)[0]
+    return V
+
+
+def evened(f: Sd, V, T, off=1.6, rounds=4):
+    """The same body in triangles that carry the light: small where it bends, well shaped where it is calm. Only then do long lights run evenly over it."""
+    for i in range(rounds):
+        V, T, n = _split(f, V, T, off)
+        N = _way(f, V)[0]
+        T = _flip(f, V, T, N)
+        V = _relax(f, V, T, N)
+        T = _flip(f, V, T, _way(f, V)[0], 2)
+        if not n and i:
+            break
     return V, T
 
 
@@ -524,6 +717,93 @@ def through(pts, step=.02, closed=False):
         for s in np.linspace(0, 1, max(1, int(np.ceil(np.linalg.norm(c - b) / step))), endpoint=False):
             out.append(b * (1 + 2 * s) * (1 - s) ** 2 + m1 * s * (1 - s) ** 2 + c * s * s * (3 - 2 * s) + m2 * s * s * (s - 1))
     return np.array(out if closed else out + [P[-1]])
+
+
+def soft(pts, r, step=5.0):
+    """A closed outline with corners that bend as a casting's do: from nothing, evenly up, evenly down again. ``r`` one number or one per corner, about the
+    smallest radius. For ``ext``; a plate cut from sheet (``slab``) keeps ``rounded``."""
+    pts = [np.asarray(p[:2], float) for p in pts]
+    n, out = len(pts), []
+    rs = [r] * n if np.isscalar(r) else list(r)
+    u = np.linspace(0, 1, 201)
+    for i, p in enumerate(pts):
+        a, b = p - pts[i - 1], pts[(i + 1) % n] - p
+        la, lb = np.linalg.norm(a), np.linalg.norm(b)
+        a, b = a / la, b / lb
+        turn = math.atan2(a[0] * b[1] - a[1] * b[0], a @ b)
+        if rs[i] <= 0 or abs(turn) < 1e-3:
+            out.append(p)
+            continue
+        q = turn * (3 * u * u - 2 * u ** 3)                                              # the way it goes, along the corner
+        c = np.stack([np.cos(q), np.sin(q)], 1)
+        c = np.concatenate([[[0, 0]], np.cumsum((c[1:] + c[:-1]) / 2, 0) / 200])
+        leg = c[-1, 0] - c[-1, 1] / math.tan(turn)                                       # from its start to the drawn corner
+        d = min(1.25 * rs[i] * math.tan(abs(turn) / 2), .499 * la, .499 * lb)
+        k = max(4, int(math.ceil(math.degrees(abs(turn)) * 1.5 / step)))
+        c = c[np.linspace(0, 200, k + 1).round().astype(int)] * d / leg
+        out += list(p - a * d + c[:, :1] * a + c[:, 1:] * np.array([-a[1], a[0]]))
+    return np.array(out)
+
+
+def faired(pts, off=.003, step=.012, closed=False, bow=False):
+    """The line through drawn points whose bend changes as evenly as can be; it may pass a point by up to ``off``. For every long line of a casting or a
+    pressed skin (``through`` goes through each point exactly, and shows it). ``bow`` = it bends one way only: never a hollow before a corner."""
+    P = np.asarray(pts, float)
+    side = 0.0
+    if bow:
+        c = np.concatenate([P, P[:1]])
+        side = 1.0 if np.sum(c[:-1, 0] * c[1:, 1] - c[1:, 0] * c[:-1, 1]) > 0 else -1.0
+    if closed:
+        P = np.concatenate([P, P[:1]])
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    n = max(int(s[-1] / step), 24)
+    h = s[-1] / n
+    if closed:
+        P, s, m = P[:-1], s[:-1], n
+    else:
+        m = n + 1
+    A = np.zeros((len(P), m))
+    i = np.minimum((s / h).astype(int), n - 1)
+    t = s / h - i
+    A[np.arange(len(P)), i] = 1 - t
+    A[np.arange(len(P)), (i + 1) % m] += t
+    if closed:
+        D, B = np.eye(m), np.eye(m)
+        for _ in range(3):
+            D = np.roll(D, -1, 1) - D
+        for _ in range(2):
+            B = np.roll(B, -1, 1) - B
+        w = np.ones(len(P))
+    else:
+        D, B = np.diff(np.eye(m), 3, axis=0), np.diff(np.eye(m), 2, axis=0)
+        w = np.ones(len(P))
+        w[[0, -1]] = 1e3                                                                 # its ends stay
+    AA, AP, DD, O = (A * w[:, None] ** 2).T @ A, (A * w[:, None] ** 2).T @ P, D.T @ D, np.zeros((m, m))
+
+    def solve(k):
+        X = np.linalg.solve(AA + k * DD, AP)
+        held = np.zeros(len(B), bool)
+        for _ in range(12 if bow else 0):                                                # where it bends the other way it is held straight
+            d = B @ X
+            c = np.roll(X, -1, 0)[:len(B)] - X[:len(B)]
+            c /= np.maximum(np.linalg.norm(c, axis=1, keepdims=True), 1e-12)
+            q = np.stack([-c[:, 1], c[:, 0]], 1) * side
+            more = np.einsum("ij,ij->i", d, q) < -1e-7
+            if not (more & ~held).any():
+                break
+            held |= more
+            G = [B[held] * q[held][:, c_:c_ + 1] for c_ in (0, 1)]
+            M = np.block([[AA + k * DD, O], [O, AA + k * DD]])
+            G = np.concatenate(G, 1)
+            X = np.linalg.solve(M + 1e4 * k * G.T @ G, np.concatenate([AP[:, 0], AP[:, 1]])).reshape(2, -1).T
+        return X
+    lo, hi, best = -4.0, 8.0, None
+    for _ in range(12):                                                                  # as stiff as the points allow
+        mid = (lo + hi) / 2
+        X = solve(10 ** mid)
+        e = np.linalg.norm(A @ X - P, axis=1).max()
+        lo, hi, best = (mid, hi, X) if e < off else (lo, mid, best if best is not None else X)
+    return best
 
 
 def arc(x, z, r, a0, a1, n=20):
