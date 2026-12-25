@@ -234,3 +234,15 @@ Random starts from **what the truck is for**, not from single choices. A use is 
 ## At the end
 
 0836h (line-up, guide, lesson) takes trucks in: "Build your own truck" as a lesson, and a quay and a building site filled by l.
+
+
+## Report 0883l (in work, 25 Dec 2026)
+
+Branch `claude/laughing-wozniak-b39u8v`, on 0883a's branch. Built: `core/vehicles/truck_uses.py`, note `tasks/0883/USES.md`, tests, line-up `tasks/0883_page/l/index.html`. **Waits for the owner's OK on the line-up.**
+
+- 27 uses, 20 of them drawn today; seven wait for their body (concrete, refuse, milk, timber, cars, gritting, recovery): rows are there, without `ways`.
+- 10,000 random trucks: all pass 0883a's checks (14 s on 4 cores of the web machine).
+- 60 pictures looked at one by one; mended: colours that clash, roof and air deflectors before low trailers, a box lower than its cab. An independent subagent then named 5 wrong and about 14 doubtful of 57; mended in the table
+  (crane sizes, cabs for builder and road works, more 8 x 4 tippers, tank colours, no side guards on the old one …).
+- **Open, for 0883e:** there is no 8 x 4 with a fifth wheel; heavy haulage has 6 x 4 until then. **For 0883g, h:** refrigerated, curtain and wooden bodies go into the table when they land.
+- After his OK: rows for the bodies of g and h, `[full run]`, queue when both are on `main`.

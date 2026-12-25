@@ -109,13 +109,21 @@ def page(rows: list, folder: str) -> None:
 <h1>Random trucks, by what they are for</h1>
 <p>Nothing here is chosen by hand: the app drew these {len(rows)} trucks from numbers, for each use the first ones that differ in type, body or trailer. Look at <b>what goes together</b> – truck, axles, body, trailer, colours, things on it. The shapes are still
 the first ones; the better cabs, chassis and bodies come from the other tasks.</p>
-<p>Not here yet, because their bodies are not made: {html.escape(missing)}.</p>
+<p>Not here yet, because their bodies are not made: {html.escape(missing)}. Known: heavy haulage should have a truck with four axles; there is no such tractor yet.</p>
 {''.join(body)}</div>
 <div id=bar><button onclick="go()">Copy</button><span id=out>Tick what is odd, then Copy, and paste it in the chat. Nothing ticked = all right.</span></div>
 <script>function go(){{const o=[];document.querySelectorAll('input[type=checkbox]').forEach(c=>{{const s=document.querySelector('.say[data-n="'+c.dataset.n+'"]').value.trim();if(c.checked||s)o.push(c.dataset.n+(s?': '+s:''))}});
 const t='0883l line-up: '+(o.length?'odd: '+o.join('; '):'all right');document.getElementById('out').textContent=t;navigator.clipboard&&navigator.clipboard.writeText(t)}}</script></html>"""
     with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
         f.write(text)
+    if all(os.path.exists(os.path.join(folder, "img", n)) for n, _sp in rows):       # the same page as one file, to send
+        import base64
+        for n, _sp in rows:
+            with open(os.path.join(folder, "img", n), "rb") as f:
+                data = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode()
+            text = text.replace(f"<a href='img/{n}'><img loading=lazy src='img/{n}' alt=''></a>", f"<img src='{data}' alt=''>")
+        with open(os.path.join(folder, "random-trucks.html"), "w", encoding="utf-8") as f:
+            f.write(text)
     json.dump({n: V.write(sp) for n, sp in rows}, open(os.path.join(folder, "trucks.json"), "w"), indent=0)
 
 

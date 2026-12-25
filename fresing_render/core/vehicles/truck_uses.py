@@ -67,10 +67,10 @@ WORK = {"truck_site": 6, "truck_long_square": 2}
 SMALL_TOWN = {"4x2": 8, "6x2_steered": 2}
 ROAD_TRACTOR = {"4x2": 9, "6x2": 1, "6x2_pusher": 1}
 AIR = {"roof": {"spoiler": .75, "light_bar": .15, "horns": .15}}
-OPEN = {"-spoiler": .94}                # behind this cab stands nothing tall
-SITE = {"roof": {**OPEN, "beacons": .8, "light_bar": .2}, "front": {"bull_bar": .15}, "behind": {"intake": .3}}
-LOW = {"-deflectors": .85}              # … and its trailer is low
-WARN = {"roof": {**OPEN, "beacons": 1.0, "light_bar": .35}, "front": {"bull_bar": .1}, "behind": {**LOW, "rack": .4}}
+OPEN = {"-spoiler": 1.0}                # behind this cab stands nothing tall
+SITE = {"roof": {**OPEN, "beacons": .8, "light_bar": .2}, "front": {"bull_bar": .03}, "behind": {"intake": .3}}
+LOW = {"-deflectors": 1.0}              # … and its trailer is low
+WARN = {"roof": {**OPEN, "beacons": 1.0, "light_bar": .35}, "front": {"bull_bar": .03}, "behind": {**LOW, "rack": .4}}
 STEEL = {"springs": {"steel": 7, "air": 3}, "tread": {"site": 8, "road": 2}, "rim": {"site": 5, "steel": 4}, "height": {"normal": 5, "high": 3}}
 SMOOTH = {"springs": "air", "tread": "road", "height": {"normal": 1}}
 
@@ -89,40 +89,40 @@ USES = (
         _tractor(4, {"semi_box_long": 1}),
         Way(6, TOWN, "box", SMALL_TOWN, choose={"body_length": (5.2, 7.2), "body_height": (2.3, 2.6)}, things={"rear": {"tail_lift": .6}}))),
     Use("shops", "Supermarket, in town", {"town": 12, "motorway": 4, "industry": 5}, weight=7, schemes=FIRM, dirt=(.03, .25), empty=.4, same=.9, ways=(
-        _tractor(4, {"semi_reefer_town": 1}, {"truck_electric": 3, "truck_long_round": 3, "truck_long_square": 1}, {"4x2": 1}),
+        _tractor(4, {"semi_reefer_town": 1}, {"truck_electric": 4, "truck_long_round": 1, "truck_long_square": 3}, {"4x2": 1}),
         Way(6, {"truck_town": 5, "truck_electric": 2}, "box", {"4x2": 6, "6x2_steered": 5}, choose={**SMOOTH, "height": {"normal": 1, "low": 2}, "body_length": (6.2, 8.4), "body_height": (2.3, 2.5)},
             things={"rear": {"tail_lift": 1.0}}))),
     Use("furniture", "Furniture and moving house", {"town": 5, "motorway": 4, "industry": 3}, weight=4, schemes=FIRM, dirt=(.05, .3), ways=(
         Way(7, {"truck_town": 5, "truck_long_square": 1, "truck_long_round": 2}, "box", {"4x2": 8, "6x2_steered": 1}, choose={**SMOOTH, "height": {"low": 3, "normal": 1}, "body_length": (7.0, 9.2), "body_height": (2.6, 3.0)},
             things={"rear": {"tail_lift": .5, "drawbar": .25}}),)),
     Use("container", "Containers to and from the port", {"port": 36, "quay": 16, "motorway": 9, "industry": 7}, weight=8, dirt=(.1, .5), empty=.25, same=0.0, ways=(
-        _tractor(9, {"semi_container_long": 5, "semi_container_short": 2}, {"truck_long_square": 5, "truck_long_round": 4, "truck_electric": .5}, things={"roof": {"horns": .1, "beacons": .15}},
+        _tractor(9, {"semi_container_long": 6, "semi_container_short": 1}, {"truck_long_square": 5, "truck_long_round": 4, "truck_electric": .5}, things={"roof": {"horns": .1, "beacons": .15}},
                  load={"load": {"none": 2, "c20": 2, "c40": 5, "c45": 2}}),)),
     Use("steel", "Steel, pipes and beams", {"motorway": 5, "industry": 6, "port": 5, "quay": 6, "site": 4}, weight=4, dirt=(.1, .5), ways=(
-        _tractor(6, {"semi_flat_long": 5, "semi_flat_step": 2, "semi_long_flat": 1.5}, {"truck_long_round": 4, "truck_long_square": 4}, {"4x2": 5, "6x2": 3, "6x4": 1}, {"behind": {**LOW, "rack": .4}, "roof": {**OPEN, "beacons": .3, "horns": .15}}),)),
+        _tractor(6, {"semi_flat_long": 5, "semi_flat_step": .6, "semi_long_flat": 1.5}, {"truck_long_round": 4, "truck_long_square": 4}, {"4x2": 5, "6x2": 3, "6x4": 1}, {"behind": {**LOW, "rack": .4}, "roof": {**OPEN, "beacons": .3, "horns": .15}}),)),
     # ---- building
     Use("builder", "Builder's merchant, with a crane", {"site": 11, "town": 4, "industry": 5, "motorway": 2, "farm": 2}, weight=6, schemes=BUILD, dirt=(.12, .55), ways=(
-        Way(6, {"truck_long_square": 4, "truck_site": 4, "truck_long_round": 1}, "flat", {"4x2": 3, "6x2_steered": 6, "6x2": 3, "6x4": 2}, choose={"height": {"normal": 1}, "crane": "loader", "crane_at": {"behind_cab": 6, "rear": 3},
-            "crane_size": {"xs": 1, "s": 4, "m": 5, "l": 1}, "body_length": (5.4, 7.0), "body_side_height": (.4, .6)}, things={"roof": {**OPEN, "beacons": .5}, "rear": {"drawbar": .4}}),)),
+        Way(6, {"truck_long_square": 4, "truck_site": 4}, "flat", {"4x2": 3, "6x2_steered": 7, "6x2": 2, "6x4": 2, "8x4": 1}, choose={"height": {"normal": 1}, "crane": "loader", "crane_at": {"behind_cab": 6, "rear": 3},
+            "crane_size": {"s": 4, "m": 5, "l": 1}, "body_length": (6.0, 7.4), "body_side_height": (.4, .6)}, things={"roof": {**OPEN, "beacons": .5}, "rear": {"drawbar": .4}}),)),
     Use("sand", "Sand, gravel and asphalt", {"site": 34, "motorway": 4, "industry": 4, "quay": 3, "farm": 4, "wind": 9}, weight=9, schemes=BUILD, dirt=(.3, .9), empty=.5, same=.6, ways=(
-        Way(7, {"truck_site": 8, "truck_long_square": 1}, "tipper", {"6x4": 6, "8x4": 7, "8x4_three": 2, "4x4": .5, "6x6": .7, "10x4": .7}, choose={**STEEL, "body_length": (4.4, 6.0), "body_height": (.8, 1.4)}, things=SITE),
-        _tractor(4, {"semi_tipper_round": 4, "semi_tipper_box": 3}, {"truck_site": 3, "truck_long_round": 3, "truck_long_square": 3}, {"4x2": 6, "6x4": 2}, {"roof": {**OPEN, "beacons": .5}}))),
+        Way(7, {"truck_site": 8, "truck_long_square": 1}, "tipper", {"6x4": 5, "8x4": 12, "8x4_three": 2, "4x4": .5, "6x6": .7, "10x4": .7}, choose={**STEEL, "body_length": (4.4, 6.0), "body_height": (.8, 1.4)}, things=SITE),
+        _tractor(4, {"semi_tipper_round": 6, "semi_tipper_box": 1}, {"truck_site": 3, "truck_long_round": 3, "truck_long_square": 3}, {"4x2": 6, "6x4": 2}, {"roof": {**OPEN, "beacons": .5}, "behind": LOW}))),
     Use("concrete", "Ready-mixed concrete", {"site": 14, "town": 2, "industry": 2, "wind": 8}, weight=4, schemes=BUILD, dirt=(.3, .8)),
     Use("powder", "Cement, lime and flour in a silo", {"motorway": 4, "industry": 4, "site": 5, "port": 1, "wind": 2}, weight=3, dirt=(.15, .55), same=.3, ways=(
-        _tractor(6, {"semi_tank_silo": 1}, {"truck_long_round": 4, "truck_long_square": 3, "truck_site": 1}, things={"roof": {"horns": .1}}),)),
+        _tractor(6, {"semi_tank_silo": 1}, {"truck_long_round": 4, "truck_long_square": 3, "truck_site": 1}, things={"roof": {**OPEN, "horns": .1}}),)),
     # ---- the town's own work
     Use("refuse", "Refuse collection", {"town": 9, "industry": 3}, weight=4, dirt=(.2, .6), lamps="WORKING"),
     Use("council", "Council, parks and streets", {"town": 5, "industry": 1, "farm": 3}, weight=3, schemes={"one": 6, "contractor": 5}, colours=("RAL 2011", "RAL 2004", "RAL 6018"), dirt=(.15, .6), ways=(
         Way(5, {"truck_town": 4, "truck_site": 2, "truck_electric": 1}, "tipper", {"4x2": 1}, choose={"body_length": (3.6, 4.6), "body_height": (.6, .9)}, things={"roof": {"beacons": 1.0}}),
         Way(3, {"truck_town": 3, "truck_site": 2}, "flat", {"4x2": 1}, choose={"crane": {"loader": 1, "none": 1}, "crane_at": {"behind_cab": 1}, "crane_size": {"xs": 3, "s": 2}, "body_length": (4.0, 5.4), "body_side_height": (.4, .6)}, things={"roof": {"beacons": 1.0}}))),
     Use("roadworks", "Road works", {"motorway": 2, "town": 2, "site": 5, "industry": 1}, weight=3, schemes={"contractor": 8, "one": 2}, colours=("RAL 2011", "RAL 1023", "RAL 1007"), dirt=(.25, .7), lamps="WORKING", ways=(
-        Way(5, {"truck_town": 2, "truck_site": 5, "truck_long_square": 1}, "flat", {"4x2": 5, "6x4": 2}, choose={"body_length": (4.8, 6.4), "body_side_height": (.3, .5), "crane": {"none": 3, "loader": 1}, "crane_at": {"behind_cab": 1}, "crane_size": {"s": 1, "m": 1}},
+        Way(5, {"truck_town": 2, "truck_site": 5}, "flat", {"4x2": 5, "6x4": 2}, choose={"body_length": (4.8, 6.4), "body_side_height": (.3, .5), "crane": {"none": 3, "loader": 1}, "crane_at": {"behind_cab": 1}, "crane_size": {"s": 1, "m": 1}},
             things={**WARN, "rear": {"drawbar": .6}}),)),
     Use("gritting", "Gritting and snow", {"motorway": 1, "town": 1.5, "farm": 1}, weight=1, schemes={"contractor": 1}, colours=("RAL 2011",), dirt=(.3, .7), lamps="WORKING"),
     Use("recovery", "Recovery of broken-down vehicles", {"motorway": 2, "town": 2, "industry": 1}, weight=1.5, schemes=FIRM, lamps="WORKING"),
     # ---- liquids, farm, forest
-    Use("fuel", "Fuel to filling stations", {"motorway": 5, "town": 2.5, "industry": 3, "port": 5}, weight=4, schemes={"white": 4, "one": 4, "line": 3, "stripes": 2}, dirt=(.03, .25), same=.95, ways=(
-        _tractor(6, {"semi_tank_fuel": 1}, {"truck_long_round": 6, "truck_electric": .5, "truck_long_square": 1}, {"4x2": 1}, {"roof": {**OPEN, "beacons": .2}}),)),
+    Use("fuel", "Fuel to filling stations", {"motorway": 5, "town": 2.5, "industry": 3, "port": 5}, weight=4, schemes={"white": 4, "one": 4, "line": 3, "stripes": 2}, colours=("RAL 9010", "RAL 9006", "RAL 3020", "RAL 5010", "RAL 1021", "RAL 6018"), dirt=(.03, .25), same=.95, ways=(
+        _tractor(6, {"semi_tank_fuel": 1}, {"truck_long_round": 4, "truck_electric": .2, "truck_long_square": 4}, {"4x2": 1}, {"roof": {**OPEN, "beacons": .2}}),)),
     Use("milk", "Milk from the farm", {"farm": 12, "motorway": 2, "industry": 1}, weight=2, schemes={"white": 5, "one": 4, "line": 3}, dirt=(.1, .5)),
     Use("timber", "Round timber", {"farm": 8, "motorway": 2, "port": 2}, weight=2, dirt=(.3, .85)),
     Use("cars", "New cars", {"motorway": 4, "port": 5, "industry": 1}, weight=2, schemes=FIRM),
@@ -130,9 +130,10 @@ USES = (
     Use("machines", "Machines on a low loader", {"motorway": 3, "site": 9, "wind": 9, "quay": 5, "industry": 2, "farm": 2}, weight=4, schemes=BUILD, dirt=(.15, .6), same=.4, ways=(
         _tractor(6, {"semi_low_ramps": 5, "semi_low_deep": 2}, {"truck_long_round": 4, "truck_site": 3, "truck_long_square": 2}, {"6x4": 6, "6x2": 3}, WARN, choose={"permit": "yes"}),)),
     Use("wind_parts", "Wind turbine parts", {"wind": 22, "quay": 12, "port": 5, "motorway": 1}, weight=1.5, schemes=FIRM, dirt=(.1, .45), lamps="WORKING", same=.5, ways=(
-        _tractor(6, {"semi_long_pole": 5, "semi_heavy_bridge": 2, "semi_low_deep": 1}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}, load={"length": {"out": 1}}),)),
+        _tractor(6, {"semi_long_pole": 5, "semi_heavy_bridge": 1}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}, load={"length": {"out": 1}}),)),
+    # (real ones have four axles: 8 x 4 with a fifth wheel. ``chassis/axle_sets.py`` has none yet)
     Use("heavy", "Heavy haulage", {"port": 5, "quay": 11, "wind": 7, "motorway": 1, "industry": 2}, weight=1.5, schemes=FIRM, dirt=(.05, .4), lamps="WORKING", same=.4, ways=(
-        _tractor(6, {"semi_heavy_flat": 4, "semi_heavy_bridge": 2}, {"truck_long_round": 6, "truck_long_square": 1, "truck_site": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}),)),
+        _tractor(6, {"semi_heavy_flat": 4, "semi_heavy_bridge": 2}, {"truck_long_round": 6, "truck_long_square": 1}, {"6x4": 1}, WARN, choose={"permit": "yes"}),)),
     Use("cable", "Cable drums", {"quay": 9, "wind": 10, "industry": 3, "site": 3, "port": 3}, weight=2, schemes=FIRM, dirt=(.1, .5), ways=(
         Way(4, {"truck_site": 4, "truck_long_square": 3, "truck_long_round": 2}, "flat", {"6x2_steered": 3, "6x4": 4, "8x4": 4}, choose={"height": {"normal": 1}, "crane": "loader", "crane_at": {"behind_cab": 6, "rear": 1}, "crane_size": {"m": 4, "l": 4, "xl": 1},
             "body_length": (5.6, 7.4), "body_side_height": (0.0, .4)}, things={"roof": {**OPEN, "beacons": .8}}),
@@ -142,9 +143,9 @@ USES = (
         Way(6, {"truck_town": 1}, "box", {"4x2": 1}, choose={"body_length": (5.6, 7.0), "body_height": (2.2, 2.4)}, things={"rear": {"drawbar": .7}}),
         _tractor(3, {"semi_curtain_long": 1}, {"truck_long_round": 1}, {"4x2": 1}, {}))),
     Use("showman", "Fairground and circus", {"motorway": 1, "town": 1.5, "farm": 1}, weight=1, schemes={"stripes": 6, "line": 4, "cab": 2}, colours=("RAL 3020", "RAL 1021", "RAL 5010", "RAL 9010", "RAL 6029", "RAL 3003"), dirt=(.1, .4), ways=(
-        Way(6, {"truck_long_square": 6, "truck_old_bonnet": 2}, "box", {"4x2": 3, "6x2": 3, "6x4": 1}, choose={"body_length": (6.2, 8.8), "body_height": (2.3, 2.7), "height": {"normal": 1}}, things={"rear": {"drawbar": .9}, "roof": {"horns": .7, "light_bar": .5}}),)),
+        Way(6, {"truck_long_square": 6, "truck_old_bonnet": .7}, "box", {"4x2": 3, "6x2": 3, "6x4": 1}, choose={"body_length": (6.2, 8.8), "body_height": (2.3, 2.7), "height": {"normal": 1}}, things={"rear": {"drawbar": .9}, "roof": {"horns": .7, "light_bar": .5}}),)),
     Use("veteran", "A restored old one", {"motorway": .3, "town": .7, "farm": 1.5}, weight=.7, schemes={"one": 5, "line": 6}, colours=("RAL 3003", "RAL 5010", "RAL 6005", "RAL 5024", "RAL 1015", "RAL 3020"), dirt=(0.0, .08), empty=1.0, ways=(
-        Way(5, {"truck_old_bonnet": 1}, "flat", {"4x2": 5, "6x4": 1}, choose={"springs": "steel", "body_length": (4.6, 6.0), "body_side_height": (.4, .7), "body_width": (2.3, 2.5)}, things={"roof": {"horns": .8}}),
+        Way(5, {"truck_old_bonnet": 1}, "flat", {"4x2": 5, "6x4": 1}, choose={"springs": "steel", "body_length": (4.6, 6.0), "body_side_height": (.4, .7), "body_width": (2.3, 2.5)}, things={"roof": {"horns": .8}, "left": {"-side_guard": 1.0}, "right": {"-side_guard": 1.0}}),
         Way(3, {"truck_old_bonnet": 1}, "tractor", {"4x2": 1}, choose={"springs": "steel"}, things={"roof": {"horns": .8}}),
         Way(1, {"truck_old_bonnet": 1}, "tipper", {"4x2": 1}, choose={"springs": "steel", "body_length": (3.8, 4.6), "body_height": (.6, .8)}))),
 )
