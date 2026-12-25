@@ -7,7 +7,7 @@ far as the one before it. ``lowered`` = the table of the maker's sheet as a rule
 from __future__ import annotations
 
 from ..kit import Model
-from ._kit import TOP, Arm, Bench, Field, Line, Move, Node, Number, Option, Put, Ram, Rig, Shape, hose, np, over, plate, rbox, revolve, rounded
+from ._kit import back_of, TOP, Arm, Bench, Field, Line, Move, Node, Number, Option, Put, Ram, Rig, Shape, hose, np, over, plate, rbox, revolve, rounded
 
 FOOT = .07                              # the rails' lower end above the ground
 CARRIAGE = .785                         # the carriage with its load guard: what the sections stand above it, full free lift, 3.5 t
@@ -96,8 +96,8 @@ def rig(v, base) -> Rig:
     last = f"mast_{n}"
     inner = wide - 2 * (n - 1) * (wall + .006) - 2 * wall
     nodes += [Node("carriage", "Fork carriage", last, (v.face, 0.0, FOOT), "slide", lambda p, at: up(p)[1]), Node("side", "Side shift", "carriage", (v.face, 0.0, FOOT + .2), "slide", lambda p, at: p["side"], (0.0, 1.0, 0.0))]
-    puts += [Put("carriage", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "long": round(v.face - x0 - deep * .35, 3), "thick": round(.05 * s, 3), "bend": round(inner, 3)}, "carriage", (v.face - .05 * s, 0.0, .05), "arm"),
-             Put("shift_plate", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "thick": round(.05 * s, 3)}, "side", (v.face - .05 * s, 0.0, .05), "arm")]
+    puts += [Put("carriage", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "long": round(v.face - x0 - deep * .35, 3), "thick": round(.05 * s, 3), "bend": round(inner, 3)}, "carriage", (v.face - back_of(v), 0.0, .05), "arm"),
+             Put("shift_plate", {"wide": round(min(v.width * .92, 2.4), 3), "high": round(.46 * s, 3), "thick": round(.05 * s, 3)}, "side", (v.face - back_of(v), 0.0, .05), "arm")]
     r = .028 * s                                                      # the lifting cylinders behind the rails
     y = wide / 2 - wall * .55
     xc = x0 - r * 1.35
