@@ -8,7 +8,7 @@
 
 | Level | Name in the code | Seen from | For | Whole vehicle, triangles | What it has |
 | --- | --- | --- | --- | --- | --- |
-| **Close-up** | `close` (new) | 1 – 5 m | the one the film is about | truck ≤ 300,000, trailer ≤ 200,000, van or car ≤ 200,000 | everything: joints with depth, seals, bolts, springs, hoses, inside, tyre tread, small letters |
+| **Close-up** | `close` (new) | 1 – 5 m | the one the film is about | truck ≤ 300,000, trailer ≤ 200,000, van or car ≤ 200,000, bus ≤ 300,000 (articulated, double-deck 400,000) | everything: joints with depth, seals, bolts, springs, hoses, inside, tyre tread, small letters |
 | **Normal** | `near` | 5 – 25 m | beside the machine | ≤ 60,000, as today | the same shape, small things left out |
 | **Traffic** | `light` | 25 – 120 m | streets, car parks, queues | ≤ 6,000, as today | right outline, glass, paint, lamps that work, wheels that turn and steer, no inside |
 | **Far** | `far` | beyond | the distance, hundreds | ≤ 300, as today | outline and colour |
