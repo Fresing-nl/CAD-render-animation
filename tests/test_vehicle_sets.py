@@ -229,3 +229,34 @@ def test_pictures_are_made_and_kept(scene, tmp_path):
 def test_the_tours_vehicles(scene):
     got = O.set_up_test(scene)
     assert not O.faults(scene) and got["n"] == 4 and json.loads(scene.objects[got["changed"]][T.BY])[0] == got["set"]
+
+
+def test_along_a_real_road_each_on_its_lane_and_on_the_ground(scene):
+    from fresing_render.blender import maker_terrain, ops_maker_roads
+    maker_terrain.set_up_test(scene)
+    assert T.why_not(scene, "ROAD")
+    ops_maker_roads.draw(scene, "road", [(-90, -28), (-30, -20), (30, -24), (90, -14)])
+    assert not T.why_not(scene, "ROAD")
+    sid, n, _w = T.make(scene, M.ask(way="ROAD", seed=5, gap=30.0, only=("trailer",)))
+    bpy.context.view_layer.update()
+    rows = T.members(scene, sid)
+    assert len(rows) == n >= 4
+    for r in rows:
+        p = r.matrix_world.translation
+        line, s = T.near_lane(scene, p.x, p.y)
+        (x, y), (x1, y1) = line.at(s), line.at(s + 1.0)
+        assert math.hypot(p.x - x, p.y - y) < .6, r.name
+        assert math.cos(T.heading_of(r) - math.atan2(y1 - y, x1 - x)) > .97, r.name      # driving the lane's way
+        assert abs(p.z) < 1.5, r.name
+
+
+def test_on_the_real_quay_parked_with_lamps_off(scene):
+    scene.fresing.background = "QUAY"
+    assert not T.why_not(scene, "QUAY")
+    sid, n, _w = T.make(scene, M.ask(way="QUAY", seed=5, filled=.9, only=("trailer",)))
+    bpy.context.view_layer.update()
+    rows = T.members(scene, sid)
+    assert len(rows) == n >= 5
+    xs = sorted(r.matrix_world.translation.x for r in rows)
+    assert min(b - a for a, b in zip(xs, xs[1:], strict=False)) > 2.55          # nobody stands in another
+    assert all(abs(abs(math.degrees(T.heading_of(r))) - 90) < 5 for r in rows)
