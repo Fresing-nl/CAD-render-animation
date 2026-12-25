@@ -28,7 +28,7 @@ task 0844a · claude/upbeat-einstein-39vytd · 9fd57d6b6c9192b6b85013d4c3363f851
 
 ## On the train
 
-next train: at most 3 tasks (a red train named no task)
+next train: at most 1 task (a red train named no task)
 
 ## Left the train
 
