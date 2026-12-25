@@ -1,6 +1,6 @@
 """Pictures of trailers for the owner's OK (task 0884i), one process, one light: see ``SHOTS`` at the end, or name some:
 
-    ~/venv/bin/python tasks/0884/make_pictures_f.py <folder> [--width 960] [--samples 16] [--only sheet,sheet] [--shot "design:field=choice+field=choice@view"] …
+    ~/venv/bin/python tasks/0884/make_pictures_i.py <folder> [--width 960] [--samples 16] [--only sheet,sheet] [--shot "design:field=choice+field=choice@view"] …
 A view: front | side | rear | left | below | top | near:<metres behind the front>,<height>,<away>[,<side -1 | 1>[,<camera's height>]]; a "#" before the design = grey; "&truck" pulls it."""
 import argparse
 import math
@@ -32,7 +32,7 @@ def main():
     from fresing_render.blender import vehicles as B
     from fresing_render.core import vehicles as V
     fresing_render.register()
-    B.FOLDER[0] = ""
+    B.FOLDER[0] = os.path.join(a.out, "shapes")                         # (a van takes 25 s to work out: once is enough; made again after a change: another folder)
     scene = bpy.context.scene
     os.makedirs(a.out, exist_ok=True)
     cam, sun = S._stage(scene)
@@ -79,7 +79,7 @@ def main():
             long, x = size.front - rear, (size.front + rear) / 2
         if pull is not None:
             z = V.design_of(pull).size(pull)
-            gap = z.rear - .12
+            gap = z.rear - size.front + .03
             long, x = z.front - (gap + size.rear), (z.front + gap + size.rear) / 2
             all_ = [B.add(scene, pull, (-x, 0, 0), lights=False), B.add(scene, sp, (gap - x, 0, 0), lights=False)]
             size = z if z.height > size.height else size
@@ -97,7 +97,7 @@ def main():
             at = aim + Vector((away * .35, side * away, 0))
             at.z = q[4] if len(q) > 4 else z + away * .25
         else:
-            turn, up = {"front": (-36, 1.65), "side": (-90, 1.65), "rear": (-146, 1.65), "left": (36, 1.65), "leftrear": (146, 1.65), "below": (-50, .28), "top": (-128, h + .55 * long)}[view or "front"]
+            turn, up = {"front": (-36, 1.65), "side": (-90, 1.65), "beside": (-68, 1.9), "rear": (-146, 1.65), "left": (36, 1.65), "leftrear": (146, 1.65), "below": (-50, .28), "top": (-128, h + .55 * long)}[view or "front"]
             t = math.radians(turn)
             across = long * abs(math.sin(t)) + size.width * abs(math.cos(t))
             deep = (long * abs(math.cos(t)) + size.width * abs(math.sin(t))) / 2
@@ -120,7 +120,7 @@ _TRUCK = {"centre_curtain": "truck_long_round:rear=lamps,underrun,drawbar", "cen
           "turning_boards": "truck_site:body=flat+rear=lamps,underrun,drawbar", "rolloff": "truck_site:rear=lamps,underrun,drawbar"}
 _ALL = [*_CARS, *_SITE, *_FARM, *_TRUCK]
 SHEETS = {                                                         # sheet: (columns, {name under the picture: shot})
-    "behind": (4, {**{i: f"trailer_{i}@front&van_draft" for i in (*_CARS, *_SITE)}, **{i: f"trailer_{i}@front&{t}" for i, t in _TRUCK.items()}}),
+    "behind": (4, {**{i: f"trailer_{i}@beside&van_draft" for i in (*_CARS, *_SITE)}, **{i: f"trailer_{i}@beside&{t}" for i, t in _TRUCK.items()}}),
     "alone": (4, {i: f"trailer_{i}@front" for i in _ALL}),
     "from-behind": (4, {i: f"trailer_{i}@rear" for i in _ALL}),
     "open": (4, {

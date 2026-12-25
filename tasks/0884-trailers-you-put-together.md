@@ -172,6 +172,16 @@ Next, after his OK: merge `main`, one `[full run]`, this report in full, queue (
 - The timber pile is a simple one of my own: 0893c is not there yet, nor are 0893a's places.
 - The container chassis that pulls out, the side loader and the inloaders differ a little in length from real ones (king pin to rear at most 12.00 m, the swing of the front 2.04 m); the tippers' ram stays short in the split model until 0884j.
 
+### Report (0884i, in progress – waits for the owner's OK on the pictures)
+
+Built and pushed: 32 starts (all `offered=False`), frames, axles, bodies, two loads, tests (`tests/test_trailer_bodies_i.py`), notes. Pictures: `tasks/0884/img/0884i-behind.jpg`, `-alone`, `-open`, `-options`, `-grey`, `-lengths-and-under`.
+Next, after his OK: merge `main`, one `[full run]`, this report in full, queue (0884a, 0884d and 0884f must be on `main` first: this branch holds all three).
+- **No car or van has a towing ball yet:** in the pictures the van is only put in front. A vehicle that gives `couplings` `{"ball": (x, 0, .42)}` pulls them. The van behind which they stand is the older draft.
+- 0893a's freely placed doors and windows are not in this branch: doors and windows sit where each kind has them, with a few choices of its own.
+- Left to others: boats (0837c), cars, motorcycles and more loads (0884k), the moves as clips (0884j). Left out: a car trailer that tilts.
+- Putting 0884d and 0884f together gave five test failures, mended here: the bulk frames can be dark now, no tie bar runs through the coil well, the bridge's ribs stay within its width.
+- Two parts with a face in the same place render black; a new test finds them (0884d's small ones in the cross members are listed there).
+
 # 0884n – Wind turbines on the road
 
 **Who:** worker · **Model:** Opus · effort High · **Status:** waits for a's note · **Area:** `core/vehicles/trailer_bodies/wind_<name>.py`, new `core/vehicles/wind_loads.py`; sizes: `tasks/0884/REF-trailers.md`, "Pole, blade and tower"

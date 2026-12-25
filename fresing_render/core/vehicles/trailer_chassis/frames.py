@@ -447,7 +447,7 @@ def bridge(v):
         s.box("BRIDGE BEARER", s.frame, (d - .09, d + .09), (-w + .26, w - .26), (f - .28, f - .02), .008)
     if s.near:                                                        # stiffeners outside, a lashing lug in each field
         for d in np.linspace(e0 + 1.35, e1 - 1.35, max(3, round((e1 - e0) / 2.0))):
-            s.box("BRIDGE RIB", s.frame, (d - .010, d + .010), (w - .002, w + .018), (low + .04, f + .19), .001, both=True)
+            s.box("BRIDGE RIB", s.frame, (d - .010, d + .010), (w - .002, w + .013), (low + .04, f + .19), .001, both=True)
             if s.close:
                 s.add(U.tube("LASHING LUG", "steel", [U.X(d + .40, w - .01, f + .10), U.X(d + .41, w + .030, f + .10), U.X(d + .49, w + .030, f + .10), U.X(d + .50, w - .01, f + .10)], .011, 8), both=True)
         U.lines(s, [(e0 + 1.1, w - .32, f - .20), (e1 - 1.1, w - .32, f - .20)])

@@ -48,16 +48,16 @@ def _longer(q):
 
 def container_pull(v):
     """Two frames, one in the other: the front one with the neck, the rear one with the wheels."""
-    s = Bench(v, "body")
+    s = Bench(v)
     a, r, bed, p, c, e = -v.ahead, v.rear, v.floor, v.pin, v.joint[0], v.pull
     top, m = bed + .118, c + e
     s.girder([(a + .08, top), (2.45, top), (2.65, bed - .02), (c, bed - .02)], [(a + .08, p + .014), (2.0, p + .014), (2.75, bed - .38), (c, bed - .40)], .47, .13)
     s.girder([(m, bed - .02), (r - .05, bed - .02)], [(m, bed - .40), (v.axles[0] - .8, bed - .42), (r - 1.4, bed - .36), (r - .05, bed - .22)], .47, .13)
-    s.box("INNER BEAM", "body", (c - .9, m + .7), (.30, .38), (bed - .34, bed - .06), .008, both=True)
+    s.box("INNER BEAM", s.frame, (c - .9, m + .7), (.30, .38), (bed - .34, bed - .06), .008, both=True)
     for q in np.arange(c - .6, m + .5, .254) if s.near else ():
         s.box("PIN HOLE", "dark", (q - .03, q + .03), (.379, .383), (bed - .22, bed - .16), .001, 0, both=True)
     for d in (c, m) if e else (c,):
-        s.box("BEAM COLLAR", "body", (d - .10, d + .03 if d == c else d + .10), (.26, .56), (bed - .44, bed - .021), .010, both=True)
+        s.box("BEAM COLLAR", s.frame, (d - .10, d + .03 if d == c else d + .10), (.26, .56), (bed - .44, bed - .021), .010, both=True)
     s.tube("LOCK PIN", "steel", [(c - .05, .25, bed - .19), (c - .05, .60, bed - .19)], .022, 10, both=True)
     s.tube("LOCK PIN HANDLE", "yellow_hose", [(c - .05, .60, bed - .19), (c - .05, .66, bed - .19), (c - .05, .66, bed - .06)], .010, 6, both=True)
     if e:
@@ -66,15 +66,15 @@ def container_pull(v):
     first = v.axles[0]
     for d in (a + .25, 1.0, 2.1, 3.0, *np.linspace(m + .3, r - .6, max(3, round((r - m) / 1.5)))):
         z = top - .015 if d < 2.4 else bed - .04
-        s.box("CROSS MEMBER BEAM", "body", (d - .045, d + .045), (-.45, .45), (p + .02 if d < 2.4 else z - .20, z), .006)
+        s.box("CROSS MEMBER BEAM", s.frame, (d - .045, d + .045), (-.45, .45), (p + .02 if d < 2.4 else z - .20, z), .006)
     _holes(s, m + .5, first - .7, bed - .20, .47, .06, .55)
-    s.box("BOLSTER", "body", (a, a + .16), (-1.21, 1.21), (max(bed - .16, p - .05), bed - .003), .012)
+    s.box("BOLSTER", s.frame, (a, a + .16), (-1.21, 1.21), (max(bed - .16, p - .05), bed - .003), .012)
     front20 = r - 6.058 + .09 - .012
     places = [d for d in (2.92, front20, r - .10) if d < c - .15 or d > m + .12]
     for d in places:
         over = any(abs(d - q) < v.tyre_r + .16 for q in v.axles)
         h = max(.05, min(.20, bed - 2 * v.tyre_r - .02)) if over else .06 if d < 3 else .20
-        s.box("BOLSTER", "body", (d - .09, d + .09), (-1.22, 1.22), (bed - h, bed - .012), .010 if h > .06 else .004)
+        s.box("BOLSTER", s.frame, (d - .09, d + .09), (-1.22, 1.22), (bed - h, bed - .012), .010 if h > .06 else .004)
     TW.twist_locks(s, (a + .07, *places), bed, 1.13)
     s.box("RUBBER BUFFER", "rubber", (r - .01, r + .02), (1.02, 1.20), (bed - .19, bed - .03), .010, both=True)
     return s.ready([(a, 2.5, .53, p, top), (2.5, c, .53, bed - .40, bed), (c, m, .38, bed - .34, bed - .06), (m, r, .53, bed - .40, bed)])
@@ -92,20 +92,20 @@ def lay_side(q):
 
 def side_frame(v):
     """Two deep straight beams with a rail on top that both cranes slide on."""
-    s = Bench(v, "body")
+    s = Bench(v)
     a, r, bed, p = -v.ahead, v.rear, v.floor, v.pin
     low = bed - .52
     s.girder([(a + .01, bed - .05), (r - .04, bed - .05)], [(a + .01, p + .015), (1.35, p + .015), (2.0, low), (r - 1.0, low), (r - .04, bed - .36)], .50, .18, .018)
     s.box("CRANE RAIL", "steel", (a + .03, r - .03), (.43, .57), (bed - .05, bed - .012), .004, both=True)
     s.box("CRANE RACK", "grease", (a + .10, r - .10), (.585, .605), (bed - .10, bed - .05), .002, 0, both=True)
     for d in np.linspace(a + .06, r - .5, max(5, round((r - a) / 1.15))):
-        s.box("CROSS MEMBER BEAM", "body", (d - .05, d + .05), (-.50, .50), (bed - .24, bed - .06), .008)
+        s.box("CROSS MEMBER BEAM", s.frame, (d - .05, d + .05), (-.50, .50), (bed - .24, bed - .06), .008)
     lo, hi = a + CRANE, r - CRANE
     n20 = (lo + hi) / 2 - 3.03
     for d in (hi - 12.192 + .09, n20 + .09, n20 + 5.968, hi - .09):
         if lo < d < hi:
             over = any(abs(d - q) < v.tyre_r + .16 for q in v.axles)
-            s.box("BOLSTER", "body", (d - .09, d + .09), (.59, 1.215), (bed - (.09 if over else .20), bed - .012), .010, both=True)
+            s.box("BOLSTER", s.frame, (d - .09, d + .09), (.59, 1.215), (bed - (.09 if over else .20), bed - .012), .010, both=True)
             TW.twist_locks(s, (d,), bed, 1.13)
     _holes(s, 2.3, v.axles[0] - .8, bed - .28, .50, .07, .6)
     return s.ready([(a, r, .59, low, bed - .02)])
@@ -209,35 +209,35 @@ def lay_inloader(q):
 
 def inloader(v):
     """No axle and no floor between the wheels: two deep walls with a ledge below that the rack stands on; it lowers, drives under it and lifts it."""
-    s = Bench(v, "body")
+    s = Bench(v)
     a, r, z, w, p = -v.ahead, v.rear, v.floor, v.wide / 2, v.pin
     c = v.seat[0] - .12
-    s.side_plate("NECK ARM", "body", [(a + .05, PLATFORM - .03), (c + .25, PLATFORM - .03), (c + .25, z - .02), (c + .05, z - .02), (c - .10, p - .15), (c - .55, p + .014), (a + .05, p + .014)], (.50, .56))
+    s.side_plate("NECK ARM", s.frame, [(a + .05, PLATFORM - .03), (c + .25, PLATFORM - .03), (c + .25, z - .02), (c + .05, z - .02), (c - .10, p - .15), (c - .55, p + .014), (a + .05, p + .014)], (.50, .56))
     s.box("NECK DECK", "alu", (a, c), (-w + .06, w - .06), (PLATFORM - .03, PLATFORM), .003)
-    s.box("NECK EDGE", "body", (a, c), (w - .06, w), (PLATFORM - .16, PLATFORM + .008), .010, both=True)
-    s.box("NECK EDGE", "body", (a, a + .05), (-w + .061, w - .061), (PLATFORM - .16, PLATFORM + .008), .010)
+    s.box("NECK EDGE", s.frame, (a, c), (w - .06, w), (PLATFORM - .16, PLATFORM + .008), .010, both=True)
+    s.box("NECK EDGE", s.frame, (a, a + .05), (-w + .061, w - .061), (PLATFORM - .16, PLATFORM + .008), .010)
     for d in np.linspace(a + .3, c - .3, 5):
-        s.box("CROSS MEMBER BEAM", "body", (d - .04, d + .04), (-w + .06, w - .06), (PLATFORM - .11, PLATFORM - .032), .004)
-    s.box("WELL FRONT", "body", (c + .02, c + .08), (-IN - .02, IN + .02), (z - .02, PLATFORM - .03), .006)
+        s.box("CROSS MEMBER BEAM", s.frame, (d - .04, d + .04), (-w + .06, w - .06), (PLATFORM - .11, PLATFORM - .032), .004)
+    s.box("WELL FRONT", s.frame, (c + .02, c + .08), (-IN - .02, IN + .02), (z - .02, PLATFORM - .03), .006)
     # the walls of the well
-    s.box("WELL WALL", "body", (c + .05, r), (IN, IN + .020), (z - .03, LEDGE - .02), .003, both=True)
-    s.box("WELL FOOT", "body", (c + .05, r), (IN - .11, IN + .030), (z - .06, z - .004), .008, both=True)           # the ledge the rack hangs on
-    s.box("SIDE BEAM", "body", (c, r), (IN + .021, IN + .12), (LEDGE - .20, LEDGE - .001), .010, both=True)
+    s.box("WELL WALL", s.frame, (c + .05, r), (IN, IN + .020), (z - .03, LEDGE - .02), .003, both=True)
+    s.box("WELL FOOT", s.frame, (c + .05, r), (IN - .11, IN + .030), (z - .06, z - .004), .008, both=True)           # the ledge the rack hangs on
+    s.box("SIDE BEAM", s.frame, (c, r), (IN + .021, IN + .12), (LEDGE - .20, LEDGE - .001), .010, both=True)
     s.box("LEDGE", "alu", (c, r), (IN + .121, w - .05), (LEDGE - .03, LEDGE), .003, both=True)
     s.box("SIDE RAIL", "body", (c, r), (w - .05, w), (LEDGE - .19, LEDGE + .010), .010, both=True)
     free = lambda d: all(abs(d - q) > .12 for q in v.axles)                # noqa: E731
     for d in np.arange(c + .35, r - .1, .62):
         if s.near and free(d):
-            s.side_plate("WELL RIB", "body", [(d - .012, z + .02), (d + .012, z + .02), (d + .012, LEDGE - .2), (d - .012, LEDGE - .2)], (IN + .02, IN + .060))
-            s.box("LEDGE BEARER", "body", (d - .02, d + .02), (IN + .12, w - .05), (LEDGE - .10, LEDGE - .031), .003, both=True)
+            s.side_plate("WELL RIB", s.frame, [(d - .012, z + .02), (d + .012, z + .02), (d + .012, LEDGE - .2), (d - .012, LEDGE - .2)], (IN + .02, IN + .060))
+            s.box("LEDGE BEARER", s.frame, (d - .02, d + .02), (IN + .12, w - .05), (LEDGE - .10, LEDGE - .031), .003, both=True)
     first = v.axles[0] - v.tyre_r - .15
-    s.box("SIDE BOX", "body", (c + .55, first - .1), (IN + .06, w - .05), (.42, .98), .025, 2, both=True) if first - c > 1.6 else None
+    s.box("SIDE BOX", s.frame, (c + .55, first - .1), (IN + .06, w - .05), (.42, .98), .025, 2, both=True) if first - c > 1.6 else None
     if s.near and first - c > 1.6:
         for q in np.linspace(c + .55, first - .1, 4)[1:-1]:
             s.box("BOX JOINT", "dark", (q - .003, q + .003), (w - .051, w - .048), (.44, .96), 0, 0, both=True)
         s.box("BOX CATCH", "steel", (c + .9, c + .96), (w - .052, w - .036), (.84, .90), .004, both=True)
     s.box("WELL GUIDE", "yellow_hose", (r - .45, r - .02), (IN - .012, IN), (.62, .80), .004, both=True)
-    far = [plate("w", "body", [(-a, p), (-a, PLATFORM), (-r, LEDGE), (-r, z), (-c, z), (-c, p)], SIDE, -w, w)]
+    far = [plate("w", s.frame, [(-a, p), (-a, PLATFORM), (-r, LEDGE), (-r, z), (-c, z), (-c, p)], SIDE, -w, w)]
     return s.ready([], far)
 
 
