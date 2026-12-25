@@ -1077,7 +1077,12 @@ def queue_time_test(ctx):
     job = _queue_job(ctx, scene, "TEST", animation=a.name, minutes=10)
     _check("s per frame" in job.message, f"no time per frame: {job.message}")
     ctx.metric("per frame", _per_frame(job.message), "s/frame")
-    return job.message
+    from ...blender import queue                          # task 0852g: a rough time first, from tiny pictures
+    with open(os.path.join(queue.current(scene)[1], "log.txt"), encoding="utf-8", errors="replace") as fh:
+        rough = [ln.strip() for ln in fh if ln.startswith("Rough: about ") and "measured in" in ln]
+    _check(rough, "the Time test said no rough time first")
+    ctx.metric("rough time after", float(rough[0].split("measured in ")[1].split(" s")[0]), "s")
+    return f"{job.message}; first {rough[0]}"
 
 
 @line("video.quick_look", "Quick look, a piece of the film, the time first, 4:5", "0.2.371", requires=("import.crane",),
@@ -1228,6 +1233,55 @@ def queue_words(ctx):
     queue.sync(scene)
     _check(len(s.queue) == n, "− did not take the job out")
     return f"{len(s.queue)} jobs, row: {row}"
+
+
+@line("queue.stop_one", "Stop now stops only the running job; its first picture says how far it is", "next",
+      requires=("import.crane",),
+      what="Task 0852g: a film and a picture wait; Start queue, and while the film's first picture renders its row says "
+           "'picture 1'; Stop now stops the film, the picture stays waiting; Start queue renders the picture and leaves "
+           "the film out; Render again makes the film wait once more", order=1845)
+def queue_stop_one(ctx):
+    import time
+
+    import bpy
+
+    from ...blender import queue
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    _small_output(s)
+    a = _short_animation(scene, "PC check stop", _boom_joint(scene).name, seconds=2.0, quality="draft")
+    s.queue.clear()
+    queue.add_job(scene, "ANIMATION", animation=a.name, quality="draft")
+    queue.add_job(scene, "STILL", quality="draft")
+    film, still = (j.job_id for j in s.queue)
+
+    def job(jid):
+        return next(j for j in s.queue if j.job_id == jid)
+
+    time.sleep(1.05)                                      # (a run's folder is named by the second)
+    queue.start(bpy.context)
+    t0, row = time.monotonic(), ""
+    while time.monotonic() - t0 < 300 and queue.is_running(scene):
+        queue.sync(scene)
+        row = queue.state_words(scene, job(film))
+        if job(film).status == "RUNNING" and row != "starting":
+            break
+        time.sleep(0.1)
+    ctx.metric("to the first picture", time.monotonic() - t0, "s")
+    _check(row.startswith("picture 1") or job(film).progress > 0, f"the film's row says '{row}': {job(film).message}")
+    queue.kill(scene)
+    got = (job(film).status, job(still).status)
+    _check(got == ("STOPPED", "WAITING"), f"after Stop now the film and the picture are {got}")
+    _check("1 stopped job is left out" in queue.left_out_words(scene), f"no word: '{queue.left_out_words(scene)}'")
+    time.sleep(1.05)
+    queue.start(bpy.context)
+    _wait_queue(scene, 10)
+    got = (job(film).status, job(still).status)
+    _check(got == ("STOPPED", "DONE"), f"after Start queue the film and the picture are {got}: {job(still).message}")
+    _check(queue.again(scene, film) and job(film).status == "WAITING", "Render again did not take the film back")
+    s.queue.clear()
+    return f"row while it rendered: {row}"
 
 
 @line("render.pace", "Graphics card while rendering: rests, quiet hours, temperature", "0.2.435",

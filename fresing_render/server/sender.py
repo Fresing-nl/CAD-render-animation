@@ -1,0 +1,548 @@
+"""On the user's PC, in place of queue_runner.py (task 0878a): the same queue folder in, the same status.json,
+done_<job>.json, stop files and PC queue out – so the panel, Stop, Render again and "goes on when the app is closed" are the
+app's own. It needs no Blender and no graphics card: Blender's own Python runs it.
+
+    python sender.py <queue folder> <settings file>       {"address": "…", "key": "…"} (blender/server_link.py)
+    python sender.py --hello <settings file>              asks the server what it is and prints it as JSON
+
+It sends the parts of the projects and their outside files the server does not have, starts the run, brings every
+finished frame back at once into the folder this PC would have rendered it into, and takes the run off the server when
+everything is here. It can be ended and started again on the same folder at any moment (``server_run.json``)."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+
+if __package__:
+    from . import parts as P
+    from .client import Away, Gone, Refused, Server
+else:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import parts as P
+    from client import Away, Gone, Refused, Server
+
+qs, qw = P.core("queue_store"), P.core("queue_words")
+picture_file, customer, locations = P.core("picture_file"), P.core("customer"), P.core("locations")
+
+LOOK = float(os.environ.get("FRESING_SENDER_LOOK") or 1.0)       # s between two looks at the server
+RUN = "server_run.json"
+LEFT = "fresing_server_left.json"        # beside the settings file: runs to stop that could not be told so yet
+ENDS = ("DONE", "FAILED", "STOPPED")
+AFTER_QUIET = 3 * 3600                   # s, as queue_runner.py
+STAYS_ON = "it rendered on the server"
+
+
+def read_json(path: str, other):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return other
+
+
+def write_json(path: str, data, tries: int = 25) -> bool:
+    """Windows refuses the swap while the app reads the file: tried again."""
+    for _ in range(tries):
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(data, fh, indent=1)
+            os.replace(path + ".tmp", path)
+            return True
+        except OSError:
+            time.sleep(0.2)
+    return False
+
+
+def awake(on: bool) -> None:
+    """Windows does not go to sleep while the project is sent."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 if on else 0))
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.restype = wintypes.HANDLE
+        k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        h = k.OpenProcess(0x00100000, False, pid)         # SYNCHRONIZE
+        if not h:
+            return False
+        try:
+            return k.WaitForSingleObject(h, 0) == 0x102   # still running
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+class Sender:
+    def __init__(self, qdir: str, state: str):
+        self.qdir, self.left_file = qdir, os.path.join(os.path.dirname(os.path.abspath(state)), LEFT)
+        with open(os.path.join(qdir, "queue.json"), encoding="utf-8") as fh:
+            self.q = json.load(fh)
+        self.jobs = {j["id"]: j for j in self.q["jobs"]}
+        self.note = read_json(os.path.join(qdir, RUN), {}) or {}         # {"id", "started", "got": {name: [sha, path]}}
+        import platform
+        self.status = {"pid": os.getpid(), "host": platform.node(), "running": True, "started": time.time(),
+                       "server": True, "jobs": {}}
+        before = (read_json(os.path.join(qdir, "status.json"), {}) or {}).get("jobs", {}) if self.note else {}
+        for jid in self.jobs:
+            old = before.get(jid) or {}
+            self.status["jobs"][jid] = old if old.get("status") in ENDS else \
+                {"status": "WAITING", "progress": 0.0, "message": "Waiting", "output": ""}
+        self.keep_there = False
+        self.began = {jid for jid, st in self.status["jobs"].items() if st["status"] in ENDS}
+        self.write()
+        self.server = Server(read_json(state, {}) or {}, self.away, self.asked_stop)
+
+    # -- the queue folder, as queue_runner.py writes it ---------------------------------------------------------------
+
+    def there(self, name: str) -> bool:
+        return os.path.exists(os.path.join(self.qdir, name))
+
+    def asked_stop(self) -> bool:
+        return self.there("stop")
+
+    def write(self, tries: int = 5) -> None:
+        write_json(os.path.join(self.qdir, "status.json"), self.status, tries)
+
+    def save_note(self) -> None:
+        write_json(os.path.join(self.qdir, RUN), self.note)
+
+    def open_jobs(self) -> list[str]:
+        return [jid for jid, st in self.status["jobs"].items() if st["status"] not in ENDS]
+
+    def say(self, words: str) -> None:
+        for jid in self.open_jobs():
+            self.status["jobs"][jid]["message"] = words
+        self.write()
+
+    def away(self, words: str) -> None:
+        if words:
+            self.say(words)
+        print(words or "The server answers again", flush=True)
+
+    def end(self, jid: str, status: str, words: str, output: str = "") -> None:
+        st = self.status["jobs"][jid]
+        st.update(status=status, message=words, output=output,
+                  progress=100.0 if status == "DONE" else 0.0 if status in ("FAILED", "WAITING") else st["progress"])
+        if status == "DONE":                             # the app trusts it even when a later status is lost
+            write_json(os.path.join(self.qdir, f"done_{jid}.json"), {"output": output, "message": words})
+        print(f"[{self.jobs[jid].get('label') or jid}] {status}: {words}", flush=True)
+        self.write()
+        if self.q.get("store") and status in ENDS and not self.there("skip_" + jid):
+            try:
+                qs.edit(self.q["store"], lambda d: qs.update(d, jid, status=status, message=words, output=output,
+                                                             progress=st["progress"]))
+            except Exception as exc:  # noqa: BLE001 - the app reads status.json too
+                print("the PC queue could not be written:", exc, flush=True)
+
+    def end_stopped(self) -> None:
+        """Task 0852g: Stop stops what renders (nothing began yet: the first job); the others stay waiting."""
+        left = self.open_jobs()
+        first = [] if self.began else [j for j in left if not self.there("skip_" + j)][:1]
+        for jid in left:
+            if self.there("skip_" + jid):
+                self.end(jid, "STOPPED", "Removed from the queue")
+            elif jid in self.began or jid in first or self.there("stop_" + jid):
+                self.end(jid, "STOPPED", qw.stopped_words(self.jobs[jid].get("kind", "")))
+            else:
+                self.end(jid, "WAITING", "Waiting")
+
+    def wait_turn(self) -> bool:
+        """The later start and the render before this one, as queue_runner.py. False: stopped meanwhile."""
+        at = float(self.q.get("start_at") or 0.0)
+        if at > time.time():
+            self.say(f"Waits for the start at {time.strftime('%H:%M', time.localtime(at))}")
+            while time.time() < at and not self.asked_stop():
+                time.sleep(min(1.0, max(0.05, at - time.time())))
+        after = self.q.get("after") or {}
+        if after.get("dir") and not self.asked_stop():
+            pid = int(after.get("pid", 0) or 0)
+            self.say("Waits for the render before it")
+            while not self.asked_stop():
+                st = read_json(os.path.join(after["dir"], "status.json"), {}) or {}
+                last = max((os.path.getmtime(p) for n in ("status.json", "log.txt")
+                            if os.path.exists(p := os.path.join(after["dir"], n))), default=0)
+                if not (st.get("running") and st.get("pid") == pid and alive(pid)
+                        and time.time() - last < AFTER_QUIET):
+                    break
+                time.sleep(2.0)
+        if self.asked_stop():                            # nothing had begun: all of them stay waiting
+            for jid in self.open_jobs():
+                self.end(jid, "WAITING", "Waiting")
+            return False
+        self.say("Waiting")
+        return True
+
+    # -- there --------------------------------------------------------------------------------------------------------
+
+    def gather(self, here: dict) -> tuple[dict, dict]:
+        """The run's list, and where each part is: {sha: (file, start, length)}. ``here``: frames the server has."""
+        files, where, by_blend, outside, known = [], {}, {}, {}, {}
+
+        def add(path: str, to: str) -> str:
+            if path not in known:
+                rows = P.parts(path)
+                for h, at, n in rows:
+                    where.setdefault(h, (path, at, n))
+                known[path] = [h for h, _a, _n in rows]
+            files.append({"to": to, "parts": known[path]})
+            return to
+        jobs, k = [], 0
+        for jid in self.open_jobs():
+            j = self.jobs[jid]
+            if self.there("skip_" + jid):
+                self.end(jid, "STOPPED", "Removed from the queue")
+                continue
+            blend = j.get("blend") or self.q.get("blend") or ""
+            name = j.get("name") or "the project"
+            if blend not in by_blend:
+                rows = read_json(blend + P.OUTSIDE, None)
+                if not os.path.isfile(blend) or not isinstance(rows, dict):
+                    self.end(jid, "FAILED", f"The queue has no copy of '{name}' for the server: open the project and add "
+                                            "the job again")
+                    continue
+                if rows.get("refuse"):
+                    self.end(jid, "FAILED", rows["refuse"])
+                    continue
+                n = len(by_blend)
+                to = by_blend[blend] = add(blend, f"projects/{n}/{P.safe_name(os.path.basename(blend)) or 'project.blend'}")
+                said, full = {}, {}
+                for row in rows["files"]:                # one folder per path the project says (server_link.py)
+                    k += 1
+                    for one in row["files"]:
+                        add(one, f"files/{k}/{P.safe_name(os.path.basename(one))}")
+                    said[row["said"]] = f"files/{k}/{P.safe_tiled(row['full'])}"
+                    full.setdefault(P.pc_path(row["full"], rows["home"]), said[row["said"]])
+                for row in rows["cache"]:                # (two projects can share one)
+                    if all(f["to"] != "cache/" + row["to"] for f in files):
+                        add(row["full"], "cache/" + row["to"])
+                outside[to] = {"home": rows["home"], "said": said, "full": full}
+            if j["kind"] == "ANIMATION":                 # frames this PC has already
+                for folder, prints in self.frames_here(j):
+                    base = os.path.basename(folder)
+                    for f in prints:
+                        have = here.get(jid, {}).get(f"{base}/{f}")
+                        path = os.path.join(folder, f)
+                        if have is None or P.file_sha(path) != have:
+                            add(path, f"out/{jid}/{base}/{f}")
+            jobs.append({x: j[x] for x in P.JOB_KEYS if j.get(x) is not None}
+                        | {"blend": by_blend[blend], "customer": bool(j.get("finished_dir"))})
+        return {"protocol": P.PROTOCOL, "app": self.q.get("app", ""), "blender": self.q.get("blender", ""),
+                "files": files, "jobs": jobs, "outside": outside}, where
+
+    @staticmethod
+    def frames_here(job: dict):
+        try:
+            names = [n for n in os.listdir(job["out_dir"]) if n.endswith("_" + job["id"]) and P.is_safe(n)]
+        except OSError:
+            return
+        for n in names:
+            folder = os.path.join(job["out_dir"], n)
+            if os.path.isfile(os.path.join(folder, P.FINGERPRINT)):
+                yield folder, [P.FINGERPRINT, *sorted(f for f in os.listdir(folder) if P.FRAME.fullmatch(f))]
+
+    def send(self) -> bool:
+        """Everything the server needs, and the start of the run. False: no job is left to render."""
+        t0 = time.time()
+        self.say("Asking the server")
+        self.server.ask("POST", "/may", {"protocol": P.PROTOCOL, "app": self.q.get("app", ""),
+                                         "blender": self.q.get("blender", "")})
+        here = self.server.ask("POST", "/frames", [j for j in self.open_jobs()
+                                                   if self.jobs[j]["kind"] == "ANIMATION"], wait=1800)
+        self.say("Reading the project for the server")
+        m, where = self.gather(here)
+        if not m["jobs"]:
+            return False
+        m["id"] = os.urandom(16).hex()
+        self.note = {"id": m["id"], "started": False, "got": {}}
+        self.save_note()                                 # before the server knows it: never a run nobody knows
+        sent = 0
+        for _ in range(5):                               # (a part can get lost there between the two questions)
+            need = self.server.ask("POST", "/missing", sorted(where))
+            need = [h for h in need if h in where]
+            total, done = sum(where[h][2] for h in need) or 1, 0
+            for h in need:
+                if self.asked_stop():
+                    raise Away("Stopped")
+                path, at, n = where[h]
+                with open(path, "rb") as fh:
+                    fh.seek(at)
+                    data = fh.read(n)
+                self.server.send_part(h, data)
+                done += n
+                sent += n
+                self.say(f"Sending the project to the server: {done / 1e6:.0f} of {total / 1e6:.0f} MB")
+            if self.asked_stop():
+                raise Away("Stopped")
+            self.say("The server puts the project together")
+            try:
+                self.server.ask("POST", "/runs", m, wait=3600)
+                break
+            except Refused as exc:
+                if not getattr(exc, "missing", False):
+                    raise
+        else:
+            raise Refused("The server lost parts of the project again and again: its disk may be failing")
+        self.note.update(started=True, seconds=round(time.time() - t0, 2), files=len(m["files"]),
+                         bytes=sum(n for _p, _a, n in where.values()), new_bytes=sent, sent_bytes=self.server.sent)
+        self.save_note()
+        print("sent:", json.dumps({k: v for k, v in self.note.items() if k not in ("id", "got")}), flush=True)
+        return True
+
+    # -- and back -----------------------------------------------------------------------------------------------------
+
+    def home(self, rel: str) -> tuple[str, str]:
+        """(job, where a file of the server belongs here): out/<job>/… in the job's folder, fin/<job>/… in the
+        customer's. The server is not trusted with names either."""
+        bits = rel.split("/") if isinstance(rel, str) else []
+        if len(bits) < 3 or bits[0] not in ("out", "fin") or bits[1] not in self.jobs or len(bits) > 8 \
+                or not all(P.is_safe(b) for b in bits[2:]) \
+                or os.path.splitext(bits[-1])[1].lower() not in (*P.COMES_BACK, ""):
+            raise Refused("The server sent a file name this PC does not take")
+        job = self.jobs[bits[1]]
+        base = job["out_dir"] if bits[0] == "out" else job.get("finished_dir") or job["out_dir"]
+        return bits[1], os.path.join(base, *bits[2:])
+
+    def fetch(self, f: dict) -> None:
+        rel, size, sha = f["name"], f["size"], f["sha"]
+        jid, to = self.home(rel)
+        if os.path.splitext(rel)[1].lower() not in P.COMES_BACK or type(size) is not int or not P.is_sha(sha):
+            raise Refused("The server sent a file this PC does not take")
+        if self.status["jobs"][jid]["status"] in ENDS:
+            return
+        name = os.path.basename(to)
+        frame = P.FRAME.fullmatch(name) or name == P.FINGERPRINT
+        got = self.note.setdefault("got", {}).get(rel)
+        if got and got[0] == sha and os.path.isfile(got[1]) or frame and self.same(to, size, sha):
+            return                                       # brought before this program was started again
+        picture_file.make_folder(os.path.dirname(to))
+        part = os.path.join(os.path.dirname(to), f".fr{os.urandom(4).hex()}.coming")
+        try:
+            self.server.fetch(f"/runs/{self.note['id']}/file/{rel}", part, size, sha)
+            if os.path.splitext(name)[1].lower() in (".png", ".jpg", ".jpeg"):
+                picture_file.check(part)
+            if name == P.FINGERPRINT and os.path.isfile(to):       # the film changed: its old frames go, as on this PC
+                for old in os.listdir(os.path.dirname(to)):
+                    if P.FRAME.fullmatch(old):
+                        picture_file.when_free(os.remove, os.path.join(os.path.dirname(to), old))
+            if frame:
+                picture_file.when_free(os.replace, part, to)
+            else:                                        # never over another picture; a film's own video: again
+                out = picture_file.put(part, to, replace=jid in name, move=True)
+                self.note["got"][rel] = [sha, out]
+                self.save_note()
+        finally:
+            if os.path.exists(part):
+                picture_file.when_free(os.remove, part)
+
+    @staticmethod
+    def same(path: str, size: int, sha: str) -> bool:
+        try:
+            return os.path.getsize(path) == size and P.file_sha(path) == sha
+        except OSError:
+            return False
+
+    def give_up(self, jid: str, exc: Exception) -> None:
+        """This PC cannot take the job's files: it ends here with the reason, the others go on."""
+        why = picture_file.words(exc)
+        kept = f"The frames made so far are kept – make room, then {qw.AGAIN}: it goes on where it stopped"
+        if why == picture_file.FULL:
+            drive = os.path.splitdrive(os.path.abspath(self.jobs[jid]["out_dir"]))[0] or self.jobs[jid]["out_dir"]
+            self.end(jid, "STOPPED", f"Stopped: {why} ({drive}). {kept}")
+        else:
+            self.end(jid, "FAILED", f"Not finished: {why}. The frames made so far are kept – {qw.AGAIN} goes on where it "
+                                    "stopped")
+        self.server.ask("POST", f"/runs/{self.note['id']}/stop/{jid}")
+        self.keep_there = True                           # Render again takes the frames that are there over
+
+    def done(self, jid: str, new: dict) -> None:
+        job, rel, words = self.jobs[jid], new.get("output") or "", str(new.get("message") or "")
+        out = ""
+        if rel:
+            out = self.home(rel)[1]
+            got = self.note.get("got", {}).get(rel)
+            if got:
+                words = words.replace(os.path.basename(out), os.path.basename(got[1]))
+                out = got[1]
+            if words.startswith("Saved ") and customer.is_customer_folder(os.path.dirname(out)):
+                words = customer.saved_words(out)
+        if job.get("also_dir") and job.get("kind") != "TEST" and out and os.path.exists(out):
+            try:
+                locations.copy_output(out, job["also_dir"])
+                words += " (and a copy)"
+            except Exception as exc:  # noqa: BLE001 - the output itself is saved
+                words += f" (the copy to {job['also_dir']} failed: {picture_file.words(exc)})"
+        self.end(jid, "DONE", words, out)
+
+    def tell_stops(self, told: set) -> None:
+        rid = self.note["id"]
+        for name in ("stop_now", "stop"):
+            if name not in told and self.there(name):
+                self.server.ask("POST", f"/runs/{rid}/{name}")
+                told.add(name)
+        for jid in self.open_jobs():
+            for pre in ("stop_", "skip_"):
+                if pre + jid not in told and self.there(pre + jid):
+                    self.server.ask("POST", f"/runs/{rid}/stop/{jid}")
+                    told.add(pre + jid)
+
+    def follow(self) -> None:
+        seen, epoch, told, rid = 0, "", set(), self.note["id"]
+        while True:
+            self.tell_stops(told)
+            st = self.server.ask("GET", f"/runs/{rid}?since={seen}")
+            if st["epoch"] != epoch:                     # the server was started again: so does its list of files
+                again, epoch, seen = bool(epoch), st["epoch"], 0
+                if again:
+                    continue
+            for f in st["files"]:
+                jid = self.home(f["name"])[0]
+                try:
+                    self.fetch(f)
+                except Gone as exc:
+                    if getattr(exc, "code", 0) == 410:
+                        raise
+                    # (thrown away there meanwhile: a newer one comes)
+                except (OSError, picture_file.Broken) as exc:
+                    self.give_up(jid, exc)
+                seen += 1
+            for jid, new in st["jobs"].items():
+                if jid not in self.jobs or self.status["jobs"][jid]["status"] in ENDS:
+                    continue
+                if new.get("begun"):
+                    self.began.add(jid)
+                state, words = new["status"], str(new.get("message") or "")
+                if state == "DONE":
+                    self.done(jid, new)
+                elif state == "FAILED":
+                    self.end(jid, "FAILED", words)
+                elif state == "STOPPED" and not self.asked_stop():
+                    if self.there("skip_" + jid):
+                        self.end(jid, "STOPPED", "Removed from the queue")
+                    else:
+                        self.end(jid, "STOPPED", words or qw.stopped_words(self.jobs[jid].get("kind", "")))
+                elif state in ("RUNNING", "WAITING"):
+                    self.status["jobs"][jid].update(status=state, message=words,
+                                                    progress=float(new.get("progress") or 0.0))
+            self.write()
+            if not self.open_jobs():
+                return None
+            if st["over"] and not st["files"]:
+                if self.asked_stop():
+                    return self.end_stopped()
+                for jid in self.open_jobs():
+                    self.end(jid, "FAILED", "The server ended without this job")
+                return None
+            time.sleep(0.05 if st["files"] else LOOK)
+
+    # -- runs left behind ---------------------------------------------------------------------------------------------
+
+    def leave(self) -> None:
+        """The server does not answer and this run is given up here: it is told so at the next contact."""
+        if self.note.get("id"):
+            rows = [r for r in read_json(self.left_file, []) or [] if r != self.note["id"]]
+            write_json(self.left_file, (rows + [self.note["id"]])[-50:])
+
+    def stop_left(self) -> None:
+        rows = read_json(self.left_file, []) or []
+        for rid in rows:
+            if P.is_id(rid):
+                try:
+                    self.server.ask("POST", f"/runs/{rid}/stop_now")
+                except Gone:
+                    pass
+        if rows:
+            write_json(self.left_file, [r for r in read_json(self.left_file, []) or [] if r not in rows])
+
+    # -- all of it ----------------------------------------------------------------------------------------------------
+
+    def run(self) -> int:
+        try:
+            if self.note.get("id") or self.wait_turn():
+                self.work()
+        except Exception as exc:  # noqa: BLE001 - every job says how it ended
+            import traceback
+            traceback.print_exc()
+            for jid in self.open_jobs():
+                self.end(jid, "FAILED", f"Not finished: {picture_file.words(exc)}" if isinstance(exc, OSError)
+                         else str(exc) or type(exc).__name__)
+        awake(False)
+        what = self.q.get("when_done") or "nothing"
+        if what in ("sleep", "shutdown"):
+            self.status["ending"] = {"what": what, "at": time.time(), "over": True, "result": "kept on", "why": STAYS_ON}
+            if self.q.get("store"):
+                try:
+                    qs.edit(self.q["store"], lambda d: d.pop("when_done", None))
+                except Exception:  # noqa: BLE001
+                    pass
+        self.status.update(running=False, finished=time.time())
+        self.write(tries=300)
+        return 0
+
+    def work(self) -> None:
+        try:
+            awake(True)
+            self.stop_left()
+            if self.note.get("id"):                      # this program was ended before; the run went on without it
+                try:
+                    self.server.ask("GET", f"/runs/{self.note['id']}?since=0")
+                    self.note["started"] = True
+                except Gone as exc:
+                    if self.note.get("started"):
+                        raise Refused("The server does not have this render any more. The frames that are here stay – "
+                                      f"{qw.AGAIN} goes on where it stopped") from exc
+                    self.note = {}
+            if not self.note.get("id") and not self.send():
+                return
+            awake(False)
+            self.follow()
+            if any(st["status"] == "FAILED" for st in self.status["jobs"].values()):       # for Open log
+                print(self.server.ask("GET", f"/runs/{self.note['id']}/log").get("log", ""), flush=True)
+            if not self.keep_there:
+                self.server.ask("DELETE", f"/runs/{self.note['id']}" + ("?all" if self.q.get("server_forget") else ""))
+        except Away:
+            self.leave()
+            self.end_stopped()
+        except Gone as exc:
+            for jid in self.open_jobs():
+                self.end(jid, "FAILED", str(exc))
+        except Refused as exc:
+            if self.note.get("started"):
+                self.leave()
+            for jid in self.open_jobs():
+                self.end(jid, "FAILED", str(exc))
+
+
+def hello(state: str) -> int:
+    """For the app's "Test the connection": one line of JSON, {"error": words} or what the server says it is."""
+    start = time.time()
+    try:
+        out = Server(read_json(state, {}) or {}, give_up=lambda: time.time() - start > 5.0).ask("GET", "/hello", wait=10)
+    except Away:
+        out = {"error": "The server does not answer: is it on, and is this PC in the same network?"}
+    except Refused as exc:
+        out = {"error": str(exc)}
+    print(json.dumps(out))
+    return 1 if "error" in out else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit("sender.py <queue folder> <settings file>")
+    sys.exit(hello(sys.argv[2]) if sys.argv[1] == "--hello" else Sender(sys.argv[1], sys.argv[2]).run())
