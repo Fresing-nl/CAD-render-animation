@@ -69,6 +69,8 @@ Today a side door is "none, left, right, both", at one fixed place.
 - A second floor runs past a side door; a hatch can sit over a refrigerated body's evaporator. Both are allowed.
 - Changing the wheelbase can still turn a closed body into a tractor; what was set goes with it, now with a sentence.
 
+**Runs:** one `[full run]` (51845425663, 180 jobs), green on 25 Dec. One piece was run again: its machine hung while fetching the code, before any test, and was stopped at 15 minutes.
+
 **Model and effort:** Opus · High, right: the giving way and the shapes in five walls needed it.
 
 # 0893b – Closed bodies: the roof that opens, the car box, the race team, more kinds
